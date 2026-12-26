@@ -41,7 +41,7 @@ final class ManualBankHumanReviewActionGateway
             explode(',', (string) (getenv('SIF_UC023_HUMAN_BANK_REVIEW_WRITE_ROLES') ?: ''))
         ), static fn ($v) => $v !== ''));
         if (getenv('SIF_UC023_HUMAN_BANK_REVIEW_ENABLED') !== '1'
-            || !in_array(getenv('SIF_ENV'), ['development','test','preproduction'], true)) {
+            || (!in_array(getenv('SIF_ENV'), ['development','test','preproduction'], true)&&!($owned&&ManualLinkedRuntime::active('UC023',true)))) {
             throw SifException::unavailable('UC023 human-bank review remains disabled');
         }
         if (!is_string($actorId) || trim($actorId) !== $actorId || $actorId === ''

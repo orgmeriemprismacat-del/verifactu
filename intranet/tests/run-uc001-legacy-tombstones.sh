@@ -8,7 +8,7 @@ for pair in \
   'anularFactura_Factures.php:CANCEL_LEGACY_INVOICE'; do
   filename="${pair%%:*}"
   action="${pair#*:}"
-  file="$root/ajax/alumnes/$filename"
+  file="$root/app/ajax/alumnes/$filename"
   php -l "$file" >/dev/null
 
   # Defense in depth: a tombstone must not load application code or talk to DB/SIF.

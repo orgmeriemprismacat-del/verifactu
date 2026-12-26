@@ -463,21 +463,9 @@ final class InvoiceService
             }
             if (is_string($route['new_invoice_amount'] ?? null)) {
                 $frozen = $frozenGlobal;
-                $payerStmt = $db->prepare(
-                    "SELECT NOM_RAO, NIF_CIF FROM commercial_operation_party
-                     WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER' FOR UPDATE"
+                (new SharedCheckoutFiscalRecipientPreflightGuard())->assertLockedCompatible(
+                    $db,$uuidOperation,$trustedBilling,$route['fiscal_recipient_key']
                 );
-                $payerStmt->execute([$uuidOperation]);
-                $payerRows = $payerStmt->fetchAll(\PDO::FETCH_ASSOC);
-                $billingNif = strtoupper((string) preg_replace('/[\s.\-]/u', '',
-                    (string) ($trustedBilling['nif'] ?? '')));
-                if (count($payerRows) !== 1
-                    || $billingNif === ''
-                    || 'NIF:' . $billingNif !== $route['fiscal_recipient_key']
-                    || trim((string) ($trustedBilling['name'] ?? ''))
-                        !== trim((string) $payerRows[0]['NOM_RAO'])) {
-                    throw SifException::conflict('Invoice recipient is not the frozen SIF fiscal payer');
-                }
                 $built = (new SharedInstallmentFiscalLineBuilder())->buildOrderedFromLockedCoverage(
                     $frozen['lines'],
                     $route['new_invoice_amount'],
@@ -663,7 +651,84 @@ final class InvoiceService
     public function issueManualSharedFullInTransaction(\PDO $db,array $config,array $payload,
         array $scope,array $shares,?array $confirmation,callable $settle):array
     {
-        if(!ManualWorkspaceSharedFiscalCommand::enabled($config)||!$db->inTransaction())
+        return $this->issueManualSharedInTransaction($db,$config,$payload,$scope,$shares,$confirmation,$settle,false);
+    }
+
+    public function issueManualSharedFractionInTransaction(\PDO $db,array $config,array $payload,
+        array $scope,array $fullDraft,callable $settle):array
+    {
+        return $this->issueManualSharedInTransaction($db,$config,$payload,$scope,$fullDraft,null,$settle,true);
+    }
+
+    /** First historical fiscal coverage: existing verified CHARGE and original
+     * enrollment lots are linked by the command's atomic settlement callback.
+     * No payment block or new monetary writer is accepted by this entrypoint. */
+    public function issueHistoricalReceiptInTransaction(\PDO $db,array $config,array $payload,
+        array $fiscalScope,array $commercial,callable $settle):array
+    {
+        if(!ManualWorkspaceHistoricalFiscalCommand::enabled($config)||!$db->inTransaction()
+            ||isset($payload['payment'])||($payload['type']??null)!=='F1'||($payload['source_channel']??null)!=='INTRANET'
+            ||$this->requiresBeforePaymentCoverage($payload))
+            throw SifException::unavailable('Historical receipt fiscal terminal disabled');
+        \Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::assertInstalled($db);
+        if(in_array($fiscalScope['kind'],['PACK','GRUP'],true))
+            return $this->issueManualSharedInTransaction($db,$config,$payload,$fiscalScope,$commercial,null,$settle,true,true);
+        if($fiscalScope['kind']!=='CURS'||count($fiscalScope['member_ids'])!==1||count($payload['relations']??[])!==1
+            ||($payload['relations'][0]['source_type']??null)!=='INSCRIPCIO'
+            ||(int)$payload['relations'][0]['source_id']!==$fiscalScope['member_ids'][0])
+            throw SifException::conflict('Invalid historical course fiscal scope');
+        $this->paymentFlowLocks->lockRelations($db,$payload['relations']);
+        SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$payload['relations']);
+        if($fiscalScope['paid']==='0.00')$this->beforePaymentRedsysGuard->assertNoExistingSifInvoices($db,$payload['relations'],true);
+        if(($this->beforePaymentCoverage??new InvoiceBeforePaymentCoverageRepository())->findClaims($db,$payload['relations'],true)!==[]
+            ||$this->invoices->findByIdempotencyKey($db,$payload['idempotency_key'],true)!==null)
+            throw SifException::conflict('Historical course already fiscally covered');
+        $op=$this->commercialOperations->findByUuid($db,$payload['uuid_operation'],true);
+        if(!$op)throw SifException::conflict('Original historical commercial operation missing');
+        $handoff=$commercial['tpv_handoff']??null;
+        $actualOperation=$op;
+        $op=ManualWorkspaceHistoricalFiscalCommand::verifiedCourseOperation($db,$op,$payload['request_id'],$payload['created_by'],$commercial['uuid_payment'],$handoff);
+        $price=json_decode($op['PRICE_SNAPSHOT_JSON']??'null',true,32,JSON_THROW_ON_ERROR);
+        if($handoff!==null){
+            if(!ManualHistoricalTpvHandoff::enabled($config)||$handoff['uuid_payment']!==$commercial['uuid_payment']
+                ||$handoff['member_ids']!==$fiscalScope['member_ids']||$handoff['idpag']!==$fiscalScope['idpag']
+                ||$handoff['contract_total']!==$fiscalScope['net']
+                ||ManualLinkedSettlementPolicy::cents($payload['totals']['total'])>ManualLinkedSettlementPolicy::cents($handoff['amount']))
+                throw SifException::conflict('Historical TPV fiscal residual differs from original charge');
+            ManualHistoricalTpvHandoff::assertOperation($handoff,$actualOperation);
+            $resolved=(new CourseCommercialReceiptScope())->resolve($actualOperation,$fiscalScope['member_ids'][0],$fiscalScope['idpag'],$handoff['amount']);
+        }else{
+            if(!$op||!is_array($price)||($price['historical_payment_uuid']??null)!==($commercial['uuid_payment']??null)
+                ||($price['contract_total']??null)!==$fiscalScope['net']||($price['paid_before']??null)!==$fiscalScope['paid']
+                ||($price['requested_amount']??null)!==$payload['totals']['total'])
+                throw SifException::conflict('Historical course commercial evidence changed');
+            $resolved=(new CourseCommercialReceiptScope())->resolve($op,$fiscalScope['member_ids'][0],$fiscalScope['idpag'],$payload['totals']['total']);
+        }
+        if($resolved['contract_total']!==$fiscalScope['net'])
+            throw SifException::conflict('Historical course commercial scope differs');
+        $products=array_values(array_filter($payload['lines'],static fn($l)=>($l['source_type']??null)==='INSCRIPCIO'));
+        if(count($products)!==1||empty($products[0]['uuid_operation_line'])
+            ||(int)$products[0]['source_id']!==$fiscalScope['member_ids'][0])
+            throw SifException::conflict('Historical course has no exact commercial product line');
+        $payload=$this->validator->validate($payload);
+        $payload['year']=$this->fiscalYears->resolveNewInvoiceYear($payload['year']??null);
+        $seq=$this->sequences->next($db,'A',(int)$payload['year']);
+        $created=$this->invoices->createInvoiceGraph($db,$payload,$seq,$this->invoices->lockChainState($db),true);
+        (new CommercialCourseInvoiceCoverageRepository($this->commercialOperations))->claim($db,[
+            'uuid_operation'=>$payload['uuid_operation'],'source_type'=>'CURS','source_id'=>(string)$fiscalScope['member_ids'][0],
+            'amount'=>$payload['totals']['total'],'billing_nif'=>$payload['billing']['nif'],'issue_key'=>$payload['idempotency_key'],
+        ],$created['uuid_factura']);
+        $this->commercialOperations->linkFirstInvoiceIfAbsent($db,$payload['uuid_operation'],$created['uuid_factura']);
+        $result=$settle($db,['ok'=>true,'idempotency_reused'=>false,'uuid_factura'=>$created['uuid_factura'],'num_visible'=>$created['num_visible']]);
+        if(($result['uuid_payment']??null)!==$commercial['uuid_payment'])
+            throw SifException::conflict('Historical fiscal command did not conserve original payment');
+        return $this->appendIssueAudit($db,$payload,$this->withStatusProjection($db,$this->withPdfJob($db,$result)),false);
+    }
+
+    private function issueManualSharedInTransaction(\PDO $db,array $config,array $payload,
+        array $scope,array $commercial,?array $confirmation,callable $settle,bool $fraction,bool $historical=false):array
+    {
+        if(!($historical?ManualWorkspaceHistoricalFiscalCommand::enabled($config):ManualWorkspaceSharedFiscalCommand::enabled($config))||!$db->inTransaction())
             throw SifException::unavailable('Manual shared fiscal terminal disabled');
         (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
         if(isset($payload['payment'])||($payload['type']??null)!=='F1'||($payload['source_channel']??null)!=='INTRANET'
@@ -671,12 +736,15 @@ final class InvoiceService
             throw SifException::conflict('Invalid shared manual fiscal scope');
         $this->paymentFlowLocks->lockRelations($db,$payload['relations']);
         SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$payload['relations']);
-        $this->beforePaymentRedsysGuard->assertNoExistingSifInvoices($db,$payload['relations'],true);
+        if(!$fraction)$this->beforePaymentRedsysGuard->assertNoExistingSifInvoices($db,$payload['relations'],true);
         $coverage=$this->beforePaymentCoverage??new InvoiceBeforePaymentCoverageRepository();
         if($coverage->findClaims($db,$payload['relations'],true)!==[])
             throw SifException::conflict('Existing invoice before payment claim');
         $frozen=(new SharedInstallmentCommercialCoverageRepository())->lockForNewInvoice($db,$payload['uuid_operation'],$scope['idpag']);
-        $payload=ManualWorkspaceSharedFiscalCommand::bindFullCoverage($payload,$scope,$shares,$frozen);
+        if(SharedInstallmentCommercialCoverageRepository::billingIdentity($payload['billing'])!==$frozen['recipient_identity'])
+            throw SifException::conflict('Manual shared command fiscal identity differs from bound commercial scope');
+        $payload=$fraction?ManualWorkspaceSharedFiscalCommand::bindFraction($payload,$scope,$commercial,$frozen)
+            :ManualWorkspaceSharedFiscalCommand::bindFullCoverage($payload,$scope,$commercial,$frozen);
         $payload=$this->validator->validate($payload);
         (new SharedInstallmentFiscalLinkPolicy())->validate($payload);
         $before=$this->requiresBeforePaymentCoverage($payload);
@@ -813,6 +881,7 @@ final class InvoiceService
                 $replayPayload = $this->withOriginalInvoiceFiscalYear($payload, $existing);
                 $result = $this->existingResultWithPaymentIfPresent($db, $replayPayload, $existing, $courseInstallment);
                 $this->runBeforeCommit($beforeCommit, $db, $result);
+            $this->assertGroupedCorrectionCommitted($db,$payload,$result);
 
                 return $result;
             }
@@ -830,6 +899,7 @@ final class InvoiceService
             if ($redsysCourse
                 && ($this->beforePaymentCoverage ?? new InvoiceBeforePaymentCoverageRepository())
                     ->findClaims($db, $payload['relations'] ?? [], true) !== []
+                && !($courseInstallment&&PartialInvoiceLinkRemainder::forIssue($db,$payload)!==null)
             ) {
                 throw SifException::conflict(
                     'Redsys course invoice conflicts with existing invoice-before-payment coverage'
@@ -886,9 +956,39 @@ final class InvoiceService
 
             $result = $this->appendIssueAudit($db, $payload, $result, false);
             $this->runBeforeCommit($beforeCommit, $db, $result);
+            $this->assertGroupedCorrectionCommitted($db,$payload,$result);
 
             return $result;
         });
+    }
+
+    private function assertGroupedCorrectionCommitted(\PDO $db,array $payload,array $result):void
+    {
+        $scope=$payload['grouped_uc004_correction']??null;
+        $uuid=$payload['rectification']['original_invoice_uuid']??null;
+        if(!is_string($uuid)||$uuid===''){
+            if($scope!==null)throw SifException::conflict('Grouped correction requires original invoice');
+            return;
+        }
+        if(!GroupedUc004Coverage::isShared($db,$uuid,true)){
+            if($scope!==null)throw SifException::conflict('Grouped correction requires grouped original');
+            return;
+        }
+        $members=GroupedUc004Coverage::readAll($db,$uuid,true,true);
+        $state=GroupedUc004Coverage::correctionState($db,$uuid,$members,true);
+        $committed=$state['history'][$result['uuid_factura']]??null;
+        if(!$committed||($scope===null?($committed['schema']??null)!=='LEGACY_FULL':!GroupedUc004Coverage::sameCorrection($committed,$scope)))
+            throw SifException::conflict('Grouped rectification requires atomic original link and fiscal evidence');
+        if($scope!==null){
+            $q=$db->prepare("SELECT CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE='FACTURA'
+                AND RESOURCE_ID=? AND ACTION='RECTIFICATION_CONFIRM' AND RESULT='SUCCEEDED' LIMIT 2 FOR UPDATE");
+            $q->execute([$result['uuid_factura']]);$rows=$q->fetchAll(\PDO::FETCH_COLUMN);
+            if(count($rows)!==1)throw SifException::conflict('Grouped scoped rectification requires canonical confirmation');
+            $audit=json_decode((string)$rows[0],true,64,JSON_THROW_ON_ERROR);
+            if(!GroupedUc004Coverage::sameCorrection($audit['grouped_uc004_correction']??null,$scope)
+                ||!is_string($audit['classification']['correction_fingerprint']??null))
+                throw SifException::conflict('Grouped scoped rectification requires scope-bound approval');
+        }
     }
 
     private function runBeforeCommit(?callable $beforeCommit, \PDO $db, array $result): void
@@ -1100,6 +1200,7 @@ final class InvoiceService
             $replayPayload = $this->withOriginalInvoiceFiscalYear($payload, $existing);
             $result = $this->existingResultWithPaymentIfPresent($db, $replayPayload, $existing, $courseInstallment);
             $this->runBeforeCommit($beforeCommit, $db, $result);
+            $this->assertGroupedCorrectionCommitted($db,$payload,$result);
 
             return $result;
         });

@@ -1,7 +1,8 @@
 <?php
-require_once dirname(__DIR__) . '/app/IntranetPrivateFilePaths.php';
-require_once dirname(__DIR__) . '/IntranetProva.php';
-require_once dirname(__DIR__) . '/LegacyConnexioWeb.php';
+require_once __DIR__ . '/IntranetPrivateFilePaths.php';
+require_once __DIR__ . '/IntranetProva.php';
+require_once __DIR__ . '/LegacyConnexioWeb.php';
+require_once __DIR__ . '/ConnexioWeb.php';
 
 /**
 	* @class Intranet
@@ -9,6 +10,7 @@ require_once dirname(__DIR__) . '/LegacyConnexioWeb.php';
 */
 class Intranet
 {
+	private bool $consultaAlumneReadOnly = false;
 	private $usuari;
 	private $url;
 	private $qui;
@@ -29,7 +31,8 @@ class Intranet
    * @brief Constructor de la classe.
    * @return Crees un Usuari buit
    */
-	public function __construct($usuari) {
+	public function __construct($usuari, bool $consultaAlumneReadOnly = false) {
+		$this->consultaAlumneReadOnly = $consultaAlumneReadOnly;
 		$this->usuari 	= unserialize($usuari);
 		$this->url 		= null;
 		$this->googleClient 		= null;
@@ -1375,6 +1378,11 @@ class Intranet
 		return $rolsPerfil;
 	}
 
+	/** Only the authenticated Consulta alumne read adapter opts in; other callers and all writers remain unchanged. */
+	private function consultaAlumneWebConnection(): ConnexioWeb|LegacyConnexioWeb {
+		return $this->consultaAlumneReadOnly ? new ConnexioWeb() : new LegacyConnexioWeb();
+	}
+
 	/*********************************** FUNCIONS MOSTRAR ***********************************/
 	/**
    * @brief Mostra l'estructura de la pàgina principal que pertoca a la url.
@@ -1578,7 +1586,9 @@ class Intranet
 		}
 		$mostrar .= $this->__mostrarModalmodalObservacions();
 
-		$conWeb = new LegacyConnexioWeb();
+		// Contact data is not part of this AJAX fragment; avoid an unrelated WEB query.
+		if ($this->consultaAlumneReadOnly && $this->url->get() === '/alumnes/mostrar-alumne/') return $mostrar;
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web['buscarDadesContacte'] ) ) {
@@ -2081,92 +2091,56 @@ class Intranet
    * @return S'actualitza la data de bloqueig a la taula de cursos el registre amb id $id amb la data actual
    */
 	public function actualitzaDataBloqueig($id, $codiGTAF) {
-		$id2 = substr($id, 0, -1);
-		/* Calcular aula a partir de $id */
-		$aula = substr($id, strlen($id2));
-
-		// esperant confirmació pero s'hauria de  canviar data bloqueig per aula
-		// hauria de  duplicar l'actualització per cada aula amb el mateix codi gtaf que l'aula $aula
-		// si es aixi, millor rebre aula i codigtaf com a arguments
-
-		echo $id2;
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-		$conWeb2 = new LegacyConnexioWeb();
-		$conWeb2->connectarBD();
-		$conWeb3 = new LegacyConnexioWeb();
-		$conWeb3->connectarBD();
-
-		/* Obtenir id aula */
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsIdAula"] ) ) {
-			$stmt->bind_param("s", $id2);
-			$stmt->execute();
-			$stmt->store_result();
-			$stmt->bind_result($idAula);
-			$stmt->fetch();
-			$conWeb->closeStmt();
-		}
-		else {
-			throw new Exception('', 4635);
-		}
-
-		echo $this->consultesBD_Web["cnsCursosCertGtafById"]."<br />";
-		echo $this->consultesBD_Web["updDataBloqueigAula"]."<br />";
-		echo $this->consultesBD_Web["updDataBloqueigVella"]."<br />";
-		/* cerco totes les aules de idcurs $id amb codigtaf $codigtaf*/
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsCursosCertGtafById"] ) ) {
-			if ( $stmt3=$conWeb3->prepare( $this->consultesBD_Web["updDataBloqueigVella"] ) ) {
-				if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["updDataBloqueigAula"] ) ) {
-					$stmt->bind_param("ss", $id2, $codiGTAF);
-					$stmt->execute();
-					$stmt->store_result();
-					$stmt->bind_result($aula);
-					/* per cada cerca de aula trobada, actualitzar data de bloqueig per aula */
-					while ( $stmt->fetch() ) {
-						$stmt2->bind_param("ds", $idAula, $aula);
-						$stmt2->execute();
-
-						$idCursAula = $id2.$aula;
-
-						$stmt3->bind_param("s", $idCursAula);
-						$stmt3->execute();
-
-						$mostrar = "OK";
-					}
-					$conWeb3->closeStmt();
-					$conWeb2->closeStmt();
-					$conWeb->closeStmt();
-				}
-				else {
-					throw new Exception('', 4637);
-				}
-			}
-			else {
-				throw new Exception('', 4202);
-			}
-		}
-		else {
-			throw new Exception('', 4636);
-		}
-		$conWeb3->desconectarBD();
-		$conWeb2->desconectarBD();
-
-		/* segueixo actualitzant la data de bloqueig per curs mentre fem el canvi per aula */
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updDataBloqueig"] ) ) {
-			$stmt->bind_param("s", $id2);
-			$stmt->execute();
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
-		}
-		else {
-			throw new Exception('', 4203);
-		}
-
-		$conWeb->desconectarBD();
-
-		return $mostrar;
-	}
+        if (!is_string($id) || strlen($id) < 2 || !is_string($codiGTAF) || trim($codiGTAF) === '') {
+            throw new RuntimeException('INVALID_INPUT', 400);
+        }
+        $id2 = substr($id, 0, -1);
+        $aulaOrigen = substr($id, -1);
+        $conWeb = new LegacyConnexioWeb();
+        $conWeb->connectarBD();
+        $transaction = false;
+        $stmt = null;
+        try {
+            if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException('LOCK_TRANSACTION_FAILED', 503);
+            $transaction = true;
+            $stmt = $conWeb->prepare($this->consultesBD_Web['cnsIdAula'] . ' FOR UPDATE');
+            if (!$stmt || !$stmt->bind_param('s', $id2) || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1 || !$stmt->bind_result($idAula) || !$stmt->fetch()) {
+                throw new RuntimeException('COURSE_NOT_FOUND', 409);
+            }
+            $conWeb->closeStmt();
+            $stmt = null;
+            $stmt = $conWeb->prepare($this->consultesBD_Web['cnsCursosCertGtafById'] . ' FOR UPDATE');
+            if (!$stmt || !$stmt->bind_param('ss', $id2, $codiGTAF) || !$stmt->execute() || !$stmt->store_result() || !$stmt->bind_result($aula)) {
+                throw new RuntimeException('CLASSROOM_QUERY_FAILED', 503);
+            }
+            $aules = [];
+            while (($result = $stmt->fetch()) === true) $aules[] = (string) $aula;
+            if ($result === false) throw new RuntimeException('CLASSROOM_FETCH_FAILED', 503);
+            $conWeb->closeStmt();
+            $stmt = null;
+            if (!in_array($aulaOrigen, $aules, true)) throw new RuntimeException('GTAF_CLASSROOM_MISMATCH', 409);
+            foreach ($aules as $aula) {
+                $stmt = $conWeb->prepare($this->consultesBD_Web['updDataBloqueigAula']);
+                if (!$stmt || !$stmt->bind_param('is', $idAula, $aula) || !$stmt->execute()) throw new RuntimeException('CLASSROOM_LOCK_FAILED', 503);
+                $conWeb->closeStmt();
+                $stmt = null;
+                $idCursAula = $id2 . $aula;
+                $stmt = $conWeb->prepare(str_replace('LIKE ?', '= ?', $this->consultesBD_Web['updDataBloqueigVella']));
+                if (!$stmt || !$stmt->bind_param('s', $idCursAula) || !$stmt->execute()) throw new RuntimeException('LEGACY_LOCK_FAILED', 503);
+                $conWeb->closeStmt();
+                $stmt = null;
+            }
+            $stmt = $conWeb->prepare(str_replace('LIKE ?', '= ?', $this->consultesBD_Web['updDataBloqueig']));
+            if (!$stmt || !$stmt->bind_param('s', $id2) || !$stmt->execute()) throw new RuntimeException('COURSE_LOCK_FAILED', 503);
+            if (!$conWeb->connexio->commit()) throw new RuntimeException('LOCK_COMMIT_FAILED', 503);
+            $transaction = false;
+            return 'OK';
+        } finally {
+            if ($stmt) $conWeb->closeStmt();
+            if ($transaction) $conWeb->connexio->rollback();
+            $conWeb->desconectarBD();
+        }
+    }
 
 	/**
 	* @brief Mostra una taula amb tota la informació necessària per la consulta diària «Bloqueig cursos»
@@ -2326,39 +2300,45 @@ class Intranet
    * @return S'actualitza la data de qualificació a la taula de cursos el registre amb id $id amb la data actual
    */
 	public function actualitzaCursSuperat($id) {
-		$id2 = substr($id, 0, -1)."%";
-
-		echo $id2;
-		echo $this->consultesBD_Web["updDataQualificacioVella"]."<br />";
-		echo $this->consultesBD_Web["updDataQualificacio"]."<br />";
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updDataQualificacioVella"] ) ) {
-			$stmt->bind_param("s", $id2);
-			$stmt->execute();
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
-		}
-		else {
-			throw new Exception('', 4212);
-		}
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updDataQualificacio"] ) ) {
-			$stmt->bind_param("s", $id2);
-			$stmt->execute();
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
-		}
-		else {
-			throw new Exception('', 4213);
-		}
-
-		$conWeb->desconectarBD();
-
-		return $mostrar;
-	}
+        if (!is_string($id) || !preg_match('/^[A-Za-z0-9_]{2,64}$/D', $id)) {
+            throw new RuntimeException('INVALID_INPUT', 400);
+        }
+        $id2 = substr($id, 0, -1);
+        $conWeb = new LegacyConnexioWeb();
+        $conWeb->connectarBD();
+        $transaction = false;
+        $stmt = null;
+        try {
+            if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException('QUALIFICATION_TRANSACTION_FAILED', 503);
+            $transaction = true;
+            $stmt = $conWeb->prepare('SELECT ID_CURS FROM curs WHERE ID_CURS = ? FOR UPDATE');
+            if (!$stmt || !$stmt->bind_param('s', $id2) || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) {
+                throw new RuntimeException('COURSE_NOT_FOUND', 409);
+            }
+            $conWeb->closeStmt();
+            $stmt = null;
+            $stmt = $conWeb->prepare('SELECT id_Curs FROM cursos WHERE id_Curs = ? FOR UPDATE');
+            if (!$stmt || !$stmt->bind_param('s', $id) || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) {
+                throw new RuntimeException('LEGACY_COURSE_NOT_FOUND', 409);
+            }
+            $conWeb->closeStmt();
+            $stmt = null;
+            // Mateix grup de curs, amb exactament un caracter final d'aula.
+            $stmt = $conWeb->prepare('UPDATE cursos SET data_qualificacions=CURRENT_DATE WHERE LEFT(id_Curs, CHAR_LENGTH(id_Curs)-1) = ?');
+            if (!$stmt || !$stmt->bind_param('s', $id2) || !$stmt->execute()) throw new RuntimeException('LEGACY_QUALIFICATION_FAILED', 503);
+            $conWeb->closeStmt();
+            $stmt = null;
+            $stmt = $conWeb->prepare(str_replace('LIKE ?', '= ?', $this->consultesBD_Web['updDataQualificacio']));
+            if (!$stmt || !$stmt->bind_param('s', $id2) || !$stmt->execute()) throw new RuntimeException('QUALIFICATION_FAILED', 503);
+            if (!$conWeb->connexio->commit()) throw new RuntimeException('QUALIFICATION_COMMIT_FAILED', 503);
+            $transaction = false;
+            return 'OK';
+        } finally {
+            if ($stmt) $conWeb->closeStmt();
+            if ($transaction) $conWeb->connexio->rollback();
+            $conWeb->desconectarBD();
+        }
+    }
 
 	/**
 	* @brief Mostra una taula amb tota la informació necessària per la consulta diària «Bloqueig cursos»
@@ -2950,39 +2930,35 @@ class Intranet
    * @return S'actualitza la data de valoracio fiss a la taula de cursos el registre amb id $id amb la data actual
    */
 	public function actualitzaDataValoracioFISS($id) {
-		$id2 = substr($id, 0, -1)."%";
-
-		echo $id2;
-		echo $this->consultesBD_Web["updDataValoracioFISSVella"]."<br />";
-		echo $this->consultesBD_Web["updDataValoracioFISS"]."<br />";
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updDataValoracioFISSVella"] ) ) {
-			$stmt->bind_param("s", $id2);
-			$stmt->execute();
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
-		}
-		else {
-			throw new Exception('', 4208);
-		}
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updDataValoracioFISS"] ) ) {
-			$stmt->bind_param("s", $id2);
-			$stmt->execute();
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
-		}
-		else {
-			throw new Exception('', 4209);
-		}
-
-		$conWeb->desconectarBD();
-
-		return $mostrar;
-	}
+        if (!is_string($id) || !preg_match('/^[A-Za-z0-9]{2,64}$/D', $id)) throw new RuntimeException('INVALID_INPUT', 400);
+        $id2 = substr($id, 0, -1);
+        $prefix = $id2 . '%';
+        $conWeb = new LegacyConnexioWeb();
+        $conWeb->connectarBD();
+        $transaction = false;
+        $stmt = null;
+        try {
+            if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException('FISS_TRANSACTION_FAILED', 503);
+            $transaction = true;
+            $stmt = $conWeb->prepare('SELECT id_Curs FROM cursos WHERE id_Curs = ? FOR UPDATE');
+            if (!$stmt || !$stmt->bind_param('s', $id) || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) throw new RuntimeException('FISS_COURSE_NOT_FOUND', 409);
+            $conWeb->closeStmt();
+            $stmt = null;
+            $stmt = $conWeb->prepare($this->consultesBD_Web['updDataValoracioFISSVella']);
+            if (!$stmt || !$stmt->bind_param('s', $prefix) || !$stmt->execute()) throw new RuntimeException('FISS_LEGACY_UPDATE_FAILED', 503);
+            $conWeb->closeStmt();
+            $stmt = null;
+            $stmt = $conWeb->prepare(str_replace('LIKE ?', '= ?', $this->consultesBD_Web['updDataValoracioFISS']));
+            if (!$stmt || !$stmt->bind_param('s', $id2) || !$stmt->execute()) throw new RuntimeException('FISS_UPDATE_FAILED', 503);
+            if (!$conWeb->connexio->commit()) throw new RuntimeException('FISS_COMMIT_FAILED', 503);
+            $transaction = false;
+            return 'OK';
+        } finally {
+            if ($stmt) $conWeb->closeStmt();
+            if ($transaction) $conWeb->connexio->rollback();
+            $conWeb->desconectarBD();
+        }
+    }
 
 	/**
    * @brief Es crea un fitxer per indicar quan s'ha generat el fitxer de valoracions d'ensenyament
@@ -3021,27 +2997,28 @@ class Intranet
 	* és el paràmetre $any i el MES és el paràmetre $mes
    */
 	public function generatFitxerValoracionsFISS($any, $mes, $idCurs) {
-		$csv_file = "valoracions-fiss-".$any."-".$mes.".txt";
-		$path_file = IntranetPrivateFilePaths::file($csv_file);
-
-		$csv.= $idCurs."|";
-
-		//Si el fitxer no existeix, generem el fitxer
-		if (!$handle = fopen($path_file, "a")) {
-		    echo "Cannot open file valoraciones fiss (generar)";;
-		    exit;
-		}
-		//Omplim el fitxer
-		if (fwrite($handle, mb_convert_encoding($csv, 'ISO-8859-1', 'UTF-8')) === FALSE) {
-		    echo "Cannot write to file";
-		    exit;
-		}
-		fclose($handle);
-
-		$mostrar = $csv_file;
-
-		return $mostrar;
-	}
+        if (!preg_match('/^[0-9]{4}$/D', (string) $any) || !preg_match('/^(0?[1-9]|1[0-2])$/D', (string) $mes) || !is_string($idCurs) || !preg_match('/^[A-Za-z0-9]{2,64}$/D', $idCurs)) throw new RuntimeException('INVALID_INPUT', 400);
+        $csv_file = 'valoracions-fiss-' . $any . '-' . $mes . '.txt';
+        $handle = fopen(IntranetPrivateFilePaths::file($csv_file), 'c+b');
+        if (!$handle) throw new RuntimeException('FISS_FILE_OPEN_FAILED', 503);
+        try {
+            if (!flock($handle, LOCK_EX)) throw new RuntimeException('FISS_FILE_LOCK_FAILED', 503);
+            $content = stream_get_contents($handle);
+            if ($content === false) throw new RuntimeException('FISS_FILE_READ_FAILED', 503);
+            if (in_array($idCurs, explode('|', $content), true)) return $csv_file;
+            if ($content !== '' && substr($content, -1) !== '|') throw new RuntimeException('FISS_FILE_INVALID', 409);
+            $record = $idCurs . '|';
+            if (fseek($handle, 0, SEEK_END) !== 0) throw new RuntimeException('FISS_FILE_SEEK_FAILED', 503);
+            if (fwrite($handle, $record) !== strlen($record) || !fflush($handle)) {
+                ftruncate($handle, strlen($content));
+                throw new RuntimeException('FISS_FILE_WRITE_FAILED', 503);
+            }
+            return $csv_file;
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
+    }
 
 	/**
 	* @brief Mostra una taula amb tota la informació necessària per la consulta diària «Bloqueig cursos»
@@ -3258,26 +3235,29 @@ class Intranet
    * @return S'actualitza a la taula inscripcions el registre amb id $id amb certificat $cert
    */
 	public function actualitzaCertificatInscripcions($id, $cert) {
-		$this->assertAcademicEnrollmentAvailable($id);
-		echo $id;
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCertInscr"] ) ) {
-			$stmt->bind_param("sdd", $cert, $generat, $id);
-			$generat = 1;
-			$stmt->execute();
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
-		}
-		else {
-			throw new Exception('', 4200);
-		}
-		$conWeb->desconectarBD();
-
-		return $mostrar;
-	}
+        $this->assertAcademicEnrollmentAvailable($id);
+        if (!in_array($cert, ['PUJAT','NO TROBAT','DIGITAL','ESTUDIANT','DEMANAT','ALTA','GTAF'], true)) {
+            throw new RuntimeException('INVALID_CERTIFICATE', 400);
+        }
+        $id = (int) $id;
+        $generat = 1;
+        $conWeb = new LegacyConnexioWeb();
+        $conWeb->connectarBD();
+        $stmt = null;
+        try {
+            $stmt = $conWeb->prepare($this->consultesBD_Web['updCertInscr'] . " AND (CERTIFICAT IS NULL OR CERTIFICAT = '')");
+            if (!$stmt || !$stmt->bind_param('sii', $cert, $generat, $id) || !$stmt->execute()) {
+                throw new RuntimeException('CERTIFICATE_UPDATE_FAILED', 503);
+            }
+            if ($stmt->affected_rows !== 1) {
+                throw new RuntimeException('CERTIFICATE_NOT_UPDATED', 409);
+            }
+            return 'OK';
+        } finally {
+            if ($stmt) $conWeb->closeStmt();
+            $conWeb->desconectarBD();
+        }
+    }
 
 	/**
 	* @brief Mostra una taula amb tota la informació necessària per la consulta diària «Bloqueig cursos»
@@ -3494,30 +3474,20 @@ class Intranet
    * @return Es crea un fitxer per la pujada de les aules obertes
    */
 	public function crearFitxerAO() {
-		$fecha = new DateTime();
-		$tmp = $fecha->getTimestamp();
-		$dataHora = $fecha->format('d-m-Y_H:i:s');
-
-		$csv_file = "pujada-ao-".$dataHora.".csv";
+		$csv_file = "pujada-ao-".(new DateTime())->format('d-m-Y_H-i-s')."-".bin2hex(random_bytes(16)).".csv";
 		$path_file = IntranetPrivateFilePaths::file($csv_file);
-
-		//Posem la capçalera de ¡l fitxer de les aules obertes
-		$csv="username;password;firstname;lastname;email;city;lang;course1;autosubscribe;maildisplay";
-		//Generem el fitxer
-		if (!$handle = fopen($path_file, "a+")) {
-		    echo "Cannot open file";
-		    exit;
-		}
-		//Omplim el fitxer
-		if (fwrite($handle, mb_convert_encoding($csv, 'ISO-8859-1', 'UTF-8')) === FALSE) {
-		    echo "Cannot write to file";
-		    exit;
+		$csv = "username;password;firstname;lastname;email;city;lang;course1;autosubscribe;maildisplay\n";
+		$handle = fopen($path_file, "xb");
+		if (!$handle) throw new RuntimeException('CSV_CREATE_FAILED');
+		try {
+			if (fwrite($handle, $csv) !== strlen($csv) || !fflush($handle)) throw new RuntimeException('CSV_WRITE_FAILED');
+		} catch (Throwable $e) {
+			fclose($handle);
+			unlink($path_file);
+			throw $e;
 		}
 		fclose($handle);
-
-		$mostrar = $csv_file;
-
-		return $mostrar;
+		return $csv_file;
 	}
 
 	/**
@@ -3558,52 +3528,47 @@ class Intranet
 	}
 
 	public function pujar_AO($usuari, $any, $mes, $curs, $fitxer, $nom, $cognoms, $email, $poblacio) {
-		$perenne = '0';
-		$incCurs = '1';
-
-		echo $this->consultesBD_Web["updPujadaAO"]."<br />";
+		if (!preg_match('/^pujada-ao-[0-9-]+_[0-9-]+-[a-f0-9]{32}\.csv$/D', $fitxer)) throw new Exception('', 4215);
+		if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $usuari === '') throw new Exception('', 4215);
+		$path = IntranetPrivateFilePaths::file($fitxer);
+		if (!is_file($path) || is_link($path)) throw new Exception('', 4215);
+		$handle = fopen($path, 'r+b');
+		if (!$handle) throw new Exception('', 4215);
 		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updPujadaAO"] ) ) {
-			$stmt->bind_param("ssdsss", $usuari, $curs, $any, $mes, $incCurs, $perenne);
-			if (!$stmt->execute() || $stmt->affected_rows < 1) {
-				$conWeb->closeStmt();
-				$conWeb->desconectarBD();
-				throw new Exception('', 4213);
-			}
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
+		$transaction = false;
+		$offset = null;
+		$connected = false;
+		try {
+			if (!flock($handle, LOCK_EX) || fseek($handle, 0, SEEK_END) !== 0) throw new Exception('', 4215);
+			$offset = ftell($handle);
+			if ($offset === false) throw new Exception('', 4215);
+			$conWeb->connectarBD();
+			$connected = true;
+			if (!$conWeb->connexio->begin_transaction()) throw new Exception('', 4215);
+			$transaction = true;
+			$incCurs = '1';
+			$perenne = '0';
+			$sql = str_replace('USUARI LIKE ?', 'USUARI = ?', $this->consultesBD_Web["updPujadaAO"]);
+			$stmt = $conWeb->prepare($sql);
+			if (!$stmt) throw new Exception('', 4215);
+			$stmt->bind_param("ssisss", $usuari, $curs, $any, $mes, $incCurs, $perenne);
+			if (!$stmt->execute() || $stmt->affected_rows !== 1) throw new Exception('', 4215);
+			$fields = [$usuari, '', $nom, $cognoms, $email, $poblacio, 'ca', $curs, '0', '2'];
+			$fields = array_map(static function ($value) { return mb_convert_encoding((string)$value, 'ISO-8859-1', 'UTF-8'); }, $fields);
+			if (fputcsv($handle, $fields, ';', '"', '') === false || !fflush($handle)) throw new Exception('', 4215);
+			if (!$conWeb->connexio->commit()) throw new Exception('', 4215);
+			$transaction = false;
+			return $fitxer;
+		} catch (Throwable $e) {
+			if ($transaction) $conWeb->connexio->rollback();
+			if (is_int($offset) && (!ftruncate($handle, $offset) || !fflush($handle))) throw new RuntimeException('CSV_ROLLBACK_FAILED', 0, $e);
+			throw $e;
+		} finally {
+			if (!empty($stmt)) $conWeb->closeStmt();
+			if ($connected) $conWeb->desconectarBD();
+			flock($handle, LOCK_UN);
+			fclose($handle);
 		}
-		else {
-			throw new Exception('', 4213);
-		}
-
-		$conWeb->desconectarBD();
-
-		$csv_end = "";
-		$csv_sep = ";";
-		$csv_file = $fitxer;
-		$path_file = IntranetPrivateFilePaths::file($csv_file);
-		$csv.= "
-		".$usuari.$csv_sep."".$csv_sep.$nom.$csv_sep.$cognoms.$csv_sep;
-		$csv.= $email.$csv_sep.$poblacio.$csv_sep."ca".$csv_sep.$curs.$csv_sep."0".$csv_sep."2".$csv_end;
-
-		// //Generamos el csv de todos los datos
-		if (!$handle = fopen($path_file, "a+")) {
-		    echo "Cannot open file";
-		    exit;
-		}
-		if (fwrite($handle, mb_convert_encoding($csv, 'ISO-8859-1', 'UTF-8')) === FALSE) {
-		    echo "Cannot write to file";
-		    exit;
-		}
-		fclose($handle);
-
-		$mostrar = $csv_file;
-
-		return $mostrar;
 	}
 
 	/**
@@ -4115,28 +4080,21 @@ class Intranet
 	* 			$email, TELEFON per $telefon, ADRECA per $adreca, Codi_Postal per $cp,
 	*			Poblacio per $poblacio on la id d'inscripció és $idInsc
    */
-	public function actualitzaDadesPersonals_pujadaAlumnes( $idInsc, $nom, $cog, $email, $tel, $adreca, $cp, $poblacio) {
+	public function actualitzaDadesPersonals_pujadaAlumnes($idInsc, $nom, $cog, $email, $tel, $adreca, $cp, $poblacio) {
 		$this->assertAcademicEnrollmentAvailable($idInsc);
+		if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new Exception('', 4221);
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-
-		echo $idInsc." ".$nom." ".$cog." ".$email." ".$tel." ".$adreca." ".$cp." ".$poblacio."<br />";
-		echo $this->consultesBD_Web["updInscDadesPers_Pujada"]."<br />";
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updInscDadesPers_Pujada"] ) ) {
-			$stmt->bind_param("sssdsssd", $nom, $cog, $email,
-			$tel, $adreca, $cp, $poblacio, $idInsc);
-			$stmt->execute();
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
+		try {
+			$stmt = $conWeb->prepare($this->consultesBD_Web["updInscDadesPers_Pujada"]);
+			if (!$stmt) throw new Exception('', 4221);
+			$stmt->bind_param("sssssssi", $nom, $cog, $email, $tel, $adreca, $cp, $poblacio, $idInsc);
+			if (!$stmt->execute()) throw new Exception('', 4221);
+			return "OK";
+		} finally {
+			if (!empty($stmt)) $conWeb->closeStmt();
+			$conWeb->desconectarBD();
 		}
-		else {
-			throw new Exception('', 4221);
-		}
-		$conWeb->desconectarBD();
-
-		return $mostrar;
 	}
 
 	/**
@@ -4165,30 +4123,20 @@ class Intranet
    * @return Es crea un fitxer per la pujada de les inscripcions
    */
 	public function crearFitxerPujadaInscripcions() {
-		$fecha = new DateTime();
-		$tmp = $fecha->getTimestamp();
-		$dataHora = $fecha->format('d-m-Y_H:i:s');
-
-		$csv_file = "pujada-inscripcions-".$dataHora.".csv";
+		$csv_file = "pujada-inscripcions-".(new DateTime())->format('d-m-Y_H-i-s')."-".bin2hex(random_bytes(16)).".csv";
 		$path_file = IntranetPrivateFilePaths::file($csv_file);
-
-		//Posem la capçalera del fitxer de la puajda de les inscripcions
-		$csv="username;password;firstname;lastname;email;city;lang;course1;autosubscribe;maildisplay";
-		//Generem el fitxer
-		if (!$handle = fopen($path_file, "a+")) {
-		    echo "Cannot open file";
-		    exit;
-		}
-		//Omplim el fitxer
-		if (fwrite($handle, mb_convert_encoding($csv, 'ISO-8859-1', 'UTF-8')) === FALSE) {
-		    echo "Cannot write to file";
-		    exit;
+		$csv = "username;password;firstname;lastname;email;city;lang;course1;autosubscribe;maildisplay\n";
+		$handle = fopen($path_file, "xb");
+		if (!$handle) throw new RuntimeException('CSV_CREATE_FAILED');
+		try {
+			if (fwrite($handle, $csv) !== strlen($csv) || !fflush($handle)) throw new RuntimeException('CSV_WRITE_FAILED');
+		} catch (Throwable $e) {
+			fclose($handle);
+			unlink($path_file);
+			throw $e;
 		}
 		fclose($handle);
-
-		$mostrar = $csv_file;
-
-		return $mostrar;
+		return $csv_file;
 	}
 
 	/**
@@ -4199,53 +4147,46 @@ class Intranet
 	* per la pujada de les inscripcions en el fitxer $fitxer
    */
 	public function pujar_Inscripcions($usuari, $any, $mes, $curs, $aula, $fitxer, $nom, $cognoms, $email, $poblacio) {
-		$incCurs = '0';
-
-		echo $this->consultesBD_Web["updPujadaInsc"]."<br />";
+		if (!preg_match('/^pujada-inscripcions-[0-9-]+_[0-9-]+-[a-f0-9]{32}\.csv$/D', $fitxer)) throw new Exception('', 4215);
+		if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $usuari === '') throw new Exception('', 4215);
+		$path = IntranetPrivateFilePaths::file($fitxer);
+		if (!is_file($path) || is_link($path)) throw new Exception('', 4215);
+		$handle = fopen($path, 'r+b');
+		if (!$handle) throw new Exception('', 4215);
 		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updPujadaInsc"] ) ) {
-			$stmt->bind_param("sssdss", $aula, $usuari, $curs, $any, $mes, $incCurs);
-			if (!$stmt->execute() || $stmt->affected_rows < 1) {
-				$conWeb->closeStmt();
-				$conWeb->desconectarBD();
-				throw new Exception('', 4215);
-			}
-			$conWeb->closeStmt();
-
-			$mostrar = "OK";
+		$transaction = false;
+		$offset = null;
+		$connected = false;
+		try {
+			if (!flock($handle, LOCK_EX) || fseek($handle, 0, SEEK_END) !== 0) throw new Exception('', 4215);
+			$offset = ftell($handle);
+			if ($offset === false) throw new Exception('', 4215);
+			$conWeb->connectarBD();
+			$connected = true;
+			if (!$conWeb->connexio->begin_transaction()) throw new Exception('', 4215);
+			$transaction = true;
+			$incCurs = '0';
+			$sql = str_replace('USUARI LIKE ?', 'USUARI = ?', $this->consultesBD_Web["updPujadaInsc"]);
+			$stmt = $conWeb->prepare($sql);
+			if (!$stmt) throw new Exception('', 4215);
+			$stmt->bind_param("sssiss", $aula, $usuari, $curs, $any, $mes, $incCurs);
+			if (!$stmt->execute() || $stmt->affected_rows !== 1) throw new Exception('', 4215);
+			$fields = [$usuari, '', $nom, $cognoms, $email, $poblacio, 'ca', $any.$curs.$mes.$aula, '0', '2'];
+			$fields = array_map(static function ($value) { return mb_convert_encoding((string)$value, 'ISO-8859-1', 'UTF-8'); }, $fields);
+			if (fputcsv($handle, $fields, ';', '"', '') === false || !fflush($handle)) throw new Exception('', 4215);
+			if (!$conWeb->connexio->commit()) throw new Exception('', 4215);
+			$transaction = false;
+			return $fitxer;
+		} catch (Throwable $e) {
+			if ($transaction) $conWeb->connexio->rollback();
+			if (is_int($offset) && (!ftruncate($handle, $offset) || !fflush($handle))) throw new RuntimeException('CSV_ROLLBACK_FAILED', 0, $e);
+			throw $e;
+		} finally {
+			if (!empty($stmt)) $conWeb->closeStmt();
+			if ($connected) $conWeb->desconectarBD();
+			flock($handle, LOCK_UN);
+			fclose($handle);
 		}
-		else {
-			throw new Exception('', 4215);
-		}
-
-		$conWeb->desconectarBD();
-
-		$idCurs = $any.$curs.$mes.$aula;
-
-		$csv_end = "";
-		$csv_sep = ";";
-		$csv_file = $fitxer;
-		$path_file = IntranetPrivateFilePaths::file($csv_file);
-		$csv.= "
-		".$usuari.$csv_sep."".$csv_sep.$nom.$csv_sep.$cognoms.$csv_sep;
-		$csv.= $email.$csv_sep.$poblacio.$csv_sep."ca".$csv_sep.$idCurs.$csv_sep."0".$csv_sep."2".$csv_end;
-
-		// //Generamos el csv de todos los datos
-		if (!$handle = fopen($path_file, "a+")) {
-		    echo "Cannot open file";
-		    exit;
-		}
-		if (fwrite($handle, mb_convert_encoding($csv, 'ISO-8859-1', 'UTF-8')) === FALSE) {
-		    echo "Cannot write to file";
-		    exit;
-		}
-		fclose($handle);
-
-		$mostrar = $csv_file;
-
-		return $mostrar;
 	}
 
 	/* ############################## INTRANET D'ALUMNES ############################## */
@@ -4363,7 +4304,7 @@ class Intranet
    * @return Mostra un text dels anys disponibles de la taula cursos on cada any esta separat del següent amb un |
    */
 	public function buscarAnysDisponibles() {
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 
 		$anysCURS = [];
@@ -4437,7 +4378,7 @@ class Intranet
    * @return Mostra un text dels mesos disponibles de la taula cursos on cada any esta separat del següent amb un |
    */
 	public function buscarMesosDisponibles() {
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 
 		$mesosCURS = [];
@@ -4546,7 +4487,7 @@ class Intranet
    * @return Mostra un text dels cursos disponibles de la taula cursos on cada any esta separat del següent amb un |
    */
 	public function buscarCursosDisponibles() {
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 
 		$cursosCURS = [];
@@ -4621,7 +4562,7 @@ class Intranet
    * @return Mostra un text de les diferents opcions disponibles a INSC CURS d'inscripcions on cada opció esta separada del següent amb un |
    */
 	public function buscarOpcionsInscrits() {
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		$cursos = '';
 
@@ -4650,7 +4591,11 @@ class Intranet
    * @return Mostra un text de les diferents opcions disponibles a FORMA PAGAMENT de factures on cada opció esta separada del següent amb un |
    */
 	public function buscarOpcionsComHaPagat() {
-		$conWeb = new LegacyConnexioWeb();
+		if ($this->consultaAlumneReadOnly) {
+			require_once __DIR__ . '/IntranetStudentPaymentMethodFilter.php';
+			return implode('|', IntranetStudentPaymentMethodFilter::OPTIONS);
+		}
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		$cursos = '';
 
@@ -4679,7 +4624,7 @@ class Intranet
    * @return Mostra un text de les diferents opcions disponibles a PERENNE d'inscripcions on cada opció esta separada del següent amb un |
    */
 	public function buscarOpcionsInscritsAulaOberta() {
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		$cursos = '';
 
@@ -5750,7 +5695,7 @@ class Intranet
 	public function searUserByParam( $function, $param) {
 		$dniDefinitius = '';
 
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 
 		$likeParam = "%".$param."%";
@@ -6013,12 +5958,23 @@ class Intranet
 	*			és $cercaPer.
    */
 	public function mostrarInformacioUsuari_Alumnes($dni, $cercaPer) {
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoInscDni"] ) ) {
-			$stmt->bind_param("s", $dni);
-			$stmt->execute();
-			$stmt->store_result();
+        $profileSql = $this->consultesBD_Web["buscarInfoInscDni"];
+        if ($this->consultaAlumneReadOnly) {
+            $profileSql = str_replace('WHERE DNI = ?', 'WHERE DNI = ? AND BINARY DNI = BINARY ?', $profileSql);
+        }
+        if ($stmt=$conWeb->prepare($profileSql)) {
+            if ($this->consultaAlumneReadOnly) {
+                $stmt->bind_param("ss", $dni, $dni);
+            } else {
+                $stmt->bind_param("s", $dni);
+            }
+            if (!$stmt->execute() || !$stmt->store_result()) {
+                $conWeb->closeStmt();
+                $conWeb->desconectarBD();
+                throw new RuntimeException('No es pot recuperar la fitxa de l’alumne',503);
+            }
 			if ($stmt->num_rows() !== 1) {
 				$conWeb->closeStmt();
 				$conWeb->desconectarBD();
@@ -6036,14 +5992,25 @@ class Intranet
 			throw new Exception('',4013);
 		}
 
-		$exMoros = $this->comprovaAlumnaEsMoros( $dni );
-		$moros = '';
+		$province = null;
+        if ($this->consultaAlumneReadOnly) {
+            require_once __DIR__.'/IntranetStudentProvince.php';
+            $province = IntranetStudentProvince::forProfile($conWeb,(int)$idInsc,(string)$dni,
+                $cp===null?null:(string)$cp,$poblacio===null?null:(string)$poblacio);
+        }
+        $conWeb->desconectarBD();
+        $moros = '';
+        try { $exMoros = $this->comprovaAlumnaEsMoros($dni); }
+        catch (Throwable $error) {
+            if (!$this->consultaAlumneReadOnly) throw $error;
+            $exMoros = false;
+            $moros = $this->consultaAlumneReadFailure('MOROS','Estat de morositat no disponible.',$error);
+        }
 
 		if ( $exMoros ) {
 			$moros = "<div id='moros' class='d-flex flex-column justify-content-center
 			align-items-center badge text-center bg-danger mb-3 py-3 fs-5'>DEUTOR</div>";
 		}
-		$conWeb->desconectarBD();
 
 		$mostrar = "
 			<div class='d-flex flex-column justify-content-center align-items-center
@@ -6054,34 +6021,34 @@ class Intranet
 			<div class='card-body px-0'>
 				<div id='dades-personals' class='d-flex flex-column
 				justify-content-center align-items-center my-2'>
-				".$this->__mostrarDadesPersonals_resultatCerca($idInsc, $nom, $cognoms, $correu, $dni, $adreca, $cp, $poblacio, $perfil, $titulacio, $telefon)."
+				".$this->__mostrarDadesPersonals_resultatCerca($idInsc, $nom, $cognoms, $correu, $dni, $adreca, $cp, $poblacio, $perfil, $titulacio, $telefon, $province)."
 				</div>
 				".$moros."
 				<div id='tots-cursos' class='regCursos flex-column
 				justify-content-center align-items-center my-2' style='display: none'>
-				".$this->__mostrarTotsCursos_resultatCerca($dni)."
+				".$this->consultaAlumneReadSection('TOTS','Totes les inscripcions',fn()=> $this->__mostrarTotsCursos_resultatCerca($dni))."
 				</div>
 				<div id='cursos-pendents' class='regCursos d-flex flex-column
 				justify-content-center align-items-center my-2'>
-				".$this->__mostrarCursosPendents_resultatCerca($dni)."
+				".$this->consultaAlumneReadSection('PENDENTS','Inscripcions pendents de començar',fn()=> $this->__mostrarCursosPendents_resultatCerca($dni))."
 				</div>
 				<div id='cursos-actius' class='regCursos d-flex flex-column
 				justify-content-center align-items-center my-2'>
-				".$this->__mostrarCursosActius_resultatCerca($dni)."
+				".$this->consultaAlumneReadSection('ACTIUS','Inscripcions actives',fn()=> $this->__mostrarCursosActius_resultatCerca($dni))."
 				</div>
 				<div id='cursos-acabats' class='regCursos d-flex flex-column
 				justify-content-center align-items-center my-2'>
-				".$this->__mostrarCursosAcabats_resultatCerca($dni)."
+				".$this->consultaAlumneReadSection('ACABATS','Inscripcions acabades',fn()=> $this->__mostrarCursosAcabats_resultatCerca($dni))."
 				</div>
 				<div id='cursos-congelats' class='regCursos d-flex flex-column
 				justify-content-center align-items-center my-2'>
-				".$this->__mostrarCursosCongelats_resultatCerca($dni)."
+				".$this->consultaAlumneReadSection('CONGELATS','Matrícules congelades',fn()=> $this->__mostrarCursosCongelats_resultatCerca($dni))."
 				</div>
 				<div id='observacions-generals' class='d-flex flex-column
 				justify-content-center align-items-center my-2'>
-				".$this->mostrarObservacionsGenerals_resultatCerca($dni)."
+				".$this->consultaAlumneReadSection('NOTES','Observacions generals',fn()=> $this->mostrarObservacionsGenerals_resultatCerca($dni))."
 				</div>
-				".$this->__modalConsultaInformacio_resultatCerca()."
+				".($this->consultaAlumneReadOnly ? '' : $this->__modalConsultaInformacio_resultatCerca())."
 				".$this->__modalCanviCurs_resultatCerca()."
 				".$this->__mostrarModalConfirmacioCanvi()."
 				".$this->__modalDonarBaixa_resultatCerca()."
@@ -6092,13 +6059,29 @@ class Intranet
 		return $mostrar;
 	}
 
+    /** Optional WEB sections cannot erase verified profile data or claim an empty result. */
+    private function consultaAlumneReadFailure(string $stage, string $message, Throwable $error): string {
+        error_log('INTRA_DEV_STUDENT_SECTION_UNAVAILABLE stage='.$stage.' class='.get_class($error)
+            .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():''));
+        return "<p class='alert alert-warning w-100' role='status'>".$this->__escapeHtmlValue($message)."</p>";
+    }
+
+    private function consultaAlumneReadSection(string $stage,string $label,callable $read): string {
+        if (!$this->consultaAlumneReadOnly) return $read();
+        try { return $read(); }
+        catch (Throwable $error) {
+            return "<p class='titol-apartat'>".$this->__escapeHtmlValue($label)."</p>"
+                .$this->consultaAlumneReadFailure($stage,'No s’ha pogut consultar aquest apartat.',$error);
+        }
+    }
+
 	/**
    * @brief Mostra la informació de l'usuari corresponent a la ultima inscripció del dni
    * @return Mostra les dades personals $nom, $cognoms, $correu, $dni, $adreca,
 	* 			 $cp, $poblacio, $perfil, $titulacio, $telefon de l'usuari en un bloc.
    */
 	private function __mostrarDadesPersonals_resultatCerca($idInsc, $nom, $cognoms, $correu,
-	$dni, $adreca, $cp, $poblacio, $perfil, $titulacio, $telefon) {
+	$dni, $adreca, $cp, $poblacio, $perfil, $titulacio, $telefon, $province = null) {
 		$mostrar = "<div class='d-flex align-items-center justify-content-center w-100
 		position-relative pt-2 pb-3'>
 			<p class='titol-apartat d-flex p-0 m-0'>Dades personals
@@ -6120,6 +6103,7 @@ class Intranet
 			".$this->__mostrarInput(1,"","ADREÇA", "active", "adreca-cercat", "no-edit", $this->__escapeHtmlValue($adreca))."
 			".$this->__mostrarInput(1,"","CODI POSTAL", "active", "codipostal-cercat", "no-edit", $this->__escapeHtmlValue($cp))."
 			".$this->__mostrarInput(1,"","POBLACIÓ", "active", "poblacio-cercat", "no-edit", $this->__escapeHtmlValue($poblacio))."
+			".($province===null?'':$this->__mostrarInput(1,"","PROVÍNCIA","active","provincia-cercat","no-edit",$this->__escapeHtmlValue($province)))."
 			".$this->__mostrarInput(1,"","TREBALLA A", "active", "perfil-cercat", "no-edit", $this->__escapeHtmlValue($perfil))."
 			".$this->__mostrarInput(1,"","TITULACIÓ", "active", "titulacio-cercat", "no-edit", $this->__escapeHtmlValue($titulacio))."
 			</div>
@@ -6168,7 +6152,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarTotsRegistres"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6244,7 +6228,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["bucarCursosPendents"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6317,7 +6301,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["bucarCursosActius"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6390,7 +6374,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["bucarCursosAcabats"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6465,7 +6449,7 @@ class Intranet
 		$registresJornades = "";
 
 		$existeixenInscripcions = false;
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["bucarCursosCongelats"] ) ) {
 			$stmt->bind_param("s", $dni);
@@ -6548,8 +6532,13 @@ class Intranet
 	*/
 	private function __mostrarFilaResultatCerca($tipus, $id, $tipusI, $any, $mes, $curs, $aula,
 	$generat, $certificat, $titol, $estat, $pendent, $pagat, $idPag, $inscrit, $factura, $usuari) {
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
+		// Invoice status belongs to UC007 (SIF + authorized historical reader).
+		// The legacy invoice table is not a dependency of the student read view.
+		$conWeb = null;
+		if (!$this->consultaAlumneReadOnly) {
+			$conWeb = $this->consultaAlumneWebConnection();
+			$conWeb->connectarBD();
+		}
 		$mostrar = '';
 		if ( $inscrit == "1" )
 			$textInscrit = "<span class='text-success'>INSCRIT</span>";
@@ -6567,7 +6556,7 @@ class Intranet
 			$textInscrit = "<span class='text-success'>".$inscrit."</span>";
 
 		$facturaGenerada = false;
-		if ($factura!=null and $factura!='') {
+		if ($conWeb !== null && ($factura!=null and $factura!='')) {
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoFacturaGener"] ) ) {
 				$stmt->bind_param("d", $factura);
 				$stmt->execute();
@@ -6769,9 +6758,9 @@ class Intranet
 		<td id='tipus-".$idCercat."' class='d-none'>".$tipusI."</td>
 
 		</tr>";
-		$mostrar .= $this->__mostrarModalConsulta("infoPag".$tipus, 1, 1, '', '');
+		if (!$this->consultaAlumneReadOnly) $mostrar .= $this->__mostrarModalConsulta("infoPag".$tipus, 1, 1, '', '');
 
-		$conWeb->desconectarBD();
+		if ($conWeb !== null) $conWeb->desconectarBD();
 		return $mostrar;
 	}
 
@@ -6804,12 +6793,16 @@ class Intranet
    * @return  Mostra les observacions generals corresponent a la ultima inscripció del dni $dni
    */
 	public function mostrarObservacionsGenerals_resultatCerca($dni) {
+        if ($this->consultaAlumneReadOnly) {
+            require_once __DIR__.'/IntranetStudentNotesReader.php';
+            return IntranetStudentNotesReader::read((string)$dni);
+        }
 		/*
 		Busco les observacions que té la persona amb dni $dni.
 		Si existeix alguna coservació, es mostra els valors en una taula.
 		Si no existeix, indica que "No n'hi ha cap"
 		*/
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarObsGeneral"] ) ) {
@@ -6829,8 +6822,8 @@ class Intranet
 					$dataFormat=$day."/".$month."/".$year;
 
 					$mostrar .= "<div class='datacol text-center p-2'>".$dataFormat."</div>";
-					$mostrar .= "<div class='quicol text-center p-2'>".$qui."</div>";
-					$mostrar .= "<div class='obscol text-center p-2'>".$observacio."</div>";
+					$mostrar .= "<div class='quicol text-center p-2'>".$this->__escapeHtmlValue($qui)."</div>";
+					$mostrar .= "<div class='obscol text-center p-2'>".$this->__escapeHtmlValue($observacio)."</div>";
 					$mostrar .= "<div class='ocultcol text-center p-2'><i id='amagar-".$id."' class='fas fa-eye amagar-observacio' aria-hidden='true'></i></div>";
 
 					$mostrar .= "</div>";
@@ -7692,7 +7685,7 @@ class Intranet
 		$depart = $this->usuari->getDepart()->get();
 
 		// Enviem un correu de confirmació
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$nomFromHead = $nameUserSecre;
 		$correuFromHead = $usernameSecre;
@@ -7706,6 +7699,11 @@ class Intranet
 		$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subjectCopiaResguard, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailTut->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] enviarNotificacioObsPagament_modalsresultatCerca enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nomInsc." ".$cogInsc;
 		$correuTo = $emailInsc;
@@ -7715,6 +7713,11 @@ class Intranet
 		$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailTut->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] enviarNotificacioObsPagament_modalsresultatCerca enviament 2 no confirmat; revisio manual');
+		}
 
 		$mostrar = "OK";
 		return $mostrar;
@@ -8665,7 +8668,7 @@ class Intranet
 
 		/* ###### Calculem el camp d'observacions per la nova inscripció ###### */
 		/* ###### (observacions de l'edició antiga + el número de canvi) ###### */
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataInscNoHour = new Date($dataInscripcio);
 		$dataInscNoHour = $objDataInscNoHour->getDataFomatDDMMYYYY();
 		if ( $obs == '' or $obs == null )
@@ -8996,7 +8999,7 @@ class Intranet
 				$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 				$depart = $this->usuari->getDepart()->get();
 
-				require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+				require_once __DIR__ . '/MailSMTPComvive.php';
 
 				$nomFromHead = $nameUserCons;
 				$correuFromHead = $usernameCons;
@@ -9009,6 +9012,10 @@ class Intranet
 				$mailTut = new MailSMTPComvive($usernameCons, $passwordCons, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+				// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+				if (!$mailTut->isSent()) {
+					error_log('[SMTP] canvi_curs enviament 1 no confirmat; revisio manual');
+				}
 
 				$nomTo = $nomTutor;
 				$correuTo = $to;
@@ -9016,6 +9023,10 @@ class Intranet
 				$mailTut = new MailSMTPComvive($usernameCons, $passwordCons, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+				// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+				if (!$mailTut->isSent()) {
+					error_log('[SMTP] canvi_curs enviament 2 no confirmat; revisio manual');
+				}
 			}
 		}
 		else
@@ -9108,7 +9119,7 @@ class Intranet
 			$nomReplyHead = $nameUserSecre;
 			$correuReplyHead = $usernameSecre;
 
-			require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+			require_once __DIR__ . '/MailSMTPComvive.php';
 
 			$nomTo = $nameUserSecre;
 			$correuTo = $to;
@@ -9116,6 +9127,10 @@ class Intranet
 			$mailInscripcions = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+			// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+			if (!$mailInscripcions->isSent()) {
+				error_log('[SMTP] canvi_curs enviament 3 no confirmat; revisio manual');
+			}
 
 			$nomTo = "PrisMa Secretaria";
 			$correuTo = "resguard.secretaria@prisma.cat";
@@ -9123,6 +9138,10 @@ class Intranet
 			$mailInscripcions = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subjectCopiaResguard, $missatge, $qui, $depart);
+			// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+			if (!$mailInscripcions->isSent()) {
+				error_log('[SMTP] canvi_curs enviament 4 no confirmat; revisio manual');
+			}
 
 			$nomTo = $nom;
 			$correuTo = $correu;
@@ -9131,6 +9150,10 @@ class Intranet
 			$mailAlumne = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+			// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+			if (!$mailAlumne->isSent()) {
+				error_log('[SMTP] canvi_curs enviament 5 no confirmat; revisio manual');
+			}
 		}
 
 		$conIntra->desconectarBD();
@@ -9796,7 +9819,7 @@ class Intranet
 						$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 						$depart = $this->usuari->getDepart()->get();
 
-						require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+						require_once __DIR__ . '/MailSMTPComvive.php';
 
 						$nomFromHead = $nameUserCons;
 						$correuFromHead = $usernameCons;
@@ -9810,6 +9833,10 @@ class Intranet
 						$mailAlumne = new MailSMTPComvive($usernameCons, $passwordCons, $nomFromHead, $correuFromHead,
 															$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 															$subject, $missatge, $qui, $depart);
+						// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+						if (!$mailAlumne->isSent()) {
+							error_log('[SMTP] baixa enviament 1 no confirmat; revisio manual');
+						}
 
 						$nomTo = $nomTutor;
 						$correuTo = $to;
@@ -9818,6 +9845,10 @@ class Intranet
 						$mailAlumne = new MailSMTPComvive($usernameCons, $passwordCons, $nomFromHead, $correuFromHead,
 															$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 															$subject, $missatge, $qui, $depart);
+						// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+						if (!$mailAlumne->isSent()) {
+							error_log('[SMTP] baixa enviament 2 no confirmat; revisio manual');
+						}
 					}
 
 				}
@@ -9923,7 +9954,7 @@ class Intranet
 			$nomReplyHead = $nameUserSecre;
 			$correuReplyHead = $usernameSecre;
 
-			require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+			require_once __DIR__ . '/MailSMTPComvive.php';
 
 			$nomTo = "PrisMa Secretaria";
 			$correuTo = "resguard.secretaria@prisma.cat";
@@ -9932,6 +9963,10 @@ class Intranet
 			$mailCopiaResguard = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subjectCopiaResguard, $missatge, $qui, $depart);
+			// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+			if (!$mailCopiaResguard->isSent()) {
+				error_log('[SMTP] baixa enviament 3 no confirmat; revisio manual');
+			}
 
 			$nomTo = $nameUserSecre;
 			$correuTo = 'inscripcions@prisma.cat';
@@ -9940,6 +9975,10 @@ class Intranet
 			$mailInscripcions = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+			// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+			if (!$mailInscripcions->isSent()) {
+				error_log('[SMTP] baixa enviament 4 no confirmat; revisio manual');
+			}
 
 			$nomTo = $nom;
 			$correuTo = $correu;
@@ -9948,6 +9987,10 @@ class Intranet
 			$mailAlumne = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+			// Una incidència SMTP no ha de provocar la repetició de l’operació de matrícula.
+			if (!$mailAlumne->isSent()) {
+				error_log('[SMTP] baixa enviament 5 no confirmat; revisio manual');
+			}
 		}
 
 		$conWeb->desconectarBD();
@@ -10515,9 +10558,10 @@ class Intranet
 			}
 		}
 
-		$conWeb = new LegacyConnexioWeb();
+		$readOnly = !$descarrega || $returnPrintHtmlOnly;
+		$conWeb = $readOnly ? new ConnexioWeb() : new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		$conWeb2 = new LegacyConnexioWeb();
+		$conWeb2 = $readOnly ? new ConnexioWeb() : new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
 		if (  $tipus == 'DIGITAL' || $tipus == 'PAPER' || $tipus == 'APROFITAMENT' || $tipus == 'INSCRIT' ) {
@@ -10849,6 +10893,7 @@ class Intranet
 				$mostrar = $filename;
 			}
 		}
+		$conWeb2->desconectarBD();
 		$conWeb->desconectarBD();
 
 		return $mostrar;
@@ -12024,12 +12069,17 @@ class Intranet
 			$nomTo = $nameUser;
 			$correuTo = 'resguard.gestio@prisma.cat';
 
-			require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+			require_once __DIR__ . '/MailSMTPComvive.php';
 
 			//enviar un email de confirmacio a gestio@prisma.cat
 			$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+			// No repetir l’operació de negoci per una incidència SMTP.
+			$smtpConfirmat1 = $mailAlumne->isSent();
+			if (!$smtpConfirmat1) {
+				error_log('[SMTP] efectuarPagamentRegal enviament 1 no confirmat; revisio manual');
+			}
 
 			$nomTo = $nomC;
 			$correuTo = $mailC;
@@ -12038,6 +12088,11 @@ class Intranet
 			$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subject, $missatge, $qui, $depart);
+			// No repetir l’operació de negoci per una incidència SMTP.
+			$smtpConfirmat2 = $mailAlumne->isSent();
+			if (!$smtpConfirmat2) {
+				error_log('[SMTP] efectuarPagamentRegal enviament 2 no confirmat; revisio manual');
+			}
 		}
 
 		$conWeb->desconectarBD();
@@ -12086,7 +12141,7 @@ class Intranet
 			throw new Exception('',4241);
 		}
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		/* Obtinc la data d'inici i la data de fi en lletres */
 		$objDataI = new Date($datai);
@@ -12306,7 +12361,7 @@ class Intranet
 
 		<p>Salutacions ben cordials,</p>";
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -12321,6 +12376,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailAlumne->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] efectuarPagamentGrupal enviament 1 no confirmat; revisio manual');
+		}
 
 		/* ################## Enviar confirmació a l'alumne ################## */
 		$nomTo = $nomResp;
@@ -12330,6 +12390,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] efectuarPagamentGrupal enviament 2 no confirmat; revisio manual');
+		}
 	}
 
 	private function efectuarPagamentPack($idPag, $obs,
@@ -12761,7 +12826,7 @@ class Intranet
 
 		$subject = "Confirmació matrícula ".$titol." | ".$dataPagamentDDMMYY;
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -12778,6 +12843,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailAlumne->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] efectuarPagamentPack enviament 1 no confirmat; revisio manual');
+		}
 
 		/* ################## Enviar confirmació a l'alumne ################## */
 		$nomTo = $nom;
@@ -12788,6 +12858,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] efectuarPagamentPack enviament 2 no confirmat; revisio manual');
+		}
 
 	}
 	private function efectuarPagamentInscripcio($idPag, $obs,
@@ -12838,7 +12913,7 @@ class Intranet
 
 		/* ######################## Generem la factura ######################## */
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		/* Obtinc la data d'inici i la data de fi en lletres */
 		$objDataI = new Date($datai);
@@ -13132,7 +13207,7 @@ class Intranet
 
 		$subject = "Confirmació matrícula ".$titol." | ".$dataPagamentDDMMYY;
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -13149,6 +13224,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailAlumne->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] efectuarPagamentInscripcio enviament 1 no confirmat; revisio manual');
+		}
 
 		/* ################## Enviar confirmació a l'alumne ################## */
 		$nomTo = $nom;
@@ -13158,6 +13238,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] efectuarPagamentInscripcio enviament 2 no confirmat; revisio manual');
+		}
 
 		echo $mostrar;
 	}
@@ -13331,7 +13416,7 @@ class Intranet
 			// echo $anyEdicio."<br>".$mesEdicio."<br>".$codiCurs."<br>".$titol."<br>".$horesEd."<br>".$datai."<br>".$dataf."<br />";
 			// echo "---------------------------------------------------------------------------------------------<br />";
 
-			require_once dirname(__DIR__) . '/Date.php';
+			require_once __DIR__ . '/Date.php';
 
 			/* Obtinc la data d'inici i la data de fi en lletres */
 			$objDataI = new Date($datai);
@@ -13540,7 +13625,7 @@ class Intranet
 
 		<p>Salutacions ben cordials,</p>";
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -13556,6 +13641,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailAlumne->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] efectuarPagamentFacturaGenerada enviament 1 no confirmat; revisio manual');
+		}
 
 		/* ################## Enviar confirmació a l'alumne ################## */
 		$nomTo = $nomResp;
@@ -13566,6 +13656,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] efectuarPagamentFacturaGenerada enviament 2 no confirmat; revisio manual');
+		}
 	}
 
 
@@ -13577,7 +13672,21 @@ class Intranet
    * @brief Mostra l'estructura de la pàgina '/intranet/alumnes/genera-factura-abans-pagar/'.
    * @return Mostra l'estructura de la pàgina '/intranet/alumnes/genera-factura-abans-pagar/'.
    */
-	private function __mostrarPage_Alumnes_GeneraFacturaAbansPagar() {
+	public function mostrarFacturaAbansPagarDev(): string {
+        if (getenv('SIF_ENV') !== 'development' || getenv('SIF_UC004_TRANSITIONAL_DEV_ENABLED') !== '1') {
+            throw new RuntimeException('UC004_DEV_FLAG_OFF', 503);
+        }
+        return "<div class='p-3'><div class='breadcrump d-flex align-items-center pb-2 border-bottom'>"
+            . "<button type='button' class='btn-menu d-flex text-white border-0 background-prisma align-items-center justify-content-center mr-3 rounded-circle' aria-label='Obre/tanca el menú'><i class='material-icons'>more_vert</i></button>"
+            . "<h1>Alumnes / Generar factura abans de pagar</h1></div></div><div id='content-page' class='px-3 py-2'>"
+            . $this->__mostrarPage_Alumnes_GeneraFacturaAbansPagar(false)
+            . str_replace('https://intranet.prisma.cat/img/', '/img/', $this->__mostrarModalLoading() . $this->__mostrarModalError() . $this->__mostrarModalSuccess())
+            . "</div>";
+    }
+
+    private function __mostrarPage_Alumnes_GeneraFacturaAbansPagar(bool $legacyEntities = true) {
+        $entitatsDispo = [];
+        if ($legacyEntities) {
 		$conIntra = new ConnexioIntranet();
 		$conIntra->connectarBD();
 		if ( $stmt=$conIntra->prepare( $this->consultesBD_Intra["buscarTotesEntitats"] ) ) {
@@ -13599,10 +13708,12 @@ class Intranet
 			throw new Exception('',4135);
 		}
 
-		$entitatsDispo = explode('|', $entitats);
+		$entitatsDispo = explode('|', $entitats ?? '');
 
 		$conIntra->desconectarBD();
 
+        }
+        // DEV loads authorized entities via the protected JSON endpoint; no raw legacy HTML.
 		$mostrar = "<div id='genera-factura-pas-1' class='card card-blau'>
 			<div class='d-flex flex-column justify-content-center align-items-center
 			w-100 text-center border-0 card-header'>
@@ -14344,6 +14455,9 @@ class Intranet
 					<tbody>";
 
 				while ($stmt->fetch()) {
+                    foreach (['id','idResp','cif','rao','adreca','cp','poblacio','nom','cog','correu'] as $field) {
+                        $$field = htmlspecialchars((string) $$field, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                    }
 					$textNom = $nom;
 					$textCog = $cog;
 					$textCorreu = $correu;
@@ -14362,7 +14476,7 @@ class Intranet
 						<td>".$textNom."</td>
 						<td>".$textCog."</td>
 						<td>".$textCorreu."</td>
-						<td><i id='edita-".$id."-".$idResp."' class='material-icons edita-entitat'
+						<td><i id='edita-".$id."-".$idResp."' class='material-icons edita-entitat d-none'
 							title=\"Edita la informació de l'entitat\">edit</i></td>
 					</tr>";
 				}
@@ -14416,7 +14530,7 @@ class Intranet
 				</div>
 			</div>
 			<div class='card-footer d-flex flex-column justify-content-center align-items-center'>
-				<button id='afegeix-entitat' role='button' class='boto-blau px-4 d-flex'>
+				<button disabled id='afegeix-entitat' role='button' class='boto-blau px-4 d-flex'>
 					Afegeix
 					<i class='material-icons ml-1'>add_circle</i>
 				</button>
@@ -16725,7 +16839,7 @@ class Intranet
 		$depart = $this->usuari->getDepart()->get();
 
 		// Enviem un correu de confirmació
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$nomFromHead = $nameUserSecre;
 		$correuFromHead = $usernameSecre;
@@ -16739,6 +16853,11 @@ class Intranet
 		$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailTut->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] sendMsgValidatCurosDescomptes enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $email;
@@ -16749,6 +16868,11 @@ class Intranet
 		$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailTut->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] sendMsgValidatCurosDescomptes enviament 2 no confirmat; revisio manual');
+		}
 
 		$mostrar = "OK";
 		return $mostrar;
@@ -17285,7 +17409,7 @@ class Intranet
 			$depart = $this->usuari->getDepart()->get();
 
 			// Enviem un correu de confirmació
-			require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+			require_once __DIR__ . '/MailSMTPComvive.php';
 
 			$nomFromHead = $nameUserSecre;
 			$correuFromHead = $usernameSecre;
@@ -17299,6 +17423,11 @@ class Intranet
 			$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+			// No repetir l’operació de negoci per una incidència SMTP.
+			$smtpConfirmat1 = $mailTut->isSent();
+			if (!$smtpConfirmat1) {
+				error_log('[SMTP] sendMsgValidatCurosProfessorNovell enviament 1 no confirmat; revisio manual');
+			}
 
 			$nomTo = $nom." ".$cognoms;
 			$correuTo = $email;
@@ -17309,6 +17438,11 @@ class Intranet
 			$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+			// No repetir l’operació de negoci per una incidència SMTP.
+			$smtpConfirmat2 = $mailTut->isSent();
+			if (!$smtpConfirmat2) {
+				error_log('[SMTP] sendMsgValidatCurosProfessorNovell enviament 2 no confirmat; revisio manual');
+			}
 	  }
 
 		if ( $tipusDesc == 4 ) {
@@ -17332,7 +17466,7 @@ class Intranet
 			$depart = $this->usuari->getDepart()->get();
 
 			// Enviem un correu de confirmació
-			require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+			require_once __DIR__ . '/MailSMTPComvive.php';
 
 			$nomFromHead = $nameUserSecre;
 			$correuFromHead = $usernameSecre;
@@ -17346,6 +17480,11 @@ class Intranet
 			$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+			// No repetir l’operació de negoci per una incidència SMTP.
+			$smtpConfirmat3 = $mailTut->isSent();
+			if (!$smtpConfirmat3) {
+				error_log('[SMTP] sendMsgValidatCurosProfessorNovell enviament 3 no confirmat; revisio manual');
+			}
 
 			$nomTo = $nom." ".$cog;
 			$correuTo = $email;
@@ -17356,6 +17495,11 @@ class Intranet
 			$mailTut = new MailSMTPComvive($usernameSecre, $passwordSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+			// No repetir l’operació de negoci per una incidència SMTP.
+			$smtpConfirmat4 = $mailTut->isSent();
+			if (!$smtpConfirmat4) {
+				error_log('[SMTP] sendMsgValidatCurosProfessorNovell enviament 4 no confirmat; revisio manual');
+			}
 		}
 		$mostrar = "OK";
 		return $mostrar;
@@ -18696,7 +18840,7 @@ class Intranet
 			$visibleCursMoodle = 0;
 			$existCursMoodle = 0;
 
-			require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+			require_once __DIR__ . '/ConnexioMoodle.php';
 			$connexioModdle1 = new ConnexioMoodle();
 			$connexioModdle1->connectarBD();
 
@@ -18719,7 +18863,7 @@ class Intranet
 					$idMoodle = 'linkAulaCurs-nou-'.$idCursMoodle;
 				}
 				else {
-					require_once dirname(__DIR__) . '/app/ConnexioMoodleAntic.php';
+					require_once __DIR__ . '/ConnexioMoodleAntic.php';
 
 					$connexioModdle2 = new ConnexioMoodleAntic();
 					$connexioModdle2->connectarBD();
@@ -18921,7 +19065,7 @@ class Intranet
 	*/
 	public function desarCanvisDadesEdicio($idCurs, $nomCurs, $dataI, $dataF,
 	$hores, $cursEsc, $codiGtaf, $codiFiss, $dataRes, $dataQual, $dataBloq, $valGtaf, $valFiss, $obs) {
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		if ( $dataI != '' ) {
 			$objDate = new Date( $dataI );
 			$dataI = $objDate->getDataFomatYYYYMMDD_HHMMSS();
@@ -19017,7 +19161,7 @@ class Intranet
 	*/
 	public function desarCanvisDadesAulaEdicio($idCurs, $aula, $dataRevisio,
 	$dataInforme, $obs, $idAula) {
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		if ( $dataRevisio != '' ) {
 			$objDate = new Date( $dataRevisio );
 			$dataRevisio = $objDate->getDataFomatYYYYMMDD_HHMMSS();
@@ -19169,7 +19313,7 @@ class Intranet
 		$conWeb2 = new LegacyConnexioWeb();
 		$conWeb2->connectarBD();
 
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+		require_once __DIR__ . '/ConnexioMoodle.php';
 		$connexioModdle1 = new ConnexioMoodle();
 		$connexioModdle1->connectarBD();
 
@@ -19230,7 +19374,7 @@ class Intranet
 						$idMoodle = 'linkAulaCurs-nou-'.$idCursMoodle;
 					}
 					/*else {
-						require_once dirname(__DIR__) . '/app/ConnexioMoodleAntic.php';
+						require_once __DIR__ . '/ConnexioMoodleAntic.php';
 
 						$connexioModdle2 = new ConnexioMoodleAntic();
 						$connexioModdle2->connectarBD();
@@ -19383,7 +19527,13 @@ class Intranet
 	private function __mostrarPage_Cursos_CursosNous() {
 		// $mostrar = "__mostrarPage_Cursos_CursosNous<br />";
 
-		$calendari = $this->getEventsCalendarCursosNous();
+		try {
+			$calendari = $this->getEventsCalendarCursosNous();
+		} catch (Throwable $error) {
+			$reference = bin2hex(random_bytes(8));
+			error_log('INTRA_GOOGLE_CALENDAR_FAILED ref=' . $reference);
+			return "<div role='alert' class='alert alert-warning'>No s’ha pogut carregar el calendari de cursos nous. Referència: ".$reference."</div>";
+		}
 		$mostrar = "<div id='cursos-nous' class='card card-blau'>
 			<div class='d-flex flex-column justify-content-center align-items-center w-100 text-center border-bottom card-header'>
 				<p class='title font-weight-bold text-center py-3 mb-0 align-items-center justify-content-center d-flex'>
@@ -19405,41 +19555,9 @@ class Intranet
 	*/
 	public function getEventsCalendarCursosNous() {
 
-		require_once dirname(__DIR__) . '/private/vendor/google-api-php-client/vendor/autoload.php';
-
-		$client = new Google_Client();
-		$client->setApplicationName('CalendarCursosNous');
-		$client->setScopes(Google_Service_Calendar::CALENDAR_READONLY);
-		$client->setAuthConfig(IntranetPrivateFilePaths::googleClientConfig());
-
-		$tokenPath = IntranetPrivateFilePaths::googleToken((string) $this->usuari->getUsuari()->get());
-		if (file_exists($tokenPath)) {
-			 $accessToken = json_decode(file_get_contents($tokenPath), true);
-			 $client->setAccessToken($accessToken);
-		}
-		else {
-			$mostrar .= "<p>
-			No existeix el token ".$tokenPath."
-			</p>";
-		}
-
-		if ( $client->isAccessTokenExpired() ) {
-			 // save refresh token to some variable
-			 $refreshTokenSaved = $client->getRefreshToken();
-			 // update access token
-			 $client->fetchAccessTokenWithRefreshToken($refreshTokenSaved);
-			 // pass access token to some variable
-			 $accessTokenUpdated = $client->getAccessToken();
-			 // append refresh token
-			 $accessTokenUpdated['refresh_token'] = $refreshTokenSaved;
-			 //Set the new acces token
-			 $accessToken = $refreshTokenSaved;
-			 $client->setAccessToken($accessToken);
-			 // save to file
-			 file_put_contents($this->tokenFile, json_encode($accessTokenUpdated));
-		}
-
-		$service = new Google_Service_Calendar($client);
+		require_once __DIR__ . '/IntranetPrivateDependencies.php';
+		$client = IntranetPrivateDependencies::googleCalendarClient((string) $this->usuari->getUsuari()->get());
+		$service = IntranetPrivateDependencies::newGoogleCalendar($client);
 
 		// // Print the next 10 events on the user's calendar.
 		$calendarId = 'i5spt4i80k6vdgvmup9f0equ2c@group.calendar.google.com';
@@ -19541,10 +19659,12 @@ class Intranet
 
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
+		try {
+			if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException("TRANSACTION_FAILED");
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertCurs"] ) ) {
-			$stmt->bind_param("sdssdsssddsssd", $idCurs, $any, $mes, $codiCurs, $idAula, $nomCurs,
-			$dataI, $dataF, $hores, $idPreu, $cursEscolar, $codiGtaf, $dataRes, $public );
-			$stmt->execute();
+			if (!$stmt->bind_param("sdssdsssddsssd", $idCurs, $any, $mes, $codiCurs, $idAula, $nomCurs,
+			$dataI, $dataF, $hores, $idPreu, $cursEscolar, $codiGtaf, $dataRes, $public )) throw new RuntimeException("BIND_FAILED");
+			if (!$stmt->execute()) throw new RuntimeException("INSERT_FAILED");
 			// $idInserit = $conWeb->lastInsertId();
 			$conWeb->closeStmt();
 		}
@@ -19553,8 +19673,8 @@ class Intranet
 		}
 		// echo $this->consultesBD_Web["insertCurs"]."<br />".$idCurs."<br />".$any."<br />".$mes."<br />".$codiCurs."<br />".$idAula."<br />".$nomCurs."<br />".$dataI."<br />".$dataF."<br />".$hores."<br />".$idPreu."<br />".$cursEscolar."<br />".$codiGtaf."<br />".$public."<br />".$dataRes."<br /><br />";
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertAula"] ) ) {
-			$stmt->bind_param("ds", $idAula, $aula );
-			$stmt->execute();
+			if (!$stmt->bind_param("ds", $idAula, $aula )) throw new RuntimeException("BIND_FAILED");
+			if (!$stmt->execute()) throw new RuntimeException("INSERT_FAILED");
 			$conWeb->closeStmt();
 		}
 		else {
@@ -19570,17 +19690,23 @@ class Intranet
 		$dataLLargaResol = $objDataRes->getDataLlarga();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertCursos"] ) ) {
-			$stmt->bind_param("sdssssssssddssss", $idCursAmbAula, $any, $mes, $codiCurs, $aula, $nomCurs,
-			$dataI, $dataLlargaI, $dataF, $dataLLargaF, $hores, $idPreu, $cursEscolar, $codiGtaf, $dataRes, $dataLLargaResol);
+			if (!$stmt->bind_param("sdssssssssddssss", $idCursAmbAula, $any, $mes, $codiCurs, $aula, $nomCurs,
+			$dataI, $dataLlargaI, $dataF, $dataLLargaF, $hores, $idPreu, $cursEscolar, $codiGtaf, $dataRes, $dataLLargaResol)) throw new RuntimeException("BIND_FAILED");
 			$idCursAmbAula = $idCurs.$aula;
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("INSERT_FAILED");
 			$conWeb->closeStmt();
 		}
 		else {
 			throw new Exception('', 4326);
 		}
 		// echo $this->consultesBD_Web["insertCursos"]."<br />".$idCurs."<br />".$any."<br />".$mes."<br />".$codiCurs."<br />".$aula."<br />".$nomCurs."<br />".$dataI."<br />".$dataLlargaI."<br />".$dataF."<br />".$dataLLargaF."<br />".$hores."<br />".$idPreu."<br />".$cursEscolar."<br />".$codiGtaf."<br />".$dataRes."<br />".$dataLLargaResol."<br />";
-		$conWeb->desconectarBD();
+		if (!$conWeb->connexio->commit()) throw new RuntimeException("COMMIT_FAILED");
+		} catch (Throwable $e) {
+			$conWeb->connexio->rollback();
+			throw $e;
+		} finally {
+			$conWeb->desconectarBD();
+		}
 	}
 	/**
 	* @brief Creo un curs a la tual curs i cursos de la base de dades de gstió.
@@ -19592,10 +19718,11 @@ class Intranet
 
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
+		try {
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["insertNumTramit"] ) ) {
-			$stmt->bind_param("ssd", $dataRes, $numTramit, $estat );
+			if (!$stmt->bind_param("ssd", $dataRes, $numTramit, $estat )) throw new RuntimeException("BIND_FAILED");
 			$estat = 1;
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("INSERT_FAILED");
 			$idInserit = $conWeb->lastInsertId();
 			$conWeb->closeStmt();
 		}
@@ -19603,7 +19730,9 @@ class Intranet
 			throw new Exception('', 4328);
 		}
 		// echo $this->consultesBD_Web["insertNumTramit"]."<br />".$dataRes."<br />".$numTramit."<br />".$estat."<br />";
-		$conWeb->desconectarBD();
+		} finally {
+			$conWeb->desconectarBD();
+		}
 	}
 
 	/* ############################## INTRANET CURSOS ############################## */
@@ -19630,11 +19759,11 @@ class Intranet
 	* @return Mostra l'estructura de la pàgina '/intranet/cursos/mostrar-curs/'.
 	*/
 	/** CUR-010: entry point from the explicit allowlist in mostrarMain.php. */
-	public static function mostrarEstatCursosDev(?string $previewCsrf = null): string {
-		return self::__mostrarPage_Cursos_PreviInici_MostrarEstatCursos($previewCsrf);
+	public static function mostrarEstatCursosDev(?string $previewCsrf = null, bool $confirmationAuthorized = false): string {
+		return self::__mostrarPage_Cursos_PreviInici_MostrarEstatCursos($previewCsrf, $confirmationAuthorized);
 	}
 
-	private static function __mostrarPage_Cursos_PreviInici_MostrarEstatCursos(?string $previewCsrf = null): string {
+	private static function __mostrarPage_Cursos_PreviInici_MostrarEstatCursos(?string $previewCsrf = null, bool $confirmationAuthorized = false): string {
 		require_once __DIR__ . '/CourseStatusReader.php';
 		require_once __DIR__ . '/CourseStatusView.php';
 		require_once __DIR__ . '/ConnexioWeb.php';
@@ -19644,7 +19773,7 @@ class Intranet
 		$web = new ConnexioWeb();
 		try {
 			$web->connectarBD();
-			return CourseStatusView::render(CourseStatusReader::options($web), $previewCsrf);
+			return CourseStatusView::render(CourseStatusReader::options($web), $previewCsrf, $confirmationAuthorized);
 		} finally {
 			$web->desconectarBD();
 		}
@@ -19714,7 +19843,7 @@ class Intranet
 		if ( $estat == 'ANUL·LAR' || $estat == 'ANUL·LAT' ) {
 			echo "ANULAT<BR>";
 
-			require_once dirname(__DIR__) . '/Date.php';
+			require_once __DIR__ . '/Date.php';
 
 			// Consultar dades del curs actual
 			// echo "<strong style='color: #e91e63'>Buscar dades del curs</strong><br>";
@@ -19756,7 +19885,7 @@ class Intranet
 				<span style='color: #597bb8'>".$aula."</span><br>
 				<span style='color: #597bb8'>".$perfil."</span><br>
 				<span style='color: #597bb8'>".$estatPersonal."</span><br>";
-				require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+				require_once __DIR__ . '/MailSMTPComvive.php';
 				while ( $stmt->fetch() ) {
 					// echo "".$dniTutor."<br>".$nomTutor."<br>".$cogTutor."<br>".$correuTutorPrisma."<br>".$correuTutorPers."<br><hr>";
 
@@ -19781,6 +19910,11 @@ class Intranet
 						$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											 $subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat1 = $mailSecre->isSent();
+						if (!$smtpConfirmat1) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 1 no confirmat; revisio manual');
+						}
 
 						$nomTo = "Suport PrisMa";
 						$correuTo = "suport@prisma.cat";
@@ -19788,6 +19922,11 @@ class Intranet
 						$mailSuport = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											 $subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat2 = $mailSuport->isSent();
+						if (!$smtpConfirmat2) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 2 no confirmat; revisio manual');
+						}
 
 						$nomTo = "Suport Informàtic PrisMa";
 						$correuTo = "suport.informatic@prisma.cat";
@@ -19795,6 +19934,11 @@ class Intranet
 						$mailSuportInfo = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat3 = $mailSuportInfo->isSent();
+						if (!$smtpConfirmat3) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 3 no confirmat; revisio manual');
+						}
 
 						$nomTo = $nomTutor." ".$cogTutor;
 						$correuTo = $correuTutorPrisma;
@@ -19805,6 +19949,11 @@ class Intranet
 						$mailTutor1 = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											 $subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat4 = $mailTutor1->isSent();
+						if (!$smtpConfirmat4) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 4 no confirmat; revisio manual');
+						}
 
 						$nomTo = $nomTutor." ".$cogTutor;
 						$correuTo = $correuTutorPers;
@@ -19812,6 +19961,11 @@ class Intranet
 						$mailTutor2 = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat5 = $mailTutor2->isSent();
+						if (!$smtpConfirmat5) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 5 no confirmat; revisio manual');
+						}
 
 						$mostrar .= "<p>S'ha enviat un missatge d'avís al tutor <strong>".$nomTo."</strong> sobre l'anul·lació del curs <strong>".$nomCurs."</strong>.</p>";
 
@@ -19986,7 +20140,7 @@ class Intranet
 			$conWeb->closeStmt();
 
 			/* ############## REVIEW Avís MSG als alumnes ############## */
-			require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+			require_once __DIR__ . '/MailSMTPComvive.php';
 			echo "<strong style='color: #e91e63'>MSG dels alumnes</strong><br>";
 
 			// Consultar alumnes del curs actual
@@ -20059,7 +20213,7 @@ class Intranet
 
 					$dataIPronom = $objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>";
 
-					require_once dirname(__DIR__) . '/app/Template.php';
+					require_once __DIR__ . '/Template.php';
 				   $templates = new Template();
 				   $msg = $templates->getTemplate_Secretaria_AnularCurs_Alumne($dates, $pagament);
 
@@ -20080,6 +20234,11 @@ class Intranet
 					$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											 $subjectCopiaResguard, $message, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat6 = $mailSecre->isSent();
+					if (!$smtpConfirmat6) {
+						error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 6 no confirmat; revisio manual');
+					}
 
 					$nomTo = $nom." ".$cognoms;
 					$correuTo = $correu;
@@ -20090,6 +20249,11 @@ class Intranet
 					$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											 $subject, $message, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat7 = $mailAlumne->isSent();
+					if (!$smtpConfirmat7) {
+						error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 7 no confirmat; revisio manual');
+					}
 
 					$mostrar .= "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nomTo."</strong> sobre l'anul·lació del curs <strong>".$nomCurs."</strong>.</p>";
 				}
@@ -20141,7 +20305,7 @@ class Intranet
 
 			$mostrar .= "<p>El curs <strong>".$nomCurs."</strong> de l'edició <strong>".$mes."/".$any."</strong> s'ha marcat com a pendent correctament</p>";
 
-			require_once dirname(__DIR__) . '/Date.php';
+			require_once __DIR__ . '/Date.php';
 
 			// Consultar dades del curs actual
 			echo "<strong style='color: #e91e63'>Buscar dades del curs</strong><br>";
@@ -20184,7 +20348,7 @@ class Intranet
 				<span style='color: #597bb8'>".$aula."</span><br>
 				<span style='color: #597bb8'>".$perfil."</span><br>
 				<span style='color: #597bb8'>".$estatPersonal."</span><br>";
-				require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+				require_once __DIR__ . '/MailSMTPComvive.php';
 				while ( $stmt->fetch() ) {
 					echo "".$dniTutor."<br>".$nomTutor."<br>".$cogTutor."<br>".$correuTutorPrisma."<br>".$correuTutorPers."<br><hr>";
 
@@ -20218,6 +20382,11 @@ class Intranet
 						$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 												 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												 $subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat8 = $mailSecre->isSent();
+						if (!$smtpConfirmat8) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 8 no confirmat; revisio manual');
+						}
 
 						$nomTo = $nomTutor." ".$cogTutor;
 						$correuTo = $correuTutorPrisma;
@@ -20228,6 +20397,11 @@ class Intranet
 						$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 												 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												 $subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat9 = $mailAlumne->isSent();
+						if (!$smtpConfirmat9) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 9 no confirmat; revisio manual');
+						}
 
 						echo $subject."<br>".$message."<br><hr>";
 
@@ -20304,7 +20478,7 @@ class Intranet
 				}
 				$conWeb->closeStmt();
 
-				require_once dirname(__DIR__) . '/Date.php';
+				require_once __DIR__ . '/Date.php';
 
 				// Consultar dades del curs actual
 				// echo "<strong style='color: #e91e63'>Buscar dades del curs</strong><br>";
@@ -20330,7 +20504,7 @@ class Intranet
 
 				$mostrar .= "<p>El curs <strong>".$nomCurs."</strong> de l'edició <strong>".$mes."/".$any."</strong> s'ha iniciat correctament</p>";
 
-				require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+				require_once __DIR__ . '/MailSMTPComvive.php';
 
 				/* TODO Avís MSG al tutor */
 				// Consultar dades del tutor del curs actual
@@ -20349,7 +20523,7 @@ class Intranet
 					<span style='color: #597bb8'>".$aula."</span><br>
 					<span style='color: #597bb8'>".$perfil."</span><br>
 					<span style='color: #597bb8'>".$estatPersonal."</span><br>";
-					require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+					require_once __DIR__ . '/MailSMTPComvive.php';
 					while ( $stmt->fetch() ) {
 						echo "".$dniTutor."<br>".$nomTutor."<br>".$cogTutor."<br>".$correuTutorPrisma."<br>".$correuTutorPers."<br><hr>";
 
@@ -20374,6 +20548,11 @@ class Intranet
 							$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 								$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 								$subject, $message, $qui, $depart);
+							// No repetir l’operació de negoci per una incidència SMTP.
+							$smtpConfirmat10 = $mailSecre->isSent();
+							if (!$smtpConfirmat10) {
+								error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 10 no confirmat; revisio manual');
+							}
 
 							$nomTo = "Suport PrisMa";
 							$correuTo = "suport@prisma.cat";
@@ -20381,6 +20560,11 @@ class Intranet
 							$mailSuport = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 								$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 								$subject, $message, $qui, $depart);
+							// No repetir l’operació de negoci per una incidència SMTP.
+							$smtpConfirmat11 = $mailSuport->isSent();
+							if (!$smtpConfirmat11) {
+								error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 11 no confirmat; revisio manual');
+							}
 
 							$nomTo = "Suport Informàtic PrisMa";
 							$correuTo = "suport.informatic@prisma.cat";
@@ -20388,6 +20572,11 @@ class Intranet
 							$mailSuportInfo = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 								$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 								$subject, $message, $qui, $depart);
+							// No repetir l’operació de negoci per una incidència SMTP.
+							$smtpConfirmat12 = $mailSuportInfo->isSent();
+							if (!$smtpConfirmat12) {
+								error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 12 no confirmat; revisio manual');
+							}
 
 							$nomTo = $nomTutor." ".$cogTutor;
 							$correuTo = $correuTutorPrisma;
@@ -20396,6 +20585,11 @@ class Intranet
 							$mailTutor1 = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 								$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 								$subject, $message, $qui, $depart);
+							// No repetir l’operació de negoci per una incidència SMTP.
+							$smtpConfirmat13 = $mailTutor1->isSent();
+							if (!$smtpConfirmat13) {
+								error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 13 no confirmat; revisio manual');
+							}
 
 							$nomTo = $nomTutor." ".$cogTutor;
 							$correuTo = $correuTutorPers;
@@ -20404,6 +20598,11 @@ class Intranet
 							$mailTutor1 = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 								$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 								$subject, $message, $qui, $depart);
+							// No repetir l’operació de negoci per una incidència SMTP.
+							$smtpConfirmat14 = $mailTutor1->isSent();
+							if (!$smtpConfirmat14) {
+								error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 14 no confirmat; revisio manual');
+							}
 
 							$mostrar .= "<p>S'ha enviat un missatge d'avís al tutor <strong>".$nomTo."</strong> sobre l'inici del curs <strong>".$nomCurs."</strong>.</p>";
 
@@ -20550,6 +20749,11 @@ class Intranet
 						$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 						$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 						$subjectCopiaResguard, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat15 = $mailSecre->isSent();
+						if (!$smtpConfirmat15) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 15 no confirmat; revisio manual');
+						}
 
 						$nomTo = $nom." ".$cognoms;
 						$correuTo = $correu;
@@ -20558,6 +20762,11 @@ class Intranet
 						$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 						$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 						$subject, $message, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat16 = $mailAlumne->isSent();
+						if (!$smtpConfirmat16) {
+							error_log('[SMTP] desarCanvisEstatEnviarMsg_PreviIniciCursos enviament 16 no confirmat; revisio manual');
+						}
 
 						$mostrar .= "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nomTo."</strong> sobre l'anul·lació del curs <strong>".$nomCurs."</strong>.</p>";
 					}
@@ -20803,6 +21012,10 @@ class Intranet
   * @return Substitueix $observacio per les observacions de les inscripcion on la id de la inscripció és $idInsc
   */
   public function saveObservacionsInscripcio( $idInsc, $observacio ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
+		if (strpos($observacio, "_###_") !== false || strpos($observacio, "_||_") !== false) {
+			throw new RuntimeException("INVALID_OBSERVATION", 400);
+		}
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -20853,6 +21066,11 @@ class Intranet
 		// 	throw new Exception('', 4374);
 		// }
 
+		if (!filter_var($correu ?? "", FILTER_VALIDATE_EMAIL)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("INVALID_RECIPIENT", 400);
+		}
+
 		/* Generar fitxer observacions */
 
 		$csvFitxer = $idInsc."_###_".$observacio."_||_";
@@ -20860,18 +21078,11 @@ class Intranet
 		$csv_file = "observacions-cursos-pendents-".$any."-".$mes."-".$curs.".txt";
 		$path_file = IntranetPrivateFilePaths::file($csv_file);
 
-		//Si el fitxer no existeix, generem el fitxer
-		if (!$handle = fopen($path_file, "a+")) {
-		    echo "Cannot open file observacions cursos pendents (generar)";
-		    exit;
+		// Conservem el format original, amb bloqueig durant l'escriptura.
+		if (file_put_contents($path_file, $csvFitxer, FILE_APPEND | LOCK_EX) !== strlen($csvFitxer)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("OBSERVATION_WRITE_FAILED", 503);
 		}
-
-		//Omplim el fitxer
-		if (fwrite($handle, $csvFitxer) === FALSE) {
-		    echo "Cannot write to file";
-		    exit;
-		}
-		fclose($handle);
 
 		/* Fi de Generar fitxer observacions */
 
@@ -20904,7 +21115,7 @@ class Intranet
 			".$textPagament."
 			<p>Salutacions ben cordials,</p>";
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -20920,6 +21131,11 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailSecre->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] saveObservacionsInscripcio enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $correu;
@@ -20929,7 +21145,15 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] saveObservacionsInscripcio enviament 2 no confirmat; revisio manual');
+		}
 
+		if (!$smtpConfirmat1 || !$smtpConfirmat2) {
+			return "<p>Observació desada. Enviament no confirmat o parcial. Cal revisió manual.</p>";
+		}
 		$mostrar = "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nom." ".$cognoms."</strong>.</p>";
 		return $mostrar;
   }
@@ -20995,6 +21219,11 @@ class Intranet
 		$objDataI = new Date($datai);
 		$dataLlargaInici = $objDataI->getDataLlarga();
 
+		if (!filter_var($correu ?? "", FILTER_VALIDATE_EMAIL)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("INVALID_RECIPIENT", 400);
+		}
+
 		$subject = "Curs ".$nomCurs." pendent de començar (".$mes."/".$any.")";
 
 		$message = "<p>Benvolgut/da ".$nom.",</>
@@ -21012,7 +21241,7 @@ class Intranet
 
 		//Enviem el msg a resguard.secretaria@prisma.cat i a l'allumne
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -21028,6 +21257,11 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailSecre->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] sendMsgAvisCursosPendents enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $correu;
@@ -21037,13 +21271,26 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] sendMsgAvisCursosPendents enviament 2 no confirmat; revisio manual');
+		}
 
+		if (!$smtpConfirmat1 || !$smtpConfirmat2) {
+			$conWeb->desconectarBD();
+			return "<p>Enviament no confirmat o parcial. Cal revisió manual.</p>";
+		}
 		$mostrar .= "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nom." ".$cognoms."</strong>.</p>";
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCorreuPendentInici"] ) ) {
 			$stmt->bind_param("dd", $avis, $idInsc);
 			$avis = 1;
-			$stmt->execute();
+			if (!$stmt->execute()) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				return "<p>Enviament confirmat, però no s’ha pogut registrar l’avís. Cal revisió manual; no el tornis a enviar.</p>";
+			}
 
 			$conWeb->closeStmt();
 		}
@@ -21103,7 +21350,7 @@ class Intranet
 
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+		require_once __DIR__ . '/ConnexioMoodle.php';
 		$connexioMdlUser = new ConnexioMoodle();
 		$connexioMdlUser->connectarBD();
 		$apartats = '';
@@ -21338,6 +21585,15 @@ class Intranet
 		}
 		$connexioMdlUser->desconectarBD();
 
+		if (!filter_var($email_bd ?? "", FILTER_VALIDATE_EMAIL)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("INVALID_RECIPIENT", 400);
+		}
+
+		if (!filter_var($email_mdl ?? "", FILTER_VALIDATE_EMAIL) || strcasecmp($email_bd, $email_mdl) === 0 || empty($idUserMdl)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("EMAIL_DISCREPANCY_UNAVAILABLE", 409);
+		}
 		$subject = "E-mail de contacte en el Campus Virtual PrisMa";
 		$subjectCopiaResguard = "E-mail de contacte en el Campus Virtual PrisMa ".date('d')."-".date('m')."-".date('Y')." ".date('H').":".date('i');
 
@@ -21361,7 +21617,7 @@ class Intranet
 		$passSecre = $authSecre[1];
 		$nameUserSecre = $authSecre[2];
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -21378,6 +21634,11 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subjectCopiaResguard, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailSecre->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] sendMsgAvisCorreuDiferentBDCampus enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $email_bd;
@@ -21388,13 +21649,26 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] sendMsgAvisCorreuDiferentBDCampus enviament 2 no confirmat; revisio manual');
+		}
 
+		if (!$smtpConfirmat1 || !$smtpConfirmat2) {
+			$conWeb->desconectarBD();
+			return "<p>Enviament no confirmat o parcial. Cal revisió manual.</p>";
+		}
 		$mostrar .= "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nom." ".$cognoms."</strong>.</p>";
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCorreuInfoCorreuConf"] ) ) {
 			$stmt->bind_param("dd", $avis, $idInsc);
 			$avis = 1;
-			$stmt->execute();
+			if (!$stmt->execute()) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				return "<p>Enviament confirmat, però no s’ha pogut registrar l’avís. Cal revisió manual; no el tornis a enviar.</p>";
+			}
 			$conWeb->closeStmt();
 		}
 		else {
@@ -21452,7 +21726,7 @@ class Intranet
 
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+		require_once __DIR__ . '/ConnexioMoodle.php';
 		$connexioMdlUser = new ConnexioMoodle();
 		$connexioMdlUser->connectarBD();
 		$apartats = '';
@@ -21682,14 +21956,19 @@ class Intranet
 				$stmt->fetch();
 			}
 			else {
-				throw new Exception('',xxx);
+				throw new RuntimeException("ENROLLMENT_UNAVAILABLE", 503);
 			}
 			$conWeb->closeStmt();
 		}
 		else {
-			throw new Exception('',xxx);
+			throw new RuntimeException("ENROLLMENT_UNAVAILABLE", 503);
 		}
 
+
+		if (!filter_var($email_bd ?? "", FILTER_VALIDATE_EMAIL)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("INVALID_RECIPIENT", 400);
+		}
 
 		$subject = "Posa-hi cara!";
 		$subjectCopiaResguard = "Posa-hi cara! ".date('d')."-".date('m')."-".date('Y')." ".date('H').":".date('i');
@@ -21723,7 +22002,7 @@ class Intranet
 		$passSecre = $authSecre[1];
 		$nameUserSecre = $authSecre[2];
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -21740,6 +22019,11 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subjectCopiaResguard, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailSecre->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] sendMsgAvisCorreuFotoPerfil enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $email_bd;
@@ -21750,7 +22034,16 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] sendMsgAvisCorreuFotoPerfil enviament 2 no confirmat; revisio manual');
+		}
 
+		if (!$smtpConfirmat1 || !$smtpConfirmat2) {
+			$conWeb->desconectarBD();
+			return "<p>Enviament no confirmat o parcial. Cal revisió manual.</p>";
+		}
 		$mostrar .= "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nom." ".$cognoms."</strong>.</p>";
 
 		$conWeb->desconectarBD();
@@ -22073,6 +22366,11 @@ class Intranet
 			$textPagat = "";
 		}
 
+		if (!filter_var($correu ?? "", FILTER_VALIDATE_EMAIL)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("INVALID_RECIPIENT", 400);
+		}
+
 		$subject = "Curs ".$nomCurs." pendent de començar (".$mes."/".$any.")";
 
 		$message = "<p>Benvolgut/da ".$nom.",</>
@@ -22155,7 +22453,7 @@ class Intranet
 
 		//Enviem el msg a resguard.secretaria@prisma.cat i a l'allumne
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -22171,6 +22469,11 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailSecre->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] sendMsgAvisCursosPendentsTots enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom." ".$cog;
 		$correuTo = $correu;
@@ -22180,13 +22483,26 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] sendMsgAvisCursosPendentsTots enviament 2 no confirmat; revisio manual');
+		}
 
+		if (!$smtpConfirmat1 || !$smtpConfirmat2) {
+			$conWeb->desconectarBD();
+			return "<p>Enviament no confirmat o parcial. Cal revisió manual.</p>";
+		}
 		$mostrar = "<p>S'ha enviat un missatge d'avís a l'alumne <strong>".$nom." ".$cog."</strong>.</p>";
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCorreuPendentIniciGen"] ) ) {
 			$stmt->bind_param("dd", $avis, $idInsc);
 			$avis = 1;
-			$stmt->execute();
+			if (!$stmt->execute()) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				return "<p>Enviament confirmat, però no s’ha pogut registrar l’avís. Cal revisió manual; no el tornis a enviar.</p>";
+			}
 
 			$conWeb->closeStmt();
 		}
@@ -22269,6 +22585,11 @@ class Intranet
 		$objMes = new Date("01-".$mes."-2021");
 		$nomTextMes = $objMes->getNomMesArticle();
 
+		if (!filter_var($correuTutorPrisma ?? "", FILTER_VALIDATE_EMAIL)) {
+			$conWeb->desconectarBD();
+			throw new RuntimeException("INVALID_RECIPIENT", 400);
+		}
+
 		$subject = "Curs ".$nomCurs." pendent de començar (".$mes."/".$any.")";
 
 		$message = "<p>Hola ".$nomTutor.",</p>
@@ -22287,7 +22608,7 @@ class Intranet
 		$nameUserSecre = $authSecre[2];
 
 		//Enviem el msg a resguard.secretaria@prisma.cat i a l'allumne
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -22303,6 +22624,11 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailSecre->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] sendMsgTutorAvisCursosPendentsTots enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nomTutor." ".$cogTutor;
 		$correuTo = $correuTutorPrisma;
@@ -22312,7 +22638,16 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] sendMsgTutorAvisCursosPendentsTots enviament 2 no confirmat; revisio manual');
+		}
 
+		if (!$smtpConfirmat1 || !$smtpConfirmat2) {
+			$conWeb->desconectarBD();
+			return "<p>Enviament no confirmat o parcial. Cal revisió manual.</p>";
+		}
 		$mostrar = "<p>S'ha enviat un missatge d'avís al tutor <strong>".$nomTutor." ".$cogTutor."</strong>.</p>";
 
 		$conWeb->desconectarBD();
@@ -22647,6 +22982,8 @@ class Intranet
 	public function updCursos_PreviIniciCursos_AssignarTutors($codiCurs, $idCurs, $aula, $idCuho, $any, $mes) {
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
+		try {
+			if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException("TRANSACTION_FAILED");
 
 		/* Busco el dni tutor relacionat amb el id_cuho i el codicurs */
 		// echo $this->consultesBD_Web["cnsInfoByIdCuhoCurs"]."<br />";
@@ -22654,10 +22991,10 @@ class Intranet
 		// echo $idCuho."<br /><br />";
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsInfoByIdCuhoCurs"] ) ) {
 			$stmt->bind_param("sd", $codiCurs, $idCuho);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->store_result();
 			$stmt->bind_result($dniTutor);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 			$conWeb->closeStmt();
 		}
 		else {
@@ -22674,7 +23011,7 @@ class Intranet
 		// echo $aula."<br /><br />";
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCursosIdCuho"] ) ) {
 			$stmt->bind_param("sdss", $dniTutor, $idCuho, $idCursLike, $aula);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$conWeb->closeStmt();
 		}
 		else {
@@ -22686,10 +23023,10 @@ class Intranet
 		// echo $idCurs."<br /><br />";
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsIdAula"] ) ) {
 			$stmt->bind_param("s", $idCurs);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->store_result();
 			$stmt->bind_result($idAula);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 			$conWeb->closeStmt();
 		}
 		else {
@@ -22701,7 +23038,7 @@ class Intranet
 		// echo $aula."<br /><br />";
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updAulaIdCuho"] ) ) {
 			$stmt->bind_param("sds", $idCuho, $idAula, $aula);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$conWeb->closeStmt();
 		}
 		else {
@@ -22710,9 +23047,9 @@ class Intranet
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsInfoTutor"] ) ) {
 			$stmt->bind_param("s", $dniTutor);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->bind_result($nomTutor, $cogTutor, $mailPrsima, $mailPersonal, $curriculum, $titulacio, $idImgLarge, $idImgSmall, $idUrl);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 			$conWeb->closeStmt();
 		}
 		else {
@@ -22721,16 +23058,22 @@ class Intranet
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarCursSegEd"] ) ) {
 			$stmt->bind_param("dss", $any, $mes, $codiCurs);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->bind_result($nomCurs, $dataI, $dataF, $hores, $idPreu);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 			$conWeb->closeStmt();
 		}
 		else {
 			throw new Exception('', 4393);
 		}
 
-		$conWeb->desconectarBD();
+		if (!$conWeb->connexio->commit()) throw new RuntimeException("COMMIT_FAILED");
+		} catch (Throwable $e) {
+			$conWeb->connexio->rollback();
+			throw $e;
+		} finally {
+			$conWeb->desconectarBD();
+		}
 
 		$mostrar = "S'ha assignat el tutor <strong>".$nomTutor." ".$cogTutor."</strong> en el curs <strong>".$nomCurs."</strong> correctament!";
 
@@ -23075,7 +23418,7 @@ class Intranet
 		/* Buscar el nombre d'inscirts a partir de l'any, el mes i el codi curs i l'aula */
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["nInscritsEdicio"] ) ) {
 			$stmt->bind_param("dsss", $any, $mes, $codiCurs, $aula);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->store_result();
 			$numInscrits = $stmt->num_rows();
 		}
@@ -23098,16 +23441,16 @@ class Intranet
 		/* Buscar el nom del curs, la data d'inici i la data de fi a partir de l'any, el mes i el codi curs */
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarCursSegEd"] ) ) {
 			$stmt->bind_param("dss", $any, $mes, $codiCurs);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->bind_result($nomCurs, $dataI, $dataF, $hores, $idPreu);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 		}
 		else {
 			throw new Exception('', 4397	);
 		}
 		$conWeb->closeStmt();
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		/* Buscar la data d'obertura */
 		$objDateOpen = new Date( $this->getDataObertura( $dataI ) );
@@ -23135,9 +23478,9 @@ class Intranet
 		/* Buscar el dni del tutor a partir del id cuho i el codi curs */
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsInfoByIdCuhoCurs"] ) ) {
 			$stmt->bind_param("sd", $codiCurs, $idCuho);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->bind_result($dniTutor);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 		}
 		else {
 			throw new Exception('', 4398	);
@@ -23147,9 +23490,9 @@ class Intranet
 		/* Buscar info del tutor a partir del dni del tutor */
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsInfoTutor"] ) ) {
 			$stmt->bind_param("s", $dniTutor);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->bind_result($nomTutor, $cogTutor, $mailPrismaTutor, $mailPersonalTutor, $curriculum, $titulacio, $idImgLarge, $idImgSmall, $idUrl);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 			$conWeb->closeStmt();
 		}
 		else {
@@ -23158,7 +23501,7 @@ class Intranet
 
 		$conWeb->desconectarBD();
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComviveBBCC.php';
+		require_once __DIR__ . '/MailSMTPComviveBBCC.php';
 
 		$subject = "Propera edició del curs ".$nomCurs;
 
@@ -23189,7 +23532,10 @@ class Intranet
 
 		$mailCoord->addBCC($mailPersonalTutor, $nomTutor." ".$cogTutor);
 		$mailCoord->addBCC($userCoord, $nameUserCoord);
-		$mailCoord->send();
+		if (!$mailCoord->send()) {
+			error_log('[SMTP] proposta tutoritzacio no confirmada');
+			return "<p>Enviament no confirmat. Cal revisió manual.</p>";
+		}
 
 		$mostrar = "<p>S'ha enviat un missatge al tutor/a <strong>".$nomTutor." ".$cogTutor."</strong> sobre el curs <strong>".$nomCurs."</strong></p>";
 
@@ -23452,7 +23798,7 @@ class Intranet
 						$stmt2->bind_param("dss",  $any, $mes, $codiCurs);
 						$stmt2->execute();
 						$stmt2->store_result();
-						$existeixenCursos = $stmt2->num_rows() > 0;
+						$existeixenCursos = $existeixenCursos || $stmt2->num_rows() > 0;
 						if ( $stmt2->num_rows() > 0 ) {
 							$tableAlumnes = "<table class='table table-striped table-hover table-order text-center'>
 								<thead>
@@ -23479,11 +23825,11 @@ class Intranet
 								}
 
 								$tableAlumnes .= "<tr class='".$classAlumnes."'>
-									<td>".$certificat."</td>
-									<td>".$obsCert."</td>
-									<td>".$nom."</td>
-									<td>".$cognoms."</td>
-									<td>".$correu."</td>
+									<td>".htmlspecialchars((string) $certificat, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $obsCert, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $nom, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $cognoms, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $correu, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
 									<td>".$labelConfirmacio."</td>
 								</tr>";
 							}
@@ -23501,7 +23847,7 @@ class Intranet
 
 					$apartats .= "<div class='d-flex flex-column
 					justify-content-center align-items-center my-2'>
-						<p class='titol-curs text-blue text-center'><strong>".$titolCurs."</strong> - <strong>".$codiCurs."</strong></p>
+						<p class='titol-curs text-blue text-center'><strong>".htmlspecialchars((string) $titolCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</strong> - <strong>".htmlspecialchars((string) $codiCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</strong></p>
 						<div class='apartat d-flex flex-column flex-md-row align-items-center justify-content-center w-100 my-2'>
 							".$tableAlumnes."
 						</div>
@@ -23564,7 +23910,7 @@ class Intranet
 						$stmt2->bind_param("dsss",  $any, $mes, $codiCurs, $aula);
 						$stmt2->execute();
 						$stmt2->store_result();
-						$existeixenCursos = $stmt2->num_rows() > 0;
+						$existeixenCursos = $existeixenCursos || $stmt2->num_rows() > 0;
 						if ( $stmt2->num_rows() > 0 ) {
 							$tableAlumnes = "<table class='table table-striped table-hover table-order text-center'>
 								<thead>
@@ -23591,11 +23937,11 @@ class Intranet
 								}
 
 								$tableAlumnes .= "<tr class='".$classAlumnes."'>
-									<td>".$certificat."</td>
-									<td>".$obsCert."</td>
-									<td>".$nom."</td>
-									<td>".$cognoms."</td>
-									<td>".$correu."</td>
+									<td>".htmlspecialchars((string) $certificat, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $obsCert, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $nom, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $cognoms, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
+									<td>".htmlspecialchars((string) $correu, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</td>
 									<td>".$labelConfirmacio."</td>
 								</tr>";
 							}
@@ -23613,7 +23959,7 @@ class Intranet
 
 					$apartats .= "<div class='d-flex flex-column
 					justify-content-center align-items-center my-2'>
-						<p class='titol-curs text-blue text-center'><strong>".$titolCurs."</strong> - <strong>".$codiCurs."</strong></p>
+						<p class='titol-curs text-blue text-center'><strong>".htmlspecialchars((string) $titolCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</strong> - <strong>".htmlspecialchars((string) $codiCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</strong></p>
 						<div class='apartat d-flex flex-column flex-md-row align-items-center justify-content-center w-100 my-2'>
 							".$tableAlumnes."
 						</div>
@@ -23662,6 +24008,7 @@ class Intranet
 		$conWeb = new LegacyConnexioWeb();
 
 		$conWeb->connectarBD();
+		try {
 
 		// Cal obtenir el nom, cognoms, any, mes, curs, correu
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoMostraInfo"] ) ) {
@@ -23714,7 +24061,7 @@ class Intranet
 		permanent del curs <strong style='color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>".$nomCurs."</strong> que va acabar
 		".$objDataF->getPronomEl()."<strong>".$dataLlargaFi."</strong> a la pàgina de la XTEC clicant damunt la imatge següent:</p>
 		<p><a target=\"_blank\" href=\"https://aplicacions.ensenyament.gencat.cat/pls/e13_cert_pub/certificacio_formacio.menu_opcions\">
-			<img src=\"http://intranet.prisma.cat/img/secretaria/consulta-certificat.jpg\"
+			<img src=\"https://intranet.prisma.cat/img/secretaria/consulta-certificat.jpg\"
 			style='width: 100%; min-width: 400px; max-width: 584px;'/>
 		</a></p>
 		<p>Si no teniu un compte d'usuari XTEC o no recordeu les claus,
@@ -23730,7 +24077,7 @@ class Intranet
 		$passSecre = $authSecre[1];
 		$nameUserSecre = $authSecre[2];
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -23747,6 +24094,9 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subjectCopiaResguard, $message, $qui, $depart);
+		if (!$mailSecre->isSent()) {
+			throw new RuntimeException("No s’ha pogut enviar el resguard; no s’ha intentat enviar el correu a l’alumne.");
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $correu;
@@ -23757,6 +24107,9 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		if (!$mailAlumne->isSent()) {
+			throw new RuntimeException("Resguard acceptat per SMTP, però correu de l’alumne no confirmat. Revisar abans de repetir.");
+		}
 
 		$mostrar .= "<p>S'ha enviat un missatge d'informació del certificat
 		a l'alumne <strong>".$nom." ".$cognoms."</strong> sobre el curs
@@ -23765,16 +24118,22 @@ class Intranet
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCorreuInfoCertificat"] ) ) {
 			$stmt->bind_param("dd", $avis, $idInsc);
 			$avis = 1;
-			$stmt->execute();
-			$conWeb->closeStmt();
+			try {
+				if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+					throw new RuntimeException("Correus acceptats per SMTP però registre no confirmat. No repetir automàticament.");
+				}
+			} finally {
+				$conWeb->closeStmt();
+			}
 		}
 		else {
-			throw new Exception('', 4425);
+			throw new RuntimeException("Correus acceptats per SMTP però registre no confirmat. No repetir automàticament.", 4425);
 		}
 
-		$conWeb->desconectarBD();
-
 		return $mostrar;
+		} finally {
+			$conWeb->desconectarBD();
+		}
 	}
 
 
@@ -23786,7 +24145,7 @@ class Intranet
 		private function __mostrarPage_Inici_Canviar_Forums_Debat_Simple($idFuncio, $idApartatFuncio) {
 			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
-			require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+			require_once __DIR__ . '/ConnexioMoodle.php';
 			$conMdl = new ConnexioMoodle();
 			$conMdl->connectarBD();
 
@@ -23912,7 +24271,7 @@ class Intranet
 		private function mostrarTable_Cursos_CanviarForumPreguntesRespostes($idCurs, $any, $mes, $codiCurs, $aula, $hores) {
 			$tableCursos = '';
 
-			require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+			require_once __DIR__ . '/ConnexioMoodle.php';
 			$conMdl = new ConnexioMoodle();
 			$conMdl->connectarBD();
 			$conMdl2 = new ConnexioMoodle();
@@ -24013,64 +24372,61 @@ class Intranet
 		}
 
 		public function updateCanvisForumsPreguntesRespostes($idCurs, $idForum) {
-			//canvio el tipus forum idforum per el tipus debat simple
-
-			require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
-			$conMdl = new ConnexioMoodle();
-			$conMdl->connectarBD();
-
-			if ( $stmtUpd=$conMdl->prepare( $this->consultesBD_Moodle["updForumSingle"] ) ) {
-				$stmtUpd->bind_param("d", $idForum);
-				$stmtUpd->execute();
-				$conMdl->closeStmt();
-			}
-			else {
-				throw new Exception('',4476);
-			}
-
-			$conMdl->desconectarBD();
-
+			// Validem el curs i el fòrum abans de modificar Moodle.
+			require_once __DIR__ . '/ConnexioMoodle.php';
 			$conWeb = new LegacyConnexioWeb();
+			$conMdl = new ConnexioMoodle();
 			$conWeb->connectarBD();
-
-			//actualitzo la data del canvi de forum de la taula de cursos
-			if ( $stmtUpd=$conWeb->prepare( $this->consultesBD_Web["updCursosDataCanvi"] ) ) {
-				$stmtUpd->bind_param("d", $idCurs);
-				$stmtUpd->execute();
-				$conWeb->closeStmt();
-			}
-			else {
-				throw new Exception('',4477);
-			}
-
-			//busquem el idAula del curs $idCurs
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsIdAula"] ) ) {
-				$stmt->bind_param("s", $idCurs);
-				$stmt->execute();
-				$stmt->store_result();
-				$stmt->bind_result($idAula);
+			try {
+				$stmt = $conWeb->prepare("SELECT curs.ANY, curs.MES, curs.CURS, aula.AULA, aula.ID_AULA FROM curs INNER JOIN aula ON curs.ID_AULA = aula.ID_AULA WHERE curs.ID_CURS = ?");
+				if (!$stmt || !$stmt->bind_param('s', $idCurs) || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) {
+					throw new Exception('No s’ha trobat el curs', 4478);
+				}
+				$stmt->bind_result($any, $mes, $codiCurs, $aula, $idAula);
 				$stmt->fetch();
-				$conWeb->closeStmt();
+				$stmt->close();
+				$shortname = $any.$codiCurs.$mes.$aula;
+				$conMdl->connectarBD();
+				try {
+					$stmt = $conMdl->prepare("SELECT f.name, f.type, (SELECT COUNT(*) FROM mdl_forum_discussions d WHERE d.forum = f.id) FROM mdl_forum f INNER JOIN mdl_course c ON c.id = f.course WHERE f.id = ? AND c.shortname = ? AND (c.shortname NOT LIKE '%PRIMAT%' OR f.name NOT LIKE 'SIGUES FELIÇ%')");
+					if (!$stmt || !$stmt->bind_param('is', $idForum, $shortname) || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) {
+						throw new Exception('El fòrum no pertany al curs o està exclòs', 4476);
+					}
+					$stmt->bind_result($nomActivitat, $tipus, $numPreguntes);
+					$stmt->fetch();
+					$stmt->close();
+					if (!in_array($tipus, ['qanda', 'single'], true) || $numPreguntes > 1) {
+						throw new Exception('El fòrum requereix revisió manual', 4476);
+					}
+					// El tipus single permet reintentar si Moodle ja s’ha actualitzat.
+					if ($tipus === 'qanda') {
+						$stmt = $conMdl->prepare("UPDATE mdl_forum SET type='single' WHERE id = ? AND type='qanda'");
+						if (!$stmt || !$stmt->bind_param('i', $idForum) || !$stmt->execute() || $stmt->affected_rows !== 1) {
+							throw new Exception('No s’ha pogut actualitzar el fòrum', 4476);
+						}
+						$stmt->close();
+					}
+					$stmt = $conMdl->prepare($this->consultesBD_Moodle['buscarActivitatsPregRes']);
+					if (!$stmt || !$stmt->bind_param('s', $shortname) || !$stmt->execute() || !$stmt->store_result()) {
+						throw new Exception('No s’han pogut comprovar els fòrums pendents', 4476);
+					}
+					$pendents = $stmt->num_rows;
+					$stmt->close();
+					// Només marquem l’aula quan no queden fòrums pendents.
+					if ($pendents === 0) {
+						$stmt = $conWeb->prepare($this->consultesBD_Web['updCursDataCanvi']);
+						if (!$stmt || !$stmt->bind_param('i', $idAula) || !$stmt->execute()) {
+							throw new Exception('Fòrum actualitzat a Moodle; falta registrar la data a WEB', 4479);
+						}
+						$stmt->close();
+					}
+				} finally {
+					$conMdl->desconectarBD();
+				}
+			} finally {
+				$conWeb->desconectarBD();
 			}
-			else {
-				throw new Exception('', 4478);
-			}
-
-			//actualitzo la data del canvi de forum de la taula de curs
-			if ( $stmtUpd=$conWeb->prepare( $this->consultesBD_Web["updCursDataCanvi"] ) ) {
-				$stmtUpd->bind_param("d", $idAula);
-				$stmtUpd->execute();
-				$conWeb->closeStmt();
-			}
-			else {
-				throw new Exception('',4479);
-			}
-			$conWeb->desconectarBD();
-
-			$msgMostrar = "<p>S'ha canviat el tipus de fòrum de l'activitat
-			<strong class='text-primary'>".$nomActivitat."</strong> del curs
-			<strong class='text-secondary'>".$idCurs."</strong> de preguntes i respostes a debat simple.</p>";
-			return $msgMostrar;
+			return "<p>Fòrum <strong class='text-primary'>".htmlspecialchars($nomActivitat, ENT_QUOTES, 'UTF-8')."</strong> del curs <strong class='text-secondary'>".htmlspecialchars((string)$idCurs, ENT_QUOTES, 'UTF-8')."</strong> en debat simple. Fòrums pendents: ".$pendents.".</p>";
 		}
 
 	/* #########################      INTRANET CURSOS       ######################### */
@@ -24240,8 +24596,8 @@ class Intranet
 					$userIdMdl = "";
 					$courseIdMdl = "";
 
-					require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
-					//require_once dirname(__DIR__) . '/app/ConnexioMoodleAntic.php';
+					require_once __DIR__ . '/ConnexioMoodle.php';
+					//require_once __DIR__ . '/ConnexioMoodleAntic.php';
 
 					$conMdl1 = new ConnexioMoodle();
 					$conMdl1->connectarBD();
@@ -24671,8 +25027,8 @@ class Intranet
 					$userIdMdl = "";
 					$courseIdMdl = "";
 
-					require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
-					require_once dirname(__DIR__) . '/app/ConnexioMoodleAntic.php';
+					require_once __DIR__ . '/ConnexioMoodle.php';
+					require_once __DIR__ . '/ConnexioMoodleAntic.php';
 
 					$conMdl1 = new ConnexioMoodle();
 					$conMdl1->connectarBD();
@@ -25147,7 +25503,7 @@ class Intranet
 
 		$conWeb->desconectarBD();
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		$objDataF = new Date($dataF);
 		$dataLlargaFi = $objDataF->getDataLlarga();
@@ -25193,7 +25549,7 @@ class Intranet
 		$passSecre = $authSecre[1];
 		$nameUserSecre = $authSecre[2];
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
@@ -25210,6 +25566,11 @@ class Intranet
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subjectPrisMa, $mgMail, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailSecre->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] sendMsgAvisAlumneCursSuperat enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nomActual." ".$cognomsActual;
 		$correuTo = $correuActual;
@@ -25220,7 +25581,15 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $mgMail, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] sendMsgAvisAlumneCursSuperat enviament 2 no confirmat; revisio manual');
+		}
 
+		if (!$smtpConfirmat1 || !$smtpConfirmat2) {
+			return false;
+		}
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -25295,7 +25664,7 @@ class Intranet
 				$stmt->store_result();
 				if ($stmt->num_rows() > 0) {
 					$stmt->bind_result($dniTutor, $nomTutor, $cogTutor, $correuTutorPrisma, $correuTutorPers);
-					require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+					require_once __DIR__ . '/MailSMTPComvive.php';
 					while( $stmt->fetch() ) {
 						$mgMail = "<p>Hola ".$nomTutor.",</p>
 
@@ -25308,7 +25677,7 @@ class Intranet
 						$passSecre = $authSecre[1];
 						$nameUserSecre = $authSecre[2];
 
-						require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+						require_once __DIR__ . '/MailSMTPComvive.php';
 
 						$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 						$depart = $this->usuari->getDepart()->get();
@@ -25325,6 +25694,11 @@ class Intranet
 						$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectPrisMa, $mgMail, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat1 = $mailSecre->isSent();
+						if (!$smtpConfirmat1) {
+							error_log('[SMTP] sendMsgAvisTutorCursSuperat enviament 1 no confirmat; revisio manual');
+						}
 
 						$nomTo = $nomTutor." ".$cogTutor;
 						$correuTo = $correuTutorPrisma;
@@ -25335,6 +25709,11 @@ class Intranet
 						$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $mgMail, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat2 = $mailAlumne->isSent();
+						if (!$smtpConfirmat2) {
+							error_log('[SMTP] sendMsgAvisTutorCursSuperat enviament 2 no confirmat; revisio manual');
+						}
 					}
 				}
 				else //no existeix el tutor/a a la taula personal
@@ -25464,8 +25843,8 @@ class Intranet
 					$userIdMdl = "";
 					$courseIdMdl = "";
 
-					require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
-					//require_once dirname(__DIR__) . '/app/ConnexioMoodleAntic.php';
+					require_once __DIR__ . '/ConnexioMoodle.php';
+					//require_once __DIR__ . '/ConnexioMoodleAntic.php';
 
 					$conMdl1 = new ConnexioMoodle();
 					$conMdl1->connectarBD();
@@ -25857,7 +26236,7 @@ class Intranet
 			$dateNow = new DateTime("now");
 			$dataAct = $dateNow->format('d/m/Y');
 
-			require_once dirname(__DIR__) . '/Date.php';
+			require_once __DIR__ . '/Date.php';
 
 			$subject = "Curs pendent de superar. ".$nomActual." ".$cognomsActual.". ".$curs."-".$aula." (".$mes."/".$any.")";
 			$subjectPrisMa = "Curs pendent de superar. ".$nomActual." ".$cognomsActual.". ".$curs."-".$aula." (".$mes."/".$any.") ".$dataAct;
@@ -25870,7 +26249,7 @@ class Intranet
 				$stmt->store_result();
 				if ($stmt->num_rows() > 0) {
 					$stmt->bind_result($dniTutor, $nomTutor, $cogTutor, $correuTutorPrisma, $correuTutorPers);
-					require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+					require_once __DIR__ . '/MailSMTPComvive.php';
 					while( $stmt->fetch() ) {
 						$objDataDispo = new Date($dispo);
 						$dataLlargaDispo = $objDataDispo->getDataLlarga();
@@ -25899,7 +26278,7 @@ class Intranet
 						$passSecre = $authSecre[1];
 						$nameUserSecre = $authSecre[2];
 
-						require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+						require_once __DIR__ . '/MailSMTPComvive.php';
 
 						$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 						$depart = $this->usuari->getDepart()->get();
@@ -25916,6 +26295,11 @@ class Intranet
 						$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectPrisMa, $mgMail, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat1 = $mailSecre->isSent();
+						if (!$smtpConfirmat1) {
+							error_log('[SMTP] sendMsgAvisTutorCursNoSuperat enviament 1 no confirmat; revisio manual');
+						}
 
 						$nomTo = $nomTutor." ".$cogTutor;
 						$correuTo = $correuTutorPrisma;
@@ -25926,6 +26310,11 @@ class Intranet
 						$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $mgMail, $qui, $depart);
+						// No repetir l’operació de negoci per una incidència SMTP.
+						$smtpConfirmat2 = $mailAlumne->isSent();
+						if (!$smtpConfirmat2) {
+							error_log('[SMTP] sendMsgAvisTutorCursNoSuperat enviament 2 no confirmat; revisio manual');
+						}
 					}
 				}
 				else //no existeix el tutor/a a la taula personal
@@ -26096,7 +26485,7 @@ class Intranet
 	*/
 	public function viewTemplateComunicate_OberturaAules() {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once dirname(__DIR__) . '/app/Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_OberturaAules(0,0);
 
@@ -26531,7 +26920,7 @@ class Intranet
    */
 	public function getTemplate_Comunicat_OberturaAules($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once dirname(__DIR__) . '/app/Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
 		$cas1 = 0;
       $cas2 = 0;
@@ -26676,7 +27065,7 @@ class Intranet
 		$subject = "OBERTURA D'AULES";
 		$namePost = "COMUNICATS D'AULA";
 
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+		require_once __DIR__ . '/ConnexioMoodle.php';
       $conMdl = new ConnexioMoodle();
       $conMdl->connectarBD();
 
@@ -26800,7 +27189,7 @@ class Intranet
    */
    public function viewTemplateComunicate__PuntComencar() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once dirname(__DIR__) . '/app/Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_aPuntComencar(0);
 
@@ -27239,7 +27628,7 @@ class Intranet
    */
 	public function getTemplate_Comunicat_PuntComencar($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once dirname(__DIR__) . '/app/Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
 		$cas1 = 0;
 		if ( $curs == 'SDA' || $curs == 'SUI' ) $cas1 = 1;
@@ -27399,7 +27788,7 @@ class Intranet
 		$subject = "A PUNT DE COMENÇAR...";
 		$namePost = "COMUNICATS D'AULA";
 
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+		require_once __DIR__ . '/ConnexioMoodle.php';
       $conMdl = new ConnexioMoodle();
       $conMdl->connectarBD();
 
@@ -27523,7 +27912,7 @@ class Intranet
 	*/
 	public function viewTemplateComunicate_ServeiAtencio() {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once dirname(__DIR__) . '/app/Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_ServeiAtencio();
 
@@ -27960,7 +28349,7 @@ class Intranet
 	*/
 	public function viewComunicate_ServeiAtencio($idCurs, $aula) {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once dirname(__DIR__) . '/app/Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_ServeiAtencio();
 
@@ -27978,7 +28367,7 @@ class Intranet
 	*/
 	public function insertComunicate_ServeiAtencio($idCurs, $aula) {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once dirname(__DIR__) . '/app/Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $message = $templates->getTemplate_Comunicat_ServeiAtencio();
 
@@ -27997,7 +28386,7 @@ class Intranet
 		$subject = "SERVEI D'ATENCIÓ";
 		$namePost = "COMUNICATS D'AULA";
 
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+		require_once __DIR__ . '/ConnexioMoodle.php';
       $conMdl = new ConnexioMoodle();
       $conMdl->connectarBD();
 
@@ -28121,7 +28510,7 @@ class Intranet
    */
    public function viewTemplateComunicate_AulesObertes() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once dirname(__DIR__) . '/app/Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_AulesObertes(0);
 
@@ -28556,7 +28945,7 @@ class Intranet
    */
 	public function getTemplate_Comunicat_AulesObertes($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once dirname(__DIR__) . '/app/Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
 		$cas1 = 0;
       if ( $curs == 'SDA' || $curs == 'SUI' || $curs == 'GED' ) $cas1 = 1;
@@ -28590,7 +28979,7 @@ class Intranet
 		$titolAO = "";
 		$idMdlAO = 0;
 
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+		require_once __DIR__ . '/ConnexioMoodle.php';
 		$connexioModdle1 = new ConnexioMoodle();
 		$connexioModdle1->connectarBD();
 		if ( $stmt=$connexioModdle1->prepare( $this->consultesBD_Moodle["cnsNameCourse"] ) ) {
@@ -28662,7 +29051,7 @@ class Intranet
 		$subject = "ACCÉS A L’AULA OBERTA";
 		$namePost = "COMUNICATS D'AULA";
 
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+		require_once __DIR__ . '/ConnexioMoodle.php';
       $conMdl = new ConnexioMoodle();
       $conMdl->connectarBD();
 
@@ -28786,7 +29175,7 @@ class Intranet
    */
    public function viewTemplateComunicate_Certificat() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once dirname(__DIR__) . '/app/Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_Certificat();
 
@@ -29224,7 +29613,7 @@ class Intranet
    */
 	public function getTemplate_Comunicat_Certificat($any, $mes, $curs, $aula) {
 		// modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once dirname(__DIR__) . '/app/Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
 
 		$msg = $templates->getTemplate_Comunicat_Certificat();
@@ -29268,7 +29657,7 @@ class Intranet
 		$titolAO = "";
 		$idMdlAO = 0;
 
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+		require_once __DIR__ . '/ConnexioMoodle.php';
 		$connexioModdle1 = new ConnexioMoodle();
 		$connexioModdle1->connectarBD();
 		if ( $stmt=$connexioModdle1->prepare( $this->consultesBD_Moodle["cnsNameCourse"] ) ) {
@@ -29341,7 +29730,7 @@ class Intranet
 		$subject = "CERTIFICAT";
 		$namePost = "COMUNICATS D'AULA";
 
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+		require_once __DIR__ . '/ConnexioMoodle.php';
       $conMdl = new ConnexioMoodle();
       $conMdl->connectarBD();
 
@@ -29464,7 +29853,7 @@ class Intranet
    */
    public function viewTemplateComunicate_Tancament() {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-      require_once dirname(__DIR__) . '/app/Template.php';
+      require_once __DIR__ . '/Template.php';
       $templates = new Template();
       $msg = $templates->getTemplate_Comunicat_Tancament(0);
 
@@ -29900,7 +30289,7 @@ class Intranet
    */
    public function getTemplate_Comunicat_Tancament($any, $mes, $curs, $aula) {
       // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-		require_once dirname(__DIR__) . '/app/Template.php';
+		require_once __DIR__ . '/Template.php';
       $templates = new Template();
 
 		$cas1 = 0;
@@ -29946,7 +30335,7 @@ class Intranet
 		$titolAO = "";
 		$idMdlAO = 0;
 
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+		require_once __DIR__ . '/ConnexioMoodle.php';
 		$connexioModdle1 = new ConnexioMoodle();
 		$connexioModdle1->connectarBD();
 		if ( $stmt=$connexioModdle1->prepare( $this->consultesBD_Moodle["cnsNameCourse"] ) ) {
@@ -30019,7 +30408,7 @@ class Intranet
 		$subject = "TANCAMENT DEL CURS";
 		$namePost = "COMUNICATS D'AULA";
 
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+		require_once __DIR__ . '/ConnexioMoodle.php';
       $conMdl = new ConnexioMoodle();
       $conMdl->connectarBD();
 
@@ -30141,7 +30530,7 @@ class Intranet
 	*/
 	public function viewTemplateComunicate_IA() {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once dirname(__DIR__) . '/app/Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_IA();
 
@@ -30577,7 +30966,7 @@ class Intranet
 	*/
 	public function viewComunicate_IA($idCurs, $aula) {
 	   // modal per visualitzar el comunicat (plantilla + dades d'aquell curs)
-	   require_once dirname(__DIR__) . '/app/Template.php';
+	   require_once __DIR__ . '/Template.php';
 	   $templates = new Template();
 	   $msg = $templates->getTemplate_Comunicat_IA();
 
@@ -30625,7 +31014,7 @@ class Intranet
 	   $subject = "NORMES D'ÚS D'EINES D'INTEL·LIGÈNCIA ARTIFICIAL (IA)";
 	   $namePost = "COMUNICATS D'AULA";
 
-	   require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
+	   require_once __DIR__ . '/ConnexioMoodle.php';
 	   $conMdl = new ConnexioMoodle();
 	   $conMdl->connectarBD();
 
@@ -31000,50 +31389,58 @@ class Intranet
 	public function updCursos_Tutors_ConfirmacioTutoritzacio( $any, $mes, $codiCurs, $aula ) {
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
+		try {
+			if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException("TRANSACTION_FAILED");
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCursosSetConf"] ) ) {
 			$stmt->bind_param("ds", $confirmat, $idCurs);
 			$confirmat = 1;
 			$idCurs = $any.$codiCurs.$mes.$aula;
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$conWeb->closeStmt();
 		}
 		else {
 			throw new Exception('', 4408);
 		}
-		echo $this->consultesBD_Web["updCursosSetConf"]."<br />";
-		echo $confirmat."<br />";
-		echo $idCurs."<br />";
+
+
+
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsIdAula"] ) ) {
 			$stmt->bind_param("s", $idCursSenseAula);
 			$idCursSenseAula = $any.$codiCurs.$mes;
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$stmt->bind_result($idAula);
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) throw new RuntimeException("TUTOR_RECORD_NOT_FOUND");
 			$conWeb->closeStmt();
 		}
 		else {
 			throw new Exception('', 4409);
 		}
-		echo $this->consultesBD_Web["cnsIdAula"]."<br />";
-		echo $idCursSenseAula."<br />";
-		echo $idAula."<br />";
+
+
+
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updAulaSetConf"] ) ) {
 			$stmt->bind_param("dds",  $confirmat, $idAula, $aula);
-			$stmt->execute();
+			if (!$stmt->execute()) throw new RuntimeException("TUTOR_QUERY_FAILED");
 			$conWeb->closeStmt();
 		}
 		else {
 			throw new Exception('', 4410);
 		}
-		echo $this->consultesBD_Web["updAulaSetConf"]."<br />";
-		echo $confirmat."<br />";
-		echo $idAula."<br />";
-		echo $aula."<br />";
 
-		$conWeb->desconectarBD();
+
+
+
+
+		if (!$conWeb->connexio->commit()) throw new RuntimeException("COMMIT_FAILED");
+		} catch (Throwable $e) {
+			$conWeb->connexio->rollback();
+			throw $e;
+		} finally {
+			$conWeb->desconectarBD();
+		}
 
 		$mostrar = "";
 
@@ -31596,7 +31993,10 @@ class Intranet
 				$emailAlumne->setSubject($subject);
 				$emailAlumne->setTo($to);
 				$emailAlumne->setMissatge($missatge);
-				$emailAlumne->sendMessage();
+				if (!$emailAlumne->sendMessage()) {
+					error_log('[SMTP] avis trobada no confirmat');
+					continue;
+				}
 
 				echo $missatge."<br />";
 
@@ -32059,9 +32459,7 @@ class Intranet
     public static function studentCountCompare(string $year, string $month): array
     {
         return self::studentCountWithWeb(static function (mysqli $web) use ($year, $month): array {
-            // Existing operator-owned private Moodle config; never fall back to another DB.
-            $config = dirname(__DIR__) . '/private/config/parametres-connexio-moodle.php';
-            if (!is_file($config) || is_link($config)) throw new RuntimeException('STUDENT_COUNT_MOODLE_NOT_CONFIGURED', 503);
+            // The common connector resolves the private environment or compatible legacy file.
             require_once __DIR__ . '/ConnexioMoodle.php';
             $moodle = new ConnexioMoodle();
             try {
@@ -32679,7 +33077,7 @@ class Intranet
 			throw new Exception('',4488);
 		}
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataI = new Date($datai);
 		$dataLlargaInici = $objDataI->getDataLlarga();
 
@@ -32774,7 +33172,7 @@ class Intranet
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$nomFromHead = $nameUserGest;
 		$correuFromHead = $userGest;
@@ -32788,6 +33186,11 @@ class Intranet
 		$mailCopy = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subjectCopy, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailCopy->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] __updateSendMsg_Facturacio_Primera_Reclamacio enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $email;
@@ -32798,6 +33201,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] __updateSendMsg_Facturacio_Primera_Reclamacio enviament 2 no confirmat; revisio manual');
+		}
 
 		echo "OK";
 	}
@@ -33262,8 +33670,8 @@ class Intranet
 
 		//Busquem el ID del curs i de l'usuari del moodle
 
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
-		//require_once dirname(__DIR__) . '/app/ConnexioMoodleAntic.php';
+		require_once __DIR__ . '/ConnexioMoodle.php';
+		//require_once __DIR__ . '/ConnexioMoodleAntic.php';
 
 		$conMdl1 = new ConnexioMoodle();
 		$conMdl1->connectarBD();
@@ -33606,7 +34014,7 @@ class Intranet
 					echo $to;
 
 					$subject = "Baixa d'un alumne/a: ".$nom." ".$cognoms;
-					require_once dirname(__DIR__) . '/Date.php';
+					require_once __DIR__ . '/Date.php';
 					$objDataI = new Date($datai);
 					$dataLlargaInici = $objDataI->getDataLlarga();
 
@@ -33620,7 +34028,7 @@ class Intranet
 					$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 					$depart = $this->usuari->getDepart()->get();
 
-					require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+					require_once __DIR__ . '/MailSMTPComvive.php';
 
 					$nomFromHead = $nameUserGestio;
 					$correuFromHead = $usernameGestio;
@@ -33634,6 +34042,11 @@ class Intranet
 					$mailAlumne = new MailSMTPComvive($usernameGestio, $passwordGestio, $nomFromHead, $correuFromHead,
 														$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 														$subject, $missatge, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat1 = $mailAlumne->isSent();
+					if (!$smtpConfirmat1) {
+						error_log('[SMTP] updateSendMsg_Facturacio_Baixes_Segona_Setmana enviament 1 no confirmat; revisio manual');
+					}
 
 					$nomTo = $nomTutor;
 					$correuTo = $to;
@@ -33642,6 +34055,11 @@ class Intranet
 					$mailAlumne = new MailSMTPComvive($usernameGestio, $passwordGestio, $nomFromHead, $correuFromHead,
 														$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 														$subject, $missatge, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat2 = $mailAlumne->isSent();
+					if (!$smtpConfirmat2) {
+						error_log('[SMTP] updateSendMsg_Facturacio_Baixes_Segona_Setmana enviament 2 no confirmat; revisio manual');
+					}
 				}
 			}
 			else //no existeix el tutor/a a la taula personal
@@ -33663,7 +34081,7 @@ class Intranet
 		$subject = "Confirmació de baixa de curs ".$titol;
 		$subjectCopiaResguard = "Confirmació de baixa de curs ".$titol." ".$dataAct;
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		$objDataI = new Date($datai);
 		$dataILlarga = $objDataI->getDataLlarga();
@@ -33695,7 +34113,7 @@ class Intranet
 		$nomReplyHead = $nameUserGestio;
 		$correuReplyHead = $usernameGestio;
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$nomTo = "PrisMa Secretaria";
 		$correuTo = "resguard.gestio@prisma.cat";
@@ -33704,6 +34122,11 @@ class Intranet
 		$mailCopiaResguard = new MailSMTPComvive($usernameGestio, $passwordGestio, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectCopiaResguard, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat3 = $mailCopiaResguard->isSent();
+		if (!$smtpConfirmat3) {
+			error_log('[SMTP] updateSendMsg_Facturacio_Baixes_Segona_Setmana enviament 3 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nom;
 		$correuTo = $correu;
@@ -33712,6 +34135,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($usernameGestio, $passwordGestio, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat4 = $mailAlumne->isSent();
+		if (!$smtpConfirmat4) {
+			error_log('[SMTP] updateSendMsg_Facturacio_Baixes_Segona_Setmana enviament 4 no confirmat; revisio manual');
+		}
 
 		$mostrar = 'OK';
 
@@ -33896,7 +34324,7 @@ class Intranet
 								$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 								if ( $dataReclamat != null) {
-									require_once dirname(__DIR__) . '/Date.php';
+									require_once __DIR__ . '/Date.php';
 									$objData = new Date($dataReclamat);
 									$dateReclamat = $objData->getDataFomatDDMMYYYY();
 								}
@@ -34306,7 +34734,7 @@ class Intranet
 		$subject = "Recordatori pagament pendent. ".$titol;
 		$subjectCopiaResguard = "Recordatori pagament pendent.  ".$titol." ".$dataAct;
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 
 		$objDataF = new Date($dataf);
 		$dataFLlarga = $objDataF->getDataLlarga();
@@ -34430,7 +34858,7 @@ class Intranet
 		$nomReplyHead = $nomEnviar." ".$cogEnviar;
 		$correuReplyHead = $correuEnviar;
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$nomTo = "PrisMa Gestió";
 		$correuTo = "resguard.gestio@prisma.cat";
@@ -34439,6 +34867,11 @@ class Intranet
 		$mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectCopiaResguard, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailCopiaResguard->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] updateSendMsg_Facturacio_Recordatori_Pagament enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nomEnviar." ".$cogEnviar;
 		$correuTo = $correuEnviar;
@@ -34446,6 +34879,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] updateSendMsg_Facturacio_Recordatori_Pagament enviament 2 no confirmat; revisio manual');
+		}
 
 		$mostrar = 'OK';
 
@@ -34852,7 +35290,7 @@ class Intranet
 								$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 								if ( $dataReclamat != null) {
-									require_once dirname(__DIR__) . '/Date.php';
+									require_once __DIR__ . '/Date.php';
 									$objData = new Date($dataReclamat);
 									$dateReclamat = $objData->getDataFomatDDMMYYYY();
 								}
@@ -35265,14 +35703,14 @@ class Intranet
 				if ( $diff->invert == 0 || ($diff->invert==1 && $diff->days <= 15 ) ) {
 					$to = $mailPrsimaTutor;
 
-					require_once dirname(__DIR__) . '/Date.php';
+					require_once __DIR__ . '/Date.php';
 					$objDataF = new Date($dataf);
 					$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
 					$dateNow = new DateTime("now");
 					$dataHoraAct = $dateNow->format('d/m/Y H:i');
 
-					require_once dirname(__DIR__) . '/app/Template.php';
+					require_once __DIR__ . '/Template.php';
 					$templates = new Template();
 					$msg = $templates->getTemplate_LastClaimPayNoApproveTut();
 
@@ -35288,7 +35726,7 @@ class Intranet
 					$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 					$depart = $this->usuari->getDepart()->get();
 
-					require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+					require_once __DIR__ . '/MailSMTPComvive.php';
 
 					/* ##############      Busquem dades internes de SMTP      ##############  */
 					$authGest = $this->getAuthSMTP_Gestio();
@@ -35308,6 +35746,11 @@ class Intranet
 					$mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 														$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 														$subjectCopiaResguard, $missatge, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat1 = $mailAlumne->isSent();
+					if (!$smtpConfirmat1) {
+						error_log('[SMTP] __sendMsgTutor_LastClaimPay_NoApprove enviament 1 no confirmat; revisio manual');
+					}
 
 					$nomTo = $nomTutor." ".$cognomsTutor;
 					$correuTo = $mailPrsimaTutor;
@@ -35317,6 +35760,11 @@ class Intranet
 					$mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 														$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 														$subject, $missatge, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat2 = $mailAlumne->isSent();
+					if (!$smtpConfirmat2) {
+						error_log('[SMTP] __sendMsgTutor_LastClaimPay_NoApprove enviament 2 no confirmat; revisio manual');
+					}
 				}
 			}
 			else //no existeix el tutor/a a la taula personal
@@ -35337,10 +35785,10 @@ class Intranet
 		$keyEncr = $this->getAuthKey();
 		$despesesGestio = $this->__getParamsBD('despeses-gestio', $hores);
 
-		require_once dirname(__DIR__) . '/app/Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataF = new Date($dataf);
 		$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
@@ -35386,7 +35834,7 @@ class Intranet
 		$nomReplyHead = $nomEnviar." ".$cogEnviar;
 		$correuReplyHead = $correuEnviar;
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$nomTo = "PrisMa Gestió";
 		$correuTo = "resguard.gestio@prisma.cat";
@@ -35395,6 +35843,11 @@ class Intranet
 		$mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectCopiaResguard, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailCopiaResguard->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] __sendMsgAlumnn_LastClaimPay_NoApprove enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nomEnviar." ".$cogEnviar;
 		$correuTo = $correuEnviar;
@@ -35404,6 +35857,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] __sendMsgAlumnn_LastClaimPay_NoApprove enviament 2 no confirmat; revisio manual');
+		}
 	}
 
 	/* --------------------------------- APROVAT ------------------------------- */
@@ -35534,14 +35992,14 @@ class Intranet
 				if ( $diff->invert == 0 || ($diff->invert==1 && $diff->days <= 15 ) ) {
 					$to = $mailPrsimaTutor;
 
-					require_once dirname(__DIR__) . '/Date.php';
+					require_once __DIR__ . '/Date.php';
 					$objDataF = new Date($dataf);
 					$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
 					$dateNow = new DateTime("now");
 					$dataHoraAct = $dateNow->format('d/m/Y H:i');
 
-					require_once dirname(__DIR__) . '/app/Template.php';
+					require_once __DIR__ . '/Template.php';
 					$templates = new Template();
 					$msg = $templates->getTemplate_LastClaimPayApproveTut();
 
@@ -35557,7 +36015,7 @@ class Intranet
 					$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 					$depart = $this->usuari->getDepart()->get();
 
-					require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+					require_once __DIR__ . '/MailSMTPComvive.php';
 
 					/* ##############      Busquem dades internes de SMTP      ##############  */
 					$authGest = $this->getAuthSMTP_Gestio();
@@ -35577,6 +36035,11 @@ class Intranet
 					$mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 														$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 														$subjectCopiaResguard, $missatge, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat1 = $mailCopiaResguard->isSent();
+					if (!$smtpConfirmat1) {
+						error_log('[SMTP] __sendMsgTutor_LastClaimPay_Approve enviament 1 no confirmat; revisio manual');
+					}
 
 					$nomTo = $nomTutor." ".$cognomsTutor;
 					$correuTo = $mailPrsimaTutor;
@@ -35586,6 +36049,11 @@ class Intranet
 					$mailTut = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 														$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 														$subject, $missatge, $qui, $depart);
+					// No repetir l’operació de negoci per una incidència SMTP.
+					$smtpConfirmat2 = $mailTut->isSent();
+					if (!$smtpConfirmat2) {
+						error_log('[SMTP] __sendMsgTutor_LastClaimPay_Approve enviament 2 no confirmat; revisio manual');
+					}
 				}
 			}
 			else //no existeix el tutor/a a la taula personal
@@ -35617,10 +36085,10 @@ class Intranet
 		if ( $tipusCurs != 'G' ) $urlPagament = "https://www.prisma.cat/pagament/".$hashIdPag;
 		else $urlPagament = "https://www.prisma.cat/pagaments/".$hashIdPag;
 
-		require_once dirname(__DIR__) . '/app/Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataF = new Date($dataf);
 		$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
@@ -35656,7 +36124,7 @@ class Intranet
 		$nomReplyHead = $nomEnviar." ".$cogEnviar;
 		$correuReplyHead = $correuEnviar;
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		$nomTo = "PrisMa Gestió";
 		$correuTo = "resguard.gestio@prisma.cat";
@@ -35665,6 +36133,11 @@ class Intranet
 		$mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectCopiaResguard, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat1 = $mailCopiaResguard->isSent();
+		if (!$smtpConfirmat1) {
+			error_log('[SMTP] __sendMsgAlumnn_LastClaimPay_Approve enviament 1 no confirmat; revisio manual');
+		}
 
 		$nomTo = $nomEnviar." ".$cogEnviar;
 		$correuTo = $correuEnviar;
@@ -35674,6 +36147,11 @@ class Intranet
 		$mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subject, $missatge, $qui, $depart);
+		// No repetir l’operació de negoci per una incidència SMTP.
+		$smtpConfirmat2 = $mailAlumne->isSent();
+		if (!$smtpConfirmat2) {
+			error_log('[SMTP] __sendMsgAlumnn_LastClaimPay_Approve enviament 2 no confirmat; revisio manual');
+		}
 	}
 
 	/* --------------------------------- ENTITAT ------------------------------- */
@@ -35705,10 +36183,10 @@ class Intranet
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
-		require_once dirname(__DIR__) . '/app/Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataF = new Date($dataf);
 		$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
@@ -35780,7 +36258,7 @@ class Intranet
 		$nomReplyHead = $nomEnviar." ".$cogEnviar;
 		$correuReplyHead = $correuEnviar;
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		if ( $tipusInsc == 'G' || $entitat != null) {
 		   $nomTo = "PrisMa Gestió";
@@ -35790,6 +36268,11 @@ class Intranet
 		   $mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 		                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 		                              $subjectCopiaResguard, $missatge, $qui, $depart);
+		   // No repetir l’operació de negoci per una incidència SMTP.
+		   $smtpConfirmat1 = $mailCopiaResguard->isSent();
+		   if (!$smtpConfirmat1) {
+		   	error_log('[SMTP] __sendMsgRespGrup_LastClaimPay enviament 1 no confirmat; revisio manual');
+		   }
 
 		   $nomTo = $nomEnviar." ".$cogEnviar;
 		   $correuTo = $correuEnviar;
@@ -35799,6 +36282,11 @@ class Intranet
 		   $mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 		                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 		                              $subject, $missatge, $qui, $depart);
+		   // No repetir l’operació de negoci per una incidència SMTP.
+		   $smtpConfirmat2 = $mailAlumne->isSent();
+		   if (!$smtpConfirmat2) {
+		   	error_log('[SMTP] __sendMsgRespGrup_LastClaimPay enviament 2 no confirmat; revisio manual');
+		   }
 		}
 	}
 
@@ -35949,7 +36437,7 @@ class Intranet
 						$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 						if ( $dataReclamat != null) {
-							require_once dirname(__DIR__) . '/Date.php';
+							require_once __DIR__ . '/Date.php';
 							$objData = new Date($dataReclamat);
 							$dateReclamat = $objData->getDataFomatDDMMYYYY();
 						}
@@ -36150,7 +36638,7 @@ class Intranet
 			$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 			if ( $dataReclamat != null) {
-				require_once dirname(__DIR__) . '/Date.php';
+				require_once __DIR__ . '/Date.php';
 				$objData = new Date($dataReclamat);
 				$dateReclamat = $objData->getDataFomatDDMMYYYY();
 			}
@@ -36401,7 +36889,7 @@ class Intranet
 						$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 						if ( $dataReclamat != null) {
-							require_once dirname(__DIR__) . '/Date.php';
+							require_once __DIR__ . '/Date.php';
 							$objData = new Date($dataReclamat);
 							$dateReclamat = $objData->getDataFomatDDMMYYYY();
 						}
@@ -36603,7 +37091,7 @@ class Intranet
 			$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 			if ( $dataReclamat != null) {
-				require_once dirname(__DIR__) . '/Date.php';
+				require_once __DIR__ . '/Date.php';
 				$objData = new Date($dataReclamat);
 				$dateReclamat = $objData->getDataFomatDDMMYYYY();
 			}
@@ -36773,7 +37261,7 @@ class Intranet
 						$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 						if ( $dataReclamat != null) {
-							require_once dirname(__DIR__) . '/Date.php';
+							require_once __DIR__ . '/Date.php';
 							$objData = new Date($dataReclamat);
 							$dateReclamat = $objData->getDataFomatDDMMYYYY();
 						}
@@ -36979,7 +37467,7 @@ class Intranet
 			$labelPendent = $this->obtenirLabel('', 'red fw-bold', $pendent." €");
 
 			if ( $dataReclamat != null) {
-				require_once dirname(__DIR__) . '/Date.php';
+				require_once __DIR__ . '/Date.php';
 				$objData = new Date($dataReclamat);
 				$dateReclamat = $objData->getDataFomatDDMMYYYY();
 			}
@@ -37156,10 +37644,10 @@ class Intranet
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
-		require_once dirname(__DIR__) . '/app/Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataF = new Date($dataf);
 		$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
@@ -37231,7 +37719,7 @@ class Intranet
 		$nomReplyHead = $nomEnviar." ".$cogEnviar;
 		$correuReplyHead = $correuEnviar;
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 		if ( $tipusInsc == 'G' || $entitat != null) {
 		   $nomTo = "PrisMa Gestió";
@@ -37242,6 +37730,11 @@ class Intranet
 		   $mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 		                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 		                              $subjectCopiaResguard, $missatge, $qui, $depart);
+		   // No repetir l’operació de negoci per una incidència SMTP.
+		   $smtpConfirmat1 = $mailCopiaResguard->isSent();
+		   if (!$smtpConfirmat1) {
+		   	error_log('[SMTP] __sendMsgRespEntity_EntityClaimPayDefaulter enviament 1 no confirmat; revisio manual');
+		   }
 
 		   $nomTo = $nomEnviar." ".$cogEnviar;
 		   $correuTo = $correuEnviar;
@@ -37251,6 +37744,11 @@ class Intranet
 		   $mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 		                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 		                              $subject, $missatge, $qui, $depart);
+		   // No repetir l’operació de negoci per una incidència SMTP.
+		   $smtpConfirmat2 = $mailAlumne->isSent();
+		   if (!$smtpConfirmat2) {
+		   	error_log('[SMTP] __sendMsgRespEntity_EntityClaimPayDefaulter enviament 2 no confirmat; revisio manual');
+		   }
 		}
 	}
 
@@ -37276,10 +37774,10 @@ class Intranet
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
 
-		require_once dirname(__DIR__) . '/app/Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataF = new Date($dataf);
 		$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
@@ -37313,7 +37811,7 @@ class Intranet
 		$nomReplyHead = $nomEnviar." ".$cogEnviar;
 		$correuReplyHead = $correuEnviar;
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 	   $nomTo = "PrisMa Gestió";
 	   $correuTo = "resguard.gestio@prisma.cat";
@@ -37323,6 +37821,11 @@ class Intranet
 	   $mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 	                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 	                              $subjectCopiaResguard, $missatge, $qui, $depart);
+	   // No repetir l’operació de negoci per una incidència SMTP.
+	   $smtpConfirmat1 = $mailCopiaResguard->isSent();
+	   if (!$smtpConfirmat1) {
+	   	error_log('[SMTP] __sendMsgAlumnn_AlumnNoCertClaimPayDefaulter enviament 1 no confirmat; revisio manual');
+	   }
 
 	   $nomTo = $nomEnviar." ".$cogEnviar;
 	   $correuTo = $correuEnviar;
@@ -37332,6 +37835,11 @@ class Intranet
 	   $mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 	                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 	                              $subject, $missatge, $qui, $depart);
+	   // No repetir l’operació de negoci per una incidència SMTP.
+	   $smtpConfirmat2 = $mailAlumne->isSent();
+	   if (!$smtpConfirmat2) {
+	   	error_log('[SMTP] __sendMsgAlumnn_AlumnNoCertClaimPayDefaulter enviament 2 no confirmat; revisio manual');
+	   }
 	}
 
 	/**
@@ -37356,10 +37864,10 @@ class Intranet
 		$qui = $this->usuari->getNom()->get()." ".$this->usuari->getCognom()->get();
 		$depart = $this->usuari->getDepart()->get();
 
-		require_once dirname(__DIR__) . '/app/Template.php';
+		require_once __DIR__ . '/Template.php';
 		$templates = new Template();
 
-		require_once dirname(__DIR__) . '/Date.php';
+		require_once __DIR__ . '/Date.php';
 		$objDataF = new Date($dataf);
 		$dataf = $objDataF->getPronomEl()."<strong>".$objDataF->getDataLlarga()."</strong>";
 
@@ -37393,7 +37901,7 @@ class Intranet
 		$nomReplyHead = $nomEnviar." ".$cogEnviar;
 		$correuReplyHead = $correuEnviar;
 
-		require_once dirname(__DIR__) . '/app/MailSMTPComvive.php';
+		require_once __DIR__ . '/MailSMTPComvive.php';
 
 	   $nomTo = "PrisMa Gestió";
 	   $correuTo = "resguard.gestio@prisma.cat";
@@ -37403,6 +37911,11 @@ class Intranet
 	   $mailCopiaResguard = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 	                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 	                              $subjectCopiaResguard, $missatge, $qui, $depart);
+	   // No repetir l’operació de negoci per una incidència SMTP.
+	   $smtpConfirmat1 = $mailCopiaResguard->isSent();
+	   if (!$smtpConfirmat1) {
+	   	error_log('[SMTP] __sendMsgAlumnn_AlumnCertClaimPayDefaulter enviament 1 no confirmat; revisio manual');
+	   }
 
 	   $nomTo = $nomEnviar." ".$cogEnviar;
 	   $correuTo = $correuEnviar;
@@ -37412,6 +37925,11 @@ class Intranet
 	   $mailAlumne = new MailSMTPComvive($userGest, $passGest, $nomFromHead, $correuFromHead,
 	                              $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 	                              $subject, $missatge, $qui, $depart);
+	   // No repetir l’operació de negoci per una incidència SMTP.
+	   $smtpConfirmat2 = $mailAlumne->isSent();
+	   if (!$smtpConfirmat2) {
+	   	error_log('[SMTP] __sendMsgAlumnn_AlumnCertClaimPayDefaulter enviament 2 no confirmat; revisio manual');
+	   }
 	}
 
 	/* ############################################################################## */
@@ -38586,7 +39104,7 @@ class Intranet
 	* és a dir, en algun registre té un M i no és ninguna entitat.
 	*/
 	public function comprovaAlumnaEsMoros( $dni ) {
-		$conWeb = new LegacyConnexioWeb();
+		$conWeb = $this->consultaAlumneWebConnection();
 		$conWeb->connectarBD();
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsExMoros"] ) ) {
@@ -38805,24 +39323,39 @@ class Intranet
    * @return Busca les dades d'autentificació del correu SMTP de secretaria
    */
 	private function __getAuthSMTP( $tipus ) {
+		require_once __DIR__ . '/MailConfig.php';
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-
- 	  if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
- 		  $stmt->bind_param("s", $tipus);
- 		  $stmt->execute();
- 		  $stmt->bind_result($valor);
- 		  $stmt->fetch();
-
- 		  $autentificacio = explode('|',$valor);
- 		  $conWeb->closeStmt();
- 	  }
- 	  else
- 		  throw new Exception('',4375);
-
-	  $conWeb->desconectarBD();
-	  return $autentificacio;
+		try {
+			$stmt = $conWeb->prepare($this->consultesBD_Web["buscarParam"]);
+			if (!$stmt) throw new Exception('', 4375);
+			try {
+				if (!$stmt->bind_param("s", $tipus) || !$stmt->execute() ||
+					!$stmt->bind_result($valor) || $stmt->fetch() !== true) {
+					throw new Exception('', 4375);
+				}
+				$parts = explode('|', (string) $valor, 3);
+				if ($stmt->fetch() !== null || count($parts) !== 3) {
+					throw new Exception('', 4375);
+				}
+				$user = trim($parts[0]);
+				$name = trim($parts[2]);
+				$domain = MailConfig::domain($user);
+				if ($name === '' || !in_array($domain, array('prisma.cat', 'formacio.prisma.cat'), true)) {
+					throw new Exception('', 4375);
+				}
+				if ($domain === 'formacio.prisma.cat' && $parts[1] === '') {
+					throw new Exception('', 4375);
+				}
+				return array($user, $domain === 'prisma.cat' ? '' : $parts[1], $name);
+			} finally {
+				$conWeb->closeStmt();
+			}
+		} finally {
+			$conWeb->desconectarBD();
+		}
 	}
+
 
 	/* ############################## COMPONENTS ############################## */
 

@@ -28,7 +28,7 @@ final class ManualFirstFractionHumanReviewedEvidenceReader
         if (!$db->inTransaction()
             || getenv('SIF_UC023_HUMAN_BANK_REVIEW_SETTLEMENT_ENABLED') !== '1'
             || getenv('SIF_UC023_HUMAN_BANK_REVIEW_ENABLED') !== '1'
-            || !in_array(getenv('SIF_ENV'), ['development', 'test', 'preproduction'], true)
+            || (!in_array(getenv('SIF_ENV'), ['development', 'test', 'preproduction'], true)&&!(ManualLinkedRuntime::active('UC023',true)||ManualLinkedRuntime::active('LATER',true)))
             || $inscriptionId < 1 || !self::safeText($reference, 120)) {
             throw SifException::unavailable('UC023 verified human bank source is disabled or invalid');
         }

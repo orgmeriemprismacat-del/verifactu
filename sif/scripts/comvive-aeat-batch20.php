@@ -19,6 +19,10 @@ try {
     require_once $root . '/src/Service/PostPaymentCronResultRecorder.php';
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
     $role = 'AEAT_BATCH20_DEV';
+    if (($config['aeat']['send_enabled'] ?? true) !== true) {
+        $recorder::blocked($root, $role, 'AEAT_SEND_DISABLED');
+        exit(0);
+    }
     if (($config['env'] ?? null) !== 'development'
         || getenv('SIF_ENV') !== 'development'
         || getenv('SIF_AEAT_BATCH20_DEV_ENABLED') !== '1'

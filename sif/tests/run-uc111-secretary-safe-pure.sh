@@ -21,7 +21,7 @@ php -l intranet/NoviceSecretaryCutoverGuard.php
 php -l intranet/LegacyNoviceDecisionWriter.php
 php -l intranet/LegacyNoviceValidationLookup.php
 php -l intranet/SifInternalNovicePromotionClient.php
-php -l intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php
+php -l intranet/app/ajax/alumnes/sendMsgValidatProfessorNovell.php
 php -l sif/public/api/novice-promotion/manage.php
 php -l sif/config/sif.php
 echo "UC111 pure secretary boundaries complete. MySQL/HTTP/SMTP were NOT exercised."

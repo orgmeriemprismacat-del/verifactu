@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 // UC-020b private SIF intake, disabled unless explicitly configured in DEV.
 // Configuration is not an approval of the requested documentary entitlement.
-if (getenv('SIF_ENV') !== 'development'
-    || getenv('SIF_UC020B_INTAKE_DEV_ENABLED') !== '1') {
+if (!(getenv('SIF_ENV')==='development' && getenv('SIF_UC020B_INTAKE_DEV_ENABLED')==='1')
+    && !(\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('DISCOUNT')
+        && \Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('DISCOUNT_INTAKE'))) {
     throw new \RuntimeException('UC020b pending-case intake is disabled.',503);
 }
 $decode = static function(string $key): array {

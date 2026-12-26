@@ -168,7 +168,7 @@ final class ManualWorkspaceLaterInstallmentGuard
         (new SifAuditEventRepository())->append($db,[
             'request_id'=>$cmd,'correlation_id'=>$cmd,'action'=>'CONFIRM_UC023_FISCAL_RECEIVER','result'=>'SUCCEEDED',
             'resource_type'=>'UC023_FISCAL_APPROVAL','resource_id'=>$fiscal['uuid_operation'],
-            'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN',
+            'source_environment'=>ManualLinkedRuntime::auditEnvironment(),'source_channel'=>'INTRANET','actor_type'=>'HUMAN',
             'actor_id'=>$this->actor['actor_id'],'actor_role'=>$role,'reason_code'=>'UC023_FISCAL_RECIPIENT_CONFIRMED',
             'after_hash'=>$digest,'changeset'=>['operation_uuid'=>$fiscal['uuid_operation'],
                 'inscription_id'=>$fiscal['inscription_id'],'idpag'=>$fiscal['idpag'],'fingerprint'=>$digest,

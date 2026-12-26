@@ -36,6 +36,7 @@ final class ManualFirstFractionEvidenceAuditRecorder
             'development' => 'DEVELOPMENT',
             'test' => 'TEST',
             'preproduction' => 'PREPRODUCTION',
+            'production' => (ManualLinkedRuntime::active('UC023',true)||ManualLinkedRuntime::active('LATER',true)) ? 'PRODUCTION' : throw SifException::unavailable('Production workspace context required'),
             default => null,
         };
         $request = $actor['request_id'] ?? null;

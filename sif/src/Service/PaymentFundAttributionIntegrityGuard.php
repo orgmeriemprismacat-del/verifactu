@@ -48,15 +48,18 @@ final class PaymentFundAttributionIntegrityGuard
             throw SifException::conflict('Invoice allocations do not conserve the confirmed payment');
         }
 
-        $movements = $db->prepare("SELECT UUID_FACTURA, ID_FACTURA_LINIA,
+        $raw=$db->prepare("SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID FOR UPDATE");
+        $raw->execute([$uuidPayment]);$raw->fetchAll(\PDO::FETCH_COLUMN);
+        $movements = $db->prepare("SELECT UUID_MOVEMENT, UUID_FACTURA, ID_FACTURA_LINIA,
                 ID_INSC_DESTI, IMPORT
-            FROM enrollment_fund_movement
+            FROM ".\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::fiscalSource($db)."
             WHERE UUID_PAYMENT = ? AND MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
-            ORDER BY ID FOR UPDATE");
+            ORDER BY ID, ID_FACTURA_LINIA");
         $movements->execute([$uuidPayment]);
         $actual = [];
-        $seen = [];
+        $seen = []; $logical = [];
         $lots = 0;
+        $grouped = [];$groupedPaid=[];
         foreach ($movements->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             $uuid = trim((string) ($row['UUID_FACTURA'] ?? ''));
             $idLine = (int) ($row['ID_FACTURA_LINIA'] ?? 0);
@@ -65,11 +68,24 @@ final class PaymentFundAttributionIntegrityGuard
             if (!isset($expected[$uuid]) || $idLine <= 0 || $idInsc <= 0 || $amount <= 0) {
                 throw SifException::conflict('Orphan or invalid enrollment fund lot');
             }
-            $key = $uuid . '|' . $idLine . '|' . $idInsc;
+            $key = $uuid . '|' . $idLine . '|' . $idInsc . '|' . ($row['UUID_MOVEMENT'] ?? '');
             if (isset($seen[$key])) {
-                throw SifException::conflict('One payment cannot claim the same invoice line and enrollment twice');
+                throw SifException::conflict('An original fund lot cannot claim the same invoice line twice');
             }
             $seen[$key] = true;
+            $logicalKey = $uuid . '|' . $idLine . '|' . $idInsc;
+            if(isset($logical[$logicalKey])){
+                $links=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::class;
+                if($links::source($db)!=='enrollment_fund_movement_fiscal')
+                    throw SifException::conflict('Duplicate direct fiscal lot');
+                $proof=$db->prepare('SELECT l.UUID_MOVEMENT FROM '.$links::bindingSource($db).' l
+                    JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT
+                    WHERE m.UUID_PAYMENT=? AND l.UUID_FACTURA=? AND l.ID_FACTURA_LINIA=? LIMIT 1');
+                $proof->execute([$uuidPayment,$uuid,$idLine]);
+                if($proof->fetchColumn()===false)throw SifException::conflict('Duplicate direct fiscal lot without historical evidence');
+            }
+            $logical[$logicalKey]=true;
+
 
             $line = $db->prepare('SELECT UUID_FACTURA, SOURCE_TYPE, SOURCE_ID
                 FROM factura_linia WHERE ID = ? FOR UPDATE');
@@ -77,6 +93,13 @@ final class PaymentFundAttributionIntegrityGuard
             $invoiceLine = $line->fetch(\PDO::FETCH_ASSOC);
             if (!is_array($invoiceLine) || (string) $invoiceLine['UUID_FACTURA'] !== $uuid) {
                 throw SifException::conflict('Fund lot points to an unrelated invoice line');
+            }
+            if (($invoiceLine['SOURCE_TYPE']??null)==='CURS' && ($invoiceLine['SOURCE_ID']??null)===null) {
+                $grouped[$uuid] ??= GroupedUc004Coverage::readAll($db,$uuid,true,true);
+                $member=$grouped[$uuid][$idInsc]??null;
+                $groupedPaid[$uuid][$idInsc]=($groupedPaid[$uuid][$idInsc]??0)+$amount;
+                if(!$member||(int)$member['ID']!==$idLine||$groupedPaid[$uuid][$idInsc]>$this->cents($member['TOTAL']))
+                    throw SifException::conflict('Grouped member fund attribution exceeds frozen capacity');
             }
             if (strtoupper((string) ($invoiceLine['SOURCE_TYPE'] ?? '')) !== 'INSCRIPCIO'
                 || (int) ($invoiceLine['SOURCE_ID'] ?? 0) !== $idInsc) {
@@ -122,3 +145,4 @@ final class PaymentFundAttributionIntegrityGuard
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

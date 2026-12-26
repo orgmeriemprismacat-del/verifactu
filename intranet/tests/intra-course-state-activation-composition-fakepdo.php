@@ -144,4 +144,12 @@ $m=new IntranetCourseStateManager($db,$never,fn()=>false);
 try { $m->confirm('operator',$ed,'ACTIU','PENDENT','',$id,null); throw new LogicException('Expected rejection'); }
 catch (RuntimeException $ex) { eq($ex->getCode(),503,'stale identity/fence rejected'); }
 eq(end($db->events),'ROLLBACK','readiness failure rollback');eq($db->steps,[],'no handler SQL');
-echo "11 composition scenarios PASS (fake PDO; no DB or SMTP)\n";
+$db=new CourseStateCompositionDb([...$pendingSteps,$state('P')]);
+$checkpoints=0;
+$m=new IntranetCourseStateManager($db,$never,static function()use(&$checkpoints):bool{return ++$checkpoints===1;});
+try {$m->confirm('operator',$ed,'ACTIU','PENDENT','',$id,null);throw new LogicException('Expected precommit rejection');}
+catch (RuntimeException $ex) {eq($ex->getCode(),503,'lost lease before commit rejected');}
+eq($checkpoints,2,'lease rechecked after staging');
+eq(end($db->events),'ROLLBACK','lost lease rolled back before sending');
+eq($db->steps,[],'staged SQL consumed but not committed');
+echo "12 composition scenarios PASS (fake PDO; no DB or SMTP)\n";

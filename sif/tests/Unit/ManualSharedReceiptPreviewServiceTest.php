@@ -74,7 +74,7 @@ final class ManualSharedReceiptPreviewServiceTest
         $root = dirname(__DIR__, 2);
         $api = (string) file_get_contents($root . '/public/api/payments/shared-receipt-preview.php');
         $html = (string) file_get_contents(dirname($root) . '/intranet/alumnes-pagaments-compartits.php');
-        $ajax = (string) file_get_contents(dirname($root) . '/intranet/ajax/alumnes/sifCobramentCompartitContext.php');
+        $ajax = (string) file_get_contents(dirname($root) . '/intranet/app/ajax/alumnes/sifCobramentCompartitContext.php');
         $script = (string) file_get_contents(dirname($root) . '/intranet/js/alumnes-pagaments-compartits.js');
         foreach (['InternalApiAuthenticator', 'reconcile_roles', 'ManualSharedReceiptPreviewService'] as $token) {
             Assert::stringContainsString($token, $api);

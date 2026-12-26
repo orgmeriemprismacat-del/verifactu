@@ -110,7 +110,7 @@ try {
 
 	$dataInsc = date('d')."-".date('m')."-".date('Y')." ".date('H').":".date('i');
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('ENROLLMENT');
 	$connexio->connectarBD();
 	// Same WEB connection, before locks, IDPAG, SMTP or any enrollment write.
 	Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);

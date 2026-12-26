@@ -101,8 +101,10 @@ final class NotificationAudienceResolver
     /** FAC-044 additionally requires a live per-case grant from SIF. */
     public static function pendingRefundReaders(mysqli $db): array
     {
+        require_once __DIR__ . '/PendingRefundRoute.php';
+        $route = PendingRefundRoute::databaseUrl($db);
         return array_values(array_intersect(self::usersAllowedByApartat($db),
-            self::readersForSection($db, '/gestio/devolucions/')));
+            self::readersForSection($db, $route)));
     }
 
     private static function readersForSection(mysqli $db, string $route): array
@@ -176,7 +178,8 @@ final class NotificationAudienceResolver
     /** Exact catalog row; never infer privileges from a URL, env or caller role. */
     private static function readSectionAcl(mysqli $db, string $route, string $column): string
     {
-        $refundReader = $route === '/gestio/devolucions/' && $column === 'ROLS_VISUALITZAR';
+        $refundReader = in_array($route, ['/gestio/devolucions/', '/facturacio/gestio-devolucions/'], true)
+            && $column === 'ROLS_VISUALITZAR';
         if (!$refundReader && ($route !== '/notificacions/' || !in_array($column, ['ROLS_VISUALITZAR','ROLS_EDITAR'], true))) {
             throw new DomainException('Unknown notification section policy');
         }

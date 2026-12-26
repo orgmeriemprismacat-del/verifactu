@@ -63,9 +63,9 @@ $read = static fn(string $path): string => (string) (@file_get_contents($repo . 
 $runtime = $read('sif/src/Service/Uc002WebPaymentProjectionRuntime.php');
 $projection = $read('sif/src/Service/OrdinaryEnrollmentPaymentProjection.php');
 $paymentService = $read('sif/src/Service/PaymentService.php');
-$chargeRoute = $read('intranet/ajax/alumnes/efectuarPagament.php');
-$legacyA = $read('intranet/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php');
-$legacyB = $read('intranet/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php');
+$chargeRoute = $read('intranet/app/ajax/alumnes/efectuarPagament.php');
+$legacyA = $read('intranet/app/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php');
+$legacyB = $read('intranet/app/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php');
 $check('postcommit_typed_receipt_guards',
     str_contains($runtime, 'Uc002PostcommitAckGuard::assertCoherent($receipt)')
     && str_contains($runtime, 'Uc002PostcommitReceiptSourceGuard::assertPersisted($row, $payload)')

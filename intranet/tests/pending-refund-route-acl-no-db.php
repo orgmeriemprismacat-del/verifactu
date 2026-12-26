@@ -1,6 +1,17 @@
 <?php
 declare(strict_types=1);
 require dirname(__DIR__).'/app/IntranetPaymentLinkAuthorization.php';
+require dirname(__DIR__).'/app/PendingRefundRoute.php';
+
+// Both URLs are aliases for one catalog row. Missing/duplicate/unknown fail closed.
+foreach ([PendingRefundRoute::LEGACY, PendingRefundRoute::FACTURACIO] as $route) {
+    if (PendingRefundRoute::unique([$route]) !== $route) throw new RuntimeException('FAC044 route mismatch');
+}
+foreach ([[], [PendingRefundRoute::LEGACY, PendingRefundRoute::FACTURACIO],
+    [PendingRefundRoute::LEGACY, PendingRefundRoute::LEGACY], ['/other/']] as $routes) {
+    try { PendingRefundRoute::unique($routes); throw new LogicException('Ambiguous FAC044 allowed'); }
+    catch (RuntimeException $error) { if ($error->getCode() !== 403) throw $error; }
+}
 
 // Arbitrary numeric IDs for the fixture; never a department-to-ID assignment.
 foreach ([
@@ -24,19 +35,22 @@ foreach ([
 // integration with current catalog and revocation remains a separate test.
 $source=file_get_contents(dirname(__DIR__).'/app/PendingRefundInbox.php');
 $normalized=explode('$db = new ConnexioIntranet()',explode('if (getenv(\'INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED\'))',$source,2)[1],2)[0];
-if (!str_contains($normalized,"assertUsernameRoute(\$actor,self::PAGE,'READ')")
-    || !str_contains($normalized,"assertUsernameRoute(\$actor,self::PAGE,'WRITE')")) {
+if (!str_contains($normalized,'$route = $acl->pendingRefundRoute();')
+    || !str_contains($normalized,"assertUsernameRoute(\$actor,\$route,'READ')")
+    || !str_contains($normalized,"assertUsernameRoute(\$actor,\$route,'WRITE')")) {
     throw new RuntimeException('Normalized ACL missing a permission');
 }
 // Creation/review isn't an effective return. Keep both route permissions
 // and direct gate; do not make a second UC028 role list decide who can open.
 $page=file_get_contents(dirname(__DIR__).'/app/pages/gestio-devolucions.php');
-if (!str_contains($page,"\$direct=\$write && getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1';")
-    || !str_contains($page,"['preview_direct_request','create_direct_request']")
-    || !str_contains($page,"array_merge(\$roles,['FAC044_READ','FAC044_WRITE'])")
-    || !str_contains($page,"'list_direct_requests'")
-    || !str_contains($page,"'review_token'")) {
-    throw new RuntimeException('FAC044 direct intake must use the existing route ACL');
+$worker=file_get_contents(dirname(__DIR__).'/scripts/sync-pending-refund-intake.php');
+$consumer=file_get_contents(dirname(__DIR__).'/app/PendingRefundAutomaticIntake.php');
+if (preg_match('/list_direct_requests|preview_direct_request|create_direct_request|data-direct/',$page)
+    || !str_contains($worker,"getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')!=='1'")
+    || !str_contains($worker,'PendingRefundInbox::writable($actor,$roles)')
+    || !str_contains($worker,"array_merge(\$roles,['FAC044_READ','FAC044_WRITE'])")
+    || !str_contains($consumer,"'review_token'")) {
+    throw new RuntimeException('FAC044 automatic intake must use the existing route ACL');
 }
 $api=file_get_contents(dirname(__DIR__,2).'/sif/public/api/payments/pending-refunds.php');
 $direct=explode('} elseif ($transferRecovery)',explode('} elseif ($direct) {',$api,2)[1],2)[0];

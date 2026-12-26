@@ -291,9 +291,40 @@
         initialize();
     }
 
-    // Harmless, pure diagnostics for offline regressions; no mutation API.
+    // Explicit V12 context: mount only in Pagament, not the removed legacy
+    // modal and never attach the legacy note editor or a monetary writer.
+    function mountContext(parent, rawId, isCurrent) {
+        const id = positiveId(rawId);
+        if (!parent || id === null || id > 2147483647 || typeof isCurrent !== 'function' || !isCurrent()) return;
+        const section = node('section', undefined, 'v12-sif-context border rounded p-3 w-100 text-start');
+        const button = node('button', 'Consultar situació econòmica SIF', 'btn btn-outline-primary btn-sm');
+        button.type = 'button';
+        const workspace = node('a', 'Obrir gestió de pagaments', 'btn btn-link btn-sm');
+        workspace.href = paymentWorkspace;
+        workspace.rel = 'nofollow';
+        const status = node('p');
+        status.setAttribute('role', 'status');
+        const output = node('div');
+        output.setAttribute('aria-live', 'polite');
+        section.append(button, workspace, status, output);
+        parent.appendChild(section);
+        const current = () => section.isConnected && isCurrent();
+        button.addEventListener('click', async () => {
+            if (!current() || button.disabled) return;
+            output.replaceChildren();
+            status.textContent = 'Llegint l’estat del SIF…';
+            try {
+                if (await querySif(id, output, button, current) && current()) status.textContent = 'Consulta SIF completada.';
+            } catch (error) {
+                if (current()) status.textContent = error && error.message ? error.message : 'Consulta SIF no disponible.';
+            }
+        });
+    }
+
+    // Public read-only context mount and pure diagnostics; no mutation API.
     window.Uc002LegacyModalReadOnly = Object.freeze({
         positiveId: positiveId,
-        validReadOnlyResult: validReadOnlyResult
+        validReadOnlyResult: validReadOnlyResult,
+        mountContext: mountContext
     });
 }(window, document));

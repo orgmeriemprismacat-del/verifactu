@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/IntranetCancellationCommand.php';
+require_once __DIR__.'/CourseCancellationSpecialistBridge.php';
 
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\EnrollmentCancellationCaseRepository;
@@ -64,7 +65,7 @@ final class CourseCancellationChildFacts
 
     /** Read actual original journal and SIF facts. Lock FLOW only in a
      * short rollback-only transaction; never retain it across signed calls. */
-    public static function read(PDO $sif,PDO $web,array $m,array $external,Closure $fence,Closure $method):array
+    public static function read(PDO $sif,PDO $web,array $m,array $external,Closure $fence,Closure $method,?CourseCancellationSpecialistBridge $specialists=null):array
     {
         if (getenv('SIF_ENV')!=='development' || $sif->inTransaction() || $fence()!==true
             || $sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -78,6 +79,13 @@ final class CourseCancellationChildFacts
             throw new DomainException('CUR010 new pending enrollment outside original roster');
         foreach ($m['children'] as $c) {
             $id=$c['enrollment_id'];$request=$requests[$id];
+            $frozen=$c['commercial_owner']??null;
+            if ($frozen!==null && $frozen!=='ORDINARY') {
+                $facts[$id]=in_array($frozen,CourseCancellationSpecialistBridge::OWNERS,true)&&$specialists!==null
+                    ?$specialists->facts($sif,$web,$m,$c,$fence)
+                    :$c+['specialist'=>$frozen,'pay'=>'UNKNOWN','handoff'=>'UNKNOWN','academic'=>'UNKNOWN','reservation'=>'UNKNOWN'];
+                continue;
+            }
             $binding=['manifest'=>$m,'child_key'=>$c['child_key'],'baixa_request'=>$request];
             $progress=IntranetCancellationCommand::readBatchProgress($web,$binding,$id,$m['actor']);
             if ($fence()!==true || !$sif->beginTransaction()) throw new DomainException('CUR010 child evidence transaction unavailable');
@@ -125,6 +133,12 @@ final class CourseCancellationChildFacts
                 $handoff=$case===null && ($phase===null || ($phase==='PREPARING' && $progress['source_current']===true))?'NOT_STARTED':
                     ($case!==null && in_array($phase,['READY','REVIEW','APPLYING','ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true)?'VERIFIED':'UNKNOWN');
                 $facts[$id]=$c+['pay'=>$pay,'handoff'=>$handoff,'academic'=>$progress['row']['state']==='0'?'NOT_STARTED':'UNKNOWN','reservation'=>'UNKNOWN'];
+                if (is_array($prior) && ($prior['enrollment_id']??null)===$id && ($prior['child_key']??null)===$c['child_key']
+                    && in_array($prior['specialist']??null,['PACK','GRUP','USOC','REGAL','AMBIGUOUS_COMMERCIAL_OWNER',
+                        'SHARED_RECEIPT_REVIEW','CERTIFICATE_REVIEW','UNVERIFIED_COMMERCIAL_OWNER'],true)) {
+                    $facts[$id]['specialist']=$prior['specialist'];
+                    $facts[$id]['pay']='UNKNOWN';
+                }
             }
         }
         if ($fence()!==true) throw new DomainException('CUR010 child reader fence lost');

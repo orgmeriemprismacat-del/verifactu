@@ -80,6 +80,11 @@ final class ManualInvoiceEntitySnapshot
             throw new InvalidArgumentException('CIF/NIF o codi postal no vàlid', 422);
         }
 
+        return ['billing'=>$clean,'contact'=>self::contact($contact)];
+    }
+
+    public static function contact(array $contact): array
+    {
         $contactFields = ['name','surname','email'];
         if (array_diff(array_keys($contact), $contactFields) !== []
             || array_diff($contactFields, array_keys($contact)) !== []) {
@@ -93,7 +98,13 @@ final class ManualInvoiceEntitySnapshot
         if (filter_var($outContact['email'], FILTER_VALIDATE_EMAIL)===false) {
             throw new InvalidArgumentException('Correu del responsable invàlid', 422);
         }
-        return ['billing'=>$clean,'contact'=>$outContact];
+        return $outContact;
+    }
+
+    public static function contactHash(array $contact): string
+    {
+        $canonical=self::contact($contact);
+        return hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
     }
 
     private static function text(mixed $v, int $max, string $name, bool $optional=false): string

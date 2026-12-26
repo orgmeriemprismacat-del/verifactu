@@ -92,7 +92,7 @@ $required = [
     'src/Aeat/BatchResponseParser.php', 'src/Aeat/BatchSoapTransport.php',
     'src/Aeat/BatchSerialWorker.php', 'scripts/run-aeat-batch20.php',
     'scripts/comvive-aeat-batch20.php',
-    'scripts/cron/factures-enviar-registres-aeat-lot20.php',
+    'scripts/cron/aeat/factures-enviar-registres-aeat-lot20.php',
 ];
 $files = $manifest['sifFiles'] ?? [];
 $check(is_array($files)

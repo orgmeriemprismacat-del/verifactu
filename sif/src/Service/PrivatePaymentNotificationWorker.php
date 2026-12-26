@@ -149,6 +149,9 @@ final class PrivatePaymentNotificationWorker
         ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE,
         ManualWorkspaceInvoiceMail::PRIMARY,
         ManualWorkspaceInvoiceMail::COPY,
+        ManualWorkspaceInvoiceMail::DIRECT_PRIMARY,
+        ManualWorkspaceInvoiceMail::DIRECT_COPY,
+        InvoicePaymentLinkMail::CODE,
     ];
 
     public function __construct(
@@ -178,6 +181,7 @@ final class PrivatePaymentNotificationWorker
         $this->deniedPaymentScope = $isDeniedPayment;
         $this->giftReceiptScope = $isGiftReceipts;
         $this->manualInvoiceScope = $isManualInvoice;
+        $this->paymentReceiptScope = $isPaymentReceipts;
     }
 
     /** @var list<string> */
@@ -186,15 +190,13 @@ final class PrivatePaymentNotificationWorker
     private bool $deniedPaymentScope = false;
     private bool $giftReceiptScope = false;
     private bool $manualInvoiceScope = false;
+    private bool $paymentReceiptScope = false;
 
     /** Enforced on processOne and runBatch BEFORE querying or SMTP. */
     private function assertManualInvoiceSmtpEnabled(bool $sendReal): void
     {
         if ($this->manualInvoiceScope && $sendReal
-            && (getenv('SIF_ENV') !== 'development'
-                || getenv('SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED') !== '1'
-                || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-                || !CourseLegacyNoticePolicy::smtpRecipientPolicyReady())) {
+            && !TransitionalCronEnvironment::mailReady('MANUAL')) {
             throw new \LogicException('Manual invoice SMTP requires DEV QA authorization');
         }
     }
@@ -205,10 +207,8 @@ final class PrivatePaymentNotificationWorker
         // this boundary. A caller cannot bypass it by invoking processOne()
         // directly or passing an approved custom scope in another environment.
         if ($this->legacyCourseScope && $sendReal
-            && (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-                || getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') !== '1'
-                || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-                || !CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
+            && (!TransitionalCronEnvironment::mailReady('LEGACY_COURSE')
+                || (getenv('SIF_ENV') !== 'production' && getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') !== '1')
                 || !CourseLegacyNoticePolicy::validCutoff((string) (getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: ''))
                 || (getenv('SIF_ENV') === 'development' && !CourseLegacyNoticePolicy::webRuntimeQaCompatible(
                     getenv('WEB_DEV_SMTP_MODE'),
@@ -249,6 +249,16 @@ final class PrivatePaymentNotificationWorker
         $this->assertLegacyCourseSmtpEnabled($sendReal);
         $this->assertDeniedPaymentSmtpEnabled($sendReal);
         $this->assertManualInvoiceSmtpEnabled($sendReal);
+        if ($sendReal && getenv('SIF_ENV') === 'production'
+            && ($this->paymentReceiptScope || $this->legacyCourseScope || $this->manualInvoiceScope)) {
+            if ($this->paymentReceiptScope && !TransitionalCronEnvironment::productionMailReady('RECEIPT')) {
+                throw new \LogicException('PACK/GRUP production SMTP not authorized');
+            }
+            TransitionalCronEnvironment::assertConnectedDatabases($sif, $legacy);
+        }
+        if ($sendReal && $this->manualInvoiceScope && getenv('SIF_ENV') === 'preproduction') {
+            TransitionalCronEnvironment::assertConnectedDatabases($sif, $legacy);
+        }
         // Batch entrypoint has the same pre-I/O safety fence as processOne().
         // A bad real-send configuration must not even enumerate outbox rows.
         if ($sendReal && $this->transport === null) {
@@ -258,6 +268,19 @@ final class PrivatePaymentNotificationWorker
             throw new \LogicException('REGAL SMTP requires explicit environment authorization');
         }
         $eligible = $this->allowedCodes;
+        if ($sendReal && $this->deniedPaymentScope && getenv('SIF_ENV')==='production') {
+            $eligible=array_values(array_intersect($eligible,RedsysDeniedPaymentNoticePolicy::codes(true)));
+        }
+        if ($sendReal && !$this->paymentReceiptScope && TransitionalCronEnvironment::productionMailReady('RECEIPT')) {
+            $eligible = array_values(array_diff($eligible, self::PAYMENT_RECEIPT_CODES));
+        }
+        if ($this->manualInvoiceScope && getenv('SIF_ENV')!=='development' && !ManualWorkspaceInvoiceMail::enabled()) {
+            $eligible=array_values(array_diff($eligible,[ManualWorkspaceInvoiceMail::PRIMARY,ManualWorkspaceInvoiceMail::COPY]));
+        }
+        if ($this->manualInvoiceScope && !ManualWorkspaceInvoiceMail::directDeliveryEnabled()) {
+            $eligible = array_values(array_diff($eligible, [ManualWorkspaceInvoiceMail::DIRECT_PRIMARY, ManualWorkspaceInvoiceMail::DIRECT_COPY]));
+        }
+        if (!InvoicePaymentLinkMail::enabled()) $eligible=array_values(array_diff($eligible,[InvoicePaymentLinkMail::CODE]));
         if (!GiftFiscalDeliveryProducer::enabled()) {
             $eligible = array_values(array_diff($eligible,[GiftFiscalDeliveryPlanner::TEMPLATE]));
         }
@@ -338,6 +361,16 @@ final class PrivatePaymentNotificationWorker
         $this->assertLegacyCourseSmtpEnabled($sendReal);
         $this->assertDeniedPaymentSmtpEnabled($sendReal);
         $this->assertManualInvoiceSmtpEnabled($sendReal);
+        if ($sendReal && getenv('SIF_ENV') === 'production'
+            && ($this->paymentReceiptScope || $this->legacyCourseScope || $this->manualInvoiceScope)) {
+            if ($this->paymentReceiptScope && !TransitionalCronEnvironment::productionMailReady('RECEIPT')) {
+                throw new \LogicException('PACK/GRUP production SMTP not authorized');
+            }
+            TransitionalCronEnvironment::assertConnectedDatabases($sif, $legacy);
+        }
+        if ($sendReal && $this->manualInvoiceScope && getenv('SIF_ENV') === 'preproduction') {
+            TransitionalCronEnvironment::assertConnectedDatabases($sif, $legacy);
+        }
         // Fail BEFORE any source read, composer or outbox claim. Otherwise a
         // pre-SMTP preparation failure could be marked FAILED even though no
         // transport was configured for this invocation.
@@ -368,6 +401,14 @@ final class PrivatePaymentNotificationWorker
         if (!is_array($row)) {
             throw new \RuntimeException('Notification outbox result invalid');
         }
+        if ($sendReal && !$this->paymentReceiptScope && TransitionalCronEnvironment::productionMailReady('RECEIPT')
+            && in_array($row['TEMPLATE_CODE'] ?? null, self::PAYMENT_RECEIPT_CODES, true)) {
+            return ['uuid_notification'=>$uuid,'status'=>'DEDICATED_RECEIPT_SCOPE','sent'=>false];
+        }
+        if ($sendReal && $this->deniedPaymentScope && getenv('SIF_ENV')==='production'
+            && !in_array($row['TEMPLATE_CODE']??null,RedsysDeniedPaymentNoticePolicy::codes(true),true)) {
+            return ['uuid_notification'=>$uuid,'status'=>'DENIED_LANE_DISABLED','sent'=>false];
+        }
         if ((string) $row['STATUS'] !== 'PENDING') {
             return ['uuid_notification' => $uuid, 'status' => (string) $row['STATUS'], 'sent' => false];
         }
@@ -391,6 +432,16 @@ final class PrivatePaymentNotificationWorker
         if (!in_array((string) $row['TEMPLATE_CODE'], $this->allowedCodes, true)) {
             return ['uuid_notification' => $uuid, 'status' => 'UNSUPPORTED_TEMPLATE_REVIEW', 'sent' => false];
         }
+        if ($this->manualInvoiceScope && getenv('SIF_ENV')!=='development'
+            && in_array($row['TEMPLATE_CODE'],[ManualWorkspaceInvoiceMail::PRIMARY,ManualWorkspaceInvoiceMail::COPY],true)
+            && !ManualWorkspaceInvoiceMail::enabled()) {
+            return ['uuid_notification'=>$uuid,'status'=>'LINKED_TERMINAL_DISABLED','sent'=>false];
+        }
+        if ($this->manualInvoiceScope && in_array($row['TEMPLATE_CODE'], [ManualWorkspaceInvoiceMail::DIRECT_PRIMARY, ManualWorkspaceInvoiceMail::DIRECT_COPY], true)
+            && !ManualWorkspaceInvoiceMail::directDeliveryEnabled()) {
+            return ['uuid_notification'=>$uuid,'status'=>'UC004_MAIL_DISABLED','sent'=>false];
+        }
+        if ($row['TEMPLATE_CODE']===InvoicePaymentLinkMail::CODE&&!InvoicePaymentLinkMail::enabled())return ['uuid_notification'=>$uuid,'status'=>'INVOICE_LINK_MAIL_DISABLED','sent'=>false];
         if ($row['TEMPLATE_CODE']==='COURSE_CHANGE_CONFIRMED' && (json_decode((string)$row['PAYLOAD_JSON'],true)['usoc'] ?? null)!==true) {
             return ['uuid_notification'=>$uuid,'status'=>'UNSUPPORTED_TEMPLATE_REVIEW','sent'=>false];
         }

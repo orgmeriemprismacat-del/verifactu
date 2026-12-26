@@ -30,14 +30,15 @@ final class RedsysQueueCronRunRecorder
     ];
 
     /** Record that RUN was requested but the explicit enable flag is OFF. */
-    public static function blocked(string $root): bool
+    public static function blocked(string $root, string $environment = 'development'): bool
     {
+        if (!in_array($environment, ['development', 'preproduction', 'production'], true)) return false;
         try {
             $at = gmdate('Y-m-d\TH:i:s\Z');
             return self::write($root, [
                 'started_at_utc' => $at,
                 'finished_at_utc' => $at,
-                'environment' => 'development',
+                'environment' => $environment,
                 'mode' => 'RUN',
                 'status' => 'BLOCKED',
                 'ok' => false,
@@ -48,14 +49,15 @@ final class RedsysQueueCronRunRecorder
         }
     }
 
-    public static function start(string $root): bool
+    public static function start(string $root, string $environment = 'development'): bool
     {
+        if (!in_array($environment, ['development', 'preproduction', 'production'], true)) return false;
         $startedAt = gmdate('Y-m-d\TH:i:s\Z');
         try {
             $started = [
                 'started_at_utc' => $startedAt,
                 'finished_at_utc' => null,
-                'environment' => 'development',
+                'environment' => $environment,
                 'mode' => 'RUN',
                 'status' => 'STARTED',
                 'ok' => null,
@@ -67,10 +69,10 @@ final class RedsysQueueCronRunRecorder
             // The canonical worker uses exit(0/1). Any code placed after
             // require would not run. Register before delegating instead.
             ob_start();
-            register_shutdown_function(static function () use ($root, $startedAt): void {
+            register_shutdown_function(static function () use ($root, $startedAt, $environment): void {
                 try {
                     $raw = ob_get_contents();
-                    $report = self::classify(is_string($raw) ? $raw : '', $startedAt);
+                    $report = self::classify(is_string($raw) ? $raw : '', $startedAt, $environment);
                     if (!self::write($root, $report)) {
                         fwrite(STDERR, "REDSYS_CRON_RUN_RESULT_WRITE_FAILED\n");
                     }
@@ -86,12 +88,12 @@ final class RedsysQueueCronRunRecorder
     }
 
     /** @return array<string, mixed> */
-    private static function classify(string $stdout, string $startedAt): array
+    private static function classify(string $stdout, string $startedAt, string $environment): array
     {
         $report = [
             'started_at_utc' => $startedAt,
             'finished_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
-            'environment' => 'development',
+            'environment' => $environment,
             'mode' => 'RUN',
             'status' => 'FAILED',
             'ok' => false,

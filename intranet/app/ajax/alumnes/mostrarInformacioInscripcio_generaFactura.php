@@ -1,16 +1,17 @@
 <?php
-// DRAFT boundary: dependencies and cutover remain pending.
-header("Content-Type: application/json; charset=utf-8");
-header("Cache-Control: private, no-store, max-age=0");
-http_response_code(503);
-echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
-return;
-
+// UC004: configurable DEV release, before authentication or any SQL.
+require_once dirname(__DIR__, 2) . '/SifInvoiceBeforePaymentAccess.php';
+if (!SifInvoiceBeforePaymentAccess::devEnabled()) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: private, no-store, max-age=0');
+    http_response_code(503);
+    echo json_encode(['ok'=>false,'status'=>'UNAVAILABLE','code'=>'UC004_DEV_FLAG_OFF']);
+    return;
+}
 
 // UC-004 P06: read-only inscription search protected by the same edit role as
 // invoice preview/confirmation. Historical original/ and codi-drive/ stay intact.
-$root = dirname(__DIR__, 3);
-chdir($root);
+chdir(dirname(__DIR__, 3));
 
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
@@ -25,39 +26,29 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'GET') {
 }
 
 ob_start();
-require_once $root . '/app/inc/comprovarSessio.php';
+require_once dirname(__DIR__, 2) . '/inc/comprovarSessio.php';
 ob_end_clean();
 
-if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['intranet'])) {
+if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
     http_response_code(401);
     echo 'Session not authorized';
     return;
 }
 
-// Intranet may be serialized in the session; its class must exist before
-// decoding. The session bootstrap loads Usuari, not Intranet.
-require_once $root . '/app/Date.php';
-require_once $root . '/app/Intranet.php';
-require_once $root . '/app/SifUc004SessionContext.php';
-require_once $root . '/app/SifInvoiceBeforePaymentAccess.php';
-require_once $root . '/app/SifUc004InscriptionSearchInput.php';
-require_once $root . '/app/SifUc004InscriptionSearchHtml.php';
+require_once dirname(__DIR__, 2) . '/SifUc004InscriptionSearchInput.php';
+require_once dirname(__DIR__, 2) . '/SifUc004InscriptionSearchHtml.php';
 
 $user = null;
-$intranet = null;
 $connection = null;
 try {
-    [$user, $intranet] = SifUc004SessionContext::decode($_SESSION);
+    require_once dirname(__DIR__, 2) . '/LegacyInvoiceMutationAuthorization.php';
+    LegacyInvoiceMutationAuthorization::assertSameOrigin();
+    $user = SifInvoiceBeforePaymentAccess::devUser(true);
 
-    if (!is_object($user) || !is_object($intranet)) {
-        throw new RuntimeException('Invalid authenticated session', 401);
-    }
+    $dniPattern = SifUc004InscriptionSearchInput::prefixPattern($_GET['dni'] ?? null);
 
-    SifInvoiceBeforePaymentAccess::resolve($user, $intranet);
-
-    $dni = SifUc004InscriptionSearchInput::normalize($_GET['dni'] ?? null);
-
-    // Use the legacy query's prepared SELECT, but escape all dynamic fields
+    // Use a literal, validated prefix with a bound parameter; preserve the
+    // legacy selection constraints and escape all dynamic fields
     // instead of calling Intranet's HTML-concatenation XSS sink.
     $connection = new ConnexioWeb();
     $connection->connectarBD();
@@ -69,15 +60,15 @@ try {
          FROM inscripcions AS i
          INNER JOIN curs AS c
            ON i.ANY = c.ANY AND i.MES = c.MES AND i.CURS = c.CURS
-         WHERE i.DNI = ?
-           AND (i.FACTURA_RELACIONADA IS NULL OR i.FACTURA_RELACIONADA = \'\')
-         ORDER BY i.DATA_INSC DESC
+         WHERE i.DNI LIKE ?
+           AND (i.FACTURA_RELACIONADA IS NULL OR i.FACTURA_RELACIONADA = \'\' OR i.FACTURA_RELACIONADA = \'0\')
+         ORDER BY i.DATA_INSC DESC, i.ID DESC
          LIMIT 500'
     );
     if (!$stmt) {
         throw new RuntimeException('Could not prepare UC-004 inscription query', 503);
     }
-    $stmt->bind_param('s', $dni);
+    $stmt->bind_param('s', $dniPattern);
     if (!$stmt->execute()) {
         throw new RuntimeException('Could not execute UC-004 inscription query', 503);
     }
@@ -130,9 +121,5 @@ try {
     }
     if (is_object($user)) {
         $_SESSION['usuari'] = serialize($user);
-    }
-    // Never reserialize legacy INTRANET strings with incomplete cached classes.
-    if ($intranet instanceof Intranet && !is_string($_SESSION['intranet'] ?? null)) {
-        $_SESSION['intranet'] = serialize($intranet);
     }
 }

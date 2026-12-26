@@ -66,6 +66,7 @@ final class SifDatabaseCredentialBoundary
         }
 
         $seenPasswords = [];
+        $seenUsers=[];
         foreach (self::DATABASES[$environment] as $role => $allowedDatabases) {
             $connection = $config[$role] ?? [];
             if (!is_array($connection)) {
@@ -98,6 +99,12 @@ final class SifDatabaseCredentialBoundary
                     throw new RuntimeException('SIF_DB_PASSWORD_REUSED_ACROSS_DATABASES');
                 }
             }
+            $suffix=match($environment){'preproduction'=>'PRE','production'=>'PROD',default=>null};
+            $requested=$environment==='development'?getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1'
+                : $suffix!==null&&(getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED')==='1'
+                    ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED')==='1');
+            if($requested && in_array(strtolower($user),array_map('strtolower',$seenUsers),true))throw new RuntimeException('SIF_DB_USER_REUSED_ACROSS_DATABASES');
+            $seenUsers[]=$user;
             $seenPasswords[] = $password;
         }
     }

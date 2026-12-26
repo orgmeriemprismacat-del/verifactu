@@ -1,20 +1,26 @@
 <?php
+// UC004 transitional DEV only. The AEAT pause must be explicit, not implicit.
+try {
+    require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
+    require_once dirname(__DIR__, 3) . '/src/autoload.php';
+    $uc004Enabled = getenv('SIF_ENV') === 'development'
+        && getenv('SIF_UC004_TRANSITIONAL_DEV_ENABLED') === '1'
+        && getenv('SIF_AEAT_ENABLED') === '0'
+        && in_array($_SERVER['HTTP_HOST'] ?? '', ['pay-dev.prisma.cat', 'pay-dev.prisma.cat:443'], true)
+        && (in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on', '1'], true)
+            || (string) ($_SERVER['SERVER_PORT'] ?? '') === '443');
+} catch (Throwable) {
+    $uc004Enabled = false;
+}
+if (!$uc004Enabled && !(\Prisma\Sif\Service\ManualLinkedRuntime::writeEnabled('UC004') && \Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER))) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, max-age=0');
+    http_response_code(503);
+    echo json_encode(['ok'=>false,'status'=>'UNAVAILABLE','code'=>'UC004_TRANSITIONAL_DEV_REQUIRED']);
+    return;
+}
 
-// UC069 DRAFT: SIF HTTP issuance is intentionally unavailable until the
-// atomic acceptance and replay contracts pass a separately authorized release.
-// Keep this unconditional 503 ahead of autoload, authentication, DB and issuer;
-// changing an environment variable alone must NOT activate fiscal writes.
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store, max-age=0');
-http_response_code(503);
-echo json_encode([
-    'ok' => false,
-    'status' => 'UNAVAILABLE',
-    'code' => 'UC069_SIF_HTTP_RELEASE_PENDING',
-], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-return;
-
-require dirname(__DIR__, 3) . '/src/autoload.php';
+require_once dirname(__DIR__, 3) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Database\TransactionRunner;
@@ -85,6 +91,17 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    // Do not open the independently owned manual-workspace emitter or old HTTP contracts.
+    if (getenv('SIF_ENV')!=='development') {
+        if (($payload['action']??null)!=='CONFIRM_WORKSPACE_UC004')
+            throw SifException::unavailable('Only linked UC004 command allowed');
+        \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sifDb,$actor,'UC004',true);
+    } elseif (($payload['action']??null)==='CONFIRM_WORKSPACE_UC004') {
+        \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sifDb,$actor,'UC004',true);
+    } elseif (!$uc004Enabled) {
+        // A linked DEV operation flag must never enable the direct UC004 route.
+        throw SifException::unavailable('Direct UC004 transitional release disabled');
+    }
     if (($payload['action']??null)!=='CONFIRM_WORKSPACE_UC004') {
         InvoiceBeforePaymentHttpInputValidator::assertRawJsonSelectionArray($rawBody);
         $validated = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
@@ -132,7 +149,7 @@ try {
         new InvoiceBeforePaymentDocumentQueueService(new TransactionRunner($sifDb),new DocumentJobRepository(),
             (string) ($documentsConfig['generator_version'] ?? ''))
     );
-    // Same signed UC004 terminal; unconditional 503 above remains intact.
+    // The linked workspace must pass its separate signed admission above.
     if (($payload['action']??null)==='CONFIRM_WORKSPACE_UC004') {
         if(array_keys($payload)!==['action','command_id','anchor','billing','fingerprint','confirmed','delivery']
             ||!is_int($payload['anchor'])||!is_array($payload['billing'])||!is_string($payload['fingerprint'])

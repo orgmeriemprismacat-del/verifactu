@@ -15,7 +15,8 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         private AeatInvoiceQrUrlBuilder $qrUrlBuilder,
         private string $issuerNif,
         private string $issuerName,
-        private int $qrSizeMm = 35
+        private int $qrSizeMm = 35,
+        private bool $transitionalOnly = false
     ) {
         $this->issuerNif = strtoupper(trim($this->issuerNif));
         $this->issuerName = trim($this->issuerName);
@@ -44,20 +45,27 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         if (!is_string($total)) {
             throw SifException::validation('Immutable invoice total for AEAT QR must be an exact decimal string');
         }
-        $qr = $this->qrUrlBuilder->build(
-            $frozenIssuer['nif'],
-            (string) ($invoice['num_visible'] ?? ''),
-            (string) ($invoice['issued_at'] ?? ''),
-            $total
-        );
-
-        if (($qr['error_correction'] ?? null) !== 'M') {
-            throw SifException::conflict('QR configuration must use error correction level M');
+        $qr = [];
+        $png = '';
+        if ($this->transitionalOnly && ($payload['fiscal_qr_enabled'] ?? null) !== false) {
+            throw SifException::conflict('Non-transitional PDF requires separate review');
         }
+        if (FiscalRuntimeFlags::qrForFrozenPayload($payload)) {
+            $qr = $this->qrUrlBuilder->build(
+                $frozenIssuer['nif'],
+                (string) ($invoice['num_visible'] ?? ''),
+                (string) ($invoice['issued_at'] ?? ''),
+                $total
+            );
 
-        $png = $this->qrEncoder->encode((string) $qr['url'], 'M');
-        if (!str_starts_with($png, "\x89PNG\r\n\x1a\n")) {
-            throw SifException::conflict('QR encoder returned invalid PNG bytes');
+            if (($qr['error_correction'] ?? null) !== 'M') {
+                throw SifException::conflict('QR configuration must use error correction level M');
+            }
+
+            $png = $this->qrEncoder->encode((string) $qr['url'], 'M');
+            if (!str_starts_with($png, "\x89PNG\r\n\x1a\n")) {
+                throw SifException::conflict('QR encoder returned invalid PNG bytes');
+            }
         }
 
         $html = $this->html($invoice, $payload, $qr, $png);
@@ -174,7 +182,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         $size = $this->qrSizeMm . 'mm';
         // AEAT: a single fiscal QR at the beginning of the first page,
         // before the invoice content. No repeating PDF header/footer.
-        $qrHeader = '<div class="qr"><div class="qr-label">' . $this->e((string) $qr['label']) . '</div>'
+        $qrHeader = $qr === [] ? '' : '<div class="qr"><div class="qr-label">' . $this->e((string) $qr['label']) . '</div>'
             . '<img alt="QR tributario VERI*FACTU" src="' . $qrData . '"'
             . '><div class="vf">' . $this->e((string) $qr['verifactu_legend']) . '</div></div>';
 
@@ -198,6 +206,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . '.invoice-exemption-law{font-size:7.3pt;line-height:1.3;color:#60759A;margin-top:5mm}'
             . '</style></head><body data-prisma-fiscal="v2"'
             . ' data-invoice-number="' . $this->e((string) ($invoice['num_visible'] ?? '')) . '"'
+            . ' data-fiscal-qr="' . ($qr === [] ? '0' : '1') . '"'
             . ' data-invoice-type="' . $this->e($invoiceType) . '">'
             . $qrHeader
             . '<h1>' . $title . $this->e((string) ($invoice['num_visible'] ?? '')) . '</h1>'

@@ -84,6 +84,9 @@ final class EditionCancellationManifestRepository
             if (!is_array($c) || !is_int($id) || $id<=$last || ($c['original_state']??null)!=='0'
                 || ($c['child_key']??null)!=='CUR010-'.hash('sha256',$m['operation_id'].':'.$id))
                 throw new \DomainException('CUR010 invalid durable roster');
+            if (array_key_exists('commercial_owner',$c) && !in_array($c['commercial_owner'],['ORDINARY','PACK','GRUP','USOC','REGAL',
+                'AMBIGUOUS_COMMERCIAL_OWNER','SHARED_RECEIPT_REVIEW','CERTIFICATE_REVIEW','UNVERIFIED_COMMERCIAL_OWNER'],true))
+                throw new \DomainException('CUR010 invalid durable commercial owner');
             $request='CANCEL-'.substr(hash('sha256','CUR010:UC006:'.$m['event_uuid'].':'.$c['child_key']),0,32);
             if (in_array($request,$requests,true)) throw new \DomainException('CUR010 child identity collision');
             $requests[$id]=$request; $last=$id;
@@ -254,6 +257,92 @@ final class EditionCancellationManifestRepository
             'baixa_request'=>$request,'child_key'=>$key,'baixa_decision_hash'=>$committed['baixa_decision_hash'],
             'uuid_academic_event'=>$committed['uuid_academic_event'],'case_id'=>$caseId,'released_cents'=>$released,
             'reservation'=>$caseId===null?'NO_CASE_VERIFIED':($released===0?'FISCAL_ONLY':'RESERVED')];
+        return $this->persistChildAck($db,$root,$proof);
+    }
+
+    /** Native FAC044 ACK: only after writing and independently reading all
+     * exact owner partitions under the same SIF transaction. No UC006 row
+     * is synthesized for a specialist. */
+    public function recordSpecialistChildAck(PDO $db,array $root,array $b,array $native,array $cases,array $scope):array
+    {
+        if (!$db->inTransaction() || getenv('SIF_ENV')!=='development'
+            || $this->child($db,$b['event_uuid'],$b['edition_id'],$b['enrollment_id'],$b['actor'])!==$root
+            || $root['child_key']!==$b['child_key'] || $root['baixa_request']!==$b['baixa_request']
+            || $root['manifest']['digest']!==$b['manifest_digest'] || ($native['binding']??null)!==$b
+            || ($native['phase']??null)!=='FAC044_READY' || !self::reference($native['uuid_academic_event']??null)
+            || !is_string($native['decision_hash']??null) || !preg_match('/^[a-f0-9]{64}$/D',$native['decision_hash']))
+            throw new \DomainException('CUR010 invalid native child receipt');
+        $owner=null;
+        foreach ($root['manifest']['children'] as $c) if ($c['enrollment_id']===$b['enrollment_id']) $owner=$c['commercial_owner']??null;
+        if ($owner!==$b['owner'] || !in_array($owner,['PACK','GRUP','USOC','REGAL'],true))
+            throw new \DomainException('CUR010 native owner differs from root');
+        if (($scope['owner']??null)!==$owner || ($scope['enrollment_id']??null)!==$b['enrollment_id'])
+            throw new \DomainException('CUR010 native scope differs');
+        $proofCases=self::specialistCases($owner,$cases);
+        foreach ($proofCases['cases'] as $role=>$case) {
+            $key=\Prisma\Sif\Service\CourseCancellationSpecialistFac044::originKey($b,$role);
+            $q=$db->prepare('SELECT c.case_id,c.state,c.requested_cents,c.authorized_cents,c.confirmed_cents,c.reserved_cents,c.display_json
+                FROM pending_refund_case c JOIN pending_refund_access a ON a.case_id=c.case_id
+                WHERE c.origin_key=? AND a.actor_id=? AND a.can_manage=1 AND a.can_decide=1 FOR UPDATE');
+            $q->execute([hash('sha256',$key,true),$b['actor']]);$r=$q->fetchAll(PDO::FETCH_ASSOC);
+            if ($case['case_id']===null) {
+                if ($r!==[]) throw new \DomainException('CUR010 unexpected native case');
+                continue;
+            }
+            $display=count($r)===1?json_decode($r[0]['display_json'],true,16,JSON_THROW_ON_ERROR):null;
+            if (($display['enrollment_ids']??null)!==[$b['enrollment_id']] || ($display['cancelled_edition']??null)!==$b['edition_id']
+                || $r[0]['case_id']!==$case['case_id'] || $r[0]['state']!==$case['kind']
+                || (int)$r[0]['requested_cents']!==$case['cents'] || (int)$r[0]['reserved_cents']!==$case['cents']
+                || (int)$r[0]['authorized_cents']!==0 || (int)$r[0]['confirmed_cents']!==0)
+                throw new \DomainException('CUR010 native case readback differs');
+        }
+        $proof=['event_uuid'=>$b['event_uuid'],'manifest_digest'=>$b['manifest_digest'],'enrollment_id'=>$b['enrollment_id'],
+            'baixa_request'=>$b['baixa_request'],'child_key'=>$b['child_key'],'baixa_decision_hash'=>$native['decision_hash'],
+            'uuid_academic_event'=>$native['uuid_academic_event'],'case_id'=>$proofCases['case_id'],
+            'released_cents'=>$proofCases['released_cents'],'reservation'=>$proofCases['reservation'],
+            'specialist_owner'=>$owner,'specialist_cases'=>$proofCases['cases']];
+        if ($owner==='REGAL') {
+            if (!is_int($scope['gift_id']??null) || $scope['gift_id']<1 || !is_string($scope['gift_binding_hash']??null)
+                || !preg_match('/^[a-f0-9]{64}$/D',$scope['gift_binding_hash']))
+                throw new \DomainException('CUR010 REGAL entitlement receipt unavailable');
+            $proof['gift_id']=$scope['gift_id'];$proof['gift_binding_hash']=$scope['gift_binding_hash'];
+        }
+        return $this->persistChildAck($db,$root,$proof);
+    }
+
+    /** Normalize distinct cases and preserve zero-value entitlement review.
+     * The old scalar fields remain for the existing terminal journal. */
+    public static function specialistCases(string $owner,array $cases):array
+    {
+        if ($cases===[] || count($cases)>100) throw new \DomainException('CUR010 native case set missing');
+        ksort($cases,SORT_STRING);$ids=[];$sum=0;$first=null;$gift=false;
+        foreach ($cases as $role=>$c) {
+            $keyOk=match($owner){
+                'PACK','GRUP'=>is_string($role) && (preg_match('/^OWNER-[a-f0-9]{64}$/D',$role)===1 || $role==='UNPAID'),
+                'USOC'=>in_array($role,['STUDENT','ENTITY'],true),'REGAL'=>$role==='REGAL',default=>false};
+            if (!$keyOk || !is_array($c) || !array_key_exists('case_id',$c) || !is_int($c['cents']??null)
+                || $c['cents']<0 || $c['cents']>999999999999-$sum
+                || !in_array($c['kind']??null,['NO_CASE','DECISION_REQUIRED','FISCAL_REVIEW','ENTITLEMENT_REVIEW'],true)
+                || ($c['kind']==='NO_CASE')!==($c['case_id']===null)
+                || ($c['kind']==='DECISION_REQUIRED')!==($c['cents']>0)
+                || ($owner==='REGAL')!==($c['kind']==='ENTITLEMENT_REVIEW'))
+                throw new \DomainException('CUR010 invalid native case partition');
+            if ($c['case_id']!==null) {
+                if (!is_string($c['case_id']) || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$c['case_id'])
+                    || isset($ids[$c['case_id']])) throw new \DomainException('CUR010 duplicate native case');
+                $ids[$c['case_id']]=true;$first??=$c['case_id'];
+            }
+            $sum+=$c['cents'];$gift=$gift || $c['kind']==='ENTITLEMENT_REVIEW';
+            $cases[$role]=['case_id'=>$c['case_id'],'cents'=>$c['cents'],'kind'=>$c['kind']];
+        }
+        if ($owner==='USOC' && !isset($cases['STUDENT'])) throw new \DomainException('CUR010 student partition missing');
+        return ['cases'=>$cases,'case_id'=>$first,'released_cents'=>$sum,'reservation'=>$gift?'ENTITLEMENT_ONLY':
+            ($first===null?'NO_CASE_VERIFIED':($sum>0?'RESERVED':'FISCAL_ONLY'))];
+    }
+
+    private function persistChildAck(PDO $db,array $root,array $proof):array
+    {
+        $m=$root['manifest'];$key=$root['child_key'];
         $saved=$this->childAck($db,$root);
         if ($saved!==null) {
             if ($saved['proof']!==$proof) throw new \DomainException('CUR010 child receipt changed');
@@ -297,6 +386,14 @@ final class EditionCancellationManifestRepository
             || ($r['SNAPSHOT_AFTER_HASH']??null)!==hash('sha256',json_encode($proof,JSON_THROW_ON_ERROR))
             || !self::reference($r['UUID_EDITION_EVENT']??null))
             throw new \DomainException('CUR010 durable child receipt differs');
+        if (array_key_exists('specialist_cases',$proof)) {
+            $set=self::specialistCases($proof['specialist_owner']??'', $proof['specialist_cases']);
+            if ($set['cases']!==$proof['specialist_cases'] || $set['case_id']!==$proof['case_id']
+                || $set['released_cents']!==$proof['released_cents'] || $set['reservation']!==$proof['reservation']
+                || ($proof['specialist_owner']==='REGAL' && (!is_int($proof['gift_id']??null) || $proof['gift_id']<1
+                    || !is_string($proof['gift_binding_hash']??null) || !preg_match('/^[a-f0-9]{64}$/D',$proof['gift_binding_hash']))))
+                throw new \DomainException('CUR010 native child receipt case set differs');
+        }
         return ['uuid'=>$r['UUID_EDITION_EVENT'],'proof'=>$proof];
     }
 
@@ -322,7 +419,7 @@ final class EditionCancellationManifestRepository
                 || ($c['child_key']??null)!=='CUR010-'.hash('sha256',$m['operation_id'].':'.$id)
                 || ($c['pay']??null)!=='VERIFIED' || ($c['academic']??null)!=='COMMITTED'
                 || ($c['individual_notice_excluded']??null)!==true
-                || !in_array($c['reservation']??null,['RESERVED','FISCAL_ONLY','NO_CASE_VERIFIED'],true)
+                || !in_array($c['reservation']??null,['RESERVED','FISCAL_ONLY','ENTITLEMENT_ONLY','NO_CASE_VERIFIED'],true)
                 || !self::reference($c['uuid_academic_event']??null) || !self::reference($c['fac044_evidence_ref']??null)
                 || !is_string($c['baixa_decision_hash']??null) || !preg_match('/^[a-f0-9]{64}$/D',$c['baixa_decision_hash']))
                 throw new \DomainException('CUR010 incomplete terminal child proof');

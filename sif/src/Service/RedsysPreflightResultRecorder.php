@@ -12,15 +12,15 @@ require_once __DIR__ . '/CronLogFileNamer.php';
  */
 final class RedsysPreflightResultRecorder
 {
-    public static function captureOnShutdown(string $applicationRoot): void
+    public static function captureOnShutdown(string $applicationRoot, string $environment = 'development'): void
     {
         ob_start();
         // The canonical preflight terminates with exit(0/1), so its result
         // must be captured after include/exit, not by code placed afterwards.
-        register_shutdown_function(static function () use ($applicationRoot): void {
+        register_shutdown_function(static function () use ($applicationRoot, $environment): void {
             $raw = ob_get_contents();
             try {
-                if (!self::save($applicationRoot, is_string($raw) ? $raw : '')) {
+                if (!self::save($applicationRoot, is_string($raw) ? $raw : '', $environment)) {
                     fwrite(STDERR, "REDSYS_PREFLIGHT_RESULT_WRITE_FAILED\n");
                 }
             } catch (\Throwable) {
@@ -30,8 +30,9 @@ final class RedsysPreflightResultRecorder
         });
     }
 
-    public static function save(string $applicationRoot, string $stdout): bool
+    public static function save(string $applicationRoot, string $stdout, string $environment = 'development'): bool
     {
+        if (!in_array($environment, ['development', 'preproduction', 'production'], true)) return false;
         $root = realpath($applicationRoot);
         if (!is_string($root) || $root === '') {
             return false;
@@ -58,7 +59,7 @@ final class RedsysPreflightResultRecorder
             return false;
         }
         $contents = json_encode(
-            self::safeResult($stdout),
+            self::safeResult($stdout, $environment),
             JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
         ) . "\n";
 
@@ -99,13 +100,13 @@ final class RedsysPreflightResultRecorder
     }
 
     /** @return array<string, mixed> */
-    private static function safeResult(string $stdout): array
+    private static function safeResult(string $stdout, string $environment): array
     {
         $result = [
             'checked_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
             'ok' => false,
             'read_only' => true,
-            'environment' => 'development',
+            'environment' => $environment,
             'checks' => new \stdClass(),
             'failed' => [],
             'errors' => new \stdClass(),
@@ -117,7 +118,7 @@ final class RedsysPreflightResultRecorder
         $data = json_decode(trim($stdout), true);
         if (!is_array($data) || !is_bool($data['ok'] ?? null)
             || ($data['read_only'] ?? null) !== true
-            || ($data['environment'] ?? null) !== 'development'
+            || ($data['environment'] ?? null) !== $environment
             || !is_array($data['checks'] ?? null)
             || !is_array($data['failed'] ?? [])
             || !is_array($data['errors'] ?? [])

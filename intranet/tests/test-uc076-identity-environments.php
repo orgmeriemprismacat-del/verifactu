@@ -10,6 +10,7 @@ final class IdentityFixture {
     public static string $key = 'synthetic-identity-key';
 }
 class mysqli {
+    public int $connect_errno = 0;
     public function __construct(public string $host, public string $user, public string $password, public string $database, public int $port) {
         IdentityFixture::$connections[] = [$host, $database, $port];
     }
@@ -58,9 +59,9 @@ function profile(string $environment): array {
     return [
         'SIF_ENV'=>$environment,'SIF_INTRANET_PREPARED_IDENTITY_ENABLED'=>'1',
         'SIF_INTRANET_APPROVED_IDENTITY_CONNECTIONS_SHA256'=>IntranetIdentityEnvironment::sourceDigest(),
-        'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB'=>blob($root.'/inc/comprovarSessio.php'),
-        'SIF_UC001_APPROVED_READ_CONTEXT_BLOB'=>blob($root.'/LegacyInvoiceReadContext.php'),
-        'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB'=>blob($root.'/SifInvoiceReadContext.php'),
+        'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB'=>blob($root.'/app/inc/comprovarSessio.php'),
+        'SIF_UC001_APPROVED_READ_CONTEXT_BLOB'=>blob($root.'/app/LegacyInvoiceReadContext.php'),
+        'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB'=>blob($root.'/app/SifInvoiceReadContext.php'),
         'SIF_LEGACY_DB_DSN'=>'mysql:host=identity.synthetic.invalid;dbname='.($pre?'web_pre':'gestio').';charset=utf8mb4',
         'SIF_LEGACY_DB_USER'=>'synthetic_web_reader','SIF_LEGACY_DB_PASSWORD'=>'synthetic_web_secret',
         'SIF_LEGACY_INTRANET_DB_DSN'=>'mysql:host=identity.synthetic.invalid;dbname='.($pre?'intra_pre':'intranet_prisma').';charset=utf8mb4',

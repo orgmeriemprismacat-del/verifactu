@@ -6,7 +6,7 @@ final class UsocCourseChangePreviewBoundaryTest
 {
     public function testIntranetPreviewIsPostCsrfAuthorizedAndServerPriced(): void
     {
-        Source::contains('intranet/ajax/alumnes/sifUsoc.php',[
+        Source::contains('intranet/app/ajax/alumnes/sifUsoc.php',[
             "REQUEST_METHOD", "!== 'POST'", 'assertSameOrigin()', 'assertCanEdit(', 'csrf_alumnes_lifecycle',
             'HTTP_X_CSRF_TOKEN','UsocInput::courseChangeTarget(', '->courseChangePreview(',
         ]);

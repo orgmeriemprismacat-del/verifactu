@@ -19,6 +19,8 @@ final class InvoiceBeforePaymentServerPayloadAssembler
         $relations = [];
         $lines = [];
         $participantNames = [];
+        $grouped = array_key_exists('additional_detail', $context);
+        $seen = [];
 
         foreach ($selection as $index => $row) {
             if (!is_array($row)) {
@@ -26,6 +28,8 @@ final class InvoiceBeforePaymentServerPayloadAssembler
             }
 
             $id = $this->positiveInt($row['ID'] ?? null, 'Invalid selected inscription ID');
+            if (isset($seen[$id])) throw SifException::validation('Duplicate selected inscription');
+            $seen[$id] = true;
             $status = strtoupper(trim((string) ($row['INSC_CURS'] ?? '')));
             if (!in_array($status, ['0', '1', 'M'], true)) {
                 throw SifException::conflict(
@@ -138,6 +142,7 @@ final class InvoiceBeforePaymentServerPayloadAssembler
                 'amount' => $amount,
             ];
             $lines[] = $line;
+            if ($grouped) $relation['uc004_amount'] = $amount;
             $relations[] = $relation;
         }
 
@@ -177,6 +182,22 @@ final class InvoiceBeforePaymentServerPayloadAssembler
             . ', realitzat per: ' . $this->joinPeople($participantNames);
         $legacyConcept2 = $this->editionText($course['month'], $course['year']);
         $total = $this->centsToMoney($totalCents);
+        if ($grouped) {
+            $additional = GroupedUc004Coverage::normalizeAdditionalDetail($context['additional_detail']);
+            $detail = 'Realitzat per: ' . $this->joinPeople($participantNames) . '.';
+            $line = $lines[0];
+            $line['concept'] = $course['course_title'];
+            $line['detail'] = $detail . ($additional === '' ? '' : "\n" . $additional);
+            foreach (['unit_price','base','import_base','taxable_base','total'] as $field) $line[$field] = $total;
+            if (count($ids) > 1) {
+                // The fiscal course line is shared: it must not impersonate any one member.
+                $line['source_type'] = 'CURS';
+                unset($line['source_id']);
+            }
+            $lines = [$line];
+            $legacyConcept1 = $line['concept'];
+            $legacyConcept2 = null;
+        }
 
         return [
             'idempotency_key' => $idempotencyKey,
@@ -210,7 +231,8 @@ final class InvoiceBeforePaymentServerPayloadAssembler
                 'legacy_concept2' => $legacyConcept2,
                 'observations' => $this->nullableString($context['observations'] ?? null),
                 'pricing_source' => 'legacy.inscripcions.A_PAGAR',
-            ],
+            ] + ($grouped ? ['line_schema'=>GroupedUc004Coverage::SCHEMA, 'additional_detail'=>$additional,
+                'participant_detail'=>$detail] : []),
         ];
     }
 

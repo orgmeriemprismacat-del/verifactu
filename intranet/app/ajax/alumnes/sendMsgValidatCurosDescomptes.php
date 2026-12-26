@@ -81,7 +81,7 @@ try {
             || ($access['payment_created'] ?? true) !== false
             || ($access['notification_sent'] ?? true) !== false
             || !is_string($access['url'] ?? null)
-            || preg_match('#^https://pay-dev\.prisma\.cat/pagament/usoc2\.[A-Za-z0-9_-]+$#D', $access['url']) !== 1) {
+            || preg_match('#^https://'.preg_quote(TransitionalBusinessRuntime::payHost(),'#').'/pagament/usoc2\.[A-Za-z0-9_-]+$#D', $access['url']) !== 1) {
             throw new RuntimeException('Resposta d acces USOC incompleta', 503);
         }
         $data = ['ok' => true, 'status' => 'ACCESS_CREATED', 'access' => $access];

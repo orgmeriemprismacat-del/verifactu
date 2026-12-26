@@ -89,4 +89,17 @@ foreach ([
 }
 if ($show(array_replace($complete,['transferred_cents'=>10000]))['transferred']!==null)
     throw new RuntimeException('Invalid transferred amount shown');
+$pending=['case_id'=>'11111111-1111-4111-8111-111111111111','state'=>'DECISION_REQUIRED',
+    'origin'=>'Anul·lació de curs','resolution'=>'CHANGE_PENDING','decide'=>true,'change_discount_percent'=>25,
+    'authorized_cents'=>0,'confirmed_cents'=>0,'history'=>[['action'=>'change_pending','event'=>'Canvi pendent · Oferta acordada']]]+$case;
+$detail=static fn(array $r):array=>IntranetEnrollmentRefundSummary::project([$r],[42=>true],'TEST',true)[0];
+if (isset($show($pending)['pending_change']) || $detail($pending)['pending_change']!==[
+    'case_id'=>$pending['case_id'],'reference'=>'DEV-1','reserved_cents'=>1000,'discount_percent'=>25,
+    'decision'=>'Canvi pendent · Oferta acordada'
+]) throw new RuntimeException('Pending case detail not scoped');
+foreach ([['decide'=>false],['resolution'=>'DECISION_PENDING'],['origin'=>'Baixa'],['change_discount_percent'=>null],
+    ['enrollment_ids'=>[42,50]],['reserved_cents'=>0],['confirmed_cents'=>200,'authorized_cents'=>200,
+    'reserved_cents'=>800,'projection_status'=>'PENDING']] as $patch) {
+    if (isset($detail(array_replace($pending,$patch))['pending_change'])) throw new RuntimeException('Unsafe pending case detail');
+}
 echo "V3 refund projection OK\n";

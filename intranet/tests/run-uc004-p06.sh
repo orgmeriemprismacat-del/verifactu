@@ -18,7 +18,7 @@ php_files=(
   intranet/SifUc004InscriptionSearchInput.php
   intranet/SifUc004InscriptionSearchHtml.php
   intranet/SifUc004IssueRequestValidator.php
-  intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php
+  intranet/app/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php
   intranet/tests/test-uc004-inscription-search.php
   intranet/tests/test-uc004-issue-request-validator.php
   intranet/SifInternalDocumentClient.php
@@ -27,10 +27,10 @@ php_files=(
   intranet/tests/test-uc004-document-response-guard.php
   intranet/tests/test-uc004-access-document-client.php
   intranet/tests/test-uc004-document-client-loopback.php
-  intranet/ajax/alumnes/sifFacturaAbansPagar.php
-  intranet/ajax/alumnes/sifFacturaAbansPagarToken.php
-  intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php
-  intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php
+  intranet/app/ajax/alumnes/sifFacturaAbansPagar.php
+  intranet/app/ajax/alumnes/sifFacturaAbansPagarToken.php
+  intranet/app/ajax/alumnes/sifFacturaAbansPagarEntitats.php
+  intranet/app/ajax/alumnes/sifFacturaAbansPagarDocument.php
 )
 for file in "${php_files[@]}"; do
   php -l "$file"

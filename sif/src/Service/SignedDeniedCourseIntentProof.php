@@ -32,6 +32,11 @@ final class SignedDeniedCourseIntentProof
         return $this->verifyForSource($db,$intent,'REGAL');
     }
 
+    public function verifyInvoice(\PDO $db,array $intent):array
+    {
+        return $this->verifyForSource($db,$intent,InvoicePaymentLinkService::SOURCE);
+    }
+
     private function verifyForSource(\PDO $db,array $intent,string $source): array
     {
         if (!$db->inTransaction()
@@ -40,15 +45,15 @@ final class SignedDeniedCourseIntentProof
             || !is_string($intent['DS_ORDER'] ?? null)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $intent['DS_ORDER']) !== 1
             || !is_string($intent['UUID_INTENT'] ?? null)
-            || !preg_match('/^[1-9][0-9]*$/D', (string) ($intent['SOURCE_ID'] ?? ''))
-            || ($source === 'REGAL' ? (!array_key_exists('IDPAG',$intent) || $intent['IDPAG'] !== null) : (int) ($intent['IDPAG'] ?? 0) < 1)
+            || ($source===InvoicePaymentLinkService::SOURCE ? !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',(string)($intent['SOURCE_ID']??'')) : !preg_match('/^[1-9][0-9]*$/D', (string) ($intent['SOURCE_ID'] ?? '')))
+            || (in_array($source,['REGAL',InvoicePaymentLinkService::SOURCE],true) ? (!array_key_exists('IDPAG',$intent) || $intent['IDPAG'] !== null) : (int) ($intent['IDPAG'] ?? 0) < 1)
             || (string) ($intent['CURRENCY'] ?? '') !== 'EUR'
         ) {
             throw SifException::conflict('Signed denial retirement requires locked source identity');
         }
         $order = $intent['DS_ORDER'];
         $bank = $this->all($db,
-            "SELECT n.ID, n.DS_ORDER, n.STATUS, n.SIGNATURE_VALID, n.RESPONSE_CODE,
+            "SELECT n.ID, n.DS_ORDER, n.IDPAG, n.STATUS, n.SIGNATURE_VALID, n.RESPONSE_CODE,
                     n.IMPORT, n.CURRENCY_CODE, n.TERMINAL, n.PAYLOAD_HASH
              FROM redsys_notifications n
              WHERE n.DS_ORDER = ? AND BINARY n.DS_ORDER = BINARY ?
@@ -62,6 +67,7 @@ final class SignedDeniedCourseIntentProof
         $code = (string) ($n['RESPONSE_CODE'] ?? '');
         $hash = $n['PAYLOAD_HASH'] ?? null;
         if (($n['STATUS'] ?? null) !== 'ERROR'
+            || ($source===InvoicePaymentLinkService::SOURCE&&(!array_key_exists('IDPAG',$n)||$n['IDPAG']!==null))
             || (int) ($n['SIGNATURE_VALID'] ?? 0) !== 1
             || !CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry($code)
             || !is_string($hash)

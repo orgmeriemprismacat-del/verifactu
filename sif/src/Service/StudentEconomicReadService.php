@@ -44,6 +44,35 @@ final class StudentEconomicReadService
         return $result;
     }
 
+    /** A document-only UC042 view, under the same FULL role and audit.
+     * It never scans the person's payments, balances or other enrollments. */
+    public function viewDocuments(array $actor,int $anchorEnrollmentId,array $auditContext):array
+    {
+        if ($this->projection($actor)!=='FULL')
+            throw SifException::forbidden('Full student economic read scope required');
+        $anchor=$this->reads->findDocumentAnchor($this->legacyDb,$anchorEnrollmentId);
+        $authorized=$this->authorizedEnrollments($actor,[$anchor],$anchorEnrollmentId);
+        if (count($authorized)!==1) throw SifException::forbidden('Student economic access denied');
+        $uuids=$this->reads->expandInvoiceRectificationClosure($this->sifDb,
+            $this->reads->findInvoiceUuidsForEnrollments($this->sifDb,[$anchorEnrollmentId]));
+        $views=[];
+        foreach ($uuids as $uuid) {
+            try {
+                $view=$this->invoiceQuery->viewEnrollmentDocuments($actor,$uuid,$anchorEnrollmentId);
+                if ($view!==null) $views[]=$view;
+            } catch (SifException $exception) {
+                if ((int)$exception->getCode()!==403) throw $exception;
+            }
+        }
+        if ($this->reads->findDocumentAnchor($this->legacyDb,$anchorEnrollmentId)!==$anchor)
+            throw SifException::conflict('Student enrollment changed during the identity read');
+        $result=['ok'=>true,'read_only'=>true,'projection'=>'FULL','coverage'=>'SELECTED_DOCUMENTS',
+            'person'=>['anchor_enrollment_id'=>$anchorEnrollmentId,'identity_basis'=>'ENROLLMENT_ONLY','enrollment_ids'=>[$anchorEnrollmentId]],
+            'enrollments'=>[$anchor],'invoices'=>$views];
+        $this->auditRead($actor,$anchorEnrollmentId,$auditContext,'FULL',$result,[]);
+        return $result;
+    }
+
     private function viewWithAudit(
         array $actor,
         int $anchorEnrollmentId,
@@ -646,6 +675,7 @@ final class StudentEconomicReadService
                 'reason_code' => 'UC42_ECONOMIC_READ',
                 'changeset' => [
                     'projection' => $projection,
+                    'coverage' => $result['coverage'] ?? 'STUDENT_ECONOMIC',
                     'enrollment_count' => count($result['enrollments'] ?? []),
                     'invoice_count' => count($result['invoices'] ?? []),
                     'payment_count' => count($result['payments'] ?? []),

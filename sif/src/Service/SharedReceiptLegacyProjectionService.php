@@ -77,9 +77,9 @@ final class SharedReceiptLegacyProjectionService
      * manufacture a Redsys DS_ORDER for a bank movement. */
     public function syncManual(\PDO $sifDb,\PDO $legacyDb,array $receipt):array
     {
-        if(!ManualWorkspaceSharedCollection::TERMINAL_RELEASED||getenv('SIF_MANUAL_SHARED_WORKSPACE_PROJECTION_ENABLED')!=='1'
-            ||getenv('SIF_ENV')!=='development'||$sifDb->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
-            ||$legacyDb->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+        if((!ManualWorkspaceSharedCollection::TERMINAL_RELEASED&&!ManualLinkedRuntime::active('RECOVERY',true)&&!ManualLinkedRuntime::active('SHARED_COLLECTION',true))||getenv('SIF_MANUAL_SHARED_WORKSPACE_PROJECTION_ENABLED')!=='1'
+            ||$sifDb->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('sif')
+            ||$legacyDb->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('web'))
             throw SifException::unavailable('Manual shared projection is DEV only');
         $uuid=$receipt['uuid_payment']??null;$op=$receipt['uuid_operation']??null;
         $type=$receipt['source_type']??null;$idpag=$receipt['idpag']??null;$date=$receipt['movement_date']??null;

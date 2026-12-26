@@ -37,7 +37,16 @@ class SharedTransitionalProjectionFence implements PendingRefundRuntimeFence
     /** Only the fixed read-only deployment PHP file may supply this config. */
     final public static function fromPrivateConfiguration(array $base,array $private):self
     {
-        if (count($private)!==2 || !is_array($private['web_writer']??null)
+        if (array_diff(array_keys($private),['web_writer','all_channel_coverage','course_cancellation_protection','course_cancellation_receipt_approval','retention_protection','retention_receipt_approval'])!==[]
+            || array_key_exists('course_cancellation_protection',$private)!==array_key_exists('course_cancellation_receipt_approval',$private)
+            || (array_key_exists('course_cancellation_protection',$private)
+                && (!($private['course_cancellation_protection'] instanceof \Closure)
+                    || !($private['course_cancellation_receipt_approval'] instanceof \Closure)))
+            || array_key_exists('retention_protection',$private)!==array_key_exists('retention_receipt_approval',$private)
+            || (array_key_exists('retention_protection',$private)
+                && (!($private['retention_protection'] instanceof \Closure)
+                    || !($private['retention_receipt_approval'] instanceof \Closure)))
+            || !is_array($private['web_writer']??null)
             || !($private['all_channel_coverage']??null) instanceof \Closure)
             throw new \LogicException('Shared projection owner configuration incomplete');
         $writer=$private['web_writer'];
@@ -46,7 +55,12 @@ class SharedTransitionalProjectionFence implements PendingRefundRuntimeFence
             || !is_string($writer['password']??null) || $writer['password']===''
             || $writer['user']===($base['legacy_db']['user']??null))
             throw new \LogicException('Shared projection writer not provisioned');
-        return new self($base,$writer,$private['all_channel_coverage']);
+        if (isset($private['retention_protection']))
+            return new NativeProtectedRefundProjectionOwner($base,$writer,$private['all_channel_coverage'],
+                $private['course_cancellation_protection']??null,$private['course_cancellation_receipt_approval']??null,
+                $private['retention_protection'],$private['retention_receipt_approval']);
+        return new NativeCourseCancellationProjectionOwner($base,$writer,$private['all_channel_coverage'],
+            $private['course_cancellation_protection']??null,$private['course_cancellation_receipt_approval']??null);
     }
 
     final public function openWeb(bool $projectionWriter):PDO
@@ -59,7 +73,9 @@ class SharedTransitionalProjectionFence implements PendingRefundRuntimeFence
             if (empty($this->writer['dsn']) || empty($this->writer['user']) || empty($this->writer['password'])
                 || ($this->writer['user']??null)===($config['legacy_db']['user']??null))
                 throw new \LogicException('Dedicated WEB projection writer required');
+            ConnectionFactory::assertDedicatedWebWriter($config,$this->writer);
             $config['legacy_db']=$this->writer;
+            $config['legacy_db_profile']='shared_projection';
         }
         require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
         \SifDatabaseCredentialBoundary::assertSafe($config);

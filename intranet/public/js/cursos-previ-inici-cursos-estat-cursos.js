@@ -5,7 +5,7 @@
     const route = '/cursos/previ-inici-cursos/estat-cursos/';
     let active = null;
     let order = 'codi', asc = '1';
-    // Browser-only planning, never an authorization or persisted transition.
+    // Selected changes are sent to the real authorized endpoint only on Save.
     const labels = {'1':'ACTIU','P':'PENDENT','0':'ANUL·LAT','T':'TANCAT'};
     const colors = {'1':'lightGreen','P':'lightOrange','0':'lightRed','T':'lightPurple'};
     const cycle = ['1','P','0'];
@@ -13,15 +13,16 @@
     let rows = new Map();
     let edition = null;
     let impactRequest = null;
-    let impact = null;
+    const impacts = new Map(); // fingerprint per selected cancellation, never shared across editions
     let saving = false;
+    let reading = false;
     const uncertain = new Map(); // No automatic repeat after ambiguous results.
     const saveButton = () => root.querySelector('#guardar-canvis-envia');
     const canConfirm = () => saveButton()?.dataset.courseStatusConfirmReady === '1';
     const operationKey = code => edition + ':' + code;
     const updateSaveButton = () => {
         const button = saveButton();
-        if (button) button.disabled = !canConfirm() || saving || proposals.size === 0 || !edition
+        if (button) button.disabled = !canConfirm() || saving || reading || proposals.size === 0 || !edition
             || [...proposals.keys()].some(code => uncertain.has(operationKey(code)));
     };
     const count = v => Number.isSafeInteger(v) && v >= 0;
@@ -34,9 +35,9 @@
             !count(a.enrollments_total) || !count(a.enrollments_withdrawn) || a.enrollments_withdrawn>a.enrollments_total ||
             !count(m.reserved_enrollments) || m.reserved_enrollments>a.enrollments_withdrawn ||
             !count(m.children_to_review) || m.children_to_review>a.enrollments_total ||
-            (m.linked_cases!==null && (!count(m.linked_cases) || m.linked_cases>a.enrollments_withdrawn)) ||
+            (m.linked_cases!==null && (!count(m.linked_cases) || m.linked_cases>a.enrollments_withdrawn*100)) ||
             (m.initial_reserved_cents!==null && !count(m.initial_reserved_cents)) ||
-            (m.pending_decision_cases!=null && (!count(m.pending_decision_cases) || m.pending_decision_cases>m.reserved_enrollments)) ||
+            (m.pending_decision_cases!=null && (!count(m.pending_decision_cases) || (m.linked_cases!==null && m.pending_decision_cases>m.linked_cases))) ||
             !['ACKNOWLEDGED','STAGED','NOT_STARTED','UNKNOWN'].includes(c.state)) return false;
         if (c.groups===null) return true;
         return !!c.groups && ['students','tutors','archives','internal'].every(g=>
@@ -63,16 +64,18 @@
         if (!counts) return summaryLine(label,state==='NOT_STARTED'?'No preparat':state==='ACKNOWLEDGED'?'Detall no disponible':'En revisió');
         const total=counts.accepted+counts.qa+counts.pending+counts.review;
         if (!total) return summaryLine(label,'No correspon');
-        const details=[counts.accepted+' acceptats',counts.qa+' QA',counts.pending+' en cua',counts.review+' en revisió'];
+        const details=[counts.accepted+' acceptats',counts.qa+' a test',counts.pending+' en cua',counts.review+' en revisió'];
         return summaryLine(label+' · '+details.join(' · '),counts.accepted===total?'Acceptats':
-            counts.qa===total?'QA (no real)':counts.review?'En revisió':'Pendents',counts.accepted===total?'good':counts.review?'warn':'neutral');
+            counts.qa===total?'Enviats a test':counts.review?'En revisió':'Pendents',counts.accepted===total?'good':counts.review?'warn':'neutral');
     };
-    const cancellationSummary = (code, summary, original, status, retry) => {
+    const cancellationSummary = (code, summary, original, status, retry, pending) => {
         const {academic:a,money:m,communications:c}=summary;
         const done=a.edition_commit==='COMMITTED';
+        const groups=c.groups?Object.values(c.groups):[];
+        const testDelivered=groups.length>0 && groups.some(g=>g.qa>0) && groups.every(g=>g.pending===0 && g.review===0 && g.accepted===0);
         const card=element('article','course-cancellation-summary');
         card.append(element('h3','course-summary-banner '+(done?'good':'warn'),
-            done?(c.state==='ACKNOWLEDGED'?'✓ Curs anul·lat correctament':'✓ Curs anul·lat · comunicacions pendents'):a.edition_commit==='UNKNOWN'?'Anul·lació en revisió':'Anul·lació pendent de completar'));
+            done?(c.state==='ACKNOWLEDGED'?'✓ Curs anul·lat correctament':testDelivered?'✓ Curs anul·lat · avisos enviats a test':'✓ Curs anul·lat · comunicacions pendents'):a.edition_commit==='UNKNOWN'?'Anul·lació en revisió':'Anul·lació pendent de completar'));
         const body=element('div','course-summary-body');
         const current=edition===JSON.stringify([original.edition.any,original.edition.mes])?rows.get(code):null;
         body.append(element('h4','course-summary-title',current?.title||'Curs '+code));
@@ -82,7 +85,7 @@
         const metrics=element('div','course-summary-metrics');
         metrics.append(summaryMetric(a.enrollments_withdrawn+'/'+a.enrollments_total,'Matrícules donades de baixa'),
             summaryMetric(m.linked_cases===null?'—':String(m.linked_cases),'Expedients vinculats'),
-            summaryMetric(c.groups?c.groups.students.accepted+'/'+a.enrollments_total:'—','Alumnes amb avís acceptat'));
+            summaryMetric(c.groups?(testDelivered?c.groups.students.qa:c.groups.students.accepted)+'/'+a.enrollments_total:'—',testDelivered?'Avisos d’alumnes enviats a test':'Alumnes amb avís acceptat'));
         body.append(metrics,element('h4','course-summary-heading','Gestió del curs'),
             summaryLine('Estat de l’edició'+(done?': ANUL·LAT':''),done?'Desat':a.edition_commit==='UNKNOWN'?'En revisió':'Pendent',done?'good':'warn'),
             summaryLine('Tutor desassignat · aula actualitzada',done?'Completat':'Pendent',done?'good':'neutral'),
@@ -97,9 +100,9 @@
         if (m.pending_decision_cases==null) {
             body.append(summaryLine('Estat actual de la decisió econòmica','No acreditat','warn'));
         } else if (m.pending_decision_cases>0) {
-            body.append(summaryLine(m.pending_decision_cases+' expedients amb diners per decidir','Pendent de decidir','neutral'));
+            body.append(summaryLine(m.pending_decision_cases+' expedients per decidir','Pendent de decidir','neutral'));
         } else {
-            body.append(summaryLine('Cap expedient amb diners pendents de decidir','Sense decisions pendents','neutral'));
+            body.append(summaryLine('Cap expedient pendent de decidir','Sense decisions pendents','neutral'));
         }
         if(m.children_to_review>0) body.append(summaryLine(m.children_to_review+' matrícules amb evidència econòmica pendent','En revisió','warn'));
         if(m.linked_cases===null || m.linked_cases>0 || m.children_to_review>0) {
@@ -110,10 +113,21 @@
         body.append(element('h4','course-summary-heading','Comunicacions'),
             noticeLine('Avisos a alumnes',c.groups?.students,c.state),noticeLine('Avisos a tutors',c.groups?.tutors,c.state),
             noticeLine('Resguards de Secretaria',c.groups?.archives,c.state),noticeLine('Altres avisos interns',c.groups?.internal,c.state));
+        if (status==='SPECIALIST_REVIEW_REQUIRED') {
+            const names={PACK:'PACK',GRUP:'GRUP',USOC:'USOC',REGAL:'REGAL',
+                AMBIGUOUS_COMMERCIAL_OWNER:'titularitat ambigua',SHARED_RECEIPT_REVIEW:'rebut compartit',
+                CERTIFICATE_REVIEW:'certificat',UNVERIFIED_COMMERCIAL_OWNER:'titularitat no acreditada'};
+            const owners=[...new Set((Array.isArray(pending)?pending:[])
+                .filter(p=>p?.action==='SPECIALIST_REVIEW_REQUIRED' && Object.hasOwn(names,p.owner))
+                .map(p=>names[p.owner]))];
+            body.append(element('p','course-summary-warning','Baixes especialitzades pendents'+
+                (owners.length?': '+owners.join(', '):'')+'. No s’ha acreditat la baixa ni la decisió econòmica d’aquests casos.'));
+        }
+        if (testDelivered) body.append(element('p','course-summary-warning','Correus enviats a l’adreça de test; no equivalen a l’acceptació dels destinataris reals. Conserva la referència de l’operació; el test no allibera el circuit d’ACK real.'));
         if (status==='OWNER_RESULT_UNKNOWN') body.append(element('p','course-summary-warning','El darrer pas té un resultat incert; conserva la referència original. El resum mostra els darrers rebuts verificats.'));
         const actions=element('div','course-summary-actions');
         if (retry && canConfirm()) {
-            const button=element('button','boto-blau','Recuperar anul·lació original');
+            const button=element('button','course-status-button','Recuperar anul·lació original');
             button.type='button';button.addEventListener('click',()=>retry(button));actions.append(button);
         }
         const close=element('button','course-summary-action','Tancar resum');
@@ -135,7 +149,7 @@
         if (validSummary(result?.summary,original)) {
             row.className='course-summary-item';
             row.dataset.operationId=original.request_id;
-            row.append(cancellationSummary(code,result.summary,original,result.status,retry));
+            row.append(cancellationSummary(code,result.summary,original,result.status,retry,result.pending));
             const existing=[...list.children].find(r=>r.dataset.operationId===original.request_id);
             if(existing) {existing.replaceWith(row);return;}
         } else {
@@ -159,9 +173,16 @@
                 fields.every(k => Number.isSafeInteger(c[k]) && c[k] >= 0) &&
                 fields.reduce((n,k) => n+c[k],0) === c.selected)
                 return {done:true, text:'Acadèmic: canvi confirmat. Economia: sense canvi. Comunicacions: '+
-                    c.accepted+' acceptades, '+c.qa+' QA (no reals), '+c.not_sent+' no enviades, '+c.review+' en revisió.'};
+                    c.accepted+' acceptades, '+c.qa+' enviades al correu de test, '+c.not_sent+' no enviades, '+c.review+' en revisió.'};
             return {done:false, text:'Acadèmic: canvi confirmat. Comunicacions: resultat incomplet; no repetir.'};
         }
+        if (change.to === '0' && result?.status==='ACADEMIC_COMPLETED_TEST_NOTICES' &&
+            result.request_id===requestId && result.academic==='COMMITTED' && result.communications==='STAGED' &&
+            result.economic==='SEPARATE_DECISIONS' && count(result.children_total) &&
+            result.children_verified===result.children_total && result.notice_counts &&
+            count(result.notice_counts.qa) && result.notice_counts.qa>0 &&
+            ['accepted','pending','review'].every(k=>result.notice_counts[k]===0))
+            return {done:true,text:'Anul·lació desada. Comunicats enviats exclusivament a test; no equival a ACK real.'};
         if (change.to === '0' && result?.status === 'ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE' &&
             result.academic === 'COMMITTED' && result.economic === 'SEPARATE_DECISIONS' &&
             result.communications === 'ACKNOWLEDGED' && result.request_id === requestId)
@@ -176,11 +197,15 @@
                 result.communications === 'STAGED' ? 'preparades, no confirmades' : 'pendents o en revisió';
             const n = result.notice_counts;
             const counts = n && ['accepted','qa','pending','review'].every(k => Number.isSafeInteger(n[k]) && n[k] >= 0) ?
-                ' ('+n.accepted+' acceptades, '+n.qa+' QA, '+n.pending+' pendents, '+n.review+' en revisió)' : '';
+                ' ('+n.accepted+' acceptades, '+n.qa+' enviades a test, '+n.pending+' pendents, '+n.review+' en revisió)' : '';
             return {done:false,text:'Acadèmic: '+academic+'; '+result.children_verified+'/'+result.children_total+
                 ' matrícules conciliades. Economia: decisions separades. Comunicacions: '+mail+counts+
                 '. Conserva la referència original; no generis una anul·lació nova.'};
         }
+        if (result?.status === 'CHILD_OWNER_UNAVAILABLE')
+            return {done:false,text:'No s’ha iniciat l’anul·lació: el circuit de baixa o Gestió de devolucions no està autoritzat a DEV. No s’ha modificat cap matrícula.'};
+        if (result?.status === 'SPECIALIST_EXECUTOR_UNAVAILABLE')
+            return {done:false,text:'No s’ha iniciat l’anul·lació: falta un executor especialitzat o una classificació acreditada. No s’han donat de baixa les matrícules.'};
         if (result?.status === 'STALE_EDITION' || result?.status === 'ALREADY_TARGET')
             return {done:false,text:'Estat obsolet o ja assolit; no acredita l’execució ni l’enviament. Revisa la lectura.'};
         return {done:false,text:'Resultat no acreditat. Revisa la referència de l’operació abans de repetir.'};
@@ -217,8 +242,8 @@
         }
     };
     const confirmProposals = async () => {
-        // The current public view never advertises this capability; the
-        // server's HTTP confirmation is independently fenced to 503.
+        // Server-rendered readiness is advisory only. Every POST still
+        // reauthorizes and checks the private execution bridge.
         if (!canConfirm() || saving || saveButton()?.disabled || !edition || !proposals.size) return;
         const csrf = root.querySelector('#course-status-preview-csrf')?.value;
         const [any,mes] = JSON.parse(edition);
@@ -227,13 +252,13 @@
         const batch = [...proposals];
         if (batch.some(([code,change]) => !/^[A-Za-z0-9_-]{1,50}$/.test(code) ||
             rows.get(code)?.from !== change.from || uncertain.has(operationKey(code)))) return;
-        if (!window.confirm('Confirmes '+batch.length+' canvi(s) d’estat? Es gestionaran un per un; no es repetirà cap resultat incert.')) return;
+        if (!window.confirm('Confirmes '+batch.length+' canvi(s) d’estat reals a DEV? Es desaran un per un. Els correus només es podran enviar a l’adreça de test configurada; no es repetirà cap resultat incert.')) return;
         saving = true; updateSaveButton();
         const button = saveButton();
         button?.setAttribute('aria-busy','true');
         active?.abort();
         impactRequest?.abort();
-        const frozenImpact = impact;
+        const frozenImpacts = new Map(impacts);
         root.querySelector('#course-status-operation-rows')?.replaceChildren();
         const controls = [...root.querySelectorAll('button,input,select')].filter(el=>el!==button);
         const states = controls.map(el=>el.disabled);
@@ -242,6 +267,7 @@
             for (const [code,change] of batch) {
                 const requestId = Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
                 const key = operationKey(code);
+                const frozenImpact = frozenImpacts.get(code);
                 const fingerprint = change.to === '0' && frozenImpact?.code===code &&
                     frozenImpact.edition===edition && frozenImpact.from===change.from ? frozenImpact.fingerprint : null;
                 uncertain.set(key,requestId);
@@ -257,9 +283,12 @@
                     if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('unverified');
                     const result=await response.json();
                     const description=describeResult(result,change,requestId);
-                    operationResult(code,description.text+' Referència: '+requestId,response.ok && description.done?null:retry,result,original);
+                    const blockedBeforeRoot=response.status===409 && ['SPECIALIST_EXECUTOR_UNAVAILABLE','CHILD_OWNER_UNAVAILABLE'].includes(result.status);
+                    operationResult(code,description.text+' Referència: '+requestId,blockedBeforeRoot || (response.ok && description.done)?null:retry,result,original);
+                    // No new root or enrollment effects: don't show a false
+                    // recovery button. Keep the operation reference for inspection.
+                    if (blockedBeforeRoot) {uncertain.delete(key); proposals.delete(code); break;}
                     if (!response.ok || !description.done) {
-                        if (change.to === '0' && result.request_id === requestId && result.status === 'OWNER_ACK_PENDING') continue;
                         break;
                     }
                     uncertain.delete(key); proposals.delete(code);
@@ -276,7 +305,7 @@
         }
     };
     const clearImpact = () => {
-        impactRequest?.abort(); impactRequest = null; impact = null;
+        impactRequest?.abort(); impactRequest = null;
         const panel = root.querySelector('#course-status-impact');
         const body = root.querySelector('#course-status-impact-body');
         const message = root.querySelector('#course-status-impact-message');
@@ -297,7 +326,7 @@
         if (!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes) || !/^[A-Za-z0-9_-]{1,50}$/.test(code)) {
             clearImpact(); panel.hidden = false; message.textContent = 'Identitat d’edició no compatible amb el lector d’impacte.'; return;
         }
-        clearImpact();
+        clearImpact(); impacts.delete(code);
         const controller = new AbortController();
         impactRequest = controller;
         panel.hidden = false; message.textContent = 'Consultant l’impacte de ' + code + '…';
@@ -324,11 +353,11 @@
             // Keep the entire fragment inert even if the owner view changes later.
             for (const control of body.querySelectorAll('button,input,select,textarea,fieldset')) control.disabled = true;
             for (const link of body.querySelectorAll('a[href]')) link.removeAttribute('href');
-            impact = {code, edition, from:change.from, fingerprint:result.fingerprint};
-            message.textContent = 'Impacte consultat de ' + code + '. Cap operació executada; desament bloquejat.';
+            impacts.set(code,{code, edition, from:change.from, fingerprint:result.fingerprint});
+            message.textContent = 'Impacte consultat de ' + code + '. El botó Desa canvis i envia executa el circuit real.' + (canConfirm() ? '' : ' Desament bloquejat.');
         } catch (error) {
             if (impactRequest !== controller || error.name === 'AbortError') return;
-            impact = null; body.replaceChildren();
+            impacts.delete(code); body.replaceChildren();
             message.textContent = error.message || 'Previsualització no disponible.';
         }
     };
@@ -337,10 +366,11 @@
         if (node) node.textContent = message;
     };
     const showPreview = () => {
+        const selection = root.querySelector('#course-status-selection');
         const preview = root.querySelector('#course-status-preview');
         const tbody = root.querySelector('#course-status-preview-rows');
         const count = root.querySelector('#course-status-preview-count');
-        if (!preview || !tbody || !count) return;
+        if (!preview || !tbody || !count || !selection) return;
         tbody.replaceChildren();
         for (const [code, change] of proposals) {
             const tr = document.createElement('tr');
@@ -351,32 +381,33 @@
             const action = document.createElement('td');
             if (change.to === '0' && ['1','P'].includes(change.from)) {
                 const button = document.createElement('button');
-                button.type = 'button'; button.className = 'boto-blau';
+                button.type = 'button'; button.className = 'course-status-button';
                 button.dataset.courseImpactCode = code; button.textContent = 'Consultar impacte';
                 button.disabled = !root.querySelector('#course-status-preview-csrf');
                 action.append(button);
             } else {
                 action.textContent = change.from === '0'
-                    ? 'Reactivació acadèmica: execució bloquejada'
-                    : 'Canvi acadèmic: execució bloquejada';
+                    ? 'Reactivació acadèmica'
+                    : 'Canvi acadèmic';
             }
             tr.append(action); tbody.append(tr);
         }
-        count.textContent = proposals.size + ' proposta/es locals · cap canvi desat';
+        count.textContent = proposals.size + ' canvi(s) pendents de desar';
+        selection.hidden = proposals.size === 0;
         preview.hidden = proposals.size === 0;
         updateSaveButton();
     };
     const paintStates = () => {
-        const enabled = root.querySelector('#course-status-simulation')?.checked === true;
+        const enabled = canConfirm();
         for (const [code, row] of rows) {
             const change = proposals.get(code);
             const state = change?.to ?? row.from;
-            const node = document.createElement(enabled && cycle.includes(row.from) ? 'button' : 'span');
+            const node = document.createElement(enabled && !uncertain.has(operationKey(code)) && cycle.includes(row.from) ? 'button' : 'span');
             node.className = 'course-status-state ' + colors[state] + (change ? ' course-status-changed' : '');
             node.textContent = labels[state];
             if (node.tagName === 'BUTTON') {
                 node.type = 'button'; node.dataset.courseStateCode = code;
-                node.setAttribute('aria-label', code + ': ' + labels[state] + '. Canviar proposta local');
+                node.setAttribute('aria-label', code + ': ' + labels[state] + '. Canviar estat');
             }
             if (change) {
                 const tag = document.createElement('small');
@@ -407,11 +438,11 @@
             }
         }
         rows = next;
-        if (invalid) notice('S’han descartat propostes perquè el curs o l’estat original ha canviat.');
+        if (invalid) notice('S’han descartat canvis seleccionats perquè el curs o l’estat original ha canviat.');
         paintStates();
     };
     const resetProposals = message => {
-        clearImpact(); proposals.clear();
+        clearImpact(); impacts.clear(); proposals.clear();
         paintStates();
         notice(message);
     };
@@ -421,37 +452,69 @@
             headers: {'Accept': 'text/html'}
         });
         if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) {
-            throw new Error('COURSE_STATUS_UNAVAILABLE');
+            const detail = await response.json().catch(() => null);
+            const ref = typeof detail?.reference === 'string' && /^[a-f0-9]{16}$/.test(detail.reference) ? detail.reference : '';
+            const error = new Error(response.status === 401 ? 'La sessió ha caducat. Torna a iniciar sessió.' :
+                response.status === 403 ? 'No tens autorització per consultar aquesta informació.' :
+                response.status === 422 ? 'Revisa l’any i el mes seleccionats.' :
+                'No s’han pogut carregar els cursos. Torna a provar la cerca.');
+            error.reference = ref;
+            error.publicMessage = error.message;
+            throw error;
         }
         return response.text();
+    };
+    const setSearchFeedback = (message, tone = 'neutral') => {
+        const status = root.querySelector('#course-status-loading');
+        const feedback = root.querySelector('#course-status-feedback');
+        if (status) status.textContent = message;
+        if (feedback) {
+            feedback.hidden = !message;
+            feedback.dataset.tone = tone;
+        }
+    };
+    const prepareResults = (any, mes) => {
+        const heading = root.querySelector('#course-status-fallback-heading');
+        if (heading) {
+            heading.hidden = false;
+            heading.querySelector('h2').textContent = any && mes ? 'Resultats de la cerca ' + mes + '/' + any : 'Resultats de la cerca';
+        }
+        const actions = root.querySelector('#course-status-actions');
+        if (actions) actions.hidden = !root.querySelector('#course-status-operation-rows')?.children.length;
     };
     const search = async () => {
         const form = root.querySelector('#course-status-search');
         const result = root.querySelector('#resultats-cerca');
+        const panel = root.querySelector('#course-status-results');
         const status = root.querySelector('#course-status-loading');
         if (saving || !form || !result || !status || !form.reportValidity()) return;
         active?.abort();
         const controller = new AbortController();
         active = controller;
-        clearImpact();
+        clearImpact(); impacts.clear();
         const data = new FormData(form);
         const requestedEdition = JSON.stringify([data.get('any'), data.get('mes')]);
         if (edition !== requestedEdition) {
+            const previousEdition = edition;
             edition = requestedEdition;
             proposals.clear();
             showPreview();
-            notice('Edició nova: no es conserven les propostes de l’edició anterior.');
+            notice(previousEdition ? 'Edició nova: no es conserven les propostes de l’edició anterior.' : '');
         }
         rows = new Map();
         result.replaceChildren();
+        if (panel) panel.hidden = false;
+        prepareResults(data.get('any'), data.get('mes'));
+        reading = true; updateSaveButton();
         result.setAttribute('aria-busy','true');
-        status.textContent = 'Carregant cursos…';
+        setSearchFeedback('Carregant cursos…', 'loading');
         try {
             const html = await fetchHtml('/ajax/cursos/buscarCursos.php', {
                 any: data.get('any'), mes: data.get('mes'), orderBy: order, asc
             }, controller.signal);
             if (active !== controller) return;
             result.innerHTML = html;
+            if (!result.querySelector('.course-status-result-header') || !result.querySelector('table')) throw new Error('La resposta de la consulta no és vàlida. Torna a provar la cerca.');
             // Keep the original sortable headers, make them keyboard accessible.
             for (const header of result.querySelectorAll('th.sorting')) {
                 const key = header.id.replace(/^th-/, '');
@@ -471,18 +534,28 @@
                 const link=document.createElement('a');
                 link.href='/curs/mostrar-curs/?'+new URLSearchParams({any,mes,curs:code});
                 link.target='_blank';link.rel='noopener noreferrer';
-                link.textContent='Informació';link.setAttribute('aria-label','Consultar curs '+code);
+                link.className='course-status-info';
+                link.title='Informació del curs '+code;
+                link.setAttribute('aria-label','Consultar curs '+code+' (nova pestanya)');
+                const icon=document.createElement('i');
+                icon.className='material-icons';icon.setAttribute('aria-hidden','true');icon.textContent='info';
+                link.append(icon);
                 info.replaceWith(link);
             }
             bindRows(result);
-            status.textContent = '';
+            if (panel) panel.hidden = false;
+            root.querySelector('#course-status-fallback-heading').hidden = true;
+            const actions = root.querySelector('#course-status-actions');
+            if (actions) actions.hidden = false;
+            setSearchFeedback('');
         } catch (error) {
             if (active !== controller || error.name === 'AbortError') return;
             proposals.clear(); rows = new Map(); showPreview();
             notice('No es poden mantenir propostes sense verificar la lectura actual.');
-            status.textContent = 'No s’han pogut carregar els cursos. Torna a provar la cerca.';
+            result.replaceChildren();
+            setSearchFeedback((error.publicMessage || 'No s’han pogut carregar els cursos. Torna a provar la cerca.') + (error.reference ? ' Referència: ' + error.reference : ''), 'error');
         } finally {
-            if (active === controller) result.removeAttribute('aria-busy');
+            if (active === controller) { result.removeAttribute('aria-busy'); reading = false; updateSaveButton(); }
         }
     };
     root.addEventListener('submit', event => {
@@ -507,15 +580,15 @@
         const impactButton = event.target.closest('button[data-course-impact-code]');
         if (impactButton) { previewCancellation(impactButton.dataset.courseImpactCode); return; }
         if (event.target.closest('#course-status-reset')) {
-            resetProposals('Propostes locals descartades.');
+            resetProposals('Canvis descartats.');
             return;
         }
         const stateButton = event.target.closest('button[data-course-state-code]');
-        if (stateButton && root.querySelector('#course-status-simulation')?.checked) {
+        if (stateButton && canConfirm()) {
             const code = stateButton.dataset.courseStateCode;
             const row = rows.get(code);
-            if (!row || !cycle.includes(row.from)) return;
-            clearImpact();
+            if (!row || uncertain.has(operationKey(code)) || !cycle.includes(row.from)) return;
+            clearImpact(); impacts.delete(code);
             const current = proposals.get(code)?.to ?? row.from;
             const to = cycle[(cycle.indexOf(current) + 1) % cycle.length];
             if (to === row.from) proposals.delete(code);
@@ -531,19 +604,17 @@
     });
     root.addEventListener('change', event => {
         if (saving) return;
-        if (event.target.id === 'course-status-simulation') {
-            if (!event.target.checked) resetProposals('Simulació desactivada. Cap canvi desat.');
-            else { paintStates(); notice('Clica un estat per simular ACTIU → PENDENT → ANUL·LAT → ACTIU.'); }
-            return;
-        }
         if (!event.target.matches('#course-status-search select')) return;
-        active?.abort(); active = null;
+        active?.abort(); active = null; reading = false;
         clearImpact(); proposals.clear(); rows = new Map(); edition = null; showPreview();
-        notice('S’han descartat les propostes locals en canviar l’edició.');
+        notice('S’han descartat els canvis en canviar l’edició.');
         const result = root.querySelector('#resultats-cerca');
         result?.replaceChildren(); result?.removeAttribute('aria-busy');
-        const status = root.querySelector('#course-status-loading');
-        if (status) status.textContent = 'Prem Cerca per actualitzar els resultats.';
+        const panel = root.querySelector('#course-status-results');
+        if (panel) panel.hidden = false;
+        const form = root.querySelector('#course-status-search');
+        prepareResults(form?.elements.any.value, form?.elements.mes.value);
+        setSearchFeedback('Prem Cerca per actualitzar els resultats.');
     });
     (async () => {
         try {
@@ -552,7 +623,7 @@
             if (!form) throw new Error('COURSE_STATUS_INVALID_VIEW');
             if (form.elements.any.value && form.elements.mes.value) search();
         } catch {
-            root.textContent = 'No s’ha pogut carregar l’apartat. Recarrega la pàgina o comprova els permisos.';
+            root.replaceChildren(element('p','course-status-init-error','No s’ha pogut carregar l’apartat. Recarrega la pàgina o comprova els permisos.'));
         } finally {
             root.removeAttribute('aria-busy');
         }

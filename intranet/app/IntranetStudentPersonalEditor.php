@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/ConnexioWeb.php';
 
 /**
  * Bounded non-fiscal enrollment editor. The original form updated all fields
@@ -140,7 +141,7 @@ final class IntranetStudentPersonalEditor
         if ($changes === [] || count($changes) > count($fields) || array_is_list($changes)) {
             throw new RuntimeException('Canvis invàlids', 422);
         }
-        $sets = $conditions = $newValues = $oldValues = [];
+        $sets = $conditions = $newValues = $oldValues = $audit = [];
         foreach ($changes as $key => $change) {
             if (!isset($fields[$key]) || !is_array($change) || count($change) !== 2
                 || !array_key_exists('old', $change) || !array_key_exists('value', $change)) {
@@ -160,6 +161,7 @@ final class IntranetStudentPersonalEditor
             $conditions[] = '(BINARY CONVERT(' . $column . ' USING utf8mb4) <=> BINARY ?)';
             $newValues[] = $value;
             $oldValues[] = $old;
+            $audit[$key] = ['old'=>$old,'value'=>$value];
         }
         if ($sets === []) throw new RuntimeException('No hi ha canvis per desar', 422);
         $sql = 'UPDATE inscripcions i' . ($scope === 'general' ? self::latestJoin() : '')
@@ -168,19 +170,19 @@ final class IntranetStudentPersonalEditor
             . ($scope === 'general' ? ' AND newer.ID IS NULL' : '')
             . ' AND ' . implode(' AND ', $conditions);
         return ['sql' => $sql, 'types' => str_repeat('s', count($sets)) . 'is' . str_repeat('s', count($sets)),
-            'params' => array_merge($newValues, [$id, $dni], $oldValues)];
+            'params' => array_merge($newValues, [$id, $dni], $oldValues), 'audit'=>$audit];
     }
 
     public static function snapshot(string $scope, int $id, string $dni): array
     {
         $fields = self::fields($scope);
-        $db = new LegacyConnexioWeb();
+        $db = new ConnexioWeb();
         $db->connectarBD();
         try {
             if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) {
                 throw new RuntimeException('Edició no disponible',503);
             }
-            $stmt = $db->prepare(self::snapshotSql($scope));
+            $stmt = $db->prepareIndependent(self::snapshotSql($scope));
             if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Edició no disponible', 503);
             try {
                 if (!$stmt->bind_param('is', $id, $dni) || !$stmt->execute() || !$stmt->store_result()) {

@@ -9,7 +9,7 @@ if (PHP_SAPI !== 'cli') {
     return;
 }
 
-$source = dirname(__DIR__) . '/ajax/alumnes/sifFactures.php';
+$source = dirname(__DIR__) . '/app/ajax/alumnes/sifFactures.php';
 $arguments = array_slice($argv, 1);
 if (count($arguments) === 1 && str_starts_with($arguments[0], '--endpoint-file=')) {
     $source = substr($arguments[0], strlen('--endpoint-file='));
@@ -200,9 +200,9 @@ $add('Direct search retains its established envelope', $searchPayload,
     [uc007FixtureCall('search', $searchPayload['criteria'], 5)], uc007FixturePublic($one));
 
 $temporary = sys_get_temp_dir() . '/uc007-query-proxy-' . bin2hex(random_bytes(8));
-mkdir($temporary . '/intranet/ajax/alumnes', 0700, true);
-file_put_contents($temporary . '/intranet/ajax/alumnes/sifFactures.php', $sourceBytes);
-file_put_contents($temporary . '/intranet/SifInvoiceReadContext.php', <<<'PHP'
+mkdir($temporary . '/intranet/app/ajax/alumnes', 0700, true);
+file_put_contents($temporary . '/intranet/app/ajax/alumnes/sifFactures.php', $sourceBytes);
+file_put_contents($temporary . '/intranet/app/SifInvoiceReadContext.php', <<<'PHP'
 <?php
 final class SifInvoiceReadContext {
     public static function authenticate(): array {
@@ -211,21 +211,21 @@ final class SifInvoiceReadContext {
     }
 }
 PHP);
-file_put_contents($temporary . '/intranet/Uc001ReadChannelGate.php', <<<'PHP'
+file_put_contents($temporary . '/intranet/app/Uc001ReadChannelGate.php', <<<'PHP'
 <?php
 final class Uc001ReadChannelGate {
     public static function assertReady(string $flag): void { ++$GLOBALS['uc007_gate_calls']; }
     public static function assertSifTarget(string $url, string $path): void { ++$GLOBALS['uc007_gate_calls']; }
 }
 PHP);
-file_put_contents($temporary . '/intranet/LegacyInvoiceMutationAuthorization.php', <<<'PHP'
+file_put_contents($temporary . '/intranet/app/LegacyInvoiceMutationAuthorization.php', <<<'PHP'
 <?php
 final class LegacyInvoiceMutationAuthorization {
     public static function assertSameOrigin(): void { ++$GLOBALS['uc007_origin_calls']; }
 }
 PHP);
-file_put_contents($temporary . '/intranet/SifAuthenticatedActor.php', '<?php // Not used by the stubbed context.');
-file_put_contents($temporary . '/intranet/SifInternalApiClient.php', <<<'PHP'
+file_put_contents($temporary . '/intranet/app/SifAuthenticatedActor.php', '<?php // Not used by the stubbed context.');
+file_put_contents($temporary . '/intranet/app/SifInternalApiClient.php', <<<'PHP'
 <?php
 final class SifInternalApiClient {
     public function viewInvoice(string $actor, array $roles, string $uuid): array {
@@ -275,7 +275,7 @@ putenv('SIF_INTERNAL_API_URL=https://synthetic.invalid/api/factures/query.php');
 putenv('SIF_INTERNAL_API_SIGNED_PATH=/api/factures/query.php');
 $_SERVER['REQUEST_METHOD'] = $case['method'];
 ob_start();
-require __DIR__ . '/intranet/ajax/alumnes/sifFactures.php';
+require __DIR__ . '/intranet/app/ajax/alumnes/sifFactures.php';
 $body = ob_get_clean();
 echo json_encode(['status' => http_response_code(), 'body' => $body,
     'calls' => $GLOBALS['uc007_client_calls'], 'auth_calls' => $GLOBALS['uc007_auth_calls'],
@@ -319,12 +319,12 @@ try {
         }
     }
 } finally {
-    foreach (['case.json', 'entry.php', 'intranet/SifInvoiceReadContext.php', 'intranet/Uc001ReadChannelGate.php',
-        'intranet/LegacyInvoiceMutationAuthorization.php', 'intranet/SifAuthenticatedActor.php',
-        'intranet/SifInternalApiClient.php', 'intranet/ajax/alumnes/sifFactures.php'] as $file) {
+    foreach (['case.json', 'entry.php', 'intranet/app/SifInvoiceReadContext.php', 'intranet/app/Uc001ReadChannelGate.php',
+        'intranet/app/LegacyInvoiceMutationAuthorization.php', 'intranet/app/SifAuthenticatedActor.php',
+        'intranet/app/SifInternalApiClient.php', 'intranet/app/ajax/alumnes/sifFactures.php'] as $file) {
         if (is_file($temporary . '/' . $file)) unlink($temporary . '/' . $file);
     }
-    foreach (['intranet/ajax/alumnes', 'intranet/ajax', 'intranet'] as $directory) rmdir($temporary . '/' . $directory);
+    foreach (['intranet/app/ajax/alumnes', 'intranet/app/ajax', 'intranet/app', 'intranet'] as $directory) rmdir($temporary . '/' . $directory);
     rmdir($temporary);
 }
 $failed = count(array_filter($results, static fn (array $result): bool => $result['status'] === 'FAIL'));

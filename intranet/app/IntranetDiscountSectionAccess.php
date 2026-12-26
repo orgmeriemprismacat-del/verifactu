@@ -79,6 +79,13 @@ final class IntranetDiscountSectionAccess
         $db = new ConnexioIntranet();
         try {
             $db->connectarBD();
+            if (in_array(getenv('SIF_ENV'),['preproduction','production'],true)) {
+                $identity=$db->connexio->query('SELECT DATABASE()');
+                if (!$identity instanceof mysqli_result || ($identity->fetch_row()[0]??null)!==
+                    (getenv('SIF_ENV')==='preproduction'?'intra_pre':'intranet_prisma'))
+                    throw new RuntimeException('INTRA_DISCOUNTS_DATABASE_MISMATCH',503);
+                $identity->free();
+            }
             $stmt = $db->prepare(
                 'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats WHERE BINARY URL = BINARY ? LIMIT 2'
             );

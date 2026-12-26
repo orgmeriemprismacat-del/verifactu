@@ -247,7 +247,7 @@ final class IntranetEqualPriceCourseChange
         ksort($target);
         $hash = hash('sha256', json_encode([$actor,$id,$dni,$target,$kind,$reason,$notes], JSON_THROW_ON_ERROR));
         mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-        $web = new LegacyConnexioWeb();
+        $web = new LegacyConnexioWeb('EQUAL_CHANGE');
         $web->connectarBD();
         $db = $web->connexio;
         $moodle = new IntranetCourseChangeMoodle();

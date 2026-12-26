@@ -54,8 +54,9 @@ final class CourseReceiptFiscalRecipientGuard
             }
             $seen[$uuid] = true;
 
-            if ($invoiceStmt->execute([$uuid]) !== true
-                || $recordStmt->execute([$uuid]) !== true) {
+            $document=GroupedUc004Coverage::effectiveDocument($db,$uuid,$db->inTransaction());
+            if ($invoiceStmt->execute([$document]) !== true
+                || $recordStmt->execute([$document]) !== true) {
                 throw SifException::unavailable('Cannot read allocated course invoice recipient evidence');
             }
             $invoice = $invoiceStmt->fetch(\PDO::FETCH_ASSOC);

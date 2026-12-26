@@ -28,6 +28,19 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
         $result = $this->inner->process($sifDb, $job);
         $this->assertJournalWriterReady($sifDb, $job, $result);
 
+        if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) === 'INVOICE_COLLECTION') {
+            if (($result['no_new_invoice']??null)!==true||!is_array($result['invoice_collection_idpags']??null))throw SifException::conflict('Missing invoice collection projection scope');
+            if(($result['invoice_collection_kind']??null)===UsocEntityInvoiceLinkScope::KIND){
+                // The entity charge is not a student's enrollment fund or WEB PAGAMENT.
+                $result['legacy_sync_executed']=false;
+                $result['entity_case_reconciled']=true;
+                return $result;
+            }
+            $result['legacy_invoice_collection_sync']=(new OrdinaryEnrollmentPaymentProjection())->sync($sifDb,$this->legacyDb,$result['uuid_factura'],$result['invoice_collection_idpags']);
+            $result['legacy_sync_executed']=true;
+            $this->maybeProjectSummary($sifDb,$result);
+            return $result;
+        }
         if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) === 'WITHDRAWN_COURSE_DEBT') {
             // Only after the SIF atomic CHARGE + fund commit. Failure leaves
             // the worker retryable; the receipt replays without another F1.
@@ -179,6 +192,10 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                 $this->summaryWriterDb, $relations, $uuidFactura, $numVisible,
                 $estatCobrament, $sifDb, $result['uuid_payment']
             );
+        } elseif (ManualLinkedRuntime::fenceEnabled()) {
+            // No direct historical summary update through the payment account.
+            // Keep the original callback recoverable; never replay a new charge.
+            throw SifException::unavailable('UC047 dedicated summary projection requires recovery');
         } else {
             $this->legacySync->syncAfterSifSuccess(
                 $this->legacyDb, $relations, $uuidFactura, $numVisible, $estatCobrament
@@ -202,6 +219,7 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
         $projectable = is_array($result['legacy_sync'] ?? null)
             || is_array($result['shared_receipt_sync'] ?? null)
             || $source === 'WITHDRAWN_COURSE_DEBT'
+            || ($source === 'INVOICE_COLLECTION' && ($result['invoice_collection_kind']??null)!==UsocEntityInvoiceLinkScope::KIND)
             || $source === 'USOC_ALUMNE'
             || ($source === 'CURS' && $this->coursePaymentSync !== null);
         if (!$projectable) {

@@ -98,10 +98,11 @@ function uc007Session(string $credentials): string
     return serialize($user);
 }
 
-function uc007Run(string $file): bool
+function uc007Run(string $file, ?array &$diagnostic = null): bool
 {
     $configOk = null;
     include $file;
+    $diagnostic = [$intraSessionStage, $intraSessionFailureStatus];
     return $configOk === true;
 }
 
@@ -170,18 +171,21 @@ try {
     Uc007FakeDb::$userRows = 1;
 
     Uc007FakeDb::$keyRows = 0;
-    uc007Assert('missing encryption key rejected', !uc007Run($root . '/inc/comprovarSessio.php'));
+    uc007Assert('missing encryption key rejected', !uc007Run($root . '/inc/comprovarSessio.php', $diagnostic));
+    uc007Assert('missing key diagnostic', $diagnostic === ['SESSION_WEB_KEY_CARDINALITY', 503]);
     Uc007FakeDb::$keyRows = 1;
 
     Uc007FakeDb::$failIntranet = true;
-    uc007Assert('database error fails closed', !uc007Run($root . '/inc/comprovarSessio.php'));
+    uc007Assert('database error fails closed', !uc007Run($root . '/inc/comprovarSessio.php', $diagnostic));
+    uc007Assert('database failure diagnostic', $diagnostic === ['SESSION_INTRA_CONNECTION', 503]);
     Uc007FakeDb::$failIntranet = false;
 
     $_SESSION['usuari'] = uc007Session('not base64 !!!');
     uc007Assert('bad ciphertext rejected', !uc007Run($root . '/inc/comprovarSessio.php'));
 
     unset($_SESSION['usuari']);
-    uc007Assert('missing session rejected', !uc007Run($root . '/inc/comprovarSessio.php'));
+    uc007Assert('missing session rejected', !uc007Run($root . '/inc/comprovarSessio.php', $diagnostic));
+    uc007Assert('missing principal diagnostic', $diagnostic === ['SESSION_PRINCIPAL', 401]);
 } finally {
     chdir($cwd);
     uc007RemoveTree($root);

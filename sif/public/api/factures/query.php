@@ -98,6 +98,7 @@ try {
     // exception's message merely because it happens to carry a 4xx code.
     $code = $exception->getCode();
     $status = is_int($code) && $code >= 400 && $code <= 599 ? $code : 500;
+    error_log('SIF_INVOICE_QUERY_FAILURE http='.$status.' type='.get_class($exception).' mysql_errno='.(int)($exception instanceof \PDOException?($exception->errorInfo[1]??0):0));
     if ($exception instanceof SifException && $status < 500) {
         JsonResponse::fromThrowable($exception);
         return;

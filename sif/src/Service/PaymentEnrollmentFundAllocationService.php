@@ -124,8 +124,14 @@ final class PaymentEnrollmentFundAllocationService
 
         $this->assertPlanMatchesInvoiceAllocations($paymentPayload, $plan);
 
+        $existing = $this->movements->findExternalAllocationsForPayment($db,$uuidPayment,true);
+        $replay=($paymentResult['idempotency_reused']??false)===true;
         foreach ($plan as &$item) {
-            $line = $uc002Ordinary && isset($paymentPayload['manual_linked_scope'])
+            $groupedReplay=$replay&&GroupedUc004Coverage::isShared($db,$item['uuid_factura'],true);
+            if($groupedReplay&&$existing===[])throw SifException::conflict('Grouped replay lacks original member lots');
+            $line=$groupedReplay?(GroupedUc004Coverage::readAll($db,$item['uuid_factura'],true,true)[$item['id_insc']]??null):null;
+            if($groupedReplay&&$line===null)throw SifException::conflict('Grouped replay member missing');
+            $line ??= $uc002Ordinary && isset($paymentPayload['manual_linked_scope'])
                 ? ManualUc004NetCoverage::read($db,$item['uuid_factura'],$item['id_insc'],true) : null;
             $line ??= $uc002Ordinary
                 ? $this->movements->findNetInvoiceLineForInscription(
@@ -145,6 +151,7 @@ final class PaymentEnrollmentFundAllocationService
                     }
                 }
             }
+            $item['shared_uc004'] = ($line['SHARED_UC004'] ?? null) === true;
             $item['invoice_line_id'] = (int) ($line['ID'] ?? 0);
             $item['line_total_cents'] = $this->cents($line['TOTAL'] ?? null);
             if ($item['invoice_line_id'] <= 0
@@ -158,11 +165,6 @@ final class PaymentEnrollmentFundAllocationService
         }
         unset($item);
 
-        $existing = $this->movements->findExternalAllocationsForPayment(
-            $db,
-            $uuidPayment,
-            true
-        );
         if ($existing !== []) {
             $this->assertExistingPlanMatches($existing, $plan, $uc002Ordinary);
 
@@ -191,6 +193,7 @@ final class PaymentEnrollmentFundAllocationService
                 $item['invoice_line_id'],
                 true
             ) as $movement) {
+                if ($item['shared_uc004'] && !GroupedUc004Coverage::belongsToMember($movement,$item['id_insc'])) continue;
                 $movementCents = $this->cents($movement['IMPORT'] ?? null);
                 $alreadyFundedCents +=
                     strtoupper(trim((string) ($movement['MOVEMENT_TYPE'] ?? '')))
@@ -236,6 +239,13 @@ final class PaymentEnrollmentFundAllocationService
             );
         }
 
+        $verified=[];
+        foreach($plan as $item)if($item['shared_uc004']&&!isset($verified[$item['uuid_factura']])){
+            $uuid=$item['uuid_factura'];
+            $members=GroupedUc004Coverage::readAll($db,$uuid,true);
+            GroupedUc004Coverage::paidByMember($db,$uuid,$members,true);
+            $verified[$uuid]=true;
+        }
         return [
             'count' => count($results),
             'amount' => $this->amount($planCents),

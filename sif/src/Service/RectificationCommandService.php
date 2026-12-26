@@ -68,7 +68,7 @@ final class RectificationCommandService
             'billing' => $prepared['payload']['billing'],
             'totals' => $prepared['payload']['totals'],
             'lines' => $prepared['payload']['lines'],
-        ];
+        ] + (isset($prepared['payload']['grouped_uc004_correction'])?['grouped_uc004_correction'=>$prepared['payload']['grouped_uc004_correction']]:[]);
     }
 
     public function confirm(
@@ -199,6 +199,8 @@ final class RectificationCommandService
                         $lockedInput,
                         $lockedOriginalAeat
                     );
+                    if(GroupedUc004Coverage::isCandidateKey($lockedOriginal['IDEMPOTENCY_KEY']??null))
+                        $lockedPayload=GroupedUc004Coverage::prepareRectification($db,(string)$lockedOriginal['UUID_FACTURA'],$lockedPayload,$lockedInput,true);
                     $lockedFingerprint = $this->fingerprint(
                         $lockedOriginal,
                         $lockedPayload,
@@ -280,7 +282,7 @@ final class RectificationCommandService
                             'classification' => $confirmedClassification,
                             'fingerprint' => $lockedFingerprint,
                             'idempotency_reused' => (bool) ($issued['idempotency_reused'] ?? false),
-                        ] + ($workspaceDelivery!==null?['manual_workspace_delivery'=>$workspaceDelivery]:[]),
+                        ] + (isset($lockedPayload['grouped_uc004_correction'])?['grouped_uc004_correction'=>$lockedPayload['grouped_uc004_correction']]:[]) + ($workspaceDelivery!==null?['manual_workspace_delivery'=>$workspaceDelivery]:[]),
                     ]));
                 }
             );
@@ -339,6 +341,9 @@ final class RectificationCommandService
         $originalAeat = $this->originalAeatSnapshot($this->db, $invoice, false);
         $payload = $this->builder->forOriginalInvoice($invoice, $input, $originalAeat);
 
+        if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)||isset($input['grouped_uc004_members']))
+            $payload=GroupedUc004Coverage::prepareRectification($this->db,$uuidFactura,$payload,$input,false);
+
         // In substitution mode the value is the corrected FINAL amount, not a refund delta.
         if ($decision['rectification_mode'] === 'SUBSTITUCIO'
             && str_starts_with((string) $payload['totals']['total'], '-')
@@ -358,14 +363,15 @@ final class RectificationCommandService
                 (string) $payload['totals']['total']
             );
         } else {
-            $originalRecordTotal = $originalAeat['record']['ImporteTotal'] ?? null;
+            $familyBase=$payload['grouped_uc004_correction']['substitution_base']['original_amounts']['taxable_base']??null;
+            $originalRecordTotal = $familyBase ?? $originalAeat['record']['ImporteTotal'] ?? null;
             if (is_string($originalRecordTotal) || is_numeric($originalRecordTotal)) {
                 $effectTotal = (new RectificationFiscalEffectCalculator())->effect(
                     'SUBSTITUCIO',
                     (string) $payload['totals']['total'],
                     (string) $originalRecordTotal
                 );
-                $effectSource = 'IMMUTABLE_AEAT_ORIGINAL';
+                $effectSource = $familyBase!==null?'IMMUTABLE_AEAT_FAMILY':'IMMUTABLE_AEAT_ORIGINAL';
             } else {
                 $effectSource = 'IMMUTABLE_ORIGINAL_UNAVAILABLE';
             }

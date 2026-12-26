@@ -20,11 +20,11 @@ final class Uc023FirstManualSettlementDispatcher
 {
     public function execute(
         PDO $sif, array $authenticatedActor, string $uuidReview, array $config = [],
-        ?ManualWorkspaceUc023Guard $workspaceGuard = null
+        ?ManualWorkspaceUc023Guard $workspaceGuard = null, bool $deferPostcommit=false
     ): array
     {
         $environment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
-        if (!in_array($environment, ['development', 'test', 'preproduction'], true)
+        if ((!in_array($environment, ['development', 'test', 'preproduction'], true)&&!ManualLinkedRuntime::active(null,true))
             || getenv('SIF_UC023_FIRST_MANUAL_ATOMIC_ENABLED') !== '1'
             || getenv('SIF_UC023_HUMAN_BANK_REVIEW_SETTLEMENT_ENABLED') !== '1'
             || getenv('SIF_UC023_HUMAN_BANK_REVIEW_ENABLED') !== '1') {
@@ -150,7 +150,7 @@ final class Uc023FirstManualSettlementDispatcher
             'uuid_payment'=>$issued['uuid_payment'],
             'idempotency_reused'=>false,
             'fiscal_postcondition_verified'=>true,
-        ]+$this->continueCommittedReceipt($sif,$config,$issued['uuid_payment'],$issued['uuid_factura'],$idInsc);
+        ]+($deferPostcommit?[]:$this->continueCommittedReceipt($sif,$config,$issued['uuid_payment'],$issued['uuid_factura'],$idInsc));
     }
 
     /** Idempotent continuation ONLY. A same-payment lock avoids concurrent
@@ -164,11 +164,11 @@ final class Uc023FirstManualSettlementDispatcher
             'notification_idempotency_reused'=>null,'smtp_attempted'=>false,'retry_payment'=>false,
             'safe_to_repeat_settlement'=>false];
         if($sif->inTransaction()||!self::uuid($payment)||!self::uuid($invoice)||$idInsc<1
-            ||!in_array(getenv('SIF_ENV'),['development','test','preproduction'],true))return $pending;
+            ||(!in_array(getenv('SIF_ENV'),['development','test','preproduction'],true)&&!ManualLinkedRuntime::active(null,true)))return $pending;
         $lock='sif:uc023:postcommit:'.$payment;
         $owned=false;
         try{
-            (new ManualFirstFractionRuntimeDatabaseGuard())->assertSafeTarget($sif,(string)getenv('SIF_ENV'));
+            (new ManualFirstFractionRuntimeDatabaseGuard())->assertSafeTarget($sif,(string)getenv('SIF_ENV'),true);
             $q=$sif->prepare('SELECT GET_LOCK(?,0)');
             if(!$q||!$q->execute([$lock])||(int)$q->fetchColumn()!==1)return $pending;
             $owned=true;

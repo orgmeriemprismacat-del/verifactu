@@ -50,7 +50,7 @@ foreach (['', ' ', 'PAY', 'CHARGE', 'REFUND', 'CLAIM_PAYMENT', 'APPLY_CREDIT',
 }
 
 $check('controller uses policy before SIF client', static function (): void {
-    $controller = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/efectuarPagament.php');
+    $controller = file_get_contents(dirname(__DIR__) . '/app/ajax/alumnes/efectuarPagament.php');
     if (!is_string($controller)) throw new RuntimeException('Cannot read controller');
     $boot = strpos($controller, 'http_response_code(503);');
     $require = strpos($controller, "require_once \$root . '/Uc002PaymentActionPolicy.php';");

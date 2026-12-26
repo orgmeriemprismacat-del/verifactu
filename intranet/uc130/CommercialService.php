@@ -2,8 +2,8 @@
 declare(strict_types=1);
 namespace Prisma\Intranet\Uc130;
 require_once __DIR__.'/CommercialRepository.php';
-require_once __DIR__.'/../Uc130MembershipProposalPreview.php';
-require_once __DIR__.'/../Uc130FiscalCoverageScope.php';
+require_once __DIR__.'/../app/Uc130MembershipProposalPreview.php';
+require_once __DIR__.'/../app/Uc130FiscalCoverageScope.php';
 
 final class CommercialService
 {

@@ -3,7 +3,6 @@ declare(strict_types=1);
 require_once __DIR__.'/ConnexioWeb.php';
 require_once __DIR__.'/ConnexioIntranet.php';
 require_once __DIR__.'/ConnexioMoodle.php';
-require_once __DIR__.'/ConnexioMoodleAntic.php';
 
 /** CUR-019: preserves the legacy WEB candidate selection and Moodle grading policy.
  * No payment, mail, fiscal or campus mutation. */
@@ -52,6 +51,11 @@ final class CourseOutcomeReader {
         $mode=$input['estat']??null;
         if (!in_array($mode,['superat','no-superat'],true)) throw new RuntimeException('FILTER',422);
         $out[]=$mode;
+        foreach (['curs','aula'] as $key) {
+            $v=$input[$key]??'';
+            if (!is_string($v) || strlen($v)>64 || ($v!=='' && !preg_match('/^[a-zA-Z0-9_-]+$/D',$v))) throw new RuntimeException('FILTER',422);
+            if ($v!=='') $out[$key]=$v;
+        }
         return $out;
     }
     public static function predicate(string $mode): string {
@@ -68,6 +72,9 @@ final class CourseOutcomeReader {
             FROM inscripcions i WHERE i.ANY=? AND i.MES=? AND i.`INSC CURS`='1' AND i.CURS NOT LIKE '%0%' AND i.correu_curs_superat=0 AND ".self::predicate($mode)." ".self::GUARD."
             AND EXISTS (SELECT 1 FROM curs c WHERE c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS AND c.HORES=?)";
         $args=[$h,$y,$m,$h];
+        foreach (['curs'=>'i.CURS','aula'=>'i.Grup'] as $key=>$column) {
+            if (isset($filters[$key])) { $sql.=' AND '.$column.'=?'; $args[]=$filters[$key]; }
+        }
         if ($id!==null) { $sql.=' AND i.ID=?'; $args[]=$id; }
         return self::rows($db,$sql.' ORDER BY TITOL,i.CURS,i.COGNOMS,i.NOM,i.ID LIMIT 1001',$args,1000);
     }
@@ -111,7 +118,7 @@ final class CourseOutcomeReader {
             if (!$rows) return [];
             $intra=new ConnexioIntranet();
             $new=self::openCampus('parametres-connexio-moodle.php',ConnexioMoodle::class);
-            $old=self::openCampus('parametres-connexio-moodle-antic.php',ConnexioMoodleAntic::class);
+            $old=null;
             try {
                 $intra->connectarBD(); $thresholds=[]; $tutors=[];
                 foreach ($rows as &$row) {

@@ -18,11 +18,17 @@ const source = {
   legacy: read('app/Intranet.php'),
   listReader: read('app/IntranetStudentListReader.php'),
   academicReader: read('app/IntranetEnrollmentAcademicReader.php'),
+  academicFields: read('app/IntranetConsultaInformacioFields.php'),
+  academicEdit: read('app/IntranetConsultaInformacioEdit.php'),
   courseNavigation: read('app/IntranetEnrollmentCourseNavigation.php'),
   personalEditor: read('app/IntranetStudentPersonalEditor.php'),
   kindReader: read('app/IntranetEnrollmentKindReader.php'),
   methodFilter: read('app/IntranetStudentPaymentMethodFilter.php'),
   sifClient: read('app/SifInternalApiClient.php'),
+  searchReader: read('app/IntranetStudentSearchReader.php'),
+  notesReader: read('app/IntranetStudentNotesReader.php'),
+  notesWriter: read('app/IntranetStudentNotesWriter.php'),
+  history: read('app/IntranetEnrollmentEconomicHistory.php'),
 };
 let count = 0;
 function check(value, why) {
@@ -33,7 +39,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261220-11"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261226-v12-money-actions"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -50,7 +56,7 @@ check(source.boundary.includes('cns-informacio') && source.boundary.includes('mo
     'Server replaces original information control only for the student view and strips legacy modal');
 check(source.boundary.includes("$class === 'editar-apartat'"), 'Server strips general personal-edit buttons');
 check(source.endpoint.includes("$getActions = ['page']"), 'Only the public skeleton is loaded by GET');
-check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context']"), 'Personal-data searches, lists, students and notes are READ-only POST');
+check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'enrollment_campus']"), 'Personal-data searches, lists, students and notes are READ-only POST');
 check(source.endpoint.includes("$write = $method === 'POST' && in_array($action, $postActions, true)"),
     'List read-only POST does not require WRITE ACL');
 check(source.endpoint.includes("in_array($action, $postReadActions, true)") &&
@@ -82,16 +88,24 @@ check(source.endpoint.includes("if ($action === 'enrollment_academic')") &&
     source.endpoint.includes("$hasExactFields($input, ['id', 'dni'])") &&
     source.endpoint.includes('IntranetEnrollmentAcademicReader::read($id, $dni,'),
     'Academic detail requires validated ID and selected DNI');
-check(source.academicReader.includes('WHERE ID = ? AND DNI = ? LIMIT 2') &&
-    source.academicReader.includes("self::ENROLLMENT_SQL, 'is', [$id, $dni]") &&
-    source.academicReader.includes('count($enrollments) !== 1'),
+const modalRead = source.academicReader.slice(source.academicReader.indexOf('public static function read('),
+    source.academicReader.indexOf('public static function readCancellationContext('));
+check(source.academicFields.includes('WHERE ID = ? AND BINARY DNI = BINARY ? LIMIT 2') &&
+    modalRead.includes('$fields::enrollmentSql(') &&
+    modalRead.includes("self::rows($web, $enrollmentSql, 'is', [$id, $dni])") &&
+    modalRead.includes('count($enrollments) !== 1') &&
+    modalRead.includes('sameEnrollment($e,$fresh[0])'),
     'Academic query requires exact student enrollment membership');
 check(!/A_PAGAR|FACTURA_RELACIONADA|openssl_encrypt|keyEncriptar|SifInternalApiClient|ConnexioMoodleAntic|\b(?:INSERT INTO|UPDATE inscripcions|DELETE FROM)\b/.test(source.academicReader) && source.academicReader.includes('IDPAG') && source.academicReader.includes('SIF.') && source.academicReader.includes('readCancellationContext'),
     'Academic detail has no independent price calculations or writers; IDPAG only supports scoped PAY cancellation checks');
-check(source.academicReader.includes("SELECT id FROM mdl_course WHERE shortname = ? LIMIT 2") &&
-    source.academicReader.includes("SELECT id FROM mdl_user WHERE username = ? AND deleted = 0 LIMIT 2") &&
-    source.academicReader.includes("USUARI AS MOODLE_USERNAME") &&
-    source.academicReader.includes("self::readCampus($code . $e['Grup'], $e['MOODLE_USERNAME'] ?? null)"),
+check(source.academicFields.includes("SELECT id FROM mdl_course WHERE BINARY shortname=BINARY ? LIMIT 2") &&
+    source.academicFields.includes("SELECT id FROM mdl_user WHERE BINARY username=BINARY ? AND deleted=0 LIMIT 2") &&
+    source.academicFields.includes("USUARI AS MOODLE_USERNAME") &&
+    source.academicFields.includes('mdl_user_enrolments') && source.academicFields.includes('mdl_grade_grades') &&
+    source.academicFields.includes('NOT (BINARY DNI <=> BINARY ?) LIMIT 1') &&
+    source.academicReader.includes('IntranetConsultaInformacioFields::MOODLE_MEMBERSHIP_SQL') &&
+    source.academicReader.includes("self::readCampus($code.$e['Grup'],$verified?($e['MOODLE_USERNAME']??null):null)") &&
+    source.academicReader.includes('restrictCampus($campus,'),
     'Campus identifiers resolved from the selected enrollment only');
 check(source.academicReader.includes("return ['status' => 'unavailable']") &&
     source.academicReader.includes("No s’ha pogut consultar el Moodle") &&
@@ -115,22 +129,27 @@ check(source.page.includes('id="prisma-modal-academic-enrollment"') &&
     'Independent modal with payment section explicitly pending');
 check(source.endpoint.includes("'add_note', 'hide_note'"), 'Bounded POST actions');
 check(source.endpoint.includes("$hasExactFields = static function") && source.endpoint.includes("array_diff(array_keys($input), $expected) === []"), 'JSON notes payload has exact keys in any order');
-check(source.endpoint.includes("'INSERT INTO aobservacions (dni, observacio, data, qui) '") &&
-    source.endpoint.includes("'SELECT DNI, ?, CURRENT_DATE, ? FROM inscripcions '") &&
-    source.endpoint.includes("'WHERE DNI = ? LIMIT 1'"), 'Observations insert is one checked query preserving legacy record source');
-check(source.endpoint.includes("'UPDATE aobservacions SET VISIBLE = 0 '") &&
-    source.endpoint.includes('WHERE ID = ? AND DNI = ? AND VISIBLE = 1'), 'Hide note atomically binds both ID and exact DNI');
-check((source.endpoint.match(/\$stmt->affected_rows !== 1/g) || []).length >= 2, 'Both note writes verify exactly one affected row');
+check(source.endpoint.includes('IntranetStudentNotesWriter::add($dni,$note,$actor)') &&
+    source.notesWriter.includes('IntranetStudentNotesReader::withStudent($dni') &&
+    source.notesReader.includes('SELECT ID FROM inscripcions WHERE DNI=? AND BINARY DNI=BINARY ? LIMIT 1') &&
+    source.notesWriter.includes('INSERT INTO aobservacions (dni, observacio, data, qui, VISIBLE) VALUES (?, ?, CURRENT_DATE, ?, 1)'), 'Observations insert verifies WEB and preserves GESTIO fields');
+check(source.endpoint.includes('IntranetStudentNotesWriter::hide($id,$dni)') &&
+    source.notesWriter.includes('UPDATE aobservacions SET VISIBLE = 0 WHERE ID = ? AND BINARY DNI = BINARY ? AND VISIBLE = 1'), 'Hide note atomically binds both ID and exact DNI');
+check((source.notesWriter.match(/\$stmt->rowCount\(\)!==1/g) || []).length === 2, 'Both note writes verify exactly one affected row');
 check(!source.endpoint.includes('afegirObservacioGeneral_resultatCerca(') &&
     !source.endpoint.includes('amagarObservacioGeneral_resultatCerca('), 'No unchecked legacy note writers from the new adapter');
 check(!source.endpoint.includes("if ($action === 'contact')") && !source.endpoint.includes('UPDATE inscripcions SET') &&
-    source.endpoint.includes("$postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command']"),
+    source.endpoint.includes("$postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'withdrawal_transfer_confirm']"),
     'Explicit allowlist of authorized adapter commands, not the legacy writer');
 check(source.endpoint.includes("if ($action === 'personal_fields')") &&
     source.endpoint.includes('IntranetStudentConsultationAccess::requireEditPermission($user)') &&
     source.endpoint.includes("$hasExactFields($input, ['scope', 'id', 'dni'])"),
     'Editor snapshot is authorized and uses exact scope, row and DNI');
-check(source.endpoint.includes("$hasExactFields($input, ['scope', 'id', 'dni', 'changes'])") &&
+check(source.endpoint.includes("$auditedEnrollment?['scope','id','dni','changes','edit_token']:['scope','id','dni','changes']") &&
+    source.endpoint.includes("$hasExactFields($input,$expected)") &&
+    source.endpoint.includes("($input['scope']??null)==='enrollment'") &&
+    source.endpoint.includes("IntranetConsultaInformacioEdit::save($actor,$id,$dni,$input['changes'],$input['edit_token'])") &&
+    source.academicEdit.includes('hash_equals(self::anchor(') &&
     source.endpoint.includes("IntranetStudentPersonalEditor::save($input['scope'], $id, $dni, $input['changes'])"),
     'Personal save strictly validates keys and delegates to bounded editor');
 check(source.personalEditor.includes("'nom' => ['NOM', 'Nom', 50") &&
@@ -160,8 +179,14 @@ check(source.boundary.includes('prisma-edit-general') &&
 check(source.endpoint.includes("($method === 'GET' && !in_array($action, $getActions, true))"), 'GET/POST separation');
 check(source.endpoint.includes("($method === 'POST' && !in_array($action, array_merge($postReadActions, $postActions), true))"),
     'POST/GET separation supports only approved read and write actions');
-check(source.endpoint.includes('searUserByParam($sqlKey, $value)'), 'Original search predicates reused');
-check(source.endpoint.includes('mostrarTaulaUsuaris_Alumnes'), 'Original student chooser reused');
+check(source.endpoint.includes('IntranetStudentSearchReader::matching($web,$field,$value)') &&
+    source.searchReader.includes('SELECT DISTINCT `DNI` FROM `inscripcions` WHERE `') &&
+    source.searchReader.includes('LIKE ?') && source.searchReader.includes("self::COLUMNS[$field]") &&
+    source.searchReader.includes("bind_param('s',$term)") &&
+    source.searchReader.includes("self::predicate($field),'%'.$value.'%'") &&
+    source.searchReader.includes('$seen!==(int)$stmt->num_rows'),
+    'Original LIKE predicates use an allowlist, bound values and complete read');
+check(source.endpoint.includes('IntranetStudentListReader::render(IntranetStudentListReader::read($ids),$order,$asc)'), 'Native escaped student chooser reused');
 const originalListStart = source.legacy.indexOf('public function mostrarTaulaUsuaris_Alumnes(');
 const originalListEnd = source.legacy.indexOf('public function mostrarTaulaUsuaris2_Alumnes(', originalListStart);
 const originalList = source.legacy.slice(originalListStart, originalListEnd);
@@ -173,14 +198,14 @@ check(source.listReader.includes('BATCH_SIZE = 200') &&
     source.listReader.includes('array_chunk($ids, self::BATCH_SIZE)') &&
     source.listReader.includes("str_repeat('s', count($batch)), ...$batch"),
     'Bound document identifiers fetched in bounded batches');
-check(source.listReader.includes('LEFT JOIN inscripcions') &&
-    source.listReader.includes('ORDER BY e.DATA_INSC ASC, e.ID ASC LIMIT 1') &&
-    source.listReader.includes("(string) ($nom ?? ''), (string) ($cog ?? '')"),
+check(source.listReader.includes('e.DNI IN (') &&
+    source.listReader.includes('ORDER BY i.DATA_INSC ASC,i.ID ASC LIMIT 1') &&
+    source.listReader.includes("(string)($nom??''),(string)($cog??'')"),
     'Original earliest enrollment, stable tie and blank names for a missing DNI');
-check(source.listReader.includes('COLLATE latin1_spanish_ci') &&
-    source.listReader.includes('$seen !== count($batch)') &&
-    source.listReader.includes('(int) $position !== $seen'),
-    'DNI collation and ordinal validation protect correct identity mapping');
+check(source.listReader.includes('BINARY i.DNI=BINARY e.DNI') &&
+    source.listReader.includes('$seen!==(int)$stmt->num_rows') &&
+    source.listReader.includes('$byDocument[\'dni:\'.(string)$dni]'),
+    'Exact identity mapping and complete fetch protect correct identity mapping');
 check(source.endpoint.includes('mostrarInformacioUsuari_Alumnes'), 'Original student view reused');
 const studentStart = source.legacy.indexOf('public function mostrarInformacioUsuari_Alumnes(');
 const studentEnd = source.legacy.indexOf('private function __mostrarDadesPersonals_resultatCerca(', studentStart);
@@ -199,9 +224,16 @@ check(source.client.includes('version !== academicDetailVersion') &&
     source.client.includes('cancelPending(academicDetailRequest)') &&
     source.client.includes('closeAcademicDetail();'),
     'Academic response cannot populate another student or closed modal');
-check(source.endpoint.includes('mostrarObservacionsGenerals_resultatCerca'), 'Original observations reused');
+check(source.endpoint.includes('IntranetStudentNotesReader::read($dni)') &&
+    source.notesReader.includes('WHERE DNI=? AND BINARY DNI=BINARY ? AND VISIBLE=1') &&
+    source.notesReader.includes('ORDER BY data DESC,ID DESC LIMIT 1001') &&
+    source.notesReader.includes("self::SQL,'ss',[$dni,$dni]") &&
+    source.notesReader.includes("ENT_QUOTES|ENT_SUBSTITUTE") &&
+    source.notesReader.includes('Alumne no trobat'), 'Native visible notes use exact DNI, bounded read and escaping');
 check(!source.client.includes("write('contact'") && !source.client.includes('startContactEdit(') &&
-    source.client.includes("write('personal_save', {scope: context.scope, id: context.id, dni: context.dni, changes: changes})") &&
+    source.client.includes("var payload = {scope: context.scope, id: context.id, dni: context.dni, changes: changes};") &&
+    source.client.includes("if (context.scope === 'enrollment' && context.editToken) payload.edit_token = context.editToken;") &&
+    source.client.includes("write('personal_save', payload)") &&
     source.client.includes("read('personal_fields', {scope: scope, id: id, dni: context.dni})"),
     'Only new authorized POST editor is available');
 check(source.client.includes("var personalSaveInFlight = false;") &&
@@ -211,7 +243,7 @@ check(source.client.includes("var personalSaveInFlight = false;") &&
     source.client.includes("context.conflict"),
     'Personal edit requests are scoped to current navigation and prevent duplicate or stale writes');
 check(source.client.includes("changes[field.key] = {old: field.old, value: value}") &&
-    source.client.includes(".val(appendOnly || field.value === null ? '' : field.value)") &&
+    source.client.includes(".val(certificateAction || appendOnly || field.value === null ? '' : field.value)") &&
     source.client.includes('field.appendOnly || field.old === null') &&
     source.personalEditor.includes('appendCertificateNote($old,$value)'),
     'Only changed fields sent, original bytes retained, no HTML interpolation');
@@ -232,9 +264,17 @@ check((source.client.match(/noteMutationInFlight = false;/g) || []).length >= 3 
     (source.client.match(/\.always\(function \(\)/g) || []).length >= 2,
     'Observation locks released when AJAX settles');
 check((source.client.match(/if \(currentDni !== dni\) return;/g) || []).length >= 4, 'Note write completions never refresh another student');
-check(source.client.includes('/alumnes/factura/#/enrollment/') &&
-    source.client.includes("$('#uc007-invoice-entry').length"),
-    'Invoice links preserve enrollment context only when UC007 is enabled');
+const invoiceClick=source.client.slice(source.client.indexOf("on('click', '#resultats-cerca .cns-factura'"),
+    source.client.indexOf("on('click', '#resultats-cerca .cns-certificat"));
+check(invoiceClick.includes("if ($('meta[name=\"prisma-uc007-invoice-entry\"]').length)") &&
+    invoiceClick.includes("window.location.assign('/alumnes/factura/#/enrollment/' + match[1])") &&
+    invoiceClick.includes("if ($('meta[name=\"prisma-economic-history\"]').attr('content') !== '1')") &&
+    invoiceClick.includes("economicHistoryPanel(body, true).load()") &&
+    source.client.includes("read(invoicesOnly?'enrollment_invoices':'economic_history',{id:id,dni:student})") &&
+    source.history.includes("getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'") &&
+    source.history.includes("getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1'") &&
+    source.history.includes('WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2'),
+    'Invoice page gate and isolated read-only fallback both preserve enrollment scope');
 check(source.client.includes('chars.slice(0, 399)') && source.client.includes('chars.length > 400'),
     'Search display label respects the backend Unicode length without truncating filters');
 check(source.endpoint.includes('IntranetStudentPaymentMethodFilter::read($user,$paymentMethod,$ids)') &&

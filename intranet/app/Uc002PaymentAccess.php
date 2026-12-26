@@ -7,6 +7,15 @@ final class Uc002PaymentAccess
     public const ROUTE = '/alumnes/pagaments/';
     public const CSRF_SCOPE = 'uc002_payments';
 
+    /** DEV navigation only; no permission or payment effect is granted. */
+    public static function devEntryEnabled(): bool
+    {
+        return getenv('SIF_ENV')==='development'
+            && getenv('SIF_UC023_PASSAR_PAGAMENTS_UI_ENABLED')==='1'
+            && getenv('SIF_AEAT_ENABLED')==='0'
+            && getenv('SIF_FISCAL_QR_ENABLED')==='0';
+    }
+
     public static function open(bool $write = false): array
     {
         require_once __DIR__ . '/SifAuthenticatedActor.php';

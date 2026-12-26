@@ -23,6 +23,13 @@ final class GiftRedemptionOrchestrator
         string $correlationId,
         string $actorId
     ): array {
+        return CourseCancellationIngressFence::withCurrentEnrollment($sifDb,$legacyDb,$enrollmentId,null,
+            fn():array=>$this->executeOwned($sifDb,$legacyDb,$enrollmentId,$giftCode,$sourceChannel,$correlationId,$actorId));
+    }
+
+    private function executeOwned(\PDO $sifDb,\PDO $legacyDb,int $enrollmentId,string $giftCode,
+        string $sourceChannel,string $correlationId,string $actorId):array
+    {
         $trustedContext = $this->contextResolver->resolve(
             $sifDb,
             $legacyDb,

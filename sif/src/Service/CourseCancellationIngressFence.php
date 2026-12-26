@@ -28,11 +28,12 @@ final class CourseCancellationIngressFence
     /** For a native admission with no enrollment yet, use server-derived
      * edition keys, retain the lock through its entire durable write.
      * Multiple editions are always acquired in sorted order, without waiting.
-     * No production/preproduction change and no new gate. */
+     * PRE/PROD participate only after the common fence is qualified. */
     public static function withEditions(PDO $sif,array $editions,callable $run):mixed
     {
-        if (getenv('SIF_ENV')!=='development') return $run();
-        self::authority($sif,'sif_dev');
+        ManualLinkedRuntime::assertCoherentFence();
+        if (getenv('SIF_ENV')!=='development'&&!ManualLinkedRuntime::fenceEnabled()) return $run();
+        self::authority($sif,ManualLinkedRuntime::schema('sif'));
         if ($sif->inTransaction() || $editions===[] || !array_is_list($editions))
             throw SifException::unavailable('CUR010 ingress requires independent SIF session');
         $names=[];
@@ -70,6 +71,13 @@ final class CourseCancellationIngressFence
         }
     }
 
+    /** Do not disguise an already committed native receipt as a failed payment. */
+    private static function releaseWeb(?CrossChannelEnrollmentLease $lease):void
+    {
+        try {$lease?->release();}
+        catch (\Throwable) {error_log('CUR010 WEB lease cleanup uncertain; discard session');}
+    }
+
     /** Exact native WEB source. For an existing read transaction use a
      * current locking read, not a stale consistent snapshot. */
     private static function membership(PDO $web,int $id,int $idpag,bool $allowWithdrawn=false):string
@@ -86,18 +94,19 @@ final class CourseCancellationIngressFence
      * recipient selected in a browser. */
     public static function withIdpag(PDO $sif,PDO $web,int $idpag,callable $run,?array $expectedItems=null):mixed
     {
-        if (getenv('SIF_ENV')!=='development') return $run();
-        self::authority($web,'web_dev');
+        ManualLinkedRuntime::assertCoherentFence();
+        if (getenv('SIF_ENV')!=='development'&&!ManualLinkedRuntime::fenceEnabled()) return $run();
+        self::authority($web,ManualLinkedRuntime::schema('web'));
         if ($sif===$web || $idpag<1) throw SifException::conflict('CUR010 original group scope invalid');
         $load=static function()use($web,$idpag):array {
-            $r=self::query($web,'SELECT ID, IDPAG, `ANY`, MES, CURS FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001'
+            $r=self::query($web,'SELECT ID, IDPAG, `ANY`, MES, CURS'.(ManualLinkedRuntime::fenceEnabled()?', `INSC CURS` AS state, DATA_BAIXA':'').' FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001'
                 .($web->inTransaction()?' FOR SHARE':''),[$idpag])->fetchAll(PDO::FETCH_ASSOC);
             if ($r===[] || count($r)>2000) throw SifException::conflict('CUR010 original group roster missing or exceeds limit');
             return $r;
         };
         $rows=$load();$editions=[];$scopeById=[];
         foreach ($rows as $row) {
-            if ((int)$row['ID']<1 || (int)$row['IDPAG']!==$idpag) throw SifException::conflict('CUR010 original group identity changed');
+            if ((int)$row['ID']<1 || (int)$row['IDPAG']!==$idpag || (ManualLinkedRuntime::fenceEnabled()&&(($row['state']??null)==='X'||!in_array((string)($row['DATA_BAIXA']??''),['','0000-00-00','0000-00-00 00:00:00'],true)))) throw SifException::conflict('CUR010 original group identity changed');
             $editions[]=$scopeById[(string)$row['ID']]=(string)$row['ANY'].':'.(string)$row['MES'].':'.(string)$row['CURS'];
         }
         if ($expectedItems!==null) {
@@ -114,8 +123,33 @@ final class CourseCancellationIngressFence
             }
         }
         return self::withEditions($sif,$editions,static function()use($load,$rows,$editions,$web,$run){
-            if ($load()!==$rows) throw SifException::conflict('CUR010 original group roster changed');
-            foreach (array_unique($editions) as $edition) self::assertEditionNotCancelled($web,$edition);
+            $lease=ManualLinkedRuntime::fenceEnabled()?CrossChannelEnrollmentLease::acquire($web,array_map('intval',array_column($rows,'ID'))):null;
+            try {
+                if ($load()!==$rows) throw SifException::conflict('CUR010 original group roster changed');
+                foreach (array_unique($editions) as $edition) self::assertEditionNotCancelled($web,$edition);
+                $lease?->checkpoint();return $run();
+            } finally {self::releaseWeb($lease);}
+        });
+    }
+
+    /** Browser supplies only an anchor. Resolve its exact current payer family
+     * on the physical WEB reader, then recheck it under the edition and WEB
+     * locks. The canonical command must still verify the frozen fingerprints. */
+    public static function withAnchor(PDO $sif,PDO $web,int $anchor,callable $run):mixed
+    {
+        if(!ManualLinkedRuntime::fenceEnabled())return $run();
+        self::authority($web,ManualLinkedRuntime::schema('web'));
+        if($anchor<1||$anchor>2147483647||$web->inTransaction())throw SifException::conflict('Invalid manual anchor');
+        $read=static function()use($web,$anchor):array{
+            $rows=self::query($web,'SELECT ID, IDPAG, `ANY`, MES, CURS FROM inscripcions WHERE ID=? LIMIT 2',[$anchor])->fetchAll(PDO::FETCH_ASSOC);
+            if(count($rows)!==1||(string)$rows[0]['ID']!==(string)$anchor
+                ||!preg_match('/^[1-9][0-9]{0,9}$/D',(string)$rows[0]['IDPAG'])||(int)$rows[0]['IDPAG']>2147483647)
+                throw SifException::conflict('Manual anchor identity unavailable');
+            return $rows[0];
+        };
+        $before=$read();
+        return self::withIdpag($sif,$web,(int)$before['IDPAG'],static function()use($before,$read,$run){
+            if($read()!==$before)throw SifException::conflict('Manual anchor changed under lease');
             return $run();
         });
     }
@@ -137,19 +171,20 @@ final class CourseCancellationIngressFence
      * is permitted; X and cancelled editions remain reserved for CUR010.
      * The owner must bind these identities to its independent approval.
      * This is not the mass-cancellation alternative-course owner. */
-    public static function withStagedCourseChange(PDO $sif,PDO $web,int $origin,int $destination,callable $run):mixed
+    public static function withStagedCourseChange(PDO $sif,PDO $web,int $origin,int $destination,callable $run,bool $allowUsocM=false):mixed
     {
-        if (getenv('SIF_ENV')!=='development') return $run([]);
-        self::authority($web,'web_dev');
+        ManualLinkedRuntime::assertCoherentFence();
+        if (getenv('SIF_ENV')!=='development'&&!ManualLinkedRuntime::fenceEnabled()) return $run([]);
+        self::authority($web,ManualLinkedRuntime::schema('web'));
         if ($sif===$web || $web->inTransaction() || $origin<1 || $destination<1 || $origin===$destination)
             throw SifException::conflict('CUR010 invalid staged course change scope');
-        $load=static function()use($web,$origin,$destination):array {
+        $load=static function()use($web,$origin,$destination,$allowUsocM):array {
             $result=[];
             foreach ([$origin,$destination] as $id) {
                 $rows=self::query($web,'SELECT ID, IDPAG, `ANY`, MES, CURS, `INSC CURS` AS state FROM inscripcions WHERE ID=?',[$id])
                     ->fetchAll(PDO::FETCH_ASSOC);
                 if (count($rows)!==1 || (string)$rows[0]['ID']!==(string)$id
-                    || (int)$rows[0]['IDPAG']<1 || !in_array($rows[0]['state']??null,['0','1','C'],true))
+                    || (int)$rows[0]['IDPAG']<1 || !in_array($rows[0]['state']??null,$allowUsocM&&$id===$origin?['0','1','C','M']:['0','1','C'],true))
                     throw SifException::conflict('CUR010 staged course change identity unavailable');
                 $r=$rows[0];
                 $result[$id]=['idpag'=>(int)$r['IDPAG'],'edition'=>[(int)$r['ANY'],(string)$r['MES'],(string)$r['CURS']],
@@ -160,9 +195,12 @@ final class CourseCancellationIngressFence
         $scope=$load();
         $editions=array_column($scope,'scope');
         return self::withEditions($sif,$editions,static function()use($web,$load,$scope,$editions,$run) {
-            if ($load()!==$scope) throw SifException::conflict('CUR010 staged course change scope changed');
-            foreach(array_unique($editions) as $edition) self::assertEditionNotCancelled($web,$edition);
-            return $run($scope);
+            $lease=ManualLinkedRuntime::fenceEnabled()?CrossChannelEnrollmentLease::acquire($web,array_keys($scope)):null;
+            try {
+                if ($load()!==$scope) throw SifException::conflict('CUR010 staged course change scope changed');
+                foreach(array_unique($editions) as $edition) self::assertEditionNotCancelled($web,$edition);
+                $lease?->checkpoint();return $run($scope);
+            } finally {self::releaseWeb($lease);}
         });
     }
 
@@ -219,8 +257,9 @@ final class CourseCancellationIngressFence
      * No inference of payer, price, allocation or eligibility from the lock. */
     public static function withInvoiceDebt(PDO $sif,array $invoices,callable $connectWeb,callable $run):mixed
     {
-        if (getenv('SIF_ENV')!=='development') return $run(static fn()=>null);
-        self::authority($sif,'sif_dev');
+        ManualLinkedRuntime::assertCoherentFence();
+        if (getenv('SIF_ENV')!=='development'&&!ManualLinkedRuntime::fenceEnabled()) return $run(static fn()=>null);
+        self::authority($sif,ManualLinkedRuntime::schema('sif'));
         if ($sif->inTransaction() || $invoices===[] || count($invoices)>200)
             throw SifException::conflict('CUR010 invoice scope invalid');
         $keys=[];
@@ -247,7 +286,8 @@ final class CourseCancellationIngressFence
             $web=$connectWeb();
             if (!$web instanceof PDO || $web===$sif || $web->inTransaction())
                 throw SifException::unavailable('CUR010 invoice WEB authority unavailable');
-            self::authority($web,'web_dev');$members=$readMembers();
+            self::authority($web,ManualLinkedRuntime::schema('web'));
+            $members=$readMembers();
         }
         $verify=static function(PDO $tx)use($sif,$keys,$fiscal,$members,$readMembers):void {
             if ($tx!==$sif||!$tx->inTransaction()) throw SifException::conflict('CUR010 invoice verification requires original transaction');
@@ -260,9 +300,14 @@ final class CourseCancellationIngressFence
         };
         if($members===[]) return $run($verify);
         return self::withEditions($sif,array_column($members,'edition'),
-            static function()use($readMembers,$members,$run,$verify) {
-                if($readMembers()!==$members) throw SifException::conflict('CUR010 original invoice enrollment changed');
-                return $run($verify);
+            static function()use($web,$fiscal,$readMembers,$members,$run,$verify) {
+                $lease=ManualLinkedRuntime::fenceEnabled()?CrossChannelEnrollmentLease::acquire($web,$fiscal['ids']):null;
+                try {
+                    if($readMembers()!==$members) throw SifException::conflict('CUR010 original invoice enrollment changed');
+                    return $run(static function(PDO $tx)use($verify,$lease):void {
+                        $lease?->checkpoint();$verify($tx);$lease?->checkpoint();
+                    });
+                } finally {self::releaseWeb($lease);}
             });
     }
 
@@ -272,15 +317,67 @@ final class CourseCancellationIngressFence
      * treat historical ESTAT=0 as authority to reject already-issued debt. */
     public static function withExistingDebt(PDO $sif,PDO $web,int $id,int $idpag,callable $run):mixed
     {
-        if (getenv('SIF_ENV')!=='development') return $run();
-        self::authority($web,'web_dev');
+        ManualLinkedRuntime::assertCoherentFence();
+        if (getenv('SIF_ENV')!=='development'&&!ManualLinkedRuntime::fenceEnabled()) return $run();
+        self::authority($web,ManualLinkedRuntime::schema('web'));
         if ($sif===$web || $id<1 || $idpag<1 || $web->inTransaction())
             throw SifException::conflict('CUR010 existing debt scope invalid');
         $scope=self::membership($web,$id,$idpag,true);
         return self::withEditions($sif,[$scope],static function()use($web,$id,$idpag,$scope,$run) {
-            if (self::membership($web,$id,$idpag,true)!==$scope)
-                throw SifException::conflict('CUR010 existing debt enrollment edition changed');
-            return $run();
+            $lease=ManualLinkedRuntime::fenceEnabled()?CrossChannelEnrollmentLease::acquire($web,[$id]):null;
+            try {
+                if (self::membership($web,$id,$idpag,true)!==$scope)
+                    throw SifException::conflict('CUR010 existing debt enrollment edition changed');
+                $lease?->checkpoint();return $run();
+            } finally {self::releaseWeb($lease);}
+        });
+    }
+
+    /** Existing native lifecycle writer: derive the edition and IDPAG from
+     * the physical WEB row, never from browser course fields. Complete
+     * owner call runs inside the existing SIF edition and enrollment lock.
+     * With the DEV fence OFF keep the prior native behavior. */
+    public static function withCurrentEnrollment(PDO $sif,PDO $web,int $id,?int $expectedIdpag,callable $run):mixed
+    {
+        if (getenv('SIF_ENV')!=='development' || !ManualLinkedRuntime::fenceRequested()) return $run();
+        ManualLinkedRuntime::assertCoherentFence();
+        self::authority($web,ManualLinkedRuntime::schema('web'));
+        if ($sif===$web || $id<1 || $web->inTransaction()) throw SifException::conflict('CUR010 invalid native enrollment');
+        $rows=self::query($web,'SELECT ID,IDPAG,`ANY`,MES,CURS FROM inscripcions WHERE ID=? LIMIT 2',[$id])->fetchAll(PDO::FETCH_ASSOC);
+        $row=$rows[0]??null;
+        $idpag=(int)($row['IDPAG']??0);
+        if (count($rows)!==1 || (string)($row['ID']??'')!==(string)$id || $idpag<1
+            || (string)$idpag!==(string)$row['IDPAG'] || ($expectedIdpag!==null && $expectedIdpag!==$idpag))
+            throw SifException::conflict('CUR010 original native enrollment identity changed');
+        return self::withEnrollment($sif,$web,$id,$idpag,$row,$run);
+    }
+
+    /** Secretary validation can precede the assignment of IDPAG. Guard the
+     * exact enrollment and edition without inventing a receipt identifier.
+     * Enforce the identical edition and WEB lifecycle locks as paid writers. */
+    public static function withPendingEnrollment(PDO $sif,PDO $web,int $id,callable $run):mixed
+    {
+        if (getenv('SIF_ENV')!=='development' || !ManualLinkedRuntime::fenceRequested()) return $run();
+        ManualLinkedRuntime::assertCoherentFence();
+        self::authority($web,ManualLinkedRuntime::schema('web'));
+        if ($sif===$web || $id<1 || $web->inTransaction()) throw SifException::conflict('CUR010 invalid pending enrollment');
+        $read=static function()use($web,$id):array {
+            $rows=self::query($web,'SELECT ID,IDPAG,`ANY`,MES,CURS,`INSC CURS` AS state FROM inscripcions WHERE ID=? LIMIT 2',[$id])
+                ->fetchAll(PDO::FETCH_ASSOC);
+            if(count($rows)!==1 || (string)$rows[0]['ID']!==(string)$id || ($rows[0]['state']??null)==='X')
+                throw SifException::conflict('CUR010 pending enrollment identity changed');
+            return $rows[0];
+        };
+        $before=$read();
+        $scope=(string)$before['ANY'].':'.(string)$before['MES'].':'.(string)$before['CURS'];
+        return self::withEditions($sif,[$scope],static function()use($web,$id,$scope,$read,$before,$run){
+            $lease=ManualLinkedRuntime::fenceEnabled()?CrossChannelEnrollmentLease::acquire($web,[$id]):null;
+            try {
+                if($read()!==$before) throw SifException::conflict('CUR010 pending enrollment changed under lease');
+                self::assertEditionNotCancelled($web,$scope);
+                $lease?->checkpoint();
+                return $run();
+            } finally {self::releaseWeb($lease);}
         });
     }
 
@@ -288,18 +385,22 @@ final class CourseCancellationIngressFence
      * expected is from the trusted owner context (never request data). */
     public static function withEnrollment(PDO $sif,PDO $web,int $id,int $idpag,array $expected,callable $run,bool $allowWithdrawn=false):mixed
     {
-        if (getenv('SIF_ENV')!=='development') return $run();
+        ManualLinkedRuntime::assertCoherentFence();
+        if (getenv('SIF_ENV')!=='development'&&!ManualLinkedRuntime::fenceEnabled()) return $run();
         if ($sif===$web || $id<1 || $idpag<1) throw SifException::conflict('CUR010 original enrollment scope invalid');
-        self::authority($web,'web_dev');
+        self::authority($web,ManualLinkedRuntime::schema('web'));
         try {$scope=self::membership($web,$id,$idpag,$allowWithdrawn);}
         catch (\PDOException) {throw SifException::unavailable('CUR010 original enrollment lookup unavailable');}
         if ($scope!==(string)($expected['ANY']??'').':'.(string)($expected['MES']??'').':'.(string)($expected['CURS']??''))
             throw SifException::conflict('CUR010 original enrollment edition changed');
         return self::withEditions($sif,[$scope],static function()use($web,$id,$idpag,$scope,$run,$allowWithdrawn) {
-            if (self::membership($web,$id,$idpag,$allowWithdrawn)!==$scope)
-                throw SifException::conflict('CUR010 original enrollment edition changed');
-            self::assertEditionNotCancelled($web,$scope);
-            return $run();
+            $lease=ManualLinkedRuntime::fenceEnabled()?CrossChannelEnrollmentLease::acquire($web,[$id]):null;
+            try {
+                if (self::membership($web,$id,$idpag,$allowWithdrawn)!==$scope)
+                    throw SifException::conflict('CUR010 original enrollment edition changed');
+                self::assertEditionNotCancelled($web,$scope);
+                $lease?->checkpoint();return $run();
+            } finally {self::releaseWeb($lease);}
         });
     }
 }

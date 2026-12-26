@@ -103,7 +103,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_pagament_automatic.php",
-      "sha256": "ec03f8de2b6d6104a542c3d2fe84e696fc1e707fe72bd1e4d1c48f79d84b122e"
+      "sha256": "c930307216a4561ba224c12d1dadc091d88898d4328e283971f8b66e67bbf51d"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_grup_automatic.php",
@@ -151,7 +151,7 @@
     },
     {
       "path": "inc/TransitionalCourseLegacyGuard.php",
-      "sha256": "b2b9da8c97c262eb02bdcefb38b9544029dc59b14f19598bf52fe6f5eec3217a"
+      "sha256": "d6a7d520ecf6ab15ef840d79b11c7fbfd06f8297363a860a8f17308e6005bf87"
     },
     {
       "path": "inc/TallerLegacyReviewInbox.php",
@@ -399,7 +399,7 @@
     },
     {
       "path": "pagina_efectuar_pagament_regal_automatic.php",
-      "sha256": "087cfdfb05a87ce45d7fecea2ed20f3d26178a7ee6ecdd72419c0018e1baf80d"
+      "sha256": "e36609d1009b4782d2adeb8ab5bdc39f59791c901b58b4472979b5e88109adba"
     },
     {
       "path": "pagina_efectuar_pagament_regal_sif.php",
@@ -407,7 +407,7 @@
     },
     {
       "path": "pagina_efectuar_pagament_taller_automatic.php",
-      "sha256": "9e56963c51e361258f1ae9145143142a3d29f8fde5585def9b37e39ee99e2ec7"
+      "sha256": "f84f71f7d9c4091643cfd043f8623e76e1f8c7ddfd4d69472ac12c859477a11e"
     },
     {
       "path": "pagina_inscripcio_afiliats.php",
@@ -503,7 +503,7 @@
     },
     {
       "path": "realitzaPagamentRegalAutomatic.php",
-      "sha256": "ff6a7a1ce8e325c52662875032b822858234388c0b2b7b4e623185874a7d4641"
+      "sha256": "2391fcfe241974247e5cb36469abd2b40002524497689f12c5436feecaebd0b1"
     },
     {
       "path": "realitzaPagamentTallerAutomatic.php",
@@ -643,11 +643,11 @@
     },
     {
       "path": "ConnexioBBDD.php",
-      "sha256": "ef60ea5497d4384ce825eab3d526795cea1c2360b9dba0059cc25911b7af5c08"
+      "sha256": "55e1072e6a398d974b2c0f4d1e20bed69a93b12beafad0a12439dcd94b27b72b"
     },
     {
       "path": "ConnexioBBDD_PreparedStatment.php",
-      "sha256": "3b567ab117186f2a0dad03146e6aab0b5aaf00ee273fd6c71e3e7177a2c0ec85"
+      "sha256": "096abed89f1b71aab61d3f286048d57d654d9410450c92c9554e18a5f1f8c81c"
     },
     {
       "path": "CourseCheckoutPostGuard.php",
@@ -1483,7 +1483,7 @@
     },
     {
       "path": "inc/LegacyPaymentToken.php",
-      "sha256": "8d5c19ace91ef74d9d9e9b245f6d940b61069400b80696bb34346b938a5d1eb6"
+      "sha256": "9390e095eb6b86a27fb0fc68bbcb5567c9d8c069dced342de8b82ca5050918bc"
     },
     {
       "path": "inc/LegacyWebErrorLogger.php",
@@ -3932,6 +3932,14 @@
     {
       "path": "js1619773569/prisma-form-accessibility.js",
       "sha256": "e86e7c71b7a2986c05697e603efb11c0f3cc955c317326ba7d52c50df6d162b6"
+    },
+    {
+      "path": "inc/TransitionalDedicatedWebWriter.php",
+      "sha256": "335b0a2c0906a2c5c8124d02189c276aa4bfd64eb36d396414a64c242409e355"
+    },
+    {
+      "path": "inc/TransitionalLegacyWriterGuard.php",
+      "sha256": "cbf884ac434a79e5606c0653358f8275b8f342abda09316afce8c324f9f91d36"
     }
   ]
 }

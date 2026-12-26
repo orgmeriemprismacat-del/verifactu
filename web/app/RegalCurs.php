@@ -945,7 +945,7 @@ class RegalCurs{
       /* ############################### CONNEXIÓ A BD ######################### */
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-      $connexio = new ConnexioBBDDSTMT();
+      $connexio = new ConnexioBBDDSTMT('GIFT_RESERVATION');
       $connexio->connectarBD();
 
       /* ############################## KEY ENCRIPTACIÓ ######################## */

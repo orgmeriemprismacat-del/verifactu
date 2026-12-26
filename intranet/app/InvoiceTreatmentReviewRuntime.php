@@ -13,8 +13,8 @@ final class InvoiceTreatmentReviewRuntime
             'LegacyInvoiceMutationAuthorization.php', 'SifInternalApiClient.php',
             'InvoiceTreatmentContextProjection.php',
             'InvoiceTreatmentReview.php'] as $file) {
-            if (!is_file(dirname(__DIR__) . '/' . $file)) throw new RuntimeException('Read dependency missing', 503);
-            require_once dirname(__DIR__) . '/' . $file;
+            if (!is_file(__DIR__ . '/' . $file)) throw new RuntimeException('Read dependency missing', 503);
+            require_once __DIR__ . '/' . $file;
         }
         Uc001ReadChannelGate::assertReady('SIF_UC007_QUERY_ENABLED');
         if ($ajax) LegacyInvoiceMutationAuthorization::assertSameOrigin();

@@ -6,7 +6,8 @@ final class IntranetIdentityEnvironment
 {
     private const SOURCES = [
         'IntranetIdentityEnvironment.php', 'InvoiceReadDatabaseConnection.php',
-        'ConnexioWeb.php', 'ConnexioIntranet.php',
+        'IntranetMysqliConnection.php',
+        'ConnexioWeb.php', 'ConnexioIntranet.php', 'ConnexioGestio.php',
         'IntranetRuntimeEnvironment.php',
         'IntranetRbacAuthorization.php',
         'inc/comprovarSessio.php',
@@ -37,8 +38,8 @@ final class IntranetIdentityEnvironment
         }
         foreach ([
             'inc/comprovarSessio.php' => 'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
-            '../LegacyInvoiceReadContext.php' => 'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
-            '../SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
+            'LegacyInvoiceReadContext.php' => 'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
+            'SifInvoiceReadContext.php' => 'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
         ] as $path => $variable) {
             $pin = getenv($variable);
             $bytes = @file_get_contents(__DIR__ . '/' . $path);
@@ -60,7 +61,43 @@ final class IntranetIdentityEnvironment
     public static function configuration(string $prefix): array
     {
         self::assertPrepared();
-        return self::settings($prefix);
+        try {
+            $settings = self::settings($prefix);
+        } catch (RuntimeException $error) {
+            if ($prefix === 'SIF_LEGACY_HISTORY_DB') {
+                error_log($error->getMessage() === 'INTRA_GESTIO_PRE_DATABASE_NOT_CONFIRMED'
+                    ? 'INTRA_GESTIO_PRE_DATABASE_NOT_CONFIRMED' : 'INTRA_GESTIO_HISTORY_CONFIG_INVALID');
+            }
+            throw $error;
+        }
+        if ($prefix === 'SIF_LEGACY_HISTORY_DB') {
+            // PROD legacy WEB may still use the same physical gestio schema.
+            // That never licenses sharing its account with the historical reader.
+            foreach (['SIF_LEGACY_DB', 'SIF_LEGACY_INTRANET_DB', 'SIF_DB', 'WEB_DB',
+                'INTRA_LEGACY_WEB_DB', 'GESTIO_ADMIN_DB'] as $other) {
+                $user = getenv($other . '_USER');
+                $password = getenv($other . '_PASSWORD');
+                if ((is_string($user) && $user !== '' && strcasecmp($user, $settings['user']) === 0)
+                    || (is_string($password) && $password !== '' && hash_equals($password, $settings['password']))) {
+                    error_log('INTRA_GESTIO_HISTORY_CREDENTIALS_NOT_SEPARATE');
+                    throw new RuntimeException('INTRA_GESTIO_HISTORY_CREDENTIALS_NOT_SEPARATE', 503);
+                }
+            }
+        }
+        return $settings;
+    }
+
+    /** PRE physical historical schema must be independently confirmed by the operator. */
+    private static function preproductionHistoryDatabase(): string
+    {
+        $database = getenv('SIF_LEGACY_HISTORY_DB_PRE_DATABASE');
+        // Never allow PROD gestio, DEV/TEST, WEB, INTRA or SIF. An explicit
+        // PRE-bound gestio name is required; no guessed/default schema.
+        if (!is_string($database) || preg_match('/^gestio_(?:[a-z0-9]+_)*pre(?:_[a-z0-9]+)*$/D', $database) !== 1
+            || preg_match('/(?:^|_)(?:dev|test|prod|production)(?:_|$)/D', $database) === 1) {
+            throw new RuntimeException('INTRA_GESTIO_PRE_DATABASE_NOT_CONFIRMED', 503);
+        }
+        return $database;
     }
 
     private static function settings(string $prefix): array
@@ -71,6 +108,8 @@ final class IntranetIdentityEnvironment
             ['preproduction', 'SIF_LEGACY_INTRANET_DB'] => 'intra_pre',
             ['production', 'SIF_LEGACY_DB'] => 'gestio',
             ['production', 'SIF_LEGACY_INTRANET_DB'] => 'intranet_prisma',
+            ['preproduction', 'SIF_LEGACY_HISTORY_DB'] => self::preproductionHistoryDatabase(),
+            ['production', 'SIF_LEGACY_HISTORY_DB'] => 'gestio',
             default => throw new RuntimeException('Destinació d’identitat desconeguda', 503),
         };
         $dsn = (string) (getenv($prefix . '_DSN') ?: '');
@@ -89,8 +128,11 @@ final class IntranetIdentityEnvironment
         $port = $options['port'] ?? '3306';
         $user = (string) (getenv($prefix . '_USER') ?: '');
         $password = (string) (getenv($prefix . '_PASSWORD') ?: '');
-        if (($options['dbname'] ?? '') !== $database || $host === '' || str_contains($host, "\0")
-            || $user === '' || $password === '' || ($options['charset'] ?? 'utf8mb4') !== 'utf8mb4'
+        if (($options['dbname'] ?? '') !== $database || $host === '' || preg_match('/[\x00-\x1F\x7F]/', $host) !== 0
+            || str_starts_with(strtolower($host), 'p:')
+            || trim($user) === '' || trim($password) === ''
+            || preg_match('/[\x00-\x1F\x7F]/', $user . $password) !== 0
+            || ($options['charset'] ?? 'utf8mb4') !== 'utf8mb4'
             || !ctype_digit($port) || (int) $port < 1 || (int) $port > 65535) {
             throw new RuntimeException('Connexió d’identitat fora de la frontera d’entorn', 503);
         }

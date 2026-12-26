@@ -50,7 +50,7 @@ final class Uc002OrdinaryManualReceiptPostcommitRuntime
 
         try {
             $environment = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
-            if (!in_array($environment, ['development', 'test', 'preproduction'], true)
+            if ((!in_array($environment, ['development', 'test', 'preproduction'], true)&&!ManualLinkedRuntime::active(null,true))
                 || ($config['env'] ?? null) !== $environment
                 || $sif->inTransaction()
                 || ($receipt['ok'] ?? null) !== true

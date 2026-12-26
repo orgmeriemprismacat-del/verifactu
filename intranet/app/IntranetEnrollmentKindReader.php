@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/ConnexioWeb.php';
 
 /** Original inscription-kind modal, with academic/administrative data only. */
 final class IntranetEnrollmentKindReader
@@ -24,9 +25,9 @@ final class IntranetEnrollmentKindReader
         FROM inscripcions i INNER JOIN regal r ON r.USAT = i.ID
         WHERE i.ID = ? AND BINARY i.DNI = BINARY ? AND i.TIPUS_INSC IN (\'I\', \'R\') LIMIT 2';
 
-    private static function rows(LegacyConnexioWeb $db, string $sql, string $types, array $params): array
+    private static function rows(ConnexioWeb $db, string $sql, string $types, array $params): array
     {
-        $stmt = $db->prepare($sql);
+        $stmt = $db->prepareIndependent($sql);
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Consulta de la inscripció no disponible', 503);
         try {
             if (!$stmt->bind_param($types, ...$params) || !$stmt->execute() || !$stmt->store_result()) {
@@ -184,7 +185,7 @@ final class IntranetEnrollmentKindReader
 
     public static function read(int $id, string $dni, ?callable $giftEvidence = null, ?callable $familyEvidence = null): string
     {
-        $db = new LegacyConnexioWeb();
+        $db = new ConnexioWeb();
         $db->connectarBD();
         try {
             $roots = self::rows($db, self::ROOT_SQL, 'is', [$id, $dni]);

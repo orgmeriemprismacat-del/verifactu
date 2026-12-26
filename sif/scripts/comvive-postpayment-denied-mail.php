@@ -26,6 +26,10 @@ try {
     if (($config['env'] ?? null) !== getenv('SIF_ENV') || !$policy::environmentAllowed()) {
         throw new \RuntimeException('DENIED_MAIL_ENVIRONMENT_BLOCKED');
     }
+    if (getenv('SIF_ENV')==='production' && $policy::productionCommercialReady()) {
+        \Prisma\Sif\Service\TransitionalCronEnvironment::assertTransitional($config);
+        \Prisma\Sif\Service\TransitionalCronEnvironment::assertDatabases($config,true);
+    }
     $cutoff = trim((string) (getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: ''));
     if (!\Prisma\Sif\Service\CourseLegacyNoticePolicy::validCutoff($cutoff)) {
         $recorder::blocked($root, 'PAYMENT_DENIED_MAIL_QA', 'DENIED_CUTOFF_REQUIRED');
@@ -67,8 +71,11 @@ try {
     // Credentials are read from the existing, one-row active original WEB
     // payment profile. Never log or duplicate credentials in SIF settings.
     $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+    $commercialProduction = getenv('SIF_ENV') === 'production' && $policy::productionCommercialReady(true)
+        && in_array('CURS',$policy::types(false,true),true);
     $smtp = (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
-        ->resolve($web, (string)getenv('SIF_ENV'), getenv('SIF_ENV') === 'production');
+        ->resolve($web, (string)getenv('SIF_ENV'), getenv('SIF_ENV') === 'production' && !$commercialProduction,
+            false,false,$commercialProduction?'DENIED':null);
     $smtp['env'] = (string)getenv('SIF_ENV');
     $smtp['dev_test_recipient'] = $qa;
     $transport = new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);

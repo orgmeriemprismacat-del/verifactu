@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/inc/TransitionalLegacyWriterGuard.php';
 require_once __DIR__ . '/PrismaWebLayout.php';
 
 /**
@@ -46,10 +47,12 @@ class ConnexioBBDD {
 	*/
 	public function connectarBD()
 	{
+    TransitionalLegacyWriterGuard::assertWebConfig((string)$this->nomBD,(string)$this->servidor,(string)$this->nomUsuari);
     if(!$this->connexio=mysqli_connect($this->servidor,$this->nomUsuari,$this->password, $this->nomBD, $this->port))
     {
     	throw new Exception("No es pot connectar: " . mysqli_connect_error());
     }
+		TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
 		if (!mysqli_set_charset($this->connexio, "utf8mb4")) {
 			throw new RuntimeException("WEB_DB_CHARSET_UTF8MB4_FAILED");
 		}
@@ -62,6 +65,8 @@ class ConnexioBBDD {
 	*/
 	function consultarBD($sentenciaSQL)
 	{
+      TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
+      TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
     $this->consulta=mysqli_query($this->connexio,$sentenciaSQL);
 		$this->numRows = $this->consulta->num_rows;
   }
@@ -101,6 +106,8 @@ class ConnexioBBDD {
 	*/
 	function actualitzarRegistre($sentenciaSQL)
 	{
+      TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
+      TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
     if(!mysqli_query($this->connexio,$sentenciaSQL)) {
     	throw new Exception("Problema al actualitzar el registre: " . mysqli_error($this->connexio));
     }

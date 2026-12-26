@@ -11,6 +11,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\GroupInvoiceDiscountLineSplitter;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
+use Prisma\Sif\Service\InvoiceBeforePaymentPayloadBuilder;
 use Prisma\Sif\Service\SharedInstallmentFiscalLinkPolicy;
 
 final class InvoiceRepository
@@ -127,6 +128,8 @@ final class InvoiceRepository
             &&strtoupper((string)($r['source_type']??''))==='INSCRIPCIO'
             &&strtoupper((string)($r['relation_type']??'ORIGIN'))==='ORIGIN');
         if($enrollmentOrigins!==[])\Prisma\Sif\Service\SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$enrollmentOrigins);
+        $original=$payload['rectification']['original_invoice_uuid']??null;
+        if(is_string($original))\Prisma\Sif\Service\InvoicePaymentReservationGuard::assertAvailable($db,$original);
         $uuid = $this->uuidGenerator->generate();
         $year = (int) ($payload['year'] ?? date('Y'));
         $numVisible = FiscalInvoiceNumber::format((string) $payload['series'], $year, $seq);
@@ -156,6 +159,16 @@ final class InvoiceRepository
             $fiscalSnapshot,
             $issuedAt
         );
+        // Freeze the PDF presentation at issuance, not at asynchronous render time.
+        // Missing marker retains the historical QR-on contract and existing hashes.
+        if (!\Prisma\Sif\Service\FiscalRuntimeFlags::qrEnabled()) {
+            $recordPayload['fiscal_qr_enabled'] = false;
+        }
+        // Distinct immutable issuance provenance for transitional PDF delivery.
+        // This is not a classification of the backlog or an AEAT release authorization.
+        if (!\Prisma\Sif\Service\FiscalRuntimeFlags::aeatEnabled()) {
+            $recordPayload['aeat_send_enabled_at_issue'] = false;
+        }
         $hash = $this->hashCalculator->calculate($recordPayload, $previousHash);
         $jsonPayload = $this->encodePayload($recordPayload);
         $metadata = FiscalInvoiceMetadata::fromFrozenRecord($recordPayload);
@@ -205,7 +218,7 @@ final class InvoiceRepository
                 CAUSA_EXEMPCIO_NO_SUBJECTA, TOTAL, SOURCE_CHANNEL, CREATED_BY,
                 EMISSOR_NIF, EMISSOR_NOM, DESCRIPCIO_OPERACIO, SIF_CODE, SIF_VERSION,
                 PRODUCTOR_NIF, GENERATED_TIMEZONE
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, \'ISSUED\', \'PENDING\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'ISSUED\', \'PENDING\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
 
         $stmt->execute([
@@ -222,6 +235,8 @@ final class InvoiceRepository
                 ? null
                 : $fiscalSnapshot['invoice']['operation_date'] . ' 00:00:00',
             !empty($payload['emesa_abans_cobrament']) ? 1 : 0,
+            ($payload['uc004_invoice_before_payment'] ?? null) === 1
+                ? InvoiceBeforePaymentPayloadBuilder::electronicFlag($payload) : 0,
             isset($payload['payment']) ? 'PAID' : 'PENDING',
             $payload['billing']['name'],
             $payload['billing']['nif'],
@@ -264,6 +279,8 @@ final class InvoiceRepository
         );
 
         $lineIdsBySource = [];
+        $groupedOrigins = isset($payload['uc004_context']['line_schema'])
+            ? \Prisma\Sif\Service\GroupedUc004Coverage::validate($payload) : null;
         // Explicit NET manifest is opt-in for the new installment graph.
         // Never silently materialize every commercial line for its gross
         // positive fiscal total (or, worse, the whole invoice total).
@@ -316,6 +333,11 @@ final class InvoiceRepository
                 $lineIdsBySource[$sourceKey][] = $invoiceLineId;
             }
 
+            if ($groupedOrigins !== null) {
+                foreach (array_keys($groupedOrigins) as $memberId) {
+                    $lineIdsBySource['INSCRIPCIO|' . $memberId] = [$invoiceLineId];
+                }
+            }
             $uuidOperationLine = trim((string) ($line['uuid_operation_line'] ?? ''));
             if ($sharedLinks !== null) {
                 if (isset($sharedLinks[$index])) {
@@ -634,7 +656,7 @@ final class InvoiceRepository
             'relations' => $payload['relations'] ?? [],
             'fiscal_snapshot' => $fiscalSnapshot,
             'fiscal_snapshot_sha256' => (new PayloadIdempotencyValidator())->calculateHash($fiscalSnapshot),
-        ];
+        ] + (isset($payload['grouped_uc004_correction'])?['grouped_uc004_correction'=>$payload['grouped_uc004_correction']]:[]);
     }
 
     private function encodePayload(array $payload): string

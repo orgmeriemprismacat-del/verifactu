@@ -63,6 +63,24 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    // Manual invoice discovery needs FULL authorization, not a payment-table scan.
+    // No fiscal evidence, financial data, writes or feature activation here.
+    if (($payload['action'] ?? null) === 'manual_invoice_discovery_access') {
+        if (($config['env'] ?? null) !== 'development') {
+            throw SifException::forbidden('Manual invoice discovery is DEV only');
+        }
+        if (array_keys($payload) !== ['action']) {
+            throw SifException::validation('Invalid manual discovery authorization');
+        }
+        $queryConfig=$config['student_economics'] ?? [];
+        (new InternalStudentEconomicScopeResolver(
+            (array)($queryConfig['full_read_roles']??[]),
+            (array)($queryConfig['minimal_read_roles']??[])
+        ))->resolveFull($actor);
+        JsonResponse::send(['ok'=>true,'coverage'=>'MANUAL_INVOICE_DISCOVERY_ACCESS']);
+        return;
+    }
+
     // #2005: a deliberately narrow, DEV-only batch of positive evidence.
     // Reuse the same signed path, replay protection and server-side economic
     // role resolver. MINIMAL projections must not disclose payment methods.
@@ -167,11 +185,34 @@ try {
         return;
     }
 
+    if (($payload['action'] ?? null) === 'manual_invoice_specialists') {
+        if (($config['env'] ?? null) !== 'development') {
+            \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sifDb,$actor,'UC004',false);
+        }
+        $queryConfig=$config['student_economics']??[];
+        (new InternalStudentEconomicScopeResolver((array)($queryConfig['full_read_roles']??[]),
+            (array)($queryConfig['minimal_read_roles']??[])))->resolveFull($actor);
+        if(count($payload)!==2||!is_array($payload['candidates']??null))
+            throw SifException::validation('Invalid specialist search');
+        try {
+            $items=(new \Prisma\Sif\Repository\ManualInvoiceSpecialistReader())->read(
+                ConnectionFactory::makeLegacy($config),$sifDb,$payload['candidates']);
+        } catch (\InvalidArgumentException) {
+            throw SifException::validation('Invalid specialist search');
+        } catch (\Throwable $error) {
+            error_log('SIF_MANUAL_SPECIALIST_READ_FAIL class='.get_class($error));
+            JsonResponse::send(['ok'=>false,'error'=>'Specialist evidence requires review'],409);
+            return;
+        }
+        JsonResponse::send(['ok'=>true,'coverage'=>'MANUAL_INVOICE_SPECIALISTS','items'=>$items]);
+        return;
+    }
+
     // Manual invoice: original commercial evidence, never authority to
     // register a payment, assign funds or create a fiscal document.
     if (($payload['action'] ?? null) === 'manual_invoice_original_pricing') {
         if (($config['env'] ?? null) !== 'development') {
-            throw SifException::forbidden('Manual invoice pricing read is DEV only');
+            \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sifDb,$actor,'UC004',false);
         }
         $queryConfig=$config['student_economics']??[];
         (new InternalStudentEconomicScopeResolver(
@@ -200,7 +241,7 @@ try {
     // UC004 or UC023 HTTP cutover gate is opened by this action.
     if (($payload['action'] ?? null) === 'manual_linked_settlement_preview') {
         if (($config['env'] ?? null)!=='development'||getenv('SIF_ENV')!=='development') {
-            throw SifException::forbidden('Linked manual settlement preview is DEV only');
+            \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sifDb,$actor,'COLLECTION',false);
         }
         $queryConfig=$config['student_economics']??[];
         (new InternalStudentEconomicScopeResolver(
@@ -262,6 +303,13 @@ try {
         return;
     }
 
+    $documentsOnly=($payload['action']??null)==='selected_enrollment_documents';
+    if ($documentsOnly && (($config['env']??null)!=='development'
+        || array_diff(array_keys($payload),['action','id_insc','correlation_id'])!==[]
+        || !is_int($payload['id_insc']??null)||$payload['id_insc']<1||$payload['id_insc']>2147483647
+        || (isset($payload['correlation_id'])&&!is_string($payload['correlation_id'])))) {
+        throw SifException::validation('Invalid selected enrollment documents request');
+    }
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $idInsc = $payload['id_insc'] ?? null;
     if (!is_numeric($idInsc) || (int) $idInsc <= 0) {
@@ -301,7 +349,8 @@ try {
         $gateway->view(
             $actor,
             (int) $idInsc,
-            $correlationId === '' ? null : $correlationId
+            $correlationId === '' ? null : $correlationId,
+            $documentsOnly
         )
     );
 } catch (\Throwable $exception) {

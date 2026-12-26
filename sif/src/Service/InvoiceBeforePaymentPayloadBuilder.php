@@ -22,11 +22,31 @@ final class InvoiceBeforePaymentPayloadBuilder
         );
         $payload['emesa_abans_cobrament'] = 1;
         $payload['uc004_invoice_before_payment'] = 1;
+        // An absent or unchecked marker is the historical ordinary payload.
+        // Preserve its original hash; the checked marker is hashed, but does
+        // not change the selection's idempotency key.
+        if (self::electronicFlag($input) === 1) {
+            $payload['e_fact'] = 1;
+        } else {
+            unset($payload['e_fact']);
+        }
         $payload['relations'] = $this->originRelations($input);
         $payload = $this->applyUc004ExemptionClassification($payload);
         unset($payload['payment']);
+        if (isset($payload['uc004_context']['line_schema'])) GroupedUc004Coverage::validate($payload);
 
         return $payload;
+    }
+
+    public static function electronicFlag(array $input): int
+    {
+        if (!array_key_exists('e_fact', $input)) {
+            return 0;
+        }
+        if (!in_array($input['e_fact'], [0, 1], true)) {
+            throw SifException::validation('Invalid e_fact; expected integer 0 or 1');
+        }
+        return $input['e_fact'];
     }
 
     private function applyUc004ExemptionClassification(array $payload): array

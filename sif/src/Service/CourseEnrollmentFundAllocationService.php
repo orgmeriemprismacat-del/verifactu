@@ -128,7 +128,13 @@ final class CourseEnrollmentFundAllocationService
                 );
             }
 
-            $line = $this->movements->findInvoiceLineForInscription(
+            $groupedReplay=($invoiceResult['idempotency_reused']??false)===true&&GroupedUc004Coverage::isShared($db,$uuidFactura,true);
+            if($groupedReplay){
+                $line=GroupedUc004Coverage::readAll($db,$uuidFactura,true,true)[$idInsc]??null;
+                $existing=$this->movements->findExternalAllocationsForPayment($db,$uuidPayment,true);
+                $matches=array_filter($existing,static fn($r)=>$r['UUID_FACTURA']===$uuidFactura&&(int)$r['ID_INSC_DESTI']===$idInsc);
+                if(!$line||count($matches)!==1)throw SifException::conflict('Grouped replay lacks original member lot');
+            }else $line = $this->movements->findInvoiceLineForInscription(
                 $db,
                 $uuidFactura,
                 $idInsc
@@ -136,6 +142,12 @@ final class CourseEnrollmentFundAllocationService
             // A discounted invoice contains a gross enrollment line and
             // separate negative discount rows. Their NET sum, not the gross
             // enrollment row by itself, is what the confirmed receipt covers.
+            if (($line['SHARED_UC004']??false)===true) {
+                // Allocation is already persisted in this transaction. Reconcile
+                // the complete ledger after inserting/reusing the member lot.
+                if($this->cents($line['TOTAL'])<$expectedCents)
+                    throw SifException::conflict('Grouped receipt exceeds enrolled member capacity');
+            } else {
             $linesStmt = $db->prepare(
                 'SELECT ID, CONCEPTE, TOTAL, SOURCE_TYPE, SOURCE_ID, IMPORT_BASE, DESC_IMPORT
                  FROM factura_linia
@@ -202,6 +214,7 @@ final class CourseEnrollmentFundAllocationService
                 }
             }
 
+            }
             $movement = $this->movements->insertOrReuseExternalAllocation(
                 $db,
                 [
@@ -224,6 +237,10 @@ final class CourseEnrollmentFundAllocationService
                 ]
             );
 
+            if (($line['SHARED_UC004']??false)===true) {
+                $members=GroupedUc004Coverage::readAll($db,$uuidFactura,true,$groupedReplay);
+                GroupedUc004Coverage::paidByMember($db,$uuidFactura,$members,true);
+            }
             if ($ownsTransaction) {
                 $db->commit();
             }

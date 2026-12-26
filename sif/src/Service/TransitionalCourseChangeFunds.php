@@ -19,6 +19,40 @@ final class TransitionalCourseChangeFunds
 {
     public function __construct(private TransitionalEnrollmentFundTransferGuard $guard) {}
 
+    /** A scoped projection is UC071 only when its original operation anchor,
+     * immutable invoice-scope seal and business decision all agree. Other
+     * transfers continue through the existing FAC044 recovery owner.
+     * This reader never creates a movement or authorizes a transfer. */
+    public static function verifiedProjectionScope(PDO $db,array $moves):?array
+    {
+        if (getenv('SIF_ENV')!=='development'||!$db->inTransaction()) return null;
+        if ($moves===[]||count($moves)>256||count(array_unique($moves))!==count($moves))
+            throw new \DomainException('REVIEW: invalid UC071 projection movement set');
+        foreach ($moves as $uuid) if (!self::uuid($uuid))
+            throw new \DomainException('REVIEW: invalid UC071 projection movement');
+        $q=$db->prepare("SELECT IDEMPOTENCY_KEY FROM enrollment_fund_movement WHERE UUID_MOVEMENT IN ("
+            .implode(',',array_fill(0,count($moves),'?')).") AND IDEMPOTENCY_KEY LIKE 'cc2007:%' LIMIT 2 FOR UPDATE");
+        $q->execute($moves);$keys=$q->fetchAll(PDO::FETCH_COLUMN);
+        if ($keys===[]) return null;
+        if (count($keys)!==1||!preg_match('/^cc2007:[a-f0-9]{48}$/D',(string)$keys[0]))
+            throw new \DomainException('REVIEW: ambiguous UC071 projection anchor');
+        $key=$keys[0];
+        $verified=TransitionalEnrollmentFundTransferGuard::verifyDurableScopedBatchInTransaction($db,$key);
+        $actual=$verified['movement_uuids'];sort($actual,SORT_STRING);sort($moves,SORT_STRING);
+        if ($actual!==$moves) throw new \DomainException('REVIEW: UC071 scoped projection movement set differs');
+        $seal=TransitionalEnrollmentInvoiceScopeJournal::load($db,$key,true);
+        $body=$seal['manifest'];
+        $row=(new \Prisma\Sif\Repository\CourseChangeRepository(new \Prisma\Sif\Domain\UuidGenerator()))
+            ->findByIdempotencyKey($db,$key,true);
+        $decision=json_decode((string)($row['DECISION_JSON']??''),true,16,JSON_THROW_ON_ERROR);
+        if (($row['UUID_EVENT']??null)!==$body['decision_event_uuid']
+            ||($row['ECONOMIC_ACTION']??null)!=='TRANSITIONAL_FUNDS'
+            ||($decision['mode']??null)!=='TRANSITIONAL_2007'
+            ||($decision['approval_sha256']??null)!==$body['decision_sha256'])
+            throw new \DomainException('REVIEW: UC071 scoped projection event differs');
+        return $actual;
+    }
+
     /** Private orchestration contract: call only after durable event and PAY validation. */
     public static function ordinaryOwnershipPolicy(PDO $sif,PDO $web,int $origin,int $destination,array $a,\Closure $allChannelProof):\Closure
     {

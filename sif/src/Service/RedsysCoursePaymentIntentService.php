@@ -570,7 +570,9 @@ final class RedsysCoursePaymentIntentService
                 'source_id' => (int) $inscription['ID'],
                 'relation_type' => 'ORIGIN',
             ]], true);
-            if ($preissuedClaims !== []) {
+            if ($preissuedClaims !== [] && $priorInvoiceUuid===null) {
+                if(($preflightPlan['new_invoice_amount']??null)!==$requested||($preflightPlan['invoice_allocations']??null)!==[])throw SifException::conflict('Residual receipt must issue exactly the uncovered amount');
+            } elseif ($preissuedClaims !== []) {
                 $claimedUuid = strtolower(trim((string) ($preissuedClaims[0]['UUID_FACTURA'] ?? '')));
                 $allocations = $preflightPlan['invoice_allocations'] ?? [];
                 if (count($preissuedClaims) !== 1
@@ -875,6 +877,7 @@ final class RedsysCoursePaymentIntentService
         }
         if ($feeAnchor!==null) $allocated=TransitionalCourseChangeCollectionEvidence::invoicePaid(
             $courseChange,$uuid,$allocated,$total);
+        if($courseChange===null&&$allocated===$total&&$requestedCents>0&&PartialInvoiceLinkRemainder::forClaim($db,$sourceId,$requestedCents)!==null)return;
         if ($requestedCents <= 0 || $allocated < 0 || $allocated >= $total
             || $requestedCents > $total - $allocated) {
             throw SifException::conflict('Requested Redsys amount exceeds preissued invoice pending balance');

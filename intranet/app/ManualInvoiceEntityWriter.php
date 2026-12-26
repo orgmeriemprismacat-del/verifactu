@@ -9,7 +9,7 @@ require_once __DIR__ . '/ManualInvoiceEntitySnapshot.php';
  */
 final class ManualInvoiceEntityWriter
 {
-    public function save(PDO $db, array $input, string $actorId): array
+    public function save(PDO $db, array $input, string $actorId, bool $contactOnly = false): array
     {
         if (getenv('SIF_ENV') !== 'development'
             || getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') !== '1') {
@@ -27,13 +27,21 @@ final class ManualInvoiceEntityWriter
         }
         $action=$input['action']??null;
         $commandId=$input['command_id']??null;
-        if (!in_array($action,['CREATE_ENTITY','UPDATE_ENTITY'],true)
+        if (!in_array($action,['CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT'],true)
             || !is_string($commandId)
             || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/iD',$commandId)!==1) {
             throw new InvalidArgumentException('Comanda d’entitat no identificada',422);
         }
         $commandId=strtolower($commandId);
-        $normalized=ManualInvoiceEntitySnapshot::input([
+        if ($contactOnly && ($action !== 'UPDATE_ENTITY' || $input['billing'] !== [] || !is_array($input['contact']))) {
+            throw new InvalidArgumentException('Edició exclusiva del contacte no vàlida',422);
+        }
+        $adding=$action==='ADD_ENTITY_CONTACT';
+        if($adding && ($contactOnly||$input['billing']!==[]||!is_array($input['contact']))) {
+            throw new InvalidArgumentException('Alta de responsable no vàlida',422);
+        }
+        $operation=$adding?'ADD':($action==='CREATE_ENTITY'?'CREATE':'UPDATE');
+        $normalized=($contactOnly||$adding) ? ['billing'=>[], 'contact'=>ManualInvoiceEntitySnapshot::contact($input['contact'])] : ManualInvoiceEntitySnapshot::input([
             'billing'=>$input['billing'],'contact'=>$input['contact']
         ]);
         $id=$input['entity_id'];
@@ -50,8 +58,8 @@ final class ManualInvoiceEntityWriter
             $action,$id,$expected,$normalized
         ],JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
-        // The advisory lock serializes THIS writer's group-ID allocation and
-        // NIF duplicate tests; legacy writers must be disabled/checked on cutover.
+        // Serialize contact-group allocation; CIF is shared by legitimate centres.
+        // Legacy writers must be disabled/checked on cutover.
         $lock=$db->query("SELECT GET_LOCK('prisma_intra_manual_entity_writer',10)")->fetchColumn();
         if ((int)$lock!==1) throw new RuntimeException('Entitats ocupades: torna-ho a provar',503);
         $attemptCommit=false;
@@ -60,14 +68,14 @@ final class ManualInvoiceEntityWriter
                 throw new RuntimeException('Transacció d’entitats no disponible',503);
             }
             $priorStmt=$db->prepare(
-                'SELECT OPERATION, ENTITY_ID, INPUT_SHA256, RESULT_SHA256, ACTOR_ID '
+                'SELECT OPERATION, ENTITY_ID, INPUT_SHA256, PREVIOUS_SHA256, RESULT_SHA256, ACTOR_ID '
                 . 'FROM intra_manual_invoice_entity_audit WHERE COMMAND_ID=? FOR UPDATE'
             );
             $priorStmt->execute([$commandId]);
             $previous=$priorStmt->fetch(PDO::FETCH_ASSOC);
             if (is_array($previous)) {
                 if (!hash_equals($previous['INPUT_SHA256'],$digest)
-                    || $previous['OPERATION']!==($action==='CREATE_ENTITY'?'CREATE':'UPDATE')
+                    || $previous['OPERATION']!==$operation
                     || $previous['ACTOR_ID']!==$actorId) {
                     throw new RuntimeException('Identificador reutilitzat amb dades diferents',409);
                 }
@@ -79,6 +87,7 @@ final class ManualInvoiceEntityWriter
                 )) {
                     throw new RuntimeException('La comanda original existeix, però la fitxa ha canviat: recarrega-la',409);
                 }
+                $contactHash=$adding?$this->assertAddedContact($db,(int)$previous['ENTITY_ID'],$previous):null;
                 $db->commit();
                 return [
                     'status'=>'ENTITY_REUSED',
@@ -86,26 +95,72 @@ final class ManualInvoiceEntityWriter
                     'revision'=>$previous['RESULT_SHA256'],
                     'command_id'=>$commandId,
                     'idempotency_reused'=>true,
-                ];
+                ]+($contactHash!==null?['contact_hash'=>$contactHash]:[]);
             }
             $billing=$normalized['billing'];$contact=$normalized['contact'];
-            $this->assertNifAvailable($db,$billing['nif'],$id);
             $previousSha=null;
-            if ($action==='UPDATE_ENTITY') {
+            if ($adding) {
+                $previousState=$this->readState($db,$id,true);
+                if($previousState===null||!hash_equals($expected,$previousState['revision']))
+                    throw new RuntimeException('La fitxa ha canviat; torna-la a carregar.',409);
+                $previousSha=$previousState['revision'];
+                $billing=$previousState['billing'];
+                if(($previousState['contact']['email']??null)===$contact['email'])
+                    throw new RuntimeException('Aquest correu ja correspon al responsable principal.',409);
+                // Contacts are entity-local; never append into the historic ID_RESP chain.
+                $q=$db->prepare('SELECT NOM,COGNOMS,CORREU FROM intra_manual_invoice_entity_contact '
+                    .'WHERE ID_ENTITAT=? AND CORREU=? LIMIT 2 FOR UPDATE');
+                $q->execute([$id,$contact['email']]);
+                $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+                if(count($rows)>1)throw new RuntimeException('Responsable ambigu',409);
+                if($rows!==[]){
+                    $c=$rows[0];
+                    if(['name'=>$c['NOM'],'surname'=>$c['COGNOMS'],'email'=>$c['CORREU']]!==$contact)
+                        throw new RuntimeException('Aquest correu ja està desat amb altres dades.',409);
+                } else {
+                    $count=$db->prepare('SELECT COUNT(*) FROM intra_manual_invoice_entity_contact WHERE ID_ENTITAT=?');
+                    $count->execute([$id]);
+                    if((int)$count->fetchColumn()>=50)throw new RuntimeException('Límit de responsables assolit.',409);
+                    $insert=$db->prepare('INSERT INTO intra_manual_invoice_entity_contact '
+                        .'(ID_ENTITAT,NOM,COGNOMS,CORREU,CREATED_BY) VALUES (?,?,?,?,?)');
+                    $insert->execute([$id,$contact['name'],$contact['surname'],$contact['email'],$actorId]);
+                    if($insert->rowCount()!==1)throw new RuntimeException('No s’ha desat el responsable',503);
+                }
+            } elseif ($action==='UPDATE_ENTITY') {
                 $previousState=$this->readState($db,$id,true);
                 if ($previousState===null || !hash_equals($expected,$previousState['revision'])) {
                     throw new RuntimeException('La fitxa ha canviat; torna a carregar-la abans de desar',409);
                 }
                 $previousSha=$previousState['revision'];
                 $group=$previousState['contact_group'];
-                $stmt=$db->prepare(
-                    'UPDATE entitats SET RAO=?, CIF=?, ADRECA=?, CP=?, POBLACIO=? WHERE ID=?'
-                );
-                $stmt->execute([
-                    $billing['name'],$billing['nif'],$billing['address'],
-                    $billing['cp'],$billing['city'],$id
-                ]);
+                if ($contactOnly) {
+                    // Preserve all fiscal fields and extensions, even an incomplete legacy card.
+                    $billing=$previousState['billing'];
+                    $owners=$db->prepare('SELECT ID FROM entitats WHERE ID_RESP=? LIMIT 2 FOR UPDATE');
+                    $owners->execute([$group]);
+                    $ids=$owners->fetchAll(PDO::FETCH_COLUMN);
+                    if (count($ids)!==1 || (int)$ids[0]!==$id) {
+                        throw new RuntimeException('Responsable compartit entre entitats: revisió manual necessària',409);
+                    }
+                } else {
+                    $stmt=$db->prepare(
+                        'UPDATE entitats SET RAO=?, CIF=?, ADRECA=?, CP=?, POBLACIO=? WHERE ID=?'
+                    );
+                    $stmt->execute([
+                        $billing['name'],$billing['nif'],$billing['address'],
+                        $billing['cp'],$billing['city'],$id
+                    ]);
+                }
                 if ($previousState['contact']!==$contact) {
+                    // Preserve main's shared-contact protection for the full entity editor.
+                    // UC004 already validates ownership in the contact-only branch above.
+                    if (!$contactOnly) {
+                        $owners=$db->prepare('SELECT ID FROM entitats WHERE ID_RESP=? LIMIT 2 FOR UPDATE');
+                        $owners->execute([$group]);
+                        if (count($owners->fetchAll(PDO::FETCH_COLUMN))!==1) {
+                            throw new RuntimeException('Responsable compartit entre centres: cal revisar-lo abans de modificar-lo',409);
+                        }
+                    }
                     if ($previousState['active_contact_id']!==null) {
                         $close=$db->prepare(
                             'UPDATE entitats_resp SET DATAF=CURRENT_TIMESTAMP - INTERVAL 1 SECOND '
@@ -133,6 +188,7 @@ final class ManualInvoiceEntityWriter
                 if ($id<1) throw new RuntimeException('Identificador de nova entitat no generat',503);
                 $this->insertContact($db,$group,$contact);
             }
+            if (!$contactOnly&&!$adding) {
             $extension=$db->prepare(
                 'INSERT INTO intra_manual_invoice_entity_fiscal '
                 . '(ID_ENTITAT,PROVINCIA,PAIS,IDENT_TIPUS,IDENT_PAIS) '
@@ -143,9 +199,11 @@ final class ManualInvoiceEntityWriter
             $extension->execute([
                 $id,$billing['province'],$billing['country'],$billing['id_type']
             ]);
+            }
             $saved=$this->readState($db,$id,true);
             if ($saved===null || $saved['billing']!==$billing
-                || $saved['contact']!==$contact) {
+                || (!$adding&&$saved['contact']!==$contact)
+                || ($adding&&$saved['revision']!==$previousSha)) {
                 throw new RuntimeException('Persistència d’entitat inconsistent',409);
             }
             $audit=$db->prepare(
@@ -154,16 +212,16 @@ final class ManualInvoiceEntityWriter
                 . 'RESULT_SHA256,ACTOR_ID) VALUES (?,?,?,?,?,?,?)'
             );
             $audit->execute([
-                $commandId,$action==='CREATE_ENTITY'?'CREATE':'UPDATE',
+                $commandId,$operation,
                 $id,$digest,$previousSha,$saved['revision'],$actorId
             ]);
             $attemptCommit=true;
             if (!$db->commit()) throw new RuntimeException('ACK COMMIT incert',503);
             return [
-                'status'=>$action==='CREATE_ENTITY'?'ENTITY_CREATED':'ENTITY_UPDATED',
+                'status'=>$adding?'ENTITY_CONTACT_ADDED':($action==='CREATE_ENTITY'?'ENTITY_CREATED':'ENTITY_UPDATED'),
                 'entity_id'=>$id,'revision'=>$saved['revision'],
                 'command_id'=>$commandId,'idempotency_reused'=>false,
-            ];
+            ]+($adding?['contact_hash'=>ManualInvoiceEntitySnapshot::contactHash($contact)]:[]);
         } catch (Throwable $error) {
             try {if($db->inTransaction())$db->rollBack();} catch(Throwable){}
             if ($attemptCommit) {
@@ -192,7 +250,7 @@ final class ManualInvoiceEntityWriter
             throw new InvalidArgumentException('Referència d’entitat invàlida',422);
         }
         $stmt=$db->prepare(
-            'SELECT ENTITY_ID,RESULT_SHA256,ACTOR_ID FROM intra_manual_invoice_entity_audit'
+            'SELECT OPERATION,INPUT_SHA256,PREVIOUS_SHA256,ENTITY_ID,RESULT_SHA256,ACTOR_ID FROM intra_manual_invoice_entity_audit'
             . ' WHERE COMMAND_ID=? LIMIT 2'
         );
         if (!$stmt instanceof PDOStatement || !$stmt->execute([strtolower($commandId)])) {
@@ -219,7 +277,28 @@ final class ManualInvoiceEntityWriter
                 'La fitxa ha canviat després de la comanda; cal revisió humana',409
             );
         }
-        return ['entity_id'=>$entityId,'revision'=>$revision];
+        $contactHash=($row['OPERATION']??null)==='ADD'?$this->assertAddedContact($db,$entityId,$row):null;
+        return ['entity_id'=>$entityId,'revision'=>$revision]+($contactHash!==null?['contact_hash'=>$contactHash]:[]);
+    }
+
+    /** The append-only contact itself must still match the original audit digest. */
+    private function assertAddedContact(PDO $db,int $id,array $audit):string
+    {
+        $q=$db->prepare('SELECT NOM,COGNOMS,CORREU FROM intra_manual_invoice_entity_contact WHERE ID_ENTITAT=? LIMIT 51');
+        $q->execute([$id]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        $matches=0;$contactHash='';
+        if(count($rows)>50||!is_string($audit['PREVIOUS_SHA256']??null)||!is_string($audit['INPUT_SHA256']??null))
+            throw new RuntimeException('Auditoria del responsable incompleta',409);
+        foreach($rows as $row){
+            $normalized=['billing'=>[],'contact'=>[
+                'name'=>$row['NOM'],'surname'=>$row['COGNOMS'],'email'=>$row['CORREU']
+            ]];
+            $hash=hash('sha256',json_encode(['ADD_ENTITY_CONTACT',$id,$audit['PREVIOUS_SHA256'],$normalized],
+                JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+            if(hash_equals($audit['INPUT_SHA256'],$hash)){$matches++;$contactHash=ManualInvoiceEntitySnapshot::contactHash($normalized['contact']);}
+        }
+        if($matches!==1)throw new RuntimeException('El responsable de la comanda original no consta de manera inequívoca',409);
+        return $contactHash;
     }
 
     public function readState(PDO $db,int $id,bool $lock=false): ?array
@@ -262,15 +341,6 @@ final class ManualInvoiceEntityWriter
         return ['entity_id'=>$id,'contact_group'=>$group,
             'active_contact_id'=>$activeId,'active_contact_from'=>$from,
             'billing'=>$billing,'contact'=>$contact,'revision'=>$revision];
-    }
-
-    private function assertNifAvailable(PDO $db,string $nif,?int $allowedId): void
-    {
-        $stmt=$db->prepare('SELECT ID FROM entitats WHERE UPPER(CIF)=? LIMIT 3 FOR UPDATE');
-        $stmt->execute([$nif]);$ids=$stmt->fetchAll(PDO::FETCH_COLUMN);
-        if(count($ids)>2)throw new RuntimeException('CIF duplicat al catàleg',409);
-        foreach($ids as $id)if((int)$id!==$allowedId)
-            throw new RuntimeException('Ja existeix una entitat amb aquest CIF',409);
     }
 
     private function reserveNewContactGroup(PDO $db): int

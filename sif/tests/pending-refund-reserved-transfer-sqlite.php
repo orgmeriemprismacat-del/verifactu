@@ -34,6 +34,11 @@ final class ReservedTransferFixture extends PDO {
         if ($this->mysqlMetadata && $attribute===PDO::ATTR_PERSISTENT) return false;
         return parent::getAttribute($attribute);
     }
+    public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false {
+        // This fixture deliberately omits optional historical fiscal views.
+        if (str_starts_with($query,'SELECT TABLE_NAME FROM information_schema.')) $query='SELECT NULL WHERE 0';
+        return $fetchMode===null?parent::query($query):parent::query($query,$fetchMode,...$fetchModeArgs);
+    }
     public function prepare(string $sql,array $options=[]):PDOStatement|false {
         if ($this->mysqlMetadata && str_contains($sql,'information_schema.TABLES'))
             $sql="SELECT 'InnoDB' AS ENGINE";
@@ -233,6 +238,10 @@ reject(fn()=>$recover($identity,$gate));
 check($balances()===['35.00','0.00'] && $ackCount()===0 && $db->locksEmpty());
 $web->exec("UPDATE inscripcions SET PAGAMENT='100.00' WHERE ID=42");
 // Gate ON refuses a one-shot owner on the original pending operation.
+putenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED=1');
+putenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1');
+putenv('SIF_AEAT_ENABLED=0');
+putenv('SIF_FISCAL_QR_ENABLED=0');
 putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=1');
 $ordinaryCalls=0;
 $ordinary=static function(Closure $checkpoint)use(&$ordinaryCalls):array {

@@ -1,0 +1,10 @@
+# DEC-INTRA-FAC044-EXEMPLES-SQL-2026-12-25-01 — Persistència SQL de la mostra DEV
+
+**SUPERADA PER [DEC-INTRA-FAC044-SIF-DEV-2026-12-25-01](DEC-INTRA-FAC044-SIF-DEV-2026-12-25-01.md)**: Meriem demana eliminar la vista alternativa i les taules QA d'intra_dev; només ruta FAC044 i taules reals SIF DEV. Històric conservat.
+
+**25/12/2026 · Meriem demana explícitament els SQL per crear els expedients ficticis relacionats i adaptar la mateixa pantalla de gestió.** Supera exclusivament la font en memòria de [DEC-INTRA-FAC044-EXEMPLES-DEV-2026-12-25-01](DEC-INTRA-FAC044-EXEMPLES-DEV-2026-12-25-01.md). La resta de garanties es mantenen.
+
+- Es creen set taules SQL relacionades `intra_dev.fac044_qa_*`: casos, lots, esdeveniments, documents, cobraments, retorns i traspassos de prova. FK ON DELETE CASCADE només entre taules de prova; 17 casos, 108 registres relacionats; identificadors no UUID i no matrícules reals. Càrrega/verificació/neteja a [intranet/database/dev-fixtures/fac044](../../intranet/database/dev-fixtures/fac044/README.md).
+- No s'insereixen falsos assentaments ni es manipulen `pending_refund_case`, `pending_refund_settlement`, els journals UC028, ACK WEB, `payment_transaction`, factures, Redsys o outbox. FAC044 valida comprovants reals; forçar ACK per visualitzar Completades seria una dada econòmica inconsistent. Per això es decideix tècnicament aïllar els registres de prova i llegir-los amb el connector de només lectura INTRA de DEV (no cal nou accés a SIF).
+- Mateixa ruta i UI, selecció explícita **Expedients de prova (SQL)**. Sense barrejar totals amb expedients reals, no s'activa cap flag. La guarda POST, HMAC/CSRF, CSP i la guarda JS existents continuen intactes; els formularis de prova no produeixen cap efecte. Es conserva el gate de lectura existent i ACL real.
+- No s'ha executat SQL ni desplegat FTP a DEV; pendent que Meriem executi 01, verifiqui amb 02 i pugi fitxers. Proves offline: parseig dels SQL, reconstrucció dels 17 casos i relacions, validació dels filtres i imports, negatives de frontera/JS, lint PHP WASM PASS; no equival a MySQL o QA HTTP.

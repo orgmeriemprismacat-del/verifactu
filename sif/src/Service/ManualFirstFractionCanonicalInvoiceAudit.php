@@ -32,6 +32,7 @@ final class ManualFirstFractionCanonicalInvoiceAudit
             'development' => 'DEVELOPMENT',
             'test' => 'TEST',
             'preproduction' => 'PREPRODUCTION',
+            'production' => (ManualLinkedRuntime::active('UC023',true)||ManualLinkedRuntime::active('LATER',true)) ? 'PRODUCTION' : throw SifException::unavailable('Production workspace context required'),
             default => throw SifException::unavailable('UC023 audit environment is not authorized'),
         };
         $now = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))

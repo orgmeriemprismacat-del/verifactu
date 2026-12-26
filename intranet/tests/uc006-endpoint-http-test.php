@@ -2,10 +2,10 @@
 declare(strict_types=1);
 // Actual endpoint, workflow and origin/CSRF checks, with synthetic session/SIF/WEB.
 $root=dirname(__DIR__);$tmp=sys_get_temp_dir().'/uc006-http-'.bin2hex(random_bytes(6));
-mkdir($tmp.'/ajax/alumnes',0700,true);
-foreach(['EnrollmentCancellationEndpoint.php','EnrollmentCancellationWorkflow.php','LegacyInvoiceMutationAuthorization.php','SifAuthenticatedActor.php'] as $f)copy($root.'/'.$f,$tmp.'/'.$f);
-foreach(['sifBaixa.php','confirmacioBaixaSif_DonarBaixa.php'] as $f)copy($root.'/ajax/alumnes/'.$f,$tmp.'/ajax/alumnes/'.$f);
-file_put_contents($tmp.'/LegacyInvoiceReadContext.php', <<<'STUB'
+mkdir($tmp.'/app/ajax/alumnes',0700,true);
+foreach(['EnrollmentCancellationEndpoint.php','EnrollmentCancellationWorkflow.php','LegacyInvoiceMutationAuthorization.php','SifAuthenticatedActor.php'] as $f)copy($root.'/app/'.$f,$tmp.'/app/'.$f);
+foreach(['sifBaixa.php','confirmacioBaixaSif_DonarBaixa.php'] as $f)copy($root.'/app/ajax/alumnes/'.$f,$tmp.'/app/ajax/alumnes/'.$f);
+file_put_contents($tmp.'/app/LegacyInvoiceReadContext.php', <<<'STUB'
 <?php
 class LegacyInvoiceReadContext {
  public static function open(string $p):array {
@@ -19,7 +19,7 @@ class LegacyInvoiceReadContext {
  public static function persist($u,$i):void{}
 }
 STUB);
-file_put_contents($tmp.'/EnrollmentCancellationRuntime.php', <<<'STUB'
+file_put_contents($tmp.'/app/EnrollmentCancellationRuntime.php', <<<'STUB'
 <?php
 class EnrollmentCancellationRuntime {
  public static function academic():object{return new class {
@@ -28,7 +28,7 @@ class EnrollmentCancellationRuntime {
  };}
 }
 STUB);
-file_put_contents($tmp.'/SifInternalApiClient.php', <<<'STUB'
+file_put_contents($tmp.'/app/SifInternalApiClient.php', <<<'STUB'
 <?php
 class SifInternalApiClient {
  public function manageEnrollmentCancellation(string $a,array $r,array $p):array {
@@ -45,14 +45,14 @@ class SifInternalApiClient {
  }
 }
 STUB);
-file_put_contents($tmp.'/login.php', <<<'STUB'
+file_put_contents($tmp.'/app/login.php', <<<'STUB'
 <?php
 session_start();$_SESSION=['auth'=>true,'edit'=>($_GET['edit']??'1')==='1','csrf_alumnes_lifecycle'=>str_repeat('a',64)];
 header('Content-Type: application/json');echo '{"ok":true}';
 STUB);
 $s=stream_socket_server('tcp://127.0.0.1:0');$address=stream_socket_get_name($s,false);fclose($s);
 $env=array_merge(getenv(),['SIF_ENROLLMENT_CANCELLATION_UI_ENABLED'=>'1','INTRANET_ALLOWED_ORIGINS'=>'http://'.$address]);
-$process=proc_open([PHP_BINARY,'-d','session.save_path='.$tmp,'-S',$address,'-t',$tmp],[0=>['pipe','r'],1=>['file',$tmp.'/server.log','a'],2=>['file',$tmp.'/server.log','a']],$pipes,null,$env);
+$process=proc_open([PHP_BINARY,'-d','session.save_path='.$tmp,'-S',$address,'-t',$tmp.'/app'],[0=>['pipe','r'],1=>['file',$tmp.'/server.log','a'],2=>['file',$tmp.'/server.log','a']],$pipes,null,$env);
 if(!is_resource($process))throw new RuntimeException('Server unavailable');fclose($pipes[0]);$pass=0;
 try {
  $ready=false;

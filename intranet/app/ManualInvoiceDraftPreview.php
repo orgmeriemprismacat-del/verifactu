@@ -26,12 +26,6 @@ final class ManualInvoiceDraftPreview
         $operation = self::operation($draft['operation']);
         $receipt = self::receipt($draft['receipt']);
         $contact = self::contact($draft['contact']);
-        if ($operation['kind']==='INDEPENDENT' && $receipt['mode']==='NONE'
-            && (!$operation['completed'] || $operation['date']==='')) {
-            throw new InvalidArgumentException(
-                'Per emetre la factura pendent cal acreditar que el servei ja s’ha realitzat i la seva data',422
-            );
-        }
         $entityId = $draft['entity_id'] ?? null;
         if ($entityId !== null
             && (!is_int($entityId) || $entityId < 1 || $entityId > 2147483647)) {
@@ -126,6 +120,9 @@ final class ManualInvoiceDraftPreview
             'Aquesta és una previsualització d’Intranet, no un document fiscal ni una factura emesa.',
             'Els imports, el destinatari, la cobertura i el pagament encara s’han de verificar al SIF.',
         ];
+        if ($operation['kind']==='INDEPENDENT' && $receipt['mode']==='NONE' && !$operation['completed']) {
+            $warnings[] = 'Esborrany sense cobrament ni servei confirmat. L’emissió fiscal independent continua condicionada a la política SIF vigent.';
+        }
         if (!$homogeneous) {
             $warnings[] = 'Diferents règims fiscals: cal validació del desglossament abans de l’emissió.';
         }
@@ -223,7 +220,7 @@ final class ManualInvoiceDraftPreview
 
     private static function receipt(array $raw): array
     {
-        if (array_diff(array_keys($raw), ['mode', 'bank', 'reference', 'date', 'amount']) !== []) {
+        if (array_diff(array_keys($raw), ['mode', 'bank', 'reference', 'date', 'amount', 'notes']) !== []) {
             throw new InvalidArgumentException('Cobrament no vàlid', 422);
         }
         $mode = $raw['mode'] ?? null;
@@ -234,6 +231,10 @@ final class ManualInvoiceDraftPreview
         $reference = self::field($raw, 'reference', 120, $mode === 'NONE');
         $date = self::field($raw, 'date', 10, $mode !== 'BANK_DECLARED');
         $amount = self::field($raw, 'amount', 20, $mode !== 'BANK_DECLARED');
+        $notes=self::field($raw,'notes',500,true,true);
+        if ($mode!=='BANK_DECLARED' && $notes!=='') {
+            throw new InvalidArgumentException('Les observacions només corresponen a un cobrament nou.',422);
+        }
         if ($mode === 'BANK_DECLARED') {
             if (!in_array($bank, ['BBVA','CAIXA'], true)
                 || !self::validDate($date) || self::money($amount, false) < 1) {
@@ -249,6 +250,7 @@ final class ManualInvoiceDraftPreview
         return [
             'mode' => $mode, 'bank' => $bank, 'reference' => $reference,
             'date' => $date, 'amount' => $amount,
+            'notes' => $notes,
             'verified_by_sif' => false,
         ];
     }

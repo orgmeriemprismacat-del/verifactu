@@ -4,11 +4,10 @@ declare(strict_types=1);
 require_once __DIR__.'/RefundRegistrationClient.php';
 require_once __DIR__.'/IntranetPaymentLinkAuthorization.php';
 require_once __DIR__.'/IntranetMutationCsrf.php';
+require_once __DIR__.'/PendingRefundRoute.php';
 
 final class PendingRefundInbox
 {
-    private const PAGE = '/gestio/devolucions/';
-
     public static function writable(string $actor, array $roles): bool
     {
         if (getenv('INTRA_PENDING_REFUNDS_WRITE_DEV') !== '1') return false;
@@ -18,22 +17,17 @@ final class PendingRefundInbox
                 IntranetRbacAuthorization::withConnection(static function ($acl) use ($actor) {
                     // Match the legacy VIEW + EDIT rule; neither permission
                     // alone may issue the signed FAC044 write assertion.
-                    $acl->assertUsernameRoute($actor,self::PAGE,'READ');
-                    $acl->assertUsernameRoute($actor,self::PAGE,'WRITE');
+                    $route = $acl->pendingRefundRoute();
+                    $acl->assertUsernameRoute($actor,$route,'READ');
+                    $acl->assertUsernameRoute($actor,$route,'WRITE');
                 });
                 return true;
             }
             $db = new ConnexioIntranet();
             try {
                 $db->connectarBD();
-                $q=$db->prepare('SELECT ROLS_VISUALITZAR,ROLS_EDITAR FROM apartats WHERE BINARY URL=BINARY ? LIMIT 2');
-                $route=self::PAGE;
-                $q->bind_param('s',$route);
-                $q->execute();
-                $q->store_result();
-                $q->bind_result($view,$edit);
-                return $q->num_rows===1 && $q->fetch()
-                    && IntranetPaymentLinkAuthorization::canWrite($roles,(string)$view,(string)$edit);
+                $policy=PendingRefundRoute::databasePolicy($db->connexio, true);
+                return IntranetPaymentLinkAuthorization::canWrite($roles,$policy['view'],$policy['edit']);
             } finally {
                 $db->closeStmt();
                 $db->desconectarBD();
@@ -116,7 +110,9 @@ final class PendingRefundInbox
     {
         $response=$client->pendingCases($actor,$roles,$command);
         if (($response['_http_status']??0)!==200 || ($response['ok']??null)!==true) {
-            throw new RuntimeException('Pending case unavailable', ($response['_http_status']??0)===409 ? 409 : 503);
+            $status=$response['_http_status']??0;
+            $code=is_int($status) && $status>=200 && $status<=599 ? 'FAC044_SIF_HTTP_'.$status : 'FAC044_SIF_RESPONSE';
+            throw new RuntimeException($code, $status===409 ? 409 : 503);
         }
         return $response;
     }

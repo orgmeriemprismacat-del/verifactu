@@ -103,7 +103,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
         }
         if (($row['handoff']??null)!=='VERIFIED') throw new DomainException('CUR010 handoff unverified',409);
         if (($row['academic']??null)==='COMMITTED') {
-            if (!in_array($row['reservation']??null,['RESERVED','FISCAL_ONLY','NO_CASE_VERIFIED'],true)) $fac044();
+            if (!in_array($row['reservation']??null,['RESERVED','FISCAL_ONLY','ENTITLEMENT_ONLY','NO_CASE_VERIFIED'],true)) $fac044();
             return true;
         }
         $status=$baixa('resume',null);
@@ -152,30 +152,40 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
     private function advance(array $manifest): array
     {
         // The budget bounds synchronous requests; recovery uses the same root.
-        $seen=[];
+        $seen=[];$lastFacts=[];
         for ($i=0;$i<128;$i++) {
-            $facts=$this->owner->facts($manifest);
+            try {$facts=$this->owner->facts($manifest);$lastFacts=$facts;}
+            catch (Throwable $e) {
+                error_log('CUR010 owner evidence unavailable class='.get_class($e));
+                return self::progress($manifest,$lastFacts,'OWNER_RESULT_UNKNOWN');
+            }
             $plan=CourseCancellationBatchPlan::next($manifest,$facts);
             if ($plan['action']==='ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE')
                 return ['status'=>$plan['action'],'academic'=>'COMMITTED','communications'=>'ACKNOWLEDGED',
                     'economic'=>'SEPARATE_DECISIONS','request_id'=>$manifest['operation_id'],'http_status'=>200,
                     'summary'=>CourseCancellationOperationSummary::fromFacts($manifest,$facts)];
+            // Test delivery is a successful DEV transport outcome, never the
+            // natural ACK that releases the root or permits reopening.
+            if ($plan['action']==='OWNER_RECOVER_NOTICES' && self::allTestDelivered($facts))
+                return array_replace(self::progress($manifest,$facts,'ACADEMIC_COMPLETED_TEST_NOTICES'),['http_status'=>200]);
             $candidates=$plan['action']==='CHILDREN_PENDING'?$plan['pending']:[$plan];
-            $candidate=null;$key=null;
+            $candidate=null;$key=null;$specialist=false;
             foreach ($candidates as $possible) {
                 $action=$possible['action']??'REVIEW';
+                if ($action==='SPECIALIST_REVIEW_REQUIRED') {$specialist=true;continue;}
                 if (!str_starts_with($action,'OWNER_'))
                     return self::progress($manifest,$facts,$action);
                 // Independent children can progress even if a different
                 // child has no new evidence. Never repeat an action locally.
                 $k=$action.':'.($possible['enrollment_id']??'-');
+                if ($action==='OWNER_ADVANCE_SPECIALIST') $k.=':'.($possible['phase']??'UNKNOWN');
                 if ($this->canonicalChildStep!==null && $action==='OWNER_RECONCILE_CHILD')
                     $k.=(($facts['children'][$possible['enrollment_id']]['academic']??null)==='COMMITTED'?':FAC044':':UC006');
                 if ($action==='OWNER_RECOVER_NOTICES') $k.=':'.hash('sha256',json_encode($facts['messages']??[],JSON_THROW_ON_ERROR));
                 if (!isset($seen[$k])) {$candidate=$possible;$key=$k;break;}
             }
             if ($candidate===null)
-                return self::progress($manifest,$facts,'OWNER_ACK_PENDING',$candidates);
+                return self::progress($manifest,$facts,$specialist?'SPECIALIST_REVIEW_REQUIRED':'OWNER_ACK_PENDING',$candidates);
             $seen[$key]=true;
             try {
                 if ($this->canonicalChildStep===null || ($this->canonicalChildStep)($manifest,$candidate,$facts)!==true)
@@ -186,14 +196,25 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
                 return self::progress($manifest,$facts,'OWNER_RESULT_UNKNOWN',[$candidate]);
             }
         }
-        return self::progress($manifest,$this->owner->facts($manifest),'OWNER_CONTINUATION_REQUIRED');
+        try {return self::progress($manifest,$this->owner->facts($manifest),'OWNER_CONTINUATION_REQUIRED');}
+        catch (Throwable $e) {
+            error_log('CUR010 owner continuation evidence unavailable class='.get_class($e));
+            return self::progress($manifest,$lastFacts,'OWNER_RESULT_UNKNOWN');
+        }
     }
+    public static function allTestDelivered(array $facts):bool
+    {
+        $messages=$facts['messages']??null;
+        return ($facts['edition_commit']??null)==='COMMITTED' && ($facts['notifications']??null)==='STAGED'
+            && is_array($messages) && $messages!==[] && array_unique(array_values($messages))===['QA'];
+    }
+
     private static function progress(array $m,array $facts,string $status,array $pending=[]):array
     {
         $completed=0;
         foreach ($facts['children']??[] as $child)
             if (($child['academic']??null)==='COMMITTED'
-                && in_array($child['reservation']??null,['RESERVED','FISCAL_ONLY','NO_CASE_VERIFIED'],true)) $completed++;
+                && in_array($child['reservation']??null,['RESERVED','FISCAL_ONLY','ENTITLEMENT_ONLY','NO_CASE_VERIFIED'],true)) $completed++;
         $notices=['accepted'=>0,'qa'=>0,'pending'=>0,'review'=>0];
         foreach ($facts['messages']??[] as $message) {
             $key=match($message){'ACCEPTED'=>'accepted','QA'=>'qa','PENDING'=>'pending',default=>'review'};
@@ -203,7 +224,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             'request_id'=>$m['operation_id'],'academic'=>$facts['edition_commit']??'UNKNOWN',
             'economic'=>'SEPARATE_DECISIONS','communications'=>$facts['notifications']??'UNKNOWN',
             'summary'=>CourseCancellationOperationSummary::fromFacts($m,$facts),
-            'notice_counts'=>$notices,'children_total'=>count($m['children']),'children_verified'=>$completed,'pending'=>$pending];
+            'notice_counts'=>$facts===[]?null:$notices,'children_total'=>count($m['children']),'children_verified'=>$completed,'pending'=>$pending];
     }
 
 }

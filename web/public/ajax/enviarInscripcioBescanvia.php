@@ -106,7 +106,7 @@ try {
 	$escapeMail = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 	$headerMail = static fn($value): string => trim(str_replace(["\r", "\n"], ' ', (string) $value));
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('GIFT_REDEMPTION');
 	$connexio->connectarBD();
 	PostalAddressValidation::assertSchema($connexio->connexio, 'inscripcions');
 
@@ -655,7 +655,7 @@ try {
 
 			// Connexió independent: la reserva s'ha de confirmar fora de la
 			// transacció de bescanvi que ja està oberta a $connexio.
-			$idPagAllocator = new ConnexioBBDDSTMT();
+			$idPagAllocator = new ConnexioBBDDSTMT('GIFT_REDEMPTION');
 			$idPagAllocator->connectarBD();
 			try {
 				$idPag = $idPagAllocator->reserveIdPag();

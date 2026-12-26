@@ -68,7 +68,7 @@ final class FiscalCorrectionApprovalService
         // Only server-owned ignored fields may be removed; unknown executable
         // fields must not silently disappear from the approved snapshot.
         $fields = ['amount', 'reason', 'mode', 'concept', 'detail', 'reference',
-            'operation_description', 'billing', 'fiscal', 'fiscal_lines'];
+            'operation_description', 'billing', 'fiscal', 'fiscal_lines', 'grouped_uc004_members'];
         $ignored = ['created_by', 'user', 'usuari', 'aeat_header', 'aeat_fields',
             'type', 'tipus_factura', 'year'];
         if (array_diff(array_keys($correction), $fields, $ignored) !== []) {
@@ -118,6 +118,8 @@ final class FiscalCorrectionApprovalService
                 array_merge($snapshot, ['type' => $resolved['invoice_type']]),
                 is_array($originalAeat) ? $originalAeat : null
             );
+            if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)||isset($snapshot['grouped_uc004_members']))
+                $validationPayload=GroupedUc004Coverage::prepareRectification($db,$uuidInvoice,$validationPayload,$snapshot,true);
             if ($resolved['rectification_mode'] === 'SUBSTITUCIO'
                 && str_starts_with((string) $validationPayload['totals']['total'], '-')) {
                 throw SifException::validation('UC-074 substitution requires a corrected final total');

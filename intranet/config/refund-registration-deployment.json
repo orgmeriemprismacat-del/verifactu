@@ -26,7 +26,8 @@
     ],
     "include_only_files": [
       "RefundRegistrationAccess.php",
-      "RefundRegistrationClient.php"
+      "RefundRegistrationClient.php",
+      "app/ajax/alumnes/sifRefundRegistration.php"
     ],
     "configuration_templates": [
       "config/refund-registration.runtime.example.ini",

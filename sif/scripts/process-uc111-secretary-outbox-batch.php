@@ -12,7 +12,7 @@ try {
     echo json_encode(['ok'=>false,'status'=>'ERROR','reason'=>'UC111_RUNTIME_UNAVAILABLE']),PHP_EOL;
     exit(1);
 }
-if (getenv('SIF_UC111_SECRETARY_SMTP_ENABLED') !== '1') {
+if (getenv('SIF_ENV') !== 'production' && getenv('SIF_UC111_SECRETARY_SMTP_ENABLED') !== '1') {
     echo json_encode(['ok'=>false,'status'=>'DISABLED','reason'=>'UC111_SECRETARY_SMTP_DISABLED']),PHP_EOL;
     exit(1);
 }
@@ -38,12 +38,15 @@ if (count($argv??[])>2 || ($requested!=='' && preg_match('/^[a-f0-9]{8}-(?:[a-f0
 try {
     $config=require dirname(__DIR__).'/config/sif.php';
     $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
-    if (!in_array(($config['env']??null), ['development', 'preproduction'], true) || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-        || getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1' || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
+    $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
+    $env=$policy::environment($config);
+    if (!$policy::mailReady('NOVICE')
+        || ($env!=='production' && getenv('SIF_UC111_SECRETARY_SMTP_ENABLED')!=='1')
         || (getenv('SIF_ENV') === 'development' && strpbrk($qa,"\r\n\0")!==false)
         || (getenv('SIF_ENV') === 'development' && !CourseLegacyNoticePolicy::webRuntimeQaCompatible(getenv('WEB_DEV_SMTP_MODE'),getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),$qa))) {
         throw SifException::unavailable('UC111 secretary DEV QA policy unavailable.');
     }
+    if ($env==='production') { $policy::assertTransitional($config); $policy::assertDatabases($config,true); }
     $db=ConnectionFactory::make($config);
     // Explicit single-UUID requests remain single; the no-argument cron drains
     // multiple committed, due notices with independent idempotent claims.
@@ -63,7 +66,7 @@ try {
         break;
     }
     $legacy=ConnectionFactory::makeLegacy($config);
-    $profile=(new DiscountSecretaryLegacySmtpProfile())->resolve($legacy,(string)$config['env']);
+    $profile=(new DiscountSecretaryLegacySmtpProfile())->resolve($legacy,(string)$config['env'],'NOVICE');
     $secretary=NoviceSecretaryNotificationRecipient::fromConfig($config);
     $message=NoviceSecretaryNotificationMessage::compose($db,$legacy,$row,$secretary,$profile);
     $email=$message['to'];

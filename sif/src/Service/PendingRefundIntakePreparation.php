@@ -25,6 +25,135 @@ final class PendingRefundIntakePreparation
      */
     public static function prepare(PDO $sif,PDO $web,array $decision,array $protection,?int $issued=null):array
     {
+        return self::prepareInternal($sif,$web,$decision,$protection,$issued,false);
+    }
+
+    /** Native UC090 owner: only an effective, independently journalled reduction.
+     * The grant roster is supplied by the private evidence owner, not WEB. */
+    public static function prepareNativeReduction(PDO $sif,PDO $web,string $approval,array $grants,?int $issued=null):array
+    {
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+        self::requireValid(preg_match('/^[A-Za-z0-9._:-]{8,100}$/D',$approval)===1);
+        $q=$sif->prepare("SELECT a.APPROVAL_ID,a.SOURCE_REF,a.UUID_PAYMENT,a.ID_INSC,l.REQUEST_ID
+            FROM uc090_postpayment_commercial_approval a JOIN uc090_grant_intake_link l
+            ON l.APPROVAL_ID=a.APPROVAL_ID WHERE a.APPROVAL_ID=? AND a.STATUS='PENDING_FISCAL_REVIEW'
+            AND l.STATUS='BOUND_PENDING_FISCAL' LIMIT 2");
+        $q->execute([$approval]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        self::requireValid(count($rows)===1 && $rows[0]['APPROVAL_ID']===$approval);
+        $a=$rows[0];$id=(int)$a['ID_INSC'];$payment=$a['UUID_PAYMENT'];
+        self::requireValid($id>0 && CourseReceiptOwnershipJournal::uuid($payment));
+        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$id]);
+        // The canonical UC090 reader locks and reconstructs the original
+        // approval/intake/coverage. Do not treat this selector as evidence.
+        $q=$web->prepare("SELECT TIPUS_INSC,TIPUS_DESC,USOC_PAYMENT_MODEL FROM inscripcions
+            WHERE ID=? LIMIT 2 FOR UPDATE");
+        $q->execute([$id]);$scope=$q->fetchAll(PDO::FETCH_ASSOC);
+        self::requireValid(count($scope)===1 && $scope[0]['TIPUS_INSC']==='I'
+            && isset($scope[0]['TIPUS_DESC']) && (string)$scope[0]['TIPUS_DESC']!=='4'
+            && trim((string)$scope[0]['USOC_PAYMENT_MODEL'])==='');
+        $q=$web->prepare('SELECT USAT FROM regal WHERE USAT=? LIMIT 1 FOR UPDATE');
+        $q->execute([$id]);self::requireValid($q->fetchColumn()===false);
+        $ref=['intake_request_id'=>$a['REQUEST_ID'],'approval_id'=>$approval,'source_ref'=>$a['SOURCE_REF']];
+        $decision=['request_id'=>self::nativeIdentity('request',$id,$payment,$approval),
+            'case_id'=>self::nativeIdentity('case',$id,$payment,''),'kind'=>'PRICE_REDUCTION',
+            'intent'=>'DECIDE_LATER','enrollment_id'=>$id,'uuid_payment'=>$payment,'duplicate_of'=>null,
+            'lots'=>[],'display'=>[],'grants'=>self::nativeGrants($grants)];
+        return self::prepareInternal($sif,$web,$decision,$ref,$issued,true);
+    }
+
+    /** Committed native UC090 candidates, keyset paging. No decision or grant
+     * is inferred by discovery. Occupied direct origins remain excluded even
+     * when the original case is closed. */
+    public static function nativeReductionCandidates(PDO $sif,string $after=''):array
+    {
+        CourseReceiptOwnershipJournal::assertEvidenceSifConnection($sif);
+        self::requireValid($after==='' || preg_match('/^[A-Za-z0-9._:-]{8,100}$/D',$after)===1);
+        $q=$sif->prepare("SELECT a.APPROVAL_ID FROM uc090_postpayment_commercial_approval a
+            JOIN uc090_grant_intake_link l ON l.APPROVAL_ID=a.APPROVAL_ID
+            WHERE a.STATUS='PENDING_FISCAL_REVIEW' AND l.STATUS='BOUND_PENDING_FISCAL'
+            AND BINARY a.APPROVAL_ID>BINARY ? AND NOT EXISTS
+              (SELECT 1 FROM pending_refund_case c WHERE c.origin_key=UNHEX(SHA2(CONCAT(
+                'DIRECT_REFUND:',a.ID_INSC,':',a.UUID_PAYMENT),256)))
+            ORDER BY BINARY a.APPROVAL_ID LIMIT 101");
+        $q->execute([$after]);$ids=$q->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($ids as $id) self::requireValid(is_string($id) && preg_match('/^[A-Za-z0-9._:-]{8,100}$/D',$id)===1);
+        $more=count($ids)>100;$ids=array_slice($ids,0,100);
+        return ['approvals'=>$ids,'next_after'=>$more?end($ids):null];
+    }
+
+    public static function nativeIdentity(string $purpose,int $id,string $payment,string $approval):string
+    {
+        self::requireValid(in_array($purpose,['request','case'],true) && $id>0
+            && CourseReceiptOwnershipJournal::uuid($payment));
+        $h=hash('sha256',json_encode(['FAC044-UC090-V1',$purpose,$id,$payment,$approval],JSON_THROW_ON_ERROR));
+        // Deterministic UUIDv8: independent of the run/renewal time.
+        return substr($h,0,8).'-'.substr($h,8,4).'-8'.substr($h,13,3).'-a'.substr($h,17,3).'-'.substr($h,20,12);
+    }
+
+    public static function nativeGrants(array $grants):array
+    {
+        self::requireValid(array_is_list($grants) && count($grants)>=2 && count($grants)<=100);
+        $out=[];$decider=false;
+        foreach ($grants as $g) {
+            $id=$g['actor_id']??null;
+            self::requireValid(is_array($g) && count($g)===3 && is_string($id) && trim($id)===$id
+                && $id!=='' && strlen($id)<=100 && !isset($out[$id])
+                && is_bool($g['manage']??null) && is_bool($g['decide']??null) && ($g['manage']||$g['decide']));
+            if ($id==='svc-fac044-intake') self::requireValid($g['manage'] && !$g['decide']);
+            elseif ($g['decide']) $decider=true;
+            $out[$id]=['actor_id'=>$id,'manage'=>$g['manage'],'decide'=>$g['decide']];
+        }
+        self::requireValid(isset($out['svc-fac044-intake']) && $decider);
+        ksort($out,SORT_STRING);return array_values($out);
+    }
+
+    /** Only an unambiguous single original CHARGE/line may be auto-selected.
+     * Multiple payers, transfers, other holds or partial attribution require their owners. */
+    public static function nativeReductionLots(array $snapshot,array $held,array $protection,string $payment):array
+    {
+        $view=PendingRefundCases::availabilityForLots($snapshot,$held);
+        $roots=$snapshot['receipt_attributions_by_lot']??[];
+        $r=$protection['reduction']??[];
+        self::requireValid($held===[] && $view['status']==='CALCULATED' && $roots!==[]
+            && is_int($r['reduction_cents']??null) && ($r['payment']??null)===$payment);
+        $needed=min($view['available_cents'],$r['reduction_cents']);
+        self::requireValid($needed>0);
+        ksort($roots,SORT_STRING);$out=[];$left=$needed;
+        foreach ($roots as $lot=>$root) {
+            self::requireValid(($root['uuid_payment']??null)===$payment
+                && ($root['uuid_factura']??null)===($r['invoice']??null)
+                && ($root['line_id']??null)===($r['line_id']??null)
+                && ($root['root_movement_uuid']??null)===$lot && !isset($root['incoming_transfer_uuid']));
+            $take=min($left,$view['available_by_lot'][$lot]??0);
+            if ($take>0) {$out[$lot]=$take;$left-=$take;}
+        }
+        self::requireValid($left===0);
+        return $out;
+    }
+
+    private static function nativeDisplay(PDO $sif,PDO $web,array $decision,array $protection,array $lots):array
+    {
+        $id=$decision['enrollment_id'];$p=$decision['uuid_payment'];
+        $q=$web->prepare('SELECT i.NOM,i.COGNOMS,i.DNI,i.CURS,i.`ANY`,i.MES,c.NOM_CURS
+            FROM inscripcions i JOIN curs c ON c.CURS=i.CURS AND c.`ANY`=i.`ANY` AND c.MES=i.MES WHERE i.ID=? LIMIT 2 FOR SHARE');
+        $q->execute([$id]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);self::requireValid(count($rows)===1);$person=$rows[0];
+        $q=$sif->prepare("SELECT UUID_PAYMENT,DS_ORDER,METODE,DATA_MOVIMENT FROM payment_transaction
+            WHERE UUID_PAYMENT=? AND TIPUS_MOVIMENT='CHARGE' AND ESTAT='CONFIRMED' LIMIT 2 FOR UPDATE");
+        $q->execute([$p]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);self::requireValid(count($rows)===1);$charge=$rows[0];
+        $q=$sif->prepare('SELECT NUM_VISIBLE,TIPUS_FACTURA,TOTAL FROM factura WHERE UUID_FACTURA=? LIMIT 2 FOR UPDATE');
+        $q->execute([$protection['reduction']['invoice']]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        self::requireValid(count($rows)===1);$invoice=$rows[0];
+        return ['reference'=>$decision['request_id'],'student'=>trim($person['NOM'].' '.$person['COGNOMS']),
+            'dni'=>$person['DNI'],'course'=>$person['NOM_CURS'],'course_code'=>$person['CURS'],
+            'enrollment_ids'=>[$id],'reason'=>'Reducció de preu acreditada (UC090)',
+            'charges'=>[['reference'=>$charge['DS_ORDER']?:$p,'owner'=>'Titular acreditat','method'=>$charge['METODE'],
+                'cents'=>array_sum($lots),'date'=>$charge['DATA_MOVIMENT']]],
+            'invoices'=>[['number'=>$invoice['NUM_VISIBLE'],'type'=>$invoice['TIPUS_FACTURA'],'related'=>null,
+                'cents'=>\Prisma\Sif\Domain\DecimalAmount::cents($invoice['TOTAL'])]]];
+    }
+
+    private static function prepareInternal(PDO $sif,PDO $web,array $decision,array $protection,?int $issued,bool $native):array
+    {
         CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
         $session=PendingRefundRegistration::devSessionIdentity($sif,$web);
         $id=$decision['enrollment_id']??null;
@@ -74,6 +203,10 @@ final class PendingRefundIntakePreparation
         $snapshot=$reader->read($sif,$id,$commercial);
         $held=(new PendingRefundCases($sif))->reservations($id);
         $inventory=($decision['kind']??null)==='DUPLICATE'?$reader->inspectInvoiceReceipts($sif,$id):[];
+        if ($native) {
+            $decision['lots']=self::nativeReductionLots($snapshot,$held,$protection,$decision['uuid_payment']);
+            $decision['display']=self::nativeDisplay($sif,$web,$decision,$protection,$decision['lots']);
+        }
         CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
         PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
         return self::documents($decision,$row,$protection,$snapshot,$held,$inventory,$scopes,$issued);

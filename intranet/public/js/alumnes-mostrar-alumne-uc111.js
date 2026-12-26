@@ -3,15 +3,13 @@
 (function ($) {
 	'use strict';
 
-	function normalizeRequestDni(data) {
-		if (!data) return '';
-		if (typeof data === 'object' && data.dni) return String(data.dni);
-		if (typeof data !== 'string') return '';
-		try {
-			return new URLSearchParams(data).get('dni') || '';
-		} catch (e) {
-			return '';
-		}
+	var pending = null;
+	var generation = 0;
+	function invalidate() {
+		generation += 1;
+		if (pending && pending.readyState !== 4) pending.abort();
+		pending = null;
+		$('#promocio-docent-novell').remove();
 	}
 
 	function escapeHtml(value) {
@@ -115,6 +113,8 @@
 
 	function loadPromotion(dniUser) {
 		if (!dniUser || !$('#resultats-cerca').is(':visible')) return;
+		invalidate();
+		var version = generation;
 
 		$('#promocio-docent-novell').remove();
 		$('#resultats-cerca').append(
@@ -123,13 +123,15 @@
 			"<div class='card-body'><div class='text-muted'>Carregant informació del SIF...</div></div></section>"
 		);
 
-		$.ajax({
+		pending = $.ajax({
 			url: '/ajax/alumnes/mostrarPromocioDocentNovell.php',
 			method: 'POST',
 			data: { dni: dniUser, csrfToken: csrfToken() },
 			dataType: 'json',
-			global: false
+			global: false,
+			timeout: 15000
 		}).done(function (res) {
+			if (version !== generation) return;
 			if (!res || res.ok !== true) {
 				$('#promocio-docent-novell .card-body').html(
 					"<div class='alert alert-warning mb-0'>No s'ha pogut carregar la informació promocional del SIF.</div>"
@@ -145,17 +147,17 @@
 			var html = '';
 			res.rights.forEach(function (right, index) { html += renderRight(right, index); });
 			$('#promocio-docent-novell .card-body').html(html);
-		}).fail(function () {
+		}).fail(function (_xhr, status) {
+			if (status === 'abort' || version !== generation) return;
 			$('#promocio-docent-novell .card-body').html(
 				"<div class='alert alert-warning mb-0'>El SIF no està disponible per a aquesta consulta.</div>"
 			);
 		});
 	}
 
-	$(document).on('ajaxComplete.uc111', function (_event, _xhr, settings) {
-		var url = String((settings && settings.url) || '');
-		if (url.indexOf('alumnes/mostrarInformacioUsuari.php') === -1) return;
-		var dniUser = normalizeRequestDni(settings.data);
-		if (dniUser.trim() !== '') loadPromotion(dniUser.trim());
-	});
+	$(document).off('.uc111')
+		.on('prisma:alumne:invalidated.uc111', invalidate)
+		.on('prisma:alumne:loaded.uc111', function (_event, dni) {
+			loadPromotion(String(dni || '').trim());
+		});
 })(jQuery);

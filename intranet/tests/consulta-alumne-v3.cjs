@@ -9,9 +9,11 @@ const page = read('app/pages/alumnes-mostrar-alumne.php');
 const academic = read('app/IntranetEnrollmentAcademicReader.php');
 const payments = read('app/IntranetEnrollmentPaymentReader.php');
 new Function(js);
-assert(page.includes('alumnes-mostrar-alumne.css?ver=qa-20261220-11'));
-for (const name of ['consulta-pagament-v3.js', 'alumnes-mostrar-alumne.js'])
-    assert(page.includes(name + '?ver=qa-20261220-11'));
+assert(!js.includes('identity_projection_resume')&&!js.includes('linked_pending')&&!js.includes('campus_reviewed'));
+assert(js.includes('pay_recipient_changes')&&js.includes('el correu de Moodle és independent'));
+assert(page.includes('alumnes-mostrar-alumne.css?ver=qa-20261225-v12-cerca-provincia'));
+assert(page.includes('consulta-pagament-v3.js?ver=qa-20261220-11'));
+assert(page.includes('alumnes-mostrar-alumne.js?ver=qa-20261226-v12-money-actions'));
 for (const id of ['prisma-academic-course','prisma-academic-enrollment','DATA INSC','GENERAT','CERTIFICAT'])
     assert(academic.includes(id) && (id === 'CERTIFICAT' || js.includes(id)));
 for (const key of ['A_PAGAR','PAGAMENT','FRACCIONAT'])
@@ -19,7 +21,7 @@ for (const key of ['A_PAGAR','PAGAMENT','FRACCIONAT'])
 for (const hook of ['#mostra-cerca-avancada','#eliminar-filtres','#mostra-tots-registres','.prisma-enrollment-kind','.cns-factura','.cns-certificat','prisma:alumne:loaded','personal_save'])
     assert(js.includes(hook));
 const presentation = js.slice(js.indexOf('function decorateStudent'), js.indexOf('function enableVisibleEditors'));
-assert(presentation.includes('result.movements') && presentation.includes("read('economic_history',{id:id,dni:student})"));
+assert(presentation.includes('result.movements') && presentation.includes("read(invoicesOnly?'enrollment_invoices':'economic_history',{id:id,dni:student})"));
 assert(!presentation.includes('invoice_outstanding_total') && !presentation.includes('result.fund_movements'));
 assert(!/\bwrite\(|credit_balance|registerPayment|issueInvoice/.test(presentation));
 assert(css.includes('.v3-off') && css.includes('.v3-rows[hidden]'));

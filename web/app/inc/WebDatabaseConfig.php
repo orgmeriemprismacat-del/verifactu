@@ -1,9 +1,16 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/TransitionalLegacyWriterGuard.php';
 
 /** Code-only WEB/PAY legacy connection configuration; never reads production credential files. */
 final class WebDatabaseConfig
 {
+    public static function readDedicated(string $profile): array
+    {
+        require_once __DIR__ . '/TransitionalDedicatedWebWriter.php';
+        return TransitionalDedicatedWebWriter::settings($profile,self::read());
+    }
+
     public static function read(): array
     {
         $environment = strtolower(trim((string) getenv('SIF_ENV')));
@@ -23,6 +30,7 @@ final class WebDatabaseConfig
             || !ctype_digit((string) $port) || (int) $port < 1 || (int) $port > 65535) {
             throw new RuntimeException('WEB_DATABASE_CONFIGURATION_INVALID');
         }
+        TransitionalLegacyWriterGuard::assertWebConfig($name,$host,$user);
         return ['host' => $host, 'name' => $name, 'user' => $user, 'password' => $password,
             'port' => (int) $port, 'charset' => 'utf8mb4'];
     }

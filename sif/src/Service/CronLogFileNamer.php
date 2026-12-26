@@ -6,7 +6,8 @@ namespace Prisma\Sif\Service;
 
 /**
  * Keep legacy cron reports untouched. Only a named, exact, non-symlinked
- * scripts/cron/*.php entrypoint writes a report matching its readable name.
+ * scripts/cron entrypoint (including fixed, allowlisted folders) writes a report
+ * matching its readable name.
  * No arbitrary filename or path is ever accepted from the environment.
  */
 final class CronLogFileNamer
@@ -25,17 +26,33 @@ final class CronLogFileNamer
         if (!is_string($entry) || $entry === '') {
             return $legacyName;
         }
-        $candidate = $root . '/scripts/cron/' . $alias . '.php';
-        // A renamed alias is a deployment, not a request to redirect any log.
-        if (!is_file($candidate) || is_link($candidate)) {
-            return $legacyName;
+        $candidates = [$root . '/scripts/cron/' . $alias . '.php'];
+        // Only the relocated AEAT jobs and manual QA jobs may use their fixed folders.
+        // Old flat deployments retain the same name until FTP is reconciled.
+        if (in_array($alias, ['factures-manuals-preflight', 'factures-manuals-qa-pura'], true)) {
+            $candidates[] = $root . '/scripts/cron/proves/' . $alias . '.php';
         }
-        $realAlias = realpath($candidate);
+        if (in_array($alias, [
+            'factures-enviar-registres-aeat',
+            'factures-enviar-registres-aeat-lot20',
+            'correus-incidencies-aeat',
+        ], true)) {
+            $candidates[] = $root . '/scripts/cron/aeat/' . $alias . '.php';
+        }
         $realEntrypoint = realpath($entry);
-        if ($realAlias === false || $realEntrypoint === false
-            || $realAlias !== $realEntrypoint) {
+        if ($realEntrypoint === false || is_link($entry)) {
             return $legacyName;
         }
-        return $alias . ($variant !== '' ? '-' . $variant : '') . '-last.json';
+        foreach ($candidates as $candidate) {
+            if (!is_file($candidate) || is_link($candidate)) {
+                continue;
+            }
+            $realAlias = realpath($candidate);
+            if ($realAlias !== false && $realAlias === $candidate
+                && $realAlias === $realEntrypoint) {
+                return $alias . ($variant !== '' ? '-' . $variant : '') . '-last.json';
+            }
+        }
+        return $legacyName;
     }
 }

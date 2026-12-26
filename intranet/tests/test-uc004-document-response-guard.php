@@ -111,7 +111,7 @@ $tests = [
         }
     },
     'bridge enforces status and PDF checks' => static function (): void {
-        $bridge = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/sifFacturaAbansPagarDocument.php');
+        $bridge = file_get_contents(dirname(__DIR__) . '/app/ajax/alumnes/sifFacturaAbansPagarDocument.php');
         if (!is_string($bridge)
             || !str_contains($bridge, 'SifUc004DocumentResponseGuard::assertStatusPayload(')
             || !str_contains($bridge, 'SifUc004DocumentResponseGuard::assertPdf(')
@@ -120,13 +120,13 @@ $tests = [
         }
     },
     'bridge has no permissive missing MIME fallback' => static function (): void {
-        $bridge = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/sifFacturaAbansPagarDocument.php');
+        $bridge = file_get_contents(dirname(__DIR__) . '/app/ajax/alumnes/sifFacturaAbansPagarDocument.php');
         if (!is_string($bridge) || str_contains($bridge, "['content-type'] ?? 'application/pdf'")) {
             throw new RuntimeException('Missing PDF Content-Type must never default to application/pdf');
         }
     },
     'bridge rejects permissive PHP document_id casts' => static function (): void {
-        $bridge = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/sifFacturaAbansPagarDocument.php');
+        $bridge = file_get_contents(dirname(__DIR__) . '/app/ajax/alumnes/sifFacturaAbansPagarDocument.php');
         if (!is_string($bridge)
             || !str_contains($bridge, 'is_int($rawDocumentId)')
             || !str_contains($bridge, 'FILTER_VALIDATE_INT')
@@ -136,7 +136,7 @@ $tests = [
         }
     },
     'bridge validates UUID and action scalar types' => static function (): void {
-        $bridge = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/sifFacturaAbansPagarDocument.php');
+        $bridge = file_get_contents(dirname(__DIR__) . '/app/ajax/alumnes/sifFacturaAbansPagarDocument.php');
         if (!is_string($bridge)
             || !str_contains($bridge, 'is_string($payload[\'action\'] ?? null)')
             || !str_contains($bridge, 'is_string($payload[\'uuid_factura\'] ?? null)')
@@ -145,7 +145,7 @@ $tests = [
         }
     },
     'bridge maps SIF redirects to 502' => static function (): void {
-        $bridge = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/sifFacturaAbansPagarDocument.php');
+        $bridge = file_get_contents(dirname(__DIR__) . '/app/ajax/alumnes/sifFacturaAbansPagarDocument.php');
         if (!is_string($bridge)
             || !str_contains($bridge, '$status !== 200 && ($status < 400 || $status > 499)')
         ) {

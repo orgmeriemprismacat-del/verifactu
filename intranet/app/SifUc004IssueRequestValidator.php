@@ -157,6 +157,40 @@ final class SifUc004IssueRequestValidator
             // derive it later from the existence of a fingerprint alone.
             'confirmed_fiscal_snapshot' => $action === 'confirm',
         ];
+        if (array_key_exists('e_fact', $payload)) {
+            if (!in_array($payload['e_fact'], [0, 1], true)) {
+                throw new InvalidArgumentException('Invalid e_fact; expected integer 0 or 1', 422);
+            }
+            $normalized['e_fact'] = $payload['e_fact'];
+        }
+        if (array_key_exists('mail_review', $payload)) {
+            if ($payload['mail_review'] !== true || !isset($payload['e_fact'])) {
+                throw new InvalidArgumentException('Invalid UC004 mail review', 422);
+            }
+            $normalized['mail_review'] = true;
+            if ($action === 'confirm') {
+                $choice = $payload['delivery'] ?? null;
+                if (!is_array($choice) || array_keys($choice) !== ['destination','fingerprint']
+                    || !in_array($choice['destination'], ['CONTACT','GESTIO','NONE'], true)
+                    || !is_string($choice['fingerprint']) || !preg_match('/^[a-f0-9]{64}$/D', $choice['fingerprint'])) {
+                    throw new InvalidArgumentException('Invalid UC004 delivery choice', 422);
+                }
+                $normalized['delivery'] = $choice;
+            } elseif (array_key_exists('delivery', $payload)) {
+                throw new InvalidArgumentException('Unexpected UC004 delivery choice', 422);
+            }
+        } elseif (array_key_exists('delivery', $payload)) {
+            throw new InvalidArgumentException('UC004 mail review required', 422);
+        }
+        if (array_key_exists('additional_detail', $payload)) {
+            $detail = $payload['additional_detail'];
+            if (($normalized['mail_review'] ?? null) !== true || !is_string($detail)
+                || preg_match('//u', $detail) !== 1 || strlen($detail) > 500
+                || preg_match('/[\\x00-\\x09\\x0b-\\x1f\\x7f<>]|\\p{Cf}/u', $detail) === 1) {
+                throw new InvalidArgumentException('Dades addicionals de factura no vàlides', 422);
+            }
+            $normalized['additional_detail'] = trim($detail);
+        }
         if ($province !== null) {
             $normalized['billing_province'] = $province;
         }

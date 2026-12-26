@@ -26,3 +26,11 @@ Cal distingir tres estats:
 - **aplicat a producció**: els grants reals corresponen a la versió aprovada.
 
 No s'ha de deduir cap dels dos últims estats només perquè el fitxer existeixi a Git.
+
+## PRE/PROD transitori (25/12/2026)
+
+Vegeu `transitional-pre-prod.sql.example`: referència íntegrament comentada, no migració. `php sif/scripts/audit-transitional-db-grants.php web reader` (o perfil de projecció) compara els grants directes de **l'usuari que obre la sessió** amb el perfil: cal passar el DSN, usuari i secret per un entorn privat `AUDIT_DB_*`, mai per arguments ni al repositori. No executa DML/DDL. Els rols no expandits, privilegis globals, grants amplis i esquemes comodí no es consideren prova. `legacy_guarded` és una comprovació restrictiva de seguretat, no una certificació de tots els fluxos acadèmics. No aplicar permisos sense inventari i finestra de desplegament autoritzada; evitar bloquejar inscripcions vàlides.
+
+L'inspector de font `php sif/scripts/inventory-transitional-legacy-writers.php` enumera candidats DML i crides SQL dinàmiques amb ruta i línia, sense incloure text SQL o secrets. Cal executar-lo sobre checkout complet: un resultat sense coincidències no prova absència de bypass, triggers o procediments.
+
+Perfils d'alta, canvi acadèmic i descompte: [contracte de comptes dedicats](dedicated-web-writers.md) i `transitional-dedicated-web-writers.sql.example`. L'auditor admet els noms de perfil de la taula; no concedeix permisos.

@@ -16,10 +16,10 @@ final class RefundRegistrationAccess
             throw new RuntimeException('POST required', 405);
         }
         foreach (['InvoiceFiscalCaseAccess.php', 'IntranetMutationCsrf.php'] as $file) {
-            if (!is_file(dirname(__DIR__) . '/' . $file)) {
+            if (!is_file(__DIR__ . '/' . $file)) {
                 throw new RuntimeException('Refund identity dependency unavailable', 503);
             }
-            require_once dirname(__DIR__) . '/' . $file;
+            require_once __DIR__ . '/' . $file;
         }
         // This refreshes the session and roles, and checks origin/AJAX for POST.
         // Neither actor nor permissions are read from the request body.

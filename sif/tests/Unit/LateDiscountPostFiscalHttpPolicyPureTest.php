@@ -92,7 +92,7 @@ $opened['notification_status']='PENDING';$opened['reused']=false;
 $ok(UC090SecretarySettlementPreview::safeResult($opened,$case,$invoice,'open-choice')['notification_queued'],'valid durable opening ACK');
 $opened['notification_status']='DELIVERED_TO_PERSON';
 $deny(fn()=>UC090SecretarySettlementPreview::safeResult($opened,$case,$invoice,'open-choice'),'no invented final delivery status');
-$ajax=file_get_contents(__DIR__.'/../../../intranet/ajax/uc090-correccio-fiscal.php');
+$ajax=file_get_contents(__DIR__.'/../../../intranet/app/ajax/uc090-correccio-fiscal.php');
 $ok(str_contains($ajax,'UC090SecretarySettlementPreview::proofForOpen('),'AJAX consumes real session preview gate');
 $ok(!str_contains($ajax,"\$_POST['expected_reconciliation_fingerprint']"),'browser cannot supply trusted reconciliation fingerprint');
 $endpoint=file_get_contents(__DIR__.'/../../public/api/late-discount/fiscal.php');

@@ -8,8 +8,13 @@ final class TransitionalCourseLegacyGuard
 {
     public static function required(): bool
     {
-        return getenv('SIF_ENV')==='development'
-            && getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1';
+        $env=getenv('SIF_ENV');
+        if($env==='development')return getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1';
+        $suffix=match($env){'preproduction'=>'PRE','production'=>'PROD',default=>null};
+        // A request OR a qualification bit closes the old gateway. A
+        // partially installed release must never silently reopen V1.
+        return $suffix!==null&&(getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED')==='1'
+            ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED')==='1');
     }
 
     public static function permitsCheckout(bool $cutover,bool $drained): bool

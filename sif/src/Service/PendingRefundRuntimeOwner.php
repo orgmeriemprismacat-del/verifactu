@@ -67,7 +67,9 @@ final class PendingRefundRuntimeOwner
             && is_int($case['confirmed_cents']??null) && $case['confirmed_cents']>=0
             && ($case['authorized_cents']??null)===$case['confirmed_cents']
             && is_int($case['requested_cents']??null)
-            && $case['requested_cents']-$case['confirmed_cents']===$case['reserved_cents']
+            && (!array_key_exists('transferred_cents',$case) || (is_int($case['transferred_cents']) && $case['transferred_cents']>0
+                && ($case['transfer_projection_status']??null)==='ACKNOWLEDGED'))
+            && $case['requested_cents']-$case['confirmed_cents']-($case['transferred_cents']??0)===$case['reserved_cents']
             && ($case['confirmed_cents']===0 || ($case['projection_status']??null)==='ACKNOWLEDGED');
     }
 
@@ -159,6 +161,88 @@ final class PendingRefundRuntimeOwner
             throw new \LogicException('FAC044 recovery connection reused');
         }
         return [$sif,$web];
+    }
+
+    /** Strict internal commands; only explicit per-lot cent selection, never an owner or approval supplied by a client. */
+    public static function withdrawalTransferCommand(array $cmd): array
+    {
+        $preview=($cmd['action']??null)==='preview_reserved_withdrawal_transfer';
+        if ((!$preview && ($cmd['action']??null)!=='confirm_reserved_withdrawal_transfer')
+            || count($cmd)!==($preview?6:7)+(array_key_exists('selection',$cmd)?1:0)
+            || !CourseReceiptOwnershipJournal::uuid($cmd['case_id']??null)
+            || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>=4294967294
+            || !is_int($cmd['origin']??null) || !is_int($cmd['destination']??null)
+            || min($cmd['origin'],$cmd['destination'])<1 || max($cmd['origin'],$cmd['destination'])>2147483647
+            || $cmd['origin']===$cmd['destination'] || !is_string($cmd['name']??null)
+            || trim($cmd['name'])==='' || mb_strlen($cmd['name'])>200
+            || (!$preview && !CourseReceiptOwnershipJournal::sha($cmd['scope_sha256']??null)))
+            throw new \DomainException('Invalid FAC044 withdrawal transfer command');
+        $selection=$cmd['selection']??null;
+        if (array_key_exists('selection',$cmd)) {
+            if (!is_array($selection)||!array_is_list($selection)||$selection===[]||count($selection)>100)
+                throw new \DomainException('Invalid withdrawal selection');
+            foreach ($selection as $n) if (!is_int($n)||$n<0||$n>999999999999) throw new \DomainException('Invalid withdrawal selection');
+            if (array_sum($selection)<=0 || array_sum($selection)>999999999999) throw new \DomainException('Invalid withdrawal amount');
+        }
+        return [$preview,$cmd['case_id'],$cmd['version'],$cmd['origin'],$cmd['destination'],$cmd['name'],$cmd['scope_sha256']??null,$selection];
+    }
+
+    /** Existing shared fence and ledger/projector, no second economic writer.
+     * The private owner config must provision current receipt and consent
+     * readers plus an independent fiscal signing key and read-only custody. */
+    public function withdrawalTransfer(PDO $sif,array $identity,array $cmd):array
+    {
+        self::assertRouteGrant($identity);
+        if (getenv('SIF_ENV')!=='development' || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')
+            throw new \DomainException('FAC044 withdrawal transfer unavailable');
+        [$preview,$case,$version,$origin,$destination,$name,$digest,$selection]=self::withdrawalTransferCommand($cmd);
+        $actor=$identity['actor_id']??null;
+        if (!CourseReceiptOwnershipJournal::actor($actor)) throw new \DomainException('FAC044 actor unavailable');
+        $dir=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/config');
+        $path=$dir.'/fac044-withdrawal-transfer-owner.php';
+        if (!is_file($path)||is_link($path)||is_writable($dir)||is_writable($path)||(fileperms($path)&0022)!==0)
+            throw new \LogicException('FAC044 withdrawal owner not provisioned');
+        $config=(static fn(string $file)=>require $file)($path);
+        if (!is_array($config)||count($config)!==3 || !is_array($config['providers']??null)
+            || !is_string($config['approval_directory']??null)||!is_string($config['approval_public_key']??null)
+            || !($config['providers']['destination_consent_service']??null) instanceof CourseDestinationConsent
+            || !($config['providers']['ownership_receipt_approval']??null) instanceof \Closure
+            || isset($config['providers']['ownership_course_change']) || isset($config['providers']['ownership_receipt_only']))
+            throw new \LogicException('FAC044 independent transfer evidence unavailable');
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $attempted=false;
+        try {
+            if (!$sif->beginTransaction()||!$web->beginTransaction()) throw new \RuntimeException('FAC044 transaction unavailable');
+            $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
+            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+            $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids);
+            if (!$this->acquire($sif,$web,$baseline,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
+            // Deterministic UUID binds the same case version even across requests.
+            $h=hash('sha256','FAC044|DIRECT|'.$case.'|'.$version);
+            $operation=substr($h,0,8).'-'.substr($h,8,4).'-5'.substr($h,13,3).'-a'.substr($h,17,3).'-'.substr($h,20,12);
+            $context=['uuid_operation'=>$operation,'source_idpag'=>$baseline[$origin]['idpag'],
+                'destination_idpag'=>$baseline[$destination]['idpag']];
+            $identity['effective_role']='FAC044_WRITE';
+            $audit=(new PaymentAuditContextFactory())->build($this->base,$identity,[],'REALLOCATE','INTRANET','FAC044_RESERVED_TRANSFER');
+            $writer=new EnrollmentFundTransferService(new \Prisma\Sif\Database\TransactionRunner($sif),
+                new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator()),
+                new EnrollmentFundTransferPayloadBuilder());
+            $result=(new PendingRefundCases($sif))->transferReservedWithdrawal($web,$case,$origin,$version,$actor,$name,
+                $destination,$context,CourseTermsFundEvidence::commercialEvidence($web,$config['providers']),$this->fence,
+                static function(PDO $s,PDO $w,array $scope)use($config,$digest):array {
+                    $approval=ReservedWithdrawalApproval::read($s,$w,$scope,$config['approval_directory'],$config['approval_public_key']);
+                    if ($digest!==null && $digest!==ReservedWithdrawalApproval::token($scope,$approval))
+                        throw new \DomainException('FAC044 preview changed');
+                    return $approval;
+                },$writer,$audit,$preview,$selection);
+            if ($preview) return ['ok'=>true]+$result; // finally rolls back the read-only preview.
+            if (!$sif->inTransaction()||!$sif->commit()||$sif->inTransaction())
+                throw new \RuntimeException('FAC044 transfer commit uncertain; recover original case');
+            return ['ok'=>true,'status'=>'PROJECTION_PENDING','case_id'=>$case,'version'=>$result['version']];
+        } finally { $this->finish($sif,$web,$attempted); }
     }
 
     /** Called after HMAC, route and economic-role verification. The existing
@@ -455,7 +539,7 @@ final class PendingRefundRuntimeOwner
             || !$this->fence instanceof PendingRefundRetentionEvidenceProvider) {
             throw new \DomainException('FAC044 protected retention unavailable');
         }
-        [$id,$version,$name,$reason]=self::retentionCommand($cmd);
+        [$id,$version,$name,$reason,$action,$selected]=self::protectedDispositionCommand($cmd);
         $actor=$identity['actor_id']??null;
         if (!is_string($actor) || trim($actor)==='') throw new \DomainException('FAC044 decision actor required');
         self::strict($sif);
@@ -475,7 +559,7 @@ final class PendingRefundRuntimeOwner
                 || !$sif->inTransaction() || !$web->inTransaction())
                 throw new \RuntimeException('FAC044 retention transaction unavailable');
             $queue=new PendingRefundCases($sif);
-            $queue->transitionWithProtectedRetention($web,$actor,$name,$id,$version,'retain',$reason,[],
+            $queue->transitionWithProtectedRetention($web,$actor,$name,$id,$version,$action,$reason,$selected,
                 function(PDO $s,PDO $w,array $row,array $scope)use($sif,$web,&$attempted,&$baseline,&$decision,&$source,&$proof,$held):array {
                     if ($s!==$sif || $w!==$web || !$s->inTransaction() || !$w->inTransaction()
                         || $attempted || ($row['enrollment_id']??null)!==($scope['enrollment_id']??null))
@@ -512,7 +596,7 @@ final class PendingRefundRuntimeOwner
             if (!$sif->inTransaction() || !$sif->commit() || $sif->inTransaction())
                 throw new \RuntimeException('FAC044 retention commit uncertain; review original case');
             $held();
-            return ['ok'=>true,'status'=>'RETAINED'];
+            return ['ok'=>true,'status'=>$action==='split'?'SPLIT':'RETAINED'];
         } finally {
             $this->finish($sif,$web,$attempted);
         }
@@ -554,14 +638,31 @@ final class PendingRefundRuntimeOwner
      * Amounts, lots, beneficiary, evidence object and actor never come from UI. */
     public static function retentionCommand(array $cmd):array
     {
-        if (count($cmd)!==6 || ($cmd['action']??null)!=='retain_protected'
+        $parsed=self::protectedDispositionCommand($cmd);
+        if ($parsed[4]!=='retain') throw new \DomainException('Invalid FAC044 retention command');
+        return array_slice($parsed,0,4);
+    }
+
+    public static function protectedDispositionCommand(array $cmd):array
+    {
+        if (count($cmd)!==6 || !in_array($cmd['action']??null,['retain_protected','split_protected'],true)
             || !is_string($cmd['case_id']??null) || !CourseReceiptOwnershipJournal::uuid($cmd['case_id'])
             || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295
             || !is_string($cmd['name']??null) || trim($cmd['name'])==='' || mb_strlen($cmd['name'])>200
             || !is_string($cmd['reason']??null) || trim($cmd['reason'])==='' || mb_strlen($cmd['reason'])>850
             || !PendingRefundCases::hasAgreementReference(trim($cmd['reason']))
-            || ($cmd['selected']??null)!==[]) throw new \DomainException('Invalid FAC044 retention command');
-        return [$cmd['case_id'],$cmd['version'],$cmd['name'],$cmd['reason']];
+            || !is_array($cmd['selected']??null) || !array_is_list($cmd['selected'])
+            || count($cmd['selected'])>100) throw new \DomainException('Invalid FAC044 retention command');
+        $split=$cmd['action']==='split_protected';
+        if (!$split && $cmd['selected']!==[]) throw new \DomainException('Invalid FAC044 retention command');
+        $total=0;
+        foreach ($cmd['selected'] as $cents) {
+            if (!is_int($cents)||$cents<0||$cents>999999999999-$total)
+                throw new \DomainException('Invalid FAC044 split selection');
+            $total+=$cents;
+        }
+        if ($split && $total<=0) throw new \DomainException('FAC044 split selection required');
+        return [$cmd['case_id'],$cmd['version'],$cmd['name'],$cmd['reason'],$split?'split':'retain',$cmd['selected']];
     }
 
     /** Both the existing receipt-link command and gap reconciliation use

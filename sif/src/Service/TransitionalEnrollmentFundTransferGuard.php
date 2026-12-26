@@ -497,7 +497,7 @@ final class TransitionalEnrollmentFundTransferGuard
             if (!$q||!$q->execute([$uuid])) throw new \RuntimeException('Scoped reversal check unavailable');
             $reversed=$q->fetchColumn()!==false;
             // Do not JOIN away orphan provenance or collapse duplicate edges.
-            $q=$db->prepare("SELECT UUID_MOVEMENT,UUID_SOURCE_MOVEMENT,RELATION_TYPE,IMPORT
+            $q=\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::prepareRead($db,"SELECT UUID_MOVEMENT,UUID_SOURCE_MOVEMENT,RELATION_TYPE,IMPORT
                 FROM enrollment_fund_movement_provenance WHERE UUID_MOVEMENT=?
                 AND RELATION_TYPE='CONSUMES' ORDER BY ID LIMIT 257 FOR UPDATE");
             if (!$q||!$q->execute([$uuid])) throw new \RuntimeException('Scoped provenance unavailable');
@@ -525,6 +525,31 @@ final class TransitionalEnrollmentFundTransferGuard
             throw new \DomainException('REVIEW: scope audit or persisted movement set changed');
         return ['status'=>'REVIEW','executable'=>false,'movement_uuids'=>$verified['movement_uuids'],
             'audit_event_uuid'=>$initial['event_uuid'],'manifest_sha256'=>$initial['sha256']];
+    }
+
+    /** Read-only multi-scope recovery. Reuse the canonical per-group owner
+     * and compare exact original seals under the same SIF transaction. */
+    public function verifyDurableMultiScopeInTransaction(PDO $db,array $original):array
+    {
+        if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owning SIF transaction required for multi-scope verification');
+        $contracts=TransitionalEnrollmentMultiInvoiceScopePlan::contracts($original);
+        $payload=$original['manifest']['payload'];
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$payload['id_insc_origin'],$payload['id_insc_destination']]);
+        $keys=array_keys($contracts);sort($keys,SORT_STRING);
+        if ($this->existingBatchKeys($db,TransitionalEnrollmentMultiInvoiceScopePlan::prefix($payload['idempotency_key']))!==$keys)
+            throw new \DomainException('REVIEW: incomplete or extra multi-scope anchors');
+        $seals=[];
+        foreach ($original['manifest']['groups'] as $key=>$group) {
+            $proof=$this->verifyDurableScopedBatchInTransaction($db,$key);
+            $seal=TransitionalEnrollmentInvoiceScopeJournal::load($db,$key,true);
+            if ($seal===null||$proof['audit_event_uuid']!==$seal['event_uuid']
+                ||$proof['manifest_sha256']!==$seal['sha256']
+                ||$proof['movement_uuids']!==$seal['manifest']['movement_uuids'])
+                throw new \DomainException('REVIEW: scope seal changed');
+            $seals[$key]=$seal;
+        }
+        return TransitionalEnrollmentMultiInvoiceScopePlan::verifySeals($original,$seals);
     }
 
     /** Deterministic manifest: changed roots, parts or payload cannot reuse a batch key. */
@@ -598,7 +623,7 @@ final class TransitionalEnrollmentFundTransferGuard
             || $rows[0]['SOURCE_UUID_FACTURA']!==null || $rows[0]['DESTINATION_UUID_FACTURA']!==null) {
             throw new \DomainException('REVIEW: transfer reversed, scoped or missing');
         }
-        $q = $db->prepare("SELECT UUID_SOURCE_MOVEMENT,IMPORT FROM enrollment_fund_movement_provenance
+        $q = \Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::prepareRead($db,"SELECT UUID_SOURCE_MOVEMENT,IMPORT FROM enrollment_fund_movement_provenance
             WHERE UUID_MOVEMENT=? AND RELATION_TYPE='CONSUMES' ORDER BY ID FOR UPDATE");
         if (!$q || !$q->execute([$movement])) throw new \RuntimeException('Transfer provenance unavailable');
         $actual = [];

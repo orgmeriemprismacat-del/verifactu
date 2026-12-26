@@ -16,11 +16,16 @@ final class RedsysCancellationCallbackFence
     public function run(\PDO $web, array $job, callable $process, \PDO $sif): array
     {
         $type=strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? '')));
-        if (getenv('SIF_ENV') !== 'development'
+        ManualLinkedRuntime::assertCoherentFence();
+        if ((getenv('SIF_ENV') !== 'development'&&!ManualLinkedRuntime::fenceEnabled())
             || !in_array($type,['CURS','USOC_ALUMNE','PACK','GRUP'],true)) {
             return $process();
         }
 
+        if(ManualLinkedRuntime::fenceEnabled()){
+            TransitionalBusinessRuntime::assertDatabase($sif,'sif');
+            TransitionalBusinessRuntime::assertDatabase($web,'web');
+        }
         $snapshot = json_decode((string) ($job['SNAPSHOT_JSON'] ?? ''), true);
         $id = (string) ($job['SOURCE_ID'] ?? '');
         $idpag = (string) ($snapshot['payment']['idpag'] ?? '');

@@ -10,11 +10,22 @@ const endpoint=read('intranet/app/ajax/facturacio/facturaManual.php');
 const readModel=read('intranet/app/ManualInvoiceEnrollmentReadModel.php');
 const journal=read('intranet/app/ManualInvoiceEnrollmentSelection.php');
 for(const c of ['NAME','SURNAME','DNI','PHONE','IDPAG','SCHOOL'])assert.match(html,new RegExp('value="'+c+'"'));
-const section=endpoint.split("} elseif ($action==='SEARCH_ENROLLMENTS'")[1].split("} elseif ($action==='SEARCH_ENTITY')")[0];
+const section=endpoint.split("} elseif (in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF'],true)")[1].split("} elseif ($action==='SEARCH_ENTITY')")[0];
 assert.match(section,/ManualInvoiceEnrollmentSelection::remember/);
+assert.match(section,/IntranetTpvManualHandoff::resolve/);
+assert.match(section,/IntranetSectionAccess::authorize\(true,'\/facturacio\/analitzador-tpv\/'\)/);
+assert.match(section,/IntranetTpvManualHandoff::mergeSearches/);
+assert.match(section,/IntranetTpvManualHandoff::suggest/);
+assert.match(js,/SEARCH_TPV_HANDOFF/);
+assert.match(js,/selectEnrollment\(data.suggested_scope_key,true,true\)/);
+assert.match(js,/select.value='TPV';sync\(\);reference.value=tpvHandoff.order/);
+assert.match(section,/SEARCH_HISTORICAL_ENROLLMENTS/);
+assert.match(readModel,/\$historical\?'m\.PAGAMENT>0'/);
+assert.match(js,/SEARCH_HISTORICAL_ENROLLMENTS/);
 assert.match(section,/ManualInvoiceEnrollmentSelection::resolve/);
 assert.match(section,/readEnrollmentFamilyHistory/);
-assert.match(section,/readEnrollmentDirectChargeMethods/);
+assert.match(section,/authorizeManualInvoiceDiscovery/);
+assert.doesNotMatch(section,/readEnrollmentDirectChargeMethods/);
 assert.match(section,/ManualInvoiceRelatedInvoiceReadModel::read/);
 assert.match(section,/array_column\(\$scope\['members'\],'enrollment_id'\)/);
 assert.match(js,/Factures relacionades/);
@@ -51,3 +62,51 @@ const manifest=JSON.parse(read('sif/config/pay-domain-deployment.json'));
 for(const p of ['src/Repository/ManualInvoiceOriginalPricingReader.php','src/Repository/EnrollmentFamilyHistoryEvidenceReader.php','src/Repository/EnrollmentDirectChargeMethodReader.php'])
     assert.equal(manifest.sifFiles.filter(v=>v===p).length,1);
 console.log('manual invoice original pricing boundary checks: PASS');
+
+// Exercise the actual handoff search function in an isolated DOM double.
+// The remaining manual workspace uses its established scope-selection and
+// fiscal verification APIs; no network or economic command in this test.
+(async()=>{
+    const vm=require('node:vm');
+    const start=js.indexOf('  async function searchEnrollments(');
+    const end=js.indexOf("  document.getElementById('manual-enrollment-search-form').addEventListener",start);
+    assert.ok(start>=0&&end>start);
+    class Element {
+        constructor(text=''){this.textContent=text;this.children=[];this.dataset={};this.hidden=false;this.value='';}
+        append(...x){this.children.push(...x);}
+        prepend(...x){this.children.unshift(...x);}
+        setAttribute(){}
+        addEventListener(){}
+    }
+    const ids={};const get=id=>ids[id]??(ids[id]=new Element());
+    const calls=[],selected=[],linked=new Element(),list=new Element();
+    const scope={key:'I:12',kind:'CURS',subject:'Fixture',courses:['Formació'],idpag:12,can_issue_invoice:false,can_register_payment:false};
+    const handoff={holder:'12345678X',concept:'Formació',order:'00001234',date:'2022-04-21',amount:'80.00',method:'TPV'};
+    let suggested='I:12';
+    const context={linked,issueRecoveryPending:false,issueDispatched:false,tpvHandoff:null,suggestedTpvOrder:null,tpvHandoffHint:null,
+        enrollmentCriterion:new Element(),enrollmentTerm:new Element(),enrollmentStatus:new Element(),
+        enrollmentGeneration:0,enrollmentSearchButton:new Element(),enrollmentSearchId:null,enrollmentList:list,
+        document:{getElementById:get},node:(tag,text)=>new Element(text),
+        clearEnrollmentSearch:()=>{context.enrollmentGeneration++;list.children=[];},
+        projectedTotals:()=>new Element(),
+        selectEnrollment:async(...args)=>{selected.push(args);},
+        callApi:async(action,body)=>{calls.push([action,body]);return {status:'ENROLLMENT_CANDIDATES_READ_ONLY',scopes:[scope],search_id:'fixture',tpv_handoff:handoff,suggested_scope_key:suggested};}
+    };
+    vm.createContext(context);
+    vm.runInContext(js.slice(start,end),context);
+    await context.searchEnrollments(false,'0123456789abcdef0123456789abcdef');
+    assert.equal(calls[0][0],'SEARCH_TPV_HANDOFF');
+    assert.equal(Object.keys(calls[0][1]).join(','),'handoff');
+    assert.equal(context.enrollmentCriterion.value,'DNI');
+    assert.equal(context.enrollmentTerm.value,handoff.holder);
+    assert.equal(context.suggestedTpvOrder,handoff.order);
+    assert.equal(context.tpvHandoff.amount,'80.00');
+    assert.equal(context.tpvHandoff.date,'2022-04-21');
+    assert.equal(selected.length,1);
+    assert.equal(selected[0].join(','),'I:12,true,true');
+    suggested=null;
+    await context.searchEnrollments(false,'0123456789abcdef0123456789abcdef');
+    assert.equal(selected.length,1,'ambiguous or missing suggestion never auto-selects');
+    assert.equal(list.children.length,1,'candidate remains selectable');
+    console.log('PASS manual TPV handoff search and preload; ambiguity does not select');
+})().catch(error=>{console.error(error);process.exitCode=1;});

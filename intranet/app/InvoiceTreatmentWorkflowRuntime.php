@@ -12,13 +12,13 @@ final class InvoiceTreatmentWorkflowRuntime
         if (!function_exists('curl_init')) throw new RuntimeException('Fiscal transport requires cURL',503);
         [$readActor] = InvoiceTreatmentReviewRuntime::authorize(true);
         $approved = getenv('SIF_UC001_APPROVED_READ_CONTEXT_BLOB');
-        $bytes = file_get_contents(dirname(__DIR__).'/LegacyInvoiceReadContext.php');
+        $bytes = file_get_contents(__DIR__.'/LegacyInvoiceReadContext.php');
         if (!is_string($approved) || preg_match('/^[a-f0-9]{40}$/D',$approved)!==1 || !is_string($bytes)
             || !hash_equals($approved,sha1('blob '.strlen($bytes)."\0".$bytes))) {
             throw new RuntimeException('Legacy write context not approved',503);
         }
 
-        foreach (['LegacyInvoiceReadContext.php','SifRectificationAccess.php','SifInternalUsocClient.php'] as $file) require_once dirname(__DIR__).'/'.$file;
+        foreach (['LegacyInvoiceReadContext.php','SifRectificationAccess.php','SifInternalUsocClient.php'] as $file) require_once __DIR__.'/'. $file;
         [$user,$intranet] = LegacyInvoiceReadContext::open();
         $actor = SifRectificationAccess::resolve($user,$intranet);
         LegacyInvoiceReadContext::persist($user,$intranet);

@@ -27,10 +27,10 @@ function guardarResultatPagamentInfo(textFuncio) {
 JS;
 $mk('codi-drive/intranet-actual/alumnes-mostrar-alumne.php', '<script src="/js/alumnes-mostrar-alumne.js?ver=2.1"></script>');
 $mk('codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js', $oldJs);
-$php410 = file_get_contents(__DIR__ . '/../ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php');
+$php410 = file_get_contents(__DIR__ . '/../app/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php');
 if (!is_string($php410)) throw new RuntimeException('Missing audited tombstone fixture');
 foreach (['guardarDadesPagament_ConsultaInformacio.php', 'guardarEnviarDadesPagament_ConsultaInformacio.php'] as $file) {
-    $mk('intranet/ajax/alumnes/' . $file, $php410);
+    $mk('intranet/app/ajax/alumnes/' . $file, $php410);
 }
 try {
     $out = auditUc002ModalCutover($root);
@@ -53,11 +53,11 @@ try {
     $out = auditUc002ModalCutover($root);
     $check('GET recurs after replacement detected', $out['status'] === 'NO_GO');
 
-    unlink($root . '/intranet/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php');
+    unlink($root . '/intranet/app/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php');
     $out = auditUc002ModalCutover($root);
     $check('missing tombstone fails', in_array('TOMBSTONE_NOT_VERIFIED:guardarDadesPagament_ConsultaInformacio.php', $out['blockers'], true));
 
-    $mk('intranet/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php', $php410 . "\n// changed without review\n");
+    $mk('intranet/app/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php', $php410 . "\n// changed without review\n");
     $out = auditUc002ModalCutover($root);
     $check('changed tombstone blob fails', in_array('TOMBSTONE_NOT_VERIFIED:guardarDadesPagament_ConsultaInformacio.php', $out['blockers'], true));
 

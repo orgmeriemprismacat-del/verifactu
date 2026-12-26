@@ -45,8 +45,8 @@ final class Uc023PostcommitManualNoticeRuntime
         }
         try {
             if ($sif->inTransaction()
-                || !in_array(strtolower(trim((string) (getenv('SIF_ENV') ?: ''))),
-                    ['development','test','preproduction'],true)) {
+                || (!in_array(strtolower(trim((string) (getenv('SIF_ENV') ?: ''))),
+                    ['development','test','preproduction'],true)&&!ManualLinkedRuntime::active(null,true))) {
                 throw new \LogicException('UC023 notice cannot run inside fiscal transaction');
             }
             if ($this->enqueue !== null) {

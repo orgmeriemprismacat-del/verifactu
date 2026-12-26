@@ -199,6 +199,8 @@ final class FreshConfirmationSession
                 $q->execute([$idInsc,$idpag]);
                 $revisions=$q->fetchAll(PDO::FETCH_COLUMN);
                 if (count($revisions)!==1 || (string)$revisions[0]!=='1') return ['status'=>'session_required'];
+                $sif=\Prisma\Sif\Database\ConnectionFactory::make($config);
+                if (LinkedAcademicIdentity::resolve($sif,$web,$idInsc,$idpag,'1')['revision']!=='1') return ['status'=>'session_required'];
             } catch (\Throwable) { return ['status'=>'unavailable']; }
         }
         return ['status' => 'ready', 'proof' => $state['proof'], 'valid_until' => $state['valid_until']];
@@ -382,8 +384,9 @@ final class FreshConfirmationSession
         $r=$rows[0];
         // Fresh signup is not a re-verification of a corrected academic
         // identity. Never redeem or reuse an old fresh capability after
-        // any correction (including A->B->A); use the current email OTP.
-        if ($revisionEnabled && (string)($r['ACADEMIC_IDENTITY_REVISION']??'')!=='1') {
+        // a PAY recipient correction (including A->B->A); use the current email OTP.
+        if ($revisionEnabled && ((string)($r['ACADEMIC_IDENTITY_REVISION']??'')!=='1'
+            || LinkedAcademicIdentity::resolve($this->sif,$this->legacy,$idInsc,$idpag,'1')['revision']!=='1')) {
             throw new RuntimeException('FRESH_CONFIRMATION_CONTEXT_CHANGED',403);
         }
         $email=strtolower(trim((string)$r['CORREU']));

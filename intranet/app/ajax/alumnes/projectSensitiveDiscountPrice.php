@@ -19,8 +19,8 @@ $uc020bProjectionPhase = 'FEATURE_GATE';
 $uc020bProjectionAction = null;
 try {
     UC020bSecretaryEvidenceGate::assertEnabled();
-    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-        || getenv('SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED')!=='1') {
+    if (!(getenv('SIF_ENV')==='development' && getenv('SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED')==='1')
+        && !TransitionalBusinessRuntime::enabled('DISCOUNT_PROJECTION')) {
         throw new RuntimeException('UC020b secretary price projection not enabled.',503);
     }
     $uc020bProjectionPhase = 'HTTP_METHOD';

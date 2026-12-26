@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/PendingRefundRoute.php';
+
 final class LegacyInvoiceReadAuthorization
 {
     public static function assertCanView($user, string $page = '/alumnes/factura/'): void
@@ -8,7 +10,8 @@ final class LegacyInvoiceReadAuthorization
             require_once __DIR__ . '/IntranetRbacAuthorization.php';
             if (!is_object($user)) throw new RuntimeException('RBAC_PRINCIPAL_REQUIRED', 401);
             IntranetRbacAuthorization::withConnection(static function (IntranetRbacAuthorization $reader) use ($user, $page): void {
-                $reader->assertUsernameRoute(IntranetRbacAuthorization::username($user), $page, 'READ');
+                $route = PendingRefundRoute::matches($page) ? $reader->pendingRefundRoute() : $page;
+                $reader->assertUsernameRoute(IntranetRbacAuthorization::username($user), $route, 'READ');
             });
             return;
         }
@@ -20,6 +23,14 @@ final class LegacyInvoiceReadAuthorization
 
         try {
             $connection->connectarBD();
+            if (PendingRefundRoute::matches($page)) {
+                $policy = PendingRefundRoute::databasePolicy($connection->connexio);
+                $view = trim($policy['view']);
+                if ($view === '' || !$user->tePermisVisualitzacio($view)) {
+                    throw new RuntimeException('FAC044_ACL_DENIED', 403);
+                }
+                return;
+            }
             $stmt = $connection->prepare(
                 'SELECT ROLS_VISUALITZAR FROM apartats WHERE URL = ? LIMIT 2'
             );

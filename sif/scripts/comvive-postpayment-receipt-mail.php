@@ -38,12 +38,18 @@ try {
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
     $config = require $root . '/config/sif.php';
     $productionGift = $isGift && ($config['env'] ?? null) === 'production' && getenv('SIF_ENV') === 'production';
-    if (!$productionGift && (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
-        || ($config['env'] ?? null) !== getenv('SIF_ENV'))) {
+    require_once $root . '/src/autoload.php';
+    $policy = \Prisma\Sif\Service\TransitionalCronEnvironment::class;
+    $env = $policy::environment($config);
+    $productionReceipt = !$isGift && $env === 'production';
+    if ($productionReceipt && !$policy::productionMailReady('RECEIPT')) {
+        $recorder::blocked($root, $role, 'RECEIPT_PROD_DISABLED'); exit(0);
+    }
+    if (!$productionGift && !$productionReceipt && !in_array($env, ['development','preproduction'], true)) {
         throw new \RuntimeException('DEV_ONLY');
     }
     if ($isGift ? getenv('SIF_POSTPAYMENT_GIFT_SMTP_ENABLED') !== '1'
-        : getenv('SIF_POSTPAYMENT_RECEIPT_SMTP_DEV_ENABLED') !== '1') {
+        : (!$productionReceipt && getenv('SIF_POSTPAYMENT_RECEIPT_SMTP_DEV_ENABLED') !== '1')) {
         $recorder::blocked($root, $role, $isGift ? 'GIFT_SMTP_DISABLED' : 'RECEIPT_SMTP_DEV_DISABLED');
         exit(0);
     }
@@ -56,17 +62,18 @@ try {
     }
     $qa = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-        || (!$productionGift && !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady())
+        || (!$productionGift && !$productionReceipt && !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady())
         || (getenv('SIF_ENV') === 'development' && strpbrk($qa, "\r\n\0") !== false)) {
         $recorder::blocked($root, $role, 'RECEIPT_SMTP_QA_NOT_READY');
         exit(1);
     }
 
+    if ($productionReceipt) { $policy::assertTransitional($config); $policy::assertDatabases($config,true); }
     $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
     // DB name, date range and uniqueness of original WEB params are verified
     // inside this server-owned resolver. Only the exact REGAL alias may opt into PROD.
     $smtp = (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
-        ->resolve($web, (string)getenv('SIF_ENV'), false, $productionGift);
+        ->resolve($web, (string)getenv('SIF_ENV'), false, $productionGift, false, $productionReceipt ? 'RECEIPT' : null);
     $smtp['env'] = (string)getenv('SIF_ENV');
     $smtp['dev_test_recipient'] = $qa;
     $smtp['gift_receipt_scope'] = $isGift;

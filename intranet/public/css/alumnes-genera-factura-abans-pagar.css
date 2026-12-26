@@ -1,15 +1,123 @@
-/* Taula */
-.table tr i {
-	cursor: pointer;
-	font-size: 2rem;
-	display: flex;
-	justify-content: center;
+/* FAC-009/FAC-037. Workspace only; the shared shell owns the header and menu.
+   Do not use .card-blau: the homepage rules center text and float its header. */
+#uc004-workspace {
+    --uc004-primary:#496baa; --uc004-ink:#27324a; --uc004-muted:#64748b;
+    --uc004-border:#dce3ee; --uc004-soft:#f5f7fb;
+    max-width:1600px; margin:20px auto 48px; padding:0 12px;
+    color:var(--uc004-ink); font-size:15px; line-height:1.5; text-align:left;
+}
+#uc004-workspace *, #uc004-workspace *::before, #uc004-workspace *::after {box-sizing:border-box}
+#uc004-workspace [hidden],#uc004-workspace .hide{display:none!important}
+#uc004-steps {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--uc004-border);border-radius:9px;overflow:hidden;background:#fff;margin:0 0 20px}
+#uc004-steps span {display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 12px;font-size:14px;font-weight:600;text-align:center;color:#556680;border-right:1px solid var(--uc004-border)}
+#uc004-steps span:last-child{border:0}
+#uc004-steps span[aria-current=step]{background:var(--uc004-primary);color:white}
+#uc004-workspace .uc004-panel {background:#fff;border:1px solid var(--uc004-border);border-radius:12px;box-shadow:0 3px 12px #223a5c0a;overflow:clip;min-width:0}
+#uc004-workspace .uc004-panel-heading {padding:19px 24px;border-bottom:0;background:linear-gradient(105deg,#496baa,#264987);text-align:center}
+#uc004-workspace .uc004-panel-heading h2 {margin:0;color:#fff;font-size:17px;font-weight:700;line-height:1.3;text-transform:uppercase;text-align:center}
+#uc004-workspace .uc004-panel-heading p {margin:7px 0 0;color:var(--uc004-muted);font-size:14px;text-align:left}
+#uc004-workspace .uc004-body{padding:22px 26px;min-width:0;text-align:left}
+#uc004-workspace .uc004-footer {background:var(--uc004-soft);padding:20px 26px;border-top:1px solid var(--uc004-border)}
+#uc004-workspace h3 {font-size:17px;font-weight:700;color:#36548e;margin:0 0 14px;line-height:1.35;text-align:left}
+#uc004-workspace .uc004-footer-actions {display:flex;justify-content:center;align-items:center;gap:12px}
+#uc004-workspace .uc004-selection>h3 {margin-bottom:12px}
+#uc004-workspace .uc004-empty {border:1px dashed #cbd6e6;border-radius:8px;background:#fff;color:var(--uc004-muted);padding:16px;margin:0;text-align:center;font-size:14px}
+#uc004-workspace .uc004-search{display:flex;align-items:flex-end;gap:10px;width:100%;margin:0 0 20px}
+#uc004-workspace .uc004-search .uc004-field{flex:1;min-width:0}
+#uc004-workspace .uc004-field,#uc004-workspace .uc004-grid label {display:flex;flex-direction:column;gap:6px;min-width:0;margin:0}
+#uc004-workspace label {position:static;transform:none;text-align:left;font-size:14px;font-weight:600;color:#41536d;line-height:1.4;margin:0}
+#uc004-workspace .form-control,#uc004-workspace .form-select,#uc004-workspace .uc004-grid input{
+    display:block;width:100%;min-width:0;min-height:42px;padding:9px 12px;
+    color:#243753;background:#fff;border:1px solid #c5d0df;border-radius:7px;
+    font:inherit;font-size:14px;text-align:left;box-shadow:none;
+}
+#uc004-workspace select {padding-right:28px}
+#uc004-workspace textarea{resize:vertical;min-height:62px}
+#uc004-workspace input:disabled,#uc004-workspace textarea[readonly],#uc004-workspace output{background:#edf1f7;color:#52637c}
+#uc004-workspace output{font-size:18px;font-weight:700}
+#uc004-workspace .uc004-button {
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;
+    padding:9px 24px;border:1px solid var(--uc004-primary);border-radius:7px;
+    background:var(--uc004-primary);color:white;font:inherit;font-weight:600;font-size:14px;
+    cursor:pointer;white-space:normal;text-align:center;line-height:1.4;box-shadow:0 3px 8px #2b487326;text-transform:none
+}
+#uc004-workspace .uc004-button:hover:not(:disabled){background:#385991;border-color:#385991}
+#uc004-workspace .uc004-outline{color:var(--uc004-primary);background:#fff;border-color:#a9bad7}
+#uc004-workspace .uc004-outline:hover:not(:disabled){color:#36548e;background:#eef3fc}
+#uc004-workspace .uc004-button:disabled{background:#e8ecf2;color:#69768b;border-color:#d6dde7;cursor:not-allowed}
+#uc004-workspace :focus-visible{outline:3px solid #7694ca;outline-offset:2px}
+#uc004-workspace .uc004-table-wrap{overflow:auto;width:100%;max-width:100%;min-width:0;margin:0 0 16px}
+#uc004-workspace .uc004-table-wrap:empty{display:none}
+#uc004-workspace .uc004-results{max-height:420px;border-radius:8px}
+#uc004-workspace .uc004-inscription-table{width:100%;min-width:800px;border-collapse:separate;border-spacing:0;font-size:14px;text-align:center;border:1px solid var(--uc004-border);border-radius:8px}
+#uc004-workspace .uc004-inscription-table th,#uc004-workspace .uc004-inscription-table td{padding:10px 12px;vertical-align:middle;border-bottom:1px solid #e6ebf2;text-align:center;line-height:1.4}
+#uc004-workspace .uc004-inscription-table th{position:sticky;top:0;z-index:1;background:#eef3fa;color:#36548e;font-size:13px;font-weight:700;white-space:nowrap}
+#uc004-workspace .uc004-inscription-table td:nth-last-child(3),#uc004-workspace .uc004-inscription-table th:nth-last-child(3){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#uc004-workspace .uc004-inscription-table td:last-child,#uc004-workspace .uc004-inscription-table th:last-child{text-align:center}
+#uc004-workspace .uc004-inscription-table tr:nth-child(even) td{background:#f8fafd}
+#uc004-workspace .uc004-inscription-table tbody tr:hover td{background:#edf3fc}
+#uc004-workspace .uc004-inscription-table tr:last-child td{border-bottom:0}
+#uc004-workspace .uc004-inscription-table .text-alert{color:#8a590d;font-weight:600}
+#uc004-workspace .uc004-inscription-table .text-success{color:#24714c!important;font-weight:600}
+#uc004-workspace .uc004-inscription-table .material-icons{cursor:pointer;font-size:0;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:50%;color:#fff;background:var(--uc004-primary);font-style:normal}
+#uc004-workspace .add-inscripcio::before{content:'+';font:700 22px/1 system-ui}
+#uc004-workspace .remove-inscripcio::before{content:'−';font:700 22px/1 system-ui}
+#uc004-workspace .uc004-inscription-table .no-disponible{cursor:default;border-color:#d3dce7;color:#657b67;background:#edf5ef}
+#uc004-workspace .uc004-inscription-table .no-disponible::before{content:'✓';font:600 16px/1 system-ui}
+#uc004-workspace .uc004-form-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:18px;align-items:start}
+#uc004-workspace .uc004-form-section{border:1px solid var(--uc004-border);border-radius:9px;padding:18px;background:#fff;min-width:0}
+#uc004-workspace .uc004-wide{grid-column:1/-1}
+#uc004-workspace .uc004-invoice-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:end}
+#uc004-workspace .uc004-invoice-fields h3{grid-column:1/-1;margin-bottom:0}
+#uc004-workspace .uc004-fiscal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+#uc004-workspace .uc004-subsection{margin-top:18px;padding-top:16px;border-top:1px solid var(--uc004-border)}
+#uc004-workspace .uc004-mail-preview{margin:20px 0;padding:18px;border:1px solid var(--uc004-border);border-radius:8px;background:var(--uc004-soft)}
+#uc004-workspace .uc004-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#uc004-workspace .uc004-contact-grid label:last-child{grid-column:1/-1}
+#uc004-workspace .uc004-note{font-size:13px;color:var(--uc004-muted);margin:9px 0;line-height:1.55;text-align:left}
+#uc004-workspace .uc004-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#uc004-workspace .uc004-actions .uc004-button{font-size:13px;padding:8px 12px}
+#uc004-workspace .uc004-check{display:flex!important;flex-direction:row;align-items:center;gap:9px;min-height:42px;cursor:pointer}
+#uc004-workspace .uc004-check input{flex:0 0 auto;width:17px;height:17px;margin:0;accent-color:var(--uc004-primary)}
+#uc004-workspace .uc004-confirmation{align-items:flex-start;background:#edf3fb;padding:14px;border:1px solid #cbd9ed;border-radius:7px}
+#uc004-workspace .uc004-confirmation input{margin-top:2px}
+#uc004-workspace .uc004-paper{border:1px solid var(--uc004-border);border-top:4px solid var(--uc004-primary);padding:24px;border-radius:9px;background:#fff;box-shadow:0 3px 12px #223a5c0a;margin-top:20px}
+#uc004-workspace .uc004-paper>div{line-height:1.55;overflow-wrap:anywhere}
+#uc004-workspace .uc004-lines{width:100%;border-collapse:collapse;font-size:14px;margin:16px 0}
+#uc004-workspace .uc004-lines td,#uc004-workspace .uc004-lines th{padding:12px 8px;border-bottom:1px solid #e1e7ef;text-align:left}
+#uc004-workspace .uc004-lines th{background:#f3f6fa;color:#324d7c}
+#uc004-workspace .uc004-lines td:last-child,#uc004-workspace .uc004-lines th:last-child{text-align:right;white-space:nowrap}
+#uc004-workspace .uc004-total{text-align:right;font-size:22px;font-weight:700;color:#36548e}
+#uc004-workspace .uc004-mail-body{white-space:pre-wrap;overflow-wrap:anywhere;background:white;border:1px solid #e1e7ef;border-radius:6px;padding:16px;margin-top:12px}
+#uc004-workspace .uc004-issued-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+#uc004-workspace .uc004-issued-grid>div{border:1px solid var(--uc004-border);border-radius:8px;background:var(--uc004-soft);padding:14px;min-width:0}
+#uc004-workspace .uc004-issued-grid dt{color:var(--uc004-muted);font-size:13px}
+#uc004-workspace .uc004-issued-grid dd{font-weight:600;overflow-wrap:anywhere;margin:5px 0 0}
+#uc004-workspace #uc004-document-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#uc004-workspace .uc004-loading,#uc004-workspace #uc004-feedback{padding:10px 14px;background:#edf3ff;border-radius:7px;color:#36548e;margin-bottom:12px}
+#uc004-workspace .uc004-dialog{width:min(520px,calc(100% - 32px));border:1px solid var(--uc004-border);border-radius:12px;padding:24px;color:var(--uc004-ink);box-shadow:0 12px 50px #192e5555}
+#uc004-workspace .uc004-dialog::backdrop{background:#14233d88}
+#uc004-workspace .uc004-dialog .modal-title{font-size:20px;font-weight:700;color:#36548e;margin-bottom:12px;text-align:left}
+#uc004-workspace .uc004-dialog-error .modal-title{color:#a12739}
+#uc004-workspace .uc004-dialog-success .modal-title{color:#21744b}
+#uc004-workspace .uc004-dialog .modal-body{padding:0;line-height:1.55;overflow-wrap:anywhere;text-align:left}
+#uc004-workspace .uc004-dialog form{display:flex;justify-content:flex-end;margin-top:20px}
+@media(max-width:900px){#uc004-workspace .uc004-form-layout,#uc004-workspace .uc004-issued-grid{grid-template-columns:1fr}}
+@media(max-width:600px){
+    #uc004-workspace{padding:0 4px;margin-top:12px}
+    #uc004-steps span{font-size:12px;padding:8px 5px}
+    #uc004-workspace .uc004-panel-heading,#uc004-workspace .uc004-body,#uc004-workspace .uc004-footer,#uc004-workspace .uc004-paper{padding:16px}
+    #uc004-workspace .uc004-form-section{padding:14px}
+    #uc004-workspace .uc004-fiscal-grid,#uc004-workspace .uc004-grid,#uc004-workspace .uc004-invoice-fields{grid-template-columns:1fr}
+    #uc004-workspace .uc004-search{align-items:stretch;flex-direction:column}
+    #uc004-workspace .uc004-footer-actions .uc004-button{width:100%}
 }
 
-.table tr td {
-	vertical-align: middle;
-}
+/* Search feedback occupies a reserved line immediately below the results.
+   The other asynchronous operations use an unobtrusive fixed status. */
+#uc004-workspace .uc004-search-status{min-height:22px;line-height:22px;font-size:13px;color:var(--uc004-primary);text-align:left}
+#uc004-workspace #modalLoading{position:fixed;right:24px;bottom:20px;z-index:1050;max-width:calc(100vw - 48px);margin:0;box-shadow:0 2px 10px #223a5c26}
+@media(max-width:600px){#uc004-workspace #modalLoading{right:12px;bottom:12px;max-width:calc(100vw - 24px)}}
 
-#modalConsultaFactura .modal-dialog {
-	max-width: 700px;
-}
+#uc004-workspace .uc004-invoice-fields #concepte1{font-size:14px;font-weight:500;overflow-wrap:anywhere;white-space:normal}
+#uc004-workspace .uc004-lines th:nth-last-child(-n+3),#uc004-workspace .uc004-lines td:nth-last-child(-n+3){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}

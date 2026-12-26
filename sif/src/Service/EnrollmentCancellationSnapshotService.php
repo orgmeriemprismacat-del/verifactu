@@ -28,11 +28,30 @@ final class EnrollmentCancellationSnapshotService
         $allFiscalRootsRectified = true;
         $attributionReviewRequired = false;
 
+        // Resolve group scope before iterating documents: inherited relations
+        // alone do not prove that a rectification concerns this enrollment.
+        $groupScopes=[];$groupCorrections=[];
+        foreach($rows as $candidate){
+            $uuid=(string)$candidate['UUID_FACTURA'];
+            if(!GroupedUc004Coverage::isCandidateKey($candidate['IDEMPOTENCY_KEY']??null)
+                ||!GroupedUc004Coverage::isShared($this->db,$uuid,$this->db->inTransaction()))continue;
+            $members=GroupedUc004Coverage::readAll($this->db,$uuid,$this->db->inTransaction(),true);
+            if(!isset($members[$idInsc]))throw SifException::conflict('Grouped cancellation member missing');
+            $state=GroupedUc004Coverage::correctionState($this->db,$uuid,$members,$this->db->inTransaction());
+            $paid=GroupedUc004Coverage::paidByMember($this->db,$uuid,$members,$this->db->inTransaction());
+            $groupScopes[$uuid]=['total'=>$members[$idInsc]['TOTAL'],'net'=>$state['balances'][$idInsc],'paid'=>$paid[$idInsc]];
+            foreach($state['history'] as $r=>$proof){
+                $effect=$this->cents($proof['before'][$idInsc])-$this->cents($proof['after'][$idInsc]);
+                $groupCorrections[$r]=['original'=>$uuid,'effect'=>$effect,'mode'=>$proof['mode']];
+            }
+        }
+
         foreach ($rows as $invoice) {
             $uuid = (string) $invoice['UUID_FACTURA'];
+            if(isset($groupCorrections[$uuid])&&$groupCorrections[$uuid]['effect']===0)continue;
             $payments = $this->invoices->findPayments($this->db, $uuid);
             $invoiceNet = $this->netPayments($payments);
-            $netAllocated += $invoiceNet;
+
 
             $rectifications = $this->invoices->findRectifications(
                 $this->db,
@@ -48,13 +67,25 @@ final class EnrollmentCancellationSnapshotService
                 static fn (array $row): bool =>
                     (string) ($row['UUID_FACTURA_RECTIFICATIVA'] ?? '') === $uuid
             ));
+            if(isset($groupScopes[$uuid]))$outgoingRectifications=array_values(array_filter($outgoingRectifications,
+                static fn(array $r):bool=>($groupCorrections[$r['UUID_FACTURA_RECTIFICATIVA']]['effect']??0)>0));
             $isRectificative = $incomingRectifications !== [];
 
             $exclusiveAttribution =
                 $this->isExclusiveEnrollmentInvoice($uuid, $idInsc);
-            if (!$exclusiveAttribution && $invoiceNet > 0) {
-                $attributionReviewRequired = true;
+            $grouped=false;
+            $memberTotal=null;
+            if(isset($groupScopes[$uuid])){
+                $scope=$groupScopes[$uuid];
+                $invoiceNet=$scope['paid'];$memberTotal=$scope['total'];$grouped=true;
+            }elseif(isset($groupCorrections[$uuid])){
+                // A rectifying document does not itself receive payments.
+                if($invoiceNet!==0)$attributionReviewRequired=true;
+                $grouped=true;
+            } elseif(!$exclusiveAttribution&&$invoiceNet>0) {
+                $attributionReviewRequired=true;
             }
+            $netAllocated += $invoiceNet;
 
             $summary = [
                 'uuid_factura' => $uuid,
@@ -81,10 +112,21 @@ final class EnrollmentCancellationSnapshotService
                     : 'ROOT',
                 'enrollment_attribution' => $exclusiveAttribution
                     ? 'EXCLUSIVE_OR_SINGLE_ENROLLMENT'
-                    : 'REVIEW_REQUIRED',
+                    : ($grouped?'GROUPED_UC004_MEMBER':'REVIEW_REQUIRED'),
                 'rectifications' => $outgoingRectifications,
                 'rectifies' => $incomingRectifications,
             ];
+            if(isset($groupScopes[$uuid])){
+                $summary['document_total']=$summary['total'];
+                $summary['total']=$memberTotal;
+                $summary['member_fiscal_capacity']=$memberTotal;
+                $summary['member_fiscal_net']=$groupScopes[$uuid]['net'];
+            }elseif(isset($groupCorrections[$uuid])){
+                $summary['document_total']=$summary['total'];
+                $summary['total']=$this->money(-$groupCorrections[$uuid]['effect']);
+                $summary['member_fiscal_effect']=$summary['total'];
+                $summary['member_rectification_mode']=$groupCorrections[$uuid]['mode'];
+            }
             $invoiceSummaries[] = $summary;
 
             if (!$isRectificative) {
@@ -124,6 +166,9 @@ final class EnrollmentCancellationSnapshotService
         $invoiceBeforePayment = false;
         if ($rows !== [] && $netAllocated === 0) {
             foreach ($rows as $invoice) {
+                if(isset($groupScopes[(string)$invoice['UUID_FACTURA']])){
+                    $invoiceBeforePayment=true;break;
+                }
                 $state = strtoupper((string) (
                     $invoice['ESTAT_FACTURA'] ?? ''
                 ));
@@ -151,7 +196,7 @@ final class EnrollmentCancellationSnapshotService
             // rectificative inherited into the student read model belongs to
             // the same fiscal family and is not a second independent invoice.
             'invoice_count' => $rootCount,
-            'related_invoice_count' => count($rows),
+            'related_invoice_count' => count($invoiceSummaries),
             'invoices' => $invoiceSummaries,
             'fiscal_roots' => $fiscalRoots,
             'net_paid_allocated' => $this->money(max(0, $netAllocated)),

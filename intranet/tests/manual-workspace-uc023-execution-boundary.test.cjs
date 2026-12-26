@@ -20,8 +20,11 @@ assert.doesNotMatch(owner,/INSERT INTO (payment_transaction|payment_allocation|f
 assert.match(guard,/->assertNoPending/);assert.match(guard,/assertNoForeignOwner/);
 assert(handoff.indexOf('->beforeIssue(')<handoff.indexOf('->prepareApprovedFiscalFromFrozenScope('));
 assert(handoff.indexOf('->beforeCommit(')<handoff.indexOf('if (!$db->commit())'));
-assert(terminal.indexOf('http_response_code(503)')<terminal.indexOf('->execute('));
-assert(terminal.indexOf('return;')<terminal.indexOf('CONFIRM_WORKSPACE_FIRST_MANUAL'));
+assert(terminal.indexOf("ManualLinkedRuntime::writeEnabled('UC023'")>=0);
+assert(terminal.indexOf("ManualLinkedRuntime::writeEnabled('UC023'")<terminal.indexOf('->authenticate('));
+assert(terminal.indexOf('->authenticate(')<terminal.indexOf('ManualLinkedRuntime::begin('));
+assert(terminal.indexOf('ManualLinkedRuntime::begin(')<terminal.indexOf('->execute('));
+assert.doesNotMatch(terminal,/'ISSUE_FIRST_MANUAL_F1'/);
 assert.doesNotMatch(api,/ManualWorkspaceUc023Command\(\)\)->execute/);
 assert.match(ajax,/ManualWorkspaceUc023Session::reserve/);
 const reserve=ajax.indexOf('ManualWorkspaceUc023Session::reserve');

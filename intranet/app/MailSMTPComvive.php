@@ -4,6 +4,7 @@
     * @brief Conté tota la informació relacionada amb un MailSMTP
 */
 class MailSMTPComvive {
+    private $enviat = false;
     private $mailer; /**< Text PHPMailerAutoload*/
     private $firma; /**< Text firma del missatge */
 
@@ -20,28 +21,39 @@ class MailSMTPComvive {
    public function __construct($username, $password, $nomFrom, $correuFrom, $nomReply, $correuReply, $nomTo, $correuTo, $subject, $missatge, $qui, $departament) {
       date_default_timezone_set('Europe/Madrid');
 
-      require_once dirname(__DIR__) . '/private/vendor/PHPMailerAutoload.php';
-      $this->mailer = new PHPMailer;
+      require_once __DIR__ . '/IntranetPrivateDependencies.php';
+      require_once __DIR__ . '/MailConfig.php';
+      try { $this->mailer = IntranetPrivateDependencies::newMailer(); }
+      catch (RuntimeException) { return; }
       $this->mailer->CharSet = 'UTF-8';
-      $this->mailer->isSMTP();
-      $this->mailer->SMTPDebug = 0;
-      $this->mailer->Debugoutput = 'html';
-      $this->mailer->Host = 'prisma.cat';
-      $this->mailer->Port = 587;
-      $this->mailer->SMTPSecure = 'tls';
-      $this->mailer->SMTPAuth = true;
+      if (!MailConfig::configure($this->mailer, $username, $password, $correuFrom)) {
+         return;
+      }
 
-      $this->firma = self::signatura($qui, $departament);
+      require_once __DIR__.'/Text.php';
+      $this->firma=self::signatura($qui,$departament);
 
-      $this->mailer->Username = $username;
-   	$this->mailer->Password = $password;
-      $this->mailer->setFrom($correuFrom, $nomFrom);
-      $this->mailer->addReplyTo($correuReply, $nomReply);
-      $this->mailer->addAddress($correuTo, $nomTo);
+      if (!$this->mailer->setFrom($correuFrom, $nomFrom) ||
+          !$this->mailer->addAddress($correuTo, $nomTo)) {
+         MailConfig::failure('From o destinatari invalid');
+         return;
+      }
+      if (trim((string)$correuReply) !== '' && !$this->mailer->addReplyTo($correuReply, $nomReply)) {
+         MailConfig::failure('Reply-To invalid');
+         return;
+      }
       $this->mailer->Subject = $subject;
       $missatges = $missatge.$this->firma->get();
       $this->mailer->msgHTML($missatges);
-      $this->mailer->send();
+      $this->enviat = MailConfig::send($this->mailer);
+   }
+
+   /**
+    * Indica si el servidor SMTP ha acceptat el correu.
+    * No garanteix el lliurament final al destinatari.
+    */
+   public function isSent(): bool {
+       return $this->enviat;
    }
 
    /** Prepare the existing signed HTML envelope without constructing PHPMailer,
@@ -100,8 +112,9 @@ class MailSMTPComvive {
           || strcasecmp($auth[0],(string)($message['from']??''))!==0
           || $auth[2]!==($message['from_name']??null)) return 'not_sent';
       require_once __DIR__.'/MailConfig.php';
-      require_once dirname(__DIR__).'/private/vendor/PHPMailerAutoload.php';
-      $mailer=new PHPMailer;
+      require_once __DIR__ . '/IntranetPrivateDependencies.php';
+      try { $mailer=IntranetPrivateDependencies::newMailer(); }
+      catch (RuntimeException) { return 'review'; }
       $mailer->CharSet='UTF-8';
       if (!MailConfig::configure($mailer,$auth[0],$auth[1],$auth[0])) return 'not_sent';
       if (!$mailer->setFrom($auth[0],$auth[2])

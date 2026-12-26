@@ -11,10 +11,12 @@
             number:'F1-A',type:'F1',total:'30',pdf:[],allocations:[{type:'CHARGE',amount:'30'}],lines:[{label:'EE',amount:'30'}]}]}};
     const catalog=['AC','AD'].map(course=>({course,year:2027,month:'02',title:course}));
     const pending=[];
+    let commandPreview=false;
     function request(target,draft) {
         const response={source,review_version:'abc',target:{...target,title:target.course},status:'NOT_AUTHORIZED',
             commercial_preview:{status:'ESTIMATE_ONLY',rule:'FORMER_STUDENT',origin_price_cents:8000,standard_cents:9000,
                 target_price_cents:8000,projected_difference_without_fee_cents:5000,origin_management_fee_cents:1500}};
+        if (commandPreview) response.confirmation={enabled:true,status:'NONE',can_resume:false,can_confirm:!!draft};
         if(draft) {
             assert(draft.version==="abc"&&draft.price===8000&&draft.fee===1500&&draft.paid===3000,'draft');
             for (const field of ['consent','destination_consent','destination_consent_service','CourseDestinationConsent']) {
@@ -43,6 +45,7 @@
     // Real confirm command is wired only when the server says the gate is enabled.
     // Preview cannot execute the operation; duplicate clicks are suppressed.
     const activePanel=document.createElement('main');let confirmed=[];
+    commandPreview=true;
     const confirmCommand=(action,payload)=>({done(fn){confirmed.push({action,payload,fn});return this;},fail(){return this;}});
     window.PrismaCourseChange.mount(activePanel,{source,catalog,confirmation:{enabled:true,status:'NONE',can_resume:false}},
         ()=>true,request,()=>{},confirmCommand);
@@ -60,6 +63,7 @@
     assert(activePanel.querySelector('.cc-to').hidden&&activePanel.textContent.includes('Sol·licitud confirmada'),
         'confirmation is not reported as completed');
 
+    commandPreview=false;
     btn('Tornar a editar').click();
     const [price,fee,why]=body.querySelectorAll('.cc-paper details input');
     input(fee,'20');assert(go.disabled&&!why.parentElement.hidden,'fee-only increase requires justification');

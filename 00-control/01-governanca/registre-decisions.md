@@ -1,3 +1,156 @@
+## 2026-12-26 · DEC-INTRA-AL005-GESTIO-NOTES-2026-12-26-01 — Observacions generals a GESTIÓ
+
+**ACORDADA per Meriem:** `aobservacions` és a `gestio_dev`; corregir el propietari de lectura i escriptura de Consulta alumne DEV. WEB continua acreditant DNI, GESTIÓ conserva notes, escriptor dedicat i ACL/CSRF intactes. La taula de projecció acadèmica absent té DDL manual preexistent; no s'executa ni es canvien flags. [Decisió i preparació](./DEC-INTRA-AL005-GESTIO-NOTES-2026-12-26-01.md). Codi candidat, QA física NV.
+
+## 2026-12-26 · DEC-INTRA-FAC001-HISTORIC-INCIDENCIES-2026-12-26-01 — Històrics TPV i incidències
+
+**ACORDADA per Meriem:** diferenciar migració acreditada, només GESTIÓ i coincidència probable; modals adaptables i referències vigents a la sessió/anàlisi, mantenir SMTP i flags. [Decisió i evidència](./DEC-INTRA-FAC001-HISTORIC-INCIDENCIES-2026-12-26-01.md). Tests locals PASS; hosting NV.
+
+## 2026-12-25 · DEC-INTRA-GESTIO-PRE-PROD-2026-12-25-01 — Connexió històrica GESTIÓ a PRE i PROD
+
+**ACORDADA expressament per Meriem:** completar codi GESTIÓ PRE/PROD i integrar main en mode transitori, cap flag. PROD `gestio.factures` confirmat pel catàleg; PRE selector privat del destí aïllat, encara no acreditat físicament. Lectura independent, esquema real, sessió read-only, relació històrica UC007 a GESTIÓ, WEB inscripcions intacte. 61 proves noves offline i regressions PASS. Sense desplegament, migracions ni aprovació de pins. [Decisió i runtime](./DEC-INTRA-GESTIO-PRE-PROD-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-MOODLE-DEPENDENCIA-OPCIONAL-2026-12-25-01 — Moodle només quan és necessari acadèmicament
+
+**ACORDADA per Meriem:** consulta de campus independent de la fitxa econòmica; connexió USOC a demanda per retirada real, mantenint controls i flags. [Decisió](./DEC-INTRA-MOODLE-DEPENDENCIA-OPCIONAL-2026-12-25-01.md). Node parcial PASS; QA física NV.
+
+## 2026-12-25 · DEC-INTRA-2023-MOODLE-INDEPENDENT-PAY-2026-12-25-01 — Moodle independent del circuit econòmic i fiscal
+
+**ACORDADA per Meriem:** correu Moodle independent; retirar revisió manual, dependència i bloqueig PAY de campus. Només canvi del destinatari efectiu CURS sense pagador autoritzat rota l'autenticació vinculada. PACK/GRUP i pagador explícit preservats; segells anteriors PENDING validen projecció local sense requisit campus, no es ressusciten OTP invalidats. Sense flags ni desplegament; QA física NV. [Decisió](DEC-INTRA-2023-MOODLE-INDEPENDENT-PAY-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-PDF-V2-2026-12-25-01 — Mostra A4 vinculada i rectificativa
+
+**ACORDADA per Meriem:** motor PDF compartit, tipus i imports de la proposta fiscal, identificació de mostra no emesa; recuperació de l'origen del correu sense tocar la plantilla. Mode transitori, cap flag. [Decisió i evidència](./DEC-INTRA-FACTURA-MANUAL-PDF-V2-2026-12-25-01.md). Hosting NV.
+
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-UX-A-2026-12-25-01 — Pestanyes, cobrament contextual i mostra A4
+
+**ACORDADA per Meriem:** proposta A, recuperació contextual, derivació de factura prèvia, comprovacions WEB/PAY, mostra A4 no fiscal i visualització correu/resultat. Cap flag ni canvi de plantilla efectiva. [Decisió i límits](./DEC-INTRA-FACTURA-MANUAL-UX-A-2026-12-25-01.md). QA hosting NV.
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-V12-CERCA-2026-12-25-01 — Cerca i província de Consulta alumne
+
+**ACORDADA per Meriem:** retirar capçalera duplicada, colors #486aa9/#f0f8ff, header de cerca com Generar factures, Telèfon bàsic i Nom avançat, catàleg WEB de província i correcció de dependències. Mode transitori, cap flag; 12 suites Node i contractes PHP WASM no-DB PASS; hosting NV. [Decisió i evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-25-consulta-alumne-cerca-provincia-transport.md).
+
+## 2026-12-25 · DEC-INTRA-FAC001-PARITAT-AVIS-SMTP-2026-12-25-01 — Analitzador TPV: paritat, avís i SMTP QA
+
+**Petició de Meriem:** vuit correccions visuals i funcionals. Capçalera UC004, filtres amples, icones lliures, detalls agrupats; cobrament SIF confirmat amb assignació completa però callback no validat es mostra registrat amb avís, no absència ni discrepància d'import. Handoff segur mantingut. SUPERADA PARCIALMENT la barrera legacy d'incidències per política QA exclusiva amb mateix runtime gate, sense activar cap flag; SMTP general intacte. PHP WASM/Node/SQLite PASS offline; visual/HTTP/MySQL/SMTP/FTP NV. [Decisió](./DEC-INTRA-FAC001-PARITAT-AVIS-SMTP-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-2023-IDENTITAT-MOODLE-LEGACY-2026-12-25-01 — Preservar arquitectura Moodle original
+
+**ACORDADA per Meriem:** retirar el plugin candidat #2310 i mantenir els dos connectors legacy per lectura. Els editors originals només escriuen WEB; la discrepància del campus es resol separadament. PENDING es conserva fins a la verificació del compte i confirmació explícita de l'operador; no acreditar invalidació automàtica de sessions/MUC. MyISAM READ, PAY, immutabilitat i gates intactes. [Decisió](DEC-INTRA-2023-IDENTITAT-MOODLE-LEGACY-2026-12-25-01.md). QA física NV; cap flag activat.
+
+## 2026-12-25 · DEC-INTRA-FAC001-INCIDENCIES-2026-12-25-01 — Comunicar incidències TPV
+
+**ACORDADA per Meriem:** quarta icona per qualsevol registre, avís manual a Suport Informàtic via política SMTP DEV QA existent, snapshot de sessió i confirmació, sense escriptures fiscals ni flags. PHP WASM/Node PASS offline; correu real bloquejat amb MailConfig OFF, SMTP/HTTP/MySQL/visual/FTP NV. [Decisió](./DEC-INTRA-FAC001-INCIDENCIES-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-SIS-PASSOS-2026-12-25-01 — Separació del cobrament i factura, comprovació bancària i previsualització
+
+**ACORDADA per Meriem:** sis passos, comprovació exacta de banc read-only, previsualització PrisMa, diagnòstic WEB de comptes separats i transport DEV canònic. Sense canvi fiscal, flags ni desplegament. PHP WASM i Node PASS offline; hosting NV. [Decisió](./DEC-INTRA-FACTURA-MANUAL-SIS-PASSOS-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-FAC001-FACTURA-MANUAL-HANDOFF-2026-12-25-01 — Accions per moviment i factura manual
+
+**ACORDADA per Meriem:** tres icones, detalls i traspàs de context de cobrament i matrícula candidata amb sessió i ACL; només absència confirmada a ambdues fonts, evidència fiscal i gates intactes. PHP WASM/Node PASS offline, QA HTTP/MySQL/visual i desplegament NV. [Decisió](./DEC-INTRA-FAC001-FACTURA-MANUAL-HANDOFF-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-UC004-CERCA-PREFIX-2026-12-25-01 — Cerca UC004 per prefix i càrrega estable
+
+**Petició de Meriem:** recuperar resultats amb cerca parcial i evitar desplaçar el formulari mentre cerca. SELECT preparat amb prefix literal validat, filtre fiscal/ACL/gates intactes; indicador local reservat. Node 11/11, PHP WASM 12/12 i lint PASS; QA DEV/FTP NV. [Decisió](./DEC-UC004-CERCA-PREFIX-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-UC004-UX-PARITAT-2026-12-25-01 — Paritat visual UC004
+
+**Petició expressa de Meriem:** recuperar la qualitat visual original i unificar amb l'estil nou comú. CSS confinat, capçaleres blaves, cerca ampla, taules i dades agrupades; ACL, contracte fiscal i gates intactes. Node 9/9 i lint PHP WASM PASS; QA visual DEV/HTTP/MySQL/FTP NV. [Decisió](./DEC-UC004-UX-PARITAT-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-FAC001-RUNTIME-INSPECTION-2026-12-25-01 — Aïllament de la consulta TPV
+
+**ACORDADA per Meriem:** corregir bloquejos de codi d'accés al SIF, transitori sense flags. Consulta DEV independent de la inicialització de les altres URLs; HMAC i replay provats amb autenticador real/SQLite, diagnòstic auth/journal/schema, HTTP final. [Decisió i evidència](./DEC-INTRA-FAC001-RUNTIME-INSPECTION-2026-12-25-01.md). Hosting/MySQL/HTTP NV; cap desplegament.
+
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-CONTACTES-2026-12-25-01 — Observacions i responsables de factura manual
+
+**ACORDADA per Meriem:** observacions de cobrament bancari nou a NOTES canònic, contactes complementaris per entitat sense substituir principal, recuperació i diagnòstic de gates; cap flag. PHP WASM i Node PASS sense BD, migració DEV/grants/HTTP/FTP/visual NV. [Decisió](./DEC-INTRA-FACTURA-MANUAL-CONTACTES-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-FAC001-UX-OPERATIVA-2026-12-25-01 — Analitzador TPV orientat a Secretaria
+
+**ACORDADA per Meriem:** simplificar estètica i filtres per a usuaris no tècnics. Resultat operatiu únic, sis targetes, set columnes, detalls tècnics desplegables, cobertura incompleta separada d'absència. [Decisió i proves](./DEC-INTRA-FAC001-UX-OPERATIVA-2026-12-25-01.md). Node PASS (DOM sintètic); visual/HTTP/MySQL/PHP NV; cap flag ni desplegament.
+
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-EDITOR-2026-12-25-01 — Editor de factura manual i diagnòstic de cerca
+
+**ACORDADA per Meriem:** recuperar cobrament i línies segons captures, corregir cerca/recuperació i ajustar previsualització. Autorització FULL read-only separada de les consultes de mètodes; sense gates nous ni activació. PHP WASM i Node PASS offline, navegador/HTTP/MySQL/FTP NV. [Decisió](DEC-INTRA-FACTURA-MANUAL-EDITOR-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-FAC001-DIAGNOSTIC-TAULA-2026-12-25-01 — Incidència SIF i llegibilitat FAC-001
+
+**ACORDADA per Meriem:** retirar «Mode de treball», explicar pas a factura manual i recuperar taula/scroll ps; diagnosticar SIF incomplet sense inferir absència. Ruta PAY-DEV canònica, errors segurs amb referència, amplades i header fix. [Decisió, límits i proves](./DEC-INTRA-FAC001-DIAGNOSTIC-TAULA-2026-12-25-01.md). PHP WASM/Node/SQLite PASS; hosting/visual NV. Cap flag ni desplegament.
+
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-TERMINALS-2026-12-25-01 — Terminals especialistes de factura manual
+
+**ACORDADA expressament per Meriem:** connectar terminals REGAL i USOC, previsualització fiscal, correu i recuperació, integrar main en mode transitori sense activar flags. USOC entitat connectada a propietaris natius sota gates OFF; REGAL previsualització i recuperació de tasca TPV original qualificada. Transferència directa REGAL i rearmament de cua USOC pendents; QA física NV. [Decisió i proves](./DEC-INTRA-FACTURA-MANUAL-TERMINALS-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-CONNECTIONS-VENDOR-2026-12-25-01 — Connexions MySQL i dependències Google/PHPMailer
+
+**ACORDADA expressament per Meriem:** auditar connexions i dependències, corregir codi, main en transitori, cap flag. MySQLi amb validació/charset/cleanup, grups secrets atòmics, PDO i UC130 sense contrasenyes buides, loader privat i renovació OAuth. 14 comprovacions noves offline i regressions PASS; hosting/MySQL/OAuth/SMTP/HTTP NV. [Decisió i evidència](./DEC-INTRA-CONNECTIONS-VENDOR-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-GATEWAY-RUNTIME-LOAD-2026-12-25-01 — Runtime abans dels gates i diagnòstic de càrrega
+
+**ACORDADA expressament per Meriem:** auditar i corregir bloquejos de càrrega d’apartats, integrar main, mode transitori i cap flag. Gateway carrega INI privat després de validar frontera; fitxer relatiu estable, pins d’identitat canònics, dependències UC130 i diagnòstic en 27 pantalles. PHP WASM i fixtures PASS: 94 gateways de pàgina, 176 AJAX, 96 variants de ruta, 14 proves runtime/diagnòstic, 8 pins, regressions de sessió i allowlist. HTTP/MySQL/FTP NV. [Decisió i evidència](./DEC-INTRA-GATEWAY-RUNTIME-LOAD-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-ESPECIALISTES-2026-12-25-01 — Cerca positiva i lectura especialista
+
+**ACORDADA expressament per Meriem:** completar cerca positiva per número i REGALA, àmbits REGAL i USOC, integrar main en transitori sense activar flags. UC007 i UUID original, REGALA exacte sense enviar codi, USOC entitat diferenciada; FULL i lectura especialitzada; el terminal econòmic natiu especialista no queda habilitat. [Decisió i evidència](./DEC-INTRA-FACTURA-MANUAL-ESPECIALISTES-2026-12-25-01.md). PHP WASM/Node/SQLite PASS; MySQL/HTTP/FTP NV.
+
+## 2026-12-25 · DEC-INTRA-COMMON-BROWSER-AUTH-2026-12-25-01 — Autenticació DEV comuna d'Inici i apartats
+
+**ACORDADA expressament per Meriem:** autenticació comuna, correcció del cwd/session storage i col·lisió de variables, 28 AJAX de comunicats i context de lectura, UC130 canònic; integrar main en transitori, cap flag. PHP WASM 24 + UC007 19 + FAC044 16 comprovacions PASS; ACL i intake PASS; hosting/HTTP/MySQL NV. Pins de release no aprovats ni canviats. [Decisió i evidència](./DEC-INTRA-COMMON-BROWSER-AUTH-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-V10-2026-12-25-01 — Paritat de factura manual V10
+
+**ACORDADA expressament per Meriem:** recuperar interacció de la maqueta, integrar main, mode transitori, cap flag. Cerca per correu exacte, selecció i passos comuns, controls de cobrament i previsualització vinculada/rectificativa, correcció ownership del statement de lectura; gates intactes. [Decisió, límits i proves](./DEC-INTRA-FACTURA-MANUAL-V10-2026-12-25-01.md). Node i PHP 8.5 WASM fixture PASS; render/HTTP/MySQL/FTP NV.
+
+## 2026-12-25 · DEC-UC004-SHELL-2026-12-25-01 — Cinc endpoints i shell UC004
+
+**ACORDADA expressament per Meriem:** corregir inclusions després del bootstrap de sessió, migrar a shell compartit, adaptar modals i estils, integrar main en transitori sense activar flags. Node 8/8 PASS i PHP WASM lint PASS; QA HTTP/MySQL/FTP NV. [Decisió i proves](./DEC-UC004-SHELL-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-FAC001-SIF-CONSULTA-UNICA-2026-12-25-01 — FAC-001 consulta econòmica única
+
+**ACORDADA per Meriem:** consulta de SIF i GESTIÓ amb Analitzar fitxer, sense botó ni comandament RECONCILE a FAC-001. **SUPERADA** la separació anterior de FAC-001; UC-086 durable independent intacta. HMAC/rol i ACL READ, snapshot de consulta DEV i classificació sense absències falses. Cap flag, DDL, escriptura fiscal/econòmica ni desplegament. [Decisió, contracte i proves](./DEC-INTRA-FAC001-SIF-CONSULTA-UNICA-2026-12-25-01.md). PHP WASM/Node/SQLite fixture PASS; MySQL/HTTP/FTP NV.
+
+## 2026-12-25 · DEC-INTRA-FAC044-SHARED-SESSION-2026-12-25-01 — Autenticació FAC044 comuna amb Inici DEV
+
+**ACORDADA expressament per Meriem:** corregir autenticació de Gestió de devolucions després de confirmar Inici funcional i cookie DEV existent, integrar main, mode transitori, cap flag. Cwd public/ com Inici, mateix scope/validació de compte i credencial, ACL/CSRF/HMAC/gates intactes; nom operador de la fila acreditada. [Decisió i proves](./DEC-INTRA-FAC044-SHARED-SESSION-2026-12-25-01.md). PHP WASM fixture 17 comprovacions PASS; QA del hosting NV.
+
+## 2026-12-25 · DEC-INTRA-FACTURA-MANUAL-ACCESS-2026-12-25-01 — Càrrega i diagnòstic factura manual
+
+**ACORDADA expressament per Meriem:** corregir la pantalla i integrar amb main, mode transitori i sense activar cap flag. Revalidació 401/503, preflight de fitxers i diagnòstic segur per fases amb referència, HTML DEV i JSON bootstrap; ACL VIEW+EDIT, HMAC, CSRF i gates inalterats. [Decisió i límits](./DEC-INTRA-FACTURA-MANUAL-ACCESS-2026-12-25-01.md) · [Guia](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-FACTURA-MANUAL-DIAGNOSTIC-2026-12-25.md). Node estàtic PASS; PHP/HTTP/MySQL/FTP NV; causa original de hosting pendent.
+
+## 2026-12-25 · DEC-INTRA-FAC001-UX-PARITAT-2026-12-25-01 — UX i paritat de l'analitzador TPV
+
+**ACORDADA expressament per Meriem:** millores d'ús, comparació amb original i integració main en transitori, cap flag. Paginació 25/50/100, filtres i cerca, incidències, enllaços de consulta, fallback històric NULL/0, diagnòstic SIF explícit i gates inalterats. [Decisió i límits](./DEC-INTRA-FAC001-UX-PARITAT-2026-12-25-01.md). Node PASS; PHP/MySQL/HTTP/visual NV. Cap desplegament.
+
+## 2026-12-25 · DEC-INTRA-FAC001-GESTIO-2026-12-25-01 — Connexió històrica TPV a GESTIÓ
+
+**ACORDADA expressament per Meriem:** corregir i integrar FAC-001 perquè utilitzi `ConnexioGestio` sobre `gestio_dev.factures`, confirmada per inventari de les sis columnes. Només la lectura pròpia de l’analitzador, sense fallback WEB ni mutacions, ACL/CSRF i gate de conciliació intactes. Etiquetes GESTIÓ històrica; contracte JSON intacte. [Decisió i runtime](./DEC-INTRA-FAC001-GESTIO-2026-12-25-01.md). Node estàtic/simulat PASS; PHP/MySQL/HTTP/FTP NV. Mode transitori, cap activació.
+
+## 2026-12-25 · DEC-INTRA-FAC044-ACCESS-DIAGNOSTIC-2026-12-25-01 — Diagnòstic de bloqueig FAC044
+
+**ACORDADA expressament per Meriem:** revisar i corregir l'accés a Gestió de devolucions, afegir diagnòstic real i integrar, mode transitori, cap flag activat. ACL exacta en una lectura, diagnòstic segur de sessió/ACL/PAY, preservació del fail-closed, DDL i permisos intactes. [Decisió](./DEC-INTRA-FAC044-ACCESS-DIAGNOSTIC-2026-12-25-01.md) · [Guia DEV](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-FAC044-DIAGNOSTIC-2026-12-25.md). PHP WASM local PASS; causa concreta del hosting i QA/FTP NV.
+
+## 2026-12-25 · DEC-CUR010-DESAMENT-TRANSITORI-2026-12-25-01 — Connexió de desament preparada
+
+**ACORDADA expressament per Meriem:** completar i integrar el circuit de desament i enviament, mantenint el mode transitori i sense activar cap flag. S'integra la frontera HTTP amb gate OFF i factory privada qualificada pendent; no equival a autorització operativa ni a qualificació dels propietaris. [Decisió i límits](DEC-CUR010-DESAMENT-TRANSITORI-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-INTRA-CONNEXIONS-RUNTIME-2026-12-25-01 — Connexions legacy per entorn amb compatibilitat privada
+
+**ACORDADA expressament per Meriem** («implementa-ho per totes les connexions i integra-ho amb el main, mantenint el mode transitori i sense activar cap flag»). Els connectors legacy WEB i Moodle actual/antic d'INTRANET accepten grups complets de variables de procés o runtime-secrets.ini, amb fallback a l'anterior PHP privat únicament si no hi ha cap variable del grup. No barrejar comptes ni inferir destinacions: WEB i Moodle es validen per entorn, els lectors i perfils dedicats existents romanen independents, els guards/pins i gates inalterats. No habilita mutacions, dades ni privilegis. Complementa la correcció 25/12 de dependències i allowlist. [Contracte, paràmetres i migracions condicionals FAC044](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONNEXIONS-RUNTIME-2026-12-25.md). Implementació candidata, proves PHP preparades, QA/DDL/FTP NV.
+
+## 2026-12-25 · DEC-INTRA-DEV-RELEASE-2026-12-25-01 — Admissió opt-in DEV de factura manual vinculada
+
+**ACORDADA expressament per Meriem:** resoldre els bloquejos de release DEV i integrar amb main, mode transitori, sense activar cap flag. Porta mestra PAY absent/OFF, dependències i ACL/HMAC/cobertura/fence preservats, entrada Passar pagaments amb ACL pròpia cap al workspace canònic, escriptors antics bloquejats. SUPERADA PARCIALMENT la porta 503 incondicional de l'entrada i terminals vinculats DEV; PRE/PROD i normes fiscals no es modifiquen. Proves Node estàtiques PASS; PHP/QA físics NV. [Decisió](DEC-INTRA-DEV-RELEASE-2026-12-25-01.md) · [Guia per runtime](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-RELEASE-FLAGS-2026-12-25.md).
+
+---
+
+## 2026-12-25 · DEC-INTRA-FAC044-EDICIO-LLISTAT-2026-12-25-01 — Edició del curs al llistat de devolucions
+
+**ACORDADA expressament per Meriem** (petició de mostrar l'edició a Expedients oberts). FAC-044/V5: presentar el mes i l'any de l'edició històrica a partir de la clau d'anul·lació o el codi complet ANY+CURS+MES, sense modificar dades ni autoritzar operacions. Mateix renderer als altres filtres; cerca per MM/AAAA i valor no disponible si no és identificable. [Decisió i evidència](DEC-INTRA-FAC044-EDICIO-LLISTAT-2026-12-25-01.md). Complementa DEC-INTRA-2178-V5-2026-12-12-01; no supera cap regla econòmica/fiscal. Controls OFF, QA i desplegament NV.
+
+---
+
 ## 2026-12-21 · DEC-CUR010-INTEGRACIO-2026-12-21-01 — Integració de lectura i interfície CUR-010/CUR-002
 
 **ACORDADA expressament per Meriem:** conciliar la branca CUR-010 amb main i fusionar si és coherent; mode transitori, escriptures bloquejades, sense activació ni desplegament. 402/18 commits divergents, conciliació 3-way, blocatge del mutador legacy i proves PHP 8.5 WASM/Node locals. GO de codi, NO GO operatiu; QA real NV. [Decisió](DEC-CUR010-INTEGRACIO-2026-12-21-01.md).
@@ -4788,6 +4941,278 @@ ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contrac
 ## 2026-12-16 · DEC-CUR010-COMUNICACIONS-POSTCOMMIT-2026-12-16-01 — Simplificació ordinària i preview opcional
 
 **ACORDADA expressament per Meriem**, 16/12 (acord consignat als HEAD de #2192 i #2195 i ratificat al full de ruta 21/12): ACTIU/PENDENT i reobertura acadèmica d'ANUL·LAT pel mateix gestor; selecció en memòria dins de la transacció WEB, commit acadèmic primer, comunicacions a la mateixa petició postcommit. Errors individuals no desfan l'estat i QA no acredita acceptació natural. No reenviar automàticament enviaments incerts; no es garanteix recuperació automàtica de correus si cau la petició o detectabilitat durable ABA. **SUPERADA** l'exigència anterior de staging/outbox atòmic ordinari a DEC-CUR010-ACTIU-PENDENT-2026-12-15-01 i contractes candidats. Motiu: no imposar registre duplicat ni falsa atomicitat inter-BD. Alternativa descartada: journal genèric nou i SMTP dins la transacció. La previsualització visual ANUL·LAT és opcional, però el propietari revalida sempre el pla intern sota fences i contrasta fingerprint quan es proporciona. No se simplifiquen les garanties durables d'anul·lació massiva de DEC-INTRA-CUR010-ANULLACIO-TRANSITORI-2026-12-15-01. No autoritza cap escriptura HTTP, activació, correu real, DDL, canvi monetari, merge o desplegament. [Contracte ACTIU/PENDENT](../../documentacio/03-contractes-i-integracions/CUR-010-ACTIU-PENDENT-TRANSITORI-2026-12-15.md), [gestor](../../intranet/docs/course-state-manager-transitional-20261215.md). DOCUMENTAT/IMPLEMENTAT PARCIAL en candidata; verificació d'entorn NV.
+
+## DEC-INTRA-CONSULTA-INFORMACIO-ABAST-2026-12-22-01 — Connexió mínima del modal compartit
+
+**ACORDADA expressament** per Meriem el 22/12/2026 («Sí, autoritzo únicament aquesta connexió mínima del modal»): es permet modificar exclusivament la lectura/render del modal de Consulta informació dins IntranetEnrollmentAcademicReader.php, encara que el fitxer contingui la previsualització de baixa. Motiu: recuperar camps i valors acreditats sense duplicar el lector ni tocar l'altra funcionalitat. Alternativa descartada: deixar un component nou sense connexió. La resta de fitxers compartits de Consulta alumne, baixa, canvi, pagaments, PAY i pagador no es modifiquen. No autoritza merge, activacions, DDL, enviaments, desplegament ni mutacions econòmiques. [Inventari i contrast](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-22-consulta-informacio-paritat.md). La denominació exacta de GENERAT=2 i els altres editors amb efecte extern continuen pendents de verificació/decisió; no es canvia la semàntica ni es recuperen escriptures legacy.
+
+## DEC-INTRA-CONSULTA-INFORMACIO-EDICIO-2026-12-22-02 — Connexió exclusiva de l'edició del modal
+
+**ACORDADA 22/12/2026 per la responsable:** a la pregunta «Per connectar l’edició ja preparada dins del mateix modal, confirmes que puc tocar només les branques `scope=enrollment` de `consulta.php` i `alumnes-mostrar-alumne.js`, mantenint intactes la resta de Consulta alumne i els circuits econòmics?» respon «Sí, autoritzo aquestes connexions exclusives del modal». Amplia DEC-INTRA-CONSULTA-INFORMACIO-ABAST-2026-12-22-01 únicament per aquesta connexió; l'autorització de lectura/render i tots els límits anteriors continuen vigents. Alternativa descartada: copiar o fusionar tota #2208, modificar editor general, escriptor CUR-019 o circuits compartits. #2229 connecta el servei exclusiu, sota gate DEV i ACL/CSRF existents, sense modificar altres scopes, diners, PAY, pagador, canvi o baixa. L'acció de correcció del resultat aplica estrictament la regla CUR-019 existent a resultat acreditat no emès, amb el seu ACL, gate i credencial dedicats. No equival a autorització per canviar estats o certificats emesos, executar migracions, activar flags, desplegar o fusionar a main. Vegeu [inventari i evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-22-consulta-informacio-paritat.md). DOCUMENTAT/IMPLEMENTAT en candidata, QA real encara no verificat.
+
+## DEC-INTRA-CONSULTA-INFORMACIO-PROVES-2026-12-22-03 — Actualització acotada del contracte compartit
+
+**ACORDADA 22/12/2026 per la responsable:** a la pregunta «Per completar la regressió del modal, autoritzes actualitzar únicament les assercions de Consulta informació que han quedat obsoletes dins de `consulta-alumne-dev-seguretat.test.cjs`? No es modificarà cap altre test, ACL ni circuit compartit.» respon «Sí, només les assercions específiques del modal». Motiu: la prova exigia el SQL Moodle antic i el payload anterior, no el servei exclusiu amb identitat exacta i token. Alternativa descartada: relaxar els controls de seguretat o canviar tests generals. #2229 actualitza només contractes de lectura del modal i branques d'edició del modal, mantenint les comprovacions anteriors d'ACL, CSRF, POST, llista, fitxa general, pagament i resta d'accions; els dos errors de baseline generals no es modifiquen. No amplia les autoritzacions de codi compartit de DEC-INTRA-CONSULTA-INFORMACIO-ABAST-2026-12-22-01 i DEC-INTRA-CONSULTA-INFORMACIO-EDICIO-2026-12-22-02. DOCUMENTAT / IMPLEMENTAT / PROVAT contracte Node (94 PASS); PHP/BD/DEV real NV. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-22-consulta-informacio-paritat.md).
+
+## DEC-INTRA-CONSULTA-INFORMACIO-INTEGRACIO-2026-12-22-04 — Integració de #2229 a main
+
+**ACORDADA 22/12/2026 per la responsable:** «integra en el main doncs.» després de comunicar-li el tancament de la implementació, 17/17 contractes propis, 94/94 seguretat, 12/14 suites compartides (dues fallades preexistents) i els límits de verificació. Supera únicament la restricció anterior de no fusionar aquesta PR #2229. S'autoritza integrar el codi revisat a main sense esperar Actions, amb gates i mode transitori preservats i sense activar flags, executar DDL, desplegar, ni modificar circuits propietaris; no autoritza fusionar #2208 en bloc. Alternativa descartada: mantenir aquesta candidata sense integrar. PHP/MySQL/Moodle/HTTP/UI real NV; semàntica nominal de GENERAT=2 pendent. La fusió de codi no acredita QA real ni producció. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-22-consulta-informacio-paritat.md).
+
+## 2026-12-02 — DEC-DOC-QR-ABSENCIA-2026-12-02-01 · Verificació de factures amb i sense QR
+
+**ACORDADA** expressament per la responsable: verificar amb QR exactament un QR fiscal correcte; sense QR, absència acreditada per ALTA immutable. [Contracte, límits i proves](DEC-DOC-QR-ABSENCIA-2026-12-02-01.md). Complement de DEC-DOC-2026-10-12-01, PR #2000. Codi candidat, proves i desplegament pendents.
+
+
+## 2026-12-02 · DEC-AEAT-FLOW-GUARD-2026-12-02-01 — Barrera pròpia de FlowControlledTransport
+
+**ACORDADA tècnicament** per instrucció expressa de la responsable (auditoria 01: comprovar `FiscalRuntimeFlags::aeatEnabled()` abans de qualsevol SQL o delegació). A la PR #2000 es corregeix el bypass de la pausa AEAT en invocació directa: excepció `AeatNotSentException('AEAT_SEND_DISABLED')` abans del HOLD i fora de les captures. Es descarta confiar únicament en el worker o SOAP perquè el primer UPDATE ja hauria ocorregut. Es preserven DEC-UC077-WORKER-2026-10-26-01, els gates, l'espera, el QR independent i els registres immutables. [Contracte i proves candidates](../../sif/docs/fiscal-runtime-flags.md#auditoria-01--barrera-pròpia-de-flowcontrolledtransport-02122026). Implementat en candidata; proves pendents, sense autorització fiscal nova, merge, activació o desplegament. La política del backlog transitori resta pendent.
+
+## 2026-12-02 · DEC-AEAT-PREFLIGHT-FLAG-2026-12-02-01 — Separació de preparació tècnica i activació fiscal
+
+**ACORDADA tècnicament** per instrucció expressa de la responsable (auditoria 03). El preflight CLI/API/Comvive/Intranet ha de distingir preparació tècnica d'enviament fiscal activat; es descarta tant mostrar fals GO amb flag 0 com ometre els diagnòstics tècnics durant la pausa. Contracte candidat [flags fiscals](../../sif/docs/fiscal-runtime-flags.md). Es mantenen la resta de gates, el QR independent i la decisió pendent sobre el backlog; els codis de sortida i aliases conservadors són una elecció tècnica de la implementació, pendent de revisió. No autoritza enviar, activar flags ni desplegar. Implementació candidata sobre #2000; proves i hosting pendents.
+
+## 2026-12-24 · DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01 — Consolidació AEAT/QR
+
+**ACORDADA** per Meriem («fes» a la proposta de consolidar les cinc PR i completar previsualització, correus, manifests i proves en branca). [Contracte, límits i alternatives](DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01.md). Complement acotat de DEC-UC014-POSTPAYMENT-PIPELINE-2026-11-10-01: lliurament de factures noves emeses amb pausa acreditada, mai reclassificar ACCEPTED ni relaxar custòdia/destinatari. No autoritza reactivació #2119, merge, desplegament ni efectes reals. PENDENT VALIDACIÓ FISCAL.
+
+
+## 2026-12-24 · DEC-UC004-EFACT-TRANSITORI-2026-12-24-01 · Casella de factura electrònica
+
+**ACORDADA expressament per Meriem.** UC004/FAC-009/FAC-037: mateix circuit transitori, pregunta opcional E_FACT, emissió abans de cobrament sempre 1; sense format/canal electrònic específic ara, ni CHARGE inicial. Reutilitzar l'emissor amb extensió signada i hash de preview; preservar IDPAG i contractes existents. [Decisió, alternativa, criteris i proves](DEC-UC004-EFACT-TRANSITORI-2026-12-24-01.md). Codi candidat, QA parcial JS; PHP/MySQL/HTTP NV; PENDENT VALIDACIÓ FISCAL; cap activació, merge ni desplegament.
+
+## 2026-12-24 · DEC-UC004-DEV-RELEASE-2026-12-24-02 — Accés transitori DEV
+
+Meriem demana no bloquejar UC004 i informar dels flags, amb QA ajornat. [Contracte candidat](DEC-UC004-DEV-RELEASE-2026-12-24-02.md): switch únic UC004 a INTRA/PAY DEV, AEAT explícitament pausada, QR independent, ACL i HMAC preservats; no obrir altres emissions. Supera únicament els hard-503 UC004 en la candidata #2234. Sense activació, merge ni desplegament; QA i acceptació fiscal pendents.
+
+## 2026-12-24 · DEC-UC004-CONTACTE-CORREU-2026-12-24-03 — Estètica i contacte mestre
+
+**ACORDADA expressament per Meriem:** adaptar estètica, mostrar el correu i permetre editar/desar responsable també a fitxa mestre (com Factura manual). [Contracte candidat](DEC-UC004-CONTACTE-CORREU-2026-12-24-03.md). Reutilitzar escriptor i historial amb canvis exclusius de contacte, sense alterar fiscalitat; mostra del compositor compartit, sense enviar ni encolar el correu directe. #2234, QA ajornat, sense merge ni desplegament.
+
+
+## 2026-12-24 · DEC-UC004-CORREU-EMISSIO-2026-12-24-04 — Confirmació del correu UC004
+
+**ACORDADA expressament per Meriem:** com a Factura manual, triar destinatari, revisar i confirmar enviament amb l'emissió; autoritzats canvis acotats a UC004 en els serveis compartits. [Decisió](DEC-UC004-CORREU-EMISSIO-2026-12-24-04.md). SUPERADA PARCIALMENT la limitació de DEC-UC004-CONTACTE-CORREU-2026-12-24-03. #2234, QA ajornat, sense merge ni desplegament.
+
+## 2026-12-24 · DEC-SIF-CRON-MANUAL-2026-12-24-01 — Correcció dels crons manuals
+
+**ACORDADA expressament per Meriem:** corregir incidències de monitorització i bootstrap i integrar a main, mode transitori i cap flag activat. [Decisió i límits](DEC-SIF-CRON-MANUAL-2026-12-24-01.md). Es preserva DEC-SIF-CRON-ALERTA-WORKERS-2026-11-18-01 i DEC-SIF-TRANSITORI-FLAGS-2026-12-24-01; es descarta duplicar els crons o saltar la validació DEV. No afecta decisions fiscals, #2119, migracions, dades ni funcionalitats INTRANET. Proves natives i desplegament pendents de verificació.
+
+## 2026-12-24 · DEC-SIF-CRON-AEAT-RUTES-2026-12-24-01 — Reconciliació de crons AEAT
+
+**ACORDADA expressament per Meriem:** corregir rutes i dependències de la reorganització de crons AEAT i integrar amb main, mantenint el mode transitori i cap flag activat. [Decisió i límits](DEC-SIF-CRON-AEAT-RUTES-2026-12-24-01.md). Es conserven els motors, gates, informes i #2119; sense desplegament ni canvi funcional INTRANET. Es descarten duplicats i ampliació de paths arbitraris.
+
+### DEC-SIF-CRON-PRE-PROD-TRANSITORI-2026-12-24-01
+- [Decisió expressa i abast](./DEC-SIF-CRON-PRE-PROD-TRANSITORI-2026-12-24-01.md): corregir incidència 4 i preparar PRE/PROD transitori; integració sense activació; gates i NO-GO conservats, cap desplegament o execució real.
+
+### DEC-SIF-CRON-PRE-PROD-CONSUMIDORS-2026-12-24-01
+- [Decisió expressa i abast](./DEC-SIF-CRON-PRE-PROD-CONSUMIDORS-2026-12-24-01.md): completar els consumidors Comvive PRE/PROD transitoris amb gates i drenatges independents; sense autoritzar emissió, terminal de negoci, desplegament o execució real.
+
+### DEC-SIF-BUSINESS-PRE-PROD-2026-12-25-01
+- [Decisió expressa i abast parcial](./DEC-SIF-BUSINESS-PRE-PROD-2026-12-25-01.md): productors de negoci PRE/PROD i terminal manual; gates OFF, AEAT/QR pausats; UC004 lectura preparada, escriptures i validació física pendents. No autoritza activació o desplegament.
+
+### DEC-SIF-MANUAL-LINKED-PRE-PROD-2026-12-25-01
+- [Decisió expressa i límits](./DEC-SIF-MANUAL-LINKED-PRE-PROD-2026-12-25-01.md): frontera de terminal vinculat PRE/PROD, gates independents OFF, mode transitori i NO-GO operacional; no allibera l'emissor independent ni els endpoints genèrics.
+
+### DEC-SIF-CONCURRENCIA-WEB-PAY-INTRA-2026-12-25-01
+- [Decisió expressa i límits](./DEC-SIF-CONCURRENCIA-WEB-PAY-INTRA-2026-12-25-01.md): reforçar concurrència transversal i recuperació del terminal vinculat; mode transitori, flags OFF, qualificació física pendent.
+
+### DEC-SIF-ESCRIPTORS-LEGACY-GRANTS-PRE-PROD-2026-12-25-01
+- [Decisió expressa, inventari i límits](./DEC-SIF-ESCRIPTORS-LEGACY-GRANTS-PRE-PROD-2026-12-25-01.md): frontera SQL llegat, separació de comptes, plantilles de grants i comprovació readonly. NO-GO operacional; no desplegament ni activació.
+
+## 2026-12-25 · DEC-SIF-ESCRIPTORS-DEDICATS-2026-12-25-01
+
+**ACORDADA expressament:** aïllament dels escriptors i comptes dedicats, transitori sense activar flags. [Decisió](DEC-SIF-ESCRIPTORS-DEDICATS-2026-12-25-01.md). Preparació de codi i permisos, QA real i concessió NV.
+
+## 2026-12-25 · DEC-INTRA-RUNTIME-EXTRA-KEYS-2026-12-25-01
+
+**ACORDADA expressament** per Meriem: ignorar claus privades addicionals sense importar-les, conservar gates i mode transitori, i distingir diagnòstics d'accés DEV sense valors sensibles. [Contracte i límits](DEC-INTRA-RUNTIME-EXTRA-KEYS-2026-12-25-01.md). ACC-001, codi i regressions candidates; PHP/hosting NV, cap activació ni desplegament.
+
+## 2026-12-25 · DEC-INTRA-RUNTIME-ALLOWLIST-2026-12-25-01
+
+**ACORDADA expressament** per Meriem: reconciliar els consumidors INTRA amb 249 noms exactes nous i plantilla inert de configuració; preserva mode transitori, cap valor real o flag activat. [Decisió i evidència](DEC-INTRA-RUNTIME-ALLOWLIST-2026-12-25-01.md). SUPERADA PARCIALMENT només l'allowlist de DEC-INTRA-RUNTIME-EXTRA-KEYS-2026-12-25-01; resta vigent la seva política de desconegudes i diagnòstic. ACC-001, PHP/hosting NV, NO-GO operatiu.
+
+## 2026-12-25 · DEC-INTRA-FAC044-CANCEL-RETURN-2026-12-25-01 — Cancelar retorn i tornar a pendent de decidir
+
+**ACORDADA expressament per Meriem (25/12/2026):** afegir «Cancelar retorn» al costat d'«Indicar un problema» de Gestió de devolucions, tornar el retorn a pendent de decidir i respectar la rectificativa ja emesa. Abast FAC-044/UC028, mode transitori. [Contracte i límits](DEC-INTRA-FAC044-CANCEL-RETURN-2026-12-25-01.md). No anul·lar la factura, repetir el retorn ni alliberar reserves. Controls existents, sense activació ni desplegament.
+
+**Autorització d'integració 25/12/2026:** Meriem demana explícitament integrar #2245 a main, mantenint mode transitori i sense activar cap flag. Contrast base `feccbc73`, HEAD de codi `d13235c8`; 3/3 tests Node no-DOM + sintaxi PASS. PHP/MySQL/HTTP i QA d'entorn NV. GO integració exclusiva de codi, NO GO operatiu; cap desplegament ni activació.
+
+
+## 2026-12-25 · DEC-INTRA-ACCESSIBILITAT-2026-12-25-01 — revisió transversal amb mode transitori
+
+Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'accessibilitat dels apartats programats, mantenint mode transitori i sense activar cap flag. Correcció tècnica sota DEC-INTRA-PUBLIC-2026-11-04-01 i DEC-INTRA-INVENTARI-2026-11-27-01. En resposta al dubte sobre la URL FAC044 sota Facturació, compatibilitat HTTP entre les dues adreces amb resolució de **la mateixa única fila real**; si manca o és ambigua, denegació. No és un acord de canviar ACL, concedir rols, activar gates, canviar fiscalitat, migrar BD ni executar/desplegar. Es descarten duplicar una fila d'ACL o unir rols. [Inventari tècnic i proves](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-ACCESSIBILITAT-2026-12-25.md). Integració de #2249 acreditada; verificació física pendent.
+
+
+## 2026-12-25 · DEC-SIF-DEV-TRES-FLAGS-2026-12-25-01
+
+**ACORDADA expressament:** completar la frontera DEV i integrar codi amb flags OFF. Decisió i límits [DEC-SIF-DEV-TRES-FLAGS-2026-12-25-01](DEC-SIF-DEV-TRES-FLAGS-2026-12-25-01.md); [dossier](../../documentacio/07-operacio-i-desplegaments/DEV-TRES-FLAGS-TRANSVERSALS-2026-12-25.md). Sense autorització operativa: drenatge, grants, propietaris i QA física pendents.
+
+## 2026-12-25 · DEC-CUR010-FAC044-NATIVE-2026-12-25-01
+
+**ACORDADA** la integració exclusiva de codi per corregir escriptors i connectar propietaris CUR-010/FAC-044, mode transitori i cap flag activat. Increment parcial: handoff FAC044 natiu de baixa ordinària acreditada sense diners ni factura, desvinculació del master manual, revalidació connectors WEB/INTRA/PAY. Especialistes econòmics, retenció, reutilització positiva i verificació física pendents. [Decisió i evidència](DEC-CUR010-FAC044-NATIVE-2026-12-25-01.md). NO GO operatiu.
+
+## 2026-12-25 · DEC-CUR010-FAC044-RESERVA-2026-12-25-01
+
+**ACORDADA** integració exclusiva de codi, mode transitori i cap flag activat. Increment parcial: reutilització nativa de reserva ordinària acreditada, revalidació del hash dels lots originals i ACK UC028, protecció directa de taules comercials i candidata respGrups. Especialistes econòmics, split posterior, escriptors externs i QA física pendents. [Decisió](DEC-CUR010-FAC044-RESERVA-2026-12-25-01.md). NO GO operatiu.
+
+## 2026-12-25 · DEC-UC004-INITIAL-VIEW-503-2026-12-25-01 — Renderitzat inicial i diagnòstic UC004
+
+**ACORDADA per Meriem:** vista inicial sense monòlit legacy, diagnòstic segur correlacionat i error al panell; integració a main autoritzada, mode transitori i gates/ACL/flags intactes. [Decisió i evidència](DEC-UC004-INITIAL-VIEW-503-2026-12-25-01.md). Node 9/9 PASS; PHP i HTTP/hosting NV, cap desplegament.
+
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-V12-READ-2026-12-25-01 — Recuperació de Consulta alumne V12
+
+**ACORDADA expressament per Meriem:** «corregeix la connexió i recupera la pantalla de Consulta alumne segons la maqueta V12, integrant totes les funcionalitats com havíem acordat. integra-ho amb el main, mantenint el mode transitori i sense activar cap flag». Es preserven DEC-INTRA-2006-V3-20261212-01 i DEC-UC002-CONSULTA-ALUMNE-MINIMA-2026-10-23-01. La lectura no necessita credencials d'escriptura; UC007/UC116/UC002 s'exposen contextualment amb els permisos i gates existents. No es recuperen writers GET, saldo fictici ni migracions. [Decisió i abast](DEC-INTRA-CONSULTA-V12-READ-2026-12-25-01.md) · [Dossier](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-25-consulta-alumne-v12-connexio.md). Proves Node offline; QA DEV/BD/PHP/HTTP/desplegament NV.
+
+**Seguiment DEC-UC004-INITIAL-VIEW-503-2026-12-25-01 (25/12)**: correcció de regressió #2265 detectada amb referència DEV, `$root` reassignat pel bootstrap → `app/app/`. Includes UC004 independents del scope, 10 Node PASS offline, PHP i retest DEV NV; sense canvi de decisió, flags ni desplegament. [Contracte i evidència](DEC-UC004-INITIAL-VIEW-503-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-V12-SHELL-2026-12-25-01 — Shell comú i cerca DEV
+
+**ACORDADA per Meriem:** correcció del menú i consulta V12, integració mode transitori sense activar flags. Lector base independent, fallada del journal acadèmic opcional explícita, diagnòstic SQL correlacionat. 8 suites Node PASS; MySQL/PHP/HTTP/visual i desplegament NV. [Decisió](DEC-INTRA-CONSULTA-V12-SHELL-2026-12-25-01.md) · [Dossier](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-25-consulta-alumne-v12-shell-cerca.md). NO GO operatiu.
+
+
+## 2026-12-25 · DEC-CUR010-FAC044-SPLIT-2026-12-25-01 — Reserva protegida i escriptors concurrents
+
+**ACORDADA per Meriem:** completar propietaris PACK/GRUP/USOC/REGAL, retenció/repartiment i escriptors; main transitori, sense activar cap flag. Increment PARCIAL: propietari natiu amb dos lectors privats independents, endpoint i UI de split protegit, reutilització CUR010 de split segellat, dos escriptors amb barrera. Els quatre productors especialistes reals, provisió independent, qualificació externa i QA continuen pendents. [Decisió i evidència](DEC-CUR010-FAC044-SPLIT-2026-12-25-01.md). PHP WASM i node offline PASS; MySQL/HTTP/desplegament NV.
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-V12-PARITAT-2026-12-25-01 — Paritat Consulta alumne
+
+**ACORDADA per Meriem:** completar original/V12 i integrar main transitori sense activar flags. Correcció d'accions sobre vuit columnes, lectura parcial diners, runtime Moodle i certificats segregats. Increment PARCIAL (9 suites Node PASS; DOM/PHP/MySQL/HTTP NV); #2208/#2210 no fusionades en bloc. [Decisió](DEC-INTRA-CONSULTA-V12-PARITAT-2026-12-25-01.md). NO GO operatiu.
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-CINC-HTML-2026-12-25-01 — Referència visual Consulta alumne i modals
+
+**ACORDADA per Meriem:** seguir els cinc HTML lliurats i completar les diferències sobre l'aplicació real, main transitori i flags intactes. Selects natius, sis controls, pestanyes/camps, expedients per cas i altres matrícules en lectura. 10 suites Node PASS; visual/PHP/MySQL/HTTP NV, #2208/#2210 continuen pendents. [Decisió](DEC-INTRA-CONSULTA-CINC-HTML-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-2208-2210-READ-2026-12-25-01 — Reconciliació incremental #2208/#2210 i cerca 503
+
+**ACORDADA per Meriem:** completar PRs i corregir 503, main transitori, cap flag activat. Increment parcial: cerca/selector WEB independent, audit general sota gate existent, font comptable amb aprovació privada independent i verificació multifactura REVIEW. 11 Node, PHP WASM contractes PASS; Sodium positiu/QA MySQL/HTTP/visual i propietaris/evidència fiscal NV. [Decisió](DEC-INTRA-CONSULTA-2208-2210-READ-2026-12-25-01.md). NO GO operatiu.
+
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-V12-CSS-2026-12-25-01 — Cerca V12 i navegació comuna
+
+**ACORDADA per Meriem:** mantenir sidebar i hamburguesa del shell; contingut interior segons V12. Cerca nativa sense classes centrades legacy, layout responsive, fons uniforme, cache bust. 11 suites Node i un contracte PHP WASM sense BD PASS; navegador no disponible, DEV/MySQL/HTTP NV. Propietaris econòmics i d'identitat #2208/#2210 encara pendents; cap flag activat. [Decisió](DEC-INTRA-CONSULTA-V12-CSS-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-SHELL-COMU-2026-12-25-01 — Regla transversal de disseny i navegació INTRANET
+
+**ACORDADA expressament per Meriem:** shell comú, hamburguesa circular i títol, sidebar inicialment ocult segons ACL, sessió i logout, fons gris clar complet, sense breadcrumbs/avisos redundants; CSS interior encapsulat i alertes operatives intactes. Aplicar a totes les pantalles noves i redissenyades, mantenint diferenciació d'entorns. Primera aplicació FAC044 / #2290; Node PASS offline, PHP lint/visual/HTTP/BD/FTP NV, sense flags ni desplegament. [Decisió](DEC-INTRA-SHELL-COMU-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-OWNERS-2026-12-25-01 — Traspàs reservat ordinari i identitat vinculada
+
+**ACORDADA per Meriem:** completar propietaris reals i substituir #154f78 per #496baa, main transitori, cap flag activat. Increment PARCIAL: propietari natiu FAC044 de traspàs íntegre de baixa ordinària, PREPARE/ACK, evidència i signatura fiscal privada, ruta HMAC interna; revisió d'identitat PAY PACK/GRUP vinculada a revisions WEB sota gate existent. No s'actualitzen comptes Moodle ni titularitats fiscals; segueixen pendents escriptors d'identitat vinculada i casos parcials/multiàmbit/especialistes. PENDENT VALIDACIÓ FISCAL. Node, contractes PHP WASM i regressió handoff/runtime PASS; MySQL/HTTP/visual i provisioning NV. [Decisió](DEC-INTRA-CONSULTA-OWNERS-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-TRANSFER-UI-2026-12-25-01 — Gestió de diners, connexió FAC044 ordinària
+
+**ACORDADA per Meriem:** completar traspassos parcials/multifactura, interfície i identitats Moodle/PAY/SIF, integrar en mode transitori i no activar flags. Increment PARCIAL: selector WEB i revisió/confirmació de la reserva íntegra de baixa ordinària mitjançant propietari FAC044, ACL, CSRF, aprovació privada i tiquet de sessió; correcció del doble commit HTTP. Sense escriptura alternativa, fiscalitat nova ni activacions. Parcials/multifactura i escriptors vinculats pendents; QA MySQL/HTTP/visual i provisioning NV. [Decisió](DEC-INTRA-CONSULTA-TRANSFER-UI-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-INTRA-SHELL-AUDITORIA-2026-12-25-01 — Adopció transversal del shell
+
+[Decisió i matriu de 94 controladors](DEC-INTRA-SHELL-AUDITORIA-2026-12-25-01.md). Petició expressa de Meriem: shell compartit i 26 adaptadors DEV, REGAL GET, correcció de Consulta alumne/FAC044/morosos, sense canviar ACL, modes, gates o flags. Proves offline i lint; QA visual/HTTP/BD NV. Documents autònoms pendents explícits.
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-TRANSFER-PARCIAL-2026-12-25-01 — Traspàs parcial amb romanent FAC044
+
+**ACORDADA per Meriem:** completar parcials/multifactura, integrar V12 i escriptors Moodle/PAY/SIF, mode transitori, cap flag activat. Increment PARCIAL: selecció explícita per lot, execució real nativa sota aprovació privada sense reassignació fiscal, conservació de romanents i confirmació ACK per tram; V12 i V5. Casos de múltiples rebuts/factures d'origen amb aprovació de no reassignació; propietari de reassignació multifactura i escriptors d'identitat vinculada pendents. QA MySQL/HTTP i configuració privada NV. [Decisió](DEC-INTRA-CONSULTA-TRANSFER-PARCIAL-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-CONSULTA-TRANSFER-MULTIFACTURA-2026-12-25-01 — Reassignació multifactura i disposició del romanent
+
+**ACORDADA per Meriem:** integració de codi en main transitori, sense activar flags. Increment PARCIAL: propietari de baixa ordinària amb aprovació fiscal privada exacta per lot i parella de factures, journal de decisió/manifest i verificació de recuperació; conservació/split protegits sobre romanent post-ACK i V12/V5. No modifica documents emesos. Identitat vinculada #2208 pendent; PENDENT VALIDACIÓ FISCAL, QA MySQL/HTTP/visual i provisioning NV. [Decisió](DEC-INTRA-CONSULTA-TRANSFER-MULTIFACTURA-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-2023-IDENTITAT-VINCULADA-2026-12-25-01 — Correcció acadèmica explícita vinculada
+
+**ACORDADA per Meriem:** escriptors reals Moodle, PAY i SIF, integració transitoria sense activar flags. Candidata DEV de primari únic InnoDB: correu Moodle inequívoc amb CAS, revocació OTP PAY, revisió d'accés vinculada i auditoria SIF transaccionals; identitat fiscal i pagador immutable. Manté la correcció local separada. Límit: sense propietari de campus remot ni acreditació de caches/sessions Moodle; MyISAM vinculat i conflictes es bloquegen, no simulacions. Proves de contracte PHP i 11 suites Node PASS; MySQL/HTTP/campus, grants i desplegament NV. [Decisió](DEC-INTRA-2023-IDENTITAT-VINCULADA-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-INTRA-FAC044-EXEMPLES-DEV-2026-12-25-01 — Expedients ficticis FAC044
+
+[Decisió](DEC-INTRA-FAC044-EXEMPLES-DEV-2026-12-25-01.md): mostra GET DEV explícita i separada amb 17 projeccions sintètiques, sense escriptures, SIF, Redsys, correus, flags o dades reals. Proves offline PASS; HTTP/visual/desplegament NV.
+
+## 2026-12-25 · DEC-INTRA-2023-IDENTITAT-CAMPUS-REMOT-MYISAM-2026-12-25-01 — Campus Moodle natius i font MyISAM
+
+**ACORDADA per Meriem:** propietari remot, invalidació de sessions i memòria cau i MyISAM, main transitori sense activar flags. Candidata DEV: plugin Moodle amb HMAC/HTTPS i rebut idempotent APPLIED/DONE, API nativa, segell PENDING i recuperació V12, bloqueig PAY fins a seal causal, font MyISAM READ amb journals InnoDB. Supera les limitacions de primari Moodle i WEB InnoDB de #2306; immutabilitat fiscal/històrica i pagador intactes. Instal·lació plugin, permisos, QA MySQL/Moodle/HTTP i desplegament NV, proves PHP/SQLite/Node PASS. [Decisió](DEC-INTRA-2023-IDENTITAT-CAMPUS-REMOT-MYISAM-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-UC004-QUATRE-PASSOS-2026-12-25-01 — Quatre passos i preemplenament fiscal
+
+**ACORDADA expressament per Meriem:** UX de quatre passos, alerta de cerca mínima, dades fiscals preemplenades i línies autoritatives, previsualització només al pas de factura; gate/ACL/contracte V4/flags intactes. Node 13/13, PHP WASM 7/7 i lint PASS, QA DEV NV. [Decisió](./DEC-UC004-QUATRE-PASSOS-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-INTRA-FAC044-EXEMPLES-SQL-2026-12-25-01 — Mostra de prova SQL
+
+[Decisió](DEC-INTRA-FAC044-EXEMPLES-SQL-2026-12-25-01.md): substituir la font en memòria per 17 casos i 108 registres relacionats en taules aïllades `intra_dev.fac044_qa_*`; SQL de càrrega, revisió i neteja; mateixa UI, sense barrejar ni escriure registres de negoci, flags intactes. QA offline PASS, MySQL/FTP/HTTP NV.
+
+## 2026-12-25 · DEC-CUR010-LECTURA-ESTIL-2026-12-25-01
+
+**ACORDADA per Meriem:** recuperar paritat funcional/visual de la intranet original i el patró de les pantalles adaptades; es corregeix incompatibilitat WITH/SELECT-only del cens #2308 i es mantenen ACL, flags, mode transitori i desament real sense simulació. [Decisió i evidència](DEC-CUR010-LECTURA-ESTIL-2026-12-25-01.md). Proves PHP/Node i fixture SQL locals PASS; QA visual i MySQL/HTTP, migracions i desplegament NV. NO GO operatiu.
+
+
+## 2026-12-25 · DEC-INTRA-FAC044-SIF-DEV-2026-12-25-01
+
+**ACORDADA per Meriem:** retirar mostra alternativa #2309/#2316 i taules QA intra_dev; SQL manuals sobre taules reals SIF DEV sense flags ni devolucions. [Decisió](./DEC-INTRA-FAC044-SIF-DEV-2026-12-25-01.md) · [SQL i límits](../../sif/database/dev-fixtures/fac044/README.md). Node i lint PASS; MySQL/HTTP/FTP NV. Els casos de conciliació absent són negatius, no completen el flux fiscal.
+
+## 2026-12-25 · DEC-UC004-LINIA-AGRUPADA-2026-12-25-01 — Una línia fiscal agrupada
+
+**ACORDADA expressament per Meriem:** nom del curs, detall automàtic «Realitzat per:» amb text addicional, sense convocatòria; una línia total, relacions i imports individuals congelats, contracte signat V5 i cobrament ordinari per capacitat individual. Supera desglossament fiscal #2315 sense reescriure factures anteriors. Proves locals PASS, QA DEV/fiscal pendent, flags intactes. [Decisió](./DEC-UC004-LINIA-AGRUPADA-2026-12-25-01.md).
+
+## 2026-12-25 · DEC-INTRA-UC004-MAIL-PAY-2026-12-25-01 — Plantilla UC004 i PAY per factura
+
+[Abast parcial i política pendent de confirmar](./DEC-INTRA-UC004-MAIL-PAY-2026-12-25-01.md). Nova plantilla v2 directa amb compatibilitat v1; terminal TPV i revocació per cobertura pendents, gates intactes.
+
+
+## 2026-12-25 · DEC-INTRA-FAC044-REUTILITZAR-CATALEG-DEV-2026-12-25-01
+
+**ACORDADA expressament per Meriem:** reutilitzar cursos i tarifes existents del WEB DEV; només matrícules fictícies i reserva d'IDPAG. Supera la creació de catàleg fictici de #2323. [Decisió](./DEC-INTRA-FAC044-REUTILITZAR-CATALEG-DEV-2026-12-25-01.md). Sense flags ni canvi runtime. MySQL/HTTP/FTP NV.
+
+## 2026-12-25 · DEC-UC004-COBRAMENT-RECTIFICACIO-2026-12-25-01 — Cobraments i rectificació agrupada UC004
+**ACORDADA per Meriem:** completar revisió del circuit agrupat, mode transitori, flags intactes. [Seguiment implementat parcialment](./DEC-UC004-COBRAMENT-RECTIFICACIO-2026-12-25-01.md): cobertura de membre, CURS/terminal vinculat i comprovacions de devolució, rectificació total negativa inequívoca; parcial/substitució i baixes especialistes pendents, NO GO fiscal ni QA física.
+
+## 2026-12-25 · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 — Revocació selectiva per cobertura
+
+**ACORDADA expressament per Meriem.** [Decisió i estat](./DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md). Quota USOC independent, avís de revocació confirmada amb referència, contracte pur; terminal i gestió operativa pendents. Cap flag.
+
+
+**Seguiment tècnic · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01:** preflight intern de l'àmbit de cobrament (origins UC004 nous, una o diverses matrícules, capacitat fiscal individual i conciliació WEB/SIF, intents Redsys). USOC finançat requereix propietari específic; no es revoca ni publica cap enllaç. Terminal TPV, liquidació, projecció, gestió i verificació de concurrència pendents; mode transitori i flags intactes. [Decisió](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md).
+
+
+## 2026-12-25 · DEC-UC004-RECTIFICACIO-MEMBRES-2026-12-25-01 — Rectificatives agrupades per matrícula
+**ACORDADA expressament per Meriem.** [Decisió i límits](./DEC-UC004-RECTIFICACIO-MEMBRES-2026-12-25-01.md). Contracte I/S individual signat, prova ALTA i UC005, baixes i UC028 amb atribució individual. Cobrament posterior, UI i QA matriculació/retorn pendents. Mode transitori, cap flag, NO GO.
+
+
+## 2026-12-25 · DEC-UC004-RECTIFICACIO-CONTINUITAT-2026-12-25-01
+**Acord Meriem:** completar continuïtat del circuit agrupat, mode transitori, cap flag. [Abast, implementació i pendents](./DEC-UC004-RECTIFICACIO-CONTINUITAT-2026-12-25-01.md). QA física i validació fiscal pendents; NO GO operatiu.
+
+- **25/12/2026 · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (seguiment)**: [terminal candidat DEV i gestió d'enllaços](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md), sense activar flags ni executar DDL. Quota finançada USOC i cobertura parcial no autoritzades; pendent validació real.
+
+## 2026-12-26 · DEC-INTRA-CONSULTA-V12-CINC-HTML-2026-12-26-01 — Paritat visual i recuperació de lectures
+
+**ACORDADA expressament per Meriem:** «acaba de corregir tot el que queda pendent de Consulta alumne a nivell de codi i adapta tots els apartats als cinc HTML adjunts. integra-ho amb el main, mantenint el mode transitori i sense activar cap flag». Es manté DEC-INTRA-CONSULTA-V12-READ-2026-12-25-01, shell comú i fronteres dels propietaris WEB/Moodle/PAY/SIF. Increment: camps de document i països sense inferència, observacions natives amb DNI binari i visibilitat, recuperació del context de canvi sense confirmar quan les fonts auxiliars no són verificables; presentació de dades de matrícula, històric, diners, baixa i pagador. Alternatives descartades: copiar simuladors HTML, imputar imports WEB com a saldo, ometre permisos o gates, substituir evidència absent per zeros. Scope de desenvolupament i integració main; no desplegament, migracions, canvis de flags ni noves autoritzacions. Paritat visual en navegador i QA física pendents; no es declara completitud operativa. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-26-consulta-alumne-v12-cinc-html.md).
+
+**Seguiment tècnic · DEC-INTRA-CONSULTA-V12-CINC-HTML-2026-12-26-01:** a petició de Meriem, contractes de lectura DEV independents (identitat, Moodle, PAY, SIF i factures), errors de certificats diferenciats i revisions de traspassos per expedient. Es conserven els gates, l'actor signat, els propietaris reals i la comprovació de matrícula; sense activar flags ni executar operacions. [Evidència i límits](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-26-consulta-alumne-lectures-acotades.md).
+
+**Seguiment tècnic · DEC-INTRA-CONSULTA-V12-CINC-HTML-2026-12-26-01:** Meriem sol·licita reparar la suite de seguretat i revisar els escriptors externs, sense activar cap flag. S'aïlla a l'origen PAY/SIF la lectura documental exacta per matrícula, amb audit i permisos FULL; es conserva l'evidència parcial d'identitat, no es revifa el correu històric en PAY davant una correcció buida i es vincula la selecció FAC044 als lots vigents. No es canvien els propietaris de Moodle ni s'autoritza cap mutació de producció. [Evidència i límits](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-26-consulta-alumne-seguretat-documents-propietaris.md).
+
+- **26/12/2026 · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (ampliació expressa)**: [terminal USOC entitat separat, recuperació i prova de cobertura parcial](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md). Codi candidat DEV sense activar cap flag; romanent UC014 i retirada caducada sense prova bancària pendents.
+
+
+## 2026-12-26 · DEC-INTRA-FAC044-AUTOMATIC-INTAKE-2026-12-26-01 — Incorporació automàtica de FAC044
+
+**ACORDADA expressament per Meriem.** [Decisió v1.0](./DEC-INTRA-FAC044-AUTOMATIC-INTAKE-2026-12-26-01.md). Retirada d'alta manual #2213/#2332, consumidor privat de peticions amb fonts independents, gates i ACL intactes. Productors comercials d'acreditació i QA física pendents; no GO, cap flag.
+
+
+## 2026-12-26 · DEC-INTRA-FAC044-NATIVE-PRODUCERS-2026-12-26-01 — Productor UC090 i cron FAC044
+**ACORDADA expressament per Meriem.** [Decisió v1.0](./DEC-INTRA-FAC044-NATIVE-PRODUCERS-2026-12-26-01.md): font real UC090 individual, exportació per lots, signants independents, cron privat INTRA preparat OFF. CUR010 PACK/GRUP/USOC/REGAL natius revisats; excedents/duplicats sense lot i famílies fora de CUR010 pendents; no GO, cap flag.
+
+**Seguiment tècnic · DEC-INTRA-CONSULTA-V12-CINC-HTML-2026-12-26-01:** Meriem sol·licita continuar la revisió de paritat i escriptors sense activar flags. La previsualització de certificats vincula sempre l'àmbit revisat, també amb revisió històrica 0; la recuperació WEB mostra camps i observacions verificables en només lectura; l'escriptor Moodle valida el pla i normalitza exclusivament tipus de transport dels identificadors. No es canvien regles acadèmiques/fiscals, permisos, propietaris ni dependències de PAY/SIF. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-26-consulta-alumne-context-certificat-recuperacio.md).
+
+
+## 2026-12-26 · DEC-INTRA-FAC044-SIGNED-RECEIPT-REVIEW-2026-12-26-01
+
+**Acord exprés de Meriem:** completar productors i UC071 en mode transitori, cap flag. [Diagnòstic incremental i límits](./DEC-INTRA-FAC044-SIGNED-RECEIPT-REVIEW-2026-12-26-01.md): classificació d'incidències Redsys amb custòdia, operació exacta i cobrament canònic; excés tipat CURS. Sense reserva d'import no assignat. UC071 handoff existent, draft #2221 i especialistes fora CUR010 no tancats; QA física i validació fiscal pendents, NO GO.
+
+- **26/12/2026 · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (ampliació expressa)**: [romanent CURS simple seqüencial i conciliació externa UC112](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md). Codi candidat, sense activar flag; agrupades/rectificades/especials i validació física pendents.
+
+**Seguiment tècnic · DEC-INTRA-CONSULTA-V12-CINC-HTML-2026-12-26-01:** Meriem demana revisar Baixa, Pagador i Gestió de diners i integrar-ho mantenint el mode transitori. Validació del resguard exacte amb ACL, conservació d'imports i cinc opcions de navegació a expedients i traspassos autoritzats, sense nous escriptors ni gates. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-26-consulta-alumne-baixa-pagador-diners.md).
 
 ## 2026-12-19 · DEC-INTRA-CANVI-OWNER-CONTRACTS-20261219 — Contractes propietaris UC071/FAC044
 

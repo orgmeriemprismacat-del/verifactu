@@ -1,0 +1,32 @@
+# Comptes WEB dedicats en PRE/PROD (mode transitori)
+
+Implementació preparada per la frontera de concurrència de #2241/#2242, **no activada**. No hi ha cap flag nou ni cap canvi de valor. Només s'aplica quan es demana la frontera existent; les dues banderes han de ser 1 i AEAT i QR 0. Si falta una prova, 503 sense fallback a un usuari compartit. Les validacions de negoci, ACL, restriccions d'entorn, locks i confirmacions SIF anteriors es mantenen.
+
+| Perfil | Propietari / punt d'entrada | Escriptura |
+|---|---|---|
+| LEGACY_SHARED | WEB / INTRA connexió ordinària | SELECT i subconjunt acadèmic opcional, sense INSERT ni allocator; es rebutgen grants amplis |
+| ENROLLMENT | WEB curs, pack, grup, afiliat, taller | Alta i receipts/snapshots comercials; mailing, poblacions, ús de promoció; sense UPDATE econòmic de matrícula |
+| GIFT_RESERVATION | WEB RegalCurs | INSERT regal; sense FACT_REL/USAT |
+| GIFT_REDEMPTION | WEB bescanvi | INSERT matrícula vinculada sota prova existent; cap actualització de pagament/regal |
+| SENSITIVE_ENROLLMENT | WEB UC020b | Alta pendent i receipt, valor de pagament inicial zero segons el servei |
+| ENROLLMENT_JOURNAL | WEB UC106 | Journal independent |
+| WEB_ALLOCATOR / INTRA_ALLOCATOR | WEB / INTRA | Només UPDATE LAST_IDPAG; mateixa seqüència i lock de sessió |
+| EQUAL_CHANGE | INTRA canvi mateix preu | Alta destí, baixa acadèmica origen i journal; pagament zero i referència prèvia segons el servei |
+| CERTIFICATE | INTRA certificat | UPDATE OBS CERT |
+| CANCELLATION / USOC_CHANGE | INTRA baixa / canvi USOC | Projecció acadèmica pròpia, USOC amb la seva projecció de pagament protegida |
+| DISCOUNT_DOCUMENTARY | PAY UC116 | Projecció documental i TIPUS_DESC/VALID_DESC/A_PAGAR |
+| DISCOUNT_SENSITIVE | PAY UC020b | Projecció i receipt de verificació |
+| DISCOUNT_NOVICE | INTRA UC111 | VALIDAT només |
+
+Per als wrappers de WEB i INTRA: `SIF_TRANSITIONAL_<PERFIL>_<PRE|PROD>_USER/PASSWORD` al fitxer privat de cada canal; host/base/port del lector existent. L'allocator utilitza la credencial pròpia, no la de l'alta. UC116, UC020b projecció i UC111 conserven les seves credencials dedicades existents i les acrediten amb el perfil. UC006 conserva `SIF_ENROLLMENT_CANCELLATION_WEB_*`; la variant USOC fa servir CANCELLATION separat. No reutilitzar usuari o secret entre perfils, entorns o lector.
+
+`transitional-dedicated-web-writers.sql.example`: SQL íntegrament comentat, només referència. Inspeccionar els grants de tots els usuaris reals i els rols heretats, triggers i procediments. No aplicar el fitxer ni revocar indiscriminadament els comptes actuals. Auditar amb `php sif/scripts/audit-transitional-db-grants.php web ENROLLMENT` (o perfil de la taula), amb `AUDIT_DB_*` privat, sense secrets al log, URL ni repositori. L'auditor no necessita la frontera activa.
+
+## Pendents de qualificació (NO-GO)
+- Les rutes genèriques de `Intranet.php`, els mutadors dinàmics i els comptes antics de WEB/PAY/Intranet encara requereixen inventari complet i prova de revocació; no s'han de passar a un perfil dedicat per evitar el tripwire. La sessió compartida també acredita els grants reals mitjançant LEGACY_SHARED (només lectura + subconjunt acadèmic); no es poden reusar els comptes antics amb permisos amplis sota la frontera. Els circuits només DEV segueixen limitats (per exemple CourseOutcomeWriter i correcció d'identitat); les variants UC006/USOC amb gate de DEV/TEST/PRE no queden obertes a PROD per aquesta feina.
+- Les concessions exactes són el contracte del codi revisat, no una acreditació de l'esquema real. Cal revisar els noms de taula/columna i els motors en PRE i PROD, executar l'auditor per credencial, proves de DML negatiu (sobre còpia aïllada), alta/replay/rollback i les carreres creuades. Revisar també qualsevol worker separat de lliurament d'outbox abans d'autoritzar-li UPDATE.
+- Sense BD real ni desplegament en aquesta revisió. No qualificar ni activar la frontera, AEAT, QR, SMTP, TPV o crons. 
+
+
+## DEV (25/12/2026)
+Els perfils anteriors també tenen variant DEV (`web_dev`) i credencials `SIF_TRANSITIONAL_<PERFIL>_DEV_USER/PASSWORD`, sota la tríada i AEAT/QR 0. No es qualifiquen per defecte. [Guia DEV](../../../documentacio/07-operacio-i-desplegaments/DEV-TRES-FLAGS-TRANSVERSALS-2026-12-25.md).

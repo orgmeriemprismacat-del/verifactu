@@ -70,7 +70,7 @@ final class Uc002ManualInvoiceScopeGuard
         }
         $fiscal = $invoiceStmt->fetch(PDO::FETCH_ASSOC);
         if (!is_array($fiscal)
-            || strtoupper(trim((string) ($fiscal['ESTAT_FACTURA'] ?? ''))) !== 'ISSUED'
+            || (!in_array($fiscal['ESTAT_FACTURA']??null,['ISSUED','RECTIFIED'],true))
             || strtoupper(trim((string) ($fiscal['TIPUS_FACTURA'] ?? ''))) !== 'F1'
             || strtoupper(trim((string) ($fiscal['TIPUS_SERIE'] ?? ''))) !== 'A'
         ) {
@@ -79,6 +79,8 @@ final class Uc002ManualInvoiceScopeGuard
             );
         }
 
+        if($fiscal['ESTAT_FACTURA']==='RECTIFIED'&&!GroupedUc004Coverage::isShared($db,$invoice,true))
+            throw SifException::conflict('Rectified invoice requires fiscal family collection');
         // A genuinely independent prior F1 has deliberately no enrollment
         // graph. It is admitted only through the audited manual-specific
         // policy, with a separate DEV flag. All original UC002 rules remain.
@@ -104,6 +106,17 @@ final class Uc002ManualInvoiceScopeGuard
             return 'ORDINARY';
         }
 
+        if(GroupedUc004Coverage::isCandidateKey($fiscal['IDEMPOTENCY_KEY']??null)&&GroupedUc004Coverage::isShared($db,$invoice,true)){
+            $members=GroupedUc004Coverage::readAll($db,$invoice,true);
+            if(isset($payload['manual_linked_scope'])){
+                $scope=$payload['manual_linked_scope'];
+                if(($payload['manual_linked_confirmed']??null)!==true||!is_array($scope)||!is_int($scope['id_insc']??null))
+                    throw SifException::conflict('Grouped member collection requires confirmed command');
+                GroupedUc004Coverage::assertMemberCollection($db,$invoice,$scope['id_insc'],(int)($payload['idpag']??0),
+                    ManualLinkedSettlementPolicy::cents($scope['net']??null),ManualLinkedSettlementPolicy::cents($scope['paid']??null),true);
+            }
+            return 'ORDINARY';
+        }
         $any = false;
         foreach ([
             'SELECT SOURCE_TYPE FROM fact_rels WHERE UUID_FACTURA = ? ORDER BY ID LIMIT 201 FOR UPDATE',

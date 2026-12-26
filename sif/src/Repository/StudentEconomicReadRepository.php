@@ -104,6 +104,18 @@ final class StudentEconomicReadRepository
         ];
     }
 
+    /** No family lookup or optional profile columns are required for an
+     * explicitly selected enrollment's fiscal document reference. */
+    public function findDocumentAnchor(\PDO $legacyDb,int $id):array
+    {
+        if ($id<1||$id>2147483647) throw SifException::validation('Invalid enrollment id');
+        $rows=$this->readIdentityRows($legacyDb,'SELECT ID,DNI FROM inscripcions WHERE ID=? LIMIT 2',[$id]);
+        if (count($rows)!==1||(string)($rows[0]['ID']??'')!==(string)$id
+            ||!is_string($rows[0]['DNI']??null)||trim($rows[0]['DNI'])==='')
+            throw SifException::notFound('Student enrollment not found or ambiguous');
+        return ['ID'=>$id,'DNI'=>$rows[0]['DNI']];
+    }
+
     public function findInvoiceUuidsForEnrollments(\PDO $db, array $enrollmentIds): array
     {
         $ids = $this->positiveInts($enrollmentIds);
@@ -229,10 +241,10 @@ final class StudentEconomicReadRepository
                     UUID_FACTURA, ID_FACTURA_LINIA, ID_INSC_ORIGEN, ID_INSC_DESTI,
                     IMPORT, CURRENCY, UUID_OPERATION, CORRELATION_ID,
                     REVERSES_UUID_MOVEMENT, NOTES, CREATED_AT
-             FROM enrollment_fund_movement
+             FROM " . (HistoricalFiscalLotProvenanceRepository::installed($db) ? 'enrollment_fund_movement_logical_lot' : HistoricalFundFiscalLinkRepository::source($db)) . "
              WHERE ID_INSC_ORIGEN IN ({$marks})
                 OR ID_INSC_DESTI IN ({$marks})
-             ORDER BY ID ASC"
+             ORDER BY ID ASC, UUID_MOVEMENT ASC"
         );
         $stmt->execute(array_merge($ids, $ids));
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -245,9 +257,9 @@ final class StudentEconomicReadRepository
                         UUID_FACTURA, ID_FACTURA_LINIA, ID_INSC_ORIGEN, ID_INSC_DESTI,
                         IMPORT, CURRENCY, UUID_OPERATION, CORRELATION_ID,
                         REVERSES_UUID_MOVEMENT, NOTES, CREATED_AT
-                 FROM enrollment_fund_movement
+                 FROM " . (HistoricalFiscalLotProvenanceRepository::installed($db) ? 'enrollment_fund_movement_logical_lot' : HistoricalFundFiscalLinkRepository::source($db)) . "
                  WHERE REVERSES_UUID_MOVEMENT IN ({$marksMovements})
-                 ORDER BY ID ASC"
+                 ORDER BY ID ASC, UUID_MOVEMENT ASC"
             );
             $reverseStmt->execute($movementUuids);
             $rows = array_merge($rows, $reverseStmt->fetchAll(\PDO::FETCH_ASSOC));

@@ -1,4 +1,8 @@
 <?php
+require_once __DIR__ . '/IntranetLegacyDatabaseConfig.php';
+require_once __DIR__ . '/IntranetMysqliConnection.php';
+require_once __DIR__ . '/TransitionalLegacyWriterGuard.php';
+require_once __DIR__ . '/TransitionalDedicatedWebWriter.php';
 /**
 * @class LegacyConnexioWeb
 * @brief Contó tota la informació relacionada amb la connexió a la base de dades Intranet
@@ -7,6 +11,7 @@ class LegacyConnexioWeb {
    public $servidor; /**< string Nom de la maquina on es troba la BD, generalment es localhost */
    public $nomBD; /**< string Nom de la BD  */
    public $nomUsuari; /**< string Nom del usuari autoritzat a entrar a la BD  */
+   public $port;
    public $password; /**< string Contrasenyaa de l'usuari */
    public $numRows; /**< string Numero files de la consulta */
 
@@ -18,15 +23,28 @@ class LegacyConnexioWeb {
    * @brief Constructor de la classe
    * @return Connexió de la base de dades.
    */
-   public function __construct()
-   {
-      require dirname(__DIR__) . '/parametres-connexio-web.php'; //Fitxer que conté el user, password, server, dbname
+   private ?string $writerProfile = null;
+   private ?mysqli $verifiedWriter = null;
+   private ?int $verifiedWriterThread = null;
+   private array $writerBase = [];
 
+   public function __construct(?string $profile = null)
+   {
+      // Independent legacy writer configuration, with private file compatibility.
+      $this->writerBase = IntranetLegacyDatabaseConfig::read('WEB');
+      ['host'=>$servidor,'name'=>$bbdd,'user'=>$usuari,'password'=>$pw,'port'=>$port] = $this->writerBase;
+      $this->writerProfile = $profile;
+      if ($profile !== null) {
+         $settings = TransitionalDedicatedWebWriter::settings($profile,$this->writerBase);
+         $usuari=$settings['user']; $pw=$settings['password'];
+      }
+      $this->port=$port;
       $this->servidor=$servidor;
       $this->nomBD=$bbdd;
       $this->nomUsuari=$usuari;
       $this->password=$pw;
       $this->numRows=0;
+      TransitionalLegacyWriterGuard::assertWebConfig((string)$this->nomBD,(string)$this->servidor,(string)$this->nomUsuari);
    }
 
    /*
@@ -36,14 +54,28 @@ class LegacyConnexioWeb {
    public function connectarBD()
    {
       /* Obrim la connexió */
-      $this->connexio = new mysqli($this->servidor,$this->nomUsuari,$this->password, $this->nomBD);
-
-      /* Comprovem la connexió */
-      if (mysqli_connect_errno()) {
-         throw new Exception("No es pot connectar: " . mysqli_connect_error());
+      if (TransitionalDedicatedWebWriter::requested()) {
+         if ($this->writerProfile === null) {
+            TransitionalLegacyWriterGuard::assertWebConfig((string)$this->nomBD,(string)$this->servidor,(string)$this->nomUsuari);
+         } else {
+            $expected=TransitionalDedicatedWebWriter::settings($this->writerProfile,$this->writerBase);
+            if ($this->nomBD!==$expected['name'] || $this->servidor!==$expected['host']
+                || $this->nomUsuari!==$expected['user'] || $this->password!==$expected['password']
+                || $this->port!==$expected['port']) throw new RuntimeException('Dedicated WEB configuration changed',503);
+         }
       }
+      $this->desconectarBD();
+      $this->connexio = IntranetMysqliConnection::open($this->servidor, $this->nomUsuari, $this->password, $this->nomBD, $this->port, 'utf8');
 
-      $this->connexio->set_charset("utf8");
+      $this->verifiedWriter = null;
+      $this->verifiedWriterThread = null;
+      try {
+         if (TransitionalDedicatedWebWriter::requested() && $this->writerProfile !== null) {
+            TransitionalDedicatedWebWriter::assertMysqli($this->connexio,$this->writerProfile);
+            $this->verifiedWriter = $this->connexio;
+            $this->verifiedWriterThread = (int)$this->connexio->thread_id;
+         } else TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
+      } catch (Throwable $e) { $this->desconectarBD(); throw $e; }
    }
 
    /*
@@ -53,6 +85,14 @@ class LegacyConnexioWeb {
    */
    function consultarBD($sentenciaSQL)
    {
+      if (TransitionalDedicatedWebWriter::requested() && $this->writerProfile !== null) {
+         if ($this->verifiedWriter !== $this->connexio || $this->verifiedWriterThread !== (int)$this->connexio->thread_id)
+            throw new RuntimeException('Dedicated WEB session changed',503);
+         TransitionalDedicatedWebWriter::assertPrepared($sentenciaSQL,$this->writerProfile);
+      } else {
+         TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
+         TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
+      }
       $this->sentencia =$this->connexio->prepare($sentenciaSQL);
       return $this->sentencia;
    }
@@ -64,6 +104,14 @@ class LegacyConnexioWeb {
    */
    function prepare($sentenciaSQL)
    {
+      if (TransitionalDedicatedWebWriter::requested() && $this->writerProfile !== null) {
+         if ($this->verifiedWriter !== $this->connexio || $this->verifiedWriterThread !== (int)$this->connexio->thread_id)
+            throw new RuntimeException('Dedicated WEB session changed',503);
+         TransitionalDedicatedWebWriter::assertPrepared($sentenciaSQL,$this->writerProfile);
+      } else {
+         TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
+         TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
+      }
       $this->sentencia = $this->connexio->prepare($sentenciaSQL);
       return $this->sentencia;
    }
@@ -83,13 +131,16 @@ class LegacyConnexioWeb {
    */
    function reserveIdPag($timeoutSeconds = 10)
    {
-      $db = new mysqli($this->servidor, $this->nomUsuari, $this->password, $this->nomBD);
-      if ($db->connect_errno) {
-         throw new Exception('No es pot obrir la connexio WEB per reservar IDPAG');
+      if (TransitionalDedicatedWebWriter::requested()) {
+         if ($this->writerProfile === null) throw new RuntimeException('IDPAG requires an authorized writer',503);
+         $allocator = TransitionalDedicatedWebWriter::settings('INTRA_ALLOCATOR',$this->writerBase);
+         $db = IntranetMysqliConnection::open($allocator['host'],$allocator['user'],$allocator['password'],$allocator['name'],$allocator['port'],'utf8mb4');
+      } else {
+         $db = IntranetMysqliConnection::open($this->servidor, $this->nomUsuari, $this->password, $this->nomBD, $this->port, 'utf8mb4');
       }
       $lockHeld = false;
       try {
-         $db->set_charset('utf8mb4');
+         TransitionalDedicatedWebWriter::assertMysqli($db,'INTRA_ALLOCATOR');
          $lockName = 'prisma_inscripcions_idpag_allocator';
          $stmt = $db->prepare('SELECT GET_LOCK(?, ?)');
          if (!$stmt) {
@@ -171,7 +222,11 @@ class LegacyConnexioWeb {
    */
    function closeStmt()
    {
-      $this->sentencia->close();
+      if ($this->sentencia) {
+         $statement = $this->sentencia;
+         $this->sentencia = null;
+         $statement->close();
+      }
    }
 
    /*
@@ -181,7 +236,14 @@ class LegacyConnexioWeb {
    function desconectarBD()
    {
       $this->releaseIdPag();
-      $this->connexio->close();
+      $this->verifiedWriter = null;
+      $this->verifiedWriterThread = null;
+      $this->sentencia = null;
+      if ($this->connexio) {
+         $connection = $this->connexio;
+         $this->connexio = null;
+         $connection->close();
+      }
    }
 }
 ?>

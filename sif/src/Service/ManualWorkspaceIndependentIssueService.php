@@ -24,6 +24,27 @@ use Prisma\Sif\Domain\StrictMoneyCents;
  */
 final class ManualWorkspaceIndependentIssueService
 {
+    /** Read-only exact bank reference check: no recipient, ownership, amounts or reusable payment ID. */
+    public function checkBankReference(PDO $sif,array $config,array $actor,array $request):array
+    {
+        if(getenv('SIF_ENV')!=='development'||($config['env']??null)!=='development'
+            ||$sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
+            throw SifException::unavailable('Manual bank reference check is DEV-only');
+        (new InternalInvoiceIssueScopeResolver((array)($config['invoice_issue']['write_roles']??[])))->resolve($actor);
+        if(array_keys($request)!==['action','term']||$request['action']!=='CHECK_BANK_REFERENCE'
+            ||!is_string($request['term'])||trim($request['term'])!==$request['term']
+            ||$request['term']===''||strlen($request['term'])>120||preg_match('//u',$request['term'])!==1
+            ||preg_match('/[\x00-\x1f\x7f]/',$request['term'])!==0)
+            throw SifException::validation('Invalid bank reference search');
+        try {
+            $position=$this->existingBankPayment($sif,$request['term'])===null?'NOT_FOUND':'FOUND';
+        } catch(SifException $error) {
+            if($error->getCode()!==409)throw $error;
+            $position='REVIEW_REQUIRED';
+        }
+        return ['ok'=>true,'status'=>'BANK_REFERENCE_CHECK','position'=>$position,'no_fiscal_write'=>true];
+    }
+
     public function handle(PDO $sif, PDO $intranet, array $config, array $actor, array $request): array
     {
         $env=(string)(getenv('SIF_ENV')?:'');
@@ -92,6 +113,7 @@ final class ManualWorkspaceIndependentIssueService
                     'num_visible'=>$existing['NUM_VISIBLE'],
                     'command_id'=>$commandId,
                     'fiscal_status'=>$existing['ESTAT_AEAT']??null,
+                    'aeat_transmission_enabled'=>getenv('SIF_AEAT_ENABLED')==='0'?false:(getenv('SIF_AEAT_ENABLED')==='1'?true:null),
                     'document_status'=>$this->pdfStatus($sif,$existing['UUID_FACTURA']),
                     'pdf_document_id'=>$this->readyPdfDocumentId($sif,$existing['UUID_FACTURA']),
                     'resguard_status'=>$this->resguardStatus($sif,$commandId,$existing['UUID_FACTURA']),
@@ -149,7 +171,19 @@ final class ManualWorkspaceIndependentIssueService
             // this bank reference must never silently become a new invoice.
             $payment=$paid ? $this->existingBankPayment($sif,$receipt['reference']) : null;
             $blocked=$paid && $existing===null && $payment!==null;
+            $modeFlag=$paid?'SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED':'SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED';
+            $blockingFlags=array_values(array_filter(
+                [$modeFlag,'SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED'],
+                static fn(string $flag):bool=>getenv($flag)!=='1'
+            ));
+            $draftPdf=null;
+            if(!$blocked&&$mailChoice==='ASK_AFTER_READY'){
+                try{$draftPdf=ManualWorkspaceDraftPdf::render($config,$payload);}
+                catch(\Throwable $error){error_log('SIF_MANUAL_DRAFT_PDF_UNAVAILABLE type='.get_class($error));}
+            }
             return ['ok'=>true,'status'=>$blocked?'BANK_RECEIPT_ALREADY_RECORDED':'SIF_PREVIEW_VALID',
+                'draft_pdf_available'=>$draftPdf!==null,'draft_pdf_base64'=>$draftPdf,
+                'aeat_transmission_enabled'=>getenv('SIF_AEAT_ENABLED')==='0'?false:(getenv('SIF_AEAT_ENABLED')==='1'?true:null),
                 'command_id'=>$commandId,
                 'fingerprint'=>$fingerprint,
                 'total'=>$payload['totals']['total'],
@@ -160,6 +194,7 @@ final class ManualWorkspaceIndependentIssueService
                     $paid?'SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED'
                          :'SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED'
                 )==='1',
+                'blocking_flags'=>$blockingFlags,
                 'requires_human_bank_check'=>$paid,
                 'receipt_mode'=>$paid?'BANK_DECLARED':'NONE',
                 'already_issued'=>$existing!==null,
@@ -264,6 +299,7 @@ final class ManualWorkspaceIndependentIssueService
             'num_visible'=>$result['num_visible'],
             'idempotency_reused'=>(bool)($result['idempotency_reused']??false),
             'aeat_status'=>$result['aeat_status']??'PENDING',
+            'aeat_transmission_enabled'=>getenv('SIF_AEAT_ENABLED')==='0'?false:(getenv('SIF_AEAT_ENABLED')==='1'?true:null),
             'document_status'=>$result['document_status']??'PENDING',
             'pdf_status'=>$result['pdf_status']??'PENDING',
             'pdf_document_id'=>$this->readyPdfDocumentId($sif,$result['uuid_factura']),
@@ -332,6 +368,7 @@ final class ManualWorkspaceIndependentIssueService
             'num_visible'=>$result['num_visible'],
             'idempotency_reused'=>(bool)($result['idempotency_reused']??false),
             'aeat_status'=>$result['aeat_status']??'PENDING',
+            'aeat_transmission_enabled'=>getenv('SIF_AEAT_ENABLED')==='0'?false:(getenv('SIF_AEAT_ENABLED')==='1'?true:null),
             'document_status'=>$result['document_status']??'PENDING',
             'pdf_status'=>$result['pdf_status']??'PENDING',
             'pdf_document_id'=>$this->readyPdfDocumentId($sif,$result['uuid_factura']),

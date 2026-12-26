@@ -42,7 +42,16 @@ try {
         JsonResponse::send(['ok' => false, 'error' => 'UC111_SECRETARY_CUTOVER_PENDING'], 503);
         return;
     }
+    if (in_array($config['env'] ?? null,['preproduction','production'],true)) {
+        if (!\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('NOVICE',$config)
+            || !\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER)
+            || getenv('SIF_NOVICE_SECRETARY_CUTOVER_QUALIFIED')!=='1'
+            || (($config['env'] ?? null)==='production' && getenv('SIF_NOVICE_SECRETARY_PRODUCTION_ENABLED')!=='1'))
+            throw SifException::unavailable('UC111 transitional business release disabled');
+    }
     $db = ConnectionFactory::make($config);
+    if (in_array($config['env'] ?? null,['preproduction','production'],true))
+        \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($db,'sif');
 
     $internalApi = $config['internal_api'] ?? [];
     $actor = (new InternalApiAuthenticator(
@@ -71,6 +80,8 @@ try {
 
     $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid novice enrollment ID');
     $legacyDb = ConnectionFactory::makeLegacy($config);
+    if (in_array($config['env'] ?? null,['preproduction','production'],true))
+        \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($legacyDb,'web');
     $actorId = trim((string) ($actor['actor_id'] ?? ''));
     if ($action === 'review_evidence') {
         $evidence = (new NoviceSecretaryReviewEvidence())->read(

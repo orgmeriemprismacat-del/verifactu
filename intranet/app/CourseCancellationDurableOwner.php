@@ -26,7 +26,7 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
 
     public function __construct(private PDO $sif,private PDO $web,private object $intranet,private object $operator,
         private Closure $withEditionLease,private Closure $assertEditionLease,private Closure $readCanonicalChildren,
-        private Closure $stepCanonicalChild,private ?Closure $deliverPending=null,private bool $qaDelivery=false,private bool $resumeOnly=false) {}
+        private Closure $stepCanonicalChild,private ?Closure $deliverPending=null,private bool $qaDelivery=false,private bool $resumeOnly=false,private ?CourseCancellationSpecialistBridge $specialists=null) {}
 
     /** Wire the original signed UC006 and FAC044 commands to this owner. */
     public function executor(SifInternalApiClient $client):CourseCancellationBatchExecutor
@@ -77,7 +77,37 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
                 $this->requireGuard();
                 return (new EditionCancellationManifestRepository())->withRoot($this->sif,$requestId,$scope['edition_id'],$scope['actor'],
                     $command['from'],$fingerprint,
-                    fn(string $uuid):array=>CourseCancellationBatchPlan::freezeConfirmed($command,$requestId,$uuid,$this->previewSource($command)),
+                    function(string $uuid)use($command,$requestId):array {
+                        $source=$this->previewSource($command);
+                        $candidate=CourseCancellationBatchPlan::freezeConfirmed($command,$requestId,$uuid,$source);
+                        // Only the fresh-root builder: don't strand an edition
+                        // with ordinary children already withdrawn and a missing
+                        // specialist. The admission fence cleans proven orphans.
+                        if (CourseCancellationSpecialistBridge::missingOwners($candidate['manifest'],$this->specialists)!==[])
+                            throw new DomainException('CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE',409);
+                        // Ordinary UC006 also needs its native FAC044 owner.
+                        // Refuse a fresh root before any academic write if
+                        // the original actor lacks either circuit.
+                        $ordinary=array_filter($candidate['manifest']['children'],
+                            static fn(array $child):bool=>($child['commercial_owner']??'ORDINARY')==='ORDINARY');
+                        if ($ordinary!==[]) {
+                            require_once __DIR__.'/IntranetCancellationCommand.php';
+                            require_once __DIR__.'/PendingRefundInbox.php';
+                            [$actor,$roles]=SifAuthenticatedActor::fromUser($this->operator);
+                            if (!IntranetCancellationCommand::enabled() || !PendingRefundInbox::writable($actor,$roles)
+                                || getenv('SIF_PENDING_REFUNDS_DEV')!=='1' || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
+                                || getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')
+                                throw new DomainException('CUR010_CHILD_OWNER_UNAVAILABLE',409);
+                            // The paid UC006 gate is independent. A paid
+                            // child must not strand the rest of the roster.
+                            $byId=array_column($source['enrollments'],null,'id');
+                            foreach ($ordinary as $child) {
+                                if (($byId[$child['enrollment_id']]['web_paid_cents']??0)>0 && getenv('INTRA_CANCELLATION_2008_PAID')!=='1')
+                                    throw new DomainException('CUR010_CHILD_OWNER_UNAVAILABLE',409);
+                            }
+                        }
+                        return $candidate;
+                    },
                     fn(PDO $db,string $edition,string $request):bool=>$db===$this->sif && $edition===$scope['edition_id']
                         && $request===$requestId && $this->guard(),
                     function(array $root)use($run):array {$this->manifest=$root['manifest'];return $run($this->manifest);},
@@ -124,7 +154,7 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
                 } catch (RuntimeException) {return null;}
                 if ($e['review']!==[] || $e['matched']===[] || array_diff($e['matched'],['TPV','Transferència'])!==[]) return null;
                 return implode(' i ',array_map(static fn(string $method):string=>$method==='TPV'?'targeta de dèbit o crèdit':'transferència bancària',$e['matched']));
-            });
+            },$this->specialists);
         $edition=(new CourseCancellationEditionCommit())->facts($this->sif,$manifest);
         if ($edition['edition_commit']==='COMMITTED') {
             if (CourseCancellationAcademicEffects::committedSnapshot($this->web,$manifest)!==$edition['web_snapshot'])
@@ -147,7 +177,13 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
         if ($next['action']==='CHILDREN_PENDING'? !in_array($action,$next['pending'],true):$next!==$action)
             throw new DomainException('CUR010 owner step differs from fresh evidence',409);
         $kind=$action['action'];
-        if ($kind==='OWNER_FINALIZE_ACADEMIC_EDITION') {
+        if ($kind==='OWNER_ADVANCE_SPECIALIST') {
+            if ($this->specialists===null) throw new DomainException('CUR010 native specialist unavailable',503);
+            $child=null;
+            foreach ($manifest['children'] as $entry) if ($entry['enrollment_id']===$action['enrollment_id']) $child=$entry;
+            if ($child===null) throw new DomainException('CUR010 native specialist child missing',409);
+            $this->specialists->step($this->sif,$this->web,$manifest,$child,$action,fn()=> $this->guard());
+        } elseif ($kind==='OWNER_FINALIZE_ACADEMIC_EDITION') {
             (new CourseCancellationEditionCommit())->run($this->sif,$this->web,$manifest,fn()=> $this->guard(),
                 function(PDO $web,array $m):void {
                     $this->finalizing=true;

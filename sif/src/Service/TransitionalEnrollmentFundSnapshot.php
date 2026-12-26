@@ -6,6 +6,7 @@ namespace Prisma\Sif\Service;
 use PDO;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository;
 
 /**
  * #1986 trusted server-side snapshot for FAC044 lockedAvailability/reserve.
@@ -57,7 +58,7 @@ final class TransitionalEnrollmentFundSnapshot
             }
         }
         foreach ($lots as $id => $amount) {
-            if (LateDiscountFamilyReservedLotFence::isReserved($db, $id)) {
+            if (LateDiscountFamilyReservedLotFence::isReserved($db,(string)($view['credit_rows'][$id]['ORIGINAL_UUID_MOVEMENT']??$id))) {
                 throw new \DomainException('REVIEW: UC090 frozen receipt');
             }
             $roots[$id]['remaining_cents'] = $amount;
@@ -139,12 +140,30 @@ final class TransitionalEnrollmentFundSnapshot
                 'attributed_charge_cents'=>null,'receipt_roots'=>[]];
             // Document-line net (including explicit same-document discounts)
             // is NOT effective coverage across rectifications or money paid.
-            $line=null;
+            $line=null;$grouped=null;
             try {
-                $line=$repo->findNetInvoiceLineForInscription($db,$uuid,$enrollment);
-                $base+=self::documentLineDiagnostic($line,$enrollment);
+                $grouped=GroupedUc004Coverage::isShared($db,$uuid,true);
+                if ($grouped) {
+                    $members=self::verifiedGroupedReceiptMembers($db,$uuid);
+                    $line=$members[$enrollment]??null;
+                    if ($line===null) throw new \DomainException('REVIEW: missing grouped receipt member');
+                    $base+=self::documentLineDiagnostic(null,$enrollment);
+                    // The shared physical line is not the member's fiscal net.
+                    // Keep the accepted ORIGINAL cap separate from effective coverage.
+                    $base['grouped_original_member_cents']=self::cents($line['TOTAL']);
+                    $base['document_line_id']=(int)$line['ID'];
+                    $base['document_line_status']='GROUPED_UC004_ORIGINAL_MEMBER';
+                } else {
+                    $line=$repo->findNetInvoiceLineForInscription($db,$uuid,$enrollment);
+                    $base+=self::documentLineDiagnostic($line,$enrollment);
+                }
             } catch (\DomainException|\Prisma\Sif\Exception\SifException) {
                 $base+=self::documentLineDiagnostic(null,$enrollment);
+                if ($grouped!==false) {
+                    $base['status']='REVIEW_RECEIPT_ATTRIBUTION';
+                    $out[]=$base;
+                    continue;
+                }
             }
             if ($rows===[]) {
                 $out[]=$base;
@@ -179,8 +198,11 @@ final class TransitionalEnrollmentFundSnapshot
                 foreach ($payments as $payment=>$amount) {
                     $proof=$repo->reconcileExistingPaymentAttributions($db,$payment,$uuid,'CHARGE',
                         $lineId,$enrollment,self::money($amount));
-                    if ($proof['covered']!==true||$proof['movements']===[])
+                    if ($proof['covered']!==true||(!$grouped&&$proof['movements']===[]))
                         throw new \DomainException('REVIEW: receipt lacks exact enrollment attribution');
+                    // A completely reconciled shared receipt may belong only
+                    // to siblings. No amount is attributed to this member.
+                    // It is not safe to infer unpaid status from that alone.
                     foreach ($proof['movements'] as $movement) {
                         $lot=$movement['uuid_movement'];$cents=self::cents($movement['amount']);
                         if (isset($roots[$lot])||$cents<=0)
@@ -199,6 +221,7 @@ final class TransitionalEnrollmentFundSnapshot
                         $sum=self::add($sum,$cents);
                     }
                 }
+                if ($roots===[]) throw new \DomainException('REVIEW: no confirmed receipt for selected member');
                 ksort($roots,SORT_STRING);
                 $base['status']=self::invoiceReceiptStatus($historical,$before,true,true);
                 $base['attributed_charge_cents']=$sum;
@@ -311,13 +334,14 @@ final class TransitionalEnrollmentFundSnapshot
      * Dynamic ancestor row locks require real MySQL deadlock/rollback testing. */
     private function reconcileEnrollment(PDO $db,EnrollmentFundMovementRepository $repo,int $enrollment):array
     {
+        HistoricalFiscalLotProvenanceRepository::lockEnrollment($db,$enrollment);
         $ledger=self::cents($repo->availableAmountForInscription($db,$enrollment,true));
         $rows=self::rows($db,"SELECT m.* FROM enrollment_fund_movement m
             WHERE (m.ID_INSC_ORIGEN=? OR m.ID_INSC_DESTI=?)
             AND m.MOVEMENT_TYPE<>'REVERSAL'
             AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r
                 WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT)
-            ORDER BY m.ID LIMIT 1001 FOR UPDATE",[$enrollment,$enrollment]);
+            ORDER BY m.ID,m.UUID_MOVEMENT LIMIT 1001 FOR UPDATE",[$enrollment,$enrollment]);
         if (count($rows)>1000) throw new \DomainException('REVIEW: enrollment provenance exceeds bounded reconciliation');
         $credits=$debits=$creditRows=$links=$types=[];
         foreach ($rows as $row) {
@@ -439,16 +463,51 @@ final class TransitionalEnrollmentFundSnapshot
         $lines = self::rows($db, 'SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID FROM factura_linia
             WHERE ID=? FOR UPDATE', [$line]);
         if ($check['covered'] !== true || count($matching) !== 1 || count($lines) !== 1
-            || $lines[0]['UUID_FACTURA'] !== $invoice || $lines[0]['SOURCE_TYPE'] !== 'INSCRIPCIO'
-            || (string)$lines[0]['SOURCE_ID'] !== (string)$enrollment) {
+            || $lines[0]['UUID_FACTURA'] !== $invoice) {
+            throw new \DomainException('REVIEW: receipt or invoice line not attributed');
+        }
+        // The normal direct-line proof remains unchanged. A CURS line with
+        // no SOURCE_ID is admissible exclusively through the immutable UC004
+        // acceptance, exact claims/relations and all reconciled member lots.
+        $members=[];
+        if ($lines[0]['SOURCE_TYPE']==='CURS' && $lines[0]['SOURCE_ID']===null) {
+            $members=self::verifiedGroupedReceiptMembers($db,$invoice);
+        }
+        if (!self::receiptLineBelongs($lines[0],$line,$enrollment,$members)) {
             throw new \DomainException('REVIEW: receipt or invoice line not attributed');
         }
 
-        if (LateDiscountFamilyReservedLotFence::isReserved($db, $id)) {
+        if (LateDiscountFamilyReservedLotFence::isReserved($db,(string)($row['ORIGINAL_UUID_MOVEMENT']??$id))) {
             throw new \DomainException('REVIEW: UC090 frozen receipt root');
         }
         return ['uuid_payment'=>$payment, 'uuid_factura'=>$invoice, 'line_id'=>$line,
             'root_movement_uuid'=>$id, 'root_enrollment_id'=>$enrollment];
+    }
+
+    /** No new fiscal authorization: reproduce original acceptance, including
+     * historical member caps after a rectification, then reconcile ALL lots.
+     * Receipt ownership and current fiscal availability remain separate gates. */
+    private static function verifiedGroupedReceiptMembers(PDO $db,string $invoice):array
+    {
+        $members=GroupedUc004Coverage::readAll($db,$invoice,true,true);
+        GroupedUc004Coverage::paidByMember($db,$invoice,$members,true);
+        return $members;
+    }
+
+    /** The optional member map must come from verifiedGroupedReceiptMembers,
+     * not a caller's commercial declarations or a shared line total. */
+    public static function receiptLineBelongs(array $line,int $lineId,int $enrollment,array $members=[]):bool
+    {
+        if ($lineId<=0||$enrollment<=0) return false;
+        if (($line['SOURCE_TYPE']??null)==='INSCRIPCIO')
+            return (string)($line['SOURCE_ID']??'')===(string)$enrollment;
+        if (($line['SOURCE_TYPE']??null)!=='CURS'||!array_key_exists('SOURCE_ID',$line)||$line['SOURCE_ID']!==null)
+            return false;
+        $member=$members[$enrollment]??null;
+        return is_array($member)&&($member['SHARED_UC004']??null)===true
+            && (string)($member['ID']??'')===(string)$lineId
+            && ($member['SOURCE_TYPE']??null)==='CURS'
+            && array_key_exists('SOURCE_ID',$member)&&$member['SOURCE_ID']===null;
     }
 
     /**
@@ -490,7 +549,7 @@ final class TransitionalEnrollmentFundSnapshot
             $seen[$consumer] = true;
             $used = self::add($used, $n);
         }
-        if ($used > $amount || LateDiscountFamilyReservedLotFence::isReserved($db, $id)) {
+        if ($used > $amount || LateDiscountFamilyReservedLotFence::isReserved($db,(string)($row['ORIGINAL_UUID_MOVEMENT']??$id))) {
             throw new \DomainException('REVIEW: ancestry lot overdrawn or frozen');
         }
         if ($row['MOVEMENT_TYPE'] === 'EXTERNAL_ALLOCATION') {
@@ -717,7 +776,7 @@ final class TransitionalEnrollmentFundSnapshot
 
     private static function rows(PDO $db, string $sql, array $params): array
     {
-        $q = $db->prepare($sql);
+        $q = HistoricalFiscalLotProvenanceRepository::prepareRead($db,$sql);
         if (!$q || !$q->execute($params)) throw new \RuntimeException('Fund evidence unavailable');
         return $q->fetchAll(PDO::FETCH_ASSOC);
     }

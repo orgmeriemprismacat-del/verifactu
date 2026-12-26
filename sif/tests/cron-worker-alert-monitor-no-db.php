@@ -59,6 +59,9 @@ $check(Monitor::classify([
 ], $now) === null, 'recent STARTED execution');
 
 $expected = Monitor::parseExpected('factures-generar-pdf:30,pagaments-redsys-processar-cua-run:10');
+$manualExpected = Monitor::parseExpected('correus-factures-manuals:15');
+$check($manualExpected === ['correus-factures-manuals-last.json' => 900],
+    'manual invoice mail heartbeat is recognized');
 $check(count($expected) === 2
     && $expected['factures-generar-pdf-last.json'] === 1800, 'configured heartbeats');
 try {
@@ -114,6 +117,41 @@ try {
     $retry = Monitor::run($root, $now + 100, $sender);
     $check($retry['status'] === 'SENT' && count($sentBatches) === 3,
         'failed SMTP must retry next run');
+
+    // All three manual reports must alert when they fail. The two punctual
+    // QA jobs are never required to run periodically unless explicitly configured.
+    $manualReports = [
+        'correus-factures-manuals-last.json',
+        'factures-manuals-preflight-last.json',
+        'factures-manuals-qa-pura-last.json',
+    ];
+    $events = Monitor::scan($logs, $now, $manualExpected);
+    $missingManual = array_values(array_filter($events, static fn(array $event): bool =>
+        in_array($event['file'], $manualReports, true)));
+    $check(count($missingManual) === 1
+        && $missingManual[0]['file'] === $manualReports[0]
+        && $missingManual[0]['code'] === 'MISSING_REPORT', 'only scheduled manual mail is expected');
+    foreach ($manualReports as $manualReport) {
+        file_put_contents($logs . '/' . $manualReport, json_encode($bad, JSON_THROW_ON_ERROR));
+        touch($logs . '/' . $manualReport, $now);
+    }
+    $events = Monitor::scan($logs, $now, $manualExpected);
+    $check(count(array_filter($events, static fn(array $event): bool =>
+        in_array($event['file'], $manualReports, true))) === 3, 'all manual failures observed');
+    foreach ($manualReports as $manualReport) {
+        file_put_contents($logs . '/' . $manualReport,
+            json_encode(['status'=>'SUCCEEDED', 'worker_result'=>['ok'=>true]], JSON_THROW_ON_ERROR));
+        touch($logs . '/' . $manualReport, $now);
+    }
+    $events = Monitor::scan($logs, $now, $manualExpected);
+    $check(count(array_filter($events, static fn(array $event): bool =>
+        in_array($event['file'], $manualReports, true))) === 0, 'manual reports recover without alerts');
+    touch($logs . '/' . $manualReports[0], $now - 901);
+    clearstatcache(true, $logs . '/' . $manualReports[0]);
+    $events = Monitor::scan($logs, $now, $manualExpected);
+    $check(count(array_filter($events, static fn(array $event): bool =>
+        $event['file'] === $manualReports[0] && $event['code'] === 'NO_RECENT_RUN')) === 1,
+        'stale manual mail heartbeat is detected');
 
     $staleExpected = Monitor::parseExpected('factures-generar-pdf:15');
     $missing = Monitor::scan($logs, $now, $staleExpected);

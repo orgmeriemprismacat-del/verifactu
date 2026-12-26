@@ -224,11 +224,14 @@ final class PaymentAccessOtpService
         $source = ($insc['TIPUS_INSC'] ?? null) === 'T' ? 'TALLER' : 'CURS';
         if ($source === 'CURS') HistoricalPaymentAccess::assertPending([$insc]);
         $academicRevision = null;
+        $linked = null;
         if ($source === 'CURS' && $revisionEnabled) {
             $academicRevision = (string) ($insc['ACADEMIC_IDENTITY_REVISION'] ?? '');
             if (preg_match('/^[1-9][0-9]{0,19}$/D', $academicRevision) !== 1) {
                 throw new \RuntimeException('PAYMENT_OTP_IDENTITY_REVISION_UNAVAILABLE', 503);
             }
+            $linked=LinkedAcademicIdentity::resolve($this->sif,$this->legacy,(int)$insc['ID'],(int)$insc['IDPAG'],$academicRevision);
+            $academicRevision=$linked['revision'];
         }
         if ($source === 'TALLER' && (getenv('SIF_ENV') !== 'development'
             || getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') !== '1')) {
@@ -247,7 +250,7 @@ final class PaymentAccessOtpService
             }
         }
         $name = trim((string) $insc['NOM'] . ' ' . (string) ($insc['COGNOMS'] ?? ''));
-        $email = strtolower(trim((string) ($insc['CORREU'] ?? '')));
+        $email = LinkedAcademicIdentity::recipientEmail($linked,$insc['CORREU']??null);
         $document = trim((string) ($insc['DNI'] ?? ''));
         $contact = $this->sif->prepare(
             "SELECT UUID_AUTHORIZATION, PAYER_NAME, PAYER_EMAIL, EMAIL_SHA256

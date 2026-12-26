@@ -39,7 +39,7 @@ for ($n = 0; $n < 53; $n++) {
 check(count($memo) === 50, 'bounded memo');
 check(!array_key_exists('request-a', $memo), 'old entries evicted');
 
-$handler = file_get_contents(__DIR__ . '/../ajax/alumnes/sendMsgValidatProfessorNovell.php');
+$handler = file_get_contents(__DIR__ . '/../app/ajax/alumnes/sendMsgValidatProfessorNovell.php');
 check(is_string($handler) && str_contains($handler, 'NoviceValidationRequestMemo::cachedResponse'), 'candidate handler checks memo');
 check(is_string($handler) && str_contains($handler, 'NoviceValidationRequestMemo::rememberSuccess'), 'candidate handler persists only after projection');
 check(strpos($handler, 'SifAuthenticatedActor::fromUser') < strpos($handler, 'NoviceValidationRequestMemo::cachedResponse'), 'authenticated actor is resolved before replay');

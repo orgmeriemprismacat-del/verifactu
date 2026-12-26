@@ -26,7 +26,9 @@ final class DiscountValidationAvailability
         $lookupEnabled = self::enabled([UC116SecretaryAccess::class, 'assertEnabled']);
         $reviewEnabled = self::enabled([UC020bSecretaryEvidenceGate::class, 'assertEnabled']);
         $documentaryRead = $lookupEnabled && $reviewEnabled;
-        $projectionEnabled = getenv('SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED') === '1';
+        $projectionEnabled = $environment==='development'
+            ? getenv('SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED')==='1'
+            : TransitionalBusinessRuntime::enabled('DISCOUNT_PROJECTION');
         $documentaryWrite = $canWrite && $documentaryRead && $projectionEnabled;
 
         $noviceReason = $noviceRead ? null : match (true) {
@@ -39,13 +41,13 @@ final class DiscountValidationAvailability
             default => 'RUNTIME_UNAVAILABLE',
         };
         $documentaryReadReason = $documentaryRead ? null : match (true) {
-            !in_array($environment, ['development', 'preproduction'], true) => 'ENVIRONMENT_UNAVAILABLE',
+            !in_array($environment, ['development', 'preproduction', 'production'], true) => 'ENVIRONMENT_UNAVAILABLE',
             !$lookupEnabled => 'DOCUMENTARY_LOOKUP_DISABLED',
             !$reviewEnabled => 'DOCUMENTARY_REVIEW_DISABLED',
             default => 'RUNTIME_UNAVAILABLE',
         };
         $usocReason = $usocEnabled ? null
-            : (!in_array($environment, ['development', 'preproduction'], true) ? 'ENVIRONMENT_UNAVAILABLE' : 'USOC_DISABLED');
+            : (!in_array($environment, ['development', 'preproduction', 'production'], true) ? 'ENVIRONMENT_UNAVAILABLE' : 'USOC_DISABLED');
 
         return [
             'can_write' => $canWrite,

@@ -188,17 +188,19 @@ final class EnrollmentFamilyHistoryEvidenceReader
             JOIN factura f ON f.UUID_FACTURA=JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.uuid_factura'))
                 AND f.IDEMPOTENCY_KEY=JSON_UNQUOTE(JSON_EXTRACT(d.CHANGESET_JSON,'$.idempotency_key'))
                 AND f.ESTAT_FACTURA='ISSUED' AND f.TIPUS_FACTURA='F1'
-            WHERE a.RESOURCE_TYPE='MANUAL_SHARED_FISCAL_COMMAND' AND a.ACTION='COMPLETE' AND a.RESULT='SUCCEEDED'
+            WHERE a.RESOURCE_TYPE IN ('MANUAL_SHARED_FISCAL_COMMAND','MANUAL_HISTORICAL_FISCAL_COMMAND') AND a.ACTION='COMPLETE' AND a.RESULT='SUCCEEDED'
               AND a.SOURCE_ENVIRONMENT='DEVELOPMENT' AND a.SOURCE_CHANNEL='INTRANET'
-              AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.uuid_operation'))=? LIMIT 2",[$uuid]);
-        if(count($rows)!==1)throw new \DomainException('Missing original manual PACK command');
-        $done=json_decode($rows[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
-        $dispatch=json_decode($rows[0]['DISPATCH_JSON'],true,32,JSON_THROW_ON_ERROR);
+              AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.uuid_operation'))=? LIMIT 501",[$uuid]);
+        if($rows===[]||count($rows)>500)throw new \DomainException('Missing original manual PACK command');
+        foreach($rows as $row){
+        $done=json_decode($row['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $dispatch=json_decode($row['DISPATCH_JSON'],true,32,JSON_THROW_ON_ERROR);
         $ids=array_keys($members);sort($ids,SORT_NUMERIC);
         if(($dispatch['scope']??null)!==($done['scope']??null)||($done['scope']['kind']??null)!=='PACK'
             ||($done['scope']['idpag']??null)!==$idpag||($done['scope']['member_ids']??null)!==$ids
             ||($done['member_evidence']??null)!==self::manualPackMembers($members))
             throw new \DomainException('Manual PACK original members differ');
+        }
     }
 
     private static function readCanonical(PDO $web, PDO $sif, array $members, int $idpag, string $kind): array

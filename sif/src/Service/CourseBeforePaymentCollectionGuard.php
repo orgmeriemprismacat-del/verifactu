@@ -50,7 +50,7 @@ final class CourseBeforePaymentCollectionGuard
         $suffix = $db->inTransaction() ? ' FOR UPDATE' : '';
         $stmt = $db->prepare(
             "SELECT f.UUID_FACTURA, f.TOTAL, f.TIPUS_SERIE, f.TIPUS_FACTURA,
-                    f.ESTAT_FACTURA, f.EMESA_ABANS_COBRAMENT,
+                    f.ESTAT_FACTURA, f.EMESA_ABANS_COBRAMENT, f.IDEMPOTENCY_KEY,
                     f.BILLING_NOM_RAO, f.BILLING_NIF_CIF, f.BILLING_ADRECA,
                     f.BILLING_CP, f.BILLING_POBLACIO, f.BILLING_PROVINCIA,
                     f.BILLING_PAIS, f.BILLING_EMAIL,
@@ -65,12 +65,25 @@ final class CourseBeforePaymentCollectionGuard
         if (!is_array($invoice)
             || (string) $invoice['TIPUS_SERIE'] !== 'A'
             || (string) $invoice['TIPUS_FACTURA'] !== 'F1'
-            || (string) $invoice['ESTAT_FACTURA'] !== 'ISSUED'
+            || !in_array($invoice['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)
             || (int) $invoice['EMESA_ABANS_COBRAMENT'] !== 1
-            || (int) $invoice['HAS_RECTIFICATION'] !== 0
             || (int) ($invoice['ISSUE_ORDER'] ?? 0) < 1
-            || $this->cents($invoice['TOTAL']) !== $contractCents) {
+            ) {
             throw SifException::conflict('Course prior invoice is not an unrectified full-coverage F1');
+        }
+
+        $grouped=GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)
+            &&GroupedUc004Coverage::isShared($db,$uuid,$db->inTransaction());
+        if(!$grouped&&($invoice['ESTAT_FACTURA']!=='ISSUED'||(int)$invoice['HAS_RECTIFICATION']!==0))
+            throw SifException::conflict('Course prior invoice requires fiscal reconciliation');
+        $recipient=$invoice;
+        if($grouped){
+            $effective=GroupedUc004Coverage::effectiveDocument($db,$uuid,$db->inTransaction());
+            if($effective!==$uuid){
+                $q=$db->prepare('SELECT * FROM factura WHERE UUID_FACTURA=?'.$suffix);
+                $q->execute([$effective]);$recipient=$q->fetch(\PDO::FETCH_ASSOC);
+                if(!$recipient)throw SifException::conflict('Replacement fiscal recipient unavailable');
+            }
         }
 
         // A different PAY recipient must not silently replace the legally
@@ -85,7 +98,7 @@ final class CourseBeforePaymentCollectionGuard
             if (!is_string($expected)) {
                 throw SifException::conflict('Course prior invoice needs confirmed original billing data');
             }
-            $actual = trim((string) ($invoice[$column] ?? ''));
+            $actual = trim((string) ($recipient[$column] ?? ''));
             $expected = trim($expected);
             if ($key === 'nif') {
                 $actual = strtoupper((string) preg_replace('/[\s.\-]+/', '', $actual));
@@ -94,6 +107,20 @@ final class CourseBeforePaymentCollectionGuard
             if (!hash_equals($actual, $expected)) {
                 throw SifException::conflict('Confirmed recipient differs from the issued course invoice');
             }
+        }
+
+        if ($grouped) {
+            $members=GroupedUc004Coverage::readAll($db,$uuid,$db->inTransaction());
+            $member=$members[$idInsc]??null;
+            $paid=GroupedUc004Coverage::paidByMember($db,$uuid,$members,$db->inTransaction());
+            if(!$member||$this->cents($member['TOTAL'])!==$contractCents
+                ||$paid[$idInsc]!==$paidCents||$paidCents+$requestedCents>$contractCents)
+                throw SifException::conflict('Grouped prior invoice does not match member contract and confirmed funds');
+            return $uuid;
+        }
+        if($this->cents($invoice['TOTAL'])!==$contractCents){
+            if(PartialInvoiceLinkRemainder::forClaim($db,$idInsc,$requestedCents,$contractCents,$paidCents)!==null)return null;
+            throw SifException::conflict('Course prior invoice does not cover the contract');
         }
 
         // A multi-enrolment/grup invoice must be routed by its shared-payment

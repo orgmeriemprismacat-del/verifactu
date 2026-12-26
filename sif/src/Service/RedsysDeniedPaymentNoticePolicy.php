@@ -47,28 +47,59 @@ final class RedsysDeniedPaymentNoticePolicy
             && getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') === '1';
     }
 
-    /** @return list<string> */
-    public static function codes(): array
+    /** Separate production lanes. Enqueue and SMTP authorization cannot cross lanes. */
+    public static function productionCommercialReady(bool $send = false): bool
     {
-        if (getenv('SIF_ENV') === 'production') {
-            return self::giftEnabled() ? self::codesFor('REGAL') : [];
-        }
-        $roles = self::ROLES;
-        if (!self::giftEnabled()) unset($roles['REGAL']);
-        return array_merge(...array_map('array_keys', array_values($roles)));
+        return TransitionalCronEnvironment::productionMailReady('DENIED', $send);
     }
 
-    /** Production permission is scoped to REGAL, never the existing QA lanes. */
+    public static function giftEnqueueAllowed(): bool
+    {
+        return self::giftEnabled() && getenv('SIF_GIFT_DENIED_NOTICE_ENQUEUE_PROD_ENABLED') === '1';
+    }
+
+    public static function giftSmtpAllowed(): bool
+    {
+        if (getenv('SIF_ENV') !== 'production') return self::giftEnabled() && self::smtpAllowed();
+        return self::giftEnqueueAllowed()
+            && getenv('SIF_GIFT_DENIED_NOTICE_SMTP_PROD_ENABLED') === '1'
+            && getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1';
+    }
+
+    /** @return list<string> */
+    public static function types(bool $apply = false, bool $send = false): array
+    {
+        if (getenv('SIF_ENV') !== 'production') {
+            return self::giftEnabled() ? ['REGAL','CURS','PACK','GRUP'] : ['CURS','PACK','GRUP'];
+        }
+        $types = [];
+        if (self::productionCommercialReady($send)
+            && (!$apply && !$send || getenv('SIF_PAYMENT_DENIED_NOTICE_ENQUEUE_PROD_ENABLED') === '1')) {
+            $types = ['CURS','PACK','GRUP'];
+        }
+        if ($send ? self::giftSmtpAllowed() : ($apply ? self::giftEnqueueAllowed() : self::giftEnabled())) {
+            $types[] = 'REGAL';
+        }
+        return $types;
+    }
+
+    /** @return list<string> */
+    public static function codes(bool $send = false): array
+    {
+        $types = self::types(false, $send);
+        return $types === [] ? [] : array_merge(...array_map([self::class,'codesFor'], $types));
+    }
+
     public static function environmentAllowed(): bool
     {
         return in_array(getenv('SIF_ENV'), ['development','preproduction'], true)
-            || (getenv('SIF_ENV') === 'production' && self::giftEnabled());
+            || (getenv('SIF_ENV') === 'production' && self::types() !== []);
     }
 
     public static function enqueueAllowed(): bool
     {
         return self::environmentAllowed() && (getenv('SIF_ENV') === 'production'
-            ? getenv('SIF_GIFT_DENIED_NOTICE_ENQUEUE_PROD_ENABLED') === '1'
+            ? self::types(true) !== []
             : getenv('SIF_PAYMENT_DENIED_NOTICE_ENQUEUE_DEV_ENABLED') === '1');
     }
 
@@ -77,7 +108,7 @@ final class RedsysDeniedPaymentNoticePolicy
         return self::environmentAllowed()
             && getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1'
             && (getenv('SIF_ENV') === 'production'
-                ? self::enqueueAllowed() && getenv('SIF_GIFT_DENIED_NOTICE_SMTP_PROD_ENABLED') === '1'
+                ? self::types(false,true) !== []
                 : getenv('SIF_PAYMENT_DENIED_NOTICE_SMTP_DEV_ENABLED') === '1'
                     && CourseLegacyNoticePolicy::smtpRecipientPolicyReady());
     }
@@ -87,7 +118,7 @@ final class RedsysDeniedPaymentNoticePolicy
         return match (getenv('SIF_ENV')) {
             'development' => 'sif_dev',
             'preproduction' => 'sif_pre',
-            'production' => self::giftEnabled() ? 'factures' : null,
+            'production' => self::environmentAllowed() ? 'factures' : null,
             default => null,
         };
     }
@@ -97,7 +128,7 @@ final class RedsysDeniedPaymentNoticePolicy
         return match (getenv('SIF_ENV')) {
             'development' => ['web_dev'],
             'preproduction' => ['web_pre'],
-            'production' => self::giftEnabled() ? ['gestio','web'] : [],
+            'production' => self::productionCommercialReady() ? ['gestio'] : (self::giftEnabled() ? ['gestio','web'] : []),
             default => [],
         };
     }
@@ -313,7 +344,7 @@ final class RedsysDeniedPaymentNoticePolicy
         $response = (string) ($row['RESPONSE_CODE'] ?? '');
         $snapshot = json_decode((string) ($row['SNAPSHOT_JSON'] ?? ''), true);
         $idpag = (string) ($row['IDPAG'] ?? '');
-        if ((getenv('SIF_ENV') === 'production' && $type !== 'REGAL')
+        if ((getenv('SIF_ENV') === 'production' && !in_array($type,self::types(),true))
             || !in_array($type, ['CURS', 'PACK', 'GRUP', 'REGAL'], true)
             || ($type === 'REGAL' && (!self::giftEnabled()
                 || !in_array($row['INTENT_STATUS'] ?? null, ['PENDING','CANCELLED'], true)

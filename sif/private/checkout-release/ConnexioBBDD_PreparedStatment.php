@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/inc/TransitionalLegacyWriterGuard.php';
+require_once __DIR__ . '/inc/TransitionalDedicatedWebWriter.php';
 require_once __DIR__ . '/PrismaWebLayout.php';
 
 /**
@@ -12,6 +14,7 @@ class ConnexioBBDDSTMT {
    public $numRows;
    public $port;
    private $transactionActive = false;
+   private ?int $transactionThreadId = null;
    // Compatibility is disabled by default on all routes and enabled only
    // around the authenticated, read-only GROUP/PACK checkout GET.
    private static bool $groupedReadOnlyDuplicateCloseRecovery = false;
@@ -27,10 +30,17 @@ class ConnexioBBDDSTMT {
    * @brief Constructor de la classe
    * @return Connexi� de la base de dades.
    */
-   public function __construct()
+   private ?string $writerProfile = null;
+   private ?mysqli $verifiedWriter = null;
+   private ?int $verifiedWriterThread = null;
+   private array $writerBase = [];
+
+   public function __construct(?string $profile = null)
    {
       require_once PrismaWebLayout::path('inc/WebDatabaseConfig.php');
-      $webConfig = WebDatabaseConfig::read();
+      $this->writerBase = WebDatabaseConfig::read();
+      $this->writerProfile = $profile;
+      $webConfig = $profile === null ? $this->writerBase : TransitionalDedicatedWebWriter::settings($profile,$this->writerBase);
       $servidor = $webConfig['host'];
       $bbdd = $webConfig['name'];
       $usuari = $webConfig['user'];
@@ -51,6 +61,18 @@ class ConnexioBBDDSTMT {
    public function connectarBD()
    {
       /* Obrim la connexió */
+      $this->transactionActive = false;
+      $this->transactionThreadId = null;
+      if (TransitionalDedicatedWebWriter::requested()) {
+         if ($this->writerProfile === null) {
+            TransitionalLegacyWriterGuard::assertWebConfig((string)$this->nomBD,(string)$this->servidor,(string)$this->nomUsuari);
+         } else {
+            $expected=TransitionalDedicatedWebWriter::settings($this->writerProfile,$this->writerBase);
+            if ($this->nomBD!==$expected['name'] || $this->servidor!==$expected['host']
+                || $this->nomUsuari!==$expected['user'] || $this->password!==$expected['password']
+                || $this->port!==$expected['port']) throw new RuntimeException('Dedicated WEB configuration changed',503);
+         }
+      }
       $this->connexio = new mysqli($this->servidor,$this->nomUsuari,$this->password, $this->nomBD, $this->port);
 
       /* Comprovem la connexió */
@@ -58,6 +80,14 @@ class ConnexioBBDDSTMT {
          throw new Exception("No es pot connectar: " . mysqli_connect_error());
       }
 
+      $this->verifiedWriter = null;
+      $this->verifiedWriterThread = null;
+      if (TransitionalDedicatedWebWriter::requested() && $this->writerProfile !== null) {
+         try { TransitionalDedicatedWebWriter::assertMysqli($this->connexio,$this->writerProfile); }
+         catch (Throwable $e) { $this->connexio->close(); throw $e; }
+         $this->verifiedWriter = $this->connexio;
+         $this->verifiedWriterThread = (int)$this->connexio->thread_id;
+      } else TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
       if (!$this->connexio->set_charset("utf8mb4")) {
          throw new RuntimeException("WEB_DB_CHARSET_UTF8MB4_FAILED");
       }
@@ -70,6 +100,14 @@ class ConnexioBBDDSTMT {
    */
    function prepare($sentenciaSQL)
    {
+      if (TransitionalDedicatedWebWriter::requested() && $this->writerProfile !== null) {
+         if ($this->verifiedWriter !== $this->connexio || $this->verifiedWriterThread !== (int)$this->connexio->thread_id)
+            throw new RuntimeException('Dedicated WEB session changed',503);
+         TransitionalDedicatedWebWriter::assertPrepared($sentenciaSQL,$this->writerProfile);
+      } else {
+         TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
+         TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
+      }
       $this->sentencia =$this->connexio->prepare($sentenciaSQL);
       return $this->sentencia;
    }
@@ -92,6 +130,7 @@ class ConnexioBBDDSTMT {
          throw new Exception('No es pot iniciar la transacció');
       }
       $this->transactionActive = true;
+      $this->transactionThreadId = (int) $this->connexio->thread_id;
    }
 
    /*
@@ -103,6 +142,7 @@ class ConnexioBBDDSTMT {
          throw new Exception('No es pot confirmar la transacció');
       }
       $this->transactionActive = false;
+      $this->transactionThreadId = null;
    }
 
    /*
@@ -110,9 +150,54 @@ class ConnexioBBDDSTMT {
    */
    function rollbackTransaction()
    {
-      if (isset($this->connexio) && $this->connexio) {
-         $this->connexio->rollback();
+      try {
+         if (isset($this->connexio) && $this->connexio) {
+            $this->connexio->rollback();
+         }
+      } finally {
          $this->transactionActive = false;
+         $this->transactionThreadId = null;
+      }
+   }
+
+   /**
+    * UC091: the same managed WEB connection must still own the transaction.
+    * No performance_schema permissions are required. Querying a session
+    * variable alone does NOT prove an active transaction: that is why
+    * we also require the same owner, thread ID and begin/commit lifecycle.
+    */
+   public function assertActiveGroupTransaction(mysqli $db): void
+   {
+      if (!$this->transactionActive
+         || !($this->connexio instanceof mysqli)
+         || $this->connexio !== $db
+         || $this->transactionThreadId === null
+         || $this->transactionThreadId < 1
+         || (int) $db->thread_id !== $this->transactionThreadId) {
+         throw new RuntimeException('UC091_GROUP_TRANSACTION_CONTEXT_INVALID');
+      }
+
+      $stmt = $db->prepare('SELECT @@SESSION.transaction_isolation');
+      if (!$stmt) {
+         throw new RuntimeException('UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE');
+      }
+      try {
+         if (!$stmt->execute() || !$stmt->bind_result($isolation)) {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE');
+         }
+         $first = $stmt->fetch();
+         if ($first !== true || $stmt->errno !== 0) {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE');
+         }
+         if (!is_string($isolation)
+            || strtoupper(str_replace(' ', '-', trim($isolation))) !== 'REPEATABLE-READ') {
+            throw new DomainException('UC091_GROUP_TRANSACTION_ISOLATION_MISMATCH');
+         }
+         if ($stmt->fetch() !== null || $stmt->errno !== 0) {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE');
+         }
+      } finally {
+         $stmt->close();
       }
    }
 
@@ -173,13 +258,20 @@ class ConnexioBBDDSTMT {
    {
       // La connexio de negoci pot tenir una transaccio oberta encara que
       // @@autocommit = 1; nomes una connexio nova garanteix el commit de reserva.
-      $db = new mysqli($this->servidor, $this->nomUsuari, $this->password, $this->nomBD, $this->port);
+      if (TransitionalDedicatedWebWriter::requested()) {
+         if ($this->writerProfile === null) throw new RuntimeException('IDPAG requires an authorized writer',503);
+         $allocator = TransitionalDedicatedWebWriter::settings('WEB_ALLOCATOR',$this->writerBase);
+         $db = new mysqli($allocator['host'],$allocator['user'],$allocator['password'],$allocator['name'],$this->port);
+      } else {
+         $db = new mysqli($this->servidor, $this->nomUsuari, $this->password, $this->nomBD, $this->port);
+      }
       if ($db->connect_errno) {
          throw new Exception('No es pot obrir connexio independent per reservar IDPAG');
       }
       $lockName = 'prisma_inscripcions_idpag_allocator';
       $lockHeld = false;
       try {
+         TransitionalDedicatedWebWriter::assertMysqli($db,'WEB_ALLOCATOR');
          if (!$db->set_charset('utf8mb4')) {
             throw new Exception('No es pot configurar charset IDPAG');
          }
@@ -326,8 +418,12 @@ class ConnexioBBDDSTMT {
    */
    function desconectarBD()
    {
-      // mysqli_close($this->connexio);
-      $this->connexio->close();
+      try {
+         $this->connexio->close();
+      } finally {
+         $this->transactionActive = false;
+         $this->transactionThreadId = null;
+      }
    }
 }
 ?>

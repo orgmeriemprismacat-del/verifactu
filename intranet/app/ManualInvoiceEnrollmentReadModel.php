@@ -14,7 +14,7 @@ final class ManualInvoiceEnrollmentReadModel
     private const MEMBERS_LIMIT = 500;
     private const FIELDS = "i.ID,i.DNI,i.NOM,i.COGNOMS,i.ANY,i.MES,i.CURS,i.Grup,
         i.TIPUS_INSC,i.IDPAG,i.`INSC CURS` AS ESTAT,LEFT(i.OBSERVACIONS,2000) AS MARKERS,
-        i.ENTITAT,CAST(i.A_PAGAR AS CHAR) AS A_PAGAR,CAST(i.PAGAMENT AS CHAR) AS PAGAMENT,i.FACTURA_RELACIONADA,
+        i.ENTITAT,i.USOC_PAYMENT_MODEL,EXISTS(SELECT 1 FROM regal rg WHERE rg.USAT=i.ID) AS HAS_GIFT,CAST(i.A_PAGAR AS CHAR) AS A_PAGAR,CAST(i.PAGAMENT AS CHAR) AS PAGAMENT,i.FACTURA_RELACIONADA,
         c.NOM_CURS AS TITOL,c.DATAI,c.DATAF";
     private const JOIN_COURSE = " LEFT JOIN curs c ON c.ID_CURS=CONCAT(i.ANY,i.CURS,i.MES) ";
     private const ACTIVE = ['0','1','M'];
@@ -27,11 +27,19 @@ final class ManualInvoiceEnrollmentReadModel
     public function __construct(private Closure $web,private Closure $intra,private Closure $familyEvidence,private Closure $requireEconomicRead,private ?Closure $identityAliases=null) {}
 
     /** Caller owns a manual-invoice authenticated read-only POST boundary. */
-    public function search(mixed $criterion,mixed $raw):array
+    public function search(mixed $criterion,mixed $raw,bool $historical=false,array $invoiceIds=[]):array
     {
         [$criterion,$term]=self::validateSearch($criterion,$raw);
         $where='';$params=[];$types='';
-        if ($criterion==='SCHOOL') {
+        if ($criterion==='INVOICE') {
+            if($invoiceIds===[])return ['scopes'=>[],'requires_review'=>0];
+            if(count($invoiceIds)>50)throw new RuntimeException('Acota la factura',409);
+            foreach($invoiceIds as $id)self::id($id);
+            $where='i.ID IN ('.implode(',',array_fill(0,count($invoiceIds),'?')).')';
+            $types=str_repeat('i',count($invoiceIds));$params=$invoiceIds;
+        } elseif ($criterion==='REGALA') {
+            return ['scopes'=>[],'requires_review'=>0];
+        } elseif ($criterion==='SCHOOL') {
             // Original WEB ENTITAT stores CIF, not the name of the school.
             // Separate connections: no cross-server JOIN or guessed CIF.
             $schools=($this->intra)(
@@ -50,6 +58,11 @@ final class ManualInvoiceEnrollmentReadModel
             $types=str_repeat('s',count($params));
         } elseif ($criterion==='IDPAG') {
             $where='i.IDPAG=?';$types='i';$params=[(int)$term];
+        } elseif ($criterion==='EMAIL') {
+            // Email is exact (no LIKE or wildcard); GRUP also matches its responsible.
+            $where="(i.CORREU = ? OR (i.TIPUS_INSC='G' AND i.IDPAG>0 AND EXISTS
+                (SELECT 1 FROM respGrups r WHERE r.IDPAG=i.IDPAG AND r.CORREU = ?)))";
+            $types='ss';$params=[$term,$term];
         } else {
             // Match the Consultation predicates (prefix for DNI as in
             // Passar pagaments); also match the original GRUP responsible.
@@ -78,14 +91,17 @@ final class ManualInvoiceEnrollmentReadModel
         }
         // A matched participant can be fully paid while another member of
         // their PACK/GRUP still owes money. Scope net is checked below.
+        $balanceCondition=$historical?'m.PAGAMENT>0':'m.A_PAGAR>0 AND m.A_PAGAR>m.PAGAMENT';
+        $rootCondition=$historical?'i.PAGAMENT>0':'i.A_PAGAR>0 AND i.A_PAGAR>i.PAGAMENT';
         $roots=($this->web)('SELECT '.self::FIELDS.' FROM inscripcions i'.self::JOIN_COURSE
             ." WHERE ($where) AND i.TIPUS_INSC IN ('I','P','G')
+               AND COALESCE(i.USOC_PAYMENT_MODEL,'')<>'ENTITY_FINANCING' AND NOT EXISTS (SELECT 1 FROM regal rg WHERE rg.USAT=i.ID)
                AND i.`INSC CURS` IN ('0','1','M')
-               AND ((i.A_PAGAR>0 AND i.A_PAGAR>i.PAGAMENT)
+               AND (($rootCondition)
                  OR (i.TIPUS_INSC IN ('P','G') AND i.IDPAG>0 AND EXISTS
                     (SELECT 1 FROM inscripcions m WHERE m.IDPAG=i.IDPAG
                        AND m.TIPUS_INSC=i.TIPUS_INSC AND m.`INSC CURS` IN ('0','1','M')
-                       AND m.A_PAGAR>0 AND m.A_PAGAR>m.PAGAMENT)))
+                       AND $balanceCondition)))
                ORDER BY i.COGNOMS,i.NOM,i.ID LIMIT ".(self::LIMIT+1),$types,$params);
         if(count($roots)>self::LIMIT) throw new InvalidArgumentException('Massa inscripcions; afina la cerca',422);
         // Maintain the FULL economic read boundary used by Consulta informació.
@@ -108,7 +124,7 @@ final class ManualInvoiceEnrollmentReadModel
             if(isset($seen[$key]))continue;
             $seen[$key]=true;
             try {
-                $scope=$this->scope($root);
+                $scope=$this->scope($root,$historical);
                 if($scope!==null)$scopes[]=$scope;
             } catch (RuntimeException $error) {
                 // Inconsistent or unavailable family evidence never exposes
@@ -127,7 +143,7 @@ final class ManualInvoiceEnrollmentReadModel
         $rows=($this->web)('SELECT '.self::FIELDS.' FROM inscripcions i'.self::JOIN_COURSE
             .' WHERE i.ID=? LIMIT 2','i',[$id]);
         if(count($rows)!==1)throw new RuntimeException('La inscripció ja no és inequívoca',409);
-        $scope=$this->scope($rows[0]);
+        $scope=$this->scope($rows[0],($selection['historical_search']??false)===true);
         if($scope===null || $scope['key']!==($selection['key']??null)
             || !is_string($selection['fingerprint']??null)
             || !hash_equals($scope['fingerprint'],$selection['fingerprint'])) {
@@ -136,11 +152,13 @@ final class ManualInvoiceEnrollmentReadModel
         return $scope;
     }
 
-    private function scope(array $root):?array
+    private function scope(array $root,bool $historical=false):?array
     {
         $kind=$root['TIPUS_INSC']??null;
         $id=self::id($root['ID']??null);
         $idpag=self::id($root['IDPAG']??null,true);
+        if(($root['USOC_PAYMENT_MODEL']??null)==='ENTITY_FINANCING'||(int)($root['HAS_GIFT']??0)!==0)
+            throw new RuntimeException('Operació de propietari especialista',409);
         if(!in_array($kind,['I','P','G'],true)||!in_array((string)($root['ESTAT']??''),self::ACTIVE,true))
             throw new RuntimeException('Inscripció fora d’àmbit',409);
         $members=[$root];$responsible=null;$evidence=null;
@@ -192,6 +210,7 @@ final class ManualInvoiceEnrollmentReadModel
         foreach($members as $member) {
             $memberId=self::id($member['ID']??null);
             if(isset($ids[$memberId])||!in_array((string)($member['ESTAT']??''),self::ACTIVE,true)
+                ||($member['USOC_PAYMENT_MODEL']??null)==='ENTITY_FINANCING'||(int)($member['HAS_GIFT']??0)!==0
                 ||($member['TIPUS_INSC']??null)!==$kind
                 ||trim((string)($member['TITOL']??''))==='')throw new RuntimeException('Àmbit acadèmic ambigu',409);
             $ids[$memberId]=true;
@@ -210,7 +229,7 @@ final class ManualInvoiceEnrollmentReadModel
                 'original_price'=>null,'discount'=>null,
             ];
         }
-        if($net<=$paid)return null;
+        if($historical?($paid===0||$net===0):($net<=$paid))return null;
         return ['key'=>$kind==='I'?'I:'.$id:$kind.':'.$idpag,'root_id'=>$id,'idpag'=>$idpag,
             'kind'=>['I'=>'CURS','P'=>'PACK','G'=>'GRUP'][$kind],
             'subject'=>$kind==='G'?trim((string)$responsible['NOM'].' '.(string)$responsible['COGNOMS']):
@@ -218,7 +237,7 @@ final class ManualInvoiceEnrollmentReadModel
             'net'=>self::money($net),'paid'=>self::money($paid),'pending'=>self::money($net-$paid),
             'members'=>$items,'has_legacy_invoice_reference'=>$hasInvoice,
             'fingerprint'=>hash('sha256',json_encode([$root,$members,$responsible,$evidence],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)),
-            'source'=>'WEB_PROJECTION','can_issue_invoice'=>false,'can_register_payment'=>false];
+            'source'=>'WEB_PROJECTION','can_issue_invoice'=>false,'can_register_payment'=>false]+($historical?['historical_search'=>true]:[]);
     }
 
     private function members(int $idpag):array
@@ -234,14 +253,18 @@ final class ManualInvoiceEnrollmentReadModel
     }
     public static function validateSearch(mixed $criterion,mixed $raw):array
     {
-        if(!in_array($criterion,['NAME','SURNAME','DNI','PHONE','IDPAG','SCHOOL'],true)
+        if(!in_array($criterion,['NAME','SURNAME','DNI','PHONE','IDPAG','SCHOOL','EMAIL','INVOICE','REGALA'],true)
             ||!is_string($raw)||strlen($raw)>80||trim($raw)!==$raw
-            ||preg_match('//u',$raw)!==1||preg_match('/[\x00-\x1f\x7f%_\\\\]/',$raw)===1)
+            ||preg_match('//u',$raw)!==1||preg_match('/[\x00-\x1f\x7f]/',$raw)===1
+            ||(!in_array($criterion,['EMAIL','REGALA'],true) && preg_match('/[%_\\\\]/',$raw)===1))
             throw new InvalidArgumentException('Criteri o text de cerca no vàlid',422);
         if($criterion==='IDPAG') {
             try{self::id($raw);}catch(RuntimeException $error){throw new InvalidArgumentException('IDPAG de cerca no vàlid',422);}
         }
         elseif(mb_strlen($raw,'UTF-8')<2)throw new InvalidArgumentException('Introdueix com a mínim dos caràcters',422);
+        if($criterion==='INVOICE'&&strlen($raw)>40)throw new InvalidArgumentException('Número de factura no vàlid',422);
+        if($criterion==='EMAIL' && filter_var($raw,FILTER_VALIDATE_EMAIL)===false)
+            throw new InvalidArgumentException('Correu de cerca no vàlid',422);
         if($criterion==='PHONE'&&!preg_match('/^[0-9+ ().-]{4,32}$/D',$raw))
             throw new InvalidArgumentException('Telèfon de cerca no vàlid',422);
         return [$criterion,$raw];
@@ -270,7 +293,10 @@ final class ManualInvoiceEnrollmentReadModel
     /** mysqli adapter compatible with the existing readers on Comvive. */
     public static function rows(object $db,string $sql,string $types,array $params):array
     {
-        $stmt=$db->prepare($sql);
+        // The managed read adapter otherwise retains a closed statement and
+        // closes it again on its next prepare/disconnect (e.g. school lookup).
+        $stmt=$db instanceof InvoiceReadDatabaseConnection
+            ? $db->prepareIndependent($sql) : $db->prepare($sql);
         if(!$stmt instanceof mysqli_stmt)throw new RuntimeException('Consulta WEB/INTRA no disponible',503);
         try {
             if(!$stmt->bind_param($types,...$params)||!$stmt->execute()||!$stmt->store_result())
@@ -290,3 +316,4 @@ final class ManualInvoiceEnrollmentReadModel
         } finally {$stmt->close();}
     }
 }
+

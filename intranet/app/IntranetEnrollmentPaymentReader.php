@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/ConnexioWeb.php';
+require_once __DIR__ . '/SifAuthenticatedActor.php';
 
 /**
  * Transitional #2006. Selected enrollment WEB projection and positive SIF
@@ -10,28 +12,37 @@ final class IntranetEnrollmentPaymentReader
     public const SQL = 'SELECT A_PAGAR, PAGAMENT, `DATA PAG` AS DATA_PAG, IDPAG,
         pag_observacions AS PAG_OBSERVACIONS, FRACCIONAT, FRACCIO,
         FACTURA_RELACIONADA, data_reclamacio AS DATA_RECLAMACIO, reclamat AS RECLAMAT, TIPUS_INSC
-        FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
+        FROM inscripcions WHERE ID = ? AND BINARY DNI = BINARY ? LIMIT 2';
 
     public static function read(int $id, string $dni, Usuari $user, ?callable $onProjection = null): string
     {
         try {
+            $scope=new ConnexioWeb();
+            try {
+                $scope->connectarBD();
+                $check=$scope->prepareIndependent('SELECT ID FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2');
+                try {
+                    if (!$check->bind_param('is',$id,$dni) || !$check->execute() || !$check->store_result()
+                        || $check->num_rows!==1) throw new RuntimeException('Àmbit de matrícula WEB no disponible',409);
+                } finally { $check->close(); }
+            } finally { $scope->desconectarBD(); }
             // Reuse #2005's stronger attribution and historical document
             // checks instead of duplicating them or inferring from invoices.
             require_once __DIR__ . '/SifInternalApiClient.php';
             [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
-            $client = new SifInternalApiClient();
+            $client = SifInternalApiClient::forStudentConsultation();
             $evidence = self::methodEvidence($id,
                 static fn (string $method): array =>
                     $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id]));
             require_once __DIR__ . '/Uc007InvoiceEntryPageTag.php';
-            $invoiceEntry = Uc007InvoiceEntryPageTag::render() !== '';
+            $invoiceEntry = Uc007InvoiceEntryPageTag::pageReady();
 
             // Revalidate the selected academic enrollment AFTER the SIF read;
             // never read the whole IDPAG family or use a client-supplied IDPAG.
-            $web = new LegacyConnexioWeb();
+            $web = new ConnexioWeb();
             $web->connectarBD();
             try {
-                $stmt = $web->prepare(self::SQL);
+                $stmt = $web->prepareIndependent(self::SQL);
                 if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('WEB payment read unavailable');
                 try {
                     if (!$stmt->bind_param('is', $id, $dni) || !$stmt->execute() || !$stmt->store_result()
@@ -86,7 +97,7 @@ final class IntranetEnrollmentPaymentReader
     }
 
     /** Optional reference tariff. Missing or ambiguous data must not disable the existing editor. */
-    private static function previewSource(LegacyConnexioWeb $web, int $id, string $dni): ?array
+    private static function previewSource(ConnexioWeb $web, int $id, string $dni): ?array
     {
         $sql = 'SELECT c.NOM_CURS, i.`INSC CURS`, p.IMPORT
                 FROM inscripcions i INNER JOIN curs c
@@ -95,7 +106,7 @@ final class IntranetEnrollmentPaymentReader
                   AND (p.DATAF IS NULL OR p.DATAF >= CURRENT_TIMESTAMP)
                 WHERE i.ID=? AND i.DNI=? LIMIT 2';
         try {
-            $stmt = $web->prepare($sql);
+            $stmt = $web->prepareIndependent($sql);
             if (!$stmt instanceof mysqli_stmt) return null;
             try {
                 if (!$stmt->bind_param('is', $id, $dni) || !$stmt->execute() || !$stmt->store_result()
@@ -116,7 +127,7 @@ final class IntranetEnrollmentPaymentReader
     {
         require_once __DIR__ . '/SifInternalApiClient.php';
         [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
-        $client = new SifInternalApiClient();
+        $client = SifInternalApiClient::forStudentConsultation();
         $evidence = self::methodEvidence($id,
             static fn (string $method): array =>
                 $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id]));

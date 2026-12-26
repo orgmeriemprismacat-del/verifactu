@@ -9,7 +9,12 @@ const ajax=read('intranet/app/ajax/facturacio/facturaManual.php');
 const js=read('intranet/public/js/facturacio-crear-factura-manual.js');
 assert.match(c,/TERMINAL_RELEASED=false/);
 assert.match(c,/lockAndAssertIds/);
-assert.match(c,/UUID_SOURCE_MOVEMENT/);
+const family=read('sif/src/Service/ManualHistoricalReceiptFamily.php');
+assert.match(c,/ManualHistoricalReceiptFamily::read/);
+assert.match(family,/UUID_SOURCE_MOVEMENT/);
+assert.match(c,/ManualHistoricalReceiptFamily::assignExisting/);
+assert.match(c,/appendExisting\(\$tx/);
+assert.equal(JSON.parse(read('sif/config/pay-domain-deployment.json')).sifFiles.filter(f=>f==='src/Service/ManualHistoricalReceiptFamily.php').length,1);
 assert.match(c,/assertCompleteCharge/);
 assert.match(c,/action'=>'DISPATCH'/);
 assert.match(c,/action'=>'ASSIGN_ORIGINAL'/);
@@ -32,3 +37,7 @@ assert.match(ajax,/unset\(\$entry\['allocations'\],\$entry\['_http_status'\],\$e
 assert.match(js,/showHistoricalReceiptResult/);
 assert.match(js,/callApi\('HISTORICAL_RECEIPT_ASSIGNMENT_RECENT'/);
 console.log('manual historical reconciliation session and read-only recovery: PASS');
+
+assert.match(c,/HISTORICAL_RECEIPT_ROUTING_REVIEW/);
+assert.match(ajax,/routing_review/);
+assert.match(js,/FISCAL_SLICE_REQUIRED/);

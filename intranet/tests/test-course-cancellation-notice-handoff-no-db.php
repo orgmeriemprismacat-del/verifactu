@@ -62,3 +62,17 @@ $bad=$snapshot;$bad['next_dates']=['unverified'];
 check(CourseCancellationNoticeHandoff::prepare($m,$f,$bad)['status']==='REVIEW_EDITION_SELECTOR','unverified alternative labels held');
 $f['notifications']='UNKNOWN';
 check(CourseCancellationNoticeHandoff::prepare($m,$f,[])['status']==='RECOVERY_LOOKUP_ONLY','unknown ACK never regenerates');
+
+$f['notifications']='NOT_STARTED';
+$f['children'][1]['notice_evidence']['recipient_money_scope']='THIRD_PARTY_REVIEW';
+$f['children'][1]['notice_evidence']['paid_cents']=null;
+$f['children'][1]['notice_evidence']['payment_method_label']='';
+$neutral=$snapshot;$neutral['students'][0]['recipient_money_scope']='THIRD_PARTY_REVIEW';
+$neutral['students'][0]['paid_cents']=null;$neutral['students'][0]['payment_method_label']='';
+$r=CourseCancellationNoticeHandoff::prepare($m,$f,$neutral);
+check(count($r['messages'])===2 && $r['held']===[] && str_contains($r['messages'][0]['html'],'titular corresponent')
+    && !str_contains($r['messages'][0]['html'],'transferència bancària') && !str_contains($r['messages'][0]['html'],'10,00'),
+    'third-party cancellation notice omits payer amount, method and financial disposition');
+$neutral['students'][0]['paid_cents']=1000;
+$r=CourseCancellationNoticeHandoff::prepare($m,$f,$neutral);
+check($r['messages']===[] && $r['held']!==[],'third-party disclosure mismatch blocks envelope');

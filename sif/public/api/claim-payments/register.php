@@ -79,6 +79,9 @@ try {
     $actorRole = assertClaimPaymentRole($actor, $manageRoles);
 
     $legacyDb = ConnectionFactory::makeLegacy($config);
+    // Prove the separate projection account before accepting a new receipt.
+    $projectionDb = \Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled()
+        ? ConnectionFactory::makeClaimProjectionWriter($config) : $legacyDb;
 
     $uuidFactura = trim((string) ($payload['uuid_factura'] ?? ''));
     $numVisible = trim((string) ($payload['num_visible'] ?? ''));
@@ -185,7 +188,16 @@ try {
     $balanceGuard = new ClaimPaymentBalanceGuard();
     $legacySyncService = new ClaimPaymentLegacySyncService();
 
-    $result = $gateway->run(
+    $expectedIdpag=null;
+    if(\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled()){
+        $q=$legacyDb->prepare('SELECT IDPAG FROM inscripcions WHERE ID=? LIMIT 2');
+        if(!$q||!$q->execute([$sourceInscriptionId]))throw SifException::unavailable('Claim WEB authority unavailable');
+        $rows=$q->fetchAll(PDO::FETCH_COLUMN);
+        if(count($rows)!==1||!preg_match('/^[1-9][0-9]{0,9}$/D',(string)$rows[0])||(int)$rows[0]>2147483647)
+            throw SifException::conflict('Claim enrollment identity unavailable');
+        $expectedIdpag=(int)$rows[0];
+    }
+    $runFiscal = static fn()=> $gateway->run(
         $auditContext,
         function (PDO $transactionDb) use (
             $claimService,
@@ -195,6 +207,7 @@ try {
             $legacySyncService,
             $legacyDb,
             $sourceInscriptionId,
+            $expectedIdpag,
             $uuidFactura,
             $numVisible,
             $externalReceiptType,
@@ -224,6 +237,8 @@ try {
 
             $targetUuid = (string) $resolved['UUID_FACTURA'];
             $relationIdpag = (int) ($resolved['IDPAG'] ?? 0);
+            if ($expectedIdpag!==null && $expectedIdpag!==$relationIdpag)
+                throw SifException::conflict('Original claim enrollment changed under lifecycle lease');
             if ($relationIdpag <= 0) {
                 throw SifException::conflict(
                     'Claim payment invoice relation has no valid IDPAG'
@@ -309,6 +324,9 @@ try {
             return $created;
         }
     );
+
+    $result=$expectedIdpag===null?$runFiscal():
+        \Prisma\Sif\Service\CourseCancellationIngressFence::withExistingDebt($db,$legacyDb,$sourceInscriptionId,$expectedIdpag,$runFiscal);
 
     $legacySyncContext = $result['_legacy_sync'] ?? null;
     unset($result['_legacy_sync']);
@@ -420,16 +438,16 @@ try {
         ]);
 
         $legacySync=\Prisma\Sif\Service\TransitionalProjectionIngress::runOrdinary(
-            $db,$legacyDb,(int)($legacySyncContext['id_insc']??0),
-            static function(Closure $checkpoint)use($db,$legacyDb,$legacySyncService,$legacySyncContext,$paymentInput):array {
-                if (!$legacyDb->beginTransaction()) throw new RuntimeException('Claim WEB transaction unavailable');
+            $db,$projectionDb,(int)($legacySyncContext['id_insc']??0),
+            static function(Closure $checkpoint)use($db,$projectionDb,$legacySyncService,$legacySyncContext,$paymentInput):array {
+                if (!$projectionDb->beginTransaction()) throw new RuntimeException('Claim WEB transaction unavailable');
                 $projection=$legacySyncService->syncAfterSifSuccess(
-                    $db,$legacyDb,(int)($legacySyncContext['id_insc']??0),(int)($legacySyncContext['idpag']??0),
+                    $db,$projectionDb,(int)($legacySyncContext['id_insc']??0),(int)($legacySyncContext['idpag']??0),
                     (string)($legacySyncContext['uuid_factura']??''),(string)($legacySyncContext['num_visible']??''),
                     (string)($paymentInput['amount']??'')
                 );
                 $checkpoint();
-                if (!$legacyDb->commit()) throw new RuntimeException('Claim WEB commit uncertain');
+                if (!$projectionDb->commit()) throw new RuntimeException('Claim WEB commit uncertain');
                 $checkpoint();
                 return $projection;
             });
@@ -446,8 +464,8 @@ try {
             ]
         ));
     } catch (Throwable $legacyException) {
-        if ($legacyDb->inTransaction()) {
-            $legacyDb->rollBack();
+        if ($projectionDb->inTransaction()) {
+            $projectionDb->rollBack();
         }
 
         try {

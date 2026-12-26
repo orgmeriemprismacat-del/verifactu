@@ -107,15 +107,11 @@ try {
         $recoveryRoles=array_filter(array_map('trim',explode(',',(string)getenv('SIF_UC018_CONFIRMATION_RECOVERY_ROLES'))));
         $canRecover=(bool)array_intersect(array_map('strval',$currentRoles),$recoveryRoles);
     }
-    header('Content-Type: text/html; charset=utf-8');
+    require_once $root.'/app/IntranetDevSectionLayout.php';
+    $giftBufferLevel = ob_get_level();
+    ob_start();
     ?>
-<!doctype html>
-<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gestió de targetes regal · PrisMa</title><link rel="stylesheet" href="/css/gift-card-recovery.css">
-<script defer src="/js/gift-card-recovery.js?v=uc087-doc-v2"></script></head>
-<body><main id="gift-recovery" data-csrf="<?= $csrf ?>" data-can-resend="<?= $canResend?'1':'0' ?>">
-<a href="/home/">Tornar a la intranet</a>
-<h1>Gestió de targetes regal</h1>
+<section id="gift-recovery" data-csrf="<?= $csrf ?>" data-can-resend="<?= $canResend?'1':'0' ?>">
 <p>Consulta el regal comprat, recupera el document original o demana un reenviament al comprador. No es crea cap codi ni factura nova.</p>
 <form id="gift-search"><label for="gift-id">Identificador del regal</label>
 <div class="actions"><input id="gift-id" type="number" min="1" max="2147483647" step="1" required autocomplete="off">
@@ -160,9 +156,26 @@ try {
 </div>
 </section>
 <?php endif; ?>
-</main></body></html>
+</section>
+<?php
+    $fragment = (string) ob_get_clean();
+    $shell = IntranetDevSectionLayout::render($user, '/regals-gestio.php', $fragment);
+    if ($shell === null) throw new RuntimeException('Gestió no disponible', 503);
+    // GET only: shared logout posts to the same origin. POST keeps its original CSP.
+    header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+    header('Content-Type: text/html; charset=utf-8');
+    ?>
+<!doctype html>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestió de targetes regal · PrisMa</title>
+<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">
+<?= IntranetDevSectionLayout::assets() ?>
+<link rel="stylesheet" href="/css/gift-card-recovery.css?v=<?= substr((string) hash_file('sha256', $root . '/public/css/gift-card-recovery.css'), 0, 12) ?>">
+<script defer src="/js/gift-card-recovery.js?v=uc087-doc-v2"></script></head>
+<body class="portal-page intra-theme--dev"><?= $shell ?></body></html>
 <?php
 } catch(Throwable $e) {
+    if (isset($giftBufferLevel)) while (ob_get_level() > $giftBufferLevel) ob_end_clean();
     $status=(int)$e->getCode();
     http_response_code(in_array($status,[401,403,405,409,413,415,422,503],true)?$status:503);
     if($method==='POST'){

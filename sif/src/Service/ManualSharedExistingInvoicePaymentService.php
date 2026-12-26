@@ -248,13 +248,13 @@ final class ManualSharedExistingInvoicePaymentService
             if ($enforceGlobalOrder) {
                 $selectedOrigins = array_keys($lockRelations);
                 foreach ($selectedOrigins as $id) {
-                    if (!in_array((int) $id, $globalScope['enrollment_ids'], true)) {
+                    if (!in_array((int) $id, $globalScope['commercial_enrollment_ids'], true)) {
                         throw SifException::conflict('Selected invoice has foreign enrollment origin');
                     }
                 }
                 // All origin enrollments, including unselected invoices, lock
                 // in numeric order before any fiscal/payment row is locked.
-                foreach ($globalScope['enrollment_ids'] as $id) {
+                foreach ($globalScope['commercial_enrollment_ids'] as $id) {
                     $lockRelations[$id] = [
                         'source_type' => 'INSCRIPCIO',
                         'source_id' => $id,
@@ -350,7 +350,8 @@ final class ManualSharedExistingInvoicePaymentService
             }
             ksort($frozenIds, SORT_NUMERIC);
             ksort($lockRelations, SORT_NUMERIC);
-            if (array_keys($frozenIds) !== array_keys($lockRelations)) {
+            if (array_keys($frozenIds) !== ($enforceGlobalOrder ? $globalScope['enrollment_ids'] : array_keys($lockRelations))
+                || ($enforceGlobalOrder && array_keys($lockRelations)!==$globalScope['commercial_enrollment_ids'])) {
                 throw SifException::conflict('Fiscal scope changed after acquiring enrollment flow locks');
             }
             $selectedCoverage = $enforceGlobalOrder
@@ -381,6 +382,10 @@ final class ManualSharedExistingInvoicePaymentService
                 $this->assertSameOrderedPartitions(
                     $globalExpected, $plan['attributions']
                 );
+                $commercialCoverage=(new \Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository())
+                    ->lockForNewInvoice($db,$operation,$idpag);
+                (new SharedOrderedReceiptCommercialGuard())->assertConsistent(
+                    $commercialCoverage['lines'],$locked['rows'],$plan['attributions'],$amount);
             }
             $plannedInvoices = [];
             foreach ($plan['invoice_allocations'] as $allocation) {
@@ -640,11 +645,11 @@ final class ManualSharedExistingInvoicePaymentService
     {
         $env = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
         if (getenv('SIF_MANUAL_SHARED_RECEIPT_ENABLED') !== '1'
-            || !in_array($env, ['dev', 'development', 'test', 'testing', 'preproduction'], true)) {
+            || (!in_array($env, ['dev', 'development', 'test', 'testing', 'preproduction'], true)&&!ManualLinkedRuntime::active())) {
             throw SifException::conflict('Manual shared settlement is not enabled outside DEV/TEST');
         }
         $database = (string) $db->query('SELECT DATABASE()')->fetchColumn();
-        if ($database !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
+        if ($database !== (getenv('SIF_ENV') === 'production'&&ManualLinkedRuntime::active()?'factures':(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev'))
             && preg_match('/^sif_test(?:_[a-z0-9_]+)?$/D', $database) !== 1) {
             throw SifException::conflict('Manual shared settlement refuses non-development SIF database');
         }

@@ -200,6 +200,7 @@ final class PaymentRepository
         // Includes canonical issuers and credit compensation that call the
         // repository directly instead of the generic PaymentService facade.
         \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$payload);
+        \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertPayment($db,$payload);
         $this->assertAllocationsWithinOutstanding($db, $payload);
         $this->assertInstallmentAllocationsAllowed($db, $payload);
         $uuid = $this->uuidGenerator->generate();
@@ -242,26 +243,36 @@ final class PaymentRepository
     /** Append ONLY missing fiscal allocation rows for the original CHARGE.
      * The workspace has already locked and independently verified fund lots,
      * fiscal family and WEB projection. Never rewrite its immutable hash. */
-    public function appendHistoricalFiscalAllocations(\PDO $db,array $config,string $uuid,string $hash,array $plan):void
+    public function appendHistoricalFiscalAllocations(\PDO $db,array $config,string $uuid,string $hash,array $plan,?string $historicalCommand=null):void
     {
-        if(!\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::enabled($config)||!$db->inTransaction())
+        $enabled=$historicalCommand===null?\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::enabled($config):\Prisma\Sif\Service\ManualWorkspaceHistoricalFiscalCommand::enabled($config);
+        if(!$enabled||!$db->inTransaction())
             throw SifException::unavailable('Historical fiscal allocation terminal disabled');
         $q=$db->prepare("SELECT UUID_PAYMENT,PAYLOAD_HASH,IMPORT,IDPAG,TIPUS_MOVIMENT,ESTAT FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE");
         $q->execute([$uuid]);$p=$q->fetch(\PDO::FETCH_ASSOC);
         if(!is_array($p)||$p['PAYLOAD_HASH']!==$hash||$p['TIPUS_MOVIMENT']!=='CHARGE'||$p['ESTAT']!=='CONFIRMED')
             throw SifException::conflict('Original historical CHARGE changed');
+        if($historicalCommand!==null){
+            HistoricalFundFiscalLinkRepository::assertInstalled($db);
+            $q=$db->prepare('SELECT l.UUID_MOVEMENT,l.COMMAND_ID FROM '.HistoricalFundFiscalLinkRepository::bindingSource($db).' l JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT
+                WHERE m.UUID_PAYMENT=? ORDER BY l.UUID_MOVEMENT');
+            $q->execute([$uuid]);$links=$q->fetchAll(\PDO::FETCH_ASSOC);
+            if($links===[]||array_unique(array_column($links,'COMMAND_ID'))!==[$historicalCommand])
+                throw SifException::conflict('Original historical command does not own all fiscal links');
+        }
         $q=$db->prepare("SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA FOR UPDATE");
         $q->execute([$uuid]);$current=$q->fetchAll(\PDO::FETCH_ASSOC);
-        $q=$db->prepare("SELECT UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_DESTI,ID_INSC_ORIGEN,IMPORT,CURRENCY,MOVEMENT_TYPE,UUID_CREDIT,REVERSES_UUID_MOVEMENT
-            FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT FOR UPDATE");
+        $q=$db->prepare("SELECT UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_DESTI,ID_INSC_ORIGEN,IMPORT,CURRENCY,MOVEMENT_TYPE,UUID_CREDIT,REVERSES_UUID_MOVEMENT
+            FROM ".HistoricalFundFiscalLinkRepository::fiscalSource($db)." WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT,ID_FACTURA_LINIA");
         $q->execute([$uuid]);$lots=$q->fetchAll(\PDO::FETCH_ASSOC);
-        $expected=\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::plan($p['IMPORT'],$current,$lots);
+        $expected=\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::plan($p['IMPORT'],$current,$lots,true);
         if($expected!==$plan||$expected['append']===[])throw SifException::conflict('Original historical allocation plan changed');
         $toAllocation=static fn(array $a):array=>['uuid_factura'=>$a['uuid_factura'],'amount'=>intdiv($a['amount_cents'],100).'.'.str_pad((string)($a['amount_cents']%100),2,'0',STR_PAD_LEFT),
             'allocation_type'=>$a['allocation_type']];
         $new=['movement_type'=>'CHARGE','idpag'=>(int)$p['IDPAG'],'allocations'=>array_map($toAllocation,$plan['append'])];
         \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$new);
         (new \Prisma\Sif\Service\PaymentSingleRecipientGuard())->assertLocked($db,array_replace($new,['allocations'=>array_map($toAllocation,$plan['after'])]));
+        \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertPayment($db,$new);
         $this->assertAllocationsWithinOutstanding($db,$new);
         foreach($new['allocations'] as $a){
             $this->createAllocation($db,$uuid,$a);
@@ -514,6 +525,14 @@ final class PaymentRepository
             $invoiceStatus = strtoupper(trim((string) ($invoice['ESTAT_FACTURA'] ?? '')));
             $series = strtoupper(trim((string) ($invoice['TIPUS_SERIE'] ?? '')));
             $invoiceType = strtoupper(trim((string) ($invoice['TIPUS_FACTURA'] ?? '')));
+            if (\Prisma\Sif\Service\GroupedUc004Coverage::isShared($db,$uuidFactura,true)){
+                $members=\Prisma\Sif\Service\GroupedUc004Coverage::readAll($db,$uuidFactura,true);
+                if(isset(reset($members)['ORIGINAL_TOTAL'])){
+                    $paid=\Prisma\Sif\Service\GroupedUc004Coverage::paidByMember($db,$uuidFactura,$members,true);
+                    \Prisma\Sif\Service\GroupedUc004Coverage::assertCorrectedCharge($payload,$uuidFactura,$members,$paid,$requestedCents);
+                    continue;
+                }
+            }
             if ($invoiceStatus === 'RECTIFIED'
                 || $series === 'R'
                 || str_starts_with($invoiceType, 'R')

@@ -73,7 +73,7 @@ $cases = [
     'disabled_launcher_returns_503_before_session_bootstrap' => static function (): void {
         ob_start();
         try {
-            require dirname(__DIR__, 2) . '/intranet/ajax/sif/sifPanelLaunch.php';
+            require dirname(__DIR__, 2) . '/intranet/public/ajax/sif/sifPanelLaunch.php';
             $body = (string) ob_get_contents();
         } finally {
             ob_end_clean();

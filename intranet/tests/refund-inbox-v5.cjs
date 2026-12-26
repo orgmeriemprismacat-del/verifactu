@@ -2,7 +2,7 @@
 // Open the generated offline fixture and inspect the PASS title.
 const fs=require('node:fs');
 const read=p=>fs.readFileSync(__dirname+'/../'+p,'utf8');
-const item={enrollment_ids:[1234],manage:true,decide:true,version:1,case_id:'11111111-1111-4111-8111-111111111111',reference:'DEV-001',student:'Alumna <b>TEST</b>',dni:'12345678Z',course:'Curs',course_code:'CUR-101',
+const item={enrollment_ids:[1234],manage:true,decide:true,version:1,case_id:'11111111-1111-4111-8111-111111111111',reference:'DEV-001',student:'Alumna <b>TEST</b>',dni:'12345678Z',course:'Curs',course_code:'2026CUR-10112',
  origin:'Baixa',kept_at_origin_cents:2500,age_days:3,requested_cents:10000,authorized_cents:10000,confirmed_cents:0,reserved_cents:10000,state:'AUTHORIZED',
  invoices:[{type:'Original',number:'F-1',cents:10000}],history:[{actor:'Gestió',event:'Alta',date:'2026-12-11'}],
  charges:[{method:'Redsys',owner:'Titular',reference:'TPV-1',cents:10000}]};
@@ -70,6 +70,9 @@ const test=async()=>{
  await importButton.onclick();
  check(importButton.disabled && intake.closest('details').textContent.includes('verificada i importada'));
  check(!el('inbox').hidden && el('rows').children.length===6 && !el('rows').querySelector('.link b'));
+ check(el('rows').textContent.includes('Edició: 12/2026') && el('rows').textContent.includes('Edició: No disponible'));
+ el('q').value='12/2026';el('q').oninput();check(el('rows').children.length===1 && el('rows').textContent.includes('DEV-001'));
+ el('q').value='';el('q').oninput();
  check(el('cards').children[0].textContent.includes('405,00') && el('cards').children[1].textContent.includes('115,00'));
  check(Array.from(el('originFilter').options).some(option=>option.value==='Pagament duplicat'));
  el('originFilter').value='Pagament duplicat';el('originFilter').onchange();

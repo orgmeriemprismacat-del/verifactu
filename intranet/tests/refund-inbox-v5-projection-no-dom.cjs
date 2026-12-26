@@ -1,9 +1,9 @@
 // Runs against the actual V5 projection/guard functions, without a DOM engine.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(__dirname+'/../public/js/gestio-devolucions.js','utf8');
-const item={case_id:'1',reference:'DEV-001',student:'Alumna',dni:'12345678Z',course:'Curs',course_code:'CUR-101',
+const item={case_id:'1',reference:'DEV-001',student:'Alumna',dni:'12345678Z',course:'Curs',course_code:'2026CUR-10112',
  origin:'Baixa',age_days:3,decide:true,requested_cents:10000,authorized_cents:4000,confirmed_cents:1000,reserved_cents:5500,state:'REVIEW',
- invoices:[],history:[],charges:[{reference:'TPV-91',method:'Redsys',owner:'Titular',cents:10000}]};
+ invoices:[{number:'F-2026/001',type:'F1',cents:10000}],history:[],charges:[{reference:'TPV-91',method:'Redsys',owner:'Titular',cents:10000}]};
 const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'DECISION_REQUIRED',authorized_cents:0,confirmed_cents:0,reserved_cents:10000},
  {...item,case_id:'3',reference:'DEV-003',state:'COMPLETED',projection_status:'ACKNOWLEDGED',authorized_cents:10000,confirmed_cents:10000,reserved_cents:0},
  {...item,case_id:'4',reference:'DEV-004',state:'REQUESTED',authorized_cents:0,confirmed_cents:0,reserved_cents:0},
@@ -15,9 +15,11 @@ const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'DECISION_REQUI
 const controls=[{disabled:false},{disabled:true},{disabled:false}];
 const close={disabled:false},tab={disabled:false};
 const dom={cases:{textContent:JSON.stringify(cases)},modal:{querySelectorAll:()=>[...controls,close,tab]},close,tabs:{querySelectorAll:()=>[tab]}};
-const context={document:{getElementById:id=>dom[id]},assert,controls,close,tab};
+Object.assign(dom, {cards:{},menu:{},heading:{},q:{value:''},originFilter:{value:''},sort:{selectedIndex:0},
+    count:{},amount:{},rows:{},foot:{}});
+const context={document:{getElementById:id=>dom[id]},assert,controls,close,tab,dom,glyph:{}};
 const select=source.slice(source.indexOf("const $ ="),source.indexOf('function choice('));
-const canSettle=source.slice(source.indexOf('const canSettle='),source.indexOf('const badge ='));
+const canSettle=source.slice(source.indexOf('function choice('),source.indexOf('// Guard the entire modal'));
 const guard=source.slice(source.indexOf('let activeRequest=null;'),source.indexOf('const canLink='));
 vm.runInNewContext("(()=>{" +select+canSettle+guard+`
 assert.equal(sum(group(7),7),6500);
@@ -50,6 +52,35 @@ assert.equal(canDecide({...cases[6],projection_status:'REVIEW'}),false);
 assert.equal(canDecide({...cases[6],projection_status:'ACKNOWLEDGED'}),true);
 assert.equal(canDecide({...cases[6],projection_status:'ACKNOWLEDGED',decide:false}),false);
 assert.ok(cases[0].search.includes('tpv91'));
+assert.equal(cases[0].edition,'12/2026');
+draw();
+assert.ok(dom.cards.innerHTML.includes('refund-summary-card'));
+assert.ok(!dom.cards.innerHTML.includes(' card'));
+assert.ok(dom.rows.innerHTML.includes('<small>Edició: 12/2026</small>'));
+const originalCourse=cases[0].course;
+cases[0].course=cases[0].course_code;
+draw();
+assert.ok(dom.rows.innerHTML.includes('<small>'+cases[0].course_code+'</small>'));
+assert.ok(!dom.rows.innerHTML.includes(cases[0].course_code+' · '+cases[0].course_code));
+cases[0].course=originalCourse;
+draw();
+dom.q.value='12/2026';draw();
+assert.equal(dom.count.textContent,'10 de 10');
+dom.q.value='02/2025';draw();
+assert.equal(dom.count.textContent,'0 de 10');
+for (const term of ['12345678z','2026CUR-10112','Alumna','Curs','F-2026/001','TPV-91']) {
+ dom.q.value=term;draw();assert.equal(dom.count.textContent,'10 de 10',term);
+}
+dom.q.value='DEV-002';draw();assert.equal(dom.count.textContent,'1 de 10');
+dom.q.value='';draw();
+assert.ok(cases[0].search.includes('122026'));
+assert.equal(courseEdition({course_code:'2025CUR-10102'}),'02/2025');
+assert.equal(courseEdition({course_code:'CUR-101',cancelled_edition:'2026:03:CUR-101'}),'03/2026');
+for(const code of ['CUR-101','2026CUR-10100','2026CUR-10113','2026CUR-10112A','2026CUR-10112\\n','202612','<script>']) {
+    assert.equal(courseEdition({course_code:code}),'');
+}
+assert.equal(courseEdition({course_code:'2026CUR-10112',cancelled_edition:'2026:13:CUR-101'}),'');
+assert.equal(courseEdition({course_code:'2026CUR-10112',cancelled_edition:'2026:12:CUR-101\\n'}),'');
 const first=beginCaseRequest(cases[0]);
 assert.ok(controls.every(el=>el.disabled)&&close.disabled&&tab.disabled);
 assert.equal(beginCaseRequest(cases[1]),null);
@@ -65,3 +96,20 @@ assert.equal(close.disabled,false);
 assert.equal(activeRequest,null);
 })()`,context);
 console.log('PASS FAC044 independent indicators, original reference and modal request guard');
+
+// Presentation contract: avoid shared legacy card margins; optional intake
+// stays below the inbox, hidden by default and guarded by the same ACL flags.
+const html=fs.readFileSync(__dirname+'/../app/pages/gestio-devolucions.php','utf8');
+const css=fs.readFileSync(__dirname+'/../public/css/gestio-devolucions.css','utf8');
+assert.match(html,/<div class="refund-summary" id="cards">/);
+assert.match(html,/<details id="refund-advanced" hidden>/);
+assert.ok(html.indexOf('id="refund-advanced"')>html.indexOf('id="rows"'));
+assert.match(css,/#refund-workspace\{width:100%;/);
+assert.match(css,/\.refund-summary-card\{[^}]*margin:0;/);
+assert.doesNotMatch(css,/#refund-workspace[^{}]*\.card\b/);
+assert.doesNotMatch(source,/dataset\.direct|Incorporar petició acreditada|create_direct_request/);
+assert.doesNotMatch(html,/data-direct|list_direct_requests|preview_direct_request|create_direct_request/);
+assert.match(source,/if\(editable && \$\('inbox'\)\.dataset\.intake==='1'\)/);
+assert.equal(source.split("$('refund-advanced-tools').append(box);").length,2);
+assert.doesNotMatch(source,/\$\('inbox'\)\.before\(box\)/);
+console.log('PASS FAC044 shared workspace, scoped summary cards and gated advanced actions');

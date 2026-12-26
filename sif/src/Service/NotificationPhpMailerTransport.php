@@ -74,7 +74,7 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
     {
         $recipient = (string) ($message['to'] ?? '');
         if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()
-            || ($environment === 'production' && !RedsysDeniedPaymentNoticePolicy::smtpAllowed())
+            || ($environment === 'production' && !RedsysDeniedPaymentNoticePolicy::giftSmtpAllowed())
             || $environment !== getenv('SIF_ENV')
             || !PaymentResguardCopyPolicy::matchesRecipient($recipient)
             || ($message['attachments'] ?? null) !== []
@@ -177,7 +177,7 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             || str_starts_with($messageKey, 'NOTIFY|REDSYS_DENIED|' . RedsysDeniedPaymentNoticePolicy::GIFT_BUYER . '|ORDER:');
         if ($giftDenied && (!RedsysDeniedPaymentNoticePolicy::giftEnabled()
             || ($this->config['env'] ?? '') !== getenv('SIF_ENV')
-            || (getenv('SIF_ENV') === 'production' && !RedsysDeniedPaymentNoticePolicy::smtpAllowed())
+            || (getenv('SIF_ENV') === 'production' && !RedsysDeniedPaymentNoticePolicy::giftSmtpAllowed())
             || ($message['attachments'] ?? null) !== []
             || ($message['archive_payment_copy'] ?? null) !== false)) {
             throw new \RuntimeException('Denied gift SMTP context unavailable');

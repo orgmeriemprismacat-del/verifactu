@@ -42,7 +42,9 @@ check(ManualInvoiceWorkspaceAccess::hasRole(['3','5'],'2|5'),'granted ACL');
 
 $noService=$payload;
 $noService['draft']['operation']['completed']=false;
-invalid(static fn()=>ManualInvoiceDraftPreview::build($noService),'unpaid service not completed');
+$noService['draft']['operation']['date']='';
+$draftOnly=ManualInvoiceDraftPreview::build($noService);
+if($draftOnly['operation']['completed']!==false||$draftOnly['operation']['date']!==''||$draftOnly['status']!=='DRAFT_PREVIEW_ONLY')throw new RuntimeException('Unperformed service must remain draft-only');
 $noDate=$payload;
 $noDate['draft']['operation']['date']='';
 invalid(static fn()=>ManualInvoiceDraftPreview::build($noDate),'unpaid operation date mandatory');
@@ -158,4 +160,13 @@ $selected=$payload;
 $selected['draft']['send_preference']='arbitrary@example.org';
 invalid(static fn()=>ManualInvoiceDraftPreview::build($selected),'reject arbitrary mail address');
 
+$withNotes=$transfer;
+$withNotes['draft']['receipt']['notes']="Avís intern\r\nSegona línia";
+check(ManualInvoiceDraftPreview::build($withNotes)['receipt']['notes']==="Avís intern\nSegona línia",'internal payment notes normalized');
+$badNotes=$withNotes;$badNotes['draft']['receipt']['notes']=str_repeat('x',501);
+invalid(static fn()=>ManualInvoiceDraftPreview::build($badNotes),'note length');
+$badNotes=$withNotes;$badNotes['draft']['receipt']['notes']="No\x00";
+invalid(static fn()=>ManualInvoiceDraftPreview::build($badNotes),'note control');
+$badNotes=$payload;$badNotes['draft']['receipt']['notes']='No movement';
+invalid(static fn()=>ManualInvoiceDraftPreview::build($badNotes),'no notes without movement');
 echo "manual invoice preview: policy checks PASS\n";

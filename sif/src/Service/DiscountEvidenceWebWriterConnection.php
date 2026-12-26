@@ -8,7 +8,9 @@ final class DiscountEvidenceWebWriterConnection
     public static function make(): \PDO
     {
         $env = trim((string) getenv('SIF_ENV'));
-        if (!in_array($env, ['development', 'test', 'preproduction'], true)
+        if ((!in_array($env, ['development', 'test', 'preproduction'], true)
+                && !($env==='production' && TransitionalBusinessRuntime::enabled('DISCOUNT')
+                    && TransitionalBusinessRuntime::enabled('DISCOUNT_PROJECTION')))
             || getenv('SIF_UC116_PROJECTION_ENABLED') !== '1') {
             throw new \RuntimeException('UC116_WEB_WRITER_DISABLED');
         }
@@ -26,7 +28,15 @@ final class DiscountEvidenceWebWriterConnection
             \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
             \PDO::ATTR_EMULATE_PREPARES => false,
         ]);
+        if (in_array($env,['preproduction','production'],true)) {
+            if ($user===getenv('SIF_LEGACY_DB_USER') || $password===getenv('SIF_LEGACY_DB_PASSWORD'))
+                throw new \RuntimeException('UC116_WEB_WRITER_NOT_DEDICATED');
+            TransitionalBusinessRuntime::assertDatabase($pdo,'web');
+        }
         $pdo->exec('SET NAMES utf8mb4');
-        return $pdo;
+        require_once dirname(__DIR__,2).'/config/TransitionalDedicatedWebWriter.php';
+            \TransitionalDedicatedWebWriter::assertIndependent($user,$password,'DISCOUNT_DOCUMENTARY');
+            \TransitionalDedicatedWebWriter::assertPdo($pdo,'DISCOUNT_DOCUMENTARY');
+            return $pdo;
     }
 }

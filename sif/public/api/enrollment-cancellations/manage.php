@@ -164,6 +164,32 @@ try {
 
     if ($action !== 'execute') { assertCancellationRole($actor, $manageRoles, 'manage'); }
 
+    if ($action==='propose_grouped_rectification') {
+        $keys=['action','request_id','id_insc','final_amount','mode','type','facts','preview_only'];
+        if(count($payload)!==count($keys)||array_diff($keys,array_keys($payload))
+            ||!is_bool($payload['preview_only'])||!is_int($payload['id_insc'])
+            ||!is_string($payload['final_amount'])||!is_string($payload['mode'])
+            ||!is_string($payload['type'])||!is_string($payload['facts']))
+            throw SifException::validation('Invalid grouped cancellation proposal');
+        if(getenv('SIF_ENV')!=='development')throw SifException::forbidden('Transitional grouped cancellation proposal unavailable');
+        $fiscalConfig=$config['fiscal_correction']??[];
+        if(($fiscalConfig['enabled']??false)!==true)throw SifException::forbidden('UC074 disabled');
+        $fiscalActor=(new \Prisma\Sif\Service\InternalFiscalCorrectionScopeResolver((array)($fiscalConfig['write_roles']??[])))->resolve($actor);
+        $write=!$payload['preview_only']&&\Prisma\Sif\Service\ManualWorkspaceRectificationGate::enabled($config);
+        \Prisma\Sif\Service\ManualWorkspaceRectificationGate::assert($db,$config,$write?'propose_grouped_correction':'grouped_members');
+        if($write)\Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$db,$actor,'RECTIFICATION',true);
+        $classifier=new \Prisma\Sif\Service\FiscalCorrectionClassifier(
+            $db,new TransactionRunner($db),new ManualPaymentInvoiceRepository(),
+            new FiscalCorrectionDecisionRepository(),new \Prisma\Sif\Repository\SifAuditEventRepository(new UuidGenerator()),
+            new \Prisma\Sif\Service\FiscalCorrectionDecisionGuard(),new \Prisma\Sif\Service\ManualRectificationPayloadBuilder(),
+            new \Prisma\Sif\Service\RectificationDecisionFingerprint(),(string)($config['env']??''),
+            (string)($fiscalConfig['policy_version']??''));
+        JsonResponse::send($classifier->proposeGroupedCorrection($fiscalActor,'',[],$payload['mode'],$payload['type'],$payload['facts'],!$write,[
+            'request_id'=>requiredCancellationRequestId($payload['request_id']),
+            'id_insc'=>positiveCancellationInt($payload['id_insc'],'Invalid inscription ID'),'final_amount'=>$payload['final_amount']]));
+        return;
+    }
+
     if ($action === 'status') {
         $case = $cases->findByRequestId(
             $db,

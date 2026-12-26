@@ -14,7 +14,7 @@ require_once __DIR__ . '/../../IntranetSectionAccess.php';
 // La ruta identifica la fila d'apartats. El permís per defecte és de lectura.
 try {
 	// Autorització de lectura de l'apartat.
-    IntranetSectionAccess::authorize($configOk, '/comunicats/a-punt-comencar/');
+    $user = IntranetSectionAccess::authorize($configOk, '/comunicats/a-punt-comencar/');
 } catch (Throwable $e) {
     $status = match ($e->getCode()) {
         401 => 401,
@@ -30,35 +30,16 @@ try {
     return;
 }
 
-// Guardem els valors serialitzats per poder restaurar la sessió si hi ha un error.
-$serializedUser = $_SESSION['usuari'];
-$serializedIntranet = $_SESSION['intranet'];
-
+// Rebuild the legacy view from the current authenticated principal and fixed ACL route.
 try {
-	$_SESSION['usuari'] = unserialize($_SESSION['usuari']);
-	$_SESSION['intranet'] = unserialize($_SESSION['intranet']);
+    $intranet = new Intranet(serialize($user));
+    $intranet->setUrl('/comunicats/a-punt-comencar/');
 
 	$idCurs 	= $_GET['idCurs'];
 	$aula 	= $_GET['aula'];
 
-	$mostrar = 	$_SESSION['intranet']->viewComunicate_PuntComencar($idCurs, $aula);
-
-	// Preparem els dos valors abans de desar-los de nou a la sessió.
-	[$updatedUser, $updatedIntranet] = [
-		 serialize($_SESSION['usuari']),
-		 serialize($_SESSION['intranet']),
-	];
+	$mostrar = 	$intranet->viewComunicate_PuntComencar($idCurs, $aula);
+    echo $mostrar;
+} catch (Exception $e) {
+    echo missatgeError($e->getCode());
 }
-catch(Exception $e) {
-	echo missatgeError($e->getCode()); return;
-}
-
-finally {
-	// Tant si funciona com si falla, la sessió queda en format serialitzat.
-    $_SESSION['usuari'] = $updatedUser ?? $serializedUser;
-    $_SESSION['intranet'] = $updatedIntranet ?? $serializedIntranet;
-}
-
-echo $mostrar;
-
-?>

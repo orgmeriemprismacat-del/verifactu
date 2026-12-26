@@ -1,0 +1,66 @@
+-- ADMINISTRATIVE REFERENCE ONLY. ALL STATEMENTS ARE COMMENTS.
+-- PRE and PROD use independent real accounts (not roles or shared users).
+-- No CREATE USER, REVOKE or GRANT is executed by this file or any migration.
+-- Show grants for each existing account first. Reconcile all direct, inherited,
+-- global and role privileges. Do not copy/apply blanket REVOKE or these
+-- partial grants to a live account before inventory and an approved change.
+-- The names below are placeholders; the host and account are not assumed.
+-- If partial_revokes=OFF (default), escape underscores in DATABASE grants.
+-- With partial_revokes=ON, use literal schema names instead (verify SHOW GRANTS).
+
+-- PRE (web_pre, intra_pre, sif_pre)
+-- GRANT SELECT ON `web\_pre`.* TO '<PRE_PAY_WEB_READER>'@'<host>';
+-- GRANT SELECT ON `intra\_pre`.* TO '<PRE_PAY_INTRA_READER>'@'<host>';
+-- GRANT SELECT ON `web\_pre`.* TO '<PRE_UC002_WRITER>'@'<host>';
+-- GRANT UPDATE (`PAGAMENT`, `DATA PAG`, `INSC CURS`) ON `web_pre`.`inscripcions` TO '<PRE_UC002_WRITER>'@'<host>';
+-- GRANT SELECT ON `web\_pre`.* TO '<PRE_REDSYS_WRITER>'@'<host>';
+-- GRANT UPDATE (`PAGAMENT`, `DATA PAG`, `INSC CURS`, `OBSERVACIONS`) ON `web_pre`.`inscripcions` TO '<PRE_REDSYS_WRITER>'@'<host>';
+-- GRANT SELECT ON `web\_pre`.* TO '<PRE_CLAIM_WRITER>'@'<host>';
+-- GRANT UPDATE (`PAGAMENT`, `DATA PAG`, `INSC CURS`, `OBSERVACIONS`) ON `web_pre`.`inscripcions` TO '<PRE_CLAIM_WRITER>'@'<host>';
+-- GRANT SELECT ON `web\_pre`.* TO '<PRE_UC047_WRITER>'@'<host>';
+-- GRANT UPDATE (`FACTURA_RELACIONADA`, `OBSERVACIONS`) ON `web_pre`.`inscripcions` TO '<PRE_UC047_WRITER>'@'<host>';
+-- GRANT UPDATE (`OBSERVACIONS`) ON `web_pre`.`regal` TO '<PRE_UC047_WRITER>'@'<host>';
+
+-- PROD (gestio, intranet_prisma, factures) -- distinct users, secrets, hosts.
+-- GRANT SELECT ON `gestio`.* TO '<PROD_PAY_WEB_READER>'@'<host>';
+-- GRANT SELECT ON `intranet\_prisma`.* TO '<PROD_PAY_INTRA_READER>'@'<host>';
+-- GRANT SELECT ON `gestio`.* TO '<PROD_UC002_WRITER>'@'<host>';
+-- GRANT UPDATE (`PAGAMENT`, `DATA PAG`, `INSC CURS`) ON `gestio`.`inscripcions` TO '<PROD_UC002_WRITER>'@'<host>';
+-- GRANT SELECT ON `gestio`.* TO '<PROD_REDSYS_WRITER>'@'<host>';
+-- GRANT UPDATE (`PAGAMENT`, `DATA PAG`, `INSC CURS`, `OBSERVACIONS`) ON `gestio`.`inscripcions` TO '<PROD_REDSYS_WRITER>'@'<host>';
+-- GRANT SELECT ON `gestio`.* TO '<PROD_CLAIM_WRITER>'@'<host>';
+-- GRANT UPDATE (`PAGAMENT`, `DATA PAG`, `INSC CURS`, `OBSERVACIONS`) ON `gestio`.`inscripcions` TO '<PROD_CLAIM_WRITER>'@'<host>';
+-- GRANT SELECT ON `gestio`.* TO '<PROD_UC047_WRITER>'@'<host>';
+-- GRANT UPDATE (`FACTURA_RELACIONADA`, `OBSERVACIONS`) ON `gestio`.`inscripcions` TO '<PROD_UC047_WRITER>'@'<host>';
+-- GRANT UPDATE (`OBSERVACIONS`) ON `gestio`.`regal` TO '<PROD_UC047_WRITER>'@'<host>';
+
+-- WEB and INTRANET raw legacy accounts: NEVER grant DML over historic
+-- factures/regal or economic inscripcions columns. Separate academic,
+-- enrollment creation, course-change and discount writers before revoking
+-- a broad existing grant; this is intentionally NOT a complete migration.
+-- PAY SIF accounts: use functional-audit-roles.sql append-only reference;
+-- expand the complete table/column inventory before removing broad DML.
+-- Audit individually with SHOW GRANTS and test on isolated cloned schema.
+
+-- UC019 dedicated secretary grants, only after existing UC019 admission checks.
+-- GRANT SELECT ON `web\_pre`.* TO '<PRE_UC019_WRITER>'@'<host>';
+-- GRANT UPDATE (`VALID_DESC`, `TIPUS_DESC`, `A_PAGAR`, `USOC_PAYMENT_MODEL`, `ENTITAT`) ON `web_pre`.`inscripcions` TO '<PRE_UC019_WRITER>'@'<host>';
+-- GRANT SELECT ON `gestio`.* TO '<PROD_UC019_WRITER>'@'<host>';
+-- GRANT UPDATE (`VALID_DESC`, `TIPUS_DESC`, `A_PAGAR`, `USOC_PAYMENT_MODEL`, `ENTITAT`) ON `gestio`.`inscripcions` TO '<PROD_UC019_WRITER>'@'<host>';
+
+-- DEV; same isolation; only separate shared projection writer may UPDATE PAGAMENT.
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_PAY_WEB_READER>'@'<host>';
+-- GRANT SELECT ON `intra\_dev`.* TO '<DEV_PAY_INTRA_READER>'@'<host>';
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_UC002_WRITER>'@'<host>';
+-- GRANT UPDATE (`PAGAMENT`, `DATA PAG`, `INSC CURS`) ON `web_dev`.`inscripcions` TO '<DEV_UC002_WRITER>'@'<host>';
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_REDSYS_WRITER>'@'<host>';
+-- GRANT UPDATE (`PAGAMENT`, `DATA PAG`, `INSC CURS`, `OBSERVACIONS`) ON `web_dev`.`inscripcions` TO '<DEV_REDSYS_WRITER>'@'<host>';
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_CLAIM_WRITER>'@'<host>';
+-- GRANT UPDATE (`PAGAMENT`, `DATA PAG`, `INSC CURS`, `OBSERVACIONS`) ON `web_dev`.`inscripcions` TO '<DEV_CLAIM_WRITER>'@'<host>';
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_UC047_WRITER>'@'<host>';
+-- GRANT UPDATE (`FACTURA_RELACIONADA`, `OBSERVACIONS`) ON `web_dev`.`inscripcions` TO '<DEV_UC047_WRITER>'@'<host>';
+-- GRANT UPDATE (`OBSERVACIONS`) ON `web_dev`.`regal` TO '<DEV_UC047_WRITER>'@'<host>';
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_UC019_WRITER>'@'<host>';
+-- GRANT UPDATE (`VALID_DESC`, `TIPUS_DESC`, `A_PAGAR`, `USOC_PAYMENT_MODEL`, `ENTITAT`) ON `web_dev`.`inscripcions` TO '<DEV_UC019_WRITER>'@'<host>';
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_SHARED_PROJECTION_WRITER>'@'<host>';
+-- GRANT UPDATE (`PAGAMENT`) ON `web_dev`.`inscripcions` TO '<DEV_SHARED_PROJECTION_WRITER>'@'<host>';

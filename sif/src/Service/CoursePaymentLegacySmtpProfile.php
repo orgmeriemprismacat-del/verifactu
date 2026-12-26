@@ -45,7 +45,7 @@ final class CoursePaymentLegacySmtpProfile
      *
      * @return array{host:string,port:int,security:string,username:string,password:string,from_email:string,from_name:string,reply_to:string}
      */
-    public function resolve(\PDO $web, string $environment, bool $giftDeniedProduction = false, bool $giftReceiptProduction = false, bool $giftOtpProduction = false): array
+    public function resolve(\PDO $web, string $environment, bool $giftDeniedProduction = false, bool $giftReceiptProduction = false, bool $giftOtpProduction = false, ?string $transitionalScope = null): array
     {
         $expectedDatabase = ['development' => 'web_dev', 'preproduction' => 'web_pre'][$environment] ?? null;
         $expectedDatabases = $expectedDatabase === null ? [] : [$expectedDatabase];
@@ -57,8 +57,13 @@ final class CoursePaymentLegacySmtpProfile
             && getenv('SIF_ENV') === 'production' && PrivatePaymentNotificationWorker::giftSmtpReady()) {
             $expectedDatabases = ['gestio'];
         } elseif (!$giftOtpProduction && $giftDeniedProduction && !$giftReceiptProduction && $environment === 'production'
-            && getenv('SIF_ENV') === 'production' && RedsysDeniedPaymentNoticePolicy::smtpAllowed()) {
+            && getenv('SIF_ENV') === 'production' && RedsysDeniedPaymentNoticePolicy::giftSmtpAllowed()) {
             $expectedDatabases = RedsysDeniedPaymentNoticePolicy::webDatabases();
+        }
+        if ($environment === 'production' && !$giftOtpProduction && !$giftReceiptProduction && !$giftDeniedProduction
+            && in_array($transitionalScope, ['MANUAL','RECEIPT','LEGACY_COURSE','DENIED'], true)
+            && TransitionalCronEnvironment::productionMailReady($transitionalScope)) {
+            $expectedDatabases = ['gestio'];
         }
         if ($expectedDatabases === []
             || $web->inTransaction()

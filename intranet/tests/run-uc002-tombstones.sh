@@ -5,7 +5,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 for name in \
   guardarDadesPagament_ConsultaInformacio.php \
   guardarEnviarDadesPagament_ConsultaInformacio.php; do
-  file="$root/ajax/alumnes/$name"
+  file="$root/app/ajax/alumnes/$name"
   php -l "$file" >/dev/null
   for method in GET POST; do
     php -r '

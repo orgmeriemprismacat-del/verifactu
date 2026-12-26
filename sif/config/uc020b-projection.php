@@ -6,8 +6,9 @@ declare(strict_types=1);
 // This does not configure or approve any documentary entitlement, price,
 // new retention rule or all-channel payment fence. Manual review does not
 // require student reacceptance (decision -03).
-if (getenv('SIF_ENV') !== 'development'
-    || getenv('SIF_UC020B_PROJECTION_DEV_ENABLED') !== '1') {
+if (!(getenv('SIF_ENV')==='development' && getenv('SIF_UC020B_PROJECTION_DEV_ENABLED')==='1')
+    && !(\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('DISCOUNT')
+        && \Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('DISCOUNT_PROJECTION'))) {
     throw new RuntimeException('UC020b projection endpoint disabled.', 503);
 }
 $readJson = static function (string $key, bool $list = false): array {
@@ -30,7 +31,9 @@ $webDsn = getenv('SIF_UC020B_PROJECTION_WEB_WRITE_DSN');
 $webUser = getenv('SIF_UC020B_PROJECTION_WEB_WRITE_USER');
 $webPassword = getenv('SIF_UC020B_PROJECTION_WEB_WRITE_PASSWORD');
 if (!is_string($webDsn) || !str_starts_with($webDsn, 'mysql:')
-    || !preg_match('/(?:^|;)dbname=web_dev(?:;|$)/D', substr($webDsn,6))
+    || !preg_match('/(?:^|;)dbname='.preg_quote(\Prisma\Sif\Service\TransitionalBusinessRuntime::schema('web'),'/').'(?:;|$)/D', substr($webDsn,6))
+    || (getenv('SIF_ENV')!=='development' && (substr_count(strtolower($webDsn),'dbname=')!==1
+        || $webUser===getenv('SIF_LEGACY_DB_USER') || $webPassword===getenv('SIF_LEGACY_DB_PASSWORD') || $webPassword===''))
     || !is_string($webUser) || $webUser === ''
     || !is_string($webPassword)) {
     throw new RuntimeException('UC020b WEB-DEV writer connection missing.',503);

@@ -15,13 +15,17 @@ try {
     $config = require $root . '/config/sif.php';
     require_once $root . '/src/Service/PostPaymentCronResultRecorder.php';
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
-    if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
-        || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
-        throw new \RuntimeException('DEV_ONLY');
-    }
-    if (getenv('SIF_POSTPAYMENT_PDF_DEV_ENABLED') !== '1') {
-        $recorder::blocked($root, 'PDF', 'PDF_DEV_DISABLED');
+    require_once $root . '/src/autoload.php';
+    $policy = \Prisma\Sif\Service\TransitionalCronEnvironment::class;
+    $env = $policy::environment($config);
+    $flag = $env === 'production' ? 'SIF_POSTPAYMENT_PDF_PROD_ENABLED' : 'SIF_POSTPAYMENT_PDF_DEV_ENABLED';
+    if (getenv($flag) !== '1') {
+        $recorder::blocked($root, 'PDF', $env === 'production' ? 'PDF_PROD_DISABLED' : 'PDF_DEV_DISABLED');
         exit(0);
+    }
+    if ($env !== 'development') {
+        if ($env === 'production') $policy::assertTransitional($config);
+        $policy::assertDatabases($config);
     }
     $worker = $root . '/scripts/run-document-worker-batch.php';
     if (!is_file($worker) || !is_readable($worker)) {

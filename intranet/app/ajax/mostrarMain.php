@@ -8,6 +8,91 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
 $root = dirname(__DIR__, 2);
+// UC004 has its own read-only view. Do not load UC001 or the legacy monolith
+// for this route, even when the response is an error.
+if (($_GET['url'] ?? null) === '/alumnes/genera-factura-abans-pagar/') {
+    $stage = 'METHOD';
+    $level = ob_get_level();
+    ob_start();
+    try {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+            header('Allow: GET');
+            throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
+        }
+        $stage = 'ROUTE';
+        if (array_keys($_GET) !== ['url']) throw new RuntimeException('INVALID_ROUTE', 422);
+        $stage = 'DEV_GATE';
+        require_once dirname(__DIR__) . '/SifInvoiceBeforePaymentAccess.php';
+        if (!SifInvoiceBeforePaymentAccess::devEnabled()) throw new RuntimeException('UC004_DEV_FLAG_OFF', 503);
+        $stage = 'ORIGIN';
+        require_once dirname(__DIR__) . '/LegacyInvoiceMutationAuthorization.php';
+        LegacyInvoiceMutationAuthorization::assertSameOrigin();
+        $stage = 'SESSION';
+        require dirname(__DIR__) . '/inc/comprovarSessio.php';
+        if (!($configOk ?? false) || session_status() !== PHP_SESSION_ACTIVE) {
+            // The session bootstrap records a controlled stage and distinguishes
+            // an unavailable backend from a genuinely absent/invalid session.
+            if (isset($intraSessionStage) && is_string($intraSessionStage)
+                && preg_match('/^SESSION_[A-Z_]{1,48}$/D', $intraSessionStage) === 1) {
+                $stage = $intraSessionStage;
+            }
+            $sessionStatus = ($intraSessionFailureStatus ?? 401) === 503 ? 503 : 401;
+            throw new RuntimeException('SESSION_REQUIRED', $sessionStatus,
+                ($intraSessionError ?? null) instanceof Throwable ? $intraSessionError : null);
+        }
+        $stage = 'ACL_READ';
+        SifInvoiceBeforePaymentAccess::devUser();
+        session_write_close();
+        // comprovarSessio.php executes in this scope and assigns $root to app/.
+        // Resolve paths against this file, never against a mutable include variable.
+        $stage = 'RENDER_INCLUDE';
+        $viewFile = dirname(__DIR__) . '/Uc004InvoiceBeforePaymentPageView.php';
+        if (!is_file($viewFile) || !is_readable($viewFile)) {
+            throw new RuntimeException('UC004_VIEW_FILE_UNAVAILABLE', 503);
+        }
+        require_once $viewFile;
+        $stage = 'RENDER_CLASS';
+        if (!class_exists(Uc004InvoiceBeforePaymentPageView::class, false)) {
+            throw new RuntimeException('UC004_VIEW_CLASS_UNAVAILABLE', 503);
+        }
+        $stage = 'RENDER';
+        $html = Uc004InvoiceBeforePaymentPageView::render();
+        while (ob_get_level() > $level) ob_end_clean();
+        header('Content-Type: text/html; charset=utf-8');
+        echo $html;
+    } catch (Throwable $error) {
+        while (ob_get_level() > $level) ob_end_clean();
+        $code = (int) $error->getCode();
+        $status = in_array($code, [401, 403, 405, 422, 503], true) ? $code : 503;
+        $reference = bin2hex(random_bytes(8));
+        $cause = $error->getPrevious() ?? $error;
+        // Never log arbitrary messages, stacks, credentials, DNI, URLs or SQL.
+        $kind = $cause instanceof ParseError ? 'PHP_PARSE_ERROR'
+            : ($cause instanceof Error ? 'PHP_ERROR'
+                : ($cause instanceof mysqli_sql_exception ? 'DB_ERROR' : 'EXCEPTION'));
+        $reason = in_array($cause->getMessage(), [
+            'UC004_DEV_FLAG_OFF', 'SESSION_REQUIRED', 'METHOD_NOT_ALLOWED', 'INVALID_ROUTE',
+            'UC004_VIEW_FILE_UNAVAILABLE', 'UC004_VIEW_CLASS_UNAVAILABLE',
+            'INTRA_LEGACY_DB_CREDENTIALS_NOT_SEPARATE', 'INTRA_LEGACY_DB_INCOMPLETE',
+            'INTRA_LEGACY_DB_INVALID', 'INTRA_LEGACY_DB_ENVIRONMENT',
+            'INTRA_LEGACY_DB_PRIVATE_CONFIG_UNAVAILABLE', 'INTRA_LEGACY_DB_PRIVATE_CONFIG_INVALID',
+        ], true) ? $cause->getMessage() : 'UNSPECIFIED';
+        error_log("INTRA_UC004_INITIAL_VIEW_FAIL ref={$reference} stage={$stage} http={$status} kind={$kind} reason={$reason}");
+        http_response_code($status);
+        header('Content-Type: text/html; charset=utf-8');
+        header('X-UC004-Reference: ' . $reference);
+        // Preserve the existing error notification hook when it is available.
+        try {
+            require_once dirname(__DIR__) . '/inc/missatgesError.php';
+            missatgeError($status);
+        } catch (Throwable $ignored) {
+            echo '<div role="alert">No es pot carregar Generar factura abans de pagar.</div>';
+        }
+        echo '<p class="text-centrat">Referència: ' . $reference . '</p>';
+    }
+    exit;
+}
+
 require_once $root . '/app/Uc001ReadChannelGate.php';
 require_once $root . '/app/Uc001InvoicePageView.php';
 require_once $root . '/app/SifInvoiceReadContext.php';
@@ -65,8 +150,10 @@ try {
         $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
         LegacyInvoiceReadAuthorization::assertCanView($user, '/cursos/previ-inici-cursos/estat-cursos/');
         require_once $app . '/CourseStatusPreviewBridge.php';
+        require_once $app . '/CourseStatusExecutionBridge.php';
+        $confirmationAuthorized = CourseStatusExecutionBridge::canRender($user);
         $previewCsrf = null;
-        if (CourseStatusPreviewBridge::available()) {
+        if ($confirmationAuthorized || CourseStatusPreviewBridge::available()) {
             require_once $app . '/IntranetMutationCsrf.php';
             $previewCsrf = IntranetMutationCsrf::token('course_state');
         }
@@ -77,7 +164,7 @@ try {
         }
         require_once $app . '/Intranet.php';
         header('Content-Type: text/html; charset=utf-8');
-        echo Intranet::mostrarEstatCursosDev($previewCsrf);
+        echo Intranet::mostrarEstatCursosDev($previewCsrf, $confirmationAuthorized);
         exit;
     }
     Uc001ReadChannelGate::assertReady('SIF_UC001_INVOICE_PAGE_ENABLED');

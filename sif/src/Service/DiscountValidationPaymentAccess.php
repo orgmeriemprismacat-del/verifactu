@@ -16,8 +16,14 @@ final class DiscountValidationPaymentAccess
     public function createForNotice(\PDO $sif,\PDO $web,int $id,bool $legacyDocumentaryNotice=false,bool $bookmarkableDocumentaryMail=false):array
     {
         if($sif->inTransaction()||$web->inTransaction())throw SifException::conflict('Discount payment access owns its read transaction.');
-        if($id<1||$id>2147483647||!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true))
+        if($id<1||$id>2147483647||!(in_array(getenv('SIF_ENV'), ['development','preproduction'],true)
+            || (TransitionalBusinessRuntime::enabled('DISCOUNT_PAYMENT')
+                && (TransitionalBusinessRuntime::enabled('DISCOUNT') || TransitionalBusinessRuntime::enabled('NOVICE')))))
             throw SifException::unavailable('Discount payment access is available only on configured DEV.');
+        if(getenv('SIF_ENV')==='production'){
+            TransitionalBusinessRuntime::assertDatabase($sif,'sif');
+            TransitionalBusinessRuntime::assertDatabase($web,'web');
+        }
         $rows=self::rows($web,'SELECT * FROM inscripcions WHERE ID=? LIMIT 2',[$id]);
         if(count($rows)!==1)throw SifException::conflict('Discount payment enrollment missing or ambiguous.');
         $row=$rows[0];$payer=filter_var($row['IDPAG']??null,FILTER_VALIDATE_INT);
@@ -90,6 +96,9 @@ final class DiscountValidationPaymentAccess
             $url=\PrismaPayUrls::url('/pagament/#'.\CourseCheckoutToken::issue($payer,$id));
             $ttl=1800;
         }
+        if(getenv('SIF_ENV')==='production' && (!is_string($url)
+            || !str_starts_with($url,'https://'.TransitionalBusinessRuntime::schema('pay').'/pagament/')))
+            throw SifException::conflict('Payment handoff target mismatch');
         return ['access'=>['available'=>true,'url'=>$url,'id_insc'=>$id,'expires_in_seconds'=>$ttl,
             'purpose'=>'ENROLLMENT_ACCESS_ONLY','payment_created'=>false,'notification_sent'=>false],'documentary'=>$documentary];
     }

@@ -25,6 +25,8 @@ final class IntranetDevAccess
                 self::BASE_PATH . 'notificacions', self::BASE_PATH . 'notificacions/'],
             'setup' => [self::BASE_PATH . 'preparar-acces-dev.php'],
             'avatar' => [self::BASE_PATH . 'foto-perfil.php'],
+            'pending-refunds' => ['/gestio/devolucions/', '/gestio/devolucions',
+                '/facturacio/gestio-devolucions/', '/facturacio/gestio-devolucions'],
             default => [],
         };
         if (!is_string($path) || !in_array($path, $allowed, true)) {
@@ -82,7 +84,10 @@ final class IntranetDevAccess
         // Do not hash executable files or assets on every DEV HTTP request:
         // legitimate FTPS deployments would otherwise lock out the operator.
         // Keep the 48-file integrity audit CLI-only and advisory.
-        if (!IntranetRuntimeEnvironment::load() || getenv('SIF_ENV') !== 'development'
+        if (!IntranetRuntimeEnvironment::load()) {
+            throw new RuntimeException('INTRA_RUNTIME_PRIVATE_FILE_MISSING', 503);
+        }
+        if (getenv('SIF_ENV') !== 'development'
             || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) throw new RuntimeException('DEV_ACCESS_ENVIRONMENT_NOT_PREPARED');
         if (!IntranetDevAllowedAccount::validSecondaryConfig($scope)) {
             throw new RuntimeException('DEV_ACCESS_SECONDARY_IDENTITY_INVALID');
@@ -90,9 +95,28 @@ final class IntranetDevAccess
         return $scope;
     }
 
+    // PHP's files handler resolves relative paths against the current directory.
+    // The public login and private legacy gateways must use the same directory.
+    private static function pinSessionStorage(): void
+    {
+        if (ini_get('session.save_handler') !== 'files') return;
+        $configured = (string) ini_get('session.save_path');
+        $separator = strrpos($configured, ';');
+        $prefix = $separator === false ? '' : substr($configured, 0, $separator + 1);
+        $path = $separator === false ? $configured : substr($configured, $separator + 1);
+        if ($path === '' || str_starts_with($path, '/')) return;
+        $absolute = realpath(dirname(__DIR__) . '/public/' . $path);
+        if ($absolute === false || !is_dir($absolute)
+            || ini_set('session.save_path', $prefix . $absolute) === false
+            || ini_get('session.save_path') !== $prefix . $absolute) {
+            throw new RuntimeException('DEV_ACCESS_SESSION_STORAGE_UNAVAILABLE');
+        }
+    }
+
     private static function session(): void
     {
         if (session_status() !== PHP_SESSION_NONE) throw new RuntimeException('DEV_ACCESS_SESSION_ALREADY_STARTED');
+        self::pinSessionStorage();
         ini_set('session.use_strict_mode', '1');ini_set('session.use_only_cookies', '1');
         session_name('PRISMA_INTRA_DEV_SESSION');
         session_set_cookie_params(['lifetime' => 0, 'path' => self::BASE_PATH, 'secure' => true, 'httponly' => true, 'samesite' => 'Strict']);
@@ -119,12 +143,118 @@ final class IntranetDevAccess
         }
     }
 
+    /**
+     * The same current-identity authority for all DEV browser routes. The login's
+     * session is never recreated from an HTTP identity or a role supplied by the
+     * browser. An expired, absent, malformed or revoked principal fails closed.
+     * The only credential verifier remains the reviewed common bootstrap.
+     */
+    private static function currentIdentity(array $scope, string &$stage, int &$status): ?array
+    {
+        $status = 401;
+        $stage = 'SESSION_INACTIVE';
+        if (session_status() !== PHP_SESSION_ACTIVE || session_name() !== 'PRISMA_INTRA_DEV_SESSION') return null;
+        $stage = 'SESSION_PRINCIPAL_MISSING';
+        if (!isset($_SESSION['usuari'])) return null;
+        $stage = 'SESSION_TIMESTAMP';
+        $seen = $_SESSION['dev_seen_at'] ?? null;
+        if (!is_int($seen) || $seen <= 0 || $seen > time()) return null;
+        $stage = 'SESSION_EXPIRED';
+        if (time() - $seen > 1800) return null;
+        $stage = 'SESSION_PRINCIPAL_INVALID';
+        $name = self::sessionActorName();
+        if ($name === null) return null;
+        $stage = 'SESSION_ACCOUNT_NOT_ALLOWED';
+        $expectedId = IntranetDevAllowedAccount::expectedId($scope, $name);
+        if ($expectedId === null) return null;
+
+        $stage = 'SESSION_ACCOUNT_LOOKUP';
+        $status = 503;
+        $probe = self::intra($scope);
+        try {
+            $q = $probe->prepare('SELECT ID,USUARI,NOM,COGNOMS FROM usuaris WHERE USUARI=?');
+            $q->bind_param('s', $name);
+            if (!$q->execute() || !$q->store_result()) return null;
+            $stage = 'SESSION_ACCOUNT_MISMATCH';
+            $status = 401;
+            if ($q->num_rows !== 1) return null;
+            $q->bind_result($id, $actualUsername, $firstName, $lastName);
+            if (!$q->fetch() || (int) $id !== $expectedId || $actualUsername !== $name) return null;
+            $operatorName = trim((string) $firstName . ' ' . (string) $lastName);
+        } finally { $probe->desconectarBD(); }
+
+        return ['username' => $name, 'operator_name' => $operatorName];
+    }
+
+    /** Called only by the common bootstrap, never by browser parameters. */
+    public static function prepareBrowserSession(string &$stage, int &$status): ?array
+    {
+        $stage = 'SESSION_SCOPE';
+        $status = 503;
+        if (!in_array($_SERVER['HTTP_HOST'] ?? '', ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'], true)
+            || (!in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on','1'], true)
+                && (string) ($_SERVER['SERVER_PORT'] ?? '') !== '443')) {
+            $status = 401;
+            return null;
+        }
+        $scope = self::scope();
+        $stage = 'SESSION_START';
+        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+        if (session_status() === PHP_SESSION_NONE) self::session();
+        return self::currentIdentity($scope, $stage, $status);
+    }
+
+    /** Home and FAC044 consume exactly the same bootstrap as other pages. */
+    private static function currentSession(array $scope, string &$stage, int &$status, ?Throwable &$bootstrapError): ?array
+    {
+        $stage = 'SESSION_BOOTSTRAP';
+        $configOk = false;
+        $level = ob_get_level();
+        ob_start();
+        try {
+            require __DIR__ . '/inc/comprovarSessio.php';
+        } finally {
+            while (ob_get_level() > $level) ob_end_clean();
+        }
+        if (!$configOk) {
+            $stage = $intraSessionStage ?? 'SESSION_BOOTSTRAP';
+            $status = ($intraSessionFailureStatus ?? 401) === 503 ? 503 : 401;
+            $bootstrapError = $intraSessionError ?? null;
+            return null;
+        }
+        $stage = 'SESSION_ACTOR';
+        require_once __DIR__ . '/SifAuthenticatedActor.php';
+        $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
+        $status = 200;
+        return ['user' => $user, 'operator_name' => $intraSessionDevIdentity['operator_name']];
+    }
+
+    /** FAC044 uses the identical private scope, cookie and current-session
+     * validation as the DEV home. Business ACL/CSRF are checked by the caller. */
+    public static function authenticatePendingRefundPage(string &$stage, ?Throwable &$bootstrapError): array
+    {
+        $stage = 'SESSION_SCOPE';
+        self::assertDevLocation('pending-refunds');
+        if (!in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on','1'], true)
+            && (string) ($_SERVER['SERVER_PORT'] ?? '') !== '443') {
+            throw new RuntimeException('DEV_ACCESS_HTTPS_REQUIRED', 403);
+        }
+        $scope = self::scope();
+        $stage = 'SESSION_START';
+        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+        self::session();
+        $status = 401;
+        $authenticated = self::currentSession($scope, $stage, $status, $bootstrapError);
+        if ($authenticated === null) throw new RuntimeException('Session required', $status);
+        return $authenticated;
+    }
+
     private static function csrfField(): string
     {
         return '<input type="hidden" name="csrf" value="' . self::escape($_SESSION['dev_csrf']) . '">';
     }
     private static function escape(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false, ?array $discountPage = null, bool $notificationPage = false, bool $studentCountPage = false, bool $duplicatesPage = false, bool $courseOutcomePage = false, bool $educationReports = false, bool $courseStatusPage = false, bool $courseDetailPage = false, bool $manualInvoicePage = false, bool $defaulters = false): never
+    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false, ?array $discountPage = null, bool $notificationPage = false, bool $studentCountPage = false, bool $duplicatesPage = false, bool $courseOutcomePage = false, bool $educationReports = false, bool $courseStatusPage = false, bool $courseDetailPage = false, bool $manualInvoicePage = false, bool $defaulters = false, bool $tpvAnalyzer = false, bool $uc004Page = false, bool $pendingRefundPage = false): never
     {
         header('Content-Type: text/html; charset=utf-8');
         $cssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-dev-access.css'), 0, 12);
@@ -156,7 +286,7 @@ final class IntranetDevAccess
         $paymentJsVersion = $paymentLinkAdmin
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/sif-payment-link-admin.js'), 0, 12) : '';
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . ($defaulters ? 'Control de morosos | Intranet DEV' : ($manualInvoicePage ? 'Crear factura manual | Intranet DEV' : (($courseDetailPage ? 'Consulta del curs | Intranet DEV' : ($courseStatusPage ? 'Estat dels cursos | Intranet DEV' : '')) . (($courseStatusPage || $courseDetailPage) ? '' : ($courseOutcomePage ? 'Curs superat / no superat | Intranet DEV' : ($duplicatesPage ? 'Duplicats | Intranet DEV' : ($studentCountPage ? 'Nombre d’alumnes | Intranet DEV' : ($notificationPage ? 'Notificacions | Intranet DEV' : ($paymentLinkAdmin ? 'Anul·lar enllaç de pagament | Intranet DEV' : ($discountPage !== null ? (!empty($discountPage['history']) ? 'Històric de validació de descomptes | Intranet DEV' : (($discountPage['layout'] ?? '') === 'alternative' ? 'Validar descomptes · alternativa | Intranet DEV' : 'Validar descomptes | Intranet DEV')) : ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? ($educationReports ? 'Informes Educació | Intranet DEV' : 'Inici | Intranet DEV') : 'Accés | Intranet DEV')))) )))))))) . '</title>'
+            . '<title>' . ($pendingRefundPage ? 'Gestió de devolucions | Intranet DEV' : ($uc004Page ? 'Generar factura abans de pagar | Intranet DEV' : ($tpvAnalyzer ? 'Analitzador TPV | Intranet DEV' : ($defaulters ? 'Control de morosos | Intranet DEV' : ($manualInvoicePage ? 'Crear factura manual | Intranet DEV' : (($courseDetailPage ? 'Consulta del curs | Intranet DEV' : ($courseStatusPage ? 'Estat dels cursos | Intranet DEV' : '')) . (($courseStatusPage || $courseDetailPage) ? '' : ($courseOutcomePage ? 'Curs superat / no superat | Intranet DEV' : ($duplicatesPage ? 'Duplicats | Intranet DEV' : ($studentCountPage ? 'Nombre d’alumnes | Intranet DEV' : ($notificationPage ? 'Notificacions | Intranet DEV' : ($paymentLinkAdmin ? 'Anul·lar enllaç de pagament | Intranet DEV' : ($discountPage !== null ? (!empty($discountPage['history']) ? 'Històric de validació de descomptes | Intranet DEV' : (($discountPage['layout'] ?? '') === 'alternative' ? 'Validar descomptes · alternativa | Intranet DEV' : 'Validar descomptes | Intranet DEV')) : ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? ($educationReports ? 'Informes Educació | Intranet DEV' : 'Inici | Intranet DEV') : 'Accés | Intranet DEV')))) )))))))))) ). '</title>'
             . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/assets/css/general.min.css?v=' . $generalCssVersion . '">'
             . '<link rel="stylesheet" href="/assets/css/general_v5.min.css"><link rel="stylesheet" href="/assets/css/inici.min.css">'
             . ($portal ? '' : '<link rel="stylesheet" href="/assets/css/access.css">')
@@ -169,7 +299,7 @@ final class IntranetDevAccess
             . (($accessManager || $paymentLinkAdmin) ? '<link rel="stylesheet" href="/css/forms.min.css?v=' . $managerFormsVersion . '">' : '')
             . ($accessManager ? '<link rel="stylesheet" href="/css/gestionar-accessos.css?v=' . $managerCssVersion . '">' : '')
             . ($notificationsEnabled ? '<link rel="stylesheet" href="/css/notificacions.css?v=' . $notificationsCssVersion . '">' : '')
-            . '<script defer src="/js/intra-dev-shell.js"></script>'
+            . '<script defer src="/js/intra-dev-shell.js?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/intra-dev-shell.js'), 0, 12) . '"></script>'
             . ($notificationsEnabled ? '<script defer src="/js/notificacions.js?v=' . $notificationsJsVersion . '"></script>' : '')
             . ($accessManager ? '<script defer src="/js/gestionar-accessos.js?v=' . $managerJsVersion . '"></script>' : '')
             . ($paymentLinkAdmin ? '<link rel="stylesheet" href="/css/sif-payment-link-admin.css?v=' . $paymentCssVersion . '">' : '')
@@ -180,14 +310,21 @@ final class IntranetDevAccess
                 . '<script defer src="/js/cursos-ultimes-tasques-fer-informes-educacio.js?v='
                 . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/cursos-ultimes-tasques-fer-informes-educacio.js'), 0, 12) . '"></script>' : '')
             . ($manualInvoicePage ? '<link rel="stylesheet" href="/css/facturacio-crear-factura-manual.css?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/facturacio-crear-factura-manual.css'), 0, 12) . '">' : '')
+            . ($uc004Page ? '<link rel="stylesheet" href="/css/alumnes-genera-factura-abans-pagar.css?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/alumnes-genera-factura-abans-pagar.css'), 0, 12) . '">' : '')
             . ($manualInvoicePage ? '<script defer src="/js/facturacio-crear-factura-manual.js?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/facturacio-crear-factura-manual.js'), 0, 12) . '"></script>' : '')
+            . ($uc004Page ? '<script defer src="/assets/vendor/jquery-3.6.1.min.js"></script>' : '')
+            . ($uc004Page ? '<script defer src="/js/alumnes-genera-factura-abans-pagar.js?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/alumnes-genera-factura-abans-pagar.js'), 0, 12) . '"></script>' : '')
             . ($discountPage !== null ? self::discountAssets($discountPage) : '')
             . ($studentCountPage ? '<link rel="stylesheet" href="/css/dades-nombre-alumnes.css"><script defer src="/js/dades-nombre-alumnes.js"></script>' : '')
-            . ($courseStatusPage ? '<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-estat-cursos.css"><script defer src="/js/cursos-previ-inici-cursos-estat-cursos.js"></script>' : '')
+            . ($courseStatusPage ? '<link rel="stylesheet" href="/css/cursos-previ-inici-cursos-estat-cursos.css?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/cursos-previ-inici-cursos-estat-cursos.css'), 0, 12) . '"><script defer src="/js/cursos-previ-inici-cursos-estat-cursos.js?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/cursos-previ-inici-cursos-estat-cursos.js'), 0, 12) . '"></script>' : '')
             . ($courseDetailPage ? '<link rel="stylesheet" href="/css/curs-mostrar-curs.css"><script defer src="/js/curs-mostrar-curs.js"></script>' : '')
             . ($courseOutcomePage ? '<link rel="stylesheet" href="/css/cursos-fi-cursos-curs-superat-no-superat.css"><script defer src="/js/cursos-fi-cursos-curs-superat-no-superat.js"></script>' : '')
             . ($defaulters ? '<link rel="stylesheet" href="/css/facturacio-control-morosos.css"><script defer src="/js/uc012-claim-batch-result.js"></script><script defer src="/js/uc012-defaulter-batch.js"></script><script defer src="/js/facturacio-control-morosos.js?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/facturacio-control-morosos.js'), 0, 12) . '"></script>' : '')
-            . '</head><body class="' . ($portal ? 'portal-page' : 'auth-page') . ' intra-theme--dev"'
+            . ($tpvAnalyzer ? '<link rel="stylesheet" href="/css/facturacio-analitzador-tpv.css?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/facturacio-analitzador-tpv.css'), 0, 12) . '">' : '')
+            . ($tpvAnalyzer ? '<script defer src="/js/facturacio-analitzador-tpv.js?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/facturacio-analitzador-tpv.js'), 0, 12) . '"></script>' : '')
+            . ($pendingRefundPage ? '<link rel="stylesheet" href="/css/gestio-devolucions.css?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/gestio-devolucions.css'), 0, 12) . '">' : '')
+            . ($pendingRefundPage ? '<script defer src="/js/gestio-devolucions.js?v=' . substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/gestio-devolucions.js'), 0, 12) . '"></script>' : '')
+            . '</head><body class="' . ($portal ? 'portal-page' : 'auth-page') . ' intra-theme--dev' . ($pendingRefundPage ? ' refund-portal' : '') . '"'
             . ($discountPage !== null
                 ? ' data-uc019-actor="' . self::escape($discountPage['actor_scope'])
                     . '" data-uc019-can-write="' . (!empty($discountPage['can_write']) ? '1' : '0') . '"'
@@ -305,6 +442,34 @@ final class IntranetDevAccess
         self::page($body, portal:true, defaulters:true);
     }
 
+    /** FAC-001: reuse the authenticated shell with an already authorized route. */
+    public static function renderTpvAnalyzerPortal(string $body): never
+    {
+        header('Cache-Control: private, no-store, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: no-referrer');
+        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        self::page($body, portal: true, tpvAnalyzer: true);
+    }
+
+    public static function renderPendingRefundPortal(string $body): never
+    {
+        header('Cache-Control: private, no-store, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: no-referrer');
+        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        self::page($body, portal: true, pendingRefundPage: true);
+    }
+
+    public static function renderUc004Portal(string $body): never
+    {
+        header('Cache-Control: private, no-store, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: same-origin');
+        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        self::page($body, portal: true, uc004Page: true);
+    }
+
     private static function discountAssets(array $page): string
     {
         $html = '';
@@ -342,11 +507,65 @@ final class IntranetDevAccess
         return $html;
     }
 
+    /** DEV login diagnostics: only fixed identifiers; never log DSNs, values or exception text. */
+    private static function connectLoginReader(InvoiceReadDatabaseConnection $reader, string $prefix): void
+    {
+        $missing = [];
+        foreach (['DSN', 'USER', 'PASSWORD'] as $suffix) {
+            $name = $prefix . '_' . $suffix;
+            $value = getenv($name);
+            if ($value === false || $value === '') $missing[] = $name;
+        }
+        if ($missing !== []) {
+            @error_log('INTRA_DEV_DATABASE_REQUIRED_KEYS_MISSING names=' . implode(',', $missing));
+            throw new RuntimeException('DEV_ACCESS_DATABASE_CONFIGURATION_INCOMPLETE', 503);
+        }
+        try {
+            $reader->connectarBD();
+        } catch (Throwable $error) {
+            $reason = match ($error->getMessage()) {
+                'Connexio de lectura no preparada per aquest entorn',
+                'DSN de lectura invalid',
+                'Opcio de connexio de lectura no admesa',
+                'Connexio de lectura fora de la frontera autoritzada' => 'CONFIGURATION_INVALID',
+                default => 'CONNECTION_FAILED',
+            };
+            @error_log('INTRA_DEV_DATABASE_' . $reason . ' prefix=' . $prefix);
+            throw new RuntimeException('DEV_ACCESS_DATABASE_' . $reason, 503, $error);
+        }
+    }
+
+    /** Map only loader-owned, fixed diagnostic codes; unknown exceptions remain redacted. */
+    private static function accessErrorCode(Throwable $error, string $stage): string
+    {
+        $message = $error->getMessage();
+        $runtimeCodes = [
+            'INTRA_RUNTIME_PRIVATE_PATH_INVALID', 'INTRA_RUNTIME_PRIVATE_FILE_MISSING',
+            'INTRA_RUNTIME_PRIVATE_FILE_UNREADABLE', 'INTRA_RUNTIME_WEBROOT_UNKNOWN',
+            'INTRA_RUNTIME_FILE_MUST_BE_PRIVATE', 'INTRA_RUNTIME_PATH_CHANGED',
+            'INTRA_RUNTIME_LOAD_UNAVAILABLE', 'INTRA_RUNTIME_KEYS_DUPLICATED',
+            'INTRA_RUNTIME_INI_INVALID', 'INTRA_RUNTIME_VALUE_INVALID',
+            'INTRA_RUNTIME_REQUIRED_KEY_MISSING', 'INTRA_RUNTIME_DEV_FILE_REQUIRED',
+            'INTRA_RUNTIME_ENVIRONMENT_CONFLICT', 'INTRA_RUNTIME_EXPORT_FAILED',
+        ];
+        if (in_array($message, $runtimeCodes, true)) {
+            @error_log('INTRA_DEV_ACCESS_FAILURE stage=' . $stage . ' code=' . $message);
+            return 'DEV_ACCESS_' . substr($message, strlen('INTRA_'));
+        }
+        if (preg_match('/^DEV_(?:ACCESS|ACCOUNT)_[A-Z0-9_]+$/D', $message) === 1) {
+            @error_log('INTRA_DEV_ACCESS_FAILURE stage=' . $stage . ' code=' . $message);
+            return $message;
+        }
+        // Never expose or log a raw Throwable message (SQL, credentials, paths).
+        @error_log('INTRA_DEV_ACCESS_FAILURE stage=' . $stage . ' code=UNCLASSIFIED');
+        return 'DEV_ACCESS_CONFIGURATION_OR_CONNECTION_FAILED';
+    }
+
     private static function webKey(): string
     {
         require_once __DIR__ . '/ConnexioWeb.php';$reader = new ConnexioWeb();
         try {
-            $reader->connectarBD();
+            self::connectLoginReader($reader, 'SIF_LEGACY_DB');
             $q = $reader->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)');
             $type = 'keyEncriptar';$q->bind_param('s', $type);$q->execute();$q->store_result();
             if ($q->num_rows !== 1) throw new RuntimeException('DEV_ACCESS_SESSION_KEY_NOT_UNIQUE');
@@ -371,7 +590,7 @@ final class IntranetDevAccess
     {
         require_once __DIR__ . '/ConnexioIntranet.php';$reader = new ConnexioIntranet();
         try {
-            $reader->connectarBD();$q = $reader->prepare('SELECT DATABASE(),@@server_uuid');$q->execute();$q->bind_result($database, $uuid);$q->fetch();
+            self::connectLoginReader($reader, 'SIF_LEGACY_INTRANET_DB');$q = $reader->prepare('SELECT DATABASE(),@@server_uuid');$q->execute();$q->bind_result($database, $uuid);$q->fetch();
             if ($database !== 'intra_dev' || $uuid !== $scope['server_uuid']) throw new RuntimeException('DEV_ACCESS_DATABASE_IDENTITY_MISMATCH');
             $reader->closeStmt();return $reader;
         } catch (Throwable $e) { $reader->desconectarBD();throw $e; }
@@ -451,29 +670,12 @@ final class IntranetDevAccess
             }
             http_response_code(401);$error = '<p class="error">No s’ha pogut iniciar la sessió amb aquestes credencials.</p>';
         }
-        $configOk = false;
-        if (isset($_SESSION['usuari']) && time() - (int) ($_SESSION['dev_seen_at'] ?? 0) <= 1800) {
-            $name = self::sessionActorName();
-            $expectedId = is_string($name)
-                ? IntranetDevAllowedAccount::expectedId($scope, $name) : null;
-            $selected = false;
-            if ($expectedId !== null) {
-                $probe = self::intra($scope);
-                try {
-                    $q = $probe->prepare('SELECT ID,USUARI FROM usuaris WHERE USUARI=?');
-                    $q->bind_param('s', $name);$q->execute();$q->store_result();
-                    if ($q->num_rows === 1) {
-                        $q->bind_result($id, $actualUsername);$q->fetch();
-                        $selected = (int) $id === $expectedId && $actualUsername === $name;
-                    }
-                } finally { $probe->desconectarBD(); }
-            }
-            // The existing bootstrap binds the exact current credential and
-            // reloads roles/menu on every request. No second RBAC authority.
-            if ($selected) require __DIR__ . '/inc/comprovarSessio.php';
-        }
-        if ($configOk) {
-            $_SESSION['dev_seen_at'] = time();$user = unserialize($_SESSION['usuari'], ['allowed_classes' => [Usuari::class, Text::class]]);
+        $stage = 'SESSION_PRINCIPAL';
+        $status = 401;
+        $bootstrapError = null;
+        $authenticated = self::currentSession($scope, $stage, $status, $bootstrapError);
+        if ($authenticated !== null) {
+            $_SESSION['dev_seen_at'] = time();$user = $authenticated['user'];
             $roles = [];$reader = self::intra($scope);
             try {
                 foreach ($user->getRols() as $id) {
@@ -498,6 +700,7 @@ final class IntranetDevAccess
     {
         header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');header('Referrer-Policy: same-origin');
         header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        $stage = 'request';
         try {
             self::assertDevLocation($setup ? 'setup' : 'login');
             if (!in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on','1'], true) && (string) ($_SERVER['SERVER_PORT'] ?? '') !== '443') self::fail('DEV_ACCESS_HTTPS_REQUIRED', 426);
@@ -509,16 +712,19 @@ final class IntranetDevAccess
                 $origin = $_SERVER['HTTP_ORIGIN'] ?? null;
                 if ($origin !== null && !in_array($origin, ['https://intranet-dev.prisma.cat','https://intranet-dev.prisma.cat:443'], true)) self::fail('DEV_ACCESS_ORIGIN_REJECTED', 403);
             }
-            $scope = self::scope();mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);self::session();
+            $stage = 'scope';
+            $scope = self::scope();
+            $stage = 'session';
+            mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);self::session();
             if ($method === 'POST') {
                 $csrf = $_POST['csrf'] ?? null;
                 if (!is_string($csrf) || !hash_equals($_SESSION['dev_csrf'], $csrf)) self::fail('DEV_ACCESS_CSRF_REQUIRED', 403);
             }
+            $stage = $setup ? 'setup' : 'login';
             if ($setup) self::setup($scope);
             self::login($scope);
         } catch (Throwable $error) {
-            $code = $error->getMessage();
-            if (preg_match('/^DEV_(?:ACCESS|ACCOUNT)_[A-Z0-9_]+$/D', $code) !== 1) $code = 'DEV_ACCESS_CONFIGURATION_OR_CONNECTION_FAILED';
+            $code = self::accessErrorCode($error, $stage);
             self::fail($code, in_array($error->getCode(), [400,403,404], true) ? $error->getCode() : 503);
         }
     }

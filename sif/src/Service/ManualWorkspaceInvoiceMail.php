@@ -13,40 +13,172 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
  * mandatory archive are durable sibling notices, keyed by immutable invoice. */
 final class ManualWorkspaceInvoiceMail
 {
+    // Legacy compile-time release remains OFF; explicit environment admission is in ManualLinkedRuntime.
     public const TERMINAL_RELEASED=false;
     public const PRIMARY='MANUAL_LINKED_INVOICE_PRIMARY';
     public const COPY='MANUAL_LINKED_INVOICE_COPY';
+    public const DIRECT_PRIMARY='UC004_DIRECT_INVOICE_PRIMARY';
+    public const DIRECT_COPY='UC004_DIRECT_INVOICE_COPY';
     public const GESTIO='gestio@prisma.cat';
     public const ARCHIVE='resguard.gestio@formacio.prisma.cat';
 
     public static function enabled():bool
-    {return self::TERMINAL_RELEASED&&getenv('SIF_ENV')==='development'&&getenv('SIF_MANUAL_LINKED_INVOICE_MAIL_ENABLED')==='1';}
+    {return (self::TERMINAL_RELEASED||ManualLinkedRuntime::writeEnabled('MAIL'))&&getenv('SIF_MANUAL_LINKED_INVOICE_MAIL_ENABLED')==='1';}
+    // Separate DEV release: do not open the manual workspace terminal.
+    public static function directEnabled():bool
+    {
+        return getenv('SIF_ENV')==='development'
+            && getenv('SIF_UC004_TRANSITIONAL_DEV_ENABLED')==='1'
+            && getenv('SIF_AEAT_ENABLED')==='0'
+            && getenv('SIF_MANUAL_LINKED_INVOICE_MAIL_ENABLED')==='1';
+    }
+
+    /** Mail consumption is distinct from authorization to issue or reserve a new invoice. */
+    public static function directDeliveryEnabled():bool
+    {
+        return getenv('SIF_ENV')==='development' ? self::directEnabled()
+            : TransitionalCronEnvironment::mailReady('MANUAL') && getenv('SIF_MANUAL_LINKED_INVOICE_MAIL_ENABLED')==='1';
+    }
+
+    public static function directDrafts(array $prepared):array
+    {
+        $p=$prepared['payload'];
+        $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura',InvoicePaymentLinkRuntime::enabled()?'v3':'v2');
+        $out=[];
+        foreach (['CONTACT','GESTIO'] as $destination) {
+            if(!isset($drafts[$destination]))continue;
+            $d=$drafts[$destination];
+            $out[$destination]=['to'=>$d['to'],'subject'=>$d['subject'],'text'=>$d['text'],'html'=>$d['html'],
+                'attachment'=>'factura.pdf','copy'=>$drafts['copy'],'fingerprint'=>$d['fingerprint']];
+        }
+        $out['NONE']=['fingerprint'=>hash('sha256','UC004_NO_MAIL|'.$prepared['fingerprint'])];
+        return $out;
+    }
+
+    public static function directSelection(array $prepared,mixed $choice):array
+    {
+        if(!is_array($choice)||array_keys($choice)!==['destination','fingerprint']
+            ||!in_array($choice['destination'],['CONTACT','GESTIO','NONE'],true)
+            ||!is_string($choice['fingerprint'])||!preg_match('/^[a-f0-9]{64}$/D',$choice['fingerprint']))
+            throw SifException::validation('Choose the invoice mail destination before issue');
+        if($choice['destination']==='NONE'){
+            if(!hash_equals(hash('sha256','UC004_NO_MAIL|'.$prepared['fingerprint']),$choice['fingerprint']))
+                throw SifException::conflict('No-mail decision preview changed');
+            return $choice;
+        }
+        if(!self::directEnabled())throw SifException::unavailable('UC004 mail delivery disabled; choose no mail to issue only');
+        $p=$prepared['payload'];
+        return self::confirmDirectSelection($p,$choice);
+    }
+
+    /** Recover previously reviewed v1 choices without changing their durable digest. */
+    private static function confirmDirectSelection(array $p,array $choice):array
+    {
+        $preview=['billing'=>$p['billing'],'lines'=>$p['lines'],'total'=>$p['totals']['total']];
+        foreach(['v3','v2','v1'] as $version){
+            $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura',$version);
+            if(hash_equals($drafts[$choice['destination']]['fingerprint']??'', $choice['fingerprint']))
+                return self::confirmSelection($preview,$choice,'Factura',$version);
+        }
+        throw SifException::conflict('Original invoice mail preview changed');
+    }
+
+    private static function directVersion(array $p,array $choice):string
+    {
+        foreach(['v3','v2','v1'] as $v){
+            $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura',$v);
+            if(hash_equals($drafts[$choice['destination']]['fingerprint']??'', $choice['fingerprint']))return $v;
+        }
+        throw SifException::conflict('Original direct invoice template not found');
+    }
+
+    /** In the issuer's transaction, after fiscal acceptance and ALTA. SMTP
+     * is never attempted here; both durable notices or neither commit. */
+    public static function reserveDirectUc004(PDO $db,array $invoice,array $confirmation,array $choice):array
+    {
+        if(!$db->inTransaction()||getenv('SIF_ENV')!=='development'
+            ||getenv('SIF_UC004_TRANSITIONAL_DEV_ENABLED')!=='1'||getenv('SIF_AEAT_ENABLED')!=='0'
+            ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+            ||!self::uuid($invoice['uuid_factura']??null))
+            throw SifException::unavailable('UC004 mail reservation outside fiscal transaction');
+        $uuid=$invoice['uuid_factura'];$mode='UC004_DIRECT';$destination=$choice['destination'];
+        $repo=new NotificationOutboxRepository(new UuidGenerator());
+        $query=$db->prepare("SELECT CHANGESET_JSON FROM sif_audit_event
+            WHERE RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=? AND ACTION='UC004_DIRECT_MAIL_DECISION'
+                AND RESULT='SUCCEEDED' AND SOURCE_CHANNEL='INTRANET' AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' LIMIT 2 FOR UPDATE");
+        $query->execute([$uuid]);$rows=$query->fetchAll(PDO::FETCH_ASSOC);
+        if(count($rows)>1)throw SifException::conflict('Ambiguous UC004 delivery decision');
+        if(($invoice['idempotency_reused']??null)===true){
+            $prior=count($rows)===1?json_decode($rows[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR):null;
+            if(!is_array($prior)||!self::sameSelection($prior['choice']??null,$choice))
+                throw SifException::conflict('Original UC004 delivery decision differs or is missing');
+            if($destination==='NONE')return ['status'=>'NOT_REQUESTED','destination'=>'NONE'];
+            $a=$repo->findByIdempotencyKey($db,'MANUAL_LINKED_MAIL|'.$uuid.'|PRIMARY');
+            $b=$repo->findByIdempotencyKey($db,'MANUAL_LINKED_MAIL|'.$uuid.'|COPY');
+            if(!$a||!$b||($a['UUID_NOTIFICATION']??null)!==($prior['primary']??null)
+                ||($b['UUID_NOTIFICATION']??null)!==($prior['copy']??null)
+                ||($a['TEMPLATE_CODE']??null)!==self::DIRECT_PRIMARY||($b['TEMPLATE_CODE']??null)!==self::DIRECT_COPY)
+                throw SifException::conflict('Original UC004 delivery reservation missing');
+            return ['status'=>'QUEUED','destination'=>$destination,'primary_status'=>$a['STATUS'],'copy_status'=>$b['STATUS']];
+        }
+        if($rows!==[])throw SifException::conflict('Existing UC004 mail decision');
+        $primary=null;$copy=null;
+        if($destination!=='NONE'){
+            if(!self::directEnabled())throw SifException::unavailable('UC004 mail delivery disabled');
+            $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$uuid);
+            $payload=$f['payload'];
+            $verified=self::confirmDirectSelection($payload,['destination'=>$destination,'fingerprint'=>$choice['fingerprint']]);
+            if(!self::sameSelection($verified,$choice))throw SifException::conflict('UC004 frozen mail preview changed');
+            $version=self::directVersion($payload,$choice);
+            $primary=$repo->enqueue($db,self::identity($f,self::render($f,$destination,$version),$destination,$uuid,$mode,$version));
+            $copy=$repo->enqueue($db,self::identity($f,self::render($f,'COPY',$version),'COPY',$uuid,$mode,$version));
+            if(($primary['idempotency_reused']??null)!==false||($copy['idempotency_reused']??null)!==false)
+                throw SifException::conflict('Existing fiscal delivery reservation');
+        }
+        $base=['request_id'=>$confirmation['request_id'],'correlation_id'=>$uuid,'result'=>'SUCCEEDED',
+            'resource_type'=>'FACTURA','resource_id'=>$uuid,'source_environment'=>ManualLinkedRuntime::auditEnvironment(),
+            'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$confirmation['actor_id']];
+        $evidence=['mode'=>$mode,'destination'=>$destination,'choice'=>$choice,
+            'primary'=>$primary['uuid_notification']??null,'copy'=>$copy['uuid_notification']??null];
+        $audit=new SifAuditEventRepository();
+        $audit->append($db,$base+['action'=>'UC004_DIRECT_MAIL_DECISION','reason_code'=>'EXPLICIT_PREVIEW','changeset'=>$evidence]);
+        if($destination!=='NONE'){
+            $audit->append($db,$base+['action'=>'MANUAL_LINKED_INVOICE_MAIL','reason_code'=>'PRIMARY_AND_ARCHIVE','changeset'=>$evidence]);
+        }
+        return $destination==='NONE'?['status'=>'NOT_REQUESTED','destination'=>'NONE']:
+            ['status'=>'QUEUED','destination'=>$destination,'primary_status'=>'PENDING','copy_status'=>'PENDING'];
+    }
+
     private static function uuid(mixed $v):bool
     {return is_string($v)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$v)===1;}
     private static function authorize(PDO $db,array $cfg,array $actor,string $mode,string $command,string $invoice):void
     {
-        if(($cfg['env']??null)!=='development'||getenv('SIF_ENV')!=='development'
-            ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'||!self::uuid($command)||!self::uuid($invoice))
+        if(!((($cfg['env']??null)==='development'&&getenv('SIF_ENV')==='development')||ManualLinkedRuntime::active())
+            ||$db->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('sif')||!self::uuid($command)||!self::uuid($invoice))
             throw SifException::unavailable('Manual linked invoice mail requires DEV identity');
         (new InternalInvoiceIssueScopeResolver((array)($cfg['invoice_issue']['write_roles']??[])))->resolve($actor);
         if($mode==='RECTIFICATION'){
             (new InternalRectificationScopeResolver((array)($cfg['rectification']['write_roles']??[])))->resolve($actor);
             $q=$db->prepare("SELECT UUID_EVENT FROM sif_audit_event
                 WHERE ACTION='RECTIFICATION_CONFIRM' AND RESULT IN ('SUCCEEDED','REUSED') AND RESOURCE_TYPE='FACTURA'
-                AND RESOURCE_ID=? AND BINARY ACTOR_ID=BINARY ? AND SOURCE_ENVIRONMENT='DEVELOPMENT'
+                AND RESOURCE_ID=? AND BINARY ACTOR_ID=BINARY ? AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."'
                 AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.classification.decision_event_uuid'))=? LIMIT 1");
             $q->execute([$invoice,$actor['actor_id'],$command]);
             if($q->fetchColumn()===false)throw SifException::forbidden('Rectification command result not verified');
             return;
         }
         if($mode==='UC004')$r=(new ManualWorkspaceUc004Command())->status($db,$cfg,$actor,$command);
+        elseif($mode==='HISTORICAL_FISCAL')$r=(new ManualWorkspaceHistoricalFiscalCommand())->status($db,$cfg,$actor,$command);
         elseif($mode==='SHARED_FISCAL')$r=(new ManualWorkspaceSharedFiscalCommand())->status($db,$cfg,$actor,$command);
         elseif($mode==='UC023')$r=(new ManualWorkspaceUc023Command())->status($db,$cfg,$actor,$command);
-        elseif($mode==='COLLECTION'){
+        elseif($mode==='SPECIALIST'){
+            $r=(new ManualWorkspaceSpecialistCommand())->status($db,$cfg,$actor,$command);
+            if(($r['operation']??null)!=='ISSUE')throw SifException::forbidden('Specialist payment does not authorize fiscal mail');
+        }elseif($mode==='COLLECTION'){
             $r=(new ManualLinkedCollectionCommand())->status($db,$cfg,$actor,$command);
             if(($r['status']??null)==='OUTCOME_UNCERTAIN')$r=(new ManualWorkspaceSharedCollection())->status($db,$cfg,$actor,$command);
         }else throw SifException::validation('Unsupported original invoice delivery owner');
-        $expected=match($mode){'UC004'=>'UC004_COMMITTED','UC023'=>'UC023_COMMITTED','SHARED_FISCAL'=>'SHARED_FISCAL_COMMITTED',default=>'COLLECTION_COMMITTED'};
+        $expected=match($mode){'UC004'=>'UC004_COMMITTED','UC023'=>'UC023_COMMITTED','SHARED_FISCAL'=>'SHARED_FISCAL_COMMITTED','HISTORICAL_FISCAL'=>'HISTORICAL_FISCAL_COMMITTED','SPECIALIST'=>'SPECIALIST_COMMITTED',default=>'COLLECTION_COMMITTED'};
         if(($r['status']??null)!==$expected||($r['command_id']??null)!==$command
             ||($r['can_repeat']??null)!==false
             ||(!(($r['uuid_factura']??null)===$invoice)&&!in_array($invoice,array_column($r['invoices']??[],'uuid_factura'),true)))
@@ -54,7 +186,7 @@ final class ManualWorkspaceInvoiceMail
     }
 
     /** Same exact template for preview and SMTP; no payment fact asserted. */
-    public static function render(array $frozen,string $destination):array
+    public static function render(array $frozen,string $destination,string $version='v1'):array
     {
         $invoice=$frozen['invoice'];$payload=$frozen['payload'];
         if(($invoice['invoice_status']??null)!=='ISSUED'||!self::uuid($invoice['uuid_factura']??null)
@@ -62,7 +194,7 @@ final class ManualWorkspaceInvoiceMail
             ||!is_string($frozen['record']['hash']??null)||!preg_match('/^[a-f0-9]{64}$/D',$frozen['record']['hash']))
             throw SifException::conflict('Immutable issued invoice is required');
         $type=str_starts_with((string)$invoice['type'],'R')?'Factura rectificativa':'Factura';
-        return self::compose($payload,$type,$invoice['num_visible'],$destination);
+        return self::compose($payload,$type,$invoice['num_visible'],$destination,$version);
     }
 
     /** Dates are descriptive, not the fiscal operation date. Freeze only
@@ -98,14 +230,14 @@ final class ManualWorkspaceInvoiceMail
 
     /** Preview the same template before a fiscal number exists. No notice
      * is reserved and no invented number can be sent by this method. */
-    public static function draftPreviews(array $billing,array $lines,string $total,string $type='Factura'):array
+    public static function draftPreviews(array $billing,array $lines,string $total,string $type='Factura',string $version='v1'):array
     {
         if(!in_array($type,['Factura','Factura rectificativa'],true))throw SifException::validation('Invalid draft mail type');
         $p=['billing'=>$billing,'lines'=>$lines,'totals'=>['total'=>$total]];
-        $gestio=self::compose($p,$type,'Pendent d’emissió','GESTIO');
+        $gestio=self::compose($p,$type,'Pendent d’emissió','GESTIO',$version);
         $out=['GESTIO'=>$gestio+['fingerprint'=>self::messageHash($gestio)],'copy'=>self::ARCHIVE];
         if($gestio['contact_available']){
-            $contact=self::compose($p,$type,'Pendent d’emissió','CONTACT');
+            $contact=self::compose($p,$type,'Pendent d’emissió','CONTACT',$version);
             $out['CONTACT']=$contact+['fingerprint'=>self::messageHash($contact)];
         }
         return $out;
@@ -113,13 +245,13 @@ final class ManualWorkspaceInvoiceMail
 
     /** Match the exact previously displayed template (including recipient and
      * dates). Only a destination enum and digest cross the browser boundary. */
-    public static function confirmSelection(array $preview,mixed $choice,string $type='Factura'):array
+    public static function confirmSelection(array $preview,mixed $choice,string $type='Factura',string $version='v1'):array
     {
         if(!is_array($choice)||array_keys($choice)!==['destination','fingerprint']
             ||!in_array($choice['destination'],['GESTIO','CONTACT'],true)
             ||!is_string($choice['fingerprint'])||!preg_match('/^[a-f0-9]{64}$/D',$choice['fingerprint']))
             throw SifException::validation('Choose the invoice mail destination before issue');
-        $drafts=self::draftPreviews($preview['billing'],self::previewLines($preview['lines'],$preview['product']??[]),$preview['total'],$type);
+        $drafts=self::draftPreviews($preview['billing'],self::previewLines($preview['lines'],$preview['product']??[]),$preview['total'],$type,$version);
         $selected=$drafts[$choice['destination']]??null;
         if(!is_array($selected)||!hash_equals($selected['fingerprint'],$choice['fingerprint']))
             throw SifException::conflict('Original invoice mail preview changed');
@@ -154,7 +286,7 @@ final class ManualWorkspaceInvoiceMail
             if(!self::uuid($invoice))throw SifException::validation('Missing rectification delivery invoice');
             $q=$db->prepare("SELECT CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=?
                 AND BINARY ACTOR_ID=BINARY ? AND ACTION='RECTIFICATION_CONFIRM' AND RESULT IN ('SUCCEEDED','REUSED')
-                AND SOURCE_ENVIRONMENT='DEVELOPMENT'
+                AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."'
                 AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.classification.decision_event_uuid'))=? ORDER BY ID LIMIT 101".($locked?' FOR UPDATE':''));
             $q->execute([$invoice,$actor['actor_id'],$command]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
             if(count($rows)>100)throw SifException::conflict('Rectification delivery history requires review');
@@ -168,11 +300,11 @@ final class ManualWorkspaceInvoiceMail
             }
             return $choice;
         }
-        if(!in_array($mode,['UC004','UC023','SHARED_FISCAL'],true))return null;
-        $type=$mode==='SHARED_FISCAL'?'MANUAL_SHARED_FISCAL_COMMAND':$mode.'_WORKSPACE_COMMAND';
+        if(!in_array($mode,['UC004','UC023','SHARED_FISCAL','HISTORICAL_FISCAL','SPECIALIST'],true))return null;
+        $type=match($mode){'SHARED_FISCAL'=>'MANUAL_SHARED_FISCAL_COMMAND','HISTORICAL_FISCAL'=>ManualWorkspaceHistoricalFiscalCommand::RESOURCE,'SPECIALIST'=>ManualWorkspaceSpecialistCommand::RESOURCE,default=>$mode.'_WORKSPACE_COMMAND'};
         $q=$db->prepare("SELECT CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND REQUEST_ID=?
             AND BINARY ACTOR_ID=BINARY ? AND ACTION='DISPATCH' AND RESULT='REQUESTED'
-            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' LIMIT 2".($locked?' FOR UPDATE':''));
+            AND SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND SOURCE_CHANNEL='INTRANET' LIMIT 2".($locked?' FOR UPDATE':''));
         if(!$q||!$q->execute([$type,$command,$command,$actor['actor_id']]))
             throw SifException::unavailable('Original mail preference cannot be read');
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
@@ -211,7 +343,7 @@ final class ManualWorkspaceInvoiceMail
         }catch(\Throwable){error_log('MANUAL_LINKED_MAIL_RESERVATION_REQUIRES_RECOVERY');}
     }
 
-    private static function compose(array $payload,string $type,string $number,string $destination):array
+    private static function compose(array $payload,string $type,string $number,string $destination,string $version='v1'):array
     {
         $rawEmail=(string)($payload['billing']['email']??'');$email=strtolower(trim($rawEmail));
         $contact=!strpbrk($rawEmail,"\r\n\0")&&filter_var($email,FILTER_VALIDATE_EMAIL)!==false&&strlen($email)<=180&&!strpbrk($email,"\r\n\0")
@@ -233,14 +365,19 @@ final class ManualWorkspaceInvoiceMail
                 $text.='Dates del curs: '.$format($period[1]).' – '.$format($period[2])."\n";
             }
         }
+        if(in_array($version,['v2','v3'],true)){
+            if($type!=='Factura')throw SifException::conflict('Before-payment template requires ordinary invoice');
+            return BeforePaymentInvoiceMailTemplate::compose($payload,$number,$to,$contact,$email,$version==='v3');
+        }
+        if($version!=='v1')throw SifException::conflict('Unknown invoice mail template');
         $text.="Adjunt: factura.pdf\nPrisMa";
         $html='<p>'.nl2br(htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')).'</p>';
         return ['to'=>$to,'subject'=>$subject,'text'=>$text,'html'=>$html,'contact_available'=>$contact,'contact_email'=>$contact?$email:null];
     }
-    private static function identity(array $frozen,array $rendered,string $destination,string $command,string $mode):array
+    private static function identity(array $frozen,array $rendered,string $destination,string $command,string $mode,string $version='v1'):array
     {
         $invoice=$frozen['invoice']['uuid_factura'];$copy=$destination==='COPY';$key='MANUAL_LINKED_MAIL|'.$invoice.'|'.($copy?'COPY':'PRIMARY');
-        return ['idempotency_key'=>$key,'template_code'=>$copy?self::COPY:self::PRIMARY,'template_version'=>'v1',
+        return ['idempotency_key'=>$key,'template_code'=>$mode==='UC004_DIRECT'?($copy?self::DIRECT_COPY:self::DIRECT_PRIMARY):($copy?self::COPY:self::PRIMARY),'template_version'=>$version,
             'recipient_type'=>$copy?'GESTIO_RESGUARD':($destination==='GESTIO'?'GESTIO':'FISCAL_CONTACT'),
             'recipient_hash'=>hash('sha256',$rendered['to']),
             'payload'=>['invoice_uuid'=>$invoice,'command_id'=>$command,'mode'=>$mode,'destination'=>$destination,
@@ -283,7 +420,7 @@ final class ManualWorkspaceInvoiceMail
             if(($primary['idempotency_reused']??null)===false){
                 (new SifAuditEventRepository())->append($db,['request_id'=>$actor['request_id'],'correlation_id'=>$command,
                     'action'=>'MANUAL_LINKED_INVOICE_MAIL','result'=>'SUCCEEDED','resource_type'=>'FACTURA','resource_id'=>$invoice,
-                    'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
+                    'source_environment'=>ManualLinkedRuntime::auditEnvironment(),'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
                     'reason_code'=>'PRIMARY_AND_ARCHIVE','changeset'=>['primary'=>$primary['uuid_notification'],'copy'=>$copy['uuid_notification'],'mode'=>$mode,'destination'=>$destination]]);
             }
             if(!$db->commit())throw SifException::unavailable('Mail ACK uncertain; recheck outbox status');
@@ -295,14 +432,21 @@ final class ManualWorkspaceInvoiceMail
      * Delivery worker re-runs this after its exclusive SMTP claim. */
     public function prepare(PDO $db,array $row,string $root):array
     {
-        if(!self::enabled()||!in_array($row['TEMPLATE_CODE']??null,[self::PRIMARY,self::COPY],true)
-            ||($row['TEMPLATE_VERSION']??null)!=='v1'||!in_array($row['STATUS']??null,['PENDING','SENDING'],true))
+        $direct=in_array($row['TEMPLATE_CODE']??null,[self::DIRECT_PRIMARY,self::DIRECT_COPY],true);
+        if(!($direct?self::directDeliveryEnabled():(ManualLinkedRuntime::suffix()!==null?TransitionalCronEnvironment::mailReady('MANUAL'):self::enabled()))||!in_array($row['TEMPLATE_CODE']??null,[self::PRIMARY,self::COPY,self::DIRECT_PRIMARY,self::DIRECT_COPY],true)
+            ||!in_array($row['TEMPLATE_VERSION']??null,$direct?['v1','v2','v3']:['v1'],true)||!in_array($row['STATUS']??null,['PENDING','SENDING'],true))
             throw SifException::conflict('Linked invoice delivery is disabled or not trusted');
         $p=json_decode((string)($row['PAYLOAD_JSON']??''),true,32,JSON_THROW_ON_ERROR);
         if(!is_array($p)||!self::uuid($p['invoice_uuid']??null)||!self::uuid($p['command_id']??null))
             throw SifException::conflict('Invalid linked invoice notice identity');
-        $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$p['invoice_uuid']);$r=self::render($f,$p['destination']);
-        $m=self::identity($f,$r,$p['destination'],$p['command_id'],$p['mode']);
+        if($direct!== (($p['mode']??null)==='UC004_DIRECT') || ($direct && $p['command_id']!==$p['invoice_uuid']))
+            throw SifException::conflict('UC004 delivery mode mismatch');
+        $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$p['invoice_uuid']);
+        if(getenv('SIF_ENV')!=='development' && (($f['payload']['fiscal_qr_enabled']??null)!==false
+            || ($f['payload']['aeat_send_enabled_at_issue']??null)!==false))
+            throw SifException::conflict('Original direct invoice is not transitional');
+        $r=self::render($f,$p['destination'],$row['TEMPLATE_VERSION']);
+        $m=self::identity($f,$r,$p['destination'],$p['command_id'],$p['mode'],$row['TEMPLATE_VERSION']);
         foreach(['idempotency_key','template_code','template_version','recipient_type','recipient_hash','uuid_factura','uuid_payment','correlation_id'] as $k)
             if(($row[strtoupper($k)]??null)!==$m[$k])throw SifException::conflict('Linked invoice delivery identity differs');
         $expected=$m['payload'];ksort($expected);ksort($p);
@@ -310,9 +454,9 @@ final class ManualWorkspaceInvoiceMail
         $field=$p['destination']==='COPY'?'copy':'primary';
         $audit=$db->prepare("SELECT UUID_EVENT FROM sif_audit_event WHERE ACTION='MANUAL_LINKED_INVOICE_MAIL'
             AND RESULT='SUCCEEDED' AND RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=? AND CORRELATION_ID=?
-            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND REASON_CODE='PRIMARY_AND_ARCHIVE'
+            AND SOURCE_ENVIRONMENT=? AND REASON_CODE='PRIMARY_AND_ARCHIVE'
             AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,?))=? LIMIT 1");
-        $audit->execute([$p['invoice_uuid'],$p['command_id'],'$.'.$field,$row['UUID_NOTIFICATION']]);
+        $audit->execute([$p['invoice_uuid'],$p['command_id'],strtoupper((string)getenv('SIF_ENV')),'$.'.$field,$row['UUID_NOTIFICATION']]);
         if($audit->fetchColumn()===false)throw SifException::conflict('Original linked delivery reservation unavailable');
         $q=$db->prepare("SELECT STORAGE_REF,PATH_FITXER,HASH_FITXER FROM factura_documents WHERE UUID_FACTURA=? AND TIPUS='PDF' AND ESTAT IN ('READY','ARCHIVED') ORDER BY ID DESC LIMIT 1");
         $q->execute([$p['invoice_uuid']]);$doc=$q->fetch(PDO::FETCH_ASSOC);

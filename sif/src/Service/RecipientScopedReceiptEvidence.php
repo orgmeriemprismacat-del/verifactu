@@ -135,7 +135,7 @@ final class RecipientScopedReceiptEvidence
         $funds = $this->all($db,
             "SELECT fm.UUID_FACTURA, fm.IMPORT, fm.ID_INSC_DESTI, fm.ID_FACTURA_LINIA,
                     fl.SOURCE_TYPE, fl.SOURCE_ID, o.UUID_MOVEMENT AS OWNER_MOVEMENT
-               FROM enrollment_fund_movement fm
+               FROM " . \Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db) . " fm
                JOIN factura_linia fl ON fl.ID = fm.ID_FACTURA_LINIA AND fl.UUID_FACTURA = fm.UUID_FACTURA
                LEFT JOIN shared_receipt_fund_ownership o ON o.UUID_MOVEMENT = fm.UUID_MOVEMENT AND o.UUID_PAYMENT = fm.UUID_PAYMENT
               WHERE fm.UUID_PAYMENT = ? AND fm.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
@@ -214,3 +214,4 @@ final class RecipientScopedReceiptEvidence
         return $rows;
     }
 }
+

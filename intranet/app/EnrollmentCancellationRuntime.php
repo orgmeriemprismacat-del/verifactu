@@ -24,9 +24,14 @@ final class EnrollmentCancellationRuntime
 
     public static function academic(): EnrollmentCancellationAcademicService
     {
-        $withdrawal = null;
         $web = self::connection('WEB');
-        return new EnrollmentCancellationAcademicService($web, static function (string $course, string $user) use (&$withdrawal, $web): array {
+        return new EnrollmentCancellationAcademicService($web,self::withdrawal($web));
+    }
+
+    public static function withdrawal(PDO $web): Closure
+    {
+        $withdrawal = null;
+        return static function (string $course, string $user) use (&$withdrawal, $web): array {
             if ($withdrawal === null) {
                 $current = self::connection('MOODLE'); $previous = self::connection('MOODLE_PREVIOUS');
                 $seen = [];
@@ -38,7 +43,7 @@ final class EnrollmentCancellationRuntime
                 $withdrawal = new UsocMoodleCourseWithdrawal($current, $previous);
             }
             return $withdrawal->withdraw($course, $user);
-        });
+        };
     }
 
     private static function connection(string $name): PDO
@@ -70,7 +75,13 @@ final class EnrollmentCancellationRuntime
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false]);
             if ($db->query('SELECT DATABASE()')->fetchColumn() !== $expected) { throw new RuntimeException('Identitat de base acadèmica incorrecta', 503); }
             $db->exec("SET time_zone='+00:00'");
+            if ($name==='WEB') {
+                require_once __DIR__.'/TransitionalDedicatedWebWriter.php';
+                TransitionalDedicatedWebWriter::assertIndependent($user,(string)getenv($prefix.'_PASSWORD'),'CANCELLATION');
+                TransitionalDedicatedWebWriter::assertPdo($db,'CANCELLATION');
+            }
             return $db;
         } catch (PDOException $error) { throw new RuntimeException('No es pot connectar a la base acadèmica', 503, $error); }
     }
 }
+

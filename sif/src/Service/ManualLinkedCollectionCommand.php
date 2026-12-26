@@ -23,16 +23,16 @@ final class ManualLinkedCollectionCommand
 
     public static function enabled(array $config):bool
     {
-        return ($config['env']??null)==='development'&&getenv('SIF_ENV')==='development'
-            &&getenv('SIF_MANUAL_LINKED_COLLECTION_DEV_ENABLED')==='1'
+        return ManualLinkedRuntime::writeEnabled('COLLECTION',$config)
             &&getenv('SIF_UC002_ORDINARY_CORE_ENABLED')==='1'
             &&SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled();
     }
 
-    public static function authorize(PDO $db,array $config,array $actor,bool $write):void
+    public static function authorize(PDO $db,array $config,array $actor,bool $write,bool $uc004Read=false):void
     {
-        if(($config['env']??null)!=='development'||getenv('SIF_ENV')!=='development'
-            ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+        if(!((($config['env']??null)==='development' && getenv('SIF_ENV')==='development')
+                || ManualLinkedRuntime::active(null,$write) || ($uc004Read && !$write && TransitionalBusinessRuntime::enabled('MANUAL_UC004',$config)))
+            ||$db->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('sif')
             ||($write&&!self::enabled($config)))
             throw SifException::unavailable('Manual linked collection is not enabled');
         $q=$config['student_economics']??[];
@@ -149,6 +149,11 @@ final class ManualLinkedCollectionCommand
             foreach(self::rows($db,$sql,$params,500) as $row)
                 if(($row['UUID_FACTURA']??null)!==$invoice)throw SifException::conflict('Other fiscal coverage appeared');
         }
+        if(GroupedUc004Coverage::isShared($db,$invoice,true)){
+            GroupedUc004Coverage::assertMemberCollection($db,$invoice,$id,$idpag,
+                ManualLinkedSettlementPolicy::cents($payload['manual_linked_scope']['net']),$paid,true);
+            return;
+        }
         // Every prior receipt must be an ordinary complete CHARGE and match
         // the attributed immutable fund lot; partial/unallocated/shared
         // historical money is outside this exact execution path.
@@ -172,7 +177,7 @@ final class ManualLinkedCollectionCommand
             $other=self::rows($db,'SELECT UUID_FACTURA FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$p],500);
             if(count($other)!==1||$other[0]['UUID_FACTURA']!==$invoice)throw SifException::conflict('Shared receipt requires reconciliation');
         }
-        $movements=self::rows($db,'SELECT UUID_PAYMENT,UUID_FACTURA,ID_INSC_DESTI,MOVEMENT_TYPE,IMPORT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? FOR UPDATE',[$id,$id],500);
+        $movements=self::rows($db,'SELECT UUID_PAYMENT,UUID_FACTURA,ID_INSC_DESTI,MOVEMENT_TYPE,IMPORT FROM '.\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db).' WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? FOR UPDATE',[$id,$id],500);
         $funded=[];
         foreach($movements as $m){
             $p=$m['UUID_PAYMENT'];$amount=ManualLinkedSettlementPolicy::cents($m['IMPORT']);
@@ -189,7 +194,7 @@ final class ManualLinkedCollectionCommand
     /** Check WEB again before UC086 terminal/commit, no WEB mutation here. */
     public function assertWeb(PDO $web,array $payload):void
     {
-        if($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+        if($web->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('web'))
             throw SifException::unavailable('Manual collection WEB target is not DEV');
         $scope=$payload['manual_linked_scope'];$id=$scope['id_insc'];
         $rows=self::rows($web,'SELECT ID,IDPAG,TIPUS_INSC,`INSC CURS` AS ESTAT,CAST(A_PAGAR AS CHAR) AS NET,CAST(PAGAMENT AS CHAR) AS PAID FROM inscripcions WHERE IDPAG=? LIMIT 2',[$payload['idpag']],2);
@@ -209,8 +214,15 @@ final class ManualLinkedCollectionCommand
         $net=ManualLinkedSettlementPolicy::cents($payload['manual_linked_scope']['net']);
         $rows=self::rows($db,'SELECT TIPUS_FACTURA,TIPUS_SERIE,ESTAT_FACTURA,EMESA_ABANS_COBRAMENT,TOTAL,IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=?'.$suffix,[$invoice],1);
         $f=$rows[0]??[];
-        if(($f['TIPUS_FACTURA']??null)!=='F1'||($f['TIPUS_SERIE']??null)!=='A'||($f['ESTAT_FACTURA']??null)!=='ISSUED'
-            ||(string)($f['EMESA_ABANS_COBRAMENT']??'')!=='1'||ManualLinkedSettlementPolicy::cents($f['TOTAL']??null)!==$net)
+        if(($f['TIPUS_FACTURA']??null)!=='F1'||($f['TIPUS_SERIE']??null)!=='A'||!in_array($f['ESTAT_FACTURA']??null,['ISSUED','RECTIFIED'],true)
+            ||(string)($f['EMESA_ABANS_COBRAMENT']??'')!=='1')
+            throw SifException::conflict('A full ordinary pre-invoice is required');
+        if(GroupedUc004Coverage::isCandidateKey($f['IDEMPOTENCY_KEY']??null)&&GroupedUc004Coverage::isShared($db,$invoice,$locked)){
+            GroupedUc004Coverage::assertMemberCollection($db,$invoice,$id,$idpag,$net,
+                ManualLinkedSettlementPolicy::cents($payload['manual_linked_scope']['paid']),$locked);
+            return;
+        }
+        if($f['ESTAT_FACTURA']!=='ISSUED'||ManualLinkedSettlementPolicy::cents($f['TOTAL']??null)!==$net)
             throw SifException::conflict('A full ordinary pre-invoice is required');
         $claim=self::rows($db,"SELECT SOURCE_ID,UUID_FACTURA FROM invoice_before_payment_coverage WHERE SOURCE_TYPE='INSCRIPCIO' AND (SOURCE_ID=? OR UUID_FACTURA=?)".$suffix,[$id,$invoice],2);
         if(count($claim)!==1||(string)$claim[0]['SOURCE_ID']!==(string)$id||$claim[0]['UUID_FACTURA']!==$invoice)
@@ -285,7 +297,7 @@ final class ManualLinkedCollectionCommand
             ||($audit['attestation']??null)!=='HUMAN_BANK_RECEIPT_CONFIRMED')return $unknown;
         $p=self::rows($db,'SELECT UUID_PAYMENT,IDEMPOTENCY_KEY,IMPORT,TIPUS_MOVIMENT,METODE,ESTAT,SOURCE_CHANNEL,IDPAG,REFERENCIA_BANCARIA,BANK_NAME,DATA_MOVIMENT FROM payment_transaction WHERE UUID_PAYMENT=?',[$e['UUID_PAYMENT']],1)[0]??[];
         $a=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=?',[$e['UUID_PAYMENT']],2);
-        $m=self::rows($db,"SELECT UUID_FACTURA,ID_INSC_DESTI,IMPORT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE='EXTERNAL_ALLOCATION'",[$e['UUID_PAYMENT']],2);
+        $m=self::rows($db,"SELECT UUID_FACTURA,ID_INSC_DESTI,IMPORT FROM " . \Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db) . " WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE='EXTERNAL_ALLOCATION'",[$e['UUID_PAYMENT']],2);
         if(($p['IDEMPOTENCY_KEY']??null)!==$key||($p['TIPUS_MOVIMENT']??null)!=='CHARGE'||($p['METODE']??null)!=='TRANSFERENCIA'
             ||($p['ESTAT']??null)!=='CONFIRMED'||($p['SOURCE_CHANNEL']??null)!=='INTRANET'
             ||(string)($p['IDPAG']??'')!==(string)$audit['idpag']||($p['IMPORT']??null)!==$audit['amount']

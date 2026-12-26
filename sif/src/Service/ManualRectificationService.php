@@ -57,26 +57,33 @@ final class ManualRectificationService
             (string) $invoice['UUID_FACTURA']
         );
         $payload = $this->builder->forOriginalInvoice($invoice, $input, $originalAeat);
+        if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)||isset($input['grouped_uc004_members']))
+            $payload=GroupedUc004Coverage::prepareRectification($sifDb,(string)$invoice['UUID_FACTURA'],$payload,$input,false);
         $result = $this->invoiceService->issueInvoice(
             $payload,
-            function (\PDO $db, array $issued) use ($invoice, $input, $beforeCommit): void {
+            function (\PDO $db, array $issued) use ($invoice, $input, $beforeCommit, $payload): void {
                 $lockedOriginal = $this->invoices->findByUuid($db, $invoice['UUID_FACTURA'], true);
                 if ($lockedOriginal === null) {
                     throw SifException::conflict('Original SIF invoice disappeared during rectification');
                 }
 
                 $this->assertOriginalSnapshotUnchanged($invoice, $lockedOriginal);
+                if(GroupedUc004Coverage::isCandidateKey($lockedOriginal['IDEMPOTENCY_KEY']??null))
+                    GroupedUc004Coverage::assertRectification($db,(string)$invoice['UUID_FACTURA'],$payload,true);
                 $this->rectifications->linkRectification(
                     $db,
                     $issued['uuid_factura'],
                     $invoice['UUID_FACTURA'],
                     $input
                 );
-                $this->rectifications->markOriginalRectified($db, $invoice['UUID_FACTURA']);
+                if(GroupedUc004Coverage::closesOriginal($payload))
+                    $this->rectifications->markOriginalRectified($db, $invoice['UUID_FACTURA']);
 
                 if ($beforeCommit !== null) {
                     $beforeCommit($db, $issued, $lockedOriginal, $input);
                 }
+                if(isset($payload['grouped_uc004_correction']))
+                    GroupedUc004Coverage::refreshEconomicProjection($db,(string)$invoice['UUID_FACTURA']);
             }
         );
         $result['uuid_factura_rectificada'] = $invoice['UUID_FACTURA'];

@@ -21,16 +21,15 @@ try {
     require_once $root.'/src/autoload.php';
     require_once $root.'/src/Service/PostPaymentCronResultRecorder.php';
     $recorder=\Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
-    if (!in_array(($config['env']??null), ['development', 'preproduction'], true) || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
-        throw new \RuntimeException('DEV_ONLY');
-    }
-    if (getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED')!=='1') {
+    $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
+    $env=$policy::environment($config);
+    if ($env==='production' ? !$policy::productionMailReady('LEGACY_COURSE') : getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED')!=='1') {
         $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','LEGACY_SMTP_QA_DISABLED');
         exit(0);
     }
     $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
-        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
+        || !$policy::mailReady('LEGACY_COURSE')
         || (getenv('SIF_ENV') === 'development' && strpbrk($qa,"\r\n")!==false)) {
         $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','QA_RECIPIENT_UNAVAILABLE');
         exit(1);
@@ -51,10 +50,11 @@ try {
         $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','LEGACY_NOTICES_CUTOFF_REQUIRED');
         exit(1);
     }
+    if ($env==='production') { $policy::assertTransitional($config); $policy::assertDatabases($config,true); }
     try {
         $web=\Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
         $smtp=(new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
-            ->resolve($web,(string)getenv('SIF_ENV'));
+            ->resolve($web,$env,false,false,false,'LEGACY_COURSE');
     } catch (\Throwable) {
         $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','SMTP_PROFILE_UNAVAILABLE');
         exit(1);

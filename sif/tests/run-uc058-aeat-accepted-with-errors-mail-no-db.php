@@ -83,6 +83,9 @@ $check = static function (bool $condition, string $label) use (&$checks): void {
     ++$checks;
 };
 
+// Exercise the original active-AEAT gate independently of private flags.
+require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
+putenv('SIF_AEAT_ENABLED=1');
 $guard = new CoursePaymentFiscalMailAttachment();
 foreach (['ACCEPTED', 'ACCEPTED_WITH_ERRORS'] as $state) {
     $db = new AcceptedWithErrorsMailFakeDb($state);
@@ -130,7 +133,8 @@ $inspector = (string) file_get_contents(
     dirname(__DIR__) . '/src/Service/PostPaymentPipelineInspector.php'
 );
 $check(substr_count($inspector, 'CoursePaymentFiscalMailAttachment::isAeatRegistered') === 1
-    && substr_count($inspector, '!$aeatRegistered') === 2,
+    && str_contains($inspector, 'CoursePaymentFiscalMailAttachment::canDeliverDuringPause(')
+    && substr_count($inspector, '!$aeatRegistered && !$transitionalMail') === 2,
     'Pipeline inspector agrees with actual fiscal mail registration gate');
 $check(str_contains($inspector, "requires_subsanation")
     && str_contains($inspector, 'AEAT_ACCEPTED_WITH_ERRORS_REVIEW_SUBSANATION'),

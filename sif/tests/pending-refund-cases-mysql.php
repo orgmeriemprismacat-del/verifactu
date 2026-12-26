@@ -19,6 +19,51 @@ function reject044(callable $fn): void {
 $db->beginTransaction();
 try {
     $q=new PendingRefundCases($db);
+    // Native specialist SQL contract: isolated test-schema rollback only.
+    // These are synthetic approvals/snapshots to exercise the actual case
+    // and lot INSERTs; never a deployed approval producer or runtime switch.
+    $db->exec('SAVEPOINT specialist_fac044_fixture');
+    $settings=['SIF_ENV'=>'development','SIF_PENDING_REFUNDS_DEV'=>'1','SIF_PENDING_REFUNDS_WRITE_DEV'=>'1',
+        'SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV'=>'1'];
+    $prior=[];foreach ($settings as $k=>$v) {$prior[$k]=getenv($k);putenv($k.'='.$v);}
+    try {
+        $actorNative='native-fixture-'.bin2hex(random_bytes(6));
+        $binding=['actor'=>$actorNative,'owner'=>'USOC','enrollment_id'=>10001292,'edition_id'=>'2027:01:TEST',
+            'event_uuid'=>'cae00101-1234-4234-8234-012345678901'];
+        $one='cae00102-1234-4234-8234-012345678901';$two='cae00103-1234-4234-8234-012345678901';
+        $inv1='cae00104-1234-4234-8234-012345678901';$inv2='cae00105-1234-4234-8234-012345678901';
+        $pay1='cae00106-1234-4234-8234-012345678901';$pay2='cae00107-1234-4234-8234-012345678901';
+        $view=['reference'=>'native fixture','student'=>'Fixture','dni'=>'FIXTURE','course'=>'TEST','course_code'=>'TEST',
+            'cancellation_date'=>'2026-12-25','invoices'=>[],'charges'=>[]];
+        $grant=[['actor_id'=>$actorNative,'manage'=>true,'decide'=>true]];
+        $part=[
+            'STUDENT'=>['lots'=>[$one=>1000],'invoice_ids'=>[$inv1],'display'=>$view,'grants'=>$grant],
+            'ENTITY'=>['lots'=>[$two=>3500],'invoice_ids'=>[$inv2],'display'=>$view,'grants'=>$grant],
+        ];
+        $src=['ledger_cents'=>4500,'web_cents'=>4500,'protected_cents'=>0,'receipts_verified'=>true,'owner_verified'=>true,
+            'eligible_lots'=>[$one=>1000,$two=>3500],'receipt_attributions_by_lot'=>[
+                $one=>['uuid_payment'=>$pay1,'root_movement_uuid'=>$one,'root_enrollment_id'=>10001292,'remaining_cents'=>1000],
+                $two=>['uuid_payment'=>$pay2,'root_movement_uuid'=>$two,'root_enrollment_id'=>10001292,'remaining_cents'=>3500],
+            ]];
+        $read=static fn()=>$src;
+        $r=$q->reserveSpecialistCourseCancellation($binding,$part,'Fixture',$read);
+        expect044($r['STUDENT']['case_id']!==$r['ENTITY']['case_id'] && $r['STUDENT']['cents']===1000 && $r['ENTITY']['cents']===3500);
+        $held=$q->reservations(10001292);
+        expect044($held===[$one=>1000,$two=>3500]);
+        reject044(fn()=>$q->reserveSpecialistCourseCancellation($binding,$part,'Fixture',$read));
+        $gift=array_replace($binding,['owner'=>'REGAL','enrollment_id'=>10001293]);
+        $right=$q->reserveSpecialistCourseCancellation($gift,['REGAL'=>['lots'=>[],'invoice_ids'=>[],'display'=>$view,'grants'=>$grant]],
+            'Fixture',static fn()=>throw new LogicException('No monetary reader expected'));
+        expect044($right['REGAL']['kind']==='ENTITLEMENT_REVIEW' && $right['REGAL']['cents']===0 && $q->reservations(10001293)===[]);
+        reject044(fn()=>$q->reserveSpecialistCourseCancellation($gift,['REGAL'=>['lots'=>[],'invoice_ids'=>[],'display'=>$view,'grants'=>$grant]],
+            'Fixture',static fn()=>throw new LogicException('No monetary reader expected')));
+        $page=$q->page($actorNative,'',true);
+        expect044(count($page['cases'])===3 && array_sum(array_column($page['cases'],'reserved_cents'))===4500);
+        expect044(in_array('ENTITLEMENT_REVIEW',array_column($page['cases'],'state'),true));
+    } finally {
+        foreach ($prior as $k=>$v) putenv($v===false?$k:$k.'='.$v);
+        $db->exec('ROLLBACK TO SAVEPOINT specialist_fac044_fixture');
+    }
     // SQL mechanics of historical decisions only. Explicit synthetic guard
     // through private reflection, within the isolated rollback fixture;
     // this is NOT the server's independent protection path or authorization.
@@ -101,6 +146,26 @@ try {
     reject044($keep);
     reject044($unpaid);
     $db->exec('ROLLBACK TO SAVEPOINT no_case_fixture');
+    // Cancel only the unpaid authorization; retain the exact reservation and audit.
+    $db->exec('SAVEPOINT cancel_return_fixture');
+    expect044($create('BAIXA:10001234:fixture-event')===$id);
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'cancel_return','fixture'));
+    $q->transition($actor,'Fixture',$id,1,'authorize_partial','fixture',[3500]);
+    $q->transition($actor,'Fixture',$id,2,'start','');
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,3,'cancel_return',''));
+    reject044(fn()=>$q->transition($actor.'-other','Other',$id,3,'cancel_return','fixture'));
+    $q->transition($actor,'Fixture',$id,3,'cancel_return','fixture');
+    $q->transition($actor,'Fixture',$id,3,'cancel_return','fixture'); // exact replay
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,3,'cancel_return','different reason'));
+    $cancelled=$q->inbox($actor)[0];
+    expect044($cancelled['state']==='DECISION_REQUIRED' && $cancelled['authorized_cents']===0
+        && $cancelled['confirmed_cents']===0 && $cancelled['reserved_cents']===10000
+        && $cancelled['version']===4 && $q->reservations(10001234)===[$lot=>10000]);
+    expect044(PendingRefundCases::authorizedCaps($db,$cancelled,[10001234=>[$lot=>10000]])===[10001234=>[$lot=>0]]);
+    $q->transition($actor,'Fixture',$id,4,'authorize','fixture reauthorization');
+    expect044($q->inbox($actor)[0]['authorized_cents']===10000 && $q->reservations(10001234)===[$lot=>10000]);
+    $db->exec('ROLLBACK TO SAVEPOINT cancel_return_fixture');
+    $db->exec('RELEASE SAVEPOINT cancel_return_fixture');
     // Synthetic durable link only: verify discovery/replay and lower-level
     // bypass denial against actual MySQL, without claiming a real snapshot.
     $db->exec('SAVEPOINT alias_replay_fixture');

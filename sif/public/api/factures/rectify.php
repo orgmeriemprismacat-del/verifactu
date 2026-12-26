@@ -89,11 +89,16 @@ try {
     if(array_key_exists('manual_workspace',$payload)){
         if(!$workspace)throw SifException::validation('Invalid manual workspace contract');
         unset($payload['manual_workspace']);
+        $workspaceMutation=in_array($action,['confirm','approve_proposal','propose_recipient_correction','propose_grouped_correction'],true);
+        // Keep DEV proposal preview read-only until its own operation is enabled.
+        if (getenv('SIF_ENV')!=='development' || ($workspaceMutation
+            && (!in_array($action,['propose_recipient_correction','propose_grouped_correction'],true) || \Prisma\Sif\Service\ManualLinkedRuntime::writeEnabled('RECTIFICATION',$config))))
+            \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$db,$actor,'RECTIFICATION',$workspaceMutation);
         \Prisma\Sif\Service\ManualWorkspaceRectificationGate::assert($db,$config,$action);
     }
     $workspaceWrite=$workspace&&\Prisma\Sif\Service\ManualWorkspaceRectificationGate::enabled($config);
 
-    if (in_array($action, ['propose_recipient_correction', 'approve_proposal', 'proposal_status', 'approved_rectification_context'], true)) {
+    if (in_array($action, ['grouped_members','propose_grouped_correction','propose_recipient_correction', 'approve_proposal', 'proposal_status', 'approved_rectification_context'], true)) {
         if ($action === 'approved_rectification_context') {
             if (($rectificationConfig['enabled'] ?? false) !== true) {
                 throw SifException::forbidden('UC-005 rectification is disabled');
@@ -111,6 +116,7 @@ try {
         }
         $allowed = match ($action) {
             'propose_recipient_correction' => ['action', 'uuid_factura', 'billing', 'facts'],
+            'propose_grouped_correction'=>['action','uuid_factura','members','mode','type','facts'],
             'approve_proposal' => ['action', 'uuid_factura', 'proposal_uuid', 'confirmed'],
             'approved_rectification_context' => ['action','uuid_factura','classification_event_uuid'],
             default => ['action', 'uuid_factura'],
@@ -128,13 +134,19 @@ try {
             new RectificationDecisionFingerprint(), (string) ($config['env'] ?? ''),
             (string) ($fiscalCorrectionConfig['policy_version'] ?? '')
         );
-        if ($action === 'propose_recipient_correction') {
+        if($action==='grouped_members'){
+            JsonResponse::send($classifier->groupedMembers($fiscalActor,$uuid));
+        }elseif($action==='propose_grouped_correction'){
+            if(!is_array($payload['members']??null)||!is_string($payload['mode']??null)||!is_string($payload['type']??null)||!is_string($payload['facts']??null))throw SifException::validation('Invalid grouped correction request');
+            JsonResponse::send($classifier->proposeGroupedCorrection($fiscalActor,$uuid,$payload['members'],$payload['mode'],$payload['type'],$payload['facts'],$workspace&&!$workspaceWrite));
+        }elseif ($action === 'propose_recipient_correction') {
             if (!is_array($payload['billing'] ?? null) || !is_string($payload['facts'] ?? null)) {
                 throw SifException::validation('Recipient facts and billing are required');
             }
             $proposal=$classifier->proposeRecipientCorrection($fiscalActor,$uuid,$payload['billing'],$payload['facts'],$workspace&&!$workspaceWrite);
             if($workspace){
                 $mail=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::rectificationMailPreview($proposal,['billing'=>$payload['billing']]);
+                $proposal+=\Prisma\Sif\Service\ManualWorkspaceDraftPdf::rectificationFields($config,$proposal);
                 $proposal['mail_previews']=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews($mail['billing'],$mail['lines'],$mail['total'],'Factura rectificativa');
             }
             JsonResponse::send($proposal);
@@ -318,6 +330,7 @@ try {
         $result=$commands->preview($actor,$uuidFactura,$correction,$classification,$context);
         if($workspace){
             $mail=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::rectificationMailPreview($result,$correction);
+            $result+=\Prisma\Sif\Service\ManualWorkspaceDraftPdf::rectificationFields($config,$result);
             $result+=['workspace_execution_available'=>$workspaceWrite,
                 'mail_previews'=>\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(
                     $mail['billing'],$mail['lines'],$mail['total'],'Factura rectificativa')];

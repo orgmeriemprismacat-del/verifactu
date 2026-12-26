@@ -74,6 +74,14 @@ final class IntranetCourseStateCommand
         [$actor]=SifAuthenticatedActor::fromUser($user);
         LegacyInvoiceReadAuthorization::assertCanView($user,self::ROUTE);
         IntranetMutationCsrf::assertValid(self::CSRF_SCOPE,$server);
+        self::assertCanEdit($user);
+        return $actor;
+    }
+
+    /** Exact WRITE policy shared by the read-only UI readiness and POST. */
+    public static function assertCanEdit(Usuari $user): void
+    {
+        [$actor]=SifAuthenticatedActor::fromUser($user);
         if (getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) {
             require_once __DIR__.'/IntranetRbacAuthorization.php';
             IntranetRbacAuthorization::withConnection(static function(IntranetRbacAuthorization $acl) use($actor):void {
@@ -92,7 +100,6 @@ final class IntranetCourseStateCommand
                     throw new RuntimeException('Sense WRITE',403);
             } finally {if (isset($db->connexio) && $db->connexio instanceof mysqli) $db->desconectarBD();}
         }
-        return $actor;
     }
 
     /** Factory is server-owned; never derive it or a handler name from HTTP. */

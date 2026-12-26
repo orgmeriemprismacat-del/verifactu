@@ -54,14 +54,19 @@ try {
     $recover=in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true)||$transferRecovery;
     $link=($cmd['action']??null)==='link_receipt';
     $direct=in_array($cmd['action']??null,['preview_direct_request','create_direct_request','list_direct_requests'],true);
-    $protectedRetention=($cmd['action']??null)==='retain_protected';
+    $protectedRetention=in_array($cmd['action']??null,['retain_protected','split_protected'],true);
     $courseCancellation=($cmd['action']??null)==='reconcile_course_cancellation_child';
+    $withdrawalTransfer=in_array($cmd['action']??null,['preview_reserved_withdrawal_transfer','confirm_reserved_withdrawal_transfer'],true);
     $owner=null;
-    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && ($db->beginTransaction()!==true || !$db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && ($db->beginTransaction()!==true || !$db->inTransaction())) {
         throw new RuntimeException('FAC044 transaction start uncertain');
     }
     $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part'],true);
-    if ($courseCancellation) {
+    if ($withdrawalTransfer) {
+        $owner=PendingRefundRuntimeOwner::load($base);
+        if ($owner===null) throw new DomainException();
+        $result=$owner->withdrawalTransfer($db,$identity,$cmd);
+    } elseif ($courseCancellation) {
         $owner=PendingRefundRuntimeOwner::load($base);
         if ($owner===null) throw new DomainException();
         $result=$owner->reconcileCourseCancellationChild($db,$identity,$cmd,
@@ -165,12 +170,16 @@ try {
         $result=['ok'=>true]+$service->page($actor,$cmd['after']??'',$summary);
         if (!$summary && PendingRefundRuntimeOwner::retentionAvailable($base)) {
             foreach ($result['cases'] as &$case) {
-                if (PendingRefundRuntimeOwner::canOfferRetention($case)) $case['retention_preview_only']=false;
+                if (PendingRefundRuntimeOwner::canOfferRetention($case)) {
+                    $case['retention_preview_only']=false;
+                    $case['protected_split_available']=($case['confirmed_cents']??null)===0 && ($case['reserved_cents']??0)>1
+                        && is_array($case['decision_lots']??null) && count($case['decision_lots'])>0 && count($case['decision_lots'])<=100;
+                }
             }
             unset($case);
         }
     }
-    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
         throw new RuntimeException('FAC044 commit uncertain; reconcile original action');
     }
     // Never expose internal operation/registration discovery in history recovery.

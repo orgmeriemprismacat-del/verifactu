@@ -7,42 +7,38 @@ declare(strict_types=1);
  */
 final class IntranetEnrollmentEconomicHistory
 {
-    public static function read(Usuari $user,int $id,string $dni): array
+    public static function read(Usuari $user,int $id,string $dni,bool $invoicesOnly=false): array
     {
         if (getenv('SIF_ENV')!=='development'
             ||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'
             ||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1') {
             throw new RuntimeException('Consulta de moviments SIF no habilitada.',503);
         }
-        $url=parse_url(trim((string)getenv('SIF_STUDENT_ECONOMIC_API_URL')));
-        $path=(string)(getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH')?:'/api/students/economics.php');
-        if (!is_array($url)||($url['scheme']??null)!=='https'||($url['host']??null)!=='pay-dev.prisma.cat'
-            ||($url['path']??null)!=='/api/students/economics.php'||$path!=='/api/students/economics.php'
-            ||isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])
-            ||(isset($url['port'])&&$url['port']!==443)) {
-            throw new RuntimeException('Transport de consulta SIF no disponible.',503);
-        }
         self::assertEnrollment($id,$dni);
         require_once __DIR__.'/SifAuthenticatedActor.php';
         require_once __DIR__.'/SifInternalApiClient.php';
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
-        $response=(new SifInternalApiClient())->viewStudentEconomics($actor,$roles,$id);
+        $client=SifInternalApiClient::forStudentConsultation();
+        $client->assertDevStudentEconomicsTransport();
+        $response=$invoicesOnly?$client->viewSelectedEnrollmentDocuments($actor,$roles,$id):$client->viewStudentEconomics($actor,$roles,$id);
         if (($response['_http_status']??null)!==200) {
             $status=(int)($response['_http_status']??503);
             throw new RuntimeException('No es pot consultar l’historial SIF.',in_array($status,[401,403,404,409],true)?$status:503);
         }
-        $projection=self::project($response,$id,$dni);
+        if ($invoicesOnly && ($response['coverage']??null)!=='SELECTED_DOCUMENTS')
+            throw new RuntimeException('Canal documental SIF pendent de desplegament coordinat.',503);
+        $projection=self::project($response,$id,$dni,$invoicesOnly);
         self::assertEnrollment($id,$dni);
         return $projection;
     }
 
     private static function assertEnrollment(int $id,string $dni): void
     {
-        require_once __DIR__.'/LegacyConnexioWeb.php';
-        $web=new LegacyConnexioWeb();
+        require_once __DIR__.'/ConnexioWeb.php';
+        $web=new ConnexioWeb();
         $web->connectarBD();
         try {
-            $stmt=$web->prepare('SELECT ID FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2');
+            $stmt=$web->prepareIndependent('SELECT ID FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2');
             if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Consulta WEB no disponible.',503);
             try {
                 if (!$stmt->bind_param('is',$id,$dni)||!$stmt->execute()||!$stmt->store_result()) {
@@ -95,7 +91,7 @@ final class IntranetEnrollmentEconomicHistory
             && self::id($row['SOURCE_ID']??null)===$id;
     }
 
-    public static function project(array $response,int $id,string $dni): array
+    public static function project(array $response,int $id,string $dni,bool $invoicesOnly=false): array
     {
         if ($id<1||$dni===''||($response['ok']??null)!==true||($response['read_only']??null)!==true
             ||($response['projection']??null)!=='FULL'
@@ -104,6 +100,9 @@ final class IntranetEnrollmentEconomicHistory
             ||!in_array($id,$response['person']['enrollment_ids'],true)) {
             throw new RuntimeException('Consulta econòmica no acreditada.',403);
         }
+        if (($response['coverage']??null)==='SELECTED_DOCUMENTS'
+            && (!$invoicesOnly||$response['person']['enrollment_ids']!==[$id]))
+            throw new RuntimeException('Àmbit documental no acreditat.',403);
         $anchors=array_values(array_filter(self::rows($response['enrollments']??null),
             static fn(array $r):bool=>self::id($r['ID']??null)===$id));
         if (count($anchors)!==1||($anchors[0]['DNI']??null)!==$dni) {
@@ -137,7 +136,23 @@ final class IntranetEnrollmentEconomicHistory
                 &&($invoice['is_historical']??null)===false
                 &&($invoice['estat_factura']??null)==='ISSUED';
             if ($only&&$ordinary) $exclusive[$uuid]=true;
+            // Only already-returned PDF metadata from this exact linked
+            // document. Delivery still requires UC080's independent ACL,
+            // integrity and read-channel checks; no XML, QR or storage path.
+            $pdfIds=[];
+            foreach (is_array($view['documents']??null)?$view['documents']:[] as $document) {
+                if (!is_array($document)) continue;
+                $documentInvoice=$document['UUID_FACTURA']??$document['uuid_factura']??null;
+                if ($documentInvoice!==null && self::uuid($documentInvoice)!==$uuid) continue;
+                $type=$document['TIPUS']??$document['tipus']??null;
+                $state=$document['ESTAT']??$document['estat']??null;
+                if (!is_string($type)||strtoupper($type)!=='PDF'
+                    ||!is_string($state)||strtoupper($state)!=='READY') continue;
+                $pdfId=self::id($document['ID']??$document['id']??null);
+                if ($pdfId!==null) $pdfIds[$pdfId]=$pdfId;
+            }
             $documents[$uuid]=[
+                'pdf_ids'=>array_values($pdfIds),
                 'reference'=>self::text($invoice['num_visible']??null)??'Factura SIF',
                 'date'=>self::text($invoice['data_emissio']??null),
                 'state'=>self::text($invoice['estat_factura']??null),
@@ -146,6 +161,8 @@ final class IntranetEnrollmentEconomicHistory
                 'pending'=>null,
             ];
         }
+        if ($invoicesOnly) return ['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_DOCUMENTS',
+            'documents'=>array_values($documents),'movements'=>[],'payments'=>[],'actions'=>[]];
         $moves=[]; $moveIds=[]; $relatedPayments=[];
         $rawMoves=self::rows($response['fund_movements']??null);
         foreach ($rawMoves as $row) {

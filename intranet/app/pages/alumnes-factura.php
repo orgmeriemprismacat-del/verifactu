@@ -46,6 +46,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET') {
 $user = null;
 $intranet = null;
 $browserConfig = ['enabled' => false, 'csrf' => ''];
+$paymentLinkConfig = ['enabled' => false, 'csrf' => ''];
 $invoiceMailConfig = ['enabled' => false, 'qa_enabled' => false, 'development' => false,
     'csrf' => '', 'storage_scope' => ''];
 
@@ -83,6 +84,14 @@ try {
             static fn (): string => SifRectificationAccess::csrfToken(),
             $_SESSION
         );
+    }
+
+    if (getenv('SIF_ENV') === 'development' && getenv('SIF_INVOICE_PAYMENT_LINK_DEV_ENABLED') === '1') {
+        require_once dirname(__DIR__, 2) . '/app/SifRectificationAccess.php';
+        try {
+            SifRectificationAccess::resolve($user, $intranet);
+            $paymentLinkConfig = ['enabled' => true, 'csrf' => SifRectificationAccess::csrfToken()];
+        } catch (Throwable $e) { /* Read-only consultation remains available. */ }
     }
 
     // UC-005/UC-049 resolve may refresh roles, and read access can be revoked.
@@ -181,7 +190,8 @@ header('Content-Type: text/html; charset=utf-8');
             );
         ?>;
     </script>
-    <script src="/js/alumnes-factura.js?v=1e76bf117b086e248a9b384dee3f0ea72a2945d1"></script>
+    <script>window.sifInvoicePaymentLinkConfig = <?= json_encode($paymentLinkConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;</script>
+    <script src="/js/alumnes-factura.js?v=invoice-payment-link-20261225"></script>
     <?php if ($invoiceMailConfig['enabled'] === true): ?>
     <script>
         window.sifUc049InvoiceMailConfig = <?php

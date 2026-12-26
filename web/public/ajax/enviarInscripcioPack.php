@@ -130,7 +130,7 @@ $packRequestLockName = 'prisma_pack_req_' . substr(hash('sha256', $requestId), 0
 try {
 	$requestHash = uc015PackRequestHash($request);
 
-	$connexio = new ConnexioBBDDSTMT();
+	$connexio = new ConnexioBBDDSTMT('ENROLLMENT');
 	$connexio->connectarBD();
 	// Reject an incompletely migrated WEB schema before any UC107 lock,
 	// IDPAG reservation, outgoing mail or enrollment transaction.

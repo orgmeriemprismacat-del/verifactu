@@ -59,7 +59,12 @@ final class UsocSecretaryNoticeMail
             if (!is_string($token) || preg_match('/^usoc2\.[A-Za-z0-9_-]+$/D', $token) !== 1) {
                 throw SifException::conflict('USOC secure enrollment token has an invalid format');
             }
-            $paymentUrl = (getenv('SIF_ENV') === 'preproduction' ? 'https://pay-pre.prisma.cat/pagament/' : 'https://pay-dev.prisma.cat/pagament/') . $token;
+            $paymentUrl = (match(getenv('SIF_ENV')) {
+                'development'=>'https://pay-dev.prisma.cat/pagament/',
+                'preproduction'=>'https://pay-pre.prisma.cat/pagament/',
+                'production'=>'https://pay.prisma.cat/pagament/',
+                default=>throw SifException::forbidden('Unrecognized PAY environment'),
+            }) . $token;
         }
         $message = (new DiscountValidationEnrollmentMailComposer())->compose($context, [
             'channel' => 'USOC',

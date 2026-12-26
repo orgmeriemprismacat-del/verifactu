@@ -229,6 +229,16 @@ final class PostPaymentCronResultRecorder
             }
             if ($isAeatReadiness) {
                 $summary['worker_result']['ready_to_send'] = $success;
+                $summary['worker_result']['technical_ready'] =
+                    ($payload['technical_ready'] ?? false) === true;
+                $summary['worker_result']['aeat_send_enabled'] =
+                    is_bool($payload['aeat_send_enabled'] ?? null) ? $payload['aeat_send_enabled'] : null;
+                if ($summary['worker_result']['technical_ready']
+                    && $summary['worker_result']['aeat_send_enabled'] === false
+                    && !$success) {
+                    $summary['status'] = 'AEAT_SEND_DISABLED';
+                    $summary['worker_result']['status'] = 'AEAT_SEND_DISABLED';
+                }
                 // Explicitly label the limited DEV/TEST path without exposing
                 // filenames, data, certificates, private paths or DB values.
                 $summary['worker_result']['aeat_operational_ready'] =
@@ -374,7 +384,8 @@ final class PostPaymentCronResultRecorder
 
     private static function reportEnvironment(string $role): string
     {
-        if (!in_array($role, ['AEAT_INCIDENT_MAIL', 'GIFT_SMTP_QA', 'PAYMENT_DENIED_MAIL_QA'], true)) return 'development';
+        // Legacy offline callers without a runtime keep the historical DEV label.
+        if (getenv('SIF_ENV') === false && !in_array($role, ['AEAT_INCIDENT_MAIL', 'GIFT_SMTP_QA', 'PAYMENT_DENIED_MAIL_QA'], true)) return 'development';
         $environment = strtolower(trim((string) getenv('SIF_ENV')));
         return in_array($environment, ['development', 'test', 'preproduction', 'production'], true)
             ? $environment : 'unknown';

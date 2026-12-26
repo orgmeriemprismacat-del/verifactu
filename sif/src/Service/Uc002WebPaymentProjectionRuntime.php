@@ -118,7 +118,7 @@ final class Uc002WebPaymentProjectionRuntime
 
     public static function writerConfig(array $config): array
     {
-        if (!in_array($config['env'] ?? null, ['development', 'test', 'preproduction'], true)) {
+        if (!in_array($config['env'] ?? null, ['development', 'test', 'preproduction'], true) && !ManualLinkedRuntime::active(null,true)) {
             throw SifException::conflict('UC002 WEB projection environment is not qualified');
         }
         $writer = ['dsn' => (string) getenv('SIF_UC002_WEB_WRITER_DSN'),
@@ -126,6 +126,12 @@ final class Uc002WebPaymentProjectionRuntime
         if ($writer['dsn'] === '' || $writer['user'] === '' || $writer['password'] === '') throw SifException::conflict('UC002 WEB writer configuration required');
         // Do not silently upgrade the existing SELECT-only WEB reader account.
         if ($writer['user'] === ($config['legacy_db']['user'] ?? null)) throw SifException::conflict('UC002 WEB writer must use a dedicated account');
+        if (($config['env']??null)==='production' && !preg_match('/(?:^mysql:|;)dbname=gestio(?:;|$)/D',$writer['dsn'])) throw SifException::conflict('Production WEB writer target mismatch');
+        ManualLinkedRuntime::assertCoherentFence();
+        if(ManualLinkedRuntime::fenceEnabled()){
+            ConnectionFactory::assertDedicatedWebWriter($config,$writer);
+            $config['legacy_db_profile']='payment_projection';
+        }
         $config['legacy_db'] = $writer;
         require_once dirname(__DIR__, 2) . '/config/SifDatabaseCredentialBoundary.php';
         \SifDatabaseCredentialBoundary::assertSafe($config);

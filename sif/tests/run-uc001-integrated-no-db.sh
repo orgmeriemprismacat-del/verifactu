@@ -25,9 +25,9 @@ files=(
   intranet/tests/test-uc001-legacy-full-reader-no-sif.php
   intranet/Uc001InvoicePageCutoverGate.php
   intranet/alumnes-factura.php
-  intranet/ajax/alumnes/mostraModalConsultaInformacio_Factures.php
-  intranet/ajax/alumnes/mostraModalPrevFactura_Factures.php
-  intranet/ajax/alumnes/descarregaFactura.php
+  intranet/app/ajax/alumnes/mostraModalConsultaInformacio_Factures.php
+  intranet/app/ajax/alumnes/mostraModalPrevFactura_Factures.php
+  intranet/app/ajax/alumnes/descarregaFactura.php
   intranet/tests/test-uc001-browser-history-boundary.php
   intranet/tests/test-uc001-history-presenter-no-db.php
   intranet/tests/test-uc001-history-list-no-db.php
@@ -35,7 +35,7 @@ files=(
   intranet/tests/test-uc001-page-browser-assets.php
   intranet/tests/test-uc001-document-targets.php
   sif/src/Service/PrivateDocumentStore.php
-  intranet/ajax/alumnes/sifFactures.php
+  intranet/app/ajax/alumnes/sifFactures.php
   sif/tests/run-uc007-read-boundary-no-db.php
   intranet/tests/test-uc001-document-curl-budget.php
 )

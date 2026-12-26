@@ -38,6 +38,33 @@ final class RedsysPaymentIntentService
         $this->assertSpecializedBankEvidenceForStatus($db, $existing, 'CANCELLED');
     }
 
+    /** Shared UC112 retirement in the historical fiscal workspace. Use the
+     * canonical no-bank-evidence guard; signed denial remains individual-only.
+     * No status update, retirement creation or new attempt is permitted here. */
+    public function assertVerifiedSharedHistoricalRetirement(\PDO $db,array $intent,array $proof,array $scope):void
+    {
+        if(!$db->inTransaction()||!in_array($scope['kind']??null,['PACK','GRUP'],true)
+            ||($intent['STATUS']??null)!=='CANCELLED'||($intent['SOURCE_TYPE']??null)!==$scope['kind']
+            ||($proof['SOURCE_TYPE']??null)!==$scope['kind']
+            ||($proof['UUID_INTENT']??null)!==$intent['UUID_INTENT']||($proof['DS_ORDER']??null)!==$intent['DS_ORDER']
+            ||(string)$proof['SOURCE_ID']!==(string)$intent['SOURCE_ID']
+            ||(string)$proof['IDPAG']!==(string)$scope['idpag']||(string)$intent['IDPAG']!==(string)$scope['idpag']
+            ||!is_string($proof['SNAPSHOT_SHA256']??null)||!hash_equals($proof['SNAPSHOT_SHA256'],hash('sha256',$intent['SNAPSHOT_JSON']))
+            ||!preg_match('/^[a-f0-9]{64}$/D',(string)($proof['BANK_EVIDENCE_SHA256']??''))
+            ||trim((string)($proof['BANK_REFERENCE']??''))===''||trim((string)($proof['VERIFIED_BY']??''))===''
+            ||SignedDeniedCourseIntentProof::isSignedRetirement($proof))
+            throw SifException::conflict('Original verified shared TPV retirement differs');
+        $utc=new \DateTimeZone('UTC');
+        $verified=\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',(string)($proof['BANK_VERIFIED_AT']??''),$utc);
+        $expiry=\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',(string)($intent['EXPIRES_AT']??''),$utc);
+        if(!$verified||!$expiry||$verified->format('Y-m-d H:i:s')!==$proof['BANK_VERIFIED_AT']
+            ||$expiry->format('Y-m-d H:i:s')!==$intent['EXPIRES_AT']||$verified<$expiry||$verified>new \DateTimeImmutable('now',$utc))
+            throw SifException::conflict('Shared retirement bank proof time invalid');
+        $locked=$this->intents->findByUuid($db,$intent['UUID_INTENT'],true);
+        if(!$locked||$locked!==$intent)throw SifException::conflict('Shared retired intent changed');
+        $this->assertNoBankEvidenceForReuse($db,$locked);
+    }
+
     private function assertSpecializedBankEvidenceForStatus(
         \PDO $db,
         array $existing,

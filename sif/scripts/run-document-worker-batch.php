@@ -40,17 +40,40 @@ try {
 
     $stage = 'SIF_DATABASE';
     $db = ConnectionFactory::make($config);
+    $transitionalOnly = in_array($config['env'] ?? null, ['preproduction', 'production'], true)
+        && getenv('SIF_AEAT_ENABLED') === '0' && getenv('SIF_FISCAL_QR_ENABLED') === '0';
+    if ($transitionalOnly) {
+        $stage = 'TRANSITIONAL_BACKLOG';
+        // Historical QR-enabled/missing snapshots remain separate for review.
+        // Fail before even the stale-claim sweeper can mutate the PDF queue.
+        $unsafe = $db->query("SELECT 1 FROM document_job j
+            WHERE j.DOCUMENT_TYPE = 'PDF' AND j.STATUS IN ('PENDING','RETRY','PROCESSING')
+            AND NOT EXISTS (
+                SELECT 1 FROM factura_registres r
+                WHERE r.UUID_FACTURA = j.UUID_FACTURA AND r.TIPUS_REGISTRE = 'ALTA'
+                  AND CASE WHEN JSON_VALID(r.PAYLOAD_JSON)
+                      THEN JSON_TYPE(JSON_EXTRACT(r.PAYLOAD_JSON, '$.fiscal_qr_enabled')) = 'BOOLEAN'
+                        AND JSON_UNQUOTE(JSON_EXTRACT(r.PAYLOAD_JSON, '$.fiscal_qr_enabled')) = 'false'
+                      ELSE FALSE END
+                  AND r.FISCAL_ORDER = (SELECT MIN(a.FISCAL_ORDER) FROM factura_registres a
+                      WHERE a.UUID_FACTURA = j.UUID_FACTURA AND a.TIPUS_REGISTRE = 'ALTA')
+            ) LIMIT 1");
+        if (!$unsafe instanceof PDOStatement || $unsafe->fetchColumn() !== false) {
+            throw new RuntimeException('Outstanding non-transitional PDF requires review');
+        }
+    }
     $stage = 'RENDERER_SETUP';
     $renderer = new VerifactuFiscalPdfRenderer(
         PdfEngineFactory::fromConfig($documents),
-        QrCodePngEncoderFactory::fromConfig($documents),
+        QrCodePngEncoderFactory::lazyFromConfig($documents),
         new AeatInvoiceQrUrlBuilder(
             (string) ($documents['verifactu_qr_base_url'] ?? ''),
             (string) ($documents['qr_spec_version'] ?? '0.5.0')
         ),
         (string) ($issuer['nif'] ?? ''),
         (string) ($issuer['name'] ?? ''),
-        (int) ($documents['qr_size_mm'] ?? 35)
+        (int) ($documents['qr_size_mm'] ?? 35),
+        transitionalOnly: $transitionalOnly
     );
 
     $stage = 'PROCESSOR_SETUP';
@@ -100,7 +123,7 @@ try {
     // Do not expose private document paths, SQL errors, invoice content or
     // renderer exceptions in cron output. Only phase-level diagnostics.
     $safeStage = in_array($stage, [
-        'CONFIG','PRIVATE_STORAGE','SIF_DATABASE',
+        'CONFIG','PRIVATE_STORAGE','SIF_DATABASE','TRANSITIONAL_BACKLOG',
         'RENDERER_SETUP','PROCESSOR_SETUP','DOCUMENT_QUEUE',
     ], true) ? $stage : 'UNKNOWN';
     echo json_encode([

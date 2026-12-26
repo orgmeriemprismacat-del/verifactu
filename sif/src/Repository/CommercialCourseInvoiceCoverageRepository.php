@@ -204,6 +204,19 @@ final class CommercialCourseInvoiceCoverageRepository
             $totalCovered += $amount;
         }
 
+        // A collected UC004 partial F1 remains in its immutable acceptance
+        // ledger; it is not retroactively inserted as a native fiscal fraction.
+        // Its independently proven amount participates in the same cap.
+        $residual=\Prisma\Sif\Service\PartialInvoiceLinkRemainder::forIssue($db,$payload);
+        if($residual!==null){
+            $root=$residual['invoice'];
+            if(isset($covered[$root]))throw SifException::conflict('Duplicate prior partial invoice authority');
+            $old=$db->prepare('SELECT BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
+            $old->execute([$root]);
+            $coveredBilling[$root]=(string)$old->fetchColumn();
+            $covered[$root]=$residual['covered'];
+            $totalCovered+=$residual['covered'];
+        }
         // All historical course invoice relations must be represented exactly in
         // the append-only coverage ledger. This deliberately blocks unbackfilled
         // full/manual company invoices, rectified invoices and unknown history.

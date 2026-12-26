@@ -16,6 +16,7 @@ final class NotificationMailComposer
     public function prepare(\PDO $sif, \PDO $legacy, array $row, string $documentRoot, bool $allowGiftRender = false): array
     {
         $code = (string) ($row['TEMPLATE_CODE'] ?? '');
+        if($code===InvoicePaymentLinkMail::CODE)return (new InvoicePaymentLinkMail())->prepare($sif,$legacy,$row);
         if ($code === GiftPaymentResguard::CODE) {
             return (new GiftPaymentResguard())->prepare($sif, $row);
         }
@@ -39,7 +40,7 @@ final class NotificationMailComposer
         ], true)) {
             return (new ManualIndependentInvoiceResguardMailComposer())->prepare($sif, $row, $documentRoot);
         }
-        if(in_array($code,[ManualWorkspaceInvoiceMail::PRIMARY,ManualWorkspaceInvoiceMail::COPY],true))return (new ManualWorkspaceInvoiceMail())->prepare($sif,$row,$documentRoot);
+        if(in_array($code,[ManualWorkspaceInvoiceMail::PRIMARY,ManualWorkspaceInvoiceMail::COPY,ManualWorkspaceInvoiceMail::DIRECT_PRIMARY,ManualWorkspaceInvoiceMail::DIRECT_COPY],true))return (new ManualWorkspaceInvoiceMail())->prepare($sif,$row,$documentRoot);
         if ($code === 'UC049_DEV_INVOICE_QA') return (new Uc049DevQaInvoiceMailComposer())->prepare($sif, $row, $documentRoot);
         if ($code === 'UC049_FISCAL_INVOICE') return (new Uc049DevQaInvoiceMailComposer(Uc049InvoiceMailScope::FISCAL))->prepare($sif, $row, $documentRoot);
         if ($code === 'RECIPIENT_SCOPED_RECEIPT_CONFIRMED') return (new RecipientScopedReceiptMailComposer())->prepare($sif, $row, $documentRoot);

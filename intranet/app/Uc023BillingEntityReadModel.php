@@ -80,12 +80,15 @@ final class Uc023BillingEntityReadModel
             throw new InvalidArgumentException('Cal un text de cerca vàlid', 422);
         }
         $stmt = $db->prepare(
-            'SELECT DISTINCT e.ID, e.RAO, e.CIF
+            'SELECT e.ID, e.RAO, e.CIF, e.ADRECA, e.POBLACIO,
+                    CASE WHEN COUNT(r.ID)=1 THEN MAX(r.NOM) ELSE NULL END,
+                    CASE WHEN COUNT(r.ID)=1 THEN MAX(r.COGNOMS) ELSE NULL END
                FROM entitats e
                INNER JOIN entitats_resp r ON r.ID_RESP = e.ID_RESP
               WHERE r.DATAI <= CURRENT_TIMESTAMP
                 AND (r.DATAF IS NULL OR r.DATAF >= CURRENT_TIMESTAMP)
                 AND (e.RAO LIKE CONCAT(?, CHAR(37)) OR e.CIF = ?)
+              GROUP BY e.ID, e.RAO, e.CIF, e.ADRECA, e.POBLACIO
               ORDER BY e.RAO, e.ID
               LIMIT 26'
         );
@@ -96,7 +99,7 @@ final class Uc023BillingEntityReadModel
         if ($stmt->num_rows > 25) {
             throw new RuntimeException('Massa entitats coincidents; afina la cerca', 422);
         }
-        if ($stmt->bind_result($id, $name, $nif) !== true) {
+        if ($stmt->bind_result($id, $name, $nif, $address, $city, $first, $surname) !== true) {
             throw new RuntimeException('No es poden vincular els resultats', 503);
         }
         $result = [];
@@ -107,7 +110,7 @@ final class Uc023BillingEntityReadModel
             $positive = self::positiveId($id);
             $display = self::value($name, 160);
             if ($display === null) continue;
-            $result[] = ['id' => $positive, 'name' => $display, 'nif' => self::value($nif, 32)];
+            $result[] = ['id' => $positive, 'name' => $display, 'nif' => self::value($nif, 32), 'address' => self::value($address, 200), 'city' => self::value($city, 100), 'responsible_name' => trim((self::value($first, 150) ?? '') . ' ' . (self::value($surname, 150) ?? '')) ?: null];
         }
         if (count($result) > 25) throw new RuntimeException('Cerca d’entitats ambigua', 409);
         return $result;

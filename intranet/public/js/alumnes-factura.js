@@ -709,6 +709,7 @@ function uc007DisplaySifView(res, context) {
 	amagarLoadingModal();
 	$("#modalConsultaInformacio .modal-body").html(uc007RenderFacturaSif(res));
 	uc005BindRectificationPanel(res);
+	uc004BindInvoiceLinkPanel(res, context);
 	$("#modalConsultaInformacio")
 		.off('click.uc007Document')
 		.on('click.uc007Document', '.uc007-sif-document-download', function() {
@@ -1276,4 +1277,77 @@ function mostrarModalConsultaInformacio(id) {
 
 function mostrarModalPrevisualitzaFactura(id) {
 	uc007MostrarHistoric('summary', id);
+}
+
+function uc004BindInvoiceLinkPanel(res, context) {
+    var cfg = window.sifInvoicePaymentLinkConfig || {};
+    var invoice = res.invoice || {};
+    var entity = Array.isArray(res.resolved_relations) && res.resolved_relations.some(function(rel){return rel.RELATION_TYPE === 'USOC_ENTITY';});
+    if (!cfg.enabled || invoice.tipus_factura !== 'F1' || (!entity && uc007InvoiceKinds(invoice).beforePayment !== true) ||
+        !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(invoice.uuid_factura || '')) return;
+    var panel = $('<section class="panel panel-default" style="margin-top:20px">');
+    panel.append($('<div class="panel-heading" style="color:#fff;background:#496baa">').text('Enllaç de pagament de la factura'));
+    var body = $('<div class="panel-body">').appendTo(panel);
+    var info = $('<p role="status" aria-live="polite">').appendTo(body);
+    var actions = $('<div style="display:flex;flex-wrap:wrap;gap:8px">').appendTo(body);
+    $('#modalConsultaInformacio .modal-body').append(panel);
+    var version = 0, busy = false;
+    function live() { return uc007CurrentDetail(context) && $.contains(document, panel[0]); }
+    function button(label, fn, primary) {
+        $('<button type="button">').addClass(primary ? 'btn btn-primary' : 'btn btn-default')
+            .text(label).on('click', fn).appendTo(actions);
+    }
+    function render(r) {
+        version = r.version;
+        var states = {NOT_CREATED:'Sense enllaç', ACTIVE:'Enllaç actiu', REVOKED:'Enllaç anul·lat',
+            PENDING:'Cobrament pendent de conciliació', SETTLED:'Cobrament confirmat'};
+        info.text((states[r.state] || 'Estat desconegut') +
+            (r.expires_at && r.state === 'ACTIVE' ? ' · Caducitat UTC: ' + r.expires_at : '') +
+            (r.ds_order ? ' · Referència: ' + r.ds_order : '') +
+            (r.review_required ? ' · Cal revisar la cobertura econòmica.' : '') +
+            (r.expired_without_response ? ' · Comanda caducada sense resposta: cal verificació bancària al panell privat de recuperació de pagaments.' : '') +
+            (r.partial_coverage && r.eligible || r.partial_coverage && r.state==='SETTLED' ? ' · Romanent fora de factura: '+(r.uncovered_cents/100).toLocaleString('ca-ES',{style:'currency',currency:'EUR'})+'. L’enllaç original el podrà cobrar després de confirmar i conciliar aquesta factura.' : '') +
+            (r.mail ? ' · Sol·licitud de correu registrada; pendent de confirmació.' : ''));
+        actions.empty();
+        button('Actualitzar estat', function(){request('READ');});
+        if(r.state==='PENDING'&&r.denial_candidate)button('Recuperar comanda denegada',function(){if(confirm('Verificar la denegació bancària i retirar la comanda original?'))request('RECOVER');},true);
+        if(r.recovered)info.text('Comanda denegada retirada amb evidència bancària. Actualitza l’estat per regenerar l’enllaç.');
+        if (r.state === 'NOT_CREATED' && r.eligible) button('Generar enllaç', function(){
+            if(confirm(entity?'Es crearà un enllaç exclusiu per a la quota de l’entitat, sense modificar el de l’alumne. Continuar?':r.partial_coverage?'Primer es cobrarà aquesta factura i, una vegada conciliada, l’enllaç original podrà cobrar només el romanent. Continuar?':'Es substituiran els enllaços originals íntegrament coberts per la factura. Continuar?')) request('PUBLISH');
+        }, true);
+        if (r.state === 'ACTIVE' || r.state === 'REVOKED') {
+            if (r.eligible) button('Regenerar enllaç', function(){
+                if(confirm('L’enllaç anterior deixarà de funcionar. Els enllaços originals no es reactivaran. Continuar?')) request('ROTATE');
+            });
+            if (r.state === 'ACTIVE') button('Anul·lar enllaç', function(){
+                if(confirm('Anul·lar aquest enllaç? Els enllaços originals no es reactivaran.')) request('REVOKE');
+            });
+        }
+        if (r.state === 'ACTIVE' && typeof r.url === 'string' &&
+            /^https:\/\/pay-dev\.prisma\.cat\/api\/invoice-payment\/checkout\.php#ip1\.[a-zA-Z0-9_.-]+$/.test(r.url)) {
+            button('Copiar enllaç', function(){
+                if(navigator.clipboard) navigator.clipboard.writeText(r.url).then(function(){if(live())info.text('Enllaç copiat.');},function(){if(live())info.text('No s’ha pogut copiar l’enllaç.');});
+                else info.text('El navegador no permet copiar l’enllaç.');
+            }, true);
+            button('Reenviar per correu', function(){
+                if(confirm('Enviar l’enllaç al destinatari fiscal confirmat?')) request('RESEND');
+            });
+        }
+        if(r.state==='NOT_CREATED'&&!r.eligible) info.text(r.partial_coverage ? 'Cobertura parcial: queden '+(r.uncovered_cents/100).toLocaleString('ca-ES',{style:'currency',currency:'EUR'})+' fora de la factura. Cal revisar el circuit d’emissió del romanent abans de substituir l’enllaç.' : 'Aquesta factura no disposa d’una cobertura econòmica apta per generar un enllaç.');
+    }
+    function request(action) {
+        if(busy||!live())return;
+        var payload={uuid_factura:invoice.uuid_factura,action:action,version:version};
+        if(action==='RESEND'){
+            if(!window.crypto||!crypto.randomUUID){info.text('El navegador no permet confirmar aquesta operació.');return;}
+            payload.command=crypto.randomUUID();
+        }
+        busy=true; actions.find('button').prop('disabled',true); info.text('Consultant el SIF…');
+        $.ajax({url:'/ajax/alumnes/sifInvoicePaymentLink.php',method:'POST',contentType:'application/json',dataType:'json',
+            headers:{'X-CSRF-Token':cfg.csrf,'X-Requested-With':'XMLHttpRequest'},data:JSON.stringify(payload)})
+            .done(function(data){if(live()&&data.ok&&data.result) render(data.result);})
+            .fail(function(){if(live()){info.text('No es pot completar l’operació. Revisa l’estat o els permisos abans de tornar-ho a provar.');actions.empty();button('Actualitzar estat',function(){request('READ');});}})
+            .always(function(){busy=false;if(live())actions.find('button').prop('disabled',false);});
+    }
+    request('READ');
 }

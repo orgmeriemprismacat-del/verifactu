@@ -1,5 +1,39 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Cerca parcial i càrrega estable · 25/12/2026
+
+[DEC-UC004-CERCA-PREFIX-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-CERCA-PREFIX-2026-12-25-01.md): prefix literal validat (3–32), SELECT preparat, mateix filtre de cobertura; indicador sota els resultats sense moure el bloc. Node 11/11, PHP WASM 12/12 i lint PASS; QA amb dades DEV pendent.
+
+## Paritat visual amb l’original · 25/12/2026
+
+[DEC-UC004-UX-PARITAT-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-UX-PARITAT-2026-12-25-01.md): shell nou conservat; classes específiques independents de la portada, capçalera blava, cerca ampla, llistes i formulari agrupat, previsualització estructurada. Node 9/9 i lint PHP WASM PASS; QA visual i operativa DEV pendent.
+
+## Shell nou i cinc endpoints · 25/12/2026
+
+[DEC-UC004-SHELL-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-SHELL-2026-12-25-01.md): corregides totes les inclusions post-sessió; shell compartit, alertes i modals natius, selector d’entitat i assets locals. Node 8/8 i lint PHP WASM PASS; QA DEV/FTP pendent, cap flag activat.
+
+## Càrrega inicial i 503 · 25/12/2026
+
+**Seguiment #2265:** log DEV amb stage RENDER i hook fallback; el bootstrap compartit sobreescrivia `$root` i generava `app/app/`. Includes UC004 ancorats al directori del controlador, fases de diagnòstic diferenciades; Node 10/10 PASS offline, prova PHP preparada NV, retest DEV pendent. Increment FTP només `app/ajax/mostrarMain.php` si la vista privada anterior ja hi és.
+
+[DEC-UC004-INITIAL-VIEW-503-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-INITIAL-VIEW-503-2026-12-25-01.md): correcció del render inicial sense Intranet.php, diagnòstic segur `INTRA_UC004_INITIAL_VIEW_FAIL` i panell d'error visible. 9 Node PASS offline, PHP/hosting NV; cap canvi de flags, permisos ni emissor. #2234 ja fusionada (GitHub; no acredita QA). FTP dels quatre fitxers runtime pendent.
+
+## Confirmació del correu · 24/12/2026
+
+[DEC-UC004-CORREU-EMISSIO-2026-12-24-04](../../../00-control/01-governanca/DEC-UC004-CORREU-EMISSIO-2026-12-24-04.md): UC004-V4 permet seleccionar responsable, gestió o sense correu, revisar i confirmar amb l'emissió; reserva atòmica i worker DEV dedicat, PDF verificat. La previsualització continua sense efectes. QA ajornat, sense activació ni desplegament.
+
+## UI, responsable i correu · 24/12/2026
+
+[DEC-UC004-CONTACTE-CORREU-2026-12-24-03](../../../00-control/01-governanca/DEC-UC004-CONTACTE-CORREU-2026-12-24-03.md): mateix estil dels apartats nous; escriptor d'entitats de Factura manual reutilitzat, amb edició només de nom, cognoms i correu del contacte i historial persistent. La mostra de correu usa el compositor de Factura manual; la previsualització no envia ni reserva cap notificació. `INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED=1` i permís de Factura manual si cal desar. No es canvien dades fiscals ni es bloqueja l'emissor pel fet que el writer no estigui disponible. QA ajornat, no desplegat.
+
+## Accés transitori DEV · 24/12/2026
+
+[DEC-UC004-DEV-RELEASE-2026-12-24-02](../../../00-control/01-governanca/DEC-UC004-DEV-RELEASE-2026-12-24-02.md): la candidata #2234 substitueix els hard-503 UC004 per un únic switch `SIF_UC004_TRANSITIONAL_DEV_ENABLED=1` a INTRA i PAY DEV; PAY amb `SIF_AEAT_ENABLED=0`. Inclou menú, ruta, cerca, entitats, token, emissió i document. QA ajornat, sense desplegament, ni activació, ni GO de fiscalitat real. Les evidències antigues de 503 són històriques.
+
+## Mode transitori · 24/12/2026 — E_FACT independent
+
+[DEC-UC004-EFACT-TRANSITORI-2026-12-24-01](../../../00-control/01-governanca/DEC-UC004-EFACT-TRANSITORI-2026-12-24-01.md): una casella opcional desmarcada per defecte, mateix circuit i PDF, EMESA_ABANS_COBRAMENT sempre 1, E_FACT 0/1. Contracte signat UC004-V3, preview vinculat a la marca i ID d'operació inalterat; no crea CHARGE ni nou emissor. V1/V2 sense marca continuen compatibles. 40 comprovacions Node passades (parcials), PHP CLI/MySQL/HTTP no executats, hard-503 intacte. #1982 i #781 continuen amb validació funcional/fiscal i d'entorn pendents, format electrònic estructurat separat futur.
+
 ## Integració de codi sobre main — 21/12/2026
 
 La responsable ha autoritzat integrar les PR pròpies de Generar factura abans de pagar abans de reprendre la revisió funcional. La candidata recupera #1143 (27 rutes: 26 blobs exactes i aquest README amb la present nota) sobre `main@65b1043f5dd5230880f2a7c4ce910f4533b70ab5` i la precisió documental #1436 de la UC-069. **NO-GO d'activació:** no es retiren hard-503/410 ni es canvien flags, fiscalitat, AEAT/QR, entorns o DDL. Les indicacions anteriors «en branca» són històriques i queden superades només pel resultat de fusió que es verifici a GitHub. Les proves passades del 18–24/10 són evidència històrica, no proves reexecutades el 21/12. [Dossier de conciliació](2026-12-21-integracio-1143-1436.md). #1982 queda obert per a la revisió funcional conjunta.
@@ -115,3 +149,13 @@ La #822 ja està fusionada; la UI i l'API documental específiques existeixen a 
 **Nota de coordinació:** abans de qualsevol merge, comparar de nou amb `main`, amb les PR obertes, i validar especialment `InvoiceService`, cobertura entre canals i el pipeline documental; els HEAD poden canviar per treball simultani de ChatGPT/Codex.
 
 </details>
+
+### 25/12/2026 · Circuit de quatre passos (revisió Meriem)
+
+[DEC-UC004-QUATRE-PASSOS-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-QUATRE-PASSOS-2026-12-25-01.md): Inscripcions → Dades fiscals → Dades de la factura → Factura emesa. El responsable i la fitxa fiscal es carreguen abans de demanar preview V4; proposta CP només revisable, no domicili verificat. Curs i participants del resum autoritatiu, desglossament per matrícula i imports SIF, observacions automàtiques i marca abans del cobrament. Identificadors amb nom funcional, confirmació fiscal sense canvis. Target DEV canònic si falta URL explícita; mai PRE/PROD. Proves offline Node 13/13, PHP WASM 7/7 i lint PASS. QA HTTP/BD/PAY/FTP pendent; no s'activa cap flag.
+
+### 25/12/2026 · Línia fiscal agrupada (UC004-V5)
+
+[DEC-UC004-LINIA-AGRUPADA-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-LINIA-AGRUPADA-2026-12-25-01.md): una línia amb el nom del curs, «Realitzat per:» i tots els participants; detall addicional editable, sense convocatòria. Quantitat 1, total net de les matrícules. Un ORIGIN per matrícula enllaçat a la línia, `uc004_amount` en la relació congelada i verificable UC069. Cobrament i projecció ordinaris limitats per matrícula; contractes V1–V4 i factures històriques preservats. No habilita terminal especialista ni rectificacions complexes; QA real i validació fiscal pendents. Cap flag activat.
+
+[DEC-UC004-COBRAMENT-RECTIFICACIO-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-COBRAMENT-RECTIFICACIO-2026-12-25-01.md): continuació de #2322, capçalera agrupada immutable, saldos i rebuts per matrícula, cobrament CURS i manual seleccionat, comprovació de sortides i rectificació total per diferències. Rectificació parcial/substitució i baixes que exigeixen cobertura exclusiva no resoltes; no GO, flags ni desplegament. 36 comprovacions PHP pures i lint PASS, QA física pendent.

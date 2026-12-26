@@ -12,18 +12,19 @@ use Prisma\Sif\Repository\InvoiceBeforePaymentFiscalConfirmationRepository;
  * receipt, bank reference, or simulated service date is ever generated. */
 final class ManualWorkspaceUc004Command
 {
+    // Legacy compile-time release remains OFF; explicit environment admission is in ManualLinkedRuntime.
     public const TERMINAL_RELEASED = false;
 
     public static function enabled(array $config):bool
     {
-        return self::TERMINAL_RELEASED&&($config['env']??null)==='development'
+        return ((self::TERMINAL_RELEASED&&($config['env']??null)==='development'&&getenv('SIF_ENV')==='development')||ManualLinkedRuntime::writeEnabled('UC004',$config))
             &&SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()
             &&getenv('SIF_MANUAL_UC004_WORKSPACE_WRITE_ENABLED')==='1';
     }
 
     private static function authorize(PDO $sif,array $config,array $actor):array
     {
-        ManualLinkedCollectionCommand::authorize($sif,$config,$actor,false);
+        ManualLinkedCollectionCommand::authorize($sif,$config,$actor,false,true);
         return (new InternalInvoiceBeforePaymentScopeResolver((array)($config['invoice_before_payment']['write_roles']??[])))->resolve($actor);
     }
 
@@ -86,7 +87,7 @@ final class ManualWorkspaceUc004Command
     private function prepare(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing):array
     {
         $actor=self::authorize($sif,$config,$actor);
-        if($intra->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev')
+        if($intra->query('SELECT DATABASE()')->fetchColumn()!==TransitionalBusinessRuntime::schema('intranet'))
             throw SifException::unavailable('UC004 requires DEV recipient source');
         $reader=new ManualLinkedSettlementReader();
         $observe=fn()=>($sif->inTransaction()?$reader->readLockedCourse($web,$sif,$anchor,['mode'=>'NONE']):$reader->read($web,$sif,$anchor,['mode'=>'NONE']));
@@ -168,15 +169,22 @@ final class ManualWorkspaceUc004Command
         return ['ok'=>true,'status'=>'UC004_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
             'creates_payment'=>false,'execution_available'=>self::enabled($config)&&$ready,'scope'=>$scope,'billing'=>$p['billing'],
             'product'=>['concept'=>$p['lines'][0]['concept']], 'lines'=>$p['lines'],
-            'total'=>$p['totals']['total'],'fingerprint'=>$prepared['fingerprint'],'command_id'=>$cmd,
+            'total'=>$p['totals']['total'],'totals'=>$p['totals'],'fingerprint'=>$prepared['fingerprint'],'command_id'=>$cmd,
             'candidate'=>['action'=>'CONFIRM_WORKSPACE_UC004','command_id'=>$cmd,'anchor'=>$anchor,'billing'=>$billing,'fingerprint'=>$prepared['fingerprint']]]
             +($stage===null?[]:['course_change_fiscal_status'=>$ready?'READY_FOR_FISCAL_CONFIRMATION':'AWAITING_RECTIFICATION']);
     }
 
-    /** Terminal consumer behind the original hard 503 and independent source gate.
+    /** Terminal consumer behind signed, operation-specific admission.
      * MySQL/HTTP acceptance remains required before release.
      * All actual invoice, sequence, coverage and PDF writes belong to UC004. */
     public function confirm(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing,
+        string $expectedFingerprint,bool $confirmed,InvoiceBeforePaymentService $issuer,string $commandId,array $delivery):array
+    {
+        if(ManualLinkedRuntime::fenceEnabled())return CourseCancellationIngressFence::withAnchor($sif,$web,$anchor,
+            fn()=>$this->confirmUnderLease($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$confirmed,$issuer,$commandId,$delivery));
+        return $this->confirmUnderLease($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$confirmed,$issuer,$commandId,$delivery);
+    }
+    private function confirmUnderLease(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing,
         string $expectedFingerprint,bool $confirmed,InvoiceBeforePaymentService $issuer,string $commandId,array $delivery):array
     {
         if(!self::enabled($config))
@@ -272,7 +280,7 @@ final class ManualWorkspaceUc004Command
             if($prior!==[])throw SifException::conflict('UC004 original command already reserved; recover it');
             (new \Prisma\Sif\Repository\SifAuditEventRepository())->append($db,[
                 'request_id'=>$cmd,'correlation_id'=>$cmd,'action'=>'DISPATCH','result'=>'REQUESTED',
-                'resource_type'=>'UC004_WORKSPACE_COMMAND','resource_id'=>$cmd,'source_environment'=>'DEVELOPMENT',
+                'resource_type'=>'UC004_WORKSPACE_COMMAND','resource_id'=>$cmd,'source_environment'=>TransitionalBusinessRuntime::auditEnvironment(),
                 'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],
                 'actor_role'=>$actor['invoice_before_payment_write_role'],'reason_code'=>'UC004_WORKSPACE_DISPATCH','after_hash'=>$hash,
                 'changeset'=>['inscription_id'=>$anchor,'idpag'=>$scope['idpag'],'amount'=>$scope['net'],
@@ -338,8 +346,8 @@ final class ManualWorkspaceUc004Command
         self::authorize($db,$config,$actor);
         $rows=self::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE='UC004_WORKSPACE_COMMAND'
             AND ACTION='DISPATCH' AND RESULT='REQUESTED' AND REASON_CODE='UC004_WORKSPACE_DISPATCH'
-            AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ?
-            ORDER BY ID DESC LIMIT 20",[$actor['actor_id']]);
+            AND SOURCE_ENVIRONMENT=? AND SOURCE_CHANNEL='INTRANET' AND BINARY ACTOR_ID=BINARY ?
+            ORDER BY ID DESC LIMIT 20",[TransitionalBusinessRuntime::auditEnvironment(),$actor['actor_id']]);
         return array_map(fn($row)=>$this->status($db,$config,$actor,$row['RESOURCE_ID']),$rows);
     }
 
@@ -347,8 +355,8 @@ final class ManualWorkspaceUc004Command
     {
         $r=self::rows($db,"SELECT CHANGESET_JSON,AFTER_HASH FROM sif_audit_event WHERE RESOURCE_TYPE='UC004_WORKSPACE_COMMAND'
             AND RESOURCE_ID=? AND REQUEST_ID=? AND BINARY ACTOR_ID=BINARY ? AND ACTION='DISPATCH' AND RESULT='REQUESTED'
-            AND REASON_CODE='UC004_WORKSPACE_DISPATCH' AND SOURCE_ENVIRONMENT='DEVELOPMENT' AND SOURCE_CHANNEL='INTRANET'
-            LIMIT 2".($locked?' FOR UPDATE':''),[$cmd,$cmd,$actor['actor_id']]);
+            AND REASON_CODE='UC004_WORKSPACE_DISPATCH' AND SOURCE_ENVIRONMENT=? AND SOURCE_CHANNEL='INTRANET'
+            LIMIT 2".($locked?' FOR UPDATE':''),[$cmd,$cmd,$actor['actor_id'],TransitionalBusinessRuntime::auditEnvironment()]);
         return count($r)===1?$r[0]:null;
     }
 

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/IntranetAcademicIdentityProjection.php';
+require_once __DIR__.'/ConnexioWeb.php';
 
 /**
  * Academic certificates from the original Intranet.php template.
@@ -45,7 +46,7 @@ final class IntranetAcademicCertificateService
     }
 
     /** One fresh academic read; journal updates use MyISAM-safe compare-and-swap. */
-    private static function enrollment(LegacyConnexioWeb $db, int $id, string $dni): array
+    private static function enrollment(ConnexioWeb|LegacyConnexioWeb $db, int $id, string $dni): array
     {
         $row=self::legacyEnrollment($db,$id,$dni);
         if (IntranetAcademicIdentityProjection::readable()) {
@@ -57,7 +58,7 @@ final class IntranetAcademicCertificateService
         return $row;
     }
 
-    private static function legacyEnrollment(LegacyConnexioWeb $db, int $id, string $dni): array
+    private static function legacyEnrollment(ConnexioWeb|LegacyConnexioWeb $db, int $id, string $dni): array
     {
         $sql = 'SELECT i.DNI, i.`INSC CURS`, i.CERTIFICAT, i.GENERAT, '
             . 'i.A_PAGAR, i.PAGAMENT, i.`OBS CERT`, c.ESTAT, '
@@ -68,13 +69,13 @@ final class IntranetAcademicCertificateService
             . 'FROM inscripcions i INNER JOIN curs c '
             . 'ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS '
             . 'WHERE i.ID=? AND BINARY i.DNI=BINARY ? LIMIT 2';
-        $stmt = $db->prepare($sql);
+        $stmt = $db instanceof ConnexioWeb ? $db->prepareIndependent($sql) : $db->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Lectura acadèmica no disponible', 503);
         try {
-            $stmt->bind_param('is', $id, $dni);
-            if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) {
-                throw new RuntimeException('Matrícula acadèmica no trobada o ambigua', 404);
+            if (!$stmt->bind_param('is', $id, $dni) || !$stmt->execute() || !$stmt->store_result()) {
+                throw new RuntimeException('Lectura acadèmica no disponible',503);
             }
+            if ($stmt->num_rows!==1) throw new RuntimeException('Matrícula acadèmica no trobada o ambigua',$stmt->num_rows===0?404:409);
             $stmt->bind_result($storedDni, $inscrit, $certificat, $generat, $apagar, $pagament,
                 $obsCert, $estat, $futur, $actiu, $acabat, $snapshot);
             if ($stmt->fetch() !== true || $storedDni !== $dni || !is_string($snapshot) || preg_match('/^[a-f0-9]{64}$/D',$snapshot)!==1) throw new RuntimeException('Lectura acadèmica incompleta', 503);
@@ -124,7 +125,7 @@ final class IntranetAcademicCertificateService
 
     public static function assertEligible(int $id, string $type, string $dni): array
     {
-        $db = new LegacyConnexioWeb();
+        $db = new ConnexioWeb();
         $db->connectarBD();
         try {
             if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) throw new RuntimeException('Lectura acadèmica no disponible',503);
@@ -169,6 +170,16 @@ final class IntranetAcademicCertificateService
     {
         unset($expected['observacio_certificat']);
         return hash('sha256',json_encode([$id,$type,$expected],JSON_THROW_ON_ERROR));
+    }
+
+    /** Reviewed historical context is required even with the projection gate off.
+     * Revision zero denotes the original WEB identity, not an unchecked request. */
+    public static function assertPreviewContext(int $id,string $type,array $expected,int $revision,string $context): void
+    {
+        if ($revision !== ($expected['projection_revision']??0)
+            || !hash_equals(self::previewContext($id,$type,$expected),$context)) {
+            throw new RuntimeException('Les dades del certificat han canviat. Torna a previsualitzar-lo.',409);
+        }
     }
 
     public static function preview(Intranet $intranet, int $id, string $type, string $dni): string
@@ -445,7 +456,7 @@ final class IntranetAcademicCertificateService
         if (isset($expected['projection_revision'])) {
             $updateSql .= ' AND COALESCE((SELECT MAX(p.REVISION) FROM academic_identity_projection_history p WHERE p.ENROLLMENT_ID=i.ID),0)=?';
         }
-        $db = new LegacyConnexioWeb();
+        $db = new LegacyConnexioWeb('CERTIFICATE');
         $db->connectarBD();
         try {
             if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) throw new RuntimeException('Registre acadèmic no disponible',503);

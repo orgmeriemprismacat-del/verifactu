@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
+require_once __DIR__ . '/IntranetMysqliConnection.php';
 
 /** Prepared reader for the UC-001 identity/lookup path; not a legacy writer. */
 abstract class InvoiceReadDatabaseConnection
@@ -15,6 +16,7 @@ abstract class InvoiceReadDatabaseConnection
 
     public function connectarBD(): void
     {
+        $this->desconectarBD();
         IntranetRuntimeEnvironment::load();
         $environment = getenv('SIF_ENV');
         $prefix = $this->configurationPrefix();
@@ -49,46 +51,58 @@ abstract class InvoiceReadDatabaseConnection
             || ($environment === 'test' && !in_array($host, ['127.0.0.1', 'localhost', '::1'], true))) {
             throw new RuntimeException('Connexio de lectura fora de la frontera autoritzada', 503);
         }
-        $this->openReadConnection($host, $user, (string) (getenv($prefix . '_PASSWORD') ?: ''), $expected, (int) $port);
+        $this->openReadConnection($host, $user, (string) getenv($prefix . '_PASSWORD'), $expected, (int) $port);
     }
 
     private function openReadConnection(string $host, string $user, string $password, string $database, int $port): void
     {
+        $connection = IntranetMysqliConnection::open($host, $user, $password, $database, $port, 'utf8mb4');
         try {
-            $connection = new mysqli($host, $user, $password, $database, $port);
-            $connection->set_charset('utf8mb4');
+            $this->initializeReadConnection($connection, $database);
             $this->connexio = $connection;
-        } catch (Throwable $exception) {
-            throw new RuntimeException('No es pot obrir la connexio de lectura', 503, $exception);
+        } catch (Throwable $error) {
+            try { $connection->close(); } catch (Throwable) {}
+            throw $error;
         }
     }
 
-    public function prepare(string $sql): mysqli_stmt
+    /** Optional profile-specific checks before the connection becomes visible. */
+    protected function initializeReadConnection(mysqli $connection, string $database): void {}
+
+    /** Caller owns the returned statement; use for nested read-only queries. */
+    public function prepareIndependent(string $sql): mysqli_stmt
     {
         if ($this->connexio === null || preg_match('/^\s*SELECT\b/i', $sql) !== 1
             || preg_match('/;|\b(?:INTO|OUTFILE|DUMPFILE|FOR\s+UPDATE|GET_LOCK|RELEASE_LOCK|LOAD_FILE|SLEEP)\b/i', $sql) === 1) {
             throw new RuntimeException('Nomes es permet consulta en aquesta connexio', 503);
         }
-        $this->closeStmt();
         $statement = $this->connexio->prepare($sql);
         if ($statement === false) throw new RuntimeException('Consulta de lectura no disponible', 503);
-        return $this->statement = $statement;
+        return $statement;
+    }
+
+    public function prepare(string $sql): mysqli_stmt
+    {
+        $this->closeStmt();
+        return $this->statement = $this->prepareIndependent($sql);
     }
 
     public function consultarBD(string $sql): mysqli_stmt { return $this->prepare($sql); }
     public function closeStmt(): void
     {
         if ($this->statement !== null) {
-            $this->statement->close();
+            $statement = $this->statement;
             $this->statement = null;
+            try { $statement->close(); } catch (Error) { /* already closed by the caller */ }
         }
     }
     public function desconectarBD(): void
     {
         $this->closeStmt();
         if ($this->connexio !== null) {
-            $this->connexio->close();
+            $connection = $this->connexio;
             $this->connexio = null;
+            try { $connection->close(); } catch (Error) { /* already closed by the caller */ }
         }
     }
 }

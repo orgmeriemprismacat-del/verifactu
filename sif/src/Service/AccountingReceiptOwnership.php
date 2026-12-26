@@ -115,7 +115,7 @@ final class AccountingReceiptOwnership
         } catch (\Prisma\Sif\Exception\SifException|\JsonException|\DomainException $e) { return []; }
         if (!is_array($record)) return [];
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
-        $coverage=self::coverage($p,$repo->findExternalAllocationsForPayment($sif,$payment,true),
+        $coverage=self::coverage($p,$repo->findLogicalExternalAllocationsForPayment($sif,$payment,true),
             $source['enrollment_id'],$source['idpag']);
         $proof=self::attest($coverage,$record,$lot,$root,$source,CourseReceiptOwnershipJournal::clock($sif));
         $scope=$proof+['accounting_certificate'=>$record,'confirmed_charge_cents'=>$coverage['gross'],

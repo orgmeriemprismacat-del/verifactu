@@ -19,7 +19,7 @@ final class Uc023FiscalApprovalRecorder
         PDO $sif, PDO $web, PDO $intranet, array $proposal, array $actor
     ): array {
         if (getenv('SIF_UC023_FISCAL_APPROVAL_PREVIEW_ENABLED') !== '1'
-            || !in_array(getenv('SIF_ENV'), ['development','test','preproduction'], true)) {
+            || (!in_array(getenv('SIF_ENV'), ['development','test','preproduction'], true)&&!(ManualLinkedRuntime::active('UC023',true)||ManualLinkedRuntime::active('LATER',true)))) {
             throw SifException::unavailable('UC023 fiscal preview not authorized');
         }
         $prepared = Uc023FiscalApprovalProposal::fromServerSources(
@@ -44,7 +44,7 @@ final class Uc023FiscalApprovalRecorder
         ?Uc023ManualCommercialSnapshotProducer $producer=null
     ): array {
         if (getenv('SIF_UC023_FISCAL_APPROVAL_WRITE_ENABLED') !== '1'
-            || !in_array(getenv('SIF_ENV'), ['development','test','preproduction'], true)) {
+            || (!in_array(getenv('SIF_ENV'), ['development','test','preproduction'], true)&&!(ManualLinkedRuntime::active('UC023',true)||ManualLinkedRuntime::active('LATER',true)))) {
             throw SifException::unavailable('UC023 fiscal approval writer disabled');
         }
         if (($proposal['confirmed_fiscal_snapshot'] ?? null) !== true
