@@ -27,6 +27,7 @@ const source = {
   sifClient: read('app/SifInternalApiClient.php'),
   searchReader: read('app/IntranetStudentSearchReader.php'),
   notesReader: read('app/IntranetStudentNotesReader.php'),
+  notesWriter: read('app/IntranetStudentNotesWriter.php'),
   history: read('app/IntranetEnrollmentEconomicHistory.php'),
 };
 let count = 0;
@@ -128,12 +129,13 @@ check(source.page.includes('id="prisma-modal-academic-enrollment"') &&
     'Independent modal with payment section explicitly pending');
 check(source.endpoint.includes("'add_note', 'hide_note'"), 'Bounded POST actions');
 check(source.endpoint.includes("$hasExactFields = static function") && source.endpoint.includes("array_diff(array_keys($input), $expected) === []"), 'JSON notes payload has exact keys in any order');
-check(source.endpoint.includes("'INSERT INTO aobservacions (dni, observacio, data, qui) '") &&
-    source.endpoint.includes("'SELECT DNI, ?, CURRENT_DATE, ? FROM inscripcions '") &&
-    source.endpoint.includes("'WHERE BINARY DNI = BINARY ? LIMIT 1'"), 'Observations insert is one checked query preserving legacy record source');
-check(source.endpoint.includes("'UPDATE aobservacions SET VISIBLE = 0 '") &&
-    source.endpoint.includes('WHERE ID = ? AND BINARY DNI = BINARY ? AND VISIBLE = 1'), 'Hide note atomically binds both ID and exact DNI');
-check((source.endpoint.match(/\$stmt->affected_rows !== 1/g) || []).length >= 2, 'Both note writes verify exactly one affected row');
+check(source.endpoint.includes('IntranetStudentNotesWriter::add($dni,$note,$actor)') &&
+    source.notesWriter.includes('IntranetStudentNotesReader::withStudent($dni') &&
+    source.notesReader.includes('SELECT ID FROM inscripcions WHERE DNI=? AND BINARY DNI=BINARY ? LIMIT 1') &&
+    source.notesWriter.includes('INSERT INTO aobservacions (dni, observacio, data, qui, VISIBLE) VALUES (?, ?, CURRENT_DATE, ?, 1)'), 'Observations insert verifies WEB and preserves GESTIO fields');
+check(source.endpoint.includes('IntranetStudentNotesWriter::hide($id,$dni)') &&
+    source.notesWriter.includes('UPDATE aobservacions SET VISIBLE = 0 WHERE ID = ? AND BINARY DNI = BINARY ? AND VISIBLE = 1'), 'Hide note atomically binds both ID and exact DNI');
+check((source.notesWriter.match(/\$stmt->rowCount\(\)!==1/g) || []).length === 2, 'Both note writes verify exactly one affected row');
 check(!source.endpoint.includes('afegirObservacioGeneral_resultatCerca(') &&
     !source.endpoint.includes('amagarObservacioGeneral_resultatCerca('), 'No unchecked legacy note writers from the new adapter');
 check(!source.endpoint.includes("if ($action === 'contact')") && !source.endpoint.includes('UPDATE inscripcions SET') &&
