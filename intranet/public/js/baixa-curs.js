@@ -209,9 +209,21 @@
             ticket = null;
             result.textContent = 'Comprovant la baixa…';
             request.done(reply => {
-                if (reply?.ok!==true || !['PREPARING','READY','REVIEW','SPECIALIST_REVIEW','APPROVED','BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING','COMPLETE'].includes(reply.phase)) {
+                if (reply?.ok!==true || !['PREPARING','READY','REVIEW','SPECIALIST_REVIEW','SPECIALIST_READY','APPROVED','BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING','COMPLETE'].includes(reply.phase)) {
                     result.textContent='Resposta no confirmada. Recupera la preparació abans de repetir.';
                     if (action==='confirm') { fields.dataset.locked='1'; if(prepare)prepare.hidden=true; }
+                    return;
+                }
+                if (reply.phase==='SPECIALIST_READY') {
+                    if (typeof reply.ticket!=='string'|| !/^[a-f0-9]{64}$/.test(reply.ticket)) return;
+                    ticket=reply.ticket; context={phase:reply.phase,draft:null,retry:action==='resume'};
+                    confirm.hidden=false;confirm.textContent='Confirma la baixa i obre expedients';
+                    fields.dataset.locked='1';if(prepare)prepare.hidden=true;
+                    result.textContent='Preparació especialitzada validada. En confirmar, es tramitarà la baixa i es reservaran només els lots acreditats d’aquesta matrícula a Gestió de devolucions. Cap devolució ni rectificativa automàtica.';
+                    if(Array.isArray(reply.partitions)) for(const part of reply.partitions){
+                        if(!Number.isSafeInteger(part.receipt_cents)||part.receipt_cents<0)continue;
+                        const line=document.createElement('p');line.textContent=part.payer_role+' · '+(part.receipt_cents/100).toFixed(2)+' €';result.append(line);
+                    }
                     return;
                 }
                 if (reply.phase==='SPECIALIST_REVIEW') {
@@ -327,6 +339,7 @@
             let message = retry
                 ? 'Es reprendrà la mateixa operació, sense iniciar una baixa nova.'
                 : 'Es tramitarà la baixa acadèmica i el bloqueig de l’enllaç PAY.';
+            if (phase === 'SPECIALIST_READY') message = 'Es confirmarà només aquesta matrícula i s’obriran els expedients acreditats de Gestió de devolucions. No es retornarà ni rectificarà cap import automàticament. Sense avisos a l’alumne.';
             if (phase === 'FINALIZING') message = 'Només es completarà el registre dels avisos de la baixa ja confirmada. No es repetirà la baixa, la retirada de Moodle ni cap moviment econòmic.';
             if (phase === 'MOODLE_REVIEW') message += ' La baixa WEB ja està registrada; cal completar la retirada de Moodle.';
             if (phase === 'READY') message += ' Sense cobrament ni factura al SIF.';
