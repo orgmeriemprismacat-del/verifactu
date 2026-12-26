@@ -163,3 +163,8 @@ Per cada valor de la columna PROD caldran **ambdós** `SIF_CRON_<SCOPE>_PROD_ENA
 USOC: el codec privat de PAY té context PROD propi, conserva els tokens DEV/PRE anteriors i no autoritza cobraments. Les rutes de redempció, fonts de decisió i secrets del hosting requereixen acceptació E2E abans de cutover. Els crons consumeixen únicament outbox compromès; si no hi ha productor alliberat en un entorn, quedaran IDLE o bloquejats per la seva autorització de negoci. **No** canviar TERMINAL_RELEASED, els permisos dels emissors, ni reconstruir outbox que falta. No fer proves amb dades, diners o SMTP reals. Els dos crons QA manual continuen puntuals només DEV i els tres AEAT continuen pausats. Ritmes anteriors i una tasca per cua/domini.
 
 Prova de política sense BD: `php sif/tests/run-cron-mail-production-scopes-no-db.php`. Proves PHP, MySQL, SMTP, rutes privades de PAY i desplegament pendents; una fusió de codi no implica GO.
+
+
+### FAC044 · Conciliació de cobraments sense assignar (DEV, candidat)
+
+`devolucions-conciliar-cobraments.php` invoca el propietari privat `reconcile-fac044-unallocated.php --cron`. Processa fins a 100 rebuts per execució i conserva un cursor privat sota lock. Requereix el cens READ aprovat `private/fac044-intake/unallocated-review-grants.json`, permisos privats, i els gates DEV existents de FAC044. Sense gates respon DISABLED. No programa aquest cron, no retorna diners, no emet factures, no substitueix el consumidor d'intake INTRA. Provar primer `--preview` en DEV. NO GO operatiu fins a QA física i aprovació del propietari. Vegeu [decisió](../../../00-control/01-governanca/DEC-INTRA-FAC044-UNALLOCATED-OWNER-2026-12-26-01.md).
