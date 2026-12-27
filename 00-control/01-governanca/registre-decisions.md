@@ -1,3 +1,7 @@
+## 2026-12-27 · DEC-INTRA-FAC001-COLORS-2026-12-27-01 — Colors accions TPV
+
+**ACORDADA per Meriem:** quatre colors diferenciats sense cercle; gris per deshabilitades; cap nou bloc de migració a l'analitzador. [Decisió](./DEC-INTRA-FAC001-COLORS-2026-12-27-01.md). Node PASS; visual i hosting NV; cap flag.
+
 ## 2026-12-27 · DEC-INTRA-FAC044-BLOQUEJOS-DEV-2026-12-27-01
 
 **ACORDADA per Meriem:** corregir bloquejos de codi FAC-044/UC028 abans de DEV i integrar main en mode transitori, cap flag i cap simulació. Closure PAY, DDL UC116 compatible sense reescriure el ledger, conservació només amb propietari natiu. [Decisió i evidència](./DEC-INTRA-FAC044-BLOQUEJOS-DEV-2026-12-27-01.md). Entorns NV.
