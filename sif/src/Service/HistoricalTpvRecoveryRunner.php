@@ -20,19 +20,20 @@ final class HistoricalTpvRecoveryRunner
     public static function run(?string $apply,int $batch,bool $list,callable $out):int
     {
         if ($batch<1 || $batch>1519 || ($apply!==null && !preg_match('/^[a-f0-9]{64}$/D',$apply))) throw new RuntimeException('INVALID_RECOVERY_ARGUMENTS');
-        $db=null; $locked=false; $created=0; $amount=0; $current=null; $exit=0;
+        $db=null; $history=null; $locked=false; $created=0; $amount=0; $current=null; $exit=0;
         try {
             $config=require dirname(__DIR__,2).'/config/sif.php';
             if (($config['env']??null)!=='development'||getenv('SIF_ENV')!=='development') throw new RuntimeException('DEV_ONLY');
             $db=ConnectionFactory::make($config);
             if ($db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev') throw new RuntimeException('SIF_DEV_ONLY');
+            $history=ConnectionFactory::makeLegacyHistory($config);
             if ($apply!==null) {
                 $q=$db->query("SELECT GET_LOCK('prisma:sif_dev:historical-tpv-recovery-v1',0)");
                 if ((string)$q->fetchColumn()!=='1') throw new RuntimeException('IMPORT_ALREADY_RUNNING');
                 $locked=true;
                 $db->exec('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
             }
-            $m=HistoricalTpvRecoveryPlan::manifest(HistoricalTpvRecoveryPlan::candidates($db));
+            $m=HistoricalTpvRecoveryPlan::manifest(HistoricalTpvRecoveryPlan::candidates($db,$history));
             $out(['mode'=>$apply===null?'PREVIEW':'APPLY','candidate_count'=>$m['count'],
                  'amount_cents'=>$m['amount_cents'],'sha256'=>$m['sha256'],'batch'=>$batch]);
             if ($list) {
@@ -52,15 +53,13 @@ final class HistoricalTpvRecoveryRunner
                     $current=$id; $p=$item['payload']; $uuid=$p['allocations'][0]['uuid_factura'];
                     $ctx=$audit->build($config,['request_id'=>(new UuidGenerator())->generate(),'actor_id'=>'FAC001_HISTORICAL_MIGRATION','roles'=>['SYSTEM']],$p,'CREATE','MIGRATION','FAC001_HISTORICAL_TPV_RECOVERY');
                     $ctx['changeset']=['legacy_table'=>'gestio_dev.factures','legacy_id'=>$id,'invoice_uuid'=>$uuid,'manifest_sha256'=>$m['sha256']];
-                    $r=$gateway->run($ctx,function(PDO $db)use($service,$id,$item,$p,$uuid):array{
+                    $r=$gateway->run($ctx,function(PDO $db)use($service,$history,$id,$item,$p,$uuid):array{
                         $q=$db->prepare('SELECT UUID_FACTURA FROM sif_dev.factura WHERE UUID_FACTURA=? FOR UPDATE');
                         $q->execute([$uuid]);
                         if ($q->fetchColumn()!==$uuid) throw new RuntimeException('INVOICE_CHANGED');
-                        // Source may be MyISAM; the required maintenance window remains
-                        // essential. The per-row recheck is not a substitute for it.
-                        $q=$db->prepare('SELECT id FROM gestio_dev.factures WHERE id=? FOR UPDATE');
-                        $q->execute([$id]); if ((int)$q->fetchColumn()!==$id) throw new RuntimeException('LEGACY_CHANGED');
-                        $fresh=HistoricalTpvRecoveryPlan::manifest(HistoricalTpvRecoveryPlan::candidates($db,$id));
+                        // Separate read-only GESTIO session, no cross-schema grants.
+                        // Maintenance exclusion is mandatory; no distributed transaction.
+                        $fresh=HistoricalTpvRecoveryPlan::manifest(HistoricalTpvRecoveryPlan::candidates($db,$history,$id));
                         if (($fresh['items'][$id]??null)!==$item) throw new RuntimeException('CANDIDATE_CHANGED');
                         $r=$service->registerPaymentInTransaction($db,$p);
                         if (($r['idempotency_reused']??true)!==false || !is_string($r['uuid_payment']??null))
@@ -84,6 +83,7 @@ final class HistoricalTpvRecoveryRunner
                         if (!$f||$f['ESTAT_FACTURA']!=='HISTORICAL'||$f['ESTAT_AEAT']!=='NO_VERIFACTU'||$f['ESTAT_COBRAMENT']!=='PAID'
                             ||($item['original_payment_date']!==null&&$f['DATA_PAGAMENT']!==$item['original_payment_date']))
                             throw new RuntimeException('INVOICE_POSTFLIGHT');
+                        HistoricalTpvRecoveryPlan::assertSourceUnchanged($history,$id,$p);
                         $r['payment_idempotency_key']=$p['idempotency_key'];
                         $r['payment_audit_after_hash']=$hash;
                         return $r;
@@ -112,3 +112,4 @@ final class HistoricalTpvRecoveryRunner
         return $exit;
     }
 }
+
