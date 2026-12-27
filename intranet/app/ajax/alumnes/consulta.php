@@ -323,7 +323,8 @@ try {
             $ids = IntranetStudentPaymentMethodFilter::read($user,$paymentMethod,$ids);
         }
         if (count($ids ?? []) > 2000) throw new RuntimeException('Acota la cerca a menys de 2.000 alumnes', 413);
-        $renderJson(['ok' => true, 'ids' => $ids ?? [], 'identity_aliases_unavailable' => $aliasUnavailable]);
+        $selectable = IntranetStudentSearchReader::selectableMatches($ids ?? []);
+        $renderJson(['ok' => true, 'identity_aliases_unavailable' => $aliasUnavailable]+$selectable);
         return;
     }
     if ($write) {

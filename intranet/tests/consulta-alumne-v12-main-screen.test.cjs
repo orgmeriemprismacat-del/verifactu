@@ -23,6 +23,22 @@ assert(css.includes('.regCursos[hidden]')&&css.includes('.v12-native-field[hidde
 assert(css.includes('font-size:23px!important')&&css.includes('font-size:15px!important'));
 for(const k of ['lightBlue','lightPurple','lightOrange','lightGreen','v3-amber']) assert(css.includes(k));
 assert(js.includes("!grouped.find('.alert-warning').length"));
+// Real browser-independent contract for exact current list membership:
+// duplicates, redirected/malformed responses and foreign identities never
+// become actionable after an otherwise successful HTTP response.
+const eligibility=js.slice(js.indexOf('function selectableIdentity('),js.indexOf('function showStudent('));
+const ctx=vm.createContext({});
+vm.runInContext(eligibility,ctx);
+for(const id of ['TEST-1','test-1','00123','A/1.2']) assert.equal(ctx.selectableIdentity(id),true);
+for(const id of [' TEST-1','TEST-1 ','TEST@1',123,'', 'A'.repeat(33)]) assert.equal(ctx.selectableIdentity(id),false);
+assert.equal(ctx.verifiedListIds(['A','B'],['B'],'1'),true);
+assert.equal(ctx.verifiedListIds(['A','B'],[],'0'),true);
+for(const [actual,reported] of [[['A','A'],'2'],[['a'],'1'],[['C'],'1'],[['A'],'2'],[['A'],undefined]])
+    assert.equal(ctx.verifiedListIds(['A','B'],actual,reported),false);
+assert(js.includes("viewReadFailed('student', errorMessage")&&js.includes("viewReadFailed('list', errorMessage"));
+assert(js.includes("notice(successMessage || '', false)"));
+assert(js.includes('response.unselectable_identity_count')&&js.includes('v12-retry-results'));
+assert(css.includes('.v12-view-recovery')&&css.includes('.v12-recovery-enrollment-table'));
 console.log('V12 main screen: normal/advanced filter behavior and source contracts PASS');
 if (!process.env.PRISMA_JQUERY || !process.env.PRISMA_CHROMIUM) {
     console.log('V12 main screen: browser fixture not executed; requires PRISMA_JQUERY and PRISMA_CHROMIUM');

@@ -2817,6 +2817,33 @@
         if(certModal.length && window.bootstrap && window.bootstrap.Modal) window.bootstrap.Modal.getOrCreateInstance(certModal[0]).hide();
         $('#resultats-cerca').empty().hide();
     }
+    function backToResults(root) {
+        if (currentIds.length > 1) {
+            root.prepend($('<button type="button" class="btn v12-back-to-results"></button>')
+                .text('← Torna als ' + currentIds.length + ' resultats de la cerca'));
+        }
+    }
+    // Keep recovery on the principal screen. Only a fresh authorized read
+    // can restore actions; never render the previous student's HTML again.
+    function viewReadFailed(kind, message) {
+        var root = $('#resultats-cerca').empty().show();
+        var panel = $('<section class="v12-view-recovery"></section>').appendTo(root);
+        panel.append($('<h3></h3>').text(kind === 'student' ? 'Fitxa no disponible' : 'Llistat no disponible'));
+        panel.append($('<button type="button" class="btn btn-outline-primary"></button>')
+            .addClass(kind === 'student' ? 'v12-retry-profile' : 'v12-retry-results')
+            .text(kind === 'student' ? 'Torna a consultar la fitxa' : 'Torna a consultar els resultats'));
+        if (kind === 'student') backToResults(root);
+        notice(message, true);
+    }
+    function selectableIdentity(value) {
+        return typeof value === 'string' && value === value.trim() && /^[a-z0-9./ -]{1,32}$/i.test(value);
+    }
+    function verifiedListIds(requested, actual, reported) {
+        if (typeof reported !== 'string' || !/^\d+$/.test(reported) ||
+            Number(reported) !== actual.length || new Set(actual).size !== actual.length) return false;
+        var allowed = new Set(requested);
+        return actual.every(function (id) { return selectableIdentity(id) && allowed.has(id); });
+    }
     function showStudent(dni, expectedVersion, successMessage, resume) {
         var selectedDni = String(dni || '').trim();
         if (!selectedDni) return;
@@ -2845,10 +2872,7 @@
                 if (version !== navigationVersion || currentDni !== selectedDni) return;
                 $('#resultats-cerca').html(html).show();
                 decorateStudent();
-                if (currentIds.length > 1) {
-                    $('#resultats-cerca').prepend($('<button type="button" class="btn v12-back-to-results"></button>')
-                        .text('← Torna als ' + currentIds.length + ' resultats de la cerca'));
-                }
+                backToResults($('#resultats-cerca'));
                 loadRefunds();
                 if (sameStudent) {
                     if (allVisible && !$('#tots-cursos').is(':visible')) $('#mostra-tots-registres').trigger('click');
@@ -2857,7 +2881,9 @@
                     });
                     window.scrollTo(0, previousTop);
                 }
-                notice(successMessage || searchLabel || '', false);
+                // The native profile already renders its own search heading.
+                // Avoid repeating it as a second status line above the card.
+                notice(successMessage || '', false);
                 enableVisibleEditors();
                 $(document).trigger('prisma:alumne:loaded', [selectedDni]);
                 if (successMessage && resume && $('#resultats-cerca').find('.cns-academic-enrollment').filter(function () {
@@ -2873,7 +2899,7 @@
             }).fail(function (xhr, status) {
                 if (status === 'abort' || version !== navigationVersion) return;
                 pendingCourseChange = null;
-                notice(errorMessage(xhr, 'No es pot carregar la fitxa de l’alumne.'), true);
+                viewReadFailed('student', errorMessage(xhr, 'No es pot carregar la fitxa de l’alumne.'));
             });
     }
     function showList(ids, order, asc, expectedVersion) {
@@ -2889,25 +2915,24 @@
         viewRequest = readList(ids, order, asc).done(function (html) {
             if (version !== navigationVersion) return;
             $('#resultats-cerca').html(html).show();
-            var reported = $('#resultats-cerca .table-order').attr('data-v12-result-count');
-            if (typeof reported === 'string' && /^\d+$/.test(reported)) {
-                var actualIds = [];
-                $('#resultats-cerca .table-order .seleccionar').each(function () { actualIds.push(this.id); });
-                if (actualIds.length === Number(reported)) {
-                    currentIds = actualIds;
-                    if (!actualIds.length) {
-                        notice('No hi ha resultats vigents. Torna a cercar.',false);
-                        return;
-                    }
-                    notice(actualIds.length + ' alumnes trobats.' +
-                        (actualIds.length < ids.length ? ' Alguns resultats han canviat des de la cerca.' : ''), false);
-                    return;
-                }
+            var table = $('#resultats-cerca .table-order');
+            var actualIds = [];
+            table.find('.seleccionar').each(function () { actualIds.push(this.id); });
+            if (table.length !== 1 || !verifiedListIds(ids, actualIds, table.attr('data-v12-result-count'))) {
+                viewReadFailed('list', 'No s’ha pogut verificar el llistat. Torna a consultar els resultats.');
+                return;
             }
-            notice(ids.length + ' alumnes trobats.', false);
+            currentIds = actualIds;
+            if (!actualIds.length) {
+                $('#resultats-cerca').empty().hide();
+                notice('No hi ha resultats vigents. Torna a cercar.', false);
+                return;
+            }
+            notice((actualIds.length === 1 ? '1 alumne trobat.' : actualIds.length + ' alumnes trobats.') +
+                (actualIds.length < ids.length ? ' Alguns resultats han canviat des de la cerca.' : ''), false);
         }).fail(function (xhr, status) {
             if (status === 'abort' || version !== navigationVersion) return;
-            notice(errorMessage(xhr, 'No s’ha pogut carregar la llista.'), true);
+            viewReadFailed('list', errorMessage(xhr, 'No s’ha pogut carregar la llista.'));
         });
     }
     function search() {
@@ -2933,16 +2958,25 @@
         searchRequest = read('search', { filters: filters })
             .done(function (response) {
                 if (version !== navigationVersion) return;
-                if (!response || !Array.isArray(response.ids)) {
+                if (!response || !Array.isArray(response.ids) || response.ids.length > 2000 ||
+                    new Set(response.ids).size !== response.ids.length || !response.ids.every(selectableIdentity) ||
+                    (response.unselectable_identity_count !== undefined &&
+                        (!Number.isSafeInteger(response.unselectable_identity_count) || response.unselectable_identity_count < 0))) {
                     notice('Resposta de cerca no vàlida. Torna-ho a provar.', true);
                     return;
                 }
                 var ids = response.ids;
-                if (response.identity_aliases_unavailable === true) {
-                    $('#consulta-alumne-search-warning').text('Resultat parcial: algunes correccions acadèmiques de DNI o correu no s’han pogut verificar. Es mostren les coincidències històriques i les correccions verificades.').prop('hidden', false);
-                }
+                var warnings = [];
+                if (response.identity_aliases_unavailable === true)
+                    warnings.push('Algunes correccions acadèmiques de DNI o correu no s’han pogut verificar. Es mostren les coincidències històriques i les correccions verificades.');
+                if (response.unselectable_identity_count > 0)
+                    warnings.push((response.unselectable_identity_count === 1
+                        ? 'Una referència històrica té un document identificatiu no admès. Cal revisar-la al WEB'
+                        : response.unselectable_identity_count + ' referències històriques tenen un document identificatiu no admès. Cal revisar-les al WEB') + ' abans de consultar la fitxa.');
+                if (warnings.length)
+                    $('#consulta-alumne-search-warning').text('Resultat parcial: ' + warnings.join(' ')).prop('hidden', false);
                 if (!ids.length) {
-                    notice(response.identity_aliases_unavailable === true ? 'No s’han trobat coincidències verificades. La cerca de correccions és parcial.' : 'No s’han trobat resultats.', response.identity_aliases_unavailable === true);
+                    notice(warnings.length ? 'No hi ha coincidències consultables amb les dades verificades.' : 'No s’han trobat resultats.', warnings.length > 0);
                 } else if (ids.length === 1) {
                     showStudent(ids[0], version);
                 } else {
@@ -3278,6 +3312,9 @@
         });
         $('.mainpanel').on('click', '#resultats-cerca .v12-retry-profile', function () {
             if (currentDni && navigationAllowed()) showStudent(currentDni);
+        });
+        $('.mainpanel').on('click', '#resultats-cerca .v12-retry-results', function () {
+            if (currentIds.length && navigationAllowed()) showList(currentIds, listOrder, listAscending);
         });
         $('.mainpanel').on('click', '#resultats-cerca .v12-back-to-results', function () {
             if (navigationAllowed() && currentIds.length > 1) showList(currentIds, listOrder, listAscending);
