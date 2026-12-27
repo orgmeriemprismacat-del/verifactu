@@ -130,10 +130,17 @@ final class CourseLegacyPaymentSyncService
 
             $contractTotalCents=$this->signedCents($row['A_PAGAR']??0,'legacy contract total');
             $partialTotal=PartialInvoiceLinkRemainder::projectedTotal($sifDb,$idInsc,$idpag,$uuidFactura,$contractTotalCents);
-            // UC-002 staged coexistence guard: when OFF, keep the established
-            // course projection SQL and result path byte-identical in behavior.
-            // Even an accidentally enabled production flag must not run this path.
-            if ($partialTotal===null&&getenv('SIF_UC002_ORDINARY_CORE_ENABLED') === '1'
+            // The original transfer kept the OLD receipt/IDPAG, while
+            // subsequent Redsys money has this enrollment's NEW IDPAG.
+            // UC071's verified reader must reconcile both before WEB updates.
+            $courseChangePaid = TransitionalCourseChangeCollectionEvidence::projectedPaid(
+                $sifDb, $idInsc, $idpag, $row['A_PAGAR'], $row['PAGAMENT'], $uc130DsOrder
+            );
+
+            if ($courseChangePaid!==null&&$partialTotal!==null)
+                throw new \DomainException('REVIEW: mixed UC071 and partial invoice link projection');
+            // Preserve the newer residual coverage and the verified UC071 reader.
+            if ($partialTotal===null&&$courseChangePaid===null&&getenv('SIF_UC002_ORDINARY_CORE_ENABLED') === '1'
                 && (in_array(getenv('SIF_ENV'), ['development', 'test', 'preproduction'], true)||ManualLinkedRuntime::fenceEnabled())) {
                 // Recheck AFTER the WEB lock, while holding the course mutex.
                 // A manual projector cannot already have published a later value
@@ -174,7 +181,9 @@ final class CourseLegacyPaymentSyncService
             // Read AFTER obtaining the WEB row lock. The sum deliberately
             // includes refunds and compensation: MAX(old, new) would break
             // legitimate adjustments. Never use browser/PAGAMENT as source.
-            if($partialTotal!==null){
+            if ($courseChangePaid!==null) {
+                $confirmedCents=$courseChangePaid;
+            } elseif ($partialTotal!==null) {
                 $confirmedCents=$partialTotal;
             } elseif ($uc130Snapshot === null) {
                 $stmt = $sifDb->prepare(

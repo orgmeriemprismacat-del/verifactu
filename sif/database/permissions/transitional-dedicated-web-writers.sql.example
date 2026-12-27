@@ -186,3 +186,19 @@
 -- GRANT UPDATE (`validat`) ON `web_dev`.`recent_titulat` TO '<DEV_DISCOUNT_NOVICE>'@'<host>';
 -- GRANT SELECT ON `web\_dev`.* TO '<DEV_LEGACY_SHARED>'@'<host>';
 -- GRANT UPDATE (`nom`, `cognoms`, `correu`, `dni`, `telefon`, `adreca`, `codi_postal`, `poblacio`, `perfil`, `titulacio`, `certificat`, `generat`, `obs cert`, `comentaris`, `observacions`, `insc_mailing`, `correu_pendent_inici`, `correu_pendent_inici_gen`, `correu_info_certificat`, `enviat_correu_confirmacio`, `correu_curs_superat`, `grup`, `reclamat`, `data_reclamacio`) ON `web_dev`.`inscripcions` TO '<DEV_LEGACY_SHARED>'@'<host>';
+
+-- UC071: DEV only; separate academic and SIF checkpoints. NO actual grants applied.
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_COURSE_CHANGE_INTRA>'@'<host>';
+-- GRANT INSERT (`actor`, `input_hash`, `operation_key`, `reviewed_amounts`, `reviewed_input`, `source_id`, `source_idpag`) ON `web_dev`.`intra_course_change_request_2007` TO '<DEV_COURSE_CHANGE_INTRA>'@'<host>';
+-- GRANT INSERT (`actor`, `moodle_plan`, `new_idpag`, `old_idpag`, `paid_preparation`, `phase`, `request_hash`, `snapshot_hash`, `source_id`, `unpaid_notice_context`) ON `web_dev`.`intra_course_change_2007` TO '<DEV_COURSE_CHANGE_INTRA>'@'<host>';
+-- GRANT UPDATE (`paid_stage`, `phase`, `target_id`, `unpaid_moodle`, `unpaid_notice_ack`) ON `web_dev`.`intra_course_change_2007` TO '<DEV_COURSE_CHANGE_INTRA>'@'<host>';
+-- GRANT INSERT (`event_id`, `manifest`, `progress`, `revision`, `scope_sha256`) ON `web_dev`.`intra_course_change_notice_2007` TO '<DEV_COURSE_CHANGE_INTRA>'@'<host>';
+-- GRANT UPDATE (`progress`, `revision`) ON `web_dev`.`intra_course_change_notice_2007` TO '<DEV_COURSE_CHANGE_INTRA>'@'<host>';
+-- GRANT INSERT (`a_pagar`, `adreca`, `any`, `codi_postal`, `cognoms`, `comentaris`, `conegut`, `correu`, `curs`, `data pag`, `data_insc`, `dni`, `factura_relacionada`, `fraccio`, `fraccionat`, `idpag`, `insc curs`, `insc_mailing`, `mes`, `nom`, `observacions`, `pag_observacions`, `pagament`, `perenne`, `perfil`, `poblacio`, `telefon`, `tipus_desc`, `tipus_insc`, `titulacio`, `usuari`, `valid_desc`) ON `web_dev`.`inscripcions` TO '<DEV_COURSE_CHANGE_INTRA>'@'<host>';
+-- GRANT UPDATE (`data_baixa`, `insc curs`, `motiu_baixa`, `perenne`, `qui_baixa`) ON `web_dev`.`inscripcions` TO '<DEV_COURSE_CHANGE_INTRA>'@'<host>';
+-- GRANT SELECT ON `web\_dev`.* TO '<DEV_COURSE_CHANGE_SIF>'@'<host>';
+-- GRANT UPDATE (`sif_attempted_at`) ON `web_dev`.`intra_course_change_request_2007` TO '<DEV_COURSE_CHANGE_SIF>'@'<host>';
+-- GRANT UPDATE (`paid_academic`, `paid_moodle`, `paid_notice_ack`, `phase`) ON `web_dev`.`intra_course_change_2007` TO '<DEV_COURSE_CHANGE_SIF>'@'<host>';
+-- GRANT INSERT (`event_id`, `manifest`, `progress`, `revision`, `scope_sha256`) ON `web_dev`.`intra_course_change_notice_2007` TO '<DEV_COURSE_CHANGE_SIF>'@'<host>';
+-- GRANT UPDATE (`progress`, `revision`) ON `web_dev`.`intra_course_change_notice_2007` TO '<DEV_COURSE_CHANGE_SIF>'@'<host>';
+-- GRANT UPDATE (`data_baixa`, `fraccionat`, `insc curs`, `motiu_baixa`, `perenne`, `qui_baixa`) ON `web_dev`.`inscripcions` TO '<DEV_COURSE_CHANGE_SIF>'@'<host>';

@@ -142,7 +142,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
                 ? $this->invoiceHandler->resumeReceiptSettlement($db,$dsOrder,$snapshot,$result) : $result;
         }
 
-        $confirmedCents = $this->confirmedForEnrollment($db, $idInsc);
+        $confirmedCents = $this->confirmedForEnrollment($db, $idInsc, $idpag, $contractCents);
         $legacyPaidCents = $this->cents($snapshot['payment']['paid_before'] ?? '0.00');
         if ($legacyPaidCents > $confirmedCents) {
             throw SifException::conflict('Legacy payment balance exceeds reconciled SIF receipts');
@@ -158,7 +158,8 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             $contractCents,
             $confirmedCents,
             $amountCents,
-            is_array($snapshot['confirmed_billing'] ?? null) ? $snapshot['confirmed_billing'] : []
+            is_array($snapshot['confirmed_billing'] ?? null) ? $snapshot['confirmed_billing'] : [],
+            idpag: $idpag
         );
         $frozenPriorInvoice = $snapshot['payment']['before_payment_invoice_uuid'] ?? null;
         if ($frozenPriorInvoice !== null && !is_string($frozenPriorInvoice)) {
@@ -413,7 +414,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         return $receipt;
     }
 
-    private function confirmedForEnrollment(\PDO $db, int $idInsc): int
+    private function confirmedForEnrollment(\PDO $db, int $idInsc, int $idpag, int $contractCents): int
     {
         $q=$db->prepare("SELECT UUID_FACTURA FROM invoice_before_payment_coverage WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=?");
         $q->execute([(string)$idInsc]);$root=$q->fetchColumn();
@@ -422,21 +423,30 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             Uc004MultilineWebProjection::assertNativeFunds($db,$a,$idInsc);
             return $a['state']['paid']['M:'.$idInsc];
         }
+        $courseChange = TransitionalCourseChangeCollectionEvidence::forCollection($db, $idInsc, $idpag);
         $stmt = $db->prepare(
-            "SELECT m.MOVEMENT_TYPE, m.IMPORT, p.ESTAT, p.TIPUS_MOVIMENT
+            "SELECT m.UUID_MOVEMENT, m.ID_INSC_DESTI, m.MOVEMENT_TYPE, m.IMPORT, p.ESTAT, p.TIPUS_MOVIMENT, p.IDPAG
              FROM enrollment_fund_movement m
              LEFT JOIN payment_transaction p ON p.UUID_PAYMENT = m.UUID_PAYMENT
              WHERE m.ID_INSC_DESTI = ? OR m.ID_INSC_ORIGEN = ?"
         );
         $stmt->execute([$idInsc, $idInsc]);
-        $paid = 0;
-        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+        $partition = TransitionalCourseChangeCollectionEvidence::partitionMovements($stmt->fetchAll(\PDO::FETCH_ASSOC), $courseChange);
+        $paid = $partition['transferred_cents'];
+        foreach ($partition['direct'] as $row) {
             if (!in_array($row['MOVEMENT_TYPE'], ['EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION'], true)
                 || $row['ESTAT'] !== 'CONFIRMED'
                 || !in_array($row['TIPUS_MOVIMENT'], ['CHARGE', 'COMPENSATION'], true)) {
                 throw SifException::conflict('Course fund reversal or unresolved receipt requires reconciliation');
             }
+            if ($courseChange !== null && ((string) $row['IDPAG'] !== (string) $idpag
+                || $row['MOVEMENT_TYPE'] !== 'EXTERNAL_ALLOCATION' || $row['TIPUS_MOVIMENT'] !== 'CHARGE')) {
+                throw SifException::conflict('UC071 destination receipt has a different identity or type.');
+            }
             $paid += $this->cents($row['IMPORT']);
+        }
+        if ($courseChange !== null) {
+            TransitionalCourseChangeCollectionEvidence::assertConfirmed($db, $courseChange, $paid, $contractCents);
         }
         return $paid;
     }

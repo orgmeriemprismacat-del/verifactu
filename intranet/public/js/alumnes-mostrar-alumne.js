@@ -592,6 +592,11 @@
             renderWithdrawalTransfer(card,item,destination);
         });
     }
+    function withdrawalCaseReference(reply) {
+        if (reply?.ok !== true || reply.expects_case !== true || typeof reply.withdrawal_reference !== 'string'
+            || !/^CANCEL-[a-f0-9]{32}$/.test(reply.withdrawal_reference)) return null;
+        return reply.withdrawal_reference;
+    }
     function renderRefunds() {
         var root = $('#resultats-cerca');
         root.find('.v3-refund-badge').remove();
@@ -629,6 +634,10 @@
             else related.forEach(function (item) {
                 var card = $('<article class="v12-refund-case v12-related-case"></article>').appendTo(panel);
                 card.attr('data-case-open', item.open === true ? '1' : '0');
+                if (panel.attr('data-baixa-id') && item.reference && item.reference === panel.attr('data-baixa-reference')) {
+                    panel.children('strong').first().after(card);
+                    $('<strong class="d-block"></strong>').text('Expedient d’aquesta baixa').appendTo(card);
+                }
                 var heading = $('<p class="mb-1"></p>').appendTo(card);
                 heading.append($('<strong></strong>').text(item.reference), document.createTextNode(' · ' + item.label));
                 if (item.reserved === null) {
@@ -2579,7 +2588,15 @@
                     var cmd = trackModalMutation(write('cancellation_command', {id:String(id), dni:dni, action:action, payload:payload}));
                     cmd.done(function (reply) {
                         if (academicDetailActive && version === academicDetailVersion && navigation === navigationVersion &&
-                            currentDni === dni && reply && ['COMPLETE','MOODLE_REVIEW','APPROVED','REVIEW','READY','BLOCKING_PAY','APPLYING','ACADEMIC'].indexOf(reply.phase) !== -1) {
+                            currentDni === dni && reply && reply.ok === true &&
+                            ['COMPLETE','MOODLE_REVIEW','APPROVED','REVIEW','READY','BLOCKING_PAY','APPLYING','ACADEMIC','FINALIZING'].includes(reply.phase)) {
+                            const panel = $body.find('.pr-baixa-cases [data-baixa-id]');
+                            panel.removeAttr('data-baixa-reference');
+                            const reference = withdrawalCaseReference(reply);
+                            if (reference) {
+                                panel.attr('data-baixa-reference', reference);
+                                if (reply.phase !== 'REVIEW') panel.closest('details').prop('open',true);
+                            }
                             refreshOnClose = true;
                             reloadRefunds();
                         }
@@ -2767,7 +2784,12 @@
                         if (draft) payload.draft = draft;
                         academicDetailRequest = read(draft ? 'course_change_preview' : 'course_change_target', payload);
                         return academicDetailRequest;
-                    }, function (node, source) { showSource($(node), source); });
+                    }, function (node, source) { showSource($(node), source); }, function(action,payload) {
+                        return write('course_change_command',{id:id,dni:dni,action:action,payload:payload});
+                    }, function() {
+                        window.bootstrap.Modal.getOrCreateInstance($modal[0]).hide();
+                        showStudent(dni,undefined,'Canvi de curs completat.');
+                    });
                     return;
                 }
                 // Do not fall back to the old client-side financial estimate.
