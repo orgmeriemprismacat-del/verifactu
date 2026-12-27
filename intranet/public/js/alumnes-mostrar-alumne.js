@@ -99,7 +99,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: ['search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
+            dataType: ['gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
             data: JSON.stringify(data)
         });
     }
@@ -834,6 +834,7 @@
                 if (result.status==='GIFT_ENTITLEMENT') {
                     if (!values.every(function(n){return n===null;})) { unavailable(); return; }
                     view.attr('data-wallet-kind','GIFT_ENTITLEMENT');
+                    view.find('.v12-gift-right-choice').prop('hidden',false);
                     view.find('[data-wallet-action="OUT"],[data-wallet-action="IN"]').prop('disabled',true);
                     view.find('.v12-free-transfer').remove();
                     status.text('Dret de regal acreditat. Els diners del comprador no són saldo disponible del beneficiari. Per canviar el curs, utilitza Canvi de curs de la matrícula.');
@@ -854,6 +855,75 @@
             button.remove();
             status.text('Consulta de disponibilitat no habilitada. Els imports acreditats per expedient es mostren a continuació.');
         } else {button.on('click',load);load();}
+    }
+
+    // REGAL is an academic entitlement, never a cash balance. This is a
+    // separate owner action, restricted to an already completed course change.
+    function mountGiftRightTransfer(view,detail) {
+        if(!canEdit||!$('meta[name="prisma-wallet-transfer"]').length)return;
+        var id=String(academicEnrollmentId),student=currentDni,version=academicDetailVersion;
+        var box=$('<section class="v12-money-intake v12-gift-right mt-3"></section>').prependTo(detail);
+        var select=$('<select class="form-control form-control-sm" aria-label="Matrícula de destí"></select>')
+            .append($('<option value="">Selecciona la inscripció de destí</option>'));
+        var seen=new Set([id]),ref=$('<input class="form-control form-control-sm" maxlength="36" autocomplete="off" aria-label="Referència del dret REGAL">');
+        $('#resultats-cerca #tots-cursos .cns-academic-enrollment').each(function(){
+            var m=/^info-academic-([1-9][0-9]{0,9})$/.exec(this.id||'');
+            if(!m||Number(m[1])>2147483647||seen.has(m[1]))return;
+            seen.add(m[1]);var title=$(this).closest('tr').children('td').eq(5).clone();
+            title.find('.v12-enrollment-note,.badge').remove();
+            select.append($('<option></option>').val(m[1]).text(title.text().trim()+' · '+m[1]));
+        });
+        var status=$('<p class="small mt-2" role="status" aria-live="polite"></p>').text('Cal que la matrícula d’origen estigui tancada per canvi de curs i que el destí ja existeixi. No es mouen diners ni s’emeten factures.');
+        var preview=$('<div class="mt-2"></div>');
+        var draft=$('<button type="button" class="btn btn-outline-primary btn-sm">Prepara la sol·licitud</button>');
+        var review=$('<button type="button" class="btn btn-outline-primary btn-sm">Revisa l’autorització</button>');
+        var recover=$('<button type="button" class="btn btn-outline-primary btn-sm">Recupera la referència original</button>');
+        box.append($('<h3 class="v12-money-heading"></h3>').text('Traspassa el dret de REGAL'),
+            $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Inscripció de destí'),select),
+            $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Referència de l’autorització'),ref),
+            $('<div class="v12-money-choice-grid"></div>').append(draft,review,recover),status,preview);
+        var busy=false,uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+        function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected;}
+        function command(create){
+            var other=select.val(),request=ref.val().trim().toLowerCase();
+            if(create&&!request&&window.crypto&&typeof window.crypto.randomUUID==='function'){request=window.crypto.randomUUID();ref.val(request);}
+            if(!seen.has(other)||other===id||!uuid.test(request)){status.text('Selecciona el destí i una referència UUID vàlida.');return null;}
+            return {id:id,dni:student,counterpart:other,request_id:request};
+        }
+        function call(action,data,mutate){
+            if(!data||busy||!current()||mutationBusy())return;
+            busy=true;preview.empty();box.find('button,input,select').prop('disabled',true);
+            var req=mutate?trackModalMutation(write(action,data)):read(action,data);
+            req.done(function(r){
+                if(!current())return;
+                if(!r||r.ok!==true||r.id!==Number(id)||r.request_id!==data.request_id||!/^[a-f0-9]{64}$/.test(r.scope_hash||'')){
+                    status.text('Resposta no acreditada. Revisa la referència original.');return;
+                }
+                if(r.status==='ACKNOWLEDGED'){
+                    status.text('Dret de REGAL traslladat i conciliat. Bescanvi, pagament i factura originals preservats.');
+                    view.find('.v12-wallet-refresh').trigger('click');return;
+                }
+                if(r.status==='DRAFT'&&action==='gift_right_draft'&&r.draft&&r.draft.scope_hash===r.scope_hash){
+                    status.text('Sol·licitud preparada. Pendent de validació i signatura independent; no s’ha traslladat cap dret.');
+                    preview.append($('<textarea class="form-control" rows="6" readonly aria-label="Sol·licitud del dret REGAL"></textarea>').val(JSON.stringify(r.draft,null,2)));return;
+                }
+                if(r.status==='READY'&&action==='gift_right_preview'&&/^[a-f0-9]{64}$/.test(r.review_token||'')){
+                    status.text('Autorització acreditada. Es traslladarà només el dret acadèmic, sense efectes econòmics ni fiscals.');
+                    preview.append($('<button type="button" class="btn btn-primary btn-sm">Confirma el traspàs del dret</button>').on('click',function(){
+                        if(current()&&window.confirm('Confirma el traspàs del dret de REGAL?'))
+                            call('gift_right_confirm',Object.assign({},data,{review_token:r.review_token}),true);
+                    }));return;
+                }
+                status.text('Resposta no acreditada. Revisa la referència original.');
+            }).fail(function(){
+                if(current())status.text(mutate?'Resultat incert. Recupera la mateixa referència; no iniciïs un altre traspàs.':'No hi ha una associació acadèmica acreditada o una autorització compatible per a aquesta selecció.');
+            }).always(function(){busy=false;if(current())box.find('button,input,select').prop('disabled',false);});
+        }
+        select.add(ref).on('change input',function(){preview.empty();status.text('Cal revisar aquesta selecció.');});
+        draft.on('click',function(){call('gift_right_draft',command(true),false);});
+        review.on('click',function(){call('gift_right_preview',command(false),false);});
+        recover.on('click',function(){call('gift_right_recover',command(false),true);});
+        return box;
     }
 
     function mountFreeWalletTransfer(view,detail,direction) {
@@ -1103,12 +1173,22 @@
             var layout=$('<div class="v12-wallet-layout"></div>').insertBefore(history.panel);
             var choices=$('<section class="v12-money-choices"></section>').appendTo(layout);
             var detail=$('<section class="v12-wallet-detail"></section>').appendTo(layout);
-            var intake=null, freeTransfer=null;
+            var intake=null, freeTransfer=null, giftTransfer=null;
             detail.append($('<h3 class="v12-money-heading"></h3>').text('Devolucions i expedients'),
                 $('<div class="v3-refund-panel text-start small" role="status"></div>'));
             var linksToPanels=$('<div class="v12-money-choice-grid"></div>').appendTo(choices);
             choices.prepend($('<h3 class="v12-money-heading"></h3>').text('Què vols fer?'));
             var choiceStatus=$('<p class="small mb-1" role="status" aria-live="polite"></p>').appendTo(choices);
+            if(canEdit&&$('meta[name="prisma-wallet-transfer"]').length){
+                var giftButton=$('<button type="button" class="btn btn-outline-primary v12-gift-right-choice">Traspassa el dret de REGAL</button>')
+                    .prop('hidden',!body.find('[data-gift-right-candidate="1"]').length)
+                    .appendTo(linksToPanels).on('click',function(){
+                        if(mutationBusy()||!view[0].isConnected)return;
+                        if(!giftTransfer||!giftTransfer[0].isConnected)giftTransfer=mountGiftRightTransfer(view,detail);
+                        if(giftTransfer)giftTransfer.find('select').trigger('focus');
+                    });
+            }
+
             [['Conservar els diners','KEEP'],['Traspassar diners a una altra inscripció','OUT'],
              ['Utilitzar diners d’una altra inscripció','IN'],['Sol·licitar una devolució','REFUND'],
              ['Decidir-ho més endavant','REVIEW'],['Consulta l’històric de moviments','HISTORY']].forEach(function(spec){

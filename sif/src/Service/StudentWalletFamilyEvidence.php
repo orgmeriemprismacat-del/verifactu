@@ -165,11 +165,23 @@ final class StudentWalletFamilyEvidence
         // Original commercial ownership must be revalidated independently.
         // Complex shared-root attribution needs its specialist proof; never
         // degrade a REGAL/USOC entity receipt to an individual certificate.
-        $q=$web->prepare("SELECT a.ID FROM inscripcions a JOIN inscripcions b ON BINARY a.DNI=BINARY b.DNI
-            WHERE a.ID=? AND b.ID=? AND TRIM(a.DNI)<>'' AND (a.TIPUS_DESC IS NULL OR a.TIPUS_DESC<>4)
+        $q=$web->prepare("SELECT a.ID,a.DNI,a.TIPUS_DESC FROM inscripcions a JOIN inscripcions b ON BINARY a.DNI=BINARY b.DNI
+            WHERE a.ID=? AND b.ID=? AND TRIM(a.DNI)<>''
             AND NOT EXISTS (SELECT 1 FROM regal g WHERE g.USAT=a.ID) FOR UPDATE");
-        if (!$q->execute([$original,$source['enrollment_id']])||count($q->fetchAll(PDO::FETCH_COLUMN))!==1)
+        if (!$q->execute([$original,$source['enrollment_id']])||count($historical=$q->fetchAll(PDO::FETCH_ASSOC))!==1)
             throw new \DomainException('REVIEW: historical individual owner scope differs');
+        // USOC affiliation is a discount on an individual CURS receipt.
+        // Reuse the specialist's exact model/IDPAG evidence instead of
+        // treating every TIPUS_DESC=4 as entity-funded. A funded member
+        // requires its distinct receipt proof and remains excluded here.
+        if((string)$historical[0]['TIPUS_DESC']==='4'){
+            $family=self::discover($web,$original,(string)$historical[0]['DNI']);
+            if(!is_array($family)||$family['owner']!=='USOC'||count($family['members'])!==1
+                ||($family['members'][$original]['usoc_model']??null)!=='AFFILIATE_DISCOUNT'
+                ||self::baselineFamily($family)!==[])
+                throw new \DomainException('REVIEW: historical USOC entity ownership requires specialist evidence');
+            CourseCancellationSpecialistLease::assertIdlePay($sif,$family);
+        }
         $ownerRow=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$original);
         $originalCents=self::cents($rootRow['IMPORT']);
         if ($originalCents===null||$originalCents<$root['remaining_cents']) throw new \DomainException('REVIEW: invalid original receipt amount');
@@ -321,8 +333,8 @@ final class StudentWalletFamilyEvidence
         CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
         CourseCancellationSpecialistLease::assertIdlePay($sif,$scope);
         $id=$scope['enrollment_id'];
-        return (new GiftRedemptionEvidenceReader())->read($web,$sif,$id,$scope['gift_id'])
-            ===GiftRedemptionEvidenceReader::VERIFIED
+        return in_array((new GiftRedemptionEvidenceReader())->read($web,$sif,$id,$scope['gift_id']),
+            [GiftRedemptionEvidenceReader::VERIFIED,GiftRedemptionEvidenceReader::RIGHT_TRANSFERRED],true)
             ?StudentWalletSummary::giftEntitlement($id):StudentWalletSummary::review($id);
     }
 

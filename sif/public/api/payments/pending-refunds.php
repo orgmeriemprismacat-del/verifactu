@@ -92,18 +92,19 @@ try {
     $courseCancellation=($cmd['action']??null)==='reconcile_course_cancellation_child';
     $withdrawalTransfer=in_array($cmd['action']??null,['preview_reserved_withdrawal_transfer','confirm_reserved_withdrawal_transfer'],true);
     $walletTransfer=in_array($cmd['action']??null,['preview_wallet_transfer','confirm_wallet_transfer','recover_wallet_transfer','draft_wallet_transfer'],true);
+    $giftRight=in_array($cmd['action']??null,['draft_gift_right_transfer','preview_gift_right_transfer','confirm_gift_right_transfer','recover_gift_right_transfer'],true);
     $owner=null;
-    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && ($db->beginTransaction()!==true || !$db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && !$giftRight && ($db->beginTransaction()!==true || !$db->inTransaction())) {
         throw new RuntimeException('FAC044 transaction start uncertain');
     }
     $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part'],true);
-    if ($walletTransfer) {
+    if ($walletTransfer || $giftRight) {
         $query=$base['student_economics']??[];
         (new \Prisma\Sif\Service\InternalStudentEconomicScopeResolver(
             (array)($query['full_read_roles']??[]),(array)($query['minimal_read_roles']??[])))->resolveFull($identity);
         $owner=PendingRefundRuntimeOwner::load($base);
         if ($owner===null) throw new DomainException();
-        $result=$owner->walletTransfer($db,$identity,$cmd);
+        $result=$giftRight?$owner->giftRightTransfer($db,$identity,$cmd):$owner->walletTransfer($db,$identity,$cmd);
     } elseif ($withdrawalTransfer) {
         $owner=PendingRefundRuntimeOwner::load($base);
         if ($owner===null) throw new DomainException();
@@ -229,7 +230,7 @@ try {
             unset($case);
         }
     }
-    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && !$giftRight && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
         throw new RuntimeException('FAC044 commit uncertain; reconcile original action');
     }
     // Never expose internal operation/registration discovery in history recovery.
