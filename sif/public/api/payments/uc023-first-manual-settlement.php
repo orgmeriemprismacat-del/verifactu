@@ -25,6 +25,7 @@ try {
             !== 'application/json') {
         throw SifException::validation('Invalid UC023 settlement request');
     }
+    $sifSharedDevOwner='MANUAL_WORKSPACE';
     $config=require dirname(__DIR__,3) . '/config/sif.php';
     if (!(\Prisma\Sif\Service\ManualLinkedRuntime::writeEnabled('UC023',$config)||\Prisma\Sif\Service\ManualLinkedRuntime::writeEnabled('LATER',$config))
         || !\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER))
@@ -39,6 +40,9 @@ try {
     $route=is_array($request)&&is_string($request['action']??null)?\Prisma\Sif\Service\ManualLinkedRuntime::action($request['action']):null;
     if ($route===null||!in_array($request['action'],['CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL'],true))
         throw SifException::unavailable('Only linked manual commands allowed');
+    if(getenv('SIF_ENV')==='development') {
+        $config=\Prisma\Sif\Service\ManualWorkspaceSectionAcl::configure($config,$sif,$actor);
+    }
     \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sif,$actor,$route[0],true);
     if (is_array($request)&&($request['action']??null)==='CONFIRM_WORKSPACE_FIRST_MANUAL') {
         $result=(new \Prisma\Sif\Service\ManualWorkspaceUc023Command())->execute(

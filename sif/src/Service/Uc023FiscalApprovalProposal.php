@@ -33,14 +33,11 @@ final class Uc023FiscalApprovalProposal
 
     public static function fromServerSources(
         PDO $sif, PDO $web, PDO $intranet, array $request, array $actor,
-        ?Uc023ManualCommercialSnapshotProducer $producer = null
+        ?Uc023ManualCommercialSnapshotProducer $producer = null, ?array $workspacePreviewConfig=null
     ): self {
         $actorId = $actor['actor_id'] ?? null;
         $roles = $actor['roles'] ?? null;
-        $allowed = array_values(array_filter(array_map(
-            static fn(string $role): string => strtoupper(trim($role)),
-            explode(',', (string) (getenv('SIF_UC023_FISCAL_APPROVAL_ROLES') ?: ''))
-        )));
+        $allowed=ManualWorkspaceUc023Command::roles($actor,['SIF_UC023_FISCAL_APPROVAL_ROLES'],$workspacePreviewConfig);
         if (!is_string($actorId) || trim($actorId) !== $actorId
             || $actorId === '' || strlen($actorId) > 120
             || !is_array($roles) || !array_is_list($roles) || $allowed === []

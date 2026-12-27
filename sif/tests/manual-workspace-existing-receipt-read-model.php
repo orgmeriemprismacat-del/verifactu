@@ -44,6 +44,16 @@ $unknown = $lookup('missing');
 check($lookup('BANK1',2)===$unknown,'Other entity must not see receipt');
 check($lookup('BANK3')===$unknown,'No allocation cannot prove scope');
 check($lookup('BANK4')===$unknown,'Mixed recipient must not disclose funds');
+$sif->exec("ALTER TABLE payment_transaction ADD COLUMN IDPAG INTEGER;
+    CREATE TABLE fact_rels (UUID_FACTURA TEXT, SOURCE_TYPE TEXT, IDPAG INTEGER);
+    INSERT INTO fact_rels VALUES ('f1','INSCRIPCIO',15);
+    UPDATE payment_transaction SET DS_ORDER='1234AB',METODE='REDSYS',IDPAG=15 WHERE ID=2");
+$tpv=$lookup('1234AB');
+check($tpv['linked_tpv']===['idpag'=>15,'order'=>'1234AB']
+    &&$tpv['eligible']===false&&$tpv['available']==='0.00','Real original linked TPV hint only');
+check($lookup('1234AB',2)===$unknown,'Other entity cannot see TPV hint');
+$sif->exec("INSERT INTO fact_rels VALUES ('f1','INSCRIPCIO',16)");
+check($lookup('1234AB')['linked_tpv']===null,'Mixed purchase has no single IDPAG hint');
 $sif->exec("UPDATE payment_transaction SET DS_ORDER='BANK1' WHERE ID=2");
 check($lookup('BANK1')===$unknown,'Conflicting identifier namespaces');
 check((int)$sif->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn()===4,'No new charges');

@@ -208,6 +208,23 @@
         link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(invoice.uuid_factura);
         box.appendChild(link);
       }
+      if(r.linked_tpv&&Number.isInteger(r.linked_tpv.idpag)&&r.linked_tpv.idpag>0
+          &&typeof r.linked_tpv.order==='string'&&/^[0-9]{4}[A-Za-z0-9]{0,8}$/.test(r.linked_tpv.order)){
+        const hint=r.linked_tpv;
+        box.appendChild(node('p','Comanda TPV: '+hint.order));
+        const linkedButton=node('button','Consultar la compra i el TPV originals','manual-button manual-outline');
+        linkedButton.type='button';
+        linkedButton.addEventListener('click',()=>{
+          if(!current()||issueRecoveryPending||issueDispatched||busy||linkedDispatching)return;
+          suggestedTpvOrder=hint.order;
+          switchOrigin('LINKED');
+          enrollmentCriterion.value='IDPAG';
+          enrollmentCriterion.dispatchEvent(new Event('change'));
+          enrollmentTerm.value=String(hint.idpag);
+          searchEnrollments(false);
+        });
+        box.appendChild(linkedButton);
+      }
       box.appendChild(node('p','No es pot emetre una segona factura positiva amb aquest cobrament.'));
     } catch (error) {
       if (current()) box.textContent=error.message||'No s’ha pogut consultar el cobrament. Torna-ho a provar.';
@@ -1908,9 +1925,12 @@
           }
           if(p.receipt.mixed_purchase_receipt===true&&p.receipt.attribution_state!=='RECONCILED_ORIGINAL_LOTS'&&!data.historical?.assignments?.length)
             result.append(node('p','El rebut correspon a diverses compres. Cal acreditar-les totes abans de conciliar-lo; no tornis a facturar-lo ni a cobrar-lo.','manual-note'));
-          if(m==='EXISTING'&&p.receipt.mixed_purchase_receipt!==true&&['UNLINKED_ORIGINAL_LOTS','LOT_ASSIGNMENT_REVIEW'].includes(p.receipt.attribution_state)&&!data.historical?.assignments?.length&&(!review||review.reason==='UNCOVERED_FISCAL_AMOUNT')){
+          const historicalCollection=m==='EXISTING'?collection:
+            (m==='TPV'&&data.historical_collection?.mode==='EXISTING'&&data.historical_collection.reference===collection.reference
+              ?data.historical_collection:null);
+          if(historicalCollection&&p.receipt.mixed_purchase_receipt!==true&&['UNLINKED_ORIGINAL_LOTS','LOT_ASSIGNMENT_REVIEW'].includes(p.receipt.attribution_state)&&!data.historical?.assignments?.length&&(!review||review.reason==='UNCOVERED_FISCAL_AMOUNT')){
             result.append(node('p','Prepara la factura del cobrament original. No es tornarà a cobrar.','manual-note'));
-            appendUc023Fiscal(result,scope,collection,current);
+            appendUc023Fiscal(result,scope,historicalCollection,current);
           }
           for(const invoice of p.receipt.invoices||[])
             appendExistingInvoiceAction(result,invoice,p.action==='ALREADY_INVOICED',current);
@@ -1933,7 +1953,7 @@
             result.append(node('p','Falta només la confirmació de processament de Redsys. Es pot recuperar sense repetir l’operació.','manual-note'));
           if(t.acknowledgement_review_required===true)
             result.append(node('p','La confirmació de Redsys requereix revisió de les evidències originals. No tornis a cobrar ni a facturar.','manual-alert'));
-          if(['RECEIPT_WITHOUT_FISCAL_RESULT','RECEIPT_PARTIALLY_INVOICED'].includes(t.state)){
+          if((!data.historical_collection||(p.receipt?.mixed_purchase_receipt===true&&!data.historical?.assignments?.length))&&['RECEIPT_WITHOUT_FISCAL_RESULT','RECEIPT_PARTIALLY_INVOICED'].includes(t.state)){
             const existing=node('button','Recuperar el cobrament existent','manual-button manual-outline');existing.type='button';
             existing.addEventListener('click',()=>{
               if(!current()||linkedDispatching)return;

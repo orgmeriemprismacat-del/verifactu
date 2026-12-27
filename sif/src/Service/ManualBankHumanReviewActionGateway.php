@@ -21,6 +21,21 @@ use Prisma\Sif\Repository\ManualBankHumanReviewRepository;
  */
 final class ManualBankHumanReviewActionGateway
 {
+    public static function accountCode(string $bank):string
+    {
+        if(!in_array($bank,['BBVA','CAIXA'],true))throw SifException::validation('Unsupported UC023 bank');
+        $account=getenv('SIF_UC023_'.$bank.'_ACCOUNT_CODE');
+        if(!is_string($account)||preg_match('/^[A-Za-z0-9_-]{1,40}$/D',$account)!==1)
+            throw SifException::unavailable('UC023 selected bank account is not provisioned');
+        return $account;
+    }
+
+    public static function accountReady(string $bank):bool
+    {
+        try { self::accountCode($bank);return true; }
+        catch(SifException) { return false; }
+    }
+
     public function record(PDO $db, array $authenticatedActor, array $request): array
     {
         return $this->recordInternal($db,$authenticatedActor,$request,false);
@@ -36,10 +51,7 @@ final class ManualBankHumanReviewActionGateway
     {
         $actorId = $authenticatedActor['actor_id'] ?? null;
         $roles = $authenticatedActor['roles'] ?? null;
-        $allowed = array_values(array_filter(array_map(
-            static fn ($v) => strtoupper(trim($v)),
-            explode(',', (string) (getenv('SIF_UC023_HUMAN_BANK_REVIEW_WRITE_ROLES') ?: ''))
-        ), static fn ($v) => $v !== ''));
+        $allowed=ManualWorkspaceUc023Command::roles($authenticatedActor,['SIF_UC023_HUMAN_BANK_REVIEW_WRITE_ROLES']);
         if (getenv('SIF_UC023_HUMAN_BANK_REVIEW_ENABLED') !== '1'
             || (!in_array(getenv('SIF_ENV'), ['development','test','preproduction'], true)&&!($owned&&ManualLinkedRuntime::active('UC023',true)))) {
             throw SifException::unavailable('UC023 human-bank review remains disabled');
@@ -67,11 +79,7 @@ final class ManualBankHumanReviewActionGateway
         }
         // Select accounts from server config; no client IBAN, bank ownership,
         // verified_at or proof certificate is accepted.
-        $account = getenv('SIF_UC023_' . $request['payment_origin'] . '_ACCOUNT_CODE');
-        if (!is_string($account) || trim($account) === '' || strlen($account) > 40
-            || preg_match('/^[A-Za-z0-9_-]{1,40}$/D', $account) !== 1) {
-            throw SifException::unavailable('UC023 selected bank account is not provisioned');
-        }
+        $account = self::accountCode($request['payment_origin']);
         $op = $request['uuid_operation'];
         $insc = $this->positive($request['inscription_id'] ?? null);
         $idpag = $this->positive($request['idpag'] ?? null);

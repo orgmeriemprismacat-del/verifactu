@@ -69,10 +69,10 @@ final class ManualWorkspaceExistingReceiptReadModel
         $q = $sif->prepare('SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, f.NUM_VISIBLE,'
             .' f.BILLING_NIF_CIF, f.BILLING_PAIS FROM payment_allocation pa'
             .' LEFT JOIN factura f ON f.UUID_FACTURA=pa.UUID_FACTURA'
-            .' WHERE pa.UUID_PAYMENT=? ORDER BY pa.UUID_FACTURA');
+            .' WHERE pa.UUID_PAYMENT=? ORDER BY pa.UUID_FACTURA LIMIT 501');
         $q->execute([$payment['UUID_PAYMENT']]);
         $allocations = $q->fetchAll(PDO::FETCH_ASSOC);
-        if ($allocations === []) return $unknown;
+        if ($allocations === [] || count($allocations)>500) return $unknown;
         $documents = [];
         $assigned = 0;
         try {
@@ -95,6 +95,7 @@ final class ManualWorkspaceExistingReceiptReadModel
             return $unknown;
         }
 
+        $hint=$this->linkedTpvHint($sif,$payment,array_keys($documents));
         return [
             'position'=>$assigned === $total ? 'FULLY_ALLOCATED' : 'REVIEW_REQUIRED',
             'method'=>(string)$payment['METODE'],
@@ -103,7 +104,27 @@ final class ManualWorkspaceExistingReceiptReadModel
             'unreconciled'=>self::money($total-$assigned),
             'available'=>'0.00','eligible'=>false,
             'invoices'=>array_values($documents),
+            'linked_tpv'=>$hint,
         ];
+    }
+
+    /** Navigation only, not ownership or settlement permission. Every
+     * allocated invoice must independently identify the same academic IDPAG.
+     * The linked workspace will rederive actual Redsys and fund evidence. */
+    private function linkedTpvHint(PDO $sif,array $payment,array $invoices):?array
+    {
+        $order=$payment['DS_ORDER']??null;$idpag=(string)($payment['IDPAG']??'');
+        if(($payment['METODE']??null)!=='REDSYS'||!is_string($order)||!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$order)
+            ||!preg_match('/^[1-9][0-9]{0,9}$/D',$idpag)||(int)$idpag>2147483647||!$invoices)return null;
+        $marks=implode(',',array_fill(0,count($invoices),'?'));
+        $q=$sif->prepare("SELECT UUID_FACTURA FROM fact_rels WHERE UUID_FACTURA IN ($marks)
+            AND SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') GROUP BY UUID_FACTURA
+            HAVING SUM(CASE WHEN IDPAG=? THEN 1 ELSE 0 END)>0
+                AND SUM(CASE WHEN IDPAG IS NULL OR IDPAG<>? THEN 1 ELSE 0 END)=0");
+        $q->execute([...$invoices,(int)$idpag,(int)$idpag]);
+        $linked=$q->fetchAll(PDO::FETCH_COLUMN);
+        if(count($linked)!==count($invoices)||array_diff($invoices,$linked))return null;
+        return ['idpag'=>(int)$idpag,'order'=>$order];
     }
 
     private static function money(int $cents): string

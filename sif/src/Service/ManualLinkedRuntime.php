@@ -14,6 +14,7 @@ final class ManualLinkedRuntime
         'HISTORICAL_RECEIPT','HISTORICAL_FISCAL','TPV','RECTIFICATION','MAIL','RECOVERY','SPECIALIST'];
     private static ?string $scope=null;
     private static bool $write=false;
+    private static ?array $devOperator=null;
 
     public static function suffix():?string
     {
@@ -134,6 +135,22 @@ final class ManualLinkedRuntime
         };
     }
 
+    /** Only the live, HMAC-bound native UC023/LATER write context can replace
+     * independent environment role lists in the canonical fiscal owners.
+     * Return null outside DEV workspace (standalone endpoints keep their ACL). */
+    public static function uc023DevRoles(array $actor):?array
+    {
+        if (!self::active('UC023',true) && !self::active('LATER',true)) return null;
+        if (getenv('SIF_ENV')!=='development') return null;
+        $op=self::$devOperator;
+        if ($op===null || !is_string($op['request_id']) || $op['request_id']===''
+            || ($actor['actor_id']??null)!==$op['actor_id'] || ($actor['request_id']??null)!==$op['request_id']
+            || !is_array($actor['roles']??null)) throw SifException::forbidden('UC023 workspace operator changed');
+        $roles=array_values(array_intersect($op['roles'],$actor['roles']));
+        if (!$roles) throw SifException::forbidden('UC023 workspace role changed');
+        return $roles;
+    }
+
     /** Must be called only after verification of the signed internal request. */
     public static function begin(array $config,PDO $sif,array $actor,string $scope,bool $write):void
     {
@@ -159,6 +176,11 @@ final class ManualLinkedRuntime
         if (count($rows)!==1 || !array_intersect($roles,explode('|',(string)$rows[0]['ROLS_VISUALITZAR']))
             || ($write && !array_intersect($roles,explode('|',(string)$rows[0]['ROLS_EDITAR']))))
             throw SifException::forbidden('Workspace ACL denied');
+        if ($dev) {
+            $allowed=ManualWorkspaceSectionAcl::matchRoles($roles,(string)implode('|',$current),
+                (string)$rows[0]['ROLS_VISUALITZAR'],(string)$rows[0]['ROLS_EDITAR']);
+            self::$devOperator=['actor_id'=>$actor['actor_id'],'request_id'=>$actor['request_id']??null,'roles'=>$allowed];
+        }
         self::$scope=$scope; self::$write=$write;
     }
 }
