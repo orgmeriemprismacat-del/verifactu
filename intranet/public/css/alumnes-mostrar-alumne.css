@@ -1134,6 +1134,37 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.info
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment) :is(.btn-outline-primary,.btn-outline-secondary,.btn-secondary,.btn-outline-success):hover:not(:disabled){background:#486aa9;color:white}
 #prisma-modal-academic-enrollment .info-payment .v3-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
 #prisma-modal-academic-enrollment .info-payment .v3-summary strong{font-variant-numeric:tabular-nums;color:#486aa9}
+
+/* Verified WEB membership / incomplete catalog presentation. Main screen only. */
+body[data-consulta-alumne-shell="1"] #resultats-cerca :is(.v12-scope-notice,.v12-scope-empty) {
+    font-size:14px; line-height:1.55; padding:12px 16px; margin:10px 0;
+    border:1px solid #d6e0e9; border-radius:8px; background:#fff; color:#40566c;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-scope-notice {
+    background:#fff5e3; border-color:#eed7ad; color:#76500e;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #tots-cursos > .v12-scope-notice {
+    width:calc(100% - 24px); margin:12px;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-scope-kind {
+    display:inline-flex; align-items:center; justify-content:center;
+    padding:6px 9px; font-size:12px; font-weight:700; border-radius:7px; color:#3e5265;
+    background:#edf2f6;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-scope-kind.lightBlue {background:#dceffc!important;color:#175d94!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-scope-kind.lightGreen {background:#def4e5!important;color:#187449!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-scope-kind.lightPurple {background:#eee7fa!important;color:#67469e!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-scope-kind.lightOrange {background:#fff0d9!important;color:#9e520a!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .v12-scope-partial-title {
+    color:#76500e!important; font-weight:500;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-scope-debtor {
+    display:block; font-size:14px; padding:10px 14px; margin:10px 0;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-retry-profile {
+    margin:4px 0 0 8px; color:#486aa9; background:#f0f8ff; border-color:#cddced;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-scoped-info {color:#486aa9!important}
 /* Contextual invoice viewer: keep the common modal and corporate palette. */
 #prisma-modal-academic-enrollment .v12-invoice-list { list-style:none; padding:0; }
 #prisma-modal-academic-enrollment .v12-invoice-list li { padding:.65rem; border:1px solid #dce5f0; border-radius:.4rem; margin:.4rem 0; }

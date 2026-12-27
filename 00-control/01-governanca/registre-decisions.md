@@ -5511,3 +5511,8 @@ Meriem demana completar propietaris comercials i rebuts/devolucions V7. [Decisi�
 ### 27/12/2026 · DEC-INTRA-CONSULTA-DINERS-FAC044-2026-12-27-01
 
 **ACORDADA per Meriem:** Gestió de diners exclusiva, disseny acordat, correcció FAC044 i preservació dels propietaris natius, mode transitori i flags intactes. [Decisió](DEC-INTRA-CONSULTA-DINERS-FAC044-2026-12-27-01.md) · [evidència i pendents](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-consulta-alumne-gestio-diners-fac044.md). Implementació parcial; QA local de contractes, DEV NV.
+
+
+## 2026-12-27 · DEC-INTRA-CONSULTA-ALUMNE-V12-AMBIT-MATRICULES-2026-12-27-01
+
+**ACORDADA expressament per Meriem:** completar la revisió funcional i estètica de la pantalla principal, mantenir mode transitori sense flags. Àmbit WEB exacte, grups coherents i recuperació parcial de lectura; no canvis fiscals ni de permisos. [Decisió](./DEC-INTRA-CONSULTA-ALUMNE-V12-AMBIT-MATRICULES-2026-12-27-01.md).
