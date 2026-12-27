@@ -330,6 +330,44 @@ final class ManualLinkedSettlementReader
         // proposal. Never convert an inaccessible receipt into "not found".
         if(count($matches)!==1)throw new DomainException('Receipt requires reconciliation');
         $p=reset($matches);$uuid=self::uuid($p['UUID_PAYMENT']);
+        // A bank receipt may explicitly own more than one independent
+        // ordinary purchase. Expose a review-only aggregate, never a
+        // payment candidate or a spendable local remainder. The historical
+        // command separately verifies the whole graph and all fiscal caps.
+        if($request['mode']==='EXISTING'&&$scope['kind']==='CURS'&&$p['IDPAG']===null
+            &&$p['ESTAT']==='CONFIRMED'&&$p['TIPUS_MOVIMENT']==='CHARGE'&&$p['METODE']==='TRANSFERENCIA'&&$p['DS_ORDER']===null){
+            $roots=self::rows($db,"SELECT ID_INSC_DESTI,MOVEMENT_TYPE,ID_INSC_ORIGEN,IMPORT,UUID_FACTURA,ID_FACTURA_LINIA
+                FROM ".HistoricalFundFiscalLinkRepository::fiscalSource($db)." WHERE UUID_PAYMENT=? LIMIT 2001",[$uuid],2000);
+            $members=[];$gross=0;$unlinked=0;$funds=[];
+            foreach($roots as $root){
+                $id=(int)$root['ID_INSC_DESTI'];$n=Policy::cents($root['IMPORT']);
+                if($id<1||$n<=0||$root['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||$root['ID_INSC_ORIGEN']!==null)
+                    throw new DomainException('Mixed receipt requires reconciliation');
+                $members[$id]=true;$gross+=$n;
+                if($root['UUID_FACTURA']===null&&$root['ID_FACTURA_LINIA']===null)$unlinked+=$n;
+                else{
+                    $f=self::uuid($root['UUID_FACTURA']);
+                    if((int)$root['ID_FACTURA_LINIA']<1)throw new DomainException('Mixed receipt fiscal line incomplete');
+                    $funds[$f]=($funds[$f]??0)+$n;
+                }
+            }
+            if(count($members)>1&&isset($members[$ids[0]])&&$gross===Policy::cents($p['IMPORT'])){
+                $assigned=0;$byInvoice=[];
+                foreach(self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT FROM payment_allocation WHERE UUID_PAYMENT=? LIMIT 501',[$uuid],500) as $a){
+                    $f=self::uuid($a['UUID_FACTURA']);$n=Policy::cents($a['IMPORT_ASSIGNAT']);
+                    if($n<=0)throw new DomainException('Mixed receipt allocation amount invalid');
+                    $assigned+=$n;$byInvoice[$f]=($byInvoice[$f]??0)+$n;
+                }
+                $attribution=self::receiptAttribution($gross,$byInvoice,$funds,$unlinked,$gross);
+                // The gateway only publishes links found through UC007.
+                ksort($byInvoice,SORT_STRING);$assignments=[];
+                foreach($byInvoice as $f=>$n)$assignments[]=['uuid_factura'=>$f,'amount'=>Policy::money($n)];
+                return ['method'=>$p['METODE'],'date'=>(string)$p['DATA_MOVIMENT'],'total'=>Policy::money($gross),'assigned'=>Policy::money($assigned),
+                    'available'=>'0.00','attribution_state'=>$attribution,
+                    'attributed_amount'=>Policy::money($gross),'unlinked_lots_amount'=>Policy::money($unlinked),
+                    'invoice_assignments'=>$assignments,'mixed_purchase_receipt'=>true];
+            }
+        }
         if($p['ESTAT']!=='CONFIRMED'||$p['TIPUS_MOVIMENT']!=='CHARGE'||(string)$p['IDPAG']!==(string)$idpag
             ||!in_array($p['METODE'],['REDSYS','TRANSFERENCIA','MANUAL'],true)
             ||($request['mode']==='TPV'&&($p['METODE']!=='REDSYS'||$p['DS_ORDER']!==$term))

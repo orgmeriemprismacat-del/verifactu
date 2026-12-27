@@ -132,6 +132,30 @@ final class CourseCancellationIngressFence
         });
     }
 
+    /** A mixed bank receipt has independent ordinary IDPAGs. Acquire
+     * edition locks first, then the existing CURS/WEB lease for all members.
+     * The owner re-observes the complete receipt after ordered FLOW locks. */
+    public static function withMixedOrdinaryMembers(PDO $sif,PDO $web,array $scope,callable $run):array
+    {
+        self::authority($web,ManualLinkedRuntime::schema('web'));
+        if(!ManualLinkedRuntime::fenceEnabled()||$scope['kind']!=='MIXED_ORDINARY'||count($scope['member_ids'])<2
+            ||count($scope['member_ids'])!==count($scope['idpags'])||count($scope['member_ids'])!==count($scope['editions']))
+            throw SifException::conflict('Mixed ordinary purchase fence unavailable');
+        $verify=static function()use($web,$scope):void{
+            foreach($scope['member_ids'] as $i=>$id){
+                if(self::membership($web,$id,$scope['idpags'][$i])!==$scope['editions'][$i])
+                    throw SifException::conflict('Mixed ordinary purchase changed');
+                self::assertEditionNotCancelled($web,$scope['editions'][$i]);
+            }
+        };
+        return self::withEditions($sif,$scope['editions'],static function()use($sif,$web,$scope,$verify,$run):array{
+            return TransitionalProjectionIngress::runOrdinaryScope($sif,$web,$scope['member_ids'],static function(callable $checkpoint)use($verify,$run):array{
+                $verify();
+                return $run(static function()use($checkpoint,$verify):void{$checkpoint();$verify();$checkpoint();});
+            });
+        });
+    }
+
     /** Browser supplies only an anchor. Resolve its exact current payer family
      * on the physical WEB reader, then recheck it under the edition and WEB
      * locks. The canonical command must still verify the frozen fingerprints. */

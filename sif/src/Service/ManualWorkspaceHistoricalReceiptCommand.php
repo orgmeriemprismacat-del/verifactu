@@ -103,6 +103,15 @@ final class ManualWorkspaceHistoricalReceiptCommand
     {
         if($web->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('web'))
             throw SifException::unavailable('Historical reconciliation requires DEV WEB');
+        $mixed=ManualMixedHistoricalReceiptAssignment::prepare($db,$web,$anchor,$reference,$lockedIds);
+        if($mixed!==null){
+            $suffix=$lockedIds===null?'':' FOR UPDATE';
+            if(self::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION='ASSIGN_ORIGINAL' AND RESULT='SUCCEEDED' LIMIT 1".$suffix,
+                [self::RESOURCE,$mixed['uuid_payment']],1)!==[])throw SifException::conflict('Original mixed receipt already reconciled');
+            if(ManualMixedHistoricalReceiptAssignment::prepare($db,$web,$anchor,$reference,$lockedIds)!==$mixed)
+                throw SifException::conflict('Mixed original receipt changed during preparation');
+            return $mixed;
+        }
         $collection=ManualLinkedSettlementPolicy::request(['mode'=>'EXISTING','reference'=>$reference]);
         $ev=ManualHistoricalReceiptFamily::read($db,$web,$anchor,$collection,$lockedIds);
         $scope=$ev['scope'];$p=$ev['payment'];$uuid=$p['UUID_PAYMENT'];$lots=$ev['lots'];
@@ -130,6 +139,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
         if($web->query('SELECT DATABASE()')->fetchColumn()!==ManualLinkedRuntime::schema('web'))throw SifException::unavailable('Historical reconciliation requires DEV WEB');
         // A split/row enlargement requires a new fiscal-slice ownership model.
         // Expose an exact proposal, not a fictional writable assignment.
+        if(ManualMixedHistoricalReceiptAssignment::candidate($db,$anchor,$reference)===null){
         $ev=ManualHistoricalReceiptFamily::read($db,$web,$anchor,['mode'=>'EXISTING','reference'=>$reference]);
         $uuid=$ev['payment']['UUID_PAYMENT'];
         $route=ManualHistoricalReceiptFamily::route($uuid,$ev['family'],$ev['lines']);
@@ -145,10 +155,17 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 'uncovered_amount'=>ManualLinkedSettlementPolicy::money($uncovered),
                 'creates_payment'=>false,'creates_invoice'=>false,'execution_available'=>false];
         }
+        }
         $p=$this->prepare($db,$web,$anchor,$reference);
         $preview=['ok'=>true,'status'=>'HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','scope'=>$p['scope'],'uuid_payment'=>$p['uuid_payment'],
             'amount'=>$p['amount'],'allocations'=>$p['plan']['append'],'fingerprint'=>$p['fingerprint'],
             'creates_payment'=>false,'creates_invoice'=>false,'tpv_handoff'=>$p['tpv_handoff']!==null,'execution_available'=>self::enabled($config)&&($p['tpv_handoff']===null||ManualHistoricalTpvHandoff::enabled($config))&&($p['bindings']===[]||\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::source($db)==='enrollment_fund_movement_fiscal')];
+        if($p['scope']['kind']==='MIXED_ORDINARY'){
+            $preview['mixed_receipt']=['full_allocations'=>$p['plan']['after'],'binding_count'=>count($p['bindings'])];
+            $movements=array_column($p['bindings'],'uuid_movement');
+            if(count(array_unique($movements))!==count($movements)&&!\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::installed($db))
+                $preview['execution_available']=false;
+        }
         if($preview['execution_available']){
             $id=(new UuidGenerator())->generate();$preview['command_id']=$id;
             $preview['candidate']=['action'=>'CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT','command_id'=>$id,'anchor'=>$anchor,
@@ -168,12 +185,11 @@ final class ManualWorkspaceHistoricalReceiptCommand
         $id=$command['command_id'];$p=$this->prepare($db,$web,$command['anchor'],$command['reference']);
         if(!hash_equals($p['fingerprint'],$command['fingerprint']))throw SifException::conflict('Historical receipt preview changed');
         if($p['tpv_handoff']!==null&&!ManualHistoricalTpvHandoff::enabled($config))throw SifException::unavailable('Manual historical TPV handoff disabled');
-        ManualHistoricalTpvHandoff::withOrder($db,$p['tpv_handoff'],fn()=>CourseCancellationIngressFence::withIdpag($db,$web,$p['scope']['idpag'],
-            function()use($db,$web,$config,$actor,$id,$p,$command):void{
+        $perform=function(?callable $checkpoint=null)use($db,$web,$config,$actor,$id,$p,$command):void{
             $runner=new TransactionRunner($db);
             if($db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)
                 throw SifException::unavailable('Historical receipt isolation unavailable');
-            $runner->run(function(PDO $tx)use($web,$actor,$id,$p,$command):void{
+            $runner->run(function(PDO $tx)use($web,$actor,$id,$p,$command,$checkpoint):void{
                 $ids=$p['scope']['member_ids'];SensitiveDiscountPaymentFence::lockAndAssertIds($tx,$ids);
                 if($this->prepare($tx,$web,$command['anchor'],$command['reference'],$ids)!==$p)
                     throw SifException::conflict('Original historical dispatch changed');
@@ -185,10 +201,11 @@ final class ManualWorkspaceHistoricalReceiptCommand
                     'result'=>'REQUESTED','resource_type'=>self::RESOURCE,'resource_id'=>$p['uuid_payment'],'source_environment'=>ManualLinkedRuntime::auditEnvironment(),
                     'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'HISTORICAL_FISCAL_ASSIGNMENT',
                     'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings'],'consumption_graph_sha256'=>$p['consumption_graph_sha256'],'tpv_handoff'=>$p['tpv_handoff']]]);
+                if($checkpoint!==null)$checkpoint();
             });
             if($db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)
                 throw SifException::unavailable('Historical terminal isolation unavailable');
-            $runner->run(function(PDO $tx)use($web,$config,$actor,$id,$p,$command):void{
+            $runner->run(function(PDO $tx)use($web,$config,$actor,$id,$p,$command,$checkpoint):void{
                 $ids=$p['scope']['member_ids'];SensitiveDiscountPaymentFence::lockAndAssertIds($tx,$ids);
                 (new TransitionalEnrollmentPaymentProjection())->assertNoPending($tx,$ids);
                 foreach($ids as $member)TransitionalProjectionIngress::assertNoForeignOwner($tx,$member);
@@ -202,7 +219,8 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 if($fresh!==$p)throw SifException::conflict('Historical receipt changed under FLOW');
                 $repo=new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator());
                 if($p['bindings']!==[])(new \Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository())->appendExisting($tx,$config,$id,$p['uuid_payment'],$p['bindings']);
-                $repo->appendHistoricalFiscalAllocations($tx,$config,$p['uuid_payment'],$p['payment_hash'],$p['plan']);
+                if($p['plan']['append']!==[])$repo->appendHistoricalFiscalAllocations($tx,$config,$p['uuid_payment'],$p['payment_hash'],$p['plan']);
+                elseif($p['scope']['kind']!=='MIXED_ORDINARY'||$p['bindings']===[])throw SifException::conflict('Original assignment has no fiscal delta');
                 (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($tx,$p['uuid_payment']);
                 if($p['tpv_handoff']!==null){
                     $freshWeb=ManualHistoricalFiscalEvidence::rows($web,"SELECT ID,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 501",[$p['scope']['idpag']]);
@@ -213,8 +231,16 @@ final class ManualWorkspaceHistoricalReceiptCommand
                     'result'=>'SUCCEEDED','resource_type'=>self::RESOURCE,'resource_id'=>$p['uuid_payment'],'source_environment'=>ManualLinkedRuntime::auditEnvironment(),
                     'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'HISTORICAL_FISCAL_ASSIGNMENT',
                     'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings'],'consumption_graph_sha256'=>$p['consumption_graph_sha256'],'tpv_handoff'=>$p['tpv_handoff']]]);
+                if($checkpoint!==null)$checkpoint();
             });
-            }));
+        };
+        if($p['scope']['kind']==='MIXED_ORDINARY'){
+            CourseCancellationIngressFence::withMixedOrdinaryMembers($db,$web,$p['scope'],function(callable $checkpoint)use($perform):array{
+                $perform($checkpoint);return [];
+            });
+        }else{
+            ManualHistoricalTpvHandoff::withOrder($db,$p['tpv_handoff'],fn()=>CourseCancellationIngressFence::withIdpag($db,$web,$p['scope']['idpag'],$perform));
+        }
         return $this->status($db,$config,$actor,$id);
     }
 

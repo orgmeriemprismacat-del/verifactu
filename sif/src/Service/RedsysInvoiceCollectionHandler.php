@@ -47,8 +47,14 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
                     ||$note['STATUS']!=='VALIDATED'||(int)$note['SIGNATURE_VALID']!==1||$note['IDPAG']!==null||$note['IMPORT']!==$amount
                     ||(string)$note['TERMINAL']!==(string)$intent['TERMINAL']||(string)$note['CURRENCY_CODE']!=='978')
                     throw SifException::conflict('Invoice collection does not match signed bank evidence');
+                $date=(new ConfirmedRedsysReceiptDate())->fromNotification($note)??(string)($note['CREATED_AT']??'');
+                if($date==='')throw SifException::conflict('Missing signed receipt date');
+                $payload=['idempotency_key'=>'PAYMENT|REDSYS|INVOICE:'.$order,'movement_type'=>'CHARGE','method'=>'REDSYS','source_channel'=>'REDSYS',
+                    'amount'=>$amount,'movement_date'=>$date,'provider_ref'=>$order,'ds_order'=>$order,'idpag'=>$shared?$scope['shared_idpag']:null,
+                    'allocations'=>$shared?array_map(static fn(array $a)=>$a+['allocation_type'=>'INVOICE_PAYMENT'],$native['route']['invoice_allocations']):[['uuid_factura'=>$invoice,'amount'=>$amount,'allocation_type'=>'INVOICE_PAYMENT']], 'enrollment_allocations'=>($entity||$shared)?[]:$plan];
+                $original=(!$shared&&!$entity)?RedsysOrdinaryInvoiceReceiptAssignment::discover($db,$scope,$intent,$note,$link,$payload):null;
                 if($link['STATE']==='PENDING'){
-                    $current=(new InvoicePaymentLinkScope())->readLocked($db,$this->web,$invoice);
+                    $current=(new InvoicePaymentLinkScope())->readLocked($db,$this->web,$invoice,$original);
                     if(!$current['replacement_preflight_ready'])throw SifException::conflict('Invoice collection requires reconciliation');
                     InvoicePaymentLinkService::assertScope($link,$current);
                     if($shared)SharedInvoicePaymentLinkScope::assertBlocked($db,$current);
@@ -64,16 +70,21 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
                     $f=InvoicePaymentLinkService::one($db,'SELECT UUID_FACTURA,NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$document]);
                     if(!$f)throw SifException::conflict('Replacement fiscal document unavailable');
                 }
-                $date=(new ConfirmedRedsysReceiptDate())->fromNotification($note)??(string)($note['CREATED_AT']??'');
-                if($date==='')throw SifException::conflict('Missing signed receipt date');
-                $payload=['idempotency_key'=>'PAYMENT|REDSYS|INVOICE:'.$order,'movement_type'=>'CHARGE','method'=>'REDSYS','source_channel'=>'REDSYS',
-                    'amount'=>$amount,'movement_date'=>$date,'provider_ref'=>$order,'ds_order'=>$order,'idpag'=>$shared?$scope['shared_idpag']:null,
-                    'allocations'=>$shared?array_map(static fn(array $a)=>$a+['allocation_type'=>'INVOICE_PAYMENT'],$native['route']['invoice_allocations']):[['uuid_factura'=>$invoice,'amount'=>$amount,'allocation_type'=>'INVOICE_PAYMENT']], 'enrollment_allocations'=>($entity||$shared)?[]:$plan];
                 if($link['STATE']==='SETTLED'){
                     $receipt=InvoicePaymentLinkService::one($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE DS_ORDER=? AND BINARY DS_ORDER=BINARY ? AND ESTAT=\'CONFIRMED\' AND TIPUS_MOVIMENT=\'CHARGE\' AND IMPORT=?',[$order,$order,$amount]);
                     if(!$receipt||$receipt['UUID_PAYMENT']!==$link['UUID_PAYMENT'])throw SifException::conflict('Invoice collection replay lacks its original receipt');
                 }
-                $result=$this->payments->registerPaymentInTransaction($db,$payload,function(PDO $tx,array $command,array $created)use($plan,$amount,$entity,$scope,$shared,$native,$order):void{
+                if($original!==null){
+                    if($document!==$invoice)throw SifException::conflict('Original mixed TPV requires exact reserved invoice');
+                    $uuid=$original->uuid($db);
+                    if($link['STATE']==='PENDING'){
+                        (new \Prisma\Sif\Repository\PaymentRepository(new \Prisma\Sif\Domain\UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator()))
+                            ->appendOrdinaryInvoiceReceiptAssignment($db,$original);
+                    }else{
+                        (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuid);
+                    }
+                    $result=['ok'=>true,'idempotency_reused'=>$link['STATE']==='SETTLED','reconciled_existing'=>true,'uuid_payment'=>$uuid];
+                }else $result=$this->payments->registerPaymentInTransaction($db,$payload,function(PDO $tx,array $command,array $created)use($plan,$amount,$entity,$scope,$shared,$native,$order):void{
                     if($shared){
                         (new SharedReceiptFundPersistenceService())->persist($tx,$created['uuid_payment'],$order,$native['route'],$native['coverage'],$native['attributions'],$native['payer'],null,$scope['uuid_operation']);
                         return;
