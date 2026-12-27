@@ -1866,8 +1866,10 @@
             result.append(node('h5','Assignacions fiscals originals verificades'),
               node('p','Es conservaria el mateix cobrament i les factures existents. No es registraria cap moviment nou.','manual-note'));
             if(data.historical.tpv_handoff===true)result.append(node('p','Es conservarà el DS_ORDER original i es completarà el resultat fiscal de Redsys.','manual-note'));
+            const mixed=Number.isInteger(data.historical.mixed_purchase_count)&&data.historical.mixed_purchase_count>1;
+            if(mixed)result.append(node('p','Rebut compartit per '+data.historical.mixed_purchase_count+' compres. La confirmació conciliaria el rebut sencer, no només aquesta inscripció.','manual-note'));
             for(const invoice of data.historical.assignments){
-              result.append(node('p','Import pendent d’assignar: '+invoice.amount+' €'));
+              result.append(node('p',mixed?'Import del rebut en aquesta factura: '+invoice.amount+' € · pendent d’assignar: '+invoice.pending_amount+' €':'Import pendent d’assignar: '+invoice.amount+' €'));
               appendExistingInvoiceAction(result,invoice,false,current);
             }
             const previous=data.historical.pending_command;
@@ -1898,7 +1900,9 @@
               PRIOR_FISCAL_PENDING:'La factura anterior continua amb import pendent. Revisa l’atribució abans d’emetre.'};
             if(reasons[review.reason])result.append(node('p',reasons[review.reason],'manual-alert'));
           }
-          if(m==='EXISTING'&&['UNLINKED_ORIGINAL_LOTS','LOT_ASSIGNMENT_REVIEW'].includes(p.receipt.attribution_state)&&!data.historical?.assignments?.length&&(!review||review.reason==='UNCOVERED_FISCAL_AMOUNT')){
+          if(p.receipt.mixed_purchase_receipt===true&&p.receipt.attribution_state!=='RECONCILED_ORIGINAL_LOTS'&&!data.historical?.assignments?.length)
+            result.append(node('p','El rebut correspon a diverses compres. Cal acreditar-les totes abans de conciliar-lo; no tornis a facturar-lo ni a cobrar-lo.','manual-note'));
+          if(m==='EXISTING'&&p.receipt.mixed_purchase_receipt!==true&&['UNLINKED_ORIGINAL_LOTS','LOT_ASSIGNMENT_REVIEW'].includes(p.receipt.attribution_state)&&!data.historical?.assignments?.length&&(!review||review.reason==='UNCOVERED_FISCAL_AMOUNT')){
             result.append(node('p','Prepara la factura del cobrament original. No es tornarà a cobrar.','manual-note'));
             appendUc023Fiscal(result,scope,collection,current);
           }

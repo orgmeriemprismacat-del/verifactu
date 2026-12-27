@@ -294,6 +294,38 @@ final class PaymentRepository
             throw SifException::conflict('Historical allocation did not persist exactly');
     }
 
+    /** Native signed ordinary invoice-link recovery. The typed owner
+     * proves the original receipt, immutable members and reservation. Only
+     * missing rows are appended; the CHARGE and its original hash survive. */
+    public function appendOrdinaryInvoiceReceiptAssignment(\PDO $db,\Prisma\Sif\Service\RedsysOrdinaryInvoiceReceiptAssignment $owner):void
+    {
+        $command=$owner->command($db);$payload=$command['payload'];$state=$command['state'];$uuid=$command['uuid_payment'];
+        \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$payload);
+        (new \Prisma\Sif\Service\PaymentSingleRecipientGuard())->assertLocked($db,$payload);
+        \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertPayment($db,$payload);
+        $invoice=$command['scope']['uuid_factura'];
+        if($state['append_allocation']){
+            $this->assertAllocationsWithinOutstanding($db,$payload);
+            $this->createAllocation($db,$uuid,$payload['allocations'][0]);
+        }
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());$orders=[];
+        foreach($payload['enrollment_allocations'] as $i=>$part)$orders[$part['id_insc']]=$i+1;
+        foreach($state['missing_roots'] as $r){
+            $created=$repo->insertOrReuseExternalAllocation($db,[
+                'idempotency_key'=>sprintf('FUND|PAYMENT:%s|INV:%s|INSC:%d',$uuid,$invoice,$r['id_insc']),
+                'order'=>$orders[$r['id_insc']],'uuid_payment'=>$uuid,'uuid_factura'=>$invoice,
+                'invoice_line_id'=>$r['line_id'],'id_insc'=>$r['id_insc'],'amount'=>$r['amount'],'currency'=>'EUR',
+                'correlation_id'=>$uuid,'notes'=>'UC-002 deterministic enrollment attribution']);
+            if($created['idempotency_reused'])throw SifException::conflict('Original mixed TPV fund changed');
+        }
+        (new \Prisma\Sif\Service\PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuid);
+        $members=\Prisma\Sif\Service\GroupedUc004Coverage::readAll($db,$invoice,true,false,true);
+        \Prisma\Sif\Service\GroupedUc004Coverage::paidByMember($db,$invoice,$members,true);
+        $this->refreshInvoicePaymentStatus($db,$invoice);
+        $this->claimVerifiedExternalReceipts($db,$payload,$uuid);
+        $owner->journal($db);
+    }
+
     /** Append the fiscal allocation of a signed original custody charge.
      * The immutable CHARGE and its receipt claim remain unchanged. */
     public function appendCustodyGiftAllocation(\PDO $db,\Prisma\Sif\Service\RedsysCustodyGiftAssignment $owner):void

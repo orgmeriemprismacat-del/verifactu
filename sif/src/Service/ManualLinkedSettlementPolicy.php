@@ -74,9 +74,11 @@ final class ManualLinkedSettlementPolicy
             $total=self::cents($receipt['total']);$assigned=self::cents($receipt['assigned']);
             if($total<=0||$assigned>$total)throw new DomainException('Unreconciled receipt');
             $base['receipt']=$receipt+['unreconciled'=>self::money($total-$assigned)];
-            $base['action']=$assigned===$total?'ALREADY_INVOICED':
+            $mixedLinkReview=($receipt['mixed_purchase_receipt']??false)===true&&
+                (self::cents($receipt['unlinked_lots_amount']??'0.00')>0||($receipt['attribution_state']??null)==='LOT_ASSIGNMENT_REVIEW');
+            $base['action']=$assigned===$total&&!$mixedLinkReview?'ALREADY_INVOICED':
                 ($assigned===0?'EXISTING_UNALLOCATED_REVIEW':'EXISTING_PARTIAL_REVIEW');
-            $base['owner']=$assigned===$total?'UC005_UC007':'RECEIPT_RECONCILIATION';
+            $base['owner']=$assigned===$total&&!$mixedLinkReview?'UC005_UC007':'RECEIPT_RECONCILIATION';
             return $base;
         }
         // TPV never becomes a manually declared bank charge, even where an

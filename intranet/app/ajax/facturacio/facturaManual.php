@@ -877,6 +877,17 @@ try {
                                 &&is_string($h['uncovered_amount']??null)&&preg_match('/^[0-9]+\.[0-9]{2}$/D',$h['uncovered_amount'])){
                                 $historical=['routing_review'=>['reason'=>$h['reason'],'existing_amount'=>$h['existing_amount'],
                                     'uncovered_amount'=>$h['uncovered_amount']],'execution_available'=>false];
+                            }elseif(($h['_http_status']??null)===200&&($h['scope']['kind']??null)==='MIXED_ORDINARY'){
+                                $whole=ManualInvoiceRelatedInvoiceReadModel::mixedHistorical($h,$observed,$plan['receipt'],
+                                    static fn(array $criteria):array=>SifInternalApiClient::forManualInvoiceWorkspace()->searchInvoices(
+                                        $actor,(array)$identity['roles'],$criteria,100));
+                                if($whole!==null){
+                                    require_once $root.'/app/ManualWorkspaceUc023Session.php';
+                                    $candidate=ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
+                                        ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$h):null;
+                                    $historical=$whole+['tpv_handoff'=>false,'execution_available'=>$candidate!==null,
+                                        'execution_command'=>$candidate,'pending_command'=>ManualWorkspaceUc023Session::pending($_SESSION,$actor,'HISTORICAL_RECEIPT')];
+                                }
                             }elseif(($h['_http_status']??null)===200&&($h['status']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW'
                                 &&($h['scope']??null)===$observed&&($h['amount']??null)===$plan['receipt']['total']
                                 &&($h['creates_payment']??null)===false&&($h['creates_invoice']??null)===false){

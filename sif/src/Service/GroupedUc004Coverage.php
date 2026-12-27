@@ -265,7 +265,7 @@ final class GroupedUc004Coverage
      * member lots, including independently registered refund exits. Historical
      * ownership remains readable after rectification, not collectible.
      */
-    public static function paidByMember(PDO $db,string $uuid,array $members,bool $locked):array
+    public static function paidByMember(PDO $db,string $uuid,array $members,bool $locked,?RedsysOrdinaryInvoiceReceiptAssignment $original=null):array
     {
         $suffix=$locked?' FOR UPDATE':'';
         if($locked&&!$db->inTransaction())throw SifException::conflict('Grouped balance requires transaction');
@@ -279,6 +279,11 @@ final class GroupedUc004Coverage
         $lots=self::rows($db,"SELECT UUID_MOVEMENT,UUID_PAYMENT,ID_FACTURA_LINIA,ID_INSC_DESTI,ID_INSC_ORIGEN,
             MOVEMENT_TYPE,IMPORT,CURRENCY FROM ".$source." WHERE UUID_FACTURA=? AND MOVEMENT_TYPE IN
             ('EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION','REFUND_EXIT') ORDER BY ID",[$uuid],20000);
+        if($original!==null){
+            $excluded=$original->uuid($db);
+            $alloc=array_values(array_filter($alloc,static fn($a)=>$a['UUID_PAYMENT']!==$excluded));
+            $lots=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']!==$excluded));
+        }
         return self::reconcilePaid($members,$alloc,$lots);
     }
 
