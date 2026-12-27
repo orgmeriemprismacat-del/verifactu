@@ -20,7 +20,7 @@ final class Uc004MultilinePaymentOwner
 
     public static function owns(PDO $db,string $uuid):bool
     {
-        return self::$active!==null&&self::$active['db']===$db&&self::$active['uuid']===$uuid;
+        return self::$active!==null&&self::$active['db']===$db&&(isset(self::$active['roots'][$uuid])||(self::$active['uuid']??null)===$uuid);
     }
 
     public static function assertRoute(PDO $db,array $payload):void
@@ -130,40 +130,139 @@ final class Uc004MultilinePaymentOwner
             });
         }finally{self::$active=null;}
     }
+    /** Discover each immutable root once; a receipt must not repeat an invoice
+     * allocation. Lock the union of enrollments in canonical FLOW order. */
+    private static function roots(PDO $db,array $payload):array
+    {
+        $roots=[];$seen=[];$ambiguous=false;
+        foreach($payload['allocations']??[] as $r){
+            $uuid=$r['uuid_factura']??null;
+            if(!is_string($uuid)){$ambiguous=true;continue;}
+            if(isset($seen[$uuid]))$ambiguous=true;
+            $seen[$uuid]=true;
+            $targets=Journal::discover($db,$uuid);
+            if($targets!==null)$roots[$uuid]=['targets'=>$targets,'amount'=>Uc004MultilineEconomicPlan::cents($r['amount']??null)];
+        }
+        if($roots!==[]&&$ambiguous)throw SifException::conflict('UC004 receipt has ambiguous fiscal allocations');
+        ksort($roots,SORT_STRING);
+        return $roots;
+    }
+
+    private static function lockRoots(PDO $db,array $roots):array
+    {
+        $members=[];
+        foreach($roots as $uuid=>$root)foreach(self::memberIds($root['targets']) as $id){
+            if(isset($members[$id]))throw SifException::conflict('UC004 receipt repeats a member across fiscal origins');
+            $members[$id]=$uuid;
+        }
+        ksort($members,SORT_NUMERIC);
+        foreach(array_keys($members) as $id)(new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
+        foreach($roots as $uuid=>&$root){
+            $root['before']=(new Journal())->account($db,$uuid);
+            if($root['before']['targets']!==$root['targets'])throw SifException::conflict('UC004 target topology changed');
+        }
+        unset($root);
+        return $roots;
+    }
+
+    /** Authenticated bank adapter has frozen the exact invoice selectors
+     * behind the edition ingress fence. Each debtor allocation is independent;
+     * the central PaymentService still checks a single fiscal recipient. */
+    public static function registerBankCharge(PDO $db,PaymentService $payments,array $payload,PDO $web):array
+    {
+        $roots=self::roots($db,$payload);
+        if(count($roots)<2||count($roots)!==count($payload['allocations'])||!$db->inTransaction()
+            ||self::$active!==null||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()
+            ||($payload['movement_type']??null)!=='CHARGE'||($payload['method']??null)!=='TRANSFERENCIA'
+            ||($payload['source_channel']??null)!=='INTRANET'||!empty($payload['idpag'])||!empty($payload['enrollment_allocations'])
+            ||array_sum(array_column($roots,'amount'))!==Uc004MultilineEconomicPlan::cents($payload['amount']))
+            throw SifException::conflict('UC004 bank receipt needs exclusively verified multiline debtor allocations');
+        TransitionalBusinessRuntime::assertDatabase($db,'sif');
+        $roots=self::lockRoots($db,$roots);
+        foreach($payload['allocations'] as $r)if(($r['allocation_type']??null)!=='INVOICE_PAYMENT')
+            throw SifException::conflict('UC004 invalid bank allocation type');
+        $repository=new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator());
+        $existing=$repository->findByIdempotencyKey($db,$payload['idempotency_key'],true)
+            ??$repository->findByExternalReceipt($db,$payload,true);
+        foreach($roots as $uuid=>&$root){
+            $a=$root['before'];
+            if($existing!==null){
+                $event=null;
+                foreach($a['events'] as $e)if($e['uuid']===$existing['UUID_PAYMENT'])$event=$e;
+                if(($event['kind']??null)!=='CHARGE'||$event['amount']!==$root['amount'])
+                    throw SifException::conflict('UC004 bank replay lacks exact native attribution');
+                $root['event']=$event;
+            }else{
+                Uc004MultilineWebProjection::assertCurrent($db,$web,$a);
+                $root['split']=Uc004MultilineEconomicPlan::charge($a['targets'],$a['state']['balances'],$a['state']['paid'],$root['amount']);
+            }
+        }
+        unset($root);
+        self::$active=['db'=>$db,'roots'=>$roots,'kind'=>'BANK'];
+        try{
+            return $payments->registerPaymentInTransaction($db,$payload,function(PDO $tx,array $command,array $created)use($roots):void{
+                $journal=new Journal();$funds=new EnrollmentFundMovementRepository(new UuidGenerator());$order=0;
+                foreach($roots as $uuid=>$root){
+                    $a=$root['before'];$payment=$created['uuid_payment'];
+                    if(($created['idempotency_reused']??false)===true){
+                        if(($root['event']['uuid']??null)!==$payment)throw SifException::conflict('UC004 unexpected bank receipt reuse');
+                        $event=$root['event'];
+                    }else{
+                        if(isset($root['event']))throw SifException::conflict('UC004 bank receipt replay changed');
+                        foreach($root['split'] as $key=>$part){
+                            if($a['targets'][$key]['kind']!=='MEMBER')continue;
+                            $id=$a['targets'][$key]['id_insc'];
+                            $funds->insertOrReuseExternalAllocation($tx,[
+                                'idempotency_key'=>'UC004|MULTILINE|'.$payment.'|'.$id,
+                                'order'=>++$order,'uuid_payment'=>$payment,'uuid_factura'=>$uuid,
+                                'invoice_line_id'=>$a['course_line_id'],'id_insc'=>$id,
+                                'amount'=>GroupedUc004Coverage::money($part),'correlation_id'=>$payment]);
+                        }
+                        $event=['kind'=>'CHARGE','uuid'=>$payment,'amount'=>$root['amount'],'allocations'=>$root['split']];
+                    }
+                    self::refreshStatus($tx,$uuid,$journal->append($tx,$uuid,$event)['state']);
+                    unset(self::$active['roots'][$uuid]['before']);
+                }
+            });
+        }finally{self::$active=null;}
+    }
+
     /** Existing PACK/GRUP owner has already verified the full commercial
-     * receipt plan and payer. Preserve its lots/ownership, journal only our
-     * fiscal part. No new commercial links or receipt ownership are inferred. */
+     * receipt plan and payer. Preserve its lots/ownership, journal every
+     * affected fiscal share atomically (including mixed legacy invoices). */
     public static function registerSharedCharge(PDO $db,PaymentService $payments,array $payload,array $attributions,string $kind,string $operation,callable $persist):array
     {
-        $roots=[];
-        foreach($payload['allocations']??[] as $r)if(Journal::discover($db,$r['uuid_factura'])!==null)$roots[$r['uuid_factura']]=$r;
+        $roots=self::roots($db,$payload);
         if($roots===[])return $payments->registerPaymentInTransaction($db,$payload,$persist);
-        if(count($roots)!==1||!$db->inTransaction()||self::$active!==null||getenv('SIF_ENV')!=='development'
+        if(!$db->inTransaction()||self::$active!==null||getenv('SIF_ENV')!=='development'
             ||!ManualLinkedRuntime::fenceEnabled()||!in_array($kind,['PACK','GRUP'],true)||($payload['movement_type']??null)!=='CHARGE')
-            throw SifException::conflict('UC004 shared receipt requires a single verified multiline origin');
+            throw SifException::conflict('UC004 shared receipt requires verified multiline origins');
         TransitionalBusinessRuntime::assertDatabase($db,'sif');
-        $uuid=array_key_first($roots);$idpag=$payload['idpag']??null;
+        $idpag=$payload['idpag']??null;
+        $roots=self::lockRoots($db,$roots);
         $op=InvoicePaymentLinkService::one($db,'SELECT SOURCE_TYPE,SOURCE_ID FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',[$operation]);
         if(!is_int($idpag)||$idpag<=0||($op['SOURCE_TYPE']??null)!==($kind==='PACK'?'PACK_PAYMENT':'GRUP_INVOICE')
             ||($kind==='GRUP'?$op['SOURCE_ID']!=='IDPAG:'.$idpag:!preg_match('/^IDPAG:'.$idpag.'\|PACK:[1-9][0-9]*$/D',$op['SOURCE_ID'])))
             throw SifException::conflict('UC004 shared commercial ownership changed');
-        foreach(self::memberIds(Journal::discover($db,$uuid)) as $id)(new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
-        $a=Journal::snapshot($db,$uuid);$split=[];
-        Uc004MultilineWebProjection::assertSharedAcknowledged($db,$a);
-        foreach($attributions as $r){
-            if(($r['uuid_factura']??null)!==$uuid)continue;
-            $id=$r['id_insc'];$key='M:'.$id;
-            if(isset($split[$key])||($a['targets'][$key]['idpag']??null)!==$idpag
-                ||(int)$r['invoice_line_id']!==$a['course_line_id'])
-                throw SifException::conflict('UC004 specialist attribution does not match member');
-            $split[$key]=Uc004MultilineEconomicPlan::cents($r['amount']);
+        foreach($roots as $uuid=>&$root){
+            $a=$root['before'];$split=[];
+            Uc004MultilineCommercialBinding::assertLinked($db,$a,$operation,$kind,$idpag);
+            Uc004MultilineWebProjection::assertSharedAcknowledged($db,$a);
+            foreach($attributions as $r){
+                if(($r['uuid_factura']??null)!==$uuid)continue;
+                $id=$r['id_insc'];$key='M:'.$id;
+                if(isset($split[$key])||($a['targets'][$key]['idpag']??null)!==$idpag
+                    ||(int)$r['invoice_line_id']!==$a['course_line_id'])
+                    throw SifException::conflict('UC004 specialist attribution does not match member');
+                $split[$key]=Uc004MultilineEconomicPlan::cents($r['amount']);
+            }
+            $root['split']=Uc004MultilineEconomicPlan::charge($a['targets'],$a['state']['balances'],$a['state']['paid'],$root['amount'],$split);
+            foreach($root['split'] as $key=>$part)Uc004MultilineWebProjection::assertNativeFunds($db,$a,$a['targets'][$key]['id_insc']);
         }
-        $amount=Uc004MultilineEconomicPlan::cents($roots[$uuid]['amount']);
-        $split=Uc004MultilineEconomicPlan::charge($a['targets'],$a['state']['balances'],$a['state']['paid'],$amount,$split);
-        foreach($split as $key=>$part)Uc004MultilineWebProjection::assertNativeFunds($db,$a,$a['targets'][$key]['id_insc']);
-        self::$active=['db'=>$db,'uuid'=>$uuid,'before'=>$a,'kind'=>'SHARED','split'=>$split,'amount'=>$amount];
+        unset($root);
+        self::$active=['db'=>$db,'roots'=>$roots,'kind'=>'SHARED'];
         try{
-            return $payments->registerPaymentInTransaction($db,$payload,function(PDO $tx,array $command,array $created)use($persist,$uuid):void{
+            return $payments->registerPaymentInTransaction($db,$payload,function(PDO $tx,array $command,array $created)use($persist):void{
                 if(($created['idempotency_reused']??true)!==false)throw SifException::conflict('UC004 shared receipt requires original native replay');
                 $persist($tx,$command,$created);
                 self::appendSharedCharge($tx,$created['uuid_payment']);
@@ -172,8 +271,8 @@ final class Uc004MultilinePaymentOwner
         }finally{self::$active=null;}
     }
 
-    /** Called after the real specialist lots and ownership rows exist, just
-     * before its standard complete-charge integrity guard. */
+    /** Called after all specialist lots and ownership rows exist, just before
+     * the standard complete-charge integrity guard. No intermediate commit. */
     public static function appendSharedCharge(PDO $db,string $payment):void
     {
         if(self::$active===null||self::$active['db']!==$db||(self::$active['kind']??null)!=='SHARED')return;
@@ -181,59 +280,74 @@ final class Uc004MultilinePaymentOwner
             if(self::$active['appended']!==$payment)throw SifException::conflict('UC004 shared settlement changed payment');
             return;
         }
-        $uuid=self::$active['uuid'];
-        self::refreshStatus($db,$uuid,(new Journal())->append($db,$uuid,['kind'=>'CHARGE','uuid'=>$payment,
-            'amount'=>self::$active['amount'],'allocations'=>self::$active['split']])['state']);
-        self::$active['appended']=$payment;unset(self::$active['before']);
+        $journal=new Journal();
+        foreach(self::$active['roots'] as $uuid=>$root){
+            self::refreshStatus($db,$uuid,$journal->append($db,$uuid,['kind'=>'CHARGE','uuid'=>$payment,
+                'amount'=>$root['amount'],'allocations'=>$root['split']])['state']);
+            unset(self::$active['roots'][$uuid]['before']);
+        }
+        self::$active['appended']=$payment;
     }
 
-    /** Native UC028/FAC044 confirmed refund: existing evidence/reservation
-     * workflow persists the exit and provenance, this owner attributes it. */
+    /** Native UC028/FAC044 confirmed refund: the original evidence and
+     * reservation workflow owns the exit. Each V7 origin owns only its part. */
     public static function registerMemberRefund(PDO $db,PaymentService $payments,array $payload,array $parts,callable $persist):array
     {
-        $roots=[];
-        foreach($payload['allocations']??[] as $r)if(Journal::discover($db,$r['uuid_factura'])!==null)$roots[$r['uuid_factura']]=true;
+        $roots=self::roots($db,$payload);
         if($roots===[])return $payments->registerPaymentInTransaction($db,$payload,$persist);
-        if(count($roots)!==1||count($payload['allocations'])!==1||!$db->inTransaction()||self::$active!==null
-            ||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()||($payload['movement_type']??null)!=='REFUND')
-            throw SifException::conflict('UC004 member return requires the single native fiscal origin');
+        if(!$db->inTransaction()||self::$active!==null||getenv('SIF_ENV')!=='development'
+            ||!ManualLinkedRuntime::fenceEnabled()||($payload['movement_type']??null)!=='REFUND')
+            throw SifException::conflict('UC004 member return requires native fiscal origins');
         TransitionalBusinessRuntime::assertDatabase($db,'sif');
-        $uuid=array_key_first($roots);
-        foreach(self::memberIds(Journal::discover($db,$uuid)) as $id)(new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
-        $a=Journal::snapshot($db,$uuid);$sum=0;$seen=[];
+        $roots=self::lockRoots($db,$roots);
+        $sums=[];
         foreach($parts as $part){
-            $id=$part['source_enrollment_id']??null;$key='M:'.$id;
+            $uuid=$part['uuid_factura']??null;
             $amount=Uc004MultilineEconomicPlan::cents($part['amount']??null);
-            if(($part['uuid_factura']??null)!==$uuid||($part['uuid_credit']??null)!==null||!isset($a['targets'][$key])
-                ||isset($seen[$key])||$amount>$a['state']['excess'][$key])
+            if(!is_string($uuid)||$amount<=0)throw SifException::conflict('UC004 invalid return part');
+            $sums[$uuid]=($sums[$uuid]??0)+$amount;
+            if(!isset($roots[$uuid]))continue; // existing FAC044 owner verifies legacy/credit parts
+            $id=$part['source_enrollment_id']??null;$key='M:'.$id;
+            $a=$roots[$uuid]['before'];
+            if(($part['uuid_credit']??null)!==null||!isset($a['targets'][$key])
+                ||isset($roots[$uuid]['parts'][$key])||$amount>$a['state']['excess'][$key])
                 throw SifException::conflict('UC004 refund exceeds this corrected member or has indirect ownership');
-            $seen[$key]=$part;$sum+=$amount;
+            $roots[$uuid]['parts'][$key]=$part;
         }
-        if($sum!==Uc004MultilineEconomicPlan::cents($payload['amount']??null))throw SifException::conflict('UC004 refund member scope incomplete');
-        self::$active=['db'=>$db,'uuid'=>$uuid,'before'=>$a,'kind'=>'REFUND'];
+        $expected=[];
+        foreach($payload['allocations'] as $r)$expected[$r['uuid_factura']]=Uc004MultilineEconomicPlan::cents($r['amount']);
+        ksort($expected);ksort($sums);
+        if($expected!==$sums||array_sum($sums)!==Uc004MultilineEconomicPlan::cents($payload['amount']??null))
+            throw SifException::conflict('UC004 refund fiscal/member scope incomplete');
+        self::$active=['db'=>$db,'roots'=>$roots,'kind'=>'REFUND'];
         try{
-            return $payments->registerPaymentInTransaction($db,$payload,function(PDO $tx,array $command,array $created)use($uuid,$seen,$sum,$persist):void{
+            return $payments->registerPaymentInTransaction($db,$payload,function(PDO $tx,array $command,array $created)use($roots,$persist):void{
+                if(($created['idempotency_reused']??true)!==false)throw SifException::conflict('UC004 refund requires original native replay');
                 // The native callback may verify the newly created exit. Its
                 // previous native receipts are frozen under the same locks.
                 $persist($tx,$command,$created);
-                $refunds=[];
-                foreach($seen as $target=>$part){
-                    $rows=InvoicePaymentLinkService::rows($tx,"SELECT p.IMPORT,m.UUID_PAYMENT
-                        FROM enrollment_fund_movement x JOIN enrollment_fund_movement_provenance p ON p.UUID_MOVEMENT=x.UUID_MOVEMENT
-                        JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=p.UUID_SOURCE_MOVEMENT
-                        WHERE x.UUID_PAYMENT=? AND x.UUID_FACTURA=? AND x.ID_INSC_ORIGEN=? AND x.MOVEMENT_TYPE='REFUND_EXIT'
-                        AND p.RELATION_TYPE='CONSUMES' FOR UPDATE",[$created['uuid_payment'],$uuid,$part['source_enrollment_id']]);
-                    $byCharge=[];
-                    foreach($rows as $r){
-                        $charge=$r['UUID_PAYMENT'];
-                        if(!in_array($charge,$part['origin_payment_uuids'],true))throw SifException::conflict('UC004 unapproved refund root');
-                        $byCharge[$charge]=($byCharge[$charge]??0)+Uc004MultilineEconomicPlan::cents((string)$r['IMPORT']);
+                $journal=new Journal();
+                foreach($roots as $uuid=>$root){
+                    $refunds=[];
+                    foreach($root['parts']??[] as $target=>$part){
+                        $rows=InvoicePaymentLinkService::rows($tx,"SELECT p.IMPORT,m.UUID_PAYMENT
+                            FROM enrollment_fund_movement x JOIN enrollment_fund_movement_provenance p ON p.UUID_MOVEMENT=x.UUID_MOVEMENT
+                            JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=p.UUID_SOURCE_MOVEMENT
+                            WHERE x.UUID_PAYMENT=? AND x.UUID_FACTURA=? AND x.ID_INSC_ORIGEN=? AND x.MOVEMENT_TYPE='REFUND_EXIT'
+                            AND p.RELATION_TYPE='CONSUMES' FOR UPDATE",[$created['uuid_payment'],$uuid,$part['source_enrollment_id']]);
+                        $byCharge=[];
+                        foreach($rows as $r){
+                            $charge=$r['UUID_PAYMENT'];
+                            if(!in_array($charge,$part['origin_payment_uuids'],true))throw SifException::conflict('UC004 unapproved refund root');
+                            $byCharge[$charge]=($byCharge[$charge]??0)+Uc004MultilineEconomicPlan::cents((string)$r['IMPORT']);
+                        }
+                        if(array_sum($byCharge)!==Uc004MultilineEconomicPlan::cents($part['amount']))throw SifException::conflict('UC004 refund sources incomplete');
+                        ksort($byCharge);
+                        foreach($byCharge as $charge=>$amount)$refunds[]=['target'=>$target,'charge_uuid'=>$charge,'amount'=>$amount];
                     }
-                    if(array_sum($byCharge)!==Uc004MultilineEconomicPlan::cents($part['amount']))throw SifException::conflict('UC004 refund sources incomplete');
-                    ksort($byCharge);
-                    foreach($byCharge as $charge=>$amount)$refunds[]=['target'=>$target,'charge_uuid'=>$charge,'amount'=>$amount];
+                    self::refreshStatus($tx,$uuid,$journal->append($tx,$uuid,['kind'=>'REFUND','uuid'=>$created['uuid_payment'],'amount'=>$root['amount'],'refunds'=>$refunds])['state']);
+                    unset(self::$active['roots'][$uuid]['before']);
                 }
-                self::refreshStatus($tx,$uuid,(new Journal())->append($tx,$uuid,['kind'=>'REFUND','uuid'=>$created['uuid_payment'],'amount'=>$sum,'refunds'=>$refunds])['state']);
             });
         }finally{self::$active=null;}
     }
@@ -241,7 +355,7 @@ final class Uc004MultilinePaymentOwner
     /** Earlier verified charge/return facts during the exact active callback. */
     public static function previousAccount(PDO $db,string $uuid):?array
     {
-        return self::owns($db,$uuid)?(self::$active['before']??null):null;
+        return self::owns($db,$uuid)?(self::$active['roots'][$uuid]['before']??self::$active['before']??null):null;
     }
 
     /** Mutable collection projection only; never modify fiscal totals. */

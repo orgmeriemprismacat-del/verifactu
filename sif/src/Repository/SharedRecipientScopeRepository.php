@@ -126,13 +126,27 @@ final class SharedRecipientScopeRepository
             FROM operation_line_invoice_link l JOIN commercial_operation_line c ON c.UUID_LINE=l.UUID_LINE
             JOIN factura_linia fl ON fl.ID=l.FACTURA_LINE_ID WHERE c.UUID_OPERATION=?
             ORDER BY fl.UUID_FACTURA, fl.ORDRE, fl.ID FOR UPDATE', [$uuidOperation]);
-        $invoiceMap = []; $fiscalLineMap = []; $covered = []; $discounts = [];
+        $invoiceMap = []; $fiscalLineMap = []; $nativeLineMap=[]; $native=[]; $covered = []; $discounts = [];
         foreach ($links as $link) {
             $uuid = $link['UUID_LINE']; $invoice = $link['UUID_FACTURA']; $lineId = (int) $link['FACTURA_LINE_ID'];
             $index = $byUuid[$uuid] ?? null;
             $amount = $this->cents($link['LINKED_AMOUNT'] ?? null);
             $fiscalTotal = $this->cents($link['FISCAL_TOTAL'] ?? null);
             $directDiscount = $this->cents($link['FISCAL_DISCOUNT'] ?? null);
+            if(Uc004MultilineEconomicJournal::discover($db,$invoice)!==null){
+                $a=$native[$invoice]??=Uc004MultilineEconomicJournal::snapshot($db,$invoice);
+                if($index===null)throw SifException::conflict('UC004 scoped receipt has unrelated commercial line');
+                $id=$lines[$index]['id_insc'];$member=$a['targets']['M:'.$id]??null;$memberKey=$lineId.':'.$id;
+                if(!$member||$lineId!==$a['course_line_id']||$amount!==$member['total']
+                    ||$amount!==$this->cents($lines[$index]['net_amount'])||isset($covered[$uuid])||isset($nativeLineMap[$memberKey])
+                    ||($link['LINK_TYPE']??null)!=='MATERIALISED_AS')
+                    throw SifException::conflict('UC004 scoped fiscal member coverage differs');
+                $nativeLineMap[$memberKey]=['uuid_line'=>$uuid,'uuid_factura'=>$invoice,'id_insc'=>$id];
+                $covered[$uuid]=$amount;$discounts[$uuid]=$this->cents($lines[$index]['discount_amount']);
+                $invoiceMap[$invoice]['links'][]=['uuid_line'=>$uuid,'id_insc'=>$id,'invoice_line_id'=>$lineId,'linked_amount'=>$this->money($amount),'paid_before'=>'0.00'];
+                $invoiceMap[$invoice]['covered']=($invoiceMap[$invoice]['covered']??0)+$amount;
+                continue;
+            }
             if ($index === null || !is_string($invoice) || preg_match(self::UUID, $invoice) !== 1
                 || $lineId <= 0 || isset($fiscalLineMap[$lineId]) || ($link['LINK_TYPE'] ?? null) !== 'MATERIALISED_AS'
                 || ($link['FISCAL_SOURCE_TYPE'] ?? null) !== 'INSCRIPCIO'
@@ -184,6 +198,9 @@ final class SharedRecipientScopeRepository
             }
             $fiscalRows = $this->all($db, 'SELECT ID,TOTAL,DESC_IMPORT,SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE', [$uuid]);
             $negative = 0; $positives = 0;
+            if(isset($native[$uuid])){
+                \Prisma\Sif\Service\Uc004MultilineCommercialBinding::assertLinked($db,$native[$uuid],$uuidOperation,$source,$idpag);
+            }else{
             foreach ($fiscalRows as $row) {
                 $amount = $this->signedCents($row['TOTAL'] ?? null); $lineId = (int) $row['ID'];
                 if ($amount > 0) {
@@ -195,6 +212,7 @@ final class SharedRecipientScopeRepository
                 } else throw SifException::conflict('Recipient invoice has an ambiguous fiscal discount line');
             }
             if ($negative !== $entry['negative_discount'] || $positives !== count($entry['links'])) throw SifException::conflict('Recipient positive and discount fiscal rows do not reconcile');
+            }
             $entry['recipient_key'] = $key; $entry['issue_order'] = (int) $records[0]['FISCAL_ORDER']; $entry['billing'] = $billing;
             foreach ($entry['links'] as $link) {
                 $index = $byUuid[$link['uuid_line']];
@@ -235,7 +253,8 @@ final class SharedRecipientScopeRepository
             $fundByInvoice = [];
             foreach ($funds as $fund) {
                 $invoice = $fund['UUID_FACTURA'] ?? null; $lineId = (int) ($fund['ID_FACTURA_LINIA'] ?? 0);
-                $mapping = $fiscalLineMap[$lineId] ?? null; $amount = $this->cents($fund['IMPORT'] ?? null);
+                $memberKey=$lineId.':'.(int)($fund['ID_INSC_DESTI']??0);
+                $mapping = $nativeLineMap[$memberKey]??$fiscalLineMap[$lineId]??null; $amount = $this->cents($fund['IMPORT'] ?? null);
                 if (($fund['MOVEMENT_TYPE'] ?? null) !== 'EXTERNAL_ALLOCATION' || ($fund['CURRENCY'] ?? null) !== 'EUR'
                     || !is_array($mapping) || $mapping['uuid_factura'] !== $invoice
                     || (int) ($fund['ID_INSC_DESTI'] ?? 0) !== $mapping['id_insc'] || $fund['ID_INSC_ORIGEN'] !== null
@@ -245,7 +264,7 @@ final class SharedRecipientScopeRepository
                 }
                 $fundByInvoice[$invoice] = ($fundByInvoice[$invoice] ?? 0) + $amount;
                 $paidByLine[$mapping['uuid_line']] = ($paidByLine[$mapping['uuid_line']] ?? 0) + $amount;
-                $paidByInvoiceLine[$lineId] = ($paidByInvoiceLine[$lineId] ?? 0) + $amount;
+                $paidByInvoiceLine[$memberKey] = ($paidByInvoiceLine[$memberKey] ?? 0) + $amount;
             }
             ksort($fundByInvoice); ksort($allocatedByInvoice);
             if ($fundByInvoice !== $allocatedByInvoice) throw SifException::conflict('Recipient line funds differ from actual invoice-level payment ledger');
@@ -268,7 +287,7 @@ final class SharedRecipientScopeRepository
             $paid = $paidByInvoice[$uuid] ?? 0;
             if ($paid > $entry['covered']) throw SifException::conflict('Recipient invoice is overpaid');
             foreach ($entry['links'] as &$link) {
-                $amount = $paidByInvoiceLine[$link['invoice_line_id']] ?? 0;
+                $amount = $paidByInvoiceLine[$link['invoice_line_id'].':'.$link['id_insc']] ?? 0;
                 if ($amount > $this->cents($link['linked_amount'])) throw SifException::conflict('Recipient fiscal line is overpaid');
                 $link['paid_before'] = $this->money($amount);
             }

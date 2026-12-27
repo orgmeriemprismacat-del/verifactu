@@ -123,7 +123,7 @@ final class SharedReceiptLegacyProjectionService
         // Even a scoped recipient projection reads the whole fiscal family's
         // lots. Discover immutable scope first, then reread/verify under the
         // common CURS/FLOW barrier before reading any monetary assignments.
-        return TransitionalProjectionIngress::runOrdinaryScope(
+        $result=TransitionalProjectionIngress::runOrdinaryScope(
             $sifDb, $legacyDb, array_keys($targets),
             function (\Closure $checkpoint) use (
                 $sifDb, $legacyDb, $uuidOperation, $uuidPayment, $type, $idpag,
@@ -139,6 +139,17 @@ final class SharedReceiptLegacyProjectionService
                 );
             }
         );
+        if(getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()){
+            $q=$sifDb->prepare('SELECT DISTINCT a.UUID_FACTURA FROM payment_allocation a WHERE a.UUID_PAYMENT=? ORDER BY a.UUID_FACTURA');
+            $q->execute([$uuidPayment]);
+            foreach($q->fetchAll(\PDO::FETCH_COLUMN) as $invoice){
+                if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($sifDb,$invoice)===null)continue;
+                // Original receipt remains committed if ACK fails. Worker
+                // retries the same projection, never another monetary event.
+                (new Uc004MultilineWebProjection())->sync($sifDb,$legacyDb,$invoice);
+            }
+        }
+        return $result;
     }
 
     private function loadTargets(\PDO $sifDb, string $uuidOperation, array $operation): array
@@ -234,7 +245,7 @@ final class SharedReceiptLegacyProjectionService
                     own.SOURCE_TYPE AS OWNER_SOURCE_TYPE,
                     fl.SOURCE_TYPE AS FISCAL_SOURCE_TYPE,
                     fl.SOURCE_ID AS FISCAL_SOURCE_ID,
-                    col.UUID_OPERATION AS LINE_OPERATION, l.LINK_TYPE
+                    col.UUID_OPERATION AS LINE_OPERATION, l.LINK_TYPE, col.SNAPSHOT_JSON
              FROM '.$fundSource.' fm
              LEFT JOIN shared_receipt_fund_ownership own
                ON own.UUID_MOVEMENT = fm.UUID_MOVEMENT
@@ -248,8 +259,22 @@ final class SharedReceiptLegacyProjectionService
              ORDER BY fm.ID'
         );
         $lotStmt->execute([$uuidOperation]);
-        $lots = [];
+        $lots = []; $nativeAccounts=[];
         foreach ($lotStmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $invoice=(string)$row['UUID_FACTURA'];
+            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($sifDb,$invoice)!==null){
+                $a=$nativeAccounts[$invoice]??=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($sifDb,$invoice);
+                $commercial=json_decode((string)($row['SNAPSHOT_JSON']??''),true);
+                // One grouped fiscal line can have multiple commercial links;
+                // only the link for this exact native member belongs to its lot.
+                $id=$this->canonicalPositiveId($row['ID_INSC_DESTI']);
+                if(($commercial['source_type']??null)!=='INSCRIPCIO'
+                    ||$this->canonicalPositiveId($commercial['source_id']??null)!==$id)continue;
+                if($id===null||(int)$row['ID_FACTURA_LINIA']!==$a['course_line_id']||!isset($a['targets']['M:'.$id])
+                    ||$this->cents($row['IMPORT'])<=0)
+                    throw SifException::conflict('UC004 shared projection lacks signed member attribution');
+                $row['FISCAL_SOURCE_TYPE']='INSCRIPCIO';$row['FISCAL_SOURCE_ID']=$id;
+            }
             $lots[] = [
                 'uuid_payment' => (string) $row['UUID_PAYMENT'],
                 'uuid_factura' => (string) $row['UUID_FACTURA'],

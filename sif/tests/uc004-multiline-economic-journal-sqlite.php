@@ -26,7 +26,7 @@ foreach([
 'enrollment_fund_movement(UUID_MOVEMENT TEXT,MOVEMENT_TYPE TEXT,UUID_PAYMENT TEXT,UUID_FACTURA TEXT,ID_FACTURA_LINIA INT,ID_INSC_ORIGEN INT,ID_INSC_DESTI INT,IMPORT TEXT)',
 'enrollment_fund_movement_provenance(UUID_MOVEMENT TEXT,UUID_SOURCE_MOVEMENT TEXT,RELATION_TYPE TEXT,IMPORT TEXT)',
 'factura_rectificacio(UUID_FACTURA_RECTIFICADA TEXT,UUID_FACTURA_RECTIFICATIVA TEXT,MODE_RECTIFICACIO TEXT)',
-'uc004_multiline_economic_event(ID INTEGER PRIMARY KEY,UUID_FACTURA TEXT,EVENT_UUID TEXT UNIQUE,EVENT_KIND TEXT,ORIGINAL_SNAPSHOT_HASH TEXT,EVENT_HASH TEXT,EVENT_JSON TEXT)'
+'uc004_multiline_economic_event(ID INTEGER PRIMARY KEY,UUID_FACTURA TEXT,EVENT_UUID TEXT,EVENT_KIND TEXT,ORIGINAL_SNAPSHOT_HASH TEXT,EVENT_HASH TEXT,EVENT_JSON TEXT,UNIQUE(UUID_FACTURA,EVENT_UUID))'
 ] as $table)$db->exec('CREATE TABLE '.$table);
 $db->beginTransaction();
 $invoice='00000000-0000-0000-0000-000000000099';
@@ -102,6 +102,20 @@ check($effect['reduction']===14333&&$effect['net']==='0.00','cancellation consum
 reject(fn()=>\Prisma\Sif\Service\GroupedUc004Coverage::cancellationEffect($db,$invoice,12,$rect),'correction of a different member cannot authorize cancellation');
 $mixed='00000000-0000-0000-0000-000000000005';
 $other='00000000-0000-0000-0000-000000000098';
+$secondRows=[$rows[0]];$secondRows[0]['ID']=99;$secondRows[0]['IDPAG']=199;$secondRows[0]['A_PAGAR']='20.00';
+$second=$builder->build((new \Prisma\Sif\Service\InvoiceBeforePaymentServerPayloadAssembler())->buildInput($secondRows,$b,
+    ['fiscal_year'=>2026,'additional_detail'=>'','multiline'=>['course_discount'=>'0','free_lines'=>[]]]));
+$secondHash=(new PayloadIdempotencyValidator())->calculateHash($second);
+$db->prepare("INSERT INTO factura VALUES(?,?,?,'F1','A',1,'ISSUED',?)")->execute([$other,$second['idempotency_key'],$secondHash,$second['totals']['total']]);
+$db->prepare("INSERT INTO billing_profile_history VALUES('FACTURA',?,1,?,?)")->execute([$other,$secondHash,json_encode($second)]);
+$db->prepare("INSERT INTO sif_audit_event(ID,RESOURCE_TYPE,RESOURCE_ID,ACTION,RESULT,AFTER_HASH) VALUES(3,'FACTURA',?,'CONFIRM_FISCAL_SNAPSHOT','SUCCEEDED',?)")->execute([$other,$secondHash]);
+$db->prepare("INSERT INTO factura_registres VALUES(?,'ALTA',?)")->execute([$other,json_encode($second)]);
+$l=$second['lines'][0];
+$db->prepare('INSERT INTO factura_linia VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')->execute([
+    99,$other,1,$l['concept'],$l['detail'],$l['source_type']??null,$l['source_id']??null,$l['import_base'],$l['discount_amount'],
+    $l['taxable_base'],$l['iva_regim'],$l['iva_pct'],$l['iva_import'],$l['total']]);
+$db->prepare("INSERT INTO fact_rels VALUES(?,'INSCRIPCIO',99,199,'ORIGIN',99)")->execute([$other]);
+$db->prepare("INSERT INTO invoice_before_payment_coverage VALUES(?,'INSCRIPCIO',99,?)")->execute([$other,$second['idempotency_key']]);
 $db->prepare("INSERT INTO payment_transaction VALUES(?,'CHARGE','CONFIRMED','30.00')")->execute([$mixed]);
 $db->prepare("INSERT INTO payment_allocation VALUES(?,?,'10.00','INSTALLMENT_PAYMENT')")->execute([$mixed,$invoice]);
 $db->prepare("INSERT INTO payment_allocation VALUES(?,?,'20.00','INVOICE_PAYMENT')")->execute([$mixed,$other]);
@@ -110,9 +124,52 @@ $db->prepare("INSERT INTO enrollment_fund_movement VALUES('mixed-own','EXTERNAL_
 $db->prepare("INSERT INTO enrollment_fund_movement VALUES('mixed-other','EXTERNAL_ALLOCATION',?,?,99,NULL,99,'20.00')")->execute([$mixed,$other]);
 $event=['kind'=>'CHARGE','uuid'=>$mixed,'amount'=>1000,'allocations'=>[$member=>1000]];
 check($j->append($db,$invoice,$event)['state']['paid'][$member]===1000,'native mixed receipt journals only own exact installment portion');
+$secondEvent=['kind'=>'CHARGE','uuid'=>$mixed,'amount'=>2000,'allocations'=>['M:99'=>2000]];
+check($j->append($db,$other,$secondEvent)['state']['paid']['M:99']===2000,'same real receipt UUID can journal two fiscal origins');
+check($j->append($db,$other,$secondEvent)['reused']&&$j->append($db,$invoice,$event)['reused'],'multi-origin receipt replay is exact for each root');
+$case=['ID_INSC'=>99,'IDPAG'=>199,'UUID_STUDENT_INVOICE'=>$other,'UUID_ENTITY_INVOICE'=>null,'STUDENT_AMOUNT'=>'20.00','ENTITY_AMOUNT'=>'70.00'];
+$quota=\Prisma\Sif\Service\Uc004MultilineUsocQuota::state($j->account($db,$other),$case);
+check($quota['status']==='PAID'&&$quota['paid_cents']===2000&&$quota['unchanged'],'USOC financing separates the verified member quota from the entity');
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineUsocQuota::state($j->account($db,$other),array_replace($case,['UUID_ENTITY_INVOICE'=>$other])),'USOC entity quota cannot be the student fiscal root');
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineUsocQuota::state($j->account($db,$other),array_replace($case,['STUDENT_AMOUNT'=>'90.00'])),'USOC cannot fold the entity quota into the member quota');
+$db->exec('CREATE TABLE commercial_operation(UUID_OPERATION TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,NET_AMOUNT TEXT)');
+$db->exec('CREATE TABLE commercial_operation_line(UUID_LINE TEXT,UUID_OPERATION TEXT,ORDRE INT,SNAPSHOT_JSON TEXT,NET_AMOUNT TEXT,PRODUCT_CODE TEXT,PRODUCT_EDITION TEXT,LINE_TYPE TEXT,TAX_REGIME TEXT,EXEMPTION_OR_NON_SUBJECT_REASON TEXT)');
+$db->exec('CREATE TABLE operation_line_invoice_link(UUID_LINE TEXT,FACTURA_LINE_ID INT,LINK_TYPE TEXT,LINKED_AMOUNT TEXT)');
+$db->exec("INSERT INTO commercial_operation VALUES('shared-op','GRUP_INVOICE','IDPAG:199','20.00')");
+$db->prepare("INSERT INTO commercial_operation_line VALUES('shared-line','shared-op',1,?,'20.00','TEL','2027/01','PRODUCT','EXEMPT','E1')")->execute([json_encode(['source_type'=>'INSCRIPCIO','source_id'=>99,'idpag'=>199])]);
+$db->exec("INSERT INTO operation_line_invoice_link VALUES('shared-line',99,'MATERIALISED_AS','20.00')");
+check(isset(\Prisma\Sif\Service\Uc004MultilineCommercialBinding::assertLinked($db,$j->account($db,$other),'shared-op','GRUP',199)[99]),'exact commercial link binds signed member and price');
+$db->exec("UPDATE operation_line_invoice_link SET LINKED_AMOUNT='19.99'");
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineCommercialBinding::assertLinked($db,$j->account($db,$other),'shared-op','GRUP',199),'commercial link cannot change one accepted cent');
+$db->exec("UPDATE operation_line_invoice_link SET LINKED_AMOUNT='20.00'");
+
 $db->prepare("UPDATE payment_allocation SET IMPORT_ASSIGNAT='19.99' WHERE UUID_PAYMENT=? AND UUID_FACTURA=?")->execute([$mixed,$other]);
 reject(fn()=>$j->read($db,$invoice),'mixed receipt must conserve full native charge');
 $db->prepare("UPDATE payment_allocation SET IMPORT_ASSIGNAT='20.00' WHERE UUID_PAYMENT=? AND UUID_FACTURA=?")->execute([$mixed,$other]);
+// Two approved corrections, one externally confirmed return distributed to the exact original charge.
+foreach([[$invoice,$member,'00000000-0000-0000-0000-000000000006',30,$id],[$other,'M:99','00000000-0000-0000-0000-000000000007',40,99]] as [$origin,$target,$rUuid,$lineId,$memberId]){
+    $before=$j->account($db,$origin);
+    $net=$before['state']['balances'][$target]['total'];
+    $money=\Prisma\Sif\Service\GroupedUc004Coverage::money($net);
+    $correction=['kind'=>'CORRECTION','uuid'=>$rUuid,'mode'=>'DIFERENCIES','total'=>-$net,'final_bases'=>[$target=>0]];
+    $db->prepare("INSERT INTO factura VALUES(?,'rect',NULL,'R1','R',0,'ISSUED',?)")->execute([$rUuid,'-'.$money]);
+    $db->prepare("INSERT INTO factura_rectificacio VALUES(?,?,'DIFERENCIES')")->execute([$origin,$rUuid]);
+    $db->prepare("INSERT INTO factura_registres VALUES(?,'ALTA',?)")->execute([$rUuid,json_encode(['uc004_multiline_economic_event'=>array_diff_key($correction,['uuid'=>true])])]);
+    $db->prepare('INSERT INTO factura_linia(ID,UUID_FACTURA,ORDRE,BASE_IMPOSABLE,IVA_IMPORT,IVA_PCT,TOTAL) VALUES(?,?,1,?,0,0,?)')->execute([$lineId,$rUuid,'-'.$money,'-'.$money]);
+    $j->append($db,$origin,$correction);
+}
+$returnBoth='00000000-0000-0000-0000-000000000008';
+$db->prepare("INSERT INTO payment_transaction VALUES(?,'REFUND','CONFIRMED','30.00')")->execute([$returnBoth]);
+foreach([[$invoice,$member,$id,'mixed-own','10.00',1000],[$other,'M:99',99,'mixed-other','20.00',2000]] as [$origin,$target,$memberId,$lot,$money,$cents]){
+    $exit='exit-'.$memberId;
+    $db->prepare("INSERT INTO payment_allocation VALUES(?,?,?,'INVOICE_REFUND')")->execute([$returnBoth,$origin,$money]);
+    $db->prepare("INSERT INTO enrollment_fund_movement VALUES(?,'REFUND_EXIT',?,?,NULL,?,NULL,?)")->execute([$exit,$returnBoth,$origin,$memberId,$money]);
+    $db->prepare("INSERT INTO enrollment_fund_movement_provenance VALUES(?,?,'CONSUMES',?)")->execute([$exit,$lot,$money]);
+}
+foreach([[$invoice,$member,1000],[$other,'M:99',2000]] as [$origin,$target,$cents]){
+    $returnEvent=['kind'=>'REFUND','uuid'=>$returnBoth,'amount'=>$cents,'refunds'=>[['target'=>$target,'charge_uuid'=>$mixed,'amount'=>$cents]]];
+    check($j->append($db,$origin,$returnEvent)['state']['excess'][$target]===0,'one confirmed return reconciles its own corrected fiscal origin');
+}
 $db->exec("UPDATE factura_linia SET TOTAL='-24.21' WHERE ID=22");
 reject(fn()=>$j->read($db,$invoice),'tampered native rectification amount fails closed');
 $db->rollBack();

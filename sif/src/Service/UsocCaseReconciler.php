@@ -27,7 +27,13 @@ final class UsocCaseReconciler
         }
 
         $studentInvoice = $this->invoiceState($db, (string) $case['UUID_STUDENT_INVOICE']);
-        if(ManualUsocStudentInstallment::isKey($studentInvoice['key'])){
+        $multiline=Uc004MultilineUsocQuota::student($db,$case);
+        if($multiline!==null){
+            $studentInvoice['total']=$multiline['total'];
+            $studentInvoice['status']=$multiline['status'];
+            if(!$multiline['unchanged']&&$studentInvoice['status']==='PAID')
+                return $this->cases->updateReconciliation($db,$inscriptionId,$idpag,$studentInvoice['status'],$case['ENTITY_PAYMENT_STATUS'],'REVIEW_REQUIRED');
+        }elseif(ManualUsocStudentInstallment::isKey($studentInvoice['key'])){
             try{
                 ManualUsocStudentInstallment::assertComplete($db,$case['UUID_STUDENT_INVOICE'],$inscriptionId,$idpag,$case['STUDENT_AMOUNT']);
                 $studentInvoice['total']=$case['STUDENT_AMOUNT'];$studentInvoice['status']='PAID';

@@ -173,6 +173,7 @@ final class GroupInvoiceCommercialStager
         // only uncovered cents are issued. Manual/legacy callers keep the
         // strict preinvoice guard by default.
         if ($allowSharedPartialCoverage) {
+            Uc004MultilineCommercialBinding::bindStaged($db,$uuidOperation,'GRUP',$idpag);
             // A legacy preinvoice claim outside this immutable commercial
             // fiscal family must never be silently ignored. The shared
             // planner may split existing coverage only if its original
@@ -237,6 +238,13 @@ final class GroupInvoiceCommercialStager
                 throw SifException::conflict('Invalid duplicated shared group preinvoice claim');
             }
             $seen[$id] = true;
+            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice)!==null){
+                $a=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($db,$invoice);
+                $member=$a['targets']['M:'.$id]??null;
+                if($member===null)throw SifException::conflict('UC004 group claim has no signed member');
+                Uc004MultilineCommercialBinding::assertLinked($db,$a,$uuidOperation,'GRUP',$member['idpag']);
+                continue;
+            }
             $linked->execute([$uuidOperation, $invoice, $id]);
             if ($linked->fetchColumn() === false) {
                 throw SifException::conflict(
