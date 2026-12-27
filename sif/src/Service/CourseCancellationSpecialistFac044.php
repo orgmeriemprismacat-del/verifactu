@@ -106,7 +106,11 @@ final class CourseCancellationSpecialistFac044
         self::need(is_array($i) && ($i['DS_ORDER']??null)===$route['receipt_reference']
             && (string)($i['IDPAG']??null)===(string)$scope['idpag']);
         if (in_array($scope['owner'],['PACK','GRUP'],true)) self::need($i['SOURCE_TYPE']===$scope['owner']);
-        else self::need(in_array($i['SOURCE_TYPE'],['CURS','USOC'],true) && (string)$i['SOURCE_ID']===(string)$id);
+        else {
+            self::need(in_array($i['SOURCE_TYPE'],['CURS','USOC','USOC_ALUMNE'],true) && (string)$i['SOURCE_ID']===(string)$id);
+            if($i['SOURCE_TYPE']==='USOC_ALUMNE')
+                RefundRegistrationSharedFamily::assertStudentInvoice($sif,$id,$scope['idpag'],$root['uuid_factura']);
+        }
         $cert=(new SharedReceiptVerifiedOwnerResolver())->resolve($sif,$route,$r['expected'],true);
         $owner=$cert['owners'][$id]??null;
         self::need(is_array($owner) && CourseReceiptOwnershipJournal::sha($owner['certificate_fingerprint']??null));
@@ -117,7 +121,9 @@ final class CourseCancellationSpecialistFac044
     /** Shared private economic owner proof for independently signed excess reservations. */
     public static function verifiedReceiptOwner(PDO $sif,PDO $web,array $scope,string $lot,array $root):array
     {
-        self::need($sif->inTransaction()&&$web->inTransaction()&&in_array($scope['owner']??null,['PACK','GRUP'],true));
+        self::need($sif->inTransaction()&&$web->inTransaction()&&in_array($scope['owner']??null,['PACK','GRUP','USOC'],true));
+        if($scope['owner']==='USOC')
+            RefundRegistrationSharedFamily::assertStudentInvoice($sif,$scope['enrollment_id'],$scope['idpag'],$root['uuid_factura']);
         return self::receiptOwner($sif,$web,$scope,$lot,$root);
     }
 

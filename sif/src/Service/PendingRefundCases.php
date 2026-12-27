@@ -2299,7 +2299,7 @@ final class PendingRefundCases
             if (($signed['decision']??null)==='ACCOUNTED_SPECIALIST_RESERVE') {
                 self::requireValid($matches===[]&&$signed['uuid_payment']===$payment&&$signed['amount_cents']===$gross
                     &&$signed['receipt_sha256']===$proof['original']['receipt_sha256']
-                    &&in_array($proof['original']['source_type'],['PACK','GRUP'],true)
+                    &&in_array($proof['original']['source_type'],['PACK','GRUP','USOC_ALUMNE'],true)
                     &&in_array($proof['original']['diagnostic_kind'],['DUPLICATE_REVIEW','EXCESS_REVIEW'],true));
                 if (!$apply||$specialistWeb===null) return 'SPECIALIST_RESERVATION_READY';
                 $handoff=RedsysSpecialistExcessReservation::reserve($this->db,$specialistWeb,$order,$signed,$proof,$roster);

@@ -52,11 +52,9 @@ final class TransitionalCourseChangeFiscalHandoff
         self::need(count($r)===1&&$r[0]['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$r[0]['SOURCE_ID']===(string)$id);
     }
 
-    public static function facts(PDO $db,array $d,int $origin,int $target,int $price):array
+    /** Fiscal database stores named modes, not the AEAT wire code I. */
+    public static function assertFullDifference(array $original,array $rect,array $replacement,int $price):void
     {
-        self::need($db->inTransaction()&&getenv('SIF_ENV')==='development');
-        $o=$d['original_invoice_uuid'];$r=$d['rectification_invoice_uuid'];$n=$d['replacement_invoice_uuid'];$c=$d['classification_event_uuid'];
-        $original=self::document($db,$o);$rect=self::document($db,$r);$replacement=self::document($db,$n);
         $holder=static fn(array $x):string=>strtoupper((string)preg_replace('/[\s.\-]+/','',trim((string)$x['BILLING_NIF_CIF'])));
         self::need($original['TIPUS_FACTURA']==='F1'&&$original['ESTAT_FACTURA']==='RECTIFIED'
             &&str_starts_with($rect['TIPUS_FACTURA'],'R')&&$rect['ESTAT_FACTURA']==='ISSUED'
@@ -64,10 +62,27 @@ final class TransitionalCourseChangeFiscalHandoff
             &&$holder($original)!==''&&$holder($original)===$holder($rect)&&$holder($original)===$holder($replacement)
             &&DecimalAmount::cents($original['TOTAL'])>0&&DecimalAmount::cents($rect['TOTAL'])===-DecimalAmount::cents($original['TOTAL'])
             &&DecimalAmount::cents($replacement['TOTAL'])===$price);
+    }
+
+    public static function assertSingleDifferenceRelation(array $link,array $inverse,string $original,string $rectification):void
+    {
+        self::need(($link['UUID_FACTURA_RECTIFICATIVA']??null)===$rectification
+            &&($link['MODE_RECTIFICACIO']??null)==='DIFERENCIES'
+            &&$inverse===[['UUID_FACTURA_RECTIFICADA'=>$original]]);
+    }
+
+    public static function facts(PDO $db,array $d,int $origin,int $target,int $price):array
+    {
+        self::need($db->inTransaction()&&getenv('SIF_ENV')==='development');
+        $o=$d['original_invoice_uuid'];$r=$d['rectification_invoice_uuid'];$n=$d['replacement_invoice_uuid'];$c=$d['classification_event_uuid'];
+        $original=self::document($db,$o);$rect=self::document($db,$r);$replacement=self::document($db,$n);
+        self::assertFullDifference($original,$rect,$replacement,$price);
         self::source($db,$o,$origin);self::source($db,$n,$target);
         $link=self::one($db,'SELECT UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO FROM factura_rectificacio
             WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 2 FOR UPDATE',[$o]);
-        self::need($link['UUID_FACTURA_RECTIFICATIVA']===$r&&$link['MODE_RECTIFICACIO']==='I');
+        $inverse=RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio
+            WHERE UUID_FACTURA_RECTIFICATIVA=? LIMIT 2 FOR UPDATE',[$r]);
+        self::assertSingleDifferenceRelation($link,$inverse,$o,$r);
         self::need(RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
             WHERE UUID_FACTURA_RECTIFICADA IN (?,?) LIMIT 1 FOR UPDATE',[$r,$n])===[]);
         $classification=self::one($db,"SELECT REASON_CODE,CHANGESET_JSON FROM sif_audit_event WHERE UUID_EVENT=?

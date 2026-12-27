@@ -5288,3 +5288,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 - 26/12/2026 · [DEC-INTRA-FAC044-SHARED-REFUND-FISCAL-HANDOFF-2026-12-26-01](./DEC-INTRA-FAC044-SHARED-REFUND-FISCAL-HANDOFF-2026-12-26-01.md): projecció UC028 PACK/GRUP per membre amb roster i bloqueig de família; handoff privat UC071 de parella fiscal ja emesa amb UC074/UC005. Increment parcial, QA física NV, flags intactes, NO GO global.
 
 - 27/12/2026 — [REGAL UC112 i retirades en atribució històrica](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md): retirada privada d’ordre REGAL amb verificació externa definitiva, reutilització de l’owner en transferència i context UC004 ordinari retirat acreditat. Increment parcial, QA física NV i cap flag; USOC alumne parcial i rectificatives especialistes pendents.
+
+- 27/12/2026 · [DEC-INTRA-FAC044-USOC-STUDENT-RETURNED-GRAPH-2026-12-27-01](./DEC-INTRA-FAC044-USOC-STUDENT-RETURNED-GRAPH-2026-12-27-01.md): quota USOC alumne acreditada, custòdia CURS mateix document amb retorn UC028 previ i correcció del handoff UC071. Increment parcial; QA física NV, flags intactes, NO GO.

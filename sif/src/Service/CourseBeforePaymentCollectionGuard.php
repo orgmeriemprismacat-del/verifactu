@@ -27,7 +27,8 @@ final class CourseBeforePaymentCollectionGuard
         int $contractCents,
         int $paidCents,
         int $requestedCents,
-        array $confirmedBilling
+        array $confirmedBilling,
+        ?RedsysCustodyReturnedPriorGraph $custodyHistory = null
     ): ?string {
         $claims = (new InvoiceBeforePaymentCoverageRepository())->findClaims($db, [[
             'source_type' => 'INSCRIPCIO',
@@ -35,6 +36,7 @@ final class CourseBeforePaymentCollectionGuard
             'relation_type' => 'ORIGIN',
         ]], $db->inTransaction());
         if ($claims === []) {
+            if($custodyHistory!==null)throw SifException::conflict('Custody history has no original invoice');
             return null;
         }
         if (count($claims) !== 1 || $idInsc <= 0 || $contractCents <= 0
@@ -109,6 +111,7 @@ final class CourseBeforePaymentCollectionGuard
         }
 
         if ($grouped) {
+            if($custodyHistory!==null)throw SifException::conflict('Custody returned history is individual only');
             $members=GroupedUc004Coverage::readAll($db,$uuid,$db->inTransaction());
             $member=$members[$idInsc]??null;
             $paid=GroupedUc004Coverage::paidByMember($db,$uuid,$members,$db->inTransaction());
@@ -179,21 +182,31 @@ final class CourseBeforePaymentCollectionGuard
         }
 
         $stmt = $db->prepare(
-            'SELECT pa.IMPORT_ASSIGNAT, p.TIPUS_MOVIMENT, p.ESTAT
+            'SELECT pa.IMPORT_ASSIGNAT, p.UUID_PAYMENT, p.TIPUS_MOVIMENT, p.ESTAT
              FROM payment_allocation pa
              JOIN payment_transaction p ON p.UUID_PAYMENT = pa.UUID_PAYMENT
              WHERE pa.UUID_FACTURA = ?' . $suffix
         );
         $stmt->execute([$uuid]);
-        $allocated = 0;
+        $verifiedCustodyReturns=$custodyHistory?->returnsFor($db,$uuid,$idInsc)??[];
+        $allocated = 0;$seenReturns=[];
         foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $allocation) {
+            $payment=$allocation['UUID_PAYMENT']??null;
+            if ($allocation['TIPUS_MOVIMENT']==='REFUND'&&$allocation['ESTAT']==='CONFIRMED'
+                &&is_string($payment)&&isset($verifiedCustodyReturns[$payment])&&!isset($seenReturns[$payment])
+                &&$verifiedCustodyReturns[$payment]===$this->cents($allocation['IMPORT_ASSIGNAT'])
+                &&$db->inTransaction()) {
+                // Only the custody owner can present a graph verified under
+                // the same transaction. Normal checkout keeps the old guard.
+                $seenReturns[$payment]=true;$allocated-=$verifiedCustodyReturns[$payment];continue;
+            }
             if ((string) $allocation['ESTAT'] !== 'CONFIRMED'
                 || !in_array((string) $allocation['TIPUS_MOVIMENT'], ['CHARGE', 'COMPENSATION'], true)) {
                 throw SifException::conflict('Course prior invoice has unresolved or reversed money');
             }
             $allocated += $this->cents($allocation['IMPORT_ASSIGNAT']);
         }
-        if ($allocated !== $paidCents || $allocated + $requestedCents > $contractCents) {
+        if (array_diff_key($verifiedCustodyReturns,$seenReturns)!==[] || $allocated !== $paidCents || $allocated + $requestedCents > $contractCents) {
             throw SifException::conflict('Course prior invoice does not match reconciled SIF funds');
         }
         return $uuid;
