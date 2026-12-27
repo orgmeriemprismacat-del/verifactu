@@ -25,6 +25,7 @@ if (getenv('SIF_ENV')!=='development' || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
     exit;
 }
 try {
+    $sifSharedDevOwner='FAC044';
     $base=require dirname(__DIR__,3).'/config/sif.php';
     $db=ConnectionFactory::make($base);
     $internal=$base['internal_api']??[];

@@ -4,7 +4,7 @@ declare(strict_types=1);
 function expect(bool $ok,string $label):void {if(!$ok)throw new RuntimeException($label);}
 $root=sys_get_temp_dir().'/cur010-central-'.bin2hex(random_bytes(6));
 foreach (['app','public','private/config','pay/htdocs/src/Service','pay/htdocs/src/Repository','pay/htdocs/public','pay/htdocs/private/config','pay/private/config'] as $directory) mkdir($root.'/'.$directory,0700,true);
-foreach (['CourseStatusExecutionBridge.php','CourseStatusCentralConnection.php','IntranetRuntimeEnvironment.php'] as $name)
+foreach (['CourseStatusExecutionBridge.php','CourseStatusCentralConnection.php','IntranetDevOwnerConnection.php','IntranetRuntimeEnvironment.php'] as $name)
     copy(__DIR__.'/../app/'.$name,$root.'/app/'.$name);
 $autoload=$root.'/pay/htdocs/src/autoload.php';
 file_put_contents($autoload,'<?php throw new RuntimeException("PAY must not run during readiness");');
@@ -37,8 +37,10 @@ try {
     IntranetRuntimeEnvironment::load();
     expect(getenv('SIF_LEGACY_DB_PASSWORD')===false,'partial override must not mix');
     expect(!CourseStatusExecutionBridge::configured(),'default OFF');
+    expect(CourseStatusExecutionBridge::missingRequirements()===['INTRA_COURSE_STATUS_EXECUTION_DEV=1'],'exact missing flag diagnostic');
     putenv('INTRA_COURSE_STATUS_EXECUTION_DEV=1');
     expect(!CourseStatusExecutionBridge::configured(),'incomplete central WEB blocked');
+    expect(str_contains(CourseStatusCentralConnection::configurationIssue(),'WEB DEV'),'specific WEB configuration diagnostic');
     foreach (['SIF_LEGACY_DB_DSN','SIF_LEGACY_DB_USER','SIF_LEGACY_DB_PASSWORD'] as $key) putenv($key.'='.$settings[$key]);
     expect(CourseStatusExecutionBridge::configured(),'same shared user/password from existing INIs');
     $resolved=(new ReflectionMethod(CourseStatusCentralConnection::class,'settings'))->invoke(null);
@@ -84,6 +86,7 @@ try {
     expect(CourseStatusExecutionBridge::configured(),'supported nested PAY runtime');
     unlink($nested);
     expect(!CourseStatusExecutionBridge::configured(),'missing PAY runtime denied, no obsolete fallback');
+    expect(str_contains(CourseStatusCentralConnection::configurationIssue(),'runtime privat de PAY'),'specific PAY diagnostic');
     file_put_contents($payIni,$paySettings);
     $_SERVER['DOCUMENT_ROOT']=$root;expect(!CourseStatusExecutionBridge::configured(),'public source denied');$_SERVER['DOCUMENT_ROOT']=$root.'/public';
     unlink($autoload);expect(!CourseStatusExecutionBridge::configured(),'missing source denied');

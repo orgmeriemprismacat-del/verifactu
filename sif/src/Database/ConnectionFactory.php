@@ -6,11 +6,19 @@ final class ConnectionFactory
 {
     public static function make(array $config): \PDO
     {
+        if (self::sharedDevOwner($config)) return self::makeSharedDevSession($config,'db','sif_dev');
         return self::makeFromConfig($config['db'] ?? [], 'SIF DB');
     }
 
     public static function makeLegacy(array $config): \PDO
     {
+        if (self::sharedDevOwner($config)
+            && (($config['legacy_db_profile']??'reader')==='reader'
+                || (($config['shared_dev_owner']??null)==='FAC044' && ($config['legacy_db_profile']??null)==='shared_projection')))
+            {
+                \Prisma\Sif\Service\ManualLinkedRuntime::assertCoherentFence();
+                return self::makeSharedDevSession($config,'legacy_db','web_dev');
+            }
         $db=self::makeFromConfig($config['legacy_db'] ?? [], 'Legacy DB');
         if(self::crossChannelFenceRequested())TransitionalWebGrantBoundary::assertSession($db,'web',$config['legacy_db_profile']??'reader');
         return $db;
@@ -18,6 +26,10 @@ final class ConnectionFactory
 
     public static function makeLegacyIntranet(array $config): \PDO
     {
+        if (self::sharedDevOwner($config)) {
+            \Prisma\Sif\Service\ManualLinkedRuntime::assertCoherentFence();
+            return self::makeSharedDevSession($config,'legacy_intranet_db','intra_dev');
+        }
         $db=self::makeFromConfig($config['legacy_intranet_db'] ?? [], 'Legacy intranet DB');
         if(self::crossChannelFenceRequested())TransitionalWebGrantBoundary::assertSession($db,'intranet');
         return $db;
@@ -128,6 +140,47 @@ final class ConnectionFactory
         if($db->query('SELECT DATABASE()')->fetchColumn()!=='web_dev') throw new \RuntimeException('Invalid academic DB identity');
         $db->exec("SET time_zone='+00:00'");
         return $db;
+    }
+
+    private static function sharedDevOwner(array $config):bool
+    {
+        if (!isset($config['shared_dev_owner'])) return false;
+        require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+        return \SifDatabaseCredentialBoundary::sharedDevOwner($config);
+    }
+
+    /** No claim of narrowly scoped MySQL grants: these existing owners have
+     * an application boundary. Revalidate exact environment & physical schema. */
+    private static function makeSharedDevSession(array $config,string $role,string $schema):\PDO
+    {
+        \SifDatabaseCredentialBoundary::assertSafe($config);
+        $bundle=$config[$role]??[];
+        foreach (['dsn','user','password'] as $key)
+            if (!is_string($bundle[$key]??null)||trim($bundle[$key])===''||preg_match('/[\x00-\x1F\x7F]/',$bundle[$key])!==0)
+                throw new \RuntimeException('Central DEV connection incomplete');
+        $parts=[];
+        foreach (explode(';',substr($bundle['dsn'],6)) as $part) {
+            if ($part==='') continue;
+            $pair=explode('=',$part,2);
+            if(count($pair)!==2)throw new \RuntimeException('Central DEV DSN invalid');
+            [$key,$value]=array_map('trim',$pair);
+            if (!in_array($key,['host','port','dbname','charset'],true)||$value===''||isset($parts[$key]))
+                throw new \RuntimeException('Central DEV DSN invalid');
+            $parts[$key]=$value;
+        }
+        $host=$parts['host']??'';$port=$parts['port']??'3306';
+        if (!str_starts_with($bundle['dsn'],'mysql:')||($parts['dbname']??null)!==$schema||$host===''
+            ||str_starts_with(strtolower($host),'p:')||($parts['charset']??'utf8mb4')!=='utf8mb4'
+            ||!ctype_digit($port)||(int)$port<1||(int)$port>65535)
+            throw new \RuntimeException('Central DEV target invalid');
+        try {
+            $db=new \PDO('mysql:host='.$host.';port='.$port.';dbname='.$schema.';charset=utf8mb4',
+                $bundle['user'],$bundle['password'],[\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION,
+                    \PDO::ATTR_PERSISTENT=>false,\PDO::ATTR_EMULATE_PREPARES=>false]);
+            if ($db->query('SELECT DATABASE()')->fetchColumn()!==$schema) throw new \RuntimeException('Wrong database');
+            $db->exec("SET time_zone='+00:00'");
+            return $db;
+        } catch (\Throwable) { throw new \RuntimeException('Central DEV database unavailable'); }
     }
 
     private static function makeFromConfig(array $dbConfig, string $label): \PDO

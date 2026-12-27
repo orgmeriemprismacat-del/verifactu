@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/EnrollmentCancellationAcademicService.php';
 require_once __DIR__ . '/UsocMoodleCourseWithdrawal.php';
 
-/** Explicit, pinned accounts; no includes of legacy credential files. */
+/** DEV transitional owner reuses the central connection bundles. Other environments retain their existing contract. */
 final class EnrollmentCancellationRuntime
 {
     /** One mode decision for the cancellation owner. When selected, the
@@ -58,6 +58,11 @@ final class EnrollmentCancellationRuntime
     {
         $environment = (string) getenv('SIF_ENV');
         if (!in_array($environment, ['development', 'test', 'preproduction'], true)) { throw new RuntimeException('Circuit acadèmic UC006 preparat només per DEV/TEST', 503); }
+        if ($environment==='development' && (self::transitionalEnabled()
+            || ($name!=='WEB' && getenv('INTRA_COURSE_STATUS_EXECUTION_DEV')==='1'))) {
+            require_once __DIR__.'/IntranetDevOwnerConnection.php';
+            return IntranetDevOwnerConnection::open($name);
+        }
         $prefix = 'SIF_ENROLLMENT_CANCELLATION_' . $name;
         $dsn = (string) getenv($prefix . '_DSN'); $user = (string) getenv($prefix . '_USER');
         $expected = (string) getenv($prefix . '_DATABASE'); $options = [];

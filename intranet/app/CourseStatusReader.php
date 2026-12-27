@@ -159,7 +159,7 @@ SQL;
     {
         $e = static fn(mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $html = "<header class='course-status-result-header'><h2 class='course-status-result-title'>RESULTATS DE LA CERCA ".$e($month)."/".$e($year)."</h2></header>"
-            ."<div class='course-status-result-body'><p class='course-status-source small'>Pagats: matrícules amb algun cobrament projectat (no implica liquidació completa ni conciliació SIF). Regals: drets amb vinculació WEB acreditada. Altres: inscripcions d’entitat identificades a WEB.</p>"
+            ."<div class='course-status-result-body'>"
             ."<div class='table-responsive course-status-table-scroll' tabindex='0' role='region' aria-label='Taula d’estat dels cursos'><table class='table table-striped table-bordered table-hover table-order text-center align-middle'><thead><tr>";
         foreach (['codi'=>'CURS','titol'=>'TÍTOL','inscrits'=>'INSCRITS','pagats'=>'PAGATS','altres'=>'ALTRES','estat'=>'ESTAT','accio'=>'ACCIÓ'] as $key=>$label) {
             $attr = in_array($key, ['codi','titol','estat'], true)
