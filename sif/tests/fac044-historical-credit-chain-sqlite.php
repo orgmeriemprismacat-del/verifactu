@@ -181,7 +181,13 @@ foreach([[24,204,'15.00',$split1],[27,207,'5.00',$split2]] as [$f,$line,$n,$logi
     'UUID_MOVEMENT'=>uuid(10),'UUID_FACTURA'=>uuid($f),'ID_FACTURA_LINIA'=>$line,'IMPORT'=>$n,'UUID_LOT'=>$logical]);
 $db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='15.00' WHERE ID=3");
 $put('payment_allocation',['ID'=>5,'UUID_PAYMENT'=>uuid(13),'UUID_FACTURA'=>uuid(27),'IMPORT_ASSIGNAT'=>'5.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']);
-rejects($unlinked); // physical provenance without exact source line
+// Original scoped consumer now uniquely identifies the missing source line
+// for contextual observation; no raw edge or physical movement is rewritten.
+$inferred=$unlinked();
+assertSameValue($inferred['graph']['edges'][0]['UUID_SOURCE_MOVEMENT'],$split1);
+assertSameValue($inferred['graph']['edges'][0]['CONTEXTUAL_SOURCE_FISCAL_LINE_ID'],204);
+assertSameValue($db->query('SELECT SOURCE_FISCAL_LINE_ID FROM enrollment_fund_movement_provenance WHERE ID=10')->fetchColumn(),null);
+assertSameValue(\Prisma\Sif\Service\ManualHistoricalConsumptionGraph::originalPaid($inferred['graph'],[105=>'15.00']),[105=>'0.00']);
 $db->exec('UPDATE enrollment_fund_movement_provenance SET SOURCE_FISCAL_LINE_ID=204 WHERE ID=10');
 $ev=$unlinked();
 assertSameValue($ev['graph']['external_roots'][$split2]['IMPORT'],'5.00');

@@ -103,6 +103,71 @@ final class StudentWalletFiscalHandoff
             [$doc,(string)$member])===[]);
     }
 
+    /** A shared commercial receipt need not imply a shared fiscal document.
+     * PACK/GRUP may issue one F1 per member. Their native family/receipt
+     * evidence is already frozen in the signed wallet scope and locked by the
+     * owner. USOC financing and REGAL rights are not this fiscal producer. */
+    public static function assertFamilyScope(array $a,array $scope):void
+    {
+        foreach ([$a['origin'],$a['destination']] as $id) {
+            $b=$scope['baseline'][$id]??null;
+            self::need(is_array($b));
+            if (!isset($b['shared_family'])) continue;
+            $family=RefundRegistrationSharedFamily::normalize($b['shared_family'],$id);
+            self::need(in_array($family['owner'],['PACK','GRUP'],true)
+                &&!isset($family['members'][$id===$a['origin']?$a['destination']:$a['origin']]));
+        }
+    }
+
+    /** In a commercial family insist on a single fiscal line belonging to
+     * the selected member, and an exact native ORIGIN relation and IDPAG.
+     * Never correct a bundled family document as if it were individual. */
+    public static function memberDocument(PDO $db,string $doc,int $member,array $baseline):void
+    {
+        self::dedicated($db,$doc,$member);
+        if (!isset($baseline['shared_family'])) return;
+        $lines=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 2 FOR UPDATE',[$doc]);
+        $rel=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,RELATION_TYPE FROM fact_rels WHERE UUID_FACTURA=? ORDER BY ID LIMIT 2 FOR UPDATE',[$doc]);
+        self::need(count($lines)===1&&$lines[0]['SOURCE_TYPE']==='INSCRIPCIO'
+            &&(string)$lines[0]['SOURCE_ID']===(string)$member&&DecimalAmount::cents($lines[0]['TOTAL'])>0
+            &&count($rel)===1&&$rel[0]['SOURCE_TYPE']==='INSCRIPCIO'
+            &&(string)$rel[0]['SOURCE_ID']===(string)$member&&$rel[0]['RELATION_TYPE']==='ORIGIN'
+            &&(string)$rel[0]['IDPAG']===(string)$baseline['idpag']);
+        $header=self::rows($db,'SELECT TOTAL FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$doc]);
+        self::need(count($header)===1&&DecimalAmount::cents($header[0]['TOTAL'])===DecimalAmount::cents($lines[0]['TOTAL']));
+    }
+
+    /** A destination member without an F1 may be billed independently only
+     * when the complete commercial IDPAG has explicit member documents.
+     * An aggregate PACK/GRUP origin, ambiguous relation or unknown line is
+     * left to the specialist: it may already invoice the selected member. */
+    public static function assertDestinationSet(PDO $db,int $member,array $baseline,array $expected):void
+    {
+        TransitionalCourseChangeMultiFiscalHandoff::assertSourceSet($db,$member,$expected);
+        if (!isset($baseline['shared_family'])) return;
+        $family=RefundRegistrationSharedFamily::normalize($baseline['shared_family'],$member);
+        self::need(in_array($family['owner'],['PACK','GRUP'],true));
+        $ids=array_map('strval',array_keys($family['members']));
+        $marks=implode(',',array_fill(0,count($ids),'?'));
+        $docs=self::rows($db,"SELECT f.UUID_FACTURA FROM factura f WHERE f.TIPUS_FACTURA='F1' AND (
+            EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
+                AND (r.IDPAG=? OR (r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID IN ($marks))))
+            OR EXISTS (SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA
+                AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID IN ($marks)))
+            ORDER BY f.UUID_FACTURA LIMIT 201 FOR UPDATE",array_merge([(string)$baseline['idpag']],$ids,$ids));
+        self::need(count($docs)<=200);
+        foreach ($docs as $d) {
+            $id=$d['UUID_FACTURA'];
+            $lines=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 2 FOR UPDATE',[$id]);
+            self::need(count($lines)===1&&$lines[0]['SOURCE_TYPE']==='INSCRIPCIO'
+                &&isset($family['members'][(int)$lines[0]['SOURCE_ID']])
+                &&(string)(int)$lines[0]['SOURCE_ID']===(string)$lines[0]['SOURCE_ID']);
+            $owner=(int)$lines[0]['SOURCE_ID'];
+            self::need($owner!==$member||in_array($id,$expected,true));
+            self::memberDocument($db,$id,$owner,$baseline);
+        }
+    }
+
     /** Claims are immutable audit events, under already locked document rows.
      * UC071 checks these too. New F1 may be a later operation's original. */
     public static function assertUnclaimed(PDO $db,string $role,string $id,?string $request=null):void
@@ -116,10 +181,7 @@ final class StudentWalletFiscalHandoff
     public static function facts(PDO $db,array $a,array $scope):array
     {
         self::need($db->inTransaction()&&getenv('SIF_ENV')==='development');
-        // Shared fiscal families require their own specialist correction;
-        // never treat a selected member's share as a full original F1.
-        self::need(!isset($scope['baseline'][$a['origin']]['shared_family'])
-            &&!isset($scope['baseline'][$a['destination']]['shared_family']));
+        self::assertFamilyScope($a,$scope);
         $p=self::partition($a,$scope);
         $ids=array_keys($p['original_cents']);
         foreach($p['corrections'] as $c)$ids[]=$c['rectification_invoice_uuid'];
@@ -127,7 +189,7 @@ final class StudentWalletFiscalHandoff
         $docs=[];$audits=[];$links=[];
         foreach($ids as $id)$docs[$id]=TransitionalCourseChangeFiscalHandoff::document($db,$id);
         foreach($p['original_cents'] as $o=>$n){
-            self::dedicated($db,$o,$a['origin']);
+            self::memberDocument($db,$o,$a['origin'],$scope['baseline'][$a['origin']]);
             $r=$p['corrections'][$o]['rectification_invoice_uuid'];
             foreach($p['pairs'][$o] as $t){
                 self::assertDocuments($docs[$o],$docs[$r],$docs[$t],$n,$p['replacement_cents'][$t]);
@@ -153,8 +215,10 @@ final class StudentWalletFiscalHandoff
             $audits[$o]=TransitionalCourseChangeFiscalHandoff::rectificationAudit($db,$o,$r,$p['corrections'][$o]['classification_event_uuid']);
             $links[$o]=$rows[0];
         }
+        if(isset($scope['baseline'][$a['destination']]['shared_family']))
+            self::assertDestinationSet($db,$a['destination'],$scope['baseline'][$a['destination']],array_keys($p['replacement_cents']));
         foreach($p['replacement_cents'] as $t=>$n){
-            self::dedicated($db,$t,$a['destination']);
+            self::memberDocument($db,$t,$a['destination'],$scope['baseline'][$a['destination']]);
             self::need(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$t])===[]
                 &&self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE DESTINATION_UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$t])===[]
                 &&self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$t])===[]);

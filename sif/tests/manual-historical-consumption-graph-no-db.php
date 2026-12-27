@@ -236,3 +236,20 @@ $foreignView=$nativeDirect;$foreignView['movement']=$foreign['movement'];
 $ret=Graph::refundPayments(['refunds'=>[uuid(89)=>$foreignView]],99,[999],[uuid(22)])[uuid(188)];
 assertSameValue($ret['allocations'],[$foreignAllocation]);
 echo "Native mixed-purchase refund: exact local partition, complete receipt, all missing/ambiguous local parts rejected: OK\n";
+
+// Old physical consumption without line can be read when its original
+// consumer names exactly one of the original immutable fiscal slices.
+$physical=uuid(90);$s1=uuid(91);$s2=uuid(92);
+$parts=[
+ $s1=>array_replace($a,['UUID_MOVEMENT'=>$s1,'ORIGINAL_UUID_MOVEMENT'=>$physical,'IMPORT'=>'20.00']),
+ $s2=>array_replace($a,['UUID_MOVEMENT'=>$s2,'ORIGINAL_UUID_MOVEMENT'=>$physical,'UUID_FACTURA'=>uuid(22),'ID_FACTURA_LINIA'=>202,'IMPORT'=>'30.00'])
+];
+$consumer=array_replace($t,['SOURCE_UUID_FACTURA'=>uuid(21),'DESTINATION_UUID_FACTURA'=>uuid(23)]);
+$e=edge(3,90,'20.00');$slices=[201=>$s1,202=>$s2];
+assertSameValue(Graph::contextualSourceLine($e,$consumer,$slices,$parts),201);
+rejects(fn()=>Graph::contextualSourceLine($e,$t,$slices,$parts));
+rejects(fn()=>Graph::contextualSourceLine(array_replace($e,['IMPORT'=>'20.01']),$consumer,$slices,$parts));
+$bad=$parts;$bad[$s2]['UUID_FACTURA']=uuid(21);
+rejects(fn()=>Graph::contextualSourceLine($e,$consumer,$slices,$bad));
+rejects(fn()=>Graph::contextualSourceLine($e,array_replace($consumer,['ID_INSC_ORIGEN'=>999]),$slices,$parts));
+echo "Historical missing source line reconciliation: OK\n";

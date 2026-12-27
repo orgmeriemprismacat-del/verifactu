@@ -1,0 +1,20 @@
+# DEC-INTRA-FAC044-FAMILIA-FISCAL-CONSUMS-2026-12-27-01
+
+Data 27/12/2026. Acord de Meriem: acabar d'automatitzar els casos fiscals compartits i els traspassos històrics amb consums i compensacions pendents de conciliació; integrar main mantenint el mode transitori i sense activar flags.
+Continuació de [FAC044 productor V3](./DEC-INTRA-FAC044-NATIVE-FISCAL-PRODUCER-PARTICIO-2026-12-27-01.md) i [compensacions i handoff V2](./DEC-INTRA-FAC044-FISCAL-HANDOFF-COMPENSACIO-2026-12-27-01.md).
+
+## Casos comercials compartits amb fiscalitat individual
+
+- S'admet PACK/GRUP quan els àmbits comercials del membre d'origen i destí són independents, el rebut i membres ja són acreditats pel propietari FAC044, i cada F1 objecte d'emissió/rectificació correspon exclusivament a una línia INSCRIPCIO, a la seva relació ORIGIN i a l'IDPAG congelat. La suma de la línia ha de coincidir amb la capçalera. No s'admet atribuir el total d'una F1 compartida a un membre.
+- El productor i la validació del handoff comproven el conjunt fiscal del destí: fins i tot si el membre no té factura directa, un document agregat, una relació desconeguda o un document sense línia individual en l'àmbit comercial comporten REVIEW. Si existia una F1 del membre fora del pla, no s'emet una altra. Les F1 independents dels germans queden intactes.
+- No es modifica l'aprovació privada V3/V2, el bloqueig FLOW familiar, el doble consentiment, les reserves de documents, els propietaris UC074/005 i UC001, la titularitat, el journal ni l'ACK WEB. No s'autoritzen documents només perquè existeix un IDPAG comú.
+- Se substitueix parcialment el límit V3 que excloïa indiscriminadament totes les famílies compartides; es manté l'exclusió dels documents fiscals realment multilínia/multimembre, USOC finançat i el dret REGAL. Per a aquests casos cal el propietari de correcció per línia fiscal amb impacte comercial/finançament acreditat; no reutilitzar una aprovació UC090 de descompte per a un traspàs.
+
+## Consums i compensació històrica
+- Una compensació nativa confirmada sense punter fiscal pot ser atribuïda contextualment a la F1 existent quan les assignacions CREDIT_COMPENSATION i les relacions/membre acrediten una única partició de lots sencers. Els consums directes persistits amb àmbit fiscal explícit (traspàs intern amb els dos punters, sortida de devolució o creació de crèdit) restringeixen les alternatives a la factura d'origen del consumidor. Es valida membre, cronologia, tipus, imports i contradiccions; un traspàs sense scope no proporciona aquest criteri. Capacitat de cada línia original i import complet del rebut són límits addicionals; no es reparteix una compensació proporcionalment.
+- En el graf d'observació, un consum físic antic d'una arrel ja fraccionada amb SOURCE_FISCAL_LINE_ID absent pot identificar una única porció fiscal si el seu consumidor original indica exactament la mateixa F1. No s'escull per ordre, titular o similitud; es valida identitat física, membre, cronologia, import de la porció, i després totes les capacitats i reversions del graf. Dues porcions de la mateixa F1, àmbit absent o import excedit són REVIEW. L'evidència contextual es revalida amb el graf.
+- Es tracta únicament de conciliació contextual de fets originals i dels circuits històrics natius compatibles. No s'actualitzen files originals, no es crea una nova assignació fiscal o crèdit fictici; un writer de lots dividits continua exigint la provinença durable. No s'infereix una partició quan no existeix cap assignació o el graf no es pot tancar. Tampoc converteix compensació en diners disponibles.
+
+Alternatives rebutjades: obrir el productor genèric a F1 agregades, alterar l'esquema fiscal o les files originals per fer quadrar la consulta, usar FIFO/pro rata, o activar flags. Criteri fiscal i integració operativa **PENDENT VALIDACIÓ FISCAL / QA MySQL8 i HTTP NV / NO GO operatiu**.
+
+[Evidència local](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-fac044-familia-fiscal-consums-compensacions.md).

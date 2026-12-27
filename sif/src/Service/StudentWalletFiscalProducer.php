@@ -71,9 +71,8 @@ final class StudentWalletFiscalProducer
     public static function partition(array $a,array $scope):array
     {
         $p=self::plan($a);$orig=[];$slots=[];
-        self::need($a['parts']===$scope['parts']&&!isset($scope['baseline'][$a['origin']]['shared_family'])
-            &&!isset($scope['baseline'][$a['destination']]['shared_family'])
-            &&$scope['reserved_lots']===[]);
+        StudentWalletFiscalHandoff::assertFamilyScope($a,$scope);
+        self::need($a['parts']===$scope['parts']&&$scope['reserved_lots']===[]);
         foreach($a['parts'] as $lot=>$n){
             $root=$scope['attributions'][$lot]??[];$o=$root['current_invoice_uuid']??null;
             self::need(self::uuid($o)&&isset($p['corrections'][$o])&&($root['root_movement_uuid']??null)===$lot
@@ -183,11 +182,11 @@ final class StudentWalletFiscalProducer
         self::need(isset($j['FAC044_FISCAL_PREPARED'])||$existing===[]);
         self::assertScope($a,$scope,$existing);
         // No new billing over an existing destination F1; another producer owns that case.
-        TransitionalCourseChangeMultiFiscalHandoff::assertSourceSet($db,$a['destination'],array_values($existing));
+        StudentWalletFiscalHandoff::assertDestinationSet($db,$a['destination'],$scope['baseline'][$a['destination']],array_values($existing));
         $executor=new FiscalCorrectionCaseExecutor($db,$cfg);$repo=new FiscalCorrectionCaseRepository($db);
         foreach($p['corrections'] as $o=>$c){
             $doc=TransitionalCourseChangeFiscalHandoff::document($db,$o);
-            StudentWalletFiscalHandoff::dedicated($db,$o,$a['origin']);
+            StudentWalletFiscalHandoff::memberDocument($db,$o,$a['origin'],$scope['baseline'][$a['origin']]);
             TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,'',null,true,$a['request_id']);
             InvoicePaymentReservationGuard::assertAvailable($db,$o);
             $case=$repo->load($c['case_uuid']);$proposal=$case['proposal']??[];
