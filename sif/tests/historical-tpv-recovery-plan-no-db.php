@@ -1,0 +1,22 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../src/Service/HistoricalTpvRecoveryPlan.php';
+use Prisma\Sif\Service\HistoricalTpvRecoveryPlan as P;
+function ensure(bool $b):void {if(!$b)throw new RuntimeException('assertion');}
+function reject(callable $f):void {try{$f();}catch(RuntimeException){return;}throw new RuntimeException('expected rejection');}
+$a=['legacy_id'=>'123','ds_order'=>'1650543628','movement_date'=>'2022-04-21 14:21:00','uuid_factura'=>'12345678-aaaa-bbbb-cccc-123456789012','amount'=>'60.00','invoice_payment_date'=>'2022-04-21 14:21:00'];
+$b=array_replace($a,['legacy_id'=>'124','ds_order'=>'1650543629','uuid_factura'=>'12345678-aaaa-bbbb-cccc-123456789013','amount'=>'40.00']);
+$p=P::payload($a);
+ensure($p['source_channel']==='MIGRATION'&&$p['method']==='REDSYS'&&$p['movement_type']==='CHARGE');
+ensure($p['idempotency_key']==='MIGRATION|GESTIO|TPV|123|1650543628');
+ensure($p['allocations'][0]['amount']==='60.00'&&!isset($p['provider_ref']));
+$m=P::manifest([$a,$b]);ensure($m['count']===2&&$m['amount_cents']===10000&&$m['sha256']===P::manifest([$b,$a])['sha256']);
+ensure(P::manifest([$a,array_replace($b,['amount'=>'40.01'])])['sha256']!==$m['sha256']);
+reject(fn()=>P::manifest([$a,$a]));reject(fn()=>P::manifest([$a,array_replace($b,['ds_order'=>$a['ds_order']])]));
+reject(fn()=>P::manifest([$a,array_replace($b,['uuid_factura'=>$a['uuid_factura']])]));
+reject(fn()=>P::payload(array_replace($a,['movement_date'=>'2026-10-28 00:00:00'])));
+reject(fn()=>P::payload(array_replace($a,['amount'=>'0.00'])));
+reject(fn()=>P::payload(array_replace($a,['movement_date'=>'2022-02-31 00:00:00'])));
+reject(fn()=>P::manifest([array_replace($a,['amount'=>'130148.53'])]));
+ensure(P::manifest([])['count']===0);
+echo "PASS historical TPV exact payload, manifest, scope, duplicates and audit ceiling\n";
