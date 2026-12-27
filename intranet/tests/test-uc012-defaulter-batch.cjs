@@ -103,3 +103,15 @@ test('resume pending durable queue after refresh without preparing another notic
         uuid_notification:req.uuid_notification,status:'QA_ACCEPTED_PROJECTED'}));
     assert.deepEqual(result.summary.confirmed,['1','2']);
 });
+
+test('unavailable preview stops the remaining read requests and cannot authorize preparation',async()=>{
+    let calls=0;
+    const result=await batch.verify(selection,async req=>{
+        assert.equal(req.action,'preview'); calls++;
+        const error=Error('No disponible');error.code='SERVICE_UNAVAILABLE';throw error;
+    });
+    assert.equal(calls,1);
+    assert.deepEqual(result.results.map(row=>row.reason),['SERVICE_UNAVAILABLE','SERVICE_UNAVAILABLE','SERVICE_UNAVAILABLE']);
+    assert.equal(result.summary.confirmed.length,0);
+    await assert.rejects(()=>batch.prepare(result.results,async()=>{throw Error('must not dispatch')}));
+});
