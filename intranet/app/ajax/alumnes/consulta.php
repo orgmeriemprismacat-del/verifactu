@@ -65,8 +65,8 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'enrollment_campus', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview'];
-    $postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'withdrawal_transfer_confirm', 'wallet_intake_confirm'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'enrollment_campus', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft'];
+    $postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'withdrawal_transfer_confirm', 'wallet_intake_confirm', 'wallet_transfer_confirm', 'wallet_transfer_recover'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
     )) {
@@ -161,6 +161,17 @@ try {
         if (!$hasExactFields($input,$fields)) throw new RuntimeException('Consulta invàlida',422);
         require_once $root.'/app/IntranetEnrollmentWalletReader.php';
         $renderJson(IntranetEnrollmentWalletReader::intake($user,$positiveId($input['id']),$studentId($input['dni']),$action,$input));
+        return;
+    }
+    if (in_array($action,['wallet_transfer_preview','wallet_transfer_confirm','wallet_transfer_recover','wallet_transfer_draft'],true)) {
+        $input=$body(1200);
+        $fields=['id','dni','counterpart','direction','request_id'];
+        if ($action==='wallet_transfer_confirm') $fields[]='review_token';
+        if ($action==='wallet_transfer_draft') $fields[]='amount_cents';
+        if (!$hasExactFields($input,$fields)) throw new RuntimeException('Consulta invàlida',422);
+        require_once $root.'/app/IntranetEnrollmentWalletReader.php';
+        $renderJson(IntranetEnrollmentWalletReader::transfer($user,$positiveId($input['id']),$studentId($input['dni']),
+            $positiveId($input['counterpart']),$action,$input));
         return;
     }
     if ($action === 'wallet_summary') {

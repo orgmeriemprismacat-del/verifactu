@@ -72,6 +72,79 @@ final class IntranetEnrollmentWalletReader
         return array_intersect_key($result,array_flip(['ok','requests','next_cursor','status','preview','review_token','case_id']))+['id'=>$id];
     }
 
+    /** Free transfer uses a selected signed request, not a case or typed
+     * amount. The SIF owner revalidates both enrollments and their payer. */
+    public static function transfer(Usuari $user,int $id,string $dni,int $counterpart,string $action,array $input):array
+    {
+        require_once __DIR__.'/IntranetStudentConsultationAccess.php';
+        require_once __DIR__.'/IntranetEnrollmentEconomicHistory.php';
+        require_once __DIR__.'/PendingRefundInbox.php';
+        require_once __DIR__.'/SifAuthenticatedActor.php';
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        self::assertRefundAccess($user);
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+        if (getenv('SIF_ENV')!=='development'||getenv('INTRA_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1'
+            ||!PendingRefundInbox::writable($actor,$roles))
+            throw new RuntimeException('Traspàs acreditat no disponible.',403);
+        if ($id===$counterpart||!in_array($input['direction']??null,['OUT','IN'],true)
+            ||!is_string($input['request_id']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$input['request_id'])
+            ||($action==='wallet_transfer_draft'&&(!is_int($input['amount_cents']??null)||$input['amount_cents']<=0||$input['amount_cents']>999999999999))
+            ||($action==='wallet_transfer_confirm'&&(!is_string($input['review_token']??null)||!preg_match('/^[a-f0-9]{64}$/D',$input['review_token']))))
+            throw new RuntimeException('Traspàs invàlid.',422);
+        foreach ([$id,$counterpart] as $n) IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
+        $cmd=['action'=>match($action){'wallet_transfer_preview'=>'preview_wallet_transfer',
+            'wallet_transfer_confirm'=>'confirm_wallet_transfer','wallet_transfer_recover'=>'recover_wallet_transfer','wallet_transfer_draft'=>'draft_wallet_transfer',
+            default=>throw new RuntimeException('Traspàs invàlid.',422)},
+            'selected'=>['id'=>$id,'dni'=>$dni],'counterpart'=>$counterpart,'direction'=>$input['direction'],'request_id'=>$input['request_id']];
+        if ($action==='wallet_transfer_confirm') $cmd['review_token']=$input['review_token'];
+        if ($action==='wallet_transfer_draft') $cmd['amount_cents']=$input['amount_cents'];
+        $result=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),$cmd);
+        foreach ([$id,$counterpart] as $n) IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
+        if (($result['ok']??null)!==true||($result['request_id']??null)!==$input['request_id']
+            ||!in_array($result['status']??null,['READY_FOR_REVIEW','PROJECTION_PENDING','ACKNOWLEDGED','UNSIGNED_REQUEST'],true))
+            throw new RuntimeException('Traspàs no acreditat.',409);
+        $out=['ok'=>true,'id'=>$id,'request_id'=>$result['request_id'],'status'=>$result['status']];
+        if ($result['status']==='UNSIGNED_REQUEST') {
+            $draft=$result['draft']??null;
+            if ($action!=='wallet_transfer_draft'||!is_array($draft)||($draft['schema']??null)!=='FAC044_FREE_SCOPED_REQUEST_V1'
+                ||($draft['executable']??null)!==false||($draft['request_id']??null)!==$input['request_id']
+                ||($draft['actor_id']??null)!==$actor||($draft['amount_cents']??null)!==$input['amount_cents']
+                ||($draft['origin']??null)!==($input['direction']==='OUT'?$id:$counterpart)
+                ||($draft['destination']??null)!==($input['direction']==='OUT'?$counterpart:$id)
+                ||!is_string($draft['scope_sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$draft['scope_sha256']))
+                throw new RuntimeException('Proposta no acreditada.',409);
+            // Strictly project invoice and lot UUIDs and cents; no raw provider proof.
+            $safe=array_intersect_key($draft,array_flip(['schema','request_id','actor_id','origin','destination','scope_sha256','parts',
+                'source_invoices_by_lot','destination_candidates_cents','amount_cents','executable']));
+            $uuid=static fn($v)=>is_string($v)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$v);
+            foreach (['parts','source_invoices_by_lot','destination_candidates_cents'] as $key) {
+                if (!is_array($safe[$key]??null)||$safe[$key]===[]||count($safe[$key])>100)
+                    throw new RuntimeException('Proposta no acreditada.',409);
+                foreach ($safe[$key] as $k=>$v)
+                    if (!$uuid($k)||($key==='source_invoices_by_lot'?!$uuid($v):(!is_int($v)||$v<=0||$v>999999999999)))
+                        throw new RuntimeException('Proposta no acreditada.',409);
+            }
+            if (array_sum($safe['parts'])!==$safe['amount_cents']
+                ||array_diff_key($safe['parts'],$safe['source_invoices_by_lot'])!==[]||array_diff_key($safe['source_invoices_by_lot'],$safe['parts'])!==[])
+                throw new RuntimeException('Proposta no acreditada.',409);
+            $out['draft']=$safe;
+        }
+        if ($result['status']==='READY_FOR_REVIEW') {
+            if ($action!=='wallet_transfer_preview'||!is_string($result['review_token']??null)
+                ||!preg_match('/^[a-f0-9]{64}$/D',$result['review_token'])||!is_array($result['preview']??null))
+                throw new RuntimeException('Proposta no acreditada.',409);
+            $preview=[];
+            foreach (['cents','retained_cents','target_after_cents','invoice_count','lot_count'] as $field) {
+                $n=$result['preview'][$field]??null;
+                if (!is_int($n)||$n<0||$n>999999999999) throw new RuntimeException('Proposta no acreditada.',409);
+                $preview[$field]=$n;
+            }
+            $out+=['preview'=>$preview,'review_token'=>$result['review_token']];
+        }
+        return $out;
+    }
+
     public static function project(array $response,int $id):array
     {
         if (($response['ok']??null)!==true||($response['id']??null)!==$id
