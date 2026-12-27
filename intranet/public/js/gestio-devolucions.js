@@ -552,10 +552,9 @@ function bindWorkflow(c) {
         if (c.state==='REVIEW' && c.can_resolve===true) commands.push(['resolve','Resoldre la incidència']);
     }
     if (canDecide(c)) {
-        // The server explicitly advertises a provisioned protection owner.
-        // Old payloads and controls OFF may only consult the simulation.
-        if(c.reserved_cents>0)
-            commands.push(['retain',protectedRetention?'Conservar els diners':'Consultar la conservació dels diners']);
+        // A conservation command is available only with the native protection
+        // owner; absent evidence leaves the real reserve unchanged.
+        if(protectedRetention) commands.push(['retain','Conservar els diners']);
         commands.push(['authorize','Autoritzar el retorn pendent']);
         if(c.origin==='Anul·lació de curs') commands.push(['change_pending','Marcar canvi de curs pendent']);
     }
@@ -581,6 +580,13 @@ function bindWorkflow(c) {
     options.className='row';
     const panel=document.createElement('div');
     target.append(options,panel);
+    if(canDecide(c) && c.reserved_cents>0 && !protectedRetention){
+        const notice=document.createElement('p');
+        notice.className='hint';
+        notice.textContent='Conservació no disponible: els '+eur(c.reserved_cents)+
+            ' continuen reservats fins que es verifiqui la protecció econòmica independent.';
+        target.append(notice);
+    }
     for(const [action,label] of commands){
         const button=document.createElement('button');
         button.textContent=label;
@@ -590,14 +596,6 @@ function bindWorkflow(c) {
         button.onclick=()=>{
             if(action==='open_course_change') {
                 if(!staleCases.has(c.case_id)) window.location.assign(changeLink);
-                return;
-            }
-            if(action==='retain' && !protectedRetention){
-                options.hidden=true;
-                panel.innerHTML='<div class="hint">Només simulació. Els '+eur(c.reserved_cents)+
-                    ' continuen reservats fins que es verifiqui l’import que cal conservar a origen.</div>'+
-                    '<button id="backCase">Tornar</button>';
-                $('backCase').onclick=()=>{panel.textContent='';options.hidden=false;};
                 return;
             }
             const messages={

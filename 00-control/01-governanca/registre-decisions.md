@@ -1,3 +1,7 @@
+## 2026-12-27 · DEC-INTRA-FAC044-BLOQUEJOS-DEV-2026-12-27-01
+
+**ACORDADA per Meriem:** corregir bloquejos de codi FAC-044/UC028 abans de DEV i integrar main en mode transitori, cap flag i cap simulació. Closure PAY, DDL UC116 compatible sense reescriure el ledger, conservació només amb propietari natiu. [Decisió i evidència](./DEC-INTRA-FAC044-BLOQUEJOS-DEV-2026-12-27-01.md). Entorns NV.
+
 ## 2026-12-27 · DEC-FAC044-GRAF-ARRELS-REDEMPCIO-2026-12-27-01
 
 **ACORDADA per Meriem:** completar implementació transitòria i integrar main sense activar flags. Entrada aliena acreditada, límits WEB/F1 separats, redempció UC028 completada i adaptadors natius UC071 configurables en filesystem compartit; reconciliació amb rectificatives/redempcions de main. [Decisió i evidència](./DEC-FAC044-GRAF-ARRELS-REDEMPCIO-2026-12-27-01.md). Proves focals PASS; suite general 62/82 PASS, 20 errors comuns a base, QA física NV; NO GO.

@@ -41,6 +41,32 @@ final class MigrationInfrastructureTest
         TestDatabase::fresh();
     }
 
+    public function testDocumentaryDenialMigrationRetainsForeignKeyAndOriginalLedgerHash(): void
+    {
+        $db = TestDatabase::fresh();
+        $file = '2026_11_12_000117_documentary_administrative_denial.sql';
+        $ledger = $db->prepare('SELECT SHA256 FROM sif_schema_migration WHERE MIGRATION_FILE=?');
+        $ledger->execute([$file]);
+        Assert::same(hash_file('sha256', dirname(__DIR__, 2) . '/database/migrations/' . $file), $ledger->fetchColumn());
+        $foreignKeys = $db->query("SELECT CONSTRAINT_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
+            FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE()
+            AND TABLE_NAME='discount_evidence_work' AND COLUMN_NAME='UUID_EVIDENCE'
+            AND REFERENCED_TABLE_NAME IS NOT NULL")->fetchAll(\PDO::FETCH_ASSOC);
+        Assert::same(1, count($foreignKeys));
+        Assert::same('discount_evidence', $foreignKeys[0]['REFERENCED_TABLE_NAME']);
+        Assert::same('UUID_EVIDENCE', $foreignKeys[0]['REFERENCED_COLUMN_NAME']);
+        Assert::same(true, in_array($foreignKeys[0]['CONSTRAINT_NAME'],
+            ['fk_uc116_work_evidence', 'fk_uc116_work_evidence_nullable'], true));
+        Assert::same('YES', $db->query("SELECT IS_NULLABLE FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='discount_evidence_work' AND COLUMN_NAME='UUID_EVIDENCE'")->fetchColumn());
+        Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='discount_evidence_work'
+            AND INDEX_NAME='uq_uc116_case_review' AND NON_UNIQUE=0 AND COLUMN_NAME='CASE_REVIEW_KEY'")->fetchColumn());
+        $this->runner()->migrate($db);
+        $ledger->execute([$file]);
+        Assert::same(hash_file('sha256', dirname(__DIR__, 2) . '/database/migrations/' . $file), $ledger->fetchColumn());
+    }
+
     public function testMigrationRunnerRejectsConcurrentMigrationConnections(): void
     {
         $db = TestDatabase::fresh();

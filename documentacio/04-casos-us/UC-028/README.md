@@ -1,5 +1,7 @@
 # UC-028 — Registrar una devolució
 
+**27/12/2026 — Revisió de bloquejos DEV FAC-044:** [decisió i evidències](../../05-proves-i-evidencies/INTRANET/2026-12-27-fac044-bloquejos-dev.md). Paquet efectiu PAY/WEB generat localment; compatibilitat de migració UC116 i conservació només amb propietari natiu. Mode transitori, flags intactes. MySQL 8 real i acceptació DEV pendents; no es modifica el contracte fiscal o econòmic.
+
 **ESTAT VIGENT — DESENVOLUPAMENT COMPLET A MAIN.** PR [#1390](https://github.com/orgmeriemprismacat-del/verifactu/pull/1390) fusionada a `main@fdd153e718d26932e68f174e4d3a111dc6ae79c6`, amb comprovació dels blobs i de l'arbre integrat. [Certificació postmerge](08-verificacio-integracio-main-2026-10-28.md). Els estats «en candidata», «no merge» o «no complet» que figuren en l'històric són **SUPERATS PER aquesta verificació**, no descriuen el codi actual. Proves d'entorn/acceptació i activació continuen pendents a #1396; **DESPLEGAT: NO**.
 
 **VIGÈNCIA — SUPERADA PER [dossier 07](07-tancament-desenvolupament-2026-10-28.md):** el bloqueig #903 de REFUND indirecte s'ha resolt dins el seu front propietari i el mateix hunk s'ha promocionat a #1390. **DESENVOLUPAMENT COMPLET EN CANDIDATA**; la certificació A MAIN exigeix verificar la fusió. Els estats «encara no complet» posteriors són història. Proves d'entorn ajornades a #1396.
