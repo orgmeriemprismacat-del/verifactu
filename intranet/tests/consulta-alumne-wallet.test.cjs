@@ -11,14 +11,14 @@ const context={academicEnrollmentId:'42',currentDni:'TEST',academicDetailVersion
 function node(key) {
     return {key,length:1,0:{isConnected:true},value:'',handlers:{},disabled:false,
         text(v){if(v===undefined)return this.value;this.value=v;return this;},
-        insertAfter(){return this;},prop(k,v){if(k==='disabled')this.disabled=v;return this;},
+        insertAfter(){return this;},prop(k,v){if(k==='disabled')this.disabled=v;if(k==='hidden')this.hidden=v;return this;},
         on(k,fn){this.handlers[k]=fn;return this;},remove(){this.removed=true;return this;}};
 }
 let status=node('status'),tiles=names.map(n=>Object.assign(node(n),{getAttribute:()=>n}));
 const metrics={length:tiles.length,text(v){tiles.forEach(x=>x.text(v));return this;},each(fn){tiles.forEach((x,i)=>fn.call(x,i));}};
-const transferActions=node('transfer-actions'),freeTransfer=node('free-transfer'),attrs={};
+const transferActions=node('transfer-actions'),freeTransfer=node('free-transfer'),giftChoice=Object.assign(node('gift-choice'),{hidden:true}),attrs={};
 const view={0:{isConnected:true},attr(k,v){if(v===undefined)return attrs[k];attrs[k]=v;return this;},
-    find(q){if(q==='.v12-wallet-source')return status;if(q==='.v12-free-transfer')return freeTransfer;
+    find(q){if(q==='.v12-wallet-source')return status;if(q==='.v12-free-transfer')return freeTransfer;if(q==='.v12-gift-right-choice')return giftChoice;
         if(q.startsWith('[data-wallet-action='))return transferActions;return metrics;}};
 context.$=x=>{
     if(typeof x==='object')return x;
@@ -57,7 +57,7 @@ context.mountWalletSummary(view);assert.equal(requests.length,5);
 const gift={...valid,status:'GIFT_ENTITLEMENT',metrics:Object.fromEntries(names.map(n=>[n,null]))};
 requests[4].success(gift);requests[4].finish();
 assert.match(status.value,/Dret de regal acreditat/);assert(tiles.every(x=>x.value==='No acreditat'));
-assert.equal(attrs['data-wallet-kind'],'GIFT_ENTITLEMENT');assert(transferActions.disabled);assert(freeTransfer.removed);
+assert.equal(attrs['data-wallet-kind'],'GIFT_ENTITLEMENT');assert(transferActions.disabled);assert(freeTransfer.removed);assert.equal(giftChoice.hidden,false);
 created[1].handlers.click();
 requests[5].success({...gift,metrics:{...gift.metrics,available:0}});requests[5].finish();
 assert.match(status.value,/Disponibilitat no acreditada/);

@@ -386,6 +386,11 @@ final class IntranetEnrollmentAcademicReader
         ], self::renderCampus($campus, IntranetConsultaInformacioFields::editionUrl($e,$course))
             . (($course['SOURCE']??null)==='curs' && ($course['ROOM']??null)===null
                 ? '<p role="status">Aula de la matrícula no localitzada en aquesta edició. Tutor i GTAF de l’aula no acreditats.</p>' : ''));
+        // Candidate only; SIF separately verifies the consumed right, its
+        // recipient, exact course change, signed approval and current link.
+        if(($e['TIPUS_INSC']??null)==='R'||($e['INSCRIT']??null)==='R'
+            ||stripos((string)($e['OBSERVACIONS']??''),'CURS REGAL')!==false)
+            $html=str_replace('<section id="prisma-academic-course"','<section data-gift-right-candidate="1" id="prisma-academic-course"',$html);
         $fields = [
             'NOM' => 'NOM', 'COGNOMS' => 'COGNOMS', 'TIPUS DE DOCUMENT' => 'TIPUS_DOCUMENT', 'DNI' => 'DNI',
             'PAÍS EMISSOR DEL DOCUMENT' => 'PAIS_EMISSOR_DOCUMENT', 'E-MAIL' => 'CORREU',

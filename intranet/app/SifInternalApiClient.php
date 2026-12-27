@@ -989,8 +989,8 @@ class SifInternalApiClient
             || ($response['id_insc'] ?? null) !== $idInsc || !array_key_exists('gift_id', $response)
             || $response['gift_id'] !== $giftId
             || !in_array($response['state'] ?? null, $giftId === null
-                ? ['NO_EVIDENCE','SIF_WITHOUT_WEB','CHANGE_REVIEW','CHANGE_UNVERIFIED','REVIEW']
-                : ['CONSUMED_VERIFIED','HISTORICAL_WEB_ONLY','CHANGE_REVIEW','CHANGE_UNVERIFIED','REVIEW'], true)) {
+                ? ['NO_EVIDENCE','SIF_WITHOUT_WEB','CHANGE_REVIEW','CHANGE_UNVERIFIED','RIGHT_MOVED','REVIEW']
+                : ['CONSUMED_VERIFIED','HISTORICAL_WEB_ONLY','CHANGE_REVIEW','CHANGE_UNVERIFIED','RIGHT_TRANSFERRED','REVIEW'], true)) {
             throw new RuntimeException('SIF gift evidence unavailable', 503);
         }
         return $response['state'];

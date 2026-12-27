@@ -263,6 +263,112 @@ final class PendingRefundRuntimeOwner
     /** New free-balance owner uses the existing signed fiscal custody,
      * consent provider, ledger, shared all-channel fence and PREPARE/ACK.
      * A failed response is recovered, not a second transfer. */
+    /** Reassign the consumed academic REGAL right after a completed
+     * academic change or independently verified historical staging. Use existing FAC044 grants, shared exclusion and the
+     * configured WEB connection; never enter a cash or fiscal writer. */
+    public function giftRightTransfer(PDO $sif,array $identity,array $cmd):array
+    {
+        self::assertRouteGrant($identity);
+        if(getenv('SIF_ENV')!=='development'||getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1'||!ManualLinkedRuntime::fenceEnabled())
+            throw new \DomainException('FAC044 gift right transfer unavailable');
+        [$action,$request,$origin,$target,$dni,$token]=GiftRightTransfer::command($cmd);
+        $actor=$identity['actor_id']??null;
+        if(!CourseReceiptOwnershipJournal::actor($actor))throw new \DomainException('FAC044 actor unavailable');
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $discovered=GiftRightTransfer::enrollments($web,$origin,$target,$dni);
+        $editions=[];foreach($discovered as $r)$editions[]=implode(':',[$r['ANY'],$r['MES'],$r['CURS']]);
+        $baseline=GiftRightTransfer::baseline($discovered);$ids=array_keys($baseline);
+        $requestLease=StudentWalletDirectTransfer::acquireRequest($sif,$request);
+        try {
+            return CourseCancellationIngressFence::withEditions($sif,array_values(array_unique($editions)),
+                function()use($sif,$web,$action,$request,$origin,$target,$dni,$token,$actor,$discovered,$baseline,$ids,$requestLease){
+                    $attempted=false;
+                    $begin=static function(PDO $db):void {
+                        if(!$db->beginTransaction()||!$db->inTransaction())throw new \RuntimeException('Gift transaction start uncertain');
+                    };
+                    $commit=static function(PDO $db):void {
+                        if(!$db->commit()||$db->inTransaction())throw new \RuntimeException('Gift commit uncertain; recover original request');
+                    };
+                    $read=function()use($sif,$web,$origin,$target,$dni,$request,$actor,$discovered,$ids,$requestLease):array {
+                        StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
+                        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+                        $rows=GiftRightTransfer::enrollments($web,$origin,$target,$dni,true);
+                        if($rows!==$discovered)throw new \DomainException('Gift academic scope changed');
+                        $r=$rows[$target];
+                        $edition=RefundRegistrationSql::one($web,'SELECT ESTAT FROM curs WHERE `ANY`=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',
+                            [$r['ANY'],$r['MES'],$r['CURS']]);
+                        if($edition===null||!isset($edition['ESTAT'])||(string)$edition['ESTAT']==='0')
+                            throw new \DomainException('Gift target edition unavailable');
+                        return GiftRightTransfer::inspect($sif,$web,$rows,$request,$actor,$origin,$target);
+                    };
+                    $held=function()use($sif,$web,$baseline,$requestLease):void {
+                        StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
+                        if(!$this->fence->held($sif,$web,$baseline))throw new \RuntimeException('Gift shared exclusion lost');
+                    };
+                    try{
+                        $begin($sif);$begin($web);
+                        // FLOW and exact academy rows first, then the continuous
+                        // existing all-channel lease. Re-read all proof under it.
+                        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+                        if(GiftRightTransfer::enrollments($web,$origin,$target,$dni,true)!==$discovered
+                            ||!$this->acquire($sif,$web,$baseline,$attempted))throw new \DomainException('Gift shared exclusion unavailable');
+                        $view=$read();$held();$scope=$view['scope'];
+                        $result=static fn(string $status)=>['ok'=>true,'status'=>$status,'request_id'=>$request,
+                            'scope_hash'=>$scope['scope_hash'],'monetary_effect'=>false,'fiscal_effect'=>false];
+                        if($view['existing']!==null&&$view['existing']['ack']!==null)return $result('ACKNOWLEDGED');
+                        if($action==='draft_gift_right_transfer'){
+                            if($view['existing']!==null)throw new \DomainException('Recover original gift request');
+                            return $result('DRAFT');
+                        }
+                        if($action==='recover_gift_right_transfer'&&$view['existing']===null)
+                            throw new \DomainException('No original gift request');
+                        if($view['existing']!==null&&$action!=='recover_gift_right_transfer')
+                            throw new \DomainException('Recover original gift request');
+                        // Only an acknowledged WEB effect may be recovered without
+                        // a currently valid approval, because there is no WEB write.
+                        $config=null;$approval=null;
+                        if($view['used']===$origin){
+                            $config=self::withdrawalOwnerConfiguration();
+                            $approval=GiftRightTransfer::readApproval($sif,$config,$scope);
+                            $approvalHash=TransitionalCourseChangeEventBinding::digest($approval);
+                            if(isset($scope['approval_hash'])&&$scope['approval_hash']!==$approvalHash)
+                                throw new \DomainException('Gift original approval changed');
+                            $scope['approval_hash']=$approvalHash;
+                        }
+                        $review=TransitionalCourseChangeEventBinding::digest($scope);
+                        if($action==='preview_gift_right_transfer')return $result('READY')+['review_token'=>$review];
+                        if($action==='confirm_gift_right_transfer'&&(!is_string($token)||!hash_equals($review,$token)))
+                            throw new \DomainException('Gift preview changed');
+                        if($view['existing']===null){
+                            if($action!=='confirm_gift_right_transfer'||$approval===null
+                                ||GiftRightTransfer::readApproval($sif,$config,$scope)!==$approval)
+                                throw new \DomainException('Gift approval missing or changed');
+                            \Prisma\Sif\Repository\GiftRightTransferJournal::append($sif,$scope,'PREPARED',$scope['previous_ack']);
+                            $held();$commit($sif);$held();$begin($sif);
+                            $view=$read();
+                            if(TransitionalCourseChangeEventBinding::digest($view['scope'])!==$review)
+                                throw new \DomainException('Gift PREPARE scope changed');
+                        }
+                        if($view['used']===$origin){
+                            if($approval===null||GiftRightTransfer::readApproval($sif,$config,$scope)!==$approval)
+                                throw new \DomainException('Gift approval revoked');
+                            $held();GiftRightTransfer::project($web,$view);
+                        }
+                        $held();$commit($web);$held();$begin($web);
+                        $actual=$read();$held();
+                        if($actual['used']!==$target||$actual['existing']===null||$actual['existing']['ack']!==null
+                            ||TransitionalCourseChangeEventBinding::digest($actual['scope'])!==$review)
+                            throw new \DomainException('Gift projection acknowledgement unavailable');
+                        \Prisma\Sif\Repository\GiftRightTransferJournal::append($sif,$actual['scope'],'ACKNOWLEDGED',$actual['existing']['prepare']['id']);
+                        $held();$commit($sif);$held();$commit($web);$held();
+                        return $result('ACKNOWLEDGED');
+                    } finally {$this->finish($sif,$web,$attempted);}
+                });
+        } finally {StudentWalletDirectTransfer::releaseRequest($sif,$requestLease);}
+    }
+
     public function walletTransfer(PDO $sif,array $identity,array $cmd):array
     {
         self::assertRouteGrant($identity);
