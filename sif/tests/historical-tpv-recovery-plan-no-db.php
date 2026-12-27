@@ -20,3 +20,12 @@ reject(fn()=>P::payload(array_replace($a,['movement_date'=>'2022-02-31 00:00:00'
 reject(fn()=>P::manifest([array_replace($a,['amount'=>'130148.53'])]));
 ensure(P::manifest([])['count']===0);
 echo "PASS historical TPV exact payload, manifest, scope, duplicates and audit ceiling\n";
+
+
+[$sql,$params]=P::sourceBinding([$a,$b]);
+ensure(substr_count($sql,'SELECT CAST(? AS UNSIGNED)')===2&&substr_count($sql,'?')===8);
+ensure($params===['123','1650543628','2022-04-21 14:21:00','60.00','124','1650543629','2022-04-21 14:21:00','40.00']);
+reject(fn()=>P::sourceBinding([array_replace($a,['amount'=>'60.001'])]));
+reject(fn()=>P::sourceBinding([array_replace($a,['ds_order'=>'1 OR 1=1'])]));
+reject(fn()=>P::sourceBinding([array_replace($a,['movement_date'=>'2026-10-28 00:00:00'])]));
+echo "PASS bound legacy reader rows and exact source identities\n";

@@ -1,6 +1,6 @@
 # FAC-001 · Recuperació de cobraments històrics TPV a DEV
 
-Exclusivament PAY-DEV, base sif_dev, font gestio_dev.factures del mateix servidor MySQL. No canviar flags, ni executar SQL INSERT/UPDATE manualment. Requereix accés a les taules font i permisos del propietari SIF natiu. Si la connexió no pot llegir GESTIÓ o bloquejar la fila font amb els permisos existents, aturar i revisar abans d'escriure.
+Exclusivament PAY-DEV, base sif_dev i font gestio_dev.factures en sessions separades. No canviar flags, ni executar SQL INSERT/UPDATE manualment, ni donar permisos nous al compte SIF. Reutilitzar els tres valors existents de ConnexioGestio de la intranet al runtime privat PAY-DEV (si no hi són): SIF_LEGACY_HISTORY_DB_DSN, SIF_LEGACY_HISTORY_DB_USER, SIF_LEGACY_HISTORY_DB_PASSWORD. Conservar exactament els valors de la connexió funcional GESTIÓ DEV; el DSN ha d'identificar gestio_dev. No copiar a Git ni compartir secrets. Si no es poden reutilitzar aquests valors, aturar i revisar la connexió. El lector GESTIÓ és de només lectura; no es fa cap SQL contra GESTIÓ amb el compte SIF. No hi ha transacció distribuïda: es verifica la font abans i just abans de confirmar el moviment SIF, i la finestra amb altres escriptors DEV aturats és obligatòria.
 
 ## FTP i cron només URL (circuit preferent)
 
@@ -8,6 +8,7 @@ Promocionar des de main els fitxers següents sota htdocs de PAY-DEV, respectant
 - sif/public/.htaccess → htdocs/public/.htaccess
 - sif/public/maintenance/historical-tpv-recovery.php → htdocs/public/maintenance/historical-tpv-recovery.php
 - sif/src/Service/HistoricalTpvRecoveryPlan.php, HistoricalTpvRecoveryRunner.php, HistoricalTpvRecoveryCron.php → htdocs/src/Service/
+- sif/src/Database/ConnectionFactory.php → htdocs/src/Database/ (lector GESTIÓ existent separat, DEV i READ ONLY)
 - sif/scripts/recover-historical-tpv-payments.php → htdocs/scripts/ (CLI opcional)
 
 Crear per FTP el directori privat `htdocs/private/historical-tpv-recovery/`, fora del DocumentRoot, amb permisos de lectura/escriptura per PHP i accés FTP de l'operadora. No deixar-lo accessible via web, no usar permisos 0777. No és cap flag ni cal modificar runtime-secrets.
@@ -48,3 +49,4 @@ Comprovar cobrament, assignació, reserva DS_ORDER, auditoria, import i data ori
 `php /RUTA_REAL/htdocs/scripts/recover-historical-tpv-payments.php --apply=HASH_SHA256_REAL --maintenance-confirmed --batch=100`
 
 Mateixos controls i propietari; en CLI cal nova previsualització per a cada lot.
+

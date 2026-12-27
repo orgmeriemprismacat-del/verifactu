@@ -6,27 +6,77 @@ namespace Prisma\Sif\Service;
 /** FAC-001, DEV only: an explicit historical repair, not a live payment producer. */
 final class HistoricalTpvRecoveryPlan
 {
-    // One source, one order, one immutable historical invoice; fail closed on
-    // other orders, claims, refunds, fiscal records, pending provider evidence.
-    public static function candidates(\PDO $db, ?int $id = null): array
+    /** Only rows with an unambiguous original order from the existing GESTIO reader. */
+    public static function sourceRows(\PDO $history,array $ids):array
     {
-        $sql = <<<'SQL'
-SELECT DISTINCT g.id AS legacy_id, CAST(g.num_comanda AS CHAR) AS ds_order,
-       g.data_pagament AS movement_date, f.UUID_FACTURA AS uuid_factura,
-       CAST(f.TOTAL AS CHAR) AS amount, f.DATA_PAGAMENT AS invoice_payment_date
+        if ($ids===[]) return [];
+        $marks=implode(',',array_fill(0,count($ids),'?'));
+        $sql=<<<'SQL'
+SELECT g.id AS legacy_id, CAST(g.num_comanda AS CHAR) AS ds_order,
+       g.data_pagament AS movement_date, CAST(g.import AS CHAR) AS amount
 FROM gestio_dev.factures g
-JOIN sif_dev.fact_rels fr
-  ON fr.SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND fr.SOURCE_ID=g.id
-JOIN sif_dev.factura f ON f.UUID_FACTURA=fr.UUID_FACTURA
 WHERE g.tipus='A' AND UPPER(TRIM(g.forma_pagament))='TPV'
   AND g.num_comanda>0 AND g.import>0 AND g.data_pagament IS NOT NULL
   AND g.data_pagament BETWEEN '2021-12-20 00:00:00' AND '2026-10-27 14:37:00'
+  AND NOT EXISTS (SELECT 1 FROM gestio_dev.factures g2
+                  WHERE g2.num_comanda=g.num_comanda AND g2.id<>g.id)
+SQL;
+        $q=$history->prepare($sql.' AND g.id IN ('.$marks.') ORDER BY g.id');
+        $q->execute($ids);
+        return $q->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    /** Source rows are bound values, not SQL, and never written through the SIF account. */
+    public static function sourceBinding(array $rows):array
+    {
+        $parts=[];$params=[];
+        foreach ($rows as $r) {
+            $id=(string)$r['legacy_id'];$order=(string)$r['ds_order'];$date=(string)$r['movement_date'];$amount=(string)$r['amount'];
+            $parsed=\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',$date,new \DateTimeZone('Europe/Madrid'));
+            if (!preg_match('/^[1-9][0-9]{0,9}$/D',$id)||!preg_match('/^[1-9][0-9]{0,9}$/D',$order)
+                ||self::cents($amount)<=0||!$parsed||$parsed->format('Y-m-d H:i:s')!==$date
+                ||$date<'2021-12-20 00:00:00'||$date>'2026-10-27 14:37:00')
+                throw new \RuntimeException('INVALID_HISTORICAL_SOURCE_ROW');
+            $parts[]='SELECT CAST(? AS UNSIGNED) AS id, CAST(? AS CHAR) AS num_comanda, CAST(? AS DATETIME) AS data_pagament, CAST(? AS DECIMAL(12,2)) AS import';
+            array_push($params,$id,$order,$date,$amount);
+        }
+        return [implode(' UNION ALL ',$parts),$params];
+    }
+
+    /** Separate physical connections; the source is read-only, eligibility is rechecked in SIF. */
+    public static function candidates(\PDO $db,\PDO $history,?int $id=null):array
+    {
+        $idSql=<<<'SQL'
+SELECT DISTINCT fr.SOURCE_ID
+FROM sif_dev.fact_rels fr JOIN sif_dev.factura f ON f.UUID_FACTURA=fr.UUID_FACTURA
+WHERE fr.SOURCE_TYPE='HISTORIC_WEB_FACTURES'
+  AND f.ESTAT_FACTURA='HISTORICAL' AND f.ESTAT_AEAT='NO_VERIFACTU'
+  AND f.ESTAT_COBRAMENT='UNKNOWN'
+  AND f.TIPUS_SERIE<>'R' AND f.TIPUS_FACTURA NOT LIKE 'R%'
+  AND NOT EXISTS (SELECT 1 FROM sif_dev.payment_allocation a WHERE a.UUID_FACTURA=f.UUID_FACTURA)
+SQL;
+        if ($id===null) {
+            $ids=array_values(array_filter($db->query($idSql)->fetchAll(\PDO::FETCH_COLUMN),
+                static fn($value):bool=>preg_match('/^[1-9][0-9]{0,9}$/D',(string)$value)===1));
+        } else $ids=[$id];
+        $result=[];
+        foreach (array_chunk($ids,100) as $chunk) {
+            $rows=self::sourceRows($history,$chunk);
+            if ($rows===[]) continue;
+            [$derived,$params]=self::sourceBinding($rows);
+            $sql=<<<'SQL'
+SELECT DISTINCT g.id AS legacy_id, CAST(g.num_comanda AS CHAR) AS ds_order,
+       g.data_pagament AS movement_date, f.UUID_FACTURA AS uuid_factura,
+       CAST(f.TOTAL AS CHAR) AS amount, f.DATA_PAGAMENT AS invoice_payment_date
+FROM (__SOURCE_ROWS__) g
+JOIN sif_dev.fact_rels fr
+  ON fr.SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND fr.SOURCE_ID=g.id
+JOIN sif_dev.factura f ON f.UUID_FACTURA=fr.UUID_FACTURA
+WHERE 1=1
   AND f.TOTAL=g.import AND f.ESTAT_FACTURA='HISTORICAL'
   AND f.ESTAT_AEAT='NO_VERIFACTU' AND f.ESTAT_COBRAMENT='UNKNOWN'
   AND f.TIPUS_SERIE<>'R' AND f.TIPUS_FACTURA NOT LIKE 'R%'
   AND (f.DATA_PAGAMENT IS NULL OR DATE(f.DATA_PAGAMENT)=DATE(g.data_pagament))
-  AND NOT EXISTS (SELECT 1 FROM gestio_dev.factures g2
-                  WHERE g2.num_comanda=g.num_comanda AND g2.id<>g.id)
   AND NOT EXISTS (SELECT 1 FROM sif_dev.fact_rels fr2
                   WHERE fr2.SOURCE_TYPE='HISTORIC_WEB_FACTURES'
                     AND ((fr2.SOURCE_ID=g.id AND fr2.UUID_FACTURA<>f.UUID_FACTURA)
@@ -55,11 +105,24 @@ WHERE g.tipus='A' AND UPPER(TRIM(g.forma_pagament))='TPV'
                   WHERE n.DS_ORDER REGEXP '^[0-9]+$'
                     AND CAST(TRIM(LEADING '0' FROM n.DS_ORDER) AS BINARY)=CAST(g.num_comanda AS BINARY))
 SQL;
-        if ($id !== null) $sql .= "\n AND g.id=?";
-        $sql .= "\n ORDER BY g.id, f.UUID_FACTURA";
-        $q = $db->prepare($sql);
-        $q->execute($id === null ? [] : [$id]);
-        return $q->fetchAll(\PDO::FETCH_ASSOC);
+            $sql=str_replace('__SOURCE_ROWS__',$derived,$sql).' ORDER BY g.id, f.UUID_FACTURA';
+            $q=$db->prepare($sql);
+            $q->execute($params);
+            array_push($result,...$q->fetchAll(\PDO::FETCH_ASSOC));
+        }
+        return $result;
+    }
+
+    /** Recheck the approved source immediately before committing SIF. */
+    public static function assertSourceUnchanged(\PDO $history,int $id,array $payload):void
+    {
+        $rows=self::sourceRows($history,[$id]);
+        if (count($rows)!==1
+            || (string)$rows[0]['legacy_id']!==(string)$id
+            || (string)$rows[0]['ds_order']!==$payload['ds_order']
+            || (string)$rows[0]['movement_date']!==$payload['movement_date']
+            || (string)$rows[0]['amount']!==$payload['amount'])
+            throw new \RuntimeException('LEGACY_CHANGED');
     }
 
     /** The payload is exactly the one passed to the canonical v2 hash validator. */
@@ -120,3 +183,4 @@ SQL;
             'items'=>$items];
     }
 }
+
