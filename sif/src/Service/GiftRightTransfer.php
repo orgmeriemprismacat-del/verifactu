@@ -65,62 +65,8 @@ final class GiftRightTransfer
      * resolve the current association from the durable journal, not ancestry. */
     public static function inspect(PDO $sif,PDO $web,array $rows,string $request,string $actor,int $origin,int $target):array
     {
-        Identity::assertEvidenceConnections($sif,$web);
-        $a=$rows[$origin];$b=$rows[$target];$code=(string)$a['pag_observacions'];
-        self::need($code!==''&&trim($code)===$code&&strlen($code)<=200&&$b['pag_observacions']===$code);
-        $gift=self::one($web,'SELECT ID,CODI,IMPORT,FACT_REL,USAT,CCURS FROM regal WHERE CODI=? LIMIT 2 FOR UPDATE',[$code]);
-        $giftId=(int)$gift['ID'];$used=(int)$gift['USAT'];$hash=hash('sha256',$code);
-        self::need($giftId>0&&$gift['CODI']===$code&&in_array($used,[$origin,$target],true));
-        foreach([$origin,$target] as $id){
-            $links=Sql::rows($web,'SELECT ID FROM regal WHERE USAT=? LIMIT 2 FOR UPDATE',[$id]);
-            self::need($id===$used?count($links)===1&&(int)$links[0]['ID']===$giftId:$links===[]);
-        }
-        $e=self::one($sif,'SELECT * FROM commercial_entitlement WHERE CODE_HASH=? LIMIT 2 FOR UPDATE',[$hash]);
-        self::need($e['CODE_HASH']===$hash&&$e['ENTITLEMENT_TYPE']==='GIFT'&&$e['STATUS']==='CONSUMED'
-            &&!empty($e['CONSUMED_AT'])&&Identity::uuid($e['UUID_ENTITLEMENT'])
-            &&Identity::uuid($e['CONSUMED_UUID_OPERATION'])&&Identity::uuid($e['ORIGIN_UUID_OPERATION']));
-        $p=self::one($sif,'SELECT * FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',[$e['ORIGIN_UUID_OPERATION']]);
-        $d=self::one($sif,'SELECT * FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',[$e['CONSUMED_UUID_OPERATION']]);
-        $original=(int)$d['SOURCE_ID'];
-        self::need($p['OPERATION_TYPE']==='GIFT_PURCHASE'&&$p['SOURCE_TYPE']==='REGAL'&&(string)$p['SOURCE_ID']===(string)$giftId
-            &&in_array($p['STATUS'],['PAID','INVOICED','COMPLETED'],true)
-            &&Identity::uuid($p['UUID_PAYMENT'])&&Identity::uuid($p['UUID_FACTURA'])
-            &&$d['OPERATION_TYPE']==='ENROLLMENT'&&$d['SOURCE_TYPE']==='INSCRIPCIO'&&$original>0
-            &&$d['STATUS']==='COMPLETED'&&$d['CLASSIFICATION']==='NON_BILLABLE'&&$d['CLASSIFICATION_REASON']==='GIFT_REDEMPTION');
-        GiftRedemptionDocumentIdentity::assertDestinationScope($d,$e);
-        self::one($sif,"SELECT UUID_OPERATION FROM commercial_entitlement_event
-            WHERE UUID_ENTITLEMENT=? AND UUID_OPERATION=? AND ACTION='CONSUME' AND RESULT='SUCCESS' AND TO_STATUS='CONSUMED'
-            LIMIT 2 FOR UPDATE",[$e['UUID_ENTITLEMENT'],$d['UUID_OPERATION']]);
-        $party=self::one($sif,"SELECT PARTY_KEY,NIF_CIF,SNAPSHOT_JSON FROM commercial_operation_party
-            WHERE UUID_OPERATION=? AND PARTY_ROLE='PARTICIPANT' LIMIT 2 FOR UPDATE",[$d['UUID_OPERATION']]);
-        $identity=GiftRedemptionDocumentIdentity::fromRow($a);
-        self::need($identity===GiftRedemptionDocumentIdentity::fromRow($b)
-            &&GiftRedemptionDocumentIdentity::matchesStoredParty($identity,$party,$e['HOLDER_PARTY_KEY']));
-        $identityHash=hash('sha256',GiftRedemptionDocumentIdentity::verificationKey($identity));
-        $resolver=new GiftRedemptionTrustedContextResolver(new CommercialEntitlementRepository(new UuidGenerator()));
-        $resolver->assertTransferDestination($web,$a,$gift,$e);
-        $resolver->assertTransferDestination($web,$b,$gift,$e);
-        $movement=self::one($sif,'SELECT * FROM enrollment_fund_movement WHERE IDEMPOTENCY_KEY=? LIMIT 2 FOR UPDATE',
-            ['FUND|GIFT|ENTITLEMENT:'.$e['UUID_ENTITLEMENT'].'|INSC:'.$original]);
-        self::need($movement['UUID_OPERATION']===$d['UUID_OPERATION']&&$movement['UUID_PAYMENT']===$p['UUID_PAYMENT']
-            &&$movement['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION'&&(int)$movement['ID_INSC_DESTI']===$original
-            &&$movement['ID_INSC_ORIGEN']===null&&$movement['UUID_CREDIT']===null&&$movement['UUID_FACTURA']===null
-            &&$movement['ID_FACTURA_LINIA']===null&&$movement['CURRENCY']===$e['CURRENCY']
-            &&Identity::uuid($movement['UUID_MOVEMENT'])
-            &&DecimalAmount::cents($movement['IMPORT'])>0
-            &&DecimalAmount::cents($movement['IMPORT'])===RedsysGiftPrincipalAccount::redeemableCents($sif,$e));
-        self::one($sif,"SELECT UUID_PAYMENT FROM payment_transaction WHERE UUID_PAYMENT=? AND TIPUS_MOVIMENT='CHARGE'
-            AND ESTAT='CONFIRMED' FOR UPDATE",[$p['UUID_PAYMENT']]);
-        foreach($rows as $id=>$r){
-            CourseCancellationSpecialistLease::assertIdlePay($sif,['idpag'=>(int)$r['IDPAG'],'gift_id'=>$giftId]);
-            self::need(Sql::rows($sif,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? LIMIT 1 FOR UPDATE',[$r['IDPAG']])===[]);
-            self::need(Sql::rows($sif,"SELECT ID FROM factura_linia WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? LIMIT 1 FOR UPDATE",[(string)$id])===[]);
-            $ops=Sql::rows($sif,"SELECT UUID_OPERATION FROM commercial_operation WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? LIMIT 2 FOR UPDATE",[(string)$id]);
-            $moves=Sql::rows($sif,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 2 FOR UPDATE',[$id,$id]);
-            self::need($id===$original
-                ?$ops===[['UUID_OPERATION'=>$d['UUID_OPERATION']]]&&$moves===[['UUID_MOVEMENT'=>$movement['UUID_MOVEMENT']]]
-                :$ops===[]&&$moves===[]);
-        }
+        $a=$rows[$origin];$b=$rows[$target];
+        extract(self::accreditedRight($sif,$web,$rows,$origin), EXTR_SKIP);
         // A native event must have its exact completed academic ACK.
         // Old WEB changes predate this ledger: only a closed source and
         // unique existing active gift destination are eligible for independent
@@ -143,6 +89,16 @@ final class GiftRightTransfer
             $change='HISTORICAL_WEB_STAGED';
         }
         $journal=Journal::read($sif,$giftId,$original,$e['UUID_ENTITLEMENT'],true);
+        $pendingStage=GiftRightCourseChange::pending($sif,$giftId,$journal,true);
+        $stage=GiftRightCourseChange::byRequest($sif,$request,true);
+        self::need($pendingStage===null||$pendingStage===$stage);
+        if($stage!==null){
+            self::need($stage['gift']===$giftId&&$stage['entitlement']===$e['UUID_ENTITLEMENT']
+                &&$stage['origin']===$origin&&$stage['actor']===$actor
+                &&GiftRightCourseChange::destination($web,$stage,(string)$a['DNI'])===$target);
+            $change='NATIVE_GIFT_STAGE|'.Digest::digest($stage);
+        }
+
         $existing=$journal['requests'][$request]??null;
         $others=Sql::rows($sif,'SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE=? AND REQUEST_ID=? LIMIT 3 FOR UPDATE',[Journal::RESOURCE,$request]);
         foreach($others as $other)self::need($other['RESOURCE_ID']===(string)$giftId);
@@ -165,7 +121,71 @@ final class GiftRightTransfer
             $scope['approval_hash']=$existing['prepare']['scope']['approval_hash'];
             self::need(Digest::digest($scope)===Digest::digest($existing['prepare']['scope']));
         }
-        return ['scope'=>$scope,'existing'=>$existing,'used'=>$used,'code'=>$code];
+        return ['scope'=>$scope,'existing'=>$existing,'used'=>$used,'code'=>$code,'approval_scope'=>$stage??$scope];
+    }
+
+    /** Shared authoritative proof for an existing or prospective destination. */
+    public static function accreditedRight(PDO $sif,PDO $web,array $rows,int $origin):array
+    {
+        Identity::assertEvidenceConnections($sif,$web);
+        $a=$rows[$origin];$code=(string)$a['pag_observacions'];
+        self::need($code!==''&&trim($code)===$code&&strlen($code)<=200);
+        $gift=self::one($web,'SELECT ID,CODI,IMPORT,FACT_REL,USAT,CCURS FROM regal WHERE CODI=? LIMIT 2 FOR UPDATE',[$code]);
+        $giftId=(int)$gift['ID'];$used=(int)$gift['USAT'];$hash=hash('sha256',$code);
+        self::need($giftId>0&&$gift['CODI']===$code&&in_array($used,array_keys($rows),true));
+        foreach($rows as $id=>$row){
+            self::need($row['pag_observacions']===$code);
+            $links=Sql::rows($web,'SELECT ID FROM regal WHERE USAT=? LIMIT 2 FOR UPDATE',[$id]);
+            self::need($id===$used?count($links)===1&&(int)$links[0]['ID']===$giftId:$links===[]);
+        }
+        $e=self::one($sif,'SELECT * FROM commercial_entitlement WHERE CODE_HASH=? LIMIT 2 FOR UPDATE',[$hash]);
+        self::need($e['CODE_HASH']===$hash&&$e['ENTITLEMENT_TYPE']==='GIFT'&&$e['STATUS']==='CONSUMED'
+            &&!empty($e['CONSUMED_AT'])&&Identity::uuid($e['UUID_ENTITLEMENT'])
+            &&Identity::uuid($e['CONSUMED_UUID_OPERATION'])&&Identity::uuid($e['ORIGIN_UUID_OPERATION']));
+        $p=self::one($sif,'SELECT * FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',[$e['ORIGIN_UUID_OPERATION']]);
+        $d=self::one($sif,'SELECT * FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',[$e['CONSUMED_UUID_OPERATION']]);
+        $original=(int)$d['SOURCE_ID'];
+        self::need($p['OPERATION_TYPE']==='GIFT_PURCHASE'&&$p['SOURCE_TYPE']==='REGAL'&&(string)$p['SOURCE_ID']===(string)$giftId
+            &&in_array($p['STATUS'],['PAID','INVOICED','COMPLETED'],true)
+            &&Identity::uuid($p['UUID_PAYMENT'])&&Identity::uuid($p['UUID_FACTURA'])
+            &&$d['OPERATION_TYPE']==='ENROLLMENT'&&$d['SOURCE_TYPE']==='INSCRIPCIO'&&$original>0
+            &&$d['STATUS']==='COMPLETED'&&$d['CLASSIFICATION']==='NON_BILLABLE'&&$d['CLASSIFICATION_REASON']==='GIFT_REDEMPTION');
+        GiftRedemptionDocumentIdentity::assertDestinationScope($d,$e);
+        self::one($sif,"SELECT UUID_OPERATION FROM commercial_entitlement_event
+            WHERE UUID_ENTITLEMENT=? AND UUID_OPERATION=? AND ACTION='CONSUME' AND RESULT='SUCCESS' AND TO_STATUS='CONSUMED'
+            LIMIT 2 FOR UPDATE",[$e['UUID_ENTITLEMENT'],$d['UUID_OPERATION']]);
+        $party=self::one($sif,"SELECT PARTY_KEY,NIF_CIF,SNAPSHOT_JSON FROM commercial_operation_party
+            WHERE UUID_OPERATION=? AND PARTY_ROLE='PARTICIPANT' LIMIT 2 FOR UPDATE",[$d['UUID_OPERATION']]);
+        $identity=GiftRedemptionDocumentIdentity::fromRow($a);
+        self::need(GiftRedemptionDocumentIdentity::matchesStoredParty($identity,$party,$e['HOLDER_PARTY_KEY']));
+        $identityHash=hash('sha256',GiftRedemptionDocumentIdentity::verificationKey($identity));
+        $resolver=new GiftRedemptionTrustedContextResolver(new CommercialEntitlementRepository(new UuidGenerator()));
+        foreach($rows as $row){
+            self::need($identity===GiftRedemptionDocumentIdentity::fromRow($row));
+            $resolver->assertTransferDestination($web,$row,$gift,$e);
+        }
+        $movement=self::one($sif,'SELECT * FROM enrollment_fund_movement WHERE IDEMPOTENCY_KEY=? LIMIT 2 FOR UPDATE',
+            ['FUND|GIFT|ENTITLEMENT:'.$e['UUID_ENTITLEMENT'].'|INSC:'.$original]);
+        self::need($movement['UUID_OPERATION']===$d['UUID_OPERATION']&&$movement['UUID_PAYMENT']===$p['UUID_PAYMENT']
+            &&$movement['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION'&&(int)$movement['ID_INSC_DESTI']===$original
+            &&$movement['ID_INSC_ORIGEN']===null&&$movement['UUID_CREDIT']===null&&$movement['UUID_FACTURA']===null
+            &&$movement['ID_FACTURA_LINIA']===null&&$movement['CURRENCY']===$e['CURRENCY']
+            &&Identity::uuid($movement['UUID_MOVEMENT'])
+            &&DecimalAmount::cents($movement['IMPORT'])>0
+            &&DecimalAmount::cents($movement['IMPORT'])===RedsysGiftPrincipalAccount::redeemableCents($sif,$e));
+        self::one($sif,"SELECT UUID_PAYMENT FROM payment_transaction WHERE UUID_PAYMENT=? AND TIPUS_MOVIMENT='CHARGE'
+            AND ESTAT='CONFIRMED' FOR UPDATE",[$p['UUID_PAYMENT']]);
+        foreach($rows as $id=>$r){
+            CourseCancellationSpecialistLease::assertIdlePay($sif,['idpag'=>(int)$r['IDPAG'],'gift_id'=>$giftId]);
+            self::need(Sql::rows($sif,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? LIMIT 1 FOR UPDATE',[$r['IDPAG']])===[]);
+            self::need(Sql::rows($sif,"SELECT ID FROM factura_linia WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? LIMIT 1 FOR UPDATE",[(string)$id])===[]);
+            $ops=Sql::rows($sif,"SELECT UUID_OPERATION FROM commercial_operation WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? LIMIT 2 FOR UPDATE",[(string)$id]);
+            $moves=Sql::rows($sif,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 2 FOR UPDATE',[$id,$id]);
+            self::need($id===$original
+                ?$ops===[['UUID_OPERATION'=>$d['UUID_OPERATION']]]&&$moves===[['UUID_MOVEMENT'=>$movement['UUID_MOVEMENT']]]
+                :$ops===[]&&$moves===[]);
+        }
+        return compact('gift','giftId','used','hash','e','p','d','original','identityHash','movement','code','resolver');
     }
 
     /** Historical staging is not inferred solely from common DNI/code.

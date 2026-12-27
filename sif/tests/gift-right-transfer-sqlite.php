@@ -101,4 +101,48 @@ $rw->exec("UPDATE inscripcions SET DNI='99999999R' WHERE ID=43");
 check($reader->read($rw,$rs,43,9)===$reader::CHANGE_UNVERIFIED);
 $api=file_get_contents(dirname(__DIR__).'/public/api/payments/pending-refunds.php');
 check(substr_count($api,'!$walletTransfer && !$giftRight &&')===2);
+// Native REGAL staging journal is durable before academic publication.
+$stageClass=\Prisma\Sif\Service\GiftRightCourseChange::class;
+$stageCmd=['action'=>'preview_gift_course_change','selected'=>['id'=>42,'dni'=>'TEST'],'edition'=>['2027','03','TEST'],'request_id'=>u(51)];
+check($stageClass::command($stageCmd)===['preview_gift_course_change',u(51),42,'TEST',['2027','03','TEST'],null]);
+foreach([$stageCmd+['amount_cents'=>500],$stageCmd+['counterpart'=>43],array_replace($stageCmd,['edition'=>['2027','13','TEST']]),array_replace($stageCmd,['action'=>'confirm_gift_course_change'])] as $bad)reject(fn()=>$stageClass::command($bad));
+$ss=db();$ss->exec($s->query("SELECT sql FROM sqlite_master WHERE name='sif_audit_event'")->fetchColumn());
+$stageScope=['schema'=>'GIFT_ACADEMIC_CHANGE_V1','request'=>u(51),'actor'=>'admin','gift'=>9,'entitlement'=>u(2),
+    'origin'=>42,'old_idpag'=>101,'edition'=>['2027','03','TEST'],'source_hash'=>str_repeat('d',64),
+    'previous_ack'=>null,'scope_hash'=>str_repeat('e',64)];
+$ss->beginTransaction();$stage=$stageClass::prepare($ss,$stageScope,102,$scope['approval_hash']);$ss->commit();
+check($stageClass::byRequest($ss,u(51))===$stage);
+check($stageClass::pending($ss,9,Journal::read($ss,9,42,u(2)))===$stage);
+check($stageClass::byRequest($ss,u(52))===null);
+$ss->beginTransaction();$stageClass::prepare($ss,array_replace($stageScope,['request'=>u(52)]),103,$scope['approval_hash']);
+reject(fn()=>$stageClass::pending($ss,9,Journal::read($ss,9,42,u(2))));$ss->rollBack();
+$rightScope=array_replace($scope,['request'=>u(51)]);
+$ss->beginTransaction();$x=Journal::append($ss,$rightScope,'PREPARED',null);$ss->commit();
+check($stageClass::pending($ss,9,Journal::read($ss,9,42,u(2)))===$stage);
+$ss->beginTransaction();Journal::append($ss,$rightScope,'ACKNOWLEDGED',$x);$ss->commit();
+check($stageClass::pending($ss,9,Journal::read($ss,9,42,u(2)))===null);
+// Actual INSERT/UPDATE/journal SQL on a transactional fixture, including
+// rollback after a conflict. The production engine guard is never bypassed.
+$ww=db();
+if(method_exists($ww,'createFunction'))$ww->createFunction('NOW',fn()=>'2026-12-27 12:00:00',0);
+else $ww->sqliteCreateFunction('NOW',fn()=>'2026-12-27 12:00:00',0);
+$ww->exec("CREATE TABLE inscripcions(ID INTEGER PRIMARY KEY AUTOINCREMENT,IDPAG INTEGER,ANY TEXT,MES TEXT,CURS TEXT,DATA_INSC TEXT,
+    NOM TEXT,COGNOMS TEXT,CORREU TEXT,DNI TEXT,TIPUS_DOCUMENT TEXT,PAIS_EMISSOR_DOCUMENT TEXT,ADRECA TEXT,Codi_Postal TEXT,Poblacio TEXT,PERFIL TEXT,
+    Titulacio TEXT,TELEFON TEXT,A_PAGAR NUMERIC,FRACCIO NUMERIC,PAGAMENT NUMERIC,`DATA PAG` TEXT,FACTURA_RELACIONADA TEXT,`INSC CURS` TEXT,TIPUS_INSC TEXT,
+    OBSERVACIONS TEXT,COMENTARIS TEXT,pag_observacions TEXT,FRACCIONAT INTEGER,usuari TEXT,INSC_MAILING TEXT,CONEGUT TEXT,TIPUS_DESC TEXT,VALID_DESC TEXT,
+    PERENNE TEXT,GENERAT INTEGER,DATA_BAIXA TEXT,QUI_BAIXA TEXT,MOTIU_BAIXA TEXT);
+    INSERT INTO inscripcions(ID,IDPAG,ANY,MES,CURS,NOM,DNI,TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT,A_PAGAR,FRACCIO,PAGAMENT,FACTURA_RELACIONADA,`INSC CURS`,TIPUS_INSC,OBSERVACIONS,pag_observacions,FRACCIONAT,PERENNE,GENERAT)
+    VALUES(42,101,'2026','12','OLD','Student','12345678Z','DNI','ES',0,0,0,'FACT-9','0','R','CURS REGAL','GIFT-TEST',0,'0',0);
+    CREATE TABLE intra_course_change_2007(source_id INTEGER UNIQUE,request_hash TEXT,snapshot_hash TEXT,actor TEXT,old_idpag INTEGER,new_idpag INTEGER,phase TEXT,moodle_plan TEXT,target_id INTEGER)");
+$method=new ReflectionMethod($stageClass,'publishRows');
+$ww->beginTransaction();$dest=$method->invoke(null,$ww,$stage);
+check($dest===43);check($ww->query("SELECT `INSC CURS` FROM inscripcions WHERE ID=42")->fetchColumn()==='C');$ww->rollBack();
+check((int)$ww->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn()===1);
+check((int)$ww->query('SELECT COUNT(*) FROM intra_course_change_2007')->fetchColumn()===0);
+$ww->beginTransaction();$dest=$method->invoke(null,$ww,$stage);$ww->commit();
+check($dest===43);
+check($ww->query("SELECT IDPAG||':'||CURS||':'||pag_observacions||':'||FACTURA_RELACIONADA FROM inscripcions WHERE ID=43")->fetchColumn()==='102:TEST:GIFT-TEST:FACT-9');
+check($ww->query("SELECT phase||':'||target_id FROM intra_course_change_2007")->fetchColumn()==='COMPLETE:43');
+$ww->beginTransaction();reject(fn()=>$method->invoke(null,$ww,$stage));$ww->rollBack();
+check((int)$ww->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn()===2);
 echo "OK gift right transfer journal, CAS, recovery and signed scope: $n assertions\n";

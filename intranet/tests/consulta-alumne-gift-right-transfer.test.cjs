@@ -26,3 +26,19 @@ assert(reader.includes('RIGHT_TRANSFERRED')&&reader.includes('RIGHT_MOVED')&&rea
 const deployment=JSON.parse(read('sif/config/pay-domain-deployment.json'));
 for(const f of ['src/Service/GiftRightTransfer.php','src/Repository/GiftRightTransferJournal.php'])assert(deployment.sifFiles.includes(f));
 console.log('Gift right transfer: separate V12 workflow, routing, ACL, shared lease, PREPARE/CAS/ACK, no cash writer PASS');
+
+const stage=read('sif/src/Service/GiftRightCourseChange.php');
+for(const a of ['draft','preview','confirm','recover']){
+ assert(ui.includes("stageCall('gift_course_"+a+"'"));
+ assert(api.includes("'gift_course_"+a+"'"));
+}
+assert(bridge.includes('function giftCourseChange(')&&bridge.includes("PendingRefundInbox::writable($actor,$roles)"));
+assert(route.includes('$giftStage?$owner->giftCourseChange('));
+assert.equal((route.match(/!\$giftRight && !\$giftStage &&/g)||[]).length,2);
+assert(stage.includes("STAGE_GIFT_ACADEMIC_CHANGE")&&stage.includes("prisma_inscripcions_idpag_allocator"));
+assert(stage.includes("INSERT INTO inscripcions")&&stage.includes("UPDATE inscripcions SET")&&stage.includes("INSERT INTO intra_course_change_2007"));
+assert(owner.indexOf('GiftRightCourseChange::prepare($sif')<owner.indexOf('GiftRightCourseChange::publish($web'));
+assert(owner.includes("GiftRightCourseChange::destination($web,$stage,$dni)"));
+assert(!/INSERT INTO (factura|payment_transaction|enrollment_fund_movement|commercial_entitlement_event)/i.test(stage));
+assert(deployment.sifFiles.includes('src/Service/GiftRightCourseChange.php'));
+console.log('Native REGAL stage: UI routing, durable reservation, exact production DML and PAY deployment PASS');

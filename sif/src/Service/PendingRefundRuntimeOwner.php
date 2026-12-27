@@ -331,10 +331,12 @@ final class PendingRefundRuntimeOwner
                         $config=null;$approval=null;
                         if($view['used']===$origin){
                             $config=self::withdrawalOwnerConfiguration();
-                            $approval=GiftRightTransfer::readApproval($sif,$config,$scope);
+                            $approval=GiftRightTransfer::readApproval($sif,$config,$view['approval_scope']);
                             $approvalHash=TransitionalCourseChangeEventBinding::digest($approval);
                             if(isset($scope['approval_hash'])&&$scope['approval_hash']!==$approvalHash)
                                 throw new \DomainException('Gift original approval changed');
+                            if(isset($view['approval_scope']['approval_hash'])&&$view['approval_scope']['approval_hash']!==$approvalHash)
+                                throw new \DomainException('Gift stage approval changed');
                             $scope['approval_hash']=$approvalHash;
                         }
                         $review=TransitionalCourseChangeEventBinding::digest($scope);
@@ -343,7 +345,7 @@ final class PendingRefundRuntimeOwner
                             throw new \DomainException('Gift preview changed');
                         if($view['existing']===null){
                             if($action!=='confirm_gift_right_transfer'||$approval===null
-                                ||GiftRightTransfer::readApproval($sif,$config,$scope)!==$approval)
+                                ||GiftRightTransfer::readApproval($sif,$config,$view['approval_scope'])!==$approval)
                                 throw new \DomainException('Gift approval missing or changed');
                             \Prisma\Sif\Repository\GiftRightTransferJournal::append($sif,$scope,'PREPARED',$scope['previous_ack']);
                             $held();$commit($sif);$held();$begin($sif);
@@ -352,7 +354,7 @@ final class PendingRefundRuntimeOwner
                                 throw new \DomainException('Gift PREPARE scope changed');
                         }
                         if($view['used']===$origin){
-                            if($approval===null||GiftRightTransfer::readApproval($sif,$config,$scope)!==$approval)
+                            if($approval===null||GiftRightTransfer::readApproval($sif,$config,$view['approval_scope'])!==$approval)
                                 throw new \DomainException('Gift approval revoked');
                             $held();GiftRightTransfer::project($web,$view);
                         }
@@ -367,6 +369,97 @@ final class PendingRefundRuntimeOwner
                     } finally {$this->finish($sif,$web,$attempted);}
                 });
         } finally {StudentWalletDirectTransfer::releaseRequest($sif,$requestLease);}
+    }
+
+    /** Create the exact zero-cost REGAL destination, then use the existing
+     * independent right owner. The two durable boundaries can be recovered
+     * with the same UUID; the approval covers the selected edition, not a
+     * caller-provided destination ID. */
+    public function giftCourseChange(PDO $sif,array $identity,array $cmd):array
+    {
+        self::assertRouteGrant($identity);
+        if(getenv('SIF_ENV')!=='development'||getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1'||!ManualLinkedRuntime::fenceEnabled())
+            throw new \DomainException('FAC044 gift course change unavailable');
+        [$action,$request,$origin,$dni,$edition,$token]=GiftRightCourseChange::command($cmd);
+        $actor=$identity['actor_id']??null;
+        if(!CourseReceiptOwnershipJournal::actor($actor))throw new \DomainException('FAC044 actor unavailable');
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $source=GiftRightCourseChange::source($web,$origin,$dni);
+        $editions=array_values(array_unique([implode(':',[$source['ANY'],$source['MES'],$source['CURS']]),implode(':',$edition)]));
+        $baseline=GiftRightTransfer::baseline([$origin=>$source]);
+        $lease=StudentWalletDirectTransfer::acquireRequest($sif,$request);
+        try{
+            $result=CourseCancellationIngressFence::withEditions($sif,$editions,function()use($sif,$web,$identity,$action,$request,$origin,$dni,$edition,$token,$actor,$source,$baseline,$lease){
+                $attempted=false;
+                $begin=static function(PDO $db):void{if(!$db->beginTransaction()||!$db->inTransaction())throw new \RuntimeException('Gift stage transaction unavailable');};
+                $commit=static function(PDO $db):void{if(!$db->commit()||$db->inTransaction())throw new \RuntimeException('Gift stage commit uncertain');};
+                $held=function()use($sif,$web,$baseline,$lease):void{
+                    StudentWalletDirectTransfer::assertRequest($sif,$lease);
+                    if(!$this->fence->held($sif,$web,$baseline))throw new \RuntimeException('Gift stage exclusion lost');
+                };
+                try{
+                    $begin($sif);$begin($web);
+                    SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin]);
+                    if(GiftRightCourseChange::source($web,$origin,$dni,true)!==$source||!$this->acquire($sif,$web,$baseline,$attempted))
+                        throw new \DomainException('Gift source changed or busy');
+                    $stage=GiftRightCourseChange::byRequest($sif,$request,true);
+                    if($stage!==null&&($stage['origin']!==$origin||$stage['actor']!==$actor||$stage['edition']!==$edition))
+                        throw new \DomainException('Gift stage scope changed');
+                    if($source['state']==='C'){
+                        if($stage===null||$action!=='recover_gift_course_change')throw new \DomainException('Recover original gift stage');
+                        $dest=GiftRightCourseChange::destination($web,$stage,$dni);
+                        $held();return ['stage'=>$stage,'destination'=>$dest];
+                    }
+                    $view=GiftRightCourseChange::inspect($sif,$web,$source,$edition,$request,$actor);
+                    $scope=$view['scope'];$held();
+                    $out=['ok'=>true,'request_id'=>$request,'scope_hash'=>$scope['scope_hash'],'monetary_effect'=>false,'fiscal_effect'=>false];
+                    if($stage!==$view['stage'])throw new \DomainException('Gift stage inconsistent');
+                    if($action==='draft_gift_course_change'&&$stage===null)return $out+['status'=>'DRAFT'];
+                    if(($stage===null&&$action==='recover_gift_course_change')||($stage!==null&&$action!=='recover_gift_course_change'))
+                        throw new \DomainException('Recover original gift stage');
+                    $config=self::withdrawalOwnerConfiguration();
+                    $approval=GiftRightTransfer::readApproval($sif,$config,$scope);
+                    $approvalHash=TransitionalCourseChangeEventBinding::digest($approval);
+                    $review=TransitionalCourseChangeEventBinding::digest($scope+['approval_hash'=>$approvalHash]);
+                    if($action==='preview_gift_course_change')return $out+['status'=>'READY','review_token'=>$review];
+                    if($stage===null){
+                        if($action!=='confirm_gift_course_change'||!hash_equals($review,(string)$token))
+                            throw new \DomainException('Gift stage review changed');
+                        $allocator=$this->fence->openWeb(false);self::strict($allocator);
+                        $new=GiftRightCourseChange::reserve($allocator);
+                        $held();$stage=GiftRightCourseChange::prepare($sif,$scope,$new,$approvalHash);
+                        $commit($sif);$held();$begin($sif);
+                        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin]);
+                        $view=GiftRightCourseChange::inspect($sif,$web,$source,$edition,$request,$actor);
+                        if($view['stage']===null||TransitionalCourseChangeEventBinding::digest($view['stage'])!==TransitionalCourseChangeEventBinding::digest($stage)||$view['scope']!==$scope)throw new \DomainException('Gift stage changed after PREPARE');
+                    }
+                    if($stage['approval_hash']!==$approvalHash||GiftRightTransfer::readApproval($sif,$config,$scope)!==$approval)
+                        throw new \DomainException('Gift stage approval revoked');
+                    $held();$dest=GiftRightCourseChange::publish($web,$stage);
+                    if(GiftRightCourseChange::destination($web,$stage,$dni)!==$dest)throw new \DomainException('Gift destination not verified');
+                    $held();$commit($web);$held();$begin($web);
+                    if(GiftRightCourseChange::destination($web,$stage,$dni)!==$dest)throw new \DomainException('Gift destination commit uncertain');
+                    return ['stage'=>$stage,'destination'=>$dest];
+                }finally{$this->finish($sif,$web,$attempted);}
+            });
+        }finally{StudentWalletDirectTransfer::releaseRequest($sif,$lease);}
+        if(!isset($result['stage']))return $result;
+        $stage=$result['stage'];$dest=$result['destination'];
+        $pair=['selected'=>['id'=>$origin,'dni'=>$dni],'counterpart'=>$dest,'request_id'=>$request];
+        $events=RefundRegistrationSql::rows($sif,'SELECT RESULT FROM sif_audit_event WHERE RESOURCE_TYPE=? AND REQUEST_ID=? LIMIT 3',
+            [\Prisma\Sif\Repository\GiftRightTransferJournal::RESOURCE,$request]);
+        if($events===[]){
+            $ready=$this->giftRightTransfer($sif,$identity,$pair+['action'=>'preview_gift_right_transfer']);
+            if(($ready['status']??null)!=='READY')throw new \DomainException('Gift stage right not ready');
+            $ack=$this->giftRightTransfer($sif,$identity,$pair+['action'=>'confirm_gift_right_transfer','review_token'=>$ready['review_token']]);
+        }else{
+            $ack=$this->giftRightTransfer($sif,$identity,$pair+['action'=>'recover_gift_right_transfer']);
+        }
+        if(($ack['status']??null)!=='ACKNOWLEDGED')throw new \DomainException('Gift stage right pending');
+        return ['ok'=>true,'status'=>'ACKNOWLEDGED','request_id'=>$request,'scope_hash'=>$stage['scope_hash'],
+            'destination'=>$dest,'monetary_effect'=>false,'fiscal_effect'=>false];
     }
 
     public function walletTransfer(PDO $sif,array $identity,array $cmd):array

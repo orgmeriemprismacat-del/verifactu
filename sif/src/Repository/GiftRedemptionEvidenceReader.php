@@ -85,7 +85,7 @@ final class GiftRedemptionEvidenceReader
             $r=$rows[0];$original=(int)$r['DEST_ID'];
             try{
                 $journal=GiftRightTransferJournal::read($sif,$gift,$original,$r['UUID_ENTITLEMENT']);
-                if($journal['pending']!==null) $result=self::CHANGE_UNVERIFIED;
+                if($journal['pending']!==null||\Prisma\Sif\Service\GiftRightCourseChange::pending($sif,$gift,$journal)!==null) $result=self::CHANGE_UNVERIFIED;
                 elseif($journal['last_ack']!==null){
                     $last=end($journal['requests']);$proof=$last['prepare']['scope'];
                     $originCount=count(self::rows($sif,"SELECT UUID_OPERATION FROM commercial_operation
@@ -150,7 +150,7 @@ final class GiftRedemptionEvidenceReader
                 try{
                     $id=(int)$rights[0]['GIFT_ID'];
                     $journal=GiftRightTransferJournal::read($sif,$id,$enrollment,$rights[0]['UUID_ENTITLEMENT']);
-                    if($journal['pending']!==null)return self::CHANGE_UNVERIFIED;
+                    if($journal['pending']!==null||\Prisma\Sif\Service\GiftRightCourseChange::pending($sif,$id,$journal)!==null)return self::CHANGE_UNVERIFIED;
                     if($journal['last_ack']!==null&&$journal['current']!==$enrollment){
                         $linked=self::rows($web,'SELECT CODI FROM regal WHERE ID=? AND USAT=? LIMIT 2',[$id,$journal['current']]);
                         $last=end($journal['requests']);

@@ -291,6 +291,14 @@ final class GiftRedemptionTrustedContextResolver
         $this->assertGiftTarget($web,$target,$this->purchasedGiftTarget($entitlement,$gift),$course);
     }
 
+    /** Validate the actual requested edition before a destination exists. */
+    public function assertTransferEdition(\PDO $web,array $edition,array $gift,array $entitlement):void
+    {
+        $course=strtoupper(trim((string)($edition['CURS']??'')));
+        if($course==='')throw SifException::conflict('Gift destination course unavailable');
+        $this->assertGiftTarget($web,$edition,$this->purchasedGiftTarget($entitlement,$gift),$course);
+    }
+
     private function assertGiftTarget(
         \PDO $legacyDb,
         array $enrollment,
