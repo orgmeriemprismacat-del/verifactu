@@ -31,6 +31,7 @@ if (!is_string($raw) || strlen($raw)>200000
     return;
 }
 try {
+    $sifSharedDevOwner='MANUAL_WORKSPACE';
     $config=require dirname(__DIR__,3).'/config/sif.php';
     $dev=getenv('SIF_ENV')==='development' && ($config['env']??null)==='development';
     if (!$dev && !(\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('MANUAL_UC004',$config)
@@ -52,6 +53,10 @@ try {
     $payload=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     if (!is_array($payload) || array_is_list($payload)) {
         throw SifException::validation('Expected JSON command object');
+    }
+    $action=$payload['action']??null;
+    if ($dev) {
+        $config=\Prisma\Sif\Service\ManualWorkspaceSectionAcl::configure($config,$sif,$actor);
     }
     if (!$dev) {
         $action=$payload['action']??null;
@@ -300,12 +305,12 @@ try {
         ->handle($sif,$intra,$config,$actor,$payload);
     JsonResponse::send($result,200);
 } catch (SifException $error) {
-    error_log('SIF_MANUAL_WORKSPACE_FAILURE http='.(int)$error->getCode().' type='.get_class($error));
+    error_log('SIF_MANUAL_WORKSPACE_FAILURE action='.(is_string($action??null)&&preg_match('/^[A-Z_]{1,60}$/D',$action)?$action:'ADMISSION').' http='.(int)$error->getCode().' type='.get_class($error));
     JsonResponse::fromThrowable($error);
 } catch (\Throwable $error) {
     // Never expose DB/table names, credentials, private paths or native
     // exception messages from a financial API, even to signed callers.
-    error_log('SIF_MANUAL_WORKSPACE_ERROR ' . get_class($error).' mysql_errno='.(int)($error instanceof \PDOException?($error->errorInfo[1]??0):0));
+    error_log('SIF_MANUAL_WORKSPACE_ERROR action='.(is_string($action??null)&&preg_match('/^[A-Z_]{1,60}$/D',$action)?$action:'ADMISSION').' ' . get_class($error).' mysql_errno='.(int)($error instanceof \PDOException?($error->errorInfo[1]??0):0));
     JsonResponse::send(['ok'=>false,'error'=>'Manual invoice service unavailable'],500);
 }
 

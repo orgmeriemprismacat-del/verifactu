@@ -101,7 +101,7 @@
     }
     if(!form.hidden)setWorkflowStage(Math.max(2,newStep));
     back.hidden = newStep === 2 || issueDispatched;
-    next.hidden = newStep === 6 || issueDispatched || (newStep===2&&value('receipt_mode')==='NONE');
+    next.hidden = newStep === 6 || issueDispatched;
     next.textContent = newStep === 3 ? 'Previsualitzar →' : 'Continuar →';
     const returnSearch=document.getElementById('manual-return-search');
     returnSearch.hidden=form.hidden||issueDispatched;
@@ -114,7 +114,10 @@
     if(independentChoices)independentChoices.sync();
     document.getElementById('manual-before-payment-route').hidden=mode!=='NONE';
     document.getElementById('manual-bank-lookup-area').parentElement.hidden=mode==='NONE';
-    if(step===2)next.hidden=mode==='NONE';
+    if(step===2)next.hidden=false;
+    document.getElementById('manual-service-completed-field').hidden=mode!=='NONE';
+    if(mode!=='NONE')field('service_completed').checked=false;
+    syncServiceDate();
     const bankMode=mode==='BANK_DECLARED';
     const existing=mode==='SIF_EXISTING';
     document.getElementById('manual-receipt-details').hidden=mode==='NONE';
@@ -133,7 +136,7 @@
     if(info) info.textContent=mode==='NONE'
       ? 'No s’introdueix cap cobrament. La factura quedarà pendent fins que es registri un pagament real.'
       : existing
-        ? 'Introdueix la referència. Podràs consultar el cobrament després de seleccionar l’entitat al pas Factura.'
+        ? 'El TPV s’ha de contrastar amb la comanda original. Consulta el cobrament després de seleccionar l’entitat; per emetre una factura vinculada, torna a la cerca d’inscripcions.'
         : 'Cal comprovar la transferència al banc abans d’emetre la factura.';
     field('receipt_reference').maxLength=120;
     const lookup=document.getElementById('manual-receipt-lookup');
@@ -227,7 +230,10 @@
     }
     if (step === 2) {
       const mode = value('receipt_mode');
-      if(mode==='NONE'){alertMessage('Utilitza Generar factura abans de pagar.');return false;}
+      if(mode==='NONE'&&(!field('service_completed').checked||!value('operation_date'))){
+        alertMessage('Confirma que el servei independent ja s’ha prestat i indica la data real, o utilitza Generar factura abans de pagar.');
+        return false;
+      }
       if ((mode === 'BANK_DECLARED' || mode === 'SIF_EXISTING')
           && !value('receipt_reference')) {
         alertMessage('Cal indicar la referència del moviment o del cobrament SIF.');
@@ -577,7 +583,7 @@
     const mode=value('receipt_mode'),amount=mode==='BANK_DECLARED'?exactHundredths(value('receipt_amount'),9,true):null;
     const summary=node('dl');appendDefinition(summary,'Nova factura (proposta)',euroCents(valid?total:null));
     appendDefinition(summary,'Cobrament declarat',mode==='NONE'?'Cap cobrament':mode==='SIF_EXISTING'?'Pendent de conciliació':euroCents(amount));
-    op.hidden=mode==='NONE';
+    op.hidden=false;
     op.replaceChildren(node('strong','Resultat previst'),summary,node('small','Pendent de validació SIF; no s’ha registrat cap moviment.'));
   }
 
@@ -627,8 +633,9 @@
     dl.appendChild(node('dt',label));
     dl.appendChild(node('dd',text || '—'));
   }
-  let draftPdfUrl=null;
+  let draftPdfUrl=null, serverMailPreviews=null;
   function renderPreview(p) {
+    serverMailPreviews=null;
     if(draftPdfUrl){URL.revokeObjectURL(draftPdfUrl);draftPdfUrl=null;}
     // Use the same visual hierarchy as the real PrismaBrandedTfpdfInvoiceLayout:
     // calm blue A4 header, QR position, issuer/recipient cards, detail, totals.
@@ -676,6 +683,7 @@
         status.textContent='Carregant la mostra amb el renderitzador de factures del SIF…';
         try{
           const fiscal=await callApi('PREVIEW_SIF',{command_id:newCommandId(),draft:collectDraft()});
+          if(fiscal.total===preview.totals.total)serverMailPreviews=fiscal.mail_previews||null;
           if(fiscal.total!==preview.totals.total||fiscal.draft_pdf_available!==true||typeof fiscal.draft_pdf_base64!=='string'||fiscal.draft_pdf_base64.length>6000000)throw new Error('El PDF de mostra no està disponible.');
           const raw=atob(fiscal.draft_pdf_base64);
           if(!raw.startsWith('%PDF-'))throw new Error('Document de mostra invàlid.');
@@ -734,18 +742,16 @@
     contact.disabled=!email||email.toLowerCase()==='gestio@prisma.cat';
     target.hidden=!preview||!['CONTACT','GESTIO'].includes(dest);
     if(target.hidden)return;
-    const pending=preview.receipt.mode==='NONE';
-    const number='[número de factura]';
-    target.appendChild(node('strong','Previsualització orientativa del correu'));
-    target.appendChild(node('p','PrisMa','manual-mail-brand'));
-    target.appendChild(node('p','Per a: '+(dest==='CONTACT'?email:'gestio@prisma.cat')));
-    target.appendChild(node('p','Assumpte: Factura · '+number+(pending?' · Pendent de cobrament':'')+' · PrisMa'));
-    target.appendChild(node('p','T’adjuntem la factura corresponent.'));
-    target.appendChild(node('p','Factura: '+number));
-    target.appendChild(node('p','Motiu: '+preview.operation.reference));
-    target.appendChild(node('p','Import: '+Number(preview.totals.total).toLocaleString('ca-ES',{style:'currency',currency:'EUR'})));
-    if(pending)target.appendChild(node('p','En emetre: pendent de cobrament'));
-    target.appendChild(node('p','Adjunt: factura fiscal original.'));
+    const draft=serverMailPreviews?.[dest];
+    if(!draft||typeof draft.html!=='string'||typeof draft.subject!=='string'){
+      target.append(node('p','No s’ha pogut recuperar la plantilla del correu del SIF.','manual-note'));
+      return;
+    }
+    target.append(node('p','Per a: '+draft.to),node('p','Còpia interna: '+serverMailPreviews.copy),node('strong',draft.subject));
+    const frame=node('iframe');frame.title='Mostra del correu de factura';frame.setAttribute('sandbox','');frame.srcdoc=draft.html;
+    frame.style.width='100%';frame.style.minHeight='250px';frame.style.border='0';
+    target.append(frame,node('p','Adjunt: factura fiscal original.'));
+
   }
   let pdfReadyForMail=false;
   let lastIssuedResult=null;
@@ -1152,7 +1158,7 @@
   });
   const criteriaLabels={NAME:['Nom','Nom de l’alumne'],SURNAME:['Cognoms','Cognoms de l’alumne'],
     DNI:['DNI / NIE','Document identificatiu'],SCHOOL:['Escola / entitat','Raó social o CIF'],
-    IDPAG:['IDPAG','Identificador de pagament'],PHONE:['Telèfon','Número de telèfon'],EMAIL:['Correu electrònic','Correu electrònic complet'],INVOICE:['Número de factura','Número fiscal exacte'],REGALA:['Referència REGALA','Referència exacta de la targeta']};
+    IDPAG:['IDPAG','Identificador de pagament'],PHONE:['Telèfon','Número de telèfon'],EMAIL:['Correu electrònic','Correu electrònic (també parcial)'],INVOICE:['Número de factura','Número fiscal exacte'],REGALA:['Referència REGALA','Referència exacta de la targeta']};
   enrollmentCriterion.addEventListener('change',()=>{
     clearEnrollmentSearch();
     const [label,placeholder]=criteriaLabels[enrollmentCriterion.value]||criteriaLabels.NAME;

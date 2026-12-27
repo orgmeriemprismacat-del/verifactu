@@ -35,6 +35,10 @@ if ($rawBody === false) {
 }
 
 try {
+    $candidate=json_decode($rawBody,true);
+    if (is_array($candidate)&&in_array($candidate['action']??null,['manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists','manual_invoice_original_pricing','manual_linked_settlement_preview'],true))
+        $sifSharedDevOwner='MANUAL_WORKSPACE';
+    unset($candidate);
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $sifDb = ConnectionFactory::make($config);
 
@@ -61,6 +65,14 @@ try {
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
         throw SifException::validation('Invalid JSON');
+    }
+
+    if (($config['env']??null)==='development' && in_array($payload['action']??null,[
+        'manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists',
+        'manual_invoice_original_pricing','manual_linked_settlement_preview'
+    ],true)) {
+        $config=\Prisma\Sif\Service\ManualWorkspaceSectionAcl::configure($config,$sifDb,$actor);
+        if($payload['action']==='manual_workspace_family_history')$payload['action']='enrollment_family_history';
     }
 
     // Manual invoice discovery needs FULL authorization, not a payment-table scan.

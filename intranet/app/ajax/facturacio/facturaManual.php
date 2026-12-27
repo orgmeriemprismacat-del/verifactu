@@ -75,7 +75,10 @@ try {
         $client=SifInternalApiClient::forManualInvoiceWorkspace();$roles=(array)$identity['roles'];
         $call=static function(array $request)use($client,$rectActor,$roles):array{
             $r=$client->manualInvoiceWorkspace($rectActor,$roles,$request);
-            if(($r['_http_status']??null)!==200||($r['ok']??null)!==true)throw new RuntimeException('El SIF no pot verificar l’operació especialista.',409);
+            if(($r['_http_status']??null)!==200||($r['ok']??null)!==true) {
+                $http=(int)($r['_http_status']??0);
+                throw new RuntimeException('El SIF no pot verificar l’operació especialista.',in_array($http,[401,403,409,422],true)?$http:503);
+            }
             unset($r['_http_status']);return $r;
         };
         if($action==='SPECIALIST_WORKSPACE_RECENT'&&array_keys($input)===['action']){
@@ -583,7 +586,7 @@ try {
         require_once $root.'/app/ManualInvoiceSpecialistSearch.php';
         require_once $root.'/app/ManualInvoiceRectificationSearch.php';
         require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
-        require_once $root.'/app/LegacyConnexioWeb.php';
+        require_once $root.'/app/ConnexioWeb.php';
         require_once $root.'/app/SifInternalApiClient.php';
         require_once $root.'/app/IntranetAcademicIdentityProjection.php';
         $actor=(string)$identity['actor_id'];
@@ -623,7 +626,7 @@ try {
                 throw new RuntimeException('La cerca històrica només permet cobraments existents.',409);
         }
         $stage='AJAX_SEARCH_WEB_CONFIG';
-        $web=new LegacyConnexioWeb();
+        $web=new ConnexioWeb();
         $stage='AJAX_SEARCH_WEB';$web->connectarBD();
         try {
             $reader=new ManualInvoiceEnrollmentReadModel(
@@ -1086,7 +1089,8 @@ try {
                 'Transfer receipt differs from invoice total; installments require their dedicated SIF coverage'=>'L’import del cobrament difereix del total. Cal el circuit de conciliació/fraccionament.',
                 default=>match((int)($result['_http_status']??0)){401=>'El SIF no ha reconegut l’autenticació interna.',403=>'El SIF no autoritza la previsualització amb els permisos actuals.',404=>'La ruta de previsualització no està desplegada al PAY.',500,503=>'El servei fiscal no ha pogut validar la proposta.',default=>'Previsualització del SIF no autoritzada o pendent de conciliació'}
             };
-            throw new RuntimeException($reason,409);
+            $upstream=(int)($result['_http_status']??0);
+            throw new RuntimeException($reason, in_array($upstream,[401,403,404,409,422,503],true)?$upstream:($upstream>=500||$upstream===0?503:409));
         }
         if(($result['eligible_for_issue']??null)===true){
             ManualInvoiceIssueSessionJournal::preview(
@@ -1111,6 +1115,7 @@ try {
             'command_id'=>strtolower($input['command_id']),
             'draft_pdf_base64'=>is_string($result['draft_pdf_base64']??null)&&strlen($result['draft_pdf_base64'])<=6000000?$result['draft_pdf_base64']:null,
             'draft_pdf_available'=>($result['draft_pdf_available']??false)===true,
+            'mail_previews'=>is_array($result['mail_previews']??null)?$result['mail_previews']:[],
             'aeat_transmission_enabled'=>is_bool($result['aeat_transmission_enabled']??null)?$result['aeat_transmission_enabled']:null,
             'fiscal_write_performed'=>false];
     } elseif ($action==='ISSUE') {
@@ -1278,7 +1283,7 @@ try {
         error_log('INTRA_MANUAL_INVOICE_WORKSPACE '.get_class($error).' '.$code);
     }
     $unavailable=match($stage){
-        'AJAX_SEARCH_WEB_CONFIG'=>'La connexió de lectura WEB necessita revisar-ne la configuració i la separació de comptes.',
+        'AJAX_SEARCH_WEB_CONFIG'=>'No es pot establir la connexió centralitzada de lectura WEB per a aquest entorn.',
         'AJAX_RECEIPT_LOOKUP'=>'No es pot consultar el cobrament al SIF.',
         'AJAX_RECTIFICATION_SEARCH','AJAX_SIF_INVOICE_SEARCH'=>'No es pot consultar la factura original al SIF.',
         'AJAX_SIF_PREVIEW'=>'No es pot validar la previsualització fiscal al SIF.',
@@ -1305,5 +1310,6 @@ try {
         $db->desconectarBD();
     }
 }
+
 
 

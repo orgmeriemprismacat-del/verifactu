@@ -12,6 +12,8 @@ const journal=read('intranet/app/ManualInvoiceEnrollmentSelection.php');
 for(const c of ['NAME','SURNAME','DNI','PHONE','IDPAG','SCHOOL'])assert.match(html,new RegExp('value="'+c+'"'));
 const section=endpoint.split("} elseif (in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF'],true)")[1].split("} elseif ($action==='SEARCH_ENTITY')")[0];
 assert.match(section,/ManualInvoiceEnrollmentSelection::remember/);
+assert.match(section,/new ConnexioWeb\(\)/);
+assert.doesNotMatch(section,/new LegacyConnexioWeb\(\)/);
 assert.match(section,/IntranetTpvManualHandoff::resolve/);
 assert.match(section,/IntranetSectionAccess::authorize\(true,'\/facturacio\/analitzador-tpv\/'\)/);
 assert.match(section,/IntranetTpvManualHandoff::mergeSearches/);

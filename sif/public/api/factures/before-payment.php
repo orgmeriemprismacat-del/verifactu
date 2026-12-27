@@ -79,6 +79,7 @@ if ($rawBody === false) {
 
 try {
     $stage='CONFIG';
+    $sifSharedDevOwner='UC004';
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $stage='SIF_DB';
     $sifDb = ConnectionFactory::make($config);
@@ -101,7 +102,15 @@ try {
         )
     );
 
+    $stage='INPUT';
+    $payload = json_decode($rawBody, true);
+    if (!is_array($payload)) throw SifException::validation('Invalid JSON');
     $stage='AUTHORIZATION';
+    if (($config['env']??null)==='development') {
+        $aclRoute=($payload['action']??null)==='CONFIRM_WORKSPACE_UC004'
+            ? \Prisma\Sif\Service\ManualWorkspaceSectionAcl::MANUAL : \Prisma\Sif\Service\ManualWorkspaceSectionAcl::UC004;
+        $config['invoice_before_payment']['write_roles']=\Prisma\Sif\Service\ManualWorkspaceSectionAcl::roles($config,$sifDb,$actor,$aclRoute);
+    }
     if (!class_exists(InternalInvoiceBeforePaymentScopeResolver::class)) {
         throw SifException::unavailable('UC004 authorization dependency unavailable');
     }
@@ -111,10 +120,6 @@ try {
     ))->resolve($actor);
 
     $stage='INPUT';
-    $payload = json_decode($rawBody, true);
-    if (!is_array($payload)) {
-        throw SifException::validation('Invalid JSON');
-    }
 
     // Do not open the independently owned manual-workspace emitter or old HTTP contracts.
     if (getenv('SIF_ENV')!=='development') {

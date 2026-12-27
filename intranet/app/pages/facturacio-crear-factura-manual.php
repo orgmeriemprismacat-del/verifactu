@@ -144,17 +144,18 @@ try {
           <input name="operation_date" type="date">
         </label>
       </div>
-      <input name="service_completed" type="checkbox" hidden tabindex="-1" aria-hidden="true">
+      <label id="manual-service-completed-field" hidden><input name="service_completed" type="checkbox"> Confirmo que el servei ja s’ha prestat</label>
       <div class="manual-subsection">
         <div class="manual-grid">
           <label id="manual-receipt-mode-label">Estat del cobrament
             <select name="receipt_mode">
               <option value="NONE">Factura sense registrar cap cobrament</option>
-              <option value="BANK_DECLARED" selected>Registrar un pagament efectuat</option>
+              <option value="BANK_DECLARED" selected>Registrar una transferència rebuda</option>
+              <option value="SIF_EXISTING">Consultar un cobrament TPV existent</option>
             </select>
           </label>
         </div>
-        <div id="manual-before-payment-route" class="manual-route-card" hidden><strong>Factura abans de pagar</strong><p>Si encara no has rebut el pagament, utilitza el circuit de factura abans de pagar.</p><a class="manual-button" href="/alumnes-genera-factura-abans-pagar.php">Generar factura abans de pagar →</a><p class="manual-note">El circuit actual requereix una inscripció. Per a factures independents pendents, cal completar el circuit específic.</p></div>
+        <div id="manual-before-payment-route" class="manual-route-card" hidden><strong>Factura abans de pagar</strong><p>Si és una matrícula que encara no s’ha cobrat, probablement necessites generar una factura abans de pagar.</p><a class="manual-button" href="/alumnes/genera-factura-abans-pagar/">Generar factura abans de pagar →</a><p class="manual-note">Si es tracta d’un servei independent ja prestat, pots continuar sense registrar cap cobrament.</p></div>
         <div class="manual-grid manual-conditional-fields" id="manual-receipt-details">
           <label id="manual-amount-field">Import del cobrament (€) <input name="receipt_amount" inputmode="decimal" value="0.00"></label>
           <label id="manual-method-field">Forma de pagament <input value="Transferència bancària" readonly></label>
@@ -171,7 +172,7 @@ try {
         <label id="manual-receipt-notes-field">Observacions del cobrament (opcional)
           <textarea name="receipt_notes" rows="3" maxlength="500" placeholder="Anotació interna del moviment"></textarea>
         </label>
-        <p class="manual-note" id="manual-receipt-help">Les transferències s’han de comprovar al banc abans d’emetre la factura.</p>
+        <p class="manual-note" id="manual-receipt-help">Les transferències s’han de comprovar al banc abans d’emetre la factura. Per a un cobrament TPV vinculat a una inscripció, utilitza la cerca d’inscripcions o l’Analitzador TPV.</p>
       </div>
 
       <div id="manual-operation-summary" class="manual-editor-totals" aria-live="polite"></div>

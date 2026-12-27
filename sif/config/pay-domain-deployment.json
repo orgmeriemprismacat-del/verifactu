@@ -1757,6 +1757,7 @@
     "scripts/comvive-manual-invoice-mail.php",
     "src/Service/ManualWorkspaceIndependentInvoiceBuilder.php",
     "src/Service/ManualWorkspaceIndependentIssueService.php",
+    "src/Service/ManualWorkspaceSectionAcl.php",
     "src/Service/ManualWorkspaceExistingReceiptReadModel.php",
     "src/Service/ManualIndependentInvoiceNotice.php",
     "src/Service/ManualIndependentInvoiceResguardMailComposer.php",
