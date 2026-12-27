@@ -142,7 +142,8 @@ try {
         $call=static function(array $request)use($client,$rectActor,$roles):array{
             $r=$client->manualWorkspaceRectification($rectActor,$roles,$request);
             if(($r['_http_status']??null)!==200||($r['ok']??null)!==true)
-                throw new RuntimeException('El SIF no pot validar la rectificació. Revisa la classificació fiscal i la factura original.',409);
+                throw new RuntimeException('El SIF no pot validar la rectificació. Revisa la classificació fiscal i la factura original.',
+                    ($r['_http_status']??null)===403?403:409);
             unset($r['_http_status']);return $r;
         };
         $pending=ManualWorkspaceRectificationSession::pending($_SESSION,$rectActor);
@@ -174,7 +175,8 @@ try {
             return ['ok'=>true,'status'=>'RECTIFICATION_FISCAL_PREVIEW','uuid_factura'=>$uuid,
                 'billing'=>$preview['billing'],'totals'=>$preview['totals'],'lines'=>$preview['lines'],
                 'draft_pdf_available'=>$preview['draft_pdf_available']??false,'draft_pdf_base64'=>$preview['draft_pdf_base64']??null,
-                'fiscal_effect'=>$preview['fiscal_effect']??null,'execution_command'=>$command,'mail_previews'=>$preview['mail_previews']??null];
+                'fiscal_effect'=>$preview['fiscal_effect']??null,'execution_command'=>$command,'mail_previews'=>$preview['mail_previews']??null,
+                'member_effect'=>$preview['grouped_uc004_correction']??null,'specialist_line_effect'=>$preview['specialist_line_correction']??null];
         };
         if($action==='RECTIFICATION_WORKSPACE_RECOVER'){
             if(array_keys($input)!==['action'])throw new InvalidArgumentException('Recuperació rectificativa no vàlida',422);
@@ -210,22 +212,23 @@ try {
             if(array_keys($input)!==$allowed)throw new InvalidArgumentException('Dades rectificatives no vàlides',422);
             $uuid=ManualWorkspaceRectificationSession::selected($_SESSION,$rectActor,$input['uuid_factura']);
             if($action==='RECTIFICATION_WORKSPACE_OPEN'){
-                $context=$getContext($uuid);
-                $response=$present($uuid,$context);
-                if(($context['state']??null)==='NONE'||is_array($context['execution']??null)){
-                    // Optional recovery: UC005 readers need not have UC074 rights.
-                    try{
-                        $proposal=$call(['action'=>'proposal_status','uuid_factura'=>$uuid]);
-                        $preview=$proposal['preview']??null;
-                        if(($proposal['state']??null)==='PROPOSED'&&is_array($proposal['cancellation_binding']??null)&&is_array($preview)
-                            &&($proposal['cancellation_binding']['original']??null)===$uuid){
-                            $response=['ok'=>true,'status'=>'RECTIFICATION_RECIPIENT_PREVIEW','uuid_factura'=>$uuid,
-                                'billing'=>$preview['billing'],'totals'=>$preview['totals'],'lines'=>$preview['lines'],
-                                'member_effect'=>$preview['member_effect'],
-                                'proposal_uuid'=>getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')==='1'?$proposal['proposal_uuid']:null];
-                        }
-                    }catch(RuntimeException){}
-                }
+                // Prefer the actor's precise proposal over an unrelated or
+                // already executed latest approval on the same original.
+                $proposal=['state'=>'NONE'];
+                try{$proposal=$call(['action'=>'proposal_status','uuid_factura'=>$uuid]);}
+                catch(RuntimeException $e){if($e->getCode()!==403)throw $e;}
+                $state=$proposal['state']??null;
+                if($state==='PROPOSED'){
+                    if(isset($proposal['cancellation_binding'])&&($proposal['cancellation_binding']['original']??null)!==$uuid)
+                        throw new RuntimeException('Àmbit de rectificació no verificable',409);
+                    $response=ManualWorkspaceRectificationSession::proposalPreview($uuid,$proposal,true);
+                }elseif($state==='APPROVED'&&ManualWorkspaceRectificationSession::uuid($proposal['decision_event_uuid']??null)){
+                    $response=$present($uuid,$getContext($uuid,$proposal['decision_event_uuid']));
+                }elseif(in_array($state,['STALE','EXPIRED'],true)){
+                    $response=['ok'=>true,'status'=>'RECTIFICATION_NEEDS_CLASSIFICATION','uuid_factura'=>$uuid,'proposal_state'=>$state];
+                }elseif($state==='NONE'){
+                    $response=$present($uuid,$getContext($uuid));
+                }else throw new RuntimeException('Estat de la proposta no verificable',409);
             }
             elseif($action==='RECTIFICATION_WORKSPACE_GROUP_MEMBERS'){
                 $response=$call(['action'=>'grouped_members','uuid_factura'=>$uuid]);
@@ -234,25 +237,18 @@ try {
                     throw new InvalidArgumentException('Dades de rectificació agrupada no vàlides',422);
                 $r=$call(['action'=>'propose_grouped_correction','uuid_factura'=>$uuid,'members'=>$input['members'],
                     'mode'=>$input['mode'],'type'=>$input['type'],'facts'=>$input['facts']]);
-                $response=['ok'=>true,'status'=>'RECTIFICATION_RECIPIENT_PREVIEW','uuid_factura'=>$uuid,'billing'=>$r['billing'],
-                    'totals'=>$r['totals'],'lines'=>$r['lines'],'member_effect'=>$r['member_effect']??null,
-                    'mail_previews'=>$r['mail_previews']??null,'draft_pdf_available'=>$r['draft_pdf_available']??false,
-                    'draft_pdf_base64'=>$r['draft_pdf_base64']??null,
-                    'proposal_uuid'=>($r['state']??null)==='PROPOSED'&&getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')==='1'?$r['proposal_uuid']:null];
+                $response=ManualWorkspaceRectificationSession::proposalPreview($uuid,$r);
             }elseif($action==='RECTIFICATION_WORKSPACE_RECIPIENT'){
                 if(!is_array($input['billing'])||!is_string($input['facts']))throw new InvalidArgumentException('Dades fiscals no vàlides',422);
                 foreach(['name','nif','address','cp','city','province','country'] as $field)
                     if(!is_string($input['billing'][$field]??null)||trim($input['billing'][$field])==='')throw new InvalidArgumentException('Completa les dades fiscals correctes',422);
                 $r=$call(['action'=>'propose_recipient_correction','uuid_factura'=>$uuid,'billing'=>$input['billing'],'facts'=>$input['facts']]);
-                $response=['ok'=>true,'status'=>'RECTIFICATION_RECIPIENT_PREVIEW','uuid_factura'=>$uuid,
-                    'billing'=>$r['billing'],'totals'=>$r['totals'],'lines'=>$r['lines']??[],'mail_previews'=>$r['mail_previews']??null,
-                    'draft_pdf_available'=>$r['draft_pdf_available']??false,'draft_pdf_base64'=>$r['draft_pdf_base64']??null,
-                    'proposal_uuid'=>($r['state']??null)==='PROPOSED'&&getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')==='1'
-                        ?$r['proposal_uuid']:null];
+                $response=ManualWorkspaceRectificationSession::proposalPreview($uuid,$r);
             }else{
                 if(getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')!=='1')throw new RuntimeException('Rectificació desactivada',503);
                 $p=$call(['action'=>'proposal_status','uuid_factura'=>$uuid]);
-                if(($p['proposal_uuid']??null)!==$input['proposal_uuid']||!ManualWorkspaceRectificationSession::uuid($input['proposal_uuid']))
+                if(!in_array($p['state']??null,['PROPOSED','APPROVED'],true)
+                    ||($p['proposal_uuid']??null)!==$input['proposal_uuid']||!ManualWorkspaceRectificationSession::uuid($input['proposal_uuid']))
                     throw new RuntimeException('La proposta de correcció ha canviat',409);
                 $a=$call(['action'=>'approve_proposal','uuid_factura'=>$uuid,'proposal_uuid'=>$p['proposal_uuid'],'confirmed'=>true]);
                 if(!ManualWorkspaceRectificationSession::uuid($a['decision_event_uuid']??null))throw new RuntimeException('Aprovació fiscal no verificada',409);

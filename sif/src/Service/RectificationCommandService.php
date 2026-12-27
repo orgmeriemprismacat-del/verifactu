@@ -68,7 +68,8 @@ final class RectificationCommandService
             'billing' => $prepared['payload']['billing'],
             'totals' => $prepared['payload']['totals'],
             'lines' => $prepared['payload']['lines'],
-        ] + (isset($prepared['payload']['grouped_uc004_correction'])?['grouped_uc004_correction'=>$prepared['payload']['grouped_uc004_correction']]:[]);
+        ] + (isset($prepared['payload']['grouped_uc004_correction'])?['grouped_uc004_correction'=>$prepared['payload']['grouped_uc004_correction']]:[])
+            + (isset($prepared['payload']['specialist_line_correction'])?['specialist_line_correction'=>$prepared['payload']['specialist_line_correction']]:[]);
     }
 
     public function confirm(

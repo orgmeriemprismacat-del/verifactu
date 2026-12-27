@@ -33,4 +33,18 @@ ManualWorkspaceRectificationSession::reconcile($s,'b',$c);
 check(ManualWorkspaceRectificationSession::pending($s,'a')!==null);
 ManualWorkspaceRectificationSession::reconcile($s,'a',$c);
 check(ManualWorkspaceRectificationSession::pending($s,'a')===null);
-echo "manual rectification session: PASS\n";
+$preview=['billing'=>['name'=>'Fixture'],'totals'=>['total'=>'-20.00'],'lines'=>[['total'=>'-20.00']],
+    'member_effect'=>null,'specialist_line_effect'=>['before'=>['80.00'],'after'=>['60.00']],
+    'draft_pdf_available'=>true,'draft_pdf_base64'=>'fixture','mail_previews'=>['GESTIO'=>['subject'=>'Factura rectificativa']]];
+$proposal=['state'=>'PROPOSED','proposal_uuid'=>$event,'workspace_execution_available'=>true,'preview'=>$preview];
+$restored=ManualWorkspaceRectificationSession::proposalPreview($uuid,$proposal,true);
+check($restored['proposal_uuid']===$event&&$restored['specialist_line_effect']===$preview['specialist_line_effect']
+    &&$restored['draft_pdf_base64']==='fixture'&&$restored['mail_previews']===$preview['mail_previews']);
+check(ManualWorkspaceRectificationSession::proposalPreview($uuid,array_replace($proposal,['workspace_execution_available'=>false]),true)['proposal_uuid']===null);
+check(ManualWorkspaceRectificationSession::proposalPreview($uuid,array_replace($proposal,['state'=>'STALE']),true)['proposal_uuid']===null);
+check(ManualWorkspaceRectificationSession::proposalPreview($uuid,['state'=>'PREVIEW_ONLY']+$preview)['proposal_uuid']===null);
+putenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED=0');
+check(ManualWorkspaceRectificationSession::proposalPreview($uuid,$proposal,true)['proposal_uuid']===null);
+rejects(fn()=>ManualWorkspaceRectificationSession::proposalPreview($uuid,array_replace($proposal,['preview'=>null]),true));
+echo "manual rectification session and resumed draft: PASS\n";
+

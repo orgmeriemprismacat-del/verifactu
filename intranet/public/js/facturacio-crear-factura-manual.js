@@ -2339,6 +2339,14 @@
           changes.append(node('p','Matrícula '+id+': '+preview.member_effect.before[id]+' € → '+value+' €'));
         target.append(changes);
       }
+      if(preview.specialist_line_effect){
+        const changes=node('div',null,'manual-subsection');changes.append(node('h5','Imports modificats per línia fiscal'));
+        for(const [index,value] of Object.entries(preview.specialist_line_effect.after||{}))
+          if(value!==preview.specialist_line_effect.before?.[index])
+            changes.append(node('p','Línia '+(Number(index)+1)+': '+preview.specialist_line_effect.before[index]+' € → '+value+' €'));
+        target.append(changes);
+      }
+      if(preview.recovered_proposal)target.append(node('p','S’ha recuperat la proposta fiscal anterior. Revisa les dades abans de confirmar.','manual-note'));
       let delivery=null,emit=null;
       if(preview.mail_previews?.GESTIO&&preview.mail_previews.copy==='resguard.gestio@formacio.prisma.cat'){
         const section=node('section',null,'manual-subsection'),choice=node('select'),sample=node('div',null,'manual-email-preview');
@@ -2360,7 +2368,7 @@
         section.append(label,sample);target.append(section);showMail();
       }
       if(preview.proposal_uuid)
-        action(preview.member_effect?'Confirmar la classificació i els imports':'Confirmar les dades fiscals correctes',async()=>showManualRectificationResult(target,
+        action((preview.member_effect||preview.specialist_line_effect)?'Confirmar la classificació i els imports':'Confirmar les dades fiscals correctes',async()=>showManualRectificationResult(target,
           await callApi('RECTIFICATION_WORKSPACE_APPROVE',{uuid_factura:original,proposal_uuid:preview.proposal_uuid}),original,active));
       else if(preview.execution_command){
         emit=action('Emetre rectificativa',async()=>{
@@ -2374,6 +2382,7 @@
       return;
     }
     if(data.status==='RECTIFICATION_NEEDS_CLASSIFICATION'){
+      if(data.proposal_state)target.append(node('p','La proposta anterior ha caducat o les dades han canviat. Prepara una proposta nova.','manual-note'));
       target.append(node('p','No hi ha una rectificació fiscal aprovada per a aquesta factura. Si es tracta d’un error de destinatari, prepara les dades correctes. Per a imports o altres motius, consulta la classificació fiscal de la factura original.','manual-note'));
     }else if(data.status==='NONE')target.append(node('p','No hi ha cap rectificativa enviada pendent de recuperar.'));
   }

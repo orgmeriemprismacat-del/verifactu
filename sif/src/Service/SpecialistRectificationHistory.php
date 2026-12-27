@@ -237,11 +237,21 @@ final class SpecialistRectificationHistory
     {
         if(!isset($input['specialist_line_scope'])){
             if(isset($input['grouped_uc004_members']))return $payload;
-            $prior=self::rows($db,"SELECT f.IDEMPOTENCY_KEY FROM factura_rectificacio r JOIN factura f
+            $prior=self::rows($db,"SELECT f.IDEMPOTENCY_KEY,r.MOTIU FROM factura_rectificacio r JOIN factura f
                 ON f.UUID_FACTURA=r.UUID_FACTURA_RECTIFICATIVA
-                WHERE r.UUID_FACTURA_RECTIFICADA=? AND r.MOTIU='SPECIALIST_LINE_CORRECTION' LIMIT 200",
+                WHERE r.UUID_FACTURA_RECTIFICADA=? LIMIT 201",
                 [$invoice['UUID_FACTURA']],$locked);
-            foreach($prior as $p)self::need($p['IDEMPOTENCY_KEY']===$payload['idempotency_key']);
+            if($prior===[])return $payload;
+            $record=(new ManualPaymentInvoiceRepository())->findLatestFiscalRecordByUuid($db,$invoice['UUID_FACTURA'],$locked);
+            self::need(is_array($record));
+            $frozen=json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
+            $specialist=SpecialistRecipientRectificationLines::isSpecialist($frozen,$invoice);
+            if($specialist||in_array('SPECIALIST_LINE_CORRECTION',array_column($prior,'MOTIU'),true)){
+                // An earlier unscoped correction is already part of the
+                // immutable history. Only an exact replay or the scoped
+                // state machine may follow it; never recalculate on F1.
+                self::need(in_array($payload['idempotency_key'],array_column($prior,'IDEMPOTENCY_KEY'),true));
+            }
             return $payload;
         }
         $repo=new ManualPaymentInvoiceRepository();

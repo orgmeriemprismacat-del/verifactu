@@ -191,7 +191,16 @@ try {
             }
             JsonResponse::send($result);
         } else {
-            JsonResponse::send($classifier->proposalStatus($fiscalActor, $uuid));
+            $status=$classifier->proposalStatus($fiscalActor,$uuid);
+            if($workspace&&($status['state']??null)==='PROPOSED'&&is_array($status['preview']??null)){
+                $preview=$status['preview']+['classification'=>$status['classification']];
+                $mail=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::rectificationMailPreview($preview,$status['correction']);
+                $preview+=\Prisma\Sif\Service\ManualWorkspaceDraftPdf::rectificationFields($config,$preview);
+                $preview['mail_previews']=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews($mail['billing'],$mail['lines'],$mail['total'],'Factura rectificativa');
+                $status['preview']=$preview;
+                $status['workspace_execution_available']=$workspaceWrite;
+            }
+            JsonResponse::send($status);
         }
         return;
     }

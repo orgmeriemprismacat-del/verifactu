@@ -294,25 +294,24 @@ final class ManualLinkedSettlementReader
     /** Receipt discovery only. A positive correction can be contextual to
      * an existing receipt; it cannot grant an invoice coverage candidate.
      * The historical terminal independently closes and verifies the full DAG. */
-    private function receiptInvoiceMatches(PDO $db,string $f,array $invoiceIds,array $scope,?int $packId,bool $historical):bool
+    private function receiptInvoiceMatches(PDO $db,string $f,array $invoiceIds,array $scope,?int $packId,bool $historical,?array &$corrections):bool
     {
-        if(!in_array($f,$invoiceIds,true))return false;
         $row=self::rows($db,'SELECT TIPUS_FACTURA,TOTAL,ESTAT_FACTURA FROM factura WHERE UUID_FACTURA=?',[$f],1)[0]??null;
         if(!$row)return false;
-        if($row['TIPUS_FACTURA']==='F1')return $this->exactInvoice($db,$f,$scope,$packId);
+        if($row['TIPUS_FACTURA']==='F1')return in_array($f,$invoiceIds,true)&&$this->exactInvoice($db,$f,$scope,$packId);
         if(!$historical||!in_array($row['TIPUS_FACTURA'],['R1','R3','R4'],true)
             ||!in_array($row['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)
             ||\Prisma\Sif\Domain\DecimalAmount::cents($row['TOTAL'])<=0)return false;
-        $origins=self::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=? LIMIT 201',[$f],200);
-        if($origins===[])return false;
-        $root=false;
-        foreach($origins as $origin){
-            $uuid=$origin['UUID_FACTURA_RECTIFICADA'];
-            if(in_array($uuid,$invoiceIds,true)&&$this->exactInvoice($db,$uuid,$scope,$packId))$root=true;
+        // Discover the same immutable DAG as the terminal, including
+        // successive R parents. All original roots must belong to scope.
+        $corrections??=\Prisma\Sif\Service\ManualHistoricalReceiptFamily::rectificationContext($db,$invoiceIds,false);
+        if(!isset($corrections['documents'][$f]))return false;
+        $found=false;
+        foreach($corrections['roots'] as $root=>$children)if(in_array($f,$children,true)){
+            if(!$this->exactInvoice($db,$root,$scope,$packId))return false;
+            $found=true;
         }
-        if(!$root)return false;
-        (new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$f);
-        return true;
+        return $found;
     }
 
     private function receipt(PDO $db,array $request,array $ids,array $invoiceIds,array $scope,?int $packId):?array
@@ -336,13 +335,13 @@ final class ManualLinkedSettlementReader
             ||($request['mode']==='TPV'&&($p['METODE']!=='REDSYS'||$p['DS_ORDER']!==$term))
             ||($request['mode']==='TRANSFER'&&$p['METODE']!=='TRANSFERENCIA'))
             throw new DomainException('Receipt requires reconciliation');
-        $total=Policy::cents($p['IMPORT']);$assigned=0;$byInvoice=[];
+        $total=Policy::cents($p['IMPORT']);$assigned=0;$byInvoice=[];$corrections=null;
         if($request['mode']==='TRANSFER'&&Policy::cents($request['amount'])!==$total)
             throw new DomainException('Declared amount differs from existing receipt');
         $alloc=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT FROM payment_allocation WHERE UUID_PAYMENT=? LIMIT 501',[$uuid],500);
         foreach($alloc as $a){
             $f=self::uuid($a['UUID_FACTURA']);
-            if(!$this->receiptInvoiceMatches($db,$f,$invoiceIds,$scope,$packId,$request['mode']==='EXISTING'))throw new DomainException('Receipt requires reconciliation');
+            if(!$this->receiptInvoiceMatches($db,$f,$invoiceIds,$scope,$packId,$request['mode']==='EXISTING',$corrections))throw new DomainException('Receipt requires reconciliation');
             $amount=Policy::cents($a['IMPORT_ASSIGNAT']);if($amount<=0)throw new DomainException('Receipt requires reconciliation');$assigned+=$amount;
             $byInvoice[$f]=($byInvoice[$f]??0)+$amount;
         }
@@ -361,11 +360,17 @@ final class ManualLinkedSettlementReader
             $attributed+=$amount;
             if($lot['UUID_FACTURA']===null&&$lot['ID_FACTURA_LINIA']===null){$unlinked+=$amount;continue;}
             $f=self::uuid($lot['UUID_FACTURA']);$lineId=(int)$lot['ID_FACTURA_LINIA'];
-            if($lineId<=0||!$this->receiptInvoiceMatches($db,$f,$invoiceIds,$scope,$packId,$request['mode']==='EXISTING'))
+            if($lineId<=0||!$this->receiptInvoiceMatches($db,$f,$invoiceIds,$scope,$packId,$request['mode']==='EXISTING',$corrections))
                 throw new DomainException('Receipt lot has foreign fiscal linkage');
-            $line=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,UUID_FACTURA FROM factura_linia WHERE ID=?',[$lineId],1)[0]??null;
-            if(!$line||$line['UUID_FACTURA']!==$f||!in_array($line['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)
-                ||(string)$line['SOURCE_ID']!==(string)$id)throw new DomainException('Receipt lot has foreign enrollment line');
+            if(isset($corrections['documents'][$f])){
+                $line=\Prisma\Sif\Service\ManualHistoricalRectifiedContext::lines($db,$f,$corrections['documents'][$f]['frozen'],false)[$lineId]??null;
+                if(!$line||$line['id_insc']!==$id||$amount>$line['net_cents'])
+                    throw new DomainException('Receipt lot has foreign rectified enrollment line');
+            }else{
+                $line=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,UUID_FACTURA FROM factura_linia WHERE ID=?',[$lineId],1)[0]??null;
+                if(!$line||$line['UUID_FACTURA']!==$f||!in_array($line['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)
+                    ||(string)$line['SOURCE_ID']!==(string)$id)throw new DomainException('Receipt lot has foreign enrollment line');
+            }
             $fundByInvoice[$f]=($fundByInvoice[$f]??0)+$amount;
         }
         $attribution=self::receiptAttribution($total,$byInvoice,$fundByInvoice,$unlinked,$attributed);

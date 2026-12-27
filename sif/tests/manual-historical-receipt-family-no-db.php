@@ -36,7 +36,15 @@ $effective=[$lots[0],array_replace($lots[1],['UUID_FACTURA'=>$j,'ID_FACTURA_LINI
 $plan=H::plan('95.00',$allocated[$a],$effective);
 check($bind[0]['uuid_factura']===$j&&count($plan['append'])===1&&$plan['append'][0]['uuid_factura']===$j,'partial receipt adds only absent allocation');
 check($lots[1]['UUID_FACTURA']===null,'original lot remains untouched');
-$bad=$allocated;$bad[$a][0]['IMPORT_ASSIGNAT']='49.99';
+$partial=$allocated;$partial[$a][0]['IMPORT_ASSIGNAT']='49.99';
+// An exact, already-linked physical lot may have a missing allocation
+// delta. This does not authorize an extra payment or change its pointer.
+$partialFamily=F::reconcile($payments,$lots,$partial,[1=>'50.00',2=>'45.00'],$lines,$invoices);
+$partialRoute=F::route($a,$partialFamily,$lines);
+check($partialRoute['prior_delta']===[$i=>1,$j=>4500],'missing original cent remains an exact append-only delta');
+reject(fn()=>H::plan('95.00',$partial[$a],$effective));
+check(H::plan('95.00',$partial[$a],$effective,true)['append'][0]['amount_cents']===1,'only explicit extension terminal may append it');
+$bad=$allocated;$bad[$a][0]['IMPORT_ASSIGNAT']='50.01';
 reject(fn()=>F::reconcile($payments,$lots,$bad,[1=>'50.00',2=>'45.00'],$lines,$invoices));
 $intent=['UUID_INTENT'=>$u,'DS_ORDER'=>'000012345678','EXPECTED_AMOUNT'=>'95.00','CURRENCY'=>'EUR','STATUS'=>'VALIDATED'];
 $tpv=[$a=>['IMPORT'=>'95.00','METODE'=>'REDSYS','DS_ORDER'=>$intent['DS_ORDER']]];
