@@ -44,3 +44,30 @@ $x=$g;unset($x['transfers'][u(4)],$x['edges'][1]);reject(fn()=>Graph::originalPa
 $x=$g;$x['edges'][1]['UUID_SOURCE_MOVEMENT']=u(99);reject(fn()=>Graph::originalPaid($x,[101=>'60.00']));
 $x=$g;$x['transfers'][u(4)]['DESTINATION_UUID_FACTURA']=u(21);reject(fn()=>Graph::originalPaid($x,[101=>'60.00']));
 echo "FAC044 prior multi-invoice balances and closed transfer graph: OK\n";
+// A transfer remains paid on the original fiscal document, but only
+// the actual available funds count as the enrollment's WEB baseline.
+Scope::assertBalances($totals,$paid,'target',10000,4000,4000,6000);
+reject(fn()=>Scope::assertBalances($totals,$paid,'target',10000,4000,5000,6000));
+reject(fn()=>Scope::assertBalances($totals,$paid,'target',10000,7000,1000,6000));
+$x=$g;unset($x['transfers'][u(4)],$x['edges'][1]);
+if(Graph::originalPaid($x,[101=>'40.00'])!==[101=>'60.00'])throw new RuntimeException('Net external transfer is not reconciled');
+$x['transfers'][u(5)]=m(5,'INTERNAL_TRANSFER',102,103,'15.00');$x['edges'][]=e(5,3,'15.00');
+if(Graph::originalPaid($x,[101=>'40.00'])!==[101=>'60.00'])throw new RuntimeException('External descendant lost');
+$x['edges'][2]['IMPORT']='21.00';reject(fn()=>Graph::originalPaid($x,[101=>'40.00']));
+if(!Scope::supported(Scope::SCHEMA)||!Scope::supported(Scope::EXTERNAL_SCHEMA)||Scope::supported('UNKNOWN'))throw new RuntimeException('Schema matching');
+echo "FAC044 external transfer and distinct fiscal/net capacities: OK\n";
+// A completed direct return is already a fiscal debit: it reduces the
+// fiscal and monetary baselines once, while an external transfer affects
+// only the monetary baseline.
+$exit=array_replace(m(6,'REFUND_EXIT',101,null,'5.00'),['UUID_PAYMENT'=>u(16),'UUID_FACTURA'=>u(22)]);
+$refund=['UUID_PAYMENT'=>u(16),'IDPAG'=>900,'TIPUS_MOVIMENT'=>'REFUND','ESTAT'=>'CONFIRMED','PAYLOAD_HASH'=>str_repeat('a',64),'IMPORT'=>'5.00'];
+$entry=['movement'=>$exit,'payment'=>$refund,
+    'allocations'=>[['UUID_PAYMENT'=>u(16),'UUID_FACTURA'=>u(22),'IMPORT_ASSIGNAT'=>'5.00','TIPUS_ASSIGNACIO'=>'INVOICE_REFUND']],
+    'receipt_movements'=>[$exit]];
+$x=$g;unset($x['transfers'][u(4)],$x['edges'][1]);$x['refunds'][u(6)]=$entry;$x['edges'][]=e(6,2,'5.00');
+if(Graph::originalPaid($x,[101=>'35.00'])!==[101=>'60.00'])throw new RuntimeException('Return not conserved');
+if(count(Graph::refundPayments($x,900))!==1)throw new RuntimeException('Refund evidence not retained');
+reject(fn()=>Graph::refundPayments($x,901));
+$y=$x;$y['refunds'][u(6)]['allocations'][0]['IMPORT_ASSIGNAT']='4.00';reject(fn()=>Graph::refundPayments($y,900));
+Scope::assertBalances($totals,array_replace($paid,['target'=>500]),'target',10000,3500,4500,5500);
+echo "FAC044 direct settled returns with external transfers: OK\n";

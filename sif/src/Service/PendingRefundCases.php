@@ -36,7 +36,7 @@ final class PendingRefundCases
         'custody_enrollment_assigned' => 'Cobrament en custòdia aplicat a matrícula i factura',
         'gift_buyer_principal_authorized' => 'Retorn al comprador REGAL autoritzat',
         'gift_buyer_principal_partial' => 'Retorn parcial al comprador REGAL acreditat',
-        'gift_buyer_principal_return' => 'Retorn íntegre al comprador REGAL acreditat',
+        'gift_buyer_principal_return' => 'Retorn autoritzat al comprador REGAL acreditat',
         'gift_buyer_excess_return' => 'Retorn de l’excés al comprador REGAL acreditat',
         'custody_gift_assigned' => 'Cobrament en custòdia aplicat a factura REGAL',
         'custody_balance_settled' => 'Saldo de custòdia retornat íntegrament',
@@ -2161,7 +2161,7 @@ final class PendingRefundCases
         $repo=new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator());
         $event=$owner->event($repo->appendCustodyEnrollmentAllocation($this->db,$owner));
         self::requireValid(RedsysCustodyEnrollmentAssignment::verify($this->db,$order,$event));
-        if (($event['account']['prior_scope_schema']??null)===RedsysCustodyEnrollmentPriorScope::SCHEMA) {
+        if (RedsysCustodyEnrollmentPriorScope::supported($event['account']['prior_scope_schema']??null)) {
             RedsysCustodyEnrollmentAssignment::assertPrior($this->db,$event['account'],$event['root_uuid']);
         }
         $needsProjection=$event['account']['web']['paid_cents']===RedsysCustodyEnrollmentAssignment::paidBefore($event['account']);

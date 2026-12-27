@@ -48,14 +48,22 @@ final class RedsysGiftBuyerPrincipalReturn
             &&($e['CURRENCY']??null)==='EUR'&&DecimalAmount::cents($e['FACE_VALUE']??'')===$amount);
     }
 
-    public static function assertFullDifference(array $o,array $r,int $amount):void
+    /** A partial price correction retains the original commercial product,
+     * but not its original redeemable monetary amount. No R-type inference. */
+    public static function difference(array $o,array $r,int $amount):int
     {
         $payer=static fn(array $x):string=>strtoupper((string)preg_replace('/[\s.\-]+/','',trim((string)($x['BILLING_NIF_CIF']??''))));
-        self::need($o['TIPUS_FACTURA']==='F1'&&$o['TIPUS_SERIE']==='A'&&$o['ESTAT_FACTURA']==='RECTIFIED'
+        $returned=-DecimalAmount::cents($r['TOTAL']);
+        self::need($o['TIPUS_FACTURA']==='F1'&&$o['TIPUS_SERIE']==='A'&&in_array($o['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)
             &&str_starts_with($r['TIPUS_FACTURA'],'R')&&$r['TIPUS_SERIE']==='R'&&$r['ESTAT_FACTURA']==='ISSUED'
-            &&$amount>0&&DecimalAmount::cents($o['TOTAL'])===$amount&&DecimalAmount::cents($r['TOTAL'])===-$amount
+            &&$amount>0&&DecimalAmount::cents($o['TOTAL'])===$amount&&$returned>0&&$returned<=$amount
+            &&($returned<$amount||$o['ESTAT_FACTURA']==='RECTIFIED')
             &&$payer($o)!==''&&$payer($o)===$payer($r));
+        return $returned;
     }
+
+    public static function assertFullDifference(array $o,array $r,int $amount):void
+    {self::need(self::difference($o,$r,$amount)===$amount);}
 
     private static function lock(PDO $db,string $order):void
     {
@@ -134,7 +142,7 @@ final class RedsysGiftBuyerPrincipalReturn
         self::need(self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$rect])===[]);
         $header='SELECT UUID_FACTURA,TIPUS_FACTURA,TIPUS_SERIE,ESTAT_FACTURA,TOTAL,BILLING_NIF_CIF,NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? FOR UPDATE';
         $o=self::one($db,$header,[$invoice]);$r=self::one($db,$header,[$rect]);
-        self::assertFullDifference($o,$r,$amount);
+        $returned=self::difference($o,$r,$amount);
         $repo=new InvoiceDocumentSnapshotRepository();
         $of=$repo->loadFrozen($db,$invoice);$rf=$repo->loadFrozen($db,$rect);
         $fr=$of['payload']['relations']??null;
@@ -143,7 +151,7 @@ final class RedsysGiftBuyerPrincipalReturn
         self::need(($fr['SOURCE_TYPE']??null)==='REGAL'&&(string)($fr['SOURCE_ID']??'')===$gift
             &&($fr['RELATION_TYPE']??null)==='ORIGIN'&&($fr['IDPAG']??null)===null
             &&DecimalAmount::cents($of['payload']['totals']['total']??'')===$amount
-            &&DecimalAmount::cents($rf['payload']['totals']['total']??'')===-$amount
+            &&DecimalAmount::cents($rf['payload']['totals']['total']??'')===-$returned
             &&CourseReceiptOwnershipJournal::sha($of['record']['hash']??null)&&CourseReceiptOwnershipJournal::sha($rf['record']['hash']??null));
         // A rectification must already be classified and issued by its own
         // native fiscal service. No arbitrary document chosen by the signer.
@@ -166,13 +174,18 @@ final class RedsysGiftBuyerPrincipalReturn
             'invoice_uuid'=>$invoice,'rectification_invoice_uuid'=>$rect,'entitlement_uuid'=>$ent['UUID_ENTITLEMENT'],
             'uuid_operation'=>$op['UUID_OPERATION'],'entitlement_status'=>$ent['STATUS'],'payment_date'=>$cash['DATA_MOVIMENT'],
             'document_hashes'=>[$of['record']['hash'],$rf['record']['hash']]]+$audit;
+        if($returned<$amount){
+            $facts['schema']=RedsysGiftPrincipalAccount::RESIDUAL_CONTEXT;
+            $facts['authorized_cents']=$returned;
+            $facts['redeemable_cents']=$amount-$returned;
+        }
         return ['facts'=>$facts,'fingerprint'=>TransitionalCourseChangeEventBinding::digest($facts),
             'display'=>['reference'=>'REGAL-'.$gift,'student'=>(string)($of['payload']['billing']['name']??'Comprador REGAL'),
                 'dni'=>(string)($of['payload']['billing']['nif']??''),'course'=>'Regal','course_code'=>'REGAL',
                 'origin'=>'Retorn de regal','enrollment_ids'=>[],'specialist_role'=>'REGAL','unallocated_receipt'=>true,
                 'gift_buyer_principal_account'=>true,'fiscal_status'=>'RECTIFIED',
                 'invoices'=>[['number'=>$o['NUM_VISIBLE'],'type'=>$o['TIPUS_FACTURA'],'related'=>null,'cents'=>$amount],
-                    ['number'=>$r['NUM_VISIBLE'],'type'=>$r['TIPUS_FACTURA'],'related'=>$o['NUM_VISIBLE'],'cents'=>-$amount]],
+                    ['number'=>$r['NUM_VISIBLE'],'type'=>$r['TIPUS_FACTURA'],'related'=>$o['NUM_VISIBLE'],'cents'=>-$returned]],
                 'charges'=>[['reference'=>$order,'owner'=>'Comprador REGAL','method'=>'REDSYS','cents'=>$amount,'date'=>$cash['DATA_MOVIMENT']]]]];
     }
 
@@ -194,9 +207,9 @@ final class RedsysGiftBuyerPrincipalReturn
         $c=self::context($db,$web,$order);$f=$c['facts'];
         $signed=RedsysReceiptDisposition::published($order,$c['fingerprint'],'gift-principal');
         if($signed===null)return ['status'=>'WAITING_DISPOSITION'];
-        if($signed['decision']==='ACCOUNTED_GIFT_PRINCIPAL_AUTHORIZE')
+        if(in_array($signed['decision'],['ACCOUNTED_GIFT_PRINCIPAL_AUTHORIZE','ACCOUNTED_GIFT_RESIDUAL_AUTHORIZE'],true))
             return RedsysGiftPrincipalAccount::authorize($db,$c,$signed,$roster,$apply);
-        self::need($signed['decision']==='ACCOUNTED_GIFT_PRINCIPAL_RETURN'
+        self::need(!RedsysGiftPrincipalAccount::isResidual($f)&&$signed['decision']==='ACCOUNTED_GIFT_PRINCIPAL_RETURN'
             &&$signed['return_cents']===$f['amount_cents']&&$signed['return_provider_ref']!==$order
             &&strcmp($signed['return_date'],$f['payment_date'])>=0);
         foreach(['uuid_payment','receipt_sha256','assignment_sha256','amount_cents','invoice_uuid','rectification_invoice_uuid',
@@ -287,3 +300,4 @@ final class RedsysGiftBuyerPrincipalReturn
         } catch(\Throwable) {return 'REVIEW';}
     }
 }
+

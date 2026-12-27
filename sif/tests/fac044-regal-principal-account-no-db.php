@@ -33,3 +33,21 @@ $auth=['context'=>['payment_date'=>'2025-01-01 09:00:00'],'reserved_at'=>'2025-0
 A::assertSettlementDate($auth,'2025-01-01 10:00:00');reject(fn()=>A::assertSettlementDate($auth,'2025-01-01 09:59:59'));
 reject(fn()=>T::assertUnused(['STATUS'=>'REFUND_RESERVED','RESERVED_AT'=>'2025-01-01 09:00:00','CONSUMED_AT'=>null,'CONSUMED_UUID_OPERATION'=>null,'CANCELLED_AT'=>null,'CURRENCY'=>'EUR','FACE_VALUE'=>'72.00'],7200));
 echo "PASS REGAL preauthorization, cumulative settlement, dual authority, time and exclusive right\n";
+$residual=array_replace($bank,['decision'=>'ACCOUNTED_GIFT_RESIDUAL_AUTHORIZE','authorized_cents'=>2400,
+    'redeemable_cents'=>4800,'preserve_original_gift_scope'=>true,'cancel_unused_entitlement'=>false]);
+$rc=$residual+['no_refund_due'=>false];
+check(D::validateFacts($residual,$rc)['redeemable_cents']===4800);
+foreach(['authorized_cents'=>7200,'redeemable_cents'=>4801,'preserve_original_gift_scope'=>false,'cancel_unused_entitlement'=>true] as $k=>$v)
+    reject(fn()=>D::validateFacts(array_replace($residual,[$k=>$v]),array_replace($rc,[$k=>$v])));
+$partial=array_replace($residual,['decision'=>'ACCOUNTED_GIFT_RESIDUAL_PART_RETURN','authorization_sha256'=>str_repeat('c',64),
+    'previous_confirmed_cents'=>1000,'return_cents'=>1400,'return_date'=>'2025-01-02 10:00:00','return_provider_ref'=>'RETURN-3','original_payer_returned'=>true]);
+check(D::validateFacts($partial,$partial+['no_refund_due'=>false])['return_cents']===1400);
+reject(fn()=>D::validateFacts(array_replace($partial,['return_cents'=>1401]),array_replace($partial,['return_cents'=>1401,'no_refund_due'=>false])));
+$f=['schema'=>A::RESIDUAL_CONTEXT,'amount_cents'=>7200,'authorized_cents'=>2400,'redeemable_cents'=>4800];
+check(A::authorized($f)===2400);
+reject(fn()=>A::authorized(array_replace($f,['redeemable_cents'=>4799])));
+$o=['TIPUS_FACTURA'=>'F1','TIPUS_SERIE'=>'A','ESTAT_FACTURA'=>'ISSUED','TOTAL'=>'72.00','BILLING_NIF_CIF'=>'TEST'];
+$r=['TIPUS_FACTURA'=>'R1','TIPUS_SERIE'=>'R','ESTAT_FACTURA'=>'ISSUED','TOTAL'=>'-24.00','BILLING_NIF_CIF'=>'TEST'];
+check(T::difference($o,$r,7200)===2400);
+reject(fn()=>T::difference($o,array_replace($r,['BILLING_NIF_CIF'=>'OTHER']),7200));
+echo "PASS REGAL residual: preserved scope, partial R, signed installments and capped residual\n";

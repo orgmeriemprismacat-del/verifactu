@@ -177,7 +177,7 @@ final class GiftRedemptionTrustedContextResolver
                 'document_verification_key' => GiftRedemptionDocumentIdentity::verificationKey($identity),
                 'product_code' => $productCode,
                 'product_edition' => $year . '/' . $month,
-                'gross_amount' => $faceValue,
+                'gross_amount' => \Prisma\Sif\Domain\DecimalAmount::format(RedsysGiftPrincipalAccount::redeemableCents($sifDb,$entitlement)),
                 'currency' => $currency,
                 'price_rule_version' => self::PRICE_RULE_VERSION,
                 'tax_snapshot' => [
@@ -233,6 +233,7 @@ final class GiftRedemptionTrustedContextResolver
         ) {
             throw SifException::conflict('Gift purchase contract does not match');
         }
+        RedsysGiftPrincipalAccount::redeemableCents($sifDb,$entitlement);
         $enrollment = ['CURS' => $course, 'ANY' => $year, 'MES' => $month];
         $hours = $this->legacyCourseHours($legacyDb, $enrollment);
         $this->assertGiftTarget(
@@ -459,3 +460,4 @@ final class GiftRedemptionTrustedContextResolver
         return is_array($row) ? $row : null;
     }
 }
+

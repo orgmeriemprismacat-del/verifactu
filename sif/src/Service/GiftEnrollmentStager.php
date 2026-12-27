@@ -121,7 +121,7 @@ final class GiftEnrollmentStager
         }
 
         $legacyGiftAmount = $this->cents((string) $legacyGift['IMPORT']);
-        if ($legacyGiftAmount <= 0 || $legacyGiftAmount !== $price['gross_cents']) {
+        if ($legacyGiftAmount <= 0 || $price['gross_cents']>$legacyGiftAmount) {
             throw SifException::conflict(
                 'Trusted course value does not match the legacy gift value.'
             );
@@ -161,6 +161,8 @@ final class GiftEnrollmentStager
                 );
             }
 
+            if(RedsysGiftPrincipalAccount::redeemableCents($sifDb,$entitlement)!==$price['gross_cents'])
+                throw SifException::conflict('Trusted gift value differs from the settled redeemable balance.');
             $this->assertImmutableGiftPurchaseSnapshot($entitlement, $legacyGift);
 
             $entitlementStatus = strtoupper((string) ($entitlement['STATUS'] ?? ''));
@@ -677,3 +679,4 @@ final class GiftEnrollmentStager
         $statement->execute($parameters);
     }
 }
+

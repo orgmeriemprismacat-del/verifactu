@@ -11,11 +11,16 @@ use Prisma\Sif\Domain\UuidGenerator;
 
 /** FAC044 attribution to one frozen existing F1 in a dedicated multi-F1
  * enrollment. Earlier invoices must be fully paid; existing transfers must
- * form a closed native provenance graph returning the entire prior balance
- * to its original enrollment. No new fiscal allocation on older documents. */
+ * form an exact native provenance graph. Fiscal balances and available funds
+ * are independently conserved across external transfers and direct returns.
+ * No new fiscal allocation on older documents. */
 final class RedsysCustodyEnrollmentPriorScope
 {
     public const SCHEMA='FAC044_CUSTODY_PRIOR_MULTI_F1_V1';
+    public const EXTERNAL_SCHEMA='FAC044_CUSTODY_PRIOR_MULTI_F1_EXTERNAL_V2';
+
+    public static function supported(mixed $schema):bool
+    {return in_array($schema,[self::SCHEMA,self::EXTERNAL_SCHEMA],true);}
     private static function need(bool $ok):void
     {if(!$ok)throw new \DomainException('FAC044 custody invoice/transfer scope requires reconciliation');}
     private static function rows(PDO $db,string $sql,array $args=[]):array
@@ -43,10 +48,12 @@ final class RedsysCustodyEnrollmentPriorScope
             AND (ID_INSC_ORIGEN=? OR ID_INSC_DESTI=?) LIMIT 1 FOR UPDATE",[$s['id'],$s['id']])!==[];
     }
 
-    public static function assertBalances(array $totals,array $paid,string $target,int $contract,int $baseline,int $receipt):void
+    public static function assertBalances(array $totals,array $paid,string $target,int $contract,int $baseline,int $receipt,?int $fiscalBalance=null):void
     {
         self::need($contract>0&&$baseline>0&&$receipt>0&&$receipt<=$contract-$baseline
             &&isset($totals[$target])&&array_diff_key($totals,$paid)===[]&&array_diff_key($paid,$totals)===[]);
+        $fiscalBalance??=$baseline;
+        self::need($fiscalBalance>=$baseline&&$fiscalBalance<=$contract);
         $sum=0;$settled=0;
         foreach($totals as $id=>$n){
             $p=$paid[$id];
@@ -54,7 +61,7 @@ final class RedsysCustodyEnrollmentPriorScope
                 &&($id===$target?$receipt<=$n-$p:$p===$n));
             $sum+=$n;$settled+=$p;
         }
-        self::need($sum===$contract&&$settled===$baseline);
+        self::need($sum===$contract&&$settled===$fiscalBalance);
     }
 
     /** Read the exact scope under the existing CURS/FLOW/WEB/receipt locks.
@@ -107,30 +114,54 @@ final class RedsysCustodyEnrollmentPriorScope
         $moves=self::rows($db,'SELECT * FROM enrollment_fund_movement WHERE (ID_INSC_DESTI=? OR ID_INSC_ORIGEN=?)
             AND MOVEMENT_TYPE<>\'REVERSAL\' AND UUID_MOVEMENT<>? ORDER BY UUID_MOVEMENT LIMIT 501 FOR UPDATE',[$id,$id,$newRoot??'']);
         self::need(count($moves)<=500);
-        $roots=[];$groups=[];$hasTransfer=false;
+        $roots=[];$groups=[];$hasTransfer=false;$hasReturn=false;
         foreach($moves as $m){
             if($m['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'){$hasTransfer=true;continue;}
+            if($m['MOVEMENT_TYPE']==='REFUND_EXIT'){$hasReturn=true;continue;}
             $root=$m['UUID_MOVEMENT'];$p=$m['UUID_PAYMENT'];$uuid=$m['UUID_FACTURA'];
             self::need($m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'&&CourseReceiptOwnershipJournal::uuid($root)
                 &&CourseReceiptOwnershipJournal::uuid($p)&&$p!==$payment&&isset($lineMap[$uuid])&&(int)$m['ID_FACTURA_LINIA']===$lineMap[$uuid]
                 &&(int)$m['ID_INSC_DESTI']===$id&&$m['ID_INSC_ORIGEN']===null&&$m['UUID_CREDIT']===null
                 &&$m['SOURCE_UUID_FACTURA']===null&&$m['DESTINATION_UUID_FACTURA']===null&&$m['REVERSES_UUID_MOVEMENT']===null
                 &&$m['CURRENCY']==='EUR'&&!isset($roots[$root]));
-            $n=DecimalAmount::cents($m['IMPORT']);self::need($n>0&&$n<=$baseline-array_sum($paid));
+            $n=DecimalAmount::cents($m['IMPORT']);self::need($n>0&&$n<=999999999999-array_sum($paid));
             self::need(self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$root])===[]);
             self::need(!LateDiscountFamilyReservedLotFence::isReserved($db,$root));
             $roots[$root]=$m;$groups[$p][$root]=$m;$paid[$uuid]+=$n;
         }
-        self::assertBalances($totals,$paid,$target,$s['contract_cents'],$baseline,$s['amount_cents']);
-        // Closed native graph: all prior direct receipts remain economically
-        // in this enrollment. No mixed incoming foreign funds, credits,
-        // external returns or unscoped outgoing value is inferred as coverage.
+        // A transfer affects the enrollment's available balance, not the
+        // paid balance of a fiscal document. A direct, fully settled refund
+        // affects both. Verify the entire native graph, including descendants
+        // outside the IDPAG, BEFORE calculating new fiscal capacity.
         $graph=ManualHistoricalConsumptionGraph::observe($db,$moves,[$id],true)['graph'];
+        $refunds=[];$schema=self::SCHEMA;
         if($graph!==null){
-            self::need($hasTransfer&&($graph['refunds']??[])===[]&&array_keys($graph['roots'])===array_keys($roots));
+            self::need(($hasTransfer||$hasReturn)&&array_keys($graph['roots'])===array_keys($roots));
             ManualHistoricalConsumptionGraph::originalPaid($graph,[$id=>DecimalAmount::format($baseline)]);
-        }else self::need(!$hasTransfer);
+            $refunds=ManualHistoricalConsumptionGraph::refundPayments($graph,$idpag);
+            foreach($refunds as $p=>$e){
+                self::need(!isset($groups[$p])&&$p!==$payment);
+                foreach($e['allocations'] as $a){
+                    $uuid=$a['UUID_FACTURA'];$n=DecimalAmount::cents($a['IMPORT_ASSIGNAT']);
+                    self::need(isset($paid[$uuid])&&$n>0&&$n<=$paid[$uuid]);
+                    $paid[$uuid]-=$n;
+                }
+            }
+            if($refunds!==[]||array_sum($paid)!==$baseline)$schema=self::EXTERNAL_SCHEMA;
+        }else self::need(!$hasTransfer&&!$hasReturn);
+        self::assertBalances($totals,$paid,$target,$s['contract_cents'],$baseline,$s['amount_cents'],
+            $schema===self::EXTERNAL_SCHEMA?array_sum($paid):null);
         $paymentProof=[];$assigned=[];
+        foreach($refunds as $p=>$e){
+            // refundPayments() has verified the full receipt, its allocations
+            // and every exit. The historical writer is NOT called again.
+            foreach($e['allocations'] as $a){
+                $uuid=$a['UUID_FACTURA'];
+                self::need(!isset($assigned[$uuid][$p]));
+                $assigned[$uuid][$p]=DecimalAmount::cents($a['IMPORT_ASSIGNAT']);
+            }
+            $paymentProof[$p]=['receipt'=>$e['payment'],'allocations'=>$e['allocations']];
+        }
         foreach($groups as $p=>$group){
             $r=self::one($db,'SELECT UUID_PAYMENT,IDPAG,TIPUS_MOVIMENT,ESTAT,IMPORT,PAYLOAD_HASH FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$p]);
             self::need(($r['IDPAG']===null||(int)$r['IDPAG']===$idpag)&&$r['TIPUS_MOVIMENT']==='CHARGE'&&$r['ESTAT']==='CONFIRMED'
@@ -168,7 +199,7 @@ final class RedsysCustodyEnrollmentPriorScope
         }
         $balance=DecimalAmount::cents((new EnrollmentFundMovementRepository(new UuidGenerator()))->availableAmountForInscription($db,$id,true));
         self::need($balance===$baseline+($newRoot!==null?$s['amount_cents']:0));
-        return ['schema'=>self::SCHEMA,'line_id'=>$lineMap[$target],'invoice_hash'=>$docs[$target]['hash'],
+        return ['schema'=>$schema,'line_id'=>$lineMap[$target],'invoice_hash'=>$docs[$target]['hash'],
             'prior_sha256'=>TransitionalCourseChangeEventBinding::digest(['documents'=>$docs,'roots'=>$roots,'payments'=>$paymentProof,'transfer_graph'=>$graph])];
     }
 }
