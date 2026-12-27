@@ -98,8 +98,8 @@ $(function() {
         $('#uc069-billing-document').val('');
         uc004EntityId = parseInt($(this).val(), 10) || 0;
         invalidateUc004Preview();
-        loadUc004FiscalProfile();
         loadUc004Contact();
+        loadUc004FiscalProfile();
     });
 
     $('#dni').on('keydown', function(event) { if (event.key === 'Enter') { event.preventDefault(); $('#cercar-alumne').trigger('click'); } });
@@ -232,7 +232,8 @@ $(function() {
     });
     $('#continue-pas-3').on('click', function() {
         if (!tePermisEdicio || uc004Step !== 2 || !uc004ProfileReady || uc004ContactBusy
-            || uc004ContactDirty || uc004ContactPending || uc004EntityId <= 0) return;
+            || uc004ContactPending || uc004EntityId <= 0) return;
+        if (!uc004ValidateInvoiceContact()) return;
         const recipient = uc069RecipientFields();
         if (!/^[A-Z]{2}$/.test(recipient.billing_country) || !recipient.billing_id_type
             || (recipient.billing_country === 'ES' && uc069DeclaredProvince().length < 2)) {
@@ -262,10 +263,12 @@ $(function() {
             return;
         }
 
-        if (uc004ContactDirty || uc004ContactPending || uc004ContactBusy) {
-            showUc004Error('Completa o descarta l’edició del responsable abans d’emetre.');
+        if (uc004ContactPending || uc004ContactBusy) {
+            showUc004Error('Acaba de conciliar el desament del responsable abans d’emetre.');
             return;
         }
+        if (!uc004ValidateInvoiceContact()) return;
+        const signedRecipient = uc004SignedRecipientFields();
         var observations = $('#observacions').val().trim();
         var additionalDetail = $('#uc004-additional-detail').val().trim();
         var province = uc069DeclaredProvince();
@@ -278,7 +281,7 @@ $(function() {
             || additionalDetail !== uc004PreviewAdditionalDetail
             || province !== uc004PreviewProvince
             || electronicFlag !== uc004PreviewElectronicFlag
-            || JSON.stringify(uc069RecipientFields()) !== uc004PreviewRecipient
+            || JSON.stringify(signedRecipient) !== uc004PreviewRecipient
         ) {
             refreshUc004Preview(true);
             return;
@@ -308,7 +311,7 @@ $(function() {
             e_fact: electronicFlag,
             observations: observations,
             additional_detail: additionalDetail
-        }, uc069RecipientFields(), province === '' ? {} : { billing_province: province })).done(function(response) {
+        }, signedRecipient, province === '' ? {} : { billing_province: province })).done(function(response) {
             if (!response || response.ok !== true) {
                 showUc004Error(
                     response && response.error
@@ -318,7 +321,7 @@ $(function() {
                 return;
             }
 
-            if (response.contract_version !== 'UC004-V5' || response.e_fact !== electronicFlag || response.emesa_abans_cobrament !== 1) {
+            if (response.contract_version !== uc004ContractVersion(signedRecipient) || !uc004ContactMatches(response, signedRecipient) || response.e_fact !== electronicFlag || response.emesa_abans_cobrament !== 1) {
                 invalidateUc004Preview();
                 showUc004Error('Resposta d’emissió no conciliada. Revisa la factura existent abans de reintentar.');
                 return;
@@ -395,6 +398,9 @@ function setupUc004Workspace() {
         uc004ContactDirty=JSON.stringify(uc004ContactValues())!==JSON.stringify(uc004ContactOriginal);
         invalidateUc004Preview();
         updateUc004ContactControls();
+        $('#uc004-contact-status').text(uc004ContactDirty
+            ? 'Els canvis només s’aplicaran a aquesta factura, tret que els desis a l’entitat.'
+            : (uc004ContactRevision ? 'Contacte de la fitxa. Pots modificar-lo només per aquesta factura.' : 'Contacte de la fitxa. Desament permanent no disponible.'));
         if (!uc004ContactDirty) refreshUc004Preview(false);
     });
     panel.on('click','#uc004-contact-save',saveUc004Contact);
@@ -412,21 +418,43 @@ function uc004ContactValues(){
     for (const key of ['name','surname','email']) out[key]=String($('#uc004-contact-'+key).val()||'').trim();
     return out;
 }
+function uc004ValidateInvoiceContact() {
+    if (!uc004ContactDirty) return true;
+    const values=uc004ContactValues();
+    const email=document.getElementById('uc004-contact-email');
+    if (!values.email || !email.checkValidity() || Object.values(values).some(value => new TextEncoder().encode(value).length > 150 || /[\x00-\x1f\x7f<>]/.test(value))) {
+        showUc004Error('Indica un correu electrònic vàlid i revisa el nom del responsable.');
+        return false;
+    }
+    return true;
+}
+function uc004SignedRecipientFields() {
+    const fields=uc069RecipientFields();
+    if (uc004ContactDirty) fields.responsible_contact=uc004ContactValues();
+    return fields;
+}
+function uc004ContractVersion(fields) { return fields.responsible_contact ? 'UC004-V6' : 'UC004-V5'; }
+function uc004ContactMatches(response, fields) {
+    if (!fields.responsible_contact) return true;
+    const contact=(response.billing||{}).responsible||{};
+    return ['name','surname','email'].every(key => contact[key]===fields.responsible_contact[key])
+        && (response.billing||{}).email===fields.responsible_contact.email;
+}
 function updateUc004ContactControls(){
-    const available=uc004ContactRevision!=='' && uc004ContactEntity===uc004EntityId;
+    const available=uc004ContactOriginal!==null && uc004ContactEntity===uc004EntityId;
     $('#uc004-contact-panel input').prop('disabled',!available || uc004ContactBusy || !!uc004ContactPending);
-    $('#uc004-contact-save').prop('disabled',!available || uc004ContactBusy || (!uc004ContactDirty && !uc004ContactPending))
+    $('#uc004-contact-save').prop('disabled',!available || !uc004ContactRevision || uc004ContactBusy || (!uc004ContactDirty && !uc004ContactPending))
         .text(uc004ContactPending?'Reintenta la mateixa comanda':'Desa el responsable a l’entitat');
     $('#uc004-contact-recover').prop('disabled',!uc004ContactPending || uc004ContactBusy);
     $('#uc004-contact-discard').prop('disabled',!available || !uc004ContactDirty || uc004ContactBusy || !!uc004ContactPending);
-    $('#continue-pas-3').prop('disabled',!tePermisEdicio || !uc004ProfileReady || uc004ContactBusy || uc004ContactDirty || !!uc004ContactPending);
+    $('#continue-pas-3').prop('disabled',!tePermisEdicio || !uc004ProfileReady || !available || uc004ContactBusy || !!uc004ContactPending);
 }
 function applyUc004Contact(response){
-    if(response.entity_id!==uc004EntityId || !/^[a-f0-9]{64}$/.test(String(response.revision||''))) throw new Error('Revisió de l’entitat no vàlida');
+    if(response.entity_id!==uc004EntityId || (response.revision!=='' && !/^[a-f0-9]{64}$/.test(String(response.revision||'')))) throw new Error('Revisió de l’entitat no vàlida');
     const contact=response.contact||{};
     uc004ContactEntity=response.entity_id;
     uc004ContactRevision=response.revision;
-    uc004ContactOriginal={name:String(contact.name||''),surname:String(contact.surname||''),email:String(contact.email||'')};
+    uc004ContactOriginal={name:String(contact.name||'').trim(),surname:String(contact.surname||'').trim(),email:String(contact.email||'').trim()};
     for (const key of ['name','surname','email']) $('#uc004-contact-'+key).val(uc004ContactOriginal[key]);
     uc004ContactDirty=false;
     updateUc004ContactControls();
@@ -449,6 +477,10 @@ function loadUc004FiscalProfile() {
             return;
         }
         const b = response.billing;
+        if (!uc004ContactRevision && response.contact) {
+            applyUc004Contact({entity_id:entity,revision:'',contact:response.contact});
+            $('#uc004-contact-status').text('Pots modificar el contacte només per aquesta factura. El desament permanent requereix permís de manteniment.');
+        }
         $('#uc004-entity-address').text([b.name, b.nif, b.address, [b.cp,b.city].filter(Boolean).join(' ')].filter(Boolean).join(' · '));
         $('#uc069-billing-province').val(b.province || '');
         $('#uc069-billing-country').val(b.country || '');
@@ -458,7 +490,7 @@ function loadUc004FiscalProfile() {
             ? 'Proposta a partir del codi postal de l’entitat. Comprova que el país i la província corresponen al domicili fiscal.'
             : b.source === 'ENTITY' ? 'Dades de la fitxa fiscal. Revisa-les abans de continuar.'
             : 'No hi ha dades fiscals completes disponibles. Indica les dades del domicili fiscal abans de continuar.');
-        uc004ProfileReady = true;
+        uc004ProfileReady = uc004ContactOriginal !== null;
         $('#uc004-fiscal-fields input, #uc004-fiscal-fields select').prop('disabled', false);
         updateUc004ContactControls();
     }).fail(function() {
@@ -477,17 +509,17 @@ function loadUc004Contact(){
         try{
             if(response.ok!==true||response.status!=='CONTACT_DETAIL')throw new Error('Resposta no vàlida');
             applyUc004Contact(response);
-            $('#uc004-contact-status').text('Els canvis desats s’aplicaran també a futures factures.');
+            $('#uc004-contact-status').text('Pots modificar el contacte només per aquesta factura o desar-lo a la fitxa per a futures factures.');
         }catch(error){$('#uc004-contact-status').text(error.message);}
     }).fail(function(jqXHR){
         if(generation!==uc004ContactGeneration)return;
         $('#uc004-contact-status').text(jqXHR.status===403||jqXHR.status===503
-            ? 'Edició no disponible. Cal el permís i la configuració de manteniment d’entitats de Factura manual.'
+            ? 'El desament permanent no està disponible. Pots editar el contacte només per aquesta factura.'
             : String(jqXHR.responseJSON?.error||'No s’ha pogut carregar la fitxa. Revisa el responsable abans d’emetre.'));
     }).always(function(){
         if(generation!==uc004ContactGeneration)return;
         uc004ContactBusy=false; updateUc004ContactControls();
-        if(!uc004ContactRevision && uc004Preview) renderUc004Preview(uc004Preview);
+        if (uc004ContactOriginal !== null && uc004ProfileReady) updateUc004ContactControls();
     });
 }
 function recoverUc004Contact(){
@@ -751,7 +783,7 @@ function refreshUc004Preview(requireReviewAgain) {
     if (uc004Step !== 3) { invalidateUc004Preview(); return; }
     idsInsc = selectedInscriptionIds();
 
-    if (idsInsc.length === 0 || uc004EntityId <= 0 || uc004ContactDirty || uc004ContactPending) {
+    if (idsInsc.length === 0 || uc004EntityId <= 0 || uc004ContactPending || uc004ContactBusy) {
         invalidateUc004Preview();
         return;
     }
@@ -761,7 +793,8 @@ function refreshUc004Preview(requireReviewAgain) {
     var requestIds = idsInsc.slice();
     var requestEntityId = uc004EntityId;
     var requestProvince = uc069DeclaredProvince();
-    var requestRecipient = uc069RecipientFields();
+    if (!uc004ValidateInvoiceContact()) return;
+    var requestRecipient = uc004SignedRecipientFields();
     var requestElectronicFlag = uc004ElectronicFlag();
 
     // A new preview invalidates any prior operator acceptance immediately.
@@ -785,7 +818,7 @@ function refreshUc004Preview(requireReviewAgain) {
             || requestEntityId !== uc004EntityId
             || requestProvince !== uc069DeclaredProvince()
             || requestElectronicFlag !== uc004ElectronicFlag()
-            || JSON.stringify(requestRecipient) !== JSON.stringify(uc069RecipientFields())
+            || JSON.stringify(requestRecipient) !== JSON.stringify(uc004SignedRecipientFields())
             || observations !== $('#observacions').val().trim()
             || additionalDetail !== $('#uc004-additional-detail').val().trim()
             || JSON.stringify(requestIds) !== JSON.stringify(selectedInscriptionIds())) {
@@ -808,7 +841,9 @@ function refreshUc004Preview(requireReviewAgain) {
         var returnedEntityId = Number((response.billing || {}).entity_id || 0);
         if (JSON.stringify(returnedIds) !== JSON.stringify(requestIds)
             || returnedEntityId !== requestEntityId
-            || response.contract_version !== 'UC004-V5'
+            || response.contract_version !== uc004ContractVersion(requestRecipient)
+            || !uc004ContactMatches(response, requestRecipient)
+            || (requestRecipient.responsible_contact && (response.context || {}).responsible_contact_source !== 'OPERATOR_DECLARED')
             || response.emesa_abans_cobrament !== 1
             || response.e_fact !== requestElectronicFlag
             || String((response.billing || {}).country || '') !== requestRecipient.billing_country
@@ -865,7 +900,7 @@ function refreshUc004Preview(requireReviewAgain) {
             return; // Ignore a failure from an already superseded preview.
         }
         invalidateUc004Preview();
-        $('#uc004-preview-status').text('No s’ha pogut preparar la factura. Torna a provar-ho.');
+        $('#uc004-preview-status').text('No s’ha pogut preparar la factura. Prem Previsualitza per reintentar sense perdre les dades.');
         $('#continue-pas-4').prop('disabled', false);
 
         if (jqXHR.status === 401 || jqXHR.status === 403) {
@@ -895,10 +930,6 @@ function renderUc004Preview(response) {
     setUc004FieldValue('#uc004-participant-detail', context.participant_detail || '');
     setUc004FieldValue('#preu', totals.total ? String(totals.total) + ' €' : '');
 
-    if (!uc004ContactRevision && !uc004ContactBusy && !uc004ContactPending) {
-        const responsible = billing.responsible || {};
-        for (const key of ['name','surname','email']) $('#uc004-contact-'+key).val(responsible[key] || '');
-    }
     var wrapper = $('#uc004-sif-preview-info');
     if (wrapper.length === 0) {
         wrapper = $('<div>')
@@ -925,7 +956,8 @@ function renderUc004Preview(response) {
         $('<h4>').text('Dades de la factura'),
         $('<div>').text('Factura electrònica: ' + (response.e_fact === 1 ? 'Sí' : 'No')),
         $('<div>').text('Inscripcions: ' + String((response.selection || {}).count || idsInsc.length) + ' · Línies: ' + String(lines.length)),
-        $('<div>').text('Contacte de lliurament (no és el receptor): ' + String(billing.email || 'No indicat')),
+        $('<div>').text('Contacte de lliurament (no és el receptor): ' + String(billing.email || 'No indicat')
+            + (context.responsible_contact_source === 'OPERATOR_DECLARED' ? ' · Només per aquesta factura' : '')),
         $('<div>').text('Règim IVA: ' + String(totals.iva_regim || '') + (totals.exemption_reason ? ' · Exempció: ' + String(totals.exemption_reason) : ''))
     ));
     wrapper.append(identity);

@@ -56,6 +56,11 @@ final class SifUc004IssueCommand
             if (!defined($capability) || constant($capability) !== 5) throw new RuntimeException('UC004 grouped signer unavailable',503);
             $context['additional_detail'] = $validated['additional_detail'];
         }
+        if (array_key_exists('responsible_contact', $validated)) {
+            $capability = SifInternalApiClient::class . '::UC004_CONTACT_CONTEXT_VERSION';
+            if (!defined($capability) || constant($capability) !== 6) throw new RuntimeException('UC004 contact signer unavailable',503);
+            $context['responsible_contact'] = $validated['responsible_contact'];
+        }
         if ($validated['action'] === 'preview') {
             return $client->previewInvoiceBeforePayment(
                 $actor['actor_id'], $actor['roles'],

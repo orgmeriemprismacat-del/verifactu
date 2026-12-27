@@ -24,7 +24,7 @@ final class InvoiceBeforePaymentHttpInputValidator
     public static function normalize(array $payload): array
     {
         $version = $payload['contract_version'] ?? null;
-        if (!is_string($version) || !in_array(trim($version), ['UC004-V1', 'UC004-V2', 'UC004-V3', 'UC004-V4', 'UC004-V5'], true)) {
+        if (!is_string($version) || !in_array(trim($version), ['UC004-V1', 'UC004-V2', 'UC004-V3', 'UC004-V4', 'UC004-V5', 'UC004-V6'], true)) {
             throw SifException::validation('Unsupported invoice-before-payment contract version');
         }
 
@@ -51,7 +51,7 @@ final class InvoiceBeforePaymentHttpInputValidator
         $context = [];
         // Version the signed extension: an older SIF must reject V3 instead
         // of silently discarding the operator's electronic-invoice marker.
-        if (in_array($version, ['UC004-V3','UC004-V4','UC004-V5'], true)) {
+        if (in_array($version, ['UC004-V3','UC004-V4','UC004-V5','UC004-V6'], true)) {
             if (!array_key_exists('e_fact', $payload)) {
                 throw SifException::validation('UC004-V3 requires e_fact');
             }
@@ -115,7 +115,7 @@ final class InvoiceBeforePaymentHttpInputValidator
             throw SifException::validation('UC069 explicit fiscal country is required');
         }
 
-        if (in_array($version, ['UC004-V4','UC004-V5'], true)) {
+        if (in_array($version, ['UC004-V4','UC004-V5','UC004-V6'], true)) {
             if (($payload['mail_review'] ?? null) !== true) throw SifException::validation('UC004 mail review required');
             $context['mail_review'] = true;
             if ($action === 'confirm') {
@@ -129,11 +129,16 @@ final class InvoiceBeforePaymentHttpInputValidator
         } elseif (array_key_exists('mail_review',$payload) || array_key_exists('delivery',$payload)) {
             throw SifException::validation('UC004-V4 required for delivery review');
         }
-        if ($version === 'UC004-V5') {
+        if (in_array($version, ['UC004-V5','UC004-V6'], true)) {
             if (!array_key_exists('additional_detail', $payload)) throw SifException::validation('UC004-V5 requires additional_detail');
             $context['additional_detail'] = GroupedUc004Coverage::normalizeAdditionalDetail($payload['additional_detail']);
         } elseif (array_key_exists('additional_detail', $payload)) {
             throw SifException::validation('UC004-V5 required for grouped detail');
+        }
+        if ($version === 'UC004-V6') {
+            $context['responsible_contact'] = self::normalizeContact($payload['responsible_contact'] ?? null);
+        } elseif (array_key_exists('responsible_contact', $payload)) {
+            throw SifException::validation('UC004-V6 required for invoice-only responsible contact');
         }
         $fingerprint = null;
         if ($action === 'confirm') {
@@ -166,6 +171,29 @@ final class InvoiceBeforePaymentHttpInputValidator
             'action' => $action,
             'expected_fingerprint' => $fingerprint,
         ];
+    }
+
+    public static function normalizeContact(mixed $contact): array
+    {
+        if (!is_array($contact) || count($contact) !== 3
+            || array_diff(array_keys($contact), ['name','surname','email']) !== []) {
+            throw SifException::validation('Contacte de factura no vàlid');
+        }
+        $result = [];
+        foreach (['name','surname','email'] as $field) {
+            $value = $contact[$field] ?? null;
+            if (!is_string($value) || preg_match('//u', $value) !== 1
+                || preg_match('/[\x00-\x1f\x7f<>]|\p{Cf}/u', $value) === 1
+                || preg_match('/\A[\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]*\z/uD', $value) !== 1) {
+                throw SifException::validation('Contacte de factura no vàlid');
+            }
+            $value = trim($value);
+            if (strlen($value) > 150 || ($field === 'email' && !filter_var($value, FILTER_VALIDATE_EMAIL))) {
+                throw SifException::validation('Correu o nom del responsable no vàlid');
+            }
+            $result[$field] = $value;
+        }
+        return $result;
     }
 
     private static function positiveId(mixed $value, string $field): int
