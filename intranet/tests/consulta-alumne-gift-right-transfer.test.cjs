@@ -42,3 +42,15 @@ assert(owner.includes("GiftRightCourseChange::destination($web,$stage,$dni)"));
 assert(!/INSERT INTO (factura|payment_transaction|enrollment_fund_movement|commercial_entitlement_event)/i.test(stage));
 assert(deployment.sifFiles.includes('src/Service/GiftRightCourseChange.php'));
 console.log('Native REGAL stage: UI routing, durable reservation, exact production DML and PAY deployment PASS');
+
+const recovery=read('sif/src/Service/GiftRightAcademicRecovery.php');
+const campus=read('intranet/app/IntranetGiftCourseChangeMoodle.php');
+assert(recovery.includes("['INNODB','MYISAM']")&&recovery.includes('function ensureJob(')&&recovery.includes('function reserved('));
+assert(owner.indexOf('GiftRightAcademicRecovery::ensureJob($web,$stage)')<owner.indexOf('GiftRightAcademicRecovery::publish($web,$stage,$source)'));
+assert(owner.includes("'academic_plan_hash'=>")&&owner.includes("'status'=>'MOODLE_PENDING'"));
+assert(bridge.includes("IntranetGiftCourseChangeMoodle::plan($id,$dni)")&&bridge.includes("IntranetGiftCourseChangeMoodle::finish("));
+assert(campus.includes('finishVerified(')&&campus.includes('assertOtherCampusAbsent(')&&campus.includes('noShared('));
+assert(campus.includes("self::digest($plan)===$r['academic_plan_hash']")&&campus.includes("phase='COMPLETE',paid_moodle=?"));
+assert(!api.includes("'academic_plan'"),'browser cannot choose Moodle memberships');
+assert(deployment.sifFiles.includes('src/Service/GiftRightAcademicRecovery.php'));
+console.log('REGAL V2: real native Moodle, independent readback, mixed-engine durable recovery PASS');

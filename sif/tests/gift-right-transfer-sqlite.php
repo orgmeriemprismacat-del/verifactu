@@ -145,4 +145,57 @@ check($ww->query("SELECT IDPAG||':'||CURS||':'||pag_observacions||':'||FACTURA_R
 check($ww->query("SELECT phase||':'||target_id FROM intra_course_change_2007")->fetchColumn()==='COMPLETE:43');
 $ww->beginTransaction();reject(fn()=>$method->invoke(null,$ww,$stage));$ww->rollBack();
 check((int)$ww->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn()===2);
+// V2 tests execute actual DML with a SQLite dialect fixture. Commit each
+// boundary independently to model interrupted nontransactional publication;
+// this is not a physical MyISAM or Moodle integration test.
+final class RegalAcademicFixture extends PDO {
+    public function prepare(string $sql,array $options=[]):PDOStatement|false {
+        return parent::prepare(str_replace([' FOR UPDATE','DATABASE()','BINARY '],['',"'web_dev'",''],$sql),$options);
+    }
+}
+$vv=new RegalAcademicFixture('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+if(method_exists($vv,'createFunction'))$vv->createFunction('NOW',fn()=>'2026-12-27 12:00:00',0);
+else @$vv->sqliteCreateFunction('NOW',fn()=>'2026-12-27 12:00:00',0);
+$vv->exec("ATTACH DATABASE ':memory:' AS information_schema;CREATE TABLE information_schema.TABLES(TABLE_SCHEMA TEXT,TABLE_NAME TEXT,ENGINE TEXT);
+    INSERT INTO information_schema.TABLES VALUES('web_dev','inscripcions','MyISAM'),('web_dev','intra_course_change_2007','InnoDB')");
+foreach(['inscripcions','intra_course_change_2007'] as $table)$vv->exec($ww->query("SELECT sql FROM sqlite_master WHERE name='$table'")->fetchColumn());
+foreach(['CERTIFICAT','ENTITAT','USOC_PAYMENT_MODEL','Grup'] as $col)$vv->exec("ALTER TABLE inscripcions ADD COLUMN $col TEXT");
+$vv->exec("ALTER TABLE intra_course_change_2007 ADD COLUMN paid_moodle TEXT;
+    INSERT INTO inscripcions(ID,IDPAG,ANY,MES,CURS,DATA_INSC,NOM,DNI,TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT,A_PAGAR,FRACCIO,PAGAMENT,FACTURA_RELACIONADA,
+        `INSC CURS`,TIPUS_INSC,OBSERVACIONS,pag_observacions,FRACCIONAT,PERENNE,GENERAT,Grup,usuari)
+    VALUES(42,101,'2026','12','OLD','2026-10-01','Student','12345678Z','DNI','ES',0,0,0,'FACT-9','1','R','CURS REGAL','GIFT-TEST',0,'1',0,'A','student')");
+$rc=\Prisma\Sif\Service\GiftRightAcademicRecovery::class;
+$src=$stageClass::source($vv,42,'12345678Z');
+$membership=['membership'=>10,'assignment'=>11,'student'=>12,'course'=>13,'enrol'=>'manual','shortname'=>'student','component'=>'','deleted'=>0];
+$plan=[['CURRENT','2026OLD12A',$membership],['OLD','OLD',array_replace($membership,['membership'=>20,'assignment'=>21,'course'=>23])]];
+$academic=$rc::academic($src,$plan);check($rc::validAcademic($academic));check(count($academic['plan'])===2);
+reject(fn()=>$rc::academic($src,[$plan[0]]));reject(fn()=>$rc::academic($src,array_reverse($plan)));
+$v2=array_replace($stage,['schema'=>'GIFT_ACADEMIC_CHANGE_V2','request'=>u(71),'source_hash'=>Digest::digest($src)])+['academic'=>$academic];
+$vv->beginTransaction();$rc::ensureJob($vv,$v2);$vv->commit();
+$vv->beginTransaction();check($rc::job($vv,$v2)['phase']==='PAY_PENDING');$rc::ensureJob($vv,$v2);$vv->commit();
+$close=new ReflectionMethod($rc,'closeRow');$insert=new ReflectionMethod($rc,'insertRow');
+// Interrupted after source CAS, before destination creation.
+$vv->beginTransaction();check($close->invoke(null,$vv,$v2,$src)===1);$vv->commit();
+$closed=$stageClass::source($vv,42,'12345678Z');
+check($closed['state']==='C');check($rc::original($closed,$v2)===$src);
+$vv->beginTransaction();$rc::closeVerified($vv,$v2,$closed);check($rc::reserved($vv,$v2,$closed)===null);$vv->commit();
+// Interrupted after destination INSERT, before job target CAS.
+$vv->beginTransaction();check($insert->invoke(null,$vv,$v2)===1);$vv->commit();
+$vv->beginTransaction();check($rc::reserved($vv,$v2,$closed)===43);
+check($rc::publish($vv,$v2,$closed)===43);$vv->commit();
+check((int)$vv->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn()===2);
+$vv->beginTransaction();check($rc::completed($vv,$v2,'12345678Z',true)===43);
+reject(fn()=>$rc::completed($vv,$v2,'12345678Z'));$vv->commit();
+$proof=$rc::checkpoint($v2,43);$vv->prepare("UPDATE intra_course_change_2007 SET phase='COMPLETE',paid_moodle=?")->execute([json_encode($proof)]);
+$vv->beginTransaction();check($rc::completed($vv,$v2,'12345678Z')===43);$vv->commit();
+$vv->exec("UPDATE intra_course_change_2007 SET paid_moodle='{}'");
+$vv->beginTransaction();reject(fn()=>$rc::completed($vv,$v2,'12345678Z'));$vv->rollBack();
+$vv->prepare("UPDATE intra_course_change_2007 SET paid_moodle=?")->execute([json_encode($proof)]);
+$vv->exec("UPDATE inscripcions SET MOTIU_BAIXA='Other operation' WHERE ID=42");
+$vv->beginTransaction();reject(fn()=>$rc::completed($vv,$v2,'12345678Z'));$vv->rollBack();
+$ss2=db();$ss2->exec($s->query("SELECT sql FROM sqlite_master WHERE name='sif_audit_event'")->fetchColumn());
+$ss2->beginTransaction();$st2=$stageClass::prepare($ss2,array_diff_key($v2,['idpag'=>true,'approval_hash'=>true]),102,$v2['approval_hash']);$ss2->commit();
+check(Digest::digest($stageClass::byRequest($ss2,u(71)))===Digest::digest($st2));
+check($stageClass::command($stageCmd+['academic_plan'=>$plan])[6]===$plan);
+reject(fn()=>$stageClass::command(array_replace($stageCmd,['action'=>'recover_gift_course_change','academic_plan'=>$plan])));
 echo "OK gift right transfer journal, CAS, recovery and signed scope: $n assertions\n";
