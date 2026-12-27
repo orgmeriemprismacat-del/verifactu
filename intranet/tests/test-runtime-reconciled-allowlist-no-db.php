@@ -18,12 +18,15 @@ foreach ($template as $line) {
         $check(in_array($match[1], $allowed, true), 'missing allowlisted template key ' . $match[1]);
     }
 }
-$check(count($declared) === 281, 'inventory count');
+$check(count($declared) === 289, 'inventory count');
 foreach (['SIF_DB_DSN','SIF_DB_PASSWORD','WEB_DB_PASSWORD','UC107_RECOVERY_PORTAL_HMAC_SECRET',
     'SIF_INTERNAL_API_ALLOW_HTTP','INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED',
     'SIF_APP_ROOT','INTRA_RUNTIME_SECRETS_FILE','PRISMA_UC130_RUNTIME_FILE','PATH','INTRA_UNKNOWN_TEST_FLAG'] as $name) {
     $check(!in_array($name, $allowed, true), 'foreign/bootstrap/test key unexpectedly allowed');
 }
+foreach (['INTRA_COURSE_STATUS_SIF_ROOT','INTRA_COURSE_STATUS_SIF_DSN','INTRA_COURSE_STATUS_SIF_USER',
+    'INTRA_COURSE_STATUS_SIF_PASSWORD','INTRA_COURSE_STATUS_WEB_USER','INTRA_COURSE_STATUS_WEB_PASSWORD'] as $name)
+    $check(in_array($name,$allowed,true),'CUR010 central owner setting missing');
 $keys = ['SIF_ENV','SIF_AEAT_ENABLED','SIF_FISCAL_QR_ENABLED','INTRA_MANUAL_LINKED_UC023_DEV_ENABLED',
     'SIF_CREDIT_CREATION_UI_ENABLED','SIF_INTERNAL_CREDIT_CREATION_SIGNED_PATH',
     'SIF_UC076_APPROVAL_ROLES','SIF_TRANSITIONAL_CERTIFICATE_PRE_USER',
@@ -54,4 +57,4 @@ try {
     if ($doc !== null) $_SERVER['DOCUMENT_ROOT'] = $doc;
     @unlink($file);
 }
-echo "INTRA reconciled private allowlist: 281 keys, fixture checks PASS (offline)\n";
+echo "INTRA reconciled private allowlist: 289 keys, fixture checks PASS (offline)\n";
