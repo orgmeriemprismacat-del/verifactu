@@ -118,7 +118,7 @@ final class IntranetStudentProfileDetails
                 catch (Throwable $e) {
                     error_log('INTRA_STUDENT_NOTES_UNAVAILABLE class='.get_class($e)
                         .($e instanceof mysqli_sql_exception?' mysql_errno='.(int)$e->getCode().' sqlstate='.$e->getSqlState():''));
-                    $noteHtml='<p class="titol-apartat">Observacions generals</p><p class="alert alert-warning w-100" role="status">No s’han pogut consultar les observacions. <button type="button" class="btn btn-outline-primary btn-sm v12-retry-notes">Torna-ho a provar</button></p>';
+                    $noteHtml=IntranetStudentNotesReader::unavailable();
                 }
                 $section=$notes->item(0);
                 $fragment=$dom->createDocumentFragment();
@@ -128,7 +128,9 @@ final class IntranetStudentProfileDetails
                 } else {
                     // Discard the less restrictive legacy read on parse failure.
                     while ($section->firstChild) $section->removeChild($section->firstChild);
-                    $section->appendChild($dom->createTextNode('Observacions no disponibles.'));
+                    $fallback=$dom->createDocumentFragment();
+                    if ($fallback->appendXML(IntranetStudentNotesReader::unavailable())) $section->appendChild($fallback);
+                    else throw new RuntimeException('Observacions no disponibles',503);
                 }
             }
             $root=$xp->query('//*[@id="v12-root"]')->item(0);

@@ -86,15 +86,15 @@ final class IntranetStudentProfileRecovery
             .'<p role="status" class="alert alert-warning">Fitxa parcial: la visualització completa no està disponible. '
             .'Dades històriques WEB verificades; no s’acrediten pagaments, certificats ni morositat en aquesta vista. '
             .'<button type="button" class="btn btn-outline-primary btn-sm v12-retry-profile">Torna a consultar la fitxa</button></p>'
-            .'<section id="prisma-recovered-profile" class="v12-recovery-card"><header><h3>Dades personals</h3><span>Última matrícula</span></header>'
+            .'<section id="prisma-recovered-profile" class="v12-recovery-card" data-v12-anchor-id="'.$esc($p['ID']??'').'"><header><h3>Dades personals</h3><span>Última matrícula</span></header>'
             .'<div class="v12-recovery-body"><h4 class="v12-profile-name">'.$esc($p['NOM']??'').' '.$esc($p['COGNOMS']??'').'</h4><dl class="v12-recovery-grid">';
         foreach (['NOM'=>'Nom','COGNOMS'=>'Cognoms','TIPUS_DOCUMENT'=>'Tipus de document','DNI'=>'NIF/NIE','PAIS_EMISSOR_DOCUMENT'=>'País emissor','CORREU'=>'Email','TELEFON'=>'Telèfon','ADRECA'=>'Adreça',
             'Codi_Postal'=>'Codi postal','Poblacio'=>'Població','PROVINCIA'=>'Província','PAIS_DOMICILI'=>'País','PERFIL'=>'Treballa a','Titulacio'=>'Titulació'] as $name=>$title) {
-            $html.='<div><dt class="v12-field-label">'.$esc($title).'</dt><dd>'.$esc($p[$name]??'No consta').'</dd></div>';
+            $html.='<div><dt class="v12-field-label">'.$esc($title).'</dt><dd'.($name==='DNI'?' id="v12-recovered-dni"':'').'>'.$esc($p[$name]??'No consta').'</dd></div>';
         }
         $html.='</dl></div></section><section class="v12-recovery-card"><header><h3>Inscripcions WEB</h3>'
             .($rows!==null?'<span>'.count($rows).' registres</span>':'').'</header><div class="v12-recovery-body">';
-        $noteSection='<section class="v12-recovery-card v12-recovery-body" aria-label="Observacions generals">'.($notes??'<h3>Observacions generals</h3><p role="status">No s’han pogut consultar les observacions.</p>').'</section>';
+        $noteSection='<section id="observacions-generals" class="v12-recovery-card v12-recovered-notes" data-v12-notes-readonly="1" aria-label="Observacions generals">'.($notes??IntranetStudentNotesReader::unavailable()).'</section>';
         if ($rows===null) return $html.'<p role="status">No s’ha pogut recuperar el conjunt complet de matrícules.</p></div></section>'.$noteSection.'</div>';
         if ($rows===[]) return $html.'<p role="status">No hi ha inscripcions consultables.</p></div></section>'.$noteSection.'</div>';
         $html.='<div class="v12-recovery-table v3-rows"><table class="table table-striped v12-enrollment-table v12-recovery-enrollment-table"><thead><tr>';
