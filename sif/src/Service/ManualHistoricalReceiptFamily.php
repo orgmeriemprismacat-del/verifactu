@@ -338,11 +338,14 @@ final class ManualHistoricalReceiptFamily
             if($actual!==$expected)throw SifException::conflict('Original payment has foreign fiscal assignment');
         }
         // Consumed receipts can only recover an already frozen fiscal pointer.
+        // Independent, untouched sibling receipts may be assigned normally.
         // Compare original receipt totals separately from current WEB balances.
         $originalPaid=$consumption===null?$paid:ManualHistoricalConsumptionGraph::originalPaid($consumption,$paid);
         $family=self::reconcile($payments,$lots,$allocations,$originalPaid,$lines,$invoices);
-        if($consumption!==null&&($family['unlinked']!==[]||$ackOnly))
-            throw SifException::conflict('Historical consumption requires existing fiscal pointers and separate callback owner');
+        if($consumption!==null){
+            if($ackOnly)throw SifException::conflict('Historical consumption requires separate callback owner');
+            ManualHistoricalConsumptionGraph::assertUnlinkedRootsUntouched($consumption,$family['unlinked']);
+        }
         if(Money::cents($family['fiscal_total'])>Money::cents($scope['net']))throw SifException::conflict('Historical fiscal coverage exceeds purchase');
         foreach($webRows as $row){
             $ref=trim((string)$row['FACTURA_RELACIONADA']);
@@ -434,5 +437,6 @@ final class ManualHistoricalReceiptFamily
             'web_rows'=>$webRows,'consumption_graph'=>$consumption,'intents'=>$intents,'retirements'=>$retirements,'tpv_handoff'=>$handoff];
     }
 }
+
 
 
