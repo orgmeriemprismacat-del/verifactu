@@ -5329,3 +5329,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 
 
 - 27/12/2026 · [DEC-UC004-ISSUE-PREFLIGHT-RECOVERY-2026-12-27-01](./DEC-UC004-ISSUE-PREFLIGHT-RECOVERY-2026-12-27-01.md): FAC-009, preflight central sense emissió, recuperació exacta amb evidència immutable i cua PDF central única; destí documental DEV canònic. PHP WASM/SQLite, Node i lint PASS locals; QA física NV i flags intactes.
+
+**Seguiment tècnic · DEC-INTRA-CONSULTA-V12-CINC-HTML-2026-12-26-01 (27/12/2026):** disponibilitat individual del wallet amb el propietari FAC044 existent, feblesa de l'ACL/conciliació → null, peticions acreditades contextuals amb relectura signada i confirmació explícita. No s'infereix titularitat, no s'afegeixen flags ni es decideixen operacions sense font independent. Node 34/34, PHP/SQLite PASS; àmbits compartits, productor genèric i validació HTTP/MySQL/visual pendents. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-consulta-alumne-wallet-acreditada.md).
