@@ -18,8 +18,8 @@ assert.match(js,/markLinkedStage\(output,3\)/);
 assert.match(js,/markLinkedStage\(target,5\)/);
 assert.match(css,/\.manual-invoice \[hidden\]/);
 assert.match(model,/\$db->prepareIndependent\(\$sql\)/);
-assert.match(model,/i\.CORREU = \?/);
-assert.match(model,/r\.CORREU = \?/);
+assert.match(model,/i\.CORREU LIKE \? ESCAPE '!'/);
+assert.match(model,/r\.CORREU LIKE \? ESCAPE '!'/);
 // Exercise the actual stage and native radio mirroring functions with isolated DOM nodes.
 function node(tag,text){return {tag,textContent:text,children:[],events:{},append(...children){this.children.push(...children);},
   addEventListener(event,cb){this.events[event]=cb;}};}

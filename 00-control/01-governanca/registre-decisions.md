@@ -5609,3 +5609,7 @@ es mantenen. [Evidència i límits #2221](../../documentacio/05-proves-i-evidenc
 ### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-V12-PANELS-LECTURA-2026-12-28-01
 
 **Abast demanat per Meriem:** revisió incremental de la pantalla principal respecte a V12 i original. [Decisió tècnica i límits](DEC-INTRA-CONSULTA-ALUMNE-V12-PANELS-LECTURA-2026-12-28-01.md): panells estables, transport HMAC UC111, UC042 acotat, ancoratge, reintents i imports no acreditats. Sense flags nous/activats, migracions ni GO; proves físiques NV.
+
+### 28/12/2026 · DEC-INTRA-MANUAL-UX-COBRAMENT-2026-12-28-01
+
+**Abast demanat per Meriem:** cobrament independent integrat a la targeta i al resultat, etiquetes amb icona/color, detall modal de lectura, recuperació TPV separada d'un nou cobrament i diagnòstic de transferència INTRA/PAY. [Decisió i evidència](DEC-INTRA-MANUAL-UX-COBRAMENT-2026-12-28-01.md). Sense regla fiscal nova ni flags: reutilització d'UC106/consulta factura i terminal independent existent, cap iniciador genèric de TPV compartit. Sis suites Node i lint PHP WASM PASS; error operatiu DEV, MySQL/HTTP/Redsys i paritat visual física NV, NO GO nou.

@@ -76,8 +76,12 @@ try {
     </label>
     <div class="manual-recovery" id="manual-recovery-notice" hidden><strong>Tens una operació pendent de confirmar</strong><p>Consulta el resultat abans de tornar a emetre o registrar el cobrament.</p><button type="button" class="manual-button" id="manual-recover-current" hidden>Recuperar operació</button></div>
   </section>
-  <details id="manual-tpv-collection" class="manual-subsection" <?=getenv('SIF_ENV')==='development'?'':'hidden'?>>
-    <summary>Cobrar una factura independent existent amb TPV</summary>
+  <dialog id="manual-tpv-collection" class="manual-dialog" aria-labelledby="manual-tpv-collection-title">
+    <div class="manual-dialog-heading">
+      <h3 id="manual-tpv-collection-title">Cobrar factura independent</h3>
+      <button type="button" class="manual-dialog-close" id="manual-tpv-collection-close" aria-label="Tancar el cobrament">×</button>
+    </div>
+    <p class="manual-note">Consulta el saldo de la factura emesa i prepara un cobrament per TPV sense crear una altra factura.</p>
     <div class="manual-grid">
       <label>Identificador SIF de la factura <input id="manual-tpv-invoice" maxlength="36" autocomplete="off"></label>
       <label>Import a cobrar (€) <input id="manual-tpv-amount" inputmode="decimal" autocomplete="off"></label>
@@ -87,7 +91,14 @@ try {
       <button type="button" class="manual-button" id="manual-tpv-collection-start">Preparar cobrament TPV</button>
     </div>
     <div id="manual-tpv-collection-result" aria-live="polite"></div>
-  </details>
+  </dialog>
+  <dialog id="manual-enrollment-info-dialog" class="manual-dialog manual-dialog-wide" aria-labelledby="manual-enrollment-info-title">
+    <div class="manual-dialog-heading">
+      <h3 id="manual-enrollment-info-title">Detall de la compra</h3>
+      <button type="button" class="manual-dialog-close" id="manual-enrollment-info-close" aria-label="Tancar el detall">×</button>
+    </div>
+    <div id="manual-enrollment-info-body" aria-live="polite"></div>
+  </dialog>
   <section class="manual-panel" id="manual-rectification-entry" hidden>
     <h3>Cercar la factura original</h3>
     <p>Selecciona la factura que cal rectificar. Consulta de factures aplicarà el permís i les comprovacions del circuit de rectificació existent.</p>
@@ -137,7 +148,13 @@ try {
     <h4 id="manual-enrollment-results-heading" hidden>Operacions pendents de pagar</h4>
     <div id="manual-enrollment-results" aria-labelledby="manual-enrollment-results-heading"></div>
     <section id="manual-enrollment-detail" class="manual-subsection" hidden aria-live="polite"></section>
-    <div class="manual-independent-access"><div><strong>Factura independent</strong><p>Per a conceptes no vinculats a cap inscripció.</p></div><button type="button" class="manual-button manual-outline" id="manual-independent-entry" disabled>+ Crear factura independent</button></div>
+    <div class="manual-independent-access">
+      <div><strong>Factura independent</strong><p>Per a conceptes no vinculats a cap inscripció.</p></div>
+      <div class="manual-independent-actions">
+        <button type="button" class="manual-button manual-outline" id="manual-independent-entry" disabled>+ Crear factura independent</button>
+        <button type="button" class="manual-button manual-outline" id="manual-tpv-collection-open" <?=getenv('SIF_ENV')==='development'?'':'hidden'?>>Cobrar factura existent</button>
+      </div>
+    </div>
     <section class="manual-recovery" id="manual-linked-recovery-panel" hidden>
       <strong>Operacions pendents de confirmar</strong>
       <button type="button" class="manual-button" id="manual-linked-recover">Recuperar operació</button>
@@ -311,6 +328,7 @@ try {
         <div class="manual-inline" id="manual-issued-actions">
           <a id="manual-view-issued" class="manual-button manual-outline" hidden>Veure factura</a>
           <button type="button" id="manual-download-pdf" class="manual-button manual-outline" disabled>Descarregar PDF</button>
+          <button type="button" class="manual-button manual-outline" id="manual-tpv-collection-from-result" hidden>Cobrar aquesta factura amb TPV</button>
           <a href="/alumnes/factura/" class="manual-button manual-outline">Consultar factures</a>
         </div>
         <p id="manual-document-result" class="manual-note" role="status"></p>

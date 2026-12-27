@@ -301,18 +301,39 @@ try {
         } catch (\DomainException $error) {
             throw SifException::validation('Invalid linked collection fields');
         }
+        $settlementStage='WEB_CONNECTION';
+        $settlementReader=new \Prisma\Sif\Repository\ManualLinkedSettlementReader();
         try {
-            $observed=(new \Prisma\Sif\Repository\ManualLinkedSettlementReader())->read(
-                ConnectionFactory::makeLegacy($config),$sifDb,$payload['id_insc'],$collection);
+            $legacyDb=ConnectionFactory::makeLegacy($config);
+            $settlementStage='OBSERVATION';
+            $observed=$settlementReader->read($legacyDb,$sifDb,$payload['id_insc'],$collection);
+            // The candidate is returned to the signed INTRANET server only;
+            // it cannot write until the separate explicit UC002 command.
+            $settlementStage='CANDIDATE';
+            $candidate=(new \Prisma\Sif\Service\ManualLinkedCollectionCommand())->candidate(
+                $sifDb,$config,$actor,$observed,$collection);
         } catch (\Throwable $error) {
-            error_log('SIF_MANUAL_LINKED_SETTLEMENT_REVIEW class='.get_class($error));
-            JsonResponse::send(['ok'=>false,'error'=>'Linked settlement requires reconciliation'],409);
+            // A domain conflict is not a DB outage; both remain fail-closed.
+            $status=$error instanceof \DomainException?409:($error instanceof SifException
+                &&in_array($error->getCode(),[401,403,409,422,503],true)?$error->getCode():503);
+            $code=$status===409?'LINKED_SETTLEMENT_REVIEW':($status===422?'LINKED_SETTLEMENT_INVALID':'LINKED_SETTLEMENT_UNAVAILABLE');
+            $reason=$error instanceof \DomainException?match($error->getMessage()){
+                'Receipt requires reconciliation','Receipt ownership not verified'=>'RECEIPT_SCOPE_REVIEW',
+                'Declared amount differs from existing receipt'=>'RECEIPT_AMOUNT_MISMATCH',
+                'Purchase changed during observation','Anchor changed'=>'PURCHASE_CHANGED',
+                default=>'REVIEW',
+            }:'-';
+            if($settlementStage==='OBSERVATION')$settlementStage=$settlementReader->diagnosticPhase();
+            $ref=bin2hex(random_bytes(8));
+            $source=basename($error->getFile());
+            if(!preg_match('/^[A-Za-z0-9._-]{1,80}$/D',$source))$source='-';
+            $errno=$error instanceof \PDOException?(int)($error->errorInfo[1]??0):0;
+            error_log(sprintf('SIF_MANUAL_LINKED_SETTLEMENT ref=%s stage=%s http=%d reason=%s class=%s mysql_errno=%d source=%s:%d',
+                $ref,$settlementStage,$status,$reason,get_class($error),$errno,$source,$error->getLine()));
+            JsonResponse::send(['ok'=>false,'code'=>$code,'reference'=>$ref,'reason'=>$reason,
+                'error'=>$status===409?'Linked settlement requires reconciliation':'Linked settlement unavailable'],$status);
             return;
         }
-        // The candidate is returned to the signed INTRANET server only;
-        // it cannot write until the separate explicit UC002 command.
-        $candidate=(new \Prisma\Sif\Service\ManualLinkedCollectionCommand())->candidate(
-            $sifDb,$config,$actor,$observed,$collection);
         JsonResponse::send(['ok'=>true,'coverage'=>'MANUAL_LINKED_SETTLEMENT_PREVIEW',
             'id_insc'=>$payload['id_insc'],'execution_candidate'=>$candidate]+$observed);
         return;

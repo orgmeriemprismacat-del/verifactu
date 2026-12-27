@@ -1067,10 +1067,30 @@ class SifInternalApiClient
             throw new RuntimeException('SIF linked settlement unavailable',503);
         $reply=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,$actorId,$roles,
             ['action'=>'manual_linked_settlement_preview','id_insc'=>$anchor,'collection'=>$collection]);
-        if(($reply['_http_status']??null)!==200||($reply['ok']??null)!==true
-            ||($reply['coverage']??null)!=='MANUAL_LINKED_SETTLEMENT_PREVIEW'||($reply['id_insc']??null)!==$anchor
+        $http=$reply['_http_status']??0;
+        if($http!==200||($reply['ok']??null)!==true){
+            // Only fixed codes/references cross the channel. Never surface raw PAY or SQL errors.
+            $ref=$reply['reference']??null;
+            $ref=is_string($ref)&&preg_match('/^[a-f0-9]{16}$/D',$ref)?$ref:'-';
+            $reason=$reply['code']??null;
+            $reason=in_array($reason,['LINKED_SETTLEMENT_REVIEW','LINKED_SETTLEMENT_UNAVAILABLE','LINKED_SETTLEMENT_INVALID'],true)?$reason:'-';
+            error_log(sprintf('INTRA_MANUAL_LINKED_REPLY http=%d code=%s pay_ref=%s',(int)$http,$reason,$ref));
+            [$message,$code]=match($http){
+                401,403=>['El SIF no ha autoritzat la consulta del cobrament amb els permisos de l’apartat.',403],
+                409=>[match($reply['reason']??null){
+                    'RECEIPT_SCOPE_REVIEW'=>'El SIF ha localitzat una referència de cobrament que no pot atribuir inequívocament a aquesta compra. Revisa-la; no registris el cobrament de nou.',
+                    'RECEIPT_AMOUNT_MISMATCH'=>'L’import declarat no coincideix amb el cobrament que ja consta al SIF.',
+                    'PURCHASE_CHANGED'=>'La compra ha canviat durant la comprovació. Torna a cercar-la.',
+                    default=>'El SIF ha detectat que cal revisar la conciliació del cobrament abans de continuar.',
+                },409],
+                400,422=>['Les dades del cobrament no són vàlides. Revisa la referència, la data i l’import.',422],
+                default=>['No es pot completar la comprovació del cobrament al SIF.',503],
+            };
+            throw new RuntimeException($message,$code);
+        }
+        if(($reply['coverage']??null)!=='MANUAL_LINKED_SETTLEMENT_PREVIEW'||($reply['id_insc']??null)!==$anchor
             ||($reply['plan']['simulation']??null)!==true||($reply['plan']['can_issue_invoice']??null)!==false||($reply['plan']['can_register_payment']??null)!==false)
-            throw new RuntimeException('No es pot verificar el cobrament. Cal revisar la conciliació.',503);
+            throw new RuntimeException('Resposta de comprovació del cobrament incompleta.',503);
         return $reply;
     }
 
