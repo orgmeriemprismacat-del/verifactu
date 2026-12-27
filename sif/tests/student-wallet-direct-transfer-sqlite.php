@@ -171,6 +171,12 @@ if ($dependencies!==[]) {
 }
 ck(count(Free::children($db,$operation,$projection['movements']))===2);
 ck(Free::status($db,$id,$actor,42,43)===['status'=>'PROJECTION_PENDING','projection'=>$projection]);
+$historyMove=$db->query("SELECT * FROM enrollment_fund_movement ORDER BY ID LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+$historyChild=Free::children($db,$operation,$projection['movements'])[$historyMove['UUID_MOVEMENT']];
+reject(fn()=>Free::historicalChild($db,$historyMove,$historyChild['root']));
+ck(Family::historyIds($db,[43],true)===[42,43]);
+ck(Family::historyIds($db,[43,44],true)===[42,43,44]);
+
 ck(Free::status($db,u(99),$actor,42,43)===null);
 reject(fn()=>Free::status($db,$id,'other',42,43));
 reject(fn()=>Free::status($db,$id,$actor,43,42));
@@ -181,6 +187,17 @@ foreach ($projection['rows'] as $row) $addAudit(u($i++),['resource_type'=>'TRANS
     'correlation_id'=>$projection['operation'],'action'=>'FUND_PROJECTION_ACK','result'=>'APPLIED','before_hash'=>null,
     'causation_id'=>$events[$row['enrollment_id']],'after_hash'=>$projection['sha256'],'changeset'=>$projection]);
 ck(Free::status($db,$id,$actor,42,43)['status']==='ACKNOWLEDGED');
+ck(Free::historicalChild($db,$historyMove,$historyChild['root'])===$historyChild);
+reject(fn()=>Free::historicalChild($db,$historyMove,u(99)));
+reject(fn()=>Free::historicalChild($db,array_replace($historyMove,['ID_INSC_DESTI'=>44]),$historyChild['root']));
+reject(fn()=>Free::historicalChild($db,array_replace($historyMove,['IMPORT'=>'999.00']),$historyChild['root']));
+$db->exec('SAVEPOINT historic_chain');
+$db->prepare("INSERT INTO enrollment_fund_movement(UUID_MOVEMENT,MOVEMENT_TYPE,ID_INSC_ORIGEN,ID_INSC_DESTI) VALUES (?,'INTERNAL_TRANSFER',43,44)")->execute([u(100)]);
+ck(Family::historyIds($db,[44],true)===[42,43,44]);
+$db->prepare("INSERT INTO enrollment_fund_movement(UUID_MOVEMENT,MOVEMENT_TYPE,ID_INSC_ORIGEN,ID_INSC_DESTI) VALUES (?,'INTERNAL_TRANSFER',44,44)")->execute([u(101)]);
+reject(fn()=>Family::historyIds($db,[44],true));
+$db->exec('ROLLBACK TO SAVEPOINT historic_chain');$db->exec('RELEASE SAVEPOINT historic_chain');
+
 if ($dependencies!==[]) {
     $state=(new Projection())->load($db,$projection['operation']);
     Projection::assertAcknowledgedFamilyHistory($state,array_keys($dependencies));ck(true);

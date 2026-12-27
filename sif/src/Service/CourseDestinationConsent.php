@@ -147,7 +147,9 @@ final class CourseDestinationConsent
             throw new \LogicException('Wallet consent capture scope unavailable');
         $ids=[$sourceId,$targetId];sort($ids,SORT_NUMERIC);ksort($discovered,SORT_NUMERIC);
         $families=StudentWalletFamilyEvidence::transferFamilies($discovered);
-        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,StudentWalletFamilyEvidence::transferLockIds($discovered));
+        $lockIds=StudentWalletFamilyEvidence::transferLockIds($discovered);
+        $history=StudentWalletFamilyEvidence::historyIds($sif,$lockIds);
+        StudentWalletFamilyEvidence::lockHistory($sif,$web,$lockIds,$history);
         foreach ($ids as $id)
             if (StudentWalletFamilyEvidence::discover($web,$id,$dni)!==$discovered[$id])
                 throw new \DomainException('REVIEW: consent family changed');

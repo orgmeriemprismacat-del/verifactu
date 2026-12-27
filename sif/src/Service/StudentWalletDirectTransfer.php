@@ -475,6 +475,88 @@ final class StudentWalletDirectTransfer
         return $v['children'];
     }
 
+    /** Prove an already applied scoped transfer child, not merely its two
+     * invoice UUIDs. This is a private ancestry reader: the entire original
+     * decision, all group seals and all WEB projection ACKs must still exist.
+     * It never changes or reopens the original operation. */
+    public static function historicalChild(PDO $db,array $move,string $physicalRoot):array
+    {
+        self::need($db->inTransaction()&&CourseReceiptOwnershipJournal::uuid($physicalRoot)
+            &&CourseReceiptOwnershipJournal::uuid($move['UUID_OPERATION']??null)
+            &&CourseReceiptOwnershipJournal::uuid($move['UUID_MOVEMENT']??null));
+        $rows=self::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE=?
+            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.uuid_operation'))=? LIMIT 2 FOR UPDATE",
+            [self::RESOURCE,$move['UUID_OPERATION']]);
+        if ($rows===[]) return self::historicalSpecialistChild($db,$move,$physicalRoot);
+        self::need(count($rows)===1);
+        $request=$rows[0]['RESOURCE_ID'];$row=self::record($db,$request);
+        self::need($row!==null&&self::operation($request)===$move['UUID_OPERATION']);
+        $v=self::verify($db,$row,$request,(int)$move['ID_INSC_ORIGEN'],(int)$move['ID_INSC_DESTI']);
+        $child=$v['children'][$move['UUID_MOVEMENT']]??null;
+        $state=(new TransitionalEnrollmentPaymentProjection())->load($db,$v['projection']['operation']);
+        self::need(is_array($child)&&($child['root']??null)===$physicalRoot
+            &&$state!==null&&$state['acknowledged']===true&&$state['plan']===$v['projection']);
+        TransitionalEnrollmentInvoiceScopePlan::assertPersistedChild($child,$move,$child['parts']);
+        return $child;
+    }
+
+    /** Same native verifier used by projection recovery for UC071 and the
+     * reserved FAC044 path. A prior refund-case transfer must also have
+     * been finalized, not merely have a WEB ACK waiting for case closure. */
+    private static function historicalSpecialistChild(PDO $db,array $move,string $physicalRoot):array
+    {
+        $rows=self::rows($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_OPERATION=? ORDER BY UUID_MOVEMENT LIMIT 257 FOR UPDATE',
+            [$move['UUID_OPERATION']]);
+        self::need($rows!==[]&&count($rows)<=256);
+        $moves=array_column($rows,'UUID_MOVEMENT');sort($moves,SORT_STRING);
+        $operation=hash('sha256',json_encode(['TRANSFER',$moves],JSON_THROW_ON_ERROR));
+        $state=(new TransitionalEnrollmentPaymentProjection())->load($db,$operation);
+        self::need($state!==null&&$state['acknowledged']===true&&$state['plan']['movements']===$moves);
+        $children=TransitionalCourseChangeScopedTransfer::children($db,$move['UUID_OPERATION'],$moves);
+        if ($children!==null) {
+            $events=self::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE='UC071_FISCAL_SCOPE'
+                AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.uuid_operation'))=? LIMIT 2 FOR UPDATE",[$move['UUID_OPERATION']]);
+            self::need(count($events)===1);
+            $course=self::rows($db,'SELECT STATUS,ACADEMIC_COMPLETED_AT,SOURCE_ENROLLMENT_ID,TARGET_ENROLLMENT_ID
+                FROM course_change_event WHERE UUID_EVENT=? LIMIT 2 FOR UPDATE',[$events[0]['RESOURCE_ID']]);
+            self::need(count($course)===1&&$course[0]['STATUS']==='COMPLETED'&&!empty($course[0]['ACADEMIC_COMPLETED_AT'])
+                &&(int)$course[0]['SOURCE_ENROLLMENT_ID']===(int)$move['ID_INSC_ORIGEN']
+                &&(int)$course[0]['TARGET_ENROLLMENT_ID']===(int)$move['ID_INSC_DESTI']);
+        } else {
+            $events=self::rows($db,"SELECT case_id,version,allocation_json FROM pending_refund_event
+                WHERE action_name='transfer_pending'
+                AND JSON_UNQUOTE(JSON_EXTRACT(allocation_json,'$.uuid_operation'))=? LIMIT 2 FOR UPDATE",[$move['UUID_OPERATION']]);
+            self::need(count($events)===1);
+            $event=$events[0];$proof=PendingRefundReservedTransferProof::decode(json_decode($event['allocation_json'],true,16,JSON_THROW_ON_ERROR));
+            self::need($proof['case_id']===$event['case_id']&&$proof['case_version']+1===(int)$event['version']
+                &&isset($proof['invoice_scope'])&&$proof['projection']===$state['plan']
+                &&PendingRefundReservedTransferProof::verify($db,$proof,true)==='ACKNOWLEDGED');
+            $final=self::rows($db,"SELECT version FROM pending_refund_event WHERE case_id=? AND version=?
+                AND action_name='transfer_confirmed' LIMIT 2 FOR UPDATE",[$event['case_id'],(int)$event['version']+1]);
+            self::need(count($final)===1);
+            [$plan]=PendingRefundScopedTransfer::decode($proof,$proof['invoice_scope']);
+            $children=PendingRefundScopedTransfer::verify($db,$proof,$plan,true);
+        }
+        // Rebuild projection from native child parts and stored before values;
+        // never trust a journal ACK for a different amount or destination.
+        $effects=[];$baseline=[];
+        foreach ($state['plan']['rows'] as $row) {
+            $baseline[$row['enrollment_id']]=['idpag'=>$row['idpag'],'before_cents'=>$row['before_cents']];
+            if (isset($row['shared_family'])) $baseline[$row['enrollment_id']]['shared_family']=$row['shared_family'];
+        }
+        foreach ($rows as $row) {
+            $child=$children[$row['UUID_MOVEMENT']]??null;self::need(is_array($child));
+            TransitionalEnrollmentInvoiceScopePlan::assertPersistedChild($child,$row,$child['parts']);
+            $effects[]=['movement_uuid'=>$row['UUID_MOVEMENT'],'origin'=>(int)$row['ID_INSC_ORIGEN'],
+                'destination'=>(int)$row['ID_INSC_DESTI'],'cents'=>array_sum($child['parts'])];
+        }
+        self::need(count($children)===count($rows)&&TransitionalEnrollmentPaymentProjection::plan('TRANSFER',$effects,$baseline)===$state['plan']);
+        $child=$children[$move['UUID_MOVEMENT']]??null;
+        self::need(is_array($child)&&($child['root']??null)===$physicalRoot);
+        TransitionalEnrollmentInvoiceScopePlan::assertPersistedChild($child,$move,$child['parts']);
+        return $child;
+    }
+
     /** Shared member projection is only valid for an exact, durable free
      * transfer manifest. A generic projection caller cannot opt into the
      * family simply by attaching shared_family to a baseline. */
