@@ -833,9 +833,14 @@
                 }
                 if (result.status==='GIFT_ENTITLEMENT') {
                     if (!values.every(function(n){return n===null;})) { unavailable(); return; }
-                    status.text('Dret de regal acreditat. Els diners del comprador no són saldo disponible del beneficiari.');
+                    view.attr('data-wallet-kind','GIFT_ENTITLEMENT');
+                    view.find('[data-wallet-action="OUT"],[data-wallet-action="IN"]').prop('disabled',true);
+                    view.find('.v12-free-transfer').remove();
+                    status.text('Dret de regal acreditat. Els diners del comprador no són saldo disponible del beneficiari. Per canviar el curs, utilitza Canvi de curs de la matrícula.');
                     return;
                 }
+                view.attr('data-wallet-kind','CALCULATED');
+                view.find('[data-wallet-action="OUT"],[data-wallet-action="IN"]').prop('disabled',false);
                 var format=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
                 metrics.each(function(i){$(this).text(values[i]===null?'No acreditat':format.format(values[i]/100));});
                 status.text('SIF · Imports acreditats de la matrícula en el moment de la consulta, no certificació de tots els cobraments o retorns històrics. Conservat inclou l’import protegit; disponible és un límit, no una autorització de traspàs o devolució.'+
@@ -852,7 +857,7 @@
     }
 
     function mountFreeWalletTransfer(view,detail,direction) {
-        if (!canEdit || !$('meta[name="prisma-wallet-transfer"]').length) return null;
+        if (!canEdit || view.attr('data-wallet-kind')==='GIFT_ENTITLEMENT' || !$('meta[name="prisma-wallet-transfer"]').length) return null;
         var id=String(academicEnrollmentId),student=currentDni,version=academicDetailVersion;
         var box=$('<section class="v12-money-intake mt-3 v12-free-transfer"></section>').prependTo(detail);
         box.append($('<h3 class="v12-money-heading"></h3>').text(direction==='OUT'?'Traspassa saldo disponible':'Utilitza saldo d’una altra inscripció'));

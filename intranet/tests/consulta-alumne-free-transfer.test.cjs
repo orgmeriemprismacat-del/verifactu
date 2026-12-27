@@ -20,12 +20,19 @@ assert(reader.includes('foreach ([$id,$counterpart] as $n) IntranetEnrollmentEco
 assert(endpoint.includes("'wallet_transfer_preview', 'wallet_transfer_draft']")&&endpoint.includes("'wallet_transfer_confirm', 'wallet_transfer_recover']"));
 assert(route.includes('resolveFull($identity)')&&route.includes('$owner->walletTransfer($db,$identity,$cmd)'));
 assert(owner.includes('StudentWalletDirectTransfer::acquireRequest')&&owner.includes('StudentWalletDirectTransfer::releaseRequest'));
-assert(owner.includes('capturePreEffectBaseline($sif,$web,$ids)')&&owner.includes('StudentWalletDirectTransfer::freshPlan'));
+assert(owner.includes('capturePreEffectBaseline($sif,$web,$ids,$families)')&&owner.includes('StudentWalletDirectTransfer::freshPlan'));
 assert(transfer.includes('openssl_verify(')&&transfer.includes('FAC044_FREE_SCOPED_APPROVAL_V1'));
 assert(transfer.includes("'executable'=>false")&&transfer.includes('readPrivateFile')&&transfer.includes('PendingRefundScopedTransfer::writeSealed'));
 assert(transfer.includes('PendingRefundCases::availabilityForLots')&&transfer.includes('TransitionalEnrollmentMultiInvoiceScopePlan::prepare'));
 assert(transfer.includes('verifyDurableMultiScopeInTransaction')&&projector.includes('StudentWalletDirectTransfer::children'));
 assert(!/INSERT INTO (pending_refund_case|payment_transaction|factura)\b/i.test(transfer));
 const deployment=JSON.parse(read('sif/config/pay-domain-deployment.json'));
-assert(deployment.sifFiles.includes('src/Service/StudentWalletDirectTransfer.php'));
+for(const name of ['StudentWalletDirectTransfer','StudentWalletFamilyEvidence','CourseDestinationConsent','NativeCourseCancellationProjectionOwner',
+    'NativeCourseCancellationReservation','CourseCancellationPendingDecision','PendingRefundCourseCancellationHandoffProvider',
+    'PendingRefundRetentionEvidenceProvider','EnrollmentCancellationReservation','PendingRefundBankReceiptEvidence'])
+    assert(deployment.sifFiles.includes('src/Service/'+name+'.php'),name);
+assert(owner.includes('StudentWalletFamilyEvidence::transferLockIds')&&owner.includes('StudentWalletFamilyEvidence::transferEvidence'));
+assert(projector.includes('StudentWalletDirectTransfer::assertSharedProjection')&&projector.includes('FAC044_SHARED_PROJECTION'));
+assert(ui.includes("view.attr('data-wallet-kind')==='GIFT_ENTITLEMENT'"));
+assert(ui.includes("view.find('[data-wallet-action=\"OUT\"],[data-wallet-action=\"IN\"]').prop('disabled',true)"));
 console.log('Free wallet transfer: read-only draft, exact signed confirmation, original receipt recovery, flags and owner boundaries PASS');
