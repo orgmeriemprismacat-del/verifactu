@@ -99,7 +99,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: ['gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
+            dataType: ['gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
             data: JSON.stringify(data)
         });
     }
@@ -923,6 +923,57 @@
         draft.on('click',function(){call('gift_right_draft',command(true),false);});
         review.on('click',function(){call('gift_right_preview',command(false),false);});
         recover.on('click',function(){call('gift_right_recover',command(false),true);});
+        // The native producer is separate from association of an existing
+        // destination. Never accept a browser-generated IDPAG or amount.
+        var native=$('<details class="v12-money-intake mt-3"></details>').append($('<summary></summary>').text('Canvia de curs i crea la matrícula REGAL'));
+        var year=$('<input class="form-control form-control-sm" inputmode="numeric" maxlength="4" aria-label="Any de destí">'),
+            month=$('<input class="form-control form-control-sm" inputmode="numeric" maxlength="2" aria-label="Mes de destí">'),
+            course=$('<input class="form-control form-control-sm" maxlength="24" aria-label="Codi del curs de destí">'),
+            stageRef=$('<input class="form-control form-control-sm" maxlength="36" autocomplete="off" aria-label="Referència del canvi REGAL">'),
+            stageStatus=$('<p class="small mt-2" role="status" aria-live="polite"></p>').text('Disponible per a matrícules encara no inscrites al campus. No modifica la factura ni el pagament del comprador.'),
+            stagePreview=$('<div class="mt-2"></div>');
+        native.append($('<div class="v12-money-choice-grid"></div>').append(
+            $('<label></label>').text('Any').append(year),$('<label></label>').text('Mes').append(month),$('<label></label>').text('Curs').append(course)),
+            $('<label class="d-block mb-2"></label>').text('Referència de l’autorització').append(stageRef),stageStatus,stagePreview);
+        function stageCommand(create){
+            var req=stageRef.val().trim().toLowerCase(),y=year.val().trim(),m=month.val().trim().padStart(2,'0'),c=course.val().trim().toUpperCase();
+            if(create&&!req&&window.crypto&&typeof window.crypto.randomUUID==='function'){req=window.crypto.randomUUID();stageRef.val(req);}
+            if(!uuid.test(req)||!/^20[0-9]{2}$/.test(y)||!/^(0[1-9]|1[0-2])$/.test(m)||!/^[A-Z0-9]{1,24}$/.test(c)){
+                stageStatus.text('Introdueix l’edició i una referència UUID vàlides.');return null;
+            }
+            return {id:id,dni:student,year:y,month:m,course:c,request_id:req};
+        }
+        function stageCall(action,data,mutate){
+            if(!data||busy||!current()||mutationBusy())return;
+            busy=true;stagePreview.empty();box.find('button,input,select').prop('disabled',true);
+            (mutate?trackModalMutation(write(action,data)):read(action,data)).done(function(r){
+                if(!current())return;
+                if(!r||r.ok!==true||r.id!==Number(id)||r.request_id!==data.request_id||!/^[a-f0-9]{64}$/.test(r.scope_hash||'')){
+                    stageStatus.text('Resposta no acreditada. Recupera la referència original.');return;
+                }
+                if(r.status==='ACKNOWLEDGED'){
+                    stageStatus.text('Canvi REGAL conciliat. Nova matrícula: '+r.destination+'. Cal tornar a executar la cerca per actualitzar les inscripcions.');return;
+                }
+                if(r.status==='DRAFT'&&action==='gift_course_draft'&&r.draft&&r.draft.scope_hash===r.scope_hash){
+                    stageStatus.text('Sol·licitud preparada. Pendent de signatura independent.');
+                    stagePreview.append($('<textarea class="form-control" rows="6" readonly aria-label="Sol·licitud canvi REGAL"></textarea>').val(JSON.stringify(r.draft,null,2)));return;
+                }
+                if(r.status==='READY'&&action==='gift_course_preview'&&/^[a-f0-9]{64}$/.test(r.review_token||'')){
+                    stageStatus.text('Autorització acreditada. Es crearà la matrícula de destí i es traslladarà només el dret acadèmic.');
+                    stagePreview.append($('<button type="button" class="btn btn-primary btn-sm">Confirma el canvi de curs REGAL</button>').on('click',function(){
+                        if(current()&&window.confirm('Confirma el canvi de curs REGAL?'))stageCall('gift_course_confirm',Object.assign({},data,{review_token:r.review_token}),true);
+                    }));return;
+                }
+                stageStatus.text('Resposta no acreditada.');
+            }).fail(function(){if(current())stageStatus.text(mutate?'Resultat incert. Recupera la mateixa referència.':'No hi ha una edició o autorització acreditada per a aquesta matrícula.');})
+                .always(function(){busy=false;if(current())box.find('button,input,select').prop('disabled',false);});
+        }
+        year.add(month).add(course).add(stageRef).on('change input',function(){stagePreview.empty();stageStatus.text('Cal revisar aquesta selecció.');});
+        native.append($('<div class="v12-money-choice-grid"></div>').append(
+            $('<button type="button" class="btn btn-outline-primary btn-sm">Prepara la sol·licitud</button>').on('click',function(){stageCall('gift_course_draft',stageCommand(true),false);}),
+            $('<button type="button" class="btn btn-outline-primary btn-sm">Revisa l’autorització</button>').on('click',function(){stageCall('gift_course_preview',stageCommand(false),false);}),
+            $('<button type="button" class="btn btn-outline-primary btn-sm">Recupera el canvi</button>').on('click',function(){stageCall('gift_course_recover',stageCommand(false),true);})));
+        box.append(native);
         return box;
     }
 
