@@ -551,6 +551,7 @@
     "src/Service/Uc004MultilineEconomicPlan.php",
     "src/Service/Uc004MultilineInvoiceLinkScope.php",
     "src/Service/Uc004MultilinePaymentOwner.php",
+    "src/Service/Uc004MultilineMemberAccount.php",
     "src/Service/Uc004MultilinePendingRefund.php",
     "src/Service/Uc004MultilineRectificationOwner.php",
     "src/Service/Uc004MultilineWebProjection.php",

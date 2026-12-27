@@ -1005,17 +1005,30 @@ final class FiscalCorrectionClassifier
             $invoice=$this->invoices->findByUuid($db,$uuid,true);
             if(!$invoice)throw SifException::conflict('Original invoice required');
             if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)!==null){
-                if($binding!==null)throw SifException::conflict('UC004 multiline cancellation requires its own lifecycle binding');
                 $record=$this->originalFiscalRecord($db,$uuid,true);$this->sourceGuard->assertUsable($invoice,$record);
                 $this->typeCompatibility->assertCompatible($invoice,$type);
                 $account=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$uuid);
+                if($binding!==null){
+                    $key='M:'.$binding['enrollment_id'];
+                    $choice=array_values(array_filter(Uc004MultilineRectificationOwner::members($account),static fn($r)=>$r['target']===$key));
+                    if(count($choice)!==1)throw SifException::conflict('UC004 cancellation member target unavailable');
+                    $scope=[['line_index'=>$choice[0]['line_index'],'final_amount'=>$scope[0]['final_amount']]];
+                }
                 $correction=self::normalizeCorrection(Uc004MultilineRectificationOwner::correction($account,$scope,$mode,$type));
                 $classification=$this->classification(['reason_code'=>'UC004_MULTILINE_CORRECTION','invoice_type'=>$type,'rectification_mode'=>$mode],$correction);
                 $payload=$this->rectificationBuilder->forOriginalInvoice($invoice,$correction+['type'=>$type],$this->aeatSnapshot($record));
                 $payload=(new InvoicePayloadValidator())->validate(Uc004MultilineRectificationOwner::prepare($db,$uuid,$payload,$correction,true));
                 $result=['ok'=>true,'state'=>'PREVIEW_ONLY','classification'=>$classification,'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
                     'billing'=>$payload['billing'],'totals'=>$payload['totals'],'lines'=>$payload['lines'],'facts'=>trim($facts),'multiline_effect'=>$payload[Uc004MultilineRectificationOwner::PROOF]];
+                if($binding!==null)$result['cancellation_request']=$binding['request_id'];
                 if($previewOnly)return $result;
+                if($binding!==null){
+                    $existing=$this->proposalStatus($actor,$uuid);
+                    if(($existing['state']??null)==='PROPOSED'&&($existing['facts']??null)===trim($facts)
+                        &&GroupedUc004Coverage::sameCorrection($existing['cancellation_binding']??null,$binding)
+                        &&GroupedUc004Coverage::sameCorrection($existing['correction']??null,$correction))
+                        return array_replace($result,['state'=>'PROPOSED','proposal_uuid'=>$existing['proposal_uuid'],'expires_at'=>$existing['expires_at']]);
+                }
                 $expires=time()+900;
                 $event=$this->auditEvents->append($db,[
                     'request_id'=>$actor['request_id'],'correlation_id'=>$actor['request_id'],'action'=>'FISCAL_CORRECTION_PROPOSED','result'=>'SUCCEEDED',
@@ -1023,7 +1036,7 @@ final class FiscalCorrectionClassifier
                     'source_channel'=>'INTERNAL_API','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'actor_role'=>$actor['fiscal_correction_role'],
                     'reason_code'=>'UC004_MULTILINE_CORRECTION','changeset'=>['proposal_version'=>1,'classification'=>$classification,'correction'=>$correction,
                     'source_fingerprint'=>$this->sourceFingerprints->calculate($invoice,$record),'correction_fingerprint'=>$this->fingerprints->calculate($correction),
-                    'expires_at'=>$expires,'facts'=>trim($facts),'preview'=>array_intersect_key($result,array_flip(['billing','totals','lines','multiline_effect','num_visible_rectificada']))],
+                    'expires_at'=>$expires,'facts'=>trim($facts),'cancellation_binding'=>$binding,'preview'=>array_intersect_key($result,array_flip(['billing','totals','lines','multiline_effect','num_visible_rectificada']))],
                 ]);
                 return array_replace($result,['state'=>'PROPOSED','proposal_uuid'=>$event,'expires_at'=>$expires]);
             }

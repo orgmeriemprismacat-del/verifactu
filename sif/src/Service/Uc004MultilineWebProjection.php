@@ -44,7 +44,7 @@ final class Uc004MultilineWebProjection
     {
         $row=InvoicePaymentLinkService::one($web,'SELECT ID,IDPAG,TIPUS_INSC,TIPUS_DESC,VALID_DESC,USOC_PAYMENT_MODEL,DATA_BAIXA,A_PAGAR,PAGAMENT,`INSC CURS`,`DATA PAG` FROM inscripcions WHERE ID=?'.($lock?' FOR UPDATE':''),[$id]);
         if(!$row||(int)$row['ID']!==$id||(int)$row['IDPAG']<=0
-            ||!in_array($row['TIPUS_INSC'],[null,''],true)||!in_array($row['INSC CURS'],['0','1','M'],true)
+            ||!in_array($row['TIPUS_INSC'],[null,'','I'],true)||!in_array($row['INSC CURS'],['0','1','M'],true)
             ||!in_array($row['DATA_BAIXA'],[null,'','0000-00-00','0000-00-00 00:00:00'],true)
             ||((int)$row['TIPUS_DESC']===4&&($row['USOC_PAYMENT_MODEL']!==UsocCheckoutModelPolicy::AFFILIATE_DISCOUNT||(string)$row['VALID_DESC']!=='1'))
             ||((int)$row['TIPUS_DESC']!==4&&trim((string)$row['USOC_PAYMENT_MODEL'])!==''))
@@ -58,7 +58,7 @@ final class Uc004MultilineWebProjection
     }
 
     /** Must be called under the original edition/WEB lease and SIF FLOW locks. */
-    public static function assertCurrent(PDO $sif,PDO $web,array $account):void
+    public static function assertCurrent(PDO $sif,PDO $web,array $account,?string $currentOrder=null):void
     {
         TransitionalBusinessRuntime::assertDatabase($web,'web');
         $desired=self::desired($account);
@@ -66,17 +66,53 @@ final class Uc004MultilineWebProjection
         foreach($desired as $id=>$target){
             if(self::image(self::row($web,$id,false))!==$target)throw SifException::conflict('UC004 WEB member balance changed');
             self::assertNativeFunds($sif,$account,$id);
-            $foreign=InvoicePaymentLinkService::rows($sif,"SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? LIMIT 1 FOR UPDATE",[$target['idpag']]);
-            if($foreign!==[])throw SifException::conflict('UC004 original IDPAG requires receipt reconciliation');
-            $intents=InvoicePaymentLinkService::rows($sif,"SELECT UUID_INTENT FROM redsys_payment_intent WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=?) LIMIT 1 FOR UPDATE",[$target['idpag'],(string)$id]);
-            if($intents!==[])throw SifException::conflict('UC004 existing original card authorization requires reconciliation');
+            self::assertReceiptHistory($sif,$account,$id,$target['idpag'],$currentOrder);
         }
     }
 
-    private static function assertNativeFunds(PDO $sif,array $account,int $id):void
+    /** Signed course callback uses the exact ACK and immutable intent amounts;
+     * the worker already validates the signed notification and WEB scope. */
+    public static function assertAcknowledged(PDO $sif,array $account,int $id,int $idpag,int $net,int $paid,string $order):void
     {
-        $rows=InvoicePaymentLinkService::rows($sif,'SELECT UUID_FACTURA,MOVEMENT_TYPE,ID_FACTURA_LINIA FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? FOR UPDATE',[$id,$id]);
-        foreach($rows as $r)if($r['UUID_FACTURA']!==$account['uuid']||!in_array($r['MOVEMENT_TYPE'],['EXTERNAL_ALLOCATION','REFUND_EXIT'],true)
+        if(self::ack($sif,$account)!==self::desired($account))
+            throw SifException::conflict('UC004 WEB projection needs recovery');
+        Uc004MultilineMemberAccount::assertMember($sif,$account,$id,$idpag,$net,$paid);
+        foreach(self::desired($account) as $member=>$target){
+            self::assertNativeFunds($sif,$account,$member);
+            self::assertReceiptHistory($sif,$account,$member,$target['idpag'],$order);
+        }
+    }
+
+    /** Shared commercial terminal must also start from the last durable
+     * member projection; a local fiscal allocation does not imply WEB ACK. */
+    public static function assertSharedAcknowledged(PDO $db,array $account):void
+    {
+        if(self::ack($db,$account)!==self::desired($account))
+            throw SifException::conflict('UC004 specialist WEB projection needs recovery');
+    }
+
+    private static function assertReceiptHistory(PDO $sif,array $account,int $id,int $idpag,?string $currentOrder):void
+    {
+        $known=array_column(array_filter($account['events'],static fn($e)=>$e['kind']!=='CORRECTION'),null,'uuid');
+        $receipts=InvoicePaymentLinkService::rows($sif,"SELECT UUID_PAYMENT,DS_ORDER FROM payment_transaction WHERE IDPAG=? FOR UPDATE",[$idpag]);
+        $orders=[];
+        foreach($receipts as $r){
+            $event=$known[$r['UUID_PAYMENT']]??null;
+            if($event===null||($event['kind']==='CHARGE'&&!array_filter(array_keys($event['allocations']),static fn($key)=>str_starts_with($key,'M:')&&($account['targets'][$key]['idpag']??null)===$idpag)))
+                throw SifException::conflict('UC004 original IDPAG requires receipt reconciliation');
+            if(is_string($r['DS_ORDER'])&&$r['DS_ORDER']!=='')$orders[$r['DS_ORDER']]=true;
+        }
+        $intents=InvoicePaymentLinkService::rows($sif,"SELECT DS_ORDER FROM redsys_payment_intent WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=?) FOR UPDATE",[$idpag,(string)$id]);
+        foreach($intents as $i)if(!isset($orders[$i['DS_ORDER']])&&$i['DS_ORDER']!==$currentOrder)
+            throw SifException::conflict('UC004 existing original card authorization requires reconciliation');
+    }
+
+    public static function assertNativeFunds(PDO $sif,array $account,int $id):void
+    {
+        $rows=InvoicePaymentLinkService::rows($sif,'SELECT UUID_PAYMENT,UUID_FACTURA,MOVEMENT_TYPE,ID_FACTURA_LINIA FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? FOR UPDATE',[$id,$id]);
+        $known=array_column($account['events'],null,'uuid');
+        foreach($rows as $r)if($r['UUID_FACTURA']!==$account['uuid']||!isset($known[$r['UUID_PAYMENT']])
+            ||!in_array($r['MOVEMENT_TYPE'],['EXTERNAL_ALLOCATION','REFUND_EXIT'],true)
             ||($r['ID_FACTURA_LINIA']!==null&&(int)$r['ID_FACTURA_LINIA']!==$account['course_line_id']))
             throw SifException::conflict('UC004 member has unrelated economic history');
     }

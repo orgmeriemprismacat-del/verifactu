@@ -84,6 +84,35 @@ $db->prepare("INSERT INTO enrollment_fund_movement VALUES('exit1','REFUND_EXIT',
 reject(fn()=>$j->append($db,$invoice,$mEvent),'native member refund requires concrete source lot provenance');
 $db->exec("INSERT INTO enrollment_fund_movement_provenance VALUES('exit1','lot1','CONSUMES','143.33')");
 check($j->append($db,$invoice,$mEvent)['state']['excess']['M:11']===0,'native member return exact original fund lot accepted');
+$a=$j->account($db,$invoice);
+$members=\Prisma\Sif\Service\GroupedUc004Coverage::readAll($db,$invoice,true);
+check($members[11]['TOTAL']==='0.00'&&$members[11]['ORIGINAL_TOTAL']==='143.33'&&count($members)===count($account['members']),
+    'V7 member adapter retains original discounted capacity and excludes entity lines');
+check(\Prisma\Sif\Service\GroupedUc004Coverage::paidByMember($db,$invoice,$members,true)[11]===0,
+    'V7 member refund cannot reduce another member or entity');
+check(\Prisma\Sif\Service\Uc004MultilineMemberAccount::receiptLot($db,$a,$root,11,14333)['uuid_movement']==='lot1',
+    'direct callback replay reuses original member lot after rectification');
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineMemberAccount::receiptLot($db,$a,$root,11,19173),'member replay cannot claim entity allocation');
+$db->exec('ALTER TABLE sif_audit_event ADD COLUMN CHANGESET_JSON TEXT');
+$db->prepare("INSERT INTO sif_audit_event(ID,RESOURCE_TYPE,RESOURCE_ID,ACTION,RESULT,CHANGESET_JSON) VALUES(2,'FACTURA',?,'RECTIFICATION_CONFIRM','SUCCEEDED',?)")
+    ->execute([$rect,json_encode(['classification'=>['correction_fingerprint'=>'test-only'],
+        'uc004_multiline_economic_event'=>array_diff_key($events[1],['uuid'=>true])])]);
+$effect=\Prisma\Sif\Service\GroupedUc004Coverage::cancellationEffect($db,$invoice,11,$rect);
+check($effect['reduction']===14333&&$effect['net']==='0.00','cancellation consumes only the verified member reduction');
+reject(fn()=>\Prisma\Sif\Service\GroupedUc004Coverage::cancellationEffect($db,$invoice,12,$rect),'correction of a different member cannot authorize cancellation');
+$mixed='00000000-0000-0000-0000-000000000005';
+$other='00000000-0000-0000-0000-000000000098';
+$db->prepare("INSERT INTO payment_transaction VALUES(?,'CHARGE','CONFIRMED','30.00')")->execute([$mixed]);
+$db->prepare("INSERT INTO payment_allocation VALUES(?,?,'10.00','INSTALLMENT_PAYMENT')")->execute([$mixed,$invoice]);
+$db->prepare("INSERT INTO payment_allocation VALUES(?,?,'20.00','INVOICE_PAYMENT')")->execute([$mixed,$other]);
+$member=array_key_first(array_filter($t,fn($r)=>$r['kind']==='MEMBER'&&$r['id_insc']!==11));$id=$t[$member]['id_insc'];
+$db->prepare("INSERT INTO enrollment_fund_movement VALUES('mixed-own','EXTERNAL_ALLOCATION',?,?,1,NULL,?,'10.00')")->execute([$mixed,$invoice,$id]);
+$db->prepare("INSERT INTO enrollment_fund_movement VALUES('mixed-other','EXTERNAL_ALLOCATION',?,?,99,NULL,99,'20.00')")->execute([$mixed,$other]);
+$event=['kind'=>'CHARGE','uuid'=>$mixed,'amount'=>1000,'allocations'=>[$member=>1000]];
+check($j->append($db,$invoice,$event)['state']['paid'][$member]===1000,'native mixed receipt journals only own exact installment portion');
+$db->prepare("UPDATE payment_allocation SET IMPORT_ASSIGNAT='19.99' WHERE UUID_PAYMENT=? AND UUID_FACTURA=?")->execute([$mixed,$other]);
+reject(fn()=>$j->read($db,$invoice),'mixed receipt must conserve full native charge');
+$db->prepare("UPDATE payment_allocation SET IMPORT_ASSIGNAT='20.00' WHERE UUID_PAYMENT=? AND UUID_FACTURA=?")->execute([$mixed,$other]);
 $db->exec("UPDATE factura_linia SET TOTAL='-24.21' WHERE ID=22");
 reject(fn()=>$j->read($db,$invoice),'tampered native rectification amount fails closed');
 $db->rollBack();

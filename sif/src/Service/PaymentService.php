@@ -25,6 +25,13 @@ final class PaymentService
     }
 
 
+    /** Used exclusively by the original signed CURS callback. */
+    public function registerMultilineCourseCharge(array $payload,?callable $afterPersist=null):array
+    {
+        return $this->transactions->run(fn (\PDO $db):array=>Uc004MultilinePaymentOwner::charge(
+            $db,$this,$payload,null,null,['id_insc'=>$payload['inscription_id'],'idpag'=>$payload['idpag']],$afterPersist));
+    }
+
     /** Narrow, signed custody terminal: generic payment validation is unchanged.
      * Caller owns the transaction containing the immutable FAC044 case event. */
     public function registerFullyReturnedCustodyInTransaction(\PDO $db,RedsysUnallocatedReturn $owner):array

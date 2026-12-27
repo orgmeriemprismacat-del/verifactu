@@ -89,19 +89,24 @@ final class Uc004MultilineEconomicJournal
         $map=Uc004MultilineModel::validate($p);
         $claims=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDEMPOTENCY_KEY FROM invoice_before_payment_coverage WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
         $rels=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,RELATION_TYPE,ID_FACTURA_LINIA FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
-        GroupedUc004Coverage::bind($map,$claims,$rels,$lines[0],$f['IDEMPOTENCY_KEY']);
-        return ['hash'=>$hash,'targets'=>Plan::targets($p),'course_line_id'=>(int)$lines[0]['ID'],'uuid'=>$uuid,'lines'=>$p['lines'],'billing'=>$p['billing']];
+        $members=GroupedUc004Coverage::bind($map,$claims,$rels,$lines[0],$f['IDEMPOTENCY_KEY']);
+        return ['hash'=>$hash,'targets'=>Plan::targets($p),'course_line_id'=>(int)$lines[0]['ID'],'uuid'=>$uuid,'lines'=>$p['lines'],'billing'=>$p['billing'],'members'=>$members];
     }
 
     private static function nativeReceipt(PDO $db,array $origin,array $event):void
     {
         $uuid=$event['uuid'];$root=$origin['uuid'];$kind=$event['kind'];
         $payment=self::one($db,'SELECT UUID_PAYMENT,TIPUS_MOVIMENT,ESTAT,IMPORT FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
-        $allocation=self::one($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
-        if($payment['TIPUS_MOVIMENT']!==$kind||$payment['ESTAT']!=='CONFIRMED'||$allocation['UUID_FACTURA']!==$root
-            ||$allocation['TIPUS_ASSIGNACIO']!==($kind==='CHARGE'?'INVOICE_PAYMENT':'INVOICE_REFUND')
-            ||Plan::cents((string)$payment['IMPORT'])!==($event['amount']??null)
-            ||Plan::cents((string)$allocation['IMPORT_ASSIGNAT'])!==$event['amount'])
+        $allocations=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
+        $sum=0;$own=0;$invoiceParts=[];
+        foreach($allocations as $allocation){
+            $id=$allocation['UUID_FACTURA'];$amount=Plan::cents((string)$allocation['IMPORT_ASSIGNAT']);
+            if(isset($invoiceParts[$id])||$amount<=0||!in_array($allocation['TIPUS_ASSIGNACIO'],$kind==='CHARGE'?['INVOICE_PAYMENT','INSTALLMENT_PAYMENT']:['INVOICE_REFUND'],true))
+                throw SifException::conflict('UC004 ambiguous native receipt allocation');
+            $invoiceParts[$id]=$amount;$sum+=$amount;if($id===$root)$own=$amount;
+        }
+        if($payment['TIPUS_MOVIMENT']!==$kind||$payment['ESTAT']!=='CONFIRMED'
+            ||Plan::cents((string)$payment['IMPORT'])!==$sum||$own!==($event['amount']??null)||$own===0)
             throw SifException::conflict('UC004 native receipt does not conserve attributed amount');
         $expected=[]; $refundRoots=[];
         if($kind==='CHARGE'){
@@ -118,6 +123,10 @@ final class Uc004MultilineEconomicJournal
             FROM enrollment_fund_movement WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
         $actual=[];$actualRoots=[];
         foreach($moves as $m){
+            if($m['UUID_FACTURA']!==$root){
+                if(!isset($invoiceParts[$m['UUID_FACTURA']]))throw SifException::conflict('UC004 receipt has an orphan fund lot');
+                continue;
+            }
             $target='M:'.($kind==='CHARGE'?$m['ID_INSC_DESTI']:$m['ID_INSC_ORIGEN']);
             if($m['MOVEMENT_TYPE']!==($kind==='CHARGE'?'EXTERNAL_ALLOCATION':'REFUND_EXIT')
                 ||$m['UUID_FACTURA']!==$root
@@ -223,6 +232,18 @@ final class Uc004MultilineEconomicJournal
     {
         $origin=self::origin($db,$uuid);
         return $origin+self::verified($db,$origin,null);
+    }
+
+    /** Consistent read for existing read-only enrollment screens. */
+    public static function snapshot(PDO $db,string $uuid):array
+    {
+        $own=!$db->inTransaction();
+        if($own&&!$db->beginTransaction())throw SifException::unavailable('UC004 member snapshot unavailable');
+        try {
+            $account=(new self())->account($db,$uuid);
+            if($own)$db->commit();
+            return $account;
+        }finally{if($own&&$db->inTransaction())$db->rollBack();}
     }
 
     /** Strict reader. No write, no simulated receipt, no implicit backfill. */

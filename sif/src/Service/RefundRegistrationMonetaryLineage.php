@@ -768,6 +768,13 @@ final class RefundRegistrationMonetaryLineage
             $exits = self::rows($this->db, "SELECT * FROM enrollment_fund_movement
                 WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE='REFUND_EXIT' ORDER BY ID FOR UPDATE", [$paymentUuid]);
             $covered = 0;
+            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($this->db,$uuid)!==null){
+                $a=Uc004MultilinePaymentOwner::previousAccount($this->db,$uuid)
+                    ??\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($this->db,$uuid);
+                foreach($a['events'] as $event)if($event['uuid']===$paymentUuid&&$event['kind']==='REFUND'){
+                    foreach($event['refunds'] as $part)if(str_starts_with($part['target'],'E:'))$covered+=$part['amount'];
+                }
+            }
             foreach ($exits as $exit) {
                 if ($exit['UUID_FACTURA'] !== $uuid) continue;
                 $this->assertNode($exit, 0);
