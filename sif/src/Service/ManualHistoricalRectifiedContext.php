@@ -6,6 +6,7 @@ namespace Prisma\Sif\Service;
 use PDO;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Domain\DecimalAmount;
+use Prisma\Sif\Domain\CreditCompensationReceiptIdentity;
 use Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository;
 use Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository as Links;
 use Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository;
@@ -17,6 +18,14 @@ final class ManualHistoricalRectifiedContext
 {
     private static function need(bool $ok):void
     {if(!$ok)throw SifException::conflict('Rectified historical funds require exact original evidence');}
+
+    private static function timestamp(mixed $value):\DateTimeImmutable
+    {
+        self::need(is_string($value)&&preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,6})?$/D',$value)===1);
+        $time=new \DateTimeImmutable($value);
+        self::need($time->format('Y-m-d H:i:s')===substr($value,0,19));
+        return $time;
+    }
 
     private static function rows(PDO $db,string $sql,array $args,bool $locked,int $limit=500):array
     {return ManualHistoricalFiscalEvidence::rows($db,$sql.($locked?' FOR UPDATE':''),$args,$limit);}
@@ -106,12 +115,12 @@ final class ManualHistoricalRectifiedContext
             'lines'=>$lineMap,'allocations'=>$alloc];
     }
 
-    /** Restore only absent allocation rows for a CHARGE whose direct
-     * original fiscal pointer predates every rectification. Never bind a
-     * new lot, use an R as target, or increase the original gross cap. */
-    public static function assertOriginalAllocation(PDO $db,string $f,string $p,int $delta,bool $locked):void
+    /** Restore only absent allocation rows whose direct original fiscal
+     * pointer predates every rectification. COMPENSATION is opt-in only
+     * from the historical credit graph, never a new application of credit. */
+    public static function assertOriginalAllocation(PDO $db,string $f,string $p,int $delta,bool $locked,string $kind='CHARGE'):void
     {
-        self::need($delta>0&&Links::uuid($f)&&Links::uuid($p));
+        self::need(($delta>0||($kind==='COMPENSATION'&&$delta===0))&&Links::uuid($f)&&Links::uuid($p)&&in_array($kind,['CHARGE','COMPENSATION'],true));
         $s=new InvoiceDocumentSnapshotRepository();$doc=$s->loadFrozen($db,$f);
         self::need($doc['invoice']['type']==='F1'&&in_array($doc['invoice']['invoice_status'],['ISSUED','RECTIFIED'],true));
         $children=self::rows($db,"SELECT r.UUID_FACTURA_RECTIFICATIVA,a.DATE_CREATED,a.FISCAL_ORDER
@@ -127,8 +136,16 @@ final class ManualHistoricalRectifiedContext
             self::need($rect['record']['fiscal_order']===(int)$child['FISCAL_ORDER']
                 &&$rect['record']['created_at']===$child['DATE_CREATED']&&str_starts_with($rect['invoice']['type'],'R')
                 &&in_array($rect['invoice']['invoice_status'],['ISSUED','RECTIFIED'],true));
-            $date=new \DateTimeImmutable($child['DATE_CREATED']);
+            $date=$kind==='COMPENSATION'?self::timestamp($child['DATE_CREATED']):new \DateTimeImmutable($child['DATE_CREATED']);
             if($first===null||$date<$first)$first=$date;
+        }
+        $receipt=null;$issued=null;
+        if($kind==='COMPENSATION'){
+            $issued=self::timestamp($doc['record']['created_at']);
+            self::need($issued<=$first);
+            $r=self::rows($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? LIMIT 2',[$p],$locked,1);
+            self::need(count($r)===1&&$r[0]['TIPUS_MOVIMENT']==='COMPENSATION'&&$r[0]['METODE']==='COMPENSACIO'&&$r[0]['ESTAT']==='CONFIRMED');
+            $receipt=$r[0];
         }
         $lines=self::lines($db,$f,$doc['payload'],$locked);$caps=[];$byLine=[];$byPayment=[];
         foreach($lines as $id=>$line){
@@ -140,6 +157,37 @@ final class ManualHistoricalRectifiedContext
             FROM enrollment_fund_movement m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
             WHERE m.UUID_FACTURA=? AND m.MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION')
             ORDER BY m.UUID_MOVEMENT LIMIT 501",[$f],$locked);
+        if($kind==='COMPENSATION'){
+            // Missing raw pointers are not capacity. Only an explicit native
+            // consumer created before ANY correction can prove the original
+            // fiscal scope. All consumers must agree; the full credit graph
+            // and durable binding are checked by the historical terminal.
+            $unbound=self::rows($db,"SELECT m.*,p.TIPUS_MOVIMENT AS RECEIPT_KIND,p.ESTAT AS RECEIPT_STATUS,p.PAYLOAD_HASH AS RECEIPT_HASH
+                FROM enrollment_fund_movement m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
+                WHERE m.UUID_PAYMENT=? AND m.UUID_FACTURA IS NULL AND m.ID_FACTURA_LINIA IS NULL
+                ORDER BY m.UUID_MOVEMENT LIMIT 101",[$p],$locked,100);
+            foreach($unbound as $m){
+                $edges=self::rows($db,'SELECT * FROM enrollment_fund_movement_provenance WHERE UUID_SOURCE_MOVEMENT=? ORDER BY ID LIMIT 501',[$m['UUID_MOVEMENT']],$locked);
+                $consumers=[];$prior=false;$created=self::timestamp($m['CREATED_AT']??null);
+                foreach($edges as $edge){
+                    $found=self::rows($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? LIMIT 2',[$edge['UUID_MOVEMENT']],$locked,1);
+                    self::need(count($found)===1);
+                    $c=$found[0]+['RELATION_TYPE'=>$edge['RELATION_TYPE'],'SOURCE_FISCAL_LINE_ID'=>$edge['SOURCE_FISCAL_LINE_ID']??null,'CONSUMED_AMOUNT'=>$edge['IMPORT']];
+                    $consumers[]=$c;
+                    if(HistoricalCompensationFiscalAttribution::consumerInvoice($c)===$f){
+                        $date=self::timestamp($c['CREATED_AT']??null);
+                        self::need($date>=$created);
+                        if($date<$first)$prior=true;
+                    }
+                }
+                $scope=HistoricalCompensationFiscalAttribution::consumedScope($m,$consumers);
+                if($scope!==$f)continue;
+                self::need($prior&&$created>=$issued&&$created<$first);
+                $candidate=array_keys(array_filter($lines,static fn($l)=>$l['id_insc']===(int)$m['ID_INSC_DESTI']));
+                self::need(count($candidate)===1);
+                $roots[]=array_replace($m,['UUID_FACTURA'=>$f,'ID_FACTURA_LINIA'=>$candidate[0]]);
+            }
+        }
         foreach($roots as $m){
             $id=(int)$m['ID_FACTURA_LINIA'];$n=Money::cents($m['IMPORT']);$key=$m['UUID_PAYMENT'];
             self::need(isset($caps[$id])&&$lines[$id]['id_insc']===(int)$m['ID_INSC_DESTI']
@@ -147,8 +195,13 @@ final class ManualHistoricalRectifiedContext
                 &&$m['SOURCE_UUID_FACTURA']===null&&$m['DESTINATION_UUID_FACTURA']===null
                 &&$m['RECEIPT_STATUS']==='CONFIRMED'&&preg_match('/^[a-f0-9]{64}$/D',(string)$m['RECEIPT_HASH'])===1
                 &&$m['RECEIPT_KIND']===($m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'?'CHARGE':'COMPENSATION'));
-            if($key===$p)self::need($m['RECEIPT_KIND']==='CHARGE'&&$m['UUID_CREDIT']===null
-                &&is_string($m['CREATED_AT'])&&$m['CREATED_AT']!==''&&new \DateTimeImmutable($m['CREATED_AT'])<$first);
+            if($key===$p){
+                self::need($m['RECEIPT_KIND']===$kind&&is_string($m['CREATED_AT'])&&$m['CREATED_AT']!=='');
+                $created=$kind==='COMPENSATION'?self::timestamp($m['CREATED_AT']):new \DateTimeImmutable($m['CREATED_AT']);
+                self::need($created<$first&&($kind==='CHARGE'?$m['UUID_CREDIT']===null:
+                    ($created>=$issued&&Links::uuid($m['UUID_CREDIT'])
+                        &&CreditCompensationReceiptIdentity::matches($receipt,$m['UUID_CREDIT']))));
+            }
             $byLine[$id]=($byLine[$id]??0)+$n;$byPayment[$key]=($byPayment[$key]??0)+$n;
             self::need($byLine[$id]<=$caps[$id]);
         }

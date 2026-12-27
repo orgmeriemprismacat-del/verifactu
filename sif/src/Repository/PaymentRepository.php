@@ -316,7 +316,15 @@ final class PaymentRepository
                 'allocation_type'=>'CREDIT_COMPENSATION'],$plan['append'])];
         \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$new);
         \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertPayment($db,$new);
-        $this->assertAllocationsWithinOutstanding($db,$new);
+        $ordinary=$new;$ordinary['allocations']=[];
+        foreach($new['allocations'] as $a){
+            $q=$db->prepare('SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE');
+            $q->execute([$a['uuid_factura']]);
+            if($q->fetchColumn()!==false)
+                \Prisma\Sif\Service\ManualHistoricalRectifiedContext::assertOriginalAllocation($db,$a['uuid_factura'],$uuid,$this->toCents($a['amount']),true,'COMPENSATION');
+            else $ordinary['allocations'][]=$a;
+        }
+        $this->assertAllocationsWithinOutstanding($db,$ordinary);
         foreach($new['allocations'] as $a){
             $this->createAllocation($db,$uuid,$a);
             $this->refreshInvoicePaymentStatus($db,$a['uuid_factura']);

@@ -539,8 +539,10 @@ final class ManualHistoricalReceiptFamily
             if(ManualWorkspaceHistoricalReceiptCommand::allocations($raw)!==$compRecovery['before'])
                 throw SifException::conflict('Original compensation allocation changed');
             foreach($compRecovery['append'] as $a){
-                if(!isset($invoices[$a['uuid_factura']])||!empty($invoices[$a['uuid_factura']]['rectifications']))
-                    throw SifException::conflict('Historical compensation recovery must stay inside its original live fiscal family');
+                if(!isset($invoices[$a['uuid_factura']]))
+                    throw SifException::conflict('Historical compensation recovery must stay inside its original fiscal family');
+                if(!empty($invoices[$a['uuid_factura']]['rectifications']))
+                    ManualHistoricalRectifiedContext::assertOriginalAllocation($db,$a['uuid_factura'],$uuid,$a['amount_cents'],$locked,'COMPENSATION');
                 $allocations[$uuid][]=['UUID_PAYMENT'=>$uuid,'UUID_FACTURA'=>$a['uuid_factura'],
                     'IMPORT_ASSIGNAT'=>Money::money($a['amount_cents']),'TIPUS_ASSIGNACIO'=>'CREDIT_COMPENSATION'];
             }
