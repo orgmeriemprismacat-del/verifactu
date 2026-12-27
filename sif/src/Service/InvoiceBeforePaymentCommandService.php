@@ -41,6 +41,15 @@ final class InvoiceBeforePaymentCommandService
         );
 
         $this->assertPreviewCoverageAvailable($prepared['payload']['relations'] ?? []);
+        $economicDraft=null;
+        if (($prepared['payload']['uc004_context']['line_schema']??null)===Uc004MultilineModel::SCHEMA) {
+            $targets=Uc004MultilineEconomicPlan::targets($prepared['payload']);
+            $economicDraft=[
+                'schema'=>Uc004MultilineEconomicPlan::SCHEMA,
+                'targets'=>$targets,
+                'balances'=>Uc004MultilineEconomicPlan::balances($targets),
+            ];
+        }
         $confirmationError = null;
         try {
             InvoiceBeforePaymentFiscalConfirmation::fromPreview(
@@ -81,6 +90,7 @@ final class InvoiceBeforePaymentCommandService
             'fiscal_confirmation_ready' => $confirmationError === null,
             'fiscal_confirmation_error' => $confirmationError,
             'issuance_ready' => $confirmationError === null && $issueError === null,
+            'economic_draft' => $economicDraft,
             'issuance_error' => $issueError,
             'ok' => true,
             'action' => 'preview',
