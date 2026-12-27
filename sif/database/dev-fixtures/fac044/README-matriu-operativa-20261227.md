@@ -13,6 +13,16 @@
 7. [17](17-sif-verificar-matriu-operativa.sql) a **sif_dev**: posar el login exacte a @actor, pegar el JSON de 16 a @manifest. Resultat `manifest_ok=1`. Relectura nativa al modal per a ACL efectiva, comprovació de reserva, cobertura fiscal i ACK. Els SQL no doten d'autorització ni certifiquen la transferència. Per especialistes, [18](18-sif-verificar-cas-especialista.sql) amb UUID real, un per execució. No fer JOIN entre servidors.
 8. Registrar prova de justificants només quan existeix retorn de proves **realment acreditat** per la font independent UC028: arrel/titular, import/data/referència, factura i fitxer hash verificat. La gestió avançada «Importar una prova signada» admet el fitxer JSON preparat al servidor privat amb nom original. No fabricar una signatura ni arxiu de prova per passar el verificador. Si no hi ha evidència, mantenir el cas pendent i provar les accions no bancàries que siguin autoritzades. No ordenar devolucions al banc ni confirmar fons reals.
 
+### Incidències d'execució phpMyAdmin (#1267 i #1172)
+
+El preflight de DEV aportat el 27/12 confirma les sis taules InnoDB, `inscripcions.ID AUTO_INCREMENT` i el mode SQL buit. Les consultes a `information_schema` han retornat buit amb `DATABASE()`; 10 i 15 ara fan servir el nom explícit `web_dev`, sense treure el guard de connexió DEV. El preparador 15 declara `utf8mb4_unicode_ci`, normalitza les variables de text (també les extretes de JSON) i força mode estricte només en aquesta connexió, restaurant el `sql_mode` inicial al final.
+
+En la segona incidència, phpMyAdmin va mostrar `SELECT ... INTO ... WHERE @ready=1 AND @ordinary=1 LIMIT 0,25`, sense el filtre exact d'edició. El preparador deixa de fer SELECT INTO de curs, tarifa o seqüència: primer compta la coincidència exacta; després obté la fitxa escalar amb `FOR UPDATE`, valida el codi retornat i manté el bloqueig escalar de la seqüència. **Cap LIMIT 1 per triar un curs arbitrari.** Preflight informa `ordinary_matches` i `cancellation_matches`; cada segment seleccionat exigeix 1. No s'ha rebaixat cap comprovació de reserva, duplicat, cardinalitat, edició aïllada ni COMMIT.
+
+Importar el fitxer sencer en una sola connexió/transacció dedicada (no executar SELECTs aïllats ni permetre interrupció/reprendre amb una sessió diferent). Si l'intent anterior ha fallat, revisar 16 abans de repetir; si hi ha files o resultat incert, no crear un altre lot. Les edicions de main continuen buides i `@confirm_preflight=0`: emplenar els codis exactes ja verificats i confirmar l'aïllament i la pausa dels escriptors legacy. Si les metadades no són visibles o la connexió no permet garantir atomicitat, no forçar: aturar o usar l'alta nativa.
+
+**Evidència:** errors DEV reals comunicats, canvis revisats estàticament i test `fac044-matriu-operativa-static.py` PASS; reexecució MySQL física encara no verificada. Cap canvi de runtime, dades bancàries, permisos ni flags.
+
 ## 2. Els 24 casos independents del lot WEB
 
 Els estats de la columna «punt d'entrada» són **objectius del productor natiu**, no estats escrits per SQL. Imports calculats de la tarifa i dels fons efectivament cobrats, en cèntims; per retorn parcial, tram estrictament positiu i menor que l'import disponible. Si el productor no acredita el punt d'entrada, no fer la prova d'acció.

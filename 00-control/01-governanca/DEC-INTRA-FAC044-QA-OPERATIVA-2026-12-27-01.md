@@ -10,3 +10,12 @@
 **Alternatives descartades:** reconvertir la mostra de consulta, sembrar CHARGE/REFUND/justificants o flags; forçar una anul·lació amb tercers; copiar dades de PROD; provocar un error artificial d'ACK. Es preserven els propietaris i els controls definits a DEC-INTRA-FAC044-MODAL-QA-2026-12-27-01.
 
 **Traçabilitat:** [matriu i scripts](../../sif/database/dev-fixtures/fac044/README-matriu-operativa-20261227.md), [inventari viu](../03-inventaris/inventari-funcional-intranet.md) i prova estàtica `sif/tests/fac044-matriu-operativa-static.py`. DOCUMENTAT i preparació IMPLEMENTADA; prova estàtica PASS; MySQL/HTTP i execució física DEV NV. Cap canvi de runtime, flags o permisos.
+
+
+## Seguiment: errors reals phpMyAdmin #1267/#1172
+
+**27/12/2026 — ACORDADA expressament per Meriem:** integrar al main la correcció SQL del lot DEV en mode transitori, cap flag i cap simulació. El preflight de l'operadora acredita InnoDB a les sis taules, autoincrement d'ID, seqüència existent i mode SQL buit. Va comunicar un error de col·lació 1267 entre unicode_ci i 0900_ai_ci, i una consulta mostrada sense el filtre ID_CURS amb LIMIT 0,25 que va produir 1172. No es pressuposa que el lot s'hagi confirmat.
+
+**Correcció tècnica:** 10/15 consulten metadades de web_dev explícit; 15 usa utf8mb4_unicode_ci i conserva el valor previ de sql_mode, estricte exclusivament a la sessió. Comptatge d'edició i tarifa exactes, resolució escalar SET amb FOR UPDATE i validació d'identitat; també bloqueig de seqüència en subconsulta escalar. Edicions buides i confirmació desactivada per defecte. El lot i els dos únics escriptors (seqüència/inscripcions) no canvien. Alternatives descartades: LIMIT 1 per amagar duplicats, alterar col·lacions físiques, ometre precondicions o fabricar moviments.
+
+**Evidència:** [runbook](../../sif/database/dev-fixtures/fac044/README-matriu-operativa-20261227.md), `sif/tests/fac044-matriu-operativa-static.py` PASS amb nous controls de cardinalitat, col·lació, schema i bloqueig. MySQL físic i reexecució DEV NV, cap canvi funcional de runtime ni permisos/flags. Complementa la decisió original sense modificar criteris fiscals, ni acredita la preparació d'expedients físics.
