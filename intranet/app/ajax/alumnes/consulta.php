@@ -474,6 +474,9 @@ try {
             $html = IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
             require_once $root.'/app/IntranetStudentProfileDetails.php';
             $html = IntranetStudentProfileDetails::enrich($html,$dni);
+            $stage = 'WEB_STUDENT_ENROLLMENT_SCOPE';
+            require_once $root.'/app/IntranetStudentEnrollmentScope.php';
+            $html = IntranetStudentEnrollmentScope::read($html,$dni);
         } catch (Throwable $profileError) {
             // Only recover from unavailable rendering/dependencies. Do not
             // turn an explicit 4xx or authorization failure into a profile.

@@ -60,7 +60,8 @@ final class IntranetStudentProfileRecovery
         $esc=static fn(mixed $v):string=>htmlspecialchars((string)($v??''),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
         $html='<div class="card-body"><p class="title">'.$esc($label).'</p>'
             .'<p role="status" class="alert alert-warning">Fitxa parcial: la visualització completa no està disponible. '
-            .'Dades històriques WEB verificades; no s’acrediten pagaments, certificats ni morositat en aquesta vista.</p>'
+            .'Dades històriques WEB verificades; no s’acrediten pagaments, certificats ni morositat en aquesta vista. '
+            .'<button type="button" class="btn btn-outline-primary btn-sm v12-retry-profile">Torna a consultar la fitxa</button></p>'
             .'<section id="prisma-recovered-profile" class="v12-recovery-card"><header><h3>Dades personals</h3><span>Última matrícula</span></header>'
             .'<div class="v12-recovery-body"><h4 class="v12-profile-name">'.$esc($p['NOM']??'').' '.$esc($p['COGNOMS']??'').'</h4><dl class="v12-recovery-grid">';
         foreach (['NOM'=>'Nom','COGNOMS'=>'Cognoms','TIPUS_DOCUMENT'=>'Tipus de document','DNI'=>'NIF/NIE','PAIS_EMISSOR_DOCUMENT'=>'País emissor','CORREU'=>'Email','TELEFON'=>'Telèfon','ADRECA'=>'Adreça',

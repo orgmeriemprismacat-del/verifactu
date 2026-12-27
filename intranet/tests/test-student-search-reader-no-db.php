@@ -4,7 +4,7 @@ if (PHP_SAPI!=='cli') {http_response_code(404);exit(2);}
 require_once dirname(__DIR__).'/app/IntranetStudentSearchReader.php';
 require_once dirname(__DIR__).'/app/IntranetStudentEditAudit.php';
 function check(bool $value):void {if (!$value) throw new RuntimeException('Assertion failed');}
-check(IntranetStudentSearchReader::predicate('dni')==='SELECT DISTINCT `DNI` FROM `inscripcions` WHERE `DNI` LIKE ?');
+check(IntranetStudentSearchReader::predicate('dni')==='SELECT `DNI` FROM `inscripcions` WHERE `DNI` LIKE ? GROUP BY `DNI`, BINARY `DNI`');
 check(str_contains(IntranetStudentSearchReader::predicate('any'),'`ANY` LIKE ?'));
 check(str_contains(IntranetStudentSearchReader::predicate('inscrit'),'`INSC CURS` LIKE ?'));
 try {IntranetStudentSearchReader::predicate('DNI; DROP TABLE');throw new LogicException('invalid key accepted');}

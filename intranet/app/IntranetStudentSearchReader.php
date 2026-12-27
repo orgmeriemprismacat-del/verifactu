@@ -26,7 +26,9 @@ final class IntranetStudentSearchReader
     public static function predicate(string $field): string
     {
         if (!isset(self::COLUMNS[$field])) throw new InvalidArgumentException('Filtre desconegut',422);
-        return 'SELECT DISTINCT `DNI` FROM `inscripcions` WHERE `'.self::COLUMNS[$field].'` LIKE ?';
+        // Preserve the text column/connection encoding while retaining distinct
+        // byte-exact historical documents; DISTINCT alone uses its collation.
+        return 'SELECT `DNI` FROM `inscripcions` WHERE `'.self::COLUMNS[$field].'` LIKE ? GROUP BY `DNI`, BINARY `DNI`';
     }
 
     private static function values(ConnexioWeb $web,string $sql,?string $term=null): array

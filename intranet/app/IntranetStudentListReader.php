@@ -30,7 +30,7 @@ final class IntranetStudentListReader
         usort($rows,static fn(array $a,array $b):int=>strnatcasecmp($a[$column],$b[$column]) ?: strcmp($a[0],$b[0]));
         if ($asc===0) $rows=array_reverse($rows);
         $esc=static fn(string $v):string=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-        $html='<table class="table table-striped table-hover table-order text-center"><thead><tr>';
+        $html='<table class="table table-striped table-hover table-order text-center" data-v12-result-count="'.count($rows).'"><thead><tr>';
         foreach (['dni'=>'DNI','nom'=>'NOM','cog'=>'COGNOMS'] as $key=>$label) {
             $class='sorting'.($key===$order?($asc===1?' asc':' desc'):'');
             $sort=$key===$order?($asc===1?'ascending':'descending'):'none';
@@ -75,7 +75,9 @@ final class IntranetStudentListReader
                     foreach ($batch as $dni) {
                         // Never select the name of a different document that
                         // compares equal under the database collation.
-                        $results[]=$byDocument['dni:'.(string)$dni]??[(string)$dni,'',''];
+                        // A student may have changed identity since the search.
+                        // A missing exact match is not a selectable empty profile.
+                        if (isset($byDocument['dni:'.(string)$dni])) $results[]=$byDocument['dni:'.(string)$dni];
                     }
                 } finally {
                     $stmt->close();
