@@ -1092,3 +1092,21 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca > .card-body > .title {
     body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-sort-column {font-size:12px;padding:4px 0}
     body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-fold {font-size:15px!important}
 }
+
+/* Consulta informació · only this enrollment modal */
+#prisma-modal-academic-enrollment .modal-dialog:has(.info-enrollment-tabs){max-width:min(1120px,96vw)}
+#prisma-modal-academic-enrollment .info-enrollment-tabs button{color:#486aa9;background:#f0f8ff;min-height:44px}
+#prisma-modal-academic-enrollment .info-enrollment-tabs button[aria-pressed=true]{background:#486aa9;color:white;box-shadow:none}
+#prisma-modal-academic-enrollment .info-enrollment-tabs button:focus-visible{outline:3px solid #253f70;outline-offset:-3px}
+#prisma-modal-academic-enrollment .v3-enrollment[data-info-tab="2"] > :is(.prisma-academic-identity-summary,.prisma-identity-preview-open,.prisma-identity-projection-open){display:none!important}
+#prisma-modal-academic-enrollment .info-discount:empty{display:none}
+#prisma-modal-academic-enrollment .info-discount:not(:empty){margin-top:12px;grid-column:1/-1}
+#prisma-modal-academic-enrollment .info-discount .v12-discount-context{padding:0!important;border:0!important}
+#prisma-modal-academic-enrollment .v3-enrollment > .prisma-edit-enrollment{margin:0 0 12px}
+#prisma-modal-academic-enrollment .v3-enrollment #prisma-personal-editor-actions,
+#prisma-modal-academic-enrollment .info-payment #prisma-personal-editor-actions{position:sticky;bottom:0;background:white;z-index:2;border-top:1px solid #d6e1ef}
+#prisma-modal-academic-enrollment .info-course [data-campus-fingerprint] > .d-flex{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment) :is(.btn-outline-primary,.btn-outline-secondary,.btn-secondary,.btn-outline-success){background:#f0f8ff;color:#486aa9;border:1px solid #bbcee8;min-height:40px;padding:8px 14px}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment) :is(.btn-outline-primary,.btn-outline-secondary,.btn-secondary,.btn-outline-success):hover:not(:disabled){background:#486aa9;color:white}
+#prisma-modal-academic-enrollment .info-payment .v3-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+#prisma-modal-academic-enrollment .info-payment .v3-summary strong{font-variant-numeric:tabular-nums;color:#486aa9}

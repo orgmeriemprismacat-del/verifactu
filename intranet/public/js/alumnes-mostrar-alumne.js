@@ -1678,19 +1678,30 @@
             target.addClass('v12-grouped-fields');
         }
         var nav = $('<nav class="v3-tabs" aria-label="Informació de la matrícula"></nav>');
+        nav.addClass('info-enrollment-tabs');
         var buttons = [];
+        var discount = $('<div class="info-discount"></div>');
+        var registration = enrollment.find('.v12-field-group[data-tab="2"]').first();
+        if (registration.length) registration.append(discount);
+        else enrollment.append(discount);
+        enrollment.find('.prisma-edit-enrollment').insertAfter(enrollment.children('.titol-apartat').first());
+        payment.addClass('info-payment');
+        course.addClass('info-course');
         function select(index) {
             // Both personal tabs share one bounded editor. Keep the same inputs alive.
-            if (personalEditor && ((personalEditor.scope === 'payment' && index !== 3) ||
+            if (personalEditor && ((personalEditor.scope === 'enrollment' && personalEditor.identityPreview && index !== 1) ||
+                (personalEditor.scope === 'payment' && index !== 3) ||
                 (personalEditor.scope === 'enrollment' && index !== 1 && index !== 2))) {
                 personalStatus('Desa o cancel·la l’edició abans de canviar d’apartat.', true);
                 return;
             }
+            discount.toggleClass('v3-off', index !== 2);
+            enrollment.attr('data-info-tab', String(index));
             course.toggleClass('v3-off', index !== 0);
             enrollment.toggleClass('v3-off', index !== 1 && index !== 2);
             payment.toggleClass('v3-off', index !== 3);
             enrollment.children('.titol-apartat').text(index === 2 ? 'Inscripció' : 'Dades personals');
-            enrollment.find('.prisma-edit-enrollment').text(index === 2 ? 'Edita observacions i comentaris' : 'Edita les dades personals');
+            enrollment.find('.prisma-edit-enrollment').text(index === 2 ? 'Edita les dades d’inscripció' : 'Edita les dades personals');
             if (!nativeGroups.length) fields.each(function (i) { $(this).toggleClass('v3-off', index === 1 ? i >= split : i < split); });
             groups.forEach(function (group) { group.toggleClass('v3-off', String(index) !== group.attr('data-tab')); });
             buttons.forEach(function (button, i) { button.attr('aria-pressed', String(i === index)); });
@@ -2240,6 +2251,7 @@
                         control.attr('placeholder', 'AAAA-MM-DD HH:MM:SS')
                             .attr('title', 'Data (AAAA-MM-DD) o data i hora (AAAA-MM-DD HH:MM:SS). Buida per eliminar-la.');
                     }
+                    if (scope === 'enrollment') control.attr('aria-label', field.label || target.prev().text());
                     if (appendOnly) target.after(control);
                     else if (certificateAction) target.after(control);
                     else target.addClass('prisma-personal-original').hide().after(control);
@@ -2430,6 +2442,7 @@
                         function loadCampus() {
                             if (!current()) return;
                             campus.find('.v12-retry-campus').remove();
+                            campus.attr('aria-busy','true');
                             var req=read('enrollment_campus',{id:id,dni:dni,fingerprint:campus.attr('data-campus-fingerprint')});
                             campusRequest=req;
                             function retry() {
@@ -2446,13 +2459,13 @@
                                 campus.find('[role="status"]').text('No s’han pogut verificar els accessos de Moodle. Les dades de la matrícula continuen disponibles.');
                                 retry();
                             }).always(function () {
-                                if (campusRequest===req) campusRequest=null;
+                                if (campusRequest===req) { campus.removeAttr('aria-busy'); campusRequest=null; }
                             });
                         }
                         loadCampus();
                     }
                     var paymentContext = $body.find('#prisma-academic-payment, #prisma-academic-payment-pending');
-                    var enrollmentContext = $body.find('#prisma-academic-enrollment');
+                    var enrollmentContext = $body.find('#prisma-academic-enrollment .info-discount');
                     if (paymentContext.length === 1 && window.Uc002LegacyModalReadOnly &&
                         typeof window.Uc002LegacyModalReadOnly.mountContext === 'function') {
                         window.Uc002LegacyModalReadOnly.mountContext(paymentContext[0], id, current);
