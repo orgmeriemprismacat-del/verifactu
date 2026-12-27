@@ -97,7 +97,7 @@ final class TransitionalCourseChangeMultiFiscalHandoff
         return $d+['audits'=>$audits,'documents_sha256'=>TransitionalCourseChangeEventBinding::digest([$docs,$links])];
     }
 
-    private static function assertSourceSet(PDO $db,int $id,array $expected):void
+    public static function assertSourceSet(PDO $db,int $id,array $expected):void
     {
         // Restrict to complete dedicated ordinary F1 families: not a shared
         // PACK/GRUP invoice, historical unlinked document or omitted F1.

@@ -293,9 +293,9 @@ final class RedsysCustodyEnrollmentAssignment
 
     public static function assertPrior(PDO $db,array $account,string $root):void
     {
-        if(($account['prior_scope_schema']??null)===RedsysCustodyEnrollmentPriorScope::SCHEMA){
+        if(RedsysCustodyEnrollmentPriorScope::supported($account['prior_scope_schema']??null)){
             $proof=RedsysCustodyEnrollmentPriorScope::read($db,$account,$root);
-            self::need($proof['prior_sha256']===$account['prior_sha256']&&$proof['line_id']===$account['line_id']
+            self::need($proof['schema']===$account['prior_scope_schema']&&$proof['prior_sha256']===$account['prior_sha256']&&$proof['line_id']===$account['line_id']
                 &&$proof['invoice_hash']===$account['invoice_hash']);
             return;
         }

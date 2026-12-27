@@ -36,12 +36,13 @@ final class GiftRedemptionService
         return [
             'uuid_entitlement' => (string) $entitlement['UUID_ENTITLEMENT'],
             'status' => (string) $entitlement['STATUS'],
-            'face_value' => $this->money($entitlement['FACE_VALUE']),
+            'face_value' => $this->money($origin['redeemable_value']),
             'currency' => (string) $entitlement['CURRENCY'],
             'expires_at' => $entitlement['EXPIRES_AT'],
             'origin_operation' => (string) $origin['UUID_OPERATION'],
             'origin_payment' => (string) $origin['UUID_PAYMENT'],
-        ];
+        ] + ($this->money($entitlement['FACE_VALUE'])!==$this->money($origin['redeemable_value'])
+            ? ['original_face_value'=>$this->money($entitlement['FACE_VALUE']),'redeemable_value'=>$this->money($origin['redeemable_value'])] : []);
     }
 
     /**
@@ -131,7 +132,8 @@ final class GiftRedemptionService
                     $destinationUuid,
                     $holder,
                     $entitlement,
-                    $documentVerificationKey
+                    $documentVerificationKey,
+                    $origin['redeemable_value']
                 );
                 $allocation = $this->allocateGiftFunds(
                     $db,
@@ -166,7 +168,8 @@ final class GiftRedemptionService
                 $destinationUuid,
                 $holder,
                 $entitlement,
-                $documentVerificationKey
+                $documentVerificationKey,
+                $origin['redeemable_value']
             );
 
             $reserve = $this->entitlements->reserve(
@@ -303,6 +306,7 @@ final class GiftRedemptionService
             throw SifException::conflict('Gift purchase payment does not back the entitlement value');
         }
 
+        $origin['redeemable_value']=\Prisma\Sif\Domain\DecimalAmount::format(RedsysGiftPrincipalAccount::redeemableCents($db,$entitlement));
         return $origin;
     }
 
@@ -311,7 +315,8 @@ final class GiftRedemptionService
         string $uuidOperation,
         string $holder,
         array $entitlement,
-        mixed $documentVerificationKey
+        mixed $documentVerificationKey,
+        string $redeemableValue
     ): array {
         $stmt = $db->prepare(
             "SELECT o.UUID_OPERATION, o.IDEMPOTENCY_KEY, o.PRICE_SNAPSHOT_JSON, o.OPERATION_TYPE, o.SOURCE_TYPE, o.SOURCE_ID, o.STATUS,
@@ -346,9 +351,9 @@ final class GiftRedemptionService
 
         if ((string) $operation['CURRENCY'] !== (string) $entitlement['CURRENCY']
             || $this->money($operation['GROSS_AMOUNT'])
-                !== $this->money($entitlement['FACE_VALUE'])
+                !== $this->money($redeemableValue)
             || $this->money($operation['DISCOUNT_AMOUNT'])
-                !== $this->money($entitlement['FACE_VALUE'])
+                !== $this->money($redeemableValue)
             || $this->money($operation['NET_AMOUNT']) !== '0.00'
             || strtoupper((string) $operation['CLASSIFICATION']) !== 'NON_BILLABLE'
             || strtoupper((string) $operation['CLASSIFICATION_REASON']) !== 'GIFT_REDEMPTION'
@@ -384,7 +389,7 @@ final class GiftRedemptionService
                 'order' => 1,
                 'uuid_payment' => (string) $origin['UUID_PAYMENT'],
                 'id_insc' => $idInsc,
-                'amount' => $this->money($entitlement['FACE_VALUE']),
+                'amount' => $this->money($origin['redeemable_value']),
                 'currency' => (string) $entitlement['CURRENCY'],
                 'uuid_operation' => (string) $destination['UUID_OPERATION'],
                 'correlation_id' => $correlationId,

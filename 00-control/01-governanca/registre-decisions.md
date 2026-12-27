@@ -5313,3 +5313,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 
 
 **Seguiment tècnic · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (27/12):** Meriem demana acabar la implementació. Terminal DEV de transferències parcials de l’alumne USOC, multi-F1 amb CHARGE/lots/ACK atòmics, expedient de l’entitat només en completar quota i projecció WEB recuperable. ACL/gates intactes; proves pures i SQLite PASS, MySQL/HTTP NV. TPV parcial/mixt alumne, rectificatives especialistes i grafs històrics complexos pendents. [Detall](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md).
+
+- 27/12/2026 · [DEC-INTRA-FAC044-RESIDUAL-EXTERNAL-PRODUCER-2026-12-27-01](./DEC-INTRA-FAC044-RESIDUAL-EXTERNAL-PRODUCER-2026-12-27-01.md): increment REGAL romanent bescanviable després de retorn parcial acreditat, custòdia amb saldo fiscal/net separats i consums externs directes i productor privat UC071 amb PREPARED/READY i emissors natius. Aprovació original independent i QA física pendents; abast ordinari acotat, flags intactes, NO GO.

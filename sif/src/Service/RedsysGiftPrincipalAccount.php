@@ -21,6 +21,7 @@ final class RedsysGiftPrincipalAccount
     private const AUTH='gift_buyer_principal_authorized';
     private const PART='gift_buyer_principal_partial';
     private const FINAL='gift_buyer_principal_return';
+    public const RESIDUAL_CONTEXT='FAC044_REGAL_RESIDUAL_CONTEXT_V2';
 
     private static function need(bool $ok):void
     {if(!$ok)throw new \DomainException('FAC044 REGAL principal authorization or settlement requires review');}
@@ -48,6 +49,46 @@ final class RedsysGiftPrincipalAccount
     {
         self::execute($db,'INSERT INTO pending_refund_event (case_id,version,actor_id,actor_name,action_name,reason,allocation_json)
             VALUES (?,?,?,?,?,?,?)',[$id,$v,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària',$action,$reason,json_encode($e,JSON_THROW_ON_ERROR)]);
+    }
+
+    public static function isResidual(array $facts):bool
+    {return ($facts['schema']??null)===self::RESIDUAL_CONTEXT;}
+
+    public static function authorized(array $facts):int
+    {
+        $gross=$facts['amount_cents']??null;
+        self::need(is_int($gross)&&$gross>0&&$gross<=999999999999);
+        if(!self::isResidual($facts)){
+            self::need(($facts['schema']??null)==='FAC044_REGAL_PRINCIPAL_CONTEXT_V1');
+            return $gross;
+        }
+        $amount=$facts['authorized_cents']??null;
+        self::need(is_int($amount)&&$amount>0&&$amount<$gross&&($facts['redeemable_cents']??null)===$gross-$amount);
+        return $amount;
+    }
+
+    /** Face value and purchase snapshot stay immutable. Only a fully settled
+     * account with a native partial R and release event authorizes a reduced
+     * one-shot redemption of the same originally purchased product. */
+    public static function redeemableCents(PDO $db,array $entitlement):int
+    {
+        $face=DecimalAmount::cents($entitlement['FACE_VALUE']);
+        if(getenv('SIF_ENV')!=='development')return $face;
+        $s=$db->inTransaction()?' FOR UPDATE':'';
+        $origin=self::one($db,'SELECT UUID_FACTURA,UUID_PAYMENT FROM commercial_operation WHERE UUID_OPERATION=?'.$s,[$entitlement['ORIGIN_UUID_OPERATION']]);
+        self::need(CourseReceiptOwnershipJournal::uuid($origin['UUID_FACTURA']??null)&&CourseReceiptOwnershipJournal::uuid($origin['UUID_PAYMENT']??null));
+        self::one($db,'SELECT UUID_FACTURA FROM factura WHERE UUID_FACTURA=?'.$s,[$origin['UUID_FACTURA']]);
+        if(self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1'.$s,[$origin['UUID_FACTURA']])===[])return $face;
+        $receipt=self::one($db,'SELECT DS_ORDER FROM payment_transaction WHERE UUID_PAYMENT=?'.$s,[$origin['UUID_PAYMENT']]);
+        self::need(is_string($receipt['DS_ORDER'])&&$receipt['DS_ORDER']!=='');
+        // A rectified gift must not be redeemed in the gap between the fiscal
+        // commit and its monetary authorization/settlement. No fallback to face.
+        $j=self::read($db,$receipt['DS_ORDER'],$db->inTransaction());
+        self::need($j!==null&&self::isResidual($j['auth']['context'])&&$j['remaining']===0
+            &&$j['auth']['context']['entitlement_uuid']===$entitlement['UUID_ENTITLEMENT']
+            &&$j['auth']['context']['amount_cents']===$face
+            &&$j['auth']['context']['invoice_uuid']===$origin['UUID_FACTURA']&&$j['auth']['context']['uuid_payment']===$origin['UUID_PAYMENT']);
+        return $face-$j['confirmed'];
     }
 
     public static function next(int $authorized,int $confirmed,int $part):array
@@ -94,10 +135,11 @@ final class RedsysGiftPrincipalAccount
     public static function authorize(PDO $db,array $c,array $signed,array $roster,bool $apply):array
     {
         self::need(RedsysUnallocatedReceiptOwner::enabled()&&ManualLinkedRuntime::fenceEnabled()&&$db->inTransaction());
-        $f=$c['facts'];$amount=$f['amount_cents'];$order=$f['ds_order'];
+        $f=$c['facts'];$amount=self::authorized($f);$order=$f['ds_order'];$residual=self::isResidual($f);
         SignedDeniedGiftIntentRetirement::assertSourceLock($db,(int)$f['gift_id']);
-        self::need($signed['decision']==='ACCOUNTED_GIFT_PRINCIPAL_AUTHORIZE'&&$signed['authorized_cents']===$amount
-            &&$signed['original_payer_confirmed']===true&&$signed['cancel_unused_entitlement']===true
+        self::need($signed['decision']===($residual?'ACCOUNTED_GIFT_RESIDUAL_AUTHORIZE':'ACCOUNTED_GIFT_PRINCIPAL_AUTHORIZE')&&$signed['authorized_cents']===$amount
+            &&$signed['original_payer_confirmed']===true&&$signed['cancel_unused_entitlement']===!$residual
+            &&(!$residual||($signed['redeemable_cents']===$f['redeemable_cents']&&$signed['preserve_original_gift_scope']===true))
             &&$c['fingerprint']===self::digest($f));
         self::assertSignedScope($f,$signed);
         $key=hash('sha256',RedsysGiftBuyerPrincipalReturn::origin($order),true);
@@ -115,7 +157,9 @@ final class RedsysGiftPrincipalAccount
         $e=['schema'=>'FAC044_REGAL_PRINCIPAL_AUTH_V1','case_id'=>$case,'context'=>$f,'context_sha256'=>$c['fingerprint'],
             'pair_sha256'=>$signed['pair_sha256'],'authorized_cents'=>$amount,'entitlement_event'=>$ev,'reserved_at'=>$at];
         $display=$c['display'];$display['allocation_status']='GIFT_BUYER_PRINCIPAL_AUTHORIZED';
-        $display['reason']='Retorn íntegre del comprador autoritzat; dret bloquejat per a devolució, pendent de rebut bancari.';
+        $display['reason']=$residual?'Retorn parcial del comprador autoritzat; dret bloquejat fins al cobrament acreditat del retorn.':
+            'Retorn íntegre del comprador autoritzat; dret bloquejat per a devolució, pendent de rebut bancari.';
+        if($residual)$display['gift_redeemable_cents']=$f['redeemable_cents'];
         Policy::project('AUTHORIZED',$amount,$amount,0,$amount);
         self::execute($db,'INSERT INTO pending_refund_case (case_id,origin_key,input_hash,display_json,state,requested_cents,authorized_cents,confirmed_cents,reserved_cents)
             VALUES (?,?,?,?,?,?,?,?,?)',[$case,$key,hex2bin($c['fingerprint']),json_encode($display,JSON_THROW_ON_ERROR),'AUTHORIZED',$amount,$amount,0,$amount]);
@@ -147,7 +191,7 @@ final class RedsysGiftPrincipalAccount
         self::need($rows[0]['action_name']===self::AUTH&&count($rows)<=257&&count($rows)===(int)$case['version']);
         $auth=json_decode($rows[0]['allocation_json'],true,32,JSON_THROW_ON_ERROR);$f=$auth['context'];$total=$auth['authorized_cents'];
         self::need($auth['schema']==='FAC044_REGAL_PRINCIPAL_AUTH_V1'&&$auth['case_id']===$id&&$f['ds_order']===$order
-            &&$total===$f['amount_cents']&&$total>0&&CourseReceiptOwnershipJournal::sha($auth['pair_sha256'])
+            &&$total===self::authorized($f)&&$total>0&&CourseReceiptOwnershipJournal::sha($auth['pair_sha256'])
             &&$auth['context_sha256']===self::digest($f)&&hash_equals($case['input_hash'],hex2bin($auth['context_sha256']))
             &&(int)$case['requested_cents']===$total&&(int)$case['authorized_cents']===$total);
         $display=json_decode($case['display_json'],true,16,JSON_THROW_ON_ERROR);
@@ -198,7 +242,8 @@ final class RedsysGiftPrincipalAccount
         $s=$locked?' FOR UPDATE':'';$f=$auth['context'];$invoice=$f['invoice_uuid'];$rect=$f['rectification_invoice_uuid'];
         $o=self::one($db,'SELECT TIPUS_FACTURA,TIPUS_SERIE,ESTAT_FACTURA,TOTAL,BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA=?'.$s,[$invoice]);
         $r=self::one($db,'SELECT TIPUS_FACTURA,TIPUS_SERIE,ESTAT_FACTURA,TOTAL,BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA=?'.$s,[$rect]);
-        RedsysGiftBuyerPrincipalReturn::assertFullDifference($o,$r,$f['amount_cents']);
+        $authorized=self::authorized($f);$residual=self::isResidual($f);
+        self::need(RedsysGiftBuyerPrincipalReturn::difference($o,$r,$f['amount_cents'])===$authorized);
         $rel=self::one($db,'SELECT UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=?'.$s,[$invoice]);
         TransitionalCourseChangeFiscalHandoff::assertSingleDifferenceRelation($rel,self::rows($db,
             'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=?'.$s,[$rect]),$invoice,$rect);
@@ -212,23 +257,34 @@ final class RedsysGiftPrincipalAccount
             &&$op['SOURCE_TYPE']==='REGAL'&&(string)$op['SOURCE_ID']===$f['gift_id']&&$op['CURRENCY']==='EUR'
             &&DecimalAmount::cents($op['NET_AMOUNT'])===$f['amount_cents']);
         $ent=self::one($db,'SELECT * FROM commercial_entitlement WHERE UUID_ENTITLEMENT=?'.$s,[$f['entitlement_uuid']]);
-        self::need($ent['ORIGIN_UUID_OPERATION']===$f['uuid_operation']&&$ent['CONSUMED_UUID_OPERATION']===null&&$ent['CONSUMED_AT']===null
+        self::need($ent['ORIGIN_UUID_OPERATION']===$f['uuid_operation']
+            &&($residual&&$state==='COMPLETED'||($ent['CONSUMED_UUID_OPERATION']===null&&$ent['CONSUMED_AT']===null))
             &&$ent['CURRENCY']==='EUR'&&$ent['ENTITLEMENT_TYPE']==='GIFT'&&DecimalAmount::cents($ent['FACE_VALUE'])===$f['amount_cents']);
         $ev=self::one($db,'SELECT * FROM commercial_entitlement_event WHERE UUID_EVENT=?'.$s,[$auth['entitlement_event']]);
         self::need($ev['UUID_ENTITLEMENT']===$f['entitlement_uuid']&&$ev['ACTION']==='RESERVE_REFUND'&&$ev['RESULT']==='SUCCEEDED'
             &&$ev['FROM_STATUS']===$f['entitlement_status']&&$ev['TO_STATUS']==='REFUND_RESERVED'
             &&$ev['CORRELATION_ID']===$auth['case_id']&&$ev['CAUSATION_ID']===$f['classification_event_uuid']
             &&$ev['OCCURRED_AT']===$auth['reserved_at']&&$ev['UUID_OPERATION']===$f['uuid_operation']
-            &&self::digest(json_decode($ev['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR))===self::digest(['pair_sha256'=>$auth['pair_sha256'],'authorized_cents'=>$f['amount_cents']]));
+            &&self::digest(json_decode($ev['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR))===self::digest(['pair_sha256'=>$auth['pair_sha256'],'authorized_cents'=>$authorized]));
         if($state==='COMPLETED'){
             $last=end($returns);
             $cancel=self::one($db,'SELECT * FROM commercial_entitlement_event WHERE UUID_EVENT=?'.$s,[$last['entitlement_event']]);
-            self::need($ent['STATUS']==='CANCELLED'&&$ent['RESERVED_AT']===null&&$ent['CANCELLED_AT']===$last['cancelled_at']
-                &&$cancel['UUID_ENTITLEMENT']===$f['entitlement_uuid']&&$cancel['ACTION']==='CANCEL'&&$cancel['RESULT']==='SUCCEEDED'
-                &&$cancel['FROM_STATUS']==='REFUND_RESERVED'&&$cancel['TO_STATUS']==='CANCELLED'
-                &&$cancel['CORRELATION_ID']===$last['uuid_refund']&&$cancel['CAUSATION_ID']===$auth['entitlement_event']
-                &&$cancel['OCCURRED_AT']===$last['cancelled_at']&&$cancel['UUID_OPERATION']===$f['uuid_operation']
-                &&self::digest(json_decode($cancel['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR))===self::digest(['uuid_refund'=>$last['uuid_refund'],'pair_sha256'=>$last['pair_sha256']]));
+            $changes=['uuid_refund'=>$last['uuid_refund'],'pair_sha256'=>$last['pair_sha256']];
+            if($residual){
+                $changes['redeemable_cents']=$f['redeemable_cents'];
+                self::need($ent['CANCELLED_AT']===null&&in_array($ent['STATUS'],['ISSUED','ACTIVE','RESERVED','CONSUMED','EXPIRED'],true)
+                    &&$cancel['ACTION']==='RELEASE'&&$cancel['TO_STATUS']===$f['entitlement_status']
+                    &&$cancel['OCCURRED_AT']===$last['released_at']);
+                if($ent['STATUS']!=='CONSUMED')self::need($ent['CONSUMED_UUID_OPERATION']===null&&$ent['CONSUMED_AT']===null);
+                else self::need(CourseReceiptOwnershipJournal::uuid($ent['CONSUMED_UUID_OPERATION'])&&is_string($ent['CONSUMED_AT']));
+                // Native consume deliberately preserves the prior reservation timestamp.
+                self::need(in_array($ent['STATUS'],['RESERVED','CONSUMED'],true)===($ent['RESERVED_AT']!==null));
+            }else self::need($ent['STATUS']==='CANCELLED'&&$ent['RESERVED_AT']===null&&$ent['CANCELLED_AT']===$last['cancelled_at']
+                &&$cancel['ACTION']==='CANCEL'&&$cancel['TO_STATUS']==='CANCELLED'&&$cancel['OCCURRED_AT']===$last['cancelled_at']);
+            self::need($cancel['UUID_ENTITLEMENT']===$f['entitlement_uuid']&&$cancel['RESULT']==='SUCCEEDED'
+                &&$cancel['FROM_STATUS']==='REFUND_RESERVED'&&$cancel['CORRELATION_ID']===$last['uuid_refund']&&$cancel['CAUSATION_ID']===$auth['entitlement_event']
+                &&$cancel['UUID_OPERATION']===$f['uuid_operation']
+                &&self::digest(json_decode($cancel['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR))===self::digest($changes));
         }else self::need($ent['STATUS']==='REFUND_RESERVED'&&$ent['RESERVED_AT']===$auth['reserved_at']&&$ent['CANCELLED_AT']===null);
         $rows=self::rows($db,"SELECT p.UUID_PAYMENT,p.TIPUS_MOVIMENT,p.ESTAT,p.METODE,p.IMPORT,p.DS_ORDER,p.IDPAG,p.IDEMPOTENCY_KEY,p.PROVIDER_REF,p.DATA_MOVIMENT,
             a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,(SELECT COUNT(*) FROM payment_allocation b WHERE b.UUID_PAYMENT=p.UUID_PAYMENT) AS ALLOCATION_COUNT
@@ -252,7 +308,22 @@ final class RedsysGiftPrincipalAccount
                 $claim=self::one($db,'SELECT UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_KEY=?'.$s,['PROVIDER_REF|'.$e['return_provider_ref']]);
                 self::need($claim['UUID_PAYMENT']===$id);
             }
-            self::need(self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 1'.$s,[$id])===[]);
+            $moves=self::rows($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 2'.$s,[$id]);
+            if($residual&&$state==='COMPLETED'&&$id===$f['uuid_payment']&&$ent['STATUS']==='CONSUMED'){
+                self::need(count($moves)===1);
+                $m=$moves[0];
+                $d=self::one($db,'SELECT UUID_OPERATION,SOURCE_TYPE,SOURCE_ID,IDEMPOTENCY_KEY,PRICE_SNAPSHOT_JSON,STATUS,GROSS_AMOUNT,DISCOUNT_AMOUNT,NET_AMOUNT FROM commercial_operation WHERE UUID_OPERATION=?'.$s,[$ent['CONSUMED_UUID_OPERATION']]);
+                GiftRedemptionDocumentIdentity::assertDestinationScope($d,$ent);
+                self::need($m['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION'&&$m['UUID_OPERATION']===$ent['CONSUMED_UUID_OPERATION']
+                    &&$d['SOURCE_TYPE']==='INSCRIPCIO'&&$d['STATUS']==='COMPLETED'&&(int)$m['ID_INSC_DESTI']===(int)$d['SOURCE_ID']
+                    &&$m['IDEMPOTENCY_KEY']==='FUND|GIFT|ENTITLEMENT:'.$ent['UUID_ENTITLEMENT'].'|INSC:'.$d['SOURCE_ID']
+                    &&$m['ID_INSC_ORIGEN']===null&&$m['UUID_FACTURA']===null&&$m['ID_FACTURA_LINIA']===null&&$m['UUID_CREDIT']===null
+                    &&$m['REVERSES_UUID_MOVEMENT']===null&&$m['SOURCE_UUID_FACTURA']===null&&$m['DESTINATION_UUID_FACTURA']===null
+                    &&$m['CURRENCY']==='EUR'&&DecimalAmount::cents($m['IMPORT'])===$f['redeemable_cents']
+                    &&DecimalAmount::cents($d['GROSS_AMOUNT'])===$f['redeemable_cents']&&DecimalAmount::cents($d['DISCOUNT_AMOUNT'])===$f['redeemable_cents']
+                    &&DecimalAmount::cents($d['NET_AMOUNT'])===0);
+            }else self::need($moves===[]);
+
         }
         self::need($original&&self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_FACTURA IN (?,?) OR SOURCE_UUID_FACTURA IN (?,?) OR DESTINATION_UUID_FACTURA IN (?,?) LIMIT 1'.$s,
             [$invoice,$rect,$invoice,$rect,$invoice,$rect])===[]);
@@ -280,7 +351,7 @@ final class RedsysGiftPrincipalAccount
         $a=RedsysReceiptDisposition::assignment($db,$order,$f['receipt_sha256']);
         self::need($a['uuid_payment']===$f['uuid_payment']&&$a['source_type']==='REGAL'&&(string)$a['source_id']===$f['gift_id']
             &&$a['amount_cents']===$f['amount_cents']);
-        $facts=array_replace($f,['schema'=>'FAC044_REGAL_PRINCIPAL_SETTLEMENT_CONTEXT_V1','assignment_sha256'=>$a['assignment_sha256'],
+        $facts=array_replace($f,['schema'=>self::isResidual($f)?'FAC044_REGAL_RESIDUAL_SETTLEMENT_CONTEXT_V2':'FAC044_REGAL_PRINCIPAL_SETTLEMENT_CONTEXT_V1','assignment_sha256'=>$a['assignment_sha256'],
             'authorization_sha256'=>self::digest($j['auth']),'previous_event_sha256'=>$j['previous'],
             'previous_confirmed_cents'=>$j['confirmed'],'authorized_cents'=>$j['auth']['authorized_cents'],'remaining_cents'=>$j['remaining']]);
         return ['facts'=>$facts,'fingerprint'=>self::digest($facts)];
@@ -298,7 +369,9 @@ final class RedsysGiftPrincipalAccount
         $c=self::context($db,$web,$order,$j);$f=$c['facts'];
         $signed=RedsysReceiptDisposition::published($order,$c['fingerprint'],'gift-principal');
         if($signed===null)return ['status'=>'WAITING_DISPOSITION'];
-        self::need($signed['decision']==='ACCOUNTED_GIFT_PRINCIPAL_PART_RETURN'
+        $residual=self::isResidual($j['auth']['context']);
+        self::need($signed['decision']===($residual?'ACCOUNTED_GIFT_RESIDUAL_PART_RETURN':'ACCOUNTED_GIFT_PRINCIPAL_PART_RETURN')
+            &&(!$residual||($signed['redeemable_cents']===$f['redeemable_cents']&&$signed['preserve_original_gift_scope']===true))
             &&$signed['authorization_sha256']===$f['authorization_sha256']&&$signed['previous_confirmed_cents']===$j['confirmed']
             &&$signed['authorized_cents']===$f['authorized_cents']&&$signed['return_provider_ref']!==$order);
         self::assertSignedScope($f,$signed);self::assertSettlementDate($j['auth'],$signed['return_date']);
@@ -326,18 +399,21 @@ final class RedsysGiftPrincipalAccount
         $final=$state['state']==='COMPLETED';
         if($final){
             $at=self::at();
-            self::execute($db,"UPDATE commercial_entitlement SET STATUS='CANCELLED',RESERVED_AT=NULL,CANCELLED_AT=? WHERE UUID_ENTITLEMENT=?
+            $target=$residual?$j['auth']['context']['entitlement_status']:'CANCELLED';
+            self::execute($db,"UPDATE commercial_entitlement SET STATUS=?,RESERVED_AT=NULL,CANCELLED_AT=? WHERE UUID_ENTITLEMENT=?
                 AND STATUS='REFUND_RESERVED' AND RESERVED_AT=? AND CONSUMED_AT IS NULL AND CONSUMED_UUID_OPERATION IS NULL AND CANCELLED_AT IS NULL",
-                [$at,$f['entitlement_uuid'],$j['auth']['reserved_at']]);
+                [$target,$residual?null:$at,$f['entitlement_uuid'],$j['auth']['reserved_at']]);
+            $changes=['uuid_refund'=>$e['uuid_refund'],'pair_sha256'=>$e['pair_sha256']];
+            if($residual)$changes['redeemable_cents']=$f['redeemable_cents'];
             $e['entitlement_event']=(new CommercialEntitlementRepository(new UuidGenerator()))->appendEvent($db,[
-                'uuid_entitlement'=>$f['entitlement_uuid'],'action'=>'CANCEL','result'=>'SUCCEEDED','from_status'=>'REFUND_RESERVED',
-                'to_status'=>'CANCELLED','uuid_operation'=>$f['uuid_operation'],'actor_type'=>'SYSTEM','actor_id'=>RedsysUnallocatedReceiptOwner::ACTOR,
-                'correlation_id'=>$e['uuid_refund'],'causation_id'=>$j['auth']['entitlement_event'],'reason_code'=>'FAC044_GIFT_PRINCIPAL_RETURN',
-                'changeset'=>['uuid_refund'=>$e['uuid_refund'],'pair_sha256'=>$e['pair_sha256']],'occurred_at'=>$at]);
-            $e['cancelled_at']=$at;
+                'uuid_entitlement'=>$f['entitlement_uuid'],'action'=>$residual?'RELEASE':'CANCEL','result'=>'SUCCEEDED','from_status'=>'REFUND_RESERVED',
+                'to_status'=>$target,'uuid_operation'=>$f['uuid_operation'],'actor_type'=>'SYSTEM','actor_id'=>RedsysUnallocatedReceiptOwner::ACTOR,
+                'correlation_id'=>$e['uuid_refund'],'causation_id'=>$j['auth']['entitlement_event'],'reason_code'=>$residual?'FAC044_GIFT_RESIDUAL_RELEASE':'FAC044_GIFT_PRINCIPAL_RETURN',
+                'changeset'=>$changes,'occurred_at'=>$at]);
+            $e[$residual?'released_at':'cancelled_at']=$at;
         }
-        $display['allocation_status']=$final?'GIFT_BUYER_PRINCIPAL_RETURNED':'GIFT_BUYER_PRINCIPAL_PARTIAL';
-        $display['reason']=$final?'Principal retornat íntegrament al comprador original; dret cancel·lat.':
+        $display['allocation_status']=$final?($residual?'GIFT_BUYER_RESIDUAL_RELEASED':'GIFT_BUYER_PRINCIPAL_RETURNED'):'GIFT_BUYER_PRINCIPAL_PARTIAL';
+        $display['reason']=$final?($residual?'Retorn parcial del comprador liquidat; romanent del regal bescanviable.':'Principal retornat íntegrament al comprador original; dret cancel·lat.'):
             'Retorn parcial al comprador acreditat; resta autoritzada i dret bloquejat.';
         $v=(int)$j['case']['version'];
         self::execute($db,'UPDATE pending_refund_case SET display_json=?,state=?,confirmed_cents=?,reserved_cents=?,version=? WHERE case_id=? AND version=?',
@@ -359,3 +435,4 @@ final class RedsysGiftPrincipalAccount
         }catch(\Throwable){return 'REVIEW';}
     }
 }
+
