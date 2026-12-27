@@ -18,3 +18,7 @@ Proves locals PHP WASM de validació de peticions, consum únic, informes i cont
 ## Correcció d'accés real DEV (27/12/2026)
 
 La previsualització preview-001 real ha consumit la petició i escrit l'informe, però ha acabat amb MySQL 1142 SELECT denegat a sif_env_dev sobre gestio_dev.factures; zero commits. Meriem confirma que no pot donar permisos. **SUPERADA PARCIALMENT** la consulta cross-schema i el bloqueig FOR UPDATE a GESTIÓ: reutilització del lector existent SIF_LEGACY_HISTORY_DB_* amb sessió READ ONLY, schema gestio_dev verificat i cap fallback; SIF fa les seves consultes i transaccions amb la connexió pròpia. Dades font parametritzades, mateix manifest, comprovació abans i abans de commit; no hi ha atomicitat distribuïda i la finestra de manteniment és imprescindible. No crear comptes ni ampliar grants ni activar flags. PHP WASM lint i proves pures PASS; nova previsualització i execució real NV.
+
+## Segona previsualització DEV (27/12/2026)
+
+Informe real a les 21:39:44 UTC: MySQL HY000/1267, mescla utf8mb4_unicode_ci i utf8mb4_0900_ai_ci, zero commits. Corregides comparacions d'identitats UUID i claus d'idempotència amb col·lació explícita de consulta i sessió local, comanda parametritzada, mantenint exclusions, lector separat READ ONLY i hash del manifest. Diagnòstic d'etapa/SQLSTATE/codi de driver sense detalls de credencials. Cap ALTER, grant, flag ni escriptura de dades. Sintaxi i proves pures PHP WASM PASS; engine SQL i nova previsualització al hosting NV.

@@ -29,3 +29,19 @@ reject(fn()=>P::sourceBinding([array_replace($a,['amount'=>'60.001'])]));
 reject(fn()=>P::sourceBinding([array_replace($a,['ds_order'=>'1 OR 1=1'])]));
 reject(fn()=>P::sourceBinding([array_replace($a,['movement_date'=>'2026-10-28 00:00:00'])]));
 echo "PASS bound legacy reader rows and exact source identities\n";
+
+
+[$query,$bound]=P::sifCandidateQuery([$a,$b]);
+$ids=P::sifIdsSql();
+ensure($bound===$params && substr_count($query,'?')===8);
+ensure(!str_contains($query,'gestio_dev.') && !str_contains($ids,'gestio_dev.'));
+ensure(str_contains($query,'CAST(? AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci'));
+foreach (['f.UUID_FACTURA=CONVERT(fr.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci',
+          'a.UUID_FACTURA=CONVERT(f.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci'] as $comparison)
+    ensure(str_contains($query,$comparison)&&str_contains($ids,$comparison));
+foreach (['fr2.UUID_FACTURA<>','fr2.UUID_FACTURA=','x.UUID_FACTURA_RECTIFICADA=','x.UUID_FACTURA_RECTIFICATIVA=','x.UUID_FACTURA='] as $comparison)
+    ensure(str_contains($query,$comparison.'CONVERT(f.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci'));
+ensure(str_contains($query,"p.IDEMPOTENCY_KEY=CONVERT(CONCAT('MIGRATION|GESTIO|TPV|',g.id,'|',CAST(g.num_comanda AS UNSIGNED)) USING utf8mb4) COLLATE utf8mb4_unicode_ci"));
+ensure(str_contains($query,"CAST(TRIM(LEADING '0' FROM p.DS_ORDER) AS BINARY)=CAST(g.num_comanda AS BINARY)"));
+ensure(!str_contains($query,'f.UUID_FACTURA=fr.UUID_FACTURA'));
+echo "PASS explicit comparable SIF identities and derived row collation; bound data preserved\n";

@@ -1,3 +1,7 @@
+## 2026-12-27 · FAC-001 · error de col·lació en previsualització real
+
+[DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01](./DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01.md): consulta DEV real 1267, zero commits; col·lació explícita de comparacions i sessió del recuperador, cap ALTER ni canvi d'autorització. Proves pures PASS, MySQL/preview real pendent, cap flag.
+
 ## 2026-12-27 · DEC-UC004-MULTILINIA-TERMINALS-2026-12-27-01
 
 **ACORDADA per Meriem:** connectar terminals de factura, projecció WEB, rectificatives i devolucions de línies lliures en mode transitori sense activar flags. Candidata DEV, bloqueig irreversible V7 conservat fins a completar vies per matrícula i especialistes; proves físiques NV. [Decisió](./DEC-UC004-MULTILINIA-TERMINALS-2026-12-27-01.md).
