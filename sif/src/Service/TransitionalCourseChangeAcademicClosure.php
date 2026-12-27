@@ -146,13 +146,19 @@ final class TransitionalCourseChangeAcademicClosure
         $origin=$a['origin'];$dest=$a['destination'];
         $prepared=json_decode((string)($job['paid_preparation']??''),true,16,JSON_THROW_ON_ERROR);
         $scope=$prepared['scope']??null;
+        $fiscalIntent=array_key_exists('fiscal_issue_plan',$a);
         $expected=[
-            'schema'=>'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>$origin,'actor'=>$a['actor'],
+            'schema'=>$fiscalIntent?'PAID_COURSE_CHANGE_PREPARATION_V2':'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>$origin,'actor'=>$a['actor'],
             'operation_key'=>$a['operation_key'],'fiscal_evidence_ref'=>$a['fiscal_evidence_ref']??null,
             'source_edition'=>$a['source_edition'],'target_edition'=>$a['target_edition'],
             'source_idpag'=>$a['baseline'][$origin]['idpag'],
             'paid_cents'=>$a['amounts']['paid']??null,'destination_price_cents'=>$a['amounts']['price']??null,
         ];
+        if($fiscalIntent){
+            if(($a['fiscal_action']??null)!=='RECTIFY_AND_REISSUE'||($a['requires_invoice_scope']??null)!==true)
+                throw new \DomainException('REVIEW: fiscal preparation intent changed');
+            $expected+=['fiscal_action'=>'RECTIFY_AND_REISSUE','requires_invoice_scope'=>true];
+        }
         if (!is_array($prepared)||count($prepared)!==2||!is_array($scope)
             ||count($scope)!==count($expected)+2
             ||($prepared['reserved_idpag']??null)!==$a['baseline'][$dest]['idpag']
@@ -165,6 +171,8 @@ final class TransitionalCourseChangeAcademicClosure
                 ||preg_match('/[\x00-\x1f\x7f]/',$v))
                 throw new \DomainException('REVIEW: invalid original approval reference');
         }
+        if(array_key_exists('approval_ref',$a)&&$scope['approval_ref']!==$a['approval_ref'])
+            throw new \DomainException('REVIEW: independent preparation approval changed');
         foreach (['paid_cents','destination_price_cents'] as $field) {
             if (!is_int($expected[$field])||$expected[$field]<=0||$expected[$field]>999999999999)
                 throw new \DomainException('REVIEW: invalid approved preparation amount');
@@ -216,3 +224,4 @@ final class TransitionalCourseChangeAcademicClosure
         return is_string($v)&&preg_match('/^[a-f0-9]{64}$/D',$v)===1;
     }
 }
+

@@ -12,7 +12,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 /** FAC044 attribution to one frozen existing F1 in a dedicated multi-F1
  * enrollment. Earlier invoices must be fully paid; existing transfers must
  * form an exact native provenance graph. Fiscal balances and available funds
- * are independently conserved across external transfers and direct returns.
+ * are independently conserved across external transfers, completed returns and backed credit exits.
  * No new fiscal allocation on older documents. */
 final class RedsysCustodyEnrollmentPriorScope
 {
@@ -44,7 +44,7 @@ final class RedsysCustodyEnrollmentPriorScope
     public static function needed(PDO $db,array $s):bool
     {
         if(count(self::invoices($db,$s['id']))>1)return true;
-        return self::rows($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE MOVEMENT_TYPE='INTERNAL_TRANSFER'
+        return self::rows($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE MOVEMENT_TYPE IN ('INTERNAL_TRANSFER','CREDIT_CREATE')
             AND (ID_INSC_ORIGEN=? OR ID_INSC_DESTI=?) LIMIT 1 FOR UPDATE",[$s['id'],$s['id']])!==[];
     }
 
@@ -114,10 +114,11 @@ final class RedsysCustodyEnrollmentPriorScope
         $moves=self::rows($db,'SELECT * FROM enrollment_fund_movement WHERE (ID_INSC_DESTI=? OR ID_INSC_ORIGEN=?)
             AND MOVEMENT_TYPE<>\'REVERSAL\' AND UUID_MOVEMENT<>? ORDER BY UUID_MOVEMENT LIMIT 501 FOR UPDATE',[$id,$id,$newRoot??'']);
         self::need(count($moves)<=500);
-        $roots=[];$groups=[];$hasTransfer=false;$hasReturn=false;
+        $roots=[];$groups=[];$hasTransfer=false;$hasReturn=false;$hasCredit=false;
         foreach($moves as $m){
             if($m['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'){$hasTransfer=true;continue;}
             if($m['MOVEMENT_TYPE']==='REFUND_EXIT'){$hasReturn=true;continue;}
+            if($m['MOVEMENT_TYPE']==='CREDIT_CREATE'){$hasCredit=true;continue;}
             $root=$m['UUID_MOVEMENT'];$p=$m['UUID_PAYMENT'];$uuid=$m['UUID_FACTURA'];
             self::need($m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'&&CourseReceiptOwnershipJournal::uuid($root)
                 &&CourseReceiptOwnershipJournal::uuid($p)&&$p!==$payment&&isset($lineMap[$uuid])&&(int)$m['ID_FACTURA_LINIA']===$lineMap[$uuid]
@@ -130,13 +131,13 @@ final class RedsysCustodyEnrollmentPriorScope
             $roots[$root]=$m;$groups[$p][$root]=$m;$paid[$uuid]+=$n;
         }
         // A transfer affects the enrollment's available balance, not the
-        // paid balance of a fiscal document. A direct, fully settled refund
+        // paid balance of a fiscal document. A fully settled refund
         // affects both. Verify the entire native graph, including descendants
         // outside the IDPAG, BEFORE calculating new fiscal capacity.
         $graph=ManualHistoricalConsumptionGraph::observe($db,$moves,[$id],true)['graph'];
         $refunds=[];$schema=self::SCHEMA;
         if($graph!==null){
-            self::need(($hasTransfer||$hasReturn)&&array_keys($graph['roots'])===array_keys($roots));
+            self::need(($hasTransfer||$hasReturn||$hasCredit)&&array_keys($graph['roots'])===array_keys($roots));
             ManualHistoricalConsumptionGraph::originalPaid($graph,[$id=>DecimalAmount::format($baseline)]);
             $refunds=ManualHistoricalConsumptionGraph::refundPayments($graph,$idpag);
             foreach($refunds as $p=>$e){
@@ -147,8 +148,8 @@ final class RedsysCustodyEnrollmentPriorScope
                     $paid[$uuid]-=$n;
                 }
             }
-            if($refunds!==[]||array_sum($paid)!==$baseline)$schema=self::EXTERNAL_SCHEMA;
-        }else self::need(!$hasTransfer&&!$hasReturn);
+            if($refunds!==[]||$hasCredit||array_sum($paid)!==$baseline)$schema=self::EXTERNAL_SCHEMA;
+        }else self::need(!$hasTransfer&&!$hasReturn&&!$hasCredit);
         self::assertBalances($totals,$paid,$target,$s['contract_cents'],$baseline,$s['amount_cents'],
             $schema===self::EXTERNAL_SCHEMA?array_sum($paid):null);
         $paymentProof=[];$assigned=[];
