@@ -102,6 +102,9 @@ try {
     );
 
     $stage='AUTHORIZATION';
+    if (!class_exists(InternalInvoiceBeforePaymentScopeResolver::class)) {
+        throw SifException::unavailable('UC004 authorization dependency unavailable');
+    }
     $writeConfig = $config['invoice_before_payment'] ?? [];
     $actor = (new InternalInvoiceBeforePaymentScopeResolver(
         (array) ($writeConfig['write_roles'] ?? [])
@@ -255,7 +258,13 @@ try {
                 break;
             }
         }
-        if ($exception instanceof SifException && str_starts_with($exception->getMessage(),'UC004 coverage lookup')) {
+        if ($stage === 'AUTHORIZATION' && $exception instanceof SifException
+            && str_starts_with($exception->getMessage(), 'UC004 write roles not configured:')) {
+            $code='UC004_WRITE_ROLES_NOT_CONFIGURED';
+        } elseif ($stage === 'AUTHORIZATION' && $exception instanceof SifException
+            && $exception->getMessage() === 'UC004 authorization dependency unavailable') {
+            $code='UC004_AUTHORIZATION_DEPENDENCY_UNAVAILABLE';
+        } elseif ($exception instanceof SifException && str_starts_with($exception->getMessage(),'UC004 coverage lookup')) {
             $code='UC004_COVERAGE_UNAVAILABLE';
         } elseif ($exception instanceof SifException && str_starts_with($exception->getMessage(),'UC004 legacy inscription selection')) {
             $code='UC004_WEB_SELECTION_UNAVAILABLE';

@@ -13,7 +13,7 @@ final class InternalInvoiceBeforePaymentScopeResolver
         $this->writeRoles = $this->normalizeRoles($writeRoles);
 
         if ($this->writeRoles === []) {
-            throw new \RuntimeException('Invoice-before-payment internal write roles are not configured');
+            throw SifException::unavailable('UC004 write roles not configured: SIF_INVOICE_BEFORE_PAYMENT_WRITE_ROLES');
         }
     }
 

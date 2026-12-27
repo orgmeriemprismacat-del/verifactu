@@ -155,6 +155,14 @@ try {
         $message=$validated['action']==='confirm'
             ? 'No s’ha pogut verificar el resultat de l’emissió. Comprova la factura abans de repetir la confirmació.'
             : 'No s’ha pogut preparar la previsualització. Reintenta la consulta; les dades introduïdes es conserven.';
+        // These authorization failures occur before the invoice command enters its owner.
+        // Never translate them into a successful unsigned preview or relax either ACL.
+        $message=match ($code) {
+            'UC004_WRITE_ROLES_NOT_CONFIGURED' => 'Falta configurar SIF_INVOICE_BEFORE_PAYMENT_WRITE_ROLES al servei PAY. Aquesta petició no ha arribat a l’emissió.',
+            'UC004_AUTHORIZATION_DEPENDENCY_UNAVAILABLE' => 'La instal·lació de PAY no conté la dependència d’autorització d’UC004. Aquesta petició no ha arribat a l’emissió.',
+            'UC004_AUTHORIZATION_UNAVAILABLE' => 'No s’ha pogut inicialitzar l’autorització d’UC004 a PAY. Revisa la configuració i el registre del servei.',
+            default => $message,
+        };
         http_response_code(502);
         echo json_encode([
             'ok' => false,
