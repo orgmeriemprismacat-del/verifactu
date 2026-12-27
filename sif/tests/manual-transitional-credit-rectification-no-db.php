@@ -77,3 +77,61 @@ assertSameValue($built['totals']['discount'],'10.00');assertSameValue($built['to
 rejects(fn()=>Specialist::scopedReduction($invoice,$multiple,$aeat,[['line_index'=>3,'final_amount'=>'1.00']],'DIFERENCIES','R1'));
 rejects(fn()=>Specialist::scopedReduction($invoice,$multiple,$aeat,[['id_insc'=>1,'final_amount'=>'1.00']],'DIFERENCIES','R1'));
 echo "Scoped specialist correction: exact line reduction and unchanged discount PASS\n";
+
+use Prisma\Sif\Service\SpecialistRectificationHistory as Chain;
+foreach(['PACK','GRUP','REGAL','USOC_ALUMNE','USOC_ENTITAT'] as $kind){
+    $frozen=array_replace($multiple,['source_type'=>$kind]);
+    $originalLines=Specialist::copy($frozen,$aeat);
+    $history=['original_lines'=>$originalLines,'lines'=>$originalLines,'history'=>[],'documents'=>[
+        ['uuid'=>uuid(21),'identity'=>['issuer_nif'=>'G12345678','number'=>'A2026/42','issue_date'=>'01-10-2026'],'base'=>'100.00']
+    ],'terminal'=>false];
+    $first=Chain::correction($invoice,$frozen,$aeat,$history,[['line_index'=>1,'final_amount'=>'38.00']],'DIFERENCIES','R1');
+    assertSameValue($first['amount'],'-12.00');
+    $history['lines']=Chain::apply($history['lines'],$first['specialist_line_scope']['scope']);
+    $history['history'][uuid(301)]=['hash'=>str_repeat('a',64),'order'=>2,'mode'=>'DIFERENCIES','base'=>'-12.00'];
+    $history['documents'][]=['uuid'=>uuid(301),'identity'=>['issuer_nif'=>'G12345678','number'=>'R2026/1','issue_date'=>'02-10-2026'],'base'=>'-12.00'];
+    $second=Chain::correction($invoice,$frozen,$aeat,$history,[['line_index'=>1,'final_amount'=>'30.00']],'DIFERENCIES','R1');
+    assertSameValue($second['amount'],'-8.00');
+    rejects(fn()=>Chain::correction($invoice,$frozen,$aeat,$history,[['line_index'=>1,'final_amount'=>'40.00']],'DIFERENCIES','R1'));
+    $members=Chain::members($invoice,$frozen,$aeat,$history);
+    assertSameValue($members[0]['current_amount'],'38.00');
+    assertSameValue($members[0]['original_amount'],'50.00');
+    $s=Chain::correction($invoice,$frozen,$aeat,$history,[['line_index'=>2,'final_amount'=>'35.00']],'SUBSTITUCIO','R1');
+    assertSameValue($s['amount'],'73.00');
+    $prepared=Chain::attach(['rectification'=>[]],$history,$s);
+    assertSameValue($prepared['rectification']['original_amounts']['taxable_base'],'88.00');
+    assertSameValue(count($prepared['rectification']['invoices']),2);
+    assertSameValue($prepared['specialist_line_correction']['after'],['38.00','35.00']);
+    rejects(fn()=>Chain::correction($invoice,$frozen,$aeat,array_replace($history,['terminal'=>true]),[['line_index'=>2,'final_amount'=>'35.00']],'SUBSTITUCIO','R1'));
+}
+$old=Specialist::scopedReduction($invoice,$multiple,$aeat,[['line_index'=>1,'final_amount'=>'38.00']],'DIFERENCIES','R1');
+assertSameValue(Chain::legacyScope($invoice,$multiple,$aeat,$old,'R1'),[['line_index'=>1,'final_amount'=>'38.00']]);
+$stale=$old;$stale['reference']='unproven';
+rejects(fn()=>Chain::legacyScope($invoice,$multiple,$aeat,$stale,'R1'));
+echo "Specialist successive exact line reduction, legacy proof and substitution aggregate: PASS\n";
+
+// Independent R assignment is context, not fiscal capacity; rectified
+// original has only partial gross coverage, no fresh lot may use its remainder.
+$rId=uuid(300);
+$partialInvoices=$invoices;$partialLines=$lines;
+$partialInvoices[uuid(22)]['rectifications']=[$rId];
+$partialInvoices[uuid(22)]['net_cents']=4000;
+$partialLines[202]['net_cents']=4000;
+$partialInvoices[$rId]=['context_only'=>true,'net_cents'=>1000,'issue_order'=>3];
+$partialLines[203]=['uuid_factura'=>$rId,'id_insc'=>102,'net_cents'=>1000];
+$independent=array_replace(movement(90,90,'EXTERNAL_ALLOCATION',null,102,'5.00'),['UUID_PAYMENT'=>uuid(91),'UUID_FACTURA'=>$rId,'ID_FACTURA_LINIA'=>203]);
+$extra=array_replace(movement(92,92,'EXTERNAL_ALLOCATION',null,102,'5.00'),['UUID_PAYMENT'=>uuid(93)]);
+$partialPayments=$payments+[uuid(91)=>['IMPORT'=>'5.00'],uuid(93)=>['IMPORT'=>'5.00']];
+$partialAllocated=$allocated+[uuid(91)=>[['UUID_FACTURA'=>$rId,'IMPORT_ASSIGNAT'=>'5.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']]];
+$paid=[101=>'50.00',102=>'40.00',103=>'0.00'];
+$proof=Family::reconcile($partialPayments,[$a,$b,$independent,$extra],$partialAllocated,$paid,$partialLines,$partialInvoices);
+assertSameValue($proof['fiscal_total'],'90.00');
+assertSameValue(Family::route(uuid(11),$proof,$partialLines)['prior_delta'],[uuid(21)=>5000]);
+assertSameValue(Family::route(uuid(93),$proof,$partialLines)['uncovered'][0]['amount'],'5.00');
+assertSameValue(Family::route(uuid(93),$proof,$partialLines)['prior_complete'],false);
+$bad=$partialAllocated;unset($bad[uuid(91)]);rejects(fn()=>Family::reconcile($partialPayments,[$a,$b,$independent,$extra],$bad,$paid,$partialLines,$partialInvoices));
+$partialInvoices[uuid(22)]['rectified_recovery']=[uuid(12)=>3000];
+$bad=$partialAllocated;unset($bad[uuid(12)]);
+$restored=Family::reconcile($partialPayments,[$a,$b,$independent,$extra],$bad,$paid,$partialLines,$partialInvoices);
+assertSameValue(Family::route(uuid(12),$restored,$partialLines)['prior_delta'],[uuid(22)=>3000]);
+echo "Partial rectified original, independently assigned R and proven pre-correction delta: PASS\n";

@@ -23,6 +23,7 @@ final class FiscalCorrectionClassifier
         'fiscal',
         'fiscal_lines',
         'grouped_uc004_members',
+        'specialist_line_scope',
     ];
 
     public function __construct(
@@ -96,6 +97,7 @@ final class FiscalCorrectionClassifier
             );
             if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)||isset($correction['grouped_uc004_members']))
                 $payload=GroupedUc004Coverage::prepareRectification($db,$uuidFactura,$payload,$correction,true);
+            $payload=SpecialistRectificationHistory::prepare($db,$invoice,$payload,$correction,true);
             $this->assertClassificationSpecificPolicy($invoice, $correction, $classification, $payload);
             $payload = (new InvoicePayloadValidator())->validate($payload);
 
@@ -162,7 +164,7 @@ final class FiscalCorrectionClassifier
                 $classification['invoice_type']
             );
             $originalAeat = $this->aeatSnapshot($originalFiscalRecord);
-            if(($classification['reason_code']??null)==='SPECIALIST_LINE_CORRECTION'){
+            if(($classification['reason_code']??null)==='SPECIALIST_LINE_CORRECTION'&&!isset($correction['specialist_line_scope'])){
                 $q=$db->prepare('SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE');
                 $q->execute([$uuidFactura]);
                 if(($invoice['ESTAT_FACTURA']??null)!=='ISSUED'||$q->fetchColumn()!==false)
@@ -198,6 +200,7 @@ final class FiscalCorrectionClassifier
             );
             if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)||isset($correction['grouped_uc004_members']))
                 $validationPayload=GroupedUc004Coverage::prepareRectification($db,$uuidFactura,$validationPayload,$correction,true);
+            $validationPayload=SpecialistRectificationHistory::prepare($db,$invoice,$validationPayload,$correction,true);
             $this->assertClassificationSpecificPolicy(
                 $invoice,
                 $correction,
@@ -537,6 +540,23 @@ final class FiscalCorrectionClassifier
             throw SifException::validation('Invalid UC-074 fiscal_lines list');
         }
 
+        if(array_key_exists('specialist_line_scope',$correction)){
+            $b=$correction['specialist_line_scope'];
+            if(!is_array($b)||count($b)!==6||($b['schema']??null)!=='SPECIALIST_LINE_CHAIN_V1'
+                ||!is_string($b['original']??null)||!is_string($b['history']??null)||preg_match('/^[a-f0-9]{64}$/D',$b['history'])!==1
+                ||($b['mode']??null)!==$correction['mode']||!in_array($b['type']??null,['R1','R3','R4'],true)
+                ||!is_array($b['scope']??null)||!array_is_list($b['scope'])||$b['scope']===[]||count($b['scope'])>100
+                ||isset($correction['grouped_uc004_members'])||($correction['reason']??null)!=='SPECIALIST_LINE_CORRECTION')
+                throw SifException::validation('Invalid specialist fiscal correction scope');
+            $seen=[];
+            foreach($b['scope'] as $row){
+                $i=$row['line_index']??null;$value=$row['final_amount']??null;
+                if(!is_array($row)||count($row)!==2||!is_int($i)||$i<1||isset($seen[$i])||!is_string($value)
+                    ||preg_match('/^(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$value)!==1)
+                    throw SifException::validation('Invalid specialist correction line scope');
+                $seen[$i]=true;
+            }
+        }
         if(array_key_exists('grouped_uc004_members',$correction)){
             $members=$correction['grouped_uc004_members'];
             if(!is_array($members)||!array_is_list($members)||$members===[]||count($members)>200)
@@ -933,11 +953,10 @@ final class FiscalCorrectionClassifier
                 if(!$invoice)return ['ok'=>true,'members'=>[],'modes'=>[]];
                 $record=$this->originalFiscalRecord($db,$uuid,true);
                 $this->sourceGuard->assertUsable($invoice,$record);
-                $members=SpecialistRecipientRectificationLines::selectableLines($invoice,json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR),$this->aeatSnapshot($record));
-                // The initial line-scoped correction must not overlap any
-                // previous fiscal correction, even if a legacy state is stale.
-                $q=$db->prepare('SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE');
-                $q->execute([$uuid]);if($q->fetchColumn()!==false)$members=[];
+                $frozen=json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);$aeat=$this->aeatSnapshot($record);
+                if(!SpecialistRecipientRectificationLines::isSpecialist($frozen,$invoice))return ['ok'=>true,'members'=>[],'modes'=>[]];
+                $state=SpecialistRectificationHistory::state($db,$invoice,$frozen,$aeat,true);
+                $members=SpecialistRectificationHistory::members($invoice,$frozen,$aeat,$state);
                 return ['ok'=>true,'members'=>$members,'modes'=>$members===[]?[]:['DIFERENCIES','SUBSTITUCIO'],'scope_kind'=>'FISCAL_LINES'];
             }
             $old=GroupedUc004Coverage::readAll($db,$uuid,true,true);
@@ -1032,13 +1051,12 @@ final class FiscalCorrectionClassifier
         $record=$this->originalFiscalRecord($db,$uuid,true);
         $this->sourceGuard->assertUsable($invoice,$record);
         $this->typeCompatibility->assertCompatible($invoice,$type);
-        $check=$db->prepare('SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE');
-        $check->execute([$uuid]);if($check->fetchColumn()!==false)throw SifException::conflict('Specialist original already corrected');
-        $aeat=$this->aeatSnapshot($record);
-        $correction=self::normalizeCorrection(SpecialistRecipientRectificationLines::scopedReduction($invoice,
-            json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR),$aeat,$scope,$mode,$type));
+        $aeat=$this->aeatSnapshot($record);$frozen=json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
+        $state=SpecialistRectificationHistory::state($db,$invoice,$frozen,$aeat,true);
+        $correction=self::normalizeCorrection(SpecialistRectificationHistory::correction($invoice,$frozen,$aeat,$state,$scope,$mode,$type));
         $classification=$this->classification(['reason_code'=>'SPECIALIST_LINE_CORRECTION','invoice_type'=>$type,'rectification_mode'=>$mode],$correction);
-        $payload=(new InvoicePayloadValidator())->validate($this->rectificationBuilder->forOriginalInvoice($invoice,$correction+['type'=>$type],$aeat));
+        $payload=SpecialistRectificationHistory::attach($this->rectificationBuilder->forOriginalInvoice($invoice,$correction+['type'=>$type],$aeat),$state,$correction);
+        $payload=(new InvoicePayloadValidator())->validate($payload);
         $result=['ok'=>true,'state'=>'PREVIEW_ONLY','classification'=>$classification,'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
             'billing'=>$payload['billing'],'totals'=>$payload['totals'],'lines'=>$payload['lines'],'facts'=>trim($facts)];
         if($previewOnly)return $result;
@@ -1139,6 +1157,7 @@ final class FiscalCorrectionClassifier
         $payload = $this->rectificationBuilder->forOriginalInvoice(
             $invoice, array_merge($correction, ['type' => $classification['invoice_type']]), $this->aeatSnapshot($original)
         );
+        $payload=SpecialistRectificationHistory::prepare($this->db,$invoice,$payload,$correction,false);
         $this->assertClassificationSpecificPolicy($invoice, $correction, $classification, $payload);
         $result = ['ok' => true, 'state' => 'APPROVED', 'context_kind' => 'APPROVED_RECTIFICATION',
             'approval_context_uuid' => $decisionUuid, 'decision_event_uuid' => $decisionUuid,

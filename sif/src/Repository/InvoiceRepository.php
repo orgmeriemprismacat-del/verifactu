@@ -656,7 +656,7 @@ final class InvoiceRepository
             'relations' => $payload['relations'] ?? [],
             'fiscal_snapshot' => $fiscalSnapshot,
             'fiscal_snapshot_sha256' => (new PayloadIdempotencyValidator())->calculateHash($fiscalSnapshot),
-        ] + (isset($payload['grouped_uc004_correction'])?['grouped_uc004_correction'=>$payload['grouped_uc004_correction']]:[]);
+        ] + (isset($payload['specialist_line_correction'])?['specialist_line_correction'=>$payload['specialist_line_correction']]:[]) + (isset($payload['grouped_uc004_correction'])?['grouped_uc004_correction'=>$payload['grouped_uc004_correction']]:[]);
     }
 
     private function encodePayload(array $payload): string

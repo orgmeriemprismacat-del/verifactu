@@ -201,6 +201,7 @@ final class RectificationCommandService
                     );
                     if(GroupedUc004Coverage::isCandidateKey($lockedOriginal['IDEMPOTENCY_KEY']??null))
                         $lockedPayload=GroupedUc004Coverage::prepareRectification($db,(string)$lockedOriginal['UUID_FACTURA'],$lockedPayload,$lockedInput,true);
+                    $lockedPayload=SpecialistRectificationHistory::prepare($db,$lockedOriginal,$lockedPayload,$lockedInput,true);
                     $lockedFingerprint = $this->fingerprint(
                         $lockedOriginal,
                         $lockedPayload,
@@ -282,7 +283,7 @@ final class RectificationCommandService
                             'classification' => $confirmedClassification,
                             'fingerprint' => $lockedFingerprint,
                             'idempotency_reused' => (bool) ($issued['idempotency_reused'] ?? false),
-                        ] + (isset($lockedPayload['grouped_uc004_correction'])?['grouped_uc004_correction'=>$lockedPayload['grouped_uc004_correction']]:[]) + ($workspaceDelivery!==null?['manual_workspace_delivery'=>$workspaceDelivery]:[]),
+                        ] + (isset($lockedPayload['specialist_line_correction'])?['specialist_line_correction'=>$lockedPayload['specialist_line_correction']]:[]) + (isset($lockedPayload['grouped_uc004_correction'])?['grouped_uc004_correction'=>$lockedPayload['grouped_uc004_correction']]:[]) + ($workspaceDelivery!==null?['manual_workspace_delivery'=>$workspaceDelivery]:[]),
                     ]));
                 }
             );
@@ -344,6 +345,8 @@ final class RectificationCommandService
         if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)||isset($input['grouped_uc004_members']))
             $payload=GroupedUc004Coverage::prepareRectification($this->db,$uuidFactura,$payload,$input,false);
 
+        $payload=SpecialistRectificationHistory::prepare($this->db,$invoice,$payload,$input,false);
+
         // In substitution mode the value is the corrected FINAL amount, not a refund delta.
         if ($decision['rectification_mode'] === 'SUBSTITUCIO'
             && str_starts_with((string) $payload['totals']['total'], '-')
@@ -363,7 +366,8 @@ final class RectificationCommandService
                 (string) $payload['totals']['total']
             );
         } else {
-            $familyBase=$payload['grouped_uc004_correction']['substitution_base']['original_amounts']['taxable_base']??null;
+            $familyBase=$payload['grouped_uc004_correction']['substitution_base']['original_amounts']['taxable_base']
+                ??$payload['specialist_line_correction']['substitution_base']['original_amounts']['taxable_base']??null;
             $originalRecordTotal = $familyBase ?? $originalAeat['record']['ImporteTotal'] ?? null;
             if (is_string($originalRecordTotal) || is_numeric($originalRecordTotal)) {
                 $effectTotal = (new RectificationFiscalEffectCalculator())->effect(
@@ -567,3 +571,4 @@ final class RectificationCommandService
             ->format('Y-m-d H:i:s');
     }
 }
+
