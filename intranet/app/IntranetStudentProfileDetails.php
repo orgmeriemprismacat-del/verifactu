@@ -66,7 +66,14 @@ final class IntranetStudentProfileDetails
                 $button->setAttribute('class','btn btn-outline-primary btn-sm');
             } else {
                 $button->setAttribute('class','btn btn-outline-primary btn-sm prisma-edit-general');
-                $button->textContent='Edita';
+                $button->textContent='';
+                $icon=$dom->createElement('i','edit');
+                $icon->setAttribute('class','material-icons');
+                $icon->setAttribute('aria-hidden','true');
+                $button->appendChild($icon);
+                $button->appendChild($dom->createTextNode(' Edita'));
+                $button->setAttribute('title','Edita les dades personals');
+                $button->setAttribute('aria-label','Edita les dades personals');
             }
             $actions->appendChild($button);
         }

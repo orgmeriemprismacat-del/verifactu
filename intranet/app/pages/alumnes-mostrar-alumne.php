@@ -169,11 +169,11 @@ try {
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=20261227-v4-native">
         <script src="/js/baixa-curs.js?v=2008-5-v12"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=20261227-v9-native"/>
-        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-v12-cerca-provincia-native"/>
+        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-v12-main-screen"/>
         <script src="/js/alumnes-canvi-curs.js?ver=9.7-v12"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261227-v12-native"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-v12-fac044-fiscal-producer"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-v12-main-screen"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261220-11"></script>
