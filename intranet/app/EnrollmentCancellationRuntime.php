@@ -28,6 +28,14 @@ final class EnrollmentCancellationRuntime
         return new EnrollmentCancellationAcademicService($web,self::withdrawal($web));
     }
 
+    /** Reuse the canonical UC006 campus owner for the FINAL M projection. */
+    public static function finalCampusWithdrawal(PDO $web,string $shortname,string $username): array
+    {
+        if(getenv('SIF_ENV')!=='development'||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            throw new RuntimeException('Final campus scope unavailable',503);
+        return (self::withdrawal($web))($shortname,$username);
+    }
+
     public static function withdrawal(PDO $web): Closure
     {
         $withdrawal = null;

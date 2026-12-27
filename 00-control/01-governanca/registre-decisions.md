@@ -5334,3 +5334,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 
 
 - 27/12/2026 · [DEC-INTRA-FAC044-UC071-CUSTODIA-GRAF-CREDIT-2026-12-27-01](./DEC-INTRA-FAC044-UC071-CUSTODIA-GRAF-CREDIT-2026-12-27-01.md): mandat de Meriem de continuar FAC044 i integrar main amb mode transitori, sense activar cap flag. Connexió privada de prova real UC071 i preflight titularitat/protecció, preparació V2 i conservació del graf extern incloent crèdits terminals verificats. 9 scripts PHP WASM no-db PASS; staging/publicador/ACK final i grafs complexos fora d'abast encara pendents, QA MySQL/HTTP/hosting NV. NO GO operatiu.
+
+- 26/12/2026 · [DEC-INTRA-FAC027-FINAL-SENSE-PRORROGA-2026-12-26-01](./DEC-INTRA-FAC027-FINAL-SENSE-PRORROGA-2026-12-26-01.md): acord explícit de Meriem; conservar criteris originals de reclamació FINAL sense dependència d'UC096, reutilitzar UC006 i aplicar shell comú del 25/12. Exclusiu FAC-027, no canvia els altres estadis, flags ni desplegament; contractes estàtics i JS PASS, QA física NV. PR #2224.
+
+- 27/12/2026 · [Continuació FAC027 / UC006 natiu](DEC-INTRA-FAC027-FINAL-SENSE-PRORROGA-2026-12-26-01.md): vinculació tècnica de l’ACK PACK sense fons ni document fiscal a la cua FINAL, amb els mateixos permisos UC006/UC012, lease, journal i comunicacions. X responsable amb deute postbaixa i PACK amb imports/documents pendents de conciliació; cap regla nova, flags intactes, 96 proves JS offline PASS, QA física NV. PR #2224.

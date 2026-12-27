@@ -38,6 +38,12 @@ final class EnrollmentCancellationFinalizeService
     ): array {
         $case = $this->caseForActor($requestId, $actorId);
         $state = (string) $case['STATE'];
+        if (($case['REASON_CODE']??null)==='UC012_FINAL') {
+            $finalEvent=FinalDebtClaimExecution::requireCancellationBinding($this->db,$case);
+            // The economic executor already holds the canonical payment-flow
+            // lock. Revalidate its durable audit before accepting a WEB ACK.
+            FinalDebtClaimExecution::assertCancellationApplied($this->db,$case,$finalEvent,false);
+        }
 
         if (in_array(
             $state,
@@ -158,6 +164,8 @@ final class EnrollmentCancellationFinalizeService
         ?array $notices
     ): array {
         $case = $this->caseForActor($requestId, $actorId);
+        if (($case['REASON_CODE']??null)==='UC012_FINAL')
+            throw SifException::conflict('Use the bound UC012 FINAL communication command, never ordinary cancellation mail');
         $state = (string) $case['STATE'];
 
         // A transitional cancellation keeps the original student notification

@@ -20,11 +20,13 @@ use Prisma\Sif\Repository\DebtClaimCaseRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\DebtClaimLifecycleService;
+use Prisma\Sif\Service\FinalDebtClaimExecution;
+use Prisma\Sif\Service\FinalDebtClaimDelivery;
+use Prisma\Sif\Service\DebtClaimQaTransportFactory;
+use Prisma\Sif\Service\DebtClaimReminderDeliveryWorker;
+use Prisma\Sif\Service\DebtClaimReminderSource;
 use Prisma\Sif\Service\DebtClaimDefaulterSource;
 use Prisma\Sif\Service\DebtClaimDefaulterSharedScope;
-use Prisma\Sif\Service\DebtClaimReminderSource;
-use Prisma\Sif\Service\DebtClaimReminderDeliveryWorker;
-use Prisma\Sif\Service\NotificationPhpMailerTransport;
 use Prisma\Sif\Service\DebtClaimNotificationService;
 use Prisma\Sif\Service\DebtClaimPolicy;
 use Prisma\Sif\Service\InternalApiAuthenticator;
@@ -98,6 +100,77 @@ try {
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
 
+    if (in_array($action, ['preview_final', 'preview_final_cancellation', 'review_shared_final_cancellation', 'execute_final', 'queue_final','bind_final_cancellation','check_final_cancellation','queue_final_cancellation'], true)) {
+        // Existing UC012 authorization (including role and canonical source ID).
+        $service->viewFinalHistory($actor, $payload);
+        $keys = match ($action) {
+            'preview_final','preview_final_cancellation','review_shared_final_cancellation' => ['action','source_type','source_id'],
+            'execute_final' => ['action','source_type','source_id','ticket'],
+            'queue_final' => ['action','source_type','source_id','ticket','moodle'],
+            'bind_final_cancellation','check_final_cancellation','queue_final_cancellation'=>['action','source_type','source_id','ticket','cancellation_request'],
+        };
+        if (count($keys)!==count($payload)||array_diff($keys,array_keys($payload))!==[]
+            || (!in_array($action,['preview_final','preview_final_cancellation','review_shared_final_cancellation'],true) && !is_string($payload['ticket']??null))
+            || ($action==='queue_final' && !is_array($payload['moodle']??null))
+            || (in_array($action,['bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true)
+                && (!is_string($payload['cancellation_request']??null)||preg_match('/^CANCEL-[a-f0-9]{32}$/D',$payload['cancellation_request'])!==1))) {
+            throw SifException::validation('Invalid FINAL command');
+        }
+        $final = new FinalDebtClaimExecution(
+            $db, ConnectionFactory::makeFinalAcademicWriter($config),
+            new DebtClaimCaseRepository(new UuidGenerator(), new PayloadIdempotencyValidator()),
+            new DebtClaimPolicy((string)($claimConfig['policy_version']??'UC012-2026-10-V1'),
+                (int)($claimConfig['defaulter_repeat_days']??30)),
+            new DebtClaimNotificationService(new NotificationOutboxRepository(new UuidGenerator())),
+            static fn()=>ConnectionFactory::makeLegacyIntranet($config)
+        );
+        $id=(int)$payload['source_id'];
+        JsonResponse::send(match($action) {
+            'preview_final'=>$final->preview($id,$actor),
+            'preview_final_cancellation'=>$final->previewCancellation($id,$actor),
+            'review_shared_final_cancellation'=>$final->previewSharedCancellationReview($id),
+            'bind_final_cancellation'=>$final->bindCancellation($id,$payload['ticket'],$payload['cancellation_request'],$actor),
+            'check_final_cancellation'=>$final->bindCancellation($id,$payload['ticket'],$payload['cancellation_request'],$actor,true),
+            'queue_final_cancellation'=>$final->queueCancellation($id,$payload['ticket'],$payload['cancellation_request'],$actor),
+            'execute_final'=>$final->execute($id,$payload['ticket'],$actor),
+            'queue_final'=>$final->queue($id,$payload['ticket'],$payload['moodle'],$actor),
+        });
+        return;
+    }
+
+    // Signed UC012 delivery composition, with the consolidation fence intact.
+    // FINAL has its own post-academic proof; it shares the QA transport
+    // factory and canonical outbox with FIRST/COURSE_END below.
+    if ($action === 'deliver_final') {
+        $service->viewFinalHistory($actor,$payload);
+        if (count($payload)!==5
+            || !is_string($payload['uuid_notification']??null)
+            || !in_array($payload['mode']??null,['dry_run','send_qa','reconcile'],true)
+            || ($config['env']??null)!=='development'||getenv('SIF_ENV')!=='development'
+            // FINAL preserves the original claim criteria; UC096 is not a gate.
+            ) {
+            throw SifException::conflict('FINAL DEV delivery unavailable');
+        }
+        $cases=new DebtClaimCaseRepository(new UuidGenerator(),new PayloadIdempotencyValidator());
+        $notifications=new DebtClaimNotificationService(new NotificationOutboxRepository(new UuidGenerator()));
+        if($payload['mode']==='reconcile'){
+            // No writer, live invitation, directory, template or SMTP
+            // provider is needed to reconcile recorded receipts.
+            JsonResponse::send(['ok'=>true]+FinalDebtClaimDelivery::reconcileRecorded(
+                $db,$cases,$notifications,(int)$payload['source_id'],$payload['uuid_notification']));
+            return;
+        }
+        $intra=ConnectionFactory::makeLegacyIntranet($config);
+        $final=new FinalDebtClaimExecution($db,ConnectionFactory::makeFinalAcademicWriter($config),$cases,
+            new DebtClaimPolicy((string)($claimConfig['policy_version']??'UC012-2026-10-V1'),
+                (int)($claimConfig['defaulter_repeat_days']??30)),$notifications,static fn()=>$intra);
+        $worker=new FinalDebtClaimDelivery($db,$intra,
+            $final,$cases,$notifications,new NotificationOutboxDeliveryService(new UuidGenerator()),
+            DebtClaimQaTransportFactory::make($payload['mode']==='send_qa'));
+        JsonResponse::send(['ok'=>true]+$worker->process((int)$payload['source_id'],$payload['uuid_notification']));
+        return;
+    }
+
     if ($action==='reconcile_shared_defaulter') {
         if (count($payload)!==4 || !is_int($payload['id']??null) || $payload['id']<=0
             || !is_string($payload['receipt']??null) || !preg_match('/^[A-Za-z0-9._:\/-]{1,120}$/D',$payload['receipt'])
@@ -151,13 +224,7 @@ try {
         require_once $template;
         $providers=require dirname(__DIR__,3).'/config/course-terms.php';
         $web=ConnectionFactory::makeLegacy($config);
-        $transport=$send?new NotificationPhpMailerTransport([
-            'env'=>'development','host'=>getenv('SIF_SMTP_HOST'),'port'=>getenv('SIF_SMTP_PORT')?:587,
-            'username'=>getenv('SIF_SMTP_USERNAME'),'password'=>getenv('SIF_SMTP_PASSWORD'),
-            'security'=>getenv('SIF_SMTP_ENCRYPTION')?:'tls','from_email'=>getenv('SIF_SMTP_FROM_EMAIL'),
-            'from_name'=>getenv('SIF_SMTP_FROM_NAME')?:'PrisMa',
-            'dev_test_recipient'=>getenv('SIF_DEV_SMTP_TEST_RECIPIENT')
-        ]):null;
+        $transport=DebtClaimQaTransportFactory::make($send);
         $worker=new DebtClaimReminderDeliveryWorker($db,$cases,$service,
             new DebtClaimReminderSource($db,$web,$policy,$providers,static fn()=>ConnectionFactory::makeLegacyIntranet($config)),
             new \IntranetDebtClaimReminderMail(),$transport);
@@ -225,6 +292,11 @@ try {
                 $payload
             ),
         ]);
+        return;
+    }
+
+    if ($action === 'view_final_history') {
+        JsonResponse::send($service->viewFinalHistory($actor, $payload));
         return;
     }
 
