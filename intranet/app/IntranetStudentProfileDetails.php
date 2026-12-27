@@ -27,6 +27,52 @@ final class IntranetStudentProfileDetails
         } finally { $web->desconectarBD(); }
     }
 
+    /** Native V12 structure from the sanitized profile, with the original
+     * bounded edit targets unchanged. Unknown fields are never dropped. */
+    private static function layout(DOMDocument $dom,DOMXPath $xp,DOMElement $target): void
+    {
+        $profile=$xp->query('//*[@id="dades-personals"]')->item(0);
+        if (!$profile instanceof DOMElement) return;
+        $fields=iterator_to_array($xp->query('.//*[contains(concat(" ",normalize-space(@class)," ")," field-wrap ")]',$target));
+        $byKey=[];
+        foreach ($fields as $field) {
+            $value=$xp->query('.//*[@id]',$field)->item(0);
+            $key=$field->getAttribute('data-profile-field') ?: ($value instanceof DOMElement?$value->getAttribute('id'):'');
+            if ($key!=='' && !isset($byKey[$key])) $byKey[$key]=$field;
+            $field->setAttribute('class',trim($field->getAttribute('class').' v12-native-value'));
+        }
+        $order=['id-cercat','nom-cercat','cognoms-cercat','TIPUS_DOCUMENT','dni-cercat','PAIS_EMISSOR_DOCUMENT','email-cercat','telefon-cercat','adreca-cercat','codipostal-cercat','poblacio-cercat','provincia-cercat','PAIS_DOMICILI','perfil-cercat','titulacio-cercat'];
+        $grid=$dom->createDocumentFragment();
+        $seen=[];
+        foreach ($order as $key) if (isset($byKey[$key])) {
+            $seen[spl_object_id($byKey[$key])]=true;
+            $grid->appendChild($byKey[$key]);
+        }
+        foreach ($fields as $field) if (!isset($seen[spl_object_id($field)])) $grid->appendChild($field);
+        // Keep any non-field content, but remove the empty legacy flex columns.
+        foreach (iterator_to_array($target->childNodes) as $node) {
+            if ($node instanceof DOMElement && trim($node->textContent)==='' && !$node->hasChildNodes()) $target->removeChild($node);
+            elseif ($node instanceof DOMElement && trim($node->textContent)==='' && $node->getElementsByTagName('*')->length===0) $target->removeChild($node);
+        }
+        $target->setAttribute('class','apartat v12-native-profile');
+        $target->appendChild($grid);
+        $intro=$dom->createElement('div');$intro->setAttribute('class','v12-profile-intro');
+        $name=$dom->createElement('h3');$name->setAttribute('class','v12-profile-name');
+        $name->appendChild($dom->createTextNode(trim(($xp->query('//*[@id="nom-cercat"]')->item(0)?->textContent??'').' '.($xp->query('//*[@id="cognoms-cercat"]')->item(0)?->textContent??''))));
+        $intro->appendChild($name);
+        $actions=$dom->createElement('div');$actions->setAttribute('class','v12-profile-actions');
+        foreach (iterator_to_array($xp->query('.//*[@id="mostra-tots-registres" or contains(concat(" ",normalize-space(@class)," ")," prisma-edit-general ")]',$profile)) as $button) {
+            if ($button->getAttribute('id')==='mostra-tots-registres') {
+                $button->setAttribute('class','btn btn-outline-primary btn-sm');
+            } else {
+                $button->setAttribute('class','btn btn-outline-primary btn-sm prisma-edit-general');
+                $button->textContent='Edita';
+            }
+            $actions->appendChild($button);
+        }
+        $intro->appendChild($actions);$target->insertBefore($intro,$target->firstChild);
+    }
+
     /** Enrich only the already sanitized fragment; never splice unescaped values. */
     public static function enrich(string $html,string $dni): string
     {
@@ -55,6 +101,7 @@ final class IntranetStudentProfileDetails
                 $value->appendChild($dom->createTextNode($row[$field]??($row===[]?'No disponible':'No consta')));
                 $wrap->appendChild($name); $wrap->appendChild($value); $target->item(0)->appendChild($wrap);
             }
+            self::layout($dom,$xp,$target->item(0));
             // The original renderer may use a case-insensitive DNI lookup.
             // Replace its notes with the exact native read, even when it succeeded.
             $notes=$xp->query('//*[@id="observacions-generals"]');

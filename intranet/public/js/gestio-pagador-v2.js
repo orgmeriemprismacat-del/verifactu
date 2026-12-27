@@ -228,15 +228,18 @@
             const original = body.children().not('.v3-off').addClass('v3-off');
             const scroll = body.scrollTop();
             const view = $('<section class="payer-v2 text-start w-100"></section>').appendTo(body);
+            const modalTitle=body.closest('.modal-content').find('#prisma-academic-title');
+            const oldTitle=modalTitle.text();
+            modalTitle.text('Gestió del pagador');
             const title = $('<div class="d-flex flex-wrap justify-content-between align-items-center mb-3"></div>').appendTo(view);
             let dirty=false, busy=false, uncertain=false, sequence=0, items=[], revision='', entity='', responsible='';
             const valid = () => live() && view[0].isConnected;
             function close() {
                 if (busy || uncertain || (dirty && !root.confirm('Descartar la proposta de pagador?'))) return;
-                view.remove(); original.removeClass('v3-off'); body.scrollTop(scroll); open.trigger('focus');
+                view.remove(); modalTitle.text(oldTitle); original.removeClass('v3-off'); body.scrollTop(scroll); open.trigger('focus');
             }
             const back=button('← Tornar a Pagament',close);
-            title.append($('<h2 class="h5"></h2>').text('Gestionar pagador'),back);
+            title.append(back);
             const nav=$('<nav class="v3-tabs"></nav>').appendTo(view);
             const status=$('<p role="status" class="small my-2"></p>').appendTo(view);
             const enrollment=$('<section class="v12-payer-context"></section>').appendTo(view);
@@ -249,10 +252,14 @@
             const impact=$('<div class="border rounded p-3 bg-light"></div>').appendTo(right);
             const preview=$('<div class="border rounded p-3"></div>').hide().appendTo(view);
             const foot=$('<div class="d-flex flex-wrap gap-2 justify-content-end mt-3"></div>').appendTo(view);
-            const heading=t=>$('<h3 class="h6 mt-3 mb-2"></h3>').text(t).appendTo(left);
+            let card;
+            const heading=t=>{
+                card=$('<section class="v12-payer-card"></section>').appendTo(left);
+                card.append($('<h3></h3>').text(t));
+            };
             const inputs={}, flags={};
             function fields(spec) {
-                const grid=$('<div class="row g-2"></div>').appendTo(left);
+                const grid=$('<div class="row g-2"></div>').appendTo(card);
                 spec.forEach(([key,label,width])=>{
                     const wrap=$('<label class="col-12"></label>').addClass('col-sm-'+width).text(label).appendTo(grid);
                     inputs[key]=$('<input class="form-control" maxlength="150">').attr('type',key==='email'?'email':'text').appendTo(wrap);
@@ -260,9 +267,8 @@
             }
             function option(key,text,on) {
                 flags[key]=$('<input type="checkbox" class="form-check-input me-2">').prop('checked',on);
-                $('<label class="d-block my-2"></label>').append(flags[key],document.createTextNode(text)).appendTo(left);
+                $('<label class="d-block my-2"></label>').append(flags[key],document.createTextNode(text)).appendTo(card);
             }
-            heading('Entitat pagadora');
             const query=$('<input type="search" class="form-control" placeholder="Nom o NIF" aria-label="Nom o NIF">');
             const results=$('<select class="form-select mt-2" aria-label="Entitat"></select>');
             const people=$('<select class="form-select mb-2" aria-label="Responsable"></select>');
@@ -327,28 +333,28 @@
             }
             query.on('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search();}});
             heading('Entitat pagadora');
-            left.append($('<div class="input-group"></div>').append(query,button('Cercar',search),
+            card.append($('<div class="input-group"></div>').append(query,button('Cercar',search),
                 button('Nova entitat',()=>{results.val('');populate({});changed();})),results);
             heading('Responsable que rebrà l’enllaç');
-            left.append(people);
+            card.append(people);
             fields([['name','Nom',5],['surname','Cognoms',7],['email','Correu per a l’enllaç i el codi OTP',12]]);
             heading('Dades fiscals de l’entitat');
             fields([['company','Raó social',8],['nif','NIF',4],['address','Adreça',8],['zip','Codi postal',4],
                 ['city','Població',4],['province','Província',4],['country','País · ISO',4]]);
             option('sync','Actualitzar també el directori compartit',false);
             heading('Abast del canvi');
-            left.append('<p class="small">El responsable rebrà el codi OTP. Es conserven els pagaments i les factures emeses.</p>');
+            card.append('<p class="small">El responsable rebrà el codi OTP. Es conserven els pagaments i les factures emeses.</p>');
             option('debt','Assignar a l’entitat els '+eur(context.pending)+' pendents',false);
             const events=context.events||{};
             if (events.debt) {
-                line(left,'Responsable registrat del pendent',events.debt.company);
-                if (context.debt_status==='REVIEW') left.append('<p class="small">El pendent ha variat respecte de l’assumpció registrada. Cal revisar-lo.</p>');
+                line(card,'Responsable registrat del pendent',events.debt.company);
+                if (context.debt_status==='REVIEW') card.append('<p class="small">El pendent ha variat respecte de l’assumpció registrada. Cal revisar-lo.</p>');
                 option('release','Retirar l’assumpció del pendent sense canviar els cobraments',false);
                 flags.release.on('change',()=>{if(flags.release.prop('checked')) flags.debt.prop('checked',false);});
                 flags.debt.on('change',()=>{if(flags.debt.prop('checked')) flags.release.prop('checked',false);});
             }
-            left.append('<p class="small">Retirar l’assumpció no revoca per si sol l’accés OTP. Per retornar l’accés a l’alumne, utilitza «Retirar l’accés OTP del pagador» a Pagament.</p>');
-            showHistory(left,events);
+            card.append('<p class="small">Retirar l’assumpció no revoca per si sol l’accés OTP. Per retornar l’accés a l’alumne, utilitza «Retirar l’accés OTP del pagador» a Pagament.</p>');
+            showHistory(card,events);
             option('invoice','Facturar a nom de l’entitat',false);
             option('rotate','Generar un enllaç nou i invalidar l’anterior',true);
             fields([['reason','Motiu del canvi · Ús intern',12]]);
@@ -404,7 +410,7 @@
             if (context.profile && initial.invoice===true) flags.invoice.prop('checked',true);
             if (events.link) {
                 flags.rotate.prop('checked',true).prop('disabled',true);
-                left.append('<p class="small">El canvi de pagador invalidarà l’accés anterior i generarà una nova versió.</p>');
+                card.append('<p class="small">El canvi de pagador invalidarà l’accés anterior i generarà una nova versió.</p>');
             }
             update();
             function show(n) {

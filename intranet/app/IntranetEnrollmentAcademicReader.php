@@ -418,7 +418,7 @@ final class IntranetEnrollmentAcademicReader
                 'OBSERVACIONS HUMANES'=>'observacions_humanes', 'CERTIFICAT'=>'certificat_resultat',
             ]);
         return $html . ($paymentHtml ?? ('<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
-            . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">No s’ha pogut acreditar la situació de pagament WEB d’aquesta matrícula.</p></div>'));
+            . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">No s’ha pogut acreditar la situació de pagament WEB d’aquesta matrícula.</p><div class="v12-payment-invoice-entry"></div></div>'));
     }
 
     private static function renderCampus(array $campus, ?string $editionUrl = null): string
@@ -465,20 +465,38 @@ final class IntranetEnrollmentAcademicReader
 
     private static function section(string $id, string $title, array $fields, string $extraHtml = '', array $fieldIds = []): string
     {
-        $html = '<section id="' . $id . '" class="d-flex flex-column align-items-center my-2">'
-            . '<p class="titol-apartat">' . self::escape($title) . '</p>'
-            . '<div class="apartat row w-100 text-start">';
-        $n = (int) ceil(count($fields) / 2);
-        foreach (array_chunk($fields, $n, true) as $column) {
-            $html .= '<div class="col-12 col-md-6">';
-            foreach ($column as $label => $value) {
+        $html = '<section id="' . $id . '" class="v12-native-panel">'
+            . '<p class="titol-apartat">' . self::escape($title) . '</p>';
+        $groups = $id==='prisma-academic-enrollment' ? [
+            [1,'Identificació',['NOM','COGNOMS','TIPUS DE DOCUMENT','DNI','PAÍS EMISSOR DEL DOCUMENT']],
+            [1,'Contacte',['E-MAIL','TELÈFON']],
+            [1,'Adreça',['ADREÇA','CODI POSTAL','POBLACIÓ','PROVÍNCIA','PAÍS DEL DOMICILI']],
+            [1,'Perfil professional',['TREBALLA A','TITULACIÓ']],
+            [2,'Inscripció',['DATA INSC','INSCRIPCIÓ','AULA OBERTA','INSC MAILING']],
+            [2,'Certificat',['CERTIFICAT','GENERAT','OBS. CERTIFICAT']],
+            [2,'Seguiment',['OBSERVACIONS','COMENTARIS','SEGUIMENT ACADÈMIC (CURS I USUARI)','OBSERVACIONS HUMANES']],
+            [2,'Baixa',['BAIXA [DATA]','BAIXA [MOTIU]','BAIXA [QUI]']],
+        ] : [[0,'',array_keys($fields)]];
+        $html .= '<div class="apartat v12-native-academic">';
+        $seen=[];
+        foreach ($groups as [$tab,$heading,$labels]) {
+            $html .= '<section class="v12-field-group" data-tab="'.$tab.'">'
+                .($heading!==''?'<h3>'.self::escape($heading).'</h3>':'')
+                .'<div class="v12-field-grid">';
+            foreach ($labels as $label) {
+                if (!array_key_exists($label,$fields)) continue;
+                $seen[$label]=true;
                 $fieldId = isset($fieldIds[$label]) ? ' id="prisma-academic-field-' . self::escape($fieldIds[$label]) . '"' : '';
-                $html .= '<div class="form-group field-wrap mb-2 p-1 w-100"><p class="small text-muted mb-0">'
-                    . self::escape($label) . '</p><p' . $fieldId . ' class="form-control no-edit mb-0 text-break" style="white-space:pre-wrap">'
-                    . self::escape($value) . '</p></div>';
+                $wide=in_array($label,['OBS. CERTIFICAT','OBSERVACIONS','COMENTARIS','SEGUIMENT ACADÈMIC (CURS I USUARI)','OBSERVACIONS HUMANES','BAIXA [MOTIU]'],true);
+                $html .= '<div class="field-wrap v12-native-value'.($wide?' v12-field-wide':'').'"><p class="v12-field-label">'
+                    . self::escape($label) . '</p><p' . $fieldId . ' class="form-control no-edit v12-field-value">'
+                    . self::escape($fields[$label]) . '</p></div>';
             }
-            $html .= '</div>';
+            $html .= '</div></section>';
         }
+        // Every returned field must be represented exactly once, including newly
+        // introduced fields. Fail before publishing an incomplete modal.
+        if (count($seen)!==count($fields)) throw new LogicException('Grups acadèmics incomplets');
         return $html . '</div>' . $extraHtml . '</section>';
     }
 }
