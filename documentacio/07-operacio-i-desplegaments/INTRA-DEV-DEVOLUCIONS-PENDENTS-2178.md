@@ -791,3 +791,8 @@ Base main `701b6d852db3ebe11b0cf8d8933207684e347827`; #2181 @99b37d6, #2182 @9bd
 ## 26/12/2026 · Projecció monetària compartida i handoff fiscal UC071
 
 [DEC-INTRA-FAC044-SHARED-REFUND-FISCAL-HANDOFF-2026-12-26-01](../../00-control/01-governanca/DEC-INTRA-FAC044-SHARED-REFUND-FISCAL-HANDOFF-2026-12-26-01.md). PACK/GRUP: roster Redsys exacte, lease i recuperació complets per retorn d'un membre. UC071: parella de documents ja emesos, rectificativa total per diferències i F1 nova amb acreditació fiscal. 11 lint i 3 grups purs PASS, MySQL8/HTTP NV. Pendent terminals restants, saldos multi-F1 i consumits, emissió automàtica UC071 i proves físiques. Cap flag/cron/migració; NO GO global.
+
+
+## 27/12/2026 · USOC alumne i custòdia amb retorn previ
+
+[DEC-INTRA-FAC044-USOC-STUDENT-RETURNED-GRAPH-2026-12-27-01](../../00-control/01-governanca/DEC-INTRA-FAC044-USOC-STUDENT-RETURNED-GRAPH-2026-12-27-01.md). Receptor d'excés/duplicat USOC alumne amb cas i factura original, separació de quota entitat. Graf de consum directe UC028 sobre mateixa F1 i saldo positiu, segell i guard individual; mode DIFERENCIES natiu UC071 i inversa exclusiva. 12 lint i 4 grups purs PASS. REGAL comprador, multi-F1/traspassos/compensacions i emissió automàtica UC071 pendents, MySQL8/HTTP NV. Flags/cron/migració intactes, NO GO global.

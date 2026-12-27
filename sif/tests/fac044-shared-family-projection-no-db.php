@@ -39,4 +39,11 @@ $legacy=P::plan('REFUND',[$effect],$other,$case);
 check(!isset($legacy['rows'][0]['shared_family'])&&P::normalizeStored($legacy)===$legacy);
 reject(fn()=>B::normalize($baseline+[124=>['idpag'=>456,'before_cents'=>7700,'shared_family'=>$family]],
     [$part,array_replace($part,['source_enrollment_id'=>124])]));
+$usoc=['owner'=>'USOC','members'=>[123=>'2027:01:LING']];
+$u=[123=>['idpag'=>456,'before_cents'=>7700,'shared_family'=>$usoc]];
+$up=P::plan('REFUND',[$effect],$u,$case);
+check(F::normalize($usoc,123)===$usoc&&B::normalize($u,[$part])===$u);
+check(S::enrollmentIds($up)===[123]&&P::normalizeStored($up)===$up);
+reject(fn()=>F::normalize(['owner'=>'USOC','members'=>$family['members']],123));
+reject(fn()=>F::normalize(['owner'=>'USOC_ALUMNE','members'=>$usoc['members']],123));
 echo "PASS shared refund: immutable full roster, member-only CAS amount, full fence, legacy digest and fail-closed cross-member request\n";

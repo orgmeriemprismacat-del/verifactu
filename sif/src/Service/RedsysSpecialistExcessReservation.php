@@ -7,7 +7,7 @@ use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 
-/** Native PACK/GRUP excess receiver. A signed choice is not a bank return:
+/** Native PACK/GRUP and funded USOC student excess receiver. A signed choice is not a bank return:
  * the canonical FAC044 reservation remains pending a financial decision. */
 final class RedsysSpecialistExcessReservation
 {
@@ -67,18 +67,20 @@ final class RedsysSpecialistExcessReservation
     {
         $r=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,SNAPSHOT_JSON FROM redsys_payment_intent
             WHERE BINARY DS_ORDER=BINARY ? LIMIT 2'.($lock?' FOR UPDATE':''),[$order]);
-        self::need(count($r)===1&&in_array($r[0]['SOURCE_TYPE'],['PACK','GRUP'],true));
+        self::need(count($r)===1&&in_array($r[0]['SOURCE_TYPE'],['PACK','GRUP','USOC_ALUMNE'],true));
         RedsysUnallocatedReceiptOwner::specialistScope($r[0]);
         $s=json_decode($r[0]['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
         $members=[];$idpag=(int)$r[0]['IDPAG'];
-        foreach($s['items'] as $item){
+        $sourceType=$r[0]['SOURCE_TYPE'];
+        $items=$sourceType==='USOC_ALUMNE'?[['inscription'=>$s['inscription']??null]]:$s['items'];
+        foreach($items as $item){
             $i=$item['inscription']??null;$id=(int)($i['ID']??0);
             self::need($id>0&&(int)($i['IDPAG']??0)===$idpag&&!isset($members[$id]));
             $members[$id]=true;
         }
         self::need($idpag>0&&$members!==[]&&count($members)<=200);
         ksort($members,SORT_NUMERIC);
-        return ['owner'=>$r[0]['SOURCE_TYPE'],'idpag'=>$idpag,'members'=>$members,'items'=>$s['items'],
+        return ['owner'=>$sourceType==='USOC_ALUMNE'?'USOC':$sourceType,'source_type'=>$sourceType,'idpag'=>$idpag,'members'=>$members,'items'=>$items,
             'sha256'=>hash('sha256',$r[0]['SNAPSHOT_JSON'])];
     }
 
@@ -127,8 +129,8 @@ final class RedsysSpecialistExcessReservation
         $assignment=RedsysReceiptDisposition::assignment($db,$order,$signed['receipt_sha256']);
         foreach(['uuid_payment','receipt_sha256','amount_cents','assignment_sha256'] as $k)
             self::need($assignment[$k]===$signed[$k]);
-        self::need($assignment['source_type']===$scope['owner']&&$assignment['source_scope_sha256']===$scope['sha256']
-            &&$original['commercial_scope_sha256']===$scope['sha256']&&$original['source_type']===$scope['owner']
+        self::need($assignment['source_type']===$scope['source_type']&&$assignment['source_scope_sha256']===$scope['sha256']
+            &&$original['commercial_scope_sha256']===$scope['sha256']&&$original['source_type']===$scope['source_type']
             &&$original['receipt_sha256']===$signed['receipt_sha256']&&$proof['uuid_payment']===$signed['uuid_payment']);
         $selection=self::selection($signed['reservation'],$signed['amount_cents']);
         $roster=RedsysUnallocatedReceiptOwner::roster($roster);
@@ -165,6 +167,18 @@ final class RedsysSpecialistExcessReservation
             $person=self::rows($web,'SELECT ID,IDPAG,NOM,COGNOMS,DNI,CURS,`ANY`,MES,A_PAGAR,PAGAMENT FROM inscripcions WHERE ID=? FOR UPDATE',[$id]);
             self::need(count($person)===1&&(int)$person[0]['IDPAG']===$scope['idpag']);
             $person=$person[0];$paid=DecimalAmount::cents($person['PAGAMENT']);$price=DecimalAmount::cents($person['A_PAGAR']);
+            if($scope['owner']==='USOC'){
+                $edition=sprintf('%s:%02d:%s',$person['ANY'],(int)$person['MES'],$person['CURS']);
+                $commercial=CourseCancellationSpecialistLease::load($web,['enrollment_id'=>$id,'owner'=>'USOC','edition_id'=>$edition]);
+                self::need($commercial['idpag']===$scope['idpag']&&array_keys($commercial['members'])===[$id]
+                    &&$commercial['members'][$id]['usoc_model']==='ENTITY_FINANCING');
+                foreach($selected as $lot=>$p){
+                    $case=RefundRegistrationSharedFamily::assertStudentInvoice($db,$id,$scope['idpag'],$roots[$lot]['UUID_FACTURA']);
+                    // Protect the student's own contract amount, never the entity share.
+                    self::need(DecimalAmount::cents($case['STUDENT_AMOUNT'])===$price);
+                }
+                CourseCancellationSpecialistLease::assertIdlePay($db,$commercial);
+            }
             self::assertMemberExcess($selected,$paid,$price);
             $lots=[];$sum=0;$owner=null;$invoices=[];
             foreach($selected as $lot=>$p){

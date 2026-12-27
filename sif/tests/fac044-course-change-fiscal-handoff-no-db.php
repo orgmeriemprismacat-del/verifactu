@@ -30,4 +30,15 @@ $bad=[
     static function($x)use($ids){$x['invoice_scope']['by_lot'][$ids[6]]['destination_invoice']=$ids[4];return $x;},
 ];
 foreach($bad as $f){try{H::envelope($f($a));throw new RuntimeException('Invalid scope allowed');}catch(DomainException $e){}}
-echo "OK: 10 fiscal handoff envelope checks\n";
+$link=['UUID_FACTURA_RECTIFICATIVA'=>$ids[2],'MODE_RECTIFICACIO'=>'DIFERENCIES'];
+$inverse=[['UUID_FACTURA_RECTIFICADA'=>$ids[1]]];
+H::assertSingleDifferenceRelation($link,$inverse,$ids[1],$ids[2]);
+foreach([
+    [array_replace($link,['MODE_RECTIFICACIO'=>'I']),$inverse],
+    [array_replace($link,['MODE_RECTIFICACIO'=>'SUBSTITUCIO']),$inverse],
+    [$link,[...$inverse,['UUID_FACTURA_RECTIFICADA'=>$ids[3]]]],
+] as [$l,$i]){
+    try{H::assertSingleDifferenceRelation($l,$i,$ids[1],$ids[2]);throw new RuntimeException('Invalid native relation allowed');}
+    catch(DomainException $e){}
+}
+echo "OK: 14 fiscal handoff checks\n";
