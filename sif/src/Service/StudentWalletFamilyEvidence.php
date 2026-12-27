@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use PDO;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\GiftRedemptionEvidenceReader;
 
 /** Selected-member wallet only. Shared receipts are not fungible family cash.
@@ -50,6 +52,159 @@ final class StudentWalletFamilyEvidence
             'members'=>array_column($scope['members'],'edition','id')],$id)];
     }
 
+    /** Only monetary selected members may enter the FAC044 free transfer.
+     * REGAL is an entitlement, not an enrollment credit. A normal affiliate
+     * discount is still an individual CURS receipt. */
+    public static function transferFamilies(array $scopes):array
+    {
+        $families=[];
+        foreach ($scopes as $id=>$scope) {
+            if ($scope===null) continue;
+            if ($scope['enrollment_id']!==$id||$scope['owner']==='REGAL')
+                throw new \DomainException('REVIEW: entitlement is not cash');
+            $families+=self::baselineFamily($scope);
+        }
+        foreach ($families as $id=>$family)
+            foreach ($scopes as $other=>$_)
+                if ($id!==$other&&isset($family['members'][$other]))
+                    throw new \DomainException('REVIEW: same commercial payment family');
+        return $families;
+    }
+
+    /** All family members are locked before WEB rows. The selected rows
+     * alone are projected; sibling monetary states are never modified. */
+    public static function transferLockIds(array $scopes):array
+    {
+        $ids=array_keys($scopes);
+        foreach (self::transferFamilies($scopes) as $family)
+            $ids=array_merge($ids,array_keys($family['members']));
+        $ids=array_values(array_unique($ids));sort($ids,SORT_NUMERIC);
+        if (count($ids)>200) throw new \DomainException('REVIEW: wallet family scope too large');
+        return $ids;
+    }
+
+    public static function lockedMember(PDO $web,int $id,?array $baseline=null):array
+    {
+        if (!isset($baseline['shared_family'])) return TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+        $scope=RefundRegistrationSharedFamily::web($web,$id,$baseline['idpag'],$baseline['shared_family']);
+        $q=$web->prepare('SELECT `INSC CURS` FROM inscripcions WHERE ID=? FOR UPDATE');
+        if (!$q->execute([$id])||count($states=$q->fetchAll(PDO::FETCH_COLUMN))!==1
+            ||!in_array((string)$states[0],['0','1','M','X','C'],true))
+            throw new \DomainException('REVIEW: invalid wallet member state');
+        $member=$scope['members'][$id];
+        return ['enrollment_id'=>$id,'idpag'=>$scope['idpag'],'state'=>(string)$states[0],
+            'payment_cents'=>$member['payment_cents'],'price_cents'=>$member['price_cents']];
+    }
+
+    /** Same exact original receipt and current independent approval used by
+     * the consent journal, extended only to an attested selected family
+     * member. No shared payer inference, historical overlay or incoming lot. */
+    public static function transferReceipt(PDO $sif,PDO $web,array $baseline,string $lot,array $root,array $source,array $providers):array
+    {
+        $id=$source['enrollment_id'];
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+        if (!isset($baseline['shared_family'])) {
+            return CourseTermsFundEvidence::verifiedReceiptReader($providers['ownership_receipt_approval'],true,
+                $providers['ownership_accounting_receipt_approval']??null)($sif,$web,$lot,$root,$source);
+        }
+        $scope=RefundRegistrationSharedFamily::web($web,$id,$baseline['idpag'],$baseline['shared_family']);
+        if (($root['root_movement_uuid']??null)!==$lot||($root['root_enrollment_id']??null)!==$id
+            ||isset($root['incoming_transfer_uuid'])||!CourseReceiptOwnershipJournal::uuid($root['current_invoice_uuid']??null)
+            ||$root['current_invoice_uuid']!==($root['uuid_factura']??null))
+            throw new \DomainException('REVIEW: family lot is not a direct receipt');
+        if ($scope['owner']==='USOC')
+            RefundRegistrationSharedFamily::assertStudentInvoice($sif,$id,$scope['idpag'],$root['uuid_factura']);
+        $accounting=$providers['ownership_accounting_receipt_approval']??null;
+        $bank=$accounting instanceof \Closure?AccountingReceiptOwnership::read($sif,$web,$lot,$root,$source,$accounting):null;
+        if ($bank!==null) {
+            if (TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$bank)===null)
+                throw new \DomainException('REVIEW: unverified accounting owner');
+            return $bank;
+        }
+        // Native specialist receipt verification checks full original charge,
+        // exact owner certificates and student/entity separation.
+        $native=CourseCancellationSpecialistFac044::verifiedReceiptOwner($sif,$web,$scope,$lot,$root);
+        $r=(new LateDiscountVerifiedReceiptPayerReader())->receiptScope($sif,$root['uuid_payment'],$id,false);
+        $g=$r['global'];$route=$r['route'];
+        if (RefundRegistrationSharedFamily::fromParts($sif,[['source_enrollment_id'=>$id,
+            'origin_payment_uuids'=>[$root['uuid_payment']],'uuid_factura'=>$root['uuid_factura']]],$id,$scope['idpag'])!==$baseline['shared_family'])
+            throw new \DomainException('REVIEW: frozen receipt membership changed');
+        $owner=(new SharedReceiptVerifiedOwnerResolver())->resolve($sif,$route,$r['expected'],true)['owners'][$id]??null;
+        if (!is_array($owner)||!is_int($g['by_enrollment_recorded'][$id]??null)
+            ||!CourseReceiptOwnershipJournal::sha($g['snapshot_fingerprint']??null)
+            ||($owner['certificate_fingerprint']??null)!==$native['certificate_fingerprint']
+            ||hash('sha256',$owner['type'].'|'.$owner['ref'])!==$native['owner_key'])
+            throw new \DomainException('REVIEW: family receipt certificate changed');
+        $rows=(new EnrollmentFundMovementRepository(new UuidGenerator()))->findExternalAllocationsForPayment($sif,$root['uuid_payment'],true);
+        $matched=array_values(array_filter($rows,static fn(array $m):bool=>$m['UUID_MOVEMENT']===$lot));
+        if (count($matched)!==1||count($rows)>200) throw new \DomainException('REVIEW: missing family receipt root');
+        $m=$matched[0];$original=self::cents($m['IMPORT']);
+        if ($m['UUID_PAYMENT']!==$root['uuid_payment']||$m['UUID_FACTURA']!==$root['uuid_factura']
+            ||(string)$m['ID_FACTURA_LINIA']!==(string)$root['line_id']||(string)$m['ID_INSC_DESTI']!==(string)$id
+            ||$m['CURRENCY']!=='EUR'||$original===null||$original<$root['remaining_cents'])
+            throw new \DomainException('REVIEW: family receipt root differs');
+        $proof=['verified'=>true,'evidence_source'=>$owner['evidence_source'],'evidence_ref'=>$owner['evidence_ref'],
+            'owner_key'=>$native['owner_key'],'lot_uuid'=>$lot,'root_movement_uuid'=>$lot,'uuid_payment'=>$root['uuid_payment'],
+            'uuid_factura'=>$root['uuid_factura'],'line_id'=>$root['line_id'],'root_enrollment_id'=>$id,
+            'current_enrollment_id'=>$id,'current_idpag'=>$scope['idpag'],'remaining_cents'=>$root['remaining_cents']];
+        $anchors=['certificate_fingerprint'=>$native['certificate_fingerprint'],'coverage_fingerprint'=>$g['snapshot_fingerprint']];
+        $approval=$proof+$anchors+['confirmed_charge_cents'=>$g['confirmed_charge_cents'],'original_lot_cents'=>$original,
+            'original_idpag'=>$scope['idpag'],'receipt_reference'=>$route['receipt_reference'],'uuid_operation'=>$r['operation']];
+        if (isset($owner['managed_approval'])) $approval['managed_approval']=$owner['managed_approval'];
+        if (TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$proof)===null
+            ||($providers['ownership_receipt_approval'])($sif,$web,$approval)!==true)
+            throw new \DomainException('REVIEW: family receipt approval not current');
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+        return $proof+['_private_receipt'=>$anchors];
+    }
+
+    /** Member-specific commercial evidence, including authenticated consent
+     * for the whole candidate lot and same owner at the intended destination. */
+    public static function transferEvidence(PDO $web,array $providers,array $baseline):\Closure
+    {
+        $individual=CourseTermsFundEvidence::commercialEvidence($web,$providers);
+        $consent=$providers['destination_consent_service']->provider();
+        return static function(PDO $sif,int $id,array $roots,?int $destination=null)use($web,$providers,$baseline,$individual,$consent):array {
+            if (!isset($baseline[$id])||($destination!==null&&!isset($baseline[$destination])))
+                throw new \DomainException('REVIEW: unexpected family endpoint');
+            if (!isset($baseline[$id]['shared_family'])&&($destination===null||!isset($baseline[$destination]['shared_family'])))
+                return $individual($sif,$id,$roots,$destination);
+            CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+            $sessions=PendingRefundRegistration::devSessionIdentity($sif,$web);
+            $source=self::lockedMember($web,$id,$baseline[$id]);
+            $target=$destination===null?null:self::lockedMember($web,$destination,$baseline[$destination]);
+            if (($baseline[$id]['shared_family']['owner']??null)==='USOC') self::assertUsocObligation($sif,$source);
+            if ($target!==null&&($baseline[$destination]['shared_family']['owner']??null)==='USOC') self::assertUsocObligation($sif,$target);
+            $protection=($providers['protection'])($sif,$web,$source);
+            $protected=TransitionalEnrollmentCommercialEvidence::protectedAmount($source,is_array($protection)?$protection:[]);
+            $verified=[];$owners=[];
+            foreach ($roots as $lot=>$root) {
+                $proof=self::transferReceipt($sif,$web,$baseline[$id],$lot,$root,$source,$providers);
+                $owner=TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$proof);
+                if ($owner!==null&&$target!==null) {
+                    $anchors=$proof['_private_receipt']??null;unset($proof['_private_receipt']);
+                    $grant=$consent($sif,$web,$lot,$root,$source,$target,$owner,$proof,$anchors);
+                    $owner=TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,$target,$proof+$grant);
+                }
+                $verified[$lot]=$owner!==null;
+                if ($owner!==null) $owners[$owner]=true;
+            }
+            if ($destination!==null&&count($owners)>1) $verified=array_fill_keys(array_keys($roots),false);
+            CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+            PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$sessions);
+            return ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,'verified_lots'=>$verified,
+                'verified_destination_enrollment_id'=>$destination];
+        };
+    }
+
+    public static function assertUsocObligation(PDO $sif,array $row):void
+    {
+        $case=(new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new UuidGenerator()))
+            ->findByInscriptionAndIdpag($sif,$row['enrollment_id'],$row['idpag'],true);
+        if (!is_array($case)||self::cents($case['STUDENT_AMOUNT']??null)!==$row['price_cents'])
+            throw new \DomainException('USOC student obligation differs');
+    }
+
     /** Gift entitlement does not establish a cash balance for its holder.
      * No gift identity, buyer or purchase amount is returned. */
     public static function gift(PDO $sif,PDO $web,array $scope):array
@@ -83,11 +238,7 @@ final class StudentWalletFamilyEvidence
             // USOC entity funding and student cash are separate. Do not treat
             // any entity funding as a student residual, even if WEB is mixed.
             if ($scope['owner']==='USOC') {
-                $case=(new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new \Prisma\Sif\Domain\UuidGenerator()))
-                    ->findByInscriptionAndIdpag($sif,$id,$scope['idpag'],true);
-                if (!is_array($case)
-                    || self::cents($case['STUDENT_AMOUNT']??null)!==$source['price_cents'])
-                    throw new \DomainException('USOC student obligation differs');
+                self::assertUsocObligation($sif,$source);
             }
             $proof=$protect($sif,$web,$source);
             $protected=TransitionalEnrollmentCommercialEvidence::protectedAmount($source,is_array($proof)?$proof:[]);

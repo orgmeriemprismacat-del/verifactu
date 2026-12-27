@@ -270,31 +270,42 @@ final class PendingRefundRuntimeOwner
         $audit=(new PaymentAuditContextFactory())->build($this->base,$identity,[],'REALLOCATE','INTRANET','FAC044_FREE_TRANSFER');
         self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
         $attempted=false;$status=null;$ids=[$origin,$target];sort($ids,SORT_NUMERIC);
+        $discovered=[];
+        foreach ($ids as $id) $discovered[$id]=StudentWalletFamilyEvidence::discover($web,$id,$dni);
+        $families=StudentWalletFamilyEvidence::transferFamilies($discovered);
+        $lockIds=StudentWalletFamilyEvidence::transferLockIds($discovered);
         $requestLease=StudentWalletDirectTransfer::acquireRequest($sif,$request);
         try {
             if (!$sif->beginTransaction()||!$web->beginTransaction()) throw new \RuntimeException('FAC044 transaction unavailable');
-            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$lockIds);
             foreach ($ids as $id)
-                if (StudentWalletFamilyEvidence::discover($web,$id,$dni)!==null)
-                    throw new \DomainException('Shared commercial transfer requires specialist');
+                if (StudentWalletFamilyEvidence::discover($web,$id,$dni)!==$discovered[$id])
+                    throw new \DomainException('Wallet family changed');
             $status=StudentWalletDirectTransfer::status($sif,$request,$actor,$origin,$target);
+            if ($status!==null) {
+                $expected=[];
+                foreach ($status['projection']['rows'] as $row)
+                    if (isset($row['shared_family'])) $expected[$row['enrollment_id']]=$row['shared_family'];
+                if ($families!==$expected) throw new \DomainException('Original wallet family changed');
+            }
             if ($status!==null && $action!=='recover_wallet_transfer')
                 return ['ok'=>true,'status'=>$status['status'],'request_id'=>$request];
             if ($status===null) {
                 if ($action==='recover_wallet_transfer') throw new \DomainException('Original free transfer required');
                 $config=self::withdrawalOwnerConfiguration();
-                $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids);
+                $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families);
                 if (!$this->acquire($sif,$web,$baseline,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
+                $evidence=StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline);
                 if ($action==='draft_wallet_transfer') {
                     $draft=StudentWalletDirectTransfer::draft($sif,$web,$request,$actor,$origin,$target,$token,$baseline,
-                        CourseTermsFundEvidence::commercialEvidence($web,$config['providers']));
+                        $evidence);
                     if (!$this->fence->held($sif,$web,$baseline))
                         throw new \DomainException('FAC044 free transfer fence changed');
                     return ['ok'=>true,'status'=>'UNSIGNED_REQUEST','request_id'=>$request,'draft'=>$draft];
                 }
                 $approval=StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target);
                 $fresh=StudentWalletDirectTransfer::freshPlan($sif,$web,$approval,$baseline,
-                    CourseTermsFundEvidence::commercialEvidence($web,$config['providers']));
+                    $evidence);
                 $review=TransitionalCourseChangeEventBinding::digest($fresh);
                 if (!$this->fence->held($sif,$web,$baseline)) throw new \DomainException('FAC044 free transfer fence changed');
                 if ($action==='preview_wallet_transfer')
@@ -302,7 +313,7 @@ final class PendingRefundRuntimeOwner
                 if (!hash_equals($review,$token)||StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$approval)
                     throw new \DomainException('FAC044 free transfer preview changed');
                 if (StudentWalletDirectTransfer::freshPlan($sif,$web,$approval,$baseline,
-                    CourseTermsFundEvidence::commercialEvidence($web,$config['providers']))!==$fresh
+                    $evidence)!==$fresh
                     ||!$this->fence->held($sif,$web,$baseline))
                     throw new \DomainException('FAC044 free transfer evidence changed');
                 StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
@@ -325,8 +336,12 @@ final class PendingRefundRuntimeOwner
             $result=(new TransitionalEnrollmentPaymentProjection())->recover($recoverySif,$recoveryWeb,$status['projection']['operation'],$audit,
                 function(PDO $s,PDO $w,array $manifest)use(&$attempted,&$scope,$ids,$dni,$status,$request,$actor,$origin,$target):bool {
                     if ($manifest!==$status['projection']) return false;
-                    foreach ($ids as $id)
-                        if (StudentWalletFamilyEvidence::discover($w,$id,$dni)!==null) return false;
+                    $current=[];
+                    foreach ($ids as $id) $current[$id]=StudentWalletFamilyEvidence::discover($w,$id,$dni);
+                    $expected=[];
+                    foreach ($manifest['rows'] as $row)
+                        if (isset($row['shared_family'])) $expected[$row['enrollment_id']]=$row['shared_family'];
+                    if (StudentWalletFamilyEvidence::transferFamilies($current)!==$expected) return false;
                     $original=StudentWalletDirectTransfer::status($s,$request,$actor,$origin,$target);
                     if ($original!==$status) return false;
                     $scope=$manifest;

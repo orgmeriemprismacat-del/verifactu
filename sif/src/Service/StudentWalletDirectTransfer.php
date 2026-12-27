@@ -137,7 +137,7 @@ final class StudentWalletDirectTransfer
         // A prior paid target is supported only with its own fully reconciled
         // ledger and explicit fiscal scopes. No capacity is restored merely
         // because a previous lot was transferred out, returned or reversed.
-        $targetRow=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$target);
+        $targetRow=StudentWalletFamilyEvidence::lockedMember($web,$target,$baseline[$target]);
         self::need(in_array($targetRow['state'],['0','1','M'],true)
             &&$targetRow['payment_cents']===$baseline[$target]['before_cents']&&$cases->reservations($target)===[]);
         self::need(self::rows($db,"SELECT ID FROM enrollment_fund_movement WHERE ID_INSC_DESTI=?
@@ -154,9 +154,9 @@ final class StudentWalletDirectTransfer
             self::need(CourseReceiptOwnershipJournal::uuid($root['current_invoice_uuid']??null));
         $source=$snapshot->read($db,$origin,$evidence,$target);
         return [$source,$cases->reservations($origin),
-            ['origin'=>TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$origin),'destination'=>$targetRow,
+            ['origin'=>StudentWalletFamilyEvidence::lockedMember($web,$origin,$baseline[$origin]),'destination'=>$targetRow,
             'destination_attributions'=>$targetSnapshot['receipt_attributions_by_lot'],
-            'destination_history'=>$targetSnapshot['movement_diagnostic'],'destination_capacity'=>self::destinationCandidates($db,$target)]];
+            'destination_history'=>$targetSnapshot['movement_diagnostic'],'destination_capacity'=>self::destinationCandidates($db,$target,$baseline[$target])]];
     }
 
     /** Conservative gross consumption: prior payment allocations and all
@@ -174,7 +174,100 @@ final class StudentWalletDirectTransfer
         return $remaining;
     }
 
-    private static function destinationCandidates(PDO $db,int $target):array
+    /** Shared multi-line invoice, only explicit per-member fiscal lines.
+     * Every confirmed CHARGE allocation must be covered by exactly attributed
+     * lots; subtract gross funding and every scoped arrival of THIS member.
+     * Never restore capacity after a later transfer, refund or reversal. */
+    public static function memberCapacity(int $target,array $lines,array $allocations,array $roots,array $arrivals):int
+    {
+        self::need(isset($lines[$target])&&count($lines)<=200&&count($allocations)<=1000&&count($roots)<=1000&&count($arrivals)<=1000);
+        $expected=[];$actual=[];$seen=[];$used=[];
+        foreach ($lines as $id=>$line)
+            self::need(is_int($id)&&$id>0&&is_int($line['line_id']??null)&&$line['line_id']>0
+                &&is_int($line['net_cents']??null)&&$line['net_cents']>0&&$line['net_cents']<=999999999999);
+        foreach ($allocations as $a) {
+            $payment=$a['UUID_PAYMENT']??null;
+            self::need(CourseReceiptOwnershipJournal::uuid($payment)&&!isset($expected[$payment])
+                &&($a['TIPUS_MOVIMENT']??null)==='CHARGE'&&($a['ESTAT']??null)==='CONFIRMED');
+            $expected[$payment]=self::moneyCents($a['IMPORT_ASSIGNAT']??null);
+            self::need($expected[$payment]>0);
+        }
+        foreach ($roots as $r) {
+            $lot=$r['UUID_MOVEMENT']??null;$payment=$r['UUID_PAYMENT']??null;$id=(int)($r['ID_INSC_DESTI']??0);
+            self::need(CourseReceiptOwnershipJournal::uuid($lot)&&!isset($seen[$lot])&&isset($expected[$payment],$lines[$id])
+                &&(string)$id===(string)$r['ID_INSC_DESTI']&&($r['MOVEMENT_TYPE']??null)==='EXTERNAL_ALLOCATION'
+                &&($r['ID_INSC_ORIGEN']??null)===null&&($r['UUID_CREDIT']??null)===null&&($r['CURRENCY']??null)==='EUR'
+                &&(string)$lines[$id]['line_id']===(string)($r['ID_FACTURA_LINIA']??''));
+            $n=self::moneyCents($r['IMPORT']??null);$seen[$lot]=true;
+            self::need($n>0&&$n<=$expected[$payment]-($actual[$payment]??0));
+            $actual[$payment]=($actual[$payment]??0)+$n;
+            if ($id===$target) $used[]=$r['IMPORT'];
+        }
+        ksort($expected,SORT_STRING);ksort($actual,SORT_STRING);self::need($expected===$actual);
+        $incoming=[];
+        foreach ($arrivals as $m) {
+            $id=(int)($m['ID_INSC_DESTI']??0);$uuid=$m['UUID_MOVEMENT']??null;
+            self::need(isset($lines[$id])&&(string)$id===(string)$m['ID_INSC_DESTI']
+                &&CourseReceiptOwnershipJournal::uuid($uuid)&&!isset($seen[$uuid])
+                &&CourseReceiptOwnershipJournal::uuid($m['SOURCE_UUID_FACTURA']??null)&&($m['CURRENCY']??null)==='EUR'
+                &&self::moneyCents($m['IMPORT']??null)>0);
+            $seen[$uuid]=true;
+            if ($id===$target) $incoming[]=$m['IMPORT'];
+        }
+        return self::remainingCapacity($lines[$target]['net_cents'],$used,$incoming);
+    }
+
+    private static function moneyCents(mixed $v):int
+    {
+        self::need((is_string($v)||is_int($v))&&preg_match('/^([0-9]{1,10})(?:\.([0-9]{1,2}))?$/D',(string)$v,$m)===1);
+        return (int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
+    }
+
+    /** Explicit direct member lines in one invoice, not grouped UC004 or
+     * another commercial family. All its members are already under FLOW. */
+    private static function sharedDestinationCapacity(PDO $db,string $invoice,int $target,array $baseline):?int
+    {
+        $family=$baseline['shared_family']??null;
+        if (!is_array($family)||!in_array($family['owner'],['PACK','GRUP'],true)) return null;
+        $raw=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 501 FOR UPDATE',[$invoice]);
+        if ($raw===[]||count($raw)>500) return null;
+        $ids=[];
+        foreach ($raw as $l) {
+            $id=(int)($l['SOURCE_ID']??0);
+            if ($l['SOURCE_TYPE']!=='INSCRIPCIO'||(string)$id!==(string)$l['SOURCE_ID']||!isset($family['members'][$id])) return null;
+            $ids[$id]=true;
+        }
+        if (!isset($ids[$target])||count($ids)<2) return null;
+        $relations=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,RELATION_TYPE FROM fact_rels WHERE UUID_FACTURA=? ORDER BY SOURCE_ID,RELATION_TYPE LIMIT 201 FOR UPDATE',[$invoice]);
+        $related=[];
+        foreach ($relations as $r) {
+            $id=(int)($r['SOURCE_ID']??0);
+            if ($r['SOURCE_TYPE']!=='INSCRIPCIO'||$r['RELATION_TYPE']!=='ORIGIN'||(string)$id!==(string)$r['SOURCE_ID']
+                ||(string)$r['IDPAG']!==(string)$baseline['idpag']||isset($related[$id])) return null;
+            $related[$id]=true;
+        }
+        if (array_diff_key($ids,$related)!==[]||array_diff_key($related,$ids)!==[]) return null;
+        if (self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
+            WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1 FOR UPDATE',[$invoice,$invoice])!==[]) return null;
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());$lines=[];
+        foreach (array_keys($ids) as $id) {
+            $diag=TransitionalEnrollmentFundSnapshot::documentLineDiagnostic($repo->findNetInvoiceLineForInscription($db,$invoice,$id),$id);
+            if ($diag['document_line_status']!=='DIRECT_DOCUMENT_NET') return null;
+            $lines[$id]=['line_id'=>$diag['document_line_id'],'net_cents'=>$diag['document_line_net_cents']];
+        }
+        $header=self::rows($db,'SELECT TOTAL FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
+        if (count($header)!==1||self::moneyCents($header[0]['TOTAL'])!==array_sum(array_column($lines,'net_cents'))) return null;
+        $alloc=self::rows($db,"SELECT a.UUID_PAYMENT,a.IMPORT_ASSIGNAT,p.TIPUS_MOVIMENT,p.ESTAT FROM payment_allocation a
+            LEFT JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE a.UUID_FACTURA=? ORDER BY a.ID LIMIT 1001 FOR UPDATE",[$invoice]);
+        $roots=self::rows($db,'SELECT UUID_MOVEMENT,UUID_PAYMENT,UUID_CREDIT,ID_INSC_ORIGEN,ID_INSC_DESTI,ID_FACTURA_LINIA,IMPORT,CURRENCY,MOVEMENT_TYPE
+            FROM enrollment_fund_movement WHERE UUID_FACTURA=? ORDER BY ID LIMIT 1001 FOR UPDATE',[$invoice]);
+        $arrivals=self::rows($db,"SELECT UUID_MOVEMENT,ID_INSC_DESTI,SOURCE_UUID_FACTURA,IMPORT,CURRENCY
+            FROM enrollment_fund_movement WHERE DESTINATION_UUID_FACTURA=? AND MOVEMENT_TYPE='INTERNAL_TRANSFER'
+            ORDER BY ID LIMIT 1001 FOR UPDATE",[$invoice]);
+        return self::memberCapacity($target,$lines,$alloc,$roots,$arrivals);
+    }
+
+    private static function destinationCandidates(PDO $db,int $target,array $baseline):array
     {
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());$out=[];
         $docs=self::rows($db,"SELECT f.UUID_FACTURA FROM factura f
@@ -184,13 +277,22 @@ final class StudentWalletDirectTransfer
         self::need(count($docs)<=100);
         foreach ($docs as $doc) {
             $invoice=$doc['UUID_FACTURA'];
+            if (($baseline['shared_family']['owner']??null)==='USOC') {
+                $case=(new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new UuidGenerator()))->findByInscriptionAndIdpag($db,$target,$baseline['idpag'],true);
+                if (!is_array($case)||$case['UUID_STUDENT_INVOICE']!==$invoice||$case['UUID_ENTITY_INVOICE']===$invoice) continue;
+                RefundRegistrationSharedFamily::assertStudentInvoice($db,$target,$baseline['idpag'],$invoice);
+            }
             // This generic owner does not allocate a shared fiscal document.
             if (self::rows($db,"SELECT ID FROM factura_linia WHERE UUID_FACTURA=? AND
                 ((SOURCE_TYPE='INSCRIPCIO' AND (SOURCE_ID IS NULL OR SOURCE_ID<>?)) OR SOURCE_TYPE IN ('PACK','GRUP','CURS','REGAL','USOC_ENTITAT'))
                 LIMIT 1 FOR UPDATE",[$invoice,(string)$target])!==[]
                 ||self::rows($db,"SELECT UUID_FACTURA FROM fact_rels WHERE UUID_FACTURA=? AND SOURCE_TYPE='INSCRIPCIO'
                     AND (RELATION_TYPE IS NULL OR RELATION_TYPE='ORIGIN') AND (SOURCE_ID IS NULL OR SOURCE_ID<>?) LIMIT 1 FOR UPDATE",
-                    [$invoice,(string)$target])!==[]) continue;
+                    [$invoice,(string)$target])!==[]) {
+                $capacity=self::sharedDestinationCapacity($db,$invoice,$target,$baseline);
+                if ($capacity!==null) $out[$invoice]=$capacity;
+                continue;
+            }
             $line=$repo->findNetInvoiceLineForInscription($db,$invoice,$target);
             $diag=TransitionalEnrollmentFundSnapshot::documentLineDiagnostic($line,$target);
             $net=$diag['document_line_net_cents']??null;
@@ -371,6 +473,24 @@ final class StudentWalletDirectTransfer
         $v=self::verify($db,$row,$request);
         sort($moves,SORT_STRING);self::need($v['projection']['movements']===$moves);
         return $v['children'];
+    }
+
+    /** Shared member projection is only valid for an exact, durable free
+     * transfer manifest. A generic projection caller cannot opt into the
+     * family simply by attaching shared_family to a baseline. */
+    public static function assertSharedProjection(PDO $db,array $projection):void
+    {
+        if (!array_filter($projection['rows'],static fn(array $r):bool=>isset($r['shared_family']))) return;
+        $first=self::rows($db,'SELECT UUID_OPERATION FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE',
+            [$projection['movements'][0]]);
+        self::need(count($first)===1&&CourseReceiptOwnershipJournal::uuid($first[0]['UUID_OPERATION']));
+        $operation=$first[0]['UUID_OPERATION'];
+        $rows=self::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE=?
+            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.uuid_operation'))=? LIMIT 2 FOR UPDATE",[self::RESOURCE,$operation]);
+        self::need(count($rows)===1);
+        $request=$rows[0]['RESOURCE_ID'];$row=self::record($db,$request);
+        self::need($row!==null&&self::operation($request)===$operation
+            &&self::verify($db,$row,$request)['projection']===$projection);
     }
 
     public static function status(PDO $db,string $request,string $actor,int $origin,int $target):?array

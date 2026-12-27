@@ -16,7 +16,10 @@ function node(key) {
 }
 let status=node('status'),tiles=names.map(n=>Object.assign(node(n),{getAttribute:()=>n}));
 const metrics={length:tiles.length,text(v){tiles.forEach(x=>x.text(v));return this;},each(fn){tiles.forEach((x,i)=>fn.call(x,i));}};
-const view={0:{isConnected:true},find(q){return q==='.v12-wallet-source'?status:metrics;}};
+const transferActions=node('transfer-actions'),freeTransfer=node('free-transfer'),attrs={};
+const view={0:{isConnected:true},attr(k,v){if(v===undefined)return attrs[k];attrs[k]=v;return this;},
+    find(q){if(q==='.v12-wallet-source')return status;if(q==='.v12-free-transfer')return freeTransfer;
+        if(q.startsWith('[data-wallet-action='))return transferActions;return metrics;}};
 context.$=x=>{
     if(typeof x==='object')return x;
     if(x.startsWith('meta'))return {length:enabled?1:0};
@@ -54,6 +57,7 @@ context.mountWalletSummary(view);assert.equal(requests.length,5);
 const gift={...valid,status:'GIFT_ENTITLEMENT',metrics:Object.fromEntries(names.map(n=>[n,null]))};
 requests[4].success(gift);requests[4].finish();
 assert.match(status.value,/Dret de regal acreditat/);assert(tiles.every(x=>x.value==='No acreditat'));
+assert.equal(attrs['data-wallet-kind'],'GIFT_ENTITLEMENT');assert(transferActions.disabled);assert(freeTransfer.removed);
 created[1].handlers.click();
 requests[5].success({...gift,metrics:{...gift.metrics,available:0}});requests[5].finish();
 assert.match(status.value,/Disponibilitat no acreditada/);
