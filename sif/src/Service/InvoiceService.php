@@ -688,6 +688,86 @@ final class InvoiceService
             throw SifException::conflict('Original student bank reference already exists');
         $payload['request_id']=$command;$payload['correlation_id']=$command;
         $payload=(new UsocCommercialStager(new UuidGenerator()))->stageManualStudentInstallment($db,$snapshot,$payload,$before);
+        return $this->settleUsocStudentInstallment($db,$payload,$snapshot,$before,$command);
+    }
+
+    /** Native bank worker only. The exact signed order, frozen intent, FLOW
+     * fence and commercial interval authorize a single atomic F1 + CHARGE. */
+    public function issueRedsysUsocStudentInstallment(\PDO $db,string $order,array $snapshot,RedsysInvoicePayloadBuilder $builder):array
+    {
+        if(!ManualUsocStudentInstallment::cardEnabled()||$db->inTransaction()
+            ||!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$order))
+            throw SifException::unavailable('USOC card installment terminal unavailable');
+        $q=$db->prepare('SELECT IS_USED_LOCK(?)=CONNECTION_ID()');
+        $q->execute(['sif:redsys:order:'.substr(hash('sha256',$order),0,40)]);
+        if((int)$q->fetchColumn()!==1)throw SifException::conflict('Original Redsys order lock not owned');
+        (new \Prisma\Sif\Repository\RedsysSignedCallbackEvidenceRepository())->assertWorkerMaySettle($db,$order);
+        (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
+        $id=(int)$snapshot['inscription']['ID'];$idpag=(int)$snapshot['payment']['idpag'];
+        $cap=$snapshot['usoc']['student_amount'];$before=$snapshot['student_installment']['before_cents'];
+        $key=ManualUsocStudentInstallment::cardKey($idpag,$before,$order);
+        if(!$db->beginTransaction())throw SifException::unavailable('USOC fiscal transaction unavailable');
+        try{
+            $this->paymentFlowLocks->lockInscription($db,$id);
+            SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$id]);
+            TransitionalProjectionIngress::assertNoForeignOwner($db,$id);
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$id]);
+            $intent=(new RedsysPaymentIntentRepository())->findByDsOrder($db,$order,true);
+            if(!$intent||$intent['DS_ORDER']!==$order||$intent['SOURCE_TYPE']!=='USOC_ALUMNE'||(int)$intent['IDPAG']!==$idpag
+                ||(string)$intent['SOURCE_ID']!==(string)$id||$intent['EXPECTED_AMOUNT']!==$snapshot['payment']['amount']
+                ||json_decode($intent['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR)!==$snapshot)
+                throw SifException::conflict('USOC original signed intent differs');
+            $ledger=ManualUsocStudentInstallment::ledger($db,$id,$idpag,$cap,true,true,$order);
+            $payload=(new LegacyUsocInvoicePayloadBuilder())->buildCardStudentInstallment($snapshot);
+            $payload=$builder->buildFromValidatedNotification($db,$order,$payload);
+            $payload['idempotency_key']=$key;
+            $payload['payment']['allocation_type']='INVOICE_PAYMENT';
+            if(($payload['uuid_operation']??null)!==($snapshot['operation']['uuid']??null)
+                ||($payload['lines'][0]['uuid_operation_line']??null)!==($snapshot['operation']['line_uuid']??null)
+                ||$payload['payment']['amount']!==$snapshot['payment']['amount']
+                ||(int)$payload['payment']['idpag']!==$idpag)
+                throw SifException::conflict('USOC bank amount or commercial line differs');
+            $original=$this->invoices->findByIdempotencyKey($db,$key,true);
+            if($original!==null){
+                $index=array_search($original['UUID_FACTURA'],$ledger['invoices'],true);
+                if($index===false)throw SifException::conflict('USOC replay not in original ledger');
+                $result=['ok'=>true,'idempotency_reused'=>true,'uuid_factura'=>$original['UUID_FACTURA'],
+                    'uuid_payment'=>$ledger['payments'][$index],'num_visible'=>$original['NUM_VISIBLE'],
+                    'student_ledger'=>['paid'=>$ledger['paid'],'pending'=>$ledger['pending']]];
+                $result=$this->appendIssueAudit($db,$payload,$this->withStatusProjection($db,$this->withPdfJob($db,$result)),true);
+            }else{
+                $pending=$ledger['pending_card']??null;
+                if(!$pending||$pending['order']!==$order||$pending['before']!==$before
+                    ||$pending['uuid_intent']!==$intent['UUID_INTENT']||$pending['uuid_operation']!==$payload['uuid_operation']
+                    ||$pending['ledger_hash']!==ManualUsocStudentInstallment::fingerprint($ledger)
+                    ||$this->payments===null||$this->paymentValidator===null
+                    ||$this->payments->findByExternalReceipt($db,$payload['payment'],true)!==null)
+                    throw SifException::conflict('USOC reserved bank interval conflicts with ledger');
+                // A verified, immutably captured bank timestamp is mandatory.
+                $note=(new RedsysNotificationRepository())->findByDsOrder($db,$order);
+                if(!$note||(new ConfirmedRedsysReceiptDate())->fromNotification($note)===null)
+                    throw SifException::conflict('USOC signed receipt lacks bank date');
+                // Revalidate the actual commercial party/line under FLOW.
+                $staged=(new UsocCommercialStager(new UuidGenerator()))->stageCardStudentInstallment(
+                    $db,$snapshot,(new LegacyUsocInvoicePayloadBuilder())->buildCardStudentInstallment($snapshot),$before);
+                if($staged['uuid_operation']!==$payload['uuid_operation']
+                    ||$staged['lines'][0]['uuid_operation_line']!==$payload['lines'][0]['uuid_operation_line'])
+                    throw SifException::conflict('USOC staged commercial ownership changed');
+                (new LateDiscountPendingReviewFence())->assertReady($db,$payload['uuid_operation']);
+                (new LateDiscountPendingReviewFence())->assertEnrollmentReady($db,$id);
+                $result=$this->settleUsocStudentInstallment($db,$payload,$snapshot,$before,'REDSYS|'.$order,$intent['UUID_INTENT'],$order);
+            }
+            SensitiveDiscountCommitAcknowledgement::commit($db,'USOC installment commit requires reconciliation');
+            return $result;
+        }catch(\Throwable $e){
+            SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($db);
+            throw $e;
+        }
+    }
+
+    private function settleUsocStudentInstallment(\PDO $db,array $payload,array $snapshot,int $before,string $command,?string $intent=null,?string $order=null):array
+    {
+        $id=(int)$snapshot['inscription']['ID'];
         $payload=$this->validator->validate($payload);
         $this->assertCommercialCoverageAvailable($db,$payload);
         $payload['year']=$this->fiscalYears->resolveNewInvoiceYear($payload['year']??null);
@@ -709,11 +789,12 @@ final class InvoiceService
         if($root['idempotency_reused'])throw SifException::conflict('USOC student root already exists');
         (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$receipt);
         $q=$db->prepare("UPDATE commercial_operation SET UUID_PAYMENT=?,STATUS='INVOICED',UPDATED_AT=CURRENT_TIMESTAMP
-            WHERE UUID_OPERATION=? AND UUID_FACTURA=? AND UUID_PAYMENT IS NULL AND UUID_INTENT IS NULL AND STATUS='READY_FOR_INVOICE'");
-        $q->execute([$receipt,$payload['uuid_operation'],$uuid]);
+            WHERE UUID_OPERATION=? AND UUID_FACTURA=? AND UUID_PAYMENT IS NULL AND ".
+            ($intent===null?"UUID_INTENT IS NULL AND STATUS='READY_FOR_INVOICE'":"UUID_INTENT=? AND STATUS='INTENT_CREATED'"));
+        $q->execute($intent===null?[$receipt,$payload['uuid_operation'],$uuid]:[$receipt,$payload['uuid_operation'],$uuid,$intent]);
         if($q->rowCount()!==1)throw SifException::conflict('USOC student commercial receipt binding changed');
         $idpag=(int)$snapshot['payment']['idpag'];$cap=$snapshot['usoc']['student_amount'];
-        $ledger=ManualUsocStudentInstallment::ledger($db,$id,$idpag,$cap,true);
+        $ledger=ManualUsocStudentInstallment::ledger($db,$id,$idpag,$cap,true,false,$order);
         if(\Prisma\Sif\Domain\DecimalAmount::cents($ledger['paid'])!==$before+\Prisma\Sif\Domain\DecimalAmount::cents($payload['totals']['total'])
             ||end($ledger['invoices'])!==$uuid||end($ledger['payments'])!==$receipt)
             throw SifException::conflict('USOC student ledger did not conserve new receipt');
@@ -1078,6 +1159,9 @@ final class InvoiceService
 
         $sourceType = trim((string) ($operation['SOURCE_TYPE'] ?? ''));
         $sourceId = trim((string) ($operation['SOURCE_ID'] ?? ''));
+        if($sourceType==='USOC_ALUMNE'&&str_contains($sourceId,'|FRACTION:')
+            &&!ManualUsocStudentInstallment::isKey($payload['idempotency_key']??null))
+            throw SifException::conflict('USOC installment requires its atomic native terminal');
 
         if ($sourceType === '' || $sourceId === '') {
             // Operations without a canonical source cannot participate in the
@@ -1674,4 +1758,5 @@ final class InvoiceService
         return str_contains($detail, 'uq_invoice_before_payment_source');
     }
 }
+
 
