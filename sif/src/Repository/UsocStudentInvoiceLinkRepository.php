@@ -43,6 +43,11 @@ final class UsocStudentInvoiceLinkRepository
             throw SifException::conflict('USOC student invoice does not match inscription and IDPAG');
         }
 
+        if (\Prisma\Sif\Service\ManualUsocStudentInstallment::isKey($row['IDEMPOTENCY_KEY']??null)) {
+            \Prisma\Sif\Service\ManualUsocStudentInstallment::assertComplete($sifDb,$studentInvoiceUuid,$inscriptionId,$idpag,$studentAmount);
+            return;
+        }
+
         $expectedPrefix = 'REDSYS|USOC_ALUMNE|IDPAG:' . $idpag . '|ORDER:';
         if (
             (string) ($row['SOURCE_CHANNEL'] ?? '') !== 'REDSYS'

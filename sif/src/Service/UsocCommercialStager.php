@@ -67,6 +67,24 @@ final class UsocCommercialStager
         );
     }
 
+    public function stageManualStudentInstallment(\PDO $db,array $snapshot,array $payload,int $before):array
+    {
+        if(!$db->inTransaction())throw SifException::conflict('USOC installment staging requires fiscal transaction');
+        $inscription=$this->validatedInscription($snapshot);
+        $id=$this->positiveInt($inscription['ID']??null,'USOC inscription');
+        $idpag=$this->positiveInt($snapshot['payment']['idpag']??null,'USOC IDPAG');
+        $source='ID_INSC:'.$id.'|IDPAG:'.$idpag.'|FRACTION:'.$before;
+        return $this->stage($db,$payload,$inscription,$this->requiredArray($snapshot,'course'),[
+            'approved_usoc'=>$this->requiredArray($snapshot,'usoc'),
+            'operation_key'=>'UC019A|USOC_STUDENT_INSTALLMENT|'.$source,
+            'operation_type'=>'USOC_STUDENT_INVOICE','source_type'=>'USOC_ALUMNE','source_id'=>$source,
+            'source_channel'=>'INTRANET','classification_reason'=>'USOC_STUDENT_INSTALLMENT','price_rule_version'=>'usoc-student-installment-v1',
+            'payer'=>$this->billingParty($payload),'payer_key'=>'legacy-inscription:'.$id,
+            'participant'=>$this->inscriptionParty($inscription),'participant_key'=>'legacy-inscription:'.$id,
+            'student_invoice_uuid'=>null,'idpag'=>$idpag,'inscription_id'=>$id,'student_installment_before'=>$before,
+        ]);
+    }
+
     public function stageEntity(
         \PDO $db,
         array $snapshot,
@@ -225,6 +243,13 @@ final class UsocCommercialStager
             'USOC_ENTITAT' => $approved['entity_amount'],
             default => throw SifException::conflict('Invalid USOC commercial leg'),
         };
+        if (isset($context['student_installment_before'])) {
+            $before=$context['student_installment_before'];
+            if($leg!=='USOC_ALUMNE'||!is_int($before)||$before<0
+                ||$before+$this->toCents($net)>$this->toCents($expectedLeg))
+                throw SifException::conflict('USOC installment exceeds student obligation');
+            $expectedLeg=$net;
+        }
         if ($net !== $expectedLeg || $gross !== $net || $discount !== '0.00') {
             throw SifException::conflict('USOC fiscal leg differs from its approved financing share');
         }
@@ -257,6 +282,7 @@ final class UsocCommercialStager
             'gross_amount' => $gross,
             'discount_amount' => $discount,
             'net_amount' => $net,
+            ...(isset($context['student_installment_before'])?['student_installment_before'=>$context['student_installment_before']]:[]),
             'approved_contract' => [
                 'contract_ref' => $contractRef,
                 'approval_ref' => $approvalRef,

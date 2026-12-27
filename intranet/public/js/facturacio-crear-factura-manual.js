@@ -2007,13 +2007,17 @@
       const link=node('a','Consultar factura original');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(data.uuid_factura);
       link.target='_blank';link.rel='noopener noreferrer';target.append(link);
       if(data.reconciliation_pending)target.append(node('p','Conciliació de l’expedient USOC pendent. No tornis a registrar el cobrament.','manual-alert'));
-      if(data.kind==='REGAL'){
+      if(data.student_balance){
+        const b=data.student_balance;
+        target.append(node('p','Quota de l’alumne USOC · Cobrat: '+b.paid+' € · Pendent: '+b.pending+' €','manual-note'));
+      }
+      if(data.kind==='REGAL'||data.student_balance){
         if(data.gift_balance){
           const b=data.gift_balance;
           target.append(node('p','Cobrat: '+b.paid+' € · Pendent: '+b.pending+' €','manual-note'),
             node('p',b.pending==='0.00'?'Dret del regal activat en completar el pagament.':'El regal encara no està disponible: la caducitat començarà quan es completi el pagament.','manual-note'));
         }
-        target.append(node('p',data.web_projection_status==='PROJECTED'?'Resum WEB del regal verificat.':'Resum WEB pendent de sincronitzar. La factura i el cobrament ja consten al SIF.','manual-note'));
+        target.append(node('p',data.web_projection_status==='PROJECTED'?'Resum WEB verificat.':'Resum WEB pendent de sincronitzar. La factura i el cobrament ja consten al SIF.','manual-note'));
         if(data.web_projection_status!=='PROJECTED'&&data.postcommit_recovery_available===true){
           const recover=node('button','Recuperar sincronització WEB','manual-button manual-outline');recover.type='button';
           recover.addEventListener('click',async()=>{if(recover.disabled)return;recover.disabled=true;
@@ -2039,7 +2043,7 @@
     if(!['REGAL','USOC'].includes(item.kind)||item.can_issue_invoice!==false||item.can_register_payment!==false)return card;
     card.append(node('h4',item.kind==='REGAL'?'REGALA · '+item.subject:item.subject),node('p',item.title),projectedTotals(item));
     const details=node('details');details.append(node('summary','Consultar operació i factures relacionades'));
-    const labels={FISCAL_BALANCE:'Saldo de la factura fiscal confirmada',AWAITING_PAYMENT_EVIDENCE:'Compra pendent de verificar el cobrament',PENDING_ENTITY_INVOICE:'Obligació USOC pendent de factura d’entitat',REVIEW:'Cal revisar les evidències del propietari especialista'};
+    const labels={FISCAL_BALANCE:'Saldo de la factura fiscal confirmada',AWAITING_PAYMENT_EVIDENCE:'Compra pendent de verificar el cobrament',STUDENT_INSTALLMENT:'Quota de l’alumne USOC · cobrament parcial',PENDING_ENTITY_INVOICE:'Obligació USOC pendent de factura d’entitat',REVIEW:'Cal revisar les evidències del propietari especialista'};
     details.append(node('p',labels[item.state]||labels.REVIEW),node('p','El circuit especialista conserva l’autoritat sobre l’emissió i el cobrament. No utilitzar la factura de CURS per a aquesta operació.','manual-note'));
     for(const inv of item.invoices||[])details.append(existingInvoiceCard(inv));
     const search=enrollmentSearchId,gen=enrollmentGeneration;
@@ -2068,25 +2072,25 @@
       finally{orderButton.disabled=false;}
     });
     card.append(details);
-    const operation=['AWAITING_PAYMENT_EVIDENCE','PENDING_ENTITY_INVOICE'].includes(item.state)?'ISSUE':
+    const operation=['AWAITING_PAYMENT_EVIDENCE','PENDING_ENTITY_INVOICE','STUDENT_INSTALLMENT'].includes(item.state)?'ISSUE':
       item.state==='FISCAL_BALANCE'&&Number(item.pending)>0?'COLLECT':null;
     if(!operation)return card;
-    const open=node('button',operation==='ISSUE'?'Preparar factura especialista':'Preparar cobrament especialista','manual-button manual-outline');
+    const open=node('button',item.state==='STUDENT_INSTALLMENT'?'Registrar cobrament de la quota de l’alumne':operation==='ISSUE'?'Preparar factura especialista':'Preparar cobrament especialista','manual-button manual-outline');
     open.type='button';card.append(open);
     const section=node('section',null,'manual-subsection');section.hidden=true;card.append(section);
     open.addEventListener('click',()=>{section.hidden=!section.hidden;});
     const fields=node('div',null,'manual-enrollment-member'),previewBox=node('div');section.append(fields);
     const billing={};
     if(operation==='ISSUE'){
-      fields.append(node('h5',item.kind==='USOC'?'Dades fiscals de l’entitat USOC (no de l’alumne)':'Destinatari fiscal confirmat del regal'));
+      fields.append(node('h5',item.state==='STUDENT_INSTALLMENT'?'Dades fiscals de l’alumne (no de l’entitat USOC)':item.kind==='USOC'?'Dades fiscals de l’entitat USOC (no de l’alumne)':'Destinatari fiscal confirmat del regal'));
       for(const [key,label] of Object.entries({name:'Nom o raó social',nif:'NIF',address:'Adreça',cp:'Codi postal',city:'Població',province:'Província',country:'País (codi ISO)',email:'Correu fiscal'}))
         billing[key]=input(fields,label,key==='email'?'email':'text',key==='country'?'ES':'');
     }
-    const transfer=operation==='COLLECT'||item.kind==='REGAL';
+    const transfer=operation==='COLLECT'||item.kind==='REGAL'||item.state==='STUDENT_INSTALLMENT';
     let amount,date,bank,reference;
     if(transfer){
       fields.append(node('h5','Transferència bancària'));
-      amount=input(fields,'Import (€)','text',operation==='COLLECT'?item.pending:item.net);
+      amount=input(fields,'Import (€)','text',operation==='COLLECT'||item.state==='STUDENT_INSTALLMENT'?item.pending:item.net);
       date=input(fields,'Data del cobrament','date');reference=input(fields,'Referència bancària exacta');
       const l=node('label','Banc');bank=node('select');
       for(const value of ['BBVA','CAIXA']){const o=node('option',value);o.value=value;bank.append(o);}l.append(bank);fields.append(l);
@@ -2106,6 +2110,8 @@
         if(r.status!=='SPECIALIST_FISCAL_PREVIEW'||r.kind!==item.kind||r.id!==item.id||r.operation!==operation)throw new Error('Previsualització no verificada.');
         if(operation==='ISSUE')previewBox.append(fiscalPaper(r,'Factura especialista · '+item.kind,r.total));
         else previewBox.append(node('h5','Cobrament sobre factura existent'),node('p','Import a assignar: '+r.collection_amount+' €'),node('p','Destinatari: '+r.billing.name+' · '+r.billing.nif));
+        if(item.state==='STUDENT_INSTALLMENT')
+          previewBox.append(node('p','Factura de la fracció: '+r.collection_amount+' €. Romanent de la quota de l’alumne: '+(Number(item.pending)-Number(r.collection_amount)).toFixed(2)+' €. La quota de l’entitat és independent.','manual-note'));
         if(item.kind==='REGAL'&&operation==='ISSUE'&&Number(r.collection_amount)<Number(r.total))
           previewBox.append(node('p','Primer cobrament: '+r.collection_amount+' €. Es mantindrà el romanent a la factura original; el dret REGAL no s’activarà fins al pagament íntegre.','manual-note'));
         let choice=null;
