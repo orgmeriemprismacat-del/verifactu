@@ -1,0 +1,50 @@
+# FAC-001 · Recuperació de cobraments històrics TPV a DEV
+
+Exclusivament PAY-DEV, base sif_dev, font gestio_dev.factures del mateix servidor MySQL. No canviar flags, ni executar SQL INSERT/UPDATE manualment. Requereix accés a les taules font i permisos del propietari SIF natiu. Si la connexió no pot llegir GESTIÓ o bloquejar la fila font amb els permisos existents, aturar i revisar abans d'escriure.
+
+## FTP i cron només URL (circuit preferent)
+
+Promocionar des de main els fitxers següents sota htdocs de PAY-DEV, respectant rutes (no crear un segon sif):
+- sif/public/.htaccess → htdocs/public/.htaccess
+- sif/public/maintenance/historical-tpv-recovery.php → htdocs/public/maintenance/historical-tpv-recovery.php
+- sif/src/Service/HistoricalTpvRecoveryPlan.php, HistoricalTpvRecoveryRunner.php, HistoricalTpvRecoveryCron.php → htdocs/src/Service/
+- sif/scripts/recover-historical-tpv-payments.php → htdocs/scripts/ (CLI opcional)
+
+Crear per FTP el directori privat `htdocs/private/historical-tpv-recovery/`, fora del DocumentRoot, amb permisos de lectura/escriptura per PHP i accés FTP de l'operadora. No deixar-lo accessible via web, no usar permisos 0777. No és cap flag ni cal modificar runtime-secrets.
+
+Generar localment un token aleatori de 64 caràcters hexadecimals minúsculs (32 bytes). No reutilitzar cap contrasenya; no compartir-lo ni incloure'l al repositori. Ex. amb un gestor de contrasenyes o la consola local del navegador: `Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')`. L'URL del cron és:
+`https://pay-dev.prisma.cat/maintenance/historical-tpv-recovery/TOKEN_HEX_64`
+El token forma part del camí (no query ni paràmetres cron). Pot quedar als logs d'accés; protegir-los i retirar el cron un cop acabat. La URL sola no autoritza operacions ni presenta informació. El cron pot programar-se periòdicament durant la finestra autoritzada; no hi ha cap petició pendent per defecte.
+
+### Previsualització
+
+Pujar a la carpeta privada un fitxer temporal i reanomenar-lo per FTP a `request.json` només quan estigui complet. No sobreescriure una petició pendent. Exemple (substituir token i data UTC, màxim 24h de futur, ID únic):
+
+```json
+{"job_id":"preview-001","token":"TOKEN_HEX_64","action":"PREVIEW","expires_at":"AAAA-MM-DDTHH:MM:SSZ"}
+```
+
+El cron consumeix el fitxer (queda preview-001.claimed.json), genera preview-001.jsonl amb recompte, import en cèntims, sha256 i candidats. HTTP només 204/404/500 sense dades. Consultar el JSONL privat via FTP; ha de tenir resultat ok=true i FINISHED exit_code 0. Si retorna menys de 1.519 pot ser per diferències DEV o controls conservadors. No compartir logs complets.
+
+### Autorització i recuperació
+
+Còpia de seguretat de SIF i GESTIÓ; mantenir altres escriptors DEV aturats durant TOTA la finestra de recuperació. Obtenir preview actual en aquesta finestra. El GET_LOCK evita importadors simultanis, no tots els escriptors. Pujar una nova request.json amb ID únic, hash exactament com a l'informe i caducitat UTC que no superi la finestra:
+
+```json
+{"job_id":"apply-001","token":"TOKEN_HEX_64","action":"APPLY","expires_at":"AAAA-MM-DDTHH:MM:SSZ","manifest_sha256":"HASH_SHA256_REAL","maintenance_confirmed":true,"batch":25,"continue_batches":true}
+```
+
+Batch 1–100 per invocació; començar amb 25 per límit de temps HTTP. Cada cobrament es confirma en transacció pròpia. Amb continue_batches true, un lot completat genera automàticament la següent request.json amb el hash derivat EXCLUSIVAMENT del manifest aprovat restant, mateix token i mateixa caducitat. No reautoritza files noves. Amb false, només un lot; tornar a previsualitzar i autoritzar el següent manualment. No crear un altre request mentre n'hi hagi un pendent. El cron queda inert quan no hi ha request.json. Els informes contenen ID de següent lot si s'ha programat, comptatges i commits confirmats. La continuació es cancel·la si canvia el manifest, expira, hi ha error o no es pot publicar de manera exclusiva. Un fitxer claimed sense FINISHED o sense CONTINUATION_QUEUED quan encara hi ha candidats implica revisar estat abans de continuar. No tornar a pujar una autorització ja consumida.
+
+Per aturar: desactivar el cron, esperar que acabi la invocació activa i retirar request.json si existeix. No interrompre la finestra de manteniment mentre el cron està autoritzat. Després de qualsevol error o timeout, comprovar l'últim ID i obtenir una nova preview, mai reexecutar a cegues.
+
+### Verificació final
+
+Comprovar cobrament, assignació, reserva DS_ORDER, auditoria, import i data originals, HISTORICAL/NO_VERIFACTU preservats, estat econòmic i cap factura nova. Repassar CSV amb l'analitzador. Una previsualització final només informa els candidats elegibles restants. Desactivar cron i retirar request pendent; custodiar informes privats. No s'assignen els 339 casos problemàtics de la consulta inicial. No s'infereix ni fabrica notificació Redsys. PRE/PROD requereixen decisió, pins d'entorn i manifest propis; aquest script els rebutja. Les proves pures no són evidència d'execució real.
+
+## CLI (alternativa, no necessària al hosting de Meriem)
+
+`php /RUTA_REAL/htdocs/scripts/recover-historical-tpv-payments.php --list`
+`php /RUTA_REAL/htdocs/scripts/recover-historical-tpv-payments.php --apply=HASH_SHA256_REAL --maintenance-confirmed --batch=100`
+
+Mateixos controls i propietari; en CLI cal nova previsualització per a cada lot.
