@@ -44,24 +44,13 @@ final class IntranetPayerFiscalContext
             throw new RuntimeException('Àmbit documental no acreditat.',409);
         $full=IntranetEnrollmentEconomicHistory::project($response,$id,$dni,true);
         $items=[];
-        foreach ($response['invoices'] as $view) {
-            $one=$response;
-            $one['invoices']=[$view];
-            $docs=IntranetEnrollmentEconomicHistory::project($one,$id,$dni,true)['documents'];
-            if ($docs===[]) continue;
-            $invoice=$view['invoice'];
-            if (count($docs)!==1||!is_bool($invoice['is_rectificative']??null)
-                ||!is_bool($invoice['is_rectified_original']??null))
-                throw new RuntimeException('Classificació documental incompleta.',409);
-            $doc=$docs[0];
+        foreach ($full['documents'] as $doc) {
+            if (!is_bool($doc['rectificative']??null)||!is_bool($doc['rectified_original']??null)
+                ||!is_bool($doc['historical']??null))
+                throw new RuntimeException('Projecció documental SIF no actualitzada.',409);
             unset($doc['pdf_ids']); // download remains in the canonical document route
-            $items[]=$doc+[
-                'rectificative'=>$invoice['is_rectificative'],
-                'rectified_original'=>$invoice['is_rectified_original'],
-                'before_payment'=>is_bool($invoice['is_before_payment']??null)?$invoice['is_before_payment']:null,
-            ];
+            $items[]=$doc+['before_payment'=>null]; // selected documents do not certify this flag
         }
-        if (count($items)!==count($full['documents'])) throw new RuntimeException('Àmbit documental inconsistent.',409);
         return $items;
     }
 }

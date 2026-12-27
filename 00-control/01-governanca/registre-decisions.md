@@ -5503,3 +5503,8 @@ Meriem demana cobraments directes i devolucions individuals V7 i especialistes. 
 
 ### 2026-12-27 · DEC-UC004-MULTILINIA-REBUTS-COMERCIAL-2026-12-27-01
 Meriem demana completar propietaris comercials i rebuts/devolucions V7. [Decisió i límits](./DEC-UC004-MULTILINIA-REBUTS-COMERCIAL-2026-12-27-01.md): materialització PACK/GRUP acreditada, projecció WEB P/G, diari multi-origen i lector de cas USOC. Es mantenen gates, pendents de contracte comercial rectificat, alta/ACK inicial, USOC V7 finançat i devolució E multi-origen. Migració 999008 no aplicada, MySQL/HTTP NV, NO GO i cap flag activat.
+
+
+## 2026-12-27 · DEC-INTRA-CONSULTA-FACTURES-2026-12-27-01 — Consulta contextual de factures
+
+**ACORDADA expressament per Meriem:** consulta de factures des de cada matrícula, visor, històric, múltiples factures i rectificatives, permisos SIF de lectura, sense pàgina JSON d'error. Shell i colors corporatius, mode transitori i integració main sense flags. Es conserva DEC-INTRA-CONSULTA-V12-READ-2026-12-25-01, DEC-INTRA-SHELL-COMU-2026-12-25-01 i DEC-INTRA-ERROR-PAGE-2026-11-15-01. Implementació: modal contextual FULL quan disponible, ruta UC007 independent només amb els gates i READ Factures; PDF READY/ARCHIVED del mateix UC080, errors de pàgina GET en HTML amb estat HTTP original. Alternatives descartades: GET legacy, rescatar PDF del WEB, mostrar JSON de fallada al navegador, autorització derivada de la mera presència de fitxers o inventar factures/imports. Cap nova regla fiscal ni activació. Proves locals focalitzades; DEV física/visual i desplegament NV. [Dossier i matriu d'acceptació](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-consulta-alumne-factures.md).

@@ -66,7 +66,7 @@ assert(svc.includes("self::fiscalCoverage($db,$id,(int)$row['FACTURA_RELACIONADA
 assert(app.includes("$blocked=$data['invoice'] && $coverage!=='NO_LINK_FOUND'"));
 assert(fiscal.includes('LegacyInvoiceReadAuthorization::assertCanView($user)'));
 assert(fiscal.includes('viewSelectedEnrollmentDocuments($actor,$roles,$id)'));
-assert(fiscal.includes('IntranetEnrollmentEconomicHistory::project($one,$id,$dni,true)'));
+assert(fiscal.includes('IntranetEnrollmentEconomicHistory::project($response,$id,$dni,true)'));
 assert(!/\b(?:UPDATE|INSERT INTO|DELETE FROM)\s/i.test(fiscal));
 assert(js.includes("Factures i rectificatives vinculades"));
 assert(js.includes("El canvi de pagador no modifica ni rectifica factures emeses."));

@@ -1,6 +1,6 @@
 # Gestió del pagador — contrast focalitzat amb Consulta-alumne-Pagador-v2
 
-Tall de referència: `b8eae006c10a0a00c02ed0816a9049ef2782e042`, main del 27/12/2026; reconciliat amb b0b3500871f9240fb68f3dd1e269c35757450240 abans de publicar (cinc commits nous d’altres fronts, només cache-busting, CSS pagador, registre/inventari rebasats). AL-021, DEC-INTRA-2179-PAGADOR-V2-20261214, DEC-INTRA-2179-DEUTE-SIMPLE-20261218, DEC-INTRA-SHELL-COMU-2026-12-25-01. Instrucció expressa de Meriem: recuperar la interfície i els circuits d'aquest únic apartat, integrar només els seus canvis a main, mode transitori i flags intactes.
+Tall de referència: `b8eae006c10a0a00c02ed0816a9049ef2782e042`, main del 27/12/2026; reconciliat amb b0b3500871f9240fb68f3dd1e269c35757450240 abans de publicar (cinc commits nous d’altres fronts, només cache-busting, CSS pagador, registre/inventari rebasats). Reconciliació addicional amb 224c15070f0f7a1812b95c6c62fe3fd553280ab9: conservar el nou visor de factures i reutilitzar la seva projecció canònica de documents (històrica/rectificativa/original rectificada), sense duplicar-la. AL-021, DEC-INTRA-2179-PAGADOR-V2-20261214, DEC-INTRA-2179-DEUTE-SIMPLE-20261218, DEC-INTRA-SHELL-COMU-2026-12-25-01. Instrucció expressa de Meriem: recuperar la interfície i els circuits d'aquest únic apartat, integrar només els seus canvis a main, mode transitori i flags intactes.
 
 ## Contrast de fonts
 

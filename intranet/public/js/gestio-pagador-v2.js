@@ -62,7 +62,7 @@
                 if(!docs.items.length) fiscal.append($('<p class="small text-muted"></p>').text('Sense documents relacionats visibles en aquesta consulta.'));
                 docs.items.forEach(doc=>{
                     if(!doc||typeof doc.reference!=='string'||typeof doc.rectificative!=='boolean')return;
-                    const kind=doc.rectificative?'Rectificativa':doc.rectified_original?'Factura rectificada':doc.before_payment?'Factura abans de pagar':'Factura';
+                    const kind=(doc.rectificative?'Rectificativa':doc.rectified_original?'Factura rectificada':doc.before_payment?'Factura abans de pagar':'Factura')+(doc.historical===true?' · Històrica':'');
                     line(fiscal,kind,doc.reference+[doc.date,doc.state,doc.payment_state].filter(v=>typeof v==='string'&&v).map(v=>' · '+v).join(''));
                 });
             } else fiscal.append($('<p class="small text-muted"></p>').text('Consulta documental SIF no disponible o no autoritzada.'));
