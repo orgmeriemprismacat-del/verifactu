@@ -62,11 +62,11 @@ final class InvoiceBeforePaymentCoverageRepository
                 // A failed SELECT is not evidence that no fiscal claim exists.
                 throw SifException::unavailable('UC004 coverage lookup returned no usable result');
             }
-        } catch (\PDOException) {
+        } catch (\PDOException $error) {
             // A thrown SQL read error means coverage is UNKNOWN, never empty.
             // Do not catch PDO exceptions in claim(): the issuer must still
             // detect UNIQUE conflicts and apply its transactional 409 policy.
-            throw SifException::unavailable('UC004 coverage lookup failed');
+            throw new SifException('UC004 coverage lookup failed',503,$error);
         }
 
         return $rows;

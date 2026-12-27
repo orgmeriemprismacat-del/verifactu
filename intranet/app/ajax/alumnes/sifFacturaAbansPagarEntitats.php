@@ -63,6 +63,26 @@ try {
         $legacy = ['name'=>$name, 'nif'=>$nif, 'address'=>$address, 'cp'=>$cp, 'city'=>$city];
         $connection->closeStmt();
         if (!$found) throw new RuntimeException('Entitat no trobada', 404);
+        // Read-only contact for this invoice; no dependency on master-data writer grants.
+        $stmt = $connection->prepare(
+            'SELECT r.NOM, r.COGNOMS, r.CORREU
+             FROM entitats e JOIN entitats_resp r ON r.ID_RESP = e.ID_RESP
+             WHERE e.ID = ? AND r.DATAI <= CURRENT_TIMESTAMP
+               AND (r.DATAF IS NULL OR r.DATAF >= CURRENT_TIMESTAMP)
+             ORDER BY r.DATAI DESC LIMIT 2'
+        );
+        if (!$stmt) throw new RuntimeException('Contact read unavailable', 503);
+        $stmt->bind_param('i', $entityId);
+        $stmt->execute();
+        $stmt->store_result();
+        $stmt->bind_result($contactName, $contactSurname, $contactEmail);
+        if ($stmt->num_rows !== 1 || !$stmt->fetch()) {
+            $connection->closeStmt();
+            throw new RuntimeException('Active contact is missing or ambiguous', 409);
+        }
+        $contact = ['name'=>trim((string)$contactName), 'surname'=>trim((string)$contactSurname),
+            'email'=>trim((string)$contactEmail)];
+        $connection->closeStmt();
         $fiscal = null;
         $available = true;
         try {
@@ -84,7 +104,7 @@ try {
         }
         require_once dirname(__DIR__, 2) . '/Uc004EntityFiscalPrefill.php';
         echo json_encode(['ok'=>true,'entity_id'=>$entityId,
-            'billing'=>Uc004EntityFiscalPrefill::prepare($legacy, $fiscal, $available)],
+            'contact'=>$contact, 'billing'=>Uc004EntityFiscalPrefill::prepare($legacy, $fiscal, $available)],
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         return;
     }

@@ -250,7 +250,10 @@ final class OriginalPaymentMailTemplate
         $contractTotal = self::plain($payload['contract_total'] ?? null);
         $remaining = self::plain($payload['remaining_after'] ?? null);
         $balance = $usoc
-            ? 'La teva quota d’alumne de 10,00 € ha quedat pagada. Aquest rebut no acredita el pagament de la quota de l’entitat USOC ni la liquidació total del curs.'
+            ? ($status==='PAID'
+                ? 'La teva quota d’alumne de 10,00 € ha quedat pagada.'
+                : 'De la teva quota d’alumne de 10,00 € has pagat '.self::displayMoney($paidCumulative).' € i queden '.self::displayMoney($remaining).' € pendents.')
+                .' Aquest rebut no acredita el pagament de la quota de l’entitat USOC ni la liquidació total del curs.'
             : ($status === 'PAID'
                 ? 'A data d’aquest cobrament el curs està pagat en la seva totalitat.'
                 : 'A data d’aquest cobrament estan pagats '
@@ -1234,3 +1237,4 @@ final class OriginalPaymentMailTemplate
         return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
+

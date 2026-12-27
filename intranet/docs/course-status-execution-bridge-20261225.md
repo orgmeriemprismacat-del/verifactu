@@ -1,5 +1,7 @@
 # CUR-010 — Connexió preparada de desament i comunicats · 25/12/2026
 
+> **Actualització 27/12/2026:** SUPERADA la provisió del PHP privat específic i el pin `INTRA_COURSE_STATUS_FACTORY_SHA256`. Ara el codi versionat consumeix el runtime-secrets.ini d'INTRA amb els comptes dedicats i DSN WEB existents. Vegeu [DEC-CUR010-CONNEXIO-CENTRAL-2026-12-27-01](../../00-control/01-governanca/DEC-CUR010-CONNEXIO-CENTRAL-2026-12-27-01.md) per la configuració vigent. La resta del dossier conserva l'històric i els requisits de qualificació.
+
 ## Què queda connectat
 
 El POST original desarCanvisEstatEnviarMsg.php distribueix exclusivament preview_cancellation a CourseStatusPreviewBridge (READ ONLY) i confirm/resume_cancellation a CourseStatusExecutionBridge. IntranetCourseStateCommand valida origen, sessió, ACL exacta READ+WRITE i CSRF. CourseStatusRuntime::dispatch torna a usar el mateix actor de sessió i no executa la factory abans de l'autorització; allibera la sessió abans de la feina llarga. El runtime valida PDO independents no persistents i els esquemes exactes sif_dev/web_dev abans de gestió.

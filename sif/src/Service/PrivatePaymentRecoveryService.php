@@ -68,12 +68,12 @@ final class PrivatePaymentRecoveryService
     /** Existing UC112 no-callback path: absence of evidence is not bank proof. */
     public static function externalCandidate(array $row): bool
     {
-        return in_array($row['SOURCE_TYPE'] ?? null, ['CURS','USOC_ALUMNE','PACK','GRUP','INVOICE_COLLECTION'], true)
+        return in_array($row['SOURCE_TYPE'] ?? null, ['CURS','USOC_ALUMNE','PACK','GRUP','INVOICE_COLLECTION','REGAL'], true)
             && ($row['INTENT_STATUS'] ?? null) === 'PENDING'
             && array_key_exists('NOTIFICATION_ID', $row) && $row['NOTIFICATION_ID'] === null
             && ($row['BANK_STATUS'] ?? null) === null
             && (int) ($row['EXPIRED_UTC'] ?? 0) === 1
-            && (($row['SOURCE_TYPE']??null)==='INVOICE_COLLECTION' ? ($row['IDPAG']??null)===null : (int) ($row['IDPAG'] ?? 0) > 0)
+            && (in_array($row['SOURCE_TYPE']??null,['INVOICE_COLLECTION','REGAL'],true) ? (array_key_exists('IDPAG',$row)&&$row['IDPAG']===null) : (int) ($row['IDPAG'] ?? 0) > 0)
             && (int) ($row['SIGNED_ROWS'] ?? -1) === 0
             && (int) ($row['PAYMENT_ROWS'] ?? -1) === 0
             && (int) ($row['QUEUE_ROWS'] ?? -1) === 0
@@ -98,6 +98,10 @@ final class PrivatePaymentRecoveryService
             || preg_match('/[\\x00-\\x1f\\x7f]/', $proof['bank_reference']) === 1
             || str_starts_with($proof['bank_reference'], SignedDeniedCourseIntentProof::REFERENCE_PREFIX)) {
             throw SifException::validation('Final unpaid bank verification and evidence are required');
+        }
+        if($rows[0]['SOURCE_TYPE']==='REGAL'){
+            $result=(new SignedDeniedGiftIntentRetirement())->retireExternally($this->db,$order,$this->actor,$proof,!$dryRun);
+            return $dryRun ? ($result['eligible']??false)===true && ($result['retired']??true)===false : ($result['retired']??false)===true;
         }
         if($rows[0]['SOURCE_TYPE']==='INVOICE_COLLECTION'){
             $invoice=$rows[0]['SOURCE_ID'];

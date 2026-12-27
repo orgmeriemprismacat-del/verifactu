@@ -46,4 +46,18 @@ const funds=read('sif/src/Service/TransitionalCourseChangeFunds.php');
 for(const s of ['invoice_scope_proposal','invoice_scope','TransitionalCourseChangeScopedTransfer::execute','TransitionalCourseChangeScopedTransfer::replay']) assert.ok(funds.includes(s));
 const binding=read('sif/src/Service/TransitionalCourseChangeEventBinding.php');
 for(const s of ['TransitionalCourseChangeFiscalHandoff::facts','TransitionalCourseChangeFiscalHandoff::record','TransitionalCourseChangeFiscalHandoff::verify','TransitionalCourseChangeFiscalResolution::envelope','manual_fiscal_resolution','management_fee_breakdown','native handoff requires canonical invoice scope']) assert.ok(binding.includes(s),s);
+// Main's custody history must retain its seventh positional argument.
+const collection=read('sif/src/Service/CourseBeforePaymentCollectionGuard.php');
+assert.match(collection,/\?RedsysCustodyReturnedPriorGraph \$custodyHistory = null,\s*\?int \$idpag = null/);
+assert.ok(collection.includes('array_diff_key($verifiedCustodyReturns,$seenReturns)!==[]'));
+assert.ok(collection.includes('Mixed UC071 and custody return coverage requires review.'));
+for(const name of ['RedsysCoursePaymentIntentService','RedsysCourseSettlementHandler'])
+ assert.ok(read('sif/src/Service/'+name+'.php').includes('idpag: $idpag'));
+const owner=read('sif/src/Service/TransitionalCourseChangeOwner.php');
+assert.ok(owner.includes("$new&&array_key_exists('fiscal_issue_plan',$newApproval)"));
+assert.ok(owner.includes('$producer=$new?null:'));
+assert.ok(owner.indexOf('$producer=$new?null:')<owner.indexOf('$markAttempt()'));
+assert.ok(binding.includes('TransitionalCourseChangeMultiFiscalHandoff::assertEnvelope'));
+const gateway=read('intranet/app/ajax/alumnes/consulta.php');
+assert.ok(gateway.includes("'wallet_intake_confirm', 'course_change_command'"));
 console.log('PASS qualified DEV UC071 writer mirrors, exact grants, dedicated routes and distinct fiscal scopes (static, no DB)');

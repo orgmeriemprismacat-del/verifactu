@@ -159,7 +159,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             $confirmedCents,
             $amountCents,
             is_array($snapshot['confirmed_billing'] ?? null) ? $snapshot['confirmed_billing'] : [],
-            $idpag
+            idpag: $idpag
         );
         $frozenPriorInvoice = $snapshot['payment']['before_payment_invoice_uuid'] ?? null;
         if ($frozenPriorInvoice !== null && !is_string($frozenPriorInvoice)) {

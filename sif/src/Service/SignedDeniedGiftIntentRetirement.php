@@ -9,6 +9,7 @@ use Prisma\Sif\Exception\SifException;
 final class SignedDeniedGiftIntentRetirement
 {
     public const VERIFIED_BY = 'REDSYS_SIGNED_GIFT_DENIAL';
+    public const EXTERNAL_PREFIX = 'REGAL_EXTERNAL:';
 
     public static function enabled(): bool
     {
@@ -112,6 +113,23 @@ final class SignedDeniedGiftIntentRetirement
         }
     }
 
+    /** Read-only evidence for a transfer after all original attempts were
+     * retired. A null commercial intent is not itself proof of non-payment. */
+    public function assertAllRetired(\PDO $db,int $giftId,?string $operation):void
+    {
+        $own=!$db->inTransaction();
+        // Preserve the read-only fast path when there is no bank history.
+        // Confirming commands always repeat the check under their transaction.
+        if($own&&self::history($db,$giftId,false)===[])return;
+        if($own&&!$db->beginTransaction())throw SifException::unavailable('REGAL history unavailable');
+        try{
+            foreach(self::history($db,$giftId,true) as $intent){
+                if($operation===null)throw SifException::conflict('REGAL historical owner missing');
+                $this->assertRetiredEvidence($db,$intent,$giftId,$operation);
+            }
+        }finally{if($own&&$db->inTransaction())$db->rollBack();}
+    }
+
     private function verifyRetired(\PDO $db,array $intent,int $giftId,string $operation): void
     {
         self::assertOrderLock($db,(string)$intent['DS_ORDER']);
@@ -127,8 +145,15 @@ final class SignedDeniedGiftIntentRetirement
         if(($intent['STATUS']??null)!=='CANCELLED') throw SifException::conflict('REGAL has another unresolved bank intent');
         $r=self::rows($db,'SELECT * FROM redsys_verified_intent_retirement WHERE UUID_INTENT=? FOR UPDATE',[$intent['UUID_INTENT']]);
         $p=$r[0]??[];
-        $bank=$this->verifyBank($db,$intent);
-        if(count($r)!==1 || ($p['VERIFIED_BY']??null)!==self::VERIFIED_BY
+        $by=$p['VERIFIED_BY']??null;
+        if(!is_string($by))throw SifException::conflict('REGAL retirement authority missing');
+        if(str_starts_with($by,self::EXTERNAL_PREFIX)&&strlen($by)>strlen(self::EXTERNAL_PREFIX)){
+            $proof=['ds_order'=>$p['DS_ORDER'],'bank_verified_unpaid'=>true,'bank_final_closed'=>true,
+                'bank_reference'=>$p['BANK_REFERENCE'],'verified_at'=>$p['BANK_VERIFIED_AT'],'evidence_sha256'=>$p['BANK_EVIDENCE_SHA256']];
+            $bank=$this->externalBank($db,$intent,$proof);
+        }elseif($by===self::VERIFIED_BY)$bank=$this->verifyBank($db,$intent);
+        else throw SifException::conflict('REGAL retirement authority unknown');
+        if(count($r)!==1
             || ($p['DS_ORDER']??null)!==$intent['DS_ORDER'] || ($p['UUID_OPERATION']??null)!==$operation
             || ($p['SOURCE_TYPE']??null)!=='REGAL' || (string)($p['SOURCE_ID']??'')!==(string)$giftId
             || !array_key_exists('IDPAG',$p) || $p['IDPAG']!==null
@@ -143,19 +168,24 @@ final class SignedDeniedGiftIntentRetirement
     public function retire(\PDO $db,int $giftId,array $staged,array $gift,array $confirmation): void
     {
         [$intent,$bank]=$this->candidate($db,$giftId,$staged,$gift,$confirmation);
+        $this->persistRetirement($db,$giftId,$staged,$intent,$bank,self::VERIFIED_BY,gmdate('Y-m-d H:i:s'));
+    }
+
+    private function persistRetirement(\PDO $db,int $giftId,array $staged,array $intent,array $bank,string $verifiedBy,string $verifiedAt):void
+    {
         $uuid=$intent['UUID_INTENT'];
         $order=$intent['DS_ORDER'];
         $opId=$staged['uuid_operation'];
         self::write($db,'INSERT INTO redsys_verified_intent_retirement
             (UUID_INTENT,DS_ORDER,UUID_OPERATION,IDPAG,SOURCE_TYPE,SOURCE_ID,SNAPSHOT_SHA256,BANK_REFERENCE,BANK_EVIDENCE_SHA256,BANK_VERIFIED_AT,VERIFIED_BY)
             VALUES (?,?,?,NULL,?,?,?,?,?,?,?)',
-            [$uuid,$order,$opId,'REGAL',(string)$giftId,hash('sha256',$intent['SNAPSHOT_JSON']),$bank['bank_reference'],$bank['bank_hash'],gmdate('Y-m-d H:i:s'),self::VERIFIED_BY]);
+            [$uuid,$order,$opId,'REGAL',(string)$giftId,hash('sha256',$intent['SNAPSHOT_JSON']),$bank['bank_reference'],$bank['bank_hash'],$verifiedAt,$verifiedBy]);
         self::write($db,"UPDATE redsys_payment_intent SET STATUS='CANCELLED' WHERE UUID_INTENT=? AND STATUS='PENDING'",[$uuid]);
         self::write($db,"UPDATE commercial_operation SET UUID_INTENT=NULL, STATUS='READY_FOR_PAYMENT'
             WHERE UUID_OPERATION=? AND UUID_INTENT=? AND STATUS='INTENT_CREATED' AND UUID_FACTURA IS NULL AND UUID_PAYMENT IS NULL",[$opId,$uuid]);
     }
 
-    private function candidate(\PDO $db,int $giftId,array $staged,array $gift,array $confirmation): array
+    private function candidate(\PDO $db,int $giftId,array $staged,array $gift,array $confirmation,?array $external=null): array
     {
         if(!self::enabled() || !$db->inTransaction()) throw SifException::forbidden('REGAL signed retry not enabled');
         self::assertSourceLock($db,$giftId);
@@ -209,8 +239,61 @@ final class SignedDeniedGiftIntentRetirement
         if(self::rows($db,'SELECT UUID_ENTITLEMENT FROM commercial_entitlement WHERE ORIGIN_UUID_OPERATION=? OR CODE_HASH=? LIMIT 1',[$opId,hash('sha256',trim($gift['CODI']))])!==[]) {
             throw SifException::conflict('REGAL original operation has an entitlement');
         }
-        $bank=$this->verifyBank($db,$intent);
+        $bank=$external===null?$this->verifyBank($db,$intent):$this->externalBank($db,$intent,$external);
         return [$intent,$bank];
+    }
+
+    /** Private UC112 no-callback route. No bank result is manufactured;
+     * expiry, operator attestation and an external evidence digest are all
+     * required. Checkout still has to revalidate current WEB before a retry. */
+    public function retireExternally(\PDO $db,string $order,array $actor,array $proof,bool $apply):array
+    {
+        \Prisma\Sif\Http\PrivatePaymentRecoveryAccess::assertAllowed($actor);
+        if(!self::enabled()||$db->inTransaction())throw SifException::unavailable('REGAL external recovery disabled');
+        TransitionalBusinessRuntime::assertDatabase($db,'sif');
+        $verifiedBy=self::EXTERNAL_PREFIX.$actor['actor_id'];
+        if(strlen($verifiedBy)>120||preg_match('/[\x00-\x1f\x7f]/',$verifiedBy))throw SifException::validation('Invalid recovery actor');
+        $engine=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND ENGINE='InnoDB'
+            AND TABLE_NAME IN ('redsys_payment_intent','commercial_operation','redsys_verified_intent_retirement')");
+        if(!$engine||(int)$engine->fetchColumn()!==3)throw SifException::conflict('REGAL recovery requires transactional custody tables');
+        $initial=(new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($db,$order);
+        if(!$initial||$initial['DS_ORDER']!==$order||$initial['SOURCE_TYPE']!=='REGAL'||$initial['IDPAG']!==null
+            ||!preg_match('/^[1-9][0-9]{0,9}$/D',(string)$initial['SOURCE_ID'])||(int)$initial['SOURCE_ID']>2147483647)
+            throw SifException::conflict('REGAL recovery order identity differs');
+        $id=(int)$initial['SOURCE_ID'];
+        return GiftInvoiceLinkScope::locked($db,$id,function()use($db,$id,$initial,$proof,$apply,$verifiedBy):array{
+            $locks=self::acquireOrders($db,$id);
+            try{
+                if(!$db->beginTransaction())throw SifException::unavailable('REGAL recovery transaction unavailable');
+                try{
+                    $rows=self::rows($db,'SELECT * FROM redsys_payment_intent WHERE UUID_INTENT=? FOR UPDATE',[$initial['UUID_INTENT']]);
+                    if(count($rows)!==1||$rows[0]!==$initial)throw SifException::conflict('REGAL original intent changed');
+                    $old=json_decode($initial['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+                    $staged=['uuid_intent'=>$initial['UUID_INTENT'],'uuid_operation'=>$old['operation']['uuid']??null,
+                        'uuid_operation_line'=>$old['operation']['line_uuid']??null];
+                    foreach(['uuid_operation','uuid_operation_line'] as $key)
+                        if(!is_string($staged[$key])||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$staged[$key]))
+                            throw SifException::conflict('REGAL original owner missing');
+                    $confirmation=['billing'=>$old['confirmed_billing']??null,'payer'=>$old['declared_payer']??null,'gift_scope'=>$old['confirmed_gift_scope']??null];
+                    foreach($confirmation as $part)if(!is_array($part))throw SifException::conflict('REGAL original billing missing');
+                    [$intent,$bank]=$this->candidate($db,$id,$staged,$old['gift'],$confirmation,$proof);
+                    if(!$apply)return ['eligible'=>true,'retired'=>false];
+                    $this->persistRetirement($db,$id,$staged,$intent,$bank,$verifiedBy,$proof['verified_at']);
+                    if(!$db->commit())throw SifException::unavailable('REGAL retirement commit uncertain');
+                    return ['eligible'=>false,'retired'=>true];
+                }finally{if($db->inTransaction())$db->rollBack();}
+            }finally{self::releaseOrders($db,$locks);}
+        });
+    }
+
+    private function externalBank(\PDO $db,array $intent,array $proof):array
+    {
+        if(!$db->inTransaction())throw SifException::conflict('REGAL external proof requires transaction');
+        InvoicePaymentLinkRecovery::assertExternalProof($proof,$intent,null,'REGAL');
+        if(self::rows($db,'SELECT UUID_INTENT FROM redsys_payment_intent_revocation WHERE UUID_INTENT=? LIMIT 1 FOR UPDATE',[$intent['UUID_INTENT']])!==[])
+            throw SifException::conflict('Revoked REGAL order requires explicit reconciliation');
+        InvoicePaymentLinkRecovery::assertNoBankOutcome($db,$intent);
+        return ['bank_reference'=>trim($proof['bank_reference']),'bank_hash'=>$proof['evidence_sha256']];
     }
 
     private function verifyBank(\PDO $db,array $intent): array

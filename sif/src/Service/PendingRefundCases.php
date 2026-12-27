@@ -34,6 +34,10 @@ final class PendingRefundCases
         'custody_balance' => 'Saldo bancari en custòdia conciliat',
         'custody_enrollment_projection_pending' => 'Assignació de custòdia · projecció WEB pendent',
         'custody_enrollment_assigned' => 'Cobrament en custòdia aplicat a matrícula i factura',
+        'gift_buyer_principal_authorized' => 'Retorn al comprador REGAL autoritzat',
+        'gift_buyer_principal_partial' => 'Retorn parcial al comprador REGAL acreditat',
+        'gift_buyer_principal_return' => 'Retorn autoritzat al comprador REGAL acreditat',
+        'gift_buyer_excess_return' => 'Retorn de l’excés al comprador REGAL acreditat',
         'custody_gift_assigned' => 'Cobrament en custòdia aplicat a factura REGAL',
         'custody_balance_settled' => 'Saldo de custòdia retornat íntegrament',
         'custody_returned' => 'Retorn bancari íntegre conciliat',
@@ -82,6 +86,62 @@ final class PendingRefundCases
             $lots[$id] = ($lots[$id] ?? 0) + (int)$r['reserved_cents'];
         }
         return $lots;
+    }
+
+    /** Exact selected-enrollment decision projection. Never aggregate a
+     * shared case or reveal totals including inaccessible cases. Zero is
+     * only valid after a complete bounded read under the FLOW lock. */
+    public function walletCaseAmounts(int $id,string $actor,string $dni,int $held):?array
+    {
+        $this->transactionRequired();
+        // Monetary FAC044 cases retain their lot rows even after release.
+        // Fiscal-only / entitlement cases without lots carry no enrollment
+        // reserve or bank settlement. They remain visible in the case panel.
+        $links=$this->query('SELECT case_id FROM pending_refund_lot WHERE enrollment_id=?
+            ORDER BY case_id,lot_uuid LIMIT 1001 FOR UPDATE',[$id])->fetchAll(PDO::FETCH_COLUMN);
+        if (count($links)>1000) return null;
+        $ids=array_values(array_unique($links));
+        if (count($ids)>100) return null;
+        $totals=['reserved'=>0,'confirmed'=>0,'committed'=>0,'undecided'=>0];
+        $confirmedVerified=true;
+        foreach ($ids as $caseId) {
+            $row=$this->query('SELECT c.*,a.actor_id AS visible_actor FROM pending_refund_case c
+                LEFT JOIN pending_refund_access a ON a.case_id=c.case_id AND a.actor_id=?
+                WHERE c.case_id=? FOR UPDATE',[$actor,$caseId])->fetch(PDO::FETCH_ASSOC);
+            if (!$row) return null;
+            $display=json_decode($row['display_json'],true,16,JSON_THROW_ON_ERROR);
+            if ($row['visible_actor']!==$actor || ($display['dni']??null)!==$dni
+                || ($display['enrollment_ids']??null)!==[$id]
+                || ($display['unallocated_receipt']??false) || ($display['usoc_entity_account']??false)
+                || ($display['gift_buyer_principal_account']??false)
+                || !in_array($row['state'],['REQUESTED','DECISION_REQUIRED','AUTHORIZED',
+                    'IN_PROGRESS','PARTIAL','REVIEW','COMPLETED','CANCELLED'],true)
+                || ($display['resolution']??null)==='TRANSFER_PROJECTION_PENDING') return null;
+            $reserved=self::persistedCents($row['reserved_cents']);
+            $confirmed=self::persistedCents($row['confirmed_cents']);
+            $authorized=self::persistedCents($row['authorized_cents']);
+            $requested=self::persistedCents($row['requested_cents']);
+            $lots=$this->query('SELECT enrollment_id,reserved_cents FROM pending_refund_lot
+                WHERE case_id=? ORDER BY enrollment_id,lot_uuid LIMIT 101 FOR UPDATE',[$row['case_id']])->fetchAll(PDO::FETCH_ASSOC);
+            if (!$lots||count($lots)>100) return null;
+            $sum=0;
+            foreach ($lots as $lot) {
+                if ((string)$lot['enrollment_id']!==(string)$id) return null;
+                $sum+=self::persistedCents($lot['reserved_cents']);
+            }
+            if ($sum!==$reserved||$confirmed>$authorized||$authorized>$requested
+                ||$reserved>$requested-$confirmed||$authorized-$confirmed>$reserved) return null;
+            if ($confirmed>0 && $this->caseProjection($row['case_id'],(int)$row['version'],$confirmed,true)[0]!=='ACKNOWLEDGED')
+                $confirmedVerified=false;
+            $totals['reserved']+=$reserved;
+            $totals['confirmed']+=$confirmed;
+            $totals['committed']+=$authorized-$confirmed;
+            $totals['undecided']+=$reserved-($authorized-$confirmed);
+            foreach ($totals as $amount) if ($amount>999999999999) return null;
+        }
+        if ($totals['reserved']!==$held) return null;
+        $totals['confirmed_verified']=$confirmedVerified;
+        return $totals;
     }
 
     /**
@@ -1984,6 +2044,49 @@ final class PendingRefundCases
         return 'CREATED';
     }
 
+    /** Independent purchaser account (not a matrícula lot or custody case). */
+    public function giftPrincipalTerminal(string $order):?array
+    {
+        $this->transactionRequired();
+        $key=hash('sha256',RedsysGiftBuyerPrincipalReturn::origin($order),true);
+        $r=$this->query('SELECT * FROM pending_refund_case WHERE origin_key=? FOR UPDATE',[$key])->fetch(PDO::FETCH_ASSOC);
+        if(!$r)return null;
+        $event=$this->query("SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND version=1 AND action_name='gift_buyer_principal_return'",
+            [$r['case_id']])->fetchColumn();
+        self::requireValid(is_string($event)&&$r['state']==='COMPLETED'&&(int)$r['version']===1
+            &&(int)$r['requested_cents']>0&&(int)$r['requested_cents']===(int)$r['authorized_cents']
+            &&(int)$r['authorized_cents']===(int)$r['confirmed_cents']&&(int)$r['reserved_cents']===0);
+        $e=json_decode($event,true,32,JSON_THROW_ON_ERROR);
+        self::requireValid(($e['context']['ds_order']??null)===$order&&($e['case_id']??null)===$r['case_id']
+            &&($e['return_cents']??null)===(int)$r['confirmed_cents']
+            &&hash_equals($r['input_hash'],hex2bin($e['context_sha256']))
+            &&$this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$r['case_id']])->fetchColumn()===false);
+        return $e;
+    }
+
+    /** Called only by the purchaser terminal in the same SIF transaction as
+     * the confirmed bank movement and entitlement cancellation event. */
+    public function recordGiftPrincipalTerminal(string $order,array $display,array $event,array $roster):string
+    {
+        $this->transactionRequired();
+        self::requireValid(RedsysUnallocatedReceiptOwner::enabled()&&$this->giftPrincipalTerminal($order)===null
+            &&($event['context']['ds_order']??null)===$order&&($display['gift_buyer_principal_account']??false)===true
+            &&($display['unallocated_receipt']??false)===true&&($display['enrollment_ids']??null)===[]);
+        RedsysGiftBuyerPrincipalReturn::verify($this->db,$event,true);
+        $grants=RedsysUnallocatedReceiptOwner::roster($roster);
+        $id=(new UuidGenerator())->generate();$event['case_id']=$id;$amount=$event['return_cents'];
+        $display['reason']='Principal retornat al comprador original; dret no utilitzat cancel·lat i rectificativa acreditada.';
+        $display['allocation_status']='GIFT_BUYER_PRINCIPAL_RETURNED';
+        Policy::project('COMPLETED',$amount,$amount,$amount,0);
+        $this->query('INSERT INTO pending_refund_case (case_id,origin_key,input_hash,display_json,state,requested_cents,authorized_cents,confirmed_cents,reserved_cents)
+            VALUES (?,?,?,?,?,?,?,?,?)',[$id,hash('sha256',RedsysGiftBuyerPrincipalReturn::origin($order),true),
+            hex2bin($event['context_sha256']),json_encode($display,JSON_THROW_ON_ERROR),'COMPLETED',$amount,$amount,$amount,0]);
+        foreach($grants as $actor)$this->query('INSERT INTO pending_refund_access(case_id,actor_id,can_manage,can_decide) VALUES(?,?,0,0)',[$id,$actor]);
+        $this->event($id,1,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària','gift_buyer_principal_return',
+            'Retorn extern acreditat; cancel·lació del dret SIF i registre del comprador en una transacció.',$event);
+        return $id;
+    }
+
     /** A normal incident remains read-only until independent bank and
      * commercial evidence proves the entire receipt was already returned. */
     public function resolveUnallocatedFullReturn(int $job,string $order,bool $apply):string
@@ -2114,6 +2217,9 @@ final class PendingRefundCases
         $repo=new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator());
         $event=$owner->event($repo->appendCustodyEnrollmentAllocation($this->db,$owner));
         self::requireValid(RedsysCustodyEnrollmentAssignment::verify($this->db,$order,$event));
+        if (RedsysCustodyEnrollmentPriorScope::supported($event['account']['prior_scope_schema']??null)) {
+            RedsysCustodyEnrollmentAssignment::assertPrior($this->db,$event['account'],$event['root_uuid']);
+        }
         $needsProjection=$event['account']['web']['paid_cents']===RedsysCustodyEnrollmentAssignment::paidBefore($event['account']);
         $display['allocation_status']=$needsProjection?'CUSTODY_ENROLLMENT_PROJECTION_PENDING':'CUSTODY_ENROLLMENT_ASSIGNED';
         $display['fiscal_status']='ACCOUNTED';$display['custody_balance_cents']=0;
@@ -2244,6 +2350,17 @@ final class PendingRefundCases
             $e=$this->query('SELECT action_name,allocation_json FROM pending_refund_event WHERE case_id=? AND version=3',[$id])->fetch(PDO::FETCH_ASSOC);
             $j=$e?json_decode($e['allocation_json'],true,32,JSON_THROW_ON_ERROR):[];
             $fp=hash('sha256',json_encode($proof,JSON_THROW_ON_ERROR));
+            if (($j['schema']??null)==='FAC044_REGAL_BUYER_EXCESS_V1') {
+                self::requireValid($e['action_name']==='gift_buyer_excess_return'&&($j['ds_order']??null)===$order
+                    &&($j['custody_fingerprint']??null)===$fp&&($j['uuid_payment']??null)===$proof['uuid_payment']
+                    &&($j['gift_id']??null)===$proof['original']['source_id']&&$proof['original']['source_type']==='REGAL'
+                    &&($d['allocation_status']??null)==='GIFT_BUYER_EXCESS_RETURNED'
+                    &&($d['custody_returned_cents']??null)===($j['return_cents']??null)
+                    &&($d['unallocated_receipt']??false)===true&&($d['enrollment_ids']??null)===[]
+                    &&$this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn()===false);
+                RedsysGiftBuyerExcessReturn::verifyReturn($this->db,$j);
+                return 'REUSED';
+            }
             if (($j['decision']??null)==='ACCOUNTED_SPECIALIST_RESERVE') {
                 self::requireValid($e['action_name']==='unallocated_disposition'
                     &&($j['schema']??null)==='FAC044_SPECIALIST_HANDOFF_V1'&&($j['ds_order']??null)===$order
@@ -2296,10 +2413,25 @@ final class PendingRefundCases
             $order=$proof['original']['ds_order'];
             $fingerprint=hash('sha256',json_encode($proof,JSON_THROW_ON_ERROR));
             $signed=RedsysReceiptDisposition::published($order,$fingerprint);
+            if (($signed['decision']??null)==='ACCOUNTED_GIFT_EXCESS_RETURN') {
+                self::requireValid($matches===[]&&$this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$r['case_id']])->fetchColumn()===false);
+                $event=RedsysGiftBuyerExcessReturn::register($this->db,$proof,$signed,$apply);
+                if (!$apply) return 'DISPOSITION_READY';
+                $display['allocation_status']='GIFT_BUYER_EXCESS_RETURNED';
+                $display['fiscal_status']='ACCOUNTED';$display['custody_returned_cents']=$event['return_cents'];
+                $display['reason']='Excés retornat al comprador original del regal i conciliat. Dret del beneficiari intacte.';
+                Policy::project('CANCELLED',0,0,0,0);
+                $update=$this->query("UPDATE pending_refund_case SET display_json=?,state='CANCELLED',requested_cents=0,version=3 WHERE case_id=? AND version=2",
+                    [json_encode($display,JSON_THROW_ON_ERROR),$r['case_id']]);
+                self::requireValid($update->rowCount()===1);
+                $this->event($r['case_id'],3,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària','gift_buyer_excess_return',
+                    'Retorn ja realitzat pel banc; registre i conciliació del compte del comprador.',$event);
+                return 'DISPOSITION_LINKED';
+            }
             if (($signed['decision']??null)==='ACCOUNTED_SPECIALIST_RESERVE') {
                 self::requireValid($matches===[]&&$signed['uuid_payment']===$payment&&$signed['amount_cents']===$gross
                     &&$signed['receipt_sha256']===$proof['original']['receipt_sha256']
-                    &&in_array($proof['original']['source_type'],['PACK','GRUP'],true)
+                    &&in_array($proof['original']['source_type'],['PACK','GRUP','USOC_ALUMNE'],true)
                     &&in_array($proof['original']['diagnostic_kind'],['DUPLICATE_REVIEW','EXCESS_REVIEW'],true));
                 if (!$apply||$specialistWeb===null) return 'SPECIALIST_RESERVATION_READY';
                 $handoff=RedsysSpecialistExcessReservation::reserve($this->db,$specialistWeb,$order,$signed,$proof,$roster);
@@ -4105,7 +4237,10 @@ final class PendingRefundCases
             // Recompute from the canonical journals even for the minimal read projection.
             unset($c['projection_status']);
             $projections=[];
-            if ($c['confirmed_cents']>0 && ($c['usoc_entity_account']??false)===true) {
+            if ($c['confirmed_cents']>0 && ($c['gift_buyer_principal_account']??false)===true) {
+                $c['projection_status']=RedsysGiftPrincipalAccount::projectionStatus($this->db,$r['case_id'],$c['version'],$c['confirmed_cents'])
+                    ??RedsysGiftBuyerPrincipalReturn::projectionStatus($this->db,$r['case_id'],$c['version'],$c['confirmed_cents']);
+            } elseif ($c['confirmed_cents']>0 && ($c['usoc_entity_account']??false)===true) {
                 $c['projection_status']=UsocEntityPendingRefund::projectionStatus($this->db,$r['case_id'],$c['version'],$c['confirmed_cents']);
             } elseif ($c['confirmed_cents']>0) {
                 [$c['projection_status'],$projections]=$this->caseProjection($r['case_id'],$c['version'],$c['confirmed_cents'],false);

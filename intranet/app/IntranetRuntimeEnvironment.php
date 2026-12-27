@@ -68,7 +68,12 @@ final class IntranetRuntimeEnvironment
         // operator-owned private configuration; it does not enable a feature.
         foreach ([
             'INTRANET_ALLOWED_ORIGINS',
-            'INTRA_COURSE_STATUS_EXECUTION_DEV', 'INTRA_COURSE_STATUS_FACTORY_SHA256',
+            'INTRA_COURSE_STATUS_EXECUTION_DEV',
+            // Legacy pin is recognized for existing INIs but no longer consumed by CUR010.
+            'INTRA_COURSE_STATUS_FACTORY_SHA256',
+            'INTRA_COURSE_STATUS_SIF_ROOT', 'INTRA_COURSE_STATUS_SIF_DSN',
+            'INTRA_COURSE_STATUS_SIF_USER', 'INTRA_COURSE_STATUS_SIF_PASSWORD',
+            'INTRA_COURSE_STATUS_WEB_USER', 'INTRA_COURSE_STATUS_WEB_PASSWORD',
             'INTRA_COURSE_OUTCOME_WRITE_ENABLED', 'INTRA_COURSE_OUTCOME_WRITE_DSN',
             'INTRA_COURSE_OUTCOME_WRITE_USER', 'INTRA_COURSE_OUTCOME_WRITE_PASSWORD',
             'INTRA_GIFT_CARD_RECOVERY_ENABLED',
@@ -550,6 +555,16 @@ final class IntranetRuntimeEnvironment
         // All lines must still be valid and unique, but extra keys never become
         // process variables. Keep the existing allowlist and every feature gate.
         $unknown = array_diff_key($values, $allowed);
+        // These are PAY-owned controls, not aliases or INTRA flags. Report
+        // misplaced names once per bootstrap, never import their values.
+        $payOnly = ['SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED','SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED',
+            'SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED','SIF_PAYMENT_RECONCILE_ROLES',
+            'SIF_MANUAL_LINKED_INVOICE_MAIL_ENABLED','SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED'];
+        $misplaced=array_values(array_intersect($payOnly,array_keys($unknown)));
+        if ($misplaced!==[]) {
+            @error_log('INTRA_RUNTIME_PAY_ONLY_KEYS_IGNORED names='.implode(',',$misplaced));
+            $unknown=array_diff_key($unknown,array_flip($misplaced));
+        }
         foreach (array_slice(array_keys($unknown), 0, 20) as $name) {
             @error_log('INTRA_RUNTIME_UNKNOWN_KEY_IGNORED name=' . substr($name, 0, 128));
         }
@@ -564,6 +579,7 @@ final class IntranetRuntimeEnvironment
             $bundles[] = array_map(static fn(string $suffix): string => $prefix . '_' . $suffix,
                 ['HOST','NAME','USER','PASSWORD','PORT']);
         }
+        $bundles[] = ['INTRA_COURSE_STATUS_WEB_USER','INTRA_COURSE_STATUS_WEB_PASSWORD'];
         $bundles[] = ['GESTIO_ADMIN_DB_HOST','GESTIO_ADMIN_DB_NAME','GESTIO_ADMIN_DB_USER',
             'GESTIO_ADMIN_DB_PASSWORD','GESTIO_ADMIN_DB_PORT','GESTIO_ADMIN_DB_SOCKET'];
         // Only group DSNs already admitted by the explicit allowlist, including dedicated writers.

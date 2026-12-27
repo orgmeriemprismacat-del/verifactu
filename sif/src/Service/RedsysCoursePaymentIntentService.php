@@ -536,7 +536,7 @@ final class RedsysCoursePaymentIntentService
                 (int) $balance['paid_cents'],
                 $requestedCents,
                 is_array($context['confirmed_billing'] ?? null) ? $context['confirmed_billing'] : [],
-                $idpag
+                idpag: $idpag
             );
 
             if ($studentChangeInvoice !== null && $priorInvoiceUuid !== $studentChangeInvoice) {
@@ -1028,11 +1028,6 @@ final class RedsysCoursePaymentIntentService
         if ((int) ($inscription['VALID_DESC'] ?? 0) !== 1) {
             throw SifException::conflict('USOC discount is not in a payable state');
         }
-        if ($fractional || $paidCents > 0 || $requestedCents !== $pendingCents) {
-            throw SifException::conflict(
-                'USOC student payment must be completed in one validated checkout'
-            );
-        }
         if ($this->usocPrices === null
             || $this->usocPayloads === null
             || $this->usocCommercialStager === null
@@ -1042,11 +1037,6 @@ final class RedsysCoursePaymentIntentService
 
         $price = $this->usocPrices->resolve($legacyDb, $context);
         $studentCents = $this->cents($price['student_amount'], 'USOC student amount');
-        if ($studentCents !== $pendingCents || $studentCents !== $requestedCents) {
-            throw SifException::conflict(
-                'USOC authorised student amount differs from the pending checkout amount'
-            );
-        }
 
         $snapshot = $context;
         $snapshot['usoc'] = [
@@ -1066,10 +1056,6 @@ final class RedsysCoursePaymentIntentService
             'amount' => $price['student_amount'],
         ];
 
-        // Reject a missing, stale or altered discount/financing split before
-        // preparing any commercial operation or bank payment intent.
-        (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
-        $payload = $this->usocPayloads->buildStudentPayload($snapshot);
         $ownsTransaction = !$sifDb->inTransaction();
         if ($ownsTransaction) {
             $sifDb->beginTransaction();
@@ -1086,11 +1072,39 @@ final class RedsysCoursePaymentIntentService
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $inscription['ID'], $idpag
             );
-            $payload = $this->usocCommercialStager->stageStudent(
-                $sifDb,
-                $snapshot,
-                $payload
-            );
+            $id=(int)$inscription['ID'];
+            $installment=$fractional||$paidCents>0||$requestedCents!==$pendingCents
+                ||ManualUsocStudentInstallment::familyExists($sifDb,$id,$idpag);
+            if($installment){
+                if(!ManualUsocStudentInstallment::cardEnabled()||$studentCents!==1000)
+                    throw SifException::conflict('USOC partial student checkout unavailable');
+                SensitiveDiscountPaymentFence::lockAndAssertIds($sifDb,[$id]);
+                TransitionalProjectionIngress::assertNoForeignOwner($sifDb,$id);
+                (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sifDb,[$id]);
+                $observed=ManualUsocStudentInstallment::observe($sifDb,$legacyDb,$id,true,$dsOrder);
+                $ledger=$observed['ledger'];
+                if($observed['snapshot']['payment']['idpag']!==$idpag
+                    ||$this->canonicalJson($observed['snapshot']['usoc'])!==$this->canonicalJson($snapshot['usoc'])
+                    ||$this->cents($ledger['paid'],'student paid')!==$paidCents
+                    ||$this->cents($ledger['pending'],'student pending')!==$pendingCents)
+                    throw SifException::conflict('USOC student balance changed; restart checkout');
+                $snapshot['payment']['amount']=$this->amount($requestedCents);
+                $snapshot['student_installment']=['version'=>'UC019A_V1','before_cents'=>$paidCents,
+                    'ledger_hash'=>ManualUsocStudentInstallment::fingerprint($ledger)];
+                $payload=$this->usocPayloads->buildCardStudentInstallment($snapshot);
+                $recipient=\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::billingIdentity($payload['billing']);
+                if(($ledger['recipient']!==null&&$ledger['recipient']!==$recipient)
+                    ||(isset($ledger['pending_card'])&&($ledger['pending_card']['recipient']!==$recipient
+                        ||$ledger['pending_card']['amount']!==$requestedCents)))
+                    throw SifException::conflict('USOC student payer or pending fraction changed');
+                $payload=$this->usocCommercialStager->stageCardStudentInstallment($sifDb,$snapshot,$payload,$paidCents);
+            }else{
+                if($studentCents!==$pendingCents||$studentCents!==$requestedCents)
+                    throw SifException::conflict('USOC authorised student amount differs from pending checkout');
+                (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
+                $payload=$this->usocCommercialStager->stageStudent($sifDb,$snapshot,$this->usocPayloads->buildStudentPayload($snapshot));
+            }
+            $chargeAmount=$snapshot['payment']['amount'];
             $uuidOperation = trim((string) ($payload['uuid_operation'] ?? ''));
             $uuidLine = trim((string) ($payload['lines'][0]['uuid_operation_line'] ?? ''));
             if ($uuidOperation === '' || $uuidLine === '') {
@@ -1144,7 +1158,7 @@ final class RedsysCoursePaymentIntentService
                     $intent,
                     $idpag,
                     (int) ($inscription['ID'] ?? 0),
-                    (string) $price['student_amount'],
+                    $chargeAmount,
                     $terminal,
                     $snapshot
                 );
@@ -1158,7 +1172,7 @@ final class RedsysCoursePaymentIntentService
                     'uuid_operation_line' => $uuidLine,
                     'idpag' => $idpag,
                     'source_id' => (int) $inscription['ID'],
-                    'amount' => $price['student_amount'],
+                    'amount' => $chargeAmount,
                     'entity_amount' => $price['entity_amount'],
                     'base_amount' => $price['base_amount'],
                     'billing' => $payload['billing'],
@@ -1175,7 +1189,7 @@ final class RedsysCoursePaymentIntentService
                     $inscription['ID'] ?? null,
                     'inscription.ID'
                 ),
-                'expected_amount' => $price['student_amount'],
+                'expected_amount' => $chargeAmount,
                 'currency' => 'EUR',
                 'terminal' => $terminal,
                 'snapshot' => $snapshot,
@@ -1199,7 +1213,7 @@ final class RedsysCoursePaymentIntentService
                 'uuid_operation_line' => $uuidLine,
                 'idpag' => $idpag,
                 'source_id' => (int) $inscription['ID'],
-                'amount' => $price['student_amount'],
+                'amount' => $chargeAmount,
                 'entity_amount' => $price['entity_amount'],
                 'base_amount' => $price['base_amount'],
                 'billing' => $payload['billing'],
@@ -1472,3 +1486,4 @@ final class RedsysCoursePaymentIntentService
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

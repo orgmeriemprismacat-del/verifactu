@@ -125,8 +125,14 @@ final class RedsysCustodyEnrollmentAssignment
         $baseline=self::webBaseline($web,$scope);
         $invoice=$scope['invoice_uuid'];$id=$scope['id'];$idpag=$scope['idpag'];
         self::need($old['bank_balance_cents']===$scope['amount_cents']);
-        $guard=new CourseBeforePaymentCollectionGuard();
-        self::need($guard->resolve($db,$id,$scope['contract_cents'],self::paidBefore($scope),$scope['amount_cents'],$snapshot['confirmed_billing'])===$invoice);
+        
+        if(RedsysCustodyEnrollmentPriorScope::needed($db,$scope)){
+            $proof=RedsysCustodyEnrollmentPriorScope::read($db,$scope+['payment_uuid'=>$old['payments']['charge']],null,$snapshot['confirmed_billing']);
+            return $scope+['schema'=>'FAC044_CUSTODY_ENROLLMENT_ACCOUNT_V1','invoice_hash'=>$proof['invoice_hash'],
+                'intent_uuid'=>$intent['UUID_INTENT'],'intent_sha256'=>hash('sha256',$intent['SNAPSHOT_JSON']),
+                'line_id'=>$proof['line_id'],'payment_uuid'=>$old['payments']['charge'],'amount'=>$intent['EXPECTED_AMOUNT'],'web'=>$baseline,
+                'prior_sha256'=>$proof['prior_sha256'],'prior_scope_schema'=>$proof['schema']];
+        }
         $rels=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG,DS_ORDER FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
         self::need(count($rels)===1&&$rels[0]['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$rels[0]['SOURCE_ID']===(string)$id
             &&$rels[0]['RELATION_TYPE']==='ORIGIN'&&(string)$rels[0]['IDPAG']===(string)$idpag&&$rels[0]['DS_ORDER']===null);
@@ -136,7 +142,10 @@ final class RedsysCustodyEnrollmentAssignment
             ['SELECT 1 FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$invoice]],
             ["SELECT 1 FROM fact_rels WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? AND UUID_FACTURA<>? LIMIT 1 FOR UPDATE",[$id,$invoice]],
         ] as [$sql,$args])self::need(self::rows($db,$sql,$args)===[]);
-        $prior=self::priorDigest($db,$scope+['line_id'=>$line,'payment_uuid'=>$old['payments']['charge']],null);
+        $returns=null;
+        $prior=self::priorDigest($db,$scope+['line_id'=>$line,'payment_uuid'=>$old['payments']['charge']],null,$returns);
+        $guard=new CourseBeforePaymentCollectionGuard();
+        self::need($guard->resolve($db,$id,$scope['contract_cents'],self::paidBefore($scope),$scope['amount_cents'],$snapshot['confirmed_billing'],$returns)===$invoice);
         InvoicePaymentReservationGuard::assertAvailable($db,$invoice);
         $frozen=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$invoice);
         $fr=$frozen['payload']['relations']??null;
@@ -188,7 +197,7 @@ final class RedsysCustodyEnrollmentAssignment
      * Do not turn another receipt, credit, unproved historical lot or net-zero history
      * into an inferred starting balance. The new custody receipt is excluded
      * only at its explicitly verified post-effect identities. */
-    private static function priorDigest(PDO $db,array $scope,?string $newRoot):?string
+    private static function priorDigest(PDO $db,array $scope,?string $newRoot,?RedsysCustodyReturnedPriorGraph &$returns=null):?string
     {
         self::need($db->inTransaction());
         $id=$scope['id'];$invoice=$scope['invoice_uuid'];$line=$scope['line_id'];$idpag=$scope['idpag'];
@@ -210,6 +219,11 @@ final class RedsysCustodyEnrollmentAssignment
         $receipts=self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? AND UUID_PAYMENT<>?
             ORDER BY UUID_PAYMENT LIMIT 257 FOR UPDATE',[$idpag,$payment]);
         self::need(count($moves)<=256&&count($allocs)<=256&&count($receipts)<=256);
+        if(in_array('REFUND_EXIT',array_column($moves,'MOVEMENT_TYPE'),true)){
+            $proof=RedsysCustodyReturnedPriorGraph::read($db,$scope,$newRoot);
+            $returns=$proof;
+            return $proof->digest();
+        }
         $groups=[];$byPay=[];$sum=0;
         foreach($moves as $m){
             $uuid=$m['UUID_PAYMENT'];$root=$m['UUID_MOVEMENT'];$n=self::cents($m['IMPORT']);
@@ -279,6 +293,13 @@ final class RedsysCustodyEnrollmentAssignment
 
     public static function assertPrior(PDO $db,array $account,string $root):void
     {
+        if(RedsysCustodyEnrollmentPriorScope::supported($account['prior_scope_schema']??null)){
+            $proof=RedsysCustodyEnrollmentPriorScope::read($db,$account,$root);
+            self::need($proof['schema']===$account['prior_scope_schema']&&$proof['prior_sha256']===$account['prior_sha256']&&$proof['line_id']===$account['line_id']
+                &&$proof['invoice_hash']===$account['invoice_hash']);
+            return;
+        }
+        self::need(!array_key_exists('prior_scope_schema',$account));
         self::need(self::priorDigest($db,$account,$root)===($account['prior_sha256']??null));
     }
 

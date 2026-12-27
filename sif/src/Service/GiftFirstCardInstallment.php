@@ -121,6 +121,12 @@ final class GiftFirstCardInstallment
         try{
             // Lock all the original intents and bank evidence even on preview,
             // then release the read transaction; execution repeats the proof.
+            if($intent===null){
+                $op=InvoicePaymentLinkService::one($db,"SELECT UUID_OPERATION FROM commercial_operation WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? AND UUID_FACTURA=? AND OPERATION_TYPE='GIFT_PURCHASE' AND UUID_INTENT IS NULL FOR UPDATE",[(string)$id,$invoice]);
+                if(!$op)throw SifException::conflict('REGAL original fiscal owner missing');
+                (new SignedDeniedGiftIntentRetirement())->assertAllRetired($db,$id,$op['UUID_OPERATION']);
+                return;
+            }
             $h=self::partitionHistory(SignedDeniedGiftIntentRetirement::history($db,$id,true),$intent);
             if($h['current']===null)return;
             $current=$h['current'];

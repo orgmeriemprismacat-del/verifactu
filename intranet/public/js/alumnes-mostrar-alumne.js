@@ -99,7 +99,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: ['search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
+            dataType: ['search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
             data: JSON.stringify(data)
         });
     }
@@ -236,7 +236,7 @@
                 title.find('.v3-profile-fold').length || (spec[0] === 'dades-personals' && !content.hasClass('apartat'))) return;
             var target = 'v3-profile-' + spec[0];
             content.attr('id', target).addClass('v3-profile-content');
-            if (spec[0] === 'dades-personals') {
+            if (spec[0] === 'dades-personals' && !content.hasClass('v12-native-profile')) {
                 var name = [content.find('#nom-cercat').text().trim(), content.find('#cognoms-cercat').text().trim()].filter(Boolean).join(' ');
                 if (name) content.prepend($('<h3 class="v12-profile-name"></h3>').text(name));
                 // Preserve original nodes/IDs for the bounded edit adapter.
@@ -537,6 +537,7 @@
             if (!related) panel.append('<p>No s’han pogut consultar els expedients.</p>');
             else related.forEach(function (item) {
                 var card = $('<article class="v12-refund-case v12-related-case"></article>').appendTo(panel);
+                card.attr('data-case-open', item.open === true ? '1' : '0');
                 var heading = $('<p class="mb-1"></p>').appendTo(card);
                 heading.append($('<strong></strong>').text(item.reference), document.createTextNode(' · ' + item.label));
                 if (item.reserved === null) {
@@ -608,6 +609,46 @@
 
     // Server-projected history. Never associate by IDPAG, sum payments or
     // use an invoice remainder as enrollment debt in the browser.
+    function openEnrollmentInvoices(id) {
+        id=String(id);
+        if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id)>2147483647 || !currentDni) return;
+        if ($('meta[name="prisma-uc007-invoice-entry"]').length) {
+            window.location.assign('/alumnes/factura/#/enrollment/' + id);
+            return;
+        }
+        if ($('meta[name="prisma-economic-history"]').attr('content') !== '1') {
+            notice('No hi ha cap canal de consulta de factures autoritzat en aquest entorn.', true);
+            return;
+        }
+        // The complete invoice page is gated independently. Reuse the
+        // existing scoped SIF reader rather than opening a 503 JSON page.
+        var modal = academicModal();
+        if (!currentDni || !modal.length || !window.bootstrap || !window.bootstrap.Modal) {
+            notice('La consulta de factures no està disponible.', true);
+            return;
+        }
+        invalidateAcademicDetail();
+        academicEnrollmentId = id;
+        academicDetailActive = true;
+        $('#prisma-academic-context').text('Matrícula ' + id);
+        $('#prisma-academic-title').text('Consulta factures');
+        var body = modal.find('.modal-body').empty();
+        body.append($('<p class="small text-muted"></p>').text(
+            'Consulta de documents vinculats. El visor complet de factures encara requereix l’autorització de la seva ruta.'));
+        window.bootstrap.Modal.getOrCreateInstance(modal[0]).show();
+        economicHistoryPanel(body, true).load();
+    }
+    function mountInvoiceEntry(payment) {
+        var entry=payment.find('.v12-payment-invoice-entry').first();
+        if (!entry.length) return;
+        if (!$('meta[name="prisma-uc007-invoice-entry"]').length && $('meta[name="prisma-economic-history"]').attr('content') !== '1') return;
+        var id=String(academicEnrollmentId), student=currentDni, version=academicDetailVersion;
+        entry.empty().append($('<button type="button" class="btn btn-outline-primary">Consulta factures de la matrícula</button>').on('click',function(){
+            if (academicDetailActive && version===academicDetailVersion && currentDni===student &&
+                String(academicEnrollmentId)===id && navigationAllowed()) openEnrollmentInvoices(id);
+        }));
+    }
+
     function economicHistoryPanel(payment, invoicesOnly) {
         var id = academicEnrollmentId, student = currentDni, version = academicDetailVersion;
         var panel = $('<section class="v3-economic-history w-100 text-start my-3"></section>').appendTo(payment);
@@ -757,6 +798,145 @@
         return {panel:panel, load:function () { if (!loaded) load(); }};
     }
 
+    function mountWalletSummary(view) {
+        var id=academicEnrollmentId, student=currentDni, version=academicDetailVersion;
+        var status=view.find('.v12-wallet-source');
+        var metrics=view.find('[data-wallet-metric]');
+        var button=$('<button type="button" class="btn btn-outline-primary btn-sm v12-wallet-refresh">Actualitza la disponibilitat</button>').insertAfter(status);
+        function current() {
+            return academicDetailActive && version===academicDetailVersion && academicEnrollmentId===id &&
+                currentDni===student && view[0].isConnected;
+        }
+        function load() {
+            if (!current() || walletRequest) return;
+            metrics.text('No acreditat');
+            status.text('Comprovant els rebuts, les reserves i la conciliació SIF…');
+            button.prop('disabled',true);
+            var req=read('wallet_summary',{id:id,dni:student});
+            walletRequest=req;
+            function unavailable() {
+                if (current() && walletRequest===req)
+                    status.text('Disponibilitat no acreditada. Revisa la conciliació SIF i els expedients.');
+            }
+            req.done(function(result) {
+                if (!current() || walletRequest!==req) return;
+                if (!result || result.ok!==true || result.id!==Number(id) ||
+                    result.coverage!=='SELECTED_ENROLLMENT_WALLET' || result.read_only!==true ||
+                    result.status!=='CALCULATED' || !result.metrics ||
+                    Object.keys(result.metrics).length!==metrics.length) { unavailable(); return; }
+                var values=[];
+                metrics.each(function() {
+                    values.push(result.metrics[this.getAttribute('data-wallet-metric')]);
+                });
+                if (!values.every(function(n){return n===null || (Number.isSafeInteger(n)&&n>=0&&n<=999999999999);})) {
+                    unavailable(); return;
+                }
+                var format=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
+                metrics.each(function(i){$(this).text(values[i]===null?'No acreditat':format.format(values[i]/100));});
+                status.text('SIF · Imports acreditats de la matrícula en el moment de la consulta, no certificació de tots els cobraments o retorns històrics. Conservat inclou l’import protegit; disponible és un límit, no una autorització de traspàs o devolució.'+
+                    (values[1]===null?' Retorn efectiu pendent d’acreditació.':''));
+            }).fail(function(_,reason){if(reason!=='abort') unavailable();}).always(function(){
+                if(walletRequest===req) walletRequest=null;
+                if(current()) button.prop('disabled',false);
+            });
+        }
+        if (!$('meta[name="prisma-economic-history"]').length || !$('meta[name="prisma-refund-summary"]').length) {
+            button.remove();
+            status.text('Consulta de disponibilitat no habilitada. Els imports acreditats per expedient es mostren a continuació.');
+        } else {button.on('click',load);load();}
+    }
+
+    // Incorporate ONLY an independently accredited, currently authorized
+    // request for this particular enrollment. No typed amount or bank action.
+    function mountWalletIntake(view, detail) {
+        if (!canEdit || !$('meta[name="prisma-wallet-intake"]').length) return;
+        var id=academicEnrollmentId, student=currentDni, version=academicDetailVersion;
+        var box=$('<section class="v12-money-intake mt-3"></section>').prependTo(detail);
+        var status=$('<p class="small" role="status"></p>').appendTo(box);
+        var list=$('<div class="v12-money-choice-grid"></div>').appendTo(box);
+        var preview=$('<div class="mt-2"></div>').appendTo(box);
+        var next='', busy=false;
+        var uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+        function current(){return academicDetailActive&&version===academicDetailVersion&&academicEnrollmentId===id&&currentDni===student&&view[0].isConnected;}
+        function call(action,data,done,confirm){
+            if(!current()||busy||mutationBusy())return;
+            busy=true;box.find('button').prop('disabled',true);
+            var req=confirm?trackModalMutation(write(action,Object.assign({id:id,dni:student},data))):
+                read(action,Object.assign({id:id,dni:student},data));
+            req.done(function(r){
+                if(!current())return;
+                if(!r||r.ok!==true||r.id!==Number(id)||!done(r))
+                    status.text('Resposta no acreditada. Torna a consultar la mateixa petició.');
+            }).fail(function(){
+                if(current())status.text(confirm?'Incorporació sense confirmar. Torna a revisar la mateixa petició abans de repetir.':'No s’han pogut consultar les peticions acreditades amb els permisos actuals.');
+            }).always(function(){busy=false;if(current())box.find('button').prop('disabled',false);});
+        }
+        function caseLink(caseId){
+            if(!uuid.test(caseId||''))return false;
+            preview.empty().append($('<a target="_blank" rel="noopener noreferrer"></a>').attr('href','/gestio/devolucions/#cas/'+caseId).text('Obre l’expedient original'));
+            return true;
+        }
+        function review(requestId){
+            preview.empty();status.text('Revisant la petició acreditada…');
+            call('wallet_intake_preview',{request_id:requestId},function(r){
+                if(r.status==='REVIEW_EXISTING'){
+                    status.text('Aquesta petició ja té un expedient.');return caseLink(r.case_id);
+                }
+                var p=r.preview;
+                if(r.status!=='READY_FOR_REVIEW'||!p||!['EXCESS','DUPLICATE','PRICE_REDUCTION'].includes(p.kind)||
+                    !Number.isSafeInteger(p.cents)||p.cents<=0||p.cents>999999999999||
+                    !/^[a-f0-9]{64}$/.test(r.review_token||'')) return false;
+                var kind={EXCESS:'Excés',DUPLICATE:'Pagament duplicat',PRICE_REDUCTION:'Reducció de preu'}[p.kind];
+                var amount=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'}).format(p.cents/100);
+                status.text('Petició acreditada · '+kind+' · '+amount);
+                preview.append($('<p class="small"></p>').text('Incorporar crea una reserva pendent de decidir, no registra cap devolució ni emet cap factura.'));
+                preview.append($('<button type="button" class="btn btn-primary btn-sm">Incorpora la petició acreditada</button>').on('click',function(){
+                    if(!current()||busy||mutationBusy()||!window.confirm('Incorporar aquesta petició acreditada a Gestió de devolucions?'))return;
+                    // A retry requires a fresh preview even after an uncertain response.
+                    preview.empty();
+                    call('wallet_intake_confirm',{request_id:requestId,review_token:r.review_token},function(result){
+                        if(!['INCORPORATED','REVIEW_EXISTING'].includes(result.status)||!caseLink(result.case_id))return false;
+                        status.text('Expedient disponible. No s’ha registrat cap retorn.');
+                        reloadRefunds();
+                        cancelPending(walletRequest);walletRequest=null;
+                        view.find('.v12-wallet-refresh').trigger('click');
+                        return true;
+                    },true);
+                }));
+                return true;
+            });
+        }
+        function load(reset){
+            if(busy||mutationBusy())return;
+            if(reset){next='';list.empty();preview.empty();}
+            status.text('Consultant les peticions vigents d’aquesta matrícula…');
+            call('wallet_intake_list',{after:next},function(r){
+                if(!Array.isArray(r.requests)||r.requests.length>20)return false;
+                var cursor=next, rows=[];
+                for(var i=0;i<r.requests.length;i++){
+                    var row=r.requests[i];
+                    if(!row||!uuid.test(row.request_id||'')||row.request_id<=cursor||
+                        !['READY_FOR_REVIEW','REVIEW_EXISTING'].includes(row.status))return false;
+                    cursor=row.request_id;
+                    rows.push(row);
+                }
+                if(r.next_cursor!==undefined&&(!uuid.test(r.next_cursor)||r.next_cursor!==cursor||rows.length!==20))return false;
+                rows.forEach(function(row){
+                    var label=row.status==='REVIEW_EXISTING'?'Revisa expedient existent':
+                        ({EXCESS:'Excés',DUPLICATE:'Pagament duplicat',PRICE_REDUCTION:'Reducció de preu'}[(row.preview||{}).kind]||'Petició acreditada');
+                    list.append($('<button type="button" class="btn btn-outline-primary btn-sm"></button>').text(label).on('click',function(){review(row.request_id);}));
+                });
+                next=r.next_cursor||'';more.toggle(!!next);
+                status.text(list.children().length?'Selecciona la petició acreditada.':'No hi ha peticions acreditades vigents per a aquesta matrícula amb els teus permisos.');
+                return true;
+            });
+        }
+        box.prepend($('<h3 class="v12-money-heading"></h3>').text('Peticions acreditades'),
+            $('<button type="button" class="btn btn-outline-primary btn-sm">Consulta les peticions de la matrícula</button>').on('click',function(){load(true);}));
+        var more=$('<button type="button" class="btn btn-outline-primary btn-sm">Més peticions</button>').hide().appendTo(box).on('click',function(){load(false);});
+        return box;
+    }
+
     // One Bootstrap shell, two views. Independent scoped SIF/FAC044 readers
     // remain usable even when the WEB payment projection is unavailable.
     function moneyView(body, nav, payment, direct) {
@@ -781,33 +961,54 @@
             nav.add(payment).addClass('v3-off');
             $('#prisma-academic-title').text('Gestió de diners');
             view.append($('<div class="v12-money-top"></div>').append($('<h3></h3>').text(body.find('#prisma-academic-course .titol-apartat').first().text()),back),
+                $('<div class="v12-wallet-metrics" aria-label="Situació dels fons"></div>').append(
+                    [['Cobrat original','original'],['Retornat efectiu','returned'],['Conservat sense reserves','retained'],
+                     ['Disponible per utilitzar','available'],['Compromès en devolucions','committed'],['Pendent de decidir','undecided']].map(function(spec){
+                        return $('<div></div>').append($('<small></small>').text(spec[0]),$('<strong></strong>').attr('data-wallet-metric',spec[1]).text('No acreditat'));
+                     })),
+                $('<p class="v12-wallet-source small" role="status"></p>'),
                 payment.children('.v3-summary').clone(),
-                $('<h3 class="v12-money-heading"></h3>').text('Devolucions i expedients'),
-                $('<div class="v3-refund-panel w-100 text-start small" role="status"></div>'),
                 paymentAvailable ? '' : $('<p class="alert alert-warning">La situació WEB de pagament no està disponible. Les consultes SIF i dels expedients són independents.</p>'),
                 $('<p class="small"></p>').text('Consulta de la matrícula ' + id + '. Els imports WEB no acrediten disponibilitat. L’absència d’avisos no descarta reserves.'),
                 editing ? $('<p class="small">Edició pendent a Pagament. Els imports mostrats són els desats.</p>') : '',
                 payment.find('.alert-warning, a[href^="/alumnes/factura/"]').not('.v3-proposal *').clone(),
+                payment.find('.v12-payment-invoice-entry').clone(true),
                 history.panel);
             // V12 action cards are navigation to real scoped panels, not new operations.
-            var choices=$('<section class="v12-money-choices"></section>');
+            var layout=$('<div class="v12-wallet-layout"></div>').insertBefore(history.panel);
+            var choices=$('<section class="v12-money-choices"></section>').appendTo(layout);
+            var detail=$('<section class="v12-wallet-detail"></section>').appendTo(layout);
+            var intake=null;
+            detail.append($('<h3 class="v12-money-heading"></h3>').text('Devolucions i expedients'),
+                $('<div class="v3-refund-panel text-start small" role="status"></div>'));
             var linksToPanels=$('<div class="v12-money-choice-grid"></div>').appendTo(choices);
             choices.prepend($('<h3 class="v12-money-heading"></h3>').text('Què vols fer?'));
             var choiceStatus=$('<p class="small mb-1" role="status" aria-live="polite"></p>').appendTo(choices);
             [['Conservar els diners','KEEP'],['Traspassar diners a una altra inscripció','OUT'],
              ['Utilitzar diners d’una altra inscripció','IN'],['Sol·licitar una devolució','REFUND'],
              ['Decidir-ho més endavant','REVIEW'],['Consulta l’històric de moviments','HISTORY']].forEach(function(spec){
-                linksToPanels.append($('<button type="button" class="btn btn-outline-primary"></button>').text(spec[0]).attr('data-wallet-action',spec[1]).on('click',function(){
+                linksToPanels.append($('<button type="button" class="btn btn-outline-primary"></button>').text(spec[0]).attr({'data-wallet-action':spec[1],'aria-pressed':'false'}).on('click',function(){
                     if (mutationBusy() || !view[0].isConnected) return;
                     var panel=view.find('.v3-refund-panel').first(), target=panel;
                     choiceStatus.empty();
+                    linksToPanels.find('button').attr('aria-pressed','false');
+                    $(this).attr('aria-pressed','true');
                     if(spec[1]==='HISTORY') target=history.panel;
                     else if(spec[1]==='OUT' || spec[1]==='IN') {
                         var transfer=panel.find(spec[1]==='OUT'?'.v12-related-case .v12-withdrawal-transfer':'.v12-incoming-transfer').first();
                         if(transfer.length) target=transfer;
                         else choiceStatus.text('No hi ha cap expedient compatible verificat per a aquest traspàs. Consulta l’estat dels expedients.');
                     } else {
-                        choiceStatus.text('Consulta les opcions autoritzades de l’expedient relacionat. Aquesta acció no crea ni modifica cap reserva, devolució o acord.');
+                        if(['REFUND','KEEP','REVIEW'].includes(spec[1]) && canEdit && !intake) intake=mountWalletIntake(view,detail);
+                        var cases=panel.find('.v12-related-case[data-case-open="1"]');
+                        var caseCard=cases.length===1 ? cases : panel;
+                        if(cases.length) {
+                            target=caseCard;
+                            choiceStatus.text('Continua amb les opcions autoritzades de l’expedient obert. Aquesta acció no crea ni modifica cap reserva, devolució o acord.');
+                        } else if (intake && ['REFUND','KEEP','REVIEW'].includes(spec[1])) {
+                            target=intake;
+                            choiceStatus.text('Revisa les peticions acreditades per incorporar un nou expedient.');
+                        } else choiceStatus.text('No hi ha cap expedient obert verificat. Consulta Gestió de devolucions per revisar el cas.');
                     }
                     if(target.length && target[0].isConnected) {
                         target.attr('tabindex','-1').trigger('focus');
@@ -815,7 +1016,6 @@
                     }
                 }));
             });
-            choices.insertAfter(view.children('.v12-money-top'));
             // Other rows are authorized student consultations, not evidence
             // of a common fund owner, available credit or transfer eligibility.
             var other = $('<section class="v12-other-enrollments"></section>');
@@ -840,14 +1040,17 @@
             if (links.children().length) {
                 other.append($('<h3 class="v12-money-heading"></h3>').text('Altres inscripcions de l’alumne'),
                     $('<p class="small"></p>').text('Consulta individual. Compartir alumne no acredita titularitat dels fons ni imports disponibles per traspassar.'), links);
-                other.insertBefore(history.panel);
+                detail.append(other);
             }
             body.append(view).scrollTop(0);
+            mountWalletSummary(view);
             renderRefunds();
             back.trigger('focus');
             back.on('click', function () {
                 if (modalMutationInFlight) return;
                 if (direct) { closeAcademicDetail(); return; }
+                cancelPending(walletRequest);
+                walletRequest=null;
                 payment.append(history.panel);
                 view.remove();
                 nav.add(payment).removeClass('v3-off');
@@ -892,12 +1095,13 @@
         var enrollment = body.find('#prisma-academic-enrollment');
         var payment = body.find('#prisma-academic-payment, #prisma-academic-payment-pending');
         var fields = enrollment.find('.field-wrap');
+        var nativeGroups = enrollment.find('.v12-native-academic > .v12-field-group');
         var boundary = fields.filter(function () {
             return $(this).children('p').first().text().trim() === 'DATA INSC';
         });
-        if (course.length !== 1 || enrollment.length !== 1 || payment.length !== 1 || boundary.length !== 1) return;
+        if (course.length !== 1 || enrollment.length !== 1 || payment.length !== 1 || (!nativeGroups.length && boundary.length !== 1)) return;
         var split = fields.index(boundary[0]);
-        if (split < 1) return;
+        if (!nativeGroups.length && split < 1) return;
         // Keep the original field nodes and IDs for the bounded editors.
         // Add the grouped structure from Info alumne V3 without changing values.
         var groups = [];
@@ -912,7 +1116,9 @@
             [2,'Baixa',['BAIXA [DATA]','BAIXA [MOTIU]','BAIXA [QUI]']]
         ];
         var target = enrollment.children('.apartat').first();
-        if (target.length && fields.length) {
+        if (nativeGroups.length) {
+            nativeGroups.each(function () { groups.push($(this)); });
+        } else if (target.length && fields.length) {
             var assigned = new Set();
             specs.forEach(function (spec) {
                 var members = fields.filter(function () {
@@ -949,7 +1155,7 @@
             payment.toggleClass('v3-off', index !== 3);
             enrollment.children('.titol-apartat').text(index === 2 ? 'Inscripció' : 'Dades personals');
             enrollment.find('.prisma-edit-enrollment').text(index === 2 ? 'Edita observacions i comentaris' : 'Edita les dades personals');
-            fields.each(function (i) { $(this).toggleClass('v3-off', index === 1 ? i >= split : i < split); });
+            if (!nativeGroups.length) fields.each(function (i) { $(this).toggleClass('v3-off', index === 1 ? i >= split : i < split); });
             groups.forEach(function (group) { group.toggleClass('v3-off', String(index) !== group.attr('data-tab')); });
             buttons.forEach(function (button, i) { button.attr('aria-pressed', String(i === index)); });
             body.scrollTop(0);
@@ -969,6 +1175,7 @@
         body.prepend(nav);
         paymentSummary(body);
         decoratePaymentFields(payment);
+        mountInvoiceEntry(payment);
         select(initial === 'identity' ? 1 : initial === 'enrollment' ? 2 : initial ? 3 : 0);
         moneyView(body, nav, payment, initial === 'money');
         mountPayer(body, payment);
@@ -1090,6 +1297,7 @@
     var modalMutationInFlight = false;
     var refreshOnClose = false;
     var economicRequest = null;
+    var walletRequest = null;
     function mutationBusy() {
         return personalSaveInFlight || noteMutationInFlight || modalMutationInFlight || certificateDownloadInFlight === true;
     }
@@ -1594,6 +1802,8 @@
         campusRequest = null;
         cancelPending(economicRequest);
         economicRequest = null;
+        cancelPending(walletRequest);
+        walletRequest = null;
         academicModal().removeClass('cc9-modal').find('.modal-body').empty();
         $('#prisma-academic-context').text('');
     }
@@ -1723,7 +1933,7 @@
                         if (academicDetailActive && version===academicDetailVersion &&
                             navigation===navigationVersion && currentDni===dni) openCourseChangeContext(id);
                     });
-                    $body.prepend($change);
+                    $body.find('#prisma-academic-course').append($change);
                 }
                 if (!kindOnly && !cancellationOnly && canEdit) {
                     $body.find('[data-resume-baixa]').one('click',function () {
@@ -2530,31 +2740,7 @@
                 notice('Identificador de matrícula invàlid.', true);
                 return;
             }
-            if ($('meta[name="prisma-uc007-invoice-entry"]').length) {
-                window.location.assign('/alumnes/factura/#/enrollment/' + match[1]);
-                return;
-            }
-            if ($('meta[name="prisma-economic-history"]').attr('content') !== '1') {
-                notice('No hi ha cap canal de consulta de factures autoritzat en aquest entorn.', true);
-                return;
-            }
-            // The complete invoice page is gated independently. Reuse the
-            // existing scoped SIF reader rather than opening a 503 JSON page.
-            var modal = academicModal();
-            if (!currentDni || !modal.length || !window.bootstrap || !window.bootstrap.Modal) {
-                notice('La consulta de factures no està disponible.', true);
-                return;
-            }
-            invalidateAcademicDetail();
-            academicEnrollmentId = match[1];
-            academicDetailActive = true;
-            $('#prisma-academic-context').text('Matrícula ' + match[1]);
-            $('#prisma-academic-title').text('Consulta factures');
-            var body = modal.find('.modal-body').empty();
-            body.append($('<p class="small text-muted"></p>').text(
-                'Consulta de documents vinculats. El visor complet de factures encara requereix l’autorització de la seva ruta.'));
-            window.bootstrap.Modal.getOrCreateInstance(modal[0]).show();
-            economicHistoryPanel(body, true).load();
+            openEnrollmentInvoices(match[1]);
         });
         $('.mainpanel').on('click', '#resultats-cerca .cns-certificat, #resultats-cerca .cns-certificat-inscrit', function () {
             if (!navigationAllowed()) return;

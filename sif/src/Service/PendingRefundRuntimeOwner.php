@@ -187,6 +187,57 @@ final class PendingRefundRuntimeOwner
         return [$preview,$cmd['case_id'],$cmd['version'],$cmd['origin'],$cmd['destination'],$cmd['name'],$cmd['scope_sha256']??null,$selection];
     }
 
+    private static function withdrawalOwnerConfiguration():array
+    {
+        $dir=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/config');
+        $path=$dir.'/fac044-withdrawal-transfer-owner.php';
+        if (!is_file($path)||is_link($path)||is_writable($dir)||is_writable($path)||(fileperms($path)&0022)!==0)
+            throw new \LogicException('FAC044 withdrawal owner not provisioned');
+        $config=(static fn(string $file)=>require $file)($path);
+        if (!is_array($config)||count($config)!==3 || !is_array($config['providers']??null)
+            || !is_string($config['approval_directory']??null)||!is_string($config['approval_public_key']??null)
+            || !($config['providers']['destination_consent_service']??null) instanceof CourseDestinationConsent
+            || !($config['providers']['ownership_receipt_approval']??null) instanceof \Closure
+            || isset($config['providers']['ownership_course_change']) || isset($config['providers']['ownership_receipt_only']))
+            throw new \LogicException('FAC044 independent transfer evidence unavailable');
+        return $config;
+    }
+
+    /** Read the same locked evidence used by withdrawal transfers. No
+     * destination consent/approval is inferred and no effect is committed. */
+    public function walletSummary(PDO $sif,array $identity,int $id,string $dni):array
+    {
+        if (!in_array('FAC044_READ',$identity['roles']??[],true)
+            || !CourseReceiptOwnershipJournal::actor($identity['actor_id']??null))
+            throw new \DomainException('FAC044 read scope missing');
+        $config=self::withdrawalOwnerConfiguration();
+        self::strict($sif);
+        $web=$this->fence->openWeb(false);
+        self::strict($web);
+        $attempted=false;
+        try {
+            if (!$sif->beginTransaction()||!$web->beginTransaction())
+                throw new \RuntimeException('FAC044 read transaction unavailable');
+            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$id]);
+            $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,[$id]);
+            $q=$web->prepare('SELECT ID FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? FOR UPDATE');
+            if (!$q->execute([$id,$dni])||count($q->fetchAll(PDO::FETCH_COLUMN))!==1)
+                throw new \DomainException('Selected enrollment changed');
+            if (!$this->acquire($sif,$web,$baseline,$attempted))
+                throw new \DomainException('FAC044 all-channel fence unavailable');
+            $cases=new PendingRefundCases($sif);
+            $held=$cases->reservations($id);
+            $snapshot=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,
+                CourseTermsFundEvidence::commercialEvidence($web,$config['providers']));
+            $availability=PendingRefundCases::availabilityForLots($snapshot,$held);
+            if ($availability['status']!=='CALCULATED') return StudentWalletSummary::review($id);
+            $decisions=$cases->walletCaseAmounts($id,$identity['actor_id'],$dni,array_sum($held));
+            if (!$this->fence->held($sif,$web,$baseline))
+                throw new \DomainException('FAC044 read fence changed');
+            return StudentWalletSummary::project($id,$snapshot,$availability,$decisions);
+        } finally { $this->finish($sif,$web,$attempted); }
+    }
+
     /** Existing shared fence and ledger/projector, no second economic writer.
      * The private owner config must provision current receipt and consent
      * readers plus an independent fiscal signing key and read-only custody. */
@@ -201,17 +252,7 @@ final class PendingRefundRuntimeOwner
         [$preview,$case,$version,$origin,$destination,$name,$digest,$selection]=self::withdrawalTransferCommand($cmd);
         $actor=$identity['actor_id']??null;
         if (!CourseReceiptOwnershipJournal::actor($actor)) throw new \DomainException('FAC044 actor unavailable');
-        $dir=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/config');
-        $path=$dir.'/fac044-withdrawal-transfer-owner.php';
-        if (!is_file($path)||is_link($path)||is_writable($dir)||is_writable($path)||(fileperms($path)&0022)!==0)
-            throw new \LogicException('FAC044 withdrawal owner not provisioned');
-        $config=(static fn(string $file)=>require $file)($path);
-        if (!is_array($config)||count($config)!==3 || !is_array($config['providers']??null)
-            || !is_string($config['approval_directory']??null)||!is_string($config['approval_public_key']??null)
-            || !($config['providers']['destination_consent_service']??null) instanceof CourseDestinationConsent
-            || !($config['providers']['ownership_receipt_approval']??null) instanceof \Closure
-            || isset($config['providers']['ownership_course_change']) || isset($config['providers']['ownership_receipt_only']))
-            throw new \LogicException('FAC044 independent transfer evidence unavailable');
+        $config=self::withdrawalOwnerConfiguration();
         self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
         $attempted=false;
         try {
@@ -305,12 +346,12 @@ final class PendingRefundRuntimeOwner
      * same signed intake and original-case ACL are returned to this editor.
      * An already incorporated receipt is shown as a review of its original
      * case; invalid/withdrawn/foreign entries never disclose their ID. */
-    public static function listDirectRequests(PDO $sif,array $identity,string $after=''):array
+    public static function listDirectRequests(PDO $sif,array $identity,string $after='',?array $selected=null):array
     {
         self::assertRouteGrant($identity);
         self::strict($sif);
         $ids=PendingRefundApprovedIntake::publishedIds(dirname(__DIR__,2).'/private/fac044-intake',$after);
-        return self::directRequestPage($ids,static fn(string $id):array=>self::previewDirectRequest($sif,$identity,$id));
+        return self::directRequestPage($ids,static fn(string $id):array=>self::previewDirectRequest($sif,$identity,$id,$selected));
     }
 
     /** Shared page builder; the verifier must perform the live intake/ACL
@@ -343,30 +384,47 @@ final class PendingRefundRuntimeOwner
     /** Existing-case review can proceed without a WEB writer/fence because
      * it has no financial effect. Keep the approved source lease and the
      * FLOW/ACL locks through lookup. New reservations still need the owner. */
-    public static function reviewDirectRequest(PDO $sif,array $identity,string $id):?array
+    public static function reviewDirectRequest(PDO $sif,array $identity,string $id,?array $selected=null):?array
     {
-        return self::inspectDirectRequest($sif,$identity,$id,false);
+        return self::inspectDirectRequest($sif,$identity,$id,false,$selected);
     }
 
     /** Preview the independently attested facts for the current authorized
      * operator, or the original already-visible case. Not a monetary approval. */
-    public static function previewDirectRequest(PDO $sif,array $identity,string $id):array
+    public static function previewDirectRequest(PDO $sif,array $identity,string $id,?array $selected=null):array
     {
-        return self::inspectDirectRequest($sif,$identity,$id,true)
+        return self::inspectDirectRequest($sif,$identity,$id,true,$selected)
             ?? throw new \LogicException('FAC044 preview unavailable');
     }
 
-    private static function inspectDirectRequest(PDO $sif,array $identity,string $id,bool $preview):?array
+    public static function directSelection(mixed $selected):array
+    {
+        if (!is_array($selected)||count($selected)!==2||!is_int($selected['id']??null)
+            ||$selected['id']<1||$selected['id']>2147483647||!is_string($selected['dni']??null)
+            ||trim($selected['dni'])===''||strlen($selected['dni'])>150)
+            throw new \DomainException('Invalid selected intake');
+        return $selected;
+    }
+
+    private static function assertDirectSelection(array $request,?array $selected):void
+    {
+        if ($selected!==null && (($request['enrollment_id']??null)!==$selected['id']
+            ||($request['display']['dni']??null)!==$selected['dni']))
+            throw new \DomainException('Request outside selected enrollment');
+    }
+
+    private static function inspectDirectRequest(PDO $sif,array $identity,string $id,bool $preview,?array $selected):?array
     {
         $identity=self::economicIdentity($identity);
         self::strict($sif);
         return PendingRefundApprovedIntake::withCurrent($id,$identity['actor_id'],
-            static function(PendingRefundApprovedIntake $intake,\Closure $checkpoint)use($sif,$identity,$preview):?array {
+            static function(PendingRefundApprovedIntake $intake,\Closure $checkpoint)use($sif,$identity,$preview,$selected):?array {
                 if (!$sif->beginTransaction() || !$sif->inTransaction())
                     throw new \RuntimeException('FAC044 review transaction unavailable');
                 try {
                     CourseReceiptOwnershipJournal::assertEvidenceSifConnection($sif);
                     $request=$intake->request();
+                    self::assertDirectSelection($request,$selected);
                     $case=(new PendingRefundCases($sif))->existingDirectReceiptCase($request,$identity['actor_id']);
                     if ($case!==null) {
                         $result=['ok'=>true,'status'=>'REVIEW_EXISTING','case_id'=>$case];
@@ -394,17 +452,18 @@ final class PendingRefundRuntimeOwner
 
     /** Incorporate an already-approved direct request. The browser only
      * supplies its opaque ID. No new economic approval or money movement. */
-    public function directRequest(PDO $sif,array $identity,string $name,string $id,string $reviewToken):array
+    public function directRequest(PDO $sif,array $identity,string $name,string $id,string $reviewToken,?array $selected=null):array
     {
         $identity=self::economicIdentity($identity);
         $actor=$identity['actor_id']??'';
         self::strict($sif);
         return PendingRefundApprovedIntake::withCurrent($id,$actor,function(PendingRefundApprovedIntake $intake,
-            \Closure $checkpoint) use($sif,$actor,$name,$reviewToken):array {
+            \Closure $checkpoint) use($sif,$actor,$name,$reviewToken,$selected):array {
             // Revalidate the exact preview under the same publisher lease
             // before a new reservation. Renewed evidence requires review.
             $intake->assertReviewed($actor,$reviewToken);
             $a=$intake->request();
+            self::assertDirectSelection($a,$selected);
             $web=$this->fence->openWeb(false);
             self::strict($web);
             $session=PendingRefundRegistration::devSessionIdentity($sif,$web);
@@ -427,7 +486,7 @@ final class PendingRefundRuntimeOwner
                 }
                 $caseId=$cases->reserveApprovedDirectRequest($web,$a['enrollment_id'],$a['uuid_payment'],
                     $actor,$name,function(PDO $s, PDO $w,int $enrollment,string $payment,string $operator)
-                        use($intake,$checkpoint,&$scope,&$attempted,$sif,$web):array {
+                        use($intake,$checkpoint,&$scope,&$attempted,$sif,$web,$selected):array {
                         if ($s!==$sif || $w!==$web || $operator!==$intake->request()['actor_id']
                             || $enrollment!==$intake->request()['enrollment_id'] || $payment!==$intake->request()['uuid_payment'])
                             throw new \LogicException('FAC044 intake scope changed');
@@ -435,6 +494,11 @@ final class PendingRefundRuntimeOwner
                         // The canonical receiver already owns FLOW.
                         $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($w,$enrollment);
                         $intake->assertSource($row);
+                        if ($selected!==null) {
+                            $q=$w->prepare('SELECT ID FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? FOR UPDATE');
+                            if (!$q->execute([$enrollment,$selected['dni']])||count($q->fetchAll(PDO::FETCH_COLUMN))!==1)
+                                throw new \DomainException('Selected enrollment changed');
+                        }
                         $scope=[$enrollment=>['idpag'=>$row['idpag'],'before_cents'=>$row['payment_cents']]];
                         if (!$this->acquire($s,$w,$scope,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
                         return $intake->request();

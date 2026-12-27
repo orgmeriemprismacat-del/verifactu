@@ -30,7 +30,9 @@ final class CourseStatusEditionLease
     private function identities():array
     {
         $s=self::identity($this->sif,'sif_dev');$w=self::identity($this->web,'web_dev');
-        if ($this->sif===$this->web || ($s[3]===$w[3] && ($s[1]===$w[1] || strcasecmp($s[2],$w[2])===0)))
+        // Independent sessions, not independent MySQL accounts. The account
+        // remains part of each frozen identity checked at every checkpoint.
+        if ($this->sif===$this->web || ($s[3]===$w[3] && $s[1]===$w[1]))
             throw new DomainException('CUR010 independent owner sessions required',503);
         return [$s,$w];
     }

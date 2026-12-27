@@ -68,8 +68,8 @@ final class RefundRegistrationProjectionBaseline implements RefundRegistrationBa
         // individual WEB identity and pre-effect ledger checks.
         $families=[];
         foreach($ids as $id){
-            $r=RefundRegistrationSql::rows($this->web,'SELECT IDPAG,TIPUS_INSC FROM inscripcions WHERE ID=? FOR UPDATE',[$id]);
-            if(count($r)===1&&in_array($r[0]['TIPUS_INSC'],['P','G'],true))
+            $r=RefundRegistrationSql::rows($this->web,'SELECT IDPAG,TIPUS_INSC,USOC_PAYMENT_MODEL FROM inscripcions WHERE ID=? FOR UPDATE',[$id]);
+            if(count($r)===1&&(in_array($r[0]['TIPUS_INSC'],['P','G'],true)||($r[0]['USOC_PAYMENT_MODEL']??null)==='ENTITY_FINANCING'))
                 $families[$id]=RefundRegistrationSharedFamily::fromParts($sif,$parts,$id,(int)$r[0]['IDPAG']);
         }
         $rows = self::normalize($projector->capturePreEffectBaseline($sif, $this->web, $ids,$families), $parts);

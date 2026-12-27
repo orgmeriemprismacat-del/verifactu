@@ -40,6 +40,36 @@ try {
         JsonResponse::send($response,200);
         return;
     }
+    if (($cmd['action']??null)==='wallet_summary') {
+        if (count($cmd)!==3 || !is_int($cmd['enrollment_id']??null)
+            || $cmd['enrollment_id']<1 || $cmd['enrollment_id']>2147483647
+            || !is_string($cmd['dni']??null) || trim($cmd['dni'])==='' || strlen($cmd['dni'])>150)
+            throw new DomainException();
+        if (!in_array('FAC044_READ',$identity['roles'],true)) {
+            JsonResponse::send(['ok'=>false],403);
+            return;
+        }
+        $query=$base['student_economics']??[];
+        try {
+            (new \Prisma\Sif\Service\InternalStudentEconomicScopeResolver(
+                (array)($query['full_read_roles']??[]),(array)($query['minimal_read_roles']??[])))->resolveFull($identity);
+        } catch (\Prisma\Sif\Exception\SifException) {
+            JsonResponse::send(['ok'=>false],403);
+            return;
+        }
+        $id=$cmd['enrollment_id'];
+        // A missing gate, incompatible historical evidence or unavailable
+        // cross-channel owner never translates to an available balance of zero.
+        try {
+            $owner=PendingRefundRuntimeOwner::load($base);
+            $result=$owner===null?\Prisma\Sif\Service\StudentWalletSummary::review($id)
+                :$owner->walletSummary($db,$identity,$id,$cmd['dni']);
+        } catch (DomainException $e) {
+            $result=\Prisma\Sif\Service\StudentWalletSummary::review($id);
+        }
+        JsonResponse::send($result,200);
+        return;
+    }
     $actor=$identity['actor_id'];
     $service=new PendingRefundCases($db);
     $write=($cmd['action']??null)!=='list';
@@ -85,25 +115,27 @@ try {
         // The signed current Apartats i rols grant and exact economic case
         // concession are authoritative. No extra UC028 role list or flag.
         if (getenv('SIF_PENDING_REFUNDS_DIRECT_INTAKE_DEV')!=='1') throw new DomainException();
+        $selected=array_key_exists('selected',$cmd)?PendingRefundRuntimeOwner::directSelection($cmd['selected']):null;
+        $extra=$selected===null?0:1;
         if ($cmd['action']==='list_direct_requests') {
-            if (count($cmd)!==2 || !is_string($cmd['after']??null)
+            if (count($cmd)!==2+$extra || !is_string($cmd['after']??null)
                 || ($cmd['after']!=='' && !\Prisma\Sif\Service\CourseReceiptOwnershipJournal::uuid($cmd['after'])))
                 throw new DomainException();
-            $result=PendingRefundRuntimeOwner::listDirectRequests($db,$identity,$cmd['after']);
+            $result=PendingRefundRuntimeOwner::listDirectRequests($db,$identity,$cmd['after'],$selected);
         } else {
             $create=$cmd['action']==='create_direct_request';
-            if (count($cmd)!==($create?4:3) || !is_string($cmd['request_id']??null) || !is_string($cmd['name']??null)
+            if (count($cmd)!==($create?4:3)+$extra || !is_string($cmd['request_id']??null) || !is_string($cmd['name']??null)
                 || trim($cmd['name'])==='' || mb_strlen($cmd['name'])>200
                 || ($create && !\Prisma\Sif\Service\CourseReceiptOwnershipJournal::sha($cmd['review_token']??null)))
                 throw new DomainException();
             if (!$create) {
-                $result=PendingRefundRuntimeOwner::previewDirectRequest($db,$identity,$cmd['request_id']);
+                $result=PendingRefundRuntimeOwner::previewDirectRequest($db,$identity,$cmd['request_id'],$selected);
             } else {
-                $result=PendingRefundRuntimeOwner::reviewDirectRequest($db,$identity,$cmd['request_id']);
+                $result=PendingRefundRuntimeOwner::reviewDirectRequest($db,$identity,$cmd['request_id'],$selected);
                 if ($result===null) {
                     $owner=PendingRefundRuntimeOwner::load($base);
                     if ($owner===null) throw new DomainException();
-                    $result=$owner->directRequest($db,$identity,$cmd['name'],$cmd['request_id'],$cmd['review_token']);
+                    $result=$owner->directRequest($db,$identity,$cmd['name'],$cmd['request_id'],$cmd['review_token'],$selected);
                 }
             }
         }

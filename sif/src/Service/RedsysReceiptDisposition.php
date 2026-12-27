@@ -72,11 +72,11 @@ final class RedsysReceiptDisposition
         $decision=$b['decision']??null;
         $payment=$b['uuid_payment']??null;$amount=$b['amount_cents']??null;
         $hash=$b['receipt_sha256']??null;$assignment=$c['assignment_sha256']??null;
-        self::need(in_array($decision,['NO_CAPTURE','ACCOUNTED_NO_REFUND_DUE','FULL_RETURN_UNALLOCATED','CUSTODY_BALANCE_UNALLOCATED','ACCOUNTED_SPECIALIST_HANDOFF','ACCOUNTED_SPECIALIST_RESERVE','CUSTODY_ASSIGN_GIFT_INVOICE','CUSTODY_ASSIGN_GIFT_REMAINDER','CUSTODY_ASSIGN_ENROLLMENT_INVOICE','CUSTODY_ASSIGN_ENROLLMENT_REMAINDER'],true)
+        self::need(in_array($decision,['NO_CAPTURE','ACCOUNTED_NO_REFUND_DUE','FULL_RETURN_UNALLOCATED','CUSTODY_BALANCE_UNALLOCATED','ACCOUNTED_SPECIALIST_HANDOFF','ACCOUNTED_SPECIALIST_RESERVE','ACCOUNTED_GIFT_EXCESS_RETURN','ACCOUNTED_GIFT_PRINCIPAL_RETURN','ACCOUNTED_GIFT_PRINCIPAL_AUTHORIZE','ACCOUNTED_GIFT_PRINCIPAL_PART_RETURN','ACCOUNTED_GIFT_RESIDUAL_AUTHORIZE','ACCOUNTED_GIFT_RESIDUAL_PART_RETURN','CUSTODY_ASSIGN_GIFT_INVOICE','CUSTODY_ASSIGN_GIFT_REMAINDER','CUSTODY_ASSIGN_ENROLLMENT_INVOICE','CUSTODY_ASSIGN_ENROLLMENT_REMAINDER'],true)
             && ($c['decision']??null)===$decision && ($c['uuid_payment']??null)===$payment
             && ($c['amount_cents']??null)===$amount&&($c['receipt_sha256']??null)===$hash
             && is_bool($c['no_refund_due']??null)
-            && (in_array($decision,['CUSTODY_BALANCE_UNALLOCATED','ACCOUNTED_SPECIALIST_HANDOFF','ACCOUNTED_SPECIALIST_RESERVE'],true)||$c['no_refund_due']===true)
+            && (in_array($decision,['CUSTODY_BALANCE_UNALLOCATED','ACCOUNTED_SPECIALIST_HANDOFF','ACCOUNTED_SPECIALIST_RESERVE','ACCOUNTED_GIFT_EXCESS_RETURN','ACCOUNTED_GIFT_PRINCIPAL_RETURN','ACCOUNTED_GIFT_PRINCIPAL_AUTHORIZE','ACCOUNTED_GIFT_PRINCIPAL_PART_RETURN','ACCOUNTED_GIFT_RESIDUAL_AUTHORIZE','ACCOUNTED_GIFT_RESIDUAL_PART_RETURN'],true)||$c['no_refund_due']===true)
             && is_int($amount)&&$amount>=0&&$amount<=999999999999);
         $result=['decision'=>$decision,'uuid_payment'=>$payment,'amount_cents'=>$amount,
             'receipt_sha256'=>$hash,'assignment_sha256'=>$assignment];
@@ -98,6 +98,69 @@ final class RedsysReceiptDisposition
                 && CourseReceiptOwnershipJournal::uuid($c['invoice_uuid']??null));
             $result+=['bank_balance_cents'=>$balance,'return_cents'=>$returned,'returns_sha256'=>$returnsHash,
                 'invoice_uuid'=>$c['invoice_uuid']];
+        }
+        elseif (in_array($decision,['ACCOUNTED_GIFT_PRINCIPAL_AUTHORIZE','ACCOUNTED_GIFT_PRINCIPAL_PART_RETURN','ACCOUNTED_GIFT_RESIDUAL_AUTHORIZE','ACCOUNTED_GIFT_RESIDUAL_PART_RETURN'],true)) {
+            self::need(CourseReceiptOwnershipJournal::uuid($payment)&&CourseReceiptOwnershipJournal::sha($hash)
+                &&CourseReceiptOwnershipJournal::sha($assignment)&&$amount>0&&$c['no_refund_due']===false);
+            $keys=['assignment_sha256','invoice_uuid','rectification_invoice_uuid','classification_event_uuid',
+                'entitlement_uuid','authorized_cents'];
+            foreach (['invoice_uuid','rectification_invoice_uuid','classification_event_uuid','entitlement_uuid'] as $k)
+                self::need(CourseReceiptOwnershipJournal::uuid($b[$k]??null));
+            $authorized=$b['authorized_cents']??null;
+            $residual=in_array($decision,['ACCOUNTED_GIFT_RESIDUAL_AUTHORIZE','ACCOUNTED_GIFT_RESIDUAL_PART_RETURN'],true);
+            self::need($b['invoice_uuid']!==$b['rectification_invoice_uuid']&&is_int($authorized)&&$authorized>0
+                &&($residual?$authorized<$amount:$authorized===$amount));
+            if($residual){
+                $keys=array_merge($keys,['redeemable_cents','preserve_original_gift_scope']);
+                self::need(($b['redeemable_cents']??null)===$amount-$authorized&&($b['preserve_original_gift_scope']??null)===true);
+            }
+            if (in_array($decision,['ACCOUNTED_GIFT_PRINCIPAL_AUTHORIZE','ACCOUNTED_GIFT_RESIDUAL_AUTHORIZE'],true)) {
+                $keys=array_merge($keys,['original_payer_confirmed','cancel_unused_entitlement']);
+                self::need(($b['original_payer_confirmed']??null)===true&&($b['cancel_unused_entitlement']??null)===!$residual
+                    &&!array_key_exists('return_provider_ref',$b)&&!array_key_exists('return_provider_ref',$c)
+                    &&!array_key_exists('return_cents',$b)&&!array_key_exists('return_cents',$c));
+            } else {
+                $keys=array_merge($keys,['authorization_sha256','previous_confirmed_cents','return_cents','return_date','return_provider_ref','original_payer_returned']);
+                $previous=$b['previous_confirmed_cents']??null;$returned=$b['return_cents']??null;
+                self::need(CourseReceiptOwnershipJournal::sha($b['authorization_sha256']??null)
+                    &&is_int($previous)&&$previous>=0&&$previous<$authorized&&is_int($returned)&&$returned>0&&$returned<=$authorized-$previous
+                    &&self::validDate($b['return_date']??null)&&is_string($b['return_provider_ref']??null)
+                    &&preg_match('/^[A-Za-z0-9._:-]{1,80}$/D',$b['return_provider_ref'])===1
+                    &&($b['original_payer_returned']??null)===true);
+            }
+            foreach($keys as $k){
+                self::need(array_key_exists($k,$b)&&array_key_exists($k,$c)&&$b[$k]===$c[$k]);
+                $result[$k]=$b[$k];
+            }
+        }
+        elseif ($decision==='ACCOUNTED_GIFT_PRINCIPAL_RETURN') {
+            self::need(CourseReceiptOwnershipJournal::uuid($payment)&&CourseReceiptOwnershipJournal::sha($hash)
+                &&CourseReceiptOwnershipJournal::sha($assignment)&&$amount>0&&$c['no_refund_due']===false);
+            foreach (['assignment_sha256','invoice_uuid','rectification_invoice_uuid','classification_event_uuid',
+                'entitlement_uuid','return_cents','return_date','return_provider_ref','original_payer_returned','cancel_unused_entitlement'] as $k)
+                self::need(array_key_exists($k,$b)&&array_key_exists($k,$c)&&$b[$k]===$c[$k]);
+            foreach (['invoice_uuid','rectification_invoice_uuid','classification_event_uuid','entitlement_uuid'] as $k)
+                self::need(CourseReceiptOwnershipJournal::uuid($b[$k]));
+            self::need($b['invoice_uuid']!==$b['rectification_invoice_uuid']&&$b['return_cents']===$amount
+                &&self::validDate($b['return_date'])&&is_string($b['return_provider_ref'])
+                &&preg_match('/^[A-Za-z0-9._:-]{1,80}$/D',$b['return_provider_ref'])===1
+                &&$b['original_payer_returned']===true&&$b['cancel_unused_entitlement']===true);
+            foreach (['invoice_uuid','rectification_invoice_uuid','classification_event_uuid','entitlement_uuid',
+                'return_cents','return_date','return_provider_ref','original_payer_returned','cancel_unused_entitlement'] as $k)
+                $result[$k]=$b[$k];
+        }
+        elseif ($decision==='ACCOUNTED_GIFT_EXCESS_RETURN') {
+            self::need(CourseReceiptOwnershipJournal::uuid($payment)&&CourseReceiptOwnershipJournal::sha($hash)
+                &&CourseReceiptOwnershipJournal::sha($assignment)&&$amount>0&&$c['no_refund_due']===false);
+            foreach (['assignment_sha256','invoice_uuid','return_cents','return_date','return_provider_ref',
+                'original_payer_returned','no_fiscal_document_required'] as $k)
+                self::need(array_key_exists($k,$b)&&array_key_exists($k,$c)&&$b[$k]===$c[$k]);
+            self::need(CourseReceiptOwnershipJournal::uuid($b['invoice_uuid'])&&is_int($b['return_cents'])
+                &&$b['return_cents']>0&&$b['return_cents']<=$amount&&self::validDate($b['return_date'])
+                &&is_string($b['return_provider_ref'])&&preg_match('/^[A-Za-z0-9._:-]{1,80}$/D',$b['return_provider_ref'])===1
+                &&$b['original_payer_returned']===true&&$b['no_fiscal_document_required']===true);
+            foreach (['invoice_uuid','return_cents','return_date','return_provider_ref','original_payer_returned','no_fiscal_document_required'] as $k)
+                $result[$k]=$b[$k];
         }
         elseif ($decision==='ACCOUNTED_SPECIALIST_RESERVE') {
             self::need(CourseReceiptOwnershipJournal::uuid($payment)&&CourseReceiptOwnershipJournal::sha($hash)
@@ -147,16 +210,11 @@ final class RedsysReceiptDisposition
 
     /** The files are published by the existing independent owners, not by
      * an HTTP upload. Missing pair is ordinary waiting; a bad pair is review. */
-    public static function published(string $order,string $fingerprint):?array
+    public static function published(string $order,string $fingerprint,string $scope='custody'):?array
     {
-        RedsysUnallocatedReceiptOwner::identity($order);
-        $dir=dirname(__DIR__,2).'/private/fac044-intake/disposition';
-        if (!file_exists($dir)&&!is_link($dir)) return null;
-        $dir=RefundRegistrationEvidenceSource::assertPrivateDirectory($dir);
-        $path=$dir.'/'.$order.'.json';
-        if (!file_exists($path)&&!is_link($path)) return null;
-        $pointer=json_decode(RefundRegistrationEvidenceSource::readPrivateFile($path,4096),true,8,JSON_THROW_ON_ERROR);
-        self::need(is_array($pointer)&&count($pointer)===1&&CourseReceiptOwnershipJournal::sha($pointer['pair_sha256']??null));
+        $ref=self::dispositionPointer($order,$scope);
+        if($ref===null)return null;
+        [$dir,$pointer]=$ref;
         $encoded=RefundRegistrationEvidenceSource::readPrivateFile($dir.'/'.$pointer['pair_sha256'].'.json',262144);
         self::need(hash_equals($pointer['pair_sha256'],hash('sha256',$encoded)));
         $pair=json_decode($encoded,true,16,JSON_THROW_ON_ERROR);
@@ -165,6 +223,27 @@ final class RedsysReceiptDisposition
         self::need(is_array($bank)&&CourseReceiptOwnershipJournal::sha($bank['bank_source_sha256']??null));
         $source=RefundRegistrationEvidenceSource::readPrivateFile($dir.'/'.$bank['bank_source_sha256'].'.source',4194304);
         return self::verify($pair,$source,$order,$fingerprint)+['pair_sha256'=>$pointer['pair_sha256']];
+    }
+
+    /** Only for recognizing an already committed pair, never authorization. */
+    public static function pointerHash(string $order,string $scope='custody'):?string
+    {
+        $ref=self::dispositionPointer($order,$scope);
+        return $ref===null?null:$ref[1]['pair_sha256'];
+    }
+
+    private static function dispositionPointer(string $order,string $scope):?array
+    {
+        RedsysUnallocatedReceiptOwner::identity($order);
+        self::need(in_array($scope,['custody','gift-principal'],true));
+        $dir=dirname(__DIR__,2).'/private/fac044-intake/'.($scope==='custody'?'disposition':'gift-principal-disposition');
+        if (!file_exists($dir)&&!is_link($dir)) return null;
+        $dir=RefundRegistrationEvidenceSource::assertPrivateDirectory($dir);
+        $path=$dir.'/'.$order.'.json';
+        if (!file_exists($path)&&!is_link($path)) return null;
+        $pointer=json_decode(RefundRegistrationEvidenceSource::readPrivateFile($path,4096),true,8,JSON_THROW_ON_ERROR);
+        self::need(is_array($pointer)&&count($pointer)===1&&CourseReceiptOwnershipJournal::sha($pointer['pair_sha256']??null));
+        return [$dir,$pointer];
     }
 
     /** Current no-capture evidence: never resolve over a recorded payment,

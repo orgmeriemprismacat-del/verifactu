@@ -45,6 +45,49 @@ final class LegacyUsocInvoicePayloadBuilder
         ];
     }
 
+    /** One real student receipt, never the entity share or the entire quote. */
+    public function buildManualStudentInstallment(array $snapshot,array $billing,array $transfer,int $before,string $actor):array
+    {
+        $snapshot['confirmed_billing']=$billing;
+        $payload=$this->buildStudentPayload($snapshot);
+        $amount=$this->positiveMoney($transfer['amount']??null,'Invalid USOC student installment');
+        $cap=$this->moneyCents($snapshot['usoc']['student_amount']);
+        if($before<0||$before+$this->moneyCents($amount)>$cap
+            ||strtoupper(trim($billing['nif']??''))!==strtoupper(trim($snapshot['inscription']['DNI']??''))
+            ||($transfer['method']??null)!=='TRANSFERENCIA'||!in_array($transfer['bank']??null,['BBVA','CAIXA'],true)
+            ||trim((string)($transfer['reference']??''))==='')
+            throw SifException::conflict('Invalid student installment or payer');
+        $key=ManualUsocStudentInstallment::issueKey((int)$snapshot['payment']['idpag'],$before,$transfer['reference']);
+        $payload['idempotency_key']=$key;
+        $payload['source_channel']='INTRANET';
+        $payload['created_by']=$actor;
+        $payload['actor_type']='HUMAN';
+        // Bank date is preserved on CHARGE. Do not invent a separate fiscal
+        // operation date from a manual declaration without its attestation owner.
+        $payload['totals']=$this->totals($amount,'0.00',$amount);
+        $payload['lines']=[$this->studentLine($snapshot['inscription'],$snapshot['course'],(int)$snapshot['inscription']['ID'],['import_base'=>$amount,'discount_amount'=>'0.00'],$amount)];
+        unset($payload['relations'][0]['factura_relacionada']);
+        $payload['relations'][0]['relation_type']='ORIGIN';
+        $payload['payment']=$transfer+['idempotency_key'=>'USOC_STUDENT_TRANSFER|'.hash('sha256',$key),'source_channel'=>'INTRANET','idpag'=>$snapshot['payment']['idpag'],'allocation_type'=>'INVOICE_PAYMENT'];
+        $payload['usoc']['student_installment_before']=$before;
+        return $payload;
+    }
+
+    public function buildCardStudentInstallment(array $snapshot):array
+    {
+        (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
+        $before=$snapshot['student_installment']['before_cents']??null;
+        if(!is_int($before))throw SifException::conflict('Missing student installment');
+        $amount=$snapshot['payment']['amount'];
+        $payload=$this->buildStudentPayload($snapshot);
+        $payload['totals']=$this->totals($amount,'0.00',$amount);
+        $payload['lines']=[$this->studentLine($snapshot['inscription'],$snapshot['course'],(int)$snapshot['inscription']['ID'],['import_base'=>$amount,'discount_amount'=>'0.00'],$amount)];
+        unset($payload['relations'][0]['factura_relacionada']);
+        $payload['relations'][0]['relation_type']='ORIGIN';
+        $payload['usoc']['student_installment_before']=$before;
+        return $payload;
+    }
+
     public function buildEntityPayload(array $snapshot, array $entityInput): array
     {
         $inscription = $this->requiredArray($snapshot, 'inscription');
@@ -520,4 +563,5 @@ final class LegacyUsocInvoicePayloadBuilder
         return null;
     }
 }
+
 

@@ -455,6 +455,13 @@ final class CourseChangeCommandService
                 'fiscal_action' => $fiscalAction,
             ];
 
+            // Existing and multi-document UC071 share the native fiscal
+            // claim mutex. No single completion may reuse another event's R/F1.
+            if (TransitionalCourseChangeMultiFiscalHandoff::installed($this->db)) {
+                TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($this->db,$originalUuid,$rectificationUuid,
+                    $replacementUuid!==''?$replacementUuid:null);
+            }
+
             $this->db->prepare(
                 'INSERT INTO course_change_fiscal_effect (
                     UUID_EVENT, CLASSIFICATION_EVENT_UUID,

@@ -462,6 +462,25 @@ final class RedsysPaymentIntentService
                 (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,(int)$sourceId);
                 Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($db,(int)$sourceId);
             }
+            if($sourceType==='CURS'&&getenv('SIF_ENV')==='development'
+                &&ManualUsocStudentInstallment::familyExists($db,(int)$sourceId,$idpag))
+                throw SifException::conflict('USOC installment owner must be reconciled before another payment channel');
+            if($sourceType==='USOC_ALUMNE'){
+                $partial=array_key_exists('student_installment',$snapshot);
+                if($partial){
+                    if(!ManualUsocStudentInstallment::cardEnabled()||$ownsTransaction)
+                        throw SifException::conflict('USOC installment requires canonical staged checkout');
+                    (new UsocIntentSnapshotValidator())->validate($snapshot,$idpag,$sourceId,$expectedAmount);
+                    $op=(new \Prisma\Sif\Repository\CommercialOperationRepository())->findByUuid($db,(string)($snapshot['operation']['uuid']??''),true);
+                    $before=$snapshot['student_installment']['before_cents'];
+                    if(!$op||$op['SOURCE_TYPE']!=='USOC_ALUMNE'||$op['SOURCE_CHANNEL']!=='REDSYS'||$op['STATUS']!=='READY_FOR_INVOICE'
+                        ||$op['UUID_INTENT']!==null||$op['UUID_FACTURA']!==null||$op['UUID_PAYMENT']!==null
+                        ||$op['SOURCE_ID']!=='ID_INSC:'.$sourceId.'|IDPAG:'.$idpag.'|FRACTION:'.$before||$op['NET_AMOUNT']!==$expectedAmount)
+                        throw SifException::conflict('USOC installment commercial staging is missing');
+                }elseif(ManualUsocStudentInstallment::familyExists($db,(int)$sourceId,$idpag)){
+                    throw SifException::conflict('USOC student installment owner already established');
+                }
+            }
             // Preserve UC090's older-enrollment review gate as well as the
             // canonical UC020b price-projection fence. Both cover replays.
             $persist = fn(): array => $this->persistFencedIntent($db,$intent,$responseContract);
@@ -1059,3 +1078,4 @@ final class RedsysPaymentIntentService
         return $terminal;
     }
 }
+

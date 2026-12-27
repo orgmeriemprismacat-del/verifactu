@@ -39,7 +39,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261226-v12-notes-recovery"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-v12-native"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -56,7 +56,7 @@ check(source.boundary.includes('cns-informacio') && source.boundary.includes('mo
     'Server replaces original information control only for the student view and strips legacy modal');
 check(source.boundary.includes("$class === 'editar-apartat'"), 'Server strips general personal-edit buttons');
 check(source.endpoint.includes("$getActions = ['page']"), 'Only the public skeleton is loaded by GET');
-check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'enrollment_campus']"), 'Personal-data searches, lists, students and notes are READ-only POST');
+check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'enrollment_campus', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview']"), 'Personal-data searches, lists, students and notes are READ-only POST');
 check(source.endpoint.includes("$write = $method === 'POST' && in_array($action, $postActions, true)"),
     'List read-only POST does not require WRITE ACL');
 check(source.endpoint.includes("in_array($action, $postReadActions, true)") &&
@@ -120,7 +120,7 @@ check(source.academicReader.includes("IntranetEnrollmentCourseNavigation::timing
     source.academicReader.includes("'NOM' => 'NOM', 'COGNOMS' => 'COGNOMS'"),
     'Course timing and distinct name/surname fields retained');
 check(source.academicReader.includes('ENT_QUOTES | ENT_SUBSTITUTE') &&
-    source.academicReader.includes('self::escape($value)') &&
+    source.academicReader.includes('self::escape($fields[$label])') &&
     source.academicReader.includes('self::escape($title)'),
     'All values rendered as escaped text');
 check(source.page.includes('id="prisma-modal-academic-enrollment"') &&
@@ -139,7 +139,7 @@ check((source.notesWriter.match(/\$stmt->rowCount\(\)!==1/g) || []).length === 2
 check(!source.endpoint.includes('afegirObservacioGeneral_resultatCerca(') &&
     !source.endpoint.includes('amagarObservacioGeneral_resultatCerca('), 'No unchecked legacy note writers from the new adapter');
 check(!source.endpoint.includes("if ($action === 'contact')") && !source.endpoint.includes('UPDATE inscripcions SET') &&
-    source.endpoint.includes("$postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'withdrawal_transfer_confirm']"),
+    source.endpoint.includes("$postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'withdrawal_transfer_confirm', 'wallet_intake_confirm']"),
     'Explicit allowlist of authorized adapter commands, not the legacy writer');
 check(source.endpoint.includes("if ($action === 'personal_fields')") &&
     source.endpoint.includes('IntranetStudentConsultationAccess::requireEditPermission($user)') &&
@@ -265,12 +265,14 @@ check((source.client.match(/noteMutationInFlight = false;/g) || []).length >= 3 
     (source.client.match(/\.always\(function \(\)/g) || []).length >= 2,
     'Observation locks released when AJAX settles');
 check((source.client.match(/if \(currentDni !== dni\) return;/g) || []).length >= 4, 'Note write completions never refresh another student');
-const invoiceClick=source.client.slice(source.client.indexOf("on('click', '#resultats-cerca .cns-factura'"),
-    source.client.indexOf("on('click', '#resultats-cerca .cns-certificat"));
+const invoiceClick=source.client.slice(source.client.indexOf("function openEnrollmentInvoices("),
+    source.client.indexOf("function economicHistoryPanel("));
 check(invoiceClick.includes("if ($('meta[name=\"prisma-uc007-invoice-entry\"]').length)") &&
-    invoiceClick.includes("window.location.assign('/alumnes/factura/#/enrollment/' + match[1])") &&
+    invoiceClick.includes("window.location.assign('/alumnes/factura/#/enrollment/' + id)") &&
     invoiceClick.includes("if ($('meta[name=\"prisma-economic-history\"]').attr('content') !== '1')") &&
     invoiceClick.includes("economicHistoryPanel(body, true).load()") &&
+    invoiceClick.includes("navigationAllowed()) openEnrollmentInvoices(id)") &&
+    source.client.includes("openEnrollmentInvoices(match[1])") &&
     source.client.includes("read(invoicesOnly?'enrollment_invoices':'economic_history',{id:id,dni:student})") &&
     source.history.includes("getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'") &&
     source.history.includes("getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1'") &&

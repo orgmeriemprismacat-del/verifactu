@@ -33,7 +33,7 @@ final class UsocEntityInvoiceLinkScope
         $headers=[];
         $uuids=[$invoice,$student];sort($uuids,SORT_STRING);
         foreach($uuids as $uuid){
-            $headers[$uuid]=InvoicePaymentLinkService::one($db,'SELECT UUID_FACTURA,TOTAL,ESTAT_FACTURA,ESTAT_COBRAMENT,TIPUS_FACTURA,TIPUS_SERIE FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
+            $headers[$uuid]=InvoicePaymentLinkService::one($db,'SELECT UUID_FACTURA,TOTAL,ESTAT_FACTURA,ESTAT_COBRAMENT,TIPUS_FACTURA,TIPUS_SERIE,IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
             if(!$headers[$uuid]||$headers[$uuid]['ESTAT_FACTURA']!=='ISSUED'||$headers[$uuid]['TIPUS_FACTURA']!=='F1'||$headers[$uuid]['TIPUS_SERIE']!=='A'
                 ||InvoicePaymentLinkService::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? FOR UPDATE',[$uuid]))throw SifException::conflict('USOC fiscal scope requires reconciliation');
         }
@@ -42,12 +42,14 @@ final class UsocEntityInvoiceLinkScope
         $frozen=$f['payload']['relations']??null;
         $line=InvoicePaymentLinkService::one($db,'SELECT ID,SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
         $total=self::cents($case['ENTITY_AMOUNT']);
+        $studentAggregate=ManualUsocStudentInstallment::isKey($headers[$student]['IDEMPOTENCY_KEY']);
+        if($studentAggregate)ManualUsocStudentInstallment::assertComplete($db,$student,$id,$idpag,$case['STUDENT_AMOUNT']);
         if(count($rels)!==1||!is_array($frozen)||count($frozen)!==1||!self::matchesRelation($rels[0],$id,$idpag)||!self::matchesRelation(array_change_key_case($frozen[0],CASE_UPPER),$id,$idpag)
             ||!$line||$line['SOURCE_TYPE']!=='INSCRIPCIO'||(int)$line['SOURCE_ID']!==$id||self::cents($line['TOTAL'])!==$total
             ||self::cents($headers[$invoice]['TOTAL'])!==$total||self::cents($f['payload']['totals']['total']??null)!==$total
             ||$headers[$student]['ESTAT_COBRAMENT']!=='PAID'
-            ||self::cents($headers[$student]['TOTAL'])!==self::cents($case['STUDENT_AMOUNT'])
-            ||self::cents((new ConfirmedInvoicePaymentBalanceReader())->totalForInvoice($db,$student))!==self::cents($case['STUDENT_AMOUNT']))
+            ||(!$studentAggregate&&(self::cents($headers[$student]['TOTAL'])!==self::cents($case['STUDENT_AMOUNT'])
+                ||self::cents((new ConfirmedInvoicePaymentBalanceReader())->totalForInvoice($db,$student))!==self::cents($case['STUDENT_AMOUNT']))))
             throw SifException::conflict('USOC payer allocation or frozen fiscal evidence differs');
         // Lock the allocation ledger, refuse refunds/compensations/unknown states.
         $paid=0;
