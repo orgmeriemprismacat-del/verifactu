@@ -522,8 +522,8 @@ final class PendingRefundRuntimeOwner
             return $result;
         };
         self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
-        $discovered=$discover($web);$families=StudentWalletFamilyEvidence::transferFamilies($discovered);
-        $lockIds=StudentWalletFamilyEvidence::transferLockIds($discovered);$history=StudentWalletFamilyEvidence::historyIds($sif,$lockIds);
+        $discovered=$discover($web);$families=StudentWalletFamilyEvidence::transferFamilies($discovered,$target);
+        $lockIds=StudentWalletFamilyEvidence::transferLockIds($discovered,$target);$history=StudentWalletFamilyEvidence::historyIds($sif,$lockIds);
         $requests=[$request];foreach($origins as $id=>$_)$requests[]=StudentWalletMultiOriginTransfer::childRequest($request,$id);
         sort($requests,SORT_STRING);$leases=[];$attempted=false;$status=null;
         try{
@@ -539,7 +539,7 @@ final class PendingRefundRuntimeOwner
                 if($action!=='recover_wallet_multi_origin')return ['ok'=>true,'status'=>$status['status'],'request_id'=>$request];
             }else{
                 $cfg=self::withdrawalOwnerConfiguration();
-                $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families);
+                $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families,true);
                 if(!$this->acquire($sif,$web,$baseline,$attempted))throw new \DomainException('FAC044 all-channel fence unavailable');
                 if($action==='draft_wallet_multi_origin'){
                     $draft=StudentWalletMultiOriginTransfer::draft($sif,$web,$request,$actor,$amounts,$target,$baseline,$cfg);
@@ -574,7 +574,7 @@ final class PendingRefundRuntimeOwner
             $result=(new TransitionalEnrollmentPaymentProjection())->recover($rs,$rw,$status['projection']['operation'],$audit,
                 function(PDO $s,PDO $w,array $manifest)use(&$attempted,&$scope,$discover,$status,$request,$actor,$origins,$target):bool{
                     if($manifest!==$status['projection'])return false;
-                    $families=StudentWalletFamilyEvidence::transferFamilies($discover($w));$expected=[];
+                    $families=StudentWalletFamilyEvidence::transferFamilies($discover($w),$target);$expected=[];
                     foreach($manifest['rows'] as $r)if(isset($r['shared_family']))$expected[$r['enrollment_id']]=$r['shared_family'];
                     ksort($families,SORT_NUMERIC);ksort($expected,SORT_NUMERIC);
                     if($families!==$expected||StudentWalletMultiOriginTransfer::status($s,$request,$actor,array_keys($origins),$target)!==$status)return false;
