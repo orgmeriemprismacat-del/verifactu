@@ -811,6 +811,8 @@
     "src/Service/InternalRectificationScopeResolver.php",
     "src/Service/InternalStudentEconomicScopeResolver.php",
     "src/Service/InvoiceBeforePaymentCommandService.php",
+    "src/Service/InvoiceBeforePaymentIssueReadiness.php",
+    "src/Service/InvoiceBeforePaymentConfirmedRecovery.php",
     "src/Service/InvoiceBeforePaymentDocumentProjectionService.php",
     "src/Service/InvoiceBeforePaymentDocumentQueueService.php",
     "src/Service/InvoiceBeforePaymentHttpInputValidator.php",

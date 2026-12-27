@@ -191,55 +191,8 @@ try {
 
 function uc004DocumentClient(): SifUc004DocumentClient
 {
-    $signedPath = trim((string) (
-        getenv('SIF_INTERNAL_UC004_DOCUMENT_SIGNED_PATH')
-        ?: '/api/factures/before-payment-document.php'
-    ));
-    $url = trim((string) (getenv('SIF_INTERNAL_UC004_DOCUMENT_API_URL') ?: ''));
-
-    if ($url === '') {
-        $sourceUrl = trim((string) (getenv('SIF_INTERNAL_UC004_URL') ?: ''));
-        $sourceSignedPath = trim((string) (
-            getenv('SIF_INTERNAL_UC004_SIGNED_PATH')
-            ?: '/api/factures/before-payment.php'
-        ));
-        $url = siblingInternalApiUrl($sourceUrl, $sourceSignedPath, $signedPath);
-    }
-
-    if ($url !== 'https://pay-dev.prisma.cat/api/factures/before-payment-document.php'
-        || $signedPath !== '/api/factures/before-payment-document.php') {
-        throw new RuntimeException('UC004 DEV document endpoint required', 503);
-    }
+    [$url, $signedPath] = SifUc004DocumentClient::resolveDevEndpoint();
     return new SifUc004DocumentClient($url, $signedPath);
-}
-
-function siblingInternalApiUrl(
-    string $sourceUrl,
-    string $sourceSignedPath,
-    string $targetSignedPath
-): string {
-    $parts = parse_url($sourceUrl);
-    if (!is_array($parts)
-        || !isset($parts['scheme'], $parts['host'])
-        || trim($targetSignedPath) === ''
-    ) {
-        throw new RuntimeException('Could not derive UC-004 document API URL');
-    }
-
-    $authority = $parts['scheme'] . '://' . $parts['host'];
-    if (isset($parts['port'])) {
-        $authority .= ':' . $parts['port'];
-    }
-
-    $sourcePath = (string) ($parts['path'] ?? '');
-    $canonicalSource = '/' . ltrim(trim($sourceSignedPath), '/');
-    if ($sourcePath === '' || $canonicalSource === '' || !str_ends_with($sourcePath, $canonicalSource)) {
-        throw new RuntimeException('Could not derive UC-004 document API URL from configured endpoint');
-    }
-
-    $prefix = substr($sourcePath, 0, -strlen($canonicalSource));
-
-    return rtrim($authority . $prefix, '/') . '/' . ltrim($targetSignedPath, '/');
 }
 
 function forwardBinaryFailure(int $status): void

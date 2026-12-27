@@ -100,6 +100,13 @@ final class FiscalMapper
         ];
     }
 
+    /** Read-only validation with the same issuer/system mapping as ALTA. */
+    public function assertQualifiedRuntimeIdentity(array $identity): void
+    {
+        $this->issuer($this->requiredArray($identity, 'issuer'));
+        $this->system($this->requiredArray($identity, 'system'));
+    }
+
     /** Validate composition with the same tax rules used for official mapping. */
     public function assertQualifiedInvoiceLines(array $lines, array $totals): void
     {

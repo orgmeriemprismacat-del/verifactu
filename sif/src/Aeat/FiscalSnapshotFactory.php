@@ -208,6 +208,12 @@ final class FiscalSnapshotFactory
         }
     }
 
+    /** Read-only preflight of the very same issuer/system identity used at freeze. */
+    public function assertRuntimeReady(): void
+    {
+        (new FiscalMapper())->assertQualifiedRuntimeIdentity($this->runtimeIdentity());
+    }
+
     private function runtimeIdentity(): array
     {
         $environment = strtoupper(trim((string) (getenv('SIF_ENV') ?: 'LOCAL')));
