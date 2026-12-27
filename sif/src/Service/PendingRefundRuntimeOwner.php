@@ -214,12 +214,15 @@ final class PendingRefundRuntimeOwner
         $web=$this->fence->openWeb(false);
         self::strict($web);
         $discovered=StudentWalletFamilyEvidence::discover($web,$id,$dni);
+        $ids=$discovered===null?[$id]:array_keys($discovered['members']);
+        $gift=($discovered['owner']??null)==='REGAL';
+        $history=$gift?$ids:StudentWalletFamilyEvidence::historyIds($sif,$ids);
         $attempted=false;
         try {
             if (!$sif->beginTransaction()||!$web->beginTransaction())
                 throw new \RuntimeException('FAC044 read transaction unavailable');
-            $ids=$discovered===null?[$id]:array_keys($discovered['members']);
-            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+            if ($gift) SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+            else StudentWalletFamilyEvidence::lockHistory($sif,$web,$ids,$history);
             if ($discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
                 throw new \DomainException('Wallet family changed');
             // No cash amounts are asserted for a gift redemption. Its
@@ -240,8 +243,12 @@ final class PendingRefundRuntimeOwner
                 throw new \DomainException('FAC044 all-channel fence unavailable');
             $cases=new PendingRefundCases($sif);
             $held=$cases->reservations($id);
-            $evidence=$families===[]?CourseTermsFundEvidence::commercialEvidence($web,$config['providers'])
-                :StudentWalletFamilyEvidence::evidence($web,$config['providers'],$discovered);
+            // Direct family reads keep their native member evidence. An
+            // incoming lot needs the same live owner check as a new transfer.
+            $evidence=count($history)>count($ids)
+                ?StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline)
+                :($families===[]?CourseTermsFundEvidence::commercialEvidence($web,$config['providers'])
+                :StudentWalletFamilyEvidence::evidence($web,$config['providers'],$discovered));
             $snapshot=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,$evidence);
             $availability=PendingRefundCases::availabilityForLots($snapshot,$held);
             if ($availability['status']!=='CALCULATED') return StudentWalletSummary::review($id);
@@ -274,10 +281,11 @@ final class PendingRefundRuntimeOwner
         foreach ($ids as $id) $discovered[$id]=StudentWalletFamilyEvidence::discover($web,$id,$dni);
         $families=StudentWalletFamilyEvidence::transferFamilies($discovered);
         $lockIds=StudentWalletFamilyEvidence::transferLockIds($discovered);
+        $history=StudentWalletFamilyEvidence::historyIds($sif,$lockIds);
         $requestLease=StudentWalletDirectTransfer::acquireRequest($sif,$request);
         try {
             if (!$sif->beginTransaction()||!$web->beginTransaction()) throw new \RuntimeException('FAC044 transaction unavailable');
-            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$lockIds);
+            StudentWalletFamilyEvidence::lockHistory($sif,$web,$lockIds,$history);
             foreach ($ids as $id)
                 if (StudentWalletFamilyEvidence::discover($web,$id,$dni)!==$discovered[$id])
                     throw new \DomainException('Wallet family changed');
