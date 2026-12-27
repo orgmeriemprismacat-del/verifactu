@@ -1093,6 +1093,30 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca > .card-body > .title {
     body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-fold {font-size:15px!important}
 }
 
+/* Gestió de diners: only the contextual modal, following the agreed V3 tiles. */
+#prisma-modal-academic-enrollment .v3-money .v12-wallet-metrics [data-wallet-card="available"] {
+    background:#dcf4ed;border-color:#c3e6dc;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-wallet-metrics [data-wallet-card="available"] strong {
+    color:#08665f;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-wallet-metrics [data-wallet-card="committed"] {
+    background:#fff2da;border-color:#ead6a9;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-wallet-metrics [data-wallet-card="committed"] strong {
+    color:#845400;
+}
+#prisma-modal-academic-enrollment .v3-money .btn-outline-primary,
+#prisma-modal-academic-enrollment .v3-money .btn-outline-secondary {
+    background:#f0f8ff;color:#486aa9;border-color:#cddced;
+}
+#prisma-modal-academic-enrollment .v3-money .btn-outline-primary:hover:not(:disabled),
+#prisma-modal-academic-enrollment .v3-money .btn-outline-secondary:hover:not(:disabled) {
+    background:#e2edfa;border-color:#486aa9;color:#486aa9;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-money-choice-grid button {
+    white-space:normal;min-height:40px;text-align:left;
+}
 /* Consulta informació · only this enrollment modal */
 #prisma-modal-academic-enrollment .modal-dialog:has(.info-enrollment-tabs){max-width:min(1120px,96vw)}
 #prisma-modal-academic-enrollment .info-enrollment-tabs button{color:#486aa9;background:#f0f8ff;min-height:44px}
