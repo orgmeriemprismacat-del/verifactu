@@ -113,3 +113,15 @@ rejects(fn()=>Prisma\Sif\Service\ManualHistoricalCreditExit::assertBalance(1000,
 rejects(fn()=>Prisma\Sif\Service\ManualHistoricalCreditExit::assertBalance(1000,0,1000,'ACTIVE'));
 echo "External native refund and credit conservation: OK\n";
 
+
+
+$native=Prisma\Sif\Service\ManualHistoricalCreditExit::class;
+$c=$g4['credit_proof'][uuid(55)]['credit'];
+$movement=array_intersect_key($credit,array_flip(['UUID_MOVEMENT','MOVEMENT_TYPE','UUID_CREDIT','UUID_FACTURA','UUID_PAYMENT']));
+$native::assertInvoiceContext(uuid(21),[$c],[$movement],$g4);
+$native::assertInvoiceContext(uuid(22),[],[],$g4);
+rejects(fn()=>$native::assertInvoiceContext(uuid(21),[$c],[], $g4));
+rejects(fn()=>$native::assertInvoiceContext(uuid(21),[$c],[$movement],null));
+rejects(fn()=>$native::assertInvoiceContext(uuid(21),[$c],[$movement,array_replace($movement,['UUID_MOVEMENT'=>uuid(99)])],$g4));
+rejects(fn()=>$native::assertInvoiceContext(uuid(21),[array_replace($c,['IMPORT_ORIGINAL'=>'11.00'])],[$movement],$g4));
+echo "Native credit historical invoice context: exact context allowed, hidden or changed credit rejected OK\n";

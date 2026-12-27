@@ -33,6 +33,9 @@ final class RefundRegistrationSharedFamily
     public static function fromParts(PDO $sif,array $parts,int $id,int $idpag):array
     {
         self::need($sif->inTransaction());
+        if(ManualUsocStudentInstallment::familyExists($sif,$id,$idpag)){
+            return self::fromStudentInstallments($sif,$parts,$id,$idpag);
+        }
         $approved=null;$count=0;
         foreach($parts as $part){
             if($part['source_enrollment_id']!==$id)continue;
@@ -65,6 +68,40 @@ final class RefundRegistrationSharedFamily
         }
         self::need($approved!==null);
         return $approved;
+    }
+
+    /** Mixed TPV/transfer or not yet fully paid student quota. Ownership
+     * is still supplied by the signed UC028 evidence, not by recipient NIF.
+     * Each approved part must name its own original charge and F1. */
+    private static function fromStudentInstallments(PDO $sif,array $parts,int $id,int $idpag):array
+    {
+        $ledger=ManualUsocStudentInstallment::refundOrigins($sif,$id,$idpag);
+        $case=(new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new \Prisma\Sif\Domain\UuidGenerator()))
+            ->findByInscriptionAndIdpag($sif,$id,$idpag,true);
+        if($case!==null){
+            self::need($ledger['paid']==='10.00'&&$case['STUDENT_AMOUNT']==='10.00'
+                &&$case['UUID_STUDENT_INVOICE']===$ledger['invoices'][0]
+                &&$case['UUID_ENTITY_INVOICE']===$ledger['entity_invoice']
+                &&$case['ENTITY_AMOUNT']===$ledger['quote']['entity_amount']);
+        }else self::need($ledger['pending']!=='0.00'&&$ledger['entity_invoice']===null);
+        self::assertStudentParts($parts,$id,$ledger);
+        return self::normalize(['owner'=>'USOC','members'=>[$id=>$ledger['edition']]],$id);
+    }
+
+    /** Pure exact membership check shared by initial capture and replay. */
+    public static function assertStudentParts(array $parts,int $id,array $ledger):void
+    {
+        $invoices=$ledger['invoices'];$payments=$ledger['payments'];$seen=[];
+        self::need(count($invoices)===count($payments)&&count($invoices)>0
+            &&count(array_unique($invoices))===count($invoices)&&count(array_unique($payments))===count($payments));
+        foreach($parts as $part){
+            if($part['source_enrollment_id']!==$id)continue;
+            $invoice=$part['uuid_factura'];$index=array_search($invoice,$invoices,true);
+            self::need($index!==false&&!isset($seen[$invoice])&&($part['uuid_credit']??null)===null
+                &&$part['origin_payment_uuids']===[$payments[$index]]);
+            $seen[$invoice]=true;
+        }
+        self::need($seen!==[]);
     }
 
     public static function web(PDO $web,int $id,int $idpag,array $family):array
@@ -131,3 +168,4 @@ final class RefundRegistrationSharedFamily
         return $ids;
     }
 }
+

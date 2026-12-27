@@ -42,3 +42,17 @@ $payload=(new \Prisma\Sif\Service\ManualRectificationPayloadBuilder())->forOrigi
 verify($payload['totals']['discount']==='25.00'&&$payload['billing']['name']==='Corrected name'
     &&$payload['lines']===$built&&!isset($payload['payment'])&&!isset($payload['uuid_operation']),'canonical full R4 payload');
 echo "Specialist recipient-only R4/S: original lines, discount, tax and non-commercial identity PASS\n";
+
+
+$diff=['mode'=>'DIFERENCIES','reason'=>'FULL_CANCELLATION','amount'=>'-150.00','reference'=>'test-full'];
+foreach(['PACK','GRUP','REGAL','USOC_ALUMNE','USOC_ENTITAT'] as $kind){
+    $correction=Original::fullDifference($invoice,array_replace($frozen,['source_type'=>$kind]),$aeat,$diff);
+    $inverse=(new \Prisma\Sif\Service\ManualRectificationPayloadBuilder())->forOriginalInvoice($invoice,$correction+['type'=>'R1'],$aeat);
+    verify(count($inverse['lines'])===2&&$inverse['totals']['total']==='-150.00'
+        &&$inverse['lines'][0]['total']==='-80.00'&&$inverse['lines'][1]['total']==='-70.00'
+        &&$inverse['lines'][0]['discount_amount']==='0.00'&&!isset($inverse['payment'])&&!isset($inverse['uuid_operation']),'specialist exact net difference '.$kind);
+}
+verify(Original::fullDifference($invoice,$frozen,$aeat,array_replace($diff,['amount'=>'-20.00']))===array_replace($diff,['amount'=>'-20.00']),'partial fiscal amount not inferred');
+reject(fn()=>Original::fullDifference($invoice,$frozen,$aeat,$diff+['fiscal'=>['total'=>'-149.99']]));
+$bad=$frozen;$bad['lines'][0]['total']='79.00';reject(fn()=>Original::fullDifference($invoice,$bad,$aeat,$diff));
+echo "Specialist full difference: net lines, original tax, no commercial/payment identity, no inferred partial split PASS\n";

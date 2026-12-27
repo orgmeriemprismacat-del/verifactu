@@ -303,9 +303,13 @@ final class ManualHistoricalReceiptFamily
             if(!$invoice||$invoice['ESTAT_FACTURA']!=='ISSUED'||$invoice['TIPUS_FACTURA']!=='F1'||$invoice['TIPUS_SERIE']!=='A'||(int)$invoice['ISSUE_ORDER']<1
                 ||!ManualLinkedSettlementReader::invoiceGraphMatches($scope,$packId,$rel,$rows,$invoice['TOTAL'])
                 ||$q($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1'.$suffix,[$f,$f],1)!==[]
-                ||$q($db,'SELECT UUID_CREDIT FROM credit_balance WHERE UUID_FACTURA_ORIGEN=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1'.$suffix,[$f,$f],1)!==[]
-                ||$q($db,'SELECT UUID_MOVEMENT FROM '.Links::fiscalSource($db).' WHERE UUID_FACTURA=? AND (UUID_PAYMENT IS NULL OR UUID_PAYMENT NOT IN ('.implode(',',array_fill(0,count($allPaymentIds),'?')).')) LIMIT 1',[$f,...$allPaymentIds],1)!==[])
+                )
                 throw SifException::conflict('Prior fiscal invoice no longer available for historical assignment');
+            $creditRows=$q($db,'SELECT * FROM credit_balance WHERE UUID_FACTURA_ORIGEN=? OR UUID_FACTURA_RECTIFICATIVA=? ORDER BY UUID_CREDIT LIMIT 501'.$suffix,[$f,$f]);
+            // CREDIT_CREATE has no UUID_PAYMENT. The proven native credit
+            // graph, not the mere existence of a credit, is the exception.
+            $foreignMoves=$q($db,'SELECT UUID_MOVEMENT,MOVEMENT_TYPE,UUID_CREDIT,UUID_FACTURA,UUID_PAYMENT FROM '.Links::fiscalSource($db).' WHERE UUID_FACTURA=? AND (UUID_PAYMENT IS NULL OR UUID_PAYMENT NOT IN ('.implode(',',array_fill(0,count($allPaymentIds),'?')).')) ORDER BY UUID_MOVEMENT LIMIT 501',[$f,...$allPaymentIds]);
+            ManualHistoricalCreditExit::assertInvoiceContext($f,$creditRows,$foreignMoves,$consumption);
             $frozen=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$f);
             $invoices[$f]=['net_cents'=>Money::cents($invoice['TOTAL']),'issue_order'=>(int)$invoice['ISSUE_ORDER'],
                 'recipient'=>\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::billingIdentity($frozen['payload']['billing'])];
@@ -437,6 +441,7 @@ final class ManualHistoricalReceiptFamily
             'web_rows'=>$webRows,'consumption_graph'=>$consumption,'intents'=>$intents,'retirements'=>$retirements,'tpv_handoff'=>$handoff];
     }
 }
+
 
 
 
