@@ -224,6 +224,18 @@ final class ManualWorkspaceSpecialistCommand
             $original=self::one($web,"SELECT ID,IDPAG,`ANY`,MES,CURS,A_PAGAR,PAGAMENT,TIPUS_DESC,VALID_DESC,USOC_PAYMENT_MODEL,ENTITAT,DATA_BAIXA,`INSC CURS` AS STATE FROM inscripcions WHERE ID=? LIMIT 2",[$id]);
             if(!$original||!self::usocOrderScope($original,$snapshot,$id,$idpag,$i['EXPECTED_AMOUNT']))return $out;
             $suffix=$locked?' FOR UPDATE':'';
+            $studentLedger=null;
+            if(isset($snapshot['student_installment'])){
+                if(!ManualUsocStudentInstallment::cardEnabled())return $out;
+                $observed=ManualUsocStudentInstallment::observe($db,$web,$id,$locked,$order);
+                $studentLedger=$observed['ledger'];$pending=$studentLedger['pending_card']??[];
+                if(($pending['uuid_intent']??null)!==$i['UUID_INTENT']
+                    ||($pending['uuid_operation']??null)!==($snapshot['operation']['uuid']??null)
+                    ||($pending['ledger_hash']??null)!==ManualUsocStudentInstallment::fingerprint($studentLedger))return $out;
+                $op=self::one($db,'SELECT UUID_OPERATION,UUID_FACTURA,UUID_PAYMENT,UUID_INTENT,NET_AMOUNT,STATUS FROM commercial_operation WHERE UUID_OPERATION=?'.$suffix,[$pending['uuid_operation']]);
+                if(!$op||$op['STATUS']!=='INTENT_CREATED'||$op['UUID_INTENT']!==$i['UUID_INTENT']||$op['UUID_FACTURA']!==null||$op['UUID_PAYMENT']!==null
+                    ||$op['NET_AMOUNT']!==$i['EXPECTED_AMOUNT'])return $out;
+            }else{
             if(self::rows($db,'SELECT ID_INSC FROM usoc_financing_case WHERE ID_INSC=? OR IDPAG=? LIMIT 1'.$suffix,[$id,$idpag])
                 ||self::rows($db,"SELECT ID FROM fact_rels WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? LIMIT 1".$suffix,[$id])
                 ||self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? LIMIT 1'.$suffix,[$idpag])
@@ -233,6 +245,7 @@ final class ManualWorkspaceSpecialistCommand
                 WHERE SOURCE_TYPE='USOC_ALUMNE' AND SOURCE_ID=? AND OPERATION_TYPE='USOC_STUDENT_INVOICE' LIMIT 2".$suffix,['ID_INSC:'.$id.'|IDPAG:'.$idpag]);
             if($op&&($op['UUID_FACTURA']!==null||$op['UUID_PAYMENT']!==null||($op['UUID_INTENT']!==null&&$op['UUID_INTENT']!==$i['UUID_INTENT'])
                 ||$op['NET_AMOUNT']!==$i['EXPECTED_AMOUNT']||!in_array($op['STATUS'],['READY_FOR_PAYMENT','INTENT_CREATED'],true)))return $out;
+            }
         }
         $n=(new \Prisma\Sif\Repository\RedsysNotificationRepository())->findByDsOrder($db,$order,$locked);
         $e=self::one($db,'SELECT DS_ORDER,PAYLOAD_HASH,IMPORT,RESPONSE_CODE,STATUS FROM redsys_signed_callback_evidence WHERE DS_ORDER=? LIMIT 2'.($locked?' FOR UPDATE':''),[$order]);
@@ -248,7 +261,7 @@ final class ManualWorkspaceSpecialistCommand
         foreach(['ds_order','reference','provider_ref'] as $key)if($repo->findByExternalReceipt($db,[$key=>$order],$locked)!==null)return $out;
         if($locked&&$kind==='REGAL')(new SignedDeniedGiftIntentRetirement())->assertPrior($db,$id,$op['UUID_OPERATION'],$i['UUID_INTENT']);
         // Never expose the frozen gift code or callback payload.
-        return array_replace($out,['execution_available'=>true,'fingerprint'=>hash('sha256',json_encode([$i['UUID_INTENT'],$op,$e,$n['ID'],hash('sha256',$i['SNAPSHOT_JSON'])],JSON_THROW_ON_ERROR)),
+        return array_replace($out,['execution_available'=>true,'fingerprint'=>hash('sha256',json_encode([$i['UUID_INTENT'],$op,$e,$n['ID'],hash('sha256',$i['SNAPSHOT_JSON']),...(!empty($studentLedger)?[$studentLedger]:[])],JSON_THROW_ON_ERROR)),
             'intent_uuid'=>$i['UUID_INTENT'],'notification_id'=>(int)$n['ID'],'signed_hash'=>$e['PAYLOAD_HASH']]);
     }
     public static function usocOrderScope(array $row,array $snapshot,int $id,int $idpag,string $amount):bool
@@ -261,8 +274,10 @@ final class ManualWorkspaceSpecialistCommand
             &&($row['USOC_PAYMENT_MODEL']??null)===UsocCheckoutModelPolicy::ENTITY_FINANCING&&strtoupper(trim($row['ENTITAT']??''))==='USOC'
             &&array_key_exists('DATA_BAIXA',$row)&&in_array($row['DATA_BAIXA'],[null,'','0000-00-00','0000-00-00 00:00:00'],true)
             &&in_array($row['STATE']??null,['0','1','M'],true)
-            &&ManualLinkedSettlementPolicy::cents((string)($row['A_PAGAR']??''))===ManualLinkedSettlementPolicy::cents($amount)
-            &&ManualLinkedSettlementPolicy::cents((string)($row['PAGAMENT']??''))===0;
+            &&ManualLinkedSettlementPolicy::cents((string)($row['A_PAGAR']??''))===ManualLinkedSettlementPolicy::cents(isset($snapshot['student_installment'])?$snapshot['usoc']['student_amount']:$amount)
+            &&ManualLinkedSettlementPolicy::cents((string)($row['PAGAMENT']??''))===($snapshot['student_installment']['before_cents']??0)
+            &&(!isset($snapshot['student_installment'])||ManualLinkedSettlementPolicy::cents($amount)>0
+                &&$snapshot['student_installment']['before_cents']+ManualLinkedSettlementPolicy::cents($amount)<=ManualLinkedSettlementPolicy::cents($snapshot['usoc']['student_amount']));
         }catch(\Throwable){return false;}
     }
     public function order(PDO $db,PDO $web,array $cfg,array $actor,string $kind,int $id,string $order):array
@@ -740,3 +755,4 @@ final class ManualWorkspaceSpecialistCommand
         return array_map(fn($x)=>$this->status($db,$cfg,$actor,$x['RESOURCE_ID']),$r);
     }
 }
+

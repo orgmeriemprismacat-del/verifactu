@@ -687,7 +687,7 @@ final class InvoiceService
         if($this->payments===null||$this->paymentValidator===null||$this->payments->findByExternalReceipt($db,$payload['payment'],true)!==null)
             throw SifException::conflict('Original student bank reference already exists');
         $payload['request_id']=$command;$payload['correlation_id']=$command;
-        $payload=(new UsocCommercialStager(new UuidGenerator()))->stageManualStudentInstallment($db,$snapshot,$payload,$before);
+        $payload=(new UsocCommercialStager(new UuidGenerator()))->stageManualStudentInstallment($db,$snapshot,$payload,$before,ManualUsocStudentInstallment::nextAttempt($current['ledger']));
         return $this->settleUsocStudentInstallment($db,$payload,$snapshot,$before,$command);
     }
 
@@ -749,7 +749,7 @@ final class InvoiceService
                     throw SifException::conflict('USOC signed receipt lacks bank date');
                 // Revalidate the actual commercial party/line under FLOW.
                 $staged=(new UsocCommercialStager(new UuidGenerator()))->stageCardStudentInstallment(
-                    $db,$snapshot,(new LegacyUsocInvoicePayloadBuilder())->buildCardStudentInstallment($snapshot),$before);
+                    $db,$snapshot,(new LegacyUsocInvoicePayloadBuilder())->buildCardStudentInstallment($snapshot),$before,ManualUsocStudentInstallment::nextAttempt($ledger));
                 if($staged['uuid_operation']!==$payload['uuid_operation']
                     ||$staged['lines'][0]['uuid_operation_line']!==$payload['lines'][0]['uuid_operation_line'])
                     throw SifException::conflict('USOC staged commercial ownership changed');
@@ -1758,5 +1758,6 @@ final class InvoiceService
         return str_contains($detail, 'uq_invoice_before_payment_source');
     }
 }
+
 
 

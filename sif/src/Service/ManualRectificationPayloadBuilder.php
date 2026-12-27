@@ -64,6 +64,13 @@ final class ManualRectificationPayloadBuilder
         }
         $tax = $hasNormalizedLines ? null
             : $this->taxData($invoice, $taxInput, $amount, $originalAeat);
+        if($hasNormalizedLines&&$mode==='SUBSTITUCIO'&&$reason==='RECIPIENT_CORRECTION'){
+            // Same fiscal total, gross and net: preserve the original line
+            // discounts rather than manufacturing a zero-discount tax base.
+            $discount=$this->toCents($totals['import_base'])-$this->toCents($totals['taxable_base']);
+            if($discount<0)throw SifException::validation('Original recipient-correction discount is inconsistent');
+            $totals['discount']=$this->fromCents($discount);
+        }
         $normalizedLines = $hasNormalizedLines
             ? (new NormalizedRectificationLinesBuilder())->build(
                 $input['fiscal_lines'], $totals, $sourceId, $input['fiscal']
@@ -781,3 +788,4 @@ final class ManualRectificationPayloadBuilder
         return $part;
     }
 }
+

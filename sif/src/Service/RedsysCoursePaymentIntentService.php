@@ -1095,9 +1095,10 @@ final class RedsysCoursePaymentIntentService
                 $recipient=\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::billingIdentity($payload['billing']);
                 if(($ledger['recipient']!==null&&$ledger['recipient']!==$recipient)
                     ||(isset($ledger['pending_card'])&&($ledger['pending_card']['recipient']!==$recipient
-                        ||$ledger['pending_card']['amount']!==$requestedCents)))
+                        ||$ledger['pending_card']['amount']!==$requestedCents))
+                    ||(isset($ledger['retired_card'])&&$ledger['retired_card']['recipient']!==$recipient))
                     throw SifException::conflict('USOC student payer or pending fraction changed');
-                $payload=$this->usocCommercialStager->stageCardStudentInstallment($sifDb,$snapshot,$payload,$paidCents);
+                $payload=$this->usocCommercialStager->stageCardStudentInstallment($sifDb,$snapshot,$payload,$paidCents,ManualUsocStudentInstallment::nextAttempt($ledger));
             }else{
                 if($studentCents!==$pendingCents||$studentCents!==$requestedCents)
                     throw SifException::conflict('USOC authorised student amount differs from pending checkout');
@@ -1486,4 +1487,5 @@ final class RedsysCoursePaymentIntentService
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+
 

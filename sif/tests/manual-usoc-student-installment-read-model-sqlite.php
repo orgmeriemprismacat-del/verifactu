@@ -6,7 +6,13 @@ use Prisma\Sif\Service\ManualUsocStudentInstallment as U;
 use Prisma\Sif\Exception\SifException;
 function check(bool $ok,string $label):void{if(!$ok)throw new RuntimeException($label);}
 function reject(callable $fn,string $label):void{try{$fn();}catch(SifException){return;}throw new RuntimeException($label);}
-$db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+// SQLite fixture has case-sensitive TEXT equality. Translate MySQL's
+// BINARY operator solely for the read-model fixture; no InnoDB lock test.
+class SqliteLedgerFixture extends PDO {
+    public function prepare(string $query,array $options=[]):PDOStatement|false
+    {return parent::prepare(str_replace('BINARY ','',$query),$options);}
+}
+$db=new SqliteLedgerFixture('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 foreach([
  'commercial_operation'=>'UUID_OPERATION TEXT, SOURCE_TYPE TEXT,SOURCE_ID TEXT,OPERATION_TYPE TEXT,SOURCE_CHANNEL TEXT,STATUS TEXT,UUID_INTENT TEXT,UUID_FACTURA TEXT,UUID_PAYMENT TEXT,IDEMPOTENCY_KEY TEXT,GROSS_AMOUNT TEXT,DISCOUNT_AMOUNT TEXT,NET_AMOUNT TEXT,CURRENCY TEXT,PRICE_SNAPSHOT_JSON TEXT',
  'factura'=>'UUID_FACTURA TEXT,IDEMPOTENCY_KEY TEXT,TOTAL TEXT,ESTAT_FACTURA TEXT,ESTAT_COBRAMENT TEXT,TIPUS_FACTURA TEXT,TIPUS_SERIE TEXT,SOURCE_CHANNEL TEXT,NUM_VISIBLE TEXT,ANY_FACT INT,DATA_EMISSIO TEXT,ESTAT_AEAT TEXT',
@@ -18,11 +24,14 @@ foreach([
  'payment_allocation'=>'UUID_PAYMENT TEXT,UUID_FACTURA TEXT,IMPORT_ASSIGNAT TEXT,TIPUS_ASSIGNACIO TEXT',
  'enrollment_fund_movement'=>'UUID_MOVEMENT TEXT,UUID_PAYMENT TEXT,MOVEMENT_TYPE TEXT,UUID_CREDIT TEXT,ID_INSC_ORIGEN INT,UUID_FACTURA TEXT,ID_FACTURA_LINIA INT,ID_INSC_DESTI INT,IMPORT TEXT,CURRENCY TEXT,UUID_OPERATION TEXT,REVERSES_UUID_MOVEMENT TEXT',
  'enrollment_fund_movement_provenance'=>'UUID_MOVEMENT TEXT,UUID_SOURCE_MOVEMENT TEXT',
- 'redsys_payment_intent'=>'UUID_INTENT TEXT,IDPAG INT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,DS_ORDER TEXT,STATUS TEXT,EXPECTED_AMOUNT TEXT,CURRENCY TEXT,TERMINAL TEXT,SNAPSHOT_JSON TEXT',
+ 'redsys_payment_intent'=>'UUID_INTENT TEXT,IDPAG INT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,DS_ORDER TEXT,STATUS TEXT,EXPECTED_AMOUNT TEXT,CURRENCY TEXT,TERMINAL TEXT,SNAPSHOT_JSON TEXT,EXPIRES_AT TEXT',
  'redsys_notifications'=>'ID INT,DS_ORDER TEXT,STATUS TEXT,SIGNATURE_VALID INT,IDPAG INT,IMPORT TEXT,TERMINAL TEXT,CURRENCY_CODE TEXT,PAYLOAD_HASH TEXT,RESPONSE_CODE TEXT,RAW_PAYLOAD_JSON TEXT',
  'redsys_signed_callback_evidence'=>'DS_ORDER TEXT,STATUS TEXT,IMPORT TEXT,PAYLOAD_HASH TEXT,RESPONSE_CODE TEXT',
  'redsys_callback_queue'=>'UUID_INTENT TEXT,STATUS TEXT,UUID_FACTURA TEXT,UUID_PAYMENT TEXT,NOTIFICATION_ID INT',
  'redsys_payment_intent_revocation'=>'UUID_INTENT TEXT',
+ 'redsys_verified_intent_retirement'=>'UUID_INTENT TEXT,DS_ORDER TEXT,UUID_OPERATION TEXT,IDPAG INT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,SNAPSHOT_SHA256 TEXT,BANK_REFERENCE TEXT,BANK_EVIDENCE_SHA256 TEXT,BANK_VERIFIED_AT TEXT,VERIFIED_BY TEXT',
+ 'payment_external_receipt_claim'=>'RECEIPT_KEY TEXT',
+ 'course_payment_fiscal_link'=>'DS_ORDER TEXT',
  'invoice_before_payment_coverage'=>'SOURCE_TYPE TEXT,SOURCE_ID INT,UUID_FACTURA TEXT,IDEMPOTENCY_KEY TEXT',
 ] as $t=>$schema)$db->exec("CREATE TABLE $t ($schema)");
 function insert(PDO $db,string $t,array $v):void{$db->prepare("INSERT INTO $t VALUES (".implode(',',array_fill(0,count($v),'?')).")")->execute($v);}
@@ -84,12 +93,66 @@ $order='1234MIXED';$source='ID_INSC:5|IDPAG:42|FRACTION:350';
 $price=['student_installment_before'=>350,'id_insc'=>5,'idpag'=>42,'net_amount'=>'6.50','approved_contract'=>$quote];
 insert($db,'commercial_operation',['op-2','USOC_ALUMNE',$source,'USOC_STUDENT_INVOICE','REDSYS','INTENT_CREATED','intent-2',null,null,
     'UC019A|USOC_STUDENT_INSTALLMENT|'.$source,'6.50','0.00','6.50','EUR',json_encode($price)]);
-insert($db,'redsys_payment_intent',['intent-2',42,'USOC_ALUMNE','5',$order,'PENDING','6.50','EUR','1',json_encode($snapshot)]);
+insert($db,'redsys_payment_intent',['intent-2',42,'USOC_ALUMNE','5',$order,'PENDING','6.50','EUR','1',json_encode($snapshot),'2026-10-01 10:00:00']);
 reject(fn()=>U::ledger($db,5,42,'10.00'),'pending card excludes manual');
 reject(fn()=>U::ledger($db,5,42,'10.00',false,false,'1234OTHER'),'another order cannot reserve');
 $pending=U::ledger($db,5,42,'10.00',false,false,$order);
 check($pending['pending_card']['amount']===650&&$pending['paid']==='3.50','reserved exact interval only');
 check(U::fingerprint($pending)===U::fingerprint($prior),'pending does not count as money');
+$oldHash=hash('sha256',json_encode($snapshot));$bankHash=str_repeat('a',64);
+$db->exec("UPDATE redsys_payment_intent SET STATUS='CANCELLED' WHERE UUID_INTENT='intent-2'");
+$db->exec("UPDATE commercial_operation SET STATUS='READY_FOR_PAYMENT',UUID_INTENT=NULL WHERE UUID_OPERATION='op-2'");
+reject(fn()=>U::ledger($db,5,42,'10.00'),'unverified cancelled attempt');
+insert($db,'redsys_verified_intent_retirement',['intent-2',$order,'op-2',42,'USOC_ALUMNE','5',$oldHash,'BANK-CLEAR',$bankHash,'2026-10-01 10:01:00','operator']);
+$released=U::ledger($db,5,42,'10.00');
+check($released['paid']==='3.50'&&$released['pending']==='6.50'&&U::nextAttempt($released)===1,'verified retired interval renews only unpaid balance');
+check(U::fingerprint($released)===U::fingerprint($prior),'retired attempt does not change bank prefix');
+insert($db,'payment_external_receipt_claim',['DS_ORDER|'.$order]);
+reject(fn()=>U::ledger($db,5,42,'10.00'),'late bank claim blocks another owner');
+$db->exec('DELETE FROM payment_external_receipt_claim');
+$db->exec("UPDATE redsys_verified_intent_retirement SET SNAPSHOT_SHA256='".str_repeat('b',64)."'");
+reject(fn()=>U::ledger($db,5,42,'10.00'),'tampered original snapshot proof');
+$db->prepare("UPDATE redsys_verified_intent_retirement SET SNAPSHOT_SHA256=?")->execute([$oldHash]);
+// Original refusal is signed and bound to the exact student order.
+$declineHash=str_repeat('c',64);
+insert($db,'redsys_notifications',[9,$order,'ERROR',1,42,'6.50','1','978',$declineHash,'0101','{}']);
+insert($db,'redsys_signed_callback_evidence',[$order,'CAPTURED','6.50',$declineHash,'0101']);
+$db->prepare("UPDATE redsys_verified_intent_retirement SET BANK_REFERENCE=?,BANK_EVIDENCE_SHA256=?,VERIFIED_BY=?")->execute(['SIGNED_REDSYS_DENIAL:'.$order,$declineHash,'REDSYS_SIGNED_DENIAL']);
+check(U::nextAttempt(U::ledger($db,5,42,'10.00'))===1,'valid signed student refusal');
+$db->exec("UPDATE redsys_notifications SET IDPAG=43");
+reject(fn()=>U::ledger($db,5,42,'10.00'),'signed refusal wrong IDPAG');
+$db->exec("UPDATE redsys_notifications SET IDPAG=42");
+// Retry with smaller amount and a new intent owner, preserving all old evidence.
+$retrySource=U::fractionSource(5,42,350,1);
+$retryPrice=array_replace($price,['net_amount'=>'2.00']);
+$retry=array_replace($snapshot,['payment'=>['idpag'=>42,'amount'=>'2.00'],'operation'=>['uuid'=>'op-retry','line_uuid'=>'line-retry']]);
+insert($db,'commercial_operation',['op-retry','USOC_ALUMNE',$retrySource,'USOC_STUDENT_INVOICE','REDSYS','INTENT_CREATED','intent-retry',null,null,
+    'UC019A|USOC_STUDENT_INSTALLMENT|'.$retrySource,'2.00','0.00','2.00','EUR',json_encode($retryPrice)]);
+insert($db,'redsys_payment_intent',['intent-retry',42,'USOC_ALUMNE','5','1234RETRY','PENDING','2.00','EUR','1',json_encode($retry),'2026-10-01 10:10:00']);
+$r=U::ledger($db,5,42,'10.00',false,false,'1234RETRY');
+check(U::nextAttempt($r)===1&&$r['pending_card']['amount']===200&&$r['paid']==='3.50','renewal owner can use different amount');
+$db->exec("UPDATE commercial_operation SET SOURCE_ID='ID_INSC:5|IDPAG:42|FRACTION:350|RETRY:2',IDEMPOTENCY_KEY='UC019A|USOC_STUDENT_INSTALLMENT|ID_INSC:5|IDPAG:42|FRACTION:350|RETRY:2' WHERE UUID_OPERATION='op-retry'");
+reject(fn()=>U::ledger($db,5,42,'10.00',false,false,'1234RETRY'),'retry cannot skip predecessor');
+$db->exec("DELETE FROM commercial_operation WHERE UUID_OPERATION='op-retry'");
+$db->exec("DELETE FROM redsys_payment_intent WHERE UUID_INTENT='intent-retry'");
+$transfer=fraction($db,3,350,'2.00');
+$db->prepare("UPDATE commercial_operation SET SOURCE_ID=?,IDEMPOTENCY_KEY=? WHERE UUID_OPERATION='op-3'")->execute([$retrySource,'UC019A|USOC_STUDENT_INSTALLMENT|'.$retrySource]);
+$afterTransfer=U::ledger($db,5,42,'10.00');
+check($afterTransfer['paid']==='5.50'&&$afterTransfer['pending']==='4.50'&&U::nextAttempt($afterTransfer)===0,'new verified transfer owner after card denial');
+$db->exec("UPDATE redsys_signed_callback_evidence SET RESPONSE_CODE='0000'");
+reject(fn()=>U::ledger($db,5,42,'10.00'),'late success blocks even after renewed transfer');
+$db->exec("DELETE FROM commercial_operation WHERE UUID_OPERATION='op-3'");
+$db->exec("DELETE FROM payment_allocation WHERE UUID_PAYMENT='payment-3'");
+$db->exec("DELETE FROM enrollment_fund_movement WHERE UUID_PAYMENT='payment-3'");
+$db->exec("DELETE FROM payment_transaction WHERE UUID_PAYMENT='payment-3'");
+foreach(['factura','factura_registres','fact_rels','factura_linia'] as $table)$db->prepare("DELETE FROM $table WHERE UUID_FACTURA=?")->execute([$transfer]);
+
+$db->exec('DELETE FROM redsys_notifications');
+$db->exec('DELETE FROM redsys_signed_callback_evidence');
+$db->exec('DELETE FROM redsys_verified_intent_retirement');
+$db->exec("UPDATE commercial_operation SET STATUS='INTENT_CREATED',UUID_INTENT='intent-2' WHERE UUID_OPERATION='op-2'");
+$db->exec("UPDATE redsys_payment_intent SET STATUS='PENDING' WHERE UUID_INTENT='intent-2'");
+
 $db->exec("DELETE FROM commercial_operation WHERE UUID_OPERATION='op-2'");
 $second=fraction($db,2,350,'6.50');
 $key=U::cardKey(42,350,$order);
@@ -110,4 +173,4 @@ reject(fn()=>U::ledger($db,5,42,'10.00'),'wrong bank amount');
 $db->exec("UPDATE redsys_signed_callback_evidence SET IMPORT='6.50'");
 $db->exec("UPDATE redsys_callback_queue SET UUID_PAYMENT='foreign'");
 reject(fn()=>U::ledger($db,5,42,'10.00'),'wrong ACK');
-echo "PASS SQLite USOC student ledger: transfers, mixed card, pending exclusivity, ACK, signed receipt, entity isolation\n";
+echo "PASS SQLite USOC student ledger: transfers, mixed card, pending exclusivity, verified expiry, signed denial, fresh retry, channel switch, ACK, entity isolation\n";
