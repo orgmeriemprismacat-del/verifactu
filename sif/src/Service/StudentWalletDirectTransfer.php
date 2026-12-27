@@ -133,9 +133,15 @@ final class StudentWalletDirectTransfer
                 &&isset($source['receipt_attributions_by_lot'][$lot]));
             $roots[$lot]=$source['receipt_attributions_by_lot'][$lot];
         }
+        $partition=[];
+        if (isset($source['fiscal_owners_by_lot'])) {
+            $owners=array_intersect_key($source['fiscal_owners_by_lot'],$parts);
+            self::need(count($owners)===count($parts));
+            ksort($owners,SORT_STRING);$partition=['fiscal_owners_by_lot'=>$owners];
+        }
         return ['schema'=>'FAC044_FREE_SCOPE_V1','request_id'=>$request,'actor_id'=>$actor,'origin'=>$origin,'destination'=>$target,
             'baseline'=>$baseline,'protected_cents'=>$source['protected_cents'],'reserved_lots'=>$held,
-            'available_cents'=>$view['available_cents'],'parts'=>$parts,'attributions'=>$roots,'terms'=>$terms];
+            'available_cents'=>$view['available_cents'],'parts'=>$parts,'attributions'=>$roots,'terms'=>$terms]+$partition;
     }
 
     private static function lockedCandidate(PDO $db,PDO $web,int $origin,int $target,array $baseline,callable $evidence):array
@@ -343,7 +349,7 @@ final class StudentWalletDirectTransfer
         // A missing destination F1 is not a failed search. Send the
         // read-only request to the native fiscal owner; after R/F1 issuance
         // the signer must refresh the exact scope with the same request UUID.
-        $fiscal=$rectified||array_sum($candidates)<$amount;
+        $fiscal=isset($scope['fiscal_owners_by_lot'])||$rectified||array_sum($candidates)<$amount;
         $invoices=[];
         foreach ($scope['attributions'] as $lot=>$root) {
             self::need(CourseReceiptOwnershipJournal::uuid($root['current_invoice_uuid']??null));
@@ -378,6 +384,7 @@ final class StudentWalletDirectTransfer
         $plan=TransitionalEnrollmentMultiInvoiceScopePlan::prepare($payload,$a['parts'],$a['destinations'],$source['receipt_attributions_by_lot']);
         PendingRefundScopedTransfer::assertDestinationCoverage($db,$plan);
         $isFiscal=($a['schema']??null)===StudentWalletFiscalHandoff::APPROVAL;
+        self::need($isFiscal||!isset($scope['fiscal_owners_by_lot']));
         self::assertSourceDocuments($db,$origin,$scope['attributions'],$a['parts'],$isFiscal);
         if(!$isFiscal)foreach($scope['attributions'] as $root) StudentWalletFiscalProducer::assertReservation($db,$root['current_invoice_uuid'],null);
         $fiscal=$isFiscal?StudentWalletFiscalHandoff::facts($db,$a,$scope):null;

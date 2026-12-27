@@ -8,6 +8,7 @@ use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository as Links;
+use Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository as LotScopes;
 use Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository;
 use Prisma\Sif\Repository\ManualLinkedSettlementReader;
 use Prisma\Sif\Repository\PaymentRepository;
@@ -123,6 +124,59 @@ final class ManualMixedHistoricalReceiptAssignment
         ksort($invoiceOwners,SORT_STRING);
         $marks=implode(',',array_fill(0,count($ids),'?'));
         $raw=$q("SELECT * FROM enrollment_fund_movement WHERE ID_INSC_DESTI IN ($marks) OR ID_INSC_ORIGEN IN ($marks) ORDER BY UUID_MOVEMENT LIMIT 501",[...$ids,...$ids]);
+        // A selected, already fully assigned mixed receipt may have an old
+        // physical CONSUMES edge with a missing slice identity. This is a
+        // metadata-only terminal, never the ordinary assignment writer.
+        if(LotScopes::installed($db)&&$q("SELECT p.ID FROM enrollment_fund_movement_provenance p
+            JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=p.UUID_SOURCE_MOVEMENT
+            WHERE m.UUID_PAYMENT=? AND p.RELATION_TYPE='CONSUMES' AND p.SOURCE_FISCAL_LINE_ID IS NULL
+            AND EXISTS (SELECT 1 FROM historical_fund_fiscal_slice s WHERE s.UUID_MOVEMENT=m.UUID_MOVEMENT) LIMIT 1",[$uuid],1)!==[]){
+            $lots=self::rows($db,"SELECT * FROM ".Links::fiscalSource($db)." WHERE ID_INSC_DESTI IN ($marks)
+                OR ID_INSC_ORIGEN IN ($marks) ORDER BY UUID_MOVEMENT,ID_FACTURA_LINIA LIMIT 501",[...$ids,...$ids]);
+            $history=ManualHistoricalConsumptionGraph::observe($db,$lots,$ids,$locked);
+            $pending=LotScopes::pendingConsumptionScopes($db,$history['graph'],$uuid,$ids);
+            if($pending!==[]){
+                $own=!$db->inTransaction();
+                if($own&&!$db->beginTransaction())throw SifException::unavailable('Mixed historical consumption observation unavailable');
+                try{
+                    $proof=RefundRegistrationMonetaryLineage::inspectExternalHistoricalCashReceipt($db,$uuid);
+                    if($proof['receipt']!==$p)throw SifException::conflict('Mixed original consumption receipt changed');
+                    $ref=trim((string)$p['REFERENCIA_BANCARIA']);
+                    $claims=$q('SELECT RECEIPT_KEY,UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_KEY IN (?,?) ORDER BY RECEIPT_KEY',
+                        ['BANK_REFERENCE|'.$ref,'BANK_REF|'.$ref],2);
+                    if($ref===''||$claims===[]||array_unique(array_column($claims,'UUID_PAYMENT'))!==[$uuid])
+                        throw SifException::conflict('Mixed original consumption receipt lacks its bank claim');
+                    $target=array_values(array_filter($history['lots'],static fn($l)=>$l['UUID_PAYMENT']===$uuid));
+                    $plan=ManualWorkspaceHistoricalReceiptCommand::plan($p['IMPORT'],$proof['allocations'],$target,false,true);
+                    if($plan['append']!==[]||$plan['before']!==$plan['after'])
+                        throw SifException::conflict('Mixed consumption must already be fully assigned');
+                    $covered=[];
+                    foreach($target as $l){
+                        $f=$l['UUID_FACTURA'];$id=(int)$l['ID_INSC_DESTI'];
+                        if(($invoiceOwners[$f]??null)!==$id)throw SifException::conflict('Mixed original consumption fiscal owner differs');
+                        $covered[$f]=true;
+                    }
+                    $frozen=[];
+                    foreach(array_keys($covered) as $f){
+                        $doc=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$f);
+                        $frozen[$f]=$doc['record']['hash'];
+                        if(!CourseReceiptOwnershipJournal::sha($frozen[$f]))throw SifException::conflict('Mixed original fiscal snapshot missing');
+                    }
+                    // Verify current WEB totals against the real closed graph;
+                    // a pending credit or unexplained consumption is not a debit permit.
+                    $originalPaid=ManualHistoricalConsumptionGraph::originalPaid($history['graph'],$paid);
+                    $scope=['kind'=>'MIXED_ORDINARY','member_ids'=>$ids,'idpags'=>array_keys($idpags),'editions'=>$editions,'purchases'=>array_values($scopes),
+                        'net'=>ManualLinkedSettlementPolicy::money(array_sum(array_map(static fn($s)=>ManualLinkedSettlementPolicy::cents($s['net']),$scopes))),
+                        'paid'=>ManualLinkedSettlementPolicy::money(array_sum(array_map([ManualLinkedSettlementPolicy::class,'cents'],$paid)))];
+                    $hash=new PayloadIdempotencyValidator();
+                    $fingerprint=$hash->calculateHash([$scope,$webRows,$raw,$history,$proof,$claims,$frozen,$originalPaid,$plan,$pending]);
+                    return ['scope'=>$scope,'uuid_payment'=>$uuid,'payment_hash'=>$p['PAYLOAD_HASH'],'amount'=>$p['IMPORT'],
+                        'plan'=>$plan,'bindings'=>[],'fingerprint'=>$fingerprint,'web_paid'=>$webRows,
+                        'consumption_graph_sha256'=>$hash->calculateHash($history['graph']),'tpv_handoff'=>null,
+                        'consumption_scopes'=>$pending,'scope_only'=>true];
+                }finally{if($own&&$db->inTransaction()&&!$db->rollBack())throw SifException::unavailable('Mixed historical consumption observation not closed');}
+            }
+        }
         $payments=[];$all=[];$allocation=[];$rawByUuid=[];$cardReceipts=[];
         foreach($raw as $lot){
             $u=$lot['UUID_MOVEMENT'];$pay=$lot['UUID_PAYMENT'];$id=(int)$lot['ID_INSC_DESTI'];

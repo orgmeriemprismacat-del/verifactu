@@ -72,6 +72,7 @@ final class StudentWalletFiscalProducer
     {
         $p=self::plan($a);$orig=[];$slots=[];
         StudentWalletFiscalHandoff::assertFamilyScope($a,$scope);
+        StudentWalletFiscalHandoff::assertOwnerPartition($a,$scope);
         self::need($a['parts']===$scope['parts']&&$scope['reserved_lots']===[]);
         foreach($a['parts'] as $lot=>$n){
             $root=$scope['attributions'][$lot]??[];$o=$root['current_invoice_uuid']??null;

@@ -34,6 +34,15 @@ $shared=$scope;
 $shared['baseline'][42]['shared_family']=['owner'=>'PACK','members'=>[42=>'2026:12:AAA',44=>'2026:12:BBB']];
 $shared['baseline'][43]['shared_family']=['owner'=>'GRUP','members'=>[43=>'2027:01:CCC',45=>'2027:01:DDD']];
 ck(Producer::partition($a,$shared)===$p);
+$mult=$scope;$mult['fiscal_owners_by_lot']=[$l1=>str_repeat('a',64),$l2=>str_repeat('b',64)];
+ck(Producer::partition($a,$mult)===$p);
+reject(fn()=>Producer::partition($a,array_replace_recursive($mult,['attributions'=>[$l2=>['current_invoice_uuid'=>$o1,'uuid_factura'=>$o1]]])));
+reject(fn()=>Producer::partition(array_replace($a,['destinations'=>[$l1=>$s1,$l2=>$s1]]),$mult));
+reject(fn()=>Producer::partition($a,array_replace($mult,['fiscal_owners_by_lot'=>[$l1=>str_repeat('a',64)]])));
+$usoc=$scope;$usoc['baseline'][43]['shared_family']=['owner'=>'USOC','members'=>[43=>'2027:01:CCC']];
+Handoff::assertFamilyScope(array_replace($a,['schema'=>Handoff::APPROVAL]),$usoc);ck(true);
+reject(fn()=>Producer::partition($a,$usoc));
+
 $bad=$shared;$bad['baseline'][42]['shared_family']['owner']='USOC';$bad['baseline'][42]['shared_family']['members']=[42=>'2026:12:AAA'];
 reject(fn()=>Producer::partition($a,$bad));
 $bad=$shared;$bad['baseline'][42]['shared_family']['members'][43]='2027:01:CCC';
@@ -77,6 +86,14 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  Handoff::memberDocument($db,$o1,42,$shared['baseline'][42]);ck(true);
  Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[]);ck(true);
  $put($f1,43,22,3);
+ $db->exec('CREATE TABLE usoc_financing_case(ID_INSC INTEGER,IDPAG INTEGER,UUID_STUDENT_INVOICE TEXT,UUID_ENTITY_INVOICE TEXT,STUDENT_AMOUNT TEXT)');
+ $db->prepare("INSERT INTO usoc_financing_case VALUES (43,22,?,?,'10.00')")->execute([$f1,$f2]);
+ Handoff::assertDestinationSet($db,43,$usoc['baseline'][43],[$f1]);ck(true);
+ reject(fn()=>Handoff::assertDestinationSet($db,43,$usoc['baseline'][43],[$f2]));
+ $db->exec("UPDATE usoc_financing_case SET STUDENT_AMOUNT='9.99'");
+ reject(fn()=>Handoff::assertDestinationSet($db,43,$usoc['baseline'][43],[$f1]));
+ $db->exec("UPDATE usoc_financing_case SET STUDENT_AMOUNT='10.00'");
+
  Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[$f1]);ck(true);
  reject(fn()=>Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[]));
  $db->prepare("INSERT INTO factura_linia VALUES (4,?,'INSCRIPCIO','44','5.00')")->execute([$o1]);

@@ -313,7 +313,7 @@ final class ManualHistoricalReceiptFamily
         return ['roots'=>$roots,'documents'=>$documents];
     }
 
-    public static function read(PDO $db,PDO $web,int $anchor,array $collection,?array $lockedIds=null,bool $ackOnly=false):array
+    public static function read(PDO $db,PDO $web,int $anchor,array $collection,?array $lockedIds=null,bool $ackOnly=false,bool $scopeReconciliation=false):array
     {
         $collection=Money::request($collection);$locked=$lockedIds!==null;$suffix=$locked?' FOR UPDATE':'';
         if($collection['mode']!=='EXISTING'||$db->inTransaction()!==$locked)
@@ -327,6 +327,11 @@ final class ManualHistoricalReceiptFamily
             if(!is_array($r)||($r['method']??null)!=='REDSYS'||($r['attribution_state']??null)!=='RECONCILED_ORIGINAL_LOTS'
                 ||($obs['plan']['action']??null)!=='ALREADY_INVOICED'||($r['unreconciled']??null)!=='0.00')
                 throw SifException::conflict('Original TPV fiscal and economic coverage is incomplete');
+        }elseif($scopeReconciliation&&is_array($r)&&($r['method']??null)==='TRANSFERENCIA'
+            &&($r['attribution_state']??null)==='RECONCILED_ORIGINAL_LOTS'
+            &&($obs['plan']['action']??null)==='ALREADY_INVOICED'&&($r['unreconciled']??null)==='0.00'){
+            // Scope-only recovery: the owner must still prove an existing
+            // closed graph and exact original allocation below.
         }elseif(!is_array($r)||!in_array($r['attribution_state'],['LOT_ASSIGNMENT_REVIEW','UNLINKED_ORIGINAL_LOTS'],true)
             ||!in_array($obs['plan']['action'],['EXISTING_UNALLOCATED_REVIEW','EXISTING_PARTIAL_REVIEW'],true))
             throw SifException::conflict('No missing original fiscal assignment');
