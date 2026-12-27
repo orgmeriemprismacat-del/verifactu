@@ -5532,3 +5532,8 @@ Meriem demana completar propietaris comercials i rebuts/devolucions V7. [Decisi�
 ### 27/12/2026 · DEC-CUR010-PAY-HMAC-2026-12-27-01
 
 **ACORDADA expressament per Meriem:** naturalitzar el coordinador CUR010 a PAY amb HMAC i propietaris acadèmics/econòmics existents; sense arrel privada entre vhosts, comptes dedicats, duplicació de credencials, flags ni simulacions. [Decisió, desplegament i evidència](./DEC-CUR010-PAY-HMAC-2026-12-27-01.md). Contractes locals PASS; verificació física NV, NO GO.
+
+
+## 2026-12-27 · DEC-INTRA-CONSULTA-ALUMNE-V12-RECUPERACIO-LECTURES-2026-12-27-01
+
+**ACORDADA expressament per Meriem:** corregir la pantalla principal (AL-001/AL-002). Recuperació de lectures, verificació de llistat i criteri WEB literal de documents/visibilitat; estils V12, sense canvis a escriptors ni flags. [Decisió](./DEC-INTRA-CONSULTA-ALUMNE-V12-RECUPERACIO-LECTURES-2026-12-27-01.md).

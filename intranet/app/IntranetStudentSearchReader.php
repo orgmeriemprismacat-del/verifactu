@@ -53,6 +53,27 @@ final class IntranetStudentSearchReader
         return self::values($web,self::predicate($field),'%'.$value.'%');
     }
 
+    /**
+     * The selected-document route has a bounded, literal identity contract.
+     * A malformed historical reference must not invalidate an otherwise
+     * usable batch or be normalized into somebody else's document. Count it
+     * separately, without returning the rejected identity to the browser.
+     */
+    public static function selectableMatches(array $ids): array
+    {
+        $valid=[];$invalid=[];
+        foreach ($ids as $dni) {
+            if (!is_string($dni)) throw new RuntimeException('Resultat de cerca incoherent',503);
+            $key='dni:'.$dni;
+            if ($dni!==trim($dni) || preg_match('~^[a-z0-9./ -]{1,32}$~iD',$dni)!==1) {
+                $invalid[$key]=true;
+            } else {
+                $valid[$key]=$dni;
+            }
+        }
+        return ['ids'=>array_values($valid),'unselectable_identity_count'=>count($invalid)];
+    }
+
     /** Catalog errors are not an empty catalog. Disable ONLY the affected
      * selector; the ordinary search still performs its own authorized read. */
     public static function catalog(): array
