@@ -291,9 +291,11 @@ try {
         JsonResponse::send((new ManualWorkspaceIndependentIssueService())->checkBankReference($sif,$config,$actor,$payload),200);
         return;
     }
-    // The legacy INTRA connection has read privileges only. Neither it nor
-    // this HTTP route may write the entity record.
-    $intra=ConnectionFactory::makeLegacyIntranet($config);
+    // Entity-dependent actions still need the authorized DEV source.
+    // Recovery and delivery use the immutable SIF record; an unavailable
+    // INTRA entity reader must not prevent reconciling an uncertain issue.
+    $intra=ManualWorkspaceIndependentIssueService::requiresEntityConnection($payload)
+        ? ConnectionFactory::makeLegacyIntranet($config) : null;
     $result=(new ManualWorkspaceIndependentIssueService())
         ->handle($sif,$intra,$config,$actor,$payload);
     JsonResponse::send($result,200);
