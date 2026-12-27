@@ -1,3 +1,7 @@
+## 2026-12-27 · DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01
+
+**ACORDADA per Meriem:** preparar recuperació històrica TPV sense duplicats ni noves factures, mode transitori. Importador CLI DEV amb owner canònic, previsualització i confirmació hash, límit 1.519 candidats / 130.148,52 EUR; 339 casos fora. [Decisió](./DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01.md). Proves pures locals PASS, MySQL/hosting i execució NV; cap flag activat.
+
 ## 2026-12-27 · DEC-UC006-FAC044-COMPTE-COMPARTIT-2026-12-27-01
 
 **ACORDADA per Meriem:** compte compartit central DEV per a UC006 i FAC044, inclòs WEB/Moodle i PAY natiu sota els propietaris autoritzats, sense ampliar l'excepció a PRE/PROD ni altres rutes. SUPERADA PARCIALMENT la separació de comptes anterior d'aquests propietaris; cobertura, ACL, gates, evidència i locks intactes. CUR010: retirar nota recomptes i diagnòstic de configuració desament. [Decisió](./DEC-UC006-FAC044-COMPTE-COMPARTIT-2026-12-27-01.md). Proves locals, hosting NV, cap flag ni simulació.
