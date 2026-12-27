@@ -23,7 +23,7 @@ $db->exec('CREATE TABLE enrollment_fund_movement (
 $db->exec('CREATE TABLE enrollment_fund_movement_provenance (
  ID INTEGER PRIMARY KEY, ORDRE INTEGER, UUID_MOVEMENT TEXT, UUID_SOURCE_MOVEMENT TEXT, RELATION_TYPE TEXT, IMPORT TEXT)');
 $db->exec('CREATE TABLE payment_transaction (ID INTEGER PRIMARY KEY,UUID_PAYMENT TEXT,TIPUS_MOVIMENT TEXT,ESTAT TEXT,
- METODE TEXT,IMPORT TEXT,PROVIDER_REF TEXT,IDEMPOTENCY_KEY TEXT,PAYLOAD_HASH TEXT)');
+ METODE TEXT,IMPORT TEXT,PROVIDER_REF TEXT,IDEMPOTENCY_KEY TEXT,PAYLOAD_HASH TEXT,IDPAG INTEGER)');
 $db->exec('CREATE TABLE payment_allocation (ID INTEGER PRIMARY KEY,UUID_PAYMENT TEXT,UUID_FACTURA TEXT,IMPORT_ASSIGNAT TEXT,TIPUS_ASSIGNACIO TEXT)');
 $db->exec('CREATE TABLE factura (UUID_FACTURA TEXT,NUM_VISIBLE TEXT,TOTAL TEXT,ESTAT_FACTURA TEXT,DATA_EMISSIO TEXT,TIPUS_FACTURA TEXT)');
 $db->exec('CREATE TABLE factura_linia (ID INTEGER PRIMARY KEY,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT)');
@@ -98,3 +98,120 @@ $db->exec("UPDATE enrollment_fund_movement SET SOURCE_UUID_FACTURA='".uuid(21)."
 $db->exec("UPDATE enrollment_fund_movement_provenance SET IMPORT='31.00' WHERE ID=3");
 rejects($incoming);
 echo "Foreign charge and compensation roots remain contextual; rejects incomplete receipt, unscoped and overdrawn transfers: OK\n";
+
+// Foreign charge with no ledger fiscal pointer, but existing exact fiscal
+// allocation and immutable issuance/member relation. The same receipt has
+// another purchase. Neither physical root may become a local receipt.
+$db->exec('CREATE TABLE factura_registres (UUID_FACTURA TEXT,TIPUS_REGISTRE TEXT)');
+$db->exec('CREATE TABLE fact_rels (UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,RELATION_TYPE TEXT)');
+foreach([[24,104,204],[25,105,205],[26,106,206],[27,104,207]] as [$f,$id,$line]){
+    $put('factura',['UUID_FACTURA'=>uuid($f),'NUM_VISIBLE'=>(string)$f,'TOTAL'=>'50.00','ESTAT_FACTURA'=>'ISSUED','DATA_EMISSIO'=>'2026-01-01','TIPUS_FACTURA'=>'F1']);
+    $put('factura_linia',['ID'=>$line,'UUID_FACTURA'=>uuid($f),'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>(string)$id]);
+    $put('factura_registres',['UUID_FACTURA'=>uuid($f),'TIPUS_REGISTRE'=>'ALTA']);
+    $put('fact_rels',['UUID_FACTURA'=>uuid($f),'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>(string)$id,'RELATION_TYPE'=>'ORIGIN']);
+}
+$unbound=array_replace(movement(10,10,'EXTERNAL_ALLOCATION',null,104,'20.00'),['UUID_PAYMENT'=>uuid(13)]);
+$other=array_replace(movement(11,11,'EXTERNAL_ALLOCATION',null,106,'30.00'),['UUID_PAYMENT'=>uuid(13),'UUID_FACTURA'=>uuid(26),'ID_FACTURA_LINIA'=>206]);
+$move=array_replace(movement(12,12,'INTERNAL_TRANSFER',104,105,'15.00'),['SOURCE_UUID_FACTURA'=>uuid(24),'DESTINATION_UUID_FACTURA'=>uuid(25)]);
+foreach([$unbound,$other,$move] as $m)$put('enrollment_fund_movement',$m);
+$put('enrollment_fund_movement_provenance',['ID'=>10,'ORDRE'=>1]+edge(12,10,'15.00'));
+$put('payment_transaction',['ID'=>3,'UUID_PAYMENT'=>uuid(13),'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','METODE'=>'TRANSFERENCIA','IMPORT'=>'50.00','PROVIDER_REF'=>'bank-2','IDEMPOTENCY_KEY'=>'c2','PAYLOAD_HASH'=>str_repeat('c',64)]);
+foreach([[3,24,'20.00'],[4,26,'30.00']] as [$i,$f,$n])$put('payment_allocation',['ID'=>$i,'UUID_PAYMENT'=>uuid(13),'UUID_FACTURA'=>uuid($f),'IMPORT_ASSIGNAT'=>$n,'TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']);
+$unlinked=static fn()=>\Prisma\Sif\Service\ManualHistoricalConsumptionGraph::observe($db,
+    $db->query('SELECT * FROM enrollment_fund_movement WHERE ID_INSC_DESTI=105 OR ID_INSC_ORIGEN=105')->fetchAll(PDO::FETCH_ASSOC),[105],false);
+$before=$db->query('SELECT * FROM enrollment_fund_movement ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
+$ev=$unlinked();
+assertSameValue($ev['lots'],[]);
+assertSameValue(array_keys($ev['graph']['external_roots']),[uuid(10)]);
+assertSameValue($ev['graph']['external_roots'][uuid(10)]['UUID_FACTURA'],uuid(24));
+assertSameValue(count($ev['graph']['external_cash_receipts'][uuid(13)]['physical_movements']),2);
+assertSameValue(\Prisma\Sif\Service\ManualHistoricalConsumptionGraph::originalPaid($ev['graph'],[105=>'15.00']),[105=>'0.00']);
+assertSameValue($db->query('SELECT * FROM enrollment_fund_movement ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC),$before);
+$db->exec("UPDATE fact_rels SET RELATION_TYPE='OTHER' WHERE UUID_FACTURA='".uuid(24)."'");
+rejects($unlinked);
+$db->exec("UPDATE fact_rels SET RELATION_TYPE='ORIGIN' WHERE UUID_FACTURA='".uuid(24)."'");
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='19.99' WHERE ID=3");
+rejects($unlinked);
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='20.00' WHERE ID=3");
+$put('factura_linia',['ID'=>208,'UUID_FACTURA'=>uuid(24),'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'104']);
+rejects($unlinked);$db->exec('DELETE FROM factura_linia WHERE ID=208');
+$db->exec("UPDATE enrollment_fund_movement_provenance SET IMPORT='20.01' WHERE ID=10");
+rejects($unlinked);$db->exec("UPDATE enrollment_fund_movement_provenance SET IMPORT='15.00' WHERE ID=10");
+// Later append-only single binding: it takes precedence over derivation.
+$db->exec('CREATE TABLE historical_fund_fiscal_link (UUID_MOVEMENT TEXT,UUID_FACTURA TEXT,ID_FACTURA_LINIA INTEGER)');
+$put('historical_fund_fiscal_link',['UUID_MOVEMENT'=>uuid(10),'UUID_FACTURA'=>uuid(24),'ID_FACTURA_LINIA'=>204]);
+$db->exec("CREATE VIEW enrollment_fund_movement_fiscal AS SELECT m.ID,m.UUID_MOVEMENT,m.MOVEMENT_TYPE,m.ID_INSC_ORIGEN,m.ID_INSC_DESTI,
+    m.IMPORT,m.CURRENCY,m.UUID_PAYMENT,m.UUID_CREDIT,COALESCE(m.UUID_FACTURA,l.UUID_FACTURA) AS UUID_FACTURA,
+    COALESCE(m.ID_FACTURA_LINIA,l.ID_FACTURA_LINIA) AS ID_FACTURA_LINIA,m.SOURCE_UUID_FACTURA,m.DESTINATION_UUID_FACTURA,m.REVERSES_UUID_MOVEMENT
+    FROM enrollment_fund_movement m LEFT JOIN historical_fund_fiscal_link l ON l.UUID_MOVEMENT=m.UUID_MOVEMENT");
+foreach(['historical_fund_fiscal_link','enrollment_fund_movement_fiscal'] as $name)$put('information_schema.TABLES',['TABLE_SCHEMA'=>'fixture','TABLE_NAME'=>$name]);
+$ev=$unlinked();
+assertSameValue($ev['graph']['external_cash_receipts'][uuid(13)]['fiscal_bindings'][uuid(10)][0]['UUID_FACTURA'],uuid(24));
+$db->exec('UPDATE historical_fund_fiscal_link SET ID_FACTURA_LINIA=206');rejects($unlinked);
+$db->exec('UPDATE historical_fund_fiscal_link SET ID_FACTURA_LINIA=204');
+echo "External unlinked CASH: exact pre-existing fiscal allocation, mixed bank receipt and immutable single link; no writes: OK\n";
+$db->exec('DELETE FROM historical_fund_fiscal_link');
+$db->exec('CREATE TABLE historical_fund_fiscal_slice (UUID_MOVEMENT TEXT,UUID_FACTURA TEXT,ID_FACTURA_LINIA INTEGER,IMPORT TEXT,UUID_LOT TEXT)');
+$db->exec('CREATE VIEW historical_fund_fiscal_binding AS SELECT UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,IMPORT FROM historical_fund_fiscal_slice');
+$db->exec("CREATE VIEW enrollment_fund_movement_fiscal_attribution AS
+    SELECT m.*,NULL AS ORIGINAL_AMOUNT,NULL AS FISCAL_SLICE_ID FROM enrollment_fund_movement_fiscal m
+        WHERE NOT EXISTS (SELECT 1 FROM historical_fund_fiscal_slice s WHERE s.UUID_MOVEMENT=m.UUID_MOVEMENT)
+    UNION ALL SELECT m.ID,m.UUID_MOVEMENT,m.MOVEMENT_TYPE,m.ID_INSC_ORIGEN,m.ID_INSC_DESTI,
+        s.IMPORT,m.CURRENCY,m.UUID_PAYMENT,m.UUID_CREDIT,s.UUID_FACTURA,s.ID_FACTURA_LINIA,
+        m.SOURCE_UUID_FACTURA,m.DESTINATION_UUID_FACTURA,m.REVERSES_UUID_MOVEMENT,
+        m.IMPORT,m.UUID_MOVEMENT||':'||s.ID_FACTURA_LINIA
+        FROM enrollment_fund_movement m JOIN historical_fund_fiscal_slice s ON s.UUID_MOVEMENT=m.UUID_MOVEMENT");
+$db->exec("CREATE VIEW enrollment_fund_movement_logical_lot AS
+    SELECT a.ID,COALESCE(s.UUID_LOT,a.UUID_MOVEMENT) AS UUID_MOVEMENT,a.MOVEMENT_TYPE,a.ID_INSC_ORIGEN,a.ID_INSC_DESTI,
+        a.IMPORT,a.CURRENCY,a.UUID_PAYMENT,a.UUID_CREDIT,a.UUID_FACTURA,a.ID_FACTURA_LINIA,
+        a.SOURCE_UUID_FACTURA,a.DESTINATION_UUID_FACTURA,a.REVERSES_UUID_MOVEMENT,
+        a.UUID_MOVEMENT AS ORIGINAL_UUID_MOVEMENT,s.ID_FACTURA_LINIA AS SOURCE_FISCAL_LINE_ID
+        FROM enrollment_fund_movement_fiscal_attribution a LEFT JOIN historical_fund_fiscal_slice s
+        ON a.UUID_MOVEMENT=s.UUID_MOVEMENT AND a.ID_FACTURA_LINIA=s.ID_FACTURA_LINIA");
+$db->exec('ALTER TABLE enrollment_fund_movement_provenance ADD SOURCE_FISCAL_LINE_ID INTEGER');
+$db->exec("CREATE VIEW enrollment_fund_provenance_logical_lot AS SELECT p.ID,p.ORDRE,p.UUID_MOVEMENT,
+    COALESCE(s.UUID_LOT,p.UUID_SOURCE_MOVEMENT) AS UUID_SOURCE_MOVEMENT,p.RELATION_TYPE,p.IMPORT,p.SOURCE_FISCAL_LINE_ID,
+    p.UUID_SOURCE_MOVEMENT AS ORIGINAL_UUID_SOURCE_MOVEMENT FROM enrollment_fund_movement_provenance p
+    LEFT JOIN historical_fund_fiscal_slice s ON s.UUID_MOVEMENT=p.UUID_SOURCE_MOVEMENT AND s.ID_FACTURA_LINIA=p.SOURCE_FISCAL_LINE_ID");
+foreach(['historical_fund_fiscal_slice','historical_fund_fiscal_binding','enrollment_fund_movement_fiscal_attribution'] as $name)$put('information_schema.TABLES',['TABLE_SCHEMA'=>'fixture','TABLE_NAME'=>$name]);
+foreach(['enrollment_fund_movement_logical_lot','enrollment_fund_provenance_logical_lot'] as $name)$put('information_schema.VIEWS',['TABLE_SCHEMA'=>'fixture','TABLE_NAME'=>$name]);
+$split1=\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::lotUuid(uuid(10),204);
+$split2=\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::lotUuid(uuid(10),207);
+foreach([[24,204,'15.00',$split1],[27,207,'5.00',$split2]] as [$f,$line,$n,$logical])$put('historical_fund_fiscal_slice',[
+    'UUID_MOVEMENT'=>uuid(10),'UUID_FACTURA'=>uuid($f),'ID_FACTURA_LINIA'=>$line,'IMPORT'=>$n,'UUID_LOT'=>$logical]);
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='15.00' WHERE ID=3");
+$put('payment_allocation',['ID'=>5,'UUID_PAYMENT'=>uuid(13),'UUID_FACTURA'=>uuid(27),'IMPORT_ASSIGNAT'=>'5.00','TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']);
+rejects($unlinked); // physical provenance without exact source line
+$db->exec('UPDATE enrollment_fund_movement_provenance SET SOURCE_FISCAL_LINE_ID=204 WHERE ID=10');
+$ev=$unlinked();
+assertSameValue($ev['graph']['external_roots'][$split2]['IMPORT'],'5.00');
+assertSameValue($ev['graph']['edges'][0]['UUID_SOURCE_MOVEMENT'],$split1);
+assertSameValue(\Prisma\Sif\Service\ManualHistoricalConsumptionGraph::originalPaid($ev['graph'],[105=>'15.00']),[105=>'0.00']);
+$db->exec('UPDATE enrollment_fund_movement_provenance SET SOURCE_FISCAL_LINE_ID=207 WHERE ID=10');rejects($unlinked);
+$db->exec('UPDATE enrollment_fund_movement_provenance SET SOURCE_FISCAL_LINE_ID=204 WHERE ID=10');
+$db->exec("UPDATE historical_fund_fiscal_slice SET IMPORT='4.99' WHERE ID_FACTURA_LINIA=207");rejects($unlinked);
+echo "Foreign split fiscal attribution: exact physical source line and complete receipt conservation: OK\n";
+$db->exec("UPDATE historical_fund_fiscal_slice SET IMPORT='5.00' WHERE ID_FACTURA_LINIA=207");
+$db->beginTransaction();
+try{
+    $cash=\Prisma\Sif\Service\RefundRegistrationMonetaryLineage::inspectExternalHistoricalCashReceipt($db,uuid(13));
+    $partition=\Prisma\Sif\Service\RefundRegistrationMonetaryLineage::partitionHistoricalCashReceipt($cash,[$other],[106],[uuid(26)]);
+    assertSameValue($partition['local_cents'],3000);
+    assertSameValue($partition['receipt']['IMPORT'],'50.00');
+    assertSameValue(array_column($partition['local_allocations'],'UUID_FACTURA'),[uuid(26)]);
+    $localAlloc=array_map(static fn($a)=>['UUID_PAYMENT'=>$a['UUID_PAYMENT'],'UUID_FACTURA'=>$a['UUID_FACTURA'],
+        'IMPORT_ASSIGNAT'=>$a['IMPORT_ASSIGNAT'],'TIPUS_ASSIGNACIO'=>$a['TIPUS_ASSIGNACIO']],$partition['local_allocations']);
+    $lines=[206=>['uuid_factura'=>uuid(26),'id_insc'=>106,'net_cents'=>5000]];
+    $invoices=[uuid(26)=>['net_cents'=>5000,'issue_order'=>1]];
+    $family=\Prisma\Sif\Service\ManualHistoricalReceiptFamily::reconcile([uuid(13)=>$partition['receipt']],[$other],
+        [uuid(13)=>$localAlloc],[106=>'30.00'],$lines,$invoices,[uuid(13)=>$partition]);
+    assertSameValue($family['allocated'][uuid(13)][uuid(26)],3000);
+    rejects(fn()=>\Prisma\Sif\Service\ManualHistoricalReceiptFamily::route(uuid(13),$family,$lines));
+    rejects(fn()=>\Prisma\Sif\Service\ManualHistoricalReceiptFamily::reconcile([uuid(13)=>$partition['receipt']],[$other],
+        [],[106=>'30.00'],$lines,$invoices,[uuid(13)=>$partition]));
+
+    rejects(fn()=>\Prisma\Sif\Service\RefundRegistrationMonetaryLineage::partitionHistoricalCashReceipt($cash,[$other],[104,106],[uuid(24),uuid(26),uuid(27)]));
+    $cash['receipt']['IDPAG']=3000;
+    rejects(fn()=>\Prisma\Sif\Service\RefundRegistrationMonetaryLineage::partitionHistoricalCashReceipt($cash,[$other],[106],[uuid(26)]));
+}finally{$db->rollBack();}
+echo "Already allocated mixed CHARGE: context partition leaves other purchase's fiscal capacity untouched: OK\n";

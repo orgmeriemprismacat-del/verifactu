@@ -5360,3 +5360,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 
 
 **Seguiment tècnic · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (27/12/2026):** ampliació expressament demanada per Meriem del circuit transitori de factura manual a rectificacions especialistes successives per línia fiscal amb ALTA i aprovació UC074/UC005, i atribució històrica de famílies parcialment cobertes i moviments independents acreditats. Es conserva el criteri fiscal existent de diferències successives i substitució terminal de la base acumulada; cap nou cobrament, cap nova capacitat R, cap flag activat. Alternativa descartada: imputar el romanent de la factura original sense provar-ne el lot. [Contracte i evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-factura-manual-rectificatives-successives.md). Pendent validació fiscal i QA física.
+
+## 2026-12-27 · DEC-FAC044-ARRELS-REBUTS-MIXTS-2026-12-27-01
+
+**ACORDADA per Meriem:** completar conciliació d'arrels monetàries externes sense punter fiscal i rebuts amb múltiples compres en mode transitori, integrar main sense activar flags. Lectura dels bindings/slices i assignació fiscal existent exacta; partició contextual de rebuts UC028 COMPLETED i CHARGE ja atribuïts sense retallar el rebut ni duplicar diners. Alternatives inferides/rebuts amb manca d'evidència en REVIEW. [Contracte i evidència](./DEC-FAC044-ARRELS-REBUTS-MIXTS-2026-12-27-01.md). Proves focals PASS; UC028 63 PASS / 20 FAIL vs base 62/20, mateixos errors; QA física NV i NO GO operatiu.
