@@ -240,7 +240,8 @@ final class EnrollmentFundMovementRepository
 
     public function insertOrReuseExternalAllocation(
         \PDO $db,
-        array $movement
+        array $movement,
+        ?\Prisma\Sif\Service\RedsysOrdinaryInvoiceReceiptAssignment $nativeReceipt = null
     ): array {
         foreach ([
             'idempotency_key',
@@ -292,7 +293,8 @@ final class EnrollmentFundMovementRepository
             return $this->result($existing, true);
         }
 
-        $equivalent = $this->findEquivalentExternalAllocation(
+        $additional=$nativeReceipt!==null&&$nativeReceipt->permitsAdditionalRoot($db,$normalized);
+        $equivalent = $additional?null:$this->findEquivalentExternalAllocation(
             $db,
             $normalized,
             true

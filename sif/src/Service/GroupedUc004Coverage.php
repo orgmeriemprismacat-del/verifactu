@@ -269,7 +269,7 @@ final class GroupedUc004Coverage
     {
         $suffix=$locked?' FOR UPDATE':'';
         if($locked&&!$db->inTransaction())throw SifException::conflict('Grouped balance requires transaction');
-        $alloc=self::rows($db,"SELECT a.UUID_PAYMENT,a.IMPORT_ASSIGNAT,p.TIPUS_MOVIMENT,p.ESTAT
+        $alloc=self::rows($db,"SELECT a.ID AS ALLOCATION_ID,a.UUID_PAYMENT,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,p.TIPUS_MOVIMENT,p.ESTAT
             FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
             WHERE a.UUID_FACTURA=? ORDER BY a.ID".$suffix,[$uuid],10000);
         if($locked)self::rows($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE",[$uuid],20000);
@@ -284,7 +284,7 @@ final class GroupedUc004Coverage
             $alloc=array_values(array_filter($alloc,static fn($a)=>$a['UUID_PAYMENT']!==$excluded));
             $lots=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']!==$excluded));
         }
-        return self::reconcilePaid($members,$alloc,$lots);
+        return self::reconcilePaid($members,RedsysOrdinaryInvoiceReceiptAssignment::canonicalAllocations($db,$uuid,$alloc,$locked),$lots);
     }
 
     public static function reconcilePaid(array $members,array $alloc,array $lots):array

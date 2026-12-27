@@ -34,7 +34,7 @@ final class PaymentFundAttributionIntegrityGuard
             FROM payment_allocation WHERE UUID_PAYMENT = ? ORDER BY ID FOR UPDATE');
         $allocations->execute([$uuidPayment]);
         $expected = [];
-        $allocated = 0;
+        $allocated = 0; $native=null;
         foreach ($allocations->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             $uuid = trim((string) ($row['UUID_FACTURA'] ?? ''));
             $cents = $this->cents($row['IMPORT_ASSIGNAT'] ?? null);
@@ -75,14 +75,17 @@ final class PaymentFundAttributionIntegrityGuard
             $seen[$key] = true;
             $logicalKey = $uuid . '|' . $idLine . '|' . $idInsc;
             if(isset($logical[$logicalKey])){
-                $links=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::class;
-                if($links::source($db)!=='enrollment_fund_movement_fiscal')
-                    throw SifException::conflict('Duplicate direct fiscal lot');
-                $proof=$db->prepare('SELECT l.UUID_MOVEMENT FROM '.$links::bindingSource($db).' l
-                    JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT
-                    WHERE m.UUID_PAYMENT=? AND l.UUID_FACTURA=? AND l.ID_FACTURA_LINIA=? LIMIT 1');
-                $proof->execute([$uuidPayment,$uuid,$idLine]);
-                if($proof->fetchColumn()===false)throw SifException::conflict('Duplicate direct fiscal lot without historical evidence');
+                $native??=RedsysOrdinaryInvoiceReceiptAssignment::verifiedSplit($db,$uuidPayment,$uuid)??false;
+                if($native===false){
+                    $links=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::class;
+                    if($links::source($db)!=='enrollment_fund_movement_fiscal')
+                        throw SifException::conflict('Duplicate direct fiscal lot');
+                    $proof=$db->prepare('SELECT l.UUID_MOVEMENT FROM '.$links::bindingSource($db).' l
+                        JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=l.UUID_MOVEMENT
+                        WHERE m.UUID_PAYMENT=? AND l.UUID_FACTURA=? AND l.ID_FACTURA_LINIA=? LIMIT 1');
+                    $proof->execute([$uuidPayment,$uuid,$idLine]);
+                    if($proof->fetchColumn()===false)throw SifException::conflict('Duplicate direct fiscal lot without historical evidence');
+                }
             }
             $logical[$logicalKey]=true;
 

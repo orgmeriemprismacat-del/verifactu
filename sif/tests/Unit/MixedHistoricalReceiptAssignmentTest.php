@@ -80,18 +80,250 @@ final class MixedHistoricalReceiptAssignmentTest
         Assert::same(true,$r['append_allocation']);Assert::same(2,count($r['missing_roots']));
         $u=$this->root(self::U,self::P,1,'60.00',self::A,11);
         $r=Card::plan($scope,[],[$u]);
-        Assert::same([1=>self::U],$r['existing_roots']);Assert::same([['id_insc'=>2,'line_id'=>11,'amount'=>'40.00']],$r['missing_roots']);
+        Assert::same([1=>[self::U]],$r['existing_roots']);Assert::same([['id_insc'=>2,'line_id'=>11,'amount'=>'40.00']],$r['missing_roots']);
         $alloc=$this->alloc(self::P,self::A,'100.00');unset($alloc['UUID_PAYMENT']);
         $r=Card::plan($scope,[$alloc],[$u,$this->root(self::V,self::P,2,'40.00',self::A,11)]);
         Assert::same(false,$r['append_allocation']);Assert::same([],$r['missing_roots']);
     }
-    public function testSignedTpvRejectsPartialFiscalRowForeignRootOrDuplicate():void
+    public function testSignedTpvCompletesPartialFiscalRowAndRejectsForeignRootOrDuplicate():void
     {
         $scope=$this->card();$alloc=$this->alloc(self::P,self::A,'60.00');unset($alloc['UUID_PAYMENT']);
-        $this->rejects(fn()=>Card::plan($scope,[$alloc],[]));
+        $result=Card::plan($scope,[$alloc],[]);Assert::same(4000,$result['allocation_delta_cents']);
         $this->rejects(fn()=>Card::plan($scope,[],[$this->root(self::U,self::P,1,'60.00',self::B,11)]));
         $u=$this->root(self::U,self::P,1,'60.00',self::A,11);
         $this->rejects(fn()=>Card::plan($scope,[],[$u,$u]));
         $scope['partial_coverage']=true;$this->rejects(fn()=>Card::plan($scope,[],[]));
     }
+    public function testSignedTpvPartialFiscalAndPhysicalDeltasAreIndependent():void
+    {
+        $scope=$this->card();
+        $a=$this->alloc(self::P,self::A,'35.00')+['ID'=>11];
+        $b=$this->alloc(self::P,self::A,'15.00')+['ID'=>12];
+        $u=$this->root(self::U,self::P,1,'30.00',self::A,11);
+        $v=$this->root(self::V,self::P,2,'10.00',self::A,11);
+        $r=Card::plan($scope,[$a,$b],[$u,$v]);
+        Assert::same(5000,$r['allocation_delta_cents']);
+        Assert::same([['id'=>'11','cents'=>3500],['id'=>'12','cents'=>1500]],$r['allocation_rows']);
+        Assert::same([1=>3000,2=>1000],$r['funded_cents']);
+        Assert::same([['id_insc'=>1,'line_id'=>11,'amount'=>'30.00'],['id_insc'=>2,'line_id'=>11,'amount'=>'30.00']],$r['missing_roots']);
+        $r=Card::plan($scope,[$a,$b,$this->alloc(self::P,self::A,'50.00')+['ID'=>13]],[$u,$v,
+            $this->root(self::W,self::P,1,'30.00',self::A,11),
+            $this->root(self::S,self::P,2,'30.00',self::A,11)]);
+        Assert::same(0,$r['allocation_delta_cents']);Assert::same([],$r['missing_roots']);
+        Assert::same([1=>6000,2=>4000],$r['funded_cents']);Assert::same(4,count($r['root_details']));
+    }
+    public function testSignedTpvRejectsOverCapacityForeignAllocationAndWrongLine():void
+    {
+        $scope=$this->card();
+        $a=$this->alloc(self::P,self::A,'70.00')+['ID'=>11];
+        $this->rejects(fn()=>Card::plan($scope,[$a,$this->alloc(self::P,self::A,'31.00')+['ID'=>12]],[]));
+        $this->rejects(fn()=>Card::plan($scope,[$a,$this->alloc(self::P,self::B,'30.00')+['ID'=>12]],[]));
+        $this->rejects(fn()=>Card::plan($scope,[$a,$a],[]));
+        $this->rejects(fn()=>Card::plan($scope,[],[$this->root(self::U,self::P,1,'30.00',self::A,11),
+            $this->root(self::V,self::P,1,'30.01',self::A,11)]));
+        $this->rejects(fn()=>Card::plan($scope,[],[$this->root(self::U,self::P,1,'30.00',self::A,12)]));
+        $this->rejects(fn()=>Card::plan($scope,[],[$this->root(self::U,self::P,1,'0.00',self::A,11)]));
+    }
+    public function testSignedTpvFoldUsesPhysicalRowIdentitiesAndExactCents():void
+    {
+        $a=$this->alloc(self::P,self::A,'35.00')+['ALLOCATION_ID'=>11,'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','PAYMENT_ALLOCATION_COUNT'=>2];
+        $b=array_replace($a,['IMPORT_ASSIGNAT'=>'65.00','ALLOCATION_ID'=>12]);
+        $proof=['uuid_payment'=>self::P,'allocations'=>[['id'=>'11','cents'=>3500],['id'=>'12','cents'=>6500]]];
+        $r=Card::foldVerified([$a,$b],$proof);
+        Assert::same('100.00',$r['IMPORT_ASSIGNAT']);Assert::same(1,$r['PAYMENT_ALLOCATION_COUNT']);
+        $this->rejects(fn()=>Card::foldVerified([$a,$a],$proof));
+        $this->rejects(fn()=>Card::foldVerified([$a,array_replace($b,['IMPORT_ASSIGNAT'=>'64.99'])],$proof));
+        $this->rejects(fn()=>Card::foldVerified([$a,array_replace($b,['TIPUS_ASSIGNACIO'=>'INSTALLMENT_PAYMENT'])],$proof));
+    }
+    public function testCorrectedOriginalCapacityChecksFullSignedReceiptNotFiscalDelta():void
+    {
+        $this->withNativeFixture(function(MixedTpvReceiptPdo $db):void{
+            \Prisma\Sif\Service\InvoicePaymentReservationGuard::duringVerifiedSettlement($db,self::A,$db->order,function()use($db){
+                $members=[1=>['ID'=>11,'TOTAL'=>'70.00','ORIGINAL_TOTAL'=>'80.00'],2=>['ID'=>11,'TOTAL'=>'50.00','ORIGINAL_TOTAL'=>'60.00']];
+                $prior=[1=>1000,2=>1000];
+                $payload=['movement_type'=>'CHARGE','method'=>'REDSYS','source_channel'=>'REDSYS','idpag'=>null,'ds_order'=>$db->order,
+                    'allocations'=>[['uuid_factura'=>self::A,'amount'=>'100.00','allocation_type'=>'INVOICE_PAYMENT']],
+                    'enrollment_allocations'=>array_map(static fn($r)=>['inscription_id'=>$r['id_insc']]+$r,
+                        \Prisma\Sif\Service\RedsysInvoiceCollectionHandler::plan($db->scope))];
+                \Prisma\Sif\Service\GroupedUc004Coverage::assertCorrectedCharge($payload,self::A,$members,$prior,10000);
+                $this->rejects(fn()=>\Prisma\Sif\Service\GroupedUc004Coverage::assertCorrectedCharge($payload,self::A,$members,$prior,5000));
+                $this->rejects(fn()=>\Prisma\Sif\Service\GroupedUc004Coverage::assertCorrectedCharge($payload,self::A,$members,[1=>1001,2=>1000],10000));
+                return [];
+            });
+        });
+    }
+
+    private function withNativeFixture(callable $run):void
+    {
+        $env=['SIF_ENV'=>'development','SIF_AEAT_ENABLED'=>'0','SIF_FISCAL_QR_ENABLED'=>'0',
+            'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'=>'1','SIF_REDSYS_COURSE_CUTOVER_ENABLED'=>'1',
+            'SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED'=>'1'];
+        $previous=[];foreach($env as $key=>$value){$previous[$key]=getenv($key);putenv($key.'='.$value);}
+        try{
+            $db=new MixedTpvReceiptPdo($this->card(),self::P,self::S);
+            $db->allocations=[$this->alloc(self::P,self::A,'50.00')+['ID'=>11]];
+            $db->roots=[$this->root(self::U,self::P,1,'30.00',self::A,11)+['ORDRE'=>1]];
+            $run($db);
+        }finally{foreach($previous as $key=>$value)putenv($value===false?$key:$key.'='.$value);}
+    }
+
+    public function testNativeOwnerRetainsRowsAndVerifiesJournalBeforeAndAfterSettle():void
+    {
+        $this->withNativeFixture(function(MixedTpvReceiptPdo $db):void{
+            $scope=$db->scope;
+            $this->rejects(fn()=>\Prisma\Sif\Service\InvoicePaymentReservationGuard::assertAvailable($db,self::A));
+            $this->rejects(fn()=>\Prisma\Sif\Service\InvoicePaymentReservationGuard::assertEnrollmentAvailable($db,1));
+            $run=\Prisma\Sif\Service\InvoicePaymentReservationGuard::duringVerifiedSettlement($db,self::A,$db->order,function()use($db,$scope){
+                \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertAvailable($db,self::A,$db->order);
+                \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertEnrollmentAvailable($db,1);
+                $owner=Card::discover($db,$scope,$db->intent,$db->note,$db->link,$db->payload());
+                $command=$owner->command($db);
+                Assert::same(5000,$command['state']['allocation_delta_cents']);
+                Assert::same(['id_insc'=>1,'line_id'=>11,'amount'=>'30.00'],$command['state']['missing_roots'][0]);
+                $first=$command['state']['missing_roots'][0];
+                $key=$owner->rootKey($db,$first);
+                Assert::same(true,str_contains($key,'|R:'));
+                Assert::same(false,$key=== $owner->rootKey($db,$command['state']['missing_roots'][1]));
+                Assert::same(true,$owner->permitsAdditionalRoot($db,['id_insc'=>1,'invoice_line_id'=>11,'amount'=>'30.00',
+                    'uuid_payment'=>self::P,'uuid_factura'=>self::A,'currency'=>'EUR','uuid_operation'=>null,'idempotency_key'=>$key]));
+                $this->rejects(fn()=>$owner->rootKey($db,array_replace($first,['amount'=>'31.00'])));
+                Assert::same('10.00',$owner->baseline($db,1,1000,['PAGAMENT'=>'40.00'])['PAGAMENT']);
+                $this->rejects(fn()=>$owner->baseline($db,1,1000,['PAGAMENT'=>'45.00']));
+                // Test fixture stands in for precisely the rows added by the SQL writer.
+                $db->allocations[]=$this->alloc(self::P,self::A,'50.00')+['ID'=>12];
+                $db->roots[]=$this->root(self::V,self::P,1,'30.00',self::A,11)+['ORDRE'=>2];
+                $db->roots[]=$this->root(self::W,self::P,2,'40.00',self::A,11)+['ORDRE'=>3];
+                $owner->journal($db);
+                $proof=Card::verifiedSplit($db,self::P,self::A);
+                Assert::same('PARTIAL_TPV_ASSIGNMENT_V2',$proof['schema']);
+                Assert::same([['id'=>'11','cents'=>5000]],$proof['retained']['allocations']);
+                Assert::same(3,count($proof['roots']));
+                return [];
+            });
+            $this->rejects(fn()=>Card::verifiedSplit($db,self::P,self::A)); // outside writer, still PENDING
+            $db->link['STATE']='SETTLED';$db->link['UUID_PAYMENT']=self::P;
+            $this->rejects(fn()=>Card::verifiedSplit($db,self::P,self::A));
+            $db->settleEvent=true;
+            \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertAvailable($db,self::A);
+            \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertEnrollmentAvailable($db,1);
+            $rows=array_map(static fn($a)=>$a+['ALLOCATION_ID'=>$a['ID'],'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','PAYMENT_ALLOCATION_COUNT'=>2],$db->allocations);
+            $fold=Card::canonicalAllocations($db,self::A,$rows,false);
+            Assert::same(1,count($fold));Assert::same('100.00',$fold[0]['IMPORT_ASSIGNAT']);
+            $members=[1=>['ID'=>11,'TOTAL'=>'60.00'],2=>['ID'=>11,'TOTAL'=>'40.00']];
+            Assert::same([1=>6000,2=>4000],\Prisma\Sif\Service\GroupedUc004Coverage::reconcilePaid($members,$fold,$db->roots));
+            \Prisma\Sif\Service\InvoicePaymentReservationGuard::duringVerifiedSettlement($db,self::A,$db->order,function()use($db,$scope){
+                $replay=Card::discover($db,$scope,$db->intent,$db->note,$db->link,$db->payload());
+                Assert::same(self::P,$replay->uuid($db));$this->rejects(fn()=>$replay->command($db));return [];
+            });
+            $db->allocations[1]['ID']=99; // same totals, different fiscal identity
+            $this->rejects(fn()=>Card::verifiedSplit($db,self::P,self::A));
+        });
+    }
+
+    public function testNativeOwnerRejectsChangedRowsAndUnverifiedSettlement():void
+    {
+        $this->withNativeFixture(function(MixedTpvReceiptPdo $db):void{
+            \Prisma\Sif\Service\InvoicePaymentReservationGuard::duringVerifiedSettlement($db,self::A,$db->order,function()use($db){
+                $owner=Card::discover($db,$db->scope,$db->intent,$db->note,$db->link,$db->payload());
+                $db->allocations[0]['IMPORT_ASSIGNAT']='49.00';
+                $this->rejects(fn()=>$owner->command($db));
+                $db->allocations[0]['IMPORT_ASSIGNAT']='50.00';
+                $db->allocations[]=$this->alloc(self::P,self::A,'50.00')+['ID'=>12];
+                $db->roots[0]['IMPORT']='60.00'; // wrong: mutates original lot
+                $db->roots[]=$this->root(self::V,self::P,2,'40.00',self::A,11);
+                $this->rejects(fn()=>$owner->journal($db));
+                return [];
+            });
+            Assert::same([], $db->events);
+            $this->rejects(fn()=>Card::canonicalAllocations($db,self::A,[
+                $this->alloc(self::P,self::A,'50.00'),$this->alloc(self::P,self::A,'50.00')]));
+        });
+    }
+
+    public function testNativeV1WholeReceiptReplayRemainsCompatible():void
+    {
+        $this->withNativeFixture(function(MixedTpvReceiptPdo $db):void{
+            $db->allocations=[$this->alloc(self::P,self::A,'100.00')+['ID'=>11]];
+            $db->roots=[$this->root(self::U,self::P,1,'60.00',self::A,11),$this->root(self::V,self::P,2,'40.00',self::A,11)];
+            \Prisma\Sif\Service\InvoicePaymentReservationGuard::duringVerifiedSettlement($db,self::A,$db->order,function()use($db){
+                $owner=Card::discover($db,$db->scope,$db->intent,$db->note,$db->link,$db->payload());
+                $proof=$owner->proof(null,true);
+                Assert::same([1=>self::U,2=>self::V],$proof['roots']);
+                $db->events=[['AFTER_HASH'=>(new \Prisma\Sif\Service\PayloadIdempotencyValidator())->calculateHash($proof),
+                    'CHANGESET_JSON'=>json_encode($proof,JSON_THROW_ON_ERROR)]];
+                $db->link['STATE']='SETTLED';$db->link['UUID_PAYMENT']=self::P;
+                Assert::same(self::P,Card::discover($db,$db->scope,$db->intent,$db->note,$db->link,$db->payload())->uuid($db));
+                Assert::same(null,Card::verifiedSplit($db,self::P,self::A));
+                return [];
+            });
+        });
+    }
+}
+
+/** Deterministic isolated SQL fixture; unknown statements fail the test.
+ * No connection, actual payment, runtime secret or fiscal API is used. */
+final class MixedTpvReceiptPdo extends \PDO
+{
+    public array $allocations=[],$roots=[],$events=[];
+    public array $receipt,$intent,$note,$link,$signed;
+    public string $order='123456789012';
+    public bool $settleEvent=false;
+
+    public function __construct(public array $scope,string $payment,string $intent)
+    {
+        $hash=str_repeat('a',64);$noteHash=str_repeat('b',64);
+        $this->receipt=['UUID_PAYMENT'=>$payment,'ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE','METODE'=>'REDSYS','SOURCE_CHANNEL'=>'REDSYS',
+            'DS_ORDER'=>$this->order,'PROVIDER_REF'=>$this->order,'IDPAG'=>null,'IMPORT'=>'100.00','DATA_MOVIMENT'=>'2026-12-27 12:00:00','PAYLOAD_HASH'=>$hash];
+        $this->intent=['UUID_INTENT'=>$intent,'SOURCE_TYPE'=>'INVOICE_COLLECTION','SOURCE_ID'=>$scope['uuid_factura'],'DS_ORDER'=>$this->order,
+            'IDPAG'=>null,'CURRENCY'=>'EUR','EXPECTED_AMOUNT'=>'100.00','STATUS'=>'PENDING','TERMINAL'=>'1',
+            'SNAPSHOT_JSON'=>json_encode(['invoice_collection'=>$scope,'link_version'=>1,'public_id'=>'test'],JSON_THROW_ON_ERROR)];
+        $this->link=['STATE'=>'PENDING','UUID_PAYMENT'=>null,'UUID_FACTURA'=>$scope['uuid_factura'],'DS_ORDER'=>$this->order,'VERSION_NO'=>1,
+            'PUBLIC_ID'=>'test','SCOPE_JSON'=>json_encode($scope,JSON_THROW_ON_ERROR)];
+        $this->note=['STATUS'=>'VALIDATED','SIGNATURE_VALID'=>1,'IDPAG'=>null,'IMPORT'=>'100.00','PAYLOAD_HASH'=>$noteHash,
+            'TERMINAL'=>'1','CURRENCY_CODE'=>'978','RESPONSE_CODE'=>'0000'];
+        $this->signed=['PAYLOAD_HASH'=>$noteHash,'IMPORT'=>'100.00','STATUS'=>'CAPTURED','RESPONSE_CODE'=>'0000'];
+    }
+
+    public function payload():array{return ['ds_order'=>$this->order,'provider_ref'=>$this->order,'amount'=>'100.00','movement_date'=>'2026-12-27 12:00:00'];}
+    public function inTransaction():bool{return true;}
+    public function prepare(string $query,array $options=[]):\PDOStatement|false{return new MixedTpvReceiptStmt($this,$query);}
+
+    public function queryRows(string $sql,array $args):array
+    {
+        if(str_starts_with($sql,'INSERT INTO sif_audit_event')){
+            $this->events[]=['REQUEST_ID'=>$args[1],'CORRELATION_ID'=>$args[2],'ACTION'=>$args[4],'RESULT'=>$args[5],
+                'RESOURCE_TYPE'=>$args[6],'RESOURCE_ID'=>$args[7],'SOURCE_ENVIRONMENT'=>$args[8],'SOURCE_CHANNEL'=>$args[9],
+                'ACTOR_TYPE'=>$args[10],'ACTOR_ID'=>$args[11],'AFTER_HASH'=>$args[15],'CHANGESET_JSON'=>$args[16]];
+            return [];
+        }
+        if(str_contains($sql,'FROM sif_audit_event'))return $this->events;
+        if(str_contains($sql,'IS_USED_LOCK'))return [['OWNED'=>1]];
+        if(str_contains($sql,'FROM redsys_payment_intent i')&&str_contains($sql,'REVOKED_INTENT'))return [['STATUS'=>'PENDING','REVOKED_INTENT'=>null]];
+        if(str_contains($sql,'FROM redsys_payment_intent'))return [$this->intent];
+        if(str_contains($sql,'FROM redsys_signed_callback_evidence'))return [$this->signed];
+        if(str_contains($sql,'FROM redsys_notifications'))return [$this->note];
+        if(str_contains($sql,'FROM invoice_payment_link_event'))return $this->settleEvent?[['UUID_FACTURA'=>$this->scope['uuid_factura']]]:[];
+        if(str_contains($sql,'FROM invoice_payment_link'))return [$this->link];
+        if(str_contains($sql,'FROM factura WHERE'))return [['UUID_FACTURA'=>$this->scope['uuid_factura']]];
+        if(str_contains($sql,'FROM payment_external_receipt_claim c')||str_contains($sql,'FROM payment_transaction'))return [$this->receipt];
+        if(str_contains($sql,'FROM payment_external_receipt_claim'))return [
+            ['RECEIPT_KEY'=>'DS_ORDER|'.$this->order,'UUID_PAYMENT'=>$this->receipt['UUID_PAYMENT']],
+            ['RECEIPT_KEY'=>'PROVIDER_REF|'.$this->order,'UUID_PAYMENT'=>$this->receipt['UUID_PAYMENT']]];
+        if(str_contains($sql,'FROM pending_refund_case')||str_contains($sql,'FROM credit_balance')
+            ||str_contains($sql,'FROM enrollment_fund_movement_provenance')||str_contains($sql,'WHERE REVERSES_UUID_MOVEMENT=')
+            ||str_contains($sql,'FROM information_schema.TABLES')||str_contains($sql,'FROM pending_refund_lot'))return [];
+        if(str_contains($sql,'FROM payment_allocation'))return $this->allocations;
+        if(str_contains($sql,'FROM enrollment_fund_movement'))return $this->roots;
+        throw new \RuntimeException('Unexpected native receipt fixture query: '.$sql);
+    }
+}
+final class MixedTpvReceiptStmt extends \PDOStatement
+{
+    private array $rows=[];
+    public function __construct(private MixedTpvReceiptPdo $db,private string $sql){}
+    public function execute(?array $params=null):bool{$this->rows=$this->db->queryRows($this->sql,$params??[]);return true;}
+    public function fetchAll(int $mode=\PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->rows;}
+    public function fetch(int $mode=\PDO::FETCH_DEFAULT,int $cursorOrientation=\PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{return $this->rows[0]??false;}
+    public function fetchColumn(int $column=0):mixed{return isset($this->rows[0])?array_values($this->rows[0])[$column]:false;}
+    public function closeCursor():bool{return true;}
 }
