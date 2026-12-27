@@ -1,3 +1,0 @@
-ALTER TABLE aeat_submission_attempt
-    ADD COLUMN RELEASE_ID VARCHAR(128) NULL AFTER ENDPOINT_CODE,
-    ADD KEY idx_aeat_attempt_release (ENVIRONMENT, RELEASE_ID);

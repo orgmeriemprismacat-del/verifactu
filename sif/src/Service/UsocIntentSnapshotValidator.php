@@ -21,7 +21,7 @@ final class UsocIntentSnapshotValidator
         if (!is_string($usoc['student_amount'] ?? null)) {
             throw SifException::conflict('USOC frozen student amount is missing');
         }
-        $this->validate($snapshot, $idpag, (string) $source, array_key_exists('student_installment',$snapshot)?$this->positiveMoney($payment['amount']??null,'Invalid USOC fraction'):$usoc['student_amount']);
+        $this->validate($snapshot, $idpag, (string) $source, (array_key_exists('student_installment',$snapshot)||isset($payment['uc004_student_collection']))?$this->positiveMoney($payment['amount']??null,'Invalid USOC fraction'):$usoc['student_amount']);
     }
 
     public function validate(array $snapshot, ?int $idpag, string $sourceId, string $expectedAmount): void
@@ -114,7 +114,20 @@ final class UsocIntentSnapshotValidator
             'Invalid Redsys USOC legacy A_PAGAR'
         );
 
+        $native=$payment['uc004_student_collection']??null;
         $installment=array_key_exists('student_installment',$snapshot);
+        if($native!==null){
+            $before=$payment['paid_before']??null;
+            $invoice=$payment['before_payment_invoice_uuid']??null;
+            if($installment||$native!=='V7'||!is_string($invoice)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$invoice)
+                ||$studentAmount!=='10.00'||$legacyAmount!==$studentAmount||($payment['contract_total']??null)!==$studentAmount
+                ||!is_string($before)||!preg_match('/^(?:0|[1-9][0-9]*)\.[0-9]{2}$/D',$before)
+                ||\Prisma\Sif\Domain\DecimalAmount::cents($before)!==\Prisma\Sif\Domain\DecimalAmount::cents($inscription['PAGAMENT']??'0.00')
+                ||\Prisma\Sif\Domain\DecimalAmount::cents($before)+\Prisma\Sif\Domain\DecimalAmount::cents($paymentAmount)>1000
+                ||!is_array($snapshot['confirmed_billing']??null)
+                ||strtoupper(trim($snapshot['confirmed_billing']['nif']??''))!==strtoupper(trim($inscription['DNI'])))
+                throw SifException::conflict('Invalid frozen UC004 USOC collection');
+        }
         if($installment){
             $marker=$snapshot['student_installment'];
             $before=$marker['before_cents']??null;
@@ -128,7 +141,7 @@ final class UsocIntentSnapshotValidator
                 throw SifException::conflict('Invalid frozen USOC student installment');
         }
         if ($paymentAmount !== $expectedAmount
-            || (!$installment&&($studentAmount !== $expectedAmount || $legacyAmount !== $expectedAmount))
+            || (!$installment&&$native===null&&($studentAmount !== $expectedAmount || $legacyAmount !== $expectedAmount))
         ) {
             throw SifException::conflict(
                 'Redsys USOC student amount does not match expected amount'

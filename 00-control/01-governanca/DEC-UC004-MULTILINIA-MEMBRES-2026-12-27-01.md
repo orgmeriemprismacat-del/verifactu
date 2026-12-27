@@ -1,9 +1,0 @@
-# DEC-UC004-MULTILINIA-MEMBRES-2026-12-27-01
-Meriem sol·licita connectar cobraments directes per matrícula, baixes/devolucions individuals i especialistes PACK, GRUP i USOC, a main en mode transitori, sense activar cap flag. Continuació de DEC-UC004-MULTILINIA-TERMINALS-2026-12-27-01. No autoritza cap efecte real ni GO fiscal.
-
-- UC002/UC014: lector de capacitat neta, IDPAG i lots individuals de l'ALTA V7, reutilització del lot original en el callback CURS verificat i registre sota el propietari de pagaments existent. ACK WEB i fonts alienes bloquejants.
-- UC026/UC074/UC005/UC028/FAC044: efecte acumulat de rectificació per membre, classificació amb fingerprint i proposta lligada a la baixa; el callback de devolució registra el mateix pagament i els REFUND_EXIT amb fonts directes acreditades. No es confon una línia E amb un participant.
-- PACK/GRUP: adaptació del lector de materialitzacions comercials prèvies i del terminal de lots del propietari especialista. El journal conserva només la part assignada a l'origen V7, i el rebut complet conserva totes les assignacions. Només s'accepten enllaços comercials ja acreditats i imports nets coincidents. No crear enllaços comercials per coincidència d'IDPAG o de nom.
-- USOC: descompte ordinari d'afiliació validat continua al circuit CURS; les quotes alumne/entitat finançades no poden passar pel propietari genèric. No es crea una línia d'entitat des d'una matrícula.
-- Pendents: vinculació comercial V7 a l'alta, projecció WEB especialista completa (PACK/GRUP i USOC finançat), múltiples orígens V7 en un mateix rebut, devolucions multiorigen i compensacions indirectes. El bloqueig central d'emissió V7 es manté. Alternativa descartada: desbloquejar l'emissió o imputar diners d'una línia lliure a una matrícula sense propietari.
-- Proves locals de journal/validació, lint; no MySQL8 real, HTTP hosting, ni proves de diners reals. Cap flag, runtime, desplegament o migració executada. NO GO V7.

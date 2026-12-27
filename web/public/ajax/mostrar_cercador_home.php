@@ -1,6 +1,0 @@
-<?php
-
-$mostrar = '';
-echo $mostrar;
-
-?>

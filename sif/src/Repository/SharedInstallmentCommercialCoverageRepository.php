@@ -157,7 +157,7 @@ final class SharedInstallmentCommercialCoverageRepository
         $covered = [];
         $discounts = [];
         $linkedFiscalIdsByInvoice = [];
-        $grossDeltaByInvoice = []; $native=[]; $commercialByUuid=array_column($rows,null,'UUID_LINE');
+        $grossDeltaByInvoice = []; $native=[];$nativeClosed=[]; $commercialByUuid=array_column($rows,null,'UUID_LINE');
         foreach ($priorLinks as $link) {
             $uuid = strtolower((string) ($link['UUID_LINE'] ?? ''));
             $invoice = strtolower((string) ($link['UUID_FACTURA'] ?? ''));
@@ -176,6 +176,7 @@ final class SharedInstallmentCommercialCoverageRepository
                 $id=(int)$snap['source_id'];
                 $effective=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::effective($a,$id,$this->cents($product['NET_AMOUNT']),$net);
                 $covered[$uuid]=$effective;
+                if($effective===0)$nativeClosed[$uuid]=true;
                 // Fully materialised price: internal planning only. Do not
                 // present a rectification as a new sale or a new discount.
                 $discounts[$uuid]=$this->cents($product['GROSS_AMOUNT'])-$effective;
@@ -259,8 +260,8 @@ final class SharedInstallmentCommercialCoverageRepository
             $prev = $covered[$uuid] ?? 0;
             $prevDiscount = $discounts[$uuid] ?? 0;
             if (isset($seen[$uuid]) || (int) $row['ORDRE'] !== $index + 1
-                || $net <= 0 || $gross - $discount !== $net || $prev > $net
-                || $prevDiscount !== intdiv($discount * $prev, $net)
+                || ($net<=0&&!isset($nativeClosed[$uuid])) || $gross - $discount !== $net || $prev > $net
+                || $prevDiscount !== ($net===0?$discount:intdiv($discount * $prev, $net))
                 || (string) $row['TAX_REGIME'] !== 'EXEMPT'
                 || (string) $row['EXEMPTION_OR_NON_SUBJECT_REASON'] !== 'E1') {
                 throw SifException::conflict('Shared prior product fiscal discount does not match locked SIF evidence');
@@ -288,7 +289,7 @@ final class SharedInstallmentCommercialCoverageRepository
                 'exemption_reason' => (string) $row['EXEMPTION_OR_NON_SUBJECT_REASON'],
                 'discount_origin' => (string) ($snapshot['discount_origin'] ?? ''),
                 'discount_text' => (string) ($snapshot['discount_text'] ?? ''),
-            ];
+            ]+(isset($nativeClosed[$uuid])?['native_closed'=>true]:[]);
             $totalNet += $net;
             $totalCovered += $prev;
         }

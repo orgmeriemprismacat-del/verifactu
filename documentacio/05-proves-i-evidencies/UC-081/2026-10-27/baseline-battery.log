@@ -1,2 +1,0 @@
-FAIL FiscalLifecycleCoverageTest::testBatteryRejected: Expected 'SENT', got 'DEAD_LETTER'
-0 passed, 1 failed

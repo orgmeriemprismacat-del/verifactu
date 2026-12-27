@@ -43,7 +43,7 @@ final class SharedOrderedReceiptAttributionGuard
             $seen[$key] = true;
             $total = $this->cents($row['total'] ?? null);
             $paid = $this->cents($row['paid_before'] ?? null);
-            if ($total <= 0 || $paid > $total) {
+            if (($total<=0&&($row['native_closed']??false)!==true) || $paid > $total) {
                 throw SifException::conflict('Ordered receipt fiscal line has corrupt previous coverage');
             }
             $rows[] = [

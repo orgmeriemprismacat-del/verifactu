@@ -171,7 +171,7 @@ final class SharedInvoicePaymentLinkScope
             $uuid=$p['UUID_PAYMENT'];
             if($p['TIPUS_MOVIMENT']==='REFUND'&&$p['ESTAT']==='CONFIRMED'){
                 $alloc=InvoicePaymentLinkService::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
-                $returned=0;$seen=[];
+                $returned=0;$memberReturn=0;$seen=[];
                 foreach($alloc as $a){
                     $f=$a['UUID_FACTURA'];$amount=ManualLinkedSettlementPolicy::cents($a['IMPORT_ASSIGNAT']);
                     if(!in_array($f,$invoices,true)||isset($seen[$f])||\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$f)===null)
@@ -181,18 +181,36 @@ final class SharedInvoicePaymentLinkScope
                     if(($event['kind']??null)!=='REFUND'||$event['amount']!==$amount)
                         throw SifException::conflict('Shared return journal differs from receipt');
                     $seen[$f]=true;$returned+=$amount;
+                    foreach($event['refunds'] as $slice)if(str_starts_with($slice['target'],'M:'))$memberReturn+=$slice['amount'];
                 }
                 if($returned<=0||$returned!==ManualLinkedSettlementPolicy::cents($p['IMPORT']))
                     throw SifException::conflict('Shared return receipt not fully allocated');
-                $returns[$uuid]=true;$sum-=$returned;continue;
+                $returns[$uuid]=true;$sum-=$memberReturn;continue;
             }
-            if((int)$p['IDPAG']!==$idpag||$p['ESTAT']!=='CONFIRMED'||$p['TIPUS_MOVIMENT']!=='CHARGE'
+            if($p['ESTAT']!=='CONFIRMED'||$p['TIPUS_MOVIMENT']!=='CHARGE'
                 ||!in_array($p['METODE'],['REDSYS','TRANSFERENCIA'],true))throw SifException::conflict('Shared receipt requires original owner reconciliation');
             $alloc=InvoicePaymentLinkService::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
             self::assertReceiptAllocations($alloc,$invoices,$p['IMPORT']);
             $allocatedInvoices[$uuid]=array_column($alloc,'UUID_FACTURA');
-            (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuid);
-            $payments[$uuid]=$p;$sum+=ManualLinkedSettlementPolicy::cents($p['IMPORT']);
+            $memberAmount=0;$allNative=true;
+            foreach($alloc as $part){
+                $f=$part['UUID_FACTURA'];$amount=ManualLinkedSettlementPolicy::cents($part['IMPORT_ASSIGNAT']);
+                if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$f)===null){
+                    $allNative=false;$memberAmount+=$amount;continue;
+                }
+                $a=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$f);$event=null;
+                foreach($a['events'] as $candidate)if($candidate['uuid']===$uuid)$event=$candidate;
+                if(($event['kind']??null)!=='CHARGE'||$event['amount']!==$amount)
+                    throw SifException::conflict('Shared native CHARGE evidence changed');
+                foreach($event['allocations'] as $target=>$cents)if(str_starts_with($target,'M:'))$memberAmount+=$cents;
+            }
+            if(!$allNative)(new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuid);
+            if($memberAmount===0){
+                if(!empty($p['IDPAG']))throw SifException::conflict('Shared entity-only receipt has commercial IDPAG');
+                continue;
+            }
+            if((int)$p['IDPAG']!==$idpag)throw SifException::conflict('Shared receipt requires commercial IDPAG');
+            $payments[$uuid]=$p;$sum+=$memberAmount;
             if($p['METODE']==='REDSYS'){
                 $order=$p['DS_ORDER'];
                 if(!is_string($order)||$order===''||isset($orders[$order]))throw SifException::conflict('Shared prior bank receipt is ambiguous');
@@ -295,7 +313,7 @@ final class SharedInvoicePaymentLinkScope
             $uuid=$l['uuid_factura']??null;$id=$l['id_insc']??null;$line=$l['invoice_line_id']??null;
             $net=ManualLinkedSettlementPolicy::cents($l['total']??null);$before=ManualLinkedSettlementPolicy::cents($l['paid_before']??null);
             if(!is_string($uuid)||!isset($byInvoice[$uuid])||!is_int($id)||!isset($members[$id])||!is_int($line)||$line<=0||isset($lineIds[$native?$line.':'.$id:$line])
-                ||$net<=0||$before>$net||(!$native&&($l['line_total']??null)!==$l['total']))
+                ||($net<=0&&(!$native||($l['native_closed']??false)!==true))||$before>$net||(!$native&&($l['line_total']??null)!==$l['total']))
                 throw SifException::conflict('Invalid frozen shared fiscal line');
             $lineIds[$native?$line.':'.$id:$line]=true;
             if($native){

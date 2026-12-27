@@ -111,3 +111,21 @@ $quotaAccount=['targets'=>['M:11'=>['gross'=>1000,'total'=>1000,'idpag'=>111]],'
 check(\Prisma\Sif\Service\Uc004MultilineUsocQuota::approvedProof($quotaAccount,11,$quotaSnapshot)['quote']['entity_amount']==='70.00','approved financed student quota freezes the independent entity amount');
 $bad=$quotaSnapshot;$bad['usoc']['entity_amount']='71.00';reject(fn()=>\Prisma\Sif\Service\Uc004MultilineUsocQuota::approvedProof($quotaAccount,11,$bad),'financing cannot change approved entity share');
 $bad=$quotaAccount;$bad['billing']['nif']='00000000T';reject(fn()=>\Prisma\Sif\Service\Uc004MultilineUsocQuota::approvedProof($bad,11,$quotaSnapshot),'cannot bind financing to a different fiscal debtor');
+$nativeCard=$quotaSnapshot;
+$nativeCard['inscription']['PAGAMENT']='4.25';
+$nativeCard['confirmed_billing']=['name'=>'Example','nif'=>'12345678Z'];
+$nativeCard['payment']=['amount'=>'5.75','idpag'=>111,'contract_total'=>'10.00','paid_before'=>'4.25','before_payment_invoice_uuid'=>$root,'uc004_student_collection'=>'V7'];
+$v=new \Prisma\Sif\Service\UsocIntentSnapshotValidator();
+$v->validateFrozenForEmission($nativeCard);
+check(\Prisma\Sif\Service\Uc004MultilineUsocQuota::approvedProof($quotaAccount,11,$nativeCard)['quote']===$quotaSnapshot['usoc'],'native card remainder preserves original student entity quote');
+$bad=$nativeCard;$bad['payment']['amount']='5.76';reject(fn()=>$v->validateFrozenForEmission($bad),'UC004 card cannot cross student cap');
+$bad=$nativeCard;$bad['payment']['paid_before']='0.00';reject(fn()=>$v->validateFrozenForEmission($bad),'UC004 card cannot erase prior cash');
+$bad=$nativeCard;$bad['payment']['before_payment_invoice_uuid']='unknown';reject(fn()=>$v->validateFrozenForEmission($bad),'UC004 card requires frozen origin UUID');
+$closed=['targets'=>['M:11'=>['gross'=>1000,'total'=>1000]],'state'=>['balances'=>['M:11'=>['total'=>0]],'paid'=>['M:11'=>0]]];
+check(\Prisma\Sif\Service\Uc004MultilineCommercialBinding::effective($closed,11,1000,1000)===0,'settled zero commercial member remains in the immutable family');
+$closed['state']['paid']['M:11']=1;reject(fn()=>\Prisma\Sif\Service\Uc004MultilineCommercialBinding::effective($closed,11,1000,1000),'unreturned excess cannot become closed commercial product');
+$closedLines=[['uuid_line'=>$root,'id_insc'=>11,'ordinal'=>1,'net_amount'=>'0.00','covered_before'=>'0.00','native_closed'=>true],
+    ['uuid_line'=>$secondCharge,'id_insc'=>22,'ordinal'=>2,'net_amount'=>'12.50','covered_before'=>'2.50']];
+$ordered=new \Prisma\Sif\Service\SharedEnrollmentOrderedNetSharePlanner();
+check($ordered->plan($closedLines,'10.00')[$root]==='0.00','closed member never receives a later commercial receipt');
+$bad=$closedLines;unset($bad[0]['native_closed']);reject(fn()=>$ordered->plan($bad,'10.00'),'unproven zero commercial row still rejected');

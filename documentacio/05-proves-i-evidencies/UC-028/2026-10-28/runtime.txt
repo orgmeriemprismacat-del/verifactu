@@ -1,3 +1,0 @@
-PHP 8.3.6
-PDO drivers: []
-mbstring: yes

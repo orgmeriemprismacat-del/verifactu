@@ -100,7 +100,7 @@ final class SharedReceiptCommercialParticipantPolicy
                 throw SifException::conflict('Group participant key conflicts with enrollment snapshot');
             }
             $cents = $this->cents($line['NET_AMOUNT'] ?? null);
-            if ($cents <= 0 || $actualTotal > PHP_INT_MAX - $cents) {
+            if (($cents<=0&&($coverage['native_effective_prices'][$line['UUID_LINE']??'']??null)!=='0.00') || $actualTotal > PHP_INT_MAX - $cents) {
                 throw SifException::conflict('Invalid frozen commercial line amount');
             }
             $actualTotal += $cents;

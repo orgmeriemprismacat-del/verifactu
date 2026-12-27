@@ -79,6 +79,7 @@ final class Uc004MultilineCommercialBinding
     {
         $result=[];
         foreach($a['targets'] as $key=>$target){
+            if($target['kind']==='ENTITY')continue;
             $id=$target['id_insc'];
             $line=$family[$id]??null;
             $ctx=$a['context'];
@@ -103,14 +104,14 @@ final class Uc004MultilineCommercialBinding
 
     /** Effective obligation for a fully materialised product. Original
      * commercial rows and links remain immutable. A corrected zero balance
-     * is not a new sellable line; it requires a closed-product owner. */
+     * is retained only as a closed, fully settled product (no new sale). */
     public static function effective(array $account,int $id,int $commercialNet,int $linked):int
     {
         $key='M:'.$id;$target=$account['targets'][$key]??null;
         $balance=$account['state']['balances'][$key]['total']??null;
         $paid=$account['state']['paid'][$key]??null;
         if(!$target||!self::matchesPrice($target,$commercialNet)||$linked!==$target['total']
-            ||!is_int($balance)||!is_int($paid)||$balance<=0||$balance>$linked||$paid>$balance)
+            ||!is_int($balance)||!is_int($paid)||$balance<0||$paid<0||$balance>$linked||$paid>$balance)
             throw SifException::conflict('UC004 commercial remainder requires settled member price and no excess');
         return $balance;
     }

@@ -340,7 +340,10 @@ final class RedsysCoursePaymentIntentService
                     &&(int)($inscription['VALID_DESC']??0)===1
                     &&(new UsocCheckoutModelPolicy())->resolve($context)===UsocCheckoutModelPolicy::AFFILIATE_DISCOUNT
                     &&PartialInvoiceLinkRemainder::forClaim($sifDb,(int)$inscription['ID'],$requestedCents,$totalCents,$paidCents,$idpag)!==null;
-                if (!$affiliate) {
+                $nativeUsoc=$discountType===4&&getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()
+                    &&count($specialClaims)===1&&(new UsocCheckoutModelPolicy())->resolve($context)===UsocCheckoutModelPolicy::ENTITY_FINANCING
+                    &&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($sifDb,$specialClaims[0]['UUID_FACTURA'])!==null;
+                if (!$affiliate&&!$nativeUsoc) {
                     if ($discountType!==1||(int)($inscription['VALID_DESC']??0)!==1
                         ||!TransitionalCourseChangeCollectionEvidence::enabled())
                         throw SifException::conflict('Special course checkout with pre-issued invoice requires reconciliation');
@@ -1062,6 +1065,35 @@ final class RedsysCoursePaymentIntentService
         }
 
         try {
+            $id=(int)$inscription['ID'];
+            $claims=$this->beforePaymentCoverage->findClaims($sifDb,[['source_type'=>'INSCRIPCIO','source_id'=>$id,'relation_type'=>'ORIGIN']]);
+            if(getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()&&count($claims)===1
+                &&($targets=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($sifDb,$claims[0]['UUID_FACTURA']))!==null){
+                $uuid=$claims[0]['UUID_FACTURA'];
+                if(Uc004MultilinePaymentOwner::memberIds($targets)!==[$id])
+                    throw SifException::conflict('UC004 USOC student invoice requires its exact independent member');
+                $this->paymentFlowLocks->lockInscription($sifDb,$id);
+                $account=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($sifDb,$uuid);
+                $snapshot['payment']=['idpag'=>$idpag,'amount'=>$this->amount($requestedCents),'contract_total'=>$price['student_amount'],
+                    'paid_before'=>$this->amount($paidCents),'before_payment_invoice_uuid'=>$uuid,'uc004_student_collection'=>'V7'];
+                if($studentCents!==1000||$pendingCents!==$studentCents-$paidCents||$requestedCents>$pendingCents
+                    ||ManualUsocStudentInstallment::familyExists($sifDb,$id,$idpag))
+                    throw SifException::conflict('UC004 USOC card quota requires exact independent outstanding balance');
+                Uc004MultilineUsocQuota::assertCardBinding($sifDb,$account,$id,$snapshot);
+                Uc004MultilineMemberAccount::assertMember($sifDb,$account,$id,$idpag,$studentCents,$paidCents);
+                Uc004MultilineWebProjection::assertCurrent($sifDb,$legacyDb,$account,$dsOrder);
+                $this->assertRetiredEnrollmentOrdersStillUnpaid($sifDb,$idpag,$id);
+                $existing=$this->intentRecords->findByDsOrder($sifDb,$dsOrder,true);
+                $this->assertNoCompetingUnnotifiedCourseIntent($sifDb,$idpag,$id,'USOC_ALUMNE',$existing['UUID_INTENT']??null);
+                $result=$this->intents->create($sifDb,['ds_order'=>$dsOrder,'idpag'=>$idpag,'source_type'=>'USOC_ALUMNE',
+                    'source_id'=>(string)$id,'expected_amount'=>$snapshot['payment']['amount'],'currency'=>'EUR','terminal'=>$terminal,
+                    'snapshot'=>$snapshot,'created_by'=>trim((string)($input['created_by']??'pay-prisma-cat')),
+                    'expires_at'=>$input['expires_at']??null]);
+                if($ownsTransaction)$sifDb->commit();
+                return $result+['idpag'=>$idpag,'source_id'=>$id,'amount'=>$snapshot['payment']['amount'],
+                    'pending_before'=>$this->amount($pendingCents),'entity_amount'=>$price['entity_amount'],'base_amount'=>$price['base_amount'],
+                    'billing'=>$snapshot['confirmed_billing'],'currency'=>'EUR','terminal'=>$terminal];
+            }
             $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID']);
             // The same enrollment may have prior CURS or USOC_ALUMNE orders.
             // Any late signed receipt on a bank-verified retirement blocks
