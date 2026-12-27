@@ -608,8 +608,9 @@
         }
         panels.each(function () {
             var panel = $(this);
+            const enrollment = panel.attr('data-baixa-id') || academicEnrollmentId;
             var related = Array.isArray(items) ? items.filter(function (item) {
-                return String(item.id) === academicEnrollmentId;
+                return String(item.id) === enrollment;
             }) : null;
             panel.append('<strong>Expedients de Gestió de devolucions</strong>');
             if (related && !related.length) panel.append('<p>Cap expedient visible per a aquesta matrícula. Això no acredita disponibilitat de diners.</p>');
@@ -2400,7 +2401,7 @@
         // A type summary is read-only and cannot open the personal editor.
         academicEnrollmentId = (kindOnly || cancellationOnly) ? '' : id;
         $('#prisma-academic-context').text('Matrícula ' + id);
-        $('#prisma-academic-title').text(cancellationOnly ? 'Baixa de curs' :
+        $('#prisma-academic-title').text(cancellationOnly ? 'Donar de baixa la inscripció' :
             (kindOnly ? 'Informació del tipus d’inscripció' : 'Consulta informació'));
         var version = academicDetailVersion;
         var navigation = navigationVersion;
@@ -2490,6 +2491,14 @@
                     $body.find('[data-resume-baixa]').one('click',function () {
                         openAcademicDetail(id,false,undefined,undefined,true);
                     });
+                }
+                if (cancellationOnly && $body.find('.pr-baixa').length && $('meta[name="prisma-refund-summary"]').length) {
+                    // Keep the cancellation scope separate from the editable academic tabs.
+                    const cases = $('<details class="pr-baixa-cases my-3"><summary>Gestió de devolucions</summary></details>');
+                    $('<div class="v3-refund-panel"></div>').attr('data-baixa-id', String(id)).appendTo(cases);
+                    $body.find('.pr-baixa').after(cases);
+                    renderRefunds();
+                    if (!refundRequest) loadRefunds();
                 }
                 if (cancellationOnly && window.PrismaBaixa) window.PrismaBaixa.init($body[0], function (action, payload) {
                     if (!academicDetailActive || version !== academicDetailVersion || navigation !== navigationVersion ||

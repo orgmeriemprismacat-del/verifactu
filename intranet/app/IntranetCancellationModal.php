@@ -92,7 +92,9 @@ final class IntranetCancellationModal
         if ($paid !== null) {
             $out .= '<details data-student><summary>Previsualitza el correu a l’alumne/a</summary>';
             foreach ($choices as $key=>$label) {
-                $mail=self::message($e,$paid,$key,null,false);
+                $mail=!empty($e['specialistWithdrawal'])
+                    ? self::specialistMessage($e,false)
+                    : self::message($e,$paid,$key,null,false);
                 $out .= '<article hidden data-mail="'.$key.'"><b>'.self::h($mail['subject']).'</b>'.$mail['body'].'</article>';
             }
             $out .= $signature.'</details>';
@@ -118,11 +120,13 @@ final class IntranetCancellationModal
         $price = self::cents($p['A_PAGAR'] ?? null);
         $due = $paid === null || $price === null ? null : max(0,$price-$paid);
         $choices = $paid === null ? [] : ($paid === 0 ? ['NO_PAYMENT'=>'Sense pagament'] : [
-            'KEEP'=>'Conservar els diners a la inscripció (amb acord)','REFUND_TOTAL'=>'Sol·licitar devolució total',
-            'REFUND_PARTIAL'=>'Sol·licitar devolució parcial','REVIEW'=>'Decidir més endavant']);
+            'KEEP'=>'Conservar els diners a la inscripció','REFUND_TOTAL'=>'Devolució total',
+            'REFUND_PARTIAL'=>'Devolució parcial','REVIEW'=>'Deixar pendent de revisió econòmica']);
+        $specialist = !empty($e['specialistWithdrawal']);
+        if ($specialist && $paid) $choices = ['REVIEW'=>$choices['REVIEW']];
         $metrics = ['Any'=>$e['ANY'] ?? '', 'Mes'=>$e['MES'] ?? '', 'Curs'=>$e['CURS'] ?? '',
             'A pagar'=>self::money($price),'Pagat'=>self::money($paid),'Pendent'=>self::money($due)];
-        $out = '<section class="pr-baixa" data-paid="'.($paid ?? '').'"><h3>'.self::h($e['course']['TITOL'] ?? $e['CURS'] ?? '').'</h3>'
+        $out = '<section class="pr-baixa"'.($specialist?' data-specialist="1"':'').' data-paid="'.($paid ?? '').'"><div class="pr-baixa-course"><h3>'.self::h($e['course']['TITOL'] ?? $e['CURS'] ?? '').'</h3>'
             .'<p>'.self::h(trim(($e['NOM'] ?? '').' '.($e['COGNOMS'] ?? ''))).' · Aula '.self::h($e['Grup'] ?? '').'</p><div class="pr-metrics">';
         foreach ($metrics as $label=>$value) {
             $out .= '<div><small>'.$label.'</small><b class="'.($label==='Pagat' && $paid?'text-danger':'').'">'.self::h($value).'</b></div>';
@@ -131,22 +135,29 @@ final class IntranetCancellationModal
         if (!empty($p['FACTURA_RELACIONADA'])) {
             $out .= '<p>Referència WEB · '.self::h($p['FACTURA_RELACIONADA']).'. Cal verificar la cobertura al SIF. La preparació no emet cap rectificativa.</p>';
         }
+        if (empty($p['FACTURA_RELACIONADA'])) {
+            $out .= '<p class="small">Sense referència de factura a WEB. Cal comprovar la facturació al SIF.</p>';
+        }
         if ($due) $out .= '<p>Pendent segons WEB: '.self::money($due).'. Cal verificar el deute exigible, les fraccions i els enllaços de pagament. La baixa no extingeix deutes acreditats.</p>';
+        if ($paid !== null && $price !== null && $paid > $price) {
+            $out .= '<p>Excés de pagament a WEB · '.self::money($paid-$price).'. Cal verificar les reserves al SIF.</p>';
+        }
+        $out .= '</div>';
         if (!empty($e['OBSERVACIONS'])) $out .= '<details><summary>Observacions actuals</summary>'.self::h($e['OBSERVACIONS']).'</details>';
         $out .= '<fieldset'.($active?'':' disabled').'><legend>Dades de la baixa</legend>
             <label for="prisma-cancellation-reason">Motiu de baixa *</label>
-            <textarea required maxlength="80" id="prisma-cancellation-reason" class="form-control" rows="2"></textarea>';
+            <textarea required maxlength="80" placeholder="Indica el motiu de la baixa" id="prisma-cancellation-reason" class="form-control" rows="2"></textarea>';
         if ($paid) {
             $out .= '<fieldset><legend>Tractament econòmic</legend><div class="pr-options">';
             foreach ($choices as $key=>$label) {
-                $out .= '<label><input type="radio" name="prisma-baixa" value="'.$key.'"'.($key==='KEEP'?' checked':'').'> '.$label.'</label>';
+                $out .= '<label><input type="radio" name="prisma-baixa" value="'.$key.'"'.($key===array_key_first($choices)?' checked':'').'> '.$label.'</label>';
             }
             $out .= '</div></fieldset><label hidden data-partial>Import a retornar (€)
-                <input id="prisma-cancellation-partial" inputmode="decimal" maxlength="13" class="form-control" disabled></label>';
+                <input type="text" placeholder="0,00" aria-describedby="pr-baixa-limit" id="prisma-cancellation-partial" inputmode="decimal" maxlength="13" class="form-control" disabled></label>';
         } else {
             $out .= $paid === 0 ? '<p>Sense pagament a WEB. No es prepara cap devolució.</p>' : '<p>Pagament no verificat. Tractament econòmic no disponible.</p>';
         }
-        $out .= '<p role="status" data-info></p><p data-refund-limit class="small" hidden></p><label for="prisma-cancellation-observations">Observacions internes</label>
+        $out .= '<p role="status" data-info></p><p id="pr-baixa-limit" data-refund-limit class="small" hidden></p><label for="prisma-cancellation-observations">Observacions internes<span data-agreement-required hidden> *</span></label>
             <textarea id="prisma-cancellation-observations" class="form-control" rows="2" maxlength="1500" aria-describedby="prisma-cancellation-agreement"></textarea>
             <p id="prisma-cancellation-agreement" class="small" hidden>Si es conserven diners, indica l’acord, les condicions i la referència de l’evidència. Les observacions no substitueixen l’autorització econòmica segons els permisos de l’apartat ni la revisió fiscal.</p>
             <label><input type="checkbox" id="prisma-cancellation-notify"> No enviar correu a l’alumne/a</label>
@@ -158,7 +169,7 @@ final class IntranetCancellationModal
         if (class_exists(IntranetCancellationCommand::class,false) && IntranetCancellationCommand::enabled()
             && (($active && $paid !== null) || ($e['INSCRIT']??'')==='X')) {
             return $out.'<div data-commands class="mt-3">'
-                .($active?'<button type="button" class="btn btn-info" data-prepare>Desa i comprova la baixa</button> ':'')
+                .($active?'<button type="button" class="btn btn-primary" data-prepare>Desa i comprova la baixa</button> ':'')
                 .'<button type="button" class="btn btn-outline-secondary" data-resume>Recupera la preparació</button>
                 <div data-result role="status" class="mt-2">Desar la preparació no tramita la baixa ni reserva diners.</div>
                 <button type="button" hidden class="btn btn-primary" data-confirm>Confirma la baixa</button></div></section>';

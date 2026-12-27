@@ -20,11 +20,15 @@ for(const [raw,expected] of [['1',100],['30,00',3000],['0.01',1],['89.99',8999],
     assert.equal(amount(raw,9000),expected); count++;
 }
 for(const [choice,refund,valid] of [['KEEP',0,true],['REFUND_TOTAL',9000,true],['REFUND_PARTIAL',3000,true],['REVIEW',0,true],['REFUND_PARTIAL',9000,false],['REFUND_TOTAL',3000,false],['KEEP',100,false],['UNKNOWN',0,false]]) {
-    assert.equal(Boolean(decisionMessage({choice,paid:9000,refund})),valid); count++;
+    const hold = choice === 'REVIEW' ? 9000 : 0;
+    assert.equal(Boolean(decisionMessage({choice,paid:9000,refund,hold,keep:9000-refund-hold})),valid); count++;
 }
-assert.match(decisionMessage({choice:'NO_PAYMENT',paid:0,refund:0}),/no extingeix el deute/); count++;
-assert.equal(decisionMessage({choice:'NO_PAYMENT',paid:0,refund:1}),null); count++;
-assert.equal(decisionMessage({choice:'REFUND_TOTAL',paid:0,refund:0}),null); count++;
+assert.match(decisionMessage({choice:'NO_PAYMENT',paid:0,keep:0,hold:0,refund:0}),/no extingeix el deute/); count++;
+assert.equal(decisionMessage({choice:'NO_PAYMENT',paid:0,keep:0,hold:0,refund:1}),null); count++;
+assert.equal(decisionMessage({choice:'REFUND_TOTAL',paid:0,keep:0,hold:0,refund:0}),null); count++;
+assert.equal(decisionMessage({choice:'KEEP',paid:9000,refund:0}),null); count++;
+assert.equal(decisionMessage({choice:'REFUND_PARTIAL',paid:9000,refund:3000,keep:5999,hold:0}),null); count++;
+assert.equal(decisionMessage({choice:'REVIEW',paid:9000,refund:0,keep:9000,hold:0}),null); count++;
 console.log('PASS '+count+' pure JS checks');
 
 // The two older owner entry points must not expose the direct legacy
@@ -39,3 +43,16 @@ for (const file of ['intranet/app/EnrollmentCancellationEndpoint.php','intranet/
 }
 assert.match(read('intranet/app/IntranetCancellationCommand.php'),/return EnrollmentCancellationRuntime::transitionalEnabled\(\);/);
 console.log('PASS dedicated legacy entries fenced in transitional mode');
+
+// Exercise the actual selector without loading other academic editors or issuing requests.
+const view=read('intranet/public/js/alumnes-mostrar-alumne.js');
+const start=view.indexOf("const enrollment = panel.attr('data-baixa-id')");
+const end=view.indexOf("panel.append('<strong>Expedients",start);
+assert(start>0 && end>start);
+const selectCases=Function('panel','academicEnrollmentId','items',view.slice(start,end)+'return related;');
+const cases=[{id:12},{id:'123'}];
+assert.deepEqual(selectCases({attr:()=> '12'},'',cases),[cases[0]]);
+assert.deepEqual(selectCases({attr:()=> '12'},'123',cases),[cases[0]]);
+assert.deepEqual(selectCases({attr:()=>undefined},'123',cases),[cases[1]]);
+assert.equal(selectCases({attr:()=> '12'},'',null),null);
+console.log('PASS cancellation refund scope');
