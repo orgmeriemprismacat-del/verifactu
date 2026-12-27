@@ -461,6 +461,7 @@ final class TransitionalEnrollmentPaymentProjection
                 || str_starts_with((string)($m['IDEMPOTENCY_KEY']??''),'UC006|MULTISCOPE|'))) {
                 if ($scopeChildren===null && $scoped===null) {
                     $scopeChildren=TransitionalCourseChangeScopedTransfer::children($db,$m['UUID_OPERATION'],$moves);
+                    if ($scopeChildren===null) $scopeChildren=StudentWalletDirectTransfer::children($db,$m['UUID_OPERATION'],$moves);
                 }
                 if ($scopeChildren===null) {
                     if ($scoped===null && $recoverScope) {

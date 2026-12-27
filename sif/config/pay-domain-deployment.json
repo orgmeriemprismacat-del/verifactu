@@ -1790,6 +1790,7 @@
     "src/Service/PendingRefundRuntimeFence.php",
     "src/Service/PendingRefundRuntimeOwner.php",
     "src/Service/StudentWalletFamilyEvidence.php",
+    "src/Service/StudentWalletDirectTransfer.php",
     "src/Service/StudentWalletSummary.php",
     "src/Service/PendingRefundDirectRequest.php",
     "src/Service/PendingRefundReservedTransferProof.php",

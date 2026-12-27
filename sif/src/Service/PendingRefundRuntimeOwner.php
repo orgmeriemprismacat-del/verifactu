@@ -253,6 +253,91 @@ final class PendingRefundRuntimeOwner
         } finally { $this->finish($sif,$web,$attempted); }
     }
 
+    /** New free-balance owner uses the existing signed fiscal custody,
+     * consent provider, ledger, shared all-channel fence and PREPARE/ACK.
+     * A failed response is recovered, not a second transfer. */
+    public function walletTransfer(PDO $sif,array $identity,array $cmd):array
+    {
+        self::assertRouteGrant($identity);
+        if (getenv('SIF_ENV')!=='development'||getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')
+            throw new \DomainException('FAC044 free transfer unavailable');
+        [$action,$request,$origin,$target,$dni,$token]=StudentWalletDirectTransfer::command($cmd);
+        $actor=$identity['actor_id']??null;
+        if (!CourseReceiptOwnershipJournal::actor($actor)) throw new \DomainException('FAC044 actor unavailable');
+        $identity['effective_role']='FAC044_WRITE';
+        $audit=(new PaymentAuditContextFactory())->build($this->base,$identity,[],'REALLOCATE','INTRANET','FAC044_FREE_TRANSFER');
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $attempted=false;$status=null;$ids=[$origin,$target];sort($ids,SORT_NUMERIC);
+        $requestLease=StudentWalletDirectTransfer::acquireRequest($sif,$request);
+        try {
+            if (!$sif->beginTransaction()||!$web->beginTransaction()) throw new \RuntimeException('FAC044 transaction unavailable');
+            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+            foreach ($ids as $id)
+                if (StudentWalletFamilyEvidence::discover($web,$id,$dni)!==null)
+                    throw new \DomainException('Shared commercial transfer requires specialist');
+            $status=StudentWalletDirectTransfer::status($sif,$request,$actor,$origin,$target);
+            if ($status!==null && $action!=='recover_wallet_transfer')
+                return ['ok'=>true,'status'=>$status['status'],'request_id'=>$request];
+            if ($status===null) {
+                if ($action==='recover_wallet_transfer') throw new \DomainException('Original free transfer required');
+                $config=self::withdrawalOwnerConfiguration();
+                $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids);
+                if (!$this->acquire($sif,$web,$baseline,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
+                if ($action==='draft_wallet_transfer') {
+                    $draft=StudentWalletDirectTransfer::draft($sif,$web,$request,$actor,$origin,$target,$token,$baseline,
+                        CourseTermsFundEvidence::commercialEvidence($web,$config['providers']));
+                    if (!$this->fence->held($sif,$web,$baseline))
+                        throw new \DomainException('FAC044 free transfer fence changed');
+                    return ['ok'=>true,'status'=>'UNSIGNED_REQUEST','request_id'=>$request,'draft'=>$draft];
+                }
+                $approval=StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target);
+                $fresh=StudentWalletDirectTransfer::freshPlan($sif,$web,$approval,$baseline,
+                    CourseTermsFundEvidence::commercialEvidence($web,$config['providers']));
+                $review=TransitionalCourseChangeEventBinding::digest($fresh);
+                if (!$this->fence->held($sif,$web,$baseline)) throw new \DomainException('FAC044 free transfer fence changed');
+                if ($action==='preview_wallet_transfer')
+                    return ['ok'=>true,'status'=>'READY_FOR_REVIEW','request_id'=>$request,'preview'=>$fresh['preview'],'review_token'=>$review];
+                if (!hash_equals($review,$token)||StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$approval)
+                    throw new \DomainException('FAC044 free transfer preview changed');
+                if (StudentWalletDirectTransfer::freshPlan($sif,$web,$approval,$baseline,
+                    CourseTermsFundEvidence::commercialEvidence($web,$config['providers']))!==$fresh
+                    ||!$this->fence->held($sif,$web,$baseline))
+                    throw new \DomainException('FAC044 free transfer evidence changed');
+                StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
+                StudentWalletDirectTransfer::commit($sif,$approval,$fresh,$audit);
+                StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
+                if (StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$approval)
+                    throw new \DomainException('FAC044 free transfer approval revoked');
+                if (!$this->fence->held($sif,$web,$baseline)||!$sif->inTransaction()||!$sif->commit()||$sif->inTransaction())
+                    throw new \RuntimeException('FAC044 free transfer commit uncertain; recover original request');
+                return ['ok'=>true,'status'=>'PROJECTION_PENDING','request_id'=>$request];
+            }
+        } finally {
+            $this->finish($sif,$web,$attempted);
+            StudentWalletDirectTransfer::releaseRequest($sif,$requestLease);
+        }
+        if ($status['status']==='ACKNOWLEDGED') return ['ok'=>true,'status'=>'ACKNOWLEDGED','request_id'=>$request];
+        [$recoverySif,$recoveryWeb]=$this->openPair($sif);
+        $attempted=false;$scope=null;
+        try {
+            $result=(new TransitionalEnrollmentPaymentProjection())->recover($recoverySif,$recoveryWeb,$status['projection']['operation'],$audit,
+                function(PDO $s,PDO $w,array $manifest)use(&$attempted,&$scope,$ids,$dni,$status,$request,$actor,$origin,$target):bool {
+                    if ($manifest!==$status['projection']) return false;
+                    foreach ($ids as $id)
+                        if (StudentWalletFamilyEvidence::discover($w,$id,$dni)!==null) return false;
+                    $original=StudentWalletDirectTransfer::status($s,$request,$actor,$origin,$target);
+                    if ($original!==$status) return false;
+                    $scope=$manifest;
+                    return $this->acquire($s,$w,$manifest,$attempted);
+                },null,fn(PDO $s,PDO $w,array $manifest):bool=>$this->fence->held($s,$w,$manifest));
+            if ($attempted&&($scope===null||!$this->fence->held($recoverySif,$recoveryWeb,$scope)))
+                throw new \RuntimeException('FAC044 free transfer recovery lease uncertain');
+            return ['ok'=>true,'status'=>$result['status'],'request_id'=>$request];
+        } finally { $this->finish($recoverySif,$recoveryWeb,$attempted); }
+    }
+
     /** Existing shared fence and ledger/projector, no second economic writer.
      * The private owner config must provision current receipt and consent
      * readers plus an independent fiscal signing key and read-only custody. */

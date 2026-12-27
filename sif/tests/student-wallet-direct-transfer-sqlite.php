@@ -1,0 +1,130 @@
+<?php
+declare(strict_types=1);
+use Prisma\Sif\Service\StudentWalletDirectTransfer as Free;
+use Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection as Projection;
+use Prisma\Sif\Service\TransitionalEnrollmentMultiInvoiceScopePlan as Multi;
+use Prisma\Sif\Service\TransitionalEnrollmentInvoiceScopeJournal as Journal;
+use Prisma\Sif\Service\TransitionalCourseChangeEventBinding as Binding;
+use Prisma\Sif\Service\EnrollmentFundTransferPayloadBuilder as Builder;
+require dirname(__DIR__).'/src/autoload.php';
+$n=0;
+function ck(bool $b):void {global $n;if (!$b) throw new RuntimeException('Unexpected free transfer result '.($n+1));$n++;}
+function reject(Closure $f):void {try {$f();} catch (DomainException $e) {ck(true);return;} throw new RuntimeException('Expected REVIEW');}
+function u(int $n):string {return sprintf('11111111-1111-4111-8111-%012d',$n);}
+$id=u(1);$actor='actor';$a=u(3);$b=u(4);$s1=u(5);$s2=u(6);$t1=u(7);$t2=u(8);
+$parts=[$a=>1000,$b=>1500];$mapping=[$a=>$t1,$b=>$t2];
+$cmd=['action'=>'preview_wallet_transfer','selected'=>['id'=>42,'dni'=>'TEST'],'counterpart'=>43,'direction'=>'OUT','request_id'=>$id];
+ck(Free::command($cmd)===['preview_wallet_transfer',$id,42,43,'TEST',null]);
+ck(Free::command(array_replace($cmd,['direction'=>'IN']))===['preview_wallet_transfer',$id,43,42,'TEST',null]);
+foreach ([array_replace($cmd,['counterpart'=>42]),array_replace($cmd,['direction'=>'OTHER']),$cmd+['amount'=>1],
+    array_replace($cmd,['action'=>'confirm_wallet_transfer']),array_replace($cmd,['request_id'=>'../file'])] as $bad) reject(fn()=>Free::command($bad));
+ck(Free::operation($id)!==Free::operation(u(2)));
+$draftCmd=array_replace($cmd,['action'=>'draft_wallet_transfer','amount_cents'=>2500]);
+ck(Free::command($draftCmd)===['draft_wallet_transfer',$id,42,43,'TEST',2500]);
+reject(fn()=>Free::command(array_replace($draftCmd,['amount_cents'=>'2500'])));
+reject(fn()=>Free::command(array_replace($draftCmd,['amount_cents'=>0])));
+ck(Free::selectParts(['status'=>'CALCULATED','available_cents'=>4000,'available_by_lot'=>[$b=>2000,$a=>2000]],2500)===[$a=>2000,$b=>500]);
+reject(fn()=>Free::selectParts(['status'=>'CALCULATED','available_cents'=>1000,'available_by_lot'=>[$a=>1000]],1001));
+ck(Free::remainingCapacity(10000,['25.00'],['10.00','15.00'])===5000);
+ck(Free::remainingCapacity(10000,['75.00'],['40.00'])===0);
+reject(fn()=>Free::remainingCapacity(10000,['-1.00'],[]));
+reject(fn()=>Free::remainingCapacity(10000,[],['1.001']));
+
+
+$baseline=[42=>['idpag'=>73,'before_cents'=>5500],43=>['idpag'=>74,'before_cents'=>1200]];
+$attributions=[$a=>['current_invoice_uuid'=>$s1,'remaining_cents'=>4000,'root_movement_uuid'=>$a,'uuid_payment'=>u(9),
+    'uuid_factura'=>$s1,'line_id'=>1,'root_enrollment_id'=>42],
+    $b=>['current_invoice_uuid'=>$s2,'remaining_cents'=>1500,'root_movement_uuid'=>$b,'uuid_payment'=>u(10),
+    'uuid_factura'=>$s2,'line_id'=>2,'root_enrollment_id'=>42]];
+$source=['ledger_cents'=>5500,'web_cents'=>5500,'protected_cents'=>1000,'receipts_verified'=>true,'owner_verified'=>true,
+    'eligible_lots'=>[$a=>4000,$b=>1500],'receipt_attributions_by_lot'=>$attributions];
+$held=[$a=>500];$terms=['origin'=>['state'=>'X'],'destination'=>['state'=>'1']];
+$scope=Free::scope($id,$actor,42,43,$baseline,$source,$held,$parts,$terms);
+ck($scope['available_cents']===4000&&$scope['parts']===$parts&&$scope['reserved_lots']===$held);
+reject(fn()=>Free::scope($id,$actor,42,43,$baseline,$source,$held,[$a=>4000,$b=>1500],$terms));
+reject(fn()=>Free::scope($id,$actor,42,43,$baseline,array_replace($source,['owner_verified'=>false]),$held,$parts,$terms));
+ck(Binding::digest($scope)!==Binding::digest(Free::scope($id,$actor,42,43,$baseline,$source,[$a=>501],$parts,$terms)));
+$record=['schema'=>'FAC044_FREE_SCOPED_APPROVAL_V1','request_id'=>$id,'actor_id'=>$actor,'origin'=>42,'destination'=>43,
+    'scope_sha256'=>Binding::digest($scope),'approval_ref'=>'approval-1','fiscal_resolved'=>true,'requires_invoice_scope'=>true,
+    'valid_from'=>'2026-12-25 10:00:00.000000','valid_until'=>'2026-12-25 11:00:00.000000','destinations'=>$mapping,'parts'=>$parts];
+$now='2026-12-25 10:30:00.000000';
+$approved=Free::approval($record,$id,$actor,42,43,$now);
+ck($approved===$record);
+foreach ([['actor_id'=>'other'],['destination'=>44],['valid_until'=>$now],['requires_invoice_scope'=>false],['fiscal_resolved'=>false],
+    ['parts'=>[$a=>0,$b=>1500]],['destinations'=>[$a=>$t1]],['scope_sha256'=>'invalid'],['new_field'=>'forged']] as $bad)
+    reject(fn()=>Free::approval(array_replace($record,$bad),$id,$actor,42,43,$now));
+if (!in_array('sqlite',PDO::getAvailableDrivers(),true)) exit(77);
+final class FreeFixture extends PDO {
+    public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false {
+        if (str_starts_with($query,'SELECT TABLE_NAME FROM information_schema.')) $query='SELECT NULL WHERE 0';
+        return $fetchMode===null?parent::query($query):parent::query($query,$fetchMode,...$args);
+    }
+    public function prepare(string $sql,array $options=[]):PDOStatement|false {
+        return parent::prepare(str_replace(['INSERT IGNORE',' FOR UPDATE'],['INSERT OR IGNORE',''],$sql),$options);
+    }
+}
+$db=new FreeFixture('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+@$db->sqliteCreateFunction('JSON_UNQUOTE',static fn($v)=>$v,1);
+$db->exec('CREATE TABLE enrollment_payment_flow_lock(SOURCE_TYPE TEXT,SOURCE_ID INTEGER,PRIMARY KEY(SOURCE_TYPE,SOURCE_ID))');
+$db->exec('CREATE TABLE commercial_operation(UUID_OPERATION TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,PRICE_SNAPSHOT_JSON TEXT)');
+$db->exec('CREATE TABLE discount_validation(UUID_OPERATION TEXT,DISCOUNT_TYPE TEXT)');
+
+$db->exec('CREATE TABLE enrollment_fund_movement(ID INTEGER PRIMARY KEY,NOTES TEXT,UUID_MOVEMENT TEXT UNIQUE,IDEMPOTENCY_KEY TEXT UNIQUE,MOVEMENT_TYPE TEXT,ORDRE INTEGER,
+    UUID_PAYMENT TEXT,UUID_CREDIT TEXT,UUID_FACTURA TEXT,ID_FACTURA_LINIA INTEGER,ID_INSC_ORIGEN INTEGER,ID_INSC_DESTI INTEGER,
+    IMPORT TEXT,CURRENCY TEXT,UUID_OPERATION TEXT,CORRELATION_ID TEXT,SOURCE_UUID_FACTURA TEXT,DESTINATION_UUID_FACTURA TEXT,REVERSES_UUID_MOVEMENT TEXT)');
+$db->exec('CREATE TABLE enrollment_fund_movement_provenance(ID INTEGER PRIMARY KEY,UUID_MOVEMENT TEXT,UUID_SOURCE_MOVEMENT TEXT,IMPORT TEXT,RELATION_TYPE TEXT)');
+$db->exec('CREATE TABLE sif_audit_event(ID INTEGER PRIMARY KEY,UUID_EVENT TEXT,RESOURCE_TYPE TEXT,RESOURCE_ID TEXT,CORRELATION_ID TEXT,
+    ACTION TEXT,RESULT TEXT,ACTOR_ID TEXT,CAUSATION_ID TEXT,BEFORE_HASH TEXT,AFTER_HASH TEXT,CHANGESET_JSON TEXT)');
+$db->beginTransaction();
+$operation=Free::operation($id);$key='FAC044|FREE|'.$id;
+$p=(new Builder())->build(['idempotency_key'=>$key,'source_enrollment_id'=>42,'target_enrollment_id'=>43,'amount'=>'25.00','uuid_operation'=>$operation]);
+$plan=Multi::prepare($p,$parts,$mapping,$attributions);$approvalSha=Binding::digest($approved);
+$body=['request_id'=>$id,'actor_id'=>$actor,'uuid_operation'=>$operation,'approval_sha256'=>$approvalSha,
+    'baseline'=>$baseline,'manifest_json'=>json_encode($plan,JSON_THROW_ON_ERROR)];
+$effects=[];$decision=u(11);$i=20;
+$addAudit=static function(string $uuid,array $e)use($db,$actor):void {
+    $db->prepare('INSERT INTO sif_audit_event(UUID_EVENT,RESOURCE_TYPE,RESOURCE_ID,CORRELATION_ID,ACTION,RESULT,ACTOR_ID,CAUSATION_ID,BEFORE_HASH,AFTER_HASH,CHANGESET_JSON)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?)')->execute([$uuid,$e['resource_type'],$e['resource_id'],$e['correlation_id'],$e['action'],$e['result'],$actor,
+        $e['causation_id']??null,$e['before_hash'],$e['after_hash'],json_encode($e['changeset'],JSON_THROW_ON_ERROR)]);
+};
+$addAudit($decision,['resource_type'=>'FAC044_WALLET_TRANSFER','resource_id'=>$id,'correlation_id'=>Journal::correlation($key),
+    'action'=>'FAC044_FREE_SCOPE_VERIFIED','result'=>'SUCCESS','before_hash'=>null,'after_hash'=>Binding::digest($body),'changeset'=>$body]);
+foreach (Multi::contracts($plan) as $groupKey=>$contract) {
+    $ids=[];
+    foreach ($contract['children'] as $childKey=>$child) {
+        $move=u($i++);$ids[]=$move;$in=$child['input'];
+        $db->prepare("INSERT INTO enrollment_fund_movement(UUID_MOVEMENT,IDEMPOTENCY_KEY,MOVEMENT_TYPE,ORDRE,UUID_PAYMENT,UUID_CREDIT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,IMPORT,CURRENCY,UUID_OPERATION,CORRELATION_ID,SOURCE_UUID_FACTURA,DESTINATION_UUID_FACTURA,REVERSES_UUID_MOVEMENT) VALUES (?,?,'INTERNAL_TRANSFER',?,NULL,NULL,NULL,NULL,42,43,?,'EUR',?,?,?,?,NULL)")
+            ->execute([$move,$childKey,$in['order'],$in['amount'],$operation,$in['correlation_id'],$in['source_invoice'],$in['destination_invoice']]);
+        foreach ($child['parts'] as $lot=>$cents) $db->prepare("INSERT INTO enrollment_fund_movement_provenance(UUID_MOVEMENT,UUID_SOURCE_MOVEMENT,IMPORT,RELATION_TYPE) VALUES(?,?,?,'CONSUMES')")
+            ->execute([$move,$lot,number_format($cents/100,2,'.','')]);
+        $effects[]=['movement_uuid'=>$move,'origin'=>42,'destination'=>43,'cents'=>array_sum($child['parts'])];
+    }
+    $g=$plan['manifest']['groups'][$groupKey];
+    $addAudit(u($i++),Journal::auditCandidate($g['proposal'],$g['payload'],['status'=>'REVIEW','executable'=>false,
+        'scope_manifest_sha256'=>$contract['scope_manifest_sha256'],'movement_uuids'=>$ids],$decision,$approvalSha));
+}
+$projection=Projection::plan('TRANSFER',$effects,$baseline);
+ck($projection['rows'][0]['after_cents']===3000&&$projection['rows'][1]['after_cents']===3700);
+$events=[];
+foreach ($projection['rows'] as $row) {
+    $event=u($i++);$events[$row['enrollment_id']]=$event;
+    $addAudit($event,['resource_type'=>'TRANSITIONAL_FUND_PROJECTION','resource_id'=>$row['enrollment_id'],
+        'correlation_id'=>$projection['operation'],'action'=>'FUND_PROJECTION_PREPARED','result'=>'PENDING','before_hash'=>null,
+        'after_hash'=>$projection['sha256'],'changeset'=>$projection]);
+}
+ck(count(Free::children($db,$operation,$projection['movements']))===2);
+ck(Free::status($db,$id,$actor,42,43)===['status'=>'PROJECTION_PENDING','projection'=>$projection]);
+ck(Free::status($db,u(99),$actor,42,43)===null);
+reject(fn()=>Free::status($db,$id,'other',42,43));
+reject(fn()=>Free::status($db,$id,$actor,43,42));
+reject(fn()=>Free::children($db,$operation,[$projection['movements'][0]]));
+$method=new ReflectionMethod(Projection::class,'effects');
+ck(Projection::plan('TRANSFER',$method->invoke(new Projection(),$db,'TRANSFER',$projection['movements'],null),$baseline)===$projection);
+foreach ($projection['rows'] as $row) $addAudit(u($i++),['resource_type'=>'TRANSITIONAL_FUND_PROJECTION','resource_id'=>$row['enrollment_id'],
+    'correlation_id'=>$projection['operation'],'action'=>'FUND_PROJECTION_ACK','result'=>'APPLIED','before_hash'=>null,
+    'causation_id'=>$events[$row['enrollment_id']],'after_hash'=>$projection['sha256'],'changeset'=>$projection]);
+ck(Free::status($db,$id,$actor,42,43)['status']==='ACKNOWLEDGED');
+$db->prepare('UPDATE enrollment_fund_movement SET DESTINATION_UUID_FACTURA=? WHERE UUID_MOVEMENT=?')->execute([u(99),$projection['movements'][0]]);
+reject(fn()=>Free::status($db,$id,$actor,42,43));
+$db->rollBack();
+echo "Free wallet transfer: $n assertions PASS (SQLite evidence/recovery journal; no physical money writes)\n";

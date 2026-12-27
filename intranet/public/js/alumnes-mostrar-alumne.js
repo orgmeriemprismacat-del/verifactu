@@ -99,7 +99,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: ['search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
+            dataType: ['search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
             data: JSON.stringify(data)
         });
     }
@@ -851,6 +851,121 @@
         } else {button.on('click',load);load();}
     }
 
+    function mountFreeWalletTransfer(view,detail,direction) {
+        if (!canEdit || !$('meta[name="prisma-wallet-transfer"]').length) return null;
+        var id=String(academicEnrollmentId),student=currentDni,version=academicDetailVersion;
+        var box=$('<section class="v12-money-intake mt-3 v12-free-transfer"></section>').prependTo(detail);
+        box.append($('<h3 class="v12-money-heading"></h3>').text(direction==='OUT'?'Traspassa saldo disponible':'Utilitza saldo d’una altra inscripció'));
+        var counterpart=$('<select class="form-control form-control-sm" aria-label="Altra matrícula"></select>')
+            .append($('<option value="">Selecciona l’altra inscripció</option>'));
+        var seen=new Set([id]);
+        $('#resultats-cerca #tots-cursos .cns-academic-enrollment').each(function(){
+            var m=/^info-academic-([1-9][0-9]{0,9})$/.exec(this.id||'');
+            if(!m||Number(m[1])>2147483647||seen.has(m[1]))return;
+            seen.add(m[1]);
+            var title=$(this).closest('tr').children('td').eq(5).clone();
+            title.find('.v12-enrollment-note,.badge').remove();
+            counterpart.append($('<option></option>').val(m[1]).text(title.text().trim()+' · '+m[1]));
+        });
+        var request=$('<input type="text" class="form-control form-control-sm" maxlength="36" autocomplete="off" aria-label="Referència de l’autorització acreditada">');
+        var status=$('<p class="small mt-2" role="status" aria-live="polite"></p>').text('Selecciona una autorització fiscal independent per als lots que es volen traspassar. No es crea cap expedient.');
+        var preview=$('<div class="mt-2"></div>');
+        var review=$('<button type="button" class="btn btn-outline-primary btn-sm">Revisa l’autorització</button>');
+        var amount=$('<input type="text" inputmode="decimal" maxlength="13" class="form-control form-control-sm" aria-label="Import a traspassar en euros">');
+        var draft=$('<button type="button" class="btn btn-outline-primary btn-sm">Prepara la sol·licitud</button>');
+        box.append($('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Altra inscripció'),counterpart),
+            $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Referència de l’autorització acreditada'),request),
+            $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Import parcial o total (€), per preparar una autorització nova'),amount),
+            $('<div class="v12-money-choice-grid"></div>').append(draft,review),status,preview);
+        var busy=false;
+        var uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+        function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected&&view[0].isConnected;}
+        function call(action,data,done,mutate){
+            if(!current()||busy||mutationBusy())return;
+            busy=true;box.find('button,input,select').prop('disabled',true);
+            var req=mutate?trackModalMutation(write(action,data)):read(action,data);
+            req.done(function(r){
+                if(!current())return;
+                if(!r||r.ok!==true||r.id!==Number(id)||r.request_id!==data.request_id||!done(r))
+                    status.text('Resposta no acreditada. Revisa la mateixa referència abans de repetir.');
+            }).fail(function(){
+                if(!current())return;
+                status.text(mutate?'Resultat incert. Recupera o revisa la mateixa referència; no iniciïs un altre traspàs.':'No hi ha una proposta acreditada disponible per a aquesta selecció.');
+                if(mutate) recoveryButton(data);
+            }).always(function(){busy=false;if(current())box.find('button,input,select').prop('disabled',false);});
+        }
+        function recoveryButton(data){
+            preview.empty().append($('<button type="button" class="btn btn-outline-primary btn-sm">Recupera el traspàs original</button>').on('click',function(){
+                var cmd=Object.assign({},data);delete cmd.review_token;delete cmd.amount_cents;
+                call('wallet_transfer_recover',cmd,function(r){return showResult(r,cmd);},true);
+            }));
+        }
+        function showResult(r,data){
+            if(r.status==='PROJECTION_PENDING'){
+                status.text('Moviment registrat al SIF. Projecció WEB pendent de completar.');
+                recoveryButton(data);return true;
+            }
+            if(r.status==='ACKNOWLEDGED'){
+                preview.empty();status.text('Traspàs conciliat i projecció WEB confirmada.');
+                reloadRefunds();cancelPending(walletRequest);walletRequest=null;
+                view.find('.v12-wallet-refresh').trigger('click');return true;
+            }
+            return false;
+        }
+        counterpart.add(request).add(amount).on('change input',function(){preview.empty();status.text('Cal revisar aquesta selecció.');});
+        draft.on('click',function(){
+            var other=counterpart.val(),ref=request.val().trim().toLowerCase();
+            var m=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec(amount.val().trim());
+            var cents=m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):0;
+            if(!seen.has(other)||other===id||!Number.isSafeInteger(cents)||cents<=0||cents>999999999999){
+                status.text('Selecciona l’altra matrícula i un import vàlid.');return;
+            }
+            if(ref===''&&window.crypto&&typeof window.crypto.randomUUID==='function'){ref=window.crypto.randomUUID();request.val(ref);}
+            if(!uuid.test(ref)){status.text('Cal una referència UUID vàlida.');return;}
+            var data={id:id,dni:student,counterpart:other,direction:direction,request_id:ref,amount_cents:cents};
+            preview.empty();status.text('Consultant la disponibilitat i les factures aptes…');
+            call('wallet_transfer_draft',data,function(r){
+                if(showResult(r,data))return true;
+                var d=r.draft;
+                if(r.status!=='UNSIGNED_REQUEST'||!d||d.schema!=='FAC044_FREE_SCOPED_REQUEST_V1'||d.executable!==false||
+                    d.request_id!==ref||d.amount_cents!==cents||!/^[a-f0-9]{64}$/.test(d.scope_sha256||''))return false;
+                status.text('Sol·licitud preparada, sense autorització. No s’ha mogut cap import.');
+                var text=$('<textarea class="form-control form-control-sm" readonly rows="6" aria-label="Sol·licitud per al propietari fiscal"></textarea>').val(JSON.stringify(d,null,2));
+                preview.append($('<p class="small"></p>').text('El propietari fiscal ha de validar els lots i signar l’assignació a factures. Després, torna a revisar aquesta mateixa referència.'),text,
+                    $('<button type="button" class="btn btn-outline-primary btn-sm mt-2">Copia la sol·licitud</button>').on('click',function(){
+                        text[0].focus();text[0].select();
+                        if(window.navigator.clipboard)window.navigator.clipboard.writeText(text.val()).then(function(){
+                            if(current())status.text('Sol·licitud copiada, pendent de signatura.');
+                        },function(){if(current())status.text('Text seleccionat: copia’l manualment.');});
+                    }));
+                return true;
+            });
+        });
+        review.on('click',function(){
+            var other=counterpart.val(),ref=request.val().trim().toLowerCase();
+            if(!seen.has(other)||other===id||!uuid.test(ref)){status.text('Selecciona una matrícula i una referència d’autorització vàlida.');return;}
+            var data={id:id,dni:student,counterpart:other,direction:direction,request_id:ref};
+            preview.empty();status.text('Verificant titularitat, saldo, lots i cobertura fiscal…');
+            call('wallet_transfer_preview',data,function(r){
+                if(showResult(r,data))return true;
+                var p=r.preview;
+                if(r.status!=='READY_FOR_REVIEW'||!p||!/^[a-f0-9]{64}$/.test(r.review_token||'')||
+                    !['cents','retained_cents','target_after_cents','invoice_count','lot_count'].every(function(k){return Number.isSafeInteger(p[k])&&p[k]>=0&&p[k]<=999999999999;})||
+                    p.cents<=0||p.lot_count<=0||p.invoice_count<=0||p.target_after_cents<p.cents)return false;
+                var euro=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
+                status.text('Proposta acreditada · '+p.lot_count+' lots · '+p.invoice_count+' factures de destí');
+                preview.append($('<p class="small"></p>').text('Import: '+euro.format(p.cents/100)+' · Romanent a origen: '+euro.format(p.retained_cents/100)+' · Destí: '+euro.format(p.target_after_cents/100)),
+                    $('<button type="button" class="btn btn-primary btn-sm">Confirma el traspàs acreditat</button>').on('click',function(){
+                        if(!current()||busy||mutationBusy()||!window.confirm('Confirma el traspàs de '+euro.format(p.cents/100)+'?'))return;
+                        preview.empty();
+                        call('wallet_transfer_confirm',Object.assign({},data,{review_token:r.review_token}),function(result){return showResult(result,data);},true);
+                    }));
+                return true;
+            });
+        });
+        return box;
+    }
+
     // Incorporate ONLY an independently accredited, currently authorized
     // request for this particular enrollment. No typed amount or bank action.
     function mountWalletIntake(view, detail) {
@@ -983,7 +1098,7 @@
             var layout=$('<div class="v12-wallet-layout"></div>').insertBefore(history.panel);
             var choices=$('<section class="v12-money-choices"></section>').appendTo(layout);
             var detail=$('<section class="v12-wallet-detail"></section>').appendTo(layout);
-            var intake=null;
+            var intake=null, freeTransfer=null;
             detail.append($('<h3 class="v12-money-heading"></h3>').text('Devolucions i expedients'),
                 $('<div class="v3-refund-panel text-start small" role="status"></div>'));
             var linksToPanels=$('<div class="v12-money-choice-grid"></div>').appendTo(choices);
@@ -1002,7 +1117,12 @@
                     else if(spec[1]==='OUT' || spec[1]==='IN') {
                         var transfer=panel.find(spec[1]==='OUT'?'.v12-related-case .v12-withdrawal-transfer':'.v12-incoming-transfer').first();
                         if(transfer.length) target=transfer;
-                        else choiceStatus.text('No hi ha cap expedient compatible verificat per a aquest traspàs. Consulta l’estat dels expedients.');
+                        else {
+                            if(freeTransfer) freeTransfer.remove();
+                            freeTransfer=mountFreeWalletTransfer(view,detail,spec[1]);
+                            if(freeTransfer){target=freeTransfer;choiceStatus.text('Saldo sense reserva: revisa una autorització de traspàs independent.');}
+                            else choiceStatus.text('No hi ha cap expedient compatible verificat. El traspàs de saldo disponible no està habilitat per als permisos actuals.');
+                        }
                     } else {
                         if(['REFUND','KEEP','REVIEW'].includes(spec[1]) && canEdit && !intake) intake=mountWalletIntake(view,detail);
                         var cases=panel.find('.v12-related-case[data-case-open="1"]');

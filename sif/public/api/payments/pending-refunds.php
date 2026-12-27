@@ -91,12 +91,20 @@ try {
     $protectedRetention=in_array($cmd['action']??null,['retain_protected','split_protected'],true);
     $courseCancellation=($cmd['action']??null)==='reconcile_course_cancellation_child';
     $withdrawalTransfer=in_array($cmd['action']??null,['preview_reserved_withdrawal_transfer','confirm_reserved_withdrawal_transfer'],true);
+    $walletTransfer=in_array($cmd['action']??null,['preview_wallet_transfer','confirm_wallet_transfer','recover_wallet_transfer','draft_wallet_transfer'],true);
     $owner=null;
-    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && ($db->beginTransaction()!==true || !$db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && ($db->beginTransaction()!==true || !$db->inTransaction())) {
         throw new RuntimeException('FAC044 transaction start uncertain');
     }
     $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part'],true);
-    if ($withdrawalTransfer) {
+    if ($walletTransfer) {
+        $query=$base['student_economics']??[];
+        (new \Prisma\Sif\Service\InternalStudentEconomicScopeResolver(
+            (array)($query['full_read_roles']??[]),(array)($query['minimal_read_roles']??[])))->resolveFull($identity);
+        $owner=PendingRefundRuntimeOwner::load($base);
+        if ($owner===null) throw new DomainException();
+        $result=$owner->walletTransfer($db,$identity,$cmd);
+    } elseif ($withdrawalTransfer) {
         $owner=PendingRefundRuntimeOwner::load($base);
         if ($owner===null) throw new DomainException();
         $result=$owner->withdrawalTransfer($db,$identity,$cmd);
