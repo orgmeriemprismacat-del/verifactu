@@ -13,6 +13,36 @@ final class IntranetCancellationQaMail
         if (!$valid) throw new RuntimeException('Avís de baixa pendent de verificació',409);
     }
 
+    /** A paid KEEP without rectification is only valid for a fully protected obligation.
+     * Read the committed owner decision, including for previously queued messages. */
+    private static function retained(PDO $sif,string $request,int $id,string $digest,int $paid): bool
+    {
+        $q=$sif->prepare("SELECT DECISION_JSON,RESULT_JSON FROM enrollment_cancellation_case
+            WHERE REQUEST_ID=? AND ENROLLMENT_ID=? AND STATE IN ('COMMUNICATION_QUEUED','COMPLETED') LIMIT 2");
+        $q->execute([$request,$id]);
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1) return false;
+        $d=json_decode($rows[0]['DECISION_JSON'],true,16,JSON_THROW_ON_ERROR);
+        $r=json_decode($rows[0]['RESULT_JSON'],true,16,JSON_THROW_ON_ERROR);
+        return ($d['mode']??null)==='INTRA_2008' && ($d['input_hash']??null)===$digest
+            && ($d['economic_action']??null)==='KEEP' && ($d['fiscal_action']??null)==='NO_FISCAL_EFFECT'
+            && ($d['obligation_disposition']??null)==='RETAINED'
+            && is_int($d['protected_cents']??null) && $d['protected_cents']>0
+            && $d['protected_cents']===($d['price_cents']??null)
+            && ($d['paid']??null)===$paid && ($d['keep']??null)===$paid
+            && ($d['refund']??null)===0 && ($d['hold']??null)===0 && ($d['skip']??null)===false
+            && ($r['refund_confirmed']??null)===false && array_key_exists('reservation_id',$r)
+            && $r['reservation_id']===null;
+    }
+
+    /** The QA sink can still drain v1 messages queued before the domain change. */
+    private static function internalRecipient(string $target,mixed $stored): string
+    {
+        $local=$target==='INSCRIPCIONS'?'inscripcions':'resguard.secretaria';
+        $legacy=hash('sha256',$local.'@prisma.cat');
+        return $stored===$legacy ? $legacy : hash('sha256',$local.'@formacio.prisma.cat');
+    }
+
     public static function prepare(PDO $web,array $row,?PDO $sif=null): array
     {
         self::ensure(getenv('SIF_ENV')==='development' && getenv('INTRA_CANCELLATION_2008_QA')==='1'
@@ -61,11 +91,13 @@ final class IntranetCancellationQaMail
         $hash=$intent['notices']['tutor_hash']??null;
         if ($tutor) self::ensure(is_string($hash) && preg_match('/^[a-f0-9]{64}$/D',$hash)===1 && !empty($e['course']['TUTOR_NOM']));
         if ($student) {
+            $retained=$paid>0 && $choice==='KEEP' && ($payload['fiscal_decision']??null)==='NO_FISCAL_EFFECT'
+                && $sif!==null && $sif!==$web && self::retained($sif,$request,$id,$jobs[0]['input_hash'],$paid);
             self::ensure(($intent['skip']??null)===false && !isset($payload['destination'])
                 && ($payload['economic_decision']??null)===($paid || $signedZero ? $choice : 'NO_RETURN')
-                && ($signedZero
+                && ($retained || ($signedZero
                     ? in_array($payload['fiscal_decision']??null,['NO_FISCAL_EFFECT','RECTIFICATION_COMPLETED'],true)
-                    : ($payload['fiscal_decision']??null)===($paid ? 'RECTIFICATION_COMPLETED' : 'NO_FISCAL_EFFECT'))
+                    : ($payload['fiscal_decision']??null)===($paid ? 'RECTIFICATION_COMPLETED' : 'NO_FISCAL_EFFECT')))
                 && filter_var(trim($e['CORREU']),FILTER_VALIDATE_EMAIL)!==false);
         } else {
             self::ensure(($payload['environment']??null)==='development' && $target!=='ALUMNE'
@@ -74,8 +106,7 @@ final class IntranetCancellationQaMail
         [$type,$expected]=match($target) {
             'ALUMNE'=>['ALUMNE',hash('sha256',strtolower(trim($e['CORREU'])))],
             'TUTOR'=>['TUTOR',$hash],
-            'RESGUARD','RESGUARD_TUTOR'=>['SECRETARIA',hash('sha256','resguard.secretaria@prisma.cat')],
-            'INSCRIPCIONS'=>['SECRETARIA',hash('sha256','inscripcions@prisma.cat')],
+            'RESGUARD','RESGUARD_TUTOR','INSCRIPCIONS'=>['SECRETARIA',self::internalRecipient($target,$row['RECIPIENT_HASH']??null)],
             default=>throw new RuntimeException('Destinació no vàlida',409)
         };
         self::ensure(($row['RECIPIENT_TYPE']??null)===$type && hash_equals($expected,$row['RECIPIENT_HASH']??''));
@@ -95,6 +126,9 @@ final class IntranetCancellationQaMail
         $messages=\Prisma\Sif\Service\IndividualSpecialistCancellationNotices::messages($a,$jobs[0]['approval_hash']);
         $target=$payload['destination']??'';$m=$messages[$target]??null;
         self::ensure(is_array($m)&&$payload==$m['payload']);
+        if (in_array($target,['RESGUARD','RESGUARD_TUTOR','INSCRIPCIONS'],true)) {
+            $m['recipient_hash']=self::internalRecipient($target,$row['RECIPIENT_HASH']??null);
+        }
         foreach(['idempotency_key','template_code','template_version','recipient_type','recipient_hash','correlation_id'] as $field)
             self::ensure(($row[strtoupper($field)]??null)===$m[$field]);
         $q=$web->prepare("SELECT NOM,COGNOMS,CORREU,Grup,QUI_BAIXA,MOTIU_BAIXA FROM inscripcions WHERE ID=? AND `INSC CURS`='X' LIMIT 2");

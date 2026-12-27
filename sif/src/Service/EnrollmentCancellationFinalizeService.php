@@ -315,10 +315,10 @@ final class EnrollmentCancellationFinalizeService
                     ($snapshot['related_invoice_count'] ?? null) !== 0 || ($snapshot['available_funds'] ?? null) !== '0.00'))) {
                     throw SifException::conflict('Unexpected cancellation notification scope');
                 }
-                $archive = hash('sha256','resguard.secretaria@prisma.cat');
+                $archive = hash('sha256','resguard.secretaria@formacio.prisma.cat');
                 $targets = [
                     'RESGUARD'=>['SECRETARIA',$archive,'ALUMNE'],
-                    'INSCRIPCIONS'=>['SECRETARIA',hash('sha256','inscripcions@prisma.cat'),'ALUMNE'],
+                    'INSCRIPCIONS'=>['SECRETARIA',hash('sha256','inscripcions@formacio.prisma.cat'),'ALUMNE'],
                 ];
                 if ($notices['tutor_hash'] !== null) {
                     $targets['TUTOR']=['TUTOR',$notices['tutor_hash'],'TUTOR'];

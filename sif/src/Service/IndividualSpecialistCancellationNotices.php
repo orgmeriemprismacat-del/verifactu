@@ -23,9 +23,9 @@ final class IndividualSpecialistCancellationNotices
             &&hash_equals($hash,hash('sha256',json_encode($a,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)))
             &&array_key_exists('tutor_hash',$a['notice']['notices'])
             &&($tutor===null||CourseReceiptOwnershipJournal::sha($tutor)));
-        $archive=hash('sha256','resguard.secretaria@prisma.cat');
+        $archive=hash('sha256','resguard.secretaria@formacio.prisma.cat');
         $targets=['RESGUARD'=>['SECRETARIA',$archive,false],
-            'INSCRIPCIONS'=>['SECRETARIA',hash('sha256','inscripcions@prisma.cat'),false]];
+            'INSCRIPCIONS'=>['SECRETARIA',hash('sha256','inscripcions@formacio.prisma.cat'),false]];
         if(!$skip){
             $email=strtolower(trim($a['identity']['CORREU']??''));
             self::need(filter_var($email,FILTER_VALIDATE_EMAIL)!==false);

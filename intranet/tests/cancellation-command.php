@@ -106,6 +106,10 @@ verify2008($before['issues']===['CLASSIFY']);
 $bad=IntranetCancellationCommand::review($row,['invoices'=>[['enrollment_attribution'=>'REVIEW_REQUIRED']+$invoice],
     'available_funds'=>'40.00','fund_attribution_review_required'=>true]+$live,$partial);
 verify2008(!array_diff(['INCOMPLETE','BALANCE','SHARED','OWNER'],$bad['issues']));
+$over=IntranetCancellationCommand::review(['A_PAGAR'=>'80.00']+$row,$live,$partial);
+verify2008(in_array('EXCESS',$over['issues'],true) && !in_array('APPROVAL',$over['issues'],true));
+$unbilled=IntranetCancellationCommand::review(['A_PAGAR'=>'90.00']+$row,$snapshot,$partial);
+verify2008(in_array('PAID_WITHOUT_INVOICE',$unbilled['issues'],true) && !in_array('APPROVAL',$unbilled['issues'],true));
 echo "OK limited invoice and economic projection\n";
 
 putenv('INTRA_CANCELLATION_2008_PAID=1');

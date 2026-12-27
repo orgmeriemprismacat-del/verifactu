@@ -375,6 +375,9 @@ try {
             try {
                 $renderJson(IntranetCancellationCommand::run($user,$positiveId($input['id']),$studentId($input['dni']),
                     $input['action'],$input['payload']));
+            } catch (IntranetCancellationValidation $validation) {
+                // Only local, fixed validation messages may reach the operator.
+                $fail(409,$validation->getMessage());
             } catch (Throwable $failure) {
                 error_log('INTRA_CANCELLATION_COMMAND '.get_class($failure).' '.(int)$failure->getCode());
                 $status=(int)$failure->getCode();
