@@ -2581,6 +2581,14 @@
                     renderRefunds();
                     if (!refundRequest) loadRefunds();
                 }
+                if (cancellationOnly) {
+                    $body.find('.pr-baixa').on('click', '[data-baixa-review]', function () {
+                        if (!academicDetailActive || version !== academicDetailVersion || navigation !== navigationVersion
+                            || currentDni !== dni || !canEdit || !navigationAllowed()) return;
+                        if (this.dataset.baixaReview === 'money') openAcademicDetail(id,false,'money');
+                        if (this.dataset.baixaReview === 'invoice') openEnrollmentInvoices(id);
+                    });
+                }
                 if (cancellationOnly && window.PrismaBaixa) window.PrismaBaixa.init($body[0], function (action, payload) {
                     if (!academicDetailActive || version !== academicDetailVersion || navigation !== navigationVersion ||
                         currentDni !== dni || !canEdit || personalSaveInFlight) return null;

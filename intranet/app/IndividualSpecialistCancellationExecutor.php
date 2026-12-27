@@ -41,7 +41,9 @@ final class IndividualSpecialistCancellationExecutor
         $r=self::one($this->web,'SELECT ID,IDPAG,DNI,NOM,COGNOMS,CURS,`ANY`,MES,Grup,usuari,CORREU,GENERAT,
             TIPUS_INSC,TIPUS_DESC,USOC_PAYMENT_MODEL,PERENNE,`INSC CURS` AS state,DATA_BAIXA,QUI_BAIXA,MOTIU_BAIXA,OBSERVACIONS
             FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ?'.($this->web->inTransaction()?' FOR SHARE':''),[$id,$dni]);
-        self::need($r!==null&&!in_array((string)$r['GENERAT'],['1','2'],true));return $r;
+        self::need($r!==null&&!in_array((string)$r['GENERAT'],['1','2'],true));
+        IntranetCancellationCommand::checkFinishedCourse($this->web,$r);
+        return $r;
     }
     private static function identity(array $r):array
     {return array_diff_key($r,array_flip(['state','PERENNE','DATA_BAIXA','QUI_BAIXA','MOTIU_BAIXA','OBSERVACIONS']));}
@@ -156,7 +158,7 @@ final class IndividualSpecialistCancellationExecutor
                         self::need($a['scope']===$scope&&$action!=='prepare');
                         if($isFinal)$claims->checkSpecialistPack($id,$a,$j['approval_hash']);
                     }else{
-                        self::need($action==='prepare'&&in_array($person['state'],['0','1'],true)
+                        self::need($action==='prepare'&&in_array($person['state'],$isFinal?['0','1']:['0','1','M'],true)
                             &&in_array((string)$person['DATA_BAIXA'],['','0000-00-00','0000-00-00 00:00:00'],true));
                         $paid=$scope['members'][$id]['payment_cents'];
                         self::need(($payload['expectedPaid']??null)===$paid);unset($payload['expectedPaid']);

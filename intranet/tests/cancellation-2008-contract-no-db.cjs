@@ -67,3 +67,12 @@ for(const invalid of [{ok:false},{expects_case:false},{expects_case:'true'},{wit
     assert.equal(reference({...approved,...invalid}),null);
 }
 console.log('PASS cancellation reference and no-case handling');
+
+const from=script.indexOf('    function reviewLinks(');
+const to=script.indexOf('    function showReview(',from);
+assert(from>0 && to>from);
+const links=Function(script.slice(from,to)+'return reviewLinks;')();
+assert.deepEqual(links(['APPROVAL']),[]);
+assert.deepEqual(links(['EXCESS','PAID_WITHOUT_INVOICE','INCOMPLETE']).map(([view])=>view),['money','invoice']);
+assert.deepEqual(links(['CLASSIFY','RECTIFIED']).map(([view])=>view),['invoice']);
+console.log('PASS cancellation reconciliation routes');

@@ -225,7 +225,7 @@ final class TransitionalEnrollmentCommercialEvidence
     public static function cancellationProtection(array $row,array $quote,array $release,array $context):?int
     {
         $price=self::protectedAmount($row,$quote);
-        if ($price===null || !in_array($row['state']??null,['0','1'],true)
+        if ($price===null || !in_array($row['state']??null,['0','1','M'],true)
             || !self::positiveId($row['enrollment_id']??null) || !self::positiveId($row['idpag']??null)
             || !self::amount($row['payment_cents']??null) || $row['payment_cents']===0
             || ($release['basis']??null)!=='APPROVED_CANCELLATION_RELEASE'

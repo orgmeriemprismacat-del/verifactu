@@ -8,6 +8,8 @@ require_once __DIR__.'/IntranetEnrollmentPaymentReader.php';
 require_once __DIR__.'/IntranetCancellationModal.php';
 require_once __DIR__.'/IntranetEnrollmentAcademicReader.php';
 
+final class IntranetCancellationValidation extends RuntimeException {}
+
 /** DEV adapter. SIF owns economic decisions, WEB owns the recoverable operator intent. */
 final class IntranetCancellationCommand
 {
@@ -29,7 +31,7 @@ final class IntranetCancellationCommand
 
     private static function ensure(bool $ok, string $message='Cal revisar la matrícula abans de continuar.'): void
     {
-        if (!$ok) throw new RuntimeException($message,409);
+        if (!$ok) throw new IntranetCancellationValidation($message,409);
     }
 
     public static function normalize(array $data, int $paid): array
@@ -189,7 +191,13 @@ final class IntranetCancellationCommand
             || (!$documents && trim((string)$row['FACTURA_RELACIONADA'])!=='')) $issues[]='INCOMPLETE';
         if ($roots>1) $issues[]='MULTIPLE';
         if ($documents) $issues[]=count($documents)>$roots?'RECTIFIED':'CLASSIFY';
-        if ($paid>0) $issues[]='APPROVAL';
+        $price=IntranetCancellationModal::cents($row['A_PAGAR']??null);
+        $excess=$price!==null && $paid>$price;
+        $missingInvoice=$paid>0 && $roots===0 && ($snapshot['invoice_count']??null)===0
+            && ($snapshot['fiscal_status']??null)==='NO_ISSUED_INVOICE';
+        if ($excess) $issues[]='EXCESS';
+        if ($missingInvoice) $issues[]='PAID_WITHOUT_INVOICE';
+        if ($paid>0 && !$excess && !$missingInvoice) $issues[]='APPROVAL';
         $root=$snapshot['fiscal_roots'][0]??[];
         $grouped=null;
         if ($roots===1 && ($snapshot['fund_attribution_review_required']??null)===false
@@ -288,9 +296,20 @@ final class IntranetCancellationCommand
         return $rows[0]??null;
     }
 
+    /** The original completed-course list permits M, the history and active lists do not. */
+    public static function checkFinishedCourse(PDO $db,array $row): void
+    {
+        if (($row['state']??null)!=='M') return;
+        $course=self::one($db,IntranetEnrollmentAcademicReader::CANCELLATION_EDITION_SQL
+            .($db->inTransaction()?' FOR SHARE':''),[$row['ANY'].$row['CURS'].$row['MES'],$row['Grup']]);
+        self::ensure(!in_array((string)($row['GENERAT']??''),['1','2'],true)
+            && IntranetCancellationModal::finished((string)($course['DATAF']??'')),
+            'Cal acreditar que el curs ha acabat i que no hi ha certificat generat.');
+    }
+
     private static function notices(PDO $db,array $row,?array $finalFrozen=null): array
     {
-        if ((string)$row['state']==='0') return ['tutor_hash'=>null];
+        if (in_array((string)$row['state'],['0','M'],true)) return ['tutor_hash'=>null];
         self::ensure((string)$row['state']==='1');
         $edition=[$row['ANY'].$row['CURS'].$row['MES'],$row['Grup']];
         $course=self::one($db,"SELECT c.DATAF,a.ID_CUHO FROM curs c
@@ -455,7 +474,7 @@ final class IntranetCancellationCommand
             || ($case['enrollment_id']??null)!==(int)$job['enrollment_id']
             || ($case['state']??null)!=='DECISION_REQUIRED' || !is_array($case['snapshot']??null)
             || isset($case['decision']['mode'])
-            || !in_array($row['state']??null,$individual ? ['0','1'] : ['0'],true)
+            || !in_array($row['state']??null,$individual ? ['0','1','M'] : ['0'],true)
             || ($individual && (isset($intent['course_cancellation']) || isset($intent['final_ticket'])
                 || ($case['snapshot']['enrollment_id']??null)!==(int)$job['enrollment_id'])))
             throw new DomainException('Cancellation preparation outcome unverified');
@@ -529,11 +548,12 @@ final class IntranetCancellationCommand
                 &&self::one($db,'SELECT enrollment_id FROM '.self::TABLE.' WHERE enrollment_id=?',[$id])===null){
                 require_once __DIR__.'/IndividualSpecialistCancellationBridge.php';
                 if($finalTicket!==null) self::ensure($action==='prepare'&&$hint['TIPUS_INSC']==='P');
+                self::checkFinishedCourse($db,$hint);
                 $specialist=IndividualSpecialistCancellationBridge::run($user,$db,$id,$dni,$action,$payload,$finalTicket);
                 if($specialist!==null)return $specialist;
                 self::ensure($finalTicket===null,'El propietari UC006 especialitzat no està disponible.');
                 if($action==='prepare'){
-                    self::ensure(in_array($hint['state'],['0','1'],true)
+                    self::ensure(in_array($hint['state'],['0','1','M'],true)
                         && IntranetCancellationModal::cents($hint['PAGAMENT'])!==null
                         &&($payload['expectedPaid']??null)===IntranetCancellationModal::cents($hint['PAGAMENT']),
                         'La matrícula o el pagament ha canviat.');
@@ -626,6 +646,10 @@ final class IntranetCancellationCommand
                     }
                 }
             }
+            if ($row['state']==='M') {
+                self::ensure($batch===null && $finalTicket===null);
+                self::checkFinishedCourse($db,$row);
+            }
             $projection=null;
             IntranetEnrollmentPaymentReader::read($id,$dni,$user,static function(array $p) use (&$projection):void {
                 $projection=$p;
@@ -643,7 +667,7 @@ final class IntranetCancellationCommand
             if ($row['state']!=='X') {
                 self::ensure(in_array((string)$row['DATA_BAIXA'],['','0000-00-00','0000-00-00 00:00:00'],true));
             }
-            self::ensure(($recovery && $row['state']==='X') || (in_array($row['state'],['0','1'],true)
+            self::ensure(($recovery && $row['state']==='X') || (in_array($row['state'],['0','1','M'],true)
                 && (!$job || $hash===$job['source_hash'])),'La matrícula ha canviat. Cal conciliar-la.');
             if ($action==='prepare') {
                 // Reject edits before touching a journal whose confirmation may have committed.
@@ -672,7 +696,8 @@ final class IntranetCancellationCommand
                         'Per conservar el pagament FINAL, indica l’acord o condicions acreditades després del motiu original, sense demanar retorn.');
                 }
                 if ($paid===0 || getenv('INTRA_CANCELLATION_2008_PAID')==='1') {
-                    self::ensure($intent['skip'] || filter_var(trim((string)$row['CORREU']),FILTER_VALIDATE_EMAIL)!==false);
+                    self::ensure($intent['skip'] || filter_var(trim((string)$row['CORREU']),FILTER_VALIDATE_EMAIL)!==false,
+                        'El correu de l’alumne no és vàlid. Revisa les dades personals o marca «No enviar correu a l’alumne/a».');
                     $intent['notices']=self::notices($db,$row,$finalTicket!==null?($savedIntent['notices']??null):null);
                     $intent['mail']=self::mailContext($db,$row,$user,$intent['notices']);
                 }
@@ -704,7 +729,7 @@ final class IntranetCancellationCommand
                     }
                 }
             } else {
-                self::ensure($job!==null);
+                self::ensure($job!==null,'No hi ha cap preparació desada per a aquesta matrícula. Prepara la baixa abans de continuar.');
                 $request=$job['request_id'];
                 $intent=json_decode($job['decision_json'],true,16,JSON_THROW_ON_ERROR);
                 $digest=$job['input_hash'];
@@ -712,7 +737,7 @@ final class IntranetCancellationCommand
                 $intent=self::restoreIntent($intent,$digest);
             }
             if ($action==='propose_rectification') {
-                self::ensure($batch===null && $job && $job['phase']==='REVIEW' && in_array($row['state'],['0','1'],true) && $paid===$intent['paid'],
+                self::ensure($batch===null && $job && $job['phase']==='REVIEW' && in_array($row['state'],['0','1','M'],true) && $paid===$intent['paid'],
                     'Cal una revisió de baixa oberta.');
                 $keys=['final_amount','mode','type','facts'];
                 self::ensure(count($payload)===count($keys) && !array_diff($keys,array_keys($payload))
@@ -830,6 +855,7 @@ final class IntranetCancellationCommand
                         static function(PDO $connection,array $source) use($id,$dni,$job,$idpag,$finalTicket,$batchGuard): void {
                             if ($batchGuard!==null) $batchGuard();
                             $locked=self::one($connection,self::SOURCE.' FOR UPDATE',[$id,$dni]);
+                            if ($locked!==null) self::checkFinishedCourse($connection,$locked);
                             self::ensure($locked!==null && (string)$locked['IDPAG']===(string)$idpag
                                 && ($source['INSC CURS']==='X' || self::fingerprint($locked)===$job['source_hash']));
                             if ($finalTicket!==null) {
@@ -868,6 +894,7 @@ final class IntranetCancellationCommand
                     if (($link['link_blocked']??null)!==false) $phase='REVIEW';
                 }
                 $review=$phase==='REVIEW'?self::review($row,$snapshot,$intent):null;
+                if ($review!==null && isset($link) && ($link['link_blocked']??null)!==false) $review['issues'][]='PAY_LINK';
                 if ($finalTicket!==null) {
                     $binding=$client->finalDebtClaimCommand($actor,$roles,$id,'bind_final_cancellation',$finalTicket,null,$request);
                     self::ensure(($binding['_http_status']??null)===200 && ($binding['ok']??null)===true
@@ -912,7 +939,8 @@ final class IntranetCancellationCommand
                         && in_array($preview['state']??null,['DECISION_REQUIRED','ECONOMIC_FISCAL_APPLIED'],true)
                         && self::automatic($row,$preview['snapshot']??[],$intent));
                 }
-                self::ensure(($links->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===false);
+                self::ensure(($links->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===false,
+                    'Cal verificar l’enllaç original de PAY abans de confirmar la baixa.');
                 self::ensure(self::fingerprint(self::one($db,self::SOURCE,[$id,$dni])??[])===$hash);
                 if (!$approved) {
                     self::phase($db,$request,'APPLYING');

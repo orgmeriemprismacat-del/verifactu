@@ -62,6 +62,12 @@ foreach([true,false] as $skip) foreach([true,false] as $tutor) {
         $reject(['RECIPIENT_HASH'=>str_repeat('f',64)]+$row);
         $reject(['STATUS'=>'SENT']+$row);
         $prepared=IntranetCancellationQaMail::prepare($web,$row);
+        if ($row['RECIPIENT_TYPE']==='SECRETARIA') {
+            $local=$prepared['target']==='INSCRIPCIONS'?'inscripcions':'resguard.secretaria';
+            verifyMail($row['RECIPIENT_HASH']===hash('sha256',$local.'@formacio.prisma.cat'));
+            $legacy=['RECIPIENT_HASH'=>hash('sha256',$local.'@prisma.cat')]+$row;
+            verifyMail(IntranetCancellationQaMail::prepare($web,$legacy)===$prepared);
+        }
         $sink($row['IDEMPOTENCY_KEY'],$prepared['target'],$prepared['subject'],$prepared['html']);
     }
     $key='NOTIFY|ENROLLMENT_CANCELLATION|'.$request;
@@ -118,8 +124,9 @@ putenv('SIF_CANCELLATION_2008_PAID=1');
 $db->exec('ALTER TABLE enrollment_cancellation_case ADD UUID_CASE');
 $notices=['tutor_hash'=>hash('sha256','tutor@example.org')];
 $mail=$context->invoke(null,$web,$source,new Usuari(),$notices);
-foreach (['KEEP'=>0,'REFUND_PARTIAL'=>3000,'REFUND_TOTAL'=>9000,'REVIEW'=>0] as $choice=>$refund) {
-    $request='CANCEL-'.md5($choice);
+foreach (['KEEP'=>0,'REFUND_PARTIAL'=>3000,'REFUND_TOTAL'=>9000,'REVIEW'=>0,'RETAINED'=>0] as $variant=>$refund) {
+    $request='CANCEL-'.md5($variant);
+    $choice=$variant==='RETAINED'?'KEEP':$variant;
     $hold=$choice==='REVIEW'?9000:0;
     $keep=9000-$hold-$refund;
     $skip=$choice==='REVIEW';
@@ -129,6 +136,10 @@ foreach (['KEEP'=>0,'REFUND_PARTIAL'=>3000,'REFUND_TOTAL'=>9000,'REVIEW'=>0] as 
         ->execute([$request,json_encode($intent),$digest]);
     $dec=compact('refund','hold','keep','skip')+$notices+['mode'=>'INTRA_2008','paid'=>9000,'economic_action'=>$choice,
         'fiscal_action'=>'RECTIFICATION_COMPLETED','input_hash'=>$digest];
+    if ($variant==='RETAINED') {
+        $dec['fiscal_action']='NO_FISCAL_EFFECT';
+        $dec+=['obligation_disposition'=>'RETAINED','protected_cents'=>9000,'price_cents'=>9000];
+    }
     $db->prepare('INSERT INTO enrollment_cancellation_case VALUES(?,?,?,?,?,?,?,NULL,?)')->execute([
         $request,1,'ACADEMIC_APPLIED','admin','{"related_invoice_count":2,"available_funds":"90.00"}',
         json_encode($dec),json_encode(['reservation_id'=>$choice==='KEEP'?null:'test','refund_confirmed'=>false,
@@ -139,7 +150,15 @@ foreach (['KEEP'=>0,'REFUND_PARTIAL'=>3000,'REFUND_TOTAL'=>9000,'REVIEW'=>0] as 
     $rows=$q->fetchAll(PDO::FETCH_ASSOC);
     verifyMail(count($rows)===($skip?4:5));
     foreach ($rows as $item) {
-        $message=$compose($item);
+        $message=IntranetCancellationQaMail::prepare($web,$item,$db);
+        if ($variant==='RETAINED' && $message['target']==='ALUMNE') {
+            $reject($item);
+            $bad=['protected_cents'=>100]+$dec;
+            $db->prepare('UPDATE enrollment_cancellation_case SET DECISION_JSON=? WHERE REQUEST_ID=?')->execute([json_encode($bad),$request]);
+            try { IntranetCancellationQaMail::prepare($web,$item,$db); throw new LogicException('Unverified retention accepted'); }
+            catch (RuntimeException $error) { verifyMail($error->getCode()===409); }
+            $db->prepare('UPDATE enrollment_cancellation_case SET DECISION_JSON=? WHERE REQUEST_ID=?')->execute([json_encode($dec),$request]);
+        }
         if (str_contains($message['target'],'TUTOR')) {
             verifyMail(!str_contains($message['html'],'€') && !str_contains($item['PAYLOAD_JSON'],$choice));
         } elseif ($choice==='REFUND_PARTIAL') {
