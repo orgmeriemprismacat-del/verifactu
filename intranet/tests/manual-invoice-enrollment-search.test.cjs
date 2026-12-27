@@ -95,7 +95,10 @@ console.log('manual invoice original pricing boundary checks: PASS');
         callApi:async(action,body)=>{calls.push([action,body]);return {status:'ENROLLMENT_CANDIDATES_READ_ONLY',scopes:[scope],search_id:'fixture',tpv_handoff:handoff,suggested_scope_key:suggested};}
     };
     vm.createContext(context);
-    vm.runInContext(js.slice(start,end),context);
+    const badgeStart=js.indexOf('  function purchaseKindBadge(');
+    const badgeEnd=js.indexOf('  function confirmedScope(',badgeStart);
+    assert.ok(badgeStart>=0&&badgeEnd>badgeStart);
+    vm.runInContext(js.slice(badgeStart,badgeEnd)+js.slice(start,end),context);
     await context.searchEnrollments(false,'0123456789abcdef0123456789abcdef');
     assert.equal(calls[0][0],'SEARCH_TPV_HANDOFF');
     assert.equal(Object.keys(calls[0][1]).join(','),'handoff');

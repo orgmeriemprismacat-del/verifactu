@@ -819,6 +819,7 @@ try {
                 if(!is_array($input['collection']??null))throw new InvalidArgumentException('Dades de cobrament no vàlides',422);
                 // A server-side preview only; a candidate is reserved separately.
                 $scope=$reader->select($selection);
+                $stage='AJAX_LINKED_SETTLEMENT';
                 $result=SifInternalApiClient::forManualInvoiceWorkspace()->previewManualLinkedSettlement(
                     $actor,(array)$identity['roles'],$scope['root_id'],$input['collection']);
                 if(isset($selection['invoice_lookup_uuid']))
@@ -844,7 +845,9 @@ try {
                     ||($observed['kind']??null)!==$scope['kind']||($observed['net']??null)!==$scope['net']
                     ||($observed['paid']??null)!==$scope['paid'])
                     throw new RuntimeException('La compra ha canviat durant la consulta',409);
+                $stage='AJAX_SEARCH_WEB';
                 $reader->select($selection);
+                $stage='AJAX_LINKED_SETTLEMENT';
                 // Strip fiscal UUIDs from this projection. UC007 remains
                 // responsible for document visibility and links.
                 $plan=$result['plan'];
@@ -1315,6 +1318,7 @@ try {
         'AJAX_RECTIFICATION_SEARCH','AJAX_SIF_INVOICE_SEARCH'=>'No es pot consultar la factura original al SIF.',
         'AJAX_SIF_PREVIEW'=>'No es pot validar la previsualització fiscal al SIF.',
         'AJAX_SEARCH_WEB'=>'No es pot completar la consulta d’inscripcions WEB.',
+        'AJAX_LINKED_SETTLEMENT'=>'No es pot completar la comprovació del cobrament al SIF.',
         'AJAX_SIF_DISCOVERY'=>'No es pot comprovar el permís econòmic amb el SIF.',
         'AJAX_SIF_HISTORY'=>'No es poden recuperar les operacions del SIF.',
         'AJAX_DRAFT_PREVIEW'=>'No es pot preparar la previsualització.',
@@ -1329,7 +1333,7 @@ try {
         'can_repeat_issue'=>false,
         'message'=>$dispatchStarted
             ? 'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.'
-            : ($code>=500?$unavailable.($reference!==null?' Referència: '.$reference:''):$error->getMessage().(($action??null)==='PREVIEW_SIF'&&$reference!==null?' Referència: '.$reference:''))
+            : ($code>=500?$unavailable.($reference!==null?' Referència: '.$reference:''):$error->getMessage().(in_array(($action??null),['PREVIEW_SIF','PREVIEW_LINKED_SETTLEMENT'],true)&&$reference!==null?' Referència: '.$reference:''))
     ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 } finally {
     if($db instanceof ConnexioIntranet){

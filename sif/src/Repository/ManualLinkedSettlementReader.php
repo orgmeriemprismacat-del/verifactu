@@ -19,6 +19,10 @@ final class ManualLinkedSettlementReader
     private const FIELDS='ID,IDPAG,DNI,TIPUS_INSC,ANY,MES,CURS,Grup,`INSC CURS` AS ESTAT,LEFT(OBSERVACIONS,2000) AS MARKERS,
         CAST(A_PAGAR AS CHAR) AS NET,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA';
 
+    // Fixed phase labels for private diagnostics; no receipt data or SQL.
+    private string $diagnosticPhase='INITIAL';
+    public function diagnosticPhase():string { return $this->diagnosticPhase; }
+
     public function read(PDO $web,PDO $db,int $anchor,array $request,bool $includeCoverage=false):array
     {
         return $this->observe($web,$db,$anchor,$request,$includeCoverage,false);
@@ -54,21 +58,26 @@ final class ManualLinkedSettlementReader
 
     private function observe(PDO $web,PDO $db,int $anchor,array $request,bool $includeCoverage,bool $locked,bool $shared=false):array
     {
+        $this->diagnosticPhase='INPUT';
         $request=Policy::request($request);
         if($anchor<1||$anchor>2147483647||$web===$db||$web->inTransaction()||$db->inTransaction()!==$locked)
             throw new DomainException('Invalid settlement scope');
+        $this->diagnosticPhase='WEB_ROOT';
         $root=self::rows($web,'SELECT '.self::FIELDS.' FROM inscripcions WHERE ID=? LIMIT 2',[$anchor]);
         if(count($root)!==1)throw new DomainException('Unknown enrollment');
         $root=$root[0];$idpag=(int)$root['IDPAG'];
         $readMembers=static fn()=>self::rows($web,'SELECT '.self::FIELDS.' FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 501',[$idpag],500);
+        $this->diagnosticPhase='WEB_MEMBERS';
         $members=$readMembers();$map=ManualInvoiceOriginalPricingReader::validateScope($root,$members);
         $kind=['I'=>'CURS','P'=>'PACK','G'=>'GRUP'][$root['TIPUS_INSC']];
         $family=null;
         if($locked&&!$shared&&$kind!=='CURS')throw new DomainException('Locked course read excludes shared families');
         if($kind!=='CURS'){
+            $this->diagnosticPhase='FAMILY';
             $family=(new EnrollmentFamilyHistoryEvidenceReader())->read($web,$db,$anchor);
             ManualInvoiceOriginalPricingReader::assertFamily($family,$members,$map);
         }
+        $this->diagnosticPhase='WEB_AMOUNTS';
         $net=$paid=0;$legacy=[];$paidByMember=[];
         foreach($map as $id=>$row){
             $n=Policy::cents($row['NET']);$p=Policy::cents($row['PAID']);
@@ -93,11 +102,13 @@ final class ManualLinkedSettlementReader
         $scope=['kind'=>$kind,'idpag'=>$idpag,'member_ids'=>$ids,'net'=>Policy::money($net),'paid'=>Policy::money($paid)];
         // SIF observation under a single RR read-only transaction, no locks,
         // no persistent commands/outbox, no cross-database commit fiction.
+        $this->diagnosticPhase='SIF_SNAPSHOT';
         if(!$locked&&$db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')===false)
             throw new DomainException('SIF snapshot isolation unavailable');
         if(!$locked&&!$db->beginTransaction())throw new DomainException('SIF snapshot unavailable');
         try {
             $marks=implode(',',array_fill(0,count($ids),'?'));
+            $this->diagnosticPhase='SIF_RELATION_GRAPH';
             $related=self::rows($db,"SELECT DISTINCT UUID_FACTURA FROM fact_rels
                 WHERE (UPPER(SOURCE_TYPE) IN ('INSCRIPCIO','ENROLLMENT','CURS','COURSE') AND SOURCE_ID IN ($marks))
                    OR IDPAG=?
@@ -136,13 +147,17 @@ final class ManualLinkedSettlementReader
                 self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? LIMIT 501 FOR UPDATE',[$idpag]);
                 self::rows($db,"SELECT UUID_PAYMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN IN ($marks) OR ID_INSC_DESTI IN ($marks) LIMIT 2001 FOR UPDATE",array_merge($ids,$ids),2000);
             }
+            $this->diagnosticPhase='SIF_RECEIPT';
             $receipt=$request['mode']==='NONE'?null:$this->receipt($db,$request,$ids,$invoiceIds,$scope,$packId);
+            $this->diagnosticPhase='SIF_COVERAGE';
             $coverage=$receipt!==null?['state'=>'REVIEW']:
                 $this->coverage($db,$ids,$invoiceIds,$scope,$paidByMember,$legacy,$packId);
+            $this->diagnosticPhase='POLICY';
             $plan=Policy::decide($request,$scope,$coverage,$receipt);
         }finally{
             if(!$locked&&$db->inTransaction()&&!$db->rollBack())throw new DomainException('SIF read transaction not closed');
         }
+        $this->diagnosticPhase='WEB_RECHECK';
         if($readMembers()!==$members||($family!==null&&(new EnrollmentFamilyHistoryEvidenceReader())->read($web,$db,$anchor)!==$family)
             ||$readMembers()!==$members)throw new DomainException('Purchase changed during observation');
         return ['scope'=>$scope,'coverage_state'=>$coverage['state'],'plan'=>$plan]
@@ -174,9 +189,11 @@ final class ManualLinkedSettlementReader
             }catch(\Prisma\Sif\Exception\SifException $e){return $review;}
         }
         $marks=implode(',',array_fill(0,count($ids),'?'));
+        $this->diagnosticPhase='SIF_FUNDS';
         $movements=self::rows($db,"SELECT UUID_PAYMENT,UUID_FACTURA,MOVEMENT_TYPE,ID_INSC_DESTI,IMPORT
             FROM ".HistoricalFundFiscalLinkRepository::fiscalSource($db)." WHERE ID_INSC_ORIGEN IN ($marks) OR ID_INSC_DESTI IN ($marks) LIMIT 2001",
             array_merge($ids,$ids),2000);
+        $this->diagnosticPhase='SIF_SCOPE_RECEIPTS';
         $receipts=self::rows($db,'SELECT UUID_PAYMENT,ESTAT,TIPUS_MOVIMENT,IMPORT FROM payment_transaction WHERE IDPAG=? LIMIT 501',[$idpag],500);
         $found=[];foreach($receipts as $r){
             if($r['ESTAT']!=='CONFIRMED'||$r['TIPUS_MOVIMENT']!=='CHARGE')return $review;
@@ -194,6 +211,7 @@ final class ManualLinkedSettlementReader
             $fundByInvoice[$f][$p]=($fundByInvoice[$f][$p]??0)+$amount;
         }
         if($fundByMember!==$paidByMember)return $review;
+        $this->diagnosticPhase='SIF_INVOICES';
         foreach($invoiceIds as $uuid){
             $f=self::rows($db,"SELECT ESTAT_FACTURA,TIPUS_FACTURA,TIPUS_SERIE,TOTAL,
                 (SELECT MIN(FISCAL_ORDER) FROM factura_registres WHERE UUID_FACTURA=f.UUID_FACTURA AND TIPUS_REGISTRE='ALTA') AS ISSUE_ORDER,
@@ -318,6 +336,7 @@ final class ManualLinkedSettlementReader
     {
         $idpag=$scope['idpag'];$term=$request['reference'];$repo=new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator());
         $matches=[];
+        $this->diagnosticPhase='SIF_RECEIPT_ALIASES';
         foreach(['reference','ds_order','provider_ref'] as $key){
             $r=$repo->findByExternalReceipt($db,[$key=>$term]);
             if($r!==null)$matches[self::uuid($r['UUID_PAYMENT'])]=$r;
@@ -326,6 +345,7 @@ final class ManualLinkedSettlementReader
             foreach(self::rows($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? LIMIT 2',[$term],1) as $r)
                 $matches[self::uuid($r['UUID_PAYMENT'])]=$r;
         if(!$matches)return null;
+        $this->diagnosticPhase='SIF_RECEIPT_OWNERSHIP';
         // A collision or a receipt of another purchase aborts the whole
         // proposal. Never convert an inaccessible receipt into "not found".
         if(count($matches)!==1)throw new DomainException('Receipt requires reconciliation');
@@ -387,6 +407,7 @@ final class ManualLinkedSettlementReader
         // fiscal allocations even before its enrollment lots were migrated.
         // Never fabricate lots or expose a remainder as available. With no
         // exact fiscal allocation, enrollment attribution remains mandatory.
+        $this->diagnosticPhase='SIF_RECEIPT_LOTS';
         $lots=self::rows($db,'SELECT MOVEMENT_TYPE,ID_INSC_ORIGEN,ID_INSC_DESTI,UUID_FACTURA,ID_FACTURA_LINIA,IMPORT
             FROM '.HistoricalFundFiscalLinkRepository::fiscalSource($db).' WHERE UUID_PAYMENT=? LIMIT 2001',[$uuid],2000);
         $attributed=0;$fundByInvoice=[];$unlinked=0;
