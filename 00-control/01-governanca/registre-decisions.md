@@ -5516,3 +5516,6 @@ Meriem demana completar propietaris comercials i rebuts/devolucions V7. [Decisi�
 ## 2026-12-27 · DEC-INTRA-CONSULTA-ALUMNE-V12-AMBIT-MATRICULES-2026-12-27-01
 
 **ACORDADA expressament per Meriem:** completar la revisió funcional i estètica de la pantalla principal, mantenir mode transitori sense flags. Àmbit WEB exacte, grups coherents i recuperació parcial de lectura; no canvis fiscals ni de permisos. [Decisió](./DEC-INTRA-CONSULTA-ALUMNE-V12-AMBIT-MATRICULES-2026-12-27-01.md).
+
+### 2026-12-27 · DEC-UC004-MULTILINIA-REMANENTS-DEV-2026-12-27-01
+[Decisió i límits](./DEC-UC004-MULTILINIA-REMANENTS-DEV-2026-12-27-01.md): nets comercials signats PACK/GRUP i romanents positius, quota USOC amb oferta aprovada (migració 999009 no aplicada), devolució conjunta E directa amb justificant i expedients autoritzats. Compensació indirecta, casos especialistes excepcionals i alta V7 pendents; MySQL/HTTP NV, NO GO i cap flag activat.

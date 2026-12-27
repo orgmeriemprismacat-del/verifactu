@@ -45,7 +45,7 @@ final class Uc004MultilineCommercialBinding
                 $existing=InvoicePaymentLinkService::rows($db,'SELECT FACTURA_LINE_ID,LINK_TYPE,LINKED_AMOUNT FROM operation_line_invoice_link WHERE UUID_LINE=? FOR UPDATE',[$line['UUID_LINE']]);
                 foreach($existing as $link)if((int)$link['FACTURA_LINE_ID']!==$account['course_line_id'])
                     throw SifException::conflict('UC004 commercial product already materialized in another invoice');
-                (new OperationLineInvoiceLinkRepository())->link($db,$line['UUID_LINE'],$account['course_line_id'],$line['NET_AMOUNT'],$line['NET_AMOUNT']);
+                (new OperationLineInvoiceLinkRepository())->link($db,$line['UUID_LINE'],$account['course_line_id'],GroupedUc004Coverage::money($account['targets']['M:'.$id]['total']),$line['NET_AMOUNT']);
             }
             (new CommercialOperationRepository())->linkOrVerifyFiscalInvoice($db,$operation,$uuid);
             self::assertLinked($db,$account,$operation,$kind,$idpag);
@@ -85,12 +85,34 @@ final class Uc004MultilineCommercialBinding
             if($target['kind']!=='MEMBER'||$target['idpag']!==$idpag||$line===null
                 ||strtoupper((string)$line['PRODUCT_CODE'])!==strtoupper((string)$ctx['course_code'])
                 ||$line['PRODUCT_EDITION']!==$ctx['course_year'].'/'.str_pad((string)$ctx['course_month'],2,'0',STR_PAD_LEFT)
-                ||Uc004MultilineEconomicPlan::cents($line['NET_AMOUNT'])!==$target['total'])
+                ||!self::matchesPrice($target,Uc004MultilineEconomicPlan::cents($line['NET_AMOUNT'])))
                 throw SifException::conflict('UC004 specialist product differs from signed course, edition or price');
             $result[$id]=$line;
         }
         if($result===[])throw SifException::conflict('UC004 specialist invoice has no member');
         return $result;
+    }
+
+    /** A signed additional discount may reduce the already accepted
+     * commercial net, never increase it or replace its price source. */
+    public static function matchesPrice(array $target,int $commercialNet):bool
+    {
+        return $target['total']>0&&($target['total']===$commercialNet
+            ||($target['gross']===$commercialNet&&$target['total']<$commercialNet));
+    }
+
+    /** Effective obligation for a fully materialised product. Original
+     * commercial rows and links remain immutable. A corrected zero balance
+     * is not a new sellable line; it requires a closed-product owner. */
+    public static function effective(array $account,int $id,int $commercialNet,int $linked):int
+    {
+        $key='M:'.$id;$target=$account['targets'][$key]??null;
+        $balance=$account['state']['balances'][$key]['total']??null;
+        $paid=$account['state']['paid'][$key]??null;
+        if(!$target||!self::matchesPrice($target,$commercialNet)||$linked!==$target['total']
+            ||!is_int($balance)||!is_int($paid)||$balance<=0||$balance>$linked||$paid>$balance)
+            throw SifException::conflict('UC004 commercial remainder requires settled member price and no excess');
+        return $balance;
     }
 
     /** Obtain the specialist identity only from durable fiscal links. */
@@ -121,11 +143,11 @@ final class Uc004MultilineCommercialBinding
     {
         $plan=self::plan($a,self::family($db,$operation,$kind,$idpag),$idpag);
         $expected=[];
-        foreach($plan as $line){
+        foreach($plan as $id=>$line){
             $links=InvoicePaymentLinkService::rows($db,'SELECT FACTURA_LINE_ID,LINK_TYPE,LINKED_AMOUNT FROM operation_line_invoice_link WHERE UUID_LINE=? FOR UPDATE',[$line['UUID_LINE']]);
             if(count($links)!==1||(int)$links[0]['FACTURA_LINE_ID']!==$a['course_line_id'])
                 throw SifException::conflict('UC004 specialist product has extra fiscal materialization');
-            $expected[$line['UUID_LINE']]=Uc004MultilineEconomicPlan::cents($line['NET_AMOUNT']);
+            $expected[$line['UUID_LINE']]=$a['targets']['M:'.$id]['total'];
         }
         $actual=[];
         foreach(InvoicePaymentLinkService::rows($db,'SELECT l.UUID_LINE,l.LINK_TYPE,l.LINKED_AMOUNT,c.UUID_OPERATION FROM operation_line_invoice_link l JOIN commercial_operation_line c ON c.UUID_LINE=l.UUID_LINE WHERE l.FACTURA_LINE_ID=? FOR UPDATE',[$a['course_line_id']]) as $row){

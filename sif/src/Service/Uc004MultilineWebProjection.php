@@ -44,9 +44,9 @@ final class Uc004MultilineWebProjection
     {
         $row=InvoicePaymentLinkService::one($web,'SELECT ID,IDPAG,TIPUS_INSC,TIPUS_DESC,VALID_DESC,USOC_PAYMENT_MODEL,DATA_BAIXA,A_PAGAR,PAGAMENT,`INSC CURS`,`DATA PAG` FROM inscripcions WHERE ID=?'.($lock?' FOR UPDATE':''),[$id]);
         if(!$row||(int)$row['ID']!==$id||(int)$row['IDPAG']<=0
-            ||!in_array($row['TIPUS_INSC'],$kind===null?[null,'','I']:($kind==='DISCOVERY'?[null,'','I','P','G']:[$kind==='PACK'?'P':'G']),true)||!in_array($row['INSC CURS'],['0','1','M'],true)
+            ||!in_array($row['TIPUS_INSC'],$kind===null?[null,'','I']:($kind==='DISCOVERY'?[null,'','I','P','G']:($kind==='USOC'?[null,'','I']:[$kind==='PACK'?'P':'G'])),true)||!in_array($row['INSC CURS'],['0','1','M'],true)
             ||!in_array($row['DATA_BAIXA'],[null,'','0000-00-00','0000-00-00 00:00:00'],true)
-            ||((int)$row['TIPUS_DESC']===4&&($row['USOC_PAYMENT_MODEL']!==UsocCheckoutModelPolicy::AFFILIATE_DISCOUNT||(string)$row['VALID_DESC']!=='1'))
+            ||((int)$row['TIPUS_DESC']===4&&(!in_array($row['USOC_PAYMENT_MODEL'],in_array($kind,['DISCOVERY','USOC'],true)?[UsocCheckoutModelPolicy::AFFILIATE_DISCOUNT,UsocCheckoutModelPolicy::ENTITY_FINANCING]:[UsocCheckoutModelPolicy::AFFILIATE_DISCOUNT],true)||(string)$row['VALID_DESC']!=='1'))
             ||((int)$row['TIPUS_DESC']!==4&&trim((string)$row['USOC_PAYMENT_MODEL'])!==''))
             throw SifException::conflict('UC004 specialized WEB lifecycle needs its own owner');
         return $row;
@@ -64,7 +64,13 @@ final class Uc004MultilineWebProjection
         $desired=self::desired($account);
         if(self::ack($sif,$account)!==$desired)throw SifException::conflict('UC004 WEB projection needs recovery');
         foreach($desired as $id=>$target){
-            if(self::image(self::row($web,$id,false))!==$target)throw SifException::conflict('UC004 WEB member balance changed');
+            $row=self::row($web,$id,false,'DISCOVERY');
+            if($row['USOC_PAYMENT_MODEL']===UsocCheckoutModelPolicy::ENTITY_FINANCING){
+                self::row($web,$id,false,'USOC');Uc004MultilineUsocQuota::verify($sif,$web,$account,$id,false);
+            }else{
+                self::row($web,$id,false);Uc004MultilineUsocQuota::assertOrdinary($sif,$account,$id);
+            }
+            if(self::image($row)!==$target)throw SifException::conflict('UC004 WEB member balance changed');
             self::assertNativeFunds($sif,$account,$id);
             self::assertReceiptHistory($sif,$account,$id,$target['idpag'],$currentOrder);
         }
@@ -78,6 +84,7 @@ final class Uc004MultilineWebProjection
             throw SifException::conflict('UC004 WEB projection needs recovery');
         Uc004MultilineMemberAccount::assertMember($sif,$account,$id,$idpag,$net,$paid);
         foreach(self::desired($account) as $member=>$target){
+            Uc004MultilineUsocQuota::assertOrdinary($sif,$account,$member);
             self::assertNativeFunds($sif,$account,$member);
             self::assertReceiptHistory($sif,$account,$member,$target['idpag'],$order);
         }
@@ -137,8 +144,15 @@ final class Uc004MultilineWebProjection
                 if($account['targets']!==$targets)throw SifException::conflict('UC004 member scope changed');
                 $family=Uc004MultilineCommercialBinding::linkedFamily($sif,$account);
                 $kind=$family['kind']??null;
-                foreach($ids as $id)if(self::row($web,$id,true,$kind)!==$rows[$id])
-                    throw SifException::conflict('UC004 specialist WEB row changed');
+                $kinds=[];$quotes=[];
+                foreach($ids as $id){
+                    $funded=$rows[$id]['USOC_PAYMENT_MODEL']===UsocCheckoutModelPolicy::ENTITY_FINANCING;
+                    $kinds[$id]=$funded&&$kind===null?'USOC':$kind;
+                    if(self::row($web,$id,true,$kinds[$id])!==$rows[$id])
+                        throw SifException::conflict('UC004 specialist WEB row changed');
+                    if($funded)$quotes[$id]=Uc004MultilineUsocQuota::verify($sif,$web,$account,$id,true);
+                    else Uc004MultilineUsocQuota::assertOrdinary($sif,$account,$id);
+                }
                 $desired=self::desired($account);$before=self::ack($sif,$account)??self::initial($account);
                 foreach($expectedIdpags as $id=>$idpag)if(($desired[$id]['idpag']??null)!==$idpag)throw SifException::conflict('UC004 projection IDPAG changed');
                 $result=[];
@@ -157,11 +171,12 @@ final class Uc004MultilineWebProjection
                     }
                     $q=$web->prepare("UPDATE inscripcions SET A_PAGAR=?,PAGAMENT=?, `DATA PAG`=CASE WHEN ?=1 AND `DATA PAG` IS NULL THEN ? ELSE `DATA PAG` END,`INSC CURS`=CASE WHEN ?=1 AND `INSC CURS`='M' THEN '1' ELSE `INSC CURS` END WHERE ID=? AND IDPAG=?");
                     $q->execute([GroupedUc004Coverage::money($target['due']),GroupedUc004Coverage::money($target['paid']),$paid?1:0,$date,$paid?1:0,$id,$target['idpag']]);
-                    $actual=self::row($web,$id,true,$kind);
+                    $actual=self::row($web,$id,true,$kinds[$id]);
                     if(self::image($actual)!==$target||$actual['INSC CURS']!==($paid&&$row['INSC CURS']==='M'?'1':$row['INSC CURS']))throw SifException::conflict('UC004 WEB projection postcondition failed');
                     Uc002WebPaymentDatePostcondition::assert($row['DATA PAG'],$actual['DATA PAG'],$paid,$date);
                     $result[]=['inscription_id'=>$id,'projected_payment'=>GroupedUc004Coverage::money($target['paid']),'status'=>$paid?'PAID':($target['paid']===0?'UNPAID':'PARTIALLY_PAID')];
                 }
+                foreach($quotes as $quote)Uc004MultilineUsocQuota::reconcileApproved($sif,$account,$quote);
                 $checkpoint();
                 if(!$web->commit())throw SifException::unavailable('UC004 WEB commit uncertain');
                 $sif->prepare('INSERT INTO uc004_multiline_web_ack (UUID_FACTURA,SNAPSHOT_HASH,MEMBER_JSON) VALUES (?,?,?) ON DUPLICATE KEY UPDATE MEMBER_JSON=VALUES(MEMBER_JSON)')

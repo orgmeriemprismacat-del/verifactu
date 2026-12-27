@@ -378,32 +378,48 @@ final class Uc004MultilinePaymentOwner
         }
     }
 
-    /** Free-line return of an independently imported and case-authorized
-     * external receipt. The entity slice has deliberately no enrollment lot. */
-    public static function refundEntity(PDO $db,array $account,array $evidence,string $target,string $charge,string $caseId):array
+    /** One independently imported external return, one PaymentService UUID.
+     * Each fiscal root retains its own case-authorized free-line slices. */
+    public static function refundEntities(PDO $db,array $accounts,array $evidence,array $partsByRoot,string $scopeId):array
     {
         if(!$db->inTransaction()||self::$active!==null||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()
-            ||($account['targets'][$target]['kind']??null)!=='ENTITY')
+            ||$accounts===[]||array_keys($accounts)!==array_keys($partsByRoot))
             throw SifException::conflict('UC004 entity refund owner unavailable');
-        $uuid=$account['uuid'];$cents=Uc004MultilineEconomicPlan::cents($evidence['amount']);
-        $part=Uc004MultilineEconomicPlan::refund($account['targets'],$account['state']['balances'],$account['state']['paid'],$account['state']['roots'],$target,$charge,$cents);
-        InvoicePaymentReservationGuard::assertAvailable($db,$uuid);
+        TransitionalBusinessRuntime::assertDatabase($db,'sif');
+        $allocations=[];$events=[];$amount=0;$roots=[];
+        foreach($accounts as $uuid=>$account){
+            if($uuid!==$account['uuid'])throw SifException::conflict('UC004 refund fiscal scope changed');
+            $parts=Uc004MultilineEconomicPlan::refundBatch($account,$partsByRoot[$uuid]);$sum=0;
+            foreach($parts as $part){
+                if(($account['targets'][$part['target']]['kind']??null)!=='ENTITY')
+                    throw SifException::conflict('UC004 entity return cannot consume enrollment funds');
+                $sum+=$part['amount'];
+            }
+            InvoicePaymentReservationGuard::assertAvailable($db,$uuid);
+            $allocations[]=['uuid_factura'=>$uuid,'amount'=>GroupedUc004Coverage::money($sum),'allocation_type'=>'INVOICE_REFUND'];
+            $events[$uuid]=['kind'=>'REFUND','amount'=>$sum,'refunds'=>$parts];
+            $roots[$uuid]=['before'=>$account];$amount+=$sum;
+        }
+        if($amount!==Uc004MultilineEconomicPlan::cents($evidence['amount']))
+            throw SifException::conflict('UC004 entity returns do not conserve the verified receipt');
         $payments=new PaymentService(new \Prisma\Sif\Database\TransactionRunner($db),new PaymentPayloadValidator(),new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator()));
-        self::$active=['db'=>$db,'uuid'=>$uuid];
+        self::$active=['db'=>$db,'roots'=>$roots,'kind'=>'ENTITY_REFUND'];
         try{
-            $result=$payments->registerPaymentInTransaction($db,[
-                'idempotency_key'=>'FAC044|UC004|'.hash('sha256',$caseId.'|'.$evidence['evidence_id']),
+            return $payments->registerPaymentInTransaction($db,[
+                'idempotency_key'=>'FAC044|UC004|'.hash('sha256',$scopeId.'|'.$evidence['evidence_id']),
                 'movement_type'=>'REFUND','method'=>$evidence['method'],'source_channel'=>'INTRANET',
                 'amount'=>$evidence['amount'],'movement_date'=>$evidence['settled_at'],
                 'provider_ref'=>$evidence['external_refund_id'],'reference'=>$evidence['reference'],'bank'=>$evidence['bank'],
-                'allocations'=>[['uuid_factura'=>$uuid,'amount'=>$evidence['amount'],'allocation_type'=>'INVOICE_REFUND']],
-                'uc004_multiline_targets'=>[$part],'notes'=>'FAC044 UC004 entity line verified return',
-            ],function(PDO $tx,array $command,array $created)use($uuid,$part,$cents):void{
-                if(($created['idempotency_reused']??true)!==false)throw SifException::conflict('UC004 receipt already registered; consult original case');
-                self::refreshStatus($tx,$uuid,(new Journal())->append($tx,$uuid,['kind'=>'REFUND','uuid'=>$created['uuid_payment'],'amount'=>$cents,'refunds'=>[$part]])['state']);
+                'allocations'=>$allocations,'notes'=>'FAC044 UC004 entity lines verified return',
+            ],function(PDO $tx,array $command,array $created)use($events):void{
+                if(($created['idempotency_reused']??true)!==false)throw SifException::conflict('UC004 receipt already registered; consult original cases');
+                $journal=new Journal();
+                foreach($events as $uuid=>$event){
+                    $event['uuid']=$created['uuid_payment'];
+                    self::refreshStatus($tx,$uuid,$journal->append($tx,$uuid,$event)['state']);
+                    unset(self::$active['roots'][$uuid]['before']);
+                }
             });
-            return $result;
         }finally{self::$active=null;}
     }
-
 }

@@ -1768,6 +1768,7 @@
     "database/migrations/2026_12_27_999006_uc004_multiline_economic.sql",
     "database/migrations/2026_12_27_999007_uc004_multiline_web_ack.sql",
     "database/migrations/2026_12_27_999008_uc004_multiline_receipt_scope.sql",
+    "database/migrations/2026_12_27_999009_uc004_multiline_usoc_binding.sql",
     "scripts/comvive-manual-invoice-mail.php",
     "src/Service/ManualWorkspaceIndependentInvoiceBuilder.php",
     "src/Service/ManualWorkspaceIndependentIssueService.php",

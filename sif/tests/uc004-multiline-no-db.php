@@ -82,3 +82,32 @@ $bad=$events;$bad[2]['refunds'][0]['amount']=2421;$bad[2]['amount']=2421;
 reject(fn()=>Economic::replay($t,$bad),'reject return beyond corrected free-line excess');
 $bad=$events;$bad[1]['total']=-16752;reject(fn()=>Economic::replay($t,$bad),'reject inconsistent native correction total');
 check(Economic::vat(3,21)===1 && Economic::vat(2,21)===0,'round each remaining base exactly in cents');
+
+use Prisma\Sif\Service\Uc004MultilineCommercialBinding as Commercial;
+check(Commercial::matchesPrice($t['M:11'],15000)&&Commercial::matchesPrice($t['M:11'],14333),'commercial member accepts only original net or signed additional discount');
+check(!Commercial::matchesPrice($t['M:11'],14999),'commercial member rejects arbitrary price drift');
+$commercialAccount=['targets'=>$t,'state'=>['balances'=>$bals,'paid'=>array_fill_keys(array_keys($t),0)]];
+check(Commercial::effective($commercialAccount,11,15000,14333)===14333,'discounted commercial cap has no uncovered invoice difference');
+$commercialAccount['state']['balances']['M:11']=['base'=>10000,'vat'=>0,'total'=>10000];
+check(Commercial::effective($commercialAccount,11,15000,14333)===10000,'corrected positive commercial remainder uses current fiscal debt');
+$commercialAccount['state']['paid']['M:11']=11000;
+reject(fn()=>Commercial::effective($commercialAccount,11,15000,14333),'specialist remainder waits for excess reconciliation');
+$secondCharge='00000000-0000-0000-0000-000000000005';
+$batchState=Economic::replay($t,[
+ ['kind'=>'CHARGE','uuid'=>$root,'amount'=>3000,'allocations'=>['E:2'=>2400,'E:3'=>600]],
+ ['kind'=>'CHARGE','uuid'=>$secondCharge,'amount'=>2840,'allocations'=>['E:2'=>2440,'E:3'=>400]],
+ ['kind'=>'CORRECTION','uuid'=>$rect,'mode'=>'DIFERENCIES','total'=>-5840,'final_bases'=>['E:2'=>0,'E:3'=>0]],
+]);
+$batchAccount=['targets'=>$t,'state'=>$batchState];
+$parts=[['target'=>'E:3','charge_uuid'=>$secondCharge,'amount'=>400],['target'=>'E:2','charge_uuid'=>$root,'amount'=>2400],['target'=>'E:2','charge_uuid'=>$secondCharge,'amount'=>2440],['target'=>'E:3','charge_uuid'=>$root,'amount'=>600]];
+$batch=Economic::refundBatch($batchAccount,$parts);
+check(array_sum(array_column($batch,'amount'))===5840&&$batch[0]['target']==='E:2','one external return can cover two free lines and two original receipts');
+reject(fn()=>Economic::refundBatch($batchAccount,array_merge($parts,[$parts[0]])),'joint return cannot consume an original slice twice');
+$bad=$parts;$bad[0]['amount']=401;reject(fn()=>Economic::refundBatch($batchAccount,$bad),'joint return cannot overconsume an original charge');
+$quotaSnapshot=['inscription'=>['ID'=>11,'IDPAG'=>111,'ANY'=>2027,'MES'=>1,'CURS'=>'TEL','NOM'=>'Example','DNI'=>'12345678Z','TIPUS_DESC'=>4,'VALID_DESC'=>1,'A_PAGAR'=>'10.00','USOC_PAYMENT_MODEL'=>'ENTITY_FINANCING'],
+    'course'=>['NOM_CURS'=>'Course','ID_PREU'=>1],'usoc_checkout_model'=>'ENTITY_FINANCING',
+    'payment'=>['idpag'=>111,'amount'=>'10.00'],'usoc'=>['tipus_desc'=>4,'valid_desc'=>1,'contract_ref'=>'CONTRACT','approval_ref'=>'APPROVED','price_id'=>1,'base_amount'=>'100.00','discount_amount'=>'20.00','contract_amount'=>'80.00','student_amount'=>'10.00','entity_amount'=>'70.00']];
+$quotaAccount=['targets'=>['M:11'=>['gross'=>1000,'total'=>1000,'idpag'=>111]],'billing'=>['nif'=>'12345678Z'],'context'=>['course_year'=>2027,'course_month'=>1,'course_code'=>'TEL']];
+check(\Prisma\Sif\Service\Uc004MultilineUsocQuota::approvedProof($quotaAccount,11,$quotaSnapshot)['quote']['entity_amount']==='70.00','approved financed student quota freezes the independent entity amount');
+$bad=$quotaSnapshot;$bad['usoc']['entity_amount']='71.00';reject(fn()=>\Prisma\Sif\Service\Uc004MultilineUsocQuota::approvedProof($quotaAccount,11,$bad),'financing cannot change approved entity share');
+$bad=$quotaAccount;$bad['billing']['nif']='00000000T';reject(fn()=>\Prisma\Sif\Service\Uc004MultilineUsocQuota::approvedProof($bad,11,$quotaSnapshot),'cannot bind financing to a different fiscal debtor');
