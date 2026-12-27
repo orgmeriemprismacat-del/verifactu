@@ -5326,3 +5326,6 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-27 · DEC-CUR010-CONNEXIO-CENTRAL-2026-12-27-01
 
 **ACORDADA per Meriem:** centralitzar la configuració privada CUR010 en el runtime INTRA i reutilitzar DSN WEB sense compartir credencials ni duplicar PHP/secret. SUPERADA exclusivament la provisió del PHP privat específic i pin manual del dossier CUR010 anterior. Propietari qualificat co-localitzat, comptes dedicats, gates i autoritzacions preservats. [Decisió i configuració](DEC-CUR010-CONNEXIO-CENTRAL-2026-12-27-01.md). PHP WASM bridge/loader PASS locals, hosting i MySQL NV. Sense flags ni desplegament.
+
+
+- 27/12/2026 · [DEC-UC004-ISSUE-PREFLIGHT-RECOVERY-2026-12-27-01](./DEC-UC004-ISSUE-PREFLIGHT-RECOVERY-2026-12-27-01.md): FAC-009, preflight central sense emissió, recuperació exacta amb evidència immutable i cua PDF central única; destí documental DEV canònic. PHP WASM/SQLite, Node i lint PASS locals; QA física NV i flags intactes.

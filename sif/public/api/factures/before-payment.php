@@ -55,7 +55,8 @@ use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalInvoiceBeforePaymentScopeResolver;
 use Prisma\Sif\Service\InvoiceBeforePaymentCommandService;
-use Prisma\Sif\Service\InvoiceBeforePaymentDocumentQueueService;
+use Prisma\Sif\Service\InvoiceBeforePaymentIssueReadiness;
+use Prisma\Sif\Service\InvoiceBeforePaymentConfirmedRecovery;
 use Prisma\Sif\Service\InvoiceBeforePaymentHttpInputValidator;
 use Prisma\Sif\Service\InvoiceBeforePaymentLegacyPreparationService;
 use Prisma\Sif\Service\InvoiceBeforePaymentPayloadBuilder;
@@ -124,6 +125,11 @@ try {
         throw SifException::unavailable('Direct UC004 transitional release disabled');
     }
     if (($payload['action']??null)!=='CONFIRM_WORKSPACE_UC004') {
+        $stage='SIF_IDENTITY';
+        // Same DEV schema required by the existing direct delivery reservation,
+        // before any preview/recovery/issue can consume fiscal evidence.
+        \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($sifDb,'sif');
+        $stage='INPUT';
         InvoiceBeforePaymentHttpInputValidator::assertRawJsonSelectionArray($rawBody);
         $validated = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
         $contractVersion = $validated['contract_version'];
@@ -136,6 +142,18 @@ try {
         $context['actor_role'] = (string) ($actor['invoice_before_payment_write_role'] ?? '');
         $context['request_id'] = (string) ($actor['request_id'] ?? '');
 
+    }
+
+    // Only the already-admitted direct route: exact signed recovery before
+    // mutable source reads or issuer construction. No new fiscal operation.
+    if (($validated['action'] ?? null) === 'confirm') {
+        $stage='RECOVERY';
+        $recovered=(new InvoiceBeforePaymentConfirmedRecovery())->find($sifDb,$validated,(string)$actor['actor_id']);
+        if ($recovered !== null) {
+            $recovered['contract_version']=$contractVersion;
+            JsonResponse::send($recovered);
+            return;
+        }
     }
 
     $stage='WEB_DB';
@@ -153,12 +171,14 @@ try {
     );
 
     $coverage = new InvoiceBeforePaymentCoverageRepository();
+    $documentGeneratorVersion = (string) ($config['documents']['generator_version'] ?? 'uc004-fiscal-pdf-v1');
 
     // Preview has no fiscal issuer, sequence, or PDF generator dependency.
     if (($validated['action']??null)==='preview') {
         $stage='PREVIEW';
         $commands = new InvoiceBeforePaymentCommandService(
-            $legacyWebDb,$legacyIntranetDb,$preparation,null,$sifDb,$coverage
+            $legacyWebDb,$legacyIntranetDb,$preparation,null,$sifDb,$coverage,
+            new InvoiceBeforePaymentIssueReadiness($documentGeneratorVersion)
         );
         $preview=$commands->preview($inscriptionIds,$entityId,(string)$actor['actor_id'],$context);
         unset($preview['payload']);
@@ -176,15 +196,13 @@ try {
         null,
         $fingerprints,
         $coverage,
-        new OperationalEventRepository(new UuidGenerator())
+        new OperationalEventRepository(new UuidGenerator()),
+        documentJobs: new DocumentJobRepository(),
+        documentGeneratorVersion: $documentGeneratorVersion
     );
 
-    $documentsConfig = $config['documents'] ?? [];
-    $issuer = new InvoiceBeforePaymentService(
-        new InvoiceBeforePaymentPayloadBuilder(),$invoiceService,
-        new InvoiceBeforePaymentDocumentQueueService(new TransactionRunner($sifDb),new DocumentJobRepository(),
-            (string) ($documentsConfig['generator_version'] ?? ''))
-    );
+    // The central issuer owns the durable PDF outbox in its fiscal transaction.
+    $issuer = new InvoiceBeforePaymentService(new InvoiceBeforePaymentPayloadBuilder(), $invoiceService);
     // The linked workspace must pass its separate signed admission above.
     if (($payload['action']??null)==='CONFIRM_WORKSPACE_UC004') {
         if(array_keys($payload)!==['action','command_id','anchor','billing','fingerprint','confirmed','delivery']
@@ -204,13 +222,21 @@ try {
 
     if ($action === 'confirm') {
         $stage='CONFIRM';
-        $confirmed = $commands->confirm(
-            $inscriptionIds,
-            $entityId,
-            (string) $actor['actor_id'],
-            $validated['expected_fingerprint'],
-            $context
-        );
+        try {
+            $confirmed = $commands->confirm(
+                $inscriptionIds,
+                $entityId,
+                (string) $actor['actor_id'],
+                $validated['expected_fingerprint'],
+                $context
+            );
+        } catch (\Throwable $failure) {
+            // A concurrent exact confirmation or lost COMMIT acknowledgement
+            // may have succeeded. Return only actual committed fiscal proof.
+            if ($sifDb->inTransaction()) throw $failure;
+            $confirmed=(new InvoiceBeforePaymentConfirmedRecovery())->find($sifDb,$validated,(string)$actor['actor_id']);
+            if ($confirmed === null) throw $failure;
+        }
         $confirmed['contract_version'] = $contractVersion;
         JsonResponse::send($confirmed);
         return;

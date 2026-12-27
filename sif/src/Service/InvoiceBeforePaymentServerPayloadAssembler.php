@@ -166,12 +166,8 @@ final class InvoiceBeforePaymentServerPayloadAssembler
         $ids = array_column($normalisedRows, 'id');
         sort($ids, SORT_NUMERIC);
 
-        $selectionIdentity = json_encode(
-            ['entity_id' => $entityId, 'inscription_ids' => $ids],
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
-        );
         $idempotencyKey = $this->nullableString($context['idempotency_key'] ?? null)
-            ?? 'INTRANET|FACTURA_ABANS_COBRAR|SEL:' . substr(hash('sha256', $selectionIdentity), 0, 40);
+            ?? self::selectionKey($entityId, $ids);
 
         if (strlen($idempotencyKey) > 100) {
             throw SifException::validation('Invoice before payment idempotency key exceeds 100 characters');
@@ -234,6 +230,17 @@ final class InvoiceBeforePaymentServerPayloadAssembler
             ] + ($grouped ? ['line_schema'=>GroupedUc004Coverage::SCHEMA, 'additional_detail'=>$additional,
                 'participant_detail'=>$detail] : []),
         ];
+    }
+
+    /** Stable server identity; exact same derivation for committed recovery. */
+    public static function selectionKey(int $entityId, array $ids): string
+    {
+        sort($ids, SORT_NUMERIC);
+        $selectionIdentity = json_encode(
+            ['entity_id' => $entityId, 'inscription_ids' => $ids],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+        );
+        return 'INTRANET|FACTURA_ABANS_COBRAR|SEL:' . substr(hash('sha256', $selectionIdentity), 0, 40);
     }
 
     private function fiscalYear(mixed $value): int

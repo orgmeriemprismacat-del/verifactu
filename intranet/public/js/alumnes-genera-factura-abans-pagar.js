@@ -6,6 +6,7 @@ let uc004Step = 1;
 let uc004ProfileReady = false;
 let uc004ProfileGeneration = 0;
 let uc004ConfirmPending = false;
+let uc004ConfirmUncertain = false;
 let uc004CsrfToken = '';
 let uc004Fingerprint = '';
 let uc004PreviewGeneration = 0;
@@ -287,6 +288,11 @@ $(function() {
             return;
         }
 
+        if (uc004Preview.issuance_ready === false) {
+            refreshUc004Preview(true);
+            return;
+        }
+
         // UC-069: an operator must consciously accept the exact visible
         // server preview before requesting an irreversible fiscal issuance.
         if (!$('#uc069-accept-fiscal-preview').is(':checked')) {
@@ -299,7 +305,7 @@ $(function() {
             return;
         }
         uc004ConfirmPending = true;
-        $('#continue-pas-4, #back-pas-2, #observacions, #uc004-additional-detail, #uc004-e-fact').prop('disabled', true);
+        $('#continue-pas-4, #back-pas-2, #observacions, #uc004-additional-detail, #uc004-e-fact, #uc004-mail-destination, #uc069-accept-fiscal-preview').prop('disabled', true);
         secureUc004Request(Object.assign({
             action: 'confirm',
             mail_review: true,
@@ -313,31 +319,36 @@ $(function() {
             additional_detail: additionalDetail
         }, signedRecipient, province === '' ? {} : { billing_province: province })).done(function(response) {
             if (!response || response.ok !== true) {
+                uc004ConfirmUncertain = true;
                 showUc004Error(
                     response && response.error
                         ? response.error
-                        : "No s'ha pogut emetre la factura SIF."
+                        : "No s'ha pogut verificar l’emissió. Comprova-la amb la mateixa confirmació."
                 );
                 return;
             }
 
-            if (response.contract_version !== uc004ContractVersion(signedRecipient) || !uc004ContactMatches(response, signedRecipient) || response.e_fact !== electronicFlag || response.emesa_abans_cobrament !== 1) {
-                invalidateUc004Preview();
-                showUc004Error('Resposta d’emissió no conciliada. Revisa la factura existent abans de reintentar.');
+            if (response.contract_version !== uc004ContractVersion(signedRecipient) || !uc004ContactMatches(response, signedRecipient) || response.e_fact !== electronicFlag || response.emesa_abans_cobrament !== 1
+                || !uc004IssuedMatches(response, uc004Fingerprint, uc004EntityId, idsInsc)) {
+                uc004ConfirmUncertain = true;
+                showUc004Error('Resposta d’emissió no conciliada. Comprova l’emissió amb la mateixa confirmació.');
                 return;
             }
+            uc004ConfirmUncertain = false;
             renderUc004IssuedInvoice(response);
             startUc004DocumentTracking(String(response.uuid_factura || ''));
             uc004SetStep(4);
 
-            afegirHeaderModalSuccess("Factura SIF creada!");
+            afegirHeaderModalSuccess(response.idempotency_reused ? 'Factura SIF recuperada!' : 'Factura SIF creada!');
             afegirTextModalSuccess(
-                "S'ha emès la factura " + String(response.num_visible || '') +
-                " i queda pendent de cobrament." + (response.mail_delivery?.status==='QUEUED' ? ' Correu reservat, pendent de lliurament.' : ' Sense enviament de correu.')
+                (response.idempotency_reused ? 'S’ha recuperat la factura ' : "S'ha emès la factura ") + String(response.num_visible || '') +
+                (response.idempotency_reused ? '. No s’ha duplicat.' : ' i queda pendent de cobrament.') +
+                (response.mail_delivery?.status==='QUEUED' ? ' Correu reservat.' : response.mail_delivery?.status==='REVIEW_REQUIRED' ? ' Cal revisar l’estat del correu.' : ' Sense enviament de correu.')
             );
             mostrarModalSuccess();
         }).fail(function(jqXHR) {
             if (jqXHR.status === 409) {
+                uc004ConfirmUncertain = false;
                 invalidateUc004Preview();
                 showUc004Error(
                     "Les dades han canviat o una altra operació ja cobreix alguna inscripció. " +
@@ -352,13 +363,21 @@ $(function() {
                 return;
             }
 
+            if (!jqXHR.status || jqXHR.status >= 500) uc004ConfirmUncertain = true;
             var message = jqXHR.responseJSON && jqXHR.responseJSON.error
                 ? jqXHR.responseJSON.error
-                : "No s'ha pogut emetre la factura SIF.";
+                : "No s'ha pogut verificar el resultat de l’emissió.";
             showUc004Error(message);
         }).always(function() {
             uc004ConfirmPending = false;
-            if (uc004Step === 3) $('#continue-pas-4, #back-pas-2, #observacions, #uc004-additional-detail, #uc004-e-fact').prop('disabled', false);
+            if (uc004Step === 3) {
+                $('#continue-pas-4').prop('disabled', false);
+                $('#back-pas-2, #observacions, #uc004-additional-detail, #uc004-e-fact, #uc004-mail-destination, #uc069-accept-fiscal-preview').prop('disabled', uc004ConfirmUncertain);
+                if (uc004ConfirmUncertain) {
+                    $('#continue-pas-4').text('Comprova l’emissió');
+                    $('#uc004-preview-status').text('Resultat pendent de verificar. Conserva la mateixa confirmació per recuperar la factura si ja s’ha emès.');
+                }
+            }
         });
     });
 });
@@ -887,7 +906,7 @@ function refreshUc004Preview(requireReviewAgain) {
         }
 
         $('#uc004-preview-status').text('');
-        $('#continue-pas-4').text('Genera factura').prop('disabled', false);
+        $('#continue-pas-4').text(response.issuance_ready === false ? 'Previsualitza de nou' : 'Genera factura').prop('disabled', false);
         renderUc004Preview(response);
 
         if (requireReviewAgain) {
@@ -1012,12 +1031,16 @@ function renderUc004Preview(response) {
     wrapper.append($('<div>').text(
         'Versió de la previsualització: ' + uc004Fingerprint.substring(0, 16) + '…'
     ));
+    if (response.issuance_error) {
+        wrapper.append($('<div>').addClass('alert alert-warning mt-2').attr('role','alert')
+            .text(uc004IssueReadinessMessage(response.issuance_error)));
+    }
     var consent = $('<label>').addClass('uc004-check uc004-confirmation');
     consent.append(
         $('<input>').attr({
             type: 'checkbox',
             id: 'uc069-accept-fiscal-preview'
-        }).addClass('mr-2').prop('disabled', fiscalPreviewIncomplete)
+        }).addClass('mr-2').prop('disabled', fiscalPreviewIncomplete || response.issuance_ready === false)
     );
     consent.append($('<span>').text(
         'He revisat el receptor, el domicili fiscal, els conceptes i els imports. '
@@ -1025,6 +1048,34 @@ function renderUc004Preview(response) {
     ));
     renderUc004MailPreview(response, wrapper);
     wrapper.append(consent);
+}
+
+function uc004IssueReadinessMessage(error) {
+    const code = String(error.code || '');
+    let message = 'No es pot verificar que el servei pugui emetre la factura. Reintenta la previsualització.';
+    if (code === 'UC004_ISSUE_PAYLOAD_BLOCKED') message = 'Les dades o els imports de la factura no compleixen la validació fiscal central. Revisa les dades i previsualitza de nou.';
+    if (code.startsWith('UC004_ISSUE_ISSUER_IDENTITY_')) message = 'Falta configurar o revisar la identitat fiscal de l’emissor al servei de facturació.';
+    if (code.startsWith('UC004_ISSUE_DOCUMENT_CONFIG_')) message = 'La configuració del generador de PDF no és vàlida.';
+    if (code === 'UC004_ISSUE_EXISTING_INVOICE_BLOCKED') message = 'Alguna matrícula ja té una factura SIF. Consulta-la abans de generar-ne una altra.';
+    if (code === 'UC004_ISSUE_REDSYS_INTENT_BLOCKED') message = 'Hi ha una operació Redsys pendent de conciliar per a alguna matrícula.';
+    if (code === 'UC004_ISSUE_DISCOUNT_REVIEW_BLOCKED') message = 'Hi ha una revisió documental o de preu pendent per a alguna matrícula.';
+    if (/^SIF_[A-Z_]+$/.test(String(error.setting || ''))) message += ' Configuració: ' + error.setting + '.';
+    if (/^[a-f0-9]{16}$/.test(String(error.reference || ''))) message += ' Referència: ' + error.reference + '.';
+    return message;
+}
+
+function uc004IssuedMatches(response, fingerprint, entityId, ids) {
+    const selection = response.selection || {};
+    const returnedIds = Array.isArray(selection.ids) ? selection.ids.map(Number).sort((a,b)=>a-b) : [];
+    const expectedIds = ids.map(Number).sort((a,b)=>a-b);
+    return response.fingerprint_verified === true && response.fingerprint === fingerprint
+        && response.fiscal_confirmation_hash === fingerprint
+        && response.payment_registered === false
+        && /^(?:[a-f0-9]{8}-)(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(String(response.uuid_factura || ''))
+        && typeof response.num_visible === 'string' && response.num_visible.trim() !== ''
+        && Number((response.billing || {}).entity_id) === Number(entityId)
+        && Number(selection.count) === expectedIds.length
+        && JSON.stringify(returnedIds) === JSON.stringify(expectedIds);
 }
 
 function renderUc004IssuedInvoice(response) {
@@ -1039,7 +1090,7 @@ function renderUc004IssuedInvoice(response) {
         $('<div>')
             .addClass('alert alert-success')
             .text(
-                'Factura SIF emesa. El cobrament continua pendent i es registrarà sobre el mateix UUID.'
+                response.idempotency_reused ? 'Factura SIF existent recuperada. No s’ha emès cap factura nova.' : 'Factura SIF emesa. El cobrament continua pendent i es registrarà sobre el mateix UUID.'
             )
     );
 
@@ -1047,7 +1098,7 @@ function renderUc004IssuedInvoice(response) {
     appendUc004Definition(list, 'Número', response.num_visible || '');
     appendUc004Definition(list, 'UUID', response.uuid_factura || '');
     appendUc004Definition(list, 'Reutilitzada', response.idempotency_reused ? 'Sí' : 'No');
-    appendUc004Definition(list, 'Cobrament', 'PENDING');
+    appendUc004Definition(list, 'Cobrament', response.payment_status || 'PENDING');
     appendUc004Definition(list, 'Factura electrònica', response.e_fact === 1 ? 'Sí' : 'No');
     appendUc004Definition(
         list,
