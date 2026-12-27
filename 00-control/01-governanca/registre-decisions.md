@@ -5304,3 +5304,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 
 
 **Seguiment tècnic · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (27/12):** a petició de Meriem, context de devolucions directes UC028 completades sobre F1 immutable, inclosa una devolució repartida entre factures/membres. Relectura nativa, imports bruts/net separats i exclusivament recuperació d'assignació existent; no es reexecuta el retorn. Proves PHP WASM i regressió SQLite PASS; MySQL/HTTP NV. Altres grafs, USOC alumne parcial i rectificatives especialistes pendents; cap flag activat. [Detall](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md).
+
+- 27/12/2026 · [DEC-INTRA-FAC044-MULTI-FISCAL-PRIOR-SCOPE-2026-12-27-01](./DEC-INTRA-FAC044-MULTI-FISCAL-PRIOR-SCOPE-2026-12-27-01.md): increment parcial; handoff UC071 amb múltiples documents fiscals ja emesos, claims i relectura; custòdia CURS amb múltiples F1 i graf previ de traspassos tancat. QA PHP WASM PASS, MySQL/HTTP NV, migració no aplicada, flags intactes. Resta emissió fiscal automàtica, REGAL amb romanent bescanviable/consumit i grafs amb saldo extern/altres consums. NO GO operatiu.
