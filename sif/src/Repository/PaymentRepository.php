@@ -196,6 +196,7 @@ final class PaymentRepository
 
     public function createPayment(\PDO $db, array $payload): array
     {
+        \Prisma\Sif\Service\Uc004MultilinePaymentOwner::assertRoute($db,$payload);
         if(str_starts_with((string)($payload['idempotency_key']??''),'PAYMENT|RECONCILIATION|MANUAL:'))
             \Prisma\Sif\Service\ManualIndependentHistoricalTpvService::assertReceiptOwner($db,$payload);
         (new \Prisma\Sif\Service\PaymentSingleRecipientGuard())->assertLocked($db, $payload);
@@ -440,6 +441,7 @@ final class PaymentRepository
 
     private function refreshInvoicePaymentStatus(\PDO $db, string $uuidFactura): void
     {
+        if(\Prisma\Sif\Service\Uc004MultilinePaymentOwner::owns($db,$uuidFactura))return;
         $totalStmt = $db->prepare('SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE');
         $totalStmt->execute([$uuidFactura]);
         $total = $totalStmt->fetchColumn();
@@ -652,7 +654,9 @@ final class PaymentRepository
 
         ksort($requestedByInvoice, SORT_STRING);
 
+        \Prisma\Sif\Service\Uc004MultilinePaymentOwner::assertRoute($db,$payload);
         foreach ($requestedByInvoice as $uuidFactura => $requestedCents) {
+            if (\Prisma\Sif\Service\Uc004MultilinePaymentOwner::owns($db,$uuidFactura)) continue;
             $invoiceStmt = $db->prepare(
                 'SELECT TOTAL, ESTAT_FACTURA, TIPUS_SERIE, TIPUS_FACTURA
                  FROM factura

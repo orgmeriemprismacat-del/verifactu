@@ -500,6 +500,9 @@ final class GroupedUc004Coverage
 
     public static function prepareRectification(PDO $db,string $uuid,array $payload,array $input,bool $locked):array
     {
+        if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)!==null)
+            return Uc004MultilineRectificationOwner::prepare($db,$uuid,$payload,$input,$locked);
+        if(isset($input[Uc004MultilineRectificationOwner::FIELD]))throw SifException::conflict('UC004 target correction needs multiline origin');
         if(!self::isShared($db,$uuid,$locked)){
             if(isset($input['grouped_uc004_members']))throw SifException::conflict('Member correction requires grouped UC004');
             return $payload;
@@ -549,6 +552,9 @@ final class GroupedUc004Coverage
     public static function assertRectification(PDO $db,string $uuid,array $payload,bool $locked):void
     {
         $input=[];
+        if(isset($payload[Uc004MultilineRectificationOwner::PROOF])){
+            $input[Uc004MultilineRectificationOwner::FIELD]=array_map([self::class,'money'],$payload[Uc004MultilineRectificationOwner::PROOF]['final_bases']);
+        }
         if(isset($payload['grouped_uc004_correction'])){
             foreach($payload['grouped_uc004_correction']['after'] as $id=>$value)
                 $input['grouped_uc004_members'][]=['id_insc'=>$id,'final_amount'=>$value];
@@ -606,6 +612,11 @@ final class GroupedUc004Coverage
 
     public static function closesOriginal(array $payload):bool
     {
+        if(isset($payload[Uc004MultilineRectificationOwner::PROOF])){
+            $p=$payload[Uc004MultilineRectificationOwner::PROOF];
+            // Difference leaves the original open; substitution closes it.
+            return $p['mode']==='SUBSTITUCIO'||($p['remaining_total']??null)===0;
+        }
         $proof=$payload['grouped_uc004_correction']??null;
         return $proof===null||$proof['mode']==='SUBSTITUCIO'||array_sum(array_map([self::class,'cents'],$proof['after']))===0;
     }

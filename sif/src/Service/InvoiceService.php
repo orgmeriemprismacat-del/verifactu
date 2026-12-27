@@ -1116,6 +1116,10 @@ final class InvoiceService
             if($scope!==null)throw SifException::conflict('Grouped correction requires original invoice');
             return;
         }
+        if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)!==null){
+            Uc004MultilineRectificationOwner::assertCommitted($db,$uuid,$payload,$result);
+            return;
+        }
         if(!GroupedUc004Coverage::isShared($db,$uuid,true)){
             if($scope!==null)throw SifException::conflict('Grouped correction requires grouped original');
             return;

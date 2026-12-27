@@ -110,7 +110,7 @@ final class RectificationCommandService
             'changeset' => [
                 'classification' => $prepared['classification'],
                 'fingerprint' => $prepared['fingerprint'],
-            ] + ($workspaceDelivery!==null?['manual_workspace_delivery'=>$workspaceDelivery]:[]),
+            ] + (isset($lockedPayload[Uc004MultilineRectificationOwner::PROOF])?[Uc004MultilineRectificationOwner::PROOF=>$lockedPayload[Uc004MultilineRectificationOwner::PROOF]]:[]) + ($workspaceDelivery!==null?['manual_workspace_delivery'=>$workspaceDelivery]:[]),
         ]));
 
         $terminal = [];
@@ -369,6 +369,8 @@ final class RectificationCommandService
         } else {
             $familyBase=$payload['grouped_uc004_correction']['substitution_base']['original_amounts']['taxable_base']
                 ??$payload['specialist_line_correction']['substitution_base']['original_amounts']['taxable_base']??null;
+            $multilineBase=isset($payload[Uc004MultilineRectificationOwner::PROOF])?($payload['rectification']['original_amounts']??null):null;
+            if($multilineBase!==null)$familyBase=\Prisma\Sif\Domain\DecimalAmount::format(\Prisma\Sif\Domain\DecimalAmount::cents($multilineBase['taxable_base'])+\Prisma\Sif\Domain\DecimalAmount::cents($multilineBase['iva_import']));
             $originalRecordTotal = $familyBase ?? $originalAeat['record']['ImporteTotal'] ?? null;
             if (is_string($originalRecordTotal) || is_numeric($originalRecordTotal)) {
                 $effectTotal = (new RectificationFiscalEffectCalculator())->effect(

@@ -77,6 +77,7 @@ final class PaymentService
             );
         }
 
+        Uc004MultilinePaymentOwner::assertRoute($db,$payload);
         UsocEntityRefundOwner::assertRoute($db,$payload);
         PaymentSingleRecipientGuard::assertSupportedRequest($payload);
         $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
@@ -307,6 +308,7 @@ final class PaymentService
         if(($result['idempotency_reused']??false)===false&&($payload['movement_type']??null)==='CHARGE'){
             foreach($payload['allocations']??[] as $allocation){
                 $uuid=$allocation['uuid_factura'];
+                if(Uc004MultilinePaymentOwner::owns($db,$uuid))continue;
                 if(!GroupedUc004Coverage::isShared($db,$uuid,true))continue;
                 $members=GroupedUc004Coverage::readAll($db,$uuid,true);
                 if(!isset(reset($members)['ORIGINAL_TOTAL']))continue;

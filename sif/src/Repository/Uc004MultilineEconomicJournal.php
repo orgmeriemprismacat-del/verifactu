@@ -90,7 +90,7 @@ final class Uc004MultilineEconomicJournal
         $claims=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDEMPOTENCY_KEY FROM invoice_before_payment_coverage WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
         $rels=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,RELATION_TYPE,ID_FACTURA_LINIA FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
         GroupedUc004Coverage::bind($map,$claims,$rels,$lines[0],$f['IDEMPOTENCY_KEY']);
-        return ['hash'=>$hash,'targets'=>Plan::targets($p),'course_line_id'=>(int)$lines[0]['ID'],'uuid'=>$uuid];
+        return ['hash'=>$hash,'targets'=>Plan::targets($p),'course_line_id'=>(int)$lines[0]['ID'],'uuid'=>$uuid,'lines'=>$p['lines'],'billing'=>$p['billing']];
     }
 
     private static function nativeReceipt(PDO $db,array $origin,array $event):void
@@ -156,7 +156,8 @@ final class Uc004MultilineEconomicJournal
             ||self::signedCents($f['TOTAL'])!==$effect['total'])
             throw SifException::conflict('UC004 native correction mismatch');
         $alta=self::json(self::one($db,"SELECT PAYLOAD_JSON FROM factura_registres WHERE UUID_FACTURA=? AND TIPUS_REGISTRE='ALTA' FOR UPDATE",[$uuid])['PAYLOAD_JSON']);
-        if(!hash_equals(self::hash($event),self::hash($alta['uc004_multiline_economic_event']??[])))
+        $proof=$event;unset($proof['uuid']);
+        if(!hash_equals(self::hash($proof),self::hash($alta['uc004_multiline_economic_event']??[])))
             throw SifException::conflict('UC004 native correction lacks frozen target effect');
         $lines=self::rows($db,'SELECT BASE_IMPOSABLE,IVA_IMPORT,IVA_PCT,TOTAL FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ORDRE FOR UPDATE',[$uuid]);
         if(count($lines)!==count($effect['lines']))throw SifException::conflict('UC004 native correction line count differs');
@@ -202,7 +203,26 @@ final class Uc004MultilineEconomicJournal
         $rects=array_column(self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? FOR UPDATE',[$origin['uuid']]),'UUID_FACTURA_RECTIFICATIVA');
         sort($native);sort($ids);sort($rects);sort($docs);
         if($native!==$ids||$rects!==$docs)throw SifException::conflict('UC004 unjournalled native economic operations');
-        return ['state'=>$state,'reused'=>$reused];
+        return ['state'=>$state,'reused'=>$reused,'events'=>$events];
+    }
+
+    /** Non-locking discovery only; every monetary command revalidates the
+     * complete signed origin after obtaining the member FLOW locks. */
+    public static function discover(PDO $db,string $uuid):?array
+    {
+        $rows=self::rows($db,'SELECT IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=?',[$uuid]);
+        if(count($rows)!==1||!GroupedUc004Coverage::isCandidateKey($rows[0]['IDEMPOTENCY_KEY']))return null;
+        $profiles=self::rows($db,"SELECT BILLING_SNAPSHOT_JSON FROM billing_profile_history WHERE SUBJECT_TYPE='FACTURA' AND SUBJECT_ID=?",[$uuid]);
+        if(count($profiles)!==1)return null; // legacy owner still validates its own evidence
+        $p=self::json($profiles[0]['BILLING_SNAPSHOT_JSON']);
+        if(($p['uc004_context']['line_schema']??null)!==Uc004MultilineModel::SCHEMA)return null;
+        return Plan::targets($p);
+    }
+
+    public function account(PDO $db,string $uuid):array
+    {
+        $origin=self::origin($db,$uuid);
+        return $origin+self::verified($db,$origin,null);
     }
 
     /** Strict reader. No write, no simulated receipt, no implicit backfill. */

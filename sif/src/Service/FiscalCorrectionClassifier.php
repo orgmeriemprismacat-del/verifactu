@@ -23,6 +23,7 @@ final class FiscalCorrectionClassifier
         'fiscal',
         'fiscal_lines',
         'grouped_uc004_members',
+        Uc004MultilineRectificationOwner::FIELD,
         'specialist_line_scope',
     ];
 
@@ -114,6 +115,7 @@ final class FiscalCorrectionClassifier
                 ])) + [
                     'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
                     'member_effect'=>$payload['grouped_uc004_correction']??null,
+                    'multiline_effect'=>$payload[Uc004MultilineRectificationOwner::PROOF]??null,
                     'specialist_line_effect'=>$payload['specialist_line_correction']??null,
                 ],
             ];
@@ -562,6 +564,9 @@ final class FiscalCorrectionClassifier
                 $seen[$i]=true;
             }
         }
+        if(array_key_exists(Uc004MultilineRectificationOwner::FIELD,$correction)){
+            $correction[Uc004MultilineRectificationOwner::FIELD]=Uc004MultilineRectificationOwner::normalize($correction[Uc004MultilineRectificationOwner::FIELD]);
+        }
         if(array_key_exists('grouped_uc004_members',$correction)){
             $members=$correction['grouped_uc004_members'];
             if(!is_array($members)||!array_is_list($members)||$members===[]||count($members)>200)
@@ -957,6 +962,11 @@ final class FiscalCorrectionClassifier
     {
         $this->assertActor($actor);
         return $this->transactions->run(function(\PDO $db)use($uuid):array{
+            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)!==null){
+                $account=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$uuid);
+                $members=Uc004MultilineRectificationOwner::members($account);
+                return ['ok'=>true,'members'=>$members,'modes'=>$members===[]?[]:['DIFERENCIES','SUBSTITUCIO'],'scope_kind'=>'FISCAL_LINES'];
+            }
             if(!GroupedUc004Coverage::isShared($db,$uuid,true)){
                 $invoice=$this->invoices->findByUuid($db,$uuid,true);
                 if(!$invoice)return ['ok'=>true,'members'=>[],'modes'=>[]];
@@ -994,6 +1004,29 @@ final class FiscalCorrectionClassifier
             }
             $invoice=$this->invoices->findByUuid($db,$uuid,true);
             if(!$invoice)throw SifException::conflict('Original invoice required');
+            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)!==null){
+                if($binding!==null)throw SifException::conflict('UC004 multiline cancellation requires its own lifecycle binding');
+                $record=$this->originalFiscalRecord($db,$uuid,true);$this->sourceGuard->assertUsable($invoice,$record);
+                $this->typeCompatibility->assertCompatible($invoice,$type);
+                $account=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$uuid);
+                $correction=self::normalizeCorrection(Uc004MultilineRectificationOwner::correction($account,$scope,$mode,$type));
+                $classification=$this->classification(['reason_code'=>'UC004_MULTILINE_CORRECTION','invoice_type'=>$type,'rectification_mode'=>$mode],$correction);
+                $payload=$this->rectificationBuilder->forOriginalInvoice($invoice,$correction+['type'=>$type],$this->aeatSnapshot($record));
+                $payload=(new InvoicePayloadValidator())->validate(Uc004MultilineRectificationOwner::prepare($db,$uuid,$payload,$correction,true));
+                $result=['ok'=>true,'state'=>'PREVIEW_ONLY','classification'=>$classification,'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
+                    'billing'=>$payload['billing'],'totals'=>$payload['totals'],'lines'=>$payload['lines'],'facts'=>trim($facts),'multiline_effect'=>$payload[Uc004MultilineRectificationOwner::PROOF]];
+                if($previewOnly)return $result;
+                $expires=time()+900;
+                $event=$this->auditEvents->append($db,[
+                    'request_id'=>$actor['request_id'],'correlation_id'=>$actor['request_id'],'action'=>'FISCAL_CORRECTION_PROPOSED','result'=>'SUCCEEDED',
+                    'resource_type'=>'FACTURA','resource_id'=>$uuid,'source_environment'=>$this->sourceEnvironment,
+                    'source_channel'=>'INTERNAL_API','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'actor_role'=>$actor['fiscal_correction_role'],
+                    'reason_code'=>'UC004_MULTILINE_CORRECTION','changeset'=>['proposal_version'=>1,'classification'=>$classification,'correction'=>$correction,
+                    'source_fingerprint'=>$this->sourceFingerprints->calculate($invoice,$record),'correction_fingerprint'=>$this->fingerprints->calculate($correction),
+                    'expires_at'=>$expires,'facts'=>trim($facts),'preview'=>array_intersect_key($result,array_flip(['billing','totals','lines','multiline_effect','num_visible_rectificada']))],
+                ]);
+                return array_replace($result,['state'=>'PROPOSED','proposal_uuid'=>$event,'expires_at'=>$expires]);
+            }
             if(!GroupedUc004Coverage::isShared($db,$uuid,true)){
                 if($binding!==null)throw SifException::conflict('Cancellation requires its native grouped owner');
                 return $this->proposeSpecialistLineCorrection($db,$actor,$uuid,$invoice,$scope,$mode,$type,$facts,$previewOnly);

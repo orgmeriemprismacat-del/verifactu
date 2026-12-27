@@ -1,3 +1,7 @@
+## 2026-12-27 · DEC-UC004-MULTILINIA-TERMINALS-2026-12-27-01
+
+**ACORDADA per Meriem:** connectar terminals de factura, projecció WEB, rectificatives i devolucions de línies lliures en mode transitori sense activar flags. Candidata DEV, bloqueig irreversible V7 conservat fins a completar vies per matrícula i especialistes; proves físiques NV. [Decisió](./DEC-UC004-MULTILINIA-TERMINALS-2026-12-27-01.md).
+
 ## 2026-12-27 · DEC-INTRA-FAC044-QA-OPERATIVA-2026-12-27-01
 
 **ACORDADA per Meriem:** preparar casos operatius DEV, mode transitori, sense flags ni simulacions. 24 matrícules impagades amb IDPAG natural i matriu de 13 especialistes; només productors natius poden acreditar cobraments/casos/retorns; cap grant, ACK ni prova fabricada. [Decisió](./DEC-INTRA-FAC044-QA-OPERATIVA-2026-12-27-01.md). Prova estàtica PASS; MySQL/HTTP/alta DEV NV.

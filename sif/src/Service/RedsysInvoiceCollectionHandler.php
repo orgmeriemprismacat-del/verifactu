@@ -23,12 +23,12 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
         $invoice=$scope['uuid_factura']??null;
         if(!is_array($scope)||!is_string($invoice)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$invoice)||!preg_match('/^[0-9]{12}$/D',$order))throw SifException::conflict('Invalid invoice collection evidence');
         if(($scope['kind']??null)===GiftInvoiceLinkScope::KIND)return GiftInvoiceLinkScope::settle($db,$this->web,$this->payments,$order,$snapshot);
-        $plan=self::plan($scope);$shared=SharedInvoicePaymentLinkScope::isShared($scope);$native=$shared?SharedInvoicePaymentLinkScope::settlement($scope,$snapshot['shared_declared_payer']??null,$order):null;$entity=($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND;$ids=array_column($scope['members'],'id_insc');
+        $plan=self::plan($scope);$multiline=($scope['kind']??null)===Uc004MultilineInvoiceLinkScope::KIND;$shared=SharedInvoicePaymentLinkScope::isShared($scope);$native=$shared?SharedInvoicePaymentLinkScope::settlement($scope,$snapshot['shared_declared_payer']??null,$order):null;$entity=($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND;$ids=array_column($scope['members'],'id_insc');
         // Admit the process-local exception only for an already validated bank order.
         $prior=(new RedsysPaymentIntentRepository())->findByDsOrder($db,$order);
         $signed=$this->notifications->findByDsOrder($db,$order);
         if(!$prior||$prior['SOURCE_TYPE']!==$this->sourceType()||$prior['SOURCE_ID']!==$invoice||!$signed||$signed['STATUS']!=='VALIDATED'||(int)$signed['SIGNATURE_VALID']!==1)throw SifException::conflict('Unverified invoice collection order');
-        return InvoicePaymentReservationGuard::duringVerifiedSettlement($db,$invoice,$order,fn()=>TransitionalProjectionIngress::runOrdinaryScope($db,$this->web,$ids,function(callable $checkpoint)use($db,$order,$snapshot,$scope,$invoice,$plan,$ids,$entity,$shared,$native):array{
+        return InvoicePaymentReservationGuard::duringVerifiedSettlement($db,$invoice,$order,fn()=>TransitionalProjectionIngress::runOrdinaryScope($db,$this->web,$ids,function(callable $checkpoint)use($db,$order,$snapshot,$scope,$invoice,$plan,$ids,$entity,$shared,$native,$multiline):array{
             if(!$db->beginTransaction())throw SifException::unavailable('Invoice settlement unavailable');
             try{
                 foreach($ids as $id)(new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
@@ -51,8 +51,8 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
                 if($date==='')throw SifException::conflict('Missing signed receipt date');
                 $payload=['idempotency_key'=>'PAYMENT|REDSYS|INVOICE:'.$order,'movement_type'=>'CHARGE','method'=>'REDSYS','source_channel'=>'REDSYS',
                     'amount'=>$amount,'movement_date'=>$date,'provider_ref'=>$order,'ds_order'=>$order,'idpag'=>$shared?$scope['shared_idpag']:null,
-                    'allocations'=>$shared?array_map(static fn(array $a)=>$a+['allocation_type'=>'INVOICE_PAYMENT'],$native['route']['invoice_allocations']):[['uuid_factura'=>$invoice,'amount'=>$amount,'allocation_type'=>'INVOICE_PAYMENT']], 'enrollment_allocations'=>($entity||$shared)?[]:$plan];
-                $original=(!$shared&&!$entity)?RedsysOrdinaryInvoiceReceiptAssignment::discover($db,$scope,$intent,$note,$link,$payload):null;
+                    'allocations'=>$shared?array_map(static fn(array $a)=>$a+['allocation_type'=>'INVOICE_PAYMENT'],$native['route']['invoice_allocations']):[['uuid_factura'=>$invoice,'amount'=>$amount,'allocation_type'=>'INVOICE_PAYMENT']], 'enrollment_allocations'=>($entity||$shared||$multiline)?[]:$plan];
+                $original=(!$shared&&!$entity&&!$multiline)?RedsysOrdinaryInvoiceReceiptAssignment::discover($db,$scope,$intent,$note,$link,$payload):null;
                 if($link['STATE']==='PENDING'){
                     $current=(new InvoicePaymentLinkScope())->readLocked($db,$this->web,$invoice,$original);
                     if(!$current['replacement_preflight_ready'])throw SifException::conflict('Invoice collection requires reconciliation');
@@ -74,7 +74,9 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
                     $receipt=InvoicePaymentLinkService::one($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE DS_ORDER=? AND BINARY DS_ORDER=BINARY ? AND ESTAT=\'CONFIRMED\' AND TIPUS_MOVIMENT=\'CHARGE\' AND IMPORT=?',[$order,$order,$amount]);
                     if(!$receipt||$receipt['UUID_PAYMENT']!==$link['UUID_PAYMENT'])throw SifException::conflict('Invoice collection replay lacks its original receipt');
                 }
-                if($original!==null){
+                if($multiline){
+                    $result=Uc004MultilinePaymentOwner::charge($db,$this->payments,$payload,$plan,$this->web);
+                }elseif($original!==null){
                     if($document!==$invoice)throw SifException::conflict('Original mixed TPV requires exact reserved invoice');
                     $uuid=$original->uuid($db);
                     if($link['STATE']==='PENDING'){
@@ -114,6 +116,7 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
     public static function plan(array $scope):array
     {
         if(($scope['kind']??null)===GiftInvoiceLinkScope::KIND)return GiftInvoiceLinkScope::plan($scope);
+        if(($scope['kind']??null)===Uc004MultilineInvoiceLinkScope::KIND)return Uc004MultilineInvoiceLinkScope::plan($scope);
         $total=$scope['pending_cents']??null;$members=$scope['members']??null;$invoice=$scope['uuid_factura']??null;
         if(!is_int($total)||$total<=0||$total>999999999999||!is_array($members)||!array_is_list($members)||count($members)<1||count($members)>200||!is_string($invoice))throw SifException::conflict('Invalid frozen invoice collection plan');
         $sum=0;$plan=[];$last=0;$idpags=[];$lineIds=[];$paid=0;$shared=SharedInvoicePaymentLinkScope::isShared($scope);

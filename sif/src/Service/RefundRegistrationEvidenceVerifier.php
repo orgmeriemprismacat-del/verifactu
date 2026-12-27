@@ -91,9 +91,16 @@ final class RefundRegistrationEvidenceVerifier
                 'owner_type', 'owner_ref', 'ownership_basis', 'ownership_evidence_ref',
                 'consent_evidence_ref', 'uuid_credit'];
             if (array_key_exists('credit_ownership_bindings', $part)) $partKeys[] = 'credit_ownership_bindings';
+            $entityLine=array_key_exists('uc004_entity_line',$part);
+            if($entityLine)$partKeys[]='uc004_entity_line';
             self::keys($part, $partKeys);
             self::uuid($part['uuid_factura']);
-            if (!is_int($part['source_enrollment_id']) || $part['source_enrollment_id'] < 1) {
+            if($entityLine){
+                if($environment!=='DEVELOPMENT'||$part['source_enrollment_id']!==null||!is_int($part['uc004_entity_line'])||$part['uc004_entity_line']<2
+                    ||count($payload['allocations'])!==1||$part['owner_type']!=='ENTITY'||$part['ownership_basis']!=='DIRECT'
+                    ||$part['uuid_credit']!==null||isset($part['credit_ownership_bindings'])||!is_array($part['origin_payment_uuids'])||count($part['origin_payment_uuids'])!==1)
+                    throw SifException::validation('UC004 entity line evidence must identify its own original receipt without enrollment');
+            }elseif (!is_int($part['source_enrollment_id']) || $part['source_enrollment_id'] < 1) {
                 throw SifException::validation('Refund enrollment identity must be an exact positive integer');
             }
             $sum += self::cents($part['amount']);
