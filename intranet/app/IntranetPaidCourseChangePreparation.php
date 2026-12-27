@@ -26,6 +26,9 @@ final class IntranetPaidCourseChangePreparation
         $manual=array_key_exists('fiscal_plan',$a);
         $unpaid=($a['paid_cents']??null)===0;
         $mode=$a['fiscal_plan']??null;
+        $fiscalIntent=!$manual&&!$unpaid&&($a['fiscal_resolved']??null)===false
+            &&($a['requires_invoice_scope']??null)===true
+            &&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE';
         $validUnpaid=$unpaid&&in_array($mode,['MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
             &&array_key_exists('source_invoice',$a)
             &&($mode==='MANUAL_UNPAID_NEW'?$a['source_invoice']===null:
@@ -33,12 +36,12 @@ final class IntranetPaidCourseChangePreparation
         $fiscalReady=$manual
             ? ($unpaid?$validUnpaid:$mode==='MANUAL_REPLACEMENT')&&($a['fiscal_resolved']??null)===false
                 &&($a['requires_invoice_scope']??null)===true&&!array_key_exists('manual_fiscal_resolution',$a)
-            : ($a['fiscal_resolved']??null)===true&&!array_key_exists('manual_fiscal_resolution',$a);
+            : ($fiscalIntent||($a['fiscal_resolved']??null)===true)&&!array_key_exists('manual_fiscal_resolution',$a);
         if ($id<1||$id>2147483647||trim($actor)===''||strlen($actor)>100
             ||($a['origin']??null)!==$id||($a['actor']??null)!==$actor
             ||($a['origin_kind']??null)!=='COURSE_CHANGE'
             ||($a['approved']??null)!==true||!$fiscalReady
-            ||!is_bool($a['requires_invoice_scope']??null)||($a['fiscal_action']??null)!=='NONE'
+            ||!is_bool($a['requires_invoice_scope']??null)||($a['fiscal_action']??null)!==($fiscalIntent?'RECTIFY_AND_REISSUE':'NONE')
             ||($a['target_edition']??null)!==$edition
             ||($unpaid&&!$validUnpaid))
             throw new DomainException('REVIEW: independent preparation approval required');
@@ -54,12 +57,13 @@ final class IntranetPaidCourseChangePreparation
         if ($a['source_idpag']>2147483647||!self::edition($edition)
             ||!self::edition($a['source_edition']??null)||$a['source_edition']===$edition)
             throw new DomainException('REVIEW: invalid preparation edition');
-        $scope=['schema'=>$unpaid?'UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1':'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>$id,'actor'=>$actor,
+        $scope=['schema'=>$unpaid?'UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1':($fiscalIntent?'PAID_COURSE_CHANGE_PREPARATION_V2':'PAID_COURSE_CHANGE_PREPARATION_V1'),'origin'=>$id,'actor'=>$actor,
             'operation_key'=>$a['operation_key'],'approval_ref'=>$a['approval_ref'],
             'fiscal_evidence_ref'=>$a['fiscal_evidence_ref'],'source_edition'=>$a['source_edition'],
             'target_edition'=>$edition,'source_idpag'=>$a['source_idpag'],'paid_cents'=>$a['paid_cents'],
             'source_price_cents'=>$a['source_price_cents'],'destination_price_cents'=>$a['destination_price_cents']];
         if ($a['requires_invoice_scope']) $scope['requires_invoice_scope']=true;
+        if ($fiscalIntent) $scope['fiscal_action']='RECTIFY_AND_REISSUE';
         $hasFees=array_key_exists('fee_prior_cents',$a)||array_key_exists('fee_increment_cents',$a);
         if ($hasFees) {
             $prior=$a['fee_prior_cents']??null;$increment=$a['fee_increment_cents']??null;
@@ -527,3 +531,4 @@ final class IntranetPaidCourseChangePreparation
             throw new RuntimeException('WEB checkpoint not confirmed');
     }
 }
+

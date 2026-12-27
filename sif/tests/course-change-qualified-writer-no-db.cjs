@@ -60,4 +60,13 @@ assert.ok(owner.indexOf('$producer=$new?null:')<owner.indexOf('$markAttempt()'))
 assert.ok(binding.includes('TransitionalCourseChangeMultiFiscalHandoff::assertEnvelope'));
 const gateway=read('intranet/app/ajax/alumnes/consulta.php');
 assert.ok(gateway.includes("'wallet_intake_confirm', 'course_change_command'"));
+// The new native V2 preparation must remain distinct from the manual/unpaid V1 plans.
+const prep=read('intranet/app/IntranetPaidCourseChangePreparation.php');
+const closure=read('sif/src/Service/TransitionalCourseChangeAcademicClosure.php');
+assert.ok(prep.includes('$fiscalIntent=!$manual&&!$unpaid'));
+assert.ok(prep.includes('PAID_COURSE_CHANGE_PREPARATION_V2'));
+assert.ok(prep.includes('UNPAID_FISCAL_COURSE_CHANGE_PREPARATION_V1'));
+assert.ok(closure.includes('mixed native and manual fiscal preparation'));
+assert.ok(closure.includes('PAID_COURSE_CHANGE_PREPARATION_V2'));
+assert.ok(owner.includes('$payConfig,$channelProof,$evidenceProviders)'));
 console.log('PASS qualified DEV UC071 writer mirrors, exact grants, dedicated routes and distinct fiscal scopes (static, no DB)');

@@ -104,7 +104,7 @@ final class TransitionalCourseChangeOwner
             if ($new&&array_key_exists('fiscal_issue_plan',$newApproval))
                 throw new \DomainException('REVIEW: fiscal producer preparation requires the authorized checkpoint bridge');
             $producer=$new?null:(new TransactionRunner($sif))->run(function(PDO $db)use($web,$mode,$key,$actor,$origin,$destination,
-                $readOriginal,$payConfig,$channelProof,$sessions,$sessionHeld):?array {
+                $readOriginal,$payConfig,$channelProof,$sessions,$sessionHeld,$evidenceProviders):?array {
                 SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$origin,$destination]);
                 $repo=new CourseChangeRepository(new UuidGenerator());$ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
                 foreach($ids as $id)$repo->lockEnrollment($db,$id);
@@ -117,12 +117,12 @@ final class TransitionalCourseChangeOwner
                 $existing=$repo->findByIdempotencyKey($db,$key,true);
                 $anchor=TransitionalCourseChangeScopedTransfer::hasAnchor($db,$key,true);
                 self::assertDisposition($mode,$existing!==null,$anchor);
-                if($mode==='NEW')return ['raw'=>$raw,'execute'=>TransitionalCourseChangeFiscalProducer::prepare($db,$web,$raw,$payConfig,$channelProof)];
+                if($mode==='NEW')return ['raw'=>$raw,'execute'=>TransitionalCourseChangeFiscalProducer::prepare($db,$web,$raw,$payConfig,$channelProof,$evidenceProviders)];
                 TransitionalCourseChangeFiscalProducer::resolve($db,$raw);
                 return ['raw'=>$raw,'execute'=>false];
             });
             if($producer!==null){
-                if($producer['execute'])TransitionalCourseChangeFiscalProducer::execute($sif,$web,$producer['raw'],$payConfig);
+                if($producer['execute'])TransitionalCourseChangeFiscalProducer::execute($sif,$web,$producer['raw'],$payConfig,$channelProof);
                 $originalRead=$readOriginal;
                 $digest=TransitionalCourseChangeEventBinding::digest($producer['raw']);
                 $readOriginal=static function(PDO $s,PDO $w,string $k,string $who)use($originalRead,$digest):array {
