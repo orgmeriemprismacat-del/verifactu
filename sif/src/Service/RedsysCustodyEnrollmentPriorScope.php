@@ -44,6 +44,10 @@ final class RedsysCustodyEnrollmentPriorScope
     public static function needed(PDO $db,array $s):bool
     {
         if(count(self::invoices($db,$s['id']))>1)return true;
+        if(self::rows($db,"SELECT m.UUID_MOVEMENT FROM enrollment_fund_movement m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
+            WHERE m.ID_INSC_DESTI=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' AND p.IDPAG IS NULL
+            AND EXISTS (SELECT 1 FROM enrollment_fund_movement x WHERE x.UUID_PAYMENT=m.UUID_PAYMENT AND x.ID_INSC_DESTI<>m.ID_INSC_DESTI)
+            LIMIT 1 FOR UPDATE",[$s['id']])!==[])return true;
         return self::rows($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE MOVEMENT_TYPE IN ('INTERNAL_TRANSFER','CREDIT_CREATE','COMPENSATION_ALLOCATION')
             AND (ID_INSC_ORIGEN=? OR ID_INSC_DESTI=?) LIMIT 1 FOR UPDATE",[$s['id'],$s['id']])!==[];
     }
@@ -180,6 +184,24 @@ final class RedsysCustodyEnrollmentPriorScope
                     :$m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION');
                 $expected[$m['UUID_FACTURA']]=($expected[$m['UUID_FACTURA']]??0)+DecimalAmount::cents($m['IMPORT']);
             }
+            // A confirmed bank/TPV receipt may already cover independent
+            // purchases. Only a genuinely shared (NULL IDPAG), fully
+            // attributed receipt may contribute its local existing lots;
+            // other invoice amounts never enter this assignment.
+            $raw=self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT LIMIT 501 FOR UPDATE',[$p]);
+            if(!$comp&&$r['IDPAG']===null&&array_column($raw,'UUID_MOVEMENT')!==array_keys($group)){
+                $mixed=RefundRegistrationMonetaryLineage::partitionHistoricalCashReceipt(
+                    RefundRegistrationMonetaryLineage::inspectExternalHistoricalCashReceipt($db,$p),array_values($group),[$id],$ids);
+                $actual=[];
+                foreach($mixed['local_allocations'] as $a){
+                    $uuid=$a['UUID_FACTURA'];self::need(!isset($actual[$uuid]));
+                    $actual[$uuid]=DecimalAmount::cents($a['IMPORT_ASSIGNAT']);$assigned[$uuid][$p]=$actual[$uuid];
+                }
+                ksort($actual);ksort($expected);self::need($actual===$expected);
+                $paymentProof[$p]=['receipt'=>$r,'allocations'=>$mixed['local_allocations'],'mixed_receipt'=>$mixed];
+                $schema=self::EXTERNAL_SCHEMA;
+                continue;
+            }
             $a=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID LIMIT 257 FOR UPDATE',[$p]);
             $actual=[];
             foreach($a as $entry){$uuid=$entry['UUID_FACTURA'];self::need(isset($expected[$uuid])&&!isset($actual[$uuid])
@@ -187,7 +209,6 @@ final class RedsysCustodyEnrollmentPriorScope
                 $actual[$uuid]=DecimalAmount::cents($entry['IMPORT_ASSIGNAT']);$assigned[$uuid][$p]=$actual[$uuid];}
             ksort($expected);ksort($actual);
             self::need($actual===$expected&&array_sum($actual)===DecimalAmount::cents($r['IMPORT']));
-            $raw=self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT LIMIT 501 FOR UPDATE',[$p]);
             self::need(array_column($raw,'UUID_MOVEMENT')===array_keys($group));
             if(!$comp){
                 $proof=(new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$p);

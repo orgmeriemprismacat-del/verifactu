@@ -43,7 +43,8 @@ final class ManualHistoricalConsumptionGraph
             }
             $seen[$u]=true;
             if(isset($externalRoots[$u])){
-                $externalProof[$u]=RefundRegistrationMonetaryLineage::inspectExternalHistoricalRoot($db,$lot);
+                // Project foreign physical roots only after closing the raw
+                // graph, so all descendant edges retain their real identity.
             }
             elseif($lot['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION')$direct[]=$lot;
             elseif($lot['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION'){
@@ -156,6 +157,37 @@ final class ManualHistoricalConsumptionGraph
             }
             if($map!==[]||$gross!==Money::cents($r['IMPORT']))throw SifException::conflict('Historical slices do not conserve original receipt');
         }
+        // A foreign cash root may have a later immutable link, exact
+        // slices or a uniquely reconcilable existing fiscal allocation.
+        // Never put these contextual roots into the local receipt family.
+        $externalPhysical=$externalRoots;$externalRoots=[];$cashReceipts=[];
+        foreach($externalPhysical as $u=>$r){
+            if($r['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'){
+                $pay=$r['UUID_PAYMENT'];
+                if(!Links::uuid($pay))throw SifException::conflict('Foreign cash receipt identity missing');
+                // Preserve native proofs/fingerprints for already supported
+                // physical roots. The new projection is needed only when a
+                // pointer is missing somewhere on the complete receipt.
+                if($r['UUID_FACTURA']!==null&&$r['ID_FACTURA_LINIA']!==null&&!isset($cashReceipts[$pay])
+                    &&$q('SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND (UUID_FACTURA IS NULL OR ID_FACTURA_LINIA IS NULL) LIMIT 1'.$suffix,[$pay])===[]){
+                    $externalRoots[$u]=$r;
+                    $externalProof[$u]=RefundRegistrationMonetaryLineage::inspectExternalHistoricalRoot($db,$r);
+                    continue;
+                }
+                $proof=$cashReceipts[$pay]??=RefundRegistrationMonetaryLineage::inspectExternalHistoricalCashReceipt($db,$pay);
+                $parts=$proof['physical_roots'][$u]??[];
+                if($parts===[])throw SifException::conflict('Foreign physical root is missing from its receipt');
+                foreach($parts as $logical=>$part){
+                    if(isset($roots[$logical])||isset($externalRoots[$logical])||($logical!==$u&&isset($seen[$logical])))
+                        throw SifException::conflict('Foreign logical root collides with existing movement');
+                    $externalRoots[$logical]=$part;$externalProof[$logical]=['movements'=>[$logical=>$part],'cash_receipt'=>$pay];
+                    if($logical!==$u)$split[$u][(int)$part['ID_FACTURA_LINIA']]=$logical;
+                }
+            }else{
+                $externalRoots[$u]=$r;
+                $externalProof[$u]=RefundRegistrationMonetaryLineage::inspectExternalHistoricalRoot($db,$r);
+            }
+        }
         foreach($edges as &$edge){
             $physical=$edge['UUID_SOURCE_MOVEMENT'];$line=$edge['SOURCE_FISCAL_LINE_ID']??null;
             if(isset($split[$physical])){
@@ -189,6 +221,7 @@ final class ManualHistoricalConsumptionGraph
         if($externalRoots!==[]){
             ksort($externalRoots);ksort($externalProof);
             $graph['external_roots']=$externalRoots;$graph['external_root_proof']=$externalProof;
+            if($cashReceipts!==[]){ksort($cashReceipts);$graph['external_cash_receipts']=$cashReceipts;}
             if($scopeProof!==[]){ksort($scopeProof);$graph['transfer_scope_proof']=$scopeProof;}
         }
         if($refunds!==[])$graph['refunds']=$refunds;
@@ -212,14 +245,15 @@ final class ManualHistoricalConsumptionGraph
         try{
             $u=$movement['UUID_MOVEMENT'];$p=$movement['UUID_PAYMENT'];
             $q=static fn(string $sql,array $args)=>ManualHistoricalFiscalEvidence::rows($db,$sql,$args,500);
-            if(!Links::uuid($p)||!RefundRegistrationMonetaryLineage::assertCompletedRefund($db,$u))
-                throw SifException::conflict('Historical refund lacks completed native approval');
+            if(!Links::uuid($p))throw SifException::conflict('Historical refund lacks native receipt');
+            $scope=RefundRegistrationMonetaryLineage::inspectCompletedHistoricalRefund($db,$movement);
             $m=$q('SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT LIMIT 501 FOR UPDATE',[$p]);
             $payment=$q('SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$p]);
             $a=$q('SELECT UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID LIMIT 501 FOR UPDATE',[$p]);
             if(!in_array($movement,$m,true)||count($payment)!==1||$a===[]||count($m)>64||count($a)>64)
                 throw SifException::conflict('Historical refund has ambiguous receipt scope');
             $result=['movement'=>$movement,'payment'=>$payment[0],'allocations'=>$a,'receipt_movements'=>$m];
+            if(count(array_unique(array_column($scope['parts'],'source_enrollment_id')))>1)$result['receipt_scope']=$scope;
             self::assertRefund($u,$result);
             return $result;
         }finally{if($own&&$db->inTransaction()&&!$db->rollBack())throw SifException::unavailable('Historical refund observation not closed');}
@@ -250,6 +284,7 @@ final class ManualHistoricalConsumptionGraph
             self::assertRefund($u,$entry);
             $p=$entry['payment'];$key=$p['UUID_PAYMENT'];
             $evidence=['payment'=>$p,'allocations'=>$entry['allocations'],'receipt_movements'=>$entry['receipt_movements']];
+            if(isset($entry['receipt_scope']))$evidence['receipt_scope']=$entry['receipt_scope'];
             if(isset($out[$key])&&$out[$key]!==$evidence)
                 throw SifException::conflict('Historical refund belongs to another purchase or changed scope');
             $out[$key]=$evidence;$exits[$key][$u]=$entry['movement'];
@@ -274,6 +309,11 @@ final class ManualHistoricalConsumptionGraph
                     ||(int)$r['source_enrollment_id']<1||Money::cents($r['amount'])<=0||isset($cash[$key][$identity]))
                     throw SifException::conflict('Historical cash redemption receipt differs');
                 $evidence=['payment'=>$p,'allocations'=>$entry['allocations'],'receipt_movements'=>$entry['receipt_movements']];
+                if(isset($entry['receipt_scope'])){
+                    if(($entry['receipt_scope']['evidence_hash']??null)!==$entry['evidence_hash']||($entry['receipt_scope']['case_id']??null)!==$case)
+                        throw SifException::conflict('Historical cash debit approval differs');
+                    $evidence['receipt_scope']=$entry['receipt_scope'];
+                }
                 if(isset($out[$key])&&$out[$key]!==$evidence)
                     throw SifException::conflict('Historical cash redemption receipt scope changed');
                 $out[$key]=$evidence;$cash[$key][$identity]=$r;
@@ -281,6 +321,11 @@ final class ManualHistoricalConsumptionGraph
         }
         $members=array_fill_keys(array_map('intval',$memberIds),true);$invoices=array_fill_keys($invoiceIds,true);
         foreach($out as $key=>$entry){
+            if(isset($entry['receipt_scope'])&&$members!==[]&&$invoices!==[]){
+                $partition=self::partitionNativeRefund($key,$entry,$exits[$key]??[],$cash[$key]??[],$idpag,$members,$invoices);
+                if($partition===null)unset($out[$key]);else $out[$key]=$partition;
+                continue;
+            }
             $byInvoice=[];$gross=0;$seen=[];$local=false;$foreign=false;
             foreach($entry['receipt_movements'] as $m){
                 $u=$m['UUID_MOVEMENT'];
@@ -315,6 +360,89 @@ final class ManualHistoricalConsumptionGraph
         }
         ksort($out);
         return $out;
+    }
+
+    /** Validate all native committed parts even when only some belong
+     * to this graph. Foreign parts remain context; a missing LOCAL part
+     * is never hidden by the receipt's total or by another purchase. */
+    private static function partitionNativeRefund(string $key,array $entry,array $exits,array $cash,int $idpag,array $members,array $invoices):?array
+    {
+        $scope=$entry['receipt_scope'];$case=$scope['case_id']??null;$p=$entry['payment'];
+        if(!is_string($case)||!preg_match('/^[a-f0-9]{64}$/D',$case)
+            ||!preg_match('/^[a-f0-9]{64}$/D',$scope['evidence_hash']??'')
+            ||($scope['uuid_payment']??null)!==$key||!is_array($scope['parts']??null)
+            ||$scope['parts']===[]||count($scope['parts'])>50)
+            throw SifException::conflict('Historical refund receipt has incomplete native scope');
+        $all=[];$localAlloc=[];$byInvoice=[];$seen=[];$usedCash=[];$usedLocal=[];$gross=0;$local=false;$foreign=false;
+        foreach($scope['parts'] as $part){
+            $f=$part['uuid_factura']??null;$member=$part['source_enrollment_id']??null;$credit=$part['uuid_credit']??null;
+            $n=Money::cents($part['amount']??null);
+            if(!Links::uuid($f)||!is_int($member)||$member<1||$n<=0||($credit!==null&&!Links::uuid($credit)))
+                throw SifException::conflict('Invalid native refund receipt part');
+            $identity=$f.'|'.$member.'|'.($credit??'DIRECT');
+            if(isset($all[$identity]))throw SifException::conflict('Duplicate native refund receipt part');
+            $all[$identity]=true;$gross+=$n;$byInvoice[$f]=($byInvoice[$f]??0)+$n;
+            $partLocal=false;$partForeign=false;
+            self::classifyRefundScope($member,$f,$members,$invoices,$partLocal,$partForeign);
+            $local=$local||$partLocal;$foreign=$foreign||$partForeign;
+            if($credit===null){
+                $match=null;
+                foreach($entry['receipt_movements'] as $m){
+                    if($m['UUID_FACTURA']!==$f||(int)$m['ID_INSC_ORIGEN']!==$member||Money::cents($m['IMPORT'])!==$n)continue;
+                    if($match!==null)throw SifException::conflict('Ambiguous native refund receipt exit');
+                    $match=$m;
+                }
+                if($match===null)throw SifException::conflict('Native refund receipt exit missing');
+                $u=$match['UUID_MOVEMENT'];
+                self::assertRefund($u,['movement'=>$match,'payment'=>$p]);
+                if(isset($seen[$u])||($match['CORRELATION_ID']??null)!==$case
+                    ||!str_starts_with((string)($match['IDEMPOTENCY_KEY']??''),'UC028|REFUND_EXIT|'))
+                    throw SifException::conflict('Native refund receipt exit belongs to another approval');
+                $seen[$u]=true;
+                if($partLocal&&($exits[$u]??null)!==$match)
+                    throw SifException::conflict('Local historical refund exit missing from closed graph');
+                if(isset($exits[$u])){
+                    if($exits[$u]!==$match)throw SifException::conflict('Historical refund exit changed');
+                    $usedLocal[$u]=true;
+                }
+            }else{
+                $identity=$case.'|'.$credit;$record=$cash[$identity]??null;
+                if($partLocal&&$record===null)throw SifException::conflict('Local credit cash refund missing from closed graph');
+                if($record!==null){
+                    if($record['uuid_credit']!==$credit||$record['uuid_payment']!==$key||$record['uuid_factura']!==$f
+                        ||(int)$record['source_enrollment_id']!==$member||Money::cents($record['amount'])!==$n)
+                        throw SifException::conflict('Credit cash refund differs from its native receipt');
+                    $usedCash[$identity]=true;
+                }
+            }
+        }
+        // Allocation totals and complete bank receipt are still verified,
+        // never replaced by a synthetic partial payment amount.
+        $assigned=[];
+        foreach($entry['allocations'] as $a){
+            $f=$a['UUID_FACTURA'];$n=Money::cents($a['IMPORT_ASSIGNAT']);
+            if($a['UUID_PAYMENT']!==$key||$a['TIPUS_ASSIGNACIO']!=='INVOICE_REFUND'||!Links::uuid($f)||$n<=0)
+                throw SifException::conflict('Historical refund allocation differs from original exit');
+            $assigned[$f]=($assigned[$f]??0)+$n;
+            if(isset($invoices[$f]))$localAlloc[]=$a;
+        }
+        ksort($assigned);ksort($byInvoice);
+        if(count($seen)!==count($entry['receipt_movements'])||array_diff_key($exits,$usedLocal)!==[]
+            ||array_diff_key($cash,$usedCash)!==[]||$assigned!==$byInvoice||$gross!==Money::cents($p['IMPORT']))
+            throw SifException::conflict('Native refund does not conserve all original receipt parts');
+        $other=$p['IDPAG']!==null&&(string)$p['IDPAG']!==(string)$idpag;
+        if($local&&$foreign&&$p['IDPAG']!==null)
+            throw SifException::conflict('Mixed native refund has a conflicting single-purchase receipt identity');
+        if(!$local){
+            if($p['IDPAG']!==null&&!$other)throw SifException::conflict('Foreign refund claims current purchase');
+            return null;
+        }
+        if($other)throw SifException::conflict('Historical refund belongs to another purchase');
+        if($foreign){
+            $entry['complete_allocations']=$entry['allocations'];
+            $entry['allocations']=$localAlloc;
+        }
+        return $entry;
     }
 
     private static function classifyRefundScope(int $member,string $invoice,array $members,array $invoices,bool &$local,bool &$foreign):void
@@ -394,6 +522,11 @@ final class ManualHistoricalConsumptionGraph
             $foreign=isset($external[$u]);
             if($foreign&&(($externalProof[$u]['movements'][$u]??null)!==$r||!Links::uuid($r['UUID_FACTURA']??null)))
                 throw SifException::conflict('Foreign historical root lacks native proof');
+            if($foreign&&isset($externalProof[$u]['cash_receipt'])){
+                $pay=$externalProof[$u]['cash_receipt'];$proof=$graph['external_cash_receipts'][$pay]??null;
+                if($r['UUID_PAYMENT']!==$pay||($proof['movements'][$u]??null)!==$r||($proof['receipt']['UUID_PAYMENT']??null)!==$pay)
+                    throw SifException::conflict('Foreign root receipt scope differs');
+            }
             $id=(int)$r['ID_INSC_DESTI'];$n=Money::cents($r['IMPORT']);
             if(!Links::uuid($u)||$u!==$r['UUID_MOVEMENT']||!Links::uuid($r['UUID_PAYMENT']??null)
                 ||!in_array($r['MOVEMENT_TYPE'],['EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION'],true)

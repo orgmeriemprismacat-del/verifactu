@@ -18,9 +18,12 @@ use Prisma\Sif\Service\ManualLinkedSettlementPolicy as Money;
  * the money, lot identity, receipt and WEB projection are never rewritten. */
 final class ManualHistoricalReceiptFamily
 {
+    private static function allocationIdentity(array $a):array
+    {return ['UUID_PAYMENT'=>$a['UUID_PAYMENT'],'UUID_FACTURA'=>$a['UUID_FACTURA'],'IMPORT_ASSIGNAT'=>$a['IMPORT_ASSIGNAT'],'TIPUS_ASSIGNACIO'=>$a['TIPUS_ASSIGNACIO']];}
+
     /** Pure family validation and capacities. Missing fiscal pointers on
      * independent siblings are not assumed to be available money. */
-    public static function reconcile(array $payments,array $lots,array $allocations,array $paid,array $lines,array $invoices):array
+    public static function reconcile(array $payments,array $lots,array $allocations,array $paid,array $lines,array $invoices,array $mixedCash=[]):array
     {
         $byReceipt=[];$byMember=[];$seen=[];$originals=[];$linked=[];$used=[];$unlinked=[];
         foreach($lots as $lot){
@@ -63,7 +66,15 @@ final class ManualHistoricalReceiptFamily
             throw SifException::conflict('Historical family does not match WEB per member');
         $allocated=[];$invoiceAllocated=[];$types=[];
         foreach($payments as $p=>$receipt){
-            if(($byReceipt[$p]??0)!==Money::cents($receipt['IMPORT']))throw SifException::conflict('Historical receipt does not conserve original amount');
+            $mixed=$mixedCash[$p]??null;
+            if($mixed!==null){
+                $local=array_map(static fn($a)=>self::allocationIdentity($a),$mixed['local_allocations']);
+                $observed=$allocations[$p]??[];usort($observed,static fn($a,$b)=>strcmp($a['UUID_FACTURA'],$b['UUID_FACTURA']));
+                if($mixed['receipt']!==$receipt||($receipt['IDPAG']??null)!==null||$receipt['TIPUS_MOVIMENT']!=='CHARGE'
+                    ||($byReceipt[$p]??0)!==$mixed['local_cents']||$mixed['local_cents']>=Money::cents($receipt['IMPORT'])
+                    ||isset($unlinked[$p])||$local!==$observed)
+                    throw SifException::conflict('Mixed original receipt lacks complete local attribution');
+            }elseif(($byReceipt[$p]??0)!==Money::cents($receipt['IMPORT']))throw SifException::conflict('Historical receipt does not conserve original amount');
             foreach($allocations[$p]??[] as $a){
                 $f=$a['UUID_FACTURA']??null;$n=Money::cents($a['IMPORT_ASSIGNAT']??null);
                 if(!isset($invoices[$f])||$n<=0
@@ -76,6 +87,10 @@ final class ManualHistoricalReceiptFamily
         foreach($payments as $p=>$r)if(($r['TIPUS_MOVIMENT']??null)==='COMPENSATION'
             &&array_sum($allocated[$p]??[])!==Money::cents($r['IMPORT']))
             throw SifException::conflict('Compensation must already be fully assigned by its native terminal');
+        if(array_diff_key($mixedCash,$payments)!==[])throw SifException::conflict('Unknown mixed receipt context');
+        foreach($mixedCash as $p=>$unused){
+            if(array_sum($allocated[$p]??[])!==($byReceipt[$p]??0))throw SifException::conflict('Mixed original receipt is not fully assigned locally');
+        }
         foreach($allocated as $p=>$rows)foreach($rows as $f=>$n)if(($linked[$p][$f]['cents']??0)<$n)
             throw SifException::conflict('Original allocation differs from original fiscal lots');
         $coverage=[];$total=0;
@@ -101,7 +116,7 @@ final class ManualHistoricalReceiptFamily
         foreach($unlinked as &$rows)usort($rows,static fn($a,$b)=>$a['id_insc']<=>$b['id_insc']?:strcmp($a['uuid_movement'],$b['uuid_movement']));
         unset($rows);
         return ['unlinked'=>$unlinked,'linked'=>$linked,'used'=>$used,'allocated'=>$allocated,
-            'coverage'=>$coverage,'fiscal_total'=>Money::money($total)];
+            'coverage'=>$coverage,'fiscal_total'=>Money::money($total)]+($mixedCash===[]?[]:['mixed_cash_context'=>$mixedCash]);
     }
 
     /** Fiscal FIFO order is the immutable ALTA order, the same priority as
@@ -110,6 +125,7 @@ final class ManualHistoricalReceiptFamily
      * untouched. The terminal must independently support every disposition. */
     public static function route(string $payment,array $family,array $lines):array
     {
+        if(isset($family['mixed_cash_context'][$payment]))throw SifException::conflict('Mixed original cash receipt is context only');
         $used=$family['used'];$linked=$family['linked'][$payment]??[];$existing=$family['allocated'][$payment]??[];
         $order=[];$closed=[];foreach($family['coverage'] as $c){
             if(isset($order[$c['uuid_factura']])||!is_int($c['issue_order'])||$c['issue_order']<1)
@@ -389,6 +405,31 @@ final class ManualHistoricalReceiptFamily
         foreach($returnPayments as $key=>$entry)
             if(isset($payments[$key])||($entry['payment']['IDPAG']!==null&&!isset($observedReturns[$key])))
                 throw SifException::conflict('Historical refund receipt not owned by purchase');
+        $mixedCash=[];
+        foreach($contextual as $p=>$order){
+            $receipt=$payments[$p];
+            // Only already settled bank receipts without a TPV order may
+            // substitute their complete native cash evidence for a checkout
+            // terminal. Never bypass a Redsys intent or select this receipt.
+            if($receipt['METODE']!=='TRANSFERENCIA'||$order!==null)continue;
+            $local=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']===$p));
+            $n=array_sum(array_map(static fn($l)=>Money::cents($l['IMPORT']),$local));
+            if($n>=Money::cents($receipt['IMPORT']))continue;
+            $own=!$db->inTransaction();
+            if($own&&!$db->beginTransaction())throw SifException::unavailable('Mixed historical receipt observation unavailable');
+            try{
+                $proof=RefundRegistrationMonetaryLineage::inspectExternalHistoricalCashReceipt($db,$p);
+                $part=RefundRegistrationMonetaryLineage::partitionHistoricalCashReceipt($proof,$local,$ids,$fiscalIds);
+                if($part['receipt']!==$receipt)throw SifException::conflict('Mixed original receipt changed');
+                $reference=trim((string)($receipt['REFERENCIA_BANCARIA']??''));
+                if($reference==='')throw SifException::conflict('Mixed bank receipt has no original bank reference');
+                $claims=$q($db,'SELECT RECEIPT_KEY,UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_KEY IN (?,?) ORDER BY RECEIPT_KEY FOR UPDATE',
+                    ['BANK_REFERENCE|'.$reference,'BANK_REF|'.$reference],2);
+                if($claims===[])throw SifException::conflict('Mixed bank receipt lacks native receipt claim');
+                foreach($claims as $claim)if($claim['UUID_PAYMENT']!==$p)throw SifException::conflict('Mixed bank receipt has another owner');
+                $part['bank_claims']=$claims;$mixedCash[$p]=$part;
+            }finally{if($own&&$db->inTransaction()&&!$db->rollBack())throw SifException::unavailable('Mixed historical receipt observation not closed');}
+        }
         $allPaymentIds=array_keys($payments+$returnPayments+$compPayments);
         $seenReturns=[];
         foreach($lots as $lot){
@@ -471,7 +512,11 @@ final class ManualHistoricalReceiptFamily
         foreach($payments+$compPayments as $p=>$payment){
             $actual=$q($db,'SELECT UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID LIMIT 501'.$suffix,[$p]);
             $expected=$allocations[$p]??[];usort($expected,static fn($a,$b)=>strcmp($a['UUID_FACTURA'],$b['UUID_FACTURA']));
-            if($actual!==$expected)throw SifException::conflict('Original payment has foreign fiscal assignment');
+            if(isset($mixedCash[$p])){
+                $complete=array_map(static fn($a)=>self::allocationIdentity($a),$mixedCash[$p]['full_receipt_proof']['allocations']);
+                $local=array_map(static fn($a)=>self::allocationIdentity($a),$mixedCash[$p]['local_allocations']);
+                if($actual!==$complete||$expected!==$local)throw SifException::conflict('Mixed original receipt assignments changed');
+            }elseif($actual!==$expected)throw SifException::conflict('Original payment has foreign fiscal assignment');
         }
         // Consumed receipts can only recover an already frozen fiscal pointer.
         // Independent, untouched sibling receipts may be assigned normally.
@@ -489,7 +534,7 @@ final class ManualHistoricalReceiptFamily
             }
         }
         unset($invoice);
-        $family=self::reconcile($payments+$compPayments,$lots,$allocations,$originalPaid,$lines,$invoices);
+        $family=self::reconcile($payments+$compPayments,$lots,$allocations,$originalPaid,$lines,$invoices,$mixedCash);
         if($consumption!==null){
             if($ackOnly)throw SifException::conflict('Historical consumption requires separate callback owner');
             ManualHistoricalConsumptionGraph::assertUnlinkedRootsUntouched($consumption,$family['unlinked']);
@@ -511,7 +556,7 @@ final class ManualHistoricalReceiptFamily
         $intents=$q($db,"SELECT * FROM redsys_payment_intent WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID IN ($marks))
             OR (SOURCE_TYPE='INVOICE_COLLECTION' AND JSON_CONTAINS(JSON_EXTRACT(SNAPSHOT_JSON,'$.invoice_collection.members'), JSON_OBJECT('idpag',CAST(? AS UNSIGNED)))=1)
             ORDER BY UUID_INTENT LIMIT 501".$suffix,[$idpag,...$ids,$idpag]);
-        $retirements=[];$handoff=null;$provenContext=[];foreach($intents as $i){
+        $retirements=[];$handoff=null;$provenContext=array_fill_keys(array_keys($mixedCash),true);foreach($intents as $i){
             // An ACK-only recovery does not claim another attempt or mutate
             // any family money. Other orders remain independently fenced.
             if($ackOnly&&(string)$i['DS_ORDER']!==(string)$payments[$uuid]['DS_ORDER']&&!in_array($i['DS_ORDER'],$contextual,true))continue;

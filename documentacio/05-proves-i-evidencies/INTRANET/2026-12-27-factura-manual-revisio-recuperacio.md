@@ -70,3 +70,9 @@ prova immutable, amb propietaris econòmics aliens, o que requereixin una
 nova decisió fiscal continuen en revisió: no són una autorització a
 emetre/cobrar. Es manté pendent la validació física del circuit transitori
 i la validació fiscal dels supòsits acreditats; no es declara GO.
+
+**Conciliació amb #2418 (FAC044):** es conserva íntegrament el nou context
+de rebuts bancaris mixtos i arrels alienes acreditades (mai seleccionables
+com a cobrament nou). Es repeteixen els 12 scripts focals i el contracte
+Node sobre main concorrent; també `fac044-historical-credit-chain-sqlite.php`
+amb particions locals/alienes, crèdits i cobertura fiscal mixta: PASS.

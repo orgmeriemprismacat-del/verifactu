@@ -1008,6 +1008,39 @@ final class RefundRegistrationWorkflowTest
         Assert::throws(SifException::class, fn () => $this->preview($f), 409); Assert::same(1, $f->db->paymentInsertAttempts);
     }
 
+    public function testHistoricalMixedPurchaseReceiptUsesFullCommittedNativeScope(): void
+    {
+        $f = $this->fixture(); $preview = $this->preview($f); $result = $this->confirm($f, $preview);
+        $db=$f->db;$pay=$result['uuid_payment'];$before=$db->state;
+        $exits=array_values(array_filter($before['funds'],static fn($r)=>$r['MOVEMENT_TYPE']==='REFUND_EXIT'));
+        usort($exits,static fn($a,$b)=>strcmp($a['UUID_MOVEMENT'],$b['UUID_MOVEMENT']));
+        $alloc=array_values(array_filter($before['allocations'],static fn($r)=>$r['UUID_PAYMENT']===$pay));
+        usort($alloc,static fn($a,$b)=>strcmp($a['UUID_FACTURA'],$b['UUID_FACTURA']));
+        $db->beginTransaction();
+        try {
+            foreach($exits as $m){
+                $scope=RefundRegistrationMonetaryLineage::inspectCompletedHistoricalRefund($db,$m);
+                Assert::same(2,count($scope['parts']));
+                $entry=['movement'=>$m,'payment'=>$before['payments'][$pay],
+                    'allocations'=>$alloc,'receipt_movements'=>$exits,'receipt_scope'=>$scope];
+                $observed=\Prisma\Sif\Service\ManualHistoricalConsumptionGraph::refundPayments(
+                    ['refunds'=>[$m['UUID_MOVEMENT']=>$entry]],100+(int)$m['ID_INSC_ORIGEN'],
+                    [(int)$m['ID_INSC_ORIGEN']],[$m['UUID_FACTURA']])[$pay];
+                Assert::same('60.00',$observed['payment']['IMPORT']);
+                Assert::same(1,count($observed['allocations']));
+                Assert::same($m['UUID_FACTURA'],$observed['allocations'][0]['UUID_FACTURA']);
+                Assert::same($m['IMPORT'],$observed['allocations'][0]['IMPORT_ASSIGNAT']);
+                Assert::same($alloc,$observed['complete_allocations']);
+            }
+            Assert::same($before,$db->state);
+            // The other purchase's effect also has to be present in the
+            // native journal; a local-only proof is not sufficient.
+            array_pop($db->state['provenance']);
+            Assert::throws(SifException::class,fn()=>RefundRegistrationMonetaryLineage::inspectCompletedHistoricalRefund($db,$exits[0]),409);
+        } finally { $db->rollBack(); }
+        Assert::same($before,$db->state);
+    }
+
     public function testSharedApprovalSeamRequiresCompletedCaseAndWholeImmutableEffect(): void
     {
         $f = $this->fixture(); $p = $this->preview($f); $this->confirm($f, $p);
