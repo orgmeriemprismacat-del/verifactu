@@ -27,11 +27,11 @@ try{
         'OWNERSHIP'=>['receipt_scope_hashes'=>[str_repeat('a',64)],'accounting_scope_hashes'=>[]]];
     $raw=[];foreach($roles as $role)$raw[$role]=['operation_key'=>'TEST-UC071','approval_sha256'=>Binding::digest($a),
         'issued'=>time()-1,'expires'=>time()+300,'proof'=>$proofs[$role]];
-    $sign=static function(array $docs)use($keys):array{
+    $sign=static function(array $docs,string $domain='SIF/DEV/UC071/1')use($keys):array{
         $packet=[];
         foreach($docs as $role=>$doc){
             $json=json_encode($doc,JSON_THROW_ON_ERROR);
-            need(openssl_sign("SIF/DEV/UC071/1/$role\n".$json,$sig,$keys[$role],OPENSSL_ALGO_SHA256));
+            need(openssl_sign("$domain/$role\n".$json,$sig,$keys[$role],OPENSSL_ALGO_SHA256));
             $packet[$role]=['json'=>$json,'signature'=>base64_encode($sig)];
         }
         return $packet;
@@ -47,6 +47,34 @@ try{
     reject(fn()=>Runtime::verify(json_encode($sign($x)),'TEST-UC071'));
     $x=$raw;$x['OWNERSHIP']['expires']=time()-1;
     reject(fn()=>Runtime::verify(json_encode($sign($x)),'TEST-UC071'));
+    $prep=$a;unset($prep['destination']);$prep['source_identity_sha256']=str_repeat('c',64);
+    $pd=Binding::digest($prep);
+    $newProof=['APPROVAL'=>$prep,
+        'OBLIGATION'=>['scope_sha256'=>$pd,'evidence_ref'=>'test-preparation','bank_outcomes_reconciled'=>true,
+            'manual_and_bank_writers_excluded'=>true,'late_callback_writers_excluded'=>true,'origin_sessions_safe'=>true,
+            'destination_admission_fenced'=>true],
+        'OWNERSHIP'=>['scope_sha256'=>$pd,'evidence_ref'=>'test-receipts','original_receipts_verified'=>true,'payer_verified'=>true]];
+    $pdocs=$raw;
+    foreach($roles as $role){$pdocs[$role]['approval_sha256']=$pd;$pdocs[$role]['proof']=$newProof[$role];}
+    $prePacket=$sign($pdocs,'SIF/DEV/UC071/PREPARE/1');
+    need(Runtime::verify(json_encode($prePacket),'TEST-UC071',true)===$pdocs);
+    reject(fn()=>Runtime::verify(json_encode($prePacket),'TEST-UC071'));
+    reject(fn()=>Runtime::verify(json_encode($packet),'TEST-UC071',true));
+    $bad=$pdocs;$bad['OBLIGATION']['proof']['destination_admission_fenced']=false;
+    reject(fn()=>Runtime::verify(json_encode($sign($bad,'SIF/DEV/UC071/PREPARE/1')),'TEST-UC071',true));
+    $bad=$pdocs;$bad['OWNERSHIP']['proof']['scope_sha256']=str_repeat('d',64);
+    reject(fn()=>Runtime::verify(json_encode($sign($bad,'SIF/DEV/UC071/PREPARE/1')),'TEST-UC071',true));
+    $staged=[['source_id'=>11,'target_id'=>12]];
+    \Prisma\Sif\Service\CrossChannelEnrollmentLease::assertStagedAdmission($staged,[11,12]);
+    foreach([null,[12,11],[11,13]] as $pair){
+        try{
+            \Prisma\Sif\Service\CrossChannelEnrollmentLease::assertStagedAdmission($staged,$pair);
+            throw new RuntimeException('Unexpected staged admission');
+        }catch(\Prisma\Sif\Exception\SifException){}
+    }
+    need(\Prisma\Sif\Service\TransitionalCourseChangeOwner::resumeMode('COMMUNICATION_PENDING','PAID_MOODLE_ACKNOWLEDGED')==='ACK_ACADEMIC');
+    need(\Prisma\Sif\Service\TransitionalCourseChangeOwner::resumeMode('COMMUNICATION_PENDING','COMPLETE')==='ACK_ACADEMIC');
+    reject(fn()=>\Prisma\Sif\Service\TransitionalCourseChangeOwner::resumeMode('ACADEMIC_PENDING','COMPLETE'));
     putenv('SIF_DEV_ENROLLMENT_OWNERSHIP_PUBLIC_KEY='.openssl_pkey_get_details($keys['APPROVAL'])['key']);
     reject(fn()=>Runtime::verify(json_encode($packet),'TEST-UC071'));
     need(Runtime::scopeHash(['event'=>'a'])!==Runtime::scopeHash(['event'=>'b']));
@@ -69,3 +97,4 @@ try{
     foreach($roles as $role)putenv('SIF_DEV_ENROLLMENT_'.$role.'_PUBLIC_KEY');
     if($env===false)putenv('SIF_ENV');else putenv('SIF_ENV='.$env);
 }
+

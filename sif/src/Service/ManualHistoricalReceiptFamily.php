@@ -35,10 +35,15 @@ final class ManualHistoricalReceiptFamily
                 throw SifException::conflict('Duplicate or mismatched original lot');
             $originals[$u]['signature']=$signature;$originals[$u]['sum']=($originals[$u]['sum']??0)+$n;
             if(!Links::uuid($u)||isset($seen[$key])||!isset($payments[$p])||!array_key_exists($id,$paid)||$n<=0
-                ||($lot['MOVEMENT_TYPE']??null)!=='EXTERNAL_ALLOCATION'||($lot['CURRENCY']??null)!=='EUR')
+                ||!in_array($lot['MOVEMENT_TYPE']??null,['EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION'],true)||($lot['CURRENCY']??null)!=='EUR')
                 throw SifException::conflict('Invalid original family lot');
-            foreach(['ID_INSC_ORIGEN','UUID_CREDIT','REVERSES_UUID_MOVEMENT'] as $field)
+            foreach(['ID_INSC_ORIGEN','REVERSES_UUID_MOVEMENT'] as $field)
                 if(!array_key_exists($field,$lot)||$lot[$field]!==null)throw SifException::conflict('Original fund lineage is not direct');
+            $comp=$lot['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION';
+            if($comp?(!Links::uuid($lot['UUID_CREDIT']??null)||($payments[$p]['TIPUS_MOVIMENT']??null)!=='COMPENSATION'
+                    ||!Links::uuid($lot['UUID_FACTURA'])||$slice!==null):
+                (($lot['UUID_CREDIT']??null)!==null||($payments[$p]['TIPUS_MOVIMENT']??'CHARGE')!=='CHARGE'))
+                throw SifException::conflict('Invalid historical compensation receipt');
             $seen[$key]=true;$byReceipt[$p]=($byReceipt[$p]??0)+$n;$byMember[$id]=($byMember[$id]??0)+$n;
             $f=$lot['UUID_FACTURA'];$l=$lot['ID_FACTURA_LINIA'];
             if($f===null&&$l===null){
@@ -62,12 +67,15 @@ final class ManualHistoricalReceiptFamily
             foreach($allocations[$p]??[] as $a){
                 $f=$a['UUID_FACTURA']??null;$n=Money::cents($a['IMPORT_ASSIGNAT']??null);
                 if(!isset($invoices[$f])||$n<=0
-                    ||!in_array($a['TIPUS_ASSIGNACIO']??null,['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true)
+                    ||!in_array($a['TIPUS_ASSIGNACIO']??null,($receipt['TIPUS_MOVIMENT']??null)==='COMPENSATION'?['CREDIT_COMPENSATION']:['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true)
                     ||($types[$p][$f]??$a['TIPUS_ASSIGNACIO'])!==$a['TIPUS_ASSIGNACIO'])
                     throw SifException::conflict('Original allocation differs from original fiscal lots');
                 $types[$p][$f]=$a['TIPUS_ASSIGNACIO'];$allocated[$p][$f]=($allocated[$p][$f]??0)+$n;$invoiceAllocated[$f]=($invoiceAllocated[$f]??0)+$n;
             }
         }
+        foreach($payments as $p=>$r)if(($r['TIPUS_MOVIMENT']??null)==='COMPENSATION'
+            &&array_sum($allocated[$p]??[])!==Money::cents($r['IMPORT']))
+            throw SifException::conflict('Compensation must already be fully assigned by its native terminal');
         foreach($allocated as $p=>$rows)foreach($rows as $f=>$n)if(($linked[$p][$f]['cents']??0)<$n)
             throw SifException::conflict('Original allocation differs from original fiscal lots');
         $coverage=[];$total=0;
@@ -249,6 +257,12 @@ final class ManualHistoricalReceiptFamily
         foreach($q($db,'SELECT * FROM payment_transaction WHERE ('.$criteria.') ORDER BY DATA_MOVIMENT,UUID_PAYMENT LIMIT 501'.$suffix,$args) as $p){
 
             $key=$p['UUID_PAYMENT'];
+            if($p['TIPUS_MOVIMENT']==='COMPENSATION'){
+                if(!Links::uuid($key)||isset($observedComp[$key])||$p['ESTAT']!=='CONFIRMED'||$p['METODE']!=='COMPENSACIO')
+                    throw SifException::conflict('Ambiguous historical compensation');
+                $observedComp[$key]=$p;
+                continue;
+            }
             if($p['TIPUS_MOVIMENT']==='REFUND'){
                 if(!Links::uuid($key)||isset($observedReturns[$key]))throw SifException::conflict('Ambiguous historical refund');
                 $observedReturns[$key]=$p;
@@ -274,12 +288,25 @@ final class ManualHistoricalReceiptFamily
         $history=ManualHistoricalConsumptionGraph::observe($db,$lots,$ids,$locked);
         $lots=$history['lots'];$consumption=$history['graph'];
         $returnPayments=ManualHistoricalConsumptionGraph::refundPayments($consumption,$idpag);
+        $observedComp??=[];$compPayments=[];
+        foreach($consumption['incoming_compensations']??[] as $u=>$m){
+            $p=$m['UUID_PAYMENT'];$proof=$consumption['credit_proof'][$m['UUID_CREDIT']]??[];
+            if(!ManualHistoricalConsumptionGraph::isProvenCompensation($u,$m,$proof))
+                throw SifException::conflict('Unproven historical compensation');
+            $receipt=$proof['applications'][$p]['payment'];
+            if(($receipt['IDPAG']!==null&&(int)$receipt['IDPAG']!==$idpag)||isset($payments[$p])
+                ||($observedComp[$p]??null)!==$receipt)
+                throw SifException::conflict('Compensation receipt outside historical family');
+            $compPayments[$p]=$receipt;
+        }
+        if(array_diff_key($observedComp,$compPayments)!==[])
+            throw SifException::conflict('Unproven original compensation receipt');
         foreach($observedReturns as $key=>$p)if(($returnPayments[$key]['payment']??null)!==$p)
             throw SifException::conflict('Historical refund not proven by completed original exit');
         foreach($returnPayments as $key=>$entry)
             if(isset($payments[$key])||($entry['payment']['IDPAG']!==null&&!isset($observedReturns[$key])))
                 throw SifException::conflict('Historical refund receipt not owned by purchase');
-        $allPaymentIds=array_keys($payments+$returnPayments);
+        $allPaymentIds=array_keys($payments+$returnPayments+$compPayments);
         $seenReturns=[];
         foreach($lots as $lot){
             $u=$lot['UUID_MOVEMENT'];
@@ -327,7 +354,7 @@ final class ManualHistoricalReceiptFamily
                     $key=$a['UUID_PAYMENT'];
                     $seenReturns[$key][]=$a;continue;
                 }
-                if(!isset($payments[$a['UUID_PAYMENT']]))throw SifException::conflict('Foreign invoice receipt');
+                if(!isset($payments[$a['UUID_PAYMENT']])&&!isset($compPayments[$a['UUID_PAYMENT']]))throw SifException::conflict('Foreign invoice receipt');
                 $allocations[$a['UUID_PAYMENT']][]=$a;
             }
         }
@@ -336,7 +363,7 @@ final class ManualHistoricalReceiptFamily
             if($actual!==$entry['allocations'])throw SifException::conflict('Historical refund invoice outside purchase or assignment changed');
         }
         // No hidden allocation to another fiscal family.
-        foreach($payments as $p=>$payment){
+        foreach($payments+$compPayments as $p=>$payment){
             $actual=$q($db,'SELECT UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID LIMIT 501'.$suffix,[$p]);
             $expected=$allocations[$p]??[];usort($expected,static fn($a,$b)=>strcmp($a['UUID_FACTURA'],$b['UUID_FACTURA']));
             if($actual!==$expected)throw SifException::conflict('Original payment has foreign fiscal assignment');
@@ -345,7 +372,7 @@ final class ManualHistoricalReceiptFamily
         // Independent, untouched sibling receipts may be assigned normally.
         // Compare original receipt totals separately from current WEB balances.
         $originalPaid=$consumption===null?$paid:ManualHistoricalConsumptionGraph::originalPaid($consumption,$paid);
-        $family=self::reconcile($payments,$lots,$allocations,$originalPaid,$lines,$invoices);
+        $family=self::reconcile($payments+$compPayments,$lots,$allocations,$originalPaid,$lines,$invoices);
         if($consumption!==null){
             if($ackOnly)throw SifException::conflict('Historical consumption requires separate callback owner');
             ManualHistoricalConsumptionGraph::assertUnlinkedRootsUntouched($consumption,$family['unlinked']);

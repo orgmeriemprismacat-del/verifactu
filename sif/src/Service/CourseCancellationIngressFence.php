@@ -195,12 +195,55 @@ final class CourseCancellationIngressFence
         $scope=$load();
         $editions=array_column($scope,'scope');
         return self::withEditions($sif,$editions,static function()use($web,$load,$scope,$editions,$run) {
-            $lease=ManualLinkedRuntime::fenceEnabled()?CrossChannelEnrollmentLease::acquire($web,array_keys($scope)):null;
+            $lease=ManualLinkedRuntime::fenceEnabled()?CrossChannelEnrollmentLease::acquire($web,array_keys($scope),array_keys($scope)):null;
             try {
                 if ($load()!==$scope) throw SifException::conflict('CUR010 staged course change scope changed');
                 foreach(array_unique($editions) as $edition) self::assertEditionNotCancelled($web,$edition);
                 $lease?->checkpoint();return $run($scope);
             } finally {self::releaseWeb($lease);}
+        });
+    }
+
+    /** Native private paid UC071 preparation has no destination ID yet.
+     * Hold both edition fences and the exact source's SIF channel locks
+     * through the native WEB reservation/block/publication callback. The
+     * WEB producer separately holds its original (and new target) named lock. */
+    public static function withCourseChangePreparation(PDO $sif,PDO $web,array $a,callable $run):mixed
+    {
+        if(getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()||$sif===$web||$web->inTransaction())
+            throw SifException::conflict('Qualified DEV course change preparation required');
+        self::authority($web,ManualLinkedRuntime::schema('web'));
+        $id=$a['origin'];$idpag=$a['source_idpag'];
+        $editions=[];foreach(['source_edition','target_edition'] as $key){
+            $e=$a[$key]??null;
+            if(!is_array($e)||!array_is_list($e)||count($e)!==3)throw SifException::conflict('Invalid course change edition');
+            $editions[]=implode(':',$e);
+        }
+        if($editions[0]===$editions[1]||!is_int($id)||$id<1||$id>2147483647)
+            throw SifException::conflict('Invalid course change preparation');
+        return self::withEditions($sif,$editions,static function()use($sif,$web,$id,$idpag,$editions,$a,$run){
+            $names=['SIF.CURS.'.substr(hash('sha256',(string)$id),0,40),'sif:uc014:course:'.$id];$held=[];
+            $check=static function()use($sif,$web,$id,$idpag,$editions,$names,$a):void{
+                foreach([...$names,...array_map(static fn($e)=>Roots::editionLock($e),$editions)] as $name)
+                    if((string)self::query($sif,'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0)',[$name])->fetchColumn()!=='1')
+                        throw SifException::conflict('Course change preparation exclusion lost');
+                foreach($editions as $edition)self::assertEditionNotCancelled($web,$edition);
+                $r=self::query($web,"SELECT ID,IDPAG,ANY,MES,CURS,Grup,usuari FROM inscripcions WHERE ID=?",[$id])->fetch(PDO::FETCH_ASSOC);
+                if(!$r||(int)$r['IDPAG']!==$idpag||TransitionalCourseChangeAcademicClosure::sourceIdentity($r)!==$a['source_identity_sha256'])
+                    throw SifException::conflict('Course change original enrollment changed');
+            };
+            try{
+                foreach($names as $name){
+                    if((string)self::query($sif,'SELECT GET_LOCK(?,0)',[$name])->fetchColumn()!=='1')
+                        throw SifException::conflict('Course change source busy');
+                    $held[]=$name;
+                }
+                $check();$result=$run($check);$check();return $result;
+            }finally{
+                foreach(array_reverse($held) as $name)
+                    if((string)self::query($sif,'SELECT RELEASE_LOCK(?)',[$name])->fetchColumn()!=='1')
+                        throw new \RuntimeException('Course change preparation exclusion uncertain; reconcile original key');
+            }
         });
     }
 

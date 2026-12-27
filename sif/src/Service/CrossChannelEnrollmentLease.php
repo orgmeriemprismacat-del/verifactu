@@ -19,6 +19,8 @@ final class CrossChannelEnrollmentLease
     private array $borrowed=[];
     private string $session;
     private bool $closed=false;
+    private array $ids=[];
+    private ?array $stagedPair=null;
 
     private function __construct(private PDO $web)
     {
@@ -39,11 +41,15 @@ final class CrossChannelEnrollmentLease
         return array_values($names);
     }
 
-    public static function acquire(PDO $web,array $ids):self
+    public static function acquire(PDO $web,array $ids,?array $stagedPair=null):self
     {
         if($web->inTransaction())throw SifException::conflict('WEB lease requires a fresh session');
         $names=self::names($ids);
         $lease=new self($web);
+        $lease->ids=$ids;
+        if ($stagedPair!==null && (count($ids)!==2 || $stagedPair!==$ids))
+            throw new \DomainException('Exact staged course-change pair required');
+        $lease->stagedPair=$stagedPair;
         try {
             foreach($names as $name) {
                 $lease->assertIdentity();
@@ -78,6 +84,24 @@ final class CrossChannelEnrollmentLease
         foreach(array_merge(array_keys($this->owned),$this->borrowed) as $name)
             if($this->owner($name)!==$this->session)
                 throw new \RuntimeException('WEB lifecycle lease lost; reconcile original operation');
+        if (getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()) {
+            $marks=implode(',',array_fill(0,count($this->ids),'?'));
+            $q=$this->web->prepare("SELECT source_id,target_id FROM intra_course_change_2007
+                WHERE target_id IN ($marks) AND phase IN ('PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED') FOR SHARE");
+            if (!$q||!$q->execute($this->ids)) throw new \RuntimeException('WEB course-change fence unavailable');
+            self::assertStagedAdmission($q->fetchAll(PDO::FETCH_ASSOC),$this->stagedPair);
+        }
+    }
+
+    /** Only the original staged pair's private owner may pass this fence;
+     * callers must derive the pair from their locked native approval. */
+    public static function assertStagedAdmission(array $rows,?array $pair):void
+    {
+        foreach($rows as $row){
+            $source=(int)($row['source_id']??0);$target=(int)($row['target_id']??0);
+            if($source<1||$target<1||$source===$target||$pair!==[$source,$target])
+                throw SifException::conflict('Course-change destination awaits academic completion');
+        }
     }
 
     /** Caller must close its own transaction before cleanup. Never release a
@@ -136,3 +160,4 @@ final class CrossChannelEnrollmentLease
         return $v;
     }
 }
+
