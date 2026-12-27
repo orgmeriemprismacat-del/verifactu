@@ -1110,3 +1110,17 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.info
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment) :is(.btn-outline-primary,.btn-outline-secondary,.btn-secondary,.btn-outline-success):hover:not(:disabled){background:#486aa9;color:white}
 #prisma-modal-academic-enrollment .info-payment .v3-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
 #prisma-modal-academic-enrollment .info-payment .v3-summary strong{font-variant-numeric:tabular-nums;color:#486aa9}
+
+/* Pagador V2: the enrollment/impact column follows the agreed contextual layout. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .v12-payer-context {margin:0 0 12px}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .v12-payer-figures {display:block}
+#prisma-modal-academic-enrollment .payer-v2 .v12-payer-figures > div {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #d6e0e9;margin:0!important}
+#prisma-modal-academic-enrollment .payer-v2 .v12-payer-figures > div:last-child {border-bottom:0;font-size:17px;color:#486aa9}
+#prisma-modal-academic-enrollment .payer-v2 .v12-payer-card {min-width:0;overflow-wrap:anywhere}
+#prisma-modal-academic-enrollment .payer-v2 .v3-tabs button[aria-pressed=true] {background:#f0f8ff!important;color:#486aa9!important;box-shadow:inset 0 -3px #486aa9}
+#prisma-modal-academic-enrollment .payer-v2-fiscal h3 {font-size:15px;color:#486aa9;margin:0 0 8px}
+#prisma-modal-academic-enrollment .payer-v2-summary .payer-v2-fiscal {margin-top:12px}
+@media (max-width:767px) {
+    #prisma-modal-academic-enrollment .payer-v2 .v3-tabs {display:grid;grid-template-columns:1fr}
+    #prisma-modal-academic-enrollment .payer-v2-form aside {width:100%}
+}
