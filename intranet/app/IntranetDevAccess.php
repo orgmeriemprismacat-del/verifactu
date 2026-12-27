@@ -285,8 +285,30 @@ final class IntranetDevAccess
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/sif-payment-link-admin.css'), 0, 12) : '';
         $paymentJsVersion = $paymentLinkAdmin
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/sif-payment-link-admin.js'), 0, 12) : '';
+        $title = match (true) {
+            $finalClaims => 'Reclamació final de pagament',
+            $pendingRefundPage => 'Gestió de devolucions',
+            $uc004Page => 'Generar factura abans de pagar',
+            $tpvAnalyzer => 'Analitzador TPV',
+            $defaulters => 'Control de morosos',
+            $manualInvoicePage => 'Crear factura manual',
+            $courseDetailPage => 'Consulta del curs',
+            $courseStatusPage => 'Estat dels cursos',
+            $courseOutcomePage => 'Curs superat / no superat',
+            $duplicatesPage => 'Duplicats',
+            $studentCountPage => 'Nombre d’alumnes',
+            $notificationPage => 'Notificacions',
+            $paymentLinkAdmin => 'Anul·lar enllaç de pagament',
+            $discountPage !== null && !empty($discountPage['history']) => 'Històric de validació de descomptes',
+            $discountPage !== null && ($discountPage['layout'] ?? '') === 'alternative' => 'Validar descomptes · alternativa',
+            $discountPage !== null => 'Validar descomptes',
+            $accessManager => 'Gestionar accessos',
+            $portal && $educationReports => 'Informes Educació',
+            $portal => 'Inici',
+            default => 'Accés',
+        };
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . ($finalClaims ? 'Reclamació final de pagament | Intranet DEV' : ($pendingRefundPage ? 'Gestió de devolucions | Intranet DEV' : ($uc004Page ? 'Generar factura abans de pagar | Intranet DEV' : ($tpvAnalyzer ? 'Analitzador TPV | Intranet DEV' : ($defaulters ? 'Control de morosos | Intranet DEV' : ($manualInvoicePage ? 'Crear factura manual | Intranet DEV' : (($courseDetailPage ? 'Consulta del curs | Intranet DEV' : ($courseStatusPage ? 'Estat dels cursos | Intranet DEV' : '')) . (($courseStatusPage || $courseDetailPage) ? '' : ($courseOutcomePage ? 'Curs superat / no superat | Intranet DEV' : ($duplicatesPage ? 'Duplicats | Intranet DEV' : ($studentCountPage ? 'Nombre d’alumnes | Intranet DEV' : ($notificationPage ? 'Notificacions | Intranet DEV' : ($paymentLinkAdmin ? 'Anul·lar enllaç de pagament | Intranet DEV' : ($discountPage !== null ? (!empty($discountPage['history']) ? 'Històric de validació de descomptes | Intranet DEV' : (($discountPage['layout'] ?? '') === 'alternative' ? 'Validar descomptes · alternativa | Intranet DEV' : 'Validar descomptes | Intranet DEV')) : ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? ($educationReports ? 'Informes Educació | Intranet DEV' : 'Inici | Intranet DEV') : 'Accés | Intranet DEV')))) )))))))))) ). '</title>'
+            . '<title>' . self::escape($title) . ' | Intranet DEV</title>'
             . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/assets/css/general.min.css?v=' . $generalCssVersion . '">'
             . '<link rel="stylesheet" href="/assets/css/general_v5.min.css"><link rel="stylesheet" href="/assets/css/inici.min.css">'
             . ($portal ? '' : '<link rel="stylesheet" href="/assets/css/access.css">')
