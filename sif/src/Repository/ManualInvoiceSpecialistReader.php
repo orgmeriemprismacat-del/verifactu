@@ -33,11 +33,14 @@ final class ManualInvoiceSpecialistReader
             $paid=$this->balance($db,$rows[0],$net);
             if($paid!==null)$state='FISCAL_BALANCE';
         }elseif($rows===[]){
-            $op=self::one($db,"SELECT STATUS,NET_AMOUNT,UUID_FACTURA,UUID_PAYMENT,UUID_INTENT FROM commercial_operation WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? AND OPERATION_TYPE='GIFT_PURCHASE' LIMIT 2",[(string)$id]);
+            $op=self::one($db,"SELECT UUID_OPERATION,STATUS,NET_AMOUNT,UUID_FACTURA,UUID_PAYMENT,UUID_INTENT FROM commercial_operation WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? AND OPERATION_TYPE='GIFT_PURCHASE' LIMIT 2",[(string)$id]);
             if(($op===null||(($op['STATUS']??null)==='READY_FOR_PAYMENT'&&self::money($op['NET_AMOUNT'])===$net
-                &&empty($op['UUID_FACTURA'])&&empty($op['UUID_PAYMENT'])&&empty($op['UUID_INTENT'])))&&empty($g['FACT_REL'])&&empty($g['USAT'])
-                &&self::rows($db,"SELECT UUID_INTENT FROM redsys_payment_intent WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? LIMIT 1",[(string)$id])===[])
-                $state='AWAITING_PAYMENT_EVIDENCE'; // Never infer that zero money has arrived.
+                &&empty($op['UUID_FACTURA'])&&empty($op['UUID_PAYMENT'])&&empty($op['UUID_INTENT'])))&&empty($g['FACT_REL'])&&empty($g['USAT'])){
+                try{
+                    (new \Prisma\Sif\Service\SignedDeniedGiftIntentRetirement())->assertAllRetired($db,$id,$op['UUID_OPERATION']??null);
+                    $state='AWAITING_PAYMENT_EVIDENCE'; // Never infer that zero money has arrived.
+                }catch(\Prisma\Sif\Exception\SifException){$state='REVIEW';}
+            }
         }
         if(self::one($web,$sql,[$id])!==$g)throw new \DomainException('Gift changed');
         return self::projection((string)$g['NOMC'],(string)$g['NOM_CURS'],$net,$paid,$state,'GIFT_PURCHASE');

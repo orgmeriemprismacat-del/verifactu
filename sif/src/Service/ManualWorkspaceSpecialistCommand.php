@@ -63,15 +63,14 @@ final class ManualWorkspaceSpecialistCommand
     {
         $suffix=$locked?' FOR UPDATE':'';
         RedsysGiftPaymentIntentService::assertNoCoveredPurchase($db,$id);
-        if(SignedDeniedGiftIntentRetirement::history($db,$id,$locked)!==[])
-            throw SifException::conflict('Original gift bank history requires reconciliation');
         $op=self::one($db,"SELECT UUID_OPERATION, IDEMPOTENCY_KEY, STATUS, NET_AMOUNT, CURRENCY, UUID_FACTURA, UUID_PAYMENT, UUID_INTENT
             FROM commercial_operation WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? AND OPERATION_TYPE='GIFT_PURCHASE' LIMIT 2".$suffix,[(string)$id]);
-        if(!$op)return null;
+        if(!$op){(new SignedDeniedGiftIntentRetirement())->assertAllRetired($db,$id,null);return null;}
         if(!self::uuid($op['UUID_OPERATION'])||$op['STATUS']!=='READY_FOR_PAYMENT'||$op['NET_AMOUNT']!==$net
             ||$op['IDEMPOTENCY_KEY']!=='GIFT|PURCHASE|REGAL:'.$id||$op['CURRENCY']!=='EUR'||$op['UUID_FACTURA']!==null||$op['UUID_PAYMENT']!==null||$op['UUID_INTENT']!==null
             ||self::rows($db,"SELECT UUID_ENTITLEMENT FROM commercial_entitlement WHERE ORIGIN_UUID_OPERATION=? LIMIT 1".$suffix,[$op['UUID_OPERATION']]))
             throw SifException::conflict('Original gift owner or bank history requires reconciliation');
+        (new SignedDeniedGiftIntentRetirement())->assertAllRetired($db,$id,$op['UUID_OPERATION']);
         $line=self::one($db,"SELECT UUID_LINE,NET_AMOUNT,PRODUCT_TYPE FROM commercial_operation_line WHERE UUID_OPERATION=? LIMIT 2".$suffix,[$op['UUID_OPERATION']]);
         if(!$line||!self::uuid($line['UUID_LINE'])||$line['NET_AMOUNT']!==$net||$line['PRODUCT_TYPE']!=='REGAL')
             throw SifException::conflict('Original gift commercial line differs');
@@ -349,7 +348,9 @@ final class ManualWorkspaceSpecialistCommand
         $lock=$kind==='REGAL'?'uc017_gift_intent_'.$anchor:'manual_specialist_usoc_'.$anchor;
         if((int)(self::one($db,'SELECT GET_LOCK(?,5) AS acquired',[$lock])['acquired']??0)!==1)
             throw SifException::unavailable('Specialist command lock unavailable');
+        $orderLocks=[];
         try{
+            if($kind==='REGAL')$orderLocks=SignedDeniedGiftIntentRetirement::acquireOrders($db,$anchor);
             if(self::journal($db,$actor,$id,'DISPATCH','REQUESTED'))return $this->status($db,$cfg,$actor,$id);
             $x=$this->prepare($db,$web,$cfg,$actor,$kind,$anchor,$operation,$r['billing'],$r['collection']);
             $p=$x['preview'];$input=$x['input'];
@@ -438,9 +439,9 @@ final class ManualWorkspaceSpecialistCommand
                     SignedDeniedGiftIntentRetirement::assertSourceLock($tx,$anchor);
                     $current=(new LegacyGiftSnapshotRepository())->loadById($web,$anchor,true);
                     if($current['gift']!==$snapshot['gift']||!empty($current['gift']['FACT_REL'])
-                        ||SignedDeniedGiftIntentRetirement::history($tx,$anchor,true)!==[]
                         ||!self::uuid($created['uuid_payment']??null)||($created['idempotency_reused']??null)!==false)
                         throw SifException::conflict('Original gift or receipt changed');
+                    (new SignedDeniedGiftIntentRetirement())->assertAllRetired($tx,$anchor,$snapshot['operation']['uuid']);
                     $op=self::one($tx,'SELECT UUID_FACTURA,UUID_PAYMENT,UUID_INTENT,STATUS FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',[$snapshot['operation']['uuid']]);
                     if(!$op||$op['UUID_FACTURA']!==$created['uuid_factura']||$op['UUID_PAYMENT']!==null||$op['UUID_INTENT']!==null)
                         throw SifException::conflict('Gift invoice not bound to staged purchase');
@@ -507,7 +508,7 @@ final class ManualWorkspaceSpecialistCommand
             // Both native USOC owners have already persisted COMPLETE atomically.
             if($operation==='ISSUE')ManualWorkspaceInvoiceMail::continueCommitted($db,$cfg,$actor,'SPECIALIST',$id,$done['uuid_factura']);
             return $this->status($db,$cfg,$actor,$id);
-        }finally{self::one($db,'SELECT RELEASE_LOCK(?) AS released',[$lock]);}
+        }finally{try{SignedDeniedGiftIntentRetirement::releaseOrders($db,$orderLocks);}finally{self::one($db,'SELECT RELEASE_LOCK(?) AS released',[$lock]);}}
     }
     /** Recover only a verified original gift invoice/receipt. UC047 owns
      * the versioned WEB summary and its durable journal. No fiscal writes. */
