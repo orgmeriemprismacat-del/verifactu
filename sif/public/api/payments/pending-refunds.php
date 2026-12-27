@@ -242,7 +242,7 @@ try {
             unset($case);
         }
     }
-    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && !$giftRight && !$giftStage && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && !$walletMulti && !$usocInvoice && !$giftRight && !$giftStage && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
         throw new RuntimeException('FAC044 commit uncertain; reconcile original action');
     }
     // Never expose internal operation/registration discovery in history recovery.
