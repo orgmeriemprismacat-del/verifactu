@@ -16,3 +16,5 @@
 ## Evidència
 
 PHP WASM 17 comprovacions pures agrupades PASS, incloent validació de claims/ancoratge, imports i signatura; node --check, lint PHP WASM i regressió estàtica UC004. Cap HTTP/MySQL real ni PDF efectiu; no s'han creat factures ni cobraments. Desplegar conjuntament PAY i Intranet, inclòs el nou helper `GroupedUc004Coverage.php` registrat al manifest PAY. No activar cap flag.
+
+**SUPERADA PARCIALMENT PER [DEC-UC004-MULTILINIA-2026-12-27-01](./DEC-UC004-MULTILINIA-2026-12-27-01.md), 27/12:** la responsable aprova línies addicionals d'entitat i descomptes editables, mantenint una línia agrupada del curs i els vincles individuals. V7 previsualització implementada; emissió i propietaris econòmics/rectificació pendents. V5/V6 sense canvis, cap flag activat.

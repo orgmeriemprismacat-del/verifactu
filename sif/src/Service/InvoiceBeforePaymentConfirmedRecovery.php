@@ -59,6 +59,7 @@ final class InvoiceBeforePaymentConfirmedRecovery
             || InvoiceBeforePaymentPayloadBuilder::electronicFlag($p) !== (int) $f['E_FACT']
             || ($ctx['observations'] ?? null) !== ($context['observations'] ?? null)
             || ($ctx['additional_detail'] ?? null) !== ($context['additional_detail'] ?? null)
+            || ($ctx['multiline'] ?? null) !== ($context['multiline'] ?? null)
             || ($ctx['responsible_contact'] ?? null) !== ($context['responsible_contact'] ?? null)) {
             throw SifException::conflict('UC004 signed selection or invoice details differ from original confirmation');
         }

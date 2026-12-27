@@ -124,6 +124,7 @@ final class InvoiceRepository
 
     public function createInvoiceGraph(\PDO $db, array $payload, int $seq, array $chainState, bool $courseInstallment = false): array
     {
+        \Prisma\Sif\Service\Uc004MultilineModel::assertIssueSupported($payload);
         $enrollmentOrigins=array_filter($payload['relations']??[],static fn($r)=>is_array($r)
             &&strtoupper((string)($r['source_type']??''))==='INSCRIPCIO'
             &&strtoupper((string)($r['relation_type']??'ORIGIN'))==='ORIGIN');
@@ -333,7 +334,7 @@ final class InvoiceRepository
                 $lineIdsBySource[$sourceKey][] = $invoiceLineId;
             }
 
-            if ($groupedOrigins !== null) {
+            if ($groupedOrigins !== null && $index === 0) {
                 foreach (array_keys($groupedOrigins) as $memberId) {
                     $lineIdsBySource['INSCRIPCIO|' . $memberId] = [$invoiceLineId];
                 }
