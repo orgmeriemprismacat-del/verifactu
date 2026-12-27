@@ -43,3 +43,26 @@ test('feedback stays within search and invoice status; fiscal summary and editab
     assert.match(view,/id='uc004-line-unit-price'/);
     assert.match(src,/renderUc004Line\(lines\[0\] \|\| \{\}, context\.participant_detail, totals\.total\)/);
 });
+test('editable group and independent lines calculate integer-cent totals with VAT',()=>{
+    const draft=ctx.uc004BuildDraftLine(rows);
+    const calculated=ctx.uc004DraftTotals(draft,{course_discount:'20.00',free_lines:[
+        {concept:'Material',detail:'Detall',amount:'50.00',discount:'10.00',tax:'IVA_21'},
+        {concept:'Formació',detail:'',amount:'2.99',discount:'0.00',tax:'EXEMPT_E1'}
+    ]});
+    assert.equal(calculated.line.total,'134.10');
+    assert.equal(calculated.total,'185.49');
+    assert.equal(ctx.uc004WireMoney('12,3'),'12.30');
+    assert.throws(()=>ctx.uc004DraftTotals(draft,{course_discount:'154.10',free_lines:[]}));
+    assert.throws(()=>ctx.uc004DraftTotals(draft,{course_discount:'1.001',free_lines:[]}));
+    assert.throws(()=>ctx.uc004DraftTotals(draft,{course_discount:'0.00',free_lines:[{concept:'Material',amount:'2.00',discount:'0.00',tax:''}]}));
+    assert.equal(ctx.uc004ContractVersion({multiline:{}}),'UC004-V7');
+    assert.equal(ctx.uc004ContractVersion({}),'UC004-V5');
+});
+test('a modified or unexpectedly issuable multiline preview is rejected',()=>{
+    const draft={course_discount:'20.00',free_lines:[{concept:'Material',detail:'Detall',amount:'50.00',discount:'10.00',tax:'IVA_21'}]};
+    const response={issuance_ready:false,context:{multiline:draft,multiline_ownership:{members:[],entity_lines:[{}]}},
+        lines:[{discount_amount:'20.00'},{concept:'Material',detail:'Detall',unit_price:'50.00',discount_amount:'10.00',iva_regim:'TAXABLE',iva_pct:'21.00'}]};
+    assert.equal(ctx.uc004MultilinePreviewMatches(response,draft),true);
+    assert.equal(ctx.uc004MultilinePreviewMatches({...response,issuance_ready:true},draft),false);
+    assert.equal(ctx.uc004MultilinePreviewMatches({...response,lines:[response.lines[0],{...response.lines[1],discount_amount:'0.00'}]},draft),false);
+});

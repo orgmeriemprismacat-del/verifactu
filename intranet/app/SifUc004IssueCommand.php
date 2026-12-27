@@ -61,6 +61,11 @@ final class SifUc004IssueCommand
             if (!defined($capability) || constant($capability) !== 6) throw new RuntimeException('UC004 contact signer unavailable',503);
             $context['responsible_contact'] = $validated['responsible_contact'];
         }
+        if (array_key_exists('multiline', $validated)) {
+            $capability = SifInternalApiClient::class . '::UC004_MULTILINE_CONTEXT_VERSION';
+            if (!defined($capability) || constant($capability) !== 7) throw new RuntimeException('UC004 multiline signer unavailable',503);
+            $context['multiline'] = $validated['multiline'];
+        }
         if ($validated['action'] === 'preview') {
             return $client->previewInvoiceBeforePayment(
                 $actor['actor_id'], $actor['roles'],

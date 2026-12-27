@@ -55,6 +55,12 @@ final class InvoiceBeforePaymentCommandService
         $issueError = $confirmationError === null && $this->sifDb !== null
             ? $this->issueReadiness?->check($this->sifDb, $prepared, $context) : null;
 
+        // The economic boundary must remain visible even if a test/other
+        // internal caller has not injected the optional readiness service.
+        if (($prepared['payload']['uc004_context']['line_schema']??null)===Uc004MultilineModel::SCHEMA
+            && $confirmationError===null && $issueError===null) {
+            $issueError=['code'=>Uc004MultilineModel::ISSUE_BLOCK];
+        }
         $mail = null;
         $mailDrafts = [];
         $mailUnavailable = false;
@@ -148,6 +154,8 @@ final class InvoiceBeforePaymentCommandService
                 'Invoice-before-payment preview changed before confirmation; create a new preview'
             );
         }
+
+        Uc004MultilineModel::assertIssueSupported($prepared['payload']);
 
         if ($this->issuer === null) {
             throw new \RuntimeException('Invoice-before-payment issuer is not configured');

@@ -67,13 +67,17 @@ final class Uc004InvoiceBeforePaymentPageView
         <div class='uc004-body'>
                 <section class='uc004-form-section uc004-invoice-fields'>
                     <h3>Línies de la factura</h3>
-                    <div class='uc004-line-editor uc004-wide'>
+                    <div class='uc004-line-card uc004-wide'><h4>Línia 1 · Curs</h4><div class='uc004-line-editor'>
                         <div class='uc004-line-cell uc004-field'><label for='concepte1'>Concepte</label><output class='form-control uc004-course-summary' id='concepte1' aria-readonly='true'></output></div>
                         <div class='uc004-line-cell uc004-field'><label for='uc004-participant-detail'>Detalls</label><output class='form-control uc004-course-summary' id='uc004-participant-detail' aria-readonly='true'></output><label for='uc004-additional-detail'>Detalls addicionals (opcional)</label><textarea class='form-control' id='uc004-additional-detail' rows='2' maxlength='500'></textarea></div>
                         <div class='uc004-line-cell uc004-field uc004-line-number'><label for='uc004-line-quantity'>Quantitat</label><output class='form-control' id='uc004-line-quantity'></output></div>
-                        <div class='uc004-line-cell uc004-field uc004-line-number'><label for='uc004-line-unit-price'>Preu unitari</label><output class='form-control' id='uc004-line-unit-price'></output></div>
-                        <div class='uc004-line-cell uc004-field uc004-line-number'><label for='uc004-line-total'>Import</label><output class='form-control' id='uc004-line-total'></output></div>
+                        <div class='uc004-line-cell uc004-field uc004-line-number'><label for='uc004-line-unit-price'>Import inicial</label><output class='form-control' id='uc004-line-unit-price'></output></div>
+                        <div class='uc004-line-cell uc004-field uc004-line-number'><label for='uc004-course-discount'>Descompte grup (€)</label><input id='uc004-course-discount' class='form-control' type='text' inputmode='decimal' value='0,00' maxlength='14'></div>
+                        <div class='uc004-line-cell uc004-field uc004-line-number'><label for='uc004-line-total'>Import net</label><output class='form-control' id='uc004-line-total'></output></div>
                     </div>
+                    </div>
+                    <div id='uc004-free-lines' class='uc004-wide'></div>
+                    <div class='uc004-wide'><button id='uc004-add-line' type='button' class='uc004-button uc004-outline'>+ Afegeix una línia</button></div>
                     <div class='uc004-line-bottom uc004-wide'>
                         <p id='uc004-line-state' class='uc004-note' role='status'></p>
                         <div class='uc004-field uc004-total-field'><label for='preu'>Total de la factura</label><output class='form-control' id='preu' aria-readonly='true'></output></div>

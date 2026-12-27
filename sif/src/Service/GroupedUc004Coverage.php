@@ -28,6 +28,8 @@ final class GroupedUc004Coverage
     public static function validate(array $p): ?array
     {
         $ctx=$p['uc004_context']??[];
+        if (($ctx['line_schema']??null)===Uc004MultilineModel::SCHEMA) return Uc004MultilineModel::validate($p);
+        if (isset($ctx['multiline'])||isset($ctx['multiline_ownership'])) throw SifException::conflict('UC004 multiline requires versioned ownership');
         if (($ctx['line_schema']??null)!==self::SCHEMA) {
             foreach (($p['relations']??[]) as $r) {
                 if (is_array($r)&&array_key_exists('uc004_amount',$r)) throw SifException::conflict('Grouped amount requires grouped contract');
@@ -102,6 +104,7 @@ final class GroupedUc004Coverage
             ||!hash_equals($hash,(string)$f['IDEMPOTENCY_PAYLOAD_HASH'])||($p['idempotency_key']??null)!==$f['IDEMPOTENCY_KEY']
             ||self::cents($f['TOTAL'])!==self::cents($p['totals']['total']??null))
             throw SifException::conflict('Grouped acceptance differs from invoice');
+        Uc004MultilineModel::assertIssueSupported($p);
         $map=self::validate($p);
         if($map===null||(!$allowSingle&&count($map)<2))throw SifException::conflict('No grouped UC004 member proof');
         if(count(self::rows($db,"SELECT AFTER_HASH FROM sif_audit_event WHERE RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=?

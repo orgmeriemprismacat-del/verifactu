@@ -23,6 +23,7 @@ final class InvoiceBeforePaymentService
         );
 
         $payload = $this->payloadBuilder->build($input);
+        Uc004MultilineModel::assertIssueSupported($payload);
 
         if ($beforeCommit !== null) {
             // A callback is not, by itself, proof of fiscal acceptance.

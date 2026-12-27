@@ -10,6 +10,7 @@ class SifInternalApiClient
     public const UC004_MAIL_CONTEXT_VERSION = 4;
     public const UC004_GROUPED_CONTEXT_VERSION = 5;
     public const UC004_CONTACT_CONTEXT_VERSION = 6;
+    public const UC004_MULTILINE_CONTEXT_VERSION = 7;
     private const UC004_E_FACT_CONTRACT_VERSION = 'UC004-V3';
     private string $url = '';
     private string $signedPath = '';
@@ -1084,11 +1085,11 @@ class SifInternalApiClient
         array $fiscalContext = []
     ): array {
         return $this->request($actorId, $roles, array_merge([
-            'contract_version' => array_key_exists('responsible_contact', $fiscalContext) ? 'UC004-V6' : (array_key_exists('additional_detail', $fiscalContext) ? 'UC004-V5' : (($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
+            'contract_version' => array_key_exists('multiline', $fiscalContext) ? 'UC004-V7' : (array_key_exists('responsible_contact', $fiscalContext) ? 'UC004-V6' : (array_key_exists('additional_detail', $fiscalContext) ? 'UC004-V5' : (($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
                 ? self::UC004_E_FACT_CONTRACT_VERSION
                 : (array_intersect(array_keys($fiscalContext),
                     ['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document']) !== []
-                    ? self::UC004_RECIPIENT_CONTRACT_VERSION : self::UC004_CONTRACT_VERSION)))),
+                    ? self::UC004_RECIPIENT_CONTRACT_VERSION : self::UC004_CONTRACT_VERSION))))),
             'action' => 'preview',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
@@ -1106,8 +1107,8 @@ class SifInternalApiClient
         array $fiscalContext = []
     ): array {
         return $this->request($actorId, $roles, array_merge([
-            'contract_version' => array_key_exists('responsible_contact', $fiscalContext) ? 'UC004-V6' : (array_key_exists('additional_detail', $fiscalContext) ? 'UC004-V5' : (($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
-                ? self::UC004_E_FACT_CONTRACT_VERSION : self::UC004_RECIPIENT_CONTRACT_VERSION))),
+            'contract_version' => array_key_exists('multiline', $fiscalContext) ? 'UC004-V7' : (array_key_exists('responsible_contact', $fiscalContext) ? 'UC004-V6' : (array_key_exists('additional_detail', $fiscalContext) ? 'UC004-V5' : (($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
+                ? self::UC004_E_FACT_CONTRACT_VERSION : self::UC004_RECIPIENT_CONTRACT_VERSION)))),
             'action' => 'confirm',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
@@ -1119,7 +1120,7 @@ class SifInternalApiClient
     /** UC-069: only explicitly accepted fiscal context enters the signed body. */
     private function uc004FiscalContext(array $input, bool $confirm): array
     {
-        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country', 'billing_document', 'e_fact', 'mail_review', 'delivery', 'additional_detail', 'responsible_contact']) !== []) {
+        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country', 'billing_document', 'e_fact', 'mail_review', 'delivery', 'additional_detail', 'responsible_contact', 'multiline']) !== []) {
             throw new InvalidArgumentException('Unsupported UC004 fiscal context', 422);
         }
         $result = [];
@@ -1153,6 +1154,11 @@ class SifInternalApiClient
             if (!array_key_exists('additional_detail', $result)) throw new InvalidArgumentException('UC004 grouped contact required',422);
             require_once __DIR__ . '/SifUc004IssueRequestValidator.php';
             $result['responsible_contact'] = SifUc004IssueRequestValidator::normalizeContact($input['responsible_contact']);
+        }
+        if (array_key_exists('multiline', $input)) {
+            if (!array_key_exists('additional_detail', $result)) throw new InvalidArgumentException('UC004 grouped context required',422);
+            require_once __DIR__ . '/SifUc004IssueRequestValidator.php';
+            $result['multiline'] = SifUc004IssueRequestValidator::normalizeMultiline($input['multiline']);
         }
         if (array_key_exists('billing_province', $input)) {
             if (!is_string($input['billing_province'])) {

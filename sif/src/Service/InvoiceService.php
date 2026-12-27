@@ -94,6 +94,7 @@ final class InvoiceService
 
     private function issueInvoiceCommand(array $payload, ?callable $beforeCommit): array
     {
+        Uc004MultilineModel::assertIssueSupported($payload);
         if(ManualUsocStudentInstallment::isKey($payload['idempotency_key']??null))
             throw SifException::conflict('USOC installment requires its atomic native terminal');
         // UC-069: the central UC-004 issuer must not be bypassed by a direct
