@@ -40,6 +40,8 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
 
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
+        if(isset($snapshot['payment']['uc004_student_collection']))
+            return $this->collectMultilineStudent($sifDb,$dsOrder,$snapshot);
         if(array_key_exists('student_installment',$snapshot)){
             $result=$this->invoices->issueRedsysUsocStudentInstallment($sifDb,$dsOrder,$snapshot,$this->redsysPayloads);
             if(($result['student_ledger']['pending']??null)==='0.00'){
@@ -100,6 +102,42 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
         ];
 
         return $this->afterCommittedStudentInvoice($sifDb, $result);
+    }
+
+    /** Original signed student bank leg settles the existing native F1,
+     * without issuing a second student invoice or touching an entity line. */
+    private function collectMultilineStudent(\PDO $db,string $order,array $snapshot):array
+    {
+        (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
+        $p=$snapshot['payment'];$id=(int)$snapshot['inscription']['ID'];$idpag=(int)$p['idpag'];
+        $invoice=$p['before_payment_invoice_uuid'];
+        $notification=$this->validatedNotification($db,$order);
+        if($this->idpag($notification)!==$idpag||$this->amount($notification)!==$p['amount'])
+            throw SifException::conflict('UC004 USOC notification differs from frozen student charge');
+        $runner=new \Prisma\Sif\Database\TransactionRunner($db);
+        $payments=new PaymentService($runner,new PaymentPayloadValidator(),
+            new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator()));
+        $result=$payments->registerMultilineCourseCharge([
+            'idempotency_key'=>'PAYMENT|REDSYS|ORDER:'.$order,'movement_type'=>'CHARGE','method'=>'REDSYS',
+            'source_channel'=>'REDSYS','amount'=>$p['amount'],'movement_date'=>(new ConfirmedRedsysReceiptDate())->fromNotification($notification)
+                ??(string)$notification['CREATED_AT'],'provider_ref'=>$order,'ds_order'=>$order,'idpag'=>$idpag,'inscription_id'=>$id,
+            'allocations'=>[['uuid_factura'=>$invoice,'amount'=>$p['amount'],'allocation_type'=>'INVOICE_PAYMENT']]
+        ],static function(\PDO $tx)use($invoice,$id,$snapshot):void{
+            $account=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($tx,$invoice);
+            $proof=Uc004MultilineUsocQuota::assertCardBinding($tx,$account,$id,$snapshot);
+            Uc004MultilineUsocQuota::reconcileApproved($tx,$account,$proof);
+        });
+        $header=InvoicePaymentLinkService::one($db,'SELECT NUM_VISIBLE FROM factura WHERE UUID_FACTURA=?',[$invoice]);
+        $result+=['uuid_factura'=>$invoice,'num_visible'=>$header['NUM_VISIBLE'],'fiscal_payment_type'=>'INVOICE_COLLECTION',
+            'invoice_allocations'=>[['uuid_factura'=>$invoice,'amount'=>$p['amount'],'fiscal_type'=>'INVOICE_COLLECTION']]];
+        $case=$this->cases->findByInscriptionAndIdpag($db,$id,$idpag);
+        if($case!==null){
+            $result['usoc_case']=$case;
+            $result['entity_invoice_pending']=['source_type'=>'USOC_ENTITAT','requires_explicit_billing'=>true,
+                'entity_amount'=>$snapshot['usoc']['entity_amount'],'student_invoice_uuid'=>$invoice,'idpag'=>$idpag,'id_insc'=>$id];
+            return $this->afterCommittedStudentInvoice($db,$result);
+        }
+        return $result;
     }
 
     public function issueStudentFromValidatedNotification(

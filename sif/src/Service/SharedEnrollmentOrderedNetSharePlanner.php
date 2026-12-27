@@ -47,7 +47,7 @@ final class SharedEnrollmentOrderedNetSharePlanner
             $seen[$uuid] = true;
             $net = $this->cents($line['net_amount'] ?? null);
             $paid = $this->cents($line['covered_before'] ?? null);
-            if ($net <= 0 || $paid > $net) {
+            if (($net<=0&&($line['native_closed']??false)!==true) || $paid > $net) {
                 throw SifException::conflict('Ordered shared enrollment net balance is inconsistent');
             }
             $room = $net - $paid;
