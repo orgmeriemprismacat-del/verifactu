@@ -7,6 +7,7 @@ use PDO;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\GiftRedemptionEvidenceReader;
+use Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository as LogicalLots;
 
 /** Selected-member wallet only. Shared receipts are not fungible family cash.
  * This reader is never a transfer, reservation or refund approval. */
@@ -17,7 +18,7 @@ final class StudentWalletFamilyEvidence
     public static function discover(PDO $web,int $id,string $dni):?array
     {
         $lock=$web->inTransaction()?' FOR SHARE':'';
-        $q=$web->prepare('SELECT ID,IDPAG,TIPUS_INSC,TIPUS_DESC,`ANY`,MES,CURS
+        $q=$web->prepare('SELECT ID,IDPAG,TIPUS_INSC,TIPUS_DESC,`ANY`,MES,CURS,OBSERVACIONS,pag_observacions
             FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ?'.$lock);
         if (!$q->execute([$id,$dni])||count($rows=$q->fetchAll(PDO::FETCH_ASSOC))!==1)
             throw new \DomainException('Selected enrollment changed');
@@ -25,7 +26,12 @@ final class StudentWalletFamilyEvidence
         $q=$web->prepare('SELECT g.ID FROM regal g JOIN inscripcions i ON i.ID=g.USAT
             WHERE i.IDPAG=? LIMIT 2'.$lock);
         if (!$q->execute([$row['IDPAG']])) throw new \RuntimeException('Gift association unavailable');
-        $owner=self::classify($row['TIPUS_INSC'],$row['TIPUS_DESC'],$q->fetchAll(PDO::FETCH_COLUMN)!==[]);
+        $linked=$q->fetchAll(PDO::FETCH_COLUMN)!==[];
+        // A newly published REGAL destination can be awaiting the USAT CAS.
+        // Never reinterpret its explicit original marker as ordinary cash.
+        $marker=$row['TIPUS_INSC']==='I'&&stripos((string)$row['OBSERVACIONS'],'CURS REGAL')!==false
+            &&trim((string)$row['pag_observacions'])!=='';
+        $owner=self::classify($row['TIPUS_INSC'],$row['TIPUS_DESC'],$linked||$marker);
         if ($owner===null) return null;
         return CourseCancellationSpecialistLease::load($web,['enrollment_id'=>$id,'owner'=>$owner,
             'edition_id'=>sprintf('%s:%02d:%s',$row['ANY'],(int)$row['MES'],$row['CURS'])]);
@@ -126,6 +132,55 @@ final class StudentWalletFamilyEvidence
         }
     }
 
+    /** Logical source lots may represent a fiscal slice of one immutable
+     * historical receipt. Verify the physical row and the exact durable
+     * slice, instead of treating its logical UUID as a non-existent payment. */
+    public static function assertLogicalHistoryRow(array $logical,array $physical,?array $slice):void
+    {
+        $lot=$logical['UUID_MOVEMENT']??null;$raw=$physical['UUID_MOVEMENT']??null;
+        $amount=self::cents($logical['IMPORT']??null);$gross=self::cents($physical['IMPORT']??null);
+        if(!CourseReceiptOwnershipJournal::uuid($lot)||!CourseReceiptOwnershipJournal::uuid($raw)
+            ||($logical['ORIGINAL_UUID_MOVEMENT']??$lot)!==$raw||$amount===null||$gross===null
+            ||$amount<=0||$amount>$gross)throw new \DomainException('REVIEW: invalid logical historical lot');
+        foreach(['UUID_PAYMENT','MOVEMENT_TYPE','ID_INSC_ORIGEN','ID_INSC_DESTI','CURRENCY'] as $f)
+            if(!array_key_exists($f,$logical)||!array_key_exists($f,$physical)||($logical[$f]===null)!==($physical[$f]===null)||(string)$logical[$f]!==(string)$physical[$f])
+                throw new \DomainException('REVIEW: physical historical receipt differs');
+        if($lot===$raw){
+            if($slice!==null||$amount!==$gross)throw new \DomainException('REVIEW: unexpected historical slice');
+            if($logical['MOVEMENT_TYPE']==='INTERNAL_TRANSFER')foreach(['UUID_OPERATION','SOURCE_UUID_FACTURA','DESTINATION_UUID_FACTURA'] as $f)
+                if(!array_key_exists($f,$logical)||!array_key_exists($f,$physical)||$logical[$f]!==$physical[$f])
+                    throw new \DomainException('REVIEW: historical transfer scope differs');
+            return;
+        }
+        if($logical['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||$slice===null
+            ||($slice['UUID_LOT']??null)!==$lot||($slice['UUID_MOVEMENT']??null)!==$raw
+            ||($slice['UUID_FACTURA']??null)!==($logical['UUID_FACTURA']??null)
+            ||(int)($slice['ID_FACTURA_LINIA']??0)!==(int)($logical['ID_FACTURA_LINIA']??0)
+            ||self::cents($slice['IMPORT']??null)!==$amount
+            ||LogicalLots::lotUuid($raw,(int)$slice['ID_FACTURA_LINIA'])!==$lot)
+            throw new \DomainException('REVIEW: historical fiscal slice differs');
+    }
+    private static function logicalHistoryRow(PDO $sif,string $lot):array
+    {
+        $q=LogicalLots::prepareRead($sif,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? LIMIT 2');
+        if(!$q||!$q->execute([$lot])||count($rows=$q->fetchAll(PDO::FETCH_ASSOC))!==1)
+            throw new \DomainException('REVIEW: missing historical lot');
+        $logical=$rows[0];$raw=$logical['ORIGINAL_UUID_MOVEMENT']??$lot;
+        $physical=RefundRegistrationSql::rows($sif,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? LIMIT 2 FOR UPDATE',[$raw]);
+        if(count($physical)!==1)throw new \DomainException('REVIEW: missing physical historical movement');
+        $slice=null;
+        if($raw!==$lot){
+            $slices=RefundRegistrationSql::rows($sif,'SELECT UUID_LOT,UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,IMPORT
+                FROM historical_fund_fiscal_slice WHERE UUID_LOT=? LIMIT 2 FOR UPDATE',[$lot]);
+            if(count($slices)!==1)throw new \DomainException('REVIEW: missing historical fiscal slice');
+            $slice=$slices[0];
+        }
+        self::assertLogicalHistoryRow($logical,$physical[0],$slice);
+        if(!$q->execute([$lot])||$q->fetchAll(PDO::FETCH_ASSOC)!==[$logical])
+            throw new \DomainException('REVIEW: historical logical lot changed');
+        return $logical;
+    }
+
     /** A later transfer consumes ONLY the current residual lot. Walk the
      * actual immutable parent DAG; every previous scoped operation must have
      * its original signed scope and complete projection ACK. The original
@@ -145,9 +200,7 @@ final class StudentWalletFamilyEvidence
             if (isset($seen[$id])) continue;
             $seen[$id]=true;
             if (count($seen)>256) throw new \DomainException('REVIEW: excessive wallet ancestry');
-            $rows=RefundRegistrationSql::rows($sif,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? LIMIT 2 FOR UPDATE',[$id]);
-            if (count($rows)!==1) throw new \DomainException('REVIEW: missing historical lot');
-            $m=$rows[0];
+            $m=self::logicalHistoryRow($sif,$id);
             if ($id===$physical) {
                 if ($m['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||(int)$m['ID_INSC_DESTI']!==$original
                     ||$m['UUID_PAYMENT']!==$root['uuid_payment']||$m['UUID_FACTURA']!==$root['uuid_factura']
@@ -254,7 +307,7 @@ final class StudentWalletFamilyEvidence
             ||($owner['certificate_fingerprint']??null)!==$native['certificate_fingerprint']
             ||hash('sha256',$owner['type'].'|'.$owner['ref'])!==$native['owner_key'])
             throw new \DomainException('REVIEW: family receipt certificate changed');
-        $rows=(new EnrollmentFundMovementRepository(new UuidGenerator()))->findExternalAllocationsForPayment($sif,$root['uuid_payment'],true);
+        $rows=(new EnrollmentFundMovementRepository(new UuidGenerator()))->findLogicalExternalAllocationsForPayment($sif,$root['uuid_payment'],true);
         $matched=array_values(array_filter($rows,static fn(array $m):bool=>$m['UUID_MOVEMENT']===$lot));
         if (count($matched)!==1||count($rows)>200) throw new \DomainException('REVIEW: missing family receipt root');
         $m=$matched[0];$original=self::cents($m['IMPORT']);

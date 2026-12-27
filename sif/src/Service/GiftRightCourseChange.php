@@ -25,13 +25,16 @@ final class GiftRightCourseChange
         $s=PendingRefundRuntimeOwner::directSelection($cmd['selected']??null);
         $t=$cmd['edition']??null;
         self::need(in_array($action,['draft_gift_course_change','preview_gift_course_change','confirm_gift_course_change','recover_gift_course_change'],true)
-            &&count($cmd)===($confirm?5:4)&&Identity::uuid($cmd['request_id']??null)
+            &&count($cmd)===($confirm?5:4)+(array_key_exists('academic_plan',$cmd)?1:0)
+            &&(!array_key_exists('academic_plan',$cmd)||is_array($cmd['academic_plan'])&&array_is_list($cmd['academic_plan'])&&$action!=='recover_gift_course_change')&&Identity::uuid($cmd['request_id']??null)
             &&is_array($t)&&array_is_list($t)&&count($t)===3
             &&is_string($t[0])&&preg_match('/^20[0-9]{2}$/D',$t[0])
             &&is_string($t[1])&&preg_match('/^(0[1-9]|1[0-2])$/D',$t[1])
             &&is_string($t[2])&&preg_match('/^[A-Z0-9]{1,24}$/D',$t[2])
             &&(!$confirm||Identity::sha($cmd['review_token']??null)));
-        return [$action,$cmd['request_id'],$s['id'],$s['dni'],$t,$cmd['review_token']??null];
+        $out=[$action,$cmd['request_id'],$s['id'],$s['dni'],$t,$cmd['review_token']??null];
+        if(array_key_exists('academic_plan',$cmd))$out[]=$cmd['academic_plan'];
+        return $out;
     }
     private static function one(PDO $db,string $sql,array $args):array
     {
@@ -42,10 +45,10 @@ final class GiftRightCourseChange
         $tail=$lock?' FOR UPDATE':'';
         $r=self::one($web,'SELECT ID,IDPAG,`ANY`,MES,CURS,DNI,TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT,
             A_PAGAR,PAGAMENT,FRACCIO,FRACCIONAT,FACTURA_RELACIONADA,pag_observacions,OBSERVACIONS,
-            TIPUS_INSC,DATA_INSC,DATA_BAIXA,PERENNE,GENERAT,CERTIFICAT,ENTITAT,USOC_PAYMENT_MODEL,`INSC CURS` AS state
+            TIPUS_INSC,DATA_INSC,DATA_BAIXA,PERENNE,GENERAT,CERTIFICAT,ENTITAT,USOC_PAYMENT_MODEL,Grup,usuari,`INSC CURS` AS state
             FROM inscripcions WHERE ID=? LIMIT 2'.$tail,[$id]);
         self::need((int)$r['ID']===$id&&(int)$r['IDPAG']>0&&$r['DNI']===$dni
-            &&in_array($r['TIPUS_INSC'],['I','R'],true)&&in_array($r['state'],['0','C'],true)
+            &&in_array($r['TIPUS_INSC'],['I','R'],true)&&in_array($r['state'],['0','1','M','C'],true)
             &&DecimalAmount::cents($r['A_PAGAR'])===0&&DecimalAmount::cents($r['PAGAMENT'])===0
             &&DecimalAmount::cents($r['FRACCIO'])===0&&in_array((string)$r['FRACCIONAT'],['','0'],true)
             &&in_array((string)$r['GENERAT'],['','0'],true)&&in_array(trim((string)$r['CERTIFICAT']),['','0'],true)
@@ -63,7 +66,8 @@ final class GiftRightCourseChange
         self::need(count($rows)<=100);$out=[];
         foreach($rows as $r){
             $s=json_decode($r['CHANGESET_JSON'],true,12,JSON_THROW_ON_ERROR);
-            self::need(is_array($s)&&count($s)===13&&($s['schema']??null)==='GIFT_ACADEMIC_CHANGE_V1'
+            self::need(is_array($s)&&((count($s)===13&&($s['schema']??null)==='GIFT_ACADEMIC_CHANGE_V1')
+                ||(count($s)===14&&($s['schema']??null)==='GIFT_ACADEMIC_CHANGE_V2'&&GiftRightAcademicRecovery::validAcademic($s['academic']??null)))
                 &&($s['gift']??null)===$gift&&Identity::uuid($s['request']??null)
                 &&($s['request']??null)===$r['REQUEST_ID']&&$r['CORRELATION_ID']===$r['REQUEST_ID']
                 &&$r['RESOURCE_ID']===(string)$gift&&$r['SOURCE_ENVIRONMENT']==='DEV'&&$r['SOURCE_CHANNEL']==='INTRANET'&&!isset($out[$s['request']])
@@ -101,7 +105,7 @@ final class GiftRightCourseChange
         }
         return $pending;
     }
-    public static function inspect(PDO $sif,PDO $web,array $source,array $edition,string $request,string $actor):array
+    public static function inspect(PDO $sif,PDO $web,array $source,array $edition,string $request,string $actor,?array $plan=null):array
     {
         $id=(int)$source['ID'];
         $proof=GiftRightTransfer::accreditedRight($sif,$web,[$id=>$source],$id);
@@ -109,23 +113,39 @@ final class GiftRightCourseChange
         self::need($proof['used']===$id&&$journal['current']===$id&&$journal['pending']===null);
         $stage=self::pending($sif,$proof['giftId'],$journal,true);
         self::need($stage===null||($stage['request']===$request&&$stage['actor']===$actor&&$stage['edition']===$edition&&$stage['origin']===$id));
-        self::assertAtomicTables($web);
+        $v2=$stage!==null?($stage['schema']==='GIFT_ACADEMIC_CHANGE_V2'):$plan!==null;
+        $actual=$source;
+        if($v2){
+            GiftRightAcademicRecovery::engines($web);
+            if($stage!==null){
+                $source=GiftRightAcademicRecovery::original($actual,$stage);
+                if($actual['state']==='C')GiftRightAcademicRecovery::closeVerified($web,$stage,$actual);
+                $plan=$stage['academic']['plan'];
+            }
+            $academic=GiftRightAcademicRecovery::academic($source,$plan??[]);
+            GiftRightAcademicRecovery::assertMoodleJournalSchema($web,$academic);
+        }else self::assertAtomicTables($web);
         $existing=Sql::rows($web,'SELECT * FROM intra_course_change_2007 WHERE source_id=? LIMIT 2 FOR UPDATE',[$id]);
         self::need(count($existing)<=1);
+        if($existing!==[]){self::need($v2&&$stage!==null&&GiftRightAcademicRecovery::job($web,$stage)!==null);}
         self::need(Sql::rows($web,"SELECT source_id FROM intra_course_change_2007 WHERE target_id=? AND phase<>'COMPLETE' LIMIT 1 FOR UPDATE",[$id])===[]);
-        $scope=['schema'=>'GIFT_ACADEMIC_CHANGE_V1','request'=>$request,'actor'=>$actor,'gift'=>$proof['giftId'],
+        $scope=['schema'=>$v2?'GIFT_ACADEMIC_CHANGE_V2':'GIFT_ACADEMIC_CHANGE_V1','request'=>$request,'actor'=>$actor,'gift'=>$proof['giftId'],
             'entitlement'=>$proof['e']['UUID_ENTITLEMENT'],'origin'=>$id,'old_idpag'=>(int)$source['IDPAG'],'edition'=>$edition,
-            'source_hash'=>Digest::digest($source),'previous_ack'=>$journal['last_ack']];
-        self::need($source['state']==='0'&&(string)$source['PERENNE']==='0'&&$source['DATA_BAIXA']===null&&$existing===[]);
+            'source_hash'=>Digest::digest($v2?$source:array_diff_key($source,array_flip(['Grup','usuari']))),'previous_ack'=>$journal['last_ack']];
+        self::need($source['DATA_BAIXA']===null&&($v2||($source['state']==='0'&&(string)$source['PERENNE']==='0'&&$existing===[])));
+        if($v2){$scope['academic']=$academic;GiftRightAcademicRecovery::assertNoShared($web,$source,$academic);}
         self::need($edition!==[(string)$source['ANY'],(string)$source['MES'],(string)$source['CURS']]);
         $target=self::one($web,'SELECT ESTAT,HORES,DATAI,DATAF FROM curs WHERE `ANY`=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',$edition);
         self::need((string)$target['ESTAT']==='1'&&(int)$target['HORES']>0
             &&is_string($target['DATAI'])&&is_string($target['DATAF'])&&$target['DATAI']<=$target['DATAF']
             &&substr($target['DATAF'],0,10)>=substr(Identity::clock($sif),0,10));
         $proof['resolver']->assertTransferEdition($web,array_combine(['ANY','MES','CURS'],$edition),$proof['gift'],$proof['e']);
-        self::need(Sql::rows($web,'SELECT ID FROM inscripcions WHERE DNI=? AND `ANY`=? AND MES=? AND CURS=? LIMIT 1 FOR UPDATE',[$source['DNI'],...$edition])===[]);
-        $active=Sql::rows($web,"SELECT ID FROM inscripcions WHERE HEX(pag_observacions)=HEX(?) AND `INSC CURS` IN ('0','1','R') LIMIT 2 FOR UPDATE",[$proof['code']]);
-        self::need(count($active)===1&&(int)$active[0]['ID']===$id);
+        $reserved=$v2&&$stage!==null?GiftRightAcademicRecovery::reserved($web,$stage,$actual):null;
+        $duplicates=Sql::rows($web,'SELECT ID FROM inscripcions WHERE DNI=? AND `ANY`=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',[$source['DNI'],...$edition]);
+        self::need($reserved===null?$duplicates===[]:count($duplicates)===1&&(int)$duplicates[0]['ID']===$reserved);
+        $active=Sql::rows($web,"SELECT ID FROM inscripcions WHERE HEX(pag_observacions)=HEX(?) AND `INSC CURS` IN ('0','1','M','R') LIMIT 2 FOR UPDATE",[$proof['code']]);
+        $expected=$actual['state']==='C'?$reserved:$id;
+        self::need($expected===null?$active===[]:count($active)===1&&(int)$active[0]['ID']===$expected);
         self::need(Sql::rows($sif,'SELECT UUID_EVENT FROM course_change_event WHERE SOURCE_ENROLLMENT_ID=? LIMIT 1 FOR UPDATE',[$id])===[]);
         $scope['scope_hash']=Digest::digest($scope+['target'=>$target,'movement'=>$proof['movement']['UUID_MOVEMENT'],
             'principal'=>$proof['p']['UUID_PAYMENT'],'identity'=>$proof['identityHash']]);
@@ -194,6 +214,7 @@ final class GiftRightCourseChange
     }
     public static function destination(PDO $web,array $s,string $dni):int
     {
+        if($s['schema']==='GIFT_ACADEMIC_CHANGE_V2')return GiftRightAcademicRecovery::completed($web,$s,$dni);
         $j=self::one($web,'SELECT * FROM intra_course_change_2007 WHERE source_id=? LIMIT 2 FOR UPDATE',[$s['origin']]);
         $dest=(int)$j['target_id'];
         self::need($dest>0&&$j['phase']==='COMPLETE'&&$j['request_hash']===Digest::digest($s)

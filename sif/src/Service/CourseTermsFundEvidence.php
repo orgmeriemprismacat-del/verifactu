@@ -194,7 +194,7 @@ final class CourseTermsFundEvidence
                     if (!is_string($owner[$field]??null)||preg_match('/^[a-f0-9]{64}$/D',$owner[$field])!==1) return [];
                 }
                 $rows=(new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator()))
-                    ->findExternalAllocationsForPayment($sif,$root['uuid_payment'],true);
+                    ->findLogicalExternalAllocationsForPayment($sif,$root['uuid_payment'],true);
                 $gross=$owner['confirmed_charge_cents']??null;
                 if (!is_int($gross)||$gross<=0||$gross>999999999999||count($rows)>200) return [];
                 $matched=[];$seen=[];$total=0;

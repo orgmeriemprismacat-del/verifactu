@@ -930,7 +930,7 @@
             month=$('<input class="form-control form-control-sm" inputmode="numeric" maxlength="2" aria-label="Mes de destí">'),
             course=$('<input class="form-control form-control-sm" maxlength="24" aria-label="Codi del curs de destí">'),
             stageRef=$('<input class="form-control form-control-sm" maxlength="36" autocomplete="off" aria-label="Referència del canvi REGAL">'),
-            stageStatus=$('<p class="small mt-2" role="status" aria-live="polite"></p>').text('Disponible per a matrícules encara no inscrites al campus. No modifica la factura ni el pagament del comprador.'),
+            stageStatus=$('<p class="small mt-2" role="status" aria-live="polite"></p>').text('Manté el dret del regal i tanca els accessos originals de Moodle si escau. No modifica la factura ni el pagament del comprador.'),
             stagePreview=$('<div class="mt-2"></div>');
         native.append($('<div class="v12-money-choice-grid"></div>').append(
             $('<label></label>').text('Any').append(year),$('<label></label>').text('Mes').append(month),$('<label></label>').text('Curs').append(course)),
