@@ -5,13 +5,25 @@
 -- Set exact edition(s) and confirm AFTER reviewing DEV mail/TPV/AEAT separation,
 -- InnoDB schema, triggers and pausing competing legacy IDPAG writers.
 USE web_dev;
-SET NAMES utf8mb4;
-SET @confirm_preflight=0;
+-- Les columnes WEB són utf8mb4_unicode_ci; MySQL 8 pot aplicar 0900 a les variables.
+SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- Mode estricte només per aquesta connexió; no modifica el servidor global.
+SET @fac044_previous_sql_mode=@@SESSION.sql_mode;
+SET SESSION sql_mode=IF(FIND_IN_SET('STRICT_TRANS_TABLES',@@SESSION.sql_mode)>0
+ OR FIND_IN_SET('STRICT_ALL_TABLES',@@SESSION.sql_mode)>0,
+ @@SESSION.sql_mode,CONCAT_WS(',',NULLIF(@@SESSION.sql_mode,''),'STRICT_TRANS_TABLES'));
+-- Diagnòstic de metadades amb schema explícit: no depèn de DATABASE()
+-- dins de les consultes a information_schema.
+SELECT DATABASE() AS selected_database,@@SESSION.sql_mode AS effective_sql_mode,
+ (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='web_dev'
+  AND TABLE_NAME IN ('curs','cursos','preu','inscripcions','respGrups','idpag_sequence')
+  AND ENGINE='InnoDB') AS innodb_tables;
+SET @confirm_preflight=0; -- Canviar a 1 només després de confirmar els prerequisits DEV i la pausa dels escriptors legacy.
 -- ORDINARY / CANCELLATION / ALL; can prepare ordinary without a safe cancellation edition.
 SET @segment='ALL';
-SET @edition='';         -- actual active, eligible ID_CURS for individual tests
-SET @edition_cancel='';  -- DIFFERENT active edition with ZERO unrelated enrollments
-SET @tag='DEV-FAC044-MATRIU-20261227';
+SET @edition=_utf8mb4'' COLLATE utf8mb4_unicode_ci;         -- actual active, eligible ID_CURS for individual tests
+SET @edition_cancel=_utf8mb4'' COLLATE utf8mb4_unicode_ci;  -- DIFFERENT active edition with ZERO unrelated enrollments
+SET @tag=_utf8mb4'DEV-FAC044-MATRIU-20261227' COLLATE utf8mb4_unicode_ci;
 SET @ready=0,@commit_ok=0,@inserted=0,@allocated=0,@base_idpag=NULL;
 SET @ordinary=IF(@segment IN ('ORDINARY','ALL'),1,0),
     @cancel=IF(@segment IN ('CANCELLATION','ALL'),1,0);
@@ -24,40 +36,48 @@ SET @ready=IF(DATABASE()='web_dev' AND @confirm_preflight=1 AND @qty>0
  AND (@ordinary=0 OR @cancel=0 OR @edition<>@edition_cancel)
  AND (FIND_IN_SET('STRICT_TRANS_TABLES',@@SESSION.sql_mode)>0
       OR FIND_IN_SET('STRICT_ALL_TABLES',@@SESSION.sql_mode)>0)
- AND (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+ AND (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='web_dev'
       AND TABLE_NAME IN ('curs','cursos','preu','inscripcions','respGrups','idpag_sequence')
       AND ENGINE='InnoDB')=6
- AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
+ AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='web_dev'
       AND TABLE_NAME='inscripcions' AND COLUMN_NAME='ID' AND EXTRA LIKE '%auto_increment%')
- AND (SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+ AND (SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA='web_dev'
       AND TABLE_NAME='inscripcions') BETWEEN 1 AND 2000000000-@qty,1,0);
--- Resolve actual unique course and tariff (read/lock only); no catalogue inserts.
-SET @year=NULL,@month=NULL,@course=NULL,@price=NULL,@price_id=NULL;
-SET @year_cancel=NULL,@month_cancel=NULL,@course_cancel=NULL,@price_cancel=NULL,@price_id_cancel=NULL;
-SELECT c.`ANY`,c.MES,c.CURS,p.IMPORT,p.ID INTO @year,@month,@course,@price,@price_id
-FROM curs c JOIN preu p ON p.ID=c.ID_PREU WHERE @ready=1 AND @ordinary=1
- AND c.ID_CURS=@edition AND c.ESTAT='1' AND p.IMPORT>0
- AND (p.DATAI IS NULL OR p.DATAI<=NOW()) AND (p.DATAF IS NULL OR p.DATAF>=NOW())
- FOR UPDATE;
-SELECT c.`ANY`,c.MES,c.CURS,p.IMPORT,p.ID INTO @year_cancel,@month_cancel,@course_cancel,@price_cancel,@price_id_cancel
-FROM curs c JOIN preu p ON p.ID=c.ID_PREU WHERE @ready=1 AND @cancel=1
- AND c.ID_CURS=@edition_cancel AND c.ESTAT='1' AND p.IMPORT>0
- AND (p.DATAI IS NULL OR p.DATAI<=NOW()) AND (p.DATAF IS NULL OR p.DATAF>=NOW())
- FOR UPDATE;
+-- Resolve actual unique course and tariff (read/lock only).
+-- Avoid SELECT ... INTO at top level (phpMyAdmin rewrote it with LIMIT).
+-- No LIMIT 1: duplicates MUST fail closed, never choose an arbitrary edition.
+SET @year=NULL,@month=NULL,@course=NULL,@price=NULL,@price_id=NULL,@ordinary_info=NULL;
+SET @year_cancel=NULL,@month_cancel=NULL,@course_cancel=NULL,@price_cancel=NULL,@price_id_cancel=NULL,@cancel_info=NULL;
+SET @ordinary_match_count=(SELECT COUNT(*) FROM web_dev.curs c JOIN web_dev.preu p ON p.ID=c.ID_PREU WHERE @ready=1 AND @ordinary=1 AND c.ID_CURS=(CONVERT(@edition USING utf8mb4) COLLATE utf8mb4_unicode_ci) AND c.ESTAT='1' AND p.IMPORT>0 AND c.`ANY` IS NOT NULL AND c.MES IS NOT NULL AND c.CURS IS NOT NULL AND (p.DATAI IS NULL OR p.DATAI<=NOW()) AND (p.DATAF IS NULL OR p.DATAF>=NOW()));
+SET @ordinary_info=(SELECT JSON_OBJECT('edition',c.ID_CURS,'y',c.`ANY`,'m',c.MES,'c',c.CURS,'price',p.IMPORT,'price_id',p.ID) FROM web_dev.curs c JOIN web_dev.preu p ON p.ID=c.ID_PREU WHERE @ready=1 AND @ordinary=1 AND c.ID_CURS=(CONVERT(@edition USING utf8mb4) COLLATE utf8mb4_unicode_ci) AND c.ESTAT='1' AND p.IMPORT>0 AND c.`ANY` IS NOT NULL AND c.MES IS NOT NULL AND c.CURS IS NOT NULL AND (p.DATAI IS NULL OR p.DATAI<=NOW()) AND (p.DATAF IS NULL OR p.DATAF>=NOW()) AND @ordinary_match_count=1 FOR UPDATE);
+SET @matched_edition=CONVERT(JSON_UNQUOTE(JSON_EXTRACT(@ordinary_info,'$.edition')) USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+ @year=CAST(JSON_UNQUOTE(JSON_EXTRACT(@ordinary_info,'$.y')) AS UNSIGNED),
+ @month=CONVERT(JSON_UNQUOTE(JSON_EXTRACT(@ordinary_info,'$.m')) USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+ @course=CONVERT(JSON_UNQUOTE(JSON_EXTRACT(@ordinary_info,'$.c')) USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+ @price=CAST(JSON_UNQUOTE(JSON_EXTRACT(@ordinary_info,'$.price')) AS DECIMAL(20,6)),
+ @price_id=CAST(JSON_UNQUOTE(JSON_EXTRACT(@ordinary_info,'$.price_id')) AS UNSIGNED);
+SET @cancel_match_count=(SELECT COUNT(*) FROM web_dev.curs c JOIN web_dev.preu p ON p.ID=c.ID_PREU WHERE @ready=1 AND @cancel=1 AND c.ID_CURS=(CONVERT(@edition_cancel USING utf8mb4) COLLATE utf8mb4_unicode_ci) AND c.ESTAT='1' AND p.IMPORT>0 AND c.`ANY` IS NOT NULL AND c.MES IS NOT NULL AND c.CURS IS NOT NULL AND (p.DATAI IS NULL OR p.DATAI<=NOW()) AND (p.DATAF IS NULL OR p.DATAF>=NOW()));
+SET @cancel_info=(SELECT JSON_OBJECT('edition',c.ID_CURS,'y',c.`ANY`,'m',c.MES,'c',c.CURS,'price',p.IMPORT,'price_id',p.ID) FROM web_dev.curs c JOIN web_dev.preu p ON p.ID=c.ID_PREU WHERE @ready=1 AND @cancel=1 AND c.ID_CURS=(CONVERT(@edition_cancel USING utf8mb4) COLLATE utf8mb4_unicode_ci) AND c.ESTAT='1' AND p.IMPORT>0 AND c.`ANY` IS NOT NULL AND c.MES IS NOT NULL AND c.CURS IS NOT NULL AND (p.DATAI IS NULL OR p.DATAI<=NOW()) AND (p.DATAF IS NULL OR p.DATAF>=NOW()) AND @cancel_match_count=1 FOR UPDATE);
+SET @matched_edition_cancel=CONVERT(JSON_UNQUOTE(JSON_EXTRACT(@cancel_info,'$.edition')) USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+ @year_cancel=CAST(JSON_UNQUOTE(JSON_EXTRACT(@cancel_info,'$.y')) AS UNSIGNED),
+ @month_cancel=CONVERT(JSON_UNQUOTE(JSON_EXTRACT(@cancel_info,'$.m')) USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+ @course_cancel=CONVERT(JSON_UNQUOTE(JSON_EXTRACT(@cancel_info,'$.c')) USING utf8mb4) COLLATE utf8mb4_unicode_ci,
+ @price_cancel=CAST(JSON_UNQUOTE(JSON_EXTRACT(@cancel_info,'$.price')) AS DECIMAL(20,6)),
+ @price_id_cancel=CAST(JSON_UNQUOTE(JSON_EXTRACT(@cancel_info,'$.price_id')) AS UNSIGNED);
 SET @ready=IF(@ready=1 AND
- (@ordinary=0 OR (@year IS NOT NULL AND @month IS NOT NULL AND @course IS NOT NULL AND @price>0
+ (@ordinary=0 OR (@ordinary_match_count=1 AND @matched_edition=@edition AND @year IS NOT NULL AND @month IS NOT NULL AND @course IS NOT NULL AND @price>0
   AND (SELECT COUNT(*) FROM curs WHERE `ANY`=@year AND MES=@month AND CURS=@course)=1
   AND EXISTS(SELECT 1 FROM cursos WHERE `ANY`=@year AND MES=@month AND CURS=@course AND ID_PREU=@price_id)
   AND NOT EXISTS(SELECT 1 FROM inscripcions WHERE `ANY`=@year AND MES=@month AND CURS=@course
     AND OBSERVACIONS LIKE CONCAT(@tag,':C%'))))
- AND (@cancel=0 OR (@year_cancel IS NOT NULL AND @month_cancel IS NOT NULL AND @course_cancel IS NOT NULL AND @price_cancel>0
+ AND (@cancel=0 OR (@cancel_match_count=1 AND @matched_edition_cancel=@edition_cancel AND @year_cancel IS NOT NULL AND @month_cancel IS NOT NULL AND @course_cancel IS NOT NULL AND @price_cancel>0
   AND (SELECT COUNT(*) FROM curs WHERE `ANY`=@year_cancel AND MES=@month_cancel AND CURS=@course_cancel)=1
   AND EXISTS(SELECT 1 FROM cursos WHERE `ANY`=@year_cancel AND MES=@month_cancel AND CURS=@course_cancel AND ID_PREU=@price_id_cancel)
   AND NOT EXISTS(SELECT 1 FROM inscripcions WHERE `ANY`=@year_cancel AND MES=@month_cancel AND CURS=@course_cancel)))
  AND (@ordinary=0 OR @cancel=0 OR NOT (@year=@year_cancel AND @month=@month_cancel AND @course=@course_cancel)),1,0);
 -- Serialize both segments on existing canonical sequence. Check for duplicate
 -- markers AFTER acquiring the sequence lock. Never re-use prior batches or IDs.
-SELECT LAST_IDPAG INTO @base_idpag FROM idpag_sequence WHERE ID=1 AND @ready=1 FOR UPDATE;
+SET @base_idpag=(SELECT LAST_IDPAG FROM web_dev.idpag_sequence WHERE ID=1 AND @ready=1 FOR UPDATE);
 SET @ready=IF(@ready=1 AND @base_idpag BETWEEN 0 AND 1999999999-@qty
  AND @base_idpag >= (SELECT COALESCE(MAX(IDPAG),0) FROM inscripcions)
  AND @base_idpag >= (SELECT COALESCE(MAX(IDPAG),0) FROM respGrups)
@@ -65,7 +85,8 @@ SET @ready=IF(@ready=1 AND @base_idpag BETWEEN 0 AND 1999999999-@qty
     WHERE (@ordinary=1 AND (DNI LIKE 'QA44MO%' OR CORREU LIKE 'qa44m-o%@example.invalid' OR OBSERVACIONS LIKE CONCAT(@tag,':O%')))
        OR (@cancel=1 AND (DNI LIKE 'QA44MC%' OR CORREU LIKE 'qa44m-c%@example.invalid' OR OBSERVACIONS LIKE CONCAT(@tag,':C%')))),1,0);
 SELECT @ready AS preflight_ok,@qty AS target_rows,@base_idpag AS previous_idpag,
- @edition AS ordinary_edition,@price AS ordinary_price,@edition_cancel AS cancellation_edition,@price_cancel AS cancellation_price;
+ @edition AS ordinary_edition,@ordinary_match_count AS ordinary_matches,@price AS ordinary_price,
+ @edition_cancel AS cancellation_edition,@cancel_match_count AS cancellation_matches,@price_cancel AS cancellation_price;
 -- Reserve monotonic IDPAG only if every precondition passed.
 UPDATE idpag_sequence SET LAST_IDPAG=@base_idpag+@qty
 WHERE ID=1 AND LAST_IDPAG=@base_idpag AND @ready=1;
@@ -142,3 +163,6 @@ SELECT @committed AS committed,@commit_ok AS commit_requested,@inserted AS inser
  IF(@committed=1,'MATRICULES_IMPAGADES_PREPARADES','NO_CONFIRMACIO_REVISAR_PREFLIGHT') AS result;
 SELECT SUBSTRING_INDEX(OBSERVACIONS,':',-1) AS scenario,ID,IDPAG,DNI,NOM,COGNOMS,`ANY`,MES,CURS,A_PAGAR,PAGAMENT,FACTURA_RELACIONADA
 FROM inscripcions WHERE OBSERVACIONS LIKE CONCAT(@tag,':%') ORDER BY scenario;
+
+-- Restaura el mode de la sessió original (no afecta cap altra connexió).
+SET SESSION sql_mode=@fac044_previous_sql_mode;

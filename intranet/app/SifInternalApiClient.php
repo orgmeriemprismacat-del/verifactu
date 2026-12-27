@@ -183,6 +183,13 @@ class SifInternalApiClient
             }
             return;
         }
+        // PAYER has exactly two owners: contact administration and the
+        // read-only current invitation. Do not open the general PAY transport.
+        if ($this->devScope==='PAYER' && $path==='/api/payment-access/current-invitation.php') {
+            if ($url!=='https://pay-dev.prisma.cat'.$path||($payload['action']??null)!=='READ_LINK')
+                throw new RuntimeException('Operació fora de l’àmbit de pagador',403);
+            return;
+        }
         $expected=match($this->devScope) {
             'STUDENT_READ'=>'/api/students/economics.php',
             'PAYER'=>'/api/payment-access/contact.php',
@@ -424,6 +431,17 @@ class SifInternalApiClient
             throw new RuntimeException('CUR010 notice endpoint unavailable',503);
         }
         return $this->requestTo($url,$path,$actorId,$roles,$request);
+    }
+
+    /** CUR010 server command and callback proof; fixed origin, existing HMAC key. */
+    public function courseStatusRemote(string $actorId,array $roles,array $request):array
+    {
+        if (getenv('SIF_ENV')!=='development') throw new RuntimeException('CUR010_DEV_REQUIRED',503);
+        $path='/api/courses/course-status.php';
+        // CUR010 is a bounded synchronous coordinator. No automatic retry.
+        if ($this->devScope!==null) throw new RuntimeException('CUR010_SCOPE',403);
+        return self::requestSigned('https://pay-dev.prisma.cat'.$path,$path,$actorId,$roles,$request,
+            $this->keyId,$this->secret,($request['action']??null)==='execute'?120:$this->timeout);
     }
 
     /** Fixed DEV-only invitation endpoint. No fiscal or payer management command. */

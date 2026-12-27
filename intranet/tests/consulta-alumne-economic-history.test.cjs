@@ -7,14 +7,15 @@ const slice=source.slice(source.indexOf('    function economicHistoryPanel('),so
 assert(slice.length>100);
 const made=[], requests=[];
 let flag=true;
+const downloads=[], revoked=[], fetches=[];
 function node(key) {
     const n={key,value:'',length:1,0:{isConnected:true},children:[],handlers:{},disabled:false,
         appendTo(parent){parent.append(this);return this;},insertAfter(parent){parent.append(this);return this;},
         append(...items){items.forEach(i=>this.children.push(i));return this;},
         empty(){this.children=[];this.value='';return this;},
         text(v){if(v===undefined)return this.value;this.value=v;return this;},
-        prop(k,v){if(k==='disabled')this.disabled=v;return this;},on(k,fn){this.handlers[k]=fn;return this;},
-        remove(){this[0].isConnected=false;return this;}};
+        prop(k,v){if(k==='disabled'&&v===undefined)return this.disabled;if(k==='disabled')this.disabled=v;return this;},on(k,fn){this.handlers[k]=fn;return this;},
+        attr(k,v){this[k]=v;return this;},addClass(){return this;},remove(){this[0].isConnected=false;return this;}};
     made.push(n);return n;
 }
 function $(key='') {
@@ -22,12 +23,17 @@ function $(key='') {
     return node(key);
 }
 const c=vm.createContext({$,academicEnrollmentId:'42',currentDni:'TEST',academicDetailVersion:1,academicDetailActive:true,
-    economicRequest:null,read(action,data){
+    economicRequest:null,
+    window:{fetch(url,opts){return new Promise(resolve=>fetches.push({url,opts,resolve}));},
+        URL:{createObjectURL(){downloads.push('blob:fixture');return 'blob:fixture';},revokeObjectURL(url){revoked.push(url);}}},
+    read(action,data){
         const r={action,data,done(f){this.success=f;return this;},fail(f){this.failure=f;return this;},always(f){this.final=f;return this;},
             resolve(x){this.success(x);this.final();},reject(){this.failure({},'error');this.final();}};
         requests.push(r);return r;
     }});
 vm.runInContext(slice,c);
+vm.runInContext(source.slice(source.indexOf('    var enrollmentInvoicePreview ='),source.indexOf('    var enrollmentInvoicePreview =')+
+    source.slice(source.indexOf('    var enrollmentInvoicePreview =')).indexOf('\n    }')+7),c);
 const valid={ok:true,id:42,coverage:'SELECTED_DOCUMENTS_AND_MOVEMENTS',
     documents:[{reference:'DOC <img>',scope:'document',pending:'5,00'}],
     movements:[{origin:42,destination:44,amount:'12,30',currency:'EUR'}],
@@ -67,10 +73,30 @@ const invoicePanel=c.economicHistoryPanel(node('invoice-only'),true);
 invoicePanel.load();
 assert.equal(requests.length,6);
 assert.equal(requests[5].action,'enrollment_invoices');
-requests[5].resolve({...valid,coverage:'SELECTED_DOCUMENTS',payments:[],movements:[],actions:[]});
+requests[5].resolve({...valid,coverage:'SELECTED_DOCUMENTS',documents:[
+    {...valid.documents[0],historical:true,pdf_ids:[]},
+    {reference:'R-1',rectificative:true,pdf_ids:[]},
+    {reference:'F-1',rectified_original:true,pdf_ids:[]}
+],payments:[],movements:[],actions:[]});
 const invoiceContent=made.filter(n=>n.key.includes('v3-history-content')).at(-1);
-assert.match(flatten(invoiceContent),/DOC <img>/);
+assert.match(flatten(invoiceContent),/DOC <img> · Històrica/);
+assert.match(flatten(invoiceContent),/R-1 · Rectificativa/);
+assert.match(flatten(invoiceContent),/F-1 · Original rectificada/);
 assert(!flatten(invoiceContent).includes('Pagaments i devolucions relacionats'));
+// An operation can finish while the old history request is in flight.
+const refreshed=c.economicHistoryPanel(node('money'));
+refreshed.load();assert.equal(requests.length,7);
+refreshed.refresh();refreshed.refresh();
+const refreshedContent=made.filter(n=>n.key.includes('v3-history-content')).at(-1);
+requests[6].resolve(valid);
+assert.equal(flatten(refreshedContent),'','pre-operation response cannot repaint the money view');
+assert.equal(requests.length,8,'coalesce overlapping refreshes into a fresh scoped read');
+requests[7].resolve({...valid,movements:[{origin:42,destination:44,amount:'23,45',currency:'EUR'}]});
+assert.match(flatten(refreshedContent),/23,45 €/);
+refreshed.refresh();assert.equal(requests.length,9);
+assert.equal(flatten(refreshedContent),'','old amounts cleared immediately');
+c.academicDetailVersion++;requests[8].resolve(valid);
+assert.equal(flatten(refreshedContent),'','refresh cannot update a replaced modal');
 const api=read('app/ajax/alumnes/consulta.php'),server=read('app/IntranetEnrollmentEconomicHistory.php');
 assert(api.includes("'refund_summary', 'economic_history', 'enrollment_invoices', 'course_change_context'"));
 assert(api.includes("$hasExactFields($input, ['id','dni'])"));
@@ -81,4 +107,36 @@ assert(server.includes('assertDevStudentEconomicsTransport()') && read('app/SifI
 assert.equal((server.match(/self::assertEnrollment\(\$id,\$dni\);/g)||[]).length,2,'scope rechecked before and after signed read');
 assert(!/\b(?:INSERT INTO|UPDATE |DELETE FROM|fund_balances|credit_balances|active_credit|invoice_outstanding_total)/.test(server));
 assert(source.includes('payment.append(history.panel)')&&source.includes('history.load()'));
-console.log('Consulta alumne economic history: UI race, retry, scope and static boundary PASS');
+async function testPdfViewer(){
+    c.academicDetailVersion++;
+    const p=c.economicHistoryPanel(node('pdf-panel'),true);
+    p.load();
+    const response={...valid,coverage:'SELECTED_DOCUMENTS',documents:[{reference:'R-2',rectificative:true,pdf_ids:[17]}],
+        payments:[],movements:[],actions:[]};
+    requests.at(-1).resolve(response);
+    let view=made.filter(n=>n.key.includes('>Veure PDF<')).at(-1);
+    view.handlers.click();
+    assert.equal(fetches[0].url,'/ajax/alumnes/sifDocument.php');
+    assert.equal(fetches[0].opts.method,'POST');
+    assert.deepEqual(JSON.parse(fetches[0].opts.body),{document_id:17});
+    fetches[0].resolve({ok:false,headers:{get:()=> 'application/json'}});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(downloads.length,0,'JSON error never becomes a PDF');
+    assert.equal(view.disabled,false);
+    view.handlers.click();
+    const refresh=made.filter(n=>n.key.includes('>Consulta factures<')).at(-1);
+    refresh.handlers.click();
+    fetches[1].resolve({ok:true,headers:{get:()=> 'application/pdf'},blob:()=>Promise.resolve({})});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(downloads.length,0,'stale PDF cannot enter refreshed viewer');
+    requests.at(-1).resolve(response);
+    view=made.filter(n=>n.key.includes('>Veure PDF<')).at(-1);
+    view.handlers.click();
+    fetches[2].resolve({ok:true,headers:{get:()=> 'application/pdf'},blob:()=>Promise.resolve({})});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(made.filter(n=>n.key.includes('Visor de factura PDF')).at(-1).src,'blob:fixture');
+    made.filter(n=>n.key.includes('>Tanca el visor<')).at(-1).handlers.click();
+    assert.deepEqual(revoked,['blob:fixture']);
+}
+testPdfViewer().then(()=>console.log('Consulta alumne economic history: UI race, retry, PDF error/selection and static boundary PASS'))
+    .catch(error=>{console.error(error);process.exitCode=1;});

@@ -164,7 +164,7 @@ final class IndividualSpecialistCancellationExecutor
                         // Never let the ordinary native route impersonate FINAL.
                         self::need($isFinal?FinalDebtClaimExecution::validFinalIntent($intent):$intent['reason']!=='Baixa no aprovat i no pagat');
                         if(!in_array($intent['choice'],['REVIEW','NO_PAYMENT'],true))
-                            throw new RuntimeException('Selecciona Decidir més endavant (si hi ha cobrament).',409);
+                            throw new RuntimeException('Deixa pendent de revisió econòmica el cobrament compartit.',409);
                         self::need($intent['skip']||filter_var(trim($person['CORREU']),FILTER_VALIDATE_EMAIL)!==false);
                         $notice=$isFinal?null:IntranetCancellationCommand::specialistNoticeContext($this->web,$person,$this->user);
                         $this->noSharedAccess($person);
@@ -181,10 +181,12 @@ final class IndividualSpecialistCancellationExecutor
                         self::q($this->sif,'INSERT INTO '.self::TABLE.' (enrollment_id,approval_hash,approval_json) VALUES (?,?,?)',
                             [$id,$hash,self::json($a)]);
                         self::need($current()&&$this->web->rollBack()&&$this->sif->commit());
-                        return ['ok'=>true,'phase'=>'SPECIALIST_READY','owner'=>$b['owner'],'ticket'=>$hash,'partitions'=>Preview::summarize($plan)];
+                        return ['ok'=>true,'phase'=>'SPECIALIST_READY','owner'=>$b['owner'],'ticket'=>$hash,'partitions'=>Preview::summarize($plan)]
+                            + ($isFinal ? [] : ['draft'=>$a['intent']]);
                     }
                     $hash=$j['approval_hash'];
-                    if($action==='resume')return ['ok'=>true,'phase'=>'SPECIALIST_READY','owner'=>$b['owner'],'ticket'=>$hash,'partitions'=>Preview::summarize($a['plan'])];
+                    if($action==='resume')return ['ok'=>true,'phase'=>'SPECIALIST_READY','owner'=>$b['owner'],'ticket'=>$hash,'partitions'=>Preview::summarize($a['plan'])]
+                            + ['draft'=>$a['intent']];
                     self::need($action==='confirm'&&array_keys($payload)===['ticket']&&is_string($payload['ticket'])&&hash_equals($hash,$payload['ticket']));
                     if($person['state']!=='X'){
                         self::need($person['state']===$a['initial_state']&&$person['PERENNE']===$a['perennial']

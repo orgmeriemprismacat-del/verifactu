@@ -114,8 +114,9 @@ final class IntranetPayerDirectory
                     && ($profile['responsible']===''||(int)$profile['responsible']===$resp));
                 // The payer form cannot edit the complementary fiscal snapshot.
                 // Route fiscal identity/address changes through the full entity editor.
-                $fiscal=$this->query('SELECT ID_ENTITAT FROM intra_manual_invoice_entity_fiscal WHERE ID_ENTITAT=? FOR UPDATE',[$id])->fetchColumn();
-                if (self::fiscalEditBlocked($row,$profile,$fiscal!==false)) {
+                $fiscal=$this->query('SELECT PROVINCIA AS province,PAIS AS country FROM intra_manual_invoice_entity_fiscal WHERE ID_ENTITAT=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC);
+                if (self::fiscalEditBlocked($row,$profile,$fiscal!==false)
+                    ||($fiscal!==false&&((string)$fiscal['province']!==($profile['province']??null)||(string)$fiscal['country']!==($profile['country']??null)))) {
                     throw new DomainException(self::FISCAL_EDIT_MESSAGE);
                 }
                 $replace=[$row['name'],$row['surname'],$row['email']]!==$person;

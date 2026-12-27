@@ -75,8 +75,11 @@ final class SharedReceiptFundCoverageRepository
 
             if(Uc004MultilineEconomicJournal::discover($db,$invoice)!==null){
                 $account=Uc004MultilineEconomicJournal::snapshot($db,$invoice);
+                $family=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::linkedFamily($db,$account);
+                if(($family['operation']??null)!==$uuidOperation)
+                    throw SifException::conflict('UC004 specialist fiscal binding missing');
                 $products=[];$seen=[];$sumPaid=0;
-                $lineTotal=array_sum(array_column(array_filter($account['targets'],static fn($t)=>$t['kind']==='MEMBER'),'total'));
+                $lineTotal=0;foreach($account['targets'] as $key=>$t)if($t['kind']==='MEMBER')$lineTotal+=$account['state']['balances'][$key]['total'];
                 foreach($materializations as $i=>$link){
                     $frozen=json_decode((string)$link['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
                     $id=(int)($frozen['source_id']??0);$key='M:'.$id;
@@ -84,8 +87,9 @@ final class SharedReceiptFundCoverageRepository
                     $net=$this->cents($link['LINKED_AMOUNT']);$paid=$account['state']['paid'][$key]??null;
                     if(($frozen['source_type']??null)!=='INSCRIPCIO'||isset($seen[$key])||!$target||$paid===null
                         ||(int)$link['ID']!==$account['course_line_id']||$net!==$target['total']
-                        ||$net!==$account['state']['balances'][$key]['total']||$paid>$net)
+                        ||$account['state']['balances'][$key]['total']<=0||$paid>$account['state']['balances'][$key]['total'])
                         throw SifException::conflict('UC004 specialist fiscal member is not fully proven');
+                    $net=$account['state']['balances'][$key]['total'];
                     // Prior funds need the actual specialist ownership rows,
                     // not merely a coincident member ID or entity receipt.
                     $q=$db->prepare("SELECT m.UUID_MOVEMENT FROM enrollment_fund_movement m LEFT JOIN shared_receipt_fund_ownership o

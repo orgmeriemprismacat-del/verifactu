@@ -9,11 +9,11 @@ assert(p.includes('ANCHOR_SHA256')&&p.includes('n.REVISION>p.REVISION')&&p.inclu
 assert(a.includes("'identity_projection_save'")&&a.includes('requireEditPermission($user)')&&a.includes('searchAliasEvidence($field,$value)')&&a.includes("$aliasUnavailable=$aliasUnavailable||$evidence['partial']"));
 assert(j.includes('showStudent(projection?context.dni:reply.current.dni')&&j.includes('reply.historical_dni!==context.dni'));
 assert(c.includes('academicTemplate($html,$type,$expected)')&&c.includes('MAX(p.REVISION)')&&c.includes('GET_LOCK'));
-assert(endpoint.includes("assertPreviewContext($id,$type,$expected,$data['projection_revision'],$data['projection_context'])")&&c.includes("$revision !== ($expected['projection_revision']??0)")&&c.includes('hash_equals(self::previewContext($id,$type,$expected),$context)'));
+assert(endpoint.includes("$data['projection_revision'], $data['projection_context']") && c.includes('self::assertPreviewContext($id, $type, $expected, $revision, $context, self::documentDigest($html, $type))')&&c.includes("$revision !== ($expected['projection_revision']??0)")&&c.includes('hash_equals(self::previewContext($id,$type,$expected,$documentDigest),$context)'));
 assert(p.includes("['InnoDB','MyISAM']")&&p.includes("inscripcions AS i READ, '.self::TABLE.' WRITE")&&p.includes("exec('LOCK TABLES '.$tables)")&&p.includes('UNLOCK TABLES'));
 assert(p.includes("SET autocommit=0")&&p.includes("exec('ROLLBACK')")&&p.includes("exec('COMMIT')"));
 assert(p.includes("?'i.TIPUS_DOCUMENT':'NULL'")&&p.includes("?'i.PAIS_EMISSOR_DOCUMENT':'NULL'"));
 assert(p.includes('SELECT p.* FROM')&&p.includes("self::current($source,$after)!==$change"));
 assert(a.includes('INTRA_ACADEMIC_PROJECTION_PROFILE_UNAVAILABLE')&&a.includes('INTRA_ACADEMIC_PROJECTION_ENROLLMENT_UNAVAILABLE')&&a.includes('No s’ha pogut verificar la identitat acadèmica corregida')&&c.includes('sourceAnchorSql($db->connexio)')&&c.includes('projection_anchor'));
-assert(endpoint.includes('assertPreviewContext($id,$type,$expected,')&&j.includes('projection_context:context.projectionContext'));
+assert(c.includes('self::assertPreviewContext($id, $type, $expected, $revision, $context,')&&j.includes('projection_context:context.projectionContext'));
 console.log('Academic projection separation, scope and certificate contract: PASS');

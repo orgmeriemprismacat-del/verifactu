@@ -154,6 +154,24 @@ final class Uc004MultilineEconomicPlan
         return ['target'=>$target,'charge_uuid'=>$charge,'amount'=>$amount];
     }
 
+    /** Validate all slices against the same starting account, consuming
+     * refundable capacity sequentially so no two parts can reserve it twice. */
+    public static function refundBatch(array $account,array $parts):array
+    {
+        if($parts===[]||!array_is_list($parts))throw SifException::conflict('UC004 empty refund scope');
+        $paid=$account['state']['paid'];$roots=$account['state']['roots'];$result=[];$seen=[];
+        foreach($parts as $part){
+            $target=$part['target']??null;$charge=$part['charge_uuid']??null;$amount=$part['amount']??null;
+            if(!is_string($target)||!is_string($charge)||!is_int($amount)||isset($seen[$target.'|'.$charge]))
+                throw SifException::conflict('UC004 ambiguous return scope');
+            $seen[$target.'|'.$charge]=true;
+            $result[]=self::refund($account['targets'],$account['state']['balances'],$paid,$roots,$target,$charge,$amount);
+            $roots[$charge][$target]['returned']+=$amount;$paid[$target]-=$amount;
+        }
+        usort($result,static fn($a,$b)=>[$a['target'],$a['charge_uuid']]<=>[$b['target'],$b['charge_uuid']]);
+        return $result;
+    }
+
     /** Rebuild the live state from the original signed targets and ordered,
      * immutable event evidence. Every movement is consumed once and belongs
      * to exactly one target. No negative or phantom capacities. */

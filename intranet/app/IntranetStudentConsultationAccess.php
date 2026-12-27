@@ -40,7 +40,10 @@ final class IntranetStudentConsultationAccess
         }
         require __DIR__ . '/inc/comprovarSessio.php';
         if (!($configOk ?? false)) {
-            throw new RuntimeException('Sessió no autoritzada', 401);
+            $stage = $intraSessionStage ?? 'SESSION_BOOTSTRAP';
+            $status = ($intraSessionFailureStatus ?? 503) === 401 ? 401 : 503;
+            error_log('INTRA_DEV_STUDENT_SESSION_DENIED stage=' . $stage . ' status=' . $status);
+            throw new RuntimeException('Sessió no disponible', $status);
         }
         require_once __DIR__ . '/SifAuthenticatedActor.php';
         require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';

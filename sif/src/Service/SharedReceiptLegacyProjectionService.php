@@ -120,10 +120,30 @@ final class SharedReceiptLegacyProjectionService
             throw SifException::conflict('Shared projection references another SIF commercial obligation');
         }
         $targets = $this->loadTargets($sifDb, $uuidOperation, $operation);
+        $native=$this->nativeDebt($sifDb,$uuidOperation,$uuidPayment,$type,$idpag,$targets);
+        if($native!==null){
+            $selected=$selectedIds??array_keys($native['targets']);$selected=array_fill_keys($selected,true);
+            $count=0;$fullyPaid=true;$roots=[];
+            foreach($native['roots'] as $invoice=>$members){
+                $matched=array_intersect_key($members,$selected);
+                if($matched===[])continue;
+                if(count($matched)!==count($members))throw SifException::conflict('Grouped native projection cannot split a fiscal member scope');
+                $roots[]=$invoice;
+                foreach($matched as $id=>$unused){
+                    ++$count;unset($selected[$id]);$t=$native['targets'][$id];
+                    $fullyPaid=$fullyPaid&&$t['paid']===$t['cap'];
+                }
+            }
+            if($selected!==[]||$roots===[])throw SifException::conflict('UC004 native projection selection changed');
+            foreach($roots as $invoice)(new Uc004MultilineWebProjection())->sync($sifDb,$legacyDb,$invoice);
+            return ['ok'=>true,'inscription_count'=>$count,'fully_paid'=>$fullyPaid,
+                'projection_scope'=>$selectedIds===null?'COMMERCIAL_FAMILY':'SELECTED_ENROLLMENTS'];
+        }
+
         // Even a scoped recipient projection reads the whole fiscal family's
         // lots. Discover immutable scope first, then reread/verify under the
         // common CURS/FLOW barrier before reading any monetary assignments.
-        return TransitionalProjectionIngress::runOrdinaryScope(
+        $result=TransitionalProjectionIngress::runOrdinaryScope(
             $sifDb, $legacyDb, array_keys($targets),
             function (\Closure $checkpoint) use (
                 $sifDb, $legacyDb, $uuidOperation, $uuidPayment, $type, $idpag,
@@ -139,6 +159,17 @@ final class SharedReceiptLegacyProjectionService
                 );
             }
         );
+        if(getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()){
+            $q=$sifDb->prepare('SELECT DISTINCT a.UUID_FACTURA FROM payment_allocation a WHERE a.UUID_PAYMENT=? ORDER BY a.UUID_FACTURA');
+            $q->execute([$uuidPayment]);
+            foreach($q->fetchAll(\PDO::FETCH_COLUMN) as $invoice){
+                if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($sifDb,$invoice)===null)continue;
+                // Original receipt remains committed if ACK fails. Worker
+                // retries the same projection, never another monetary event.
+                (new Uc004MultilineWebProjection())->sync($sifDb,$legacyDb,$invoice);
+            }
+        }
+        return $result;
     }
 
     private function loadTargets(\PDO $sifDb, string $uuidOperation, array $operation): array
@@ -180,7 +211,60 @@ final class SharedReceiptLegacyProjectionService
         if (!$operation || ($type==='GRUP' ? ($operation['SOURCE_TYPE']!=='GRUP_INVOICE' || $operation['SOURCE_ID']!=='IDPAG:'.$idpag)
             : ($operation['SOURCE_TYPE']!=='PACK_PAYMENT'||!str_starts_with($operation['SOURCE_ID'],'IDPAG:'.$idpag.'|PACK:'))))
             throw SifException::conflict('Shared debtor operation mismatch');
-        return $this->verifiedTargets($sifDb,$uuidOperation,$uuidPayment,$type,$this->loadTargets($sifDb,$uuidOperation,$operation));
+        $targets=$this->loadTargets($sifDb,$uuidOperation,$operation);
+        $native=$this->nativeDebt($sifDb,$uuidOperation,$uuidPayment,$type,$idpag,$targets);
+        return $native===null?$this->verifiedTargets($sifDb,$uuidOperation,$uuidPayment,$type,$targets):$native['targets'];
+    }
+
+    /** Native-only family: the journal validates all fiscal and monetary
+     * evidence (including corrections and returns). Never use gross historic
+     * product prices as the current WEB payable. Mixed legacy families keep
+     * their existing, separate reconciliation owner. */
+    private function nativeDebt(\PDO $db,string $operation,string $payment,string $type,int $idpag,array $targets):?array
+    {
+        if(getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled())return null;
+        $links=InvoicePaymentLinkService::rows($db,'SELECT DISTINCT f.UUID_FACTURA FROM commercial_operation_line c
+            JOIN operation_line_invoice_link l ON l.UUID_LINE=c.UUID_LINE JOIN factura_linia f ON f.ID=l.FACTURA_LINE_ID
+            WHERE c.UUID_OPERATION=? ORDER BY f.UUID_FACTURA',[$operation]);
+        if($links===[])return null;
+        $native=[];$legacy=false;
+        foreach($links as $row){
+            $uuid=$row['UUID_FACTURA'];
+            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)===null){$legacy=true;continue;}
+            $native[]=$uuid;
+        }
+        if($native===[]||$legacy)return null;
+        $own=!$db->inTransaction();
+        if($own&&!$db->beginTransaction())throw SifException::unavailable('UC004 commercial projection read unavailable');
+        try{
+            $roots=[];$resolved=[];$seenPayment=false;
+            foreach($native as $uuid){
+                $a=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$uuid);
+                $family=Uc004MultilineCommercialBinding::linkedFamily($db,$a);
+                if($family!==['operation'=>$operation,'kind'=>$type,'idpag'=>$idpag])
+                    throw SifException::conflict('UC004 native commercial projection identity changed');
+                foreach($a['targets'] as $key=>$target){
+                    $id=$target['id_insc'];
+                    if($target['kind']!=='MEMBER'||!isset($targets[$id])||isset($resolved[$id])
+                        ||!Uc004MultilineCommercialBinding::matchesPrice($target,$targets[$id]['cap']))
+                        throw SifException::conflict('UC004 commercial projection member changed');
+                    $resolved[$id]=['cap'=>$a['state']['balances'][$key]['total'],'paid'=>$a['state']['paid'][$key]];
+                    $roots[$uuid][$id]=true;
+                }
+                foreach($a['events'] as $event)if($event['uuid']===$payment&&$event['kind']==='CHARGE')$seenPayment=true;
+            }
+            // No unbound member, no orphan operation receipt, and no
+            // foreign allocations hidden behind an otherwise valid journal.
+            if(!$seenPayment||count($resolved)!==count($targets))
+                throw SifException::conflict('UC004 native commercial projection family incomplete');
+            $rows=InvoicePaymentLinkService::rows($db,'SELECT DISTINCT m.UUID_FACTURA,m.UUID_PAYMENT
+                FROM enrollment_fund_movement m WHERE m.UUID_OPERATION=?',[$operation]);
+            foreach($rows as $row)if(!isset($roots[$row['UUID_FACTURA']]))
+                throw SifException::conflict('UC004 unrelated commercial monetary history');
+            ksort($resolved,SORT_NUMERIC);
+            if($own)$db->commit();
+            return ['targets'=>$resolved,'roots'=>$roots];
+        }finally{if($own&&$db->inTransaction())$db->rollBack();}
     }
 
     private function verifiedTargets(\PDO $sifDb,string $uuidOperation,string $uuidPayment,string $type,array $targets): array
@@ -234,7 +318,7 @@ final class SharedReceiptLegacyProjectionService
                     own.SOURCE_TYPE AS OWNER_SOURCE_TYPE,
                     fl.SOURCE_TYPE AS FISCAL_SOURCE_TYPE,
                     fl.SOURCE_ID AS FISCAL_SOURCE_ID,
-                    col.UUID_OPERATION AS LINE_OPERATION, l.LINK_TYPE
+                    col.UUID_OPERATION AS LINE_OPERATION, l.LINK_TYPE, col.SNAPSHOT_JSON
              FROM '.$fundSource.' fm
              LEFT JOIN shared_receipt_fund_ownership own
                ON own.UUID_MOVEMENT = fm.UUID_MOVEMENT
@@ -248,8 +332,22 @@ final class SharedReceiptLegacyProjectionService
              ORDER BY fm.ID'
         );
         $lotStmt->execute([$uuidOperation]);
-        $lots = [];
+        $lots = []; $nativeAccounts=[];
         foreach ($lotStmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $invoice=(string)$row['UUID_FACTURA'];
+            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($sifDb,$invoice)!==null){
+                $a=$nativeAccounts[$invoice]??=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($sifDb,$invoice);
+                $commercial=json_decode((string)($row['SNAPSHOT_JSON']??''),true);
+                // One grouped fiscal line can have multiple commercial links;
+                // only the link for this exact native member belongs to its lot.
+                $id=$this->canonicalPositiveId($row['ID_INSC_DESTI']);
+                if(($commercial['source_type']??null)!=='INSCRIPCIO'
+                    ||$this->canonicalPositiveId($commercial['source_id']??null)!==$id)continue;
+                if($id===null||(int)$row['ID_FACTURA_LINIA']!==$a['course_line_id']||!isset($a['targets']['M:'.$id])
+                    ||$this->cents($row['IMPORT'])<=0)
+                    throw SifException::conflict('UC004 shared projection lacks signed member attribution');
+                $row['FISCAL_SOURCE_TYPE']='INSCRIPCIO';$row['FISCAL_SOURCE_ID']=$id;
+            }
             $lots[] = [
                 'uuid_payment' => (string) $row['UUID_PAYMENT'],
                 'uuid_factura' => (string) $row['UUID_FACTURA'],

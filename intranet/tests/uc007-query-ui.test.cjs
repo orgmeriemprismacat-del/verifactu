@@ -11,8 +11,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
 
-let sourcePath = path.join(__dirname, '../js/alumnes-factura.js');
-let pagePath = path.join(__dirname, '../alumnes-factura.php');
+let sourcePath = path.join(__dirname, '../public/js/alumnes-factura.js');
+let pagePath = path.join(__dirname, '../app/pages/alumnes-factura.php');
 const seenArguments = new Set();
 for (let index = 2; index < process.argv.length; index += 2) {
   const argument = process.argv[index], value = process.argv[index + 1];

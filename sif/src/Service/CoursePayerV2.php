@@ -6,6 +6,7 @@ use PDO;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
+use Prisma\Sif\Repository\StudentEconomicReadRepository;
 
 final class CoursePayerV2
 {
@@ -160,6 +161,19 @@ final class CoursePayerV2
         return true;
     }
 
+    /** Positive prior fiscal evidence only. A negative lookup is not fiscal
+     * authorization; the existing private proof and full checks still apply.
+     * Canonical SIF relations also cover documents issued without a WEB pointer. */
+    public static function fiscalCoverage(PDO $db,int $id,int $legacyInvoice,bool $locked=false):string
+    {
+        if ($id<=0 || ($locked&&!$db->inTransaction())) throw SifException::conflict('Invalid fiscal scope');
+        if ($legacyInvoice>0) return 'PRIOR';
+        if ((new InvoiceBeforePaymentCoverageRepository())->findClaims($db,[[
+            'source_type'=>'INSCRIPCIO','source_id'=>$id,'relation_type'=>'ORIGIN']],$locked)!==[]) return 'PRIOR';
+        if ((new StudentEconomicReadRepository())->findInvoiceUuidsForEnrollments($db,[$id])!==[]) return 'PRIOR';
+        return 'NO_LINK_FOUND';
+    }
+
     /** Called under the original contact lock, before any UC1764 revocation. */
     public static function prepare(PDO $db,PDO $web,array $cmd,string $actor,int $order): bool
     {
@@ -254,9 +268,7 @@ final class CoursePayerV2
             if (!CoursePayerInvitation::eligible($row,$scope,$p)) throw SifException::conflict('No ordinary CURS invitation');
             NoviceSecretaryPaymentReadiness::assertReady($db,$web,$id);
         }
-        if ($p['invoice'] && ((int)$row['FACTURA_RELACIONADA']>0 ||
-            (new InvoiceBeforePaymentCoverageRepository())->findClaims($db,[[
-                'source_type'=>'INSCRIPCIO','source_id'=>$id,'relation_type'=>'ORIGIN']],true)!==[])) {
+        if ($p['invoice'] && self::fiscalCoverage($db,$id,(int)$row['FACTURA_RELACIONADA'],true)!=='NO_LINK_FOUND') {
             throw SifException::conflict('Review prior invoice');
         }
         // External evidence only. No browser flags may authorize fiscal coverage or a debt assignment.

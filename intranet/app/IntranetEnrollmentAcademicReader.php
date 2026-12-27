@@ -213,6 +213,10 @@ final class IntranetEnrollmentAcademicReader
                     FROM inscripcions i WHERE i.ID = ? AND BINARY i.DNI = BINARY ? LIMIT 2', 'is', [$id, $dni]);
                 if (count($sources) === 1) {
                     $s = $sources[0];
+                    // Presentation only. The private owner rechecks the entire family under lock.
+                    $e['specialistWithdrawal'] = in_array($s['TIPUS_INSC'] ?? null, ['P','G'], true)
+                        || (int)($s['TIPUS_DESC'] ?? 0) === 4
+                        || trim((string)($s['USOC_PAYMENT_MODEL'] ?? '')) !== '';
                     $idpagText = IntranetEnrollmentCourseNavigation::positiveId($s['IDPAG'] ?? null);
                     $idpag = $idpagText === null ? 0 : (int) $idpagText;
                     if ($idpag > 0 && (string) $idpag === $idpagText && ($s['TIPUS_INSC'] ?? null) === 'I'

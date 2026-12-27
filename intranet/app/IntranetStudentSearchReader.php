@@ -26,7 +26,9 @@ final class IntranetStudentSearchReader
     public static function predicate(string $field): string
     {
         if (!isset(self::COLUMNS[$field])) throw new InvalidArgumentException('Filtre desconegut',422);
-        return 'SELECT DISTINCT `DNI` FROM `inscripcions` WHERE `'.self::COLUMNS[$field].'` LIKE ?';
+        // Preserve the text column/connection encoding while retaining distinct
+        // byte-exact historical documents; DISTINCT alone uses its collation.
+        return 'SELECT `DNI` FROM `inscripcions` WHERE `'.self::COLUMNS[$field].'` LIKE ? GROUP BY `DNI`, BINARY `DNI`';
     }
 
     private static function values(ConnexioWeb $web,string $sql,?string $term=null): array
@@ -49,6 +51,27 @@ final class IntranetStudentSearchReader
     public static function matching(ConnexioWeb $web,string $field,string $value): array
     {
         return self::values($web,self::predicate($field),'%'.$value.'%');
+    }
+
+    /**
+     * The selected-document route has a bounded, literal identity contract.
+     * A malformed historical reference must not invalidate an otherwise
+     * usable batch or be normalized into somebody else's document. Count it
+     * separately, without returning the rejected identity to the browser.
+     */
+    public static function selectableMatches(array $ids): array
+    {
+        $valid=[];$invalid=[];
+        foreach ($ids as $dni) {
+            if (!is_string($dni)) throw new RuntimeException('Resultat de cerca incoherent',503);
+            $key='dni:'.$dni;
+            if ($dni!==trim($dni) || preg_match('~^[a-z0-9./ -]{1,32}$~iD',$dni)!==1) {
+                $invalid[$key]=true;
+            } else {
+                $valid[$key]=$dni;
+            }
+        }
+        return ['ids'=>array_values($valid),'unselectable_identity_count'=>count($invalid)];
     }
 
     /** Catalog errors are not an empty catalog. Disable ONLY the affected

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use Prisma\Sif\Service\HistoricalTpvRecoveryCron;
 use Prisma\Sif\Service\HistoricalTpvRecoveryRunner;
+use Prisma\Sif\Service\HistoricalTpvRecoveryManifestStore;
 
 ini_set('display_errors','0');
 header('Cache-Control: no-store, private');
@@ -20,7 +21,13 @@ try {
     $private=dirname(__DIR__,2).'/private';
     $dir=$private.'/historical-tpv-recovery';
     if (is_link($private)||realpath($private)!==$private||realpath($dir)!==$dir) exit;
-    $status=HistoricalTpvRecoveryCron::tick($dir,$token,[HistoricalTpvRecoveryRunner::class,'run']);
+    // The hosting may disconnect a slow HTTP client. A hard FPM timeout
+    // remains possible; the consumed request/report still fail closed.
+    ignore_user_abort(true);
+    $status=HistoricalTpvRecoveryCron::tick($dir,$token,
+        static fn(?string $hash,int $batch,bool $list,callable $out):int =>
+            HistoricalTpvRecoveryRunner::run($hash,$batch,$list,$out,new HistoricalTpvRecoveryManifestStore($dir)));
     // Never return identifiers, counts, errors or secret values to HTTP.
     http_response_code($status);
 } catch (Throwable) {http_response_code(500);}
+

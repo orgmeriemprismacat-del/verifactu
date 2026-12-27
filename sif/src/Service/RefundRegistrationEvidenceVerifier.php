@@ -84,7 +84,7 @@ final class RefundRegistrationEvidenceVerifier
         }
         $sum = 0;
         $seen = [];
-        $creditBindingCount = 0;
+        $creditBindingCount = 0; $entityBatch=null;
         foreach ($payload['allocations'] as $part) {
             if (!is_array($part)) throw SifException::validation('Refund allocation must be an object');
             $partKeys = ['uuid_factura', 'source_enrollment_id', 'amount', 'origin_payment_uuids',
@@ -92,12 +92,14 @@ final class RefundRegistrationEvidenceVerifier
                 'consent_evidence_ref', 'uuid_credit'];
             if (array_key_exists('credit_ownership_bindings', $part)) $partKeys[] = 'credit_ownership_bindings';
             $entityLine=array_key_exists('uc004_entity_line',$part);
+            $entityBatch??=$entityLine;
+            if($entityBatch!==$entityLine)throw SifException::conflict('UC004 entity and enrollment returns require independent authorized scopes');
             if($entityLine)$partKeys[]='uc004_entity_line';
             self::keys($part, $partKeys);
             self::uuid($part['uuid_factura']);
             if($entityLine){
-                if($environment!=='DEVELOPMENT'||$part['source_enrollment_id']!==null||!is_int($part['uc004_entity_line'])||$part['uc004_entity_line']<2
-                    ||count($payload['allocations'])!==1||$part['owner_type']!=='ENTITY'||$part['ownership_basis']!=='DIRECT'
+                if($environment!=='development'||$part['source_enrollment_id']!==null||!is_int($part['uc004_entity_line'])||$part['uc004_entity_line']<2
+                    ||$part['owner_type']!=='ENTITY'||$part['ownership_basis']!=='DIRECT'
                     ||$part['uuid_credit']!==null||isset($part['credit_ownership_bindings'])||!is_array($part['origin_payment_uuids'])||count($part['origin_payment_uuids'])!==1)
                     throw SifException::validation('UC004 entity line evidence must identify its own original receipt without enrollment');
             }elseif (!is_int($part['source_enrollment_id']) || $part['source_enrollment_id'] < 1) {
@@ -124,7 +126,9 @@ final class RefundRegistrationEvidenceVerifier
             if ($part['uuid_credit'] !== null) self::uuid($part['uuid_credit']);
             $creditBindingCount += self::creditOwnershipBindings($part, $beneficiary);
             if ($creditBindingCount > 100) throw SifException::validation('Refund evidence has too many intermediate credit ownership bindings');
-            $identity = $part['uuid_factura'] . '|' . $part['source_enrollment_id'] . '|' . ($part['uuid_credit'] ?? 'DIRECT');
+            $identity = $entityLine
+                ? $part['uuid_factura'].'|E:'.$part['uc004_entity_line'].'|'.$part['origin_payment_uuids'][0]
+                : $part['uuid_factura'] . '|' . $part['source_enrollment_id'] . '|' . ($part['uuid_credit'] ?? 'DIRECT');
             if (isset($seen[$identity])) throw SifException::conflict('Refund source allocation is duplicated');
             $seen[$identity] = true;
         }

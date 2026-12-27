@@ -16,9 +16,9 @@ final class HistoricalTpvRecoveryCron
             || strtolower((string)($server['HTTPS'] ?? '')) !== 'on'
             || strtolower((string)($server['HTTP_HOST'] ?? '')) !== 'pay-dev.prisma.cat'
             || ($server['QUERY_STRING'] ?? '') !== ''
-            || !preg_match('~^/maintenance/historical-tpv-recovery/([a-f0-9]{64})$~D',
+            || !preg_match('~^/maintenance/historical-tpv-recovery(?:/([a-f0-9]{64})|-([a-f0-9]{64})\.php)$~D',
                 (string)($server['REQUEST_URI'] ?? ''), $m)) return null;
-        return $m[1];
+        return $m[1]!==''?$m[1]:$m[2];
     }
 
     /** Returns canonical options or throws; the URL token is only an authentication capability. */
@@ -122,3 +122,4 @@ final class HistoricalTpvRecoveryCron
         } finally {flock($lock,LOCK_UN);fclose($lock);}
     }
 }
+

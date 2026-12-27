@@ -22,6 +22,7 @@ try {
     }
     $raw=file_get_contents('php://input',false,null,0,8193);
     if (!is_string($raw)||strlen($raw)>8192) throw new RuntimeException('INVALID_BODY',413);
+    $sifSharedDevOwner='CUR010';
     $config=require dirname(__DIR__,3).'/config/sif.php';
     if (getenv('SIF_ENV')!=='development' || !HistoricalPaymentAccess::enabled())
         throw new RuntimeException('CUR010_PAY_DISABLED',503);

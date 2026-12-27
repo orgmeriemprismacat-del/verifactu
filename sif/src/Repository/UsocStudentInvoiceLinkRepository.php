@@ -43,6 +43,18 @@ final class UsocStudentInvoiceLinkRepository
             throw SifException::conflict('USOC student invoice does not match inscription and IDPAG');
         }
 
+        if(\Prisma\Sif\Service\GroupedUc004Coverage::isCandidateKey($row['IDEMPOTENCY_KEY']??null)
+            &&Uc004MultilineEconomicJournal::discover($sifDb,$studentInvoiceUuid)!==null){
+            $case=(new UsocFinancingCaseRepository(new \Prisma\Sif\Domain\UuidGenerator()))->findByInscriptionAndIdpag($sifDb,$inscriptionId,$idpag,$sifDb->inTransaction());
+            if($case===null||$case['UUID_STUDENT_INVOICE']!==$studentInvoiceUuid
+                ||DecimalAmount::cents($case['STUDENT_AMOUNT'])!==DecimalAmount::cents($studentAmount))
+                throw SifException::conflict('UC004 USOC student quota has no authoritative financing case');
+            $state=\Prisma\Sif\Service\Uc004MultilineUsocQuota::student($sifDb,$case);
+            if($state===null||!$state['unchanged']||$state['status']!=='PAID')
+                throw SifException::conflict('UC004 USOC entity invoice requires the fully paid original student quota');
+            return;
+        }
+
         if (\Prisma\Sif\Service\ManualUsocStudentInstallment::isKey($row['IDEMPOTENCY_KEY']??null)) {
             \Prisma\Sif\Service\ManualUsocStudentInstallment::assertComplete($sifDb,$studentInvoiceUuid,$inscriptionId,$idpag,$studentAmount);
             return;

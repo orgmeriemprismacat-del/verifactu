@@ -39,7 +39,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-v12-main-screen"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -180,7 +180,8 @@ check(source.endpoint.includes("($method === 'GET' && !in_array($action, $getAct
 check(source.endpoint.includes("($method === 'POST' && !in_array($action, array_merge($postReadActions, $postActions), true))"),
     'POST/GET separation supports only approved read and write actions');
 check(source.endpoint.includes('IntranetStudentSearchReader::matching($web,$field,$value)') &&
-    source.searchReader.includes('SELECT DISTINCT `DNI` FROM `inscripcions` WHERE `') &&
+    source.searchReader.includes('SELECT `DNI` FROM `inscripcions` WHERE `') &&
+    source.searchReader.includes('GROUP BY `DNI`, BINARY `DNI`') &&
     source.searchReader.includes('LIKE ?') && source.searchReader.includes("self::COLUMNS[$field]") &&
     source.searchReader.includes("bind_param('s',$term)") &&
     source.searchReader.includes("self::predicate($field),'%'.$value.'%'") &&
@@ -267,7 +268,7 @@ check((source.client.match(/noteMutationInFlight = false;/g) || []).length >= 3 
 check((source.client.match(/if \(currentDni !== dni\) return;/g) || []).length >= 4, 'Note write completions never refresh another student');
 const invoiceClick=source.client.slice(source.client.indexOf("function openEnrollmentInvoices("),
     source.client.indexOf("function economicHistoryPanel("));
-check(invoiceClick.includes("if ($('meta[name=\"prisma-uc007-invoice-entry\"]').length)") &&
+check(invoiceClick.includes("var fullPage = $('meta[name=\"prisma-uc007-invoice-entry\"]').length") &&
     invoiceClick.includes("window.location.assign('/alumnes/factura/#/enrollment/' + id)") &&
     invoiceClick.includes("if ($('meta[name=\"prisma-economic-history\"]').attr('content') !== '1')") &&
     invoiceClick.includes("economicHistoryPanel(body, true).load()") &&

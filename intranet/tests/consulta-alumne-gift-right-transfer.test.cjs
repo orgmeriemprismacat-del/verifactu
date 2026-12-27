@@ -14,7 +14,13 @@ assert(api.includes("$postActions=array_merge($postActions,['gift_right_confirm'
 assert(api.includes("['id','dni','counterpart','request_id']"));
 assert(bridge.includes('IntranetStudentConsultationAccess::requireEditPermission($user)')&&bridge.includes('PendingRefundInbox::writable($actor,$roles)'));
 assert(route.includes('$giftRight?$owner->giftRightTransfer('));
-assert.equal((route.match(/!\$walletTransfer && !\$giftRight &&/g)||[]).length,2);
+// Both transaction boundaries must exclude exactly the same owner actions.
+const txnStart=route.match(/if \(([^\n]+) && \(\$db->beginTransaction\(\)/);
+const txnCommit=route.match(/if \(([^\n]+) && \(!\$db->inTransaction\(\) \|\| \$db->commit\(\)/);
+assert(txnStart&&txnCommit,'FAC044 transaction boundaries must be explicit');
+assert.equal(txnStart[1],txnCommit[1],'FAC044 start and commit must have identical ownership exclusions');
+for(const owner of ['walletTransfer','walletMulti','usocInvoice','giftRight','giftStage'])
+    assert(txnStart[1].split(' && ').includes('!$'+owner),owner+' owns its transaction');
 assert(owner.includes("GiftRightTransferJournal::append($sif,$scope,'PREPARED'"));
 assert(owner.includes("GiftRightTransferJournal::append($sif,$actual['scope'],'ACKNOWLEDGED'"));
 assert(owner.indexOf("GiftRightTransferJournal::append($sif,$scope,'PREPARED'")<owner.indexOf('GiftRightTransfer::project($web,$view)'));

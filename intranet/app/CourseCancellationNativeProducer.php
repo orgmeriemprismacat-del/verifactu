@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/CourseCancellationSpecialistBridge.php';
-require_once __DIR__.'/EnrollmentCancellationRuntime.php';
+
 
 use Prisma\Sif\Repository\EditionCancellationManifestRepository as Roots;
 use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository as Locks;
@@ -18,7 +18,7 @@ use Prisma\Sif\Domain\UuidGenerator;
  * A WEB commit without the SIF academic receipt is a recoverable phase. */
 final class CourseCancellationNativeProducer implements CourseCancellationSpecialistReservationPort
 {
-    public function __construct(private string $product,private string $actor,private array $roles)
+    public function __construct(private string $product,private string $actor,private array $roles,private ?Closure $remoteWritable=null,private ?Closure $remoteWithdrawal=null)
     {self::need(in_array($product,CourseCancellationSpecialistBridge::OWNERS,true));}
     public function owner():string {return $this->product;}
     private static function need(bool $ok):void
@@ -43,8 +43,11 @@ final class CourseCancellationNativeProducer implements CourseCancellationSpecia
         self::need($b['actor']===$this->actor && $b['owner']===$this->product && $fence()===true
             && getenv('SIF_ENV')==='development' && getenv('SIF_PENDING_REFUNDS_DEV')==='1'
             && getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1' && getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')==='1');
-        require_once __DIR__.'/PendingRefundInbox.php';
-        self::need(PendingRefundInbox::writable($this->actor,$this->roles));
+        if ($this->remoteWritable!==null) self::need(($this->remoteWritable)()===true);
+        else {
+            require_once __DIR__.'/PendingRefundInbox.php';
+            self::need(PendingRefundInbox::writable($this->actor,$this->roles));
+        }
     }
     private static function source(PDO $web,array $b):array
     {
@@ -200,7 +203,12 @@ final class CourseCancellationNativeProducer implements CourseCancellationSpecia
                 // another still-entitled enrollment. Do not guess its owner.
                 self::need(self::q($web,"SELECT ID FROM inscripcions WHERE usuari=? AND CURS=? AND PERENNE='1' AND ID<>? LIMIT 1 FOR SHARE",
                     [$r['usuari'],$r['CURS'],$r['ID']])->fetchColumn()===false);
-                $withdraw=EnrollmentCancellationRuntime::withdrawal($web);
+                if ($this->remoteWithdrawal!==null) {
+                    $withdraw=fn(string $course,string $user):array=>($this->remoteWithdrawal)($b,$course,$user);
+                } else {
+                    require_once __DIR__.'/EnrollmentCancellationRuntime.php';
+                    $withdraw=EnrollmentCancellationRuntime::withdrawal($web);
+                }
             }
             if ($w===null) {
                 self::q($web,'INSERT INTO intra_cur010_specialist_academic

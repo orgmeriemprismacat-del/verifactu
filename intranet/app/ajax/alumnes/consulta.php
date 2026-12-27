@@ -323,7 +323,8 @@ try {
             $ids = IntranetStudentPaymentMethodFilter::read($user,$paymentMethod,$ids);
         }
         if (count($ids ?? []) > 2000) throw new RuntimeException('Acota la cerca a menys de 2.000 alumnes', 413);
-        $renderJson(['ok' => true, 'ids' => $ids ?? [], 'identity_aliases_unavailable' => $aliasUnavailable]);
+        $selectable = IntranetStudentSearchReader::selectableMatches($ids ?? []);
+        $renderJson(['ok' => true, 'identity_aliases_unavailable' => $aliasUnavailable]+$selectable);
         return;
     }
     if ($write) {
@@ -474,6 +475,9 @@ try {
             $html = IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
             require_once $root.'/app/IntranetStudentProfileDetails.php';
             $html = IntranetStudentProfileDetails::enrich($html,$dni);
+            $stage = 'WEB_STUDENT_ENROLLMENT_SCOPE';
+            require_once $root.'/app/IntranetStudentEnrollmentScope.php';
+            $html = IntranetStudentEnrollmentScope::read($html,$dni);
         } catch (Throwable $profileError) {
             // Only recover from unavailable rendering/dependencies. Do not
             // turn an explicit 4xx or authorization failure into a profile.

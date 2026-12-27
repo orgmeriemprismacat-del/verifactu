@@ -1,3 +1,19 @@
+## 2026-12-27 · DEC-INTRA-LOGIN-RETRY-2026-12-27-01 — Correctiva de reintents i sessió DEV
+
+**ACORDADA per objectiu per Meriem:** corregir login i autenticació general, integrar main en mode transitori, cap flag. Cinc denegacions/900 s preservades, no carregar pressupost en errors tècnics, preservar principal durant 503 sense autoritzar request; fase exacta i 401/503 de Consulta alumne. [Decisió, evidència i FTP pendent](./DEC-INTRA-LOGIN-RETRY-2026-12-27-01.md). PHP WASM 28 checks PASS; hosting NV. No canvi de credencial, allowlist, ACL ni bootstrap pinat.
+
+## 2026-12-27 · FAC-001 · cron físic i optimització
+
+**Acordada per Meriem:** substituir execució cron URL reescrita per PHP físic, optimitzar pendents, integrar main mode transitori cap flag. [DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01](./DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01.md). Preview real 1.519; primer lot manual 25 confirmats, 1.494 restants; manifest privat verificat per hash i recheck natiu. PHP WASM proves pures PASS, Apache/cron i rendiment nou NV.
+
+## 2026-12-27 · FAC-044 · correcció SQL phpMyAdmin #1267/#1172
+
+**ACORDADA per Meriem:** integrar la correcció del preparador DEV amb main sense flags ni simulacions. Schema de metadades explícit, col·lació de sessió i comparacions de text, resolució escalar exacta amb cardinalitat i locks sense SELECT INTO ni LIMIT 1. [Decisió i evidència](./DEC-INTRA-FAC044-QA-OPERATIVA-2026-12-27-01.md#seguiment-errors-reals-phpmyadmin-12671172). Prova estàtica PASS; reexecució física DEV NV; cap canvi funcional de runtime.
+
+## 2026-12-27 · DEC-INTRA-PAGADOR-V2-PARITAT-2026-12-27-01
+
+**ACORDADA per Meriem:** recuperar exclusivament Gestió del pagador segons Consulta-alumne-Pagador-v2.html, amb shell comú, propietaris reals i mode transitori; integrar el codi amb main sense flags ni sobreescriure altres apartats. Complementa DEC-INTRA-2179-PAGADOR-V2-20261214 i DEC-INTRA-2179-DEUTE-SIMPLE-20261218, sense nova regla fiscal ni mandat. Les simulacions de la maqueta no entren al runtime; la interfície mostra la cobertura real WEB/SIF i els documents amb ACL, i les rectificatives es tramiten al propietari fiscal. Preservar diners, IDPAG, resguards, OTP i responsabilitat del pendent; reutilitzar el directori real i llegir l'enllaç vigent pel propietari PAY. Alternativa descartada: copiar dades/OTP ficticis o escriure des d'aquest gestor sobre factures emeses. [Evidència, abast i pendents](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-gestio-pagador-html-paritat.md). Node PASS (contractes locals); PHP/DOM/DEV NV, NO GO operatiu. Cap desplegament ni activació.
+
 ## 2026-12-27 · FAC-001 · error de col·lació en previsualització real
 
 [DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01](./DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01.md): consulta DEV real 1267, zero commits; col·lació explícita de comparacions i sessió del recuperador, cap ALTER ni canvi d'autorització. Proves pures PASS, MySQL/preview real pendent, cap flag.
@@ -5496,3 +5512,32 @@ Meriem demana cobraments directes i devolucions individuals V7 i especialistes. 
 ### 27/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-V12-PANTALLA-PRINCIPAL-2026-12-27-01
 
 **ACORDADA per Meriem:** separar pantalla principal dels diàlegs; recuperar cerca, grups, colors/estats, dades personals i accessos segons V12 i original. Shell i mode transitori intactes, cap flag activat ni escriptor modificat. [DEC](DEC-INTRA-CONSULTA-ALUMNE-V12-PANTALLA-PRINCIPAL-2026-12-27-01.md) · [Evidència, proves i pendents DEV](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-consulta-alumne-v12-pantalla-principal.md).
+
+### 2026-12-27 · DEC-UC004-MULTILINIA-REBUTS-COMERCIAL-2026-12-27-01
+Meriem demana completar propietaris comercials i rebuts/devolucions V7. [Decisió i límits](./DEC-UC004-MULTILINIA-REBUTS-COMERCIAL-2026-12-27-01.md): materialització PACK/GRUP acreditada, projecció WEB P/G, diari multi-origen i lector de cas USOC. Es mantenen gates, pendents de contracte comercial rectificat, alta/ACK inicial, USOC V7 finançat i devolució E multi-origen. Migració 999008 no aplicada, MySQL/HTTP NV, NO GO i cap flag activat.
+
+
+## 2026-12-27 · DEC-INTRA-CONSULTA-FACTURES-2026-12-27-01 — Consulta contextual de factures
+
+**ACORDADA expressament per Meriem:** consulta de factures des de cada matrícula, visor, històric, múltiples factures i rectificatives, permisos SIF de lectura, sense pàgina JSON d'error. Shell i colors corporatius, mode transitori i integració main sense flags. Es conserva DEC-INTRA-CONSULTA-V12-READ-2026-12-25-01, DEC-INTRA-SHELL-COMU-2026-12-25-01 i DEC-INTRA-ERROR-PAGE-2026-11-15-01. Implementació: modal contextual FULL quan disponible, ruta UC007 independent només amb els gates i READ Factures; PDF READY/ARCHIVED del mateix UC080, errors de pàgina GET en HTML amb estat HTTP original. Alternatives descartades: GET legacy, rescatar PDF del WEB, mostrar JSON de fallada al navegador, autorització derivada de la mera presència de fitxers o inventar factures/imports. Cap nova regla fiscal ni activació. Proves locals focalitzades; DEV física/visual i desplegament NV. [Dossier i matriu d'acceptació](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-consulta-alumne-factures.md).
+### 27/12/2026 · DEC-INTRA-CONSULTA-DINERS-FAC044-2026-12-27-01
+
+**ACORDADA per Meriem:** Gestió de diners exclusiva, disseny acordat, correcció FAC044 i preservació dels propietaris natius, mode transitori i flags intactes. [Decisió](DEC-INTRA-CONSULTA-DINERS-FAC044-2026-12-27-01.md) · [evidència i pendents](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-consulta-alumne-gestio-diners-fac044.md). Implementació parcial; QA local de contractes, DEV NV.
+
+
+## 2026-12-27 · DEC-INTRA-CONSULTA-ALUMNE-V12-AMBIT-MATRICULES-2026-12-27-01
+
+**ACORDADA expressament per Meriem:** completar la revisió funcional i estètica de la pantalla principal, mantenir mode transitori sense flags. Àmbit WEB exacte, grups coherents i recuperació parcial de lectura; no canvis fiscals ni de permisos. [Decisió](./DEC-INTRA-CONSULTA-ALUMNE-V12-AMBIT-MATRICULES-2026-12-27-01.md).
+
+### 2026-12-27 · DEC-UC004-MULTILINIA-REMANENTS-DEV-2026-12-27-01
+[Decisió i límits](./DEC-UC004-MULTILINIA-REMANENTS-DEV-2026-12-27-01.md): nets comercials signats PACK/GRUP i romanents positius, quota USOC amb oferta aprovada (migració 999009 no aplicada), devolució conjunta E directa amb justificant i expedients autoritzats. Compensació indirecta, casos especialistes excepcionals i alta V7 pendents; MySQL/HTTP NV, NO GO i cap flag activat.
+
+
+### 27/12/2026 · DEC-CUR010-PAY-HMAC-2026-12-27-01
+
+**ACORDADA expressament per Meriem:** naturalitzar el coordinador CUR010 a PAY amb HMAC i propietaris acadèmics/econòmics existents; sense arrel privada entre vhosts, comptes dedicats, duplicació de credencials, flags ni simulacions. [Decisió, desplegament i evidència](./DEC-CUR010-PAY-HMAC-2026-12-27-01.md). Contractes locals PASS; verificació física NV, NO GO.
+
+
+## 2026-12-27 · DEC-INTRA-CONSULTA-ALUMNE-V12-RECUPERACIO-LECTURES-2026-12-27-01
+
+**ACORDADA expressament per Meriem:** corregir la pantalla principal (AL-001/AL-002). Recuperació de lectures, verificació de llistat i criteri WEB literal de documents/visibilitat; estils V12, sense canvis a escriptors ni flags. [Decisió](./DEC-INTRA-CONSULTA-ALUMNE-V12-RECUPERACIO-LECTURES-2026-12-27-01.md).

@@ -167,6 +167,9 @@ final class SharedSifReceiptRoutePreparationService
         $lineStmt->execute([$uuidOperation]);
         $lines = $lineStmt->fetchAll(\PDO::FETCH_ASSOC);
 
+        foreach($lines as &$line)if(isset($fiscal['native_effective_prices'][$line['UUID_LINE']]))
+            $line['NET_AMOUNT']=$fiscal['native_effective_prices'][$line['UUID_LINE']];
+        unset($line);
         $binding=\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::recipientBinding($db,$uuidOperation);
         $scope = (new SharedReceiptCommercialParticipantPolicy())->resolve(
             $fiscal,

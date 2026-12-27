@@ -28,6 +28,7 @@ final class IntranetErrorPage
             'access-manager' => 'Gestionar accessos',
             'manual-invoice' => 'Crear factura manual',
             'consulta-alumne' => 'Consulta alumne',
+            'consulta-factures' => 'Consulta factures',
             default => 'Intranet',
         };
         [$message, $action] = match ($status) {
@@ -91,6 +92,8 @@ final class IntranetErrorPage
             . (preg_match('/^[a-f0-9]{16}$/D', $reference) === 1
                 ? '<p class="intra-error-section">Referència: ' . $e($reference) . '</p>' : '')
             . '<a class="button intra-error-action" href="/">' . $e($action) . '</a>'
+            . ($section === 'consulta-factures' && $status !== 401
+                ? '<p><a href="/alumnes/mostrar-alumne/">Tornar a Consulta alumne</a></p>' : '')
             . '<p class="intra-error-help">Si necessites ajuda, contacta amb '
             . ($section === 'access-manager' ? 'suport informàtic (suport.informatic@prisma.cat)' : 'secretaria')
             . '.</p>'

@@ -147,13 +147,17 @@ try {
     }
 
     if(isset($result['uc004_multiline_projection'])&&$web!==null){
-        try{
-            (new \Prisma\Sif\Service\Uc004MultilineWebProjection())->sync($db,$web,$result['uc004_multiline_projection']);
-            $result['projection_status']='APPLIED';
-        }catch(\Throwable $e){
-            // Native receipt has committed; retry only projection, never cash.
-            $result['projection_status']='RECOVERY_REQUIRED';
-            error_log('SIF_UC004_MULTILINE_WEB_PROJECTION_PENDING');
+        $result['projection_status']='APPLIED';
+        foreach((array)$result['uc004_multiline_projection'] as $invoice){
+            try{
+                (new \Prisma\Sif\Service\Uc004MultilineWebProjection())->sync($db,$web,$invoice);
+                $result['projection_by_invoice'][$invoice]='APPLIED';
+            }catch(\Throwable $e){
+                // Native receipt has committed; retry only projection, never cash.
+                $result['projection_status']='RECOVERY_REQUIRED';
+                $result['projection_by_invoice'][$invoice]='RECOVERY_REQUIRED';
+                error_log('SIF_UC004_MULTILINE_WEB_PROJECTION_PENDING');
+            }
         }
     }
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');

@@ -4,7 +4,7 @@ if (PHP_SAPI!=='cli') {http_response_code(404);exit(2);}
 require_once dirname(__DIR__).'/app/IntranetStudentSearchReader.php';
 require_once dirname(__DIR__).'/app/IntranetStudentEditAudit.php';
 function check(bool $value):void {if (!$value) throw new RuntimeException('Assertion failed');}
-check(IntranetStudentSearchReader::predicate('dni')==='SELECT DISTINCT `DNI` FROM `inscripcions` WHERE `DNI` LIKE ?');
+check(IntranetStudentSearchReader::predicate('dni')==='SELECT `DNI` FROM `inscripcions` WHERE `DNI` LIKE ? GROUP BY `DNI`, BINARY `DNI`');
 check(str_contains(IntranetStudentSearchReader::predicate('any'),'`ANY` LIKE ?'));
 check(str_contains(IntranetStudentSearchReader::predicate('inscrit'),'`INSC CURS` LIKE ?'));
 try {IntranetStudentSearchReader::predicate('DNI; DROP TABLE');throw new LogicException('invalid key accepted');}
@@ -19,6 +19,11 @@ check(substr_count($html,'v12-search-title')===1 && !str_contains($html,'justify
 $advanced=strpos($html,'class="v12-filter-row cerca-av"');
 check(strpos($html,'id="dni"')<strpos($html,'id="email"') && strpos($html,'id="email"')<strpos($html,'id="cog"') && strpos($html,'id="cog"')<strpos($html,'id="tel"'));
 check(strpos($html,'id="tel"')<$advanced && strpos($html,'id="nom"')>$advanced);
+$result=IntranetStudentSearchReader::selectableMatches(['TEST-1','test-1','12345678','00123','TEST-1',' 12345678','12345678 ','BAD@DNI',str_repeat('A',33),'BAD@DNI']);
+check($result===['ids'=>['TEST-1','test-1','12345678','00123'],'unselectable_identity_count'=>4]);
+check(IntranetStudentSearchReader::selectableMatches([' ','','*'])===['ids'=>[],'unselectable_identity_count'=>3]);
+try {IntranetStudentSearchReader::selectableMatches([123]);throw new LogicException('numeric reference accepted');}
+catch (RuntimeException $e) {check($e->getCode()===503);}
 $plan=IntranetStudentPersonalEditor::plan('general',42,'TEST-1',['nom'=>['old'=>'Maria','value'=>'Mària'],'cognoms'=>['old'=>'X','value'=>'X']]);
 check($plan['audit']===['nom'=>['old'=>'Maria','value'=>'Mària']]);
 check(str_contains($plan['sql'],'newer.ID IS NULL'));
