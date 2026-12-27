@@ -5296,3 +5296,6 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 - 27/12/2026 · [DEC-INTRA-FAC044-REGAL-BUYER-EXCESS-2026-12-27-01](./DEC-INTRA-FAC044-REGAL-BUYER-EXCESS-2026-12-27-01.md): retorn bancari acreditat d'excés íntegre al comprador REGAL, compte fiscal independent i dret intacte. Increment parcial, QA física NV, flags intactes, NO GO.
 
 - 27/12/2026 · [DEC-INTRA-FAC044-REGAL-PRINCIPAL-2026-12-27-01](./DEC-INTRA-FAC044-REGAL-PRINCIPAL-2026-12-27-01.md): terminal de retorn extern íntegre al comprador original del regal no consumit, rectificativa UC074/005 acreditada, cancel·lació del dret SIF i expedient completat atòmics. Cron candidat; increment parcial, QA física NV, flags intactes, NO GO.
+
+
+**Seguiment tècnic · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (27/12):** Meriem demana completar USOC alumne parcial, rectificatives especialistes i atribució històrica amb devolucions, compensacions, crèdits i traspassos externs. Increment acotat: graf de consum extern i retorns amb procedència íntegra des de lots originals amb punter fiscal immutable; exclusivament recuperació d'assignació existent, sense nova factura ni moviment. Altres owners pendents. PHP WASM i SQLite PASS; QA física NV, cap flag activat. [Detall](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md).

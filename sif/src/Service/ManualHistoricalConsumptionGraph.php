@@ -9,7 +9,7 @@ use Prisma\Sif\Service\ManualLinkedSettlementPolicy as Money;
 
 /**
  * An existing fiscal receipt can have a subsequent internal monetary history.
- * This owner proves a closed membership graph; it never reassigns those funds.
+ * This owner proves a closed provenance graph; it never reassigns those funds.
  * Only missing payment_allocation rows on existing immutable fiscal pointers
  * may be recovered when this graph is present.
  */
@@ -21,7 +21,8 @@ final class ManualHistoricalConsumptionGraph
         $suffix=$locked?' FOR UPDATE':'';
         $q=static fn(string $sql,array $args)=>ManualHistoricalFiscalEvidence::rows($db,$sql,$args,500);
         $direct=[];$transfers=[];$edges=[];$reversals=[];$seen=[];
-        foreach($lots as $lot){
+        for($index=0;$index<count($lots);$index++){
+            $lot=$lots[$index];
             $u=$lot['UUID_MOVEMENT'];
             if(isset($seen[$u])) {
                 // A fiscal slice is supported only in the original direct-only path.
@@ -42,6 +43,20 @@ final class ManualHistoricalConsumptionGraph
                 $key=(string)$edge['ID'];
                 if(isset($edges[$key])&&$edges[$key]!==$edge)throw SifException::conflict('Historical consumption evidence changed');
                 $edges[$key]=$edge;
+                // Follow consumers beyond the original purchase; never import
+                // a foreign receipt root. The same row/edge/reversal checks
+                // apply to a downstream transfer outside the original IDPAG.
+                $consumer=$edge['UUID_MOVEMENT'];
+                if(!isset($seen[$consumer])&&$consumer!==$u){
+                    $raw=$q('SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=?'.$suffix,[$consumer]);
+                    if(count($raw)!==1||$raw[0]['MOVEMENT_TYPE']!=='INTERNAL_TRANSFER')
+                        throw SifException::conflict('Historical monetary exit requires its specialist owner');
+                    // A row already in the initial observation must not be
+                    // queued twice (multiple incoming provenance edges).
+                    $queued=false;
+                    foreach($lots as $candidate)if($candidate['UUID_MOVEMENT']===$consumer){$queued=true;break;}
+                    if(!$queued){$lots[]=$raw[0];if(count($lots)>500)throw SifException::conflict('Historical transfer graph is too large');}
+                }
                 if(count($edges)>2000)throw SifException::conflict('Historical transfer graph is too large');
             }
             $rows=$q('SELECT * FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 501'.$suffix,[$u]);
@@ -77,7 +92,9 @@ final class ManualHistoricalConsumptionGraph
     /** Validate each exact provenance edge in chronological order. Active
      * transfers only change the observed member balance, not the receipt cap.
      * With no fiscal references on the transfer itself, no new fiscal target
-     * can be inferred. No credits, exits, foreign memberships or ambiguity. */
+     * can be inferred. Outbound chains may cross membership, but every source must be
+     * descended exclusively from an original receipt. No new fiscal target,
+     * incoming foreign funds, credits, exits or ambiguity. */
     public static function originalPaid(array $graph,array $paid,bool $compare=true):array
     {
         $credits=[];$actual=array_fill_keys(array_keys($paid),0);$original=$actual;
@@ -95,7 +112,7 @@ final class ManualHistoricalConsumptionGraph
         foreach($transfers as $u=>$t){
             $src=(int)$t['ID_INSC_ORIGEN'];$dest=(int)$t['ID_INSC_DESTI'];$n=Money::cents($t['IMPORT']);
             if(!Links::uuid($u)||$u!==$t['UUID_MOVEMENT']||isset($credits[$u])||$t['MOVEMENT_TYPE']!=='INTERNAL_TRANSFER'
-                ||!isset($actual[$src],$actual[$dest])||$src===$dest||$n<=0||(int)$t['ID']<1||$t['CURRENCY']!=='EUR')
+                ||$src<1||$dest<1||$src===$dest||$n<=0||(int)$t['ID']<1||$t['CURRENCY']!=='EUR')
                 throw SifException::conflict('Invalid or foreign historical transfer');
             foreach(['UUID_PAYMENT','UUID_CREDIT','UUID_FACTURA','ID_FACTURA_LINIA','SOURCE_UUID_FACTURA','DESTINATION_UUID_FACTURA','REVERSES_UUID_MOVEMENT'] as $field)
                 if(!array_key_exists($field,$t)||$t[$field]!==null)throw SifException::conflict('Historical transfer has specialist fiscal or monetary scope');
@@ -107,7 +124,10 @@ final class ManualHistoricalConsumptionGraph
                     throw SifException::conflict('Historical transfer reversal differs');
                 foreach(['UUID_PAYMENT','UUID_CREDIT','UUID_FACTURA','ID_FACTURA_LINIA','ID_INSC_ORIGEN','ID_INSC_DESTI','SOURCE_UUID_FACTURA','DESTINATION_UUID_FACTURA'] as $field)
                     if(!array_key_exists($field,$r)||$r[$field]!==null)throw SifException::conflict('Historical reversal has foreign scope');
-            }else{$actual[$src]-=$n;$actual[$dest]+=$n;}
+            }else{
+                if(array_key_exists($src,$actual))$actual[$src]-=$n;
+                if(array_key_exists($dest,$actual))$actual[$dest]+=$n;
+            }
         }
         $parts=[];$active=[];$seen=[];$edgesByTransfer=[];
         foreach($graph['edges'] as $e){
