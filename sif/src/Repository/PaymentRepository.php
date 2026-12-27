@@ -201,6 +201,7 @@ final class PaymentRepository
         // repository directly instead of the generic PaymentService facade.
         \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$payload);
         \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertPayment($db,$payload);
+        \Prisma\Sif\Service\RedsysGiftPrincipalAccount::assertRefundRoute($db,$payload);
         $this->assertAllocationsWithinOutstanding($db, $payload);
         $this->assertInstallmentAllocationsAllowed($db, $payload);
         $uuid = $this->uuidGenerator->generate();
@@ -725,4 +726,3 @@ final class PaymentRepository
         return (new PayloadIdempotencyValidator())->calculateHash($payload);
     }
 }
-

@@ -34,6 +34,8 @@ final class PendingRefundCases
         'custody_balance' => 'Saldo bancari en custòdia conciliat',
         'custody_enrollment_projection_pending' => 'Assignació de custòdia · projecció WEB pendent',
         'custody_enrollment_assigned' => 'Cobrament en custòdia aplicat a matrícula i factura',
+        'gift_buyer_principal_authorized' => 'Retorn al comprador REGAL autoritzat',
+        'gift_buyer_principal_partial' => 'Retorn parcial al comprador REGAL acreditat',
         'gift_buyer_principal_return' => 'Retorn íntegre al comprador REGAL acreditat',
         'gift_buyer_excess_return' => 'Retorn de l’excés al comprador REGAL acreditat',
         'custody_gift_assigned' => 'Cobrament en custòdia aplicat a factura REGAL',
@@ -4177,7 +4179,8 @@ final class PendingRefundCases
             unset($c['projection_status']);
             $projections=[];
             if ($c['confirmed_cents']>0 && ($c['gift_buyer_principal_account']??false)===true) {
-                $c['projection_status']=RedsysGiftBuyerPrincipalReturn::projectionStatus($this->db,$r['case_id'],$c['version'],$c['confirmed_cents']);
+                $c['projection_status']=RedsysGiftPrincipalAccount::projectionStatus($this->db,$r['case_id'],$c['version'],$c['confirmed_cents'])
+                    ??RedsysGiftBuyerPrincipalReturn::projectionStatus($this->db,$r['case_id'],$c['version'],$c['confirmed_cents']);
             } elseif ($c['confirmed_cents']>0 && ($c['usoc_entity_account']??false)===true) {
                 $c['projection_status']=UsocEntityPendingRefund::projectionStatus($this->db,$r['case_id'],$c['version'],$c['confirmed_cents']);
             } elseif ($c['confirmed_cents']>0) {
