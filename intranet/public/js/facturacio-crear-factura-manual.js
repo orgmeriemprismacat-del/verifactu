@@ -112,12 +112,15 @@
   function syncReceiptFields(clear=false) {
     const mode=value('receipt_mode');
     const noReceipt=mode==='NONE'||mode==='TPV_INTENT';
+    const historical=mode==='TPV_HISTORICAL';
+    document.getElementById('manual-historical-operation-field').hidden=!historical;
+    if(clear||!historical)field('historical_operation_reference').value='';
     if(independentChoices)independentChoices.sync();
     document.getElementById('manual-before-payment-route').hidden=mode!=='NONE';
     document.getElementById('manual-bank-lookup-area').parentElement.hidden=noReceipt;
     if(step===2)next.hidden=false;
-    document.getElementById('manual-service-completed-field').hidden=!noReceipt;
-    if(!noReceipt)field('service_completed').checked=false;
+    document.getElementById('manual-service-completed-field').hidden=!noReceipt&&!historical;
+    if(!noReceipt&&!historical)field('service_completed').checked=false;
     syncServiceDate();
     const bankMode=mode==='BANK_DECLARED';
     const existing=mode==='SIF_EXISTING';
@@ -132,21 +135,21 @@
     if(clear||!bankMode)field('receipt_notes').value='';
     document.getElementById('manual-reference-field').hidden=noReceipt;
     document.getElementById('manual-reference-label').textContent=
-      existing?'Referència bancària, DS_ORDER o UUID':'Referència de la transferència';
+      historical?'DS_ORDER autoritzat al SIF':existing?'Referència bancària, DS_ORDER o UUID':'Referència de la transferència';
     const info=document.getElementById('manual-receipt-help');
-    if(info) info.textContent=mode==='TPV_INTENT'?'Es reservarà una comanda Redsys pel total. La factura només s’emetrà amb la notificació bancària signada.':mode==='NONE'
+    if(info) info.textContent=historical?'Autoritza primer el rebut al panell SIF de recuperació de pagaments. Introdueix el DS_ORDER i la referència comercial exactes; no s’iniciarà un nou cobrament.':mode==='TPV_INTENT'?'Es reservarà una comanda Redsys pel total. La factura només s’emetrà amb la notificació bancària signada.':mode==='NONE'
       ? 'No s’introdueix cap cobrament. La factura quedarà pendent fins que es registri un pagament real.'
       : existing
         ? 'El TPV s’ha de contrastar amb la comanda original. Consulta el cobrament després de seleccionar l’entitat; per emetre una factura vinculada, torna a la cerca d’inscripcions.'
         : 'Cal comprovar la transferència al banc abans d’emetre la factura.';
-    field('receipt_reference').maxLength=120;
+    field('receipt_reference').maxLength=historical?12:120;
     const lookup=document.getElementById('manual-receipt-lookup');
-    lookup.hidden=noReceipt;
+    lookup.hidden=noReceipt||historical;
     document.getElementById('manual-existing-receipt-area').hidden=!existing;
     document.getElementById(existing?'manual-existing-receipt-area':'manual-bank-lookup-area').append(lookup);
     document.getElementById('manual-find-receipt').textContent=existing?'Consultar el pagament de l’entitat':'Comprovar si ja consta';
     clearReceiptLookup();
-    field('receipt_reference').placeholder=existing?'Referència bancària, DS_ORDER, UUID…':'Referència bancària';
+    field('receipt_reference').placeholder=historical?'DS_ORDER exacte':existing?'Referència bancària, DS_ORDER, UUID…':'Referència bancària';
     if(clear || noReceipt) {
       field('receipt_reference').value='';
       field('receipt_date').value='';
@@ -251,6 +254,9 @@
       if(mode==='NONE'&&(!field('service_completed').checked||!value('operation_date'))){
         alertMessage('Confirma que el servei independent ja s’ha prestat i indica la data real, o utilitza Generar factura abans de pagar.');
         return false;
+      }
+      if(mode==='TPV_HISTORICAL'&&(!/^[0-9]{4}[A-Za-z0-9]{0,8}$/.test(value('receipt_reference'))||!value('historical_operation_reference'))){
+        alertMessage('Indica el DS_ORDER autoritzat i la referència acreditada de l’operació.');return false;
       }
       if ((mode === 'BANK_DECLARED' || mode === 'SIF_EXISTING')
           && !value('receipt_reference')) {
@@ -600,7 +606,7 @@
     target.replaceChildren(dl,node('p','Total factura: '+euroCents(valid?total:null),'manual-editor-grandtotal'));
     const mode=value('receipt_mode'),amount=mode==='BANK_DECLARED'?exactHundredths(value('receipt_amount'),9,true):null;
     const summary=node('dl');appendDefinition(summary,'Nova factura (proposta)',euroCents(valid?total:null));
-    appendDefinition(summary,'Cobrament declarat',mode==='NONE'?'Cap cobrament':mode==='SIF_EXISTING'?'Pendent de conciliació':mode==='TPV_INTENT'?'TPV segur després de confirmar':euroCents(amount));
+    appendDefinition(summary,'Cobrament declarat',mode==='NONE'?'Cap cobrament':mode==='SIF_EXISTING'?'Pendent de conciliació':mode==='TPV_INTENT'?'TPV segur després de confirmar':mode==='TPV_HISTORICAL'?'TPV històric autoritzat (es verificarà al SIF)':euroCents(amount));
     op.hidden=false;
     op.replaceChildren(node('strong','Resultat previst'),summary,node('small','Pendent de validació SIF; no s’ha registrat cap moviment.'));
   }
@@ -632,7 +638,7 @@
     return {
       billing,contact,entity_id:selectedEntity,
       operation:{
-        kind:value('operation_kind'),reference:operationReference(lines),
+        kind:value('operation_kind'),reference:value('receipt_mode')==='TPV_HISTORICAL'?value('historical_operation_reference'):operationReference(lines),
         date:value('operation_date'),completed:field('service_completed').checked
       },
       lines,
@@ -813,7 +819,7 @@
       availability.textContent=res.eligible_for_issue
         ? (mode==='NONE'
           ? 'Proposta fiscal de factura pendent validada. Confirma les dades i emet sense registrar cap cobrament.'
-          : mode==='TPV_INTENT'?'El SIF ha validat la proposta. Confirma per reservar la comanda TPV; no s’emetrà fins al cobrament signat.':'El SIF ha validat aquesta proposta. Confirma la transferència bancària i les dades fiscals abans d’emetre.')
+          : mode==='TPV_HISTORICAL'?'Proposta validada amb el rebut històric autoritzat. Confirma per emetre i assignar el rebut existent, sense tornar a cobrar.':mode==='TPV_INTENT'?'El SIF ha validat la proposta. Confirma per reservar la comanda TPV; no s’emetrà fins al cobrament signat.':'El SIF ha validat aquesta proposta. Confirma la transferència bancària i les dades fiscals abans d’emetre.')
         : 'El SIF ha validat la proposta però aquesta modalitat d’emissió no està activada en l’entorn.';
       if(!res.eligible_for_issue&&Array.isArray(res.blocking_flags)&&res.blocking_flags.length){
         availability.append(node('p','Flags encara desactivats a PAY: '+res.blocking_flags.join(' · '),'manual-note'));
@@ -821,7 +827,7 @@
       document.getElementById('manual-confirm-sif').checked=false;
       document.getElementById('manual-confirm-sif-text').textContent=mode==='BANK_DECLARED'
         ? 'Confirmo les dades i els imports, el destinatari del correu i que he comprovat que la transferència indicada està rebuda per l’import i data declarats.'
-        : 'Confirmo les dades fiscals, els imports i el destinatari del correu.';
+        : mode==='TPV_HISTORICAL'?'Confirmo la nova proposta fiscal i la seva assignació al cobrament històric acreditat. No es farà cap nou càrrec.':'Confirmo les dades fiscals, els imports i el destinatari del correu.';
       document.getElementById('manual-mail-confirmation').textContent='Enviar factura a: '
         +(primaryDestination.value==='CONTACT'?preview.contact.email:'gestio@prisma.cat')
         +' · Còpia interna: resguard.gestio@formacio.prisma.cat';
@@ -888,7 +894,7 @@
           : (economicStatus==='PARTIAL'
             ? 'Factura emesa abans de cobrar. El SIF indica un cobrament parcial; la resta s’ha d’assignar a aquesta mateixa F1.'
             : 'Factura independent pendent: el cobrament posterior s’haurà d’assignar a aquesta F1, sense tornar-la a emetre.'))
-        : res.receipt_mode==='TPV_INTENT'?'Factura emesa després d’un cobrament TPV verificat i confirmat al SIF.':'Factura emesa amb un cobrament bancari inicial registrat al SIF.';
+        : res.receipt_mode==='TPV_HISTORICAL'?'Factura emesa i assignada al cobrament TPV històric verificat. No s’ha efectuat cap nou càrrec.':res.receipt_mode==='TPV_INTENT'?'Factura emesa després d’un cobrament TPV verificat i confirmat al SIF.':'Factura emesa amb un cobrament bancari inicial registrat al SIF.';
     if(outstanding && /^\d{1,12}\.\d{2}$/.test(outstanding)) {
       document.getElementById('manual-economic-status').textContent+=
         ' Saldo pendent al SIF: '+outstanding+' € (consulta informativa).';

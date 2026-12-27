@@ -322,9 +322,10 @@ try {
                 $status=$native::issueStatus($sif,strtolower($command),$resolved['actor_id']);
                 if($status!==null&&$status['status']!=='TPV_SETTLED')return $status;
             }
-            if($mode==='TPV_INTENT'&&in_array($action,['PREVIEW','ISSUE'],true)){
+            if(in_array($mode,['TPV_INTENT','TPV_HISTORICAL'],true)&&in_array($action,['PREVIEW','ISSUE'],true)){
                 $keys=$action==='PREVIEW'?['action','command_id','draft']:['action','command_id','draft','expected_fingerprint','confirmed_fiscal_snapshot','bank_reviewed'];
                 if(array_keys($payload)!==$keys)throw SifException::validation('Invalid TPV confirmation shape');
+                if($mode==='TPV_HISTORICAL')return (new \Prisma\Sif\Service\ManualIndependentHistoricalTpvService())->prepareAuthorized($sif,$intra,ConnectionFactory::makeLegacyHistory($config),$config,$resolved,$payload);
                 return (new $native())->prepare($sif,$intra,$config,$resolved,$payload);
             }
             if($action==='ISSUE'&&$native::hasIssueIntent($sif,strtolower($command)))throw SifException::conflict('Original TPV command already reserved');

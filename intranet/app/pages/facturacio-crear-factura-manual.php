@@ -164,6 +164,7 @@ try {
               <option value="NONE">Factura sense registrar cap cobrament</option>
               <option value="BANK_DECLARED" selected>Registrar una transferència rebuda</option>
               <option value="TPV_INTENT">Cobrar amb TPV segur i emetre després de la confirmació</option>
+              <option value="TPV_HISTORICAL">Facturar un cobrament TPV històric autoritzat</option>
               <option value="SIF_EXISTING">Consultar un cobrament TPV existent</option>
             </select>
           </label>
@@ -181,6 +182,7 @@ try {
           <button type="button" class="manual-button manual-outline" id="manual-find-receipt">Comprovar si ja consta</button>
           <div id="manual-receipt-result" class="manual-receipt-result" role="status" aria-live="polite"></div>
         </div></div></div>
+        <label id="manual-historical-operation-field" hidden>Referència acreditada de l’operació <input name="historical_operation_reference" maxlength="80"></label>
         <details id="manual-reference-help"><summary>On trobo la referència?</summary><p class="manual-note">Consulta l’identificador del moviment al justificant bancari o al registre SIF. No utilitzis un número inventat.</p></details>
         <label id="manual-receipt-notes-field">Observacions del cobrament (opcional)
           <textarea name="receipt_notes" rows="3" maxlength="500" placeholder="Anotació interna del moviment"></textarea>
