@@ -266,11 +266,10 @@ final class ManualHistoricalReceiptFamily
         $lots=$q($db,"SELECT * FROM ".Links::fiscalSource($db)." WHERE UUID_PAYMENT IN
             (SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=?) OR ID_INSC_DESTI IN ($marks) OR ID_INSC_ORIGEN IN ($marks)
             ORDER BY UUID_MOVEMENT,ID_FACTURA_LINIA LIMIT 501",[$idpag,...$ids,...$ids]);
+        $history=ManualHistoricalConsumptionGraph::observe($db,$lots,$ids,$locked);
+        $lots=$history['lots'];$consumption=$history['graph'];
         foreach($lots as $lot){
             $u=$lot['UUID_MOVEMENT'];
-            if($q($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_SOURCE_MOVEMENT=? OR UUID_MOVEMENT=? LIMIT 1'.$suffix,[$u,$u],1)!==[]
-                ||$q($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1'.$suffix,[$u],1)!==[])
-                throw SifException::conflict('Original lot consumed or reversed');
             if($scope['kind']!=='CURS'&&$q($db,'SELECT UUID_MOVEMENT FROM shared_receipt_fund_ownership WHERE UUID_MOVEMENT=? AND UUID_PAYMENT=? LIMIT 1'.$suffix,[$u,$lot['UUID_PAYMENT']],1)===[])
                 throw SifException::conflict('Historical shared ownership not proven');
         }
@@ -317,7 +316,12 @@ final class ManualHistoricalReceiptFamily
             $expected=$allocations[$p]??[];usort($expected,static fn($a,$b)=>strcmp($a['UUID_FACTURA'],$b['UUID_FACTURA']));
             if($actual!==$expected)throw SifException::conflict('Original payment has foreign fiscal assignment');
         }
-        $family=self::reconcile($payments,$lots,$allocations,$paid,$lines,$invoices);
+        // Consumed receipts can only recover an already frozen fiscal pointer.
+        // Compare original receipt totals separately from current WEB balances.
+        $originalPaid=$consumption===null?$paid:ManualHistoricalConsumptionGraph::originalPaid($consumption,$paid);
+        $family=self::reconcile($payments,$lots,$allocations,$originalPaid,$lines,$invoices);
+        if($consumption!==null&&($family['unlinked']!==[]||$ackOnly))
+            throw SifException::conflict('Historical consumption requires existing fiscal pointers and separate callback owner');
         if(Money::cents($family['fiscal_total'])>Money::cents($scope['net']))throw SifException::conflict('Historical fiscal coverage exceeds purchase');
         foreach($webRows as $row){
             $ref=trim((string)$row['FACTURA_RELACIONADA']);
@@ -392,6 +396,7 @@ final class ManualHistoricalReceiptFamily
                     throw SifException::conflict('Processed TPV lacks its original fiscal allocation');
             }
         }
+        if($consumption!==null&&$handoff!==null)throw SifException::conflict('Historical consumption requires separate callback reconciliation');
         if(array_diff_key($contextual,$provenContext)!==[])throw SifException::conflict('Original contextual receipt lacks its native terminal');
         // Oldest unlinked receipt first; a later selection cannot consume a
         // pending fiscal/commercial slice belonging to an earlier receipt.
@@ -405,7 +410,7 @@ final class ManualHistoricalReceiptFamily
         $targetLots=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']===$uuid));
         return ['observation'=>$obs,'scope'=>$scope,'payment'=>$payments[$uuid],'payments'=>$payments,'lots'=>$targetLots,
             'all_lots'=>$lots,'family'=>$family,'allocations'=>$allocations,'lines'=>$lines,'invoices'=>$invoices,
-            'web_rows'=>$webRows,'intents'=>$intents,'retirements'=>$retirements,'tpv_handoff'=>$handoff];
+            'web_rows'=>$webRows,'consumption_graph'=>$consumption,'intents'=>$intents,'retirements'=>$retirements,'tpv_handoff'=>$handoff];
     }
 }
 
