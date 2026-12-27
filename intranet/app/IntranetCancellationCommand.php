@@ -104,6 +104,15 @@ final class IntranetCancellationCommand
         return $intent;
     }
 
+    /** The FAC044 display reference is the cancellation request, never a case grant. */
+    private static function tracking(string $request, array $intent): array
+    {
+        if (isset($intent['course_cancellation']) || isset($intent['final_ticket'])) return [];
+        return ['withdrawal_reference'=>$request,
+            'approval_enabled'=>getenv('INTRA_CANCELLATION_2008_PAID')==='1' && isset($intent['notices'],$intent['mail']),
+            'expects_case'=>in_array($intent['choice'],['REFUND_TOTAL','REFUND_PARTIAL','REVIEW'],true)];
+    }
+
     /** Only the normalized operator fields may leave the WEB journal. */
     private static function publicDraft(array $intent): array
     {
@@ -438,15 +447,18 @@ final class IntranetCancellationCommand
 
     /** Recover the read-only preview outcome after a lost response. An
      * existing DECISION_REQUIRED case is not economic approval. */
-    public static function recoveredPreparationPhase(array $status,array $job,array $row,array $intent,bool $linkUnblocked):string
+    public static function recoveredPreparationPhase(array $status,array $job,array $row,array $intent,bool $linkUnblocked,bool $individual=false):string
     {
         $case=$status['case']??[];
         if (($status['_http_status']??null)!==200 || ($status['ok']??null)!==true
             || ($job['phase']??null)!=='PREPARING' || ($case['request_id']??null)!==$job['request_id']
             || ($case['enrollment_id']??null)!==(int)$job['enrollment_id']
             || ($case['state']??null)!=='DECISION_REQUIRED' || !is_array($case['snapshot']??null)
-            || isset($case['decision']['mode']) || ($row['state']??null)!=='0')
-            throw new DomainException('CUR010 preparation outcome unverified');
+            || isset($case['decision']['mode'])
+            || !in_array($row['state']??null,$individual ? ['0','1'] : ['0'],true)
+            || ($individual && (isset($intent['course_cancellation']) || isset($intent['final_ticket'])
+                || ($case['snapshot']['enrollment_id']??null)!==(int)$job['enrollment_id'])))
+            throw new DomainException('Cancellation preparation outcome unverified');
         return $linkUnblocked && self::automatic($row,$case['snapshot'],$intent)?'READY':'REVIEW';
     }
 
@@ -572,7 +584,9 @@ final class IntranetCancellationCommand
                     && ($row['state']==='0' || ($job!==null && $row['state']==='X')),
                     'La matrícula no pertany al cens original del lot.');
             }
-            if ($job && $job['phase']==='COMPLETE' && $row['state']==='X') return ['ok'=>true,'phase'=>'COMPLETE'];
+            if ($job && $job['phase']==='COMPLETE' && $row['state']==='X') {
+                return ['ok'=>true,'phase'=>'COMPLETE'] + self::tracking($job['request_id'],$savedIntent);
+            }
             if ($action==='propose_rectification') self::ensure($batch===null && $job && $job['phase']==='REVIEW','Cal una revisió de baixa oberta.');
             $recovery=$job && in_array($job['phase'],['ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true);
             // Once the academic ACK is durable, recover notifications without
@@ -594,7 +608,8 @@ final class IntranetCancellationCommand
                             && $marker!==null && self::acknowledged($case,$job,$row+$marker,$intent,$actor),
                             'La baixa acadèmica acreditada no coincideix amb la traça WEB.');
                         $ticket=hash('sha256',$job['request_id'].$job['input_hash'].$job['source_hash'].'|COMMUNICATION');
-                        if ($action==='resume') return ['ok'=>true,'phase'=>'FINALIZING','ticket'=>$ticket];
+                        if ($action==='resume') return ['ok'=>true,'phase'=>'FINALIZING','ticket'=>$ticket]
+                            + self::tracking($job['request_id'],$intent);
                         self::ensure(array_keys($payload)===['ticket'] && is_string($payload['ticket']) && hash_equals($ticket,$payload['ticket']));
                         if ($case['state']!=='COMPLETED') {
                             if ($batchGuard!==null) $batchGuard();
@@ -607,7 +622,7 @@ final class IntranetCancellationCommand
                                 && ($reply['request_id']??null)===$job['request_id'] && ($reply['state']??null)==='COMPLETED');
                         }
                         self::phase($db,$job['request_id'],'COMPLETE');
-                        return ['ok'=>true,'phase'=>'COMPLETE'];
+                        return ['ok'=>true,'phase'=>'COMPLETE'] + self::tracking($job['request_id'],$intent);
                     }
                 }
             }
@@ -736,7 +751,16 @@ final class IntranetCancellationCommand
             }
             if ($action==='resume') {
                 self::ensure($paid===$intent['paid']);
-                if ($batch!==null && $phase==='PREPARING') {
+                // A lost preview response leaves WEB in PREPARING. Recover only a
+                // persisted SIF preview for the same actor, enrollment and request.
+                $individualPreview = $phase==='PREPARING' && $batch===null && $finalTicket===null
+                    && isset($intent['notices'],$intent['mail']);
+                if ($individualPreview && !isset($status)) {
+                    $status=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+                        ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
+                }
+                if (($batch!==null && $phase==='PREPARING')
+                    || ($individualPreview && ($status['case']['state']??null)==='DECISION_REQUIRED')) {
                     // Recover the existing preview, never re-execute an
                     // economic decision or turn an unknown response into READY.
                     $client=new SifInternalApiClient();
@@ -748,7 +772,7 @@ final class IntranetCancellationCommand
                     $unblocked=false;
                     if (self::automatic($row,$status['case']['snapshot']??[],$intent))
                         $unblocked=((new SifPaymentLinkAdminService($client))->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===false;
-                    $phase=self::recoveredPreparationPhase($status,$job,$row,$intent,$unblocked);
+                    $phase=self::recoveredPreparationPhase($status,$job,$row,$intent,$unblocked,$individualPreview);
                     if ($batchGuard!==null) $batchGuard();
                     self::phase($db,$request,$phase);
                 }
@@ -770,7 +794,7 @@ final class IntranetCancellationCommand
                         $response['review_stored']=true;
                     }
                 }
-                return $response;
+                return $response + self::tracking($request,$intent);
             }
             $client=new SifInternalApiClient();
             $links=new SifPaymentLinkAdminService($client);
@@ -852,7 +876,7 @@ final class IntranetCancellationCommand
                 }
                 self::phase($db,$request,$phase);
                 return ['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'draft'=>self::publicDraft($intent),'review'=>$review,'invoices'=>$snapshot['related_invoice_count']??null,
-                    'prior_invoice'=>$snapshot['invoice_before_payment_detected']??null];
+                    'prior_invoice'=>$snapshot['invoice_before_payment_detected']??null] + self::tracking($request,$intent);
             }
             self::ensure($action==='confirm' && array_keys($payload)===['ticket'] && $payload['ticket']===$ticket
                 && (($approved && ($phase==='APPROVED' || $recovery))
@@ -910,7 +934,7 @@ final class IntranetCancellationCommand
                 default=>throw new RuntimeException('Revisa la resposta de baixa',503)
             };
             self::phase($db,$request,$phase);
-            return ['ok'=>true,'phase'=>$phase];
+            return ['ok'=>true,'phase'=>$phase] + self::tracking($request,$intent);
         } finally {
             $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$lock]);
         }

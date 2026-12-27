@@ -56,3 +56,14 @@ assert.deepEqual(selectCases({attr:()=> '12'},'123',cases),[cases[0]]);
 assert.deepEqual(selectCases({attr:()=>undefined},'123',cases),[cases[1]]);
 assert.equal(selectCases({attr:()=> '12'},'',null),null);
 console.log('PASS cancellation refund scope');
+const refStart=view.indexOf('    function withdrawalCaseReference(');
+const refEnd=view.indexOf('    function renderRefunds()',refStart);
+assert(refStart>0 && refEnd>refStart);
+const reference=Function(view.slice(refStart,refEnd)+'return withdrawalCaseReference;')();
+const approved={ok:true,expects_case:true,withdrawal_reference:'CANCEL-'+'b'.repeat(32)};
+assert.equal(reference(approved),approved.withdrawal_reference);
+for(const invalid of [{ok:false},{expects_case:false},{expects_case:'true'},{withdrawal_reference:'unknown'},
+    {withdrawal_reference:42},{withdrawal_reference:approved.withdrawal_reference+'/another'}]){
+    assert.equal(reference({...approved,...invalid}),null);
+}
+console.log('PASS cancellation reference and no-case handling');

@@ -17,7 +17,7 @@
             && typeof reply.number==='string' && !!reply.number.trim()
             && (reply.total==null || fiscalCents(reply.total)!==null);
     }
-    function showReview(result, review) {
+    function showReview(result, review, approvalEnabled) {
         const labels = {
             OWNER:'Cal verificar el titular dels diners.',
             BALANCE:'Els fons atribuïts pel SIF no coincideixen amb el pagament de WEB o no s’han pogut verificar.',
@@ -28,7 +28,9 @@
             MULTIPLE:'Cal revisar cada factura original per separat.',
             CLASSIFY:'Cal validar si correspon emetre una rectificativa.',
             RECTIFIED:'Ja hi ha rectificatives. Cal comprovar quins imports cobreixen abans de generar-ne cap altra.',
-            APPROVAL:'Falta validar la decisió econòmica al SIF.'
+            APPROVAL:approvalEnabled === false
+                ? 'Aquesta preparació no té habilitada la tramitació econòmica. Es conserva l’esborrany sense reservar diners.'
+                : 'Cal que Gestió validi la decisió al SIF. Quan estigui aprovada, prem «Recupera la preparació» per comprovar-la i continuar.'
         };
         const list = document.createElement('ul');
         const add = text => {
@@ -113,6 +115,7 @@
             context = null;
             ticket = null;
             confirm.hidden = true;
+            resume.textContent = 'Recupera la preparació';
             result.textContent = 'Canvis sense desar. Torna a comprovar la baixa.';
         }
         root.addEventListener('input',invalidate);
@@ -300,12 +303,19 @@
                     FINALIZING:'Baixa acadèmica i accés confirmats. Continua només per completar el registre dels avisos; no es tornarà a gestionar cap import.',
                     MOODLE_REVIEW:'Baixa WEB registrada. Recupera la preparació per reintentar la retirada de Moodle.'
                 };
+                resume.textContent = reply.phase==='REVIEW' && reply.approval_enabled === true ? 'Recupera la preparació i comprova l’aprovació' : 'Recupera la preparació';
                 result.textContent = (messages[reply.phase] || 'Operació iniciada. Continua la mateixa baixa.')
                     + (reply.prior_invoice ? ' Hi ha factura prèvia al cobrament.' : '')
                     + (Number.isInteger(reply.invoices) ? ' Factures relacionades al SIF · '+reply.invoices : '');
+                if (typeof reply.withdrawal_reference === 'string' && /^CANCEL-[a-f0-9]{32}$/.test(reply.withdrawal_reference)) {
+                    const reference = document.createElement('p');
+                    reference.className = 'small mt-2 mb-1';
+                    reference.textContent = 'Referència de baixa · '+reply.withdrawal_reference;
+                    result.append(reference);
+                }
                 if (reply.phase==='REVIEW' && reply.review) {
-                    if (reply.review_stored === true) result.append(' Dades de l’última comprovació desada; torna a comprovar-les abans de tramitar la baixa.');
-                    showReview(result,reply.review);
+                    if (reply.review_stored === true) result.append(' Dades de l’última comprovació desada.');
+                    showReview(result,reply.review,reply.approval_enabled);
                     groupedProposal(reply.review);
                 }
                 else if (reply.phase==='REVIEW' && action==='resume') result.append(' Torna a comprovar la baixa per actualitzar les dades del SIF.');
