@@ -1110,3 +1110,11 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.info
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment) :is(.btn-outline-primary,.btn-outline-secondary,.btn-secondary,.btn-outline-success):hover:not(:disabled){background:#486aa9;color:white}
 #prisma-modal-academic-enrollment .info-payment .v3-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
 #prisma-modal-academic-enrollment .info-payment .v3-summary strong{font-variant-numeric:tabular-nums;color:#486aa9}
+/* Contextual invoice viewer: keep the common modal and corporate palette. */
+#prisma-modal-academic-enrollment .v12-invoice-list { list-style:none; padding:0; }
+#prisma-modal-academic-enrollment .v12-invoice-list li { padding:.65rem; border:1px solid #dce5f0; border-radius:.4rem; margin:.4rem 0; }
+#prisma-modal-academic-enrollment .v12-invoice-secondary { background:#f0f8ff; color:#486aa9; border-color:#486aa9; }
+#prisma-modal-academic-enrollment .v12-invoice-secondary:hover { color:#fff; background:#486aa9; }
+#prisma-modal-academic-enrollment .v12-invoice-preview { margin-top:1rem; border:1px solid #dce5f0; padding:.75rem; border-radius:.4rem; }
+#prisma-modal-academic-enrollment .v12-invoice-preview h4 { color:#486aa9; }
+#prisma-modal-academic-enrollment .v12-invoice-frame { display:block; width:100%; height:65vh; border:1px solid #dce5f0; }

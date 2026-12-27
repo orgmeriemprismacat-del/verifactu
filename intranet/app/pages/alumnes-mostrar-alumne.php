@@ -98,10 +98,23 @@ try {
 <?php endif; ?>
 <?php endif; ?>
 <?php require_once dirname(__DIR__, 2) . '/app/Uc007InvoiceEntryPageTag.php'; ?>
-<?php if (Uc007InvoiceEntryPageTag::pageReady()): ?>
+<?php
+    // Do not advertise a page or a PDF action that needs the separate
+    // Factures READ permission to a reader of Consulta alumne alone.
+    $invoicePageReady = Uc007InvoiceEntryPageTag::pageReady() && Uc007InvoiceEntryPageTag::queryReady();
+    $invoiceDocumentReady = Uc007InvoiceEntryPageTag::documentReady();
+    if ($invoicePageReady || $invoiceDocumentReady) {
+        try {
+            LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/factura/');
+        } catch (Throwable $error) {
+            $invoicePageReady = $invoiceDocumentReady = false;
+        }
+    }
+?>
+<?php if ($invoicePageReady): ?>
         <meta name="prisma-uc007-invoice-entry" content="1">
 <?php endif; ?>
-<?php if (Uc007InvoiceEntryPageTag::documentReady()): ?>
+<?php if ($invoiceDocumentReady): ?>
         <meta name="prisma-uc080-fiscal-pdf" content="1">
 <?php endif; ?>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
@@ -169,11 +182,11 @@ try {
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=20261227-v4-cases">
         <script src="/js/baixa-curs.js?v=2008-6-v12"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=20261227-v9-native"/>
-        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-info-tabs"/>
+        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-v12-invoice-viewer"/>
         <script src="/js/alumnes-canvi-curs.js?ver=9.7-v12"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261227-v12-native"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-v12-main-screen-baixa"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-v12-invoice-viewer"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261220-11"></script>
