@@ -1,3 +1,7 @@
+## 2026-12-27 · FAC-001 · cron físic i optimització
+
+**Acordada per Meriem:** substituir execució cron URL reescrita per PHP físic, optimitzar pendents, integrar main mode transitori cap flag. [DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01](./DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01.md). Preview real 1.519; primer lot manual 25 confirmats, 1.494 restants; manifest privat verificat per hash i recheck natiu. PHP WASM proves pures PASS, Apache/cron i rendiment nou NV.
+
 ## 2026-12-27 · FAC-044 · correcció SQL phpMyAdmin #1267/#1172
 
 **ACORDADA per Meriem:** integrar la correcció del preparador DEV amb main sense flags ni simulacions. Schema de metadades explícit, col·lació de sessió i comparacions de text, resolució escalar exacta amb cardinalitat i locks sense SELECT INTO ni LIMIT 1. [Decisió i evidència](./DEC-INTRA-FAC044-QA-OPERATIVA-2026-12-27-01.md#seguiment-errors-reals-phpmyadmin-12671172). Prova estàtica PASS; reexecució física DEV NV; cap canvi funcional de runtime.
