@@ -3009,7 +3009,7 @@
         certificateModal().find('#prisma-certificate-status')
             .text(message || '').toggleClass('text-danger', !!error);
     }
-    function certificateFormat(type) {
+    function certificateFormat(type, successMessage) {
         if (!certificate || certificateDownloadInFlight) return;
         if (!['DIGITAL', 'PAPER', 'SOBRE', 'INSCRIT'].includes(type)) return;
         if (certificate.kind === 'INSCRIT' && type !== 'INSCRIT') return;
@@ -3020,8 +3020,8 @@
         delete certificate.projectionContext;
         syncCertificateDownload();
         certificateModal().find('.boto-certificat')
-            .toggleClass('marcat', false)
-            .filter('[data-tipus="' + type + '"]').addClass('marcat');
+            .removeClass('marcat').attr('aria-pressed','false')
+            .filter('[data-tipus="' + type + '"]').addClass('marcat').attr('aria-pressed','true');
         certificatePreviewVersion += 1;
         var current = certificatePreviewVersion;
         if (certificatePreviewRequest && certificatePreviewRequest.readyState !== 4) {
@@ -3054,7 +3054,7 @@
             certificate.projectionContext=projectionContext;
             certificate.ready = true;
             syncCertificateDownload();
-            certificateStatus('', false);
+            certificateStatus(successMessage || '', false);
         }).fail(function (xhr, state) {
             if (current !== certificatePreviewVersion || state === 'abort') return;
             certificateStatus(errorMessage(xhr, 'No s’ha pogut previsualitzar aquest certificat.'), true);
@@ -3063,7 +3063,7 @@
     function syncCertificateDownload() {
         var enabled=!!certificate && certificate.ready && canEdit && !certificateDownloadInFlight;
         certificateModal().find('.download-certificat').toggle(canEdit)
-            .toggleClass('disabled',!enabled).attr('aria-disabled',enabled?'false':'true');
+            .toggleClass('disabled',!enabled).prop('disabled',!enabled).attr('aria-disabled',enabled?'false':'true');
         certificateModal().find('.boto-certificat').prop('disabled',certificateDownloadInFlight);
     }
     function openCertificate(id, kind) {
@@ -3079,15 +3079,18 @@
         }
         certificateInstanceVersion += 1;
         certificate = {id: id, type: '', kind: kind, dni:currentDni, navigation:navigationVersion, ready:false};
-        $modal.find('.modal-title').attr('id','modalConsultaCertificatTitle').text('Consulta certificat');
+        $modal.find('.modal-title').attr('id','modalConsultaCertificatTitle').text(kind === 'INSCRIT' ? 'Certificat d’inscripció' : 'Consulta certificat');
+        $modal.find('.close').attr('aria-label','Tanca');
+        // The legacy footer is an anchor; a native button supports keyboard and disabled state.
+        $modal.find('.modal-footer').empty().append($('<button type="button" class="btn download-certificat">Descarrega PDF</button>'));
         var options = kind === 'INSCRIT'
             ? [['INSCRIT', 'Cursant el curs']]
             : [['DIGITAL', 'Digital'], ['PAPER', 'Paper'], ['SOBRE', 'Sobre']];
         var $content = $('<div id="prisma-certificate-workspace" class="w-100"></div>');
-        var $header = $('<div class="d-flex flex-wrap justify-content-center gap-2 my-3"></div>');
+        var $header = $('<div class="prisma-certificate-formats d-flex flex-wrap justify-content-center gap-2" role="group" aria-label="Format del certificat"></div>');
         $.each(options, function (_, entry) {
             var $btn = $('<button type="button" class="boto-certificat"></button>');
-            $btn.attr('data-tipus', entry[0]).text(entry[1]);
+            $btn.attr({'data-tipus':entry[0],'aria-pressed':'false'}).text(entry[1]);
             $header.append($btn);
         });
         $content.append($header);
@@ -3113,7 +3116,6 @@
         var type = context.type;
         if (!type) return;
         certificateDownloadInFlight = true;
-        var $link = certificateModal().find('.download-certificat');
         syncCertificateDownload();
         function updateCurrentCertificateStatus(message, error) {
             // Never show A's download status in B's certificate modal.
@@ -3139,10 +3141,16 @@
         }).then(function (response) {
             if (!response.ok || !String(response.headers.get('Content-Type') || '')
                 .toLowerCase().startsWith('application/pdf')) {
-                throw new Error(response.status === 403
-                    ? 'No tens permisos o el certificat no està disponible.'
-                    : response.status === 409 ? 'Les dades del certificat han canviat.'
-                    : 'No s’ha pogut generar o registrar la descàrrega del certificat.');
+                // The server can distinguish a full journal from stale academic data.
+                // Show its bounded message as text; never inject response HTML.
+                return response.json().catch(function () { return null; }).then(function (body) {
+                    var fallback = response.status === 403
+                        ? 'No tens permisos o el certificat no està disponible.'
+                        : response.status === 409 ? 'Les dades del certificat han canviat.'
+                        : 'No s’ha pogut generar o registrar la descàrrega del certificat.';
+                    throw new Error(body && typeof body.message === 'string' && body.message.length <= 250
+                        ? body.message : fallback);
+                });
             }
             return response.blob();
         }).then(function (blob) {
@@ -3175,7 +3183,7 @@
             syncCertificateDownload();
             if (certificate===context && context.refreshJournal && context.dni===currentDni && context.navigation===navigationVersion) {
                 context.refreshJournal=false;
-                certificateFormat(type);
+                certificateFormat(type, 'S’ha iniciat la descàrrega del PDF.');
             }
         });
     }

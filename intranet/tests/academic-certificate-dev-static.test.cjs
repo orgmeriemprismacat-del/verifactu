@@ -109,7 +109,13 @@ check(js.includes("url: '/ajax/alumnes/certificat.php?action=preview'") &&
 check(js.includes("id_insc: String(id), tipus: type, dni:context.dni"), 'only validated enrollment/type/DNI inputs');
 check(js.includes("URL.createObjectURL(blob)") && js.includes("URL.revokeObjectURL(url)"), 'memory only browser download');
 check(js.includes("modalConsultaCertificat") && !js.includes("mostrarCertificat.php"), 'original modal, not old GET writer');
-check(page.includes('ver=qa-20261220-11'), 'cache-busted JS');
+check(page.includes('alumnes-mostrar-alumne.js?ver=qa-20261227-certificates') && page.includes('alumnes-mostrar-alumne.css?ver=qa-20261227-certificates'), 'cache-busted certificate JS and CSS');
 check(!controller.includes('SIF_INTERNAL') && !service.includes('SIF_INTERNAL'), 'academic only, no fiscal writes');
 new Function(js);
+check(service.includes('self::GIFT_GUARD') && (service.match(/self::GIFT_GUARD/g)||[]).length===2, 'Original REGAL predicate enforced for read and final journal CAS');
+check(service.includes('g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA') && oldGenerator.includes('g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA'), 'Actual REGAL entitlement, not an inferred inscription');
+check(service.includes('self::documentDigest($html, $type)') && service.includes('$expected,$documentDigest') && service.includes('self::assertPreviewContext($id, $type, $expected, $revision, $context, self::documentDigest'), 'Digest of original document content required before rendering');
+check(service.includes("$documents->length !== 1") && service.includes("$recipient->length !== 1"), 'Empty/ambiguous original render rejected');
+check(js.includes('aria-pressed') && js.includes('.prop(\'disabled\',!enabled)') && js.includes('button type="button" class="btn download-certificat"'), 'Native accessible format and download controls');
+check(css.includes('#modalConsultaCertificat .prisma-certificate-formats') && css.includes('background:#f0f8ff') && css.includes('background:#486aa9'), 'Scoped certificate visual palette');
 console.log('ACADEMIC CERTIFICATE STATIC: ' + passed + ' PASS / 0 FAIL (no HTTP/DB/actual PDF)');

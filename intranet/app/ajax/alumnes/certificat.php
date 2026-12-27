@@ -70,8 +70,9 @@ try {
     // Render fully before changing the academic record. No path is ever
     // returned to the browser and no legacy GET unlink/temporary file exists.
     $expected = IntranetAcademicCertificateService::assertEligible($id, $type, $dni);
-    IntranetAcademicCertificateService::assertPreviewContext($id,$type,$expected,$data['projection_revision'],$data['projection_context']);
-    $bytes = IntranetAcademicCertificateService::pdf($intranet, $id, $type, $dni, $expected);
+    // pdf() verifies the reviewed context against the actual original print template.
+    $bytes = IntranetAcademicCertificateService::pdf($intranet, $id, $type, $dni, $expected,
+        $data['projection_revision'], $data['projection_context']);
     IntranetAcademicCertificateService::recordDownload($id, $type, $dni, $expected);
     header('Content-Type: application/pdf');
     header('Content-Disposition: attachment; filename="' .
