@@ -30,6 +30,8 @@ final class InvoicePaymentLinkScope
         $multiline=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($sif,$invoice);
         if($multiline!==null){
             if($original!==null)throw SifException::conflict('UC004 mixed receipts require independent reconciliation');
+            $shared=SharedInvoicePaymentLinkScope::discover($sif,$invoice);
+            if($shared!==null)return SharedInvoicePaymentLinkScope::readLocked($sif,$web,$invoice,$shared);
             return Uc004MultilineInvoiceLinkScope::readLocked($sif,$web,$invoice,$multiline);
         }
         $gift=GiftInvoiceLinkScope::discover($sif,$invoice);

@@ -553,8 +553,14 @@ function bindEntityWorkflow(c) {
         if(confirm){if(!review)return;body.set('preview_hash',review.preview_hash);}
         const result=await send(c.uc004_entity_account===true?(confirm?'multiline_entity_confirm_receipt':'multiline_entity_preview_receipt'):(confirm?'entity_confirm_receipt':'entity_preview_receipt'),body,confirm);
         if(!confirm&&result&&/^[a-f0-9]{64}$/.test(result.preview_hash)&&Number.isSafeInteger(result.cents)&&Number.isSafeInteger(result.remaining)){
+            let scope='';
+            if(c.uc004_entity_account===true){
+                if(!Array.isArray(result.cases)||!result.cases.some(x=>x.case_id===c.case_id)||
+                    result.cases.some(x=>!Number.isSafeInteger(x.cents)||!Number.isSafeInteger(x.remaining)||typeof x.reference!=='string'))return;
+                scope=' · Expedients: '+result.cases.map(x=>x.reference+' ('+x.target+', '+eur(x.cents)+', pendent '+eur(x.remaining)+')').join('; ');
+            }
             review=result;$('entityRegister').disabled=false;
-            $('entityMessage').textContent='Beneficiari: '+result.beneficiary+' · '+eur(result.cents)+' · '+result.date+' · '+result.reference+' · Romanent: '+eur(result.remaining);
+            $('entityMessage').textContent='Beneficiari: '+result.beneficiary+' · '+eur(result.cents)+' · '+result.date+' · '+result.reference+' · Romanent: '+eur(result.remaining)+scope;
         }
     };
     $('entityReview').onclick=()=>{review=null;$('entityRegister').disabled=true;submit(false);};

@@ -138,10 +138,6 @@ final class SharedInstallmentCommercialCoverageRepository
         $binding=self::recipientBinding($db,$uuidOperation,$lock);
         $original=self::billingIdentity(['nif'=>$payers[0]['NIF_CIF'],'name'=>$payers[0]['NOM_RAO']]);
         $identity=$binding??$original;
-        $scope = (new SharedReceiptCommercialParticipantPolicy())->resolve(
-            $fiscal, $sourceId, $payers[0], $rows, $idpag,$binding['recipient_key']??null
-        );
-        $recipientKey = $scope['recipient_key'];
         $linksStmt = $db->prepare(
             'SELECT l.UUID_LINE, l.LINKED_AMOUNT, l.FACTURA_LINE_ID,
                     fl.UUID_FACTURA, fl.TOTAL AS FISCAL_GROSS,
@@ -175,12 +171,19 @@ final class SharedInstallmentCommercialCoverageRepository
                 $snap=json_decode((string)($product['SNAPSHOT_JSON']??''),true);
                 $member=$a['targets']['M:'.($snap['source_id']??'')]??null;
                 if(!$member||$lineId!==$a['course_line_id']||$net!==$member['total']
-                    ||$net!==$this->cents($product['NET_AMOUNT'])||isset($covered[$uuid]))
+                    ||isset($covered[$uuid]))
                     throw SifException::conflict('UC004 installment commercial member coverage differs');
-                $covered[$uuid]=$net;
-                // The commercial discount was accepted before the fiscal
-                // grouping; consume this product's entire coverage once.
-                $discounts[$uuid]=$this->cents($product['DISCOUNT_AMOUNT']);
+                $id=(int)$snap['source_id'];
+                $effective=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::effective($a,$id,$this->cents($product['NET_AMOUNT']),$net);
+                $covered[$uuid]=$effective;
+                // Fully materialised price: internal planning only. Do not
+                // present a rectification as a new sale or a new discount.
+                $discounts[$uuid]=$this->cents($product['GROSS_AMOUNT'])-$effective;
+                foreach($rows as &$effectiveRow)if($effectiveRow['UUID_LINE']===$uuid){
+                    $effectiveRow['NET_AMOUNT']=$this->money($effective);
+                    $effectiveRow['DISCOUNT_AMOUNT']=$this->money($discounts[$uuid]);
+                }
+                unset($effectiveRow);
                 $linkedFiscalIdsByInvoice[$invoice][$lineId]=true;
                 continue;
             }
@@ -238,6 +241,11 @@ final class SharedInstallmentCommercialCoverageRepository
                 throw SifException::conflict('Prior shared fiscal discounts cannot be attributed by immutable rows');
             }
         }
+
+        $scope = (new SharedReceiptCommercialParticipantPolicy())->resolve(
+            $fiscal, $sourceId, $payers[0], $rows, $idpag,$binding['recipient_key']??null
+        );
+        $recipientKey = $scope['recipient_key'];
 
         $commercial = [];
         $totalNet = 0;

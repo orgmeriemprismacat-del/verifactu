@@ -122,7 +122,7 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
         $sum=0;$plan=[];$last=0;$idpags=[];$lineIds=[];$paid=0;$shared=SharedInvoicePaymentLinkScope::isShared($scope);
         if($shared&&(!is_int($scope['shared_idpag']??null)||$scope['shared_idpag']<1||count($members)<2||!is_int($scope['issue_order']??null)||$scope['issue_order']<1||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',(string)($scope['uuid_operation']??''))||!preg_match('/^NIF:[A-Z0-9]{1,30}$/D',(string)($scope['recipient_key']??''))))throw SifException::conflict('Invalid shared frozen invoice scope');
         foreach($members as $m){$id=$m['id_insc']??null;$idpag=$m['idpag']??null;$pending=$m['pending_cents']??null;
-            if(!is_int($id)||$id<=$last||!is_int($idpag)||$idpag<1||(!$shared&&isset($idpags[$idpag]))||($shared&&$idpag!==$scope['shared_idpag'])||!is_int($pending)||$pending<0||$pending>$total-$sum||!is_int($m['line_id']??null)||$m['line_id']<1||($shared&&isset($lineIds[$m['line_id']])))throw SifException::conflict('Invalid frozen invoice member');
+            if(!is_int($id)||$id<=$last||!is_int($idpag)||$idpag<1||(!$shared&&isset($idpags[$idpag]))||($shared&&$idpag!==$scope['shared_idpag'])||!is_int($pending)||$pending<0||$pending>$total-$sum||!is_int($m['line_id']??null)||$m['line_id']<1||($shared&&($scope['shared_native']??false)!==true&&isset($lineIds[$m['line_id']])))throw SifException::conflict('Invalid frozen invoice member');
             if($shared){
                 $before=$m['shared_paid_before_cents']??0;
                 if(!is_int($before)||$before<0||$before>999999999999-$total-$paid||($pending===0&&$before===0))
@@ -134,7 +134,7 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
         }
         if($shared){
             $prior=$scope['shared_prior_receipts']??[];
-            if(!is_array($prior)||!array_is_list($prior)||count($prior)>200||($paid>0)!==($prior!==[]))
+            if(!is_array($prior)||!array_is_list($prior)||count($prior)>200||(($scope['shared_native']??false)===true?($paid>0&&$prior===[]):(($paid>0)!==($prior!==[]))))
                 throw SifException::conflict('Missing shared original receipt identities');
             $lastReceipt='';foreach($prior as $uuid){
                 if(!is_string($uuid)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)||strcmp($uuid,$lastReceipt)<=0)
@@ -143,6 +143,7 @@ final class RedsysInvoiceCollectionHandler implements RedsysIntentHandler
             }
         }
         if($sum!==$total)throw SifException::conflict('Invoice amount not conserved');
+        if(($scope['shared_native']??false)===true&&!isset($scope['shared_invoices'],$scope['shared_lines']))throw SifException::conflict('Native shared scope requires complete fiscal graph');
         if(array_key_exists('shared_invoices',$scope)||array_key_exists('shared_lines',$scope)){
             if(!$shared)throw SifException::conflict('Foreign shared coverage graph');
             return SharedInvoicePaymentLinkScope::multiPlan($scope);

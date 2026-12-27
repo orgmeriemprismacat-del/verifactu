@@ -95,7 +95,7 @@ final class SharedCommercialInvoiceCoverageRepository
         $seenLinks = [];
         $seenFiscalLineIds = [];
         $inscriptionByCommercialLine = [];
-        $coveredTotal = 0;$multiline=[];
+        $coveredTotal = 0;$multiline=[];$effectivePrices=[];
         foreach ($linkRows as $link) {
             $uuidLine = strtolower((string) $link['UUID_LINE']);
             $invoiceUuid = strtolower((string) ($link['UUID_FACTURA'] ?? ''));
@@ -110,10 +110,14 @@ final class SharedCommercialInvoiceCoverageRepository
                 $idInsc=(int)($frozen['source_id']??0);
                 $member=$account['targets']['M:'.$idInsc]??null;
                 if(($frozen['source_type']??null)!=='INSCRIPCIO'||!$member||$lineId!==$account['course_line_id']
-                    ||$amount!==$member['total']||$account['state']['balances']['M:'.$idInsc]['total']!==$amount)
+                    ||$amount!==$member['total']||!isset($caps[$uuidLine]))
                     throw SifException::conflict('UC004 commercial link has no exact frozen member price');
                 // A shared physical fiscal line is not a shared commercial member.
                 $sourceType='INSCRIPCIO';$lineKey=$lineId.':'.$idInsc;
+                if($caps[$uuidLine]['linked']!==0)throw SifException::conflict('UC004 commercial member already linked');
+                $effective=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::effective($account,$idInsc,$caps[$uuidLine]['cap'],$amount);
+                $contract-=$caps[$uuidLine]['cap']-$effective;
+                $caps[$uuidLine]['cap']=$effective;$amount=$effective;$effectivePrices[$uuidLine]=$this->money($effective);
             }
 
             if (!isset($caps[$uuidLine]) || $lineId <= 0 || isset($seenLinks[$key])
@@ -164,9 +168,9 @@ final class SharedCommercialInvoiceCoverageRepository
             $issueOrder = (int) ($fiscal['ISSUE_ORDER'] ?? 0);
             $nif = strtoupper(preg_replace('/[\s.\-]/u', '', (string) ($fiscal['BILLING_NIF_CIF'] ?? '')));
             if (!is_array($fiscal)
-                || (string) ($fiscal['ESTAT_FACTURA'] ?? '') !== 'ISSUED'
+                || !in_array($fiscal['ESTAT_FACTURA']??null,isset($multiline[$uuid])?['ISSUED','RECTIFIED']:['ISSUED'],true)
                 || (string) ($fiscal['TIPUS_FACTURA'] ?? '') !== 'F1'
-                || (int) ($fiscal['HAS_RECTIFICATION'] ?? 1) !== 0
+                || (!isset($multiline[$uuid])&&(int) ($fiscal['HAS_RECTIFICATION'] ?? 1) !== 0)
                 || $issueOrder < 1 || isset($orders[$issueOrder]) || $nif === ''
                 || (!isset($multiline[$uuid])&&$this->cents($fiscal['TOTAL']) !== $netCents)) {
                 throw SifException::conflict('Shared fiscal invoice has unverified status, recipient or net coverage');
@@ -180,10 +184,14 @@ final class SharedCommercialInvoiceCoverageRepository
 
             if(isset($multiline[$uuid])){
                 $a=$multiline[$uuid];$allocated=0;$memberTotal=0;
+                if(!preg_match('/^IDPAG:([1-9][0-9]*)(?:\|PACK:[1-9][0-9]*)?$/D',$operation['SOURCE_ID'],$m))
+                    throw SifException::conflict('UC004 commercial operation source changed');
+                \Prisma\Sif\Service\Uc004MultilineCommercialBinding::assertLinked($db,$a,$uuidOperation,
+                    $operation['SOURCE_TYPE']==='PACK_PAYMENT'?'PACK':'GRUP',(int)$m[1]);
                 foreach($a['targets'] as $target=>$member)if($member['kind']==='MEMBER'){
                     if(!isset($seenFiscalLineIds[$a['course_line_id'].':'.$member['id_insc']]))
                         throw SifException::conflict('UC004 commercial materialization incomplete');
-                    $memberTotal+=$member['total'];$allocated+=$a['state']['paid'][$target];
+                    $memberTotal+=$a['state']['balances'][$target]['total'];$allocated+=$a['state']['paid'][$target];
                 }
                 if($memberTotal!==$netCents||$allocated>$netCents)throw SifException::conflict('UC004 commercial member total changed');
                 $paidTotal+=$allocated;
@@ -232,7 +240,7 @@ final class SharedCommercialInvoiceCoverageRepository
             'paid_before' => $this->money($paidTotal),
             'recipient_key' => $recipient,
             'issued_coverage' => $coverage,
-        ];
+        ]+($effectivePrices===[]?[]:['native_effective_prices'=>$effectivePrices]);
     }
 
     private function cents(mixed $value): int

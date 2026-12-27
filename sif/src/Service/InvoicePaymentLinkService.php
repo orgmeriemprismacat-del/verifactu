@@ -192,7 +192,7 @@ final class InvoicePaymentLinkService
         $case=UsocEntityInvoiceLinkScope::discover($db,$invoice);
         $shared=$case===null?SharedInvoicePaymentLinkScope::discover($db,$invoice):null;
         $multiline=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice);
-        $members=$multiline!==null?array_fill_keys(Uc004MultilinePaymentOwner::memberIds($multiline),[]):($case!==null?[(int)$case['ID_INSC']=>[]]:($shared!==null?array_fill_keys($shared['ids'],[]):GroupedUc004Coverage::readAll($db,$invoice,false,false,true)));
+        $members=$shared!==null?array_fill_keys($shared['ids'],[]):($multiline!==null?array_fill_keys(Uc004MultilinePaymentOwner::memberIds($multiline),[]):($case!==null?[(int)$case['ID_INSC']=>[]]:GroupedUc004Coverage::readAll($db,$invoice,false,false,true)));
         // The monetary root stays stable. readLocked verifies the effective document after locks.
         return TransitionalProjectionIngress::runOrdinaryScope($db,$web,array_keys($members),function(callable $checkpoint)use($db,$web,$invoice,$members,$run,$case,$shared):array{
             if(!InvoicePaymentLinkRuntime::enabled()||!$db->beginTransaction())throw SifException::unavailable('Invoice custody unavailable');
@@ -230,7 +230,7 @@ final class InvoicePaymentLinkService
         }
         if(($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND)$canonical+=['kind'=>$scope['kind'],'case_uuid'=>$scope['case_uuid'],'student_invoice'=>$scope['student_invoice']];
         if(SharedInvoicePaymentLinkScope::isShared($scope)){
-            $canonical+=array_intersect_key($scope,array_flip(['kind','uuid_operation','shared_idpag','recipient_key','issue_order','shared_prior_receipts','shared_invoices','shared_lines']));
+            $canonical+=array_intersect_key($scope,array_flip(['kind','uuid_operation','shared_idpag','recipient_key','issue_order','shared_prior_receipts','shared_invoices','shared_lines','shared_native']));
             foreach($scope['members'] as $i=>$m)if(isset($m['shared_paid_before_cents']))$canonical['members'][$i]['shared_paid_before_cents']=$m['shared_paid_before_cents'];
         }
         return $canonical;

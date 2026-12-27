@@ -81,7 +81,13 @@ final class SharedInvoicePaymentLinkScope
         try{$observed=(new ManualLinkedSettlementReader())->readLockedShared($web,$db,$ids[0],['mode'=>'NONE'],$ids);}
         catch(\DomainException $e){throw SifException::conflict('Shared WEB scope requires reconciliation');}
         $scope=$observed['scope'];
-        if($scope['kind']!==$identity['kind']||$scope['idpag']!==$idpag||$observed['related_invoice_ids']!==$global['invoices'])
+        $corrections=[];
+        foreach($global['invoices'] as $root)if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$root)!==null){
+            $a=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$root);
+            foreach($a['events'] as $event)if($event['kind']==='CORRECTION')$corrections[$event['uuid']]=true;
+        }
+        $related=array_values(array_filter($observed['related_invoice_ids'],static fn($id)=>!isset($corrections[$id])));
+        if($scope['kind']!==$identity['kind']||$scope['idpag']!==$idpag||$related!==$global['invoices'])
             throw SifException::conflict('Shared WEB scope requires reconciliation');
         $f=(new SharedInstallmentCommercialCoverageRepository())->lockForNewInvoice($db,$op,$idpag);
         $fiscal=$f['fiscal'];$issued=$fiscal['issued_coverage'];
@@ -95,7 +101,8 @@ final class SharedInvoicePaymentLinkScope
         foreach($issued as $entry){
             $uuid=$entry['uuid_factura'];$covered+=ManualLinkedSettlementPolicy::cents($entry['covered_amount']);
             $head=InvoicePaymentLinkService::one($db,'SELECT EMESA_ABANS_COBRAMENT,TOTAL FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
-            if(!$head||$head['TOTAL']!==$entry['covered_amount']
+            $native=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)!==null;
+            if(!$head||(!$native&&$head['TOTAL']!==$entry['covered_amount'])
                 ||((!$multi||$entry['covered_amount']!==$entry['allocated_before'])&&(int)$head['EMESA_ABANS_COBRAMENT']!==1))
                 throw SifException::conflict('Shared unpaid invoice is not before-payment coverage');
             $targets[]=['uuid_factura'=>$uuid,'amount'=>$entry['covered_amount']];$paidByInvoice[$uuid]=$entry['allocated_before'];
@@ -142,7 +149,9 @@ final class SharedInvoicePaymentLinkScope
         if(array_keys($rows)!==$ids)throw SifException::conflict('Shared fiscal members differ');
         unset($identity['ids']);
         if($previous['ids']!==[])$identity['shared_prior_receipts']=$previous['ids'];
-        if($multi){$identity['shared_invoices']=$issued;$identity['shared_lines']=$coverage['rows'];}
+        $allNative=true;foreach($issuedIds as $uuid)if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)===null)$allNative=false;
+        if($allNative)$identity['shared_native']=true;
+        if($multi||$allNative){$identity['shared_invoices']=$issued;$identity['shared_lines']=$coverage['rows'];}
         return InvoicePaymentLinkScope::summarize($invoice,array_values($rows))+$identity+['recipient_key'=>$f['recipient_key'],'issue_order'=>$issued[0]['issue_order']];
     }
 
@@ -157,9 +166,26 @@ final class SharedInvoicePaymentLinkScope
             WHERE p.IDPAG=? OR EXISTS(SELECT 1 FROM payment_allocation a WHERE a.UUID_PAYMENT=p.UUID_PAYMENT AND a.UUID_FACTURA IN ($invoiceMarks))
             ORDER BY p.UUID_PAYMENT LIMIT 201 FOR UPDATE",array_merge([$idpag],$invoices));
         if(count($receipts)>200)throw SifException::conflict('Shared receipt family exceeds supported scope');
-        $payments=[];$sum=0;$orders=[];$allocatedInvoices=[];
+        $payments=[];$sum=0;$orders=[];$allocatedInvoices=[];$returns=[];
         foreach($receipts as $p){
             $uuid=$p['UUID_PAYMENT'];
+            if($p['TIPUS_MOVIMENT']==='REFUND'&&$p['ESTAT']==='CONFIRMED'){
+                $alloc=InvoicePaymentLinkService::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
+                $returned=0;$seen=[];
+                foreach($alloc as $a){
+                    $f=$a['UUID_FACTURA'];$amount=ManualLinkedSettlementPolicy::cents($a['IMPORT_ASSIGNAT']);
+                    if(!in_array($f,$invoices,true)||isset($seen[$f])||\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$f)===null)
+                        throw SifException::conflict('Shared return requires native original attribution');
+                    $account=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$f);$event=null;
+                    foreach($account['events'] as $candidate)if($candidate['uuid']===$uuid)$event=$candidate;
+                    if(($event['kind']??null)!=='REFUND'||$event['amount']!==$amount)
+                        throw SifException::conflict('Shared return journal differs from receipt');
+                    $seen[$f]=true;$returned+=$amount;
+                }
+                if($returned<=0||$returned!==ManualLinkedSettlementPolicy::cents($p['IMPORT']))
+                    throw SifException::conflict('Shared return receipt not fully allocated');
+                $returns[$uuid]=true;$sum-=$returned;continue;
+            }
             if((int)$p['IDPAG']!==$idpag||$p['ESTAT']!=='CONFIRMED'||$p['TIPUS_MOVIMENT']!=='CHARGE'
                 ||!in_array($p['METODE'],['REDSYS','TRANSFERENCIA'],true))throw SifException::conflict('Shared receipt requires original owner reconciliation');
             $alloc=InvoicePaymentLinkService::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
@@ -184,6 +210,7 @@ final class SharedInvoicePaymentLinkScope
             LIMIT 2001 FOR UPDATE",array_merge([$op],$ids,$ids));
         if(count($lots)>2000)throw SifException::conflict('Shared fund scope exceeds supported size');
         foreach($lots as $lot){
+            if($lot['MOVEMENT_TYPE']==='REFUND_EXIT'&&isset($returns[$lot['UUID_PAYMENT']]))continue;
             if(!isset($payments[$lot['UUID_PAYMENT']])||$lot['UUID_OPERATION']!==$op||!in_array($lot['UUID_FACTURA'],$invoices,true)
                 ||!in_array((int)$lot['ID_INSC_DESTI'],$ids,true)||$lot['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'
                 ||$lot['ID_INSC_ORIGEN']!==null||$lot['UUID_CREDIT']!==null||$lot['REVERSES_UUID_MOVEMENT']!==null||$lot['SOURCE_TYPE']!==$identity['kind']
@@ -245,7 +272,8 @@ final class SharedInvoicePaymentLinkScope
     public static function multiPlan(array $scope):array
     {
         $invoices=$scope['shared_invoices']??null;$lines=$scope['shared_lines']??null;
-        if(!is_array($invoices)||!array_is_list($invoices)||count($invoices)<2||count($invoices)>50
+        $native=($scope['shared_native']??false)===true;
+        if(!is_array($invoices)||!array_is_list($invoices)||count($invoices)<($native?1:2)||count($invoices)>50
             ||!is_array($lines)||!array_is_list($lines)||count($lines)<2||count($lines)>100)
             throw SifException::conflict('Invalid multi-document shared coverage');
         $byInvoice=[];$order=0;$paid=$total=0;
@@ -262,18 +290,26 @@ final class SharedInvoicePaymentLinkScope
         if(!isset($byInvoice[$scope['uuid_factura']])||($invoices[0]['issue_order']??null)!==$scope['issue_order'])
             throw SifException::conflict('Invalid primary shared fiscal document');
         $members=[];foreach($scope['members'] as $m)$members[$m['id_insc']]=['net'=>0,'paid'=>0,'line_id'=>PHP_INT_MAX];
-        $lineIds=[];$plan=[];
+        $lineIds=[];$plan=[];$physical=[];
         foreach($lines as $l){
             $uuid=$l['uuid_factura']??null;$id=$l['id_insc']??null;$line=$l['invoice_line_id']??null;
             $net=ManualLinkedSettlementPolicy::cents($l['total']??null);$before=ManualLinkedSettlementPolicy::cents($l['paid_before']??null);
-            if(!is_string($uuid)||!isset($byInvoice[$uuid])||!is_int($id)||!isset($members[$id])||!is_int($line)||$line<=0||isset($lineIds[$line])
-                ||$net<=0||$before>$net||($l['line_total']??null)!==$l['total'])
+            if(!is_string($uuid)||!isset($byInvoice[$uuid])||!is_int($id)||!isset($members[$id])||!is_int($line)||$line<=0||isset($lineIds[$native?$line.':'.$id:$line])
+                ||$net<=0||$before>$net||(!$native&&($l['line_total']??null)!==$l['total']))
                 throw SifException::conflict('Invalid frozen shared fiscal line');
-            $lineIds[$line]=true;$members[$id]['net']+=$net;$members[$id]['paid']+=$before;
+            $lineIds[$native?$line.':'.$id:$line]=true;
+            if($native){
+                $lineTotal=ManualLinkedSettlementPolicy::cents($l['line_total']??null);
+                if(isset($physical[$line])&&($physical[$line]['uuid']!==$uuid||$physical[$line]['total']!==$lineTotal))
+                    throw SifException::conflict('Grouped fiscal line identity changed');
+                $physical[$line]??=['uuid'=>$uuid,'total'=>$lineTotal,'sum'=>0];$physical[$line]['sum']+=$net;
+            }
+            $members[$id]['net']+=$net;$members[$id]['paid']+=$before;
             $members[$id]['line_id']=min($members[$id]['line_id'],$line);
             $byInvoice[$uuid]['actual_net']+=$net;$byInvoice[$uuid]['actual_paid']+=$before;
             if($net>$before)$plan[]=['uuid_factura'=>$uuid,'id_insc'=>$id,'amount'=>InvoicePaymentLinkService::money($net-$before)];
         }
+        foreach($physical as $f)if($f['sum']!==$f['total'])throw SifException::conflict('Grouped fiscal line does not conserve all members');
         foreach($byInvoice as $i)if($i['actual_net']!==$i['net']||$i['actual_paid']!==$i['paid'])
             throw SifException::conflict('Shared line totals differ from invoice coverage');
         foreach($scope['members'] as $m){
