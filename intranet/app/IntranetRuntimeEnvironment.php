@@ -68,7 +68,12 @@ final class IntranetRuntimeEnvironment
         // operator-owned private configuration; it does not enable a feature.
         foreach ([
             'INTRANET_ALLOWED_ORIGINS',
-            'INTRA_COURSE_STATUS_EXECUTION_DEV', 'INTRA_COURSE_STATUS_FACTORY_SHA256',
+            'INTRA_COURSE_STATUS_EXECUTION_DEV',
+            // Legacy pin is recognized for existing INIs but no longer consumed by CUR010.
+            'INTRA_COURSE_STATUS_FACTORY_SHA256',
+            'INTRA_COURSE_STATUS_SIF_ROOT', 'INTRA_COURSE_STATUS_SIF_DSN',
+            'INTRA_COURSE_STATUS_SIF_USER', 'INTRA_COURSE_STATUS_SIF_PASSWORD',
+            'INTRA_COURSE_STATUS_WEB_USER', 'INTRA_COURSE_STATUS_WEB_PASSWORD',
             'INTRA_COURSE_OUTCOME_WRITE_ENABLED', 'INTRA_COURSE_OUTCOME_WRITE_DSN',
             'INTRA_COURSE_OUTCOME_WRITE_USER', 'INTRA_COURSE_OUTCOME_WRITE_PASSWORD',
             'INTRA_GIFT_CARD_RECOVERY_ENABLED',
@@ -569,6 +574,7 @@ final class IntranetRuntimeEnvironment
             $bundles[] = array_map(static fn(string $suffix): string => $prefix . '_' . $suffix,
                 ['HOST','NAME','USER','PASSWORD','PORT']);
         }
+        $bundles[] = ['INTRA_COURSE_STATUS_WEB_USER','INTRA_COURSE_STATUS_WEB_PASSWORD'];
         $bundles[] = ['GESTIO_ADMIN_DB_HOST','GESTIO_ADMIN_DB_NAME','GESTIO_ADMIN_DB_USER',
             'GESTIO_ADMIN_DB_PASSWORD','GESTIO_ADMIN_DB_PORT','GESTIO_ADMIN_DB_SOCKET'];
         // Only group DSNs already admitted by the explicit allowlist, including dedicated writers.

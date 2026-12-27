@@ -5318,3 +5318,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 
 
 **Seguiment tècnic · DEC-INTRA-CONSULTA-V12-CINC-HTML-2026-12-26-01 (27/12/2026):** Meriem demana reestructurar la interfície segons els cinc HTML i els acords del 25/12, integrar a main i mantenir el mode transitori sense activar flags. Es decideix reemplaçar la redistribució de camps a partir d’etiquetes antigues per grups natius PHP amb IDs estables, conservar el shell i els canals propietaris, unificar la consulta contextual de factures i separar els imports per expedient dels indicadors de saldo global no acreditats. Alternativa descartada: copiar dades/accions fictícies dels HTML o habilitar escriptors per obtenir paritat aparent. QA offline Node 34/34 i DOM PHP PASS; acceptació visual/HTTP/MySQL/serveis externs NV. Increment parcial, no nou GO ni flags. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-consulta-alumne-v12-reestructuracio.md).
+
+## 2026-12-27 · DEC-CUR010-CONNEXIO-CENTRAL-2026-12-27-01
+
+**ACORDADA per Meriem:** centralitzar la configuració privada CUR010 en el runtime INTRA i reutilitzar DSN WEB sense compartir credencials ni duplicar PHP/secret. SUPERADA exclusivament la provisió del PHP privat específic i pin manual del dossier CUR010 anterior. Propietari qualificat co-localitzat, comptes dedicats, gates i autoritzacions preservats. [Decisió i configuració](DEC-CUR010-CONNEXIO-CENTRAL-2026-12-27-01.md). PHP WASM bridge/loader PASS locals, hosting i MySQL NV. Sense flags ni desplegament.
