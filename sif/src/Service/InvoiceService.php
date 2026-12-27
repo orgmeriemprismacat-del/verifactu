@@ -1108,6 +1108,7 @@ final class InvoiceService
 
     private function assertGroupedCorrectionCommitted(\PDO $db,array $payload,array $result):void
     {
+        SpecialistRectificationHistory::assertCommitted($db,$payload,$result);
         $scope=$payload['grouped_uc004_correction']??null;
         $uuid=$payload['rectification']['original_invoice_uuid']??null;
         if(!is_string($uuid)||$uuid===''){

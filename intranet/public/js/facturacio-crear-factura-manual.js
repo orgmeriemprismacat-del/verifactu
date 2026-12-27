@@ -2391,9 +2391,9 @@
       }catch(error){if(active())content.replaceChildren(node('p',error.message,'manual-alert'));}
       finally{open.disabled=false;}
     });
-    if(inv.rectified||inv.rectificative)return;
+    if(inv.rectificative)return;
     {
-      const grouped=node('button',inv.before_payment?'Rectificar imports per matrícula':'Rectificar imports','manual-button manual-outline');grouped.type='button';target.append(grouped);
+      const grouped=node('button',inv.rectified?'Consultar imports vigents / nova rectificativa':inv.before_payment?'Rectificar imports per matrícula':'Rectificar imports','manual-button manual-outline');grouped.type='button';target.append(grouped);
       grouped.addEventListener('click',async()=>{
         if(!active())return;grouped.disabled=true;content.replaceChildren(node('p','Comprovant els imports fiscals…'));
         try{
@@ -2432,6 +2432,7 @@
         }catch(error){if(active())content.replaceChildren(node('p',error.message,'manual-alert'));}finally{grouped.disabled=false;}
       });
     }
+    if(inv.rectified)return;
     const change=node('button','Corregir dades fiscals del destinatari','manual-button manual-outline');change.type='button';target.append(change);
     change.addEventListener('click',()=>{
       if(!active())return;content.replaceChildren();
