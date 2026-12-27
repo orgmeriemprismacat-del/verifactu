@@ -88,6 +88,10 @@ try {
 <?php endif; ?>
 <?php if (getenv('INTRA_PENDING_REFUNDS_DEV') === '1' && is_file(dirname(__DIR__).'/PendingRefundInbox.php')): ?>
         <meta name="prisma-refund-summary" content="1">
+<?php if ($canEditPage && getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1'
+    && getenv('INTRA_PENDING_REFUNDS_WRITE_DEV')==='1'): ?>
+        <meta name="prisma-wallet-intake" content="1">
+<?php endif; ?>
 <?php endif; ?>
 <?php require_once dirname(__DIR__, 2) . '/app/Uc007InvoiceEntryPageTag.php'; ?>
 <?php if (Uc007InvoiceEntryPageTag::pageReady()): ?>

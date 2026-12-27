@@ -88,6 +88,62 @@ final class PendingRefundCases
         return $lots;
     }
 
+    /** Exact selected-enrollment decision projection. Never aggregate a
+     * shared case or reveal totals including inaccessible cases. Zero is
+     * only valid after a complete bounded read under the FLOW lock. */
+    public function walletCaseAmounts(int $id,string $actor,string $dni,int $held):?array
+    {
+        $this->transactionRequired();
+        // Monetary FAC044 cases retain their lot rows even after release.
+        // Fiscal-only / entitlement cases without lots carry no enrollment
+        // reserve or bank settlement. They remain visible in the case panel.
+        $links=$this->query('SELECT case_id FROM pending_refund_lot WHERE enrollment_id=?
+            ORDER BY case_id,lot_uuid LIMIT 1001 FOR UPDATE',[$id])->fetchAll(PDO::FETCH_COLUMN);
+        if (count($links)>1000) return null;
+        $ids=array_values(array_unique($links));
+        if (count($ids)>100) return null;
+        $totals=['reserved'=>0,'confirmed'=>0,'committed'=>0,'undecided'=>0];
+        $confirmedVerified=true;
+        foreach ($ids as $caseId) {
+            $row=$this->query('SELECT c.*,a.actor_id AS visible_actor FROM pending_refund_case c
+                LEFT JOIN pending_refund_access a ON a.case_id=c.case_id AND a.actor_id=?
+                WHERE c.case_id=? FOR UPDATE',[$actor,$caseId])->fetch(PDO::FETCH_ASSOC);
+            if (!$row) return null;
+            $display=json_decode($row['display_json'],true,16,JSON_THROW_ON_ERROR);
+            if ($row['visible_actor']!==$actor || ($display['dni']??null)!==$dni
+                || ($display['enrollment_ids']??null)!==[$id]
+                || ($display['unallocated_receipt']??false) || ($display['usoc_entity_account']??false)
+                || ($display['gift_buyer_principal_account']??false)
+                || !in_array($row['state'],['REQUESTED','DECISION_REQUIRED','AUTHORIZED',
+                    'IN_PROGRESS','PARTIAL','REVIEW','COMPLETED','CANCELLED'],true)
+                || ($display['resolution']??null)==='TRANSFER_PROJECTION_PENDING') return null;
+            $reserved=self::persistedCents($row['reserved_cents']);
+            $confirmed=self::persistedCents($row['confirmed_cents']);
+            $authorized=self::persistedCents($row['authorized_cents']);
+            $requested=self::persistedCents($row['requested_cents']);
+            $lots=$this->query('SELECT enrollment_id,reserved_cents FROM pending_refund_lot
+                WHERE case_id=? ORDER BY enrollment_id,lot_uuid LIMIT 101 FOR UPDATE',[$row['case_id']])->fetchAll(PDO::FETCH_ASSOC);
+            if (!$lots||count($lots)>100) return null;
+            $sum=0;
+            foreach ($lots as $lot) {
+                if ((string)$lot['enrollment_id']!==(string)$id) return null;
+                $sum+=self::persistedCents($lot['reserved_cents']);
+            }
+            if ($sum!==$reserved||$confirmed>$authorized||$authorized>$requested
+                ||$reserved>$requested-$confirmed||$authorized-$confirmed>$reserved) return null;
+            if ($confirmed>0 && $this->caseProjection($row['case_id'],(int)$row['version'],$confirmed,true)[0]!=='ACKNOWLEDGED')
+                $confirmedVerified=false;
+            $totals['reserved']+=$reserved;
+            $totals['confirmed']+=$confirmed;
+            $totals['committed']+=$authorized-$confirmed;
+            $totals['undecided']+=$reserved-($authorized-$confirmed);
+            foreach ($totals as $amount) if ($amount>999999999999) return null;
+        }
+        if ($totals['reserved']!==$held) return null;
+        $totals['confirmed_verified']=$confirmedVerified;
+        return $totals;
+    }
+
     /**
      * Server-side guard for other debits and new reservations. The snapshot
      * supplies gross eligible lots BEFORE FAC044 and must read them under lock.
