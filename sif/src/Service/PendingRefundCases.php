@@ -34,6 +34,7 @@ final class PendingRefundCases
         'custody_balance' => 'Saldo bancari en custòdia conciliat',
         'custody_enrollment_projection_pending' => 'Assignació de custòdia · projecció WEB pendent',
         'custody_enrollment_assigned' => 'Cobrament en custòdia aplicat a matrícula i factura',
+        'gift_buyer_excess_return' => 'Retorn de l’excés al comprador REGAL acreditat',
         'custody_gift_assigned' => 'Cobrament en custòdia aplicat a factura REGAL',
         'custody_balance_settled' => 'Saldo de custòdia retornat íntegrament',
         'custody_returned' => 'Retorn bancari íntegre conciliat',
@@ -2244,6 +2245,17 @@ final class PendingRefundCases
             $e=$this->query('SELECT action_name,allocation_json FROM pending_refund_event WHERE case_id=? AND version=3',[$id])->fetch(PDO::FETCH_ASSOC);
             $j=$e?json_decode($e['allocation_json'],true,32,JSON_THROW_ON_ERROR):[];
             $fp=hash('sha256',json_encode($proof,JSON_THROW_ON_ERROR));
+            if (($j['schema']??null)==='FAC044_REGAL_BUYER_EXCESS_V1') {
+                self::requireValid($e['action_name']==='gift_buyer_excess_return'&&($j['ds_order']??null)===$order
+                    &&($j['custody_fingerprint']??null)===$fp&&($j['uuid_payment']??null)===$proof['uuid_payment']
+                    &&($j['gift_id']??null)===$proof['original']['source_id']&&$proof['original']['source_type']==='REGAL'
+                    &&($d['allocation_status']??null)==='GIFT_BUYER_EXCESS_RETURNED'
+                    &&($d['custody_returned_cents']??null)===($j['return_cents']??null)
+                    &&($d['unallocated_receipt']??false)===true&&($d['enrollment_ids']??null)===[]
+                    &&$this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn()===false);
+                RedsysGiftBuyerExcessReturn::verifyReturn($this->db,$j);
+                return 'REUSED';
+            }
             if (($j['decision']??null)==='ACCOUNTED_SPECIALIST_RESERVE') {
                 self::requireValid($e['action_name']==='unallocated_disposition'
                     &&($j['schema']??null)==='FAC044_SPECIALIST_HANDOFF_V1'&&($j['ds_order']??null)===$order
@@ -2296,6 +2308,21 @@ final class PendingRefundCases
             $order=$proof['original']['ds_order'];
             $fingerprint=hash('sha256',json_encode($proof,JSON_THROW_ON_ERROR));
             $signed=RedsysReceiptDisposition::published($order,$fingerprint);
+            if (($signed['decision']??null)==='ACCOUNTED_GIFT_EXCESS_RETURN') {
+                self::requireValid($matches===[]&&$this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$r['case_id']])->fetchColumn()===false);
+                $event=RedsysGiftBuyerExcessReturn::register($this->db,$proof,$signed,$apply);
+                if (!$apply) return 'DISPOSITION_READY';
+                $display['allocation_status']='GIFT_BUYER_EXCESS_RETURNED';
+                $display['fiscal_status']='ACCOUNTED';$display['custody_returned_cents']=$event['return_cents'];
+                $display['reason']='Excés retornat al comprador original del regal i conciliat. Dret del beneficiari intacte.';
+                Policy::project('CANCELLED',0,0,0,0);
+                $update=$this->query("UPDATE pending_refund_case SET display_json=?,state='CANCELLED',requested_cents=0,version=3 WHERE case_id=? AND version=2",
+                    [json_encode($display,JSON_THROW_ON_ERROR),$r['case_id']]);
+                self::requireValid($update->rowCount()===1);
+                $this->event($r['case_id'],3,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària','gift_buyer_excess_return',
+                    'Retorn ja realitzat pel banc; registre i conciliació del compte del comprador.',$event);
+                return 'DISPOSITION_LINKED';
+            }
             if (($signed['decision']??null)==='ACCOUNTED_SPECIALIST_RESERVE') {
                 self::requireValid($matches===[]&&$signed['uuid_payment']===$payment&&$signed['amount_cents']===$gross
                     &&$signed['receipt_sha256']===$proof['original']['receipt_sha256']
