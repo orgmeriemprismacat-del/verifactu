@@ -1869,7 +1869,8 @@ class SifInternalApiClient
     private static function requestSigned(string $url,string $signedPath,string $actorId,array $roles,array $payload,string $keyId,string $secret,int $timeout,bool $tpvDiagnostic = false): array
     {
         [$headers,$body]=self::signedEnvelope($signedPath,$actorId,$roles,$payload,$keyId,$secret);
-        $uc004 = $signedPath === '/api/factures/before-payment.php';
+        $uc004 = $signedPath === '/api/factures/before-payment.php'
+            && in_array($payload['action']??null,['preview','confirm'],true);
         $ref = '';
         if ($uc004) {
             foreach ($headers as $header) {
@@ -1894,7 +1895,7 @@ class SifInternalApiClient
         }
 
         $decoded['_http_status'] = $status;
-        if ($uc004 && !isset($decoded['reference'])) $decoded['reference']=$ref;
+        if ($uc004 && ($status>=400 || ($decoded['ok']??null)!==true) && !isset($decoded['reference'])) $decoded['reference']=$ref;
         return $decoded;
     }
 
