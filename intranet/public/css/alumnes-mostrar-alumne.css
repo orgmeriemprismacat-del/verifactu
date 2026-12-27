@@ -937,3 +937,158 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca #dades-personals .v12-nati
 #resultats-cerca .v12-recovery-table {overflow-x:auto}
 @media(max-width:1000px){#resultats-cerca .v12-recovery-grid {grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:720px){#resultats-cerca .v12-recovery-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* V12 main screen: scoped to the search and results; dialog interiors and
+   the authenticated shell retain their own styles. */
+body[data-consulta-alumne-shell="1"] #consulta-alumne-content {
+    width:100%; max-width:1280px; margin-inline:auto; min-width:0;
+}
+body[data-consulta-alumne-shell="1"] #consulta-alumne-content #mostrar-alumne,
+body[data-consulta-alumne-shell="1"] #consulta-alumne-content #resultats-cerca {
+    width:100%!important; max-width:none!important; margin-inline:auto!important;
+}
+body[data-consulta-alumne-shell="1"] #consulta-alumne-content #mostrar-alumne {
+    margin-bottom:0!important;
+}
+body[data-consulta-alumne-shell="1"] #consulta-alumne-content #resultats-cerca {
+    margin-top:14px!important;
+}
+body[data-consulta-alumne-shell="1"] #consulta-alumne-status,
+body[data-consulta-alumne-shell="1"] #consulta-alumne-search-warning {
+    width:100%; max-width:none; margin:12px 0!important; font-size:14px;
+}
+body[data-consulta-alumne-shell="1"] #mostrar-alumne .v12-search-title {
+    text-align:center!important; text-transform:uppercase!important;
+}
+body[data-consulta-alumne-shell="1"] #mostrar-alumne .v12-native-field label {
+    font-size:14px!important;
+}
+body[data-consulta-alumne-shell="1"] #mostrar-alumne .v12-native-field :is(input,select) {
+    font-size:15px!important; min-height:40px;
+}
+body[data-consulta-alumne-shell="1"] #mostrar-alumne .v12-native-field[hidden],
+body[data-consulta-alumne-shell="1"] #mostrar-alumne .v12-name-origin[hidden],
+body[data-consulta-alumne-shell="1"] #resultats-cerca .regCursos[hidden],
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-rows[hidden] {
+    display:none!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-group > .titol-apartat {
+    width:100%!important; text-align:left!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-fold {
+    color:#486aa9!important; font-size:16px!important; font-weight:700;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-fold span {
+    font-size:13px;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-profile-subtitle {
+    font-size:13px; white-space:nowrap;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #dades-personals .v12-native-profile .field-wrap > label,
+body[data-consulta-alumne-shell="1"] #resultats-cerca #dades-personals .v12-native-profile .v12-field-label {
+    font-size:12px!important; letter-spacing:.35px; text-transform:uppercase;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #dades-personals .v3-profile-content .field-wrap > :is(p,.form-control.no-edit) {
+    font-size:15px!important; line-height:1.55!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-profile-actions .prisma-edit-general {
+    align-items:center; gap:5px;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-profile-actions .prisma-edit-general i {
+    font-size:19px!important; vertical-align:middle; color:inherit!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-rows {
+    padding:0!important; max-width:100%;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table {
+    table-layout:auto!important; width:100%; min-width:870px; font-size:15px!important; border:0;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table thead th {
+    font-size:12px!important; padding:12px 8px!important; letter-spacing:.45px;
+    color:#536b7d!important; text-transform:uppercase; white-space:nowrap;
+    background:#f7fafc!important; border-bottom:1px solid #d6e0e9!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table tbody td {
+    font-size:15px!important; line-height:1.45; padding:12px 8px!important;
+    color:#263e52!important; border-bottom:1px solid #e0e7eb;
+    background:#fff!important; box-shadow:none!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table tbody tr:nth-child(even) td {
+    background:#f7f9fc!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table tbody tr:hover td {
+    background:#eef4fc!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table td:nth-child(6) {
+    min-width:185px; text-align:left!important; font-weight:600; overflow-wrap:anywhere;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .v12-row-danger {color:#b4233b!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .v12-row-warning {color:#8e560b!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .v12-row-info {color:#265c96!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .v12-row-success {color:#217245!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .v3-state {
+    font-size:12px!important; font-weight:700; line-height:1.35;
+    padding:5px 8px; border-radius:14px; white-space:nowrap;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .v3-amber {
+    background:#fff1d7!important; color:#855008!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .prisma-enrollment-kind {
+    width:43px!important; height:43px!important; min-width:43px!important;
+    padding:0!important; margin:auto!important; border:0!important; border-radius:8px!important;
+    box-shadow:none!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .prisma-enrollment-kind i {
+    font-size:25px!important; color:inherit!important; line-height:1!important; margin:0!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .prisma-enrollment-kind.lightBlue {background:#dceffc!important;color:#175d94!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .prisma-enrollment-kind.lightGreen {background:#def4e5!important;color:#187449!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .prisma-enrollment-kind.lightPurple {background:#eee7fa!important;color:#67469e!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .prisma-enrollment-kind.lightOrange {background:#fff0d9!important;color:#9e520a!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table td.v3-actions {
+    width:238px!important; min-width:238px!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-action-strip {
+    gap:2px!important; justify-content:center; flex-wrap:nowrap;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-action-strip :is(button,i) {
+    width:35px!important; min-width:35px!important; height:38px!important;
+    flex:0 0 35px; font-size:23px!important; line-height:1!important;
+    margin:0!important; padding:0!important; border-radius:7px!important;
+    box-shadow:none!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-action-strip :is(.prisma-course-change-context,.canvi-curs-hide) {color:#67469e!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-action-strip :is(.prisma-cancellation-context,.donar-baixa-hide) {color:#a92b36!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-action-strip .cns-factura {color:#95530c!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-action-strip :is(.cns-certificat,.cns-certificat-inscrit) {color:#306c41!important}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-action-strip button:disabled {
+    opacity:.45!important; cursor:not-allowed!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca :is(.v12-action-strip button,.prisma-enrollment-kind,.v3-fold,.v12-sort-column,.v12-back-to-results):focus-visible {
+    outline:2px solid #486aa9!important; outline-offset:2px;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-note {
+    display:inline-flex; margin:5px 0 0 5px!important; font-size:12px!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca > .table-order {
+    width:100%; border-collapse:separate; border-spacing:0;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca > .table-order td {
+    font-size:15px!important; overflow-wrap:anywhere;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-sort-column {
+    border:0; background:transparent; color:#486aa9; padding:6px; font-weight:700;
+    font-size:13px; white-space:normal;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-back-to-results {
+    align-self:flex-start; margin:0 0 10px; padding:9px 13px;
+    background:#f0f8ff; color:#486aa9; border:1px solid #dce7f7; font-weight:600;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca > .card-body > .title {
+    color:#486aa9; font-size:14px; font-weight:600; margin:0 0 12px;
+}
+@media(max-width:600px) {
+    body[data-consulta-alumne-shell="1"] #resultats-cerca > .table-order td {font-size:13px!important;padding:7px 4px}
+    body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-sort-column {font-size:12px;padding:4px 0}
+    body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-fold {font-size:15px!important}
+}

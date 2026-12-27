@@ -33,9 +33,11 @@ final class IntranetStudentListReader
         $html='<table class="table table-striped table-hover table-order text-center"><thead><tr>';
         foreach (['dni'=>'DNI','nom'=>'NOM','cog'=>'COGNOMS'] as $key=>$label) {
             $class='sorting'.($key===$order?($asc===1?' asc':' desc'):'');
-            $html.='<th id="th-'.$key.'" class="'.$class.'">'.$label.'</th>';
+            $sort=$key===$order?($asc===1?'ascending':'descending'):'none';
+            $html.='<th scope="col" id="th-'.$key.'" class="'.$class.'" aria-sort="'.$sort.'">'
+                .'<button type="button" class="v12-sort-column" aria-label="Ordena per '.$label.'">'.$label.'</button></th>';
         }
-        $html.='<th></th></tr></thead><tbody>';
+        $html.='<th scope="col">Accions</th></tr></thead><tbody>';
         foreach ($rows as [$dni,$nom,$cog]) {
             $html.='<tr><td>'.$esc($dni).'</td><td>'.$esc($nom).'</td><td>'.$esc($cog)
                 .'</td><td><button type="button" class="boto-blau seleccionar" id="'.$esc($dni).'">Selecciona</button></td></tr>';

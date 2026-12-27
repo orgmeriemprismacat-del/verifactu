@@ -5492,3 +5492,7 @@ Meriem sol·licita corregir la duplicació de llistes de rols i comptes dedicats
 
 ### 2026-12-27 · DEC-UC004-MULTILINIA-MEMBRES-2026-12-27-01
 Meriem demana cobraments directes i devolucions individuals V7 i especialistes. [Decisió i límits](./DEC-UC004-MULTILINIA-MEMBRES-2026-12-27-01.md): adaptadors UC002/014/026/074/028/FAC044, terminals PACK/GRUP amb materialització acreditada, USOC afiliació ordinària. Emissió V7 bloquejada, propietaris comercials/projecció especialistes i USOC finançat pendents, validació física NV, flags intactes.
+
+### 27/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-V12-PANTALLA-PRINCIPAL-2026-12-27-01
+
+**ACORDADA per Meriem:** separar pantalla principal dels diàlegs; recuperar cerca, grups, colors/estats, dades personals i accessos segons V12 i original. Shell i mode transitori intactes, cap flag activat ni escriptor modificat. [DEC](DEC-INTRA-CONSULTA-ALUMNE-V12-PANTALLA-PRINCIPAL-2026-12-27-01.md) · [Evidència, proves i pendents DEV](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-consulta-alumne-v12-pantalla-principal.md).

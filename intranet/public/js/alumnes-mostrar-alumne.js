@@ -10,6 +10,7 @@
     var currentDni = '';
     var searchLabel = 'RESULTATS DE LA CERCA';
     var currentIds = [];
+    var listOrder = 'cog', listAscending = 1;
     var editPermissionResolved = permission === '1' || permission === '0';
     var pendingCourseChange = null;
 
@@ -68,7 +69,7 @@
             $('.mainpanel').prepend($status);
         }
         $status.text(message).toggleClass('text-danger', !!isError)
-            .toggleClass('text-success', !isError && !!message && !/^(Carregant|Cercant|Consultant)/.test(message));
+            .toggleClass('text-success', !isError && !!message && !/^(Carregant|Cercant|Consultant|Resultats)/i.test(message));
     }
     function errorMessage(xhr, fallback) {
         if (!xhr) return fallback;
@@ -185,10 +186,11 @@
     }
     function collectFilters() {
         var filters = {};
+        var advanced = $('#amaga-cerca-avancada').is(':visible');
         $.each(basicFields, function (field, selector) {
-            if (val(selector)) filters[field] = val(selector);
+            if ((!advanced || field !== 'tel') && val(selector)) filters[field] = val(selector);
         });
-        if ($('#amaga-cerca-avancada').is(':visible')) {
+        if (advanced) {
             $.each(advancedFields, function (field, selector) {
                 if (val(selector)) filters[field] = val(selector);
             });
@@ -399,14 +401,49 @@
     function decorateStudent() {
         decorateProfileSections();
         var root = $('#resultats-cerca').removeClass('card-blau');
-        var all = root.find('#tots-cursos table').children('tbody').children('tr').length;
-        if (all) root.find('#mostra-tots-registres').attr({'data-v3-count':all,'aria-controls':'tots-cursos','aria-expanded':'false'}).text('Mostra tots els registres (' + all + ')');
+        var allGroup = root.find('#tots-cursos');
+        var allRows = allGroup.find('table').children('tbody').children('tr');
+        var all = allRows.length;
+        var grouped = root.find('.regCursos').not(allGroup);
+        // The original groups cover only selected temporal states. Restore the
+        // V12 'Altres inscripcions' group from the authoritative all-records
+        // list, but never misclassify rows when a grouped query failed.
+        if (all && grouped.length === 4 && !grouped.find('.alert-warning').length &&
+            !allGroup.find('.alert-warning').length && !root.find('#cursos-altres').length) {
+            var known = new Set();
+            grouped.find('.cns-academic-enrollment').each(function () { known.add(this.id); });
+            var other = allRows.filter(function () {
+                var info = $(this).find('.cns-academic-enrollment').first();
+                return info.length && !known.has(info.attr('id'));
+            });
+            if (other.length) {
+                var section = $('<div id="cursos-altres" class="regCursos"></div>');
+                var tableCopy = allGroup.find('table').first().clone();
+                tableCopy.children('tbody').empty().append(other.clone());
+                section.append($('<p class="titol-apartat"></p>').text('Altres inscripcions'), tableCopy);
+                section.insertAfter(grouped.last());
+            }
+        }
+        // Bootstrap's .d-flex is !important: inline .toggle() cannot hide it.
+        // Keep the all-records DOM available to scoped monetary readers even
+        // while grouped mode is visible. Never reveal empty sections.
+        allGroup.removeClass('d-flex').css('display','').prop('hidden',true);
+        var allToggle = root.find('#mostra-tots-registres');
+        if (all) allToggle.attr({'data-v3-count':all,'aria-controls':'tots-cursos','aria-expanded':'false'}).text('Mostra tots els registres (' + all + ')');
+        else allToggle.prop('disabled',true).attr('title','No s’ha pogut obtenir el llistat complet');
+        // If the all-records query failed, preserve its real warning instead
+        // of silently hiding it behind a disabled switch.
+        if (!all && allGroup.find('.alert-warning').length) allGroup.prop('hidden',false);
         root.find('.regCursos').each(function () {
             var group = $(this), title = group.children('.titol-apartat').first();
             var table = group.find('table');
-            if (!title.length || !table.length || group.hasClass('v3-group')) return;
+            if (group.hasClass('v3-group')) return;
             var rows = table.children('tbody').children('tr');
-            if (!rows.length) return;
+            if (!title.length || !rows.length) {
+                if (!group.find('.alert-warning').length) group.addClass('v12-empty-group').prop('hidden',true);
+                else group.addClass('v3-group');
+                return;
+            }
             var block = title.nextAll().filter(function () { return $(this).is('table') || $(this).find('table').length > 0; });
             if (!block.length) return;
             var panelId = 'v3-group-' + group.attr('id');
@@ -421,6 +458,10 @@
                 button.attr('aria-expanded', String(!expanded));
                 group.children('.v3-rows').prop('hidden', expanded);
             });
+            // Hidden eighth WEB type column stays available to existing code,
+            // but must not consume table width or contribute a bogus header.
+            table.addClass('v12-enrollment-table');
+            table.find('thead th').attr('scope','col');
             rows.each(function () {
                 var cells = $(this).children('td');
                 // The original row also contains a hidden eighth cell with the WEB type.
@@ -429,9 +470,22 @@
                 if (cells.length < 7 || !info.length) return;
                 var actions = info.closest('td');
                 var state = cells.eq(4).children('span').first();
-                var colors = {'INSCRIT':'green','NO INSCRIT':'grey','BAIXA':'red','CANVI':'purple','DUPLICAT':'grey','MORÒS':'red'};
+                var colors = {'INSCRIT':'green','NO INSCRIT':'amber','BAIXA':'red','CANVI':'purple','DUPLICAT':'grey','MORÒS':'red'};
                 var key = state.text().trim().toUpperCase();
                 if (Object.prototype.hasOwnProperty.call(colors, key)) state.addClass('v3-state v3-' + colors[key]);
+                // Preserve WEB's actual type, not a guess from the course title.
+                var kind = cells.eq(0).find('.prisma-enrollment-kind');
+                var kinds = {lightBlue:'Individual',lightPurple:'PACK',lightOrange:'GRUP',lightGreen:'REGAL'};
+                Object.keys(kinds).forEach(function (style) {
+                    if (kind.hasClass(style)) kind.attr('data-v12-kind',kinds[style]);
+                });
+                // Keep row-level economic/certificate signals independent of
+                // the inscription status. The native source defines these tones.
+                ['danger','warning','info','success'].forEach(function (tone) {
+                    if (state.closest('tr').hasClass('text-' + tone)) {
+                        cells.eq(1).add(cells.eq(2)).add(cells.eq(3)).add(cells.eq(5)).addClass('v12-row-' + tone);
+                    }
+                });
                 var enrollmentId = String(info.attr('id') || '').replace(/^info-academic-/, '');
                 if (info.length && /^info-academic-[1-9][0-9]{0,9}$/.test(info.attr('id'))) {
                     $('<button type="button" class="btn material-icons v3-wallet p-0 ms-2" title="Gestió de diners · Consulta" aria-label="Gestió de diners">account_balance_wallet</button>')
@@ -461,6 +515,15 @@
                     icon.replaceWith($('<button type="button" class="btn p-0 material-icons">workspace_premium</button>')
                         .addClass(mode).attr({id:icon.attr('id'),title:label,'aria-label':label}).prop('disabled',unavailable));
                 });
+                actions.find('i.canvi-curs-hide, i.donar-baixa-hide').each(function () {
+                    var icon = $(this);
+                    var change = icon.hasClass('canvi-curs-hide');
+                    var label = icon.attr('title') || (change ? 'Canvi de curs no disponible' : 'Baixa no disponible');
+                    icon.replaceWith($('<button type="button" class="btn material-icons no-disponible"></button>')
+                        .addClass(change ? 'canvi-curs-hide' : 'donar-baixa-hide')
+                        .attr({id:icon.attr('id'),title:label,'aria-label':label})
+                        .text(change ? 'swap_horizontal_circle' : 'cancel').prop('disabled',true));
+                });
                 // The prototype places six actions in one ordered strip.
                 // Move existing controls, keeping IDs, handlers and disabled policy.
                 var strip = $('<div class="v12-action-strip"></div>');
@@ -472,12 +535,28 @@
                 actions.find('.text-accio').each(function () {
                     $(this).addClass('v12-enrollment-note').appendTo(cells.eq(5));
                 });
+                actions.children('div').filter(function () {
+                    return !$(this).find('button, i, a, input').length && !$(this).text().trim();
+                }).remove();
                 actions.append(strip);
                 actions.addClass('v3-actions').find('[title]').each(function () {
                     if (!this.hasAttribute('aria-label')) $(this).attr('aria-label', this.title);
                 });
             });
         });
+    }
+
+    function toggleEnrollmentGroups() {
+        var $all = $('#tots-cursos');
+        if (!$all.length || $(this).prop('disabled')) return;
+        var showingAll = $all.prop('hidden');
+        $all.prop('hidden',!showingAll);
+        $('#resultats-cerca .regCursos').not($all).each(function () {
+            $(this).prop('hidden', showingAll || $(this).hasClass('v12-empty-group'));
+        });
+        var count = $(this).attr('data-v3-count');
+        $(this).attr('aria-expanded', String(showingAll)).text((showingAll ? 'Separa per estat' : 'Mostra tots els registres') +
+            (count ? ' (' + count + ')' : ''));
     }
 
     // One scoped summary per student. Full history and decisions remain in the canonical FAC044 case.
@@ -1715,7 +1794,9 @@
                 if (section.length && !section.find('.prisma-identity-preview-open, .prisma-identity-projection-open').length) {
                     var projectionRead=$('meta[name="prisma-identity-projection-read"]').length;
                     var enabled=projectionRead?$('meta[name="prisma-identity-projection"]').length:$('meta[name="prisma-identity-preview"]').length;
-                    section.append($('<button type="button" class="btn btn-outline-secondary btn-sm"></button>')
+                    var target = item[1] === 'general' ? section.find('.v12-profile-actions').first() : section;
+                    if (!target.length) target = section;
+                    target.append($('<button type="button" class="btn btn-outline-secondary btn-sm"></button>')
                         .addClass(projectionRead?'prisma-identity-projection-open':'prisma-identity-preview-open')
                         .attr('data-scope',item[1]).prop('disabled',!enabled)
                         .text(projectionRead?(enabled?'Corregeix identitat acadèmica (històric preservat)':'Correcció acadèmica no disponible'):
@@ -2670,6 +2751,10 @@
                 if (version !== navigationVersion || currentDni !== selectedDni) return;
                 $('#resultats-cerca').html(html).show();
                 decorateStudent();
+                if (currentIds.length > 1) {
+                    $('#resultats-cerca').prepend($('<button type="button" class="btn v12-back-to-results"></button>')
+                        .text('← Torna als ' + currentIds.length + ' resultats de la cerca'));
+                }
                 loadRefunds();
                 if (sameStudent) {
                     if (allVisible && !$('#tots-cursos').is(':visible')) $('#mostra-tots-registres').trigger('click');
@@ -2678,7 +2763,7 @@
                     });
                     window.scrollTo(0, previousTop);
                 }
-                notice(successMessage || '', false);
+                notice(successMessage || searchLabel || '', false);
                 enableVisibleEditors();
                 $(document).trigger('prisma:alumne:loaded', [selectedDni]);
                 if (successMessage && resume && $('#resultats-cerca').find('.cns-academic-enrollment').filter(function () {
@@ -2702,8 +2787,11 @@
         if (version !== navigationVersion) return;
         currentDni = '';
         currentIds = ids.slice();
+        listOrder = order;
+        listAscending = asc;
         clearStudentView();
         clearSelectedHash();
+        notice('Carregant els resultats de la cerca…', false);
         viewRequest = readList(ids, order, asc).done(function (html) {
             if (version !== navigationVersion) return;
             $('#resultats-cerca').html(html).show();
@@ -3010,12 +3098,28 @@
 
     function installHandlers() {
         $('.mainpanel').on('click', '#mostra-cerca-avancada', function () {
-            $('#mostrar-alumne .cerca-av').stop(true, true).show();
-            $('#mostrar-alumne .v12-filter-row.cerca-av').css('display','grid');
+            var form = $('#mostrar-alumne');
+            var phone = form.find('#tel').closest('.field-wrap');
+            var name = form.find('#nom').closest('.field-wrap');
+            // Normal search has phone; advanced has name in the same slot.
+            // A placeholder preserves the original advanced layout on collapse.
+            if (phone.length && name.length && !form.find('.v12-name-origin').length) {
+                name.before($('<span class="v12-name-origin" hidden></span>'));
+                phone.after(name);
+                phone.prop('hidden',true);
+            }
+            form.find('.cerca-av').stop(true, true).show();
+            form.find('.v12-filter-row.cerca-av').css('display','grid');
             $('#mostra-cerca-avancada').attr('aria-expanded','true').hide();
         });
         $('.mainpanel').on('click', '#amaga-cerca-avancada', function () {
-            $('#mostrar-alumne .cerca-av').stop(true, true).hide();
+            var form = $('#mostrar-alumne');
+            var origin = form.find('.v12-name-origin');
+            if (origin.length) {
+                origin.replaceWith(form.find('#nom').closest('.field-wrap'));
+                form.find('#tel').closest('.field-wrap').prop('hidden',false);
+            }
+            form.find('.cerca-av').stop(true, true).hide();
             $('#mostra-cerca-avancada').attr('aria-expanded','false').show();
         });
         $('.mainpanel').on('click', '#eliminar-filtres', function () {
@@ -3055,20 +3159,15 @@
         $('.mainpanel').on('click', '#resultats-cerca .seleccionar', function () {
             if (navigationAllowed()) showStudent($(this).attr('id'));
         });
+        $('.mainpanel').on('click', '#resultats-cerca .v12-back-to-results', function () {
+            if (navigationAllowed() && currentIds.length > 1) showList(currentIds, listOrder, listAscending);
+        });
         $('.mainpanel').on('click', '#resultats-cerca .table-order .sorting', function () {
             if (!navigationAllowed()) return;
             var id = String($(this).attr('id') || '').replace(/^th-/, '');
             showList(currentIds, id, $(this).hasClass('asc') ? 0 : 1);
         });
-        $('.mainpanel').on('click', '#mostra-tots-registres', function () {
-            var $all = $('#tots-cursos');
-            var showingAll = !$all.is(':visible');
-            $all.toggle(showingAll);
-            $('#resultats-cerca .regCursos').not($all).toggle(!showingAll);
-            var count = $(this).attr('data-v3-count');
-            $(this).attr('aria-expanded', String(showingAll)).text((showingAll ? 'Separa per estat' : 'Mostra tots els registres') +
-                (count ? ' (' + count + ')' : ''));
-        });
+        $('.mainpanel').on('click', '#mostra-tots-registres', toggleEnrollmentGroups);
         $('.mainpanel').on('click', '#observacions-generals .afegir-observacio', createNoteEditor);
         $('.mainpanel').on('click', '#observacions-generals .v12-retry-notes', function () {
             if (noteMutationInFlight || noteReadPending) return;
@@ -3266,6 +3365,12 @@
             if (host.length !== 1) return;
             host.html(html);
             decorateSearch(host[0]);
+            // Search feedback belongs below the form, before any results.
+            // Move existing live regions rather than duplicating announcements.
+            var card = host.find('#mostrar-alumne');
+            if (card.length) {
+                $('#consulta-alumne-status, #consulta-alumne-search-warning').insertAfter(card);
+            }
             var hash = window.location.hash;
             if (hash.indexOf('#/canvi-devolucio/') === 0) {
                 var link = parsePendingCourseChange(hash);
