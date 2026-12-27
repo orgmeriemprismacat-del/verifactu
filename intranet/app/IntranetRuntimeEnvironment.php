@@ -545,6 +545,16 @@ final class IntranetRuntimeEnvironment
         // All lines must still be valid and unique, but extra keys never become
         // process variables. Keep the existing allowlist and every feature gate.
         $unknown = array_diff_key($values, $allowed);
+        // These are PAY-owned controls, not aliases or INTRA flags. Report
+        // misplaced names once per bootstrap, never import their values.
+        $payOnly = ['SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED','SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED',
+            'SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED','SIF_PAYMENT_RECONCILE_ROLES',
+            'SIF_MANUAL_LINKED_INVOICE_MAIL_ENABLED','SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED'];
+        $misplaced=array_values(array_intersect($payOnly,array_keys($unknown)));
+        if ($misplaced!==[]) {
+            @error_log('INTRA_RUNTIME_PAY_ONLY_KEYS_IGNORED names='.implode(',',$misplaced));
+            $unknown=array_diff_key($unknown,array_flip($misplaced));
+        }
         foreach (array_slice(array_keys($unknown), 0, 20) as $name) {
             @error_log('INTRA_RUNTIME_UNKNOWN_KEY_IGNORED name=' . substr($name, 0, 128));
         }

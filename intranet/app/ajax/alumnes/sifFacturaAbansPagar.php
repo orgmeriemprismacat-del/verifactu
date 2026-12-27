@@ -141,18 +141,24 @@ try {
         throw new RuntimeException('UC004 requires exact PAY DEV target', 503);
     }
     $uc004Stage = 'SIGNED_TRANSPORT';
-    $client = new SifInternalApiClient($url, $signedPath);
+    $client = SifInternalApiClient::forUc004();
 
     $response = SifUc004IssueCommand::dispatch($client, $actor, $validated);
 
     $status = (int) ($response['_http_status'] ?? 0);
     unset($response['_http_status']);
 
-    if ($status === 401 || $status === 0 || $status >= 500) {
+    if ($status === 401 || $status === 0 || $status >= 500 || $status < 100 || ($response['code']??null)==='UC004_NON_JSON') {
+        $reference=uc004ProxyReference($response['reference']??null);
+        $code=uc004ProxyCode($response['code']??null);
+        error_log('INTRA_UC004_PAY_FAIL ref='.$reference.' action='.$validated['action'].' http='.$status.' code='.$code);
+        $message=$validated['action']==='confirm'
+            ? 'No s’ha pogut verificar el resultat de l’emissió. Comprova la factura abans de repetir la confirmació.'
+            : 'No s’ha pogut preparar la previsualització. Reintenta la consulta; les dades introduïdes es conserven.';
         http_response_code(502);
         echo json_encode([
             'ok' => false,
-            'error' => 'El servei de facturació no ha respost correctament. Torna-ho a provar més endavant.',
+            'code'=>$code, 'reference'=>$reference, 'error'=>$message.' Referència: '.$reference,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         return;
     }
@@ -169,18 +175,31 @@ try {
         echo json_encode(['ok' => false, 'error' => 'Invoice-before-payment session not authorized']);
     } elseif ($status === 503) {
         http_response_code(503);
-        error_log('INTRA_UC004_UNAVAILABLE stage=' . $uc004Stage);
-        echo json_encode(['ok' => false, 'code' => 'UC004_' . $uc004Stage . '_UNAVAILABLE',
-            'error' => 'No es pot preparar la factura segura ara mateix. Revisa la configuració del servei de facturació.'], JSON_UNESCAPED_UNICODE);
+        $reference=uc004ProxyReference(null);
+        error_log('INTRA_UC004_UNAVAILABLE ref='.$reference.' stage='.$uc004Stage.' kind='.get_class($exception));
+        echo json_encode(['ok'=>false,'code'=>'UC004_'.$uc004Stage.'_UNAVAILABLE','reference'=>$reference,
+            'error'=>'No es pot preparar la factura segura ara mateix. Referència: '.$reference], JSON_UNESCAPED_UNICODE);
     } elseif ($status === 403) {
         http_response_code(403);
         echo json_encode(['ok' => false, 'error' => 'Invoice-before-payment access denied']);
     } else {
         http_response_code(500);
-        echo json_encode(['ok' => false, 'error' => 'SIF invoice-before-payment proxy failed']);
+        $reference=uc004ProxyReference(null);
+        error_log('INTRA_UC004_PROXY_FAIL ref='.$reference.' stage='.$uc004Stage.' kind='.get_class($exception));
+        echo json_encode(['ok'=>false,'code'=>'UC004_PROXY_FAILED','reference'=>$reference,
+            'error'=>'No s’ha pogut completar la consulta. Referència: '.$reference], JSON_UNESCAPED_UNICODE);
     }
 } finally {
     if (is_object($user)) {
         $_SESSION['usuari'] = serialize($user);
     }
+}
+
+function uc004ProxyReference(mixed $value): string
+{
+    return is_string($value) && preg_match('/^[a-f0-9]{16}$/D',$value)===1 ? $value : bin2hex(random_bytes(8));
+}
+function uc004ProxyCode(mixed $value): string
+{
+    return is_string($value) && preg_match('/^UC004_[A-Z0-9_]{1,70}$/D',$value)===1 ? $value : 'UC004_PAY_UNAVAILABLE';
 }

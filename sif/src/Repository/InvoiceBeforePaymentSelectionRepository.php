@@ -52,10 +52,10 @@ final class InvoiceBeforePaymentSelectionRepository
                 // A silent PDO failure is not evidence of a missing inscription.
                 throw SifException::unavailable('UC004 legacy inscription selection returned no usable result');
             }
-        } catch (\PDOException) {
+        } catch (\PDOException $error) {
             // Both ERRMODE_EXCEPTION and ERRMODE_SILENT must fail closed.
             // Never misreport an unavailable WEB DB as an absent inscription.
-            throw SifException::unavailable('UC004 legacy inscription selection query failed');
+            throw new SifException('UC004 legacy inscription selection query failed',503,$error);
         }
         if (count($rows) !== count($ids)) {
             throw SifException::conflict(

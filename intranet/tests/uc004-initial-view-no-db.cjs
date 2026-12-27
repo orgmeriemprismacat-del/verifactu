@@ -152,7 +152,8 @@ test('entity fiscal profile is read-only and selected by authorised internal ID'
 test('grouped V5 requires a single signed fiscal line and binds editable detail to consent',()=>{
     assert.match(view,/id='uc004-participant-detail'/);
     assert.match(view,/id='uc004-additional-detail'/);
-    assert.match(js,/response\.contract_version !== 'UC004-V5'/);
+    assert.match(js,/response\.contract_version !== uc004ContractVersion\(requestRecipient\)/);
+    assert.match(js,/fields\.responsible_contact \? 'UC004-V6' : 'UC004-V5'/);
     assert.match(js,/response\.lines\.length !== 1/);
     assert.match(js,/additionalDetail !== uc004PreviewAdditionalDetail/);
     assert.match(js,/additional_detail: additionalDetail/);
