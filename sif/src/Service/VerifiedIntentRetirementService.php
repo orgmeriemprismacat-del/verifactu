@@ -213,6 +213,7 @@ final class VerifiedIntentRetirementService
                     || $row['STATUS'] !== 'INTENT_CREATED'))) {
                     throw SifException::conflict('Commercial operation cannot safely reopen');
                 }
+                if(!$this->shared)ManualUsocStudentInstallment::assertRetirableCard($db,$intent,$snapshot,$row);
                 if (!$apply) {
                     $db->rollBack();
                     return ['eligible' => true, 'retired' => false, 'dry_run' => true];
@@ -257,3 +258,4 @@ final class VerifiedIntentRetirementService
         }
     }
 }
+

@@ -77,19 +77,61 @@ final class ManualHistoricalConsumptionGraph
             }
         }
         if($transfers===[]&&$refunds===[]&&$edges===[]&&$reversals===[])return ['lots'=>$direct,'graph'=>null];
-        // Inspect raw original pointers rather than accepting a derived fiscal
-        // slice as the identity of a consumer. The ledger may contain slices
-        // in other cases, but those require their own provenance terminal.
-        $roots=[];
-        foreach($direct as $lot){
-            $u=$lot['UUID_MOVEMENT'];
-            if(isset($roots[$u])||($lot['FISCAL_SLICE_ID']??null)!==null)
-                throw SifException::conflict('Consumed historical fiscal slices require their own owner');
+        // Keep real monetary roots separate from logical fiscal slices.
+        // Project only append-only original bindings and translate an edge
+        // only if its stored SOURCE_FISCAL_LINE_ID identifies an exact slice.
+        $roots=[];$groups=[];$split=[];
+        foreach($direct as $lot)$groups[$lot['UUID_MOVEMENT']][]=$lot;
+        foreach($groups as $u=>$parts){
             $raw=$q('SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=?'.$suffix,[$u]);
-            if(count($raw)!==1||$raw[0]['UUID_FACTURA']!==$lot['UUID_FACTURA']||$raw[0]['ID_FACTURA_LINIA']!==$lot['ID_FACTURA_LINIA'])
-                throw SifException::conflict('Consumed historical receipt needs immutable original fiscal pointers');
-            $roots[$u]=$raw[0];
+            if(count($raw)!==1)throw SifException::conflict('Historical monetary receipt root missing');
+            $r=$raw[0];
+            foreach($parts as $lot){
+                foreach($r as $field=>$value)if(!in_array($field,['UUID_FACTURA','ID_FACTURA_LINIA','IMPORT'],true)
+                    &&(!array_key_exists($field,$lot)||$lot[$field]!==$value))
+                    throw SifException::conflict('Historical fiscal binding changes original monetary identity');
+            }
+            if(count($parts)===1&&($parts[0]['FISCAL_SLICE_ID']??null)===null){
+                $lot=$parts[0];
+                if(Money::cents($lot['IMPORT'])!==Money::cents($r['IMPORT']))throw SifException::conflict('Historical root amount differs');
+                if($r['UUID_FACTURA']!==$lot['UUID_FACTURA']||$r['ID_FACTURA_LINIA']!==$lot['ID_FACTURA_LINIA']){
+                    if($r['UUID_FACTURA']!==null||$r['ID_FACTURA_LINIA']!==null)throw SifException::conflict('Historical binding replaces original fiscal pointer');
+                    $binding=$q('SELECT UUID_FACTURA,ID_FACTURA_LINIA FROM historical_fund_fiscal_link WHERE UUID_MOVEMENT=?'.$suffix,[$u]);
+                    if(count($binding)!==1||$binding[0]['UUID_FACTURA']!==$lot['UUID_FACTURA']
+                        ||(int)$binding[0]['ID_FACTURA_LINIA']!==(int)$lot['ID_FACTURA_LINIA'])
+                        throw SifException::conflict('Historical derived fiscal pointer lacks immutable binding');
+                    $r['UUID_FACTURA']=$lot['UUID_FACTURA'];$r['ID_FACTURA_LINIA']=$lot['ID_FACTURA_LINIA'];
+                }
+                $roots[$u]=$r;continue;
+            }
+            if($r['UUID_FACTURA']!==null||$r['ID_FACTURA_LINIA']!==null||count($parts)<2)
+                throw SifException::conflict('Historical fiscal slice cannot replace original pointer');
+            $bindings=$q('SELECT UUID_FACTURA,ID_FACTURA_LINIA,IMPORT,UUID_LOT FROM historical_fund_fiscal_slice WHERE UUID_MOVEMENT=? ORDER BY ID_FACTURA_LINIA'.$suffix,[$u]);
+            if(count($bindings)!==count($parts))throw SifException::conflict('Incomplete original historical slice bindings');
+            $map=[];foreach($bindings as $b){$line=(int)$b['ID_FACTURA_LINIA'];if(isset($map[$line]))throw SifException::conflict('Duplicate historical slice binding');$map[$line]=$b;}
+            $gross=0;
+            foreach($parts as $lot){
+                $line=(int)$lot['ID_FACTURA_LINIA'];$b=$map[$line]??null;
+                $logical=\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::lotUuid($u,$line);
+                if(!$b||isset($roots[$logical])||isset($seen[$logical])||$b['UUID_LOT']!==$logical
+                    ||$lot['FISCAL_SLICE_ID']!==$u.':'.$line||$lot['UUID_FACTURA']!==$b['UUID_FACTURA']
+                    ||Money::cents($lot['IMPORT'])!==Money::cents($b['IMPORT'])
+                    ||Money::cents($lot['ORIGINAL_AMOUNT'])!==Money::cents($r['IMPORT']))
+                    throw SifException::conflict('Historical logical root binding differs');
+                unset($map[$line]);$gross+=Money::cents($b['IMPORT']);$split[$u][$line]=$logical;
+                $roots[$logical]=array_replace($r,['UUID_MOVEMENT'=>$logical,'UUID_FACTURA'=>$b['UUID_FACTURA'],
+                    'ID_FACTURA_LINIA'=>$line,'IMPORT'=>$b['IMPORT'],'ORIGINAL_UUID_MOVEMENT'=>$u]);
+            }
+            if($map!==[]||$gross!==Money::cents($r['IMPORT']))throw SifException::conflict('Historical slices do not conserve original receipt');
         }
+        foreach($edges as &$edge){
+            $physical=$edge['UUID_SOURCE_MOVEMENT'];$line=$edge['SOURCE_FISCAL_LINE_ID']??null;
+            if(isset($split[$physical])){
+                if($line===null||!isset($split[$physical][(int)$line]))throw SifException::conflict('Consumed historical slice lacks exact source line');
+                $edge['ORIGINAL_UUID_SOURCE_MOVEMENT']=$physical;$edge['UUID_SOURCE_MOVEMENT']=$split[$physical][(int)$line];
+            }elseif($line!==null)throw SifException::conflict('Unexpected historical slice provenance');
+        }
+        unset($edge);
         ksort($roots);ksort($transfers);ksort($edges,SORT_NUMERIC);ksort($reversals);ksort($refunds);
         $graph=['roots'=>$roots,'transfers'=>$transfers,'edges'=>array_values($edges),'reversals'=>$reversals];
         if($refunds!==[])$graph['refunds']=$refunds;
@@ -179,6 +221,19 @@ final class ManualHistoricalConsumptionGraph
      * can be inferred. Outbound chains may cross membership, but every source must be
      * descended exclusively from an original receipt. No new fiscal target,
      * incoming foreign funds, credits, unproved exits or ambiguity. */
+    /** Only independent, untouched original roots can receive new fiscal pointers. */
+    public static function assertUnlinkedRootsUntouched(array $graph,array $unlinked):void
+    {
+        $consumed=array_fill_keys(array_column($graph['edges'],'UUID_SOURCE_MOVEMENT'),true);
+        foreach($unlinked as $payment=>$lots)foreach($lots as $lot){
+            $u=$lot['uuid_movement'];$root=$graph['roots'][$u]??null;
+            if(!$root||isset($consumed[$u])||$root['UUID_PAYMENT']!==$payment
+                ||$root['UUID_FACTURA']!==null||$root['ID_FACTURA_LINIA']!==null
+                ||(int)$root['ID_INSC_DESTI']!==$lot['id_insc']||Money::cents($root['IMPORT'])!==Money::cents($lot['amount']))
+                throw SifException::conflict('Consumed or uncertain historical root requires original fiscal owner');
+        }
+    }
+
     public static function originalPaid(array $graph,array $paid,bool $compare=true):array
     {
         $credits=[];$actual=array_fill_keys(array_keys($paid),0);$original=$actual;
@@ -187,7 +242,8 @@ final class ManualHistoricalConsumptionGraph
         foreach($roots as $u=>$r){
             $id=(int)$r['ID_INSC_DESTI'];$n=Money::cents($r['IMPORT']);
             if(!Links::uuid($u)||$u!==$r['UUID_MOVEMENT']||!Links::uuid($r['UUID_PAYMENT']??null)
-                ||$r['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||!Links::uuid($r['UUID_FACTURA']??null)||(int)$r['ID_FACTURA_LINIA']<1
+                ||$r['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'
+                ||!(($r['UUID_FACTURA']===null&&$r['ID_FACTURA_LINIA']===null)||(Links::uuid($r['UUID_FACTURA'])&&(int)$r['ID_FACTURA_LINIA']>0))
                 ||$r['ID_INSC_ORIGEN']!==null||$r['UUID_CREDIT']!==null||$r['REVERSES_UUID_MOVEMENT']!==null
                 ||$r['CURRENCY']!=='EUR'||!isset($actual[$id])||$n<=0||(int)$r['ID']<1)
                 throw SifException::conflict('Invalid historical transfer receipt root');
@@ -228,6 +284,7 @@ final class ManualHistoricalConsumptionGraph
             if(!$source||!$t||isset($seen[$key])||$e['RELATION_TYPE']!=='CONSUMES'||$n<=0
                 ||$source['id']!==(int)$t['ID_INSC_ORIGEN']||$source['order']>=(int)$t['ID']
                 ||isset($reversals[$s])
+                ||(isset($roots[$s])&&$roots[$s]['UUID_FACTURA']===null)
                 ||(isset($refunds[$u])&&(!isset($roots[$s])||$roots[$s]['UUID_FACTURA']!==$t['UUID_FACTURA'])))
                 throw SifException::conflict('Invalid historical transfer provenance');
             $seen[$key]=true;$edgesByTransfer[$u][]=$e;$parts[$u]=($parts[$u]??0)+$n;
@@ -255,4 +312,5 @@ final class ManualHistoricalConsumptionGraph
         return array_map(static fn($n)=>Money::money($n),$original);
     }
 }
+
 

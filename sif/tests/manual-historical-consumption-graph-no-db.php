@@ -62,4 +62,15 @@ assertSameValue(Graph::originalPaid($x,$original),$original);
 $x=$g2;$x['reversals'][uuid(3)]['IMPORT']='19.00';rejects(fn()=>Graph::originalPaid($x,$original));
 $x=$g2;$x['transfers'][uuid(6)]=movement(6,4,'INTERNAL_TRANSFER',101,103,'40.00');$x['edges'][]=edge(6,1,'40.00');
 rejects(fn()=>Graph::originalPaid($x,[101=>'10.00',102=>'30.00',103=>'40.00']));
+// A prior transfer graph must not block a different unconsumed receipt.
+$isolated=array_replace(movement(9,9,'EXTERNAL_ALLOCATION',null,101,'12.00'),['UUID_PAYMENT'=>uuid(19)]);
+$z=$g;$z['roots'][uuid(9)]=$isolated;
+$prior=[101=>'62.00',102=>'30.00',103=>'0.00'];
+assertSameValue(Graph::originalPaid($z,[101=>'42.00',102=>'25.00',103=>'25.00']),$prior);
+$family=Family::reconcile($payments+[uuid(19)=>['IMPORT'=>'12.00']],[$a,$b,$isolated],$allocated,$prior,$lines,$invoices);
+Graph::assertUnlinkedRootsUntouched($z,$family['unlinked']);
+assertSameValue(Family::route(uuid(19),$family,$lines)['uncovered'],[['uuid_movement'=>uuid(9),'id_insc'=>101,'amount'=>'12.00']]);
+$z['edges'][]=edge(3,9,'1.00');
+rejects(fn()=>Graph::assertUnlinkedRootsUntouched($z,$family['unlinked']));
+rejects(fn()=>Graph::originalPaid($z,$prior));
 echo "Historical consumed receipt graph: OK\n";
