@@ -67,7 +67,8 @@ final class StudentWalletFiscalProducer
     }
 
     /** Source ownership/remaining cents have already been checked by the
-     * canonical wallet scope. Limit automatic issuance to dedicated F1s. */
+     * canonical wallet scope. Replacement F1s are dedicated; the original
+     * may have native per-member scoped differences. */
     public static function partition(array $a,array $scope):array
     {
         $p=self::plan($a);$orig=[];$slots=[];
@@ -112,21 +113,30 @@ final class StudentWalletFiscalProducer
     }
     /** The durable pending claim prevents conflicting FAC044/UC071 fiscal
      * handoffs even when the original HTTP request loses its acknowledgement. */
-    public static function assertReservation(PDO $db,string $o,?string $request):void
+    public static function assertReservation(PDO $db,string $o,?string $request,bool $scoped=false):void
     {
-        $r=self::rows($db,'SELECT CORRELATION_ID,RESULT,CAUSATION_ID,AFTER_HASH,CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION=? LIMIT 2 FOR UPDATE',
+        $rows=self::rows($db,'SELECT CORRELATION_ID,RESULT,CAUSATION_ID,AFTER_HASH,CHANGESET_JSON FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION=? LIMIT 501 FOR UPDATE',
             [self::RESERVATION,$o,'FAC044_FISCAL_RESERVE']);
-        if($r===[])return;
-        self::need(count($r)===1&&$request!==null&&$r[0]['CORRELATION_ID']==='FAC044|FISCAL|'.$request&&$r[0]['RESULT']==='SUCCEEDED');
-        $b=json_decode($r[0]['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);
-        self::need(is_array($b)&&($b['request']??null)===$request&&($b['original']??null)===$o
-            &&is_int($b['cents']??null)&&$b['cents']>0&&CourseReceiptOwnershipJournal::sha($b['approval_sha256']??null)
-            &&$r[0]['AFTER_HASH']===self::sha($b)&&self::uuid($r[0]['CAUSATION_ID']));
+        if($rows===[])return;
+        self::need($request!==null&&count($rows)<=500&&($scoped||count($rows)===1));
+        $completed=$scoped?StudentWalletFiscalHandoff::completedClaims($db,$o):[];$seen=[];
+        foreach($rows as $row){
+            $b=json_decode($row['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);$owner=$b['request']??null;
+            self::need(self::uuid($owner)&&!isset($seen[$owner])&&($owner===$request||isset($completed[$owner]))
+                &&$row['CORRELATION_ID']==='FAC044|FISCAL|'.$owner&&$row['RESULT']==='SUCCEEDED'
+                &&($b['original']??null)===$o&&is_int($b['cents']??null)&&$b['cents']>0
+                &&CourseReceiptOwnershipJournal::sha($b['approval_sha256']??null)
+                &&$row['AFTER_HASH']===self::sha($b)&&self::uuid($row['CAUSATION_ID']));
+            $seen[$owner]=true;
+        }
     }
-    private static function reserve(PDO $db,array $a,array $part,string $event,array $audit):void
+    private static function reserve(PDO $db,array $a,array $part,string $event,array $audit,array $scoped=[]):void
     {
         foreach($part['originals'] as $o=>$n){
-            self::assertReservation($db,$o,null);
+            $isScoped=in_array($o,$scoped,true);
+            self::assertReservation($db,$o,$isScoped?$a['request_id']:null,$isScoped);
+            self::need(self::rows($db,'SELECT UUID_EVENT FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION=? AND CORRELATION_ID=? LIMIT 1 FOR UPDATE',
+                [self::RESERVATION,$o,'FAC044_FISCAL_RESERVE',self::correlation($a)])===[]);
             $b=['request'=>$a['request_id'],'original'=>$o,'cents'=>$n,'approval_sha256'=>self::sha($a)];
             (new SifAuditEventRepository())->append($db,['resource_type'=>self::RESERVATION,'resource_id'=>$o,
                 'correlation_id'=>self::correlation($a),'action'=>'FAC044_FISCAL_RESERVE','result'=>'SUCCEEDED',
@@ -184,10 +194,9 @@ final class StudentWalletFiscalProducer
         self::assertScope($a,$scope,$existing);
         // No new billing over an existing destination F1; another producer owns that case.
         StudentWalletFiscalHandoff::assertDestinationSet($db,$a['destination'],$scope['baseline'][$a['destination']],array_values($existing));
-        $executor=new FiscalCorrectionCaseExecutor($db,$cfg);$repo=new FiscalCorrectionCaseRepository($db);
+        $executor=new FiscalCorrectionCaseExecutor($db,$cfg);$repo=new FiscalCorrectionCaseRepository($db);$scoped=[];
         foreach($p['corrections'] as $o=>$c){
             $doc=TransitionalCourseChangeFiscalHandoff::document($db,$o);
-            TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,'',null,true,$a['request_id']);
             InvoicePaymentReservationGuard::assertAvailable($db,$o);
             $case=$repo->load($c['case_uuid']);$proposal=$case['proposal']??[];
             self::need($doc['TIPUS_FACTURA']==='F1'&&in_array($doc['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)
@@ -197,8 +206,10 @@ final class StudentWalletFiscalProducer
                 &&($proposal['target_uc']??null)==='UC-005'&&($proposal['plan']['correction']['mode']??null)==='DIFERENCIES'
                 &&DecimalAmount::cents($proposal['plan']['invoice_payload']['totals']['total']??null)===-$part['originals'][$o]
                 &&self::holder($proposal['plan']['invoice_payload']['billing']['nif']??null)===self::holder($doc['BILLING_NIF_CIF']));
-            $proof=$proposal['plan']['invoice_payload']['specialist_line_correction']??null;
-            StudentWalletFiscalHandoff::sourceDocument($db,$o,$a,$scope,$part['originals'][$o],$proof);
+            $proof=$proposal['plan']['invoice_payload']['grouped_uc004_correction']??$proposal['plan']['invoice_payload']['specialist_line_correction']??null;
+            $isScoped=$proof!==null;
+            TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,'',null,true,$a['request_id'],$isScoped);
+            if($isScoped)$scoped[]=$o;
             foreach(['payment','payments','payment_allocations','refund','refund_amount','credit','credit_amount'] as $field)
                 self::need(!array_key_exists($field,$proposal['plan']['invoice_payload']));
             foreach($scope['attributions'] as $lot=>$r)if($r['current_invoice_uuid']===$o)
@@ -207,28 +218,31 @@ final class StudentWalletFiscalProducer
                 self::need(self::holder($doc['BILLING_NIF_CIF'])===self::holder($p['replacements'][$a['destinations'][$lot]]['billing']['nif']));
             $executor->assertCanExecute($fiscal,$case);
             (new InvoicePayloadValidator())->validate($proposal['plan']['invoice_payload']);
-            $links=self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 2 FOR UPDATE',[$o]);
-            if($links!==[]){
-                $result=$executor->reconcile($fiscal,$case);
-                self::need(isset($j['FAC044_FISCAL_PREPARED'])&&count($links)===1
-                    &&($result['uuid_factura']??null)===$links[0]['UUID_FACTURA_RECTIFICATIVA']);
+            $links=self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 501 FOR UPDATE',[$o]);
+            self::need(count($links)<=500&&($isScoped||count($links)<=1));
+            $result=$links!==[]&&isset($j['FAC044_FISCAL_PREPARED'])?$executor->reconcile($fiscal,$case):null;
+            $rect=$result['uuid_factura']??null;
+            if($rect!==null){
+                self::need(isset($j['FAC044_FISCAL_PREPARED'])&&in_array($rect,array_column($links,'UUID_FACTURA_RECTIFICATIVA'),true));
             }else{
-                self::need($doc['ESTAT_FACTURA']==='ISSUED'&&in_array($case['state']??null,['PROPOSED','CONFIRMED','EXECUTION_STARTED','EXECUTION_UNCERTAIN'],true)
+                self::need(($isScoped||$links===[])&&($isScoped||$doc['ESTAT_FACTURA']==='ISSUED')
+                    &&in_array($case['state']??null,['PROPOSED','CONFIRMED','EXECUTION_STARTED','EXECUTION_UNCERTAIN'],true)
                     &&($case['expires_at']??0)>time());
                 (new FiscalCorrectionCaseSource($db,$cfg))->verify($fiscal,$case);
             }
+            StudentWalletFiscalHandoff::sourceDocument($db,$o,$a,$scope,$part['originals'][$o],$proof,$rect);
         }
         $preview=['cents'=>array_sum($a['parts']),'retained_cents'=>$scope['baseline'][$a['origin']]['before_cents']-array_sum($a['parts']),
             'target_after_cents'=>$scope['baseline'][$a['destination']]['before_cents']+array_sum($a['parts']),
             'invoice_count'=>count($part['slots']),'lot_count'=>count($a['parts'])];
-        return ['checkpoint'=>$j,'partition'=>$part,'preview'=>$preview,'review_token'=>self::sha(['approval'=>self::sha($a),'scope'=>$a['scope_sha256'],'phase'=>'FISCAL'])];
+        return ['checkpoint'=>$j,'partition'=>$part,'scoped_originals'=>$scoped,'preview'=>$preview,'review_token'=>self::sha(['approval'=>self::sha($a),'scope'=>$a['scope_sha256'],'phase'=>'FISCAL'])];
     }
     public static function prepare(PDO $db,array $a,array $inspection,array $audit):void
     {
         if(isset($inspection['checkpoint']['FAC044_FISCAL_PREPARED']))return;
         self::need(self::checkpoint($db,$a)===[]);
         $event=self::append($db,$a,'FAC044_FISCAL_PREPARED',['partition'=>$inspection['partition']],null,$audit);
-        self::reserve($db,$a,$inspection['partition'],$event,$audit);
+        self::reserve($db,$a,$inspection['partition'],$event,$audit,$inspection['scoped_originals']??[]);
     }
     /** No new fiscal effect on preview. The caller retains its WEB fence
      * across the native commits and reacquires the SIF row locks per step. */

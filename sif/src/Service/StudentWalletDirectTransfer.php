@@ -349,7 +349,7 @@ final class StudentWalletDirectTransfer
         // A missing destination F1 is not a failed search. Send the
         // read-only request to the native fiscal owner; after R/F1 issuance
         // the signer must refresh the exact scope with the same request UUID.
-        $fiscal=isset($scope['fiscal_owners_by_lot'])||$rectified||array_sum($candidates)<$amount;
+        $fiscal=($baseline[$origin]['shared_family']['owner']??null)==='USOC'||isset($scope['fiscal_owners_by_lot'])||$rectified||array_sum($candidates)<$amount;
         $invoices=[];
         foreach ($scope['attributions'] as $lot=>$root) {
             self::need(CourseReceiptOwnershipJournal::uuid($root['current_invoice_uuid']??null));
@@ -384,7 +384,7 @@ final class StudentWalletDirectTransfer
         $plan=TransitionalEnrollmentMultiInvoiceScopePlan::prepare($payload,$a['parts'],$a['destinations'],$source['receipt_attributions_by_lot']);
         PendingRefundScopedTransfer::assertDestinationCoverage($db,$plan);
         $isFiscal=($a['schema']??null)===StudentWalletFiscalHandoff::APPROVAL;
-        self::need($isFiscal||!isset($scope['fiscal_owners_by_lot']));
+        self::need($isFiscal||(!isset($scope['fiscal_owners_by_lot'])&&($baseline[$origin]['shared_family']['owner']??null)!=='USOC'));
         self::assertSourceDocuments($db,$origin,$scope['attributions'],$a['parts'],$isFiscal);
         if(!$isFiscal)foreach($scope['attributions'] as $root) StudentWalletFiscalProducer::assertReservation($db,$root['current_invoice_uuid'],null);
         $fiscal=$isFiscal?StudentWalletFiscalHandoff::facts($db,$a,$scope):null;
@@ -418,6 +418,16 @@ final class StudentWalletDirectTransfer
             self::need($allowRectified||!$hasCorrection);
             $rectified=$rectified||$doc[0]['ESTAT_FACTURA']==='RECTIFIED'||$hasCorrection;
             $line=$repo->findNetInvoiceLineForInscription($db,$invoice,$origin);
+            if(($line['SHARED_UC004']??false)===true){
+                self::need($allowRectified&&($line['FISCAL_DOCUMENT']??$invoice)===$invoice
+                    &&\Prisma\Sif\Domain\DecimalAmount::cents($line['ORIGINAL_TOTAL']??$line['TOTAL'])>=$amount);
+                foreach($parts as $lot=>$n){
+                    $r=$roots[$lot];if($r['current_invoice_uuid']!==$invoice)continue;
+                    self::need($r['root_movement_uuid']===$lot&&$r['root_enrollment_id']===$origin
+                        &&$r['uuid_factura']===$invoice&&$r['line_id']===(int)$line['ID']&&!isset($r['incoming_transfer_uuid']));
+                }
+                $rectified=true;continue;
+            }
             $diag=TransitionalEnrollmentFundSnapshot::documentLineDiagnostic($line,$origin);
             self::need($diag['document_line_status']==='DIRECT_DOCUMENT_NET'&&$diag['document_line_net_cents']>=$amount);
         }

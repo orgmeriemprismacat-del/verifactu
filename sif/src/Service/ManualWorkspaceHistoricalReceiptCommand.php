@@ -118,15 +118,17 @@ final class ManualWorkspaceHistoricalReceiptCommand
         $ev=ManualHistoricalReceiptFamily::read($db,$web,$anchor,$collection,$lockedIds,false,true);
         $scope=$ev['scope'];$p=$ev['payment'];$uuid=$p['UUID_PAYMENT'];$lots=$ev['lots'];
         if($p['TIPUS_MOVIMENT']==='COMPENSATION'){
-            $comp=HistoricalCompensationFiscalAttribution::candidates($db,$ev);
-            if($comp===[]||$ev['tpv_handoff']!==null)throw SifException::conflict('No missing historical compensation attribution');
+            $recovery=$ev['compensation_allocation_plan']??null;
+            $comp=HistoricalCompensationFiscalAttribution::candidates($db,$ev,$recovery===null?null:$uuid);
+            if(($comp===[]&&$recovery===null)||$ev['tpv_handoff']!==null)throw SifException::conflict('No missing historical compensation attribution');
             $allocated=self::allocations($ev['allocations'][$uuid]??[]);
             $total=0;foreach($allocated as $v){
                 if($v['allocation_type']!=='CREDIT_COMPENSATION')throw SifException::conflict('Unexpected historical compensation allocation');
                 $total+=$v['amount_cents'];
             }
             if($total!==ManualLinkedSettlementPolicy::cents($p['IMPORT']))throw SifException::conflict('Incomplete native compensation allocation');
-            $plan=['before'=>$allocated,'after'=>$allocated,'append'=>[]];
+            $plan=$recovery??['before'=>$allocated,'after'=>$allocated,'append'=>[]];
+            if($recovery!==null&&($allocated!==$plan['after']||$plan['append']===[]))throw SifException::conflict('Original compensation recovery differs');
             $suffix=$lockedIds===null?'':' FOR UPDATE';
             if(self::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION='ASSIGN_ORIGINAL' AND RESULT='SUCCEEDED' LIMIT 1".$suffix,
                 [self::SCOPE_RESOURCE,$uuid],1)!==[])throw SifException::conflict('Historical compensation already reconciled');
@@ -135,7 +137,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
             return ['scope'=>$scope,'uuid_payment'=>$uuid,'payment_hash'=>$p['PAYLOAD_HASH'],'amount'=>$p['IMPORT'],
                 'plan'=>$plan,'bindings'=>[],'fingerprint'=>(new PayloadIdempotencyValidator())->calculateHash([$ev,$comp,$plan]),
                 'web_paid'=>$ev['web_rows'],'consumption_graph_sha256'=>(new PayloadIdempotencyValidator())->calculateHash($ev['consumption_graph']),
-                'tpv_handoff'=>null,'scope_only'=>true,'compensation_bindings'=>$comp];
+                'tpv_handoff'=>null,'scope_only'=>true,'compensation_bindings'=>$comp]+($recovery===null?[]:['compensation_allocation_recovery'=>true]);
         }
 
         $bindings=ManualHistoricalReceiptFamily::assignExisting($uuid,$ev['family'],$ev['lines']);
@@ -197,6 +199,10 @@ final class ManualWorkspaceHistoricalReceiptCommand
             $preview['consumption_scope_count']=count($p['consumption_scopes']);
             if(!LotScopes::consumptionScopeInstalled($db)||getenv('SIF_ENV')!=='development')$preview['execution_available']=false;
         }
+        if(!empty($p['compensation_allocation_recovery'])){
+            $preview['compensation_allocation_recovery']=true;
+            if(getenv('SIF_ENV')!=='development')$preview['execution_available']=false;
+        }
         if(!empty($p['compensation_bindings'])){
             $preview['compensation_binding_count']=count($p['compensation_bindings']);
             $preview['compensation_attributions']=array_map(static fn($b)=>['id_insc'=>$b['id_insc'],
@@ -232,6 +238,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
             throw SifException::unavailable('Historical consumption reconciliation migration required in DEV');
         if(!empty($p['compensation_bindings'])&&(!HistoricalCompensationFiscalAttribution::installed($db)||getenv('SIF_ENV')!=='development'))
             throw SifException::unavailable('Historical compensation reconciliation migration required in DEV');
+        if(!empty($p['compensation_allocation_recovery'])&&getenv('SIF_ENV')!=='development')throw SifException::unavailable('Historical compensation recovery requires DEV');
         $resource=($p['scope_only']??false)?self::SCOPE_RESOURCE:self::RESOURCE;
         if($p['tpv_handoff']!==null&&!ManualHistoricalTpvHandoff::enabled($config))throw SifException::unavailable('Manual historical TPV handoff disabled');
         $perform=function(?callable $checkpoint=null)use($db,$web,$config,$actor,$id,$p,$command,$resource):void{
@@ -249,7 +256,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 (new SifAuditEventRepository())->append($tx,['request_id'=>$id,'correlation_id'=>$id,'action'=>'DISPATCH',
                     'result'=>'REQUESTED','resource_type'=>$resource,'resource_id'=>$p['uuid_payment'],'source_environment'=>ManualLinkedRuntime::auditEnvironment(),
                     'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'HISTORICAL_FISCAL_ASSIGNMENT',
-                    'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings'],'consumption_graph_sha256'=>$p['consumption_graph_sha256'],'tpv_handoff'=>$p['tpv_handoff']]+(empty($p['consumption_scopes'])?[]:['consumption_scopes'=>$p['consumption_scopes'],'scope_only'=>$p['scope_only']])+(empty($p['compensation_bindings'])?[]:['compensation_bindings'=>$p['compensation_bindings'],'scope_only'=>true])]);
+                    'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings'],'consumption_graph_sha256'=>$p['consumption_graph_sha256'],'tpv_handoff'=>$p['tpv_handoff']]+(empty($p['consumption_scopes'])?[]:['consumption_scopes'=>$p['consumption_scopes'],'scope_only'=>$p['scope_only']])+(empty($p['compensation_bindings'])?[]:['compensation_bindings'=>$p['compensation_bindings'],'scope_only'=>true])+(empty($p['compensation_allocation_recovery'])?[]:['compensation_allocation_recovery'=>true,'scope_only'=>true])]);
                 if($checkpoint!==null)$checkpoint();
             });
             if($db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)
@@ -268,12 +275,21 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 if($fresh!==$p)throw SifException::conflict('Historical receipt changed under FLOW');
                 $repo=new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator());
                 if($p['bindings']!==[])(new \Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository())->appendExisting($tx,$config,$id,$p['uuid_payment'],$p['bindings']);
-                if($p['plan']['append']!==[])$repo->appendHistoricalFiscalAllocations($tx,$config,$p['uuid_payment'],$p['payment_hash'],$p['plan']);
+                if(!empty($p['compensation_allocation_recovery'])){
+                    $repo->appendHistoricalCompensationAllocations($tx,$config,$p['uuid_payment'],$p['payment_hash'],$p['plan']);
+                    // Re-observe the native persisted graph, not the forecast.
+                    $verified=ManualHistoricalReceiptFamily::read($tx,$web,$command['anchor'],['mode'=>'EXISTING','reference'=>$command['reference']],$ids,false,true);
+                    if(isset($verified['compensation_allocation_plan'])||$verified['scope']!==$p['scope']
+                        ||$verified['web_rows']!==$p['web_paid']||$verified['payment']['PAYLOAD_HASH']!==$p['payment_hash']
+                        ||self::allocations($verified['allocations'][$p['uuid_payment']]??[])!==$p['plan']['after'])
+                        throw SifException::conflict('Persisted historical compensation proof changed');
+                }
+                elseif($p['plan']['append']!==[])$repo->appendHistoricalFiscalAllocations($tx,$config,$p['uuid_payment'],$p['payment_hash'],$p['plan']);
                 elseif((!($p['scope_only']??false))&&($p['scope']['kind']!=='MIXED_ORDINARY'||$p['bindings']===[]))throw SifException::conflict('Original assignment has no fiscal delta');
                 if(!empty($p['compensation_bindings'])){
                     $ev=ManualHistoricalReceiptFamily::read($tx,$web,$command['anchor'],['mode'=>'EXISTING','reference'=>$command['reference']],$ids,false,true);
                     HistoricalCompensationFiscalAttribution::append($tx,$id,$ev,$p['compensation_bindings']);
-                }else (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($tx,$p['uuid_payment']);
+                }elseif(empty($p['compensation_allocation_recovery'])) (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($tx,$p['uuid_payment']);
                 LotScopes::appendConsumptionScopes($tx,$id,$p['consumption_scopes']??[]);
                 if($p['tpv_handoff']!==null){
                     $freshWeb=ManualHistoricalFiscalEvidence::rows($web,"SELECT ID,CAST(PAGAMENT AS CHAR) AS PAID,FACTURA_RELACIONADA FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 501",[$p['scope']['idpag']]);
@@ -283,7 +299,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 (new SifAuditEventRepository())->append($tx,['request_id'=>$id,'correlation_id'=>$id,'action'=>'ASSIGN_ORIGINAL',
                     'result'=>'SUCCEEDED','resource_type'=>$resource,'resource_id'=>$p['uuid_payment'],'source_environment'=>ManualLinkedRuntime::auditEnvironment(),
                     'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'HISTORICAL_FISCAL_ASSIGNMENT',
-                    'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings'],'consumption_graph_sha256'=>$p['consumption_graph_sha256'],'tpv_handoff'=>$p['tpv_handoff']]+(empty($p['consumption_scopes'])?[]:['consumption_scopes'=>$p['consumption_scopes'],'scope_only'=>$p['scope_only']])+(empty($p['compensation_bindings'])?[]:['compensation_bindings'=>$p['compensation_bindings'],'scope_only'=>true])]);
+                    'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings'],'consumption_graph_sha256'=>$p['consumption_graph_sha256'],'tpv_handoff'=>$p['tpv_handoff']]+(empty($p['consumption_scopes'])?[]:['consumption_scopes'=>$p['consumption_scopes'],'scope_only'=>$p['scope_only']])+(empty($p['compensation_bindings'])?[]:['compensation_bindings'=>$p['compensation_bindings'],'scope_only'=>true])+(empty($p['compensation_allocation_recovery'])?[]:['compensation_allocation_recovery'=>true,'scope_only'=>true])]);
                 if($checkpoint!==null)$checkpoint();
             });
         };
@@ -321,7 +337,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
             AND a.SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND a.SOURCE_CHANNEL='INTRANET' LIMIT 2",[self::RESOURCE,self::SCOPE_RESOURCE,$id,$actor['actor_id']],1);
         if(count($events)!==1)return $unknown;
         $event=$events[0];$j=json_decode($event['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
-        $payment=self::rows($db,'SELECT UUID_PAYMENT,IMPORT,PAYLOAD_HASH FROM payment_transaction WHERE UUID_PAYMENT=?',[$event['RESOURCE_ID']],1)[0]??null;
+        $payment=self::rows($db,'SELECT UUID_PAYMENT,IMPORT,PAYLOAD_HASH,TIPUS_MOVIMENT FROM payment_transaction WHERE UUID_PAYMENT=?',[$event['RESOURCE_ID']],1)[0]??null;
         if(!$payment||$payment['PAYLOAD_HASH']!==($j['payment_hash']??null))return $unknown;
         $a=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA',[$payment['UUID_PAYMENT']]);
         foreach($j['bindings']??[] as $b){
@@ -334,12 +350,17 @@ final class ManualWorkspaceHistoricalReceiptCommand
         }
         if(!LotScopes::committedConsumptionScopes($db,$id,$j['consumption_scopes']??[]))return $unknown;
         if(!HistoricalCompensationFiscalAttribution::committed($db,$id,$j['compensation_bindings']??[]))return $unknown;
-        if($event['RESOURCE_TYPE']===self::SCOPE_RESOURCE&&(($j['scope_only']??false)!==true||(empty($j['consumption_scopes'])&&empty($j['compensation_bindings']))))return $unknown;
+        if($event['RESOURCE_TYPE']===self::SCOPE_RESOURCE&&(($j['scope_only']??false)!==true||(empty($j['consumption_scopes'])&&empty($j['compensation_bindings'])&&empty($j['compensation_allocation_recovery']))))return $unknown;
         $actual=self::allocations($a);
         if(!self::sameAllocations($actual,$j['plan']['after']??null))return $unknown;
+        if(!empty($j['compensation_allocation_recovery'])){
+            if($payment['TIPUS_MOVIMENT']!=='COMPENSATION'||empty($j['plan']['append']))return $unknown;
+            $sum=0;foreach($actual as $v){if($v['allocation_type']!=='CREDIT_COMPENSATION')return $unknown;$sum+=$v['amount_cents'];}
+            if($sum!==ManualLinkedSettlementPolicy::cents($payment['IMPORT']))return $unknown;
+        }
         if(isset($j['tpv_handoff'])&&!ManualHistoricalTpvHandoff::committed($db,$j['tpv_handoff'],$id,$actor,$actual))return $unknown;
         return array_replace($unknown,['status'=>'HISTORICAL_RECEIPT_COMMITTED','uuid_payment'=>$payment['UUID_PAYMENT'],
-            'amount'=>$payment['IMPORT'],'allocations'=>$actual,'tpv_reconciled'=>isset($j['tpv_handoff']),'creates_invoice'=>false,'creates_payment'=>false]+(empty($j['consumption_scopes'])?[]:['consumption_scope_count'=>count($j['consumption_scopes'])])+(empty($j['compensation_bindings'])?[]:['compensation_binding_count'=>count($j['compensation_bindings'])]));
+            'amount'=>$payment['IMPORT'],'allocations'=>$actual,'tpv_reconciled'=>isset($j['tpv_handoff']),'creates_invoice'=>false,'creates_payment'=>false]+(empty($j['consumption_scopes'])?[]:['consumption_scope_count'=>count($j['consumption_scopes'])])+(empty($j['compensation_bindings'])?[]:['compensation_binding_count'=>count($j['compensation_bindings'])])+(empty($j['compensation_allocation_recovery'])?[]:['compensation_allocation_recovery'=>true]));
     }
 
     public static function allocations(array $rows):array
@@ -372,9 +393,10 @@ final class ManualWorkspaceHistoricalReceiptCommand
             AND d.AFTER_HASH=a.AFTER_HASH AND BINARY d.ACTOR_ID=BINARY a.ACTOR_ID AND d.ACTION='DISPATCH' AND d.RESULT='REQUESTED'
             AND d.SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND d.SOURCE_CHANNEL='INTRANET'
             WHERE a.RESOURCE_TYPE=? AND a.RESOURCE_ID=? AND a.ACTION='ASSIGN_ORIGINAL' AND a.RESULT='SUCCEEDED'
-            AND a.SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND a.SOURCE_CHANNEL='INTRANET' LIMIT 2 FOR UPDATE",[self::RESOURCE,$payment['UUID_PAYMENT']],1);
+            AND a.SOURCE_ENVIRONMENT='".ManualLinkedRuntime::auditEnvironment()."' AND a.SOURCE_CHANNEL='INTRANET' LIMIT 2 FOR UPDATE",[($payment['TIPUS_MOVIMENT']??null)==='COMPENSATION'?self::SCOPE_RESOURCE:self::RESOURCE,$payment['UUID_PAYMENT']],1);
         if(count($j)!==1)return false;
         $event=json_decode($j[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+        if(($payment['TIPUS_MOVIMENT']??null)==='COMPENSATION'&&($event['compensation_allocation_recovery']??false)!==true)return false;
         $actualRows=[];foreach($actual as $a)$actualRows[]=['UUID_FACTURA'=>$a['uuid_factura'],
             'IMPORT_ASSIGNAT'=>ManualLinkedSettlementPolicy::money($a['amount_cents']),'TIPUS_ASSIGNACIO'=>$a['allocation_type']];
         $actual=self::allocations($actualRows);

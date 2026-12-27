@@ -396,7 +396,7 @@ final class ManualHistoricalReceiptFamily
         $lots=$q($db,"SELECT * FROM ".Links::fiscalSource($db)." WHERE UUID_PAYMENT IN
             (SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=?) OR ID_INSC_DESTI IN ($marks) OR ID_INSC_ORIGEN IN ($marks)
             ORDER BY UUID_MOVEMENT,ID_FACTURA_LINIA LIMIT 501",[$idpag,...$ids,...$ids]);
-        $history=ManualHistoricalConsumptionGraph::observe($db,$lots,$ids,$locked);
+        $history=ManualHistoricalConsumptionGraph::observe($db,$lots,$ids,$locked,$compSelected?$uuid:null);
         $lots=$history['lots'];$consumption=$history['graph'];
         $invoiceIds=$obs['related_invoice_ids']??[];sort($invoiceIds,SORT_STRING);
         $rectified=self::rectificationContext($db,$invoiceIds,$locked);
@@ -533,6 +533,18 @@ final class ManualHistoricalReceiptFamily
                 if($actual!==$complete||$expected!==$local)throw SifException::conflict('Mixed original receipt assignments changed');
             }elseif($actual!==$expected)throw SifException::conflict('Original payment has foreign fiscal assignment');
         }
+        $compRecovery=$compSelected?HistoricalCompensationFiscalAttribution::recoveryForPayment($db,$uuid):null;
+        if($compRecovery!==null){
+            $raw=$allocations[$uuid]??[];
+            if(ManualWorkspaceHistoricalReceiptCommand::allocations($raw)!==$compRecovery['before'])
+                throw SifException::conflict('Original compensation allocation changed');
+            foreach($compRecovery['append'] as $a){
+                if(!isset($invoices[$a['uuid_factura']])||!empty($invoices[$a['uuid_factura']]['rectifications']))
+                    throw SifException::conflict('Historical compensation recovery must stay inside its original live fiscal family');
+                $allocations[$uuid][]=['UUID_PAYMENT'=>$uuid,'UUID_FACTURA'=>$a['uuid_factura'],
+                    'IMPORT_ASSIGNAT'=>Money::money($a['amount_cents']),'TIPUS_ASSIGNACIO'=>'CREDIT_COMPENSATION'];
+            }
+        }
         // Consumed receipts can only recover an already frozen fiscal pointer.
         // Independent, untouched sibling receipts may be assigned normally.
         // Compare original receipt totals separately from current WEB balances.
@@ -648,7 +660,7 @@ final class ManualHistoricalReceiptFamily
         $targetLots=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']===$uuid));
         return ['observation'=>$obs,'scope'=>$scope,'payment'=>$compSelected?$compPayments[$uuid]:$payments[$uuid],'payments'=>$payments,'lots'=>$targetLots,
             'all_lots'=>$lots,'family'=>$family,'allocations'=>$allocations,'lines'=>$lines,'invoices'=>$invoices,
-            'web_rows'=>$webRows,'rectification_context'=>$rectified,'consumption_graph'=>$consumption,'intents'=>$intents,'retirements'=>$retirements,'tpv_handoff'=>$handoff];
+            'web_rows'=>$webRows,'rectification_context'=>$rectified,'consumption_graph'=>$consumption,'intents'=>$intents,'retirements'=>$retirements,'tpv_handoff'=>$handoff]+($compRecovery===null?[]:['compensation_allocation_plan'=>$compRecovery]);
     }
 }
 

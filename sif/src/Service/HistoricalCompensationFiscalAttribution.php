@@ -11,8 +11,9 @@ use Prisma\Sif\Service\ManualLinkedSettlementPolicy as Money;
 /**
  * Contextual reconciliation of historic compensation. Existing confirmed
  * COMPENSATION payment and CREDIT_COMPENSATION allocations are the evidence,
- * not a WEB balance. Never inserts assignments, changes a monetary movement
- * or authorizes spending the original credit. All original lots must fit
+ * not a WEB balance. This reader proposes missing assignments only from exact
+ * native fiscal pointers; it never changes a movement or authorizes spending.
+ * All original lots must fit
  * exactly one complete, unambiguous fiscal attribution.
  */
 final class HistoricalCompensationFiscalAttribution
@@ -190,15 +191,120 @@ final class HistoricalCompensationFiscalAttribution
         return ['movements'=>$rows,'bindings'=>$bindings];
     }
 
+    /** Recover missing allocation rows only from immutable application
+     * pointers. No invoice or amount is chosen from a person's WEB balance.
+     * The historical graph independently proves credit backing, chronology,
+     * every other application and the current WEB/member totals. */
+    public static function exactAllocationPlan(array $payment,array $raw,array $alloc):array
+    {
+        $pay=$payment['UUID_PAYMENT']??null;
+        self::need(Links::uuid($pay)&&($payment['TIPUS_MOVIMENT']??null)==='COMPENSATION'
+            &&($payment['ESTAT']??null)==='CONFIRMED'&&($payment['METODE']??null)==='COMPENSACIO'
+            &&preg_match('/^[a-f0-9]{64}$/D',(string)($payment['PAYLOAD_HASH']??''))===1
+            &&$raw!==[]&&count($raw)<=100&&count($alloc)<=100&&!self::needsProjection($raw));
+        $by=[];$seen=[];$credit=null;
+        foreach($raw as $m){
+            $u=$m['UUID_MOVEMENT']??null;$f=$m['UUID_FACTURA']??null;$c=$m['UUID_CREDIT']??null;
+            $n=Money::cents($m['IMPORT']);
+            self::need(Links::uuid($u)&&!isset($seen[$u])&&Links::uuid($f)&&Links::uuid($c)
+                &&($credit===null||$credit===$c)&&CreditCompensationReceiptIdentity::matches($payment,$c)
+                &&($m['UUID_PAYMENT']??null)===$pay&&($m['MOVEMENT_TYPE']??null)==='COMPENSATION_ALLOCATION'
+                &&($m['CURRENCY']??null)==='EUR'&&$n>0&&(int)$m['ID_FACTURA_LINIA']>0&&(int)$m['ID_INSC_DESTI']>0
+                &&$m['ID_INSC_ORIGEN']===null&&$m['REVERSES_UUID_MOVEMENT']===null
+                &&$m['SOURCE_UUID_FACTURA']===null&&$m['DESTINATION_UUID_FACTURA']===null);
+            $credit=$c;$seen[$u]=true;$by[$f]=($by[$f]??0)+$n;
+        }
+        self::need(array_sum($by)===Money::cents($payment['IMPORT']));
+        $existing=[];
+        foreach($alloc as $a){
+            $f=$a['UUID_FACTURA']??null;$n=Money::cents($a['IMPORT_ASSIGNAT']);
+            self::need(isset($by[$f])&&($a['UUID_PAYMENT']??null)===$pay&&($a['TIPUS_ASSIGNACIO']??null)==='CREDIT_COMPENSATION'&&$n>0);
+            $existing[$f]=($existing[$f]??0)+$n;self::need($existing[$f]<=$by[$f]);
+        }
+        ksort($by,SORT_STRING);$append=[];$after=[];
+        foreach($by as $f=>$n){
+            $a=['uuid_factura'=>$f,'amount_cents'=>$n,'allocation_type'=>'CREDIT_COMPENSATION'];$after[]=$a;
+            $delta=$n-($existing[$f]??0);
+            if($delta>0)$append[]=array_replace($a,['amount_cents'=>$delta]);
+        }
+        return ['before'=>ManualWorkspaceHistoricalReceiptCommand::allocations($alloc),'after'=>$after,'append'=>$append];
+    }
+
+    /** Explicit historical-only projection of missing allocation rows.
+     * Never invoked by the normal compensation/refund authorization. */
+    public static function allocationRecovery(PDO $db,array $payment,array $raw,array $alloc,?string $selected):array
+    {
+        if($selected===null||($payment['UUID_PAYMENT']??null)!==$selected)
+            return ['rows'=>$alloc,'plan'=>null];
+        self::need($db->inTransaction());
+        $gross=Money::cents($payment['IMPORT']);
+        $assigned=array_sum(array_map(static fn($v)=>Money::cents($v['IMPORT_ASSIGNAT']),$alloc));
+        if($assigned===$gross)return ['rows'=>$alloc,'plan'=>null];
+        self::need($assigned<$gross&&$raw!==[]&&count($raw)<=100&&count($alloc)<=100);
+        $resolved=[];$used=[];
+        foreach($raw as $m){
+            $f=$m['UUID_FACTURA'];$line=$m['ID_FACTURA_LINIA'];
+            self::need(($f===null)===($line===null));
+            if($f===null){
+                // If both fiscal pointers AND allocation rows are missing,
+                // only a native downstream consumer with explicit source F1
+                // can establish the original candidate. Not a current price,
+                // similar name, invoice number or unused fiscal capacity.
+                $edges=RefundRegistrationSql::rows($db,'SELECT * FROM enrollment_fund_movement_provenance
+                    WHERE UUID_SOURCE_MOVEMENT=? ORDER BY ID LIMIT 501 FOR UPDATE',[$m['UUID_MOVEMENT']]);
+                self::need(count($edges)<=500);$consumers=[];
+                foreach($edges as $edge){
+                    $rows=RefundRegistrationSql::rows($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE',[$edge['UUID_MOVEMENT']]);
+                    self::need(count($rows)===1);
+                    $consumers[]=$rows[0]+['RELATION_TYPE'=>$edge['RELATION_TYPE'],'SOURCE_FISCAL_LINE_ID'=>$edge['SOURCE_FISCAL_LINE_ID']??null,
+                        'CONSUMED_AMOUNT'=>$edge['IMPORT']];
+                }
+                $f=self::consumedScope($m,$consumers);self::need(Links::uuid($f));
+            }
+            $rows=RefundRegistrationSql::rows($db,"SELECT l.ID,l.TOTAL FROM factura_linia l JOIN factura f ON f.UUID_FACTURA=l.UUID_FACTURA
+                WHERE l.UUID_FACTURA=? AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=? AND l.TOTAL>0
+                AND f.TIPUS_FACTURA='F1' AND f.ESTAT_FACTURA='ISSUED'
+                AND EXISTS (SELECT 1 FROM factura_registres a WHERE a.UUID_FACTURA=f.UUID_FACTURA AND a.TIPUS_REGISTRE='ALTA')
+                AND EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA AND r.SOURCE_TYPE='INSCRIPCIO'
+                    AND r.SOURCE_ID=l.SOURCE_ID AND r.RELATION_TYPE='ORIGIN')
+                AND NOT EXISTS (SELECT 1 FROM factura_rectificacio r WHERE r.UUID_FACTURA_RECTIFICADA=f.UUID_FACTURA OR r.UUID_FACTURA_RECTIFICATIVA=f.UUID_FACTURA)
+                ".($line===null?'':' AND l.ID=?')." ORDER BY l.ID LIMIT 2 FOR UPDATE",
+                array_merge([$f,(string)$m['ID_INSC_DESTI']],$line===null?[]:[$line]));
+            self::need(count($rows)===1&&($line===null||(int)$line===(int)$rows[0]['ID']));
+            $line=(int)$rows[0]['ID'];$used[$line]=($used[$line]??0)+Money::cents($m['IMPORT']);
+            self::need($used[$line]<=Money::cents($rows[0]['TOTAL']));
+            $resolved[]=array_replace($m,['UUID_FACTURA'=>$f,'ID_FACTURA_LINIA'=>$line]);
+        }
+        $plan=self::exactAllocationPlan($payment,$resolved,$alloc);
+        self::need($plan['append']!==[]);
+        foreach($plan['append'] as $a)$alloc[]=['UUID_PAYMENT'=>$selected,'UUID_FACTURA'=>$a['uuid_factura'],
+            'IMPORT_ASSIGNAT'=>Money::money($a['amount_cents']),'TIPUS_ASSIGNACIO'=>'CREDIT_COMPENSATION'];
+        usort($alloc,static fn($a,$b)=>strcmp($a['UUID_FACTURA'],$b['UUID_FACTURA'])?:((int)($a['ID']??PHP_INT_MAX)<=>(int)($b['ID']??PHP_INT_MAX)));
+        return ['rows'=>$alloc,'plan'=>$plan];
+    }
+
+    public static function recoveryForPayment(PDO $db,string $pay):?array
+    {
+        $own=!$db->inTransaction();if($own)self::need($db->beginTransaction());
+        try{
+            $p=RefundRegistrationSql::rows($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$pay]);
+            $raw=RefundRegistrationSql::rows($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID LIMIT 101 FOR UPDATE',[$pay]);
+            $alloc=RefundRegistrationSql::rows($db,'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID LIMIT 101 FOR UPDATE',[$pay]);
+            self::need(count($p)===1);
+            return self::allocationRecovery($db,$p[0],$raw,$alloc,$pay)['plan'];
+        }finally{if($own&&$db->inTransaction())self::need($db->rollBack());}
+    }
+
     /** Called only by read-only historical owners, not payment or wallet
      * allocation writers. Query complete raw receipt, not selected lots. */
-    public static function forPayment(PDO $db,string $pay):array
+    public static function forPayment(PDO $db,string $pay,?string $recoverCompensation=null):array
     {
         self::need($db->inTransaction()&&Links::uuid($pay));
         $p=RefundRegistrationSql::rows($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$pay]);
         $raw=RefundRegistrationSql::rows($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID LIMIT 101 FOR UPDATE',[$pay]);
         $alloc=RefundRegistrationSql::rows($db,'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID LIMIT 101 FOR UPDATE',[$pay]);
         self::need(count($p)===1);
+        if($recoverCompensation!==null)$alloc=self::allocationRecovery($db,$p[0],$raw,$alloc,$recoverCompensation)['rows'];
         $proof=self::read($db,$p[0],$raw,$alloc);
         if(self::installed($db))foreach($proof['movements'] as $m){
             $rows=RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA,ID_FACTURA_LINIA FROM historical_compensation_fiscal_binding WHERE UUID_MOVEMENT=? FOR UPDATE',[$m['UUID_MOVEMENT']]);
@@ -217,13 +323,13 @@ final class HistoricalCompensationFiscalAttribution
 
     /** Seal only the full, already closed application of the selected credit.
      * Sibling applications and external funding roots are evidence, not writes. */
-    public static function candidates(PDO $db,array $ev):array
+    public static function candidates(PDO $db,array $ev,?string $recoverCompensation=null):array
     {
         $pay=$ev['payment']['UUID_PAYMENT'];$members=$ev['scope']['member_ids'];
         $own=!$db->inTransaction();
         if($own)self::need($db->beginTransaction());
         try {
-            $native=self::forPayment($db,$pay);$out=[];$local=[];$installed=self::installed($db);
+            $native=self::forPayment($db,$pay,$recoverCompensation);$out=[];$local=[];$installed=self::installed($db);
             foreach($ev['lots'] as $m)$local[$m['UUID_MOVEMENT']]=$m;
             self::need(count($native['movements'])===count($local));
             foreach($native['movements'] as $m){
@@ -282,10 +388,10 @@ final class HistoricalCompensationFiscalAttribution
         return count(RefundRegistrationSql::rows($db,'SELECT UUID_MOVEMENT FROM historical_compensation_fiscal_binding WHERE COMMAND_ID=?',[$command]))===count($bindings);
     }
 
-    public static function contextual(PDO $db,array $node):array
+    public static function contextual(PDO $db,array $node,?string $recoverCompensation=null):array
     {
         if(($node['MOVEMENT_TYPE']??null)!=='COMPENSATION_ALLOCATION'||!self::needsProjection([$node]))return $node;
-        $proof=self::forPayment($db,$node['UUID_PAYMENT']);$matched=array_values(array_filter($proof['movements'],
+        $proof=self::forPayment($db,$node['UUID_PAYMENT'],$recoverCompensation);$matched=array_values(array_filter($proof['movements'],
             static fn(array $m):bool=>$m['UUID_MOVEMENT']===$node['UUID_MOVEMENT']));
         self::need(count($matched)===1);
         $actual=$matched[0];

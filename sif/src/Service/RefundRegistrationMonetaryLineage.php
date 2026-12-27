@@ -25,7 +25,7 @@ final class RefundRegistrationMonetaryLineage
     private array $historicalRedemptions = [];
     private array $historicalCashCases = [];
 
-    public function __construct(private PDO $db, private array $part, private ?string $ignoreRefundPayment = null)
+    public function __construct(private PDO $db, private array $part, private ?string $ignoreRefundPayment = null, private ?string $recoverCompensation = null)
     {
         if (!$db->inTransaction()) throw new \LogicException('Refund lineage requires a transaction');
     }
@@ -196,9 +196,9 @@ final class RefundRegistrationMonetaryLineage
      * Legacy BILLING_PARTY is accepted only with its native producer binding
      * via inspectCredit(). The signed verifyCredit/verifyConsumer paths above
      * remain unchanged and continue to require explicit ownership approval. */
-    public static function inspectHistoricalCredit(PDO $db,array $credit):array
+    public static function inspectHistoricalCredit(PDO $db,array $credit,?string $recoverCompensation=null):array
     {
-        $r=new self($db,['owner_type'=>'HISTORICAL_OBSERVATION','owner_ref'=>'OBSERVATION','origin_payment_uuids'=>[]]);
+        $r=new self($db,['owner_type'=>'HISTORICAL_OBSERVATION','owner_ref'=>'OBSERVATION','origin_payment_uuids'=>[]],null,$recoverCompensation);
         $r->creditBacking($credit,null,0,true);
         if ($r->roots===[]) throw SifException::conflict('No original monetary receipt for historical credit');
         $proof=$r->snapshot();
@@ -212,10 +212,10 @@ final class RefundRegistrationMonetaryLineage
 
     /** Reconcile an existing compensation or scoped transfer without
      * granting authority to allocate, refund or spend its funding credit. */
-    public static function inspectHistoricalAllocation(PDO $db,array $node):array
+    public static function inspectHistoricalAllocation(PDO $db,array $node,?string $recoverCompensation=null):array
     {
-        $r=new self($db,['owner_type'=>'HISTORICAL_OBSERVATION','owner_ref'=>'OBSERVATION','origin_payment_uuids'=>[]]);
-        $node=HistoricalCompensationFiscalAttribution::contextual($db,$node);
+        $r=new self($db,['owner_type'=>'HISTORICAL_OBSERVATION','owner_ref'=>'OBSERVATION','origin_payment_uuids'=>[]],null,$recoverCompensation);
+        $node=HistoricalCompensationFiscalAttribution::contextual($db,$node,$recoverCompensation);
         $invoice=$node['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'?$r->transferScopes($node)['destination_invoice']:$node['UUID_FACTURA'];
         $r->trace($node,$invoice,(int)$node['ID_INSC_DESTI'],0);
         $r->remaining($node);
@@ -488,6 +488,8 @@ final class RefundRegistrationMonetaryLineage
                     throw SifException::conflict('Historical compensation receipt differs');
                 $lots=self::rows($this->db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID FOR UPDATE',[$pay]);
                 $alloc=self::rows($this->db,'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID FOR UPDATE',[$pay]);
+                if($this->recoverCompensation!==null&&$this->part['owner_type']==='HISTORICAL_OBSERVATION')
+                    $alloc=HistoricalCompensationFiscalAttribution::allocationRecovery($this->db,$p,$lots,$alloc,$this->recoverCompensation)['rows'];
                 if($lots===[]||$alloc===[]||count($lots)>500||count($alloc)>500)
                     throw SifException::conflict('Historical compensation coverage unavailable');
                 if(HistoricalCompensationFiscalAttribution::needsProjection($lots))
@@ -534,7 +536,7 @@ final class RefundRegistrationMonetaryLineage
         // Only historical observation may derive an absent fiscal pointer.
         // Live UC028 authority must still use persisted exact attribution.
         if($this->part['owner_type']==='HISTORICAL_OBSERVATION')
-            $node=HistoricalCompensationFiscalAttribution::contextual($this->db,$node);
+            $node=HistoricalCompensationFiscalAttribution::contextual($this->db,$node,$this->recoverCompensation);
         $this->assertNode($node, $depth);
         $transfer = $node['MOVEMENT_TYPE'] === 'INTERNAL_TRANSFER' ? $this->transferScopes($node) : null;
         $scope = $transfer === null ? ($node['UUID_FACTURA'] ?? null) : $transfer['destination_invoice'];
@@ -716,6 +718,8 @@ final class RefundRegistrationMonetaryLineage
     {
         $allocations = self::rows($this->db, 'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA, ID FOR UPDATE', [$payment['UUID_PAYMENT']]);
         $lots = self::rows($this->db, 'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE=? ORDER BY ID,ID_FACTURA_LINIA,UUID_MOVEMENT FOR UPDATE', [$payment['UUID_PAYMENT'], $type]);
+        if($type==='COMPENSATION_ALLOCATION'&&$this->part['owner_type']==='HISTORICAL_OBSERVATION'&&$this->recoverCompensation!==null)
+            $allocations=HistoricalCompensationFiscalAttribution::allocationRecovery($this->db,$payment,$lots,$allocations,$this->recoverCompensation)['rows'];
         if($type==='COMPENSATION_ALLOCATION'&&$this->part['owner_type']==='HISTORICAL_OBSERVATION'
             &&HistoricalCompensationFiscalAttribution::needsProjection($lots))
             $lots=HistoricalCompensationFiscalAttribution::read($this->db,$payment,$lots,$allocations)['movements'];

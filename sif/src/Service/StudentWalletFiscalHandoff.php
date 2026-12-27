@@ -124,7 +124,8 @@ final class StudentWalletFiscalHandoff
     /** A shared commercial receipt need not imply a shared fiscal document.
      * PACK/GRUP may issue one F1 per member. Their native family/receipt
      * evidence is already frozen in the signed wallet scope and locked by the
-     * owner. USOC financing and REGAL rights are not this fiscal producer. */
+     * owner. Only the native student-paid USOC F1 is eligible, never its
+     * entity contribution or REGAL rights. */
     public static function assertFamilyScope(array $a,array $scope):void
     {
         foreach ([$a['origin'],$a['destination']] as $id) {
@@ -133,7 +134,7 @@ final class StudentWalletFiscalHandoff
             if (!isset($b['shared_family'])) continue;
             $family=RefundRegistrationSharedFamily::normalize($b['shared_family'],$id);
             self::need((in_array($family['owner'],['PACK','GRUP'],true)
-                    ||($family['owner']==='USOC'&&$id===$a['destination']&&($a['schema']??null)===self::APPROVAL))
+                    ||($family['owner']==='USOC'&&($id===$a['origin']||($a['schema']??null)===self::APPROVAL)))
                 &&!isset($family['members'][$id===$a['origin']?$a['destination']:$a['origin']]));
         }
     }
@@ -162,20 +163,21 @@ final class StudentWalletFiscalHandoff
     /** Native scoped difference on a shared F1. The frozen original line
      * ordinals are the authority; the physical WALLET roots must name
      * exactly the selected student's line. No redistribution among siblings. */
-    public static function assertSharedReduction(string $doc,int $member,array $family,array $lines,array $proof,array $selected,int $delta):void
+    public static function assertSharedReduction(string $doc,int $member,array $family,array $lines,array $proof,array $selected,int $delta,?array $current=null):void
     {
-        self::need(count($lines)>1&&count($lines)<=100&&count($selected)>0&&$delta>0
+        self::need(count($lines)>=1&&count($lines)<=100&&count($selected)>0&&$delta>0
             &&($proof['schema']??null)==='SPECIALIST_LINE_CHAIN_V1'&&($proof['original']??null)===$doc
             &&($proof['mode']??null)==='DIFERENCIES'&&CourseReceiptOwnershipJournal::sha($proof['history']??null)
             &&is_array($proof['before']??null)&&is_array($proof['after']??null)&&is_array($proof['scope']??null)
             &&array_is_list($proof['before'])&&array_is_list($proof['after'])&&array_is_list($proof['scope'])
             &&count($proof['before'])===count($lines)&&count($proof['after'])===count($lines)
+            &&($current===null||(array_is_list($current)&&count($current)===count($lines)))
             &&!isset($proof['substitution_base']));
         $reductions=[];$seen=[];$members=[];
         foreach($lines as $i=>$line){
             $owner=$line['member'];$id=$line['line_id'];$before=DecimalAmount::cents($proof['before'][$i]);
             $after=DecimalAmount::cents($proof['after'][$i]);
-            self::need(isset($family[$owner])&&!isset($seen[$id])&&$before===$line['cents']&&$before>0
+            self::need(isset($family[$owner])&&!isset($seen[$id])&&$before===($current[$i]??$line['cents'])&&$before>=0&&$before<=$line['cents']
                 &&$after>=0&&$after<=$before);
             $seen[$id]=true;$members[$owner]=true;
             if($before!==$after){
@@ -183,7 +185,7 @@ final class StudentWalletFiscalHandoff
                 $reductions[$i+1]=DecimalAmount::format($after);
             }else self::need(!isset($selected[$id]));
         }
-        self::need(count($members)>1&&count($reductions)===count($selected)&&array_sum($selected)===$delta);
+        self::need(isset($members[$member])&&count($reductions)===count($selected)&&array_sum($selected)===$delta);
         $scope=[];foreach($proof['scope'] as $v){
             $i=$v['line_index']??null;
             self::need(is_int($i)&&isset($reductions[$i])&&!isset($scope[$i])&&($v['final_amount']??null)===$reductions[$i]);
@@ -192,16 +194,68 @@ final class StudentWalletFiscalHandoff
         ksort($scope,SORT_NUMERIC);self::need($scope===$reductions);
     }
 
-    public static function sourceDocument(PDO $db,string $doc,array $a,array $scope,int $delta,?array $proof):void
+    /** A consolidated physical line is not a student's fiscal balance.
+     * The complete native member vector must be conserved except for the
+     * exact selected member and the exact monetary roots. */
+    public static function assertGroupedReduction(string $doc,int $member,array $members,array $before,array $proof,array $selected,int $delta):void
+    {
+        self::need($delta>0&&isset($members[$member])&&count($members)>1
+            &&($proof['schema']??null)==='UC004_MEMBER_CORRECTION_V1'
+            &&($proof['original']??null)===$doc&&($proof['mode']??null)==='DIFERENCIES'
+            &&!isset($proof['substitution_base'])&&GroupedUc004Coverage::sameCorrection($before,$proof['before']??null)
+            &&is_array($proof['after']??null)&&array_diff_key($members,$before)===[]&&array_diff_key($before,$members)===[]
+            &&array_diff_key($members,$proof['after'])===[]&&array_diff_key($proof['after'],$members)===[]
+            &&$selected===[(int)$members[$member]['ID']=>$delta]);
+        foreach($members as $id=>$row){
+            $b=DecimalAmount::cents($before[$id]);$n=DecimalAmount::cents($proof['after'][$id]);
+            self::need($b>=0&&$b<=DecimalAmount::cents($row['TOTAL'])&&$n>=0&&$b-$n===($id===$member?$delta:0));
+        }
+    }
+
+    private static function selectedRoots(string $doc,array $a,array $scope):array
+    {
+        $selected=[];foreach($a['parts'] as $lot=>$n){
+            $root=$scope['attributions'][$lot];
+            if($root['current_invoice_uuid']!==$doc)continue;
+            self::need($root['root_movement_uuid']===$lot&&$root['root_enrollment_id']===$a['origin']
+                &&$root['uuid_factura']===$doc&&is_int($root['line_id'])&&$root['line_id']>0&&!isset($root['incoming_transfer_uuid']));
+            $selected[$root['line_id']]=($selected[$root['line_id']]??0)+$n;
+        }
+        return $selected;
+    }
+
+    public static function sourceDocument(PDO $db,string $doc,array $a,array $scope,int $delta,?array $proof,?string $rectification=null):void
     {
         $member=$a['origin'];$baseline=$scope['baseline'][$member];
-        if($proof===null||!isset($baseline['shared_family'])){self::memberDocument($db,$doc,$member,$baseline);return;}
-        $family=RefundRegistrationSharedFamily::normalize($baseline['shared_family']??[],$member);
-        self::need(in_array($family['owner'],['PACK','GRUP'],true));
+        if($proof===null){self::memberDocument($db,$doc,$member,$baseline);return;}
+        $selected=self::selectedRoots($doc,$a,$scope);
+        if(($proof['schema']??null)==='UC004_MEMBER_CORRECTION_V1'){
+            $members=GroupedUc004Coverage::readAll($db,$doc,true,true);
+            $state=GroupedUc004Coverage::correctionState($db,$doc,$members,true);
+            GroupedUc004Coverage::readAll($db,$doc,true); // validate native confirmation audits
+            self::need(isset($members[$member])&&(string)$members[$member]['IDPAG']===(string)$baseline['idpag']
+                &&($baseline['shared_family']['owner']??null)!=='USOC');
+            if($rectification===null){self::need(!$state['terminal']);$before=$state['balances'];}
+            else {
+                self::need(array_key_last($state['history'])===$rectification
+                    &&GroupedUc004Coverage::sameCorrection($state['history'][$rectification],$proof));
+                $history=$state['history'];array_pop($history);
+                $previous=end($history);$before=$previous===false?[]:$previous['after'];
+                if($previous===false){$before=[];foreach($members as $id=>$row)$before[$id]=$row['TOTAL'];}
+            }
+            self::assertGroupedReduction($doc,$member,$members,$before,$proof,$selected,$delta);
+            return;
+        }
+        self::need(($proof['schema']??null)==='SPECIALIST_LINE_CHAIN_V1');
+        $family=isset($baseline['shared_family'])?RefundRegistrationSharedFamily::normalize($baseline['shared_family'],$member):null;
         $f=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db,$doc);
         $physical=self::rows($db,'SELECT ID,ORDRE,SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ORDRE LIMIT 101 FOR UPDATE',[$doc]);
         $frozen=$f['payload']['lines']??[];$lines=[];
-        if(count($physical)===1){self::memberDocument($db,$doc,$member,$baseline);return;}
+        if(count($physical)===1){self::memberDocument($db,$doc,$member,$baseline);$owners=[$member=>true];}
+        else {
+            self::need($family!==null&&in_array($family['owner'],['PACK','GRUP'],true));
+            $owners=$family['members'];
+        }
         self::need(count($physical)===count($frozen)&&array_is_list($frozen));
         foreach($physical as $i=>$l){
             $original=$frozen[$i];$id=(int)$l['SOURCE_ID'];
@@ -211,21 +265,25 @@ final class StudentWalletFiscalHandoff
             $lines[]=['member'=>$id,'line_id'=>(int)$l['ID'],'cents'=>DecimalAmount::cents($l['TOTAL'])];
         }
         $relations=self::rows($db,"SELECT SOURCE_TYPE,SOURCE_ID,IDPAG FROM fact_rels WHERE UUID_FACTURA=? AND RELATION_TYPE='ORIGIN' LIMIT 101 FOR UPDATE",[$doc]);
-        $owners=[];foreach($relations as $r){
-            $id=(int)$r['SOURCE_ID'];self::need($r['SOURCE_TYPE']==='INSCRIPCIO'&&isset($family['members'][$id])
-                &&(string)$id===(string)$r['SOURCE_ID']&&(string)$r['IDPAG']===(string)$baseline['idpag']&&!isset($owners[$id]));
-            $owners[$id]=true;
+        $bound=[];foreach($relations as $r){
+            $id=(int)$r['SOURCE_ID'];self::need($r['SOURCE_TYPE']==='INSCRIPCIO'&&isset($owners[$id])
+                &&(string)$id===(string)$r['SOURCE_ID']&&(string)$r['IDPAG']===(string)$baseline['idpag']&&!isset($bound[$id]));
+            $bound[$id]=true;
         }
         $expected=array_fill_keys(array_column($lines,'member'),true);
-        self::need(array_diff_key($expected,$owners)===[]&&array_diff_key($owners,$expected)===[]);
-        $selected=[];foreach($a['parts'] as $lot=>$n){
-            $root=$scope['attributions'][$lot];
-            if($root['current_invoice_uuid']!==$doc)continue;
-            self::need($root['root_movement_uuid']===$lot&&$root['root_enrollment_id']===$member
-                &&$root['uuid_factura']===$doc&&is_int($root['line_id'])&&$root['line_id']>0&&!isset($root['incoming_transfer_uuid']));
-            $selected[$root['line_id']]=($selected[$root['line_id']]??0)+$n;
+        self::need(array_diff_key($expected,$bound)===[]&&array_diff_key($bound,$expected)===[]);
+        $invoice=(new \Prisma\Sif\Repository\ManualPaymentInvoiceRepository())->findByUuid($db,$doc,true);
+        self::need(is_array($invoice));
+        $state=SpecialistRectificationHistory::state($db,$invoice,$f['payload'],$f['payload']['aeat'],true);
+        if($rectification!==null){
+            self::need(array_key_last($state['history'])===$rectification);
+            $row=self::rows($db,'SELECT IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$rectification]);
+            self::need(count($row)===1&&is_string($row[0]['IDEMPOTENCY_KEY']));
+            $state=SpecialistRectificationHistory::state($db,$invoice,$f['payload'],$f['payload']['aeat'],true,$row[0]['IDEMPOTENCY_KEY']);
         }
-        self::assertSharedReduction($doc,$member,$family['members'],$lines,$proof,$selected,$delta);
+        self::need(!$state['terminal']);
+        $current=array_map(static fn($l)=>DecimalAmount::cents($l['total']),$state['lines']);
+        self::assertSharedReduction($doc,$member,$owners,$lines,$proof,$selected,$delta,$current);
     }
 
     /** A destination member without an F1 may be billed independently only
@@ -273,12 +331,47 @@ final class StudentWalletFiscalHandoff
         }
     }
 
-    /** Claims are immutable audit events, under already locked document rows.
-     * UC071 checks these too. New F1 may be a later operation's original. */
-    public static function assertUnclaimed(PDO $db,string $role,string $id,?string $request=null):void
+    /** A prior scoped claim is reusable only after the actual wallet
+     * decision and its unique rectification claim committed. The generic
+     * UC071 and unscoped FAC044 owners still see an exclusive original. */
+    public static function completedClaims(PDO $db,string $doc):array
+    {
+        $rows=self::rows($db,'SELECT CORRELATION_ID,RESULT,CAUSATION_ID,AFTER_HASH,CHANGESET_JSON FROM sif_audit_event
+            WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION=? LIMIT 501 FOR UPDATE',[self::RESOURCE,$doc,'FAC044_CLAIM_ORIGINAL']);
+        self::need(count($rows)<=500);$out=[];$rects=[];
+        foreach($rows as $row){
+            $b=json_decode($row['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);
+            $request=$b['request_id']??null;$decision=$b['decision_event_uuid']??null;
+            self::need(self::uuid($request)&&self::uuid($decision)&&!isset($out[$request])
+                &&$row['RESULT']==='SUCCESS'&&$row['CAUSATION_ID']===$decision
+                &&$row['CORRELATION_ID']==='FAC044|FREE|'.$request&&$row['AFTER_HASH']===self::sha($b)
+                &&($b['role']??null)==='ORIGINAL'&&($b['document']??null)===$doc);
+            $d=self::rows($db,"SELECT AFTER_HASH,CHANGESET_JSON FROM sif_audit_event WHERE UUID_EVENT=? AND RESOURCE_TYPE='FAC044_WALLET_TRANSFER'
+                AND RESOURCE_ID=? AND ACTION='FAC044_FREE_SCOPE_VERIFIED' AND RESULT='SUCCESS' FOR UPDATE",[$decision,$request]);
+            self::need(count($d)===1);
+            $decisionBody=json_decode($d[0]['CHANGESET_JSON'],true,64,JSON_THROW_ON_ERROR);$facts=$decisionBody['fiscal_facts']??null;
+            self::need(is_array($facts)&&$d[0]['AFTER_HASH']===self::sha($decisionBody)
+                &&($decisionBody['request_id']??null)===$request&&($b['facts_sha256']??null)===self::sha($facts));
+            $r=$facts['corrections'][$doc]['rectification_invoice_uuid']??null;
+            self::need(self::uuid($r)&&!isset($rects[$r]));
+            $link=self::rows($db,"SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=? AND MODE_RECTIFICACIO='DIFERENCIES' LIMIT 2 FOR UPDATE",[$r]);
+            self::need($link===[['UUID_FACTURA_RECTIFICADA'=>$doc]]);
+            $frozen=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db,$r);
+            $proof=$frozen['payload']['grouped_uc004_correction']??$frozen['payload']['specialist_line_correction']??null;
+            self::need(is_array($proof)&&($proof['original']??null)===$doc&&($proof['mode']??null)==='DIFERENCIES');
+            self::verifyClaim($db,$request,$facts,$decision,'RECTIFICATION',$r);
+            $out[$request]=$r;$rects[$r]=true;
+        }
+        return $out;
+    }
+
+    public static function assertUnclaimed(PDO $db,string $role,string $id,?string $request=null,bool $scoped=false):void
     {
         self::need(in_array($role,['ORIGINAL','RECTIFICATION','REPLACEMENT'],true)&&self::uuid($id));
-        if($role==='ORIGINAL')StudentWalletFiscalProducer::assertReservation($db,$id,$request);
+        if($role==='ORIGINAL'){
+            StudentWalletFiscalProducer::assertReservation($db,$id,$request,$scoped);
+            if($scoped&&$request!==null){self::need(!isset(self::completedClaims($db,$id)[$request]));return;}
+        }
         self::need(self::rows($db,'SELECT UUID_EVENT FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=?
             AND ACTION=? LIMIT 1 FOR UPDATE',[self::RESOURCE,$id,'FAC044_CLAIM_'.$role])===[]);
     }
@@ -291,20 +384,25 @@ final class StudentWalletFiscalHandoff
         $ids=array_keys($p['original_cents']);
         foreach($p['corrections'] as $c)$ids[]=$c['rectification_invoice_uuid'];
         $ids=array_merge($ids,array_keys($p['replacement_cents']));sort($ids,SORT_STRING);
-        $docs=[];$audits=[];$links=[];
+        $docs=[];$audits=[];$links=[];$scoped=[];
         foreach($ids as $id)$docs[$id]=TransitionalCourseChangeFiscalHandoff::document($db,$id);
         foreach($p['original_cents'] as $o=>$n){
             $r=$p['corrections'][$o]['rectification_invoice_uuid'];
+            $rFrozen=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db,$r);
+            $proof=$rFrozen['payload']['grouped_uc004_correction']??$rFrozen['payload']['specialist_line_correction']??null;
+            $isScoped=$proof!==null;
             foreach($p['pairs'][$o] as $t){
                 self::assertDocuments($docs[$o],$docs[$r],$docs[$t],$n,$p['replacement_cents'][$t]);
-                TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,$r,$t,true,$a['request_id']);
+                TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,$r,$t,true,$a['request_id'],$isScoped);
             }
             $rows=self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO FROM factura_rectificacio
-                WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 2 FOR UPDATE',[$o]);
-            self::need(count($rows)===1);
+                WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 501 FOR UPDATE',[$o]);
+            self::need(count($rows)<=500&&($isScoped||count($rows)===1));
+            $matching=array_values(array_filter($rows,static fn($row)=>$row['UUID_FACTURA_RECTIFICATIVA']===$r));
+            self::need(count($matching)===1);
             $inverse=self::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio
                 WHERE UUID_FACTURA_RECTIFICATIVA=? LIMIT 2 FOR UPDATE',[$r]);
-            TransitionalCourseChangeFiscalHandoff::assertSingleDifferenceRelation($rows[0],$inverse,$o,$r);
+            TransitionalCourseChangeFiscalHandoff::assertSingleDifferenceRelation($matching[0],$inverse,$o,$r);
             self::need(self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
                 WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$r])===[]);
             InvoicePaymentReservationGuard::assertAvailable($db,$o);
@@ -317,17 +415,16 @@ final class StudentWalletFiscalHandoff
                 self::need($root['root_enrollment_id']===$a['origin']&&$root['root_movement_uuid']===$lot
                     &&$root['uuid_factura']===$o&&!isset($root['incoming_transfer_uuid']));
             $audits[$o]=TransitionalCourseChangeFiscalHandoff::rectificationAudit($db,$o,$r,$p['corrections'][$o]['classification_event_uuid']);
-            $rFrozen=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db,$r);
-            $proof=$rFrozen['payload']['specialist_line_correction']??null;
             if($proof!==null){
                 $event=self::rows($db,'SELECT CHANGESET_JSON FROM sif_audit_event WHERE UUID_EVENT=? FOR UPDATE',[$audits[$o]['rectification_audit_event_uuid']]);
                 self::need(count($event)===1);
                 $audit=json_decode($event[0]['CHANGESET_JSON'],true,64,JSON_THROW_ON_ERROR);
-                self::need(GroupedUc004Coverage::sameCorrection($proof,$audit['specialist_line_correction']??[]));
+                self::need(GroupedUc004Coverage::sameCorrection($proof,$audit[($proof['schema']??null)==='UC004_MEMBER_CORRECTION_V1'?'grouped_uc004_correction':'specialist_line_correction']??[]));
             }
-            self::sourceDocument($db,$o,$a,$scope,$n,$proof);
+            self::sourceDocument($db,$o,$a,$scope,$n,$proof,$r);
+            if($isScoped)$scoped[]=$o;
 
-            $links[$o]=$rows[0];
+            $links[$o]=$matching[0];
         }
         if(isset($scope['baseline'][$a['destination']]['shared_family']))
             self::assertDestinationSet($db,$a['destination'],$scope['baseline'][$a['destination']],array_keys($p['replacement_cents']));
@@ -338,7 +435,7 @@ final class StudentWalletFiscalHandoff
                 &&self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$t])===[]);
             InvoicePaymentReservationGuard::assertAvailable($db,$t);
         }
-        return $p+['audits'=>$audits,'documents_sha256'=>self::sha([$docs,$links])]+
+        return $p+($scoped===[]?[]:['scoped_originals'=>$scoped])+['audits'=>$audits,'documents_sha256'=>self::sha([$docs,$links])]+
             (isset($scope['fiscal_owners_by_lot'])?['owner_partition_sha256'=>self::sha($scope['fiscal_owners_by_lot'])]:[]);
     }
 
@@ -356,7 +453,7 @@ final class StudentWalletFiscalHandoff
         self::need($db->inTransaction()&&self::uuid($decision));
         $hash=self::sha($facts);$journal=new SifAuditEventRepository();
         foreach(self::claims($facts) as [$role,$doc]){
-            self::assertUnclaimed($db,$role,$doc,$request);
+            self::assertUnclaimed($db,$role,$doc,$request,in_array($doc,$facts['scoped_originals']??[],true));
             $body=['request_id'=>$request,'decision_event_uuid'=>$decision,'facts_sha256'=>$hash,'role'=>$role,'document'=>$doc];
             $journal->append($db,['resource_type'=>self::RESOURCE,'resource_id'=>$doc,
                 'correlation_id'=>'FAC044|FREE|'.$request,'action'=>'FAC044_CLAIM_'.$role,'result'=>'SUCCESS',
@@ -366,17 +463,19 @@ final class StudentWalletFiscalHandoff
 
     /** The committed manifest remains recoverable even if a later
      * authorized correction changes the current invoice status. */
+    private static function verifyClaim(PDO $db,string $request,array $facts,string $decision,string $role,string $doc):void
+    {
+        $rows=self::rows($db,'SELECT RESULT,CAUSATION_ID,AFTER_HASH,CHANGESET_JSON FROM sif_audit_event
+            WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION=?'.($role==='ORIGINAL'?' AND CORRELATION_ID=?':'').' LIMIT 2 FOR UPDATE',
+            array_merge([self::RESOURCE,$doc,'FAC044_CLAIM_'.$role],$role==='ORIGINAL'?['FAC044|FREE|'.$request]:[]));
+        $body=['request_id'=>$request,'decision_event_uuid'=>$decision,'facts_sha256'=>self::sha($facts),'role'=>$role,'document'=>$doc];
+        self::need(count($rows)===1&&$rows[0]['RESULT']==='SUCCESS'&&$rows[0]['CAUSATION_ID']===$decision
+            &&$rows[0]['AFTER_HASH']===self::sha($body)
+            &&self::sha(json_decode($rows[0]['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR))===self::sha($body));
+    }
+
     public static function verify(PDO $db,string $request,array $facts,string $decision):void
     {
-        $hash=self::sha($facts);
-        foreach(self::claims($facts) as [$role,$doc]){
-            $rows=self::rows($db,'SELECT RESULT,CAUSATION_ID,AFTER_HASH,CHANGESET_JSON FROM sif_audit_event
-                WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION=? LIMIT 2 FOR UPDATE',
-                [self::RESOURCE,$doc,'FAC044_CLAIM_'.$role]);
-            $body=['request_id'=>$request,'decision_event_uuid'=>$decision,'facts_sha256'=>$hash,'role'=>$role,'document'=>$doc];
-            self::need(count($rows)===1&&$rows[0]['RESULT']==='SUCCESS'&&$rows[0]['CAUSATION_ID']===$decision
-                &&$rows[0]['AFTER_HASH']===self::sha($body)
-                &&self::sha(json_decode($rows[0]['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR))===self::sha($body));
-        }
+        foreach(self::claims($facts) as [$role,$doc])self::verifyClaim($db,$request,$facts,$decision,$role,$doc);
     }
 }

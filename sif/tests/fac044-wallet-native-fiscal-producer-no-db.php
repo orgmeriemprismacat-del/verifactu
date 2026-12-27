@@ -44,7 +44,7 @@ Handoff::assertFamilyScope(array_replace($a,['schema'=>Handoff::APPROVAL]),$usoc
 reject(fn()=>Producer::partition($a,$usoc));
 
 $bad=$shared;$bad['baseline'][42]['shared_family']['owner']='USOC';$bad['baseline'][42]['shared_family']['members']=[42=>'2026:12:AAA'];
-reject(fn()=>Producer::partition($a,$bad));
+Producer::partition($a,$bad);ck(true);
 $bad=$shared;$bad['baseline'][42]['shared_family']['members'][43]='2027:01:CCC';
 reject(fn()=>Producer::partition($a,$bad));
 
@@ -104,6 +104,7 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  $db->beginTransaction();Producer::prepare($db,$a,['checkpoint'=>[],'partition'=>$p],$audit);$db->commit();
  $db->beginTransaction();$j=Producer::checkpoint($db,$a);ck(isset($j['FAC044_FISCAL_PREPARED']));
  Producer::assertReservation($db,$o1,$request);ck(true);reject(fn()=>Producer::assertReservation($db,$o1,u(19)));
+ Producer::assertReservation($db,$o1,$request,true);ck(true);reject(fn()=>Producer::assertReservation($db,$o1,u(19),true));
  reject(fn()=>Producer::assertNoPreparation($db,$request));reject(fn()=>Producer::checkpoint($db,array_replace($a,['approval_ref'=>'other'])));
  Producer::prepare($db,$a,['checkpoint'=>$j,'partition'=>$p],$audit);
  ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===3);$db->rollBack();

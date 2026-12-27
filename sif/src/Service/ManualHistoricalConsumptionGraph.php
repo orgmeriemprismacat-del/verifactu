@@ -16,15 +16,15 @@ use Prisma\Sif\Service\ManualLinkedSettlementPolicy as Money;
 final class ManualHistoricalConsumptionGraph
 {
     /** Return the original direct receipts and immutable transfer evidence. */
-    public static function observe(PDO $db,array $lots,array $ids,bool $locked):array
+    public static function observe(PDO $db,array $lots,array $ids,bool $locked,?string $recoverCompensation=null):array
     {
         $own=!$db->inTransaction();
         if($own&&!$db->beginTransaction())throw SifException::unavailable('Historical graph observation unavailable');
-        try{return self::observeGraph($db,$lots,$ids,$locked);}
+        try{return self::observeGraph($db,$lots,$ids,$locked,$recoverCompensation);}
         finally{if($own&&$db->inTransaction()&&!$db->rollBack())throw SifException::unavailable('Historical graph observation not closed');}
     }
 
-    private static function observeGraph(PDO $db,array $lots,array $ids,bool $locked):array
+    private static function observeGraph(PDO $db,array $lots,array $ids,bool $locked,?string $recoverCompensation=null):array
     {
         $suffix=$locked?' FOR UPDATE':'';
         $members=array_fill_keys(array_map('intval',$ids),true);
@@ -53,7 +53,7 @@ final class ManualHistoricalConsumptionGraph
                     throw SifException::conflict('Original historical compensation missing');
                 // Compensation is an already assigned non-cash root of this
                 // enrollment, with independent native credit backing below.
-                $incoming[$u]=HistoricalCompensationFiscalAttribution::contextual($db,$raw[0]);$direct[]=$incoming[$u];
+                $incoming[$u]=HistoricalCompensationFiscalAttribution::contextual($db,$raw[0],$recoverCompensation);$direct[]=$incoming[$u];
             }
             elseif($lot['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'){
                 $raw=$q('SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=?'.$suffix,[$u]);
@@ -130,7 +130,7 @@ final class ManualHistoricalConsumptionGraph
                 if($r['UUID_FACTURA']!==$lot['UUID_FACTURA']||$r['ID_FACTURA_LINIA']!==$lot['ID_FACTURA_LINIA']){
                     if($r['UUID_FACTURA']!==null||$r['ID_FACTURA_LINIA']!==null)throw SifException::conflict('Historical binding replaces original fiscal pointer');
                     if($r['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION'){
-                        if(HistoricalCompensationFiscalAttribution::contextual($db,$r)!==$lot)
+                        if(HistoricalCompensationFiscalAttribution::contextual($db,$r,$recoverCompensation)!==$lot)
                             throw SifException::conflict('Historical compensation fiscal pointer lacks unique native allocation');
                     }else{
                         $binding=$q('SELECT UUID_FACTURA,ID_FACTURA_LINIA FROM historical_fund_fiscal_link WHERE UUID_MOVEMENT=?'.$suffix,[$u]);
@@ -242,7 +242,7 @@ final class ManualHistoricalConsumptionGraph
         if($creditExits!==[]||$incoming!==[]){
             ksort($creditExits);
             $graph['credit_exits']=$creditExits;
-            $graph['credit_proof']=ManualHistoricalCreditExit::observe($db,$creditExits,array_filter($roots+$externalRoots,static fn($r)=>Links::uuid($r['UUID_FACTURA']??null)),$ids,$incoming,$externalRoots!==[]);
+            $graph['credit_proof']=ManualHistoricalCreditExit::observe($db,$creditExits,array_filter($roots+$externalRoots,static fn($r)=>Links::uuid($r['UUID_FACTURA']??null)),$ids,$incoming,$externalRoots!==[],$recoverCompensation);
             if($incoming!==[])$graph['incoming_compensations']=$incoming;
         }
         self::originalPaid($graph,array_fill_keys($ids,'0.00'),false);

@@ -16,7 +16,7 @@ final class ManualHistoricalCreditExit
     private static function need(bool $ok):void
     {if(!$ok)throw SifException::conflict('Historical monetary credit requires its specialist owner');}
 
-    public static function observe(PDO $db,array $exits,array $roots,array $ids,array $incoming=[],bool $externalContext=false):array
+    public static function observe(PDO $db,array $exits,array $roots,array $ids,array $incoming=[],bool $externalContext=false,?string $recoverCompensation=null):array
     {
         $own=!$db->inTransaction();
         if($own&&!$db->beginTransaction())throw SifException::unavailable('Historical credit observation unavailable');
@@ -49,7 +49,7 @@ final class ManualHistoricalCreditExit
                     ]))->verifyCredit($c,true);
                 // Preserve the typed-owner check AND the full native
                 // historical observation, including all ancestors.
-                $proof=RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$c);
+                $proof=RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$c,$recoverCompensation);
                 $native=$proof['credits'][$creditId]??null;
                 self::need(is_array($native)&&$native['credit']===$c);
                 $cash=$proof['historical_redemptions'][$creditId]??[];$redeemed=0;
@@ -67,6 +67,8 @@ final class ManualHistoricalCreditExit
                         &&CreditCompensationReceiptIdentity::matches($p,$creditId));
                     $allocations=$q('SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID FOR UPDATE',[$pay]);
                     $moves=$q('SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID FOR UPDATE',[$pay]);
+                    if($recoverCompensation!==null)
+                        $allocations=HistoricalCompensationFiscalAttribution::allocationRecovery($db,$p,$moves,$allocations,$recoverCompensation)['rows'];
                     self::need($allocations!==[]&&$moves!==[]&&count($moves)<=64&&count($allocations)<=64);
                     if(HistoricalCompensationFiscalAttribution::needsProjection($moves))
                         $moves=HistoricalCompensationFiscalAttribution::read($db,$p,$moves,$allocations)['movements'];
@@ -90,7 +92,7 @@ final class ManualHistoricalCreditExit
                             $expectedIncoming[$u]=$m;
                         }else{
                             self::need(!isset($originalInvoices[$f]));
-                            $h=self::externalHistory($db,$m);if($h['edges']!==[])$external[$u]=$h;
+                            $h=self::externalHistory($db,$m,$recoverCompensation);if($h['edges']!==[])$external[$u]=$h;
                         }
                         $byInvoice[$f]=($byInvoice[$f]??0)+$amount;
                     }
@@ -124,7 +126,7 @@ final class ManualHistoricalCreditExit
     /** Follow existing descendants of an application beyond this IDPAG.
      * Each consumer is independently validated by its native economic owner.
      * No consumer is imported as a new root of the current purchase. */
-    private static function externalHistory(PDO $db,array $root):array
+    private static function externalHistory(PDO $db,array $root,?string $recoverCompensation=null):array
     {
         $q=static fn(string $sql,array $args)=>ManualHistoricalFiscalEvidence::rows($db,$sql,$args,500);
         $queue=[$root];$seen=[];$edges=[];$proofs=[];
@@ -146,7 +148,7 @@ final class ManualHistoricalCreditExit
                 self::need((int)$m['ID']>(int)$source['ID']&&(int)$m['ID_INSC_ORIGEN']===(int)$source['ID_INSC_DESTI']
                     &&$q('SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$v])===[]);
                 if($m['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'){
-                    $proofs[$v]=RefundRegistrationMonetaryLineage::inspectHistoricalAllocation($db,$m);
+                    $proofs[$v]=RefundRegistrationMonetaryLineage::inspectHistoricalAllocation($db,$m,$recoverCompensation);
                     $queue[]=$m;
                 }elseif($m['MOVEMENT_TYPE']==='REFUND_EXIT'){
                     self::need(RefundRegistrationMonetaryLineage::assertCompletedRefund($db,$v));
@@ -154,7 +156,7 @@ final class ManualHistoricalCreditExit
                 }elseif($m['MOVEMENT_TYPE']==='CREDIT_CREATE'){
                     $creditRows=$q('SELECT * FROM credit_balance WHERE UUID_CREDIT=? FOR UPDATE',[$m['UUID_CREDIT']]);
                     self::need(count($creditRows)===1);
-                    $proof=RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$creditRows[0]);
+                    $proof=RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$creditRows[0],$recoverCompensation);
                     $native=$proof['credits'][$m['UUID_CREDIT']]??null;
                     self::need(is_array($native)&&in_array($m,$native['backing'],true));
                     $proofs[$v]=$proof;

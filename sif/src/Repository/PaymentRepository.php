@@ -294,6 +294,37 @@ final class PaymentRepository
             throw SifException::conflict('Historical allocation did not persist exactly');
     }
 
+    /** Native historical compensation recovery: the credit was already
+     * consumed and its immutable application lots already identify fiscal
+     * lines. Append only the missing assignment, under the workspace's
+     * complete historical graph and member locks. */
+    public function appendHistoricalCompensationAllocations(\PDO $db,array $config,string $uuid,string $hash,array $plan):void
+    {
+        if(!\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::enabled($config)
+            ||getenv('SIF_ENV')!=='development'||!$db->inTransaction())
+            throw SifException::unavailable('Historical compensation terminal disabled');
+        $q=$db->prepare('SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE');
+        $q->execute([$uuid]);$p=$q->fetch(\PDO::FETCH_ASSOC);
+        if(!is_array($p)||$p['PAYLOAD_HASH']!==$hash||$p['TIPUS_MOVIMENT']!=='COMPENSATION'||$p['ESTAT']!=='CONFIRMED')
+            throw SifException::conflict('Original historical compensation changed');
+        $expected=\Prisma\Sif\Service\HistoricalCompensationFiscalAttribution::recoveryForPayment($db,$uuid);
+        if($expected!==$plan||$expected===null||$plan['append']===[])
+            throw SifException::conflict('Original compensation allocation plan changed');
+        $new=['movement_type'=>'COMPENSATION','idpag'=>$p['IDPAG']===null?null:(int)$p['IDPAG'],
+            'allocations'=>array_map(static fn($v)=>['uuid_factura'=>$v['uuid_factura'],
+                'amount'=>\Prisma\Sif\Service\ManualLinkedSettlementPolicy::money($v['amount_cents']),
+                'allocation_type'=>'CREDIT_COMPENSATION'],$plan['append'])];
+        \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$new);
+        \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertPayment($db,$new);
+        $this->assertAllocationsWithinOutstanding($db,$new);
+        foreach($new['allocations'] as $a){
+            $this->createAllocation($db,$uuid,$a);
+            $this->refreshInvoicePaymentStatus($db,$a['uuid_factura']);
+        }
+        if(\Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand::allocations($this->findAllocations($db,$uuid))!==$plan['after'])
+            throw SifException::conflict('Historical compensation allocation did not persist exactly');
+    }
+
     /** Native signed ordinary invoice-link recovery. The typed owner
      * proves the original receipt, immutable members and reservation. Only
      * missing rows are appended; the CHARGE and its original hash survive. */

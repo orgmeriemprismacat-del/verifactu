@@ -85,3 +85,24 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
     $db->rollBack();
 }
 echo "Historical compensation fiscal attribution: $n assertions PASS\n";
+
+$pay=u(10);$credit=u(11);
+$payment=['UUID_PAYMENT'=>$pay,'TIPUS_MOVIMENT'=>'COMPENSATION','ESTAT'=>'CONFIRMED','METODE'=>'COMPENSACIO',
+    'PROVIDER_REF'=>$credit,'PAYLOAD_HASH'=>str_repeat('a',64),'IMPORT'=>'20.00'];
+$base=['UUID_PAYMENT'=>$pay,'UUID_CREDIT'=>$credit,'MOVEMENT_TYPE'=>'COMPENSATION_ALLOCATION','CURRENCY'=>'EUR',
+    'ID_INSC_ORIGEN'=>null,'REVERSES_UUID_MOVEMENT'=>null,'SOURCE_UUID_FACTURA'=>null,'DESTINATION_UUID_FACTURA'=>null,'IMPORT'=>'10.00'];
+$raw=[$base+['ID'=>1,'UUID_MOVEMENT'=>$a,'ID_INSC_DESTI'=>42,'UUID_FACTURA'=>$x,'ID_FACTURA_LINIA'=>1],
+    $base+['ID'=>2,'UUID_MOVEMENT'=>$b,'ID_INSC_DESTI'=>43,'UUID_FACTURA'=>$y,'ID_FACTURA_LINIA'=>2]];
+$ax=['UUID_PAYMENT'=>$pay,'UUID_FACTURA'=>$x,'IMPORT_ASSIGNAT'=>'4.00','TIPUS_ASSIGNACIO'=>'CREDIT_COMPENSATION'];
+$plan=Attribution::exactAllocationPlan($payment,$raw,[$ax]);
+ck(array_column($plan['append'],'amount_cents')===[600,1000]);
+ck(array_column($plan['after'],'amount_cents')===[1000,1000]);
+ck(array_column(Attribution::exactAllocationPlan($payment,$raw,[])['append'],'amount_cents')===[1000,1000]);
+reject(fn()=>Attribution::exactAllocationPlan($payment,$raw,[array_replace($ax,['IMPORT_ASSIGNAT'=>'10.01'])]));
+reject(fn()=>Attribution::exactAllocationPlan($payment,$raw,[array_replace($ax,['UUID_FACTURA'=>$z])]));
+reject(fn()=>Attribution::exactAllocationPlan($payment,$raw,[array_replace($ax,['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT'])]));
+reject(fn()=>Attribution::exactAllocationPlan($payment,[array_replace($raw[0],['UUID_FACTURA'=>null]),$raw[1]],[]));
+reject(fn()=>Attribution::exactAllocationPlan($payment,[array_replace($raw[0],['UUID_CREDIT'=>$z]),$raw[1]],[]));
+reject(fn()=>Attribution::exactAllocationPlan($payment,[$raw[0],$raw[0]],[]));
+reject(fn()=>Attribution::exactAllocationPlan(array_replace($payment,['IMPORT'=>'20.01']),$raw,[]));
+echo "Historical missing compensation allocations: $n assertions PASS (cumulative)\n";

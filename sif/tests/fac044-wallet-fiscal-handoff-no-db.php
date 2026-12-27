@@ -80,3 +80,21 @@ ck(CaseSource::rectificationReference($request,$o1,['reason'=>'DOCUMENTED_MANUAL
 try{CaseSource::rectificationReference($request,$o2,$correction);throw new RuntimeException('Swapped native scope accepted');}
 catch(SifException $ex){ck(true);}
 echo "FAC044 shared native correction and UC074 case reference: $n assertions PASS (cumulative)\n";
+
+// Successive lines must use the native current net, not the immutable gross.
+$second=array_replace($proof,['before'=>['30.00','60.00'],'after'=>['10.00','60.00'],
+    'scope'=>[['line_index'=>1,'final_amount'=>'10.00']]]);
+Fiscal::assertSharedReduction($o1,42,$family,$lines,$second,[101=>2000],2000,[3000,6000]);ck(true);
+reject(fn()=>Fiscal::assertSharedReduction($o1,42,$family,$lines,$second,[101=>2000],2000,[5000,6000]));
+reject(fn()=>Fiscal::assertSharedReduction($o1,42,$family,$lines,$proof,[101=>2000],2000,[3000,6000]));
+$members=[42=>['ID'=>101,'TOTAL'=>'50.00'],44=>['ID'=>101,'TOTAL'=>'60.00']];
+$before=[42=>'30.00',44=>'60.00'];
+$group=['schema'=>'UC004_MEMBER_CORRECTION_V1','original'=>$o1,'mode'=>'DIFERENCIES',
+    'before'=>$before,'after'=>[42=>'10.00',44=>'60.00']];
+Fiscal::assertGroupedReduction($o1,42,$members,$before,$group,[101=>2000],2000);ck(true);
+reject(fn()=>Fiscal::assertGroupedReduction($o1,42,$members,$before,array_replace($group,['after'=>[42=>'20.00',44=>'50.00']]),[101=>2000],2000));
+reject(fn()=>Fiscal::assertGroupedReduction($o1,42,$members,[42=>'50.00',44=>'60.00'],$group,[101=>2000],2000));
+reject(fn()=>Fiscal::assertGroupedReduction($o1,42,$members,$before,$group,[102=>2000],2000));
+reject(fn()=>Fiscal::assertGroupedReduction($o1,42,$members,$before,array_replace($group,['after'=>[42=>'10.00']]),[101=>2000],2000));
+reject(fn()=>Fiscal::assertGroupedReduction($o1,42,$members,$before,array_replace($group,['after'=>[42=>'10.00',44=>'60.00',45=>'0.00']]),[101=>2000],2000));
+echo "FAC044 successive and consolidated member reductions: $n assertions PASS (cumulative)\n";
