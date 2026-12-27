@@ -44,6 +44,19 @@ foreach($p['relations'] as $r){
 }
 $j=new Uc004MultilineEconomicJournal();
 check(array_sum($j->read($db,$invoice)['pending'])===48840,'persisted native original and complete acceptance reconcile');
+check(Uc004MultilineEconomicJournal::discover($db,$invoice)===$t,'native discovery preserves signed target topology');
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilinePaymentOwner::assertRoute($db,['allocations'=>[['uuid_factura'=>$invoice]]]),'legacy payment writer cannot bypass multiline owner');
+$account=$j->account($db,$invoice);
+$choices=\Prisma\Sif\Service\Uc004MultilineRectificationOwner::members($account);
+$choice=array_values(array_filter($choices,fn($row)=>$row['target']==='E:2'))[0];
+$proposal=\Prisma\Sif\Service\Uc004MultilineRectificationOwner::correction($account,[['line_index'=>$choice['line_index'],'final_amount'=>'20.00']],'DIFERENCIES','R1');
+check($proposal['uc004_multiline_final_bases']===['E:2'=>'20.00']&&$proposal['fiscal']['total']==='-24.20','free line proposal preserves real VAT and final base');
+$scope=['members'=>[],'target_allocations'=>$account['state']['pending'],'pending_cents'=>48840];
+foreach($t as $key=>$target)if($target['kind']==='MEMBER')$scope['members'][]=['id_insc'=>$target['id_insc'],'idpag'=>$target['idpag'],'line_id'=>1,'pending_cents'=>$target['total']];
+check(\Prisma\Sif\Service\Uc004MultilineInvoiceLinkScope::plan($scope)===$scope['target_allocations'],'signed link includes entity and member amounts exactly');
+$scope['target_allocations']['M:11']-=1;$scope['target_allocations']['E:2']+=1;
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineInvoiceLinkScope::plan($scope),'signed link refuses member to entity shift');
+
 $db->prepare("INSERT INTO payment_transaction VALUES(?,'CHARGE','CONFIRMED','191.73')")->execute([$root]);
 $db->prepare("INSERT INTO payment_allocation VALUES(?,?,'191.73','INVOICE_PAYMENT')")->execute([$root,$invoice]);
 $db->prepare("INSERT INTO enrollment_fund_movement VALUES('lot1','EXTERNAL_ALLOCATION',?,?,1,NULL,11,'143.33')")->execute([$root,$invoice]);
@@ -54,7 +67,7 @@ $changed=$events[0];$changed['allocations']['M:11']-=1;$changed['allocations']['
 reject(fn()=>$j->append($db,$invoice,$changed),'idempotency does not allow allocation changes');
 $db->prepare("INSERT INTO factura VALUES(?,'rect',NULL,'R1','R',0,'ISSUED','-167.53')")->execute([$rect]);
 $db->prepare("INSERT INTO factura_rectificacio VALUES(?,?,'DIFERENCIES')")->execute([$invoice,$rect]);
-$db->prepare("INSERT INTO factura_registres VALUES(?,'ALTA',?)")->execute([$rect,json_encode(['uc004_multiline_economic_event'=>$events[1]])]);
+$db->prepare("INSERT INTO factura_registres VALUES(?,'ALTA',?)")->execute([$rect,json_encode(['uc004_multiline_economic_event'=>array_diff_key($events[1],['uuid'=>true])])]);
 foreach([[1,'-143.33','0','0','-143.33'],[2,'-20.00','-4.20','21','-24.20']] as [$order,$base,$vat,$rate,$total])
     $db->prepare('INSERT INTO factura_linia(ID,UUID_FACTURA,ORDRE,BASE_IMPOSABLE,IVA_IMPORT,IVA_PCT,TOTAL) VALUES(?,?,?,?,?,?,?)')
         ->execute([20+$order,$rect,$order,$base,$vat,$rate,$total]);

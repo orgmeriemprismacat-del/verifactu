@@ -84,6 +84,8 @@ final class ManualRectificationService
                     $invoice['UUID_FACTURA'],
                     $input
                 );
+                foreach($payload[Uc004MultilineRectificationOwner::PROOF]['family']??[] as $document)
+                    if($document['uuid']!==$invoice['UUID_FACTURA'])$this->rectifications->linkRectification($db,$issued['uuid_factura'],$document['uuid'],$input);
                 foreach($payload['specialist_line_correction']['substitution_base']['documents']??[] as $document)
                     if($document['uuid']!==$invoice['UUID_FACTURA'])
                         $this->rectifications->linkRectification($db,$issued['uuid_factura'],$document['uuid'],$input);
@@ -93,6 +95,8 @@ final class ManualRectificationService
                 if ($beforeCommit !== null) {
                     $beforeCommit($db, $issued, $lockedOriginal, $input);
                 }
+                if(isset($payload[Uc004MultilineRectificationOwner::PROOF]))
+                    Uc004MultilineRectificationOwner::append($db,(string)$invoice['UUID_FACTURA'],$payload,$issued);
                 if(isset($payload['grouped_uc004_correction']))
                     GroupedUc004Coverage::refreshEconomicProjection($db,(string)$invoice['UUID_FACTURA']);
             }

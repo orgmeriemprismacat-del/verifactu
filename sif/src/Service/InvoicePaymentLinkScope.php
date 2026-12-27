@@ -27,6 +27,11 @@ final class InvoicePaymentLinkScope
             || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $invoice)) {
             throw SifException::conflict('Invoice collection needs a separate WEB reader and owning SIF transaction');
         }
+        $multiline=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($sif,$invoice);
+        if($multiline!==null){
+            if($original!==null)throw SifException::conflict('UC004 mixed receipts require independent reconciliation');
+            return Uc004MultilineInvoiceLinkScope::readLocked($sif,$web,$invoice,$multiline);
+        }
         $gift=GiftInvoiceLinkScope::discover($sif,$invoice);
         if($gift!==null&&$original!==null)throw SifException::conflict('Original mixed ordinary owner cannot settle gift');
         if($gift!==null)return GiftInvoiceLinkScope::readLocked($sif,$web,$invoice,$gift);

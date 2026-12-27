@@ -358,6 +358,10 @@ try {
         if($workspace)$context['manual_workspace_delivery']=$payload['delivery']??null;
         $result=$commands->confirm($actor,$uuidFactura,$correction,$classification,
             (string)($payload['expected_fingerprint']??''),$context);
+        if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuidFactura)!==null){
+            try{(new \Prisma\Sif\Service\Uc004MultilineWebProjection())->sync($db,ConnectionFactory::makeLegacy($config),$uuidFactura);$result['projection_status']='APPLIED';}
+            catch(\Throwable){$result['projection_status']='RECOVERY_REQUIRED';error_log('SIF_UC004_MULTILINE_WEB_PROJECTION_PENDING');}
+        }
         if($workspace&&is_string($result['uuid_factura']??null))
             \Prisma\Sif\Service\ManualWorkspaceInvoiceMail::continueCommitted($db,$config,$actor,'RECTIFICATION',$classificationEventUuid,$result['uuid_factura']);
         JsonResponse::send($result);

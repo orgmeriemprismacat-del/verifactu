@@ -17,6 +17,8 @@ final class OrdinaryEnrollmentPaymentProjection
         if ($sif === $web || $sif->inTransaction() || $web->inTransaction()) {
             throw SifException::conflict('Projection requires separate fresh connections');
         }
+        if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($sif,$invoice)!==null)
+            return (new Uc004MultilineWebProjection())->sync($sif,$web,$invoice,$expectedIdpags);
         $engine = $web->prepare("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'inscripcions'");
         $engine->execute();
         $engines = $engine->fetchAll(PDO::FETCH_ASSOC);

@@ -236,7 +236,7 @@ final class SpecialistRectificationHistory
     public static function prepare(PDO $db,array $invoice,array $payload,array $input,bool $locked):array
     {
         if(!isset($input['specialist_line_scope'])){
-            if(isset($input['grouped_uc004_members']))return $payload;
+            if(isset($input['grouped_uc004_members'])||isset($input[Uc004MultilineRectificationOwner::FIELD]))return $payload;
             $prior=self::rows($db,"SELECT f.IDEMPOTENCY_KEY,r.MOTIU FROM factura_rectificacio r JOIN factura f
                 ON f.UUID_FACTURA=r.UUID_FACTURA_RECTIFICATIVA
                 WHERE r.UUID_FACTURA_RECTIFICADA=? LIMIT 201",

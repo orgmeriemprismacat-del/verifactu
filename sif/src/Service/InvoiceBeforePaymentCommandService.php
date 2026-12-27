@@ -210,7 +210,12 @@ final class InvoiceBeforePaymentCommandService
 
         // Fiscal issuance is already committed. Publication is a separate,
         // recoverable postcommit operation; do not report the F1 as failed.
-        if($this->sifDb!==null&&InvoicePaymentLinkRuntime::enabled()){
+        $projectionReady=true;
+        if($this->sifDb!==null&&($prepared['payload']['uc004_context']['line_schema']??null)===Uc004MultilineModel::SCHEMA){
+            try{(new Uc004MultilineWebProjection())->sync($this->sifDb,$this->legacyWebDb,(string)$result['uuid_factura']);$result['projection_status']='ACKNOWLEDGED';}
+            catch(\Throwable $e){$projectionReady=false;$result['projection_status']='REVIEW';error_log('UC004 multiline postcommit WEB review '.get_class($e));}
+        }
+        if($projectionReady&&$this->sifDb!==null&&InvoicePaymentLinkRuntime::enabled()){
             try{
                 $service=new InvoicePaymentLinkService();
                 $invoiceUuid=(string)$result['uuid_factura'];
