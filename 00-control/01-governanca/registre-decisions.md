@@ -5541,3 +5541,8 @@ Meriem demana completar propietaris comercials i rebuts/devolucions V7. [Decisi�
 ## 2026-12-27 · DEC-INTRA-CONSULTA-ALUMNE-V12-RECUPERACIO-LECTURES-2026-12-27-01
 
 **ACORDADA expressament per Meriem:** corregir la pantalla principal (AL-001/AL-002). Recuperació de lectures, verificació de llistat i criteri WEB literal de documents/visibilitat; estils V12, sense canvis a escriptors ni flags. [Decisió](./DEC-INTRA-CONSULTA-ALUMNE-V12-RECUPERACIO-LECTURES-2026-12-27-01.md).
+
+
+### 27/12/2026 · DEC-INTRA-FAC044-MULTIORIGEN-LOTS-COMPARTITS-2026-12-27-01
+
+**ACORDADA (abast) per Meriem:** completar Gestió de diners i multiorigen/històric, mode transitori sense flags. [Implementació i límits](DEC-INTRA-FAC044-MULTIORIGEN-LOTS-COMPARTITS-2026-12-27-01.md): lots residuals diferents d'una arrel conciliada, orígens PACK/GRUP amb cens natiu idèntic, factura comuna V1 només amb línies directes independents, ACK conjunt i dependències de germans no afectats. SUPERADA PARCIALMENT la disjunció absoluta DEC-INTRA-FAC044-MULTIORIGEN-USOC-2026-12-27-01. Sense nova regla fiscal ni activació. PHP WASM focal PASS; DEV/PRE/PROD NV; V3 coordinada i operacions USOC pendents, NO GO complet.

@@ -61,8 +61,10 @@ final class StudentWalletFamilyEvidence
     /** Only monetary selected members may enter the FAC044 free transfer.
      * REGAL is an entitlement, not an enrollment credit. A normal affiliate
      * discount is still an individual CURS receipt. */
-    public static function transferFamilies(array $scopes):array
+    public static function transferFamilies(array $scopes,?int $multiDestination=null):array
     {
+        if ($multiDestination!==null&&($multiDestination<1||!array_key_exists($multiDestination,$scopes)||count($scopes)<3))
+            throw new \DomainException('REVIEW: invalid multi-origin family scope');
         $families=[];
         foreach ($scopes as $id=>$scope) {
             if ($scope===null) continue;
@@ -72,17 +74,25 @@ final class StudentWalletFamilyEvidence
         }
         foreach ($families as $id=>$family)
             foreach ($scopes as $other=>$_)
-                if ($id!==$other&&isset($family['members'][$other]))
-                    throw new \DomainException('REVIEW: same commercial payment family');
+                if ($id!==$other&&isset($family['members'][$other])) {
+                    // Only two sources of an aggregate may share the exact
+                    // native family. Direct transfers and the target remain
+                    // disjoint; no family payment is treated as fungible.
+                    if ($multiDestination===null||$id===$multiDestination||$other===$multiDestination
+                        ||($families[$other]??null)!==$family
+                        ||!is_int($scopes[$id]['idpag']??null)||$scopes[$id]['idpag']<1
+                        ||$scopes[$id]['idpag']!==($scopes[$other]['idpag']??null))
+                        throw new \DomainException('REVIEW: same commercial payment family');
+                }
         return $families;
     }
 
     /** All family members are locked before WEB rows. The selected rows
      * alone are projected; sibling monetary states are never modified. */
-    public static function transferLockIds(array $scopes):array
+    public static function transferLockIds(array $scopes,?int $multiDestination=null):array
     {
         $ids=array_keys($scopes);
-        foreach (self::transferFamilies($scopes) as $family)
+        foreach (self::transferFamilies($scopes,$multiDestination) as $family)
             $ids=array_merge($ids,array_keys($family['members']));
         $ids=array_values(array_unique($ids));sort($ids,SORT_NUMERIC);
         if (count($ids)>200) throw new \DomainException('REVIEW: wallet family scope too large');

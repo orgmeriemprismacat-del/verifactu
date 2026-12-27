@@ -5,6 +5,8 @@ use Prisma\Sif\Service\StudentWalletDirectTransfer as Free;
 use Prisma\Sif\Service\TransitionalEnrollmentMultiInvoiceScopePlan as Scope;
 use Prisma\Sif\Service\EnrollmentFundTransferPayloadBuilder as Builder;
 use Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection as Projection;
+use Prisma\Sif\Service\StudentWalletFamilyEvidence as Family;
+use Prisma\Sif\Service\SharedTransitionalProjectionFence as Fence;
 require dirname(__DIR__).'/src/autoload.php';
 $n=0;
 function ck(bool $b):void {global $n;if(!$b)throw new RuntimeException('Unexpected result '.($n+1));$n++;}
@@ -21,16 +23,18 @@ foreach([array_replace($cmd,['origins'=>[$cmd['origins'][0]]]),array_replace($cm
     array_replace($cmd,['origins'=>[$cmd['origins'][0],['id'=>42,'dni'=>'SOURCE','amount_cents'=>'1000']]]),
     $cmd+['flag'=>true],array_replace($cmd,['action'=>'confirm_wallet_multi_origin'])] as $bad)reject(fn()=>Batch::command($bad));
 $baseline=[42=>['idpag'=>73,'before_cents'=>2000],43=>['idpag'=>74,'before_cents'=>500],44=>['idpag'=>75,'before_cents'=>2400]];
-function fresh(int $id,int $n,array $baseline,int $root,int $doc,int $cap=2300,int $price=3000):array{
-    $req=Batch::childRequest(u(1),$id);$part=[u($root)=>$n];
-    $a=[u($root)=>['current_invoice_uuid'=>u($doc),'remaining_cents'=>3000,'root_movement_uuid'=>u($root),
-        'uuid_payment'=>u($root+20),'uuid_factura'=>u($doc),'line_id'=>$id,'root_enrollment_id'=>$id]];
+function fresh(int $id,int $n,array $baseline,int $root,int $doc,int $cap=2300,int $price=3000,?int $lot=null,?array $original=null):array{
+    $lot=$lot??$root;
+    $req=Batch::childRequest(u(1),$id);$part=[u($lot)=>$n];
+    $a=[u($lot)=>['current_invoice_uuid'=>u($doc),'remaining_cents'=>3000,'root_movement_uuid'=>u($root)]
+        +($original??['uuid_payment'=>u($root+20),'uuid_factura'=>u($doc),'line_id'=>$id,'root_enrollment_id'=>$id])
+        +($lot===$root?[]:['incoming_transfer_uuid'=>u($lot)])];
     $p=(new Builder())->build(['idempotency_key'=>'FAC044|FREE|'.$req,'uuid_operation'=>Free::operation($req),
         'source_enrollment_id'=>$id,'target_enrollment_id'=>43,'amount'=>sprintf('%d.%02d',intdiv($n,100),$n%100)]);
     $pair=[$id=>$baseline[$id],43=>$baseline[43]];ksort($pair,SORT_NUMERIC);
     return ['scope'=>['origin'=>$id,'destination'=>43,'baseline'=>$pair,'parts'=>$part,'attributions'=>$a,
         'terms'=>['destination_capacity'=>[u(8)=>$cap],'destination'=>['price_cents'=>$price,'payment_cents'=>500]]],
-        'plan'=>Scope::prepare($p,$part,[u($root)=>u(8)],$a)];
+        'plan'=>Scope::prepare($p,$part,[u($lot)=>u(8)],$a)];
 }
 $f=[42=>fresh(42,1000,$baseline,3,5),44=>fresh(44,1200,$baseline,4,6)];
 ck(Batch::aggregate($f,$baseline,43)===['cents'=>2200,'retained_by_origin'=>[42=>1000,44=>1200],
@@ -38,6 +42,24 @@ ck(Batch::aggregate($f,$baseline,43)===['cents'=>2200,'retained_by_origin'=>[42=
 reject(fn()=>Batch::aggregate([42=>fresh(42,1000,$baseline,3,5,2100),44=>fresh(44,1200,$baseline,4,6,2100)],$baseline,43));
 reject(fn()=>Batch::aggregate([42=>fresh(42,1000,$baseline,3,5,2300,2600),44=>fresh(44,1200,$baseline,4,6,2300,2600)],$baseline,43));
 reject(fn()=>Batch::aggregate([42=>$f[42],44=>fresh(44,1200,$baseline,3,6)],$baseline,43));
+// Independent residuals from a common native receipt, never the same lot.
+$original=['uuid_payment'=>u(23),'uuid_factura'=>u(5),'line_id'=>42,'root_enrollment_id'=>42];
+$historical=fresh(44,1200,$baseline,3,6,2300,3000,33,$original);
+ck(Batch::aggregate([42=>$f[42],44=>$historical],$baseline,43)['cents']===2200);
+$twoHistorical=[42=>fresh(42,1000,$baseline,3,7,2300,3000,34,$original),44=>$historical];
+ck(Batch::aggregate($twoHistorical,$baseline,43)['cents']===2200);
+reject(fn()=>Batch::aggregate([42=>$twoHistorical[42],44=>fresh(44,1200,$baseline,3,6,2300,3000,34,$original)],$baseline,43));
+foreach(['uuid_payment'=>u(99),'uuid_factura'=>u(99),'line_id'=>99,'root_enrollment_id'=>99] as $key=>$value)
+    reject(fn()=>Batch::aggregate([42=>$f[42],44=>fresh(44,1200,$baseline,3,6,2300,3000,33,array_replace($original,[$key=>$value]))],$baseline,43));
+$bad=$historical;unset($bad['scope']['attributions'][u(33)]['incoming_transfer_uuid']);
+reject(fn()=>Batch::aggregate([42=>$f[42],44=>$bad],$baseline,43));
+$bad=$historical;$bad['scope']['attributions'][u(33)]['remaining_cents']=1199;
+reject(fn()=>Batch::aggregate([42=>$f[42],44=>$bad],$baseline,43));
+$bad=$historical;$bad['scope']['attributions'][u(33)]['remaining_cents']=2500;
+reject(fn()=>Batch::aggregate([42=>$f[42],44=>$bad],$baseline,43));
+reject(fn()=>Batch::aggregate([42=>$f[42],44=>fresh(44,1200,$baseline,3,5,2300,3000,33,$original)],$baseline,43));
+reject(fn()=>Batch::aggregate([42=>$f[42],44=>fresh(44,1200,$baseline,3,6,2100,3000,33,$original)],$baseline,43));
+
 reject(fn()=>Batch::aggregate([42=>$f[42],44=>fresh(44,1200,$baseline,4,5)],$baseline,43));
 reject(fn()=>Batch::aggregate([42=>$f[42]+['fiscal_facts'=>[]],44=>$f[44]],$baseline,43));
 reject(fn()=>Batch::aggregate($f,array_replace($baseline,[44=>['idpag'=>75,'before_cents'=>2300]]),43));
@@ -47,4 +69,45 @@ $projection=Projection::plan('TRANSFER',[['movement_uuid'=>u(31),'origin'=>42,'d
 ck(count($projection['rows'])===3&&$projection['rows'][1]['after_cents']===2700);
 ck(Projection::normalizeStored($projection)===$projection);
 ck($projection['movements']===[u(31),u(32)]);
+// Exact family identity shared by two sources, distinct target. The third
+// sibling needs a single dependency on the complete parent PREPARE/ACK.
+$pack=['owner'=>'PACK','members'=>[42=>'2027:01:TEST',44=>'2027:02:TEST',45=>'2027:03:TEST']];
+$familyBase=$baseline;$familyBase[42]['shared_family']=$pack;$familyBase[44]['shared_family']=$pack;$familyBase[44]['idpag']=73;
+$familyEffects=[['movement_uuid'=>u(31),'origin'=>42,'destination'=>43,'cents'=>1000],
+    ['movement_uuid'=>u(32),'origin'=>44,'destination'=>43,'cents'=>1200]];
+$familyFresh=[42=>fresh(42,1000,$familyBase,3,5),44=>fresh(44,1200,$familyBase,4,5)];
+ck(Batch::aggregate($familyFresh,$familyBase,43)['cents']===2200);
+reject(fn()=>Batch::aggregate([42=>$familyFresh[42]+['fiscal_facts'=>[]],44=>$familyFresh[44]],$familyBase,43));
+$badLine=fresh(44,1200,$familyBase,4,5,2300,3000,null,['uuid_payment'=>u(24),'uuid_factura'=>u(5),'line_id'=>42,'root_enrollment_id'=>44]);
+reject(fn()=>Batch::aggregate([42=>$familyFresh[42],44=>$badLine],$familyBase,43));
+$badIncoming=fresh(44,1200,$familyBase,3,5,2300,3000,33,$original);
+reject(fn()=>Batch::aggregate([42=>$familyFresh[42],44=>$badIncoming],$familyBase,43));
+$familyProjection=Projection::plan('TRANSFER',$familyEffects,$familyBase);
+ck(Projection::normalizeStored($familyProjection)===$familyProjection);
+ck(Projection::familyDependencies($familyProjection)===[45=>42]);
+ck(Fence::enrollmentIds($familyBase)===[42,43,44,45]);
+ck(Fence::enrollmentIds($familyProjection)===[42,43,44,45]);
+ck(Projection::recoveryDisposition($familyProjection,[42=>2000,43=>500,44=>2400])==='APPLY');
+ck(Projection::recoveryDisposition($familyProjection,[42=>1000,43=>2700,44=>1200])==='ALREADY_APPLIED');
+reject(fn()=>Projection::recoveryDisposition($familyProjection,[42=>1000,43=>500,44=>2400]));
+$scopes=[];foreach([42,44] as $id)$scopes[$id]=['owner'=>'PACK','enrollment_id'=>$id,'idpag'=>73,
+    'members'=>[42=>['id'=>42,'edition'=>'2027:01:TEST'],44=>['id'=>44,'edition'=>'2027:02:TEST'],45=>['id'=>45,'edition'=>'2027:03:TEST']]];
+$scopes[43]=null;
+ck(Family::transferFamilies($scopes,43)===[42=>$pack,44=>$pack]);
+ck(Family::transferLockIds($scopes,43)===[42,43,44,45]);
+reject(fn()=>Family::transferFamilies($scopes));
+reject(fn()=>Family::transferFamilies($scopes,44));
+$bad=$familyBase;unset($bad[44]['shared_family']);
+reject(fn()=>Projection::plan('TRANSFER',$familyEffects,$bad));
+reject(fn()=>Fence::enrollmentIds($bad));
+$bad=$familyBase;$bad[44]['idpag']=74;
+reject(fn()=>Projection::plan('TRANSFER',$familyEffects,$bad));
+$bad=$familyBase;$bad[44]['shared_family']['members'][45]='2027:04:TEST';
+reject(fn()=>Projection::plan('TRANSFER',$familyEffects,$bad));
+$badEffects=[['movement_uuid'=>u(31),'origin'=>42,'destination'=>44,'cents'=>1000],
+    ['movement_uuid'=>u(32),'origin'=>43,'destination'=>44,'cents'=>500]];
+reject(fn()=>Projection::plan('TRANSFER',$badEffects,$familyBase));
+reject(fn()=>Projection::plan('REFUND',[['movement_uuid'=>u(31),'origin'=>42,'destination'=>null,'cents'=>1000],
+    ['movement_uuid'=>u(32),'origin'=>44,'destination'=>null,'cents'=>1200]],array_intersect_key($familyBase,[42=>true,44=>true]),str_repeat('a',64)));
+
 echo "Multi-origin transfer: $n assertions PASS (command, native scope, aggregate caps and shared projection; no physical money writes)\n";
