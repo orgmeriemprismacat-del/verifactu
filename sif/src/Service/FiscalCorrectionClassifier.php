@@ -86,6 +86,8 @@ final class FiscalCorrectionClassifier
             $record = $this->originalFiscalRecord($db, $uuidFactura, true);
             $this->sourceGuard->assertUsable($invoice, $record);
             $this->typeCompatibility->assertCompatible($invoice, $classification['invoice_type']);
+            if(!GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null))
+                $correction=SpecialistRecipientRectificationLines::fullDifference($invoice,json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR),$this->aeatSnapshot($record),$correction);
             $payload = $this->rectificationBuilder->forOriginalInvoice(
                 $invoice,
                 array_merge($correction, ['type' => $classification['invoice_type'],
@@ -160,6 +162,10 @@ final class FiscalCorrectionClassifier
                 $classification['invoice_type']
             );
             $originalAeat = $this->aeatSnapshot($originalFiscalRecord);
+            if(!GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)){
+                $correction=SpecialistRecipientRectificationLines::fullDifference($invoice,json_decode($originalFiscalRecord['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR),$originalAeat,$correction);
+                $fingerprint=$this->fingerprints->calculate($correction);
+            }
             $sourceFingerprint = $this->sourceFingerprints->calculate(
                 $invoice,
                 $originalFiscalRecord
@@ -1170,4 +1176,5 @@ final class FiscalCorrectionClassifier
             && is_int($stored['expires_at'] ?? null) && $stored['expires_at'] >= time() ? 'PROPOSED' : 'EXPIRED']);
     }
 }
+
 

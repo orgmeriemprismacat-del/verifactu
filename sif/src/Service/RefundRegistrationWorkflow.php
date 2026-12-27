@@ -508,6 +508,16 @@ final class RefundRegistrationWorkflow
             ? RefundRegistrationNotificationService::internalHandoff()
             : ['status' => 'PENDING', 'state' => 'PENDING', 'recovery_action' => 'queue_refund_notice'];
         $this->journal->append($this->db, $case, 'COMPLETED', $context);
+        // Original commercial student intervals are re-read after the
+        // completed UC028 journal is visible in this same transaction.
+        // This is a SIF state reconciliation only; WEB still uses FAC044 ACK.
+        foreach($case['projection_baseline']??[] as $id=>$baseline){
+            if(($baseline['shared_family']['owner']??null)==='USOC'
+                &&ManualUsocStudentInstallment::familyExists($this->db,$id,$baseline['idpag'])){
+                (new UsocCaseReconciler(new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new UuidGenerator())))
+                    ->reconcileStudentRefund($this->db,$id,$baseline['idpag']);
+            }
+        }
         (new OperationalEventRepository(new UuidGenerator()))->append($this->db, [
             'operation_type' => 'REFUND_REGISTERED', 'source_type' => 'REFUND_REGISTRATION_CASE', 'source_id' => null,
             'uuid_payment' => $result['uuid_payment'], 'fiscal_impact' => 'NONE', 'economic_impact' => 'REFUND_RECORDED',
@@ -743,3 +753,4 @@ final class RefundRegistrationWorkflow
 
     private function paymentKey(string $caseId): string { return 'UC028|REFUND|' . $caseId; }
 }
+

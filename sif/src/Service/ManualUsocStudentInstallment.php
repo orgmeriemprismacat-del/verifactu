@@ -74,11 +74,25 @@ final class ManualUsocStudentInstallment
     /** Read actual immutable commercial, fiscal and monetary identities. */
     public static function ledger(PDO $db,int $id,int $idpag,string $cap,bool $lock=false,bool $allowEntity=false,?string $currentOrder=null):array
     {
+        return self::readLedger($db,$id,$idpag,$cap,$lock,$allowEntity,$currentOrder,false);
+    }
+
+    /** Read-only UC028 origin proof; not an authority to open another checkout.
+     * Original intervals and every signed TPV receipt remain mandatory.
+     * Existing completed direct UC028 refunds are context, not new money. */
+    public static function refundOrigins(PDO $db,int $id,int $idpag):array
+    {
+        if(!$db->inTransaction())self::conflict();
+        return self::readLedger($db,$id,$idpag,'10.00',true,true,null,true);
+    }
+
+    private static function readLedger(PDO $db,int $id,int $idpag,string $cap,bool $lock,bool $allowEntity,?string $currentOrder,bool $refundRead):array
+    {
         if($id<1||$idpag<1||($lock&&!$db->inTransaction()))self::conflict();
         $suffix=$lock?' FOR UPDATE':'';
         $base='ID_INSC:'.$id.'|IDPAG:'.$idpag;
         $ops=self::rows($db,"SELECT * FROM commercial_operation WHERE SOURCE_TYPE='USOC_ALUMNE' AND (SOURCE_ID=? OR SOURCE_ID LIKE ?) ORDER BY SOURCE_ID LIMIT 1001".$suffix,[$base,$base.'|FRACTION:%']);
-        $fractions=[];$acceptedIntents=[];$pendingCard=null;$cardPrefixes=[];$intervalAttempts=[];
+        $fractions=[];$acceptedIntents=[];$pendingCard=null;$cardPrefixes=[];$intervalAttempts=[];$edition=null;$refunds=[];$refunded=0;
         foreach($ops as $op){
             if(!preg_match('/^'.preg_quote($base,'/').'\|FRACTION:(0|[1-9][0-9]{0,3})(?:\|RETRY:([1-9][0-9]{0,3}))?$/D',$op['SOURCE_ID'],$m)
                 ||$op['OPERATION_TYPE']!=='USOC_STUDENT_INVOICE'||!in_array($op['SOURCE_CHANNEL'],['INTRANET','REDSYS'],true))self::conflict();
@@ -92,6 +106,15 @@ final class ManualUsocStudentInstallment
                 ||($quote['student_amount']??null)!==$cap||($price['net_amount']??null)!==$op['NET_AMOUNT']
                 ||($price['id_insc']??null)!==$id||($price['idpag']??null)!==$idpag)self::conflict();
             ksort($quote,SORT_STRING);
+            if($refundRead){
+                $e=$price['course_edition']??null;$course=$price['course_code']??null;
+                if(!is_string($e)||!preg_match('~^[0-9]{4}/(?:0[1-9]|1[0-2])$~D',$e)
+                    ||!is_string($course)||!preg_match('/^[A-Za-z0-9_-]{1,64}$/D',$course)
+                    ||($price['leg']??null)!=='USOC_ALUMNE')self::conflict();
+                $currentEdition=str_replace('/',':',$e).':'.$course;
+                if($edition!==null&&$edition!==$currentEdition)self::conflict();
+                $edition=$currentEdition;
+            }
             $card=$op['SOURCE_CHANNEL']==='REDSYS';
             $intent=null;$order=null;$marker=null;$cardSnapshot=null;
             if($card){
@@ -135,9 +158,9 @@ final class ManualUsocStudentInstallment
             if($op['STATUS']!=='INVOICED'||!is_string($op['UUID_FACTURA'])||!is_string($op['UUID_PAYMENT']))self::conflict();
             $uuid=$op['UUID_FACTURA'];$payment=$op['UUID_PAYMENT'];
             $f=self::one($db,'SELECT IDEMPOTENCY_KEY,TOTAL,ESTAT_FACTURA,ESTAT_COBRAMENT,TIPUS_FACTURA,TIPUS_SERIE,SOURCE_CHANNEL FROM factura WHERE UUID_FACTURA=?'.$suffix,[$uuid]);
-            if(!$f||!self::isKey($f['IDEMPOTENCY_KEY'])||$f['SOURCE_CHANNEL']!==$op['SOURCE_CHANNEL']||$f['ESTAT_FACTURA']!=='ISSUED'
-                ||$f['ESTAT_COBRAMENT']!=='PAID'||$f['TIPUS_FACTURA']!=='F1'||$f['TIPUS_SERIE']!=='A'||self::cents($f['TOTAL'])!==$amount
-                ||self::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1'.$suffix,[$uuid]))self::conflict();
+            if(!$f||!self::isKey($f['IDEMPOTENCY_KEY'])||$f['SOURCE_CHANNEL']!==$op['SOURCE_CHANNEL']||!in_array($f['ESTAT_FACTURA'],$refundRead?['ISSUED','RECTIFIED']:['ISSUED'],true)
+                ||!in_array($f['ESTAT_COBRAMENT'],$refundRead?['PAID','PARTIALLY_REFUNDED','REFUNDED']:['PAID'],true)||$f['TIPUS_FACTURA']!=='F1'||$f['TIPUS_SERIE']!=='A'||self::cents($f['TOTAL'])!==$amount
+                ||(!$refundRead&&self::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1'.$suffix,[$uuid])))self::conflict();
             $r=self::one($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,RELATION_TYPE,VISIBLE_ALUMNE FROM fact_rels WHERE UUID_FACTURA=?'.$suffix,[$uuid]);
             $line=self::one($db,'SELECT ID,SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=?'.$suffix,[$uuid]);
             if(!$r||$r['SOURCE_TYPE']!=='INSCRIPCIO'||(int)$r['SOURCE_ID']!==$id||(int)$r['IDPAG']!==$idpag||$r['RELATION_TYPE']!=='ORIGIN'||(int)$r['VISIBLE_ALUMNE']!==1
@@ -152,7 +175,7 @@ final class ManualUsocStudentInstallment
                     ||$p['METODE']!=='TRANSFERENCIA'||!in_array($p['BANK_NAME'],['BBVA','CAIXA'],true)
                     ||!is_string($p['REFERENCIA_BANCARIA'])||$f['IDEMPOTENCY_KEY']!==self::issueKey($idpag,$before,$p['REFERENCIA_BANCARIA'])))
                 ||(int)$p['IDPAG']!==$idpag||self::cents($p['IMPORT'])!==$amount||!$a||$a['UUID_FACTURA']!==$uuid
-                ||self::cents($a['IMPORT_ASSIGNAT'])!==$amount||$a['TIPUS_ASSIGNACIO']!=='INVOICE_PAYMENT'||array_column($all,'UUID_PAYMENT')!==[$payment])self::conflict();
+                ||self::cents($a['IMPORT_ASSIGNAT'])!==$amount||$a['TIPUS_ASSIGNACIO']!=='INVOICE_PAYMENT'||(!$refundRead&&array_column($all,'UUID_PAYMENT')!==[$payment]))self::conflict();
             if($card){
                 $note=self::one($db,'SELECT * FROM redsys_notifications WHERE DS_ORDER=?'.$suffix,[$order]);
                 $proof=self::one($db,'SELECT STATUS,IMPORT,PAYLOAD_HASH,RESPONSE_CODE FROM redsys_signed_callback_evidence WHERE DS_ORDER=?'.$suffix,[$order]);
@@ -177,8 +200,19 @@ final class ManualUsocStudentInstallment
                 ||$lot['UUID_FACTURA']!==$uuid||(int)$lot['ID_FACTURA_LINIA']!==(int)$line['ID']||(int)$lot['ID_INSC_DESTI']!==$id
                 ||self::cents($lot['IMPORT'])!==$amount||$lot['CURRENCY']!=='EUR'||$lot['UUID_OPERATION']!==$op['UUID_OPERATION']
                 ||$lot['REVERSES_UUID_MOVEMENT']!==null
-                ||self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_SOURCE_MOVEMENT=? OR UUID_MOVEMENT=? LIMIT 1'.$suffix,[$lot['UUID_MOVEMENT'],$lot['UUID_MOVEMENT']])
+                ||(!$refundRead&&self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_SOURCE_MOVEMENT=? OR UUID_MOVEMENT=? LIMIT 1'.$suffix,[$lot['UUID_MOVEMENT'],$lot['UUID_MOVEMENT']]))
                 ||self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1'.$suffix,[$lot['UUID_MOVEMENT']]))self::conflict();
+            if($refundRead){
+                // The native UC028 journal proves the whole multi-invoice
+                // receipt. Do not recurse into the WEB projection handoff.
+                $context=self::refundContext($db,$lot,$uuid,$payment,$id,$all);
+                $refunded+=$context['spent'];
+                if($f['ESTAT_COBRAMENT']!==($context['spent']===0?'PAID':($context['spent']===$amount?'REFUNDED':'PARTIALLY_REFUNDED')))self::conflict();
+                foreach($context['exits'] as $exit=>$refund){
+                    if(isset($refunds[$exit]))self::conflict();
+                    $refunds[$exit]=$refund;
+                }
+            }
             $frozen=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$uuid);
             $fp=$frozen['payload'];$fr=$fp['relations']??[];$fl=$fp['lines']??[];
             if(count($fr)!==1||count($fl)!==1||($fr[0]['source_type']??null)!=='INSCRIPCIO'
@@ -222,7 +256,13 @@ final class ManualUsocStudentInstallment
         sort($acceptedIntents,SORT_STRING);
         $ids=static function(array $rows,string $key):array{$v=array_column($rows,$key);sort($v,SORT_STRING);return $v;};
         $payments=$plan['payments'];sort($payments,SORT_STRING);$lots=$plan['lots'];sort($lots,SORT_STRING);
-        if($ids(self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=?'.$suffix,[$idpag]),'UUID_PAYMENT')!==$payments
+        if($refundRead){
+            $lots=array_merge($lots,array_keys($refunds));sort($lots,SORT_STRING);
+            $relatedPayments=self::rows($db,'SELECT UUID_PAYMENT,TIPUS_MOVIMENT FROM payment_transaction WHERE IDPAG=?'.$suffix,[$idpag]);
+            foreach($relatedPayments as $p)if($p['TIPUS_MOVIMENT']!=='CHARGE'&&($p['TIPUS_MOVIMENT']!=='REFUND'||!in_array($p['UUID_PAYMENT'],$refunds,true)))self::conflict();
+            $relatedPayments=array_values(array_filter($relatedPayments,static fn($p)=>$p['TIPUS_MOVIMENT']==='CHARGE'));
+        }else $relatedPayments=self::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=?'.$suffix,[$idpag]);
+        if($ids($relatedPayments,'UUID_PAYMENT')!==$payments
             ||$ids(self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_DESTI=? OR ID_INSC_ORIGEN=?'.$suffix,[$id,$id]),'UUID_MOVEMENT')!==$lots
             ||$ids(self::rows($db,"SELECT UUID_INTENT FROM redsys_payment_intent WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID=?)".$suffix,[$idpag,(string)$id]),'UUID_INTENT')!==$acceptedIntents)self::conflict();
         if((new \Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository())->findClaims($db,[['source_type'=>'INSCRIPCIO','source_id'=>$id,'idpag'=>$idpag,'relation_type'=>'ORIGIN']],$lock)!==[])self::conflict();
@@ -236,11 +276,45 @@ final class ManualUsocStudentInstallment
         if($student!==$expected||count($entity)>1)self::conflict();
         if($entity!==[]){
             $header=self::one($db,'SELECT TOTAL,ESTAT_FACTURA,TIPUS_FACTURA,IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=?'.$suffix,[$entity[0]]);
-            if(!$header||$header['ESTAT_FACTURA']!=='ISSUED'||$header['TIPUS_FACTURA']!=='F1'
+            if(!$header||!in_array($header['ESTAT_FACTURA'],$refundRead?['ISSUED','RECTIFIED']:['ISSUED'],true)||$header['TIPUS_FACTURA']!=='F1'
                 ||$header['IDEMPOTENCY_KEY']!=='INTRANET|USOC_ENTITAT|ID_INSC:'.$id.'|FACT_ALUMNE:'.($plan['invoices'][0]??'')
                 ||$header['TOTAL']!==($plan['quote']['entity_amount']??null))self::conflict();
         }
+        if($refundRead){
+            if($edition===null||$plan['invoices']===[]||isset($plan['pending_card']))self::conflict();
+            $plan['edition']=$edition;$plan['entity_invoice']=$entity[0]??null;$plan['refunded_cents']=$refunded;
+        }
         return $plan;
+    }
+
+    /** Only direct exits with a completed native UC028 source plan. The
+     * source resolver proves exact available amounts again before writing. */
+    private static function refundContext(PDO $db,array $lot,string $invoice,string $charge,int $id,array $allocations):array
+    {
+        $edges=self::rows($db,'SELECT * FROM enrollment_fund_movement_provenance WHERE UUID_SOURCE_MOVEMENT=? OR UUID_MOVEMENT=? FOR UPDATE',[$lot['UUID_MOVEMENT'],$lot['UUID_MOVEMENT']]);
+        $exits=[];$spent=0;$expected=[];
+        foreach($edges as $edge){
+            if($edge['UUID_SOURCE_MOVEMENT']!==$lot['UUID_MOVEMENT']||$edge['RELATION_TYPE']!=='CONSUMES'||isset($exits[$edge['UUID_MOVEMENT']]))self::conflict();
+            $m=self::one($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE',[$edge['UUID_MOVEMENT']]);
+            if(!$m||$m['MOVEMENT_TYPE']!=='REFUND_EXIT'||$m['UUID_FACTURA']!==$invoice||(int)$m['ID_INSC_ORIGEN']!==$id
+                ||$m['ID_INSC_DESTI']!==null||$m['UUID_CREDIT']!==null||$m['REVERSES_UUID_MOVEMENT']!==null
+                ||self::cents($edge['IMPORT'])!==self::cents($m['IMPORT'])||self::cents($m['IMPORT'])<1
+                ||!RefundRegistrationMonetaryLineage::assertCompletedRefund($db,$m['UUID_MOVEMENT']))self::conflict();
+            $exits[$m['UUID_MOVEMENT']]=$m['UUID_PAYMENT'];$spent+=self::cents($m['IMPORT']);
+            $expected[$m['UUID_PAYMENT']]=($expected[$m['UUID_PAYMENT']]??0)+self::cents($m['IMPORT']);
+        }
+        if($spent>self::cents($lot['IMPORT']))self::conflict();
+        $actual=[];$original=0;
+        foreach($allocations as $a){
+            if($a['UUID_PAYMENT']===$charge){$original++;continue;}
+            if(!isset($expected[$a['UUID_PAYMENT']]))self::conflict();
+            $r=self::one($db,'SELECT IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? AND UUID_FACTURA=? FOR UPDATE',[$a['UUID_PAYMENT'],$invoice]);
+            if(!$r||$r['TIPUS_ASSIGNACIO']!=='INVOICE_REFUND'||isset($actual[$a['UUID_PAYMENT']]))self::conflict();
+            $actual[$a['UUID_PAYMENT']]=self::cents($r['IMPORT_ASSIGNAT']);
+        }
+        ksort($expected);ksort($actual);
+        if($original!==1||$expected!==$actual)self::conflict();
+        return ['exits'=>$exits,'spent'=>$spent];
     }
 
     /**
@@ -363,5 +437,6 @@ final class ManualUsocStudentInstallment
         return $e+['payload'=>$payload];
     }
 }
+
 
 

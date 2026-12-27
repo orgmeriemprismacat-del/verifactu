@@ -95,6 +95,38 @@ final class ManualHistoricalCreditExit
         }finally{if($own&&$db->inTransaction()&&!$db->rollBack())throw SifException::unavailable('Historical credit observation not closed');}
     }
 
+    /** Original invoice context is admissible only when every credit and
+     * every non-receipt movement is in the already verified native graph.
+     * This does not open a new credit, assign it to another invoice, or
+     * establish a right to spend a remaining balance. */
+    public static function assertInvoiceContext(string $invoice,array $credits,array $movements,?array $graph):void
+    {
+        $proof=$graph['credit_proof']??[];$exits=$graph['credit_exits']??[];$expected=[];$actual=[];
+        foreach($proof as $uuid=>$entry){
+            if(($entry['credit']['UUID_FACTURA_ORIGEN']??null)===$invoice){
+                self::need(($entry['credit']['UUID_FACTURA_RECTIFICATIVA']??null)===null);
+                $expected[$uuid]=$entry['credit'];
+            }
+        }
+        foreach($credits as $c){
+            $uuid=$c['UUID_CREDIT']??null;
+            self::need(Links::uuid($uuid)&&isset($expected[$uuid])&&!isset($actual[$uuid])&&$expected[$uuid]===$c);
+            $actual[$uuid]=$c;
+        }
+        ksort($expected);ksort($actual);self::need($actual===$expected);
+        $seen=[];
+        foreach($movements as $m){
+            $u=$m['UUID_MOVEMENT']??null;$c=$m['UUID_CREDIT']??null;
+            self::need(Links::uuid($u)&&!isset($seen[$u])&&isset($actual[$c],$exits[$u])
+                &&($m['MOVEMENT_TYPE']??null)==='CREDIT_CREATE'&&($m['UUID_FACTURA']??null)===$invoice
+                &&($m['UUID_PAYMENT']??null)===null&&$exits[$u]['UUID_CREDIT']===$c);
+            self::assertExit($u,$exits[$u],$proof[$c]);
+            $seen[$u]=true;
+        }
+        foreach($actual as $uuid=>$credit)foreach($proof[$uuid]['backing'] as $u=>$m)
+            self::need(isset($seen[$u]));
+    }
+
     public static function assertBalance(int $original,int $remaining,int $applied,string $status):void
     {
         // Expirations, write-offs and cash redemption have distinct owners.
@@ -114,3 +146,4 @@ final class ManualHistoricalCreditExit
             &&$m['REVERSES_UUID_MOVEMENT']===null&&$m['CURRENCY']==='EUR'&&(int)$m['ID']>0&&Money::cents($m['IMPORT'])>0);
     }
 }
+
