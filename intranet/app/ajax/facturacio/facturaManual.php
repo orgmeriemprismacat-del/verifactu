@@ -52,7 +52,7 @@ try {
     $stage=match($action){
         'SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF','SELECT_ENROLLMENT_SCOPE'=>'AJAX_SEARCH_WEB',
         'LINKED_COLLECTION_RECENT','UC023_WORKSPACE_RECENT','UC004_WORKSPACE_RECENT','SHARED_WORKSPACE_FISCAL_RECENT','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT','HISTORICAL_FISCAL_RECENT','SPECIALIST_WORKSPACE_RECENT'=>'AJAX_SIF_HISTORY',
-        'PREVIEW'=>'AJAX_DRAFT_PREVIEW','SEARCH_RECTIFICATION_ORIGINALS'=>'AJAX_RECTIFICATION_SEARCH','CHECK_BANK_REFERENCE','LOOKUP_RECEIPT'=>'AJAX_RECEIPT_LOOKUP',default=>'AJAX_OPERATION'
+        'PREVIEW'=>'AJAX_DRAFT_PREVIEW','PREVIEW_SIF'=>'AJAX_SIF_PREVIEW','SEARCH_RECTIFICATION_ORIGINALS'=>'AJAX_RECTIFICATION_SEARCH','CHECK_BANK_REFERENCE','LOOKUP_RECEIPT'=>'AJAX_RECEIPT_LOOKUP',default=>'AJAX_OPERATION'
     };
     if(getenv('SIF_ENV')!=='development') {
         if(in_array($action,['ISSUE','CURRENT_ISSUE','ISSUE_STATUS','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CHECK_BANK_REFERENCE','CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
@@ -72,7 +72,7 @@ try {
     if(in_array($action,$specialistActions,true)){
         if(getenv('SIF_ENV')!=='development')throw new RuntimeException('Terminal especialista no disponible',503);
         require_once $root.'/app/SifInternalApiClient.php';
-        $client=new SifInternalApiClient();$roles=(array)$identity['roles'];
+        $client=SifInternalApiClient::forManualInvoiceWorkspace();$roles=(array)$identity['roles'];
         $call=static function(array $request)use($client,$rectActor,$roles):array{
             $r=$client->manualInvoiceWorkspace($rectActor,$roles,$request);
             if(($r['_http_status']??null)!==200||($r['ok']??null)!==true)throw new RuntimeException('El SIF no pot verificar l’operació especialista.',409);
@@ -128,7 +128,7 @@ try {
             ['action','mode','command_id','uuid_factura','destination']))
             throw new InvalidArgumentException('Dades de lliurament de factura no vàlides',422);
         if($queue&&getenv('INTRA_MANUAL_LINKED_INVOICE_MAIL_ENABLED')!=='1')throw new RuntimeException('Lliurament de factura desactivat',503);
-        $response=(new SifInternalApiClient())->manualInvoiceWorkspace($rectActor,(array)$identity['roles'],$input);
+        $response=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($rectActor,(array)$identity['roles'],$input);
         if(($response['_http_status']??null)!==200||($response['status']??null)!=='LINKED_INVOICE_MAIL_PREVIEW')
             throw new RuntimeException('No es pot verificar el correu de la factura original',409);
         unset($response['_http_status']);
@@ -138,7 +138,7 @@ try {
         require_once $root.'/app/SifInternalApiClient.php';
         require_once $root.'/app/ManualWorkspaceUc023Session.php';
         require_once $root.'/app/ManualLinkedCollectionSession.php';
-        $roles=(array)$identity['roles'];$client=new SifInternalApiClient();
+        $roles=(array)$identity['roles'];$client=SifInternalApiClient::forManualInvoiceWorkspace();
         $call=static function(array $request)use($client,$rectActor,$roles):array{
             $r=$client->manualWorkspaceRectification($rectActor,$roles,$request);
             if(($r['_http_status']??null)!==200||($r['ok']??null)!==true)
@@ -260,7 +260,7 @@ try {
         require_once $root.'/app/ManualLinkedCollectionSession.php';
         require_once $root.'/app/ManualWorkspaceUc023Session.php';
         require_once $root.'/app/SifInternalApiClient.php';
-        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];$client=new SifInternalApiClient();
+        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];$client=SifInternalApiClient::forManualInvoiceWorkspace();
         $present=static function(array $entry):array{
             // The invoice links in the proposal are UC007-filtered. Do not
             // expose unfiltered allocations from a recovered command.
@@ -302,7 +302,7 @@ try {
         require_once $root.'/app/ManualLinkedCollectionSession.php';
         require_once $root.'/app/ManualWorkspaceUc023Session.php';
         require_once $root.'/app/SifInternalApiClient.php';
-        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];$client=new SifInternalApiClient();
+        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];$client=SifInternalApiClient::forManualInvoiceWorkspace();
         if($action==='SHARED_WORKSPACE_FISCAL_RECENT'){
             if(array_keys($input)!==['action'])throw new InvalidArgumentException('Consulta PACK/GRUP no vàlida',422);
             $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>$action]);
@@ -339,7 +339,7 @@ try {
         require_once $root.'/app/ManualLinkedCollectionSession.php';
         require_once $root.'/app/ManualWorkspaceUc023Session.php';
         require_once $root.'/app/SifInternalApiClient.php';
-        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];$client=new SifInternalApiClient();
+        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];$client=SifInternalApiClient::forManualInvoiceWorkspace();
         if($action==='HISTORICAL_FISCAL_RECENT'){
             if(array_keys($input)!==['action'])throw new InvalidArgumentException('Consulta històrica no vàlida',422);
             $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>$action]);
@@ -376,7 +376,7 @@ try {
         require_once $root.'/app/ManualLinkedCollectionSession.php';
         require_once $root.'/app/ManualWorkspaceUc023Session.php';
         require_once $root.'/app/SifInternalApiClient.php';
-        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];$client=new SifInternalApiClient();
+        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];$client=SifInternalApiClient::forManualInvoiceWorkspace();
         if($action==='UC004_WORKSPACE_RECENT'){
             if(array_keys($input)!==['action'])throw new InvalidArgumentException('Consulta UC004 no vàlida',422);
             $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>$action]);
@@ -412,7 +412,7 @@ try {
         require_once $root.'/app/ManualLinkedCollectionSession.php';
         require_once $root.'/app/ManualWorkspaceUc023Session.php';
         require_once $root.'/app/SifInternalApiClient.php';
-        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];$client=new SifInternalApiClient();
+        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];$client=SifInternalApiClient::forManualInvoiceWorkspace();
         if($action==='UC023_WORKSPACE_RECENT'){
             if(array_keys($input)!==['action'])throw new InvalidArgumentException('Consulta UC023 no vàlida',422);
             $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>$action]);
@@ -464,7 +464,7 @@ try {
         require_once $root.'/app/ManualLinkedCollectionSession.php';
         require_once $root.'/app/SifInternalApiClient.php';
         $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];
-        $client=new SifInternalApiClient();
+        $client=SifInternalApiClient::forManualInvoiceWorkspace();
         if($action==='LINKED_COLLECTION_RECENT'){
             if(array_keys($input)!==['action'])throw new InvalidArgumentException('Consulta de comandes no vàlida',422);
             $result=$client->manualInvoiceWorkspace($actor,$roles,['action'=>$action]);
@@ -572,7 +572,7 @@ try {
         require_once $root.'/app/ManualInvoiceRectificationSearch.php';
         require_once $root.'/app/SifInternalApiClient.php';
         $criteria=ManualInvoiceRectificationSearch::criteria($input['criterion'],$input['term']);
-        $result=(new SifInternalApiClient())->searchInvoices(
+        $result=SifInternalApiClient::forManualInvoiceWorkspace()->searchInvoices(
             (string)$identity['actor_id'],(array)$identity['roles'],$criteria,50
         );
         $response=['ok'=>true,'status'=>'RECTIFICATION_ORIGINALS_READ_ONLY']
@@ -633,12 +633,12 @@ try {
                     if($db===null){$db=new ConnexioIntranet();$db->connectarBD();}
                     return ManualInvoiceEnrollmentReadModel::rows($db,$sql,$types,$params);
                 },
-                static fn(int $id):array => (new SifInternalApiClient())->readEnrollmentFamilyHistory(
+                static fn(int $id):array => SifInternalApiClient::forManualInvoiceWorkspace()->readEnrollmentFamilyHistory(
                     $actor,(array)$identity['roles'],$id
                 ),
                 static function(array $ids) use ($actor,$identity,&$stage):void {
                     $stage='AJAX_SIF_DISCOVERY';
-                    (new SifInternalApiClient())->authorizeManualInvoiceDiscovery(
+                    SifInternalApiClient::forManualInvoiceWorkspace()->authorizeManualInvoiceDiscovery(
                         $actor,(array)$identity['roles']
                     );
                     $stage='AJAX_SEARCH_WEB';
@@ -647,11 +647,16 @@ try {
             );
             if(in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF'],true)) {
                 $criterion=$handoff!==null?'DNI':$input['criterion'];$term=$handoff['holder']??$input['term'];
-                $client=new SifInternalApiClient();$roles=(array)$identity['roles'];
+                $stage='AJAX_SIF_DISCOVERY';
+                $client=SifInternalApiClient::forManualInvoiceWorkspace();$roles=(array)$identity['roles'];
                 $invoice=['invoices'=>[],'ids'=>[],'gifts'=>[],'uuid'=>null];
-                if($criterion==='INVOICE')$invoice=ManualInvoiceSpecialistSearch::exactInvoice($term,
-                    static fn(array $criteria):array=>$client->searchInvoices($actor,$roles,$criteria,50),
-                    static fn(string $uuid):array=>$client->viewInvoice($actor,$roles,$uuid));
+                if($criterion==='INVOICE'){
+                    $stage='AJAX_SIF_INVOICE_SEARCH';
+                    $invoice=ManualInvoiceSpecialistSearch::exactInvoice($term,
+                        static fn(array $criteria):array=>$client->searchInvoices($actor,$roles,$criteria,50),
+                        static fn(string $uuid):array=>$client->viewInvoice($actor,$roles,$uuid));
+                }
+                $stage='AJAX_SEARCH_WEB';
                 $historical=$action==='SEARCH_HISTORICAL_ENROLLMENTS';
                 $read=$reader->search($criterion,$term,$criterion==='INVOICE'?false:$historical,
                     $invoice['uuid']===null?[]:$invoice['ids']);
@@ -731,7 +736,7 @@ try {
                             throw new InvalidArgumentException('Document de pagador no vàlid',422);
                         $request['payer_document']=$input['payer_document'];
                     }
-                    $result=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],$request);
+                    $result=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($actor,(array)$identity['roles'],$request);
                     $ids=array_column($scope['members'],'enrollment_id');sort($ids,SORT_NUMERIC);$observed=$result['scope']??[];
                     if(($result['_http_status']??null)!==200||($result['status']??null)!==$action
                         ||($result['simulation']??null)!==true||($result['creates_invoice']??null)!==false
@@ -760,7 +765,7 @@ try {
                     ||($later?($scope['paid']==='0.00'):($scope['paid']!=='0.00'))
                     ||($input['collection']['mode']??null)!==($noPayment?'NONE':'TRANSFER'))
                     throw new RuntimeException('La situació de cobrament no correspon a la inscripció seleccionada.',409);
-                $result=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
+                $result=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                     'action'=>$action,'anchor'=>$scope['root_id'],'collection'=>$input['collection'],'billing'=>$input['billing']]);
                 $observed=$result['scope']??[];
                 if(($result['_http_status']??null)!==200||($result['ok']??null)!==true
@@ -793,7 +798,7 @@ try {
                     throw new RuntimeException('Recuperació TPV desactivada o proposta no vàlida.',503);
                 $scope=$reader->select($selection);
                 if(($scope['historical_search']??false)===true){
-                    $status=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
+                    $status=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                         'action'=>'TPV_WORKSPACE_INSPECT','anchor'=>$scope['root_id'],'collection'=>$input['collection']]);
                     if(($status['_http_status']??null)!==200||($status['status']??null)!=='TPV_WORKSPACE_STATUS'
                         ||($status['state']??null)!=='RECEIPT_WITH_FISCAL_RESULT'
@@ -801,7 +806,7 @@ try {
                         ||($status['execution_available']??null)!==true||($status['fingerprint']??null)!==$input['fingerprint'])
                         throw new RuntimeException('La cerca històrica només pot recuperar la confirmació d’un cobrament ja facturat.',409);
                 }
-                $response=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
+                $response=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                     'action'=>'TPV_WORKSPACE_ENQUEUE','anchor'=>$scope['root_id'],'collection'=>$input['collection'],'fingerprint'=>$input['fingerprint']]);
                 if(($response['_http_status']??null)!==200||($response['status']??null)!=='TPV_WORKSPACE_STATUS')
                     throw new RuntimeException('Resultat de cua incert. Consulta de nou el mateix DS_ORDER.',503);
@@ -811,7 +816,7 @@ try {
                 if(!is_array($input['collection']??null))throw new InvalidArgumentException('Dades de cobrament no vàlides',422);
                 // A server-side preview only; a candidate is reserved separately.
                 $scope=$reader->select($selection);
-                $result=(new SifInternalApiClient())->previewManualLinkedSettlement(
+                $result=SifInternalApiClient::forManualInvoiceWorkspace()->previewManualLinkedSettlement(
                     $actor,(array)$identity['roles'],$scope['root_id'],$input['collection']);
                 if(isset($selection['invoice_lookup_uuid']))
                     ManualInvoiceSpecialistSearch::assertExistingInvoicePlan($selection['invoice_lookup_uuid'],$result['plan']??[]);
@@ -822,7 +827,7 @@ try {
                     &&($result['plan']['action']??null)==='REGISTER_COLLECTION_ON_ISSUED_INVOICES'
                     &&in_array($scope['kind'],['PACK','GRUP'],true)&&($input['collection']['mode']??null)==='TRANSFER'
                     &&is_string($input['payer_document']??null)&&trim($input['payer_document'])!==''){
-                    $prepared=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
+                    $prepared=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                         'action'=>'SHARED_WORKSPACE_PREVIEW','anchor'=>$scope['root_id'],'collection'=>$input['collection'],
                         'payer_document'=>$input['payer_document']]);
                     if(($prepared['_http_status']??null)!==200||($prepared['status']??null)!=='SHARED_WORKSPACE_PREVIEW'
@@ -855,13 +860,13 @@ try {
                 if(is_array($plan['receipt']??null)){
                     require_once $root.'/app/ManualInvoiceRelatedInvoiceReadModel.php';
                     $visible=ManualInvoiceRelatedInvoiceReadModel::read($ids,
-                        static fn(array $criteria):array=>(new SifInternalApiClient())->searchInvoices(
+                        static fn(array $criteria):array=>SifInternalApiClient::forManualInvoiceWorkspace()->searchInvoices(
                             $actor,(array)$identity['roles'],$criteria,100));
                     $plan['receipt']=ManualInvoiceRelatedInvoiceReadModel::receipt($plan['receipt'],$visible);
                     if(in_array($plan['receipt']['attribution_state']??null,['LOT_ASSIGNMENT_REVIEW','UNLINKED_ORIGINAL_LOTS'],true)
                         &&($input['collection']['mode']??null)==='EXISTING'){
                         try{
-                            $h=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
+                            $h=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                                 'action'=>'HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','anchor'=>$scope['root_id'],
                                 'reference'=>$input['collection']['reference']]);
                             if(($h['_http_status']??null)===200&&($h['status']??null)==='HISTORICAL_RECEIPT_ROUTING_REVIEW'
@@ -901,7 +906,7 @@ try {
                 // The terminal still independently requires receipt absence.
                 if(($plan['mode']??null)==='TPV'){
                     try{
-                        $tpv=(new SifInternalApiClient())->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
+                        $tpv=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                             'action'=>'TPV_WORKSPACE_INSPECT','anchor'=>$scope['root_id'],'collection'=>$input['collection']]);
                         if(($tpv['_http_status']??null)!==200||($tpv['status']??null)!=='TPV_WORKSPACE_STATUS')$tpv=null;
                         else{
@@ -928,13 +933,13 @@ try {
                 require_once $root.'/app/ManualInvoiceRelatedInvoiceReadModel.php';
                 $scope['related_invoices']=ManualInvoiceRelatedInvoiceReadModel::read(
                     array_column($scope['members'],'enrollment_id'),
-                    static fn(array $criteria):array=>(new SifInternalApiClient())->searchInvoices(
+                    static fn(array $criteria):array=>SifInternalApiClient::forManualInvoiceWorkspace()->searchInvoices(
                         $actor,(array)$identity['roles'],$criteria,100
                     )
                 );
                 require_once $root.'/app/ManualInvoiceOriginalPricingProjection.php';
                 try {
-                    $original=(new SifInternalApiClient())->readManualInvoiceOriginalPricing(
+                    $original=SifInternalApiClient::forManualInvoiceWorkspace()->readManualInvoiceOriginalPricing(
                         $actor,(array)$identity['roles'],$scope['root_id']
                     );
                 } catch (RuntimeException $error) {
@@ -1000,7 +1005,7 @@ try {
             ||preg_match('//u',$input['term'])!==1||preg_match('/[\x00-\x1f\x7f]/',$input['term'])!==0)
             throw new InvalidArgumentException('Referència bancària no vàlida',422);
         require_once $root.'/app/SifInternalApiClient.php';
-        $result=(new SifInternalApiClient())->manualInvoiceWorkspace(
+        $result=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace(
             (string)$identity['actor_id'],(array)$identity['roles'],$input);
         if(($result['_http_status']??null)!==200||($result['ok']??null)!==true
             ||($result['status']??null)!=='BANK_REFERENCE_CHECK'||($result['no_fiscal_write']??null)!==true
@@ -1017,7 +1022,7 @@ try {
             throw new InvalidArgumentException('Cerca de cobrament no vàlida',422);
         }
         require_once $root.'/app/SifInternalApiClient.php';
-        $result=(new SifInternalApiClient())->manualInvoiceWorkspace(
+        $result=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace(
             (string)$identity['actor_id'],(array)$identity['roles'],$input
         );
         if (($result['_http_status']??null)!==200 || ($result['ok']??null)!==true
@@ -1045,7 +1050,7 @@ try {
             throw new RuntimeException('Cal conciliar primer el cobrament SIF existent',409);
         }
         require_once $root.'/app/SifInternalApiClient.php';
-        $result=(new SifInternalApiClient())->manualInvoiceWorkspace(
+        $result=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace(
             (string)$identity['actor_id'],(array)$identity['roles'],
             ['action'=>'PREVIEW','command_id'=>$input['command_id'],'draft'=>$input['draft']]
         );
@@ -1127,7 +1132,7 @@ try {
             throw new RuntimeException('No es pot custodiar la comanda fiscal',503);
         $dispatchStarted=true;
         require_once $root.'/app/SifInternalApiClient.php';
-        $result=(new SifInternalApiClient())->manualInvoiceWorkspace(
+        $result=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace(
             (string)$identity['actor_id'],(array)$identity['roles'],
             ['action'=>'ISSUE','command_id'=>$commandId,'draft'=>$input['draft'],
              'expected_fingerprint'=>$fingerprint,
@@ -1187,7 +1192,7 @@ try {
             $_SESSION,(string)$identity['actor_id'],$commandId
         );
         require_once $root.'/app/SifInternalApiClient.php';
-        $result=(new SifInternalApiClient())->manualInvoiceWorkspace(
+        $result=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace(
             (string)$identity['actor_id'],(array)$identity['roles'],
             ['action'=>'STATUS','command_id'=>$commandId]
         );
@@ -1226,7 +1231,7 @@ try {
             $_SESSION,(string)$identity['actor_id'],$commandId
         );
         require_once $root.'/app/SifInternalApiClient.php';
-        $result=(new SifInternalApiClient())->manualInvoiceWorkspace(
+        $result=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace(
             (string)$identity['actor_id'],(array)$identity['roles'],
             ['action'=>'SEND_OPTIONAL','command_id'=>$commandId,
              'destination'=>$input['destination']]
@@ -1264,7 +1269,8 @@ try {
     $unavailable=match($stage){
         'AJAX_SEARCH_WEB_CONFIG'=>'La connexió de lectura WEB necessita revisar-ne la configuració i la separació de comptes.',
         'AJAX_RECEIPT_LOOKUP'=>'No es pot consultar el cobrament al SIF.',
-        'AJAX_RECTIFICATION_SEARCH'=>'No es pot consultar la factura original al SIF.',
+        'AJAX_RECTIFICATION_SEARCH','AJAX_SIF_INVOICE_SEARCH'=>'No es pot consultar la factura original al SIF.',
+        'AJAX_SIF_PREVIEW'=>'No es pot validar la previsualització fiscal al SIF.',
         'AJAX_SEARCH_WEB'=>'No es pot completar la consulta d’inscripcions WEB.',
         'AJAX_SIF_DISCOVERY'=>'No es pot comprovar el permís econòmic amb el SIF.',
         'AJAX_SIF_HISTORY'=>'No es poden recuperar les operacions del SIF.',

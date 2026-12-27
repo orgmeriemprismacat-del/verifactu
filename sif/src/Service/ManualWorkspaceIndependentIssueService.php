@@ -45,12 +45,18 @@ final class ManualWorkspaceIndependentIssueService
         return ['ok'=>true,'status'=>'BANK_REFERENCE_CHECK','position'=>$position,'no_fiscal_write'=>true];
     }
 
-    public function handle(PDO $sif, PDO $intranet, array $config, array $actor, array $request): array
+    /** Only recovery and optional delivery consume the frozen SIF record.
+     * Every action that reads or constructs a fiscal entity still needs INTRA DEV. */
+    public static function requiresEntityConnection(array $request): bool
+    {
+        return !in_array($request['action']??null,['STATUS','SEND_OPTIONAL'],true);
+    }
+
+    public function handle(PDO $sif, ?PDO $intranet, array $config, array $actor, array $request): array
     {
         $env=(string)(getenv('SIF_ENV')?:'');
         if ($env!=='development' || ($config['env']??null)!=='development'
-            || $sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
-            || $intranet->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev') {
+            || $sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev') {
             throw SifException::unavailable('Manual invoice workspace is DEV-only');
         }
         $actor=(new InternalInvoiceIssueScopeResolver(
@@ -86,6 +92,10 @@ final class ManualWorkspaceIndependentIssueService
             throw SifException::validation('Manual invoice command has missing or extra fields');
         }
         $commandId=strtolower($request['command_id']);
+        if (self::requiresEntityConnection($request)
+            && ($intranet===null || $intranet->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev')) {
+            throw SifException::unavailable('Manual invoice entity source is unavailable in DEV');
+        }
         if ($action==='LOOKUP_RECEIPT') {
             return ['ok'=>true,'status'=>'RECEIPT_LOOKUP','no_fiscal_write'=>true,
                 'receipt'=>(new ManualWorkspaceExistingReceiptReadModel())->lookup(

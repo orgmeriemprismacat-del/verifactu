@@ -52,8 +52,50 @@ class SifInternalApiClient
         return new self(timeout:30, devScope:'UC004');
     }
 
+    /** DEV manual invoice: only its signed PAY endpoints, not configuration
+     * for unrelated legacy writers. PRE/PROD keep the existing contract. */
+    public static function forManualInvoiceWorkspace(): self
+    {
+        return getenv('SIF_ENV')==='development'
+            ? new self(timeout:30, devScope:'MANUAL_WORKSPACE')
+            : new self();
+    }
+
     private function configureDevScope(string $scope,int $timeout): void
     {
+        if ($scope === 'MANUAL_WORKSPACE') {
+            $host='https://pay-dev.prisma.cat';
+            $query='/api/factures/query.php';
+            if (getenv('SIF_ENV')!=='development'
+                || !in_array(trim((string)getenv('SIF_INTERNAL_API_URL')),['',$host.$query],true)
+                || !in_array(trim((string)getenv('SIF_INTERNAL_QUERY_API_URL')),['',$host.$query],true)
+                || !in_array(trim((string)getenv('SIF_INTERNAL_API_SIGNED_PATH')),['',$query],true)) {
+                throw new RuntimeException('Transport de factura manual DEV no configurat',503);
+            }
+            $this->keyId=trim((string)getenv('SIF_INTERNAL_API_KEY_ID'));
+            $this->secret=(string)getenv('SIF_INTERNAL_API_SECRET');
+            if ($this->keyId===''||$this->secret==='') {
+                throw new RuntimeException('Transport de factura manual DEV no configurat',503);
+            }
+            $this->url=$host.$query;
+            $this->signedPath=$query;
+            // Each optional route is verified by its consumer and again
+            // against the scoped envelope immediately before signing.
+            // A broken economics/payment URL cannot prevent independent
+            // preview, bank-reference check, query or recovery.
+            $this->studentEconomicsSignedPath=trim((string)getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH'))?:'/api/students/economics.php';
+            $this->studentEconomicsUrl=trim((string)getenv('SIF_STUDENT_ECONOMIC_API_URL'))?:$host.'/api/students/economics.php';
+            $this->paymentSignedPath=trim((string)getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH'))?:'/api/payments/register.php';
+            $this->paymentUrl=trim((string)getenv('SIF_PAYMENT_API_URL'))?:$host.'/api/payments/register.php';
+            // Explicit standard HTTPS port denotes exactly the canonical origin.
+            if ($this->studentEconomicsUrl===$host.':443/api/students/economics.php')
+                $this->studentEconomicsUrl=$host.'/api/students/economics.php';
+            if ($this->paymentUrl===$host.':443/api/payments/register.php')
+                $this->paymentUrl=$host.'/api/payments/register.php';
+            $this->timeout=max(1,min(30,$timeout));
+            $this->devScope=$scope;
+            return;
+        }
         if ($scope === 'UC004') {
             $path='/api/factures/before-payment.php';
             $url='https://pay-dev.prisma.cat'.$path;
@@ -103,6 +145,43 @@ class SifInternalApiClient
     private function assertScopedRequest(string $url,string $path,array $payload): void
     {
         if ($this->devScope===null) return;
+        if ($this->devScope==='MANUAL_WORKSPACE') {
+            $action=$payload['action']??null;
+            $allowed=match($path) {
+                '/api/factures/query.php'=>in_array($action,['search','view'],true),
+                '/api/students/economics.php'=>in_array($action,[
+                    'manual_invoice_discovery_access','enrollment_family_history','manual_invoice_specialists',
+                    'manual_invoice_original_pricing','manual_linked_settlement_preview',
+                ],true),
+                '/api/factures/manual-workspace.php'=>in_array($action,[
+                    'CHECK_BANK_REFERENCE','LOOKUP_RECEIPT','PREVIEW','ISSUE','STATUS','SEND_OPTIONAL',
+                    'SPECIALIST_WORKSPACE_PREVIEW','CONFIRM_SPECIALIST_WORKSPACE','SPECIALIST_WORKSPACE_ORDER',
+                    'SPECIALIST_WORKSPACE_ORDER_ENQUEUE','SPECIALIST_WORKSPACE_STATUS','SPECIALIST_WORKSPACE_RECENT',
+                    'SPECIALIST_WORKSPACE_RECOVER_PROJECTION','LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE',
+                    'TPV_WORKSPACE_INSPECT','TPV_WORKSPACE_ENQUEUE','HISTORICAL_FISCAL_PREVIEW','CONFIRM_HISTORICAL_FISCAL',
+                    'HISTORICAL_FISCAL_RECENT','HISTORICAL_FISCAL_STATUS','HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW',
+                    'CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT',
+                    'HISTORICAL_RECEIPT_ASSIGNMENT_STATUS','SHARED_WORKSPACE_FISCAL_PREVIEW','CONFIRM_SHARED_WORKSPACE_FISCAL',
+                    'SHARED_WORKSPACE_FISCAL_STATUS','SHARED_WORKSPACE_FISCAL_RECENT','SHARED_WORKSPACE_PREVIEW',
+                    'CONFIRM_SHARED_WORKSPACE_COLLECTION','SHARED_WORKSPACE_RECOVER_PROJECTION','LINKED_COLLECTION_STATUS',
+                    'LINKED_COLLECTION_RECENT','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT',
+                    'UC023_WORKSPACE_POSTCOMMIT_RECOVERY','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT',
+                    'UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','UC023_WORKSPACE_PREVIEW',
+                ],true),
+                '/api/factures/rectify.php'=>($payload['manual_workspace']??null)===true
+                    &&in_array($action,['proposal_status','approved_rectification_context','preview','confirm',
+                        'grouped_members','propose_grouped_correction','propose_recipient_correction','approve_proposal'],true),
+                '/api/factures/before-payment.php'=>$action==='CONFIRM_WORKSPACE_UC004'&&($payload['confirmed']??null)===true,
+                '/api/payments/uc023-first-manual-settlement.php'=>in_array($action,
+                    ['CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL'],true)&&($payload['confirmed']??null)===true,
+                '/api/payments/register.php'=>is_array($payload['manual_linked_scope']??null),
+                default=>false,
+            };
+            if (getenv('SIF_ENV')!=='development'||!$allowed||$url!=='https://pay-dev.prisma.cat'.$path) {
+                throw new RuntimeException('Operació fora de l’àmbit de factura manual DEV',403);
+            }
+            return;
+        }
         $expected=match($this->devScope) {
             'STUDENT_READ'=>'/api/students/economics.php',
             'PAYER'=>'/api/payment-access/contact.php',
