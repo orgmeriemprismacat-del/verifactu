@@ -21,9 +21,13 @@ WHERE g.tipus='A' AND UPPER(TRIM(g.forma_pagament))='TPV'
   AND NOT EXISTS (SELECT 1 FROM gestio_dev.factures g2
                   WHERE g2.num_comanda=g.num_comanda AND g2.id<>g.id)
 SQL;
-        $q=$history->prepare($sql.' AND g.id IN ('.$marks.') ORDER BY g.id');
-        $q->execute($ids);
-        return $q->fetchAll(\PDO::FETCH_ASSOC);
+        try {
+            $q=$history->prepare($sql.' AND g.id IN ('.$marks.') ORDER BY g.id');
+            $q->execute($ids);
+            return $q->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\PDOException $e) {
+            throw self::queryError('GESTIO_SOURCE',$e);
+        }
     }
 
     /** Source rows are bound values, not SQL, and never written through the SIF account. */
@@ -37,80 +41,106 @@ SQL;
                 ||self::cents($amount)<=0||!$parsed||$parsed->format('Y-m-d H:i:s')!==$date
                 ||$date<'2021-12-20 00:00:00'||$date>'2026-10-27 14:37:00')
                 throw new \RuntimeException('INVALID_HISTORICAL_SOURCE_ROW');
-            $parts[]='SELECT CAST(? AS UNSIGNED) AS id, CAST(? AS CHAR) AS num_comanda, CAST(? AS DATETIME) AS data_pagament, CAST(? AS DECIMAL(12,2)) AS import';
+            $parts[]='SELECT CAST(? AS UNSIGNED) AS id, CAST(? AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS num_comanda, CAST(? AS DATETIME) AS data_pagament, CAST(? AS DECIMAL(12,2)) AS import';
             array_push($params,$id,$order,$date,$amount);
         }
         return [implode(' UNION ALL ',$parts),$params];
     }
 
-    /** Separate physical connections; the source is read-only, eligibility is rechecked in SIF. */
-    public static function candidates(\PDO $db,\PDO $history,?int $id=null):array
+    /** Use one explicit case-insensitive comparison collation without changing any stored data or schema. */
+    public static function sifIdsSql():string
     {
-        $idSql=<<<'SQL'
+        return <<<'SQL'
 SELECT DISTINCT fr.SOURCE_ID
-FROM sif_dev.fact_rels fr JOIN sif_dev.factura f ON f.UUID_FACTURA=fr.UUID_FACTURA
+FROM sif_dev.fact_rels fr JOIN sif_dev.factura f ON f.UUID_FACTURA=CONVERT(fr.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci
 WHERE fr.SOURCE_TYPE='HISTORIC_WEB_FACTURES'
   AND f.ESTAT_FACTURA='HISTORICAL' AND f.ESTAT_AEAT='NO_VERIFACTU'
   AND f.ESTAT_COBRAMENT='UNKNOWN'
   AND f.TIPUS_SERIE<>'R' AND f.TIPUS_FACTURA NOT LIKE 'R%'
-  AND NOT EXISTS (SELECT 1 FROM sif_dev.payment_allocation a WHERE a.UUID_FACTURA=f.UUID_FACTURA)
+  AND NOT EXISTS (SELECT 1 FROM sif_dev.payment_allocation a WHERE a.UUID_FACTURA=CONVERT(f.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci)
 SQL;
-        if ($id===null) {
-            $ids=array_values(array_filter($db->query($idSql)->fetchAll(\PDO::FETCH_COLUMN),
-                static fn($value):bool=>preg_match('/^[1-9][0-9]{0,9}$/D',(string)$value)===1));
-        } else $ids=[$id];
-        $result=[];
-        foreach (array_chunk($ids,100) as $chunk) {
-            $rows=self::sourceRows($history,$chunk);
-            if ($rows===[]) continue;
-            [$derived,$params]=self::sourceBinding($rows);
-            $sql=<<<'SQL'
+    }
+
+    /** @return array{0:string,1:array} */
+    public static function sifCandidateQuery(array $rows):array
+    {
+        [$derived,$params]=self::sourceBinding($rows);
+        $sql=<<<'SQL'
 SELECT DISTINCT g.id AS legacy_id, CAST(g.num_comanda AS CHAR) AS ds_order,
        g.data_pagament AS movement_date, f.UUID_FACTURA AS uuid_factura,
        CAST(f.TOTAL AS CHAR) AS amount, f.DATA_PAGAMENT AS invoice_payment_date
 FROM (__SOURCE_ROWS__) g
 JOIN sif_dev.fact_rels fr
   ON fr.SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND fr.SOURCE_ID=g.id
-JOIN sif_dev.factura f ON f.UUID_FACTURA=fr.UUID_FACTURA
+JOIN sif_dev.factura f ON f.UUID_FACTURA=CONVERT(fr.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci
 WHERE 1=1
   AND f.TOTAL=g.import AND f.ESTAT_FACTURA='HISTORICAL'
   AND f.ESTAT_AEAT='NO_VERIFACTU' AND f.ESTAT_COBRAMENT='UNKNOWN'
   AND f.TIPUS_SERIE<>'R' AND f.TIPUS_FACTURA NOT LIKE 'R%'
   AND (f.DATA_PAGAMENT IS NULL OR DATE(f.DATA_PAGAMENT)=DATE(g.data_pagament))
   AND NOT EXISTS (SELECT 1 FROM sif_dev.fact_rels fr2
-                  WHERE fr2.SOURCE_TYPE='HISTORIC_WEB_FACTURES'
-                    AND ((fr2.SOURCE_ID=g.id AND fr2.UUID_FACTURA<>f.UUID_FACTURA)
-                      OR (fr2.UUID_FACTURA=f.UUID_FACTURA AND
-                         (fr2.SOURCE_ID IS NULL OR fr2.SOURCE_ID<>g.id))))
-  AND NOT EXISTS (SELECT 1 FROM sif_dev.payment_allocation a WHERE a.UUID_FACTURA=f.UUID_FACTURA)
+              WHERE fr2.SOURCE_TYPE='HISTORIC_WEB_FACTURES'
+                AND ((fr2.SOURCE_ID=g.id AND fr2.UUID_FACTURA<>CONVERT(f.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci)
+                  OR (fr2.UUID_FACTURA=CONVERT(f.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci AND
+                 (fr2.SOURCE_ID IS NULL OR fr2.SOURCE_ID<>g.id))))
+  AND NOT EXISTS (SELECT 1 FROM sif_dev.payment_allocation a WHERE a.UUID_FACTURA=CONVERT(f.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci)
   AND NOT EXISTS (SELECT 1 FROM sif_dev.factura_rectificacio x
-                  WHERE x.UUID_FACTURA_RECTIFICADA=f.UUID_FACTURA OR x.UUID_FACTURA_RECTIFICATIVA=f.UUID_FACTURA)
-  AND NOT EXISTS (SELECT 1 FROM sif_dev.factura_registres x WHERE x.UUID_FACTURA=f.UUID_FACTURA)
-  AND NOT EXISTS (SELECT 1 FROM sif_dev.fiscal_queue x WHERE x.UUID_FACTURA=f.UUID_FACTURA)
+              WHERE x.UUID_FACTURA_RECTIFICADA=CONVERT(f.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci OR x.UUID_FACTURA_RECTIFICATIVA=CONVERT(f.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci)
+  AND NOT EXISTS (SELECT 1 FROM sif_dev.factura_registres x WHERE x.UUID_FACTURA=CONVERT(f.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci)
+  AND NOT EXISTS (SELECT 1 FROM sif_dev.fiscal_queue x WHERE x.UUID_FACTURA=CONVERT(f.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci)
   AND NOT EXISTS (SELECT 1 FROM sif_dev.payment_transaction p
-                  WHERE (p.DS_ORDER REGEXP '^[0-9]+$' AND
-                         CAST(TRIM(LEADING '0' FROM p.DS_ORDER) AS BINARY)=CAST(g.num_comanda AS BINARY))
-                     OR p.IDEMPOTENCY_KEY=CONCAT('MIGRATION|GESTIO|TPV|',g.id,'|',g.num_comanda)
-                     OR ((p.DS_ORDER IS NULL OR p.DS_ORDER='') AND p.METODE='REDSYS'
-                         AND p.TIPUS_MOVIMENT='CHARGE' AND p.IMPORT=g.import
-                         AND p.DATA_MOVIMENT>=DATE(g.data_pagament)
-                         AND p.DATA_MOVIMENT<DATE(g.data_pagament)+INTERVAL 1 DAY))
+              WHERE (p.DS_ORDER REGEXP '^[0-9]+$' AND
+                 CAST(TRIM(LEADING '0' FROM p.DS_ORDER) AS BINARY)=CAST(g.num_comanda AS BINARY))
+                 OR p.IDEMPOTENCY_KEY=CONVERT(CONCAT('MIGRATION|GESTIO|TPV|',g.id,'|',CAST(g.num_comanda AS UNSIGNED)) USING utf8mb4) COLLATE utf8mb4_unicode_ci
+                 OR ((p.DS_ORDER IS NULL OR p.DS_ORDER='') AND p.METODE='REDSYS'
+                 AND p.TIPUS_MOVIMENT='CHARGE' AND p.IMPORT=g.import
+                 AND p.DATA_MOVIMENT>=DATE(g.data_pagament)
+                 AND p.DATA_MOVIMENT<DATE(g.data_pagament)+INTERVAL 1 DAY))
   AND NOT EXISTS (SELECT 1 FROM sif_dev.payment_external_receipt_claim c
-                  WHERE c.RECEIPT_TYPE='DS_ORDER' AND c.RECEIPT_VALUE REGEXP '^[0-9]+$'
-                    AND CAST(TRIM(LEADING '0' FROM c.RECEIPT_VALUE) AS BINARY)=CAST(g.num_comanda AS BINARY))
+              WHERE c.RECEIPT_TYPE='DS_ORDER' AND c.RECEIPT_VALUE REGEXP '^[0-9]+$'
+                AND CAST(TRIM(LEADING '0' FROM c.RECEIPT_VALUE) AS BINARY)=CAST(g.num_comanda AS BINARY))
   AND NOT EXISTS (SELECT 1 FROM sif_dev.redsys_notifications n
-                  WHERE n.DS_ORDER REGEXP '^[0-9]+$'
-                    AND CAST(TRIM(LEADING '0' FROM n.DS_ORDER) AS BINARY)=CAST(g.num_comanda AS BINARY))
+              WHERE n.DS_ORDER REGEXP '^[0-9]+$'
+                AND CAST(TRIM(LEADING '0' FROM n.DS_ORDER) AS BINARY)=CAST(g.num_comanda AS BINARY))
   AND NOT EXISTS (SELECT 1 FROM sif_dev.redsys_signed_callback_evidence n
-                  WHERE n.DS_ORDER REGEXP '^[0-9]+$'
-                    AND CAST(TRIM(LEADING '0' FROM n.DS_ORDER) AS BINARY)=CAST(g.num_comanda AS BINARY))
+              WHERE n.DS_ORDER REGEXP '^[0-9]+$'
+                AND CAST(TRIM(LEADING '0' FROM n.DS_ORDER) AS BINARY)=CAST(g.num_comanda AS BINARY))
 SQL;
-            $sql=str_replace('__SOURCE_ROWS__',$derived,$sql).' ORDER BY g.id, f.UUID_FACTURA';
-            $q=$db->prepare($sql);
-            $q->execute($params);
-            array_push($result,...$q->fetchAll(\PDO::FETCH_ASSOC));
+        $sql=str_replace('__SOURCE_ROWS__',$derived,$sql).' ORDER BY g.id, f.UUID_FACTURA';
+        return [$sql,$params];
+    }
+
+    /** Separate physical connections; the source is read-only, eligibility is rechecked in SIF. */
+    public static function candidates(\PDO $db,\PDO $history,?int $id=null):array
+    {
+        $idSql=self::sifIdsSql();
+        if ($id===null) {
+            try {
+                $ids=array_values(array_filter($db->query($idSql)->fetchAll(\PDO::FETCH_COLUMN),
+                    static fn($value):bool=>preg_match('/^[1-9][0-9]{0,9}$/D',(string)$value)===1));
+            } catch (\PDOException $e) {throw self::queryError('SIF_INVOICE_IDS',$e);}
+        } else $ids=[$id];
+        $result=[];
+        foreach (array_chunk($ids,100) as $chunk) {
+            $rows=self::sourceRows($history,$chunk);
+            if ($rows===[]) continue;
+            [$sql,$params]=self::sifCandidateQuery($rows);
+            try {
+                $q=$db->prepare($sql);
+                $q->execute($params);
+                array_push($result,...$q->fetchAll(\PDO::FETCH_ASSOC));
+            } catch (\PDOException $e) {throw self::queryError('SIF_CANDIDATES',$e);}
         }
         return $result;
+    }
+
+    private static function queryError(string $stage,\PDOException $e):\RuntimeException
+    {
+        $state=(string)($e->errorInfo[0]??$e->getCode());
+        $driver=(string)($e->errorInfo[1]??'0');
+        if (!preg_match('/^[A-Z0-9]{5}$/D',$state)) $state='HY000';
+        if (!ctype_digit($driver)) $driver='0';
+        return new \RuntimeException('HISTORICAL_'.$stage.'_SQLSTATE_'.$state.'_MYSQL_'.$driver,0,$e);
     }
 
     /** Recheck the approved source immediately before committing SIF. */
@@ -183,4 +213,5 @@ SQL;
             'items'=>$items];
     }
 }
+
 
