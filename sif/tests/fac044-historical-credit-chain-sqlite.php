@@ -290,3 +290,55 @@ rejects(fn()=>Comp::append($db,uuid(106),$ev,$bindings));
 $db->rollBack();
 assertSameValue(Comp::committed($db,uuid(105),$bindings),false);
 echo "Durable historical compensation: exact original receipt, immutable raw ledger, replay and rollback: OK\n";
+
+// Missing fiscal allocation, but the immutable native application already
+// pins the original F1/line. Only an explicit selected historical observer
+// may propose the gap, and the original credit graph must still close.
+$db->exec('CREATE TABLE factura_rectificacio (UUID_FACTURA_RECTIFICADA TEXT,UUID_FACTURA_RECTIFICATIVA TEXT)');
+$db->prepare('UPDATE enrollment_fund_movement SET UUID_FACTURA=?,ID_FACTURA_LINIA=202 WHERE ID=3')->execute([uuid(22)]);
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='10.00' WHERE ID=2");
+$project=static fn()=>\Prisma\Sif\Service\ManualHistoricalConsumptionGraph::observe($db,
+    $db->query('SELECT * FROM enrollment_fund_movement WHERE ID_INSC_DESTI=102 OR ID_INSC_ORIGEN=102 ORDER BY UUID_MOVEMENT')->fetchAll(PDO::FETCH_ASSOC),
+    [102],false,uuid(12));
+rejects($read);
+$history=$project();
+assertSameValue(\Prisma\Sif\Service\ManualHistoricalConsumptionGraph::originalPaid($history['graph'],[102=>'5.00']),[102=>'15.00']);
+$plan=Comp::recoveryForPayment($db,uuid(12));
+assertSameValue($plan['append'],[['uuid_factura'=>uuid(22),'amount_cents'=>500,'allocation_type'=>'CREDIT_COMPENSATION']]);
+assertSameValue($db->query('SELECT IMPORT_ASSIGNAT FROM payment_allocation WHERE ID=2')->fetchColumn(),'10.00');
+$db->exec("UPDATE credit_balance SET IMPORT_DISPONIBLE='4.99'");rejects($project);
+$db->exec("UPDATE credit_balance SET IMPORT_DISPONIBLE='5.00'");
+$db->exec("UPDATE factura SET ESTAT_FACTURA='RECTIFIED' WHERE UUID_FACTURA='".uuid(22)."'");rejects($project);
+$db->exec("UPDATE factura SET ESTAT_FACTURA='ISSUED' WHERE UUID_FACTURA='".uuid(22)."'");
+$db->exec("DELETE FROM payment_allocation WHERE ID=2");rejects($read);
+$history=$project();
+assertSameValue(Comp::recoveryForPayment($db,uuid(12))['append'][0]['amount_cents'],1500);
+assertSameValue((int)$db->query('SELECT COUNT(*) FROM payment_allocation WHERE UUID_PAYMENT="'.uuid(12).'"')->fetchColumn(),0);
+echo "Missing compensation allocation: selected exact projection; preserves credit and WEB cents, rejects incomplete credit and closed F1: OK\n";
+
+// Both fiscal columns and assignment missing: an explicit native consumer
+// fixes the source invoice; neither a spare sibling invoice nor balance can.
+$db->exec('UPDATE enrollment_fund_movement SET UUID_FACTURA=NULL,ID_FACTURA_LINIA=NULL WHERE ID=3');
+rejects($read);
+$history=$project();
+$ev=['payment'=>$db->query('SELECT * FROM payment_transaction WHERE ID=2')->fetch(PDO::FETCH_ASSOC),
+    'scope'=>['member_ids'=>[102]],'lots'=>$history['lots'],'consumption_graph'=>$history['graph']];
+assertSameValue(Comp::recoveryForPayment($db,uuid(12))['append'][0]['amount_cents'],1500);
+$both=Comp::candidates($db,$ev,uuid(12));
+assertSameValue($both[0]['uuid_factura'],uuid(22));
+assertSameValue($both[0]['invoice_line_id'],202);
+assertSameValue($db->query('SELECT UUID_FACTURA FROM enrollment_fund_movement WHERE ID=3')->fetchColumn(),null);
+$db->exec("UPDATE enrollment_fund_movement SET SOURCE_UUID_FACTURA=NULL,DESTINATION_UUID_FACTURA=NULL WHERE ID=4");
+rejects($project);
+$db->prepare("UPDATE enrollment_fund_movement SET SOURCE_UUID_FACTURA=?,DESTINATION_UUID_FACTURA=? WHERE ID=4")->execute([uuid(22),uuid(23)]);
+// Native persisted evidence can now support the existing append-only binding
+// terminal, which independently observes the original immutable graph.
+$db->beginTransaction();
+$put('payment_allocation',['ID'=>2,'UUID_PAYMENT'=>uuid(12),'UUID_FACTURA'=>uuid(22),'IMPORT_ASSIGNAT'=>'15.00','TIPUS_ASSIGNACIO'=>'CREDIT_COMPENSATION']);
+$persisted=$read();
+$ev['lots']=$persisted['lots'];$ev['consumption_graph']=$persisted['graph'];
+Comp::append($db,uuid(108),$ev,$both);
+assertSameValue(Comp::committed($db,uuid(108),$both),true);
+$db->rollBack();
+assertSameValue(Comp::committed($db,uuid(108),$both),false);
+echo "Missing compensation pointer AND allocation: exact consumer determines both; ambiguity and rollback verified: OK\n";
