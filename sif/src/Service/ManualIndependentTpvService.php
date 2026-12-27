@@ -76,25 +76,70 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
             WHERE BINARY p.DS_ORDER=BINARY ? AND p.METODE='REDSYS' AND p.ESTAT='CONFIRMED' AND p.TIPUS_MOVIMENT='CHARGE'
             AND p.IDPAG IS NULL AND p.SOURCE_CHANNEL='REDSYS' AND p.IMPORT=? AND a.IMPORT_ASSIGNAT=p.IMPORT AND a.TIPUS_ASSIGNACIO='INVOICE_PAYMENT'
             AND n.STATUS='VALIDATED' AND n.SIGNATURE_VALID=1 AND n.IMPORT=p.IMPORT AND e.STATUS='CAPTURED' AND e.IMPORT=p.IMPORT AND n.CURRENCY_CODE='978'
+            AND (SELECT COUNT(*) FROM redsys_signed_callback_evidence j WHERE BINARY j.DS_ORDER=BINARY p.DS_ORDER)=1
             AND (SELECT COUNT(*) FROM payment_allocation x WHERE x.UUID_PAYMENT=p.UUID_PAYMENT)=1";
         $args=[$i['DS_ORDER'],$i['EXPECTED_AMOUNT']];
         if($i['SOURCE_TYPE']===self::COLLECT){$sql.=' AND f.UUID_FACTURA=?';$args[]=$i['SOURCE_ID'];}
         else{$sql.=' AND f.IDEMPOTENCY_KEY=?';$args[]='INTRANET|INDEPENDENT|'.$i['SOURCE_ID'];}
-        return InvoicePaymentLinkService::one($db,$sql,$args);
+        $done=InvoicePaymentLinkService::one($db,$sql,$args);
+        return $done??ManualIndependentHistoricalTpvService::settled($db,$i);
+    }
+    /** Every old order remains an immutable barrier unless its proof still holds. */
+    private static function activeIssue(PDO $db,string $id):array {
+        if(!$db->inTransaction())throw new \LogicException('Locked issue history required');
+        $active=[];$retired=[];
+        foreach(self::rows($db,self::ISSUE,$id,true) as $i){
+            if($i['STATUS']==='CANCELLED'){ManualIndependentTpvRetirement::assertRetired($db,$i);$retired[]=$i;}
+            else $active[]=$i;
+        }
+        if(count($active)>1)throw SifException::conflict('Ambiguous independent TPV command');
+        return [$active[0]??null,$retired];
+    }
+    public static function assertIssueAttempt(PDO $db,array $i):void
+    {
+        [$active]=self::activeIssue($db,$i['SOURCE_ID']);
+        if(!$active||$active['UUID_INTENT']!==$i['UUID_INTENT']||$active['DS_ORDER']!==$i['DS_ORDER'])
+            throw SifException::conflict('Original issue TPV history changed');
+    }
+    public static function retryIssue(PDO $db,string $id,string $actor):array {
+        TransitionalBusinessRuntime::assertDatabase($db,'sif');
+        if(!self::enabled(self::ISSUE))throw SifException::conflict('Independent TPV issuance disabled');
+        return self::withCommand($db,$id,fn()=>(new TransactionRunner($db))->run(function(PDO $tx)use($id,$actor):array{
+            [$active,$retired]=self::activeIssue($tx,$id);
+            if($active!==null){$result=self::status($tx,$active,$actor);if($result['status']==='TPV_SETTLED')throw SifException::conflict('Original command already settled; consult status');return $result;}
+            if(!$retired||InvoicePaymentLinkService::one($tx,'SELECT UUID_FACTURA FROM factura WHERE IDEMPOTENCY_KEY=? FOR UPDATE',['INTRANET|INDEPENDENT|'.$id]))
+                throw SifException::conflict('No retired independent command available');
+            $first=$retired[0];$snapshot=json_decode($first['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+            unset($snapshot['merchant_identity'],$snapshot['merchant_code']);
+            foreach($retired as $old){
+                $other=json_decode($old['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+                unset($other['merchant_identity'],$other['merchant_code']);
+                if($old['CREATED_BY']!==$actor||$old['EXPECTED_AMOUNT']!==$first['EXPECTED_AMOUNT']||$other!==$snapshot)
+                    throw SifException::conflict('Retired frozen command differs');
+            }
+            return self::reserve($tx,self::ISSUE,$id,$actor,$first['EXPECTED_AMOUNT'],$snapshot);
+        }));
     }
     /** Mail and recovery only consume the committed, exact signed receipt. */
     public static function issueProof(PDO $db,string $command):?array {
-        $rows=self::rows($db,self::ISSUE,$command);
-        if($rows===[])return null;
-        if(count($rows)!==1)throw SifException::conflict('Ambiguous independent TPV command');
-        $i=$rows[0];$done=self::settled($db,$i);
+        if(!$db->inTransaction())return (new TransactionRunner($db))->run(fn(PDO $tx)=>['proof'=>self::issueProof($tx,$command)])['proof'];
+        [$i,$retired]=self::activeIssue($db,$command);
+        if($i===null){if($retired===[])return null;throw SifException::conflict('Independent TPV command retired');}
+        $done=self::settled($db,$i);
         if($done===null)throw SifException::conflict('Independent signed TPV receipt is not settled');
         $snap=json_decode($i['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
         return $done+['OPERATION_REASON'=>$snap['reason'],'ACTOR_ID'=>$i['CREATED_BY'],'AMOUNT'=>$i['EXPECTED_AMOUNT'],'DS_ORDER'=>$i['DS_ORDER']];
     }
     /** Called under the same invoice-row mutex used by rectifications/payments. */
     public static function assertAvailable(PDO $db,string $invoice,?string $order):void {
+        $f=InvoicePaymentLinkService::one($db,'SELECT IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
+        if(str_starts_with((string)($f['IDEMPOTENCY_KEY']??''),'INTRANET|INDEPENDENT|')){
+            ManualIndependentHistoricalTpvService::assertInvoiceHistory($db,$invoice);
+            $command=substr($f['IDEMPOTENCY_KEY'],strlen('INTRANET|INDEPENDENT|'));
+            foreach(self::rows($db,self::ISSUE,$command,true) as $prior)if($prior['STATUS']==='CANCELLED')ManualIndependentTpvRetirement::assertRetired($db,$prior);
+        }
         foreach(self::rows($db,self::COLLECT,$invoice,true) as $i){
+            if($i['STATUS']==='CANCELLED'){ManualIndependentTpvRetirement::assertRetired($db,$i);continue;}
             if(self::settled($db,$i)!==null)continue;
             if(InvoicePaymentReservationGuard::isSettlingOn($db,$invoice,$i['DS_ORDER'])&&$order===$i['DS_ORDER'])continue;
             throw SifException::conflict('Independent TPV authorization still requires reconciliation');
@@ -131,10 +176,12 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
         if(!self::enabled(self::ISSUE)||!$selected||($request['confirmed_fiscal_snapshot']??null)!==true
             ||($request['bank_reviewed']??null)!==false||!is_string($request['expected_fingerprint']??null)
             ||!hash_equals($fp,$request['expected_fingerprint']))throw SifException::conflict('Native TPV confirmation disabled or stale');
-        if($intents!==[]){if(count($intents)!==1)throw SifException::conflict('Ambiguous independent command');
-            $prior=json_decode($intents[0]['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        if($intents!==[]){return (new TransactionRunner($db))->run(function(PDO $tx)use($id,$fp,$actor):array{
+            [$active,$retired]=self::activeIssue($tx,$id);$i=$active??end($retired);
+            if(!$i)throw SifException::conflict('Original command unavailable');
+            $prior=json_decode($i['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
             if(($prior['confirmation']['snapshot']['confirmed_preview_fingerprint']??null)!==$fp)throw SifException::conflict('Original TPV draft differs');
-            return self::status($db,$intents[0],$actor['actor_id']);}
+            return self::status($tx,$i,$actor['actor_id']);});}
         if($existing!==null)throw SifException::conflict('Manual invoice already issued');
         $actor['request_id']=$id;
         $fiscal=(new InternalInvoiceIssuePayloadPolicy())->prepare($payload,$actor);
@@ -143,10 +190,11 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
             ['command_id'=>$id,'fiscal'=>$fiscal,'confirmation'=>$confirmation,'reason'=>$reason,'mail_choice'=>$choice,'mail_email'=>$email]));
     }
     public static function issueStatus(PDO $db,string $id,string $actor):?array {
-        $rows=self::rows($db,self::ISSUE,$id);
-        if($rows===[])return null;
-        if(count($rows)!==1)throw SifException::conflict('Ambiguous independent command');
-        return self::status($db,$rows[0],$actor);
+        return (new TransactionRunner($db))->run(function(PDO $tx)use($id,$actor):array{
+            [$active,$retired]=self::activeIssue($tx,$id);
+            $i=$active??end($retired);
+            return ['result'=>$i?self::status($tx,$i,$actor):null];
+        })['result'];
     }
     public static function collection(PDO $db,array $actor,array $request):array {
         TransitionalBusinessRuntime::assertDatabase($db,'sif');
@@ -163,7 +211,9 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
                 }
             }
             if($request['action']==='TPV_COLLECTION_STATUS'){
-                foreach($rows as $i)if(self::settled($tx,$i)===null){
+                foreach($rows as $i){
+                    if($i['STATUS']==='CANCELLED'){ManualIndependentTpvRetirement::assertRetired($tx,$i);continue;}
+                    if(self::settled($tx,$i)!==null)continue;
                     if($i['CREATED_BY']===$actor['actor_id'])return self::status($tx,$i,$actor['actor_id']);
                     return ['ok'=>true,'status'=>'TPV_REVIEW','ds_order'=>$i['DS_ORDER'],'amount'=>$i['EXPECTED_AMOUNT']];
                 }
@@ -218,6 +268,7 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
         if($i['CREATED_BY']!==$actor)throw SifException::forbidden('Independent TPV belongs to another operator');
         $done=self::settled($db,$i);$snapshot=json_decode($i['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
         $result=['ok'=>true,'ds_order'=>$i['DS_ORDER'],'amount'=>$i['EXPECTED_AMOUNT'],'command_id'=>$snapshot['command_id']];
+        if($i['STATUS']==='CANCELLED'){ManualIndependentTpvRetirement::assertRetired($db,$i);return $result+['status'=>'TPV_RETIRED'];}
         if($done!==null)return $result+['status'=>'TPV_SETTLED','uuid_factura'=>$done['UUID_FACTURA'],'uuid_payment'=>$done['UUID_PAYMENT'],'num_visible'=>$done['NUM_VISIBLE']];
         $note=(new RedsysNotificationRepository())->findByDsOrder($db,$i['DS_ORDER']);
         $archived=InvoicePaymentLinkService::rows($db,'SELECT STATUS FROM redsys_signed_callback_evidence WHERE BINARY DS_ORDER=BINARY ?',[$i['DS_ORDER']]);
@@ -244,6 +295,9 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
             ||(string)($signed['transaction_type']??'')!=='0'||($note['SIGNATURE_VERSION']??null)!=='HMAC_SHA512_V2')throw SifException::conflict('Independent TPV signed merchant or operation differs');
         $date=(new ConfirmedRedsysReceiptDate())->fromNotification($note);
         if($date===null)throw SifException::conflict('Signed receipt date required');
+        $recovered=ManualIndependentHistoricalTpvService::settled($db,$i);
+        if($recovered!==null)return ['ok'=>true,'idempotency_reused'=>true,'uuid_factura'=>$recovered['UUID_FACTURA'],
+            'uuid_payment'=>$recovered['UUID_PAYMENT'],'num_visible'=>$recovered['NUM_VISIBLE'],'no_new_invoice'=>true];
         $payment=['idempotency_key'=>'PAYMENT|REDSYS|MANUAL:'.$order,'movement_type'=>'CHARGE','method'=>'REDSYS','source_channel'=>'REDSYS',
             'amount'=>$i['EXPECTED_AMOUNT'],'movement_date'=>$date,'provider_ref'=>$order,'ds_order'=>$order];
         if($this->source===self::ISSUE){
@@ -254,6 +308,8 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
             $f['operation_date']??=substr($date,0,10);$f['payment']=$payment+['allocation_type'=>'INVOICE_PAYMENT'];
             self::$nativeIssue=[$f['idempotency_key'],$order];
             try{return $this->invoices->issueInvoice($f,function(PDO $tx,array $issued)use($snapshot,$i):void{
+                [$active]=self::activeIssue($tx,$i['SOURCE_ID']);
+                if(!$active||$active['UUID_INTENT']!==$i['UUID_INTENT'])throw SifException::conflict('Issue TPV history changed');
                 $confirmation=$snapshot['confirmation'];$repo=new InvoiceBeforePaymentFiscalConfirmationRepository();
                 $repo->record($tx,$confirmation,$issued);$repo->assertRecorded($tx,$issued,$confirmation['snapshot_hash']);
                 ManualIndependentInvoiceNotice::enqueue($tx,$issued,$i['SOURCE_ID'],$snapshot['reason']);

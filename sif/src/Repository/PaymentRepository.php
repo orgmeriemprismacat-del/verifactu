@@ -196,6 +196,8 @@ final class PaymentRepository
 
     public function createPayment(\PDO $db, array $payload): array
     {
+        if(str_starts_with((string)($payload['idempotency_key']??''),'PAYMENT|RECONCILIATION|MANUAL:'))
+            \Prisma\Sif\Service\ManualIndependentHistoricalTpvService::assertReceiptOwner($db,$payload);
         (new \Prisma\Sif\Service\PaymentSingleRecipientGuard())->assertLocked($db, $payload);
         // Includes canonical issuers and credit compensation that call the
         // repository directly instead of the generic PaymentService facade.
@@ -380,6 +382,18 @@ final class PaymentRepository
         $this->assertAllocationsWithinOutstanding($db,$payload);
         $this->createAllocation($db,$command['uuid_payment'],$allocation);
         $this->refreshInvoicePaymentStatus($db,$allocation['uuid_factura']);
+    }
+
+    /** Private bank + commercial evidence owner; preserve original receipt hash. */
+    public function appendIndependentHistoricalTpvAllocation(\PDO $db,\Prisma\Sif\Service\ManualIndependentHistoricalTpvService $owner):void
+    {
+        $a=$owner->assignment($db);
+        $payload=['movement_type'=>'CHARGE','idpag'=>null,'ds_order'=>$a['ds_order'],'allocations'=>[$a['allocation']]];
+        (new \Prisma\Sif\Service\PaymentSingleRecipientGuard())->assertLocked($db,$payload);
+        \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertPayment($db,$payload);
+        $this->assertAllocationsWithinOutstanding($db,$payload);
+        $this->createAllocation($db,$a['uuid_payment'],$a['allocation']);
+        $this->refreshInvoicePaymentStatus($db,$a['allocation']['uuid_factura']);
     }
 
     /** Preserve the original bank CHARGE and append only the signed
