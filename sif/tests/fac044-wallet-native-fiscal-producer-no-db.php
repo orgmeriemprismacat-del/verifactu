@@ -75,12 +75,12 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  $audit=['request_id'=>$request,'correlation_id'=>$request,'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>'actor'];
  $db->exec("CREATE TABLE factura(UUID_FACTURA TEXT,TIPUS_FACTURA TEXT,TOTAL TEXT);
  CREATE TABLE factura_linia(ID INTEGER,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,TOTAL TEXT);
- CREATE TABLE fact_rels(ID INTEGER,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,IDPAG INTEGER,RELATION_TYPE TEXT)");
+ CREATE TABLE fact_rels(ID INTEGER,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,IDPAG INTEGER,RELATION_TYPE TEXT,VISIBLE_ALUMNE INTEGER)");
  $db->beginTransaction();
  $put=function($uuid,$id,$idpag,$line)use($db){
    $db->prepare("INSERT INTO factura VALUES (?,'F1','10.00')")->execute([$uuid]);
    $db->prepare("INSERT INTO factura_linia VALUES (?,?,'INSCRIPCIO',?,'10.00')")->execute([$line,$uuid,(string)$id]);
-   $db->prepare("INSERT INTO fact_rels VALUES (?,?,'INSCRIPCIO',?,?,'ORIGIN')")->execute([$line,$uuid,(string)$id,$idpag]);
+   $db->prepare("INSERT INTO fact_rels VALUES (?,?,'INSCRIPCIO',?,?,'ORIGIN',1)")->execute([$line,$uuid,(string)$id,$idpag]);
  };
  $put($o1,42,11,1);$put(u(88),45,22,2);
  Handoff::memberDocument($db,$o1,42,$shared['baseline'][42]);ck(true);
@@ -88,11 +88,20 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  $put($f1,43,22,3);
  $db->exec('CREATE TABLE usoc_financing_case(ID_INSC INTEGER,IDPAG INTEGER,UUID_STUDENT_INVOICE TEXT,UUID_ENTITY_INVOICE TEXT,STUDENT_AMOUNT TEXT)');
  $db->prepare("INSERT INTO usoc_financing_case VALUES (43,22,?,?,'10.00')")->execute([$f1,$f2]);
+ $put($f2,43,22,10);
+ $db->prepare("UPDATE fact_rels SET RELATION_TYPE='USOC_ENTITY',VISIBLE_ALUMNE=0 WHERE UUID_FACTURA=?")->execute([$f2]);
  Handoff::assertDestinationSet($db,43,$usoc['baseline'][43],[$f1]);ck(true);
+ $db->prepare("UPDATE fact_rels SET VISIBLE_ALUMNE=1 WHERE UUID_FACTURA=?")->execute([$f2]);
+ reject(fn()=>Handoff::assertDestinationSet($db,43,$usoc['baseline'][43],[$f1]));
+ $db->prepare("UPDATE fact_rels SET VISIBLE_ALUMNE=0 WHERE UUID_FACTURA=?")->execute([$f2]);
+ $put(u(89),43,22,11);
+ reject(fn()=>Handoff::assertDestinationSet($db,43,$usoc['baseline'][43],[$f1]));
+ foreach(['fact_rels','factura_linia','factura'] as $table)$db->prepare("DELETE FROM $table WHERE UUID_FACTURA=?")->execute([u(89)]);
  reject(fn()=>Handoff::assertDestinationSet($db,43,$usoc['baseline'][43],[$f2]));
  $db->exec("UPDATE usoc_financing_case SET STUDENT_AMOUNT='9.99'");
  reject(fn()=>Handoff::assertDestinationSet($db,43,$usoc['baseline'][43],[$f1]));
  $db->exec("UPDATE usoc_financing_case SET STUDENT_AMOUNT='10.00'");
+ foreach(['fact_rels','factura_linia','factura'] as $table)$db->prepare("DELETE FROM $table WHERE UUID_FACTURA=?")->execute([$f2]);
 
  Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[$f1]);ck(true);
  reject(fn()=>Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[]));

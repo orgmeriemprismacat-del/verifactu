@@ -458,6 +458,15 @@ final class StudentWalletDirectTransfer
      * signed file. Monetary transaction and PREPARE commit together. */
     public static function commit(PDO $db,array $a,array $fresh,array $audit):array
     {
+        $moves=self::commitChild($db,$a,$fresh,$audit);
+        return (new TransitionalEnrollmentPaymentProjection())->prepareTransfer($db,$moves,$fresh['scope']['baseline'],$audit);
+    }
+
+    /** The batch owner supplies a separate durable parent event and one
+     * combined projection. Individual children cannot be recovered alone. */
+    public static function commitChild(PDO $db,array $a,array $fresh,array $audit,?string $batch=null):array
+    {
+        self::need($db->inTransaction()&&($batch===null||CourseReceiptOwnershipJournal::uuid($batch)));
         $request=$a['request_id'];$plan=$fresh['plan'];
         self::need(self::record($db,$request)===null
             &&self::rows($db,'SELECT ID FROM enrollment_fund_movement WHERE IDEMPOTENCY_KEY=? OR IDEMPOTENCY_KEY LIKE ? LIMIT 1 FOR UPDATE',
@@ -465,6 +474,7 @@ final class StudentWalletDirectTransfer
         $body=['request_id'=>$request,'actor_id'=>$a['actor_id'],'uuid_operation'=>self::operation($request),
             'approval_sha256'=>$fresh['approval_sha256'],'baseline'=>$fresh['scope']['baseline'],
             'manifest_json'=>json_encode($plan,JSON_THROW_ON_ERROR)];
+        if($batch!==null)$body['batch_request']=$batch;
         if(($a['schema']??null)===StudentWalletFiscalHandoff::APPROVAL){
             self::need(is_array($fresh['fiscal_facts']??null)
                 &&StudentWalletFiscalHandoff::facts($db,$a,$fresh['scope'])===$fresh['fiscal_facts']);
@@ -478,7 +488,7 @@ final class StudentWalletDirectTransfer
         if(isset($body['fiscal_facts']))
             StudentWalletFiscalHandoff::record($db,$request,$body['fiscal_facts'],$event,$audit);
         [$moves]=PendingRefundScopedTransfer::writeSealed($db,$plan,self::guard($db),$event,$body['approval_sha256'],$audit);
-        return (new TransitionalEnrollmentPaymentProjection())->prepareTransfer($db,$moves,$body['baseline'],$audit);
+        return $moves;
     }
 
     /** Immutable audit + canonical scope journal + actual movement children.
@@ -511,8 +521,19 @@ final class StudentWalletDirectTransfer
             $effects[]=['movement_uuid'=>$uuid,'origin'=>$payload['id_insc_origin'],'destination'=>$payload['id_insc_destination'],'cents'=>array_sum($child['parts'])];
         }
         $projection=TransitionalEnrollmentPaymentProjection::plan('TRANSFER',$effects,$body['baseline']);
+        if(isset($body['batch_request']))self::need(CourseReceiptOwnershipJournal::uuid($body['batch_request']));
         return ['actor'=>$body['actor_id'],'origin'=>$payload['id_insc_origin'],'destination'=>$payload['id_insc_destination'],
-            'projection'=>$projection,'children'=>$children];
+            'projection'=>$projection,'children'=>$children,'batch_request'=>$body['batch_request']??null,
+            'approval_sha256'=>$body['approval_sha256']];
+    }
+
+    public static function batchChild(PDO $db,string $request,string $batch,string $actor,int $origin,int $target):array
+    {
+        $row=self::record($db,$request);
+        self::need($row!==null&&$row['ACTOR_ID']===$actor);
+        $v=self::verify($db,$row,$request,$origin,$target);
+        self::need($v['batch_request']===$batch);
+        return $v;
     }
 
     /** Called by the shared projector, including recovery. No case fallback. */
@@ -525,6 +546,11 @@ final class StudentWalletDirectTransfer
         $request=$rows[0]['RESOURCE_ID'];$row=self::record($db,$request);
         self::need($row!==null&&self::operation($request)===$operation);
         $v=self::verify($db,$row,$request);
+        if($v['batch_request']!==null){
+            $batch=StudentWalletMultiOriginTransfer::verified($db,$v['batch_request'],$v['actor']);
+            self::need(isset($batch['children_by_request'][$request]));
+            $v=$batch;
+        }
         sort($moves,SORT_STRING);self::need($v['projection']['movements']===$moves);
         return $v['children'];
     }
@@ -547,6 +573,11 @@ final class StudentWalletDirectTransfer
         self::need($row!==null&&self::operation($request)===$move['UUID_OPERATION']);
         $v=self::verify($db,$row,$request,(int)$move['ID_INSC_ORIGEN'],(int)$move['ID_INSC_DESTI']);
         $child=$v['children'][$move['UUID_MOVEMENT']]??null;
+        if($v['batch_request']!==null){
+            $batch=StudentWalletMultiOriginTransfer::verified($db,$v['batch_request'],$v['actor']);
+            self::need(isset($batch['children_by_request'][$request])&&($batch['children'][$move['UUID_MOVEMENT']]??null)===$child);
+            $v['projection']=$batch['projection'];
+        }
         $state=(new TransitionalEnrollmentPaymentProjection())->load($db,$v['projection']['operation']);
         self::need(is_array($child)&&($child['root']??null)===$physicalRoot
             &&$state!==null&&$state['acknowledged']===true&&$state['plan']===$v['projection']);
@@ -625,8 +656,13 @@ final class StudentWalletDirectTransfer
             AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.uuid_operation'))=? LIMIT 2 FOR UPDATE",[self::RESOURCE,$operation]);
         self::need(count($rows)===1);
         $request=$rows[0]['RESOURCE_ID'];$row=self::record($db,$request);
-        self::need($row!==null&&self::operation($request)===$operation
-            &&self::verify($db,$row,$request)['projection']===$projection);
+        self::need($row!==null&&self::operation($request)===$operation);
+        $v=self::verify($db,$row,$request);
+        if($v['batch_request']!==null){
+            $v=StudentWalletMultiOriginTransfer::verified($db,$v['batch_request'],$v['actor']);
+            self::need(isset($v['children_by_request'][$request]));
+        }
+        self::need($v['projection']===$projection);
     }
 
     public static function status(PDO $db,string $request,string $actor,int $origin,int $target):?array
@@ -636,7 +672,8 @@ final class StudentWalletDirectTransfer
         // Check the actor before verifying any foreign movement graph.
         self::need($row['ACTOR_ID']===$actor);
         $verified=self::verify($db,$row,$request,$origin,$target);
-        self::need($verified['actor']===$actor&&$verified['origin']===$origin&&$verified['destination']===$target);
+        self::need($verified['actor']===$actor&&$verified['origin']===$origin&&$verified['destination']===$target
+            &&$verified['batch_request']===null);
         $p=$verified['projection'];$state=(new TransitionalEnrollmentPaymentProjection())->load($db,$p['operation']);
         self::need($state!==null&&$state['plan']===$p);
         return ['status'=>$state['acknowledged']?'ACKNOWLEDGED':'PROJECTION_PENDING','projection'=>$p];
