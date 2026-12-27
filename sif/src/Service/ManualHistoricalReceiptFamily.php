@@ -83,6 +83,11 @@ final class ManualHistoricalReceiptFamily
             $n=$invoice['net_cents'];$total+=$n;$already=$invoiceAllocated[$f]??0;
             $lineNet=0;$fundNet=0;foreach($lines as $lid=>$l)if($l['uuid_factura']===$f){$lineNet+=$l['net_cents'];$fundNet+=$used[$lid]??0;}
             if($lineNet!==$n||$already>$n||$fundNet>$n)throw SifException::conflict('Invoice line or allocation cap mismatch');
+            // A rectified fiscal document is context only. Its original
+            // gross coverage is retained as a conservative cap and must
+            // already be completely assigned; no lot can be routed to it.
+            if(!empty($invoice['rectifications'])&&($already!==$n||$fundNet!==$n))
+                throw SifException::conflict('Rectified original is not fully reconciled');
             $coverage[]=['uuid_factura'=>$f,'issue_order'=>$invoice['issue_order'],'covered_amount'=>Money::money($n),
                 'allocated_before'=>Money::money($already)];
         }
@@ -217,6 +222,72 @@ final class ManualHistoricalReceiptFamily
         }finally{if($own&&$db->inTransaction())$db->rollBack();}
     }
 
+    /** Locked immutable correction DAG. Rectifying documents are never
+     * independent invoices with collection capacity. A correction that
+     * crosses into an undiscovered fiscal family remains with its owner. */
+    private static function rectificationContext(PDO $db,array $invoiceIds,bool $locked):array
+    {
+        $suffix=$locked?' FOR UPDATE':'';
+        $q=static fn(string $sql,array $args)=>ManualHistoricalFiscalEvidence::rows($db,$sql.$suffix,$args,500);
+        $queue=$invoiceIds;$nodes=[];$edges=[];$documents=[];$roots=[];
+        while($queue!==[]){
+            $f=array_shift($queue);
+            if(isset($nodes[$f]))continue;
+            if(count($nodes)>=200||!Links::uuid($f))throw SifException::conflict('Historical correction family exceeds bound');
+            $row=$q('SELECT UUID_FACTURA,TIPUS_FACTURA,ESTAT_FACTURA,TOTAL FROM factura WHERE UUID_FACTURA=?',[$f]);
+            if(count($row)!==1)throw SifException::conflict('Historical correction document missing');
+            $nodes[$f]=$row[0];
+            $children=$q('SELECT UUID_FACTURA_RECTIFICADA,UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO,MOTIU FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? ORDER BY UUID_FACTURA_RECTIFICATIVA',[$f]);
+            foreach($children as $edge){
+                $r=$edge['UUID_FACTURA_RECTIFICATIVA'];
+                if(!Links::uuid($r)||$r===$f||isset($edges[$f][$r]))throw SifException::conflict('Historical correction relationship ambiguous');
+                $edges[$f][$r]=$edge;$queue[]=$r;
+                if(count($queue)>1000)throw SifException::conflict('Historical correction graph exceeds bound');
+            }
+        }
+        foreach($nodes as $f=>$n){
+            if($n['TIPUS_FACTURA']==='F1'){
+                if(!in_array($f,$invoiceIds,true))throw SifException::conflict('Historical correction contains foreign F1');
+                continue;
+            }
+            if(!in_array($n['TIPUS_FACTURA'],['R1','R2','R3','R4','R5'],true)
+                ||!in_array($n['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true))
+                throw SifException::conflict('Historical correction document is not issued');
+            $parents=$q('SELECT UUID_FACTURA_RECTIFICADA,UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO,MOTIU FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=? ORDER BY UUID_FACTURA_RECTIFICADA',[$f]);
+            if($parents===[])throw SifException::conflict('Historical correction has no original');
+            foreach($parents as $edge)if(($edges[$edge['UUID_FACTURA_RECTIFICADA']][$f]??null)!==$edge)
+                throw SifException::conflict('Historical correction crosses an unobserved fiscal family');
+            // No economic allocation is inferred from a correction amount.
+            if($q('SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1',[$f])!==[]
+                ||$q('SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_FACTURA=? LIMIT 1',[$f])!==[])
+                throw SifException::conflict('Historical correction has independent economic movements');
+            if(count($q("SELECT ID FROM factura_registres WHERE UUID_FACTURA=? AND TIPUS_REGISTRE='ALTA'",[$f]))!==1)
+                throw SifException::conflict('Historical correction ALTA ambiguous');
+            $frozen=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$f);
+            $documents[$f]=['order'=>$frozen['record']['fiscal_order'],'hash'=>$frozen['record']['hash'],'parents'=>$parents];
+        }
+        // Verify chronology and collect descendants without interpreting
+        // substitutions or negative differences as new monetary capacity.
+        foreach($nodes as $f=>$n)if($n['TIPUS_FACTURA']==='F1'&&isset($edges[$f])){
+            $original=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$f);
+            $pending=[[$f,$original['record']['fiscal_order']]];$seen=[];
+            while($pending!==[]){
+                [$parent,$order]=array_shift($pending);
+                foreach($edges[$parent]??[] as $r=>$edge){
+                    if(!isset($documents[$r])||$documents[$r]['order']<=$order)
+                        throw SifException::conflict('Historical correction chronology differs');
+                    if(isset($seen[$r]))continue;
+                    $seen[$r]=true;$pending[]=[$r,$documents[$r]['order']];
+                }
+            }
+            $ids=array_keys($seen);sort($ids,SORT_STRING);$roots[$f]=$ids;
+        }
+        $covered=[];foreach($roots as $ids)foreach($ids as $r)$covered[$r]=true;
+        if(array_diff_key($documents,$covered)!==[])throw SifException::conflict('Historical correction lacks a proven original F1');
+        ksort($roots);ksort($documents);
+        return ['roots'=>$roots,'documents'=>$documents];
+    }
+
     public static function read(PDO $db,PDO $web,int $anchor,array $collection,?array $lockedIds=null,bool $ackOnly=false):array
     {
         $collection=Money::request($collection);$locked=$lockedIds!==null;$suffix=$locked?' FOR UPDATE':'';
@@ -321,25 +392,36 @@ final class ManualHistoricalReceiptFamily
             $packId=ManualInvoiceOriginalPricingReader::packMarkers($markers[0]['OBSERVACIONS']??null)['pack'];
         }
         $lines=[];$invoices=[];$allocations=[];$invoiceIds=$obs['related_invoice_ids']??[];sort($invoiceIds,SORT_STRING);
+        $rectified=self::rectificationContext($db,$invoiceIds,$locked);
+        foreach($rectified['documents'] as $r=>$unused){
+            $rows=$q($db,'SELECT * FROM credit_balance WHERE UUID_FACTURA_RECTIFICATIVA=? ORDER BY UUID_CREDIT LIMIT 501'.$suffix,[$r]);
+            foreach($rows as $credit){
+                $origin=$credit['UUID_FACTURA_ORIGEN']??null;$id=$credit['UUID_CREDIT']??null;
+                if(!in_array($r,$rectified['roots'][$origin]??[],true)||($consumption['credit_proof'][$id]['credit']??null)!==$credit)
+                    throw SifException::conflict('Historical correction has an unproven credit owner');
+            }
+        }
         foreach($invoiceIds as $f){
+            if(isset($rectified['documents'][$f]))continue;
             $invoice=$q($db,"SELECT UUID_FACTURA,TOTAL,ESTAT_FACTURA,TIPUS_FACTURA,TIPUS_SERIE,
                 (SELECT MIN(FISCAL_ORDER) FROM factura_registres WHERE UUID_FACTURA=factura.UUID_FACTURA AND TIPUS_REGISTRE='ALTA') AS ISSUE_ORDER
                 FROM factura WHERE UUID_FACTURA=?".$suffix,[$f],1)[0]??null;
             $rel=$q($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG FROM fact_rels WHERE UUID_FACTURA=? ORDER BY SOURCE_TYPE,SOURCE_ID LIMIT 501'.$suffix,[$f]);
             $rows=$q($db,'SELECT ID,SOURCE_TYPE,SOURCE_ID,TOTAL,DESC_IMPORT FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 501'.$suffix,[$f]);
-            if(!$invoice||$invoice['ESTAT_FACTURA']!=='ISSUED'||$invoice['TIPUS_FACTURA']!=='F1'||$invoice['TIPUS_SERIE']!=='A'||(int)$invoice['ISSUE_ORDER']<1
+            if(!$invoice||!in_array($invoice['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)||$invoice['TIPUS_FACTURA']!=='F1'||$invoice['TIPUS_SERIE']!=='A'||(int)$invoice['ISSUE_ORDER']<1
                 ||!ManualLinkedSettlementReader::invoiceGraphMatches($scope,$packId,$rel,$rows,$invoice['TOTAL'])
-                ||$q($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1'.$suffix,[$f,$f],1)!==[]
+                ||($invoice['ESTAT_FACTURA']==='RECTIFIED'&&empty($rectified['roots'][$f]))
                 )
                 throw SifException::conflict('Prior fiscal invoice no longer available for historical assignment');
             $creditRows=$q($db,'SELECT * FROM credit_balance WHERE UUID_FACTURA_ORIGEN=? OR UUID_FACTURA_RECTIFICATIVA=? ORDER BY UUID_CREDIT LIMIT 501'.$suffix,[$f,$f]);
             // CREDIT_CREATE has no UUID_PAYMENT. The proven native credit
             // graph, not the mere existence of a credit, is the exception.
             $foreignMoves=$q($db,'SELECT UUID_MOVEMENT,MOVEMENT_TYPE,UUID_CREDIT,UUID_FACTURA,UUID_PAYMENT FROM '.Links::fiscalSource($db).' WHERE UUID_FACTURA=? AND (UUID_PAYMENT IS NULL OR UUID_PAYMENT NOT IN ('.implode(',',array_fill(0,count($allPaymentIds),'?')).')) ORDER BY UUID_MOVEMENT LIMIT 501',[$f,...$allPaymentIds]);
-            ManualHistoricalCreditExit::assertInvoiceContext($f,$creditRows,$foreignMoves,$consumption);
+            ManualHistoricalCreditExit::assertInvoiceContext($f,$creditRows,$foreignMoves,$consumption,$rectified['roots'][$f]??[]);
             $frozen=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$f);
             $invoices[$f]=['net_cents'=>Money::cents($invoice['TOTAL']),'issue_order'=>(int)$invoice['ISSUE_ORDER'],
                 'recipient'=>\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::billingIdentity($frozen['payload']['billing'])];
+            if(isset($rectified['roots'][$f]))$invoices[$f]['rectifications']=$rectified['roots'][$f];
             foreach($rows as $line)if(in_array($line['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)){
                 $n=$invoice['TOTAL'];
                 if($scope['kind']!=='CURS'){
@@ -465,9 +547,10 @@ final class ManualHistoricalReceiptFamily
         $targetLots=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']===$uuid));
         return ['observation'=>$obs,'scope'=>$scope,'payment'=>$payments[$uuid],'payments'=>$payments,'lots'=>$targetLots,
             'all_lots'=>$lots,'family'=>$family,'allocations'=>$allocations,'lines'=>$lines,'invoices'=>$invoices,
-            'web_rows'=>$webRows,'consumption_graph'=>$consumption,'intents'=>$intents,'retirements'=>$retirements,'tpv_handoff'=>$handoff];
+            'web_rows'=>$webRows,'rectification_context'=>$rectified,'consumption_graph'=>$consumption,'intents'=>$intents,'retirements'=>$retirements,'tpv_handoff'=>$handoff];
     }
 }
+
 
 
 

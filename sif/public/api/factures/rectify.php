@@ -138,7 +138,13 @@ try {
             JsonResponse::send($classifier->groupedMembers($fiscalActor,$uuid));
         }elseif($action==='propose_grouped_correction'){
             if(!is_array($payload['members']??null)||!is_string($payload['mode']??null)||!is_string($payload['type']??null)||!is_string($payload['facts']??null))throw SifException::validation('Invalid grouped correction request');
-            JsonResponse::send($classifier->proposeGroupedCorrection($fiscalActor,$uuid,$payload['members'],$payload['mode'],$payload['type'],$payload['facts'],$workspace&&!$workspaceWrite));
+            $proposal=$classifier->proposeGroupedCorrection($fiscalActor,$uuid,$payload['members'],$payload['mode'],$payload['type'],$payload['facts'],$workspace&&!$workspaceWrite);
+            if($workspace){
+                $mail=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::rectificationMailPreview($proposal,['billing'=>$proposal['billing']]);
+                $proposal+=\Prisma\Sif\Service\ManualWorkspaceDraftPdf::rectificationFields($config,$proposal);
+                $proposal['mail_previews']=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews($mail['billing'],$mail['lines'],$mail['total'],'Factura rectificativa');
+            }
+            JsonResponse::send($proposal);
         }elseif ($action === 'propose_recipient_correction') {
             if (!is_array($payload['billing'] ?? null) || !is_string($payload['facts'] ?? null)) {
                 throw SifException::validation('Recipient facts and billing are required');

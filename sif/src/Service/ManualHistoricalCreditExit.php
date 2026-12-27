@@ -44,12 +44,14 @@ final class ManualHistoricalCreditExit
                 if($holder===null||$holder==='')$holder=$c['HOLDER_NIF_CIF']??null;
                 if($group!==[]&&$incoming===[]&&($c['HOLDER_TYPE']??null)!=='BILLING_PARTY'
                     &&is_string($c['HOLDER_TYPE']??null)&&$c['HOLDER_TYPE']!==''&&is_scalar($holder)&&(string)$holder!=='')
-                    $proof=(new RefundRegistrationMonetaryLineage($db,[
+                    (new RefundRegistrationMonetaryLineage($db,[
                         'owner_type'=>$c['HOLDER_TYPE'],'owner_ref'=>(string)$holder,'origin_payment_uuids'=>array_keys($payments)
                     ]))->verifyCredit($c,true);
-                else $proof=RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$c);
+                // Keep the native typed-owner check above, but observe the
+                // entire credit lifecycle (including signed cash redemption).
+                $proof=RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$c);
                 $native=$proof['credits'][$creditId]??null;
-                self::need(is_array($native)&&$native['credit']===$c&&$native['refunds']===[]);
+                self::need(is_array($native)&&$native['credit']===$c);
                 $backing=[];
                 foreach($native['backing'] as $m)$backing[$m['UUID_MOVEMENT']]=$m;
                 ksort($backing);ksort($group);
@@ -97,6 +99,8 @@ final class ManualHistoricalCreditExit
                     $gross+=$n;$applications[$pay]=['payment'=>$p,'allocations'=>$allocations,'movements'=>$moves];
                 }
                 $original=Money::cents($c['IMPORT_ORIGINAL']);$remaining=Money::cents($c['IMPORT_DISPONIBLE']);
+                $redemptions=$proof['historical_redemptions'][$creditId]??[];
+                foreach($redemptions as $entry)$gross+=Money::cents($entry['record']['amount']);
                 self::assertBalance($original,$remaining,$gross,$c['ESTAT']);
                 // Detect orphan/hidden credit-linked movements independent of
                 // the native payment application's provider reference.
@@ -107,6 +111,7 @@ final class ManualHistoricalCreditExit
                 foreach($incoming as $u=>$m)if($m['UUID_CREDIT']===$creditId)self::need(isset($expectedIncoming[$u]));
                 ksort($applications);ksort($external);
                 $result[$creditId]=['credit'=>$c,'backing'=>$backing,'applications'=>$applications,'native_lineage'=>$proof];
+                if($redemptions!==[])$result[$creditId]['redemptions']=$redemptions;
                 if($external!==[])$result[$creditId]['external_history']=$external;
             }
             ksort($result);return $result;
@@ -170,12 +175,13 @@ final class ManualHistoricalCreditExit
      * every non-receipt movement is in the already verified native graph.
      * This does not open a new credit, assign it to another invoice, or
      * establish a right to spend a remaining balance. */
-    public static function assertInvoiceContext(string $invoice,array $credits,array $movements,?array $graph):void
+    public static function assertInvoiceContext(string $invoice,array $credits,array $movements,?array $graph,array $rectifications=[]):void
     {
         $proof=$graph['credit_proof']??[];$exits=$graph['credit_exits']??[];$expected=[];$actual=[];
         foreach($proof as $uuid=>$entry){
             if(($entry['credit']['UUID_FACTURA_ORIGEN']??null)===$invoice){
-                self::need(($entry['credit']['UUID_FACTURA_RECTIFICATIVA']??null)===null);
+                $correction=$entry['credit']['UUID_FACTURA_RECTIFICATIVA']??null;
+                self::need($correction===null||in_array($correction,$rectifications,true));
                 $expected[$uuid]=$entry['credit'];
             }
         }
@@ -200,7 +206,7 @@ final class ManualHistoricalCreditExit
 
     public static function assertBalance(int $original,int $remaining,int $applied,string $status):void
     {
-        // Expirations, write-offs and cash redemption have distinct owners.
+        // Expirations and write-offs still require distinct owners; cash redemption is counted only after completed UC028 verification.
         self::need($original>0&&$remaining>=0&&$applied>=0&&$applied<=$original
             &&$remaining===$original-$applied&&$status===($remaining>0?'ACTIVE':'USED'));
     }
@@ -217,4 +223,5 @@ final class ManualHistoricalCreditExit
             &&$m['REVERSES_UUID_MOVEMENT']===null&&$m['CURRENCY']==='EUR'&&(int)$m['ID']>0&&Money::cents($m['IMPORT'])>0);
     }
 }
+
 

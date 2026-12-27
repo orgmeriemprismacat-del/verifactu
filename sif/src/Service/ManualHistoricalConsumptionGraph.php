@@ -211,7 +211,7 @@ final class ManualHistoricalConsumptionGraph
      * receipts must be discovered through their exact graph exit. */
     public static function refundPayments(?array $graph,int $idpag):array
     {
-        $out=[];$exits=[];
+        $out=[];$exits=[];$redeemed=[];
         foreach($graph['refunds']??[] as $u=>$entry){
             self::assertRefund($u,$entry);
             $p=$entry['payment'];$key=$p['UUID_PAYMENT'];
@@ -221,8 +221,31 @@ final class ManualHistoricalConsumptionGraph
                 throw SifException::conflict('Historical refund belongs to another purchase or changed scope');
             $out[$key]=$evidence;$exits[$key][$u]=$entry['movement'];
         }
+        // A cash redemption consumes the already created credit, not the
+        // original WEB balance again. Include only credits born in this
+        // purchase; incoming credits are context, not foreign refund roots.
+        foreach($graph['credit_proof']??[] as $credit=>$proof){
+            $backing=$proof['backing']??[];
+            if($backing===[])continue;
+            $local=true;foreach($backing as $u=>$m)if(($graph['credit_exits'][$u]??null)!==$m)$local=false;
+            if(!$local)continue;
+            foreach($proof['redemptions']??[] as $key=>$entry){
+                $r=$entry['record'];$p=$entry['payment'];
+                $evidence=['payment'=>$p,'allocations'=>$entry['allocations'],'receipt_movements'=>$entry['receipt_movements']];
+                if(!Links::uuid($key)||$p['UUID_PAYMENT']!==$key||$p['TIPUS_MOVIMENT']!=='REFUND'||$p['ESTAT']!=='CONFIRMED'
+                    ||($p['IDPAG']!==null&&(string)$p['IDPAG']!==(string)$idpag)
+                    ||$r['uuid_payment']!==$key||$r['uuid_credit']!==$credit||!Links::uuid($r['uuid_factura'])
+                    ||$r['uuid_factura']!==$proof['credit']['UUID_FACTURA_ORIGEN']||Money::cents($r['amount'])<=0
+                    ||isset($redeemed[$key][$credit])||(isset($out[$key])&&$out[$key]!==$evidence))
+                    throw SifException::conflict('Historical credit cash refund differs from its purchase evidence');
+                $out[$key]=$evidence;$redeemed[$key][$credit]=$r;
+            }
+        }
         foreach($out as $key=>$entry){
             $byInvoice=[];$gross=0;$seen=[];
+            foreach($redeemed[$key]??[] as $r){
+                $n=Money::cents($r['amount']);$f=$r['uuid_factura'];$gross+=$n;$byInvoice[$f]=($byInvoice[$f]??0)+$n;
+            }
             foreach($entry['receipt_movements'] as $m){
                 $u=$m['UUID_MOVEMENT'];
                 if(isset($seen[$u])||($exits[$key][$u]??null)!==$m)
@@ -238,7 +261,7 @@ final class ManualHistoricalConsumptionGraph
                 $assigned[$f]=($assigned[$f]??0)+$n;
             }
             ksort($assigned);ksort($byInvoice);
-            if(array_diff_key($exits[$key],$seen)!==[]||$assigned!==$byInvoice||$gross!==Money::cents($entry['payment']['IMPORT']))
+            if(array_diff_key($exits[$key]??[],$seen)!==[]||$assigned!==$byInvoice||$gross!==Money::cents($entry['payment']['IMPORT']))
                 throw SifException::conflict('Historical refund does not conserve its original receipt and fiscal assignments');
         }
         ksort($out);
@@ -390,6 +413,7 @@ final class ManualHistoricalConsumptionGraph
         return array_map(static fn($n)=>Money::money($n),$original);
     }
 }
+
 
 
 
