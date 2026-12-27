@@ -126,6 +126,13 @@ final class RedsysCustodyEnrollmentAssignment
         $invoice=$scope['invoice_uuid'];$id=$scope['id'];$idpag=$scope['idpag'];
         self::need($old['bank_balance_cents']===$scope['amount_cents']);
         
+        if(RedsysCustodyEnrollmentPriorScope::needed($db,$scope)){
+            $proof=RedsysCustodyEnrollmentPriorScope::read($db,$scope+['payment_uuid'=>$old['payments']['charge']],null,$snapshot['confirmed_billing']);
+            return $scope+['schema'=>'FAC044_CUSTODY_ENROLLMENT_ACCOUNT_V1','invoice_hash'=>$proof['invoice_hash'],
+                'intent_uuid'=>$intent['UUID_INTENT'],'intent_sha256'=>hash('sha256',$intent['SNAPSHOT_JSON']),
+                'line_id'=>$proof['line_id'],'payment_uuid'=>$old['payments']['charge'],'amount'=>$intent['EXPECTED_AMOUNT'],'web'=>$baseline,
+                'prior_sha256'=>$proof['prior_sha256'],'prior_scope_schema'=>$proof['schema']];
+        }
         $rels=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG,DS_ORDER FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
         self::need(count($rels)===1&&$rels[0]['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$rels[0]['SOURCE_ID']===(string)$id
             &&$rels[0]['RELATION_TYPE']==='ORIGIN'&&(string)$rels[0]['IDPAG']===(string)$idpag&&$rels[0]['DS_ORDER']===null);
@@ -286,6 +293,13 @@ final class RedsysCustodyEnrollmentAssignment
 
     public static function assertPrior(PDO $db,array $account,string $root):void
     {
+        if(($account['prior_scope_schema']??null)===RedsysCustodyEnrollmentPriorScope::SCHEMA){
+            $proof=RedsysCustodyEnrollmentPriorScope::read($db,$account,$root);
+            self::need($proof['prior_sha256']===$account['prior_sha256']&&$proof['line_id']===$account['line_id']
+                &&$proof['invoice_hash']===$account['invoice_hash']);
+            return;
+        }
+        self::need(!array_key_exists('prior_scope_schema',$account));
         self::need(self::priorDigest($db,$account,$root)===($account['prior_sha256']??null));
     }
 

@@ -2161,6 +2161,9 @@ final class PendingRefundCases
         $repo=new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator());
         $event=$owner->event($repo->appendCustodyEnrollmentAllocation($this->db,$owner));
         self::requireValid(RedsysCustodyEnrollmentAssignment::verify($this->db,$order,$event));
+        if (($event['account']['prior_scope_schema']??null)===RedsysCustodyEnrollmentPriorScope::SCHEMA) {
+            RedsysCustodyEnrollmentAssignment::assertPrior($this->db,$event['account'],$event['root_uuid']);
+        }
         $needsProjection=$event['account']['web']['paid_cents']===RedsysCustodyEnrollmentAssignment::paidBefore($event['account']);
         $display['allocation_status']=$needsProjection?'CUSTODY_ENROLLMENT_PROJECTION_PENDING':'CUSTODY_ENROLLMENT_ASSIGNED';
         $display['fiscal_status']='ACCOUNTED';$display['custody_balance_cents']=0;

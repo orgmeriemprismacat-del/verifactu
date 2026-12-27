@@ -17,6 +17,8 @@ final class TransitionalCourseChangeFiscalHandoff
     public static function envelope(array $a):array
     {
         $d=$a['fiscal_documents']??null;
+        if(is_array($d)&&TransitionalCourseChangeMultiFiscalHandoff::isMulti($d))
+            return TransitionalCourseChangeMultiFiscalHandoff::envelope($a);
         self::need(($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'&&($a['requires_invoice_scope']??null)===true
             &&is_array($d)&&count($d)===4&&is_int($a['amounts']['price']??null)&&$a['amounts']['price']>0);
         foreach(['original_invoice_uuid','rectification_invoice_uuid','replacement_invoice_uuid','classification_event_uuid'] as $k)
@@ -35,7 +37,7 @@ final class TransitionalCourseChangeFiscalHandoff
         return $rows[0];
     }
 
-    private static function document(PDO $db,string $id):array
+    public static function document(PDO $db,string $id):array
     {
         $r=self::one($db,'SELECT UUID_FACTURA,TIPUS_FACTURA,ESTAT_FACTURA,TOTAL,BILLING_NIF_CIF,NUM_VISIBLE
             FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$id]);
@@ -45,7 +47,7 @@ final class TransitionalCourseChangeFiscalHandoff
         return $r+['snapshot_hash'=>$f['record']['hash']];
     }
 
-    private static function source(PDO $db,string $invoice,int $id):void
+    public static function source(PDO $db,string $invoice,int $id):void
     {
         $r=RefundRegistrationSql::rows($db,"SELECT SOURCE_TYPE,SOURCE_ID FROM fact_rels
             WHERE UUID_FACTURA=? AND RELATION_TYPE='ORIGIN' LIMIT 2 FOR UPDATE",[$invoice]);
@@ -74,6 +76,7 @@ final class TransitionalCourseChangeFiscalHandoff
     public static function facts(PDO $db,array $d,int $origin,int $target,int $price):array
     {
         self::need($db->inTransaction()&&getenv('SIF_ENV')==='development');
+        if(TransitionalCourseChangeMultiFiscalHandoff::isMulti($d))return TransitionalCourseChangeMultiFiscalHandoff::facts($db,$d,$origin,$target,$price);
         $o=$d['original_invoice_uuid'];$r=$d['rectification_invoice_uuid'];$n=$d['replacement_invoice_uuid'];$c=$d['classification_event_uuid'];
         $original=self::document($db,$o);$rect=self::document($db,$r);$replacement=self::document($db,$n);
         self::assertFullDifference($original,$rect,$replacement,$price);
@@ -121,10 +124,15 @@ final class TransitionalCourseChangeFiscalHandoff
 
     public static function record(PDO $db,string $event,array $facts):void
     {
-        // A native fiscal effect is single-use across UC071 events.
-        self::need(RefundRegistrationSql::rows($db,'SELECT UUID_EVENT FROM course_change_fiscal_effect
-            WHERE UUID_FACTURA_RECTIFICATIVA=? OR UUID_FACTURA_REEMESA=? LIMIT 1 FOR UPDATE',
-            [$facts['rectification_invoice_uuid'],$facts['replacement_invoice_uuid']])===[]);
+        if(TransitionalCourseChangeMultiFiscalHandoff::isMulti($facts)){
+            TransitionalCourseChangeMultiFiscalHandoff::record($db,$event,$facts);return;
+        }
+        TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$facts['original_invoice_uuid'],$facts['rectification_invoice_uuid'],$facts['replacement_invoice_uuid']);
+        self::recordSingle($db,$event,$facts);
+    }
+
+    public static function recordSingle(PDO $db,string $event,array $facts):void
+    {
         RefundRegistrationSql::execute($db,'INSERT INTO course_change_fiscal_effect
             (UUID_EVENT,CLASSIFICATION_EVENT_UUID,RECTIFICATION_AUDIT_EVENT_UUID,RECTIFICATION_OPERATIONAL_EVENT_UUID,
              UUID_FACTURA_ORIGINAL,UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_REEMESA,STATUS) VALUES (?,?,?,?,?,?,?,?)',
@@ -134,9 +142,17 @@ final class TransitionalCourseChangeFiscalHandoff
 
     public static function verify(PDO $db,string $event,array $sealed,int $origin,int $target,int $price):void
     {
+        if(TransitionalCourseChangeMultiFiscalHandoff::isMulti($sealed)){
+            TransitionalCourseChangeMultiFiscalHandoff::verify($db,$event,$sealed,$origin,$target,$price);return;
+        }
         $d=array_intersect_key($sealed,array_flip(['original_invoice_uuid','rectification_invoice_uuid','replacement_invoice_uuid','classification_event_uuid']));
         self::need(TransitionalCourseChangeEventBinding::digest(self::facts($db,$d,$origin,$target,$price))
             ===TransitionalCourseChangeEventBinding::digest($sealed));
+        self::verifyAnchor($db,$event,$sealed);
+    }
+
+    public static function verifyAnchor(PDO $db,string $event,array $sealed):void
+    {
         $row=self::one($db,'SELECT CLASSIFICATION_EVENT_UUID,RECTIFICATION_AUDIT_EVENT_UUID,RECTIFICATION_OPERATIONAL_EVENT_UUID,
             UUID_FACTURA_ORIGINAL,UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_REEMESA,STATUS FROM course_change_fiscal_effect
             WHERE UUID_EVENT=? FOR UPDATE',[$event]);

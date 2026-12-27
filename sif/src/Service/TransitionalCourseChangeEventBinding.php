@@ -230,7 +230,9 @@ final class TransitionalCourseChangeEventBinding
             $d=TransitionalCourseChangeFiscalHandoff::envelope($approval);
             if(($decision['fiscal_target_cents']??null)!==$approval['amounts']['price']||!is_array($decision['fiscal_documents']??null))
                 throw new \DomainException('REVIEW: missing fiscal handoff');
-            foreach($d as $k=>$v)if(($decision['fiscal_documents'][$k]??null)!==$v)throw new \DomainException('REVIEW: fiscal scope differs');
+            if(TransitionalCourseChangeMultiFiscalHandoff::isMulti($d))
+                TransitionalCourseChangeMultiFiscalHandoff::assertEnvelope($decision['fiscal_documents'],$d);
+            else foreach($d as $k=>$v)if(($decision['fiscal_documents'][$k]??null)!==$v)throw new \DomainException('REVIEW: fiscal scope differs');
         } elseif(isset($decision['fiscal_documents'])||isset($decision['fiscal_target_cents']))throw new \DomainException('REVIEW: unexpected fiscal handoff');
     }
 
