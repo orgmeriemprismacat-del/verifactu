@@ -1,0 +1,202 @@
+<?php
+declare(strict_types=1);
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Domain\DecimalAmount;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\SifAuditEventRepository;
+
+/**
+ * FAC044 owns the monetary reallocation, not fiscal issuance. Accept only
+ * real native UC074/UC005 corrections and real new F1s, after an independent
+ * exact approval. No fictional UC071 event, payment, refund or invoice.
+ */
+final class StudentWalletFiscalHandoff
+{
+    public const APPROVAL='FAC044_FREE_FISCAL_APPROVAL_V2';
+    public const REQUEST='FAC044_FREE_FISCAL_REQUEST_V2';
+    private const RESOURCE='FAC044_FREE_FISCAL_DOCUMENT';
+    private static function need(bool $ok):void
+    {if(!$ok)throw new \DomainException('REVIEW: FAC044 fiscal documents or claims differ');}
+    private static function sha(array $v):string
+    {return TransitionalCourseChangeEventBinding::digest($v);}
+    private static function uuid(mixed $v):bool
+    {return CourseReceiptOwnershipJournal::uuid($v);}
+    private static function holder(array $doc):string
+    {return strtoupper((string)preg_replace('/[\s.\-]+/','',trim((string)($doc['BILLING_NIF_CIF']??''))));}
+
+    /** The signer names actual native document identities, not slots or
+     * numbers chosen by the browser. The per-lot scope is sealed separately. */
+    public static function envelope(array $d):array
+    {
+        self::need(count($d)===1&&is_array($d['corrections']??null)&&$d['corrections']!==[]
+            &&count($d['corrections'])<=100);
+        $seen=[];$classes=[];
+        foreach($d['corrections'] as $o=>$c){
+            self::need(self::uuid($o)&&is_array($c)&&count($c)===2
+                &&self::uuid($r=$c['rectification_invoice_uuid']??null)
+                &&self::uuid($k=$c['classification_event_uuid']??null)
+                &&$o!==$r&&!isset($seen[$o])&&!isset($seen[$r])&&!isset($classes[$k]));
+            $seen[$o]=$seen[$r]=true;$classes[$k]=true;
+        }
+        self::need(array_intersect_key($seen,$classes)===[]);
+        ksort($d['corrections'],SORT_STRING);
+        foreach($d['corrections'] as &$c)ksort($c,SORT_STRING);unset($c);
+        return $d;
+    }
+
+    /** Exact cancellation of the reallocated fiscal cents, retaining the
+     * source's remaining net on the original. Multiple roots and replacement
+     * documents are allowed only with an explicit cents mapping. */
+    public static function partition(array $a,array $scope):array
+    {
+        self::need(is_array($a['fiscal_documents']??null)&&is_array($a['parts']??null));
+        $d=self::envelope($a['fiscal_documents']);
+        $origins=[];$targets=[];$pairs=[];$all=[];
+        self::need(($a['parts']??null)===($scope['parts']??null));
+        foreach($a['parts'] as $lot=>$n){
+            $o=$scope['attributions'][$lot]['current_invoice_uuid']??null;
+            $t=$a['destinations'][$lot]??null;
+            self::need(self::uuid($o)&&self::uuid($t)&&$o!==$t&&isset($d['corrections'][$o])
+                &&is_int($n)&&$n>0&&$n<=999999999999-($origins[$o]??0)
+                &&$n<=999999999999-($targets[$t]??0));
+            $origins[$o]=($origins[$o]??0)+$n;$targets[$t]=($targets[$t]??0)+$n;$pairs[$o][$t]=true;
+        }
+        self::need($origins!==[]&&array_diff_key($d['corrections'],$origins)===[]);
+        foreach($d['corrections'] as $o=>$c){
+            foreach([$o,$c['rectification_invoice_uuid'],$c['classification_event_uuid']] as $id)
+                {self::need(!isset($all[$id]));$all[$id]=true;}
+        }
+        self::need(array_intersect_key($all,$targets)===[]);
+        ksort($origins,SORT_STRING);ksort($targets,SORT_STRING);ksort($pairs,SORT_STRING);
+        foreach($pairs as &$v){ksort($v,SORT_STRING);$v=array_keys($v);}unset($v);
+        return $d+['original_cents'=>$origins,'replacement_cents'=>$targets,'pairs'=>$pairs];
+    }
+
+    public static function assertDocuments(array $original,array $rect,array $replacement,int $delta,int $newAmount):void
+    {
+        $gross=DecimalAmount::cents($original['TOTAL']??null);
+        $holder=self::holder($original);
+        self::need($delta>0&&$newAmount>0&&$gross>=$delta&&$holder!==''
+            &&($original['TIPUS_FACTURA']??null)==='F1'&&in_array($original['ESTAT_FACTURA']??null,['ISSUED','RECTIFIED'],true)
+            &&str_starts_with((string)($rect['TIPUS_FACTURA']??''),'R')&&($rect['ESTAT_FACTURA']??null)==='ISSUED'
+            &&($replacement['TIPUS_FACTURA']??null)==='F1'&&($replacement['ESTAT_FACTURA']??null)==='ISSUED'
+            &&self::holder($rect)===$holder&&self::holder($replacement)===$holder
+            &&DecimalAmount::cents($rect['TOTAL']??null)===-$delta
+            &&DecimalAmount::cents($replacement['TOTAL']??null)===$newAmount);
+    }
+
+    private static function rows(PDO $db,string $sql,array $args):array
+    {return RefundRegistrationSql::rows($db,$sql,$args);}
+
+    /** An invoice must be dedicated to the selected enrollment, with the
+     * native ALTA snapshot, no shared entity line or unrelated relation. */
+    private static function dedicated(PDO $db,string $doc,int $member):void
+    {
+        TransitionalCourseChangeFiscalHandoff::source($db,$doc,$member);
+        self::need(self::rows($db,"SELECT ID FROM factura_linia WHERE UUID_FACTURA=? AND
+            ((SOURCE_TYPE='INSCRIPCIO' AND (SOURCE_ID IS NULL OR SOURCE_ID<>?))
+            OR SOURCE_TYPE IN ('PACK','GRUP','CURS','REGAL','USOC_ENTITAT')) LIMIT 1 FOR UPDATE",[$doc,(string)$member])===[]);
+        self::need(self::rows($db,"SELECT ID FROM fact_rels WHERE UUID_FACTURA=? AND SOURCE_TYPE='INSCRIPCIO'
+            AND (RELATION_TYPE IS NULL OR RELATION_TYPE='ORIGIN') AND (SOURCE_ID IS NULL OR SOURCE_ID<>?) LIMIT 1 FOR UPDATE",
+            [$doc,(string)$member])===[]);
+    }
+
+    /** Claims are immutable audit events, under already locked document rows.
+     * UC071 checks these too. New F1 may be a later operation's original. */
+    public static function assertUnclaimed(PDO $db,string $role,string $id):void
+    {
+        self::need(in_array($role,['ORIGINAL','RECTIFICATION','REPLACEMENT'],true)&&self::uuid($id));
+        self::need(self::rows($db,'SELECT UUID_EVENT FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=?
+            AND ACTION=? LIMIT 1 FOR UPDATE',[self::RESOURCE,$id,'FAC044_CLAIM_'.$role])===[]);
+    }
+
+    public static function facts(PDO $db,array $a,array $scope):array
+    {
+        self::need($db->inTransaction()&&getenv('SIF_ENV')==='development');
+        // Shared fiscal families require their own specialist correction;
+        // never treat a selected member's share as a full original F1.
+        self::need(!isset($scope['baseline'][$a['origin']]['shared_family'])
+            &&!isset($scope['baseline'][$a['destination']]['shared_family']));
+        $p=self::partition($a,$scope);
+        $ids=array_keys($p['original_cents']);
+        foreach($p['corrections'] as $c)$ids[]=$c['rectification_invoice_uuid'];
+        $ids=array_merge($ids,array_keys($p['replacement_cents']));sort($ids,SORT_STRING);
+        $docs=[];$audits=[];$links=[];
+        foreach($ids as $id)$docs[$id]=TransitionalCourseChangeFiscalHandoff::document($db,$id);
+        foreach($p['original_cents'] as $o=>$n){
+            self::dedicated($db,$o,$a['origin']);
+            $r=$p['corrections'][$o]['rectification_invoice_uuid'];
+            foreach($p['pairs'][$o] as $t){
+                self::assertDocuments($docs[$o],$docs[$r],$docs[$t],$n,$p['replacement_cents'][$t]);
+                TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,$r,$t,true);
+            }
+            $rows=self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO FROM factura_rectificacio
+                WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 2 FOR UPDATE',[$o]);
+            self::need(count($rows)===1);
+            $inverse=self::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio
+                WHERE UUID_FACTURA_RECTIFICATIVA=? LIMIT 2 FOR UPDATE',[$r]);
+            TransitionalCourseChangeFiscalHandoff::assertSingleDifferenceRelation($rows[0],$inverse,$o,$r);
+            self::need(self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
+                WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$r])===[]);
+            InvoicePaymentReservationGuard::assertAvailable($db,$o);
+            self::need(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$r])===[]
+                &&self::rows($db,'SELECT UUID_CREDIT FROM credit_balance WHERE UUID_FACTURA_RECTIFICATIVA=? LIMIT 1 FOR UPDATE',[$r])===[]);
+            // A correction must not be used to consume money allocated to
+            // another owner or refunded already. This branch is limited to
+            // proven direct source F1s: no fiscal inference from an incoming lot.
+            foreach($scope['attributions'] as $lot=>$root)if($root['current_invoice_uuid']===$o)
+                self::need($root['root_enrollment_id']===$a['origin']&&$root['root_movement_uuid']===$lot
+                    &&$root['uuid_factura']===$o&&!isset($root['incoming_transfer_uuid']));
+            $audits[$o]=TransitionalCourseChangeFiscalHandoff::rectificationAudit($db,$o,$r,$p['corrections'][$o]['classification_event_uuid']);
+            $links[$o]=$rows[0];
+        }
+        foreach($p['replacement_cents'] as $t=>$n){
+            self::dedicated($db,$t,$a['destination']);
+            self::need(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$t])===[]
+                &&self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE DESTINATION_UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$t])===[]
+                &&self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$t])===[]);
+            InvoicePaymentReservationGuard::assertAvailable($db,$t);
+        }
+        return $p+['audits'=>$audits,'documents_sha256'=>self::sha([$docs,$links])];
+    }
+
+    private static function claims(array $facts):array
+    {
+        $out=[];
+        foreach($facts['corrections'] as $o=>$c){$out['ORIGINAL:'.$o]=['ORIGINAL',$o];
+            $out['RECTIFICATION:'.$c['rectification_invoice_uuid']]=['RECTIFICATION',$c['rectification_invoice_uuid']];}
+        foreach($facts['replacement_cents'] as $t=>$_)$out['REPLACEMENT:'.$t]=['REPLACEMENT',$t];
+        ksort($out,SORT_STRING);return $out;
+    }
+
+    public static function record(PDO $db,string $request,array $facts,string $decision,array $audit):void
+    {
+        self::need($db->inTransaction()&&self::uuid($decision));
+        $hash=self::sha($facts);$journal=new SifAuditEventRepository();
+        foreach(self::claims($facts) as [$role,$doc]){
+            self::assertUnclaimed($db,$role,$doc);
+            $body=['request_id'=>$request,'decision_event_uuid'=>$decision,'facts_sha256'=>$hash,'role'=>$role,'document'=>$doc];
+            $journal->append($db,['resource_type'=>self::RESOURCE,'resource_id'=>$doc,
+                'correlation_id'=>'FAC044|FREE|'.$request,'action'=>'FAC044_CLAIM_'.$role,'result'=>'SUCCESS',
+                'after_hash'=>self::sha($body),'changeset'=>$body,'causation_id'=>$decision]+$audit);
+        }
+    }
+
+    /** The committed manifest remains recoverable even if a later
+     * authorized correction changes the current invoice status. */
+    public static function verify(PDO $db,string $request,array $facts,string $decision):void
+    {
+        $hash=self::sha($facts);
+        foreach(self::claims($facts) as [$role,$doc]){
+            $rows=self::rows($db,'SELECT RESULT,CAUSATION_ID,AFTER_HASH,CHANGESET_JSON FROM sif_audit_event
+                WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION=? LIMIT 2 FOR UPDATE',
+                [self::RESOURCE,$doc,'FAC044_CLAIM_'.$role]);
+            $body=['request_id'=>$request,'decision_event_uuid'=>$decision,'facts_sha256'=>$hash,'role'=>$role,'document'=>$doc];
+            self::need(count($rows)===1&&$rows[0]['RESULT']==='SUCCESS'&&$rows[0]['CAUSATION_ID']===$decision
+                &&$rows[0]['AFTER_HASH']===self::sha($body)
+                &&self::sha(json_decode($rows[0]['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR))===self::sha($body));
+        }
+    }
+}

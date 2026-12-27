@@ -5384,3 +5384,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-27 · DEC-FAC044-TPV-ASSIGNACIONS-LOTS-PARCIALS-2026-12-27-01
 
 **ACORDADA per Meriem:** completar els casos TPV amb assignacions fiscals preexistents parcials i lots monetaris parcials, integrar main en mode transitori i sense activar flags. Terminal INVOICE_COLLECTION ordinari multi-IDPAG: deltes fiscals i monetaris exactes append-only, journal V2 amb identitats originals i finals, relectura estricta de les files, reserves i saldo WEB; V1 preservat. [Contracte, límits i evidència](./DEC-FAC044-TPV-ASSIGNACIONS-LOTS-PARCIALS-2026-12-27-01.md). 14 proves focals i 16 regressions sense BD PASS; MySQL8/HTTP/hosting NV, NO GO operatiu.
+
+## 2026-12-27 · DEC-INTRA-FAC044-FISCAL-HANDOFF-COMPENSACIO-2026-12-27-01
+
+**ACORDADA per Meriem:** completar FAC044 i els orígens mixtos i compensacions històriques, mode transitori sense flags. [Contracte i límits](./DEC-INTRA-FAC044-FISCAL-HANDOFF-COMPENSACIO-2026-12-27-01.md): handoff de rectificatives i F1 natives, claims immutables, atribució contextual exacta quan la partició existent és única. Emissió automàtica i particions no acreditades pendents. Proves focals i regressions locals PASS; MySQL/HTTP/hosting NV, NO GO.

@@ -53,7 +53,7 @@ final class ManualHistoricalConsumptionGraph
                     throw SifException::conflict('Original historical compensation missing');
                 // Compensation is an already assigned non-cash root of this
                 // enrollment, with independent native credit backing below.
-                $incoming[$u]=$raw[0];$direct[]=$raw[0];
+                $incoming[$u]=HistoricalCompensationFiscalAttribution::contextual($db,$raw[0]);$direct[]=$incoming[$u];
             }
             elseif($lot['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'){
                 $raw=$q('SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=?'.$suffix,[$u]);
@@ -129,10 +129,15 @@ final class ManualHistoricalConsumptionGraph
                 if(Money::cents($lot['IMPORT'])!==Money::cents($r['IMPORT']))throw SifException::conflict('Historical root amount differs');
                 if($r['UUID_FACTURA']!==$lot['UUID_FACTURA']||$r['ID_FACTURA_LINIA']!==$lot['ID_FACTURA_LINIA']){
                     if($r['UUID_FACTURA']!==null||$r['ID_FACTURA_LINIA']!==null)throw SifException::conflict('Historical binding replaces original fiscal pointer');
-                    $binding=$q('SELECT UUID_FACTURA,ID_FACTURA_LINIA FROM historical_fund_fiscal_link WHERE UUID_MOVEMENT=?'.$suffix,[$u]);
-                    if(count($binding)!==1||$binding[0]['UUID_FACTURA']!==$lot['UUID_FACTURA']
-                        ||(int)$binding[0]['ID_FACTURA_LINIA']!==(int)$lot['ID_FACTURA_LINIA'])
-                        throw SifException::conflict('Historical derived fiscal pointer lacks immutable binding');
+                    if($r['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION'){
+                        if(HistoricalCompensationFiscalAttribution::contextual($db,$r)!==$lot)
+                            throw SifException::conflict('Historical compensation fiscal pointer lacks unique native allocation');
+                    }else{
+                        $binding=$q('SELECT UUID_FACTURA,ID_FACTURA_LINIA FROM historical_fund_fiscal_link WHERE UUID_MOVEMENT=?'.$suffix,[$u]);
+                        if(count($binding)!==1||$binding[0]['UUID_FACTURA']!==$lot['UUID_FACTURA']
+                            ||(int)$binding[0]['ID_FACTURA_LINIA']!==(int)$lot['ID_FACTURA_LINIA'])
+                            throw SifException::conflict('Historical derived fiscal pointer lacks immutable binding');
+                    }
                     $r['UUID_FACTURA']=$lot['UUID_FACTURA'];$r['ID_FACTURA_LINIA']=$lot['ID_FACTURA_LINIA'];
                 }
                 $roots[$u]=$r;continue;
@@ -184,7 +189,7 @@ final class ManualHistoricalConsumptionGraph
                     if($logical!==$u)$split[$u][(int)$part['ID_FACTURA_LINIA']]=$logical;
                 }
             }else{
-                $externalRoots[$u]=$r;
+                $externalRoots[$u]=HistoricalCompensationFiscalAttribution::contextual($db,$r);
                 $externalProof[$u]=RefundRegistrationMonetaryLineage::inspectExternalHistoricalRoot($db,$r);
             }
         }

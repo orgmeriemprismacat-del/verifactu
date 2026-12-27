@@ -35,4 +35,9 @@ assert(owner.includes('StudentWalletFamilyEvidence::transferLockIds')&&owner.inc
 assert(projector.includes('StudentWalletDirectTransfer::assertSharedProjection')&&projector.includes('FAC044_SHARED_PROJECTION'));
 assert(ui.includes("view.attr('data-wallet-kind')==='GIFT_ENTITLEMENT'"));
 assert(ui.includes("view.find('[data-wallet-action=\"OUT\"],[data-wallet-action=\"IN\"]').prop('disabled',true)"));
+assert(part.includes('FAC044_FREE_FISCAL_REQUEST_V2')&&part.includes('aquesta mateixa referència'));
+assert(reader.includes('FAC044_FREE_FISCAL_REQUEST_V2'));
+assert(transfer.includes('StudentWalletFiscalHandoff::facts')&&transfer.includes('StudentWalletFiscalHandoff::record')&&transfer.includes('StudentWalletFiscalHandoff::verify'));
+assert(deployment.sifFiles.includes('src/Service/StudentWalletFiscalHandoff.php'));
+assert(deployment.sifFiles.includes('src/Service/HistoricalCompensationFiscalAttribution.php'));
 console.log('Free wallet transfer: read-only draft, exact signed confirmation, original receipt recovery, flags and owner boundaries PASS');

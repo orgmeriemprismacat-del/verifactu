@@ -157,6 +157,9 @@ final class TransitionalCourseChangeMultiFiscalHandoff
         $ids=array_values(array_filter([$original,$rect,$replacement],static fn($v)=>$v!==null&&$v!==''));
         sort($ids,SORT_STRING);
         foreach($ids as $id)self::need(count(RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$id]))===1);
+        // The independent FAC044 writer seals the same document identities.
+        foreach([['ORIGINAL',$original],['RECTIFICATION',$rect],['REPLACEMENT',$replacement]] as [$kind,$id])
+            if($id!==null&&$id!=='')StudentWalletFiscalHandoff::assertUnclaimed($db,$kind,$id);
         $multi=self::installed($db);
         if($multi){
             foreach([['ORIGINAL',$original],['RECTIFICATION',$rect],['REPLACEMENT',$replacement]] as [$kind,$id]){

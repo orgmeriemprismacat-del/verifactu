@@ -215,6 +215,7 @@ final class RefundRegistrationMonetaryLineage
     public static function inspectHistoricalAllocation(PDO $db,array $node):array
     {
         $r=new self($db,['owner_type'=>'HISTORICAL_OBSERVATION','owner_ref'=>'OBSERVATION','origin_payment_uuids'=>[]]);
+        $node=HistoricalCompensationFiscalAttribution::contextual($db,$node);
         $invoice=$node['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'?$r->transferScopes($node)['destination_invoice']:$node['UUID_FACTURA'];
         $r->trace($node,$invoice,(int)$node['ID_INSC_DESTI'],0);
         $r->remaining($node);
@@ -245,6 +246,7 @@ final class RefundRegistrationMonetaryLineage
     public static function inspectExternalHistoricalRoot(PDO $db,array $node):array
     {
         $type=$node['MOVEMENT_TYPE'];$pay=$node['UUID_PAYMENT'];
+        if($type==='COMPENSATION_ALLOCATION')$node=HistoricalCompensationFiscalAttribution::contextual($db,$node);
         if(!in_array($type,['EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION'],true))
             throw SifException::conflict('Foreign historical receipt root has unsupported type');
         $proof=self::inspectHistoricalAllocation($db,$node);
@@ -254,6 +256,10 @@ final class RefundRegistrationMonetaryLineage
             ||!in_array($node,$coverage['lots'],true))
             throw SifException::conflict('Foreign historical receipt is not fully covered');
         $all=RefundRegistrationSql::rows($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID,ID_FACTURA_LINIA,UUID_MOVEMENT LIMIT 501 FOR UPDATE',[$pay]);
+        if($type==='COMPENSATION_ALLOCATION'&&HistoricalCompensationFiscalAttribution::needsProjection($all)){
+            $projection=HistoricalCompensationFiscalAttribution::read($db,$receipt,$all,$coverage['allocations']);
+            $all=$projection['movements'];$proof['compensation_fiscal_bindings']=$projection['bindings'];
+        }
         if(count($all)>500||$all!==$coverage['lots']||count($coverage['allocations'])>500)
             throw SifException::conflict('Foreign historical receipt has unclassified movements');
         $lm=[];$am=[];
@@ -313,6 +319,40 @@ final class RefundRegistrationMonetaryLineage
         $source=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::fiscalSource($db);
         $projected=$q('SELECT * FROM '.$source.' WHERE UUID_PAYMENT=? ORDER BY ID,ID_FACTURA_LINIA,UUID_MOVEMENT LIMIT 501 FOR UPDATE',[$pay]);
         $groups=[];foreach($projected as $part)$groups[$part['UUID_MOVEMENT']][]=$part;
+        // Solve unlinked whole roots jointly against the residual of every
+        // existing allocation. A locally ambiguous choice can be uniquely
+        // forced by other original lots; do not make a FIFO choice.
+        $remaining=$assigned;$missing=[];$options=[];$inferred=[];$candidateLines=[];
+        foreach($raw as $original){
+            $u=$original['UUID_MOVEMENT'];$parts=$groups[$u]??[];
+            if(count($parts)===1&&$original['UUID_FACTURA']===null&&$original['ID_FACTURA_LINIA']===null
+                &&$parts[0]['UUID_FACTURA']===null&&$parts[0]['ID_FACTURA_LINIA']===null){
+                $missing[$u]=RefundRegistrationSourceResolver::cents($original['IMPORT']);
+            }else foreach($parts as $part){
+                $f=$part['UUID_FACTURA'];$n=RefundRegistrationSourceResolver::cents($part['IMPORT']);
+                if(!isset($remaining[$f])||$n<=0||$n>$remaining[$f])
+                    throw SifException::conflict('Original historical cash exceeds assigned fiscal coverage');
+                $remaining[$f]-=$n;
+            }
+        }
+        if($missing!==[]){
+            foreach($raw as $original){
+                $u=$original['UUID_MOVEMENT'];if(!isset($missing[$u]))continue;$options[$u]=[];
+                foreach($remaining as $f=>$cap){
+                    if($cap<$missing[$u])continue;
+                    $lines=$q("SELECT l.ID,l.UUID_FACTURA FROM factura_linia l JOIN factura f ON f.UUID_FACTURA=l.UUID_FACTURA
+                        WHERE l.UUID_FACTURA=? AND l.SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND l.SOURCE_ID=?
+                        AND f.TIPUS_FACTURA='F1' AND f.ESTAT_FACTURA IN ('ISSUED','RECTIFIED')
+                        AND EXISTS (SELECT 1 FROM factura_registres a WHERE a.UUID_FACTURA=f.UUID_FACTURA AND a.TIPUS_REGISTRE='ALTA')
+                        AND EXISTS (SELECT 1 FROM fact_rels rel WHERE rel.UUID_FACTURA=f.UUID_FACTURA
+                            AND rel.SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND rel.SOURCE_ID=l.SOURCE_ID AND rel.RELATION_TYPE='ORIGIN')
+                        ORDER BY l.ID LIMIT 501 FOR UPDATE",[$f,(string)$original['ID_INSC_DESTI']]);
+                    if(count($lines)>1)throw SifException::conflict('Foreign historical cash has ambiguous original invoice lines');
+                    if(count($lines)===1){$options[$u][$f]=(int)$lines[0]['ID'];$candidateLines[$u][$f]=$lines[0];}
+                }
+            }
+            $inferred=HistoricalCompensationFiscalAttribution::uniquePartition($remaining,$missing,$options);
+        }
         $amounts=[];$nodes=[];$bindings=[];$byPhysical=[];$seen=[];
         foreach($raw as $original){
             $u=$original['UUID_MOVEMENT'];$parts=$groups[$u]??[];unset($groups[$u]);
@@ -346,25 +386,10 @@ final class RefundRegistrationMonetaryLineage
                         throw SifException::conflict('Foreign historical root has no immutable fiscal link');
                     $bindings[$u]=$b;
                 }elseif($part['UUID_FACTURA']===null&&$part['ID_FACTURA_LINIA']===null){
-                    // An existing PAYMENT allocation is already a fiscal
-                    // fact. Derive only a unique line backed by the original
-                    // enrollment relation and immutable issued ALTA. No
-                    // heuristic splitting or attribution of unassigned cash.
-                    $matches=[];
-                    foreach($assigned as $f=>$cap){
-                        if($cap<RefundRegistrationSourceResolver::cents($original['IMPORT']))continue;
-                        $lines=$q("SELECT l.ID,l.UUID_FACTURA FROM factura_linia l JOIN factura f ON f.UUID_FACTURA=l.UUID_FACTURA
-                            WHERE l.UUID_FACTURA=? AND l.SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND l.SOURCE_ID=?
-                            AND f.TIPUS_FACTURA='F1' AND f.ESTAT_FACTURA IN ('ISSUED','RECTIFIED')
-                            AND EXISTS (SELECT 1 FROM factura_registres a WHERE a.UUID_FACTURA=f.UUID_FACTURA AND a.TIPUS_REGISTRE='ALTA')
-                            AND EXISTS (SELECT 1 FROM fact_rels rel WHERE rel.UUID_FACTURA=f.UUID_FACTURA
-                                AND rel.SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND rel.SOURCE_ID=l.SOURCE_ID AND rel.RELATION_TYPE='ORIGIN')
-                            ORDER BY l.ID LIMIT 501 FOR UPDATE",[$f,(string)$original['ID_INSC_DESTI']]);
-                        foreach($lines as $l)$matches[]=$l;
-                    }
-                    if(count($matches)!==1)throw SifException::conflict('Foreign unlinked historical cash has no unique existing fiscal attribution');
-                    $parts=[array_replace($part,['UUID_FACTURA'=>$matches[0]['UUID_FACTURA'],'ID_FACTURA_LINIA'=>$matches[0]['ID']])];
-                    $bindings[$u]=['existing_allocation_line'=>$matches[0]];
+                    $match=$inferred[$u]??null;
+                    if(!$match)throw SifException::conflict('Foreign unlinked historical cash has no unique existing fiscal attribution');
+                    $parts=[array_replace($part,$match)];
+                    $bindings[$u]=['existing_allocation_line'=>$candidateLines[$u][$match['UUID_FACTURA']]];
                 }
             }
             foreach($parts as $part){
@@ -465,6 +490,8 @@ final class RefundRegistrationMonetaryLineage
                 $alloc=self::rows($this->db,'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID FOR UPDATE',[$pay]);
                 if($lots===[]||$alloc===[]||count($lots)>500||count($alloc)>500)
                     throw SifException::conflict('Historical compensation coverage unavailable');
+                if(HistoricalCompensationFiscalAttribution::needsProjection($lots))
+                    $lots=HistoricalCompensationFiscalAttribution::read($this->db,$p,$lots,$alloc)['movements'];
                 $lm=[];$am=[];
                 foreach($lots as $m){
                     $f=$m['UUID_FACTURA'];$u=$m['UUID_MOVEMENT'];
@@ -504,6 +531,10 @@ final class RefundRegistrationMonetaryLineage
 
     private function trace(array $node, string $invoice, int $enrollment, int $depth): void
     {
+        // Only historical observation may derive an absent fiscal pointer.
+        // Live UC028 authority must still use persisted exact attribution.
+        if($this->part['owner_type']==='HISTORICAL_OBSERVATION')
+            $node=HistoricalCompensationFiscalAttribution::contextual($this->db,$node);
         $this->assertNode($node, $depth);
         $transfer = $node['MOVEMENT_TYPE'] === 'INTERNAL_TRANSFER' ? $this->transferScopes($node) : null;
         $scope = $transfer === null ? ($node['UUID_FACTURA'] ?? null) : $transfer['destination_invoice'];
@@ -685,6 +716,9 @@ final class RefundRegistrationMonetaryLineage
     {
         $allocations = self::rows($this->db, 'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA, ID FOR UPDATE', [$payment['UUID_PAYMENT']]);
         $lots = self::rows($this->db, 'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE=? ORDER BY ID,ID_FACTURA_LINIA,UUID_MOVEMENT FOR UPDATE', [$payment['UUID_PAYMENT'], $type]);
+        if($type==='COMPENSATION_ALLOCATION'&&$this->part['owner_type']==='HISTORICAL_OBSERVATION'
+            &&HistoricalCompensationFiscalAttribution::needsProjection($lots))
+            $lots=HistoricalCompensationFiscalAttribution::read($this->db,$payment,$lots,$allocations)['movements'];
         $allocationAmounts = []; $lotAmounts = []; $sum = 0;
         foreach ($allocations as $allocation) {
             $kind = $allocation['TIPUS_ASSIGNACIO'] ?? null;
@@ -763,6 +797,8 @@ final class RefundRegistrationMonetaryLineage
         $sum = 0; $seen = [];
         foreach ($edges as $edge) {
             $source = self::one($this->db, 'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE', [$edge['UUID_SOURCE_MOVEMENT']]);
+            if($source!==null&&$this->part['owner_type']==='HISTORICAL_OBSERVATION')
+                $source=HistoricalCompensationFiscalAttribution::contextual($this->db,$source);
             $sourceScope = $source !== null && $source['MOVEMENT_TYPE'] === 'INTERNAL_TRANSFER'
                 ? $this->transferScopes($source, false)['destination_invoice'] : ($source['UUID_FACTURA'] ?? null);
             if ($source === null || isset($seen[$source['UUID_MOVEMENT']])

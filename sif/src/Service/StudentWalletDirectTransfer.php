@@ -75,7 +75,8 @@ final class StudentWalletDirectTransfer
      * per-lot destination invoices, not a browser-declared fiscal decision. */
     public static function approval(array $record,string $request,string $actor,int $origin,int $target,string $now):array
     {
-        self::need(count($record)===13 &&($record['schema']??null)==='FAC044_FREE_SCOPED_APPROVAL_V1'
+        $fiscal=($record['schema']??null)===StudentWalletFiscalHandoff::APPROVAL;
+        self::need(count($record)===($fiscal?14:13) &&($fiscal||($record['schema']??null)==='FAC044_FREE_SCOPED_APPROVAL_V1')
             &&CourseReceiptOwnershipJournal::uuid($request)&&CourseReceiptOwnershipJournal::actor($actor)
             &&($record['request_id']??null)===$request&&($record['actor_id']??null)===$actor
             &&($record['origin']??null)===$origin&&($record['destination']??null)===$target&&$origin!==$target
@@ -93,6 +94,9 @@ final class StudentWalletDirectTransfer
         ksort($record['parts'],SORT_STRING);
         $record['destinations']=ReservedWithdrawalApproval::destinations(['parts'=>$record['parts']],$record['destinations']??null);
         self::need(($record['requires_invoice_scope']??null)===true);
+        if($fiscal){self::need(is_array($record['fiscal_documents']??null));
+            $record['fiscal_documents']=StudentWalletFiscalHandoff::envelope($record['fiscal_documents']);}
+        else self::need(!array_key_exists('fiscal_documents',$record));
         return $record;
     }
 
@@ -331,15 +335,18 @@ final class StudentWalletDirectTransfer
         self::need($amount<=$terms['destination']['price_cents']-$terms['destination']['payment_cents']);
         $parts=self::selectParts(PendingRefundCases::availabilityForLots($source,$held),$amount);
         $scope=self::scope($request,$actor,$origin,$target,$baseline,$source,$held,$parts,$terms);
-        self::assertSourceDocuments($db,$origin,$scope['attributions'],$parts);
+        $rectified=self::assertSourceDocuments($db,$origin,$scope['attributions'],$parts,true);
         $candidates=array_filter($terms['destination_capacity'],static fn(int $n):bool=>$n>0);
-        self::need(array_sum($candidates)>=$amount&&$candidates!==[]);
+        // A missing destination F1 is not a failed search. Send the
+        // read-only request to the native fiscal owner; after R/F1 issuance
+        // the signer must refresh the exact scope with the same request UUID.
+        $fiscal=$rectified||array_sum($candidates)<$amount;
         $invoices=[];
         foreach ($scope['attributions'] as $lot=>$root) {
             self::need(CourseReceiptOwnershipJournal::uuid($root['current_invoice_uuid']??null));
             $invoices[$lot]=$root['current_invoice_uuid'];
         }
-        return ['schema'=>'FAC044_FREE_SCOPED_REQUEST_V1','request_id'=>$request,'actor_id'=>$actor,'origin'=>$origin,'destination'=>$target,
+        return ['schema'=>$fiscal?StudentWalletFiscalHandoff::REQUEST:'FAC044_FREE_SCOPED_REQUEST_V1','request_id'=>$request,'actor_id'=>$actor,'origin'=>$origin,'destination'=>$target,
             'scope_sha256'=>TransitionalCourseChangeEventBinding::digest($scope),'parts'=>$parts,
             'source_invoices_by_lot'=>$invoices,'destination_candidates_cents'=>$candidates,'amount_cents'=>$amount,'executable'=>false];
     }
@@ -358,7 +365,9 @@ final class StudentWalletDirectTransfer
         $payload=(new EnrollmentFundTransferPayloadBuilder())->build($input);
         $plan=TransitionalEnrollmentMultiInvoiceScopePlan::prepare($payload,$a['parts'],$a['destinations'],$source['receipt_attributions_by_lot']);
         PendingRefundScopedTransfer::assertDestinationCoverage($db,$plan);
-        self::assertSourceDocuments($db,$origin,$scope['attributions'],$a['parts']);
+        $isFiscal=($a['schema']??null)===StudentWalletFiscalHandoff::APPROVAL;
+        self::assertSourceDocuments($db,$origin,$scope['attributions'],$a['parts'],$isFiscal);
+        $fiscal=$isFiscal?StudentWalletFiscalHandoff::facts($db,$a,$scope):null;
         $perInvoice=[];
         foreach ($a['parts'] as $lot=>$n) {
             $invoice=$a['destinations'][$lot];
@@ -368,12 +377,12 @@ final class StudentWalletDirectTransfer
             self::need($n<=($terms['destination_capacity'][$invoice]??0));
         return ['plan'=>$plan,'scope'=>$scope,'approval_sha256'=>TransitionalCourseChangeEventBinding::digest($a),
             'preview'=>['cents'=>$cents,'retained_cents'=>$baseline[$origin]['before_cents']-$cents,
-                'target_after_cents'=>$baseline[$target]['before_cents']+$cents,'invoice_count'=>count(array_unique($a['destinations'])),'lot_count'=>count($a['parts'])]];
+                'target_after_cents'=>$baseline[$target]['before_cents']+$cents,'invoice_count'=>count(array_unique($a['destinations'])),'lot_count'=>count($a['parts'])]]+($fiscal===null?[]:['fiscal_facts'=>$fiscal]);
     }
 
-    private static function assertSourceDocuments(PDO $db,int $origin,array $roots,array $parts):void
+    private static function assertSourceDocuments(PDO $db,int $origin,array $roots,array $parts,bool $allowRectified=false):bool
     {
-        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());$sourceTotals=[];
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());$sourceTotals=[];$rectified=false;
         foreach ($parts as $lot=>$amount) {
             $invoice=$roots[$lot]['current_invoice_uuid']??null;
             self::need(CourseReceiptOwnershipJournal::uuid($invoice));
@@ -382,11 +391,17 @@ final class StudentWalletDirectTransfer
         ksort($sourceTotals,SORT_STRING);
         foreach ($sourceTotals as $invoice=>$amount) {
             $doc=self::rows($db,'SELECT ESTAT_FACTURA,SOURCE_CHANNEL FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
-            self::need(count($doc)===1&&$doc[0]['ESTAT_FACTURA']==='ISSUED'&&$doc[0]['SOURCE_CHANNEL']!=='MIGRACIO');
+            self::need(count($doc)===1&&in_array($doc[0]['ESTAT_FACTURA'],$allowRectified?['ISSUED','RECTIFIED']:['ISSUED'],true)
+                &&$doc[0]['SOURCE_CHANNEL']!=='MIGRACIO');
+            $hasCorrection=self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
+                WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$invoice])!==[];
+            self::need($allowRectified||!$hasCorrection);
+            $rectified=$rectified||$doc[0]['ESTAT_FACTURA']==='RECTIFIED'||$hasCorrection;
             $line=$repo->findNetInvoiceLineForInscription($db,$invoice,$origin);
             $diag=TransitionalEnrollmentFundSnapshot::documentLineDiagnostic($line,$origin);
             self::need($diag['document_line_status']==='DIRECT_DOCUMENT_NET'&&$diag['document_line_net_cents']>=$amount);
         }
+        return $rectified;
     }
 
     private static function rows(PDO $db,string $sql,array $args):array
@@ -420,11 +435,18 @@ final class StudentWalletDirectTransfer
         $body=['request_id'=>$request,'actor_id'=>$a['actor_id'],'uuid_operation'=>self::operation($request),
             'approval_sha256'=>$fresh['approval_sha256'],'baseline'=>$fresh['scope']['baseline'],
             'manifest_json'=>json_encode($plan,JSON_THROW_ON_ERROR)];
+        if(($a['schema']??null)===StudentWalletFiscalHandoff::APPROVAL){
+            self::need(is_array($fresh['fiscal_facts']??null)
+                &&StudentWalletFiscalHandoff::facts($db,$a,$fresh['scope'])===$fresh['fiscal_facts']);
+            $body['fiscal_facts']=$fresh['fiscal_facts'];
+        }else self::need(!isset($fresh['fiscal_facts']));
         self::need(strlen($body['manifest_json'])<=524288);
         $event=(new SifAuditEventRepository())->append($db,['resource_type'=>self::RESOURCE,'resource_id'=>$request,
             'correlation_id'=>TransitionalEnrollmentInvoiceScopeJournal::correlation(self::key($request)),
             'action'=>self::ACTION,'result'=>'SUCCESS','before_hash'=>null,
             'after_hash'=>TransitionalCourseChangeEventBinding::digest($body),'changeset'=>$body]+$audit);
+        if(isset($body['fiscal_facts']))
+            StudentWalletFiscalHandoff::record($db,$request,$body['fiscal_facts'],$event,$audit);
         [$moves]=PendingRefundScopedTransfer::writeSealed($db,$plan,self::guard($db),$event,$body['approval_sha256'],$audit);
         return (new TransitionalEnrollmentPaymentProjection())->prepareTransfer($db,$moves,$body['baseline'],$audit);
     }
@@ -441,6 +463,8 @@ final class StudentWalletDirectTransfer
             &&($body['uuid_operation']??null)===self::operation($request)
             &&CourseReceiptOwnershipJournal::sha($body['approval_sha256']??null)
             &&is_string($body['manifest_json']??null)&&strlen($body['manifest_json'])<=524288);
+        if(isset($body['fiscal_facts']))
+            StudentWalletFiscalHandoff::verify($db,$request,$body['fiscal_facts'],$row['UUID_EVENT']);
         $plan=json_decode($body['manifest_json'],true,32,JSON_THROW_ON_ERROR);
         self::need(is_array($plan)&&json_encode($plan,JSON_THROW_ON_ERROR)===$body['manifest_json']);
         $contracts=TransitionalEnrollmentMultiInvoiceScopePlan::contracts($plan);

@@ -107,7 +107,7 @@ final class IntranetEnrollmentWalletReader
         $out=['ok'=>true,'id'=>$id,'request_id'=>$result['request_id'],'status'=>$result['status']];
         if ($result['status']==='UNSIGNED_REQUEST') {
             $draft=$result['draft']??null;
-            if ($action!=='wallet_transfer_draft'||!is_array($draft)||($draft['schema']??null)!=='FAC044_FREE_SCOPED_REQUEST_V1'
+            if ($action!=='wallet_transfer_draft'||!is_array($draft)||!in_array($draft['schema']??null,['FAC044_FREE_SCOPED_REQUEST_V1','FAC044_FREE_FISCAL_REQUEST_V2'],true)
                 ||($draft['executable']??null)!==false||($draft['request_id']??null)!==$input['request_id']
                 ||($draft['actor_id']??null)!==$actor||($draft['amount_cents']??null)!==$input['amount_cents']
                 ||($draft['origin']??null)!==($input['direction']==='OUT'?$id:$counterpart)
@@ -119,7 +119,7 @@ final class IntranetEnrollmentWalletReader
                 'source_invoices_by_lot','destination_candidates_cents','amount_cents','executable']));
             $uuid=static fn($v)=>is_string($v)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$v);
             foreach (['parts','source_invoices_by_lot','destination_candidates_cents'] as $key) {
-                if (!is_array($safe[$key]??null)||$safe[$key]===[]||count($safe[$key])>100)
+                if (!is_array($safe[$key]??null)||($safe[$key]===[]&&($key!=='destination_candidates_cents'||$safe['schema']!=='FAC044_FREE_FISCAL_REQUEST_V2'))||count($safe[$key])>100)
                     throw new RuntimeException('Proposta no acreditada.',409);
                 foreach ($safe[$key] as $k=>$v)
                     if (!$uuid($k)||($key==='source_invoices_by_lot'?!$uuid($v):(!is_int($v)||$v<=0||$v>999999999999)))
