@@ -59,11 +59,14 @@ final class FiscalCorrectionCaseSource implements FiscalCorrectionCaseSourceInte
                     // Existing human legal classification, never an automatic
                     // price/sign/cancellation to R-type heuristic.
                     $invoiceType = $details['invoice_type'] ?? '';
-                    $correction['reason'] = 'DOCUMENTED_MANUAL_RECTIFICATION';
+                    $correction['reason'] = isset($correction['specialist_line_scope'])
+                        ? 'SPECIALIST_LINE_CORRECTION' : 'DOCUMENTED_MANUAL_RECTIFICATION';
                 }
-                $correction['reference'] = 'UC074:' . $caseUuid;
-                $approval = ['reason_code' => $cause === 'RECIPIENT_CORRECTION'
-                    ? $cause : 'DOCUMENTED_MANUAL_RECTIFICATION',
+                // A native specialist scope has a deterministic chain
+                // reference, not a generic case reference. The case itself
+                // still binds request, actor, source fingerprint and payload.
+                $correction['reference'] = self::rectificationReference($caseUuid,$request['uuid_factura'],$correction);
+                $approval = ['reason_code' => $correction['reason'],
                     'invoice_type' => $invoiceType,
                     'rectification_mode' => $correction['mode'] ?? ''];
                 $candidate = $this->classifier()->proposeRectification(
@@ -185,6 +188,16 @@ final class FiscalCorrectionCaseSource implements FiscalCorrectionCaseSourceInte
             if ($e->getCode() !== 409) { throw $e; }
             return $base; // durable manual review, never substitute a fiscal route
         }
+    }
+
+    public static function rectificationReference(string $caseUuid,string $original,array $correction):string
+    {
+        if(!isset($correction['specialist_line_scope']))return 'UC074:'.$caseUuid;
+        $scope=$correction['specialist_line_scope'];
+        if(!is_array($scope)||($scope['schema']??null)!=='SPECIALIST_LINE_CHAIN_V1'
+            ||($scope['original']??null)!==$original||($correction['reason']??null)!=='SPECIALIST_LINE_CORRECTION')
+            throw SifException::validation('UC-074 specialist chain scope does not bind source invoice');
+        return 'SPECIALIST-CHAIN:'.(new PayloadIdempotencyValidator())->calculateHash($scope);
     }
 
     public function verify(array $actor, array $case): void

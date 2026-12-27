@@ -318,9 +318,13 @@ final class ManualHistoricalReceiptFamily
         $collection=Money::request($collection);$locked=$lockedIds!==null;$suffix=$locked?' FOR UPDATE':'';
         if($collection['mode']!=='EXISTING'||$db->inTransaction()!==$locked)
             throw SifException::conflict('Historical family requires original receipt observation');
+        $reference=$collection['reference'];
+        $compSelected=$scopeReconciliation&&!$ackOnly&&Links::uuid($reference)
+            &&ManualHistoricalFiscalEvidence::rows($db,"SELECT UUID_PAYMENT FROM payment_transaction WHERE UUID_PAYMENT=? AND TIPUS_MOVIMENT='COMPENSATION'".$suffix,[$reference],1)!==[];
         $reader=new ManualLinkedSettlementReader();
-        $obs=$locked?($lockedIds===[$anchor]?$reader->readLockedCourse($web,$db,$anchor,$collection):
-            $reader->readLockedShared($web,$db,$anchor,$collection,$lockedIds)):$reader->read($web,$db,$anchor,$collection,true);
+        $readerCollection=$compSelected?['mode'=>'NONE']:$collection;
+        $obs=$locked?($lockedIds===[$anchor]?$reader->readLockedCourse($web,$db,$anchor,$readerCollection):
+            $reader->readLockedShared($web,$db,$anchor,$readerCollection,$lockedIds)):$reader->read($web,$db,$anchor,$readerCollection,true);
         $scope=$obs['scope'];$ids=$scope['member_ids'];$idpag=$scope['idpag'];
         $r=$obs['plan']['receipt']??null;
         if($ackOnly){
@@ -332,8 +336,8 @@ final class ManualHistoricalReceiptFamily
             &&($obs['plan']['action']??null)==='ALREADY_INVOICED'&&($r['unreconciled']??null)==='0.00'){
             // Scope-only recovery: the owner must still prove an existing
             // closed graph and exact original allocation below.
-        }elseif(!is_array($r)||!in_array($r['attribution_state'],['LOT_ASSIGNMENT_REVIEW','UNLINKED_ORIGINAL_LOTS'],true)
-            ||!in_array($obs['plan']['action'],['EXISTING_UNALLOCATED_REVIEW','EXISTING_PARTIAL_REVIEW'],true))
+        }elseif(!$compSelected&&(!is_array($r)||!in_array($r['attribution_state'],['LOT_ASSIGNMENT_REVIEW','UNLINKED_ORIGINAL_LOTS'],true)
+            ||!in_array($obs['plan']['action'],['EXISTING_UNALLOCATED_REVIEW','EXISTING_PARTIAL_REVIEW'],true)))
             throw SifException::conflict('No missing original fiscal assignment');
         $q=static fn(PDO $d,string $sql,array $args,int $limit=500)=>ManualHistoricalFiscalEvidence::rows($d,$sql,$args,$limit);
         $repo=new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator());
@@ -354,6 +358,12 @@ final class ManualHistoricalReceiptFamily
             // prove each signed terminal below before returning a plan.
             $criteria.=' OR (IDPAG IS NULL AND EXISTS (SELECT 1 FROM enrollment_fund_movement m WHERE m.UUID_PAYMENT=payment_transaction.UUID_PAYMENT AND m.ID_INSC_DESTI=?))';
             $args[]=$anchor;
+        }
+        if($compSelected&&$scope['kind']!=='CURS'){
+            // Exact UUID only; complete receipt/member checks below still
+            // reject an application that extends outside this purchase.
+            $criteria.=" OR (IDPAG IS NULL AND UUID_PAYMENT=? AND TIPUS_MOVIMENT='COMPENSATION')";
+            $args[]=$uuid;
         }
         foreach($q($db,'SELECT * FROM payment_transaction WHERE ('.$criteria.') ORDER BY DATA_MOVIMENT,UUID_PAYMENT LIMIT 501'.$suffix,$args) as $p){
 
@@ -377,7 +387,7 @@ final class ManualHistoricalReceiptFamily
             $payments[$key]=$p;
             if($p['IDPAG']===null)$contextual[$key]=$p['DS_ORDER'];
         }
-        if(isset($contextual[$uuid])||!isset($payments[$uuid])||$payments[$uuid]['IMPORT']!==$r['total']||$payments[$uuid]['METODE']!==$r['method'])
+        if(!$compSelected&&(isset($contextual[$uuid])||!isset($payments[$uuid])||$payments[$uuid]['IMPORT']!==$r['total']||$payments[$uuid]['METODE']!==$r['method']))
             throw SifException::conflict('Historical receipt not owned by purchase');
         $marks=implode(',',array_fill(0,count($ids),'?'));
         if($locked)$q($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT IN
@@ -403,7 +413,7 @@ final class ManualHistoricalReceiptFamily
                 throw SifException::conflict('Compensation receipt outside historical family');
             $compPayments[$p]=$receipt;
         }
-        if(array_diff_key($observedComp,$compPayments)!==[])
+        if(($compSelected&&!isset($compPayments[$uuid]))||array_diff_key($observedComp,$compPayments)!==[])
             throw SifException::conflict('Unproven original compensation receipt');
         foreach($observedReturns as $key=>$p)if(($returnPayments[$key]['payment']??null)!==$p)
             throw SifException::conflict('Historical refund not proven by completed original exit');
@@ -632,11 +642,11 @@ final class ManualHistoricalReceiptFamily
             ||array_sum($family['allocated'][$uuid]??[])!==Money::cents($payments[$uuid]['IMPORT'])))
             throw SifException::conflict('Original TPV already has a terminal or incomplete fiscal coverage');
         foreach($payments as $p=>$unused){
-            if($ackOnly||$p===$uuid)break;
+            if($compSelected||$ackOnly||$p===$uuid)break;
             if(!empty($family['unlinked'][$p]))throw SifException::conflict('Reconcile earlier original receipt first');
         }
         $targetLots=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']===$uuid));
-        return ['observation'=>$obs,'scope'=>$scope,'payment'=>$payments[$uuid],'payments'=>$payments,'lots'=>$targetLots,
+        return ['observation'=>$obs,'scope'=>$scope,'payment'=>$compSelected?$compPayments[$uuid]:$payments[$uuid],'payments'=>$payments,'lots'=>$targetLots,
             'all_lots'=>$lots,'family'=>$family,'allocations'=>$allocations,'lines'=>$lines,'invoices'=>$invoices,
             'web_rows'=>$webRows,'rectification_context'=>$rectified,'consumption_graph'=>$consumption,'intents'=>$intents,'retirements'=>$retirements,'tpv_handoff'=>$handoff];
     }

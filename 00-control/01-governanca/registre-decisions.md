@@ -5420,6 +5420,11 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 **ACORDADA per Meriem:** completar reassignacions fiscals multireceptor, USOC, REGAL i consums històrics sense flags. [Decisió](./DEC-INTRA-FAC044-MULTIRECEPTOR-USOC-REGAL-CONSUMS-2026-12-27-01.md). Partició per titular i lot en l'aprovació V2/V3, quota estudiant USOC nativa existent, verificació fiscal del dret REGAL i atribució additiva immutable de consums històrics exactes. Migració DEV no aplicada; proves locals PASS, MySQL8/HTTP/hosting NV, NO GO i pendents explícits.
 
 
+### DEC-INTRA-FAC044-RECT-MULTIALUMNE-USOC-COMPENSACIONS-2026-12-27-01
+
+**ACORDADA per Meriem:** completar rectificatives multialumne, correccions fiscals USOC d'alumne i entitat i persistència de compensacions històriques en mode transitori, cap flag activat. [Decisió](./DEC-INTRA-FAC044-RECT-MULTIALUMNE-USOC-COMPENSACIONS-2026-12-27-01.md). Abast: reducció especialista per línia original acreditada; verificació del cas natiu USOC i ACKs diferenciats; vinculació additiva immutables de compensacions ja aplicades. No es creen cobraments ni es reobren crèdits. MySQL8/HTTP/hosting NV; migració DEV no aplicada.
+
+
 ### 27/12/2026 · DEC-INTRA-MANUAL-ACL-DEV-2026-12-27-01
 
 Meriem sol·licita corregir la duplicació de llistes de rols i comptes dedicats a Factura manual, perquè la BD d’Intranet ja controla visualització i edició. Candidata DEV: revalidació PAY de l’ACL exacta després de HMAC, connexió centralitzada amb pausa fiscal, cerca de lectura, recuperacions i previsualització canònica. Servei independent pendent només si realment prestat; UC004 per matrícula. TPV independent sense evidència no habilitat. Es preserven els gates i propietaris fiscals; no es canvia cap flag ni s’executen efectes. [Decisió, alternatives i evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-factura-manual-acl-cerca-preview-dev.md). Codi candidat, QA DEV NV; no GO.

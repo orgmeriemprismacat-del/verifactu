@@ -187,7 +187,6 @@ final class StudentWalletFiscalProducer
         $executor=new FiscalCorrectionCaseExecutor($db,$cfg);$repo=new FiscalCorrectionCaseRepository($db);
         foreach($p['corrections'] as $o=>$c){
             $doc=TransitionalCourseChangeFiscalHandoff::document($db,$o);
-            StudentWalletFiscalHandoff::memberDocument($db,$o,$a['origin'],$scope['baseline'][$a['origin']]);
             TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,'',null,true,$a['request_id']);
             InvoicePaymentReservationGuard::assertAvailable($db,$o);
             $case=$repo->load($c['case_uuid']);$proposal=$case['proposal']??[];
@@ -198,6 +197,8 @@ final class StudentWalletFiscalProducer
                 &&($proposal['target_uc']??null)==='UC-005'&&($proposal['plan']['correction']['mode']??null)==='DIFERENCIES'
                 &&DecimalAmount::cents($proposal['plan']['invoice_payload']['totals']['total']??null)===-$part['originals'][$o]
                 &&self::holder($proposal['plan']['invoice_payload']['billing']['nif']??null)===self::holder($doc['BILLING_NIF_CIF']));
+            $proof=$proposal['plan']['invoice_payload']['specialist_line_correction']??null;
+            StudentWalletFiscalHandoff::sourceDocument($db,$o,$a,$scope,$part['originals'][$o],$proof);
             foreach(['payment','payments','payment_allocations','refund','refund_amount','credit','credit_amount'] as $field)
                 self::need(!array_key_exists($field,$proposal['plan']['invoice_payload']));
             foreach($scope['attributions'] as $lot=>$r)if($r['current_invoice_uuid']===$o)

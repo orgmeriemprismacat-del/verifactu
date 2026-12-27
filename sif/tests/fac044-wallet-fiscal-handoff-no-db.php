@@ -58,3 +58,25 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
     $db->beginTransaction();Fiscal::verify($db,$request,$p,$d);ck(true);$db->rollBack();
 }
 echo "FAC044 fiscal handoff: $n assertions PASS\n";
+
+$lines=[['member'=>42,'line_id'=>101,'cents'=>5000],['member'=>44,'line_id'=>102,'cents'=>6000]];
+$proof=['schema'=>'SPECIALIST_LINE_CHAIN_V1','original'=>$o1,'history'=>str_repeat('a',64),'mode'=>'DIFERENCIES',
+    'before'=>['50.00','60.00'],'after'=>['30.00','60.00'],'scope'=>[['line_index'=>1,'final_amount'=>'30.00']]];
+$family=[42=>'2027:01:TEST',44=>'2027:02:TEST'];
+Fiscal::assertSharedReduction($o1,42,$family,$lines,$proof,[101=>2000],2000);ck(true);
+reject(fn()=>Fiscal::assertSharedReduction($o1,42,$family,$lines,array_replace($proof,['after'=>['40.00','50.00']]),[101=>2000],2000));
+reject(fn()=>Fiscal::assertSharedReduction($o1,42,$family,$lines,$proof,[102=>2000],2000));
+reject(fn()=>Fiscal::assertSharedReduction($o1,42,$family,$lines,array_replace($proof,['before'=>['49.00','61.00']]),[101=>2000],2000));
+reject(fn()=>Fiscal::assertSharedReduction($o1,42,$family,$lines,array_replace($proof,['scope'=>[['line_index'=>2,'final_amount'=>'30.00']]]),[101=>2000],2000));
+echo "FAC044 shared native line correction: $n assertions PASS (cumulative)\n";
+
+use Prisma\Sif\Service\FiscalCorrectionCaseSource as CaseSource;
+use Prisma\Sif\Service\PayloadIdempotencyValidator;
+use Prisma\Sif\Exception\SifException;
+$native=['schema'=>'SPECIALIST_LINE_CHAIN_V1','original'=>$o1,'history'=>str_repeat('a',64),'scope'=>$proof['scope'],'mode'=>'DIFERENCIES','type'=>'R1'];
+$correction=['reason'=>'SPECIALIST_LINE_CORRECTION','specialist_line_scope'=>$native];
+ck(CaseSource::rectificationReference($request,$o1,$correction)==='SPECIALIST-CHAIN:'.(new PayloadIdempotencyValidator())->calculateHash($native));
+ck(CaseSource::rectificationReference($request,$o1,['reason'=>'DOCUMENTED_MANUAL_RECTIFICATION'])==='UC074:'.$request);
+try{CaseSource::rectificationReference($request,$o2,$correction);throw new RuntimeException('Swapped native scope accepted');}
+catch(SifException $ex){ck(true);}
+echo "FAC044 shared native correction and UC074 case reference: $n assertions PASS (cumulative)\n";
