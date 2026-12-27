@@ -75,3 +75,10 @@
 .cc9 .cc-state:empty {display:none}
 .cc9 .cc-subsection {border-top:1px solid #d5e4ef;padding:4px 0;margin-top:8px}
 .cc9 .cc-cash {background:#fff;border:1px solid #d5e4ef;border-radius:6px;padding:2px 10px;margin-top:8px}
+.cc9 .cc-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.cc9 .cc-actions .btn {margin:0}
+.cc9 .btn-primary {background:#486aa9;border-color:#486aa9;color:#fff}
+.cc9 .btn-outline-primary {background:#f0f8ff;color:#486aa9;border-color:#486aa9}
+.cc9 .btn:enabled:hover {background:#365387;color:white}
+.cc9 .cc-select label,.cc9 .cc-select select {min-width:0;width:100%}
+.cc9 .cc-status {color:#364e72;font-weight:600}
