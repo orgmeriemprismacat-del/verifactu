@@ -48,12 +48,16 @@ final class RedsysCustodyEnrollmentPriorScope
             AND (ID_INSC_ORIGEN=? OR ID_INSC_DESTI=?) LIMIT 1 FOR UPDATE",[$s['id'],$s['id']])!==[];
     }
 
-    public static function assertBalances(array $totals,array $paid,string $target,int $contract,int $baseline,int $receipt,?int $fiscalBalance=null):void
+    public static function assertBalances(array $totals,array $paid,string $target,int $contract,int $baseline,int $receipt,?int $fiscalBalance=null,int $verifiedIngress=0):void
     {
         self::need($contract>0&&$baseline>0&&$receipt>0&&$receipt<=$contract-$baseline
             &&isset($totals[$target])&&array_diff_key($totals,$paid)===[]&&array_diff_key($paid,$totals)===[]);
         $fiscalBalance??=$baseline;
-        self::need($fiscalBalance>=$baseline&&$fiscalBalance<=$contract);
+        // Native incoming transfers may raise WEB availability without
+        // allocating a payment to this invoice. The two independent caps
+        // below remain mandatory; no foreign funds are assigned here.
+        self::need($verifiedIngress>=0&&$fiscalBalance>=0&&$fiscalBalance<=$contract
+            &&max(0,$baseline-$fiscalBalance)<=$verifiedIngress);
         $sum=0;$settled=0;
         foreach($totals as $id=>$n){
             $p=$paid[$id];
@@ -140,7 +144,7 @@ final class RedsysCustodyEnrollmentPriorScope
         if($graph!==null){
             self::need(($hasTransfer||$hasReturn||$hasCredit||$hasCompensation)&&array_keys($graph['roots'])===array_keys($roots));
             ManualHistoricalConsumptionGraph::originalPaid($graph,[$id=>DecimalAmount::format($baseline)]);
-            $refunds=ManualHistoricalConsumptionGraph::refundPayments($graph,$idpag);
+            $refunds=ManualHistoricalConsumptionGraph::refundPayments($graph,$idpag,[$id],$ids);
             foreach($refunds as $p=>$e){
                 self::need(!isset($groups[$p])&&$p!==$payment);
                 foreach($e['allocations'] as $a){
@@ -152,7 +156,8 @@ final class RedsysCustodyEnrollmentPriorScope
             if($refunds!==[]||$hasCredit||$hasCompensation||array_sum($paid)!==$baseline)$schema=self::EXTERNAL_SCHEMA;
         }else self::need(!$hasTransfer&&!$hasReturn&&!$hasCredit);
         self::assertBalances($totals,$paid,$target,$s['contract_cents'],$baseline,$s['amount_cents'],
-            $schema===self::EXTERNAL_SCHEMA?array_sum($paid):null);
+            $schema===self::EXTERNAL_SCHEMA?array_sum($paid):null,
+            $graph===null?0:ManualHistoricalConsumptionGraph::externalIngressCents($graph,[$id=>DecimalAmount::format($baseline)]));
         $paymentProof=[];$assigned=[];
         foreach($refunds as $p=>$e){
             // refundPayments() has verified the full receipt, its allocations

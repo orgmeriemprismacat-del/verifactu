@@ -10,7 +10,6 @@ use Prisma\Sif\Exception\SifException;
 /** Proves a bounded monetary DAG; traversal never spends its ancestors again. */
 final class RefundRegistrationMonetaryLineage
 {
-    private array $historicalRedemptions = [];
     private array $nodes = [];
     private array $payments = [];
     private array $credits = [];
@@ -23,6 +22,8 @@ final class RefundRegistrationMonetaryLineage
     private array $cancellationBindings = [];
     private array $legacyCreditOwners = [];
     private bool $ownershipConflict = false;
+    private array $historicalRedemptions = [];
+    private array $historicalCashCases = [];
 
     public function __construct(private PDO $db, private array $part, private ?string $ignoreRefundPayment = null)
     {
@@ -36,9 +37,11 @@ final class RefundRegistrationMonetaryLineage
         $row = self::one($db, 'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE', [$movementUuid]);
         if ($row === null || $row['MOVEMENT_TYPE'] !== 'REFUND_EXIT'
             || !str_starts_with((string) ($row['IDEMPOTENCY_KEY'] ?? ''), 'UC028|REFUND_EXIT|')) return false;
-        return self::completedRefundCase($db,$row['CORRELATION_ID'] ?? null,$row['UUID_PAYMENT'])!==null;
+        return self::completedRefundCase($db,$row['CORRELATION_ID']??null,$row['UUID_PAYMENT'])!==null;
     }
 
+    /** Reuse the native committed owner for both direct and credit-funded
+     * historical returns. A journal hash alone is not economic approval. */
     private static function completedRefundCase(PDO $db,mixed $id,string $payment):?array
     {
         if (!is_string($id) || !preg_match('/^[a-f0-9]{64}$/D', $id)) throw SifException::conflict('UC028 refund approval identity is malformed');
@@ -56,12 +59,49 @@ final class RefundRegistrationMonetaryLineage
             || $id !== hash('sha256', json_encode(['UC028', $evidence['environment'], $evidence['method'], $evidence['bank'], $evidence['external_refund_id']], JSON_THROW_ON_ERROR))) {
             throw SifException::conflict('UC028 completed refund approval does not match its immutable evidence');
         }
-        // This read-only boundary verifies receipt claims, the complete invoice/source plan,
-        // provenance and committed producer bindings. It never invokes a shared writer.
-        // The locked consumer above belongs to that payment, so the complete plan includes it.
-        $check=(new RefundRegistrationWorkflow($db, []))->verifyCompletedResult($case);
-        if($check['credit_review_required']??false)throw SifException::conflict('Completed refund credit needs reconciliation');
+        // Verify the exact immutable plan, ledger, receipt claims, owner
+        // bindings and reservation; never invoke a financial writer.
+        $result=(new RefundRegistrationWorkflow($db, []))->verifyCompletedResult($case);
+        if($result['credit_review_required']??false)
+            throw SifException::conflict('Historical UC028 credit state requires reconciliation');
         return $case;
+    }
+
+    /** Each cash debit must identify its complete committed UC028 receipt,
+     * including the original owner/part. No balance is consumed here. */
+    private function historicalCashRedemptions(array $entry):array
+    {
+        $result=[];$seen=[];$credit=$entry['credit'];$uuid=$credit['UUID_CREDIT'];
+        if(count($entry['refunds'])>64)throw SifException::conflict('Too many historical credit cash redemptions');
+        foreach($entry['refunds'] as $row){
+            // creditBacking() already verified the schema, digest and debit.
+            $record=json_decode($row['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR)['consumption'];
+            $pay=$record['uuid_payment'];$id=$record['case_id'];
+            if(isset($seen[$pay])||$record['uuid_credit']!==$uuid||$record['uuid_factura']!==$credit['UUID_FACTURA_ORIGEN'])
+                throw SifException::conflict('Ambiguous historical credit cash redemption');
+            if(!isset($this->historicalCashCases[$id])){
+                if(count($this->historicalCashCases)>=64)throw SifException::conflict('Historical cash redemption graph is too large');
+                $this->historicalCashCases[$id]=self::completedRefundCase($this->db,$id,$pay);
+            }
+            $case=$this->historicalCashCases[$id];
+            if($case===null||($case['result']['uuid_payment']??null)!==$pay)throw SifException::conflict('Historical credit cash redemption lacks completed native approval');
+            $part=null;
+            foreach((new RefundRegistrationSourceResolver())->plan($case['evidence'])['parts'] as $p)
+                if($p['uuid_credit']===$uuid)$part=$p;
+            if(!$part)throw SifException::conflict('Historical credit cash redemption absent from approved plan');
+            foreach(['uuid_credit','uuid_factura','source_enrollment_id','amount','owner_type','owner_ref'] as $field)
+                if(($record[$field]??null)!==$part[$field])
+                    throw SifException::conflict('Historical cash debit differs from approved plan');
+            $payment=$this->payment($pay);
+            $moves=RefundRegistrationSql::rows($this->db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT LIMIT 65 FOR UPDATE',[$pay]);
+            $alloc=self::rows($this->db,'SELECT UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID LIMIT 65 FOR UPDATE',[$pay]);
+            if(count($moves)>64||$alloc===[]||count($alloc)>64)
+                throw SifException::conflict('Historical cash redemption receipt has ambiguous scope');
+            $result[$pay]=['record'=>$record,'payment'=>$payment,'allocations'=>$alloc,'receipt_movements'=>$moves,
+                'evidence_hash'=>$case['evidence_hash']];
+            $seen[$pay]=true;
+        }
+        ksort($result);return $result;
     }
 
     public function availableSources(?array $reservedCaps = null): array
@@ -159,6 +199,66 @@ final class RefundRegistrationMonetaryLineage
         return $r->snapshot()+['historical_applications'=>$applications,'historical_redemptions'=>$r->historicalRedemptions];
     }
 
+    /** Reuse the committed UC071/cancellation producer for a legacy
+     * transfer whose row has no fiscal columns. The returned scope is
+     * contextual, never written back to the original movement. */
+    public static function inspectHistoricalTransferBinding(PDO $db,array $node):array
+    {
+        if(($node['MOVEMENT_TYPE']??null)!=='INTERNAL_TRANSFER'||$node['SOURCE_UUID_FACTURA']!==null
+            ||$node['DESTINATION_UUID_FACTURA']!==null)
+            throw SifException::conflict('No legacy historical transfer binding required');
+        $proof=self::inspectHistoricalAllocation($db,$node);
+        $key='transfer:'.$node['UUID_MOVEMENT'];
+        $binding=$proof['course_change_bindings'][$key]??$proof['cancellation_bindings'][$key]??null;
+        if(!is_array($binding)||!preg_match('/^[a-f0-9]{64}$/D',(string)($binding['binding_hash']??'')))
+            throw SifException::conflict('Foreign historical transfer lacks an authoritative producer');
+        return $binding;
+    }
+
+    /** Independently prove the entire foreign receipt, not just the portion
+     * entering this enrollment. It remains contextual evidence, never a
+     * candidate for fiscal assignment to the current purchase. */
+    public static function inspectExternalHistoricalRoot(PDO $db,array $node):array
+    {
+        $type=$node['MOVEMENT_TYPE'];$pay=$node['UUID_PAYMENT'];
+        if(!in_array($type,['EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION'],true))
+            throw SifException::conflict('Foreign historical receipt root has unsupported type');
+        $proof=self::inspectHistoricalAllocation($db,$node);
+        $receipt=$proof['payments'][$pay]??null;
+        $coverage=$proof['provenance']['payment:'.$pay]??null;
+        if(!$receipt||!$coverage||!preg_match('/^[a-f0-9]{64}$/D',(string)($receipt['PAYLOAD_HASH']??''))
+            ||!in_array($node,$coverage['lots'],true))
+            throw SifException::conflict('Foreign historical receipt is not fully covered');
+        $all=RefundRegistrationSql::rows($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID,ID_FACTURA_LINIA,UUID_MOVEMENT LIMIT 501 FOR UPDATE',[$pay]);
+        if(count($all)>500||$all!==$coverage['lots']||count($coverage['allocations'])>500)
+            throw SifException::conflict('Foreign historical receipt has unclassified movements');
+        $lm=[];$am=[];
+        foreach($all as $m){
+            $f=$m['UUID_FACTURA'];$amount=RefundRegistrationSourceResolver::cents($m['IMPORT']);
+            $line=self::one($db,'SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE ID=? FOR UPDATE',[$m['ID_FACTURA_LINIA']]);
+            $invoice=self::one($db,'SELECT TIPUS_FACTURA,ESTAT_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$f]);
+            if($amount<=0||$m['MOVEMENT_TYPE']!==$type||$m['ID_INSC_ORIGEN']!==null||(int)$m['ID_INSC_DESTI']<1
+                ||$m['SOURCE_UUID_FACTURA']!==null||$m['DESTINATION_UUID_FACTURA']!==null||$m['REVERSES_UUID_MOVEMENT']!==null
+                ||($type==='EXTERNAL_ALLOCATION'&&$m['UUID_CREDIT']!==null)
+                ||!$line||$line['UUID_FACTURA']!==$f||!in_array($line['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)
+                ||(string)$line['SOURCE_ID']!==(string)$m['ID_INSC_DESTI']
+                ||!$invoice||$invoice['TIPUS_FACTURA']!=='F1'||!in_array($invoice['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)
+                ||self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$m['UUID_MOVEMENT']])!==[]
+                ||self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$m['UUID_MOVEMENT']])!==[])
+                throw SifException::conflict('Foreign historical receipt lot lacks native fiscal scope');
+            $lm[$f]=($lm[$f]??0)+$amount;
+        }
+        foreach($coverage['allocations'] as $a){
+            $n=RefundRegistrationSourceResolver::cents($a['IMPORT_ASSIGNAT']);
+            if($n<=0)throw SifException::conflict('Foreign historical receipt has invalid allocation');
+            $f=$a['UUID_FACTURA'];$am[$f]=($am[$f]??0)+$n;
+        }
+        ksort($lm);ksort($am);
+        if($lm!==$am||array_sum($lm)!==RefundRegistrationSourceResolver::cents($receipt['IMPORT']))
+            throw SifException::conflict('Foreign historical receipt is not completely assigned');
+        return $proof;
+    }
+
     /** Validate every credit on the backward chain, not just its aggregate
      * balance. Existing compensation receipts must conserve their full
      * allocation and exact native lots. Never authorize a new credit spend. */
@@ -167,27 +267,9 @@ final class RefundRegistrationMonetaryLineage
         $result=[];
         foreach($this->credits as $uuid=>$entry){
             $c=$entry['credit'];$backing=$entry['backing'];$seen=[];$apps=[];$applied=0;$latest=0;
-            $redemptions=[];
-            if(count($entry['refunds'])>64)throw SifException::conflict('Historical credit cash redemption scope exceeds bound');
-            foreach($entry['refunds'] as $row){
-                $record=json_decode($row['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR)['consumption'];
-                $pay=$record['uuid_payment'];$caseId=$record['case_id'];
-                $case=self::completedRefundCase($this->db,$caseId,$pay);
-                if(!$case||isset($redemptions[$pay]))throw SifException::conflict('Historical credit cash redemption lacks unique completed approval');
-                $matches=[];
-                foreach((new RefundRegistrationSourceResolver())->plan($case['evidence'])['parts'] as $part)
-                    if($part['uuid_credit']===$uuid)$matches[]=$part;
-                if(count($matches)!==1)throw SifException::conflict('Historical credit redemption is outside approved sources');
-                foreach(['uuid_credit','uuid_factura','source_enrollment_id','amount','owner_type','owner_ref'] as $field)
-                    if(($matches[0][$field]??null)!==($record[$field]??null))throw SifException::conflict('Historical credit redemption scope differs');
-                $p=$this->payment($pay);
-                $lots=self::rows($this->db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT LIMIT 501 FOR UPDATE',[$pay]);
-                $alloc=self::rows($this->db,'SELECT UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID LIMIT 501 FOR UPDATE',[$pay]);
-                if(count($lots)>64||$alloc===[]||count($alloc)>64)throw SifException::conflict('Historical credit return receipt scope exceeds bound');
-                $redemptions[$pay]=['record'=>$record,'payment'=>$p,'allocations'=>$alloc,'receipt_movements'=>$lots];
-                $applied+=RefundRegistrationSourceResolver::cents($record['amount']);
-            }
-            ksort($redemptions);$this->historicalRedemptions[$uuid]=$redemptions;
+            $cash=$this->historicalCashRedemptions($entry);$redeemed=0;
+            foreach($cash as $debit)$redeemed+=RefundRegistrationSourceResolver::cents($debit['record']['amount']);
+            $this->historicalRedemptions[$uuid]=$cash;
             foreach($backing as $m){$seen[$m['UUID_MOVEMENT']]=true;$latest=max($latest,(int)$m['ID']);}
             foreach($entry['applications'] as $p){
                 $pay=$p['UUID_PAYMENT'];$gross=RefundRegistrationSourceResolver::cents($p['IMPORT']);
@@ -229,10 +311,10 @@ final class RefundRegistrationMonetaryLineage
             $ids=array_keys($seen);sort($ids,SORT_STRING);
             if($ids!==array_column($all,'UUID_MOVEMENT'))throw SifException::conflict('Historical credit has unclassified movements');
             ManualHistoricalCreditExit::assertBalance(RefundRegistrationSourceResolver::cents($c['IMPORT_ORIGINAL']),
-                RefundRegistrationSourceResolver::cents($c['IMPORT_DISPONIBLE']),$applied,$c['ESTAT']);
+                RefundRegistrationSourceResolver::cents($c['IMPORT_DISPONIBLE']),$applied,$c['ESTAT'],$redeemed);
             ksort($apps);$result[$uuid]=$apps;
         }
-        ksort($result);return $result;
+        ksort($this->historicalRedemptions);ksort($result);return $result;
     }
 
     private function trace(array $node, string $invoice, int $enrollment, int $depth): void
@@ -593,5 +675,4 @@ final class RefundRegistrationMonetaryLineage
     }
 
 }
-
 

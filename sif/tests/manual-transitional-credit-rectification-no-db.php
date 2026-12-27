@@ -9,10 +9,10 @@ use Prisma\Sif\Service\SpecialistRecipientRectificationLines as Specialist;
 // A credit creation already debited the WEB balance. A later redemption
 // is a receipt context, not a second enrollment debit.
 $pay=uuid(200);$creditKey=uuid(55);
-$redemption=['record'=>['uuid_payment'=>$pay,'uuid_credit'=>$creditKey,'uuid_factura'=>uuid(21),'amount'=>'4.00'],
-    'payment'=>['UUID_PAYMENT'=>$pay,'TIPUS_MOVIMENT'=>'REFUND','ESTAT'=>'CONFIRMED','IDPAG'=>15,'IMPORT'=>'4.00'],
+$redemption=['record'=>['uuid_payment'=>$pay,'uuid_credit'=>$creditKey,'uuid_factura'=>uuid(21),'amount'=>'4.00','case_id'=>str_repeat('a',64),'source_enrollment_id'=>101],
+    'payment'=>['UUID_PAYMENT'=>$pay,'TIPUS_MOVIMENT'=>'REFUND','ESTAT'=>'CONFIRMED','IDPAG'=>15,'IMPORT'=>'4.00','PAYLOAD_HASH'=>str_repeat('b',64)],
     'allocations'=>[['UUID_PAYMENT'=>$pay,'UUID_FACTURA'=>uuid(21),'IMPORT_ASSIGNAT'=>'4.00','TIPUS_ASSIGNACIO'=>'INVOICE_REFUND']],
-    'receipt_movements'=>[]];
+    'receipt_movements'=>[],'evidence_hash'=>str_repeat('c',64)];
 $with=$g4;$with['credit_proof'][$creditKey]['redemptions'][$pay]=$redemption;
 assertSameValue(Graph::originalPaid($with,[101=>'20.00']),[101=>'50.00']);
 assertSameValue(count(Graph::refundPayments($with,15)),2);

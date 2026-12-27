@@ -358,7 +358,7 @@ final class ManualHistoricalReceiptFamily
             ORDER BY UUID_MOVEMENT,ID_FACTURA_LINIA LIMIT 501",[$idpag,...$ids,...$ids]);
         $history=ManualHistoricalConsumptionGraph::observe($db,$lots,$ids,$locked);
         $lots=$history['lots'];$consumption=$history['graph'];
-        $returnPayments=ManualHistoricalConsumptionGraph::refundPayments($consumption,$idpag);
+        $returnPayments=ManualHistoricalConsumptionGraph::refundPayments($consumption,$idpag,$ids,$obs['related_invoice_ids']??[]);
         $observedComp??=[];$compPayments=[];
         foreach($consumption['incoming_compensations']??[] as $u=>$m){
             $p=$m['UUID_PAYMENT'];$proof=$consumption['credit_proof'][$m['UUID_CREDIT']]??[];

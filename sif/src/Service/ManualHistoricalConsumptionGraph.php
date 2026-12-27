@@ -18,7 +18,19 @@ final class ManualHistoricalConsumptionGraph
     /** Return the original direct receipts and immutable transfer evidence. */
     public static function observe(PDO $db,array $lots,array $ids,bool $locked):array
     {
+        $own=!$db->inTransaction();
+        if($own&&!$db->beginTransaction())throw SifException::unavailable('Historical graph observation unavailable');
+        try{return self::observeGraph($db,$lots,$ids,$locked);}
+        finally{if($own&&$db->inTransaction()&&!$db->rollBack())throw SifException::unavailable('Historical graph observation not closed');}
+    }
+
+    private static function observeGraph(PDO $db,array $lots,array $ids,bool $locked):array
+    {
         $suffix=$locked?' FOR UPDATE':'';
+        $members=array_fill_keys(array_map('intval',$ids),true);
+        $queued=array_fill_keys(array_column($lots,'UUID_MOVEMENT'),true);
+        $externalRoots=[];$externalProof=[];
+        if(count($lots)>500)throw SifException::conflict('Historical transfer graph is too large');
         $q=static fn(string $sql,array $args)=>ManualHistoricalFiscalEvidence::rows($db,$sql,$args,500);
         $direct=[];$incoming=[];$transfers=[];$refunds=[];$creditExits=[];$edges=[];$reversals=[];$seen=[];
         for($index=0;$index<count($lots);$index++){
@@ -30,7 +42,10 @@ final class ManualHistoricalConsumptionGraph
                 $direct[]=$lot;continue;
             }
             $seen[$u]=true;
-            if($lot['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION')$direct[]=$lot;
+            if(isset($externalRoots[$u])){
+                $externalProof[$u]=RefundRegistrationMonetaryLineage::inspectExternalHistoricalRoot($db,$lot);
+            }
+            elseif($lot['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION')$direct[]=$lot;
             elseif($lot['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION'){
                 $raw=$q('SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=?'.$suffix,[$u]);
                 if(count($raw)!==1||$raw[0]['MOVEMENT_TYPE']!=='COMPENSATION_ALLOCATION'||count($incoming)>=64)
@@ -64,19 +79,22 @@ final class ManualHistoricalConsumptionGraph
                 $key=(string)$edge['ID'];
                 if(isset($edges[$key])&&$edges[$key]!==$edge)throw SifException::conflict('Historical consumption evidence changed');
                 $edges[$key]=$edge;
-                // Follow consumers beyond the original purchase; never import
-                // a foreign receipt root. The same row/edge/reversal checks
-                // apply to a downstream transfer outside the original IDPAG.
-                $consumer=$edge['UUID_MOVEMENT'];
-                if(!isset($seen[$consumer])&&$consumer!==$u){
-                    $raw=$q('SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=?'.$suffix,[$consumer]);
-                    if(count($raw)!==1||!in_array($raw[0]['MOVEMENT_TYPE'],['INTERNAL_TRANSFER','REFUND_EXIT','CREDIT_CREATE'],true))
+                // Close both ends of a provenance edge. A foreign receipt
+                // is evidence only: it is never added to this IDPAG's lots.
+                foreach([$edge['UUID_MOVEMENT'],$edge['UUID_SOURCE_MOVEMENT']] as $candidate){
+                    if(isset($queued[$candidate]))continue;
+                    $raw=$q('SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=?'.$suffix,[$candidate]);
+                    if(count($raw)!==1)throw SifException::conflict('Missing historical provenance movement');
+                    $m=$raw[0];$kind=$m['MOVEMENT_TYPE'];
+                    if($candidate===$edge['UUID_SOURCE_MOVEMENT']&&in_array($kind,['EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION'],true)){
+                        if(isset($members[(int)$m['ID_INSC_DESTI']]))
+                            throw SifException::conflict('Missing original member receipt');
+                        $externalRoots[$candidate]=$m;
+                    }elseif(!in_array($kind,['INTERNAL_TRANSFER','REFUND_EXIT','CREDIT_CREATE'],true)
+                        ||($candidate===$edge['UUID_SOURCE_MOVEMENT']&&$kind!=='INTERNAL_TRANSFER'))
                         throw SifException::conflict('Historical monetary exit requires its specialist owner');
-                    // A row already in the initial observation must not be
-                    // queued twice (multiple incoming provenance edges).
-                    $queued=false;
-                    foreach($lots as $candidate)if($candidate['UUID_MOVEMENT']===$consumer){$queued=true;break;}
-                    if(!$queued){$lots[]=$raw[0];if(count($lots)>500)throw SifException::conflict('Historical transfer graph is too large');}
+                    $queued[$candidate]=true;$lots[]=$m;
+                    if(count($lots)>500)throw SifException::conflict('Historical transfer graph is too large');
                 }
                 if(count($edges)>2000)throw SifException::conflict('Historical transfer graph is too large');
             }
@@ -146,7 +164,17 @@ final class ManualHistoricalConsumptionGraph
             }elseif($line!==null)throw SifException::conflict('Unexpected historical slice provenance');
         }
         unset($edge);
-        foreach($transfers as $t)if(($t['SOURCE_UUID_FACTURA']??null)!==null||($t['DESTINATION_UUID_FACTURA']??null)!==null){
+        // With foreign roots, an unscoped transfer may only use the
+        // immutable UC071/cancellation scope. Do not persist derived columns.
+        $scopeProof=[];
+        foreach($transfers as $u=>$t){
+            if($externalRoots!==[]&&($t['SOURCE_UUID_FACTURA']??null)===null){
+                $scopeProof[$u]=RefundRegistrationMonetaryLineage::inspectHistoricalTransferBinding($db,$t);
+                // The native producer also proves retained-invoice destination
+                // bindings, which need not have their own original F1 line.
+                continue;
+            }
+            if(($t['SOURCE_UUID_FACTURA']??null)===null&&($t['DESTINATION_UUID_FACTURA']??null)===null)continue;
             if(!self::validTransferScope($t))throw SifException::conflict('Incomplete historical transfer fiscal scope');
             foreach(['SOURCE_UUID_FACTURA'=>'ID_INSC_ORIGEN','DESTINATION_UUID_FACTURA'=>'ID_INSC_DESTI'] as $f=>$id){
                 $rows=$q("SELECT f.UUID_FACTURA FROM factura f WHERE f.UUID_FACTURA=? AND f.TIPUS_FACTURA='F1'
@@ -158,11 +186,16 @@ final class ManualHistoricalConsumptionGraph
         }
         ksort($roots);ksort($transfers);ksort($edges,SORT_NUMERIC);ksort($reversals);ksort($refunds);
         $graph=['roots'=>$roots,'transfers'=>$transfers,'edges'=>array_values($edges),'reversals'=>$reversals];
+        if($externalRoots!==[]){
+            ksort($externalRoots);ksort($externalProof);
+            $graph['external_roots']=$externalRoots;$graph['external_root_proof']=$externalProof;
+            if($scopeProof!==[]){ksort($scopeProof);$graph['transfer_scope_proof']=$scopeProof;}
+        }
         if($refunds!==[])$graph['refunds']=$refunds;
         if($creditExits!==[]||$incoming!==[]){
             ksort($creditExits);
             $graph['credit_exits']=$creditExits;
-            $graph['credit_proof']=ManualHistoricalCreditExit::observe($db,$creditExits,array_filter($roots,static fn($r)=>Links::uuid($r['UUID_FACTURA']??null)),$ids,$incoming);
+            $graph['credit_proof']=ManualHistoricalCreditExit::observe($db,$creditExits,array_filter($roots+$externalRoots,static fn($r)=>Links::uuid($r['UUID_FACTURA']??null)),$ids,$incoming,$externalRoots!==[]);
             if($incoming!==[])$graph['incoming_compensations']=$incoming;
         }
         self::originalPaid($graph,array_fill_keys($ids,'0.00'),false);
@@ -208,50 +241,59 @@ final class ManualHistoricalConsumptionGraph
 
     /** Context only: never allow a returned receipt as a selected CHARGE or
      * fold a negative movement into a new allocation. All native return
-     * receipts must be discovered through their exact graph exit. */
-    public static function refundPayments(?array $graph,int $idpag):array
+     * receipts must be discovered through their exact graph exit or the
+     * native cash redemption of an already observed credit. */
+    public static function refundPayments(?array $graph,int $idpag,array $memberIds=[],array $invoiceIds=[]):array
     {
-        $out=[];$exits=[];$redeemed=[];
+        $out=[];$exits=[];$cash=[];
         foreach($graph['refunds']??[] as $u=>$entry){
             self::assertRefund($u,$entry);
             $p=$entry['payment'];$key=$p['UUID_PAYMENT'];
             $evidence=['payment'=>$p,'allocations'=>$entry['allocations'],'receipt_movements'=>$entry['receipt_movements']];
-            if(($p['IDPAG']!==null&&(string)$p['IDPAG']!==(string)$idpag)
-                ||(isset($out[$key])&&$out[$key]!==$evidence))
+            if(isset($out[$key])&&$out[$key]!==$evidence)
                 throw SifException::conflict('Historical refund belongs to another purchase or changed scope');
             $out[$key]=$evidence;$exits[$key][$u]=$entry['movement'];
         }
-        // A cash redemption consumes the already created credit, not the
-        // original WEB balance again. Include only credits born in this
-        // purchase; incoming credits are context, not foreign refund roots.
+        // Only a credit whose creation is present in the closed graph can
+        // supply a cash debit to this purchase. Incoming applications alone
+        // never import the originating credit's foreign refunds.
         foreach($graph['credit_proof']??[] as $credit=>$proof){
             $backing=$proof['backing']??[];
             if($backing===[])continue;
-            $local=true;foreach($backing as $u=>$m)if(($graph['credit_exits'][$u]??null)!==$m)$local=false;
-            if(!$local)continue;
+            $closed=true;foreach($backing as $u=>$m)if(($graph['credit_exits'][$u]??null)!==$m)$closed=false;
+            if(!$closed)continue;
             foreach($proof['redemptions']??[] as $key=>$entry){
-                $r=$entry['record'];$p=$entry['payment'];
+                $r=$entry['record'];$p=$entry['payment'];$case=$r['case_id']??null;
+                $identity=$case.'|'.$credit;
+                if(!Links::uuid($key)||!Links::uuid($credit)||!is_string($case)||!preg_match('/^[a-f0-9]{64}$/D',$case)
+                    ||!preg_match('/^[a-f0-9]{64}$/D',$entry['evidence_hash']??'')
+                    ||$p['UUID_PAYMENT']!==$key||$p['TIPUS_MOVIMENT']!=='REFUND'||$p['ESTAT']!=='CONFIRMED'
+                    ||!preg_match('/^[a-f0-9]{64}$/D',(string)($p['PAYLOAD_HASH']??''))
+                    ||$r['uuid_credit']!==$credit||$r['uuid_payment']!==$key
+                    ||$r['uuid_factura']!==$proof['credit']['UUID_FACTURA_ORIGEN']||!Links::uuid($r['uuid_factura'])
+                    ||(int)$r['source_enrollment_id']<1||Money::cents($r['amount'])<=0||isset($cash[$key][$identity]))
+                    throw SifException::conflict('Historical cash redemption receipt differs');
                 $evidence=['payment'=>$p,'allocations'=>$entry['allocations'],'receipt_movements'=>$entry['receipt_movements']];
-                if(!Links::uuid($key)||$p['UUID_PAYMENT']!==$key||$p['TIPUS_MOVIMENT']!=='REFUND'||$p['ESTAT']!=='CONFIRMED'
-                    ||($p['IDPAG']!==null&&(string)$p['IDPAG']!==(string)$idpag)
-                    ||$r['uuid_payment']!==$key||$r['uuid_credit']!==$credit||!Links::uuid($r['uuid_factura'])
-                    ||$r['uuid_factura']!==$proof['credit']['UUID_FACTURA_ORIGEN']||Money::cents($r['amount'])<=0
-                    ||isset($redeemed[$key][$credit])||(isset($out[$key])&&$out[$key]!==$evidence))
-                    throw SifException::conflict('Historical credit cash refund differs from its purchase evidence');
-                $out[$key]=$evidence;$redeemed[$key][$credit]=$r;
+                if(isset($out[$key])&&$out[$key]!==$evidence)
+                    throw SifException::conflict('Historical cash redemption receipt scope changed');
+                $out[$key]=$evidence;$cash[$key][$identity]=$r;
             }
         }
+        $members=array_fill_keys(array_map('intval',$memberIds),true);$invoices=array_fill_keys($invoiceIds,true);
         foreach($out as $key=>$entry){
-            $byInvoice=[];$gross=0;$seen=[];
-            foreach($redeemed[$key]??[] as $r){
-                $n=Money::cents($r['amount']);$f=$r['uuid_factura'];$gross+=$n;$byInvoice[$f]=($byInvoice[$f]??0)+$n;
-            }
+            $byInvoice=[];$gross=0;$seen=[];$local=false;$foreign=false;
             foreach($entry['receipt_movements'] as $m){
                 $u=$m['UUID_MOVEMENT'];
                 if(isset($seen[$u])||($exits[$key][$u]??null)!==$m)
                     throw SifException::conflict('Historical refund includes a foreign or missing exit');
                 $seen[$u]=true;$n=Money::cents($m['IMPORT']);$gross+=$n;
                 $f=$m['UUID_FACTURA'];$byInvoice[$f]=($byInvoice[$f]??0)+$n;
+                self::classifyRefundScope((int)$m['ID_INSC_ORIGEN'],$f,$members,$invoices,$local,$foreign);
+            }
+            foreach($cash[$key]??[] as $r){
+                $n=Money::cents($r['amount']);$gross+=$n;$f=$r['uuid_factura'];
+                $byInvoice[$f]=($byInvoice[$f]??0)+$n;
+                self::classifyRefundScope((int)$r['source_enrollment_id'],$f,$members,$invoices,$local,$foreign);
             }
             $assigned=[];
             foreach($entry['allocations'] as $a){
@@ -263,17 +305,47 @@ final class ManualHistoricalConsumptionGraph
             ksort($assigned);ksort($byInvoice);
             if(array_diff_key($exits[$key]??[],$seen)!==[]||$assigned!==$byInvoice||$gross!==Money::cents($entry['payment']['IMPORT']))
                 throw SifException::conflict('Historical refund does not conserve its original receipt and fiscal assignments');
+            $other=$entry['payment']['IDPAG']!==null&&(string)$entry['payment']['IDPAG']!==(string)$idpag;
+            if($local&&$foreign)throw SifException::conflict('Historical refund crosses purchase scopes');
+            if($foreign&&!$local){
+                if(!$other&&$entry['payment']['IDPAG']!==null)throw SifException::conflict('Foreign refund claims current purchase');
+                unset($out[$key]);continue;
+            }
+            if($other)throw SifException::conflict('Historical refund belongs to another purchase');
         }
         ksort($out);
         return $out;
     }
 
-    /** Validate each exact provenance edge in chronological order. Active
-     * transfers only change the observed member balance, not the receipt cap.
-     * With no fiscal references on the transfer itself, no new fiscal target
-     * can be inferred. Outbound chains may cross membership, but every source must be
-     * descended exclusively from an original receipt. No new fiscal target,
-     * incoming foreign funds, unproved credit lifecycle, exits or ambiguity. */
+    private static function classifyRefundScope(int $member,string $invoice,array $members,array $invoices,bool &$local,bool &$foreign):void
+    {
+        if($members===[]||$invoices===[])return; // preserve strict legacy caller behavior
+        $m=isset($members[$member]);$f=isset($invoices[$invoice]);
+        // An outbound legacy transfer can preserve its original invoice;
+        // the native terminal proof then belongs to that invoice even if its
+        // final enrollment is external. A current member with a foreign
+        // invoice is ambiguous, not permission to hide a receipt.
+        if($m&&!$f)throw SifException::conflict('Historical refund invoice and member scopes differ');
+        if($f)$local=true;else $foreign=true;
+    }
+
+    /** Derive a separate net WEB ingress bound only from a closed graph
+     * already verified by observe()/originalPaid(). This is not a payment
+     * allocation and never increases the remaining capacity of any invoice. */
+    public static function externalIngressCents(array $graph,array $paid):int
+    {
+        if(empty($graph['external_roots']))return 0;
+        self::originalPaid($graph,$paid);
+        $net=0;
+        foreach($graph['transfers'] as $u=>$m){
+            if(isset($graph['reversals'][$u]))continue;
+            $in=array_key_exists((int)$m['ID_INSC_DESTI'],$paid);
+            $out=array_key_exists((int)$m['ID_INSC_ORIGEN'],$paid);
+            if($in!==$out)$net+=($in?1:-1)*Money::cents($m['IMPORT']);
+        }
+        return max(0,$net);
+    }
+
     /** Only independent, untouched original roots can receive new fiscal pointers. */
     public static function assertUnlinkedRootsUntouched(array $graph,array $unlinked):void
     {
@@ -303,12 +375,25 @@ final class ManualHistoricalConsumptionGraph
         return false;
     }
 
+    /** Validate each exact provenance edge in chronological order. Active
+     * transfers only change the observed member balance, not the receipt cap.
+     * With no fiscal references on the transfer itself, no new fiscal target
+     * can be inferred. Outbound chains may cross membership, but every source must be
+     * descended from an original receipt or an independently proved foreign
+     * root. No new fiscal target or unproved credit lifecycle is inferred. */
     public static function originalPaid(array $graph,array $paid,bool $compare=true):array
     {
         $credits=[];$actual=array_fill_keys(array_keys($paid),0);$original=$actual;
         $transfers=$graph['transfers'];$reversals=$graph['reversals'];$roots=$graph['roots'];$refunds=$graph['refunds']??[];$creditExits=$graph['credit_exits']??[];$consumers=$transfers;
         if(($transfers===[]&&$refunds===[]&&$creditExits===[]&&empty($graph['incoming_compensations']))||array_diff_key($reversals,$transfers)!==[])throw SifException::conflict('Incomplete historical transfer graph');
+        $external=$graph['external_roots']??[];$externalProof=$graph['external_root_proof']??[];
+        if(array_intersect_key($roots,$external)!==[]||array_keys($external)!==array_keys($externalProof))
+            throw SifException::conflict('Ambiguous historical root classification');
+        $roots+=$external;
         foreach($roots as $u=>$r){
+            $foreign=isset($external[$u]);
+            if($foreign&&(($externalProof[$u]['movements'][$u]??null)!==$r||!Links::uuid($r['UUID_FACTURA']??null)))
+                throw SifException::conflict('Foreign historical root lacks native proof');
             $id=(int)$r['ID_INSC_DESTI'];$n=Money::cents($r['IMPORT']);
             if(!Links::uuid($u)||$u!==$r['UUID_MOVEMENT']||!Links::uuid($r['UUID_PAYMENT']??null)
                 ||!in_array($r['MOVEMENT_TYPE'],['EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION'],true)
@@ -316,13 +401,15 @@ final class ManualHistoricalConsumptionGraph
                 ||$r['ID_INSC_ORIGEN']!==null||
                 ($r['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'?$r['UUID_CREDIT']!==null:
                     (!Links::uuid($r['UUID_CREDIT'])||!Links::uuid($r['UUID_FACTURA'])
-                    ||($graph['incoming_compensations'][$u]??null)!==$r
-                    ||!self::isProvenCompensation($u,$r,$graph['credit_proof'][$r['UUID_CREDIT']]??[])))
+                    ||(!$foreign&&(($graph['incoming_compensations'][$u]??null)!==$r
+                    ||!self::isProvenCompensation($u,$r,$graph['credit_proof'][$r['UUID_CREDIT']]??[])))))
                 ||$r['REVERSES_UUID_MOVEMENT']!==null
-                ||$r['CURRENCY']!=='EUR'||!isset($actual[$id])||$n<=0||(int)$r['ID']<1)
+                ||$r['CURRENCY']!=='EUR'||($foreign===isset($actual[$id]))||$id<1||$n<=0||(int)$r['ID']<1)
                 throw SifException::conflict('Invalid historical transfer receipt root');
-            $actual[$id]+=$n;$original[$id]+=$n;$credits[$u]=['amount'=>$n,'id'=>$id,'order'=>(int)$r['ID']];
+            if(!$foreign){$actual[$id]+=$n;$original[$id]+=$n;}$credits[$u]=['amount'=>$n,'id'=>$id,'order'=>(int)$r['ID']];
         }
+        $bindings=$graph['transfer_scope_proof']??[];$scoped=[];
+        if(array_diff_key($bindings,$transfers)!==[])throw SifException::conflict('Historical transfer binding outside graph');
         foreach($transfers as $u=>$t){
             $src=(int)$t['ID_INSC_ORIGEN'];$dest=(int)$t['ID_INSC_DESTI'];$n=Money::cents($t['IMPORT']);
             if(!Links::uuid($u)||$u!==$t['UUID_MOVEMENT']||isset($credits[$u])||$t['MOVEMENT_TYPE']!=='INTERNAL_TRANSFER'
@@ -330,7 +417,19 @@ final class ManualHistoricalConsumptionGraph
                 throw SifException::conflict('Invalid or foreign historical transfer');
             foreach(['UUID_PAYMENT','UUID_CREDIT','UUID_FACTURA','ID_FACTURA_LINIA','REVERSES_UUID_MOVEMENT'] as $field)
                 if(!array_key_exists($field,$t)||$t[$field]!==null)throw SifException::conflict('Historical transfer has specialist fiscal or monetary scope');
-            if (!self::validTransferScope($t)) throw SifException::conflict('Incomplete historical transfer fiscal scope');
+            if(!self::validTransferScope($t))throw SifException::conflict('Incomplete historical transfer fiscal scope');
+            $from=$t['SOURCE_UUID_FACTURA'];$to=$t['DESTINATION_UUID_FACTURA'];
+            if(isset($bindings[$u])){
+                $b=$bindings[$u];
+                if($from!==null||$to!==null||$external===[]||!Links::uuid($b['source_invoice']??null)
+                    ||!Links::uuid($b['destination_invoice']??null)||($b['source_enrollment_id']??null)!==$src
+                    ||($b['destination_enrollment_id']??null)!==$dest
+                    ||!preg_match('/^[a-f0-9]{64}$/D',(string)($b['binding_hash']??'')))
+                    throw SifException::conflict('Invalid authoritative historical transfer binding');
+                $from=$b['source_invoice'];$to=$b['destination_invoice'];
+            }
+            if($external!==[]&&$from===null)throw SifException::conflict('Foreign historical transfer requires authoritative fiscal scope');
+            $scoped[$u]=[$from,$to];
             $credits[$u]=['amount'=>$n,'id'=>$dest,'order'=>(int)$t['ID']];
             if(isset($reversals[$u])){
                 $r=$reversals[$u];
@@ -399,11 +498,11 @@ final class ManualHistoricalConsumptionGraph
                     if($ancestors!==[$invoice=>true])
                         throw SifException::conflict('Historical terminal has ambiguous or foreign original invoice');
                 }else {
-                    $t=$transfers[$u];
-                    if ($t['SOURCE_UUID_FACTURA']!==null) {
-                        if ($ancestors!==[$t['SOURCE_UUID_FACTURA']=>true])
+                    [$from,$to]=$scoped[$u];
+                    if ($from!==null) {
+                        if ($ancestors!==[$from=>true])
                             throw SifException::conflict('Scoped historical transfer consumes another invoice');
-                        $scope[$u]=[$t['DESTINATION_UUID_FACTURA']=>true];
+                        $scope[$u]=[$to=>true];
                     }else $scope[$u]=$ancestors;
                 }
             }
@@ -413,7 +512,6 @@ final class ManualHistoricalConsumptionGraph
         return array_map(static fn($n)=>Money::money($n),$original);
     }
 }
-
 
 
 
