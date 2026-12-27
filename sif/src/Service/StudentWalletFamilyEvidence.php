@@ -233,27 +233,27 @@ final class StudentWalletFamilyEvidence
             AND NOT EXISTS (SELECT 1 FROM regal g WHERE g.USAT=a.ID) FOR UPDATE");
         if (!$q->execute([$original,$source['enrollment_id']])||count($historical=$q->fetchAll(PDO::FETCH_ASSOC))!==1)
             throw new \DomainException('REVIEW: historical individual owner scope differs');
-        // USOC affiliation is a discount on an individual CURS receipt.
-        // Reuse the specialist's exact model/IDPAG evidence instead of
-        // treating every TIPUS_DESC=4 as entity-funded. A funded member
-        // requires its distinct receipt proof and remains excluded here.
+        $baseline=[];
         if((string)$historical[0]['TIPUS_DESC']==='4'){
             $family=self::discover($web,$original,(string)$historical[0]['DNI']);
-            if(!is_array($family)||$family['owner']!=='USOC'||count($family['members'])!==1
-                ||($family['members'][$original]['usoc_model']??null)!=='AFFILIATE_DISCOUNT'
-                ||self::baselineFamily($family)!==[])
-                throw new \DomainException('REVIEW: historical USOC entity ownership requires specialist evidence');
+            $baseline=self::historicalUsocBaseline($family,$original);
             CourseCancellationSpecialistLease::assertIdlePay($sif,$family);
         }
-        $ownerRow=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$original);
+        $ownerRow=self::lockedMember($web,$original,$baseline);
+        if(isset($baseline['shared_family'])){
+            self::assertUsocObligation($sif,$ownerRow);
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,[$original]);
+        }
         $originalCents=self::cents($rootRow['IMPORT']);
         if ($originalCents===null||$originalCents<$root['remaining_cents']) throw new \DomainException('REVIEW: invalid original receipt amount');
         $originalRoot=$root;
         unset($originalRoot['incoming_transfer_uuid']);
         $originalRoot['remaining_cents']=$originalCents;
         $originalRoot['current_invoice_uuid']=$root['uuid_factura'];
-        $proof=CourseTermsFundEvidence::verifiedReceiptReader($providers['ownership_receipt_approval'],true,
-            $providers['ownership_accounting_receipt_approval']??null)($sif,$web,$physical,$originalRoot,$ownerRow);
+        // Re-enter only with the direct, locked original allocation. The
+        // specialist requires the native STUDENT invoice before either the
+        // accounting or TPV certificate can establish the economic owner.
+        $proof=self::transferReceipt($sif,$web,$baseline,$physical,$originalRoot,$ownerRow,$providers);
         if (TransitionalEnrollmentCommercialEvidence::verifiedOwner($physical,$originalRoot,$ownerRow,null,$proof)===null)
             throw new \DomainException('REVIEW: original receipt approval no longer current');
         // Rebind the independently verified physical owner to the current
@@ -261,6 +261,23 @@ final class StudentWalletFamilyEvidence
         $proof['lot_uuid']=$lot;$proof['current_enrollment_id']=$source['enrollment_id'];
         $proof['current_idpag']=$source['idpag'];$proof['remaining_cents']=$root['remaining_cents'];
         return $proof;
+    }
+
+    /** Routing only. A financed student must pass the native receipt
+     * verifier, even when the remaining amount equals the entity quota. */
+    public static function historicalUsocBaseline(?array $family,int $original):array
+    {
+        $member=$family['members'][$original]??null;
+        if(($family['owner']??null)!=='USOC'||($family['enrollment_id']??null)!==$original
+            ||!is_array($member)||count($family['members'])!==1||($member['id']??null)!==$original
+            ||!is_int($family['idpag']??null)||$family['idpag']<1||($member['idpag']??null)!==$family['idpag']
+            ||($family['gift_id']??null)!==null)
+            throw new \DomainException('REVIEW: invalid historical USOC membership');
+        return match($member['usoc_model']??null){
+            'AFFILIATE_DISCOUNT'=>[],
+            'ENTITY_FINANCING'=>['idpag'=>$family['idpag'],'shared_family'=>self::baselineFamily($family)[$original]],
+            default=>throw new \DomainException('REVIEW: unidentified historical USOC model')
+        };
     }
 
     public static function lockedMember(PDO $web,int $id,?array $baseline=null):array

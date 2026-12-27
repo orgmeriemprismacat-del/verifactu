@@ -383,7 +383,7 @@ final class StudentWalletFiscalHandoff
             AND ACTION=? LIMIT 1 FOR UPDATE',[self::RESOURCE,$id,'FAC044_CLAIM_'.$role])===[]);
     }
 
-    public static function facts(PDO $db,array $a,array $scope):array
+    public static function facts(PDO $db,array $a,array $scope,?array $parent=null):array
     {
         self::need($db->inTransaction()&&getenv('SIF_ENV')==='development');
         self::assertFamilyScope($a,$scope);
@@ -433,8 +433,12 @@ final class StudentWalletFiscalHandoff
 
             $links[$o]=$matching[0];
         }
-        if(isset($scope['baseline'][$a['destination']]['shared_family']))
-            self::assertDestinationSet($db,$a['destination'],$scope['baseline'][$a['destination']],array_keys($p['replacement_cents']));
+        $target=$scope['baseline'][$a['destination']];
+        if(isset($target['shared_family'])){
+            $expected=$parent===null?array_keys($p['replacement_cents'])
+                :StudentWalletMultiOriginTransfer::fiscalDestinationSet($parent,$a,$target);
+            self::assertDestinationSet($db,$a['destination'],$target,$expected);
+        }
         foreach($p['replacement_cents'] as $t=>$n){
             self::memberDocument($db,$t,$a['destination'],$scope['baseline'][$a['destination']]);
             self::need(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$t])===[]

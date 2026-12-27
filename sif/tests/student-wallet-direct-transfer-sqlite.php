@@ -67,6 +67,15 @@ reject(fn()=>Family::transferFamilies([42=>['owner'=>'REGAL','enrollment_id'=>42
 $memberBase=$baseline;$memberBase[42]['shared_family']=$pack;
 ck(Fence::enrollmentIds($memberBase)===[42,43,45]);
 ck(Binding::digest(Free::scope($id,$actor,42,43,$memberBase,$source,$held,$parts,$terms))!==Binding::digest($scope));
+$financed=['owner'=>'USOC','enrollment_id'=>43,'idpag'=>74,'gift_id'=>null,
+    'members'=>[43=>['id'=>43,'idpag'=>74,'edition'=>'2027:03:TEST','usoc_model'=>'ENTITY_FINANCING']]];
+ck(Family::historicalUsocBaseline($financed,43)===['idpag'=>74,'shared_family'=>$usoc]);
+$affiliate=$financed;$affiliate['members'][43]['usoc_model']='AFFILIATE_DISCOUNT';
+ck(Family::historicalUsocBaseline($affiliate,43)===[]);
+foreach([null,$packScope,$groupScope,array_replace($financed,['gift_id'=>3]),array_replace($financed,['idpag'=>75]),
+    array_replace($financed,['enrollment_id'=>44]),array_replace_recursive($financed,['members'=>[43=>['usoc_model'=>'UNKNOWN']]]),
+    array_replace_recursive($financed,['members'=>[44=>['id'=>44]]])] as $bad)
+    reject(fn()=>Family::historicalUsocBaseline($bad,43));
 if (!in_array('sqlite',PDO::getAvailableDrivers(),true)) exit(77);
 final class FreeFixture extends PDO {
     public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false {
