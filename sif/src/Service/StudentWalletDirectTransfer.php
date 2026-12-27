@@ -76,11 +76,12 @@ final class StudentWalletDirectTransfer
     public static function approval(array $record,string $request,string $actor,int $origin,int $target,string $now):array
     {
         $fiscal=($record['schema']??null)===StudentWalletFiscalHandoff::APPROVAL;
-        self::need(count($record)===($fiscal?14:13) &&($fiscal||($record['schema']??null)==='FAC044_FREE_SCOPED_APPROVAL_V1')
+        $producer=($record['schema']??null)===StudentWalletFiscalProducer::APPROVAL;
+        self::need(count($record)===(($fiscal||$producer)?14:13) &&($fiscal||$producer||($record['schema']??null)==='FAC044_FREE_SCOPED_APPROVAL_V1')
             &&CourseReceiptOwnershipJournal::uuid($request)&&CourseReceiptOwnershipJournal::actor($actor)
             &&($record['request_id']??null)===$request&&($record['actor_id']??null)===$actor
             &&($record['origin']??null)===$origin&&($record['destination']??null)===$target&&$origin!==$target
-            &&($record['fiscal_resolved']??null)===true&&CourseReceiptOwnershipJournal::sha($record['scope_sha256']??null)
+            &&($record['fiscal_resolved']??null)===(!$producer)&&CourseReceiptOwnershipJournal::sha($record['scope_sha256']??null)
             &&is_string($record['approval_ref']??null)&&trim($record['approval_ref'])!==''&&strlen($record['approval_ref'])<=160
             &&CourseReceiptOwnershipJournal::date($record['valid_from']??null)
             &&CourseReceiptOwnershipJournal::date($record['valid_until']??null)&&CourseReceiptOwnershipJournal::date($now)
@@ -96,6 +97,8 @@ final class StudentWalletDirectTransfer
         self::need(($record['requires_invoice_scope']??null)===true);
         if($fiscal){self::need(is_array($record['fiscal_documents']??null));
             $record['fiscal_documents']=StudentWalletFiscalHandoff::envelope($record['fiscal_documents']);}
+        elseif($producer){self::need(!array_key_exists('fiscal_documents',$record));
+            $record['fiscal_issue_plan']=StudentWalletFiscalProducer::plan($record);}
         else self::need(!array_key_exists('fiscal_documents',$record));
         return $record;
     }
@@ -111,7 +114,7 @@ final class StudentWalletDirectTransfer
         $payload=base64_decode($envelope['payload'],true);$signature=base64_decode($envelope['signature'],true);
         self::need(is_string($payload)&&is_string($signature)&&$signature!==''&&function_exists('openssl_verify')
             &&openssl_verify($payload,$signature,$config['approval_public_key'],OPENSSL_ALGO_SHA256)===1);
-        $record=json_decode($payload,true,8,JSON_THROW_ON_ERROR);
+        $record=json_decode($payload,true,32,JSON_THROW_ON_ERROR);
         self::need(is_array($record));
         return self::approval($record,$request,$actor,$origin,$target,CourseReceiptOwnershipJournal::clock($sif));
     }
@@ -351,6 +354,15 @@ final class StudentWalletDirectTransfer
             'source_invoices_by_lot'=>$invoices,'destination_candidates_cents'=>$candidates,'amount_cents'=>$amount,'executable'=>false];
     }
 
+    public static function fiscalScope(PDO $db,PDO $web,array $a,array $baseline,callable $evidence):array
+    {
+        [$source,$held,$terms]=self::lockedCandidate($db,$web,$a['origin'],$a['destination'],$baseline,$evidence);
+        $scope=self::scope($a['request_id'],$a['actor_id'],$a['origin'],$a['destination'],$baseline,$source,$held,$a['parts'],$terms);
+        self::need(array_sum($a['parts'])<=$terms['destination']['price_cents']-$terms['destination']['payment_cents']);
+        self::assertSourceDocuments($db,$a['origin'],$scope['attributions'],$a['parts'],true);
+        return $scope;
+    }
+
     public static function freshPlan(PDO $db,PDO $web,array $a,array $baseline,callable $evidence):array
     {
         $origin=$a['origin'];$target=$a['destination'];
@@ -367,6 +379,7 @@ final class StudentWalletDirectTransfer
         PendingRefundScopedTransfer::assertDestinationCoverage($db,$plan);
         $isFiscal=($a['schema']??null)===StudentWalletFiscalHandoff::APPROVAL;
         self::assertSourceDocuments($db,$origin,$scope['attributions'],$a['parts'],$isFiscal);
+        if(!$isFiscal)foreach($scope['attributions'] as $root) StudentWalletFiscalProducer::assertReservation($db,$root['current_invoice_uuid'],null);
         $fiscal=$isFiscal?StudentWalletFiscalHandoff::facts($db,$a,$scope):null;
         $perInvoice=[];
         foreach ($a['parts'] as $lot=>$n) {

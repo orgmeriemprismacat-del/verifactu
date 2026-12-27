@@ -530,7 +530,6 @@ final class PendingRefundRuntimeOwner
             if ($status!==null && $action!=='recover_wallet_transfer')
                 return ['ok'=>true,'status'=>$status['status'],'request_id'=>$request];
             if ($status===null) {
-                if ($action==='recover_wallet_transfer') throw new \DomainException('Original free transfer required');
                 $config=self::withdrawalOwnerConfiguration();
                 $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families);
                 if (!$this->acquire($sif,$web,$baseline,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
@@ -543,13 +542,69 @@ final class PendingRefundRuntimeOwner
                     return ['ok'=>true,'status'=>'UNSIGNED_REQUEST','request_id'=>$request,'draft'=>$draft];
                 }
                 $approval=StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target);
+                $signedApproval=$approval;
+                if ($approval['schema']!==StudentWalletFiscalProducer::APPROVAL) StudentWalletFiscalProducer::assertNoPreparation($sif,$request);
+                if ($approval['schema']===StudentWalletFiscalProducer::APPROVAL) {
+                    $scope=StudentWalletDirectTransfer::fiscalScope($sif,$web,$approval,$baseline,$evidence);
+                    $fiscalIdentity=self::economicIdentity($identity);
+                    $inspection=StudentWalletFiscalProducer::inspect($sif,$approval,$scope,$this->base,$fiscalIdentity);
+                    $journal=$inspection['checkpoint'];
+                    if (isset($journal['FAC044_FISCAL_READY'])) {
+                        if ($action==='recover_wallet_transfer')
+                            return ['ok'=>true,'status'=>'FISCAL_READY','request_id'=>$request];
+                        $approval=StudentWalletFiscalProducer::resolved($approval,$scope,$journal['FAC044_FISCAL_READY']['body']);
+                    } else {
+                        if ($action==='recover_wallet_transfer') {
+                            if (!isset($journal['FAC044_FISCAL_PREPARED'])) throw new \DomainException('Original fiscal preparation required');
+                            return ['ok'=>true,'status'=>'FISCAL_PENDING','request_id'=>$request];
+                        }
+                        if (!$this->fence->held($sif,$web,$baseline)) throw new \DomainException('FAC044 fiscal fence changed');
+                        if ($action==='preview_wallet_transfer')
+                            return ['ok'=>true,'status'=>'FISCAL_REVIEW','request_id'=>$request,'preview'=>$inspection['preview'],'review_token'=>$inspection['review_token']];
+                        if (!hash_equals($inspection['review_token'],$token)
+                            ||StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$signedApproval)
+                            throw new \DomainException('FAC044 fiscal preview changed');
+                        StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
+                        StudentWalletFiscalProducer::prepare($sif,$signedApproval,$inspection,$audit);
+                        if (!$this->fence->held($sif,$web,$baseline)||!$sif->commit()||$sif->inTransaction())
+                            throw new \RuntimeException('FAC044 fiscal PREPARE uncertain');
+                        // Every native owner requires its own transaction;
+                        // WEB stays locked and the named lease remains held.
+                        $check=function()use($sif,$web,$signedApproval,$baseline,$evidence,$identity,$config,$request,$actor,$origin,$target,$requestLease,$lockIds,$history):void{
+                            if ($sif->inTransaction()||!$web->inTransaction()||!$sif->beginTransaction())
+                                throw new \RuntimeException('FAC044 native fiscal check unavailable');
+                            try{
+                                StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
+                                StudentWalletFamilyEvidence::lockHistory($sif,$web,$lockIds,$history);
+                                if (!$this->fence->held($sif,$web,$baseline)
+                                    ||StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$signedApproval)
+                                    throw new \DomainException('FAC044 native fiscal authority changed');
+                                $scope=StudentWalletDirectTransfer::fiscalScope($sif,$web,$signedApproval,$baseline,$evidence);
+                                $current=StudentWalletFiscalProducer::inspect($sif,$signedApproval,$scope,$this->base,self::economicIdentity($identity));
+                                if (!isset($current['checkpoint']['FAC044_FISCAL_PREPARED'])||isset($current['checkpoint']['FAC044_FISCAL_READY']))
+                                    throw new \DomainException('FAC044 fiscal checkpoint changed');
+                            } finally {if ($sif->inTransaction()) $sif->rollBack();}
+                        };
+                        $documents=StudentWalletFiscalProducer::execute($sif,$signedApproval,$this->base,$fiscalIdentity,$audit,$check);
+                        $check();
+                        if (!$sif->beginTransaction()) throw new \RuntimeException('FAC044 fiscal READY unavailable');
+                        $scope=StudentWalletDirectTransfer::fiscalScope($sif,$web,$signedApproval,$baseline,$evidence);
+                        StudentWalletFiscalProducer::ready($sif,$signedApproval,$scope,$documents,$audit);
+                        if (!$this->fence->held($sif,$web,$baseline)
+                            ||StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$signedApproval
+                            ||!$sif->commit()||$sif->inTransaction())
+                            throw new \RuntimeException('FAC044 fiscal READY uncertain');
+                        return ['ok'=>true,'status'=>'FISCAL_READY','request_id'=>$request];
+                    }
+                }
+                if ($action==='recover_wallet_transfer') throw new \DomainException('Original free transfer required');
                 $fresh=StudentWalletDirectTransfer::freshPlan($sif,$web,$approval,$baseline,
                     $evidence);
                 $review=TransitionalCourseChangeEventBinding::digest($fresh);
                 if (!$this->fence->held($sif,$web,$baseline)) throw new \DomainException('FAC044 free transfer fence changed');
                 if ($action==='preview_wallet_transfer')
                     return ['ok'=>true,'status'=>'READY_FOR_REVIEW','request_id'=>$request,'preview'=>$fresh['preview'],'review_token'=>$review];
-                if (!hash_equals($review,$token)||StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$approval)
+                if (!hash_equals($review,$token)||StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$signedApproval)
                     throw new \DomainException('FAC044 free transfer preview changed');
                 if (StudentWalletDirectTransfer::freshPlan($sif,$web,$approval,$baseline,
                     $evidence)!==$fresh
@@ -558,7 +613,7 @@ final class PendingRefundRuntimeOwner
                 StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
                 StudentWalletDirectTransfer::commit($sif,$approval,$fresh,$audit);
                 StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
-                if (StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$approval)
+                if (StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$signedApproval)
                     throw new \DomainException('FAC044 free transfer approval revoked');
                 if (!$this->fence->held($sif,$web,$baseline)||!$sif->inTransaction()||!$sif->commit()||$sif->inTransaction())
                     throw new \RuntimeException('FAC044 free transfer commit uncertain; recover original request');

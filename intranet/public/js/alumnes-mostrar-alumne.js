@@ -1027,6 +1027,11 @@
             }));
         }
         function showResult(r,data){
+            if(r.status==='FISCAL_READY'||r.status==='FISCAL_PENDING'){
+                preview.empty();
+                status.text(r.status==='FISCAL_READY'?'Documents fiscals emesos i acreditats. Revisa aquesta mateixa referència i confirma el moviment de diners.':'Preparació fiscal pendent de conciliació. Revisa aquesta mateixa referència per reprendre-la; no iniciïs un altre traspàs.');
+                return true;
+            }
             if(r.status==='PROJECTION_PENDING'){
                 status.text('Moviment registrat al SIF. Projecció WEB pendent de completar.');
                 recoveryButton(data);return true;
@@ -1057,7 +1062,7 @@
                     d.request_id!==ref||d.amount_cents!==cents||!/^[a-f0-9]{64}$/.test(d.scope_sha256||''))return false;
                 status.text('Sol·licitud preparada, sense autorització. No s’ha mogut cap import.');
                 var text=$('<textarea class="form-control form-control-sm" readonly rows="6" aria-label="Sol·licitud per al propietari fiscal"></textarea>').val(JSON.stringify(d,null,2));
-                preview.append($('<p class="small"></p>').text((d.schema==='FAC044_FREE_FISCAL_REQUEST_V2'?'Cal una rectificativa i una nova factura acreditades pel circuit fiscal. Quan els documents estiguin emesos, torna a preparar els lots amb aquesta mateixa referència perquè el propietari signi l’abast actualitzat.':'El propietari fiscal ha de validar els lots i signar l’assignació a factures. Després, torna a revisar aquesta mateixa referència.')),text,
+                preview.append($('<p class="small"></p>').text((d.schema==='FAC044_FREE_FISCAL_REQUEST_V2'?'Cal autorització fiscal per als documents. Amb el pla signat, revisa aquesta mateixa referència i confirma l’emissió fiscal abans del moviment de diners.':'El propietari fiscal ha de validar els lots i signar l’assignació a factures. Després, torna a revisar aquesta mateixa referència.')),text,
                     $('<button type="button" class="btn btn-outline-primary btn-sm mt-2">Copia la sol·licitud</button>').on('click',function(){
                         text[0].focus();text[0].select();
                         if(window.navigator.clipboard)window.navigator.clipboard.writeText(text.val()).then(function(){
@@ -1075,14 +1080,15 @@
             call('wallet_transfer_preview',data,function(r){
                 if(showResult(r,data))return true;
                 var p=r.preview;
-                if(r.status!=='READY_FOR_REVIEW'||!p||!/^[a-f0-9]{64}$/.test(r.review_token||'')||
+                var fiscal=r.status==='FISCAL_REVIEW';
+                if((r.status!=='READY_FOR_REVIEW'&&!fiscal)||!p||!/^[a-f0-9]{64}$/.test(r.review_token||'')||
                     !['cents','retained_cents','target_after_cents','invoice_count','lot_count'].every(function(k){return Number.isSafeInteger(p[k])&&p[k]>=0&&p[k]<=999999999999;})||
                     p.cents<=0||p.lot_count<=0||p.invoice_count<=0||p.target_after_cents<p.cents)return false;
                 var euro=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
-                status.text('Proposta acreditada · '+p.lot_count+' lots · '+p.invoice_count+' factures de destí');
+                status.text((fiscal?'Emissió fiscal autoritzada · ':'Proposta acreditada · ')+p.lot_count+' lots · '+p.invoice_count+' factures de destí');
                 preview.append($('<p class="small"></p>').text('Import: '+euro.format(p.cents/100)+' · Romanent a origen: '+euro.format(p.retained_cents/100)+' · Destí: '+euro.format(p.target_after_cents/100)),
-                    $('<button type="button" class="btn btn-primary btn-sm">Confirma el traspàs acreditat</button>').on('click',function(){
-                        if(!current()||busy||mutationBusy()||!window.confirm('Confirma el traspàs de '+euro.format(p.cents/100)+'?'))return;
+                    $('<button type="button" class="btn btn-primary btn-sm">Confirma el traspàs acreditat</button>').text(fiscal?'Confirma l’emissió fiscal':'Confirma el traspàs acreditat').on('click',function(){
+                        if(!current()||busy||mutationBusy()||!window.confirm(fiscal?'Confirma l’emissió fiscal per '+euro.format(p.cents/100)+'? Els diners encara no es mouran.':'Confirma el traspàs de '+euro.format(p.cents/100)+'?'))return;
                         preview.empty();
                         call('wallet_transfer_confirm',Object.assign({},data,{review_token:r.review_token}),function(result){return showResult(result,data);},true);
                     }));

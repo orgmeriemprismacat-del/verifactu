@@ -92,7 +92,7 @@ final class StudentWalletFiscalHandoff
 
     /** An invoice must be dedicated to the selected enrollment, with the
      * native ALTA snapshot, no shared entity line or unrelated relation. */
-    private static function dedicated(PDO $db,string $doc,int $member):void
+    public static function dedicated(PDO $db,string $doc,int $member):void
     {
         TransitionalCourseChangeFiscalHandoff::source($db,$doc,$member);
         self::need(self::rows($db,"SELECT ID FROM factura_linia WHERE UUID_FACTURA=? AND
@@ -105,9 +105,10 @@ final class StudentWalletFiscalHandoff
 
     /** Claims are immutable audit events, under already locked document rows.
      * UC071 checks these too. New F1 may be a later operation's original. */
-    public static function assertUnclaimed(PDO $db,string $role,string $id):void
+    public static function assertUnclaimed(PDO $db,string $role,string $id,?string $request=null):void
     {
         self::need(in_array($role,['ORIGINAL','RECTIFICATION','REPLACEMENT'],true)&&self::uuid($id));
+        if($role==='ORIGINAL')StudentWalletFiscalProducer::assertReservation($db,$id,$request);
         self::need(self::rows($db,'SELECT UUID_EVENT FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=?
             AND ACTION=? LIMIT 1 FOR UPDATE',[self::RESOURCE,$id,'FAC044_CLAIM_'.$role])===[]);
     }
@@ -130,7 +131,7 @@ final class StudentWalletFiscalHandoff
             $r=$p['corrections'][$o]['rectification_invoice_uuid'];
             foreach($p['pairs'][$o] as $t){
                 self::assertDocuments($docs[$o],$docs[$r],$docs[$t],$n,$p['replacement_cents'][$t]);
-                TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,$r,$t,true);
+                TransitionalCourseChangeMultiFiscalHandoff::assertAvailable($db,$o,$r,$t,true,$a['request_id']);
             }
             $rows=self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO FROM factura_rectificacio
                 WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 2 FOR UPDATE',[$o]);
@@ -176,7 +177,7 @@ final class StudentWalletFiscalHandoff
         self::need($db->inTransaction()&&self::uuid($decision));
         $hash=self::sha($facts);$journal=new SifAuditEventRepository();
         foreach(self::claims($facts) as [$role,$doc]){
-            self::assertUnclaimed($db,$role,$doc);
+            self::assertUnclaimed($db,$role,$doc,$request);
             $body=['request_id'=>$request,'decision_event_uuid'=>$decision,'facts_sha256'=>$hash,'role'=>$role,'document'=>$doc];
             $journal->append($db,['resource_type'=>self::RESOURCE,'resource_id'=>$doc,
                 'correlation_id'=>'FAC044|FREE|'.$request,'action'=>'FAC044_CLAIM_'.$role,'result'=>'SUCCESS',
