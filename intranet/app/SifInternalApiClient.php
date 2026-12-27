@@ -183,6 +183,13 @@ class SifInternalApiClient
             }
             return;
         }
+        // PAYER has exactly two owners: contact administration and the
+        // read-only current invitation. Do not open the general PAY transport.
+        if ($this->devScope==='PAYER' && $path==='/api/payment-access/current-invitation.php') {
+            if ($url!=='https://pay-dev.prisma.cat'.$path||($payload['action']??null)!=='READ_LINK')
+                throw new RuntimeException('Operació fora de l’àmbit de pagador',403);
+            return;
+        }
         $expected=match($this->devScope) {
             'STUDENT_READ'=>'/api/students/economics.php',
             'PAYER'=>'/api/payment-access/contact.php',

@@ -1,3 +1,7 @@
+## 2026-12-27 · DEC-INTRA-PAGADOR-V2-PARITAT-2026-12-27-01
+
+**ACORDADA per Meriem:** recuperar exclusivament Gestió del pagador segons Consulta-alumne-Pagador-v2.html, amb shell comú, propietaris reals i mode transitori; integrar el codi amb main sense flags ni sobreescriure altres apartats. Complementa DEC-INTRA-2179-PAGADOR-V2-20261214 i DEC-INTRA-2179-DEUTE-SIMPLE-20261218, sense nova regla fiscal ni mandat. Les simulacions de la maqueta no entren al runtime; la interfície mostra la cobertura real WEB/SIF i els documents amb ACL, i les rectificatives es tramiten al propietari fiscal. Preservar diners, IDPAG, resguards, OTP i responsabilitat del pendent; reutilitzar el directori real i llegir l'enllaç vigent pel propietari PAY. Alternativa descartada: copiar dades/OTP ficticis o escriure des d'aquest gestor sobre factures emeses. [Evidència, abast i pendents](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-gestio-pagador-html-paritat.md). Node PASS (contractes locals); PHP/DOM/DEV NV, NO GO operatiu. Cap desplegament ni activació.
+
 ## 2026-12-27 · FAC-001 · error de col·lació en previsualització real
 
 [DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01](./DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01.md): consulta DEV real 1267, zero commits; col·lació explícita de comparacions i sessió del recuperador, cap ALTER ni canvi d'autorització. Proves pures PASS, MySQL/preview real pendent, cap flag.
