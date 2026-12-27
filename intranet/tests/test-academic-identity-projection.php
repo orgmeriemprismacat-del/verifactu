@@ -27,8 +27,9 @@ check(str_contains($legacySql['select'],'NULL AS TIPUS_DOCUMENT')&&str_contains(
 $modernSql=IntranetAcademicIdentityProjection::sourceColumns(['TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT']);
 check(str_contains($modernSql['anchor'],'HEX(i.TIPUS_DOCUMENT)')&&str_contains($modernSql['anchor'],'HEX(i.PAIS_EMISSOR_DOCUMENT)'),'modern source classification anchored');
 $ctx=['dni'=>$before['dni'],'academic_dni'=>$after['dni'],'projection_revision'=>1,'projection_anchor'=>str_repeat('a',64),'observacio_certificat'=>'old'];
-$token=IntranetAcademicCertificateService::previewContext(17,'DIGITAL',$ctx);
-check($token===IntranetAcademicCertificateService::previewContext(17,'DIGITAL',array_replace($ctx,['observacio_certificat'=>'new'])),'journal not part of reviewed context');
-check($token!==IntranetAcademicCertificateService::previewContext(17,'PAPER',$ctx),'format bound to preview');
-check($token!==IntranetAcademicCertificateService::previewContext(17,'DIGITAL',array_replace($ctx,['projection_anchor'=>str_repeat('b',64)])),'historical anchor bound to preview');
+$documentDigest=str_repeat('c',64);
+$token=IntranetAcademicCertificateService::previewContext(17,'DIGITAL',$ctx,$documentDigest);
+check($token===IntranetAcademicCertificateService::previewContext(17,'DIGITAL',array_replace($ctx,['observacio_certificat'=>'new']),$documentDigest),'journal not part of reviewed context');
+check($token!==IntranetAcademicCertificateService::previewContext(17,'PAPER',$ctx,$documentDigest),'format bound to preview');
+check($token!==IntranetAcademicCertificateService::previewContext(17,'DIGITAL',array_replace($ctx,['projection_anchor'=>str_repeat('b',64)]),$documentDigest),'historical anchor bound to preview');
 echo "Academic projection validation and certificate: PASS\n";

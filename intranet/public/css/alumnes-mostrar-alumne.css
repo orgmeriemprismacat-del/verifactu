@@ -1142,3 +1142,35 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.info
 #prisma-modal-academic-enrollment .v12-invoice-preview { margin-top:1rem; border:1px solid #dce5f0; padding:.75rem; border-radius:.4rem; }
 #prisma-modal-academic-enrollment .v12-invoice-preview h4 { color:#486aa9; }
 #prisma-modal-academic-enrollment .v12-invoice-frame { display:block; width:100%; height:65vh; border:1px solid #dce5f0; }
+
+/* Consulta certificats: only the modal chrome, never the original academic document. */
+body[data-consulta-alumne-shell="1"] #modalConsultaCertificat .prisma-certificate-formats {
+    padding:12px; margin:0 0 16px; background:#f0f8ff; border:1px solid #d5e0f0; border-radius:8px;
+}
+body[data-consulta-alumne-shell="1"] #modalConsultaCertificat .boto-certificat {
+    color:#486aa9; border:1px solid #486aa9; background:#f0f8ff; border-radius:6px; text-transform:none;
+    min-height:40px; font-weight:600;
+}
+body[data-consulta-alumne-shell="1"] #modalConsultaCertificat .boto-certificat.marcat {
+    background:#486aa9; color:#fff;
+}
+body[data-consulta-alumne-shell="1"] #modalConsultaCertificat .boto-certificat:not(.marcat):hover {
+    background:#e2edfb;
+}
+body[data-consulta-alumne-shell="1"] #modalConsultaCertificat .download-certificat {
+    background:#486aa9; color:#fff; border:1px solid #486aa9; border-radius:6px; min-height:40px; padding:8px 18px;
+}
+body[data-consulta-alumne-shell="1"] #modalConsultaCertificat :is(.boto-certificat,.download-certificat):focus-visible {
+    outline:2px solid #486aa9; outline-offset:3px;
+}
+body[data-consulta-alumne-shell="1"] #modalConsultaCertificat :is(.boto-certificat,.download-certificat):disabled {
+    opacity:.55; cursor:not-allowed;
+}
+#modalConsultaCertificat #prisma-certificate-status:empty { display:none; }
+#modalConsultaCertificat #prisma-certificate-preview { overflow-x:auto; }
+#modalConsultaCertificat .prisma-certificate-journal { text-align:left; }
+#modalConsultaCertificat #prisma-certificate-preview > div { min-width:550px; }
+@media (max-width:575px) {
+    body[data-consulta-alumne-shell="1"] #modalConsultaCertificat .modal-body { padding:12px!important; }
+    body[data-consulta-alumne-shell="1"] #modalConsultaCertificat .modal-footer { padding:12px!important; }
+}
