@@ -5452,3 +5452,7 @@ Meriem sol·licita corregir la duplicació de llistes de rols i comptes dedicats
 ### 27/12/2026 · DEC-INTRA-FAC044-COMP-RECTIFICADES-2026-12-27-01
 
 **ACORDADA per Meriem:** completar reassignacions lliures de l'entitat USOC, noves factures USOC, compensacions sobre factures rectificades i traspassos multialumne d'origen en mode transitori, cap flag. [Decisió](./DEC-INTRA-FAC044-COMP-RECTIFICADES-2026-12-27-01.md). Implementada recuperació de l'assignació/punter original de compensacions F1 rectificades amb prova cronològica nativa, cap monetari immutable i repartiment exacte dels membres. La nova autorització atòmica multiorigen i els nous propietaris USOC romanen pendents; QA física NV, PENDENT VALIDACIÓ FISCAL. Cap flag ni migració aplicada.
+
+### 2026-12-27 · Seguiment DEC-UC004-MULTILINIA-2026-12-27-01 · Liquidació
+
+**ACORDAT per Meriem:** completar emissió, cobraments totals/parcials i rectificatives/devolucions UC004 amb descomptes i línies lliures, mode transitori, cap flag activat. **IMPLEMENTACIÓ PARCIAL:** mapa econòmic exacte per matrícula i línia independent, previsualització PAY i journal additiu verificat en fixtures SQL; no terminal operatiu. Mantenir bloqueig V7 fins a connexió de cobraments, projecció WEB del descompte i autorització de rectificacions/devolucions de l'entitat. Vegeu [decisió i evidència](./DEC-UC004-MULTILINIA-2026-12-27-01.md). Sense desplegament ni GO; proves físiques pendents.

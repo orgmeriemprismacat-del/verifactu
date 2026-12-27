@@ -24,3 +24,47 @@
 IMPLEMENTAT PARCIALMENT (UI, V7 autenticada, model i previsualització, barrera d'emissió i propietat congelada d'esborrany). PHP WASM: 22 comprovacions noves pures, cinc comprovacions d'integració SQLite de previsualització/confirmació bloquejada, regressions agrupada, contacte, preflight/recuperació, 77 frontera HTTP i autorització directes PASS. Node: 13 proves incloent 14 comprovacions inicials (fixtures offline); lint dels PHP i JS; manifest de PAY actualitzat. No és una prova amb dades reals, ni acreditació de cobrament o rectificació V7.
 
 **NO GO per emissió V7.** MySQL8 real, HTTP amb sessió, visual DEV, PDF/SMTP, TPV, projeccions i rectificatives reals: NV. Cap migració executada, cap flag ni secret modificat, cap desplegament ni emissió real. No donar per implementada completament UC004 multilínia. FAC-009/FAC-037.
+
+## Increment de liquidació — 27/12/2026
+
+**ACORDAT per Meriem:** completar emissió, cobrament total/parcial,
+rectificació per diferències/substitució i devolució de la factura multilínia,
+respectant descomptes i línies lliures; mode transitori, cap flag activat.
+**IMPLEMENTAT PARCIALMENT:** `Uc004MultilineEconomicPlan` deriva el mapa
+econòmic per matrícula i línia independent del receptor des del manifest V7
+real, conserva els cèntims i exposa la topologia a la previsualització PAY
+sense mutar WEB/SIF. Una factura sense declaració econòmica nova segueix V5/V6.
+El pla de treball distingeix saldo pendent i excés a retornar per titular;
+les rectificacions redueixen la base neta i mantenen l'IVA per línia. El pla
+proposa ordre de matrícula i després de línia per als rebuts globals; un
+cobrament individual requereix el repartiment explícit autoritzat. No és una
+nova autorització de negoci del cobrament. El retorn s'ha d'atribuir a la
+mateixa arrel de cobrament, sense traspassar excessos a altres titulars.
+
+`Uc004MultilineEconomicJournal` i la migració additiva
+`2026_12_27_999006_uc004_multiline_economic.sql` aporten persistència
+append-only, verificació de l'acceptació i ALTA originals, de les
+relacions/matrícules, document rectificatiu i línies, rebut natiu i lots
+de matrícula (proveniència exacta del refund directe), relectura i reintent
+exactes dins la transacció propietària. **No és encara un terminal**:
+no crea rebuts, no emet R, no autoritza devolucions, no inventa moviments
+acadèmics; requereix un productor real de l'evidència. Els rebuts mixtos,
+proveniència indirecta i atribucions externes no acreditades es rebutgen.
+
+**PENDENT A NIVELL DE CODI:** producció atòmica de la prova fiscal de
+rectificació V7 (inclosa base de substitució successiva), integració del
+journal amb PaymentService/terminals Redsys i transferència, reconciliació
+amb projecció comercial WEB quan s'edita el descompte, autorització
+i prova del rebut arrel de la línia lliure de l'entitat des de Baixes i
+Gestió de devolucions. Les diferències d'arrodoniment de quota IVA entre
+bases successives requereixen comprovació del mapper fiscal, no ajustar
+imports acceptats a posteriori. La barrera d'emissió V7 es manté
+fins que aquests propietaris estan connectats; no significa que faltin
+només proves. Sense canvis als flags, ACL, configuració/credencials,
+numeració fiscal o terminal anterior.
+
+**PROVAT LOCALMENT:** suite fiscal/econòmica sense BD, journal SQLite
+aïllat (lectures, insercions, reintents, rebuig d'operacions orfes,
+proveniència directa, rollback), preflight/recuperació SQLite, 9 tests Node
+de pantalla/contracte. Lint PHP. **PENDENT:** execució SQL MySQL real,
+concurrència, prova FTP/DEV/PRE, PDF, Redsys i AEAT; no desplegat, no GO.
