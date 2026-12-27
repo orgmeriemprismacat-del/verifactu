@@ -13,7 +13,10 @@ try {
     require_once $app . '/IntranetStudentConsultationAccess.php';
     require_once $app . '/IntranetDevHome.php';
     require $app . '/inc/comprovarSessio.php';
-    if (!$configOk) throw new RuntimeException('Sessió no disponible', $intraSessionFailureStatus ?? 401);
+    if (!$configOk) {
+        $stage = $intraSessionStage ?? 'SESSION_BOOTSTRAP';
+        throw new RuntimeException('Sessió no disponible', ($intraSessionFailureStatus ?? 503) === 401 ? 401 : 503);
+    }
     if (getenv('SIF_ENV') !== 'development') throw new RuntimeException('Canal no disponible',404);
     $stage = 'ACL';
     require_once $app . '/SifAuthenticatedActor.php';

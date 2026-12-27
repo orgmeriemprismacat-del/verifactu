@@ -1,3 +1,7 @@
+## 2026-12-27 · DEC-INTRA-LOGIN-RETRY-2026-12-27-01 — Correctiva de reintents i sessió DEV
+
+**ACORDADA per objectiu per Meriem:** corregir login i autenticació general, integrar main en mode transitori, cap flag. Cinc denegacions/900 s preservades, no carregar pressupost en errors tècnics, preservar principal durant 503 sense autoritzar request; fase exacta i 401/503 de Consulta alumne. [Decisió, evidència i FTP pendent](./DEC-INTRA-LOGIN-RETRY-2026-12-27-01.md). PHP WASM 28 checks PASS; hosting NV. No canvi de credencial, allowlist, ACL ni bootstrap pinat.
+
 ## 2026-12-27 · FAC-001 · cron físic i optimització
 
 **Acordada per Meriem:** substituir execució cron URL reescrita per PHP físic, optimitzar pendents, integrar main mode transitori cap flag. [DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01](./DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01.md). Preview real 1.519; primer lot manual 25 confirmats, 1.494 restants; manifest privat verificat per hash i recheck natiu. PHP WASM proves pures PASS, Apache/cron i rendiment nou NV.

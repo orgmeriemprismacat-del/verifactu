@@ -661,44 +661,110 @@ final class IntranetDevAccess
             . '<button>Preparar accés</button></form>');
     }
 
+    // Keep the existing five-denial / fifteen-minute policy. Only a completed
+    // credential decision may consume an attempt; infrastructure failures must
+    // neither consume nor clear the budget. The PHP session lock serializes it.
+    private const LOGIN_ATTEMPT_LIMIT = 5;
+    private const LOGIN_ATTEMPT_WINDOW = 900;
+
+    private static function loginAttempt(mixed $value, int $now): array
+    {
+        if ($value === null) return ['count' => 0, 'start' => $now];
+        if (!is_array($value) || !is_int($value['count'] ?? null)
+            || $value['count'] < 0 || !is_int($value['start'] ?? null)
+            || $value['start'] <= 0 || $value['start'] > $now) {
+            throw new RuntimeException('DEV_ACCESS_LOGIN_ATTEMPT_STATE_INVALID', 503);
+        }
+        if ($now - $value['start'] >= self::LOGIN_ATTEMPT_WINDOW) {
+            return ['count' => 0, 'start' => $now];
+        }
+        return $value;
+    }
+
+    private static function loginRetryAfter(array $attempt, int $now): int
+    {
+        return $attempt['count'] >= self::LOGIN_ATTEMPT_LIMIT
+            ? max(0, self::LOGIN_ATTEMPT_WINDOW - ($now - $attempt['start'])) : 0;
+    }
+
+    private static function recordLoginDenial(array $attempt, string $reason): void
+    {
+        $attempt['count']++;
+        $_SESSION['dev_login_attempt'] = $attempt;
+        // Only fixed codes; never log username, password, encrypted container or key.
+        @error_log('INTRA_DEV_LOGIN_DENIED reason=' . $reason . ' attempts=' . $attempt['count']);
+    }
+
     private static function login(array $scope): never
     {
         require_once __DIR__ . '/Text.php';require_once __DIR__ . '/Usuari.php';
         $error = '';
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (($_POST['action'] ?? '') === 'logout') {
-                $_SESSION = [];session_regenerate_id(true);header('Location: ' . self::BASE_PATH, true, 303);exit;
+                // Logout must not bypass or clear the credential retry budget.
+                $attempt = $_SESSION['dev_login_attempt'] ?? null;
+                $_SESSION = [];
+                if ($attempt !== null) $_SESSION['dev_login_attempt'] = $attempt;
+                if (!session_regenerate_id(true) || !session_write_close()) {
+                    throw new RuntimeException('DEV_ACCESS_SESSION_UNAVAILABLE');
+                }
+                header('Location: ' . self::BASE_PATH, true, 303);exit;
             }
             $username = $_POST['username'] ?? null;$password = $_POST['password'] ?? null;
             $expectedId = is_string($username)
                 ? IntranetDevAllowedAccount::expectedId($scope, $username) : null;
-            $now = time();$attempt = $_SESSION['dev_login_attempt'] ?? ['count' => 0, 'start' => $now];
-            if ($now - $attempt['start'] > 900) $attempt = ['count' => 0, 'start' => $now];
-            if ($attempt['count'] >= 5) self::fail('DEV_ACCESS_LOGIN_RETRY_LATER', 429);
-            $attempt['count']++;$_SESSION['dev_login_attempt'] = $attempt;
-            unset($_SESSION['usuari']);
+            $now = time();
+            $attempt = self::loginAttempt($_SESSION['dev_login_attempt'] ?? null, $now);
+            $retryAfter = self::loginRetryAfter($attempt, $now);
+            if ($retryAfter > 0) {
+                header('Retry-After: ' . $retryAfter);
+                @error_log('INTRA_DEV_LOGIN_THROTTLED retry_after=' . $retryAfter);
+                self::fail('DEV_ACCESS_LOGIN_RETRY_LATER', 429);
+            }
+            unset($_SESSION['usuari'], $_SESSION['dev_seen_at']);
+            $denial = 'INPUT_OR_ACCOUNT_NOT_ALLOWED';
+            $authenticatedCredential = null;
+            $authenticatedUsername = null;
             if ($expectedId !== null && is_string($password) && strlen($password) <= 64 && $password !== '') {
                 $reader = self::intra($scope);
                 try {
-                    $q = $reader->prepare('SELECT ID,USUARI,PASSWORD FROM usuaris WHERE USUARI=?');$q->bind_param('s', $username);$q->execute();$q->store_result();
+                    $q = $reader->prepare('SELECT ID,USUARI,PASSWORD FROM usuaris WHERE USUARI=?');
+                    $q->bind_param('s', $username);
+                    if (!$q->execute() || !$q->store_result()) {
+                        throw new RuntimeException('DEV_ACCESS_LOGIN_ACCOUNT_QUERY_FAILED', 503);
+                    }
+                    $denial = 'ACCOUNT_NOT_UNIQUE';
                     if ($q->num_rows === 1) {
-                        $q->bind_result($id, $actualUsername, $credential);$q->fetch();
+                        $q->bind_result($id, $actualUsername, $credential);
+                        if (!$q->fetch()) throw new RuntimeException('DEV_ACCESS_LOGIN_ACCOUNT_FETCH_FAILED', 503);
+                        $denial = 'ACCOUNT_IDENTITY_MISMATCH';
                         if ((int) $id === $expectedId
                             && ($actualUsername === $username
-                                || ($expectedId !== 17 && strcasecmp($actualUsername, $username) === 0))
-                            && is_string($credential) && $credential !== '') {
-                            $plain = self::decrypt($credential, self::webKey());
-                            if ($plain !== null && hash_equals($plain, $password)) {
-                                if (!session_regenerate_id(true)) throw new RuntimeException('DEV_ACCESS_SESSION_UNAVAILABLE');
-                                $user = new Usuari();$user->setUsuari($actualUsername);$user->setHashPass($credential);
-                                $_SESSION['usuari'] = serialize($user);$_SESSION['dev_seen_at'] = $now;
-                                $_SESSION['dev_csrf'] = bin2hex(random_bytes(32));unset($_SESSION['dev_login_attempt']);
-                                header('Location: ' . self::BASE_PATH, true, 303);exit;
+                                || ($expectedId !== 17 && strcasecmp($actualUsername, $username) === 0))) {
+                            $denial = 'CREDENTIAL_NOT_CONFIGURED';
+                            if (is_string($credential) && $credential !== '') {
+                                $plain = self::decrypt($credential, self::webKey());
+                                $denial = $plain === null ? 'CREDENTIAL_FORMAT_OR_KEY_INVALID' : 'CREDENTIAL_MISMATCH';
+                                if ($plain !== null && hash_equals($plain, $password)) {
+                                    $authenticatedCredential = $credential;
+                                    $authenticatedUsername = $actualUsername;
+                                }
                             }
                         }
                     }
                 } finally { $reader->desconectarBD(); }
             }
+            // Only establish the session after the reader completed and closed.
+            if ($authenticatedCredential !== null && $authenticatedUsername !== null) {
+                if (!session_regenerate_id(true)) throw new RuntimeException('DEV_ACCESS_SESSION_UNAVAILABLE');
+                $user = new Usuari();$user->setUsuari($authenticatedUsername);$user->setHashPass($authenticatedCredential);
+                $_SESSION['usuari'] = serialize($user);$_SESSION['dev_seen_at'] = $now;
+                $_SESSION['dev_csrf'] = bin2hex(random_bytes(32));
+                unset($_SESSION['dev_login_attempt']);
+                if (!session_write_close()) throw new RuntimeException('DEV_ACCESS_SESSION_UNAVAILABLE');
+                header('Location: ' . self::BASE_PATH, true, 303);exit;
+            }
+            self::recordLoginDenial($attempt, $denial);
             http_response_code(401);$error = '<p class="error">No s’ha pogut iniciar la sessió amb aquestes credencials.</p>';
         }
         $stage = 'SESSION_PRINCIPAL';
@@ -720,7 +786,22 @@ final class IntranetDevAccess
             finally { $reader->desconectarBD(); }
             self::page($body, true, notificationPage: ($_GET['vista'] ?? '') === 'notificacions');
         }
-        unset($_SESSION['usuari']);
+        if ($status === 503) {
+            // A temporary backend failure is not an expired or invalid session.
+            // Keep the principal for revalidation on the next request, but deny
+            // this request and never render an authenticated page.
+            @error_log('INTRA_DEV_SESSION_REVALIDATION_UNAVAILABLE stage=' . $stage);
+            if ($bootstrapError !== null) self::accessErrorCode($bootstrapError, $stage);
+            self::fail('DEV_ACCESS_SESSION_REVALIDATION_UNAVAILABLE', 503);
+        }
+        unset($_SESSION['usuari'], $_SESSION['dev_seen_at']);
+        $retryAfter = self::loginRetryAfter(
+            self::loginAttempt($_SESSION['dev_login_attempt'] ?? null, time()), time()
+        );
+        if ($retryAfter > 0) {
+            $error .= '<p class="error">Massa intents. Torna-ho a provar d’aquí a '
+                . (int) ceil($retryAfter / 60) . ' minuts.</p>';
+        }
         self::page('<h1>INTRA DEV</h1>' . $error . '<form method="post" action="/">' . self::csrfField()
             . '<label>Usuari<input name="username" value="meriem_developer" autocomplete="username" required maxlength="102"></label>'
             . '<label>Contrasenya<input type="password" name="password" autocomplete="current-password" required maxlength="64"></label>'
