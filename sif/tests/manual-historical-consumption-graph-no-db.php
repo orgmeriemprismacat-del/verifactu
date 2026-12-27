@@ -192,3 +192,47 @@ unset($debit);
 assertSameValue(array_keys(Graph::refundPayments($mixed,15,[101],[uuid(21)])),[uuid(188)]);
 $missing=$mixed;unset($missing['refunds']);rejects(fn()=>Graph::refundPayments($missing,15,[101],[uuid(21)]));
 echo "Credit cash receipt and combined direct/credit receipt conservation (observation only): OK\n";
+
+// A completed UC028 can contain independent purchases in a single external
+// bank return. Simulate the already-native-verified scope at the pure graph
+// boundary: the production reader obtains it ONLY via verifyCompletedResult.
+$foreign=refund(89,89,999,'4.00',uuid(22));
+$foreign['movement']['UUID_PAYMENT']=uuid(188);
+$nativeDirect=$direct;
+$nativeDirect['payment']['IMPORT']='9.00';$nativeDirect['payment']['IDPAG']=null;
+$nativeDirect['movement']['CORRELATION_ID']=$case;
+$nativeDirect['movement']['IDEMPOTENCY_KEY']='UC028|REFUND_EXIT|local';
+$foreign['movement']['CORRELATION_ID']=$case;
+$foreign['movement']['IDEMPOTENCY_KEY']='UC028|REFUND_EXIT|foreign';
+$nativeDirect['receipt_movements']=[$nativeDirect['movement'],$foreign['movement']];
+$foreignAllocation=$cashAllocation;$foreignAllocation['UUID_FACTURA']=uuid(22);$foreignAllocation['IMPORT_ASSIGNAT']='4.00';
+$nativeDirect['allocations'][]=$foreignAllocation;
+$nativeDirect['receipt_scope']=['case_id'=>$case,'evidence_hash'=>str_repeat('b',64),'uuid_payment'=>uuid(188),'parts'=>[
+    ['uuid_factura'=>uuid(21),'source_enrollment_id'=>101,'amount'=>'2.00','uuid_credit'=>null],
+    ['uuid_factura'=>uuid(21),'source_enrollment_id'=>101,'amount'=>'3.00','uuid_credit'=>uuid(55)],
+    ['uuid_factura'=>uuid(22),'source_enrollment_id'=>999,'amount'=>'4.00','uuid_credit'=>null],
+]];
+$shared=$mixed;$shared['refunds']=[uuid(88)=>$nativeDirect];
+foreach(['payment','receipt_movements','allocations','receipt_scope'] as $field)
+    $shared['credit_proof'][uuid(55)]['redemptions'][uuid(188)][$field]=$nativeDirect[$field];
+$ret=Graph::refundPayments($shared,15,[101],[uuid(21)])[uuid(188)];
+assertSameValue($ret['payment']['IMPORT'],'9.00');
+assertSameValue($ret['allocations'],[$nativeDirect['allocations'][0]]);
+assertSameValue($ret['complete_allocations'],$nativeDirect['allocations']);
+assertSameValue($ret['receipt_movements'],$nativeDirect['receipt_movements']);
+$bad=$shared;unset($bad['refunds']);rejects(fn()=>Graph::refundPayments($bad,15,[101],[uuid(21)]));
+$bad=$shared;unset($bad['credit_proof']);rejects(fn()=>Graph::refundPayments($bad,15,[101],[uuid(21)]));
+rejects(fn()=>Graph::refundPayments($shared,15,[101,999],[uuid(21),uuid(22)])); // hidden local part
+rejects(fn()=>Graph::refundPayments($shared,15,[101,999],[uuid(21)])); // member / invoice mismatch
+$bad=$shared;$bad['refunds'][uuid(88)]['receipt_scope']['evidence_hash']=str_repeat('d',64);
+rejects(fn()=>Graph::refundPayments($bad,15,[101],[uuid(21)]));
+$bad=$shared; // modify both copies consistently
+$bad['refunds'][uuid(88)]['payment']['IDPAG']=15;
+$bad['credit_proof'][uuid(55)]['redemptions'][uuid(188)]['payment']['IDPAG']=15;
+rejects(fn()=>Graph::refundPayments($bad,15,[101],[uuid(21)]));
+// The independent foreign purchase can observe its own debit, not the
+// local credit. The full refund plan still proves all its other parts.
+$foreignView=$nativeDirect;$foreignView['movement']=$foreign['movement'];
+$ret=Graph::refundPayments(['refunds'=>[uuid(89)=>$foreignView]],99,[999],[uuid(22)])[uuid(188)];
+assertSameValue($ret['allocations'],[$foreignAllocation]);
+echo "Native mixed-purchase refund: exact local partition, complete receipt, all missing/ambiguous local parts rejected: OK\n";

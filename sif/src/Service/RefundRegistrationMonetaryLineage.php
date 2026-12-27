@@ -67,6 +67,28 @@ final class RefundRegistrationMonetaryLineage
         return $case;
     }
 
+    /** The complete, verified UC028 receipt plan is contextual evidence
+     * for other purchases on the same bank receipt. No new refund is made. */
+    public static function inspectCompletedHistoricalRefund(PDO $db,array $movement):array
+    {
+        if(!$db->inTransaction())throw new \LogicException('Completed refund observation requires a transaction');
+        if(($movement['MOVEMENT_TYPE']??null)!=='REFUND_EXIT'
+            ||!str_starts_with((string)($movement['IDEMPOTENCY_KEY']??''),'UC028|REFUND_EXIT|'))
+            throw SifException::conflict('Historical refund lacks completed native approval');
+        $case=self::completedRefundCase($db,$movement['CORRELATION_ID']??null,$movement['UUID_PAYMENT']);
+        if($case===null)throw SifException::conflict('Historical refund lacks completed native approval');
+        return self::historicalRefundScope($case);
+    }
+
+    private static function historicalRefundScope(array $case):array
+    {
+        $parts=[];
+        foreach((new RefundRegistrationSourceResolver())->plan($case['evidence'])['parts'] as $p)
+            $parts[]=array_intersect_key($p,array_flip(['uuid_factura','source_enrollment_id','amount','uuid_credit']));
+        return ['case_id'=>$case['case_id'],'evidence_hash'=>$case['evidence_hash'],
+            'uuid_payment'=>$case['result']['uuid_payment'],'parts'=>$parts];
+    }
+
     /** Each cash debit must identify its complete committed UC028 receipt,
      * including the original owner/part. No balance is consumed here. */
     private function historicalCashRedemptions(array $entry):array
@@ -99,6 +121,8 @@ final class RefundRegistrationMonetaryLineage
                 throw SifException::conflict('Historical cash redemption receipt has ambiguous scope');
             $result[$pay]=['record'=>$record,'payment'=>$payment,'allocations'=>$alloc,'receipt_movements'=>$moves,
                 'evidence_hash'=>$case['evidence_hash']];
+            $scope=self::historicalRefundScope($case);
+            if(count(array_unique(array_column($scope['parts'],'source_enrollment_id')))>1)$result[$pay]['receipt_scope']=$scope;
             $seen[$pay]=true;
         }
         ksort($result);return $result;
@@ -257,6 +281,167 @@ final class RefundRegistrationMonetaryLineage
         if($lm!==$am||array_sum($lm)!==RefundRegistrationSourceResolver::cents($receipt['IMPORT']))
             throw SifException::conflict('Foreign historical receipt is not completely assigned');
         return $proof;
+    }
+
+    /** A foreign cash receipt is context, not a local fiscal assignment.
+     * Read every physical lot and its immutable fiscal projection. If a
+     * historical raw lot has no pointer or link, the existing allocation
+     * and unique original invoice/member line must prove its entire amount.
+     * Never create a link, issue a document, or infer a receipt from WEB. */
+    public static function inspectExternalHistoricalCashReceipt(PDO $db,string $pay):array
+    {
+        $r=new self($db,['owner_type'=>'HISTORICAL_OBSERVATION','owner_ref'=>'OBSERVATION','origin_payment_uuids'=>[]]);
+        $q=static fn(string $sql,array $args)=>ManualHistoricalFiscalEvidence::rows($db,$sql,$args,500);
+        $receipt=$r->payment($pay);
+        if($receipt['TIPUS_MOVIMENT']!=='CHARGE'||$receipt['ESTAT']!=='CONFIRMED'
+            ||!preg_match('/^[a-f0-9]{64}$/D',(string)($receipt['PAYLOAD_HASH']??'')))
+            throw SifException::conflict('Foreign historical cash receipt is not confirmed');
+        $raw=$q('SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID,UUID_MOVEMENT LIMIT 501 FOR UPDATE',[$pay]);
+        $alloc=$q('SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID LIMIT 501 FOR UPDATE',[$pay]);
+        if($raw===[]||$alloc===[])throw SifException::conflict('Foreign cash receipt has no complete fiscal evidence');
+        $assigned=[];
+        foreach($alloc as $a){
+            $f=$a['UUID_FACTURA'];$n=RefundRegistrationSourceResolver::cents($a['IMPORT_ASSIGNAT']);
+            if(!\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::uuid($f)||$n<=0
+                ||!in_array($a['TIPUS_ASSIGNACIO'],['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true))
+                throw SifException::conflict('Invalid foreign historical cash allocation');
+            $assigned[$f]=($assigned[$f]??0)+$n;
+        }
+        // The attribution view contains physical identity and exact fiscal
+        // slices. Lock the append-only bindings separately (UNION views alone
+        // cannot guarantee physical row locks).
+        $source=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::fiscalSource($db);
+        $projected=$q('SELECT * FROM '.$source.' WHERE UUID_PAYMENT=? ORDER BY ID,ID_FACTURA_LINIA,UUID_MOVEMENT LIMIT 501 FOR UPDATE',[$pay]);
+        $groups=[];foreach($projected as $part)$groups[$part['UUID_MOVEMENT']][]=$part;
+        $amounts=[];$nodes=[];$bindings=[];$byPhysical=[];$seen=[];
+        foreach($raw as $original){
+            $u=$original['UUID_MOVEMENT'];$parts=$groups[$u]??[];unset($groups[$u]);
+            if(isset($seen[$u])||$parts===[]||!\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::uuid($u)
+                ||$original['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||$original['CURRENCY']!=='EUR'
+                ||$original['UUID_PAYMENT']!==$pay||(int)$original['ID_INSC_DESTI']<1
+                ||(int)$original['ID']<1||$original['ID_INSC_ORIGEN']!==null||$original['UUID_CREDIT']!==null
+                ||$original['REVERSES_UUID_MOVEMENT']!==null||$original['SOURCE_UUID_FACTURA']!==null||$original['DESTINATION_UUID_FACTURA']!==null
+                ||$q('SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$u])!==[]
+                ||$q('SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$u])!==[])
+                throw SifException::conflict('Foreign historical cash movement is not an original root');
+            $seen[$u]=true;$gross=0;$split=count($parts)>1;
+            foreach($parts as $part)foreach($original as $field=>$value)
+                if(!in_array($field,['UUID_FACTURA','ID_FACTURA_LINIA','IMPORT'],true)&&(!array_key_exists($field,$part)||$part[$field]!==$value))
+                    throw SifException::conflict('Foreign historical fiscal projection changes monetary identity');
+            if($split){
+                if($original['UUID_FACTURA']!==null||$original['ID_FACTURA_LINIA']!==null
+                    ||!\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::installed($db))
+                    throw SifException::conflict('Foreign historical slices lack exact provenance');
+                $rows=$q('SELECT UUID_FACTURA,ID_FACTURA_LINIA,IMPORT,UUID_LOT FROM historical_fund_fiscal_slice WHERE UUID_MOVEMENT=? ORDER BY ID_FACTURA_LINIA FOR UPDATE',[$u]);
+                if(count($rows)!==count($parts))throw SifException::conflict('Foreign historical slices are incomplete');
+                foreach($rows as $b){$line=(int)$b['ID_FACTURA_LINIA'];if(isset($bindings[$u][$line]))throw SifException::conflict('Duplicate foreign slice');$bindings[$u][$line]=$b;}
+            }else{
+                $part=$parts[0];
+                if(($part['FISCAL_SLICE_ID']??null)!==null||RefundRegistrationSourceResolver::cents($part['IMPORT'])!==RefundRegistrationSourceResolver::cents($original['IMPORT']))
+                    throw SifException::conflict('Foreign historical root amount differs');
+                if($original['UUID_FACTURA']!==$part['UUID_FACTURA']||$original['ID_FACTURA_LINIA']!==$part['ID_FACTURA_LINIA']){
+                    $b=$q('SELECT UUID_FACTURA,ID_FACTURA_LINIA FROM historical_fund_fiscal_link WHERE UUID_MOVEMENT=? FOR UPDATE',[$u]);
+                    if($original['UUID_FACTURA']!==null||$original['ID_FACTURA_LINIA']!==null||count($b)!==1
+                        ||$b[0]['UUID_FACTURA']!==$part['UUID_FACTURA']||(int)$b[0]['ID_FACTURA_LINIA']!==(int)$part['ID_FACTURA_LINIA'])
+                        throw SifException::conflict('Foreign historical root has no immutable fiscal link');
+                    $bindings[$u]=$b;
+                }elseif($part['UUID_FACTURA']===null&&$part['ID_FACTURA_LINIA']===null){
+                    // An existing PAYMENT allocation is already a fiscal
+                    // fact. Derive only a unique line backed by the original
+                    // enrollment relation and immutable issued ALTA. No
+                    // heuristic splitting or attribution of unassigned cash.
+                    $matches=[];
+                    foreach($assigned as $f=>$cap){
+                        if($cap<RefundRegistrationSourceResolver::cents($original['IMPORT']))continue;
+                        $lines=$q("SELECT l.ID,l.UUID_FACTURA FROM factura_linia l JOIN factura f ON f.UUID_FACTURA=l.UUID_FACTURA
+                            WHERE l.UUID_FACTURA=? AND l.SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND l.SOURCE_ID=?
+                            AND f.TIPUS_FACTURA='F1' AND f.ESTAT_FACTURA IN ('ISSUED','RECTIFIED')
+                            AND EXISTS (SELECT 1 FROM factura_registres a WHERE a.UUID_FACTURA=f.UUID_FACTURA AND a.TIPUS_REGISTRE='ALTA')
+                            AND EXISTS (SELECT 1 FROM fact_rels rel WHERE rel.UUID_FACTURA=f.UUID_FACTURA
+                                AND rel.SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND rel.SOURCE_ID=l.SOURCE_ID AND rel.RELATION_TYPE='ORIGIN')
+                            ORDER BY l.ID LIMIT 501 FOR UPDATE",[$f,(string)$original['ID_INSC_DESTI']]);
+                        foreach($lines as $l)$matches[]=$l;
+                    }
+                    if(count($matches)!==1)throw SifException::conflict('Foreign unlinked historical cash has no unique existing fiscal attribution');
+                    $parts=[array_replace($part,['UUID_FACTURA'=>$matches[0]['UUID_FACTURA'],'ID_FACTURA_LINIA'=>$matches[0]['ID']])];
+                    $bindings[$u]=['existing_allocation_line'=>$matches[0]];
+                }
+            }
+            foreach($parts as $part){
+                $line=(int)$part['ID_FACTURA_LINIA'];$f=$part['UUID_FACTURA'];$n=RefundRegistrationSourceResolver::cents($part['IMPORT']);
+                $logical=$u;$node=array_replace($original,['UUID_FACTURA'=>$f,'ID_FACTURA_LINIA'=>$part['ID_FACTURA_LINIA'],'IMPORT'=>$part['IMPORT']]);
+                if($split){
+                    $logical=\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::lotUuid($u,$line);
+                    $b=$bindings[$u][$line]??null;
+                    if(!$b||$part['FISCAL_SLICE_ID']!==$u.':'.$line||$b['UUID_LOT']!==$logical||$b['UUID_FACTURA']!==$f
+                        ||RefundRegistrationSourceResolver::cents($b['IMPORT'])!==$n
+                        ||RefundRegistrationSourceResolver::cents($part['ORIGINAL_AMOUNT'])!==RefundRegistrationSourceResolver::cents($original['IMPORT'])
+                        ||isset($nodes[$logical]))throw SifException::conflict('Foreign historical logical lot differs');
+                    $node['UUID_MOVEMENT']=$logical;$node['ORIGINAL_UUID_MOVEMENT']=$u;
+                    $node['ID_FACTURA_LINIA']=$line;$node['IMPORT']=$b['IMPORT'];
+                }
+                $l=self::one($db,'SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE ID=? FOR UPDATE',[$line]);
+                $inv=self::one($db,'SELECT TIPUS_FACTURA,ESTAT_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$f]);
+                if(!isset($assigned[$f])||$line<1||$n<=0||!$l||$l['UUID_FACTURA']!==$f
+                    ||!in_array($l['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)||(string)$l['SOURCE_ID']!==(string)$original['ID_INSC_DESTI']
+                    ||!$inv||$inv['TIPUS_FACTURA']!=='F1'||!in_array($inv['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)
+                    ||isset($nodes[$logical]))throw SifException::conflict('Foreign historical cash lacks exact fiscal line');
+                // Check the native invoice's already recorded refunds and
+                // current capacity. The complete event graph independently
+                // checks all consumers and historical capacity of reached roots.
+                $r->invoice($f);$r->remaining($node);
+                $nodes[$logical]=$node;$byPhysical[$u][$logical]=$node;
+                $amounts[$f]=($amounts[$f]??0)+$n;$gross+=$n;
+            }
+            if($gross!==RefundRegistrationSourceResolver::cents($original['IMPORT']))
+                throw SifException::conflict('Foreign historical fiscal lots do not conserve physical receipt');
+        }
+        ksort($amounts);ksort($assigned);
+        if($groups!==[]||$amounts!==$assigned||array_sum($assigned)!==RefundRegistrationSourceResolver::cents($receipt['IMPORT']))
+            throw SifException::conflict('Foreign historical cash does not conserve all fiscal allocations');
+        ksort($nodes);ksort($byPhysical);ksort($bindings);
+        return ['movements'=>$nodes,'physical_roots'=>$byPhysical,'receipt'=>$receipt,'physical_movements'=>$raw,
+            'allocations'=>$alloc,'fiscal_bindings'=>$bindings,'native_context'=>$r->snapshot()];
+    }
+
+    /** Contextual partition of an already allocated mixed CHARGE.
+     * The caller may use only the assigned cents of its own invoices.
+     * Never offer this receipt as a new charge or an unassigned balance. */
+    public static function partitionHistoricalCashReceipt(array $proof,array $localLots,array $memberIds,array $invoiceIds):array
+    {
+        $p=$proof['receipt'];$pay=$p['UUID_PAYMENT'];$members=array_fill_keys(array_map('intval',$memberIds),true);
+        $invoices=array_fill_keys($invoiceIds,true);$expected=[];$actual=[];$byInvoice=[];$alloc=[];$foreign=false;
+        if($p['IDPAG']!==null||$members===[]||$invoices===[]||$localLots===[])
+            throw SifException::conflict('Mixed cash receipt has a conflicting purchase identity');
+        foreach($proof['movements'] as $u=>$m){
+            $member=isset($members[(int)$m['ID_INSC_DESTI']]);$invoice=isset($invoices[$m['UUID_FACTURA']]);
+            if($member!==$invoice)throw SifException::conflict('Mixed cash receipt member and invoice scopes differ');
+            if(!$member){$foreign=true;continue;}
+            $expected[$u]=$m;$f=$m['UUID_FACTURA'];
+            $byInvoice[$f]=($byInvoice[$f]??0)+RefundRegistrationSourceResolver::cents($m['IMPORT']);
+        }
+        foreach($localLots as $lot){
+            $u=$lot['UUID_MOVEMENT'];$line=(int)$lot['ID_FACTURA_LINIA'];
+            if(($lot['FISCAL_SLICE_ID']??null)!==null)
+                $u=\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::lotUuid($u,$line);
+            $m=$expected[$u]??null;
+            if(!$m||isset($actual[$u])||$lot['UUID_PAYMENT']!==$pay||$lot['UUID_FACTURA']!==$m['UUID_FACTURA']
+                ||$line!==(int)$m['ID_FACTURA_LINIA']||(int)$lot['ID_INSC_DESTI']!==(int)$m['ID_INSC_DESTI']
+                ||RefundRegistrationSourceResolver::cents($lot['IMPORT'])!==RefundRegistrationSourceResolver::cents($m['IMPORT']))
+                throw SifException::conflict('Mixed cash receipt lacks exact existing local fiscal lot');
+            foreach(['ID','MOVEMENT_TYPE','CURRENCY','ID_INSC_ORIGEN','UUID_CREDIT','REVERSES_UUID_MOVEMENT','SOURCE_UUID_FACTURA','DESTINATION_UUID_FACTURA'] as $field)
+                if($lot[$field]!==$m[$field])throw SifException::conflict('Mixed cash receipt local monetary identity differs');
+            $actual[$u]=true;
+        }
+        $assigned=[];
+        foreach($proof['allocations'] as $a)if(isset($invoices[$a['UUID_FACTURA']])){
+            $f=$a['UUID_FACTURA'];$assigned[$f]=($assigned[$f]??0)+RefundRegistrationSourceResolver::cents($a['IMPORT_ASSIGNAT']);
+            $alloc[]=$a;
+        }
+        ksort($assigned);ksort($byInvoice);
+        if(!$foreign||$expected===[]||array_diff_key($expected,$actual)!==[]||$assigned!==$byInvoice)
+            throw SifException::conflict('Mixed cash receipt has unclassified local fiscal assignments');
+        return ['receipt'=>$p,'local_cents'=>array_sum($assigned),'local_allocations'=>$alloc,'full_receipt_proof'=>$proof];
     }
 
     /** Validate every credit on the backward chain, not just its aggregate
