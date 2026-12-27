@@ -50,11 +50,29 @@ const needed = [
   ...filesUnder('database/migrations', '.sql'),
 ];
 const undeclared = needed.filter(relative => !unique.has(relative)).sort();
+// The FTP overlay must remain code-only: bootstrap/seed SQL are separate
+// operator steps, and the independent issuer must not travel to PAY.
+const prohibited = declared.filter(relative =>
+  (relative.startsWith('database/') && !relative.startsWith('database/migrations/')) ||
+  relative === 'scripts/issue-fac044-source.php');
+const requiredRefundCommands = [
+  'scripts/import-refund-evidence.php',
+  'scripts/run-refund-notifications.php',
+  'scripts/publish-fac044-intake.php',
+  'scripts/prepare-fac044-custody-disposition.php',
+  'scripts/reconcile-fac044-enrollment-custody.php',
+  'scripts/reconcile-fac044-quarantine.php',
+  'scripts/reconcile-fac044-unallocated.php',
+  'config/environments/fac044-projection-owner.example.php',
+];
+const missingRefundCommands = requiredRefundCommands.filter(relative => !unique.has(relative));
 const report = {
-  ok: undeclared.length === 0 && missingSources.length === 0,
+  ok: undeclared.length === 0 && missingSources.length === 0 && prohibited.length === 0 && missingRefundCommands.length === 0,
   declaredSifFiles: declared.length,
   criticalPhpAndSqlFiles: needed.length,
   missingSources,
+  prohibited,
+  missingRefundCommands,
   undeclaredRuntime: undeclared,
   scope: 'STATIC_CODE_ONLY_NOT_DATABASE_OR_ENVIRONMENT',
 };

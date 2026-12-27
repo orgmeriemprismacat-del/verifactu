@@ -134,8 +134,8 @@ const command=name=>buttons().find(b=>b.dataset.command===name);
      {origin:'Canvi de curs'},{enrollment_ids:[12,13]},{reserved_cents:6499},
      {authorized_cents:10000}]){
      reset();context.run({...retention,...patch});
-     assert.equal(command('retain').textContent,'Consultar la conservació dels diners');
-     command('retain').onclick();
+     assert.equal(command('retain'),undefined);
+     assert.ok(nodes.workflow.children.some(n=>typeof n.textContent==='string' && n.textContent.includes('continuen reservats')));
      assert.equal(nodes.submitCase,undefined);
      assert.equal(requests.length,0);
  }

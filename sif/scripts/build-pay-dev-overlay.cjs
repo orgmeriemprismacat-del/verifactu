@@ -138,11 +138,21 @@ const sourceWorkingTreeModified = status.status !== 0 || status.stdout.trim() !=
 if (fs.existsSync(output)) throw new Error('Output already exists; use a fresh directory.');
 const files = [];
 const destinations = new Set();
+// These canonical migration filenames predate the numeric sequence naming
+// convention; renaming them would break the immutable migration ledger.
+const historicalMigration = new Set([
+    'sif/database/migrations/2026_12_12_pending_refund_2178.sql',
+    'sif/database/migrations/2026_12_14_course_payer_v2.sql',
+    'sif/database/migrations/2026_12_18_course_payer_events.sql',
+    'sif/database/migrations/2026_12_20_course_payer_withdrawal.sql',
+    'sif/database/migrations/2026_12_27_uc071_multi_fiscal_effect_document.sql',
+]);
 function copy(source, destination) {
     // The manifest's logical paths are also PAY's private checkout contract.
     // Read each file from its single, physically separated WEB source.
     if (source.startsWith('web/')) source = 'web/' + webLayout.sourcePath(source.slice(4));
-    const versionedMigration = /^sif\/database\/migrations\/\d{4}_\d{2}_\d{2}_\d+_[A-Za-z0-9_]+\.sql$/.test(source);
+    const versionedMigration = historicalMigration.has(source)
+        || /^sif\/database\/migrations\/\d{4}_\d{2}_\d{2}_\d+_[A-Za-z0-9_]+\.sql$/.test(source);
     if (!/^(web|sif)\//.test(source) || source.includes('..')
         || /(?:^|\/)(?:private|secrets|tests|\.git)(?:\/|$)/.test(source)
         || ((/^(?:sif|web)\/database\//.test(source) || /\.sql$/i.test(source)) && !versionedMigration)
