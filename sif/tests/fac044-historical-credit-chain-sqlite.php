@@ -253,3 +253,40 @@ rejects(fn()=>Durable::appendConsumptionScopes($db,uuid(101),$scopes));
 $db->rollBack();
 assertSameValue(Durable::committedConsumptionScopes($db,uuid(100),$scopes),false);
 echo "Durable historical consumption: exact scope, replay, immutable original, rollback: OK\n";
+
+use Prisma\Sif\Service\HistoricalCompensationFiscalAttribution as Comp;
+putenv("SIF_ENV=development");
+$db->exec("UPDATE enrollment_fund_movement_provenance SET IMPORT='25.00' WHERE ID=3");
+$db->exec('ALTER TABLE factura_linia ADD TOTAL TEXT');
+$db->exec("UPDATE factura_linia SET TOTAL='50.00'");
+$put('factura_registres',['UUID_FACTURA'=>uuid(22),'TIPUS_REGISTRE'=>'ALTA']);
+$put('fact_rels',['UUID_FACTURA'=>uuid(22),'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'102','RELATION_TYPE'=>'ORIGIN']);
+$db->exec('UPDATE enrollment_fund_movement SET UUID_FACTURA=NULL,ID_FACTURA_LINIA=NULL WHERE ID=3');
+$historical=$read();
+$ev=['payment'=>$db->query('SELECT * FROM payment_transaction WHERE ID=2')->fetch(PDO::FETCH_ASSOC),
+    'scope'=>['member_ids'=>[102]],'lots'=>$historical['lots'],'consumption_graph'=>$historical['graph']];
+$bindings=Comp::candidates($db,$ev);
+assertSameValue(count($bindings),1);
+assertSameValue($bindings[0]['uuid_factura'],uuid(22));
+assertSameValue($bindings[0]['amount_cents'],1500);
+rejects(fn()=>Comp::candidates($db,array_replace($ev,['scope'=>['member_ids'=>[103]]])));
+$db->exec('CREATE TABLE historical_compensation_fiscal_binding(UUID_MOVEMENT TEXT PRIMARY KEY,UUID_FACTURA TEXT,ID_FACTURA_LINIA INTEGER,COMMAND_ID TEXT,EVIDENCE_SHA256 TEXT)');
+$put('information_schema.TABLES',['TABLE_SCHEMA'=>'fixture','TABLE_NAME'=>'historical_compensation_fiscal_binding']);
+$db->exec('DROP VIEW enrollment_fund_movement_fiscal');
+$db->exec("CREATE VIEW enrollment_fund_movement_fiscal AS SELECT m.ID,m.UUID_MOVEMENT,m.MOVEMENT_TYPE,m.ID_INSC_ORIGEN,m.ID_INSC_DESTI,
+    m.IMPORT,m.CURRENCY,m.UUID_PAYMENT,m.UUID_CREDIT,COALESCE(m.UUID_FACTURA,l.UUID_FACTURA,c.UUID_FACTURA) AS UUID_FACTURA,
+    COALESCE(m.ID_FACTURA_LINIA,l.ID_FACTURA_LINIA,c.ID_FACTURA_LINIA) AS ID_FACTURA_LINIA,m.SOURCE_UUID_FACTURA,m.DESTINATION_UUID_FACTURA,m.REVERSES_UUID_MOVEMENT
+    FROM enrollment_fund_movement m LEFT JOIN historical_fund_fiscal_link l ON l.UUID_MOVEMENT=m.UUID_MOVEMENT
+    LEFT JOIN historical_compensation_fiscal_binding c ON c.UUID_MOVEMENT=m.UUID_MOVEMENT");
+$before=$db->query('SELECT * FROM enrollment_fund_movement ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
+$db->beginTransaction();
+rejects(fn()=>Comp::append($db,uuid(105),$ev,[array_replace($bindings[0],['amount_cents'=>1499])]));
+Comp::append($db,uuid(105),$ev,$bindings);
+assertSameValue(Comp::committed($db,uuid(105),$bindings),true);
+assertSameValue(Comp::candidates($db,$ev),[]);
+assertSameValue($db->query('SELECT UUID_FACTURA FROM enrollment_fund_movement_logical_lot WHERE ID=3')->fetchColumn(),uuid(22));
+assertSameValue($db->query('SELECT * FROM enrollment_fund_movement ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC),$before);
+rejects(fn()=>Comp::append($db,uuid(106),$ev,$bindings));
+$db->rollBack();
+assertSameValue(Comp::committed($db,uuid(105),$bindings),false);
+echo "Durable historical compensation: exact original receipt, immutable raw ledger, replay and rollback: OK\n";

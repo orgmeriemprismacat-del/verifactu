@@ -5418,3 +5418,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-27 · DEC-INTRA-FAC044-MULTIRECEPTOR-USOC-REGAL-CONSUMS-2026-12-27-01
 
 **ACORDADA per Meriem:** completar reassignacions fiscals multireceptor, USOC, REGAL i consums històrics sense flags. [Decisió](./DEC-INTRA-FAC044-MULTIRECEPTOR-USOC-REGAL-CONSUMS-2026-12-27-01.md). Partició per titular i lot en l'aprovació V2/V3, quota estudiant USOC nativa existent, verificació fiscal del dret REGAL i atribució additiva immutable de consums històrics exactes. Migració DEV no aplicada; proves locals PASS, MySQL8/HTTP/hosting NV, NO GO i pendents explícits.
+
+
+### DEC-INTRA-FAC044-RECT-MULTIALUMNE-USOC-COMPENSACIONS-2026-12-27-01
+
+**ACORDADA per Meriem:** completar rectificatives multialumne, correccions fiscals USOC d'alumne i entitat i persistència de compensacions històriques en mode transitori, cap flag activat. [Decisió](./DEC-INTRA-FAC044-RECT-MULTIALUMNE-USOC-COMPENSACIONS-2026-12-27-01.md). Abast: reducció especialista per línia original acreditada; verificació del cas natiu USOC i ACKs diferenciats; vinculació additiva immutables de compensacions ja aplicades. No es creen cobraments ni es reobren crèdits. MySQL8/HTTP/hosting NV; migració DEV no aplicada.
