@@ -9,6 +9,17 @@ final class LegacyUsocSnapshotRepository
 {
     public function loadByIdpag(\PDO $legacyDb, int $idpag, mixed $studentPaymentAmount, mixed $usocAmount, int $inscriptionId): array
     {
+        return $this->load($legacyDb,$idpag,$studentPaymentAmount,$usocAmount,$inscriptionId,false);
+    }
+
+    /** Resolve both shares from the approved original quotation, not browser amounts. */
+    public function loadApprovedStudent(\PDO $legacyDb,int $idpag,int $inscriptionId):array
+    {
+        return $this->load($legacyDb,$idpag,null,null,$inscriptionId,true);
+    }
+
+    private function load(\PDO $legacyDb,int $idpag,mixed $studentPaymentAmount,mixed $usocAmount,int $inscriptionId,bool $derive):array
+    {
         if ($idpag <= 0) {
             throw SifException::validation('Invalid legacy USOC IDPAG');
         }
@@ -41,6 +52,11 @@ final class LegacyUsocSnapshotRepository
             throw SifException::conflict('Legacy course not found for USOC inscription');
         }
 
+        $approved = (new UsocApprovedContractQuoteReader())->load($legacyDb, $inscription, $course);
+        if ($derive) {
+            $studentPaymentAmount=$approved['student_amount'];
+            $usocAmount=$approved['entity_amount'];
+        }
         $studentAmount = $this->positiveMoney($studentPaymentAmount, 'Invalid current USOC student payment amount');
         $entityAmount = $this->positiveMoney($usocAmount, 'Invalid USOC entity amount');
         // A frozen quote and an existing student invoice cannot authorize an
@@ -53,7 +69,6 @@ final class LegacyUsocSnapshotRepository
         if ($enrolledAmount !== $studentAmount) {
             throw SifException::conflict('USOC current enrollment payable differs from frozen student obligation');
         }
-        $approved = (new UsocApprovedContractQuoteReader())->load($legacyDb, $inscription, $course);
         if ($approved['student_amount'] !== $studentAmount
             || $approved['entity_amount'] !== $entityAmount
         ) {
