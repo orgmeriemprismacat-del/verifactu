@@ -48,7 +48,7 @@ final class SharedOrderedReceiptCommercialGuard
             }
             $uuidSet[$uuid] = true;
             $net = $this->cents($row['net_amount'] ?? null);
-            if ($net <= 0) {
+            if (($net<=0&&($row['native_closed']??false)!==true)) {
                 throw SifException::conflict('Invalid commercial net enrolled capacity');
             }
             $caps[$id] = ($caps[$id] ?? 0) + $net;

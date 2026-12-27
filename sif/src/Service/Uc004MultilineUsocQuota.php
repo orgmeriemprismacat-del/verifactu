@@ -20,7 +20,7 @@ final class Uc004MultilineUsocQuota
         $i=$snapshot['inscription'];$u=$snapshot['usoc'];$t=$account['targets']['M:'.$id]??null;
         $amount=Uc004MultilineEconomicPlan::cents($u['student_amount']);
         $ctx=$account['context'];
-        if(!$t||$i['ID']!==$id||$i['IDPAG']!==$t['idpag']
+        if(!$t||(int)$i['ID']!==$id||(int)$i['IDPAG']!==$t['idpag']
             ||$amount!==1000||$t['gross']!==$amount||$t['total']!==$amount
             ||strtoupper(trim($i['DNI']))!==strtoupper(trim($account['billing']['nif']))
             ||(int)$i['ANY']!==(int)$ctx['course_year']||(int)$i['MES']!==(int)$ctx['course_month']
@@ -41,6 +41,22 @@ final class Uc004MultilineUsocQuota
             ||($proof['id']??null)!==$id||($proof['idpag']??null)!==($account['targets']['M:'.$id]['idpag']??null))
             throw SifException::conflict('UC004 USOC immutable financing binding changed');
         return $proof;
+    }
+
+    /** An approved WEB binding, not merely a 10 EUR payment, authorizes this
+     * independent student card leg. The fiscal recipient cannot be changed. */
+    public static function assertCardBinding(PDO $db,array $account,int $id,array $snapshot):array
+    {
+        $proof=self::approvedProof($account,$id,$snapshot);
+        $binding=self::binding($db,$account,$id);
+        $hash=new PayloadIdempotencyValidator();
+        if($binding===null||!hash_equals($hash->calculateHash($proof),$hash->calculateHash($binding))
+            ||($snapshot['payment']['before_payment_invoice_uuid']??null)!==$account['uuid']
+            ||($snapshot['payment']['uc004_student_collection']??null)!=='V7'
+            ||\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::billingIdentity($snapshot['confirmed_billing'])
+                !==\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::billingIdentity($account['billing']))
+            throw SifException::conflict('UC004 USOC card authorization differs from approved fiscal quota');
+        return $binding;
     }
 
     public static function assertOrdinary(PDO $db,array $account,int $id):void

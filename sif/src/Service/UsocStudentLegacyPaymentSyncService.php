@@ -15,6 +15,16 @@ final class UsocStudentLegacyPaymentSyncService
         $id=(int)$snapshot['inscription']['ID']; $idpag=(int)$snapshot['payment']['idpag'];
         $uuid=$result['uuid_factura'] ?? ''; $payment=$result['uuid_payment'] ?? '';
         foreach ([$uuid,$payment] as $value) if (!is_string($value) || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',$value)) throw SifException::conflict('USOC projection requires persisted invoice/payment identities');
+        if(isset($snapshot['payment']['uc004_student_collection'])){
+            if($snapshot['payment']['before_payment_invoice_uuid']!==$uuid)
+                throw SifException::conflict('UC004 USOC projection invoice changed');
+            $account=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($sif,$uuid);
+            Uc004MultilineMemberAccount::receiptLot($sif,$account,$payment,$id,DecimalAmount::cents($snapshot['payment']['amount']));
+            (new Uc004MultilineWebProjection())->sync($sif,$web,$uuid,[$id=>$idpag]);
+            $paid=DecimalAmount::cents($snapshot['payment']['paid_before'])+DecimalAmount::cents($snapshot['payment']['amount']);
+            return ['idpag'=>$idpag,'id_insc'=>$id,'confirmed_amount'=>$snapshot['payment']['amount'],
+                'projected_payment'=>DecimalAmount::format($paid),'status'=>$paid===1000?'PAID':'PARTIALLY_PAID'];
+        }
         if(array_key_exists('student_installment',$snapshot)){
             $ledger=ManualUsocStudentInstallment::project($sif,$web,$id,$idpag,$snapshot['usoc']['student_amount'],$uuid,$payment,$order);
             // The notice describes this original receipt, not a later replay's

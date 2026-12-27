@@ -142,7 +142,10 @@ final class CoursePaymentNotificationService
             ],
         ];
 
-        if(array_key_exists('student_installment',$snapshot)){
+        if(isset($snapshot['payment']['uc004_student_collection'])){
+            (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
+            $message['payload']['student_installment_version']='UC004_V7';
+        }elseif(array_key_exists('student_installment',$snapshot)){
             (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
             $message['payload']['student_installment_version']='UC019A_V1';
         }

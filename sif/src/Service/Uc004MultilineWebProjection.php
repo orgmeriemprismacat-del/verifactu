@@ -40,12 +40,13 @@ final class Uc004MultilineWebProjection
         return $ack;
     }
 
-    private static function row(PDO $web,int $id,bool $lock,?string $kind=null):array
+    private static function row(PDO $web,int $id,bool $lock,?string $kind=null,bool $closed=false):array
     {
         $row=InvoicePaymentLinkService::one($web,'SELECT ID,IDPAG,TIPUS_INSC,TIPUS_DESC,VALID_DESC,USOC_PAYMENT_MODEL,DATA_BAIXA,A_PAGAR,PAGAMENT,`INSC CURS`,`DATA PAG` FROM inscripcions WHERE ID=?'.($lock?' FOR UPDATE':''),[$id]);
         if(!$row||(int)$row['ID']!==$id||(int)$row['IDPAG']<=0
-            ||!in_array($row['TIPUS_INSC'],$kind===null?[null,'','I']:($kind==='DISCOVERY'?[null,'','I','P','G']:($kind==='USOC'?[null,'','I']:[$kind==='PACK'?'P':'G'])),true)||!in_array($row['INSC CURS'],['0','1','M'],true)
-            ||!in_array($row['DATA_BAIXA'],[null,'','0000-00-00','0000-00-00 00:00:00'],true)
+            ||!in_array($row['TIPUS_INSC'],$kind===null?[null,'','I']:($kind==='DISCOVERY'?[null,'','I','P','G']:($kind==='USOC'?[null,'','I']:[$kind==='PACK'?'P':'G'])),true)||(!in_array($row['INSC CURS'],['0','1','M'],true)&&!(($closed||$kind==='DISCOVERY')&&$row['INSC CURS']==='X'))
+            ||(!in_array($row['DATA_BAIXA'],[null,'','0000-00-00','0000-00-00 00:00:00'],true)
+                &&!(($closed||$kind==='DISCOVERY')&&$row['INSC CURS']==='X'))
             ||((int)$row['TIPUS_DESC']===4&&(!in_array($row['USOC_PAYMENT_MODEL'],in_array($kind,['DISCOVERY','USOC'],true)?[UsocCheckoutModelPolicy::AFFILIATE_DISCOUNT,UsocCheckoutModelPolicy::ENTITY_FINANCING]:[UsocCheckoutModelPolicy::AFFILIATE_DISCOUNT],true)||(string)$row['VALID_DESC']!=='1'))
             ||((int)$row['TIPUS_DESC']!==4&&trim((string)$row['USOC_PAYMENT_MODEL'])!==''))
             throw SifException::conflict('UC004 specialized WEB lifecycle needs its own owner');
@@ -76,15 +77,33 @@ final class Uc004MultilineWebProjection
         }
     }
 
+    /** An independent debtor bank receipt may clear the free-line remainder
+     * only once every member is completely settled by its specialist. */
+    public static function assertEntityRemainder(PDO $db,PDO $web,array $account):void
+    {
+        TransitionalBusinessRuntime::assertDatabase($web,'web');
+        $family=Uc004MultilineCommercialBinding::linkedFamily($db,$account);
+        if($family===null)throw SifException::conflict('UC004 specialist family missing');
+        self::assertSharedAcknowledged($db,$account);
+        foreach(self::desired($account) as $id=>$target){
+            $key='M:'.$id;
+            if($account['state']['pending'][$key]!==0||$account['state']['paid'][$key]!==$account['state']['balances'][$key]['total']
+                ||self::image(self::row($web,$id,false,$family['kind'],$target['due']===0&&$target['paid']===0))!==$target)
+                throw SifException::conflict('UC004 mixed receipt requires separate specialist member collection');
+            self::assertNativeFunds($db,$account,$id);
+        }
+    }
+
     /** Signed course callback uses the exact ACK and immutable intent amounts;
      * the worker already validates the signed notification and WEB scope. */
-    public static function assertAcknowledged(PDO $sif,array $account,int $id,int $idpag,int $net,int $paid,string $order):void
+    public static function assertAcknowledged(PDO $sif,array $account,int $id,int $idpag,int $net,int $paid,string $order,?array $usoc=null):void
     {
         if(self::ack($sif,$account)!==self::desired($account))
             throw SifException::conflict('UC004 WEB projection needs recovery');
         Uc004MultilineMemberAccount::assertMember($sif,$account,$id,$idpag,$net,$paid);
         foreach(self::desired($account) as $member=>$target){
-            Uc004MultilineUsocQuota::assertOrdinary($sif,$account,$member);
+            if($member===$id&&$usoc!==null)Uc004MultilineUsocQuota::assertCardBinding($sif,$account,$id,$usoc);
+            else Uc004MultilineUsocQuota::assertOrdinary($sif,$account,$member);
             self::assertNativeFunds($sif,$account,$member);
             self::assertReceiptHistory($sif,$account,$member,$target['idpag'],$order);
         }
@@ -144,11 +163,14 @@ final class Uc004MultilineWebProjection
                 if($account['targets']!==$targets)throw SifException::conflict('UC004 member scope changed');
                 $family=Uc004MultilineCommercialBinding::linkedFamily($sif,$account);
                 $kind=$family['kind']??null;
-                $kinds=[];$quotes=[];
+                $kinds=[];$quotes=[];$closed=[];
                 foreach($ids as $id){
                     $funded=$rows[$id]['USOC_PAYMENT_MODEL']===UsocCheckoutModelPolicy::ENTITY_FINANCING;
                     $kinds[$id]=$funded&&$kind===null?'USOC':$kind;
-                    if(self::row($web,$id,true,$kinds[$id])!==$rows[$id])
+                    $key='M:'.$id;
+                    $closed[$id]=$rows[$id]['INSC CURS']==='X'&&$kind!==null
+                        &&$account['state']['balances'][$key]['total']===0&&$account['state']['paid'][$key]===0;
+                    if(self::row($web,$id,true,$kinds[$id],$closed[$id])!==$rows[$id])
                         throw SifException::conflict('UC004 specialist WEB row changed');
                     if($funded)$quotes[$id]=Uc004MultilineUsocQuota::verify($sif,$web,$account,$id,true);
                     else Uc004MultilineUsocQuota::assertOrdinary($sif,$account,$id);
@@ -171,7 +193,7 @@ final class Uc004MultilineWebProjection
                     }
                     $q=$web->prepare("UPDATE inscripcions SET A_PAGAR=?,PAGAMENT=?, `DATA PAG`=CASE WHEN ?=1 AND `DATA PAG` IS NULL THEN ? ELSE `DATA PAG` END,`INSC CURS`=CASE WHEN ?=1 AND `INSC CURS`='M' THEN '1' ELSE `INSC CURS` END WHERE ID=? AND IDPAG=?");
                     $q->execute([GroupedUc004Coverage::money($target['due']),GroupedUc004Coverage::money($target['paid']),$paid?1:0,$date,$paid?1:0,$id,$target['idpag']]);
-                    $actual=self::row($web,$id,true,$kinds[$id]);
+                    $actual=self::row($web,$id,true,$kinds[$id],$closed[$id]);
                     if(self::image($actual)!==$target||$actual['INSC CURS']!==($paid&&$row['INSC CURS']==='M'?'1':$row['INSC CURS']))throw SifException::conflict('UC004 WEB projection postcondition failed');
                     Uc002WebPaymentDatePostcondition::assert($row['DATA PAG'],$actual['DATA PAG'],$paid,$date);
                     $result[]=['inscription_id'=>$id,'projected_payment'=>GroupedUc004Coverage::money($target['paid']),'status'=>$paid?'PAID':($target['paid']===0?'UNPAID':'PARTIALLY_PAID')];

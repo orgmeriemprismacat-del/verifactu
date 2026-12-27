@@ -75,12 +75,20 @@ final class Uc004MultilinePaymentOwner
                 $intent=(new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($db,$order,true);
                 $frozen=json_decode((string)($intent['SNAPSHOT_JSON']??''),true,64,JSON_THROW_ON_ERROR);
                 $notification=InvoicePaymentLinkService::one($db,'SELECT STATUS,SIGNATURE_VALID,IDPAG,IMPORT FROM redsys_notifications WHERE DS_ORDER=? FOR UPDATE',[$order]);
-                if(($intent['SOURCE_TYPE']??null)!=='CURS'||(int)($intent['SOURCE_ID']??0)!==$id||(int)($intent['IDPAG']??0)!==$idpag
+                $source=$intent['SOURCE_TYPE']??null;
+                $usoc=$source==='USOC_ALUMNE'&&($frozen['payment']['uc004_student_collection']??null)==='V7';
+                if(($source!=='CURS'&&!$usoc)||(int)($intent['SOURCE_ID']??0)!==$id||(int)($intent['IDPAG']??0)!==$idpag
                     ||($intent['CURRENCY']??null)!=='EUR'||Uc004MultilineEconomicPlan::cents((string)$intent['EXPECTED_AMOUNT'])!==$amount
                     ||($frozen['payment']['before_payment_invoice_uuid']??null)!==$uuid
                     ||($notification['STATUS']??null)!=='VALIDATED'||(int)($notification['SIGNATURE_VALID']??0)!==1
                     ||(int)$notification['IDPAG']!==$idpag||Uc004MultilineEconomicPlan::cents((string)$notification['IMPORT'])!==$amount)
                     throw SifException::conflict('UC004 signed direct receipt evidence changed');
+                if($usoc){
+                    Uc004MultilineUsocQuota::assertCardBinding($db,$account,$id,$frozen);
+                    $direct['usoc']=$frozen;
+                }elseif(isset($frozen['payment']['uc004_student_collection'])){
+                    throw SifException::conflict('UC004 USOC card source changed');
+                }
                 $direct['net']=Uc004MultilineEconomicPlan::cents($frozen['payment']['contract_total']??$frozen['inscription']['A_PAGAR']??null);
                 $direct['paid']=Uc004MultilineEconomicPlan::cents($frozen['payment']['paid_before']??'0.00');
             }
@@ -97,9 +105,16 @@ final class Uc004MultilinePaymentOwner
         }else{
             if($direct!==null){
                 Uc004MultilineMemberAccount::assertMember($db,$account,$direct['id_insc'],$direct['idpag'],$direct['net'],$direct['paid']);
-                if($web===null)Uc004MultilineWebProjection::assertAcknowledged($db,$account,$direct['id_insc'],$direct['idpag'],$direct['net'],$direct['paid'],$payload['ds_order']);
+                if($web===null)Uc004MultilineWebProjection::assertAcknowledged($db,$account,$direct['id_insc'],$direct['idpag'],$direct['net'],$direct['paid'],$payload['ds_order'],$direct['usoc']??null);
             }
-            if($web!==null)Uc004MultilineWebProjection::assertCurrent($db,$web,$account);
+            if($web!==null){
+                $family=Uc004MultilineCommercialBinding::linkedFamily($db,$account);
+                if($family!==null){
+                    if($direct!==null||($payload['method']??null)!=='TRANSFERENCIA'||($payload['source_channel']??null)!=='INTRANET')
+                        throw SifException::conflict('UC004 specialist receipt must use its member owner');
+                    Uc004MultilineWebProjection::assertEntityRemainder($db,$web,$account);
+                }else Uc004MultilineWebProjection::assertCurrent($db,$web,$account);
+            }
             elseif($direct===null)throw SifException::conflict('UC004 requires verified WEB projection before new collection');
             $split=Uc004MultilineEconomicPlan::charge($account['targets'],$account['state']['balances'],$account['state']['paid'],$amount,$explicit);
         }
@@ -193,7 +208,9 @@ final class Uc004MultilinePaymentOwner
                     throw SifException::conflict('UC004 bank replay lacks exact native attribution');
                 $root['event']=$event;
             }else{
-                Uc004MultilineWebProjection::assertCurrent($db,$web,$a);
+                if(Uc004MultilineCommercialBinding::linkedFamily($db,$a)!==null)
+                    Uc004MultilineWebProjection::assertEntityRemainder($db,$web,$a);
+                else Uc004MultilineWebProjection::assertCurrent($db,$web,$a);
                 $root['split']=Uc004MultilineEconomicPlan::charge($a['targets'],$a['state']['balances'],$a['state']['paid'],$root['amount']);
             }
         }

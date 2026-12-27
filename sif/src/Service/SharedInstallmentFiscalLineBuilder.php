@@ -147,6 +147,12 @@ final class SharedInstallmentFiscalLineBuilder
             $net = $this->cents($row['net_amount'] ?? null);
             $previous = $this->cents($fiscalCoveredBefore[$uuid]);
             $new = $this->cents($newNetByLine[$uuid] ?? '0.00');
+            if($net===0&&($row['native_closed']??false)===true){
+                if($gross!==$discount||$previous!==0||$new!==0
+                    ||$this->cents($row['discount_materialized_before']??null)!==$discount)
+                    throw SifException::conflict('Closed UC004 member has nonzero fiscal remainder');
+                continue;
+            }
             if ($net <= 0 || $gross - $discount !== $net || $previous > $net
                 || $new > $net - $previous) {
                 throw SifException::conflict('Installment exceeds a frozen net commercial line');

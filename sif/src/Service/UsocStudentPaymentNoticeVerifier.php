@@ -44,6 +44,19 @@ final class UsocStudentPaymentNoticeVerifier
             throw SifException::conflict('USOC notice differs from frozen enrollment');
         }
         $uuid = $row['UUID_FACTURA'] ?? '';
+        if(isset($snapshot['payment']['uc004_student_collection'])){
+            $p=$snapshot['payment'];$paid=DecimalAmount::cents($p['paid_before'])+DecimalAmount::cents($p['amount']);
+            if(($payload['student_installment_version']??null)!=='UC004_V7'||$p['before_payment_invoice_uuid']!==$uuid
+                ||DecimalAmount::cents($payload['projected_payment'])!==$paid)
+                throw SifException::conflict('UC004 USOC notice differs from original student collection');
+            $account=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($db,$uuid);
+            Uc004MultilineUsocQuota::assertCardBinding($db,$account,$id,$snapshot);
+            Uc004MultilineMemberAccount::receiptLot($db,$account,$row['UUID_PAYMENT']??'',$id,DecimalAmount::cents($p['amount']));
+            $invoice=InvoicePaymentLinkService::one($db,'SELECT NUM_VISIBLE FROM factura WHERE UUID_FACTURA=?',[$uuid]);
+            if(($invoice['NUM_VISIBLE']??null)!==($payload['num_visible']??null))
+                throw SifException::conflict('UC004 USOC notice fiscal identity changed');
+            return;
+        }
         if(array_key_exists('student_installment',$snapshot)){
             $marker=$snapshot['student_installment'];
             $paid=$marker['before_cents']+DecimalAmount::cents($snapshot['payment']['amount']);
@@ -94,7 +107,7 @@ final class UsocStudentPaymentNoticeVerifier
             throw SifException::conflict('USOC notice must describe the paid student share');
         }
         if(array_key_exists('student_installment_version',$payload)){
-            if($payload['student_installment_version']!=='UC019A_V1'||($payload['contract_total']??null)!=='10.00')
+            if(!in_array($payload['student_installment_version'],['UC019A_V1','UC004_V7'],true)||($payload['contract_total']??null)!=='10.00')
                 throw SifException::conflict('Invalid USOC student notice installment version');
             $amount=DecimalAmount::cents($payload['payment_amount']??null);
             $paid=DecimalAmount::cents($payload['projected_payment']??null);

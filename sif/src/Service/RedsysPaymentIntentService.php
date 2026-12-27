@@ -466,6 +466,18 @@ final class RedsysPaymentIntentService
                 &&ManualUsocStudentInstallment::familyExists($db,(int)$sourceId,$idpag))
                 throw SifException::conflict('USOC installment owner must be reconciled before another payment channel');
             if($sourceType==='USOC_ALUMNE'){
+                if(isset($snapshot['payment']['uc004_student_collection'])){
+                    if($ownsTransaction||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled())
+                        throw SifException::conflict('UC004 USOC collection requires canonical checkout');
+                    (new UsocIntentSnapshotValidator())->validate($snapshot,$idpag,$sourceId,$expectedAmount);
+                    $invoice=$snapshot['payment']['before_payment_invoice_uuid'];
+                    $a=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$invoice);
+                    if(Uc004MultilinePaymentOwner::memberIds($a['targets'])!==[(int)$sourceId])
+                        throw SifException::conflict('UC004 USOC native scope changed');
+                    Uc004MultilineUsocQuota::assertCardBinding($db,$a,(int)$sourceId,$snapshot);
+                    Uc004MultilineWebProjection::assertAcknowledged($db,$a,(int)$sourceId,$idpag,1000,
+                        Uc004MultilineEconomicPlan::cents($snapshot['payment']['paid_before']),$dsOrder,$snapshot);
+                }
                 $partial=array_key_exists('student_installment',$snapshot);
                 if($partial){
                     if(!ManualUsocStudentInstallment::cardEnabled()||$ownsTransaction)

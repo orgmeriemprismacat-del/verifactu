@@ -127,7 +127,8 @@ final class SharedReceiptLegacyProjectionService
             foreach($native['roots'] as $invoice=>$members){
                 $matched=array_intersect_key($members,$selected);
                 if($matched===[])continue;
-                if(count($matched)!==count($members))throw SifException::conflict('Grouped native projection cannot split a fiscal member scope');
+                // Project the whole verified native root, even when only one
+                // selected member received this receipt. Never write a partial ACK.
                 $roots[]=$invoice;
                 foreach($matched as $id=>$unused){
                     ++$count;unset($selected[$id]);$t=$native['targets'][$id];
@@ -244,6 +245,7 @@ final class SharedReceiptLegacyProjectionService
                 if($family!==['operation'=>$operation,'kind'=>$type,'idpag'=>$idpag])
                     throw SifException::conflict('UC004 native commercial projection identity changed');
                 foreach($a['targets'] as $key=>$target){
+                    if($target['kind']==='ENTITY')continue;
                     $id=$target['id_insc'];
                     if($target['kind']!=='MEMBER'||!isset($targets[$id])||isset($resolved[$id])
                         ||!Uc004MultilineCommercialBinding::matchesPrice($target,$targets[$id]['cap']))
@@ -251,7 +253,7 @@ final class SharedReceiptLegacyProjectionService
                     $resolved[$id]=['cap'=>$a['state']['balances'][$key]['total'],'paid'=>$a['state']['paid'][$key]];
                     $roots[$uuid][$id]=true;
                 }
-                foreach($a['events'] as $event)if($event['uuid']===$payment&&$event['kind']==='CHARGE')$seenPayment=true;
+                foreach($a['events'] as $event)if($event['uuid']===$payment&&$event['kind']==='CHARGE'&&array_filter(array_keys($event['allocations']),static fn($key)=>str_starts_with($key,'M:'))!==[])$seenPayment=true;
             }
             // No unbound member, no orphan operation receipt, and no
             // foreign allocations hidden behind an otherwise valid journal.

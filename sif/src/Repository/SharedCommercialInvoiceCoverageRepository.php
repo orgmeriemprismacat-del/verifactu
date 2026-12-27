@@ -128,7 +128,7 @@ final class SharedCommercialInvoiceCoverageRepository
                     && $inscriptionByCommercialLine[$uuidLine] !== $idInsc)
                 || (string) ($link['LINK_TYPE'] ?? '') !== 'MATERIALISED_AS'
                 || preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $invoiceUuid) !== 1
-                || $amount <= 0 || $amount > $this->cents($link['FISCAL_LINE_TOTAL'] ?? null)) {
+                || ($amount <= 0 && $account===null) || $amount > $this->cents($link['FISCAL_LINE_TOTAL'] ?? null)) {
                 throw SifException::conflict('Shared commercial invoice link is not trustworthy');
             }
             $seenLinks[$key] = true;
