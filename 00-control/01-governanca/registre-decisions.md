@@ -5456,3 +5456,8 @@ Meriem sol·licita corregir la duplicació de llistes de rols i comptes dedicats
 ### 2026-12-27 · Seguiment DEC-UC004-MULTILINIA-2026-12-27-01 · Liquidació
 
 **ACORDAT per Meriem:** completar emissió, cobraments totals/parcials i rectificatives/devolucions UC004 amb descomptes i línies lliures, mode transitori, cap flag activat. **IMPLEMENTACIÓ PARCIAL:** mapa econòmic exacte per matrícula i línia independent, previsualització PAY i journal additiu verificat en fixtures SQL; no terminal operatiu. Mantenir bloqueig V7 fins a connexió de cobraments, projecció WEB del descompte i autorització de rectificacions/devolucions de l'entitat. Vegeu [decisió i evidència](./DEC-UC004-MULTILINIA-2026-12-27-01.md). Sense desplegament ni GO; proves físiques pendents.
+
+
+### 27/12/2026 · DEC-INTRA-MANUAL-TPV-INDEPENDENT-2026-12-27-01
+
+**ACORDADA per Meriem:** completar TPV independent d'emissió i cobrament posterior amb font autoritzada; integrar main en mode transitori, cap flag activat. Supera parcialment DEC-INTRA-MANUAL-TPV-UC023-DEV-2026-12-27-01: nou propietari natiu DEV amb intenció congelada, DS_ORDER i custòdia de notificació Redsys signada; emissió F1+CHARGE atòmica o assignació total/parcial al mateix original, reserva concurrent i recuperació, correus amb evidència TPV sense inventar transferències. No s'autoritza cap TPV històric sense vincle ni es retiren intents amb resultat incert. [Decisió, contracte, alternatives i evidència](./DEC-INTRA-MANUAL-TPV-INDEPENDENT-2026-12-27-01.md). **IMPLEMENTAT:** codi candidat i proves focals PHP WASM/Node sense BD PASS; HTTP/MySQL/terminal/SMTP/FTP NV, NO GO i cap flag activat.

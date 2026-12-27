@@ -1308,6 +1308,7 @@ final class InvoiceService
                 '/^INTRANET\\|INDEPENDENT\\|[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
                 $manualKey
             )===1)) {
+            if (ManualIndependentTpvService::isNativeIssue($payload)) return $result;
             $bank=$payment['bank']??null;
             if (!in_array($bank,['BBVA','CAIXA'],true)) {
                 throw SifException::validation('Independent bank receipt lacks reviewed bank identity');

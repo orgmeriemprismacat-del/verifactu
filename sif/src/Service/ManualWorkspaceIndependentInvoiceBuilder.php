@@ -14,7 +14,7 @@ use Prisma\Sif\Exception\SifException;
  */
 final class ManualWorkspaceIndependentInvoiceBuilder
 {
-    public function build(PDO $intra, array $draft, string $commandId): array
+    public function build(PDO $intra, array $draft, string $commandId, bool $nativeTpv = false): array
     {
         if (!is_array($draft) || array_is_list($draft)
             || array_diff(array_keys($draft),[
@@ -43,7 +43,7 @@ final class ManualWorkspaceIndependentInvoiceBuilder
         }
         $receipt=$draft['receipt'];
         if (!in_array(array_keys($receipt),[['mode','bank','reference','date','amount'],['mode','bank','reference','date','amount','notes']],true)
-            || !in_array($receipt['mode']??null,['BANK_DECLARED','NONE'],true)) {
+            || !in_array($receipt['mode']??null,($nativeTpv?['TPV_INTENT']:['BANK_DECLARED','NONE']),true)) {
             throw SifException::conflict('Independent manual invoice supports reviewed bank transfer or unpaid F1 only');
         }
         $paid=$receipt['mode']==='BANK_DECLARED';
@@ -94,7 +94,7 @@ final class ManualWorkspaceIndependentInvoiceBuilder
         } else {
             if ($receipt['bank']!=='' || $receipt['reference']!==''
                 || $receipt['date']!=='' || $receipt['amount']!==''
-                || $operation['completed']!==true || $operationDate==='') {
+                || (!$nativeTpv && ($operation['completed']!==true || $operationDate===''))) {
                 throw SifException::conflict(
                     'Unpaid independent F1 requires completed service date and no payment declaration'
                 );

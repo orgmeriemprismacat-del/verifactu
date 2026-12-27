@@ -76,6 +76,18 @@ try {
     </label>
     <div class="manual-recovery" id="manual-recovery-notice" hidden><strong>Tens una operació pendent de confirmar</strong><p>Consulta el resultat abans de tornar a emetre o registrar el cobrament.</p><button type="button" class="manual-button" id="manual-recover-current" hidden>Recuperar operació</button></div>
   </section>
+  <details id="manual-tpv-collection" class="manual-subsection" <?=getenv('SIF_ENV')==='development'?'':'hidden'?>>
+    <summary>Cobrar una factura independent existent amb TPV</summary>
+    <div class="manual-grid">
+      <label>Identificador SIF de la factura <input id="manual-tpv-invoice" maxlength="36" autocomplete="off"></label>
+      <label>Import a cobrar (€) <input id="manual-tpv-amount" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    <div class="manual-inline">
+      <button type="button" class="manual-button manual-outline" id="manual-tpv-collection-status">Consultar saldo / comanda</button>
+      <button type="button" class="manual-button" id="manual-tpv-collection-start">Preparar cobrament TPV</button>
+    </div>
+    <div id="manual-tpv-collection-result" aria-live="polite"></div>
+  </details>
   <section class="manual-panel" id="manual-rectification-entry" hidden>
     <h3>Cercar la factura original</h3>
     <p>Selecciona la factura que cal rectificar. Consulta de factures aplicarà el permís i les comprovacions del circuit de rectificació existent.</p>
@@ -151,6 +163,7 @@ try {
             <select name="receipt_mode">
               <option value="NONE">Factura sense registrar cap cobrament</option>
               <option value="BANK_DECLARED" selected>Registrar una transferència rebuda</option>
+              <option value="TPV_INTENT">Cobrar amb TPV segur i emetre després de la confirmació</option>
               <option value="SIF_EXISTING">Consultar un cobrament TPV existent</option>
             </select>
           </label>
@@ -287,6 +300,7 @@ try {
         <button type="button" id="manual-issue" class="manual-button" disabled>Emetre factura amb el SIF</button>
         <button type="button" id="manual-reconcile" class="manual-button manual-outline" hidden>Comprovar resultat de l’emissió</button>
       </div>
+      <div id="manual-tpv-issue-result" aria-live="polite"></div>
       <button type="button" id="manual-new-invoice" class="manual-button manual-outline" hidden>Preparar una altra factura</button>
       <section id="manual-invoice-issued-result" class="manual-subsection" hidden aria-live="polite">
         <h4>Factura emesa pel SIF</h4>
