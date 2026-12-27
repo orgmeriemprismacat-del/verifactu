@@ -196,7 +196,16 @@ final class ManualHistoricalConsumptionGraph
         foreach($edges as &$edge){
             $physical=$edge['UUID_SOURCE_MOVEMENT'];$line=$edge['SOURCE_FISCAL_LINE_ID']??null;
             if(isset($split[$physical])){
-                if($line===null||!isset($split[$physical][(int)$line]))throw SifException::conflict('Consumed historical slice lacks exact source line');
+                if($line===null){
+                    $u=$edge['UUID_MOVEMENT'];
+                    $consumer=$transfers[$u]??$refunds[$u]['movement']??$creditExits[$u]??null;
+                    if($consumer===null)throw SifException::conflict('Consumed historical slice lacks original consumer');
+                    $line=self::contextualSourceLine($edge,$consumer,$split[$physical],$roots+$externalRoots);
+                    // Record the derivation in the closed evidence graph, not in
+                    // the physical ledger. Writers still require durable scope.
+                    $edge['CONTEXTUAL_SOURCE_FISCAL_LINE_ID']=$line;
+                }
+                if(!isset($split[$physical][(int)$line]))throw SifException::conflict('Consumed historical slice lacks exact source line');
                 $edge['ORIGINAL_UUID_SOURCE_MOVEMENT']=$physical;$edge['UUID_SOURCE_MOVEMENT']=$split[$physical][(int)$line];
             }elseif($line!==null)throw SifException::conflict('Unexpected historical slice provenance');
         }
@@ -238,6 +247,33 @@ final class ManualHistoricalConsumptionGraph
         }
         self::originalPaid($graph,array_fill_keys($ids,'0.00'),false);
         return ['lots'=>$direct,'graph'=>$graph];
+    }
+
+    /** For a historical edge without a stored line, only an explicit
+     * fiscal invoice on its original consumer may identify a unique slice.
+     * Same-invoice multiple lines, unscoped transfers and overspending
+     * remain REVIEW. The later graph check verifies chronology and capacity
+     * at every event, including reversals. No ledger rewrite is implied. */
+    public static function contextualSourceLine(array $edge,array $consumer,array $slices,array $roots):int
+    {
+        $invoice=HistoricalCompensationFiscalAttribution::consumerInvoice($consumer);
+        $amount=Money::cents($edge['IMPORT']);$matches=[];
+        if($invoice===null||$amount<=0||($edge['RELATION_TYPE']??null)!=='CONSUMES'
+            ||($edge['UUID_MOVEMENT']??null)!==($consumer['UUID_MOVEMENT']??null))
+            throw SifException::conflict('Consumed historical slice lacks explicit consumer scope');
+        foreach($slices as $line=>$uuid){
+            $r=$roots[$uuid]??null;
+            if(!$r||($r['UUID_FACTURA']??null)!==$invoice)continue;
+            if((int)$r['ID_FACTURA_LINIA']!==(int)$line
+                ||(int)$r['ID_INSC_DESTI']!==(int)$consumer['ID_INSC_ORIGEN']
+                ||(int)$r['ID']>=(int)$consumer['ID']
+                ||($r['ORIGINAL_UUID_MOVEMENT']??null)!==$edge['UUID_SOURCE_MOVEMENT'])
+                throw SifException::conflict('Historical slice and consumer scope differ');
+            $matches[]=(int)$line;
+        }
+        if(count($matches)!==1||$amount>Money::cents($roots[$slices[$matches[0]]]['IMPORT']))
+            throw SifException::conflict('Consumed historical slice lacks unique fiscal evidence');
+        return $matches[0];
     }
 
     /** Prove the existing native UC028 terminal; never invoke its writer.
@@ -602,6 +638,20 @@ final class ManualHistoricalConsumptionGraph
         foreach($graph['edges'] as $e){
             $u=$e['UUID_MOVEMENT'];$s=$e['UUID_SOURCE_MOVEMENT'];$n=Money::cents($e['IMPORT']);
             $source=$credits[$s]??null;$t=$consumers[$u]??null;$key=$u.'|'.$s;
+            if(isset($e['CONTEXTUAL_SOURCE_FISCAL_LINE_ID'])){
+                $physical=$e['ORIGINAL_UUID_SOURCE_MOVEMENT']??null;$slices=[];
+                foreach($roots as $logical=>$root)if(($root['ORIGINAL_UUID_MOVEMENT']??null)===$physical&&$physical!==null){
+                    $line=(int)$root['ID_FACTURA_LINIA'];
+                    if(isset($slices[$line]))throw SifException::conflict('Duplicate contextual historical source line');
+                    $slices[$line]=$logical;
+                }
+                if(!$t||!Links::uuid($physical)||($e['SOURCE_FISCAL_LINE_ID']??null)!==null
+                    ||count($slices)<2||!is_int($e['CONTEXTUAL_SOURCE_FISCAL_LINE_ID']))
+                    throw SifException::conflict('Incomplete contextual historical source evidence');
+                $derived=self::contextualSourceLine(array_replace($e,['UUID_SOURCE_MOVEMENT'=>$physical]),$t,$slices,$roots);
+                if($derived!==$e['CONTEXTUAL_SOURCE_FISCAL_LINE_ID']||$slices[$derived]!==$s)
+                    throw SifException::conflict('Contextual historical source evidence changed');
+            }
             if(!$source||!$t||isset($seen[$key])||$e['RELATION_TYPE']!=='CONSUMES'||$n<=0
                 ||$source['id']!==(int)$t['ID_INSC_ORIGEN']||$source['order']>=(int)$t['ID']
                 ||isset($reversals[$s])

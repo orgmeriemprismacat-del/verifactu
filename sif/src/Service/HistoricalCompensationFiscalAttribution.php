@@ -29,7 +29,7 @@ final class HistoricalCompensationFiscalAttribution
     /** Solve the whole receipt, not each ambiguous lot in isolation. Only
      * an exact unique whole-lot solution is accepted. A split without a
      * durable provenance record or two alternative assignments is REVIEW. */
-    public static function uniquePartition(array $caps,array $missing,array $candidates):array
+    public static function uniquePartition(array $caps,array $missing,array $candidates,?array $lineCapacity=null):array
     {
         self::need($caps!==[]&&$missing!==[]&&count($missing)<=64&&count($caps)<=100
             &&array_diff_key($missing,$candidates)===[]&&array_diff_key($candidates,$missing)===[]);
@@ -40,7 +40,8 @@ final class HistoricalCompensationFiscalAttribution
             $options=[];
             foreach($candidates[$u] as $f=>$line){
                 self::need(isset($caps[$f])&&is_int($line)&&$line>0);
-                if($caps[$f]>=$n)$options[$f]=$line;
+                if($lineCapacity!==null)self::need(isset($lineCapacity[$line])&&is_int($lineCapacity[$line])&&$lineCapacity[$line]>=0);
+                if($caps[$f]>=$n&&($lineCapacity===null||$lineCapacity[$line]>=$n))$options[$f]=$line;
             }
             self::need($options!==[]);ksort($options,SORT_STRING);
             $todo[]=['uuid'=>$u,'cents'=>$n,'options'=>$options];
@@ -49,7 +50,7 @@ final class HistoricalCompensationFiscalAttribution
         usort($todo,static fn(array $a,array $b):int=>count($a['options'])<=>count($b['options'])
             ?: $b['cents']<=>$a['cents'] ?: strcmp($a['uuid'],$b['uuid']));
         $solutions=[];$visits=0;
-        $walk=static function(int $i,array $left,array $chosen)use(&$walk,&$solutions,&$visits,$todo):void{
+        $walk=static function(int $i,array $left,?array $lineLeft,array $chosen)use(&$walk,&$solutions,&$visits,$todo):void{
             if(++$visits>20000)throw SifException::conflict('Historical compensation attribution exceeds bounded reconciliation');
             if(count($solutions)>1)return;
             if($i===count($todo)){
@@ -58,16 +59,53 @@ final class HistoricalCompensationFiscalAttribution
             }
             $m=$todo[$i];
             foreach($m['options'] as $f=>$line){
-                if($left[$f]<$m['cents'])continue;
-                $next=$left;$next[$f]-=$m['cents'];$out=$chosen;
+                if($left[$f]<$m['cents']||($lineLeft!==null&&$lineLeft[$line]<$m['cents']))continue;
+                $next=$left;$next[$f]-=$m['cents'];$out=$chosen;$nextLines=$lineLeft;
+                if($nextLines!==null)$nextLines[$line]-=$m['cents'];
                 $out[$m['uuid']]=['UUID_FACTURA'=>$f,'ID_FACTURA_LINIA'=>$line];
-                $walk($i+1,$next,$out);
+                $walk($i+1,$next,$nextLines,$out);
                 if(count($solutions)>1)return;
             }
         };
-        $walk(0,$caps,[]);
+        $walk(0,$caps,$lineCapacity,[]);
         self::need(count($solutions)===1);
         $out=$solutions[0];ksort($out,SORT_STRING);return $out;
+    }
+
+    /** A recorded consumer can constrain the original fiscal pointer. A
+     * historical unscoped transfer supplies no such evidence. This helper
+     * never creates a fiscal relationship or changes a raw movement. */
+    public static function consumerInvoice(array $consumer):?string
+    {
+        $type=$consumer['MOVEMENT_TYPE']??null;
+        if($type==='INTERNAL_TRANSFER'){
+            $from=$consumer['SOURCE_UUID_FACTURA']??null;$to=$consumer['DESTINATION_UUID_FACTURA']??null;
+            self::need(($from===null&&$to===null)||(Links::uuid($from)&&Links::uuid($to)));
+            return $from;
+        }
+        self::need(in_array($type,['REFUND_EXIT','CREDIT_CREATE'],true)&&Links::uuid($consumer['UUID_FACTURA']??null));
+        return $consumer['UUID_FACTURA'];
+    }
+
+    /** Existing downstream CONSUMES rows are independent constraints on a
+     * whole compensation lot, not new applications of the credit. Retain all
+     * edges, including reversed transfers, as historical fiscal evidence. */
+    public static function consumedScope(array $root,array $consumers):?string
+    {
+        self::need(count($consumers)<=500);$invoice=null;$seen=[];
+        foreach($consumers as $c){
+            $u=$c['UUID_MOVEMENT']??null;
+            self::need(Links::uuid($u)&&!isset($seen[$u])&&($c['RELATION_TYPE']??null)==='CONSUMES'
+                &&($c['SOURCE_FISCAL_LINE_ID']??null)===null
+                &&(int)$c['ID']>(int)$root['ID']&&(int)$c['ID_INSC_ORIGEN']===(int)$root['ID_INSC_DESTI']
+                &&$c['CURRENCY']==='EUR'&&Money::cents($c['CONSUMED_AMOUNT'])>0
+                &&Money::cents($c['CONSUMED_AMOUNT'])<=Money::cents($root['IMPORT'])
+                &&Money::cents($c['CONSUMED_AMOUNT'])<=Money::cents($c['IMPORT']));
+            $seen[$u]=true;$f=self::consumerInvoice($c);
+            if($f===null) continue;
+            self::need($invoice===null||$invoice===$f);$invoice=$f;
+        }
+        return $invoice;
     }
 
     /** Complete, locked native application. The returned rows only differ
@@ -81,7 +119,7 @@ final class HistoricalCompensationFiscalAttribution
             &&$alloc!==[]&&count($alloc)<=100);
         if(!self::needsProjection($raw))return ['movements'=>$raw,'bindings'=>[]];
         self::need(preg_match('/^[a-f0-9]{64}$/D',(string)($payment['PAYLOAD_HASH']??''))===1);
-        $caps=[];$credits=[];$known=[];$missing=[];$options=[];$seen=[];
+        $caps=[];$credits=[];$known=[];$missing=[];$options=[];$seen=[];$lineGross=[];$lineUsed=[];
         foreach($alloc as $a){
             $f=$a['UUID_FACTURA']??null;$n=Money::cents($a['IMPORT_ASSIGNAT']);
             self::need(Links::uuid($f)&&($a['UUID_PAYMENT']??null)===$pay&&($a['TIPUS_ASSIGNACIO']??null)==='CREDIT_COMPENSATION'&&$n>0);
@@ -104,30 +142,49 @@ final class HistoricalCompensationFiscalAttribution
                 &&RefundRegistrationSql::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$u])===[]);
             if($f===null){$missing[$u]=$n;$known[$u]=$m;continue;}
             self::need(isset($caps[$f])&&$caps[$f]>=$n&&(int)$line>0);
-            $row=RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE ID=? FOR UPDATE',[$line]);
+            $row=RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE ID=? FOR UPDATE',[$line]);
             self::need(count($row)===1&&$row[0]['UUID_FACTURA']===$f&&in_array($row[0]['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)
                 &&(string)$row[0]['SOURCE_ID']===(string)$id);
+            $line=(int)$line;$lineGross[$line]=Money::cents((string)$row[0]['TOTAL']);
+            $lineUsed[$line]=($lineUsed[$line]??0)+$n;
+            self::need($lineUsed[$line]<=$lineGross[$line]);
             $caps[$f]-=$n;
         }
         self::need(count($credits)===1&&$gross===Money::cents($payment['IMPORT']));
         foreach($known as $u=>$m){
             $id=(int)$m['ID_INSC_DESTI'];$options[$u]=[];
+            $edges=RefundRegistrationSql::rows($db,'SELECT * FROM enrollment_fund_movement_provenance
+                WHERE UUID_SOURCE_MOVEMENT=? ORDER BY ID LIMIT 501 FOR UPDATE',[$u]);
+            self::need(count($edges)<=500);$consumers=[];
+            foreach($edges as $edge){
+                $rows=RefundRegistrationSql::rows($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE',[$edge['UUID_MOVEMENT']]);
+                self::need(count($rows)===1);
+                $consumers[]=$rows[0]+['RELATION_TYPE'=>$edge['RELATION_TYPE'],'SOURCE_FISCAL_LINE_ID'=>$edge['SOURCE_FISCAL_LINE_ID']??null,
+                    'CONSUMED_AMOUNT'=>$edge['IMPORT']];
+            }
+            $consumerInvoice=self::consumedScope($m,$consumers);
             foreach($caps as $f=>$left){
-                if($left<$missing[$u])continue;
+                if($left<$missing[$u]||($consumerInvoice!==null&&$consumerInvoice!==$f))continue;
                 // Existing native F1, original relation, issued ALTA and a
                 // single enrollment line; no derivation from fiscal names.
-                $lines=RefundRegistrationSql::rows($db,"SELECT l.ID FROM factura_linia l JOIN factura f ON f.UUID_FACTURA=l.UUID_FACTURA
+                $lines=RefundRegistrationSql::rows($db,"SELECT l.ID,l.TOTAL FROM factura_linia l JOIN factura f ON f.UUID_FACTURA=l.UUID_FACTURA
                     WHERE l.UUID_FACTURA=? AND l.SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND l.SOURCE_ID=? AND l.TOTAL>0
                     AND f.TIPUS_FACTURA='F1' AND f.ESTAT_FACTURA IN ('ISSUED','RECTIFIED')
                     AND EXISTS (SELECT 1 FROM factura_registres a WHERE a.UUID_FACTURA=f.UUID_FACTURA AND a.TIPUS_REGISTRE='ALTA')
                     AND EXISTS (SELECT 1 FROM fact_rels rel WHERE rel.UUID_FACTURA=f.UUID_FACTURA
                          AND rel.SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND rel.SOURCE_ID=l.SOURCE_ID AND rel.RELATION_TYPE='ORIGIN')
                     ORDER BY l.ID LIMIT 2 FOR UPDATE",[$f,(string)$id]);
-                if(count($lines)===1)$options[$u][$f]=(int)$lines[0]['ID'];
+                if(count($lines)===1){
+                    $line=(int)$lines[0]['ID'];$lineGross[$line]=Money::cents((string)$lines[0]['TOTAL']);
+                    $options[$u][$f]=$line;
+                }
                 elseif(count($lines)>1)throw SifException::conflict('Historical compensation has ambiguous invoice lines');
             }
         }
-        $bindings=self::uniquePartition($caps,$missing,$options);
+        $lineCapacity=[];foreach($lineGross as $line=>$gross){
+            $lineCapacity[$line]=$gross-($lineUsed[$line]??0);self::need($lineCapacity[$line]>=0);
+        }
+        $bindings=self::uniquePartition($caps,$missing,$options,$lineCapacity);
         $rows=array_map(static fn(array $m):array=>isset($bindings[$m['UUID_MOVEMENT']])
             ?array_replace($m,$bindings[$m['UUID_MOVEMENT']]):$m,$raw);
         return ['movements'=>$rows,'bindings'=>$bindings];

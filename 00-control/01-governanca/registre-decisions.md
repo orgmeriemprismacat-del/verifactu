@@ -5396,3 +5396,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-27 · DEC-INTRA-FAC044-NATIVE-FISCAL-PRODUCER-PARTICIO-2026-12-27-01
 
 **ACORDADA per Meriem:** automatitzar l'emissió FAC044 i els traspassos històrics complexos en mode transitori. [Contracte V3, recuperació i límits](./DEC-INTRA-FAC044-NATIVE-FISCAL-PRODUCER-PARTICIO-2026-12-27-01.md): propietaris UC074/005 i InvoiceService, PREPARED/READY, doble confirmació fiscal/monetària, prova de partició integral única amb links/slices existents. No es reconstrueix una procedència sense evidències. Proves locals PASS; MySQL/HTTP/hosting NV, NO GO; flags intactes.
+
+
+## 2026-12-27 · DEC-INTRA-FAC044-FAMILIA-FISCAL-CONSUMS-2026-12-27-01
+
+**ACORDADA per Meriem:** automatitzar casos fiscals compartits i traspassos històrics amb consums i compensacions pendents de conciliació; mode transitori, cap flag activat. [Contracte i límits](./DEC-INTRA-FAC044-FAMILIA-FISCAL-CONSUMS-2026-12-27-01.md): V3/V2 amb F1 individuals de membres PACK/GRUP acreditats, validació de conjunt fiscal destí i aïllament de germans; restriccions de consums natius i capacitat fiscal en compensacions, lectura de porció històrica única pel consumidor explícit, sense reescriptura de provinença. Documents comuns multimembre, USOC/REGAL especialista i provinença no acreditada continuen REVIEW. Proves focals i regressions locals PASS; MySQL/HTTP/hosting NV, NO GO.

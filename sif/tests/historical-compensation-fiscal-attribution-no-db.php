@@ -17,6 +17,11 @@ reject(fn()=>Attribution::uniquePartition([$x=>1000,$y=>1000],[$a=>1000,$b=>1000
 reject(fn()=>Attribution::uniquePartition([$x=>1000,$y=>1000],[$a=>1000,$b=>999],[$a=>[$x=>1],$b=>[$y=>2]]));
 reject(fn()=>Attribution::uniquePartition([$x=>500,$y=>500],[$a=>1000],[$a=>[$x=>1,$y=>2]])); // no invented split
 reject(fn()=>Attribution::uniquePartition([$x=>1000],[$a=>1000],[$a=>[$z=>1]]));
+// Multiple whole roots cannot overfill one explicit fiscal line.
+reject(fn()=>Attribution::uniquePartition([$x=>1000],[$a=>500,$b=>500],[$a=>[$x=>1],$b=>[$x=>1]],[1=>999]));
+ck(Attribution::uniquePartition([$x=>1000],[$a=>500,$b=>500],[$a=>[$x=>1],$b=>[$x=>1]],[1=>1000])
+    ===[$a=>['UUID_FACTURA'=>$x,'ID_FACTURA_LINIA'=>1],$b=>['UUID_FACTURA'=>$x,'ID_FACTURA_LINIA'=>1]]);
+
 reject(fn()=>Attribution::uniquePartition([$x=>1000],[$a=>1000],[$a=>[$x=>0]]));
 reject(fn()=>Attribution::uniquePartition([$x=>1000],[$a=>1000],[$a=>[$x=>1],$b=>[$x=>2]]));
 ck(Attribution::needsProjection([['UUID_FACTURA'=>null,'ID_FACTURA_LINIA'=>null]]));
@@ -30,8 +35,8 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
         CREATE TABLE factura_linia(ID INTEGER,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,TOTAL NUMERIC);
         CREATE TABLE factura_registres(UUID_FACTURA TEXT,TIPUS_REGISTRE TEXT);
         CREATE TABLE fact_rels(UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,RELATION_TYPE TEXT);
-        CREATE TABLE enrollment_fund_movement(UUID_MOVEMENT TEXT,REVERSES_UUID_MOVEMENT TEXT);
-        CREATE TABLE enrollment_fund_movement_provenance(UUID_MOVEMENT TEXT)");
+        CREATE TABLE enrollment_fund_movement(UUID_MOVEMENT TEXT,REVERSES_UUID_MOVEMENT TEXT,ID INTEGER,ID_INSC_ORIGEN INTEGER,CURRENCY TEXT,IMPORT TEXT,MOVEMENT_TYPE TEXT,UUID_FACTURA TEXT,SOURCE_UUID_FACTURA TEXT,DESTINATION_UUID_FACTURA TEXT);
+        CREATE TABLE enrollment_fund_movement_provenance(UUID_MOVEMENT TEXT,UUID_SOURCE_MOVEMENT TEXT,RELATION_TYPE TEXT,SOURCE_FISCAL_LINE_ID INTEGER,IMPORT TEXT,ID INTEGER)");
     foreach([$x,$y] as $f){
         $q=$db->prepare("INSERT INTO factura VALUES (?,'F1','ISSUED')");$q->execute([$f]);
         $q=$db->prepare("INSERT INTO factura_registres VALUES (?,'ALTA')");$q->execute([$f]);
@@ -56,7 +61,26 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
     reject(fn()=>Attribution::read($db,array_replace($payment,['ESTAT'=>'PENDING']),$rows,$alloc));
     reject(fn()=>Attribution::read($db,$payment,[array_replace($rows[0],['ID_FACTURA_LINIA'=>2]),$rows[1]],$alloc));
     reject(fn()=>Attribution::read($db,$payment,$rows,[$alloc[0]]));
-    $db->exec("INSERT INTO enrollment_fund_movement VALUES ('".u(90)."','".$a."')");
+    // Two members both have two possible fiscal lines. The already recorded
+    // scoped downstream consumer singles out A's original invoice.
+    $q=$db->prepare("INSERT INTO factura_linia VALUES (4,?,'INSCRIPCIO','43',10)");$q->execute([$y]);
+    $q=$db->prepare("INSERT INTO fact_rels VALUES (?,'INSCRIPCIO','43','ORIGIN')");$q->execute([$y]);
+    reject(fn()=>Attribution::read($db,$payment,$rows,$alloc));
+    $q=$db->prepare("INSERT INTO enrollment_fund_movement(UUID_MOVEMENT,ID,ID_INSC_ORIGEN,CURRENCY,IMPORT,MOVEMENT_TYPE,SOURCE_UUID_FACTURA,DESTINATION_UUID_FACTURA)
+        VALUES (?,10,42,'EUR','5.00','INTERNAL_TRANSFER',?,?)");$q->execute([u(91),$y,$z]);
+    $q=$db->prepare("INSERT INTO enrollment_fund_movement_provenance VALUES (?,?,'CONSUMES',NULL,'5.00',1)");$q->execute([u(91),$a]);
+    $proof=Attribution::read($db,$payment,$rows,$alloc);
+    ck($proof['movements'][0]['UUID_FACTURA']===$y&&$proof['movements'][1]['UUID_FACTURA']===$x);
+    $db->exec("UPDATE enrollment_fund_movement SET ID_INSC_ORIGEN=99 WHERE ID=10");
+    reject(fn()=>Attribution::read($db,$payment,$rows,$alloc));
+    $db->exec("UPDATE enrollment_fund_movement SET ID_INSC_ORIGEN=42 WHERE ID=10");
+    $q=$db->prepare("INSERT INTO enrollment_fund_movement(UUID_MOVEMENT,ID,ID_INSC_ORIGEN,CURRENCY,IMPORT,MOVEMENT_TYPE,UUID_FACTURA)
+        VALUES (?,11,42,'EUR','5.00','CREDIT_CREATE',?)");$q->execute([u(92),$x]);
+    $q=$db->prepare("INSERT INTO enrollment_fund_movement_provenance VALUES (?,?,'CONSUMES',NULL,'5.00',2)");$q->execute([u(92),$a]);
+    reject(fn()=>Attribution::read($db,$payment,$rows,$alloc));
+    $db->exec("DELETE FROM enrollment_fund_movement_provenance WHERE ID=2");
+
+    $db->exec("INSERT INTO enrollment_fund_movement(UUID_MOVEMENT,REVERSES_UUID_MOVEMENT) VALUES ('".u(90)."','".$a."')");
     reject(fn()=>Attribution::read($db,$payment,$rows,$alloc));
     $db->rollBack();
 }

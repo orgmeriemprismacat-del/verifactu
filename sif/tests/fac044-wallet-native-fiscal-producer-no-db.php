@@ -30,6 +30,15 @@ $a=Wallet::approval($a,$request,'actor',42,43,$now);
 $p=Producer::partition($a,$scope);
 ck($p['originals']===[$o1=>1100,$o2=>900]&&$p['slots']===[$s1=>1100,$s2=>900]);
 Producer::assertScope($a,$scope,[]);ck(true);
+$shared=$scope;
+$shared['baseline'][42]['shared_family']=['owner'=>'PACK','members'=>[42=>'2026:12:AAA',44=>'2026:12:BBB']];
+$shared['baseline'][43]['shared_family']=['owner'=>'GRUP','members'=>[43=>'2027:01:CCC',45=>'2027:01:DDD']];
+ck(Producer::partition($a,$shared)===$p);
+$bad=$shared;$bad['baseline'][42]['shared_family']['owner']='USOC';$bad['baseline'][42]['shared_family']['members']=[42=>'2026:12:AAA'];
+reject(fn()=>Producer::partition($a,$bad));
+$bad=$shared;$bad['baseline'][42]['shared_family']['members'][43]='2027:01:CCC';
+reject(fn()=>Producer::partition($a,$bad));
+
 reject(fn()=>Producer::plan(array_replace($a,['fiscal_resolved'=>true])));
 reject(fn()=>Producer::plan(array_replace_recursive($a,['fiscal_issue_plan'=>['replacements'=>[$s1=>['payment'=>['amount'=>'11.00']]]]])));
 reject(fn()=>Producer::plan(array_replace_recursive($a,['fiscal_issue_plan'=>['replacements'=>[$s1=>['totals'=>['total'=>'11.01']]]]])));
@@ -55,6 +64,26 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  ACTION TEXT,RESULT TEXT,RESOURCE_TYPE TEXT,RESOURCE_ID TEXT,SOURCE_ENVIRONMENT TEXT,SOURCE_CHANNEL TEXT,ACTOR_TYPE TEXT,
  ACTOR_ID TEXT,ACTOR_ROLE TEXT,REASON_CODE TEXT,BEFORE_HASH TEXT,AFTER_HASH TEXT,CHANGESET_JSON TEXT,ERROR_CODE TEXT,OCCURRED_AT TEXT)');
  $audit=['request_id'=>$request,'correlation_id'=>$request,'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>'actor'];
+ $db->exec("CREATE TABLE factura(UUID_FACTURA TEXT,TIPUS_FACTURA TEXT,TOTAL TEXT);
+ CREATE TABLE factura_linia(ID INTEGER,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,TOTAL TEXT);
+ CREATE TABLE fact_rels(ID INTEGER,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,IDPAG INTEGER,RELATION_TYPE TEXT)");
+ $db->beginTransaction();
+ $put=function($uuid,$id,$idpag,$line)use($db){
+   $db->prepare("INSERT INTO factura VALUES (?,'F1','10.00')")->execute([$uuid]);
+   $db->prepare("INSERT INTO factura_linia VALUES (?,?,'INSCRIPCIO',?,'10.00')")->execute([$line,$uuid,(string)$id]);
+   $db->prepare("INSERT INTO fact_rels VALUES (?,?,'INSCRIPCIO',?,?,'ORIGIN')")->execute([$line,$uuid,(string)$id,$idpag]);
+ };
+ $put($o1,42,11,1);$put(u(88),45,22,2);
+ Handoff::memberDocument($db,$o1,42,$shared['baseline'][42]);ck(true);
+ Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[]);ck(true);
+ $put($f1,43,22,3);
+ Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[$f1]);ck(true);
+ reject(fn()=>Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[]));
+ $db->prepare("INSERT INTO factura_linia VALUES (4,?,'INSCRIPCIO','44','5.00')")->execute([$o1]);
+ reject(fn()=>Handoff::memberDocument($db,$o1,42,$shared['baseline'][42]));
+ $db->prepare("UPDATE fact_rels SET SOURCE_TYPE='GRUP' WHERE UUID_FACTURA=?")->execute([u(88)]);
+ reject(fn()=>Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[$f1]));
+ $db->rollBack();
  $db->beginTransaction();Producer::prepare($db,$a,['checkpoint'=>[],'partition'=>$p],$audit);$db->commit();
  $db->beginTransaction();$j=Producer::checkpoint($db,$a);ck(isset($j['FAC044_FISCAL_PREPARED']));
  Producer::assertReservation($db,$o1,$request);ck(true);reject(fn()=>Producer::assertReservation($db,$o1,u(19)));
