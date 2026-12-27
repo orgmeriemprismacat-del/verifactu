@@ -93,20 +93,22 @@ try {
     $courseCancellation=($cmd['action']??null)==='reconcile_course_cancellation_child';
     $withdrawalTransfer=in_array($cmd['action']??null,['preview_reserved_withdrawal_transfer','confirm_reserved_withdrawal_transfer'],true);
     $walletTransfer=in_array($cmd['action']??null,['preview_wallet_transfer','confirm_wallet_transfer','recover_wallet_transfer','draft_wallet_transfer'],true);
+    $usocInvoice=\Prisma\Sif\Service\Fac044UsocEntityInvoice::handles($cmd['action']??null);
+    $walletMulti=\Prisma\Sif\Service\StudentWalletMultiOriginTransfer::handles($cmd['action']??null);
     $giftStage=in_array($cmd['action']??null,['draft_gift_course_change','preview_gift_course_change','confirm_gift_course_change','recover_gift_course_change'],true);
     $giftRight=in_array($cmd['action']??null,['draft_gift_right_transfer','preview_gift_right_transfer','confirm_gift_right_transfer','recover_gift_right_transfer'],true);
     $owner=null;
-    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && !$giftRight && !$giftStage && ($db->beginTransaction()!==true || !$db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && !$walletMulti && !$usocInvoice && !$giftRight && !$giftStage && ($db->beginTransaction()!==true || !$db->inTransaction())) {
         throw new RuntimeException('FAC044 transaction start uncertain');
     }
     $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part'],true);
-    if ($walletTransfer || $giftRight || $giftStage) {
+    if ($walletTransfer || $walletMulti || $usocInvoice || $giftRight || $giftStage) {
         $query=$base['student_economics']??[];
         (new \Prisma\Sif\Service\InternalStudentEconomicScopeResolver(
             (array)($query['full_read_roles']??[]),(array)($query['minimal_read_roles']??[])))->resolveFull($identity);
         $owner=PendingRefundRuntimeOwner::load($base);
         if ($owner===null) throw new DomainException();
-        $result=$giftStage?$owner->giftCourseChange($db,$identity,$cmd):($giftRight?$owner->giftRightTransfer($db,$identity,$cmd):$owner->walletTransfer($db,$identity,$cmd));
+        $result=$usocInvoice?$owner->usocEntityInvoice($db,$identity,$cmd):($walletMulti?$owner->walletMultiOriginTransfer($db,$identity,$cmd):($giftStage?$owner->giftCourseChange($db,$identity,$cmd):($giftRight?$owner->giftRightTransfer($db,$identity,$cmd):$owner->walletTransfer($db,$identity,$cmd))));
     } elseif ($withdrawalTransfer) {
         $owner=PendingRefundRuntimeOwner::load($base);
         if ($owner===null) throw new DomainException();

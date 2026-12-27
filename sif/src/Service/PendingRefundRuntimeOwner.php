@@ -494,6 +494,97 @@ final class PendingRefundRuntimeOwner
             'destination'=>$dest,'monetary_effect'=>false,'fiscal_effect'=>false];
     }
 
+    public function usocEntityInvoice(PDO $sif,array $identity,array $cmd):array
+    {
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $attempted=false;
+        try{return Fac044UsocEntityInvoice::run($sif,$web,$this->base,$identity,$cmd);}
+        finally{$this->finish($sif,$web,$attempted);}
+    }
+
+    /** One signed multi-origin command, one baseline lease, one monetary
+     * commit and one WEB acknowledgement. Each person is individually
+     * resolved and every child retains its existing signed receipt consent. */
+    public function walletMultiOriginTransfer(PDO $sif,array $identity,array $cmd):array
+    {
+        self::assertRouteGrant($identity);
+        if(getenv('SIF_ENV')!=='development'||getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')throw new \DomainException('FAC044 multi-origin unavailable');
+        [$action,$request,$selected,$origins,$amounts,$token]=StudentWalletMultiOriginTransfer::command($cmd);
+        $actor=$identity['actor_id']??null;$target=$selected['id'];
+        if(!CourseReceiptOwnershipJournal::actor($actor))throw new \DomainException('FAC044 actor unavailable');
+        $identity['effective_role']='FAC044_WRITE';
+        $audit=(new PaymentAuditContextFactory())->build($this->base,$identity,[],'REALLOCATE','INTRANET','FAC044_MULTI_ORIGIN');
+        $people=$origins+[$target=>$selected['dni']];ksort($people,SORT_NUMERIC);$ids=array_keys($people);
+        $discover=static function(PDO $web)use($people):array{
+            $result=[];foreach($people as $id=>$dni)$result[$id]=StudentWalletFamilyEvidence::discover($web,$id,$dni);
+            return $result;
+        };
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $discovered=$discover($web);$families=StudentWalletFamilyEvidence::transferFamilies($discovered);
+        $lockIds=StudentWalletFamilyEvidence::transferLockIds($discovered);$history=StudentWalletFamilyEvidence::historyIds($sif,$lockIds);
+        $requests=[$request];foreach($origins as $id=>$_)$requests[]=StudentWalletMultiOriginTransfer::childRequest($request,$id);
+        sort($requests,SORT_STRING);$leases=[];$attempted=false;$status=null;
+        try{
+            foreach($requests as $r)$leases[]=StudentWalletDirectTransfer::acquireRequest($sif,$r);
+            if(!$sif->beginTransaction()||!$web->beginTransaction())throw new \RuntimeException('FAC044 multi-origin transaction unavailable');
+            StudentWalletFamilyEvidence::lockHistory($sif,$web,$lockIds,$history);
+            if($discover($web)!==$discovered)throw new \DomainException('Wallet family changed');
+            $status=StudentWalletMultiOriginTransfer::status($sif,$request,$actor,array_keys($origins),$target);
+            if($status!==null){
+                $expected=[];foreach($status['projection']['rows'] as $row)if(isset($row['shared_family']))$expected[$row['enrollment_id']]=$row['shared_family'];
+                ksort($expected,SORT_NUMERIC);ksort($families,SORT_NUMERIC);
+                if($families!==$expected)throw new \DomainException('Original multi-origin family changed');
+                if($action!=='recover_wallet_multi_origin')return ['ok'=>true,'status'=>$status['status'],'request_id'=>$request];
+            }else{
+                $cfg=self::withdrawalOwnerConfiguration();
+                $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families);
+                if(!$this->acquire($sif,$web,$baseline,$attempted))throw new \DomainException('FAC044 all-channel fence unavailable');
+                if($action==='draft_wallet_multi_origin'){
+                    $draft=StudentWalletMultiOriginTransfer::draft($sif,$web,$request,$actor,$amounts,$target,$baseline,$cfg);
+                    if(!$this->fence->held($sif,$web,$baseline))throw new \DomainException('FAC044 fence changed');
+                    return ['ok'=>true,'status'=>'UNSIGNED_REQUEST','request_id'=>$request,'draft'=>$draft];
+                }
+                if($action==='recover_wallet_multi_origin')throw new \DomainException('Original multi-origin transfer required');
+                $signed=StudentWalletMultiOriginTransfer::readApproval($sif,$web,$cfg,$request,$actor,$origins,$target);
+                $fresh=StudentWalletMultiOriginTransfer::inspect($sif,$web,$signed,$baseline,$cfg);
+                if(!$this->fence->held($sif,$web,$baseline))throw new \DomainException('FAC044 fence changed');
+                if($action==='preview_wallet_multi_origin')return ['ok'=>true,'status'=>'READY_FOR_REVIEW','request_id'=>$request,
+                    'preview'=>$fresh['preview'],'review_token'=>$fresh['review_token']];
+                if(!hash_equals($fresh['review_token'],$token)
+                    ||StudentWalletMultiOriginTransfer::readApproval($sif,$web,$cfg,$request,$actor,$origins,$target)!==$signed
+                    ||StudentWalletMultiOriginTransfer::inspect($sif,$web,$signed,$baseline,$cfg)!==$fresh
+                    ||!$this->fence->held($sif,$web,$baseline))throw new \DomainException('FAC044 multi-origin preview changed');
+                foreach($leases as $lease)StudentWalletDirectTransfer::assertRequest($sif,$lease);
+                StudentWalletMultiOriginTransfer::commit($sif,$signed,$fresh,$baseline,$audit);
+                foreach($leases as $lease)StudentWalletDirectTransfer::assertRequest($sif,$lease);
+                if(StudentWalletMultiOriginTransfer::readApproval($sif,$web,$cfg,$request,$actor,$origins,$target)!==$signed
+                    ||!$this->fence->held($sif,$web,$baseline)||!$sif->inTransaction()||!$sif->commit()||$sif->inTransaction())
+                    throw new \RuntimeException('FAC044 multi-origin commit uncertain; recover original request');
+                return ['ok'=>true,'status'=>'PROJECTION_PENDING','request_id'=>$request];
+            }
+        }finally{
+            try{$this->finish($sif,$web,$attempted);}
+            finally{foreach(array_reverse($leases) as $lease)StudentWalletDirectTransfer::releaseRequest($sif,$lease);}
+        }
+        if($status['status']==='ACKNOWLEDGED')return ['ok'=>true,'status'=>'ACKNOWLEDGED','request_id'=>$request];
+        [$rs,$rw]=$this->openPair($sif);$attempted=false;$scope=null;
+        try{
+            $result=(new TransitionalEnrollmentPaymentProjection())->recover($rs,$rw,$status['projection']['operation'],$audit,
+                function(PDO $s,PDO $w,array $manifest)use(&$attempted,&$scope,$discover,$status,$request,$actor,$origins,$target):bool{
+                    if($manifest!==$status['projection'])return false;
+                    $families=StudentWalletFamilyEvidence::transferFamilies($discover($w));$expected=[];
+                    foreach($manifest['rows'] as $r)if(isset($r['shared_family']))$expected[$r['enrollment_id']]=$r['shared_family'];
+                    ksort($families,SORT_NUMERIC);ksort($expected,SORT_NUMERIC);
+                    if($families!==$expected||StudentWalletMultiOriginTransfer::status($s,$request,$actor,array_keys($origins),$target)!==$status)return false;
+                    $scope=$manifest;return $this->acquire($s,$w,$manifest,$attempted);
+                },null,fn(PDO $s,PDO $w,array $manifest):bool=>$this->fence->held($s,$w,$manifest));
+            if($attempted&&($scope===null||!$this->fence->held($rs,$rw,$scope)))throw new \RuntimeException('FAC044 multi-origin recovery lease uncertain');
+            return ['ok'=>true,'status'=>$result['status'],'request_id'=>$request];
+        }finally{$this->finish($rs,$rw,$attempted);}
+    }
+
     public function walletTransfer(PDO $sif,array $identity,array $cmd):array
     {
         self::assertRouteGrant($identity);

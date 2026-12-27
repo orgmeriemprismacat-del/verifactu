@@ -295,14 +295,21 @@ final class StudentWalletFiscalHandoff
         if (($baseline['shared_family']['owner']??null)==='USOC') {
             self::need(count($expected)===1);
             self::memberDocument($db,$expected[0],$member,$baseline);
-            // Reject other F1s directed at the student, but do not mistake
-            // the independently owned native entity invoice for student cash.
-            $found=self::rows($db,"SELECT f.UUID_FACTURA FROM factura f WHERE f.TIPUS_FACTURA='F1'
+            // Exclude only the independently bound native entity invoice,
+            // not arbitrary documents with an unverified USOC relation.
+            $case=RefundRegistrationSharedFamily::assertStudentInvoice($db,$member,$baseline['idpag'],$expected[0]);
+            $entity=$case['UUID_ENTITY_INVOICE']??null;
+            if($entity!==null&&$entity!==''){
+                self::need(self::uuid($entity)&&$entity!==$expected[0]);
+                $rels=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,RELATION_TYPE,VISIBLE_ALUMNE FROM fact_rels WHERE UUID_FACTURA=? LIMIT 2 FOR UPDATE',[$entity]);
+                self::need(count($rels)===1&&UsocEntityInvoiceLinkScope::matchesRelation($rels[0],$member,$baseline['idpag']));
+            }
+            $found=self::rows($db,"SELECT f.UUID_FACTURA FROM factura f WHERE f.TIPUS_FACTURA='F1' AND f.UUID_FACTURA<>?
                 AND (EXISTS (SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA
                     AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?)
                 OR EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
                     AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=? AND (r.RELATION_TYPE='ORIGIN' OR r.RELATION_TYPE IS NULL)))
-                LIMIT 2 FOR UPDATE",[(string)$member,(string)$member]);
+                LIMIT 2 FOR UPDATE",[$entity??'',(string)$member,(string)$member]);
             self::need(array_column($found,'UUID_FACTURA')===$expected);
             return;
         }
