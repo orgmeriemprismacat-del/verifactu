@@ -210,16 +210,29 @@ final class PendingRefundRuntimeOwner
         if (!in_array('FAC044_READ',$identity['roles']??[],true)
             || !CourseReceiptOwnershipJournal::actor($identity['actor_id']??null))
             throw new \DomainException('FAC044 read scope missing');
-        $config=self::withdrawalOwnerConfiguration();
         self::strict($sif);
         $web=$this->fence->openWeb(false);
         self::strict($web);
+        $discovered=StudentWalletFamilyEvidence::discover($web,$id,$dni);
         $attempted=false;
         try {
             if (!$sif->beginTransaction()||!$web->beginTransaction())
                 throw new \RuntimeException('FAC044 read transaction unavailable');
-            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$id]);
-            $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,[$id]);
+            $ids=$discovered===null?[$id]:array_keys($discovered['members']);
+            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+            if ($discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
+                throw new \DomainException('Wallet family changed');
+            // No cash amounts are asserted for a gift redemption. Its
+            // independently verified entitlement is a separate read model.
+            if (($discovered['owner']??null)==='REGAL') {
+                $result=StudentWalletFamilyEvidence::gift($sif,$web,$discovered);
+                if ($discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
+                    throw new \DomainException('Gift association changed');
+                return $result;
+            }
+            $config=self::withdrawalOwnerConfiguration();
+            $families=StudentWalletFamilyEvidence::baselineFamily($discovered);
+            $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,[$id],$families);
             $q=$web->prepare('SELECT ID FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? FOR UPDATE');
             if (!$q->execute([$id,$dni])||count($q->fetchAll(PDO::FETCH_COLUMN))!==1)
                 throw new \DomainException('Selected enrollment changed');
@@ -227,12 +240,14 @@ final class PendingRefundRuntimeOwner
                 throw new \DomainException('FAC044 all-channel fence unavailable');
             $cases=new PendingRefundCases($sif);
             $held=$cases->reservations($id);
-            $snapshot=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,
-                CourseTermsFundEvidence::commercialEvidence($web,$config['providers']));
+            $evidence=$families===[]?CourseTermsFundEvidence::commercialEvidence($web,$config['providers'])
+                :StudentWalletFamilyEvidence::evidence($web,$config['providers'],$discovered);
+            $snapshot=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,$evidence);
             $availability=PendingRefundCases::availabilityForLots($snapshot,$held);
             if ($availability['status']!=='CALCULATED') return StudentWalletSummary::review($id);
             $decisions=$cases->walletCaseAmounts($id,$identity['actor_id'],$dni,array_sum($held));
-            if (!$this->fence->held($sif,$web,$baseline))
+            if (!$this->fence->held($sif,$web,$baseline)
+                ||$discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
                 throw new \DomainException('FAC044 read fence changed');
             return StudentWalletSummary::project($id,$snapshot,$availability,$decisions);
         } finally { $this->finish($sif,$web,$attempted); }

@@ -76,7 +76,7 @@ final class IntranetEnrollmentWalletReader
     {
         if (($response['ok']??null)!==true||($response['id']??null)!==$id
             ||($response['coverage']??null)!=='SELECTED_ENROLLMENT_WALLET'||($response['read_only']??null)!==true
-            ||!in_array($response['status']??null,['CALCULATED','REVIEW'],true)
+            ||!in_array($response['status']??null,['CALCULATED','REVIEW','GIFT_ENTITLEMENT'],true)
             ||!is_array($response['metrics']??null)||count($response['metrics'])!==count(self::METRICS))
             throw new UnexpectedValueException('Invalid SIF wallet scope');
         $metrics=[];

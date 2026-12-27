@@ -822,7 +822,7 @@
                 if (!current() || walletRequest!==req) return;
                 if (!result || result.ok!==true || result.id!==Number(id) ||
                     result.coverage!=='SELECTED_ENROLLMENT_WALLET' || result.read_only!==true ||
-                    result.status!=='CALCULATED' || !result.metrics ||
+                    ['CALCULATED','GIFT_ENTITLEMENT'].indexOf(result.status)===-1 || !result.metrics ||
                     Object.keys(result.metrics).length!==metrics.length) { unavailable(); return; }
                 var values=[];
                 metrics.each(function() {
@@ -830,6 +830,11 @@
                 });
                 if (!values.every(function(n){return n===null || (Number.isSafeInteger(n)&&n>=0&&n<=999999999999);})) {
                     unavailable(); return;
+                }
+                if (result.status==='GIFT_ENTITLEMENT') {
+                    if (!values.every(function(n){return n===null;})) { unavailable(); return; }
+                    status.text('Dret de regal acreditat. Els diners del comprador no són saldo disponible del beneficiari.');
+                    return;
                 }
                 var format=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
                 metrics.each(function(i){$(this).text(values[i]===null?'No acreditat':format.format(values[i]/100));});

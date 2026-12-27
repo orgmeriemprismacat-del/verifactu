@@ -15,6 +15,13 @@ final class StudentWalletSummary
             'read_only'=>true,'metrics'=>array_fill_keys(self::METRICS,null)];
     }
 
+    public static function giftEntitlement(int $id):array
+    {
+        $out=self::review($id);
+        $out['status']='GIFT_ENTITLEMENT';
+        return $out;
+    }
+
     private static function amount(mixed $n):bool
     {
         return is_int($n)&&$n>=0&&$n<=999999999999;

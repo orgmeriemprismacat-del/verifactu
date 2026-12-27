@@ -38,4 +38,22 @@ checkWallet(Owner::directSelection(['id'=>42,'dni'=>'TEST'])===['id'=>42,'dni'=>
 foreach ([null,['id'=>'42','dni'=>'TEST'],['id'=>0,'dni'=>'TEST'],['id'=>42,'dni'=>''],['id'=>42,'dni'=>'TEST','amount'=>1]] as $bad) {
     try {Owner::directSelection($bad);checkWallet(false);} catch (DomainException) {checkWallet(true);}
 }
+$gift=Wallet::giftEntitlement(42);
+checkWallet($gift['status']==='GIFT_ENTITLEMENT' && $gift['metrics']===Wallet::review(42)['metrics']);
+checkWallet(IntranetEnrollmentWalletReader::project($gift,42)===$gift);
+try {IntranetEnrollmentWalletReader::project(array_replace($gift,['metrics'=>array_replace($gift['metrics'],['available'=>0])]),42);checkWallet(false);} catch (UnexpectedValueException) {checkWallet(true);}
+$family=\Prisma\Sif\Service\StudentWalletFamilyEvidence::class;
+foreach ([['I',0,false,null],['P',0,false,'PACK'],['G',0,false,'GRUP'],['I','4',false,'USOC'],
+    ['I',0,true,'REGAL'],['R',0,false,'REGAL']] as [$type,$discount,$link,$expected])
+    checkWallet($family::classify($type,$discount,$link)===$expected);
+foreach ([['P',4,false],['G',0,true],['R',4,false]] as [$type,$discount,$link]) {
+    try {$family::classify($type,$discount,$link);checkWallet(false);}catch(DomainException){checkWallet(true);}
+}
+$pack=['owner'=>'PACK','enrollment_id'=>42,'members'=>[42=>['id'=>42,'edition'=>'2027:01:TEST'],43=>['id'=>43,'edition'=>'2027:02:TEST']]];
+checkWallet($family::baselineFamily($pack)===[42=>['owner'=>'PACK','members'=>[42=>'2027:01:TEST',43=>'2027:02:TEST']]]);
+$entity=['owner'=>'USOC','enrollment_id'=>42,'members'=>[42=>['id'=>42,'edition'=>'2027:01:TEST','usoc_model'=>'ENTITY_FINANCING']]];
+checkWallet($family::baselineFamily($entity)===[42=>['owner'=>'USOC','members'=>[42=>'2027:01:TEST']]]);
+$entity['members'][42]['usoc_model']='AFFILIATE_DISCOUNT';
+checkWallet($family::baselineFamily($entity)===[]);
+checkWallet($family::baselineFamily(['owner'=>'REGAL'])===[]);
 echo "Wallet: $n assertions PASS\n";
