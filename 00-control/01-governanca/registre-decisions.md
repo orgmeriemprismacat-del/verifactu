@@ -5388,3 +5388,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-27 · DEC-INTRA-FAC044-FISCAL-HANDOFF-COMPENSACIO-2026-12-27-01
 
 **ACORDADA per Meriem:** completar FAC044 i els orígens mixtos i compensacions històriques, mode transitori sense flags. [Contracte i límits](./DEC-INTRA-FAC044-FISCAL-HANDOFF-COMPENSACIO-2026-12-27-01.md): handoff de rectificatives i F1 natives, claims immutables, atribució contextual exacta quan la partició existent és única. Emissió automàtica i particions no acreditades pendents. Proves focals i regressions locals PASS; MySQL/HTTP/hosting NV, NO GO.
+
+## 2026-12-27 · DEC-INTRA-FAC044-NATIVE-FISCAL-PRODUCER-PARTICIO-2026-12-27-01
+
+**ACORDADA per Meriem:** automatitzar l'emissió FAC044 i els traspassos històrics complexos en mode transitori. [Contracte V3, recuperació i límits](./DEC-INTRA-FAC044-NATIVE-FISCAL-PRODUCER-PARTICIO-2026-12-27-01.md): propietaris UC074/005 i InvoiceService, PREPARED/READY, doble confirmació fiscal/monetària, prova de partició integral única amb links/slices existents. No es reconstrueix una procedència sense evidències. Proves locals PASS; MySQL/HTTP/hosting NV, NO GO; flags intactes.

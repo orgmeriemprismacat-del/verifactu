@@ -61,12 +61,17 @@ final class ManualMixedHistoricalReceiptAssignment
         }
         $target=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']===$uuid));
         if(count(array_unique(array_column($target,'ID_INSC_DESTI')))<2)throw SifException::conflict('Mixed purchase scope not proven');
-        $bindings=ManualHistoricalReceiptFamily::assignExisting($uuid,$family,$lines);
+        $allocated=$allocations[$uuid]??[];
+        $already=array_sum(array_map(static fn($a)=>ManualLinkedSettlementPolicy::cents($a['IMPORT_ASSIGNAT']),$allocated));
+        // If assignments already cover the receipt, their exact residuals
+        // are stronger evidence than the allocation-date FIFO policy. Solve
+        // the complete transport matrix and append only a unique partition.
+        $bindings=$already===ManualLinkedSettlementPolicy::cents($payments[$uuid]['IMPORT'])
+            ?HistoricalReceiptExactPartition::bindings($uuid,$family,$lines,$allocated)
+            :ManualHistoricalReceiptFamily::assignExisting($uuid,$family,$lines);
         $target=Links::project($target,$bindings);
         $projected=Links::project($lots,$bindings);
         ManualHistoricalReceiptFamily::reconcile($payments,$projected,$allocations,$paid,$lines,$invoices);
-        $allocated=$allocations[$uuid]??[];
-        $already=array_sum(array_map(static fn($a)=>ManualLinkedSettlementPolicy::cents($a['IMPORT_ASSIGNAT']),$allocated));
         if($already===ManualLinkedSettlementPolicy::cents($payments[$uuid]['IMPORT'])){
             if($bindings===[])throw SifException::conflict('Original mixed receipt already fully attributed');
             $plan=ManualWorkspaceHistoricalReceiptCommand::fullyAssignedSibling($payments[$uuid]['IMPORT'],$allocated,$target);

@@ -102,7 +102,7 @@ final class IntranetEnrollmentWalletReader
         $result=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),$cmd);
         foreach ([$id,$counterpart] as $n) IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
         if (($result['ok']??null)!==true||($result['request_id']??null)!==$input['request_id']
-            ||!in_array($result['status']??null,['READY_FOR_REVIEW','PROJECTION_PENDING','ACKNOWLEDGED','UNSIGNED_REQUEST'],true))
+            ||!in_array($result['status']??null,['READY_FOR_REVIEW','FISCAL_REVIEW','FISCAL_READY','FISCAL_PENDING','PROJECTION_PENDING','ACKNOWLEDGED','UNSIGNED_REQUEST'],true))
             throw new RuntimeException('Traspàs no acreditat.',409);
         $out=['ok'=>true,'id'=>$id,'request_id'=>$result['request_id'],'status'=>$result['status']];
         if ($result['status']==='UNSIGNED_REQUEST') {
@@ -130,7 +130,7 @@ final class IntranetEnrollmentWalletReader
                 throw new RuntimeException('Proposta no acreditada.',409);
             $out['draft']=$safe;
         }
-        if ($result['status']==='READY_FOR_REVIEW') {
+        if (in_array($result['status'],['READY_FOR_REVIEW','FISCAL_REVIEW'],true)) {
             if ($action!=='wallet_transfer_preview'||!is_string($result['review_token']??null)
                 ||!preg_match('/^[a-f0-9]{64}$/D',$result['review_token'])||!is_array($result['preview']??null))
                 throw new RuntimeException('Proposta no acreditada.',409);
