@@ -224,7 +224,7 @@ final class ManualInvoiceDraftPreview
             throw new InvalidArgumentException('Cobrament no vàlid', 422);
         }
         $mode = $raw['mode'] ?? null;
-        if (!in_array($mode, ['NONE', 'BANK_DECLARED', 'SIF_EXISTING', 'TPV_INTENT'], true)) {
+        if (!in_array($mode, ['NONE', 'BANK_DECLARED', 'SIF_EXISTING', 'TPV_INTENT', 'TPV_HISTORICAL'], true)) {
             throw new InvalidArgumentException('Situació de cobrament desconeguda', 422);
         }
         $bank = self::field($raw, 'bank', 10, true);
@@ -243,6 +243,8 @@ final class ManualInvoiceDraftPreview
                 || !self::validDate($date) || self::money($amount, false) < 1) {
                 throw new InvalidArgumentException('Falten dades de la transferència bancària', 422);
             }
+        } elseif ($mode === 'TPV_HISTORICAL') {
+            if(!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$reference)||$bank!==''||$date!==''||$amount!=='')throw new InvalidArgumentException('Cal indicar el DS_ORDER autoritzat al SIF, sense declarar un nou cobrament.',422);
         } elseif ($mode === 'SIF_EXISTING') {
             if (!preg_match('/^[0-9a-fA-F-]{36}$/D', $reference)) {
                 throw new InvalidArgumentException('Cal identificar el cobrament SIF existent', 422);

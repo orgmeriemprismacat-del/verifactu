@@ -5485,3 +5485,7 @@ Meriem sol·licita corregir la duplicació de llistes de rols i comptes dedicats
 ### 27/12/2026 · DEC-INTRA-FAC044-MULTIORIGEN-USOC-2026-12-27-01
 
 **ACORDADA per Meriem:** completar reassignacions lliures entitat USOC, noves F1 USOC i traspassos conjunts d'orígens diversos, mode transitori sense activar flags. **IMPLEMENTACIÓ PARCIAL:** [DEC](DEC-INTRA-FAC044-MULTIORIGEN-USOC-2026-12-27-01.md): propietari multiorigen amb famílies/arrels disjuntes, consentiment i autoritzacions V1/V2, savepoint, un commit/unitat de projecció WEB i recuperació conjunta; entrada FAC044 a UC086 per F1 entitat amb estudiant pagat i deute fiscal natiu. Pendents reassignació monetària lliure entitat USOC, productor de F1 alumne sense rebut natiu, orígens compartits i preparació fiscal V3 conjunta. PHP WASM/Node focals PASS; MySQL/HTTP/FTP NV. Gates intactes; NO GO.
+
+### 27/12/2026 · DEC-INTRA-MANUAL-TPV-HISTORICAL-ISSUE-2026-12-27-01
+
+**ACORDADA per Meriem:** nova F1 independent per cobrament TPV històric sense F1 ni proposta original, mode transitori sense activar flags. Autorització privada duradora, comprovació GESTIO/SIF/INTRA, nova proposta i confirmació fiscal, CHARGE o assignació original amb consum únic atòmic, STATUS i correu. [Decisió i evidència](./DEC-INTRA-MANUAL-TPV-HISTORICAL-ISSUE-2026-12-27-01.md). **IMPLEMENTAT:** codi i migració additiva; PHP WASM/Node i contracte sense BD PASS. MySQL/HTTP/FTP NV, migració no aplicada, NO GO.

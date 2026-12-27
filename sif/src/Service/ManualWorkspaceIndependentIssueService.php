@@ -115,6 +115,7 @@ final class ManualWorkspaceIndependentIssueService
                 && ($existing['CREATED_BY']??null)!==$actor['actor_id']) {
                 throw SifException::forbidden('Manual invoice belongs to another operator');
             }
+            $historical=$existing===null?null:ManualIndependentHistoricalAuthorization::issueProof($sif,$commandId);
             return $existing===null
                 ? ['ok'=>true,'status'=>'NOT_ISSUED','can_repeat_issue'=>false,
                     'command_id'=>$commandId]
@@ -128,9 +129,9 @@ final class ManualWorkspaceIndependentIssueService
                     'pdf_document_id'=>$this->readyPdfDocumentId($sif,$existing['UUID_FACTURA']),
                     'resguard_status'=>$this->resguardStatus($sif,$commandId,$existing['UUID_FACTURA']),
                     'primary_mail'=>$this->primaryMailStatus($sif,$commandId,$existing['UUID_FACTURA']),
-                    'receipt_mode'=>(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1?'NONE':(ManualIndependentTpvService::hasIssueIntent($sif,$commandId)?'TPV_INTENT':'BANK_DECLARED'),
+                    'receipt_mode'=>(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1?'NONE':(ManualIndependentTpvService::hasIssueIntent($sif,$commandId)?'TPV_INTENT':($historical!==null?'TPV_HISTORICAL':'BANK_DECLARED')),
                     'payment_status'=>$existing['ESTAT_COBRAMENT']??null,
-                    'economic_position'=>$this->economicPosition($sif,$existing)];
+                    'economic_position'=>$this->economicPosition($sif,$existing)]+($historical!==null?['uuid_payment'=>$historical['UUID_PAYMENT']]:[]);
         }
         if (!is_array($request['draft']??null)) {
             throw SifException::validation('Manual invoice fiscal draft missing');
@@ -539,8 +540,9 @@ final class ManualWorkspaceIndependentIssueService
             return ['ok'=>true,'status'=>'WAIT_DOCUMENT','queued'=>false,'sent'=>false];
         }
         $unpaid=(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1;
-        if(!$unpaid && ManualIndependentTpvService::hasIssueIntent($db,$commandId)){
-            $proof=ManualIndependentTpvService::issueProof($db,$commandId);
+        $historical=$unpaid?null:ManualIndependentHistoricalAuthorization::issueProof($db,$commandId);
+        if(!$unpaid && ($historical!==null||ManualIndependentTpvService::hasIssueIntent($db,$commandId))){
+            $proof=$historical??ManualIndependentTpvService::issueProof($db,$commandId);
             $records=$proof===null?[]:[$proof];
         }else{
         $stmt=$db->prepare($unpaid

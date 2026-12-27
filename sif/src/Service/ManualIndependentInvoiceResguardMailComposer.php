@@ -119,14 +119,14 @@ final class ManualIndependentInvoiceResguardMailComposer
                 throw SifException::conflict('Pending independent F1 audit invalid');
             }
             $bank='';$bankRef='';
-        } elseif (ManualIndependentTpvService::hasIssueIntent($sif,$command)) {
-            $review=ManualIndependentTpvService::issueProof($sif,$command);
+        } elseif (($historical=ManualIndependentHistoricalAuthorization::issueProof($sif,$command))!==null||ManualIndependentTpvService::hasIssueIntent($sif,$command)) {
+            $review=$historical??ManualIndependentTpvService::issueProof($sif,$command);
             if($review===null || (int)$invoice['EMESA_ABANS_COBRAMENT']!==0
                 ||$review['UUID_FACTURA']!==$invoiceId||$review['UUID_PAYMENT']!==$paymentId
                 ||$review['ACTOR_ID']!==$invoice['CREATED_BY']||$review['AMOUNT']!==$invoice['TOTAL']
                 ||hash('sha256',$review['OPERATION_REASON'])!==$reasonHash)
                 throw SifException::conflict('Signed independent TPV mail evidence differs');
-            $bank='TPV Redsys';$bankRef=$review['DS_ORDER'];
+            $bank='TPV Redsys';$bankRef=$review['DS_ORDER'].($historical!==null?' (cobrament històric verificat)':'');
         } else {
             if ((int)($invoice['EMESA_ABANS_COBRAMENT']??0)!==0) {
                 throw SifException::conflict('Bank-paid manual F1 has an unexpected pending flag');

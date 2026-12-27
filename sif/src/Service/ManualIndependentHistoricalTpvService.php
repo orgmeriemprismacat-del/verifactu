@@ -38,14 +38,14 @@ final class ManualIndependentHistoricalTpvService
         return $d;
     }
 
-    public static function validate(array $p):void
+    public static function validate(array $p,bool $requiresInvoice=true):void
     {
-        foreach(['ds_order','invoice_uuid','recipient_nif','operation_reference','amount','movement_date','merchant_code','terminal','bank_reference','bank_hash','commercial_hash','verified_at'] as $k){
+        foreach(array_merge($requiresInvoice?['invoice_uuid']:[],['ds_order','recipient_nif','operation_reference','amount','movement_date','merchant_code','terminal','bank_reference','bank_hash','commercial_hash','verified_at']) as $k){
             if(!is_string($p[$k]??null)||trim($p[$k])!==$p[$k]||$p[$k]===''||preg_match('/[\x00-\x1f\x7f]/',$p[$k])||strlen($p[$k])>120)
                 throw SifException::validation('Invalid historical evidence field');
         }
         if(!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$p['ds_order'])
-            ||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$p['invoice_uuid'])
+            ||($requiresInvoice&&!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$p['invoice_uuid']))
             ||!preg_match('/^\d{1,9}\.\d{2}$/D',$p['amount'])||StrictMoneyCents::parse($p['amount'])<=0
             ||!preg_match('/^\d{1,20}$/D',$p['merchant_code'])||!preg_match('/^\d{1,20}$/D',$p['terminal'])
             ||strlen($p['recipient_nif'])>20||strlen($p['operation_reference'])>80
@@ -110,7 +110,73 @@ final class ManualIndependentHistoricalTpvService
         return ['ok'=>true,'status'=>'RECONCILED','uuid_factura'=>$issued['uuid_factura'],'uuid_payment'=>$issued['uuid_payment'],'will_issue'=>true];
     }
 
-    private function receiptPayload(array $p):array
+    /** New fiscal draft for an independently authorized, unassigned receipt. */
+    public function prepareAuthorized(PDO $db,PDO $intra,PDO $history,array $config,array $actor,array $request):array
+    {
+        if(($config['env']??null)!=='development'||getenv('SIF_ENV')!=='development'
+            ||!is_string($actor['actor_id']??null)||strlen($actor['actor_id'])>80)
+            throw SifException::forbidden('Independent historical invoice operator unavailable');
+        $id=strtolower((string)($request['command_id']??''));$draft=$request['draft']??null;$action=$request['action']??null;
+        if(!is_array($draft)||!in_array($action,['PREVIEW','ISSUE'],true))throw SifException::validation('Invalid historical fiscal command');
+        $payload=(new ManualWorkspaceIndependentInvoiceBuilder())->build($intra,$draft,$id,false,true);
+        $order=$draft['receipt']['reference'];
+        $lock=RedsysOrderCriticalSection::acquire($db,$order);
+        try{
+            $plan=(new TransactionRunner($db))->run(fn(PDO $tx)=>ManualIndependentHistoricalAuthorization::plan($tx,$intra,$history,$order,$id));
+            $row=$plan['row'];$p=$plan['proof'];$reason=$draft['operation']['reference'];
+            if((int)$row['ENTITY_ID']!==$draft['entity_id']||$payload['billing']['nif']!==$p['recipient_nif']
+                ||$payload['totals']['total']!==$p['amount']||$reason!==$p['operation_reference']
+                ||$draft['operation']['completed']!==$p['service_completed']||$draft['operation']['date']!==$p['service_date'])
+                throw SifException::conflict('Fiscal proposal differs from authorized historical receipt');
+            $choice=$draft['send_preference']??null;
+            if(!in_array($choice,['CONTACT','GESTIO','ASK_AFTER_READY','NO_OPTIONAL_SEND'],true))throw SifException::validation('Invalid delivery choice');
+            $selected=in_array($choice,['CONTACT','GESTIO'],true);
+            $email=$choice==='CONTACT'?$payload['billing']['email']:'gestio@prisma.cat';
+            if($selected&&(!filter_var($email,FILTER_VALIDATE_EMAIL)||($choice==='CONTACT'&&$email==='gestio@prisma.cat')))throw SifException::validation('Invalid delivery destination');
+            $payload['operation_date']??=substr($p['movement_date'],0,10);
+            $actor['request_id']=$id;
+            $fiscal=(new InternalInvoiceIssuePayloadPolicy())->prepare($payload,$actor);
+            $fiscal['payment']=self::receiptPayload($p)+['allocation_type'=>'INVOICE_PAYMENT'];
+            $fp=(new PayloadIdempotencyValidator())->calculateHash(['mode'=>'TPV_HISTORICAL','draft'=>$payload,'proof'=>$row['PROOF_SHA256'],'actor'=>$actor['actor_id'],'choice'=>$choice,'entity'=>$draft['entity_id']]);
+            $enabled=getenv('SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED')==='1'&&getenv('SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED')==='1';
+            $already=$row['COMMAND_ID']!==null;
+            if($already&&($row['ISSUED_BY']!==$actor['actor_id']||!hash_equals($row['FISCAL_FINGERPRINT'],$fp)))throw SifException::conflict('Original historical fiscal proposal differs');
+            if($action==='PREVIEW'){
+                $pdf=null;try{$pdf=ManualWorkspaceDraftPdf::render($config,$fiscal);}catch(\Throwable){}
+                return ['ok'=>true,'status'=>'SIF_PREVIEW_VALID','fingerprint'=>$fp,'total'=>$payload['totals']['total'],
+                    'receipt_mode'=>'TPV_HISTORICAL','eligible_for_issue'=>$enabled&&$selected&&!$already,'already_issued'=>$already,
+                    'no_fiscal_write'=>true,'requires_human_bank_check'=>false,'draft_pdf_base64'=>$pdf,
+                    'draft_pdf_available'=>$pdf!==null,'mail_previews'=>ManualIndependentInvoiceResguardMailComposer::draftPreviews($fiscal,$reason,false),
+                    'aeat_transmission_enabled'=>getenv('SIF_AEAT_ENABLED')==='1','blocking_flags'=>array_values(array_filter(['SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED','SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED'],static fn($flag)=>getenv($flag)!=='1'))];
+            }
+            if(!$enabled||!$selected||($request['confirmed_fiscal_snapshot']??null)!==true||($request['bank_reviewed']??null)!==false
+                ||!is_string($request['expected_fingerprint']??null)||!hash_equals($fp,$request['expected_fingerprint']))
+                throw SifException::conflict('Historical fiscal confirmation disabled or stale');
+            $workspace=new ManualWorkspaceIndependentIssueService();
+            if(!$already){
+                $confirmation=$workspace->fiscalConfirmation($fiscal,$actor,$id,$fp,$reason,$draft['entity_id']);
+                $invoices=new InvoiceService(new TransactionRunner($db),new InvoicePayloadValidator(),
+                    new \Prisma\Sif\Repository\FiscalSequenceRepository(),
+                    new \Prisma\Sif\Repository\InvoiceRepository(new UuidGenerator(),new \Prisma\Sif\Domain\HashCalculator()),
+                    new PaymentPayloadValidator(),new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator()));
+                if(self::$issueOwner!==null)throw new \LogicException('Nested historic issue');
+                self::$issueOwner=['db'=>$db,'key'=>$fiscal['idempotency_key'],'proof'=>$p,'actor'=>['actor_id'=>$row['AUTHORIZED_BY']],
+                    'owner'=>$this,'authorization'=>$row,'intra'=>$intra,'history'=>$history,'command'=>$id,'issuer'=>$actor['actor_id'],'fingerprint'=>$fp];
+                try{$issued=$invoices->issueInvoice($fiscal,function(PDO $tx,array $issued)use($workspace,$confirmation,$id,$reason,$choice,$email):void{
+                    $repo=new \Prisma\Sif\Repository\InvoiceBeforePaymentFiscalConfirmationRepository();
+                    $repo->record($tx,$confirmation,$issued);$repo->assertRecorded($tx,$issued,$confirmation['snapshot_hash']);
+                    ManualIndependentInvoiceNotice::enqueue($tx,$issued,$id,$reason);
+                    $workspace->enqueuePrimaryMail($tx,$issued,$id,$reason,$choice,$email,$confirmation);
+                });}finally{self::$issueOwner=null;}
+            }
+            $proof=ManualIndependentHistoricalAuthorization::issueProof($db,$id);
+            if(!$proof)throw SifException::unavailable('Historical issue ACK requires recovery');
+            $result=$workspace->handle($db,null,$config,$actor,['action'=>'STATUS','command_id'=>$id]);
+            return array_replace($result,['status'=>'SIF_INDEPENDENT_MANUAL_INVOICE_ISSUED','uuid_payment'=>$proof['UUID_PAYMENT'],'receipt_mode'=>'TPV_HISTORICAL','idempotency_reused'=>$already]);
+        }finally{RedsysOrderCriticalSection::release($db,$lock);}
+    }
+
+    public static function receiptPayload(array $p):array
     {
         return ['idempotency_key'=>'PAYMENT|RECONCILIATION|MANUAL:'.$p['ds_order'],'movement_type'=>'CHARGE',
             'method'=>'REDSYS','source_channel'=>'RECONCILIATION','amount'=>$p['amount'],'movement_date'=>$p['movement_date'],
@@ -121,6 +187,7 @@ final class ManualIndependentHistoricalTpvService
      * canonical fiscal transaction (after new F1 row, before CHARGE). */
     private function issuePlan(PDO $db,array $p,?string $newInvoice=null):array
     {
+        ManualIndependentHistoricalAuthorization::assertNotReserved($db,$p['ds_order']);
         $i=InvoicePaymentLinkService::one($db,'SELECT * FROM redsys_payment_intent WHERE DS_ORDER=? FOR UPDATE',[$p['ds_order']]);
         if(!$i||$i['DS_ORDER']!==$p['ds_order']||$i['SOURCE_TYPE']!==ManualIndependentTpvService::ISSUE||$i['SOURCE_ID']!==$p['invoice_uuid']
             ||$i['IDPAG']!==null||$i['CURRENCY']!=='EUR'||$i['EXPECTED_AMOUNT']!==$p['amount']||$i['TERMINAL']!==$p['terminal']
@@ -172,7 +239,10 @@ final class ManualIndependentHistoricalTpvService
         $owner=self::$issueOwner;
         if(!self::ownsInitialIssue($f)||$owner['db']!==$db||!$db->inTransaction())throw SifException::forbidden('Historical fiscal receipt owner unavailable');
         $p=$owner['proof'];$self=$owner['owner'];
-        $plan=$self->issuePlan($db,$p,$invoice);$i=$plan['intent'];$payment=$plan['payment'];
+        $new=$owner['authorization']??null;
+        $plan=$new!==null?ManualIndependentHistoricalAuthorization::plan($db,$owner['intra'],$owner['history'],$p['ds_order'],$owner['command'],$invoice):$self->issuePlan($db,$p,$invoice);
+        if($new!==null&&!hash_equals($new['PROOF_SHA256'],$plan['row']['PROOF_SHA256']))throw SifException::conflict('Historical authorization changed during issue');
+        $i=$plan['intent']??null;$payment=$plan['payment'];
         if($payload['allocations']!==[['uuid_factura'=>$invoice,'amount'=>$p['amount'],'allocation_type'=>'INVOICE_PAYMENT']])
             throw SifException::conflict('Historical fiscal assignment differs');
         if($payment){
@@ -184,7 +254,8 @@ final class ManualIndependentHistoricalTpvService
             self::$creating=[$db,$payload['idempotency_key'],$p['ds_order']];
             try{$uuid=$repo->createPayment($db,$payload)['uuid_payment'];}finally{self::$creating=null;}
         }
-        $self->record($db,$owner['actor'],$p,$uuid,$invoice,$i['UUID_INTENT']);
+        $self->record($db,$owner['actor'],$p,$uuid,$invoice,$i['UUID_INTENT']??null);
+        if($new!==null)ManualIndependentHistoricalAuthorization::consume($db,$new,$owner['command'],$owner['issuer'],$owner['fingerprint'],$invoice,$uuid);
         return ['uuid_payment'=>$uuid];
     }
 
@@ -197,6 +268,7 @@ final class ManualIndependentHistoricalTpvService
     private function locked(PDO $db,array $actor,array $p,bool $apply):array
     {
         $order=$p['ds_order'];$invoice=$p['invoice_uuid'];
+        ManualIndependentHistoricalAuthorization::assertNotReserved($db,$order);
         $f=InvoicePaymentLinkService::one($db,'SELECT * FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
         if(!$f||$f['BILLING_NIF_CIF']!==$p['recipient_nif']||$p['movement_date']<$f['DATA_EMISSIO'])throw SifException::conflict('Independent recipient differs');
         (new ManualIndependentPendingPaymentScope())->assertOriginal($db,$f,$invoice);
@@ -311,7 +383,7 @@ final class ManualIndependentHistoricalTpvService
         return $done;
     }
 
-    private static function assertBankJournal(PDO $db,array $r):void
+    public static function assertBankJournal(PDO $db,array $r,bool $external=false):void
     {
         $suffix=$db->inTransaction()?' FOR UPDATE':'';
         $n=InvoicePaymentLinkService::rows($db,'SELECT * FROM redsys_notifications WHERE DS_ORDER=?'.$suffix,[$r['DS_ORDER']]);
@@ -325,6 +397,13 @@ final class ManualIndependentHistoricalTpvService
             throw SifException::conflict('Historical bank outcome contradicts reconciliation');
         if($e&&($e[0]['STATUS']!=='CAPTURED'||$e[0]['PAYLOAD_HASH']!==$n['PAYLOAD_HASH']||$e[0]['IMPORT']!==$r['AMOUNT']||$e[0]['RESPONSE_CODE']!==$n['RESPONSE_CODE']))
             throw SifException::conflict('Historical signed evidence changed');
+        if($external&&$r['UUID_INTENT']===null){
+            $signed=json_decode($n['RAW_PAYLOAD_JSON']??'null',true,32,JSON_THROW_ON_ERROR);
+            $date=(new ConfirmedRedsysReceiptDate())->fromNotification($n);
+            if((isset($signed['merchant_code'])&&$signed['merchant_code']!==$r['MERCHANT_CODE'])
+                ||(isset($signed['transaction_type'])&&(string)$signed['transaction_type']!=='0')
+                ||($date!==null&&$date!==$r['MOVEMENT_DATE']))throw SifException::conflict('Historical bank proof contradicts signed evidence');
+        }
         if($r['UUID_INTENT']!==null){
             $signed=json_decode($n['RAW_PAYLOAD_JSON']??'',true,32,JSON_THROW_ON_ERROR);
             if(($signed['merchant_code']??null)!==$r['MERCHANT_CODE']||(string)($signed['transaction_type']??'')!=='0'
@@ -338,6 +417,6 @@ final class ManualIndependentHistoricalTpvService
         $q=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='manual_independent_tpv_reconciliation'");
         if(!$q||(int)$q->fetchColumn()!==1)return;
         foreach(InvoicePaymentLinkService::rows($db,'SELECT * FROM manual_independent_tpv_reconciliation WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]) as $r)
-            self::assertBankJournal($db,$r);
+            self::assertBankJournal($db,$r,ManualIndependentHistoricalAuthorization::present($db)&&InvoicePaymentLinkService::one($db,'SELECT DS_ORDER FROM manual_independent_tpv_authorization WHERE DS_ORDER=?',[$r['DS_ORDER']])!==null);
     }
 }

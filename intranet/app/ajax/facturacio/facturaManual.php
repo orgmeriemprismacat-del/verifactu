@@ -1077,7 +1077,7 @@ try {
                 'CURS, PACK i GRUP han de verificar cobertura i cobrament amb el circuit especialitzat SIF',409
             );
         }
-        if (!in_array($local['receipt']['mode'],['BANK_DECLARED','NONE','TPV_INTENT'],true)) {
+        if (!in_array($local['receipt']['mode'],['BANK_DECLARED','NONE','TPV_INTENT','TPV_HISTORICAL'],true)) {
             throw new RuntimeException('Cal conciliar primer el cobrament SIF existent',409);
         }
         require_once $root.'/app/SifInternalApiClient.php';
@@ -1103,6 +1103,10 @@ try {
                 'Additional saved contact is unavailable'=>'No es pot llegir el responsable complementari al SIF; comprova migració i permís SELECT.',
                 'Mixed tax regimes require separate fiscal qualification'=>'Règims fiscals mixtos no qualificats: SIF_MANUAL_INVOICE_MIXED_TAX_DEV_ENABLED està desactivat.',
                 'Non-educational tax requires separate fiscal qualification'=>'IVA no educatiu no qualificat: SIF_MANUAL_INVOICE_NONEDUCATIONAL_TAX_DEV_ENABLED està desactivat.',
+                'Historical receipt not authorized in private SIF panel'=>'Autoritza primer aquest DS_ORDER al panell SIF de recuperació de pagaments.',
+                'Fiscal proposal differs from authorized historical receipt'=>'La proposta no coincideix amb el destinatari, l’import, la referència o la data de servei autoritzats.',
+                'Historical receipt already invoiced'=>'Aquest rebut ja té factura. Consulta l’operació original; no en generis una altra.',
+                'Original historical invoice exists in GESTIO'=>'Aquest cobrament ja té un registre de factura a GESTIÓ. Cal recuperar la factura original.',
                 'Transfer receipt differs from invoice total; installments require their dedicated SIF coverage'=>'L’import del cobrament difereix del total. Cal el circuit de conciliació/fraccionament.',
                 default=>match((int)($result['_http_status']??0)){401=>'El SIF no ha reconegut l’autenticació interna.',403=>'El SIF no autoritza la previsualització amb els permisos actuals.',404=>'La ruta de previsualització no està desplegada al PAY.',500,503=>'El servei fiscal no ha pogut validar la proposta.',default=>'Previsualització del SIF no autoritzada o pendent de conciliació'}
             };
@@ -1150,7 +1154,7 @@ try {
         }
         $local=ManualInvoiceDraftPreview::build(['action'=>'PREVIEW','draft'=>$input['draft']]);
         if($local['operation']['kind']!=='INDEPENDENT'
-            || !in_array($local['receipt']['mode'],['BANK_DECLARED','NONE','TPV_INTENT'],true)
+            || !in_array($local['receipt']['mode'],['BANK_DECLARED','NONE','TPV_INTENT','TPV_HISTORICAL'],true)
             || !in_array($local['send_preference'],['CONTACT','GESTIO'],true)
             || $input['bank_reviewed']!==($local['receipt']['mode']==='BANK_DECLARED')) {
             throw new RuntimeException('Modalitat de cobrament inconsistent amb la revisió',409);
@@ -1181,7 +1185,7 @@ try {
             || ($result['status']??null)!=='SIF_INDEPENDENT_MANUAL_INVOICE_ISSUED'
             || !is_string($result['uuid_factura']??null)
             || !is_string($result['num_visible']??null)
-            || (($local['receipt']['mode']==='BANK_DECLARED'
+            || ((in_array($local['receipt']['mode'],['BANK_DECLARED','TPV_HISTORICAL'],true)
                     && !is_string($result['uuid_payment']??null))
                 || ($local['receipt']['mode']==='NONE'
                     && ($result['uuid_payment']??null)!==null))
