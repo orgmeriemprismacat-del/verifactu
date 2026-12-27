@@ -67,23 +67,23 @@ final class UsocCommercialStager
         );
     }
 
-    public function stageManualStudentInstallment(\PDO $db,array $snapshot,array $payload,int $before):array
+    public function stageManualStudentInstallment(\PDO $db,array $snapshot,array $payload,int $before,int $attempt=0):array
     {
-        return $this->stageStudentInstallment($db,$snapshot,$payload,$before,'INTRANET');
+        return $this->stageStudentInstallment($db,$snapshot,$payload,$before,'INTRANET',$attempt);
     }
 
-    public function stageCardStudentInstallment(\PDO $db,array $snapshot,array $payload,int $before):array
+    public function stageCardStudentInstallment(\PDO $db,array $snapshot,array $payload,int $before,int $attempt=0):array
     {
-        return $this->stageStudentInstallment($db,$snapshot,$payload,$before,'REDSYS');
+        return $this->stageStudentInstallment($db,$snapshot,$payload,$before,'REDSYS',$attempt);
     }
 
-    private function stageStudentInstallment(\PDO $db,array $snapshot,array $payload,int $before,string $channel):array
+    private function stageStudentInstallment(\PDO $db,array $snapshot,array $payload,int $before,string $channel,int $attempt):array
     {
         if(!$db->inTransaction())throw SifException::conflict('USOC installment staging requires fiscal transaction');
         $inscription=$this->validatedInscription($snapshot);
         $id=$this->positiveInt($inscription['ID']??null,'USOC inscription');
         $idpag=$this->positiveInt($snapshot['payment']['idpag']??null,'USOC IDPAG');
-        $source='ID_INSC:'.$id.'|IDPAG:'.$idpag.'|FRACTION:'.$before;
+        $source=ManualUsocStudentInstallment::fractionSource($id,$idpag,$before,$attempt);
         return $this->stage($db,$payload,$inscription,$this->requiredArray($snapshot,'course'),[
             'approved_usoc'=>$this->requiredArray($snapshot,'usoc'),
             'operation_key'=>'UC019A|USOC_STUDENT_INSTALLMENT|'.$source,
@@ -774,4 +774,5 @@ final class UsocCommercialStager
         return true;
     }
 }
+
 

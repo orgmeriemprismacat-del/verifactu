@@ -21,6 +21,14 @@ final class ManualUsocStudentInstallment
     public static function cardEnabled():bool
     {return ManualLinkedRuntime::devWriteEnabled('SPECIALIST');}
 
+    /** New immutable owner after verified retirement, never rewrite amount/channel. */
+    public static function nextAttempt(array $ledger):int
+    {return isset($ledger['pending_card'])?$ledger['pending_card']['attempt']:(isset($ledger['retired_card'])?$ledger['retired_card']['attempt']+1:0);}
+
+    public static function fractionSource(int $id,int $idpag,int $before,int $attempt=0):string
+    {if($id<1||$idpag<1||$before<0||$before>=1000||$attempt<0||$attempt>1000)self::conflict();
+        return 'ID_INSC:'.$id.'|IDPAG:'.$idpag.'|FRACTION:'.$before.($attempt>0?'|RETRY:'.$attempt:'');}
+
     public static function cardKey(int $idpag,int $before,string $order):string
     {return 'REDSYS|USOC_STUDENT_PART|'.hash('sha256',json_encode([$idpag,$before,$order],JSON_THROW_ON_ERROR));}
 
@@ -28,7 +36,7 @@ final class ManualUsocStudentInstallment
     {return self::rows($db,"SELECT UUID_OPERATION FROM commercial_operation WHERE SOURCE_TYPE='USOC_ALUMNE' AND SOURCE_ID LIKE ? LIMIT 1",['ID_INSC:'.$id.'|IDPAG:%|FRACTION:%'])!==[];}
 
     public static function fingerprint(array $plan):string
-    {unset($plan['pending_card']);return hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR));}
+    {unset($plan['pending_card'],$plan['retired_card']);return hash('sha256',json_encode($plan,JSON_THROW_ON_ERROR));}
 
     private static function rows(PDO $db,string $sql,array $args):array
     {
@@ -70,11 +78,12 @@ final class ManualUsocStudentInstallment
         $suffix=$lock?' FOR UPDATE':'';
         $base='ID_INSC:'.$id.'|IDPAG:'.$idpag;
         $ops=self::rows($db,"SELECT * FROM commercial_operation WHERE SOURCE_TYPE='USOC_ALUMNE' AND (SOURCE_ID=? OR SOURCE_ID LIKE ?) ORDER BY SOURCE_ID LIMIT 1001".$suffix,[$base,$base.'|FRACTION:%']);
-        $fractions=[];$acceptedIntents=[];$pendingCard=null;$cardPrefixes=[];
+        $fractions=[];$acceptedIntents=[];$pendingCard=null;$cardPrefixes=[];$intervalAttempts=[];
         foreach($ops as $op){
-            if(!preg_match('/^'.preg_quote($base,'/').'\|FRACTION:(0|[1-9][0-9]{0,3})$/D',$op['SOURCE_ID'],$m)
+            if(!preg_match('/^'.preg_quote($base,'/').'\|FRACTION:(0|[1-9][0-9]{0,3})(?:\|RETRY:([1-9][0-9]{0,3}))?$/D',$op['SOURCE_ID'],$m)
                 ||$op['OPERATION_TYPE']!=='USOC_STUDENT_INVOICE'||!in_array($op['SOURCE_CHANNEL'],['INTRANET','REDSYS'],true))self::conflict();
-            $before=(int)$m[1];$amount=self::cents($op['NET_AMOUNT']);
+            $before=(int)$m[1];$attempt=(int)($m[2]??0);$amount=self::cents($op['NET_AMOUNT']);
+            if(isset($intervalAttempts[$before][$attempt])||$amount<=0||$before+$amount>self::cents($cap))self::conflict();
             if($op['IDEMPOTENCY_KEY']!=='UC019A|USOC_STUDENT_INSTALLMENT|'.$op['SOURCE_ID']
                 ||$op['GROSS_AMOUNT']!==$op['NET_AMOUNT']||self::cents($op['DISCOUNT_AMOUNT'])!==0||$op['CURRENCY']!=='EUR')self::conflict();
             $price=json_decode($op['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
@@ -86,6 +95,19 @@ final class ManualUsocStudentInstallment
             $card=$op['SOURCE_CHANNEL']==='REDSYS';
             $intent=null;$order=null;$marker=null;$cardSnapshot=null;
             if($card){
+                // The commercial interval survives a bank decline or an externally
+                // verified expiry. No old order can count as a collected receipt.
+                $retired=self::retiredAttempts($db,$op,$id,$idpag,$before,$amount,$quote,$lock);
+                foreach($retired as $old){
+                    $acceptedIntents[]=$old['uuid_intent'];
+                    $cardPrefixes[]=[$before,$old['ledger_hash']];
+                }
+                if($op['STATUS']==='READY_FOR_PAYMENT'){
+                    if($retired===[]||$op['UUID_INTENT']!==null
+                        ||$op['UUID_FACTURA']!==null||$op['UUID_PAYMENT']!==null)self::conflict();
+                    $intervalAttempts[$before][$attempt]=$retired[0]+['retired'=>true,'attempt'=>$attempt];
+                    continue;
+                }
                 $intent=self::one($db,'SELECT * FROM redsys_payment_intent WHERE UUID_INTENT=?'.$suffix,[$op['UUID_INTENT']]);
                 $order=$intent['DS_ORDER']??null;
                 if(!$intent||!is_string($order)||!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$order)
@@ -99,12 +121,14 @@ final class ManualUsocStudentInstallment
                 if(!$marker||$marker['before_cents']!==$before||self::cents($cardSnapshot['payment']['amount'])!==$amount
                     ||($cardSnapshot['operation']['uuid']??null)!==$op['UUID_OPERATION']||$frozenQuote!==$quote)self::conflict();
                 $acceptedIntents[]=$intent['UUID_INTENT'];
-                $cardPrefixes[$before]=$marker['ledger_hash'];
+                $cardPrefixes[]=[$before,$marker['ledger_hash']];
+                if($retired!==[]&&$retired[0]['recipient']!==SharedInstallmentCommercialCoverageRepository::billingIdentity($cardSnapshot['confirmed_billing']))self::conflict();
                 if($op['STATUS']==='INTENT_CREATED'&&$op['UUID_FACTURA']===null&&$op['UUID_PAYMENT']===null){
                     if($currentOrder!==$order||$pendingCard!==null||$intent['STATUS']!=='PENDING')self::conflict();
                     $pendingCard=['order'=>$order,'before'=>$before,'amount'=>$amount,'uuid_intent'=>$intent['UUID_INTENT'],
                         'uuid_operation'=>$op['UUID_OPERATION'],'recipient'=>SharedInstallmentCommercialCoverageRepository::billingIdentity($cardSnapshot['confirmed_billing']),
-                        'quote'=>$quote,'ledger_hash'=>$marker['ledger_hash']];
+                        'quote'=>$quote,'ledger_hash'=>$marker['ledger_hash'],'attempt'=>$attempt];
+                    $intervalAttempts[$before][$attempt]=$pendingCard+['retired'=>false];
                     continue;
                 }
             }elseif($op['UUID_INTENT']!==null)self::conflict();
@@ -164,14 +188,30 @@ final class ManualUsocStudentInstallment
                 ||self::cents($fp['totals']['total']??null)!==$amount)self::conflict();
             $recipient=SharedInstallmentCommercialCoverageRepository::billingIdentity($fp['billing']);
             if($card&&$recipient!==SharedInstallmentCommercialCoverageRepository::billingIdentity($cardSnapshot['confirmed_billing']))self::conflict();
+            $intervalAttempts[$before][$attempt]=['retired'=>false,'recipient'=>$recipient,'quote'=>$quote];
             $fractions[]=['before'=>$before,'amount'=>$amount,'invoice'=>$uuid,'payment'=>$payment,'lot'=>$lot['UUID_MOVEMENT'],
                 'recipient'=>$recipient,'quote'=>$quote,'date'=>$p['DATA_MOVIMENT']];
         }
         $plan=self::plan($fractions,self::cents($cap));
-        foreach($cardPrefixes as $before=>$hash){
+        foreach($cardPrefixes as [$before,$hash]){
             $prefix=array_values(array_filter($fractions,static fn($f)=>$f['before']<$before));
             $prior=self::plan($prefix,self::cents($cap));
             if(self::cents($prior['paid'])!==$before||!hash_equals(self::fingerprint($prior),$hash))self::conflict();
+        }
+        foreach($intervalAttempts as $before=>$attempts){
+            ksort($attempts,SORT_NUMERIC);
+            if(array_keys($attempts)!==range(0,count($attempts)-1))self::conflict();
+            $latest=end($attempts);
+            foreach(array_slice($attempts,0,-1) as $old){
+                if(!$old['retired']||$old['recipient']!==$latest['recipient']||$old['quote']!==$latest['quote'])self::conflict();
+            }
+            if($latest['retired']){
+                if(isset($plan['retired_card'])||$pendingCard!==null||$before!==self::cents($plan['paid'])
+                    ||$latest['amount']>self::cents($plan['pending'])
+                    ||($plan['recipient']!==null&&$plan['recipient']!==$latest['recipient'])
+                    ||($plan['quote']!==null&&$plan['quote']!==$latest['quote']))self::conflict();
+                $plan['retired_card']=$latest;
+            }
         }
         if($pendingCard!==null){
             if($pendingCard['before']!==self::cents($plan['paid'])||$pendingCard['amount']>self::cents($plan['pending'])
@@ -203,6 +243,56 @@ final class ManualUsocStudentInstallment
         return $plan;
     }
 
+    /**
+     * Revalidate every historical order against the original immutable
+     * commercial interval and the native signed/externally verified bank
+     * journal. A plain CANCELLED status, expiry or missing callback is not
+     * bank clearance. Preview reads are advisory; mutations repeat under lock.
+     */
+    private static function retiredAttempts(PDO $db,array $op,int $id,int $idpag,int $before,int $amount,array $quote,bool $lock):array
+    {
+        $suffix=$lock?' FOR UPDATE':'';
+        $proofs=self::rows($db,'SELECT * FROM redsys_verified_intent_retirement WHERE UUID_OPERATION=? ORDER BY UUID_INTENT LIMIT 1001'.$suffix,[$op['UUID_OPERATION']]);
+        if(count($proofs)>1000)self::conflict();
+        if($proofs===[])return [];
+        $guard=new RedsysPaymentIntentService(new \Prisma\Sif\Repository\RedsysPaymentIntentRepository(),new \Prisma\Sif\Domain\UuidGenerator());
+        $guard->assertVerifiedIndividualRetirementStillUnpaid($db,$op,$idpag,$id,'USOC_ALUMNE',$lock);
+        $result=[];
+        foreach($proofs as $proof){
+            if($proof['SOURCE_TYPE']!=='USOC_ALUMNE')self::conflict();
+            $i=self::one($db,'SELECT * FROM redsys_payment_intent WHERE UUID_INTENT=?'.$suffix,[$proof['UUID_INTENT']]);
+            if(!$i||$i['CURRENCY']!=='EUR'||self::cents($i['EXPECTED_AMOUNT'])!==$amount
+                ||self::rows($db,'SELECT UUID_INTENT FROM redsys_payment_intent_revocation WHERE UUID_INTENT=?'.$suffix,[$i['UUID_INTENT']]))self::conflict();
+            $snapshot=json_decode($i['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+            (new UsocIntentSnapshotValidator())->validate($snapshot,$idpag,(string)$id,$i['EXPECTED_AMOUNT']);
+            $marker=$snapshot['student_installment']??null;
+            $frozenQuote=array_intersect_key($snapshot['usoc'],$quote);ksort($frozenQuote,SORT_STRING);
+            if(!$marker||$marker['before_cents']!==$before||($snapshot['operation']['uuid']??null)!==$op['UUID_OPERATION']
+                ||$frozenQuote!==$quote)self::conflict();
+            $recipient=SharedInstallmentCommercialCoverageRepository::billingIdentity($snapshot['confirmed_billing']);
+            if($result!==[]&&$result[0]['recipient']!==$recipient)self::conflict();
+            $result[]=['order'=>$i['DS_ORDER'],'before'=>$before,'amount'=>$amount,'uuid_intent'=>$i['UUID_INTENT'],
+                'uuid_operation'=>$op['UUID_OPERATION'],'recipient'=>$recipient,'quote'=>$quote,'ledger_hash'=>$marker['ledger_hash']];
+        }
+        return $result;
+    }
+
+    /** Exact pending interval must exist before a partial order is retired. */
+    public static function assertRetirableCard(PDO $db,array $intent,array $snapshot,array $operation):void
+    {
+        if(($intent['SOURCE_TYPE']??null)!=='USOC_ALUMNE')return;
+        if(!array_key_exists('student_installment',$snapshot)){
+            if(str_contains((string)($operation['SOURCE_ID']??''),'|FRACTION:'))self::conflict();
+            return;
+        }
+        if(!$db->inTransaction()||self::rows($db,'SELECT UUID_INTENT FROM redsys_payment_intent_revocation WHERE UUID_INTENT=? FOR UPDATE',[$intent['UUID_INTENT']]))self::conflict();
+        $id=(int)$intent['SOURCE_ID'];$idpag=(int)$intent['IDPAG'];
+        (new UsocIntentSnapshotValidator())->validate($snapshot,$idpag,(string)$id,$intent['EXPECTED_AMOUNT']);
+        $ledger=self::ledger($db,$id,$idpag,$snapshot['usoc']['student_amount'],true,false,$intent['DS_ORDER']);
+        if(($ledger['pending_card']['uuid_intent']??null)!==$intent['UUID_INTENT']
+            ||($ledger['pending_card']['uuid_operation']??null)!==$operation['UUID_OPERATION'])self::conflict();
+    }
+
     public static function assertComplete(PDO $db,string $first,int $id,int $idpag,string $cap):void
     {
         $ledger=self::ledger($db,$id,$idpag,$cap,$db->inTransaction(),true);
@@ -220,9 +310,9 @@ final class ManualUsocStudentInstallment
         if($ledger['pending']==='0.00'||self::cents($snapshot['inscription']['PAGAMENT']??'0.00')!==self::cents($ledger['paid'])
             ||!empty($snapshot['inscription']['FACTURA_RELACIONADA'])
             ||self::rows($db,'SELECT UUID_CASE FROM usoc_financing_case WHERE ID_INSC=? OR IDPAG=? LIMIT 1'.($lock?' FOR UPDATE':''),[$id,$idpag]))self::conflict();
-        if($ledger['quote']!==null){
-            $quote=array_intersect_key($snapshot['usoc'],$ledger['quote']);ksort($quote,SORT_STRING);
-            if($quote!==$ledger['quote'])self::conflict();
+        foreach(array_filter([$ledger['quote'],$ledger['retired_card']['quote']??null,$ledger['pending_card']['quote']??null]) as $expectedQuote){
+            $quote=array_intersect_key($snapshot['usoc'],$expectedQuote);ksort($quote,SORT_STRING);
+            if($quote!==$expectedQuote)self::conflict();
         }
         return ['snapshot'=>$snapshot,'ledger'=>$ledger];
     }
@@ -266,9 +356,12 @@ final class ManualUsocStudentInstallment
     public static function prepare(PDO $db,PDO $web,int $id,array $billing,array $transfer,string $actor):array
     {
         $e=self::observe($db,$web,$id);
-        if($e['ledger']['recipient']!==null&&$e['ledger']['recipient']!==SharedInstallmentCommercialCoverageRepository::billingIdentity($billing))self::conflict();
+        $recipient=SharedInstallmentCommercialCoverageRepository::billingIdentity($billing);
+        if(($e['ledger']['recipient']!==null&&$e['ledger']['recipient']!==$recipient)
+            ||(isset($e['ledger']['retired_card'])&&$e['ledger']['retired_card']['recipient']!==$recipient))self::conflict();
         $payload=(new LegacyUsocInvoicePayloadBuilder())->buildManualStudentInstallment($e['snapshot'],$billing,$transfer,self::cents($e['ledger']['paid']),$actor);
         return $e+['payload'=>$payload];
     }
 }
+
 

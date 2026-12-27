@@ -52,7 +52,8 @@ final class SignedDeniedCourseIntentRetirement
              JOIN commercial_operation o ON o.UUID_INTENT = i.UUID_INTENT
              JOIN redsys_notifications n
                ON n.DS_ORDER = i.DS_ORDER AND BINARY n.DS_ORDER = BINARY i.DS_ORDER
-             WHERE i.SOURCE_TYPE = 'CURS' AND i.SOURCE_ID = ?
+             WHERE (i.SOURCE_TYPE = 'CURS' OR (i.SOURCE_TYPE='USOC_ALUMNE' AND o.SOURCE_TYPE='USOC_ALUMNE'
+                AND o.SOURCE_ID LIKE 'ID_INSC:%|IDPAG:%|FRACTION:%')) AND i.SOURCE_ID = ?
                AND i.IDPAG = ? AND i.STATUS = 'PENDING'
                AND n.STATUS = 'ERROR'
                AND o.STATUS = 'INTENT_CREATED'
@@ -113,7 +114,7 @@ final class SignedDeniedCourseIntentRetirement
                     || ($intent['DS_ORDER'] ?? null) !== $order
                     || (string) ($intent['SOURCE_ID'] ?? '') !== (string) $inscriptionId
                     || (string) ($intent['IDPAG'] ?? '') !== (string) $idpag
-                    || ($intent['SOURCE_TYPE'] ?? null) !== 'CURS'
+                    || !in_array($intent['SOURCE_TYPE']??null,['CURS','USOC_ALUMNE'],true)
                     || ($intent['STATUS'] ?? null) !== 'PENDING') {
                     throw SifException::conflict('Previous refused bank intent changed');
                 }
@@ -134,6 +135,7 @@ final class SignedDeniedCourseIntentRetirement
                     throw SifException::unavailable('Refused commercial operation lock unavailable');
                 }
                 $operation = $stmt->fetch(\PDO::FETCH_ASSOC);
+                $partialUsoc=$intent['SOURCE_TYPE']==='USOC_ALUMNE';
                 if (!is_array($operation)
                     || ($operation['UUID_INTENT'] ?? null) !== $uuid
                     || ($operation['STATUS'] ?? null) !== 'INTENT_CREATED'
@@ -144,9 +146,12 @@ final class SignedDeniedCourseIntentRetirement
                         !== (string) ($snapshot['inscription']['CURS'] ?? '')
                     || ($operation['UUID_FACTURA'] ?? null) !== null
                     || ($operation['UUID_PAYMENT'] ?? null) !== null
-                    || !$this->matchesCommercialOwner($operation, $intent, $snapshot, $idpag, $inscriptionId)) {
+                    || (!$partialUsoc&&!$this->matchesCommercialOwner($operation, $intent, $snapshot, $idpag, $inscriptionId))
+                    || ($partialUsoc&&(!isset($snapshot['student_installment'])||$operation['SOURCE_TYPE']!=='USOC_ALUMNE'
+                        ||$operation['OPERATION_TYPE']!=='USOC_STUDENT_INVOICE'||$operation['SOURCE_CHANNEL']!=='REDSYS'))) {
                     throw SifException::conflict('Refused commercial operation not safe to reopen');
                 }
+                if($partialUsoc)ManualUsocStudentInstallment::assertRetirableCard($db,$intent,$snapshot,$operation);
                 // A duplicate commercial owner of the same bank UUID would
                 // make a one-row release ambiguous, even if this row matches.
                 $owners = $db->prepare(
@@ -217,7 +222,7 @@ final class SignedDeniedCourseIntentRetirement
                 );
                 if (!$insert instanceof \PDOStatement
                     || !$insert->execute([
-                        $uuid, $order, $operationId, $idpag, 'CURS',
+                        $uuid, $order, $operationId, $idpag, $intent['SOURCE_TYPE'],
                         (string) $inscriptionId,
                         hash('sha256', (string) $intent['SNAPSHOT_JSON']),
                         $bank['bank_reference'], $bank['bank_hash'],
@@ -249,7 +254,7 @@ final class SignedDeniedCourseIntentRetirement
                     (new \Prisma\Sif\Repository\OperationalEventRepository(new \Prisma\Sif\Domain\UuidGenerator()))
                         ->append($db, [
                             'operation_type' => 'PAYMENT_INTENT_RETIREMENT',
-                            'source_type' => 'CURS', 'source_id' => (string) $inscriptionId,
+                            'source_type' => $intent['SOURCE_TYPE'], 'source_id' => (string) $inscriptionId,
                             'fiscal_impact' => 'NONE', 'economic_impact' => 'NONE',
                             'status' => 'COMPLETED', 'reason_code' => 'SIGNED_DENIAL_OPERATOR',
                             'actor_type' => 'USER', 'actor_id' => $operator,
@@ -320,3 +325,4 @@ final class SignedDeniedCourseIntentRetirement
     }
 
 }
+
