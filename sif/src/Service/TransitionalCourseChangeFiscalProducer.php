@@ -142,7 +142,7 @@ final class TransitionalCourseChangeFiscalProducer
      * set before the first fiscal write. Prepared replay accepts only exactly
      * the same approvals and only replacements from the original native keys.
      */
-    public static function prepare(PDO $db,PDO $web,array $a,array $cfg,\Closure $channelProof):bool
+    public static function prepare(PDO $db,PDO $web,array $a,array $cfg,\Closure $channelProof,array $evidenceProviders):bool
     {
         $p=self::plan($a);
         $j=self::checkpoint($db,$a);
@@ -205,6 +205,17 @@ final class TransitionalCourseChangeFiscalProducer
         // Require simple untouched, directly allocated roots for the automatic
         // fiscal issuance path; broader graphs remain on the existing handoff.
         self::need(count($moves)===count($combined));
+        // Fiscal effects commit independently. Prove the same source
+        // commercial obligation and original payer receipt BEFORE the first
+        // irreversible document, not only in the later monetary phase.
+        $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$a['origin']);
+        self::need(($evidenceProviders['protection']??null) instanceof \Closure
+            &&($evidenceProviders['ownership_receipt_approval']??null) instanceof \Closure);
+        $protection=($evidenceProviders['protection'])($db,$web,$source);
+        self::need(is_array($protection)&&TransitionalEnrollmentCommercialEvidence::protectedAmount($source,$protection)!==null);
+        $reader=CourseTermsFundEvidence::verifiedReceiptReader($evidenceProviders['ownership_receipt_approval'],false,
+            $evidenceProviders['ownership_accounting_receipt_approval']??null);
+        $ownerKeys=[];
         foreach($moves as $m){
             $id=$m['UUID_MOVEMENT'];$pair=$p['by_lot'][$id]??null;
             self::need(isset($combined[$id])&&$m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'
@@ -227,7 +238,14 @@ final class TransitionalCourseChangeFiscalProducer
             self::need($integrity['invoice_count']===1&&$integrity['lot_count']===1);
             self::need(count(RefundRegistrationSql::rows($db,'SELECT ID FROM payment_allocation WHERE UUID_PAYMENT=? LIMIT 2 FOR UPDATE',[$m['UUID_PAYMENT']]))===1
                 &&count(RefundRegistrationSql::rows($db,'SELECT ID FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 2 FOR UPDATE',[$m['UUID_PAYMENT']]))===1);
+            $root=['root_movement_uuid'=>$id,'root_enrollment_id'=>$a['origin'],'uuid_payment'=>$m['UUID_PAYMENT'],
+                'uuid_factura'=>$m['UUID_FACTURA'],'line_id'=>(int)$m['ID_FACTURA_LINIA'],'remaining_cents'=>$combined[$id],
+                'current_invoice_uuid'=>$m['UUID_FACTURA']];
+            $proof=$reader($db,$web,$id,$root,$source);
+            $ownerKey=TransitionalEnrollmentCommercialEvidence::verifiedOwner($id,$root,$source,null,$proof);
+            self::need($ownerKey!==null);$ownerKeys[$ownerKey]=true;
         }
+        self::need(count($ownerKeys)===1);
         $event=$j['UC071_FISCAL_PREPARED']['event']??self::append($db,$a,'UC071_FISCAL_PREPARED',[]);
         // The pre-fiscal checkpoint has its own real audit UUID, not a forged
         // UC071 monetary event. Independent channel proof must cover it.
@@ -237,14 +255,26 @@ final class TransitionalCourseChangeFiscalProducer
 
     /** Each native effect uses its original idempotency key. A lost
      * acknowledgement resumes PREPARED with the same plan, never new IDs. */
-    public static function execute(PDO $db,PDO $web,array $a,array $cfg):void
+    /** Bind the independent channel attestation to the real PREPARED audit
+     * event. The raw signed plan cannot invent its eventual UUID. */
+    public static function preparedEvent(PDO $db,array $a):string
     {
-        $assertFences=static function()use($db,$web,$a):void{
+        $j=self::checkpoint($db,$a);
+        self::need(isset($j['UC071_FISCAL_PREPARED']));
+        return $j['UC071_FISCAL_PREPARED']['event'];
+    }
+
+    public static function execute(PDO $db,PDO $web,array $a,array $cfg,\Closure $channelProof):void
+    {
+        $assertFences=static function()use($db,$web,$a,$channelProof):void{
             self::need(!$db->inTransaction()&&$web->inTransaction()&&$db!==$web
                 &&RefundRegistrationSql::column($db,'SELECT DATABASE()')==='sif_dev'
                 &&RefundRegistrationSql::column($web,'SELECT DATABASE()')==='web_dev');
             foreach(TransitionalCourseChangeOwner::lockPlan($a['origin'],$a['destination']) as [$kind,$name])
                 self::need((string)RefundRegistrationSql::column($kind==='sif'?$db:$web,'SELECT COALESCE(IS_USED_LOCK(?) = CONNECTION_ID(),0)',[$name])==='1');
+            (new TransactionRunner($db))->run(static function(PDO $tx)use($web,$a,$channelProof):void{
+                TransitionalCourseChangePaymentGate::assertLocked($tx,$web,$a+['event'=>self::preparedEvent($tx,$a)],$channelProof,true);
+            });
         };
         $assertFences();
         (new TransactionRunner($db))->run(static function(PDO $tx)use($a):void{

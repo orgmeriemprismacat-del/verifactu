@@ -63,3 +63,41 @@ $x=$g2;$x['reversals'][uuid(3)]['IMPORT']='19.00';rejects(fn()=>Graph::originalP
 $x=$g2;$x['transfers'][uuid(6)]=movement(6,4,'INTERNAL_TRANSFER',101,103,'40.00');$x['edges'][]=edge(6,1,'40.00');
 rejects(fn()=>Graph::originalPaid($x,[101=>'10.00',102=>'30.00',103=>'40.00']));
 echo "Historical consumed receipt graph: OK\n";
+
+
+// A completed native refund after an outbound transfer on the same
+// original fiscal scope does not subtract the original enrollment twice.
+function refund(int $number,int $order,int $source,string $amount,string $invoice):array {
+    $m=array_replace(movement($number,$order,'REFUND_EXIT',$source,null,$amount),
+        ['UUID_PAYMENT'=>uuid($number+100),'UUID_FACTURA'=>$invoice]);
+    $payment=['UUID_PAYMENT'=>$m['UUID_PAYMENT'],'TIPUS_MOVIMENT'=>'REFUND','ESTAT'=>'CONFIRMED','PAYLOAD_HASH'=>str_repeat('a',64),'IMPORT'=>$amount,'IDPAG'=>15];
+    return ['movement'=>$m,'payment'=>$payment,'allocations'=>[['UUID_PAYMENT'=>$m['UUID_PAYMENT'],'UUID_FACTURA'=>$invoice,
+        'IMPORT_ASSIGNAT'=>$amount,'TIPUS_ASSIGNACIO'=>'INVOICE_REFUND']],'receipt_movements'=>[$m]];
+}
+$outside=movement(41,41,'INTERNAL_TRANSFER',101,999,'20.00');
+$outside2=movement(42,42,'INTERNAL_TRANSFER',999,998,'10.00');
+$return=refund(43,43,998,'5.00',uuid(21));
+$g3=['roots'=>[uuid(1)=>$a],'transfers'=>[uuid(41)=>$outside,uuid(42)=>$outside2],
+    'refunds'=>[uuid(43)=>$return],'reversals'=>[],'edges'=>[edge(41,1,'20.00'),edge(42,41,'10.00'),edge(43,42,'5.00')]];
+assertSameValue(Graph::originalPaid($g3,[101=>'30.00']),[101=>'50.00']);
+assertSameValue(count(Graph::refundPayments($g3,15)),1);
+$x=$g3;$x['refunds'][uuid(43)]=refund(43,43,998,'5.00',uuid(22));
+rejects(fn()=>Graph::originalPaid($x,[101=>'30.00']));
+$x=$g3;$x['edges'][2]['IMPORT']='11.00';rejects(fn()=>Graph::originalPaid($x,[101=>'30.00']));
+// Mixed F1 provenance cannot be attributed to an arbitrary original invoice.
+$b2=array_replace($b,['ID_INSC_DESTI'=>101]);
+$x=$g3;$x['roots'][uuid(2)]=$b2;$x['edges'][]=edge(41,2,'5.00');$x['edges'][0]['IMPORT']='15.00';
+rejects(fn()=>Graph::originalPaid($x,[101=>'60.00']));
+$credit=array_replace(movement(44,44,'CREDIT_CREATE',101,null,'10.00'),
+    ['UUID_CREDIT'=>uuid(55),'UUID_FACTURA'=>uuid(21)]);
+$g4=$g3;$g4['credit_exits']=[uuid(44)=>$credit];$g4['credit_proof']=[uuid(55)=>[
+    'credit'=>['UUID_CREDIT'=>uuid(55),'UUID_FACTURA_ORIGEN'=>uuid(21)],'backing'=>[uuid(44)=>$credit]
+]];$g4['edges'][]=edge(44,1,'10.00');
+assertSameValue(Graph::originalPaid($g4,[101=>'20.00']),[101=>'50.00']);
+$x=$g4;unset($x['credit_proof']);rejects(fn()=>Graph::originalPaid($x,[101=>'20.00']));
+$x=$g4;$x['edges'][3]['IMPORT']='9.00';rejects(fn()=>Graph::originalPaid($x,[101=>'20.00']));
+Prisma\Sif\Service\ManualHistoricalCreditExit::assertBalance(1000,400,600,'ACTIVE');
+Prisma\Sif\Service\ManualHistoricalCreditExit::assertBalance(1000,0,1000,'USED');
+rejects(fn()=>Prisma\Sif\Service\ManualHistoricalCreditExit::assertBalance(1000,400,700,'ACTIVE'));
+rejects(fn()=>Prisma\Sif\Service\ManualHistoricalCreditExit::assertBalance(1000,0,1000,'ACTIVE'));
+echo "External native refund and credit conservation: OK\n";
