@@ -5409,3 +5409,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-27 · DEC-INTRA-FAC044-FAMILIA-FISCAL-CONSUMS-2026-12-27-01
 
 **ACORDADA per Meriem:** automatitzar casos fiscals compartits i traspassos històrics amb consums i compensacions pendents de conciliació; mode transitori, cap flag activat. [Contracte i límits](./DEC-INTRA-FAC044-FAMILIA-FISCAL-CONSUMS-2026-12-27-01.md): V3/V2 amb F1 individuals de membres PACK/GRUP acreditats, validació de conjunt fiscal destí i aïllament de germans; restriccions de consums natius i capacitat fiscal en compensacions, lectura de porció històrica única pel consumidor explícit, sense reescriptura de provinença. Documents comuns multimembre, USOC/REGAL especialista i provinença no acreditada continuen REVIEW. Proves focals i regressions locals PASS; MySQL/HTTP/hosting NV, NO GO.
+
+
+## 2026-12-27 · DEC-UC004-LINIA-ESBORRANY-AUTORITZACIO-2026-12-27-01
+
+**ACORDADA per Meriem:** correccions de cerca, fitxa fiscal i línia UC004 amb dades calculades abans de la previsualització, detalls editables i una sola línia curs/participants sense convocatòria. [Decisió i evidència](./DEC-UC004-LINIA-ESBORRANY-AUTORITZACIO-2026-12-27-01.md). Diagnòstic PAY explícit per rols UC004 no configurats o dependència d’autorització absent, mantenint ACL, fingerprint, capacitats individuals i flags. Node 24 comprovacions i PHP WASM focals/regressions PASS; hosting/configuració efectiva i retest DEV NV, NO GO.

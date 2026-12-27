@@ -159,3 +159,8 @@ La #822 ja està fusionada; la UI i l'API documental específiques existeixen a 
 [DEC-UC004-LINIA-AGRUPADA-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-LINIA-AGRUPADA-2026-12-25-01.md): una línia amb el nom del curs, «Realitzat per:» i tots els participants; detall addicional editable, sense convocatòria. Quantitat 1, total net de les matrícules. Un ORIGIN per matrícula enllaçat a la línia, `uc004_amount` en la relació congelada i verificable UC069. Cobrament i projecció ordinaris limitats per matrícula; contractes V1–V4 i factures històriques preservats. No habilita terminal especialista ni rectificacions complexes; QA real i validació fiscal pendents. Cap flag activat.
 
 [DEC-UC004-COBRAMENT-RECTIFICACIO-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-COBRAMENT-RECTIFICACIO-2026-12-25-01.md): continuació de #2322, capçalera agrupada immutable, saldos i rebuts per matrícula, cobrament CURS i manual seleccionat, comprovació de sortides i rectificació total per diferències. Rectificació parcial/substitució i baixes que exigeixen cobertura exclusiva no resoltes; no GO, flags ni desplegament. 36 comprovacions PHP pures i lint PASS, QA física pendent.
+
+
+### 27/12/2026 · Línia de factura i autorització PAY
+
+[DEC-UC004-LINIA-ESBORRANY-AUTORITZACIO-2026-12-27-01](../../../00-control/01-governanca/DEC-UC004-LINIA-ESBORRANY-AUTORITZACIO-2026-12-27-01.md): esborrany informatiu d'una línia agrupada, dades automàtiques visibles i detall editable encara que la previsualització falli; confirmació exclusiva amb fingerprint SIF. Diagnòstic específic de rols PAY i dependència absent a partir de la referència DEV, sense canvi d'ACL/gates. Proves locals PASS; configuració efectiva i acceptació DEV pendents.
