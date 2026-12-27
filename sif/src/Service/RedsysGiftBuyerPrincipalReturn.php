@@ -176,15 +176,26 @@ final class RedsysGiftBuyerPrincipalReturn
                 'charges'=>[['reference'=>$order,'owner'=>'Comprador REGAL','method'=>'REDSYS','cents'=>$amount,'date'=>$cash['DATA_MOVIMENT']]]]];
     }
 
+    public static function nextContext(PDO $db,PDO $web,string $order):array
+    {
+        self::lock($db,$order);
+        $j=RedsysGiftPrincipalAccount::read($db,$order,true);
+        return $j===null?self::context($db,$web,$order):RedsysGiftPrincipalAccount::context($db,$web,$order,$j);
+    }
+
     public static function confirm(PDO $db,PDO $web,string $order,array $roster,bool $apply):array
     {
         self::lock($db,$order);
+        $res=RedsysGiftPrincipalAccount::resume($db,$web,$order,$apply);
+        if($res!==null)return $res;
         $cases=new PendingRefundCases($db);
         $prior=$cases->giftPrincipalTerminal($order);
         if($prior!==null){self::verify($db,$prior,true);return ['status'=>'REUSED','case_id'=>$prior['case_id']];}
         $c=self::context($db,$web,$order);$f=$c['facts'];
         $signed=RedsysReceiptDisposition::published($order,$c['fingerprint'],'gift-principal');
         if($signed===null)return ['status'=>'WAITING_DISPOSITION'];
+        if($signed['decision']==='ACCOUNTED_GIFT_PRINCIPAL_AUTHORIZE')
+            return RedsysGiftPrincipalAccount::authorize($db,$c,$signed,$roster,$apply);
         self::need($signed['decision']==='ACCOUNTED_GIFT_PRINCIPAL_RETURN'
             &&$signed['return_cents']===$f['amount_cents']&&$signed['return_provider_ref']!==$order
             &&strcmp($signed['return_date'],$f['payment_date'])>=0);

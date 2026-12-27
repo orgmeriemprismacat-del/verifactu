@@ -21,7 +21,7 @@ function runGiftPrincipal(PDO $db,PDO $web,string $order,array $roster,string $m
         try {
             if(!$db->beginTransaction()||!$web->beginTransaction())throw new RuntimeException('Context transaction unavailable');
             if($mode==='--context'){
-                $context=Owner::context($db,$web,$order);
+                $context=Owner::nextContext($db,$web,$order);
                 $result=['facts'=>$context['facts'],'custody_fingerprint'=>$context['fingerprint'],'bank_verified'=>false,'commercial_approved'=>false];
             }else{
                 $result=Owner::confirm($db,$web,$order,$roster,$mode==='--apply');
@@ -74,7 +74,7 @@ try {
             WHERE q.ID>? AND q.STATUS='PROCESSED' AND i.SOURCE_TYPE='REGAL' ORDER BY q.ID LIMIT 101");
         if(!$q->execute([$after]))throw new RuntimeException('Principal candidate read failed');
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);$more=count($rows)>100;$rows=array_slice($rows,0,100);
-        $counts=['COMPLETED'=>0,'REUSED'=>0,'WAITING_DISPOSITION'=>0,'REVIEW'=>0];
+        $counts=['AUTHORIZED'=>0,'PARTIAL'=>0,'COMPLETED'=>0,'REUSED'=>0,'WAITING_DISPOSITION'=>0,'REVIEW'=>0];
         foreach($rows as $row){
             try{
                 $order=$row['DS_ORDER'];Gate::identity($order);

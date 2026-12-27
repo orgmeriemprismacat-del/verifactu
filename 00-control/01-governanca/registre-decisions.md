@@ -5299,3 +5299,5 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 
 
 **Seguiment tècnic · DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01 (27/12):** Meriem demana completar USOC alumne parcial, rectificatives especialistes i atribució històrica amb devolucions, compensacions, crèdits i traspassos externs. Increment acotat: graf de consum extern i retorns amb procedència íntegra des de lots originals amb punter fiscal immutable; exclusivament recuperació d'assignació existent, sense nova factura ni moviment. Altres owners pendents. PHP WASM i SQLite PASS; QA física NV, cap flag activat. [Detall](DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md).
+
+- 27/12/2026 · [DEC-INTRA-FAC044-REGAL-RESERVATION-PARTIAL-2026-12-27-01](./DEC-INTRA-FAC044-REGAL-RESERVATION-PARTIAL-2026-12-27-01.md): preautorització íntegra REGAL no bescanviat i retorns parcials acreditats, reserva del dret, conciliació acumulativa i protecció canònica. Increment parcial, QA física NV, flags intactes, NO GO.
