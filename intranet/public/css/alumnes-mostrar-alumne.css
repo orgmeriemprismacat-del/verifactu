@@ -1270,3 +1270,17 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-scope {
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-panel .table { font-size:14px; }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-panel .table-responsive { overflow-x:auto; }
+
+/* The exact notes reader and the partial profile share the V12 card. */
+body[data-consulta-alumne-shell="1"] #resultats-cerca #observacions-generals .v12-notes-status {
+    color:#354c5d; font-size:14px; margin:0 0 12px; line-height:1.55;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #observacions-generals .v12-retry-notes {
+    color:#486aa9; background:#f0f8ff; border:1px solid #d6e0e9; font-weight:600;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #observacions-generals .v12-retry-notes:hover:not(:disabled) {
+    background:#e2ebf9; border-color:#486aa9;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #observacions-generals.v12-recovered-notes .v3-profile-content {
+    padding:16px 20px;
+}

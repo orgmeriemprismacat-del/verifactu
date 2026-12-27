@@ -64,11 +64,25 @@ final class IntranetStudentNotesReader
             return IntranetStudentIdentityEditor::rows($db,'SELECT ID FROM aobservacions WHERE DNI IN (?,?) LIMIT 1','ss',[$old,$new])!==[];
         } finally { $gestio->desconectarBD(); }
     }
+    /** Keep initial errors, excessive histories and verified empty results distinct. */
+    public static function unavailable(): string
+    {
+        return self::status('unavailable','No s’han pogut consultar les observacions.');
+    }
+
+    private static function status(string $state,string $message): string
+    {
+        return '<p class="titol-apartat d-flex">Observacions generals</p>'
+            .'<div class="v12-note-list w-100" data-v12-notes-state="'.$state.'">'
+            .'<p class="v12-notes-status" role="status">'.htmlspecialchars($message,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>'
+            .'<button type="button" class="btn btn-outline-primary btn-sm v12-retry-notes">Torna a consultar</button></div>';
+    }
+
     public static function render(array $rows,bool $editable=true): string
     {
+        if (count($rows)>1000) return self::status('limit','Històric massa extens. Cal revisar les observacions abans d’editar.');
         $esc=static fn(mixed $v):string=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-        $html='<p class="titol-apartat d-flex">Observacions generals '.($editable?'<button type="button" class="btn btn-outline-primary btn-sm afegir-observacio ms-auto" style="display:none">Afegeix observació</button>':'').'</p><div class="v12-note-list w-100">';
-        if (count($rows)>1000) return $html.'<p role="status">Històric massa extens. Cal revisar les observacions.</p></div>';
+        $html='<p class="titol-apartat d-flex">Observacions generals '.($editable?'<button type="button" class="btn btn-outline-primary btn-sm afegir-observacio ms-auto" style="display:none">Afegeix observació</button>':'').'</p><div class="v12-note-list w-100" data-v12-notes-state="ready">';
         if (!$rows) return $html.'<p class="text-muted">No n’hi ha cap.</p></div>';
         foreach ($rows as $row) {
             $id=(string)$row['ID'];

@@ -12,7 +12,29 @@ const values = new Map();
 const handlers = new Map();
 const pending = [];
 const navigations = [];
-const document = {body:{appendChild(){}},createElement(){return {click(){filesDownloaded++;},remove(){}};}};
+// DOM contract stub for the known synthetic fragments; not an HTML parser.
+function fragmentOf(html) {
+    const node = (textContent, attrs = {}) => ({textContent, getAttribute: name => attrs[name] ?? null});
+    const ids = selector => {
+        const name = selector.slice(1);
+        return [...html.matchAll(new RegExp('<(?:div|section|dd) id="' + name + '"([^>]*)>([^<]*)','g'))].map(m =>
+            Object.assign(node(m[2], {'data-v12-anchor-id':/data-v12-anchor-id="([^"]+)"/.exec(m[1])?.[1]}), {querySelectorAll: select}));
+    };
+    function select(selector) {
+        if (selector === '.v12-note-list') return [...html.matchAll(/class="v12-note-list w-100"([^>]*)/g)].map(m =>
+            node('', {'data-v12-notes-state':/data-v12-notes-state="([^"]+)"/.exec(m[1])?.[1]}));
+        return ids(selector);
+    }
+    return {querySelectorAll:select,querySelector:()=>/<(?:script|iframe|object|embed|form)\b/i.test(html)?{}:null};
+}
+function profile(dni,label,state='ready') {
+    return '<div id="dades-personals"><div id="dni-cercat">'+dni+'</div><div id="id-cercat">16</div></div>' +
+        '<section id="observacions-generals"><div class="v12-note-list w-100" data-v12-notes-state="'+state+'"></div></section><div>'+label+'</div>';
+}
+const document = {body:{appendChild(){}},createElement(tag){
+    if(tag==='template') return {set innerHTML(html){this.content=fragmentOf(html);}};
+    return {click(){filesDownloaded++;},remove(){}};
+}};
 let filesDownloaded=0;
 
 const window = { location: { hash: '', pathname: '/alumnes/mostrar-alumne/', search: '', assign: url => navigations.push(url) }, bootstrap: { Modal: {getOrCreateInstance: () => ({ show() {}, hide() {} })} }, scrollTo() {}, confirm: () => true };
@@ -179,15 +201,16 @@ const studentB = pending.at(-1);
 assert.equal(studentB.name, 'student');
 assert.equal(studentB.options.url, '/ajax/alumnes/consulta.php?action=student');
 assert.equal(studentB.options.method, 'POST');
+assert.equal(studentB.options.timeout, 25000);
 assert.equal(studentB.options.headers['X-CSRF-Token'], 'a'.repeat(64));
 assert.deepEqual(JSON.parse(studentB.options.data),
     {dni: 'DNI-B', cercaPer: 'RESULTATS DE LA CERCA PER DNI «DNI-B»'},
     'student DNI and query label are in the body, not the URL');
 assert.equal(result(), '', 'old student details hidden as soon as B is requested');
-studentB.resolve('<div>B STUDENT</div>');
-assert.equal(result(), '<div>B STUDENT</div>');
+studentB.resolve(profile('DNI-B','B STUDENT'));
+assert.equal(result(), profile('DNI-B','B STUDENT'));
 searchA.resolve({ids: ['DNI-A']});
-assert.equal(result(), '<div>B STUDENT</div>', 'late search may not show A');
+assert.equal(result(), profile('DNI-B','B STUDENT'), 'late search may not show A');
 
 click('#resultats-cerca .seleccionar', 'DNI-A');
 const studentA = pending.at(-1);
@@ -196,9 +219,9 @@ assert.equal(window.location.hash, '', 'old DNI deep-link cleared during A loadi
 click('#resultats-cerca .seleccionar', 'DNI-C');
 const studentC = pending.at(-1);
 assert.equal(studentA.aborted, true, 'new student aborts old student read');
-studentC.resolve('<div>C STUDENT</div>');
-studentA.resolve('<div>A STUDENT</div>');
-assert.equal(result(), '<div>C STUDENT</div>', 'late student may not show A');
+studentC.resolve(profile('DNI-C','C STUDENT'));
+studentA.resolve(profile('DNI-A','A STUDENT'));
+assert.equal(result(), profile('DNI-C','C STUDENT'), 'late student may not show A');
 assert.equal(window.location.hash, '#/DNI-C', 'deep-link only set for loaded student C');
 
 // General and enrollment personal editors use distinct row scopes.
@@ -233,8 +256,8 @@ assert.equal(pending.length, beforeRepeatPersonal, 'Double click cannot repeat p
 personalWrite.resolve({ok:true});
 const afterPersonal = pending.at(-1);
 assert.equal(afterPersonal.name, 'student');
-afterPersonal.resolve('<div>C STUDENT REFRESHED</div>');
-assert.equal(result(), '<div>C STUDENT REFRESHED</div>', 'Successful save re-reads same student');
+afterPersonal.resolve(profile('DNI-C','C STUDENT REFRESHED'));
+assert.equal(result(), profile('DNI-C','C STUDENT REFRESHED'), 'Successful save re-reads same student');
 click('.prisma-edit-general');
 const canceledPersonal = pending.at(-1);
 cancelPersonal();
@@ -316,7 +339,7 @@ assert.equal(pending.length, pendingBeforeRepeatNote, 'clearing filters cannot a
 writeC.resolve({ok: true});
 assert.equal(pending.at(-1).name, 'notes', 'confirmed write reads current notes');
 click('#resultats-cerca .seleccionar', 'DNI-D');
-pending.at(-1).resolve('<div>D STUDENT</div>');
+pending.at(-1).resolve(profile('DNI-D','D STUDENT'));
 assert.equal(kind22.aborted, true, 'student navigation aborts type detail after mutation finishes');
 kind22.resolve('<div>C KIND STALE</div>');
 assert.equal(values.get(academicBody), '', 'previous student detail cannot appear on D');
@@ -333,15 +356,15 @@ assert.equal(notesD.options.headers['X-CSRF-Token'], 'a'.repeat(64));
 assert.deepEqual(JSON.parse(notesD.options.data), {dni: 'DNI-D'},
     'notes DNI must be in the body, not the URL');
 click('#resultats-cerca .seleccionar', 'DNI-E');
-pending.at(-1).resolve('<div>E STUDENT</div>');
+pending.at(-1).resolve(profile('DNI-E','E STUDENT'));
 assert.equal(notesD.aborted, true);
 notesD.resolve('<div>PRIVATE NOTES D</div>');
 assert.notEqual(values.get('#observacions-generals:html'), '<div>PRIVATE NOTES D</div>',
     'late notes may not appear in another student view');
-assert.equal(result(), '<div>E STUDENT</div>');
+assert.equal(result(), profile('DNI-E','E STUDENT'));
 
 click('#resultats-cerca .seleccionar', 'DNI-Q');
-pending.at(-1).resolve('<div>Q STUDENT</div>');
+pending.at(-1).resolve(profile('DNI-Q','Q STUDENT'));
 values.set('#consulta-alumne-note-text:val','');
 
 // A second hide click while the first mutation is in flight must not
@@ -356,11 +379,11 @@ hideFirst.resolve({ok: true});
 click('#observacions-generals .amagar-observacio', 'amagar-102');
 assert.equal(pending.length, hidePendingCount + 1,
     'a second hide waits for the current notes refresh');
-pending.at(-1).resolve('<div class="v12-note-list w-100">Q NOTES</div>');
+pending.at(-1).resolve('<div class="v12-note-list w-100" data-v12-notes-state="ready">Q NOTES</div>');
 click('#observacions-generals .amagar-observacio', 'amagar-102');
 assert.equal(pending.length,hidePendingCount+2);
 pending.at(-1).resolve({ok:true});
-pending.at(-1).resolve('<div class="v12-note-list w-100">Q NOTES UPDATED</div>');
+pending.at(-1).resolve('<div class="v12-note-list w-100" data-v12-notes-state="ready">Q NOTES UPDATED</div>');
 // An unconfirmed insert cannot be sent again; explicit read-only recovery unlocks it.
 values.set('#consulta-alumne-note-text:val','Observació incerta');
 click('#consulta-alumne-note-save');
@@ -377,8 +400,42 @@ pending.at(-1).resolve('<div>Unexpected authentication page</div>');
 click('#consulta-alumne-note-save');
 assert.equal(pending.length,beforeRecovery+1,'invalid response cannot unlock the note');
 click('#observacions-generals .v12-retry-notes');
-pending.at(-1).resolve('<div class="v12-note-list w-100">Q VERIFIED NOTES</div>');
+pending.at(-1).resolve('<div class="v12-note-list w-100" data-v12-notes-state="limit">Històric massa extens.</div>');
+const beforeLimit=pending.length;
+click('#consulta-alumne-note-save');
+assert.equal(pending.length,beforeLimit,'limited history must not unlock an uncertain write');
+click('#observacions-generals .v12-retry-notes');
+pending.at(-1).resolve('<div class="v12-note-list w-100" data-v12-notes-state="ready">Q VERIFIED NOTES</div>');
 values.set('#consulta-alumne-note-text:val','');
+
+// A partial profile may recover its exact journal but never becomes editable.
+click('#resultats-cerca .seleccionar','DNI-R');
+const recoveredProfile = '<section id="prisma-recovered-profile" data-v12-anchor-id="16"><dd id="v12-recovered-dni">DNI-R</dd></section>' +
+    '<section id="observacions-generals"><div class="v12-note-list w-100" data-v12-notes-state="unavailable"></div></section>';
+pending.at(-1).resolve(recoveredProfile);
+assert.equal(result(),recoveredProfile);
+assert.equal(window.location.hash,'#/DNI-R');
+const beforeReadOnly=pending.length;
+click('#observacions-generals .amagar-observacio','amagar-101');
+assert.equal(pending.length,beforeReadOnly);
+click('#observacions-generals .v12-retry-notes');
+pending.at(-1).resolve('<div class="v12-note-list w-100" data-v12-notes-state="ready">R NOTES</div>');
+click('#observacions-generals .amagar-observacio','amagar-101');
+assert.equal(pending.length,beforeReadOnly+1,'read-only recovery stays non-editable even after valid refresh');
+// Normal profile, initial journal unavailable: retry it without reloading the student.
+click('#resultats-cerca .seleccionar','DNI-N');
+pending.at(-1).resolve(profile('DNI-N','N STUDENT','unavailable'));
+const beforeInitialRetry=pending.length;
+click('#observacions-generals .amagar-observacio','amagar-101');
+assert.equal(pending.length,beforeInitialRetry);
+click('#observacions-generals .v12-retry-notes');
+assert.equal(pending.at(-1).name,'notes');
+pending.at(-1).resolve('<div class="v12-note-list w-100" data-v12-notes-state="limit">Limit</div>');
+click('#observacions-generals .amagar-observacio','amagar-101');
+assert.equal(pending.length,beforeInitialRetry+1);
+click('#observacions-generals .v12-retry-notes');
+pending.at(-1).resolve('<div class="v12-note-list w-100" data-v12-notes-state="ready">N NOTES</div>');
+assert.equal(result(),profile('DNI-N','N STUDENT','unavailable'),'retry does not replace the rest of the profile');
 
 // Resetting filters must invalidate a pending search, not resurrect results.
 values.set('#mostrar-alumne #dni:val', 'DNI-F');
@@ -403,7 +460,7 @@ assert.equal(result(), '', 'obsolete empty-search result cannot reappear');
 
 // A multiple-result list must not keep the old student's URL hash.
 click('#resultats-cerca .seleccionar', 'DNI-Z');
-pending.at(-1).resolve('<div>Z STUDENT</div>');
+pending.at(-1).resolve(profile('DNI-Z','Z STUDENT'));
 assert.equal(window.location.hash, '#/DNI-Z');
 values.set('#mostrar-alumne #dni:val', 'DNI-MULTI');
 click('#cercar-alumne');
@@ -433,7 +490,12 @@ click('#resultats-cerca .v12-retry-profile');
 const profileRetry=pending.at(-1);
 assert.equal(profileRetry.name,'student');
 assert.equal(JSON.parse(profileRetry.options.data).dni,'DNI-X');
-profileRetry.reject();
+profileRetry.resolve(profile('DNI-Y','WRONG STUDENT'));
+assert.equal(result(),'','successful HTTP with wrong identity must not mount');
+assert.equal(window.location.hash,'');
+click('#resultats-cerca .v12-retry-profile');
+pending.at(-1).resolve('<form>Sign in</form>');
+assert.equal(result(),'','authentication page must not mount');
 click('#resultats-cerca .v12-back-to-results');
 const resultsRetry=pending.at(-1);
 assert.equal(resultsRetry.name,'list');
@@ -465,7 +527,7 @@ longSearch.resolve({ids: ['DNI-Z']});
 const longStudent = JSON.parse(pending.at(-1).options.data);
 assert.equal(Array.from(longStudent.cercaPer).length, 400);
 assert.equal(longStudent.cercaPer.endsWith('…'), true);
-pending.at(-1).resolve('<div>Z STUDENT</div>');
+pending.at(-1).resolve(profile('DNI-Z','Z STUDENT'));
 for (const field of ['dni', 'email', 'nom', 'cog', 'obs']) {
     values.set('#mostrar-alumne #' + field + ':val', '');
 }
