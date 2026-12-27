@@ -5600,3 +5600,7 @@ es mantenen. [Evidència i límits #2221](../../documentacio/05-proves-i-evidenc
 ### 28/12/2026 · DEC-UC004-MULTILINIA-ESPECIALISTES-2026-12-28-01
 
 **Acordada (abast) per Meriem:** completar els quatre circuits en mode transitori, cap flag activat. [Implementació acotada i límits](DEC-UC004-MULTILINIA-ESPECIALISTES-2026-12-28-01.md): separació de línies E/propietari PACK-GRUP, membres tancats amb saldo zero i TPV USOC quota pròpia sobre F1 V7; conciliació de retorns M/E, però execució conjunta i compensació indirecta encara bloquejades. Proves locals PASS, MySQL/HTTP/DEV NV, alta V7 NO GO.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-V12-PANELS-LECTURA-2026-12-28-01
+
+**Abast demanat per Meriem:** revisió incremental de la pantalla principal respecte a V12 i original. [Decisió tècnica i límits](DEC-INTRA-CONSULTA-ALUMNE-V12-PANELS-LECTURA-2026-12-28-01.md): panells estables, transport HMAC UC111, UC042 acotat, ancoratge, reintents i imports no acreditats. Sense flags nous/activats, migracions ni GO; proves físiques NV.

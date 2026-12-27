@@ -185,14 +185,14 @@ try {
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=20261227-v4-cases">
         <script src="/js/baixa-curs.js?v=2008-7-v12"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=20261227-v9-native"/>
-        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery"/>
+        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery-panels"/>
         <script src="/js/alumnes-canvi-curs.js?ver=9.7-v12"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261227-v12-native-payer-fiscal"></script>
         <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery-baixa"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
-		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261220-11"></script>
+		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261228-read-panels"></script>
 <?php } ?>
 <!-- La revisió del canvi de curs no activa cap escriptura. -->
 <?php if (getenv('SIF_USOC_UI_ENABLED') === '1') { ?>
@@ -200,7 +200,7 @@ try {
 <?php } ?>
 
 <?php if (getenv('SIF_NOVICE_PROMOTION_UI_ENABLED') === '1') { ?>
-		<script src="/js/alumnes-mostrar-alumne-uc111.js?ver=1.2"></script>
+		<script src="/js/alumnes-mostrar-alumne-uc111.js?ver=qa-20261228-read-panels"></script>
 <?php } ?>
         <!-- The retired legacy modal must not recreate a non-versioned PAY invitation. The scoped payment reader exposes the existing authorized OTP entry. -->
 <?php if ($uc116DiscountSummaryAuthorized): ?>

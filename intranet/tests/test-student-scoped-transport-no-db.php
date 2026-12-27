@@ -18,11 +18,13 @@ $path='/api/students/economics.php';
 $guard->invoke($read,$root.$path,$path,['id_insc'=>42]);
 $guard->invoke($read,$root.$path,$path,['action'=>'direct_charge_methods']);
 $guard->invoke($read,$root.$path,$path,['action'=>'selected_enrollment_documents','id_insc'=>42]);
+$guard->invoke($read,$root.$path,$path,['action'=>'novice_promotion_summary','id_insc'=>42,'dni'=>'TEST-A']);
 $reject=static function(callable $fn):void {
     try { $fn(); } catch (RuntimeException $e) { if (in_array($e->getCode(),[403,503],true)) return; throw $e; }
     throw new LogicException('Invalid scoped operation allowed');
 };
 $reject(fn()=>$guard->invoke($read,$root.$path,$path,['action'=>'manual_invoice_discovery_access']));
+$reject(fn()=>$guard->invoke($read,'https://pay.prisma.cat'.$path,$path,['action'=>'novice_promotion_summary','id_insc'=>42,'dni'=>'TEST-A']));
 $reject(fn()=>$guard->invoke($read,$root.'/api/factures/issue.php','/api/factures/issue.php',[]));
 $payer=SifInternalApiClient::forStudentConsultation('PAYER');
 $guard->invoke($payer,$root.'/api/payment-access/contact.php','/api/payment-access/contact.php',['action'=>'READ']);
@@ -36,4 +38,23 @@ $reject(fn()=>SifInternalApiClient::forStudentConsultation());
 putenv('SIF_STUDENT_ECONOMIC_API_URL=https://pay-dev.prisma.cat/api/students/economics.php');
 putenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH=/api/factures/issue.php');
 $reject(fn()=>SifInternalApiClient::forStudentConsultation());
+$promotionFile=file_get_contents(dirname(__DIR__).'/app/ajax/alumnes/mostrarPromocioDocentNovell.php');
+$economicFile=file_get_contents(dirname(__DIR__).'/app/ajax/alumnes/sifSituacioEconomica.php');
+if (!str_contains($promotionFile,"DevStudentAjaxReadContext::open('SIF_NOVICE_PROMOTION_UI_ENABLED'")
+    || !str_contains($promotionFile,'forStudentConsultation()->viewNovicePromotionSummary')
+    || str_contains($promotionFile,'SIF_APP_ROOT')
+    || !str_contains($economicFile,'forStudentConsultation()->viewStudentEconomics'))
+    throw new LogicException('Student reader transport regressed');
+$paySource=file_get_contents(dirname(__DIR__,2).'/sif/public/api/students/economics.php');
+$begin=strpos($paySource,"if ((\$payload['action'] ?? null) === 'novice_promotion_summary')");
+$end=strpos($paySource,'// Manual invoice discovery',$begin);
+$action=substr($paySource,$begin,$end-$begin);
+if ($begin===false || $end===false
+    || strpos($paySource,'$authenticator->authenticate(')>$begin
+    || strpos($action,'resolveFull($actor)')===false
+    || strpos($action,'resolveFull($actor)')>strpos($action,'ConnectionFactory::makeLegacy')
+    || !str_contains($action,'$normalize($identities[0]) !== $identity')
+    || !str_contains($action,'NovicePromotionStudentSummaryService())->byIdentity')
+    || preg_match('/\b(INSERT|UPDATE|DELETE|issueInvoice|registerPayment|putenv)\b/',$action))
+    throw new LogicException('Novice summary must remain authenticated, anchored and read-only');
 echo "SCOPED_STUDENT_TRANSPORT: independent read, exact route and action guards PASS\n";

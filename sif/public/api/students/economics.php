@@ -75,6 +75,39 @@ try {
         if($payload['action']==='manual_workspace_family_history')$payload['action']='enrollment_family_history';
     }
 
+    // UC111: the existing student detail read, not the secretary decision
+    // owner. HMAC and FULL scope precede every read of promotion amounts.
+    if (($payload['action'] ?? null) === 'novice_promotion_summary') {
+        if (($config['env'] ?? null) !== 'development') {
+            throw SifException::forbidden('Novice student summary is DEV only');
+        }
+        if (array_diff(array_keys($payload), ['action','id_insc','dni']) !== []
+            || !is_int($payload['id_insc'] ?? null) || $payload['id_insc'] < 1 || $payload['id_insc'] > 2147483647
+            || !is_string($payload['dni'] ?? null) || preg_match('/^[A-Za-z0-9. _-]{3,30}$/D', $payload['dni']) !== 1) {
+            throw SifException::validation('Invalid novice student summary request');
+        }
+        $queryConfig = $config['student_economics'] ?? [];
+        (new InternalStudentEconomicScopeResolver(
+            (array) ($queryConfig['full_read_roles'] ?? []),
+            (array) ($queryConfig['minimal_read_roles'] ?? [])
+        ))->resolveFull($actor);
+        $legacy = ConnectionFactory::makeLegacy($config);
+        $query = $legacy->prepare('SELECT DNI FROM inscripcions WHERE ID = ? LIMIT 2');
+        $query->execute([$payload['id_insc']]);
+        $identities = $query->fetchAll(PDO::FETCH_COLUMN);
+        $normalize = static fn(string $identity): string => strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim($identity)));
+        $identity = $normalize($payload['dni']);
+        // Never infer identity from a partial list or query a different
+        // commercial party when an academic correction is not reconciled.
+        if (count($identities) !== 1 || !is_string($identities[0])
+            || strlen($identity) < 3 || $normalize($identities[0]) !== $identity) {
+            throw SifException::conflict('Novice student identity not verified');
+        }
+        $summary = (new \Prisma\Sif\Service\NovicePromotionStudentSummaryService())->byIdentity($sifDb, $identity);
+        JsonResponse::send(['ok'=>true,'read_only'=>true,'anchor_enrollment_id'=>$payload['id_insc']] + $summary);
+        return;
+    }
+
     // Manual invoice discovery needs FULL authorization, not a payment-table scan.
     // No fiscal evidence, financial data, writes or feature activation here.
     if (($payload['action'] ?? null) === 'manual_invoice_discovery_access') {

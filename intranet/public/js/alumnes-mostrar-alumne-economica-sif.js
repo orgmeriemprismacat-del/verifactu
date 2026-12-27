@@ -53,13 +53,21 @@
     }
 
     function loadEconomicPosition(idInsc) {
-        var requestVersion = version;
+        var requestVersion = ++version;
+        if (pendingRead && pendingRead.readyState !== 4) pendingRead.abort();
         renderUnavailable('Consultant la situació econòmica de l’alumne…');
+        function retry(message) {
+            renderUnavailable(message, function () {
+                if (requestVersion === version && firstEnrollmentIdFromDom() === idInsc) loadEconomicPosition(idInsc);
+            });
+        }
         pendingRead = $.ajax({
             url: endpoint,
             method: 'POST',
             contentType: 'application/json; charset=utf-8',
             dataType: 'json',
+            timeout: 15000,
+            global: false,
             data: JSON.stringify({ id_insc: idInsc }),
             headers: { 'X-CSRF-Token': $('meta[name="csrf-token-alumnes-lifecycle"]').attr('content') || '' }
         }).done(function (response) {
@@ -71,9 +79,8 @@
                 );
                 return;
             }
-            if (!response || response.ok !== true || response.read_only !== true ||
-                !response.person || Number(response.person.anchor_enrollment_id) !== idInsc) {
-                renderUnavailable('No s’ha pogut carregar la situació econòmica SIF.');
+            if (!validResponse(response, idInsc)) {
+                retry('No s’ha pogut acreditar la situació econòmica SIF.');
                 return;
             }
             removePanel();
@@ -84,19 +91,41 @@
                 renderUnavailable('No tens autorització per consultar la situació econòmica SIF.');
                 return;
             }
-            renderUnavailable('La situació econòmica SIF no està disponible.');
+            retry('La situació econòmica SIF no està disponible.');
         });
     }
 
+    function record(value) {
+        return value !== null && typeof value === 'object' && !Array.isArray(value);
+    }
+
+    function rows(value) {
+        return Array.isArray(value) && value.every(record);
+    }
+
+    function validResponse(response, idInsc) {
+        return record(response) && response.ok === true && response.read_only === true &&
+            ['FULL', 'MINIMAL'].indexOf(response.projection) !== -1 &&
+            record(response.person) && response.person.anchor_enrollment_id === idInsc &&
+            record(response.summary) && record(response.pending_review) &&
+            ['invoices', 'invoice_rectifications', 'payments', 'payment_allocations', 'fund_movements']
+                .every(function (key) { return rows(response[key]); }) &&
+            response.invoices.every(function (entry) {
+                return record(entry.invoice) && rows(entry.documents);
+            }) &&
+            ['payment_transactions', 'payment_actions', 'reconciliation_items', 'credit_balances', 'ledger_integrity']
+                .every(function (key) { return rows(response.pending_review[key]); });
+    }
+
     function render(response) {
-        var summary = response.summary || {};
+        var summary = response.summary;
         var panel = $('<section>')
             .attr('id', 'uc042-sif-economic-panel')
-            .addClass('card mt-4 mb-4 border-0 shadow-sm');
+            .addClass('card v12-reader-panel');
 
         var header = $('<div>').addClass('card-header d-flex justify-content-between align-items-center');
         header.append($('<strong>').text('Situació econòmica SIF · conjunt de matrícules autoritzat'));
-        header.append($('<span>').addClass('badge bg-success').text('Només lectura · font canònica'));
+        header.append($('<span>').addClass('v12-reader-scope').text(response.projection === 'FULL' ? 'Només lectura · font canònica' : 'Lectura limitada · font canònica'));
         panel.append(header);
 
         var body = $('<div>').addClass('card-body');
@@ -108,13 +137,13 @@
             )
         );
 
-        appendInvoices(body, response.invoices || []);
-        appendRectificationLinks(body, response.invoice_rectifications || []);
-        appendDocuments(body, response.invoices || []);
-        appendPayments(body, response.payments || []);
-        appendAllocations(body, response.payment_allocations || []);
-        appendFundMovements(body, response.fund_movements || []);
-        appendPendingReview(body, response.pending_review || {});
+        appendInvoices(body, response.invoices);
+        appendRectificationLinks(body, response.invoice_rectifications);
+        appendDocuments(body, response.invoices);
+        appendPayments(body, response.payments);
+        appendAllocations(body, response.payment_allocations);
+        appendFundMovements(body, response.fund_movements);
+        appendPendingReview(body, response.pending_review);
 
         panel.append(body);
         $('#resultats-cerca').append(panel);
@@ -144,7 +173,7 @@
             return {
                 numero: invoice.num_visible || invoice.uuid_factura || '',
                 tipus: invoice.tipus_factura || '',
-                abans: Number(invoice.emesa_abans_cobrament || 0) === 1 ? 'Sí' : 'No',
+                abans: String(invoice.emesa_abans_cobrament) === '1' ? 'Sí' : String(invoice.emesa_abans_cobrament) === '0' ? 'No' : '—',
                 cobrament: invoice.estat_cobrament || '',
                 aeat: invoice.estat_aeat_factura || invoice.estat_aeat || '',
                 total: invoice.totals ? money(invoice.totals.total) : '—'
@@ -346,6 +375,7 @@
             { type: 'Pagaments pendents', count: count(pending.payment_transactions) },
             { type: 'Accions de pagament', count: count(pending.payment_actions) },
             { type: 'Reconciliacions', count: count(pending.reconciliation_items) },
+            { type: 'Crèdits pendents de revisió', count: count(pending.credit_balances) },
             { type: 'Integritat del ledger', count: count(pending.ledger_integrity) }
         ].filter(function (row) { return row.count > 0; });
         appendTable(parent, 'Pendent / revisió', rows, [
@@ -389,12 +419,12 @@
     }
 
     function money(value) {
-        if (value === null || value === undefined || value === '') {
+        if (typeof value !== 'number' && (typeof value !== 'string' || !/^-?\d+(?:\.\d{1,2})?$/.test(value))) {
             return '—';
         }
         var number = Number(value);
         if (!Number.isFinite(number)) {
-            return String(value);
+            return '—';
         }
         return number.toLocaleString('ca-ES', {
             minimumFractionDigits: 2,
@@ -402,14 +432,18 @@
         }) + ' €';
     }
 
-    function renderUnavailable(message) {
+    function renderUnavailable(message, retry) {
         removePanel();
-        $('#resultats-cerca').append(
-            $('<section>')
-                .attr('id', 'uc042-sif-economic-panel')
-                .addClass('alert alert-warning mt-4 mb-4')
-                .text(message)
-        );
+        var panel = $('<section>').attr('id', 'uc042-sif-economic-panel').addClass('card v12-reader-panel');
+        panel.append($('<div>').addClass('card-header').append($('<strong>').text('Situació econòmica SIF')));
+        var body = $('<div>').addClass('card-body').attr('aria-live', 'polite');
+        body.append($('<div>').addClass('v12-reader-status').attr('role', 'status').text(message));
+        if (retry) {
+            body.append($('<button>').attr('type', 'button').addClass('btn btn-sm btn-outline-primary v12-reader-retry')
+                .text('Torna a consultar').on('click', retry));
+        }
+        panel.append(body);
+        $('#resultats-cerca').append(panel);
     }
 
     function removePanel() {
