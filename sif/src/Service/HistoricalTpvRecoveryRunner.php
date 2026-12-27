@@ -27,6 +27,9 @@ final class HistoricalTpvRecoveryRunner
             $db=ConnectionFactory::make($config);
             if ($db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev') throw new RuntimeException('SIF_DEV_ONLY');
             $history=ConnectionFactory::makeLegacyHistory($config);
+            // Connection-local only; never ALTER a historical or SIF table.
+            $db->exec('SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci');
+            $history->exec('SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci');
             if ($apply!==null) {
                 $q=$db->query("SELECT GET_LOCK('prisma:sif_dev:historical-tpv-recovery-v1',0)");
                 if ((string)$q->fetchColumn()!=='1') throw new RuntimeException('IMPORT_ALREADY_RUNNING');
@@ -103,6 +106,7 @@ final class HistoricalTpvRecoveryRunner
             // a fresh preview and inspection of this legacy ID are required.
             $out(['ok'=>false,'committed_confirmed'=>$created,'committed_cents'=>$amount,'last_attempt_legacy_id'=>$current,
                  'error_class'=>$e::class,'code'=>$e->getCode(),
+                 'mysql_driver_code'=>$e instanceof PDOException?($e->errorInfo[1]??null):null,
                  'message'=>$e instanceof PDOException?'DATABASE_ERROR_CHECK_PRIVATE_LOG':
                     ($e instanceof \Prisma\Sif\Exception\SifException?'CANONICAL_OWNER_REJECTED_REVIEW':$e->getMessage())]);
             $exit=1;
@@ -112,4 +116,5 @@ final class HistoricalTpvRecoveryRunner
         return $exit;
     }
 }
+
 
