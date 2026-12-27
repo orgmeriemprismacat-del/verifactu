@@ -20,3 +20,6 @@ Base main: 84d5ea09d57611ea56eae9488132f399bf5887b0. S'han verificat els esqueme
 ## Validació pendent
 
 Qualificar a DEV: casos d'assignació fiscal parcial sola, lot parcial sol (inclòs mateix import que el delta), combinació de múltiples files i arrels, reintents/concurrència amb DS_ORDER, rollback entre persistència i SETTLED, projecció WEB i consulta/procedència UC028. Inspeccionar que no hi ha duplicació de CHARGE, ni canvi de hash original, ni consum de reserva ni emissió nova. Proves HTTP, MySQL8/sessions independents i hosting NV; no s'han executat SQL, TPV, AEAT, cron, correu, devolució ni desplegament reals. Gates/ACL/flags intactes. **GO codi transitori a main; NO GO operatiu.**
+
+
+**CI GitHub abans d'integrar:** la suite global no és verda. Els logs del commit base i de la PR #2423 confirmen el mateix bloqueig MySQL de FK duplicada `fk_uc116_work_evidence` abans d'executar SIF/UC006, i el mateix error de camp `billing.address` dels contractes de fraccionament. Altres errors revisats són de rutes, proves o contractes transversals no modificats en aquest increment. Cap PASS global ni qualificació MySQL/HTTP. Actualització concurrent de main 39fc906efc7a0ff67fca724aa66c1901c8971e52 incorporada preservant documents i codi d'altres UCs; cap fitxer de producció d'aquesta PR solapat.

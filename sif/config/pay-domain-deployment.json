@@ -764,6 +764,7 @@
     "src/Service/GiftRedemptionOrchestrator.php",
     "src/Service/GiftRedemptionService.php",
     "src/Service/GiftRedemptionTrustedContextResolver.php",
+    "src/Service/GiftRightAcademicRecovery.php",
     "src/Service/GiftRightCourseChange.php",
     "src/Service/GiftRightTransfer.php",
     "src/Service/GiftReservationNotificationService.php",

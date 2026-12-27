@@ -210,4 +210,21 @@ $db->prepare('UPDATE enrollment_fund_movement SET DESTINATION_UUID_FACTURA=? WHE
 reject(fn()=>Free::status($db,$id,$actor,42,43));
 $db->rollBack();
 }
+// A real historical root can have several immutable fiscal slices. An
+// exact logical root is not equivalent to the entire physical receipt.
+$raw=['UUID_MOVEMENT'=>u(401),'UUID_PAYMENT'=>u(402),'MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','ID_INSC_ORIGEN'=>null,
+    'ID_INSC_DESTI'=>42,'CURRENCY'=>'EUR','IMPORT'=>'100.00','UUID_FACTURA'=>null,'ID_FACTURA_LINIA'=>null];
+$logicalId=\Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository::lotUuid($raw['UUID_MOVEMENT'],19);
+$logical=array_replace($raw,['UUID_MOVEMENT'=>$logicalId,'ORIGINAL_UUID_MOVEMENT'=>$raw['UUID_MOVEMENT'],
+    'UUID_FACTURA'=>u(403),'ID_FACTURA_LINIA'=>19,'IMPORT'=>'40.00']);
+$sl=['UUID_LOT'=>$logicalId,'UUID_MOVEMENT'=>$raw['UUID_MOVEMENT'],'UUID_FACTURA'=>u(403),'ID_FACTURA_LINIA'=>19,'IMPORT'=>'40.00'];
+Family::assertLogicalHistoryRow($logical,$raw,$sl);ck(true);
+foreach(['UUID_LOT'=>u(405),'UUID_MOVEMENT'=>u(406),'UUID_FACTURA'=>u(407),'ID_FACTURA_LINIA'=>20,'IMPORT'=>'39.00'] as $key=>$v)
+    reject(fn()=>Family::assertLogicalHistoryRow($logical,$raw,array_replace($sl,[$key=>$v])));
+reject(fn()=>Family::assertLogicalHistoryRow($logical,$raw,null));
+reject(fn()=>Family::assertLogicalHistoryRow(array_replace($logical,['UUID_PAYMENT'=>u(408)]),$raw,$sl));
+reject(fn()=>Family::assertLogicalHistoryRow(array_replace($logical,['ID_INSC_ORIGEN'=>0]),$raw,$sl));
+$direct=array_replace($raw,['UUID_FACTURA'=>u(403),'ID_FACTURA_LINIA'=>19]);
+Family::assertLogicalHistoryRow($direct,$raw,null);ck(true);
+reject(fn()=>Family::assertLogicalHistoryRow(array_replace($direct,['IMPORT'=>'60.00']),$raw,null));
 echo "Free wallet transfer: $n assertions PASS (SQLite evidence/recovery journal; no physical money writes)\n";

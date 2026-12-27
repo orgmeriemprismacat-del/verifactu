@@ -382,7 +382,8 @@ final class PendingRefundRuntimeOwner
             ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
             ||getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1'||!ManualLinkedRuntime::fenceEnabled())
             throw new \DomainException('FAC044 gift course change unavailable');
-        [$action,$request,$origin,$dni,$edition,$token]=GiftRightCourseChange::command($cmd);
+        $parsed=GiftRightCourseChange::command($cmd);
+        [$action,$request,$origin,$dni,$edition,$token]=$parsed;$plan=$parsed[6]??null;
         $actor=$identity['actor_id']??null;
         if(!CourseReceiptOwnershipJournal::actor($actor))throw new \DomainException('FAC044 actor unavailable');
         self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
@@ -391,7 +392,7 @@ final class PendingRefundRuntimeOwner
         $baseline=GiftRightTransfer::baseline([$origin=>$source]);
         $lease=StudentWalletDirectTransfer::acquireRequest($sif,$request);
         try{
-            $result=CourseCancellationIngressFence::withEditions($sif,$editions,function()use($sif,$web,$identity,$action,$request,$origin,$dni,$edition,$token,$actor,$source,$baseline,$lease){
+            $result=CourseCancellationIngressFence::withEditions($sif,$editions,function()use($sif,$web,$identity,$action,$request,$origin,$dni,$edition,$token,$actor,$source,$baseline,$lease,$plan){
                 $attempted=false;
                 $begin=static function(PDO $db):void{if(!$db->beginTransaction()||!$db->inTransaction())throw new \RuntimeException('Gift stage transaction unavailable');};
                 $commit=static function(PDO $db):void{if(!$db->commit()||$db->inTransaction())throw new \RuntimeException('Gift stage commit uncertain');};
@@ -407,12 +408,20 @@ final class PendingRefundRuntimeOwner
                     $stage=GiftRightCourseChange::byRequest($sif,$request,true);
                     if($stage!==null&&($stage['origin']!==$origin||$stage['actor']!==$actor||$stage['edition']!==$edition))
                         throw new \DomainException('Gift stage scope changed');
+                    $v2=$stage!==null?$stage['schema']==='GIFT_ACADEMIC_CHANGE_V2':$plan!==null;
                     if($source['state']==='C'){
                         if($stage===null||$action!=='recover_gift_course_change')throw new \DomainException('Recover original gift stage');
-                        $dest=GiftRightCourseChange::destination($web,$stage,$dni);
-                        $held();return ['stage'=>$stage,'destination'=>$dest];
+                        if(!$v2){
+                            $dest=GiftRightCourseChange::destination($web,$stage,$dni);
+                            $held();return ['stage'=>$stage,'destination'=>$dest];
+                        }
+                        $job=GiftRightAcademicRecovery::job($web,$stage);
+                        if($job!==null&&$job['phase']!=='PAY_PENDING'){
+                            $dest=GiftRightAcademicRecovery::completed($web,$stage,$dni,true);
+                            $held();return ['stage'=>$stage,'destination'=>$dest,'moodle_pending'=>$job['phase']==='MOODLE_PENDING'];
+                        }
                     }
-                    $view=GiftRightCourseChange::inspect($sif,$web,$source,$edition,$request,$actor);
+                    $view=GiftRightCourseChange::inspect($sif,$web,$source,$edition,$request,$actor,$plan);
                     $scope=$view['scope'];$held();
                     $out=['ok'=>true,'request_id'=>$request,'scope_hash'=>$scope['scope_hash'],'monetary_effect'=>false,'fiscal_effect'=>false];
                     if($stage!==$view['stage'])throw new \DomainException('Gift stage inconsistent');
@@ -432,11 +441,30 @@ final class PendingRefundRuntimeOwner
                         $held();$stage=GiftRightCourseChange::prepare($sif,$scope,$new,$approvalHash);
                         $commit($sif);$held();$begin($sif);
                         SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin]);
-                        $view=GiftRightCourseChange::inspect($sif,$web,$source,$edition,$request,$actor);
+                        $view=GiftRightCourseChange::inspect($sif,$web,$source,$edition,$request,$actor,$plan);
                         if($view['stage']===null||TransitionalCourseChangeEventBinding::digest($view['stage'])!==TransitionalCourseChangeEventBinding::digest($stage)||$view['scope']!==$scope)throw new \DomainException('Gift stage changed after PREPARE');
                     }
                     if($stage['approval_hash']!==$approvalHash||GiftRightTransfer::readApproval($sif,$config,$scope)!==$approval)
                         throw new \DomainException('Gift stage approval revoked');
+                    if($v2){
+                        // Commit the native reservation even if the table is InnoDB:
+                        // a subsequent MyISAM enrollment statement cannot roll it back.
+                        $held();GiftRightAcademicRecovery::ensureJob($web,$stage);
+                        $commit($web);$held();$begin($web);
+                        if(GiftRightCourseChange::source($web,$origin,$dni,true)!==$source)
+                            throw new \DomainException('Gift original source changed');
+                        $recheck=GiftRightCourseChange::inspect($sif,$web,$source,$edition,$request,$actor,$plan);
+                        if(TransitionalCourseChangeEventBinding::digest($recheck['scope'])!==TransitionalCourseChangeEventBinding::digest($scope))
+                            throw new \DomainException('Gift reserved scope changed');
+                        $held();$dest=GiftRightAcademicRecovery::publish($web,$stage,$source);
+                        if(GiftRightAcademicRecovery::completed($web,$stage,$dni,true)!==$dest)
+                            throw new \DomainException('Gift staged destination differs');
+                        $held();$commit($web);$held();$begin($web);
+                        if(GiftRightAcademicRecovery::completed($web,$stage,$dni,true)!==$dest)
+                            throw new \DomainException('Gift staged destination commit uncertain');
+                        $job=GiftRightAcademicRecovery::job($web,$stage);
+                        return ['stage'=>$stage,'destination'=>$dest,'moodle_pending'=>$job['phase']==='MOODLE_PENDING'];
+                    }
                     $held();$dest=GiftRightCourseChange::publish($web,$stage);
                     if(GiftRightCourseChange::destination($web,$stage,$dni)!==$dest)throw new \DomainException('Gift destination not verified');
                     $held();$commit($web);$held();$begin($web);
@@ -447,6 +475,10 @@ final class PendingRefundRuntimeOwner
         }finally{StudentWalletDirectTransfer::releaseRequest($sif,$lease);}
         if(!isset($result['stage']))return $result;
         $stage=$result['stage'];$dest=$result['destination'];
+        if(($result['moodle_pending']??false)===true)return ['ok'=>true,'status'=>'MOODLE_PENDING','request_id'=>$request,
+            'scope_hash'=>$stage['scope_hash'],'stage_hash'=>TransitionalCourseChangeEventBinding::digest($stage),
+            'source_user_hash'=>$stage['academic']['user_hash'],'academic_plan_hash'=>TransitionalCourseChangeEventBinding::digest($stage['academic']['plan']),
+            'source_snapshot_hash'=>$stage['source_hash'],'destination'=>$dest,'monetary_effect'=>false,'fiscal_effect'=>false];
         $pair=['selected'=>['id'=>$origin,'dni'=>$dni],'counterpart'=>$dest,'request_id'=>$request];
         $events=RefundRegistrationSql::rows($sif,'SELECT RESULT FROM sif_audit_event WHERE RESOURCE_TYPE=? AND REQUEST_ID=? LIMIT 3',
             [\Prisma\Sif\Repository\GiftRightTransferJournal::RESOURCE,$request]);

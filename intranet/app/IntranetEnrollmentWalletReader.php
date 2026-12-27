@@ -221,7 +221,18 @@ final class IntranetEnrollmentWalletReader
             default=>throw new RuntimeException('Traspàs de dret invàlid.',422)},
             'selected'=>['id'=>$id,'dni'=>$dni],'edition'=>[$input['year'],$input['month'],$input['course']],'request_id'=>$input['request_id']];
         if($action==='gift_course_confirm')$cmd['review_token']=$input['review_token'];
-        $r=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),$cmd);
+        require_once __DIR__.'/IntranetGiftCourseChangeMoodle.php';
+        if($action!=='gift_course_recover')$cmd['academic_plan']=IntranetGiftCourseChangeMoodle::plan($id,$dni);
+        $grants=array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE'])));
+        $r=PendingRefundInbox::dispatch($actor,$grants,$cmd);
+        if(($r['ok']??null)===true&&($r['status']??null)==='MOODLE_PENDING'){
+            if(!in_array($action,['gift_course_confirm','gift_course_recover'],true))
+                throw new RuntimeException('Resposta Moodle no autoritzada.',409);
+            IntranetGiftCourseChangeMoodle::finish($id,$dni,$actor,$input['request_id'],$r);
+            unset($cmd['academic_plan'],$cmd['review_token']);
+            $cmd['action']='recover_gift_course_change';
+            $r=PendingRefundInbox::dispatch($actor,$grants,$cmd);
+        }
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
         if(($r['ok']??null)!==true||($r['request_id']??null)!==$input['request_id']
             ||($r['monetary_effect']??null)!==false||($r['fiscal_effect']??null)!==false
