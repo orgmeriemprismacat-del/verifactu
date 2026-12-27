@@ -110,4 +110,24 @@ reject(fn()=>Projection::plan('TRANSFER',$badEffects,$familyBase));
 reject(fn()=>Projection::plan('REFUND',[['movement_uuid'=>u(31),'origin'=>42,'destination'=>null,'cents'=>1000],
     ['movement_uuid'=>u(32),'origin'=>44,'destination'=>null,'cents'=>1200]],array_intersect_key($familyBase,[42=>true,44=>true]),str_repeat('a',64)));
 
+$parent=['request_id'=>$request,'destination'=>43,'actor_id'=>$actor,'children'=>[]];
+foreach([42,44] as $origin)$parent['children'][$origin]=[
+    'schema'=>\Prisma\Sif\Service\StudentWalletFiscalHandoff::APPROVAL,
+    'request_id'=>Batch::childRequest($request,$origin),'origin'=>$origin,'destination'=>43,'actor_id'=>$actor,
+    'destinations'=>[u($origin+100)=>u($origin+200)],
+    'fiscal_documents'=>['corrections'=>[u($origin+300)=>['rectification_invoice_uuid'=>u($origin+400),'classification_event_uuid'=>u($origin+500)]]]];
+$targetBase=['shared_family'=>['owner'=>'PACK','members'=>[43=>'2027:03:TEST',45=>'2027:04:TEST']]];
+foreach($parent['children'] as $child)ck(Batch::fiscalDestinationSet($parent,$child,$targetBase)===[u(242),u(244)]);
+$child=$parent['children'][42];
+ck(Batch::fiscalDestinationSet($parent,$child,[])===[u(242)]);
+$bad=$parent;$bad['children'][44]['destinations']=[u(144)=>u(242)];
+reject(fn()=>Batch::fiscalDestinationSet($bad,$child,$targetBase));
+$bad=$parent;$bad['children'][44]['fiscal_documents']=$child['fiscal_documents'];
+reject(fn()=>Batch::fiscalDestinationSet($bad,$child,$targetBase));
+foreach(['actor_id'=>'other','destination'=>99,'request_id'=>u(99)] as $key=>$v){
+    $bad=$parent;$bad['children'][44][$key]=$v;
+    reject(fn()=>Batch::fiscalDestinationSet($bad,$child,$targetBase));
+}
+$bad=$parent;$bad['children'][44]['schema']='FAC044_FREE_SCOPED_APPROVAL_V1';
+ck(Batch::fiscalDestinationSet($bad,$child,$targetBase)===[u(242)]);
 echo "Multi-origin transfer: $n assertions PASS (command, native scope, aggregate caps and shared projection; no physical money writes)\n";

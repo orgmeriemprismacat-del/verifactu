@@ -193,6 +193,38 @@ final class StudentWalletMultiOriginTransfer
             'children'=>$drafts,'amount_cents'=>$total,'executable'=>false];
     }
 
+    /** Only the signed parent can establish the complete set of dedicated
+     * replacement F1s of a PACK/GRUP destination. Each child retains exclusive
+     * ownership of its documents. Mixed V1/V2 keeps the original checks. */
+    public static function fiscalDestinationSet(array $parent,array $child,array $baseline):array
+    {
+        $target=$parent['destination'];
+        $id=$child['origin'];
+        self::need(($parent['children'][$id]??null)===$child&&$child['destination']===$target
+            &&count($parent['children'])>=2&&count($parent['children'])<=10);
+        $own=array_values(array_unique($child['destinations']));
+        if(!in_array($baseline['shared_family']['owner']??null,['PACK','GRUP'],true))return $own;
+        $docs=[];$claims=[];
+        foreach($parent['children'] as $origin=>$a){
+            if($a['schema']!==StudentWalletFiscalHandoff::APPROVAL)return $own;
+            self::need($a['origin']===$origin&&$a['destination']===$target
+                &&$a['request_id']===self::childRequest($parent['request_id'],$origin)
+                &&$a['actor_id']===$parent['actor_id']&&$a['destinations']!==[]);
+            foreach(array_unique($a['destinations']) as $doc){
+                self::need(CourseReceiptOwnershipJournal::uuid($doc)&&!isset($docs[$doc]));
+                $docs[$doc]=true;
+            }
+            foreach($a['fiscal_documents']['corrections'] as $o=>$c){
+                foreach([$o,$c['rectification_invoice_uuid'],$c['classification_event_uuid']] as $claim){
+                    self::need(CourseReceiptOwnershipJournal::uuid($claim)&&!isset($claims[$claim]));
+                    $claims[$claim]=true;
+                }
+            }
+        }
+        self::need(count($docs)<=64&&array_intersect_key($docs,$claims)===[]);
+        ksort($docs,SORT_STRING);return array_keys($docs);
+    }
+
     public static function inspect(PDO $sif,PDO $web,array $a,array $baseline,array $cfg):array
     {
         $fresh=[];$target=$a['destination'];
@@ -200,7 +232,7 @@ final class StudentWalletMultiOriginTransfer
             StudentWalletFiscalProducer::assertNoPreparation($sif,$child['request_id']);
             $pair=self::pair($baseline,$id,$target);
             $e=StudentWalletFamilyEvidence::transferEvidence($web,$cfg['providers'],$pair,$child['schema']===StudentWalletFiscalHandoff::APPROVAL);
-            $fresh[$id]=StudentWalletDirectTransfer::freshPlan($sif,$web,$child,$pair,$e);
+            $fresh[$id]=StudentWalletDirectTransfer::freshPlan($sif,$web,$child,$pair,$e,$a);
         }
         return ['fresh'=>$fresh,'preview'=>self::aggregate($fresh,$baseline,$target),
             'review_token'=>self::sha(['approval'=>self::sha($a),'fresh'=>$fresh,'baseline'=>$baseline])];
@@ -269,7 +301,7 @@ final class StudentWalletMultiOriginTransfer
         $refs=[];$effects=[];$moves=[];
         foreach($a['children'] as $id=>$child){
             $f=$inspection['fresh'][$id];
-            $m=StudentWalletDirectTransfer::commitChild($db,$child,$f,$audit,$request);
+            $m=StudentWalletDirectTransfer::commitChild($db,$child,$f,$audit,$request,$a);
             $v=StudentWalletDirectTransfer::batchChild($db,$child['request_id'],$request,$actor,$id,$target);
             sort($m,SORT_STRING);self::need($m===$v['projection']['movements']);
             $refs[$id]=['request'=>$child['request_id'],'approval_sha256'=>$v['approval_sha256'],'projection_sha256'=>$v['projection']['sha256']];
