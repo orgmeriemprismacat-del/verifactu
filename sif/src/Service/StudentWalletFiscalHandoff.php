@@ -49,9 +49,27 @@ final class StudentWalletFiscalHandoff
     /** Exact cancellation of the reallocated fiscal cents, retaining the
      * source's remaining net on the original. Multiple roots and replacement
      * documents are allowed only with an explicit cents mapping. */
+    public static function assertOwnerPartition(array $a,array $scope):void
+    {
+        if (!isset($scope['fiscal_owners_by_lot'])) return;
+        $owners=$scope['fiscal_owners_by_lot'];
+        self::need(is_array($owners)&&array_diff_key($a['parts'],$owners)===[]&&array_diff_key($owners,$a['parts'])===[]);
+        $origins=[];$targets=[];
+        foreach ($owners as $lot=>$owner) {
+            $original=$scope['attributions'][$lot]['current_invoice_uuid']??null;
+            $target=$a['destinations'][$lot]??null;
+            self::need(CourseReceiptOwnershipJournal::sha($owner)&&self::uuid($original)
+                &&is_string($target)&&$target!==''
+                &&(!isset($origins[$original])||$origins[$original]===$owner)
+                &&(!isset($targets[$target])||$targets[$target]===$owner));
+            $origins[$original]=$owner;$targets[$target]=$owner;
+        }
+    }
+
     public static function partition(array $a,array $scope):array
     {
         self::need(is_array($a['fiscal_documents']??null)&&is_array($a['parts']??null));
+        self::assertOwnerPartition($a,$scope);
         $d=self::envelope($a['fiscal_documents']);
         $origins=[];$targets=[];$pairs=[];$all=[];
         self::need(($a['parts']??null)===($scope['parts']??null));
@@ -114,7 +132,8 @@ final class StudentWalletFiscalHandoff
             self::need(is_array($b));
             if (!isset($b['shared_family'])) continue;
             $family=RefundRegistrationSharedFamily::normalize($b['shared_family'],$id);
-            self::need(in_array($family['owner'],['PACK','GRUP'],true)
+            self::need((in_array($family['owner'],['PACK','GRUP'],true)
+                    ||($family['owner']==='USOC'&&$id===$a['destination']&&($a['schema']??null)===self::APPROVAL))
                 &&!isset($family['members'][$id===$a['origin']?$a['destination']:$a['origin']]));
         }
     }
@@ -126,6 +145,8 @@ final class StudentWalletFiscalHandoff
     {
         self::dedicated($db,$doc,$member);
         if (!isset($baseline['shared_family'])) return;
+        $case=($baseline['shared_family']['owner']??null)==='USOC'
+            ?RefundRegistrationSharedFamily::assertStudentInvoice($db,$member,$baseline['idpag'],$doc):null;
         $lines=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 2 FOR UPDATE',[$doc]);
         $rel=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,RELATION_TYPE FROM fact_rels WHERE UUID_FACTURA=? ORDER BY ID LIMIT 2 FOR UPDATE',[$doc]);
         self::need(count($lines)===1&&$lines[0]['SOURCE_TYPE']==='INSCRIPCIO'
@@ -134,7 +155,8 @@ final class StudentWalletFiscalHandoff
             &&(string)$rel[0]['SOURCE_ID']===(string)$member&&$rel[0]['RELATION_TYPE']==='ORIGIN'
             &&(string)$rel[0]['IDPAG']===(string)$baseline['idpag']);
         $header=self::rows($db,'SELECT TOTAL FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$doc]);
-        self::need(count($header)===1&&DecimalAmount::cents($header[0]['TOTAL'])===DecimalAmount::cents($lines[0]['TOTAL']));
+        self::need(count($header)===1&&DecimalAmount::cents($header[0]['TOTAL'])===DecimalAmount::cents($lines[0]['TOTAL'])
+            &&($case===null||DecimalAmount::cents($header[0]['TOTAL'])===DecimalAmount::cents($case['STUDENT_AMOUNT'])));
     }
 
     /** A destination member without an F1 may be billed independently only
@@ -143,6 +165,20 @@ final class StudentWalletFiscalHandoff
      * left to the specialist: it may already invoice the selected member. */
     public static function assertDestinationSet(PDO $db,int $member,array $baseline,array $expected):void
     {
+        if (($baseline['shared_family']['owner']??null)==='USOC') {
+            self::need(count($expected)===1);
+            self::memberDocument($db,$expected[0],$member,$baseline);
+            // Reject other F1s directed at the student, but do not mistake
+            // the independently owned native entity invoice for student cash.
+            $found=self::rows($db,"SELECT f.UUID_FACTURA FROM factura f WHERE f.TIPUS_FACTURA='F1'
+                AND (EXISTS (SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA
+                    AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?)
+                OR EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
+                    AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=? AND (r.RELATION_TYPE='ORIGIN' OR r.RELATION_TYPE IS NULL)))
+                LIMIT 2 FOR UPDATE",[(string)$member,(string)$member]);
+            self::need(array_column($found,'UUID_FACTURA')===$expected);
+            return;
+        }
         TransitionalCourseChangeMultiFiscalHandoff::assertSourceSet($db,$member,$expected);
         if (!isset($baseline['shared_family'])) return;
         $family=RefundRegistrationSharedFamily::normalize($baseline['shared_family'],$member);
@@ -224,7 +260,8 @@ final class StudentWalletFiscalHandoff
                 &&self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE',[$t])===[]);
             InvoicePaymentReservationGuard::assertAvailable($db,$t);
         }
-        return $p+['audits'=>$audits,'documents_sha256'=>self::sha([$docs,$links])];
+        return $p+['audits'=>$audits,'documents_sha256'=>self::sha([$docs,$links])]+
+            (isset($scope['fiscal_owners_by_lot'])?['owner_partition_sha256'=>self::sha($scope['fiscal_owners_by_lot'])]:[]);
     }
 
     private static function claims(array $facts):array

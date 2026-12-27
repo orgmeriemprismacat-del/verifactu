@@ -173,8 +173,7 @@ final class GiftRightTransfer
             &&Identity::uuid($movement['UUID_MOVEMENT'])
             &&DecimalAmount::cents($movement['IMPORT'])>0
             &&DecimalAmount::cents($movement['IMPORT'])===RedsysGiftPrincipalAccount::redeemableCents($sif,$e));
-        self::one($sif,"SELECT UUID_PAYMENT FROM payment_transaction WHERE UUID_PAYMENT=? AND TIPUS_MOVIMENT='CHARGE'
-            AND ESTAT='CONFIRMED' FOR UPDATE",[$p['UUID_PAYMENT']]);
+        self::assertPurchaseFiscal($sif,$p,$e,$giftId);
         foreach($rows as $id=>$r){
             CourseCancellationSpecialistLease::assertIdlePay($sif,['idpag'=>(int)$r['IDPAG'],'gift_id'=>$giftId]);
             self::need(Sql::rows($sif,'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? LIMIT 1 FOR UPDATE',[$r['IDPAG']])===[]);
@@ -186,6 +185,59 @@ final class GiftRightTransfer
                 :$ops===[]&&$moves===[]);
         }
         return compact('gift','giftId','used','hash','e','p','d','original','identityHash','movement','code','resolver');
+    }
+
+    /** Native purchase stays fiscally with its buyer; the beneficiary's
+     * right can move without ever owning or reallocating its payment. */
+    public static function assertPurchaseFiscal(PDO $db,array $p,array $e,int $gift):void
+    {
+        self::need($db->inTransaction()&&Identity::uuid($p['UUID_FACTURA']??null)&&Identity::uuid($p['UUID_PAYMENT']??null));
+        $invoice=$p['UUID_FACTURA'];$face=DecimalAmount::cents($e['FACE_VALUE']);
+        $doc=TransitionalCourseChangeFiscalHandoff::document($db,$invoice);
+        $rel=self::one($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG FROM fact_rels WHERE UUID_FACTURA=? LIMIT 2 FOR UPDATE',[$invoice]);
+        $line=self::one($db,'SELECT SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=? LIMIT 2 FOR UPDATE',[$invoice]);
+        self::assertPurchaseDocuments($doc,$rel,$line,$p,$e,$gift);
+        $receipts=Sql::rows($db,"SELECT p.UUID_PAYMENT,p.TIPUS_MOVIMENT,p.ESTAT,p.IMPORT,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,
+            (SELECT COUNT(*) FROM payment_allocation b WHERE b.UUID_PAYMENT=p.UUID_PAYMENT) AS ALLOCATION_COUNT
+            FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
+            WHERE a.UUID_FACTURA=? ORDER BY a.ID LIMIT 501 FOR UPDATE",[$invoice]);
+        self::assertPurchaseReceipts($doc,$p,$face,$receipts,RedsysGiftPrincipalAccount::redeemableCents($db,$e));
+    }
+
+    /** Testable native source identity, never an authorization by itself. */
+    public static function assertPurchaseDocuments(array $doc,array $rel,array $line,array $p,array $e,int $gift):void
+    {
+        $face=DecimalAmount::cents($e['FACE_VALUE']);
+        self::need($doc['TIPUS_FACTURA']==='F1'&&in_array($doc['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)
+            &&trim((string)$doc['BILLING_NIF_CIF'])!==''&&$face>0&&DecimalAmount::cents($doc['TOTAL'])===$face
+            &&DecimalAmount::cents($p['NET_AMOUNT'])===$face&&$p['CURRENCY']==='EUR'&&$e['CURRENCY']==='EUR'
+            &&$rel['SOURCE_TYPE']==='REGAL'&&(string)$rel['SOURCE_ID']===(string)$gift
+            &&$rel['RELATION_TYPE']==='ORIGIN'&&$rel['IDPAG']===null
+            &&$line['SOURCE_TYPE']==='REGAL'&&(string)$line['SOURCE_ID']===(string)$gift
+            &&DecimalAmount::cents($line['TOTAL'])===$face);
+    }
+
+    public static function assertPurchaseReceipts(array $doc,array $p,int $face,array $receipts,int $redeemable):void
+    {
+        self::need(count($receipts)>0&&count($receipts)<=500);
+        $gross=0;$refund=0;$origin=false;$seen=[];
+        foreach($receipts as $r){
+            $id=$r['UUID_PAYMENT'];$n=DecimalAmount::cents($r['IMPORT']);
+            self::need(Identity::uuid($id)&&!isset($seen[$id])&&$r['ESTAT']==='CONFIRMED'
+                &&(int)$r['ALLOCATION_COUNT']===1&&DecimalAmount::cents($r['IMPORT_ASSIGNAT'])===$n);
+            $seen[$id]=true;
+            if($r['TIPUS_MOVIMENT']==='CHARGE'){
+                self::need($n>0&&in_array($r['TIPUS_ASSIGNACIO'],['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true));
+                $origin=$origin||$id===$p['UUID_PAYMENT'];$gross+=$n;
+            }else{
+                // Only the native principal-account journal may recognize
+                // a rectification/refund. No generic buyer refund is inferred.
+                self::need($id!==$p['UUID_PAYMENT']&&$r['TIPUS_MOVIMENT']==='REFUND'&&$n>0
+                    &&$r['TIPUS_ASSIGNACIO']==='INVOICE_REFUND'&&$doc['ESTAT_FACTURA']==='RECTIFIED');
+                $refund+=$n;
+            }
+        }
+        self::need($origin&&$gross===$face&&$redeemable>0&&$face-$redeemable===$refund);
     }
 
     /** Historical staging is not inferred solely from common DNI/code.

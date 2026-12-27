@@ -221,3 +221,35 @@ try{
     rejects(fn()=>\Prisma\Sif\Service\RefundRegistrationMonetaryLineage::partitionHistoricalCashReceipt($cash,[$other],[106],[uuid(26)]));
 }finally{$db->rollBack();}
 echo "Already allocated mixed CHARGE: context partition leaves other purchase's fiscal capacity untouched: OK\n";
+
+use Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository as Durable;
+$db->exec('UPDATE enrollment_fund_movement_provenance SET SOURCE_FISCAL_LINE_ID=NULL WHERE ID=10');
+$local=\Prisma\Sif\Service\ManualHistoricalConsumptionGraph::observe($db,
+    $db->query('SELECT * FROM enrollment_fund_movement_fiscal_attribution WHERE ID_INSC_DESTI IN (104,106) OR ID_INSC_ORIGEN IN (104,106) ORDER BY UUID_MOVEMENT,ID_FACTURA_LINIA')->fetchAll(PDO::FETCH_ASSOC),[104,106],false);
+$scopes=Durable::consumptionCandidates($local['graph'],uuid(13),[104,106]);
+assertSameValue(count($scopes),1);
+assertSameValue($scopes[0]['logical_lot'],$split1);
+assertSameValue(Durable::consumptionCandidates($inferred['graph'],uuid(13),[105]),[]);
+assertSameValue(Durable::consumptionCandidates($local['graph'],uuid(11),[104,106]),[]);
+$db->beginTransaction();rejects(fn()=>Durable::lockEnrollment($db,104));$db->rollBack();
+$db->exec('CREATE TABLE historical_fund_consumption_scope(PROVENANCE_ID INTEGER PRIMARY KEY,UUID_SOURCE_MOVEMENT TEXT,ID_FACTURA_LINIA INTEGER,COMMAND_ID TEXT,EVIDENCE_SHA256 TEXT)');
+$put('information_schema.TABLES',['TABLE_SCHEMA'=>'fixture','TABLE_NAME'=>'historical_fund_consumption_scope']);
+$db->exec('DROP VIEW enrollment_fund_provenance_logical_lot');
+$db->exec("CREATE VIEW enrollment_fund_provenance_logical_lot AS SELECT p.ID,p.ORDRE,p.UUID_MOVEMENT,
+    COALESCE(s.UUID_LOT,p.UUID_SOURCE_MOVEMENT) AS UUID_SOURCE_MOVEMENT,p.RELATION_TYPE,p.IMPORT,
+    COALESCE(p.SOURCE_FISCAL_LINE_ID,h.ID_FACTURA_LINIA) AS SOURCE_FISCAL_LINE_ID,
+    p.UUID_SOURCE_MOVEMENT AS ORIGINAL_UUID_SOURCE_MOVEMENT FROM enrollment_fund_movement_provenance p
+    LEFT JOIN historical_fund_consumption_scope h ON h.PROVENANCE_ID=p.ID AND h.UUID_SOURCE_MOVEMENT=p.UUID_SOURCE_MOVEMENT
+    LEFT JOIN historical_fund_fiscal_slice s ON s.UUID_MOVEMENT=p.UUID_SOURCE_MOVEMENT AND s.ID_FACTURA_LINIA=COALESCE(p.SOURCE_FISCAL_LINE_ID,h.ID_FACTURA_LINIA)");
+$db->beginTransaction();
+rejects(fn()=>Durable::appendConsumptionScopes($db,uuid(100),[array_replace($scopes[0],['cents'=>1499])]));
+Durable::appendConsumptionScopes($db,uuid(100),$scopes);
+assertSameValue(Durable::committedConsumptionScopes($db,uuid(100),$scopes),true);
+assertSameValue(Durable::pendingConsumptionScopes($db,$local['graph'],uuid(13),[104,106]),[]);
+assertSameValue($db->query('SELECT SOURCE_FISCAL_LINE_ID FROM enrollment_fund_movement_provenance WHERE ID=10')->fetchColumn(),null);
+Durable::lockEnrollment($db,104);
+assertSameValue($db->query('SELECT IMPORT FROM enrollment_fund_provenance_logical_lot WHERE ID=10')->fetchColumn(),'15.00');
+rejects(fn()=>Durable::appendConsumptionScopes($db,uuid(101),$scopes));
+$db->rollBack();
+assertSameValue(Durable::committedConsumptionScopes($db,uuid(100),$scopes),false);
+echo "Durable historical consumption: exact scope, replay, immutable original, rollback: OK\n";

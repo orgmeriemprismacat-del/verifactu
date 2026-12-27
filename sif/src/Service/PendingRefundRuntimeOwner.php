@@ -533,7 +533,7 @@ final class PendingRefundRuntimeOwner
                 $config=self::withdrawalOwnerConfiguration();
                 $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families);
                 if (!$this->acquire($sif,$web,$baseline,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
-                $evidence=StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline);
+                $evidence=StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline,true);
                 if ($action==='draft_wallet_transfer') {
                     $draft=StudentWalletDirectTransfer::draft($sif,$web,$request,$actor,$origin,$target,$token,$baseline,
                         $evidence);
@@ -543,6 +543,8 @@ final class PendingRefundRuntimeOwner
                 }
                 $approval=StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target);
                 $signedApproval=$approval;
+                if (!in_array($approval['schema'],[StudentWalletFiscalHandoff::APPROVAL,StudentWalletFiscalProducer::APPROVAL],true))
+                    $evidence=StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline);
                 if ($approval['schema']!==StudentWalletFiscalProducer::APPROVAL) StudentWalletFiscalProducer::assertNoPreparation($sif,$request);
                 if ($approval['schema']===StudentWalletFiscalProducer::APPROVAL) {
                     $scope=StudentWalletDirectTransfer::fiscalScope($sif,$web,$approval,$baseline,$evidence);

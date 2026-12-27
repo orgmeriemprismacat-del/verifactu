@@ -5414,3 +5414,7 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-27 · DEC-UC004-LINIA-ESBORRANY-AUTORITZACIO-2026-12-27-01
 
 **ACORDADA per Meriem:** correccions de cerca, fitxa fiscal i línia UC004 amb dades calculades abans de la previsualització, detalls editables i una sola línia curs/participants sense convocatòria. [Decisió i evidència](./DEC-UC004-LINIA-ESBORRANY-AUTORITZACIO-2026-12-27-01.md). Diagnòstic PAY explícit per rols UC004 no configurats o dependència d’autorització absent, mantenint ACL, fingerprint, capacitats individuals i flags. Node 24 comprovacions i PHP WASM focals/regressions PASS; hosting/configuració efectiva i retest DEV NV, NO GO.
+
+## 2026-12-27 · DEC-INTRA-FAC044-MULTIRECEPTOR-USOC-REGAL-CONSUMS-2026-12-27-01
+
+**ACORDADA per Meriem:** completar reassignacions fiscals multireceptor, USOC, REGAL i consums històrics sense flags. [Decisió](./DEC-INTRA-FAC044-MULTIRECEPTOR-USOC-REGAL-CONSUMS-2026-12-27-01.md). Partició per titular i lot en l'aprovació V2/V3, quota estudiant USOC nativa existent, verificació fiscal del dret REGAL i atribució additiva immutable de consums històrics exactes. Migració DEV no aplicada; proves locals PASS, MySQL8/HTTP/hosting NV, NO GO i pendents explícits.

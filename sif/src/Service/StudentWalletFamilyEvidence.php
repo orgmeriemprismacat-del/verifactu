@@ -332,17 +332,20 @@ final class StudentWalletFamilyEvidence
 
     /** Member-specific commercial evidence, including authenticated consent
      * for the whole candidate lot and same owner at the intended destination. */
-    public static function transferEvidence(PDO $web,array $providers,array $baseline):\Closure
+    public static function transferEvidence(PDO $web,array $providers,array $baseline,bool $fiscalPartition=false):\Closure
     {
         $individual=CourseTermsFundEvidence::commercialEvidence($web,$providers);
         $consent=$providers['destination_consent_service']->provider();
-        return static function(PDO $sif,int $id,array $roots,?int $destination=null)use($web,$providers,$baseline,$individual,$consent):array {
+        return static function(PDO $sif,int $id,array $roots,?int $destination=null)use($web,$providers,$baseline,$individual,$consent,$fiscalPartition):array {
             if (!isset($baseline[$id])||($destination!==null&&!isset($baseline[$destination])))
                 throw new \DomainException('REVIEW: unexpected family endpoint');
             $incoming=false;
             foreach ($roots as $root) if (isset($root['incoming_transfer_uuid'])) {$incoming=true;break;}
             if (!$incoming&&!isset($baseline[$id]['shared_family'])&&($destination===null||!isset($baseline[$destination]['shared_family'])))
-                return $individual($sif,$id,$roots,$destination);
+                {
+                $ordinary=$individual($sif,$id,$roots,$destination);
+                if (!$fiscalPartition||$destination===null||!in_array(false,$ordinary['verified_lots'],true)) return $ordinary;
+            }
             CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
             $sessions=PendingRefundRegistration::devSessionIdentity($sif,$web);
             $source=self::lockedMember($web,$id,$baseline[$id]);
@@ -351,7 +354,7 @@ final class StudentWalletFamilyEvidence
             if ($target!==null&&($baseline[$destination]['shared_family']['owner']??null)==='USOC') self::assertUsocObligation($sif,$target);
             $protection=($providers['protection'])($sif,$web,$source);
             $protected=TransitionalEnrollmentCommercialEvidence::protectedAmount($source,is_array($protection)?$protection:[]);
-            $verified=[];$owners=[];
+            $verified=[];$owners=[];$byLot=[];
             foreach ($roots as $lot=>$root) {
                 $proof=self::transferReceipt($sif,$web,$baseline[$id],$lot,$root,$source,$providers);
                 $owner=TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$proof);
@@ -361,13 +364,18 @@ final class StudentWalletFamilyEvidence
                     $owner=TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,$target,$proof+$grant);
                 }
                 $verified[$lot]=$owner!==null;
-                if ($owner!==null) $owners[$owner]=true;
+                if ($owner!==null) {$owners[$owner]=true;$byLot[$lot]=$owner;}
             }
-            if ($destination!==null&&count($owners)>1) $verified=array_fill_keys(array_keys($roots),false);
+            $partition=[];
+            if ($destination!==null&&count($owners)>1) {
+                if ($fiscalPartition&&count($byLot)===count($roots)) {
+                    ksort($byLot,SORT_STRING);$partition=['fiscal_owners_by_lot'=>$byLot];
+                } else $verified=array_fill_keys(array_keys($roots),false);
+            }
             CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
             PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$sessions);
             return ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,'verified_lots'=>$verified,
-                'verified_destination_enrollment_id'=>$destination];
+                'verified_destination_enrollment_id'=>$destination]+$partition;
         };
     }
 
