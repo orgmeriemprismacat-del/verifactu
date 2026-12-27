@@ -82,9 +82,13 @@ final class RedsysCourseSifBalanceGuard
 
         // A movement may be manually recorded, but only confirmed,
         // enrollment-attributed SIF movements enter the paid balance.
+        $courseChange = TransitionalCourseChangeCollectionEvidence::forCollection($db, $idInsc, $idpag);
+        if ($courseChange !== null && $uc130Context !== null) {
+            throw SifException::conflict('UC071 course transfer is not UC130 payment coverage.');
+        }
         $movements = $this->rowsRequired($this->executeRequired(
             $db,
-            "SELECT m.MOVEMENT_TYPE, m.IMPORT, m.UUID_PAYMENT,
+            "SELECT m.UUID_MOVEMENT, m.ID_INSC_DESTI, m.MOVEMENT_TYPE, m.IMPORT, m.UUID_PAYMENT,
                     p.TIPUS_MOVIMENT, p.ESTAT, p.IDPAG
              FROM enrollment_fund_movement m
              LEFT JOIN payment_transaction p ON p.UUID_PAYMENT = m.UUID_PAYMENT
@@ -92,8 +96,9 @@ final class RedsysCourseSifBalanceGuard
              FOR UPDATE",
             [$idInsc, $idInsc]
         ));
-        $sifPaidCents = 0;
-        foreach ($movements as $movement) {
+        $partition = TransitionalCourseChangeCollectionEvidence::partitionMovements($movements, $courseChange);
+        $sifPaidCents = $partition['transferred_cents'];
+        foreach ($partition['direct'] as $movement) {
             if (!in_array((string) $movement['MOVEMENT_TYPE'], [
                 'EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION',
             ], true)) {
@@ -107,6 +112,11 @@ final class RedsysCourseSifBalanceGuard
                 ], true)
             ) {
                 throw SifException::conflict('Enrollment fund movement is not a confirmed SIF receipt.');
+            }
+            if ($courseChange !== null && ((string) $movement['IDPAG'] !== (string) $idpag
+                || $movement['MOVEMENT_TYPE'] !== 'EXTERNAL_ALLOCATION'
+                || $movement['TIPUS_MOVIMENT'] !== 'CHARGE')) {
+                throw SifException::conflict('UC071 destination receipt has a different identity or type.');
             }
             $sifPaidCents += $this->cents($movement['IMPORT']);
         }
@@ -176,7 +186,7 @@ final class RedsysCourseSifBalanceGuard
             $opening = $legacyPaidCents - $sifPaidCents;
         }
 
-        if ($opening > 0 && !$this->permitUnmigratedLegacyOpening) {
+        if ($opening > 0 && ($courseChange !== null || !$this->permitUnmigratedLegacyOpening)) {
             throw SifException::conflict(
                 'Pre-SIF course payments have not been reconciled into the SIF ledger.'
             );

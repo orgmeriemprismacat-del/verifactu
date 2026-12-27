@@ -101,4 +101,6 @@ foreach (['event'=>'invalid','uuid_operation'=>$a['event'],'approved'=>false,'or
         $sif,$web,11,12,array_replace($a,[$key=>$value]),$noPayProof);
     $check($invalid($sif,$web,$from,$to)===null);
 }
+Gate::assertChannelProof($scope,$proof,'independent-approval-1');$check(true);
+$reject(fn()=>Gate::assertChannelProof($scope,$proof,'different-stage-lease'));
 echo "PASS $n course-change PAY gate assertions\n";

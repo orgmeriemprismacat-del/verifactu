@@ -1,0 +1,295 @@
+<?php
+declare(strict_types=1);
+
+use Prisma\Sif\Service\TransitionalCourseChangeOriginalApproval as Approval;
+use Prisma\Sif\Service\TransitionalCourseChangeEvidenceContext as Context;
+use Prisma\Sif\Service\TransitionalCourseChangeFiscalResolution as Fiscal;
+use Prisma\Sif\Service\RefundRegistrationEvidenceSource;
+use Prisma\Sif\Service\TransitionalCourseChangePreparationPacket as Preparation;
+use Prisma\Sif\Service\TransitionalCourseChangeUnpaidFiscalPacket as UnpaidFiscal;
+use Prisma\Sif\Service\TransitionalCourseChangePaidRenewal as PaidRenewal;
+use Prisma\Sif\Service\TransitionalCourseChangeEventBinding as Binding;
+use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\CourseChangeRepository;
+use Prisma\Sif\Service\TransitionalCourseChangeUnpaidFiscalEvent as UnpaidEvent;
+
+// Private CLI only. Two independent public keys; no signing or DB writes.
+if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development') {http_response_code(404);exit(1);}
+require_once dirname(__DIR__).'/src/autoload.php';
+/** Capture with disposable connections; never keep DB locks while the
+ * configured independent authorities sign. */
+function uc071Capture(array $config,int $id,string $key,string $actor,bool $preparation=false,
+    bool $unpaidFiscal=false,?array $unpaidApproval=null,?array $historical=null,?array $paidHistorical=null):array
+{
+    return Context::capture(ConnectionFactory::make($config),ConnectionFactory::makeLegacy($config),$id,$key,$actor,$preparation,$unpaidFiscal,$unpaidApproval,$historical,$paidHistorical);
+}
+
+function uc071Producer(string $file='course-change-evidence-producer.php'):Closure
+{
+    if (!in_array($file,['course-change-evidence-producer.php','course-change-preparation-producer.php',
+        'course-change-preparation-publisher.php','course-change-unpaid-fiscal-producer.php'],true)) throw new DomainException('Invalid provider');
+    $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__).'/private/config');
+    $path=$directory.'/'.$file;
+    if (!is_file($path)||is_link($path)||(fileperms($path)&0022)!==0||is_writable($directory)||is_writable($path))
+        throw new RuntimeException('Independent producer not provisioned');
+    $produce=(static fn(string $p)=>require $p)($path);
+    if (!$produce instanceof Closure) throw new DomainException('Invalid independent producer');
+    return $produce;
+}
+
+/** All invocation modes share the same exact capture, signer verification
+ * and immutable publisher. A source change while the services are signing
+ * must not publish the stale candidate. The executor still repeats all
+ * checks under its own transactions. */
+function uc071Generate(array $config,Closure $produce,int $id,string $key,string $actor):array
+{
+    $packet=uc071Capture($config,$id,$key,$actor);
+    if ($packet['preparation_phase']!=='PAID_DESTINATION_STAGED'||($packet['origin']['payment_cents']??0)<=0)
+        throw new DomainException('Evidence not ready');
+    $wait=Fiscal::pendingCaptureStatus($packet);
+    if ($wait!==null) return ['status'=>$wait];
+    if ($packet['status']!=='INDEPENDENT_APPROVAL_REQUIRED') throw new DomainException('Evidence not ready');
+    $record=$produce($packet);
+    if (!is_array($record)||count($record)!==3||!is_string($record['json']??null)
+        ||!is_string($record['commercial']??null)||!is_string($record['ownership']??null))
+        throw new DomainException('Invalid signed result');
+    $one=getenv('SIF_DEV_COURSE_CHANGE_COMMERCIAL_PUBLIC_KEY');
+    $two=getenv('SIF_DEV_COURSE_CHANGE_OWNERSHIP_PUBLIC_KEY');
+    if (!is_string($one)||!is_string($two)) throw new DomainException('Missing independent keys');
+    $a=Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
+    Context::assertSignedCandidate($packet,$a);
+    $fresh=uc071Capture($config,$id,$key,$actor);
+    Context::assertSignedCandidate($fresh,$a);
+    if (Prisma\Sif\Service\TransitionalCourseChangeEventBinding::digest($fresh)!==
+        Prisma\Sif\Service\TransitionalCourseChangeEventBinding::digest($packet))
+        throw new DomainException('Evidence changed during independent signing');
+    return ['status'=>'PUBLISHED','digest'=>Approval::publish($key,$actor,$record)];
+}
+
+/** Produces the exact existing INTRA publisher intake. No locks remain
+ * held across external signing or transmission; the WEB consumer checks
+ * the independently signed scope again under its own owner locks. */
+function uc071Prepare(array $config,Closure $produce,int $id,string $key,string $actor):?array
+{
+    $packet=uc071Capture($config,$id,$key,$actor,true);
+    // No prior fiscal document and zero fee: keep the original unpaid owner.
+    // Only skip after locked evidence proves that exact route, never for a
+    // legacy reference, receipt, ambiguous history or a staged fiscal job.
+    if (($packet['intent']['amounts']['paid']??null)===0&&($packet['intent']['amounts']['fee']??null)===0
+        &&$packet['status']==='INDEPENDENT_APPROVAL_REQUIRED'&&$packet['preparation_phase']===null
+        &&($packet['unpaid_no_money']??null)===true&&($packet['unpaid_legacy_invoice_present']??null)===false
+        &&($packet['source_documents']??null)===[]) return null;
+    $request=Preparation::request($packet);
+    $record=$produce($packet);
+    $pem=getenv('SIF_DEV_COURSE_CHANGE_PREPARATION_PUBLIC_KEY');
+    if (!is_array($record)||!is_string($pem)) throw new DomainException('Independent preparation unavailable');
+    $approval=Preparation::verify($request,$record,$pem,time());
+    Preparation::assertCandidate($packet,$approval);
+    $fresh=uc071Capture($config,$id,$key,$actor,true);
+    Preparation::assertCandidate($fresh,$approval);
+    if (Binding::digest($fresh)!==Binding::digest($packet))
+        throw new DomainException('Preparation changed during independent signing');
+    // Recheck freshness after recapture, before private transport.
+    Preparation::verify($request,$record,$pem,time());
+    return ['request'=>$request,'record'=>$record];
+}
+
+/** Staged zero-paid fiscal plan. Two independent existing authorities sign
+ * actual document references; recapture verifies the real UC004/005/074
+ * records and absence of receipts before publishing the immutable proof. */
+function uc071GenerateUnpaidFiscal(array $config,Closure $produce,int $id,string $key,string $actor):array
+{
+    $packet=uc071Capture($config,$id,$key,$actor,false,true);
+    $wait=Fiscal::pendingCaptureStatus($packet);
+    if ($wait!==null) return ['status'=>$wait];
+    if ($packet['status']!=='INDEPENDENT_APPROVAL_REQUIRED'||!is_array($packet['unpaid_fiscal_candidate']??null)
+        ||!is_array($packet['verified_fiscal']??null)) throw new DomainException('Unpaid fiscal documents not ready');
+    $record=$produce($packet);
+    $one=getenv('SIF_DEV_COURSE_CHANGE_COMMERCIAL_PUBLIC_KEY');
+    $two=getenv('SIF_DEV_COURSE_CHANGE_OWNERSHIP_PUBLIC_KEY');
+    if (!is_array($record)||count($record)!==3||!is_string($record['json']??null)
+        ||!is_string($record['commercial']??null)||!is_string($record['ownership']??null)
+        ||!is_string($one)||!is_string($two)) throw new DomainException('Independent unpaid fiscal approval unavailable');
+    $a=Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
+    UnpaidFiscal::assertFinal($packet,$a);
+    $fresh=uc071Capture($config,$id,$key,$actor,false,true,$a);
+    if (!is_array($fresh['verified_fiscal']??null)) throw new DomainException('Unpaid fiscal documents not verified');
+    if (Binding::digest($fresh)!==Binding::digest($packet))
+        throw new DomainException('Unpaid fiscal scope changed during independent signing');
+    Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
+    return ['status'=>'PUBLISHED','digest'=>Approval::publish($key,$actor,$record)];
+}
+
+/** Routing hint only, not a financial or academic authorization. The
+ * renewal capture repeats the lookup under all existing owner locks. */
+function uc071HasCommittedUnpaidEvent(array $config,int $id,string $key,string $actor):bool
+{
+    $sif=ConnectionFactory::make($config);
+    if ($sif->inTransaction()||$sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev')
+        throw new DomainException('Private DEV event lookup required');
+    $row=(new CourseChangeRepository(new UuidGenerator()))->findByIdempotencyKey($sif,$key,false);
+    if ($row===null) return false;
+    if ((int)$row['SOURCE_ENROLLMENT_ID']!==$id||$row['ACTOR_ID']!==$actor||!UnpaidEvent::isUnpaid($row))
+        throw new DomainException('Unexpected event scope');
+    return true;
+}
+
+/** Expiry during Moodle/communications recovery cannot create a new event
+ * or repeat fiscal effects. Only the exact committed approval may be renewed
+ * by the original independent producer. Recheck real checkpoints after I/O. */
+function uc071RenewUnpaidFiscal(array $config,Closure $produce,int $id,string $key,string $actor):array
+{
+    $original=Approval::historicalUnpaidForRenewal($key,$actor);
+    $packet=uc071Capture($config,$id,$key,$actor,false,true,null,$original);
+    UnpaidFiscal::assertRenewalCandidate($packet,$original['approval']);
+    if ($original['expires']>time()+120) return ['status'=>'CURRENT','digest'=>$packet['original_approval_sha256']];
+    $record=$produce($packet);
+    $one=getenv('SIF_DEV_COURSE_CHANGE_COMMERCIAL_PUBLIC_KEY');
+    $two=getenv('SIF_DEV_COURSE_CHANGE_OWNERSHIP_PUBLIC_KEY');
+    if (!is_array($record)||count($record)!==3||!is_string($record['json']??null)
+        ||!is_string($record['commercial']??null)||!is_string($record['ownership']??null)
+        ||!is_string($one)||!is_string($two)) throw new DomainException('Independent renewal unavailable');
+    $a=Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
+    UnpaidFiscal::assertRenewalCandidate($packet,$a);
+    $latest=Approval::historicalUnpaidForRenewal($key,$actor);
+    $fresh=uc071Capture($config,$id,$key,$actor,false,true,null,$latest);
+    UnpaidFiscal::assertRenewalCandidate($fresh,$a);
+    if ($fresh['event']!==$packet['event']||Binding::digest($fresh)!==Binding::digest($packet))
+        throw new DomainException('Unpaid fiscal renewal changed during independent signing');
+    Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
+    return ['status'=>'PUBLISHED','digest'=>Approval::publish($key,$actor,$record)];
+}
+
+/** The existing paid producer must independently re-sign the exact original
+ * immutable approval in the renewal packet. No new ownership, payment,
+ * authorizations or fiscal effects are generated by this CLI command. */
+function uc071RenewPaid(array $config,Closure $produce,int $id,string $key,string $actor):array
+{
+    $original=Approval::historicalPaidForRenewal($key,$actor);
+    $packet=uc071Capture($config,$id,$key,$actor,false,false,null,null,$original);
+    PaidRenewal::assertRenewalCandidate($packet,$original['approval']);
+    if ($original['expires']>time()+120) return ['status'=>'CURRENT','digest'=>$packet['original_approval_sha256']];
+    $record=$produce($packet);
+    $one=getenv('SIF_DEV_COURSE_CHANGE_COMMERCIAL_PUBLIC_KEY');
+    $two=getenv('SIF_DEV_COURSE_CHANGE_OWNERSHIP_PUBLIC_KEY');
+    if (!is_array($record)||count($record)!==3||!is_string($record['json']??null)
+        ||!is_string($record['commercial']??null)||!is_string($record['ownership']??null)
+        ||!is_string($one)||!is_string($two)) throw new DomainException('Independent paid renewal unavailable');
+    $a=Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
+    PaidRenewal::assertRenewalCandidate($packet,$a);
+    $latest=Approval::historicalPaidForRenewal($key,$actor);
+    $fresh=uc071Capture($config,$id,$key,$actor,false,false,null,null,$latest);
+    PaidRenewal::assertRenewalCandidate($fresh,$a);
+    // Binding::digest excludes the top-level assigned event, so compare
+    // its actual identity explicitly too.
+    if ($fresh['event']!==$packet['event']||Binding::digest($fresh)!==Binding::digest($packet))
+        throw new DomainException('Paid renewal changed during independent signing');
+    Approval::verify($record['json'],$record['commercial'],$record['ownership'],$one,$two,$key,$actor,time());
+    return ['status'=>'PUBLISHED','digest'=>Approval::publish($key,$actor,$record)];
+}
+
+try {
+    if ($argc===2&&$argv[1]==='publish') {
+        $raw=stream_get_contents(STDIN,2100001);
+        if (!is_string($raw)||strlen($raw)>2100000) throw new DomainException('Invalid intake');
+        $packet=json_decode($raw,true,16,JSON_THROW_ON_ERROR);
+        if (!is_array($packet)||count($packet)!==3||!is_string($packet['operation_key']??null)
+            ||!is_string($packet['actor']??null)||trim($packet['actor'])===''||strlen($packet['actor'])>120
+            ||!is_array($packet['record']??null)) throw new DomainException('Invalid scope');
+        $digest=Approval::publish($packet['operation_key'],$packet['actor'],$packet['record']);
+        fwrite(STDOUT,"PUBLISHED ".$digest.PHP_EOL);
+    } elseif ($argc===5&&in_array($argv[1],['context','generate','prepare','unpaid-fiscal-context','generate-unpaid-fiscal','renew-unpaid-fiscal','renew-paid'],true)) {
+        if (!preg_match('/^[1-9][0-9]{0,9}$/D',$argv[2])
+            ||!Context::workIdentity((int)$argv[2],$argv[3],$argv[4])) throw new DomainException('Invalid scope');
+        $config=require dirname(__DIR__).'/config/sif.php';
+        if (in_array($argv[1],['context','unpaid-fiscal-context'],true)) {
+            $packet=uc071Capture($config,(int)$argv[2],$argv[3],$argv[4],false,$argv[1]==='unpaid-fiscal-context');
+            fwrite(STDOUT,json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).PHP_EOL);
+        } elseif ($argv[1]==='prepare') {
+            $packet=uc071Prepare($config,uc071Producer('course-change-preparation-producer.php'),(int)$argv[2],$argv[3],$argv[4]);
+            if ($packet===null) {fwrite(STDOUT,"SKIPPED\n");exit(0);}
+            fwrite(STDOUT,json_encode($packet,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).PHP_EOL);
+        } elseif ($argv[1]==='renew-paid') {
+            $result=uc071RenewPaid($config,uc071Producer(),(int)$argv[2],$argv[3],$argv[4]);
+            fwrite(STDOUT,$result['status']." ".$result['digest'].PHP_EOL);
+        } elseif ($argv[1]==='renew-unpaid-fiscal') {
+            $result=uc071RenewUnpaidFiscal($config,uc071Producer('course-change-unpaid-fiscal-producer.php'),
+                (int)$argv[2],$argv[3],$argv[4]);
+            fwrite(STDOUT,$result['status']." ".$result['digest'].PHP_EOL);
+        } elseif ($argv[1]==='generate-unpaid-fiscal') {
+            $result=uc071GenerateUnpaidFiscal($config,
+                static fn(array $p)=>uc071Producer('course-change-unpaid-fiscal-producer.php')($p),(int)$argv[2],$argv[3],$argv[4]);
+            fwrite(STDOUT,$result['status'].(isset($result['digest'])?" ".$result['digest']:'').PHP_EOL);
+        } else {
+            $result=uc071Generate($config,static fn(array $p)=>uc071Producer()($p),(int)$argv[2],$argv[3],$argv[4]);
+            fwrite(STDOUT,$result['status'].(isset($result['digest'])?" ".$result['digest']:'').PHP_EOL);
+        }
+    } elseif (in_array($argc,[3,4],true)&&in_array($argv[1],['generate-pending','prepare-pending','generate-unpaid-fiscal-pending','renew-unpaid-fiscal-pending','renew-paid-pending'],true)) {
+        // Private scheduler entry, NOT a new economic worker or a public
+        // list. One bounded page per invocation; continue with next_after,
+        // then rescan from zero on a later schedule to retry transient REVIEW.
+        if (!preg_match('/^[1-9][0-9]{0,2}$/D',$argv[2])
+            ||(int)$argv[2]>100||($argc===4&&!preg_match('/^(0|[1-9][0-9]{0,9})$/D',$argv[3]))
+            ||(int)($argv[3]??0)>2147483647) throw new DomainException('Invalid page');
+        $config=require dirname(__DIR__).'/config/sif.php';
+        $preparation=$argv[1]==='prepare-pending';
+        $renewal=$argv[1]==='renew-unpaid-fiscal-pending';
+        $paidRenewal=$argv[1]==='renew-paid-pending';
+        $unpaidFiscal=$renewal||$argv[1]==='generate-unpaid-fiscal-pending';
+        // Document waits are observable even when no signer is provisioned.
+        // Load the private producer lazily, only on an actual signing path.
+        $produce=$preparation?uc071Producer('course-change-preparation-producer.php'):
+            ($unpaidFiscal?static fn(array $p)=>uc071Producer('course-change-unpaid-fiscal-producer.php')($p):
+                static fn(array $p)=>uc071Producer()($p));
+        // Deployment-owned transport invokes the existing private INTRA
+        // publisher. It must return that publisher's verified digest.
+        $publish=$preparation?uc071Producer('course-change-preparation-publisher.php'):null;
+        $page=Context::pending(ConnectionFactory::makeLegacy($config),(int)($argv[3]??0),(int)$argv[2],$preparation,$unpaidFiscal,$renewal,$paidRenewal);
+        $published=0;$review=0;$current=0;$skipped=0;
+        $waiting=['AWAITING_RECTIFICATION_AND_DESTINATION'=>0,'AWAITING_RECTIFICATION'=>0,
+            'AWAITING_DESTINATION_INVOICE'=>0];
+        foreach ($page['work'] as $work) {
+            try {
+                if ($unpaidFiscal) {
+                    $committed=uc071HasCommittedUnpaidEvent($config,$work['id'],$work['key'],$work['actor']);
+                    if ($renewal!==$committed) {++$skipped;continue;}
+                }
+                if ($paidRenewal) {
+                    $result=uc071RenewPaid($config,$produce,$work['id'],$work['key'],$work['actor']);
+                    if ($result['status']==='CURRENT') {++$current;continue;}
+                } elseif ($renewal) {
+                    $result=uc071RenewUnpaidFiscal($config,$produce,$work['id'],$work['key'],$work['actor']);
+                    if ($result['status']==='CURRENT') {++$current;continue;}
+                } elseif ($preparation) {
+                    $intake=uc071Prepare($config,$produce,$work['id'],$work['key'],$work['actor']);
+                    if ($intake===null) {++$skipped;continue;}
+                    $pem=getenv('SIF_DEV_COURSE_CHANGE_PREPARATION_PUBLIC_KEY');
+                    if (!is_string($pem)) throw new DomainException('Missing preparation key');
+                    $approval=Preparation::verify($intake['request'],$intake['record'],$pem,time());
+                    $received=$publish($intake);
+                    if (!is_string($received)||!hash_equals(Binding::digest($approval),$received))
+                        throw new DomainException('INTRA publication not acknowledged');
+                } else {
+                    $result=$unpaidFiscal
+                        ?uc071GenerateUnpaidFiscal($config,$produce,$work['id'],$work['key'],$work['actor'])
+                        :uc071Generate($config,$produce,$work['id'],$work['key'],$work['actor']);
+                    if (isset($waiting[$result['status']])) {++$waiting[$result['status']];continue;}
+                    if ($result['status']!=='PUBLISHED') throw new DomainException('Unknown evidence result');
+                }
+                ++$published;
+            } catch (Throwable $e) {
+                // A failed task retains its original key and intent. Every
+                // subsequent task gets fresh DB sessions; never retry a
+                // monetary attempt or disclose evidence in worker logs.
+                ++$review;
+            }
+        }
+        fwrite(STDOUT,json_encode(['selected'=>count($page['work']),'published'=>$published,'review'=>$review,'current'=>$current,'skipped'=>$skipped,
+            'waiting_fiscal'=>$waiting,'next_after'=>$page['next_after'],'full_page'=>$page['full_page']],JSON_THROW_ON_ERROR).PHP_EOL);
+        if ($review>0) exit(2);
+    } elseif ($argc===3&&$argv[1]==='withdraw') {
+        Approval::withdraw($argv[2]);
+        fwrite(STDOUT,"WITHDRAWN".PHP_EOL);
+    } else throw new DomainException('Invalid command');
+} catch (Throwable $e) {fwrite(STDERR,"REVIEW: publication refused".PHP_EOL);exit(1);}

@@ -1,0 +1,22 @@
+{
+  "schema": "UC071_PAID_NOTICE_RELEASE_V1",
+  "files": {
+    "app/CanviCursMail.php": "7650a538cf6153e4b35c9eed71587a28d1f1e6c0967b17f31306fc455c62ddee",
+    "app/IntranetCourseChangeFeeHistory.php": "98aa2f341fcbacbda05250e9bfc934b53e94792f6627def26bb3064832d9fc26",
+    "app/IntranetCourseChangeNotice.php": "71e334286b8bfe6a62af2c99e8dd1663de8489897c716ffb8a74df2923a9b3fe",
+    "app/IntranetCourseChangeNoticeData.php": "af33133810c4ba7515a1e44dec5079557705dd2182244d00e57fd49ca525bf31",
+    "app/IntranetCourseChangePreview.php": "768453eef613a5736d17805c21e82708d6aa31d45ce277f2a00f5e9f73370a13",
+    "app/IntranetCourseChangeSmtp.php": "1985ba289ba53ac87a297fdcaea1481ce0265a3d4d02bd5b5a4cf5dd0b70855a",
+    "app/IntranetPrivateTemplatePath.php": "f2b521b4c67408c187e2672846a3a7bb374618c4f469a722f3ac9811dc8efbd1",
+    "app/MailSMTPComvive.php": "039edc9ada73c00805877b1c37779c717fbc46bbb342b00d8aa67bb77850df6a",
+    "app/Template.php": "e3f995db1ec96680a980c7e7206e9d986b5ad829beeac8c26007a9ce8156f8a0",
+    "app/Text.php": "b22c0ec6f8eb6dfdc68cf06bc30889df53917e28101c1668d5749068f0366d0e",
+    "templates/secretaria/canvi-curs/alumne.php": "b943a8c09f97a8925ff5a8f24ae645b4d8dba790b0383cccde9b14792756a6f8",
+    "templates/secretaria/canvi-curs/assumpte-alumne.php": "1b61fa6889e3013c4a444751706556e40a58e19cc79e1dc041f82f7ff87668d2",
+    "templates/secretaria/canvi-curs/assumpte-tutor.php": "86341ce2b17d6b74f408a4718f0d3a971fce09d24c9d0a89bb59a5f4b1a8070c",
+    "templates/secretaria/canvi-curs/condicions.php": "7bfc786985b9a3ba16631631f165b02524b43681b443f28fa636d6b2acfdde7f",
+    "templates/secretaria/canvi-curs/maneres-pagar.php": "9e418eaa46064547e6d2e010cfc14f4fea645b41ef91c15ce12aa9751a2ee0d3",
+    "templates/secretaria/canvi-curs/pagament.php": "416ce9d3c33901e78edca68e9213698a492cda75e243c9bb229c4bd71ffc9012",
+    "templates/secretaria/canvi-curs/tutor.php": "fa930cbaf21bcffa7892d65ce2e0f98fcfe8bbb146ac1da005f0e69f8c18bd3e"
+  }
+}

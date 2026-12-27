@@ -49,23 +49,57 @@ final class IntranetCourseChangeNotice
         }
         ksort($c);
         $manifest=hash('sha256',json_encode([$c,$v['kind'],$v['send_student'],$jobs,$bindings],JSON_THROW_ON_ERROR));
-        return self::dispatch($db,$event,$manifest,$jobs,$transport,$lookupReceipt);
+        $scope=self::scopeDigest($event,$c['approval_sha256'],$c['projection_sha256'],$c['notice_data_sha256']);
+        return self::dispatch($db,$event,$scope,$manifest,$jobs,$bindings,$transport,$lookupReceipt);
+    }
+
+    /** Bind the receipt to the exact original independent approval and projection. */
+    public static function scopeDigest(string $event,string $approval,string $projection,string $notice):string
+    {
+        foreach ([$approval,$projection,$notice] as $digest) self::check(preg_match('/^[a-f0-9]{64}$/D',$digest)===1);
+        self::check(preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$event)===1);
+        return hash('sha256',json_encode(['UC071_NOTICE_SCOPE_V1',$event,$approval,$projection,$notice],JSON_THROW_ON_ERROR));
+    }
+
+    /** Same exact batch vocabulary as the UC071 SIF terminal. A partial batch
+     * is not a completed change, even if all its individual receipts match. */
+    public static function terminalReceipt(string $event,string $scope,array $row):array
+    {
+        $sha=static fn($v):bool=>is_string($v)&&preg_match('/^[a-f0-9]{64}$/D',$v)===1;
+        self::check(preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$event)===1
+            &&($row['event_id']??null)===$event&&$sha($scope)&&($row['scope_sha256']??null)===$scope
+            &&$sha($row['manifest']??null));
+        $progress=json_decode((string)($row['progress']??''),true,8,JSON_THROW_ON_ERROR);
+        self::check(is_array($progress)&&(string)($row['revision']??'')===(string)(2*count($progress)));
+        $tutor=['tutor-origen','resguard-tutor'];$student=['alumne','inscripcions','resguard-alumne'];
+        $keys=array_keys($progress);sort($keys,SORT_STRING);$valid=false;
+        foreach ([[],$tutor,$student,[...$tutor,...$student]] as $roles) {
+            $candidate=array_map(static fn(string $role):string=>$event.':'.$role,$roles);
+            sort($candidate,SORT_STRING);
+            if ($keys===$candidate) $valid=true;
+        }
+        self::check($valid);
+        foreach ($progress as $receipt) self::check($sha($receipt));
+        ksort($progress,SORT_STRING);
+        return ['event'=>$event,'scope_sha256'=>$scope,'manifest'=>$row['manifest'],
+            'receipts_sha256'=>hash('sha256',json_encode($progress,JSON_THROW_ON_ERROR)),
+            'count'=>count($progress),'transport_status'=>$progress?'TRANSPORT_ACCEPTED':'NO_NOTICES'];
     }
 
     /** CAS claims are durable before the call. A crash or uncertain receipt
      * leaves IN_FLIGHT and must be reconciled, never retried automatically. */
-    private static function dispatch(PDO $db,string $event,string $manifest,array $jobs,Closure $send,?Closure $lookupReceipt):array
+    private static function dispatch(PDO $db,string $event,string $scope,string $manifest,array $jobs,array $bindings,Closure $send,?Closure $lookupReceipt):array
     {
-        self::check(!$db->inTransaction());
+        self::check(!$db->inTransaction()&&array_keys($bindings)===array_keys($jobs));
         $progress=array_fill_keys(array_keys($jobs),'PENDING');
-        $insert=$db->prepare('INSERT INTO intra_course_change_notice_2007(event_id,manifest,revision,progress) VALUES (?,?,0,?)');
-        try { $insert->execute([$event,$manifest,json_encode($progress,JSON_THROW_ON_ERROR)]); }
+        $insert=$db->prepare('INSERT INTO intra_course_change_notice_2007(event_id,scope_sha256,manifest,revision,progress) VALUES (?,?,?,0,?)');
+        try { $insert->execute([$event,$scope,$manifest,json_encode($progress,JSON_THROW_ON_ERROR)]); }
         catch (PDOException $e) { if ($e->getCode()!=='23000') throw $e; }
-        $get=$db->prepare('SELECT manifest,revision,progress FROM intra_course_change_notice_2007 WHERE event_id=?');
+        $get=$db->prepare('SELECT scope_sha256,manifest,revision,progress FROM intra_course_change_notice_2007 WHERE event_id=?');
         $get->execute([$event]);
         $row=$get->fetch(PDO::FETCH_ASSOC);
         $get->closeCursor();
-        self::check($row!==false && hash_equals($manifest,$row['manifest']));
+        self::check($row!==false && ($row['scope_sha256']??null)===$scope && hash_equals($manifest,$row['manifest']));
         $stored=json_decode($row['progress'],true,8,JSON_THROW_ON_ERROR);
         self::check(is_array($stored) && count($stored)===count($jobs) && !array_diff_key($progress,$stored));
         $rev=(int)$row['revision'];
@@ -83,9 +117,9 @@ final class IntranetCourseChangeNotice
         }
         self::check($rev===2*$accepted+(int)($pendingReceipt!==null));
         $update=$db->prepare('UPDATE intra_course_change_notice_2007 SET progress=?,revision=revision+1
-            WHERE event_id=? AND manifest=? AND revision=?');
-        $save=static function()use($db,$update,&$stored,&$rev,$event,$manifest):void {
-            self::check(!$db->inTransaction() && $update->execute([json_encode($stored,JSON_THROW_ON_ERROR),$event,$manifest,$rev])
+            WHERE event_id=? AND scope_sha256=? AND manifest=? AND revision=?');
+        $save=static function()use($db,$update,&$stored,&$rev,$event,$scope,$manifest):void {
+            self::check(!$db->inTransaction() && $update->execute([json_encode($stored,JSON_THROW_ON_ERROR),$event,$scope,$manifest,$rev])
                 && $update->rowCount()===1);
             ++$rev;
         };
@@ -100,11 +134,14 @@ final class IntranetCourseChangeNotice
             $save();
             ++$accepted;
         }
-        CanviCursMail::encuar($jobs,static function($id,$job)use(&$stored,$manifest,$send,$save):bool {
+        CanviCursMail::encuar($jobs,static function($id,$job)use(&$stored,$manifest,$bindings,$send,$save):bool {
             if ($stored[$id]!=='PENDING') return true;
             $stored[$id]='IN_FLIGHT';
             $save();
-            $receipt=$send($id,$manifest,$job); // QA sink only. Never route to the natural address.
+            // The authorized natural recipient is provided as a binding, not
+            // a routing override. The DEV transport must use its QA sink.
+            // Never persist the recipient in the journal.
+            $receipt=$send($id,$manifest,$job,$bindings[$id]);
             self::check(is_string($receipt) && trim($receipt)!=='');
             $stored[$id]=hash('sha256',$receipt);
             $save();

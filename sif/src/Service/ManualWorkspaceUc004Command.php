@@ -93,10 +93,16 @@ final class ManualWorkspaceUc004Command
         $observe=fn()=>($sif->inTransaction()?$reader->readLockedCourse($web,$sif,$anchor,['mode'=>'NONE']):$reader->read($web,$sif,$anchor,['mode'=>'NONE']));
         $obs=$observe();
         $scope=self::scope($obs);
-        $contract=Uc023ManualCommercialSnapshotProducer::observeUnpaidContract($sif,$web,$scope);
+        $stage=TransitionalCourseChangeInvoiceDraft::find($web,$anchor);
+        $contract=self::commercialContract($sif,$web,$scope,$stage);
         $choice=ManualWorkspaceUc023Command::billingRequest($billing);
         $recipient=Uc023FiscalApprovalProposal::resolveBilling($intra,$contract['context']['inscription'],$choice,true);
-        $input=self::buildInput($scope,$contract,$recipient,$choice,$actor['actor_id']);
+        $source=null;
+        if ($stage!==null) {
+            $source=self::courseChangeSource($sif,$stage);
+            $input=TransitionalCourseChangeInvoiceDraft::compose($scope,$contract,$recipient,$choice,$actor['actor_id'],
+                $stage,$source,self::courseChangeFeeClassification($config));
+        } else $input=self::buildInput($scope,$contract,$recipient,$choice,$actor['actor_id']);
         $payload=(new InvoiceBeforePaymentPayloadBuilder())->build($input);
         $fingerprint=(new PayloadIdempotencyValidator())->calculateHash($payload);
         $prepared=['input'=>$input,'payload'=>$payload,'fingerprint'=>$fingerprint];
@@ -105,20 +111,67 @@ final class ManualWorkspaceUc004Command
         // Validate the same complete payload the canonical issuer will consume.
         (new InvoicePayloadValidator())->validate($payload);
         if($observe()!==$obs
-            ||Uc023ManualCommercialSnapshotProducer::observeUnpaidContract($sif,$web,$scope)['source_sha256']!==$contract['source_sha256'])
+            ||self::commercialContract($sif,$web,$scope,$stage)['source_sha256']!==$contract['source_sha256']
+            ||TransitionalCourseChangeInvoiceDraft::find($web,$anchor)!==$stage
+            ||($stage!==null&&self::courseChangeSource($sif,$stage)!==$source))
             throw SifException::conflict('UC004 original purchase changed during preview');
-        return [$scope,$prepared,$confirmation];
+        return [$scope,$prepared,$confirmation,$stage,$source];
+    }
+
+    private static function commercialContract(PDO $sif,PDO $web,array $scope,?array $stage):array
+    {
+        return $stage===null?Uc023ManualCommercialSnapshotProducer::observeUnpaidContract($sif,$web,$scope):
+            Uc023ManualCommercialSnapshotProducer::observeCourseChangeUnpaidContract($sif,$web,$scope,$stage);
+    }
+
+    /** The fiscal configuration is server-owned; no browser field can
+     * classify management fees. A missing approved policy stays REVIEW. */
+    private static function courseChangeFeeClassification(array $config):?array
+    {
+        $p=$config['course_change']['management_fee_fiscal_classification']??null;
+        // A deployment may supply the already approved structured fiscal
+        // policy privately. This is not a switch, and an absent value does
+        // not classify a fee as exempt.
+        if ($p===null) {
+            $raw=getenv('SIF_UC071_MANAGEMENT_FEE_FISCAL_CLASSIFICATION');
+            if (is_string($raw)&&$raw!=='') {
+                if (strlen($raw)>2048) throw SifException::conflict('UC071 invalid fiscal classification');
+                $p=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
+                if (!is_array($p)) throw SifException::conflict('UC071 invalid fiscal classification');
+            }
+        }
+        if ($p!==null&&!is_array($p)) throw SifException::conflict('UC071 invalid fiscal classification');
+        return $p;
+    }
+
+    private static function courseChangeSource(PDO $sif,array $stage):array
+    {
+        $own=!$sif->inTransaction();
+        if ($own&&!$sif->beginTransaction()) throw SifException::unavailable('UC071 fiscal observation unavailable');
+        try {return TransitionalCourseChangeFiscalResolution::sourceForDraftLocked($sif,$stage);}
+        finally {
+            if ($own&&(!$sif->inTransaction()||!$sif->rollBack()))
+                throw SifException::unavailable('UC071 fiscal observation cleanup uncertain');
+        }
+    }
+
+    private static function assertCourseChangeReady(?array $stage,?array $source):void
+    {
+        if ($stage!==null&&($source['rectification_ready']??null)!==true)
+            throw SifException::conflict('UC071 original fiscal rectification must be completed first');
     }
 
     public function preview(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing):array
     {
-        [$scope,$prepared]=$this->prepare($sif,$web,$intra,$config,$actor,$anchor,$billing);
+        [$scope,$prepared,,$stage,$source]=$this->prepare($sif,$web,$intra,$config,$actor,$anchor,$billing);
         $p=$prepared['payload'];$cmd=(new \Prisma\Sif\Domain\UuidGenerator())->generate();
+        $ready=$stage===null||($source['rectification_ready']??null)===true;
         return ['ok'=>true,'status'=>'UC004_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
-            'creates_payment'=>false,'execution_available'=>self::enabled($config),'scope'=>$scope,'billing'=>$p['billing'],
+            'creates_payment'=>false,'execution_available'=>self::enabled($config)&&$ready,'scope'=>$scope,'billing'=>$p['billing'],
             'product'=>['concept'=>$p['lines'][0]['concept']], 'lines'=>$p['lines'],
             'total'=>$p['totals']['total'],'totals'=>$p['totals'],'fingerprint'=>$prepared['fingerprint'],'command_id'=>$cmd,
-            'candidate'=>['action'=>'CONFIRM_WORKSPACE_UC004','command_id'=>$cmd,'anchor'=>$anchor,'billing'=>$billing,'fingerprint'=>$prepared['fingerprint']]];
+            'candidate'=>['action'=>'CONFIRM_WORKSPACE_UC004','command_id'=>$cmd,'anchor'=>$anchor,'billing'=>$billing,'fingerprint'=>$prepared['fingerprint']]]
+            +($stage===null?[]:['course_change_fiscal_status'=>$ready?'READY_FOR_FISCAL_CONFIRMATION':'AWAITING_RECTIFICATION']);
     }
 
     /** Terminal consumer behind signed, operation-specific admission.
@@ -140,13 +193,36 @@ final class ManualWorkspaceUc004Command
             throw SifException::validation('UC069 explicit fiscal acceptance required');
         $actor=self::authorize($sif,$config,$actor);
         $actor['request_id']=$commandId;
+        $stage=TransitionalCourseChangeInvoiceDraft::find($web,$anchor);
+        if ($stage!==null) return TransitionalCourseChangeInvoiceDraft::withOwnerLocks($sif,$web,$stage,
+            fn(callable $assertStage):array=>$this->confirmScoped($sif,$web,$intra,$config,$actor,$anchor,$billing,
+                $expectedFingerprint,$issuer,$commandId,$delivery,$stage,$assertStage));
+        return $this->confirmScoped($sif,$web,$intra,$config,$actor,$anchor,$billing,
+            $expectedFingerprint,$issuer,$commandId,$delivery,null,null);
+    }
+
+    private function confirmScoped(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing,
+        string $expectedFingerprint,InvoiceBeforePaymentService $issuer,string $commandId,array $delivery,
+        ?array $originalStage,?callable $assertStage):array
+    {
+        if ($assertStage!==null) $assertStage();
+        // Check before dispatch; a still missing rectifier cannot consume the
+        // new-invoice journal or require a blind fiscal retry.
+        if ($originalStage!==null) {
+            [$scope,$prepared,$confirmation,$stage,$source]=$this->prepare($sif,$web,$intra,$config,$actor,$anchor,$billing);
+            self::assertCourseChangeReady($stage,$source);
+            if ($stage!==$originalStage||!hash_equals($prepared['fingerprint'],$expectedFingerprint))
+                throw SifException::conflict('UC004 preview changed');
+        }
         $this->reserve($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$commandId,$delivery);
-        [$scope,$prepared,$confirmation]=$this->prepare($sif,$web,$intra,$config,$actor,$anchor,$billing);
-        if(!hash_equals($prepared['fingerprint'],$expectedFingerprint))
+        [$scope,$prepared,$confirmation,$stage,$source]=$this->prepare($sif,$web,$intra,$config,$actor,$anchor,$billing);
+        self::assertCourseChangeReady($stage,$source);
+        if($stage!==$originalStage||!hash_equals($prepared['fingerprint'],$expectedFingerprint))
             throw SifException::conflict('UC004 preview changed');
         $input=$prepared['input'];
         $input['actor_type']='HUMAN';$input['actor_role']=$confirmation['actor_role'];$input['request_id']=$confirmation['request_id'];
-        $result=$issuer->issueBeforePayment($input,static function(PDO $db,array $invoice) use($sif,$web,$intra,$scope,$billing,$prepared,$confirmation,$actor,$commandId,$delivery):void {
+        $result=$issuer->issueBeforePayment($input,static function(PDO $db,array $invoice) use($sif,$web,$intra,$scope,$billing,$prepared,$confirmation,$actor,$commandId,$delivery,
+            $stage,$source,$assertStage,$config,$anchor):void {
             if($db!==$sif||!$db->inTransaction())throw SifException::conflict('UC004 requires owned SIF transaction');
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$scope['member_ids'][0]]);
             $journal=self::dispatch($db,$actor,$commandId,true);
@@ -156,12 +232,27 @@ final class ManualWorkspaceUc004Command
             $verified=ManualWorkspaceInvoiceMail::confirmSelection(['billing'=>$prepared['payload']['billing'],
                 'lines'=>$prepared['payload']['lines'],'total'=>$prepared['payload']['totals']['total']],$delivery);
             if(!ManualWorkspaceInvoiceMail::sameSelection($j['delivery']??null,$verified))throw SifException::conflict('UC004 mail preference changed');
-            $contract=Uc023ManualCommercialSnapshotProducer::observeUnpaidContract($db,$web,$scope);
+            $contract=self::commercialContract($db,$web,$scope,$stage);
             $fresh=Uc023FiscalApprovalProposal::resolveBilling($intra,$contract['context']['inscription'],
                 ManualWorkspaceUc023Command::billingRequest($billing),true);
             if($contract['source_sha256']!==$prepared['input']['uc004_context']['commercial_source_sha256']
                 ||$fresh!==$prepared['input']['billing'])
                 throw SifException::conflict('UC004 purchase or receiver changed before commit');
+            if (TransitionalCourseChangeInvoiceDraft::find($web,$anchor)!==$stage)
+                throw SifException::conflict('UC071 staged obligation changed before fiscal commit');
+            if ($stage!==null) {
+                if ($assertStage===null) throw SifException::conflict('UC071 fiscal owner locks unavailable');
+                $assertStage();
+                $currentSource=TransitionalCourseChangeFiscalResolution::sourceForDraftLocked($db,$stage);
+                self::assertCourseChangeReady($stage,$currentSource);
+                if ($currentSource!==$source) throw SifException::conflict('UC071 original fiscal evidence changed');
+                $draft=TransitionalCourseChangeInvoiceDraft::compose($scope,$contract,$fresh,
+                    ManualWorkspaceUc023Command::billingRequest($billing),$actor['actor_id'],$stage,$currentSource,
+                    self::courseChangeFeeClassification($config));
+                $currentPayload=(new InvoiceBeforePaymentPayloadBuilder())->build($draft);
+                if (!hash_equals($prepared['fingerprint'],(new PayloadIdempotencyValidator())->calculateHash($currentPayload)))
+                    throw SifException::conflict('UC071 fiscal draft changed before commit');
+            }
             (new InvoiceBeforePaymentFiscalConfirmationRepository())->record($db,$confirmation,$invoice);
         });
         ManualWorkspaceInvoiceMail::continueCommitted($sif,$config,$actor,'UC004',$commandId,$result['uuid_factura']);
@@ -178,7 +269,8 @@ final class ManualWorkspaceUc004Command
             (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())->lockInscription($db,$anchor);
             SensitiveDiscountPaymentFence::assertOpen($db,$anchor);
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$anchor]);
-            [$scope,$prepared]=$this->prepare($db,$web,$intra,$config,$actor,$anchor,$billing);
+            [$scope,$prepared,,$stage,$source]=$this->prepare($db,$web,$intra,$config,$actor,$anchor,$billing);
+            self::assertCourseChangeReady($stage,$source);
             if(!hash_equals($prepared['fingerprint'],$hash))throw SifException::conflict('UC004 preview changed');
             $delivery=ManualWorkspaceInvoiceMail::confirmSelection(['billing'=>$prepared['payload']['billing'],
                 'lines'=>$prepared['payload']['lines'],'total'=>$prepared['payload']['totals']['total']],$delivery);

@@ -16,7 +16,7 @@ final class NoticeTestConnection extends PDO
 }
 putenv('SIF_ENV=development');
 $db=new NoticeTestConnection('sqlite::memory:');
-$db->exec('CREATE TABLE intra_course_change_notice_2007(event_id TEXT PRIMARY KEY,manifest TEXT,revision INTEGER,progress TEXT)');
+$db->exec('CREATE TABLE intra_course_change_notice_2007(event_id TEXT PRIMARY KEY,scope_sha256 TEXT,manifest TEXT,revision INTEGER,progress TEXT)');
 $event='11111111-1111-4111-8111-111111111111';
 $c=['schema'=>'UC071_TRANSITIONAL_NOTICE_CONTEXT_V1','origin'=>11,'destination'=>12,
     'origin_idpag'=>101,'destination_idpag'=>102,'approval_sha256'=>str_repeat('a',64),
@@ -37,9 +37,10 @@ $deny=static function(Closure $f):void {
     throw new RuntimeException('Expected review');
 };
 $log=[];$fail=false;$payCalls=0;
-$send=static function($key,$manifest,$job)use(&$log,&$fail,$check) {
+$send=static function($key,$manifest,$job,$recipient)use(&$log,&$fail,$check,$v) {
     $log[]=$key;
-    $check(!$job['preview'] && strlen($manifest)===64 && str_ends_with($key,':'.$job['role']));
+    $check(!$job['preview'] && strlen($manifest)===64 && str_ends_with($key,':'.$job['role'])
+        && $recipient===$v['recipients'][$job['role']]);
     return $fail?null:'receipt-'.$key;
 };
 $pay=static function(...$args)use($check,&$payCalls) {
@@ -62,6 +63,13 @@ $check(CanviCursMail::authorizedDataDigest(array_replace($v,['fields'=>array_rev
 $deny(fn()=>$run($event,['destination_idpag'=>101]));
 $deny(fn()=>$run($event,[],fn()=>'https://intranet-dev.prisma.cat/private'));
 $check(!$log && $run($event)['count']===5 && $run($event)['reused']===5 && count($log)===5);
+$scope=IntranetCourseChangeNotice::scopeDigest($event,$c['approval_sha256'],$c['projection_sha256'],$c['notice_data_sha256']);
+$check($db->query('SELECT scope_sha256 FROM intra_course_change_notice_2007')->fetchColumn()===$scope);
+$db->exec("UPDATE intra_course_change_notice_2007 SET scope_sha256=NULL");
+$deny(fn()=>$run($event));
+$restore=$db->prepare('UPDATE intra_course_change_notice_2007 SET scope_sha256=? WHERE event_id=?');
+$restore->execute([$scope,$event]);
+$check(count($log)===5);
 $deny(fn()=>$run($event,['send_student'=>false]));
 $deny(fn()=>$run($event,['recipients'=>['tutor-origen'=>'other@example.org']+$v['recipients']]));
 $skip=['send_student'=>false]+$v;
