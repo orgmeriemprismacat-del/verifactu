@@ -302,6 +302,10 @@ try {
         $actor=(new \Prisma\Sif\Service\InternalInvoiceIssueScopeResolver($config['invoice_issue']['write_roles']))->resolve($actor);
         JsonResponse::send(\Prisma\Sif\Service\ManualIndependentTpvService::collection($sif,$actor,$payload),200);return;
     }
+    if($dev && $action==='TPV_ISSUE_RETRY' && array_keys($payload)===['action','command_id'] && is_string($payload['command_id'])){
+        $resolved=(new \Prisma\Sif\Service\InternalInvoiceIssueScopeResolver($config['invoice_issue']['write_roles']))->resolve($actor);
+        JsonResponse::send(\Prisma\Sif\Service\ManualIndependentTpvService::retryIssue($sif,strtolower($payload['command_id']),$resolved['actor_id']),200);return;
+    }
     // Entity-dependent actions still need the authorized DEV source.
     // Recovery and delivery use the immutable SIF record; an unavailable
     // INTRA entity reader must not prevent reconciling an uncertain issue.

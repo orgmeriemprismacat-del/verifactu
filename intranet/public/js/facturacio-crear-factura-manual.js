@@ -888,7 +888,7 @@
           : (economicStatus==='PARTIAL'
             ? 'Factura emesa abans de cobrar. El SIF indica un cobrament parcial; la resta s’ha d’assignar a aquesta mateixa F1.'
             : 'Factura independent pendent: el cobrament posterior s’haurà d’assignar a aquesta F1, sense tornar-la a emetre.'))
-        : res.receipt_mode==='TPV_INTENT'?'Factura emesa després d’un cobrament TPV signat i confirmat al SIF.':'Factura emesa amb un cobrament bancari inicial registrat al SIF.';
+        : res.receipt_mode==='TPV_INTENT'?'Factura emesa després d’un cobrament TPV verificat i confirmat al SIF.':'Factura emesa amb un cobrament bancari inicial registrat al SIF.';
     if(outstanding && /^\d{1,12}\.\d{2}$/.test(outstanding)) {
       document.getElementById('manual-economic-status').textContent+=
         ' Saldo pendent al SIF: '+outstanding+' € (consulta informativa).';
@@ -991,6 +991,7 @@
   function renderTpvCheckout(result,target) {
     target.replaceChildren();
     target.append(node('p',result.status==='TPV_SETTLED'?'Cobrament confirmat al SIF.':
+      result.status==='TPV_RETIRED'?'Comanda retirada amb prova bancària. No reutilitzis la comanda antiga.':
       result.status==='TPV_REVIEW'?'La comanda requereix conciliació. No la tornis a pagar.':
       'Comanda '+String(result.ds_order||'')+' · '+String(result.amount||'')+' € · pendent de confirmació bancària.'));
     if(result.status!=='TPV_PENDING'||!result.checkout)return;
@@ -1008,7 +1009,14 @@
   function showTpvPending(res) {
     issueButton.hidden=true;reconcileButton.hidden=false;
     availability.textContent='Factura pendent de confirmació del cobrament TPV. El retorn del banc no confirma el pagament.';
-    renderTpvCheckout(res,document.getElementById('manual-tpv-issue-result'));
+    const target=document.getElementById('manual-tpv-issue-result');
+    renderTpvCheckout(res,target);
+    if(res.status==='TPV_RETIRED'){
+      availability.textContent='Comanda retirada. Pots preparar un nou TPV per la mateixa proposta, sense emetre una altra factura.';
+      const retry=node('button','Preparar un nou TPV','manual-button');retry.type='button';target.append(retry);
+      retry.addEventListener('click',async()=>{if(busy||!window.confirm('Preparar un nou TPV per la mateixa proposta fiscal?'))return;busy=true;retry.disabled=true;
+        try{showTpvPending(await callApi('TPV_ISSUE_RETRY',{command_id:res.command_id}));}catch(error){alertMessage(error.message);retry.disabled=false;}finally{busy=false;}});
+    }
   }
   const collectionPanel=document.getElementById('manual-tpv-collection');
   const collectionInvoice=document.getElementById('manual-tpv-invoice');
@@ -1051,7 +1059,7 @@
           collectionCommand=data.command_id;collectionInvoice.readOnly=true;
           sessionStorage.setItem('prisma-manual-tpv-collection',JSON.stringify({invoice_uuid,command_id:collectionCommand}));
         }
-        if(data.status==='TPV_SETTLED'){
+        if(['TPV_SETTLED','TPV_RETIRED'].includes(data.status)){
           sessionStorage.removeItem('prisma-manual-tpv-collection');collectionCommand=null;collectionInvoice.readOnly=false;
         }
       }
@@ -1076,7 +1084,7 @@
         confirmed_fiscal_snapshot:true,
         bank_reviewed:preview?.receipt.mode==='BANK_DECLARED'
       });
-      if(['TPV_PENDING','TPV_REVIEW','TPV_SETTLED'].includes(res.status)){showTpvPending(res);return;}
+      if(['TPV_PENDING','TPV_REVIEW','TPV_RETIRED','TPV_SETTLED'].includes(res.status)){showTpvPending(res);return;}
       if(res.status!=='SIF_MANUAL_INVOICE_ISSUED')throw new Error('Confirmació fiscal diferent de l’esperada.');
       showIssued(res);alertMessage('');
     }catch(error){
@@ -1090,7 +1098,7 @@
     try{
       const res=await callApi('ISSUE_STATUS',{command_id:issueCommand});
       if(res.status==='ISSUED'){showIssued(res);alertMessage('');}
-      else if(['TPV_PENDING','TPV_REVIEW'].includes(res.status)){showTpvPending(res);alertMessage('');}
+      else if(['TPV_PENDING','TPV_REVIEW','TPV_RETIRED'].includes(res.status)){showTpvPending(res);alertMessage('');}
       else alertMessage('No consta encara emissió confirmada. Mantén bloquejada la comanda fins a conciliar-la.');
     }catch(error){alertMessage('No es pot consultar el resultat del SIF: '+error.message);}
     finally{busy=false;}
@@ -2652,7 +2660,7 @@
       showStep(6);
       const r=await callApi('ISSUE_STATUS',{command_id:issueCommand});
       if(r.status==='ISSUED')showIssued(r);
-      else if(['TPV_PENDING','TPV_REVIEW'].includes(r.status))showTpvPending(r);
+      else if(['TPV_PENDING','TPV_REVIEW','TPV_RETIRED'].includes(r.status))showTpvPending(r);
       else alertMessage('Hi ha una emissió prèvia de resultat incert. Concilia-la abans de començar una altra.');
     } catch(error) {
       if(!issueDispatched){issueRecoveryPending=true;recoverCurrent.hidden=false;document.getElementById('manual-recovery-notice').hidden=false;}

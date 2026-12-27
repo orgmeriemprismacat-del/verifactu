@@ -133,7 +133,7 @@ final class InvoicePaymentLinkRecovery
         $now??=time();
         $reference=$proof['bank_reference']??null;
         $date=$proof['verified_at']??null;
-        if(!in_array($source,[InvoicePaymentLinkService::SOURCE,'REGAL'],true)||($intent['SOURCE_TYPE']??null)!==$source||!array_key_exists('IDPAG',$intent)||$intent['IDPAG']!==null||($intent['CURRENCY']??null)!=='EUR'
+        if(!in_array($source,[InvoicePaymentLinkService::SOURCE,'REGAL',ManualIndependentTpvService::ISSUE,ManualIndependentTpvService::COLLECT],true)||($intent['SOURCE_TYPE']??null)!==$source||!array_key_exists('IDPAG',$intent)||$intent['IDPAG']!==null||($intent['CURRENCY']??null)!=='EUR'
             ||!is_string($intent['DS_ORDER']??null)||!preg_match($source==='REGAL'?'/^[0-9]{4}[A-Za-z0-9]{0,8}$/D':'/^[0-9]{12}$/D',$intent['DS_ORDER'])
             ||($proof['ds_order']??null)!==($intent['DS_ORDER']??null)
             ||($proof['bank_verified_unpaid']??null)!==true||($proof['bank_final_closed']??null)!==true

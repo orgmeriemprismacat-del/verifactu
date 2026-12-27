@@ -27,6 +27,8 @@ final class PrivatePaymentRecoveryService
         } else {
             throw SifException::validation('Invalid recovery search');
         }
+        $nativeTable=(int)$this->db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='manual_independent_tpv_retirement'")->fetchColumn()===1;
+        $nativeCount=$nativeTable?" + (SELECT COUNT(*) FROM manual_independent_tpv_retirement m WHERE m.UUID_INTENT=i.UUID_INTENT)":" ";
         $sql = "SELECT i.DS_ORDER, i.IDPAG, i.SOURCE_TYPE, i.SOURCE_ID, i.STATUS AS INTENT_STATUS,
                 i.EXPECTED_AMOUNT, i.CURRENCY, n.STATUS AS BANK_STATUS, n.RESPONSE_CODE,
                 n.SIGNATURE_VALID, n.ID AS NOTIFICATION_ID, i.EXPIRES_AT,
@@ -40,7 +42,7 @@ final class PrivatePaymentRecoveryService
                 (SELECT COUNT(*) FROM payment_external_receipt_claim c
                     WHERE c.RECEIPT_KEY = CONCAT('DS_ORDER|', i.DS_ORDER)) AS CLAIM_ROWS,
                 (SELECT COUNT(*) FROM redsys_verified_intent_retirement r
-                    WHERE r.UUID_INTENT = i.UUID_INTENT) AS RETIREMENT_ROWS
+                    WHERE r.UUID_INTENT = i.UUID_INTENT) {$nativeCount} AS RETIREMENT_ROWS
                 FROM redsys_payment_intent i
                 LEFT JOIN redsys_notifications n ON BINARY n.DS_ORDER = BINARY i.DS_ORDER
                 WHERE {$where} ORDER BY i.CREATED_AT DESC LIMIT 51";
@@ -54,8 +56,8 @@ final class PrivatePaymentRecoveryService
     /** Candidate for the existing signed CURS guard; NOT permission to retire. */
     public static function candidate(array $row): bool
     {
-        return ($row['SOURCE_TYPE'] ?? null) === 'CURS'
-            && ($row['INTENT_STATUS'] ?? null) === 'PENDING'
+        return in_array($row['SOURCE_TYPE'] ?? null,['CURS',ManualIndependentTpvService::ISSUE,ManualIndependentTpvService::COLLECT],true)
+            && in_array($row['INTENT_STATUS']??null,ManualIndependentTpvRetirement::isSource($row['SOURCE_TYPE']??null)?['PENDING','REVIEW']:['PENDING'],true)
             && ($row['BANK_STATUS'] ?? null) === 'ERROR'
             && (int) ($row['SIGNATURE_VALID'] ?? 0) === 1
             && CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry($row['RESPONSE_CODE'] ?? null)
@@ -68,13 +70,16 @@ final class PrivatePaymentRecoveryService
     /** Existing UC112 no-callback path: absence of evidence is not bank proof. */
     public static function externalCandidate(array $row): bool
     {
-        return in_array($row['SOURCE_TYPE'] ?? null, ['CURS','USOC_ALUMNE','PACK','GRUP','INVOICE_COLLECTION','REGAL'], true)
-            && ($row['INTENT_STATUS'] ?? null) === 'PENDING'
-            && array_key_exists('NOTIFICATION_ID', $row) && $row['NOTIFICATION_ID'] === null
-            && ($row['BANK_STATUS'] ?? null) === null
+        return in_array($row['SOURCE_TYPE'] ?? null, ['CURS','USOC_ALUMNE','PACK','GRUP','INVOICE_COLLECTION','REGAL',ManualIndependentTpvService::ISSUE,ManualIndependentTpvService::COLLECT], true)
+            && in_array($row['INTENT_STATUS']??null,ManualIndependentTpvRetirement::isSource($row['SOURCE_TYPE']??null)?['PENDING','REVIEW']:['PENDING'],true)
+            && ((array_key_exists('NOTIFICATION_ID',$row)&&$row['NOTIFICATION_ID']===null&&($row['BANK_STATUS']??null)===null
+                    && (int)($row['SIGNED_ROWS']??-1)===0)
+                || (ManualIndependentTpvRetirement::isSource($row['SOURCE_TYPE']??null)
+                    && ($row['BANK_STATUS']??null)==='ERROR' && (int)($row['SIGNATURE_VALID']??0)===1
+                    && (int)($row['SIGNED_ROWS']??-1)===1 && preg_match('/^[0-9]{1,4}$/D',(string)($row['RESPONSE_CODE']??''))===1
+                    && (int)$row['RESPONSE_CODE']>=100))
             && (int) ($row['EXPIRED_UTC'] ?? 0) === 1
-            && (in_array($row['SOURCE_TYPE']??null,['INVOICE_COLLECTION','REGAL'],true) ? (array_key_exists('IDPAG',$row)&&$row['IDPAG']===null) : (int) ($row['IDPAG'] ?? 0) > 0)
-            && (int) ($row['SIGNED_ROWS'] ?? -1) === 0
+            && (in_array($row['SOURCE_TYPE']??null,['INVOICE_COLLECTION','REGAL',ManualIndependentTpvService::ISSUE,ManualIndependentTpvService::COLLECT],true) ? (array_key_exists('IDPAG',$row)&&$row['IDPAG']===null) : (int) ($row['IDPAG'] ?? 0) > 0)
             && (int) ($row['PAYMENT_ROWS'] ?? -1) === 0
             && (int) ($row['QUEUE_ROWS'] ?? -1) === 0
             && (int) ($row['CLAIM_ROWS'] ?? -1) === 0
@@ -99,6 +104,7 @@ final class PrivatePaymentRecoveryService
             || str_starts_with($proof['bank_reference'], SignedDeniedCourseIntentProof::REFERENCE_PREFIX)) {
             throw SifException::validation('Final unpaid bank verification and evidence are required');
         }
+        if(ManualIndependentTpvRetirement::isSource($rows[0]['SOURCE_TYPE']))return ManualIndependentTpvRetirement::retire($this->db,$order,$this->actor,$proof,!$dryRun);
         if($rows[0]['SOURCE_TYPE']==='REGAL'){
             $result=(new SignedDeniedGiftIntentRetirement())->retireExternally($this->db,$order,$this->actor,$proof,!$dryRun);
             return $dryRun ? ($result['eligible']??false)===true && ($result['retired']??true)===false : ($result['retired']??false)===true;
@@ -130,6 +136,7 @@ final class PrivatePaymentRecoveryService
         if (count($rows) !== 1 || !self::candidate($rows[0])) {
             throw SifException::conflict('Selected order is not a signed CURS recovery candidate');
         }
+        if(ManualIndependentTpvRetirement::isSource($rows[0]['SOURCE_TYPE']))return ManualIndependentTpvRetirement::retire($this->db,$order,$this->actor,null,!$dryRun);
         // All four writes (including the audit) must roll back together.
         $engine = $this->db->query("SELECT COUNT(*) FROM information_schema.TABLES
             WHERE TABLE_SCHEMA = DATABASE() AND ENGINE = 'InnoDB'

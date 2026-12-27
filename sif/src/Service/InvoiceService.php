@@ -1254,6 +1254,8 @@ final class InvoiceService
             $this->buildInitialPaymentPayload($payload, $uuidFactura)
         );
 
+        if(($payload['payment']['source_channel']??null)==='RECONCILIATION'&&ManualIndependentHistoricalTpvService::ownsInitialIssue($payload))
+            return ManualIndependentHistoricalTpvService::initialPayment($db,$payload,$paymentPayload,$uuidFactura,$this->payments);
         return $this->payments->createPayment($db, $paymentPayload);
     }
 
@@ -1308,7 +1310,7 @@ final class InvoiceService
                 '/^INTRANET\\|INDEPENDENT\\|[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
                 $manualKey
             )===1)) {
-            if (ManualIndependentTpvService::isNativeIssue($payload)) return $result;
+            if (ManualIndependentTpvService::isNativeIssue($payload)||(($payment['source_channel']??null)==='RECONCILIATION'&&ManualIndependentHistoricalTpvService::ownsInitialIssue($payload))) return $result;
             $bank=$payment['bank']??null;
             if (!in_array($bank,['BBVA','CAIXA'],true)) {
                 throw SifException::validation('Independent bank receipt lacks reviewed bank identity');
