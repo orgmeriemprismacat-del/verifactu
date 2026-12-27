@@ -147,7 +147,7 @@ final class IntranetEnrollmentAcademicReader
     private static function campusFingerprint(array $e): string
     {
         return hash('sha256',json_encode(array_map(static fn(string $key): string =>
-            (string)($e[$key]??''),['DNI','ANY','CURS','MES','Grup','MOODLE_USERNAME']),JSON_THROW_ON_ERROR));
+            (string)($e[$key]??''),['DNI','ANY','CURS','MES','Grup','MOODLE_USERNAME','INSCRIT','DATA_BAIXA']),JSON_THROW_ON_ERROR));
     }
 
     public static function readCampusLinks(int $id,string $dni,string $fingerprint): string
@@ -155,7 +155,7 @@ final class IntranetEnrollmentAcademicReader
         $web=new ConnexioWeb();
         $web->connectarBD();
         try {
-            $sql='SELECT DNI,`ANY`,MES,CURS,Grup,USUARI AS MOODLE_USERNAME FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2';
+            $sql='SELECT DNI,`ANY`,MES,CURS,Grup,USUARI AS MOODLE_USERNAME,`INSC CURS` AS INSCRIT,DATA_BAIXA FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2';
             $rows=self::rows($web,$sql,'is',[$id,$dni]);
             if (count($rows)!==1 || (string)$rows[0]['DNI']!==$dni
                 || !hash_equals(self::campusFingerprint($rows[0]),$fingerprint))
