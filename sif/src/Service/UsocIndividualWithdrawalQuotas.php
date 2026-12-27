@@ -48,6 +48,13 @@ final class UsocIndividualWithdrawalQuotas
         sort($uuids,SORT_STRING);
         foreach($uuids as $uuid){
             $isEntity=$uuid===$entity;
+            if(!$isEntity){
+                $native=Uc004MultilineUsocQuota::student($db,$case);
+                if($native!==null){
+                    self::need($native['unchanged']&&in_array($native['status'],['PENDING','PARTIAL','PAID'],true));
+                    $paid[$uuid]=$native['paid_cents'];continue;
+                }
+            }
             $invoice=InvoicePaymentLinkService::one($db,'SELECT TOTAL,TIPUS_FACTURA,TIPUS_SERIE,ESTAT_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
             self::need($invoice!==null&&$invoice['TIPUS_FACTURA']==='F1'&&$invoice['TIPUS_SERIE']==='A'&&$invoice['ESTAT_FACTURA']==='ISSUED'
                 &&DecimalAmount::cents($invoice['TOTAL'])===($isEntity?$entityTotal:$studentTotal)

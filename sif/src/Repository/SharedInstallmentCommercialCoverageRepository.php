@@ -161,7 +161,7 @@ final class SharedInstallmentCommercialCoverageRepository
         $covered = [];
         $discounts = [];
         $linkedFiscalIdsByInvoice = [];
-        $grossDeltaByInvoice = [];
+        $grossDeltaByInvoice = []; $native=[]; $commercialByUuid=array_column($rows,null,'UUID_LINE');
         foreach ($priorLinks as $link) {
             $uuid = strtolower((string) ($link['UUID_LINE'] ?? ''));
             $invoice = strtolower((string) ($link['UUID_FACTURA'] ?? ''));
@@ -169,6 +169,21 @@ final class SharedInstallmentCommercialCoverageRepository
             $net = $this->cents($link['LINKED_AMOUNT'] ?? null);
             $grossFiscal = $this->cents($link['FISCAL_GROSS'] ?? null);
             $directDiscount = $this->cents($link['DIRECT_DISCOUNT'] ?? null);
+            if(Uc004MultilineEconomicJournal::discover($db,$invoice)!==null){
+                $a=$native[$invoice]??=Uc004MultilineEconomicJournal::snapshot($db,$invoice);
+                $product=$commercialByUuid[$uuid]??null;
+                $snap=json_decode((string)($product['SNAPSHOT_JSON']??''),true);
+                $member=$a['targets']['M:'.($snap['source_id']??'')]??null;
+                if(!$member||$lineId!==$a['course_line_id']||$net!==$member['total']
+                    ||$net!==$this->cents($product['NET_AMOUNT'])||isset($covered[$uuid]))
+                    throw SifException::conflict('UC004 installment commercial member coverage differs');
+                $covered[$uuid]=$net;
+                // The commercial discount was accepted before the fiscal
+                // grouping; consume this product's entire coverage once.
+                $discounts[$uuid]=$this->cents($product['DISCOUNT_AMOUNT']);
+                $linkedFiscalIdsByInvoice[$invoice][$lineId]=true;
+                continue;
+            }
             if ($uuid === '' || $invoice === '' || $lineId <= 0 || $net <= 0
                 || $grossFiscal < $net || ($grossFiscal > $net && $directDiscount > 0)
                 || isset($linkedFiscalIdsByInvoice[$invoice][$lineId])) {
@@ -186,6 +201,10 @@ final class SharedInstallmentCommercialCoverageRepository
         // commercial link. Negative rows must be unattributed and sum exactly
         // to the gross-minus-net differences of this invoice.
         foreach ($linkedFiscalIdsByInvoice as $invoice => $linkedIds) {
+            if(isset($native[$invoice])){
+                \Prisma\Sif\Service\Uc004MultilineCommercialBinding::assertLinked($db,$native[$invoice],$uuidOperation,$fiscal['source_type'],$idpag);
+                continue; // journal verifies every signed positive/discount line
+            }
             $invoiceLines = $db->prepare(
                 'SELECT ID, TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
                  FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ID' . ($lock ? ' FOR UPDATE' : '')

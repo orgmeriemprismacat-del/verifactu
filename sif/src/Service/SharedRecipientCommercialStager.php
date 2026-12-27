@@ -231,6 +231,7 @@ final class SharedRecipientCommercialStager
         if (count($count->fetchAll(\PDO::FETCH_COLUMN)) !== count($prepared)) {
             throw SifException::conflict('Shared commercial scope contains additional unconfirmed lines');
         }
+        Uc004MultilineCommercialBinding::bindStaged($db,$uuid,$sourceType,$idpag);
         $snapshot['source_type'] = $sourceType;
         $snapshot['uuid_operation'] = $uuid;
         $snapshot['operation'] = ['uuid' => $uuid, 'line_uuids_by_ordinal' => $lineUuids];

@@ -13,7 +13,7 @@ use Prisma\Sif\Service\Uc004MultilineModel;
 /**
  * Append-only attribution of native fiscal/monetary facts. Never creates a
  * fiscal document or a payment; must run inside their owning transaction.
- * Fails closed for missing evidence, mixed native receipts, or legacy scope.
+ * Fails closed for missing evidence or ambiguous native receipt scope.
  */
 final class Uc004MultilineEconomicJournal
 {
@@ -90,7 +90,7 @@ final class Uc004MultilineEconomicJournal
         $claims=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDEMPOTENCY_KEY FROM invoice_before_payment_coverage WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
         $rels=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,RELATION_TYPE,ID_FACTURA_LINIA FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
         $members=GroupedUc004Coverage::bind($map,$claims,$rels,$lines[0],$f['IDEMPOTENCY_KEY']);
-        return ['hash'=>$hash,'targets'=>Plan::targets($p),'course_line_id'=>(int)$lines[0]['ID'],'uuid'=>$uuid,'lines'=>$p['lines'],'billing'=>$p['billing'],'members'=>$members];
+        return ['hash'=>$hash,'targets'=>Plan::targets($p),'course_line_id'=>(int)$lines[0]['ID'],'uuid'=>$uuid,'lines'=>$p['lines'],'billing'=>$p['billing'],'context'=>$p['uc004_context'],'members'=>$members];
     }
 
     private static function nativeReceipt(PDO $db,array $origin,array $event):void

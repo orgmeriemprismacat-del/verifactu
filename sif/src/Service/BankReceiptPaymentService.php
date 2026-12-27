@@ -71,7 +71,7 @@ final class BankReceiptPaymentService
         $allocations = [];
         $invoiceNumbers = [];
         $seenInvoices = [];
-        $multiline=null;
+        $multiline=[];
 
         foreach ($rawAllocations as $index => $allocation) {
             if (!is_array($allocation)) {
@@ -90,7 +90,7 @@ final class BankReceiptPaymentService
             if ($frozenScope!==null && ($frozenScope[$index]??null)!==strtolower($uuidFactura))
                 throw SifException::conflict('Original bank receipt invoice selection changed');
             // Generic bank posting has no per-enrollment ownership ledger.
-            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuidFactura)!==null)$multiline=$uuidFactura;
+            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuidFactura)!==null)$multiline[]=$uuidFactura;
             else (new SharedManualPaymentAttributionGuard())->assertGenericRouteAllowed($db, $uuidFactura);
             if (isset($seenInvoices[$uuidFactura])) {
                 throw SifException::validation(
@@ -138,10 +138,14 @@ final class BankReceiptPaymentService
             $payload['notes'] = $notes;
         }
 
-        if($multiline!==null){
-            if(count($allocations)!==1||$frozenScope===null)throw SifException::conflict('UC004 receipt requires its exclusively authorized bank allocation');
-            $result=Uc004MultilinePaymentOwner::charge($db,$this->payments,$payload,null,$web);
-            $result['uc004_multiline_projection']=$multiline;
+        if($multiline!==[]){
+            if(count($allocations)!==count($multiline)||$frozenScope===null||$web===null)
+                throw SifException::conflict('UC004 receipt requires its exclusively authorized bank allocations');
+            sort($multiline,SORT_STRING);
+            $result=count($multiline)===1
+                ? Uc004MultilinePaymentOwner::charge($db,$this->payments,$payload,null,$web)
+                : Uc004MultilinePaymentOwner::registerBankCharge($db,$this->payments,$payload,$web);
+            $result['uc004_multiline_projection']=count($multiline)===1?$multiline[0]:$multiline;
         }else $result = $db->inTransaction()
             ? $this->payments->registerPaymentInTransaction($db, $payload)
             : $this->payments->registerPayment($payload);

@@ -5496,3 +5496,6 @@ Meriem demana cobraments directes i devolucions individuals V7 i especialistes. 
 ### 27/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-V12-PANTALLA-PRINCIPAL-2026-12-27-01
 
 **ACORDADA per Meriem:** separar pantalla principal dels diàlegs; recuperar cerca, grups, colors/estats, dades personals i accessos segons V12 i original. Shell i mode transitori intactes, cap flag activat ni escriptor modificat. [DEC](DEC-INTRA-CONSULTA-ALUMNE-V12-PANTALLA-PRINCIPAL-2026-12-27-01.md) · [Evidència, proves i pendents DEV](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-consulta-alumne-v12-pantalla-principal.md).
+
+### 2026-12-27 · DEC-UC004-MULTILINIA-REBUTS-COMERCIAL-2026-12-27-01
+Meriem demana completar propietaris comercials i rebuts/devolucions V7. [Decisió i límits](./DEC-UC004-MULTILINIA-REBUTS-COMERCIAL-2026-12-27-01.md): materialització PACK/GRUP acreditada, projecció WEB P/G, diari multi-origen i lector de cas USOC. Es mantenen gates, pendents de contracte comercial rectificat, alta/ACK inicial, USOC V7 finançat i devolució E multi-origen. Migració 999008 no aplicada, MySQL/HTTP NV, NO GO i cap flag activat.

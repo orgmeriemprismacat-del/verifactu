@@ -508,11 +508,30 @@ final class RefundRegistrationWorkflow
             ? RefundRegistrationNotificationService::internalHandoff()
             : ['status' => 'PENDING', 'state' => 'PENDING', 'recovery_action' => 'queue_refund_notice'];
         $this->journal->append($this->db, $case, 'COMPLETED', $context);
+        // A financed V7 student quota is reconciled from its own member
+        // attribution after the exact native refund journal is complete.
+        // Never reuse the invoice header or create an entity refund here.
+        $usocCases=new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new UuidGenerator());
+        $nativeUsoc=[];
+        foreach($plan['parts'] as $part){
+            $uuid=$part['uuid_factura']??null;$id=$part['source_enrollment_id']??null;
+            if(!is_string($uuid)||!is_int($id)||$id<1
+                ||\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($this->db,$uuid)===null)continue;
+            $a=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($this->db,$uuid);
+            $idpag=$a['targets']['M:'.$id]['idpag']??null;
+            if(!is_int($idpag)||$idpag<1)continue;
+            $financing=$usocCases->findByInscriptionAndIdpag($this->db,$id,$idpag,true);
+            if($financing===null)continue;
+            if($financing['UUID_STUDENT_INVOICE']!==$uuid)throw SifException::conflict('UC004 USOC refund belongs to another student quota');
+            if(isset($nativeUsoc[$id]))continue;
+            (new UsocCaseReconciler($usocCases))->reconcile($this->db,$id,$idpag);
+            $nativeUsoc[$id]=true;
+        }
         // Original commercial student intervals are re-read after the
         // completed UC028 journal is visible in this same transaction.
         // This is a SIF state reconciliation only; WEB still uses FAC044 ACK.
         foreach($case['projection_baseline']??[] as $id=>$baseline){
-            if(($baseline['shared_family']['owner']??null)==='USOC'
+            if(!isset($nativeUsoc[$id])&&($baseline['shared_family']['owner']??null)==='USOC'
                 &&ManualUsocStudentInstallment::familyExists($this->db,$id,$baseline['idpag'])){
                 (new UsocCaseReconciler(new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new UuidGenerator())))
                     ->reconcileStudentRefund($this->db,$id,$baseline['idpag']);
