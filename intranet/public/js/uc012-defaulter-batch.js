@@ -36,8 +36,16 @@
         return Object.freeze({results:Object.freeze(results),summary:batch.snapshot()});
     }
     async function verify(rows,request,onResult) {
+        let unavailable=false;
         return run(selection(rows),request,async(row,send)=>{
-            const data=await send({action:'preview',id:row.id,category:row.category});
+            if (unavailable) return {...row,state:'ambiguous',reason:'SERVICE_UNAVAILABLE'};
+            let data;
+            try { data=await send({action:'preview',id:row.id,category:row.category}); }
+            catch (e) {
+                if (e?.code!=='SERVICE_UNAVAILABLE') throw e;
+                unavailable=true;
+                return {...row,state:'ambiguous',reason:'SERVICE_UNAVAILABLE'};
+            }
             if (!identity(data,row)) return {...row,state:'ambiguous',reason:'UNCONFIRMED'};
             if (data.can_prepare!==true) {
                 if (data.reason==='NOTICE_PENDING_REVIEW'&&data.case_state==='OPEN'
