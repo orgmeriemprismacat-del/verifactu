@@ -412,10 +412,11 @@
         if (all && grouped.length === 4 && !grouped.find('.alert-warning').length &&
             !allGroup.find('.alert-warning').length && !root.find('#cursos-altres').length) {
             var known = new Set();
-            grouped.find('.cns-academic-enrollment').each(function () { known.add(this.id); });
+            grouped.find('.cns-academic-enrollment').each(function () { known.add(this.id.replace(/^info-academic-/,'')); });
             var other = allRows.filter(function () {
-                var info = $(this).find('.cns-academic-enrollment').first();
-                return info.length && !known.has(info.attr('id'));
+                var info = $(this).find('.cns-academic-enrollment, .v12-scoped-info').first();
+                var id = String(info.attr('id') || '').replace(/^(info-academic-|scope-info-)/,'');
+                return info.length && !known.has(id);
             });
             if (other.length) {
                 var section = $('<div id="cursos-altres" class="regCursos"></div>');
@@ -431,7 +432,16 @@
         allGroup.removeClass('d-flex').css('display','').prop('hidden',true);
         var allToggle = root.find('#mostra-tots-registres');
         if (all) allToggle.attr({'data-v3-count':all,'aria-controls':'tots-cursos','aria-expanded':'false'}).text('Mostra tots els registres (' + all + ')');
+        else if (allGroup.attr('data-v12-verified-count') === '0') allToggle.prop('disabled',true)
+            .text('Tots els registres (0)').attr('title','No hi ha inscripcions consultables');
         else allToggle.prop('disabled',true).attr('title','No s’ha pogut obtenir el llistat complet');
+        // If a temporal query failed, a visible reminder directs the user to
+        // the independently verified total rather than hiding unmatched rows.
+        if (all && allGroup.attr('data-v12-verified-count') !== undefined &&
+            (grouped.find('.alert-warning').length || allGroup.find('.alert-warning').length)) {
+            allGroup.before($('<p class="v12-scope-notice" role="status"></p>')
+                .text('Algunes matrícules no s’han pogut classificar completament. Consulta Tots els registres.'));
+        }
         // If the all-records query failed, preserve its real warning instead
         // of silently hiding it behind a disabled switch.
         if (!all && allGroup.find('.alert-warning').length) allGroup.prop('hidden',false);
@@ -467,7 +477,7 @@
                 var cells = $(this).children('td');
                 // The original row also contains a hidden eighth cell with the WEB type.
                 // Identify the action cell by the canonical scoped info control.
-                var info = cells.find('.cns-academic-enrollment').first();
+                var info = cells.find('.cns-academic-enrollment, .v12-scoped-info').first();
                 if (cells.length < 7 || !info.length) return;
                 var actions = info.closest('td');
                 var state = cells.eq(4).children('span').first();
@@ -488,7 +498,7 @@
                     }
                 });
                 var enrollmentId = String(info.attr('id') || '').replace(/^info-academic-/, '');
-                if (info.length && /^info-academic-[1-9][0-9]{0,9}$/.test(info.attr('id'))) {
+                if ($(this).attr('data-v12-incomplete') !== '1' && info.length && /^info-academic-[1-9][0-9]{0,9}$/.test(info.attr('id'))) {
                     $('<button type="button" class="btn material-icons v3-wallet p-0 ms-2" title="Gestió de diners · Consulta" aria-label="Gestió de diners">account_balance_wallet</button>')
                         .insertAfter(info).on('click', function () {
                             if (Number(enrollmentId) <= 2147483647 && navigationAllowed()) openAcademicDetail(enrollmentId, false, 'money');
@@ -528,7 +538,7 @@
                 // The prototype places six actions in one ordered strip.
                 // Move existing controls, keeping IDs, handlers and disabled policy.
                 var strip = $('<div class="v12-action-strip"></div>');
-                ['.cns-academic-enrollment','.prisma-course-change-context, .canvi-curs-hide',
+                ['.cns-academic-enrollment, .v12-scoped-info','.prisma-course-change-context, .canvi-curs-hide',
                     '.prisma-cancellation-context, .donar-baixa-hide','.cns-factura',
                     '.cns-certificat, .cns-certificat-inscrit, .cns-certificat-hide, .cns-certificat-inscrit-hide','.v3-wallet'].forEach(function (selector) {
                     actions.find(selector).first().appendTo(strip);
@@ -2879,6 +2889,21 @@
         viewRequest = readList(ids, order, asc).done(function (html) {
             if (version !== navigationVersion) return;
             $('#resultats-cerca').html(html).show();
+            var reported = $('#resultats-cerca .table-order').attr('data-v12-result-count');
+            if (typeof reported === 'string' && /^\d+$/.test(reported)) {
+                var actualIds = [];
+                $('#resultats-cerca .table-order .seleccionar').each(function () { actualIds.push(this.id); });
+                if (actualIds.length === Number(reported)) {
+                    currentIds = actualIds;
+                    if (!actualIds.length) {
+                        notice('No hi ha resultats vigents. Torna a cercar.',false);
+                        return;
+                    }
+                    notice(actualIds.length + ' alumnes trobats.' +
+                        (actualIds.length < ids.length ? ' Alguns resultats han canviat des de la cerca.' : ''), false);
+                    return;
+                }
+            }
             notice(ids.length + ' alumnes trobats.', false);
         }).fail(function (xhr, status) {
             if (status === 'abort' || version !== navigationVersion) return;
@@ -3251,6 +3276,9 @@
         $('.mainpanel').on('click', '#resultats-cerca .seleccionar', function () {
             if (navigationAllowed()) showStudent($(this).attr('id'));
         });
+        $('.mainpanel').on('click', '#resultats-cerca .v12-retry-profile', function () {
+            if (currentDni && navigationAllowed()) showStudent(currentDni);
+        });
         $('.mainpanel').on('click', '#resultats-cerca .v12-back-to-results', function () {
             if (navigationAllowed() && currentIds.length > 1) showList(currentIds, listOrder, listAscending);
         });
@@ -3339,6 +3367,12 @@
                 return;
             }
             clearPersonalEditor();
+        });
+        $('.mainpanel').on('click', '#resultats-cerca .v12-scoped-info', function () {
+            if (!navigationAllowed()) return;
+            var id = String($(this).attr('data-enrollment-id') || '');
+            if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id) > 2147483647) return;
+            openAcademicDetail(id);
         });
         $('.mainpanel').on('click', '#resultats-cerca .cns-academic-enrollment', function () {
             if (!navigationAllowed()) return;

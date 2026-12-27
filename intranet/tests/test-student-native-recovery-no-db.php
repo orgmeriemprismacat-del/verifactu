@@ -16,6 +16,8 @@ $p=['NOM'=>'<img src=x onerror=x>','DNI'=>'TEST-1','PROVINCIA'=>'Barcelona'];
 $e=[['ID'=>'42','CURS'=>'C1','ANY'=>'2026','MES'=>'12','Grup'=>'A','INSCRIT'=>'1'],['ID'=>'42" onclick="x']];
 $h=IntranetStudentProfileRecovery::render($p,$e,'<script> B');
 $check(str_contains($h,'Fitxa parcial')&&str_contains($h,'&lt;img')&&!str_contains($h,'<img'));
+$check(str_contains($h,'v12-retry-profile')&&str_contains($h,'Torna a consultar la fitxa'));
+
 $check(str_contains($h,'id="info-academic-42"')&&substr_count($h,'class="material-icons btn p-0 border-0 cns-academic-enrollment"')===1);
 $check(!str_contains($h,'editar-apartat')&&!str_contains($h,'save-result')&&!str_contains($h,'prisma-edit-general'));
 $check(str_contains(IntranetStudentProfileRecovery::render($p,null,'Test'),'No s’ha pogut recuperar'));
