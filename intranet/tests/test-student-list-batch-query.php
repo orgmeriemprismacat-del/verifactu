@@ -31,4 +31,11 @@ $asc=IntranetStudentListReader::render($rows,'nom',1);
 $desc=IntranetStudentListReader::render($rows,'nom',0);
 $check(strpos($asc,'id="D1"')<strpos($asc,'id="D2"') && strpos($asc,'id="D2"')<strpos($asc,'id="D3"'),'Original natural insensitive order and deterministic tie-breaker');
 $check(strpos($desc,'id="D3"')<strpos($desc,'id="D2"') && strpos($desc,'id="D2"')<strpos($desc,'id="D1"'),'Reverse natural order');
+$check(substr_count($asc,'class="v12-sort-column"')===3,'Native keyboard-sortable buttons');
+$check(str_contains($asc,'id="th-nom" class="sorting asc" aria-sort="ascending"'),'Accessible ascending order');
+$check(str_contains($desc,'id="th-nom" class="sorting desc" aria-sort="descending"'),'Accessible descending order');
+$check(str_contains($asc,'<th scope="col">Accions</th>'),'Explicit actions column');
+$check(str_contains($asc,'data-v12-result-count="3"'),'Displayed count reflects exact rows');
+$check(str_contains(IntranetStudentListReader::render([],'cog',1),'data-v12-result-count="0"'),'Zero current rows are explicit');
+
 echo 'STUDENT_LIST_BATCH_QUERY: ' . $checks . ' PASS (PHP CLI; SQL generation and rendering, no MySQL)' . PHP_EOL;

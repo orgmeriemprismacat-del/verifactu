@@ -56,6 +56,24 @@ final class TransitionalCourseChangeAcademicAck
             'communications'=>'PENDING']);
     }
 
+    /** Private owner calls only after record() replays the committed SIF ACK
+     * and verifies all three academic checkpoints under the original locks. */
+    public static function releaseDestination(PDO $sif,PDO $web,array $a,array $verified):void
+    {
+        if (($verified['academic_ack_reused']??null)!==true||($verified['status']??null)!=='COMMUNICATION_PENDING'
+            ||!$sif->inTransaction()||!$web->inTransaction()||getenv('SIF_ENV')!=='development')
+            throw new \LogicException('Committed academic ACK replay required');
+        $phase=TransitionalCourseChangeAcademicClosure::lockedPhase($web,$a);
+        if ($phase==='COMPLETE') return;
+        if ($phase!=='PAID_MOODLE_ACKNOWLEDGED') throw new \DomainException('REVIEW: committed Moodle ACK required');
+        $q=$web->prepare("UPDATE intra_course_change_2007 SET phase='COMPLETE'
+            WHERE source_id=? AND target_id=? AND phase='PAID_MOODLE_ACKNOWLEDGED'
+            AND paid_preparation IS NOT NULL AND paid_academic IS NOT NULL AND paid_moodle IS NOT NULL");
+        if (!$q->execute([$a['origin'],$a['destination']])||$q->rowCount()!==1
+            ||TransitionalCourseChangeAcademicClosure::lockedPhase($web,$a)!=='COMPLETE')
+            throw new \DomainException('REVIEW: destination release CAS failed');
+    }
+
     /** The caller must pass the readback from the actual private Moodle
      * adapter on a previously committed ACK, never a browser result. */
     public static function details(array $a,array $verified,array $closure,array $moodle):array
@@ -137,3 +155,4 @@ final class TransitionalCourseChangeAcademicAck
             throw new \DomainException('REVIEW: original academic ACK differs');
     }
 }
+

@@ -71,3 +71,10 @@ reject(fn()=>Graph::refundPayments($x,901));
 $y=$x;$y['refunds'][u(6)]['allocations'][0]['IMPORT_ASSIGNAT']='4.00';reject(fn()=>Graph::refundPayments($y,900));
 Scope::assertBalances($totals,array_replace($paid,['target'=>500]),'target',10000,3500,4500,5500);
 echo "FAC044 direct settled returns with external transfers: OK\n";
+// Incoming independently proved transfers explain WEB > fiscal; do not
+// increase the invoice cap or allow receipt value beyond WEB remainder.
+Scope::assertBalances($totals,$paid,'target',10000,7000,3000,6000,1000);
+reject(fn()=>Scope::assertBalances($totals,$paid,'target',10000,7000,3000,6000,999));
+reject(fn()=>Scope::assertBalances($totals,$paid,'target',10000,7000,3001,6000,1000));
+reject(fn()=>Scope::assertBalances($totals,array_replace($paid,['old2'=>1000]),'target',10000,7000,1000,5000,2000));
+echo "FAC044 incoming verified ingress keeps independent fiscal and WEB limits: OK\n";

@@ -7,7 +7,7 @@ final class EnrollmentCancellationWorkflow
 {
     private const APPLIED = ['ECONOMIC_FISCAL_APPLIED', 'ACADEMIC_REVIEW_REQUIRED', 'ACADEMIC_APPLIED', 'COMMUNICATION_QUEUED', 'COMPLETED'];
 
-    public function __construct(private Closure $sif, private Closure $academic, private Closure $eligible) {}
+    public function __construct(private Closure $sif, private Closure $academic, private Closure $eligible, private string $reasonCode = 'ADMIN_CANCELLATION') {}
 
     public function handle(string $action, int $id, string $actor, array $roles, array $input, array &$requests): array
     {
@@ -43,7 +43,7 @@ final class EnrollmentCancellationWorkflow
                         'fiscal_actions' => [$case['decision']['fiscal_action']],
                     ]];
             }
-            return $this->call($actor, $roles, $base + ['action' => 'preview', 'reason_code' => 'ADMIN_CANCELLATION']);
+            return $this->call($actor, $roles, $base + ['action' => 'preview', 'reason_code' => $this->reasonCode]);
         }
         if (!is_array($case) || !in_array($case['state'] ?? '', self::APPLIED, true)) { throw new RuntimeException('Cal resoldre l’economia i la fiscalitat abans de la baixa acadèmica', 409); }
         $state = $case['state'];

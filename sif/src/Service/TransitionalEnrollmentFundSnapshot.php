@@ -91,6 +91,16 @@ final class TransitionalEnrollmentFundSnapshot
             // Reconciled ledger categories, not fiscal coverage or bank evidence.
             'movement_diagnostic'=>$view['movement_diagnostic'],
         ];
+        if (array_key_exists('fiscal_owners_by_lot',$proof)) {
+            $owners=$proof['fiscal_owners_by_lot'];
+            if ($expectedPolicy!=='CONSENT_BOUND'||$destination===null||!$ownerVerified||!is_array($owners)
+                ||array_diff_key($lots,$owners)!==[]||array_diff_key($owners,$lots)!==[]
+                ||count(array_unique($owners))<2)
+                throw new \DomainException('REVIEW: invalid fiscal ownership partition');
+            foreach ($owners as $key) if (!CourseReceiptOwnershipJournal::sha($key))
+                throw new \DomainException('REVIEW: invalid fiscal owner proof');
+            ksort($owners,SORT_STRING);$result['fiscal_owners_by_lot']=$owners;
+        }
         if (array_key_exists('ownership_review_only', $proof)) {
             if ($proof['ownership_review_only'] !== true || $authorization !== null)
                 throw new \DomainException('REVIEW: invalid read-only ownership evidence');

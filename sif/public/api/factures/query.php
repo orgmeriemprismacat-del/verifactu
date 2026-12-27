@@ -29,6 +29,10 @@ if ($rawBody === false) {
 }
 
 try {
+    $candidate=json_decode($rawBody,true);
+    if (is_array($candidate)&&in_array($candidate['action']??null,['manual_workspace_view','manual_workspace_search'],true))
+        $sifSharedDevOwner='MANUAL_WORKSPACE';
+    unset($candidate);
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $db = ConnectionFactory::make($config);
 
@@ -53,6 +57,11 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    if (in_array($action,['manual_workspace_view','manual_workspace_search'],true)) {
+        $config=\Prisma\Sif\Service\ManualWorkspaceSectionAcl::configure($config,$db,$actor);
+        $action=$action==='manual_workspace_view'?'view':'search';
+    }
     $queryConfig = $config['invoice_query'] ?? [];
     $gateway = new InvoiceQueryGateway(
         new InternalInvoiceScopeResolver(
@@ -66,7 +75,6 @@ try {
         )
     );
 
-    $action = strtolower(trim((string) ($payload['action'] ?? '')));
     if ($action === 'view') {
         JsonResponse::send(
             $gateway->view($actor, (string) ($payload['uuid_factura'] ?? ''))

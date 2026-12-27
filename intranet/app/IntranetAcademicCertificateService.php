@@ -21,6 +21,10 @@ final class IntranetAcademicCertificateService
         'SOBRE' => '',
     ];
 
+    // Same REGAL entitlement predicate as the original buscarInfoCert query
+    // and CUR-019. Apply it both to the read and to the final journal CAS.
+    private const GIFT_GUARD = "AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))";
+
     // Exact server-side snapshot, including NULL distinctly, of the primary
     // academic identity, edition and eligibility fields used by the template.
     private const CONTEXT_SQL = "SHA2(CAST(JSON_ARRAY(HEX(i.DNI),HEX(i.NOM),HEX(i.COGNOMS),"
@@ -68,7 +72,7 @@ final class IntranetAcademicCertificateService
             . self::CONTEXT_SQL . ' AS identity_snapshot '
             . 'FROM inscripcions i INNER JOIN curs c '
             . 'ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS '
-            . 'WHERE i.ID=? AND BINARY i.DNI=BINARY ? LIMIT 2';
+            . 'WHERE i.ID=? AND BINARY i.DNI=BINARY ? ' . self::GIFT_GUARD . ' LIMIT 2';
         $stmt = $db instanceof ConnexioWeb ? $db->prepareIndependent($sql) : $db->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Lectura acadèmica no disponible', 503);
         try {
@@ -165,19 +169,82 @@ final class IntranetAcademicCertificateService
         return $html;
     }
 
+    /**
+     * Bind the actual original document text (including FISS/GTAF, resolution,
+     * signature, dates and address), not just the primary enrollment row.
+     * The preview and print templates differ in layout but not in their text.
+     * Refuse a missing or ambiguous legacy rendering, including empty envelopes.
+     */
+    public static function documentDigest(string $html, string $type): string
+    {
+        self::type($type);
+        if (trim($html) === '' || strlen($html) > 300000) {
+            throw new RuntimeException('Plantilla del certificat no disponible', 503);
+        }
+        $doc = new DOMDocument('1.0', 'UTF-8');
+        $old = libxml_use_internal_errors(true);
+        try {
+            if (!$doc->loadHTML('<?xml encoding="UTF-8"?>' . $html,
+                LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
+                throw new RuntimeException('Plantilla del certificat no disponible', 503);
+            }
+            $xp = new DOMXPath($doc);
+            $documents = $xp->query('/html/body/div');
+            if ($documents->length !== 1) {
+                throw new RuntimeException('Plantilla del certificat buida o ambigua', 503);
+            }
+            $document = $documents->item(0);
+            $paragraphs = [];
+            foreach ($xp->query('.//p', $document) as $paragraph) {
+                $value = trim(preg_replace('/\s+/u', ' ', $paragraph->textContent) ?? '');
+                if ($value !== '') $paragraphs[] = $value;
+            }
+            $title = $type === 'INSCRIT' ? "CERTIFICAT D'INSCRIPCIÓ" : "CERTIFICAT D'ASSISTÈNCIA I APROFITAMENT";
+            if ($type === 'SOBRE') {
+                // A blank legacy print wrapper is long enough to look like HTML.
+                $recipient = $xp->query('./p/strong', $document);
+                if (count($paragraphs) !== 1 || $recipient->length !== 1
+                    || trim($recipient->item(0)->textContent) === '') {
+                    throw new RuntimeException('Destinatari del sobre no disponible', 503);
+                }
+            } elseif (!in_array($title, $paragraphs, true) || count($paragraphs) < 6
+                || !in_array('CERTIFICO,', $paragraphs, true)) {
+                throw new RuntimeException('Contingut del certificat no disponible', 503);
+            }
+            // Preserve paragraph boundaries and line breaks in the envelope:
+            // textContent alone can merge the address and postal lines.
+            $text = [];
+            foreach ($xp->query('.//p', $document) as $paragraph) {
+                $copy = $paragraph->cloneNode(true);
+                foreach (iterator_to_array($copy->getElementsByTagName('br')) as $br) {
+                    $br->parentNode->replaceChild($doc->createTextNode("\n"), $br);
+                }
+                $text[] = array_map(static fn(string $line): string => trim(preg_replace('/\s+/u', ' ', $line) ?? ''),
+                    explode("\n", $copy->textContent));
+            }
+            // The print/preview wrappers have identical template paragraphs;
+            // original formatting whitespace is normalized, not field values.
+            return hash('sha256', json_encode([$type, $paragraphs,
+                $type === 'SOBRE' ? $text : []], JSON_THROW_ON_ERROR));
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($old);
+        }
+    }
+
     /** Fingerprint of the reviewed academic context, not an authorization. */
-    public static function previewContext(int $id,string $type,array $expected): string
+    public static function previewContext(int $id,string $type,array $expected,string $documentDigest): string
     {
         unset($expected['observacio_certificat']);
-        return hash('sha256',json_encode([$id,$type,$expected],JSON_THROW_ON_ERROR));
+        return hash('sha256',json_encode([$id,$type,$expected,$documentDigest],JSON_THROW_ON_ERROR));
     }
 
     /** Reviewed historical context is required even with the projection gate off.
      * Revision zero denotes the original WEB identity, not an unchecked request. */
-    public static function assertPreviewContext(int $id,string $type,array $expected,int $revision,string $context): void
+    public static function assertPreviewContext(int $id,string $type,array $expected,int $revision,string $context,string $documentDigest): void
     {
         if ($revision !== ($expected['projection_revision']??0)
-            || !hash_equals(self::previewContext($id,$type,$expected),$context)) {
+            || !hash_equals(self::previewContext($id,$type,$expected,$documentDigest),$context)) {
             throw new RuntimeException('Les dades del certificat han canviat. Torna a previsualitzar-lo.',409);
         }
     }
@@ -194,8 +261,9 @@ final class IntranetAcademicCertificateService
         $current = self::assertEligible($id, $type, $dni);
         self::assertSameContext($expected, $current);
         $html=self::academicTemplate($html,$type,$expected);
+        $documentDigest = self::documentDigest($html, $type);
         $journal = htmlspecialchars((string)($current['observacio_certificat'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        return '<section class="prisma-certificate-journal border rounded p-2 mb-3" data-academic-revision="'.(int)($current['projection_revision']??0).'" data-academic-context="'.self::previewContext($id,$type,$current).'"><strong>Observacions de certificació</strong>'
+        return '<section class="prisma-certificate-journal border rounded p-2 mb-3" data-academic-revision="'.(int)($current['projection_revision']??0).'" data-academic-context="'.self::previewContext($id,$type,$current,$documentDigest).'"><strong>Observacions de certificació</strong>'
             . '<p class="mb-0">' . ($journal === '' ? 'No consten anotacions.' : $journal)
             . '</p></section>' . IntranetStudentConsultationAccess::readOnlyHtml($html, 'certificate');
     }
@@ -350,11 +418,9 @@ final class IntranetAcademicCertificateService
     }
 
     /** @return non-empty-string PDF bytes, without publicly stored documents. */
-    public static function pdf(Intranet $intranet, int $id, string $type, string $dni, array $expected): string
+    public static function pdf(Intranet $intranet, int $id, string $type, string $dni, array $expected, int $revision, string $context): string
     {
         self::assertSameContext($expected, self::assertEligible($id, $type, $dni));
-        self::requireDompdf();
-        $cache = self::privateCacheDirectory();
         // The optional fourth parameter preserves the original *print* HTML,
         // and expressly avoids the original UPDATE and file_put_contents.
         $html = $intranet->generaCertificat($id, $type, true, true);
@@ -362,6 +428,9 @@ final class IntranetAcademicCertificateService
             throw new RuntimeException('Plantilla del certificat no disponible', 503);
         }
         $html=self::academicTemplate($html,$type,$expected);
+        self::assertPreviewContext($id, $type, $expected, $revision, $context, self::documentDigest($html, $type));
+        self::requireDompdf();
+        $cache = self::privateCacheDirectory();
         $trustedBackgroundUri = null;
         if (str_contains($html, self::BACKGROUND_URL)) {
             $trustedBackgroundUri = self::backgroundImage();
@@ -452,7 +521,7 @@ final class IntranetAcademicCertificateService
             . 'SET i.`OBS CERT` = ? '
             . 'WHERE i.ID = ? AND BINARY i.DNI=BINARY ? AND (BINARY CONVERT(i.`OBS CERT` USING utf8mb4) <=> BINARY ?) AND '
             . self::CONTEXT_SQL . '=? AND '
-            . $eligibilitySql;
+            . $eligibilitySql . ' ' . self::GIFT_GUARD;
         if (isset($expected['projection_revision'])) {
             $updateSql .= ' AND COALESCE((SELECT MAX(p.REVISION) FROM academic_identity_projection_history p WHERE p.ENROLLMENT_ID=i.ID),0)=?';
         }

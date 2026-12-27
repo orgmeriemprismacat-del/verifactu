@@ -26,6 +26,8 @@ final class CourseStatusView
         $confirmReady=$confirmationAuthorized && $previewReady && getenv('SIF_ENV')==='development';
         $qaConfigured=$confirmReady && getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'
             && filter_var(trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT')),FILTER_VALIDATE_EMAIL)!==false;
+        $issue=class_exists('CourseStatusExecutionBridge',false)?CourseStatusExecutionBridge::renderIssue():null;
+        $issue??=$previewReady?'Circuit transitori DEV no autoritzat.':'No hi ha un token de sessió vàlid; recarrega l’apartat.';
         return '<section id="cursos" class="course-status-search-card" aria-label="Cerca per edició">'
             .'<header class="course-status-panel-heading"><h2>Cerca per edició</h2></header><div class="course-status-search-body"><form id="course-status-search" method="get" action="'.self::ROUTE.'">'
             .'<div class="course-status-filters">'.self::select('any','Any',$options['anys'],(string)($default['any']??''))
@@ -50,7 +52,7 @@ final class CourseStatusView
                 .'<label>Referència original <input name="request_id" required pattern="[a-f0-9]{32}" maxlength="32" autocomplete="off"></label> '
                 .'<button type="submit" class="course-status-button">Recuperar</button></form></details>':'')
             .'<section id="course-status-operation-results" hidden aria-live="polite"><h3>Resultat de l’operació</h3><ul id="course-status-operation-rows"></ul></section>'
-            .($confirmReady?'':'<p class="course-status-note" role="status">Desament no disponible: manca l’autorització del circuit transitori de DEV. La consulta continua disponible.</p>')
+            .($confirmReady?'':'<p class="course-status-note" role="status">Desament no disponible: '.self::e($issue).' La consulta continua disponible.</p>')
             .($confirmReady?'<p class="course-status-note">'.($qaConfigured?'Els correus es redirigiran exclusivament a l’adreça de test configurada.':'Transport de correu de test no habilitat o no configurat; no s’enviaran correus.').'</p>':'')
             .'<div class="course-status-submit"><button id="guardar-canvis-envia" type="button" class="course-status-button" disabled'.($confirmReady?' data-course-status-confirm-ready="1"':'').'>Desa canvis i envia <i class="material-icons" aria-hidden="true">save</i></button></div></div></section>';
     }

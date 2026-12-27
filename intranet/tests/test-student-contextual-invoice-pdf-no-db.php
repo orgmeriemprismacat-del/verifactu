@@ -15,7 +15,7 @@ $response=['ok'=>true,'read_only'=>true,'projection'=>'FULL',
     'enrollments'=>[['ID'=>42,'DNI'=>'TEST']],
     'invoices'=>[
         $invoice('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',42,[
-            $pdf,$pdf,['ID'=>12,'TIPUS'=>'XML','ESTAT'=>'READY'],
+            $pdf,$pdf,['ID'=>16,'TIPUS'=>'PDF','ESTAT'=>'ARCHIVED'],['ID'=>12,'TIPUS'=>'XML','ESTAT'=>'READY'],
             ['ID'=>13,'TIPUS'=>'PDF','ESTAT'=>'PENDING'],['ID'=>14,'TIPUS'=>[],'ESTAT'=>'READY'],
             ['ID'=>2147483648,'TIPUS'=>'PDF','ESTAT'=>'READY'],
             ['ID'=>15,'TIPUS'=>'PDF','ESTAT'=>'READY','UUID_FACTURA'=>'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb']]),
@@ -24,12 +24,12 @@ $response=['ok'=>true,'read_only'=>true,'projection'=>'FULL',
     'fund_movements'=>[],'payments'=>[],'payment_allocations'=>[],'invoice_outstanding'=>[],
     'pending_review'=>['payment_actions'=>[],'reconciliation_items'=>[]]];
 $result=IntranetEnrollmentEconomicHistory::project($response,42,'TEST');
-if (count($result['documents'])!==1 || $result['documents'][0]['pdf_ids']!==[11])
+if (count($result['documents'])!==1 || $result['documents'][0]['pdf_ids']!==[11,16])
     throw new RuntimeException('Unexpected contextual PDF scope');
 $partial=$response;
 unset($partial['fund_movements'],$partial['payment_allocations'],$partial['pending_review']);
 $documents=IntranetEnrollmentEconomicHistory::project($partial,42,'TEST',true);
-if ($documents['coverage']!=='SELECTED_DOCUMENTS'||$documents['documents'][0]['pdf_ids']!==[11]
+if ($documents['coverage']!=='SELECTED_DOCUMENTS'||$documents['documents'][0]['pdf_ids']!==[11,16]
     ||$documents['documents'][0]['pending']!==null||$documents['payments']!==[]||$documents['movements']!==[])
     throw new RuntimeException('Unexpected invoice-only projection');
 try {
@@ -40,7 +40,7 @@ $narrow=$partial;
 $narrow['coverage']='SELECTED_DOCUMENTS';
 $narrow['person']['enrollment_ids']=[42];
 $narrow['invoices']=[$response['invoices'][0]];
-if (IntranetEnrollmentEconomicHistory::project($narrow,42,'TEST',true)['documents'][0]['pdf_ids']!==[11])
+if (IntranetEnrollmentEconomicHistory::project($narrow,42,'TEST',true)['documents'][0]['pdf_ids']!==[11,16])
     throw new RuntimeException('Narrow scoped documents rejected');
 foreach ([false,true] as $only) {
     $invalid=$narrow;
@@ -50,6 +50,15 @@ foreach ([false,true] as $only) {
         throw new LogicException('Invalid narrow scope accepted');
     } catch (RuntimeException) {}
 }
+$multi=$narrow;
+$multi['invoices'][]=$invoice('cccccccc-cccc-cccc-cccc-cccccccccccc',42,[['ID'=>17,'TIPUS'=>'PDF','ESTAT'=>'ARCHIVED']]);
+$multi['invoices'][1]['invoice']['is_rectificative']=true;
+$multi['invoices'][0]['invoice']['is_rectified_original']=true;
+$multi['invoices'][0]['invoice']['is_historical']=true;
+$rows=IntranetEnrollmentEconomicHistory::project($multi,42,'TEST',true)['documents'];
+if (count($rows)!==2 || !$rows[0]['historical'] || !$rows[0]['rectified_original']
+    || !$rows[1]['rectificative'] || $rows[1]['pdf_ids']!==[17])
+    throw new RuntimeException('Historical / rectification projection lost');
 if (Uc007InvoiceEntryPageTag::pageReady() || Uc007InvoiceEntryPageTag::documentReady())
     throw new RuntimeException('Test must not run with an approved release channel');
 echo "CONTEXTUAL_INVOICE_PDF: exact linked document, PDF-only metadata, absent channel stays closed PASS\n";

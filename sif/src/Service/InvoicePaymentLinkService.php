@@ -42,6 +42,8 @@ final class InvoicePaymentLinkService
                 return self::view($row,$invoice,false)+['eligible'=>false,'expired_without_response'=>$intent!==null&&$status===null&&!InvoicePaymentLinkRecovery::beforeDeadline($intent['EXPIRES_AT']),'denial_candidate'=>$status&&$status['STATUS']==='ERROR'&&(int)$status['SIGNATURE_VALID']===1&&CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry((string)$status['RESPONSE_CODE'])];
             }
         }
+        if(in_array($action,['PUBLISH','ROTATE'],true)&&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice)!==null)
+            (new Uc004MultilineWebProjection())->sync($db,$web,$invoice);
         try{return $this->underScope($db,$web,$invoice,function(array $scope,callable $checkpoint)use($db,$invoice,$action,$expectedVersion,$actor,$command):array{
             $row=self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
             if($action==='READ') {
@@ -189,7 +191,8 @@ final class InvoicePaymentLinkService
         });
         $case=UsocEntityInvoiceLinkScope::discover($db,$invoice);
         $shared=$case===null?SharedInvoicePaymentLinkScope::discover($db,$invoice):null;
-        $members=$case!==null?[(int)$case['ID_INSC']=>[]]:($shared!==null?array_fill_keys($shared['ids'],[]):GroupedUc004Coverage::readAll($db,$invoice,false,false,true));
+        $multiline=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice);
+        $members=$shared!==null?array_fill_keys($shared['ids'],[]):($multiline!==null?array_fill_keys(Uc004MultilinePaymentOwner::memberIds($multiline),[]):($case!==null?[(int)$case['ID_INSC']=>[]]:GroupedUc004Coverage::readAll($db,$invoice,false,false,true)));
         // The monetary root stays stable. readLocked verifies the effective document after locks.
         return TransitionalProjectionIngress::runOrdinaryScope($db,$web,array_keys($members),function(callable $checkpoint)use($db,$web,$invoice,$members,$run,$case,$shared):array{
             if(!InvoicePaymentLinkRuntime::enabled()||!$db->beginTransaction())throw SifException::unavailable('Invoice custody unavailable');
@@ -217,13 +220,17 @@ final class InvoicePaymentLinkService
         $canonical=['uuid_factura'=>$scope['uuid_factura'],'pending_cents'=>$scope['pending_cents'],'members'=>$members];
         if(!empty($scope['historical_lots'])){$history=$scope['historical_lots'];ksort($history,SORT_STRING);$canonical['historical_lots']=$history;}
         if(isset($scope['fiscal_document'])){self::uuid($scope['fiscal_document']);if($scope['fiscal_document']!==$scope['uuid_factura'])$canonical['fiscal_document']=$scope['fiscal_document'];}
+        if(($scope['kind']??null)===Uc004MultilineInvoiceLinkScope::KIND){
+            $canonical['kind']=$scope['kind'];
+            $canonical['target_allocations']=Uc004MultilineInvoiceLinkScope::plan($scope);
+        }
         if(($scope['kind']??null)===GiftInvoiceLinkScope::KIND){
             GiftInvoiceLinkScope::plan($scope);
             $canonical+=array_intersect_key($scope,array_flip(['kind','gift_id','uuid_operation','gift_code_hash','gift_total','gift_receipt_ids']));
         }
         if(($scope['kind']??null)===UsocEntityInvoiceLinkScope::KIND)$canonical+=['kind'=>$scope['kind'],'case_uuid'=>$scope['case_uuid'],'student_invoice'=>$scope['student_invoice']];
         if(SharedInvoicePaymentLinkScope::isShared($scope)){
-            $canonical+=array_intersect_key($scope,array_flip(['kind','uuid_operation','shared_idpag','recipient_key','issue_order','shared_prior_receipts','shared_invoices','shared_lines']));
+            $canonical+=array_intersect_key($scope,array_flip(['kind','uuid_operation','shared_idpag','recipient_key','issue_order','shared_prior_receipts','shared_invoices','shared_lines','shared_native']));
             foreach($scope['members'] as $i=>$m)if(isset($m['shared_paid_before_cents']))$canonical['members'][$i]['shared_paid_before_cents']=$m['shared_paid_before_cents'];
         }
         return $canonical;
@@ -260,7 +267,18 @@ final class InvoicePaymentLinkService
     public static function collectionRoot(PDO $db,string $document):string
     {
         self::uuid($document);
-        $rel=self::one($db,"SELECT UUID_FACTURA_RECTIFICADA,MODE_RECTIFICACIO FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=?",[$document]);
+        $rels=self::rows($db,"SELECT UUID_FACTURA_RECTIFICADA,MODE_RECTIFICACIO FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=?",[$document]);
+        foreach($rels as $r){
+            $root=$r['UUID_FACTURA_RECTIFICADA'];
+            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$root)===null)continue;
+            $own=!$db->inTransaction();if($own)$db->beginTransaction();
+            try{
+                if($r['MODE_RECTIFICACIO']!=='SUBSTITUCIO'||Uc004MultilineInvoiceLinkScope::document((new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$root))!==$document)throw SifException::conflict('Not effective UC004 replacement');
+                if($own)$db->commit();return $root;
+            }finally{if($own&&$db->inTransaction())$db->rollBack();}
+        }
+        if(count($rels)>1)throw SifException::conflict('Invoice correction family ambiguous');
+        $rel=$rels[0]??null;
         if(!$rel){
             $shared=SharedInvoicePaymentLinkScope::discover($db,$document);
             return $shared===null?$document:SharedInvoicePaymentLinkScope::root($db,$document,$shared);
@@ -276,6 +294,10 @@ final class InvoicePaymentLinkService
     public static function documentForScope(PDO $db,array $scope):string
     {
         $root=$scope['uuid_factura'];$document=$scope['fiscal_document']??$root;
+        if(($scope['kind']??null)===Uc004MultilineInvoiceLinkScope::KIND){
+            if(Uc004MultilineInvoiceLinkScope::document((new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$root))!==$document)throw SifException::conflict('UC004 effective document changed');
+            return $document;
+        }
         if(GroupedUc004Coverage::effectiveDocument($db,$root,$db->inTransaction())!==$document)
             throw SifException::conflict('Invoice document changed; regenerate link');
         return $document;

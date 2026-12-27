@@ -58,6 +58,7 @@ if ($rawBody === false) {
 }
 
 try {
+    $sifSharedDevOwner='UC006';
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $db = ConnectionFactory::make($config);
     $internalApi = $config['internal_api'] ?? [];

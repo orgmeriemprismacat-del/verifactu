@@ -93,6 +93,36 @@ final class TransitionalCourseChangeFiscalProducer
         return $p;
     }
 
+    /** Exact full confirmed receipt partition, including a single charge
+     * allocated across multiple original F1s. Fiscal correction of these
+     * documents does not create another charge or permit omission of any
+     * original lot. Native attribution and owner readers are also mandatory. */
+    public static function receiptPartition(string $payment,int $idpag,array $lots,array $allocations,array $integrity):void
+    {
+        self::need(self::uuid($payment)&&$idpag>0&&$lots!==[]&&count($lots)<=100
+            &&$allocations!==[]&&count($allocations)<=100);
+        $expected=[];$actual=[];$gross=0;$seen=[];
+        foreach($lots as $m){
+            $id=$m['UUID_MOVEMENT']??null;$invoice=$m['UUID_FACTURA']??null;
+            $n=self::cents($m['IMPORT']??null);
+            self::need(self::uuid($id)&&!isset($seen[$id])&&self::uuid($invoice)
+                &&($m['UUID_PAYMENT']??null)===$payment&&$n>0&&$n<=999999999999-$gross);
+            $seen[$id]=true;$gross+=$n;$expected[$invoice]=($expected[$invoice]??0)+$n;
+        }
+        foreach($allocations as $r){
+            $invoice=$r['UUID_FACTURA']??null;$n=self::cents($r['IMPORT_ASSIGNAT']??null);
+            self::need(isset($expected[$invoice])&&($r['UUID_PAYMENT']??null)===$payment
+                &&($r['TIPUS_MOVIMENT']??null)==='CHARGE'&&($r['ESTAT']??null)==='CONFIRMED'
+                &&($r['TIPUS_ASSIGNACIO']??null)==='INVOICE_PAYMENT'&&(string)($r['IDPAG']??'')===(string)$idpag
+                &&self::cents($r['IMPORT']??null)===$gross&&$n>0&&$n<=$expected[$invoice]-($actual[$invoice]??0));
+            $actual[$invoice]=($actual[$invoice]??0)+$n;
+        }
+        ksort($expected,SORT_STRING);ksort($actual,SORT_STRING);
+        self::need($expected===$actual&&($integrity['uuid_payment']??null)===$payment
+            &&self::cents($integrity['amount']??null)===$gross
+            &&($integrity['invoice_count']??null)===count($expected)&&($integrity['lot_count']??null)===count($lots));
+    }
+
     private static function checkpoint(PDO $db,array $a):array
     {
         self::need($db->inTransaction());
@@ -215,7 +245,7 @@ final class TransitionalCourseChangeFiscalProducer
         self::need(is_array($protection)&&TransitionalEnrollmentCommercialEvidence::protectedAmount($source,$protection)!==null);
         $reader=CourseTermsFundEvidence::verifiedReceiptReader($evidenceProviders['ownership_receipt_approval'],false,
             $evidenceProviders['ownership_accounting_receipt_approval']??null);
-        $ownerKeys=[];
+        $ownerKeys=[];$receipts=[];
         foreach($moves as $m){
             $id=$m['UUID_MOVEMENT'];$pair=$p['by_lot'][$id]??null;
             self::need(isset($combined[$id])&&$m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'
@@ -225,25 +255,28 @@ final class TransitionalCourseChangeFiscalProducer
                 &&isset($p['corrections'][$m['UUID_FACTURA']])
                 &&$m['UUID_CREDIT']===null&&$m['SOURCE_UUID_FACTURA']===null&&$m['DESTINATION_UUID_FACTURA']===null
                 &&($pair===null||($pair['source_invoice']===$m['UUID_FACTURA']&&$a['roots'][$id]===$id)));
-            $receipt=RefundRegistrationSql::rows($db,"SELECT p.UUID_PAYMENT,p.TIPUS_MOVIMENT,p.ESTAT,p.IMPORT,p.IDPAG,
-                a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO FROM payment_transaction p JOIN payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT
-                WHERE p.UUID_PAYMENT=? AND a.UUID_FACTURA=? LIMIT 2 FOR UPDATE",[$m['UUID_PAYMENT'],$m['UUID_FACTURA']]);
-            self::need(count($receipt)===1&&$receipt[0]['TIPUS_MOVIMENT']==='CHARGE'&&$receipt[0]['ESTAT']==='CONFIRMED'
-                &&$receipt[0]['TIPUS_ASSIGNACIO']==='INVOICE_PAYMENT'&&(int)$receipt[0]['IDPAG']===$a['baseline'][$a['origin']]['idpag']
-                &&self::cents($receipt[0]['IMPORT'])===$combined[$id]&&self::cents($receipt[0]['IMPORT_ASSIGNAT'])===$combined[$id]);
+            $receipts[$m['UUID_PAYMENT']][]=$m;
             self::need(!LateDiscountFamilyReservedLotFence::isReserved($db,$id)
                 &&RefundRegistrationSql::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$id])===[]
                 &&RefundRegistrationSql::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_SOURCE_MOVEMENT=? OR UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$id,$id])===[]);
-            $integrity=(new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$m['UUID_PAYMENT']);
-            self::need($integrity['invoice_count']===1&&$integrity['lot_count']===1);
-            self::need(count(RefundRegistrationSql::rows($db,'SELECT ID FROM payment_allocation WHERE UUID_PAYMENT=? LIMIT 2 FOR UPDATE',[$m['UUID_PAYMENT']]))===1
-                &&count(RefundRegistrationSql::rows($db,'SELECT ID FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 2 FOR UPDATE',[$m['UUID_PAYMENT']]))===1);
             $root=['root_movement_uuid'=>$id,'root_enrollment_id'=>$a['origin'],'uuid_payment'=>$m['UUID_PAYMENT'],
                 'uuid_factura'=>$m['UUID_FACTURA'],'line_id'=>(int)$m['ID_FACTURA_LINIA'],'remaining_cents'=>$combined[$id],
                 'current_invoice_uuid'=>$m['UUID_FACTURA']];
             $proof=$reader($db,$web,$id,$root,$source);
             $ownerKey=TransitionalEnrollmentCommercialEvidence::verifiedOwner($id,$root,$source,null,$proof);
             self::need($ownerKey!==null);$ownerKeys[$ownerKey]=true;
+        }
+        foreach($receipts as $payment=>$selected){
+            $allocations=RefundRegistrationSql::rows($db,"SELECT p.UUID_PAYMENT,p.TIPUS_MOVIMENT,p.ESTAT,p.IMPORT,p.IDPAG,
+                a.UUID_FACTURA,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO FROM payment_transaction p
+                JOIN payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT WHERE p.UUID_PAYMENT=?
+                ORDER BY a.ID LIMIT 101 FOR UPDATE",[$payment]);
+            $all=RefundRegistrationSql::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement
+                WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT LIMIT 101 FOR UPDATE',[$payment]);
+            $ids=array_column($selected,'UUID_MOVEMENT');sort($ids,SORT_STRING);
+            self::need($ids===array_column($all,'UUID_MOVEMENT'));
+            self::receiptPartition($payment,$a['baseline'][$a['origin']]['idpag'],$selected,$allocations,
+                (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$payment));
         }
         self::need(count($ownerKeys)===1);
         $event=$j['UC071_FISCAL_PREPARED']['event']??self::append($db,$a,'UC071_FISCAL_PREPARED',[]);

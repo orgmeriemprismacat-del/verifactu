@@ -1,0 +1,255 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Repository\SifAuditEventRepository;
+
+/** FAC044 aggregate owner. Each independently authorized source keeps its
+ * native scoped writer and evidence; the parent journal owns the ONE SIF
+ * transaction and ONE durable WEB projection. Never replay a child by itself. */
+final class StudentWalletMultiOriginTransfer
+{
+    private const RESOURCE='FAC044_WALLET_MULTI_ORIGIN';
+    private const ACTION='FAC044_MULTI_ORIGIN_VERIFIED';
+    private static function need(bool $ok):void
+    {if(!$ok)throw new \DomainException('REVIEW: multi-origin transfer not independently accredited');}
+    private static function sha(array $v):string{return TransitionalCourseChangeEventBinding::digest($v);}
+
+    public static function childRequest(string $request,int $origin):string
+    {
+        self::need(CourseReceiptOwnershipJournal::uuid($request)&&$origin>0);
+        $h=hash('sha256','FAC044|MULTI_ORIGIN|'.$request.'|'.$origin);
+        return substr($h,0,8).'-'.substr($h,8,4).'-5'.substr($h,13,3).'-a'.substr($h,17,3).'-'.substr($h,20,12);
+    }
+
+    public static function handles(mixed $action):bool
+    {return in_array($action,['draft_wallet_multi_origin','preview_wallet_multi_origin','confirm_wallet_multi_origin','recover_wallet_multi_origin'],true);}
+
+    public static function command(array $cmd):array
+    {
+        $action=$cmd['action']??null;$draft=$action==='draft_wallet_multi_origin';$confirm=$action==='confirm_wallet_multi_origin';
+        self::need(self::handles($action)&&count($cmd)===($confirm?5:4)&&CourseReceiptOwnershipJournal::uuid($cmd['request_id']??null)
+            &&is_array($cmd['origins']??null)&&array_is_list($cmd['origins'])&&count($cmd['origins'])>=2&&count($cmd['origins'])<=10
+            &&(!$confirm||CourseReceiptOwnershipJournal::sha($cmd['review_token']??null)));
+        $target=PendingRefundRuntimeOwner::directSelection($cmd['selected']??null);
+        $origins=[];$amounts=[];$total=0;
+        foreach($cmd['origins'] as $entry){
+            self::need(is_array($entry)&&count($entry)===($draft?3:2));
+            $s=PendingRefundRuntimeOwner::directSelection(array_intersect_key($entry,['id'=>true,'dni'=>true]));
+            self::need($s['id']!==$target['id']&&!isset($origins[$s['id']]));
+            $origins[$s['id']]=$s['dni'];
+            if($draft){
+                $n=$entry['amount_cents']??null;self::need(is_int($n)&&$n>0&&$n<=999999999999-$total);
+                $amounts[$s['id']]=$n;$total+=$n;
+            }
+        }
+        ksort($origins,SORT_NUMERIC);ksort($amounts,SORT_NUMERIC);
+        return [$action,$cmd['request_id'],$target,$origins,$amounts,$cmd['review_token']??null];
+    }
+
+    public static function approval(array $record,string $request,string $actor,array $origins,int $target,string $now):array
+    {
+        self::need(count($record)===5&&($record['schema']??null)==='FAC044_MULTI_ORIGIN_APPROVAL_V1'
+            &&($record['request_id']??null)===$request&&($record['actor_id']??null)===$actor&&($record['destination']??null)===$target
+            &&is_array($record['children']??null)&&array_diff_key($record['children'],$origins)===[]&&array_diff_key($origins,$record['children'])===[]);
+        ksort($record['children'],SORT_NUMERIC);
+        foreach($origins as $id=>$_){
+            $a=$record['children'][$id];
+            self::need(is_array($a)&&in_array($a['schema']??null,['FAC044_FREE_SCOPED_APPROVAL_V1',StudentWalletFiscalHandoff::APPROVAL],true));
+            // No fiscal V3 producer inside atomic monetary transaction:
+            // a native fiscal preparation must already be completed.
+            $record['children'][$id]=StudentWalletDirectTransfer::approval($a,self::childRequest($request,$id),$actor,$id,$target,$now);
+        }
+        return $record;
+    }
+
+    public static function readApproval(PDO $sif,PDO $web,array $cfg,string $request,string $actor,array $origins,int $target):array
+    {
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+        $dir=RefundRegistrationEvidenceSource::assertPrivateDirectory($cfg['approval_directory']);
+        $path=$dir.'/multi-transfer-'.$request.'.json';
+        self::need(!is_writable($dir)&&!is_writable($path));
+        $e=json_decode(RefundRegistrationEvidenceSource::readPrivateFile($path,262144),true,8,JSON_THROW_ON_ERROR);
+        self::need(is_array($e)&&count($e)===2&&is_string($e['payload']??null)&&is_string($e['signature']??null));
+        $payload=base64_decode($e['payload'],true);$sig=base64_decode($e['signature'],true);
+        self::need(is_string($payload)&&is_string($sig)&&$sig!==''&&function_exists('openssl_verify')
+            &&openssl_verify($payload,$sig,$cfg['approval_public_key'],OPENSSL_ALGO_SHA256)===1);
+        $record=json_decode($payload,true,32,JSON_THROW_ON_ERROR);
+        self::need(is_array($record));
+        return self::approval($record,$request,$actor,$origins,$target,CourseReceiptOwnershipJournal::clock($sif));
+    }
+
+    private static function pair(array $baseline,int $origin,int $target):array
+    {
+        self::need(isset($baseline[$origin],$baseline[$target]));
+        $p=[$origin=>$baseline[$origin],$target=>$baseline[$target]];ksort($p,SORT_NUMERIC);return $p;
+    }
+
+    /** Both the fiscal capacity by invoice and the commercial obligation
+     * must cover ALL sources, not merely each source in isolation. */
+    public static function aggregate(array $fresh,array $baseline,int $target):array
+    {
+        self::need(count($fresh)>=2&&count($fresh)<=10&&count($baseline)===count($fresh)+1&&isset($baseline[$target]));
+        $total=0;$roots=[];$sourceDocs=[];$dest=[];$destFiscal=[];$capacity=null;$price=null;$retained=[];$lots=0;$children=0;
+        foreach($fresh as $origin=>$f){
+            $scope=$f['scope'];$p=$scope['parts'];$terms=$scope['terms'];
+            $payload=$f['plan']['manifest']['payload'];
+            self::need($payload['id_insc_origin']===$origin&&$payload['id_insc_destination']===$target);
+            self::need($origin!==$target&&$scope['origin']===$origin&&$scope['destination']===$target
+                &&self::sha($scope['baseline'])===self::sha(self::pair($baseline,$origin,$target)));
+            $cap=$terms['destination_capacity'];$limit=$terms['destination']['price_cents'];
+            if($capacity===null){$capacity=$cap;$price=$limit;}else self::need($cap===$capacity&&$limit===$price);
+            self::need($terms['destination']['payment_cents']===$baseline[$target]['before_cents']);
+            $n=array_sum($p);self::need($n>0&&$n<=999999999999-$total&&$n<=$baseline[$origin]['before_cents']);
+            $total+=$n;$retained[$origin]=$baseline[$origin]['before_cents']-$n;$lots+=count($p);
+            foreach($scope['attributions'] as $lot=>$r){
+                $root=$r['root_movement_uuid'];$doc=$r['current_invoice_uuid'];
+                self::need((!isset($roots[$root])||$roots[$root]===$origin)&&(!isset($sourceDocs[$doc])||$sourceDocs[$doc]===$origin));
+                $roots[$root]=$origin;$sourceDocs[$doc]=$origin;
+            }
+            $planned=0;
+            foreach(TransitionalEnrollmentMultiInvoiceScopePlan::contracts($f['plan']) as $contract)$children+=count($contract['children']);
+            foreach($f['plan']['manifest']['groups'] as $g){
+                $m=$g['proposal']['manifest'];$doc=$m['destination_invoice'];
+                self::need((!isset($destFiscal[$doc])||$destFiscal[$doc]===$origin)
+                    &&(!isset($f['fiscal_facts'])||!isset($dest[$doc])||($destFiscal[$doc]??null)===$origin));
+                $planned+=$m['amount_cents'];
+                $dest[$doc]=($dest[$doc]??0)+$m['amount_cents'];
+                if(isset($f['fiscal_facts']))$destFiscal[$doc]=$origin;
+            }
+            self::need($planned===$n);
+        }
+        self::need($children<=256&&$lots<=256&&$total<=$price-$baseline[$target]['before_cents']);
+        foreach($dest as $doc=>$n)self::need(!isset($sourceDocs[$doc])&&$n<=($capacity[$doc]??0));
+        ksort($retained,SORT_NUMERIC);
+        return ['cents'=>$total,'retained_by_origin'=>$retained,'target_after_cents'=>$baseline[$target]['before_cents']+$total,
+            'invoice_count'=>count($dest),'lot_count'=>$lots,'origin_count'=>count($fresh)];
+    }
+
+    public static function draft(PDO $sif,PDO $web,string $request,string $actor,array $amounts,int $target,array $baseline,array $cfg):array
+    {
+        $drafts=[];$total=0;
+        foreach($amounts as $id=>$amount){
+            $pair=self::pair($baseline,$id,$target);
+            $e=StudentWalletFamilyEvidence::transferEvidence($web,$cfg['providers'],$pair,true);
+            $drafts[$id]=StudentWalletDirectTransfer::draft($sif,$web,self::childRequest($request,$id),$actor,$id,$target,$amount,$pair,$e);
+            $total+=$amount;
+        }
+        $row=StudentWalletFamilyEvidence::lockedMember($web,$target,$baseline[$target]);
+        self::need($total<=$row['price_cents']-$row['payment_cents']);
+        return ['schema'=>'FAC044_MULTI_ORIGIN_REQUEST_V1','request_id'=>$request,'actor_id'=>$actor,'destination'=>$target,
+            'children'=>$drafts,'amount_cents'=>$total,'executable'=>false];
+    }
+
+    public static function inspect(PDO $sif,PDO $web,array $a,array $baseline,array $cfg):array
+    {
+        $fresh=[];$target=$a['destination'];
+        foreach($a['children'] as $id=>$child){
+            StudentWalletFiscalProducer::assertNoPreparation($sif,$child['request_id']);
+            $pair=self::pair($baseline,$id,$target);
+            $e=StudentWalletFamilyEvidence::transferEvidence($web,$cfg['providers'],$pair,$child['schema']===StudentWalletFiscalHandoff::APPROVAL);
+            $fresh[$id]=StudentWalletDirectTransfer::freshPlan($sif,$web,$child,$pair,$e);
+        }
+        return ['fresh'=>$fresh,'preview'=>self::aggregate($fresh,$baseline,$target),
+            'review_token'=>self::sha(['approval'=>self::sha($a),'fresh'=>$fresh,'baseline'=>$baseline])];
+    }
+
+    private static function rows(PDO $db,string $sql,array $params):array
+    {$q=$db->prepare($sql);self::need($q!==false&&$q->execute($params));return $q->fetchAll(PDO::FETCH_ASSOC);}
+
+    private static function record(PDO $db,string $request):?array
+    {
+        self::need($db->inTransaction()&&CourseReceiptOwnershipJournal::uuid($request));
+        $rows=self::rows($db,'SELECT UUID_EVENT,RESOURCE_ID,ACTOR_ID,ACTION,RESULT,BEFORE_HASH,AFTER_HASH,CHANGESET_JSON
+            FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? LIMIT 2 FOR UPDATE',[self::RESOURCE,$request]);
+        self::need(count($rows)<=1);return $rows[0]??null;
+    }
+
+    /** Verify every native child and reconstruct the only permissible
+     * combined projection from their original, durable per-pair baselines. */
+    public static function verified(PDO $db,string $request,string $actor):array
+    {
+        $row=self::record($db,$request);self::need($row!==null&&$row['ACTOR_ID']===$actor&&$row['ACTION']===self::ACTION
+            &&$row['RESULT']==='SUCCESS'&&$row['BEFORE_HASH']===null);
+        $b=json_decode($row['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+        self::need(is_array($b)&&($b['request_id']??null)===$request&&($b['actor_id']??null)===$actor
+            &&$row['AFTER_HASH']===self::sha($b)&&CourseReceiptOwnershipJournal::sha($b['approval_sha256']??null)
+            &&is_array($b['children']??null)&&count($b['children'])>=2&&count($b['children'])<=10
+            &&is_array($b['baseline']??null)&&count($b['baseline'])===count($b['children'])+1&&is_int($b['destination']??null));
+        $target=$b['destination'];$effects=[];$children=[];$byRequest=[];$ids=[];
+        foreach($b['children'] as $origin=>$ref){
+            self::need(is_int($origin)&&$origin!==$target&&is_array($ref)&&($ref['request']??null)===self::childRequest($request,$origin));
+            $v=StudentWalletDirectTransfer::batchChild($db,$ref['request'],$request,$actor,$origin,$target);
+            self::need($v['approval_sha256']===$ref['approval_sha256']&&$v['projection']['sha256']===$ref['projection_sha256']);
+            $pair=self::pair($b['baseline'],$origin,$target);$observed=[];
+            foreach($v['projection']['rows'] as $r){
+                $id=$r['enrollment_id'];$observed[$id]=['idpag'=>$r['idpag'],'before_cents'=>$r['before_cents']];
+                if(isset($r['shared_family']))$observed[$id]['shared_family']=$r['shared_family'];
+            }
+            self::need(self::sha($observed)===self::sha($pair));
+            foreach($v['children'] as $move=>$child){
+                self::need(!isset($children[$move]));$children[$move]=$child;
+                $effects[]=['movement_uuid'=>$move,'origin'=>$origin,'destination'=>$target,'cents'=>array_sum($child['parts'])];
+            }
+            $byRequest[$ref['request']]=true;$ids[]=$origin;
+        }
+        sort($ids,SORT_NUMERIC);
+        $projection=TransitionalEnrollmentPaymentProjection::plan('TRANSFER',$effects,$b['baseline']);
+        self::need($projection['sha256']===$b['projection_sha256']);
+        return ['projection'=>$projection,'children'=>$children,'children_by_request'=>$byRequest,'origins'=>$ids,'destination'=>$target];
+    }
+
+    /** No intermediate WEB projection and no intermediate commit. A failed
+     * final child, journal or postcondition rolls back EVERY source. */
+    public static function commit(PDO $db,array $a,array $inspection,array $baseline,array $audit):array
+    {
+        $request=$a['request_id'];$actor=$a['actor_id'];$target=$a['destination'];
+        self::need($db->inTransaction()&&self::record($db,$request)===null
+            &&array_keys($a['children'])===array_keys($inspection['fresh'])
+            &&self::aggregate($inspection['fresh'],$baseline,$target)===$inspection['preview']
+            &&self::sha(['approval'=>self::sha($a),'fresh'=>$inspection['fresh'],'baseline'=>$baseline])===$inspection['review_token']);
+        foreach($a['children'] as $id=>$child)self::need(self::sha($child)===$inspection['fresh'][$id]['approval_sha256']);
+        if($db->exec('SAVEPOINT fac044_multi_origin')===false)throw new \RuntimeException('FAC044 savepoint unavailable');
+        try {
+        $refs=[];$effects=[];$moves=[];
+        foreach($a['children'] as $id=>$child){
+            $f=$inspection['fresh'][$id];
+            $m=StudentWalletDirectTransfer::commitChild($db,$child,$f,$audit,$request);
+            $v=StudentWalletDirectTransfer::batchChild($db,$child['request_id'],$request,$actor,$id,$target);
+            sort($m,SORT_STRING);self::need($m===$v['projection']['movements']);
+            $refs[$id]=['request'=>$child['request_id'],'approval_sha256'=>$v['approval_sha256'],'projection_sha256'=>$v['projection']['sha256']];
+            foreach($v['children'] as $uuid=>$c){
+                $moves[]=$uuid;$effects[]=['movement_uuid'=>$uuid,'origin'=>$id,'destination'=>$target,'cents'=>array_sum($c['parts'])];
+            }
+        }
+        $projection=TransitionalEnrollmentPaymentProjection::plan('TRANSFER',$effects,$baseline);
+        $b=['request_id'=>$request,'actor_id'=>$actor,'destination'=>$target,'baseline'=>$baseline,'children'=>$refs,
+            'approval_sha256'=>self::sha($a),'projection_sha256'=>$projection['sha256']];
+        (new SifAuditEventRepository())->append($db,['resource_type'=>self::RESOURCE,'resource_id'=>$request,'correlation_id'=>'FAC044|MULTI|'.$request,
+            'action'=>self::ACTION,'result'=>'SUCCESS','before_hash'=>null,'after_hash'=>self::sha($b),'changeset'=>$b]+$audit);
+        self::need(self::verified($db,$request,$actor)['projection']===$projection);
+        $actual=(new TransitionalEnrollmentPaymentProjection())->prepareTransfer($db,$moves,$baseline,$audit);
+        self::need($actual===$projection);
+        if($db->exec('RELEASE SAVEPOINT fac044_multi_origin')===false)throw new \RuntimeException('FAC044 savepoint unavailable');
+        return $projection;
+        }catch(\Throwable $e){
+            if($db->inTransaction()){
+                try{if($db->exec('ROLLBACK TO SAVEPOINT fac044_multi_origin')===false)$db->rollBack();}
+                catch(\Throwable){if($db->inTransaction())$db->rollBack();}
+            }
+            throw $e;
+        }
+    }
+
+    public static function status(PDO $db,string $request,string $actor,array $ids,int $target):?array
+    {
+        $row=self::record($db,$request);if($row===null)return null;
+        $v=self::verified($db,$request,$actor);sort($ids,SORT_NUMERIC);
+        self::need($v['origins']===$ids&&$v['destination']===$target);
+        $state=(new TransitionalEnrollmentPaymentProjection())->load($db,$v['projection']['operation']);
+        self::need($state!==null&&$state['plan']===$v['projection']);
+        return ['status'=>$state['acknowledged']?'ACKNOWLEDGED':'PROJECTION_PENDING','projection'=>$state['plan']];
+    }
+}

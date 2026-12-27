@@ -41,7 +41,9 @@ try {
     LegacyInvoiceReadAuthorization::assertCanView($user, PendingRefundRoute::FACTURACIO);
     $stage = 'PAGE_CONFIGURATION';
     require_once dirname(__DIR__).'/Uc007InvoiceEntryPageTag.php';
-    $invoiceEntry=Uc007InvoiceEntryPageTag::render()!=='';
+    $invoiceQuery=Uc007InvoiceEntryPageTag::queryReady();
+    $invoiceEntry=$invoiceQuery && Uc007InvoiceEntryPageTag::pageReady();
+    $invoiceDocument=$invoiceQuery && Uc007InvoiceEntryPageTag::documentReady();
     $write=PendingRefundInbox::writable($actor,$roles);
     $retention=$write && getenv('INTRA_PENDING_REFUNDS_RETENTION_DEV')==='1';
     $reconcile=$write && getenv('INTRA_PENDING_REFUNDS_RECONCILE_DEV')==='1'
@@ -90,12 +92,12 @@ try {
             throw new RuntimeException('Invalid proof',409);
         }
         $action=$_POST['action']??'';
-        if (in_array($action,['entity_preview_receipt','entity_confirm_receipt'],true)) {
+        if (in_array($action,['entity_preview_receipt','entity_confirm_receipt','multiline_entity_preview_receipt','multiline_entity_confirm_receipt'],true)) {
             if (!$register) throw new RuntimeException('Unavailable',403);
             $cmd=['action'=>$action,'name'=>$name,'case_id'=>$_POST['case_id']??null,
                 'version'=>filter_var($_POST['version']??null,FILTER_VALIDATE_INT),
                 'digest'=>hash_file('sha256',$file['tmp_name'])];
-            if($action==='entity_confirm_receipt')$cmd['preview_hash']=$_POST['preview_hash']??null;
+            if(in_array($action,['entity_confirm_receipt','multiline_entity_confirm_receipt'],true))$cmd['preview_hash']=$_POST['preview_hash']??null;
             $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode($result,JSON_THROW_ON_ERROR);
@@ -152,7 +154,7 @@ try {
     }
     if ($post) {
         $cmd=json_decode(file_get_contents('php://input',false,null,0,8193),true,5,JSON_THROW_ON_ERROR);
-        if (in_array($cmd['action']??null,['entity_decide','entity_confirm_fiscal'],true)) {
+        if (in_array($cmd['action']??null,['entity_decide','entity_confirm_fiscal','multiline_entity_authorize'],true)) {
             if (!is_string($cmd['case_id']??null) || !is_int($cmd['version']??null))
                 throw new RuntimeException('Invalid entity command',409);
             $cmd['name']=$name;
@@ -257,7 +259,7 @@ ob_start();
 ?>
 <div id="refund-workspace">
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.<?php if ($diagnostic !== ''): ?> Diagnòstic: <?= htmlspecialchars($diagnostic, ENT_QUOTES, 'UTF-8') ?><?php endif; ?></p>
-<div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
+<div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-invoice-query="<?= (int)$invoiceQuery ?>" data-invoice-document="<?= (int)$invoiceDocument ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="refund-summary" id="cards"></div>
 <div class="refund-layout"><aside id="menu" aria-label="Estats"></aside>
 <article><section><h2 id="heading"></h2><small class="right" id="count" aria-live="polite"></small></section>

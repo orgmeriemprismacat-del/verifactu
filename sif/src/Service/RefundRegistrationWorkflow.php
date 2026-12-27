@@ -461,7 +461,7 @@ final class RefundRegistrationWorkflow
         }
         $payload = $this->payload($evidence, $case['case_id']);
         $bindingHashes = null;
-        $result = $this->paymentService->registerPaymentInTransaction($this->db, $payload,
+        $result = Uc004MultilinePaymentOwner::registerMemberRefund($this->db,$this->paymentService,$payload,$plan['parts'],
             function (PDO $db, array $actualPayload, array $payment) use ($case, $evidence, $plan, $context, $source, &$bindingHashes): void {
                 $this->verifyPayment($evidence, $payment['uuid_payment'], true);
                 foreach ($plan['parts'] as $index => $part) {
@@ -508,6 +508,35 @@ final class RefundRegistrationWorkflow
             ? RefundRegistrationNotificationService::internalHandoff()
             : ['status' => 'PENDING', 'state' => 'PENDING', 'recovery_action' => 'queue_refund_notice'];
         $this->journal->append($this->db, $case, 'COMPLETED', $context);
+        // A financed V7 student quota is reconciled from its own member
+        // attribution after the exact native refund journal is complete.
+        // Never reuse the invoice header or create an entity refund here.
+        $usocCases=new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new UuidGenerator());
+        $nativeUsoc=[];
+        foreach($plan['parts'] as $part){
+            $uuid=$part['uuid_factura']??null;$id=$part['source_enrollment_id']??null;
+            if(!is_string($uuid)||!is_int($id)||$id<1
+                ||\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($this->db,$uuid)===null)continue;
+            $a=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($this->db,$uuid);
+            $idpag=$a['targets']['M:'.$id]['idpag']??null;
+            if(!is_int($idpag)||$idpag<1)continue;
+            $financing=$usocCases->findByInscriptionAndIdpag($this->db,$id,$idpag,true);
+            if($financing===null)continue;
+            if($financing['UUID_STUDENT_INVOICE']!==$uuid)throw SifException::conflict('UC004 USOC refund belongs to another student quota');
+            if(isset($nativeUsoc[$id]))continue;
+            (new UsocCaseReconciler($usocCases))->reconcile($this->db,$id,$idpag);
+            $nativeUsoc[$id]=true;
+        }
+        // Original commercial student intervals are re-read after the
+        // completed UC028 journal is visible in this same transaction.
+        // This is a SIF state reconciliation only; WEB still uses FAC044 ACK.
+        foreach($case['projection_baseline']??[] as $id=>$baseline){
+            if(!isset($nativeUsoc[$id])&&($baseline['shared_family']['owner']??null)==='USOC'
+                &&ManualUsocStudentInstallment::familyExists($this->db,$id,$baseline['idpag'])){
+                (new UsocCaseReconciler(new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new UuidGenerator())))
+                    ->reconcileStudentRefund($this->db,$id,$baseline['idpag']);
+            }
+        }
         (new OperationalEventRepository(new UuidGenerator()))->append($this->db, [
             'operation_type' => 'REFUND_REGISTERED', 'source_type' => 'REFUND_REGISTRATION_CASE', 'source_id' => null,
             'uuid_payment' => $result['uuid_payment'], 'fiscal_impact' => 'NONE', 'economic_impact' => 'REFUND_RECORDED',
@@ -743,3 +772,4 @@ final class RefundRegistrationWorkflow
 
     private function paymentKey(string $caseId): string { return 'UC028|REFUND|' . $caseId; }
 }
+

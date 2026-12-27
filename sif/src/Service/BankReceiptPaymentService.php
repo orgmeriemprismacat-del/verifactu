@@ -30,7 +30,7 @@ final class BankReceiptPaymentService
         return $scope;
     }
 
-    public function register(\PDO $db, array $input, ?array $frozenScope=null): array
+    public function register(\PDO $db, array $input, ?array $frozenScope=null,?\PDO $web=null): array
     {
         $type = $this->receiptType($input['external_receipt_type'] ?? null);
         $receiptId = $this->requiredString(
@@ -71,6 +71,7 @@ final class BankReceiptPaymentService
         $allocations = [];
         $invoiceNumbers = [];
         $seenInvoices = [];
+        $multiline=[];
 
         foreach ($rawAllocations as $index => $allocation) {
             if (!is_array($allocation)) {
@@ -89,7 +90,8 @@ final class BankReceiptPaymentService
             if ($frozenScope!==null && ($frozenScope[$index]??null)!==strtolower($uuidFactura))
                 throw SifException::conflict('Original bank receipt invoice selection changed');
             // Generic bank posting has no per-enrollment ownership ledger.
-            (new SharedManualPaymentAttributionGuard())->assertGenericRouteAllowed($db, $uuidFactura);
+            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuidFactura)!==null)$multiline[]=$uuidFactura;
+            else (new SharedManualPaymentAttributionGuard())->assertGenericRouteAllowed($db, $uuidFactura);
             if (isset($seenInvoices[$uuidFactura])) {
                 throw SifException::validation(
                     'Bank receipt invoice may appear only once'
@@ -136,7 +138,15 @@ final class BankReceiptPaymentService
             $payload['notes'] = $notes;
         }
 
-        $result = $db->inTransaction()
+        if($multiline!==[]){
+            if(count($allocations)!==count($multiline)||$frozenScope===null||$web===null)
+                throw SifException::conflict('UC004 receipt requires its exclusively authorized bank allocations');
+            sort($multiline,SORT_STRING);
+            $result=count($multiline)===1
+                ? Uc004MultilinePaymentOwner::charge($db,$this->payments,$payload,null,$web)
+                : Uc004MultilinePaymentOwner::registerBankCharge($db,$this->payments,$payload,$web);
+            $result['uc004_multiline_projection']=count($multiline)===1?$multiline[0]:$multiline;
+        }else $result = $db->inTransaction()
             ? $this->payments->registerPaymentInTransaction($db, $payload)
             : $this->payments->registerPayment($payload);
         $result['payment_idempotency_key'] = $payload['idempotency_key'];

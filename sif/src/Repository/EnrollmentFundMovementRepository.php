@@ -174,6 +174,13 @@ final class EnrollmentFundMovementRepository
         string $uuidFactura,
         int $idInsc
     ): array {
+        if(Uc004MultilineEconomicJournal::discover($db,$uuidFactura)!==null){
+            $a=\Prisma\Sif\Service\Uc004MultilinePaymentOwner::previousAccount($db,$uuidFactura)
+                ??Uc004MultilineEconomicJournal::snapshot($db,$uuidFactura);
+            $m=\Prisma\Sif\Service\Uc004MultilineMemberAccount::members($a,false)[$idInsc]??null;
+            if($m===null)throw SifException::conflict('UC004 fiscal member unavailable');
+            return $m;
+        }
         $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             "SELECT ID, ORDRE, TOTAL
              FROM factura_linia
@@ -240,7 +247,8 @@ final class EnrollmentFundMovementRepository
 
     public function insertOrReuseExternalAllocation(
         \PDO $db,
-        array $movement
+        array $movement,
+        ?\Prisma\Sif\Service\RedsysOrdinaryInvoiceReceiptAssignment $nativeReceipt = null
     ): array {
         foreach ([
             'idempotency_key',
@@ -292,7 +300,8 @@ final class EnrollmentFundMovementRepository
             return $this->result($existing, true);
         }
 
-        $equivalent = $this->findEquivalentExternalAllocation(
+        $additional=$nativeReceipt!==null&&$nativeReceipt->permitsAdditionalRoot($db,$normalized);
+        $equivalent = $additional?null:$this->findEquivalentExternalAllocation(
             $db,
             $normalized,
             true

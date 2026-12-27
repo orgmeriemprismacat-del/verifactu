@@ -39,7 +39,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-v12-native"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -56,7 +56,7 @@ check(source.boundary.includes('cns-informacio') && source.boundary.includes('mo
     'Server replaces original information control only for the student view and strips legacy modal');
 check(source.boundary.includes("$class === 'editar-apartat'"), 'Server strips general personal-edit buttons');
 check(source.endpoint.includes("$getActions = ['page']"), 'Only the public skeleton is loaded by GET');
-check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'enrollment_campus', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview']"), 'Personal-data searches, lists, students and notes are READ-only POST');
+check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'enrollment_kind', 'refund_summary', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'enrollment_campus', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft']"), 'Personal-data searches, lists, students and notes are READ-only POST');
 check(source.endpoint.includes("$write = $method === 'POST' && in_array($action, $postActions, true)"),
     'List read-only POST does not require WRITE ACL');
 check(source.endpoint.includes("in_array($action, $postReadActions, true)") &&
@@ -139,7 +139,7 @@ check((source.notesWriter.match(/\$stmt->rowCount\(\)!==1/g) || []).length === 2
 check(!source.endpoint.includes('afegirObservacioGeneral_resultatCerca(') &&
     !source.endpoint.includes('amagarObservacioGeneral_resultatCerca('), 'No unchecked legacy note writers from the new adapter');
 check(!source.endpoint.includes("if ($action === 'contact')") && !source.endpoint.includes('UPDATE inscripcions SET') &&
-    source.endpoint.includes("$postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'withdrawal_transfer_confirm', 'wallet_intake_confirm']"),
+    source.endpoint.includes("$postActions = ['add_note', 'hide_note', 'personal_save', 'identity_save', 'identity_projection_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command', 'withdrawal_transfer_confirm', 'wallet_intake_confirm', 'wallet_transfer_confirm', 'wallet_transfer_recover']"),
     'Explicit allowlist of authorized adapter commands, not the legacy writer');
 check(source.endpoint.includes("if ($action === 'personal_fields')") &&
     source.endpoint.includes('IntranetStudentConsultationAccess::requireEditPermission($user)') &&
@@ -180,7 +180,8 @@ check(source.endpoint.includes("($method === 'GET' && !in_array($action, $getAct
 check(source.endpoint.includes("($method === 'POST' && !in_array($action, array_merge($postReadActions, $postActions), true))"),
     'POST/GET separation supports only approved read and write actions');
 check(source.endpoint.includes('IntranetStudentSearchReader::matching($web,$field,$value)') &&
-    source.searchReader.includes('SELECT DISTINCT `DNI` FROM `inscripcions` WHERE `') &&
+    source.searchReader.includes('SELECT `DNI` FROM `inscripcions` WHERE `') &&
+    source.searchReader.includes('GROUP BY `DNI`, BINARY `DNI`') &&
     source.searchReader.includes('LIKE ?') && source.searchReader.includes("self::COLUMNS[$field]") &&
     source.searchReader.includes("bind_param('s',$term)") &&
     source.searchReader.includes("self::predicate($field),'%'.$value.'%'") &&
@@ -267,7 +268,7 @@ check((source.client.match(/noteMutationInFlight = false;/g) || []).length >= 3 
 check((source.client.match(/if \(currentDni !== dni\) return;/g) || []).length >= 4, 'Note write completions never refresh another student');
 const invoiceClick=source.client.slice(source.client.indexOf("function openEnrollmentInvoices("),
     source.client.indexOf("function economicHistoryPanel("));
-check(invoiceClick.includes("if ($('meta[name=\"prisma-uc007-invoice-entry\"]').length)") &&
+check(invoiceClick.includes("var fullPage = $('meta[name=\"prisma-uc007-invoice-entry\"]').length") &&
     invoiceClick.includes("window.location.assign('/alumnes/factura/#/enrollment/' + id)") &&
     invoiceClick.includes("if ($('meta[name=\"prisma-economic-history\"]').attr('content') !== '1')") &&
     invoiceClick.includes("economicHistoryPanel(body, true).load()") &&

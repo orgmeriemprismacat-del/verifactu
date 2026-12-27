@@ -73,7 +73,8 @@ final class ManualWorkspaceLaterInstallmentPreview
         return ['observation'=>$obs,'coverage'=>$coverage,'proposal'=>$proposal,'fiscal'=>$fiscal,
             'context'=>$webContext,'fingerprint'=>$fingerprint,'preview'=>[
             'ok'=>true,'status'=>'UC023_LATER_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
-            'creates_payment'=>false,'execution_available'=>ManualWorkspaceLaterInstallmentCommand::enabled($config),
+            'creates_payment'=>false,'execution_available'=>ManualWorkspaceLaterInstallmentCommand::enabled($config)
+                &&ManualBankHumanReviewActionGateway::accountReady($collection['bank']),
             'scope'=>$scope,'billing'=>$billing,'product'=>$fiscal['product'],'lines'=>ManualWorkspaceInvoiceMail::previewLines($draft['lines'],$fiscal['product']),
             'total'=>$draft['totals']['total'],'totals'=>ManualWorkspaceDraftPdf::courseTotals($draft,$fiscal['tax']??[])]];
 

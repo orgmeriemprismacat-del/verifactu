@@ -19,6 +19,10 @@ final class SifUc004IssueRequestValidator
             || !is_array($wire->inscription_ids)) {
             throw new InvalidArgumentException('inscription_ids must be a JSON array', 422);
         }
+        if (property_exists($wire, 'multiline') && (!$wire->multiline instanceof \stdClass
+            || !is_array($wire->multiline->free_lines ?? null))) {
+            throw new InvalidArgumentException('Invalid UC004 multiline JSON shape', 422);
+        }
     }
 
     public static function normalize(array $payload): array
@@ -198,6 +202,10 @@ final class SifUc004IssueRequestValidator
             if (!array_key_exists('additional_detail', $normalized)) throw new InvalidArgumentException('UC004 grouped contact required', 422);
             $normalized['responsible_contact'] = self::normalizeContact($payload['responsible_contact']);
         }
+        if (array_key_exists('multiline', $payload)) {
+            if (!array_key_exists('additional_detail', $normalized)) throw new InvalidArgumentException('UC004 grouped context required', 422);
+            $normalized['multiline'] = self::normalizeMultiline($payload['multiline']);
+        }
         return array_merge($normalized, $recipient);
     }
 
@@ -223,6 +231,71 @@ final class SifUc004IssueRequestValidator
             $result[$field] = $value;
         }
         return $result;
+    }
+
+    public static function normalizeMultiline(mixed $raw): array
+    {
+        if (!is_array($raw) || count($raw)!==2 || !array_key_exists('course_discount',$raw)
+            || !is_array($raw['free_lines']??null) || !array_is_list($raw['free_lines'])
+            || count($raw['free_lines'])>29) {
+            throw new InvalidArgumentException('Invalid UC004 multiline declaration', 422);
+        }
+        $discount=self::money(self::cents($raw['course_discount']));
+        $lines=[];
+        foreach ($raw['free_lines'] as $line) {
+            if (!is_array($line) || count($line)!==5
+                || array_diff(array_keys($line),['concept','detail','amount','discount','tax'])!==[]) {
+                throw new InvalidArgumentException('Invalid UC004 free line', 422);
+            }
+            $concept=self::text($line['concept']??null,180,false);
+            $detail=self::text($line['detail']??null,500,true);
+            $amount=self::cents($line['amount']??null);
+            $reduction=self::cents($line['discount']??null);
+            if ($amount<=0 || $reduction >= $amount) {
+                throw new InvalidArgumentException('UC004 free line must have a positive net amount', 422);
+            }
+            $tax=$line['tax']??null;
+            self::taxRate($tax);
+            $lines[]=['concept'=>$concept,'detail'=>$detail,'amount'=>self::money($amount),
+                'discount'=>self::money($reduction),'tax'=>$tax];
+        }
+        return ['course_discount'=>$discount,'free_lines'=>$lines];
+    }
+
+    private static function text(mixed $value,int $max,bool $detail):string
+    {
+        if (!is_string($value)||preg_match('//u',$value)!==1
+            ||preg_match($detail?'/[\x00-\x09\x0b-\x1f\x7f<>]|\p{Cf}/u':'/[\x00-\x1f\x7f<>]|\p{Cf}/u',$value)===1
+            ||preg_match('/\A[\x{A}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]*\z/uD',$value)!==1) {
+            throw new InvalidArgumentException('Invalid UC004 line text', 422);
+        }
+        $value=trim($value);
+        if ((!$detail&&$value==='')||preg_match_all('/./us',$value)>$max||($detail&&strlen($value)>500)) {
+            throw new InvalidArgumentException('Invalid UC004 line length', 422);
+        }
+        return $value;
+    }
+
+    public static function cents(mixed $value):int
+    {
+        if (!is_string($value)||preg_match('/^(0|[1-9][0-9]{0,9})(?:\.([0-9]{1,2}))?$/D',$value,$m)!==1) {
+            throw new InvalidArgumentException('UC004 amount requires exact decimal cents', 422);
+        }
+        return (int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
+    }
+
+    public static function money(int $value):string
+    {
+        if ($value<0||$value>999999999999) throw new InvalidArgumentException('UC004 amount exceeds supported range', 422);
+        return intdiv($value,100).'.'.str_pad((string)($value%100),2,'0',STR_PAD_LEFT);
+    }
+
+    private static function taxRate(mixed $tax):int
+    {
+        return match($tax) {
+            'EXEMPT_E1'=>0,'IVA_4'=>4,'IVA_10'=>10,'IVA_21'=>21,
+            default=>throw new InvalidArgumentException('Select an explicit UC004 line tax classification', 422),
+        };
     }
 
     private static function positiveId(mixed $value): int

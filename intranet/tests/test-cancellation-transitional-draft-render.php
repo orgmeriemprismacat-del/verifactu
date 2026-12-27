@@ -36,6 +36,15 @@ check(str_contains($html, '<fieldset>'), 'Active enrollment can edit local draft
 check(str_contains($html,'data-student') && str_contains($html,'Hola Anna,'), 'Both templates rendered');
 check(str_contains($html,'Prova &lt;b&gt;') && substr_count($html,'Nom de prova')===2,'Escaped course and shared signature');
 check(!str_contains($html,'[NOM_'), 'No student tokens');
+$shared = IntranetCancellationModal::render(true, ['specialistWithdrawal'=>true]+$fixture);
+check(str_contains($shared, 'value="REVIEW" checked') && !str_contains($shared, 'value="KEEP"')
+    && !str_contains($shared, 'value="REFUND_'), 'Shared receipts require owner review');
+check(str_contains($shared, 'Aquest correu no confirma cap devolució.')
+    && !str_contains($shared, 'per traspassar'), 'Specialist preview is neutral');
+$unpaid = $fixture;
+$unpaid['projection']['PAGAMENT']='0.00';
+$zero = IntranetCancellationModal::render(true,$unpaid);
+check(!str_contains($zero, 'name="prisma-baixa"') && str_contains($zero,'data-mail="NO_PAYMENT"'), 'No refund for unpaid enrollment');
 foreach ([15=>true,16=>false] as $days=>$expected) {
     $now = new DateTimeImmutable("2026-01-01 17:00 Europe/Madrid");
     check(IntranetCancellationModal::tutorDue('1','2026-01-01',$now->modify("+$days days"))===$expected,'Tutor deadline');

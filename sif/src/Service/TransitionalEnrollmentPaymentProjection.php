@@ -15,6 +15,8 @@ final class TransitionalEnrollmentPaymentProjection
     private const RESOURCE='TRANSITIONAL_FUND_PROJECTION';
     private const PREPARE='FUND_PROJECTION_PREPARED';
     private const ACK='FUND_PROJECTION_ACK';
+    private const FAMILY_RESOURCE='FAC044_SHARED_PROJECTION';
+    private const FAMILY_ACTION='FAMILY_PROJECTION_DEPENDENCY';
 
     public static function plan(string $kind,array $effects,array $baseline,?string $refundCaseId=null):array
     {
@@ -46,12 +48,28 @@ final class TransitionalEnrollmentPaymentProjection
             $idpags[$idpag]=true;
             $rows[]=['enrollment_id'=>$id,'idpag'=>$idpag,'before_cents'=>$before,'after_cents'=>$before+$delta];
             if(isset($baseline[$id]['shared_family'])){
-                if($kind!=='REFUND')throw new \DomainException('REVIEW: shared family only supported for verified refund');
+                if(!in_array($kind,['REFUND','TRANSFER'],true))throw new \DomainException('REVIEW: unsupported shared projection');
                 $rows[array_key_last($rows)]['shared_family']=RefundRegistrationSharedFamily::normalize($baseline[$id]['shared_family'],$id);
             }
         }
+        self::assertDisjointTransferFamilies($kind,$rows);
         $moves=array_keys($seen);sort($moves,SORT_STRING);
         return self::canonical($kind,$moves,$rows,$refundCaseId);
+    }
+
+    private static function assertDisjointTransferFamilies(string $kind,array $rows):void
+    {
+        if ($kind!=='TRANSFER') return;
+        $seen=[];
+        foreach ($rows as $row) {
+            $id=$row['enrollment_id'];
+            $members=isset($row['shared_family'])?array_keys($row['shared_family']['members']):[$id];
+            foreach ($members as $member) {
+                if (isset($seen[$member])) throw new \DomainException('REVIEW: overlapping transfer families');
+                $seen[$member]=true;
+            }
+        }
+        if (count($seen)>200) throw new \DomainException('REVIEW: oversized transfer family');
     }
 
     private static function canonical(string $kind,array $moves,array $rows,?string $refundCaseId):array
@@ -85,7 +103,7 @@ final class TransitionalEnrollmentPaymentProjection
             $last=$id;$idpags[$idpag]=true;$net+=$after-$before;
             $normalized[]=['enrollment_id'=>$id,'idpag'=>$idpag,'before_cents'=>$before,'after_cents'=>$after];
             if(isset($row['shared_family'])){
-                if($kind!=='REFUND')throw new \DomainException('REVIEW: shared family only supported for verified refund');
+                if(!in_array($kind,['REFUND','TRANSFER'],true))throw new \DomainException('REVIEW: unsupported shared projection');
                 $normalized[array_key_last($normalized)]['shared_family']=RefundRegistrationSharedFamily::normalize($row['shared_family'],$id);
             }
         }
@@ -99,6 +117,7 @@ final class TransitionalEnrollmentPaymentProjection
         } elseif(array_key_exists('custody_case_id',$p)) throw new \DomainException('REVIEW: unexpected custody identity');
         if (($kind==='REFUND'&&(!is_string($refundCaseId)||preg_match('/^[a-f0-9]{64}$/D',$refundCaseId)!==1))
             ||($kind==='TRANSFER'&&$refundCaseId!==null)) throw new \DomainException('REVIEW: invalid refund registration identity');
+        self::assertDisjointTransferFamilies($kind,$normalized);
         $expected=self::canonical($kind,$moves,$normalized,$refundCaseId);
         if (($p['operation']??null)!==$expected['operation']||($p['sha256']??null)!==$expected['sha256'])
             throw new \DomainException('REVIEW: journal digest changed');
@@ -151,7 +170,7 @@ final class TransitionalEnrollmentPaymentProjection
         // waiting for an already locked journal row while retaining local rows.
         // Do not acquire additional FLOW locks here. Lock conflicts/deadlocks
         // propagate to the owning transaction, which must roll back; no retry.
-        $discovered=[];
+        $discovered=[];$familyDiscovered=[];
         foreach ($ids as $id) {
             $rows=self::rows($db,'SELECT UUID_EVENT,RESOURCE_ID,CORRELATION_ID
                 FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=?
@@ -166,14 +185,39 @@ final class TransitionalEnrollmentPaymentProjection
                     throw new \DomainException('REVIEW: invalid projection history identity');
                 $discovered[$row['CORRELATION_ID']][$id][]=$row['UUID_EVENT'];
             }
-            if (count($discovered)>1000)
+            // Indexed immutable dependency for a sibling whose balance
+            // does not change. No broad JSON scan or extra FLOW acquisitions.
+            $familyRows=self::rows($db,'SELECT CORRELATION_ID,UUID_EVENT FROM sif_audit_event
+                WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? ORDER BY ID LIMIT 1001 FOR UPDATE NOWAIT',
+                [self::FAMILY_RESOURCE,(string)$id]);
+            if (count($familyRows)>1000) throw new \DomainException('REVIEW: excessive family projection history');
+            foreach ($familyRows as $r) {
+                $op=$r['CORRELATION_ID']??null;
+                if (!is_string($op)||preg_match('/^[a-f0-9]{64}$/D',$op)!==1
+                    ||!self::uuid($r['UUID_EVENT']??null)||isset($familyDiscovered[$op][$id]))
+                    throw new \DomainException('REVIEW: invalid family projection identity');
+                $familyDiscovered[$op][$id]=$r['UUID_EVENT'];
+            }
+            if (count($discovered)+count($familyDiscovered)>1000)
                 throw new \DomainException('REVIEW: excessive distinct projection operations');
         }
         ksort($discovered,SORT_STRING);
         foreach ($discovered as $operation=>$members) {
             $this->assertCompleteAcknowledgedHistory($db,(string)$operation,$members);
         }
+        foreach ($familyDiscovered as $operation=>$siblings) {
+            $state=$this->load($db,(string)$operation,true,true);
+            self::assertAcknowledgedFamilyHistory($state,array_keys($siblings));
+        }
         foreach ($ids as $id) $this->assertNoUnprojectedRegisteredRefund($db,$id,$currentRefund);
+    }
+
+    public static function assertAcknowledgedFamilyHistory(?array $state,array $siblings):void
+    {
+        if ($state===null||($state['acknowledged']??null)!==true||$siblings===[])
+            throw new \DomainException('REVIEW: earlier family WEB projection pending or invalid');
+        $scope=array_keys(self::familyDependencies($state['plan']));
+        if (array_diff($siblings,$scope)!==[]) throw new \DomainException('REVIEW: family projection membership differs');
     }
 
     private function assertCompleteAcknowledgedHistory(PDO $db,string $operation,array $members):void
@@ -309,7 +353,7 @@ final class TransitionalEnrollmentPaymentProjection
             ||!method_exists($workflow,'verifiedSettledTransitionalProjectionBaseline'))
             throw new \LogicException('Missing #2180 durable settled projection dependency');
         self::assertRefundPreparationConnection($db,$workflow);
-        $ids=array_keys($baseline);
+        $ids=RefundRegistrationSharedFamily::lockIds($baseline);
         foreach ($ids as $id) if (!self::id($id)) throw new \DomainException('Invalid baseline enrollment');
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
         $baseline=self::requireOriginalRefundBaseline($baseline,
@@ -368,10 +412,11 @@ final class TransitionalEnrollmentPaymentProjection
     private function prepare(PDO $db,string $kind,array $moves,array $baseline,array $audit,?array $refund,bool $replay,?array $scoped=null):array
     {
         self::transaction($db);
-        $ids=array_keys($baseline);
+        $ids=RefundRegistrationSharedFamily::lockIds($baseline);
         foreach ($ids as $id) if (!self::id($id)) throw new \DomainException('Invalid baseline enrollment');
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
         $plan=self::plan($kind,$this->effects($db,$kind,$moves,$refund,$scoped),$baseline,$refund['case_id']??null);
+        if ($kind==='TRANSFER') StudentWalletDirectTransfer::assertSharedProjection($db,$plan);
         $existing=$this->load($db,$plan['operation']);
         if ($existing!==null) {
             if ($existing['plan']!==$plan) throw new \DomainException('REVIEW: changed projection intent');
@@ -381,7 +426,7 @@ final class TransitionalEnrollmentPaymentProjection
         $this->assertNoPendingExceptVerifiedRefund($db,$ids,$kind==='REFUND'?$refund:null);
         // An ACK on an earlier manifest does not authorize projecting any
         // of its movement UUIDs again as part of a different manifest.
-        foreach ($ids as $id) {
+        foreach (array_keys($baseline) as $id) {
             foreach ($plan['movements'] as $movement) {
                 if (self::rows($db,"SELECT UUID_EVENT FROM sif_audit_event
                     WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION=?
@@ -404,6 +449,14 @@ final class TransitionalEnrollmentPaymentProjection
             $prepareEvents=[];
             foreach ($plan['rows'] as $row) {
                 $prepareEvents[$row['enrollment_id']]=$this->append($db,$audit,$plan,$row,self::PREPARE,'PENDING',null);
+            }
+            foreach (self::familyDependencies($plan) as $id=>$affected) {
+                $body=['member_id'=>$id,'affected_id'=>$affected,'projection_sha256'=>$plan['sha256']];
+                (new SifAuditEventRepository())->append($db,array_replace($audit,[
+                    'correlation_id'=>$plan['operation'],'causation_id'=>$prepareEvents[$affected],
+                    'resource_type'=>self::FAMILY_RESOURCE,'resource_id'=>(string)$id,
+                    'action'=>self::FAMILY_ACTION,'result'=>'PENDING','before_hash'=>null,
+                    'after_hash'=>TransitionalCourseChangeEventBinding::digest($body),'changeset'=>$body]));
             }
             // Verify the exact newly persisted PREPARE set inside its savepoint.
             $persisted=$this->load($db,$plan['operation']);
@@ -461,6 +514,7 @@ final class TransitionalEnrollmentPaymentProjection
                 || str_starts_with((string)($m['IDEMPOTENCY_KEY']??''),'UC006|MULTISCOPE|'))) {
                 if ($scopeChildren===null && $scoped===null) {
                     $scopeChildren=TransitionalCourseChangeScopedTransfer::children($db,$m['UUID_OPERATION'],$moves);
+                    if ($scopeChildren===null) $scopeChildren=StudentWalletDirectTransfer::children($db,$m['UUID_OPERATION'],$moves);
                 }
                 if ($scoped===null&&!$uc071Checked&&$scopeChildren===null) {
                     $uc071Checked=true;
@@ -574,7 +628,52 @@ final class TransitionalEnrollmentPaymentProjection
             CAUSATION_ID,BEFORE_HASH,AFTER_HASH,CHANGESET_JSON
             FROM sif_audit_event WHERE RESOURCE_TYPE=? AND CORRELATION_ID=? ORDER BY ID LIMIT 401'
             .($locked?($noWait?' FOR UPDATE NOWAIT':' FOR UPDATE'):''),[self::RESOURCE,$operation]);
-        return self::decodeJournal($operation,$records);
+        $state=self::decodeJournal($operation,$records);
+        if ($state!==null&&$state['plan']['kind']==='TRANSFER') {
+            $expected=self::familyDependencies($state['plan']);
+            // An ordinary transfer does not need a second journal lookup.
+            if ($expected!==[]) {
+                $deps=self::rows($db,'SELECT UUID_EVENT,RESOURCE_ID,CORRELATION_ID,ACTION,RESULT,CAUSATION_ID,
+                    BEFORE_HASH,AFTER_HASH,CHANGESET_JSON FROM sif_audit_event
+                    WHERE RESOURCE_TYPE=? AND CORRELATION_ID=? ORDER BY ID LIMIT 201'
+                    .($locked?($noWait?' FOR UPDATE NOWAIT':' FOR UPDATE'):''),[self::FAMILY_RESOURCE,$operation]);
+                self::verifyFamilyDependencies($state,$deps);
+            }
+        }
+        return $state;
+    }
+
+    /** Only unaffected siblings need a dependency: the selected row
+     * already has its own indexed canonical PREPARE/ACK records. */
+    public static function familyDependencies(array $plan):array
+    {
+        if ($plan['kind']!=='TRANSFER') return [];
+        $out=[];
+        foreach ($plan['rows'] as $row) {
+            $id=$row['enrollment_id'];
+            foreach (array_keys($row['shared_family']['members']??[]) as $member)
+                if ($member!==$id) $out[$member]=$id;
+        }
+        ksort($out,SORT_NUMERIC);return $out;
+    }
+
+    public static function verifyFamilyDependencies(array $state,array $records):void
+    {
+        $p=$state['plan'];$expected=self::familyDependencies($p);$seen=[];
+        foreach ($records as $r) {
+            $id=(int)($r['RESOURCE_ID']??0);$affected=$expected[$id]??null;
+            $body=['member_id'=>$id,'affected_id'=>$affected,'projection_sha256'=>$p['sha256']];
+            $actual=json_decode($r['CHANGESET_JSON']??'',true,8,JSON_THROW_ON_ERROR);
+            if ($affected===null||isset($seen[$id])||(string)$id!==(string)$r['RESOURCE_ID']
+                ||!self::uuid($r['UUID_EVENT']??null)||($r['CORRELATION_ID']??null)!==$p['operation']
+                ||($r['ACTION']??null)!==self::FAMILY_ACTION||($r['RESULT']??null)!=='PENDING'
+                ||($r['CAUSATION_ID']??null)!==$state['events'][$affected]||$r['BEFORE_HASH']!==null
+                ||!is_array($actual)||TransitionalCourseChangeEventBinding::digest($actual)!==TransitionalCourseChangeEventBinding::digest($body)
+                ||$r['AFTER_HASH']!==TransitionalCourseChangeEventBinding::digest($body))
+                throw new \DomainException('REVIEW: shared projection dependency differs');
+            $seen[$id]=true;
+        }
+        if (count($seen)!==count($expected)) throw new \DomainException('REVIEW: missing shared projection dependency');
     }
 
     /** Verify full audit envelope and causal ACK chain, not only JSON. */
@@ -715,6 +814,7 @@ final class TransitionalEnrollmentPaymentProjection
             if (self::plan($p['kind'],$this->effects($sif,$p['kind'],$p['movements'],$proof,null,true),
                 $base,$p['custody_case_id']??$p['refund_case_id'])!==$p)
                 throw new \DomainException('REVIEW: persisted monetary effect changed');
+            if ($p['kind']==='TRANSFER') StudentWalletDirectTransfer::assertSharedProjection($sif,$p);
             $this->assertLedger($sif,$p);
             if (!$sif->inTransaction()||!$web->inTransaction()
                 ||$this->load($sif,$operation)!==$state)

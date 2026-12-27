@@ -41,6 +41,8 @@ if (!process.env.PRISMA_JQUERY || !process.env.PRISMA_CHROMIUM) {
             assert.equal(await page.locator('td.v3-actions .v3-wallet').count(),2);
             assert.equal(await page.locator('td.v3-actions button.cns-factura:not([disabled])').count(),2);
             assert.equal(await page.locator('td.d-none .v3-wallet').count(),0);
+            assert.equal(await page.locator('#tots-cursos').getAttribute('hidden'),'');
+            await page.evaluate(()=>toggleEnrollmentGroups.call(document.getElementById('mostra-tots-registres')));
             await page.locator('td.v3-actions .v3-wallet').nth(1).click();
             assert.deepEqual(await page.evaluate(()=>calls[0]),['43',false,'money']);
             await page.locator('.v3-fold').click();

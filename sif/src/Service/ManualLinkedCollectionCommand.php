@@ -40,7 +40,7 @@ final class ManualLinkedCollectionCommand
             (array)($q['minimal_read_roles']??[])))->resolveFull($actor);
         $roles=array_map(static fn($v)=>strtoupper(trim((string)$v)),(array)($actor['roles']??[]));
         $allowed=array_map(static fn($v)=>strtoupper(trim((string)$v)),(array)($config['payments']['write_roles']??[]));
-        if(!array_intersect($roles,array_filter($allowed))||!is_string($actor['actor_id']??null)
+        if(!array_intersect($roles,array_filter($allowed,static fn($v)=>$v!==''))||!is_string($actor['actor_id']??null)
             ||trim($actor['actor_id'])!==$actor['actor_id']||$actor['actor_id']===''||strlen($actor['actor_id'])>80)
             throw SifException::forbidden('Manual collection operator is not authorized');
     }
@@ -140,6 +140,11 @@ final class ManualLinkedCollectionCommand
         if(self::uuid($payload['reference'])&&self::rows($db,
             'SELECT UUID_PAYMENT FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$payload['reference']])!==[])
             throw SifException::conflict('Receipt already registered; reconcile it instead');
+        $allowedFiscal=[$invoice=>true];
+        if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice)!==null){
+            $a=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($db,$invoice);
+            foreach($a['events'] as $e)if($e['kind']==='CORRECTION')$allowedFiscal[$e['uuid']]=true;
+        }
         // Check all direct fiscal relations and line origins as locked reads.
         foreach([
             ["SELECT UUID_FACTURA FROM fact_rels WHERE (SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT','CURS','COURSE') AND SOURCE_ID=?) OR IDPAG=? FOR UPDATE",[(string)$id,$idpag]],
@@ -147,7 +152,7 @@ final class ManualLinkedCollectionCommand
             ["SELECT UUID_FACTURA FROM commercial_course_invoice_coverage WHERE SOURCE_TYPE='CURS' AND SOURCE_ID=? FOR UPDATE",[(string)$id]]
         ] as [$sql,$params]){
             foreach(self::rows($db,$sql,$params,500) as $row)
-                if(($row['UUID_FACTURA']??null)!==$invoice)throw SifException::conflict('Other fiscal coverage appeared');
+                if(!isset($allowedFiscal[$row['UUID_FACTURA']??'']))throw SifException::conflict('Other fiscal coverage appeared');
         }
         if(GroupedUc004Coverage::isShared($db,$invoice,true)){
             GroupedUc004Coverage::assertMemberCollection($db,$invoice,$id,$idpag,

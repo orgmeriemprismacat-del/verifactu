@@ -25,6 +25,13 @@ final class PaymentService
     }
 
 
+    /** Used exclusively by the original signed CURS callback. */
+    public function registerMultilineCourseCharge(array $payload,?callable $afterPersist=null):array
+    {
+        return $this->transactions->run(fn (\PDO $db):array=>Uc004MultilinePaymentOwner::charge(
+            $db,$this,$payload,null,null,['id_insc'=>$payload['inscription_id'],'idpag'=>$payload['idpag']],$afterPersist));
+    }
+
     /** Narrow, signed custody terminal: generic payment validation is unchanged.
      * Caller owns the transaction containing the immutable FAC044 case event. */
     public function registerFullyReturnedCustodyInTransaction(\PDO $db,RedsysUnallocatedReturn $owner):array
@@ -77,6 +84,7 @@ final class PaymentService
             );
         }
 
+        Uc004MultilinePaymentOwner::assertRoute($db,$payload);
         UsocEntityRefundOwner::assertRoute($db,$payload);
         PaymentSingleRecipientGuard::assertSupportedRequest($payload);
         $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
@@ -307,6 +315,7 @@ final class PaymentService
         if(($result['idempotency_reused']??false)===false&&($payload['movement_type']??null)==='CHARGE'){
             foreach($payload['allocations']??[] as $allocation){
                 $uuid=$allocation['uuid_factura'];
+                if(Uc004MultilinePaymentOwner::owns($db,$uuid))continue;
                 if(!GroupedUc004Coverage::isShared($db,$uuid,true))continue;
                 $members=GroupedUc004Coverage::readAll($db,$uuid,true);
                 if(!isset(reset($members)['ORIGINAL_TOTAL']))continue;

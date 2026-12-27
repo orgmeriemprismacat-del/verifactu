@@ -44,16 +44,24 @@ final class RedsysCustodyEnrollmentPriorScope
     public static function needed(PDO $db,array $s):bool
     {
         if(count(self::invoices($db,$s['id']))>1)return true;
-        return self::rows($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE MOVEMENT_TYPE IN ('INTERNAL_TRANSFER','CREDIT_CREATE')
+        if(self::rows($db,"SELECT m.UUID_MOVEMENT FROM enrollment_fund_movement m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
+            WHERE m.ID_INSC_DESTI=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' AND p.IDPAG IS NULL
+            AND EXISTS (SELECT 1 FROM enrollment_fund_movement x WHERE x.UUID_PAYMENT=m.UUID_PAYMENT AND x.ID_INSC_DESTI<>m.ID_INSC_DESTI)
+            LIMIT 1 FOR UPDATE",[$s['id']])!==[])return true;
+        return self::rows($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE MOVEMENT_TYPE IN ('INTERNAL_TRANSFER','CREDIT_CREATE','COMPENSATION_ALLOCATION')
             AND (ID_INSC_ORIGEN=? OR ID_INSC_DESTI=?) LIMIT 1 FOR UPDATE",[$s['id'],$s['id']])!==[];
     }
 
-    public static function assertBalances(array $totals,array $paid,string $target,int $contract,int $baseline,int $receipt,?int $fiscalBalance=null):void
+    public static function assertBalances(array $totals,array $paid,string $target,int $contract,int $baseline,int $receipt,?int $fiscalBalance=null,int $verifiedIngress=0):void
     {
         self::need($contract>0&&$baseline>0&&$receipt>0&&$receipt<=$contract-$baseline
             &&isset($totals[$target])&&array_diff_key($totals,$paid)===[]&&array_diff_key($paid,$totals)===[]);
         $fiscalBalance??=$baseline;
-        self::need($fiscalBalance>=$baseline&&$fiscalBalance<=$contract);
+        // Native incoming transfers may raise WEB availability without
+        // allocating a payment to this invoice. The two independent caps
+        // below remain mandatory; no foreign funds are assigned here.
+        self::need($verifiedIngress>=0&&$fiscalBalance>=0&&$fiscalBalance<=$contract
+            &&max(0,$baseline-$fiscalBalance)<=$verifiedIngress);
         $sum=0;$settled=0;
         foreach($totals as $id=>$n){
             $p=$paid[$id];
@@ -114,15 +122,16 @@ final class RedsysCustodyEnrollmentPriorScope
         $moves=self::rows($db,'SELECT * FROM enrollment_fund_movement WHERE (ID_INSC_DESTI=? OR ID_INSC_ORIGEN=?)
             AND MOVEMENT_TYPE<>\'REVERSAL\' AND UUID_MOVEMENT<>? ORDER BY UUID_MOVEMENT LIMIT 501 FOR UPDATE',[$id,$id,$newRoot??'']);
         self::need(count($moves)<=500);
-        $roots=[];$groups=[];$hasTransfer=false;$hasReturn=false;$hasCredit=false;
+        $roots=[];$groups=[];$hasTransfer=false;$hasReturn=false;$hasCredit=false;$hasCompensation=false;
         foreach($moves as $m){
             if($m['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'){$hasTransfer=true;continue;}
             if($m['MOVEMENT_TYPE']==='REFUND_EXIT'){$hasReturn=true;continue;}
             if($m['MOVEMENT_TYPE']==='CREDIT_CREATE'){$hasCredit=true;continue;}
             $root=$m['UUID_MOVEMENT'];$p=$m['UUID_PAYMENT'];$uuid=$m['UUID_FACTURA'];
-            self::need($m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'&&CourseReceiptOwnershipJournal::uuid($root)
+            $comp=$m['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION';$hasCompensation=$hasCompensation||$comp;
+            self::need(($m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'||$comp)&&CourseReceiptOwnershipJournal::uuid($root)
                 &&CourseReceiptOwnershipJournal::uuid($p)&&$p!==$payment&&isset($lineMap[$uuid])&&(int)$m['ID_FACTURA_LINIA']===$lineMap[$uuid]
-                &&(int)$m['ID_INSC_DESTI']===$id&&$m['ID_INSC_ORIGEN']===null&&$m['UUID_CREDIT']===null
+                &&(int)$m['ID_INSC_DESTI']===$id&&$m['ID_INSC_ORIGEN']===null&&($comp?CourseReceiptOwnershipJournal::uuid($m['UUID_CREDIT']):$m['UUID_CREDIT']===null)
                 &&$m['SOURCE_UUID_FACTURA']===null&&$m['DESTINATION_UUID_FACTURA']===null&&$m['REVERSES_UUID_MOVEMENT']===null
                 &&$m['CURRENCY']==='EUR'&&!isset($roots[$root]));
             $n=DecimalAmount::cents($m['IMPORT']);self::need($n>0&&$n<=999999999999-array_sum($paid));
@@ -137,9 +146,9 @@ final class RedsysCustodyEnrollmentPriorScope
         $graph=ManualHistoricalConsumptionGraph::observe($db,$moves,[$id],true)['graph'];
         $refunds=[];$schema=self::SCHEMA;
         if($graph!==null){
-            self::need(($hasTransfer||$hasReturn||$hasCredit)&&array_keys($graph['roots'])===array_keys($roots));
+            self::need(($hasTransfer||$hasReturn||$hasCredit||$hasCompensation)&&array_keys($graph['roots'])===array_keys($roots));
             ManualHistoricalConsumptionGraph::originalPaid($graph,[$id=>DecimalAmount::format($baseline)]);
-            $refunds=ManualHistoricalConsumptionGraph::refundPayments($graph,$idpag);
+            $refunds=ManualHistoricalConsumptionGraph::refundPayments($graph,$idpag,[$id],$ids);
             foreach($refunds as $p=>$e){
                 self::need(!isset($groups[$p])&&$p!==$payment);
                 foreach($e['allocations'] as $a){
@@ -148,10 +157,11 @@ final class RedsysCustodyEnrollmentPriorScope
                     $paid[$uuid]-=$n;
                 }
             }
-            if($refunds!==[]||$hasCredit||array_sum($paid)!==$baseline)$schema=self::EXTERNAL_SCHEMA;
+            if($refunds!==[]||$hasCredit||$hasCompensation||array_sum($paid)!==$baseline)$schema=self::EXTERNAL_SCHEMA;
         }else self::need(!$hasTransfer&&!$hasReturn&&!$hasCredit);
         self::assertBalances($totals,$paid,$target,$s['contract_cents'],$baseline,$s['amount_cents'],
-            $schema===self::EXTERNAL_SCHEMA?array_sum($paid):null);
+            $schema===self::EXTERNAL_SCHEMA?array_sum($paid):null,
+            $graph===null?0:ManualHistoricalConsumptionGraph::externalIngressCents($graph,[$id=>DecimalAmount::format($baseline)]));
         $paymentProof=[];$assigned=[];
         foreach($refunds as $p=>$e){
             // refundPayments() has verified the full receipt, its allocations
@@ -165,21 +175,45 @@ final class RedsysCustodyEnrollmentPriorScope
         }
         foreach($groups as $p=>$group){
             $r=self::one($db,'SELECT UUID_PAYMENT,IDPAG,TIPUS_MOVIMENT,ESTAT,IMPORT,PAYLOAD_HASH FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$p]);
-            self::need(($r['IDPAG']===null||(int)$r['IDPAG']===$idpag)&&$r['TIPUS_MOVIMENT']==='CHARGE'&&$r['ESTAT']==='CONFIRMED'
+            $comp=$r['TIPUS_MOVIMENT']==='COMPENSATION';
+            self::need(($r['IDPAG']===null||(int)$r['IDPAG']===$idpag)&&($r['TIPUS_MOVIMENT']==='CHARGE'||$comp)&&$r['ESTAT']==='CONFIRMED'
                 &&CourseReceiptOwnershipJournal::sha($r['PAYLOAD_HASH']??null));
             $expected=[];
-            foreach($group as $m)$expected[$m['UUID_FACTURA']]=($expected[$m['UUID_FACTURA']]??0)+DecimalAmount::cents($m['IMPORT']);
+            foreach($group as $u=>$m){
+                self::need($comp?ManualHistoricalConsumptionGraph::isProvenCompensation($u,$m,$graph['credit_proof'][$m['UUID_CREDIT']]??[])
+                    :$m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION');
+                $expected[$m['UUID_FACTURA']]=($expected[$m['UUID_FACTURA']]??0)+DecimalAmount::cents($m['IMPORT']);
+            }
+            // A confirmed bank/TPV receipt may already cover independent
+            // purchases. Only a genuinely shared (NULL IDPAG), fully
+            // attributed receipt may contribute its local existing lots;
+            // other invoice amounts never enter this assignment.
+            $raw=self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT LIMIT 501 FOR UPDATE',[$p]);
+            if(!$comp&&$r['IDPAG']===null&&array_column($raw,'UUID_MOVEMENT')!==array_keys($group)){
+                $mixed=RefundRegistrationMonetaryLineage::partitionHistoricalCashReceipt(
+                    RefundRegistrationMonetaryLineage::inspectExternalHistoricalCashReceipt($db,$p),array_values($group),[$id],$ids);
+                $actual=[];
+                foreach($mixed['local_allocations'] as $a){
+                    $uuid=$a['UUID_FACTURA'];self::need(!isset($actual[$uuid]));
+                    $actual[$uuid]=DecimalAmount::cents($a['IMPORT_ASSIGNAT']);$assigned[$uuid][$p]=$actual[$uuid];
+                }
+                ksort($actual);ksort($expected);self::need($actual===$expected);
+                $paymentProof[$p]=['receipt'=>$r,'allocations'=>$mixed['local_allocations'],'mixed_receipt'=>$mixed];
+                $schema=self::EXTERNAL_SCHEMA;
+                continue;
+            }
             $a=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID LIMIT 257 FOR UPDATE',[$p]);
             $actual=[];
             foreach($a as $entry){$uuid=$entry['UUID_FACTURA'];self::need(isset($expected[$uuid])&&!isset($actual[$uuid])
-                    &&in_array($entry['TIPUS_ASSIGNACIO'],['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true));
+                    &&in_array($entry['TIPUS_ASSIGNACIO'],$comp?['CREDIT_COMPENSATION']:['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true));
                 $actual[$uuid]=DecimalAmount::cents($entry['IMPORT_ASSIGNAT']);$assigned[$uuid][$p]=$actual[$uuid];}
             ksort($expected);ksort($actual);
             self::need($actual===$expected&&array_sum($actual)===DecimalAmount::cents($r['IMPORT']));
-            $raw=self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY UUID_MOVEMENT LIMIT 501 FOR UPDATE',[$p]);
             self::need(array_column($raw,'UUID_MOVEMENT')===array_keys($group));
-            $proof=(new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$p);
-            self::need($proof['invoice_count']===count($actual)&&$proof['lot_count']===count($group));
+            if(!$comp){
+                $proof=(new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$p);
+                self::need($proof['invoice_count']===count($actual)&&$proof['lot_count']===count($group));
+            }
             $paymentProof[$p]=['receipt'=>$r,'allocations'=>$a];
         }
         foreach($ids as $uuid){

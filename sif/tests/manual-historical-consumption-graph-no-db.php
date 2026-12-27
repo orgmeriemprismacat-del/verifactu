@@ -113,3 +113,143 @@ rejects(fn()=>Prisma\Sif\Service\ManualHistoricalCreditExit::assertBalance(1000,
 rejects(fn()=>Prisma\Sif\Service\ManualHistoricalCreditExit::assertBalance(1000,0,1000,'ACTIVE'));
 echo "External native refund and credit conservation: OK\n";
 
+
+
+$native=Prisma\Sif\Service\ManualHistoricalCreditExit::class;
+$c=$g4['credit_proof'][uuid(55)]['credit'];
+$movement=array_intersect_key($credit,array_flip(['UUID_MOVEMENT','MOVEMENT_TYPE','UUID_CREDIT','UUID_FACTURA','UUID_PAYMENT']));
+$native::assertInvoiceContext(uuid(21),[$c],[$movement],$g4);
+$native::assertInvoiceContext(uuid(22),[],[],$g4);
+rejects(fn()=>$native::assertInvoiceContext(uuid(21),[$c],[], $g4));
+rejects(fn()=>$native::assertInvoiceContext(uuid(21),[$c],[$movement],null));
+rejects(fn()=>$native::assertInvoiceContext(uuid(21),[$c],[$movement,array_replace($movement,['UUID_MOVEMENT'=>uuid(99)])],$g4));
+rejects(fn()=>$native::assertInvoiceContext(uuid(21),[array_replace($c,['IMPORT_ORIGINAL'=>'11.00'])],[$movement],$g4));
+echo "Native credit historical invoice context: exact context allowed, hidden or changed credit rejected OK\n";
+
+// Two original invoices converge only after separate native fiscal scopes
+// have reached the same destination invoice. No inferred scope is accepted.
+$t1=array_replace(movement(31,31,'INTERNAL_TRANSFER',101,103,'20.00'),
+    ['SOURCE_UUID_FACTURA'=>uuid(21),'DESTINATION_UUID_FACTURA'=>uuid(23)]);
+$t2=array_replace(movement(32,32,'INTERNAL_TRANSFER',102,103,'10.00'),
+    ['SOURCE_UUID_FACTURA'=>uuid(22),'DESTINATION_UUID_FACTURA'=>uuid(23)]);
+$t3=array_replace(movement(33,33,'INTERNAL_TRANSFER',103,104,'25.00'),
+    ['SOURCE_UUID_FACTURA'=>uuid(23),'DESTINATION_UUID_FACTURA'=>uuid(24)]);
+$graph=['roots'=>[uuid(1)=>$a,uuid(2)=>$b],'transfers'=>[uuid(31)=>$t1,uuid(32)=>$t2,uuid(33)=>$t3],
+    'edges'=>[edge(31,1,'20.00'),edge(32,2,'10.00'),edge(33,31,'20.00'),edge(33,32,'5.00')],'reversals'=>[]];
+$now=[101=>'30.00',102=>'20.00',103=>'5.00',104=>'25.00'];
+// Restore fixtures if an earlier test reused the variable names.
+$graph['roots']=[uuid(1)=>array_replace(movement(1,1,'EXTERNAL_ALLOCATION',null,101,'50.00'),['UUID_PAYMENT'=>uuid(11),'UUID_FACTURA'=>uuid(21),'ID_FACTURA_LINIA'=>201]),
+    uuid(2)=>array_replace(movement(2,2,'EXTERNAL_ALLOCATION',null,102,'30.00'),['UUID_PAYMENT'=>uuid(12),'UUID_FACTURA'=>uuid(22),'ID_FACTURA_LINIA'=>202])];
+assertSameValue(Graph::originalPaid($graph,$now),[101=>'50.00',102=>'30.00',103=>'0.00',104=>'0.00']);
+$bad=$graph;$bad['transfers'][uuid(33)]['SOURCE_UUID_FACTURA']=uuid(21);
+rejects(fn()=>Graph::originalPaid($bad,$now));
+$bad=$graph;$bad['transfers'][uuid(32)]['DESTINATION_UUID_FACTURA']=uuid(25);
+rejects(fn()=>Graph::originalPaid($bad,$now));
+$comp=array_replace(movement(41,41,'COMPENSATION_ALLOCATION',null,101,'15.00'),
+    ['UUID_PAYMENT'=>uuid(51),'UUID_CREDIT'=>uuid(61),'UUID_FACTURA'=>uuid(21),'ID_FACTURA_LINIA'=>201]);
+$compPay=['UUID_PAYMENT'=>uuid(51),'TIPUS_MOVIMENT'=>'COMPENSATION','IMPORT'=>'15.00'];
+$cp=['credit'=>['UUID_CREDIT'=>uuid(61)],'applications'=>[uuid(51)=>['payment'=>$compPay,'movements'=>[$comp]]]];
+$cgraph=['roots'=>[uuid(41)=>$comp],'transfers'=>[],'edges'=>[],'reversals'=>[],
+    'incoming_compensations'=>[uuid(41)=>$comp],'credit_proof'=>[uuid(61)=>$cp]];
+assertSameValue(Graph::originalPaid($cgraph,[101=>'15.00']),[101=>'15.00']);
+$bad=$cgraph;$bad['credit_proof']=[];rejects(fn()=>Graph::originalPaid($bad,[101=>'15.00']));
+$line=[201=>['uuid_factura'=>uuid(21),'id_insc'=>101,'net_cents'=>5000]];
+$invoice=[uuid(21)=>['net_cents'=>5000,'issue_order'=>1]];
+$alloc=[uuid(51)=>[['UUID_FACTURA'=>uuid(21),'IMPORT_ASSIGNAT'=>'15.00','TIPUS_ASSIGNACIO'=>'CREDIT_COMPENSATION']]];
+$family=Family::reconcile([uuid(51)=>$compPay],[$comp],$alloc,[101=>'15.00'],$line,$invoice);
+assertSameValue($family['allocated'][uuid(51)][uuid(21)],1500);
+rejects(fn()=>Family::reconcile([uuid(51)=>$compPay],[$comp],[],[101=>'15.00'],$line,$invoice));
+$alloc[uuid(51)][0]['TIPUS_ASSIGNACIO']='INVOICE_PAYMENT';
+rejects(fn()=>Family::reconcile([uuid(51)=>$compPay],[$comp],$alloc,[101=>'15.00'],$line,$invoice));
+echo "Historical compensation and mixed fiscal scope: OK\n";
+
+// A credit cash return is a fiscal refund, not a second WEB debit.
+$native::assertBalance(1000,200,600,'ACTIVE',200);
+$native::assertBalance(1000,0,600,'USED',400);
+rejects(fn()=>$native::assertBalance(1000,0,600,'USED',399));
+rejects(fn()=>$native::assertBalance(1000,0,600,'USED',401));
+$cashPayment=['UUID_PAYMENT'=>uuid(188),'TIPUS_MOVIMENT'=>'REFUND','ESTAT'=>'CONFIRMED',
+    'PAYLOAD_HASH'=>str_repeat('c',64),'IMPORT'=>'3.00','IDPAG'=>15];
+$case=str_repeat('a',64);
+$cashRecord=['case_id'=>$case,'uuid_credit'=>uuid(55),'uuid_payment'=>uuid(188),'uuid_factura'=>uuid(21),
+    'source_enrollment_id'=>101,'amount'=>'3.00'];
+$cashAllocation=['UUID_PAYMENT'=>uuid(188),'UUID_FACTURA'=>uuid(21),'IMPORT_ASSIGNAT'=>'3.00','TIPUS_ASSIGNACIO'=>'INVOICE_REFUND'];
+$creditEntry=['record'=>$cashRecord,'payment'=>$cashPayment,'allocations'=>[$cashAllocation],
+    'receipt_movements'=>[],'evidence_hash'=>str_repeat('b',64)];
+$cg=['credit_exits'=>[uuid(44)=>$credit],'credit_proof'=>[uuid(55)=>['credit'=>['UUID_FACTURA_ORIGEN'=>uuid(21)],'backing'=>[uuid(44)=>$credit],'redemptions'=>[uuid(188)=>$creditEntry]]]];
+assertSameValue(array_keys(Graph::refundPayments($cg,15,[101],[uuid(21)])),[uuid(188)]);
+rejects(fn()=>Graph::refundPayments($cg,16,[101],[uuid(21)]));
+assertSameValue(Graph::refundPayments($cg,16,[102],[uuid(22)]),[]);
+$bad=$cg;$bad['credit_proof'][uuid(55)]['redemptions'][uuid(188)]['record']['amount']='2.99';
+rejects(fn()=>Graph::refundPayments($bad,15,[101],[uuid(21)]));
+// Mixed native return: 3 EUR from credit, 2 EUR from actual lot.
+$direct=refund(88,88,101,'2.00',uuid(21));$direct['payment']['IMPORT']='5.00';
+$direct['allocations'][0]['IMPORT_ASSIGNAT']='5.00';
+$mixed=$cg;$mixed['refunds']=[uuid(88)=>$direct];
+$debit=&$mixed['credit_proof'][uuid(55)]['redemptions'][uuid(188)];
+$debit['payment']=$direct['payment'];$debit['allocations']=$direct['allocations'];$debit['receipt_movements']=$direct['receipt_movements'];
+unset($debit);
+assertSameValue(array_keys(Graph::refundPayments($mixed,15,[101],[uuid(21)])),[uuid(188)]);
+$missing=$mixed;unset($missing['refunds']);rejects(fn()=>Graph::refundPayments($missing,15,[101],[uuid(21)]));
+echo "Credit cash receipt and combined direct/credit receipt conservation (observation only): OK\n";
+
+// A completed UC028 can contain independent purchases in a single external
+// bank return. Simulate the already-native-verified scope at the pure graph
+// boundary: the production reader obtains it ONLY via verifyCompletedResult.
+$foreign=refund(89,89,999,'4.00',uuid(22));
+$foreign['movement']['UUID_PAYMENT']=uuid(188);
+$nativeDirect=$direct;
+$nativeDirect['payment']['IMPORT']='9.00';$nativeDirect['payment']['IDPAG']=null;
+$nativeDirect['movement']['CORRELATION_ID']=$case;
+$nativeDirect['movement']['IDEMPOTENCY_KEY']='UC028|REFUND_EXIT|local';
+$foreign['movement']['CORRELATION_ID']=$case;
+$foreign['movement']['IDEMPOTENCY_KEY']='UC028|REFUND_EXIT|foreign';
+$nativeDirect['receipt_movements']=[$nativeDirect['movement'],$foreign['movement']];
+$foreignAllocation=$cashAllocation;$foreignAllocation['UUID_FACTURA']=uuid(22);$foreignAllocation['IMPORT_ASSIGNAT']='4.00';
+$nativeDirect['allocations'][]=$foreignAllocation;
+$nativeDirect['receipt_scope']=['case_id'=>$case,'evidence_hash'=>str_repeat('b',64),'uuid_payment'=>uuid(188),'parts'=>[
+    ['uuid_factura'=>uuid(21),'source_enrollment_id'=>101,'amount'=>'2.00','uuid_credit'=>null],
+    ['uuid_factura'=>uuid(21),'source_enrollment_id'=>101,'amount'=>'3.00','uuid_credit'=>uuid(55)],
+    ['uuid_factura'=>uuid(22),'source_enrollment_id'=>999,'amount'=>'4.00','uuid_credit'=>null],
+]];
+$shared=$mixed;$shared['refunds']=[uuid(88)=>$nativeDirect];
+foreach(['payment','receipt_movements','allocations','receipt_scope'] as $field)
+    $shared['credit_proof'][uuid(55)]['redemptions'][uuid(188)][$field]=$nativeDirect[$field];
+$ret=Graph::refundPayments($shared,15,[101],[uuid(21)])[uuid(188)];
+assertSameValue($ret['payment']['IMPORT'],'9.00');
+assertSameValue($ret['allocations'],[$nativeDirect['allocations'][0]]);
+assertSameValue($ret['complete_allocations'],$nativeDirect['allocations']);
+assertSameValue($ret['receipt_movements'],$nativeDirect['receipt_movements']);
+$bad=$shared;unset($bad['refunds']);rejects(fn()=>Graph::refundPayments($bad,15,[101],[uuid(21)]));
+$bad=$shared;unset($bad['credit_proof']);rejects(fn()=>Graph::refundPayments($bad,15,[101],[uuid(21)]));
+rejects(fn()=>Graph::refundPayments($shared,15,[101,999],[uuid(21),uuid(22)])); // hidden local part
+rejects(fn()=>Graph::refundPayments($shared,15,[101,999],[uuid(21)])); // member / invoice mismatch
+$bad=$shared;$bad['refunds'][uuid(88)]['receipt_scope']['evidence_hash']=str_repeat('d',64);
+rejects(fn()=>Graph::refundPayments($bad,15,[101],[uuid(21)]));
+$bad=$shared; // modify both copies consistently
+$bad['refunds'][uuid(88)]['payment']['IDPAG']=15;
+$bad['credit_proof'][uuid(55)]['redemptions'][uuid(188)]['payment']['IDPAG']=15;
+rejects(fn()=>Graph::refundPayments($bad,15,[101],[uuid(21)]));
+// The independent foreign purchase can observe its own debit, not the
+// local credit. The full refund plan still proves all its other parts.
+$foreignView=$nativeDirect;$foreignView['movement']=$foreign['movement'];
+$ret=Graph::refundPayments(['refunds'=>[uuid(89)=>$foreignView]],99,[999],[uuid(22)])[uuid(188)];
+assertSameValue($ret['allocations'],[$foreignAllocation]);
+echo "Native mixed-purchase refund: exact local partition, complete receipt, all missing/ambiguous local parts rejected: OK\n";
+
+// Old physical consumption without line can be read when its original
+// consumer names exactly one of the original immutable fiscal slices.
+$physical=uuid(90);$s1=uuid(91);$s2=uuid(92);
+$parts=[
+ $s1=>array_replace($a,['UUID_MOVEMENT'=>$s1,'ORIGINAL_UUID_MOVEMENT'=>$physical,'IMPORT'=>'20.00']),
+ $s2=>array_replace($a,['UUID_MOVEMENT'=>$s2,'ORIGINAL_UUID_MOVEMENT'=>$physical,'UUID_FACTURA'=>uuid(22),'ID_FACTURA_LINIA'=>202,'IMPORT'=>'30.00'])
+];
+$consumer=array_replace($t,['SOURCE_UUID_FACTURA'=>uuid(21),'DESTINATION_UUID_FACTURA'=>uuid(23)]);
+$e=edge(3,90,'20.00');$slices=[201=>$s1,202=>$s2];
+assertSameValue(Graph::contextualSourceLine($e,$consumer,$slices,$parts),201);
+rejects(fn()=>Graph::contextualSourceLine($e,$t,$slices,$parts));
+rejects(fn()=>Graph::contextualSourceLine(array_replace($e,['IMPORT'=>'20.01']),$consumer,$slices,$parts));
+$bad=$parts;$bad[$s2]['UUID_FACTURA']=uuid(21);
+rejects(fn()=>Graph::contextualSourceLine($e,$consumer,$slices,$bad));
+rejects(fn()=>Graph::contextualSourceLine($e,array_replace($consumer,['ID_INSC_ORIGEN'=>999]),$slices,$parts));
+echo "Historical missing source line reconciliation: OK\n";

@@ -54,15 +54,9 @@ final class ManualFirstFractionEvidenceAuditRecorder
         // Issuing an F1 and recording an installment are separate privileged
         // actions. Reuse their established SIF role controls: a nonempty
         // internal role is not sufficient to authorize a fiscal write.
-        foreach (['SIF_INVOICE_ISSUE_WRITE_ROLES', 'SIF_INSTALLMENT_PAYMENT_WRITE_ROLES'] as $configKey) {
-            $configured = getenv($configKey);
-            $allowed = !is_string($configured) ? [] : array_values(array_filter(
-                array_map(static fn (string $item): string => strtoupper(trim($item)), explode(',', $configured)),
-                static fn (string $item): bool => $item !== ''
-            ));
-            if ($role !== strtoupper($role) || !in_array($role, $allowed, true)) {
-                throw SifException::forbidden('First manual fiscal issuer role is not authorized');
-            }
+        $allowed=ManualWorkspaceUc023Command::roles($actor,['SIF_INVOICE_ISSUE_WRITE_ROLES','SIF_INSTALLMENT_PAYMENT_WRITE_ROLES']);
+        if ($role !== strtoupper($role) || !in_array($role,$allowed,true)) {
+            throw SifException::forbidden('First manual fiscal issuer role is not authorized');
         }
         // This role must come from the authenticated envelope, not from
         // an uncorroborated scalar selected by the caller. No role list =

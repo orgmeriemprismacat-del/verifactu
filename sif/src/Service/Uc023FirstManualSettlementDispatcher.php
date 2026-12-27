@@ -375,14 +375,8 @@ final class Uc023FirstManualSettlementDispatcher
             || !is_string($req) || !self::uuid($req)) {
             throw SifException::forbidden('UC023 fiscal actor is not a signed original request');
         }
-        $issue=explode(',', (string) (getenv('SIF_INVOICE_ISSUE_WRITE_ROLES')?:''));
-        $installment=explode(',', (string) (getenv('SIF_INSTALLMENT_PAYMENT_WRITE_ROLES')?:''));
-        $allowed=array_intersect(
-            array_map(static fn(string $x):string=>strtoupper(trim($x)),$issue),
-            array_map(static fn(string $x):string=>strtoupper(trim($x)),$installment),
-            $roles
-        );
-        $role=array_values(array_filter($allowed,static fn(string $x):bool=>$x!==''))[0]??null;
+        $allowed=ManualWorkspaceUc023Command::roles($authenticated,['SIF_INVOICE_ISSUE_WRITE_ROLES','SIF_INSTALLMENT_PAYMENT_WRITE_ROLES']);
+        $role=$allowed[0]??null;
         if (!is_string($role)) throw SifException::forbidden('UC023 fiscal issuer role not authorized');
         $actor=[
             'authenticated_internal'=>true,

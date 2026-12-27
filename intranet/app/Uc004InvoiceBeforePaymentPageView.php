@@ -17,7 +17,6 @@ final class Uc004InvoiceBeforePaymentPageView
 <section id='uc004-workspace' class='uc004-workspace'>
     <div id='uc004-init-status' class='alert alert-info' role='status'>Preparant el circuit segur de factura…</div>
     <div id='modalLoading' class='uc004-loading' role='status' aria-live='polite' hidden>Processant la consulta…</div>
-    <p id='uc004-feedback' role='status' aria-live='polite' hidden></p>
     <section id='genera-factura-pas-1' class='uc004-panel'>
         <header class='uc004-panel-heading'><h2>Cerca les inscripcions</h2></header>
         <div class='uc004-body'>
@@ -37,14 +36,17 @@ final class Uc004InvoiceBeforePaymentPageView
     <section id='genera-factura-pas-2' class='uc004-panel' hidden>
         <header class='uc004-panel-heading'><h2>Dades fiscals</h2></header>
         <div class='uc004-body'>
+            <div class='uc004-entity-choice uc004-field'><label for='entitat-dispo'>Entitat</label><select id='entitat-dispo' class='form-select'><option value=''>Selecciona una entitat</option></select></div>
             <div class='uc004-form-layout'>
-                <section class='uc004-form-section'>
-                    <h3>Entitat i responsable</h3>
-                    <div class='apartat uc004-field'><label for='entitat-dispo'>Entitat</label><select id='entitat-dispo' class='form-select'><option value=''>Selecciona una entitat</option></select></div>
-                </section>
-                <section class='uc004-form-section' id='uc004-fiscal-fields'>
+                <section class='uc004-form-section uc004-fiscal-main' id='uc004-fiscal-fields'>
                     <h3>Dades fiscals de l’entitat</h3>
-                    <div id='uc004-entity-address' class='uc004-note' aria-live='polite'></div>
+                    <dl id='uc004-entity-address' class='uc004-entity-summary' aria-live='polite'>
+                        <div class='uc004-wide'><dt>Nom o raó social</dt><dd id='uc004-entity-name'>—</dd></div>
+                        <div><dt>NIF / document fiscal</dt><dd id='uc004-entity-nif'>—</dd></div>
+                        <div><dt>Codi postal</dt><dd id='uc004-entity-postal'>—</dd></div>
+                        <div><dt>Adreça</dt><dd id='uc004-entity-street'>—</dd></div>
+                        <div><dt>Població</dt><dd id='uc004-entity-city'>—</dd></div>
+                    </dl>
                     <p id='uc004-fiscal-source' class='uc004-note' role='status'></p>
                     <div class='uc004-fiscal-grid'>
                         <div class='uc004-field'><label for='uc069-billing-province'>Província fiscal</label><input class='form-control' id='uc069-billing-province' type='text' minlength='2' maxlength='100' autocomplete='off'></div>
@@ -53,8 +55,9 @@ final class Uc004InvoiceBeforePaymentPageView
                         <div class='uc004-field'><label for='uc069-billing-id-country'>País del document estranger (no és el país del domicili)</label><input class='form-control' id='uc069-billing-id-country' type='text' maxlength='2'></div>
                         <div class='uc004-field uc004-wide'><label for='uc069-billing-document'>Número de document fiscal (opcional, només si cal corregir-lo en aquesta factura)</label><input class='form-control' id='uc069-billing-document' type='text' maxlength='20' autocomplete='off' spellcheck='false'></div>
                     </div>
-                    <p class='uc004-note'>Revisa el país i la província fiscal abans de continuar. La correcció del document és exclusiva d’aquesta factura i obliga a revisar una nova previsualització signada. El país fiscal i el document de l’entitat són independents.</p>
+                    <p class='uc004-note'>La correcció del document fiscal és exclusiva d’aquesta factura.</p>
                 </section>
+                <section class='uc004-form-section' id='uc004-contact-section'></section>
             </div>
         </div>
         <div class='uc004-footer uc004-footer-actions'><button id='back-pas-1' type='button' class='uc004-button uc004-outline'>Enrere</button><button id='continue-pas-3' type='button' class='uc004-button' disabled>Continua →</button></div>
@@ -63,15 +66,27 @@ final class Uc004InvoiceBeforePaymentPageView
         <header class='uc004-panel-heading'><h2>Dades de la factura</h2></header>
         <div class='uc004-body'>
                 <section class='uc004-form-section uc004-invoice-fields'>
-                    <h3>Informació de la factura</h3>
-                    <div class='apartat uc004-field uc004-wide'><label for='concepte1'>Concepte (curs)</label><output class='form-control uc004-course-summary' id='concepte1' aria-readonly='true'></output></div>
-                    <div class='uc004-field uc004-wide'><label for='uc004-participant-detail'>Detalls (participants)</label><output class='form-control uc004-course-summary' id='uc004-participant-detail' aria-readonly='true'></output><label for='uc004-additional-detail'>Detalls addicionals (opcional)</label><textarea class='form-control' id='uc004-additional-detail' rows='3' maxlength='500'></textarea></div>
-                    <div class='uc004-field uc004-total-field'><label for='preu'>Import</label><output class='form-control' id='preu' aria-readonly='true'></output></div>
+                    <h3>Línies de la factura</h3>
+                    <div class='uc004-line-card uc004-wide'><h4>Línia 1 · Curs</h4><div class='uc004-line-editor'>
+                        <div class='uc004-line-cell uc004-field'><label for='concepte1'>Concepte</label><output class='form-control uc004-course-summary' id='concepte1' aria-readonly='true'></output></div>
+                        <div class='uc004-line-cell uc004-field'><label for='uc004-participant-detail'>Detalls</label><output class='form-control uc004-course-summary' id='uc004-participant-detail' aria-readonly='true'></output><label for='uc004-additional-detail'>Detalls addicionals (opcional)</label><textarea class='form-control' id='uc004-additional-detail' rows='2' maxlength='500'></textarea></div>
+                        <div class='uc004-line-cell uc004-field uc004-line-number'><label for='uc004-line-quantity'>Quantitat</label><output class='form-control' id='uc004-line-quantity'></output></div>
+                        <div class='uc004-line-cell uc004-field uc004-line-number'><label for='uc004-line-unit-price'>Import inicial</label><output class='form-control' id='uc004-line-unit-price'></output></div>
+                        <div class='uc004-line-cell uc004-field uc004-line-number'><label for='uc004-course-discount'>Descompte grup (€)</label><input id='uc004-course-discount' class='form-control' type='text' inputmode='decimal' value='0,00' maxlength='14'></div>
+                        <div class='uc004-line-cell uc004-field uc004-line-number'><label for='uc004-line-total'>Import net</label><output class='form-control' id='uc004-line-total'></output></div>
+                    </div>
+                    </div>
+                    <div id='uc004-free-lines' class='uc004-wide'></div>
+                    <div class='uc004-wide'><button id='uc004-add-line' type='button' class='uc004-button uc004-outline'>+ Afegeix una línia</button></div>
+                    <div class='uc004-line-bottom uc004-wide'>
+                        <p id='uc004-line-state' class='uc004-note' role='status'></p>
+                        <div class='uc004-field uc004-total-field'><label for='preu'>Total de la factura</label><output class='form-control' id='preu' aria-readonly='true'></output></div>
+                    </div>
                     <label class='uc004-check'><input type='checkbox' checked disabled><span>Emesa abans de pagar</span></label>
                     <label class='uc004-check' for='uc004-e-fact'><input id='uc004-e-fact' type='checkbox'><span>Factura electrònica</span></label>
                     <div class='apartat uc004-field uc004-wide'><label for='observacions'>Observacions</label><input type='text' class='form-control' id='observacions' name='observacions' value='Factura abans de realitzar pagament'/></div>
                 </section>
-            <div id='uc004-preview-status' class='uc004-note' role='status'></div>
+            <div id='uc004-preview-status' class='uc004-note uc004-preview-status' role='status' aria-live='polite'></div>
         </div>
         <div class='uc004-footer uc004-footer-actions'><button id='back-pas-2' type='button' class='uc004-button uc004-outline'>Enrere</button><button id='continue-pas-4' type='button' class='uc004-button' disabled>Previsualitza</button></div>
     </section>

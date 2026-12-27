@@ -31,6 +31,15 @@ final class Uc012DefaulterReadModel
         return $result->fetch_all(MYSQLI_ASSOC);
     }
 
+    private static function entityContacts(object $intra, string $entity): array
+    {
+        return self::rows($intra,
+            'SELECT RAO AS company, NOM AS name, COGNOMS AS surname, CORREU AS email
+             FROM entitats AS e INNER JOIN entitats_resp AS r ON r.ID_RESP=e.ID_RESP
+             WHERE CIF=? AND DATAI<=CURRENT_TIMESTAMP AND (DATAF>=CURRENT_TIMESTAMP OR DATAF IS NULL) LIMIT 2',
+            's', [$entity]);
+    }
+
     public static function listing(string $category, string $search, string $sort, int $page): array
     {
         $where = match ($category) {
@@ -105,11 +114,7 @@ final class Uc012DefaulterReadModel
                 $idpag = (int) $row['idpag'];
                 if ($entity !== '') {
                     // Same responsible validity interval as buscarRespEntitatByCIF; ambiguity is visible.
-                    $matches = $entityCache[$entity] ??= self::rows($intra,
-                        'SELECT RAO AS company, NOM AS name, COGNOMS AS surname, CORREU AS email
-                         FROM entitats AS e INNER JOIN entitats_resp AS r ON r.ID_RESP=e.ID_RESP
-                         WHERE CIF=? AND DATAI<=CURRENT_TIMESTAMP AND (DATAF>=CURRENT_TIMESTAMP OR DATAF IS NULL) LIMIT 2',
-                         's', [$entity]);
+                    $matches = $entityCache[$entity] ??= self::entityContacts($intra, $entity);
                     $row['payer_type'] = 'ENTITY';
                 } elseif ($row['enrollment_type'] === 'G') {
                     $matches = $groupCache[$idpag] ??= self::rows($web,
@@ -138,6 +143,12 @@ final class Uc012DefaulterReadModel
                 $names = $companyCache[$item['entity']] ??= self::rows($intra,
                     "SELECT DISTINCT RAO AS company FROM entitats WHERE CIF=? AND RAO IS NOT NULL AND RAO<>'' LIMIT 2", 's', [$item['entity']]);
                 $item['company'] = count($names) === 1 ? $names[0]['company'] : null;
+                // Summary covers every entity in the filter, not just entities on this page.
+                $matches = $entityCache[$item['entity']] ??= self::entityContacts($intra, (string)$item['entity']);
+                $contact = count($matches) === 1 ? $matches[0] : null;
+                $item['responsible_name'] = $contact === null ? null : trim((string)$contact['name'].' '.(string)$contact['surname']);
+                $item['responsible_email'] = $contact['email'] ?? null;
+                $item['responsible_status'] = count($matches) === 1 ? 'FOUND' : (count($matches) === 0 ? 'MISSING' : 'AMBIGUOUS');
             }
             unset($item);
             return ['rows'=>$rows, 'has_more'=>$more, 'page'=>$page, 'total'=>$total,

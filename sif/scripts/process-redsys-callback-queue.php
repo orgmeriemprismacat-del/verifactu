@@ -241,6 +241,9 @@ try {
     }
     // Existing authorizations remain consumable when new publication is disabled.
     if (getenv('SIF_ENV') === 'development') {
+        foreach ([\Prisma\Sif\Service\ManualIndependentTpvService::ISSUE,\Prisma\Sif\Service\ManualIndependentTpvService::COLLECT] as $manualSource) {
+            $handlerFactories[$manualSource]=static fn()=>new \Prisma\Sif\Service\ManualIndependentTpvService($manualSource,$invoiceService);
+        }
         $handlerFactories['INVOICE_COLLECTION'] = static fn () => new \Prisma\Sif\Service\RedsysInvoiceCollectionHandler(
             $legacyDb, new PaymentService(new TransactionRunner($db),new PaymentPayloadValidator(),new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator())),
             new \Prisma\Sif\Service\PaymentEnrollmentFundAllocationService(new EnrollmentFundMovementRepository(new UuidGenerator())), $notifications);

@@ -138,7 +138,13 @@ try {
             JsonResponse::send($classifier->groupedMembers($fiscalActor,$uuid));
         }elseif($action==='propose_grouped_correction'){
             if(!is_array($payload['members']??null)||!is_string($payload['mode']??null)||!is_string($payload['type']??null)||!is_string($payload['facts']??null))throw SifException::validation('Invalid grouped correction request');
-            JsonResponse::send($classifier->proposeGroupedCorrection($fiscalActor,$uuid,$payload['members'],$payload['mode'],$payload['type'],$payload['facts'],$workspace&&!$workspaceWrite));
+            $proposal=$classifier->proposeGroupedCorrection($fiscalActor,$uuid,$payload['members'],$payload['mode'],$payload['type'],$payload['facts'],$workspace&&!$workspaceWrite);
+            if($workspace){
+                $mail=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::rectificationMailPreview($proposal,['billing'=>$proposal['billing']]);
+                $proposal+=\Prisma\Sif\Service\ManualWorkspaceDraftPdf::rectificationFields($config,$proposal);
+                $proposal['mail_previews']=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews($mail['billing'],$mail['lines'],$mail['total'],'Factura rectificativa');
+            }
+            JsonResponse::send($proposal);
         }elseif ($action === 'propose_recipient_correction') {
             if (!is_array($payload['billing'] ?? null) || !is_string($payload['facts'] ?? null)) {
                 throw SifException::validation('Recipient facts and billing are required');
@@ -185,7 +191,16 @@ try {
             }
             JsonResponse::send($result);
         } else {
-            JsonResponse::send($classifier->proposalStatus($fiscalActor, $uuid));
+            $status=$classifier->proposalStatus($fiscalActor,$uuid);
+            if($workspace&&($status['state']??null)==='PROPOSED'&&is_array($status['preview']??null)){
+                $preview=$status['preview']+['classification'=>$status['classification']];
+                $mail=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::rectificationMailPreview($preview,$status['correction']);
+                $preview+=\Prisma\Sif\Service\ManualWorkspaceDraftPdf::rectificationFields($config,$preview);
+                $preview['mail_previews']=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews($mail['billing'],$mail['lines'],$mail['total'],'Factura rectificativa');
+                $status['preview']=$preview;
+                $status['workspace_execution_available']=$workspaceWrite;
+            }
+            JsonResponse::send($status);
         }
         return;
     }
@@ -343,6 +358,10 @@ try {
         if($workspace)$context['manual_workspace_delivery']=$payload['delivery']??null;
         $result=$commands->confirm($actor,$uuidFactura,$correction,$classification,
             (string)($payload['expected_fingerprint']??''),$context);
+        if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuidFactura)!==null){
+            try{(new \Prisma\Sif\Service\Uc004MultilineWebProjection())->sync($db,ConnectionFactory::makeLegacy($config),$uuidFactura);$result['projection_status']='APPLIED';}
+            catch(\Throwable){$result['projection_status']='RECOVERY_REQUIRED';error_log('SIF_UC004_MULTILINE_WEB_PROJECTION_PENDING');}
+        }
         if($workspace&&is_string($result['uuid_factura']??null))
             \Prisma\Sif\Service\ManualWorkspaceInvoiceMail::continueCommitted($db,$config,$actor,'RECTIFICATION',$classificationEventUuid,$result['uuid_factura']);
         JsonResponse::send($result);

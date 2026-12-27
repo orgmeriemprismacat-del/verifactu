@@ -181,7 +181,13 @@ final class DiscountValidationOperationalPreflight
         if (preg_match('/`CASE_REVIEW_KEY`[^\n]*GENERATED ALWAYS AS\s*\((.*?)\)\s*STORED/is',$sql,$match) !== 1) return false;
         $normalize = static fn(string $s): string => (string)preg_replace('/[\s`()]+/','',strtolower((string)preg_replace('/_utf8mb4|_utf8|_ascii/i','',$s)));
         if ($normalize($match[1]) !== $normalize("CASE WHEN WORK_KIND IN ('REVIEW','PRICE_PROJECTION') THEN CONCAT(WORK_KIND,':',UUID_VALIDATION) ELSE NULL END")) return false;
-        if (!str_contains($normalize($sql),$normalize('CONSTRAINT fk_uc116_work_evidence FOREIGN KEY (UUID_EVIDENCE) REFERENCES discount_evidence (UUID_EVIDENCE)'))) return false;
+        // Previously applied schemas keep the original FK name; fresh MySQL 8
+        // migrations use the equivalent non-colliding name. Both must still
+        // declare the exact evidence FK on the same column and target.
+        $normalizedSql = $normalize($sql);
+        $original = $normalize('CONSTRAINT fk_uc116_work_evidence FOREIGN KEY (UUID_EVIDENCE) REFERENCES discount_evidence (UUID_EVIDENCE)');
+        $compatible = $normalize('CONSTRAINT fk_uc116_work_evidence_nullable FOREIGN KEY (UUID_EVIDENCE) REFERENCES discount_evidence (UUID_EVIDENCE)');
+        if (!str_contains($normalizedSql, $original) && !str_contains($normalizedSql, $compatible)) return false;
         // Return a boolean only, never enrollment UUIDs or existing work contents.
         return self::rows($db,"SELECT 1 AS duplicate_found FROM discount_evidence_work
             WHERE WORK_KIND IN ('REVIEW','PRICE_PROJECTION')

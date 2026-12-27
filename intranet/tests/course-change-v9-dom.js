@@ -34,7 +34,7 @@
     change(year,'2027');change(month,'02');change(course,'AC');change(course,'AD');
     pending.pop()();pending.pop()();
     change(kind,'4');
-    const go=btn('Previsualitza el canvi');
+    const go=btn('Continuar per previsualitzar');
     assert(!go.disabled&&!body.querySelector('img')&&body.textContent.includes('65,00'),'fee and escaping');
     assert(body.textContent.includes('Rectificativa')&&body.textContent.includes('Motiu anterior'),'documents');
     go.click();pending.shift()();
@@ -52,7 +52,7 @@
     const [ay,am,ac,ak]=activePanel.querySelectorAll('select');
     change(ay,'2027');change(am,'02');change(ac,'AD');pending.shift()();change(ak,'4');
     const activeBtn=t=>Array.from(activePanel.querySelectorAll('button')).find(b=>b.textContent===t);
-    activeBtn('Previsualitza el canvi').click();pending.shift()();
+    activeBtn('Continuar per previsualitzar').click();pending.shift()();
     const confirm=activeBtn('Confirma el canvi');
     assert(confirm&&!confirm.disabled,'confirmation enabled when server authorizes');
     confirm.click();confirm.click();

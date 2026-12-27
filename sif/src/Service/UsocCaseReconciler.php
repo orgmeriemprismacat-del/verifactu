@@ -27,12 +27,28 @@ final class UsocCaseReconciler
         }
 
         $studentInvoice = $this->invoiceState($db, (string) $case['UUID_STUDENT_INVOICE']);
-        if(ManualUsocStudentInstallment::isKey($studentInvoice['key'])){
+        $multiline=Uc004MultilineUsocQuota::student($db,$case);
+        if($multiline!==null){
+            $studentInvoice['total']=$multiline['total'];
+            $studentInvoice['status']=$multiline['status'];
+            if(!$multiline['unchanged']&&$studentInvoice['status']==='PAID')
+                return $this->cases->updateReconciliation($db,$inscriptionId,$idpag,$studentInvoice['status'],$case['ENTITY_PAYMENT_STATUS'],'REVIEW_REQUIRED');
+        }elseif(ManualUsocStudentInstallment::isKey($studentInvoice['key'])){
             try{
                 ManualUsocStudentInstallment::assertComplete($db,$case['UUID_STUDENT_INVOICE'],$inscriptionId,$idpag,$case['STUDENT_AMOUNT']);
                 $studentInvoice['total']=$case['STUDENT_AMOUNT'];$studentInvoice['status']='PAID';
             }catch(SifException|\InvalidArgumentException|\DomainException){
-                return $this->cases->updateReconciliation($db,$inscriptionId,$idpag,$studentInvoice['status'],$case['ENTITY_PAYMENT_STATUS'],'REVIEW_REQUIRED');
+                if($db->inTransaction()){
+                    try{
+                        $refunded=$this->reconcileStudentRefund($db,$inscriptionId,$idpag);
+                        if($refunded!==null)return $refunded;
+                    }catch(SifException|\InvalidArgumentException|\DomainException){}
+                }
+                // A non-transactional consultation must not replace an
+                // already proved aggregate refund with the first F1 status.
+                $known=$case['STUDENT_PAYMENT_STATUS']??null;
+                $status=in_array($known,['REFUNDED','PARTIALLY_REFUNDED'],true)?$known:$studentInvoice['status'];
+                return $this->cases->updateReconciliation($db,$inscriptionId,$idpag,$status,$case['ENTITY_PAYMENT_STATUS'],'REVIEW_REQUIRED');
             }
         }
         $studentStatus = $studentInvoice['status'];
@@ -84,6 +100,26 @@ final class UsocCaseReconciler
             $entityStatus,
             $status
         );
+    }
+
+    /** UC028 completed direct refund of one or more student F1s. The
+     * commercial obligation is no longer fully collected; keep the entity
+     * leg untouched and do not reopen student checkout or issue anything. */
+    public function reconcileStudentRefund(\PDO $db,int $id,int $idpag):?array
+    {
+        if(!$db->inTransaction())throw new \LogicException('USOC refund reconciliation requires owning transaction');
+        $ledger=ManualUsocStudentInstallment::refundOrigins($db,$id,$idpag);
+        $case=$this->cases->findByInscriptionAndIdpag($db,$id,$idpag,true);
+        if($case===null){
+            if($ledger['pending']==='0.00'||$ledger['entity_invoice']!==null)throw SifException::conflict('Missing complete USOC financing case');
+            return null;
+        }
+        if($ledger['paid']!==$case['STUDENT_AMOUNT']||$ledger['invoices'][0]!==$case['UUID_STUDENT_INVOICE']
+            ||$ledger['entity_invoice']!==$case['UUID_ENTITY_INVOICE']||$case['ENTITY_AMOUNT']!==$ledger['quote']['entity_amount']
+            ||$ledger['refunded_cents']<=0)throw SifException::conflict('USOC refund case binding differs');
+        return $this->cases->updateReconciliation($db,$id,$idpag,
+            $ledger['refunded_cents']===DecimalAmount::cents($ledger['paid'])?'REFUNDED':'PARTIALLY_REFUNDED',
+            $case['ENTITY_PAYMENT_STATUS'],'REVIEW_REQUIRED');
     }
 
     private function invoiceState(\PDO $db, string $uuidInvoice): array
@@ -141,3 +177,4 @@ final class UsocCaseReconciler
         };
     }
 }
+

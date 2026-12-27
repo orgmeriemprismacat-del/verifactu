@@ -265,7 +265,8 @@
             (a.fee?' Despeses de gestió totals: '+money(a.fee)+'; cal verificar-ne l’atribució a les fraccions.':'')));
     }
     function mount(body,data,current,read,legacy,command,reload) {
-        const catalog=data.catalog;
+        const catalog=data.catalog.filter(x=>!(String(x.year)===String(data.source.year)
+            && x.month===data.source.month && x.course===data.source.course));
         let s=data.source, t=null, p=null, preflight=null, version=0, preparing=false;
         const editor=block(body,'cc9'), review=block(body,'cc9');
         review.hidden=true;
@@ -275,6 +276,7 @@
         const destinationHeader=block(destination,'cc-card-heading');
         const relation=E('span','cc-state','');
         destinationHeader.append(E('h3','','Nova inscripció'),relation);
+        if(data.events_unavailable)destination.append(E('small','','No s’han pogut consultar les jornades. Es mostren els cursos disponibles.'));
         const selectors=block(destination,'cc-select');
         const year=field(selectors,'Any','select'), month=field(selectors,'Mes','select'), course=field(selectors,'Curs de destí','select');
         const targetInfo=block(destination,''), historyBox=block(editor,'');
@@ -297,7 +299,7 @@
                 if(!current()||!body.contains(editor))return;
                 commanding=false;
                 if(!r||r.ok!==true||r.enabled!==true||typeof r.status!=='string') {
-                    control.disabled=false; feedback.textContent='No s’ha pogut verificar el resultat. Recupera la sol·licitud.';return;
+                    feedback.textContent='Resultat sense verificar. Reobre el canvi per recuperar la sol·licitud abans de continuar.';return;
                 }
                 confirmation=r;
                 review.hidden=true; editor.hidden=false; review.textContent='';
@@ -453,8 +455,11 @@
         const fields=block(decision,'cc-two');
         const kind=field(fields,'Tipus de canvi *','select'),reason=field(fields,'Motiu del canvi *');
         values(kind,kinds.map((k,i)=>[i,k]),'Tria el tipus');
-        reason.value='Canvi de curs'; reason.maxLength=500;
+        kind.required=reason.required=true; reason.value='Canvi de curs'; reason.maxLength=500;
         const notes=field(decision,'Observacions per a la nova inscripció','textarea');
+        const hint=E('small','','Consulta l’històric abans de triar el tipus de canvi.');
+        fields.children[0].append(hint);
+        notes.placeholder='Nota interna per a Secretaria';
         notes.rows=2; notes.maxLength=1500;
         const skip=field(decision,'No enviar correu a l’alumne/a','input','checkbox');
         const amount=block(editor,'cc-paper','Import de la nova inscripció');
@@ -472,7 +477,10 @@
         const extraText=E('p'); excess.append(extraText);
         const bills=block(amount,''),effects=block(editor,'cc-paper');
         const msg=E('p','cc-status'); msg.setAttribute('role','status'); editor.append(msg);
-        const go=button(editor,'Previsualitza el canvi',preview,true);
+        const actions=block(editor,'cc-actions');
+        const cancel=button(actions,'Cancel·lar',null);
+        cancel.setAttribute('data-bs-dismiss','modal');
+        const go=button(actions,'Continuar per previsualitzar',preview,true);
         const retry=button(destination,'Torna a consultar',load);
         function resetPrices() {
             price.value=why.value=fee.value=partial.value='';
@@ -484,10 +492,10 @@
             resetPrices(); calculate();
         }
         const years=()=>catalog.filter(x=>String(x.year)===year.value);
-        values(year,Array.from(new Set(catalog.map(x=>String(x.year)))).map(v=>[v,v]),'Tria un any');
+        values(year,Array.from(new Set(catalog.map(x=>String(x.year)))).sort().map(v=>[v,v]),'Tria un any');
         year.onchange=()=>{
             invalidate();
-            values(month,Array.from(new Set(years().map(x=>x.month))).map(v=>[v,months[Number(v)-1]||v]),'Tria un mes');
+            values(month,Array.from(new Set(years().map(x=>x.month))).sort((a,b)=>Number(a)-Number(b)).map(v=>[v,months[Number(v)-1]||v]),'Tria un mes');
             values(course,[],'Tria un curs');
         };
         month.onchange=()=>{
@@ -497,6 +505,7 @@
         course.onchange=load;
         go.classList.add("cc-submit");
         year.onchange();
+        if(!catalog.length&&!destination.hidden) targetInfo.textContent='No hi ha altres edicions disponibles al catàleg WEB.';
         function request(draft,done) {
             const ticket=++version, target={year:year.value,month:month.value,course:course.value};
             const live=()=>ticket===version&&current()&&body.contains(editor);
@@ -506,18 +515,19 @@
                 calculate();
                 retry.hidden=false;
                 msg.textContent='No s’ha pogut verificar el canvi. Revisa els camps o torna a consultar el destí.'+failureReference(xhr);
-                if(draft && xhr && xhr.status===409) {
+                if(xhr?.status===409) {
                     invalidate();
                     retry.hidden=false;
-                    msg.textContent='Les dades han canviat. Torna a consultar el destí abans de revisar el canvi.';
+                    msg.textContent=draft?'Les dades han canviat. Torna a consultar el destí abans de revisar el canvi.':
+                        'No es pot validar aquesta edició. Tria una altra convocatòria o torna a consultar-la.';
                 }
                 if(!draft)targetInfo.textContent='Destí pendent de verificació.';
             }
             read(target,draft).done(r=>{
                 if(!live())return;
-                if(!r||r.status!=='NOT_AUTHORIZED'||!r.source||r.source.id!==s.id||!r.target||
+                if(!r||!r.commercial_preview||typeof r.review_version!=='string'||!r.review_version||r.status!=='NOT_AUTHORIZED'||!r.source||r.source.id!==s.id||!r.target||
                     String(r.target.year)!==target.year||r.target.month!==target.month||r.target.course!==target.course||
-                    (draft&&!r.review))return fail();
+                    (draft&&(!r.review||r.review_version!==draft.version||!Array.isArray(r.review.mail)||!Array.isArray(r.review.notice))))return fail();
                 preparing=false; retry.hidden=true; done(r);
             }).fail(fail);
         }
@@ -529,7 +539,7 @@
                 snapshot=r.review_version; confirmation=r.confirmation||null; refreshSource(r.source); t=r.target; p=r.commercial_preview; preflight=r.equal_price_review;
                 targetInfo.textContent='';
                 relation.textContent=r.edition_relation==='SAME_COURSE_CODE_OTHER_EDITION'?'Canvi de convocatòria':'Canvi de curs';
-                grid(targetInfo,[['Inici i final',dates(t),'wide'],['Codi',t.course],['Durada',t.hours?t.hours+' h':'—'],['Tutor/a',t.tutor||(t.tutor_status==='UNAVAILABLE'?'No disponible':'Pendent d’assignar')]]);
+                grid(targetInfo,[['Curs',t.title,'wide'],['Inici i final',dates(t),'wide'],['Codi',t.course],['Durada',t.hours?t.hours+' h':'—'],['Tutor/a',t.tutor||(t.tutor_status==='UNAVAILABLE'?'No disponible':'Pendent d’assignar')]]);
                 calculate();
             });
         }
@@ -539,7 +549,10 @@
             bills.textContent=''; effects.textContent=''; figures.textContent='';
             msg.textContent=''; excess.hidden=adjust.hidden=true;
             if(destination.hidden) {amount.hidden=effects.hidden=decision.hidden=go.hidden=true;return;}
-            if(!t)return;
+            if(!t) {
+                msg.textContent=!catalog.length?'':!year.value?'Tria l’any de destí.':!month.value?'Tria el mes de destí.':!course.value?'Tria el curs de destí.':'';
+                return;
+            }
             if(s.state==='X') {
                 decision.hidden=go.hidden=effects.hidden=true;
                 const q=s.withdrawn_quote;
@@ -558,6 +571,10 @@
             }
             if(['DIRECT_CHARGE','ATTRIBUTED_PAYMENT'].includes(s.charge_check)||s.payment_attribution==='REVIEW') {
                 tariff.textContent='Pendent de conciliació del cobrament.';
+                return;
+            }
+            if(s.pending_refund_case) {
+                tariff.textContent='Cal verificar i autoritzar el traspàs de la reserva a Gestió de devolucions.';
                 return;
             }
             if(s.refund_review) {
@@ -629,12 +646,12 @@
             documents(bills,s,t,p,draft,{price:value,...parts,paid,due,adjustment:auto-value},preflight);
             effects.append(E('h3','','Efectes del canvi'));
             const moodle=fold(effects,'Moodle'), tutor=fold(effects,'Tutoria',true),pay=fold(effects,'Accés a PAY');
-            const access=s.academic_review;
+            const access=s.academic_review||{};
             row(moodle,'Origen',({CHECK_MOODLE:'Comprovar baixa del curs',NO_COURSE_WITHDRAWAL:'Sense baixa prevista'})[access.course_access]||'Per revisar');
-            if(access.open_classroom!==false) row(moodle,'Aula oberta','Comprovar accés');
-            row(moodle,'Destí','Alta pendent');
-            row(tutor,'Origen',s.original_context.tutor||'Pendent d’assignar');
-            row(tutor,'Destí',t.tutor||'Pendent d’assignar');
+            if(access.open_classroom!==false) row(moodle,'Aula oberta',access.open_classroom===true?'Comprovar accés':'No verificat');
+            row(moodle,'Destí',t.event?'Jornada · Alta sense verificar':'Alta pendent');
+            row(tutor,'Origen',s.original_context.tutor||(s.original_context.tutor_status==='UNAVAILABLE'?'No disponible':'Pendent d’assignar'));
+            row(tutor,'Destí',t.tutor||(t.tutor_status==='UNAVAILABLE'?'No disponible':'Pendent d’assignar'));
             row(pay,'Origen',preflight==='PAY_OPEN'?'Enllaç actiu · Bloqueig previst':'Accés pendent de verificació');
             row(pay,'Destí',due<=0?'Sense cobrament pendent':money(due)+(skip.checked?' · Sense correu':' · Avís i enllaç PAY previstos, pendents de verificació'));
             if(edits.required && !edits.valid && !adjust.open) adjust.open=true;
@@ -647,7 +664,11 @@
         }
         function edit(event) {
             if(preparing){version++;preparing=false;}
-            if(event.target===kind)fee.value='';
+            if(event.target===kind) {
+                fee.value='';
+                hint.textContent=kind.value==='4'?'Despeses segons les hores del curs d’origen.':
+                    kind.value==='0'?'Aquest canvi no compta per al límit de canvis.':'Consulta l’històric abans de triar el tipus de canvi.';
+            }
             if([price,fee,kind,choice].includes(event.target))partial.value='';
             calculate();
         }
@@ -670,7 +691,11 @@
                     return;
                 }
                 confirmation=r.confirmation||null; refreshSource(r.source); p=r.commercial_preview; t=r.target; preflight=r.equal_price_review;
-                calculate(); review.textContent='';
+                if(!calculate())return;
+                review.textContent='';
+                const heading=E('h3','','Revisió del canvi');
+                heading.tabIndex=-1;
+                review.append(heading);
                 const c=s.original_context;
                 const table=block(review,'cc-compare');
                 function compare(k,l,v) {table.append(E('b','',k),E('span','',l),E('span','',v));}
@@ -707,6 +732,7 @@
                     if(a.reserved_at_origin>a.refund) row(review,'Pendent de decisió a l’origen',money(a.reserved_at_origin-a.refund));
                 }
                 documents(review,s,t,p,d,a,preflight);
+                review.append(effects.cloneNode(true));
                 const mails=block(review,'cc-paper','Previsualització dels correus');
                 if(d.skip)mails.append(E('p','','Alumne · Enviament desactivat'));
                 a.notice.forEach(n=>mails.append(E('p','alert alert-warning',n)));
@@ -717,14 +743,20 @@
                     panel.append(frame);
                 });
                 review.append(E('p','alert alert-info','Revisió transitòria. No s’ha modificat cap inscripció, factura o cobrament ni s’ha enviat cap correu.'));
-                button(review,'Tornar a editar',()=>{review.textContent='';review.hidden=true;editor.hidden=false;body.scrollTop=0;reason.focus();});
-                if(command&&confirmation?.enabled===true&&confirmation.status==='NONE'&&confirmation.can_confirm===true) {
+                const backToEdit=button(review,'Tornar a editar',()=>{if(commanding||backToEdit.disabled)return;review.textContent='';review.hidden=true;editor.hidden=false;body.scrollTop=0;reason.focus();});
+                if(t.event) {
+                    review.append(E('p','alert alert-warning','Jornada · Només previsualització. L’alta acadèmica de la jornada no està verificada.'));
+                } else if(command&&confirmation?.enabled===true&&confirmation.status==='NONE'&&confirmation.can_confirm===true) {
                     const feedback=E('p','cc-status');feedback.setAttribute('role','status');
                     const target={year:String(t.year),month:t.month,course:t.course};
                     review.append(E('p','','La confirmació desa la sol·licitud. Els efectes econòmics i acadèmics requereixen comprovacions del servidor.'));
                     if(confirmation.execution_provider_present===false) review.append(E('p','alert alert-warning','El proveïdor d’execució encara no està configurat. Es desarà la sol·licitud, però el canvi no es podrà executar fins que estigui disponible.'));
                     if(a.fee>0) review.append(E('p','alert alert-warning','Les despeses estan desglossades en la sol·licitud. L’execució queda pendent de validar-ne la cobertura fiscal.'));
-                    const confirm=button(review,'Confirma el canvi',()=>submitCommand('confirm',{target,draft:d},confirm,feedback),true);
+                    const confirm=button(review,'Confirma el canvi',()=>{
+                        if(commanding||confirm.disabled||!current())return;
+                        backToEdit.disabled=true;
+                        submitCommand('confirm',{target,draft:d},confirm,feedback);
+                    },true);
                     review.append(feedback);
                 } else {
                     const reasons={
@@ -738,7 +770,7 @@
                     review.append(E('p','alert alert-warning',why));
                     button(review,'Confirma el canvi · Pendent de validació',null,true).disabled=true;
                 }
-                editor.hidden=true;review.hidden=false;body.scrollTop=0;
+                editor.hidden=true;review.hidden=false;body.scrollTop=0;heading.focus();
             });
         }
     }

@@ -45,12 +45,18 @@ final class ManualWorkspaceIndependentIssueService
         return ['ok'=>true,'status'=>'BANK_REFERENCE_CHECK','position'=>$position,'no_fiscal_write'=>true];
     }
 
-    public function handle(PDO $sif, PDO $intranet, array $config, array $actor, array $request): array
+    /** Only recovery and optional delivery consume the frozen SIF record.
+     * Every action that reads or constructs a fiscal entity still needs INTRA DEV. */
+    public static function requiresEntityConnection(array $request): bool
+    {
+        return !in_array($request['action']??null,['STATUS','SEND_OPTIONAL'],true);
+    }
+
+    public function handle(PDO $sif, ?PDO $intranet, array $config, array $actor, array $request): array
     {
         $env=(string)(getenv('SIF_ENV')?:'');
         if ($env!=='development' || ($config['env']??null)!=='development'
-            || $sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
-            || $intranet->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev') {
+            || $sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev') {
             throw SifException::unavailable('Manual invoice workspace is DEV-only');
         }
         $actor=(new InternalInvoiceIssueScopeResolver(
@@ -86,6 +92,10 @@ final class ManualWorkspaceIndependentIssueService
             throw SifException::validation('Manual invoice command has missing or extra fields');
         }
         $commandId=strtolower($request['command_id']);
+        if (self::requiresEntityConnection($request)
+            && ($intranet===null || $intranet->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev')) {
+            throw SifException::unavailable('Manual invoice entity source is unavailable in DEV');
+        }
         if ($action==='LOOKUP_RECEIPT') {
             return ['ok'=>true,'status'=>'RECEIPT_LOOKUP','no_fiscal_write'=>true,
                 'receipt'=>(new ManualWorkspaceExistingReceiptReadModel())->lookup(
@@ -105,6 +115,7 @@ final class ManualWorkspaceIndependentIssueService
                 && ($existing['CREATED_BY']??null)!==$actor['actor_id']) {
                 throw SifException::forbidden('Manual invoice belongs to another operator');
             }
+            $historical=$existing===null?null:ManualIndependentHistoricalAuthorization::issueProof($sif,$commandId);
             return $existing===null
                 ? ['ok'=>true,'status'=>'NOT_ISSUED','can_repeat_issue'=>false,
                     'command_id'=>$commandId]
@@ -118,9 +129,9 @@ final class ManualWorkspaceIndependentIssueService
                     'pdf_document_id'=>$this->readyPdfDocumentId($sif,$existing['UUID_FACTURA']),
                     'resguard_status'=>$this->resguardStatus($sif,$commandId,$existing['UUID_FACTURA']),
                     'primary_mail'=>$this->primaryMailStatus($sif,$commandId,$existing['UUID_FACTURA']),
-                    'receipt_mode'=>(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1?'NONE':'BANK_DECLARED',
+                    'receipt_mode'=>(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1?'NONE':(ManualIndependentTpvService::hasIssueIntent($sif,$commandId)?'TPV_INTENT':($historical!==null?'TPV_HISTORICAL':'BANK_DECLARED')),
                     'payment_status'=>$existing['ESTAT_COBRAMENT']??null,
-                    'economic_position'=>$this->economicPosition($sif,$existing)];
+                    'economic_position'=>$this->economicPosition($sif,$existing)]+($historical!==null?['uuid_payment'=>$historical['UUID_PAYMENT']]:[]);
         }
         if (!is_array($request['draft']??null)) {
             throw SifException::validation('Manual invoice fiscal draft missing');
@@ -177,12 +188,13 @@ final class ManualWorkspaceIndependentIssueService
                 static fn(string $flag):bool=>getenv($flag)!=='1'
             ));
             $draftPdf=null;
-            if(!$blocked&&$mailChoice==='ASK_AFTER_READY'){
+            if(!$blocked){
                 try{$draftPdf=ManualWorkspaceDraftPdf::render($config,$payload);}
                 catch(\Throwable $error){error_log('SIF_MANUAL_DRAFT_PDF_UNAVAILABLE type='.get_class($error));}
             }
             return ['ok'=>true,'status'=>$blocked?'BANK_RECEIPT_ALREADY_RECORDED':'SIF_PREVIEW_VALID',
                 'draft_pdf_available'=>$draftPdf!==null,'draft_pdf_base64'=>$draftPdf,
+                'mail_previews'=>ManualIndependentInvoiceResguardMailComposer::draftPreviews($payload,$reason,!$paid),
                 'aeat_transmission_enabled'=>getenv('SIF_AEAT_ENABLED')==='0'?false:(getenv('SIF_AEAT_ENABLED')==='1'?true:null),
                 'command_id'=>$commandId,
                 'fingerprint'=>$fingerprint,
@@ -446,7 +458,7 @@ final class ManualWorkspaceIndependentIssueService
      * A confirmed fiscal PREVIEW is the only source for this UC069 evidence.
      * No retroactive consent is manufactured on replay or by an SMTP worker.
      */
-    private function fiscalConfirmation(
+    public function fiscalConfirmation(
         array $invoice,array $actor,string $commandId,
         string $fingerprint,string $reason,int $entityId
     ):array {
@@ -528,6 +540,11 @@ final class ManualWorkspaceIndependentIssueService
             return ['ok'=>true,'status'=>'WAIT_DOCUMENT','queued'=>false,'sent'=>false];
         }
         $unpaid=(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1;
+        $historical=$unpaid?null:ManualIndependentHistoricalAuthorization::issueProof($db,$commandId);
+        if(!$unpaid && ($historical!==null||ManualIndependentTpvService::hasIssueIntent($db,$commandId))){
+            $proof=$historical??ManualIndependentTpvService::issueProof($db,$commandId);
+            $records=$proof===null?[]:[$proof];
+        }else{
         $stmt=$db->prepare($unpaid
             ? 'SELECT UUID_FACTURA,OPERATION_REASON'
                 . ' FROM manual_invoice_independent_pending_audit'
@@ -540,6 +557,7 @@ final class ManualWorkspaceIndependentIssueService
             throw SifException::unavailable('Manual invoice fiscal review is unavailable');
         }
         $records=$stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
         if (!is_array($records) || count($records)!==1
             || ($records[0]['UUID_FACTURA']??null)!==$uuid) {
             throw SifException::conflict('Independent invoice issue evidence missing');
@@ -720,7 +738,7 @@ final class ManualWorkspaceIndependentIssueService
      * frozen recipient after COMMIT and waits for the verified PDF.
      * Legacy replays intentionally do not create a new destination.
      */
-    private function enqueuePrimaryMail(PDO $tx,array $issued,string $commandId,string $reason,
+    public function enqueuePrimaryMail(PDO $tx,array $issued,string $commandId,string $reason,
         string $destination,string $email,array $confirmation):void
     {
         if (!in_array($destination,['CONTACT','GESTIO'],true)) return;

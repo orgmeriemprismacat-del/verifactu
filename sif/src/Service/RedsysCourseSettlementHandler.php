@@ -217,7 +217,9 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
                 'allocations'=>array_map(static fn(array $row): array => $row +
                     ['allocation_type'=>'INSTALLMENT_PAYMENT'], $allocations),
             ];
-            $this->payments->registerPayment($payload, function (\PDO $transaction, array $command, array $created)
+            $terminal=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$representative['UUID_FACTURA'])!==null
+                ?'registerMultilineCourseCharge':'registerPayment';
+            $this->payments->$terminal($payload, function (\PDO $transaction, array $command, array $created)
                 use ($finish, $representative): void {
                 $finish($transaction, $created + ['uuid_factura'=>$representative['UUID_FACTURA'],
                     'num_visible'=>$representative['NUM_VISIBLE']]);
@@ -414,6 +416,13 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
 
     private function confirmedForEnrollment(\PDO $db, int $idInsc, int $idpag, int $contractCents): int
     {
+        $q=$db->prepare("SELECT UUID_FACTURA FROM invoice_before_payment_coverage WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=?");
+        $q->execute([(string)$idInsc]);$root=$q->fetchColumn();
+        if(is_string($root)&&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$root)!==null){
+            $a=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($db,$root);
+            Uc004MultilineWebProjection::assertNativeFunds($db,$a,$idInsc);
+            return $a['state']['paid']['M:'.$idInsc];
+        }
         $courseChange = TransitionalCourseChangeCollectionEvidence::forCollection($db, $idInsc, $idpag);
         $stmt = $db->prepare(
             "SELECT m.UUID_MOVEMENT, m.ID_INSC_DESTI, m.MOVEMENT_TYPE, m.IMPORT, p.ESTAT, p.TIPUS_MOVIMENT, p.IDPAG

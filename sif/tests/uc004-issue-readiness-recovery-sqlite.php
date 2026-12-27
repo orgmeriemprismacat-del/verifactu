@@ -48,6 +48,25 @@ $commands=new InvoiceBeforePaymentCommandService($web,$intra,$preparation,null,$
 $preview=$commands->preview([11,22],7,'operator',$context);
 check($preview['ok'] && $preview['issuance_ready'] && $preview['issuance_error']===null,'valid draft matches central issuance validations');
 check(!$db->inTransaction() && (int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn()===0,'preflight leaves no fiscal writes or transaction');
+$multiWire=array_replace($wire,['contract_version'=>'UC004-V7','multiline'=>['course_discount'=>'20.00','free_lines'=>[
+    ['concept'=>'Material','detail'=>'Quadern','amount'=>'50.00','discount'=>'10.00','tax'=>'IVA_21'],
+]]]);
+$multiContext=InvoiceBeforePaymentHttpInputValidator::normalize($multiWire)['context']+['created_by'=>'operator','actor_role'=>'SECRETARIA','request_id'=>'test-multiline'];
+$multi=$commands->preview([11,22],7,'operator',$multiContext);
+check($multi['ok'] && !$multi['issuance_ready'] && $multi['issuance_error']['code']==='UC004_ISSUE_MULTILINE_SETTLEMENT_BLOCKED','multiline fiscal validation passes, economic guard remains explicit');
+check($multi['totals']['total']==='178.40' && count($multi['lines'])===2 && $multi['context']['multiline_ownership']['course_total']==='130.00','real preparation reads source and calculates separate entity balance');
+check($multi['economic_draft']['schema']==='UC004_MULTILINE_ECONOMIC_V1'
+    && $multi['economic_draft']['targets']['E:2']['entity_id']===7
+    && $multi['economic_draft']['targets']['E:2']['total']===4840
+    && array_sum(array_column($multi['economic_draft']['targets'],'total'))===17840,
+    'real preview derives exact separate economic targets from trusted draft');
+check($preview['economic_draft']===null,'V5/V6 preview contract has no new economic owner');
+
+$changedMulti=$multiContext;$changedMulti['multiline']['course_discount']='19.00';
+check($commands->preview([11,22],7,'operator',$changedMulti)['fingerprint']!==$multi['fingerprint'],'editing discount invalidates actual fiscal fingerprint');
+reject(fn()=>$commands->confirm([11,22],7,'operator',$multi['fingerprint'],$multiContext+['confirmed_fiscal_snapshot'=>true]),409,'direct multi-line confirmation fails closed');
+check(!$db->inTransaction() && (int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn()===0,'multiline preview and refused confirm leave no fiscal writes');
+
 putenv('SIF_ISSUER_ADDRESS');
 $blocked=$commands->preview([11,22],7,'operator',$context);
 check($blocked['ok']&&!$blocked['issuance_ready']&&$blocked['issuance_error']['setting']==='SIF_ISSUER_ADDRESS','missing issuer setting preserves draft and explains block');

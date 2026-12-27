@@ -68,7 +68,7 @@ final class FiscalCorrectionApprovalService
         // Only server-owned ignored fields may be removed; unknown executable
         // fields must not silently disappear from the approved snapshot.
         $fields = ['amount', 'reason', 'mode', 'concept', 'detail', 'reference',
-            'operation_description', 'billing', 'fiscal', 'fiscal_lines', 'grouped_uc004_members'];
+            'operation_description', 'billing', 'fiscal', 'fiscal_lines', 'grouped_uc004_members', Uc004MultilineRectificationOwner::FIELD];
         $ignored = ['created_by', 'user', 'usuari', 'aeat_header', 'aeat_fields',
             'type', 'tipus_factura', 'year'];
         if (array_diff(array_keys($correction), $fields, $ignored) !== []) {

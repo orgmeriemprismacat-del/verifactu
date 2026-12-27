@@ -98,6 +98,12 @@ final class CourseEnrollmentFundAllocationService
         }
 
         try {
+            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuidFactura)!==null){
+                $a=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($db,$uuidFactura);
+                $lot=Uc004MultilineMemberAccount::receiptLot($db,$a,$uuidPayment,$idInsc,$expectedCents);
+                if($ownsTransaction)$db->commit();
+                return ['count'=>1,'amount'=>$this->amount($expectedCents),'movements'=>[$lot]];
+            }
             $payment = $this->movements->lockPayment($db, $uuidPayment);
             if ((string) $payment['TIPUS_MOVIMENT'] !== 'CHARGE'
                 || (string) $payment['ESTAT'] !== 'CONFIRMED'

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__.'/IntranetRuntimeEnvironment.php';
+require_once __DIR__.'/IntranetDevOwnerConnection.php';
 
 /** CUR010 owner composition from the same private INI as all INTRA connections.
  * DEV may use the existing shared hosting account; the guarded owner alone writes.
@@ -18,27 +18,6 @@ final class CourseStatusCentralConnection
         $value=getenv($key);
         if (!is_string($value) || trim($value)==='' || preg_match('/[\x00-\x1F\x7F]/',$value)!==0) self::fail();
         return $value;
-    }
-
-    private static function dsn(string $dsn,string $schema): string
-    {
-        if (preg_match('/[\x00-\x1F\x7F]/',$dsn)!==0) self::fail();
-        if (!str_starts_with($dsn,'mysql:')) self::fail();
-        $options=[];
-        foreach (explode(';',substr($dsn,6)) as $part) {
-            if ($part==='') continue;
-            $pieces=explode('=',$part,2);
-            if (count($pieces)!==2) self::fail();
-            [$name,$value]=array_map('trim',$pieces);
-            if (!in_array($name,['host','port','dbname','charset'],true) || $value==='' || isset($options[$name])) self::fail();
-            $options[$name]=$value;
-        }
-        $host=$options['host']??'';
-        $port=$options['port']??'3306';
-        if (($options['dbname']??null)!==$schema || $host==='' || str_starts_with(strtolower($host),'p:')
-            || ($options['charset']??'utf8mb4')!=='utf8mb4'
-            || !ctype_digit($port) || (int)$port<1 || (int)$port>65535) self::fail();
-        return 'mysql:host='.$host.';port='.$port.';dbname='.$schema.';charset=utf8mb4';
     }
 
     private static function codePath(): string
@@ -99,7 +78,7 @@ final class CourseStatusCentralConnection
             if (!is_string($value)||trim($value)===''||preg_match('/[\x00-\x1F\x7F]/',$value)!==0) self::fail();
             $db[strtolower($key)]=$value;
         }
-        $db['dsn']=self::dsn($db['dsn'],'sif_dev');
+        $db['dsn']=IntranetDevOwnerConnection::dsn($db['dsn'],'sif_dev');
         return $db;
     }
 
@@ -110,9 +89,22 @@ final class CourseStatusCentralConnection
         $autoload=self::codePath();
         // Canonical central WEB bundle; no fallback to obsolete CUR010
         // credentials. Its read endpoints keep their read-only SQL guards.
-        $web=['dsn'=>self::dsn(self::value('SIF_LEGACY_DB_DSN'),'web_dev'),
-            'user'=>self::value('SIF_LEGACY_DB_USER'),'password'=>self::value('SIF_LEGACY_DB_PASSWORD')];
+        $web=IntranetDevOwnerConnection::bundle('WEB');
         return ['autoload'=>$autoload,'sif'=>self::payDatabase($autoload),'web'=>$web];
+    }
+
+    /** Sanitized diagnostic for an authorized view; never logs secrets or opens PDO. */
+    public static function configurationIssue():?string
+    {
+        try { IntranetRuntimeEnvironment::load(); }
+        catch (Throwable) { return 'No es pot carregar la configuració privada d’INTRANET DEV.'; }
+        try { $autoload=self::codePath(); }
+        catch (Throwable) { return 'No es pot accedir a l’arrel privada de PAY DEV (INTRA_COURSE_STATUS_SIF_ROOT).'; }
+        try { IntranetDevOwnerConnection::bundle('WEB'); }
+        catch (Throwable) { return 'Configuració central WEB DEV incompleta o incorrecta (SIF_LEGACY_DB_*).'; }
+        try { self::payDatabase($autoload); }
+        catch (Throwable) { return 'No es pot llegir la connexió SIF DEV del runtime privat de PAY.'; }
+        return null;
     }
 
     /** Readiness never includes PHP from PAY, opens PDO or runs a writer. */

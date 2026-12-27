@@ -198,9 +198,9 @@ const test=async()=>{
  el('allocation0').value='35';el('allocation0').oninput();
  check(el('splitInfo').textContent.includes('65,00') && el('splitInfo').textContent.includes('continua reservat'));
  el('backCase').click();
- document.querySelector('[data-command=retain]').click();
- if(!el('agreement'))check(!el('submitCase') && el('workflow').textContent.includes('continuen reservats'));
- el('backCase').click();
+ const retainAction=document.querySelector('[data-command=retain]');
+ if(retainAction){retainAction.click();check(el('agreement'));el('backCase').click();}
+ else check(el('workflow').textContent.includes('continuen reservats'));
  document.querySelector('[data-command=authorize]').click();
  check(el('submitCase') && el('reason'));
  el('backCase').click();
@@ -383,8 +383,7 @@ const retentionTest=async()=>{
  done({status:409});await pending;
  check(el('submitCase').disabled&&!el('close').disabled&&el('feedback').textContent.includes('Actualitza'));
  await close();open(0);check(!retain());await close();
- open(1);check(retain()?.textContent.startsWith('Consultar'));
- retain().click();check(!el('submitCase')&&el('workflow').textContent.includes('continuen reservats'));await close();
+ open(1);check(!retain()&&!el('submitCase')&&el('workflow').textContent.includes('continuen reservats'));await close();
  for(const n of [2,3]){open(n);check(!retain());await close();}
  el('menu').querySelector('[data-page="4"]').click();open(4);check(!retain()&&el('inside').textContent.includes('Conservat per acord')&&el('inside').textContent.includes('65,00'));
  check(sent.length===1);

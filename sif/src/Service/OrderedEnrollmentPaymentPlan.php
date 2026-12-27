@@ -29,6 +29,17 @@ final class OrderedEnrollmentPaymentPlan
         $amount = self::cents($payload['amount'] ?? null);
         if ($amount <= 0 || self::cents($allocation['amount'] ?? null) !== $amount) throw SifException::validation('Ordered attribution amount mismatch');
 
+        if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)!==null){
+            $scope=$payload['manual_linked_scope']??null;
+            if(!is_array($scope))throw SifException::conflict('UC004 multiline requires explicit member command');
+            $id=self::id($scope['id_insc']??null);$idpag=self::id($payload['idpag']??null);
+            $a=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($db,$uuid);
+            Uc004MultilineMemberAccount::assertMember($db,$a,$id,$idpag,self::cents($scope['net']??null),self::cents($scope['paid']??null));
+            Uc004MultilineEconomicPlan::charge($a['targets'],$a['state']['balances'],$a['state']['paid'],$amount,['M:'.$id=>$amount]);
+            $payload['enrollment_allocations']=[['uuid_factura'=>$uuid,'inscription_id'=>$id,'amount'=>self::money($amount),'order'=>1]];
+            return $payload;
+        }
+
         $stmt = $db->prepare('SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE');
         $stmt->execute([$uuid]);
         $totalValue = $stmt->fetchColumn();

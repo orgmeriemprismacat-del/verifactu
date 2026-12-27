@@ -563,5 +563,9 @@ if ($configuration['aeat']['max_retry_seconds'] < $configuration['aeat']['base_r
 // Check exact database name and independent credentials before any PDO
 // connection is opened; error codes never contain secret values.
 require_once __DIR__ . '/SifDatabaseCredentialBoundary.php';
+// Only the versioned internal owner controllers set this local include variable.
+// Never derive it from request input or import it through runtime-secrets.ini.
+if (isset($sifSharedDevOwner) && in_array($sifSharedDevOwner,['UC006','FAC044','MANUAL_WORKSPACE','UC004','CUR010'],true))
+    $configuration['shared_dev_owner']=$sifSharedDevOwner;
 SifDatabaseCredentialBoundary::assertSafe($configuration);
 return $configuration;

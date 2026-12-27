@@ -48,10 +48,12 @@ final class Uc023WebPaymentProjectionRuntime
             if ($sif->inTransaction()) {
                 throw SifException::conflict('UC023 WEB projection must run only after SIF COMMIT');
             }
-            $writer = Uc002WebPaymentProjectionRuntime::writerConfig($config);
-            $web = $this->connectWeb !== null
-                ? ($this->connectWeb)($writer)
-                : ConnectionFactory::makeLegacy($writer);
+            if ($this->connectWeb===null&&ConnectionFactory::sharedUc023Projection($config)) {
+                $web=ConnectionFactory::makeUc023Projection($config,'payment');
+            } else {
+                $writer=Uc002WebPaymentProjectionRuntime::writerConfig($config);
+                $web=$this->connectWeb!==null?($this->connectWeb)($writer):ConnectionFactory::makeLegacy($writer);
+            }
             $apply = $this->project ?? static fn (PDO $s, PDO $w, int $i): array =>
                 (new CourseInstallmentFamilyWebProjection())->sync($s, $w, $i);
             $result = $apply($sif, $web, (int) $id);

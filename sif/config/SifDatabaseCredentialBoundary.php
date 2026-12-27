@@ -31,6 +31,16 @@ final class SifDatabaseCredentialBoundary
         ],
     ];
 
+    /** Internal route scope, never an environment flag or posted value.
+     * Account sharing is authorized only in DEV with fiscal effects OFF.
+     * This is not a proof of least privilege or an all-channel fence. */
+    public static function sharedDevOwner(array $config):bool
+    {
+        return in_array($config['shared_dev_owner']??null,['UC006','FAC044','MANUAL_WORKSPACE','UC004','CUR010'],true)
+            && ($config['env']??null)==='development' && getenv('SIF_ENV')==='development'
+            && getenv('SIF_AEAT_ENABLED')==='0' && getenv('SIF_FISCAL_QR_ENABLED')==='0';
+    }
+
     /** @param array<string,mixed> $config */
     public static function assertSafe(array $config): void
     {
@@ -65,6 +75,7 @@ final class SifDatabaseCredentialBoundary
             throw new RuntimeException('SIF_DB_ENVIRONMENT_UNKNOWN');
         }
 
+        $shared=self::sharedDevOwner($config);
         $seenPasswords = [];
         $seenUsers=[];
         foreach (self::DATABASES[$environment] as $role => $allowedDatabases) {
@@ -95,7 +106,7 @@ final class SifDatabaseCredentialBoundary
             }
             // Never print, hash, return or include a password in any error.
             foreach ($seenPasswords as $earlier) {
-                if (hash_equals($earlier, $password)) {
+                if (!$shared && hash_equals($earlier, $password)) {
                     throw new RuntimeException('SIF_DB_PASSWORD_REUSED_ACROSS_DATABASES');
                 }
             }
@@ -103,7 +114,7 @@ final class SifDatabaseCredentialBoundary
             $requested=$environment==='development'?getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1'
                 : $suffix!==null&&(getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED')==='1'
                     ||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED')==='1');
-            if($requested && in_array(strtolower($user),array_map('strtolower',$seenUsers),true))throw new RuntimeException('SIF_DB_USER_REUSED_ACROSS_DATABASES');
+            if(!$shared && $requested && in_array(strtolower($user),array_map('strtolower',$seenUsers),true))throw new RuntimeException('SIF_DB_USER_REUSED_ACROSS_DATABASES');
             $seenUsers[]=$user;
             $seenPasswords[] = $password;
         }

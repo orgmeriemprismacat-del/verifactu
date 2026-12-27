@@ -30,11 +30,8 @@ $coverage=(static fn(string $path)=>require $path)($path);
 if (!$coverage instanceof Closure) throw new RuntimeException('Shared writer coverage contract missing');
 
 return [
-    'web_writer'=>[
-        'dsn'=>(string)getenv('SIF_TRANSITIONAL_WEB_WRITER_DSN'),
-        'user'=>(string)getenv('SIF_TRANSITIONAL_WEB_WRITER_USER'),
-        'password'=>(string)getenv('SIF_TRANSITIONAL_WEB_WRITER_PASSWORD'),
-    ],
+    // DEV FAC044 obtains the existing WEB bundle from the central PAY runtime.
+    // The independently qualified coverage/evidence closures remain mandatory.
     // Must verify actual participation of all writer channels and continuous
     // exclusion for the exact passed PDOs and scope. No transaction changes.
     'all_channel_coverage'=>$coverage,

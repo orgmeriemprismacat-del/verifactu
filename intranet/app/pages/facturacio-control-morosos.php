@@ -69,7 +69,7 @@ try {
             <header class="morosos-heading"><h2 id="morosos-heading-<?= $e($key) ?>"><?= $e($label) ?></h2></header>
             <div class="morosos-body">
             <div class="morosos-totals" aria-live="polite"><span class="morosos-count">Carregant…</span><strong class="morosos-total"></strong></div>
-            <div class="morosos-table-wrap" tabindex="0" role="region" aria-labelledby="morosos-heading-<?= $e($key) ?>"><table class="morosos-table"><thead><tr>
+            <div class="morosos-table-wrap" tabindex="0" role="region" aria-labelledby="morosos-heading-<?= $e($key) ?>"><table class="morosos-table"><colgroup><col class="morosos-col-year"><col class="morosos-col-month"><col class="morosos-col-course"><col class="morosos-col-name"><col class="morosos-col-surname"><col class="morosos-col-pending"><col class="morosos-col-note"><col class="morosos-col-date"><col class="morosos-col-payment"><col class="morosos-col-claim"></colgroup><thead><tr>
                 <th scope="col">Any</th><th scope="col">Mes</th>
                 <th scope="col"><button type="button" class="morosos-sort-column" data-sort="course" data-reverse="course_desc">Curs <span aria-hidden="true">↕</span></button></th>
                 <th scope="col"><button type="button" class="morosos-sort-column" data-sort="given_name" data-reverse="given_name_desc">Nom <span aria-hidden="true">↕</span></button></th>
@@ -82,15 +82,16 @@ try {
                 <div class="morosos-actions">
                     <button class="morosos-button morosos-secondary morosos-batch-select" type="button" disabled>Selecciona terminis complerts</button>
                     <button class="morosos-button morosos-secondary morosos-batch-clear" type="button" disabled>Desmarca totes</button>
-                    <button class="morosos-button morosos-secondary morosos-batch-verify" type="button" disabled>Verifica selecció</button>
-                    <button class="morosos-button morosos-primary morosos-batch-prepare" type="button" disabled>Prepara reclamacions</button>
-                    <?php if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><button class="morosos-button morosos-secondary morosos-batch-deliver" type="button" disabled>Lliura les reclamacions preparades a QA</button><?php endif; ?>
+                    <button class="morosos-button morosos-primary morosos-batch-prepare" type="button" disabled>Preparar reclamacions seleccionades</button>
                 </div>
+                <p class="morosos-batch-selection" aria-live="polite"></p>
+                <p class="morosos-batch-help">Les reclamacions es comproven abans de preparar-les. En el mode transitori no s’envien correus als alumnes ni a les empreses.</p>
+                <?php if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><details class="morosos-qa"><summary>Proves d’enviament intern</summary><button class="morosos-button morosos-secondary morosos-batch-deliver" type="button" disabled>Enviar a la bústia de proves (QA)</button></details><?php endif; ?>
                 <p class="morosos-batch-summary" role="status" aria-live="polite"></p>
                 <ul class="morosos-batch-results" aria-label="Resultats de reclamació per inscripció"></ul>
             </div>
             <?php endif; ?>
-            <?php if ($key==='DEFAULTER_ENTITY'): ?><details class="morosos-advanced"><summary>Resum de deutes per empresa</summary><div class="morosos-table-wrap morosos-entity-wrap" tabindex="0" role="region" aria-label="Resum de deutes per empresa"><table class="morosos-table morosos-entity-table"><thead><tr><th>Empresa</th><th>CIF</th><th>Inscripcions</th><th>Import pendent</th></tr></thead><tbody class="morosos-entities"></tbody></table></div></details><?php endif; ?>
+            <?php if ($key==='DEFAULTER_ENTITY'): ?><section class="morosos-entity-summary" aria-label="Resum de deutes per empresa"><h3>Resum de deutes per empresa</h3><div class="morosos-table-wrap morosos-entity-wrap" tabindex="0" role="region" aria-label="Resum de deutes per empresa"><table class="morosos-table morosos-entity-table"><colgroup><col class="morosos-entity-col-12"><col class="morosos-entity-col-35"><col class="morosos-entity-col-13"><col class="morosos-entity-col-20"><col class="morosos-entity-col-20"></colgroup><thead><tr><th scope="col">Entitat (CIF)</th><th scope="col">Nom entitat</th><th scope="col">Pendent</th><th scope="col">Nom i cognoms (responsable)</th><th scope="col">Correu (responsable)</th></tr></thead><tbody class="morosos-entities"></tbody></table></div></section><?php endif; ?>
             </div>
         </section>
         <?php endforeach; ?>

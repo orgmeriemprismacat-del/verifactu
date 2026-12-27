@@ -343,16 +343,20 @@ final class IntranetEnrollmentKindReader
         }
         if (in_array($kind, ['I','R'], true) && $giftState === 'SIF_WITHOUT_WEB') {
             $html .= '<p class="titol-apartat">Dades del regal</p><p>Hi ha evidència de regal al SIF, però falta el vincle WEB. Pendent de conciliació.</p>';
+        } elseif (in_array($kind, ['I','R'], true) && $giftState === 'RIGHT_MOVED') {
+            $html .= '<p class="titol-apartat">Dades del regal</p><p>Dret de REGAL traslladat a una altra matrícula. Es conserva el bescanvi original; no hi ha saldo disponible.</p>';
         } elseif (in_array($kind, ['I','R'], true) && $giftState === 'CHANGE_REVIEW') {
             $html .= '<p class="titol-apartat">Dades del regal</p><p>Possible origen REGAL en una matrícula anterior per canvi de curs. Pendent de conciliació. No és un nou bescanvi.</p>';
         } elseif (in_array($kind, ['I','R'], true) && $giftState === 'CHANGE_UNVERIFIED') {
             $html .= '<p>La procedència del canvi de curs no es pot verificar. Pendent de conciliació; no s’acredita cap regal.</p>';
-        } elseif ($gift !== null && !in_array($giftState, ['CONSUMED_VERIFIED','HISTORICAL_WEB_ONLY'], true)) {
+        } elseif ($gift !== null && !in_array($giftState, ['CONSUMED_VERIFIED','HISTORICAL_WEB_ONLY','RIGHT_TRANSFERRED'], true)) {
             $html .= '<p class="titol-apartat">Dades del regal</p><p>No s’ha pogut acreditar la relació WEB/SIF. Pendent de conciliació.</p>';
         } elseif ($gift !== null) {
-            $html .= $giftState === 'CONSUMED_VERIFIED'
+            $html .= $giftState === 'RIGHT_TRANSFERRED'
+                ? '<p class="prisma-gift-consumed-verified font-weight-bold">Dret de REGAL traslladat i conciliat. No és un nou bescanvi ni un saldo del beneficiari.</p>'
+                : ($giftState === 'CONSUMED_VERIFIED'
                 ? '<p class="prisma-gift-consumed-verified font-weight-bold">REGAL verificat: dret consumit al SIF.</p>'
-                : '<p class="prisma-gift-web-only font-weight-bold">REGAL: vincle WEB verificat, sense dret SIF localitzat (possible històric).</p>';
+                : '<p class="prisma-gift-web-only font-weight-bold">REGAL: vincle WEB verificat, sense dret SIF localitzat (possible històric).</p>');
             $suffix = (string) ($gift['CODE_SUFFIX'] ?? '');
             $masked = $suffix === '' ? '••••' : '••••' . $suffix;
             $html .= self::table('Dades del regal', ['Origen', 'Destí', 'Codi regal (parcial)', 'Curs regalat'],

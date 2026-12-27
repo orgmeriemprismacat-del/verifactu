@@ -5,6 +5,8 @@ RewriteEngine On
 RewriteCond %{HTTP_HOST} !^pay(?:-dev|-test|-pre)?\.prisma\.cat$ [NC]
 RewriteRule ^ - [R=400,END]
 RewriteCond %{HTTPS} !=on
+RewriteRule ^maintenance/historical-tpv-recovery(?:/|[-.]|$) - [R=404,END,NC]
+RewriteCond %{HTTPS} !=on
 RewriteCond %{REQUEST_METHOD} !^(GET|HEAD)$
 RewriteRule ^ - [R=400,END]
 RewriteCond %{HTTPS} !=on
@@ -30,6 +32,13 @@ Header always add Content-Security-Policy "default-src 'none'; script-src 'self'
 RewriteRule (^|/)(?:\.|private(?:/|$)|config(?:/|$)|src(?:/|$)|database(?:/|$)|scripts(?:/|$)|tests(?:/|$)|var(?:/|$)|vendor(?:/|$)) - [R=404,END,NC]
 RewriteRule \.(?:env|ini|log|sql|bak|backup|old|orig|save|swp|zip|gz|tar|7z|md)(?:[./]|$) - [R=404,END,NC]
 RewriteRule ~ - [R=404,END]
+# FAC-001 physical capability filename: no rewrite, no query, DEV HTTPS only.
+RewriteCond %{HTTP_HOST} ^pay-dev\.prisma\.cat$ [NC]
+RewriteRule ^maintenance/historical-tpv-recovery-[a-f0-9]{64}\.php$ - [END]
+# FAC-001 one-shot private FTP-authorized repair; only the capability path reaches PHP.
+RewriteCond %{HTTP_HOST} ^pay-dev\.prisma\.cat$ [NC]
+RewriteRule ^maintenance/historical-tpv-recovery/[a-f0-9]{64}$ maintenance/historical-tpv-recovery.php [END]
+RewriteRule ^maintenance/historical-tpv-recovery(?:/|[-.]|$) - [R=404,END,NC]
 # Native SIF endpoints retain their authentication/signature and queue handling.
 RewriteCond %{HTTP_HOST} ^pay\.prisma\.cat$ [NC]
 RewriteRule ^maintenance/ - [R=404,END]
@@ -62,3 +71,4 @@ RewriteRule ^redsys_sandbox_prova_independent\.html$ - [END]
 
 # Front controller PAY
 RewriteRule ^ pay-web.php [END]
+

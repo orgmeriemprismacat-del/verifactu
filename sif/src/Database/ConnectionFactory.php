@@ -6,11 +6,53 @@ final class ConnectionFactory
 {
     public static function make(array $config): \PDO
     {
+        if (self::sharedDevOwner($config)) return self::makeSharedDevSession($config,'db','sif_dev');
         return self::makeFromConfig($config['db'] ?? [], 'SIF DB');
+    }
+
+    /** FAC-001 uses the existing GESTIO historical reader identity. No cross-schema grants. */
+    public static function makeLegacyHistory(array $config): \PDO
+    {
+        if (($config['env'] ?? null)!=='development' || getenv('SIF_ENV')!=='development')
+            throw new \RuntimeException('HISTORICAL_GESTIO_DEV_ONLY');
+        $dsn=(string)getenv('SIF_LEGACY_HISTORY_DB_DSN');
+        $user=(string)getenv('SIF_LEGACY_HISTORY_DB_USER');
+        $password=(string)getenv('SIF_LEGACY_HISTORY_DB_PASSWORD');
+        if (!str_starts_with($dsn,'mysql:') || $user==='' || $password==='')
+            throw new \RuntimeException('HISTORICAL_GESTIO_CONNECTION_NOT_CONFIGURED');
+        $options=[];
+        foreach (explode(';',substr($dsn,6)) as $part) {
+            if ($part==='') continue;
+            if (!str_contains($part,'=')) throw new \RuntimeException('HISTORICAL_GESTIO_INVALID_DSN');
+            [$key,$value]=array_map('trim',explode('=',$part,2));
+            if (!in_array($key,['host','port','dbname','charset'],true)||isset($options[$key])||$value==='')
+                throw new \RuntimeException('HISTORICAL_GESTIO_INVALID_DSN');
+            $options[$key]=$value;
+        }
+        $port=$options['port']??'3306';
+        if (($options['dbname']??null)!=='gestio_dev'||empty($options['host'])
+            ||($options['charset']??'utf8mb4')!=='utf8mb4'||!ctype_digit($port)||(int)$port<1||(int)$port>65535)
+            throw new \RuntimeException('HISTORICAL_GESTIO_INVALID_DSN');
+        try {
+            $db=self::makeFromConfig(['dsn'=>$dsn,'user'=>$user,'password'=>$password],'GESTIO historical reader');
+            if ($db->query('SELECT DATABASE()')->fetchColumn()!=='gestio_dev')
+                throw new \RuntimeException('HISTORICAL_GESTIO_WRONG_DATABASE');
+            $db->exec('SET SESSION TRANSACTION READ ONLY');
+            return $db;
+        } catch (\PDOException) {
+            throw new \RuntimeException('HISTORICAL_GESTIO_READER_UNAVAILABLE');
+        }
     }
 
     public static function makeLegacy(array $config): \PDO
     {
+        if (self::sharedDevOwner($config)
+            && (($config['legacy_db_profile']??'reader')==='reader'
+                || (($config['shared_dev_owner']??null)==='FAC044' && ($config['legacy_db_profile']??null)==='shared_projection')))
+            {
+                \Prisma\Sif\Service\ManualLinkedRuntime::assertCoherentFence();
+                return self::makeSharedDevSession($config,'legacy_db','web_dev');
+            }
         $db=self::makeFromConfig($config['legacy_db'] ?? [], 'Legacy DB');
         if(self::crossChannelFenceRequested())TransitionalWebGrantBoundary::assertSession($db,'web',$config['legacy_db_profile']??'reader');
         return $db;
@@ -18,9 +60,37 @@ final class ConnectionFactory
 
     public static function makeLegacyIntranet(array $config): \PDO
     {
+        if (self::sharedDevOwner($config)) {
+            \Prisma\Sif\Service\ManualLinkedRuntime::assertCoherentFence();
+            return self::makeSharedDevSession($config,'legacy_intranet_db','intra_dev');
+        }
         $db=self::makeFromConfig($config['legacy_intranet_db'] ?? [], 'Legacy intranet DB');
         if(self::crossChannelFenceRequested())TransitionalWebGrantBoundary::assertSession($db,'intranet');
         return $db;
+    }
+
+    /** The manually authorized DEV workspace already uses central MySQL
+     * credentials. Only the UC023 original postcommit owner may open this
+     * new WEB session; never a generic reader promotion or PRE/PROD fallback. */
+    public static function sharedUc023Projection(array $config):bool
+    {
+        return ($config['shared_dev_owner']??null)==='MANUAL_WORKSPACE' && self::sharedDevOwner($config)
+            && (\Prisma\Sif\Service\ManualLinkedRuntime::active('UC023',true)
+                || \Prisma\Sif\Service\ManualLinkedRuntime::active('LATER',true)
+                || \Prisma\Sif\Service\ManualLinkedRuntime::active('RECOVERY',true))
+            && \Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled();
+    }
+
+    public static function makeUc023Projection(array $config,string $stage):\PDO
+    {
+        if (!self::sharedUc023Projection($config)
+            || !match($stage){
+                'payment'=>getenv('SIF_UC023_WEB_PAYMENT_PROJECTION_ENABLED')==='1',
+                'summary'=>getenv('SIF_UC047_WEB_WRITE_ENABLED')==='1'
+                    &&getenv('SIF_UC023_AFTERCOMMIT_SUMMARY_ENABLED')==='1',
+                default=>false
+            }) throw new \LogicException('UC023 central projection outside qualified workspace');
+        return self::makeSharedDevSession($config,'legacy_db','web_dev');
     }
 
     /**
@@ -99,6 +169,78 @@ final class ConnectionFactory
         }
     }
 
+    /** FAC027 uses the existing UC006 dedicated academic WEB account.
+     * Never fall back to the shared SIF legacy readonly identity. This
+     * composition remains behind the consolidated UC012 endpoint NO-GO. */
+    public static function makeFinalAcademicWriter(array $config): \PDO
+    {
+        if (($config['env'] ?? null)!=='development' || getenv('SIF_ENV')!=='development'
+            || getenv('SIF_ENROLLMENT_CANCELLATION_WEB_DATABASE')!=='web_dev') {
+            throw new \RuntimeException('FINAL academic writer unavailable');
+        }
+        $prefix='SIF_ENROLLMENT_CANCELLATION_WEB_';
+        $dsn=(string)getenv($prefix.'DSN'); $user=(string)getenv($prefix.'USER');
+        $password=(string)getenv($prefix.'PASSWORD');
+        if(!str_starts_with($dsn,'mysql:')||$user===''||$password==='') throw new \RuntimeException('FINAL academic writer unavailable');
+        $options=[];
+        foreach(explode(';',substr($dsn,6)) as $part) {
+            if(!str_contains($part,'=')) throw new \RuntimeException('Invalid academic DSN');
+            [$key,$value]=array_map('trim',explode('=',$part,2));
+            if(!in_array($key,['host','port','dbname','charset'],true)||isset($options[$key])||$value==='') throw new \RuntimeException('Invalid academic DSN');
+            $options[$key]=$value;
+        }
+        if(($options['dbname']??null)!=='web_dev'||($options['charset']??null)!=='utf8mb4'||empty($options['host']))
+            throw new \RuntimeException('Invalid academic DB identity');
+        foreach(['SIF_DB_USER','SIF_LEGACY_DB_USER','SIF_LEGACY_INTRANET_DB_USER'] as $other)
+            if(strcasecmp($user,(string)getenv($other))===0) throw new \RuntimeException('Independent academic writer required');
+        $db=self::makeFromConfig(['dsn'=>$dsn,'user'=>$user,'password'=>$password],'FINAL academic WEB');
+        $db->setAttribute(\PDO::ATTR_EMULATE_PREPARES,false);
+        if($db->query('SELECT DATABASE()')->fetchColumn()!=='web_dev') throw new \RuntimeException('Invalid academic DB identity');
+        $db->exec("SET time_zone='+00:00'");
+        return $db;
+    }
+
+    private static function sharedDevOwner(array $config):bool
+    {
+        if (!isset($config['shared_dev_owner'])) return false;
+        require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+        return \SifDatabaseCredentialBoundary::sharedDevOwner($config);
+    }
+
+    /** No claim of narrowly scoped MySQL grants: these existing owners have
+     * an application boundary. Revalidate exact environment & physical schema. */
+    private static function makeSharedDevSession(array $config,string $role,string $schema):\PDO
+    {
+        \SifDatabaseCredentialBoundary::assertSafe($config);
+        $bundle=$config[$role]??[];
+        foreach (['dsn','user','password'] as $key)
+            if (!is_string($bundle[$key]??null)||trim($bundle[$key])===''||preg_match('/[\x00-\x1F\x7F]/',$bundle[$key])!==0)
+                throw new \RuntimeException('Central DEV connection incomplete');
+        $parts=[];
+        foreach (explode(';',substr($bundle['dsn'],6)) as $part) {
+            if ($part==='') continue;
+            $pair=explode('=',$part,2);
+            if(count($pair)!==2)throw new \RuntimeException('Central DEV DSN invalid');
+            [$key,$value]=array_map('trim',$pair);
+            if (!in_array($key,['host','port','dbname','charset'],true)||$value===''||isset($parts[$key]))
+                throw new \RuntimeException('Central DEV DSN invalid');
+            $parts[$key]=$value;
+        }
+        $host=$parts['host']??'';$port=$parts['port']??'3306';
+        if (!str_starts_with($bundle['dsn'],'mysql:')||($parts['dbname']??null)!==$schema||$host===''
+            ||str_starts_with(strtolower($host),'p:')||($parts['charset']??'utf8mb4')!=='utf8mb4'
+            ||!ctype_digit($port)||(int)$port<1||(int)$port>65535)
+            throw new \RuntimeException('Central DEV target invalid');
+        try {
+            $db=new \PDO('mysql:host='.$host.';port='.$port.';dbname='.$schema.';charset=utf8mb4',
+                $bundle['user'],$bundle['password'],[\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION,
+                    \PDO::ATTR_PERSISTENT=>false,\PDO::ATTR_EMULATE_PREPARES=>false]);
+            if ($db->query('SELECT DATABASE()')->fetchColumn()!==$schema) throw new \RuntimeException('Wrong database');
+            $db->exec("SET time_zone='+00:00'");
+            return $db;
+        } catch (\Throwable) { throw new \RuntimeException('Central DEV database unavailable'); }
+    }
+
     private static function makeFromConfig(array $dbConfig, string $label): \PDO
     {
         $dsn = (string) ($dbConfig['dsn'] ?? '');
@@ -117,3 +259,4 @@ final class ConnectionFactory
         return $db;
     }
 }
+

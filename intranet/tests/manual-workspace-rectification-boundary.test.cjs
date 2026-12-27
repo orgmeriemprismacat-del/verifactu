@@ -7,7 +7,8 @@ const classifier=read('sif/src/Service/FiscalCorrectionClassifier.php');
 const ajax=read('intranet/app/ajax/facturacio/facturaManual.php');
 const js=read('intranet/public/js/facturacio-crear-factura-manual.js');
 assert.match(gate,/TERMINAL_RELEASED=false/);
-assert.match(gate,/\['confirm','approve_proposal'\],true\)&&!self::enabled/);
+assert.match(gate,/in_array\(\$action,\['confirm','approve_proposal'\],true\)\|\|\(ManualLinkedRuntime::suffix\(\)!==null&&in_array\(\$action,\['propose_recipient_correction','propose_grouped_correction'\],true\)\)\)&&!self::enabled\(\$config\)/);
+assert.match(gate,/getenv\('SIF_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED'\)==='1'/);
 assert(api.indexOf('ManualWorkspaceRectificationGate::assert')<api.indexOf('->proposeRecipientCorrection'));
 const proposal=classifier.slice(classifier.indexOf('public function proposeRecipientCorrection'),classifier.indexOf('public function approvedRectificationContext'));
 assert(proposal.indexOf('if($previewOnly)return')<proposal.indexOf('->append('));
@@ -30,3 +31,13 @@ assert.match(ajax,/ManualWorkspaceRectificationSession::reserve\(\$_SESSION,\$re
 assert.match(js,/Correu de la factura rectificativa/);
 assert.match(js,/emit.disabled=!delivery/);
 console.log('manual rectification explicit mail selection and fiscal commit binding: PASS');
+
+
+const recovery=ajax.slice(ajax.indexOf("if($action==='RECTIFICATION_WORKSPACE_OPEN')"),ajax.indexOf("elseif($action==='RECTIFICATION_WORKSPACE_GROUP_MEMBERS')"));
+assert(recovery.indexOf("'action'=>'proposal_status'")<recovery.indexOf('$getContext($uuid)'));
+assert.match(recovery,/proposalPreview\(\$uuid,\$proposal,true\)/);
+assert.match(recovery,/\$getContext\(\$uuid,\$proposal\['decision_event_uuid'\]\)/);
+assert.match(recovery,/\['STALE','EXPIRED'\]/);
+assert.match(api,/\$status\['workspace_execution_available'\]=\$workspaceWrite/);
+assert.match(js,/Imports modificats per línia fiscal/);
+console.log('manual rectification exact proposal recovery and separate line effect: PASS');

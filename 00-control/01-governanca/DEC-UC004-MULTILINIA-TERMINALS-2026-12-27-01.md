@@ -1,0 +1,11 @@
+# DEC-UC004-MULTILINIA-TERMINALS-2026-12-27-01
+**Aprovació:** Meriem, 27/12/2026, demana connectar terminals de cobrament, projecció WEB, rectificatives i devolucions de línies lliures, integrar main, mode transitori, cap flag. Continuació de DEC-UC004-MULTILINIA-2026-12-27-01. No substitueix ni aprova el cutover.
+
+## Criteris i implementació candidata
+- Rebut propi de la factura, conciliació bancària acreditada o enllaç Redsys signat: assignar segons capacitats netes M:<ID inscripció> i E:<ordre línia>; lots natius només M. Registre del moviment i journal atòmics. Cap pagament addicional inferit.
+- Projecció WEB: només import net i cobraments acreditats de matrícula ordinària; baseline/ACK durable amb imatge anterior o final idempotent i fences existents. No projectar línies lliures al saldo de cap alumne. Migració additiva del registre ACK pendent d'aplicar.
+- UC074/UC005 proposen bases finals exactes, amb tipus impositius originals i prova de l'ALTA rectificativa; diferències i substitució successiva després de diferències, sense inventar cobraments. Substitució és terminal del graf de correcció d'aquest origen.
+- FAC044: expedient de retorn de línia lliure després de rectificativa nativa i excés efectiu, autorització i rebut extern importat (mateixa entitat / arrel de cobrament / línia); no envia diners al banc ni genera moviment d'alumne. Només scope d'actor acreditat i rols runtime existents.
+- Alternativa rebutjada: assignació genèrica a una inscripció, reescriptura F1 o emissió sense acreditació integral de tots els ingressos i devolucions.
+- **Límit de release:** es conserva el bloqueig irreversible V7. Falta connectar els cobraments originals per matrícula, els retorns de matrícula en FAC044/baixes i els propietaris de topologies PACK/GRUP/USOC; rebuts antics amb IDPAG, autoritzacions pendents i substitució posterior a una substitució queden en revisió. No es declara paritat ni habilitació operativa. Payloads sense journal complet rebutjats.
+- PAY DEV únicament sota fences existents; no canviar flags, secrets, permisos, ni modes; cap migració aplicada, cap emissió o devolució real. PRE/PROD i verificació fiscal/HTTP/MySQL/hosting NV. Llint i proves focals PHP WASM/Node locals, no prova d'entorn.

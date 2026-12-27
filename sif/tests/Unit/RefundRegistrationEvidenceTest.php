@@ -496,6 +496,22 @@ final class RefundRegistrationEvidenceTest
         });
     }
 
+    public function testNativeJointFreeLineReceiptRequiresExactDistinctSignedSlices(): void
+    {
+        [$config,$doc,$proof,$secret]=$this->fixture();
+        $config['env']=$doc['environment']=$config['refund_registration']['evidence_keys']['test-key']['environment']='development';
+        $doc['beneficiary']['type']='ENTITY';$doc['beneficiary']['ref']='NIF:12345678Z';
+        $a=$doc['allocations'][0];$a['source_enrollment_id']=null;$a['uc004_entity_line']=2;
+        $a['owner_type']='ENTITY';$a['owner_ref']='NIF:12345678Z';$a['amount']='15.00';
+        $b=$a;$b['uc004_entity_line']=3;$b['amount']='25.00';
+        $doc['allocations']=[$a,$b];$verifier=new Verifier($config);
+        Assert::same(2,count($verifier->verify($this->sign($doc,$secret),$proof)['allocations']));
+        $bad=$doc;$bad['allocations'][1]['uc004_entity_line']=2;
+        Assert::throws(SifException::class,fn()=>$verifier->verify($this->sign($bad,$secret),$proof),409);
+        $bad=$doc;unset($bad['allocations'][1]['uc004_entity_line']);$bad['allocations'][1]['source_enrollment_id']=28;
+        Assert::throws(SifException::class,fn()=>$verifier->verify($this->sign($bad,$secret),$proof),409);
+    }
+
     private function fixture(): array
     {
         $pair = sodium_crypto_sign_keypair(); $secret = sodium_crypto_sign_secretkey($pair);

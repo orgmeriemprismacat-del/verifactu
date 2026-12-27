@@ -253,6 +253,7 @@ final class UsocCourseChangeExecutionService
         $fundTransfers = new UsocCourseChangeFundTransferService($this->fundMovements,new \Prisma\Sif\Repository\InvoiceReadRepository());
         $db->beginTransaction();
         try {
+            UsocCourseChangeFiscalService::assertNativeCase($db,$idInsc,$idpag,['student'=>$studentSourceInvoice,'entity'=>$entitySourceInvoice]);
             $fundTransfers->reconcile($db,$idInsc,[(string)$sourceStudent['invoice_uuid'],$entitySourceUuid],$requestId);
             $fundTransfers->assertAvailable($db,$idInsc,(string)$sourceStudent['invoice_uuid'],(string)$fundPlan['student']['source_net_paid']);
             $fundTransfers->assertAvailable($db,$idInsc,$entitySourceUuid,(string)$fundPlan['entity']['source_net_paid']);
@@ -286,6 +287,7 @@ final class UsocCourseChangeExecutionService
         // execution must not retry from LEGACY_COMPLETED without reconciliation.
         $db->beginTransaction();
         try {
+            UsocCourseChangeFiscalService::assertNativeCase($db,$idInsc,$idpag,['student'=>$studentSourceInvoice,'entity'=>$entitySourceInvoice]);
             $this->executions->advanceRequestedResult(
                 $db,
                 $requestId,
@@ -306,6 +308,16 @@ final class UsocCourseChangeExecutionService
 
         $studentRectification = $this->fiscal->confirm($approved['student']);
         $entityRectification = isset($approved['entity']) ? $this->fiscal->confirm($approved['entity']) : null;
+
+        $db->beginTransaction();
+        try {
+            UsocCourseChangeFiscalService::assertCorrectionResult($db,$approved['student'],$studentRectification);
+            if(isset($approved['entity']))UsocCourseChangeFiscalService::assertCorrectionResult($db,$approved['entity'],$entityRectification);
+            $db->commit();
+        } catch (\Throwable $error) {
+            if($db->inTransaction())$db->rollBack();
+            throw $error;
+        }
 
         $studentInvoice = $this->invoiceService->issueInvoice($studentPayload);
         $entityInvoice = $this->invoiceService->issueInvoice($entityPayload);

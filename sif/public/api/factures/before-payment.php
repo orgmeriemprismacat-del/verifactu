@@ -79,6 +79,7 @@ if ($rawBody === false) {
 
 try {
     $stage='CONFIG';
+    $sifSharedDevOwner='UC004';
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $stage='SIF_DB';
     $sifDb = ConnectionFactory::make($config);
@@ -101,17 +102,24 @@ try {
         )
     );
 
+    $stage='INPUT';
+    $payload = json_decode($rawBody, true);
+    if (!is_array($payload)) throw SifException::validation('Invalid JSON');
     $stage='AUTHORIZATION';
+    if (($config['env']??null)==='development') {
+        $aclRoute=($payload['action']??null)==='CONFIRM_WORKSPACE_UC004'
+            ? \Prisma\Sif\Service\ManualWorkspaceSectionAcl::MANUAL : \Prisma\Sif\Service\ManualWorkspaceSectionAcl::UC004;
+        $config['invoice_before_payment']['write_roles']=\Prisma\Sif\Service\ManualWorkspaceSectionAcl::roles($config,$sifDb,$actor,$aclRoute);
+    }
+    if (!class_exists(InternalInvoiceBeforePaymentScopeResolver::class)) {
+        throw SifException::unavailable('UC004 authorization dependency unavailable');
+    }
     $writeConfig = $config['invoice_before_payment'] ?? [];
     $actor = (new InternalInvoiceBeforePaymentScopeResolver(
         (array) ($writeConfig['write_roles'] ?? [])
     ))->resolve($actor);
 
     $stage='INPUT';
-    $payload = json_decode($rawBody, true);
-    if (!is_array($payload)) {
-        throw SifException::validation('Invalid JSON');
-    }
 
     // Do not open the independently owned manual-workspace emitter or old HTTP contracts.
     if (getenv('SIF_ENV')!=='development') {
@@ -255,7 +263,13 @@ try {
                 break;
             }
         }
-        if ($exception instanceof SifException && str_starts_with($exception->getMessage(),'UC004 coverage lookup')) {
+        if ($stage === 'AUTHORIZATION' && $exception instanceof SifException
+            && str_starts_with($exception->getMessage(), 'UC004 write roles not configured:')) {
+            $code='UC004_WRITE_ROLES_NOT_CONFIGURED';
+        } elseif ($stage === 'AUTHORIZATION' && $exception instanceof SifException
+            && $exception->getMessage() === 'UC004 authorization dependency unavailable') {
+            $code='UC004_AUTHORIZATION_DEPENDENCY_UNAVAILABLE';
+        } elseif ($exception instanceof SifException && str_starts_with($exception->getMessage(),'UC004 coverage lookup')) {
             $code='UC004_COVERAGE_UNAVAILABLE';
         } elseif ($exception instanceof SifException && str_starts_with($exception->getMessage(),'UC004 legacy inscription selection')) {
             $code='UC004_WEB_SELECTION_UNAVAILABLE';

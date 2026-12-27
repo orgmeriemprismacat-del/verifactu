@@ -57,8 +57,13 @@ final class Uc047PostcommitInvoiceSummaryRuntime
             if ($this->apply !== null) {
                 $result=($this->apply)($sif,$config,$uuidPayment);
             } else {
-                $reader=ConnectionFactory::makeLegacy($config);
-                $writer=Uc047LegacyWebWriterConnection::open($config,$reader);
+                if ($this->flowGate==='SIF_UC023_AFTERCOMMIT_SUMMARY_ENABLED'
+                    &&ConnectionFactory::sharedUc023Projection($config)) {
+                    $writer=ConnectionFactory::makeUc023Projection($config,'summary');
+                } else {
+                    $reader=ConnectionFactory::makeLegacy($config);
+                    $writer=Uc047LegacyWebWriterConnection::open($config,$reader);
+                }
                 $result=(new LegacySyncService(
                     new LegacySyncRepository()
                 ))->refreshPaymentSummaries($sif,$writer,$uuidPayment);

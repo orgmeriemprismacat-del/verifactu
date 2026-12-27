@@ -55,7 +55,7 @@ final class CourseReceiptCoveragePlanner
                 throw SifException::conflict('Course invoice has a fiscal status requiring manual reconciliation');
             }
 
-            if ((int)$row['HAS_OTHER_RELATIONS']!==0) {
+            if ((int)$row['HAS_OTHER_RELATIONS']!==0||\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$row['UUID_FACTURA'])!==null) {
                 if(!GroupedUc004Coverage::isShared($db,$row['UUID_FACTURA'],true))
                     throw SifException::conflict('Shared commercial invoice requires its owner');
                 $members=GroupedUc004Coverage::readAll($db,$row['UUID_FACTURA'],true);

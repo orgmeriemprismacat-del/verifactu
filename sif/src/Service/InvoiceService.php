@@ -94,6 +94,7 @@ final class InvoiceService
 
     private function issueInvoiceCommand(array $payload, ?callable $beforeCommit): array
     {
+        Uc004MultilineModel::assertIssueSupported($payload);
         if(ManualUsocStudentInstallment::isKey($payload['idempotency_key']??null))
             throw SifException::conflict('USOC installment requires its atomic native terminal');
         // UC-069: the central UC-004 issuer must not be bypassed by a direct
@@ -603,10 +604,9 @@ final class InvoiceService
                 ], $plan['invoice_allocations']),
             ];
 
-            $payment = (new PaymentService(
-                new TransactionRunner($db), $this->paymentValidator, $this->payments
-            ))->registerPaymentInTransaction(
-                $db, $paymentPayload,
+            $payment = Uc004MultilinePaymentOwner::registerSharedCharge(
+                $db,new PaymentService(new TransactionRunner($db),$this->paymentValidator,$this->payments),
+                $paymentPayload,$plan['attributions'],$route['source_type'],$uuidOperation,
                 static function (\PDO $tx, array $command, array $recorded) use (
                     $route, $lockedFunds, $attributions, $owners,
                     $newInvoiceUuid, $uuidOperation, $dsOrder
@@ -1108,10 +1108,15 @@ final class InvoiceService
 
     private function assertGroupedCorrectionCommitted(\PDO $db,array $payload,array $result):void
     {
+        SpecialistRectificationHistory::assertCommitted($db,$payload,$result);
         $scope=$payload['grouped_uc004_correction']??null;
         $uuid=$payload['rectification']['original_invoice_uuid']??null;
         if(!is_string($uuid)||$uuid===''){
             if($scope!==null)throw SifException::conflict('Grouped correction requires original invoice');
+            return;
+        }
+        if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)!==null){
+            Uc004MultilineRectificationOwner::assertCommitted($db,$uuid,$payload,$result);
             return;
         }
         if(!GroupedUc004Coverage::isShared($db,$uuid,true)){
@@ -1252,6 +1257,8 @@ final class InvoiceService
             $this->buildInitialPaymentPayload($payload, $uuidFactura)
         );
 
+        if(($payload['payment']['source_channel']??null)==='RECONCILIATION'&&ManualIndependentHistoricalTpvService::ownsInitialIssue($payload))
+            return ManualIndependentHistoricalTpvService::initialPayment($db,$payload,$paymentPayload,$uuidFactura,$this->payments);
         return $this->payments->createPayment($db, $paymentPayload);
     }
 
@@ -1306,6 +1313,7 @@ final class InvoiceService
                 '/^INTRANET\\|INDEPENDENT\\|[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
                 $manualKey
             )===1)) {
+            if (ManualIndependentTpvService::isNativeIssue($payload)||(($payment['source_channel']??null)==='RECONCILIATION'&&ManualIndependentHistoricalTpvService::ownsInitialIssue($payload))) return $result;
             $bank=$payment['bank']??null;
             if (!in_array($bank,['BBVA','CAIXA'],true)) {
                 throw SifException::validation('Independent bank receipt lacks reviewed bank identity');

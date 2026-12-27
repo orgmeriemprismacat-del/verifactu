@@ -31,6 +31,12 @@ const read = f => fs.readFileSync(path.join(root,f),'utf8');
     assert.match(css,/linear-gradient\(105deg,#496baa,#264987\)/);
     assert.match(css,/\.tpv-filters \.tpv-field \{[^}]*max-width: none/);
     assert.match(css,/\.tpv-status \{[^}]*word-break: normal/);
+    const colors = {user:'#496baa',info:'#8054aa',invoice:'#087c72',flag:'#b65b25'};
+    for (const [action,color] of Object.entries(colors)) {
+        assert.ok(css.includes('.tpv-row-actions .tpv-icon-action[data-icon="'+action+'"] { color: '+color+'; }'), 'distinct color for '+action);
+    }
+    assert.ok(css.includes('.tpv-row-actions .tpv-icon-action:disabled { color: #a9afb8; background: transparent; cursor: not-allowed; }'));
+    assert.equal(new Set(Object.values(colors)).size,4);
     assert.match(php,/id="tpv-table-wrap" class="ps tpv-table-wrap"/);
     assert.equal((php.match(/<col class="tpv-col-/g)||[]).length,7);
     assert.doesNotMatch(php,/Mode de treball/);

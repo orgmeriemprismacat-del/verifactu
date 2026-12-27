@@ -34,17 +34,45 @@ final class ManualWorkspaceUc023Command
         return true;
     }
 
+    private const ROLE_SETTINGS=['SIF_INVOICE_ISSUE_WRITE_ROLES','SIF_INSTALLMENT_PAYMENT_WRITE_ROLES',
+        'SIF_UC023_FISCAL_APPROVAL_ROLES','SIF_UC023_HUMAN_BANK_REVIEW_WRITE_ROLES'];
+
+    /** Canonical consumers keep their original role lists outside the
+     * authenticated DEV workspace. A preview-only config never grants a write. */
+    public static function roles(array $actor,array $settings,?array $previewConfig=null):array
+    {
+        $roles=$actor['roles']??null;
+        if(!is_array($roles)||!array_is_list($roles))return [];
+        $verified=ManualLinkedRuntime::uc023DevRoles($actor);
+        if($verified!==null)return $verified;
+        if($previewConfig!==null&&getenv('SIF_ENV')==='development'
+            &&($previewConfig['env']??null)==='development'
+            &&isset($previewConfig['manual_workspace_acl_roles']))
+            return array_values(array_intersect($roles,$previewConfig['manual_workspace_acl_roles']));
+        foreach($settings as $setting){
+            $allowed=array_filter(array_map(static fn($v)=>strtoupper(trim($v)),explode(',',(string)getenv($setting))),
+                static fn($v)=>$v!=='');
+            $roles=array_values(array_intersect($roles,$allowed));
+        }
+        return $roles;
+    }
+
     public static function authorize(PDO $db,array $config,array $actor,bool $write):void
     {
         ManualLinkedCollectionCommand::authorize($db,$config,$actor,false);
-        $roles=$actor['roles'];
-        foreach(['SIF_INVOICE_ISSUE_WRITE_ROLES','SIF_INSTALLMENT_PAYMENT_WRITE_ROLES',
-            'SIF_UC023_FISCAL_APPROVAL_ROLES','SIF_UC023_HUMAN_BANK_REVIEW_WRITE_ROLES'] as $setting){
-            $roles=array_intersect($roles,array_filter(array_map(static fn($v)=>strtoupper(trim($v)),
-                explode(',',(string)getenv($setting)))));
-        }
-        if(!$roles)throw SifException::forbidden('UC023 requires fiscal and bank review permissions');
-        if($write&&!ManualLinkedRuntime::active('RECOVERY',true)&&((!self::TERMINAL_RELEASED&&!ManualLinkedRuntime::active(null,true))||!self::enabled($config)))throw SifException::unavailable('UC023 workspace execution disabled');
+        $recovery=$write&&ManualLinkedRuntime::active('RECOVERY',true);
+        if(!self::roles($actor,self::ROLE_SETTINGS,(!$write||$recovery)?$config:null))
+            throw SifException::forbidden('UC023 requires fiscal and bank review permissions');
+        if($write&&!$recovery&&((!self::TERMINAL_RELEASED&&!ManualLinkedRuntime::active('UC023',true)
+            &&!ManualLinkedRuntime::active('LATER',true))||!self::enabled($config)))
+            throw SifException::unavailable('UC023 workspace execution disabled');
+    }
+
+    public static function executionRole(array $actor):string
+    {
+        $role=self::roles($actor,self::ROLE_SETTINGS)[0]??null;
+        if(!is_string($role)||$role==='')throw SifException::forbidden('UC023 fiscal/bank operator role unavailable');
+        return $role;
     }
 
     /** Normalize only a typed billing choice; never accept fiscal amount,
@@ -110,7 +138,7 @@ final class ManualWorkspaceUc023Command
         $scope=self::firstScope((new ManualLinkedSettlementReader())->read($web,$sif,$anchor,$collection),$collection);
         $request=self::fiscalRequest($scope,$collection,$billing);
         $producer=Uc023ManualCommercialSnapshotProducer::observe($sif,$web,$scope,$collection,$proposedUuid);
-        $proposal=Uc023FiscalApprovalProposal::fromServerSources($sif,$web,$intra,$request,$actor,$producer);
+        $proposal=Uc023FiscalApprovalProposal::fromServerSources($sif,$web,$intra,$request,$actor,$producer,$config);
         $snapshot=$proposal->snapshot();
         $op=$producer?->operation()??(new CommercialOperationRepository())->findByUuid($sif,$snapshot['uuid_operation']);
         if(!is_array($op)||!in_array($op['UUID_INTENT']??null,[null,''],true)
@@ -132,6 +160,7 @@ final class ManualWorkspaceUc023Command
         $command=(new UuidGenerator())->generate();
         return [['ok'=>true,'status'=>'UC023_FISCAL_PREVIEW','simulation'=>true,'creates_invoice'=>false,
             'creates_payment'=>false,'execution_available'=>(self::TERMINAL_RELEASED||ManualLinkedRuntime::writeEnabled('UC023',$config))&&self::enabled($config)
+                &&ManualBankHumanReviewActionGateway::accountReady($collection['bank'])
                 &&($producer===null||getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_WRITE_ENABLED')==='1'),'scope'=>$scope,'billing'=>$snapshot['billing'],
             'product'=>$snapshot['product'],'lines'=>ManualWorkspaceInvoiceMail::previewLines($draft['lines'],$snapshot['product']),'total'=>$draft['totals']['total'],'totals'=>ManualWorkspaceDraftPdf::courseTotals($draft,$snapshot['tax']??[]),
             'command_id'=>$command,'fingerprint'=>$fingerprint,
@@ -182,6 +211,7 @@ final class ManualWorkspaceUc023Command
         $scope=$fresh['scope'];$collection=$fresh['candidate']['collection'];
         $request=self::fiscalRequest($scope,$collection,$command['billing']);
         $guard=new ManualWorkspaceUc023Guard($web,$scope,$collection,$command['uuid_operation'],$producer);
+        ManualBankHumanReviewActionGateway::accountCode($collection['bank']);
         $guard->assertWeb();
         // Record the one-shot dispatch durably BEFORE any preparatory write.
         // A crash before fiscal approval must remain discoverable across
@@ -232,10 +262,7 @@ final class ManualWorkspaceUc023Command
                 [$id,$command['uuid_operation'],(string)$scope['member_ids'][0]]);
             if($prior!==[])throw SifException::conflict('UC023 original dispatch already exists; reconcile instead');
             // SIF audit actor role must be selected from a signed allowed role.
-            $roles=array_values(array_intersect($actor['roles'],array_map(static fn($v)=>strtoupper(trim($v)),
-                explode(',',(string)getenv('SIF_INVOICE_ISSUE_WRITE_ROLES')))));
-            $role=$roles[0]??null;
-            if(!is_string($role))throw SifException::forbidden('UC023 original operator role unavailable');
+            $role=self::executionRole($actor);
             if($producer?->needsInsert()===true){
                 $staged=(new CoursePaymentCommercialStager(new UuidGenerator()))->stageManualFirst($db,$producer,$actor['actor_id']);
                 if(($staged['uuid_operation']??null)!==$command['uuid_operation']||($staged['operation_created']??null)!==true)

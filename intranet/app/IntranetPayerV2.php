@@ -5,6 +5,7 @@ require_once __DIR__.'/PayerV2Template.php';
 require_once __DIR__.'/IntranetPayerDirectory.php';
 require_once __DIR__.'/IntranetPaymentLinkAuthorization.php';
 require_once __DIR__.'/IntranetEnrollmentPaymentReader.php';
+require_once __DIR__.'/IntranetPayerFiscalContext.php';
 require_once __DIR__.'/ConnexioWeb.php';
 require_once __DIR__.'/SifInternalApiClient.php';
 
@@ -43,6 +44,42 @@ final class IntranetPayerV2
         return $rows;
     }
 
+    /** Reuse the canonical entity/detail reader for persisted province,
+     * country and additional contacts; retain the payer writer's own revision.
+     * An unavailable optional extension never fabricates fiscal attributes. */
+    private static function directoryDetail(int $id):array
+    {
+        $rows=self::rows(new ConnexioIntranet(),IntranetPayerDirectory::SQL.' AND e.ID=? LIMIT 2','i',[$id]);
+        if (count($rows)!==1) throw new RuntimeException('Entitat o responsable ambigu o no disponible.',409);
+        $row=$rows[0];
+        $row['revision']=IntranetPayerDirectory::revision($row);
+        unset($row['valid_from'],$row['valid_until']);
+        $out=['profile'=>$row,'contacts'=>[],'fiscal_fields_available'=>false,'additional_contacts_available'=>false];
+        $db=new ConnexioIntranet();
+        try {
+            require_once __DIR__.'/ManualInvoiceEntityReadModel.php';
+            $db->connectarBD();
+            $detail=(new ManualInvoiceEntityReadModel())->detail($db,$id);
+            $billing=$detail['billing'];
+            $primary=$detail['contact'];
+            if ((int)$detail['entity_id']!==$id||!is_array($primary)
+                ||[$row['name'],$row['surname'],strtolower($row['email'])]!==[$primary['name'],$primary['surname'],$primary['email']]
+                ||[$row['company'],$row['nif'],$row['address'],$row['zip'],$row['city']]!==[$billing['name'],$billing['nif'],$billing['address'],$billing['cp'],$billing['city']])
+                throw new RuntimeException('La fitxa ha canviat.',409);
+            $out['profile']['province']=$billing['province'];
+            $out['profile']['country']=$billing['country'];
+            $out['fiscal_fields_available']=true;
+            $out['contacts']=$detail['contacts'];
+            $out['additional_contacts_available']=$detail['additional_contacts_available'];
+        } catch (Throwable $e) {
+            if ($e->getCode()===409) throw $e;
+            error_log('INTRA_PAYER_ENTITY_DETAIL_UNAVAILABLE '.get_class($e));
+        } finally {
+            if (isset($db->connexio)&&$db->connexio instanceof mysqli) $db->desconectarBD();
+        }
+        return $out;
+    }
+
     private static function bindDirectory(array $data,mixed $revision): array
     {
         if ($data['entity']==='') {
@@ -60,6 +97,16 @@ final class IntranetPayerV2
             'i',[(int)$data['entity']]);
         if (IntranetPayerDirectory::fiscalEditBlocked($rows[0],$data,$fiscal!==[])) {
             throw new RuntimeException(IntranetPayerDirectory::FISCAL_EDIT_MESSAGE,422);
+        }
+        // The payer directory writer owns legacy entity/primary contact only.
+        // Province/country remain a per-enrollment proposal; editing an existing
+        // persisted fiscal extension belongs to Generar i editar entitats.
+        if ($fiscal!==[]) {
+            $fields=self::rows(new ConnexioIntranet(),
+                'SELECT PROVINCIA AS province,PAIS AS country FROM intra_manual_invoice_entity_fiscal WHERE ID_ENTITAT=? LIMIT 2',
+                'i',[(int)$data['entity']]);
+            if (count($fields)!==1||$data['province']!==$fields[0]['province']||$data['country']!==$fields[0]['country'])
+                throw new RuntimeException(IntranetPayerDirectory::FISCAL_EDIT_MESSAGE,422);
         }
         $data['revision']=$revision;
         return $data;
@@ -162,18 +209,25 @@ final class IntranetPayerV2
             if (($result['found']??null)===true) return self::confirmedResult($saved,$result);
             if (($result['found']??null)!==false) throw new RuntimeException('Falta el resguard.',503);
         }
-        $rows=self::rows(new ConnexioWeb(),"SELECT i.IDPAG,i.A_PAGAR,i.PAGAMENT,i.FACTURA_RELACIONADA,c.NOM_CURS
+        $rows=self::rows(new ConnexioWeb(),"SELECT i.IDPAG,i.A_PAGAR,i.PAGAMENT,i.FACTURA_RELACIONADA,i.ANY,i.MES,i.CURS,c.NOM_CURS
             FROM inscripcions i JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
             WHERE i.ID=? AND BINARY i.DNI=BINARY ? AND i.TIPUS_INSC='I' AND i.`INSC CURS`='1'
             AND NOT EXISTS(SELECT 1 FROM inscripcions x WHERE x.IDPAG=i.IDPAG AND x.ID<>i.ID) LIMIT 2",'is',[$id,$dni]);
         if (count($rows)!==1 || (int)$rows[0]['IDPAG']<=0) throw new RuntimeException('Matrícula no disponible.',409);
         $row=$rows[0];
         $paid=self::cents($row['PAGAMENT']);
-        $pending=max(0,self::cents($row['A_PAGAR'])-$paid);
+        $price=self::cents($row['A_PAGAR']);
+        $pending=max(0,$price-$paid);
         if ($op==='search' && is_string($in['query']??null)) {
             IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
             if ($pending===0) throw new RuntimeException('No hi ha cap import pendent.',409);
             return ['entities'=>self::directory(trim($in['query']))];
+        }
+        if ($op==='entity_detail') {
+            IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+            if ($pending===0||!is_string($in['entity']??null)||!preg_match('/^[1-9][0-9]{0,9}$/D',$in['entity']))
+                throw new RuntimeException('Selecció d’entitat invàlida.',422);
+            return self::directoryDetail((int)$in['entity']);
         }
         $scope=hash('sha256',json_encode([$actor,$id,$dni,$row],JSON_THROW_ON_ERROR));
         if ($op==='confirm') {
@@ -200,7 +254,10 @@ final class IntranetPayerV2
         // A stored revision never authorizes a new directory edit. Require a fresh search.
         unset($current['payer_profile']['revision']);
         $qa=($current['capabilities']['qa']??false)===true;
-        $previewVersion=hash('sha256',json_encode([$scope,$version,$qa],JSON_THROW_ON_ERROR));
+        $coverage=$current['fiscal_coverage']??'UNKNOWN';
+        if (!in_array($coverage,['PRIOR','NO_LINK_FOUND','UNKNOWN'],true)) $coverage='UNKNOWN';
+        if ((int)$row['FACTURA_RELACIONADA']>0) $coverage='PRIOR';
+        $previewVersion=hash('sha256',json_encode([$scope,$version,$qa,$coverage],JSON_THROW_ON_ERROR));
         $delivery=$current['delivery']??[];
         // A hint for the button, not an authorization. The signed SIF read
         // rechecks the exact contact, native version and checkout under locks.
@@ -218,14 +275,15 @@ final class IntranetPayerV2
             && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$version)===1;
         $events=$current['events']??[];
         $debtStatus=self::debtStatus($events,$pending);
-        $summary=['events'=>$events,'debt_status'=>$debtStatus,'qa'=>$qa,'course'=>$row['NOM_CURS'],'paid'=>$paid,'pending'=>$pending,
+        $summary=['events'=>$events,'debt_status'=>$debtStatus,'qa'=>$qa,'course'=>$row['NOM_CURS'],'paid'=>$paid,'pending'=>$pending,'price'=>$price,
+            'course_code'=>$row['CURS'],'course_month'=>$row['MES'],'course_year'=>$row['ANY'],'fiscal_coverage'=>$coverage,
             'contact_history'=>$current['history']??[],'receipts'=>$current['receipts']??[],
             'withdrawals'=>$current['withdrawals']??[],'withdrawal_available'=>$version!==''
                 && ($current['withdrawal_ready']??false)===true && getenv('INTRA_PAYER_V2_WRITE_DEV')==='1',
-            'idpag'=>(int)$row['IDPAG'],'link_available'=>$linkAvailable,'link_current'=>$linkCurrent,
+            'enrollment_id'=>$id,'idpag'=>(int)$row['IDPAG'],'link_available'=>$linkAvailable,'link_current'=>$linkCurrent,
             'contact_active'=>$version!=='','payer'=>$active[0]['PAYER_NAME']??'Alumne/a','email'=>$active[0]['PAYER_EMAIL']??'',
             'delivery'=>$current['delivery']??[],'profile'=>$current['payer_profile']??null,'version'=>$previewVersion];
-        if ($op==='open') return $summary;
+        if ($op==='open') return $summary+['fiscal_documents'=>IntranetPayerFiscalContext::read($user,$id,$dni)];
         if ($op==='withdraw_preview') {
             if (($in['version']??null)!==$previewVersion || !$summary['withdrawal_available']
                 || !is_string($in['reason']??null)) throw new RuntimeException('Torna a consultar el pagador.',409);
@@ -267,14 +325,17 @@ final class IntranetPayerV2
         if ($data['debt'] && ($current['capabilities']['debt_requires_nif']??false)===true && $data['nif']==='') {
             throw new RuntimeException('Indica el NIF de l’entitat que assumeix el pendent.',422);
         }
-        $mail=(new PayerV2Template())->message($data['name'],$row['NOM_CURS'],$pending,'[ENLLAC_PAY]');
+        $mode=$in['preview_mode']??'CONFIRM';
+        if (!in_array($mode,['CONFIRM','MAIL','PAY'],true)||($mode!=='CONFIRM'&&$data['send']))
+            throw new RuntimeException('Previsualització invàlida.',422);
+        $mail=($data['send']||$mode==='MAIL')?(new PayerV2Template())->message($data['name'],$row['NOM_CURS'],$pending,'[ENLLAC_PAY]'):null;
         $ticket=bin2hex(random_bytes(16));
         $reason=$data['reason'];
         unset($data['reason']);
         $command=['action'=>'SET','qa'=>$qa,'payer_name'=>$data['name'].' '.$data['surname'],'payer_email'=>$data['email'],
             'reason'=>$reason,'profile'=>$data,'expected'=>$version,'order'=>(int)$row['IDPAG'],'paid'=>$paid,
             'pending'=>$pending,'request'=>$ticket,'mail'=>$data['send']?$mail:null,'scope_dni'=>hash('sha256',$dni)];
-        $blocked=$data['invoice'] && (int)$row['FACTURA_RELACIONADA']>0;
+        $blocked=$data['invoice'] && $coverage!=='NO_LINK_FOUND';
         unset($_SESSION['payer_v2'][$id]);
         $missing=[];
         foreach (['sync','send','debt','rotate'] as $flag) {
@@ -286,7 +347,7 @@ final class IntranetPayerV2
         if ($data['rotate'] && $data['send'] && ($current['capabilities']['send_rotated']??false)!==true
             && !in_array('rotate',$missing,true)) $missing[]='send_rotated';
         if ($data['sync'] && $data['entity']==='' && ($current['capabilities']['create']??null)!==true) $missing[]='create';
-        if ($missing===[] && !$blocked && $reason!=='' && getenv('INTRA_PAYER_V2_WRITE_DEV')==='1'
+        if ($mode==='CONFIRM' && $missing===[] && !$blocked && $reason!=='' && getenv('INTRA_PAYER_V2_WRITE_DEV')==='1'
             && ($current['payer_v2_ready']??false)===true) {
             $_SESSION['payer_v2'][$id]=['ticket'=>$ticket,'actor'=>$actor,'scope'=>$scope,'expires'=>time()+300,'command'=>$command];
         }

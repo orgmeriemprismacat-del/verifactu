@@ -147,7 +147,7 @@ final class IntranetEnrollmentAcademicReader
     private static function campusFingerprint(array $e): string
     {
         return hash('sha256',json_encode(array_map(static fn(string $key): string =>
-            (string)($e[$key]??''),['DNI','ANY','CURS','MES','Grup','MOODLE_USERNAME']),JSON_THROW_ON_ERROR));
+            (string)($e[$key]??''),['DNI','ANY','CURS','MES','Grup','MOODLE_USERNAME','INSCRIT','DATA_BAIXA']),JSON_THROW_ON_ERROR));
     }
 
     public static function readCampusLinks(int $id,string $dni,string $fingerprint): string
@@ -155,7 +155,7 @@ final class IntranetEnrollmentAcademicReader
         $web=new ConnexioWeb();
         $web->connectarBD();
         try {
-            $sql='SELECT DNI,`ANY`,MES,CURS,Grup,USUARI AS MOODLE_USERNAME FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2';
+            $sql='SELECT DNI,`ANY`,MES,CURS,Grup,USUARI AS MOODLE_USERNAME,`INSC CURS` AS INSCRIT,DATA_BAIXA FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2';
             $rows=self::rows($web,$sql,'is',[$id,$dni]);
             if (count($rows)!==1 || (string)$rows[0]['DNI']!==$dni
                 || !hash_equals(self::campusFingerprint($rows[0]),$fingerprint))
@@ -213,6 +213,10 @@ final class IntranetEnrollmentAcademicReader
                     FROM inscripcions i WHERE i.ID = ? AND BINARY i.DNI = BINARY ? LIMIT 2', 'is', [$id, $dni]);
                 if (count($sources) === 1) {
                     $s = $sources[0];
+                    // Presentation only. The private owner rechecks the entire family under lock.
+                    $e['specialistWithdrawal'] = in_array($s['TIPUS_INSC'] ?? null, ['P','G'], true)
+                        || (int)($s['TIPUS_DESC'] ?? 0) === 4
+                        || trim((string)($s['USOC_PAYMENT_MODEL'] ?? '')) !== '';
                     $idpagText = IntranetEnrollmentCourseNavigation::positiveId($s['IDPAG'] ?? null);
                     $idpag = $idpagText === null ? 0 : (int) $idpagText;
                     if ($idpag > 0 && (string) $idpag === $idpagText && ($s['TIPUS_INSC'] ?? null) === 'I'
@@ -386,6 +390,11 @@ final class IntranetEnrollmentAcademicReader
         ], self::renderCampus($campus, IntranetConsultaInformacioFields::editionUrl($e,$course))
             . (($course['SOURCE']??null)==='curs' && ($course['ROOM']??null)===null
                 ? '<p role="status">Aula de la matrícula no localitzada en aquesta edició. Tutor i GTAF de l’aula no acreditats.</p>' : ''));
+        // Candidate only; SIF separately verifies the consumed right, its
+        // recipient, exact course change, signed approval and current link.
+        if(($e['TIPUS_INSC']??null)==='R'||($e['INSCRIT']??null)==='R'
+            ||stripos((string)($e['OBSERVACIONS']??''),'CURS REGAL')!==false)
+            $html=str_replace('<section id="prisma-academic-course"','<section data-gift-right-candidate="1" id="prisma-academic-course"',$html);
         $fields = [
             'NOM' => 'NOM', 'COGNOMS' => 'COGNOMS', 'TIPUS DE DOCUMENT' => 'TIPUS_DOCUMENT', 'DNI' => 'DNI',
             'PAÍS EMISSOR DEL DOCUMENT' => 'PAIS_EMISSOR_DOCUMENT', 'E-MAIL' => 'CORREU',

@@ -12,8 +12,9 @@ const item={revision:'version-A',company:'Escola',entity:'3',responsible:'7',nam
 PrismaPayerV2.mount($,$('main'),$('article'),{
  current:()=>true,canOpen:()=>true,refresh:()=>confirmed++,
  post:x=>{
- const r={ok:true,qa:true,events:{debt:{company:'Centre inicial'},debt_pending_cents:900,link:'ROTATE',history:[{operation:'ASSIGN',actor:'Secretaria',created_at:'AVUI',reason:'<img src=x>',pending_cents:900,entity:{company:'Centre inicial'},request_key:ticket}]},delivery:{qa:1,directory_state:'DONE',mail_state:'REVIEW'},course:'Curs',payer:'Alumne',email:'',version,paid:100,pending:900,debt_status:'ASSIGNED'};
+ const r={ok:true,qa:true,events:{debt:{company:'Centre inicial'},debt_pending_cents:900,link:'ROTATE',history:[{operation:'ASSIGN',actor:'Secretaria',created_at:'AVUI',reason:'<img src=x>',pending_cents:900,entity:{company:'Centre inicial'},request_key:ticket}]},delivery:{qa:1,directory_state:'DONE',mail_state:'REVIEW'},course:'Curs',payer:'Alumne',email:'',version,paid:100,pending:900,price:1000,fiscal_coverage:'NO_LINK_FOUND',enrollment_id:8,fiscal_documents:{state:'VISIBLE_RELATIONS',invoice_entry:true,items:[{reference:'R-TEST',rectificative:true,rectified_original:false,state:'ISSUED'}]},debt_status:'ASSIGNED'};
  if(x.op==='search') r.entities=[item];
+ if(x.op==='entity_detail') Object.assign(r,{profile:item,contacts:[],fiscal_fields_available:true,additional_contacts_available:true});
  if(x.op==='preview'){
  check(x.revision==='version-A','directory revision');
  check(x.data.entity==='3'&&!x.data.sync&&x.data.email==='j@example.org','directory');
@@ -23,6 +24,7 @@ PrismaPayerV2.mount($,$('main'),$('article'),{
  if(x.op==='confirm'){check(x.ticket===ticket,'ticket'); Object.assign(r,{saved:true,queued:true,receipt:ticket});}
  return $.Deferred().resolve(r).promise();
  }});
+check($('.payer-v2-summary').text().includes('Rectificativa')&&$('.payer-v2-summary').text().includes('R-TEST'),'canonical linked document visible');
 check($('.payer-v2-summary').text().includes('Directori · actualitzat')&&$('.payer-v2-summary').text().includes('Correu de prova · cal revisar'),'delivery');
 press('Open');
 check($('details').text().includes('Assumpció')&&!$('img').length,'history');

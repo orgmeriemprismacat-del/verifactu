@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { create } = require('../js/uc012-claim-batch-result.js');
+const { create } = require('../public/js/uc012-claim-batch-result.js');
 
 const good = ids => create(ids);
 

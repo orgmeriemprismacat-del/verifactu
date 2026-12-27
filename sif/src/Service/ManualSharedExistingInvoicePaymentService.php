@@ -420,8 +420,8 @@ final class ManualSharedExistingInvoicePaymentService
             if($bank!==null){$payload['bank']=$bank;$payload['created_by']=$createdBy;}
 
             $fundResult = null;
-            $payment = $this->payments->registerPaymentInTransaction(
-                $db, $payload,
+            $payment = Uc004MultilinePaymentOwner::registerSharedCharge(
+                $db,$this->payments,$payload,$plan['attributions'],$source,$operation,
                 function (\PDO $tx, array $_payload, array $registered) use (
                     $plan, $source, $operation, $externalId, &$fundResult
                 ): void {
@@ -546,6 +546,7 @@ final class ManualSharedExistingInvoicePaymentService
             }
             $results[] = $lot;
         }
+        Uc004MultilinePaymentOwner::appendSharedCharge($db,$paymentUuid);
         (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db, $paymentUuid);
         return $results;
     }

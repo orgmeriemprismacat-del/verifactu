@@ -129,6 +129,68 @@ final class CourseDestinationConsent
         return $this->capture($sif,$web,$request,$lot,$selected['root'],$source,$target,$owner,$receipt,$anchors);
     }
 
+    /** Trusted FAC044 producer entry for direct receipts of a selected
+     * commercial member. Discovery is made before either transaction; the
+     * caller already owns the existing advisory fence for every member.
+     * Reuse the same consent journal and authenticated authority as CURS.
+     * No additional consent purpose, assertion or flag is introduced. */
+    public function captureWalletFromSnapshot(PDO $sif,PDO $web,string $request,int $sourceId,int $targetId,
+        string $dni,string $lot,array $discovered,array $providers):array
+    {
+        self::locked($sif,$web);
+        if (getenv('SIF_COURSE_TRANSFER_CONSENT_DEV')!=='1'
+            ||!CourseReceiptOwnershipJournal::uuid($request)||!CourseReceiptOwnershipJournal::uuid($lot)
+            ||$sourceId===$targetId||min($sourceId,$targetId)<=0||max($sourceId,$targetId)>2147483647
+            ||count($discovered)!==2||!array_key_exists($sourceId,$discovered)||!array_key_exists($targetId,$discovered)
+            ||!($providers['protection']??null) instanceof \Closure
+            ||!($providers['ownership_receipt_approval']??null) instanceof \Closure)
+            throw new \LogicException('Wallet consent capture scope unavailable');
+        $ids=[$sourceId,$targetId];sort($ids,SORT_NUMERIC);ksort($discovered,SORT_NUMERIC);
+        $families=StudentWalletFamilyEvidence::transferFamilies($discovered);
+        $lockIds=StudentWalletFamilyEvidence::transferLockIds($discovered);
+        $history=StudentWalletFamilyEvidence::historyIds($sif,$lockIds);
+        StudentWalletFamilyEvidence::lockHistory($sif,$web,$lockIds,$history);
+        foreach ($ids as $id)
+            if (StudentWalletFamilyEvidence::discover($web,$id,$dni)!==$discovered[$id])
+                throw new \DomainException('REVIEW: consent family changed');
+        $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families);
+        RefundRegistrationSharedFamily::assertLocks($sif,$web,$baseline);
+        $source=StudentWalletFamilyEvidence::lockedMember($web,$sourceId,$baseline[$sourceId]);
+        $target=StudentWalletFamilyEvidence::lockedMember($web,$targetId,$baseline[$targetId]);
+        if (($families[$sourceId]['owner']??null)==='USOC') StudentWalletFamilyEvidence::assertUsocObligation($sif,$source);
+        if (($families[$targetId]['owner']??null)==='USOC') StudentWalletFamilyEvidence::assertUsocObligation($sif,$target);
+        $sessions=PendingRefundRegistration::devSessionIdentity($sif,$web);$selected=null;
+        $view=(new TransitionalEnrollmentFundSnapshot())->read($sif,$sourceId,
+            static function(PDO $db,int $id,array $roots,?int $destination)use($web,$source,$baseline,$lot,$providers,&$selected):array {
+                if ($id!==$source['enrollment_id']||$destination!==null)
+                    throw new \DomainException('REVIEW: consent scope differs');
+                $protection=($providers['protection'])($db,$web,$source);
+                $protected=TransitionalEnrollmentCommercialEvidence::protectedAmount($source,is_array($protection)?$protection:[]);
+                $verified=[];
+                foreach ($roots as $key=>$root) {
+                    if ($key!==$lot) {$verified[$key]=false;continue;}
+                    $receipt=StudentWalletFamilyEvidence::transferReceipt($db,$web,$baseline[$id],$key,$root,$source,$providers);
+                    $owner=TransitionalEnrollmentCommercialEvidence::verifiedOwner($key,$root,$source,null,$receipt);
+                    if ($owner!==null) $selected=['root'=>$root,'receipt'=>$receipt,'owner'=>$owner];
+                    $verified[$key]=$owner!==null;
+                }
+                return ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,'verified_lots'=>$verified];
+            });
+        if ($selected===null||$view['receipts_verified']!==true||$view['ledger_cents']!==$source['payment_cents']
+            ||$view['web_cents']!==$source['payment_cents']||$view['protected_cents']===null
+            ||($view['receipt_attributions_by_lot'][$lot]??null)!==$selected['root']
+            ||($view['eligible_lots'][$lot]??null)!==$selected['root']['remaining_cents'])
+            throw new \DomainException('REVIEW: family consent lot not reconciled');
+        $proof=$selected['receipt'];$anchors=$proof['_private_receipt']??null;unset($proof['_private_receipt']);
+        $result=$this->capture($sif,$web,$request,$lot,$selected['root'],$source,$target,$selected['owner'],$proof,$anchors);
+        PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$sessions);
+        RefundRegistrationSharedFamily::assertLocks($sif,$web,$baseline);
+        foreach ($ids as $id)
+            if (StudentWalletFamilyEvidence::discover($web,$id,$dni)!==$discovered[$id])
+                throw new \DomainException('REVIEW: consent family changed during capture');
+        return $result;
+    }
+
     /** Capture only from a locked, server-derived snapshot and a live, explicit
      * authenticated owner response. The endpoint/application is not enabled.
      * The owner identity object must have been resolved before the transactions

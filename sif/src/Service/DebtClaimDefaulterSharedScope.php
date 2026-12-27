@@ -73,9 +73,33 @@ final class DebtClaimDefaulterSharedScope
             || !hash_equals($contact['email_hash'],hash('sha256',$mail)))
             throw new \DomainException('Shared entity recipient differs from authorized invitation');
         $contact['name']=$name;
+        $contact['greeting']=trim((string)($mandate['NOM']??''));
         $scopeHash=hash('sha256',json_encode([$contact['scope_hash'],$entity,(string)$mandate['ID_RESP'],
             $mandate['DATAI'],$mandate['DATAF']??null,hash('sha256',$name)],JSON_THROW_ON_ERROR));
-        return [$contact,$scopeHash];
+        // Scope hash is intentionally state-sensitive for reminders/OTP.
+        // FINAL suspends 1 -> M without changing the commercial authority.
+        // Freeze the same mandate and generation separately from that state.
+        $authorityHash=hash('sha256',json_encode([$entity,$source,$contact['id_insc']??null,
+            $contact['uuid']??null,$contact['version']??null,hash('sha256',(string)($contact['document']??'')),
+            $contact['email_hash'],(string)$mandate['ID_RESP'],$mandate['DATAI'],$mandate['DATAF']??null,
+            hash('sha256',$name),hash('sha256',$contact['greeting'])],JSON_THROW_ON_ERROR));
+        return [$contact,$scopeHash,$authorityHash];
+    }
+
+    /** Shared original entity mandate reader used under the caller's INTRA
+     * transaction and grouped checkout locks. No payer or invitation writes. */
+    public static function readEntityMandate(PDO $db,PDO $web,?PDO $intra,string $entity,string $source,array $contact): array
+    {
+        if ($intra===null || $intra===$db || $intra===$web || !$intra->inTransaction()
+            || self::query($intra,'SELECT DATABASE()',[])->fetchColumn()!=='intra_dev'
+            || ($source==='PACK' && $contact['uuid']===''))
+            throw new \DomainException('Shared entity mandate unavailable');
+        $mandates=self::query($intra,'SELECT e.CIF,e.ID_RESP,r.NOM,r.COGNOMS,r.CORREU,r.DATAI,r.DATAF
+            FROM entitats AS e INNER JOIN entitats_resp AS r ON r.ID_RESP=e.ID_RESP
+            WHERE e.CIF=? AND r.DATAI<=CURRENT_TIMESTAMP AND (r.DATAF>=CURRENT_TIMESTAMP OR r.DATAF IS NULL)
+            LIMIT 2 FOR SHARE',[$entity])->fetchAll(PDO::FETCH_ASSOC);
+        if (count($mandates)!==1) throw new \DomainException('Shared entity mandate ambiguous');
+        return self::validateEntityMandate($entity,$source,$contact,$mandates[0]);
     }
 
     /** The caller owns the group invitation lock and WEB transaction.
@@ -117,16 +141,7 @@ final class DebtClaimDefaulterSharedScope
             // responsibility interval, not from any student in the family.
             // Retain the canonical invitation and require the SAME contact.
             // An entity PACK must have an explicit Secretary authorization.
-            if ($intra===null || $intra===$db || $intra===$web || !$intra->inTransaction()
-                || self::query($intra,'SELECT DATABASE()',[])->fetchColumn()!=='intra_dev'
-                || ($source==='PACK' && $contact['uuid']===''))
-                throw new \DomainException('Shared entity mandate unavailable');
-            $mandates=self::query($intra,'SELECT e.CIF,e.ID_RESP,r.NOM,r.COGNOMS,r.CORREU,r.DATAI,r.DATAF
-                FROM entitats AS e INNER JOIN entitats_resp AS r ON r.ID_RESP=e.ID_RESP
-                WHERE e.CIF=? AND r.DATAI<=CURRENT_TIMESTAMP AND (r.DATAF>=CURRENT_TIMESTAMP OR r.DATAF IS NULL)
-                LIMIT 2 FOR SHARE',[$entity])->fetchAll(PDO::FETCH_ASSOC);
-            if (count($mandates)!==1) throw new \DomainException('Shared entity mandate ambiguous');
-            [$contact,$scopeHash]=self::validateEntityMandate($entity,$source,$contact,$mandates[0]);
+            [$contact,$scopeHash]=self::readEntityMandate($db,$web,$intra,$entity,$source,$contact);
         }
         if (!$db->beginTransaction()) throw new \DomainException('Shared ledger review unavailable');
         try {

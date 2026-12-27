@@ -31,6 +31,24 @@ final class Uc007InvoiceEntryPageTag
         }
     }
 
+    /** The authorized contextual UC007 query is independent of the full
+     * invoice page cutover and of the optional write capabilities. */
+    public static function queryReady(): bool
+    {
+        if (getenv('SIF_UC007_QUERY_ENABLED') !== '1') return false;
+        if (!is_file(__DIR__.'/ajax/alumnes/sifFactures.php')
+            || !is_file(dirname(__DIR__).'/public/ajax/alumnes/sifFactures.php')) return false;
+        try {
+            require_once __DIR__ . '/Uc001ReadChannelGate.php';
+            Uc001ReadChannelGate::assertReady('SIF_UC007_QUERY_ENABLED');
+            Uc001ReadChannelGate::assertSifTarget((string) getenv('SIF_INTERNAL_API_URL'),
+                (string) (getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
+            return true;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
     /** Independent PDF capability (does not authorize the invoice page). */
     public static function documentReady(): bool
     {

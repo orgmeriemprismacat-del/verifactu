@@ -249,6 +249,8 @@ final class PackPaymentCommercialStager
             );
         }
 
+        Uc004MultilineCommercialBinding::bindStaged($db,$uuidOperation,'PACK',$idpag);
+
         return [
             'uuid_operation' => $uuidOperation,
             'operation_created' => $created,

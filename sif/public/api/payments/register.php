@@ -265,7 +265,19 @@ try {
                 (new Uc023GenericInstallmentReplayGate())->assertReplayOnly($txDb, $payload);
             }
             $verifyCoverage($txDb);
-            $paymentResult = $service->registerPaymentInTransaction($txDb, $payload);
+            $multiline=$linkedCommand&&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($txDb,$payload['allocations'][0]['uuid_factura'])!==null;
+            if($multiline){
+                $scope=$payload['manual_linked_scope'];
+                $paymentResult=\Prisma\Sif\Service\Uc004MultilinePaymentOwner::charge($txDb,$service,$payload,null,$linkedWeb,[
+                    'id_insc'=>$scope['id_insc'],'idpag'=>$payload['idpag'],
+                    'net'=>\Prisma\Sif\Service\Uc004MultilineEconomicPlan::cents($scope['net']),
+                    'paid'=>\Prisma\Sif\Service\Uc004MultilineEconomicPlan::cents($scope['paid']),
+                ]);
+                $a=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($txDb,$payload['allocations'][0]['uuid_factura']);
+                $lot=\Prisma\Sif\Service\Uc004MultilineMemberAccount::receiptLot($txDb,$a,$paymentResult['uuid_payment'],$scope['id_insc'],
+                    \Prisma\Sif\Service\Uc004MultilineEconomicPlan::cents($payload['amount']));
+                $paymentResult['enrollment_fund_allocation']=['count'=>1,'amount'=>$lot['amount'],'movements'=>[$lot]];
+            }else $paymentResult = $service->registerPaymentInTransaction($txDb, $payload);
             if ($manualIndependentSettlement) {
                 // UC086 terminal event in the SAME payment transaction records
                 // the authenticated operator's HUMAN bank review. Never claim
@@ -285,7 +297,7 @@ try {
                     ]]
                 );
             }
-            if ($hasExplicitPlan) {
+            if ($hasExplicitPlan&&!$multiline) {
                 $paymentResult['enrollment_fund_allocation'] = $funds->allocate($txDb, $payload, $paymentResult, $uc002Pilot);
             }
             if ($hasInstallment) {

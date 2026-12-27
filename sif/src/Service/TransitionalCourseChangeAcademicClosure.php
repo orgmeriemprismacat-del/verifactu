@@ -18,7 +18,7 @@ final class TransitionalCourseChangeAcademicClosure
 {
     public static function isClosed(PDO $web,array $approval):bool
     {
-        return in_array(self::lockedPhase($web,$approval),['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true);
+        return in_array(self::lockedPhase($web,$approval),['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true);
     }
 
     /** Resume only from the same locked and validated original WEB job. */
@@ -44,7 +44,7 @@ final class TransitionalCourseChangeAcademicClosure
             throw new \DomainException('REVIEW: committed academic ACK required');
         TransitionalCourseChangeAcademicHandoff::assertCheckpoint($phases[2],$verified['academic_checkpoint'],$actor);
         $job=self::job($web,$approval);
-        if (in_array($job['phase'],['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)!==$replay)
+        if (in_array($job['phase'],['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true)!==$replay)
             throw new \DomainException('REVIEW: WEB closure phase changed');
         // Cancellation must not race the paid change. Absence of the
         // cancellation schema is a missing prerequisite, not clearance.
@@ -83,7 +83,7 @@ final class TransitionalCourseChangeAcademicClosure
                 throw new \DomainException('REVIEW: WEB academic checkpoint CAS failed');
         }
         $saved=self::job($web,$approval);
-        if (!in_array($saved['phase'],['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
+        if (!in_array($saved['phase'],['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true)
             ||self::digest(json_decode((string)$saved['paid_academic'],true,16,JSON_THROW_ON_ERROR))!==self::digest($proof))
             throw new \DomainException('REVIEW: WEB academic checkpoint changed');
         $q=$web->prepare("SELECT ID,IDPAG,ANY,MES,CURS,Grup,usuari,PERENNE,\x60INSC CURS\x60 AS state,
@@ -93,13 +93,13 @@ final class TransitionalCourseChangeAcademicClosure
         if (count($rows)!==1) throw new \DomainException('REVIEW: WEB close readback absent');
         self::assertSource($approval,$rows[0],true);
         self::destinationFractionation($web,$approval,$verified['projection'],true);
-        if ($saved['phase']==='PAID_MOODLE_ACKNOWLEDGED') {
+        if (in_array($saved['phase'],['PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true)) {
             $plan=json_decode((string)$saved['moodle_plan'],true,16,JSON_THROW_ON_ERROR);
             $receipt=TransitionalCourseChangeMoodleCheckpoint::receipt($plan);
             TransitionalCourseChangeMoodleCheckpoint::assertStored($saved,
                 TransitionalCourseChangeMoodleCheckpoint::checkpoint($approval,$proof,$plan,$receipt));
         }
-        return array_replace($verified,['status'=>$saved['phase'],'web_close_reused'=>$replay]);
+        return array_replace($verified,['status'=>$saved['phase']==='COMPLETE'?'PAID_MOODLE_ACKNOWLEDGED':$saved['phase'],'web_close_reused'=>$replay]);
     }
 
     /** Legacy FRACCIO contains historical notes, including payment/date
@@ -206,13 +206,14 @@ final class TransitionalCourseChangeAcademicClosure
             ||(array_key_exists('destination_identity_sha256',$academic)&&!self::sha($academic['destination_identity_sha256']))
             ||!self::sha($academic['moodle_plan_sha256']??null)
             ||!self::sha($academic['preparation_request_hash']??null)||!self::sha($academic['preparation_snapshot_hash']??null)
-            ||!in_array($job['phase']??null,$completed?['PAID_MOODLE_ACKNOWLEDGED','COMPLETE']:['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
+            ||!in_array($job['phase']??null,['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true)
             ||(string)($job['source_id']??'')!==(string)$origin||(string)($job['target_id']??'')!==(string)$dest
             ||($job['actor']??null)!==$a['actor']
             ||(string)($job['old_idpag']??'')!==(string)$a['baseline'][$origin]['idpag']
             ||(string)($job['new_idpag']??'')!==(string)$a['baseline'][$dest]['idpag']
             ||($job['request_hash']??null)!==$academic['preparation_request_hash']
             ||($job['snapshot_hash']??null)!==$academic['preparation_snapshot_hash']
+            ||($job['phase']==='COMPLETE'&&empty($job['paid_moodle']))
             ||!array_key_exists('paid_academic',$job)
             ||(($job['phase']==='PAID_DESTINATION_STAGED')!==($job['paid_academic']===null)))
             throw new \DomainException('REVIEW: original staged academic job differs');
@@ -371,4 +372,5 @@ final class TransitionalCourseChangeAcademicClosure
         return is_string($v)&&preg_match('/^[a-f0-9]{64}$/D',$v)===1;
     }
 }
+
 

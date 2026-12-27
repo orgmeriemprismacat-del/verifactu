@@ -119,6 +119,14 @@ final class ManualIndependentInvoiceResguardMailComposer
                 throw SifException::conflict('Pending independent F1 audit invalid');
             }
             $bank='';$bankRef='';
+        } elseif (($historical=ManualIndependentHistoricalAuthorization::issueProof($sif,$command))!==null||ManualIndependentTpvService::hasIssueIntent($sif,$command)) {
+            $review=$historical??ManualIndependentTpvService::issueProof($sif,$command);
+            if($review===null || (int)$invoice['EMESA_ABANS_COBRAMENT']!==0
+                ||$review['UUID_FACTURA']!==$invoiceId||$review['UUID_PAYMENT']!==$paymentId
+                ||$review['ACTOR_ID']!==$invoice['CREATED_BY']||$review['AMOUNT']!==$invoice['TOTAL']
+                ||hash('sha256',$review['OPERATION_REASON'])!==$reasonHash)
+                throw SifException::conflict('Signed independent TPV mail evidence differs');
+            $bank='TPV Redsys';$bankRef=$review['DS_ORDER'].($historical!==null?' (cobrament històric verificat)':'');
         } else {
             if ((int)($invoice['EMESA_ABANS_COBRAMENT']??0)!==0) {
                 throw SifException::conflict('Bank-paid manual F1 has an unexpected pending flag');
@@ -181,6 +189,30 @@ final class ManualIndependentInvoiceResguardMailComposer
         $number = (string)$invoice['NUM_VISIBLE'];
         $reason = (string)$review['OPERATION_REASON'];
         $amount = (string)$invoice['TOTAL'];
+        $message=self::message($number,$reason,$amount,$pending,$isOptional,$bank,$bankRef);
+        return [
+            'ready'=>true, 'to'=>$email,
+            'subject'=>$message['subject'], 'text'=>$message['text'], 'html'=>$message['html'],
+            'attachments'=>[['name'=>'factura-' . $invoiceId . '.pdf', 'bytes'=>$bytes]],
+            'archive_payment_copy'=>false,
+        ];
+    }
+
+    /** Preview uses exactly the same message builder as the final delivery.
+     * No mail, PDF attachment, fiscal number or outbox reservation is created. */
+    public static function draftPreviews(array $payload,string $reason,bool $pending):array
+    {
+        $message=self::message('Pendent d’emissió',$reason,(string)$payload['totals']['total'],$pending,true,'','');
+        $out=['GESTIO'=>['to'=>'gestio@prisma.cat']+$message,'copy'=>'resguard.gestio@formacio.prisma.cat'];
+        $email=(string)($payload['billing']['email']??'');
+        if(filter_var($email,FILTER_VALIDATE_EMAIL)!==false&&strtolower($email)!=='gestio@prisma.cat'
+            &&strtolower($email)!=='resguard.gestio@formacio.prisma.cat')
+            $out['CONTACT']=['to'=>$email]+$message;
+        return $out;
+    }
+
+    private static function message(string $number,string $reason,string $amount,bool $pending,bool $isOptional,string $bank,string $bankRef):array
+    {
         $subject = ($isOptional ? 'Factura · ' : 'Factura manual emesa · ')
             . $number . ($pending ? ' · Pendent de cobrament' : '') . ' · PrisMa';
         $text = ($isOptional ? "T'adjuntem la factura corresponent.\n" : "Factura manual emesa a PrisMa.\n")
@@ -188,7 +220,7 @@ final class ManualIndependentInvoiceResguardMailComposer
             . "Motiu: " . $reason . "\n"
             . "Import: " . $amount . " EUR\n"
             . ($pending ? "Estat en emetre: pendent de cobrament.\n" : '')
-            . ($isOptional || $pending ? '' : "Transferència: " . $bank . " · " . $bankRef . "\n")
+            . ($isOptional || $pending ? '' : ($bank==='TPV Redsys'? "TPV Redsys: ".$bankRef : "Transferència: " . $bank . " · " . $bankRef) . "\n")
             . "El document fiscal immutable s'adjunta a aquest missatge.";
         $html = '<!doctype html><html lang="ca"><body>'
             . ($isOptional ? '<p>T’adjuntem la factura corresponent.</p>'
@@ -197,15 +229,10 @@ final class ManualIndependentInvoiceResguardMailComposer
             . '<p><strong>Motiu:</strong> ' . self::e($reason) . '</p>'
             . '<p><strong>Import:</strong> ' . self::e($amount) . ' €</p>'
             . ($pending ? '<p><strong>En emetre:</strong> pendent de cobrament</p>' : '')
-            . ($isOptional || $pending ? '' : '<p><strong>Transferència:</strong> '
-                . self::e($bank) . ' · ' . self::e($bankRef) . '</p>')
+            . ($isOptional || $pending ? '' : ($bank==='TPV Redsys'?'<p><strong>TPV Redsys:</strong> '.self::e($bankRef):'<p><strong>Transferència:</strong> '
+                . self::e($bank) . ' · ' . self::e($bankRef)) . '</p>')
             . '<p>Adjunt: factura fiscal original.</p></body></html>';
-        return [
-            'ready'=>true, 'to'=>$email,
-            'subject'=>$subject, 'text'=>$text, 'html'=>$html,
-            'attachments'=>[['name'=>'factura-' . $invoiceId . '.pdf', 'bytes'=>$bytes]],
-            'archive_payment_copy'=>false,
-        ];
+        return ['subject'=>$subject,'text'=>$text,'html'=>$html];
     }
 
     private function one(PDO $db, string $sql, array $args): ?array

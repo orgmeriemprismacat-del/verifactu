@@ -15,6 +15,8 @@ use Prisma\Sif\Service\ManualLinkedRuntime;
 use Prisma\Sif\Service\PendingRefundCases;
 use Prisma\Sif\Service\IndividualSpecialistCancellationNotices;
 use Prisma\Sif\Service\InvoicePaymentReservationGuard;
+use Prisma\Sif\Service\FinalDebtClaimExecution;
+use Prisma\Sif\Service\GroupedPaymentInvitationPolicy;
 use Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Domain\DecimalAmount;
@@ -91,7 +93,7 @@ final class IndividualSpecialistCancellationExecutor
         }
         unset($part);return $parts;
     }
-    public function run(int $id,string $dni,string $action,array $payload):?array
+    public function run(int $id,string $dni,string $action,array $payload,?string $finalTicket=null):?array
     {
         [$actor,$roles]=SifAuthenticatedActor::fromUser($this->user);
         self::need(EnrollmentCancellationRuntime::transitionalEnabled()&&ManualLinkedRuntime::fenceEnabled()
@@ -104,6 +106,7 @@ final class IndividualSpecialistCancellationExecutor
         TransitionalDedicatedWebWriter::assertPdo($this->web,'CANCELLATION');
         $person=$this->source($id,$dni);$owner=Preview::owner($person);
         if($owner===null)return null;
+        self::need($finalTicket===null||($owner==='PACK'&&$action==='prepare'&&preg_match('/^[a-f0-9]{64}$/D',$finalTicket)===1));
         // Financed USOC has a separate invoice account: it must not be reserved as student lots.
         if($owner==='USOC'&&$person['USOC_PAYMENT_MODEL']==='ENTITY_FINANCING')return null;
         $edition=sprintf('%s:%02d:%s',$person['ANY'],(int)$person['MES'],$person['CURS']);
@@ -115,14 +118,35 @@ final class IndividualSpecialistCancellationExecutor
         $fence=fn():bool=>(string)self::q($this->sif,'SELECT IS_USED_LOCK(?)',[$name])->fetchColumn()===(string)$session;
         try{
             (new Editions())->assertIngressAvailable($this->sif,$edition);
-            return Lease::run($this->sif,$this->web,$b,$fence,function(Closure $current,array $scope)use($id,$dni,$action,$payload,$b):array{
+            return Lease::run($this->sif,$this->web,$b,$fence,function(Closure $current,array $scope)use($id,$dni,$action,$payload,$b,$finalTicket,$roles):array{
+                $finalLocks=[];
+                $claims=null;$finalActor=['actor_id'=>$b['actor'],'roles'=>$roles];
                 try{
+                    // The edition/family lease serializes the native journal.
+                    $hint=$this->journal($id);
+                    $hintApproval=$hint===null?[]:json_decode($hint['approval_json'],true,64,JSON_THROW_ON_ERROR);
+                    $isFinal=$finalTicket!==null||array_key_exists('final_ticket',$hintApproval);
+                    if($isFinal){
+                        require_once __DIR__.'/Uc012DefaulterAccess.php';
+                        Uc012DefaulterAccess::assertBoundFinalAccess($this->user);
+                        self::need($b['owner']==='PACK');
+                        // Same named locks as the FINAL/PAY owner, never wait
+                        // while holding the existing native edition lease.
+                        foreach([GroupedPaymentInvitationPolicy::lockName('PACK',$scope['idpag']),
+                            ...array_map(static fn(int $member):string=>'sif:uc014:course:'.$member,array_keys($scope['members']))] as $lock){
+                            self::need(self::q($this->sif,'SELECT IS_USED_LOCK(?)',[$lock])->fetchColumn()===null);
+                            $finalLocks[]=$lock;
+                            self::need((string)self::q($this->sif,'SELECT GET_LOCK(?,0)',[$lock])->fetchColumn()==='1');
+                        }
+                    }
                     $this->begin();$person=$this->source($id,$dni);
                     foreach(array_keys($scope['members']) as $member)(new Locks())->lockInscription($this->sif,$member);
                     self::need(self::q($this->web,'SELECT enrollment_id FROM intra_course_cancellation_2008 WHERE enrollment_id=? FOR SHARE',[$id])->fetchColumn()===false);
                     $j=$this->journal($id);
+                    if($isFinal)$claims=FinalDebtClaimExecution::forLockedPack($this->sif,$this->web,$scope,$finalActor);
                     if($j!==null){
                         $a=json_decode($j['approval_json'],true,64,JSON_THROW_ON_ERROR);
+                        self::need(array_key_exists('final_ticket',$a)===$isFinal&&$finalTicket===null);
                         self::need($a['binding']===$b&&self::digest($a)===$j['approval_hash']
                             &&self::identity($person)===$a['identity']);
                         if($j['ack_json']!==null){
@@ -130,52 +154,66 @@ final class IndividualSpecialistCancellationExecutor
                             return ['ok'=>true,'phase'=>'COMPLETE','specialist_cases'=>json_decode($j['ack_json'],true,32,JSON_THROW_ON_ERROR)];
                         }
                         self::need($a['scope']===$scope&&$action!=='prepare');
+                        if($isFinal)$claims->checkSpecialistPack($id,$a,$j['approval_hash']);
                     }else{
                         self::need($action==='prepare'&&in_array($person['state'],['0','1'],true)
                             &&in_array((string)$person['DATA_BAIXA'],['','0000-00-00','0000-00-00 00:00:00'],true));
                         $paid=$scope['members'][$id]['payment_cents'];
                         self::need(($payload['expectedPaid']??null)===$paid);unset($payload['expectedPaid']);
                         $intent=IntranetCancellationCommand::normalize($payload,$paid);
+                        // Never let the ordinary native route impersonate FINAL.
+                        self::need($isFinal?FinalDebtClaimExecution::validFinalIntent($intent):$intent['reason']!=='Baixa no aprovat i no pagat');
                         if(!in_array($intent['choice'],['REVIEW','NO_PAYMENT'],true))
-                            throw new RuntimeException('Selecciona Decidir més endavant (si hi ha cobrament).',409);
+                            throw new RuntimeException('Deixa pendent de revisió econòmica el cobrament compartit.',409);
                         self::need($intent['skip']||filter_var(trim($person['CORREU']),FILTER_VALIDATE_EMAIL)!==false);
-                        $notice=IntranetCancellationCommand::specialistNoticeContext($this->web,$person,$this->user);
+                        $notice=$isFinal?null:IntranetCancellationCommand::specialistNoticeContext($this->web,$person,$this->user);
                         $this->noSharedAccess($person);
                         $plan=$this->plan($b,$scope,$person);
                         $a=['binding'=>$b,'scope'=>$scope,'identity'=>self::identity($person),'initial_state'=>$person['state'],
                             'perennial'=>$person['PERENNE'],'observations_hash'=>self::digest([(string)$person['OBSERVACIONS']]),
                             'intent'=>$intent,'request'=>'SPECIALIST-'.bin2hex(random_bytes(16)),'plan'=>$plan,'notice'=>$notice];
+                        if($isFinal){
+                            self::need($finalTicket!==null);$a['final_ticket']=$finalTicket;
+                            FinalDebtClaimExecution::assertSpecialistPackPlan($a);
+                        }
                         $hash=self::digest($a);
+                        if($isFinal)$claims->bindSpecialistPack($id,$a,$hash,$finalActor);
                         self::q($this->sif,'INSERT INTO '.self::TABLE.' (enrollment_id,approval_hash,approval_json) VALUES (?,?,?)',
                             [$id,$hash,self::json($a)]);
                         self::need($current()&&$this->web->rollBack()&&$this->sif->commit());
-                        return ['ok'=>true,'phase'=>'SPECIALIST_READY','owner'=>$b['owner'],'ticket'=>$hash,'partitions'=>Preview::summarize($plan)];
+                        return ['ok'=>true,'phase'=>'SPECIALIST_READY','owner'=>$b['owner'],'ticket'=>$hash,'partitions'=>Preview::summarize($plan)]
+                            + ($isFinal ? [] : ['draft'=>$a['intent']]);
                     }
                     $hash=$j['approval_hash'];
-                    if($action==='resume')return ['ok'=>true,'phase'=>'SPECIALIST_READY','owner'=>$b['owner'],'ticket'=>$hash,'partitions'=>Preview::summarize($a['plan'])];
+                    if($action==='resume')return ['ok'=>true,'phase'=>'SPECIALIST_READY','owner'=>$b['owner'],'ticket'=>$hash,'partitions'=>Preview::summarize($a['plan'])]
+                            + ['draft'=>$a['intent']];
                     self::need($action==='confirm'&&array_keys($payload)===['ticket']&&is_string($payload['ticket'])&&hash_equals($hash,$payload['ticket']));
                     if($person['state']!=='X'){
                         self::need($person['state']===$a['initial_state']&&$person['PERENNE']===$a['perennial']
                             &&self::digest([(string)$person['OBSERVACIONS']])===$a['observations_hash']);
                         $this->noSharedAccess($person);
                     }
-                    self::need(isset($a['notice']));
-                    self::need(IntranetCancellationCommand::specialistNoticeContext($this->web,
-                        array_replace($person,['state'=>$a['initial_state']]),$this->user)===$a['notice']);
+                    if(!$isFinal){
+                        self::need(isset($a['notice']));
+                        self::need(IntranetCancellationCommand::specialistNoticeContext($this->web,
+                            array_replace($person,['state'=>$a['initial_state']]),$this->user)===$a['notice']);
+                    }
                     self::need($this->plan($b,$scope,$person)===$a['plan']&&$current()&&$this->web->rollBack());
-                    $guard=function(PDO $web,array $source)use($id,$dni,$a,$current):void{
+                    $guard=function(PDO $web,array $source)use($id,$dni,$a,$current,$isFinal,$scope,$finalActor,$hash):void{
                         self::need($web===$this->web&&$current());
                         $r=$this->source($id,$dni);self::need(self::identity($r)===$a['identity']);
+                        if($isFinal)FinalDebtClaimExecution::forLockedPack($this->sif,$web,$scope,$finalActor)->checkSpecialistPack($id,$a,$hash);
                         $this->noSharedAccess(array_replace($r,['state'=>$a['initial_state'],'PERENNE'=>$a['perennial']]));
                         if($r['state']!=='X'){self::need($r['state']===$a['initial_state']
                             &&self::digest([(string)$r['OBSERVACIONS']])===$a['observations_hash']);}
                     };
                     $academic=(new EnrollmentCancellationAcademicService($this->web,EnrollmentCancellationRuntime::withdrawal($this->web)))
-                        ->complete($id,$a['request'],$b['actor'],$a['intent']['reason'],$a['intent']['notes'],$guard);
-                    self::need(in_array($academic['moodle_status'],['REVOKED','NOT_ENROLLED','NOT_APPLICABLE'],true)&&$current());
+                        ->complete($id,$a['request'],$b['actor'],$a['intent']['reason'],$a['intent']['notes'],$guard,
+                            $isFinal?static fn()=>self::need($current()):null,$isFinal?$scope['idpag']:null,$isFinal);
+                    self::need(in_array($academic['moodle_status'],$isFinal?['REVOKED','NOT_ENROLLED']:['REVOKED','NOT_ENROLLED','NOT_APPLICABLE'],true)&&$current());
                     self::need($this->web->beginTransaction());
                     $person=$this->source($id,$dni);
-                    self::need($person['state']==='X'&&$person['QUI_BAIXA']===$b['actor']&&$person['MOTIU_BAIXA']===$a['intent']['reason']);
+                    self::need($person['state']==='X'&&$person['QUI_BAIXA']===$b['actor']&&($isFinal?str_ends_with($person['MOTIU_BAIXA'],$a['intent']['reason']):$person['MOTIU_BAIXA']===$a['intent']['reason']));
                     $snapshot=null;$plan=$this->plan($b,$scope,$person,$snapshot);self::need($plan===$a['plan']&&is_array($snapshot));
                     $parts=$this->display($plan['partitions'],$snapshot);
                     $cases=(new PendingRefundCases($this->sif))->reserveIndividualSpecialistCancellation($b,$parts,$a['request'],$a['intent']['reason'],
@@ -186,14 +224,26 @@ final class IndividualSpecialistCancellationExecutor
                         'access_state_before'=>$a['initial_state']==='1'||$a['perennial']==='1'?'ACTIVE_OR_UNKNOWN':'NOT_APPLICABLE','access_state_after'=>$academic['moodle_status']==='NOT_APPLICABLE'?'NOT_APPLICABLE':'REVOKED',
                         'economic_state_snapshot'=>'CANCELLATION_RESOLVED','economic_snapshot'=>['policy'=>'PENDING_DECISION','cases'=>$cases],
                         'rule_version'=>'UC006_SPECIALIST_V1','actor_type'=>'INTERNAL_USER','actor_id'=>$b['actor'],
-                        'correlation_id'=>'CANCELLATION|'.$a['request'],'reason_code'=>'INDIVIDUAL_WITHDRAWAL',
+                        'correlation_id'=>'CANCELLATION|'.$a['request'],'reason_code'=>$isFinal?'UC012_FINAL':'INDIVIDUAL_WITHDRAWAL',
                         'occurred_at'=>gmdate('Y-m-d H:i:s'),'metadata'=>['approval_hash'=>$hash,'academic'=>$academic,'cases'=>$cases]]);
-                    IndividualSpecialistCancellationNotices::enqueue($this->sif,$a,$hash,$academic);
+                    if(!$isFinal)IndividualSpecialistCancellationNotices::enqueue($this->sif,$a,$hash,$academic);
                     self::need(self::q($this->sif,'UPDATE '.self::TABLE.' SET ack_json=? WHERE enrollment_id=? AND approval_hash=? AND ack_json IS NULL',
                         [self::json($cases),$id,$hash])->rowCount()===1);
+                    if($isFinal)FinalDebtClaimExecution::forLockedPack($this->sif,$this->web,$scope,$finalActor)->queueSpecialistPack($id,$a,$hash);
                     self::need($current()&&$this->web->rollBack()&&$this->sif->commit());
                     return ['ok'=>true,'phase'=>'COMPLETE','specialist_cases'=>$cases];
-                }finally{$this->cleanup();}
+                }finally{
+                    try{$this->cleanup();}finally{
+                        $lockFailure=false;
+                        foreach(array_reverse($finalLocks) as $lock){
+                            try {
+                                if((int)self::q($this->sif,'SELECT IS_USED_LOCK(?) = CONNECTION_ID()',[$lock])->fetchColumn()===1
+                                    &&(string)self::q($this->sif,'SELECT RELEASE_LOCK(?)',[$lock])->fetchColumn()!=='1')$lockFailure=true;
+                            }catch(Throwable){$lockFailure=true;}
+                        }
+                        self::need(!$lockFailure);
+                    }
+                }
             });
         }finally{self::need($fence()&&(string)self::q($this->sif,'SELECT RELEASE_LOCK(?)',[$name])->fetchColumn()==='1');}
     }

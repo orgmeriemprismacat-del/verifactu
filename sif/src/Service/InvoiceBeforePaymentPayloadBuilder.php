@@ -38,7 +38,7 @@ final class InvoiceBeforePaymentPayloadBuilder
         if (array_key_exists('responsible_contact',$context) || array_key_exists('responsible_contact_source',$context)) {
             $contact=InvoiceBeforePaymentHttpInputValidator::normalizeContact($context['responsible_contact']??null);
             if (($context['responsible_contact_source']??null)!=='OPERATOR_DECLARED'
-                || ($context['line_schema']??null)!==GroupedUc004Coverage::SCHEMA
+                || !in_array($context['line_schema']??null,[GroupedUc004Coverage::SCHEMA,Uc004MultilineModel::SCHEMA],true)
                 || ($payload['billing']['email']??null)!==$contact['email']
                 || $context['responsible_contact']!==$contact) {
                 throw SifException::validation('Invalid frozen UC004 responsible contact');

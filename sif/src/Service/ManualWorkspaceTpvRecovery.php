@@ -25,7 +25,7 @@ final class ManualWorkspaceTpvRecovery
         ManualLinkedCollectionCommand::authorize($db,$config,$actor,false);
         $roles=array_map(static fn($v)=>strtoupper(trim((string)$v)),(array)($actor['roles']??[]));
         $allowed=array_map(static fn($v)=>strtoupper(trim((string)$v)),(array)($config['payments']['reconcile_roles']??[]));
-        if(!array_intersect($roles,array_filter($allowed)))throw SifException::forbidden('TPV reconciliation role required');
+        if(!array_intersect($roles,array_filter($allowed,static fn($v)=>$v!=='')))throw SifException::forbidden('TPV reconciliation role required');
         if($write&&!self::enabled())throw SifException::unavailable('Manual workspace TPV queue recovery disabled');
     }
 
@@ -161,9 +161,14 @@ final class ManualWorkspaceTpvRecovery
             return ['state'=>'REVIEW_REQUIRED','execution_available'=>false];
         // Never restore a queue if any CHARGE already claims the order.
         $payments=[];$repo=new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator());
-        foreach(['ds_order','reference','provider_ref'] as $key){
-            $payment=$repo->findByExternalReceipt($db,[$key=>$order],$locked);
-            if($payment!==null)$payments[(string)$payment['UUID_PAYMENT']]=$payment;
+        try {
+            foreach(['ds_order','reference','provider_ref'] as $key){
+                $payment=$repo->findByExternalReceipt($db,[$key=>$order],$locked);
+                if($payment!==null)$payments[(string)$payment['UUID_PAYMENT']]=$payment;
+            }
+        } catch(SifException $error) {
+            if($error->getCode()!==409)throw $error;
+            return ['state'=>'REVIEW_REQUIRED','execution_available'=>false];
         }
         ksort($payments,SORT_STRING);
         $allocations=[];
@@ -171,11 +176,14 @@ final class ManualWorkspaceTpvRecovery
             $marks=implode(',',array_fill(0,count($e['member_ids']),'?'));
             $q=$db->prepare("SELECT a.UUID_FACTURA,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,f.TIPUS_FACTURA,f.ESTAT_FACTURA,
                 EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=a.UUID_FACTURA AND r.IDPAG=?
-                    AND r.SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND r.SOURCE_ID IN ($marks)) AS OWNED,
-                EXISTS (SELECT 1 FROM factura_registres g WHERE g.UUID_FACTURA=a.UUID_FACTURA AND g.TIPUS_REGISTRE='ALTA') AS FISCAL_ALTA
+                    AND r.SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND r.SOURCE_ID IN ($marks))
+                AND NOT EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=a.UUID_FACTURA
+                    AND r.SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT')
+                    AND (r.IDPAG IS NULL OR r.IDPAG<>? OR r.SOURCE_ID IS NULL OR r.SOURCE_ID NOT IN ($marks))) AS OWNED,
+                (SELECT COUNT(*) FROM factura_registres g WHERE g.UUID_FACTURA=a.UUID_FACTURA AND g.TIPUS_REGISTRE='ALTA') AS FISCAL_ALTA
                 FROM payment_allocation a LEFT JOIN factura f ON f.UUID_FACTURA=a.UUID_FACTURA
                 WHERE a.UUID_PAYMENT=? ORDER BY a.ID LIMIT 501".($locked?' FOR UPDATE':''));
-            $q->execute([$e['idpag'],...$e['member_ids'],array_key_first($payments)]);$allocations=$q->fetchAll(PDO::FETCH_ASSOC);
+            $q->execute([$e['idpag'],...$e['member_ids'],$e['idpag'],...$e['member_ids'],array_key_first($payments)]);$allocations=$q->fetchAll(PDO::FETCH_ASSOC);
         }
         $state=count($allocations)>500?'REVIEW_REQUIRED':self::receiptState($e,$order,$state,$payments,$allocations,$job);
         $acknowledged=false;$ack=null;$ackReview=false;
@@ -239,7 +247,24 @@ final class ManualWorkspaceTpvRecovery
         $collection=ManualLinkedSettlementPolicy::request($collection);
         if($collection['mode']!=='TPV')throw SifException::validation('TPV order is required');
         $obs=(new ManualLinkedSettlementReader())->read($web,$db,$anchor,$collection);
-        return self::projection($this->observe($db,$web,$config,$anchor,$obs['scope'],$collection['reference']));
+        $data=$this->observe($db,$web,$config,$anchor,$obs['scope'],$collection['reference']);
+        if(!self::matchesPlan($data,$obs['plan']))$data['execution_available']=false;
+        return self::projection($data);
+    }
+
+    /** Preview and terminal must agree about materialization. A missing
+     * queue task is not permission to replay a payment seen by the ledger. */
+    public static function matchesPlan(array $data,array $plan):bool
+    {
+        return match($data['recovery_action']??null){
+            'ACK_EXISTING_FISCAL_RESULT'=>($plan['action']??null)==='ALREADY_INVOICED'
+                &&($plan['receipt']['method']??null)==='REDSYS'
+                &&($plan['receipt']['attribution_state']??null)==='RECONCILED_ORIGINAL_LOTS'
+                &&($plan['receipt']['unreconciled']??null)==='0.00'
+                &&($plan['receipt']['total']??null)===($data['amount']??null),
+            'ENQUEUE_MISSING_JOB','RETRY_ORIGINAL_INCIDENT'=>array_key_exists('receipt',$plan)&&$plan['receipt']===null,
+            default=>false,
+        };
     }
 
     /** Recover the original task. Only unmaterialized receipts return to
@@ -265,7 +290,8 @@ final class ManualWorkspaceTpvRecovery
                 if($fresh['scope']!==$obs['scope']||($fresh['plan']['receipt']??null)!==($obs['plan']['receipt']??null))
                     throw SifException::conflict('TPV purchase or receipt already changed');
                 $data=$this->observe($db,$web,$config,$anchor,$fresh['scope'],$order,$ids);
-                if(!is_string($data['fingerprint']??null)||!hash_equals($fingerprint,$data['fingerprint']))
+                if(!self::matchesPlan($data,$fresh['plan'])||($data['execution_available']??false)!==true
+                    ||!is_string($data['fingerprint']??null)||!hash_equals($fingerprint,$data['fingerprint']))
                     throw SifException::conflict('TPV recovery preview changed; inspect original job');
                 if(($data['recovery_action']??null)==='ACK_EXISTING_FISCAL_RESULT'){
                     if(($fresh['plan']['action']??null)!=='ALREADY_INVOICED'||!is_array($data['ack']??null)

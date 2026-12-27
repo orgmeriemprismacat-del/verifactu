@@ -33,6 +33,7 @@ foreach (['id-cercat','nom-cercat','cognoms-cercat','dni-cercat','email-cercat',
 checkNative($xp->query('.//*[contains(@class,"v12-profile-name")]',$target)->item(0)->textContent==='Noelle Silva','Native name');
 checkNative($xp->query('.//*[contains(@class,"v12-profile-actions")]//*[@id="mostra-tots-registres"]',$target)->length===1,'Records control inside actions');
 checkNative($xp->query('.//*[contains(@class,"v12-profile-actions")]//*[contains(@class,"prisma-edit-general") and @style="display:none"]',$target)->length===1,'Edit still hidden pending authorization');
+checkNative($xp->query('.//*[contains(@class,"prisma-edit-general") and @aria-label="Edita les dades personals"]/i[@aria-hidden="true"]',$target)->item(0)->textContent==='edit','Accessible pencil without changing edit permission');
 checkNative($xp->query('//*[@id="future-field"]')->item(0)->textContent==='<valor>','No reinterpretation');
 checkNative($xp->query('//*[@id="id-cercat"]/parent::*[contains(@class,"hide")]')->length===1,'Hidden anchor remains hidden');
 $profile=IntranetStudentProfileRecovery::render(['NOM'=>'Example','COGNOMS'=>'Student','DNI'=>'TEST123'],[['ID'=>42,'ANY'=>'2026','MES'=>'12','CURS'=>'TEST','Grup'=>'B','INSCRIT'=>'1']],'Resultat');

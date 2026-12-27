@@ -53,7 +53,7 @@ test('stale or dropped contact cannot restore an accepted preview',()=>{
 });
 test('service error clears authorization and retry retains operator values',()=>{
     const f=fixture();const r=f.preview();r.reject({status:502,responseJSON:{error:'No disponible. Referència: abc123'}});
-    assert.equal(f.run('uc004Fingerprint'),'');assert.match(f.errors[0],/abc123/);
+    assert.equal(f.run('uc004Fingerprint'),'');assert.match(f.texts['#uc004-preview-status'],/abc123/);assert.equal(f.errors.length,0);
     const retry=f.preview();assert.equal(retry.payload.observations,'Conserva això');
     assert.equal(retry.payload.additional_detail,'Detall');assert.equal(retry.payload.responsible_contact.email,'nou@example.test');
     retry.resolve(f.response());assert.equal(f.renders.length,1);

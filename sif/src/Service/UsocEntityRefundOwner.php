@@ -85,6 +85,10 @@ final class UsocEntityRefundOwner
         $case=(new UsocFinancingCaseRepository(new UuidGenerator()))->findByEntityInvoice($db,$invoice,true);
         self::need(is_array($case)&&(int)$case['ID_INSC']===$id&&$case['UUID_ENTITY_INVOICE']===$invoice
             &&$case['UUID_STUDENT_INVOICE']!==$invoice&&(int)$case['IDPAG']>0);
+        // The entity's fiscal document/case remains the sole owner. If the
+        // student leg is grouped, validate just its signed quota, not its
+        // entire invoice balance or any free line.
+        Uc004MultilineUsocQuota::student($db,$case);
         $header=InvoicePaymentLinkService::one($db,'SELECT TOTAL,TIPUS_FACTURA,TIPUS_SERIE,ESTAT_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
         self::need(is_array($header)&&$header['TIPUS_FACTURA']==='F1'&&$header['TIPUS_SERIE']==='A'
             &&in_array($header['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)

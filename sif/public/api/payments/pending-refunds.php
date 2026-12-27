@@ -25,6 +25,7 @@ if (getenv('SIF_ENV')!=='development' || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
     exit;
 }
 try {
+    $sifSharedDevOwner='FAC044';
     $base=require dirname(__DIR__,3).'/config/sif.php';
     $db=ConnectionFactory::make($base);
     $internal=$base['internal_api']??[];
@@ -79,6 +80,10 @@ try {
         http_response_code(403);
         exit;
     }
+    if (\Prisma\Sif\Service\Uc004MultilinePendingRefund::handles($cmd['action']??null)) {
+        JsonResponse::send(\Prisma\Sif\Service\Uc004MultilinePendingRefund::handle($db,$base,$identity,$cmd),200);
+        return;
+    }
     if (\Prisma\Sif\Service\UsocEntityPendingRefund::handles($cmd['action']??null)) {
         JsonResponse::send((new \Prisma\Sif\Service\UsocEntityPendingRefund($db,$base))->handle($identity,$cmd),200);
         return;
@@ -91,12 +96,24 @@ try {
     $protectedRetention=in_array($cmd['action']??null,['retain_protected','split_protected'],true);
     $courseCancellation=($cmd['action']??null)==='reconcile_course_cancellation_child';
     $withdrawalTransfer=in_array($cmd['action']??null,['preview_reserved_withdrawal_transfer','confirm_reserved_withdrawal_transfer'],true);
+    $walletTransfer=in_array($cmd['action']??null,['preview_wallet_transfer','confirm_wallet_transfer','recover_wallet_transfer','draft_wallet_transfer'],true);
+    $usocInvoice=\Prisma\Sif\Service\Fac044UsocEntityInvoice::handles($cmd['action']??null);
+    $walletMulti=\Prisma\Sif\Service\StudentWalletMultiOriginTransfer::handles($cmd['action']??null);
+    $giftStage=in_array($cmd['action']??null,['draft_gift_course_change','preview_gift_course_change','confirm_gift_course_change','recover_gift_course_change'],true);
+    $giftRight=in_array($cmd['action']??null,['draft_gift_right_transfer','preview_gift_right_transfer','confirm_gift_right_transfer','recover_gift_right_transfer'],true);
     $owner=null;
-    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && ($db->beginTransaction()!==true || !$db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && !$walletMulti && !$usocInvoice && !$giftRight && !$giftStage && ($db->beginTransaction()!==true || !$db->inTransaction())) {
         throw new RuntimeException('FAC044 transaction start uncertain');
     }
     $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part'],true);
-    if ($withdrawalTransfer) {
+    if ($walletTransfer || $walletMulti || $usocInvoice || $giftRight || $giftStage) {
+        $query=$base['student_economics']??[];
+        (new \Prisma\Sif\Service\InternalStudentEconomicScopeResolver(
+            (array)($query['full_read_roles']??[]),(array)($query['minimal_read_roles']??[])))->resolveFull($identity);
+        $owner=PendingRefundRuntimeOwner::load($base);
+        if ($owner===null) throw new DomainException();
+        $result=$usocInvoice?$owner->usocEntityInvoice($db,$identity,$cmd):($walletMulti?$owner->walletMultiOriginTransfer($db,$identity,$cmd):($giftStage?$owner->giftCourseChange($db,$identity,$cmd):($giftRight?$owner->giftRightTransfer($db,$identity,$cmd):$owner->walletTransfer($db,$identity,$cmd))));
+    } elseif ($withdrawalTransfer) {
         $owner=PendingRefundRuntimeOwner::load($base);
         if ($owner===null) throw new DomainException();
         $result=$owner->withdrawalTransfer($db,$identity,$cmd);
@@ -210,6 +227,10 @@ try {
             }
             unset($case);
         }
+        if (!$summary && \Prisma\Sif\Service\Uc004MultilinePendingRefund::available($base)) {
+            foreach($result['cases'] as &$case)if(($case['uc004_entity_account']??false)===true)$case['entity_terminal_available']=true;
+            unset($case);
+        }
         if (!$summary && PendingRefundRuntimeOwner::retentionAvailable($base)) {
             foreach ($result['cases'] as &$case) {
                 if (PendingRefundRuntimeOwner::canOfferRetention($case)) {
@@ -221,7 +242,7 @@ try {
             unset($case);
         }
     }
-    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && !$walletMulti && !$usocInvoice && !$giftRight && !$giftStage && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
         throw new RuntimeException('FAC044 commit uncertain; reconcile original action');
     }
     // Never expose internal operation/registration discovery in history recovery.

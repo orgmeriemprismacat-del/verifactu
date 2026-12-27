@@ -196,7 +196,7 @@ final class FiscalCorrectionCaseExecutor implements FiscalCorrectionCaseExecutor
             (array) $this->config['fiscal_correction']['write_roles']
         ))->resolve($actor);
         $correction = $this->blockPayment((array) ($plan['correction'] ?? []));
-        if (($correction['reference'] ?? null) !== $this->reference($case)) {
+        if (($correction['reference'] ?? null) !== FiscalCorrectionCaseSource::rectificationReference($case['case_uuid'],$case['uuid_factura'],$correction)) {
             throw SifException::conflict('UC-074 rectification reference is not bound to its case');
         }
         $classifier = $this->classifier();

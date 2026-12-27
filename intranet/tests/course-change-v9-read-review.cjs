@@ -82,3 +82,89 @@ assert(commandOwner.includes("'execution_provider_present'=>is_file("));
 assert(source.includes('confirmation.execution_provider_present===false'));
 assert(source.includes('Cal verificar les evidències econòmiques i de devolució abans de confirmar.'));
 console.log(`PASS ${reviewed} V9 review partitions, original fields, correlation reference and read/confirm diagnostics (no browser/DB)`);
+
+// Exercise the actual controller with isolated DOM / request fixtures.
+class Control extends Element {
+    constructor(tag) {
+        super(tag);
+        this.options=[]; this.value=''; this.className='';
+        this.classList={add:name=>this.className+=' '+name};
+    }
+    set textContent(value){this.label=value;this.children=[];}
+    get textContent(){return this.label;}
+    append(...items){items.forEach(item=>{item.parentElement=this;this.children.push(item);});}
+    prepend(item){this.children.unshift(item);}
+    setAttribute(k,v){this[k]=v;}
+    add(option){this.options.push(option);}
+    focus(){}
+    cloneNode(){return this;}
+    all(){return [this,...this.children.flatMap(c=>c.all())];}
+    contains(el){return this.all().includes(el);}
+    querySelectorAll(q){return this.all().filter(el=>el.className.split(' ').some(c=>q.split(',').includes('.'+c)));}
+    querySelector(q){return this.querySelectorAll(q)[0];}
+}
+scope.document.createElement=tag=>new Control(tag);
+scope.Option=class {constructor(label,value){this.label=label;this.value=value;}};
+assert(reader.includes('FROM jornades j')&&reader.includes('NOT EXISTS (SELECT 1 FROM curs'));
+assert(reader.includes('$event=$stmt->num_rows===0 && $transaction===null'));
+assert(commandOwner.includes("if (!empty($review['target']['event'])) return false;"));
+let eventTarget=false;
+const commands=[];
+const body=new Control('main'), pending=[];
+const initial={id:1,state:'1',kind:'I',course:'A',year:2026,month:'12',original_context:{title:'Origen'},
+    academic_review:{},refunds:[],legacy_projection:{a_pagar:'100',pagament:'60',split:false}};
+const catalog=[initial,...['10','02'].map(month=>({year:2027,month,course:'A',title:'Destí'}))];
+scope.window.PrismaCourseChange.mount(body,{source:initial,catalog},()=>true,(target,draft)=>({
+    done(fn){
+        pending.push(()=>fn({source:initial,target:{...target,title:'Destí',event:eventTarget},status:'NOT_AUTHORIZED',
+            edition_relation:'SAME_COURSE_CODE_OTHER_EDITION',review_version:'abc',
+            commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,
+                origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:3000},
+            confirmation:draft&&{enabled:true,status:'NONE',can_confirm:true},review:draft&&{...draft,adjustment:0,due:3000,refund:0,excess:0,destination_paid:6000,reserved_at_origin:0,kept_at_destination:0,pending:3000,mail:[],notice:[]}}));
+        return this;
+    },fail(){}
+}),()=>{},(action,payload)=>{
+    commands.push({action,payload});
+    return {done(){return this;},fail(){}};
+});
+const [year,month,course,kind]=body.all().filter(el=>el.tag==='select');
+const go=body.querySelector('.cc-submit');
+function select(el,value){el.value=value;el.onchange({target:el});}
+assert.equal(year.options.length,2);
+select(year,'2027');
+assert.equal(month.options[1].value,'02');
+for(const m of ['02','10']){select(month,m);select(course,'A');}
+pending.shift()();
+assert(go.disabled);
+pending.shift()();
+assert.match(body.text,/Canvi de convocatòria/);
+select(kind,'0');
+assert(!go.disabled);
+go.onclick();
+assert(go.disabled);
+pending.shift()();
+const [editor,reviewPanel]=body.children;
+assert(editor.hidden&&!reviewPanel.hidden);
+assert.match(reviewPanel.text,/Revisió del canvi.*Efectes del canvi.*Previsualització dels correus/);
+reviewPanel.all().find(el=>el.label==='Tornar a editar').onclick();
+assert(reviewPanel.hidden&&!editor.hidden&&!go.disabled&&month.value==='10');
+console.log('PASS V9 controller: stale selection, preview and edit');
+
+eventTarget=true;
+go.onclick();
+pending.shift()();
+assert.match(reviewPanel.text,/Jornada · Només previsualització/);
+assert(!reviewPanel.all().some(el=>el.label==='Confirma el canvi'));
+reviewPanel.all().find(el=>el.label==='Tornar a editar').onclick();
+eventTarget=false;
+go.onclick();
+pending.shift()();
+const confirmButton=reviewPanel.all().find(el=>el.label==='Confirma el canvi');
+confirmButton.onclick();
+confirmButton.onclick();
+assert.equal(commands.length,1);
+assert.equal(commands[0].action,'confirm');
+assert.equal(commands[0].payload.target.month,'10');
+assert.equal(commands[0].payload.draft.paid,6000);
+assert(reviewPanel.all().find(el=>el.label==='Tornar a editar').disabled);
+console.log('PASS V9 single confirmation with reviewed target and payment');

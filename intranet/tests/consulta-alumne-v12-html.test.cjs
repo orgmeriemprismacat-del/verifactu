@@ -44,7 +44,7 @@ assert(read('app/IntranetEnrollmentAcademicReader.php').includes('v12-native-aca
 assert(read('app/IntranetEnrollmentPaymentReader.php').includes('v12-native-payment'));
 assert(read('app/IntranetStudentProfileDetails.php').includes('v12-native-profile'));
 assert(read('app/IntranetStudentProfileRecovery.php').includes('v12-recovery-grid'));
-assert(page.includes('prisma-academic-context') && page.includes('v12-cerca-provincia'));
+assert(page.includes('prisma-academic-context') && page.includes('v12-invoice-viewer'));
 for(const token of ['#edf2f6','#145680','#486aa9','#f0f8ff','#fff3dd','v12-field-grid','v12-action-strip','v12-native-filter']) assert((css+js).includes(token),token);
 for(const file of ['public/css/baixa-curs.css','public/css/alumnes-canvi-curs.css']) assert(read(file).includes('#prisma-modal-academic-enrollment'));
 assert(page.includes('IntranetDevHome::render') && page.includes('intra-dev-shell.js'));

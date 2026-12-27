@@ -41,6 +41,15 @@ final class InvoiceBeforePaymentCommandService
         );
 
         $this->assertPreviewCoverageAvailable($prepared['payload']['relations'] ?? []);
+        $economicDraft=null;
+        if (($prepared['payload']['uc004_context']['line_schema']??null)===Uc004MultilineModel::SCHEMA) {
+            $targets=Uc004MultilineEconomicPlan::targets($prepared['payload']);
+            $economicDraft=[
+                'schema'=>Uc004MultilineEconomicPlan::SCHEMA,
+                'targets'=>$targets,
+                'balances'=>Uc004MultilineEconomicPlan::balances($targets),
+            ];
+        }
         $confirmationError = null;
         try {
             InvoiceBeforePaymentFiscalConfirmation::fromPreview(
@@ -55,6 +64,12 @@ final class InvoiceBeforePaymentCommandService
         $issueError = $confirmationError === null && $this->sifDb !== null
             ? $this->issueReadiness?->check($this->sifDb, $prepared, $context) : null;
 
+        // The economic boundary must remain visible even if a test/other
+        // internal caller has not injected the optional readiness service.
+        if (($prepared['payload']['uc004_context']['line_schema']??null)===Uc004MultilineModel::SCHEMA
+            && $confirmationError===null && $issueError===null) {
+            $issueError=['code'=>Uc004MultilineModel::ISSUE_BLOCK];
+        }
         $mail = null;
         $mailDrafts = [];
         $mailUnavailable = false;
@@ -75,6 +90,7 @@ final class InvoiceBeforePaymentCommandService
             'fiscal_confirmation_ready' => $confirmationError === null,
             'fiscal_confirmation_error' => $confirmationError,
             'issuance_ready' => $confirmationError === null && $issueError === null,
+            'economic_draft' => $economicDraft,
             'issuance_error' => $issueError,
             'ok' => true,
             'action' => 'preview',
@@ -149,6 +165,8 @@ final class InvoiceBeforePaymentCommandService
             );
         }
 
+        Uc004MultilineModel::assertIssueSupported($prepared['payload']);
+
         if ($this->issuer === null) {
             throw new \RuntimeException('Invoice-before-payment issuer is not configured');
         }
@@ -192,7 +210,12 @@ final class InvoiceBeforePaymentCommandService
 
         // Fiscal issuance is already committed. Publication is a separate,
         // recoverable postcommit operation; do not report the F1 as failed.
-        if($this->sifDb!==null&&InvoicePaymentLinkRuntime::enabled()){
+        $projectionReady=true;
+        if($this->sifDb!==null&&($prepared['payload']['uc004_context']['line_schema']??null)===Uc004MultilineModel::SCHEMA){
+            try{(new Uc004MultilineWebProjection())->sync($this->sifDb,$this->legacyWebDb,(string)$result['uuid_factura']);$result['projection_status']='ACKNOWLEDGED';}
+            catch(\Throwable $e){$projectionReady=false;$result['projection_status']='REVIEW';error_log('UC004 multiline postcommit WEB review '.get_class($e));}
+        }
+        if($projectionReady&&$this->sifDb!==null&&InvoicePaymentLinkRuntime::enabled()){
             try{
                 $service=new InvoicePaymentLinkService();
                 $invoiceUuid=(string)$result['uuid_factura'];

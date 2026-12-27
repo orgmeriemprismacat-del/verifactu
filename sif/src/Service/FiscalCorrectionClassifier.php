@@ -23,6 +23,8 @@ final class FiscalCorrectionClassifier
         'fiscal',
         'fiscal_lines',
         'grouped_uc004_members',
+        Uc004MultilineRectificationOwner::FIELD,
+        'specialist_line_scope',
     ];
 
     public function __construct(
@@ -86,6 +88,8 @@ final class FiscalCorrectionClassifier
             $record = $this->originalFiscalRecord($db, $uuidFactura, true);
             $this->sourceGuard->assertUsable($invoice, $record);
             $this->typeCompatibility->assertCompatible($invoice, $classification['invoice_type']);
+            if(!GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null))
+                $correction=SpecialistRecipientRectificationLines::forCorrection($invoice,json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR),$this->aeatSnapshot($record),$correction);
             $payload = $this->rectificationBuilder->forOriginalInvoice(
                 $invoice,
                 array_merge($correction, ['type' => $classification['invoice_type'],
@@ -94,6 +98,7 @@ final class FiscalCorrectionClassifier
             );
             if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)||isset($correction['grouped_uc004_members']))
                 $payload=GroupedUc004Coverage::prepareRectification($db,$uuidFactura,$payload,$correction,true);
+            $payload=SpecialistRectificationHistory::prepare($db,$invoice,$payload,$correction,true);
             $this->assertClassificationSpecificPolicy($invoice, $correction, $classification, $payload);
             $payload = (new InvoicePayloadValidator())->validate($payload);
 
@@ -107,7 +112,12 @@ final class FiscalCorrectionClassifier
                 'payload_hash' => (new PayloadIdempotencyValidator())->calculateHash($payload),
                 'preview' => array_intersect_key($payload, array_flip([
                     'billing', 'totals', 'lines', 'rectification',
-                ])),
+                ])) + [
+                    'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
+                    'member_effect'=>$payload['grouped_uc004_correction']??null,
+                    'multiline_effect'=>$payload[Uc004MultilineRectificationOwner::PROOF]??null,
+                    'specialist_line_effect'=>$payload['specialist_line_correction']??null,
+                ],
             ];
         });
     }
@@ -160,6 +170,16 @@ final class FiscalCorrectionClassifier
                 $classification['invoice_type']
             );
             $originalAeat = $this->aeatSnapshot($originalFiscalRecord);
+            if(($classification['reason_code']??null)==='SPECIALIST_LINE_CORRECTION'&&!isset($correction['specialist_line_scope'])){
+                $q=$db->prepare('SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1 FOR UPDATE');
+                $q->execute([$uuidFactura]);
+                if(($invoice['ESTAT_FACTURA']??null)!=='ISSUED'||$q->fetchColumn()!==false)
+                    throw SifException::conflict('Specialist original changed after line proposal');
+            }
+            if(!GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)){
+                $correction=SpecialistRecipientRectificationLines::forCorrection($invoice,json_decode($originalFiscalRecord['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR),$originalAeat,$correction);
+                $fingerprint=$this->fingerprints->calculate($correction);
+            }
             $sourceFingerprint = $this->sourceFingerprints->calculate(
                 $invoice,
                 $originalFiscalRecord
@@ -186,12 +206,14 @@ final class FiscalCorrectionClassifier
             );
             if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)||isset($correction['grouped_uc004_members']))
                 $validationPayload=GroupedUc004Coverage::prepareRectification($db,$uuidFactura,$validationPayload,$correction,true);
+            $validationPayload=SpecialistRectificationHistory::prepare($db,$invoice,$validationPayload,$correction,true);
             $this->assertClassificationSpecificPolicy(
                 $invoice,
                 $correction,
                 $classification,
                 $validationPayload
             );
+            $validationPayload=(new InvoicePayloadValidator())->validate($validationPayload);
 
             $requestId = trim((string) ($actor['request_id'] ?? ''));
             if ($requestId === '') {
@@ -525,6 +547,26 @@ final class FiscalCorrectionClassifier
             throw SifException::validation('Invalid UC-074 fiscal_lines list');
         }
 
+        if(array_key_exists('specialist_line_scope',$correction)){
+            $b=$correction['specialist_line_scope'];
+            if(!is_array($b)||count($b)!==6||($b['schema']??null)!=='SPECIALIST_LINE_CHAIN_V1'
+                ||!is_string($b['original']??null)||!is_string($b['history']??null)||preg_match('/^[a-f0-9]{64}$/D',$b['history'])!==1
+                ||($b['mode']??null)!==$correction['mode']||!in_array($b['type']??null,['R1','R3','R4'],true)
+                ||!is_array($b['scope']??null)||!array_is_list($b['scope'])||$b['scope']===[]||count($b['scope'])>100
+                ||isset($correction['grouped_uc004_members'])||($correction['reason']??null)!=='SPECIALIST_LINE_CORRECTION')
+                throw SifException::validation('Invalid specialist fiscal correction scope');
+            $seen=[];
+            foreach($b['scope'] as $row){
+                $i=$row['line_index']??null;$value=$row['final_amount']??null;
+                if(!is_array($row)||count($row)!==2||!is_int($i)||$i<1||isset($seen[$i])||!is_string($value)
+                    ||preg_match('/^(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$value)!==1)
+                    throw SifException::validation('Invalid specialist correction line scope');
+                $seen[$i]=true;
+            }
+        }
+        if(array_key_exists(Uc004MultilineRectificationOwner::FIELD,$correction)){
+            $correction[Uc004MultilineRectificationOwner::FIELD]=Uc004MultilineRectificationOwner::normalize($correction[Uc004MultilineRectificationOwner::FIELD]);
+        }
         if(array_key_exists('grouped_uc004_members',$correction)){
             $members=$correction['grouped_uc004_members'];
             if(!is_array($members)||!array_is_list($members)||$members===[]||count($members)>200)
@@ -878,6 +920,8 @@ final class FiscalCorrectionClassifier
                 $invoice, array_merge($correction, ['type' => 'R4']), $aeat
             );
             if(isset($correction['grouped_uc004_members']))$payload=GroupedUc004Coverage::prepareRectification($db,$uuid,$payload,$correction,true);
+            $payload=SpecialistRectificationHistory::prepare($db,$invoice,$payload,$correction,true);
+            $payload=(new InvoicePayloadValidator())->validate($payload);
             if (str_starts_with((string) $payload['totals']['total'],'-')) throw SifException::validation('Substitution requires a nonnegative final total');
             $this->assertClassificationSpecificPolicy($invoice, $correction, $classification, $payload);
             $fiscalChanged = false;
@@ -904,7 +948,9 @@ final class FiscalCorrectionClassifier
                 'changeset' => ['proposal_version' => 1, 'classification' => $classification,
                     'correction' => $correction, 'source_fingerprint' => $source,
                     'correction_fingerprint' => $this->fingerprints->calculate($correction),
-                    'expires_at' => $expires, 'facts' => trim($facts)],
+                    'expires_at' => $expires, 'facts' => trim($facts),
+                    'preview'=>array_intersect_key($payload,array_flip(['billing','totals','lines']))+
+                        ['num_visible_rectificada'=>$invoice['NUM_VISIBLE']]],
             ]);
             return ['ok' => true, 'state' => 'PROPOSED', 'proposal_uuid' => $event,
                 'expires_at' => $expires, 'classification' => $classification,'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
@@ -916,7 +962,22 @@ final class FiscalCorrectionClassifier
     {
         $this->assertActor($actor);
         return $this->transactions->run(function(\PDO $db)use($uuid):array{
-            if(!GroupedUc004Coverage::isShared($db,$uuid,true))return ['ok'=>true,'members'=>[],'modes'=>[]];
+            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)!==null){
+                $account=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$uuid);
+                $members=Uc004MultilineRectificationOwner::members($account);
+                return ['ok'=>true,'members'=>$members,'modes'=>$members===[]?[]:['DIFERENCIES','SUBSTITUCIO'],'scope_kind'=>'FISCAL_LINES'];
+            }
+            if(!GroupedUc004Coverage::isShared($db,$uuid,true)){
+                $invoice=$this->invoices->findByUuid($db,$uuid,true);
+                if(!$invoice)return ['ok'=>true,'members'=>[],'modes'=>[]];
+                $record=$this->originalFiscalRecord($db,$uuid,true);
+                $this->sourceGuard->assertUsable($invoice,$record);
+                $frozen=json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);$aeat=$this->aeatSnapshot($record);
+                if(!SpecialistRecipientRectificationLines::isSpecialist($frozen,$invoice))return ['ok'=>true,'members'=>[],'modes'=>[]];
+                $state=SpecialistRectificationHistory::state($db,$invoice,$frozen,$aeat,true);
+                $members=SpecialistRectificationHistory::members($invoice,$frozen,$aeat,$state);
+                return ['ok'=>true,'members'=>$members,'modes'=>$members===[]?[]:['DIFERENCIES','SUBSTITUCIO'],'scope_kind'=>'FISCAL_LINES'];
+            }
             $old=GroupedUc004Coverage::readAll($db,$uuid,true,true);
             $state=GroupedUc004Coverage::correctionState($db,$uuid,$old,true);
             $paid=GroupedUc004Coverage::paidByMember($db,$uuid,$old,true);
@@ -942,7 +1003,47 @@ final class FiscalCorrectionClassifier
                 $scope=[['id_insc'=>$binding['enrollment_id'],'final_amount'=>$cancellation['final_amount']]];
             }
             $invoice=$this->invoices->findByUuid($db,$uuid,true);
-            if(!$invoice||!GroupedUc004Coverage::isShared($db,$uuid,true))throw SifException::conflict('Grouped original required');
+            if(!$invoice)throw SifException::conflict('Original invoice required');
+            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)!==null){
+                $record=$this->originalFiscalRecord($db,$uuid,true);$this->sourceGuard->assertUsable($invoice,$record);
+                $this->typeCompatibility->assertCompatible($invoice,$type);
+                $account=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$uuid);
+                if($binding!==null){
+                    $key='M:'.$binding['enrollment_id'];
+                    $choice=array_values(array_filter(Uc004MultilineRectificationOwner::members($account),static fn($r)=>$r['target']===$key));
+                    if(count($choice)!==1)throw SifException::conflict('UC004 cancellation member target unavailable');
+                    $scope=[['line_index'=>$choice[0]['line_index'],'final_amount'=>$scope[0]['final_amount']]];
+                }
+                $correction=self::normalizeCorrection(Uc004MultilineRectificationOwner::correction($account,$scope,$mode,$type));
+                $classification=$this->classification(['reason_code'=>'UC004_MULTILINE_CORRECTION','invoice_type'=>$type,'rectification_mode'=>$mode],$correction);
+                $payload=$this->rectificationBuilder->forOriginalInvoice($invoice,$correction+['type'=>$type],$this->aeatSnapshot($record));
+                $payload=(new InvoicePayloadValidator())->validate(Uc004MultilineRectificationOwner::prepare($db,$uuid,$payload,$correction,true));
+                $result=['ok'=>true,'state'=>'PREVIEW_ONLY','classification'=>$classification,'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
+                    'billing'=>$payload['billing'],'totals'=>$payload['totals'],'lines'=>$payload['lines'],'facts'=>trim($facts),'multiline_effect'=>$payload[Uc004MultilineRectificationOwner::PROOF]];
+                if($binding!==null)$result['cancellation_request']=$binding['request_id'];
+                if($previewOnly)return $result;
+                if($binding!==null){
+                    $existing=$this->proposalStatus($actor,$uuid);
+                    if(($existing['state']??null)==='PROPOSED'&&($existing['facts']??null)===trim($facts)
+                        &&GroupedUc004Coverage::sameCorrection($existing['cancellation_binding']??null,$binding)
+                        &&GroupedUc004Coverage::sameCorrection($existing['correction']??null,$correction))
+                        return array_replace($result,['state'=>'PROPOSED','proposal_uuid'=>$existing['proposal_uuid'],'expires_at'=>$existing['expires_at']]);
+                }
+                $expires=time()+900;
+                $event=$this->auditEvents->append($db,[
+                    'request_id'=>$actor['request_id'],'correlation_id'=>$actor['request_id'],'action'=>'FISCAL_CORRECTION_PROPOSED','result'=>'SUCCEEDED',
+                    'resource_type'=>'FACTURA','resource_id'=>$uuid,'source_environment'=>$this->sourceEnvironment,
+                    'source_channel'=>'INTERNAL_API','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'actor_role'=>$actor['fiscal_correction_role'],
+                    'reason_code'=>'UC004_MULTILINE_CORRECTION','changeset'=>['proposal_version'=>1,'classification'=>$classification,'correction'=>$correction,
+                    'source_fingerprint'=>$this->sourceFingerprints->calculate($invoice,$record),'correction_fingerprint'=>$this->fingerprints->calculate($correction),
+                    'expires_at'=>$expires,'facts'=>trim($facts),'cancellation_binding'=>$binding,'preview'=>array_intersect_key($result,array_flip(['billing','totals','lines','multiline_effect','num_visible_rectificada']))],
+                ]);
+                return array_replace($result,['state'=>'PROPOSED','proposal_uuid'=>$event,'expires_at'=>$expires]);
+            }
+            if(!GroupedUc004Coverage::isShared($db,$uuid,true)){
+                if($binding!==null)throw SifException::conflict('Cancellation requires its native grouped owner');
+                return $this->proposeSpecialistLineCorrection($db,$actor,$uuid,$invoice,$scope,$mode,$type,$facts,$previewOnly);
+            }
             $record=$this->originalFiscalRecord($db,$uuid,true);
             $this->sourceGuard->assertUsable($invoice,$record);
             $this->typeCompatibility->assertCompatible($invoice,$type);
@@ -996,6 +1097,35 @@ final class FiscalCorrectionClassifier
             ]);
             return array_replace($result,['state'=>'PROPOSED','proposal_uuid'=>$event,'expires_at'=>$expires]);
         });
+    }
+
+    /** Reuse the same UC074 proposal journal and UC005 terminal, with an
+     * explicit fiscal line selection rather than fictional enrollment IDs. */
+    private function proposeSpecialistLineCorrection(\PDO $db,array $actor,string $uuid,array $invoice,array $scope,string $mode,string $type,string $facts,bool $previewOnly):array
+    {
+        $record=$this->originalFiscalRecord($db,$uuid,true);
+        $this->sourceGuard->assertUsable($invoice,$record);
+        $this->typeCompatibility->assertCompatible($invoice,$type);
+        $aeat=$this->aeatSnapshot($record);$frozen=json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
+        $state=SpecialistRectificationHistory::state($db,$invoice,$frozen,$aeat,true);
+        $correction=self::normalizeCorrection(SpecialistRectificationHistory::correction($invoice,$frozen,$aeat,$state,$scope,$mode,$type));
+        $classification=$this->classification(['reason_code'=>'SPECIALIST_LINE_CORRECTION','invoice_type'=>$type,'rectification_mode'=>$mode],$correction);
+        $payload=SpecialistRectificationHistory::attach($this->rectificationBuilder->forOriginalInvoice($invoice,$correction+['type'=>$type],$aeat),$state,$correction);
+        $payload=(new InvoicePayloadValidator())->validate($payload);
+        $result=['ok'=>true,'state'=>'PREVIEW_ONLY','classification'=>$classification,'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
+            'billing'=>$payload['billing'],'totals'=>$payload['totals'],'lines'=>$payload['lines'],'facts'=>trim($facts),
+            'specialist_line_effect'=>$payload['specialist_line_correction']];
+        if($previewOnly)return $result;
+        $expires=time()+900;
+        $event=$this->auditEvents->append($db,[
+            'request_id'=>$actor['request_id'],'correlation_id'=>$actor['request_id'],'action'=>'FISCAL_CORRECTION_PROPOSED',
+            'result'=>'SUCCEEDED','resource_type'=>'FACTURA','resource_id'=>$uuid,'source_environment'=>$this->sourceEnvironment,
+            'source_channel'=>'INTERNAL_API','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'actor_role'=>$actor['fiscal_correction_role'],
+            'reason_code'=>'SPECIALIST_LINE_CORRECTION','changeset'=>['proposal_version'=>1,'classification'=>$classification,'correction'=>$correction,
+                'source_fingerprint'=>$this->sourceFingerprints->calculate($invoice,$record),'correction_fingerprint'=>$this->fingerprints->calculate($correction),
+                'expires_at'=>$expires,'facts'=>trim($facts),'preview'=>array_intersect_key($result,array_flip(['billing','totals','lines','num_visible_rectificada','specialist_line_effect']))],
+        ]);
+        return array_replace($result,['state'=>'PROPOSED','proposal_uuid'=>$event,'expires_at'=>$expires]);
     }
 
     /** Resolve the exact case and member from SIF, never from browser fiscal
@@ -1083,6 +1213,9 @@ final class FiscalCorrectionClassifier
         $payload = $this->rectificationBuilder->forOriginalInvoice(
             $invoice, array_merge($correction, ['type' => $classification['invoice_type']]), $this->aeatSnapshot($original)
         );
+        if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)||isset($correction['grouped_uc004_members']))
+            $payload=GroupedUc004Coverage::prepareRectification($this->db,$uuid,$payload,$correction,false);
+        $payload=SpecialistRectificationHistory::prepare($this->db,$invoice,$payload,$correction,false);
         $this->assertClassificationSpecificPolicy($invoice, $correction, $classification, $payload);
         $result = ['ok' => true, 'state' => 'APPROVED', 'context_kind' => 'APPROVED_RECTIFICATION',
             'approval_context_uuid' => $decisionUuid, 'decision_event_uuid' => $decisionUuid,
@@ -1102,7 +1235,27 @@ final class FiscalCorrectionClassifier
         $stmt->execute([$uuid, $actor['actor_id'], $this->sourceEnvironment]);
         $event = $stmt->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($event)) return ['ok' => true, 'state' => 'NONE'];
-        return $this->proposalResult($actor, $uuid, $event);
+        $result=$this->proposalResult($actor,$uuid,$event);
+        // Cancellation reuse already owns the source lock and compares the
+        // freshly built correction. Do not start a nested transaction.
+        if($result['state']!=='PROPOSED'||$this->db->inTransaction())return $result;
+        $stored=json_decode($event['CHANGESET_JSON'],true,64,JSON_THROW_ON_ERROR);
+        // Rebuild even older recipient proposals with no stored preview.
+        // Never recover stale figures as an approvable classification.
+        try{
+            $candidate=$this->proposeRectification($actor,$uuid,$result['correction'],
+                array_intersect_key($result['classification'],array_flip(['reason_code','invoice_type','rectification_mode'])));
+        }catch(SifException $e){
+            if(!in_array($e->getCode(),[404,409,422],true))throw $e;
+            unset($result['preview']);return array_replace($result,['state'=>'STALE']);
+        }
+        if(!hash_equals($stored['source_fingerprint'],$candidate['source_fingerprint'])
+            ||!hash_equals($stored['correction_fingerprint'],$candidate['correction_fingerprint'])
+            ||$result['expires_at']<time()){
+            unset($result['preview']);return array_replace($result,['state'=>'STALE']);
+        }
+        $result['preview']=$candidate['preview'];
+        return $result;
     }
 
     public function approveProposal(array $actor, string $uuid, string $proposalUuid): array
@@ -1170,4 +1323,6 @@ final class FiscalCorrectionClassifier
             && is_int($stored['expires_at'] ?? null) && $stored['expires_at'] >= time() ? 'PROPOSED' : 'EXPIRED']);
     }
 }
+
+
 

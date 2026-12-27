@@ -102,7 +102,7 @@ final class MigrationRunner
             if ($name === WebInvoiceRelationOutboxMigrationGuard::MIGRATION) {
                 (new WebInvoiceRelationOutboxMigrationGuard())->assertBefore($db);
             }
-            $db->exec((string) file_get_contents($file));
+            $db->exec(self::pendingMigrationSql($name, (string) file_get_contents($file)));
             if ($name === WebInvoiceRelationOutboxMigrationGuard::MIGRATION) {
                 (new WebInvoiceRelationOutboxMigrationGuard())->assertAfter($db);
             }
@@ -111,6 +111,29 @@ final class MigrationRunner
         }
         $this->seed($db);
         return $messages;
+    }
+
+    /** MySQL 8 rejects DROP and ADD of the same named FK in one ALTER.
+     * Preserve the published SQL bytes and ledger SHA; only adapt the exact
+     * known pending migration to one atomic ALTER with an equivalent FK.
+     * Never disable FK checks or split the operation into partial DDL. */
+    private static function pendingMigrationSql(string $name, string $sql): string
+    {
+        if ($name !== '2026_11_12_000117_documentary_administrative_denial.sql') {
+            return $sql;
+        }
+        if (!hash_equals('312524f8a7750d740ff3a6e434a57ac213b0deba078f6a25dc57a757175f28c4', hash('sha256', $sql))) {
+            throw new \RuntimeException('UC116 historical migration bytes changed; review before execution.');
+        }
+        $compatible = str_replace(
+            'ADD CONSTRAINT fk_uc116_work_evidence FOREIGN KEY',
+            'ADD CONSTRAINT fk_uc116_work_evidence_nullable FOREIGN KEY',
+            $sql, $count
+        );
+        if ($count !== 1) {
+            throw new \RuntimeException('UC116 migration compatibility is uncertain.');
+        }
+        return $compatible;
     }
 
     public function seed(\PDO $db, bool $force = false): void

@@ -195,7 +195,7 @@ final class InvoiceBeforePaymentServerPayloadAssembler
             $legacyConcept2 = null;
         }
 
-        return [
+        $input = [
             'idempotency_key' => $idempotencyKey,
             'series' => 'A',
             'year' => $fiscalYear,
@@ -230,6 +230,7 @@ final class InvoiceBeforePaymentServerPayloadAssembler
             ] + ($grouped ? ['line_schema'=>GroupedUc004Coverage::SCHEMA, 'additional_detail'=>$additional,
                 'participant_detail'=>$detail] : []),
         ];
+        return array_key_exists('multiline',$context) ? Uc004MultilineModel::apply($input,$context['multiline']) : $input;
     }
 
     /** Stable server identity; exact same derivation for committed recovery. */

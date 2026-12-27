@@ -41,7 +41,7 @@ final class TransitionalCourseChangeApprovedRuntime
     /** All packet contents are signed in a domain distinct from cancellation.
      * Each document binds the SAME raw approval digest; exact scope hashes
      * are compared by server-side readers to the current native evidence. */
-    public static function verify(string $packet,string $operationKey):array
+    public static function verify(string $packet,string $operationKey,bool $preparation=false):array
     {
         self::need(getenv('SIF_ENV')==='development'&&extension_loaded('openssl')
             &&strlen($packet)<=self::MAX&&$operationKey!==''&&trim($operationKey)===$operationKey&&strlen($operationKey)<=160);
@@ -54,7 +54,8 @@ final class TransitionalCourseChangeApprovedRuntime
                 &&strlen($entry['json'])<=1048576&&strlen($entry['signature'])<=16384);
             [$key,$id]=self::publicKey($role);self::need(!isset($keys[$id]));$keys[$id]=true;
             $signature=base64_decode($entry['signature'],true);
-            self::need(is_string($signature)&&openssl_verify("SIF/DEV/UC071/1/$role\n".$entry['json'],$signature,$key,OPENSSL_ALGO_SHA256)===1);
+            $domain=$preparation?'SIF/DEV/UC071/PREPARE/1':'SIF/DEV/UC071/1';
+            self::need(is_string($signature)&&openssl_verify("$domain/$role\n".$entry['json'],$signature,$key,OPENSSL_ALGO_SHA256)===1);
             $doc=json_decode($entry['json'],true,32,JSON_THROW_ON_ERROR);
             self::need(is_array($doc)&&count($doc)===5&&($doc['operation_key']??null)===$operationKey
                 &&CourseReceiptOwnershipJournal::sha($doc['approval_sha256']??null)&&is_int($doc['issued']??null)
@@ -70,7 +71,22 @@ final class TransitionalCourseChangeApprovedRuntime
             &&EnrollmentCancellationRouteAuthority::validActor($a['actor']??null)
             &&is_string($a['actor_role']??null)&&$a['actor_role']!==''
             &&is_string($a['approval_ref']??null)&&$a['approval_ref']!==''&&strlen($a['approval_ref'])<=160
-            &&is_int($a['origin']??null)&&is_int($a['destination']??null));
+            &&is_int($a['origin']??null));
+        if($preparation){
+            // Distinct domain: no destination or generated fiscal identity
+            // exists yet. The three independent roles bind the same scope.
+            self::need(!array_key_exists('destination',$a)&&!array_key_exists('fiscal_issue_plan',$a)
+                &&is_string($a['source_identity_sha256']??null)&&CourseReceiptOwnershipJournal::sha($a['source_identity_sha256']));
+            $ob=$docs['OBLIGATION']['proof'];$own=$docs['OWNERSHIP']['proof'];
+            foreach(['bank_outcomes_reconciled','manual_and_bank_writers_excluded','late_callback_writers_excluded','origin_sessions_safe','destination_admission_fenced'] as $field)
+                self::need(($ob[$field]??null)===true);
+            foreach([$ob,$own] as $proof)
+                self::need(is_string($proof['evidence_ref']??null)&&trim($proof['evidence_ref'])!==''&&strlen($proof['evidence_ref'])<=160
+                    &&($proof['scope_sha256']??null)===$digest);
+            self::need(($own['original_receipts_verified']??null)===true&&($own['payer_verified']??null)===true);
+            return $docs;
+        }
+        self::need(is_int($a['destination']??null));
         TransitionalCourseChangeOwner::lockPlan($a['origin'],$a['destination']);
         if(array_key_exists('fiscal_issue_plan',$a))TransitionalCourseChangeFiscalProducer::plan($a);
         $ob=$docs['OBLIGATION']['proof'];$own=$docs['OWNERSHIP']['proof'];
@@ -99,7 +115,7 @@ final class TransitionalCourseChangeApprovedRuntime
      * packet. Read its exact bytes again at every authorization checkpoint.
      * Renew/revoke only after the stable operation lease is released. */
     public static function withPacket(string $directory,string $key,EnrollmentCancellationRouteAuthority $authority,
-        array $config,\Closure $run):mixed
+        array $config,\Closure $run,bool $preparation=false):mixed
     {
         self::need(PHP_SAPI==='cli'&&getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()
             &&($config['env']??null)==='development'&&($config['aeat']['send_enabled']??null)===false
@@ -117,7 +133,7 @@ final class TransitionalCourseChangeApprovedRuntime
             self::need(!is_link($lockPath)&&is_array($now)&&$now['ino']===$opened['ino']&&$now['dev']===$opened['dev']);
             $path=$base.'.json';
             $raw=RefundRegistrationEvidenceSource::readPrivateFile($path,self::MAX);
-            $docs=self::verify($raw,$key);
+            $docs=self::verify($raw,$key,$preparation);
             $runtime=new self($path,hash('sha256',$raw),$docs,$authority,$config);
             $runtime->current();
             return $run($runtime);
@@ -205,3 +221,4 @@ final class TransitionalCourseChangeApprovedRuntime
         };
     }
 }
+

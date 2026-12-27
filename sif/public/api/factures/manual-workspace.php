@@ -31,6 +31,7 @@ if (!is_string($raw) || strlen($raw)>200000
     return;
 }
 try {
+    $sifSharedDevOwner='MANUAL_WORKSPACE';
     $config=require dirname(__DIR__,3).'/config/sif.php';
     $dev=getenv('SIF_ENV')==='development' && ($config['env']??null)==='development';
     if (!$dev && !(\Prisma\Sif\Service\TransitionalBusinessRuntime::enabled('MANUAL_UC004',$config)
@@ -52,6 +53,10 @@ try {
     $payload=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     if (!is_array($payload) || array_is_list($payload)) {
         throw SifException::validation('Expected JSON command object');
+    }
+    $action=$payload['action']??null;
+    if ($dev) {
+        $config=\Prisma\Sif\Service\ManualWorkspaceSectionAcl::configure($config,$sif,$actor);
     }
     if (!$dev) {
         $action=$payload['action']??null;
@@ -291,19 +296,51 @@ try {
         JsonResponse::send((new ManualWorkspaceIndependentIssueService())->checkBankReference($sif,$config,$actor,$payload),200);
         return;
     }
-    // The legacy INTRA connection has read privileges only. Neither it nor
-    // this HTTP route may write the entity record.
-    $intra=ConnectionFactory::makeLegacyIntranet($config);
-    $result=(new ManualWorkspaceIndependentIssueService())
-        ->handle($sif,$intra,$config,$actor,$payload);
+    if ($dev && in_array($action,['TPV_COLLECTION_START','TPV_COLLECTION_STATUS'],true)) {
+        $keys=$action==='TPV_COLLECTION_START'?['action','invoice_uuid','command_id','amount','confirmed']:['action','invoice_uuid','command_id'];
+        if(array_keys($payload)!==$keys)throw SifException::validation('Invalid independent TPV collection command');
+        $actor=(new \Prisma\Sif\Service\InternalInvoiceIssueScopeResolver($config['invoice_issue']['write_roles']))->resolve($actor);
+        JsonResponse::send(\Prisma\Sif\Service\ManualIndependentTpvService::collection($sif,$actor,$payload),200);return;
+    }
+    if($dev && $action==='TPV_ISSUE_RETRY' && array_keys($payload)===['action','command_id'] && is_string($payload['command_id'])){
+        $resolved=(new \Prisma\Sif\Service\InternalInvoiceIssueScopeResolver($config['invoice_issue']['write_roles']))->resolve($actor);
+        JsonResponse::send(\Prisma\Sif\Service\ManualIndependentTpvService::retryIssue($sif,strtolower($payload['command_id']),$resolved['actor_id']),200);return;
+    }
+    // Entity-dependent actions still need the authorized DEV source.
+    // Recovery and delivery use the immutable SIF record; an unavailable
+    // INTRA entity reader must not prevent reconciling an uncertain issue.
+    $intra=ManualWorkspaceIndependentIssueService::requiresEntityConnection($payload)
+        ? ConnectionFactory::makeLegacyIntranet($config) : null;
+    $native=\Prisma\Sif\Service\ManualIndependentTpvService::class;
+    $normal=fn()=>(new ManualWorkspaceIndependentIssueService())->handle($sif,$intra,$config,$actor,$payload);
+    $mode=$payload['draft']['receipt']['mode']??null;
+    $command=$payload['command_id']??null;
+    if($dev && is_string($command) && in_array($action,['PREVIEW','ISSUE','STATUS'],true)){
+        $resolved=(new \Prisma\Sif\Service\InternalInvoiceIssueScopeResolver($config['invoice_issue']['write_roles']))->resolve($actor);
+        $run=function()use($sif,$intra,$config,$resolved,$payload,$native,$normal,$mode,$command,$action):array{
+            if($action==='STATUS'){
+                $status=$native::issueStatus($sif,strtolower($command),$resolved['actor_id']);
+                if($status!==null&&$status['status']!=='TPV_SETTLED')return $status;
+            }
+            if(in_array($mode,['TPV_INTENT','TPV_HISTORICAL'],true)&&in_array($action,['PREVIEW','ISSUE'],true)){
+                $keys=$action==='PREVIEW'?['action','command_id','draft']:['action','command_id','draft','expected_fingerprint','confirmed_fiscal_snapshot','bank_reviewed'];
+                if(array_keys($payload)!==$keys)throw SifException::validation('Invalid TPV confirmation shape');
+                if($mode==='TPV_HISTORICAL')return (new \Prisma\Sif\Service\ManualIndependentHistoricalTpvService())->prepareAuthorized($sif,$intra,ConnectionFactory::makeLegacyHistory($config),$config,$resolved,$payload);
+                return (new $native())->prepare($sif,$intra,$config,$resolved,$payload);
+            }
+            if($action==='ISSUE'&&$native::hasIssueIntent($sif,strtolower($command)))throw SifException::conflict('Original TPV command already reserved');
+            return $normal();
+        };
+        $result=$action==='ISSUE'?$native::withCommand($sif,strtolower($command),$run):$run();
+    }else $result=$normal();
     JsonResponse::send($result,200);
 } catch (SifException $error) {
-    error_log('SIF_MANUAL_WORKSPACE_FAILURE http='.(int)$error->getCode().' type='.get_class($error));
+    error_log('SIF_MANUAL_WORKSPACE_FAILURE action='.(is_string($action??null)&&preg_match('/^[A-Z_]{1,60}$/D',$action)?$action:'ADMISSION').' http='.(int)$error->getCode().' type='.get_class($error));
     JsonResponse::fromThrowable($error);
 } catch (\Throwable $error) {
     // Never expose DB/table names, credentials, private paths or native
     // exception messages from a financial API, even to signed callers.
-    error_log('SIF_MANUAL_WORKSPACE_ERROR ' . get_class($error).' mysql_errno='.(int)($error instanceof \PDOException?($error->errorInfo[1]??0):0));
+    error_log('SIF_MANUAL_WORKSPACE_ERROR action='.(is_string($action??null)&&preg_match('/^[A-Z_]{1,60}$/D',$action)?$action:'ADMISSION').' ' . get_class($error).' mysql_errno='.(int)($error instanceof \PDOException?($error->errorInfo[1]??0):0));
     JsonResponse::send(['ok'=>false,'error'=>'Manual invoice service unavailable'],500);
 }
 

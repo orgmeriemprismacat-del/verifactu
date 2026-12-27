@@ -140,6 +140,16 @@ final class ManualIndependentPendingPaymentScope
             throw SifException::conflict('Independent transfer must allocate exactly to the original F1');
         }
 
+        $this->assertOriginal($db,$invoice,$invoiceUuid);
+    }
+
+    /** Shared immutable F1 proof, independent of the payment method. */
+    public function assertOriginal(PDO $db,array $invoice,string $invoiceUuid):void
+    {
+        if (!$db->inTransaction() || !self::isCandidate($invoice)
+            || ($invoice['ESTAT_FACTURA']??null)!=='ISSUED') {
+            throw SifException::conflict('Original independent F1 required');
+        }
         $q = $db->prepare(
             'SELECT COMMAND_ID,UUID_FACTURA,OPERATION_DATE,TOTAL,ATTESTATION_SOURCE'
             . ' FROM manual_invoice_independent_pending_audit'

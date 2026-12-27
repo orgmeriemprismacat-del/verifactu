@@ -72,11 +72,340 @@ final class IntranetEnrollmentWalletReader
         return array_intersect_key($result,array_flip(['ok','requests','next_cursor','status','preview','review_token','case_id']))+['id'=>$id];
     }
 
+    /** Free transfer uses a selected signed request, not a case or typed
+     * amount. The SIF owner revalidates both enrollments and their payer. */
+    public static function transfer(Usuari $user,int $id,string $dni,int $counterpart,string $action,array $input):array
+    {
+        require_once __DIR__.'/IntranetStudentConsultationAccess.php';
+        require_once __DIR__.'/IntranetEnrollmentEconomicHistory.php';
+        require_once __DIR__.'/PendingRefundInbox.php';
+        require_once __DIR__.'/SifAuthenticatedActor.php';
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        self::assertRefundAccess($user);
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+        if (getenv('SIF_ENV')!=='development'||getenv('INTRA_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1'
+            ||!PendingRefundInbox::writable($actor,$roles))
+            throw new RuntimeException('Traspàs acreditat no disponible.',403);
+        if ($id===$counterpart||!in_array($input['direction']??null,['OUT','IN'],true)
+            ||!is_string($input['request_id']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$input['request_id'])
+            ||($action==='wallet_transfer_draft'&&(!is_int($input['amount_cents']??null)||$input['amount_cents']<=0||$input['amount_cents']>999999999999))
+            ||($action==='wallet_transfer_confirm'&&(!is_string($input['review_token']??null)||!preg_match('/^[a-f0-9]{64}$/D',$input['review_token']))))
+            throw new RuntimeException('Traspàs invàlid.',422);
+        foreach ([$id,$counterpart] as $n) IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
+        $cmd=['action'=>match($action){'wallet_transfer_preview'=>'preview_wallet_transfer',
+            'wallet_transfer_confirm'=>'confirm_wallet_transfer','wallet_transfer_recover'=>'recover_wallet_transfer','wallet_transfer_draft'=>'draft_wallet_transfer',
+            default=>throw new RuntimeException('Traspàs invàlid.',422)},
+            'selected'=>['id'=>$id,'dni'=>$dni],'counterpart'=>$counterpart,'direction'=>$input['direction'],'request_id'=>$input['request_id']];
+        if ($action==='wallet_transfer_confirm') $cmd['review_token']=$input['review_token'];
+        if ($action==='wallet_transfer_draft') $cmd['amount_cents']=$input['amount_cents'];
+        $result=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),$cmd);
+        foreach ([$id,$counterpart] as $n) IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
+        if (($result['ok']??null)!==true||($result['request_id']??null)!==$input['request_id']
+            ||!in_array($result['status']??null,['READY_FOR_REVIEW','FISCAL_REVIEW','FISCAL_READY','FISCAL_PENDING','PROJECTION_PENDING','ACKNOWLEDGED','UNSIGNED_REQUEST'],true))
+            throw new RuntimeException('Traspàs no acreditat.',409);
+        $out=['ok'=>true,'id'=>$id,'request_id'=>$result['request_id'],'status'=>$result['status']];
+        if ($result['status']==='UNSIGNED_REQUEST') {
+            $draft=$result['draft']??null;
+            if ($action!=='wallet_transfer_draft'||!is_array($draft)||!in_array($draft['schema']??null,['FAC044_FREE_SCOPED_REQUEST_V1','FAC044_FREE_FISCAL_REQUEST_V2'],true)
+                ||($draft['executable']??null)!==false||($draft['request_id']??null)!==$input['request_id']
+                ||($draft['actor_id']??null)!==$actor||($draft['amount_cents']??null)!==$input['amount_cents']
+                ||($draft['origin']??null)!==($input['direction']==='OUT'?$id:$counterpart)
+                ||($draft['destination']??null)!==($input['direction']==='OUT'?$counterpart:$id)
+                ||!is_string($draft['scope_sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$draft['scope_sha256']))
+                throw new RuntimeException('Proposta no acreditada.',409);
+            // Strictly project invoice and lot UUIDs and cents; no raw provider proof.
+            $safe=array_intersect_key($draft,array_flip(['schema','request_id','actor_id','origin','destination','scope_sha256','parts',
+                'source_invoices_by_lot','destination_candidates_cents','amount_cents','executable']));
+            $uuid=static fn($v)=>is_string($v)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$v);
+            foreach (['parts','source_invoices_by_lot','destination_candidates_cents'] as $key) {
+                if (!is_array($safe[$key]??null)||($safe[$key]===[]&&($key!=='destination_candidates_cents'||$safe['schema']!=='FAC044_FREE_FISCAL_REQUEST_V2'))||count($safe[$key])>100)
+                    throw new RuntimeException('Proposta no acreditada.',409);
+                foreach ($safe[$key] as $k=>$v)
+                    if (!$uuid($k)||($key==='source_invoices_by_lot'?!$uuid($v):(!is_int($v)||$v<=0||$v>999999999999)))
+                        throw new RuntimeException('Proposta no acreditada.',409);
+            }
+            if (array_sum($safe['parts'])!==$safe['amount_cents']
+                ||array_diff_key($safe['parts'],$safe['source_invoices_by_lot'])!==[]||array_diff_key($safe['source_invoices_by_lot'],$safe['parts'])!==[])
+                throw new RuntimeException('Proposta no acreditada.',409);
+            $out['draft']=$safe;
+        }
+        if (in_array($result['status'],['READY_FOR_REVIEW','FISCAL_REVIEW'],true)) {
+            if ($action!=='wallet_transfer_preview'||!is_string($result['review_token']??null)
+                ||!preg_match('/^[a-f0-9]{64}$/D',$result['review_token'])||!is_array($result['preview']??null))
+                throw new RuntimeException('Proposta no acreditada.',409);
+            $preview=[];
+            foreach (['cents','retained_cents','target_after_cents','invoice_count','lot_count'] as $field) {
+                $n=$result['preview'][$field]??null;
+                if (!is_int($n)||$n<0||$n>999999999999) throw new RuntimeException('Proposta no acreditada.',409);
+                $preview[$field]=$n;
+            }
+            $out+=['preview'=>$preview,'review_token'=>$result['review_token']];
+        }
+        return $out;
+    }
+
+    /** No generic F1 writer: the signed FAC044 route delegates to UC086
+     * with the same original fiscal recipient, native roles and mail choice. */
+    public static function usocEntityInvoice(Usuari $user,int $id,string $dni,string $action,array $input):array
+    {
+        require_once __DIR__.'/IntranetStudentConsultationAccess.php';
+        require_once __DIR__.'/IntranetEnrollmentEconomicHistory.php';
+        require_once __DIR__.'/PendingRefundInbox.php';
+        require_once __DIR__.'/SifAuthenticatedActor.php';
+        IntranetStudentConsultationAccess::requireEditPermission($user);self::assertRefundAccess($user);
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+        if(getenv('SIF_ENV')!=='development'||getenv('INTRA_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1'
+            ||!PendingRefundInbox::writable($actor,$roles))throw new RuntimeException('Factura USOC no disponible.',403);
+        if(!is_string($input['request_id']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$input['request_id']))
+            throw new RuntimeException('Referència invàlida.',422);
+        IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
+        $cmd=['action'=>match($action){
+            'usoc_entity_invoice_preview'=>'preview_usoc_entity_invoice','usoc_entity_invoice_confirm'=>'confirm_usoc_entity_invoice',
+            'usoc_entity_invoice_recover'=>'recover_usoc_entity_invoice',default=>throw new RuntimeException('Consulta invàlida.',422)},
+            'selected'=>['id'=>$id,'dni'=>$dni],'request_id'=>$input['request_id']];
+        if($action!=='usoc_entity_invoice_recover'){
+            $b=$input['billing']??null;$keys=['name','nif','address','cp','city','province','country','email'];
+            if(!is_array($b)||count($b)!==count($keys)||array_diff(array_keys($b),$keys)!==[])throw new RuntimeException('Dades fiscals invàlides.',422);
+            foreach($b as $v)if(!is_string($v)||strlen($v)>760)throw new RuntimeException('Dades fiscals invàlides.',422);
+            $cmd['billing']=$b;
+        }
+        if($action==='usoc_entity_invoice_confirm'){
+            $d=$input['delivery']??null;
+            if(!is_string($input['review_token']??null)||!preg_match('/^[a-f0-9]{64}$/D',$input['review_token'])
+                ||!is_array($d)||count($d)!==2||!in_array($d['destination']??null,['GESTIO','CONTACT'],true)
+                ||!is_string($d['fingerprint']??null)||!preg_match('/^[a-f0-9]{64}$/D',$d['fingerprint']))
+                throw new RuntimeException('Confirmació invàlida.',422);
+            $cmd['review_token']=$input['review_token'];$cmd['delivery']=$d;
+        }
+        $r=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),$cmd);
+        IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
+        $valid=static function(bool $ok):void{if(!$ok)throw new RuntimeException('Factura USOC no acreditada.',409);};
+        $valid(($r['ok']??null)===true&&($r['request_id']??null)===$input['request_id']
+            &&in_array($r['status']??null,['READY_FOR_REVIEW','ISSUED','OUTCOME_UNCERTAIN'],true));
+        $out=['ok'=>true,'id'=>$id,'status'=>$r['status'],'request_id'=>$r['request_id']];
+        if($r['status']==='READY_FOR_REVIEW'){
+            $valid($action==='usoc_entity_invoice_preview'&&is_string($r['review_token']??null)&&preg_match('/^[a-f0-9]{64}$/D',$r['review_token'])
+                &&is_string($r['total']??null)&&preg_match('/^[0-9]{1,10}\.[0-9]{2}$/D',$r['total'])
+                &&is_bool($r['execution_available']??null)&&is_array($r['delivery']??null)&&is_array($r['billing']??null));
+            $delivery=[];
+            foreach($r['delivery'] as $k=>$d){
+                $valid(in_array($k,['GESTIO','CONTACT'],true)&&is_array($d)&&is_string($d['to']??null)&&strlen($d['to'])<=190
+                    &&is_string($d['fingerprint']??null)&&preg_match('/^[a-f0-9]{64}$/D',$d['fingerprint']));
+                $delivery[$k]=['to'=>$d['to'],'fingerprint'=>$d['fingerprint']];
+            }
+            $billing=array_intersect_key($r['billing'],array_flip(['name','nif','address','cp','city','province','country','email']));
+            foreach($billing as $v)$valid(is_string($v)&&strlen($v)<=760);
+            $out+=['total'=>$r['total'],'billing'=>$billing,'review_token'=>$r['review_token'],'execution_available'=>$r['execution_available'],'delivery'=>$delivery];
+        }elseif($r['status']==='ISSUED'){
+            $valid(is_string($r['uuid_factura']??null)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$r['uuid_factura'])
+                &&is_string($r['total']??null)&&preg_match('/^[0-9]{1,10}\.[0-9]{2}$/D',$r['total'])
+                &&is_string($r['num_visible']??null)&&strlen($r['num_visible'])<=80);
+            $out+=['uuid_factura'=>$r['uuid_factura'],'num_visible'=>$r['num_visible'],'total'=>$r['total']];
+        }
+        return $out;
+    }
+
+    /** Each source must pass its own enrollment and actor ACL; no source is
+     * implicitly authorized by the destination student's search. */
+    public static function multiOrigin(Usuari $user,int $id,string $dni,string $action,array $input):array
+    {
+        require_once __DIR__.'/IntranetStudentConsultationAccess.php';
+        require_once __DIR__.'/IntranetEnrollmentEconomicHistory.php';
+        require_once __DIR__.'/PendingRefundInbox.php';
+        require_once __DIR__.'/SifAuthenticatedActor.php';
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        self::assertRefundAccess($user);
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+        if(getenv('SIF_ENV')!=='development'||getenv('INTRA_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1'
+            ||!PendingRefundInbox::writable($actor,$roles))throw new RuntimeException('Traspàs conjunt no disponible.',403);
+        $uuid=static fn($v)=>is_string($v)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$v);
+        $sha=static fn($v)=>is_string($v)&&preg_match('/^[a-f0-9]{64}$/D',$v);
+        $money=static fn($v)=>is_int($v)&&$v>=0&&$v<=999999999999;
+        $draft=$action==='wallet_multi_origin_draft';$confirm=$action==='wallet_multi_origin_confirm';
+        if(!$uuid($input['request_id']??null)||($confirm&&!$sha($input['review_token']??null)))
+            throw new RuntimeException('Referència invàlida.',422);
+        $origins=[];$total=0;
+        IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
+        foreach($input['origins'] as $row){
+            $n=$row['id'];
+            if($n===$id||isset($origins[$n])||($draft&&(!$money($row['amount_cents'])||$row['amount_cents']<=0
+                ||$row['amount_cents']>999999999999-$total)))throw new RuntimeException('Origen invàlid.',422);
+            IntranetEnrollmentEconomicHistory::assertEnrollment($n,$row['dni']);
+            $origins[$n]=$row;if($draft)$total+=$row['amount_cents'];
+        }
+        ksort($origins,SORT_NUMERIC);
+        $cmd=['action'=>match($action){
+            'wallet_multi_origin_draft'=>'draft_wallet_multi_origin','wallet_multi_origin_preview'=>'preview_wallet_multi_origin',
+            'wallet_multi_origin_confirm'=>'confirm_wallet_multi_origin','wallet_multi_origin_recover'=>'recover_wallet_multi_origin',
+            default=>throw new RuntimeException('Traspàs invàlid.',422)},
+            'selected'=>['id'=>$id,'dni'=>$dni],'request_id'=>$input['request_id'],'origins'=>array_values($origins)];
+        if($confirm)$cmd['review_token']=$input['review_token'];
+        $r=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),$cmd);
+        IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
+        foreach($origins as $n=>$row)IntranetEnrollmentEconomicHistory::assertEnrollment($n,$row['dni']);
+        $valid=static function(bool $ok):void{if(!$ok)throw new RuntimeException('Traspàs conjunt no acreditat.',409);};
+        $valid(($r['ok']??null)===true&&($r['request_id']??null)===$input['request_id']
+            &&in_array($r['status']??null,['UNSIGNED_REQUEST','READY_FOR_REVIEW','PROJECTION_PENDING','ACKNOWLEDGED'],true));
+        $out=['ok'=>true,'id'=>$id,'request_id'=>$r['request_id'],'status'=>$r['status']];
+        if($r['status']==='UNSIGNED_REQUEST'){
+            $d=$r['draft']??null;
+            $valid($draft&&is_array($d)&&($d['schema']??null)==='FAC044_MULTI_ORIGIN_REQUEST_V1'
+                &&($d['request_id']??null)===$input['request_id']&&($d['actor_id']??null)===$actor
+                &&($d['destination']??null)===$id&&($d['amount_cents']??null)===$total&&($d['executable']??null)===false
+                &&is_array($d['children']??null)&&array_keys($d['children'])===array_keys($origins));
+            $safe=[];
+            foreach($d['children'] as $n=>$c){
+                $valid(is_array($c)&&in_array($c['schema']??null,['FAC044_FREE_SCOPED_REQUEST_V1','FAC044_FREE_FISCAL_REQUEST_V2'],true)
+                    &&$uuid($c['request_id']??null)&&($c['actor_id']??null)===$actor&&($c['executable']??null)===false
+                    &&($c['origin']??null)===$n&&($c['destination']??null)===$id
+                    &&($c['amount_cents']??null)===$origins[$n]['amount_cents']&&$sha($c['scope_sha256']??null));
+                foreach(['parts','source_invoices_by_lot','destination_candidates_cents'] as $key){
+                    $valid(is_array($c[$key]??null)&&count($c[$key])<=100);
+                    foreach($c[$key] as $k=>$v)$valid($uuid($k)&&($key==='source_invoices_by_lot'?$uuid($v):($money($v)&&$v>0)));
+                }
+                $valid(array_sum($c['parts'])===$c['amount_cents']&&array_diff_key($c['parts'],$c['source_invoices_by_lot'])===[]
+                    &&array_diff_key($c['source_invoices_by_lot'],$c['parts'])===[]);
+                $safe[$n]=array_intersect_key($c,array_flip(['schema','request_id','actor_id','origin','destination','scope_sha256',
+                    'parts','source_invoices_by_lot','destination_candidates_cents','amount_cents','executable']));
+            }
+            $out['draft']=array_intersect_key($d,array_flip(['schema','request_id','actor_id','destination','amount_cents','executable']))+['children'=>$safe];
+        }elseif($r['status']==='READY_FOR_REVIEW'){
+            $p=$r['preview']??null;
+            $valid($action==='wallet_multi_origin_preview'&&$sha($r['review_token']??null)&&is_array($p));
+            $preview=[];
+            foreach(['cents','target_after_cents','invoice_count','lot_count','origin_count'] as $f){
+                $valid($money($p[$f]??null));$preview[$f]=$p[$f];
+            }
+            $valid($preview['cents']>0&&$preview['origin_count']===count($origins)&&$preview['invoice_count']>0
+                &&$preview['lot_count']>0&&$preview['target_after_cents']>=$preview['cents']
+                &&is_array($p['retained_by_origin']??null)&&array_keys($p['retained_by_origin'])===array_keys($origins));
+            foreach($p['retained_by_origin'] as $n)$valid($money($n));
+            $out+=['preview'=>$preview+['retained_by_origin'=>$p['retained_by_origin']],'review_token'=>$r['review_token']];
+        }
+        return $out;
+    }
+
+    /** Identical signed route and enrollment ACL as a monetary transfer,
+     * but no amount, payer, invoice or cash operation is accepted. */
+    public static function giftRight(Usuari $user,int $id,string $dni,int $counterpart,string $action,array $input):array
+    {
+        require_once __DIR__.'/IntranetStudentConsultationAccess.php';
+        require_once __DIR__.'/IntranetEnrollmentEconomicHistory.php';
+        require_once __DIR__.'/PendingRefundInbox.php';
+        require_once __DIR__.'/SifAuthenticatedActor.php';
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        self::assertRefundAccess($user);
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+        if(getenv('SIF_ENV')!=='development'||getenv('INTRA_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1'
+            ||!PendingRefundInbox::writable($actor,$roles))
+            throw new RuntimeException('Traspàs de dret REGAL no disponible.',403);
+        if($id===$counterpart||!is_string($input['request_id']??null)
+            ||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$input['request_id'])
+            ||($action==='gift_right_confirm'&&(!is_string($input['review_token']??null)
+                ||!preg_match('/^[a-f0-9]{64}$/D',$input['review_token']))))
+            throw new RuntimeException('Traspàs de dret invàlid.',422);
+        foreach([$id,$counterpart] as $n)IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
+        $cmd=['action'=>match($action){
+            'gift_right_draft'=>'draft_gift_right_transfer','gift_right_preview'=>'preview_gift_right_transfer',
+            'gift_right_confirm'=>'confirm_gift_right_transfer','gift_right_recover'=>'recover_gift_right_transfer',
+            default=>throw new RuntimeException('Traspàs de dret invàlid.',422)},
+            'selected'=>['id'=>$id,'dni'=>$dni],'counterpart'=>$counterpart,'request_id'=>$input['request_id']];
+        if($action==='gift_right_confirm')$cmd['review_token']=$input['review_token'];
+        $r=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),$cmd);
+        foreach([$id,$counterpart] as $n)IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
+        if(($r['ok']??null)!==true||($r['request_id']??null)!==$input['request_id']
+            ||($r['monetary_effect']??null)!==false||($r['fiscal_effect']??null)!==false
+            ||!is_string($r['scope_hash']??null)||!preg_match('/^[a-f0-9]{64}$/D',$r['scope_hash'])
+            ||!in_array($r['status']??null,['DRAFT','READY','ACKNOWLEDGED'],true))
+            throw new RuntimeException('Traspàs de dret no acreditat.',409);
+        $out=['ok'=>true,'id'=>$id,'request_id'=>$r['request_id'],'status'=>$r['status'],'scope_hash'=>$r['scope_hash']];
+        if($r['status']==='DRAFT'){
+            if($action!=='gift_right_draft')throw new RuntimeException('Resposta no acreditada.',409);
+            $out['draft']=['schema'=>'FAC044_GIFT_RIGHT_APPROVAL_V1','request'=>$r['request_id'],
+                'actor'=>$actor,'scope_hash'=>$r['scope_hash'],'action'=>'ACADEMIC_RIGHT_ONLY'];
+        }
+        if($r['status']==='READY'){
+            if($action!=='gift_right_preview'||!is_string($r['review_token']??null)||!preg_match('/^[a-f0-9]{64}$/D',$r['review_token']))
+                throw new RuntimeException('Resposta no acreditada.',409);
+            $out['review_token']=$r['review_token'];
+        }
+        return $out;
+    }
+
+    public static function giftCourseChange(Usuari $user,int $id,string $dni,string $action,array $input):array
+    {
+        require_once __DIR__.'/IntranetStudentConsultationAccess.php';
+        require_once __DIR__.'/IntranetEnrollmentEconomicHistory.php';
+        require_once __DIR__.'/PendingRefundInbox.php';
+        require_once __DIR__.'/SifAuthenticatedActor.php';
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        self::assertRefundAccess($user);
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+        if(getenv('SIF_ENV')!=='development'||getenv('INTRA_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1'
+            ||!PendingRefundInbox::writable($actor,$roles))
+            throw new RuntimeException('Traspàs de dret REGAL no disponible.',403);
+        if(!is_string($input['year']??null)||!preg_match('/^20[0-9]{2}$/D',$input['year'])
+            ||!is_string($input['month']??null)||!preg_match('/^(0[1-9]|1[0-2])$/D',$input['month'])
+            ||!is_string($input['course']??null)||!preg_match('/^[A-Z0-9]{1,24}$/D',$input['course'])
+            ||!is_string($input['request_id']??null)
+            ||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$input['request_id'])
+            ||($action==='gift_course_confirm'&&(!is_string($input['review_token']??null)
+                ||!preg_match('/^[a-f0-9]{64}$/D',$input['review_token']))))
+            throw new RuntimeException('Traspàs de dret invàlid.',422);
+        IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
+        $cmd=['action'=>match($action){
+            'gift_course_draft'=>'draft_gift_course_change','gift_course_preview'=>'preview_gift_course_change',
+            'gift_course_confirm'=>'confirm_gift_course_change','gift_course_recover'=>'recover_gift_course_change',
+            default=>throw new RuntimeException('Traspàs de dret invàlid.',422)},
+            'selected'=>['id'=>$id,'dni'=>$dni],'edition'=>[$input['year'],$input['month'],$input['course']],'request_id'=>$input['request_id']];
+        if($action==='gift_course_confirm')$cmd['review_token']=$input['review_token'];
+        require_once __DIR__.'/IntranetGiftCourseChangeMoodle.php';
+        if($action!=='gift_course_recover')$cmd['academic_plan']=IntranetGiftCourseChangeMoodle::plan($id,$dni);
+        $grants=array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE'])));
+        $r=PendingRefundInbox::dispatch($actor,$grants,$cmd);
+        if(($r['ok']??null)===true&&($r['status']??null)==='MOODLE_PENDING'){
+            if(!in_array($action,['gift_course_confirm','gift_course_recover'],true))
+                throw new RuntimeException('Resposta Moodle no autoritzada.',409);
+            IntranetGiftCourseChangeMoodle::finish($id,$dni,$actor,$input['request_id'],$r);
+            unset($cmd['academic_plan'],$cmd['review_token']);
+            $cmd['action']='recover_gift_course_change';
+            $r=PendingRefundInbox::dispatch($actor,$grants,$cmd);
+        }
+        IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
+        if(($r['ok']??null)!==true||($r['request_id']??null)!==$input['request_id']
+            ||($r['monetary_effect']??null)!==false||($r['fiscal_effect']??null)!==false
+            ||!is_string($r['scope_hash']??null)||!preg_match('/^[a-f0-9]{64}$/D',$r['scope_hash'])
+            ||!in_array($r['status']??null,['DRAFT','READY','ACKNOWLEDGED'],true))
+            throw new RuntimeException('Traspàs de dret no acreditat.',409);
+        $out=['ok'=>true,'id'=>$id,'request_id'=>$r['request_id'],'status'=>$r['status'],'scope_hash'=>$r['scope_hash']];
+        if($r['status']==='DRAFT'){
+            if($action!=='gift_course_draft')throw new RuntimeException('Resposta no acreditada.',409);
+            $out['draft']=['schema'=>'FAC044_GIFT_RIGHT_APPROVAL_V1','request'=>$r['request_id'],
+                'actor'=>$actor,'scope_hash'=>$r['scope_hash'],'action'=>'ACADEMIC_RIGHT_ONLY'];
+        }
+        if($r['status']==='READY'){
+            if($action!=='gift_course_preview'||!is_string($r['review_token']??null)||!preg_match('/^[a-f0-9]{64}$/D',$r['review_token']))
+                throw new RuntimeException('Resposta no acreditada.',409);
+            $out['review_token']=$r['review_token'];
+        }
+        if($r['status']==='ACKNOWLEDGED'){
+            if(!is_int($r['destination']??null)||$r['destination']<1||$r['destination']===$id)throw new RuntimeException('Destí no acreditat.',409);
+            IntranetEnrollmentEconomicHistory::assertEnrollment($r['destination'],$dni);
+            $out['destination']=$r['destination'];
+        }
+        return $out;
+    }
+
     public static function project(array $response,int $id):array
     {
         if (($response['ok']??null)!==true||($response['id']??null)!==$id
             ||($response['coverage']??null)!=='SELECTED_ENROLLMENT_WALLET'||($response['read_only']??null)!==true
-            ||!in_array($response['status']??null,['CALCULATED','REVIEW'],true)
+            ||!in_array($response['status']??null,['CALCULATED','REVIEW','GIFT_ENTITLEMENT'],true)
             ||!is_array($response['metrics']??null)||count($response['metrics'])!==count(self::METRICS))
             throw new UnexpectedValueException('Invalid SIF wallet scope');
         $metrics=[];

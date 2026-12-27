@@ -44,6 +44,9 @@ final class PendingRefundCases
         'custody_disposition' => 'Conciliació bancària acreditada · sense retorn pendent',
         'quarantine_review' => 'Rebut en quarantena · revisió de custòdia',
         'unallocated_assigned' => 'Cobrament assignat · disposició econòmica pendent de verificar',
+        'uc004_entity_review' => 'Línia lliure UC004 · revisió independent',
+        'uc004_entity_authorized' => 'Retorn de línia lliure autoritzat',
+        'uc004_entity_return' => 'Retorn de línia lliure acreditat',
         'usoc_entity_review' => 'Quota de l’entitat USOC · revisió independent',
         'usoc_entity_decision' => 'Decisió de retorn de la quota de l’entitat',
         'usoc_entity_fiscal' => 'Resolució fiscal de la quota de l’entitat',
@@ -112,7 +115,7 @@ final class PendingRefundCases
             $display=json_decode($row['display_json'],true,16,JSON_THROW_ON_ERROR);
             if ($row['visible_actor']!==$actor || ($display['dni']??null)!==$dni
                 || ($display['enrollment_ids']??null)!==[$id]
-                || ($display['unallocated_receipt']??false) || ($display['usoc_entity_account']??false)
+                || ($display['unallocated_receipt']??false) || ($display['usoc_entity_account']??false) || ($display['uc004_entity_account']??false)
                 || ($display['gift_buyer_principal_account']??false)
                 || !in_array($row['state'],['REQUESTED','DECISION_REQUIRED','AUTHORIZED',
                     'IN_PROGRESS','PARTIAL','REVIEW','COMPLETED','CANCELLED'],true)
@@ -3189,7 +3192,7 @@ final class PendingRefundCases
             return;
         }
         $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
-        self::requireValid(($display['unallocated_receipt']??false)!==true && ($display['usoc_entity_account']??false)!==true);
+        self::requireValid(($display['unallocated_receipt']??false)!==true && ($display['usoc_entity_account']??false)!==true && ($display['uc004_entity_account']??false)!==true);
         $courseCancellation=($display['origin']??null)==='Anul·lació de curs';
         $changePending=($display['resolution']??null)==='CHANGE_PENDING';
         if ($action==='change_pending') {
@@ -4222,7 +4225,7 @@ final class PendingRefundCases
         self::requireValid($after==='' || preg_match('/^[a-f0-9-]{36}$/D',$after)===1);
         $rows = $this->query('SELECT c.*,a.can_manage,a.can_decide,DATEDIFF(CURRENT_DATE,c.created_at) age_days
             FROM pending_refund_case c JOIN pending_refund_access a ON a.case_id=c.case_id
-            WHERE a.actor_id=? AND c.case_id>?'.($summary?" AND JSON_EXTRACT(c.display_json,'$.unallocated_receipt') IS NULL AND JSON_EXTRACT(c.display_json,'$.usoc_entity_account') IS NULL":'').'
+            WHERE a.actor_id=? AND c.case_id>?'.($summary?" AND JSON_EXTRACT(c.display_json,'$.unallocated_receipt') IS NULL AND JSON_EXTRACT(c.display_json,'$.usoc_entity_account') IS NULL AND JSON_EXTRACT(c.display_json,'$.uc004_entity_account') IS NULL":'').'
             ORDER BY c.case_id LIMIT 51',[$actor,$after])->fetchAll(PDO::FETCH_ASSOC);
         $more=count($rows)>50;
         if ($more) array_pop($rows);
@@ -4240,6 +4243,8 @@ final class PendingRefundCases
             if ($c['confirmed_cents']>0 && ($c['gift_buyer_principal_account']??false)===true) {
                 $c['projection_status']=RedsysGiftPrincipalAccount::projectionStatus($this->db,$r['case_id'],$c['version'],$c['confirmed_cents'])
                     ??RedsysGiftBuyerPrincipalReturn::projectionStatus($this->db,$r['case_id'],$c['version'],$c['confirmed_cents']);
+            } elseif ($c['confirmed_cents']>0 && ($c['uc004_entity_account']??false)===true) {
+                $c['projection_status']=Uc004MultilinePendingRefund::projectionStatus($this->db,$r['case_id'],$c['version'],$c['confirmed_cents']);
             } elseif ($c['confirmed_cents']>0 && ($c['usoc_entity_account']??false)===true) {
                 $c['projection_status']=UsocEntityPendingRefund::projectionStatus($this->db,$r['case_id'],$c['version'],$c['confirmed_cents']);
             } elseif ($c['confirmed_cents']>0) {
@@ -4277,8 +4282,8 @@ final class PendingRefundCases
                 }
                 $c=self::enrollmentSummary($c);
             } else {
-                $c['manage']=($c['unallocated_receipt']??false)!==true && ($c['usoc_entity_account']??false)!==true && (bool)$r['can_manage'];
-                $c['decide']=($c['unallocated_receipt']??false)!==true && ($c['usoc_entity_account']??false)!==true && (bool)$r['can_decide'];
+                $c['manage']=($c['unallocated_receipt']??false)!==true && ($c['usoc_entity_account']??false)!==true && ($c['uc004_entity_account']??false)!==true && (bool)$r['can_manage'];
+                $c['decide']=($c['unallocated_receipt']??false)!==true && ($c['usoc_entity_account']??false)!==true && ($c['uc004_entity_account']??false)!==true && (bool)$r['can_decide'];
                 // Preview unless the HTTP composition confirms a provisioned owner.
                 $c['retention_preview_only']=true;
                 $c['history']=[];

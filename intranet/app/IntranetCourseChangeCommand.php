@@ -460,6 +460,7 @@ final class IntranetCourseChangeCommand
      * Missing/incomplete documents must never become a no-money conclusion. */
     public static function canConfirmEvidence(array $review):bool
     {
+        if (!empty($review['target']['event'])) return false;
         $s=$review['source']??[];$e=$s['economic_evidence']??[];$a=$review['review']??[];
         require_once __DIR__.'/IntranetCourseChangeRefunds.php';
         $refunds=$s['refunds']??null;

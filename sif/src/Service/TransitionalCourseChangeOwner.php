@@ -74,11 +74,17 @@ final class TransitionalCourseChangeOwner
             $sessions[$kind]=(string)self::scalar($db,'SELECT CONNECTION_ID()');
             if (!preg_match('/^[1-9][0-9]*$/D',$sessions[$kind])) throw new \LogicException('Invalid session');
         }
-        $held=[];$uncertain=null;$primary=null;$leaseAttempted=false;$leaseScope=null;
+        $held=[];$borrowed=[];$uncertain=null;$primary=null;$leaseAttempted=false;$leaseScope=null;
         try {
             foreach ($new?[]:$locks as [$kind,$name]) {
                 $db=$kind==='sif'?$sif:$web;
-                if (!in_array(self::scalar($db,'SELECT COALESCE(IS_USED_LOCK(?) = CONNECTION_ID(),0)',[$name]),[0,'0'],true))
+                $owned=self::scalar($db,'SELECT COALESCE(IS_USED_LOCK(?) = CONNECTION_ID(),0)',[$name]);
+                if (in_array($owned,[1,'1'],true)&&$kind==='web'&&ManualLinkedRuntime::fenceEnabled()
+                    &&isset($editionScope[$origin],$editionScope[$destination])) {
+                    // withStagedCourseChange already holds the exact WEB pair.
+                    $borrowed[]=[$kind,$name];continue;
+                }
+                if (!in_array($owned,[0,'0'],true))
                     throw new \RuntimeException('Course-change lock ownership uncertain');
                 $uncertain=[$kind,$name];
                 $acquired=self::scalar($db,'SELECT GET_LOCK(?,0)',[$name]);
@@ -88,7 +94,7 @@ final class TransitionalCourseChangeOwner
             }
             // The outer adapter releases edition locks; the native owner
             // merely verifies them at every existing session checkpoint.
-            $sessionHeld=$held;
+            $sessionHeld=array_merge($held,$borrowed);
             foreach (array_unique(array_column($editionScope,'scope')) as $edition)
                 $sessionHeld[]=['sif',EditionCancellationManifestRepository::editionLock($edition)];
             if (!$web->beginTransaction()) throw new \RuntimeException('WEB transaction unavailable');
@@ -172,7 +178,8 @@ final class TransitionalCourseChangeOwner
                 $existing=$repo->findByIdempotencyKey($db,$key,true);
                 $anchor=TransitionalCourseChangeScopedTransfer::hasAnchor($db,$key,isset($a['invoice_scope']));
                 self::assertDisposition($mode,$existing!==null,$anchor);
-                if ($contextOnly&&($existing['STATUS']??null)!=='COMMUNICATION_PENDING')
+                if ($contextOnly&&(($existing['STATUS']??null)!=='COMMUNICATION_PENDING'
+                    ||TransitionalCourseChangeAcademicClosure::lockedPhase($web,$a+['event'=>$existing['UUID_EVENT']])!=='COMPLETE'))
                     throw new \DomainException('REVIEW: committed academic ACK required for communications');
                 if ($mode==='NEW') {
                     $registration=TransitionalCourseChangeEventBinding::record($db,$web,$a,$actor,$origin,$destination);
@@ -248,8 +255,14 @@ final class TransitionalCourseChangeOwner
                         if ($mode==='ACK_ACADEMIC') {
                             $verified=TransitionalCourseChangeAcademicAck::record($db,$web,$a+['event'=>$event],$verified);
                             self::assertSessions($db,$web,$sessions,$sessionHeld);
-                            // WEB is read-only in ACK_ACADEMIC; the SIF owner
-                            // commits the phase before returning.
+                            // Release the destination only on a replay of a committed
+                            // SIF ACK. A failed/uncertain first SIF commit leaves it fenced.
+                            if (!$contextOnly && $verified['academic_ack_reused']===true) {
+                                TransitionalCourseChangeAcademicAck::releaseDestination($db,$web,$a+['event'=>$event],$verified);
+                                self::assertSessions($db,$web,$sessions,$sessionHeld);
+                                if (!$web->commit()) throw new \RuntimeException('WEB destination release uncertain');
+                                $verified['destination_released']=true;
+                            }
                             if ($contextOnly) {
                                 $context=TransitionalCourseChangeAcademicAck::communicationContext($a+['event'=>$event],$verified);
                                 $result=['status'=>'COMMUNICATION_PENDING','notice_context'=>$context];
@@ -482,7 +495,7 @@ final class TransitionalCourseChangeOwner
             if ($webPhase==='PAID_MOODLE_PENDING') return 'FINISH_MOODLE';
             if ($webPhase==='PAID_MOODLE_ACKNOWLEDGED') return 'ACK_ACADEMIC';
         }
-        if ($sifStatus==='COMMUNICATION_PENDING'&&$webPhase==='PAID_MOODLE_ACKNOWLEDGED')
+        if ($sifStatus==='COMMUNICATION_PENDING'&&in_array($webPhase,['PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true))
             return 'ACK_ACADEMIC';
         throw new \DomainException('REVIEW: inconsistent committed course change checkpoints');
     }
@@ -525,3 +538,4 @@ final class TransitionalCourseChangeOwner
         $value=$q->fetchColumn();$q->closeCursor();return $value;
     }
 }
+

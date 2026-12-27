@@ -35,6 +35,8 @@ final class InvoiceBeforePaymentIssueReadiness
             (new PayloadIdempotencyValidator())->assertMatches($validated, $prepared['fingerprint']);
             (new FiscalMapper())->assertQualifiedInvoiceLines($validated['lines'], $validated['totals']);
             (new FiscalYearResolver())->resolveNewInvoiceYear($validated['year'] ?? null);
+            $stage = 'MULTILINE_SETTLEMENT';
+            Uc004MultilineModel::assertIssueSupported($validated);
 
             $stage = 'ISSUER_IDENTITY';
             (new FiscalSnapshotFactory())->assertRuntimeReady();

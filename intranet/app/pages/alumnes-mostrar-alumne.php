@@ -13,7 +13,10 @@ try {
     require_once $app . '/IntranetStudentConsultationAccess.php';
     require_once $app . '/IntranetDevHome.php';
     require $app . '/inc/comprovarSessio.php';
-    if (!$configOk) throw new RuntimeException('Sessió no disponible', $intraSessionFailureStatus ?? 401);
+    if (!$configOk) {
+        $stage = $intraSessionStage ?? 'SESSION_BOOTSTRAP';
+        throw new RuntimeException('Sessió no disponible', ($intraSessionFailureStatus ?? 503) === 401 ? 401 : 503);
+    }
     if (getenv('SIF_ENV') !== 'development') throw new RuntimeException('Canal no disponible',404);
     $stage = 'ACL';
     require_once $app . '/SifAuthenticatedActor.php';
@@ -88,16 +91,33 @@ try {
 <?php endif; ?>
 <?php if (getenv('INTRA_PENDING_REFUNDS_DEV') === '1' && is_file(dirname(__DIR__).'/PendingRefundInbox.php')): ?>
         <meta name="prisma-refund-summary" content="1">
+<?php if ($canEditPage && getenv('SIF_ENV')==='development' && getenv('INTRA_PENDING_REFUNDS_WRITE_DEV')==='1'
+    && getenv('SIF_UC042_ECONOMIC_UI_ENABLED')==='1' && getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')==='1'): ?>
+        <meta name="prisma-wallet-transfer" content="1">
+<?php endif; ?>
 <?php if ($canEditPage && getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1'
     && getenv('INTRA_PENDING_REFUNDS_WRITE_DEV')==='1'): ?>
         <meta name="prisma-wallet-intake" content="1">
 <?php endif; ?>
 <?php endif; ?>
 <?php require_once dirname(__DIR__, 2) . '/app/Uc007InvoiceEntryPageTag.php'; ?>
-<?php if (Uc007InvoiceEntryPageTag::pageReady()): ?>
+<?php
+    // Do not advertise a page or a PDF action that needs the separate
+    // Factures READ permission to a reader of Consulta alumne alone.
+    $invoicePageReady = Uc007InvoiceEntryPageTag::pageReady() && Uc007InvoiceEntryPageTag::queryReady();
+    $invoiceDocumentReady = Uc007InvoiceEntryPageTag::documentReady();
+    if ($invoicePageReady || $invoiceDocumentReady) {
+        try {
+            LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/factura/');
+        } catch (Throwable $error) {
+            $invoicePageReady = $invoiceDocumentReady = false;
+        }
+    }
+?>
+<?php if ($invoicePageReady): ?>
         <meta name="prisma-uc007-invoice-entry" content="1">
 <?php endif; ?>
-<?php if (Uc007InvoiceEntryPageTag::documentReady()): ?>
+<?php if ($invoiceDocumentReady): ?>
         <meta name="prisma-uc080-fiscal-pdf" content="1">
 <?php endif; ?>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
@@ -162,14 +182,14 @@ try {
 		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<script src="/js/general_v5.js?ver=qa-20261225-shell"></script>
-		<link rel="stylesheet" href="/css/baixa-curs.css?v=20261227-v4-native">
-        <script src="/js/baixa-curs.js?v=2008-5-v12"></script>
+		<link rel="stylesheet" href="/css/baixa-curs.css?v=20261227-v4-cases">
+        <script src="/js/baixa-curs.js?v=2008-6-v12"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=20261227-v9-native"/>
-        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-v12-cerca-provincia-native"/>
+        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery"/>
         <script src="/js/alumnes-canvi-curs.js?ver=9.7-v12"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
-        <script src="/js/gestio-pagador-v2.js?ver=qa-20261227-v12-native"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-v12-native"></script>
+        <script src="/js/gestio-pagador-v2.js?ver=qa-20261227-v12-native-payer-fiscal"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261220-11"></script>

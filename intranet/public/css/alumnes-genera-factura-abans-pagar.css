@@ -121,3 +121,37 @@
 
 #uc004-workspace .uc004-invoice-fields #concepte1{font-size:14px;font-weight:500;overflow-wrap:anywhere;white-space:normal}
 #uc004-workspace .uc004-lines th:nth-last-child(-n+3),#uc004-workspace .uc004-lines td:nth-last-child(-n+3){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* UC004 fiscal recipient and single grouped invoice line, shared shell tokens. */
+#uc004-workspace .uc004-entity-choice{margin-bottom:18px}
+#uc004-workspace .uc004-form-layout{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+#uc004-workspace .uc004-fiscal-main{border-top:3px solid var(--uc004-primary)}
+#uc004-workspace .uc004-entity-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 20px;margin:0 0 18px;padding:17px 19px;border:1px solid #d5e0ef;border-radius:8px;background:#edf3fb}
+#uc004-workspace .uc004-entity-summary dt{font-size:12px;color:#516785;font-weight:600;margin:0 0 3px}
+#uc004-workspace .uc004-entity-summary dd{margin:0;color:#273d5c;font-weight:600;overflow-wrap:anywhere}
+#uc004-workspace #uc004-entity-name{font-size:18px}
+#uc004-workspace #uc004-fiscal-source:empty{display:none}
+#uc004-workspace #uc004-contact-panel{border:0;margin:0;padding:0}
+#uc004-workspace .uc004-line-editor{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) minmax(72px,.48fr) minmax(108px,.75fr) minmax(108px,.75fr);gap:0;border:1px solid var(--uc004-border);border-radius:8px;background:#fff;overflow:hidden}
+#uc004-workspace .uc004-line-cell{padding:0 12px 14px;gap:8px;align-self:stretch}
+#uc004-workspace .uc004-line-cell>label:first-child{background:#edf3fb;padding:10px 12px;margin:0 -12px 3px;border-bottom:1px solid var(--uc004-border);color:#36548e}
+#uc004-workspace .uc004-line-cell output{white-space:normal;overflow-wrap:anywhere;min-height:42px;font-size:14px;font-weight:500;line-height:1.5}
+#uc004-workspace .uc004-line-number output{text-align:right;font-variant-numeric:tabular-nums}
+#uc004-workspace .uc004-line-bottom{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+#uc004-workspace .uc004-total-field{margin-left:auto;min-width:180px}
+#uc004-workspace .uc004-total-field output{text-align:right;font-size:20px;font-weight:700;color:#36548e}
+#uc004-workspace .uc004-preview-status{min-height:22px;color:#36548e;overflow-wrap:anywhere}
+@media(max-width:1050px){#uc004-workspace .uc004-line-editor{grid-template-columns:repeat(3,minmax(0,1fr))}#uc004-workspace .uc004-line-cell:nth-child(-n+2){grid-column:1/-1}}
+@media(max-width:900px){#uc004-workspace .uc004-form-layout{grid-template-columns:1fr}}
+@media(max-width:480px){#uc004-workspace .uc004-line-editor,#uc004-workspace .uc004-entity-summary{grid-template-columns:1fr}}
+
+#uc004-workspace .uc004-line-card{border:1px solid var(--uc004-border);border-radius:8px;overflow:hidden;background:#fff}
+#uc004-workspace .uc004-line-card h4{margin:0;padding:12px 14px;font-size:15px;color:#324d7c}
+#uc004-workspace .uc004-line-card .uc004-line-editor{border:0;border-top:1px solid var(--uc004-border);border-radius:0;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) minmax(70px,.45fr) repeat(3,minmax(110px,.75fr))}
+#uc004-workspace #uc004-free-lines{display:grid;gap:12px}
+#uc004-workspace #uc004-free-lines:empty{display:none}
+#uc004-workspace .uc004-free-line-heading{display:flex;align-items:center;justify-content:space-between;padding-right:12px;background:#edf3fb;border-bottom:1px solid var(--uc004-border)}
+#uc004-workspace .uc004-free-line-heading .uc004-button{min-height:34px;padding:5px 12px}
+#uc004-workspace .uc004-free-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) repeat(4,minmax(100px,.8fr));gap:12px;padding:14px;align-items:start}
+@media(max-width:1100px){#uc004-workspace .uc004-line-card .uc004-line-editor,#uc004-workspace .uc004-free-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#uc004-workspace .uc004-free-grid>.uc004-field:nth-child(-n+2){grid-column:1/-1}}
+@media(max-width:600px){#uc004-workspace .uc004-line-card .uc004-line-editor,#uc004-workspace .uc004-free-grid{grid-template-columns:1fr}}

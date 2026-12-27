@@ -23,6 +23,8 @@ final class ManualHistoricalFiscalEvidence
     {
         $ev=ManualHistoricalReceiptFamily::read($db,$web,$anchor,$collection,$lockedIds);
         $scope=$ev['scope'];$uuid=$ev['payment']['UUID_PAYMENT'];
+        foreach($ev['family']['coverage'] as $c)if(!empty($c['closed_to_new_lots']))
+            throw SifException::conflict('Resolve rectified family attribution before requesting new fiscal coverage');
         $route=ManualHistoricalReceiptFamily::route($uuid,$ev['family'],$ev['lines']);
         $plan=$route['uncovered'];
         if($plan===[])throw SifException::conflict('No uncovered original funds; assign existing invoice');
@@ -50,3 +52,4 @@ final class ManualHistoricalFiscalEvidence
             'existing_allocations'=>$ev['allocations'][$uuid]??[],'route'=>$route,'coverage_after_existing'=>$after];
     }
 }
+

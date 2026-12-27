@@ -147,7 +147,7 @@ final class IntranetEnrollmentEconomicHistory
                 $type=$document['TIPUS']??$document['tipus']??null;
                 $state=$document['ESTAT']??$document['estat']??null;
                 if (!is_string($type)||strtoupper($type)!=='PDF'
-                    ||!is_string($state)||strtoupper($state)!=='READY') continue;
+                    ||!is_string($state)||!in_array(strtoupper($state),['READY','ARCHIVED'],true)) continue;
                 $pdfId=self::id($document['ID']??$document['id']??null);
                 if ($pdfId!==null) $pdfIds[$pdfId]=$pdfId;
             }
@@ -155,6 +155,9 @@ final class IntranetEnrollmentEconomicHistory
                 'pdf_ids'=>array_values($pdfIds),
                 'reference'=>self::text($invoice['num_visible']??null)??'Factura SIF',
                 'date'=>self::text($invoice['data_emissio']??null),
+                'historical'=>($invoice['is_historical']??null)===true,
+                'rectificative'=>($invoice['is_rectificative']??null)===true,
+                'rectified_original'=>($invoice['is_rectified_original']??null)===true,
                 'state'=>self::text($invoice['estat_factura']??null),
                 'payment_state'=>self::text($invoice['estat_cobrament']??null),
                 'scope'=>$only&&$ordinary?'document':'no_attribution',

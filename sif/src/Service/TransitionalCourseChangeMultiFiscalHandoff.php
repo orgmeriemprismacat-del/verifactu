@@ -151,12 +151,15 @@ final class TransitionalCourseChangeMultiFiscalHandoff
     /** Native and transitional single writers must respect existing claims,
      * even if the multi-scope publishing gates are disabled. Original may be
      * an earlier event's replacement (a later course change is legitimate). */
-    public static function assertAvailable(PDO $db,string $original,string $rect,?string $replacement,bool $multiOwner=false):void
+    public static function assertAvailable(PDO $db,string $original,string $rect,?string $replacement,bool $multiOwner=false,?string $fac044Request=null,bool $fac044Scoped=false):void
     {
         self::need($db->inTransaction());
         $ids=array_values(array_filter([$original,$rect,$replacement],static fn($v)=>$v!==null&&$v!==''));
         sort($ids,SORT_STRING);
         foreach($ids as $id)self::need(count(RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$id]))===1);
+        // The independent FAC044 writer seals the same document identities.
+        foreach([['ORIGINAL',$original],['RECTIFICATION',$rect],['REPLACEMENT',$replacement]] as [$kind,$id])
+            if($id!==null&&$id!=='')StudentWalletFiscalHandoff::assertUnclaimed($db,$kind,$id,$fac044Request,$fac044Scoped);
         $multi=self::installed($db);
         if($multi){
             foreach([['ORIGINAL',$original],['RECTIFICATION',$rect],['REPLACEMENT',$replacement]] as [$kind,$id]){

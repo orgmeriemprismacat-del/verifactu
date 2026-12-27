@@ -72,7 +72,7 @@ final class IntranetCourseChangeReview
             require_once __DIR__ . '/IntranetCourseChangePreview.php';
             $result['review'] = IntranetCourseChangePreview::make($result, $draft, $dni);
         }
-        if ($target !== null) {
+        if ($target !== null && empty($result['target']['event'])) {
             $markStage('COURSE_CHANGE_PAY_PREFLIGHT');
             require_once __DIR__ . '/IntranetEqualPriceCourseChange.php';
             $result['equal_price_review'] = IntranetEqualPriceCourseChange::inspect($user, $result, $dni);

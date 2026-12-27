@@ -10,6 +10,7 @@ class SifInternalApiClient
     public const UC004_MAIL_CONTEXT_VERSION = 4;
     public const UC004_GROUPED_CONTEXT_VERSION = 5;
     public const UC004_CONTACT_CONTEXT_VERSION = 6;
+    public const UC004_MULTILINE_CONTEXT_VERSION = 7;
     private const UC004_E_FACT_CONTRACT_VERSION = 'UC004-V3';
     private string $url = '';
     private string $signedPath = '';
@@ -52,8 +53,50 @@ class SifInternalApiClient
         return new self(timeout:30, devScope:'UC004');
     }
 
+    /** DEV manual invoice: only its signed PAY endpoints, not configuration
+     * for unrelated legacy writers. PRE/PROD keep the existing contract. */
+    public static function forManualInvoiceWorkspace(): self
+    {
+        return getenv('SIF_ENV')==='development'
+            ? new self(timeout:30, devScope:'MANUAL_WORKSPACE')
+            : new self();
+    }
+
     private function configureDevScope(string $scope,int $timeout): void
     {
+        if ($scope === 'MANUAL_WORKSPACE') {
+            $host='https://pay-dev.prisma.cat';
+            $query='/api/factures/query.php';
+            if (getenv('SIF_ENV')!=='development'
+                || !in_array(trim((string)getenv('SIF_INTERNAL_API_URL')),['',$host.$query],true)
+                || !in_array(trim((string)getenv('SIF_INTERNAL_QUERY_API_URL')),['',$host.$query],true)
+                || !in_array(trim((string)getenv('SIF_INTERNAL_API_SIGNED_PATH')),['',$query],true)) {
+                throw new RuntimeException('Transport de factura manual DEV no configurat',503);
+            }
+            $this->keyId=trim((string)getenv('SIF_INTERNAL_API_KEY_ID'));
+            $this->secret=(string)getenv('SIF_INTERNAL_API_SECRET');
+            if ($this->keyId===''||$this->secret==='') {
+                throw new RuntimeException('Transport de factura manual DEV no configurat',503);
+            }
+            $this->url=$host.$query;
+            $this->signedPath=$query;
+            // Each optional route is verified by its consumer and again
+            // against the scoped envelope immediately before signing.
+            // A broken economics/payment URL cannot prevent independent
+            // preview, bank-reference check, query or recovery.
+            $this->studentEconomicsSignedPath=trim((string)getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH'))?:'/api/students/economics.php';
+            $this->studentEconomicsUrl=trim((string)getenv('SIF_STUDENT_ECONOMIC_API_URL'))?:$host.'/api/students/economics.php';
+            $this->paymentSignedPath=trim((string)getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH'))?:'/api/payments/register.php';
+            $this->paymentUrl=trim((string)getenv('SIF_PAYMENT_API_URL'))?:$host.'/api/payments/register.php';
+            // Explicit standard HTTPS port denotes exactly the canonical origin.
+            if ($this->studentEconomicsUrl===$host.':443/api/students/economics.php')
+                $this->studentEconomicsUrl=$host.'/api/students/economics.php';
+            if ($this->paymentUrl===$host.':443/api/payments/register.php')
+                $this->paymentUrl=$host.'/api/payments/register.php';
+            $this->timeout=max(1,min(30,$timeout));
+            $this->devScope=$scope;
+            return;
+        }
         if ($scope === 'UC004') {
             $path='/api/factures/before-payment.php';
             $url='https://pay-dev.prisma.cat'.$path;
@@ -103,6 +146,50 @@ class SifInternalApiClient
     private function assertScopedRequest(string $url,string $path,array $payload): void
     {
         if ($this->devScope===null) return;
+        if ($this->devScope==='MANUAL_WORKSPACE') {
+            $action=$payload['action']??null;
+            $allowed=match($path) {
+                '/api/factures/query.php'=>in_array($action,['manual_workspace_search','manual_workspace_view'],true),
+                '/api/students/economics.php'=>in_array($action,[
+                    'manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists',
+                    'manual_invoice_original_pricing','manual_linked_settlement_preview',
+                ],true),
+                '/api/factures/manual-workspace.php'=>in_array($action,[
+                    'CHECK_BANK_REFERENCE','LOOKUP_RECEIPT','PREVIEW','ISSUE','STATUS','SEND_OPTIONAL',
+                    'SPECIALIST_WORKSPACE_PREVIEW','CONFIRM_SPECIALIST_WORKSPACE','SPECIALIST_WORKSPACE_ORDER',
+                    'SPECIALIST_WORKSPACE_ORDER_ENQUEUE','SPECIALIST_WORKSPACE_STATUS','SPECIALIST_WORKSPACE_RECENT',
+                    'SPECIALIST_WORKSPACE_RECOVER_PROJECTION','LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE',
+                    'TPV_WORKSPACE_INSPECT','TPV_WORKSPACE_ENQUEUE','HISTORICAL_FISCAL_PREVIEW','CONFIRM_HISTORICAL_FISCAL',
+                    'HISTORICAL_FISCAL_RECENT','HISTORICAL_FISCAL_STATUS','HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW',
+                    'CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT',
+                    'HISTORICAL_RECEIPT_ASSIGNMENT_STATUS','SHARED_WORKSPACE_FISCAL_PREVIEW','CONFIRM_SHARED_WORKSPACE_FISCAL',
+                    'SHARED_WORKSPACE_FISCAL_STATUS','SHARED_WORKSPACE_FISCAL_RECENT','SHARED_WORKSPACE_PREVIEW',
+                    'CONFIRM_SHARED_WORKSPACE_COLLECTION','SHARED_WORKSPACE_RECOVER_PROJECTION','LINKED_COLLECTION_STATUS',
+                    'LINKED_COLLECTION_RECENT','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT',
+                    'UC023_WORKSPACE_POSTCOMMIT_RECOVERY','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT',
+                    'UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','UC023_WORKSPACE_PREVIEW',
+                ],true),
+                '/api/factures/rectify.php'=>($payload['manual_workspace']??null)===true
+                    &&in_array($action,['proposal_status','approved_rectification_context','preview','confirm',
+                        'grouped_members','propose_grouped_correction','propose_recipient_correction','approve_proposal'],true),
+                '/api/factures/before-payment.php'=>$action==='CONFIRM_WORKSPACE_UC004'&&($payload['confirmed']??null)===true,
+                '/api/payments/uc023-first-manual-settlement.php'=>in_array($action,
+                    ['CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL'],true)&&($payload['confirmed']??null)===true,
+                '/api/payments/register.php'=>is_array($payload['manual_linked_scope']??null),
+                default=>false,
+            };
+            if (getenv('SIF_ENV')!=='development'||!$allowed||$url!=='https://pay-dev.prisma.cat'.$path) {
+                throw new RuntimeException('Operació fora de l’àmbit de factura manual DEV',403);
+            }
+            return;
+        }
+        // PAYER has exactly two owners: contact administration and the
+        // read-only current invitation. Do not open the general PAY transport.
+        if ($this->devScope==='PAYER' && $path==='/api/payment-access/current-invitation.php') {
+            if ($url!=='https://pay-dev.prisma.cat'.$path||($payload['action']??null)!=='READ_LINK')
+                throw new RuntimeException('Operació fora de l’àmbit de pagador',403);
+            return;
+        }
         $expected=match($this->devScope) {
             'STUDENT_READ'=>'/api/students/economics.php',
             'PAYER'=>'/api/payment-access/contact.php',
@@ -288,6 +375,27 @@ class SifInternalApiClient
         return $this->requestTo($url, $path, $actorId, $roles, $request);
     }
 
+    /** UC012 delivery of an already committed reminder, behind the existing
+     * internal signed route. The caller must supply the fixed server-side
+     * stage and session user; no recipient, amount or URL is accepted. */
+    public function deliverDebtClaimReminder($user,$intranet,string $stage,string $uuid,bool $sendQa=false): array
+    {
+        if (!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)) {
+            throw new InvalidArgumentException('Invalid UC012 notification UUID');
+        }
+        require_once __DIR__.'/ClaimLegacyMutationGuard.php';
+        require_once __DIR__.'/SifAuthenticatedActor.php';
+        if (!in_array($stage,['FIRST','COURSE_END'],true)) throw new InvalidArgumentException('Invalid UC012 reminder stage');
+        ClaimLegacyMutationGuard::assertAllowed($user,$intranet,$stage);
+        [$actorId,$roles]=SifAuthenticatedActor::fromUser($user);
+        $path='/api/debt-claims/manage.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'action'=>'deliver_reminder','stage'=>$stage,'uuid_notification'=>$uuid,'mode'=>$sendQa?'send_qa':'dry_run'
+        ]);
+    }
+
     /** Signed DEV read-only route, separate from contact administration. */
     public function readCurrentCoursePayerInvitation(string $actorId,array $roles,array $request): array
     {
@@ -323,6 +431,17 @@ class SifInternalApiClient
             throw new RuntimeException('CUR010 notice endpoint unavailable',503);
         }
         return $this->requestTo($url,$path,$actorId,$roles,$request);
+    }
+
+    /** CUR010 server command and callback proof; fixed origin, existing HMAC key. */
+    public function courseStatusRemote(string $actorId,array $roles,array $request):array
+    {
+        if (getenv('SIF_ENV')!=='development') throw new RuntimeException('CUR010_DEV_REQUIRED',503);
+        $path='/api/courses/course-status.php';
+        // CUR010 is a bounded synchronous coordinator. No automatic retry.
+        if ($this->devScope!==null) throw new RuntimeException('CUR010_SCOPE',403);
+        return self::requestSigned('https://pay-dev.prisma.cat'.$path,$path,$actorId,$roles,$request,
+            $this->keyId,$this->secret,($request['action']??null)==='execute'?120:$this->timeout);
     }
 
     /** Fixed DEV-only invitation endpoint. No fiscal or payer management command. */
@@ -534,7 +653,7 @@ class SifInternalApiClient
     public function viewInvoice(string $actorId, array $roles, string $uuidFactura): array
     {
         return $this->request($actorId, $roles, [
-            'action' => 'view',
+            'action' => $this->devScope==='MANUAL_WORKSPACE'?'manual_workspace_view':'view',
             'uuid_factura' => trim($uuidFactura),
         ]);
     }
@@ -542,7 +661,7 @@ class SifInternalApiClient
     public function searchInvoices(string $actorId, array $roles, array $criteria, int $limit = 50): array
     {
         return $this->request($actorId, $roles, [
-            'action' => 'search',
+            'action' => $this->devScope==='MANUAL_WORKSPACE'?'manual_workspace_search':'search',
             'criteria' => $criteria,
             'limit' => max(1, min(100, $limit)),
         ]);
@@ -857,7 +976,7 @@ class SifInternalApiClient
             throw new RuntimeException('SIF family history transport unavailable',503);
         }
         $reply=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
-            $actorId,$roles,['action'=>'enrollment_family_history','id_insc'=>$idInsc]);
+            $actorId,$roles,['action'=>$this->devScope==='MANUAL_WORKSPACE'?'manual_workspace_family_history':'enrollment_family_history','id_insc'=>$idInsc]);
         if (($reply['_http_status']??null)!==200 || ($reply['ok']??null)!==true
             || ($reply['coverage']??null)!=='ENROLLMENT_FAMILY_HISTORY'
             || ($reply['id_insc']??null)!==$idInsc) {
@@ -968,8 +1087,8 @@ class SifInternalApiClient
             || ($response['id_insc'] ?? null) !== $idInsc || !array_key_exists('gift_id', $response)
             || $response['gift_id'] !== $giftId
             || !in_array($response['state'] ?? null, $giftId === null
-                ? ['NO_EVIDENCE','SIF_WITHOUT_WEB','CHANGE_REVIEW','CHANGE_UNVERIFIED','REVIEW']
-                : ['CONSUMED_VERIFIED','HISTORICAL_WEB_ONLY','CHANGE_REVIEW','CHANGE_UNVERIFIED','REVIEW'], true)) {
+                ? ['NO_EVIDENCE','SIF_WITHOUT_WEB','CHANGE_REVIEW','CHANGE_UNVERIFIED','RIGHT_MOVED','REVIEW']
+                : ['CONSUMED_VERIFIED','HISTORICAL_WEB_ONLY','CHANGE_REVIEW','CHANGE_UNVERIFIED','RIGHT_TRANSFERRED','REVIEW'], true)) {
             throw new RuntimeException('SIF gift evidence unavailable', 503);
         }
         return $response['state'];
@@ -984,11 +1103,11 @@ class SifInternalApiClient
         array $fiscalContext = []
     ): array {
         return $this->request($actorId, $roles, array_merge([
-            'contract_version' => array_key_exists('responsible_contact', $fiscalContext) ? 'UC004-V6' : (array_key_exists('additional_detail', $fiscalContext) ? 'UC004-V5' : (($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
+            'contract_version' => array_key_exists('multiline', $fiscalContext) ? 'UC004-V7' : (array_key_exists('responsible_contact', $fiscalContext) ? 'UC004-V6' : (array_key_exists('additional_detail', $fiscalContext) ? 'UC004-V5' : (($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
                 ? self::UC004_E_FACT_CONTRACT_VERSION
                 : (array_intersect(array_keys($fiscalContext),
                     ['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document']) !== []
-                    ? self::UC004_RECIPIENT_CONTRACT_VERSION : self::UC004_CONTRACT_VERSION)))),
+                    ? self::UC004_RECIPIENT_CONTRACT_VERSION : self::UC004_CONTRACT_VERSION))))),
             'action' => 'preview',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
@@ -1006,8 +1125,8 @@ class SifInternalApiClient
         array $fiscalContext = []
     ): array {
         return $this->request($actorId, $roles, array_merge([
-            'contract_version' => array_key_exists('responsible_contact', $fiscalContext) ? 'UC004-V6' : (array_key_exists('additional_detail', $fiscalContext) ? 'UC004-V5' : (($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
-                ? self::UC004_E_FACT_CONTRACT_VERSION : self::UC004_RECIPIENT_CONTRACT_VERSION))),
+            'contract_version' => array_key_exists('multiline', $fiscalContext) ? 'UC004-V7' : (array_key_exists('responsible_contact', $fiscalContext) ? 'UC004-V6' : (array_key_exists('additional_detail', $fiscalContext) ? 'UC004-V5' : (($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
+                ? self::UC004_E_FACT_CONTRACT_VERSION : self::UC004_RECIPIENT_CONTRACT_VERSION)))),
             'action' => 'confirm',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
@@ -1019,7 +1138,7 @@ class SifInternalApiClient
     /** UC-069: only explicitly accepted fiscal context enters the signed body. */
     private function uc004FiscalContext(array $input, bool $confirm): array
     {
-        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country', 'billing_document', 'e_fact', 'mail_review', 'delivery', 'additional_detail', 'responsible_contact']) !== []) {
+        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country', 'billing_document', 'e_fact', 'mail_review', 'delivery', 'additional_detail', 'responsible_contact', 'multiline']) !== []) {
             throw new InvalidArgumentException('Unsupported UC004 fiscal context', 422);
         }
         $result = [];
@@ -1053,6 +1172,11 @@ class SifInternalApiClient
             if (!array_key_exists('additional_detail', $result)) throw new InvalidArgumentException('UC004 grouped contact required',422);
             require_once __DIR__ . '/SifUc004IssueRequestValidator.php';
             $result['responsible_contact'] = SifUc004IssueRequestValidator::normalizeContact($input['responsible_contact']);
+        }
+        if (array_key_exists('multiline', $input)) {
+            if (!array_key_exists('additional_detail', $result)) throw new InvalidArgumentException('UC004 grouped context required',422);
+            require_once __DIR__ . '/SifUc004IssueRequestValidator.php';
+            $result['multiline'] = SifUc004IssueRequestValidator::normalizeMultiline($input['multiline']);
         }
         if (array_key_exists('billing_province', $input)) {
             if (!is_string($input['billing_province'])) {
@@ -1586,6 +1710,53 @@ class SifInternalApiClient
             $roles,
             $payload
         );
+    }
+
+    /** FAC-027: no browser-selected stage, endpoint, actor or financial data. */
+    public function viewFinalDebtClaimHistory(string $actorId, array $roles, int $id): array
+    {
+        if ($id < 1) throw new InvalidArgumentException('Invalid inscription', 422);
+        $path = '/api/debt-claims/manage.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action'=>'view_final_history','source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id,
+        ]);
+    }
+
+    /** Only the fixed FINAL actions from the authenticated FAC027 adapter. */
+    public function finalDebtClaimCommand(string $actorId,array $roles,int $id,string $action,
+        ?string $ticket=null,?array $moodle=null,?string $cancellationRequest=null): array
+    {
+        if($id<1||!in_array($action,['preview_final','preview_final_cancellation','review_shared_final_cancellation','execute_final','queue_final','bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true)
+            ||(in_array($action,['preview_final','preview_final_cancellation','review_shared_final_cancellation'],true)?($ticket!==null||$moodle!==null):(!is_string($ticket)||preg_match('/^[a-f0-9]{64}$/D',$ticket)!==1))
+            ||(($action==='queue_final')!==($moodle!==null))
+            || (in_array($action,['bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true) !== (is_string($cancellationRequest)&&preg_match('/^CANCEL-[a-f0-9]{32}$/D',$cancellationRequest)===1))
+            || ($cancellationRequest!==null && !in_array($action,['bind_final_cancellation','check_final_cancellation','queue_final_cancellation'],true))) throw new InvalidArgumentException('Invalid FINAL command',422);
+        $path='/api/debt-claims/manage.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        $payload=['action'=>$action,'source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id];
+        if($ticket!==null) $payload['ticket']=$ticket;
+        if($moodle!==null) $payload['moodle']=$moodle;
+        if($cancellationRequest!==null) $payload['cancellation_request']=$cancellationRequest;
+        return $this->requestTo($url,$path,$actorId,$roles,$payload);
+    }
+
+    /** Only receipt inspection/reconciliation, or an explicit DEV QA handoff. */
+    public function inspectFinalDebtClaimDelivery(string $actorId,array $roles,int $id,string $uuid,bool $reconcile,bool $sendQa=false): array
+    {
+        if($sendQa&&($reconcile||getenv('SIF_ENV')!=='development'||getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'))
+            throw new RuntimeException('FINAL QA delivery unavailable',503);
+        if($id<1||preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$uuid)!==1)
+            throw new InvalidArgumentException('Invalid FINAL delivery identity',422);
+        $path='/api/debt-claims/manage.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'action'=>'deliver_final','source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id,
+            'uuid_notification'=>$uuid,'mode'=>$sendQa?'send_qa':($reconcile?'reconcile':'dry_run')
+        ]);
     }
 
     /** Read the original CUR010 child using the existing signed UC006

@@ -80,7 +80,7 @@ try {
     }
     $legacy = ConnectionFactory::makeLegacy($config);
     $stmt = $legacy->prepare(
-        "SELECT IDPAG, TIPUS_INSC, `INSC CURS`
+        "SELECT IDPAG, TIPUS_INSC, `INSC CURS`, FACTURA_RELACIONADA
          FROM inscripcions WHERE ID = ? LIMIT 2"
     );
     $stmt->execute([$id]);
@@ -229,6 +229,14 @@ try {
         if ($v2read) {
             $extra=['events'=>CoursePayerEvents::summary($db,$id,$idpag),'receipts'=>CoursePayerV2::receiptHistory($db,$id,$idpag),
                 'payer_v2_ready'=>CoursePayerV2::ready(),'capabilities'=>CoursePayerV2::capabilities()];
+            // The payer ACL grants a coverage status, not fiscal document
+            // visibility. Details are read independently through the economics owner.
+            try {
+                $extra['fiscal_coverage']=CoursePayerV2::fiscalCoverage($db,$id,(int)$enrollments[0]['FACTURA_RELACIONADA']);
+            } catch (Throwable $e) {
+                $extra['fiscal_coverage']='UNKNOWN';
+                error_log('INTRA_PAYER_FISCAL_COVERAGE_UNAVAILABLE '.get_class($e));
+            }
             $withdrawalStorage=CoursePayerWithdrawal::available($db);
             $extra['withdrawal_ready']=$withdrawalStorage && CoursePayerWithdrawal::enabled();
             if ($withdrawalStorage) $extra['withdrawals']=CoursePayerWithdrawal::history($db,$id,$idpag);

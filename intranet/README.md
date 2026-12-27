@@ -238,3 +238,12 @@ Manifest de fonts/dependències: `config/credit-creation-deployment.json`.
 Configuració inerta: `config/credit-creation.runtime.example.ini`; UI/API OFF.
 No s’ha desplegat ni activat. Les proves de navegador no substitueixen la
 verificació de la sessió corporativa real, les evidències comptables ni DEV/PRE.
+
+### UC004 · Generar factura abans de pagar: model multilínia (27/12/2026)
+
+[Decisió i evidència](../00-control/01-governanca/DEC-UC004-MULTILINIA-2026-12-27-01.md): pas 3 amb línia de curs agrupada, descompte addicional i línies lliures, declaració signada `UC004-V7` a PAY, càlcul fiscal i manifest d'atribució independent. Sense descompte ni línies lliures es manté V5/V6. Emissió V7 explícitament bloquejada (propietaris de saldo comercial, cobrament i rectificació pendents); no és un flag. Desplegar PAY i INTRANET coordinadament només després d'autorització, cap flag activat. QA real NV. 
+
+
+### CUR-010 · Coordinador PAY via HMAC (27/12/2026)
+
+[Decisió i instruccions FTP](../00-control/01-governanca/DEC-CUR010-PAY-HMAC-2026-12-27-01.md). INTRANET no requereix accés a l’arrel privada de PAY per desar Estat dels cursos. Codi selectiu de PAY en `src/cur010-release/`, fora del DocumentRoot, amb la mateixa configuració HMAC i connexions centrals. Sense nous flags ni credencials, proves físiques pendents.

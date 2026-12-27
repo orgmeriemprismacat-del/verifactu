@@ -40,7 +40,7 @@ $entity['inscrits'] = 1;
 $entityHtml = CourseStatusReader::render([$entity],2026,'01','codi',1);
 check(str_contains($entityHtml,"<td>1</td><td>1</td><td>1 D&#039;ENTITAT</td>"),'legacy entity display');
 check(!str_contains($entityHtml,'<th>USOC</th>'),'no USOC-specific column');
-check(str_contains($giftHtml,'no implica liquidació completa ni conciliació SIF'),'general projection disclaimer');
+check(!str_contains($giftHtml,'no implica liquidació completa ni conciliació SIF') && !str_contains($giftHtml,'course-status-source'),'unrequested projection text removed');
 $sql = CourseStatusReader::sql();
 check(substr_count($sql,'?') === 4,'prepared period only');
 check(str_contains($sql,'PAGAMENT > 0 AND A_PAGAR > 0'),'legacy paid partial');

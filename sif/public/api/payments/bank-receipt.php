@@ -86,10 +86,11 @@ try {
     $service=new BankReceiptPaymentService(new ManualPaymentInvoiceRepository(),
         new PaymentService(new TransactionRunner($db),new PaymentPayloadValidator(),
             new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator())));
+    $web=null;
     $perform=static function(callable $verifyCoverage,?array $frozenScope=null,?array $globalScope=null)use(
-        $gateway,$attempt,$service,$payload,$actor,$roles,$allowedRoles):array {
+        $gateway,$attempt,$service,$payload,$actor,$roles,$allowedRoles,&$web):array {
         return $gateway->runStarted($attempt,static function(\PDO $txDb)use(
-            $service,$payload,$actor,$roles,$allowedRoles,$verifyCoverage,$frozenScope,$globalScope):array {
+            $service,$payload,$actor,$roles,$allowedRoles,$verifyCoverage,$frozenScope,$globalScope,&$web):array {
             if (!is_array($payload)) { throw SifException::validation('Invalid JSON'); }
             $action = strtolower(trim((string) ($payload['action'] ?? 'register')));
             if (!in_array($action, ['register', 'ordered_shared'], true)) {
@@ -111,7 +112,7 @@ try {
             }
             $result=$action==='ordered_shared'
                 ? (new ManualSharedIntranetReceiptAdapter($service))->register($txDb,$payload,$actor)
-                : $service->register($txDb,$payload,$frozenScope);
+                : $service->register($txDb,$payload,$frozenScope,$web);
             // Original audit gateway commits only after this recheck. For the
             // shared writer, preserve its own canonical CURS/FLOW lock order
             // before locking fiscal rows for the edition proof.
@@ -123,7 +124,7 @@ try {
         $action=is_array($payload)?strtolower(trim((string)($payload['action']??'register'))):'';
         if (getenv('SIF_ENV')==='development' && $allowedRoles!==[]
             && array_intersect($roles,$allowedRoles)!==[] && in_array($action,['register','ordered_shared'],true)) {
-            $connect=static fn()=>ConnectionFactory::makeLegacy($config);
+            $connect=static function()use($config,&$web){return $web??=ConnectionFactory::makeLegacy($config);};
             if ($action==='register') {
                 $scope=$service->invoiceScope($db,$payload);
                 $result=CourseCancellationIngressFence::withInvoiceDebt($db,array_values($scope),$connect,
@@ -145,6 +146,20 @@ try {
         $attempt->fail($e);throw $e;
     }
 
+    if(isset($result['uc004_multiline_projection'])&&$web!==null){
+        $result['projection_status']='APPLIED';
+        foreach((array)$result['uc004_multiline_projection'] as $invoice){
+            try{
+                (new \Prisma\Sif\Service\Uc004MultilineWebProjection())->sync($db,$web,$invoice);
+                $result['projection_by_invoice'][$invoice]='APPLIED';
+            }catch(\Throwable $e){
+                // Native receipt has committed; retry only projection, never cash.
+                $result['projection_status']='RECOVERY_REQUIRED';
+                $result['projection_by_invoice'][$invoice]='RECOVERY_REQUIRED';
+                error_log('SIF_UC004_MULTILINE_WEB_PROJECTION_PENDING');
+            }
+        }
+    }
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');
 

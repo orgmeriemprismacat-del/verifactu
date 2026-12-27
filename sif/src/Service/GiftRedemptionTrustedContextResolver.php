@@ -277,6 +277,28 @@ final class GiftRedemptionTrustedContextResolver
         }
     }
 
+    /** A transfer does not redeem twice: verify the staged contract against
+     * the same immutable purchased course/hours, without changing USAT. */
+    public function assertTransferDestination(\PDO $web,array $target,array $gift,array $entitlement):void
+    {
+        $id=(int)($target['ID']??0);
+        if($id<1)throw SifException::conflict('Invalid gift transfer destination');
+        $this->assertLegacyContract($target,array_replace($gift,['USAT'=>$id]),$id,(string)$gift['CODI']);
+        if($this->money($gift['IMPORT']??null,'legacy gift amount')!==$this->money($entitlement['FACE_VALUE']??null,'gift face value'))
+            throw SifException::conflict('Gift value differs');
+        $course=strtoupper(trim((string)($target['CURS']??'')));
+        if($course==='')throw SifException::conflict('Gift destination course unavailable');
+        $this->assertGiftTarget($web,$target,$this->purchasedGiftTarget($entitlement,$gift),$course);
+    }
+
+    /** Validate the actual requested edition before a destination exists. */
+    public function assertTransferEdition(\PDO $web,array $edition,array $gift,array $entitlement):void
+    {
+        $course=strtoupper(trim((string)($edition['CURS']??'')));
+        if($course==='')throw SifException::conflict('Gift destination course unavailable');
+        $this->assertGiftTarget($web,$edition,$this->purchasedGiftTarget($entitlement,$gift),$course);
+    }
+
     private function assertGiftTarget(
         \PDO $legacyDb,
         array $enrollment,

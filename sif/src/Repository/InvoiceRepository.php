@@ -124,6 +124,7 @@ final class InvoiceRepository
 
     public function createInvoiceGraph(\PDO $db, array $payload, int $seq, array $chainState, bool $courseInstallment = false): array
     {
+        \Prisma\Sif\Service\Uc004MultilineModel::assertIssueSupported($payload);
         $enrollmentOrigins=array_filter($payload['relations']??[],static fn($r)=>is_array($r)
             &&strtoupper((string)($r['source_type']??''))==='INSCRIPCIO'
             &&strtoupper((string)($r['relation_type']??'ORIGIN'))==='ORIGIN');
@@ -333,7 +334,7 @@ final class InvoiceRepository
                 $lineIdsBySource[$sourceKey][] = $invoiceLineId;
             }
 
-            if ($groupedOrigins !== null) {
+            if ($groupedOrigins !== null && $index === 0) {
                 foreach (array_keys($groupedOrigins) as $memberId) {
                     $lineIdsBySource['INSCRIPCIO|' . $memberId] = [$invoiceLineId];
                 }
@@ -656,7 +657,7 @@ final class InvoiceRepository
             'relations' => $payload['relations'] ?? [],
             'fiscal_snapshot' => $fiscalSnapshot,
             'fiscal_snapshot_sha256' => (new PayloadIdempotencyValidator())->calculateHash($fiscalSnapshot),
-        ] + (isset($payload['grouped_uc004_correction'])?['grouped_uc004_correction'=>$payload['grouped_uc004_correction']]:[]);
+        ] + (isset($payload['specialist_line_correction'])?['specialist_line_correction'=>$payload['specialist_line_correction']]:[]) + (isset($payload['grouped_uc004_correction'])?['grouped_uc004_correction'=>$payload['grouped_uc004_correction']]:[]) + (isset($payload['uc004_multiline_economic_event'])?['uc004_multiline_economic_event'=>$payload['uc004_multiline_economic_event']]:[]);
     }
 
     private function encodePayload(array $payload): string

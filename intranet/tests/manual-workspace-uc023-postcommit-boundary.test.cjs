@@ -18,12 +18,13 @@ assert(continuation.indexOf('UC023_FIRST_MANUAL_F1')<continuation.indexOf('Uc023
 assert(continuation.indexOf('Uc047PostcommitInvoiceSummaryRuntime')<continuation.indexOf('Uc023PostcommitManualNoticeRuntime'));
 assert.doesNotMatch(continuation,/->executeHumanReviewed\(|->issueInvoice\(|->registerPayment\(/);
 assert.match(continuation,/'retry_payment'=>false/);
-assert.match(dispatch,/\]\+\$this->continueCommittedReceipt/);
+assert.match(dispatch,/\]\+\(\$deferPostcommit\?\[\]:\$this->continueCommittedReceipt/);
 assert.match(read('sif/public/api/factures/manual-workspace.php'),/->recoverPostcommit\(/);
 assert.match(read('intranet/app/SifInternalApiClient.php'),/UC023_WORKSPACE_POSTCOMMIT_RECOVERY'\],true\)/);
 assert.match(read('intranet/app/ajax/facturacio/facturaManual.php'),/INTRA_MANUAL_UC023_POSTCOMMIT_RECOVERY_DEV_ENABLED/);
 assert.match(read('intranet/public/js/facturacio-crear-factura-manual.js'),/callApi\('UC023_WORKSPACE_POSTCOMMIT_RECOVERY'/);
 assert.match(read('sif/config/manual-invoice.runtime.example.ini'),/SIF_UC023_WORKSPACE_POSTCOMMIT_RECOVERY_ENABLED="0"/);
 assert.match(read('intranet/config/manual-invoice.runtime.example.ini'),/INTRA_MANUAL_UC023_POSTCOMMIT_RECOVERY_DEV_ENABLED="0"/);
-assert.match(owner,/return self\.TERMINAL_RELEASED|return self::TERMINAL_RELEASED/);
+assert.match(owner,/TERMINAL_RELEASED=false/);
+assert.match(owner,/return \(self::TERMINAL_RELEASED\|\|ManualLinkedRuntime::writeEnabled\('RECOVERY'\)\)&&getenv\('SIF_UC023_WORKSPACE_POSTCOMMIT_RECOVERY_ENABLED'\)==='1'/);
 console.log('manual UC023 postcommit recovery boundary: PASS');

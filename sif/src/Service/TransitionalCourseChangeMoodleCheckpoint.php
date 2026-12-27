@@ -20,9 +20,9 @@ final class TransitionalCourseChangeMoodleCheckpoint
             ||($verified['web_close_reused']??null)!==true)
             throw new \LogicException('Committed WEB closure and owning DEV transactions required');
         $job=self::load($web,$a);
-        $replay=$job['phase']==='PAID_MOODLE_ACKNOWLEDGED';
+        $replay=in_array($job['phase'],['PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true);
         if ($requireCommittedAck&&!$replay) throw new \DomainException('REVIEW: committed Moodle ACK required');
-        if (($verified['status']??null)!==$job['phase'])
+        if (($verified['status']??null)!==($job['phase']==='COMPLETE'?'PAID_MOODLE_ACKNOWLEDGED':$job['phase']))
             throw new \DomainException('REVIEW: original WEB closure changed');
         $plan=json_decode((string)$job['moodle_plan'],true,16,JSON_THROW_ON_ERROR);
         $closure=json_decode((string)$job['paid_academic'],true,16,JSON_THROW_ON_ERROR);
@@ -132,7 +132,7 @@ final class TransitionalCourseChangeMoodleCheckpoint
     public static function assertStored(array $job,array $proof,bool $completed=false):void
     {
         $stored=json_decode((string)($job['paid_moodle']??''),true,16,JSON_THROW_ON_ERROR);
-        if (!in_array($job['phase']??null,$completed?['PAID_MOODLE_ACKNOWLEDGED','COMPLETE']:['PAID_MOODLE_ACKNOWLEDGED'],true)||!is_array($stored)
+        if (!in_array($job['phase']??null,['PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true)||!is_array($stored)
             ||TransitionalCourseChangeAcademicClosure::digest($stored)!==TransitionalCourseChangeAcademicClosure::digest($proof))
             throw new \DomainException('REVIEW: original Moodle checkpoint changed');
     }
@@ -142,7 +142,7 @@ final class TransitionalCourseChangeMoodleCheckpoint
         $q=$web->prepare('SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE');
         if (!$q->execute([$a['origin']])) throw new \RuntimeException('WEB Moodle journal unavailable');
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
-        if (count($rows)!==1||!in_array($rows[0]['phase'],['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true))
+        if (count($rows)!==1||!in_array($rows[0]['phase'],['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true))
             throw new \DomainException('REVIEW: original closed WEB journal missing');
         TransitionalCourseChangeAcademicClosure::assertJob($a,$rows[0]);
         return $rows[0];
@@ -159,3 +159,4 @@ final class TransitionalCourseChangeMoodleCheckpoint
         return $rows[0];
     }
 }
+

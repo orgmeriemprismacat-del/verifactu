@@ -41,6 +41,12 @@ class Deferred {
         for (const fn of this.finalizers) fn();
         return this;
     }
+    reject(xhr = {}, status = 'error') {
+        this.readyState = 4;
+        for (const fn of this.errors) fn(xhr, status);
+        for (const fn of this.finalizers) fn();
+        return this;
+    }
     abort() {
         this.aborted = true;
         this.readyState = 4;
@@ -87,6 +93,7 @@ function $(key) {
         hide() { return element; },
         show() { return element; },
         prepend() { return element; },
+        appendTo() { return element; },
         remove() { return element; },
         toggle() { return element; },
         toggleClass() { return element; },
@@ -95,15 +102,24 @@ function $(key) {
         removeAttr() { return element; },
         append() { return element; },
         after() { return element; },
+        insertAfter() { return element; },
+        not() { return element; },
+        css() { return element; },
         stop() { return element; },
         children(selector) { return $(name + ' ' + selector); },
-        each() { return element; },
+        each(fn) {
+            if (name === '#resultats-cerca .table-order .seleccionar') {
+                for (const id of values.get(name + ':ids') || []) fn.call({id});
+            }
+            return element;
+        },
         one() { return element; },
         hasClass() { return false; },
         find(selector) { return $(name + ' ' + selector); },
         filter() { return element; },
         prop() { return element; },
         attr(attribute) {
+            if (attribute === 'data-v12-result-count') return values.get(name+':'+attribute);
             if (attribute === "data-gift-original-title") return "";
             if (attribute === 'data-academic-revision' || attribute === 'data-academic-context') return values.get(name+':'+attribute);
             if (name === 'meta[name="csrf-token-alumne-consulta"]' && attribute === 'content')
@@ -403,8 +419,36 @@ assert.deepEqual(JSON.parse(listPending.options.data), {
     ids: ['DNI-X', 'DNI-Y'], orderBy: 'cog', asc: 1
 }, 'the list payload carries identifiers in JSON request body');
 assert.equal(window.location.hash, '', 'multi-student list cannot retain prior DNI hash');
-listPending.resolve('<table>LIST</table>');
-assert.equal(result(), '<table>LIST</table>');
+values.set('#resultats-cerca .table-order:data-v12-result-count','2');
+values.set('#resultats-cerca .table-order .seleccionar:ids',['DNI-X','DNI-Y']);
+listPending.resolve('<table class="table-order" data-v12-result-count="2">LIST</table>');
+assert.equal(result(), '<table class="table-order" data-v12-result-count="2">LIST</table>');
+// A failed profile read must permit returning to the same filtered list or
+// retrying the selected identity without reusing stale student content.
+click('#resultats-cerca .seleccionar','DNI-X');
+const unavailableProfile=pending.at(-1);
+unavailableProfile.reject({responseJSON:{message:'Fitxa no disponible'}});
+assert.equal(result(),'');
+click('#resultats-cerca .v12-retry-profile');
+const profileRetry=pending.at(-1);
+assert.equal(profileRetry.name,'student');
+assert.equal(JSON.parse(profileRetry.options.data).dni,'DNI-X');
+profileRetry.reject();
+click('#resultats-cerca .v12-back-to-results');
+const resultsRetry=pending.at(-1);
+assert.equal(resultsRetry.name,'list');
+assert.deepEqual(JSON.parse(resultsRetry.options.data).ids,['DNI-X','DNI-Y']);
+values.set('#resultats-cerca .table-order .seleccionar:ids',['DNI-Z','DNI-Y']);
+resultsRetry.resolve('<table>INCOHERENT LIST</table>');
+assert.equal(result(),'','only exact requested identities can remain visible');
+click('#resultats-cerca .v12-retry-results');
+const listRecovered=pending.at(-1);
+assert.equal(listRecovered.name,'list');
+values.set('#resultats-cerca .table-order:data-v12-result-count','1');
+values.set('#resultats-cerca .table-order .seleccionar:ids',['DNI-Y']);
+listRecovered.resolve('<table>RECOVERED LIST</table>');
+assert.equal(result(),'<table>RECOVERED LIST</table>');
+assert.equal(values.get('#consulta-alumne-status:text'),'1 alumne trobat. Alguns resultats han canviat des de la cerca.');
 
 // A valid combined search may have a longer human-readable label than the
 // endpoint allows. Never truncate the real search filters.

@@ -157,6 +157,18 @@ final class IntranetPaidCourseChangePreparation
         return $this->run($id,$dni,$edition,$readApproval,$sourceFence);
     }
 
+    /** Native private preparation through guarded destination publication.
+     * The caller supplies the same independent all-channel source fence as
+     * blockPrepared; it must also exclude the approved target edition and
+     * guarantee admission checks on staged destinations before allowing this
+     * callback. No amount is collected and no fiscal document is created. */
+    public function prepareAndStage(int $id,string $dni,array $edition,Closure $readApproval,Closure $sourceFence,string $actor,Closure $block):array
+    {
+        if(PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'||!\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled())
+            throw new LogicException('Qualified private DEV preparation required');
+        return $this->run($id,$dni,$edition,$readApproval,$sourceFence,true,$actor,$block);
+    }
+
     /** The external fence must already block the original source and keep the
      * reserved IDPAG inaccessible to every writer before it can become a row.
      * It must persist through monetary/academic ACK, not merely this call.
@@ -165,7 +177,7 @@ final class IntranetPaidCourseChangePreparation
     public function stageDestination(int $id,string $dni,array $edition,Closure $readApproval,
         Closure $stageFence,Closure $assertLease):array
     {
-        return $this->run($id,$dni,$edition,$readApproval,null,$stageFence,$assertLease);
+        return $this->run($id,$dni,$edition,$readApproval,null,false,null,null,$stageFence,$assertLease);
     }
 
     /** Evidence must be bound to the exact reserved IDPAG and operation.
@@ -214,18 +226,22 @@ final class IntranetPaidCourseChangePreparation
     }
 
     private function run(int $id,string $dni,array $edition,Closure $readApproval,?Closure $sourceFence,
+        bool $stage=false,?string $privateActor=null,?Closure $block=null,
         ?Closure $stageFence=null,?Closure $assertLease=null):array
     {
-        if (($_SERVER['REQUEST_METHOD']??'')!=='POST'||!self::edition($edition)
+        if ((!$stage&&($_SERVER['REQUEST_METHOD']??'')!=='POST')||!self::edition($edition)
             ||$id<=0||$id>2147483647||trim($dni)!==$dni||$dni===''||strlen($dni)>32
             ||(($stageFence!==null)!==($assertLease!==null))||($stageFence!==null&&$sourceFence!==null))
             throw new DomainException('REVIEW: invalid preparation request');
-        [$user,$actor]=IntranetStudentConsultationAccess::open(true);
+        if($stage){
+            if($privateActor===null||$block===null)throw new LogicException('Private preparation composition missing');
+            $actor=$privateActor;$user=null;
+        }else [$user,$actor]=IntranetStudentConsultationAccess::open(true);
         mysqli_report(MYSQLI_REPORT_ERROR|MYSQLI_REPORT_STRICT);
         $web=new LegacyConnexioWeb('COURSE_CHANGE_INTRA');
         if ($web->nomBD!=='web_dev') throw new LogicException('WEB DEV required');
         $web->connectarBD();$db=$web->connexio;
-        $lock='intra-cancel-2008:'.$id;$held=false;
+        $lock='intra-cancel-2008:'.$id;$held=false;$targetLock=null;
         try {
             $db->set_charset('utf8mb4');
             $schema=self::one($db,"SELECT COUNT(*) AS n FROM information_schema.tables
@@ -238,14 +254,14 @@ final class IntranetPaidCourseChangePreparation
             $acquired=self::one($db,'SELECT GET_LOCK(?,0) AS ok',[$lock]);
             if ((int)($acquired['ok']??0)!==1) throw new DomainException('REVIEW: enrollment busy');
             $held=true;
-            $read=function() use ($db,$web,$id,$dni,$edition,$actor,$readApproval,$stageFence):array {
+            $read=function() use ($db,$web,$id,$dni,$edition,$actor,$readApproval,$stageFence,$stage):array {
                 $db->query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
                 $db->begin_transaction();
                 $a=$readApproval($db,$id,$actor,$edition);
                 if (!is_array($a)) throw new DomainException('REVIEW: missing independent approval');
                 $scope=self::scope($a,$actor,$id,$edition);
                 $job=self::one($db,'SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE',[$id]);
-                $staged=$stageFence!==null&&($job['phase']??null)==='PAID_DESTINATION_STAGED';
+                $staged=($stage||$stageFence!==null)&&($job['phase']??null)==='PAID_DESTINATION_STAGED';
                 $dest=$staged?(int)$job['target_id']:null;
                 [$snapshot,$moodlePlan]=self::lockedSnapshot($db,$id,$dni,$scope,$dest);
                 if ($job!==null) {
@@ -253,7 +269,8 @@ final class IntranetPaidCourseChangePreparation
                     if (json_decode((string)$job['moodle_plan'],true,16,JSON_THROW_ON_ERROR)!=$moodlePlan)
                         throw new DomainException('REVIEW: original Moodle plan changed');
                     if ($staged) {
-                        self::assertStagedRow($db,$scope,$job,$dni);
+                        if ($stage) self::assertStaged($db,$job,$scope,$snapshot);
+                        else self::assertStagedRow($db,$scope,$job,$dni);
                     } elseif (self::one($db,'SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 1 FOR UPDATE',[$job['new_idpag']])) {
                         throw new DomainException('REVIEW: reserved IDPAG already published');
                     }
@@ -262,7 +279,7 @@ final class IntranetPaidCourseChangePreparation
             };
             [$scope,$snapshot,$job,$moodlePlan]=$read();
             if ($job===null) {
-                if ($sourceFence!==null||$stageFence!==null) throw new DomainException('REVIEW: prepare original request first');
+                if (($sourceFence!==null&&!$stage)||$stageFence!==null) throw new DomainException('REVIEW: prepare original request first');
                 $new=$web->reserveIdPag();
                 if ($new<1||$new>2147483647||$new===$scope['source_idpag']
                     ||self::one($db,'SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 1 FOR UPDATE',[$new]))
@@ -355,7 +372,7 @@ final class IntranetPaidCourseChangePreparation
             // No WEB row transaction during the remote block. The independent
             // source fence must cover the entire callback, not just its start.
             $original=$job;$invoked=false;
-            $result=$sourceFence($scope,function() use ($read,$db,$scope,$snapshot,$original,$user,$id,$lock,&$invoked):array {
+            $result=$sourceFence($scope,function() use ($read,$db,$scope,$snapshot,$original,$user,$id,$lock,$stage,$block,&$targetLock,&$invoked):array {
                 if ($invoked) throw new DomainException('REVIEW: duplicate fence invocation');
                 $invoked=true;
                 $ownership=self::one($db,'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0) AS ok',[$lock]);
@@ -364,10 +381,21 @@ final class IntranetPaidCourseChangePreparation
                 if ($current!==$scope||$hash!==$snapshot||$job===null
                     ||(string)$job['new_idpag']!==(string)$original['new_idpag'])
                     throw new DomainException('REVIEW: preparation changed before PAY block');
+                if ($job['phase']==='PAID_DESTINATION_STAGED') {
+                    if (!$stage||!$db->commit()) throw new RuntimeException('WEB staged replay uncertain');
+                    $receipt=$block($scope,true);
+                    if(($receipt['ok']??null)!==true||($receipt['blocked']??null)!==true)
+                        throw new DomainException('REVIEW: original PAY block missing');
+                    return ['status'=>'PAID_DESTINATION_STAGED','destination_published'=>true,'destination'=>(int)$job['target_id']];
+                }
                 if (!$db->commit()) throw new RuntimeException('WEB pre-block check uncertain');
                 // The existing signed service owns revocation and its replay.
                 // A lost response leaves PAID_PREPARED; never reopen the link.
-                (new SifPaymentLinkAdminService())->blockOriginalCourseLink($user,$id,$scope['source_idpag'],'COURSE_CHANGE');
+                if($stage){
+                    $receipt=$block($scope,false);
+                    if(($receipt['ok']??null)!==true||($receipt['blocked']??null)!==true)
+                        throw new DomainException('REVIEW: native PAY block not verified');
+                }else (new SifPaymentLinkAdminService())->blockOriginalCourseLink($user,$id,$scope['source_idpag'],'COURSE_CHANGE');
                 [$current,$hash,$job]=$read();
                 if ($current!==$scope||$hash!==$snapshot||$job===null
                     ||(string)$job['new_idpag']!==(string)$original['new_idpag'])
@@ -381,19 +409,52 @@ final class IntranetPaidCourseChangePreparation
                 self::assertPrepared($saved??[],$scope,$snapshot);
                 if ($saved['phase']!=='PAID_PAY_BLOCKED'||!$db->commit())
                     throw new RuntimeException('PAY block checkpoint uncertain');
-                return ['status'=>'PAID_PAY_BLOCKED','destination_published'=>false];
+                if (!$stage) return ['status'=>'PAID_PAY_BLOCKED','destination_published'=>false];
+                [$current,$hash,$saved]=$read();
+                if ($current!==$scope||$hash!==$snapshot||$saved['phase']!=='PAID_PAY_BLOCKED'
+                    ||(string)$saved['new_idpag']!==(string)$original['new_idpag'])
+                    throw new DomainException('REVIEW: blocked preparation changed');
+                $new=(int)$saved['new_idpag'];
+                $price=self::decimal($scope['destination_price_cents']);
+                // Reuse the native matriculation identity and approved price;
+                // do not inherit money, invoice, payment date or payment notes.
+                self::write($db,"INSERT INTO inscripcions
+                    (ANY,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,ADRECA,Codi_Postal,Poblacio,PERFIL,
+                     Titulacio,TELEFON,A_PAGAR,FRACCIO,PAGAMENT,`DATA PAG`,FACTURA_RELACIONADA,
+                     `INSC CURS`,TIPUS_INSC,OBSERVACIONS,FRACCIONAT,usuari,INSC_MAILING,CONEGUT,IDPAG,TIPUS_DESC,VALID_DESC)
+                    SELECT ?,?,?,NOW(),NOM,COGNOMS,CORREU,DNI,ADRECA,Codi_Postal,Poblacio,PERFIL,
+                     Titulacio,TELEFON,?,0,0,NULL,NULL,'0',TIPUS_INSC,?,0,usuari,INSC_MAILING,CONEGUT,?,TIPUS_DESC,VALID_DESC
+                    FROM inscripcions WHERE ID=? AND IDPAG=? AND PAGAMENT=? AND A_PAGAR=?",
+                    [...$scope['target_edition'],$price,'Canvi de curs · UC-071',$new,$id,$scope['source_idpag'],
+                        self::decimal($scope['paid_cents']),self::decimal($scope['source_price_cents'])]);
+                $dest=(int)$db->insert_id;
+                if ($dest<1||$dest===$id) throw new DomainException('REVIEW: invalid staged destination');
+                $name='intra-cancel-2008:'.$dest;
+                if ((int)(self::one($db,'SELECT GET_LOCK(?,0) AS ok',[$name])['ok']??0)!==1)
+                    throw new DomainException('REVIEW: staged destination busy');
+                $targetLock=$name;
+                self::write($db,"UPDATE intra_course_change_2007 SET phase='PAID_DESTINATION_STAGED',target_id=?
+                    WHERE source_id=? AND phase='PAID_PAY_BLOCKED' AND target_id IS NULL AND request_hash=?",
+                    [$dest,$id,self::digest($scope)]);
+                $saved=self::one($db,'SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE',[$id]);
+                self::assertStaged($db,$saved??[],$scope,$snapshot);
+                if (!$db->commit()) throw new RuntimeException('WEB destination publication uncertain');
+                return ['status'=>'PAID_DESTINATION_STAGED','destination_published'=>true,'destination'=>$dest];
             });
-            if (!$invoked||$result!==['status'=>'PAID_PAY_BLOCKED','destination_published'=>false])
+            if (!$invoked||!is_array($result)) throw new DomainException('REVIEW: source fence did not confirm operation');
+            [$current,$hash,$saved]=$read();
+            if ($current!==$scope||$hash!==$snapshot||$saved===null) throw new DomainException('REVIEW: missing checkpoint');
+            $expected=$stage?['status'=>'PAID_DESTINATION_STAGED','destination_published'=>true,'destination'=>(int)$saved['target_id']]
+                :['status'=>'PAID_PAY_BLOCKED','destination_published'=>false];
+            if ($result!==$expected||$saved['phase']!==$expected['status']||!$db->commit())
                 throw new DomainException('REVIEW: source fence did not confirm operation');
-            $saved=self::one($db,'SELECT * FROM intra_course_change_2007 WHERE source_id=?',[$id]);
-            self::assertPrepared($saved??[],$scope,$snapshot);
-            if ($saved['phase']!=='PAID_PAY_BLOCKED') throw new DomainException('REVIEW: missing checkpoint');
             return $result;
         } catch (Throwable $e) {
             try { $db->rollback(); } catch (Throwable) {}
             throw $e;
         } finally {
             try {
+                if ($targetLock!==null) $db->execute_query('SELECT RELEASE_LOCK(?)',[$targetLock])->free();
                 if ($held) $db->execute_query('SELECT RELEASE_LOCK(?)',[$lock])->free();
             } finally { $web->desconectarBD(); }
         }
@@ -459,6 +520,29 @@ final class IntranetPaidCourseChangePreparation
         return [hash('sha256',json_encode([$row,$target,$plan],JSON_THROW_ON_ERROR)),$plan];
     }
 
+    private static function assertStaged(mysqli $db,array $job,array $scope,string $snapshot):void
+    {
+        $dest=(int)($job['target_id']??0);
+        if (($job['phase']??null)!=='PAID_DESTINATION_STAGED'||$dest<1||$dest===$scope['origin']
+            ||($job['paid_academic']??null)!==null||($job['paid_moodle']??null)!==null)
+            throw new DomainException('REVIEW: invalid staged job');
+        self::assertPrepared(array_replace($job,['phase'=>'PAID_PAY_BLOCKED','target_id'=>null]),$scope,$snapshot);
+        $row=self::one($db,"SELECT t.ID,t.IDPAG,t.ANY,t.MES,t.CURS,t.A_PAGAR,t.PAGAMENT,t.FRACCIO,t.FRACCIONAT,
+            t.`INSC CURS` AS state,t.FACTURA_RELACIONADA,t.`DATA PAG` AS paid_at,t.DATA_BAIXA,
+            BINARY t.DNI=BINARY s.DNI AS same_student
+            FROM inscripcions t JOIN inscripcions s ON s.ID=? WHERE t.ID=? FOR UPDATE",[$scope['origin'],$dest]);
+        if ($row===null||(int)$row['IDPAG']!==(int)$job['new_idpag']
+            ||[(int)$row['ANY'],(string)$row['MES'],(string)$row['CURS']]!==$scope['target_edition']
+            ||self::cents($row['A_PAGAR'])!==$scope['destination_price_cents']||self::cents($row['PAGAMENT'])!==0
+            ||self::cents($row['FRACCIO'])!==0||(string)$row['FRACCIONAT']!=='0'||$row['state']!=='0'
+            ||$row['FACTURA_RELACIONADA']!==null||$row['paid_at']!==null||$row['DATA_BAIXA']!==null
+            ||(int)$row['same_student']!==1
+            ||self::one($db,'SELECT ID FROM inscripcions WHERE IDPAG=? AND ID<>? LIMIT 1 FOR UPDATE',[$job['new_idpag'],$dest]))
+            throw new DomainException('REVIEW: staged destination changed');
+    }
+
+    private static function decimal(int $cents):string
+    {return intdiv($cents,100).'.'.str_pad((string)($cents%100),2,'0',STR_PAD_LEFT);}
     private static function assertStagedRow(mysqli $db,array $scope,array $job,string $dni):void
     {
         $dest=(int)$job['target_id'];

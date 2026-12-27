@@ -33,6 +33,15 @@ final class IntranetTransitionalCourseChangeReader
     private const CATALOG_SQL = "SELECT ANY, MES, CURS, NOM_CURS FROM curs
         WHERE ANY >= ? AND ESTAT != '0' ORDER BY ANY, MES, CURS LIMIT 1001";
 
+    // Original buscarJorDispoAnyMes / buscarJorSegEd. A curs row takes
+    // precedence even when disabled. Never reinterpret it as a jornada.
+    private const EVENTS = "SELECT j.ANY, j.MES, j.CODI_CURS, j.TITOL FROM jornades j
+        WHERE j.ANY >= ? AND NOT EXISTS (SELECT 1 FROM curs c
+            WHERE c.ANY=j.ANY AND c.MES=j.MES AND c.CURS=j.CODI_CURS)
+        ORDER BY j.ANY,j.MES,j.CODI_CURS LIMIT 1001";
+    private const EVENT = "SELECT ANY,MES,CODI_CURS,TITOL,DATAI,DATAF,HORES,ID_PREU
+        FROM jornades WHERE ANY=? AND MES=? AND CODI_CURS=? LIMIT 2";
+
     private static function edition(mixed $year, mixed $month, mixed $course): array
     {
         if ((!is_int($year) && !is_string($year))
@@ -194,7 +203,16 @@ final class IntranetTransitionalCourseChangeReader
             ];
             if ($requested === null) {
                 $markStage('COURSE_CHANGE_CATALOG');
-                try { $result['catalog'] = self::catalog($db, $sourceEdition); }
+                try {
+                    $result['catalog'] = self::catalog($db, $sourceEdition);
+                    try {
+                        $events=self::catalog($db,$sourceEdition,true);
+                        $result['catalog']=array_merge($result['catalog'],$events);
+                    } catch (Throwable $error) {
+                        $result['events_unavailable']=true;
+                        error_log('INTRA_COURSE_CHANGE_EVENTS_UNAVAILABLE class='.get_class($error));
+                    }
+                }
                 catch (Throwable $error) {
                     if ($transaction!==null) throw $error;
                     error_log('INTRA_COURSE_CHANGE_CATALOG_UNAVAILABLE class='.get_class($error));
@@ -220,14 +238,27 @@ final class IntranetTransitionalCourseChangeReader
                     || !$stmt->execute() || !$stmt->store_result()) {
                     throw new RuntimeException('Consulta de destí no disponible', 503);
                 }
+                $event=$stmt->num_rows===0 && $transaction===null;
+                if ($event) {
+                    $courseStmt=$stmt;
+                    $stmt=self::prepare($db,self::EVENT);
+                    $courseStmt->close();
+                    if (!$stmt->bind_param('iss',$targetYear,$targetMonth,$targetCourse)
+                        || !$stmt->execute() || !$stmt->store_result()) {
+                        throw new RuntimeException('Consulta de jornada no disponible',503);
+                    }
+                }
                 if ($stmt->num_rows !== 1) {
                     throw new RuntimeException('Edició destí no trobada o ambigua; revisió necessària', 409);
                 }
-                if (!$stmt->bind_result($foundYear, $foundMonth, $foundCourse,
-                    $title, $start, $end, $hours, $priceId, $targetState) || $stmt->fetch() !== true) {
+                $bound=$event
+                    ? $stmt->bind_result($foundYear,$foundMonth,$foundCourse,$title,$start,$end,$hours,$priceId)
+                    : $stmt->bind_result($foundYear, $foundMonth, $foundCourse,
+                    $title, $start, $end, $hours, $priceId, $targetState);
+                if (!$bound || $stmt->fetch() !== true) {
                     throw new RuntimeException('Lectura de destí incompleta', 503);
                 }
-                if ($targetState === null || (string) $targetState === '0'
+                if ((!$event && ($targetState === null || (string) $targetState === '0'))
                     || self::edition($foundYear, $foundMonth, $foundCourse) !== $requested) {
                     throw new RuntimeException('Edició destí no coincideix', 409);
                 }
@@ -246,7 +277,10 @@ final class IntranetTransitionalCourseChangeReader
             } finally {
                 $stmt->close();
             }
-            if ($transaction === null) {
+            if ($event) {
+                $result['target']['event']=true;
+                $result['target']['tutor_status']='UNAVAILABLE';
+            } elseif ($transaction === null) {
                 try {
                     $result['target']['tutor'] = IntranetTransitionalCourseChangeContext::tutor($db,$result['target'],null);
                 } catch (Throwable $error) {
@@ -268,10 +302,10 @@ final class IntranetTransitionalCourseChangeReader
         }
     }
 
-    private static function catalog(ConnexioWeb|LegacyConnexioWeb $db, array $source): array
+    private static function catalog(ConnexioWeb|LegacyConnexioWeb $db, array $source, bool $events=false): array
     {
         $year = (int) (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('Y');
-        $stmt = self::prepare($db, self::CATALOG_SQL);
+        $stmt = self::prepare($db, $events ? self::EVENTS : self::CATALOG_SQL);
         try {
             if (!$stmt->bind_param('i', $year) || !$stmt->execute() || !$stmt->store_result()
                 || !$stmt->bind_result($y, $m, $code, $name)) {
@@ -296,7 +330,7 @@ final class IntranetTransitionalCourseChangeReader
                 $seen[$key] = true;
                 $rows[$key] = [
                     'year' => $edition[0], 'month' => $edition[1], 'course' => $edition[2],
-                    'title' => (string) $name,
+                    'title' => ($events ? 'Jornada · ' : '') . (string) $name,
                 ];
             }
             if ($ok === false || $count !== (int) $stmt->num_rows) {

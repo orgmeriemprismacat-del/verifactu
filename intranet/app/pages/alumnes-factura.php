@@ -18,6 +18,11 @@ $preflight = Uc001InvoicePageCutoverGate::inspect(
 );
 
 if (!$preflight['ready_for_authenticated_runtime']) {
+    if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'GET') {
+        require_once dirname(__DIR__) . '/IntranetErrorPage.php';
+        IntranetErrorPage::render(503, 'consulta-factures');
+        return;
+    }
     http_response_code(503);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([
@@ -100,15 +105,8 @@ try {
 } catch (Throwable $exception) {
     $status = (int) $exception->getCode();
     $status = $status === 401 || $status === 403 ? $status : 503;
-    http_response_code($status);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode([
-        'ok' => false,
-        'error_code' => $status === 403 ? 'UC001_INVOICE_PAGE_FORBIDDEN'
-            : ($status === 401 ? 'UC001_INVOICE_PAGE_UNAUTHORIZED' : 'UC001_INVOICE_PAGE_UNAVAILABLE'),
-        'error' => 'No es pot accedir al circuit de facturació SIF.',
-        'mutation_performed' => false,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    require_once dirname(__DIR__) . '/IntranetErrorPage.php';
+    IntranetErrorPage::render($status, 'consulta-factures');
     return;
 } finally {
     // Mirror the read context's session persistence convention.

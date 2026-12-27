@@ -38,8 +38,9 @@ final class IntranetCourseChangeProgress
                 FROM intra_course_change_2007 j
                 LEFT JOIN inscripcions s ON s.ID=j.source_id
                 LEFT JOIN inscripcions t ON t.ID=j.target_id
-                WHERE j.source_id=? OR (j.target_id=? AND j.phase<>'COMPLETE') LIMIT 2",
-                [$dni,$dni,$id,$id])->fetch_all(MYSQLI_ASSOC);
+                WHERE j.source_id=? OR (j.phase<>'COMPLETE' AND (j.target_id=? OR
+                    (j.target_id IS NULL AND j.new_idpag=(SELECT IDPAG FROM inscripcions WHERE ID=?)))) LIMIT 2",
+                [$dni,$dni,$id,$id,$id])->fetch_all(MYSQLI_ASSOC);
             return self::classify($rows,$id);
         } catch (Throwable) { return 'UNAVAILABLE'; }
     }

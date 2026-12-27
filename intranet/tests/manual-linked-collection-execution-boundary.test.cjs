@@ -26,6 +26,15 @@ assert.match(read('sif/config/manual-invoice.runtime.example.ini'),/SIF_MANUAL_L
 assert.match(read('intranet/config/manual-invoice.runtime.example.ini'),/INTRA_MANUAL_LINKED_COLLECTION_DEV_ENABLED="0"/);
 for(const f of ['src/Service/ManualLinkedCollectionCommand.php','src/Service/TransitionalEnrollmentPaymentProjection.php','src/Service/TransitionalProjectionIngress.php'])
  assert.equal(manifest.sifFiles.filter(p=>p===f).length,1);
-for(const f of ['intranet/app/ajax/alumnes/efectuarPagament.php','intranet/app/ajax/alumnes/sifFacturaAbansPagar.php','sif/public/api/payments/uc023-first-manual-settlement.php'])
+for(const f of ['intranet/app/ajax/alumnes/efectuarPagament.php','intranet/app/ajax/alumnes/sifFacturaAbansPagar.php'])
  assert.match(read(f),/http_response_code\(503\)/);
+// The UC023 canonical terminal no longer has a literal unconditional 503.
+// Test the qualified runtime gate and its fail-closed exception instead.
+const uc023=read('sif/public/api/payments/uc023-first-manual-settlement.php');
+assert.match(uc023,/ManualLinkedRuntime::writeEnabled\('UC023',\$config\)\|\|.*ManualLinkedRuntime::writeEnabled\('LATER',\$config\)/);
+assert.match(uc023,/throw SifException::unavailable\('UC023 linked workspace terminal disabled'\)/);
+assert(uc023.indexOf('ManualLinkedRuntime::writeEnabled')<uc023.indexOf('->authenticate('));
+assert(uc023.indexOf('ManualLinkedRuntime::begin(')<uc023.indexOf('->execute('));
+assert.match(uc023,/JsonResponse::fromThrowable\(\$error\)/);
+assert.match(read('sif/src/Exception/SifException.php'),/function unavailable\(.*\)[\s\S]*?return new self\(\$message, 503\)/);
 console.log('manual linked collection execution boundary: PASS');

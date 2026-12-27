@@ -712,6 +712,52 @@ final class RefundRegistrationWorkflowTest
         Assert::same('10.00', $f->db->state['credits'][RefundWorkflowPdo::CREDIT]['IMPORT_DISPONIBLE']);
     }
 
+    public function testHistoricalCashRedemptionReusesCompletedNativeApprovalWithoutWriting(): void
+    {
+        $f = $this->creditFixture(); $p = $this->preview($f); $result = $this->confirm($f, $p);
+        $db = $f->db; $credit = RefundWorkflowPdo::CREDIT;
+        $before = $db->state;
+        $db->beginTransaction();
+        try {
+            $read = static fn () => RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db, $db->state['credits'][$credit]);
+            $proof = $read();
+            $redemption = $proof['historical_redemptions'][$credit][$result['uuid_payment']];
+            Assert::same($result['uuid_payment'], $redemption['payment']['UUID_PAYMENT']);
+            Assert::same('20.00', $redemption['record']['amount']);
+            Assert::same([], $redemption['receipt_movements']);
+            Assert::same($before, $db->state);
+            // The aggregate debit and its digest are not a sufficient approval.
+            $db->state['sif_audit'] = array_values(array_filter($before['sif_audit'],
+                static fn ($r) => $r['RESOURCE_TYPE'] !== 'REFUND_REGISTRATION_CASE'
+                    || (json_decode($r['CHANGESET_JSON'],true)['case']['state'] ?? null) !== 'COMPLETED'));
+            Assert::throws(SifException::class, $read, 409);
+            $db->state = $before;
+            $db->state['credits'][$credit]['IMPORT_DISPONIBLE'] = '29.99';
+            Assert::throws(SifException::class, $read, 409);
+            $db->state = $before;
+        } finally { $db->rollBack(); }
+        Assert::same($before, $db->state);
+    }
+
+    public function testHistoricalForeignTransferUsesNativeRetainedInvoiceBinding(): void
+    {
+        $f = $this->courseChangeFixture('NONE');
+        $db = $f->db; $uuid = $f->courseTransfer['uuid_movement']; $before = $db->state;
+        $db->beginTransaction();
+        try {
+            $read = static fn () => RefundRegistrationMonetaryLineage::inspectHistoricalTransferBinding($db, $db->state['funds'][$uuid]);
+            $binding = $read();
+            Assert::same(RefundWorkflowPdo::INVOICE, $binding['source_invoice']);
+            Assert::same(RefundWorkflowPdo::INVOICE, $binding['destination_invoice']);
+            Assert::same(28, $binding['source_enrollment_id']);
+            Assert::same(29, $binding['destination_enrollment_id']);
+            Assert::same($before, $db->state);
+            $db->state['funds'][$uuid]['IDEMPOTENCY_KEY'] = 'UNBOUND';
+            Assert::throws(SifException::class, $read, 409);
+            $db->state = $before;
+        } finally { $db->rollBack(); }
+    }
+
     public function testCreditZeroRemainderBecomesUsedAndReplayRemainsReadable(): void
     {
         $f = $this->creditFixture(); $f->evidence['amount'] = '50.00'; $f->evidence['allocations'][0]['amount'] = '50.00';
@@ -960,6 +1006,39 @@ final class RefundRegistrationWorkflowTest
         Assert::same('LEGACY_UNRECOGNIZED', $status['credit_states'][0]['state']);
         $f->evidence['external_refund_id'] = 'SECOND-RETURN'; $f->evidence['reference'] = 'SECOND-REFERENCE'; $f->evidence['evidence_id'] = str_repeat('b', 64);
         Assert::throws(SifException::class, fn () => $this->preview($f), 409); Assert::same(1, $f->db->paymentInsertAttempts);
+    }
+
+    public function testHistoricalMixedPurchaseReceiptUsesFullCommittedNativeScope(): void
+    {
+        $f = $this->fixture(); $preview = $this->preview($f); $result = $this->confirm($f, $preview);
+        $db=$f->db;$pay=$result['uuid_payment'];$before=$db->state;
+        $exits=array_values(array_filter($before['funds'],static fn($r)=>$r['MOVEMENT_TYPE']==='REFUND_EXIT'));
+        usort($exits,static fn($a,$b)=>strcmp($a['UUID_MOVEMENT'],$b['UUID_MOVEMENT']));
+        $alloc=array_values(array_filter($before['allocations'],static fn($r)=>$r['UUID_PAYMENT']===$pay));
+        usort($alloc,static fn($a,$b)=>strcmp($a['UUID_FACTURA'],$b['UUID_FACTURA']));
+        $db->beginTransaction();
+        try {
+            foreach($exits as $m){
+                $scope=RefundRegistrationMonetaryLineage::inspectCompletedHistoricalRefund($db,$m);
+                Assert::same(2,count($scope['parts']));
+                $entry=['movement'=>$m,'payment'=>$before['payments'][$pay],
+                    'allocations'=>$alloc,'receipt_movements'=>$exits,'receipt_scope'=>$scope];
+                $observed=\Prisma\Sif\Service\ManualHistoricalConsumptionGraph::refundPayments(
+                    ['refunds'=>[$m['UUID_MOVEMENT']=>$entry]],100+(int)$m['ID_INSC_ORIGEN'],
+                    [(int)$m['ID_INSC_ORIGEN']],[$m['UUID_FACTURA']])[$pay];
+                Assert::same('60.00',$observed['payment']['IMPORT']);
+                Assert::same(1,count($observed['allocations']));
+                Assert::same($m['UUID_FACTURA'],$observed['allocations'][0]['UUID_FACTURA']);
+                Assert::same($m['IMPORT'],$observed['allocations'][0]['IMPORT_ASSIGNAT']);
+                Assert::same($alloc,$observed['complete_allocations']);
+            }
+            Assert::same($before,$db->state);
+            // The other purchase's effect also has to be present in the
+            // native journal; a local-only proof is not sufficient.
+            array_pop($db->state['provenance']);
+            Assert::throws(SifException::class,fn()=>RefundRegistrationMonetaryLineage::inspectCompletedHistoricalRefund($db,$exits[0]),409);
+        } finally { $db->rollBack(); }
+        Assert::same($before,$db->state);
     }
 
     public function testSharedApprovalSeamRequiresCompletedCaseAndWholeImmutableEffect(): void

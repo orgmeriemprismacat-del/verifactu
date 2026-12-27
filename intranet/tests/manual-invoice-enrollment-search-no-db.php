@@ -54,11 +54,12 @@ check($entityQueries[0][2]===['Escola%','Escola'],'school uses CIF');
 foreach([false,true] as $historical){
     $queries=[];
     $reader->search('EMAIL','qa_user@example.invalid',$historical);
-    check($queries[0][1]==='ss'&&$queries[0][2]===['qa_user@example.invalid','qa_user@example.invalid'],'email bound exactly');
-    check(str_contains($queries[0][0],'i.CORREU = ?')&&str_contains($queries[0][0],'r.CORREU = ?'),'email matches student and GRUP responsible');
+    check($queries[0][1]==='ss'&&$queries[0][2]===['%qa!_user@example.invalid%','%qa!_user@example.invalid%'],'email substring bound with escaped underscore');
+    check(str_contains($queries[0][0],'i.CORREU LIKE ?')&&str_contains($queries[0][0],'r.CORREU LIKE ?'),'email matches student and GRUP responsible');
     check(str_contains($queries[0][0],$historical?'i.PAGAMENT>0':'i.A_PAGAR>i.PAGAMENT'),'email uses correct monetary filter');
 }
-reject(fn()=>$reader->search('EMAIL','not-an-email'),'invalid email');
+check(ManualInvoiceEnrollmentReadModel::validateSearch('EMAIL','qa')===['EMAIL','qa'],'partial email');
+reject(fn()=>$reader->search('EMAIL','q'),'one-character email');
 foreach([['INVALID','Mostra'],['NAME','a'],['NAME','a%'],['NAME','a_'],['NAME','a\\b'],
     ['PHONE','abcd'],['IDPAG','101 OR 1=1'],['IDPAG','2147483648']] as [$criterion,$term])
     reject(fn()=>$reader->search($criterion,$term),'invalid '.$criterion);

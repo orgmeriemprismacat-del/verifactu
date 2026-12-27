@@ -10,10 +10,11 @@ function reject(callable $fn,string $label):void{try{$fn();}catch(SifException){
 // BINARY operator solely for the read-model fixture; no InnoDB lock test.
 class SqliteLedgerFixture extends PDO {
     public function prepare(string $query,array $options=[]):PDOStatement|false
-    {return parent::prepare(str_replace('BINARY ','',$query),$options);}
+    {return parent::prepare(str_replace(['BINARY ',' FOR UPDATE'],['',''],$query),$options);}
 }
 $db=new SqliteLedgerFixture('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 foreach([
+ 'usoc_financing_case'=>'ID_INSC INT,IDPAG INT,UUID_STUDENT_INVOICE TEXT,UUID_ENTITY_INVOICE TEXT,STUDENT_AMOUNT TEXT,ENTITY_AMOUNT TEXT,STUDENT_PAYMENT_STATUS TEXT,ENTITY_PAYMENT_STATUS TEXT,STATUS TEXT',
  'commercial_operation'=>'UUID_OPERATION TEXT, SOURCE_TYPE TEXT,SOURCE_ID TEXT,OPERATION_TYPE TEXT,SOURCE_CHANNEL TEXT,STATUS TEXT,UUID_INTENT TEXT,UUID_FACTURA TEXT,UUID_PAYMENT TEXT,IDEMPOTENCY_KEY TEXT,GROSS_AMOUNT TEXT,DISCOUNT_AMOUNT TEXT,NET_AMOUNT TEXT,CURRENCY TEXT,PRICE_SNAPSHOT_JSON TEXT',
  'factura'=>'UUID_FACTURA TEXT,IDEMPOTENCY_KEY TEXT,TOTAL TEXT,ESTAT_FACTURA TEXT,ESTAT_COBRAMENT TEXT,TIPUS_FACTURA TEXT,TIPUS_SERIE TEXT,SOURCE_CHANNEL TEXT,NUM_VISIBLE TEXT,ANY_FACT INT,DATA_EMISSIO TEXT,ESTAT_AEAT TEXT',
  'factura_registres'=>'ID INT,UUID_FACTURA TEXT,FISCAL_ORDER INT,TIPUS_REGISTRE TEXT,HASH_FACT TEXT,HASH_FACT_ANT TEXT,PAYLOAD_JSON TEXT,DATE_CREATED TEXT',
@@ -42,7 +43,7 @@ function fraction(PDO $db,int $seq,int $before,string $amount):string{
     $key=U::issueKey($idpag,$before,$ref);
     $source="ID_INSC:$id|IDPAG:$idpag|FRACTION:$before";
     $price=['student_installment_before'=>$before,'id_insc'=>$id,'idpag'=>$idpag,'net_amount'=>$amount,
-        'approved_contract'=>quote()];
+        'approved_contract'=>quote(),'course_edition'=>'2026/10','course_code'=>'TEST','leg'=>'USOC_ALUMNE'];
     insert($db,'commercial_operation',[$op,'USOC_ALUMNE',$source,'USOC_STUDENT_INVOICE','INTRANET','INVOICED',null,$uuid,$payment,
         'UC019A|USOC_STUDENT_INSTALLMENT|'.$source,$amount,'0.00',$amount,'EUR',json_encode($price)]);
     $number='A-2026-'.$seq;
@@ -62,8 +63,22 @@ function fraction(PDO $db,int $seq,int $before,string $amount):string{
 check(U::ledger($db,5,42,'10.00')['paid']==='0.00','empty ledger');
 $first=fraction($db,1,0,'3.50');check(U::ledger($db,5,42,'10.00')['pending']==='6.50','partial ledger');
 reject(fn()=>U::assertComplete($db,$first,5,42,'10.00'),'no entity until full');
+$shared=\Prisma\Sif\Service\RefundRegistrationSharedFamily::class;
+$part1=['source_enrollment_id'=>5,'uuid_factura'=>$first,'origin_payment_uuids'=>['payment-1'],'amount'=>'2.00'];
+$db->beginTransaction();
+check($shared::fromParts($db,[$part1],5,42)===['owner'=>'USOC','members'=>[5=>'2026:10:TEST']],'partial bank-only refund origin before case exists');
+$db->rollBack();
+
 $second=fraction($db,2,350,'6.50');U::assertComplete($db,$first,5,42,'10.00');
 reject(fn()=>U::assertComplete($db,$second,5,42,'10.00'),'wrong anchor');
+$part2=['source_enrollment_id'=>5,'uuid_factura'=>$second,'origin_payment_uuids'=>['payment-2'],'amount'=>'1.00'];
+$db->beginTransaction();
+insert($db,'usoc_financing_case',[5,42,$first,null,'10.00','90.00','PAID','PENDING','PENDING_ENTITY_INVOICE']);
+check($shared::fromParts($db,[$part1,$part2],5,42)===['owner'=>'USOC','members'=>[5=>'2026:10:TEST']],'multi-F1 transfer return scope');
+reject(fn()=>$shared::fromParts($db,[$part1,array_replace($part2,['origin_payment_uuids'=>['payment-1']])],5,42),'foreign original charge');
+reject(fn()=>$shared::fromParts($db,[$part1,array_replace($part2,['uuid_factura'=>'entity'])],5,42),'entity not student');
+$db->rollBack();
+
 $db->exec("INSERT INTO enrollment_fund_movement_provenance VALUES ('foreign','lot-1')");
 reject(fn()=>U::ledger($db,5,42,'10.00'),'prior consumption');
 $db->exec('DELETE FROM enrollment_fund_movement_provenance');
@@ -168,9 +183,21 @@ reject(fn()=>U::ledger($db,5,42,'10.00'),'requires original worker ACK before ne
 insert($db,'redsys_callback_queue',['intent-2','PROCESSED',$second,'payment-2',2]);
 U::assertComplete($db,$first,5,42,'10.00');
 check(U::ledger($db,5,42,'10.00')['payments']===['payment-1','payment-2'],'mixed ledger full, no money duplication');
+$db->beginTransaction();
+insert($db,'usoc_financing_case',[5,42,$first,null,'10.00','90.00','PAID','PENDING','PENDING_ENTITY_INVOICE']);
+check($shared::fromParts($db,[$part1,$part2],5,42)===['owner'=>'USOC','members'=>[5=>'2026:10:TEST']],'mixed TPV and transfer multi-F1 refund scope');
+$db->exec("UPDATE factura SET ESTAT_FACTURA='RECTIFIED' WHERE UUID_FACTURA='$second'");
+check($shared::fromParts($db,[$part2],5,42)['owner']==='USOC','immutable rectified F1 can still be a cash refund origin');
+reject(fn()=>U::ledger($db,5,42,'10.00'),'rectification cannot reopen checkout');
+$db->exec("UPDATE redsys_callback_queue SET UUID_PAYMENT='foreign'");
+reject(fn()=>$shared::fromParts($db,[$part2],5,42),'wrong ACK also blocks refund origin');
+$db->rollBack();
+echo "PASS SQLite USOC multi-F1 refund origin: partial transfer, mixed receipts, exact invoice scope, entity exclusion, ACK, rectified source\n";
+
 $db->exec("UPDATE redsys_signed_callback_evidence SET IMPORT='6.51'");
 reject(fn()=>U::ledger($db,5,42,'10.00'),'wrong bank amount');
 $db->exec("UPDATE redsys_signed_callback_evidence SET IMPORT='6.50'");
 $db->exec("UPDATE redsys_callback_queue SET UUID_PAYMENT='foreign'");
 reject(fn()=>U::ledger($db,5,42,'10.00'),'wrong ACK');
 echo "PASS SQLite USOC student ledger: transfers, mixed card, pending exclusivity, verified expiry, signed denial, fresh retry, channel switch, ACK, entity isolation\n";
+

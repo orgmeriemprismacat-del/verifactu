@@ -13,6 +13,8 @@ final class GiftRedemptionEvidenceReader
     public const SIF_WITHOUT_WEB = 'SIF_WITHOUT_WEB';
     public const CHANGE_REVIEW = 'CHANGE_REVIEW';
     public const CHANGE_UNVERIFIED = 'CHANGE_UNVERIFIED';
+    public const RIGHT_TRANSFERRED = 'RIGHT_TRANSFERRED';
+    public const RIGHT_MOVED = 'RIGHT_MOVED';
     private const MAX_CHANGE_DEPTH = 12;
     private const WEB_SCOPE_SQL = "SELECT ID, DNI, TIPUS_INSC FROM inscripcions
         WHERE ID = ? AND TIPUS_INSC IN ('I','R') LIMIT 2";
@@ -49,7 +51,8 @@ final class GiftRedemptionEvidenceReader
         unset($code);
         // Inspect both directions. An inconsistent origin or destination is not
         // a historic absence; never pick an arbitrary matching entitlement.
-        $rows = self::rows($sif, "SELECT e.ENTITLEMENT_TYPE, e.CODE_HASH, e.STATUS AS RIGHT_STATUS,
+        $rows = self::rows($sif, "SELECT e.UUID_ENTITLEMENT, d.UUID_OPERATION AS REDEMPTION_UUID, e.HOLDER_PARTY_KEY,
+            e.ENTITLEMENT_TYPE, e.CODE_HASH, e.STATUS AS RIGHT_STATUS,
             e.CONSUMED_AT, p.OPERATION_TYPE AS PURCHASE_TYPE, p.SOURCE_TYPE AS PURCHASE_SOURCE,
             p.SOURCE_ID AS PURCHASE_ID, p.STATUS AS PURCHASE_STATUS,
             d.OPERATION_TYPE AS DEST_TYPE, d.SOURCE_TYPE AS DEST_SOURCE,
@@ -77,6 +80,33 @@ final class GiftRedemptionEvidenceReader
         $purchase = self::rows($sif, "SELECT UUID_OPERATION FROM commercial_operation
             WHERE SOURCE_TYPE = 'REGAL' AND SOURCE_ID = ? LIMIT 2", [(string) $gift]);
         $result = self::classify($rows, count($dest), $gift, $enrollment, $hash, count($purchase));
+        if(count($rows)===1&&(int)($rows[0]['DEST_ID']??0)>0
+            &&($rows[0]['CODE_HASH']??null)===$hash&&(string)($rows[0]['PURCHASE_ID']??'')===(string)$gift) {
+            $r=$rows[0];$original=(int)$r['DEST_ID'];
+            try{
+                $journal=GiftRightTransferJournal::read($sif,$gift,$original,$r['UUID_ENTITLEMENT']);
+                if($journal['pending']!==null||\Prisma\Sif\Service\GiftRightCourseChange::pending($sif,$gift,$journal)!==null) $result=self::CHANGE_UNVERIFIED;
+                elseif($journal['last_ack']!==null){
+                    $last=end($journal['requests']);$proof=$last['prepare']['scope'];
+                    $originCount=count(self::rows($sif,"SELECT UUID_OPERATION FROM commercial_operation
+                        WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? AND CLASSIFICATION_REASON='GIFT_REDEMPTION' LIMIT 2",[(string)$original]));
+                    $typedSql="SELECT DNI,TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT FROM inscripcions WHERE ID=? LIMIT 2";
+                    $typed=self::rows($web,$typedSql,[$enrollment]);
+                    if(count($typed)!==1)return self::CHANGE_UNVERIFIED;
+                    $identity=\Prisma\Sif\Service\GiftRedemptionDocumentIdentity::fromRow($typed[0]);
+                    $party=self::rows($sif,"SELECT PARTY_KEY,NIF_CIF,SNAPSHOT_JSON FROM commercial_operation_party
+                        WHERE UUID_OPERATION=? AND PARTY_ROLE='PARTICIPANT' LIMIT 2",[$r['REDEMPTION_UUID']]);
+                    $result=$journal['current']===$enrollment&&$dest===[]&&$proof['redemption']===$r['REDEMPTION_UUID']
+                        &&$proof['code_hash']===$hash&&$proof['identity_hash']===hash('sha256',\Prisma\Sif\Service\GiftRedemptionDocumentIdentity::verificationKey($identity))
+                        &&count($party)===1&&\Prisma\Sif\Service\GiftRedemptionDocumentIdentity::matchesStoredParty($identity,$party[0],$r['HOLDER_PARTY_KEY'])
+                        &&self::classify($rows,$originCount,$gift,$original,$hash,count($purchase))===self::VERIFIED
+                        &&self::rows($web,$typedSql,[$enrollment])===$typed
+                        ?self::RIGHT_TRANSFERRED:self::CHANGE_UNVERIFIED;
+                }
+            }catch(\DomainException|\JsonException|\Prisma\Sif\Exception\SifException $ex){$result=self::CHANGE_UNVERIFIED;}
+            if(in_array($result,[self::RIGHT_TRANSFERRED,self::CHANGE_UNVERIFIED],true))
+                return $this->webSnapshotUnchanged($web,$enrollment,$scope,$legacy)?$result:self::REVIEW;
+        }
         if ($result !== self::VERIFIED) {
             $change = $this->inspectChangeAncestry($web, $sif, $enrollment);
             if ($change !== self::NO_EVIDENCE) $result = $change;
@@ -110,7 +140,27 @@ final class GiftRedemptionEvidenceReader
 
     private function withoutWebLink(\PDO $web, \PDO $sif, int $enrollment): string
     {
-        if (self::hasDirectSifEvidence($sif, $enrollment)) return self::SIF_WITHOUT_WEB;
+        if (self::hasDirectSifEvidence($sif, $enrollment)){
+            $rights=self::rows($sif,"SELECT e.UUID_ENTITLEMENT,p.SOURCE_ID AS GIFT_ID
+                FROM commercial_entitlement e JOIN commercial_operation d ON d.UUID_OPERATION=e.CONSUMED_UUID_OPERATION
+                JOIN commercial_operation p ON p.UUID_OPERATION=e.ORIGIN_UUID_OPERATION
+                WHERE e.ENTITLEMENT_TYPE='GIFT' AND d.SOURCE_TYPE='INSCRIPCIO' AND d.SOURCE_ID=?
+                AND p.SOURCE_TYPE='REGAL' LIMIT 2",[(string)$enrollment]);
+            if(count($rights)===1){
+                try{
+                    $id=(int)$rights[0]['GIFT_ID'];
+                    $journal=GiftRightTransferJournal::read($sif,$id,$enrollment,$rights[0]['UUID_ENTITLEMENT']);
+                    if($journal['pending']!==null||\Prisma\Sif\Service\GiftRightCourseChange::pending($sif,$id,$journal)!==null)return self::CHANGE_UNVERIFIED;
+                    if($journal['last_ack']!==null&&$journal['current']!==$enrollment){
+                        $linked=self::rows($web,'SELECT CODI FROM regal WHERE ID=? AND USAT=? LIMIT 2',[$id,$journal['current']]);
+                        $last=end($journal['requests']);
+                        return count($linked)===1&&hash('sha256',(string)$linked[0]['CODI'])===$last['prepare']['scope']['code_hash']
+                            ?self::RIGHT_MOVED:self::CHANGE_UNVERIFIED;
+                    }
+                }catch(\DomainException|\JsonException){return self::CHANGE_UNVERIFIED;}
+            }
+            return self::SIF_WITHOUT_WEB;
+        }
         return $this->inspectChangeAncestry($web, $sif, $enrollment);
     }
 

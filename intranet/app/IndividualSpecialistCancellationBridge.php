@@ -21,7 +21,7 @@ final class IndividualSpecialistCancellationBridge
         return hash_equals($pin,(string)hash_file('sha256',$candidate))?$candidate:null;
     }
     public static function configured():bool{return self::path()!==null;}
-    public static function run(Usuari $user,PDO $web,int $id,string $dni,string $action,array $payload):?array
+    public static function run(Usuari $user,PDO $web,int $id,string $dni,string $action,array $payload,?string $finalTicket=null):?array
     {
         $path=self::path();if($path===null)return null;
         require_once __DIR__.'/IndividualSpecialistCancellationExecutor.php';
@@ -29,6 +29,6 @@ final class IndividualSpecialistCancellationBridge
         if(!$factory instanceof Closure)throw new RuntimeException('Propietari de baixa no disponible',503);
         $executor=$factory($user,$web);
         if(!$executor instanceof IndividualSpecialistCancellationExecutor)throw new RuntimeException('Propietari de baixa no disponible',503);
-        return $executor->run($id,$dni,$action,$payload);
+        return $executor->run($id,$dni,$action,$payload,$finalTicket);
     }
 }

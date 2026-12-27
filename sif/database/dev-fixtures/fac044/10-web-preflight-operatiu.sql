@@ -1,14 +1,14 @@
 -- DEV only. Read-only. Do not start the test until every writer/job and mail route
 -- is reviewed; no flags are changed by this script.
 USE web_dev;
-SELECT DATABASE() AS selected_database;
+SELECT DATABASE() AS selected_database,@@SESSION.sql_mode AS current_session_sql_mode;
 SELECT TABLE_NAME,ENGINE,AUTO_INCREMENT
 FROM information_schema.TABLES
-WHERE TABLE_SCHEMA=DATABASE()
+WHERE TABLE_SCHEMA='web_dev'
  AND TABLE_NAME IN ('curs','cursos','preu','inscripcions','respGrups','idpag_sequence','fact_rels');
 SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT,EXTRA
 FROM information_schema.COLUMNS
-WHERE TABLE_SCHEMA=DATABASE()
+WHERE TABLE_SCHEMA='web_dev'
  AND TABLE_NAME IN ('curs','cursos','preu','inscripcions','idpag_sequence','fact_rels')
 ORDER BY TABLE_NAME,ORDINAL_POSITION;
 SHOW TRIGGERS FROM web_dev;

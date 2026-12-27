@@ -19,12 +19,16 @@ final class InvoiceBeforePaymentHttpInputValidator
             || !is_array($wire->inscription_ids)) {
             throw SifException::validation('Invoice before payment inscription_ids must be a JSON array');
         }
+        if (property_exists($wire,'multiline') && (!$wire->multiline instanceof \stdClass
+            || !is_array($wire->multiline->free_lines??null))) {
+            throw SifException::validation('UC004 multiline free_lines must be a JSON array');
+        }
     }
 
     public static function normalize(array $payload): array
     {
         $version = $payload['contract_version'] ?? null;
-        if (!is_string($version) || !in_array(trim($version), ['UC004-V1', 'UC004-V2', 'UC004-V3', 'UC004-V4', 'UC004-V5', 'UC004-V6'], true)) {
+        if (!is_string($version) || !in_array(trim($version), ['UC004-V1', 'UC004-V2', 'UC004-V3', 'UC004-V4', 'UC004-V5', 'UC004-V6', 'UC004-V7'], true)) {
             throw SifException::validation('Unsupported invoice-before-payment contract version');
         }
 
@@ -51,7 +55,7 @@ final class InvoiceBeforePaymentHttpInputValidator
         $context = [];
         // Version the signed extension: an older SIF must reject V3 instead
         // of silently discarding the operator's electronic-invoice marker.
-        if (in_array($version, ['UC004-V3','UC004-V4','UC004-V5','UC004-V6'], true)) {
+        if (in_array($version, ['UC004-V3','UC004-V4','UC004-V5','UC004-V6','UC004-V7'], true)) {
             if (!array_key_exists('e_fact', $payload)) {
                 throw SifException::validation('UC004-V3 requires e_fact');
             }
@@ -115,7 +119,7 @@ final class InvoiceBeforePaymentHttpInputValidator
             throw SifException::validation('UC069 explicit fiscal country is required');
         }
 
-        if (in_array($version, ['UC004-V4','UC004-V5','UC004-V6'], true)) {
+        if (in_array($version, ['UC004-V4','UC004-V5','UC004-V6','UC004-V7'], true)) {
             if (($payload['mail_review'] ?? null) !== true) throw SifException::validation('UC004 mail review required');
             $context['mail_review'] = true;
             if ($action === 'confirm') {
@@ -129,16 +133,21 @@ final class InvoiceBeforePaymentHttpInputValidator
         } elseif (array_key_exists('mail_review',$payload) || array_key_exists('delivery',$payload)) {
             throw SifException::validation('UC004-V4 required for delivery review');
         }
-        if (in_array($version, ['UC004-V5','UC004-V6'], true)) {
+        if (in_array($version, ['UC004-V5','UC004-V6','UC004-V7'], true)) {
             if (!array_key_exists('additional_detail', $payload)) throw SifException::validation('UC004-V5 requires additional_detail');
             $context['additional_detail'] = GroupedUc004Coverage::normalizeAdditionalDetail($payload['additional_detail']);
         } elseif (array_key_exists('additional_detail', $payload)) {
             throw SifException::validation('UC004-V5 required for grouped detail');
         }
-        if ($version === 'UC004-V6') {
+        if ($version === 'UC004-V6' || ($version==='UC004-V7' && array_key_exists('responsible_contact',$payload))) {
             $context['responsible_contact'] = self::normalizeContact($payload['responsible_contact'] ?? null);
         } elseif (array_key_exists('responsible_contact', $payload)) {
             throw SifException::validation('UC004-V6 required for invoice-only responsible contact');
+        }
+        if ($version==='UC004-V7') {
+            $context['multiline']=Uc004MultilineModel::normalize($payload['multiline']??null);
+        } elseif (array_key_exists('multiline',$payload)) {
+            throw SifException::validation('UC004-V7 is required for multiline declaration');
         }
         $fingerprint = null;
         if ($action === 'confirm') {

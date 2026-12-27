@@ -98,6 +98,39 @@ final class IntranetCourseChangeMoodle
         return $plan;
     }
 
+    /** REGAL must not choose one of two possible campus memberships.
+     * Both configured native campuses are checked; ambiguity is REVIEW. */
+    public function planUnique(array $source): array
+    {
+        $plan=[];
+        foreach(self::classrooms($source) as $room){
+            $matches=[];
+            foreach(['CURRENT','OLD'] as $campus){
+                $db=$this->connect($campus);
+                try {
+                    $match=$this->lookup($db,$room,(string)$source['usuari'],false);
+                    if($match!==null)$matches[]=[$campus,$room,$match];
+                }finally{$db->close();}
+            }
+            if(count($matches)!==1)throw new RuntimeException('Matrícula Moodle ambigua o absent',409);
+            $plan[]=$matches[0];
+        }
+        return $plan;
+    }
+
+    /** Do not remove a membership if another campus has acquired the same room. */
+    public function assertOtherCampusAbsent(array $plan,string $user):void
+    {
+        self::assertPlan($plan,$user);
+        foreach($plan as [$campus,$room,$expected]){
+            $db=$this->connect($campus==='CURRENT'?'OLD':'CURRENT');
+            try{
+                if($this->lookup($db,$room,$user,false)!==null)
+                    throw new RuntimeException('Accés Moodle en dos campus',409);
+            }finally{$db->close();}
+        }
+    }
+
     /** MySQL drivers and persisted JSON can represent the same positive ID
      * as string or int. Compare exact canonical IDs, not PHP transport types. */
     public static function sameMembership(array $current,array $expected): bool

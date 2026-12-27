@@ -85,4 +85,12 @@ assert.ok(page.includes('Obs. pagament')&&page.includes('Data reclamat')&&!page.
 assert.ok(browser.includes('data.total_pending')&&browser.includes('data.total')&&browser.includes('claimLabel'));
 assert.ok(browser.includes('Consulta incompleta')&&browser.includes('detail.showModal()')&&browser.includes("input.dataset.due==='1'"));
 assert.ok(browser.includes("root.dataset.payment!=='1'")&&browser.includes('Preparada (no enviada)'));
+assert.ok(browser.includes('input.checked=!state.excluded.has(id)')&&browser.includes('state.excluded.add(id)'));
+assert.ok(browser.includes("selected?'Sí':'No'")&&browser.includes('seleccionades en aquesta pàgina'));
+assert.ok(!page.includes('morosos-batch-verify')&&page.includes('Preparar reclamacions seleccionades'));
+assert.ok(browser.indexOf('batchApi.verify(chosen')<browser.indexOf('batchApi.prepare(eligible'));
+assert.ok(browser.includes("if (isQa)")&&batch.includes('SERVICE_UNAVAILABLE'));
+assert.ok(page.includes('morosos-entity-summary')&&!page.includes('<summary>Resum de deutes per empresa'));
+assert.ok(readModel.includes('responsible_name')&&readModel.includes('responsible_email')&&browser.includes('entity.responsible_email'));
+assert.ok(browser.includes('morosos-count-badge')&&page.includes('<colgroup>'));
 console.log('FAC-028 static contract PASS (no PHP runtime, DB or SMTP)');

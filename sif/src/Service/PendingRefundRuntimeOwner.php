@@ -210,16 +210,32 @@ final class PendingRefundRuntimeOwner
         if (!in_array('FAC044_READ',$identity['roles']??[],true)
             || !CourseReceiptOwnershipJournal::actor($identity['actor_id']??null))
             throw new \DomainException('FAC044 read scope missing');
-        $config=self::withdrawalOwnerConfiguration();
         self::strict($sif);
         $web=$this->fence->openWeb(false);
         self::strict($web);
+        $discovered=StudentWalletFamilyEvidence::discover($web,$id,$dni);
+        $ids=$discovered===null?[$id]:array_keys($discovered['members']);
+        $gift=($discovered['owner']??null)==='REGAL';
+        $history=$gift?$ids:StudentWalletFamilyEvidence::historyIds($sif,$ids);
         $attempted=false;
         try {
             if (!$sif->beginTransaction()||!$web->beginTransaction())
                 throw new \RuntimeException('FAC044 read transaction unavailable');
-            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$id]);
-            $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,[$id]);
+            if ($gift) SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+            else StudentWalletFamilyEvidence::lockHistory($sif,$web,$ids,$history);
+            if ($discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
+                throw new \DomainException('Wallet family changed');
+            // No cash amounts are asserted for a gift redemption. Its
+            // independently verified entitlement is a separate read model.
+            if (($discovered['owner']??null)==='REGAL') {
+                $result=StudentWalletFamilyEvidence::gift($sif,$web,$discovered);
+                if ($discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
+                    throw new \DomainException('Gift association changed');
+                return $result;
+            }
+            $config=self::withdrawalOwnerConfiguration();
+            $families=StudentWalletFamilyEvidence::baselineFamily($discovered);
+            $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,[$id],$families);
             $q=$web->prepare('SELECT ID FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? FOR UPDATE');
             if (!$q->execute([$id,$dni])||count($q->fetchAll(PDO::FETCH_COLUMN))!==1)
                 throw new \DomainException('Selected enrollment changed');
@@ -227,15 +243,501 @@ final class PendingRefundRuntimeOwner
                 throw new \DomainException('FAC044 all-channel fence unavailable');
             $cases=new PendingRefundCases($sif);
             $held=$cases->reservations($id);
-            $snapshot=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,
-                CourseTermsFundEvidence::commercialEvidence($web,$config['providers']));
+            // Direct family reads keep their native member evidence. An
+            // incoming lot needs the same live owner check as a new transfer.
+            $evidence=count($history)>count($ids)
+                ?StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline)
+                :($families===[]?CourseTermsFundEvidence::commercialEvidence($web,$config['providers'])
+                :StudentWalletFamilyEvidence::evidence($web,$config['providers'],$discovered));
+            $snapshot=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,$evidence);
             $availability=PendingRefundCases::availabilityForLots($snapshot,$held);
             if ($availability['status']!=='CALCULATED') return StudentWalletSummary::review($id);
             $decisions=$cases->walletCaseAmounts($id,$identity['actor_id'],$dni,array_sum($held));
-            if (!$this->fence->held($sif,$web,$baseline))
+            if (!$this->fence->held($sif,$web,$baseline)
+                ||$discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
                 throw new \DomainException('FAC044 read fence changed');
             return StudentWalletSummary::project($id,$snapshot,$availability,$decisions);
         } finally { $this->finish($sif,$web,$attempted); }
+    }
+
+    /** New free-balance owner uses the existing signed fiscal custody,
+     * consent provider, ledger, shared all-channel fence and PREPARE/ACK.
+     * A failed response is recovered, not a second transfer. */
+    /** Reassign the consumed academic REGAL right after a completed
+     * academic change or independently verified historical staging. Use existing FAC044 grants, shared exclusion and the
+     * configured WEB connection; never enter a cash or fiscal writer. */
+    public function giftRightTransfer(PDO $sif,array $identity,array $cmd):array
+    {
+        self::assertRouteGrant($identity);
+        if(getenv('SIF_ENV')!=='development'||getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1'||!ManualLinkedRuntime::fenceEnabled())
+            throw new \DomainException('FAC044 gift right transfer unavailable');
+        [$action,$request,$origin,$target,$dni,$token]=GiftRightTransfer::command($cmd);
+        $actor=$identity['actor_id']??null;
+        if(!CourseReceiptOwnershipJournal::actor($actor))throw new \DomainException('FAC044 actor unavailable');
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $discovered=GiftRightTransfer::enrollments($web,$origin,$target,$dni);
+        $editions=[];foreach($discovered as $r)$editions[]=implode(':',[$r['ANY'],$r['MES'],$r['CURS']]);
+        $baseline=GiftRightTransfer::baseline($discovered);$ids=array_keys($baseline);
+        $requestLease=StudentWalletDirectTransfer::acquireRequest($sif,$request);
+        try {
+            return CourseCancellationIngressFence::withEditions($sif,array_values(array_unique($editions)),
+                function()use($sif,$web,$action,$request,$origin,$target,$dni,$token,$actor,$discovered,$baseline,$ids,$requestLease){
+                    $attempted=false;
+                    $begin=static function(PDO $db):void {
+                        if(!$db->beginTransaction()||!$db->inTransaction())throw new \RuntimeException('Gift transaction start uncertain');
+                    };
+                    $commit=static function(PDO $db):void {
+                        if(!$db->commit()||$db->inTransaction())throw new \RuntimeException('Gift commit uncertain; recover original request');
+                    };
+                    $read=function()use($sif,$web,$origin,$target,$dni,$request,$actor,$discovered,$ids,$requestLease):array {
+                        StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
+                        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+                        $rows=GiftRightTransfer::enrollments($web,$origin,$target,$dni,true);
+                        if($rows!==$discovered)throw new \DomainException('Gift academic scope changed');
+                        $r=$rows[$target];
+                        $edition=RefundRegistrationSql::one($web,'SELECT ESTAT FROM curs WHERE `ANY`=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',
+                            [$r['ANY'],$r['MES'],$r['CURS']]);
+                        if($edition===null||!isset($edition['ESTAT'])||(string)$edition['ESTAT']==='0')
+                            throw new \DomainException('Gift target edition unavailable');
+                        return GiftRightTransfer::inspect($sif,$web,$rows,$request,$actor,$origin,$target);
+                    };
+                    $held=function()use($sif,$web,$baseline,$requestLease):void {
+                        StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
+                        if(!$this->fence->held($sif,$web,$baseline))throw new \RuntimeException('Gift shared exclusion lost');
+                    };
+                    try{
+                        $begin($sif);$begin($web);
+                        // FLOW and exact academy rows first, then the continuous
+                        // existing all-channel lease. Re-read all proof under it.
+                        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+                        if(GiftRightTransfer::enrollments($web,$origin,$target,$dni,true)!==$discovered
+                            ||!$this->acquire($sif,$web,$baseline,$attempted))throw new \DomainException('Gift shared exclusion unavailable');
+                        $view=$read();$held();$scope=$view['scope'];
+                        $result=static fn(string $status)=>['ok'=>true,'status'=>$status,'request_id'=>$request,
+                            'scope_hash'=>$scope['scope_hash'],'monetary_effect'=>false,'fiscal_effect'=>false];
+                        if($view['existing']!==null&&$view['existing']['ack']!==null)return $result('ACKNOWLEDGED');
+                        if($action==='draft_gift_right_transfer'){
+                            if($view['existing']!==null)throw new \DomainException('Recover original gift request');
+                            return $result('DRAFT');
+                        }
+                        if($action==='recover_gift_right_transfer'&&$view['existing']===null)
+                            throw new \DomainException('No original gift request');
+                        if($view['existing']!==null&&$action!=='recover_gift_right_transfer')
+                            throw new \DomainException('Recover original gift request');
+                        // Only an acknowledged WEB effect may be recovered without
+                        // a currently valid approval, because there is no WEB write.
+                        $config=null;$approval=null;
+                        if($view['used']===$origin){
+                            $config=self::withdrawalOwnerConfiguration();
+                            $approval=GiftRightTransfer::readApproval($sif,$config,$view['approval_scope']);
+                            $approvalHash=TransitionalCourseChangeEventBinding::digest($approval);
+                            if(isset($scope['approval_hash'])&&$scope['approval_hash']!==$approvalHash)
+                                throw new \DomainException('Gift original approval changed');
+                            if(isset($view['approval_scope']['approval_hash'])&&$view['approval_scope']['approval_hash']!==$approvalHash)
+                                throw new \DomainException('Gift stage approval changed');
+                            $scope['approval_hash']=$approvalHash;
+                        }
+                        $review=TransitionalCourseChangeEventBinding::digest($scope);
+                        if($action==='preview_gift_right_transfer')return $result('READY')+['review_token'=>$review];
+                        if($action==='confirm_gift_right_transfer'&&(!is_string($token)||!hash_equals($review,$token)))
+                            throw new \DomainException('Gift preview changed');
+                        if($view['existing']===null){
+                            if($action!=='confirm_gift_right_transfer'||$approval===null
+                                ||GiftRightTransfer::readApproval($sif,$config,$view['approval_scope'])!==$approval)
+                                throw new \DomainException('Gift approval missing or changed');
+                            \Prisma\Sif\Repository\GiftRightTransferJournal::append($sif,$scope,'PREPARED',$scope['previous_ack']);
+                            $held();$commit($sif);$held();$begin($sif);
+                            $view=$read();
+                            if(TransitionalCourseChangeEventBinding::digest($view['scope'])!==$review)
+                                throw new \DomainException('Gift PREPARE scope changed');
+                        }
+                        if($view['used']===$origin){
+                            if($approval===null||GiftRightTransfer::readApproval($sif,$config,$view['approval_scope'])!==$approval)
+                                throw new \DomainException('Gift approval revoked');
+                            $held();GiftRightTransfer::project($web,$view);
+                        }
+                        $held();$commit($web);$held();$begin($web);
+                        $actual=$read();$held();
+                        if($actual['used']!==$target||$actual['existing']===null||$actual['existing']['ack']!==null
+                            ||TransitionalCourseChangeEventBinding::digest($actual['scope'])!==$review)
+                            throw new \DomainException('Gift projection acknowledgement unavailable');
+                        \Prisma\Sif\Repository\GiftRightTransferJournal::append($sif,$actual['scope'],'ACKNOWLEDGED',$actual['existing']['prepare']['id']);
+                        $held();$commit($sif);$held();$commit($web);$held();
+                        return $result('ACKNOWLEDGED');
+                    } finally {$this->finish($sif,$web,$attempted);}
+                });
+        } finally {StudentWalletDirectTransfer::releaseRequest($sif,$requestLease);}
+    }
+
+    /** Create the exact zero-cost REGAL destination, then use the existing
+     * independent right owner. The two durable boundaries can be recovered
+     * with the same UUID; the approval covers the selected edition, not a
+     * caller-provided destination ID. */
+    public function giftCourseChange(PDO $sif,array $identity,array $cmd):array
+    {
+        self::assertRouteGrant($identity);
+        if(getenv('SIF_ENV')!=='development'||getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1'||!ManualLinkedRuntime::fenceEnabled())
+            throw new \DomainException('FAC044 gift course change unavailable');
+        $parsed=GiftRightCourseChange::command($cmd);
+        [$action,$request,$origin,$dni,$edition,$token]=$parsed;$plan=$parsed[6]??null;
+        $actor=$identity['actor_id']??null;
+        if(!CourseReceiptOwnershipJournal::actor($actor))throw new \DomainException('FAC044 actor unavailable');
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $source=GiftRightCourseChange::source($web,$origin,$dni);
+        $editions=array_values(array_unique([implode(':',[$source['ANY'],$source['MES'],$source['CURS']]),implode(':',$edition)]));
+        $baseline=GiftRightTransfer::baseline([$origin=>$source]);
+        $lease=StudentWalletDirectTransfer::acquireRequest($sif,$request);
+        try{
+            $result=CourseCancellationIngressFence::withEditions($sif,$editions,function()use($sif,$web,$identity,$action,$request,$origin,$dni,$edition,$token,$actor,$source,$baseline,$lease,$plan){
+                $attempted=false;
+                $begin=static function(PDO $db):void{if(!$db->beginTransaction()||!$db->inTransaction())throw new \RuntimeException('Gift stage transaction unavailable');};
+                $commit=static function(PDO $db):void{if(!$db->commit()||$db->inTransaction())throw new \RuntimeException('Gift stage commit uncertain');};
+                $held=function()use($sif,$web,$baseline,$lease):void{
+                    StudentWalletDirectTransfer::assertRequest($sif,$lease);
+                    if(!$this->fence->held($sif,$web,$baseline))throw new \RuntimeException('Gift stage exclusion lost');
+                };
+                try{
+                    $begin($sif);$begin($web);
+                    SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin]);
+                    if(GiftRightCourseChange::source($web,$origin,$dni,true)!==$source||!$this->acquire($sif,$web,$baseline,$attempted))
+                        throw new \DomainException('Gift source changed or busy');
+                    $stage=GiftRightCourseChange::byRequest($sif,$request,true);
+                    if($stage!==null&&($stage['origin']!==$origin||$stage['actor']!==$actor||$stage['edition']!==$edition))
+                        throw new \DomainException('Gift stage scope changed');
+                    $v2=$stage!==null?$stage['schema']==='GIFT_ACADEMIC_CHANGE_V2':$plan!==null;
+                    if($source['state']==='C'){
+                        if($stage===null||$action!=='recover_gift_course_change')throw new \DomainException('Recover original gift stage');
+                        if(!$v2){
+                            $dest=GiftRightCourseChange::destination($web,$stage,$dni);
+                            $held();return ['stage'=>$stage,'destination'=>$dest];
+                        }
+                        $job=GiftRightAcademicRecovery::job($web,$stage);
+                        if($job!==null&&$job['phase']!=='PAY_PENDING'){
+                            $dest=GiftRightAcademicRecovery::completed($web,$stage,$dni,true);
+                            $held();return ['stage'=>$stage,'destination'=>$dest,'moodle_pending'=>$job['phase']==='MOODLE_PENDING'];
+                        }
+                    }
+                    $view=GiftRightCourseChange::inspect($sif,$web,$source,$edition,$request,$actor,$plan);
+                    $scope=$view['scope'];$held();
+                    $out=['ok'=>true,'request_id'=>$request,'scope_hash'=>$scope['scope_hash'],'monetary_effect'=>false,'fiscal_effect'=>false];
+                    if($stage!==$view['stage'])throw new \DomainException('Gift stage inconsistent');
+                    if($action==='draft_gift_course_change'&&$stage===null)return $out+['status'=>'DRAFT'];
+                    if(($stage===null&&$action==='recover_gift_course_change')||($stage!==null&&$action!=='recover_gift_course_change'))
+                        throw new \DomainException('Recover original gift stage');
+                    $config=self::withdrawalOwnerConfiguration();
+                    $approval=GiftRightTransfer::readApproval($sif,$config,$scope);
+                    $approvalHash=TransitionalCourseChangeEventBinding::digest($approval);
+                    $review=TransitionalCourseChangeEventBinding::digest($scope+['approval_hash'=>$approvalHash]);
+                    if($action==='preview_gift_course_change')return $out+['status'=>'READY','review_token'=>$review];
+                    if($stage===null){
+                        if($action!=='confirm_gift_course_change'||!hash_equals($review,(string)$token))
+                            throw new \DomainException('Gift stage review changed');
+                        $allocator=$this->fence->openWeb(false);self::strict($allocator);
+                        $new=GiftRightCourseChange::reserve($allocator);
+                        $held();$stage=GiftRightCourseChange::prepare($sif,$scope,$new,$approvalHash);
+                        $commit($sif);$held();$begin($sif);
+                        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin]);
+                        $view=GiftRightCourseChange::inspect($sif,$web,$source,$edition,$request,$actor,$plan);
+                        if($view['stage']===null||TransitionalCourseChangeEventBinding::digest($view['stage'])!==TransitionalCourseChangeEventBinding::digest($stage)||$view['scope']!==$scope)throw new \DomainException('Gift stage changed after PREPARE');
+                    }
+                    if($stage['approval_hash']!==$approvalHash||GiftRightTransfer::readApproval($sif,$config,$scope)!==$approval)
+                        throw new \DomainException('Gift stage approval revoked');
+                    if($v2){
+                        // Commit the native reservation even if the table is InnoDB:
+                        // a subsequent MyISAM enrollment statement cannot roll it back.
+                        $held();GiftRightAcademicRecovery::ensureJob($web,$stage);
+                        $commit($web);$held();$begin($web);
+                        if(GiftRightCourseChange::source($web,$origin,$dni,true)!==$source)
+                            throw new \DomainException('Gift original source changed');
+                        $recheck=GiftRightCourseChange::inspect($sif,$web,$source,$edition,$request,$actor,$plan);
+                        if(TransitionalCourseChangeEventBinding::digest($recheck['scope'])!==TransitionalCourseChangeEventBinding::digest($scope))
+                            throw new \DomainException('Gift reserved scope changed');
+                        $held();$dest=GiftRightAcademicRecovery::publish($web,$stage,$source);
+                        if(GiftRightAcademicRecovery::completed($web,$stage,$dni,true)!==$dest)
+                            throw new \DomainException('Gift staged destination differs');
+                        $held();$commit($web);$held();$begin($web);
+                        if(GiftRightAcademicRecovery::completed($web,$stage,$dni,true)!==$dest)
+                            throw new \DomainException('Gift staged destination commit uncertain');
+                        $job=GiftRightAcademicRecovery::job($web,$stage);
+                        return ['stage'=>$stage,'destination'=>$dest,'moodle_pending'=>$job['phase']==='MOODLE_PENDING'];
+                    }
+                    $held();$dest=GiftRightCourseChange::publish($web,$stage);
+                    if(GiftRightCourseChange::destination($web,$stage,$dni)!==$dest)throw new \DomainException('Gift destination not verified');
+                    $held();$commit($web);$held();$begin($web);
+                    if(GiftRightCourseChange::destination($web,$stage,$dni)!==$dest)throw new \DomainException('Gift destination commit uncertain');
+                    return ['stage'=>$stage,'destination'=>$dest];
+                }finally{$this->finish($sif,$web,$attempted);}
+            });
+        }finally{StudentWalletDirectTransfer::releaseRequest($sif,$lease);}
+        if(!isset($result['stage']))return $result;
+        $stage=$result['stage'];$dest=$result['destination'];
+        if(($result['moodle_pending']??false)===true)return ['ok'=>true,'status'=>'MOODLE_PENDING','request_id'=>$request,
+            'scope_hash'=>$stage['scope_hash'],'stage_hash'=>TransitionalCourseChangeEventBinding::digest($stage),
+            'source_user_hash'=>$stage['academic']['user_hash'],'academic_plan_hash'=>TransitionalCourseChangeEventBinding::digest($stage['academic']['plan']),
+            'source_snapshot_hash'=>$stage['source_hash'],'destination'=>$dest,'monetary_effect'=>false,'fiscal_effect'=>false];
+        $pair=['selected'=>['id'=>$origin,'dni'=>$dni],'counterpart'=>$dest,'request_id'=>$request];
+        $events=RefundRegistrationSql::rows($sif,'SELECT RESULT FROM sif_audit_event WHERE RESOURCE_TYPE=? AND REQUEST_ID=? LIMIT 3',
+            [\Prisma\Sif\Repository\GiftRightTransferJournal::RESOURCE,$request]);
+        if($events===[]){
+            $ready=$this->giftRightTransfer($sif,$identity,$pair+['action'=>'preview_gift_right_transfer']);
+            if(($ready['status']??null)!=='READY')throw new \DomainException('Gift stage right not ready');
+            $ack=$this->giftRightTransfer($sif,$identity,$pair+['action'=>'confirm_gift_right_transfer','review_token'=>$ready['review_token']]);
+        }else{
+            $ack=$this->giftRightTransfer($sif,$identity,$pair+['action'=>'recover_gift_right_transfer']);
+        }
+        if(($ack['status']??null)!=='ACKNOWLEDGED')throw new \DomainException('Gift stage right pending');
+        return ['ok'=>true,'status'=>'ACKNOWLEDGED','request_id'=>$request,'scope_hash'=>$stage['scope_hash'],
+            'destination'=>$dest,'monetary_effect'=>false,'fiscal_effect'=>false];
+    }
+
+    public function usocEntityInvoice(PDO $sif,array $identity,array $cmd):array
+    {
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $attempted=false;
+        try{return Fac044UsocEntityInvoice::run($sif,$web,$this->base,$identity,$cmd);}
+        finally{$this->finish($sif,$web,$attempted);}
+    }
+
+    /** One signed multi-origin command, one baseline lease, one monetary
+     * commit and one WEB acknowledgement. Each person is individually
+     * resolved and every child retains its existing signed receipt consent. */
+    public function walletMultiOriginTransfer(PDO $sif,array $identity,array $cmd):array
+    {
+        self::assertRouteGrant($identity);
+        if(getenv('SIF_ENV')!=='development'||getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')throw new \DomainException('FAC044 multi-origin unavailable');
+        [$action,$request,$selected,$origins,$amounts,$token]=StudentWalletMultiOriginTransfer::command($cmd);
+        $actor=$identity['actor_id']??null;$target=$selected['id'];
+        if(!CourseReceiptOwnershipJournal::actor($actor))throw new \DomainException('FAC044 actor unavailable');
+        $identity['effective_role']='FAC044_WRITE';
+        $audit=(new PaymentAuditContextFactory())->build($this->base,$identity,[],'REALLOCATE','INTRANET','FAC044_MULTI_ORIGIN');
+        $people=$origins+[$target=>$selected['dni']];ksort($people,SORT_NUMERIC);$ids=array_keys($people);
+        $discover=static function(PDO $web)use($people):array{
+            $result=[];foreach($people as $id=>$dni)$result[$id]=StudentWalletFamilyEvidence::discover($web,$id,$dni);
+            return $result;
+        };
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $discovered=$discover($web);$families=StudentWalletFamilyEvidence::transferFamilies($discovered);
+        $lockIds=StudentWalletFamilyEvidence::transferLockIds($discovered);$history=StudentWalletFamilyEvidence::historyIds($sif,$lockIds);
+        $requests=[$request];foreach($origins as $id=>$_)$requests[]=StudentWalletMultiOriginTransfer::childRequest($request,$id);
+        sort($requests,SORT_STRING);$leases=[];$attempted=false;$status=null;
+        try{
+            foreach($requests as $r)$leases[]=StudentWalletDirectTransfer::acquireRequest($sif,$r);
+            if(!$sif->beginTransaction()||!$web->beginTransaction())throw new \RuntimeException('FAC044 multi-origin transaction unavailable');
+            StudentWalletFamilyEvidence::lockHistory($sif,$web,$lockIds,$history);
+            if($discover($web)!==$discovered)throw new \DomainException('Wallet family changed');
+            $status=StudentWalletMultiOriginTransfer::status($sif,$request,$actor,array_keys($origins),$target);
+            if($status!==null){
+                $expected=[];foreach($status['projection']['rows'] as $row)if(isset($row['shared_family']))$expected[$row['enrollment_id']]=$row['shared_family'];
+                ksort($expected,SORT_NUMERIC);ksort($families,SORT_NUMERIC);
+                if($families!==$expected)throw new \DomainException('Original multi-origin family changed');
+                if($action!=='recover_wallet_multi_origin')return ['ok'=>true,'status'=>$status['status'],'request_id'=>$request];
+            }else{
+                $cfg=self::withdrawalOwnerConfiguration();
+                $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families);
+                if(!$this->acquire($sif,$web,$baseline,$attempted))throw new \DomainException('FAC044 all-channel fence unavailable');
+                if($action==='draft_wallet_multi_origin'){
+                    $draft=StudentWalletMultiOriginTransfer::draft($sif,$web,$request,$actor,$amounts,$target,$baseline,$cfg);
+                    if(!$this->fence->held($sif,$web,$baseline))throw new \DomainException('FAC044 fence changed');
+                    return ['ok'=>true,'status'=>'UNSIGNED_REQUEST','request_id'=>$request,'draft'=>$draft];
+                }
+                if($action==='recover_wallet_multi_origin')throw new \DomainException('Original multi-origin transfer required');
+                $signed=StudentWalletMultiOriginTransfer::readApproval($sif,$web,$cfg,$request,$actor,$origins,$target);
+                $fresh=StudentWalletMultiOriginTransfer::inspect($sif,$web,$signed,$baseline,$cfg);
+                if(!$this->fence->held($sif,$web,$baseline))throw new \DomainException('FAC044 fence changed');
+                if($action==='preview_wallet_multi_origin')return ['ok'=>true,'status'=>'READY_FOR_REVIEW','request_id'=>$request,
+                    'preview'=>$fresh['preview'],'review_token'=>$fresh['review_token']];
+                if(!hash_equals($fresh['review_token'],$token)
+                    ||StudentWalletMultiOriginTransfer::readApproval($sif,$web,$cfg,$request,$actor,$origins,$target)!==$signed
+                    ||StudentWalletMultiOriginTransfer::inspect($sif,$web,$signed,$baseline,$cfg)!==$fresh
+                    ||!$this->fence->held($sif,$web,$baseline))throw new \DomainException('FAC044 multi-origin preview changed');
+                foreach($leases as $lease)StudentWalletDirectTransfer::assertRequest($sif,$lease);
+                StudentWalletMultiOriginTransfer::commit($sif,$signed,$fresh,$baseline,$audit);
+                foreach($leases as $lease)StudentWalletDirectTransfer::assertRequest($sif,$lease);
+                if(StudentWalletMultiOriginTransfer::readApproval($sif,$web,$cfg,$request,$actor,$origins,$target)!==$signed
+                    ||!$this->fence->held($sif,$web,$baseline)||!$sif->inTransaction()||!$sif->commit()||$sif->inTransaction())
+                    throw new \RuntimeException('FAC044 multi-origin commit uncertain; recover original request');
+                return ['ok'=>true,'status'=>'PROJECTION_PENDING','request_id'=>$request];
+            }
+        }finally{
+            try{$this->finish($sif,$web,$attempted);}
+            finally{foreach(array_reverse($leases) as $lease)StudentWalletDirectTransfer::releaseRequest($sif,$lease);}
+        }
+        if($status['status']==='ACKNOWLEDGED')return ['ok'=>true,'status'=>'ACKNOWLEDGED','request_id'=>$request];
+        [$rs,$rw]=$this->openPair($sif);$attempted=false;$scope=null;
+        try{
+            $result=(new TransitionalEnrollmentPaymentProjection())->recover($rs,$rw,$status['projection']['operation'],$audit,
+                function(PDO $s,PDO $w,array $manifest)use(&$attempted,&$scope,$discover,$status,$request,$actor,$origins,$target):bool{
+                    if($manifest!==$status['projection'])return false;
+                    $families=StudentWalletFamilyEvidence::transferFamilies($discover($w));$expected=[];
+                    foreach($manifest['rows'] as $r)if(isset($r['shared_family']))$expected[$r['enrollment_id']]=$r['shared_family'];
+                    ksort($families,SORT_NUMERIC);ksort($expected,SORT_NUMERIC);
+                    if($families!==$expected||StudentWalletMultiOriginTransfer::status($s,$request,$actor,array_keys($origins),$target)!==$status)return false;
+                    $scope=$manifest;return $this->acquire($s,$w,$manifest,$attempted);
+                },null,fn(PDO $s,PDO $w,array $manifest):bool=>$this->fence->held($s,$w,$manifest));
+            if($attempted&&($scope===null||!$this->fence->held($rs,$rw,$scope)))throw new \RuntimeException('FAC044 multi-origin recovery lease uncertain');
+            return ['ok'=>true,'status'=>$result['status'],'request_id'=>$request];
+        }finally{$this->finish($rs,$rw,$attempted);}
+    }
+
+    public function walletTransfer(PDO $sif,array $identity,array $cmd):array
+    {
+        self::assertRouteGrant($identity);
+        if (getenv('SIF_ENV')!=='development'||getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            ||getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')
+            throw new \DomainException('FAC044 free transfer unavailable');
+        [$action,$request,$origin,$target,$dni,$token]=StudentWalletDirectTransfer::command($cmd);
+        $actor=$identity['actor_id']??null;
+        if (!CourseReceiptOwnershipJournal::actor($actor)) throw new \DomainException('FAC044 actor unavailable');
+        $identity['effective_role']='FAC044_WRITE';
+        $audit=(new PaymentAuditContextFactory())->build($this->base,$identity,[],'REALLOCATE','INTRANET','FAC044_FREE_TRANSFER');
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $attempted=false;$status=null;$ids=[$origin,$target];sort($ids,SORT_NUMERIC);
+        $discovered=[];
+        foreach ($ids as $id) $discovered[$id]=StudentWalletFamilyEvidence::discover($web,$id,$dni);
+        $families=StudentWalletFamilyEvidence::transferFamilies($discovered);
+        $lockIds=StudentWalletFamilyEvidence::transferLockIds($discovered);
+        $history=StudentWalletFamilyEvidence::historyIds($sif,$lockIds);
+        $requestLease=StudentWalletDirectTransfer::acquireRequest($sif,$request);
+        try {
+            if (!$sif->beginTransaction()||!$web->beginTransaction()) throw new \RuntimeException('FAC044 transaction unavailable');
+            StudentWalletFamilyEvidence::lockHistory($sif,$web,$lockIds,$history);
+            foreach ($ids as $id)
+                if (StudentWalletFamilyEvidence::discover($web,$id,$dni)!==$discovered[$id])
+                    throw new \DomainException('Wallet family changed');
+            $status=StudentWalletDirectTransfer::status($sif,$request,$actor,$origin,$target);
+            if ($status!==null) {
+                $expected=[];
+                foreach ($status['projection']['rows'] as $row)
+                    if (isset($row['shared_family'])) $expected[$row['enrollment_id']]=$row['shared_family'];
+                if ($families!==$expected) throw new \DomainException('Original wallet family changed');
+            }
+            if ($status!==null && $action!=='recover_wallet_transfer')
+                return ['ok'=>true,'status'=>$status['status'],'request_id'=>$request];
+            if ($status===null) {
+                $config=self::withdrawalOwnerConfiguration();
+                $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families);
+                if (!$this->acquire($sif,$web,$baseline,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
+                $evidence=StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline,true);
+                if ($action==='draft_wallet_transfer') {
+                    $draft=StudentWalletDirectTransfer::draft($sif,$web,$request,$actor,$origin,$target,$token,$baseline,
+                        $evidence);
+                    if (!$this->fence->held($sif,$web,$baseline))
+                        throw new \DomainException('FAC044 free transfer fence changed');
+                    return ['ok'=>true,'status'=>'UNSIGNED_REQUEST','request_id'=>$request,'draft'=>$draft];
+                }
+                $approval=StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target);
+                $signedApproval=$approval;
+                if (!in_array($approval['schema'],[StudentWalletFiscalHandoff::APPROVAL,StudentWalletFiscalProducer::APPROVAL],true))
+                    $evidence=StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline);
+                if ($approval['schema']!==StudentWalletFiscalProducer::APPROVAL) StudentWalletFiscalProducer::assertNoPreparation($sif,$request);
+                if ($approval['schema']===StudentWalletFiscalProducer::APPROVAL) {
+                    $scope=StudentWalletDirectTransfer::fiscalScope($sif,$web,$approval,$baseline,$evidence);
+                    $fiscalIdentity=self::economicIdentity($identity);
+                    $inspection=StudentWalletFiscalProducer::inspect($sif,$approval,$scope,$this->base,$fiscalIdentity);
+                    $journal=$inspection['checkpoint'];
+                    if (isset($journal['FAC044_FISCAL_READY'])) {
+                        if ($action==='recover_wallet_transfer')
+                            return ['ok'=>true,'status'=>'FISCAL_READY','request_id'=>$request];
+                        $approval=StudentWalletFiscalProducer::resolved($approval,$scope,$journal['FAC044_FISCAL_READY']['body']);
+                    } else {
+                        if ($action==='recover_wallet_transfer') {
+                            if (!isset($journal['FAC044_FISCAL_PREPARED'])) throw new \DomainException('Original fiscal preparation required');
+                            return ['ok'=>true,'status'=>'FISCAL_PENDING','request_id'=>$request];
+                        }
+                        if (!$this->fence->held($sif,$web,$baseline)) throw new \DomainException('FAC044 fiscal fence changed');
+                        if ($action==='preview_wallet_transfer')
+                            return ['ok'=>true,'status'=>'FISCAL_REVIEW','request_id'=>$request,'preview'=>$inspection['preview'],'review_token'=>$inspection['review_token']];
+                        if (!hash_equals($inspection['review_token'],$token)
+                            ||StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$signedApproval)
+                            throw new \DomainException('FAC044 fiscal preview changed');
+                        StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
+                        StudentWalletFiscalProducer::prepare($sif,$signedApproval,$inspection,$audit);
+                        if (!$this->fence->held($sif,$web,$baseline)||!$sif->commit()||$sif->inTransaction())
+                            throw new \RuntimeException('FAC044 fiscal PREPARE uncertain');
+                        // Every native owner requires its own transaction;
+                        // WEB stays locked and the named lease remains held.
+                        $check=function()use($sif,$web,$signedApproval,$baseline,$evidence,$identity,$config,$request,$actor,$origin,$target,$requestLease,$lockIds,$history):void{
+                            if ($sif->inTransaction()||!$web->inTransaction()||!$sif->beginTransaction())
+                                throw new \RuntimeException('FAC044 native fiscal check unavailable');
+                            try{
+                                StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
+                                StudentWalletFamilyEvidence::lockHistory($sif,$web,$lockIds,$history);
+                                if (!$this->fence->held($sif,$web,$baseline)
+                                    ||StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$signedApproval)
+                                    throw new \DomainException('FAC044 native fiscal authority changed');
+                                $scope=StudentWalletDirectTransfer::fiscalScope($sif,$web,$signedApproval,$baseline,$evidence);
+                                $current=StudentWalletFiscalProducer::inspect($sif,$signedApproval,$scope,$this->base,self::economicIdentity($identity));
+                                if (!isset($current['checkpoint']['FAC044_FISCAL_PREPARED'])||isset($current['checkpoint']['FAC044_FISCAL_READY']))
+                                    throw new \DomainException('FAC044 fiscal checkpoint changed');
+                            } finally {if ($sif->inTransaction()) $sif->rollBack();}
+                        };
+                        $documents=StudentWalletFiscalProducer::execute($sif,$signedApproval,$this->base,$fiscalIdentity,$audit,$check);
+                        $check();
+                        if (!$sif->beginTransaction()) throw new \RuntimeException('FAC044 fiscal READY unavailable');
+                        $scope=StudentWalletDirectTransfer::fiscalScope($sif,$web,$signedApproval,$baseline,$evidence);
+                        StudentWalletFiscalProducer::ready($sif,$signedApproval,$scope,$documents,$audit);
+                        if (!$this->fence->held($sif,$web,$baseline)
+                            ||StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$signedApproval
+                            ||!$sif->commit()||$sif->inTransaction())
+                            throw new \RuntimeException('FAC044 fiscal READY uncertain');
+                        return ['ok'=>true,'status'=>'FISCAL_READY','request_id'=>$request];
+                    }
+                }
+                if ($action==='recover_wallet_transfer') throw new \DomainException('Original free transfer required');
+                $fresh=StudentWalletDirectTransfer::freshPlan($sif,$web,$approval,$baseline,
+                    $evidence);
+                $review=TransitionalCourseChangeEventBinding::digest($fresh);
+                if (!$this->fence->held($sif,$web,$baseline)) throw new \DomainException('FAC044 free transfer fence changed');
+                if ($action==='preview_wallet_transfer')
+                    return ['ok'=>true,'status'=>'READY_FOR_REVIEW','request_id'=>$request,'preview'=>$fresh['preview'],'review_token'=>$review];
+                if (!hash_equals($review,$token)||StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$signedApproval)
+                    throw new \DomainException('FAC044 free transfer preview changed');
+                if (StudentWalletDirectTransfer::freshPlan($sif,$web,$approval,$baseline,
+                    $evidence)!==$fresh
+                    ||!$this->fence->held($sif,$web,$baseline))
+                    throw new \DomainException('FAC044 free transfer evidence changed');
+                StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
+                StudentWalletDirectTransfer::commit($sif,$approval,$fresh,$audit);
+                StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
+                if (StudentWalletDirectTransfer::readApproval($sif,$web,$config,$request,$actor,$origin,$target)!==$signedApproval)
+                    throw new \DomainException('FAC044 free transfer approval revoked');
+                if (!$this->fence->held($sif,$web,$baseline)||!$sif->inTransaction()||!$sif->commit()||$sif->inTransaction())
+                    throw new \RuntimeException('FAC044 free transfer commit uncertain; recover original request');
+                return ['ok'=>true,'status'=>'PROJECTION_PENDING','request_id'=>$request];
+            }
+        } finally {
+            $this->finish($sif,$web,$attempted);
+            StudentWalletDirectTransfer::releaseRequest($sif,$requestLease);
+        }
+        if ($status['status']==='ACKNOWLEDGED') return ['ok'=>true,'status'=>'ACKNOWLEDGED','request_id'=>$request];
+        [$recoverySif,$recoveryWeb]=$this->openPair($sif);
+        $attempted=false;$scope=null;
+        try {
+            $result=(new TransitionalEnrollmentPaymentProjection())->recover($recoverySif,$recoveryWeb,$status['projection']['operation'],$audit,
+                function(PDO $s,PDO $w,array $manifest)use(&$attempted,&$scope,$ids,$dni,$status,$request,$actor,$origin,$target):bool {
+                    if ($manifest!==$status['projection']) return false;
+                    $current=[];
+                    foreach ($ids as $id) $current[$id]=StudentWalletFamilyEvidence::discover($w,$id,$dni);
+                    $expected=[];
+                    foreach ($manifest['rows'] as $row)
+                        if (isset($row['shared_family'])) $expected[$row['enrollment_id']]=$row['shared_family'];
+                    if (StudentWalletFamilyEvidence::transferFamilies($current)!==$expected) return false;
+                    $original=StudentWalletDirectTransfer::status($s,$request,$actor,$origin,$target);
+                    if ($original!==$status) return false;
+                    $scope=$manifest;
+                    return $this->acquire($s,$w,$manifest,$attempted);
+                },null,fn(PDO $s,PDO $w,array $manifest):bool=>$this->fence->held($s,$w,$manifest));
+            if ($attempted&&($scope===null||!$this->fence->held($recoverySif,$recoveryWeb,$scope)))
+                throw new \RuntimeException('FAC044 free transfer recovery lease uncertain');
+            return ['ok'=>true,'status'=>$result['status'],'request_id'=>$request];
+        } finally { $this->finish($recoverySif,$recoveryWeb,$attempted); }
     }
 
     /** Existing shared fence and ledger/projector, no second economic writer.
