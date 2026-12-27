@@ -8,6 +8,14 @@ $token=str_repeat('a',64);
 $http=['REQUEST_METHOD'=>'GET','HTTPS'=>'on','HTTP_HOST'=>'pay-dev.prisma.cat','QUERY_STRING'=>'',
     'REQUEST_URI'=>'/maintenance/historical-tpv-recovery/'.$token];
 check(C::tokenFromHttp($http)===$token);
+$direct=array_replace($http,['REQUEST_URI'=>'/maintenance/historical-tpv-recovery-'.$token.'.php']);
+check(C::tokenFromHttp($direct)===$token);
+check(C::tokenFromHttp(array_replace($direct,['REQUEST_METHOD'=>'HEAD']))===null);
+check(C::tokenFromHttp(array_replace($direct,['HTTP_HOST'=>'pay-pre.prisma.cat']))===null);
+check(C::tokenFromHttp(array_replace($direct,['HTTPS'=>'off']))===null);
+check(C::tokenFromHttp(array_replace($direct,['QUERY_STRING'=>'foo=bar']))===null);
+check(C::tokenFromHttp(array_replace($direct,['REQUEST_URI'=>'/maintenance/historical-tpv-recovery-cron.php']))===null);
+
 foreach (['REQUEST_METHOD'=>'POST','HTTPS'=>'off','HTTP_HOST'=>'pay.prisma.cat','QUERY_STRING'=>'batch=100',
     'REQUEST_URI'=>'/maintenance/historical-tpv-recovery.php'] as $k=>$v)
     check(C::tokenFromHttp(array_replace($http,[$k=>$v]))===null);
@@ -55,3 +63,4 @@ try{
   })===204&&!file_exists($dir.'/request.json'));
 }finally{foreach(glob($dir.'/*') as $f)unlink($f);rmdir($dir);}
 echo "PASS historical TPV HTTPS path, request validation, private report, one-shot consumption and interrupted job\n";
+
