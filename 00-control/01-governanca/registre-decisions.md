@@ -1,3 +1,7 @@
+## 2026-12-27 · DEC-INTRA-FAC044-MODAL-QA-2026-12-27-01
+
+**ACORDADA per Meriem:** corregir el modal de devolucions i consulta individual UC007/UC080; separar expedients QA de lectura dels casos operatius natius. ACL, gates i evidència intactes; diagnòstic SELECT i guia DEV, cap flag ni simulació. [Decisió](./DEC-INTRA-FAC044-MODAL-QA-2026-12-27-01.md). Proves focals locals; hosting NV.
+
 ## 2026-12-27 · DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01
 
 **ACORDADA per Meriem:** recuperar TPV històric sense duplicats ni noves factures, mode transitori, i adaptar al cron només URL del hosting, integrar main sense flags. Importador canònic DEV amb previsualització, autorització FTP privada puntual, HTTPS token de camí, continuació només sobre el manifest restant aprovat; sostre 1.519 / 130.148,52 EUR, 339 casos fora. [Decisió](./DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01.md). PHP WASM proves pures PASS, Apache/HTTP/MySQL/hosting NV, cap execució ni activació.

@@ -9,10 +9,11 @@ declare(strict_types=1);
  */
 final class Uc001InvoicePageCutoverGate
 {
-    // Current main UC007 asset includes the separately gated UC004 invoice link.
+    // Current main UC007 asset includes the separately gated UC004 invoice link
+    // and its specialist recovery/partial-coverage actions.
     // Inventory pin only: the new source still needs the explicit external
     // approval and session/context pins. Never set or derive those values here.
-    public const INVOICE_JS_BLOB = '101e159bac21e9f6a14d3d632522d93e94ae9dba';
+    public const INVOICE_JS_BLOB = 'dc8c7abfba9937aa2f8be6b57780c48c6044e128';
 
     private const REQUIRED_FLAGS = [
         'SIF_UC001_INVOICE_PAGE_ENABLED',
