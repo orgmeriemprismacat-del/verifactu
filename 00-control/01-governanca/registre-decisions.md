@@ -5499,3 +5499,7 @@ Meriem demana cobraments directes i devolucions individuals V7 i especialistes. 
 
 ### 2026-12-27 · DEC-UC004-MULTILINIA-REBUTS-COMERCIAL-2026-12-27-01
 Meriem demana completar propietaris comercials i rebuts/devolucions V7. [Decisió i límits](./DEC-UC004-MULTILINIA-REBUTS-COMERCIAL-2026-12-27-01.md): materialització PACK/GRUP acreditada, projecció WEB P/G, diari multi-origen i lector de cas USOC. Es mantenen gates, pendents de contracte comercial rectificat, alta/ACK inicial, USOC V7 finançat i devolució E multi-origen. Migració 999008 no aplicada, MySQL/HTTP NV, NO GO i cap flag activat.
+
+### 27/12/2026 · DEC-INTRA-CONSULTA-DINERS-FAC044-2026-12-27-01
+
+**ACORDADA per Meriem:** Gestió de diners exclusiva, disseny acordat, correcció FAC044 i preservació dels propietaris natius, mode transitori i flags intactes. [Decisió](DEC-INTRA-CONSULTA-DINERS-FAC044-2026-12-27-01.md) · [evidència i pendents](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-consulta-alumne-gestio-diners-fac044.md). Implementació parcial; QA local de contractes, DEV NV.
