@@ -296,13 +296,38 @@ try {
         JsonResponse::send((new ManualWorkspaceIndependentIssueService())->checkBankReference($sif,$config,$actor,$payload),200);
         return;
     }
+    if ($dev && in_array($action,['TPV_COLLECTION_START','TPV_COLLECTION_STATUS'],true)) {
+        $keys=$action==='TPV_COLLECTION_START'?['action','invoice_uuid','command_id','amount','confirmed']:['action','invoice_uuid','command_id'];
+        if(array_keys($payload)!==$keys)throw SifException::validation('Invalid independent TPV collection command');
+        $actor=(new \Prisma\Sif\Service\InternalInvoiceIssueScopeResolver($config['invoice_issue']['write_roles']))->resolve($actor);
+        JsonResponse::send(\Prisma\Sif\Service\ManualIndependentTpvService::collection($sif,$actor,$payload),200);return;
+    }
     // Entity-dependent actions still need the authorized DEV source.
     // Recovery and delivery use the immutable SIF record; an unavailable
     // INTRA entity reader must not prevent reconciling an uncertain issue.
     $intra=ManualWorkspaceIndependentIssueService::requiresEntityConnection($payload)
         ? ConnectionFactory::makeLegacyIntranet($config) : null;
-    $result=(new ManualWorkspaceIndependentIssueService())
-        ->handle($sif,$intra,$config,$actor,$payload);
+    $native=\Prisma\Sif\Service\ManualIndependentTpvService::class;
+    $normal=fn()=>(new ManualWorkspaceIndependentIssueService())->handle($sif,$intra,$config,$actor,$payload);
+    $mode=$payload['draft']['receipt']['mode']??null;
+    $command=$payload['command_id']??null;
+    if($dev && is_string($command) && in_array($action,['PREVIEW','ISSUE','STATUS'],true)){
+        $resolved=(new \Prisma\Sif\Service\InternalInvoiceIssueScopeResolver($config['invoice_issue']['write_roles']))->resolve($actor);
+        $run=function()use($sif,$intra,$config,$resolved,$payload,$native,$normal,$mode,$command,$action):array{
+            if($action==='STATUS'){
+                $status=$native::issueStatus($sif,strtolower($command),$resolved['actor_id']);
+                if($status!==null&&$status['status']!=='TPV_SETTLED')return $status;
+            }
+            if($mode==='TPV_INTENT'&&in_array($action,['PREVIEW','ISSUE'],true)){
+                $keys=$action==='PREVIEW'?['action','command_id','draft']:['action','command_id','draft','expected_fingerprint','confirmed_fiscal_snapshot','bank_reviewed'];
+                if(array_keys($payload)!==$keys)throw SifException::validation('Invalid TPV confirmation shape');
+                return (new $native())->prepare($sif,$intra,$config,$resolved,$payload);
+            }
+            if($action==='ISSUE'&&$native::hasIssueIntent($sif,strtolower($command)))throw SifException::conflict('Original TPV command already reserved');
+            return $normal();
+        };
+        $result=$action==='ISSUE'?$native::withCommand($sif,strtolower($command),$run):$run();
+    }else $result=$normal();
     JsonResponse::send($result,200);
 } catch (SifException $error) {
     error_log('SIF_MANUAL_WORKSPACE_FAILURE action='.(is_string($action??null)&&preg_match('/^[A-Z_]{1,60}$/D',$action)?$action:'ADMISSION').' http='.(int)$error->getCode().' type='.get_class($error));

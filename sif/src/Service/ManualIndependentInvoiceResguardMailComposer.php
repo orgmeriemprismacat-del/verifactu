@@ -119,6 +119,14 @@ final class ManualIndependentInvoiceResguardMailComposer
                 throw SifException::conflict('Pending independent F1 audit invalid');
             }
             $bank='';$bankRef='';
+        } elseif (ManualIndependentTpvService::hasIssueIntent($sif,$command)) {
+            $review=ManualIndependentTpvService::issueProof($sif,$command);
+            if($review===null || (int)$invoice['EMESA_ABANS_COBRAMENT']!==0
+                ||$review['UUID_FACTURA']!==$invoiceId||$review['UUID_PAYMENT']!==$paymentId
+                ||$review['ACTOR_ID']!==$invoice['CREATED_BY']||$review['AMOUNT']!==$invoice['TOTAL']
+                ||hash('sha256',$review['OPERATION_REASON'])!==$reasonHash)
+                throw SifException::conflict('Signed independent TPV mail evidence differs');
+            $bank='TPV Redsys';$bankRef=$review['DS_ORDER'];
         } else {
             if ((int)($invoice['EMESA_ABANS_COBRAMENT']??0)!==0) {
                 throw SifException::conflict('Bank-paid manual F1 has an unexpected pending flag');
@@ -212,7 +220,7 @@ final class ManualIndependentInvoiceResguardMailComposer
             . "Motiu: " . $reason . "\n"
             . "Import: " . $amount . " EUR\n"
             . ($pending ? "Estat en emetre: pendent de cobrament.\n" : '')
-            . ($isOptional || $pending ? '' : "Transferència: " . $bank . " · " . $bankRef . "\n")
+            . ($isOptional || $pending ? '' : ($bank==='TPV Redsys'? "TPV Redsys: ".$bankRef : "Transferència: " . $bank . " · " . $bankRef) . "\n")
             . "El document fiscal immutable s'adjunta a aquest missatge.";
         $html = '<!doctype html><html lang="ca"><body>'
             . ($isOptional ? '<p>T’adjuntem la factura corresponent.</p>'
@@ -221,8 +229,8 @@ final class ManualIndependentInvoiceResguardMailComposer
             . '<p><strong>Motiu:</strong> ' . self::e($reason) . '</p>'
             . '<p><strong>Import:</strong> ' . self::e($amount) . ' €</p>'
             . ($pending ? '<p><strong>En emetre:</strong> pendent de cobrament</p>' : '')
-            . ($isOptional || $pending ? '' : '<p><strong>Transferència:</strong> '
-                . self::e($bank) . ' · ' . self::e($bankRef) . '</p>')
+            . ($isOptional || $pending ? '' : ($bank==='TPV Redsys'?'<p><strong>TPV Redsys:</strong> '.self::e($bankRef):'<p><strong>Transferència:</strong> '
+                . self::e($bank) . ' · ' . self::e($bankRef)) . '</p>')
             . '<p>Adjunt: factura fiscal original.</p></body></html>';
         return ['subject'=>$subject,'text'=>$text,'html'=>$html];
     }

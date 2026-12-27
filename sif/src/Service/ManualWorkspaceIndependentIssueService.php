@@ -128,7 +128,7 @@ final class ManualWorkspaceIndependentIssueService
                     'pdf_document_id'=>$this->readyPdfDocumentId($sif,$existing['UUID_FACTURA']),
                     'resguard_status'=>$this->resguardStatus($sif,$commandId,$existing['UUID_FACTURA']),
                     'primary_mail'=>$this->primaryMailStatus($sif,$commandId,$existing['UUID_FACTURA']),
-                    'receipt_mode'=>(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1?'NONE':'BANK_DECLARED',
+                    'receipt_mode'=>(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1?'NONE':(ManualIndependentTpvService::hasIssueIntent($sif,$commandId)?'TPV_INTENT':'BANK_DECLARED'),
                     'payment_status'=>$existing['ESTAT_COBRAMENT']??null,
                     'economic_position'=>$this->economicPosition($sif,$existing)];
         }
@@ -457,7 +457,7 @@ final class ManualWorkspaceIndependentIssueService
      * A confirmed fiscal PREVIEW is the only source for this UC069 evidence.
      * No retroactive consent is manufactured on replay or by an SMTP worker.
      */
-    private function fiscalConfirmation(
+    public function fiscalConfirmation(
         array $invoice,array $actor,string $commandId,
         string $fingerprint,string $reason,int $entityId
     ):array {
@@ -539,6 +539,10 @@ final class ManualWorkspaceIndependentIssueService
             return ['ok'=>true,'status'=>'WAIT_DOCUMENT','queued'=>false,'sent'=>false];
         }
         $unpaid=(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1;
+        if(!$unpaid && ManualIndependentTpvService::hasIssueIntent($db,$commandId)){
+            $proof=ManualIndependentTpvService::issueProof($db,$commandId);
+            $records=$proof===null?[]:[$proof];
+        }else{
         $stmt=$db->prepare($unpaid
             ? 'SELECT UUID_FACTURA,OPERATION_REASON'
                 . ' FROM manual_invoice_independent_pending_audit'
@@ -551,6 +555,7 @@ final class ManualWorkspaceIndependentIssueService
             throw SifException::unavailable('Manual invoice fiscal review is unavailable');
         }
         $records=$stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
         if (!is_array($records) || count($records)!==1
             || ($records[0]['UUID_FACTURA']??null)!==$uuid) {
             throw SifException::conflict('Independent invoice issue evidence missing');
@@ -731,7 +736,7 @@ final class ManualWorkspaceIndependentIssueService
      * frozen recipient after COMMIT and waits for the verified PDF.
      * Legacy replays intentionally do not create a new destination.
      */
-    private function enqueuePrimaryMail(PDO $tx,array $issued,string $commandId,string $reason,
+    public function enqueuePrimaryMail(PDO $tx,array $issued,string $commandId,string $reason,
         string $destination,string $email,array $confirmation):void
     {
         if (!in_array($destination,['CONTACT','GESTIO'],true)) return;

@@ -200,4 +200,22 @@ $bad=$extra;$bad['receipt']['notes']=str_repeat('x',501);
 builderBlocked(static fn()=> $builder->build($db,$bad,$command),'reject excessive notes');
 $bad=$draft;$bad['receipt']['notes']='No receipt';
 builderBlocked(static fn()=> $builder->build($db,$bad,$command),'reject notes on unpaid invoice');
+// The native terminal can validate the fiscal snapshot before bank confirmation,
+ // but it never accepts a supplied order, amount or receipt date.
+$tpv=$discounted;$tpv['receipt']['mode']='TPV_INTENT';
+$tpv['operation']['date']='';$tpv['operation']['completed']=false;
+$tpvPayload=$builder->build($db,$tpv,$command,true);
+proveBuilder($tpvPayload['totals']['total']==='200.00'&&!isset($tpvPayload['payment'])
+    &&!isset($tpvPayload['operation_date'])&&$tpvPayload['relations']===[],'TPV preview reserves no money or date');
+builderBlocked(static fn()=> $builder->build($db,$tpv,$command),'generic builder cannot admit TPV');
+$bad=$tpv;$bad['receipt']['reference']='123456789012';
+builderBlocked(static fn()=> $builder->build($db,$bad,$command,true),'no operator-supplied DS_ORDER');
+$bad=$tpv;$bad['receipt']['amount']='200.00';
+builderBlocked(static fn()=> $builder->build($db,$bad,$command,true),'no operator-supplied payment amount');
+$bad=$tpv;$bad['operation']['kind']='CURS';
+builderBlocked(static fn()=> $builder->build($db,$bad,$command,true),'commercial owner cannot be bypassed');
+proveBuilder(!\Prisma\Sif\Service\ManualIndependentTpvService::isNativeIssue($tpvPayload+['payment'=>['method'=>'REDSYS','source_channel'=>'REDSYS','ds_order'=>'123456789012']]),'no native worker capability from browser payload');
+require_once dirname(__DIR__,2).'/intranet/app/ManualInvoiceDraftPreview.php';
+$local=ManualInvoiceDraftPreview::build(['action'=>'PREVIEW','draft'=>$tpv]);
+proveBuilder($local['totals']['total']==='200.00'&&$local['receipt']['verified_by_sif']===false,'local TPV preview remains unverified');
 echo "Independent F1 builder with fake recipient SQL: PASS\n";

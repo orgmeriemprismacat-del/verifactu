@@ -111,42 +111,43 @@
   // hidden bank data into a different fiscal request.
   function syncReceiptFields(clear=false) {
     const mode=value('receipt_mode');
+    const noReceipt=mode==='NONE'||mode==='TPV_INTENT';
     if(independentChoices)independentChoices.sync();
     document.getElementById('manual-before-payment-route').hidden=mode!=='NONE';
-    document.getElementById('manual-bank-lookup-area').parentElement.hidden=mode==='NONE';
+    document.getElementById('manual-bank-lookup-area').parentElement.hidden=noReceipt;
     if(step===2)next.hidden=false;
-    document.getElementById('manual-service-completed-field').hidden=mode!=='NONE';
-    if(mode!=='NONE')field('service_completed').checked=false;
+    document.getElementById('manual-service-completed-field').hidden=!noReceipt;
+    if(!noReceipt)field('service_completed').checked=false;
     syncServiceDate();
     const bankMode=mode==='BANK_DECLARED';
     const existing=mode==='SIF_EXISTING';
-    document.getElementById('manual-receipt-details').hidden=mode==='NONE';
+    document.getElementById('manual-receipt-details').hidden=noReceipt;
     document.getElementById('manual-bank-field').hidden=!bankMode;
     document.getElementById('manual-date-field').hidden=!bankMode;
     document.getElementById('manual-amount-field').hidden=!bankMode;
     document.getElementById('manual-method-field').hidden=!bankMode;
-    document.getElementById('manual-reference-help').hidden=mode==='NONE';
+    document.getElementById('manual-reference-help').hidden=noReceipt;
     const notesField=document.getElementById('manual-receipt-notes-field');
     notesField.hidden=!bankMode;
     if(clear||!bankMode)field('receipt_notes').value='';
-    document.getElementById('manual-reference-field').hidden=mode==='NONE';
+    document.getElementById('manual-reference-field').hidden=noReceipt;
     document.getElementById('manual-reference-label').textContent=
       existing?'Referència bancària, DS_ORDER o UUID':'Referència de la transferència';
     const info=document.getElementById('manual-receipt-help');
-    if(info) info.textContent=mode==='NONE'
+    if(info) info.textContent=mode==='TPV_INTENT'?'Es reservarà una comanda Redsys pel total. La factura només s’emetrà amb la notificació bancària signada.':mode==='NONE'
       ? 'No s’introdueix cap cobrament. La factura quedarà pendent fins que es registri un pagament real.'
       : existing
         ? 'El TPV s’ha de contrastar amb la comanda original. Consulta el cobrament després de seleccionar l’entitat; per emetre una factura vinculada, torna a la cerca d’inscripcions.'
         : 'Cal comprovar la transferència al banc abans d’emetre la factura.';
     field('receipt_reference').maxLength=120;
     const lookup=document.getElementById('manual-receipt-lookup');
-    lookup.hidden=mode==='NONE';
+    lookup.hidden=noReceipt;
     document.getElementById('manual-existing-receipt-area').hidden=!existing;
     document.getElementById(existing?'manual-existing-receipt-area':'manual-bank-lookup-area').append(lookup);
     document.getElementById('manual-find-receipt').textContent=existing?'Consultar el pagament de l’entitat':'Comprovar si ja consta';
     clearReceiptLookup();
     field('receipt_reference').placeholder=existing?'Referència bancària, DS_ORDER, UUID…':'Referència bancària';
-    if(clear || mode==='NONE') {
+    if(clear || noReceipt) {
       field('receipt_reference').value='';
       field('receipt_date').value='';
       field('receipt_amount').value='0.00';
@@ -599,7 +600,7 @@
     target.replaceChildren(dl,node('p','Total factura: '+euroCents(valid?total:null),'manual-editor-grandtotal'));
     const mode=value('receipt_mode'),amount=mode==='BANK_DECLARED'?exactHundredths(value('receipt_amount'),9,true):null;
     const summary=node('dl');appendDefinition(summary,'Nova factura (proposta)',euroCents(valid?total:null));
-    appendDefinition(summary,'Cobrament declarat',mode==='NONE'?'Cap cobrament':mode==='SIF_EXISTING'?'Pendent de conciliació':euroCents(amount));
+    appendDefinition(summary,'Cobrament declarat',mode==='NONE'?'Cap cobrament':mode==='SIF_EXISTING'?'Pendent de conciliació':mode==='TPV_INTENT'?'TPV segur després de confirmar':euroCents(amount));
     op.hidden=false;
     op.replaceChildren(node('strong','Resultat previst'),summary,node('small','Pendent de validació SIF; no s’ha registrat cap moviment.'));
   }
@@ -638,7 +639,7 @@
       receipt:{
         mode:value('receipt_mode'),
         bank:value('receipt_mode')==='BANK_DECLARED' ? value('bank') : '',
-        reference:value('receipt_mode')==='NONE' ? '' : value('receipt_reference'),
+        reference:['NONE','TPV_INTENT'].includes(value('receipt_mode')) ? '' : value('receipt_reference'),
         date:value('receipt_mode')==='BANK_DECLARED' ? value('receipt_date') : '',
         amount:value('receipt_mode')==='BANK_DECLARED' ? decimalText(value('receipt_amount')) : '',
         notes:value('receipt_mode')==='BANK_DECLARED'?value('receipt_notes').replace(/\r\n/g,'\n'):''
@@ -788,6 +789,7 @@
     if(!preview)return;
     const kind=preview.operation.kind;
     const mode=preview.receipt.mode;
+    issueButton.textContent=mode==='TPV_INTENT'?'Preparar pagament TPV':'Emetre factura amb el SIF';
     if(kind!=='INDEPENDENT') {
       availability.textContent='CURS, PACK i GRUP han de continuar pel seu circuit de cobrament i emissió SIF. No s’emetran com a factura independent.';
       return;
@@ -811,7 +813,7 @@
       availability.textContent=res.eligible_for_issue
         ? (mode==='NONE'
           ? 'Proposta fiscal de factura pendent validada. Confirma les dades i emet sense registrar cap cobrament.'
-          : 'El SIF ha validat aquesta proposta. Confirma la transferència bancària i les dades fiscals abans d’emetre.')
+          : mode==='TPV_INTENT'?'El SIF ha validat la proposta. Confirma per reservar la comanda TPV; no s’emetrà fins al cobrament signat.':'El SIF ha validat aquesta proposta. Confirma la transferència bancària i les dades fiscals abans d’emetre.')
         : 'El SIF ha validat la proposta però aquesta modalitat d’emissió no està activada en l’entorn.';
       if(!res.eligible_for_issue&&Array.isArray(res.blocking_flags)&&res.blocking_flags.length){
         availability.append(node('p','Flags encara desactivats a PAY: '+res.blocking_flags.join(' · '),'manual-note'));
@@ -835,6 +837,8 @@
   }
   function showIssued(res) {
     lastIssuedResult=res;
+    document.getElementById('manual-tpv-issue-result').replaceChildren();
+    if(res.receipt_mode==='NONE'&&res.uuid_factura&&!collectionInvoice.readOnly){collectionInvoice.value=res.uuid_factura;collectionAmount.value=res.economic_position?.outstanding_amount||'';}
     issuedResult.hidden=false;
     document.getElementById('manual-confirm-title').textContent='Factura emesa';
     document.getElementById('manual-result-grid').hidden=false;
@@ -884,7 +888,7 @@
           : (economicStatus==='PARTIAL'
             ? 'Factura emesa abans de cobrar. El SIF indica un cobrament parcial; la resta s’ha d’assignar a aquesta mateixa F1.'
             : 'Factura independent pendent: el cobrament posterior s’haurà d’assignar a aquesta F1, sense tornar-la a emetre.'))
-        : 'Factura emesa amb un cobrament bancari inicial registrat al SIF.';
+        : res.receipt_mode==='TPV_INTENT'?'Factura emesa després d’un cobrament TPV signat i confirmat al SIF.':'Factura emesa amb un cobrament bancari inicial registrat al SIF.';
     if(outstanding && /^\d{1,12}\.\d{2}$/.test(outstanding)) {
       document.getElementById('manual-economic-status').textContent+=
         ' Saldo pendent al SIF: '+outstanding+' € (consulta informativa).';
@@ -983,6 +987,80 @@
         '. Revisa el mateix destinatari i la mateixa factura abans de repetir.';
     }finally{busy=false;optionalButton.disabled=!pdfReadyForMail || !optionalDestination.value;}
   });
+  // The signed form is constructed by PAY; only a fixed Redsys gateway is accepted.
+  function renderTpvCheckout(result,target) {
+    target.replaceChildren();
+    target.append(node('p',result.status==='TPV_SETTLED'?'Cobrament confirmat al SIF.':
+      result.status==='TPV_REVIEW'?'La comanda requereix conciliació. No la tornis a pagar.':
+      'Comanda '+String(result.ds_order||'')+' · '+String(result.amount||'')+' € · pendent de confirmació bancària.'));
+    if(result.status!=='TPV_PENDING'||!result.checkout)return;
+    const c=result.checkout;
+    if(c.gateway!=='https://sis-t.redsys.es:25443/sis/realizarPago'||typeof c.params!=='string'||typeof c.signature!=='string')return;
+    const button=node('button','Accedir a Redsys','manual-button');button.type='button';
+    button.addEventListener('click',()=>{
+      const bankForm=document.createElement('form');bankForm.method='POST';bankForm.action=c.gateway;
+      for(const [name,value] of Object.entries({Ds_SignatureVersion:'HMAC_SHA512_V2',Ds_MerchantParameters:c.params,Ds_Signature:c.signature})){
+        const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;bankForm.append(input);
+      }
+      document.body.append(bankForm);button.disabled=true;bankForm.submit();
+    });target.append(button);
+  }
+  function showTpvPending(res) {
+    issueButton.hidden=true;reconcileButton.hidden=false;
+    availability.textContent='Factura pendent de confirmació del cobrament TPV. El retorn del banc no confirma el pagament.';
+    renderTpvCheckout(res,document.getElementById('manual-tpv-issue-result'));
+  }
+  const collectionPanel=document.getElementById('manual-tpv-collection');
+  const collectionInvoice=document.getElementById('manual-tpv-invoice');
+  const collectionAmount=document.getElementById('manual-tpv-amount');
+  const collectionResult=document.getElementById('manual-tpv-collection-result');
+  const collectionStart=document.getElementById('manual-tpv-collection-start');
+  const collectionStatus=document.getElementById('manual-tpv-collection-status');
+  let collectionCommand=null;
+  try {
+    const saved=JSON.parse(sessionStorage.getItem('prisma-manual-tpv-collection')||'null');
+    if(saved&&typeof saved.invoice_uuid==='string'&&typeof saved.command_id==='string'){
+      collectionPanel.open=true;collectionInvoice.value=saved.invoice_uuid;collectionCommand=saved.command_id;collectionInvoice.readOnly=true;
+    }
+  }catch(_){}
+  async function collectIndependentTpv(start) {
+    if(busy)return;
+    const invoice_uuid=collectionInvoice.value.trim().toLowerCase();
+    if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(invoice_uuid)){
+      collectionResult.textContent='Indica l’identificador SIF de la factura independent.';return;
+    }
+    const amount=decimalText(collectionAmount.value);
+    if(start&&(!/^\d{1,9}\.\d{2}$/.test(amount)||Number(amount)<=0||!window.confirm('Confirma que vols preparar el cobrament TPV de '+amount+' € per aquesta factura.'))){return;}
+    if(!collectionCommand)collectionCommand=newCommandId();
+    if(start){
+      try{sessionStorage.setItem('prisma-manual-tpv-collection',JSON.stringify({invoice_uuid,command_id:collectionCommand}));}
+      catch(_){collectionResult.textContent='No es pot custodiar la comanda TPV. No s’ha enviat.';return;}
+      collectionInvoice.readOnly=true;
+    }
+    busy=true;collectionStart.disabled=true;collectionStatus.disabled=true;
+    try{
+      const data=await callApi(start?'TPV_COLLECTION_START':'TPV_COLLECTION_STATUS',
+        {invoice_uuid,command_id:collectionCommand,...(start?{amount,confirmed:true}:{})});
+      if(data.status==='NOT_RESERVED'){
+        collectionResult.textContent='Saldo pendent: '+data.outstanding+' €.';
+        collectionAmount.value=data.outstanding;collectionInvoice.readOnly=false;
+        sessionStorage.removeItem('prisma-manual-tpv-collection');collectionCommand=null;
+      }else{
+        renderTpvCheckout(data,collectionResult);
+        if(data.status!=='TPV_SETTLED'&&typeof data.command_id==='string'){
+          collectionCommand=data.command_id;collectionInvoice.readOnly=true;
+          sessionStorage.setItem('prisma-manual-tpv-collection',JSON.stringify({invoice_uuid,command_id:collectionCommand}));
+        }
+        if(data.status==='TPV_SETTLED'){
+          sessionStorage.removeItem('prisma-manual-tpv-collection');collectionCommand=null;collectionInvoice.readOnly=false;
+        }
+      }
+    }catch(error){collectionResult.textContent='Consulta el resultat abans de repetir: '+error.message;}
+    finally{busy=false;collectionStatus.disabled=false;collectionStart.disabled=collectionInvoice.readOnly;}
+  }
+  collectionStart.addEventListener('click',()=>collectIndependentTpv(true));
+  collectionStatus.addEventListener('click',()=>collectIndependentTpv(false));
+  collectionStart.disabled=collectionInvoice.readOnly;
   issueButton.addEventListener('click',async()=>{
     if(busy||issueDispatched||issueRecoveryPending||entityPendingRequest||entityRecoveryPending
         ||!sifPreview||sifPreview.eligible_for_issue!==true)return;
@@ -998,6 +1076,7 @@
         confirmed_fiscal_snapshot:true,
         bank_reviewed:preview?.receipt.mode==='BANK_DECLARED'
       });
+      if(['TPV_PENDING','TPV_REVIEW','TPV_SETTLED'].includes(res.status)){showTpvPending(res);return;}
       if(res.status!=='SIF_MANUAL_INVOICE_ISSUED')throw new Error('Confirmació fiscal diferent de l’esperada.');
       showIssued(res);alertMessage('');
     }catch(error){
@@ -1011,6 +1090,7 @@
     try{
       const res=await callApi('ISSUE_STATUS',{command_id:issueCommand});
       if(res.status==='ISSUED'){showIssued(res);alertMessage('');}
+      else if(['TPV_PENDING','TPV_REVIEW'].includes(res.status)){showTpvPending(res);alertMessage('');}
       else alertMessage('No consta encara emissió confirmada. Mantén bloquejada la comanda fins a conciliar-la.');
     }catch(error){alertMessage('No es pot consultar el resultat del SIF: '+error.message);}
     finally{busy=false;}
@@ -2572,6 +2652,7 @@
       showStep(6);
       const r=await callApi('ISSUE_STATUS',{command_id:issueCommand});
       if(r.status==='ISSUED')showIssued(r);
+      else if(['TPV_PENDING','TPV_REVIEW'].includes(r.status))showTpvPending(r);
       else alertMessage('Hi ha una emissió prèvia de resultat incert. Concilia-la abans de començar una altra.');
     } catch(error) {
       if(!issueDispatched){issueRecoveryPending=true;recoverCurrent.hidden=false;document.getElementById('manual-recovery-notice').hidden=false;}
