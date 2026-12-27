@@ -1,3 +1,7 @@
+## 2026-12-27 · DEC-INTRA-UC004-CONTACT-PREVIEW-2026-12-27-01 — Contacte puntual i previsualització
+
+**ACORDADA per Meriem:** contacte de lliurament només per factura, V6 signada i congelada, desament mestre opcional; transport DEV i preparació preview independents del PDF, correlació INTRA/PAY i claus PAY ignorades. Cap canvi de flags, gates ni dades reals. [Decisió i evidència](./DEC-INTRA-UC004-CONTACT-PREVIEW-2026-12-27-01.md). Proves locals PASS; QA física NV.
+
 ## 2026-12-26 · DEC-INTRA-FAC044-USOC-ENTITY-TERMINAL-2026-12-26 — Terminal de devolució quota USOC entitat
 
 **ACORDADA per Meriem:** decisió econòmica i fiscal separades, UC074/UC005 i rebut UC028 signat, sense saldo d'alumne ni activació de flags. [Decisió i evidència](./DEC-INTRA-FAC044-USOC-ENTITY-TERMINAL-2026-12-26.md). 20 comprovacions locals PASS; QA física NV.

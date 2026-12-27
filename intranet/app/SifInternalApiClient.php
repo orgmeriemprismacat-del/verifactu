@@ -9,6 +9,7 @@ class SifInternalApiClient
     public const UC004_E_FACT_CONTEXT_VERSION = 3;
     public const UC004_MAIL_CONTEXT_VERSION = 4;
     public const UC004_GROUPED_CONTEXT_VERSION = 5;
+    public const UC004_CONTACT_CONTEXT_VERSION = 6;
     private const UC004_E_FACT_CONTRACT_VERSION = 'UC004-V3';
     private string $url = '';
     private string $signedPath = '';
@@ -45,8 +46,31 @@ class SifInternalApiClient
         return getenv('SIF_ENV')==='development' ? new self(devScope:$scope) : new self();
     }
 
+    /** Dedicated DEV UC004 transport: unrelated writer routes cannot prevent preview. */
+    public static function forUc004(): self
+    {
+        return new self(timeout:30, devScope:'UC004');
+    }
+
     private function configureDevScope(string $scope,int $timeout): void
     {
+        if ($scope === 'UC004') {
+            $path='/api/factures/before-payment.php';
+            $url='https://pay-dev.prisma.cat'.$path;
+            if (getenv('SIF_ENV')!=='development'
+                || !in_array(getenv('SIF_INTERNAL_UC004_URL'),[false,'',$url],true)
+                || !in_array(getenv('SIF_INTERNAL_UC004_SIGNED_PATH'),[false,'',$path],true)) {
+                throw new RuntimeException('UC004 transport target unavailable',503);
+            }
+            $this->keyId=trim((string)getenv('SIF_INTERNAL_API_KEY_ID'));
+            $this->secret=(string)getenv('SIF_INTERNAL_API_SECRET');
+            if ($this->keyId==='' || $this->secret==='') throw new RuntimeException('UC004 transport credentials unavailable',503);
+            $this->url=$url;
+            $this->signedPath=$path;
+            $this->timeout=max(1,min(30,$timeout));
+            $this->devScope=$scope;
+            return;
+        }
         if (getenv('SIF_ENV')!=='development' || !in_array($scope,['STUDENT_READ','PAYER','TERMS'],true))
             throw new RuntimeException('Transport de consulta no disponible',503);
         $host='https://pay-dev.prisma.cat';
@@ -83,8 +107,10 @@ class SifInternalApiClient
             'STUDENT_READ'=>'/api/students/economics.php',
             'PAYER'=>'/api/payment-access/contact.php',
             'TERMS'=>'/api/students/course-terms.php',
+            'UC004'=>'/api/factures/before-payment.php',
         };
         if ($path!==$expected||$url!=='https://pay-dev.prisma.cat'.$expected
+            || ($this->devScope==='UC004' && !in_array($payload['action']??null,['preview','confirm'],true))
             || ($this->devScope==='STUDENT_READ' &&
                 !(array_key_exists('action',$payload)
                     ? in_array($payload['action'],['payment_method_search','direct_charge_methods','enrollment_family_history','gift_redemption_evidence','selected_enrollment_documents'],true)
@@ -958,11 +984,11 @@ class SifInternalApiClient
         array $fiscalContext = []
     ): array {
         return $this->request($actorId, $roles, array_merge([
-            'contract_version' => array_key_exists('additional_detail', $fiscalContext) ? 'UC004-V5' : (($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
+            'contract_version' => array_key_exists('responsible_contact', $fiscalContext) ? 'UC004-V6' : (array_key_exists('additional_detail', $fiscalContext) ? 'UC004-V5' : (($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
                 ? self::UC004_E_FACT_CONTRACT_VERSION
                 : (array_intersect(array_keys($fiscalContext),
                     ['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document']) !== []
-                    ? self::UC004_RECIPIENT_CONTRACT_VERSION : self::UC004_CONTRACT_VERSION))),
+                    ? self::UC004_RECIPIENT_CONTRACT_VERSION : self::UC004_CONTRACT_VERSION)))),
             'action' => 'preview',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
@@ -980,8 +1006,8 @@ class SifInternalApiClient
         array $fiscalContext = []
     ): array {
         return $this->request($actorId, $roles, array_merge([
-            'contract_version' => array_key_exists('additional_detail', $fiscalContext) ? 'UC004-V5' : (($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
-                ? self::UC004_E_FACT_CONTRACT_VERSION : self::UC004_RECIPIENT_CONTRACT_VERSION)),
+            'contract_version' => array_key_exists('responsible_contact', $fiscalContext) ? 'UC004-V6' : (array_key_exists('additional_detail', $fiscalContext) ? 'UC004-V5' : (($fiscalContext['mail_review'] ?? null) === true ? 'UC004-V4' : (array_key_exists('e_fact', $fiscalContext)
+                ? self::UC004_E_FACT_CONTRACT_VERSION : self::UC004_RECIPIENT_CONTRACT_VERSION))),
             'action' => 'confirm',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
@@ -993,7 +1019,7 @@ class SifInternalApiClient
     /** UC-069: only explicitly accepted fiscal context enters the signed body. */
     private function uc004FiscalContext(array $input, bool $confirm): array
     {
-        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country', 'billing_document', 'e_fact', 'mail_review', 'delivery', 'additional_detail']) !== []) {
+        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country', 'billing_document', 'e_fact', 'mail_review', 'delivery', 'additional_detail', 'responsible_contact']) !== []) {
             throw new InvalidArgumentException('Unsupported UC004 fiscal context', 422);
         }
         $result = [];
@@ -1022,6 +1048,11 @@ class SifInternalApiClient
                 || preg_match('/[\x00-\x09\x0b-\x1f\x7f<>]|\p{Cf}/u', $detail) === 1)
                 throw new InvalidArgumentException('Invalid UC004 additional detail',422);
             $result['additional_detail'] = trim($detail);
+        }
+        if (array_key_exists('responsible_contact', $input)) {
+            if (!array_key_exists('additional_detail', $result)) throw new InvalidArgumentException('UC004 grouped contact required',422);
+            require_once __DIR__ . '/SifUc004IssueRequestValidator.php';
+            $result['responsible_contact'] = SifUc004IssueRequestValidator::normalizeContact($input['responsible_contact']);
         }
         if (array_key_exists('billing_province', $input)) {
             if (!is_string($input['billing_province'])) {
@@ -1838,15 +1869,33 @@ class SifInternalApiClient
     private static function requestSigned(string $url,string $signedPath,string $actorId,array $roles,array $payload,string $keyId,string $secret,int $timeout,bool $tpvDiagnostic = false): array
     {
         [$headers,$body]=self::signedEnvelope($signedPath,$actorId,$roles,$payload,$keyId,$secret);
-        [$status, $response] = self::send($url, $headers, $body, $timeout);
+        $uc004 = $signedPath === '/api/factures/before-payment.php'
+            && in_array($payload['action']??null,['preview','confirm'],true);
+        $ref = '';
+        if ($uc004) {
+            foreach ($headers as $header) {
+                if (str_starts_with($header,'X-SIF-Request-Id: ')) {
+                    $ref=substr(hash('sha256',substr($header,18)),0,16);
+                    break;
+                }
+            }
+        }
+        try {
+            [$status, $response] = self::send($url, $headers, $body, $timeout);
+        } catch (\Throwable $error) {
+            if (!$uc004) throw $error;
+            return ['ok'=>false,'_http_status'=>0,'code'=>'UC004_TRANSPORT_FAILED','reference'=>$ref];
+        }
 
         $decoded = json_decode($response, true);
         if (!is_array($decoded)) {
             if ($tpvDiagnostic) return ['ok'=>false,'_http_status'=>$status,'_tpv_failure'=>'NON_JSON'];
+            if ($uc004) return ['ok'=>false,'_http_status'=>$status,'code'=>'UC004_NON_JSON','reference'=>$ref];
             throw new RuntimeException('Invalid SIF internal API response');
         }
 
         $decoded['_http_status'] = $status;
+        if ($uc004 && ($status>=400 || ($decoded['ok']??null)!==true) && !isset($decoded['reference'])) $decoded['reference']=$ref;
         return $decoded;
     }
 

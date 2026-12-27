@@ -54,7 +54,17 @@ final class InvoiceBeforePaymentLegacyPreparationService
             // fiscal proposal and is rechecked by the UC087 issuance guard.
             $billing['nif'] = $recipient['billing_document'];
         }
+        if (array_key_exists('responsible_contact', $context)) {
+            // Frozen communication context; the authoritative fiscal entity remains unchanged.
+            $contact = InvoiceBeforePaymentHttpInputValidator::normalizeContact($context['responsible_contact']);
+            $billing['responsible'] = $contact;
+            $billing['email'] = $contact['email'];
+        }
         $input = $this->assembler->buildInput($selection, $billing, $context);
+        if (isset($contact)) {
+            $input['uc004_context']['responsible_contact'] = $contact;
+            $input['uc004_context']['responsible_contact_source'] = 'OPERATOR_DECLARED';
+        }
         if ($electronicFlag === 1) {
             $input['e_fact'] = 1;
         }

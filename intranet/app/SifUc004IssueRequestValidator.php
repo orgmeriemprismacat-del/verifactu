@@ -194,7 +194,35 @@ final class SifUc004IssueRequestValidator
         if ($province !== null) {
             $normalized['billing_province'] = $province;
         }
+        if (array_key_exists('responsible_contact', $payload)) {
+            if (!array_key_exists('additional_detail', $normalized)) throw new InvalidArgumentException('UC004 grouped contact required', 422);
+            $normalized['responsible_contact'] = self::normalizeContact($payload['responsible_contact']);
+        }
         return array_merge($normalized, $recipient);
+    }
+
+    /** Invoice-only communications contact; never an entity mutation. */
+    public static function normalizeContact(mixed $contact): array
+    {
+        if (!is_array($contact) || count($contact) !== 3
+            || array_diff(array_keys($contact), ['name','surname','email']) !== []) {
+            throw new \InvalidArgumentException('Contacte de factura no vàlid', 422);
+        }
+        $result = [];
+        foreach (['name','surname','email'] as $field) {
+            $value = $contact[$field] ?? null;
+            if (!is_string($value) || preg_match('//u', $value) !== 1
+                || preg_match('/[\x00-\x1f\x7f<>]|\p{Cf}/u', $value) === 1
+                || preg_match('/\A[\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]*\z/uD', $value) !== 1) {
+                throw new \InvalidArgumentException('Contacte de factura no vàlid', 422);
+            }
+            $value = trim($value);
+            if (strlen($value) > 150 || ($field === 'email' && !filter_var($value, FILTER_VALIDATE_EMAIL))) {
+                throw new \InvalidArgumentException('Correu o nom del responsable no vàlid', 422);
+            }
+            $result[$field] = $value;
+        }
+        return $result;
     }
 
     private static function positiveId(mixed $value): int

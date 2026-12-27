@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/SifUc004IssueRequestValidator.php';
+require dirname(__DIR__) . '/app/SifUc004IssueRequestValidator.php';
 
 $base = [
     'action' => 'preview',
