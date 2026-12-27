@@ -85,6 +85,16 @@ final class TransitionalCourseChangeFiscalHandoff
         self::assertSingleDifferenceRelation($link,$inverse,$o,$r);
         self::need(RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
             WHERE UUID_FACTURA_RECTIFICADA IN (?,?) LIMIT 1 FOR UPDATE',[$r,$n])===[]);
+        $audit= self::rectificationAudit($db,$o,$r,$c);
+        return $audit+['original_invoice_uuid'=>$o,
+            'rectification_invoice_uuid'=>$r,'replacement_invoice_uuid'=>$n,'fiscal_action'=>'RECTIFY_AND_REISSUE',
+            'documents_sha256'=>TransitionalCourseChangeEventBinding::digest([$original,$rect,$replacement,$link])];
+    }
+
+    /** Verify the committed UC074/UC005 handoff without inferring tax treatment. */
+    public static function rectificationAudit(PDO $db,string $o,string $r,string $c):array
+    {
+        self::need($db->inTransaction()&&getenv('SIF_ENV')==='development');
         $classification=self::one($db,"SELECT REASON_CODE,CHANGESET_JSON FROM sif_audit_event WHERE UUID_EVENT=?
             AND ACTION='FISCAL_CORRECTION_CLASSIFIED' AND RESULT='SUCCEEDED' AND RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=? FOR UPDATE",[$c,$o]);
         $v=json_decode($classification['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
@@ -106,9 +116,7 @@ final class TransitionalCourseChangeFiscalHandoff
             AND UUID_FACTURA=? AND STATUS IN ('COMMITTED','REUSED') AND REASON_CODE=? ORDER BY ID LIMIT 1 FOR UPDATE",[$r,$reason]);
         self::need(CourseReceiptOwnershipJournal::uuid($op['UUID_OPERATIONAL_EVENT']));
         return ['classification_event_uuid'=>$c,'rectification_audit_event_uuid'=>$audit,
-            'rectification_operational_event_uuid'=>$op['UUID_OPERATIONAL_EVENT'],'original_invoice_uuid'=>$o,
-            'rectification_invoice_uuid'=>$r,'replacement_invoice_uuid'=>$n,'fiscal_action'=>'RECTIFY_AND_REISSUE',
-            'documents_sha256'=>TransitionalCourseChangeEventBinding::digest([$original,$rect,$replacement,$link])];
+            'rectification_operational_event_uuid'=>$op['UUID_OPERATIONAL_EVENT']];
     }
 
     public static function record(PDO $db,string $event,array $facts):void

@@ -34,6 +34,7 @@ final class PendingRefundCases
         'custody_balance' => 'Saldo bancari en custòdia conciliat',
         'custody_enrollment_projection_pending' => 'Assignació de custòdia · projecció WEB pendent',
         'custody_enrollment_assigned' => 'Cobrament en custòdia aplicat a matrícula i factura',
+        'gift_buyer_principal_return' => 'Retorn íntegre al comprador REGAL acreditat',
         'gift_buyer_excess_return' => 'Retorn de l’excés al comprador REGAL acreditat',
         'custody_gift_assigned' => 'Cobrament en custòdia aplicat a factura REGAL',
         'custody_balance_settled' => 'Saldo de custòdia retornat íntegrament',
@@ -1983,6 +1984,49 @@ final class PendingRefundCases
         $this->event($id,1,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària','unallocated_review',
             'Rebut acreditat; encara no assignat ni disponible per retornar.',$proof);
         return 'CREATED';
+    }
+
+    /** Independent purchaser account (not a matrícula lot or custody case). */
+    public function giftPrincipalTerminal(string $order):?array
+    {
+        $this->transactionRequired();
+        $key=hash('sha256',RedsysGiftBuyerPrincipalReturn::origin($order),true);
+        $r=$this->query('SELECT * FROM pending_refund_case WHERE origin_key=? FOR UPDATE',[$key])->fetch(PDO::FETCH_ASSOC);
+        if(!$r)return null;
+        $event=$this->query("SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND version=1 AND action_name='gift_buyer_principal_return'",
+            [$r['case_id']])->fetchColumn();
+        self::requireValid(is_string($event)&&$r['state']==='COMPLETED'&&(int)$r['version']===1
+            &&(int)$r['requested_cents']>0&&(int)$r['requested_cents']===(int)$r['authorized_cents']
+            &&(int)$r['authorized_cents']===(int)$r['confirmed_cents']&&(int)$r['reserved_cents']===0);
+        $e=json_decode($event,true,32,JSON_THROW_ON_ERROR);
+        self::requireValid(($e['context']['ds_order']??null)===$order&&($e['case_id']??null)===$r['case_id']
+            &&($e['return_cents']??null)===(int)$r['confirmed_cents']
+            &&hash_equals($r['input_hash'],hex2bin($e['context_sha256']))
+            &&$this->query('SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? LIMIT 1 FOR UPDATE',[$r['case_id']])->fetchColumn()===false);
+        return $e;
+    }
+
+    /** Called only by the purchaser terminal in the same SIF transaction as
+     * the confirmed bank movement and entitlement cancellation event. */
+    public function recordGiftPrincipalTerminal(string $order,array $display,array $event,array $roster):string
+    {
+        $this->transactionRequired();
+        self::requireValid(RedsysUnallocatedReceiptOwner::enabled()&&$this->giftPrincipalTerminal($order)===null
+            &&($event['context']['ds_order']??null)===$order&&($display['gift_buyer_principal_account']??false)===true
+            &&($display['unallocated_receipt']??false)===true&&($display['enrollment_ids']??null)===[]);
+        RedsysGiftBuyerPrincipalReturn::verify($this->db,$event,true);
+        $grants=RedsysUnallocatedReceiptOwner::roster($roster);
+        $id=(new UuidGenerator())->generate();$event['case_id']=$id;$amount=$event['return_cents'];
+        $display['reason']='Principal retornat al comprador original; dret no utilitzat cancel·lat i rectificativa acreditada.';
+        $display['allocation_status']='GIFT_BUYER_PRINCIPAL_RETURNED';
+        Policy::project('COMPLETED',$amount,$amount,$amount,0);
+        $this->query('INSERT INTO pending_refund_case (case_id,origin_key,input_hash,display_json,state,requested_cents,authorized_cents,confirmed_cents,reserved_cents)
+            VALUES (?,?,?,?,?,?,?,?,?)',[$id,hash('sha256',RedsysGiftBuyerPrincipalReturn::origin($order),true),
+            hex2bin($event['context_sha256']),json_encode($display,JSON_THROW_ON_ERROR),'COMPLETED',$amount,$amount,$amount,0]);
+        foreach($grants as $actor)$this->query('INSERT INTO pending_refund_access(case_id,actor_id,can_manage,can_decide) VALUES(?,?,0,0)',[$id,$actor]);
+        $this->event($id,1,RedsysUnallocatedReceiptOwner::ACTOR,'Conciliació bancària','gift_buyer_principal_return',
+            'Retorn extern acreditat; cancel·lació del dret SIF i registre del comprador en una transacció.',$event);
+        return $id;
     }
 
     /** A normal incident remains read-only until independent bank and
@@ -4132,7 +4176,9 @@ final class PendingRefundCases
             // Recompute from the canonical journals even for the minimal read projection.
             unset($c['projection_status']);
             $projections=[];
-            if ($c['confirmed_cents']>0 && ($c['usoc_entity_account']??false)===true) {
+            if ($c['confirmed_cents']>0 && ($c['gift_buyer_principal_account']??false)===true) {
+                $c['projection_status']=RedsysGiftBuyerPrincipalReturn::projectionStatus($this->db,$r['case_id'],$c['version'],$c['confirmed_cents']);
+            } elseif ($c['confirmed_cents']>0 && ($c['usoc_entity_account']??false)===true) {
                 $c['projection_status']=UsocEntityPendingRefund::projectionStatus($this->db,$r['case_id'],$c['version'],$c['confirmed_cents']);
             } elseif ($c['confirmed_cents']>0) {
                 [$c['projection_status'],$projections]=$this->caseProjection($r['case_id'],$c['version'],$c['confirmed_cents'],false);
