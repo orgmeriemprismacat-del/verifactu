@@ -56,15 +56,12 @@ final class ManualWorkspaceLaterInstallmentCommand
     private function executeUnderLease(PDO $db,PDO $web,PDO $intra,array $config,array $actor,array $command,bool $deferPostcommit):array
     {
         if(!self::enabled($config))throw SifException::unavailable('UC023 later terminal disabled');
-        ManualWorkspaceUc023Command::authorize($db,$config,$actor,false);
+        ManualWorkspaceUc023Command::authorize($db,$config,$actor,true);
         self::validate($command);
+        ManualBankHumanReviewActionGateway::accountCode($command['collection']['bank']);
         // Select a single role authorized for ALL actions, never invent a role.
-        $roles=$actor['roles'];
-        foreach(['SIF_INVOICE_ISSUE_WRITE_ROLES','SIF_INSTALLMENT_PAYMENT_WRITE_ROLES',
-            'SIF_UC023_FISCAL_APPROVAL_ROLES','SIF_UC023_HUMAN_BANK_REVIEW_WRITE_ROLES'] as $setting)
-            $roles=array_values(array_intersect($roles,array_map(static fn($v)=>strtoupper(trim($v)),explode(',',(string)getenv($setting)))));
-        if($roles===[])throw SifException::forbidden('UC023 later fiscal/bank role missing');
-        $actor['actor_role']=$roles[0];$actor['authenticated_internal']=true;
+        $actor['actor_role']=ManualWorkspaceUc023Command::executionRole($actor);
+        $actor['authenticated_internal']=true;
         (new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,(string)getenv('SIF_ENV'));
         (new ManualFirstFractionRuntimeDatabaseGuard())->assertSafeTarget($db,(string)getenv('SIF_ENV'));
         $guard=new ManualWorkspaceLaterInstallmentGuard($web,$intra,$config,$actor,$command);

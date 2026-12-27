@@ -98,10 +98,10 @@ function auditRun(?callable $mutate = null, bool $active = true): array
     );
     return [$db->events,$id];
 }
-function auditReject(callable $fn): void
+function auditReject(callable $fn,array $expectedCodes=[403,409]): void
 {
     try { $fn(); } catch (SifException $e) {
-        if (in_array($e->getCode(), [403,409], true)) return;
+        if (in_array($e->getCode(), $expectedCodes, true)) return;
         throw $e;
     }
     throw new RuntimeException('Untrusted first F1 audit was accepted');
@@ -144,7 +144,7 @@ auditCheck('invalid actor is refused by preflight without any PDO', static funct
 });
 auditCheck('production is refused by actor preflight before any PDO', static function():void {
     [$prepared,$issued,$actor]=auditFixture();
-    auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'production'));
+    auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())->requireAuthorizedActor($actor,'production'),[503]);
 });
 auditCheck('no transaction cannot append audit',static fn()=>auditReject(static fn()=>auditRun(null,false)));
 $mutations=[
@@ -232,7 +232,7 @@ auditCheck('production cannot append a first-manual audit',static function():voi
     [$p,$i,$a]=auditFixture();
     $db=new Uc023AuditFakePdo();
     auditReject(static fn()=>(new ManualFirstFractionEvidenceAuditRecorder())
-        ->append($db,$p,$i,$a,'production'));
+        ->append($db,$p,$i,$a,'production'),[503]);
     if($db->events!==[])throw new RuntimeException('Audit was appended in PROD');
 });
 printf("UC023 first manual immutable evidence audit: %d PASS / %d FAIL\n",$passed,$failed);

@@ -859,6 +859,40 @@ try {
                     $allocationAmounts[]=['amount'=>$allocation['amount']];
                 }
                 $plan['invoice_allocations']=$allocationAmounts;
+                $tpv=null;
+                // Read canonical TPV state even when the original receipt is
+                // already found: a payment without F1 and a queue ACK are distinct.
+                // The terminal still independently requires receipt absence.
+                if(($plan['mode']??null)==='TPV'){
+                    try{
+                        $tpv=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
+                            'action'=>'TPV_WORKSPACE_INSPECT','anchor'=>$scope['root_id'],'collection'=>$input['collection']]);
+                        if(($tpv['_http_status']??null)!==200||($tpv['status']??null)!=='TPV_WORKSPACE_STATUS')$tpv=null;
+                        else{
+                            unset($tpv['_http_status']);
+                            $ackOnly=($tpv['state']??null)==='RECEIPT_WITH_FISCAL_RESULT'
+                                &&($tpv['recovery_action']??null)==='ACK_EXISTING_FISCAL_RESULT'
+                                &&($plan['action']??null)==='ALREADY_INVOICED'
+                                &&($plan['receipt']['method']??null)==='REDSYS'
+                                &&($plan['receipt']['attribution_state']??null)==='RECONCILED_ORIGINAL_LOTS'
+                                &&($plan['receipt']['total']??null)===($tpv['amount']??null)
+                                &&($plan['receipt']['unreconciled']??null)==='0.00';
+                            if(getenv('INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')!=='1'
+                                ||((($plan['receipt']??null)!==null||($scope['historical_search']??false)===true)&&!$ackOnly)){
+                                $tpv['execution_available']=false;$tpv['fingerprint']=null;
+                            }
+                        }
+                    }catch(Throwable){$tpv=null;}
+                }
+                // A verified, originally materialized Redsys receipt can
+                // enter the historical owner directly, with the SAME order.
+                // This is a read/preview handoff, never a new collection.
+                $existingTpv=($input['collection']['mode']??null)==='TPV'
+                    &&in_array($tpv['state']??null,['RECEIPT_WITHOUT_FISCAL_RESULT','RECEIPT_PARTIALLY_INVOICED'],true)
+                    &&($plan['receipt']['method']??null)==='REDSYS'
+                    &&in_array($plan['receipt']['attribution_state']??null,['LOT_ASSIGNMENT_REVIEW','UNLINKED_ORIGINAL_LOTS'],true)
+                    &&($plan['receipt']['total']??null)===($tpv['amount']??null);
+                $historicalCollection=$existingTpv?['mode'=>'EXISTING','reference'=>$input['collection']['reference']]:null;
                 $historical=null;
                 if(is_array($plan['receipt']??null)){
                     require_once $root.'/app/ManualInvoiceRelatedInvoiceReadModel.php';
@@ -867,7 +901,7 @@ try {
                             $actor,(array)$identity['roles'],$criteria,100));
                     $plan['receipt']=ManualInvoiceRelatedInvoiceReadModel::receipt($plan['receipt'],$visible);
                     if(in_array($plan['receipt']['attribution_state']??null,['LOT_ASSIGNMENT_REVIEW','UNLINKED_ORIGINAL_LOTS'],true)
-                        &&($input['collection']['mode']??null)==='EXISTING'){
+                        &&(($input['collection']['mode']??null)==='EXISTING'||$existingTpv)){
                         try{
                             $h=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                                 'action'=>'HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','anchor'=>$scope['root_id'],
@@ -914,33 +948,8 @@ try {
                 }
                 $command=ManualLinkedCollectionSession::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],
                     $result['execution_candidate']??null);
-                $tpv=null;
-                // Read canonical TPV state even when the original receipt is
-                // already found: a payment without F1 and a queue ACK are distinct.
-                // The terminal still independently requires receipt absence.
-                if(($plan['mode']??null)==='TPV'){
-                    try{
-                        $tpv=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
-                            'action'=>'TPV_WORKSPACE_INSPECT','anchor'=>$scope['root_id'],'collection'=>$input['collection']]);
-                        if(($tpv['_http_status']??null)!==200||($tpv['status']??null)!=='TPV_WORKSPACE_STATUS')$tpv=null;
-                        else{
-                            unset($tpv['_http_status']);
-                            $ackOnly=($tpv['state']??null)==='RECEIPT_WITH_FISCAL_RESULT'
-                                &&($tpv['recovery_action']??null)==='ACK_EXISTING_FISCAL_RESULT'
-                                &&($plan['action']??null)==='ALREADY_INVOICED'
-                                &&($plan['receipt']['method']??null)==='REDSYS'
-                                &&($plan['receipt']['attribution_state']??null)==='RECONCILED_ORIGINAL_LOTS'
-                                &&($plan['receipt']['total']??null)===($tpv['amount']??null)
-                                &&($plan['receipt']['unreconciled']??null)==='0.00';
-                            if(getenv('INTRA_MANUAL_TPV_QUEUE_RECOVERY_ENABLED')!=='1'
-                                ||((($plan['receipt']??null)!==null||($scope['historical_search']??false)===true)&&!$ackOnly)){
-                                $tpv['execution_available']=false;$tpv['fingerprint']=null;
-                            }
-                        }
-                    }catch(Throwable){$tpv=null;}
-                }
                 $response=['ok'=>true,'status'=>'LINKED_SETTLEMENT_SIMULATION','plan'=>$plan,
-                    'coverage_state'=>$result['coverage_state'],'execution_command'=>$command,'tpv'=>$tpv,'historical'=>$historical,
+                    'coverage_state'=>$result['coverage_state'],'execution_command'=>$command,'tpv'=>$tpv,'historical'=>$historical,'historical_collection'=>$historicalCollection,
                     'pending_command'=>ManualLinkedCollectionSession::pending($_SESSION,$actor)];
             } else {
                 $scope=$reader->select($selection);

@@ -35,6 +35,30 @@ final class ConnectionFactory
         return $db;
     }
 
+    /** The manually authorized DEV workspace already uses central MySQL
+     * credentials. Only the UC023 original postcommit owner may open this
+     * new WEB session; never a generic reader promotion or PRE/PROD fallback. */
+    public static function sharedUc023Projection(array $config):bool
+    {
+        return ($config['shared_dev_owner']??null)==='MANUAL_WORKSPACE' && self::sharedDevOwner($config)
+            && (\Prisma\Sif\Service\ManualLinkedRuntime::active('UC023',true)
+                || \Prisma\Sif\Service\ManualLinkedRuntime::active('LATER',true)
+                || \Prisma\Sif\Service\ManualLinkedRuntime::active('RECOVERY',true))
+            && \Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled();
+    }
+
+    public static function makeUc023Projection(array $config,string $stage):\PDO
+    {
+        if (!self::sharedUc023Projection($config)
+            || !match($stage){
+                'payment'=>getenv('SIF_UC023_WEB_PAYMENT_PROJECTION_ENABLED')==='1',
+                'summary'=>getenv('SIF_UC047_WEB_WRITE_ENABLED')==='1'
+                    &&getenv('SIF_UC023_AFTERCOMMIT_SUMMARY_ENABLED')==='1',
+                default=>false
+            }) throw new \LogicException('UC023 central projection outside qualified workspace');
+        return self::makeSharedDevSession($config,'legacy_db','web_dev');
+    }
+
     /**
      * Exceptional UC-019 writer account, distinct from the shared readonly
      * SIF_LEGACY_DB credentials. DEV only; privileges limited to WEB.VALID_DESC.

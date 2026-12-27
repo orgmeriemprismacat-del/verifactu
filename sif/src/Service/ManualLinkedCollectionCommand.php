@@ -40,7 +40,7 @@ final class ManualLinkedCollectionCommand
             (array)($q['minimal_read_roles']??[])))->resolveFull($actor);
         $roles=array_map(static fn($v)=>strtoupper(trim((string)$v)),(array)($actor['roles']??[]));
         $allowed=array_map(static fn($v)=>strtoupper(trim((string)$v)),(array)($config['payments']['write_roles']??[]));
-        if(!array_intersect($roles,array_filter($allowed))||!is_string($actor['actor_id']??null)
+        if(!array_intersect($roles,array_filter($allowed,static fn($v)=>$v!==''))||!is_string($actor['actor_id']??null)
             ||trim($actor['actor_id'])!==$actor['actor_id']||$actor['actor_id']===''||strlen($actor['actor_id'])>80)
             throw SifException::forbidden('Manual collection operator is not authorized');
     }
