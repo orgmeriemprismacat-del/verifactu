@@ -236,7 +236,7 @@ final class ManualHistoricalReceiptFamily
         if(Links::uuid($reference))foreach($q($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE UUID_PAYMENT=?'.$suffix,[$reference],1) as $p)$matches[$p['UUID_PAYMENT']]=true;
         if(count($matches)!==1)throw SifException::conflict('Historical receipt reference ambiguous');
         $uuid=array_key_first($matches);
-        $payments=[];
+        $payments=[];$observedReturns=[];
         $contextual=[];
         $criteria='IDPAG=?';$args=[$idpag];
         if($scope['kind']==='CURS'&&count($ids)===1){
@@ -249,6 +249,11 @@ final class ManualHistoricalReceiptFamily
         foreach($q($db,'SELECT * FROM payment_transaction WHERE ('.$criteria.') ORDER BY DATA_MOVIMENT,UUID_PAYMENT LIMIT 501'.$suffix,$args) as $p){
 
             $key=$p['UUID_PAYMENT'];
+            if($p['TIPUS_MOVIMENT']==='REFUND'){
+                if(!Links::uuid($key)||isset($observedReturns[$key]))throw SifException::conflict('Ambiguous historical refund');
+                $observedReturns[$key]=$p;
+                continue;
+            }
             if(!Links::uuid($key)||$p['ESTAT']!=='CONFIRMED'||$p['TIPUS_MOVIMENT']!=='CHARGE'
                 ||!in_array($p['METODE'],['TRANSFERENCIA','REDSYS'],true)
                 ||!preg_match('/^[a-f0-9]{64}$/D',(string)$p['PAYLOAD_HASH'])
@@ -268,6 +273,14 @@ final class ManualHistoricalReceiptFamily
             ORDER BY UUID_MOVEMENT,ID_FACTURA_LINIA LIMIT 501",[$idpag,...$ids,...$ids]);
         $history=ManualHistoricalConsumptionGraph::observe($db,$lots,$ids,$locked);
         $lots=$history['lots'];$consumption=$history['graph'];
+        $returnPayments=ManualHistoricalConsumptionGraph::refundPayments($consumption,$idpag);
+        foreach($observedReturns as $key=>$p)if(($returnPayments[$key]['payment']??null)!==$p)
+            throw SifException::conflict('Historical refund not proven by completed original exit');
+        foreach($returnPayments as $key=>$entry)
+            if(isset($payments[$key])||($entry['payment']['IDPAG']!==null&&!isset($observedReturns[$key])))
+                throw SifException::conflict('Historical refund receipt not owned by purchase');
+        $allPaymentIds=array_keys($payments+$returnPayments);
+        $seenReturns=[];
         foreach($lots as $lot){
             $u=$lot['UUID_MOVEMENT'];
             if($scope['kind']!=='CURS'&&$q($db,'SELECT UUID_MOVEMENT FROM shared_receipt_fund_ownership WHERE UUID_MOVEMENT=? AND UUID_PAYMENT=? LIMIT 1'.$suffix,[$u,$lot['UUID_PAYMENT']],1)===[])
@@ -291,7 +304,7 @@ final class ManualHistoricalReceiptFamily
                 ||!ManualLinkedSettlementReader::invoiceGraphMatches($scope,$packId,$rel,$rows,$invoice['TOTAL'])
                 ||$q($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1'.$suffix,[$f,$f],1)!==[]
                 ||$q($db,'SELECT UUID_CREDIT FROM credit_balance WHERE UUID_FACTURA_ORIGEN=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1'.$suffix,[$f,$f],1)!==[]
-                ||$q($db,'SELECT UUID_MOVEMENT FROM '.Links::fiscalSource($db).' WHERE UUID_FACTURA=? AND (UUID_PAYMENT IS NULL OR UUID_PAYMENT NOT IN ('.implode(',',array_fill(0,count($payments),'?')).')) LIMIT 1',[$f,...array_keys($payments)],1)!==[])
+                ||$q($db,'SELECT UUID_MOVEMENT FROM '.Links::fiscalSource($db).' WHERE UUID_FACTURA=? AND (UUID_PAYMENT IS NULL OR UUID_PAYMENT NOT IN ('.implode(',',array_fill(0,count($allPaymentIds),'?')).')) LIMIT 1',[$f,...$allPaymentIds],1)!==[])
                 throw SifException::conflict('Prior fiscal invoice no longer available for historical assignment');
             $frozen=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$f);
             $invoices[$f]=['net_cents'=>Money::cents($invoice['TOTAL']),'issue_order'=>(int)$invoice['ISSUE_ORDER'],
@@ -306,9 +319,17 @@ final class ManualHistoricalReceiptFamily
                 $lines[(int)$line['ID']]=['uuid_factura'=>$f,'id_insc'=>(int)$line['SOURCE_ID'],'net_cents'=>Money::cents($n)];
             }
             foreach($q($db,'SELECT UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_FACTURA=? ORDER BY UUID_PAYMENT,ID LIMIT 501'.$suffix,[$f]) as $a){
+                if(isset($returnPayments[$a['UUID_PAYMENT']])){
+                    $key=$a['UUID_PAYMENT'];
+                    $seenReturns[$key][]=$a;continue;
+                }
                 if(!isset($payments[$a['UUID_PAYMENT']]))throw SifException::conflict('Foreign invoice receipt');
                 $allocations[$a['UUID_PAYMENT']][]=$a;
             }
+        }
+        foreach($returnPayments as $key=>$entry){
+            $actual=$seenReturns[$key]??[];
+            if($actual!==$entry['allocations'])throw SifException::conflict('Historical refund invoice outside purchase or assignment changed');
         }
         // No hidden allocation to another fiscal family.
         foreach($payments as $p=>$payment){
@@ -413,4 +434,5 @@ final class ManualHistoricalReceiptFamily
             'web_rows'=>$webRows,'consumption_graph'=>$consumption,'intents'=>$intents,'retirements'=>$retirements,'tpv_handoff'=>$handoff];
     }
 }
+
 
