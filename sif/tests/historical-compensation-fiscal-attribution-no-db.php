@@ -32,6 +32,7 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
         {return parent::prepare(str_replace(' FOR UPDATE','',$sql),$opts);}
     };
     $db->exec("CREATE TABLE factura(UUID_FACTURA TEXT,TIPUS_FACTURA TEXT,ESTAT_FACTURA TEXT);
+        CREATE TABLE factura_rectificacio(UUID_FACTURA_RECTIFICADA TEXT,UUID_FACTURA_RECTIFICATIVA TEXT);
         CREATE TABLE factura_linia(ID INTEGER,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,TOTAL NUMERIC);
         CREATE TABLE factura_registres(UUID_FACTURA TEXT,TIPUS_REGISTRE TEXT);
         CREATE TABLE fact_rels(UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,RELATION_TYPE TEXT);

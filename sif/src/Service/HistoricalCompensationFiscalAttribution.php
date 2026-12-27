@@ -188,6 +188,21 @@ final class HistoricalCompensationFiscalAttribution
         $bindings=self::uniquePartition($caps,$missing,$options,$lineCapacity);
         $rows=array_map(static fn(array $m):array=>isset($bindings[$m['UUID_MOVEMENT']])
             ?array_replace($m,$bindings[$m['UUID_MOVEMENT']]):$m,$raw);
+        // Existing allocation rows alone cannot retrospectively attribute a
+        // new lot to a rectified F1. Require the exact native consumer and
+        // chronology even if there is no missing allocation to append.
+        $affected=array_unique(array_column($bindings,'UUID_FACTURA'));sort($affected,SORT_STRING);
+        foreach($affected as $f){
+            $doc=RefundRegistrationSql::rows($db,"SELECT f.ESTAT_FACTURA,
+                (SELECT COUNT(*) FROM factura_rectificacio r WHERE r.UUID_FACTURA_RECTIFICADA=f.UUID_FACTURA) AS CORRECTIONS
+                FROM factura f WHERE f.UUID_FACTURA=? FOR UPDATE",[$f]);
+            self::need(count($doc)===1);
+            if($doc[0]['ESTAT_FACTURA']!=='RECTIFIED'&&(int)$doc[0]['CORRECTIONS']===0)continue;
+            $actual=RefundRegistrationSql::rows($db,'SELECT IMPORT_ASSIGNAT FROM payment_allocation WHERE UUID_PAYMENT=? AND UUID_FACTURA=? FOR UPDATE',[$pay,$f]);
+            $assigned=array_sum(array_map(static fn($v)=>Money::cents($v['IMPORT_ASSIGNAT']),$actual));
+            $bound=0;foreach($rows as $m)if($m['UUID_FACTURA']===$f)$bound+=Money::cents($m['IMPORT']);
+            ManualHistoricalRectifiedContext::assertOriginalAllocation($db,$f,$pay,$bound-$assigned,true,'COMPENSATION');
+        }
         return ['movements'=>$rows,'bindings'=>$bindings];
     }
 
@@ -241,7 +256,7 @@ final class HistoricalCompensationFiscalAttribution
         $assigned=array_sum(array_map(static fn($v)=>Money::cents($v['IMPORT_ASSIGNAT']),$alloc));
         if($assigned===$gross)return ['rows'=>$alloc,'plan'=>null];
         self::need($assigned<$gross&&$raw!==[]&&count($raw)<=100&&count($alloc)<=100);
-        $resolved=[];$used=[];
+        $resolved=[];$used=[];$closed=[];
         foreach($raw as $m){
             $f=$m['UUID_FACTURA'];$line=$m['ID_FACTURA_LINIA'];
             self::need(($f===null)===($line===null));
@@ -261,22 +276,33 @@ final class HistoricalCompensationFiscalAttribution
                 }
                 $f=self::consumedScope($m,$consumers);self::need(Links::uuid($f));
             }
-            $rows=RefundRegistrationSql::rows($db,"SELECT l.ID,l.TOTAL FROM factura_linia l JOIN factura f ON f.UUID_FACTURA=l.UUID_FACTURA
-                WHERE l.UUID_FACTURA=? AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=? AND l.TOTAL>0
-                AND f.TIPUS_FACTURA='F1' AND f.ESTAT_FACTURA='ISSUED'
+            $rows=RefundRegistrationSql::rows($db,"SELECT l.ID,l.TOTAL,f.ESTAT_FACTURA,
+                (SELECT COUNT(*) FROM factura_rectificacio r WHERE r.UUID_FACTURA_RECTIFICADA=f.UUID_FACTURA) AS CORRECTIONS
+                FROM factura_linia l JOIN factura f ON f.UUID_FACTURA=l.UUID_FACTURA
+                WHERE l.UUID_FACTURA=? AND l.SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND l.SOURCE_ID=? AND l.TOTAL>0
+                AND f.TIPUS_FACTURA='F1' AND f.ESTAT_FACTURA IN ('ISSUED','RECTIFIED')
                 AND EXISTS (SELECT 1 FROM factura_registres a WHERE a.UUID_FACTURA=f.UUID_FACTURA AND a.TIPUS_REGISTRE='ALTA')
-                AND EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA AND r.SOURCE_TYPE='INSCRIPCIO'
+                AND EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA AND r.SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT')
                     AND r.SOURCE_ID=l.SOURCE_ID AND r.RELATION_TYPE='ORIGIN')
-                AND NOT EXISTS (SELECT 1 FROM factura_rectificacio r WHERE r.UUID_FACTURA_RECTIFICADA=f.UUID_FACTURA OR r.UUID_FACTURA_RECTIFICATIVA=f.UUID_FACTURA)
+                AND NOT EXISTS (SELECT 1 FROM factura_rectificacio r WHERE r.UUID_FACTURA_RECTIFICATIVA=f.UUID_FACTURA)
                 ".($line===null?'':' AND l.ID=?')." ORDER BY l.ID LIMIT 2 FOR UPDATE",
                 array_merge([$f,(string)$m['ID_INSC_DESTI']],$line===null?[]:[$line]));
             self::need(count($rows)===1&&($line===null||(int)$line===(int)$rows[0]['ID']));
+            if((int)$rows[0]['CORRECTIONS']>0||$rows[0]['ESTAT_FACTURA']==='RECTIFIED'){
+                // A missing physical pointer on a closed document can only
+                // be reconstructed from a native consumer predating the first
+                // correction. The independent chronology guard checks it.
+                self::need((int)$rows[0]['CORRECTIONS']>0);
+                $closed[$f]=true;
+            }
             $line=(int)$rows[0]['ID'];$used[$line]=($used[$line]??0)+Money::cents($m['IMPORT']);
             self::need($used[$line]<=Money::cents($rows[0]['TOTAL']));
             $resolved[]=array_replace($m,['UUID_FACTURA'=>$f,'ID_FACTURA_LINIA'=>$line]);
         }
         $plan=self::exactAllocationPlan($payment,$resolved,$alloc);
         self::need($plan['append']!==[]);
+        foreach($plan['append'] as $a)if(isset($closed[$a['uuid_factura']]))
+            ManualHistoricalRectifiedContext::assertOriginalAllocation($db,$a['uuid_factura'],$selected,$a['amount_cents'],true,'COMPENSATION');
         foreach($plan['append'] as $a)$alloc[]=['UUID_PAYMENT'=>$selected,'UUID_FACTURA'=>$a['uuid_factura'],
             'IMPORT_ASSIGNAT'=>Money::money($a['amount_cents']),'TIPUS_ASSIGNACIO'=>'CREDIT_COMPENSATION'];
         usort($alloc,static fn($a,$b)=>strcmp($a['UUID_FACTURA'],$b['UUID_FACTURA'])?:((int)($a['ID']??PHP_INT_MAX)<=>(int)($b['ID']??PHP_INT_MAX)));

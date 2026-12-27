@@ -26,6 +26,7 @@ $db->exec('CREATE TABLE payment_transaction (ID INTEGER PRIMARY KEY,UUID_PAYMENT
  METODE TEXT,IMPORT TEXT,PROVIDER_REF TEXT,IDEMPOTENCY_KEY TEXT,PAYLOAD_HASH TEXT,IDPAG INTEGER)');
 $db->exec('CREATE TABLE payment_allocation (ID INTEGER PRIMARY KEY,UUID_PAYMENT TEXT,UUID_FACTURA TEXT,IMPORT_ASSIGNAT TEXT,TIPUS_ASSIGNACIO TEXT)');
 $db->exec('CREATE TABLE factura (UUID_FACTURA TEXT,NUM_VISIBLE TEXT,TOTAL TEXT,ESTAT_FACTURA TEXT,DATA_EMISSIO TEXT,TIPUS_FACTURA TEXT)');
+$db->exec('CREATE TABLE factura_rectificacio (UUID_FACTURA_RECTIFICADA TEXT,UUID_FACTURA_RECTIFICATIVA TEXT)');
 $db->exec('CREATE TABLE factura_linia (ID INTEGER PRIMARY KEY,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT)');
 $db->exec('CREATE TABLE credit_balance (UUID_CREDIT TEXT,UUID_FACTURA_ORIGEN TEXT,UUID_FACTURA_RECTIFICATIVA TEXT,
  HOLDER_TYPE TEXT,HOLDER_ID TEXT,IMPORT_ORIGINAL TEXT,IMPORT_DISPONIBLE TEXT,ESTAT TEXT)');
@@ -294,7 +295,6 @@ echo "Durable historical compensation: exact original receipt, immutable raw led
 // Missing fiscal allocation, but the immutable native application already
 // pins the original F1/line. Only an explicit selected historical observer
 // may propose the gap, and the original credit graph must still close.
-$db->exec('CREATE TABLE factura_rectificacio (UUID_FACTURA_RECTIFICADA TEXT,UUID_FACTURA_RECTIFICATIVA TEXT)');
 $db->prepare('UPDATE enrollment_fund_movement SET UUID_FACTURA=?,ID_FACTURA_LINIA=202 WHERE ID=3')->execute([uuid(22)]);
 $db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='10.00' WHERE ID=2");
 $project=static fn()=>\Prisma\Sif\Service\ManualHistoricalConsumptionGraph::observe($db,
@@ -342,3 +342,91 @@ assertSameValue(Comp::committed($db,uuid(108),$both),true);
 $db->rollBack();
 assertSameValue(Comp::committed($db,uuid(108),$both),false);
 echo "Missing compensation pointer AND allocation: exact consumer determines both; ambiguity and rollback verified: OK\n";
+
+// A rectified F1 is never new capacity. A pre-existing compensation
+// application with its original physical pointer and both frozen ALTA
+// records can restore only the original missing allocation.
+$f22='00000022-1111-4222-8333-000000000022';
+$f28='00000028-1111-4222-8333-000000000028';
+foreach(['factura'=>['UUID_FACTURA'],'factura_linia'=>['UUID_FACTURA'],'factura_registres'=>['UUID_FACTURA'],
+    'fact_rels'=>['UUID_FACTURA'],'enrollment_fund_movement'=>['UUID_FACTURA','SOURCE_UUID_FACTURA','DESTINATION_UUID_FACTURA']] as $table=>$columns)
+    foreach($columns as $column)$db->prepare("UPDATE $table SET $column=? WHERE $column=?")->execute([$f22,uuid(22)]);
+foreach(['TIPUS_SERIE TEXT','ANY_FACT INTEGER','ESTAT_COBRAMENT TEXT','ESTAT_AEAT TEXT'] as $column)
+    $db->exec('ALTER TABLE factura ADD '.$column);
+foreach(['ID INTEGER','FISCAL_ORDER INTEGER','HASH_FACT TEXT','HASH_FACT_ANT TEXT','PAYLOAD_JSON TEXT','DATE_CREATED TEXT'] as $column)
+    $db->exec('ALTER TABLE factura_registres ADD '.$column);
+foreach(['ID INTEGER','MOTIU TEXT','MODE_RECTIFICACIO TEXT'] as $column)
+    $db->exec('ALTER TABLE factura_rectificacio ADD '.$column);
+$db->exec('ALTER TABLE enrollment_fund_movement ADD CREATED_AT TEXT');
+$db->exec('CREATE TABLE operation_line_invoice_link (FACTURA_LINE_ID INTEGER, LINKED_AMOUNT TEXT)');
+$db->exec("UPDATE factura SET TIPUS_SERIE='A',ANY_FACT=2026,ESTAT_COBRAMENT='PARTIAL',ESTAT_AEAT='PENDING'");
+$db->exec("UPDATE enrollment_fund_movement SET CREATED_AT='2026-01-02 12:00:00'");
+$db->prepare("UPDATE enrollment_fund_movement SET UUID_FACTURA=?,ID_FACTURA_LINIA=202 WHERE ID=3")->execute([$f22]);
+$db->prepare("UPDATE factura SET ESTAT_FACTURA='RECTIFIED' WHERE UUID_FACTURA=?")->execute([$f22]);
+$put('factura',['UUID_FACTURA'=>$f28,'NUM_VISIBLE'=>'R28','TOTAL'=>'-10.00','ESTAT_FACTURA'=>'ISSUED',
+    'DATA_EMISSIO'=>'2026-01-03','TIPUS_FACTURA'=>'R1','TIPUS_SERIE'=>'R','ANY_FACT'=>2026,'ESTAT_COBRAMENT'=>'PENDING','ESTAT_AEAT'=>'PENDING']);
+$put('factura_rectificacio',['ID'=>1,'UUID_FACTURA_RECTIFICADA'=>$f22,'UUID_FACTURA_RECTIFICATIVA'=>$f28,
+    'MODE_RECTIFICACIO'=>'DIFERENCIES','MOTIU'=>'CORRECCIO']);
+$record=static function(string $uuid,string $number,string $type,int $order,string $time,string $total,?array $rect=null)use($db,$put):array{
+    $invoice=['number'=>$number,'type'=>$type,'billing'=>['nif'=>'TEST'],
+        'totals'=>['total'=>$total],'lines'=>[['source_type'=>'INSCRIPCIO','source_id'=>'102','total'=>$total]]];
+    if($rect!==null)$invoice['rectification']=$rect;
+    $body=['uuid_factura'=>$uuid,'num_visible'=>$number,'fiscal_snapshot'=>['invoice'=>$invoice]]+$invoice;
+    $hash=(new \Prisma\Sif\Domain\HashCalculator())->calculate($body,null);
+    $db->prepare('DELETE FROM factura_registres WHERE UUID_FACTURA=?')->execute([$uuid]);
+    $put('factura_registres',['ID'=>$order,'UUID_FACTURA'=>$uuid,'TIPUS_REGISTRE'=>'ALTA','FISCAL_ORDER'=>$order,
+        'HASH_FACT'=>$hash,'HASH_FACT_ANT'=>null,'PAYLOAD_JSON'=>json_encode($body,JSON_THROW_ON_ERROR),'DATE_CREATED'=>$time]);
+    return $body;
+};
+$record($f22,'22','F1',22,'2026-01-01 10:00:00','50.00');
+$record($f28,'R28','R1',28,'2026-01-03 10:00:00','-10.00',[
+    'mode'=>'DIFERENCIES','reason'=>'CORRECCIO','original_invoice_uuid'=>$f22,
+    'original_invoice_number'=>'22','invoices'=>[['number'=>'22','issue_date'=>'2026-01-01']]]);
+$plan=Comp::recoveryForPayment($db,uuid(12));
+assertSameValue($plan['append'],[['uuid_factura'=>$f22,'amount_cents'=>1500,'allocation_type'=>'CREDIT_COMPENSATION']]);
+$history=$project();
+assertSameValue(\Prisma\Sif\Service\ManualHistoricalConsumptionGraph::originalPaid($history['graph'],[102=>'5.00']),[102=>'15.00']);
+$put('payment_allocation',['ID'=>2,'UUID_PAYMENT'=>uuid(12),'UUID_FACTURA'=>$f22,'IMPORT_ASSIGNAT'=>'10.00','TIPUS_ASSIGNACIO'=>'CREDIT_COMPENSATION']);
+assertSameValue(Comp::recoveryForPayment($db,uuid(12))['append'][0]['amount_cents'],500);
+$db->exec("UPDATE enrollment_fund_movement SET CREATED_AT='2026-01-03 10:00:00' WHERE ID=3");
+rejects(fn()=>Comp::recoveryForPayment($db,uuid(12)));
+$db->exec("UPDATE enrollment_fund_movement SET CREATED_AT='2026-01-02 12:00:00' WHERE ID=3");
+$db->exec('UPDATE enrollment_fund_movement SET UUID_FACTURA=NULL,ID_FACTURA_LINIA=NULL WHERE ID=3');
+// Native scoped consumer predated the correction; the raw row is never modified.
+assertSameValue(Comp::recoveryForPayment($db,uuid(12))['append'][0]['amount_cents'],500);
+$project();
+assertSameValue($db->query('SELECT UUID_FACTURA FROM enrollment_fund_movement WHERE ID=3')->fetchColumn(),null);
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='15.00' WHERE ID=2");
+$read(); // No missing allocation; still requires a pre-correction consumer.
+$db->exec("UPDATE enrollment_fund_movement SET CREATED_AT='2026-01-03 10:00:00' WHERE ID=4");
+rejects($read);
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='10.00' WHERE ID=2");
+rejects(fn()=>Comp::recoveryForPayment($db,uuid(12)));
+$db->exec("UPDATE enrollment_fund_movement SET CREATED_AT='2026-01-02 12:00:00' WHERE ID=4");
+$db->prepare('UPDATE enrollment_fund_movement SET UUID_FACTURA=?,ID_FACTURA_LINIA=202 WHERE ID=3')->execute([$f22]);
+$db->prepare("UPDATE factura_registres SET HASH_FACT=? WHERE UUID_FACTURA=?")->execute([str_repeat('a',64),$f28]);
+rejects(fn()=>Comp::recoveryForPayment($db,uuid(12)));
+assertSameValue($db->query('SELECT IMPORT_ASSIGNAT FROM payment_allocation WHERE ID=2')->fetchColumn(),'10.00');
+echo "Rectified F1: original compensation predated frozen correction; only original gap; pre-correction consumer proves absent pointer; rejects late and tampered ALTA: OK\n";
+
+// One historical compensation receipt can span original member invoices.
+// Recover exact gaps per frozen member, never assign all to the first F1.
+$record($f28,'R28','R1',28,'2026-01-03 10:00:00','-10.00',[
+    'mode'=>'DIFERENCIES','reason'=>'CORRECCIO','original_invoice_uuid'=>$f22,
+    'original_invoice_number'=>'22','invoices'=>[['number'=>'22','issue_date'=>'2026-01-01']]]);
+$db->exec("UPDATE enrollment_fund_movement SET IMPORT='10.00' WHERE ID=3");
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='7.50' WHERE ID=2");
+$db->prepare("UPDATE factura_linia SET SOURCE_TYPE='ENROLLMENT' WHERE UUID_FACTURA=?")->execute([uuid(23)]);
+$put('fact_rels',['UUID_FACTURA'=>uuid(23),'SOURCE_TYPE'=>'ENROLLMENT','SOURCE_ID'=>'103','RELATION_TYPE'=>'ORIGIN']);
+$put('factura_registres',['UUID_FACTURA'=>uuid(23),'TIPUS_REGISTRE'=>'ALTA']);
+$second=array_replace($app,['ID'=>100,'UUID_MOVEMENT'=>uuid(190),'UUID_FACTURA'=>uuid(23),'ID_FACTURA_LINIA'=>203,
+    'ID_INSC_DESTI'=>103,'IMPORT'=>'5.00','CREATED_AT'=>'2026-01-02 12:00:00']);
+$put('enrollment_fund_movement',$second);
+$multi=Comp::recoveryForPayment($db,uuid(12));
+assertSameValue($multi['append'],[
+    ['uuid_factura'=>$f22,'amount_cents'=>250,'allocation_type'=>'CREDIT_COMPENSATION'],
+    ['uuid_factura'=>uuid(23),'amount_cents'=>500,'allocation_type'=>'CREDIT_COMPENSATION']]);
+$db->exec('UPDATE enrollment_fund_movement SET ID_INSC_DESTI=102 WHERE ID=100');
+rejects(fn()=>Comp::recoveryForPayment($db,uuid(12)));
+assertSameValue($db->query("SELECT SUM(IMPORT_ASSIGNAT) FROM payment_allocation WHERE UUID_PAYMENT='".uuid(12)."'")->fetchColumn(),7.5);
+echo "Mixed-member compensation: exact original rectified F1 and separate ENROLLMENT invoice; rejects switched member: OK\n";
