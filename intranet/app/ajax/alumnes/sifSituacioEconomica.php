@@ -19,7 +19,7 @@ try {
     }
     require_once $root . '/app/SifInternalApiClient.php';
     DevStudentAjaxReadContext::upstream(
-        (new SifInternalApiClient())->viewStudentEconomics($actor, $roles, $id, $correlation)
+        SifInternalApiClient::forStudentConsultation()->viewStudentEconomics($actor, $roles, $id, $correlation)
     );
 } catch (Throwable $error) {
     DevStudentAjaxReadContext::error($error);
