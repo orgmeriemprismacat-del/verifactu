@@ -215,6 +215,30 @@ function endCaseRequest(request,retry) {
     }
 }
 const canLink=c=>editable && !staleCases.has(c.case_id) && $('inbox').dataset.reconcile==='1' && c.manage===true && canSettle(c) && c.charges.length>0;
+// SIF stores REDSYS, while some older display snapshots used Redsys.
+const isRedsysCharge = p => typeof p.method==='string' && p.method.trim().toUpperCase()==='REDSYS';
+function receiptBlockReason(c) {
+    if(!editable) return 'La sessió només té accés de consulta a Gestió de devolucions.';
+    if(c.manage!==true) return 'Aquest expedient és només de consulta: no té permís de gestió del retorn.';
+    if($('inbox').dataset.reconcile!=='1') return 'La verificació privada de justificants no està habilitada per a aquesta sessió de DEV.';
+    if(staleCases.has(c.case_id)) return 'Actualitza l’expedient abans de tornar a tramitar el retorn.';
+    return 'Cal un cobrament original i un retorn pendent acreditables.';
+}
+function workflowAccessNotice(c) {
+    if(c.unallocated_receipt===true || c.usoc_entity_account===true) return '';
+    if(c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING' && (!editable || c.decide!==true)){
+        const options=(['Baixa','Anul·lació de curs'].includes(c.origin)?'Conservar els diners · ':'')+'Autoritzar el retorn pendent'+(c.origin==='Anul·lació de curs'?' · Marcar canvi de curs pendent':'');
+        return '<div class="hint" role="status">Decisions no disponibles: '+(!editable?'la sessió només té accés de consulta.':'l’expedient no té permís de decisió.')+
+            '<small>'+options+'</small></div>';
+    }
+    if(canSettle(c) && (!editable || c.manage!==true || c.decide!==true)){
+        const blocked=[];
+        if(!editable || c.manage!==true) blocked.push('Indicar un problema');
+        if(!editable || c.manage!==true || c.decide!==true) blocked.push('Cancelar retorn');
+        return '<div class="hint" role="status">Opcions no disponibles per manca d’autorització: '+blocked.join(' · ')+'.</div>';
+    }
+    return '';
+}
 function payment(c) {
     const charges=c.charges.map(p=>'<div class="line">'+esc(p.method)+' · '+esc(p.reference)+(p.date?' · '+esc(p.date):'')+' · '+esc(p.owner)+' · '+eur(p.cents)+'</div>').join('');
     const context='<h3>Cobrament original</h3>'+(charges||'Atribució pendent de revisió')+
@@ -225,12 +249,13 @@ function payment(c) {
     if (!canSettle(c) || !charges) return context+
         (c.state==='PARTIAL' && c.projection_status!=='ACKNOWLEDGED'
             ?'<p class="hint">Cal confirmar la projecció WEB del retorn anterior des de l’historial abans de vincular o registrar el següent.</p>':'');
+    const receiptEnabled=canLink(c);
     return `<div class="cols"><div><div class="panel"><h3>${glyph.Wallet}Import retornat</h3>
-        <div class="choose"><button id="total">Total pendent</button><button id="partial">Parcial</button></div>
-        <div class="pair"><label>Import (€)<input id="value" inputmode="decimal"></label>
-        <label>Data del retorn<input id="returnDay" type="date" max="${madridDay()}"></label></div><p id="balance" class="hint" role="status"></p></div>
+        <div class="choose"><button id="total" ${receiptEnabled?'':'disabled'}>Total pendent</button><button id="partial" ${receiptEnabled?'':'disabled'}>Parcial</button></div>
+        <div class="pair"><label>Import (€)<input id="value" inputmode="decimal" ${receiptEnabled?'':'disabled'}></label>
+        <label>Data del retorn<input id="returnDay" type="date" max="${madridDay()}" ${receiptEnabled?'':'disabled'}></label></div><p id="balance" class="hint" role="status"></p></div>
         <div class="panel"><h3>${glyph.CreditCard}Com s’ha fet el retorn?</h3>
-        <div class="choose"><button id="redsys">Redsys</button><button id="bank">Transferència</button></div>
+        <div class="choose"><button id="redsys">TPV (Redsys)</button><button id="bank">Transferència</button></div>
         <div id="method"></div></div></div><div><div class="panel"><h3>${glyph.FileText}Justificant del retorn</h3>
         ${canLink(c)&&$('inbox').dataset.register==='1'?`<label>Operació<select id="receiptMode">
             <option value="link">Vincular un retorn ja registrat al SIF</option>
@@ -238,7 +263,7 @@ function payment(c) {
             <p id="registrationFields" class="hint" hidden>El SIF buscarà la prova signada a partir del justificant. Només es registrarà un retorn ja efectuat.</p>`:''}
         <div class="drop" id="drop">${canLink(c)?`Selecciona el justificant original del retorn. PDF, JPG o PNG · 4 MiB.
         <input id="proof" type="file" accept="image/png,image/jpeg,application/pdf" aria-label="Justificant">
-        <b id="attached"></b><button id="removeProof" hidden>Treure</button>`:'La verificació privada del justificant encara no està habilitada.'}</div>
+        <b id="attached"></b><button id="removeProof" hidden>Treure</button>`:esc(receiptBlockReason(c))}</div>
         <p id="proofStatus" class="hint" role="status"></p></div>
         <div class="panel">${context}</div></div></div>`;
 }
@@ -362,7 +387,7 @@ function bindPayment(c) {
     function method(i) {
         select(['redsys','bank'],i);
         $('method').innerHTML=(i?'<small>Beneficiari verificat amb el justificant · No introdueixis l’IBAN complet</small>':
-            '<small>Comanda original de Redsys</small>'+c.charges.filter(p=>p.method==='Redsys').map(p=>esc(p.reference)).join(', '))+
+            '<small>Comanda original de Redsys</small>'+c.charges.filter(isRedsysCharge).map(p=>esc(p.reference)).join(', '))+
             '<label>'+(i?'Referència de la transferència':'Referència del retorn de Redsys')+
             '<input maxlength="120" id="returnRef" '+(canLink(c)?'':'disabled')+'></label>';
     }
@@ -371,7 +396,7 @@ function bindPayment(c) {
     $('bank').onclick=()=>method(1);
     $('redsys').onclick=()=>method(0);
     value.oninput=balance;
-    $('redsys').disabled=!c.charges.some(p=>p.method==='Redsys');
+    $('redsys').disabled=!c.charges.some(isRedsysCharge);
     amount(0);
     method($('redsys').disabled?1:0);
 }
@@ -685,6 +710,91 @@ function bindWorkflow(c) {
         };
     }
 }
+function invoiceScope(c) {
+    const ids=c.enrollment_ids;
+    if(!Array.isArray(ids)||ids.length===0||ids.some(id=>!Number.isSafeInteger(id)||id<1||id>2147483647)) return [];
+    const unique=[...new Set(ids)];
+    return unique.length<=200?unique:[];
+}
+const invoiceUuid = v => typeof v==='string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
+function invoiceCanQuery(c) {
+    return $('inbox').dataset.invoiceQuery==='1' && invoiceScope(c).length>0;
+}
+async function invoiceQuery(payload) {
+    const response=await fetch('/ajax/alumnes/sifFactures.php',{method:'POST',credentials:'same-origin',redirect:'error',
+        headers:{'Content-Type':'application/json; charset=utf-8','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(payload)});
+    if(!response.ok) throw Error();
+    const result=await response.json();
+    if(result?.ok!==true) throw Error();
+    return result;
+}
+async function findCaseInvoice(c, f) {
+    const ids=invoiceScope(c);
+    if(!invoiceCanQuery(c)||!ids.length||typeof f.number!=='string'||!f.number.trim()||f.number.length>40) throw Error();
+    // Require one exact visible number in the native invoice family of the
+    // case's enrollments. Do not select by invoice number alone or trust the
+    // historical display_json as a document/UUID authorization.
+    const expected=f.number.trim().toUpperCase();
+    const result=await invoiceQuery({action:'search',criteria:{num_visible:expected,source_type:'INSCRIPCIO',source_ids:ids},limit:2});
+    if(result.has_more!==false||result.count!==1||!Array.isArray(result.results)||result.results.length!==1) throw Error();
+    const match=result.results[0];
+    if(!invoiceUuid(match?.uuid_factura)||typeof match.num_visible!=='string'||match.num_visible.toUpperCase()!==expected) throw Error();
+    const view=await invoiceQuery({action:'view',uuid_factura:match.uuid_factura});
+    const inv=view.invoice;
+    if(inv?.uuid_factura!==match.uuid_factura||typeof inv.num_visible!=='string'||inv.num_visible.toUpperCase()!==expected
+        ||typeof inv.tipus_factura!=='string'||inv.tipus_factura!==match.tipus_factura||!Array.isArray(view.lines)||!Array.isArray(view.documents)) throw Error();
+    return view;
+}
+function bindInvoiceDocuments(c) {
+    const target=$('invoiceResult');
+    if(!target) return;
+    let generation=0;
+    const current=n=>$('invoiceResult')===target&&generation===n;
+    $('inside').querySelectorAll('[data-invoice-row]').forEach(button=>button.onclick=async()=>{
+        if(activeRequest!==null||button.disabled) return;
+        const index=Number(button.dataset.invoiceRow), f=c.invoices[index];
+        if(!Number.isSafeInteger(index)||!f) return;
+        const n=++generation;
+        button.disabled=true;
+        target.hidden=false;
+        target.textContent='Consultant la factura al SIF…';
+        try {
+            const view=await findCaseInvoice(c,f);
+            if(!current(n)) return;
+            const inv=view.invoice;
+            const docs=view.documents.filter(d=>d?.UUID_FACTURA===inv.uuid_factura && d.TIPUS==='PDF' && d.ESTAT==='READY'
+                && /^[1-9][0-9]{0,9}$/.test(String(d.ID)) && Number(d.ID)<=2147483647);
+            const pdfs=[...new Set(docs.map(d=>Number(d.ID)))];
+            const rows=view.lines.map(line=>'<tr><td>'+esc(line?.CONCEPTE??'')+'</td><td>'+esc(line?.DETALL??'')+'</td><td>'+esc(line?.TOTAL??'')+'</td></tr>').join('');
+            target.innerHTML='<h3>Factura '+esc(inv.num_visible)+'</h3><div class="line">'+esc(inv.tipus_factura)+' · '+esc(inv.data_emissio??'')+
+                ' · Total: '+esc(inv.totals?.total??'No disponible')+' €</div>'+
+                (rows?'<table><thead><tr><th>Concepte</th><th>Detall</th><th>Total</th></tr></thead><tbody>'+rows+'</tbody></table>':'')+
+                ($('inbox').dataset.invoices==='1'?'<a target="_blank" rel="noopener noreferrer" href="/alumnes/factura/#/uuid/'+inv.uuid_factura+'">Obrir el visor complet</a>':'')+
+                ($('inbox').dataset.invoiceDocument==='1'&&pdfs.length===1?'<button type="button" id="caseInvoicePdf">Descarregar PDF</button>':
+                    '<p class="hint">PDF autoritzat no disponible o pendent de verificar.</p>')+
+                '<p id="caseInvoiceStatus" role="status"></p>';
+            if($('caseInvoicePdf')) $('caseInvoicePdf').onclick=async()=>{
+                if(!current(n)||activeRequest!==null) return;
+                const pdfButton=$('caseInvoicePdf'), status=$('caseInvoiceStatus');
+                pdfButton.disabled=true;
+                try {
+                    const response=await fetch('/ajax/alumnes/sifDocument.php',{method:'POST',credentials:'same-origin',redirect:'error',
+                        headers:{'Content-Type':'application/json; charset=utf-8','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({document_id:pdfs[0]})});
+                    if(!response.ok||!/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type')||'')) throw Error();
+                    const blob=await response.blob();
+                    if(!current(n)||!blob.size||blob.size>20971520) throw Error();
+                    const url=URL.createObjectURL(blob);
+                    const link=document.createElement('a');
+                    link.href=url;link.download='factura-'+pdfs[0]+'.pdf';link.click();
+                    setTimeout(()=>URL.revokeObjectURL(url),30000);
+                    status.textContent='PDF autoritzat descarregat.';
+                } catch { if(current(n)) status.textContent='No s’ha pogut obrir el PDF autoritzat.'; }
+                finally { if(current(n)&&activeRequest===null) pdfButton.disabled=false; }
+            };
+        } catch { if(current(n)) target.textContent='No s’ha pogut identificar una factura SIF única i autoritzada vinculada a aquest expedient. Revisa la relació o l’accés al canal documental.'; }
+        finally { if(button.isConnected&&activeRequest===null) button.disabled=false; }
+    });
+}
 function openCase(c) {
     if(activeRequest!==null) return;
     $('title').textContent=c.reference+' · '+c.student;
@@ -692,7 +802,9 @@ function openCase(c) {
         ? c.enrollment_ids.filter(id=>Number.isSafeInteger(id)&&id>0&&id<=2147483647)
             .map(id=>'<a target="_blank" rel="noopener noreferrer" href="/alumnes/factura/#/enrollment/'+id+'">Obrir el visor de factures · Matrícula '+id+'</a>').join('<br>')
         : '';
-    const invoices=c.invoices.map(f=>'<tr><td>'+esc(f.number)+'</td><td>'+esc(f.type)+'</td><td>'+esc(f.related||'—')+'</td><td>'+eur(f.cents)+'</td></tr>').join('');
+    const invoices=c.invoices.map((f,i)=>'<tr><td>'+esc(f.number)+'</td><td>'+esc(f.type)+'</td><td>'+esc(f.related||'—')+'</td><td>'+eur(f.cents)+'</td><td class="invoice-actions">'+
+        (invoiceCanQuery(c)?'<button type="button" data-invoice-row="'+i+'">Veure factura</button>':
+        '<button type="button" disabled title="Canal de consulta SIF o àmbit documental no disponible">Veure factura</button>')+'</td></tr>').join('');
     const proof=h=>editable && $('inbox').dataset.reconcile==='1' && c.manage===true &&
         ['PARTIAL','COMPLETED'].includes(h.action) && Number.isSafeInteger(h.version)
         ? '<button data-proof="'+h.version+'">Descarregar justificant</button>':'';
@@ -722,10 +834,10 @@ function openCase(c) {
         <div><small>Retornat</small><b>${eur(c.confirmed_cents)}</b></div>
         <div><small>${c.resolution==='CHANGE_PENDING'?'Reservat per al canvi':['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution)?'Traspassat':c.g===2?'Per decidir':c.g===5?'Import resolt':'Per retornar'}</small><b>${['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution)?(c.transferAmountValid?eur(c.transferred_cents):'Revisió'):eur(c.g===2||c.g===5?c.value:c.due)}</b></div></div>
         ${c.g<4&&c.g!==2&&c.undecided>0?'<p class="hint">'+eur(c.undecided)+' addicionals reservats per decidir. No són un retorn autoritzat.</p>':''}
-        <div data-panel><div id="workflow"></div>${c.state==='COMPLETED'&&c.g!==4?'<p class="hint">'+(c.usoc_entity_account===true?'Cal verificar la conciliació del compte de l’entitat al SIF. No registris un altre retorn.':'No hi ha cap import pendent de retornar. L’expedient es tancarà quan totes les projeccions WEB estiguin confirmades. No registris un altre retorn.')+'</p>':''}${c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'?'<p class="hint">El tram autoritzat ja està acreditat. Cal confirmar la projecció WEB abans de decidir sobre la resta reservada.</p>':''}${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel nou circuit de canvi de curs de Consulta alumne; no es pot tancar des d’aquesta pantalla.</p>':''}${c.resolution==='TRANSFER_PROJECTION_PENDING'?'<p class="hint">Traspàs registrat sense nou retorn. '+(c.transfer_projection_status==='ACKNOWLEDGED'?(c.reserved_cents>0?'La projecció WEB està confirmada; confirma el moviment i mantén el romanent reservat.':'La projecció WEB està confirmada; es pot tancar l’expedient.'):(c.transfer_projection_status==='PENDING'&&editable&&$('inbox').dataset.transferRecovery==='1'&&c.manage?'Pots recuperar la projecció del traspàs des de l’historial, sense repetir el moviment.':'Cal verificar la projecció WEB abans de tancar l’expedient.'))+'</p>':''}${c.transferAmountValid&&c.reserved_cents>0?'<p class="hint">Traspassat: '+eur(c.transferred_cents)+' · Romanent reservat: '+eur(c.reserved_cents)+'</p>':''}${facts(c)}${payment(c)}</div>
-        <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div>${c.fiscal_status==='PENDING_REVIEW'?'<p class="hint">'+(c.usoc_entity_account===true?'Cal resoldre el circuit fiscal de l’entitat a Dades de l’expedient.':'Cal revisar els documents al circuit fiscal autoritzat. Aquesta pantalla no emet rectificatives.')+'</p>':''}<table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
+        <div data-panel><div id="workflow"></div>${workflowAccessNotice(c)}${c.state==='COMPLETED'&&c.g!==4?'<p class="hint">'+(c.usoc_entity_account===true?'Cal verificar la conciliació del compte de l’entitat al SIF. No registris un altre retorn.':'No hi ha cap import pendent de retornar. L’expedient es tancarà quan totes les projeccions WEB estiguin confirmades. No registris un altre retorn.')+'</p>':''}${c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'?'<p class="hint">El tram autoritzat ja està acreditat. Cal confirmar la projecció WEB abans de decidir sobre la resta reservada.</p>':''}${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel nou circuit de canvi de curs de Consulta alumne; no es pot tancar des d’aquesta pantalla.</p>':''}${c.resolution==='TRANSFER_PROJECTION_PENDING'?'<p class="hint">Traspàs registrat sense nou retorn. '+(c.transfer_projection_status==='ACKNOWLEDGED'?(c.reserved_cents>0?'La projecció WEB està confirmada; confirma el moviment i mantén el romanent reservat.':'La projecció WEB està confirmada; es pot tancar l’expedient.'):(c.transfer_projection_status==='PENDING'&&editable&&$('inbox').dataset.transferRecovery==='1'&&c.manage?'Pots recuperar la projecció del traspàs des de l’historial, sense repetir el moviment.':'Cal verificar la projecció WEB abans de tancar l’expedient.'))+'</p>':''}${c.transferAmountValid&&c.reserved_cents>0?'<p class="hint">Traspassat: '+eur(c.transferred_cents)+' · Romanent reservat: '+eur(c.reserved_cents)+'</p>':''}${facts(c)}${payment(c)}</div>
+        <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div>${c.fiscal_status==='PENDING_REVIEW'?'<p class="hint">'+(c.usoc_entity_account===true?'Cal resoldre el circuit fiscal de l’entitat a Dades de l’expedient.':'Cal revisar els documents al circuit fiscal autoritzat. Aquesta pantalla no emet rectificatives.')+'</p>':''}<table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th><th>Acció</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}${invoices&&!invoiceCanQuery(c)?'<p class="hint">El canal de consulta SIF o l’àmbit documental no està disponible. Els números de l’expedient no acrediten un PDF.</p>':''}<div id="invoiceResult" class="invoice-result" role="status" hidden></div></div>
         <div data-panel hidden>${recoverGap}${log||'Sense anotacions visibles'}</div></div>
-        <footer id="bar">No es poden registrar moviments bancaris des d’aquesta pantalla.${canSettle(c)?'<button id="reviewReturn" class="primary right" disabled>Comprovar el justificant</button>':''}</footer>`;
+        <footer id="bar">${canLink(c)?'Només vincula o registra retorns acreditats. Aquesta pantalla no ordena devolucions al banc.':'Consulta de l’expedient.'}${canLink(c)?'<button id="reviewReturn" class="primary right" disabled>Comprovar el justificant</button>':''}</footer>`;
     $('inside').querySelectorAll('[data-proof]').forEach(button=>button.onclick=async()=>{
         button.disabled=true;
         const version=Number(button.dataset.proof);
@@ -795,6 +907,7 @@ function openCase(c) {
     bindPayment(c);
     bindWorkflow(c);
     bindReceipt(c);
+    bindInvoiceDocuments(c);
     $('modal').showModal();
 }
 $('close').onclick=()=>{if(activeRequest===null)$('modal').close();};

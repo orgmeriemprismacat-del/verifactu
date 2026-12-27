@@ -3,6 +3,12 @@
 No és una migració ni una font de mostra. Complementa el lot visual de #2321, **no el reutilitza**.
 Els seus ID d'inscripció preassignats 2147006001–2147006011 són propers al límit INT: no inserir-los a WEB, no reassignar els seus CHARGE ni lots, no editar els seus journals. El lot operatiu crea IDs naturals i 8 IDPAG consecutius amb el comptador WEB real.
 
+## Casos DEV-QA-LINKED de les captures del 27/12
+
+Executar primer [14-sif-diagnosticar-qa-vinculats.sql](14-sif-diagnosticar-qa-vinculats.sql) a sif_dev, només lectura, amb el login exacte de la sessió. Contrasta permisos de cas, arrels, factures, metadades PDF i historial. L'origen «Prova DEV» i el motiu «només consulta» no acrediten una baixa, anul·lació o devolució. No fer UPDATE de permisos, estats, reserves o titularitat per fer-los operatius, encara que estiguin vinculats a una factura visible.
+
+Per comprovar TPV, referència i justificants amb el nou modal, usar matrícules noves del lot següent i els productors natius de DEV. Crear el cobrament amb TPV sandbox o canal DEV autoritzat; la referència correspon al retorn de prova efectivament acreditat, no a la comanda original. Per «Pendent de decidir», produir expedient natiu de baixa/anul·lació i verificar els permisos del propietari; només l'anul·lació d'edició ofereix canvi de curs. Per «Indicar un problema» i «Cancelar retorn», produir un cas autoritzat pendent de retorn; la cancel·lació del retorn torna a decisió sense eliminar rectificatives ja emeses. No activar flags; si estan OFF o falta font d'evidència, registrar el bloqueig i no continuar. La lectura de factures i descàrrega PDF es pot provar separadament si UC007/UC080 estan disponibles.
+
 ## Execució manual (connexions separades)
 
 1. WEB DEV: 10-web-preflight-operatiu.sql. Comprovar nom web_dev, esquema, triggers, AUTO_INCREMENT i seqüència. Si manca idpag_sequence o els motors són diferents, aturar-se. No aplicar migracions ni arreglar maxims automàticament. Coordinar pausa dels escriptors WEB/INTRA d'IDPAG, perquè els legats poden usar MAX+1; revisar que les sortides de correu/PAY/AEAT són exclusivament DEV de prova i que no hi ha transport bancari real. No canviar flags.

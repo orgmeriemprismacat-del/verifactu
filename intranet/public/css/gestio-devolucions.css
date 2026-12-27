@@ -158,7 +158,14 @@
 #refund-workspace button,#refund-workspace .link,#refund-workspace #modal .drop button{color:var(--blauPrisma,#496baa)}
 #refund-workspace button:hover{background:#eff7ff}
 #refund-workspace #modal header{background:var(--blauPrisma,#496baa);padding:14px 25px}
-#refund-workspace #modal header button{background:white;color:#185684}
+#refund-workspace #modal header button{background:white;color:#185684;flex:none}
+#refund-workspace #modal header > div{min-width:0;flex:1}
+#refund-workspace #modal header #title{color:#fff;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+#refund-workspace #modal .invoice-actions{white-space:nowrap;text-align:right}
+#refund-workspace #modal .invoice-result{margin-top:12px}
+#refund-workspace #modal .invoice-result h3{margin-bottom:8px}
+#refund-workspace #modal .invoice-result a{display:inline-block;margin:8px 8px 0 0}
+#refund-workspace #modal .invoice-result .hint{margin-top:8px}
 #refund-workspace #modal h2,#refund-workspace #modal h3,#refund-workspace h2{color:#314761}
 #refund-workspace h2{font-size:18px}
 #refund-workspace #modal .primary{background:#186293;color:white}
