@@ -223,7 +223,7 @@ final class OrdinaryEnrollmentPaymentProjection
         }
         if ($total !== self::cents($fiscal['TOTAL'] ?? null)) throw SifException::conflict('Fiscal total and enrollment capacities disagree');
 
-        $stmt = $db->prepare("SELECT pa.UUID_PAYMENT, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO,
+        $stmt = $db->prepare("SELECT pa.ID AS ALLOCATION_ID, pa.UUID_PAYMENT, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO,
             pt.IMPORT AS PAYMENT_TOTAL, pt.ESTAT, pt.TIPUS_MOVIMENT, pt.DATA_MOVIMENT,
             (SELECT COUNT(*) FROM payment_allocation charge_scope
              WHERE charge_scope.UUID_PAYMENT = pt.UUID_PAYMENT) AS PAYMENT_ALLOCATION_COUNT
@@ -232,7 +232,7 @@ final class OrdinaryEnrollmentPaymentProjection
         $stmt->execute([$invoice]);
         $source=InvoicePaymentLinkScope::projectionFundSource($db,$invoice);
         $payments = [];
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $payment) {
+        foreach (RedsysOrdinaryInvoiceReceiptAssignment::canonicalAllocations($db,$invoice,$stmt->fetchAll(PDO::FETCH_ASSOC),false) as $payment) {
             $uuid = self::uuid($payment['UUID_PAYMENT'] ?? null);
             if (isset($payments[$uuid]) || !in_array($payment['TIPUS_MOVIMENT'] ?? null, ['CHARGE', 'COMPENSATION', 'REFUND'], true)
                 || self::cents($payment['IMPORT_ASSIGNAT'] ?? null) <= 0

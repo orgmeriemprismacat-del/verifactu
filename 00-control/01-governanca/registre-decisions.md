@@ -5377,3 +5377,8 @@ Meriem autoritza explícitament la fusió #2249 i demana acabar de revisar l'acc
 ## 2026-12-27 · DEC-FAC044-CONCILIACIO-REBUT-MIXT-TPV-2026-12-27-01
 
 **ACORDADA per Meriem:** completar els rebuts mixtos encara no conciliats i els que requereixen una nova assignació TPV, integrar main en mode transitori i sense activar flags. Conciliació completa del CHARGE bancari ordinari acreditat amb assignació fiscal append-only; recuperació nativa del CHARGE ordinari INVOICE_COLLECTION multi-IDPAG sota ordre signada, amb el mateix cobrament i només lots absents. [Contracte, límits i evidència](./DEC-FAC044-CONCILIACIO-REBUT-MIXT-TPV-2026-12-27-01.md). Proves focals SIF (7) / INTRA (5) i regressions locals PASS; QA MySQL8/HTTP/hosting NV, NO GO operatiu.
+
+
+## 2026-12-27 · DEC-FAC044-TPV-ASSIGNACIONS-LOTS-PARCIALS-2026-12-27-01
+
+**ACORDADA per Meriem:** completar els casos TPV amb assignacions fiscals preexistents parcials i lots monetaris parcials, integrar main en mode transitori i sense activar flags. Terminal INVOICE_COLLECTION ordinari multi-IDPAG: deltes fiscals i monetaris exactes append-only, journal V2 amb identitats originals i finals, relectura estricta de les files, reserves i saldo WEB; V1 preservat. [Contracte, límits i evidència](./DEC-FAC044-TPV-ASSIGNACIONS-LOTS-PARCIALS-2026-12-27-01.md). 14 proves focals i 16 regressions sense BD PASS; MySQL8/HTTP/hosting NV, NO GO operatiu.

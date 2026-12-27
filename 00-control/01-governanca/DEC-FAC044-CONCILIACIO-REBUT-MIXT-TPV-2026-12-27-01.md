@@ -17,3 +17,6 @@ Base contrastada amb main ae2cddd13521b8a2ad03dbc191b2622b320088a7. PHP WASM CLI
 ## Límits i següent pas
 
 Els rebuts sense arrels/propietari acreditats, amb compres especialistes no atribuïdes, receptors fiscals diferents, consums o reserves incompatibles, correccions que requereixen nova emissió o scope de TPV no signat queden en REVIEW i amb el propietari original. El terminal TPV nou només recupera l'enllaç ordinari multi-IDPAG sense substitució fiscal, amb assignació fiscal absent o completa i lots de membre sencers; una assignació fiscal preexistent parcial sobre la mateixa F1 o un lot de membre parcial no es modifica ni s'agrupa per deducció. No es confon el nou propietari amb una decisió bancària de custòdia o devolució. QA física a DEV dels casos positius i negatius, concurrència, idempotència, assignacions i estats d'expedient: NV. No s'ha executat SQL sobre cap BD real, cap TPV, AEAT, devolució, correu, cron ni desplegament. **GO codi transitori a main; NO GO operatiu.**
+
+
+**SUPERADA PER [DEC-FAC044-TPV-ASSIGNACIONS-LOTS-PARCIALS-2026-12-27-01](./DEC-FAC044-TPV-ASSIGNACIONS-LOTS-PARCIALS-2026-12-27-01.md)** la limitació tècnica de files fiscals i lots parcials del terminal ordinari signat descrita a «Límits i següent pas». Es preserven la resta de restriccions, gates i QA física pendent.

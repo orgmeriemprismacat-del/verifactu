@@ -84,12 +84,12 @@ final class InvoicePaymentLinkScope
         $scope=self::summarize($invoice,$rows);
         if($document!==$invoice)$scope['fiscal_document']=$document;
         if($history!==[]){ksort($history,SORT_STRING);$scope['historical_lots']=$history;}
-        $prior=self::rows($sif,"SELECT a.UUID_PAYMENT,a.TIPUS_ASSIGNACIO,a.IMPORT_ASSIGNAT,p.IMPORT AS PAYMENT_TOTAL,p.ESTAT,p.TIPUS_MOVIMENT,
+        $prior=self::rows($sif,"SELECT a.ID AS ALLOCATION_ID,a.UUID_PAYMENT,a.TIPUS_ASSIGNACIO,a.IMPORT_ASSIGNAT,p.IMPORT AS PAYMENT_TOTAL,p.ESTAT,p.TIPUS_MOVIMENT,
             (SELECT COUNT(*) FROM payment_allocation b WHERE b.UUID_PAYMENT=p.UUID_PAYMENT) AS PAYMENT_ALLOCATION_COUNT
             FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
             WHERE a.UUID_FACTURA=? FOR UPDATE",[$invoice],10000);
-        foreach($prior as $receipt){
-            if($original!==null&&$receipt['UUID_PAYMENT']===$original->uuid($sif))continue;
+        if($original!==null)$prior=array_values(array_filter($prior,static fn($r)=>$r['UUID_PAYMENT']!==$original->uuid($sif)));
+        foreach(RedsysOrdinaryInvoiceReceiptAssignment::canonicalAllocations($sif,$invoice,$prior) as $receipt){
             if($receipt['ESTAT']!=='CONFIRMED'||$receipt['TIPUS_MOVIMENT']!=='CHARGE')throw SifException::conflict('Previous money requires specialist reconciliation');
             self::assertPriorCharge($receipt,$scope['partial_coverage']||$history!==[]||isset(reset($members)['ORIGINAL_TOTAL']));
         }

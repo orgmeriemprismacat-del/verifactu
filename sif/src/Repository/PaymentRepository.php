@@ -305,25 +305,29 @@ final class PaymentRepository
         \Prisma\Sif\Service\InvoicePaymentReservationGuard::assertPayment($db,$payload);
         $invoice=$command['scope']['uuid_factura'];
         if($state['append_allocation']){
-            $this->assertAllocationsWithinOutstanding($db,$payload);
-            $this->createAllocation($db,$uuid,$payload['allocations'][0]);
+            $delta=$payload;
+            $delta['allocations'][0]['amount']=\Prisma\Sif\Service\InvoicePaymentLinkService::money($state['allocation_delta_cents']);
+            $this->assertAllocationsWithinOutstanding($db,$delta,$owner);
+            $this->createAllocation($db,$uuid,$delta['allocations'][0]);
         }
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());$orders=[];
         foreach($payload['enrollment_allocations'] as $i=>$part)$orders[$part['id_insc']]=$i+1;
+        $next=max($state['max_order'],count($orders));
         foreach($state['missing_roots'] as $r){
             $created=$repo->insertOrReuseExternalAllocation($db,[
-                'idempotency_key'=>sprintf('FUND|PAYMENT:%s|INV:%s|INSC:%d',$uuid,$invoice,$r['id_insc']),
-                'order'=>$orders[$r['id_insc']],'uuid_payment'=>$uuid,'uuid_factura'=>$invoice,
+                'idempotency_key'=>$owner->rootKey($db,$r),
+                'order'=>$state['existing_roots']===[]?$orders[$r['id_insc']]:++$next,'uuid_payment'=>$uuid,'uuid_factura'=>$invoice,
                 'invoice_line_id'=>$r['line_id'],'id_insc'=>$r['id_insc'],'amount'=>$r['amount'],'currency'=>'EUR',
-                'correlation_id'=>$uuid,'notes'=>'UC-002 deterministic enrollment attribution']);
+                'correlation_id'=>$uuid,'notes'=>'UC-002 deterministic enrollment attribution'],$owner);
             if($created['idempotency_reused'])throw SifException::conflict('Original mixed TPV fund changed');
         }
+        $this->claimVerifiedExternalReceipts($db,$payload,$uuid);
+        $owner->journal($db);
         (new \Prisma\Sif\Service\PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuid);
         $members=\Prisma\Sif\Service\GroupedUc004Coverage::readAll($db,$invoice,true,false,true);
         \Prisma\Sif\Service\GroupedUc004Coverage::paidByMember($db,$invoice,$members,true);
         $this->refreshInvoicePaymentStatus($db,$invoice);
-        $this->claimVerifiedExternalReceipts($db,$payload,$uuid);
-        $owner->journal($db);
+        \Prisma\Sif\Service\GroupedUc004Coverage::refreshEconomicProjection($db,$invoice);
     }
 
     /** Append the fiscal allocation of a signed original custody charge.
@@ -547,7 +551,8 @@ final class PaymentRepository
         }
     }
 
-    private function assertAllocationsWithinOutstanding(\PDO $db, array $payload): void
+    private function assertAllocationsWithinOutstanding(\PDO $db, array $payload,
+        ?\Prisma\Sif\Service\RedsysOrdinaryInvoiceReceiptAssignment $original=null): void
     {
         $movementType = strtoupper(trim((string) ($payload['movement_type'] ?? '')));
         if (!in_array($movementType, ['CHARGE', 'COMPENSATION'], true)) {
@@ -613,8 +618,15 @@ final class PaymentRepository
             if (\Prisma\Sif\Service\GroupedUc004Coverage::isShared($db,$uuidFactura,true)){
                 $members=\Prisma\Sif\Service\GroupedUc004Coverage::readAll($db,$uuidFactura,true);
                 if(isset(reset($members)['ORIGINAL_TOTAL'])){
-                    $paid=\Prisma\Sif\Service\GroupedUc004Coverage::paidByMember($db,$uuidFactura,$members,true);
-                    \Prisma\Sif\Service\GroupedUc004Coverage::assertCorrectedCharge($payload,$uuidFactura,$members,$paid,$requestedCents);
+                    $paid=\Prisma\Sif\Service\GroupedUc004Coverage::paidByMember($db,$uuidFactura,$members,true,$original);
+                    if($original!==null){
+                        // Corrected ordinary members retain their own net capacity.
+                        // Validate the WHOLE signed receipt against the pre-receipt
+                        // balance, although only its missing fiscal delta is written.
+                        $full=$original->command($db)['payload'];
+                        $full['enrollment_allocations']=array_map(static fn($r)=>['inscription_id'=>$r['id_insc']]+$r,$full['enrollment_allocations']);
+                        \Prisma\Sif\Service\GroupedUc004Coverage::assertCorrectedCharge($full,$uuidFactura,$members,$paid,$this->toCents($full['amount']));
+                    }else \Prisma\Sif\Service\GroupedUc004Coverage::assertCorrectedCharge($payload,$uuidFactura,$members,$paid,$requestedCents);
                     continue;
                 }
             }
