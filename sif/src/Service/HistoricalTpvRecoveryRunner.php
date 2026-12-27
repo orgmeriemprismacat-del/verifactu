@@ -17,7 +17,7 @@ use Throwable;
 /** Shared private owner for the CLI and the one-shot HTTPS maintenance trigger. */
 final class HistoricalTpvRecoveryRunner
 {
-    public static function run(?string $apply,int $batch,bool $list,callable $out):int
+    public static function run(?string $apply,int $batch,bool $list,callable $out,?HistoricalTpvRecoveryManifestStore $store=null):int
     {
         if ($batch<1 || $batch>1519 || ($apply!==null && !preg_match('/^[a-f0-9]{64}$/D',$apply))) throw new RuntimeException('INVALID_RECOVERY_ARGUMENTS');
         $db=null; $history=null; $locked=false; $created=0; $amount=0; $current=null; $exit=0;
@@ -36,9 +36,17 @@ final class HistoricalTpvRecoveryRunner
                 $locked=true;
                 $db->exec('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
             }
-            $m=HistoricalTpvRecoveryPlan::manifest(HistoricalTpvRecoveryPlan::candidates($db,$history));
+            // A missing snapshot from the old CLI/cron format needs one full
+            // scan to bind the existing approved hash. A corrupt snapshot never
+            // falls back to fresh candidates. All selected rows are still checked
+            // in the native transaction below, even when the snapshot is cached.
+            $m=$apply!==null&&$store!==null?$store->load($apply):null;
+            $origin=$m!==null?'PRIVATE_MANIFEST':'DATABASE_BOOTSTRAP';
+            if ($m===null) $m=HistoricalTpvRecoveryPlan::manifest(HistoricalTpvRecoveryPlan::candidates($db,$history));
+            if ($apply!==null&&!hash_equals($m['sha256'],$apply)) throw new RuntimeException('MANIFEST_CHANGED_PREVIEW_AGAIN');
+            if ($store!==null) $store->save($m['items']);
             $out(['mode'=>$apply===null?'PREVIEW':'APPLY','candidate_count'=>$m['count'],
-                 'amount_cents'=>$m['amount_cents'],'sha256'=>$m['sha256'],'batch'=>$batch]);
+                 'amount_cents'=>$m['amount_cents'],'sha256'=>$m['sha256'],'batch'=>$batch,'manifest_origin'=>$origin]);
             if ($list) {
                 foreach ($m['items'] as $id=>$item) {
                     $p=$item['payload'];
@@ -99,6 +107,11 @@ final class HistoricalTpvRecoveryRunner
             // never from a fresh query that might include newly eligible records.
             $remaining=array_slice($m['items'],$created,null,true);
             $nextHash=hash('sha256',json_encode($remaining,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+            // Persist precisely the unprocessed approved suffix before returning
+            // success. If persistence fails, stop and reconcile; never queue a
+            // continuation that can silently admit newly eligible records.
+            if ($store!==null&&$remaining!==[]&&!hash_equals($nextHash,$store->save($remaining)))
+                throw new RuntimeException('PRIVATE_MANIFEST_CONTINUATION_MISMATCH');
             $out(['ok'=>true,'next_sha256'=>$nextHash,'mode'=>$apply===null?'PREVIEW':'APPLY','committed'=>$created,'committed_cents'=>$amount,
                 'remaining_in_manifest'=>$m['count']-$created]);
         } catch(Throwable $e) {
@@ -116,5 +129,6 @@ final class HistoricalTpvRecoveryRunner
         return $exit;
     }
 }
+
 
 
