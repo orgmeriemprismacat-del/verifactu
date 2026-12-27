@@ -128,17 +128,17 @@ final class InvoicePaymentLinkRecovery
         return $date!==false&&$date->format('Y-m-d H:i:s')===$value&&$date->getTimestamp()>($now??time());
     }
 
-    public static function assertExternalProof(array $proof,array $intent,?int $now=null):void
+    public static function assertExternalProof(array $proof,array $intent,?int $now=null,string $source=InvoicePaymentLinkService::SOURCE):void
     {
         $now??=time();
         $reference=$proof['bank_reference']??null;
         $date=$proof['verified_at']??null;
-        if(($intent['SOURCE_TYPE']??null)!==InvoicePaymentLinkService::SOURCE||($intent['IDPAG']??null)!==null||($intent['CURRENCY']??null)!=='EUR'
-            ||!is_string($intent['DS_ORDER']??null)||!preg_match('/^[0-9]{12}$/D',$intent['DS_ORDER'])
+        if(!in_array($source,[InvoicePaymentLinkService::SOURCE,'REGAL'],true)||($intent['SOURCE_TYPE']??null)!==$source||!array_key_exists('IDPAG',$intent)||$intent['IDPAG']!==null||($intent['CURRENCY']??null)!=='EUR'
+            ||!is_string($intent['DS_ORDER']??null)||!preg_match($source==='REGAL'?'/^[0-9]{4}[A-Za-z0-9]{0,8}$/D':'/^[0-9]{12}$/D',$intent['DS_ORDER'])
             ||($proof['ds_order']??null)!==($intent['DS_ORDER']??null)
             ||($proof['bank_verified_unpaid']??null)!==true||($proof['bank_final_closed']??null)!==true
             ||!is_string($reference)||trim($reference)===''||strlen($reference)>180
-            ||preg_match('/[\x00-\x1f\x7f]/',$reference)||str_starts_with($reference,SignedDeniedCourseIntentProof::REFERENCE_PREFIX)
+            ||preg_match('/[\x00-\x1f\x7f]/',$reference)||str_starts_with(trim($reference),SignedDeniedCourseIntentProof::REFERENCE_PREFIX)
             ||!is_string($proof['evidence_sha256']??null)||!preg_match('/^[a-f0-9]{64}$/D',$proof['evidence_sha256'])
             ||!is_string($date)||!is_string($intent['EXPIRES_AT']??null))
             throw SifException::validation('Final unpaid bank verification and evidence are required');
@@ -150,8 +150,9 @@ final class InvoicePaymentLinkRecovery
             throw SifException::conflict('Bank verification must follow order expiry');
     }
 
-    private static function assertNoBankOutcome(PDO $db,array $intent):void
+    public static function assertNoBankOutcome(PDO $db,array $intent):void
     {
+        if(!$db->inTransaction())throw SifException::conflict('Bank outcome proof requires transaction');
         $order=$intent['DS_ORDER'];
         foreach([
             ['SELECT ID FROM redsys_notifications WHERE DS_ORDER=? FOR UPDATE',[$order]],
