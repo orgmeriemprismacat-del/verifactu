@@ -1,3 +1,7 @@
+## 2026-12-27 · DEC-UC006-FAC044-COMPTE-COMPARTIT-2026-12-27-01
+
+**ACORDADA per Meriem:** compte compartit central DEV per a UC006 i FAC044, inclòs WEB/Moodle i PAY natiu sota els propietaris autoritzats, sense ampliar l'excepció a PRE/PROD ni altres rutes. SUPERADA PARCIALMENT la separació de comptes anterior d'aquests propietaris; cobertura, ACL, gates, evidència i locks intactes. CUR010: retirar nota recomptes i diagnòstic de configuració desament. [Decisió](./DEC-UC006-FAC044-COMPTE-COMPARTIT-2026-12-27-01.md). Proves locals, hosting NV, cap flag ni simulació.
+
 ## 2026-12-27 · DEC-INTRA-FAC001-COLORS-2026-12-27-01 — Colors accions TPV
 
 **ACORDADA per Meriem:** quatre colors diferenciats sense cercle; gris per deshabilitades; cap nou bloc de migració a l'analitzador. [Decisió](./DEC-INTRA-FAC001-COLORS-2026-12-27-01.md). Node PASS; visual i hosting NV; cap flag.

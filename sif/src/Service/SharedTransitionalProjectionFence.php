@@ -28,8 +28,8 @@ class SharedTransitionalProjectionFence implements PendingRefundRuntimeFence
     private bool $lost=false;
     private bool $poisoned=false;
 
-    /** Writer is a dedicated DEV account with SELECT and UPDATE(PAGAMENT)
-     * only, never the existing read-only legacy account. Coverage is a
+    /** FAC044 DEV uses the central WEB account under an explicit internal scope.
+     * Outside that scope preserve the dedicated writer contract. Coverage is a
      * private server-owned check, not an operator/HTTP parameter or a flag. */
     public function __construct(private array $config,private array $writer,private \Closure $coverage)
     {}
@@ -46,14 +46,14 @@ class SharedTransitionalProjectionFence implements PendingRefundRuntimeFence
             || (array_key_exists('retention_protection',$private)
                 && (!($private['retention_protection'] instanceof \Closure)
                     || !($private['retention_receipt_approval'] instanceof \Closure)))
-            || !is_array($private['web_writer']??null)
             || !($private['all_channel_coverage']??null) instanceof \Closure)
             throw new \LogicException('Shared projection owner configuration incomplete');
-        $writer=$private['web_writer'];
-        if (count($writer)!==3 || !is_string($writer['dsn']??null) || $writer['dsn']===''
+        $shared=self::sharedDev($base);
+        $writer=$shared?($base['legacy_db']??[]):($private['web_writer']??[]);
+        if (!is_array($writer) || count($writer)!==3 || !is_string($writer['dsn']??null) || $writer['dsn']===''
             || !is_string($writer['user']??null) || $writer['user']===''
             || !is_string($writer['password']??null) || $writer['password']===''
-            || $writer['user']===($base['legacy_db']['user']??null))
+            || (!$shared && $writer['user']===($base['legacy_db']['user']??null)))
             throw new \LogicException('Shared projection writer not provisioned');
         if (isset($private['retention_protection']))
             return new NativeProtectedRefundProjectionOwner($base,$writer,$private['all_channel_coverage'],
@@ -63,13 +63,22 @@ class SharedTransitionalProjectionFence implements PendingRefundRuntimeFence
             $private['course_cancellation_protection']??null,$private['course_cancellation_receipt_approval']??null);
     }
 
+    private static function sharedDev(array $config):bool
+    {
+        require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+        return ($config['shared_dev_owner']??null)==='FAC044' && \SifDatabaseCredentialBoundary::sharedDevOwner($config);
+    }
+
     final public function openWeb(bool $projectionWriter):PDO
     {
         if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()
             || ($this->config['env']??null)!=='development')
             throw new \LogicException('Shared DEV projection fence disabled');
         $config=$this->config;
-        if ($projectionWriter) {
+        if ($projectionWriter && self::sharedDev($config)) {
+            // No private DB override; the original central WEB bundle stays intact.
+            $config['legacy_db_profile']='shared_projection';
+        } elseif ($projectionWriter) {
             if (empty($this->writer['dsn']) || empty($this->writer['user']) || empty($this->writer['password'])
                 || ($this->writer['user']??null)===($config['legacy_db']['user']??null))
                 throw new \LogicException('Dedicated WEB projection writer required');

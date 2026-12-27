@@ -28,6 +28,8 @@ if (!is_string($rawBody) || $rawBody === '') {
 }
 
 try {
+    // Same signed revocation/lookup boundary used by UC006 in DEV.
+    $sifSharedDevOwner='UC006';
     $config = require dirname(__DIR__, 4) . '/config/sif.php';
     $sifDb = ConnectionFactory::make($config);
     $internal = (array) ($config['internal_api'] ?? []);
