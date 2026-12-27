@@ -12,6 +12,7 @@ use Prisma\Sif\Service\EnrollmentFundTransferPayloadBuilder;
 use Prisma\Sif\Service\EnrollmentFundTransferService;
 use Prisma\Sif\Service\ManualLinkedRuntime;
 use Prisma\Sif\Service\TransitionalCourseChangeApprovedRuntime;
+use Prisma\Sif\Service\TransitionalCourseChangeNativeAdapters;
 use Prisma\Sif\Service\TransitionalCourseChangeFunds;
 use Prisma\Sif\Service\TransitionalCourseChangeOwner;
 use Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot;
@@ -32,9 +33,7 @@ try {
         static function(TransitionalCourseChangeApprovedRuntime $runtime)use($mode,$key,$cfg,$open):array {
             $a=$runtime->approval();$pair=$open();
             if($mode==='--prepare'){
-                $adapter=dirname(__DIR__,2).'/intranet/app/IntranetPaidCourseChangePreparation.php';
-                if(!is_file($adapter))throw new RuntimeException('Native INTRA preparation adapter unavailable');
-                require_once $adapter;
+                TransitionalCourseChangeNativeAdapters::load('PREPARATION');
                 \IntranetPaidCourseChangePreparation::scope($a,$a['actor'],$a['origin'],$a['target_edition']);
                 $sif=$pair['sif'];$web=$pair['web'];
                 return CourseCancellationIngressFence::withCourseChangePreparation($sif,$web,$a,
@@ -80,11 +79,9 @@ try {
                 'source_environment'=>'DEVELOPMENT','request_id'=>'UC071|TRANSITIONAL|'.hash('sha256',$key)];
             $read=$runtime->originalReader();$providers=$runtime->providers();$channel=$runtime->channelReader();
             if($mode==='--resume-academic'){
-                // Fixed native INTRA composition. Do not copy credentials or
-                // manufacture a Moodle proof if PAY and INTRA are isolated.
-                $adapter=dirname(__DIR__,2).'/intranet/app/IntranetCourseChangeMoodle.php';
-                if(!is_file($adapter))throw new RuntimeException('Native INTRA academic adapter unavailable');
-                require_once $adapter;
+                // Use the deployed native adapter and its private INTRA
+                // runtime. If the applications are isolated, fail closed.
+                TransitionalCourseChangeNativeAdapters::load('ACADEMIC');
                 $moodle=new \IntranetCourseChangeMoodle();
                 $finish=static fn(array $plan,string $user,bool $replay):array=>$moodle->finishVerified($plan,$user,$replay);
                 return $owner->resumeCommitted($key,$a['actor'],$a['origin'],$a['destination'],$open,$read,$providers,$audit,$channel,$finish);

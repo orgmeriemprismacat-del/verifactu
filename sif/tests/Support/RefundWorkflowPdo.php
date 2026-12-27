@@ -139,6 +139,12 @@ final class RefundWorkflowPdo extends \PDO
         return new RefundWorkflowStatement($this, trim((string) preg_replace('/\s+/', ' ', $query)));
     }
 
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): \PDOStatement|false
+    {
+        $statement = $this->prepare($query);
+        return $statement && $statement->execute() ? $statement : false;
+    }
+
     public function errorCode(): ?string { return '00000'; }
 
     public function summary(): array
@@ -169,6 +175,23 @@ final class RefundWorkflowPdo extends \PDO
         if (isset($this->state['cancellation'])) {
             $rows = $this->cancellationProducerSql($sql, $p);
             if ($rows !== null) return $rows;
+        }
+        // Ordinary pre-fiscal-slice fixture: no logical-lot views or bindings.
+        if (in_array($sql, [
+            "SELECT TABLE_NAME FROM information_schema.VIEWS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('enrollment_fund_movement_logical_lot','enrollment_fund_provenance_logical_lot')",
+            "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('historical_fund_fiscal_link','enrollment_fund_movement_fiscal')",
+            "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('historical_fund_fiscal_slice','historical_fund_fiscal_binding','enrollment_fund_movement_fiscal_attribution')",
+        ], true)) return [];
+        if ($sql === 'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_DESTI = ? OR ID_INSC_ORIGEN = ? ORDER BY ID FOR UPDATE') {
+            $rows = $this->filter('funds', static fn ($r) => $r['ID_INSC_DESTI'] === $p[0] || $r['ID_INSC_ORIGEN'] === $p[1]);
+            usort($rows, static fn ($a, $b) => $a['ID'] <=> $b['ID']);
+            return array_map(static fn ($r) => ['UUID_MOVEMENT'=>$r['UUID_MOVEMENT']], $rows);
+        }
+        if (str_starts_with($sql, 'SELECT l.SOURCE_TYPE,l.SOURCE_ID,f.IDEMPOTENCY_KEY FROM factura_linia l JOIN factura f')) {
+            // This fixture models only ordinary enrollment invoices.
+            $key = $this->state['invoices'][$p[0]]['IDEMPOTENCY_KEY'] ?? 'SYNTHETIC-ORDINARY';
+            if (substr($key, 0, $p[1]) === $p[2]) throw new \RuntimeException('Grouped invoice is not part of this fixture');
+            return [];
         }
         if ($sql === 'SELECT * FROM operational_event WHERE UUID_OPERATIONAL_EVENT = ? LIMIT 2 FOR UPDATE'
             || $sql === 'SELECT * FROM sif_audit_event WHERE UUID_EVENT = ? LIMIT 2 FOR UPDATE') return [];
@@ -277,6 +300,22 @@ final class RefundWorkflowPdo extends \PDO
             $rows = $this->filter('allocations', static fn ($r) => $r['UUID_PAYMENT'] === $p[0]);
             usort($rows, static fn ($a, $b) => [$a['UUID_FACTURA'], $a['ID']] <=> [$b['UUID_FACTURA'], $b['ID']]);
             return $rows;
+        }
+        if (str_starts_with($sql, 'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT =')
+            && str_contains($sql, 'ORDER BY UUID_MOVEMENT LIMIT 65')) {
+            $rows = $this->filter('funds', static fn ($r) => $r['UUID_PAYMENT'] === $p[0]);
+            usort($rows, static fn ($a, $b) => strcmp($a['UUID_MOVEMENT'], $b['UUID_MOVEMENT']));
+            return $rows;
+        }
+        if (str_starts_with($sql, 'SELECT UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT =')) {
+            $rows = $this->filter('allocations', static fn ($r) => $r['UUID_PAYMENT'] === $p[0]);
+            usort($rows, static fn ($a, $b) => [$a['UUID_FACTURA'], $a['ID']] <=> [$b['UUID_FACTURA'], $b['ID']]);
+            return array_map(static fn ($r) => array_intersect_key($r, array_flip(['UUID_PAYMENT','UUID_FACTURA','IMPORT_ASSIGNAT','TIPUS_ASSIGNACIO'])), $rows);
+        }
+        if (str_starts_with($sql, 'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_CREDIT =')) {
+            $rows = $this->filter('funds', static fn ($r) => $r['UUID_CREDIT'] === $p[0]);
+            usort($rows, static fn ($a, $b) => strcmp($a['UUID_MOVEMENT'], $b['UUID_MOVEMENT']));
+            return array_map(static fn ($r) => ['UUID_MOVEMENT'=>$r['UUID_MOVEMENT']], $rows);
         }
         if (str_starts_with($sql, 'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT =')) {
             $type = $p[1] ?? (str_contains($sql, "MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'") ? 'EXTERNAL_ALLOCATION' : 'REFUND_EXIT');
@@ -522,6 +561,7 @@ final class RefundWorkflowPdo extends \PDO
             $this->state['provenance'][] = array_combine(
                 ['UUID_MOVEMENT', 'UUID_SOURCE_MOVEMENT', 'RELATION_TYPE', 'ORDRE', 'IMPORT'], $p
             ) + ['ID' => count($this->state['provenance']) + 1];
+            $this->affectedRows = 1;
             return [];
         }
         throw new \RuntimeException('Unexpected SQL in UC028 PDO double: ' . $sql);
@@ -661,6 +701,7 @@ final class RefundWorkflowStatement extends \PDOStatement
     }
 
     public function errorCode(): ?string { return $this->state; }
+    public function closeCursor(): bool { $this->cursor = count($this->rows); return true; }
     public function rowCount(): int { return $this->affected; }
 
     public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed

@@ -162,3 +162,33 @@ rejects(fn()=>Family::reconcile([uuid(51)=>$compPay],[$comp],[],[101=>'15.00'],$
 $alloc[uuid(51)][0]['TIPUS_ASSIGNACIO']='INVOICE_PAYMENT';
 rejects(fn()=>Family::reconcile([uuid(51)=>$compPay],[$comp],$alloc,[101=>'15.00'],$line,$invoice));
 echo "Historical compensation and mixed fiscal scope: OK\n";
+
+// A credit cash return is a fiscal refund, not a second WEB debit.
+$native::assertBalance(1000,200,600,'ACTIVE',200);
+$native::assertBalance(1000,0,600,'USED',400);
+rejects(fn()=>$native::assertBalance(1000,0,600,'USED',399));
+rejects(fn()=>$native::assertBalance(1000,0,600,'USED',401));
+$cashPayment=['UUID_PAYMENT'=>uuid(188),'TIPUS_MOVIMENT'=>'REFUND','ESTAT'=>'CONFIRMED',
+    'PAYLOAD_HASH'=>str_repeat('c',64),'IMPORT'=>'3.00','IDPAG'=>15];
+$case=str_repeat('a',64);
+$cashRecord=['case_id'=>$case,'uuid_credit'=>uuid(55),'uuid_payment'=>uuid(188),'uuid_factura'=>uuid(21),
+    'source_enrollment_id'=>101,'amount'=>'3.00'];
+$cashAllocation=['UUID_PAYMENT'=>uuid(188),'UUID_FACTURA'=>uuid(21),'IMPORT_ASSIGNAT'=>'3.00','TIPUS_ASSIGNACIO'=>'INVOICE_REFUND'];
+$creditEntry=['record'=>$cashRecord,'payment'=>$cashPayment,'allocations'=>[$cashAllocation],
+    'receipt_movements'=>[],'evidence_hash'=>str_repeat('b',64)];
+$cg=['credit_exits'=>[uuid(44)=>$credit],'credit_proof'=>[uuid(55)=>['credit'=>['UUID_FACTURA_ORIGEN'=>uuid(21)],'backing'=>[uuid(44)=>$credit],'redemptions'=>[uuid(188)=>$creditEntry]]]];
+assertSameValue(array_keys(Graph::refundPayments($cg,15,[101],[uuid(21)])),[uuid(188)]);
+rejects(fn()=>Graph::refundPayments($cg,16,[101],[uuid(21)]));
+assertSameValue(Graph::refundPayments($cg,16,[102],[uuid(22)]),[]);
+$bad=$cg;$bad['credit_proof'][uuid(55)]['redemptions'][uuid(188)]['record']['amount']='2.99';
+rejects(fn()=>Graph::refundPayments($bad,15,[101],[uuid(21)]));
+// Mixed native return: 3 EUR from credit, 2 EUR from actual lot.
+$direct=refund(88,88,101,'2.00',uuid(21));$direct['payment']['IMPORT']='5.00';
+$direct['allocations'][0]['IMPORT_ASSIGNAT']='5.00';
+$mixed=$cg;$mixed['refunds']=[uuid(88)=>$direct];
+$debit=&$mixed['credit_proof'][uuid(55)]['redemptions'][uuid(188)];
+$debit['payment']=$direct['payment'];$debit['allocations']=$direct['allocations'];$debit['receipt_movements']=$direct['receipt_movements'];
+unset($debit);
+assertSameValue(array_keys(Graph::refundPayments($mixed,15,[101],[uuid(21)])),[uuid(188)]);
+$missing=$mixed;unset($missing['refunds']);rejects(fn()=>Graph::refundPayments($missing,15,[101],[uuid(21)]));
+echo "Credit cash receipt and combined direct/credit receipt conservation (observation only): OK\n";

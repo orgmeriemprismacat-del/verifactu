@@ -1,3 +1,7 @@
+## 2026-12-27 · DEC-FAC044-GRAF-ARRELS-REDEMPCIO-2026-12-27-01
+
+**ACORDADA per Meriem:** completar implementació transitòria i integrar main sense activar flags. Entrada aliena acreditada, límits WEB/F1 separats, redempció UC028 completada i adaptadors natius UC071 configurables en filesystem compartit; reconciliació amb rectificatives/redempcions de main. [Decisió i evidència](./DEC-FAC044-GRAF-ARRELS-REDEMPCIO-2026-12-27-01.md). Proves focals PASS; suite general 62/82 PASS, 20 errors comuns a base, QA física NV; NO GO.
+
 ## 2026-12-27 · DEC-FAC044-UC071-PREPARACIO-ACK-GRAF-2026-12-27-01
 
 **ACORDADA per Meriem:** completar la preparació i l'ACK acadèmic UC071 i els grafs monetaris històrics en mode transitori, integrar a main i no activar flags. [Decisió i evidència](./DEC-FAC044-UC071-PREPARACIO-ACK-GRAF-2026-12-27-01.md). Paquets independents, destí staged protegit i desbloqueig després de l'ACK SIF compromès; compensacions i scopes fiscals natius. Lint i suites locals PASS; QA física NV, **NO GO**.
