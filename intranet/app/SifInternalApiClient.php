@@ -433,15 +433,13 @@ class SifInternalApiClient
         return $this->requestTo($url,$path,$actorId,$roles,$request);
     }
 
-    /** CUR010 server command and callback proof; fixed origin, existing HMAC key. */
-    public function courseStatusRemote(string $actorId,array $roles,array $request):array
+    /** CUR010 economic authority. No browser command or reverse callback. */
+    public function courseStatusEconomics(string $actorId,array $roles,array $request):array
     {
-        if (getenv('SIF_ENV')!=='development') throw new RuntimeException('CUR010_DEV_REQUIRED',503);
+        if (getenv('SIF_ENV')!=='development'||$this->devScope!==null) throw new RuntimeException('CUR010_SCOPE',403);
         $path='/api/courses/course-status.php';
-        // CUR010 is a bounded synchronous coordinator. No automatic retry.
-        if ($this->devScope!==null) throw new RuntimeException('CUR010_SCOPE',403);
         return self::requestSigned('https://pay-dev.prisma.cat'.$path,$path,$actorId,$roles,$request,
-            $this->keyId,$this->secret,($request['action']??null)==='execute'?120:$this->timeout);
+            $this->keyId,$this->secret,30);
     }
 
     /** Fixed DEV-only invitation endpoint. No fiscal or payer management command. */

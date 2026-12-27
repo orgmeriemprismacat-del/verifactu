@@ -5597,6 +5597,11 @@ es mantenen. [Evidència i límits #2221](../../documentacio/05-proves-i-evidenc
 
 **ACORDADA (abast) per Meriem:** completar Gestió de diners i multiorigen/històric, mode transitori sense flags. [Implementació i límits](DEC-INTRA-FAC044-MULTIORIGEN-LOTS-COMPARTITS-2026-12-27-01.md): lots residuals diferents d'una arrel conciliada, orígens PACK/GRUP amb cens natiu idèntic, factura comuna V1 només amb línies directes independents, ACK conjunt i dependències de germans no afectats. SUPERADA PARCIALMENT la disjunció absoluta DEC-INTRA-FAC044-MULTIORIGEN-USOC-2026-12-27-01. Sense nova regla fiscal ni activació. PHP WASM focal PASS; DEV/PRE/PROD NV; V3 coordinada i operacions USOC pendents, NO GO complet.
 
+
+### 28/12/2026 · DEC-CUR010-INTRA-ECONOMIC-HMAC-2026-12-28-01
+
+**ACORDADA per Meriem:** recuperar el coordinador CUR010 a INTRA i limitar PAY a operacions econòmiques i rebuts vinculats per HMAC. Supera la composició de #2466, elimina mirall i callbacks inversos; mateixa lease global MySQL, actors, propietaris i política econòmica. [Decisió i FTP](./DEC-CUR010-INTRA-ECONOMIC-HMAC-2026-12-28-01.md). Sense flags/DDL/simulació; QA física NV i NO GO.
+
 ### 28/12/2026 · DEC-UC004-MULTILINIA-ESPECIALISTES-2026-12-28-01
 
 **Acordada (abast) per Meriem:** completar els quatre circuits en mode transitori, cap flag activat. [Implementació acotada i límits](DEC-UC004-MULTILINIA-ESPECIALISTES-2026-12-28-01.md): separació de línies E/propietari PACK-GRUP, membres tancats amb saldo zero i TPV USOC quota pròpia sobre F1 V7; conciliació de retorns M/E, però execució conjunta i compensació indirecta encara bloquejades. Proves locals PASS, MySQL/HTTP/DEV NV, alta V7 NO GO.

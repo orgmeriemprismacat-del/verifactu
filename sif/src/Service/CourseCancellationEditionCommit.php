@@ -83,9 +83,9 @@ final class CourseCancellationEditionCommit
         return true;
     }
 
-    private function append(PDO $db,array $m,string $action,array $proof,Closure $fence):array
+    private function append(PDO $db,array $m,string $action,array $proof,Closure $fence,?Closure $delegatedLocks=null):array
     {
-        if ($db->inTransaction() || $fence()!==true || !self::ownsRootLocks($db,$m) || !$db->beginTransaction()) throw new \DomainException('CUR010 edition commit fence unavailable');
+        if ($db->inTransaction() || $fence()!==true || !($delegatedLocks===null?self::ownsRootLocks($db,$m):$delegatedLocks()===true) || !$db->beginTransaction()) throw new \DomainException('CUR010 edition commit fence unavailable');
         try {
             $root=self::root($db,$m,true);
             if ($action===self::PREPARE) {
@@ -104,12 +104,42 @@ final class CourseCancellationEditionCommit
               ->execute([$uuid,'CURS',$m['course_code'],$m['edition_id'],$action,$ack?'COMMITTED':'PREPARED',$m['previous_state'],
                 $ack?'ANUL·LAT':$m['previous_state'],'CUR010_COURSE_CANCELLED',0,$m['actor'],$m['operation_id'],$m['digest'],
                 hash('sha256',$json),json_encode(['proof_json'=>$json],JSON_THROW_ON_ERROR)]);
-            if ($fence()!==true || !self::ownsRootLocks($db,$m) || !$db->commit()) throw new \RuntimeException('CUR010 edition receipt commit unknown');
+            if ($fence()!==true || !($delegatedLocks===null?self::ownsRootLocks($db,$m):$delegatedLocks()===true) || !$db->commit()) throw new \RuntimeException('CUR010 edition receipt commit unknown');
         } catch (\Throwable $e) {if($db->inTransaction())$db->rollBack();throw $e;}
         $r=$this->event($db,$m,$action);
         if ($r===null || $r['uuid']!==$uuid || $r['proof']!==$proof || $fence()!==true)
             throw new \DomainException('CUR010 edition receipt not acknowledged');
         return $r;
+    }
+
+
+    /** HMAC caller owns the continuous edition/request locks and the WEB
+     * writer. PAY records only the preparation/readback required by the
+     * economic lifecycle journal; no academic writes run in PAY. */
+    public function prepareExternal(PDO $sif,array $m,Closure $fence):array
+    {
+        if ($fence()!==true || $this->facts($sif,$m)['edition_commit']!=='NOT_STARTED')
+            throw new \DomainException('CUR010 external commit already started');
+        return $this->append($sif,$m,self::PREPARE,
+            ['event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest']],$fence,$fence);
+    }
+
+    /** Caller observed COMMIT on its original request; independently re-read
+     * the committed WEB snapshot on PAY's separate connection. */
+    public function acknowledgeExternal(PDO $sif,array $m,string $prepare,array $snapshot,Closure $fence,Closure $read):array
+    {
+        if ($fence()!==true || self::snapshot($m,$read())!==self::snapshot($m,$snapshot))
+            throw new \DomainException('CUR010 external WEB snapshot differs');
+        $attempt=$this->event($sif,$m,self::PREPARE);
+        if ($attempt===null || $attempt['uuid']!==$prepare) throw new \DomainException('CUR010 preparation differs');
+        $current=$this->facts($sif,$m);
+        if ($current['edition_commit']==='COMMITTED') {
+            if ($current['web_snapshot']!==$snapshot) throw new \DomainException('CUR010 existing commit differs');
+            return $current;
+        }
+        $this->append($sif,$m,self::ACK,['event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],
+            'prepare_uuid'=>$prepare,'web_snapshot'=>$snapshot],$fence,$fence);
+        return $this->facts($sif,$m);
     }
 
     /** Apply exactly the existing academic writer, under continuous private

@@ -247,3 +247,8 @@ verificació de la sessió corporativa real, les evidències comptables ni DEV/P
 ### CUR-010 · Coordinador PAY via HMAC (27/12/2026)
 
 [Decisió i instruccions FTP](../00-control/01-governanca/DEC-CUR010-PAY-HMAC-2026-12-27-01.md). INTRANET no requereix accés a l’arrel privada de PAY per desar Estat dels cursos. Codi selectiu de PAY en `src/cur010-release/`, fora del DocumentRoot, amb la mateixa configuració HMAC i connexions centrals. Sense nous flags ni credencials, proves físiques pendents.
+
+
+### CUR-010 · Coordinador INTRA i API econòmica SIF (28/12/2026)
+
+**SUPERADA** la composició de PAY via mirall de la nota anterior. [Decisió i desplegament](../00-control/01-governanca/DEC-CUR010-INTRA-ECONOMIC-HMAC-2026-12-28-01.md). Sense còpia de codi INTRA a SIF ni callback invers. Els rebuts econòmics i de lifecycle SIF mantenen el lock MySQL global comprovat des d'ambdós canals; WEB/Moodle/SMTP es gestionen des d'INTRANET. Cap credencial/flag nou ni DDL, acceptació física pendent.

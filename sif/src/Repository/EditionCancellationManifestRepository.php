@@ -31,7 +31,7 @@ final class EditionCancellationManifestRepository
 
     /** Must be read under the same named lock as root allocation. An open
      * root is a durable exclusion even when the cancellation process died. */
-    public function assertIngressAvailable(PDO $db,string $edition):void
+    public function assertIngressAvailable(PDO $db,string $edition,?Closure $delegatedLock=null):void
     {
         if (getenv('SIF_ENV')!=='development' || $db->inTransaction()
             || $db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -39,7 +39,7 @@ final class EditionCancellationManifestRepository
             throw new \DomainException('CUR010 ingress authority unavailable');
         $q=$db->prepare('SELECT IS_USED_LOCK(?) = CONNECTION_ID()');
         $q->execute([self::editionLock($edition)]);
-        if ((string)$q->fetchColumn()!=='1') throw new \DomainException('CUR010 ingress lock not owned');
+        if ((string)$q->fetchColumn()!=='1' && ($delegatedLock===null || $delegatedLock()!==true)) throw new \DomainException('CUR010 ingress lock not owned');
         $q=$db->prepare('SELECT * FROM edition_lifecycle_event WHERE ACTION=? AND PRODUCT_TYPE=? AND PRODUCT_EDITION=?');
         $q->execute([self::ACTION,'CURS',$edition]);
         foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $row) {
@@ -130,7 +130,7 @@ final class EditionCancellationManifestRepository
      * the external continuous fence remain held. No nested SIF transaction.
      */
     public function withRoot(PDO $db,string $request,string $edition,string $actor,string $previous,
-        string $fingerprint,Closure $build,Closure $assertFence,Closure $run,?Closure $readCompletion=null,bool $resumeOnly=false): array
+        string $fingerprint,Closure $build,Closure $assertFence,Closure $run,?Closure $readCompletion=null,bool $resumeOnly=false,?string $delegatedUuid=null,?Closure $delegatedLocks=null): array
     {
         if (getenv('SIF_ENV')!=='development' || $db->inTransaction()
             || $db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -144,7 +144,8 @@ final class EditionCancellationManifestRepository
             if ($assertFence($db,$edition,$request)!==true) throw new \DomainException('CUR010 edition fence unavailable');
         };
         try {
-            foreach (['edition:'.$edition,'request:'.$request] as $scope) {
+            if ($delegatedLocks!==null && $delegatedLocks()!==true) throw new \DomainException('CUR010 delegated root locks unavailable');
+            foreach ($delegatedLocks===null?['edition:'.$edition,'request:'.$request]:[] as $scope) {
                 $name=$scope==='edition:'.$edition?self::editionLock($edition):'cur010:'.substr(hash('sha256',$scope),0,56);
                 $q=$db->prepare('SELECT GET_LOCK(?, 0)'); $q->execute([$name]);
                 if ((string)$q->fetchColumn()!=='1') throw new \DomainException('CUR010 root busy');
@@ -170,7 +171,8 @@ final class EditionCancellationManifestRepository
                     if ($this->terminal($db,self::decode($old))===null)
                         throw new \DomainException('CUR010 edition has existing root; reconcile it');
                 }
-                $uuid=(new UuidGenerator())->generate();
+                $uuid=$delegatedLocks===null?(new UuidGenerator())->generate():$delegatedUuid;
+                if (!is_string($uuid)||!self::reference($uuid)) throw new \DomainException('CUR010 delegated UUID invalid');
                 $built=$build($uuid); $m=$built['manifest']??null; $fp=$built['fingerprint']??null;
                 if (!is_array($m) || !is_string($fp) || !preg_match('/^[a-f0-9]{64}$/D',$fp)
                     || ($fingerprint!=='' && !hash_equals($fp,$fingerprint))

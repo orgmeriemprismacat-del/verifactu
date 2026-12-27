@@ -163,7 +163,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             if ($plan['action']==='ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE')
                 return ['status'=>$plan['action'],'academic'=>'COMMITTED','communications'=>'ACKNOWLEDGED',
                     'economic'=>'SEPARATE_DECISIONS','request_id'=>$manifest['operation_id'],'http_status'=>200,
-                    'summary'=>CourseCancellationOperationSummary::fromFacts($manifest,$facts)];
+                    'summary'=>self::summary($manifest,$facts)];
             // Test delivery is a successful DEV transport outcome, never the
             // natural ACK that releases the root or permits reopening.
             if ($plan['action']==='OWNER_RECOVER_NOTICES' && self::allTestDelivered($facts))
@@ -209,6 +209,12 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             && is_array($messages) && $messages!==[] && array_unique(array_values($messages))===['QA'];
     }
 
+    private static function summary(array $m,array $facts):?array
+    {
+        if (is_array($facts['summary']??null)) return $facts['summary'];
+        return class_exists(CourseCancellationOperationSummary::class)?CourseCancellationOperationSummary::fromFacts($m,$facts):null;
+    }
+
     private static function progress(array $m,array $facts,string $status,array $pending=[]):array
     {
         $completed=0;
@@ -223,7 +229,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
         return ['status'=>$status,'http_status'=>409,'execution_allowed'=>false,
             'request_id'=>$m['operation_id'],'academic'=>$facts['edition_commit']??'UNKNOWN',
             'economic'=>'SEPARATE_DECISIONS','communications'=>$facts['notifications']??'UNKNOWN',
-            'summary'=>CourseCancellationOperationSummary::fromFacts($m,$facts),
+            'summary'=>self::summary($m,$facts),
             'notice_counts'=>$facts===[]?null:$notices,'children_total'=>count($m['children']),'children_verified'=>$completed,'pending'=>$pending];
     }
 
