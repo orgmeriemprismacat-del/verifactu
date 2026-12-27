@@ -642,3 +642,8 @@ Els canvis són de repositori/PR; cap test PHP/MySQL o AEAT TEST s'ha executat a
 ### Estat de la revisió i PR candidata (11/10/2026)
 
 Els canvis de l'àrea USOC i devolucions estan reagrupats a **PR #608** (branca `sync/uc013-uc006-main-2026-10-11`) contra `main`. Les PR antigues #545 i #557 estan tancades; #608 conserva les 38 modificacions funcionals i els tests. Aquest document enumera variables futures, **no acredita** que s'hagin habilitat ni que hi hagi validació MySQL/AEAT o un deploy real. Els flags de baixa/REFUND es mantenen apagats fins a signoff.
+
+
+### CUR-010 · Coordinador PAY via HMAC (27/12/2026)
+
+[Decisió i instruccions FTP](../../00-control/01-governanca/DEC-CUR010-PAY-HMAC-2026-12-27-01.md). INTRANET no requereix accés a l’arrel privada de PAY per desar Estat dels cursos. Codi selectiu de PAY en `src/cur010-release/`, fora del DocumentRoot, amb la mateixa configuració HMAC i connexions centrals. Sense nous flags ni credencials, proves físiques pendents.
