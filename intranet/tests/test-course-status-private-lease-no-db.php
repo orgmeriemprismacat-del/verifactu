@@ -73,7 +73,14 @@ $l3->withLease($s,$w,$scope,function()use($l3,$s,$w,$scope){
     check(!$l3->assertHeld($s,$w,$scope),'lost qualification cannot be recovered within same lease');return [];
 });
 $w->account=$s->account;
-check(refuses(fn()=>(new CourseStatusEditionLease($s,$w))->withLease($s,$w,$scope,$run),503),'shared account refused on same server');
+check((new CourseStatusEditionLease($s,$w))->withLease($s,$w,$scope,$run)===['status'=>'ok'],'shared account allowed with distinct sessions');
+$w->connection=$s->connection;
+check(refuses(fn()=>(new CourseStatusEditionLease($s,$w))->withLease($s,$w,$scope,$run),503),'same physical connection denied');
+$w->connection='31';
+$l4=new CourseStatusEditionLease($s,$w);
+$l4->withLease($s,$w,$scope,function()use($l4,$s,$w,$scope){
+    $w->account='changed@host';check(!$l4->assertHeld($s,$w,$scope),'account drift denied even with shared access');return [];
+});
 
 require_once __DIR__.'/../app/Cur010ActivationNoticeSnapshot.php';
 $intent=Cur010ActivationPendingEffects::noticePlan(str_repeat('a',32),'1',[],[

@@ -18,7 +18,7 @@ foreach ($template as $line) {
         $check(in_array($match[1], $allowed, true), 'missing allowlisted template key ' . $match[1]);
     }
 }
-$check(count($declared) === 289, 'inventory count');
+$check(count($declared) === 284, 'inventory count');
 foreach (['SIF_DB_DSN','SIF_DB_PASSWORD','WEB_DB_PASSWORD','UC107_RECOVERY_PORTAL_HMAC_SECRET',
     'SIF_INTERNAL_API_ALLOW_HTTP','INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED',
     'SIF_APP_ROOT','INTRA_RUNTIME_SECRETS_FILE','PRISMA_UC130_RUNTIME_FILE','PATH','INTRA_UNKNOWN_TEST_FLAG'] as $name) {
@@ -57,4 +57,4 @@ try {
     if ($doc !== null) $_SERVER['DOCUMENT_ROOT'] = $doc;
     @unlink($file);
 }
-echo "INTRA reconciled private allowlist: 289 keys, fixture checks PASS (offline)\n";
+echo "INTRA reconciled private allowlist: 284 keys, fixture checks PASS (offline)\n";

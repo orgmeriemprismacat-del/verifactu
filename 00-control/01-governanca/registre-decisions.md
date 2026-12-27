@@ -1,3 +1,7 @@
+## 2026-12-27 · DEC-CUR010-COMPTE-COMPARTIT-2026-12-27-01
+
+**ACORDADA per Meriem:** compte MySQL compartit de Comvive; CUR010 DEV reutilitza el bundle del runtime PAY i el WEB d'INTRA sense duplicar credencials, sense importar flags PAY, amb sessions independents i gates intactes. SUPERADA PARCIALMENT DEC-CUR010-CONNEXIO-CENTRAL-2026-12-27-01 en la separació de comptes CUR010. Sense simulacions, grants ni activació. [Decisió i configuració](DEC-CUR010-COMPTE-COMPARTIT-2026-12-27-01.md). Tres suites offline PASS; MySQL/HTTP/hosting NV.
+
 ## 2026-12-27 · DEC-INTRA-UC004-CONTACT-PREVIEW-2026-12-27-01 — Contacte puntual i previsualització
 
 **ACORDADA per Meriem:** contacte de lliurament només per factura, V6 signada i congelada, desament mestre opcional; transport DEV i preparació preview independents del PDF, correlació INTRA/PAY i claus PAY ignorades. Cap canvi de flags, gates ni dades reals. [Decisió i evidència](./DEC-INTRA-UC004-CONTACT-PREVIEW-2026-12-27-01.md). Proves locals PASS; QA física NV.
