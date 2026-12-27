@@ -1,5 +1,7 @@
 # FAC-044 · Lot operatiu WEB/SIF DEV
 
+**Ampliació 27/12: [matriu operativa de 24 matrícules i casos especialistes](README-matriu-operativa-20261227.md)**. Preferir 10 → 15 → 16 → 17/18 per cobertura completa. El lot de vuit següent es conserva per als qui ja el van preparar; no reexecutar-lo ni convertir la mostra de consulta en expedients operatius.
+
 No és una migració ni una font de mostra. Complementa el lot visual de #2321, **no el reutilitza**.
 Els seus ID d'inscripció preassignats 2147006001–2147006011 són propers al límit INT: no inserir-los a WEB, no reassignar els seus CHARGE ni lots, no editar els seus journals. El lot operatiu crea IDs naturals i 8 IDPAG consecutius amb el comptador WEB real.
 

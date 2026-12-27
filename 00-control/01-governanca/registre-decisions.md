@@ -1,3 +1,7 @@
+## 2026-12-27 · DEC-INTRA-FAC044-QA-OPERATIVA-2026-12-27-01
+
+**ACORDADA per Meriem:** preparar casos operatius DEV, mode transitori, sense flags ni simulacions. 24 matrícules impagades amb IDPAG natural i matriu de 13 especialistes; només productors natius poden acreditar cobraments/casos/retorns; cap grant, ACK ni prova fabricada. [Decisió](./DEC-INTRA-FAC044-QA-OPERATIVA-2026-12-27-01.md). Prova estàtica PASS; MySQL/HTTP/alta DEV NV.
+
 ## 2026-12-27 · FAC-001 · correcció accés GESTIÓ sense grants
 
 **Confirmat per Meriem:** no pot ampliar permisos. Preview DEV real ha fallat amb 1142 i zero commits. [DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01](./DEC-SIF-FAC001-RECUPERACIO-TPV-HISTORIC-2026-12-27-01.md): reutilitzar lector SIF_LEGACY_HISTORY_DB_* READ ONLY amb connexió separada, no cross-schema ni flags. Finestra manteniment obligatòria i recheck abans del commit; PHP WASM proves pures PASS, nova execució real NV.
