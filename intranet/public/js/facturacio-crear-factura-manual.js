@@ -2392,21 +2392,22 @@
       finally{open.disabled=false;}
     });
     if(inv.rectified||inv.rectificative)return;
-    if(inv.before_payment){
-      const grouped=node('button','Rectificar matrícules agrupades','manual-button manual-outline');grouped.type='button';target.append(grouped);
+    {
+      const grouped=node('button',inv.before_payment?'Rectificar imports per matrícula':'Rectificar imports','manual-button manual-outline');grouped.type='button';target.append(grouped);
       grouped.addEventListener('click',async()=>{
-        if(!active())return;grouped.disabled=true;content.replaceChildren(node('p','Comprovant les matrícules…'));
+        if(!active())return;grouped.disabled=true;content.replaceChildren(node('p','Comprovant els imports fiscals…'));
         try{
           const data=await callApi('RECTIFICATION_WORKSPACE_GROUP_MEMBERS',{uuid_factura:inv.uuid_factura});
           if(!active())return;content.replaceChildren();
-          if(!data.members?.length||!data.modes?.length){content.append(node('p','No hi ha una rectificació agrupada disponible.','manual-note'));return;}
-          const form=node('form',null,'manual-grid'),items=[];
-          form.append(node('h5','Selecciona les matrícules i indica l’import fiscal final'));
+          if(!data.members?.length||!data.modes?.length){content.append(node('p','No hi ha una rectificació d’imports disponible per a aquesta factura.','manual-note'));return;}
+          const form=node('form',null,'manual-grid'),items=[],fiscalLines=data.scope_kind==='FISCAL_LINES';
+          form.append(node('h5',fiscalLines?'Selecciona les línies i indica l’import fiscal final':'Selecciona les matrícules i indica l’import fiscal final'));
+          if(fiscalLines)form.append(node('p','Aquesta correcció és fiscal. No modifica cobraments, devolucions ni drets del regal.','manual-note'));
           for(const member of data.members){
             if(member.current_amount==='0.00')continue;
             const row=node('div',null,'manual-subsection');
             const check=node('input');check.type='checkbox';
-            const label=node('label','Matrícula '+member.id_insc+' · IDPAG '+member.idpag+' · Vigent: '+member.current_amount+' € · Cobrat: '+member.paid+' €');
+            const label=node('label',fiscalLines?('Línia '+member.line_index+' · '+member.concept+(member.detail?' · '+member.detail:'')+' · Vigent: '+member.current_amount+' €'):('Matrícula '+member.id_insc+' · IDPAG '+member.idpag+' · Vigent: '+member.current_amount+' € · Cobrat: '+member.paid+' €'));
             label.prepend(check);const amount=node('input');amount.type='text';amount.inputMode='decimal';amount.value=member.current_amount;amount.disabled=true;
             const amountLabel=node('label','Import final (€)');amountLabel.append(amount);row.append(label,amountLabel);form.append(row);
             check.addEventListener('change',()=>{amount.disabled=!check.checked;if(check.checked){amount.value='0.00';amount.focus();}else amount.value=member.current_amount;});
@@ -2421,9 +2422,9 @@
           form.addEventListener('submit',async e=>{e.preventDefault();if(!active()||!form.isConnected)return;submit.disabled=true;
             try{
               const members=items.filter(x=>x.check.checked).map(x=>{const amount=x.amount.value.trim().replace(',','.');
-                if(!/^(0|[1-9][0-9]{0,9})(\\.[0-9]{1,2})?$/.test(amount))throw new Error('Indica un import vàlid per matrícula.');
-                const parts=amount.split('.');return {id_insc:x.member.id_insc,final_amount:parts[0]+'.'+(parts[1]||'').padEnd(2,'0')};});
-              if(!members.length)throw new Error('Selecciona com a mínim una matrícula.');
+                if(!/^(0|[1-9][0-9]{0,9})(\\.[0-9]{1,2})?$/.test(amount))throw new Error('Indica un import final vàlid.');
+                const parts=amount.split('.');return {...(fiscalLines?{line_index:x.member.line_index}:{id_insc:x.member.id_insc}),final_amount:parts[0]+'.'+(parts[1]||'').padEnd(2,'0')};});
+              if(!members.length)throw new Error(fiscalLines?'Selecciona com a mínim una línia.':'Selecciona com a mínim una matrícula.');
               const response=await callApi('RECTIFICATION_WORKSPACE_GROUPED',{uuid_factura:inv.uuid_factura,members,mode:mode.value,type:type.value,facts:facts.value.trim()});
               if(form.isConnected)showManualRectificationResult(result,response,inv.uuid_factura,active);
             }catch(error){if(form.isConnected)result.replaceChildren(node('p',error.message,'manual-alert'));}finally{submit.disabled=false;}

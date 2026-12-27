@@ -236,6 +236,8 @@ try {
                     'mode'=>$input['mode'],'type'=>$input['type'],'facts'=>$input['facts']]);
                 $response=['ok'=>true,'status'=>'RECTIFICATION_RECIPIENT_PREVIEW','uuid_factura'=>$uuid,'billing'=>$r['billing'],
                     'totals'=>$r['totals'],'lines'=>$r['lines'],'member_effect'=>$r['member_effect']??null,
+                    'mail_previews'=>$r['mail_previews']??null,'draft_pdf_available'=>$r['draft_pdf_available']??false,
+                    'draft_pdf_base64'=>$r['draft_pdf_base64']??null,
                     'proposal_uuid'=>($r['state']??null)==='PROPOSED'&&getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')==='1'?$r['proposal_uuid']:null];
             }elseif($action==='RECTIFICATION_WORKSPACE_RECIPIENT'){
                 if(!is_array($input['billing'])||!is_string($input['facts']))throw new InvalidArgumentException('Dades fiscals no vàlides',422);
