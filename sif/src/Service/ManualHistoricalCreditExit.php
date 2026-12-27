@@ -68,6 +68,8 @@ final class ManualHistoricalCreditExit
                     $allocations=$q('SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID FOR UPDATE',[$pay]);
                     $moves=$q('SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID FOR UPDATE',[$pay]);
                     self::need($allocations!==[]&&$moves!==[]&&count($moves)<=64&&count($allocations)<=64);
+                    if(HistoricalCompensationFiscalAttribution::needsProjection($moves))
+                        $moves=HistoricalCompensationFiscalAttribution::read($db,$p,$moves,$allocations)['movements'];
                     $byInvoice=[];$allocated=[];
                     foreach($moves as $m){
                         $u=$m['UUID_MOVEMENT'];$f=$m['UUID_FACTURA'];$amount=Money::cents($m['IMPORT']);

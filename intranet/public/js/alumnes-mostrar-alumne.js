@@ -1053,11 +1053,11 @@
             call('wallet_transfer_draft',data,function(r){
                 if(showResult(r,data))return true;
                 var d=r.draft;
-                if(r.status!=='UNSIGNED_REQUEST'||!d||d.schema!=='FAC044_FREE_SCOPED_REQUEST_V1'||d.executable!==false||
+                if(r.status!=='UNSIGNED_REQUEST'||!d||!['FAC044_FREE_SCOPED_REQUEST_V1','FAC044_FREE_FISCAL_REQUEST_V2'].includes(d.schema)||d.executable!==false||
                     d.request_id!==ref||d.amount_cents!==cents||!/^[a-f0-9]{64}$/.test(d.scope_sha256||''))return false;
                 status.text('Sol·licitud preparada, sense autorització. No s’ha mogut cap import.');
                 var text=$('<textarea class="form-control form-control-sm" readonly rows="6" aria-label="Sol·licitud per al propietari fiscal"></textarea>').val(JSON.stringify(d,null,2));
-                preview.append($('<p class="small"></p>').text('El propietari fiscal ha de validar els lots i signar l’assignació a factures. Després, torna a revisar aquesta mateixa referència.'),text,
+                preview.append($('<p class="small"></p>').text((d.schema==='FAC044_FREE_FISCAL_REQUEST_V2'?'Cal una rectificativa i una nova factura acreditades pel circuit fiscal. Quan els documents estiguin emesos, torna a preparar els lots amb aquesta mateixa referència perquè el propietari signi l’abast actualitzat.':'El propietari fiscal ha de validar els lots i signar l’assignació a factures. Després, torna a revisar aquesta mateixa referència.')),text,
                     $('<button type="button" class="btn btn-outline-primary btn-sm mt-2">Copia la sol·licitud</button>').on('click',function(){
                         text[0].focus();text[0].select();
                         if(window.navigator.clipboard)window.navigator.clipboard.writeText(text.val()).then(function(){
