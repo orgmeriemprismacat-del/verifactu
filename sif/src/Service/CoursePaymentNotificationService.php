@@ -142,6 +142,10 @@ final class CoursePaymentNotificationService
             ],
         ];
 
+        if(array_key_exists('student_installment',$snapshot)){
+            (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
+            $message['payload']['student_installment_version']='UC019A_V1';
+        }
         // Preserve academic dates from the signed checkout snapshot. The
         // private mailer must not consult mutable WEB course editions.
         $mailDetails = OriginalPaymentMailSnapshot::course($course);
@@ -229,3 +233,4 @@ final class CoursePaymentNotificationService
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

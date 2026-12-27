@@ -15,6 +15,15 @@ final class UsocStudentLegacyPaymentSyncService
         $id=(int)$snapshot['inscription']['ID']; $idpag=(int)$snapshot['payment']['idpag'];
         $uuid=$result['uuid_factura'] ?? ''; $payment=$result['uuid_payment'] ?? '';
         foreach ([$uuid,$payment] as $value) if (!is_string($value) || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',$value)) throw SifException::conflict('USOC projection requires persisted invoice/payment identities');
+        if(array_key_exists('student_installment',$snapshot)){
+            $ledger=ManualUsocStudentInstallment::project($sif,$web,$id,$idpag,$snapshot['usoc']['student_amount'],$uuid,$payment,$order);
+            // The notice describes this original receipt, not a later replay's
+            // aggregate. WEB projection above remains monotonic.
+            $paid=$snapshot['student_installment']['before_cents']+DecimalAmount::cents($snapshot['payment']['amount']);
+            if(DecimalAmount::cents($ledger['paid'])<$paid)throw SifException::conflict('USOC installment projection below original receipt');
+            return ['idpag'=>$idpag,'id_insc'=>$id,'confirmed_amount'=>$snapshot['payment']['amount'],
+                'projected_payment'=>DecimalAmount::format($paid),'status'=>$paid===1000?'PAID':'PARTIALLY_PAID'];
+        }
         return TransitionalProjectionIngress::runOrdinary($sif,$web,$id,
             fn(\Closure $checkpoint):array=>$this->syncAdmitted($sif,$web,$order,$snapshot,$result,$id,$idpag,$uuid,$payment,$checkpoint));
     }
@@ -83,3 +92,4 @@ final class UsocStudentLegacyPaymentSyncService
         catch (\InvalidArgumentException|\TypeError $error) { throw SifException::conflict('USOC projection requires exact monetary values'); }
     }
 }
+

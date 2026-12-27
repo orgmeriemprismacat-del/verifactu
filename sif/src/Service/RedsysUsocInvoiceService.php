@@ -40,6 +40,20 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
 
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
+        if(array_key_exists('student_installment',$snapshot)){
+            $result=$this->invoices->issueRedsysUsocStudentInstallment($sifDb,$dsOrder,$snapshot,$this->redsysPayloads);
+            if(($result['student_ledger']['pending']??null)==='0.00'){
+                $case=$this->cases->findByInscriptionAndIdpag($sifDb,(int)$snapshot['inscription']['ID'],(int)$snapshot['payment']['idpag']);
+                if(!$case)throw SifException::conflict('Fully paid USOC installment lacks financing case');
+                $result['usoc_case']=$case;
+                return $this->afterCommittedStudentInvoice($sifDb,$result);
+            }
+            return $result;
+        }
+        // Never allow an older, whole-share order to sidestep an established
+        // partial owner (including a manual-first mixed ledger).
+        if(ManualUsocStudentInstallment::familyExists($sifDb,(int)($snapshot['inscription']['ID']??0),(int)($snapshot['payment']['idpag']??0)))
+            throw SifException::conflict('USOC student installment owner already established');
         $entityAmount = $this->positiveMoney(
             $snapshot['usoc']['entity_amount'] ?? null,
             'Invalid Redsys USOC entity amount snapshot'
@@ -309,3 +323,4 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
         return DecimalAmount::format($cents);
     }
 }
+

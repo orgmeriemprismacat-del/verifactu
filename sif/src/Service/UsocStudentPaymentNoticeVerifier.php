@@ -27,7 +27,7 @@ final class UsocStudentPaymentNoticeVerifier
             || (string) $intent['SOURCE_ID'] !== (string) $id
             || (string) $intent['IDPAG'] !== (string) $idpag
             || $intent['CURRENCY'] !== 'EUR' || $intent['STATUS'] !== 'PENDING'
-            || !self::ten($intent['EXPECTED_AMOUNT'])) {
+            || $intent['EXPECTED_AMOUNT']!==$payload['payment_amount']) {
             throw SifException::conflict('USOC notice does not match its bank intent');
         }
         $snapshot = json_decode((string) $intent['SNAPSHOT_JSON'], true);
@@ -44,6 +44,23 @@ final class UsocStudentPaymentNoticeVerifier
             throw SifException::conflict('USOC notice differs from frozen enrollment');
         }
         $uuid = $row['UUID_FACTURA'] ?? '';
+        if(array_key_exists('student_installment',$snapshot)){
+            $marker=$snapshot['student_installment'];
+            $paid=$marker['before_cents']+DecimalAmount::cents($snapshot['payment']['amount']);
+            if(($payload['student_installment_version']??null)!=='UC019A_V1'
+                ||DecimalAmount::cents($payload['projected_payment'])!==$paid)
+                throw SifException::conflict('USOC notice must use original installment balance');
+            $ledger=ManualUsocStudentInstallment::ledger($db,$id,$idpag,'10.00',false,true);
+            $index=array_search($uuid,$ledger['invoices'],true);
+            $stmt=$db->prepare('SELECT IDEMPOTENCY_KEY,NUM_VISIBLE,TOTAL FROM factura WHERE UUID_FACTURA=?');
+            $stmt->execute([$uuid]);$invoice=$stmt->fetch(\PDO::FETCH_ASSOC);
+            if($index===false||$ledger['payments'][$index]!==($row['UUID_PAYMENT']??null)||!$invoice
+                ||$invoice['IDEMPOTENCY_KEY']!==ManualUsocStudentInstallment::cardKey($idpag,$marker['before_cents'],$order)
+                ||$invoice['NUM_VISIBLE']!==($payload['num_visible']??null)||$invoice['TOTAL']!==$payload['payment_amount'])
+                throw SifException::conflict('USOC notice is not attributed to the original installment');
+            return;
+        }
+        if(array_key_exists('student_installment_version',$payload))throw SifException::conflict('USOC notice installment marker without original intent');
         $stmt = $db->prepare('SELECT c.STUDENT_AMOUNT, c.ENTITY_AMOUNT, c.STATUS, f.TOTAL, f.NUM_VISIBLE, f.IDEMPOTENCY_KEY
             FROM usoc_financing_case c JOIN factura f ON f.UUID_FACTURA=c.UUID_STUDENT_INVOICE
             WHERE c.ID_INSC=? AND c.IDPAG=? AND c.UUID_STUDENT_INVOICE=?');
@@ -73,10 +90,23 @@ final class UsocStudentPaymentNoticeVerifier
     {
         if (($payload['source_type'] ?? null) !== 'USOC_ALUMNE'
             || ($payload['recipient_resolution'] ?? null) !== CoursePaymentBillingRecipient::RESOLUTION
-            || ($payload['payment_status'] ?? null) !== 'PAID'
-            || ($payload['remaining_after'] ?? null) !== '0.00') {
+            || !in_array($payload['payment_status']??null,['PAID','PARTIALLY_PAID'],true)) {
             throw SifException::conflict('USOC notice must describe the paid student share');
         }
+        if(array_key_exists('student_installment_version',$payload)){
+            if($payload['student_installment_version']!=='UC019A_V1'||($payload['contract_total']??null)!=='10.00')
+                throw SifException::conflict('Invalid USOC student notice installment version');
+            $amount=DecimalAmount::cents($payload['payment_amount']??null);
+            $paid=DecimalAmount::cents($payload['projected_payment']??null);
+            $remaining=DecimalAmount::cents($payload['remaining_after']??null);
+            if($amount<=0||$paid<$amount||$paid>1000||$remaining!==1000-$paid
+                ||$payload['payment_amount']!==($payload['confirmed_amount']??null)
+                ||($paid===1000?'PAID':'PARTIALLY_PAID')!==$payload['payment_status'])
+                throw SifException::conflict('USOC notice does not conserve student balance');
+            return;
+        }
+        if($payload['payment_status']!=='PAID'||($payload['remaining_after']??null)!=='0.00')
+            throw SifException::conflict('Original student share notice must be paid in full');
         foreach (['payment_amount','confirmed_amount','projected_payment','contract_total'] as $field) {
             if (($payload[$field] ?? null) !== '10.00') {
                 throw SifException::conflict('USOC notice cannot describe an entity or whole-course balance');
@@ -91,3 +121,4 @@ final class UsocStudentPaymentNoticeVerifier
         catch (\InvalidArgumentException) { return false; }
     }
 }
+

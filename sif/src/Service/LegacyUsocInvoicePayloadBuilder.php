@@ -73,6 +73,21 @@ final class LegacyUsocInvoicePayloadBuilder
         return $payload;
     }
 
+    public function buildCardStudentInstallment(array $snapshot):array
+    {
+        (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
+        $before=$snapshot['student_installment']['before_cents']??null;
+        if(!is_int($before))throw SifException::conflict('Missing student installment');
+        $amount=$snapshot['payment']['amount'];
+        $payload=$this->buildStudentPayload($snapshot);
+        $payload['totals']=$this->totals($amount,'0.00',$amount);
+        $payload['lines']=[$this->studentLine($snapshot['inscription'],$snapshot['course'],(int)$snapshot['inscription']['ID'],['import_base'=>$amount,'discount_amount'=>'0.00'],$amount)];
+        unset($payload['relations'][0]['factura_relacionada']);
+        $payload['relations'][0]['relation_type']='ORIGIN';
+        $payload['usoc']['student_installment_before']=$before;
+        return $payload;
+    }
+
     public function buildEntityPayload(array $snapshot, array $entityInput): array
     {
         $inscription = $this->requiredArray($snapshot, 'inscription');
@@ -548,4 +563,5 @@ final class LegacyUsocInvoicePayloadBuilder
         return null;
     }
 }
+
 
