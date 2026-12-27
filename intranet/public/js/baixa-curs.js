@@ -88,7 +88,7 @@
         cancel.dataset.cancelContext = '';
         const accept = document.createElement('button');
         accept.type = 'button';
-        accept.className = 'btn btn-danger';
+        accept.className = 'btn btn-primary';
         accept.dataset.acceptContext = '';
         panel.append(heading,summary,cancel,accept);
         confirm.after(panel);
@@ -201,6 +201,9 @@
                 busy = false;
                 if (prepare) prepare.disabled = previousPrepareDisabled;
                 resume.disabled = false;
+                ticket = null;
+                confirm.hidden = true;
+                result.textContent = 'No s’ha enviat la petició. Recupera la preparació abans de continuar.';
                 return;
             }
             const disabled = fields.disabled;
@@ -212,18 +215,6 @@
                 if (reply?.ok!==true || !['PREPARING','READY','REVIEW','SPECIALIST_REVIEW','SPECIALIST_READY','APPROVED','BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING','COMPLETE'].includes(reply.phase)) {
                     result.textContent='Resposta no confirmada. Recupera la preparació abans de repetir.';
                     if (action==='confirm') { fields.dataset.locked='1'; if(prepare)prepare.hidden=true; }
-                    return;
-                }
-                if (reply.phase==='SPECIALIST_READY') {
-                    if (typeof reply.ticket!=='string'|| !/^[a-f0-9]{64}$/.test(reply.ticket)) return;
-                    ticket=reply.ticket; context={phase:reply.phase,draft:null,retry:action==='resume'};
-                    confirm.hidden=false;confirm.textContent='Confirma la baixa i obre expedients';
-                    fields.dataset.locked='1';if(prepare)prepare.hidden=true;
-                    result.textContent='Preparació especialitzada validada. En confirmar, es tramitarà la baixa i es reservaran només els lots acreditats d’aquesta matrícula a Gestió de devolucions. Cap devolució ni rectificativa automàtica.';
-                    if(Array.isArray(reply.partitions)) for(const part of reply.partitions){
-                        if(!Number.isSafeInteger(part.receipt_cents)||part.receipt_cents<0)continue;
-                        const line=document.createElement('p');line.textContent=part.payer_role+' · '+(part.receipt_cents/100).toFixed(2)+' €';result.append(line);
-                    }
                     return;
                 }
                 if (reply.phase==='SPECIALIST_REVIEW') {
@@ -268,6 +259,22 @@
                         return;
                     }
                     restore(reply.draft);
+                }
+                if (reply.phase==='SPECIALIST_READY') {
+                    if (root.dataset.specialist !== '1' || !['NO_PAYMENT','REVIEW'].includes(reply.draft?.choice)
+                        || typeof reply.ticket!=='string'|| !/^[a-f0-9]{64}$/.test(reply.ticket)) {
+                        result.textContent='No s’ha pogut validar la preparació especialitzada. Torna a consultar la matrícula.';
+                        return;
+                    }
+                    ticket=reply.ticket; context={phase:reply.phase,draft:reply.draft,retry:action==='resume'};
+                    confirm.hidden=false;confirm.textContent='Confirma la baixa i obre expedients';
+                    fields.dataset.locked='1';if(prepare)prepare.hidden=true;
+                    result.textContent='Preparació especialitzada validada. En confirmar, es tramitarà la baixa i es reservaran només els lots acreditats d’aquesta matrícula a Gestió de devolucions. Cap devolució ni rectificativa automàtica.';
+                    if(Array.isArray(reply.partitions)) for(const part of reply.partitions){
+                        if(!Number.isSafeInteger(part.receipt_cents)||part.receipt_cents<0)continue;
+                        const line=document.createElement('p');line.textContent=part.payer_role+' · '+(part.receipt_cents/100).toFixed(2)+' €';result.append(line);
+                    }
+                    return;
                 }
                 const finalizing = reply.phase === 'FINALIZING';
                 const retry = ['BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING'].includes(reply.phase);
@@ -343,11 +350,14 @@
             if (phase === 'FINALIZING') message = 'Només es completarà el registre dels avisos de la baixa ja confirmada. No es repetirà la baixa, la retirada de Moodle ni cap moviment econòmic.';
             if (phase === 'MOODLE_REVIEW') message += ' La baixa WEB ja està registrada; cal completar la retirada de Moodle.';
             if (phase === 'READY') message += ' Sense cobrament ni factura al SIF.';
+            if (!retry && phase !== 'SPECIALIST_READY') {
+                message += ' Es revisarà la retirada dels accessos a Moodle. Els avisos interns a Resguard i Inscripcions es mantenen.';
+            }
             if (draft) {
-                message += ' Motiu: '+draft.reason+'.';
-                if (draft.notes) message += ' Observacions internes: '+draft.notes;
+                message += '\nMotiu: '+draft.reason+'.';
+                if (draft.notes) message += '\nObservacions internes: '+draft.notes;
                 const economic = decisionMessage(draft);
-                if (economic) message += ' '+economic;
+                if (economic && phase !== 'SPECIALIST_READY') message += '\n'+economic;
                 message += draft.skip ? ' No s’avisarà l’alumne; els avisos interns i de tutoria segueixen les seves regles.' : ' Es manté la notificació a l’alumne segons el circuit aplicable.';
             }
             summary.textContent = message;
@@ -371,10 +381,13 @@
             const notes = find('#prisma-cancellation-observations');
             const agreement = find('#prisma-cancellation-agreement');
             notes.required = keepsFunds;
+            const required = find('[data-agreement-required]');
+            if (required) required.hidden = !keepsFunds;
             if (agreement) agreement.hidden = !keepsFunds;
             if (input) {
                 find('[data-partial]').hidden = !partial;
                 input.disabled = !partial;
+                input.required = partial;
                 if (!partial) input.value = '';
             }
             const value = partial ? amount(input.value,paid) : paid;
@@ -387,14 +400,18 @@
                 limit.textContent = partial ? 'Import superior a zero i inferior a '+euro(paid)+'.' : '';
             }
             let info = paid === 0 ? 'No hi ha cap pagament per gestionar.' : '';
-            if (key === 'KEEP') info = 'Proposta: conservar PAGAMENT a la inscripció original. Cal documentar l’acord i validar-lo abans de tramitar la baixa.';
-            if (key === 'REVIEW') info = 'Proposta: un cop aprovada la decisió econòmica, es podran bloquejar els diners a Pendents de decidir i tramitar la baixa acadèmica. La preparació no bloqueja els diners.';
+            if (key === 'KEEP') info = 'Es proposa conservar '+euro(paid)+' a la inscripció original. Cal documentar l’acord i validar-lo abans de tramitar la baixa.';
+            if (key === 'REVIEW') info = 'Un cop aprovada la decisió econòmica, es podran bloquejar '+euro(paid)+' a Pendents de decidir i tramitar la baixa acadèmica. La preparació no bloqueja els diners.';
             if (partial || key === 'REFUND_TOTAL') {
                 info = warning || 'Proposta de devolució de '+euro(value)+' a Gestió de devolucions, pendent d’aprovació i retorn. '
                     +(partial ? 'Es conservaran '+euro(paid-value)+' a la inscripció original. ' : '')
                     +'PAGAMENT no es reduirà fins que el retorn sigui efectiu.';
             }
-            find('[data-info]').textContent = info;
+            if (root.dataset.specialist === '1' && paid) {
+                info = 'Cal verificar els titulars i els cobraments de la família de pagament. La baixa individual només permet deixar la decisió pendent. No autoritza cap devolució.';
+            }
+            // The coordinator's result replaces the draft once the decision is locked.
+            find('[data-info]').textContent = find('fieldset')?.dataset.locked === '1' ? '' : info;
             if (!student) return;
             student.hidden = invalid;
             const label = student.querySelector('summary');
