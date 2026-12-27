@@ -25,7 +25,9 @@ try {
     }
     $src=file_get_contents(__DIR__.'/../app/CourseStatusExecutionBridge.php');
     check(!str_contains($src,'CourseStatusCentralConnection')&&!str_contains($src,'SIF_ROOT')&&!str_contains($src,'new PDO'),'no old owner');
-    check(strpos($src,'IntranetCourseStateCommand::authorize')<strpos($src,"'action'=>'execute'"),'browser ACL/CSRF before command');
-    check(str_contains($src,"'action'=>'readiness'")&&str_contains($src,'session_write_close()'),'remote readiness and session release');
+    check(strpos($src,'IntranetCourseStateCommand::authorize')<strpos($src,'$pay->run'),'browser ACL/CSRF before command');
+    check(str_contains($src,'Cur010IntranetEconomicPort::readiness')&&str_contains($src,'session_write_close()'),'economic readiness and session release');
+    check(str_contains($src,'IntranetCourseStateManager::withSignedPaymentClient')&&str_contains($src,'Cur010IntranetBatchOwner'),'academic coordinator remains INTRA');
+    check(!str_contains($src,'courseStatusRemote')&&!str_contains($src,"'action'=>'execute'"),'no whole remote browser command');
     echo "CUR010 HMAC browser bridge contract PASS (no DB or HTTP)\n";
 } finally {foreach($old as $k=>$v)putenv($v===false?$k:$k.'='.$v);}

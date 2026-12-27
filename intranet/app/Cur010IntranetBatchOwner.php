@@ -1,0 +1,209 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/CourseCancellationBatchExecutor.php';
+require_once __DIR__.'/CourseCancellationImpactReader.php';
+require_once __DIR__.'/CourseCancellationChildFacts.php';
+require_once __DIR__.'/CourseCancellationAcademicEffects.php';
+require_once __DIR__.'/CourseCancellationNoticeHandoff.php';
+require_once __DIR__.'/Cur010IntranetEconomicPort.php';
+require_once __DIR__.'/IntranetEnrollmentPaymentReader.php';
+
+/** The actual batch workflow lives here. PAY receives only the typed
+ * economic/linked lifecycle receipt operations, never a browser command,
+ * academic writer, Moodle call, template, envelope or SMTP credential. */
+final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
+{
+    private ?array $manifest=null;
+    public function __construct(private PDO $web,private Cur010IntranetEconomicPort $pay,private object $intranet,
+        private Usuari $user,private SifInternalApiClient $client,private bool $resume) {}
+    private function guard():bool {return $this->manifest!==null&&$this->pay->admitted();}
+    private function need(bool $ok):void {if (!$ok) throw new DomainException('CUR010_INTRA_SCOPE',409);}
+    private function identity(array $m):void {$this->need($this->guard()&&$this->manifest===$m);}
+    private static function uuid():string
+    {$b=random_bytes(16);$b[6]=chr(ord($b[6])&15|64);$b[8]=chr(ord($b[8])&63|128);return vsprintf('%s%s-%s-%s-%s-%s%s%s',str_split(bin2hex($b),4));}
+    private static function request(array $m,array $c):string
+    {return 'CANCEL-'.substr(hash('sha256','CUR010:UC006:'.$m['event_uuid'].':'.$c['child_key']),0,32);}
+    public function previewSource(array $command):array
+    {
+        $e=IntranetCourseStateManager::edition($command['edition']);
+        return (new CourseCancellationImpactReader($this->web))->source((int)$e['any'],$e['mes'],$e['curs']);
+    }
+    public function withOperation(array $command,string $requestId,string $fingerprint,Closure $run):array
+    {
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($this->user);
+        $this->need($actor===$command['actor']&&$this->manifest===null);
+        return $this->pay->cancellation(function(?array $existing)use($command,$requestId,$fingerprint,$run,$actor,$roles):array {
+            $candidate=null;
+            if ($existing===null) {
+                $source=$this->previewSource($command);
+                $candidate=CourseCancellationBatchPlan::freezeConfirmed($command,$requestId,self::uuid(),$source);
+                // Reject unqualified specialist owners before a durable root
+                // or any academic mutation, not half way through a batch.
+                $special=false;$ordinary=false;
+                foreach ($candidate['manifest']['children'] as $c) {
+                    $owner=$c['commercial_owner']??'ORDINARY';
+                    if ($owner==='ORDINARY') {$ordinary=true;continue;}
+                    if (!in_array($owner,['PACK','GRUP','USOC','REGAL'],true))
+                        throw new DomainException('CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE',409);
+                    $special=true;
+                }
+                if ($special&&($this->pay->call('specialist_ready')['ready']??null)!==true)
+                    throw new DomainException('CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE',409);
+                if ($candidate['manifest']['children']!==[]) {
+                    require_once __DIR__.'/PendingRefundInbox.php';
+                    if (($ordinary&&!IntranetCancellationCommand::enabled())||!PendingRefundInbox::writable($actor,$roles)
+                        ||getenv('SIF_PENDING_REFUNDS_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
+                        ||getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')
+                        throw new DomainException('CUR010_CHILD_OWNER_UNAVAILABLE',409);
+                    foreach ($source['enrollments'] as $row)
+                        if ($row['state']==='0'&&($row['commercial_owner']??'ORDINARY')==='ORDINARY'&&($row['web_paid_cents']??0)>0&&getenv('INTRA_CANCELLATION_2008_PAID')!=='1')
+                            throw new DomainException('CUR010_CHILD_OWNER_UNAVAILABLE',409);
+                }
+            }
+            $opened=$this->pay->call('open',['candidate'=>$candidate,'previous'=>$command['from'],
+                'fingerprint'=>$fingerprint,'resume'=>$this->resume]);
+            if (isset($opened['status'])) return $opened; // original terminal ACK
+            $this->manifest=$opened['root']['manifest']??null;
+            try {
+                $this->need(is_array($this->manifest)&&$this->guard());
+                $m=$this->manifest;$result=$run($m);
+                if (($result['status']??null)==='ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE')
+                    return $this->pay->call('terminal',['proof'=>CourseCancellationBatchPlan::terminalEvidence($m,$this->facts($m))]);
+                return $result;
+            } finally {$this->manifest=null;}
+        },$this->resume);
+    }
+    public function childFence(array $binding,int $id,string $actor):bool
+    {
+        if (!$this->guard()||$this->manifest['actor']!==$actor) return false;
+        $m=$this->manifest;
+        foreach ($m['children'] as $c) if ($c['enrollment_id']===$id)
+            return $binding===['operation_id'=>$m['operation_id'],'event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],
+                'edition_id'=>$m['edition_id'],'child_key'=>$c['child_key'],'baixa_request'=>self::request($m,$c)];
+        return false;
+    }
+    private function method(int $id):?string
+    {
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($this->user);
+        try {$e=IntranetEnrollmentPaymentReader::methodEvidence($id,
+            fn(string $method):array=>$this->client->searchEnrollmentPaymentMethods($actor,$roles,$method,0,[$id]));}
+        catch (RuntimeException) {return null;}
+        if ($e['review']!==[]||$e['matched']===[]||array_diff($e['matched'],['TPV','Transferència'])!==[]) return null;
+        return implode(' i ',array_map(static fn(string $v):string=>$v==='TPV'?'targeta de dèbit o crèdit':'transferència bancària',$e['matched']));
+    }
+    private function ordinary(array $m,array $c,array $p,array $progress):array
+    {
+        $id=$c['enrollment_id'];$binding=['manifest'=>$m,'child_key'=>$c['child_key'],'baixa_request'=>self::request($m,$c)];
+        $this->need($this->guard()&&IntranetCancellationCommand::readBatchProgress($this->web,$binding,$id,$m['actor'])===$progress);
+        $phase=$progress['job']['phase']??null;
+        $this->need(($p['case_exists']??false)===false||$progress['job']!==null);
+        if ($phase==='COMPLETE') {
+            $this->need(is_array($p['verified']??null));
+            $f=CourseCancellationChildFacts::committed($m,$c,$p['verified'],$p['ack'],$progress,
+                $progress['intent']['paid']===0?'':$this->method($id));
+            if ($f['reservation']==='RESERVED') $f['decision_pending']=$p['decision_pending'];
+            return $f;
+        }
+        $this->need(($p['ack']??null)===null);
+        $pay=($p['pay']??null)==='VERIFIED'&&($progress['source_current']===true||$progress['job']!==null)?'VERIFIED':'UNKNOWN';
+        $case=($p['case_exists']??false)===true;
+        $handoff=!$case&&($phase===null||($phase==='PREPARING'&&$progress['source_current']===true))?'NOT_STARTED':
+            ($case&&in_array($phase,['READY','REVIEW','APPLYING','ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true)?'VERIFIED':'UNKNOWN');
+        return $c+['pay'=>$pay,'handoff'=>$handoff,'academic'=>$progress['row']['state']==='0'?'NOT_STARTED':'UNKNOWN','reservation'=>'UNKNOWN'];
+    }
+    public function facts(array $m):array
+    {
+        $this->identity($m);$children=[];
+        $q=$this->web->prepare("SELECT ID FROM inscripcions WHERE `ANY`=? AND MES=? AND CURS=? AND `INSC CURS`='0' ORDER BY ID");
+        $q->execute([$m['year'],$m['month'],$m['course_code']]);
+        $this->need(array_diff(array_map('intval',$q->fetchAll(PDO::FETCH_COLUMN)),array_column($m['children'],'enrollment_id'))===[]);
+        $progress=[];$special=false;
+        foreach ($m['children'] as $c) {
+            $id=$c['enrollment_id'];$owner=$c['commercial_owner']??'ORDINARY';
+            if ($owner==='ORDINARY') {
+                $binding=['manifest'=>$m,'child_key'=>$c['child_key'],'baixa_request'=>self::request($m,$c)];
+                $progress[$id]=IntranetCancellationCommand::readBatchProgress($this->web,$binding,$id,$m['actor']);
+            } elseif (in_array($owner,['PACK','GRUP','USOC','REGAL'],true)) $special=true;
+        }
+        $economics=$this->pay->call($special?'specialist_batch':'ordinary_batch')['children'];
+        $this->need(is_array($economics)&&count($economics)===count($m['children']));
+        foreach ($m['children'] as $c) {
+            $id=$c['enrollment_id'];$owner=$c['commercial_owner']??'ORDINARY';
+            $this->need(is_array($economics[$id]??null));
+            $children[$id]=$owner==='ORDINARY'?$this->ordinary($m,$c,$economics[$id],$progress[$id]):$economics[$id];
+        }
+        $edition=$this->pay->call('edition_facts');$mail=['notifications'=>'NOT_STARTED'];
+        if ($edition['edition_commit']==='COMMITTED') {
+            $this->need(CourseCancellationAcademicEffects::committedSnapshot($this->web,$m)===$edition['web_snapshot']);
+            $mail=$this->pay->call('notice_facts');
+        }
+        $facts=['operation_id'=>$m['operation_id'],'event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],
+            'owner_protocol_verified'=>true,'roster_verified'=>true,'edition_fence'=>'VERIFIED','children'=>$children]+$edition+$mail;
+        $facts['summary']=$this->pay->call('summary',['facts'=>$facts]);
+        $this->identity($m);return $facts;
+    }
+    public function step(array $m,array $action):void
+    {
+        $this->identity($m);$facts=$this->facts($m);$next=CourseCancellationBatchPlan::next($m,$facts);
+        $this->need($next['action']==='CHILDREN_PENDING'?in_array($action,$next['pending'],true):$action===$next);
+        switch ($action['action']) {
+        case 'OWNER_ADVANCE_SPECIALIST':
+            $id=$action['enrollment_id'];$scope=$this->pay->call('specialist_scope',['id'=>$id]);
+            $this->pay->withCommercial($scope,function()use($id,$scope,$action):void {
+                $a=['id'=>$id,'proof_hash'=>$action['proof_hash']];
+                if ($action['phase']==='ECONOMIC_READY') $this->pay->call('specialist_approve',$a);
+                elseif ($action['phase']==='FAC044_READY') $this->pay->call('specialist_fac044',$a);
+                elseif ($action['phase']==='ACADEMIC_READY') {
+                    require_once __DIR__.'/Cur010NativeAcademicWriter.php';
+                    $approval=$this->pay->call('specialist_academic_approval',$a);
+                    $this->need(($approval['binding']['enrollment_id']??null)===$id&&($approval['binding']['owner']??null)===$action['owner']
+                        &&$approval['scope']===$scope);
+                    $academic=Cur010NativeAcademicWriter::apply($this->web,$approval,$scope,fn()=>$this->guard());
+                    $this->pay->call('specialist_academic_ack',['id'=>$id,'decision_hash'=>$approval['decision_hash'],'academic'=>$academic]);
+                } else throw new DomainException('CUR010_SPECIALIST_PHASE',409);
+            });
+            break;
+        case 'OWNER_FINALIZE_ACADEMIC_EDITION':
+            $prepare=$this->pay->call('edition_prepare');
+            // No HTTP or remote writer while WEB rows are locked. The
+            // fresh, durable child ACKs and original continuous lease are
+            // verified by PAY immediately before the local transaction.
+            $this->need($this->guard()&&$this->web->beginTransaction());
+            try {
+                CourseCancellationAcademicEffects::stageFromManifest($this->web,$m,fn()=>$this->guard()?$facts:[]);
+                $snapshot=CourseCancellationAcademicEffects::committedSnapshot($this->web,$m);
+                $this->need($this->guard()&&$this->web->commit());
+            } catch (Throwable $e) {if ($this->web->inTransaction()) $this->web->rollBack();throw $e;}
+            $this->need($this->guard()&&CourseCancellationAcademicEffects::committedSnapshot($this->web,$m)===$snapshot);
+            $this->pay->call('edition_ack',['prepare'=>$prepare['uuid'],'snapshot'=>$snapshot]);
+            break;
+        case 'OWNER_STAGE_SHARED_NOTICES':
+            $prepared=CourseCancellationNoticeHandoff::prepareFromWeb($this->web,$m,$facts,$this->intranet,$this->user,fn()=>$this->guard());
+            $this->pay->call('notice_stage',['intents'=>CourseCancellationNoticeHandoff::outboxPlan($m,$prepared)]);
+            break;
+        case 'OWNER_RECOVER_NOTICES':
+            if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'||!filter_var(getenv('SIF_DEV_SMTP_TEST_RECIPIENT'),FILTER_VALIDATE_EMAIL)) break;
+            $next=$this->pay->call('notice_next')['pending'];
+            if ($next===null) break;
+            $pending=CourseCancellationNoticeHandoff::pendingEnvelope($this->web,$m,array_replace($facts,$next['facts']),$next['seal'],
+                $next['intent']['key'],$this->intranet,$this->user,fn()=>$this->guard());
+            $this->need($pending['intent']===$next['intent']);
+            $i=$pending['intent'];$e=$pending['envelope'];
+            MailSMTPComvive::qaEnvelope($e,trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT')));
+            $a=array_intersect_key($i,array_flip(['key','recipient_hash','envelope_hash']));
+            $claim=$this->pay->call('notice_claim',$a);
+            if (($claim['should_send']??false)!==true) break;
+            $this->need($this->guard()&&MailSMTPComvive::sendQaEnvelope($e,$this->intranet)==='qa');
+            $this->pay->call('notice_complete',$a+['attempt'=>$claim['uuid_delivery_attempt']]);
+            break;
+        case 'OWNER_LOOKUP_CHILD':
+        case 'OWNER_PREPARE_PAY_FENCE':
+        case 'OWNER_RECOVER_PAY_FENCE':
+        case 'OWNER_RECOVER_EDITION_COMMIT':
+            // Only independent readback; never repeat an unknown effect.
+            break;
+        default: throw new DomainException('CUR010_UNQUALIFIED_STEP',409);
+        }
+        $this->identity($m);
+    }
+}

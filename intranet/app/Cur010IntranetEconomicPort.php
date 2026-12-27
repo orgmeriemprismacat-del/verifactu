@@ -1,0 +1,161 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/SifInternalApiClient.php';
+require_once __DIR__.'/IntranetDevOwnerConnection.php';
+
+/** The INTRA request holds the exact existing MySQL edition and request
+ * locks on its disposable WEB connection. No SIF PDO, private path or PAY
+ * source is loaded. On separate MySQL servers the preflight fails closed. */
+final class Cur010IntranetEconomicPort
+{
+    private array $lease;
+    private array $names=[];
+    private bool $active=false;
+    public function __construct(private PDO $web,private SifInternalApiClient $client,private string $actor,private array $roles,private array $scope)
+    {
+        $row=$web->query('SELECT DATABASE(),@@server_uuid,CONNECTION_ID()')->fetch(PDO::FETCH_NUM);
+        if (!is_array($row)||$row[0]!=='web_dev'||!is_string($row[1])||$row[1]===''||!preg_match('/^[1-9][0-9]*$/D',(string)$row[2]))
+            throw new RuntimeException('CUR010_WEB_LEASE_UNAVAILABLE',503);
+        $this->lease=['server'=>$row[1],'connection'=>(string)$row[2]];
+    }
+    public static function readiness(PDO $web,SifInternalApiClient $client,string $actor,array $roles):bool
+    {
+        $uuid=$web->query('SELECT @@server_uuid')->fetchColumn();
+        $r=$client->courseStatusEconomics($actor,$roles,['action'=>'readiness','server'=>$uuid]);
+        return ($r['_http_status']??null)===200&&($r['ok']??null)===true&&($r['result']['ready']??null)===true;
+    }
+    private function scalar(string $sql,array $args=[]):mixed
+    {$q=$this->web->prepare($sql);if (!$q||!$q->execute($args)) throw new RuntimeException('CUR010_WEB_LEASE_UNAVAILABLE',503);return $q->fetchColumn();}
+    public static function editionLock(string $e):string
+    {
+        if (!preg_match('/^20[0-9]{2}:(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/D',$e)) throw new DomainException('CUR010_EDITION',422);
+        return 'cur010:'.substr(hash('sha256','edition:'.$e),0,56);
+    }
+    public function held():bool
+    {
+        if (!$this->active||!CourseStatusExecutionBridge::configured()) return false;
+        try {
+            if ((string)$this->scalar('SELECT CONNECTION_ID()')!==$this->lease['connection']
+                ||$this->scalar('SELECT @@server_uuid')!==$this->lease['server']) return false;
+            foreach ($this->names as $n)
+                if ((string)$this->scalar('SELECT IS_USED_LOCK(?)',[$n])!==$this->lease['connection']) return false;
+            return true;
+        } catch (Throwable) {return false;}
+    }
+    public function call(string $action,array $args=[]):array
+    {
+        if (!$this->held()) throw new DomainException('CUR010_LEASE_LOST',409);
+        $roles=$this->roles;
+        if (str_starts_with($action,'specialist_')) {
+            require_once __DIR__.'/PendingRefundInbox.php';
+            if (!PendingRefundInbox::writable($this->actor,$roles)) throw new DomainException('CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE',403);
+            $roles=array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE'])));
+        }
+        $r=$this->client->courseStatusEconomics($this->actor,$roles,
+            ['action'=>$action,'scope'=>$this->scope,'lease'=>$this->lease,'args'=>$args]);
+        if (!$this->held()||($r['_http_status']??null)!==200||($r['ok']??null)!==true||!is_array($r['result']??null))
+            throw new RuntimeException(in_array($r['code']??null,['CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE','CUR010_LEASE_LOST','CUR010_ADMISSION_LOST','CUR010_ROSTER_CHANGED','CUR010_SPECIALIST_LEASE_LOST'],true)?$r['code']:'CUR010_ECONOMIC_API_UNAVAILABLE',($r['_http_status']??null)===409?409:503);
+        return $r['result'];
+    }
+    private function acquire(string $name):void
+    {
+        if ($this->scalar('SELECT IS_USED_LOCK(?)',[$name])!==null) throw new DomainException('CUR010_EDITION_BUSY',409);
+        $this->names[]=$name;
+        if ((string)$this->scalar('SELECT GET_LOCK(?,0)',[$name])!=='1') throw new DomainException('CUR010_EDITION_BUSY',409);
+    }
+    public function run(Closure $run):array
+    {
+        if ($this->active||$this->web->inTransaction()||!self::readiness($this->web,$this->client,$this->actor,$this->roles))
+            throw new RuntimeException('CUR010_SHARED_MYSQL_UNVERIFIED',503);
+        try {
+            $this->acquire(self::editionLock($this->scope['edition_id']));
+            $this->acquire('cur010:'.substr(hash('sha256','request:'.$this->scope['request_id']),0,56));
+            $this->active=true;
+            if (!$this->held()) throw new DomainException('CUR010_LEASE_LOST',409);
+            return $run();
+        } finally {
+            $this->active=false;
+            if ($this->web->inTransaction()) $this->web->rollBack();
+            foreach (array_reverse($this->names) as $n) {
+                try {
+                    if ((string)$this->scalar('SELECT CONNECTION_ID()')===$this->lease['connection']
+                        &&(string)$this->scalar('SELECT IS_USED_LOCK(?)',[$n])===$this->lease['connection'])
+                        $this->scalar('SELECT RELEASE_LOCK(?)',[$n]);
+                } catch (Throwable) {error_log('CUR010 local lease cleanup uncertain');}
+            }
+            $this->names=[];
+        }
+    }
+    /** Hold all sibling edition and WEB member locks until the actual
+     * academic operation and its economic ACK finish. PAY rechecks them. */
+    public function withCommercial(array $scope,Closure $run):void
+    {
+        if (!$this->held()||$this->web->inTransaction()||!is_array($scope['editions']??null)||!is_array($scope['members']??null))
+            throw new DomainException('CUR010_COMMERCIAL_LEASE',409);
+        $base=count($this->names);
+        try {
+            foreach ($scope['editions'] as $e) if ($e!==$this->scope['edition_id']) $this->acquire(self::editionLock($e));
+            $ids=array_keys($scope['members']);sort($ids,SORT_NUMERIC);
+            foreach ($ids as $id) {
+                if (!is_int($id)||$id<1) throw new DomainException('CUR010_COMMERCIAL_LEASE',409);
+                $this->acquire('intra-cancel-2008:'.$id);
+            }
+            if (!$this->held()) throw new DomainException('CUR010_COMMERCIAL_LEASE',409);
+            $run();
+        } finally {
+            if ($this->web->inTransaction()) $this->web->rollBack();
+            foreach (array_reverse(array_slice($this->names,$base)) as $n)
+                if ((string)$this->scalar('SELECT IS_USED_LOCK(?)',[$n])===$this->lease['connection'])
+                    $this->scalar('SELECT RELEASE_LOCK(?)',[$n]);
+            $this->names=array_slice($this->names,0,$base);
+        }
+    }
+
+    private function marker(bool $lock=false):?string
+    {
+        $q=$this->web->prepare('SELECT CUR010_ADMISSION_REQUEST FROM curs WHERE `ANY`=? AND MES=? AND CURS=?'.($lock?' FOR UPDATE':''));
+        $q->execute(explode(':',$this->scope['edition_id'],3));$r=$q->fetchAll(PDO::FETCH_COLUMN);
+        if (count($r)!==1||($r[0]!==null&&!preg_match('/^[a-f0-9]{32}$/D',$r[0]))) throw new DomainException('CUR010_ADMISSION',409);
+        return $r[0];
+    }
+    private function change(bool $claim):void
+    {
+        if (!$this->held()||$this->web->inTransaction()||!$this->web->beginTransaction()) throw new DomainException('CUR010_ADMISSION',409);
+        try {
+            $old=$this->marker(true);$request=$this->scope['request_id'];$wanted=$claim?$request:null;
+            if ($old!==null&&$old!==$request) throw new DomainException('CUR010_ADMISSION_BUSY',409);
+            if ($old!==$wanted) {
+                $q=$this->web->prepare('UPDATE curs SET CUR010_ADMISSION_REQUEST=? WHERE `ANY`=? AND MES=? AND CURS=? AND (CUR010_ADMISSION_REQUEST <=> ?)');
+                $q->execute([$wanted,...explode(':',$this->scope['edition_id'],3),$old]);
+                if ($q->rowCount()!==1||$this->marker(true)!==$wanted) throw new DomainException('CUR010_ADMISSION',409);
+            }
+            if (!$this->held()||!$this->web->commit()) throw new DomainException('CUR010_ADMISSION',409);
+        } catch (Throwable $e) {if ($this->web->inTransaction()) $this->web->rollBack();throw $e;}
+    }
+    public function ordinaryAvailable():bool {return $this->held()&&$this->marker()===null;}
+    public function admitted():bool
+    {
+        try {return $this->held()&&$this->marker()===$this->scope['request_id']
+            &&(string)$this->scalar('SELECT (cur010_admission_guard_ready() AND cur010_gift_admission_guard_ready() AND cur010_group_payer_admission_guard_ready())')==='1';}
+        catch (Throwable) {return false;}
+    }
+    public function cancellation(Closure $run,bool $resume):array
+    {
+        if (!$this->held()||$this->web->inTransaction()||(string)$this->scalar('SELECT (cur010_admission_guard_ready() AND cur010_gift_admission_guard_ready() AND cur010_group_payer_admission_guard_ready())')!=='1')
+            throw new DomainException('CUR010_ADMISSION_UNQUALIFIED',503);
+        $root=$this->call('lookup')['root'];
+        if ($root===null) {
+            $this->call('ingress');
+            if ($resume) {
+                if ($this->marker()===$this->scope['request_id']) $this->change(false);
+                throw new DomainException('CUR010_ORIGINAL_ROOT_MISSING',409);
+            }
+        }
+        $this->change(true);
+        try {if (!$this->admitted()) throw new DomainException('CUR010_ADMISSION',409);return $run($root);}
+        finally {
+            try {if ($this->held()&&!$this->web->inTransaction()) {$this->call('ingress');$this->change(false);}}
+            catch (Throwable) {error_log('CUR010 admission retained for original reconciliation');}
+        }
+    }
+}

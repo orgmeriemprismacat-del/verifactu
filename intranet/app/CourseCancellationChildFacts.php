@@ -18,7 +18,7 @@ final class CourseCancellationChildFacts
     public static function committed(array $m,array $child,array $verified,?array $ack,array $progress,?string $method):array
     {
         $id=$child['enrollment_id'];$case=$verified['case'];$result=$verified['result'];$academic=$result['academic']??[];
-        $request=EditionCancellationManifestRepository::childRequests($m)[$id];
+        $request='CANCEL-'.substr(hash('sha256','CUR010:UC006:'.$m['event_uuid'].':'.$child['child_key']),0,32);
         $paid=$progress['intent']['paid']??null;
         $status=['request_id'=>$case['REQUEST_ID'],'enrollment_id'=>(int)$case['ENROLLMENT_ID'],'state'=>$case['STATE'],
             'snapshot'=>json_decode((string)($case['SNAPSHOT_JSON']??''),true,64,JSON_THROW_ON_ERROR),

@@ -26,8 +26,7 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
 
     public function __construct(private PDO $sif,private PDO $web,private object $intranet,private object $operator,
         private Closure $withEditionLease,private Closure $assertEditionLease,private Closure $readCanonicalChildren,
-        private Closure $stepCanonicalChild,private ?Closure $deliverPending=null,private bool $qaDelivery=false,private bool $resumeOnly=false,private ?CourseCancellationSpecialistBridge $specialists=null,
-        private ?Closure $remoteReadiness=null,private ?Closure $remoteMethod=null) {}
+        private Closure $stepCanonicalChild,private ?Closure $deliverPending=null,private bool $qaDelivery=false,private bool $resumeOnly=false,private ?CourseCancellationSpecialistBridge $specialists=null) {}
 
     /** Wire the original signed UC006 and FAC044 commands to this owner. */
     public function executor(SifInternalApiClient $client):CourseCancellationBatchExecutor
@@ -36,11 +35,6 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
         $this->client=$client;
         return CourseCancellationBatchExecutor::withCanonicalChildren($this,$this->operator,$client,
             fn(array $binding,int $id,string $actor):bool=>$this->assertChildFence($binding,$id,$actor));
-    }
-
-    public function remoteExecutor(Closure $step):CourseCancellationBatchExecutor
-    {
-        return new CourseCancellationBatchExecutor($this,$step);
     }
 
     private function guard():bool
@@ -97,25 +91,18 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
                         $ordinary=array_filter($candidate['manifest']['children'],
                             static fn(array $child):bool=>($child['commercial_owner']??'ORDINARY')==='ORDINARY');
                         if ($ordinary!==[]) {
-                            if ($this->remoteReadiness!==null) {
-                                $gates=($this->remoteReadiness)();
-                                if (($gates['ordinary']??false)!==true) throw new DomainException('CUR010_CHILD_OWNER_UNAVAILABLE',409);
-                                $paidEnabled=($gates['paid']??false)===true;
-                            } else {
-                                require_once __DIR__.'/IntranetCancellationCommand.php';
-                                require_once __DIR__.'/PendingRefundInbox.php';
-                                [$actor,$roles]=SifAuthenticatedActor::fromUser($this->operator);
-                                if (!IntranetCancellationCommand::enabled() || !PendingRefundInbox::writable($actor,$roles)
-                                    || getenv('SIF_PENDING_REFUNDS_DEV')!=='1' || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
-                                    || getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')
-                                    throw new DomainException('CUR010_CHILD_OWNER_UNAVAILABLE',409);
-                                $paidEnabled=getenv('INTRA_CANCELLATION_2008_PAID')==='1';
-                            }
+                            require_once __DIR__.'/IntranetCancellationCommand.php';
+                            require_once __DIR__.'/PendingRefundInbox.php';
+                            [$actor,$roles]=SifAuthenticatedActor::fromUser($this->operator);
+                            if (!IntranetCancellationCommand::enabled() || !PendingRefundInbox::writable($actor,$roles)
+                                || getenv('SIF_PENDING_REFUNDS_DEV')!=='1' || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
+                                || getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')
+                                throw new DomainException('CUR010_CHILD_OWNER_UNAVAILABLE',409);
                             // The paid UC006 gate is independent. A paid
                             // child must not strand the rest of the roster.
                             $byId=array_column($source['enrollments'],null,'id');
                             foreach ($ordinary as $child) {
-                                if (($byId[$child['enrollment_id']]['web_paid_cents']??0)>0 && !$paidEnabled)
+                                if (($byId[$child['enrollment_id']]['web_paid_cents']??0)>0 && getenv('INTRA_CANCELLATION_2008_PAID')!=='1')
                                     throw new DomainException('CUR010_CHILD_OWNER_UNAVAILABLE',409);
                             }
                         }
@@ -159,10 +146,6 @@ final class CourseCancellationDurableOwner implements CourseCancellationBatchOwn
                 // academic finalizer. Do not call a signed HTTP reader
                 // while holding WEB row locks; re-resolve after commit.
                 if ($this->finalizing) return null;
-                if ($this->remoteMethod!==null) {
-                    try {return ($this->remoteMethod)($id);}
-                    catch (RuntimeException) {return null;}
-                }
                 [$actor,$roles]=SifAuthenticatedActor::fromUser($this->operator);
                 $client=$this->client??new SifInternalApiClient();
                 try {
