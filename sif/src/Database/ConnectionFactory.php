@@ -10,6 +10,40 @@ final class ConnectionFactory
         return self::makeFromConfig($config['db'] ?? [], 'SIF DB');
     }
 
+    /** FAC-001 uses the existing GESTIO historical reader identity. No cross-schema grants. */
+    public static function makeLegacyHistory(array $config): \PDO
+    {
+        if (($config['env'] ?? null)!=='development' || getenv('SIF_ENV')!=='development')
+            throw new \RuntimeException('HISTORICAL_GESTIO_DEV_ONLY');
+        $dsn=(string)getenv('SIF_LEGACY_HISTORY_DB_DSN');
+        $user=(string)getenv('SIF_LEGACY_HISTORY_DB_USER');
+        $password=(string)getenv('SIF_LEGACY_HISTORY_DB_PASSWORD');
+        if (!str_starts_with($dsn,'mysql:') || $user==='' || $password==='')
+            throw new \RuntimeException('HISTORICAL_GESTIO_CONNECTION_NOT_CONFIGURED');
+        $options=[];
+        foreach (explode(';',substr($dsn,6)) as $part) {
+            if ($part==='') continue;
+            if (!str_contains($part,'=')) throw new \RuntimeException('HISTORICAL_GESTIO_INVALID_DSN');
+            [$key,$value]=array_map('trim',explode('=',$part,2));
+            if (!in_array($key,['host','port','dbname','charset'],true)||isset($options[$key])||$value==='')
+                throw new \RuntimeException('HISTORICAL_GESTIO_INVALID_DSN');
+            $options[$key]=$value;
+        }
+        $port=$options['port']??'3306';
+        if (($options['dbname']??null)!=='gestio_dev'||empty($options['host'])
+            ||($options['charset']??'utf8mb4')!=='utf8mb4'||!ctype_digit($port)||(int)$port<1||(int)$port>65535)
+            throw new \RuntimeException('HISTORICAL_GESTIO_INVALID_DSN');
+        try {
+            $db=self::makeFromConfig(['dsn'=>$dsn,'user'=>$user,'password'=>$password],'GESTIO historical reader');
+            if ($db->query('SELECT DATABASE()')->fetchColumn()!=='gestio_dev')
+                throw new \RuntimeException('HISTORICAL_GESTIO_WRONG_DATABASE');
+            $db->exec('SET SESSION TRANSACTION READ ONLY');
+            return $db;
+        } catch (\PDOException) {
+            throw new \RuntimeException('HISTORICAL_GESTIO_READER_UNAVAILABLE');
+        }
+    }
+
     public static function makeLegacy(array $config): \PDO
     {
         if (self::sharedDevOwner($config)
@@ -225,3 +259,4 @@ final class ConnectionFactory
         return $db;
     }
 }
+
