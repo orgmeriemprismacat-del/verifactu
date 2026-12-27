@@ -151,8 +151,12 @@ final class DebtClaimNotificationService
             ||($p['payer_type']??null)!==$case['PAYER_TYPE']||($p['payer_key_hash']??null)!==$case['PAYER_KEY_HASH']
             ||!array_key_exists('tutor_hash',$p))
             throw SifException::conflict('FINAL communication journal differs');
-        if($p['target']==='X'&&($case['PAYER_TYPE']!=='INDIVIDUAL'
-            ||!preg_match('/^CANCEL-[a-f0-9]{32}$/D',$p['uc006_request_id']??'')
+        $nativePack=$case['PAYER_TYPE']==='PACK'&&($p['specialist_owner']??null)==='PACK'
+            &&preg_match('/^SPECIALIST-[a-f0-9]{32}$/D',$p['specialist_request_id']??'')===1
+            &&preg_match('/^[a-f0-9]{64}$/D',$p['specialist_approval_hash']??'')===1
+            &&TransitionalCourseTerms::cents((string)($p['paid_amount']??''))===0;
+        if($p['target']==='X'&&((!$nativePack&&($case['PAYER_TYPE']!=='INDIVIDUAL'
+            ||!preg_match('/^CANCEL-[a-f0-9]{32}$/D',$p['uc006_request_id']??'')))
             ||TransitionalCourseTerms::cents((string)($p['paid_amount']??''))>=TransitionalCourseTerms::cents((string)($p['total_due']??''))))
             throw SifException::conflict('FINAL X communication requires bound UC006 cancellation case');
         // Original FAC027 resguard, independent of the primary and tutor.

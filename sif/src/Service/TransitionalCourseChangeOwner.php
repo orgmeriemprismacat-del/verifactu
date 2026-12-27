@@ -88,6 +88,38 @@ final class TransitionalCourseChangeOwner
             foreach (array_unique(array_column($editionScope,'scope')) as $edition)
                 $sessionHeld[]=['sif',EditionCancellationManifestRepository::editionLock($edition)];
             if (!$web->beginTransaction()) throw new \RuntimeException('WEB transaction unavailable');
+            // Native fiscal producers must commit independently of the money
+            // transaction. Hold the same edition/CURS/FLOW/WEB fences through
+            // both checkpoints; ordinary approvals remain unaffected.
+            $producer=(new TransactionRunner($sif))->run(function(PDO $db)use($web,$mode,$key,$actor,$origin,$destination,
+                $readOriginal,$payConfig,$channelProof,$sessions,$sessionHeld,$evidenceProviders):?array {
+                SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$origin,$destination]);
+                $repo=new CourseChangeRepository(new UuidGenerator());$ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
+                foreach($ids as $id)$repo->lockEnrollment($db,$id);
+                $raw=$readOriginal($db,$web,$key,$actor);
+                self::assertSessions($db,$web,$sessions,$sessionHeld);
+                if(!array_key_exists('fiscal_issue_plan',$raw))return null;
+                if(array_key_exists('event',$raw)||($raw['operation_key']??null)!==$key||($raw['actor']??null)!==$actor
+                    ||($raw['origin']??null)!==$origin||($raw['destination']??null)!==$destination)
+                    throw new \DomainException('REVIEW: original fiscal approval unavailable');
+                $existing=$repo->findByIdempotencyKey($db,$key,true);
+                $anchor=TransitionalCourseChangeScopedTransfer::hasAnchor($db,$key,true);
+                self::assertDisposition($mode,$existing!==null,$anchor);
+                if($mode==='NEW')return ['raw'=>$raw,'execute'=>TransitionalCourseChangeFiscalProducer::prepare($db,$web,$raw,$payConfig,$channelProof,$evidenceProviders)];
+                TransitionalCourseChangeFiscalProducer::resolve($db,$raw);
+                return ['raw'=>$raw,'execute'=>false];
+            });
+            if($producer!==null){
+                if($producer['execute'])TransitionalCourseChangeFiscalProducer::execute($sif,$web,$producer['raw'],$payConfig,$channelProof);
+                $originalRead=$readOriginal;
+                $digest=TransitionalCourseChangeEventBinding::digest($producer['raw']);
+                $readOriginal=static function(PDO $s,PDO $w,string $k,string $who)use($originalRead,$digest):array {
+                    $raw=$originalRead($s,$w,$k,$who);
+                    if(TransitionalCourseChangeEventBinding::digest($raw)!==$digest)
+                        throw new \DomainException('REVIEW: fiscal approval changed');
+                    return TransitionalCourseChangeFiscalProducer::resolve($s,$raw);
+                };
+            }
             $result=(new TransactionRunner($sif))->run(function(PDO $db) use ($web,$mode,$key,$actor,$origin,$destination,
                 $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$sessionHeld,$finishMoodle,$contextOnly,$resume,$paymentNotice,$payConfig):array {
                 SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$origin,$destination]);
@@ -300,7 +332,7 @@ final class TransitionalCourseChangeOwner
             $a=$readOriginal($s,$w,$key,$who);
             if (!is_array($a)||array_key_exists('event',$a)||($a['operation_key']??null)!==$key)
                 throw new \DomainException('REVIEW: original recovery approval unavailable');
-            return $a+['event'=>$uuid];
+            return TransitionalCourseChangeFiscalProducer::resolve($s,$a)+['event'=>$uuid];
         };
         $pair=$open();
         $ack=CourseCancellationIngressFence::withStagedCourseChange($pair['sif'],$pair['web'],$origin,$destination,

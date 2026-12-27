@@ -141,12 +141,13 @@ final class FinalDebtClaimEndpoint
                 } elseif($action==='prepare_cancellation') {
                     // Same two URL permissions as the ordinary UC006 modal.
                     Uc012DefaulterAccess::assertFinalCancellationAccess($user);
-                    if($p['legacy_plan']['target']!=='X'||$p['state']!=='1'||($p['pending']??0)<=0||FinalDebtClaimReader::hasFinalMarker($row)||FinalDebtClaimReader::hasFinalCancellationTrace($row)||$p['type']!=='I'||$row['ENTITAT']!==null
-                        ||(int)$row['MEMBERS']!==1||$p['paid']===null)
+                    if($p['legacy_plan']['target']!=='X'||$p['state']!=='1'||($p['pending']??0)<=0||FinalDebtClaimReader::hasFinalMarker($row)||FinalDebtClaimReader::hasFinalCancellationTrace($row)||$row['ENTITAT']!==null
+                        ||!(($p['type']==='I'&&(int)$row['MEMBERS']===1)||($p['type']==='P'&&$p['paid']===0))||$p['paid']===null)
                         throw new RuntimeException('Cal revisar aquesta baixa pel circuit específic',409);
                     $gate=$getClient()->finalDebtClaimCommand($actor,$roles,$id,'preview_final_cancellation');
                     if(($gate['_http_status']??null)!==200||($gate['ok']??null)!==true
                         ||($gate['status']??null)!=='UC006_REQUIRED'||($gate['source_id']??null)!==(string)$id
+                        ||($gate['specialist_owner']??null)!==($p['type']==='P'?'PACK':null)
                         ||!is_string($gate['ticket']??null)||!hash_equals($gate['ticket'],$_POST['ticket'])
                         ||!hash_equals($p['fingerprint'],FinalDebtClaimReader::project($reader->source($id))['fingerprint']))
                         throw new RuntimeException('La preparació FINAL ha canviat',409);
@@ -157,7 +158,7 @@ final class FinalDebtClaimEndpoint
                         'expectedPaid'=>$p['paid'],'reason'=>'Baixa no aprovat i no pagat',
                         'notes'=>'Reclamació final de pagament (UC012).','choice'=>$p['paid']===0?'NO_PAYMENT':'REVIEW',
                         'partial'=>'','skip'=>false],$gate['ticket']);
-                    if(($draft['ok']??null)!==true||!in_array($draft['phase']??null,['READY','REVIEW'],true))
+                    if(($draft['ok']??null)!==true||!in_array($draft['phase']??null,$p['type']==='P'?['SPECIALIST_READY']:['READY','REVIEW'],true))
                         throw new RuntimeException('La preparació UC006 requereix revisió',409);
                     $result=['id'=>(string)$id,'status'=>'UC006_PREPARED','phase'=>$draft['phase'],
                         'mutation_attempted'=>true,'cancellation_review_url'=>self::cancellationReviewUrl($row)];
@@ -261,6 +262,27 @@ final class FinalDebtClaimEndpoint
                         Uc012DefaulterAccess::assertFinalCancellationAccess($user);
                         $result['cancellation_review_url']=self::cancellationReviewUrl($row);
                     } catch(Throwable $ignored) {}
+                }
+                // Native zero-receipt PACK X: same final source proof plus
+                // the dedicated UC006 owner, not the ordinary cancellation.
+                if($sharedX&&$p['type']==='P'&&$row['ENTITAT']===null&&$p['paid']===0
+                    &&!FinalDebtClaimReader::hasFinalMarker($row)&&!FinalDebtClaimReader::hasFinalCancellationTrace($row)){
+                    try {
+                        Uc012DefaulterAccess::assertFinalCancellationAccess($user);
+                        require_once __DIR__.'/IndividualSpecialistCancellationBridge.php';
+                        if(IndividualSpecialistCancellationBridge::configured()){
+                            $gate=$getClient()->finalDebtClaimCommand($actor,$roles,$id,'preview_final_cancellation');
+                            if(($gate['_http_status']??null)===200&&($gate['ok']??null)===true
+                                &&($gate['status']??null)==='UC006_REQUIRED'&&($gate['source_id']??null)===(string)$id
+                                &&($gate['specialist_owner']??null)==='PACK'&&is_string($gate['ticket']??null)
+                                &&preg_match('/^[a-f0-9]{64}$/D',$gate['ticket'])===1
+                                &&hash_equals($p['fingerprint'],FinalDebtClaimReader::project($reader->source($id))['fingerprint'])){
+                                $result['cancellation_ticket']=$gate['ticket'];
+                                $result['shared_cancellation_review']=null;
+                                $result['reasons']=array_values(array_diff($result['reasons'],['PACK_X_REQUIRES_UC006_SCOPE','PAYER_ATTRIBUTION']));
+                            }
+                        }
+                    } catch(Throwable $ignored){}
                 }
                 // The individual X handoff additionally needs UC006's own proof.
 

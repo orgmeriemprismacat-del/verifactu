@@ -188,7 +188,7 @@ final class IntranetEnrollmentPaymentReader
         return '<section id="prisma-academic-payment" class="my-3 border rounded p-3 text-start">'
             . '<p class="titol-apartat">Dades pagament</p><p class="mb-0" role="status">'
             . 'Dades de pagament no disponibles o sense permís de consulta econòmica. '
-            . 'No es pot confirmar l’estat del pagament.</p></section>';
+            . 'No es pot confirmar l’estat del pagament.</p><div class="v12-payment-invoice-entry"></div></section>';
     }
 
     /** Display the exact WEB preference, never infer it from payment amounts or history. */
@@ -227,24 +227,29 @@ final class IntranetEnrollmentPaymentReader
             ) . '" data-course="' . self::escape($source['course'])
                 . '" data-tariff="' . self::escape($source['tariff']) . '"></span>'
             : '';
-        $html = '<section id="prisma-academic-payment" class="d-flex flex-column align-items-center my-2">'
+        $html = '<section id="prisma-academic-payment" class="v12-native-panel">'
             . '<p class="titol-apartat">Dades pagament</p>'
             . $preview
             . ($review === [] ? '<button type="button" class="btn btn-outline-primary prisma-edit-payment mb-2" style="display:none">Edita observacions i reclamacions</button>' : '')
             . '<p class="small text-muted text-start w-100">Projecció WEB de la matrícula seleccionada. '
             . 'Els imports, la data i la referència històrica no acrediten per si sols el saldo, '
             . 'un cobrament confirmat ni una factura emesa al SIF.</p>'
-            . '<div class="apartat row w-100 text-start">';
-        foreach (array_chunk($labels, 5, true) as $column) {
-            $html .= '<div class="col-12 col-md-6">';
-            foreach ($column as $field => $label) {
+            . '<div class="apartat v12-native-payment v12-grouped-payment">';
+        $groups=['Imports registrats a WEB'=>['A_PAGAR','PAGAMENT'],
+            'Dades del pagament'=>['DATA_PAG','IDPAG','FACTURA_RELACIONADA'],
+            'Fraccionament'=>['FRACCIONAT','FRACCIO'],
+            'Observacions i reclamació'=>['PAG_OBSERVACIONS','RECLAMAT','DATA_RECLAMACIO']];
+        foreach ($groups as $heading=>$keys) {
+            $html .= '<section class="v12-field-group"><h3>'.self::escape($heading).'</h3><div class="v12-field-grid">';
+            foreach ($keys as $field) {
+                $label=$labels[$field];
                 if (!array_key_exists($field, $row)) return self::unavailable();
                 $value = $field === 'FRACCIONAT' ? self::installmentPreference($row[$field]) : $row[$field];
                 // Preserve zeros, historical amounts and long notes; never
                 // calculate monetary state from these projected fields.
-                $html .= '<div class="form-group field-wrap mb-2 p-1 w-100"><p class="small text-muted mb-0">'
+                $html .= '<div class="field-wrap v12-native-value'.(in_array($field,['PAG_OBSERVACIONS','RECLAMAT','FRACCIO'],true)?' v12-field-wide':'').'"><p class="v12-field-label">'
                     . self::escape($label) . '</p><p id="prisma-payment-field-' . strtolower($field)
-                    . '" class="form-control no-edit mb-0 text-break" style="white-space:pre-wrap">'
+                    . '" class="form-control no-edit v12-field-value">'
                     . self::escape($value) . '</p>';
                 if ($field === 'FRACCIONAT') {
                     $html .= '<p class="small text-muted mb-0">Modalitat registrada a WEB. '
@@ -255,7 +260,7 @@ final class IntranetEnrollmentPaymentReader
                 }
                 $html .= '</div>';
             }
-            $html .= '</div>';
+            $html .= '</div></section>';
         }
         $html .= '</div><div class="w-100 text-start mt-2"><p class="small text-muted mb-0">'
             . 'MÈTODES AMB EVIDÈNCIA ATRIBUÏDA SIF O HISTÒRIC WEB VERIFICAT</p><p class="mb-1 text-break">'
@@ -275,7 +280,7 @@ final class IntranetEnrollmentPaymentReader
             $html .= '<p><a class="btn btn-outline-primary" href="/alumnes/factura/#/enrollment/'
                 . $id . '" target="_blank" rel="noopener noreferrer">Consultar factures de la matrícula</a></p>';
         } else {
-            $html .= '<p class="small text-muted">Consulta directa de factures no habilitada.</p>';
+            $html .= '<div class="v12-payment-invoice-entry"><p class="small text-muted">Consulta directa de factures no habilitada.</p></div>';
         }
         if ($payerEntry && ($row['TIPUS_INSC'] ?? null) === 'I') {
             if ($review===[] && getenv('INTRA_PAYER_V2_DEV')==='1' && getenv('SIF_ENV')==='development'

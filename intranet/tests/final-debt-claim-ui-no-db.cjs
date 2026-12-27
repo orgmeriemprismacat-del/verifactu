@@ -262,3 +262,16 @@ test('empty result spans exactly the editable or consultation columns',async()=>
         assert.equal(h.elems.rows.children[0].children[0].colSpan,editable?14:13);
     }
 });
+
+test('native zero-payment PACK preparation uses the frozen UC006 ticket and requires separate modal confirmation',async()=>{
+    const pack={...cancellation,type:'P',paid:0,pending:10000};
+    const h=await harness({candidate:pack,actions:[],extra:{cancellation_ticket:cancelTicket,
+        cancellation_review_url:'/alumnes/mostrar-alumne/#/SYNTH'},mutation:req=>({
+        ok:true,id:req.id_insc,status:'UC006_PREPARED',phase:'SPECIALIST_READY',mutation_attempted:true
+    })});
+    await h.buttons().find(b=>b.textContent==='Preparar baixa UC006').click();
+    assert.equal(mutations(h).length,1);
+    assert.deepEqual(mutations(h)[0].data,{action:'prepare_cancellation',id_insc:pack.id,fingerprint:pack.fingerprint,ticket:cancelTicket});
+    assert.match(h.text(),/Baixa UC006 preparada \(SPECIALIST_READY\)/);
+    assert.match(h.text(),/no s’ha confirmat la decisió ni enviat cap comunicació FINAL/);
+});

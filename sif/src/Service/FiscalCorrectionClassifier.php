@@ -851,7 +851,10 @@ final class FiscalCorrectionClassifier
                 $correction['grouped_uc004_members']=[];
                 foreach($members as $id=>$member)$correction['grouped_uc004_members'][]=['id_insc'=>$id,'final_amount'=>$member['TOTAL']];
             }
-            if (count($aeat['record']['Desglose']['DetalleDesglose'] ?? []) > 1) {
+            $frozen = json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
+            if(!isset($correction['grouped_uc004_members'])&&SpecialistRecipientRectificationLines::isSpecialist($frozen,$invoice)){
+                $correction['fiscal_lines']=SpecialistRecipientRectificationLines::copy($frozen,$aeat);
+            }elseif (count($aeat['record']['Desglose']['DetalleDesglose'] ?? []) > 1) {
                 // Copy only explicitly classified frozen lines. Do not infer
                 // per-line tax from a commercial total or browser fields.
                 $frozen = json_decode($record['PAYLOAD_JSON'],true,512,JSON_THROW_ON_ERROR);
@@ -1167,3 +1170,4 @@ final class FiscalCorrectionClassifier
             && is_int($stored['expires_at'] ?? null) && $stored['expires_at'] >= time() ? 'PROPOSED' : 'EXPIRED']);
     }
 }
+

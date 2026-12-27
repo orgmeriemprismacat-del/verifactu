@@ -504,18 +504,22 @@ final class IntranetCancellationCommand
         if (!self::enabled()) throw new RuntimeException('Baixa no habilitada',503);
         self::ensure(in_array($action,['prepare','resume','confirm','propose_rectification'],true)
             && ($action!=='resume' || $payload===[]),'Acció de baixa no vàlida.');
+        if($action==='prepare'&&$finalTicket===null&&trim((string)($payload['reason']??''))==='Baixa no aprovat i no pagat')
+            throw new RuntimeException('Prepara la baixa des de Reclamació final de pagament (UC012).',409);
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
         $db=EnrollmentCancellationRuntime::webForCancellation();
         // The private owner acquires all family locks itself, before the
         // ordinary owner's single-row WEB lock. Never borrow that lock.
-        if($batch===null&&$finalTicket===null&&in_array($action,['prepare','resume','confirm'],true)){
+        if($batch===null&&in_array($action,['prepare','resume','confirm'],true)){
             $hint=self::one($db,self::SOURCE,[$id,$dni]);
             if($hint!==null&&(in_array($hint['TIPUS_INSC'],['P','G'],true)||(int)$hint['TIPUS_DESC']===4
                 ||trim((string)$hint['USOC_PAYMENT_MODEL'])!=='')
                 &&self::one($db,'SELECT enrollment_id FROM '.self::TABLE.' WHERE enrollment_id=?',[$id])===null){
                 require_once __DIR__.'/IndividualSpecialistCancellationBridge.php';
-                $specialist=IndividualSpecialistCancellationBridge::run($user,$db,$id,$dni,$action,$payload);
+                if($finalTicket!==null) self::ensure($action==='prepare'&&$hint['TIPUS_INSC']==='P');
+                $specialist=IndividualSpecialistCancellationBridge::run($user,$db,$id,$dni,$action,$payload,$finalTicket);
                 if($specialist!==null)return $specialist;
+                self::ensure($finalTicket===null,'El propietari UC006 especialitzat no està disponible.');
                 if($action==='prepare'){
                     self::ensure(in_array($hint['state'],['0','1'],true)
                         && IntranetCancellationModal::cents($hint['PAGAMENT'])!==null

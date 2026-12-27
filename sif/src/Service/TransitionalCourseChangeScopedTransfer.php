@@ -157,7 +157,9 @@ final class TransitionalCourseChangeScopedTransfer
             self::check(is_array($decision['fiscal_documents']??null)&&is_int($decision['fiscal_target_cents']??null));
             foreach($plan['manifest']['groups'] as $g){
                 $m=$g['proposal']['manifest'];
-                self::check($m['source_invoice']===$decision['fiscal_documents']['original_invoice_uuid']
+                if(TransitionalCourseChangeMultiFiscalHandoff::isMulti($decision['fiscal_documents']))
+                    TransitionalCourseChangeMultiFiscalHandoff::assertPair($decision['fiscal_documents'],$m['source_invoice'],$m['destination_invoice']);
+                else self::check($m['source_invoice']===$decision['fiscal_documents']['original_invoice_uuid']
                     &&$m['destination_invoice']===$decision['fiscal_documents']['replacement_invoice_uuid']);
             }
             TransitionalCourseChangeFiscalHandoff::verify($db,$course['UUID_EVENT'],$decision['fiscal_documents'],

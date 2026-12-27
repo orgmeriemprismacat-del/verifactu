@@ -21,7 +21,7 @@ final class UsocIntentSnapshotValidator
         if (!is_string($usoc['student_amount'] ?? null)) {
             throw SifException::conflict('USOC frozen student amount is missing');
         }
-        $this->validate($snapshot, $idpag, (string) $source, $usoc['student_amount']);
+        $this->validate($snapshot, $idpag, (string) $source, array_key_exists('student_installment',$snapshot)?$this->positiveMoney($payment['amount']??null,'Invalid USOC fraction'):$usoc['student_amount']);
     }
 
     public function validate(array $snapshot, ?int $idpag, string $sourceId, string $expectedAmount): void
@@ -114,9 +114,21 @@ final class UsocIntentSnapshotValidator
             'Invalid Redsys USOC legacy A_PAGAR'
         );
 
+        $installment=array_key_exists('student_installment',$snapshot);
+        if($installment){
+            $marker=$snapshot['student_installment'];
+            $before=$marker['before_cents']??null;
+            $amount=\Prisma\Sif\Domain\DecimalAmount::cents($paymentAmount);
+            if(!is_array($marker)||($marker['version']??null)!=='UC019A_V1'||!is_int($before)||$before<0
+                ||$studentAmount!=='10.00'||$legacyAmount!==$studentAmount||$before+$amount>1000
+                ||\Prisma\Sif\Domain\DecimalAmount::cents($inscription['PAGAMENT']??'0.00')!==$before
+                ||!is_string($marker['ledger_hash']??null)||!preg_match('/^[a-f0-9]{64}$/D',$marker['ledger_hash'])
+                ||!is_array($snapshot['confirmed_billing']??null)
+                ||strtoupper(trim($snapshot['confirmed_billing']['nif']??''))!==strtoupper(trim($inscription['DNI'])))
+                throw SifException::conflict('Invalid frozen USOC student installment');
+        }
         if ($paymentAmount !== $expectedAmount
-            || $studentAmount !== $expectedAmount
-            || $legacyAmount !== $expectedAmount
+            || (!$installment&&($studentAmount !== $expectedAmount || $legacyAmount !== $expectedAmount))
         ) {
             throw SifException::conflict(
                 'Redsys USOC student amount does not match expected amount'
@@ -209,3 +221,4 @@ final class UsocIntentSnapshotValidator
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

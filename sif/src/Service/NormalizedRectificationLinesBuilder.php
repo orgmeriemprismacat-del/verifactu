@@ -13,6 +13,7 @@ final class NormalizedRectificationLinesBuilder
     private const FIELDS = [
         'concept', 'detail', 'taxable_base', 'iva_regim', 'iva_pct', 'iva_import',
         'total', 'exemption_reason', 'tax_code', 'tax_regime_key', 'tax_qualification',
+        'import_base', 'discount_amount',
     ];
     private const EXEMPTIONS = ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8'];
     private const TAXABLE = ['GENERAL', 'TAXABLE', 'VAT', 'SUBJECT'];
@@ -28,7 +29,7 @@ final class NormalizedRectificationLinesBuilder
             throw SifException::validation('Normalized rectification fiscal_lines must be a non-empty list of at most 100 lines');
         }
         $lines = [];
-        $sums = ['import_base' => 0, 'taxable_base' => 0, 'iva_import' => 0, 'total' => 0];
+        $sums = ['import_base' => 0, 'discount' => 0, 'taxable_base' => 0, 'iva_import' => 0, 'total' => 0];
         $classifications = [];
 
         foreach ($input as $index => $item) {
@@ -47,6 +48,13 @@ final class NormalizedRectificationLinesBuilder
 
             $regime = strtoupper(trim((string) ($item['iva_regim'] ?? '')));
             $base = $this->money($item['taxable_base'] ?? null, "line {$index} taxable_base");
+            $gross=$base;$discount='0.00';
+            if(array_key_exists('import_base',$item)||array_key_exists('discount_amount',$item)){
+                $gross=$this->money($item['import_base']??null,"line {$index} gross");
+                $discount=$this->money($item['discount_amount']??null,"line {$index} discount");
+                if($this->cents($gross)-$this->cents($discount)!==$this->cents($base)
+                    ||$this->cents($discount)<0)throw SifException::validation('Original rectification discount differs from taxable base');
+            }
             $vat = $this->money($item['iva_import'] ?? null, "line {$index} iva_import");
             $total = $this->money($item['total'] ?? null, "line {$index} total");
             $rate = $this->money($item['iva_pct'] ?? null, "line {$index} iva_pct");
@@ -78,10 +86,10 @@ final class NormalizedRectificationLinesBuilder
                 'concept' => $concept,
                 'detail' => $detail,
                 'quantity' => '1.00',
-                'unit_price' => $base,
-                'base' => $base,
-                'import_base' => $base,
-                'discount_amount' => '0.00',
+                'unit_price' => $gross,
+                'base' => $gross,
+                'import_base' => $gross,
+                'discount_amount' => $discount,
                 'taxable_base' => $base,
                 'iva_regim' => $regime,
                 'iva_pct' => $rate,
@@ -98,7 +106,8 @@ final class NormalizedRectificationLinesBuilder
                 $line['tax_qualification'] = $qualification;
             }
             $lines[] = $line;
-            $sums['import_base'] += $this->cents($base);
+            $sums['import_base'] += $this->cents($gross);
+            $sums['discount'] += $this->cents($discount);
             $sums['taxable_base'] += $this->cents($base);
             $sums['iva_import'] += $this->cents($vat);
             $sums['total'] += $this->cents($total);
@@ -108,7 +117,7 @@ final class NormalizedRectificationLinesBuilder
         }
 
         foreach ($sums as $field => $sum) {
-            if ($sum !== $this->cents($this->money($totals[$field] ?? null, "header {$field}"))) {
+            if ($sum !== $this->cents($this->money($totals[$field] ?? ($field==='discount'?'0.00':null), "header {$field}"))) {
                 throw SifException::validation("Normalized rectification lines do not match fiscal header {$field}");
             }
         }
@@ -159,3 +168,4 @@ final class NormalizedRectificationLinesBuilder
         return $value;
     }
 }
+

@@ -7,6 +7,7 @@ Aquesta carpeta conté **àlies llegibles**, no workers duplicats. Els fitxers s
 | Fitxer nou (dins de `cron/`) | Què fa | Llançador que executa (dins de `scripts/`) | Abast i ritme |
 | --- | --- | --- | --- |
 | `pagaments-redsys-processar-cua.php` | Processa cobraments Redsys confirmats i reintents vençuts | `comvive-redsys-queue-cron.php` | DEV; per defecte PREFLIGHT; 10 per execució |
+| `devolucions-conciliar-principal-regal.php` | Preautoritza principal íntegre del comprador REGAL i concilia rebuts externs parcials o íntegres; dret no utilitzat i rectificativa acreditada | `reconcile-fac044-gift-principal.php --cron` | DEV; gates FAC044 i fence existents, fins a 100 candidats; OFF, no programat |
 | `aeat/factures-enviar-registres-aeat-lot20.php` | Nova prova AEAT TEST: **20 registres dins una sola petició SOAP**. Worker nou, separat i OFF per defecte | `comvive-aeat-batch20.php` | Només DEV amb dos flags, no validar a PROD |
 | `aeat/factures-enviar-registres-aeat.php` | Envia els registres fiscals a l'AEAT segons l'entorn | `comvive-postpayment-aeat-worker.php` | DEV/TEST/PRE/PROD amb autorització; 1 per crida |
 | `factures-generar-pdf.php` | Genera PDF de factures amb QR i custòdia immutable | `comvive-batch-postpayment-pdf.php` | DEV; fins a 10 per execució |

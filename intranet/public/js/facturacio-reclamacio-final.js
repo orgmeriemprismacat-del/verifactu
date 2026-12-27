@@ -223,7 +223,7 @@
         if(isCancellationReviewUrl(data.cancellation_review_url)) {
             const sharedX=plan.target==='X'&&(p.type==='G'||p.type==='P'||p.entity);
             const a=node('a',sharedX?'Obrir Consulta alumne (revisar imports i expedient)':'Obrir Consulta alumne (revisar circuit de baixa UC006)');a.href=data.cancellation_review_url;article.append(a);
-            article.append(node('p',sharedX?'Gestiona la baixa amb el propietari de Consulta alumne. Aquesta consulta no autoritza la baixa ni reemet l’enllaç; el registre FINAL requereix traça UC012.':'No equival a autoritzar una baixa ni a aplicar una reserva o devolució.'));
+            article.append(node('p',sharedX?(data.cancellation_ticket?'Prepara la baixa PACK amb l’amo UC006 especialitzat; la confirmació verifica que no hi ha cap cobrament ni document fiscal.':'Consulta l’expedient i concilia l’obligació amb el propietari UC006. Aquesta consulta no autoritza una baixa ordinària, ni reemet l’enllaç ni tanca el registre FINAL.'):'No equival a autoritzar una baixa ni a aplicar una reserva o devolució.'));
         }
         if(Array.isArray(data.mail_preview)&&data.mail_preview.length) {
             const details=node('details');details.append(node('summary','Previsualització de les comunicacions originals (no enviables)'));
@@ -278,7 +278,7 @@
             const reply=await json(endpoint,{method:'POST',headers:{'X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action,id_insc:row.id,fingerprint:row.fingerprint,ticket})});
             if(reply.id!==row.id||reply.mutation_attempted!==true)throw new Error('Confirmació no verificable');
             if(action==='prepare_cancellation'){
-                if(reply.status!=='UC006_PREPARED'||!['READY','REVIEW'].includes(reply.phase))throw new Error('Preparació no confirmada');
+                if(reply.status!=='UC006_PREPARED'||!['READY','REVIEW','SPECIALIST_READY'].includes(reply.phase))throw new Error('Preparació no confirmada');
                 article.append(node('p','Baixa UC006 preparada ('+reply.phase+'). Recupera-la des de Consulta alumne; no s’ha confirmat la decisió ni enviat cap comunicació FINAL.'));
             }else{
                 if(!['COMMUNICATION_PENDING','APPLIED'].includes(reply.status)||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(reply.uuid_event))

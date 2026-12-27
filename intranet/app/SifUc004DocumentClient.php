@@ -8,6 +8,26 @@ class SifUc004DocumentClient
     private string $secret;
     private int $timeout;
 
+    /** Resolve the direct DEV sibling without requiring redundant runtime URLs. */
+    public static function resolveDevEndpoint(): array
+    {
+        $setting = static function (string $name, string $default): string {
+            $value = getenv($name);
+            return trim($value === false || $value === '' ? $default : $value);
+        };
+        $sourceUrl = $setting('SIF_INTERNAL_UC004_URL', 'https://pay-dev.prisma.cat/api/factures/before-payment.php');
+        $sourcePath = $setting('SIF_INTERNAL_UC004_SIGNED_PATH', '/api/factures/before-payment.php');
+        $path = $setting('SIF_INTERNAL_UC004_DOCUMENT_SIGNED_PATH', '/api/factures/before-payment-document.php');
+        $url = $setting('SIF_INTERNAL_UC004_DOCUMENT_API_URL', 'https://pay-dev.prisma.cat/api/factures/before-payment-document.php');
+        if ($sourceUrl !== 'https://pay-dev.prisma.cat/api/factures/before-payment.php'
+            || $sourcePath !== '/api/factures/before-payment.php'
+            || $url !== 'https://pay-dev.prisma.cat/api/factures/before-payment-document.php'
+            || $path !== '/api/factures/before-payment-document.php') {
+            throw new RuntimeException('UC004 DEV document endpoint required', 503);
+        }
+        return [$url, $path];
+    }
+
     public function __construct(
         ?string $url = null,
         ?string $signedPath = null,

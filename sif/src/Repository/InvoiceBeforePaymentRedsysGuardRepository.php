@@ -35,10 +35,12 @@ final class InvoiceBeforePaymentRedsysGuardRepository
         }
 
         $stmt = $db->prepare($sql);
-        $stmt->execute(array_map('strval', $sourceIds));
+        if (!$stmt || !$stmt->execute(array_map('strval', $sourceIds))) {
+            throw SifException::unavailable('UC004 Redsys intent lookup unavailable');
+        }
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        if (!is_array($rows)) {
-            return [];
+        if (!is_array($rows) || !in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+            throw SifException::unavailable('UC004 Redsys intent lookup unavailable');
         }
 
         return array_values(array_filter($rows, static function (array $row): bool {
@@ -69,9 +71,14 @@ final class InvoiceBeforePaymentRedsysGuardRepository
         }
 
         $stmt = $db->prepare($sql);
-        $stmt->execute(array_map('strval', $sourceIds));
+        if (!$stmt || !$stmt->execute(array_map('strval', $sourceIds))) {
+            throw SifException::unavailable('UC004 existing invoice lookup unavailable');
+        }
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        if (!is_array($rows) || $rows === []) {
+        if (!is_array($rows) || !in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+            throw SifException::unavailable('UC004 existing invoice lookup unavailable');
+        }
+        if ($rows === []) {
             return;
         }
 

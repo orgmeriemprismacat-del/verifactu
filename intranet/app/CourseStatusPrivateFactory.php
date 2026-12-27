@@ -6,7 +6,7 @@ require_once __DIR__.'/SifInternalApiClient.php';
 
 use Prisma\Sif\Service\ManualLinkedRuntime;
 
-/** The private hosting owner supplies fresh PDOs with its dedicated grants.
+/** The private hosting owner supplies fresh, schema-bound PDOs with the existing hosting grants.
  * No credentials, direct SIF connector, routing or new gate here. The factory
  * is only provisioned after all ingress paths are qualified by that owner. */
 final class CourseStatusPrivateFactory

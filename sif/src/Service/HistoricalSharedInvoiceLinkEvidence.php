@@ -81,6 +81,19 @@ final class HistoricalSharedInvoiceLinkEvidence
             throw SifException::conflict('Earlier shared link original lots do not conserve receipt');
     }
 
+    private static function assertRetired(PDO $db,array $intent,string $invoice):void
+    {
+        $own=!$db->inTransaction();
+        if($own&&!$db->beginTransaction())throw SifException::unavailable('Historical retirement proof unavailable');
+        try{
+            if(!InvoicePaymentLinkService::one($db,'SELECT UUID_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]))
+                throw SifException::conflict('Historical retirement invoice missing');
+            $locked=InvoicePaymentLinkService::one($db,'SELECT * FROM redsys_payment_intent WHERE UUID_INTENT=? FOR UPDATE',[$intent['UUID_INTENT']]);
+            if($locked!==$intent)throw SifException::conflict('Earlier retirement changed');
+            InvoicePaymentLinkRecovery::assertRetired($db,$locked);
+        }finally{if($own&&$db->inTransaction())$db->rollBack();}
+    }
+
     public static function terminal(PDO $db,array $family,array $intent,array $invoices,array $payments,array $lots,array $allocations):array
     {
         $snapshot=json_decode($intent['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
@@ -91,10 +104,11 @@ final class HistoricalSharedInvoiceLinkEvidence
             ||$intent['IDPAG']!==null||$intent['CURRENCY']!=='EUR'||$intent['EXPECTED_AMOUNT']!==InvoicePaymentLinkService::money($s['pending_cents']))
             throw SifException::conflict('Earlier shared invoice link intent differs');
         if($intent['STATUS']==='CANCELLED'){
-            // Ordinary retired attempts need their own complete retirement proof.
-            if($ordinary)throw SifException::conflict('Earlier ordinary retired link requires reconciliation');
-            InvoicePaymentLinkRecovery::assertRetired($db,$intent);
-            return ['retired'=>true,'uuid_operation'=>$s['uuid_operation'],'uuid_intent'=>$intent['UUID_INTENT']];
+            // An ordinary or shared cancelled attempt is context only.
+            // Preview takes short-lived row locks and never changes the
+            // retirement; execution rechecks under its existing transaction.
+            self::assertRetired($db,$intent,$s['uuid_factura']);
+            return ['retired'=>true,'uuid_operation'=>$ordinary?null:$s['uuid_operation'],'uuid_intent'=>$intent['UUID_INTENT']];
         }
         if($intent['STATUS']!=='PENDING')throw SifException::conflict('Earlier shared invoice link not settleable');
         $suffix=$db->inTransaction()?' FOR UPDATE':'';

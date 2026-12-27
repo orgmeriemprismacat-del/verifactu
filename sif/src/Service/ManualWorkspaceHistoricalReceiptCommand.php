@@ -121,7 +121,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
             throw SifException::conflict('Historical receipt changed during preparation');
         $fingerprint=(new PayloadIdempotencyValidator())->calculateHash([$ev,$bindings,$plan]);
         return ['scope'=>$scope,'uuid_payment'=>$uuid,'payment_hash'=>$p['PAYLOAD_HASH'],'amount'=>$p['IMPORT'],
-            'plan'=>$plan,'bindings'=>$bindings,'fingerprint'=>$fingerprint,'web_paid'=>$ev['web_rows'],'tpv_handoff'=>$ev['tpv_handoff']];
+            'plan'=>$plan,'bindings'=>$bindings,'fingerprint'=>$fingerprint,'web_paid'=>$ev['web_rows'],'consumption_graph_sha256'=>$ev['consumption_graph']===null?null:(new PayloadIdempotencyValidator())->calculateHash($ev['consumption_graph']),'tpv_handoff'=>$ev['tpv_handoff']];
     }
 
     public function preview(PDO $db,PDO $web,array $config,array $actor,int $anchor,string $reference):array
@@ -184,7 +184,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 (new SifAuditEventRepository())->append($tx,['request_id'=>$id,'correlation_id'=>$id,'action'=>'DISPATCH',
                     'result'=>'REQUESTED','resource_type'=>self::RESOURCE,'resource_id'=>$p['uuid_payment'],'source_environment'=>ManualLinkedRuntime::auditEnvironment(),
                     'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'HISTORICAL_FISCAL_ASSIGNMENT',
-                    'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings'],'tpv_handoff'=>$p['tpv_handoff']]]);
+                    'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings'],'consumption_graph_sha256'=>$p['consumption_graph_sha256'],'tpv_handoff'=>$p['tpv_handoff']]]);
             });
             if($db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)
                 throw SifException::unavailable('Historical terminal isolation unavailable');
@@ -212,7 +212,7 @@ final class ManualWorkspaceHistoricalReceiptCommand
                 (new SifAuditEventRepository())->append($tx,['request_id'=>$id,'correlation_id'=>$id,'action'=>'ASSIGN_ORIGINAL',
                     'result'=>'SUCCEEDED','resource_type'=>self::RESOURCE,'resource_id'=>$p['uuid_payment'],'source_environment'=>ManualLinkedRuntime::auditEnvironment(),
                     'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'HISTORICAL_FISCAL_ASSIGNMENT',
-                    'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings'],'tpv_handoff'=>$p['tpv_handoff']]]);
+                    'after_hash'=>$p['fingerprint'],'changeset'=>['payment_hash'=>$p['payment_hash'],'scope'=>$p['scope'],'plan'=>$p['plan'],'bindings'=>$p['bindings'],'consumption_graph_sha256'=>$p['consumption_graph_sha256'],'tpv_handoff'=>$p['tpv_handoff']]]);
             });
             }));
         return $this->status($db,$config,$actor,$id);

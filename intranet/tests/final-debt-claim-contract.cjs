@@ -297,3 +297,20 @@ assert.match(endpoint,/assertFinalCancellationAccess\(\$user\);[\s\S]*cancellati
 assert.match(read('intranet/public/js/alumnes-mostrar-alumne.js'),/decodeURIComponent\(match\[1\]\)/);
 assert.match(js,/if\(isCancellationReviewUrl\(data.cancellation_review_url\)\)/);
 console.log('FAC-027 READ responsibility consultation and canonical UC006 navigation: PASS');
+
+// Native UC006 PACK: frozen zero-payment/no-document scope, same owner and
+// no ordinary notice or standalone fiscal path. Journal/outbox commit together.
+const native=read('intranet/app/IndividualSpecialistCancellationExecutor.php');
+const nativeBridge=read('intranet/app/IndividualSpecialistCancellationBridge.php');
+assert.match(nativeBridge,/\$executor->run\(\$id,\$dni,\$action,\$payload,\$finalTicket\)/);
+assert.match(native,/assertBoundFinalAccess[\s\S]*?GroupedPaymentInvitationPolicy::lockName\('PACK'/);
+assert.match(native,/bindSpecialistPack[\s\S]*?INSERT INTO[\s\S]*?\$this->sif->commit\(\)/);
+assert.match(native,/checkSpecialistPack[\s\S]*?->complete\(\$id,\$a\['request'\]/);
+assert.match(native,/if\(!\$isFinal\)IndividualSpecialistCancellationNotices::enqueue/);
+assert.match(native,/SET ack_json=\?[\s\S]*?queueSpecialistPack[\s\S]*?\$this->sif->commit\(\)/);
+assert.match(command,/assertSpecialistPackPlan[\s\S]*?\['UNPAID'\][\s\S]*?invoice_ids[\s\S]*?receipt_proofs/);
+assert.match(command,/specialistPackAcknowledgement[\s\S]*?individual_specialist_cancellation[\s\S]*?academic_economic_state_event[\s\S]*?REASON_CODE='UC012_FINAL'/);
+assert.match(command,/\$native=\(\$p\['specialist_owner'\]\?\?null\)==='PACK'[\s\S]*?specialistPackAcknowledgement/);
+assert.match(endpoint,/\$sharedX&&\$p\['type'\]==='P'&&\$row\['ENTITAT'\]===null&&\$p\['paid'\]===0/);
+assert.match(read('sif/src/Service/DebtClaimNotificationService.php'),/\$nativePack=\$case\['PAYER_TYPE'\]==='PACK'[\s\S]*?specialist_request_id[\s\S]*?specialist_approval_hash/);
+console.log('FAC-027 native PACK zero-payment UC006 origin, ACK and shared outbox: PASS');

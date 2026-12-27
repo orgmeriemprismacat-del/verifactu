@@ -1,5 +1,10 @@
 <?php
 // UC004 transitional DEV only. The AEAT pause must be explicit, not implicit.
+$requestId=(string)($_SERVER['HTTP_X_SIF_REQUEST_ID']??'');
+$diagnosticRef=preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$requestId)===1
+    ? substr(hash('sha256',$requestId),0,16) : bin2hex(random_bytes(8));
+$stage='BOOTSTRAP';
+$bootstrapFailed=false;
 try {
     require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
     require_once dirname(__DIR__, 3) . '/src/autoload.php';
@@ -9,14 +14,25 @@ try {
         && in_array($_SERVER['HTTP_HOST'] ?? '', ['pay-dev.prisma.cat', 'pay-dev.prisma.cat:443'], true)
         && (in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on', '1'], true)
             || (string) ($_SERVER['SERVER_PORT'] ?? '') === '443');
-} catch (Throwable) {
+} catch (Throwable $failure) {
     $uc004Enabled = false;
+    $bootstrapFailed=true;
 }
-if (!$uc004Enabled && !(\Prisma\Sif\Service\ManualLinkedRuntime::writeEnabled('UC004') && \Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER))) {
+try {
+    $linkedEnabled=!$bootstrapFailed && !$uc004Enabled
+        && \Prisma\Sif\Service\ManualLinkedRuntime::writeEnabled('UC004')
+        && \Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER);
+} catch (Throwable $failure) {
+    $linkedEnabled=false;
+    $bootstrapFailed=true;
+}
+if (!$uc004Enabled && !$linkedEnabled) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store, max-age=0');
     http_response_code(503);
-    echo json_encode(['ok'=>false,'status'=>'UNAVAILABLE','code'=>'UC004_TRANSITIONAL_DEV_REQUIRED']);
+    $code=$bootstrapFailed?'UC004_BOOTSTRAP_UNAVAILABLE':'UC004_TRANSITIONAL_DEV_REQUIRED';
+    error_log('SIF_UC004_FAIL ref='.$diagnosticRef.' stage=ADMISSION http=503 code='.$code);
+    echo json_encode(['ok'=>false,'status'=>'UNAVAILABLE','code'=>$code,'reference'=>$diagnosticRef]);
     return;
 }
 
@@ -39,7 +55,8 @@ use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalInvoiceBeforePaymentScopeResolver;
 use Prisma\Sif\Service\InvoiceBeforePaymentCommandService;
-use Prisma\Sif\Service\InvoiceBeforePaymentDocumentQueueService;
+use Prisma\Sif\Service\InvoiceBeforePaymentIssueReadiness;
+use Prisma\Sif\Service\InvoiceBeforePaymentConfirmedRecovery;
 use Prisma\Sif\Service\InvoiceBeforePaymentHttpInputValidator;
 use Prisma\Sif\Service\InvoiceBeforePaymentLegacyPreparationService;
 use Prisma\Sif\Service\InvoiceBeforePaymentPayloadBuilder;
@@ -61,9 +78,12 @@ if ($rawBody === false) {
 }
 
 try {
+    $stage='CONFIG';
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
+    $stage='SIF_DB';
     $sifDb = ConnectionFactory::make($config);
 
+    $stage='AUTHENTICATION';
     $internalApi = $config['internal_api'] ?? [];
     $actor = (new InternalApiAuthenticator(
         $sifDb,
@@ -81,11 +101,13 @@ try {
         )
     );
 
+    $stage='AUTHORIZATION';
     $writeConfig = $config['invoice_before_payment'] ?? [];
     $actor = (new InternalInvoiceBeforePaymentScopeResolver(
         (array) ($writeConfig['write_roles'] ?? [])
     ))->resolve($actor);
 
+    $stage='INPUT';
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
         throw SifException::validation('Invalid JSON');
@@ -103,6 +125,11 @@ try {
         throw SifException::unavailable('Direct UC004 transitional release disabled');
     }
     if (($payload['action']??null)!=='CONFIRM_WORKSPACE_UC004') {
+        $stage='SIF_IDENTITY';
+        // Same DEV schema required by the existing direct delivery reservation,
+        // before any preview/recovery/issue can consume fiscal evidence.
+        \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($sifDb,'sif');
+        $stage='INPUT';
         InvoiceBeforePaymentHttpInputValidator::assertRawJsonSelectionArray($rawBody);
         $validated = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
         $contractVersion = $validated['contract_version'];
@@ -117,7 +144,21 @@ try {
 
     }
 
+    // Only the already-admitted direct route: exact signed recovery before
+    // mutable source reads or issuer construction. No new fiscal operation.
+    if (($validated['action'] ?? null) === 'confirm') {
+        $stage='RECOVERY';
+        $recovered=(new InvoiceBeforePaymentConfirmedRecovery())->find($sifDb,$validated,(string)$actor['actor_id']);
+        if ($recovered !== null) {
+            $recovered['contract_version']=$contractVersion;
+            JsonResponse::send($recovered);
+            return;
+        }
+    }
+
+    $stage='WEB_DB';
     $legacyWebDb = ConnectionFactory::makeLegacy($config);
+    $stage='INTRANET_DB';
     $legacyIntranetDb = ConnectionFactory::makeLegacyIntranet($config);
     $fingerprints = new PayloadIdempotencyValidator();
 
@@ -130,7 +171,22 @@ try {
     );
 
     $coverage = new InvoiceBeforePaymentCoverageRepository();
+    $documentGeneratorVersion = (string) ($config['documents']['generator_version'] ?? 'uc004-fiscal-pdf-v1');
 
+    // Preview has no fiscal issuer, sequence, or PDF generator dependency.
+    if (($validated['action']??null)==='preview') {
+        $stage='PREVIEW';
+        $commands = new InvoiceBeforePaymentCommandService(
+            $legacyWebDb,$legacyIntranetDb,$preparation,null,$sifDb,$coverage,
+            new InvoiceBeforePaymentIssueReadiness($documentGeneratorVersion)
+        );
+        $preview=$commands->preview($inscriptionIds,$entityId,(string)$actor['actor_id'],$context);
+        unset($preview['payload']);
+        $preview['contract_version']=$contractVersion;
+        JsonResponse::send($preview);
+        return;
+    }
+    $stage='ISSUER';
     $invoiceService = new InvoiceService(
         new TransactionRunner($sifDb),
         new InvoicePayloadValidator(),
@@ -140,15 +196,13 @@ try {
         null,
         $fingerprints,
         $coverage,
-        new OperationalEventRepository(new UuidGenerator())
+        new OperationalEventRepository(new UuidGenerator()),
+        documentJobs: new DocumentJobRepository(),
+        documentGeneratorVersion: $documentGeneratorVersion
     );
 
-    $documentsConfig = $config['documents'] ?? [];
-    $issuer = new InvoiceBeforePaymentService(
-        new InvoiceBeforePaymentPayloadBuilder(),$invoiceService,
-        new InvoiceBeforePaymentDocumentQueueService(new TransactionRunner($sifDb),new DocumentJobRepository(),
-            (string) ($documentsConfig['generator_version'] ?? ''))
-    );
+    // The central issuer owns the durable PDF outbox in its fiscal transaction.
+    $issuer = new InvoiceBeforePaymentService(new InvoiceBeforePaymentPayloadBuilder(), $invoiceService);
     // The linked workspace must pass its separate signed admission above.
     if (($payload['action']??null)==='CONFIRM_WORKSPACE_UC004') {
         if(array_keys($payload)!==['action','command_id','anchor','billing','fingerprint','confirmed','delivery']
@@ -166,27 +220,23 @@ try {
 
     $action = $validated['action'];
 
-    if ($action === 'preview') {
-        $preview = $commands->preview(
-            $inscriptionIds,
-            $entityId,
-            (string) $actor['actor_id'],
-            $context
-        );
-        unset($preview['payload']);
-        $preview['contract_version'] = $contractVersion;
-        JsonResponse::send($preview);
-        return;
-    }
-
     if ($action === 'confirm') {
-        $confirmed = $commands->confirm(
-            $inscriptionIds,
-            $entityId,
-            (string) $actor['actor_id'],
-            $validated['expected_fingerprint'],
-            $context
-        );
+        $stage='CONFIRM';
+        try {
+            $confirmed = $commands->confirm(
+                $inscriptionIds,
+                $entityId,
+                (string) $actor['actor_id'],
+                $validated['expected_fingerprint'],
+                $context
+            );
+        } catch (\Throwable $failure) {
+            // A concurrent exact confirmation or lost COMMIT acknowledgement
+            // may have succeeded. Return only actual committed fiscal proof.
+            if ($sifDb->inTransaction()) throw $failure;
+            $confirmed=(new InvoiceBeforePaymentConfirmedRecovery())->find($sifDb,$validated,(string)$actor['actor_id']);
+            if ($confirmed === null) throw $failure;
+        }
         $confirmed['contract_version'] = $contractVersion;
         JsonResponse::send($confirmed);
         return;
@@ -194,6 +244,26 @@ try {
 
     throw SifException::validation('Unknown invoice-before-payment action');
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    $status=$exception->getCode();
+    $status=is_int($status)&&$status>=400&&$status<=599?$status:500;
+    if ($status>=500 || $status===401) {
+        $code='UC004_'.$stage.'_UNAVAILABLE';
+        $sqlState='NONE';
+        for ($cause=$exception; $cause!==null; $cause=$cause->getPrevious()) {
+            if ($cause instanceof \PDOException && preg_match('/^[A-Z0-9]{5}$/D',(string)$cause->getCode())===1) {
+                $sqlState=(string)$cause->getCode();
+                break;
+            }
+        }
+        if ($exception instanceof SifException && str_starts_with($exception->getMessage(),'UC004 coverage lookup')) {
+            $code='UC004_COVERAGE_UNAVAILABLE';
+        } elseif ($exception instanceof SifException && str_starts_with($exception->getMessage(),'UC004 legacy inscription selection')) {
+            $code='UC004_WEB_SELECTION_UNAVAILABLE';
+        }
+        error_log('SIF_UC004_FAIL ref='.$diagnosticRef.' stage='.$stage.' http='.$status.' code='.$code.' kind='.get_class($exception).' sqlstate='.$sqlState);
+        JsonResponse::send(['ok'=>false,'code'=>$code,'reference'=>$diagnosticRef,'error'=>'UC004 service unavailable'],$status);
+    } else {
+        JsonResponse::fromThrowable($exception);
+    }
 }
 

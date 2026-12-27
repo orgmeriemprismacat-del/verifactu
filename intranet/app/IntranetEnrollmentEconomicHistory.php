@@ -32,7 +32,7 @@ final class IntranetEnrollmentEconomicHistory
         return $projection;
     }
 
-    private static function assertEnrollment(int $id,string $dni): void
+    public static function assertEnrollment(int $id,string $dni): void
     {
         require_once __DIR__.'/ConnexioWeb.php';
         $web=new ConnexioWeb();

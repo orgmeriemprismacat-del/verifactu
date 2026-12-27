@@ -138,7 +138,7 @@ final class FinalDebtClaimExecution
         return self::hash($r);
     }
 
-    private function source(int $id,bool $cancellation=false,bool $sharedReview=false): array
+    private function source(int $id,bool $cancellation=false,bool $sharedReview=false,bool $specialistAck=false): array
     {
         $r=self::readBase($this->web,$id);
         $group=in_array($r['TIPUS_INSC'],['G','P'],true);
@@ -147,7 +147,7 @@ final class FinalDebtClaimExecution
             $members=self::query($this->web,'SELECT ID,TIPUS_INSC,ENTITAT,`INSC CURS` AS state,A_PAGAR,PAGAMENT FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001 FOR UPDATE',[$r['IDPAG']])->fetchAll(PDO::FETCH_ASSOC);
             if($this->lockedGroup['source']!==($r['TIPUS_INSC']==='P'?'PACK':'GRUP')||$this->lockedGroup['order']!==(int)$r['IDPAG']||$this->lockedGroup['ids']!==array_map('intval',array_column($members,'ID')))
                 throw SifException::conflict('FINAL group scope changed');
-            foreach($members as $member) if($member['TIPUS_INSC']!==$r['TIPUS_INSC']||!FinalGroupPayableDebtEvidence::sameEntity($member['ENTITAT'],$r['ENTITAT'])||!in_array($member['state'],['0','1','M'],true))
+            foreach($members as $member) if($member['TIPUS_INSC']!==$r['TIPUS_INSC']||!FinalGroupPayableDebtEvidence::sameEntity($member['ENTITAT'],$r['ENTITAT'])||!in_array($member['state'],($specialistAck&&(int)$member['ID']===$id)?['X']:['0','1','M'],true))
                 throw SifException::conflict('FINAL transformed group requires review');
             $r['GROUP_MEMBERS']=$members;
         }else{
@@ -620,20 +620,215 @@ final class FinalDebtClaimExecution
             'perennial'=>$r['PERENNE'],'tutor_hash'=>self::tutorDue((string)$r['DATAF'],$now)?$this->tutorHash($r):null];
     }
 
+    /** Native PACK UC006 can execute the original student/no-payment X
+     * only once the specialist has proven no receipt lot or fiscal document.
+     * This preview is not an economic approval, nor an invitation. */
+    private function specialistPackEvidence(int $id,array $r): array
+    {
+        if($r['TIPUS_INSC']!=='P'||$r['ENTITAT']!==null||$r['state']!=='1'
+            ||TransitionalCourseTerms::cents((string)$r['PAGAMENT'])!==0
+            ||in_array((string)$r['GENERAT'],['1','2'],true)
+            ||!in_array((string)$r['DATA_BAIXA'],['','0000-00-00','0000-00-00 00:00:00'],true)
+            ||str_contains((string)$r['OBSERVACIONS'],'[SIF_UC006:')
+            ||str_contains((string)$r['OBSERVACIONS'],'[SIF_UC012_FINAL:'))
+            throw SifException::conflict('FINAL PACK candidate requires specialist review');
+        $proof=$this->packEvidence($id,$r);
+        $payer=$this->payerProof($id,$r,$proof['pending_cents']);
+        $now=new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid'));
+        $context=['enrollment_state'=>'1','course_end_at'=>(string)$r['DATAF'],
+            'pending_amount'=>$proof['amount'],'total_due'=>(string)$r['A_PAGAR'],'paid_amount'=>(string)$r['PAGAMENT']];
+        if($payer['payer_type']!=='PACK'||$proof['pending_cents']!==TransitionalCourseTerms::cents($r['A_PAGAR'])
+            ||!$this->policy->evaluate('FINAL',null,false,$now,$context)['allowed'])
+            throw SifException::conflict('FINAL PACK policy or payer differs');
+        return $context+$payer+['target'=>'X','source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$id,
+            'stage'=>'FINAL','reason_code'=>'FINAL_NOT_APPROVED','policy_version'=>$this->policy->version(),
+            'extension_active'=>false,'idpag'=>(int)$r['IDPAG'],'specialist_owner'=>'PACK',
+            'web_hash'=>self::hash($r),'economic_hash'=>$proof['fingerprint'],'academic_hash'=>self::academicHash($r),
+            'perennial'=>$r['PERENNE'],'tutor_hash'=>self::tutorDue((string)$r['DATAF'],$now)?$this->tutorHash($r):null];
+    }
+
+    /** The native UC006 owner calls this inside its existing family lease
+     * and SIF/WEB transactions, never from HTTP or an ordinary cancellation. */
+    public static function forLockedPack(PDO $sif,PDO $web,array $scope,array $actor): self
+    {
+        if(getenv('SIF_ENV')!=='development'||getenv('SIF_CLAIM_PAYMENT_UI_ENABLED')!=='1'
+            ||!filter_var(getenv('SIF_DEBT_CLAIM_LIFECYCLE_ENABLED')?:'0',FILTER_VALIDATE_BOOLEAN)
+            ||$sif===$web||!$sif->inTransaction()||!$web->inTransaction()
+            ||($scope['owner']??null)!=='PACK'||self::query($sif,'SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+            ||self::query($web,'SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            throw SifException::conflict('FINAL specialist runtime unavailable');
+        $ids=array_keys($scope['members']);$order=$scope['idpag'];
+        foreach ([GroupedPaymentInvitationPolicy::lockName('PACK',$order),
+            ...array_map(static fn(int $id):string=>'sif:uc014:course:'.$id,$ids)] as $lock)
+            if((int)self::query($sif,'SELECT IS_USED_LOCK(?) = CONNECTION_ID()',[$lock])->fetchColumn()!==1)
+                throw SifException::conflict('FINAL specialist family lock unavailable');
+        $cases=new DebtClaimCaseRepository(new UuidGenerator(),new PayloadIdempotencyValidator());
+        $policy=new DebtClaimPolicy(getenv('SIF_DEBT_CLAIM_POLICY_VERSION')?:'UC012-2026-10-V1',
+            (int)(getenv('SIF_DEBT_CLAIM_DEFAULTER_REPEAT_DAYS')?:30));
+        $roles=array_values(array_filter(array_map('trim',explode(',',getenv('SIF_DEBT_CLAIM_MANAGE_ROLES')
+            ?:getenv('SIF_CLAIM_PAYMENT_MANAGE_ROLES')?:''))));
+        (new DebtClaimLifecycleService($sif,$cases,$policy,$roles))->viewFinalHistory($actor,
+            ['source_type'=>'LEGACY_INSCRIPTION','source_id'=>(string)$scope['enrollment_id']]);
+        $owner=new self($sif,$web,$cases,$policy,new DebtClaimNotificationService(
+            new \Prisma\Sif\Repository\NotificationOutboxRepository(new UuidGenerator())));
+        $owner->lockedGroup=['order'=>$order,'ids'=>$ids,'source'=>'PACK'];
+        return $owner;
+    }
+
+    /** No new fiscal decision: the native proof must contain no document,
+     * lot or receipt, and the original source is the selected unpaid member. */
+    public static function assertSpecialistPackPlan(array $approval): void
+    {
+        $parts=$approval['plan']['partitions']??[];
+        if(($approval['binding']['owner']??null)!=='PACK'||!self::validFinalIntent($approval['intent']??[])
+            ||($approval['intent']['paid']??null)!==0||array_keys($parts)!==['UNPAID']
+            ||($parts['UNPAID']['lots']??null)!==[]||($parts['UNPAID']['invoice_ids']??null)!==[]
+            ||($approval['plan']['receipt_proofs']??null)!==[]
+            ||!preg_match('/^SPECIALIST-[a-f0-9]{32}$/D',$approval['request']??'')
+            ||!preg_match('/^[a-f0-9]{64}$/D',$approval['final_ticket']??''))
+            throw SifException::conflict('FINAL PACK requires no monetary or fiscal disposition');
+    }
+
+    public function bindSpecialistPack(int $id,array $approval,string $hash,array $actor): void
+    {
+        self::assertSpecialistPackPlan($approval);
+        $r=$this->source($id,true,true);
+        $p=$this->specialistPackEvidence($id,$r);
+        if(!hash_equals($approval['final_ticket'],$p['web_hash'])
+            ||$this->prior($id)!==null||($approval['binding']['actor']??null)!==$actor['actor_id'])
+            throw SifException::conflict('FINAL PACK approval differs or already registered');
+        $case=$this->cases->findOpenBySource($this->sif,'LEGACY_INSCRIPTION',(string)$id,true);
+        if($case===null)$case=$this->cases->openOrReuse($this->sif,'LEGACY_INSCRIPTION',(string)$id,'FINAL',
+            $this->policy->version(),$p['reason_code'],$actor['actor_id'],$actor['roles'],null,$p['payer_type'],$p['payer_key_hash']);
+        if($case['STATE']!=='OPEN'||$case['UUID_FACTURA']!==null||$case['PAYER_TYPE']!==$p['payer_type']
+            ||$case['PAYER_KEY_HASH']!==$p['payer_key_hash']||$this->cases->findRequestedNoticeForCase($this->sif,$case['UUID_CASE'],true)!==null)
+            throw SifException::conflict('FINAL PACK case requires reconciliation');
+        $suffix='Baixa no aprovat i no pagat';
+        $append=static fn($old)=>((string)$old===''?'':$old.'. ').$suffix;
+        $p+=['specialist_request_id'=>$approval['request'],'specialist_approval_hash'=>$hash,
+            'expected_reason_hash'=>hash('sha256',$append($r['MOTIU_BAIXA'])),
+            'expected_paynotes_hash'=>hash('sha256',$append($r['pag_observacions'])),
+            'original_observations_hash'=>hash('sha256',(string)$r['OBSERVACIONS'])];
+        $this->cases->prepareNotice($this->sif,$case['UUID_CASE'],'FINAL|'.$id,$approval['request'],'FINAL',$p,
+            $actor['actor_id'],null,'INTERNAL_API',(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s.u'));
+    }
+
+    /** Recheck a durable native approval before academic commit, also on
+     * recovery after an uncertain WEB commit. No ordinary UC006 notice. */
+    public function checkSpecialistPack(int $id,array $approval,string $hash): array
+    {
+        self::assertSpecialistPackPlan($approval);
+        $event=$this->prior($id);
+        $p=json_decode((string)($event['PAYLOAD_JSON']??''),true,16,JSON_THROW_ON_ERROR);
+        if(($p['specialist_owner']??null)!=='PACK'||($p['specialist_request_id']??null)!==$approval['request']
+            ||($p['specialist_approval_hash']??null)!==$hash||$event['ACTOR_ID']!==$approval['binding']['actor']
+            ||($p['web_hash']??null)!==$approval['final_ticket']||$event['RESULT']!=='REQUESTED')
+            throw SifException::conflict('FINAL PACK journal differs');
+        $r=self::readBase($this->web,$id);
+        if($r['state']==='X') $this->assertSpecialistPackWeb($id,$r,$p,$event['ACTOR_ID']);
+        else {
+            $fresh=$this->specialistPackEvidence($id,$this->source($id,true,true));
+            foreach(['web_hash','economic_hash','payer_proof_hash','recipient_hash','academic_hash'] as $field)
+                if($fresh[$field]!==$p[$field]) throw SifException::conflict('FINAL PACK source changed');
+            if($p['tutor_hash']!==null&&$p['tutor_hash']!==$this->tutorHash($r))
+                throw SifException::conflict('FINAL PACK tutor changed');
+        }
+        return $p;
+    }
+
+    private function assertSpecialistPackWeb(int $id,array $r,array $p,string $actor): void
+    {
+        $identity=[];
+        foreach(['ID','ANY','MES','CURS','Grup','usuari','CORREU'] as $field)$identity[$field]=$r[$field];
+        $notes='Reclamació final de pagament (UC012).';
+        $identity['notes']=$notes;$identity['original_idpag']=$p['idpag'];$identity['final_claim']=true;
+        $marker='[SIF_UC006:'.self::hash([$p['specialist_request_id'],$actor,'Baixa no aprovat i no pagat',$identity]).':10]';
+        $suffix=' '.$marker."\nObservacions de baixa: ".$notes;
+        if($r['TIPUS_INSC']!=='P'||$r['ENTITAT']!==null||$r['state']!=='X'||$r['QUI_BAIXA']!==$actor
+            ||self::academicHash($r)!==$p['academic_hash']||$r['PERENNE']!==$p['perennial']
+            ||$p['paid_amount']!==(string)$r['PAGAMENT']||$p['total_due']!==(string)$r['A_PAGAR']
+            ||!hash_equals($p['recipient_hash'],hash('sha256',strtolower(trim((string)$r['CORREU']))))
+            ||!hash_equals($p['expected_reason_hash'],hash('sha256',(string)$r['MOTIU_BAIXA']))
+            ||!hash_equals($p['expected_paynotes_hash'],hash('sha256',(string)$r['pag_observacions']))
+            ||substr_count((string)$r['OBSERVACIONS'],$marker)!==1||!str_ends_with((string)$r['OBSERVACIONS'],$suffix)
+            ||!hash_equals($p['original_observations_hash'],hash('sha256',substr((string)$r['OBSERVACIONS'],0,-strlen($suffix)))))
+            throw SifException::conflict('FINAL PACK WEB outcome differs');
+    }
+
+    /** The native SIF ACK and the existing UC012 outbox commit atomically.
+     * The caller has persisted the native ACK and academic event in this tx. */
+    public function queueSpecialistPack(int $id,array $approval,string $hash): void
+    {
+        $this->checkSpecialistPack($id,$approval,$hash);
+        $event=$this->prior($id);
+        [$r,$p,$case]=$this->specialistPackAcknowledgement($id,$event);
+        $this->notifications->enqueueFinalBundle($this->sif,$case,$event);
+    }
+
+    private function specialistPackAcknowledgement(int $id,array $event): array
+    {
+        $p=json_decode((string)$event['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
+        if(($p['target']??null)!=='X'||($p['specialist_owner']??null)!=='PACK'||($p['payer_type']??null)!=='PACK'
+            ||($p['source_id']??null)!==(string)$id||!in_array($event['RESULT'],['REQUESTED','APPLIED'],true))
+            throw SifException::conflict('FINAL PACK event differs');
+        $r=$this->source($id,true,true,true);
+        $this->assertSpecialistPackWeb($id,$r,$p,$event['ACTOR_ID']);
+        $journal=self::query($this->sif,'SELECT approval_hash,approval_json,ack_json FROM individual_specialist_cancellation WHERE enrollment_id=? LIMIT 2 FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
+        if(count($journal)!==1||$journal[0]['approval_hash']!==$p['specialist_approval_hash']||$journal[0]['ack_json']===null)
+            throw SifException::conflict('FINAL PACK native acknowledgement unavailable');
+        $approval=json_decode($journal[0]['approval_json'],true,64,JSON_THROW_ON_ERROR);
+        self::assertSpecialistPackPlan($approval);
+        if(!hash_equals($p['specialist_approval_hash'],hash('sha256',json_encode($approval,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)))
+            ||($approval['request']??null)!==$p['specialist_request_id']||($approval['final_ticket']??null)!==$p['web_hash']
+            ||($approval['binding']['actor']??null)!==$event['ACTOR_ID']
+            ||($approval['binding']['enrollment_id']??null)!==$id
+            ||!EnrollmentCancellationPreviewService::sameSnapshot(json_decode($journal[0]['ack_json'],true,32,JSON_THROW_ON_ERROR),['UNPAID'=>['case_id'=>null,'cents'=>0]]))
+            throw SifException::conflict('FINAL PACK native approval or amounts differ');
+        $scope=CourseCancellationSpecialistLease::load($this->web,$approval['binding']);
+        CourseCancellationSpecialistLease::assertIdlePay($this->sif,$scope);
+        $names=self::query($this->web,'SELECT NOM,COGNOMS FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
+        if(count($names)!==1||!EnrollmentCancellationPreviewService::sameSnapshot($scope,$approval['scope'])
+            ||!EnrollmentCancellationPreviewService::sameSnapshot(
+                CourseCancellationSpecialistFac044::nativePlan($this->sif,$this->web,$approval['binding'],$scope,$r+$names[0]),$approval['plan']))
+            throw SifException::conflict('FINAL PACK current fiscal/receipt proof changed');
+        (new PendingRefundCases($this->sif))->assertIndividualSpecialistReady($id);
+        $ack=self::query($this->sif,"SELECT METADATA_JSON FROM academic_economic_state_event WHERE ENROLLMENT_KEY=?
+            AND ACTION='CANCELLATION_APPLIED' AND RESULT='SUCCEEDED' AND ACTOR_ID=? AND CORRELATION_ID=?
+            AND REASON_CODE='UC012_FINAL' LIMIT 2 FOR UPDATE",[(string)$id,$event['ACTOR_ID'],'CANCELLATION|'.$approval['request']])->fetchAll(PDO::FETCH_COLUMN);
+        $meta=count($ack)===1?json_decode($ack[0],true,32,JSON_THROW_ON_ERROR):[];
+        if(($meta['approval_hash']??null)!==$p['specialist_approval_hash']
+            ||!in_array($meta['academic']['legacy_status']??null,['CANCELLED','ALREADY_CANCELLED'],true)
+            ||!in_array($meta['academic']['moodle_status']??null,['REVOKED','NOT_ENROLLED'],true)
+            ||($meta['academic']['recipient_hash']??null)!==$p['recipient_hash']
+            ||!EnrollmentCancellationPreviewService::sameSnapshot($meta['cases']??[],['UNPAID'=>['case_id'=>null,'cents'=>0]]))
+            throw SifException::conflict('FINAL PACK academic acknowledgement differs');
+        if((int)self::query($this->sif,'SELECT COUNT(*) FROM notification_outbox WHERE IDEMPOTENCY_KEY LIKE ?',
+            ['NOTIFY|ENROLLMENT_CANCELLATION|'.$approval['request'].'|%'])->fetchColumn()!==0
+            ||self::query($this->sif,"SELECT UUID_INTENT FROM redsys_payment_intent WHERE IDPAG=? AND STATUS IN ('PENDING','REVIEW') LIMIT 1 FOR UPDATE",[$p['idpag']])->fetchColumn()!==false
+            ||($p['tutor_hash']!==null&&!hash_equals($p['tutor_hash'],$this->tutorHash($r))))
+            throw SifException::conflict('FINAL PACK delivery needs reconciliation');
+        $case=$this->cases->findByUuid($this->sif,$event['UUID_CASE'],true);
+        if(!$case||$case['STATE']!=='OPEN'||$case['PAYER_TYPE']!=='PACK'||$case['PAYER_KEY_HASH']!==$p['payer_key_hash'])
+            throw SifException::conflict('FINAL PACK case differs');
+        return [$r,$p,$case];
+    }
+
     public function previewCancellation(int $id,array $actor): array
     {
         return $this->scope($id,function()use($id,$actor):array{
             $this->begin($id);
-            $r=$this->source($id,true);
-            $p=$this->cancellationEvidence($id,$r);
+            $specialist=($this->lockedGroup['source']??null)==='PACK';
+            $r=$this->source($id,true,$specialist);
+            $p=$specialist?$this->specialistPackEvidence($id,$r):$this->cancellationEvidence($id,$r);
             $prior=$this->prior($id);
             if($prior!==null){
+                if($specialist) throw SifException::conflict('FINAL PACK already prepared; resume the native UC006 approval');
                 $old=json_decode($prior['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
                 if($prior['RESULT']!=='REQUESTED'||$prior['ACTOR_ID']!==$actor['actor_id']||($old['target']??null)!=='X'
                     ||($old['web_hash']??null)!==$p['web_hash'])
                     throw SifException::conflict('FINAL cancellation already registered; reconcile it');
             }
-            return ['ok'=>true,'status'=>'UC006_REQUIRED','source_id'=>(string)$id,'target'=>'X','ticket'=>$p['web_hash']];
+            return ['ok'=>true,'status'=>'UC006_REQUIRED','source_id'=>(string)$id,'target'=>'X','ticket'=>$p['web_hash'],'specialist_owner'=>$specialist?'PACK':null];
         });
     }
 
@@ -907,16 +1102,21 @@ final class FinalDebtClaimExecution
             $p=json_decode($event['PAYLOAD_JSON'],true,16,JSON_THROW_ON_ERROR);
             if(($p['target']??null)==='M') return $this->approvedDelivery($id,$uuid,$event,$intra,$deliver);
             if(($p['target']??null)!=='X') throw SifException::conflict('FINAL journal unavailable');
-            [$r,$uc006,$event,$p,$result,$case]=$this->cancellationAcknowledgement(
-                $id,(string)$p['web_hash'],(string)$p['uc006_request_id'],$event['ACTOR_ID']);
-            if($uc006['STATE']!=='COMPLETED'||($result['communication']['status']??null)!=='UC012_FINAL_QUEUED'
-                ||($result['communication']['uuid_event']??null)!==$event['UUID_EVENT'])
-                throw SifException::conflict('FINAL UC006 communication not committed');
+            $native=($p['specialist_owner']??null)==='PACK';
+            if($native){
+                [$r,$p,$case]=$this->specialistPackAcknowledgement($id,$event);
+            }else{
+                [$r,$uc006,$event,$p,$result,$case]=$this->cancellationAcknowledgement(
+                    $id,(string)$p['web_hash'],(string)$p['uc006_request_id'],$event['ACTOR_ID']);
+                if($uc006['STATE']!=='COMPLETED'||($result['communication']['status']??null)!=='UC012_FINAL_QUEUED'
+                    ||($result['communication']['uuid_event']??null)!==$event['UUID_EVENT'])
+                    throw SifException::conflict('FINAL UC006 communication not committed');
+            }
             $rows=self::query($this->sif,'SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION=? LIMIT 2 FOR UPDATE',[$uuid])->fetchAll(PDO::FETCH_ASSOC);
             if(count($rows)!==1) throw SifException::notFound('FINAL outbox unavailable');
             $row=$rows[0];
             $destination=$this->notifications->assertFinalEnvelope($row,$case,$event);
-            if(($result['communication']['destinations'][$destination]??null)!==$uuid)
+            if(!$native&&($result['communication']['destinations'][$destination]??null)!==$uuid)
                 throw SifException::conflict('FINAL notification not bound to UC006');
             // If already accepted, only reconcile the durable receipts; no
             // live tariff/contact rendering can cause a second delivery.

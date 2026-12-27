@@ -310,3 +310,8 @@ No són claus de runtime comú INTRA o tenen una frontera pròpia:
 ## Proves i límits
 
 `php intranet/tests/test-runtime-reconciled-allowlist-no-db.php` valida correspondència fragment/allowlist, absència de valors actius al fragment, exclusions, importació sintètica OFF i precedència. PHP no disponible a l'entorn de treball; prova preparada, no PASS natiu. Manté la regressió de #2244. L'auditoria reconcilia la importació, no certifica que cada consumidor carregui l'INI abans de consultar el seu gate, ni la seva ACL/BD/HTTP. PRE/PROD, permisos i activació NV.
+
+
+## Addenda 27/12/2026 — controls exclusius PAY
+
+Segons [DEC-INTRA-UC004-CONTACT-PREVIEW-2026-12-27-01](../../00-control/01-governanca/DEC-INTRA-UC004-CONTACT-PREVIEW-2026-12-27-01.md), les sis claus documentades no tenen consumidor INTRA i no es carreguen. Treure-les del fitxer privat INTRA (si hi són), sense canviar-ne el valor a PAY. El diagnòstic agrega només noms; les altres claus desconegudes es continuen indicant amb el codi original. No es modifiquen flags, allowlist ni precedència del procés.

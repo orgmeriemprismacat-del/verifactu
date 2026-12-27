@@ -47,6 +47,9 @@ $check(!str_contains($html,'mode=grade') && !str_contains($html,'outline/user.ph
 $bad=IntranetEnrollmentAcademicReader::render(array_replace($low,['GENERAT'=>'<script>']),$c,[],2);
 $check(str_contains($bad,'Baixa [X]') && str_contains($bad,'&lt;script&gt;') && !str_contains($bad,'<script>'),'Historical and escaped');
 $check(substr_count($html,'>DATA INSC</p>')===1 && str_contains($html,'id="prisma-academic-field-nom"'),'Shared tabs/editor contract intact');
+$check(substr_count($html,'data-tab="1"')===4 && substr_count($html,'data-tab="2"')===4,'Explicit native personal and enrollment groups');
+$check(substr_count($html,'class="v12-field-label"')===38,'All ten course and 28 enrollment fields rendered once');
+$check(substr_count($html,'id="prisma-academic-field-nom"')===1 && substr_count($html,'id="prisma-academic-field-obs_cert"')===1,'Stable bounded editor IDs');
 $ready=['status'=>'ready','course_id'=>'42','user_id'=>'17'];
 $restricted=Fields::restrictCampus($ready,false);
 $check($restricted===['status'=>'course','course_id'=>'42'],'Ambiguous personal account preserves only course links');

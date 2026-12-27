@@ -61,16 +61,16 @@ final class IntranetStudentProfileRecovery
         $html='<div class="card-body"><p class="title">'.$esc($label).'</p>'
             .'<p role="status" class="alert alert-warning">Fitxa parcial: la visualització completa no està disponible. '
             .'Dades històriques WEB verificades; no s’acrediten pagaments, certificats ni morositat en aquesta vista.</p>'
-            .'<section id="prisma-recovered-profile" class="card p-3"><h3>Dades personals · última matrícula</h3>'
-            .'<h4 class="v12-profile-name">'.$esc($p['NOM']??'').' '.$esc($p['COGNOMS']??'').'</h4><dl class="row g-2">';
+            .'<section id="prisma-recovered-profile" class="v12-recovery-card"><header><h3>Dades personals</h3><span>Última matrícula</span></header>'
+            .'<div class="v12-recovery-body"><h4 class="v12-profile-name">'.$esc($p['NOM']??'').' '.$esc($p['COGNOMS']??'').'</h4><dl class="v12-recovery-grid">';
         foreach (['NOM'=>'Nom','COGNOMS'=>'Cognoms','TIPUS_DOCUMENT'=>'Tipus de document','DNI'=>'NIF/NIE','PAIS_EMISSOR_DOCUMENT'=>'País emissor','CORREU'=>'Email','TELEFON'=>'Telèfon','ADRECA'=>'Adreça',
             'Codi_Postal'=>'Codi postal','Poblacio'=>'Població','PROVINCIA'=>'Província','PAIS_DOMICILI'=>'País','PERFIL'=>'Treballa a','Titulacio'=>'Titulació'] as $name=>$title) {
-            $html.='<div class="col-6 col-md-4 col-xl-2"><dt class="small text-muted">'.$esc($title).'</dt><dd>'.$esc($p[$name]??'No consta').'</dd></div>';
+            $html.='<div><dt class="v12-field-label">'.$esc($title).'</dt><dd>'.$esc($p[$name]??'No consta').'</dd></div>';
         }
-        $html.='</dl></section><section class="card p-3 mt-3"><h3>Inscripcions WEB</h3>';
-        $noteSection='<section class="card p-3 mt-3" aria-label="Observacions generals">'.($notes??'<h3>Observacions generals</h3><p role="status">No s’han pogut consultar les observacions.</p>').'</section>';
-        if ($rows===null) return $html.'<p role="status">No s’ha pogut recuperar el conjunt complet de matrícules.</p></section>'.$noteSection.'</div>';
-        $html.='<table class="table table-striped"><thead><tr><th>Edició</th><th>Curs</th><th>Aula</th><th>Estat WEB</th><th>Consulta</th></tr></thead><tbody>';
+        $html.='</dl></div></section><section class="v12-recovery-card"><header><h3>Inscripcions WEB</h3></header><div class="v12-recovery-body">';
+        $noteSection='<section class="v12-recovery-card v12-recovery-body" aria-label="Observacions generals">'.($notes??'<h3>Observacions generals</h3><p role="status">No s’han pogut consultar les observacions.</p>').'</section>';
+        if ($rows===null) return $html.'<p role="status">No s’ha pogut recuperar el conjunt complet de matrícules.</p></div></section>'.$noteSection.'</div>';
+        $html.='<div class="v12-recovery-table"><table class="table table-striped"><thead><tr><th>Edició</th><th>Curs</th><th>Aula</th><th>Estat WEB</th><th>Consulta</th></tr></thead><tbody>';
         foreach ($rows as $r) {
             $id=(string)($r['ID']??'');
             $html.='<tr><td>'.$esc($r['ANY']??'').'/'.$esc($r['MES']??'').'</td><td>'.$esc($r['CURS']??'')
@@ -80,6 +80,6 @@ final class IntranetStudentProfileRecovery
             }
             $html.='</td></tr>';
         }
-        return $html.'</tbody></table></section>'.$noteSection.'</div>';
+        return $html.'</tbody></table></div></div></section>'.$noteSection.'</div>';
     }
 }

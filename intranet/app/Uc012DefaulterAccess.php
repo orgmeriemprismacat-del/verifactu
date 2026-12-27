@@ -30,6 +30,16 @@ final class Uc012DefaulterAccess
         self::routePermissions($user,self::CANCELLATION_ROUTE,true);
     }
 
+    /** A persisted FINAL origin on the UC006 modal requires both URL ACLs.
+     * The modal already owns its own POST/origin/CSRF checks. */
+    public static function assertBoundFinalAccess(object $user): void
+    {
+        if(getenv('SIF_ENV')!=='development'||getenv('SIF_CLAIM_PAYMENT_UI_ENABLED')!=='1')
+            throw new RuntimeException('Reclamació final no disponible',503);
+        self::routePermissions($user,self::FINAL_ROUTE,true);
+        self::assertFinalCancellationAccess($user);
+    }
+
     /** Historical payment recovery remains on the existing FAC028 screen. */
     public static function canViewDefaulters(object $user): bool
     {

@@ -34,6 +34,16 @@ final class InvoiceBeforePaymentPayloadBuilder
         $payload = $this->applyUc004ExemptionClassification($payload);
         unset($payload['payment']);
         if (isset($payload['uc004_context']['line_schema'])) GroupedUc004Coverage::validate($payload);
+        $context=$payload['uc004_context']??[];
+        if (array_key_exists('responsible_contact',$context) || array_key_exists('responsible_contact_source',$context)) {
+            $contact=InvoiceBeforePaymentHttpInputValidator::normalizeContact($context['responsible_contact']??null);
+            if (($context['responsible_contact_source']??null)!=='OPERATOR_DECLARED'
+                || ($context['line_schema']??null)!==GroupedUc004Coverage::SCHEMA
+                || ($payload['billing']['email']??null)!==$contact['email']
+                || $context['responsible_contact']!==$contact) {
+                throw SifException::validation('Invalid frozen UC004 responsible contact');
+            }
+        }
 
         return $payload;
     }

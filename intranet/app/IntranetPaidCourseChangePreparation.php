@@ -20,11 +20,16 @@ final class IntranetPaidCourseChangePreparation
      */
     public static function scope(array $a,string $actor,int $id,array $edition):array
     {
+        $ordinary=($a['fiscal_resolved']??null)===true&&($a['requires_invoice_scope']??null)===false
+            &&($a['fiscal_action']??null)==='NONE';
+        // Preparation only reserves the existing academic/IDPAG checkpoint.
+        // For an approved fiscal intent, final invoice UUIDs do not exist yet.
+        $fiscalIntent=($a['fiscal_resolved']??null)===false&&($a['requires_invoice_scope']??null)===true
+            &&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE';
         if ($id<1||$id>2147483647||trim($actor)===''||strlen($actor)>100
             ||($a['origin']??null)!==$id||($a['actor']??null)!==$actor
             ||($a['origin_kind']??null)!=='COURSE_CHANGE'
-            ||($a['approved']??null)!==true||($a['fiscal_resolved']??null)!==true
-            ||($a['requires_invoice_scope']??null)!==false||($a['fiscal_action']??null)!=='NONE'
+            ||($a['approved']??null)!==true||(!$ordinary&&!$fiscalIntent)
             ||($a['target_edition']??null)!==$edition)
             throw new DomainException('REVIEW: independent preparation approval required');
         foreach (['operation_key','approval_ref','fiscal_evidence_ref'] as $k) {
@@ -39,11 +44,12 @@ final class IntranetPaidCourseChangePreparation
         if ($a['source_idpag']>2147483647||!self::edition($edition)
             ||!self::edition($a['source_edition']??null)||$a['source_edition']===$edition)
             throw new DomainException('REVIEW: invalid preparation edition');
-        return ['schema'=>'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>$id,'actor'=>$actor,
+        return ['schema'=>$fiscalIntent?'PAID_COURSE_CHANGE_PREPARATION_V2':'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>$id,'actor'=>$actor,
             'operation_key'=>$a['operation_key'],'approval_ref'=>$a['approval_ref'],
             'fiscal_evidence_ref'=>$a['fiscal_evidence_ref'],'source_edition'=>$a['source_edition'],
             'target_edition'=>$edition,'source_idpag'=>$a['source_idpag'],'paid_cents'=>$a['paid_cents'],
-            'source_price_cents'=>$a['source_price_cents'],'destination_price_cents'=>$a['destination_price_cents']];
+            'source_price_cents'=>$a['source_price_cents'],'destination_price_cents'=>$a['destination_price_cents']]
+            +($fiscalIntent?['fiscal_action'=>'RECTIFY_AND_REISSUE','requires_invoice_scope'=>true]:[]);
     }
 
     private static function edition(mixed $v):bool
@@ -275,3 +281,4 @@ final class IntranetPaidCourseChangePreparation
             throw new RuntimeException('WEB checkpoint not confirmed');
     }
 }
+

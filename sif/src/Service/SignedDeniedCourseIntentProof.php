@@ -7,7 +7,7 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Exception\SifException;
 
 /**
- * One immutable signed, terminal Redsys refusal (CURS only).
+ * One immutable signed, terminal Redsys refusal.
  *
  * Never infers non-payment from HTTP failure, email status, order expiry,
  * absent callback or a browser return. Both first retirement and ALL later
@@ -21,9 +21,11 @@ final class SignedDeniedCourseIntentProof
     /**
      * @return array{bank_hash:string,bank_reference:string}
      */
-    public function verify(\PDO $db, array $intent): array
+    public function verify(\PDO $db, array $intent, bool $lock = true): array
     {
-        return $this->verifyForSource($db,$intent,'CURS');
+        $source=$intent['SOURCE_TYPE']??null;
+        if(!in_array($source,['CURS','USOC_ALUMNE'],true))throw SifException::conflict('Invalid individual signed refusal source');
+        return $this->verifyForSource($db,$intent,$source,$lock);
     }
 
     /** Same signed bank and money proof, but REGAL deliberately has no IDPAG. */
@@ -37,9 +39,9 @@ final class SignedDeniedCourseIntentProof
         return $this->verifyForSource($db,$intent,InvoicePaymentLinkService::SOURCE);
     }
 
-    private function verifyForSource(\PDO $db,array $intent,string $source): array
+    private function verifyForSource(\PDO $db,array $intent,string $source,bool $lock=true): array
     {
-        if (!$db->inTransaction()
+        if (($lock&&!$db->inTransaction())
             || ($intent['SOURCE_TYPE'] ?? null) !== $source
             || !in_array($intent['STATUS'] ?? null, ['PENDING', 'CANCELLED'], true)
             || !is_string($intent['DS_ORDER'] ?? null)
@@ -52,12 +54,13 @@ final class SignedDeniedCourseIntentProof
             throw SifException::conflict('Signed denial retirement requires locked source identity');
         }
         $order = $intent['DS_ORDER'];
+        $suffix=$lock?' FOR UPDATE':'';
         $bank = $this->all($db,
             "SELECT n.ID, n.DS_ORDER, n.IDPAG, n.STATUS, n.SIGNATURE_VALID, n.RESPONSE_CODE,
                     n.IMPORT, n.CURRENCY_CODE, n.TERMINAL, n.PAYLOAD_HASH
              FROM redsys_notifications n
              WHERE n.DS_ORDER = ? AND BINARY n.DS_ORDER = BINARY ?
-             LIMIT 2 FOR UPDATE",
+             LIMIT 2".$suffix,
             [$order, $order]
         );
         if (count($bank) !== 1) {
@@ -68,6 +71,7 @@ final class SignedDeniedCourseIntentProof
         $hash = $n['PAYLOAD_HASH'] ?? null;
         if (($n['STATUS'] ?? null) !== 'ERROR'
             || ($source===InvoicePaymentLinkService::SOURCE&&(!array_key_exists('IDPAG',$n)||$n['IDPAG']!==null))
+            || ($source==='USOC_ALUMNE'&&(string)($n['IDPAG']??'')!==(string)$intent['IDPAG'])
             || (int) ($n['SIGNATURE_VALID'] ?? 0) !== 1
             || !CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry($code)
             || !is_string($hash)
@@ -85,7 +89,7 @@ final class SignedDeniedCourseIntentProof
             "SELECT e.DS_ORDER, e.PAYLOAD_HASH, e.STATUS, e.RESPONSE_CODE, e.IMPORT
              FROM redsys_signed_callback_evidence e
              WHERE e.DS_ORDER = ? AND BINARY e.DS_ORDER = BINARY ?
-             LIMIT 2 FOR UPDATE",
+             LIMIT 2".$suffix,
             [$order, $order]
         );
         if (count($evidence) !== 1
@@ -106,7 +110,7 @@ final class SignedDeniedCourseIntentProof
                 [(string) $intent['UUID_INTENT']]],
             ["SELECT 1 FROM course_payment_fiscal_link WHERE DS_ORDER = ? LIMIT 1", [$order]],
         ] as [$sql, $args]) {
-            if ($this->all($db, $sql, $args) !== []) {
+            if ($this->all($db, $sql.$suffix, $args) !== []) {
                 throw SifException::conflict('Bank refusal has a money, fiscal or queued settlement');
             }
         }
@@ -121,7 +125,7 @@ final class SignedDeniedCourseIntentProof
         return ($proof['VERIFIED_BY'] ?? null) === self::VERIFIED_BY;
     }
 
-    public function verifyRetired(\PDO $db, array $intent, array $retirement): void
+    public function verifyRetired(\PDO $db, array $intent, array $retirement, bool $lock = true): void
     {
         if (($intent['STATUS'] ?? null) !== 'CANCELLED'
             || !self::isSignedRetirement($retirement)
@@ -130,7 +134,7 @@ final class SignedDeniedCourseIntentProof
         ) {
             throw SifException::conflict('Signed denial retirement identity inconsistent');
         }
-        $current = $this->verify($db, $intent);
+        $current = $this->verify($db, $intent, $lock);
         $digest = $retirement['BANK_EVIDENCE_SHA256'] ?? null;
         if (!is_string($digest)
             || !hash_equals($current['bank_hash'], $digest)
@@ -159,3 +163,4 @@ final class SignedDeniedCourseIntentProof
         }
     }
 }
+

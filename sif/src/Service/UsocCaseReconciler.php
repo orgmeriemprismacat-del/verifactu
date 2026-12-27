@@ -27,6 +27,14 @@ final class UsocCaseReconciler
         }
 
         $studentInvoice = $this->invoiceState($db, (string) $case['UUID_STUDENT_INVOICE']);
+        if(ManualUsocStudentInstallment::isKey($studentInvoice['key'])){
+            try{
+                ManualUsocStudentInstallment::assertComplete($db,$case['UUID_STUDENT_INVOICE'],$inscriptionId,$idpag,$case['STUDENT_AMOUNT']);
+                $studentInvoice['total']=$case['STUDENT_AMOUNT'];$studentInvoice['status']='PAID';
+            }catch(SifException|\InvalidArgumentException|\DomainException){
+                return $this->cases->updateReconciliation($db,$inscriptionId,$idpag,$studentInvoice['status'],$case['ENTITY_PAYMENT_STATUS'],'REVIEW_REQUIRED');
+            }
+        }
         $studentStatus = $studentInvoice['status'];
         $entityUuid = trim((string) ($case['UUID_ENTITY_INVOICE'] ?? ''));
         // Validate the student side even when the entity invoice has not yet
@@ -84,7 +92,7 @@ final class UsocCaseReconciler
             throw SifException::conflict('Missing invoice in USOC financing case');
         }
 
-        $stmt = $db->prepare('SELECT ESTAT_COBRAMENT, TOTAL FROM factura WHERE UUID_FACTURA = ?');
+        $stmt = $db->prepare('SELECT ESTAT_COBRAMENT, TOTAL, IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA = ?');
         $stmt->execute([$uuidInvoice]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
@@ -95,6 +103,7 @@ final class UsocCaseReconciler
         return [
             'status' => strtoupper(trim((string) $row['ESTAT_COBRAMENT'])),
             'total' => $this->money($row['TOTAL']),
+            'key' => $row['IDEMPOTENCY_KEY']??null,
         ];
     }
 

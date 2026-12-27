@@ -33,11 +33,14 @@ final class ManualInvoiceSpecialistReader
             $paid=$this->balance($db,$rows[0],$net);
             if($paid!==null)$state='FISCAL_BALANCE';
         }elseif($rows===[]){
-            $op=self::one($db,"SELECT STATUS,NET_AMOUNT,UUID_FACTURA,UUID_PAYMENT,UUID_INTENT FROM commercial_operation WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? AND OPERATION_TYPE='GIFT_PURCHASE' LIMIT 2",[(string)$id]);
+            $op=self::one($db,"SELECT UUID_OPERATION,STATUS,NET_AMOUNT,UUID_FACTURA,UUID_PAYMENT,UUID_INTENT FROM commercial_operation WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? AND OPERATION_TYPE='GIFT_PURCHASE' LIMIT 2",[(string)$id]);
             if(($op===null||(($op['STATUS']??null)==='READY_FOR_PAYMENT'&&self::money($op['NET_AMOUNT'])===$net
-                &&empty($op['UUID_FACTURA'])&&empty($op['UUID_PAYMENT'])&&empty($op['UUID_INTENT'])))&&empty($g['FACT_REL'])&&empty($g['USAT'])
-                &&self::rows($db,"SELECT UUID_INTENT FROM redsys_payment_intent WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? LIMIT 1",[(string)$id])===[])
-                $state='AWAITING_PAYMENT_EVIDENCE'; // Never infer that zero money has arrived.
+                &&empty($op['UUID_FACTURA'])&&empty($op['UUID_PAYMENT'])&&empty($op['UUID_INTENT'])))&&empty($g['FACT_REL'])&&empty($g['USAT'])){
+                try{
+                    (new \Prisma\Sif\Service\SignedDeniedGiftIntentRetirement())->assertAllRetired($db,$id,$op['UUID_OPERATION']??null);
+                    $state='AWAITING_PAYMENT_EVIDENCE'; // Never infer that zero money has arrived.
+                }catch(\Prisma\Sif\Exception\SifException){$state='REVIEW';}
+            }
         }
         if(self::one($web,$sql,[$id])!==$g)throw new \DomainException('Gift changed');
         return self::projection((string)$g['NOMC'],(string)$g['NOM_CURS'],$net,$paid,$state,'GIFT_PURCHASE');
@@ -53,7 +56,12 @@ final class ManualInvoiceSpecialistReader
         $caseSql='SELECT ID_INSC,IDPAG,ENTITY_AMOUNT,UUID_ENTITY_INVOICE,ENTITY_PAYMENT_STATUS,STUDENT_PAYMENT_STATUS,STATUS FROM usoc_financing_case WHERE ID_INSC=? AND IDPAG=? LIMIT 2';
         $case=self::one($db,$caseSql,[$id,$idpag]);
         $net=null;$paid=null;$state='REVIEW';
-        if($case!==null){
+        if($case===null){
+            try{
+                $e=\Prisma\Sif\Service\ManualUsocStudentInstallment::observe($db,$web,$id);
+                $net=$e['snapshot']['usoc']['student_amount'];$paid=$e['ledger']['paid'];$state='STUDENT_INSTALLMENT';
+            }catch(\Prisma\Sif\Exception\SifException|\InvalidArgumentException|\DomainException){/* Foreign or incomplete ledger is review, never zero. */}
+        }else{
             $net=self::money($case['ENTITY_AMOUNT']);
             if(!empty($case['UUID_ENTITY_INVOICE'])){
                 $f=self::one($db,"SELECT f.UUID_FACTURA,f.TOTAL,f.ESTAT_FACTURA,f.TIPUS_FACTURA FROM factura f WHERE f.UUID_FACTURA=? AND EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=? AND r.RELATION_TYPE='USOC_ENTITY') LIMIT 2",[$case['UUID_ENTITY_INVOICE'],$id]);
@@ -65,7 +73,7 @@ final class ManualInvoiceSpecialistReader
             }
         }
         if(self::one($web,$sql,[$id])!==$i||self::one($db,$caseSql,[$id,$idpag])!==$case)throw new \DomainException('USOC case changed');
-        return self::projection('USOC · '.trim($i['NOM'].' '.$i['COGNOMS']),(string)$i['NOM_CURS'],$net,$paid,$state,'USOC_ENTITY');
+        return self::projection('USOC · '.trim($i['NOM'].' '.$i['COGNOMS']),(string)$i['NOM_CURS'],$net,$paid,$state,$state==='STUDENT_INSTALLMENT'?'USOC_STUDENT':'USOC_ENTITY');
     }
     private function balance(PDO $db,array $f,string $net):?string
     {

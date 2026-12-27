@@ -14,7 +14,8 @@ final class InvoiceBeforePaymentCommandService
         private InvoiceBeforePaymentLegacyPreparationService $preparation,
         private ?InvoiceBeforePaymentService $issuer = null,
         private ?\PDO $sifDb = null,
-        private ?InvoiceBeforePaymentCoverageRepository $coverage = null
+        private ?InvoiceBeforePaymentCoverageRepository $coverage = null,
+        private ?InvoiceBeforePaymentIssueReadiness $issueReadiness = null
     ) {
     }
 
@@ -51,6 +52,9 @@ final class InvoiceBeforePaymentCommandService
             $confirmationError = ['code' => $error->getCode(), 'message' => $error->getMessage()];
         }
 
+        $issueError = $confirmationError === null && $this->sifDb !== null
+            ? $this->issueReadiness?->check($this->sifDb, $prepared, $context) : null;
+
         $mail = null;
         $mailDrafts = [];
         $mailUnavailable = false;
@@ -70,6 +74,8 @@ final class InvoiceBeforePaymentCommandService
             'mail_delivery_available' => ($context['mail_review']??null)===true && ManualWorkspaceInvoiceMail::directEnabled(),
             'fiscal_confirmation_ready' => $confirmationError === null,
             'fiscal_confirmation_error' => $confirmationError,
+            'issuance_ready' => $confirmationError === null && $issueError === null,
+            'issuance_error' => $issueError,
             'ok' => true,
             'action' => 'preview',
             'emesa_abans_cobrament' => 1,

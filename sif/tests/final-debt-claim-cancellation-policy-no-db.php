@@ -34,4 +34,17 @@ foreach([['protected_cents'=>100],['final_ticket'=>str_repeat('b',64)],['idpag'=
     catch(SifException) { continue; }
     throw new RuntimeException('Invalid FINAL fiscal approval accepted');
 }
+$native=['binding'=>['owner'=>'PACK'],'intent'=>$zero,'request'=>'SPECIALIST-'.str_repeat('a',32),
+    'final_ticket'=>$ticket,'plan'=>['partitions'=>['UNPAID'=>['lots'=>[],'invoice_ids'=>[]]],'receipt_proofs'=>[]]];
+FinalClaim::assertSpecialistPackPlan($native);
+foreach([
+    ['binding'=>['owner'=>'GRUP']],['intent'=>$partial],['final_ticket'=>'bad'],
+    ['plan'=>['partitions'=>['UNPAID'=>['lots'=>['lot'=>1],'invoice_ids'=>[]]],'receipt_proofs'=>[]]],
+    ['plan'=>['partitions'=>['UNPAID'=>['lots'=>[],'invoice_ids'=>['doc']]],'receipt_proofs'=>[]]],
+    ['plan'=>['partitions'=>['UNPAID'=>['lots'=>[],'invoice_ids'=>[]]],'receipt_proofs'=>['lot'=>'proof']]]
+] as $bad){
+    try { FinalClaim::assertSpecialistPackPlan(array_replace($native,$bad)); }
+    catch(SifException) { continue; }
+    throw new RuntimeException('Invalid native FINAL PACK approval accepted');
+}
 echo "FINAL X cancellation policy no-db: PASS\n";
