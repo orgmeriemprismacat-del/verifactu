@@ -5489,3 +5489,6 @@ Meriem sol·licita corregir la duplicació de llistes de rols i comptes dedicats
 ### 27/12/2026 · DEC-INTRA-MANUAL-TPV-HISTORICAL-ISSUE-2026-12-27-01
 
 **ACORDADA per Meriem:** nova F1 independent per cobrament TPV històric sense F1 ni proposta original, mode transitori sense activar flags. Autorització privada duradora, comprovació GESTIO/SIF/INTRA, nova proposta i confirmació fiscal, CHARGE o assignació original amb consum únic atòmic, STATUS i correu. [Decisió i evidència](./DEC-INTRA-MANUAL-TPV-HISTORICAL-ISSUE-2026-12-27-01.md). **IMPLEMENTAT:** codi i migració additiva; PHP WASM/Node i contracte sense BD PASS. MySQL/HTTP/FTP NV, migració no aplicada, NO GO.
+
+### 2026-12-27 · DEC-UC004-MULTILINIA-MEMBRES-2026-12-27-01
+Meriem demana cobraments directes i devolucions individuals V7 i especialistes. [Decisió i límits](./DEC-UC004-MULTILINIA-MEMBRES-2026-12-27-01.md): adaptadors UC002/014/026/074/028/FAC044, terminals PACK/GRUP amb materialització acreditada, USOC afiliació ordinària. Emissió V7 bloquejada, propietaris comercials/projecció especialistes i USOC finançat pendents, validació física NV, flags intactes.

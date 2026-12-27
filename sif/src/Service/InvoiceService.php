@@ -604,10 +604,9 @@ final class InvoiceService
                 ], $plan['invoice_allocations']),
             ];
 
-            $payment = (new PaymentService(
-                new TransactionRunner($db), $this->paymentValidator, $this->payments
-            ))->registerPaymentInTransaction(
-                $db, $paymentPayload,
+            $payment = Uc004MultilinePaymentOwner::registerSharedCharge(
+                $db,new PaymentService(new TransactionRunner($db),$this->paymentValidator,$this->payments),
+                $paymentPayload,$plan['attributions'],$route['source_type'],$uuidOperation,
                 static function (\PDO $tx, array $command, array $recorded) use (
                     $route, $lockedFunds, $attributions, $owners,
                     $newInvoiceUuid, $uuidOperation, $dsOrder

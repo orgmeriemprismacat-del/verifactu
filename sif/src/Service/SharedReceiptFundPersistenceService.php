@@ -153,6 +153,7 @@ final class SharedReceiptFundPersistenceService
         // Re-read every linked invoice, participant and fund lot before
         // returning to the caller's enclosing payment transaction. The caller
         // owns the COMMIT; an inconsistency propagates and must roll it back.
+        Uc004MultilinePaymentOwner::appendSharedCharge($db,$uuidPayment);
         (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge(
             $db,
             $uuidPayment

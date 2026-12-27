@@ -59,7 +59,7 @@ final class SharedReceiptFundCoverageRepository
             $seenInvoices[$invoice] = true;
 
             $stmt = $db->prepare(
-                'SELECT l.UUID_LINE, l.LINKED_AMOUNT, fl.ID, fl.ORDRE,
+                'SELECT l.UUID_LINE, col.SNAPSHOT_JSON, l.LINKED_AMOUNT, fl.ID, fl.ORDRE,
                         fl.UUID_FACTURA, fl.SOURCE_TYPE, fl.SOURCE_ID, fl.TOTAL
                  FROM commercial_operation_line col
                  JOIN operation_line_invoice_link l ON l.UUID_LINE = col.UUID_LINE
@@ -71,6 +71,37 @@ final class SharedReceiptFundCoverageRepository
             $materializations = $stmt->fetchAll(\PDO::FETCH_ASSOC);
             if ($materializations === []) {
                 throw SifException::conflict('Shared invoice has no immutable commercial line links');
+            }
+
+            if(Uc004MultilineEconomicJournal::discover($db,$invoice)!==null){
+                $account=Uc004MultilineEconomicJournal::snapshot($db,$invoice);
+                $products=[];$seen=[];$sumPaid=0;
+                $lineTotal=array_sum(array_column(array_filter($account['targets'],static fn($t)=>$t['kind']==='MEMBER'),'total'));
+                foreach($materializations as $i=>$link){
+                    $frozen=json_decode((string)$link['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+                    $id=(int)($frozen['source_id']??0);$key='M:'.$id;
+                    $target=$account['targets'][$key]??null;
+                    $net=$this->cents($link['LINKED_AMOUNT']);$paid=$account['state']['paid'][$key]??null;
+                    if(($frozen['source_type']??null)!=='INSCRIPCIO'||isset($seen[$key])||!$target||$paid===null
+                        ||(int)$link['ID']!==$account['course_line_id']||$net!==$target['total']
+                        ||$net!==$account['state']['balances'][$key]['total']||$paid>$net)
+                        throw SifException::conflict('UC004 specialist fiscal member is not fully proven');
+                    // Prior funds need the actual specialist ownership rows,
+                    // not merely a coincident member ID or entity receipt.
+                    $q=$db->prepare("SELECT m.UUID_MOVEMENT FROM enrollment_fund_movement m LEFT JOIN shared_receipt_fund_ownership o
+                        ON o.UUID_MOVEMENT=m.UUID_MOVEMENT AND o.UUID_PAYMENT=m.UUID_PAYMENT WHERE m.UUID_FACTURA=? AND m.ID_INSC_DESTI=?
+                        AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' AND (o.UUID_MOVEMENT IS NULL OR m.UUID_OPERATION<>? OR m.UUID_OPERATION IS NULL) LIMIT 1 FOR UPDATE");
+                    $q->execute([$invoice,$id,$uuidOperation]);
+                    if($q->fetchColumn()!==false)throw SifException::conflict('UC004 preceding member receipt requires specialist ownership review');
+                    $seen[$key]=true;$sumPaid+=$paid;$lineId=$account['course_line_id'];
+                    $products[]=['uuid_line'=>strtolower($link['UUID_LINE']),'ordinal'=>$i+1,'net_amount'=>$this->money($net),
+                        'covered_before'=>$this->money($paid),'invoice_line_id'=>$lineId,'id_insc'=>$id];
+                    $rows[]=['uuid_factura'=>$invoice,'invoice_line_id'=>$lineId,'id_insc'=>$id,'total'=>$this->money($net),
+                        'line_total'=>$this->money($lineTotal),'paid_before'=>$this->money($paid)];
+                }
+                if(count($seen)!==count($account['members'])||$sumPaid!==$this->cents($paidBeforeByInvoice[$invoice]??null))
+                    throw SifException::conflict('UC004 specialist commercial scope incomplete');
+                $byInvoice[$invoice]=$products;continue;
             }
 
             $sliceColumn=$fundSource==='enrollment_fund_movement_fiscal_attribution'?'fm.FISCAL_SLICE_ID':'NULL AS FISCAL_SLICE_ID';

@@ -461,7 +461,7 @@ final class RefundRegistrationWorkflow
         }
         $payload = $this->payload($evidence, $case['case_id']);
         $bindingHashes = null;
-        $result = $this->paymentService->registerPaymentInTransaction($this->db, $payload,
+        $result = Uc004MultilinePaymentOwner::registerMemberRefund($this->db,$this->paymentService,$payload,$plan['parts'],
             function (PDO $db, array $actualPayload, array $payment) use ($case, $evidence, $plan, $context, $source, &$bindingHashes): void {
                 $this->verifyPayment($evidence, $payment['uuid_payment'], true);
                 foreach ($plan['parts'] as $index => $part) {

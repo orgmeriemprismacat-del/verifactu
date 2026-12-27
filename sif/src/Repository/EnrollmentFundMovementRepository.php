@@ -174,6 +174,13 @@ final class EnrollmentFundMovementRepository
         string $uuidFactura,
         int $idInsc
     ): array {
+        if(Uc004MultilineEconomicJournal::discover($db,$uuidFactura)!==null){
+            $a=\Prisma\Sif\Service\Uc004MultilinePaymentOwner::previousAccount($db,$uuidFactura)
+                ??Uc004MultilineEconomicJournal::snapshot($db,$uuidFactura);
+            $m=\Prisma\Sif\Service\Uc004MultilineMemberAccount::members($a,false)[$idInsc]??null;
+            if($m===null)throw SifException::conflict('UC004 fiscal member unavailable');
+            return $m;
+        }
         $stmt = HistoricalFundFiscalLinkRepository::prepareRead($db,
             "SELECT ID, ORDRE, TOTAL
              FROM factura_linia

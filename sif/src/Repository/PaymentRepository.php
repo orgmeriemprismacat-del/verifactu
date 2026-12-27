@@ -777,6 +777,11 @@ final class PaymentRepository
                 throw SifException::validation('Installment allocation requires invoice UUID');
             }
 
+            // The process-local native V7 owner has already validated exact
+            // member net pending. Header-level excess of a different target
+            // must not conceal a remaining member debt.
+            if(\Prisma\Sif\Service\Uc004MultilinePaymentOwner::owns($db,$uuidFactura))continue;
+
             $invoiceStmt = $db->prepare(
                 'SELECT TOTAL FROM factura WHERE UUID_FACTURA = ? FOR UPDATE'
             );

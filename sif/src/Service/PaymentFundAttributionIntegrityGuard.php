@@ -98,7 +98,8 @@ final class PaymentFundAttributionIntegrityGuard
                 throw SifException::conflict('Fund lot points to an unrelated invoice line');
             }
             if (($invoiceLine['SOURCE_TYPE']??null)==='CURS' && ($invoiceLine['SOURCE_ID']??null)===null) {
-                $grouped[$uuid] ??= GroupedUc004Coverage::readAll($db,$uuid,true,true);
+                $previous=Uc004MultilinePaymentOwner::previousAccount($db,$uuid);
+                $grouped[$uuid] ??= $previous!==null?Uc004MultilineMemberAccount::members($previous,true):GroupedUc004Coverage::readAll($db,$uuid,true,true);
                 $member=$grouped[$uuid][$idInsc]??null;
                 $groupedPaid[$uuid][$idInsc]=($groupedPaid[$uuid][$idInsc]??0)+$amount;
                 if(!$member||(int)$member['ID']!==$idLine||$groupedPaid[$uuid][$idInsc]>$this->cents($member['TOTAL']))
@@ -116,6 +117,17 @@ final class PaymentFundAttributionIntegrityGuard
             }
             $actual[$uuid] = ($actual[$uuid] ?? 0) + $amount;
             $lots++;
+        }
+        // Native V7 E slices deliberately have no enrollment fund lot.
+        // Count them only from the verified original receipt event.
+        foreach($expected as $uuid=>$amount){
+            if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)===null)continue;
+            $a=Uc004MultilinePaymentOwner::previousAccount($db,$uuid)
+                ??\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($db,$uuid);
+            $parts=$a['state']['roots'][$uuidPayment]??[];
+            if(array_sum(array_column($parts,'charged'))!==$amount)throw SifException::conflict('UC004 charge attribution is incomplete');
+            foreach($parts as $key=>$part)if(str_starts_with($key,'E:'))
+                $actual[$uuid]=($actual[$uuid]??0)+$part['charged'];
         }
         ksort($actual, SORT_STRING);
         ksort($expected, SORT_STRING);

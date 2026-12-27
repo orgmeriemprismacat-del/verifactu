@@ -5,6 +5,7 @@ namespace Prisma\Sif\Service;
 
 use PDO;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\Uc004MultilineEconomicJournal as Journal;
 
 /** One fiscal course line, individual immutable UC004 origin capacities. */
 final class GroupedUc004Coverage
@@ -89,6 +90,10 @@ final class GroupedUc004Coverage
     public static function readAll(PDO $db,string $uuid,bool $locked,bool $historical=false,bool $allowSingle=false):array
     {
         if($locked&&!$db->inTransaction())throw SifException::conflict('Grouped coverage requires owning transaction');
+        if(Journal::discover($db,$uuid)!==null){
+            $a=Journal::snapshot($db,$uuid);
+            return Uc004MultilineMemberAccount::members($a,$historical);
+        }
         $suffix=$locked?' FOR UPDATE':'';
         $f=self::rows($db,'SELECT IDEMPOTENCY_KEY,IDEMPOTENCY_PAYLOAD_HASH,ESTAT_FACTURA,TIPUS_FACTURA,TIPUS_SERIE,EMESA_ABANS_COBRAMENT,TOTAL
             FROM factura WHERE UUID_FACTURA=?'.$suffix,[$uuid],1)[0]??null;
@@ -230,6 +235,10 @@ final class GroupedUc004Coverage
     public static function refreshEconomicProjection(PDO $db,string $uuid):void
     {
         if(!self::isShared($db,$uuid,true))return;
+        if(Journal::discover($db,$uuid)!==null){
+            Uc004MultilinePaymentOwner::refreshStatus($db,$uuid,Journal::snapshot($db,$uuid)['state']);
+            return;
+        }
         $original=self::readAll($db,$uuid,true,true);
         $state=self::correctionState($db,$uuid,$original,true);
         if($state['history']===[])return;
@@ -254,6 +263,7 @@ final class GroupedUc004Coverage
 
     public static function isShared(PDO $db,string $uuid,bool $locked):bool
     {
+        if(Journal::discover($db,$uuid)!==null)return true;
         $rows=self::rows($db,"SELECT l.SOURCE_TYPE,l.SOURCE_ID,f.IDEMPOTENCY_KEY FROM factura_linia l JOIN factura f ON f.UUID_FACTURA=l.UUID_FACTURA WHERE l.UUID_FACTURA=? AND LEFT(f.IDEMPOTENCY_KEY,?)=?"
             .($locked?' FOR UPDATE':''),[$uuid,strlen(self::PREFIX),self::PREFIX],500);
         foreach($rows as $row)if($row['SOURCE_TYPE']==='CURS'&&$row['SOURCE_ID']===null){
@@ -272,6 +282,11 @@ final class GroupedUc004Coverage
     {
         $suffix=$locked?' FOR UPDATE':'';
         if($locked&&!$db->inTransaction())throw SifException::conflict('Grouped balance requires transaction');
+        if(Journal::discover($db,$uuid)!==null){
+            if($original!==null)throw SifException::conflict('UC004 mixed receipt reconciliation requires native owner');
+            $a=Journal::snapshot($db,$uuid);
+            return Uc004MultilineMemberAccount::paid($a,$members);
+        }
         $alloc=self::rows($db,"SELECT a.ID AS ALLOCATION_ID,a.UUID_PAYMENT,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,p.TIPUS_MOVIMENT,p.ESTAT
             FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
             WHERE a.UUID_FACTURA=? ORDER BY a.ID".$suffix,[$uuid],10000);
@@ -447,6 +462,8 @@ final class GroupedUc004Coverage
      * are terminal; S is terminal and may replace a verified F1 + I base. */
     public static function correctionState(PDO $db,string $uuid,array $members,bool $locked,?string $replayKey=null):array
     {
+        if(Journal::discover($db,$uuid)!==null)
+            return Uc004MultilineMemberAccount::corrections($db,Journal::snapshot($db,$uuid),$replayKey);
         $balances=[];foreach($members as $id=>$row)$balances[$id]=$row['TOTAL'];
         $history=[];$terminal=false;$replay=null;$replayHistory=[];
         $suffix=$locked?' FOR UPDATE':'';
@@ -567,6 +584,10 @@ final class GroupedUc004Coverage
      * the scoped correction confirmed by UC005, not another member's approval. */
     public static function assertApprovedMemberCorrection(PDO $db,string $original,string $rectifying,int $id,array $event):void
     {
+        if(Journal::discover($db,$original)!==null){
+            Uc004MultilineMemberAccount::assertApproved($db,Journal::snapshot($db,$original),$rectifying,$id,$event);
+            return;
+        }
         $members=self::readAll($db,$original,true,true);
         $state=self::correctionState($db,$original,$members,true);
         $proof=$state['history'][$rectifying]??null;
@@ -601,8 +622,11 @@ final class GroupedUc004Coverage
         foreach($state['history'] as $uuid=>$proof){
             $effect=self::cents($proof['before'][$id])-self::cents($proof['after'][$id]);
             if($effect===0)continue;
-            if($proof['schema']!=='UC004_MEMBER_CORRECTION_V1')throw SifException::conflict('Legacy member correction requires review');
-            self::assertConfirmation($db,$uuid,$proof,true);
+            if($proof['schema']==='UC004_MULTILINE_MEMBER_EFFECT_V1')Uc004MultilineMemberAccount::assertConfirmed($db,$uuid,$proof['native']);
+            else {
+                if($proof['schema']!=='UC004_MEMBER_CORRECTION_V1')throw SifException::conflict('Legacy member correction requires review');
+                self::assertConfirmation($db,$uuid,$proof,true);
+            }
             $effects[$uuid]=$effect;$total+=$effect;
         }
         if(array_key_last($effects)!==$latest||$total!==self::cents($members[$id]['TOTAL'])-self::cents($state['balances'][$id]))
@@ -627,6 +651,11 @@ final class GroupedUc004Coverage
      */
     public static function assertMemberCollection(PDO $db,string $uuid,int $id,int $idpag,int $net,int $paid,bool $locked):array
     {
+        if(Journal::discover($db,$uuid)!==null){
+            $a=Journal::snapshot($db,$uuid);
+            Uc004MultilineMemberAccount::assertMember($db,$a,$id,$idpag,$net,$paid);
+            return Uc004MultilineMemberAccount::members($a,false)[$id];
+        }
         $members=self::readAll($db,$uuid,$locked);
         $balance=self::paidByMember($db,$uuid,$members,$locked);
         if(!isset($members[$id])||(string)$members[$id]['IDPAG']!==(string)$idpag
