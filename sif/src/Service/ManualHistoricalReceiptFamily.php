@@ -120,7 +120,11 @@ final class ManualHistoricalReceiptFamily
         $ids=array_keys($lines);usort($ids,static fn($a,$b)=>($order[$lines[$a]['uuid_factura']]??0)<=>($order[$lines[$b]['uuid_factura']]??0)?:$a<=>$b);
         $seen=[];foreach($ids as $id){
             $l=$lines[$id];$f=$l['uuid_factura'];$key=$f.'|'.$l['id_insc'];
-            if(!isset($order[$f])||isset($seen[$key])||($used[$id]??0)>$l['net_cents'])
+            // Several already-bound lines of the same member are safe
+            // context on a closed document: exact physical line IDs and
+            // caps were checked by reconcile. Do not select among them
+            // for a new lot (the closed check below forbids that).
+            if(!isset($order[$f])||(!isset($closed[$f])&&isset($seen[$key]))||($used[$id]??0)>$l['net_cents'])
                 throw SifException::conflict('Ambiguous historical fiscal line');
             $seen[$key]=true;
         }
@@ -233,7 +237,7 @@ final class ManualHistoricalReceiptFamily
     /** Locked immutable correction DAG. Rectifying documents are never
      * independent invoices with collection capacity. A correction that
      * crosses into an undiscovered fiscal family remains with its owner. */
-    private static function rectificationContext(PDO $db,array $invoiceIds,bool $locked):array
+    public static function rectificationContext(PDO $db,array $invoiceIds,bool $locked):array
     {
         $suffix=$locked?' FOR UPDATE':'';
         $q=static fn(string $sql,array $args)=>ManualHistoricalFiscalEvidence::rows($db,$sql.$suffix,$args,500);

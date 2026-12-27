@@ -111,7 +111,11 @@ final class FiscalCorrectionClassifier
                 'payload_hash' => (new PayloadIdempotencyValidator())->calculateHash($payload),
                 'preview' => array_intersect_key($payload, array_flip([
                     'billing', 'totals', 'lines', 'rectification',
-                ])),
+                ])) + [
+                    'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
+                    'member_effect'=>$payload['grouped_uc004_correction']??null,
+                    'specialist_line_effect'=>$payload['specialist_line_correction']??null,
+                ],
             ];
         });
     }
@@ -207,6 +211,7 @@ final class FiscalCorrectionClassifier
                 $classification,
                 $validationPayload
             );
+            $validationPayload=(new InvoicePayloadValidator())->validate($validationPayload);
 
             $requestId = trim((string) ($actor['request_id'] ?? ''));
             if ($requestId === '') {
@@ -910,6 +915,8 @@ final class FiscalCorrectionClassifier
                 $invoice, array_merge($correction, ['type' => 'R4']), $aeat
             );
             if(isset($correction['grouped_uc004_members']))$payload=GroupedUc004Coverage::prepareRectification($db,$uuid,$payload,$correction,true);
+            $payload=SpecialistRectificationHistory::prepare($db,$invoice,$payload,$correction,true);
+            $payload=(new InvoicePayloadValidator())->validate($payload);
             if (str_starts_with((string) $payload['totals']['total'],'-')) throw SifException::validation('Substitution requires a nonnegative final total');
             $this->assertClassificationSpecificPolicy($invoice, $correction, $classification, $payload);
             $fiscalChanged = false;
@@ -936,7 +943,9 @@ final class FiscalCorrectionClassifier
                 'changeset' => ['proposal_version' => 1, 'classification' => $classification,
                     'correction' => $correction, 'source_fingerprint' => $source,
                     'correction_fingerprint' => $this->fingerprints->calculate($correction),
-                    'expires_at' => $expires, 'facts' => trim($facts)],
+                    'expires_at' => $expires, 'facts' => trim($facts),
+                    'preview'=>array_intersect_key($payload,array_flip(['billing','totals','lines']))+
+                        ['num_visible_rectificada'=>$invoice['NUM_VISIBLE']]],
             ]);
             return ['ok' => true, 'state' => 'PROPOSED', 'proposal_uuid' => $event,
                 'expires_at' => $expires, 'classification' => $classification,'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
@@ -1058,7 +1067,8 @@ final class FiscalCorrectionClassifier
         $payload=SpecialistRectificationHistory::attach($this->rectificationBuilder->forOriginalInvoice($invoice,$correction+['type'=>$type],$aeat),$state,$correction);
         $payload=(new InvoicePayloadValidator())->validate($payload);
         $result=['ok'=>true,'state'=>'PREVIEW_ONLY','classification'=>$classification,'num_visible_rectificada'=>$invoice['NUM_VISIBLE'],
-            'billing'=>$payload['billing'],'totals'=>$payload['totals'],'lines'=>$payload['lines'],'facts'=>trim($facts)];
+            'billing'=>$payload['billing'],'totals'=>$payload['totals'],'lines'=>$payload['lines'],'facts'=>trim($facts),
+            'specialist_line_effect'=>$payload['specialist_line_correction']];
         if($previewOnly)return $result;
         $expires=time()+900;
         $event=$this->auditEvents->append($db,[
@@ -1067,7 +1077,7 @@ final class FiscalCorrectionClassifier
             'source_channel'=>'INTERNAL_API','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'actor_role'=>$actor['fiscal_correction_role'],
             'reason_code'=>'SPECIALIST_LINE_CORRECTION','changeset'=>['proposal_version'=>1,'classification'=>$classification,'correction'=>$correction,
                 'source_fingerprint'=>$this->sourceFingerprints->calculate($invoice,$record),'correction_fingerprint'=>$this->fingerprints->calculate($correction),
-                'expires_at'=>$expires,'facts'=>trim($facts),'preview'=>array_intersect_key($result,array_flip(['billing','totals','lines','num_visible_rectificada']))],
+                'expires_at'=>$expires,'facts'=>trim($facts),'preview'=>array_intersect_key($result,array_flip(['billing','totals','lines','num_visible_rectificada','specialist_line_effect']))],
         ]);
         return array_replace($result,['state'=>'PROPOSED','proposal_uuid'=>$event,'expires_at'=>$expires]);
     }
@@ -1157,6 +1167,8 @@ final class FiscalCorrectionClassifier
         $payload = $this->rectificationBuilder->forOriginalInvoice(
             $invoice, array_merge($correction, ['type' => $classification['invoice_type']]), $this->aeatSnapshot($original)
         );
+        if(GroupedUc004Coverage::isCandidateKey($invoice['IDEMPOTENCY_KEY']??null)||isset($correction['grouped_uc004_members']))
+            $payload=GroupedUc004Coverage::prepareRectification($this->db,$uuid,$payload,$correction,false);
         $payload=SpecialistRectificationHistory::prepare($this->db,$invoice,$payload,$correction,false);
         $this->assertClassificationSpecificPolicy($invoice, $correction, $classification, $payload);
         $result = ['ok' => true, 'state' => 'APPROVED', 'context_kind' => 'APPROVED_RECTIFICATION',
@@ -1177,7 +1189,27 @@ final class FiscalCorrectionClassifier
         $stmt->execute([$uuid, $actor['actor_id'], $this->sourceEnvironment]);
         $event = $stmt->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($event)) return ['ok' => true, 'state' => 'NONE'];
-        return $this->proposalResult($actor, $uuid, $event);
+        $result=$this->proposalResult($actor,$uuid,$event);
+        // Cancellation reuse already owns the source lock and compares the
+        // freshly built correction. Do not start a nested transaction.
+        if($result['state']!=='PROPOSED'||$this->db->inTransaction())return $result;
+        $stored=json_decode($event['CHANGESET_JSON'],true,64,JSON_THROW_ON_ERROR);
+        // Rebuild even older recipient proposals with no stored preview.
+        // Never recover stale figures as an approvable classification.
+        try{
+            $candidate=$this->proposeRectification($actor,$uuid,$result['correction'],
+                array_intersect_key($result['classification'],array_flip(['reason_code','invoice_type','rectification_mode'])));
+        }catch(SifException $e){
+            if(!in_array($e->getCode(),[404,409,422],true))throw $e;
+            unset($result['preview']);return array_replace($result,['state'=>'STALE']);
+        }
+        if(!hash_equals($stored['source_fingerprint'],$candidate['source_fingerprint'])
+            ||!hash_equals($stored['correction_fingerprint'],$candidate['correction_fingerprint'])
+            ||$result['expires_at']<time()){
+            unset($result['preview']);return array_replace($result,['state'=>'STALE']);
+        }
+        $result['preview']=$candidate['preview'];
+        return $result;
     }
 
     public function approveProposal(array $actor, string $uuid, string $proposalUuid): array

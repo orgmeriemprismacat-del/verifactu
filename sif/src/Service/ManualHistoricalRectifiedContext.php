@@ -23,7 +23,7 @@ final class ManualHistoricalRectifiedContext
 
     /** Positive member lines only, matched to the immutable fiscal document.
      * An R created for a tax-only purpose is not implicitly a payable F1. */
-    private static function lines(PDO $db,string $f,array $frozen,bool $locked):array
+    public static function lines(PDO $db,string $f,array $frozen,bool $locked):array
     {
         $rows=self::rows($db,'SELECT ID,SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=? ORDER BY ID LIMIT 501',[$f],$locked);
         $fs=$frozen['lines']??[];self::need(count($rows)===count($fs));$out=[];
@@ -38,10 +38,15 @@ final class ManualHistoricalRectifiedContext
             }else{
                 $rels=self::rows($db,"SELECT SOURCE_TYPE,SOURCE_ID FROM fact_rels WHERE UUID_FACTURA=? AND ID_FACTURA_LINIA=? AND SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') LIMIT 2",[$f,$r['ID']],$locked,2);
                 if(count($rels)!==1)continue;
-                $rel=$rels[0];$same=false;
-                foreach($frozen['relations']??[] as $fr)if(($fr['source_type']??null)===$rel['SOURCE_TYPE']
-                    &&(string)($fr['source_id']??'')===(string)$rel['SOURCE_ID'])$same=true;
-                if($same)$out[(int)$r['ID']]=['uuid_factura'=>$f,'id_insc'=>(int)$rel['SOURCE_ID'],'net_cents'=>Money::cents($r['TOTAL'])];
+                $rel=$rels[0];
+                $members=array_values(array_filter($frozen['relations']??[],static fn($fr)=>in_array($fr['source_type']??null,['INSCRIPCIO','ENROLLMENT'],true)));
+                // For a non-member line, native relation insertion cannot
+                // prove which of several candidates it belongs to. Accept
+                // the legacy relation only if both sides are unambiguous.
+                $positive=array_filter($rows,static fn($row)=>DecimalAmount::cents($row['TOTAL'])>0);
+                if(count($positive)===1&&count($members)===1&&($members[0]['source_type']??null)===$rel['SOURCE_TYPE']
+                    &&(string)($members[0]['source_id']??'')===(string)$rel['SOURCE_ID'])
+                    $out[(int)$r['ID']]=['uuid_factura'=>$f,'id_insc'=>(int)$rel['SOURCE_ID'],'net_cents'=>Money::cents($r['TOTAL'])];
             }
         }
         return $out;
@@ -109,10 +114,22 @@ final class ManualHistoricalRectifiedContext
         self::need($delta>0&&Links::uuid($f)&&Links::uuid($p));
         $s=new InvoiceDocumentSnapshotRepository();$doc=$s->loadFrozen($db,$f);
         self::need($doc['invoice']['type']==='F1'&&in_array($doc['invoice']['invoice_status'],['ISSUED','RECTIFIED'],true));
-        $children=self::rows($db,"SELECT a.DATE_CREATED FROM factura_rectificacio r JOIN factura_registres a
+        $children=self::rows($db,"SELECT r.UUID_FACTURA_RECTIFICATIVA,a.DATE_CREATED,a.FISCAL_ORDER
+            FROM factura_rectificacio r LEFT JOIN factura_registres a
             ON a.UUID_FACTURA=r.UUID_FACTURA_RECTIFICATIVA AND a.TIPUS_REGISTRE='ALTA'
             WHERE r.UUID_FACTURA_RECTIFICADA=? ORDER BY a.FISCAL_ORDER LIMIT 501",[$f],$locked);
-        self::need($children!==[]);$first=new \DateTimeImmutable($children[0]['DATE_CREATED']);
+        self::need($children!==[]);$first=null;$seen=[];
+        foreach($children as $child){
+            $r=$child['UUID_FACTURA_RECTIFICATIVA'];
+            self::need(Links::uuid($r)&&!isset($seen[$r])&&is_string($child['DATE_CREATED'])&&$child['DATE_CREATED']!==''
+                &&(int)$child['FISCAL_ORDER']>$doc['record']['fiscal_order']);
+            $seen[$r]=true;$rect=$s->loadFrozen($db,$r);
+            self::need($rect['record']['fiscal_order']===(int)$child['FISCAL_ORDER']
+                &&$rect['record']['created_at']===$child['DATE_CREATED']&&str_starts_with($rect['invoice']['type'],'R')
+                &&in_array($rect['invoice']['invoice_status'],['ISSUED','RECTIFIED'],true));
+            $date=new \DateTimeImmutable($child['DATE_CREATED']);
+            if($first===null||$date<$first)$first=$date;
+        }
         $lines=self::lines($db,$f,$doc['payload'],$locked);$caps=[];$byLine=[];$byPayment=[];
         foreach($lines as $id=>$line){
             $commercial=self::rows($db,'SELECT LINKED_AMOUNT FROM operation_line_invoice_link WHERE FACTURA_LINE_ID=? LIMIT 2',[$id],$locked,1);
@@ -127,6 +144,7 @@ final class ManualHistoricalRectifiedContext
             $id=(int)$m['ID_FACTURA_LINIA'];$n=Money::cents($m['IMPORT']);$key=$m['UUID_PAYMENT'];
             self::need(isset($caps[$id])&&$lines[$id]['id_insc']===(int)$m['ID_INSC_DESTI']
                 &&$n>0&&$m['CURRENCY']==='EUR'&&$m['ID_INSC_ORIGEN']===null&&$m['REVERSES_UUID_MOVEMENT']===null
+                &&$m['SOURCE_UUID_FACTURA']===null&&$m['DESTINATION_UUID_FACTURA']===null
                 &&$m['RECEIPT_STATUS']==='CONFIRMED'&&preg_match('/^[a-f0-9]{64}$/D',(string)$m['RECEIPT_HASH'])===1
                 &&$m['RECEIPT_KIND']===($m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'?'CHARGE':'COMPENSATION'));
             if($key===$p)self::need($m['RECEIPT_KIND']==='CHARGE'&&$m['UUID_CREDIT']===null

@@ -20,6 +20,25 @@ final class ManualWorkspaceRectificationSession
             ||!in_array($uuid,$e['ids'],true))throw new RuntimeException('Torna a cercar la factura original',409);
         return $uuid;
     }
+    /** Only the actor-bound SIF journal can restore an approvable
+     * proposal. Draft-only and stale responses cannot grant a write. */
+    public static function proposalPreview(string $uuid,array $proposal,bool $recovered=false):array
+    {
+        $preview=$recovered?($proposal['preview']??null):$proposal;
+        if(!is_array($preview)||!is_array($preview['billing']??null)
+            ||!is_array($preview['totals']??null)||!is_array($preview['lines']??null))
+            throw new RuntimeException('Proposta rectificativa no verificable',409);
+        $write=getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')==='1'
+            &&(!$recovered||($proposal['workspace_execution_available']??false)===true)
+            &&($proposal['state']??null)==='PROPOSED'&&self::uuid($proposal['proposal_uuid']??null);
+        return ['ok'=>true,'status'=>'RECTIFICATION_RECIPIENT_PREVIEW','uuid_factura'=>$uuid,
+            'billing'=>$preview['billing'],'totals'=>$preview['totals'],'lines'=>$preview['lines'],
+            'member_effect'=>$preview['member_effect']??null,'specialist_line_effect'=>$preview['specialist_line_effect']??null,
+            'mail_previews'=>$preview['mail_previews']??null,'draft_pdf_available'=>$preview['draft_pdf_available']??false,
+            'draft_pdf_base64'=>$preview['draft_pdf_base64']??null,'proposal_uuid'=>$write?$proposal['proposal_uuid']:null,
+            'recovered_proposal'=>$recovered];
+    }
+
     public static function prepare(array &$s,string $actor,string $uuid,array $context,array $preview):?string
     {
         self::selected($s,$actor,$uuid);
