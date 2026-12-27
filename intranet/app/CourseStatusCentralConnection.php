@@ -4,7 +4,8 @@ declare(strict_types=1);
 require_once __DIR__.'/IntranetRuntimeEnvironment.php';
 
 /** CUR010 owner composition from the same private INI as all INTRA connections.
- * Never use a global SIF account or promote a read/UC006 account to a writer.
+ * DEV may use the existing shared hosting account; the guarded owner alone writes.
+ * PAY's DB bundle is read privately without importing its environment or flags.
  * The configured SIF code root is deployment-owned, not selected by HTTP.
  */
 final class CourseStatusCentralConnection
@@ -19,9 +20,9 @@ final class CourseStatusCentralConnection
         return $value;
     }
 
-    private static function dsn(string $key,string $schema): string
+    private static function dsn(string $dsn,string $schema): string
     {
-        $dsn=self::value($key);
+        if (preg_match('/[\x00-\x1F\x7F]/',$dsn)!==0) self::fail();
         if (!str_starts_with($dsn,'mysql:')) self::fail();
         $options=[];
         foreach (explode(';',substr($dsn,6)) as $part) {
@@ -60,32 +61,58 @@ final class CourseStatusCentralConnection
         return $path;
     }
 
+    /** Read only the existing PAY-DEV DB bundle, never execute its loader:
+     * that loader exports fiscal/payment/mail flags into the current process.
+     * Flat deployment is canonical; the existing nested layout is supported
+     * only when there is exactly one private runtime file.
+     */
+    private static function payDatabase(string $autoload): array
+    {
+        $root=dirname($autoload,2);
+        $candidates=[$root.'/private/config/runtime-secrets.ini',dirname($root).'/private/config/runtime-secrets.ini'];
+        $existing=array_values(array_filter($candidates,static fn(string $p):bool=>is_file($p)||is_link($p)));
+        if (count($existing)!==1) self::fail();
+        $path=$existing[0];
+        $real=realpath($path);
+        if ($real!==$path || !is_readable($path) || !is_file($path) || is_link($path)) self::fail();
+        foreach ([$root.'/public',dirname(__DIR__).'/public',$_SERVER['DOCUMENT_ROOT']??''] as $candidate) {
+            $public=realpath($candidate);
+            if ($public===false || $real===$public || str_starts_with($real,rtrim($public,'/').'/')) self::fail();
+        }
+        $contents=@file_get_contents($real,false,null,0,65537);
+        if (!is_string($contents) || strlen($contents)>65536 || str_contains($contents,"\0")) self::fail();
+        // Same raw, non-interpolating INI semantics as PAY. Reject duplicate
+        // keys or section syntax instead of accepting PHP's last-key-wins.
+        $seen=[];
+        foreach (preg_split('/\r\n|\n|\r/',$contents) as $line) {
+            $line=trim($line);
+            if ($line==='' || str_starts_with($line,';') || str_starts_with($line,'#')) continue;
+            if (preg_match('/^([A-Z][A-Z0-9_]*)\s*=/D',$line,$m)!==1 || isset($seen[$m[1]])) self::fail();
+            $seen[$m[1]]=true;
+        }
+        $values=@parse_ini_string($contents,false,INI_SCANNER_RAW);
+        if (!is_array($values) || array_diff_key($seen,$values)!==[] || array_diff_key($values,$seen)!==[]
+            || ($values['SIF_ENV']??null)!=='development') self::fail();
+        $db=[];
+        foreach (['DSN','USER','PASSWORD'] as $key) {
+            $value=$values['SIF_DB_'.$key]??null;
+            if (!is_string($value)||trim($value)===''||preg_match('/[\x00-\x1F\x7F]/',$value)!==0) self::fail();
+            $db[strtolower($key)]=$value;
+        }
+        $db['dsn']=self::dsn($db['dsn'],'sif_dev');
+        return $db;
+    }
+
     private static function settings(): array
     {
         IntranetRuntimeEnvironment::load();
         if (getenv('SIF_ENV')!=='development') self::fail();
-        $sif=['dsn'=>self::dsn('INTRA_COURSE_STATUS_SIF_DSN','sif_dev'),
-            'user'=>self::value('INTRA_COURSE_STATUS_SIF_USER'),'password'=>self::value('INTRA_COURSE_STATUS_SIF_PASSWORD')];
-        // Reuse the canonical WEB host/schema, never its reader credentials.
-        $web=['dsn'=>self::dsn('SIF_LEGACY_DB_DSN','web_dev'),
-            'user'=>self::value('INTRA_COURSE_STATUS_WEB_USER'),'password'=>self::value('INTRA_COURSE_STATUS_WEB_PASSWORD')];
-        if (strcasecmp($sif['user'],$web['user'])===0 || hash_equals($sif['password'],$web['password'])) self::fail();
-        // SIF-wide password stays at PAY; the existing non-secret comparison
-        // username must be configured on INTRA to exclude the global owner.
-        self::value('SIF_DB_USER');
-        self::value('SIF_LEGACY_DB_USER'); self::value('SIF_LEGACY_DB_PASSWORD');
-        foreach (['SIF_DB','SIF_LEGACY_DB','SIF_LEGACY_INTRANET_DB','SIF_LEGACY_HISTORY_DB',
-            'INTRA_LEGACY_WEB_DB','WEB_DB','SIF_ENROLLMENT_CANCELLATION_WEB',
-            'SIF_UC002_WEB_WRITER','SIF_CLAIM_WEB_WRITER','SIF_REDSYS_WEB_WRITER','SIF_UC047_WEB_WRITE',
-            'SIF_TRANSITIONAL_CERTIFICATE_DEV','SIF_TRANSITIONAL_EQUAL_CHANGE_DEV','SIF_TRANSITIONAL_USOC_CHANGE_DEV',
-            'SIF_TRANSITIONAL_INTRA_ALLOCATOR_DEV'] as $prefix) {
-            $user=getenv($prefix.'_USER'); $password=getenv($prefix.'_PASSWORD');
-            foreach ([$sif,$web] as $owner) {
-                if ((is_string($user)&&$user!==''&&strcasecmp($owner['user'],$user)===0)
-                    ||(is_string($password)&&$password!==''&&hash_equals($owner['password'],$password))) self::fail();
-            }
-        }
-        return ['autoload'=>self::codePath(),'sif'=>$sif,'web'=>$web];
+        $autoload=self::codePath();
+        // Canonical central WEB bundle; no fallback to obsolete CUR010
+        // credentials. Its read endpoints keep their read-only SQL guards.
+        $web=['dsn'=>self::dsn(self::value('SIF_LEGACY_DB_DSN'),'web_dev'),
+            'user'=>self::value('SIF_LEGACY_DB_USER'),'password'=>self::value('SIF_LEGACY_DB_PASSWORD')];
+        return ['autoload'=>$autoload,'sif'=>self::payDatabase($autoload),'web'=>$web];
     }
 
     /** Readiness never includes PHP from PAY, opens PDO or runs a writer. */

@@ -2,6 +2,8 @@
 
 **ACORDADA expressament per Meriem el 27/12/2026:** «revisa si podem reutilitzar el mecanisme centralitzat de connexions sense duplicar credencials i implementa-ho. integra-ho amb el main, mantenint el mode transitori i sense activar cap flag.»
 
+> **SUPERADA PARCIALMENT PER [DEC-CUR010-COMPTE-COMPARTIT-2026-12-27-01](DEC-CUR010-COMPTE-COMPARTIT-2026-12-27-01.md)**: a DEV els comptes dedicats i la configuració CUR010 específica deixen de ser exigits; el procediment d'aquest document es conserva com a antecedent. La resta de gates, ACL i composició co-localitzada es mantenen.
+
 ## Problema, decisió i alternatives
 
 El bloqueig de desament de CUR010 depenia, fins ara, d'un PHP privat específic `private/config/course-status-runtime.php` i el pin manual `INTRA_COURSE_STATUS_FACTORY_SHA256`, duplicant la provisió de configuració del canal. **SUPERADA PER aquesta decisió** exclusivament la provisió del PHP específic i pin del dossier anterior. Es manté DEC-INTRA-CONNEXIONS-RUNTIME-2026-12-25-01, la separació de comptes, el model de coordinador co-localitzat, ACL, CSRF, fences, propietaris natius, el mode transitori i totes les condicions existents.
