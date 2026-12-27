@@ -148,9 +148,9 @@ class SifInternalApiClient
         if ($this->devScope==='MANUAL_WORKSPACE') {
             $action=$payload['action']??null;
             $allowed=match($path) {
-                '/api/factures/query.php'=>in_array($action,['search','view'],true),
+                '/api/factures/query.php'=>in_array($action,['manual_workspace_search','manual_workspace_view'],true),
                 '/api/students/economics.php'=>in_array($action,[
-                    'manual_invoice_discovery_access','enrollment_family_history','manual_invoice_specialists',
+                    'manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists',
                     'manual_invoice_original_pricing','manual_linked_settlement_preview',
                 ],true),
                 '/api/factures/manual-workspace.php'=>in_array($action,[
@@ -634,7 +634,7 @@ class SifInternalApiClient
     public function viewInvoice(string $actorId, array $roles, string $uuidFactura): array
     {
         return $this->request($actorId, $roles, [
-            'action' => 'view',
+            'action' => $this->devScope==='MANUAL_WORKSPACE'?'manual_workspace_view':'view',
             'uuid_factura' => trim($uuidFactura),
         ]);
     }
@@ -642,7 +642,7 @@ class SifInternalApiClient
     public function searchInvoices(string $actorId, array $roles, array $criteria, int $limit = 50): array
     {
         return $this->request($actorId, $roles, [
-            'action' => 'search',
+            'action' => $this->devScope==='MANUAL_WORKSPACE'?'manual_workspace_search':'search',
             'criteria' => $criteria,
             'limit' => max(1, min(100, $limit)),
         ]);
@@ -957,7 +957,7 @@ class SifInternalApiClient
             throw new RuntimeException('SIF family history transport unavailable',503);
         }
         $reply=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
-            $actorId,$roles,['action'=>'enrollment_family_history','id_insc'=>$idInsc]);
+            $actorId,$roles,['action'=>$this->devScope==='MANUAL_WORKSPACE'?'manual_workspace_family_history':'enrollment_family_history','id_insc'=>$idInsc]);
         if (($reply['_http_status']??null)!==200 || ($reply['ok']??null)!==true
             || ($reply['coverage']??null)!=='ENROLLMENT_FAMILY_HISTORY'
             || ($reply['id_insc']??null)!==$idInsc) {

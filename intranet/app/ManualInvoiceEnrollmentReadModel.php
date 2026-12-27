@@ -59,10 +59,11 @@ final class ManualInvoiceEnrollmentReadModel
         } elseif ($criterion==='IDPAG') {
             $where='i.IDPAG=?';$types='i';$params=[(int)$term];
         } elseif ($criterion==='EMAIL') {
-            // Email is exact (no LIKE or wildcard); GRUP also matches its responsible.
-            $where="(i.CORREU = ? OR (i.TIPUS_INSC='G' AND i.IDPAG>0 AND EXISTS
-                (SELECT 1 FROM respGrups r WHERE r.IDPAG=i.IDPAG AND r.CORREU = ?)))";
-            $types='ss';$params=[$term,$term];
+            // Bound partial email search including the GRUP responsible.
+            $where="(i.CORREU LIKE ? ESCAPE '!' OR (i.TIPUS_INSC='G' AND i.IDPAG>0 AND EXISTS
+                (SELECT 1 FROM respGrups r WHERE r.IDPAG=i.IDPAG AND r.CORREU LIKE ? ESCAPE '!')))";
+            $pattern='%'.strtr($term,['!'=>'!!','%'=>'!%','_'=>'!_']).'%';
+            $types='ss';$params=[$pattern,$pattern];
         } else {
             // Match the Consultation predicates (prefix for DNI as in
             // Passar pagaments); also match the original GRUP responsible.
@@ -263,9 +264,7 @@ final class ManualInvoiceEnrollmentReadModel
         }
         elseif(mb_strlen($raw,'UTF-8')<2)throw new InvalidArgumentException('Introdueix com a mínim dos caràcters',422);
         if($criterion==='INVOICE'&&strlen($raw)>40)throw new InvalidArgumentException('Número de factura no vàlid',422);
-        if($criterion==='EMAIL' && filter_var($raw,FILTER_VALIDATE_EMAIL)===false)
-            throw new InvalidArgumentException('Correu de cerca no vàlid',422);
-        if($criterion==='PHONE'&&!preg_match('/^[0-9+ ().-]{4,32}$/D',$raw))
+        if($criterion==='PHONE'&&!preg_match('/^[0-9+ ().-]{2,32}$/D',$raw))
             throw new InvalidArgumentException('Telèfon de cerca no vàlid',422);
         return [$criterion,$raw];
     }

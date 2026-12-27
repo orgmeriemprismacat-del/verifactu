@@ -181,6 +181,30 @@ final class ManualIndependentInvoiceResguardMailComposer
         $number = (string)$invoice['NUM_VISIBLE'];
         $reason = (string)$review['OPERATION_REASON'];
         $amount = (string)$invoice['TOTAL'];
+        $message=self::message($number,$reason,$amount,$pending,$isOptional,$bank,$bankRef);
+        return [
+            'ready'=>true, 'to'=>$email,
+            'subject'=>$message['subject'], 'text'=>$message['text'], 'html'=>$message['html'],
+            'attachments'=>[['name'=>'factura-' . $invoiceId . '.pdf', 'bytes'=>$bytes]],
+            'archive_payment_copy'=>false,
+        ];
+    }
+
+    /** Preview uses exactly the same message builder as the final delivery.
+     * No mail, PDF attachment, fiscal number or outbox reservation is created. */
+    public static function draftPreviews(array $payload,string $reason,bool $pending):array
+    {
+        $message=self::message('Pendent d’emissió',$reason,(string)$payload['totals']['total'],$pending,true,'','');
+        $out=['GESTIO'=>['to'=>'gestio@prisma.cat']+$message,'copy'=>'resguard.gestio@formacio.prisma.cat'];
+        $email=(string)($payload['billing']['email']??'');
+        if(filter_var($email,FILTER_VALIDATE_EMAIL)!==false&&strtolower($email)!=='gestio@prisma.cat'
+            &&strtolower($email)!=='resguard.gestio@formacio.prisma.cat')
+            $out['CONTACT']=['to'=>$email]+$message;
+        return $out;
+    }
+
+    private static function message(string $number,string $reason,string $amount,bool $pending,bool $isOptional,string $bank,string $bankRef):array
+    {
         $subject = ($isOptional ? 'Factura · ' : 'Factura manual emesa · ')
             . $number . ($pending ? ' · Pendent de cobrament' : '') . ' · PrisMa';
         $text = ($isOptional ? "T'adjuntem la factura corresponent.\n" : "Factura manual emesa a PrisMa.\n")
@@ -200,12 +224,7 @@ final class ManualIndependentInvoiceResguardMailComposer
             . ($isOptional || $pending ? '' : '<p><strong>Transferència:</strong> '
                 . self::e($bank) . ' · ' . self::e($bankRef) . '</p>')
             . '<p>Adjunt: factura fiscal original.</p></body></html>';
-        return [
-            'ready'=>true, 'to'=>$email,
-            'subject'=>$subject, 'text'=>$text, 'html'=>$html,
-            'attachments'=>[['name'=>'factura-' . $invoiceId . '.pdf', 'bytes'=>$bytes]],
-            'archive_payment_copy'=>false,
-        ];
+        return ['subject'=>$subject,'text'=>$text,'html'=>$html];
     }
 
     private function one(PDO $db, string $sql, array $args): ?array

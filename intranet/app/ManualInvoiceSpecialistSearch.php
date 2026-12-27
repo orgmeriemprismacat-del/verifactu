@@ -50,8 +50,8 @@ final class ManualInvoiceSpecialistSearch
             } else {
                 $col=['NAME'=>'NOM','SURNAME'=>'COGNOMS','DNI'=>'DNI','PHONE'=>'TELEFON','EMAIL'=>'CORREU'][$criterion]??null;
                 if($col===null)throw new InvalidArgumentException('Criteri no vàlid',422);
-                $where=$col.($criterion==='EMAIL'?' = ?':' LIKE ?');
-                $params=[$criterion==='EMAIL'?$term:($criterion==='DNI'?$term.'%':'%'.$term.'%')];
+                $where=$col.($criterion==='EMAIL'?" LIKE ? ESCAPE '!'":' LIKE ?');
+                $params=[$criterion==='EMAIL'?'%'.strtr($term,['!'=>'!!','%'=>'!%','_'=>'!_']).'%':($criterion==='DNI'?$term.'%':'%'.$term.'%')];
             }
             $rows=$web("SELECT ID FROM inscripcions WHERE ($where) AND USOC_PAYMENT_MODEL='ENTITY_FINANCING' AND TIPUS_DESC=4 AND VALID_DESC=1 AND `INSC CURS` IN ('0','1','M') ORDER BY ID LIMIT 51",$types,$params);
             $ids=array_column($rows,'ID');

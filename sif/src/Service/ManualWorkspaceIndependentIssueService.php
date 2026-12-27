@@ -187,12 +187,13 @@ final class ManualWorkspaceIndependentIssueService
                 static fn(string $flag):bool=>getenv($flag)!=='1'
             ));
             $draftPdf=null;
-            if(!$blocked&&$mailChoice==='ASK_AFTER_READY'){
+            if(!$blocked){
                 try{$draftPdf=ManualWorkspaceDraftPdf::render($config,$payload);}
                 catch(\Throwable $error){error_log('SIF_MANUAL_DRAFT_PDF_UNAVAILABLE type='.get_class($error));}
             }
             return ['ok'=>true,'status'=>$blocked?'BANK_RECEIPT_ALREADY_RECORDED':'SIF_PREVIEW_VALID',
                 'draft_pdf_available'=>$draftPdf!==null,'draft_pdf_base64'=>$draftPdf,
+                'mail_previews'=>ManualIndependentInvoiceResguardMailComposer::draftPreviews($payload,$reason,!$paid),
                 'aeat_transmission_enabled'=>getenv('SIF_AEAT_ENABLED')==='0'?false:(getenv('SIF_AEAT_ENABLED')==='1'?true:null),
                 'command_id'=>$commandId,
                 'fingerprint'=>$fingerprint,

@@ -110,12 +110,12 @@ final class ManualInvoiceWorkspaceAccess
         foreach ($userRoles as $role) {
             if (is_string($role) || is_int($role)) {
                 $role = (string) $role;
-                if (preg_match('/^[1-9][0-9]{0,9}$/D', $role) === 1) $user[$role] = true;
+                if (preg_match('/^(?:0|[1-9][0-9]{0,9})$/D', $role) === 1) $user[$role] = true;
             }
         }
         foreach (explode('|', $acl) as $role) {
             $role = trim($role);
-            if (preg_match('/^[1-9][0-9]{0,9}$/D', $role) === 1 && isset($user[$role])) {
+            if (preg_match('/^(?:0|[1-9][0-9]{0,9})$/D', $role) === 1 && isset($user[$role])) {
                 return true;
             }
         }
@@ -148,3 +148,4 @@ final class ManualInvoiceWorkspaceAccess
         }
     }
 }
+

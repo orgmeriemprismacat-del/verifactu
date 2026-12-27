@@ -38,6 +38,11 @@ final class ManualWorkspaceUc023Command
     {
         ManualLinkedCollectionCommand::authorize($db,$config,$actor,false);
         $roles=$actor['roles'];
+        if (!$write && isset($config['manual_workspace_acl_roles'])) {
+            $roles=array_intersect($roles,$config['manual_workspace_acl_roles']);
+            if (!$roles) throw SifException::forbidden('Workspace ACL denied');
+            return;
+        }
         foreach(['SIF_INVOICE_ISSUE_WRITE_ROLES','SIF_INSTALLMENT_PAYMENT_WRITE_ROLES',
             'SIF_UC023_FISCAL_APPROVAL_ROLES','SIF_UC023_HUMAN_BANK_REVIEW_WRITE_ROLES'] as $setting){
             $roles=array_intersect($roles,array_filter(array_map(static fn($v)=>strtoupper(trim($v)),
