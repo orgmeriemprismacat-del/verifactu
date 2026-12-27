@@ -1753,6 +1753,7 @@
     "database/migrations/2026_12_24_999002_historical_fund_fiscal_slice.sql",
     "database/migrations/2026_12_24_999003_historical_fiscal_lot_provenance.sql",
     "database/migrations/2026_12_27_999004_historical_consumption_fiscal_scope.sql",
+    "database/migrations/2026_12_27_999005_historical_compensation_fiscal_binding.sql",
     "scripts/comvive-manual-invoice-mail.php",
     "src/Service/ManualWorkspaceIndependentInvoiceBuilder.php",
     "src/Service/ManualWorkspaceIndependentIssueService.php",

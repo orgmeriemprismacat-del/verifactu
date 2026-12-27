@@ -199,7 +199,87 @@ final class HistoricalCompensationFiscalAttribution
         $raw=RefundRegistrationSql::rows($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID LIMIT 101 FOR UPDATE',[$pay]);
         $alloc=RefundRegistrationSql::rows($db,'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID LIMIT 101 FOR UPDATE',[$pay]);
         self::need(count($p)===1);
-        return self::read($db,$p[0],$raw,$alloc);
+        $proof=self::read($db,$p[0],$raw,$alloc);
+        if(self::installed($db))foreach($proof['movements'] as $m){
+            $rows=RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA,ID_FACTURA_LINIA FROM historical_compensation_fiscal_binding WHERE UUID_MOVEMENT=? FOR UPDATE',[$m['UUID_MOVEMENT']]);
+            if($rows!==[])self::need(count($rows)===1&&isset($proof['bindings'][$m['UUID_MOVEMENT']])
+                &&$rows[0]['UUID_FACTURA']===$m['UUID_FACTURA']&&(int)$rows[0]['ID_FACTURA_LINIA']===(int)$m['ID_FACTURA_LINIA']);
+        }
+        return $proof;
+    }
+
+    public static function installed(PDO $db):bool
+    {
+        $q=$db->query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+            AND TABLE_NAME='historical_compensation_fiscal_binding'");
+        return $q!==false&&$q->fetchColumn()==='historical_compensation_fiscal_binding';
+    }
+
+    /** Seal only the full, already closed application of the selected credit.
+     * Sibling applications and external funding roots are evidence, not writes. */
+    public static function candidates(PDO $db,array $ev):array
+    {
+        $pay=$ev['payment']['UUID_PAYMENT'];$members=$ev['scope']['member_ids'];
+        $own=!$db->inTransaction();
+        if($own)self::need($db->beginTransaction());
+        try {
+            $native=self::forPayment($db,$pay);$out=[];$local=[];$installed=self::installed($db);
+            foreach($ev['lots'] as $m)$local[$m['UUID_MOVEMENT']]=$m;
+            self::need(count($native['movements'])===count($local));
+            foreach($native['movements'] as $m){
+                $u=$m['UUID_MOVEMENT'];$credit=$m['UUID_CREDIT'];
+                self::need(isset($local[$u])&&$local[$u]===$m&&in_array((int)$m['ID_INSC_DESTI'],$members,true)
+                    &&($ev['consumption_graph']['incoming_compensations'][$u]??null)===$m
+                    &&ManualHistoricalConsumptionGraph::isProvenCompensation($u,$m,$ev['consumption_graph']['credit_proof'][$credit]??[]));
+                if(!isset($native['bindings'][$u]))continue;
+                $b=['uuid_movement'=>$u,'uuid_payment'=>$pay,'uuid_credit'=>$credit,'id_insc'=>(int)$m['ID_INSC_DESTI'],
+                    'uuid_factura'=>$m['UUID_FACTURA'],'invoice_line_id'=>(int)$m['ID_FACTURA_LINIA'],'amount_cents'=>Money::cents($m['IMPORT'])];
+                $b['evidence_sha256']=(new PayloadIdempotencyValidator())->calculateHash($b);
+                if($installed){
+                    $old=RefundRegistrationSql::rows($db,'SELECT UUID_FACTURA,ID_FACTURA_LINIA,EVIDENCE_SHA256 FROM historical_compensation_fiscal_binding WHERE UUID_MOVEMENT=? FOR UPDATE',[$u]);
+                    if($old!==[]){
+                        self::need(count($old)===1&&$old[0]['UUID_FACTURA']===$b['uuid_factura']
+                            &&(int)$old[0]['ID_FACTURA_LINIA']===$b['invoice_line_id']&&$old[0]['EVIDENCE_SHA256']===$b['evidence_sha256']);
+                        continue;
+                    }
+                }
+                $out[]=$b;
+            }
+            usort($out,static fn($a,$b)=>strcmp($a['uuid_movement'],$b['uuid_movement']));
+            return $out;
+        } finally {if($own&&$db->inTransaction())self::need($db->rollBack());}
+    }
+
+    public static function append(PDO $db,string $command,array $ev,array $bindings):void
+    {
+        self::need($db->inTransaction()&&getenv('SIF_ENV')==='development'&&self::installed($db)
+            &&Links::uuid($command)&&$bindings!==[]&&self::candidates($db,$ev)===$bindings);
+        foreach($bindings as $b)RefundRegistrationSql::execute($db,'INSERT INTO historical_compensation_fiscal_binding
+            (UUID_MOVEMENT,UUID_FACTURA,ID_FACTURA_LINIA,COMMAND_ID,EVIDENCE_SHA256) VALUES (?,?,?,?,?)',
+            [$b['uuid_movement'],$b['uuid_factura'],$b['invoice_line_id'],$command,$b['evidence_sha256']]);
+        self::need(self::committed($db,$command,$bindings));
+    }
+
+    public static function committed(PDO $db,string $command,array $bindings):bool
+    {
+        if($bindings===[])return true;
+        if(!self::installed($db))return false;
+        foreach($bindings as $b){
+            $rows=RefundRegistrationSql::rows($db,'SELECT h.UUID_FACTURA,h.ID_FACTURA_LINIA,h.EVIDENCE_SHA256,
+                m.UUID_FACTURA AS RAW_F,m.ID_FACTURA_LINIA AS RAW_L,m.UUID_PAYMENT,m.UUID_CREDIT,m.IMPORT,m.ID_INSC_DESTI,
+                v.UUID_FACTURA AS EFFECTIVE_F,v.ID_FACTURA_LINIA AS EFFECTIVE_L
+                FROM historical_compensation_fiscal_binding h JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=h.UUID_MOVEMENT
+                JOIN enrollment_fund_movement_fiscal v ON v.UUID_MOVEMENT=m.UUID_MOVEMENT
+                WHERE h.UUID_MOVEMENT=? AND h.COMMAND_ID=?',[$b['uuid_movement'],$command]);
+            if(count($rows)!==1)return false;
+            $r=$rows[0];$expected=$b;unset($expected['evidence_sha256']);
+            if($r['UUID_FACTURA']!==$b['uuid_factura']||(int)$r['ID_FACTURA_LINIA']!==$b['invoice_line_id']
+                ||$r['EFFECTIVE_F']!==$b['uuid_factura']||(int)$r['EFFECTIVE_L']!==$b['invoice_line_id']
+                ||$r['RAW_F']!==null||$r['RAW_L']!==null||$r['UUID_PAYMENT']!==$b['uuid_payment']||$r['UUID_CREDIT']!==$b['uuid_credit']
+                ||(int)$r['ID_INSC_DESTI']!==$b['id_insc']||Money::cents($r['IMPORT'])!==$b['amount_cents']
+                ||$r['EVIDENCE_SHA256']!==$b['evidence_sha256']||$b['evidence_sha256']!==(new PayloadIdempotencyValidator())->calculateHash($expected))return false;
+        }
+        return count(RefundRegistrationSql::rows($db,'SELECT UUID_MOVEMENT FROM historical_compensation_fiscal_binding WHERE COMMAND_ID=?',[$command]))===count($bindings);
     }
 
     public static function contextual(PDO $db,array $node):array
