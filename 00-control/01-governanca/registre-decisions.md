@@ -1,3 +1,7 @@
+## 2026-12-27 · DEC-FAC044-UC071-PREPARACIO-ACK-GRAF-2026-12-27-01
+
+**ACORDADA per Meriem:** completar la preparació i l'ACK acadèmic UC071 i els grafs monetaris històrics en mode transitori, integrar a main i no activar flags. [Decisió i evidència](./DEC-FAC044-UC071-PREPARACIO-ACK-GRAF-2026-12-27-01.md). Paquets independents, destí staged protegit i desbloqueig després de l'ACK SIF compromès; compensacions i scopes fiscals natius. Lint i suites locals PASS; QA física NV, **NO GO**.
+
 ## 2026-12-27 · DEC-CUR010-COMPTE-COMPARTIT-2026-12-27-01
 
 **ACORDADA per Meriem:** compte MySQL compartit de Comvive; CUR010 DEV reutilitza el bundle del runtime PAY i el WEB d'INTRA sense duplicar credencials, sense importar flags PAY, amb sessions independents i gates intactes. SUPERADA PARCIALMENT DEC-CUR010-CONNEXIO-CENTRAL-2026-12-27-01 en la separació de comptes CUR010. Sense simulacions, grants ni activació. [Decisió i configuració](DEC-CUR010-COMPTE-COMPARTIT-2026-12-27-01.md). Tres suites offline PASS; MySQL/HTTP/hosting NV.

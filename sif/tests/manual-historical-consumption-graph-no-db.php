@@ -125,3 +125,40 @@ rejects(fn()=>$native::assertInvoiceContext(uuid(21),[$c],[$movement],null));
 rejects(fn()=>$native::assertInvoiceContext(uuid(21),[$c],[$movement,array_replace($movement,['UUID_MOVEMENT'=>uuid(99)])],$g4));
 rejects(fn()=>$native::assertInvoiceContext(uuid(21),[array_replace($c,['IMPORT_ORIGINAL'=>'11.00'])],[$movement],$g4));
 echo "Native credit historical invoice context: exact context allowed, hidden or changed credit rejected OK\n";
+
+// Two original invoices converge only after separate native fiscal scopes
+// have reached the same destination invoice. No inferred scope is accepted.
+$t1=array_replace(movement(31,31,'INTERNAL_TRANSFER',101,103,'20.00'),
+    ['SOURCE_UUID_FACTURA'=>uuid(21),'DESTINATION_UUID_FACTURA'=>uuid(23)]);
+$t2=array_replace(movement(32,32,'INTERNAL_TRANSFER',102,103,'10.00'),
+    ['SOURCE_UUID_FACTURA'=>uuid(22),'DESTINATION_UUID_FACTURA'=>uuid(23)]);
+$t3=array_replace(movement(33,33,'INTERNAL_TRANSFER',103,104,'25.00'),
+    ['SOURCE_UUID_FACTURA'=>uuid(23),'DESTINATION_UUID_FACTURA'=>uuid(24)]);
+$graph=['roots'=>[uuid(1)=>$a,uuid(2)=>$b],'transfers'=>[uuid(31)=>$t1,uuid(32)=>$t2,uuid(33)=>$t3],
+    'edges'=>[edge(31,1,'20.00'),edge(32,2,'10.00'),edge(33,31,'20.00'),edge(33,32,'5.00')],'reversals'=>[]];
+$now=[101=>'30.00',102=>'20.00',103=>'5.00',104=>'25.00'];
+// Restore fixtures if an earlier test reused the variable names.
+$graph['roots']=[uuid(1)=>array_replace(movement(1,1,'EXTERNAL_ALLOCATION',null,101,'50.00'),['UUID_PAYMENT'=>uuid(11),'UUID_FACTURA'=>uuid(21),'ID_FACTURA_LINIA'=>201]),
+    uuid(2)=>array_replace(movement(2,2,'EXTERNAL_ALLOCATION',null,102,'30.00'),['UUID_PAYMENT'=>uuid(12),'UUID_FACTURA'=>uuid(22),'ID_FACTURA_LINIA'=>202])];
+assertSameValue(Graph::originalPaid($graph,$now),[101=>'50.00',102=>'30.00',103=>'0.00',104=>'0.00']);
+$bad=$graph;$bad['transfers'][uuid(33)]['SOURCE_UUID_FACTURA']=uuid(21);
+rejects(fn()=>Graph::originalPaid($bad,$now));
+$bad=$graph;$bad['transfers'][uuid(32)]['DESTINATION_UUID_FACTURA']=uuid(25);
+rejects(fn()=>Graph::originalPaid($bad,$now));
+$comp=array_replace(movement(41,41,'COMPENSATION_ALLOCATION',null,101,'15.00'),
+    ['UUID_PAYMENT'=>uuid(51),'UUID_CREDIT'=>uuid(61),'UUID_FACTURA'=>uuid(21),'ID_FACTURA_LINIA'=>201]);
+$compPay=['UUID_PAYMENT'=>uuid(51),'TIPUS_MOVIMENT'=>'COMPENSATION','IMPORT'=>'15.00'];
+$cp=['credit'=>['UUID_CREDIT'=>uuid(61)],'applications'=>[uuid(51)=>['payment'=>$compPay,'movements'=>[$comp]]]];
+$cgraph=['roots'=>[uuid(41)=>$comp],'transfers'=>[],'edges'=>[],'reversals'=>[],
+    'incoming_compensations'=>[uuid(41)=>$comp],'credit_proof'=>[uuid(61)=>$cp]];
+assertSameValue(Graph::originalPaid($cgraph,[101=>'15.00']),[101=>'15.00']);
+$bad=$cgraph;$bad['credit_proof']=[];rejects(fn()=>Graph::originalPaid($bad,[101=>'15.00']));
+$line=[201=>['uuid_factura'=>uuid(21),'id_insc'=>101,'net_cents'=>5000]];
+$invoice=[uuid(21)=>['net_cents'=>5000,'issue_order'=>1]];
+$alloc=[uuid(51)=>[['UUID_FACTURA'=>uuid(21),'IMPORT_ASSIGNAT'=>'15.00','TIPUS_ASSIGNACIO'=>'CREDIT_COMPENSATION']]];
+$family=Family::reconcile([uuid(51)=>$compPay],[$comp],$alloc,[101=>'15.00'],$line,$invoice);
+assertSameValue($family['allocated'][uuid(51)][uuid(21)],1500);
+rejects(fn()=>Family::reconcile([uuid(51)=>$compPay],[$comp],[],[101=>'15.00'],$line,$invoice));
+$alloc[uuid(51)][0]['TIPUS_ASSIGNACIO']='INVOICE_PAYMENT';
+rejects(fn()=>Family::reconcile([uuid(51)=>$compPay],[$comp],$alloc,[101=>'15.00'],$line,$invoice));
+echo "Historical compensation and mixed fiscal scope: OK\n";

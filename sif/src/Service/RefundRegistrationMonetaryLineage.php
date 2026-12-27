@@ -121,6 +121,92 @@ final class RefundRegistrationMonetaryLineage
         return $this->snapshot();
     }
 
+    /** Read-only historical evidence, NOT a source/holder authorization.
+     * Legacy BILLING_PARTY is accepted only with its native producer binding
+     * via inspectCredit(). The signed verifyCredit/verifyConsumer paths above
+     * remain unchanged and continue to require explicit ownership approval. */
+    public static function inspectHistoricalCredit(PDO $db,array $credit):array
+    {
+        $r=new self($db,['owner_type'=>'HISTORICAL_OBSERVATION','owner_ref'=>'OBSERVATION','origin_payment_uuids'=>[]]);
+        $r->creditBacking($credit,null,0,true);
+        if ($r->roots===[]) throw SifException::conflict('No original monetary receipt for historical credit');
+        $proof=$r->snapshot();
+        $proof['historical_applications']=$r->assertHistoricalCreditApplications();
+        $proof['historical_only']=true;
+        $proof['original_receipts']=array_keys($r->roots);
+        sort($proof['original_receipts'],SORT_STRING);
+        return $proof;
+    }
+
+    /** Reconcile an existing compensation or scoped transfer without
+     * granting authority to allocate, refund or spend its funding credit. */
+    public static function inspectHistoricalAllocation(PDO $db,array $node):array
+    {
+        $r=new self($db,['owner_type'=>'HISTORICAL_OBSERVATION','owner_ref'=>'OBSERVATION','origin_payment_uuids'=>[]]);
+        $invoice=$node['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'?$r->transferScopes($node)['destination_invoice']:$node['UUID_FACTURA'];
+        $r->trace($node,$invoice,(int)$node['ID_INSC_DESTI'],0);
+        $r->remaining($node);
+        $r->assertHistoricalCreditApplications();
+        if ($r->roots===[]) throw SifException::conflict('No original monetary receipt for historical allocation');
+        return $r->snapshot();
+    }
+
+    /** Validate every credit on the backward chain, not just its aggregate
+     * balance. Existing compensation receipts must conserve their full
+     * allocation and exact native lots. Never authorize a new credit spend. */
+    private function assertHistoricalCreditApplications():array
+    {
+        $result=[];
+        foreach($this->credits as $uuid=>$entry){
+            $c=$entry['credit'];$backing=$entry['backing'];$seen=[];$apps=[];$applied=0;$latest=0;
+            if($entry['refunds']!==[])throw SifException::conflict('Historical monetary credit cash redemption needs its signed owner');
+            foreach($backing as $m){$seen[$m['UUID_MOVEMENT']]=true;$latest=max($latest,(int)$m['ID']);}
+            foreach($entry['applications'] as $p){
+                $pay=$p['UUID_PAYMENT'];$gross=RefundRegistrationSourceResolver::cents($p['IMPORT']);
+                if($gross<=0||$p['METODE']!=='COMPENSACIO'||isset($apps[$pay])
+                    ||!CreditCompensationReceiptIdentity::matches($p,$uuid))
+                    throw SifException::conflict('Historical compensation receipt differs');
+                $lots=self::rows($this->db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID FOR UPDATE',[$pay]);
+                $alloc=self::rows($this->db,'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID FOR UPDATE',[$pay]);
+                if($lots===[]||$alloc===[]||count($lots)>500||count($alloc)>500)
+                    throw SifException::conflict('Historical compensation coverage unavailable');
+                $lm=[];$am=[];
+                foreach($lots as $m){
+                    $f=$m['UUID_FACTURA'];$u=$m['UUID_MOVEMENT'];
+                    if($m['MOVEMENT_TYPE']!=='COMPENSATION_ALLOCATION'||$m['UUID_CREDIT']!==$uuid
+                        ||$m['CURRENCY']!=='EUR'||(int)$m['ID']<=$latest||isset($seen[$u])
+                        ||$m['ID_INSC_ORIGEN']!==null||(int)$m['ID_INSC_DESTI']<1||$m['REVERSES_UUID_MOVEMENT']!==null
+                        ||$m['SOURCE_UUID_FACTURA']!==null||$m['DESTINATION_UUID_FACTURA']!==null
+                        ||self::rows($this->db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$u])!==[])
+                        throw SifException::conflict('Historical compensation lot differs');
+                    $line=self::one($this->db,'SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE ID=? FOR UPDATE',[$m['ID_FACTURA_LINIA']]);
+                    if(!$line||$line['UUID_FACTURA']!==$f||!in_array($line['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)
+                        ||(string)$line['SOURCE_ID']!==(string)$m['ID_INSC_DESTI'])
+                        throw SifException::conflict('Historical compensation invoice scope differs');
+                    $n=RefundRegistrationSourceResolver::cents($m['IMPORT']);
+                    if($n<=0)throw SifException::conflict('Invalid compensation lot amount');
+                    $lm[$f]=($lm[$f]??0)+$n;$seen[$u]=true;
+                }
+                foreach($alloc as $a){
+                    $f=$a['UUID_FACTURA'];$n=RefundRegistrationSourceResolver::cents($a['IMPORT_ASSIGNAT']);
+                    if($a['TIPUS_ASSIGNACIO']!=='CREDIT_COMPENSATION'||$n<=0)
+                        throw SifException::conflict('Historical compensation allocation differs');
+                    $am[$f]=($am[$f]??0)+$n;
+                }
+                ksort($lm);ksort($am);
+                if($lm!==$am||array_sum($lm)!==$gross)throw SifException::conflict('Historical compensation does not conserve its receipt');
+                $applied+=$gross;$apps[$pay]=['payment'=>$p,'allocations'=>$alloc,'movements'=>$lots];
+            }
+            $all=self::rows($this->db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_CREDIT=? ORDER BY UUID_MOVEMENT FOR UPDATE',[$uuid]);
+            $ids=array_keys($seen);sort($ids,SORT_STRING);
+            if($ids!==array_column($all,'UUID_MOVEMENT'))throw SifException::conflict('Historical credit has unclassified movements');
+            ManualHistoricalCreditExit::assertBalance(RefundRegistrationSourceResolver::cents($c['IMPORT_ORIGINAL']),
+                RefundRegistrationSourceResolver::cents($c['IMPORT_DISPONIBLE']),$applied,$c['ESTAT']);
+            ksort($apps);$result[$uuid]=$apps;
+        }
+        ksort($result);return $result;
+    }
+
     private function trace(array $node, string $invoice, int $enrollment, int $depth): void
     {
         $this->assertNode($node, $depth);
@@ -479,3 +565,4 @@ final class RefundRegistrationMonetaryLineage
     }
 
 }
+
