@@ -5601,6 +5601,12 @@ es mantenen. [Evidència i límits #2221](../../documentacio/05-proves-i-evidenc
 **Seguiment tècnic UC071 · 27/12:** conciliació #2221 amb productor i handoff fiscal multiàmbit natius de main; es manté el contracte de despeses separat i s'evita el prebloqueig del diari anterior al CAS. [Revisió i límits](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-uc071-reconciliacio-main.md). Sense nova decisió fiscal ni activació.
 
 
+### 28/12/2026 · FAC044 · Continuació de DEC-INTRA-FAC044-MULTIORIGEN-LOTS-COMPARTITS-2026-12-27-01
+
+Gestió de diners. Implementació de la petició de Meriem sobre traspassos històrics, sense canviar la titularitat. FAC044 V2/V3 pot corregir la F1 vigent dedicada d’un lot rebut per traspàs intern acreditat. Es conserva el rebut original i es revalida el moviment d’arribada, la matrícula, el document, el romanent i l’ACK de la projecció. Es rebutja extrapolar la línia del rebut antic a la nova factura. Cal una única línia amb relació ORIGIN i IDPAG de la matrícula actual. Es mantenen UC074/UC005 i el productor natiu F1.
+
+Proves locals PHP WASM i SQLite de diari (247) i productor (74). Cap emissió ni desplegament. DEV pendent. No autoritza COMPENSATION_ALLOCATION, rectificacions conjuntes de diversos membres sobre el mateix original ni finançament USOC sense expedient natiu. Vegeu DEC-INTRA-FAC044-RECT-MULTIALUMNE-USOC-COMPENSACIONS-2026-12-27-01 i DEC-UC004-MULTILINIA-COMPENSACIO-NATIVA-2026-12-28-01.
+
 ### 28/12/2026 · FAC044 · Implementació parcial de DEC-INTRA-FAC044-MULTIORIGEN-LOTS-COMPARTITS-2026-12-27-01
 
 Gestió de diners, abast sol·licitat per Meriem. Sense nou criteri fiscal. StudentWalletMultiOriginTransfer i PendingRefundRuntimeOwner accepten un conjunt signat íntegrament V3 amb originals independents. Per evitar una doble emissió, el conjunt reserva tots els originals en una transacció SIF i vincula cada fill al resum de la signatura conjunta. UC005 i InvoiceService conserven les seves transaccions. La represa exigeix la mateixa autorització vigent, els mateixos bloquejos i evidències natives. No hi ha rollback global d’emissions fiscals. READY requereix contrastar totes les F1 i el pla conjunt. L’operador ha de revisar de nou abans de moure diners. Es descarta tractar documents compartits per diversos fills com a originals independents.

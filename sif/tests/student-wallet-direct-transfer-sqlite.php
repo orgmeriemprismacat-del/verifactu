@@ -183,6 +183,9 @@ ck(Free::status($db,$id,$actor,42,43)===['status'=>'PROJECTION_PENDING','project
 $historyMove=$db->query("SELECT * FROM enrollment_fund_movement ORDER BY ID LIMIT 1")->fetch(PDO::FETCH_ASSOC);
 $historyChild=Free::children($db,$operation,$projection['movements'])[$historyMove['UUID_MOVEMENT']];
 reject(fn()=>Free::historicalChild($db,$historyMove,$historyChild['root']));
+$edge=$historyMove['UUID_MOVEMENT'];
+$receipt=['root_movement_uuid'=>$historyChild['root'],'current_invoice_uuid'=>$historyMove['DESTINATION_UUID_FACTURA']];
+reject(fn()=>Family::assertFiscalArrival($db,$edge,$receipt,43));
 ck(Family::historyIds($db,[43],true)===[42,43]);
 ck(Family::historyIds($db,[43,44],true)===[42,43,44]);
 
@@ -197,6 +200,10 @@ foreach ($projection['rows'] as $row) $addAudit(u($i++),['resource_type'=>'TRANS
     'causation_id'=>$events[$row['enrollment_id']],'after_hash'=>$projection['sha256'],'changeset'=>$projection]);
 ck(Free::status($db,$id,$actor,42,43)['status']==='ACKNOWLEDGED');
 ck(Free::historicalChild($db,$historyMove,$historyChild['root'])===$historyChild);
+Family::assertFiscalArrival($db,$edge,$receipt,43);ck(true);
+reject(fn()=>Family::assertFiscalArrival($db,$edge,$receipt,44));
+reject(fn()=>Family::assertFiscalArrival($db,$edge,array_replace($receipt,['current_invoice_uuid'=>u(99)]),43));
+reject(fn()=>Family::assertFiscalArrival($db,$edge,array_replace($receipt,['root_movement_uuid'=>u(99)]),43));
 reject(fn()=>Free::historicalChild($db,$historyMove,u(99)));
 reject(fn()=>Free::historicalChild($db,array_replace($historyMove,['ID_INSC_DESTI'=>44]),$historyChild['root']));
 reject(fn()=>Free::historicalChild($db,array_replace($historyMove,['IMPORT'=>'999.00']),$historyChild['root']));

@@ -77,9 +77,8 @@ final class StudentWalletFiscalProducer
         self::need($a['parts']===$scope['parts']&&$scope['reserved_lots']===[]);
         foreach($a['parts'] as $lot=>$n){
             $root=$scope['attributions'][$lot]??[];$o=$root['current_invoice_uuid']??null;
-            self::need(self::uuid($o)&&isset($p['corrections'][$o])&&($root['root_movement_uuid']??null)===$lot
-                &&($root['root_enrollment_id']??null)===$a['origin']&&($root['uuid_factura']??null)===$o
-                &&!isset($root['incoming_transfer_uuid']));
+            self::need(self::uuid($o)&&isset($p['corrections'][$o]));
+            StudentWalletFiscalHandoff::assertSourceLot($lot,$root,$a['origin'],$n);
             $orig[$o]=($orig[$o]??0)+$n;$slot=$a['destinations'][$lot];$slots[$slot]=($slots[$slot]??0)+$n;
         }
         self::need(array_diff_key($p['corrections'],$orig)===[]&&array_diff_key($p['replacements'],$slots)===[]);
@@ -212,8 +211,6 @@ final class StudentWalletFiscalProducer
             if($isScoped)$scoped[]=$o;
             foreach(['payment','payments','payment_allocations','refund','refund_amount','credit','credit_amount'] as $field)
                 self::need(!array_key_exists($field,$proposal['plan']['invoice_payload']));
-            foreach($scope['attributions'] as $lot=>$r)if($r['current_invoice_uuid']===$o)
-                self::need(($r['root_movement_uuid']??null)===$lot);
             foreach($a['parts'] as $lot=>$n)if($scope['attributions'][$lot]['current_invoice_uuid']===$o)
                 self::need(self::holder($doc['BILLING_NIF_CIF'])===self::holder($p['replacements'][$a['destinations'][$lot]]['billing']['nif']));
             $executor->assertCanExecute($fiscal,$case);

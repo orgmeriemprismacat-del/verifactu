@@ -191,6 +191,18 @@ final class StudentWalletFamilyEvidence
         return $logical;
     }
 
+    /** Recheck the terminal edge under the same locks at fiscal handoff.
+     * historicalReceipt verifies the full DAG, live receipt and consent earlier. */
+    public static function assertFiscalArrival(PDO $db,string $lot,array $root,int $member):void
+    {
+        $move=self::logicalHistoryRow($db,$lot);
+        if($move['MOVEMENT_TYPE']!=='INTERNAL_TRANSFER'||(int)$move['ID_INSC_DESTI']!==$member
+            ||$move['DESTINATION_UUID_FACTURA']!==$root['current_invoice_uuid']
+            ||$move['CURRENCY']!=='EUR'||$move['UUID_MOVEMENT']!==$lot)
+            throw new \DomainException('REVIEW: fiscal arrival differs');
+        StudentWalletDirectTransfer::historicalChild($db,$move,$root['root_movement_uuid']);
+    }
+
     /** A later transfer consumes ONLY the current residual lot. Walk the
      * actual immutable parent DAG; every previous scoped operation must have
      * its original signed scope and complete projection ACK. The original
