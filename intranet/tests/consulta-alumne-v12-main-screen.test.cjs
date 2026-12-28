@@ -20,6 +20,9 @@ for(const advanced of [false,true]) {
 assert(js.includes("$('#consulta-alumne-status, #consulta-alumne-search-warning').insertAfter(card)"));
 assert(js.includes('v12-back-to-results')&&js.includes('showList(currentIds, listOrder, listAscending)'));
 assert(css.includes('.regCursos[hidden]')&&css.includes('.v12-native-field[hidden]'));
+assert(css.includes('.card-body .v12-filter-row > .v12-native-field[hidden]'), 'Hidden phone overrides scoped flex rule');
+assert(css.includes('.v12-filter-row.v12-advanced-profile') && js.includes("addClass('v12-advanced-profile')") && js.includes("removeClass('v12-advanced-profile')"));
+
 assert(css.includes('font-size:23px!important')&&css.includes('font-size:15px!important'));
 for(const k of ['lightBlue','lightPurple','lightOrange','lightGreen','v3-amber']) assert(css.includes(k));
 assert(js.includes("!grouped.find('.alert-warning').length"));
@@ -52,11 +55,27 @@ if (!process.env.PRISMA_JQUERY || !process.env.PRISMA_CHROMIUM) {
         const browser=await chromium.launch({executablePath:process.env.PRISMA_CHROMIUM,headless:true,args:['--no-sandbox']});
         try {
             const page=await browser.newPage({viewport:{width:1440,height:900}});
-            await page.setContent('<body data-consulta-alumne-shell="1"><div id="consulta-alumne-content"><div id="resultats-cerca"><button id="mostra-tots-registres"></button>'+
+            const filter=id=>'<div class="field-wrap v12-native-field"><label for="'+id+'">'+id+'</label><input id="'+id+'"></div>';
+            await page.setContent('<body data-consulta-alumne-shell="1"><div class="mainpanel" id="consulta-alumne-content"><div id="mostrar-alumne"><div class="card-body"><div class="v12-filter-row">'+
+                ['dni','email','cog','tel'].map(filter).join('')+'</div><div class="v12-filter-row cerca-av" style="display:none">'+
+                ['poblacio','nom','perfil','titol'].map(filter).join('')+'</div></div><button id="mostra-cerca-avancada">Cerca avançada</button>'+
+                '<button id="amaga-cerca-avancada" class="cerca-av" style="display:none">Amaga</button></div><div id="resultats-cerca"><button id="mostra-tots-registres"></button>'+
                 group('tots-cursos','Totes',r1+r2+r3)+group('cursos-pendents','Pendents',r2)+group('cursos-actius','Actives',r1)+group('cursos-acabats','Acabades','')+group('cursos-congelats','Congelades','')+'</div></div></body>');
             await page.addStyleTag({content:'.d-flex{display:flex!important}.d-none{display:none!important}'+css});
             await page.addScriptTag({path:process.env.PRISMA_JQUERY});
             await page.addScriptTag({content:'function decorateProfileSections(){} function navigationAllowed(){return true;} function openAcademicDetail(){} '+functions});
+            const advanceHandlers=js.slice(js.indexOf("$('.mainpanel').on('click', '#mostra-cerca-avancada'"),js.indexOf("$('.mainpanel').on('click', '#eliminar-filtres'"));
+            await page.addScriptTag({content:advanceHandlers});
+            assert.equal(await page.locator('#tel').isVisible(),true);
+            assert.equal(await page.locator('#nom').isVisible(),false);
+            await page.locator('#mostra-cerca-avancada').click();
+            assert.equal(await page.locator('#tel').isVisible(),false);
+            assert.equal(await page.locator('#nom').isVisible(),true);
+            assert.equal(await page.locator('.v12-filter-row').first().locator('#nom').count(),1);
+            assert.equal(await page.locator('.v12-filter-row.v12-advanced-profile').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),3);
+            await page.locator('#amaga-cerca-avancada').click();
+            assert.equal(await page.locator('#tel').isVisible(),true);
+            assert.equal(await page.locator('#nom').isVisible(),false);
             await page.evaluate(()=>{decorateStudent();$('#mostra-tots-registres').on('click',toggleEnrollmentGroups);});
             assert.equal(await page.locator('#cursos-altres tbody tr').count(),1);
             assert.equal(await page.locator('#cursos-altres .v3-state').textContent(),'BAIXA');

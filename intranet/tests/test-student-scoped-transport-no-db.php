@@ -57,4 +57,25 @@ if ($begin===false || $end===false
     || !str_contains($action,'NovicePromotionStudentSummaryService())->byIdentity')
     || preg_match('/\b(INSERT|UPDATE|DELETE|issueInvoice|registerPayment|putenv)\b/',$action))
     throw new LogicException('Novice summary must remain authenticated, anchored and read-only');
+require_once dirname(__DIR__).'/app/DevStudentAjaxReadContext.php';
+$sampleRef='0123456789abcdef';
+$checkFailure=static function(array $input,int $expected,string $code) use($sampleRef):void {
+    ob_start();
+    DevStudentAjaxReadContext::upstream($input,'UC111');
+    $raw=ob_get_clean();
+    $body=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+    if (http_response_code()!==$expected || $body!==['ok'=>false,'error'=>$code,'reference'=>$sampleRef])
+        throw new LogicException('Unsafe error projection or missing reference');
+};
+$checkFailure(['_http_status'=>403,'error'=>'Student economic read role is not authorized','_student_read_reference'=>$sampleRef,'private'=>'SYNTHETIC'],403,'SIF_ROLE_DENIED');
+$checkFailure(['_http_status'=>500,'error'=>'SYNTHETIC SQL TEXT','_student_read_reference'=>$sampleRef],502,'SIF_READ_UNAVAILABLE');
+$checkFailure(['_http_status'=>0,'_student_read_reference'=>$sampleRef,'_student_read_failure'=>'TRANSPORT'],502,'SIF_READ_UNAVAILABLE');
+ob_start();
+DevStudentAjaxReadContext::upstream(['_http_status'=>200,'ok'=>true,'rights'=>[]],'UC111');
+$body=json_decode(ob_get_clean(),true);
+if ($body!==['ok'=>true,'rights'=>[]] || http_response_code()!==200) throw new LogicException('Success changed');
+ob_start();
+DevStudentAjaxReadContext::upstream(['_http_status'=>403,'error'=>'private','_student_read_reference'=>'unsafe'],'UC042');
+$body=json_decode(ob_get_clean(),true);
+if (preg_match('/^[a-f0-9]{16}$/D',$body['reference']??'')!==1 || $body['error']!=='SIF_READ_REJECTED') throw new LogicException('Untrusted reference passed');
 echo "SCOPED_STUDENT_TRANSPORT: independent read, exact route and action guards PASS\n";

@@ -2111,7 +2111,11 @@ class SifInternalApiClient
         $uc004 = $signedPath === '/api/factures/before-payment.php'
             && in_array($payload['action']??null,['preview','confirm'],true);
         $ref = '';
-        if ($uc004) {
+        $studentPanel = $url === 'https://pay-dev.prisma.cat/api/students/economics.php'
+            && $signedPath === '/api/students/economics.php'
+            && (($payload['action'] ?? null) === 'novice_promotion_summary'
+                || (!array_key_exists('action',$payload) && isset($payload['id_insc'])));
+        if ($uc004 || $studentPanel) {
             foreach ($headers as $header) {
                 if (str_starts_with($header,'X-SIF-Request-Id: ')) {
                     $ref=substr(hash('sha256',substr($header,18)),0,16);
@@ -2122,18 +2126,24 @@ class SifInternalApiClient
         try {
             [$status, $response] = self::send($url, $headers, $body, $timeout);
         } catch (\Throwable $error) {
+            if ($studentPanel) return ['ok'=>false,'_http_status'=>0,'_student_read_reference'=>$ref,'_student_read_failure'=>'TRANSPORT'];
             if (!$uc004) throw $error;
             return ['ok'=>false,'_http_status'=>0,'code'=>'UC004_TRANSPORT_FAILED','reference'=>$ref];
         }
 
         $decoded = json_decode($response, true);
         if (!is_array($decoded)) {
+            if ($studentPanel) return ['ok'=>false,'_http_status'=>$status,'_student_read_reference'=>$ref,'_student_read_failure'=>'NON_JSON'];
             if ($tpvDiagnostic) return ['ok'=>false,'_http_status'=>$status,'_tpv_failure'=>'NON_JSON'];
             if ($uc004) return ['ok'=>false,'_http_status'=>$status,'code'=>'UC004_NON_JSON','reference'=>$ref];
             throw new RuntimeException('Invalid SIF internal API response');
         }
 
         $decoded['_http_status'] = $status;
+        if ($studentPanel && ($status >= 400 || ($decoded['ok'] ?? null) !== true)) {
+            $decoded['_student_read_reference'] = $ref;
+            $decoded['_student_read_failure'] = 'UPSTREAM';
+        }
         if ($uc004 && ($status>=400 || ($decoded['ok']??null)!==true) && !isset($decoded['reference'])) $decoded['reference']=$ref;
         return $decoded;
     }

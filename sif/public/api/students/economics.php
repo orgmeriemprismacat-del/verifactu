@@ -34,12 +34,18 @@ if ($rawBody === false) {
     return;
 }
 
+$panelRead = false;
+$panelStage = 'CONFIG';
 try {
     $candidate=json_decode($rawBody,true);
     if (is_array($candidate)&&in_array($candidate['action']??null,['manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists','manual_invoice_original_pricing','manual_linked_settlement_preview'],true))
         $sifSharedDevOwner='MANUAL_WORKSPACE';
+    $panelRead = in_array($_SERVER['HTTP_HOST'] ?? '', ['pay-dev.prisma.cat','pay-dev.prisma.cat:443'],true)
+        && is_array($candidate) && (($candidate['action'] ?? null) === 'novice_promotion_summary'
+            || (!array_key_exists('action',$candidate) && isset($candidate['id_insc'])));
     unset($candidate);
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
+    $panelStage = 'SIF_DB';
     $sifDb = ConnectionFactory::make($config);
 
     $internalApi = $config['internal_api'] ?? [];
@@ -55,6 +61,7 @@ try {
         (int) ($internalApi['max_clock_skew_seconds'] ?? 300)
     );
 
+    $panelStage = 'HMAC';
     $actor = $authenticator->authenticate(
         $_SERVER,
         $rawBody,
@@ -62,6 +69,7 @@ try {
         $signedPath
     );
 
+    $panelStage = 'INPUT';
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
         throw SifException::validation('Invalid JSON');
@@ -86,11 +94,13 @@ try {
             || !is_string($payload['dni'] ?? null) || preg_match('/^[A-Za-z0-9. _-]{3,30}$/D', $payload['dni']) !== 1) {
             throw SifException::validation('Invalid novice student summary request');
         }
+        $panelStage = 'PROMOTION_AUTHORIZATION';
         $queryConfig = $config['student_economics'] ?? [];
         (new InternalStudentEconomicScopeResolver(
             (array) ($queryConfig['full_read_roles'] ?? []),
             (array) ($queryConfig['minimal_read_roles'] ?? [])
         ))->resolveFull($actor);
+        $panelStage = 'WEB_IDENTITY';
         $legacy = ConnectionFactory::makeLegacy($config);
         $query = $legacy->prepare('SELECT DNI FROM inscripcions WHERE ID = ? LIMIT 2');
         $query->execute([$payload['id_insc']]);
@@ -103,6 +113,7 @@ try {
             || strlen($identity) < 3 || $normalize($identities[0]) !== $identity) {
             throw SifException::conflict('Novice student identity not verified');
         }
+        $panelStage = 'PROMOTION_READ';
         $summary = (new \Prisma\Sif\Service\NovicePromotionStudentSummaryService())->byIdentity($sifDb, $identity);
         JsonResponse::send(['ok'=>true,'read_only'=>true,'anchor_enrollment_id'=>$payload['id_insc']] + $summary);
         return;
@@ -376,6 +387,7 @@ try {
         || (isset($payload['correlation_id'])&&!is_string($payload['correlation_id'])))) {
         throw SifException::validation('Invalid selected enrollment documents request');
     }
+    $panelStage = 'WEB_CONNECTION';
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $idInsc = $payload['id_insc'] ?? null;
     if (!is_numeric($idInsc) || (int) $idInsc <= 0) {
@@ -411,6 +423,7 @@ try {
         (string) ($config['env'] ?? 'local')
     );
 
+    $panelStage = 'ECONOMIC_READ';
     JsonResponse::send(
         $gateway->view(
             $actor,
@@ -420,5 +433,22 @@ try {
         )
     );
 } catch (\Throwable $exception) {
+    if ($panelRead) {
+        $requestId = $_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '';
+        $ref = is_string($requestId) && preg_match('/^[a-f0-9-]{36}$/Di',$requestId) === 1
+            ? substr(hash('sha256',$requestId),0,16) : bin2hex(random_bytes(8));
+        $code = $exception->getCode();
+        $status = is_int($code) && $code >= 400 && $code <= 599 ? $code : 500;
+        $roleDenied = $status === 403 && in_array($exception->getMessage(),
+            ['Student economic read role is not authorized','Full student economic read scope required'],true);
+        $errno = $exception instanceof PDOException ? (int) ($exception->errorInfo[1] ?? 0) : 0;
+        $source = basename($exception->getFile());
+        if (preg_match('/^[A-Za-z0-9._-]{1,80}$/D',$source) !== 1) $source = '-';
+        error_log(sprintf('SIF_STUDENT_PANEL_READ_FAIL ref=%s stage=%s status=%d class=%s mysql_errno=%d source=%s:%d',
+            $ref,$panelStage,$status,get_class($exception),$errno,$source,$exception->getLine()));
+        JsonResponse::send(['ok'=>false,'error'=>$roleDenied?'SIF_ROLE_DENIED':'STUDENT_PANEL_READ_FAILED',
+            'reference'=>$ref],$status);
+        return;
+    }
     JsonResponse::fromThrowable($exception);
 }

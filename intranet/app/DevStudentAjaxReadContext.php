@@ -84,22 +84,48 @@ final class DevStudentAjaxReadContext
         echo json_encode($response, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
-    public static function upstream(array $response): void
+    /** Only the two DEV main-screen panels use this boundary. Do not relay
+     * an upstream exception, URL, SQL error or request payload to the browser. */
+    private static function failure(string $panel, string $stage, int $status, string $code,
+        mixed $reference = null, int $upstreamStatus = 0, string $class = '-'): void
     {
-        $status = (int) ($response['_http_status'] ?? 0);
-        unset($response['_http_status']);
-        if ($status < 200 || $status >= 500) {
-            self::send(['ok'=>false,'error'=>'SIF_READ_UNAVAILABLE'], 502);
-            return;
-        }
-        self::send($response, $status);
+        $ref = is_string($reference) && preg_match('/^[a-f0-9]{16}$/D', $reference) === 1
+            ? $reference : bin2hex(random_bytes(8));
+        error_log(sprintf('INTRA_STUDENT_PANEL_READ_FAIL panel=%s ref=%s stage=%s status=%d upstream=%d code=%s class=%s',
+            $panel,$ref,$stage,$status,$upstreamStatus,$code,$class));
+        self::send(['ok'=>false,'error'=>$code,'reference'=>$ref],$status);
     }
 
-    public static function error(Throwable $error): void
+    public static function upstream(array $response, string $panel): void
+    {
+        $status = (int) ($response['_http_status'] ?? 0);
+        $reference = $response['_student_read_reference'] ?? null;
+        $failure = $response['_student_read_failure'] ?? null;
+        unset($response['_http_status'],$response['_student_read_reference'],$response['_student_read_failure']);
+        if ($status === 200 && (($response['ok'] ?? null) === true
+            || ($response['resolution'] ?? null) === 'FEATURE_DISABLED')) {
+            self::send($response);
+            return;
+        }
+        $roleDenied = $status === 403 && in_array($response['error'] ?? null,
+            ['SIF_ROLE_DENIED','Student economic read role is not authorized','Full student economic read scope required'],true);
+        $http = in_array($status,[400,401,403,404,409,413,415,422,429],true) ? $status : 502;
+        $code = $roleDenied ? 'SIF_ROLE_DENIED' : ($http >= 500 ? 'SIF_READ_UNAVAILABLE' : 'SIF_READ_REJECTED');
+        $stage = in_array($failure,['TRANSPORT','NON_JSON','UPSTREAM'],true) ? $failure : 'UPSTREAM';
+        self::failure($panel,$stage,$http,$code,$reference,$status);
+    }
+
+    public static function error(Throwable $error, string $panel, string $stage): void
     {
         $code = (int) $error->getCode();
         $status = in_array($code, [400,401,403,404,405,409,413,415,422,429,502,503], true) ? $code : 503;
-        self::send(['ok'=>false,'error'=>$status >= 500 ? 'STUDENT_READ_UNAVAILABLE' : $error->getMessage()], $status);
+        $known = ['FEATURE_NOT_READY','METHOD_NOT_ALLOWED','HOST_NOT_ALLOWED','PATH_NOT_ALLOWED',
+            'HTTPS_REQUIRED','AJAX_REQUEST_REQUIRED','SAME_ORIGIN_REQUIRED','RECHECKED_SESSION_REQUIRED',
+            'STUDENT_CSRF_REQUIRED','INVALID_PRINCIPAL','INVALID_ENROLLMENT_ID','IDENTITY_INVALID',
+            'JSON_REQUIRED','BODY_TOO_LARGE','INVALID_JSON','JSON_OBJECT_REQUIRED','UNEXPECTED_FIELDS','INVALID_CORRELATION'];
+        $public = in_array($error->getMessage(),$known,true) ? $error->getMessage()
+            : ($status >= 500 ? 'STUDENT_READ_UNAVAILABLE' : 'STUDENT_READ_REJECTED');
+        self::failure($panel,$stage,$status,$public,null,0,get_class($error));
     }
 
     public static function jsonBody(): array

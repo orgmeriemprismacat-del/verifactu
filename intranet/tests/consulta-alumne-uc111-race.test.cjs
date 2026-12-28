@@ -25,7 +25,7 @@ $.ajax = opts => {
         done(fn) { this.success = fn; return this; }, fail(fn) { this.failure = fn; return this; },
         abort() { this.readyState = 4; this.failure({},'abort'); },
         resolve(result) { this.readyState = 4; this.success(result); },
-        reject(status = 0) { this.readyState = 4; this.failure({status},'timeout'); }
+        reject(status = 0, responseJSON) { this.readyState = 4; this.failure({status,responseJSON},'timeout'); }
     };
     requests.push(req);
     return req;
@@ -74,4 +74,13 @@ id = 'invalid';
 loaded('TEST-E');
 assert.match(markup,/ancoratge/);
 assert.equal(requests.length,7);
+id = 'info-academic-42';
+loaded('TEST-F');
+requests[7].reject(403,{error:'SIF_ROLE_DENIED',reference:'0123456789abcdef'});
+assert.match(markup,/permís econòmic complet/);
+assert.match(markup,/0123456789abcdef/);
+loaded('TEST-G');
+requests[8].reject(502,{reference:'<unsafe>'});
+assert.doesNotMatch(markup,/unsafe/);
+assert.match(markup,/Torna a consultar/);
 console.log('UC111: anchored response, malformed payloads, null amounts, retry, timeout and stale response PASS');
