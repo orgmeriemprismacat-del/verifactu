@@ -71,4 +71,65 @@ eq($profile['signature_name'],'Operadora Prova','operator signature');
 eq($profile['archive'],'resguard.secretaria@formacio.prisma.cat','original archive');
 eq($profile['secretary_name'],'Secretaria PrisMa','original visible sender');
 eq(str_contains(json_encode($profile,JSON_THROW_ON_ERROR),'synthetic-password'),false,'no credentials in snapshot');
-echo "CUR010 scoped snapshot OK\n";
+$plainOperator=new class {
+    public function getNom(){return ' Operadora ';}
+    public function getCognom(){return null;}
+    public function getDepart(){return 'Secretaria';}
+};
+eq($s::mailProfile($intranet,$plainOperator)['signature_name'],'Operadora','plain authenticated profile without surname');
+$invalidOperator=new class {
+    public function getNom(){return ['invalid'];}
+    public function getCognom(){return null;}
+    public function getDepart(){return 'Secretaria';}
+};
+try { $s::mailProfile($intranet,$invalidOperator); throw new RuntimeException('Invalid signature accepted'); }
+catch (DomainException $e) {eq($e->getMessage(),'CUR010_MAIL_PROFILE_REVIEW','invalid profile fails closed');}
+
+// Test actual postcommit composition: two original recipients, one QA destination,
+// no PAY read, no payment link, no natural ACK or flag write.
+require_once __DIR__.'/../app/MailSMTPComvive.php';
+final class Cur010MailSchemaStatement extends PDOStatement {
+    public function __construct() {}
+    public function fetchColumn(int $column=0):mixed {return 'web_dev';}
+}
+final class Cur010PendingMailReadDb extends PDO {
+    public bool $tx=false;
+    public array $queries=[];
+    public function __construct(private array $edition,private array $tutor) {}
+    public function inTransaction():bool {return $this->tx;}
+    public function beginTransaction():bool {if ($this->tx) throw new RuntimeException('Nested transaction'); $this->tx=true;return true;}
+    public function commit():bool {$this->tx=false;return true;}
+    public function rollBack():bool {$this->tx=false;return true;}
+    public function getAttribute(int $attribute):mixed {return PDO::ERRMODE_EXCEPTION;}
+    public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false {
+        eq($query,'SELECT DATABASE()','schema read only');
+        return new Cur010MailSchemaStatement();
+    }
+    public function prepare(string $query,array $options=[]):PDOStatement|false {
+        if (!$this->tx) throw new RuntimeException('Unfenced read');
+        $this->queries[]=$query;
+        if (str_starts_with($query,'SELECT `ANY`,MES,CURS,ESTAT')) return new Cur010TestStatement(['',[2026,'12','ABC'],[$this->edition]]);
+        if (str_starts_with($query,'SELECT DISTINCT p.DNI')) return new Cur010TestStatement(['',[7,'T1'],[$this->tutor]]);
+        throw new RuntimeException('Unexpected write or unrelated query');
+    }
+}
+putenv('SIF_ENV=development');
+$pendingDb=new Cur010PendingMailReadDb($tutorEdition,$tutorRead['recipient']);
+$command=['actor'=>'fixture','from'=>'ANUL·LAT','to'=>'PENDENT','request_id'=>'evt-reopen','edition'=>['any'=>'2026','mes'=>'12','curs'=>'ABC']];
+$envelopes=[];$original=[];
+$delivery=$s::deliverAfterCommit($pendingDb,$command,[$tutorIntent],$intranet,$plainOperator,'development',
+    fn()=>throw new RuntimeException('PENDENT must not read PAY'),fn()=>throw new RuntimeException('PENDENT must not generate a payment link'),
+    function(array $message)use(&$envelopes,&$original,$pendingDb):string {
+        eq($pendingDb->inTransaction(),false,'SMTP after transaction');
+        $original[]=$message['recipient_role'];
+        $envelopes[]=MailSMTPComvive::qaEnvelope(MailSMTPComvive::prepareEnvelope($message),'qa@example.invalid');
+        if ($message['recipient_role']==='ARCHIVE') eq($message['recipient'],'resguard.secretaria@formacio.prisma.cat','internal copy');
+        else eq($message['recipient'],'tutor@example.invalid','corporate tutor');
+        return 'qa';
+    },fn()=>true);
+eq($delivery,['accepted'=>0,'qa'=>1,'review'=>0,'not_sent'=>0],'one complete QA lot');
+eq($original,['ARCHIVE','TUTOR_CORPORATE'],'both original roles');
+eq(array_column($envelopes,'recipient'),['qa@example.invalid','qa@example.invalid'],'two redirected QA envelopes');
+eq(count($pendingDb->queries),6,'three fenced read-only snapshots, no ACK mutation');
+eq($s::deliverAfterCommit($pendingDb,$command,[],$intranet,$plainOperator,'development',null,fn()=>throw new RuntimeException('Unexpected PAY'),fn()=>throw new RuntimeException('Unexpected mail')),['accepted'=>0,'qa'=>0,'review'=>0,'not_sent'=>0],'no tutor no archive and no SMTP');
+echo "CUR010 scoped snapshot and pending dual-envelope contract OK\n";

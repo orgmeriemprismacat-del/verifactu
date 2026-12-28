@@ -177,8 +177,8 @@
                 fields.every(k => Number.isSafeInteger(c[k]) && c[k] >= 0) &&
                 fields.reduce((n,k) => n+c[k],0) === c.selected)
                 return {done:true, text:'Canvi d’estat desat correctament. '+ (c.selected === 0
-                    ? (change.to === 'P' ? 'Cap tutor actiu elegible per a l’avís. Els avisos als alumnes es gestionen a Avís cursos pendents.' : 'No hi havia destinataris elegibles per als avisos d’inici.')
-                    : 'Lots de comunicació: '+c.accepted+' acceptats, '+c.qa+' enviats al correu de test, '+c.not_sent+' no enviats, '+c.review+' en revisió.')};
+                    ? (change.to === 'P' ? 'Cap tutor actiu elegible: no s’ha generat cap correu al tutor ni al resguard de Secretaria. Els avisos als alumnes es gestionen a Avís cursos pendents.' : 'No hi havia destinataris elegibles per als avisos d’inici.')
+                    : 'Lots de comunicació: '+c.accepted+' acceptats, '+c.qa+' enviats al correu de test, '+c.not_sent+' no enviats, '+c.review+' en revisió.' + (change.to === 'P' ? ' Cada lot complet correspon a dos correus: tutor i resguard de Secretaria.' : ''))};
             return {done:false, text:'Acadèmic: canvi confirmat. Comunicacions: resultat incomplet; no repetir.'};
         }
         if (change.to === '0' && result?.status==='ACADEMIC_COMPLETED_TEST_NOTICES' &&
