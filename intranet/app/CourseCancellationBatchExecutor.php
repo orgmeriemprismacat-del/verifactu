@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/IntranetCourseStateManager.php';
 require_once __DIR__.'/CourseCancellationBatchPlan.php';
 require_once __DIR__.'/CourseCancellationPreviewView.php';
+require_once __DIR__.'/Cur010CommandDiagnostics.php';
 
 use Prisma\Sif\Service\CourseCancellationOperationSummary;
 
@@ -156,7 +157,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
         for ($i=0;$i<128;$i++) {
             try {$facts=$this->owner->facts($manifest);$lastFacts=$facts;}
             catch (Throwable $e) {
-                error_log('CUR010 owner evidence unavailable class='.get_class($e));
+                Cur010CommandDiagnostics::log($e,$manifest['operation_id'],'OWNER_FACTS',409);
                 return self::progress($manifest,$lastFacts,'OWNER_RESULT_UNKNOWN');
             }
             $plan=CourseCancellationBatchPlan::next($manifest,$facts);
@@ -198,12 +199,13 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
                     'CUR010_SPECIALIST_LEASE_LOST','CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE'],true)
                     ?$e->getMessage():'OWNER_EXCEPTION';
                 error_log('CUR010 owner step failed action='.$candidate['action'].' reason='.$safe.' class='.get_class($e));
+                Cur010CommandDiagnostics::log($e,$manifest['operation_id'],'OWNER_STEP',409);
                 return self::progress($manifest,$facts,'OWNER_RESULT_UNKNOWN',[$candidate]);
             }
         }
         try {return self::progress($manifest,$this->owner->facts($manifest),'OWNER_CONTINUATION_REQUIRED');}
         catch (Throwable $e) {
-            error_log('CUR010 owner continuation evidence unavailable class='.get_class($e));
+            Cur010CommandDiagnostics::log($e,$manifest['operation_id'],'OWNER_CONTINUATION',409);
             return self::progress($manifest,$lastFacts,'OWNER_RESULT_UNKNOWN');
         }
     }

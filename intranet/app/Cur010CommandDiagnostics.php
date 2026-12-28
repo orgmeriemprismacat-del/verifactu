@@ -1,0 +1,50 @@
+<?php
+declare(strict_types=1);
+
+/** Safe correlation for CUR-010. Never log exception messages, SQL or contact data. */
+final class Cur010CommandDiagnostics
+{
+    private static string $stage='REQUEST';
+    public static function stage(string $stage):void
+    {
+        if (preg_match('/^[A-Z_]{1,48}$/D',$stage)) self::$stage=$stage;
+    }
+    public static function beforeEffects():bool
+    { return in_array(self::$stage,['AUTHORIZATION','RUNTIME_COMPOSITION','LEASE','WEB_SCHEMA','CANCELLATION_COMPOSITION','ORDINARY_ADMISSION'],true); }
+    public static function classify(Throwable $error):string
+    {
+        $safe=['CUR010_ADMISSION_UNQUALIFIED','CUR010_ADMISSION_BUSY','CUR010_ORIGINAL_ROOT_MISSING','CUR010_WEB_SCHEMA_UNAVAILABLE',
+            'CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION','CUR010_ECONOMIC_API_UNAVAILABLE','CUR010_EDITION_BUSY',
+            'CUR010_LEASE_LOST','CUR010_ADMISSION_LOST','CUR010_ROSTER_CHANGED'];
+        if (in_array($error->getMessage(),$safe,true)) return $error->getMessage();
+        if ($error instanceof PDOException) {
+            $errno=(int)($error->errorInfo[1]??0);
+            return match($errno) {
+                1054,1146,1305=>'CUR010_WEB_SCHEMA_UNAVAILABLE',
+                1044,1045,1142,1143,1227,1370=>'CUR010_DB_PERMISSION_DENIED',
+                1205,1213=>'CUR010_DB_LOCKED',
+                default=>'CUR010_DATABASE_ERROR'
+            };
+        }
+        return $error instanceof Error?'CUR010_RUNTIME_ERROR':'PREVIEW_UNAVAILABLE_OR_EXECUTION_BLOCKED';
+    }
+    public static function log(Throwable $error,?string $requestId=null,?string $stage=null,int $http=503):string
+    {
+        $reference=bin2hex(random_bytes(8));
+        $original=$error;
+        while ($error->getPrevious()!==null && !$error instanceof PDOException) $error=$error->getPrevious();
+        $sqlstate=$error instanceof PDOException?(string)($error->errorInfo[0]??$error->getCode()):'';
+        $sqlstate=preg_match('/^[0-9A-Z]{5}$/D',$sqlstate)?$sqlstate:'-';
+        $errno=$error instanceof PDOException?(int)($error->errorInfo[1]??0):0;
+        $safeStage=is_string($stage)&&preg_match('/^[A-Z_]{1,48}$/D',$stage)?$stage:self::$stage;
+        $request=is_string($requestId)&&preg_match('/^[a-f0-9]{32}$/D',$requestId)?$requestId:'-';
+        // Only a syntactically valid missing PHP symbol, never the message itself.
+        $symbol='-';
+        if ($error instanceof Error && preg_match('/^(?:Class|Interface|Trait) "([A-Za-z_][A-Za-z0-9_\\\\]*)" not found$/D',$error->getMessage(),$m)) $symbol=$m[1];
+        elseif ($error instanceof Error && preg_match('/^Call to undefined (?:method|function) ([A-Za-z_][A-Za-z0-9_\\\\:]*)\(\)$/D',$error->getMessage(),$m)) $symbol=$m[1];
+        error_log('CUR010_COMMAND_FAILED code='.$http.' class='.get_class($original).' reference='.$reference
+            .' request='.$request.' stage='.$safeStage.' reason='.self::classify($original)
+            .' symbol='.$symbol.' source='.basename($error->getFile()).':'.$error->getLine().' sqlstate='.$sqlstate.' mysql_errno='.$errno);
+        return $reference;
+    }
+}

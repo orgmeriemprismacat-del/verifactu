@@ -6,6 +6,8 @@ header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 
+require_once dirname(__DIR__,2).'/Cur010CommandDiagnostics.php';
+$input=[];
 try {
     if (($_SERVER['REQUEST_METHOD']??'')!=='POST') {
         header('Allow: POST');
@@ -18,9 +20,11 @@ try {
     IntranetCourseStateCommand::checkRequest($_SERVER);
     $input=IntranetCourseStateCommand::parse($body);
     if ($input['action']==='preview_cancellation') {
+        Cur010CommandDiagnostics::stage('PREVIEW');
         require_once $app.'/CourseStatusPreviewBridge.php';
         $result=CourseStatusPreviewBridge::run($_SERVER,$body);
     } else {
+        Cur010CommandDiagnostics::stage('EXECUTION_BOOTSTRAP');
         require_once $app.'/CourseStatusExecutionBridge.php';
         $result=CourseStatusExecutionBridge::run($_SERVER,$body);
     }
@@ -33,10 +37,11 @@ try {
     // Never return SQL, credentials, personal data or raw exception messages.
     $specialistUnavailable=$status===409 && $e instanceof DomainException && $e->getMessage()==='CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE';
     $childUnavailable=$status===409 && $e instanceof DomainException && $e->getMessage()==='CUR010_CHILD_OWNER_UNAVAILABLE';
-    error_log('CUR010_COMMAND_FAILED code='.$status.' class='.get_class($e));
+    $reference=Cur010CommandDiagnostics::log($e,$input['request_id']??null,null,$status);
     echo json_encode(['status'=>$specialistUnavailable?'SPECIALIST_EXECUTOR_UNAVAILABLE':($childUnavailable?'CHILD_OWNER_UNAVAILABLE':match($status) {
-        401=>'SESSION_REQUIRED',403=>'ACCESS_DENIED',409=>'STALE_OR_UNAVAILABLE_EDITION',
+        401=>'SESSION_REQUIRED',403=>'ACCESS_DENIED',409=>in_array(Cur010CommandDiagnostics::classify($e),['CUR010_ADMISSION_BUSY','CUR010_ORIGINAL_ROOT_MISSING','CUR010_EDITION_BUSY'],true)?Cur010CommandDiagnostics::classify($e):'STALE_OR_UNAVAILABLE_EDITION',
         405=>'METHOD_NOT_ALLOWED',413=>'BODY_TOO_LARGE',415=>'JSON_REQUIRED',
-        422=>'INVALID_REQUEST',default=>'PREVIEW_UNAVAILABLE_OR_EXECUTION_BLOCKED',
-    }),'execution_allowed'=>false],JSON_THROW_ON_ERROR);
+        422=>'INVALID_REQUEST',default=>Cur010CommandDiagnostics::classify($e),
+    }),'execution_allowed'=>false,'reference'=>$reference,
+        'not_started'=>($input['action']??null)==='confirm' && Cur010CommandDiagnostics::beforeEffects()],JSON_THROW_ON_ERROR);
 }
