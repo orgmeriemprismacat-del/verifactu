@@ -19,7 +19,7 @@
     },
     {
       "path": "PagamentRegalAutomatic.php",
-      "sha256": "bd339984a9c97fe55a08e73fa994c52d9eaa5499b7e96166a22498be5adfa659"
+      "sha256": "2439a4d8835e592edbd9e72f762ea8e9c58612834dbbaab0d9f6a958b5b709ea"
     },
     {
       "path": "PagamentTallerAutomatic.php",
@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "29be8a927886fa5b82f27b4b802d37add2f02e640dad94f36dc22007afa76cd3"
+      "sha256": "1c54629a231553438637a72b6927602a70a4caf0d81eb764609e89ff2fbdcb96"
     },
     {
       "path": "Uc108ConfirmationToken.php",

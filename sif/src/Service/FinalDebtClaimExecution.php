@@ -1313,7 +1313,42 @@ final class FinalDebtClaimExecution
     public function execute(int $id,string $ticket,array $actor): array
     {
         if(!preg_match('/^[a-f0-9]{64}$/D',$ticket)) throw SifException::validation('Invalid FINAL ticket');
-        return $this->scope($id,function()use($id,$ticket,$actor):array{
+        if (!Cur010ProjectionScope::requested())
+            return $this->executeOwned($id,$ticket,$actor,static function():void {});
+        // FINAL is an independent academic writer. Obtain the edition scope
+        // before its existing OTP/group/member locks, including all shared members.
+        $before=$this->finalEditionMembers($id);
+        return Cur010ProjectionScope::run($this->sif,$this->web,$before['ids'],
+            function(\Closure $editionCheckpoint)use($id,$ticket,$actor,$before):array{
+                $checkpoint=function()use($id,$before,$editionCheckpoint):void{
+                    $editionCheckpoint();
+                    if ($this->finalEditionMembers($id)!==$before)
+                        throw SifException::conflict('FINAL edition family changed; recover original request');
+                };
+                return $this->executeOwned($id,$ticket,$actor,$checkpoint);
+            },false);
+    }
+
+    private function finalEditionMembers(int $id):array
+    {
+        $tail=$this->web->inTransaction()?' FOR SHARE':'';
+        $rows=self::query($this->web,'SELECT ID,IDPAG,TIPUS_INSC FROM inscripcions WHERE ID=? LIMIT 2'.$tail,[$id])->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1 || (string)$rows[0]['ID']!==(string)$id
+            || (int)$rows[0]['IDPAG']<1 || (string)(int)$rows[0]['IDPAG']!==(string)$rows[0]['IDPAG'])
+            throw SifException::conflict('FINAL edition family unavailable');
+        $ids=[$id];
+        if (in_array($rows[0]['TIPUS_INSC'],['G','P'],true)) {
+            $ids=array_map('intval',self::query($this->web,'SELECT ID FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001'.$tail,[$rows[0]['IDPAG']])->fetchAll(PDO::FETCH_COLUMN));
+            if (!$ids || count($ids)>2000 || !in_array($id,$ids,true))
+                throw SifException::conflict('FINAL edition family unavailable');
+        }
+        return ['identity'=>$rows[0],'ids'=>$ids];
+    }
+
+    private function executeOwned(int $id,string $ticket,array $actor,\Closure $editionCheckpoint):array
+    {
+        return $this->scope($id,function()use($id,$ticket,$actor,$editionCheckpoint):array{
+            $editionCheckpoint();
             $this->begin($id);
             $r=$this->source($id);
             $event=$this->prior($id);
@@ -1359,6 +1394,7 @@ final class FinalDebtClaimExecution
                 if($engine!=='InnoDB') throw SifException::conflict('FINAL WEB writer not transactional');
                 $reason='Deutor';
                 $append=static fn($old)=>((string)$old===''?'':$old.'. ').$reason;
+                $editionCheckpoint();
                 $q=self::query($this->web,"UPDATE inscripcions SET `INSC CURS`='M',data_reclamacio=CURRENT_TIME,
                     DATA_BAIXA=UTC_TIMESTAMP(),QUI_BAIXA=?,MOTIU_BAIXA=?,pag_observacions=?,
                     OBSERVACIONS=CONCAT(COALESCE(OBSERVACIONS,''),' ',?) WHERE ID=? AND `INSC CURS`='1'",
@@ -1395,8 +1431,10 @@ final class FinalDebtClaimExecution
                     if($p[$field]!==$value) throw SifException::conflict('FINAL group payer changed before commit');
                 $this->assertGroupInvitation($p);
             }
-            $this->web->commit();
-            $this->sif->commit();
+            $editionCheckpoint();
+            if (!$this->web->commit()) throw SifException::unavailable('FINAL WEB commit uncertain');
+            if (!$this->sif->commit()) throw SifException::unavailable('FINAL SIF commit uncertain');
+            $editionCheckpoint();
             // The canonical blocker demands a committed DATA_BAIXA. Retain
             // named CURS/OTP locks across the commits and use the same service.
             // M retains the original payable invitation, unlike an actual X

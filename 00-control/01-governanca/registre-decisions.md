@@ -5857,3 +5857,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC044-CREDIT-CROSS-IDPAG-2026-12-28-01
 
 [Acreditació de crèdit llegat i rebuts comptables multi-IDPAG](DEC-INTRA-FAC044-CREDIT-CROSS-IDPAG-2026-12-28-01.md): acord d'abast Meriem; productor natiu i acreditació Ed25519 independent amb domini propi, cadena monetària i custòdia; cobertura V3 completa i aprovacions per membre/IDPAG, lease de totes les famílies, CLI drafts privats. Proves locals focalitzades PASS; Sodium positiu/QA MySQL/HTTP/hosting NV; no s'activen flags ni es creen aprovacions reals.
+
+### 28/12/2026 · DEC-CUR010-ESCRIPTORS-INDEPENDENTS-2026-12-28-01
+
+[UC047, REGAL i escriptors independents sota lease PHP](DEC-CUR010-ESCRIPTORS-INDEPENDENTS-2026-12-28-01.md): abast Meriem; resum versionat i recuperacions, dret consumit UC018, pagament directe REGAL, marcatge FINAL i reclamació, manifest PAY. Proves locals PASS; QA física NV i NO GO per retirar triggers/rutines, sense flags ni desplegament.

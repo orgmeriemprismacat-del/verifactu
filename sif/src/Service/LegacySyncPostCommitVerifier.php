@@ -25,7 +25,8 @@ final class LegacySyncPostCommitVerifier
         string $uuidFactura,
         string $numVisible,
         string $estatCobrament,
-        ?array $version = null
+        ?array $version = null,
+        ?\Closure $checkpoint = null
     ): array {
         foreach ([$uuidFactura, $numVisible, $estatCobrament] as $value) {
             if (trim($value) === '' || strlen($value) > 120 || preg_match('/[\x00-\x1F\x7F]/', $value)) {
@@ -36,6 +37,9 @@ final class LegacySyncPostCommitVerifier
             throw SifException::conflict('UC-047 requires its own committed WEB transaction');
         }
 
+        if (Cur010ProjectionScope::requested() && ($checkpoint === null || $version === null)) {
+            throw SifException::conflict('CUR010 UC-047 requires committed scoped recovery');
+        }
         $targets = $this->targets($relations);
         if ($targets === []) {
             throw SifException::conflict('UC-047 has no syncable legacy relations');
@@ -48,6 +52,9 @@ final class LegacySyncPostCommitVerifier
         }
 
         try {
+            // Verify gift links and enrollment identities inside the original WEB
+            // transaction before any mutation (the checkpoint locks parent rows).
+            $checkpoint?->__invoke();
             $outcomes = [];
             $expectedMarker = "\nSIF {$numVisible} {$estatCobrament} {$uuidFactura}";
             foreach ($targets as $target) {
@@ -109,9 +116,11 @@ final class LegacySyncPostCommitVerifier
                     'result' => $wasSynced ? 'ALREADY_SYNCED' : 'UPDATED',
                 ];
             }
+            $checkpoint?->__invoke();
             if (!$legacyDb->commit()) {
                 throw SifException::unavailable('UC-047 WEB summary commit failed');
             }
+            $checkpoint?->__invoke();
             return $outcomes;
         } catch (\Throwable $error) {
             if ($legacyDb->inTransaction()) {
