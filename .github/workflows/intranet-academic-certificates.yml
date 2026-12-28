@@ -35,7 +35,6 @@ jobs:
           --health-retries=30
     env:
       SIF_ENV: test
-      CERTIFICATE_TEST_MYSQL_PORT: "${{ job.services.mysql.ports[3306] }}"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,4 +69,6 @@ jobs:
           php intranet/tests/test-student-certificate-preview-context-no-db.php
           php intranet/tests/test-academic-certificate-runtime.php
       - name: Real isolated MySQL, original templates, PDF and journal
+        env:
+          CERTIFICATE_TEST_MYSQL_PORT: "${{ job.services.mysql.ports[3306] }}"
         run: php intranet/tests/test-academic-certificate-mysql.php --disposable-ci
