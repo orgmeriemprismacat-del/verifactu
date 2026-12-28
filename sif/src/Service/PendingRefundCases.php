@@ -2970,7 +2970,7 @@ final class PendingRefundCases
         if ($sealed) {
             self::requireValid(is_string($allocation['retention_scope_hash']??null)
                 && preg_match('/^[a-f0-9]{64}$/D',$allocation['retention_scope_hash'])===1);
-            unset($allocation['retention_scope_hash']);
+            unset($allocation['retention_scope_hash'],$allocation['native_free_retention']);
             $allocation['schema']='FAC044_SPLIT_V1';
         }
         self::requireValid(($allocation['schema']??null)==='FAC044_SPLIT_V1'
@@ -3072,7 +3072,7 @@ final class PendingRefundCases
     {
         $this->transactionRequired();
         CourseReceiptOwnershipJournal::assertEvidenceConnections($this->db,$web);
-        $guard=function(array $scope,array $before,array $after)use($web,$id,$check):void {
+        $guard=function(array $scope,array $before,array $after)use($web,$id,$check):?array {
             $row=$this->query('SELECT display_json FROM pending_refund_case WHERE case_id=? FOR UPDATE',[$id])->fetchColumn();
             $display=json_decode((string)$row,true,16,JSON_THROW_ON_ERROR);
             $receipt=$display['original_tpv_scope']??null;
@@ -3084,9 +3084,36 @@ final class PendingRefundCases
             $snapshot=Fac044NativeDisposition::snapshot($this->db,$source,$receipt,$fiscal);
             $held=$this->reservations($scope['enrollment_id']);ksort($held,SORT_STRING);
             self::requireValid($held===$before);
+            if($fiscal['net_cents']===0){
+                // The exact released reservation becomes a FREE residual of
+                // this same ledger, not a second credit or payment.
+                Fac044NativeDisposition::assertStudent($web,$scope['enrollment_id'],(string)($display['dni']??''),$fiscal);
+                self::assertFreeRetention($snapshot,$before,$after,$snapshot['original_tpv_scope'],$fiscal);
+                return Fac044NativeDisposition::freeSeal($scope,$snapshot['original_tpv_scope'],$fiscal);
+            }
             self::assertProtectedRetention($snapshot,$before,$after,$snapshot['original_tpv_scope']);
+            return null;
         };
         $this->transitionInternal($actor,$name,$id,$version,$action,$reason,$selected,$guard,null,true);
+    }
+
+    /** Full direct root held before the operation; after it, reserved
+     * plus reusable balance must exhaust the reconciled residual. */
+    public static function assertFreeRetention(array $snapshot,array $before,array $after,array $receipt,array $fiscal):void
+    {
+        self::requireValid(Fac044NativeDisposition::receiptScope($receipt,$receipt['enrollment_id']??0)
+            &&($fiscal['net_cents']??null)===0&&($fiscal['uuid']??null)===$receipt['uuid_factura']
+            &&CourseReceiptOwnershipJournal::uuid($fiscal['rectification']??null)
+            &&($snapshot['protected_cents']??null)===0&&count($before)===1
+            &&array_keys($before)===array_keys($after)&&array_keys($before)===$receipt['lots']
+            &&($snapshot['eligible_lots']??null)===$before&&($snapshot['ledger_cents']??null)===array_sum($before)
+            &&($snapshot['web_cents']??null)===array_sum($before)&&Fac044OriginalTpvReturn::matches($snapshot,$receipt));
+        $held=array_filter($after,static fn(int $n):bool=>$n>0);
+        foreach($after as $lot=>$n)self::requireValid(is_int($n)&&$n>=0&&$n<=$before[$lot]);
+        $free=array_sum($before)-array_sum($after);
+        $view=self::availabilityForLots($snapshot,$held,$receipt);
+        self::requireValid($free>0&&$view['status']==='CALCULATED'&&$view['protected_cents']===0
+            &&$view['reserved_cents']===array_sum($after)&&$view['available_cents']===$free);
     }
 
     /** Extra decision binding; the shared commercial adapter still validates
@@ -3194,7 +3221,7 @@ final class PendingRefundCases
             && count($allocation['lots'])>0 && count($allocation['lots'])<=100
             && is_int($allocation['requested_cents']??null));
         if ($action==='split') self::splitReplaySelection($allocation);
-        else self::requireValid(count($allocation)===4);
+        else self::requireValid(count($allocation)===(isset($allocation['native_free_retention'])?5:4));
         $before=[];$after=[];$sum=0;$enrollment=null;$prev='';
         foreach ($allocation['lots'] as $row) {
             self::requireValid(is_array($row) && count($row)===5);
@@ -3238,7 +3265,10 @@ final class PendingRefundCases
         $scope=self::retentionScope($caseId,$version-1,$actor,$action,$reason,
             $maps['enrollment_id'],$maps['before'],$maps['after']);
         self::requireValid(hash_equals($scope['scope_hash'],$allocation['retention_scope_hash']));
-        return $scope+['event_version'=>$version,'retained_cents'=>array_sum($maps['before'])-array_sum($maps['after'])];
+        $free=$allocation['native_free_retention']??null;
+        if($free!==null) Fac044NativeDisposition::assertFreeSeal($scope,$free);
+        return $scope+['event_version'=>$version,'retained_cents'=>array_sum($maps['before'])-array_sum($maps['after'])]
+            +($free===null?[]:['native_free_retention'=>$free]);
     }
 
     /** Private read for a future independent protection provider. The
@@ -3399,7 +3429,7 @@ final class PendingRefundCases
         if (($courseCancellation || ($display['origin']??null)==='Baixa') && in_array($action,['retain','split'],true)) {
             self::requireValid(self::hasAgreementReference($agreementReason));
         }
-        if ($courseCancellation && $decision) {
+        if (($courseCancellation || ($display['origin']??null)==='Baixa') && $decision) {
             $display['resolution']=match($action) {
                 'change_pending'=>'CHANGE_PENDING','retain'=>'RETAINED','split'=>'PARTIAL_REFUND_AUTHORIZED',
                 'authorize'=>'REFUND_AUTHORIZED','authorize_partial'=>'PARTIAL_REFUND_AUTHORIZED',default=>'DECISION_PENDING',
@@ -3512,9 +3542,15 @@ final class PendingRefundCases
                 }
                 ksort($before,SORT_STRING);ksort($after,SORT_STRING);
                 $scope=self::retentionScope($id,$version,$actor,$action,$agreementReason,$enrollment,$before,$after);
-                $retentionGuard($scope,$before,$after);
+                $free=$retentionGuard($scope,$before,$after);
                 $this->transactionRequired();
                 $eventAllocation=self::sealRetentionAllocation($scope,$eventAllocation);
+                if($free!==null){
+                    Fac044NativeDisposition::assertFreeSeal($scope,$free);
+                    self::requireValid(!isset($display['native_free_retention']));
+                    $eventAllocation['native_free_retention']=$free;
+                    $display['native_free_retention']=$free;
+                }
             }
             $expectedLots=[];
             foreach ($locked as $i=>$lot) {

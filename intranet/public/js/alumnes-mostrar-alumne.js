@@ -1792,14 +1792,14 @@
             counterpart.append($('<option></option>').val(m[1]).text(title.text().trim()+' · '+m[1]));
         });
         var request=$('<input type="text" class="form-control form-control-sm" maxlength="36" autocomplete="off" aria-label="Referència de l’autorització acreditada">');
-        var status=$('<p class="small mt-2" role="status" aria-live="polite"></p>').text('Selecciona una autorització fiscal independent per als lots que es volen traspassar. No es crea cap expedient.');
+        var status=$('<p class="small mt-2" role="status" aria-live="polite"></p>').text('Selecciona l’altra inscripció i l’import. Els casos de saldo lliure conciliat es poden revisar i confirmar directament.');
         var preview=$('<div class="mt-2"></div>');
         var review=$('<button type="button" class="btn btn-outline-primary btn-sm">Revisa l’autorització</button>');
         var amount=$('<input type="text" inputmode="decimal" maxlength="13" class="form-control form-control-sm" aria-label="Import a traspassar en euros">');
-        var draft=$('<button type="button" class="btn btn-outline-primary btn-sm">Prepara la sol·licitud</button>');
+        var draft=$('<button type="button" class="btn btn-outline-primary btn-sm">Prepara el traspàs</button>');
         box.append($('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Altra inscripció'),counterpart),
             $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Referència de l’autorització acreditada'),request),
-            $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Import parcial o total (€), per preparar una autorització nova'),amount),
+            $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Import parcial o total (€)'),amount),
             $('<div class="v12-money-choice-grid"></div>').append(draft,review),status,preview);
         var busy=false, fixed=false;
         if(direction==='OUT'){
@@ -1862,6 +1862,22 @@
             }
             return false;
         }
+        function renderTransferPreview(r,data){
+                var p=r.preview;
+                var fiscal=r.status==='FISCAL_REVIEW';
+                if((r.status!=='READY_FOR_REVIEW'&&!fiscal)||!p||!/^[a-f0-9]{64}$/.test(r.review_token||'')||
+                    !['cents','retained_cents','target_after_cents','invoice_count','lot_count'].every(function(k){return Number.isSafeInteger(p[k])&&p[k]>=0&&p[k]<=999999999999;})||
+                    p.cents<=0||p.lot_count<=0||p.invoice_count<=0||p.target_after_cents<p.cents)return false;
+                var euro=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
+                status.text((fiscal?'Emissió fiscal autoritzada · ':data.amount_cents?'Saldo lliure disponible · ':'Proposta acreditada · ')+p.lot_count+' lots · '+p.invoice_count+' factures de destí');
+                preview.append($('<p class="small"></p>').text('Import: '+euro.format(p.cents/100)+' · Romanent a origen: '+euro.format(p.retained_cents/100)+' · Destí: '+euro.format(p.target_after_cents/100)),
+                    $('<button type="button" class="btn btn-primary btn-sm">Confirma el traspàs acreditat</button>').text(fiscal?'Confirma l’emissió fiscal':'Confirma el traspàs acreditat').on('click',function(){
+                        if(!current()||busy||mutationBusy()||!window.confirm(fiscal?'Confirma l’emissió fiscal per '+euro.format(p.cents/100)+'? Els diners encara no es mouran.':'Confirma el traspàs de '+euro.format(p.cents/100)+'?'))return;
+                        preview.empty();
+                        call('wallet_transfer_confirm',Object.assign({},data,{review_token:r.review_token}),function(result){return showResult(result,data);},true);
+                    }));
+                return true;
+        }
         counterpart.add(request).add(amount).on('change input',function(){preview.empty();status.text('Cal revisar aquesta selecció.');});
         draft.on('click',function(){
             if(direction==='OUT'&&view.attr('data-wallet-kind')!=='CALCULATED'){
@@ -1885,6 +1901,7 @@
             preview.empty();status.text('Consultant la disponibilitat i les factures aptes…');
             call('wallet_transfer_draft',data,function(r){
                 if(showResult(r,data))return true;
+                if(r.status==='READY_FOR_REVIEW')return renderTransferPreview(r,data);
                 var d=r.draft;
                 if(r.status!=='UNSIGNED_REQUEST'||!d||!['FAC044_FREE_SCOPED_REQUEST_V1','FAC044_FREE_FISCAL_REQUEST_V2'].includes(d.schema)||d.executable!==false||
                     d.request_id!==ref||d.amount_cents!==cents||!/^[a-f0-9]{64}$/.test(d.scope_sha256||''))return false;
@@ -1907,20 +1924,7 @@
             preview.empty();status.text('Verificant titularitat, saldo, lots i cobertura fiscal…');
             call('wallet_transfer_preview',data,function(r){
                 if(showResult(r,data))return true;
-                var p=r.preview;
-                var fiscal=r.status==='FISCAL_REVIEW';
-                if((r.status!=='READY_FOR_REVIEW'&&!fiscal)||!p||!/^[a-f0-9]{64}$/.test(r.review_token||'')||
-                    !['cents','retained_cents','target_after_cents','invoice_count','lot_count'].every(function(k){return Number.isSafeInteger(p[k])&&p[k]>=0&&p[k]<=999999999999;})||
-                    p.cents<=0||p.lot_count<=0||p.invoice_count<=0||p.target_after_cents<p.cents)return false;
-                var euro=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
-                status.text((fiscal?'Emissió fiscal autoritzada · ':'Proposta acreditada · ')+p.lot_count+' lots · '+p.invoice_count+' factures de destí');
-                preview.append($('<p class="small"></p>').text('Import: '+euro.format(p.cents/100)+' · Romanent a origen: '+euro.format(p.retained_cents/100)+' · Destí: '+euro.format(p.target_after_cents/100)),
-                    $('<button type="button" class="btn btn-primary btn-sm">Confirma el traspàs acreditat</button>').text(fiscal?'Confirma l’emissió fiscal':'Confirma el traspàs acreditat').on('click',function(){
-                        if(!current()||busy||mutationBusy()||!window.confirm(fiscal?'Confirma l’emissió fiscal per '+euro.format(p.cents/100)+'? Els diners encara no es mouran.':'Confirma el traspàs de '+euro.format(p.cents/100)+'?'))return;
-                        preview.empty();
-                        call('wallet_transfer_confirm',Object.assign({},data,{review_token:r.review_token}),function(result){return showResult(result,data);},true);
-                    }));
-                return true;
+                return renderTransferPreview(r,data);
             });
         });
         return box;

@@ -99,7 +99,7 @@ final class IntranetEnrollmentWalletReader
             throw new RuntimeException('Traspàs acreditat no disponible.',403);
         if ($id===$counterpart||!in_array($input['direction']??null,['OUT','IN'],true)
             ||!is_string($input['request_id']??null)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$input['request_id'])
-            ||($action==='wallet_transfer_draft'&&(!is_int($input['amount_cents']??null)||$input['amount_cents']<=0||$input['amount_cents']>999999999999))
+            ||(($action==='wallet_transfer_draft'||($action==='wallet_transfer_confirm'&&array_key_exists('amount_cents',$input)))&&(!is_int($input['amount_cents']??null)||$input['amount_cents']<=0||$input['amount_cents']>999999999999))
             ||($action==='wallet_transfer_confirm'&&(!is_string($input['review_token']??null)||!preg_match('/^[a-f0-9]{64}$/D',$input['review_token']))))
             throw new RuntimeException('Traspàs invàlid.',422);
         foreach ([$id,$counterpart] as $n) IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
@@ -108,7 +108,7 @@ final class IntranetEnrollmentWalletReader
             default=>throw new RuntimeException('Traspàs invàlid.',422)},
             'selected'=>['id'=>$id,'dni'=>$dni],'counterpart'=>$counterpart,'direction'=>$input['direction'],'request_id'=>$input['request_id']];
         if ($action==='wallet_transfer_confirm') $cmd['review_token']=$input['review_token'];
-        if ($action==='wallet_transfer_draft') $cmd['amount_cents']=$input['amount_cents'];
+        if ($action==='wallet_transfer_draft'||($action==='wallet_transfer_confirm'&&isset($input['amount_cents']))) $cmd['amount_cents']=$input['amount_cents'];
         $result=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),$cmd);
         foreach ([$id,$counterpart] as $n) IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
         if (($result['ok']??null)!==true||($result['request_id']??null)!==$input['request_id']
@@ -141,7 +141,7 @@ final class IntranetEnrollmentWalletReader
             $out['draft']=$safe;
         }
         if (in_array($result['status'],['READY_FOR_REVIEW','FISCAL_REVIEW'],true)) {
-            if ($action!=='wallet_transfer_preview'||!is_string($result['review_token']??null)
+            if (($action!=='wallet_transfer_preview'&&!($action==='wallet_transfer_draft'&&$result['status']==='READY_FOR_REVIEW'))||!is_string($result['review_token']??null)
                 ||!preg_match('/^[a-f0-9]{64}$/D',$result['review_token'])||!is_array($result['preview']??null))
                 throw new RuntimeException('Proposta no acreditada.',409);
             $preview=[];

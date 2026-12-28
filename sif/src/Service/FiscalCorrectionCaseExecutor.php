@@ -21,7 +21,7 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
 /** Thin workflow adapter: existing issuers remain owners of fiscal mutations. */
 final class FiscalCorrectionCaseExecutor implements FiscalCorrectionCaseExecutorInterface
 {
-    public function __construct(private \PDO $db, private array $config)
+    public function __construct(private \PDO $db, private array $config, private bool $exclusiveCancellation=false)
     {
     }
 
@@ -219,6 +219,7 @@ final class FiscalCorrectionCaseExecutor implements FiscalCorrectionCaseExecutor
         ))->resolve($actor);
         $commands = $this->rectificationCommands();
         $context = ['correlation_id' => $case['case_uuid'], 'causation_id' => $approval['decision_event_uuid']];
+        if($this->exclusiveCancellation)$context['reject_previously_rectified_original']=true;
         $preview = $commands->preview($executorActor, $case['uuid_factura'], $correction, $classification, $context);
         $result = $commands->confirm($executorActor, $case['uuid_factura'], $correction, $classification,
             $preview['fingerprint'], $context);

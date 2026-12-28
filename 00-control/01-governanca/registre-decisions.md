@@ -1,3 +1,7 @@
+## 2026-12-28 · DEC-FAC044-RECTIFICACIO-SALDO-2026-12-28-05
+
+Meriem autoritza automatització de rectificativa íntegra ordinària en anul·lació massiva i conservació com a romanent lliure quan la cobertura fiscal real és zero. [Decisió](DEC-FAC044-RECTIFICACIO-SALDO-2026-12-28-05.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-RECTIFICACIO-SALDO-DEV-2026-12-28.md). Supera parcialment -04: UC074/UC005 canònics, F1 exclusiva exempta i lot directe; segell de decisió, reserva alliberada sense generar altre crèdit, consulta i traspàs ordinari a F1 existent del mateix destinatari. Cap flag, migració, cron ni simulació. DEV físic NV, criteri fiscal a validar, casos complexos continuen revisió.
+
 ## 2026-12-28 · DEC-FAC044-DISPOSICIO-INTRANET-2026-12-28-04
 
 Meriem autoritza anul·lació massiva pagada ordinària, traspassos i conservacions directes amb els controls fiscals i econòmics reals. [Decisió](DEC-FAC044-DISPOSICIO-INTRANET-2026-12-28-04.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-DISPOSICIO-INTRANET-2026-12-28.md). Supera parcialment -03: reutilització de reserva UC006, traspàs directe acotat amb F1 de destí i conservació amb cobertura fiscal vigent. Cap nou flag, cron, SQL ni simulació. DEV NV; casos complexos i automatització fiscal no coberts.

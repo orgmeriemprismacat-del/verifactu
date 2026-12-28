@@ -12,3 +12,6 @@ Continuació i superació parcial de [DEC-FAC044-ACCIO-INTRANET-2026-12-28-03](D
 - No activar flags, no SQL mutatiu, ni migracions, ni crons nous. No alterar gate, permisos o proveïdors especials dels casos no coberts. Rectificació no emesa: resoldre pel circuit fiscal real vigent; no inferir classificació. Mantenir recuperació de moviments històrics, propietaris diferents, multi-arrel i compensacions complexes.
 
 Evidència: lint de PHP/JS i 14 contractes purs locals PASS; DEV físic NV, sense creació ni mutació dels 15 expedients. Desplegament i proves: [runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-DISPOSICIO-INTRANET-2026-12-28.md).
+
+
+**SUPERADA PARCIALMENT PER [DEC-FAC044-RECTIFICACIO-SALDO-2026-12-28-05](DEC-FAC044-RECTIFICACIO-SALDO-2026-12-28-05.md)** en l'automatització de la rectificativa íntegra ordinària i la conservació de saldo lliure conciliat. La resta de límits es manté.

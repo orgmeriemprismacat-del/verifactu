@@ -222,7 +222,10 @@ try {
     if (in_array($action,['wallet_transfer_preview','wallet_transfer_confirm','wallet_transfer_recover','wallet_transfer_draft'],true)) {
         $input=$body(1200);
         $fields=['id','dni','counterpart','direction','request_id'];
-        if ($action==='wallet_transfer_confirm') $fields[]='review_token';
+        if ($action==='wallet_transfer_confirm') {
+            $fields[]='review_token';
+            if(array_key_exists('amount_cents',$input))$fields[]='amount_cents';
+        }
         if ($action==='wallet_transfer_draft') $fields[]='amount_cents';
         if (!$hasExactFields($input,$fields)) throw new RuntimeException('Consulta invàlida',422);
         require_once $root.'/app/IntranetEnrollmentWalletReader.php';
