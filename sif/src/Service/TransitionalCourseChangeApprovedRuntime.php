@@ -153,6 +153,12 @@ final class TransitionalCourseChangeApprovedRuntime
         return $a;
     }
 
+    public function fiscalRuntimeConfig():array
+    {
+        $this->current();
+        return $this->config;
+    }
+
     public function approval():array {return $this->current();}
 
     // Wrap the exact current evidence in a map so the canonical original

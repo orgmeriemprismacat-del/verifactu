@@ -43,6 +43,8 @@ final class TransitionalCourseChangeFiscalProducer
         $p=$a['fiscal_issue_plan']??null;
         self::need(($a['approved']??null)===true&&($a['fiscal_resolved']??null)===false
             &&($a['requires_invoice_scope']??null)===true&&($a['fiscal_action']??null)==='RECTIFY_AND_REISSUE'
+            &&!array_key_exists('invoice_scope_proposal',$a)&&!array_key_exists('invoice_coverage_mode',$a)
+            &&!array_key_exists('manual_fiscal_resolution',$a)&&!array_key_exists('fiscal_plan',$a)
             &&!array_key_exists('fiscal_documents',$a)&&!array_key_exists('invoice_scope',$a)&&!array_key_exists('event',$a)
             &&is_array($p)&&count($p)===4&&($p['schema']??null)===self::SCHEMA
             &&is_array($p['corrections']??null)&&!array_is_list($p['corrections'])&&count($p['corrections'])<=64
@@ -297,9 +299,10 @@ final class TransitionalCourseChangeFiscalProducer
         return $j['UC071_FISCAL_PREPARED']['event'];
     }
 
-    public static function execute(PDO $db,PDO $web,array $a,array $cfg,\Closure $channelProof):void
+    public static function execute(PDO $db,PDO $web,array $a,array $cfg,\Closure $channelProof,\Closure $guard):void
     {
-        $assertFences=static function()use($db,$web,$a,$channelProof):void{
+        $assertFences=static function()use($db,$web,$a,$channelProof,$guard):void{
+            $guard();
             self::need(!$db->inTransaction()&&$web->inTransaction()&&$db!==$web
                 &&RefundRegistrationSql::column($db,'SELECT DATABASE()')==='sif_dev'
                 &&RefundRegistrationSql::column($web,'SELECT DATABASE()')==='web_dev');

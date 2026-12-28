@@ -9,6 +9,15 @@ $check=static function(bool $ok)use(&$n):void{if(!$ok)throw new RuntimeException
 $reject=static function(Closure $f)use($check):void{
     try{$f();}catch(DomainException|JsonException){$check(true);return;}throw new RuntimeException('Unsafe driver state accepted');
 };
+$native=['paid'=>9000,'price'=>10000,'fee'=>0,'refund'=>0,'treatment'=>'',
+    'destination_paid'=>9000,'reserved_at_origin'=>0];
+Driver::assertNativeAmounts($native,['first'=>4000,'second'=>5000]);
+Driver::assertNativeAmounts(['price'=>9000]+$native,[9000]);
+foreach ([[],[8999],[9001],[9000,0],[9001,-1],['9000'],[4500,4501]] as $parts)
+    $reject(fn()=>Driver::assertNativeAmounts($native,$parts));
+foreach (['price'=>8999,'fee'=>1,'refund'=>1,'treatment'=>'reserva','destination_paid'=>8999,
+    'reserved_at_origin'=>1,'paid'=>'9000'] as $field=>$value)
+    $reject(fn()=>Driver::assertNativeAmounts([$field=>$value]+$native,[4000,5000]));
 foreach (['NEW','RECOVER','NOTICE','TERMINAL'] as $mode) {
     foreach ([false,true] as $hasProof) {
         foreach ([false,true] as $accepted) {
