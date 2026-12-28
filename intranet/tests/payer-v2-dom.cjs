@@ -1,6 +1,6 @@
 // node intranet/tests/payer-v2-dom.cjs path/to/jquery.min.js > fixture.html
 const read=p=>require('fs').readFileSync(p,'utf8');
-console.log(`<!doctype html><meta charset="utf-8"><main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>
+console.log(`<!doctype html><meta charset="utf-8"><div class="modal-content"><h2 id="prisma-academic-title">Informació</h2><main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main></div>
 <script>${read(process.argv[2])}</script><script>${read(__dirname+'/../public/js/gestio-pagador-v2.js')}</script>
 <script>
 try {
@@ -8,7 +8,7 @@ let confirmed=0,stale=true;
 const check=(v,m)=>{if(!v)throw Error(m)};
 const press=t=>$('button').filter(function(){return $(this).text()===t}).click();
 const ticket='a'.repeat(32), version='b'.repeat(64);
-const canonicalPreview=x=>({draft:Object.assign({release:false},x.data),mail:{text:'<img src=x>',subject:'Prova'},
+const canonicalPreview=x=>({draft:Object.assign({release:false},x.data),mail:{text:'<img src=x>\\n[ENLLAC_PAY]\\nMoltes gràcies',subject:'Prova'},
  reason:x.data.reason,blocked:false,missing:[],ticket:x.preview_mode==='CONFIRM'?ticket:null});
 const item={revision:'version-A',company:'Escola',entity:'3',responsible:'7',name:'Joana',surname:'Pou',email:'j@example.org',nif:'TEST'};
 PrismaPayerV2.mount($,$('main'),$('article'),{
@@ -39,10 +39,13 @@ debt.click();check(!release.prop('checked')&&debt.prop('checked'),'replace'); $(
 $('input[type=text]').last().val('intern').trigger('input'); $('label:contains("Facturar") input').prop('checked',true).trigger('change');
 press('Guardar i enviar');check(!$('.payer-confirm').length&&$('[role=status]').text().includes('ha canviat'),'stale balance');
 stale=false;
-press('Correu al responsable');check($('.payer-v2').text().includes('bústia de proves'),'DEV routing');check(!$('img').length&&$('main').text().includes('<img src=x>')&&!$('.payer-confirm').length,'escape and no confirm for mail');
-press('Vista PAY');check($('.payer-v2 .border').last().text().includes('TEST')&&!$('.payer-v2 .border').last().text().includes('intern')&&!$('.payer-confirm').length,'PAY read-only');
-press('Tornar al formulari');press('Guardar i enviar');check(!confirmed,'early write');
-check($('.payer-v2 .border:visible').last().text().includes('Escola normalitzada pel servidor'),'exact server draft visible');
+press('Correu al responsable');check($('.payer-v2').text().includes('bústia de proves')&&$('#prisma-academic-title').text()==='Previsualització del correu','DEV routing and mail title');check(!$('img').length&&$('main').text().includes('<img src=x>')&&!$('.payer-confirm').length,'escape and no confirm for mail');
+check($('.payer-v2-letter').length===1&&$('.payer-v2-letter').text().includes('Prova')&&$('.payer-v2-footer').text().includes('Veure PAY'),'mail letter and PAY navigation');
+press('Accedeix al pagament →');check($('.payer-v2-pay').text().includes('TEST')&&!$('.payer-v2-pay').text().includes('intern')&&!$('.payer-confirm').length,'PAY read-only');
+check($('#prisma-academic-title').text()==='Vista del pagador'&&$('.payer-v2-pay').text().includes('Verifica el teu correu')&&$('.payer-v2-pay').text().includes('No s’ha emès cap OTP'),'PAY preview title and explicit non-execution');
+check($('.payer-v2-pay input,.payer-v2-pay button,.payer-v2-pay a').length===0,'no fake OTP or payment action');
+press('← Tornar al gestor');press('Guardar i enviar');check(!confirmed,'early write');
+check($('.payer-v2-review').text().includes('Escola normalitzada pel servidor')&&$('#prisma-academic-title').text()==='Confirmació del canvi'&&!$('.payer-v2 .v3-tabs').is(':visible'),'exact server draft and confirmation title');
 press('Confirmar i enviar');
 check(confirmed===1,'confirm');
 // Separate fixture: asynchronous open responses must not leak across enrollment navigation.

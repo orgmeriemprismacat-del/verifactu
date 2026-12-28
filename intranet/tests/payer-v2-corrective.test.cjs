@@ -128,7 +128,7 @@ assert(preview.indexOf("$mode=$in['preview_mode']")<preview.indexOf("unset($_SES
 assert(preview.indexOf("$ticket=null;")<preview.indexOf("if ($mode==='CONFIRM' && $missing"));
 assert(preview.indexOf("if ($mode==='CONFIRM' && $missing")<preview.indexOf("random_bytes(16)"));
 assert(preview.includes("'ticket'=>$ticket,")&&!preview.includes("'ticket'=>$_SESSION"));
-assert(js.includes("renderImpact($('<section class=\"v12-payer-card\"></section>').appendTo(preview),p,res)"));
+assert(js.includes("renderImpact(review,p,res)") && js.includes("payer-v2-review"));
 assert(!js.includes('impact.clone()'));
 const scoped={...v,enrollment_id:8,idpag:123};
 const profile=Object.fromEntries(['entity','responsible','company','nif','address','zip','city','province','country','name','surname','email'].map(k=>[k,'value']));
@@ -153,3 +153,20 @@ assert(!valid({...draft,draft:{...profile,release:true}},scoped,'CONFIRM',profil
 assert(!valid({...draft,draft:{...profile,sync:true}},scoped,'CONFIRM',profile));
 assert(valid({...draft,draft:{...profile,company:'Nom normalitzat'}},scoped,'CONFIRM',profile));
 console.log('PASS isolated read-only preview tickets and exact server draft scope (unit/static)');
+
+// HTML Pagador V2: distinct letter/PAY/review cards, real proposal only.
+for(const label of ['payer-v2-identity','payer-v2-letter','payer-v2-pay','payer-v2-review',
+    'payer-v2-footer','Previsualització del correu','Vista del pagador','Confirmació del canvi','Veure PAY',
+    '← Tornar a Pagament','← Tornar al gestor','Torna a editar','Afegir l’entitat i el responsable al directori'])
+    assert(js.includes(label),label);
+assert(js.includes("nav.toggle(n!==3)"));
+assert(js.includes("if(n===1) mailPreview(res,p,true)"));
+assert(js.includes("if(n===2) payPreview(res,p)"));
+assert(js.includes("if(send) mailPreview(res,p,false)"));
+assert(js.includes("res.mail.text.split('[ENLLAC_PAY]')"));
+assert(js.includes("button('Accedeix al pagament →',()=>draft(2,false),true)"));
+assert(js.includes("No s’ha emès cap OTP ni s’ha iniciat cap cobrament"));
+assert(!js.includes("123456")&&!js.includes("pgdemoPay")&&!js.includes("pgverify"));
+assert(js.includes("if(res.blocked)")&&js.includes("Pagament en revisió"));
+assert(js.includes("res.fiscal_coverage==='PRIOR'"));
+console.log('PASS payer HTML V2 preview layout, navigation and no fictitious PAY (static)');
