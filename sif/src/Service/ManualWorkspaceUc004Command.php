@@ -180,9 +180,16 @@ final class ManualWorkspaceUc004Command
     public function confirm(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing,
         string $expectedFingerprint,bool $confirmed,InvoiceBeforePaymentService $issuer,string $commandId,array $delivery):array
     {
-        if(ManualLinkedRuntime::fenceEnabled())return CourseCancellationIngressFence::withAnchor($sif,$web,$anchor,
-            fn()=>$this->confirmUnderLease($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$confirmed,$issuer,$commandId,$delivery));
-        return $this->confirmUnderLease($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$confirmed,$issuer,$commandId,$delivery);
+        $result=ManualLinkedRuntime::fenceEnabled()?CourseCancellationIngressFence::withAnchor($sif,$web,$anchor,
+            fn()=>$this->confirmUnderLease($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$confirmed,$issuer,$commandId,$delivery)):
+            $this->confirmUnderLease($sif,$web,$intra,$config,$actor,$anchor,$billing,$expectedFingerprint,$confirmed,$issuer,$commandId,$delivery);
+        // Original commercial lease is released. The link owner obtains its
+        // own locks; an invitation failure never rolls back the issued F1.
+        if(InvoicePaymentLinkRuntime::enabled()&&self::uuid($result['uuid_factura']??null)){
+            try{$result['invoice_payment_link']=(new InvoicePaymentLinkService())->publishAfterIssue($sif,$web,$result['uuid_factura'],$actor['actor_id']);}
+            catch(\Throwable){$result['invoice_payment_link']=['state'=>'REVIEW_REQUIRED'];}
+        }
+        return $result;
     }
     private function confirmUnderLease(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,int $anchor,array $billing,
         string $expectedFingerprint,bool $confirmed,InvoiceBeforePaymentService $issuer,string $commandId,array $delivery):array
@@ -230,7 +237,7 @@ final class ManualWorkspaceUc004Command
                 throw SifException::conflict('UC004 original dispatch missing before commit');
             $j=json_decode($journal['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
             $verified=ManualWorkspaceInvoiceMail::confirmSelection(['billing'=>$prepared['payload']['billing'],
-                'lines'=>$prepared['payload']['lines'],'total'=>$prepared['payload']['totals']['total']],$delivery);
+                'lines'=>$prepared['payload']['lines'],'total'=>$prepared['payload']['totals']['total']],$delivery,'Factura','before');
             if(!ManualWorkspaceInvoiceMail::sameSelection($j['delivery']??null,$verified))throw SifException::conflict('UC004 mail preference changed');
             $contract=self::commercialContract($db,$web,$scope,$stage);
             $fresh=Uc023FiscalApprovalProposal::resolveBilling($intra,$contract['context']['inscription'],
@@ -273,7 +280,7 @@ final class ManualWorkspaceUc004Command
             self::assertCourseChangeReady($stage,$source);
             if(!hash_equals($prepared['fingerprint'],$hash))throw SifException::conflict('UC004 preview changed');
             $delivery=ManualWorkspaceInvoiceMail::confirmSelection(['billing'=>$prepared['payload']['billing'],
-                'lines'=>$prepared['payload']['lines'],'total'=>$prepared['payload']['totals']['total']],$delivery);
+                'lines'=>$prepared['payload']['lines'],'total'=>$prepared['payload']['totals']['total']],$delivery,'Factura','before');
             $prior=self::rows($db,"SELECT RESOURCE_ID FROM sif_audit_event
                 WHERE RESOURCE_TYPE='UC004_WORKSPACE_COMMAND' AND ACTION='DISPATCH' AND RESULT='REQUESTED'
                 AND (RESOURCE_ID=? OR JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.inscription_id'))=?) LIMIT 2 FOR UPDATE",[$cmd,(string)$anchor]);

@@ -476,9 +476,10 @@ final class PrivatePaymentNotificationWorker
         }
 
         try {
-            // Only a real worker invocation can publish a missing paid gift card.
+            // Only a real worker invocation can recover a missing authorized
+            // invoice link (or publish a missing paid gift card).
             // Dry runs and the postclaim check remain read-only.
-            $prepared = $this->composer->prepare($sif, $legacy, $row, $documentRoot, $sendReal);
+            $prepared = $this->composer->prepare($sif, $legacy, $row, $documentRoot, $sendReal, $sendReal);
         } catch (\Throwable $error) {
             // Known PRE-SMTP preparation failure is safe to classify as FAILED;
             // an operator can repair the source and explicitly requeue it.

@@ -21,10 +21,10 @@ check(str_contains($v2['text'],'Factura A/2026/001')&&!str_contains($v2['text'],
 check(!str_contains($v1['text'],'CaixaBank'));
 check(Mail::render($f,'COPY','v2')['text']===$v2['text']);
 $pv=['billing'=>$p['billing'],'lines'=>$p['lines'],'total'=>'150.00'];
-foreach(['v1','v2','v3','v4'] as $version){
+foreach(['v1','v2','v3','v4','v5'] as $version){
   $draft=Mail::draftPreviews($p['billing'],$p['lines'],'150.00','Factura',$version);
   $choice=['destination'=>'CONTACT','fingerprint'=>$draft['CONTACT']['fingerprint']];
   check(Mail::confirmSelection($pv,$choice,'Factura',$version)['recipient_hash']===hash('sha256','contact@example.test'));
 }
 check(Mail::directDrafts($prepared)===$d);
-echo "UC004 v1–v4 mail: PASS\n";
+echo "UC004 v1–v5 mail: PASS\n";

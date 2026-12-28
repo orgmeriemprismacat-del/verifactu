@@ -110,9 +110,9 @@ try {
             $result+=\Prisma\Sif\Service\ManualWorkspaceDraftPdf::fields($config,$result);
         JsonResponse::send($result);return;
     }
-    $withMailDraft=static function(array $result)use($config):array{
+    $withMailDraft=static function(array $result,string $version='v6')use($config):array{
         return $result+\Prisma\Sif\Service\ManualWorkspaceDraftPdf::fields($config,$result)+['mail_previews'=>\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(
-            $result['billing'],$result['lines'],$result['total'])];
+            $result['billing'],$result['lines'],$result['total'],'Factura',$version)];
     };
     if(in_array($payload['action']??null,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE'],true)){
         $queue=$payload['action']==='LINKED_INVOICE_MAIL_QUEUE';
@@ -280,7 +280,7 @@ try {
             $result=(new \Prisma\Sif\Service\ManualWorkspaceLaterInstallmentPreview())->preview(
                 $sif,$web,$intra,$config,$actor,$payload['anchor'],$collection,$payload['billing']);
         }
-        JsonResponse::send($withMailDraft($result),200);
+        JsonResponse::send($withMailDraft($result,$payload['action']==='UC004_WORKSPACE_PREVIEW'?'v5':'v6'),200);
         return;
     }
     if (($payload['action']??null)==='UC023_WORKSPACE_PREVIEW'

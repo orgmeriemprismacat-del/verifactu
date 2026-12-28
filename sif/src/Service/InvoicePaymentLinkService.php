@@ -58,7 +58,7 @@ final class InvoicePaymentLinkService
                         return array_replace(self::view($row,$invoice,false),['eligible'=>true,'review_required'=>true,'fiscal_document'=>$scope['fiscal_document']??$invoice]);
                     }
                 }
-                return array_replace(self::view($row,$invoice,(bool)$usable),['eligible'=>(bool)$scope['replacement_preflight_ready'],'kind'=>$scope['kind']??'ORDINARY','shared_invoice_count'=>count($scope['shared_invoices']??[]),'gift_pending_cents'=>($scope['kind']??null)===GiftInvoiceLinkScope::KIND?$scope['pending_cents']:null,'partial_coverage'=>$scope['partial_coverage']??false,'uncovered_cents'=>$scope['uncovered_cents']??0,'fiscal_document'=>$scope['fiscal_document']??$invoice]);
+                return array_replace(self::view($row,$invoice,(bool)$usable),['eligible'=>(bool)$scope['replacement_preflight_ready'],'pending_cents'=>$usable?$scope['pending_cents']:null,'kind'=>$scope['kind']??'ORDINARY','shared_invoice_count'=>count($scope['shared_invoices']??[]),'gift_pending_cents'=>($scope['kind']??null)===GiftInvoiceLinkScope::KIND?$scope['pending_cents']:null,'partial_coverage'=>$scope['partial_coverage']??false,'uncovered_cents'=>$scope['uncovered_cents']??0,'fiscal_document'=>$scope['fiscal_document']??$invoice]);
             }
             $version=(int)($row['VERSION_NO']??0);
             if($version!==$expectedVersion)throw SifException::conflict('Payment link changed; reload');
@@ -128,7 +128,13 @@ final class InvoicePaymentLinkService
         $invoice=self::collectionRoot($db,$invoice);
         $existing=self::one($db,'SELECT VERSION_NO,STATE FROM invoice_payment_link WHERE UUID_FACTURA=?',[$invoice]);
         if($existing)return ['state'=>$existing['STATE'],'version'=>(int)$existing['VERSION_NO']];
-        $result=$this->manage($db,$web,$invoice,'PUBLISH',0,$actor);
+        try{$result=$this->manage($db,$web,$invoice,'PUBLISH',0,$actor);}
+        catch(SifException $e){
+            if($e->getCode()!==409)throw $e;
+            $existing=self::one($db,'SELECT VERSION_NO,STATE FROM invoice_payment_link WHERE UUID_FACTURA=?',[$invoice]);
+            if(!$existing)throw $e;
+            return ['state'=>$existing['STATE'],'version'=>(int)$existing['VERSION_NO']];
+        }
         unset($result['url']);return $result;
     }
 
