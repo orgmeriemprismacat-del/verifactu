@@ -11,7 +11,7 @@ assert.match(linked,/const ready=readyActions.includes\(p.action\)&&!blocked/);
 assert.match(linked,/remainder===0\?'settled':'pending'/);
 assert.match(linked,/if\(blocked\)\{[\s\S]*?return;[\s\S]*?appendUc023Fiscal/);
 assert.match(linked,/Consultar el TPV anterior/);
-assert.match(reader,/firstOperationReview\(\$db,\$ids\[0\],\$idpag\)/);
+assert.match(reader,/firstOperationReview\(\$db,\$ids\[0\],\$idpag,\$request\['amount'\]\)/);
 assert.match(producer,/firstOperationRows\(\$sif,\$id,false\)/);
 assert.match(producer,/firstOperationRows\(\$sif,\$id,\$sif->inTransaction\(\)\)/);
 assert.match(producer,/if\(\$review!==null\)throw SifException::conflict/);

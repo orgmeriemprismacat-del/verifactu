@@ -7,6 +7,7 @@ final class ManualWorkspaceRectificationSession
 {
     private const SLOT='_manual_workspace_rectification';
     private const SEARCH='_manual_workspace_rectification_search';
+    private const RESULT='_manual_workspace_rectification_result';
 
     public static function search(array &$s,string $actor,array $items):void
     {
@@ -87,6 +88,48 @@ final class ManualWorkspaceRectificationSession
             &&in_array($x['result']??null,['SUCCEEDED','REUSED'],true)&&self::uuid($x['uuid_factura_rectificativa']??null)
             &&($context['workspace_result']['uuid_factura']??null)===$x['uuid_factura_rectificativa'])
             unset($s[self::SLOT]);
+    }
+    /** Render only the exact committed rectification family proved by PAY.
+     * The same function is used for the initial ACK and read-only refresh. */
+    public static function committedResult(array $context,?string $decision=null,?string $issued=null):array
+    {
+        $event=$context['decision_event_uuid']??null;$x=$context['execution']??null;
+        $info=$context['workspace_result']??null;
+        $invoice=$x['uuid_factura_rectificativa']??null;
+        if(($context['state']??null)!=='APPROVED'||!self::uuid($event)
+            ||($decision!==null&&$event!==$decision)||!is_array($x)
+            ||($x['decision_event_uuid']??null)!==$event
+            ||!in_array($x['result']??null,['SUCCEEDED','REUSED'],true)||!self::uuid($invoice)
+            ||($issued!==null&&$invoice!==$issued)
+            ||!is_array($info)||($info['uuid_factura']??null)!==$invoice)
+            throw new RuntimeException('Resultat rectificatiu no verificable',409);
+        $result=['ok'=>true,'status'=>'RECTIFICATION_COMMITTED','uuid_factura'=>$invoice,
+            'command_id'=>$event,'payment_registered'=>false,'can_repeat'=>false];
+        foreach(['num_visible','total','document_status','pdf_document_id'] as $field)
+            $result[$field]=$info[$field]??null;
+        return $result;
+    }
+
+    /** Keep the last confirmed result separate from the write journal.
+     * A completed command never becomes PREPARED again during refresh. */
+    public static function rememberResult(array &$s,string $actor,string $original,array $result):void
+    {
+        if(!self::uuid($original)||!self::uuid($result['command_id']??null)
+            ||!self::uuid($result['uuid_factura']??null)||($result['status']??null)!=='RECTIFICATION_COMMITTED'
+            ||($result['can_repeat']??null)!==false)
+            throw new RuntimeException('Resultat rectificatiu no verificable',409);
+        $s[self::RESULT]=['actor'=>$actor,'original'=>$original,'decision'=>$result['command_id'],
+            'issued'=>$result['uuid_factura'],'at'=>time()];
+    }
+
+    public static function resultScope(array $s,string $actor,mixed $event):array
+    {
+        $e=$s[self::RESULT]??null;
+        if(!self::uuid($event)||!is_array($e)||($e['actor']??null)!==$actor
+            ||($e['decision']??null)!==$event||!self::uuid($e['original']??null)||!self::uuid($e['issued']??null)
+            ||time()-(int)($e['at']??0)>1800)
+            throw new RuntimeException('Torna a consultar el resultat de la rectificativa original',409);
+        return ['original'=>$e['original'],'decision'=>$e['decision'],'issued'=>$e['issued']];
     }
     public static function uuid(mixed $v):bool
     {return is_string($v)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$v)===1;}

@@ -6222,3 +6222,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-FACTURES-VISOR-WEB-2026-12-28-01
 
 [Visor WEB independent del motor PDF](DEC-INTRA-CONSULTA-FACTURES-VISOR-WEB-2026-12-28-01.md): previsualització HTML aïllada i PDF separat, diagnòstics, ACL/gates i disseny corporatiu preservats. Node/PHP WASM PASS; DEV 401 i PDF real NV, cap flag activat.
+
+### 28/12/2026 · DEC-INTRA-FAC036-DEMO-FINAL-2026-12-28-01
+
+[Repàs final de la demo de factura manual](DEC-INTRA-FAC036-DEMO-FINAL-2026-12-28-01.md): cobrament posterior independent amb format humà, fallback d'enllaç complet, consulta exacta read-only de rectificativa ja emesa i contracte de prova TPV actualitzat. 17 Node + 14 PHP WASM i lint PASS locals. Informe antic de cron BLOCKED; DEV HTTP/MySQL/SMTP/OTP/PDF/FTP NV. Cap SQL, flag ni emissió real.
