@@ -190,13 +190,15 @@ final class EnrollmentCancellationApprovalProducer
 
     public static function operatorPlan(PDO $sif,PDO $web,string $request,int $id,string $actor,string $ticket,
         EnrollmentCancellationRouteAuthority $authority,\Prisma\Sif\Repository\EnrollmentCancellationCaseRepository $cases,
-        EnrollmentCancellationSnapshotService $snapshots):array
+        EnrollmentCancellationSnapshotService $snapshots,bool $courseCancellation=false):array
     {
         CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
         self::guard($authority->canPrepare($actor));
         $draft=EnrollmentCancellationWebApproval::lockedIntent($web,$request,$id,$actor);
-        self::guard(!array_key_exists('final_ticket',$draft['intent'])&&!array_key_exists('course_cancellation',$draft['intent'])
+        self::guard(!array_key_exists('final_ticket',$draft['intent'])
+            &&array_key_exists('course_cancellation',$draft['intent'])===$courseCancellation
             &&hash_equals(hash('sha256',$request.$draft['input_hash'].$draft['source_hash']),$ticket));
+        if($courseCancellation) EnrollmentCancellationWebApproval::assertCourseCancellation($sif,$draft,$request,$id,$actor);
         $case=$cases->findByRequestId($sif,$request,true);
         $source=$draft['source'];$paid=$source['payment_cents'];$price=$source['price_cents'];
         $snapshot=$snapshots->resolve($id);
@@ -284,7 +286,7 @@ final class EnrollmentCancellationApprovalProducer
         }
         $plan=['approved'=>true,'actor_id'=>$actor,'accredited_by'=>$actor,'idpag'=>$source['idpag'],
             'state'=>$source['state'],'price_cents'=>$price,'owner_key'=>null,'decision'=>$packet['draft_decision'],
-            'fiscal'=>$fiscal,'release'=>$release,'parts'=>$parts,'grants'=>$want>0?$authority->refundGrants($actor,false):[],
+            'fiscal'=>$fiscal,'release'=>$release,'parts'=>$parts,'grants'=>$want>0?$authority->refundGrants($actor,$courseCancellation):[],
             'direct_receipt_scope'=>$scope,'display'=>$want>0?self::display($sif,$web,$draft,$snapshot,$packet):[]];
         self::guard($authority($plan));
         self::guard(EnrollmentCancellationWebApproval::approvedProtection($source,self::operatorQuote($source,$request),

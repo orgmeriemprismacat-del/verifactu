@@ -1,3 +1,7 @@
+## 2026-12-28 · DEC-FAC044-DISPOSICIO-INTRANET-2026-12-28-04
+
+Meriem autoritza anul·lació massiva pagada ordinària, traspassos i conservacions directes amb els controls fiscals i econòmics reals. [Decisió](DEC-FAC044-DISPOSICIO-INTRANET-2026-12-28-04.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-DISPOSICIO-INTRANET-2026-12-28.md). Supera parcialment -03: reutilització de reserva UC006, traspàs directe acotat amb F1 de destí i conservació amb cobertura fiscal vigent. Cap nou flag, cron, SQL ni simulació. DEV NV; casos complexos i automatització fiscal no coberts.
+
 ## 2026-12-28 · DEC-FAC044-ACCIO-INTRANET-2026-12-28-03
 
 Meriem autoritza accions directes d'INTRANET, sense autoritzacions externes ni crons innecessaris. [Decisió](DEC-FAC044-ACCIO-INTRANET-2026-12-28-03.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-ACCIO-INTRANET-DEV-2026-12-28.md). FAC044 obre excessos/duplicats/reduccions UC090 reals sota ACL, reserves i relectura; AL012 tramita baixa pagada de rebut directe únic amb fiscalitat real. FAC001 enllaç del TPV. Supera parcialment les decisions de signatures/cron ordinari; no elimina les cues històriques ni la prova de retorn efectiu. Cap flag/DDL/simulació; DEV físic NV, 15 casos no creats. Casos complexos i baixa massiva pagada pendents.

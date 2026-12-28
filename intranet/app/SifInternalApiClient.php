@@ -207,7 +207,7 @@ class SifInternalApiClient
                 '/api/students/course-activation-notice.php'=>true, // typed read-only owner validates the request
                 '/api/students/economics.php'=>$action==='payment_method_search'
                     && is_array($payload['enrollment_ids']??null) && count($payload['enrollment_ids'])===1,
-                '/api/enrollment-cancellations/manage.php'=>in_array($action,['course_cancellation_child','status','preview','execute','academic','communicate'],true),
+                '/api/enrollment-cancellations/manage.php'=>in_array($action,['course_cancellation_child','status','preview','execute','academic','communicate','apply_operator_course'],true),
                 '/api/redsys/payment-link/block.php'=>($payload['source_type']??null)==='CURS'
                     && (($action==='preview_original_course_link')||($action==='block_original_course_link'&&($payload['reason_code']??null)==='WITHDRAWAL')),
                 default=>false,

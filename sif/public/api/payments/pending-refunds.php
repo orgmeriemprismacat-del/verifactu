@@ -264,9 +264,12 @@ try {
             foreach($result['cases'] as &$case)if(($case['uc004_entity_account']??false)===true)$case['entity_terminal_available']=true;
             unset($case);
         }
-        if (!$summary && PendingRefundRuntimeOwner::retentionAvailable($base)) {
+        if (!$summary) {
+            $legacyRetention=PendingRefundRuntimeOwner::retentionAvailable($base);
+            $nativeRetention=PendingRefundRuntimeOwner::retentionAvailable($base,true);
             foreach ($result['cases'] as &$case) {
-                if (PendingRefundRuntimeOwner::canOfferRetention($case)) {
+                $native=($case['native_disposition_candidate']??false)===true;
+                if (($native?$nativeRetention:$legacyRetention)&&PendingRefundRuntimeOwner::canOfferRetention($case)) {
                     $case['retention_preview_only']=false;
                     $case['protected_split_available']=($case['confirmed_cents']??null)===0 && ($case['reserved_cents']??0)>1
                         && is_array($case['decision_lots']??null) && count($case['decision_lots'])>0 && count($case['decision_lots'])<=100;

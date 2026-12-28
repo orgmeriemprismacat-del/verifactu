@@ -25,9 +25,10 @@ class NativeCourseCancellationProjectionOwner extends SharedTransitionalProjecti
             throw new \DomainException('CUR010 native handoff unavailable');
         $committed=(new CourseCancellationPendingDecision($sif))->readCommittedChild($event,$edition,$enrollment,$actor);
         if (isset($committed['decision']['mode'])) {
-            if ($this->protection===null || $this->receiptApproval===null)
-                throw new \DomainException('CUR010 independent current commercial evidence unavailable');
             $handoff=NativeCourseCancellationReservation::read($sif,$committed,$event,$edition,$enrollment,$actor);
+            if (!CourseCancellationPendingDecision::nativeDirectHandoff($committed,$handoff['approval'])
+                && ($this->protection===null || $this->receiptApproval===null))
+                throw new \DomainException('CUR010 current commercial evidence unavailable');
         } else {
             if ($source['payment_cents']!==0) throw new \DomainException('CUR010 late payment requires review');
             $handoff=self::zeroHandoff($committed,$event,$edition,$enrollment,$actor);
