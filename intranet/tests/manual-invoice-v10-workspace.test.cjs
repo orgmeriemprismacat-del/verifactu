@@ -13,7 +13,7 @@ assert.match(html,/id="manual-return-search" hidden disabled/);
 assert.match(html,/value="EMAIL"/);
 assert.match(js,/if\(issueRecoveryPending\|\|issueDispatched\|\|busy\|\|linkedDispatching\)return/);
 assert.match(js,/function fiscalPaper\(data,title,total\)/);
-assert.match(js,/Previsualització · no emesa/);
+assert.match(js,/Esborrany sense número fiscal/);
 assert.match(js,/markLinkedStage\(output,3\)/);
 assert.match(js,/markLinkedStage\(target,5\)/);
 assert.match(css,/\.manual-invoice \[hidden\]/);

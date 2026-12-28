@@ -5,6 +5,9 @@ const csrf = el('tpv-main').dataset.csrf;
 const form = el('tpv-form'), message = el('tpv-message'), results = el('tpv-results');
 let rows = [], page = 0, busy = false, activeFilter = '';
 let summaryButtons = [];
+const orderHintMatch=/^#order=([0-9]{4}[A-Za-z0-9]{0,8})$/.exec(location.hash);
+let initialOrder=orderHintMatch?orderHintMatch[1]:'';
+if(initialOrder)setMessage('Carrega el CSV de Redsys que contingui la comanda '+initialOrder+'. Es filtrarà el resultat per aquesta comanda.');
 const upload = form.querySelector("button");
 const labels = {REGISTERED_EVIDENCE_PENDING:'Registrat · evidència TPV pendent',REVIEW:'Per revisar', IGNORED:'Ignorat', AUTHORIZATION:'Autorització', REFUND:'Devolució', MATCHED:'Registrat al SIF', HISTORICAL:'Només a GESTIÓ', POSSIBLE_MATCH:'Possible coincidència', PENDING:'Pendent', CONFLICT:'Discrepància', MISSING_SOURCE:'No registrat', DUPLICATE:'Duplicat', SIF_UNAVAILABLE:'SIF no consultat', INCOMPLETE:'Consulta incompleta'};
 const sifLabels={...labels,MISSING_SOURCE:'Moviment no localitzat'};
@@ -226,7 +229,7 @@ function render() {
  const size=Number(el('tpv-page-size').value), pageSize=[25,50,100].includes(size)?size:25;
  for (const {box,status} of summaryButtons) box.setAttribute('aria-pressed',String(status===activeFilter));
  const filtered=rows.filter(r=>(!activeFilter||bucket(r)===activeFilter)
-  && (!query||[r.order,r.holder,r.concept].some(value=>normalizeSearch(value).includes(query))));
+  && (initialOrder?String(r.order)===initialOrder:!query||[r.order,r.holder,r.concept].some(value=>normalizeSearch(value).includes(query))));
  const eligibleCount=rows.filter(manualEligible).length;
  el('tpv-invoice-hint').textContent=eligibleCount?eligibleCount+' cobrament(s) no registrat(s) amb accés a Factura manual.':'Cap cobrament apte per a Factura manual en aquest fitxer. Els registres existents o pendents de revisar no es tornen a facturar.';
  const pages=Math.max(1,Math.ceil(filtered.length/pageSize)); page=Math.max(0,Math.min(page,pages-1));
@@ -265,9 +268,9 @@ function render() {
  el('tpv-prev').disabled=page===0; el('tpv-next').disabled=page+1>=pages;
  el('tpv-table-wrap').scrollTop=0;
 }
-el('tpv-search').addEventListener('input',()=>{page=0;render();});
+el('tpv-search').addEventListener('input',()=>{initialOrder='';page=0;render();});
 el('tpv-page-size').addEventListener('change',()=>{page=0;render();});
-el('tpv-reset').addEventListener('click',()=>{resetFilters();render();});
+el('tpv-reset').addEventListener('click',()=>{initialOrder='';resetFilters();render();});
 el('tpv-prev').addEventListener('click',()=>{page--;render();});
 el('tpv-next').addEventListener('click',()=>{page++;render();});
 form.addEventListener('submit',async e=>{
@@ -277,7 +280,7 @@ form.addEventListener('submit',async e=>{
   const data=new FormData(form);data.set('action','ANALYZE');
   const response=await fetch('/ajax/facturacio/analitzadorTPV.php',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrf},body:data});
   const json=await response.json();if(!response.ok||!json.ok||!Array.isArray(json.result?.rows)) throw new Error(json.error||'No s’ha pogut analitzar el fitxer.');
-  rows=json.result.rows;resetFilters();renderSummary();render();results.hidden=false;el('tpv-table-wrap').scrollLeft=0;
+  rows=json.result.rows;resetFilters();if(initialOrder)el('tpv-search').value=initialOrder;renderSummary();render();results.hidden=false;el('tpv-table-wrap').scrollLeft=0;
   const archiveNotice=json.csv_archived===true?' Fitxer CSV desat a l’arxiu privat.':json.csv_archived===false?' No s’ha pogut desar una còpia del CSV a l’arxiu privat.':'';
   if(json.result.sif_available!==true||json.result.history_available!==true) {
     setMessage('No hem pogut completar la comprovació de tots els moviments. Reintenta l’anàlisi; no registris operacions no comprovades.'+archiveNotice,'error');

@@ -6135,3 +6135,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-INFORMACIO-NETEJA-2026-12-28-01
 
 [Neteja de Consulta informació i recuperació de lectures](./DEC-INTRA-CONSULTA-INFORMACIO-NETEJA-2026-12-28-01.md): estat del curs, aula a Inscripció, cinc fletxes, avisos lila només compte autenticat Meriem, descompte de consulta compacte; editor exacte sense connexió redundant i alternativa de lectura parcial PAY acreditada. No canvis de descompte, ACL, audit, flags o escriptors. 61 Node, proves PHP sense BD i lint PASS; desplegament/acceptació DEV NV i motiu concret dels errors d'edició pendent de logs.
+
+### 28/12/2026 · DEC-INTRA-FAC036-OPERACIO-PREVIEWS-2026-12-28-01
+
+[Factura manual · compra i previsualitzacions UC004](DEC-INTRA-FAC036-OPERACIO-PREVIEWS-2026-12-28-01.md): acord Meriem; fitxa destacada, resum compacte i bloc pendent centrat, previsualitzacions compatibles amb el disseny de factura abans de pagar. TPV PENDING requereix conciliació real; filtre de comanda i recomprovació, sense retirar guards ni flags. Codi i proves locals; DEV pendent.

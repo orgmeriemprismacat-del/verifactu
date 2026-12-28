@@ -293,15 +293,15 @@ try {
     <section class="manual-panel" data-step="4" hidden>
       <h3>Previsualització abans d'emetre</h3>
       <div id="manual-preview-status" role="status" class="manual-note">Revisa els conceptes i confirma les dades.</div>
-      <article id="manual-preview" class="manual-paper" aria-label="Mostra del PDF sense número fiscal"></article>
+      <article id="manual-preview" class="manual-paper manual-review-summary" aria-label="Resum fiscal sense número de factura"></article>
       <div id="manual-preview-warnings-outside" class="manual-preview-warnings" role="note"></div>
-      <p class="manual-note">Mostra A4 del SIF quan està disponible; altrament, vista HTML orientativa. El número fiscal, el QR real i el document definitiu només es generen després de l'emissió.</p>
+      <p class="manual-note">El resum és orientatiu. Obre o descarrega la mostra PDF del SIF per comprovar-ne la maquetació. El número fiscal i el QR només es generen després de l’emissió.</p>
       <label class="manual-check"><input id="manual-confirm-draft" type="checkbox" required> He revisat expressament el destinatari fiscal, les línies i la classificació proposada. Aquesta confirmació no autoritza encara l'emissió SIF.</label>
     </section>
 
     <section class="manual-panel" data-step="5" hidden>
-      <h3>Enviament de la factura</h3>
-      <div class="manual-mail-columns"><div class="manual-mail-destinations"><label>On vols enviar la factura?
+      <h3>Previsualització del correu</h3>
+      <div class="manual-mail-columns manual-review-mail-panel"><div class="manual-mail-destinations"><label>On vols enviar la factura?
         <select id="manual-mail-destination" required>
           <option value="">Selecciona el destinatari</option>
           <option value="CONTACT">Responsable / destinatari habitual</option>
@@ -318,7 +318,7 @@ try {
       <h3 id="manual-confirm-title">Confirmar factura</h3>
       <p id="manual-confirm-intro" class="manual-note">Confirma les dades i genera la factura. El SIF processarà el PDF i el registre AEAT, cadascun amb el seu estat.</p>
       <div id="manual-confirm-summary" class="manual-confirm-card" hidden></div>
-      <details class="manual-issue-sample" id="manual-independent-issue-sample"><summary>Veure de nou la mostra de la factura</summary><div id="manual-issue-preview" class="manual-paper manual-issue-preview"></div></details>
+      <details class="manual-issue-sample" id="manual-independent-issue-sample"><summary>Veure de nou la mostra de la factura</summary><div id="manual-issue-preview" class="manual-paper manual-issue-preview manual-review-summary"></div></details>
       <p id="manual-sif-availability" class="manual-alert"><strong>Emissió condicionada:</strong> el SIF ha de confirmar l’entitat, el cobrament i l’absència de duplicats. CURS, PACK i GRUP conserven el seu circuit fiscal especialitzat.</p>
       <p id="manual-aeat-confirmation" class="manual-note">Registre AEAT: pendent de confirmar al SIF.</p><p id="manual-mail-confirmation" class="manual-note">Destinatari de la factura pendent de confirmar.</p>
       <div class="manual-review-confirmations">

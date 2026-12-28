@@ -58,7 +58,8 @@ assert.match(js,/optionalSection\.hidden=!legacyOfferOptional \|\| !!res.primary
 assert.match(js,/bank:value\('receipt_mode'\)==='BANK_DECLARED'/);
 assert.match(js,/date:value\('receipt_mode'\)==='BANK_DECLARED'/);
 assert.match(js,/amount:value\('receipt_mode'\)==='BANK_DECLARED'/);
-assert.match(js,/Mostra A4 de la factura, no emesa/);
+assert.match(js,/Consulta la maquetació exacta del SIF. Esborrany sense número ni QR fiscal/);
+assert.match(js,/draftPdfActions\(draftPdfUrl\)/);
 assert.match(js,/El PDF de mostra no està disponible/);
 assert.doesNotMatch(js,/node\('div',null,'manual-pdf-qr'\)/);
 
@@ -218,7 +219,9 @@ assert.match(worker,/assertManualInvoiceSmtpEnabled/);
 assert.match(worker,/TransitionalCronEnvironment::mailReady\('MANUAL'\)/);
 assert.match(smtpPolicy,/SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED/);
 assert.match(cron,/PHP_SAPI !== 'cli'/);
-assert.match(cron,/\$policy::mailReady\('MANUAL'\)/);
+assert.match(cron,/\$policy::manualMailBlockReason\(\)/);
+assert.ok(cron.indexOf('$policy::manualMailBlockReason()')<cron.indexOf('$worker->runBatch('));
+assert.match(cron,/if \(\$blocker!==null\) \{[\s\S]*?exit\(/);
 assert.match(cron,/MANUAL_INVOICE_SMTP_QA/);
 assert.match(cron,/MANUAL_INVOICE_CODES/);
 assert.match(cronAlias,/comvive-manual-invoice-mail.php/);
