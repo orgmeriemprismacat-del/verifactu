@@ -24,6 +24,19 @@ DEV-QA de consulta com a autoritzacions. No canviar els gates pel desplegament.
    Executar el cron privat `scripts/cron/devolucions-preparar-titularitat.php`
    i recuperar `draft-result.json` (0600) per FTP privat; el log només té
    recomptes. El fitxer conté drafts sense signar i referències REVIEW.
+   **Comvive sense sortida:** el cron escriu també
+   `htdocs/private/fac044-course-owner-draft-status.json` (0600) des de
+   l'arrencada, o el mateix nom dins `private/fac044-course-owner/` si
+   el directori privat arrel no és escrivible però el de titularitat sí.
+   `COMPLETED` / `REVIEW_REQUIRED` amb `result_written=true` confirma
+   l'escriptura del resultat de **la mateixa execució** (inclou SHA-256).
+   `ERROR` inclou l'etapa, classe/codi i, quan pertoqui, mode/permisos i
+   índex del selector, sense credencials, missatges SQL, dades de cobrament
+   ni proves. Si no es genera cap dels dos fitxers d'estat, verificar que
+   Comvive realment executa el PHP CLI de PAY-DEV i pot escriure en un
+   directori privat; una execució interrompuda abans del bootstrap no
+   es pot registrar. No considerar un `draft-result.json` antic com
+   l'èxit d'una execució nova. No es canvien flags ni permisos automàticament.
 3. Reconciliar a la font real del proveïdor/banc o comptabilitat, i obtenir
    l'autorització de petició de l'actor real. Els dos propietaris independents
    signen els documents descrits a sota. Si falta prova, aturar i deixar REVIEW.
