@@ -65,7 +65,7 @@ final class IntranetConsultaInformacioFields
         AND NOT EXISTS (SELECT 1 FROM inscripcions i WHERE i.usuari=s.usuari
             AND BINARY CONCAT(i.ANY,i.CURS,i.MES,i.Grup)=BINARY s.codicurs
             AND NOT (BINARY i.DNI <=> BINARY ?))
-        ORDER BY s.ids LIMIT 101';
+        LIMIT 101';
     public static function restrictCampus(array $campus,bool $identityVerified): array
     {
         if (!$identityVerified && ($campus['status']??null)==='ready') {
@@ -80,6 +80,14 @@ final class IntranetConsultaInformacioFields
         if (count($rows)>100) return 'Seguiment no disponible: cal revisar l’històric.';
         if (!$rows) return 'No consta seguiment acreditat per a aquest curs i usuari.';
         return implode("\n",array_column($rows,'seguiment'));
+    }
+
+    /** Recognize only the complete machine-produced PACK token record. Mixed
+     * historical human text and unknown formats remain visible as they are. */
+    public static function isTechnicalPackObservation(mixed $value): bool
+    {
+        if (!is_string($value)) return false;
+        return preg_match('/^PACK\|[0-9]+(?:[ \t]+(?:PACK_ORDINAL|PACK_BASE|PACK_DISCOUNT|PACK_DISCOUNT_PCT|PACK_TOTAL|RID|RH1)\|[^\s|<>]+)*[ \t]*$/D',$value)===1;
     }
 
     /** Distinguish missing, zero, invalid and valid historical dates. Do not repair bytes. */
