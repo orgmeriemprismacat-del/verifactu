@@ -24,9 +24,11 @@ final class IntranetDebtClaimReminderMail extends Template
     {
         $stage=$this->validateEnvelope($row,$case,$event,$facts,$acceptedCopy?'SENT':'SENDING',$acceptedCopy);
         $shared=$facts['shared_source']??null;
-        $valid=$stage==='DEFAULTER' && in_array($shared,['PACK','GRUP'],true)
+        $valid=$stage==='DEFAULTER' && ($facts['transitional_invitation']??null)===true
+            ? preg_match('!^https://pay-dev[.]prisma[.]cat/api/debt-claims/payment-link[.]php#dc1[.][a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}[.][a-f0-9]{64}$!D',$url)
+            : ($stage==='DEFAULTER' && in_array($shared,['PACK','GRUP'],true)
             ? preg_match('!^https://pay-dev[.]prisma[.]cat/pagaments/gp4[.]'.$shared.'[.][1-9][0-9]*[.][A-Za-z0-9_-]+$!D',$url)
-            : preg_match('!^https://pay-dev[.]prisma[.]cat/pagament/#(?:ci2|cp2)[.][1-9][0-9]*[.][a-f0-9]{64}$!D',$url);
+            : preg_match('!^https://pay-dev[.]prisma[.]cat/pagament/#(?:ci2|cp2)[.][1-9][0-9]*[.][a-f0-9]{64}$!D',$url));
         if (!$valid || !filter_var($url,FILTER_VALIDATE_URL)) throw new DomainException('Review reminder invitation');
         return $this->render($stage,$facts,$url);
     }
