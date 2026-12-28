@@ -186,6 +186,26 @@ final class IntranetPayerV2
         return ['saved'=>true,'queued'=>$saved['command']['profile']['send']??false,'receipt'=>$saved['ticket']];
     }
 
+    /** The existing FULL-scope access check is mandatory; diagnose only fixed
+     * stages and status without logging private student or payment data. */
+    private static function assertEconomicEvidence(int $id,Usuari $user):void
+    {
+        try {
+            IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+        } catch (Throwable $e) {
+            error_log('INTRA_PAYER_V2_FAIL stage=ECONOMIC_EVIDENCE class='.get_class($e).' code='.(int)$e->getCode());
+            throw $e;
+        }
+    }
+
+    /** Only READ can distinguish a denial from an unavailable transport.
+     * Preserve the ambiguous result semantics of writes and receipt recovery. */
+    public static function contactFailureStatus(string $action,mixed $status):int
+    {
+        if ($status===409) return 409;
+        return $action==='READ'&&is_int($status)&&in_array($status,[401,403,404,422],true)?$status:503;
+    }
+
     public static function dispatch(Usuari $user,int $id,string $dni,array $in): array
     {
         if (getenv('SIF_ENV')!=='development'||getenv('INTRA_PAYER_V2_DEV')!=='1'
@@ -199,12 +219,19 @@ final class IntranetPayerV2
         $op=$in['op']??'';
         $client=null;
         $send=static function(array $command) use (&$client,$actor,$roles,$id): array {
-            $client??=SifInternalApiClient::forStudentConsultation('PAYER');
-            $res=$client->managePaymentAccessContact($actor,$roles,['id_insc'=>$id]+$command);
+            try {
+                $client??=SifInternalApiClient::forStudentConsultation('PAYER');
+                $res=$client->managePaymentAccessContact($actor,$roles,['id_insc'=>$id]+$command);
+            } catch (Throwable $e) {
+                error_log('INTRA_PAYER_V2_FAIL stage=CONTACT_TRANSPORT class='.get_class($e).' code='.(int)$e->getCode());
+                throw $e;
+            }
             if (($res['_http_status']??0)!==200 || ($res['ok']??false)!==true || !is_array($res['result']??null)) {
+                $status=self::contactFailureStatus($command['action'],$res['_http_status']??null);
+                error_log('INTRA_PAYER_V2_FAIL stage=CONTACT_RESPONSE status='.$status);
                 throw new RuntimeException(in_array($command['action'],['READ','READ_LINK','READ_RECEIPT'],true)
                     ? 'No s’ha pogut acreditar la consulta. Revisa la matrícula i el pagador.'
-                    : 'No s’ha confirmat el canvi. Revisa la matrícula i el pagador.',($res['_http_status']??0)===409?409:503);
+                    : 'No s’ha confirmat el canvi. Revisa la matrícula i el pagador.',$status);
             }
             return $res['result'];
         };
@@ -218,22 +245,30 @@ final class IntranetPayerV2
             if (($result['found']??null)===true) return self::confirmedResult($saved,$result);
             if (($result['found']??null)!==false) throw new RuntimeException('Falta el resguard.',503);
         }
-        $rows=self::rows(new ConnexioWeb(),"SELECT i.IDPAG,i.A_PAGAR,i.PAGAMENT,i.FACTURA_RELACIONADA,i.ANY,i.MES,i.CURS,c.NOM_CURS
-            FROM inscripcions i JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
-            WHERE i.ID=? AND BINARY i.DNI=BINARY ? AND i.TIPUS_INSC='I' AND i.`INSC CURS`='1'
-            AND NOT EXISTS(SELECT 1 FROM inscripcions x WHERE x.IDPAG=i.IDPAG AND x.ID<>i.ID) LIMIT 2",'is',[$id,$dni]);
-        if (count($rows)!==1 || (int)$rows[0]['IDPAG']<=0) throw new RuntimeException('Matrícula no disponible.',409);
+        try {
+            $rows=self::rows(new ConnexioWeb(),"SELECT i.IDPAG,i.A_PAGAR,i.PAGAMENT,i.FACTURA_RELACIONADA,i.ANY,i.MES,i.CURS,c.NOM_CURS
+                FROM inscripcions i JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
+                WHERE i.ID=? AND BINARY i.DNI=BINARY ? AND i.TIPUS_INSC='I' AND i.`INSC CURS`='1'
+                AND NOT EXISTS(SELECT 1 FROM inscripcions x WHERE x.IDPAG=i.IDPAG AND x.ID<>i.ID) LIMIT 2",'is',[$id,$dni]);
+        } catch (Throwable $e) {
+            error_log('INTRA_PAYER_V2_FAIL stage=WEB_SCOPE class='.get_class($e).' code='.(int)$e->getCode());
+            throw $e;
+        }
+        if (count($rows)!==1 || (int)$rows[0]['IDPAG']<=0) {
+            error_log('INTRA_PAYER_V2_FAIL stage=WEB_ELIGIBILITY status=409');
+            throw new RuntimeException('Matrícula o ordre de pagament no acreditats per al gestor.',409);
+        }
         $row=$rows[0];
         $paid=self::cents($row['PAGAMENT']);
         $price=self::cents($row['A_PAGAR']);
         $pending=max(0,$price-$paid);
         if ($op==='search' && is_string($in['query']??null)) {
-            IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+            self::assertEconomicEvidence($id,$user);
             if ($pending===0) throw new RuntimeException('No hi ha cap import pendent.',409);
             return ['entities'=>self::directory(trim($in['query']))];
         }
         if ($op==='entity_detail') {
-            IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+            self::assertEconomicEvidence($id,$user);
             if ($pending===0||!is_string($in['entity']??null)||!preg_match('/^[1-9][0-9]{0,9}$/D',$in['entity']))
                 throw new RuntimeException('Selecció d’entitat invàlida.',422);
             return self::directoryDetail((int)$in['entity']);
@@ -245,14 +280,14 @@ final class IntranetPayerV2
             if ($saved['expires']<time() || !hash_equals($scope,$saved['scope'])
                 || ($pending===0 && $saved['command']['action']!=='WITHDRAW_ACCESS'))
                 throw new RuntimeException('Revisa de nou la proposta.',409);
-            IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+            self::assertEconomicEvidence($id,$user);
             if ($saved['command']['action']==='SET') {
                 $profile=$saved['command']['profile'];
                 self::bindDirectory($profile,$profile['revision']??null);
             }
             return self::confirmedResult($saved,$send($saved['command']));
         }
-        IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+        self::assertEconomicEvidence($id,$user);
         $current=$send(['action'=>'READ','payer_v2'=>true]);
         if (!is_array($current['events']??null)||!is_array($current['capabilities']??null))
             throw new RuntimeException('Gestor no disponible.',503);
