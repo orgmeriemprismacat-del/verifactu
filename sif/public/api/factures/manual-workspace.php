@@ -152,7 +152,9 @@ try {
             ||!is_int($payload['anchor'])||!is_array($payload['collection'])||($enqueue&&!is_string($payload['fingerprint'])))
             throw SifException::validation('Invalid original TPV recovery request');
         $service=new \Prisma\Sif\Service\ManualWorkspaceTpvRecovery();
-        $web=ConnectionFactory::makeLegacy($config);
+        $web=$dev&&!$enqueue
+            ? ConnectionFactory::makeManualWorkspaceObservationReader($config,'web',$actor)
+            : ConnectionFactory::makeLegacy($config);
         JsonResponse::send($enqueue?$service->enqueue($sif,$web,$config,$actor,$payload['anchor'],$payload['collection'],$payload['fingerprint']):
             $service->inspect($sif,$web,$config,$actor,$payload['anchor'],$payload['collection']),200);
         return;

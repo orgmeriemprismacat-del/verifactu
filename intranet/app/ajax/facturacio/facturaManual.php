@@ -583,7 +583,7 @@ try {
         $response=['ok'=>true,'status'=>'RECTIFICATION_ORIGINALS_READ_ONLY']
             +ManualInvoiceRectificationSearch::project($result);
         ManualWorkspaceRectificationSession::search($_SESSION,$rectActor,$response['items']);
-    } elseif (in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF'],true) || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || $action==='TPV_WORKSPACE_ENQUEUE' || in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','HISTORICAL_FISCAL_PREVIEW'],true)) {
+    } elseif (in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF'],true) || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || $action==='COURSE_PAYMENT_INVITATION' || $action==='TPV_WORKSPACE_ENQUEUE' || in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','HISTORICAL_FISCAL_PREVIEW'],true)) {
         require_once $root.'/app/ManualInvoiceEnrollmentReadModel.php';
         require_once $root.'/app/ManualInvoiceSpecialistSearch.php';
         require_once $root.'/app/ManualInvoiceRectificationSearch.php';
@@ -816,6 +816,16 @@ try {
                 if(($response['_http_status']??null)!==200||($response['status']??null)!=='TPV_WORKSPACE_STATUS')
                     throw new RuntimeException('Resultat de cua incert. Consulta de nou el mateix DS_ORDER.',503);
                 unset($response['_http_status']);
+            } elseif($action==='COURSE_PAYMENT_INVITATION') {
+                $scope=$reader->select($selection);
+                if(($scope['kind']??null)!=='CURS'||count($scope['members']??[])!==1
+                    ||($scope['has_legacy_invoice_reference']??false)||($scope['historical_search']??false)
+                    ||!is_int($scope['root_id']??null)||!is_int($scope['idpag']??null))
+                    throw new RuntimeException('Consulta la factura o el pagador original.',409);
+                $stage='AJAX_COURSE_INVITATION';
+                $invitation=SifInternalApiClient::forManualInvoiceWorkspace()->manualCoursePaymentInvitation(
+                    $actor,(array)$identity['roles'],$scope['root_id'],$scope['idpag']);
+                $response=['ok'=>true,'status'=>'COURSE_PAYMENT_INVITATION']+$invitation;
             } elseif($action==='PREVIEW_LINKED_SETTLEMENT') {
                 require_once $root.'/app/ManualLinkedCollectionSession.php';
                 if(!is_array($input['collection']??null))throw new InvalidArgumentException('Dades de cobrament no vàlides',422);
@@ -1360,12 +1370,16 @@ try {
         'AJAX_SIF_PREVIEW'=>'No es pot validar la previsualització fiscal al SIF.',
         'AJAX_SEARCH_WEB'=>'No es pot completar la consulta d’inscripcions WEB.',
         'AJAX_LINKED_SETTLEMENT'=>'No es pot completar la comprovació del cobrament al SIF.',
+        'AJAX_COURSE_INVITATION'=>'No es pot obtenir l’enllaç de pagament amb verificació del correu. El circuit OTP ha d’estar disponible al PAY.',
         'AJAX_SIF_DISCOVERY'=>'No es pot comprovar el permís econòmic amb el SIF.',
         'AJAX_SIF_HISTORY'=>'No es poden recuperar les operacions del SIF.',
         'AJAX_DRAFT_PREVIEW'=>'No es pot preparar la previsualització.',
         'AJAX_INDEPENDENT_TRANSFER'=>'No es pot consultar o recuperar la transferència independent al SIF.',
         default=>'El servei de factura manual no està disponible.'
     };
+    if($stage==='AJAX_LINKED_SETTLEMENT'&&$error instanceof ManualLinkedSettlementUnavailable){
+        $unavailable.=' Referència PAY: '.$error->payReference.' ('.$error->phase.').';
+    }
     echo json_encode([
         'ok'=>false,
         'status'=>$dispatchStarted?'ISSUE_OUTCOME_UNCERTAIN':'REQUEST_REJECTED',

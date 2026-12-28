@@ -413,3 +413,30 @@
 .manual-invoice .manual-service-check{justify-content:flex-start;align-items:flex-start!important}
 .manual-invoice .manual-service-check span{flex:1}
 @media(max-width:600px){.manual-invoice .manual-historical-search{justify-content:flex-start}.manual-invoice .manual-fiscal-result-summary,.manual-invoice .manual-collection-summary{padding:10px 12px}}
+
+/* Common operation choices for linked and independent invoices. */
+.manual-invoice .manual-payment-choices{display:block;width:100%;margin-bottom:5px}
+.manual-invoice .manual-payment-primary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.manual-invoice .manual-payment-choice{display:flex;align-items:flex-start;gap:10px;padding:13px 15px;min-width:0;font-weight:400}
+.manual-invoice .manual-payment-choice input[type=radio]{flex:none;margin-top:3px}
+.manual-invoice .manual-payment-choice .material-icons{font-size:21px;color:#496baa;flex:none}
+.manual-invoice .manual-payment-copy{display:grid;gap:4px;line-height:1.35;min-width:0}
+.manual-invoice .manual-payment-copy strong{font-size:14px;color:#314761}
+.manual-invoice .manual-payment-copy small{color:#536b80;font-size:12px;font-weight:400}
+.manual-invoice .manual-payment-secondary{display:flex;margin-top:9px}
+.manual-invoice .manual-payment-secondary .manual-payment-choice{flex:0 1 auto;padding:9px 13px;background:transparent}
+.manual-invoice .manual-payment-secondary .manual-payment-choice:has(input:checked){background:#edf2fa}
+.manual-invoice .manual-purchase-detail{margin:14px 0;padding:15px 16px;border:1px solid #d6e0e9;border-radius:8px;background:#f8fafc}
+.manual-invoice .manual-purchase-detail h4{margin:0 0 11px;color:#314761}
+.manual-invoice .manual-purchase-member{background:#fff;border:1px solid #dce5eb;border-radius:7px;padding:13px;margin:0 0 8px}
+.manual-invoice .manual-purchase-member:last-child{margin-bottom:0}
+.manual-invoice .manual-member-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.manual-invoice .manual-member-header h5{font-size:16px;margin:0 0 4px;color:#20597e}
+.manual-invoice .manual-member-student{margin:0;color:#465b6d}
+.manual-invoice .manual-member-meta,.manual-invoice .manual-member-finance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin:12px 0 0;padding-top:10px;border-top:1px solid #e4e9ef}
+.manual-invoice .manual-member-finance{grid-template-columns:repeat(2,minmax(0,1fr))}
+.manual-invoice .manual-member-meta dt,.manual-invoice .manual-member-finance dt{font-size:12px;color:#536b80}
+.manual-invoice .manual-member-meta dd,.manual-invoice .manual-member-finance dd{margin:0;color:#283c50;font-weight:600;overflow-wrap:anywhere}
+.manual-invoice .manual-original-conditions{padding:10px 0;color:#536b80;font-size:13px}
+@media(min-width:1200px){.manual-invoice .manual-payment-primary{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:640px){.manual-invoice .manual-payment-primary,.manual-invoice .manual-member-meta,.manual-invoice .manual-member-finance{grid-template-columns:1fr}}

@@ -39,7 +39,7 @@ $panelRead = false;
 $panelStage = 'CONFIG';
 try {
     $candidate=json_decode($rawBody,true);
-    if (is_array($candidate)&&in_array($candidate['action']??null,['manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists','manual_invoice_original_pricing','manual_linked_settlement_preview'],true))
+    if (is_array($candidate)&&in_array($candidate['action']??null,['manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists','manual_invoice_original_pricing','manual_linked_settlement_preview','manual_course_payment_invitation'],true))
         $sifSharedDevOwner='MANUAL_WORKSPACE';
     $panelRead = in_array($_SERVER['HTTP_HOST'] ?? '', ['pay-dev.prisma.cat','pay-dev.prisma.cat:443'],true)
         && is_array($candidate) && (in_array($candidate['action'] ?? null,['novice_promotion_summary','student_consultation_summary','student_consultation_payment_method_search'],true)
@@ -78,7 +78,7 @@ try {
 
     if (($config['env']??null)==='development' && in_array($payload['action']??null,[
         'manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists',
-        'manual_invoice_original_pricing','manual_linked_settlement_preview'
+        'manual_invoice_original_pricing','manual_linked_settlement_preview','manual_course_payment_invitation'
     ],true)) {
         $config=\Prisma\Sif\Service\ManualWorkspaceSectionAcl::configure($config,$sifDb,$actor);
         if($payload['action']==='manual_workspace_family_history')$payload['action']='enrollment_family_history';
@@ -303,6 +303,45 @@ try {
 
     // Linked manual settlement is an advisory inspection only. No UC002,
     // UC004 or UC023 HTTP cutover gate is opened by this action.
+    // Explicit read-only invitation. Never return the old bearer checkout
+    // token or send an OTP to the operator. PAY owns current eligibility and
+    // the browser must still prove access to the authorized payer's email.
+    if (($payload['action']??null)==='manual_course_payment_invitation') {
+        if(($config['env']??null)!=='development'||getenv('SIF_ENV')!=='development')
+            throw SifException::forbidden('Manual OTP invitation is DEV only');
+        if(array_keys($payload)!==['action','id_insc','idpag']||!is_int($payload['id_insc'])||$payload['id_insc']<1
+            ||!is_int($payload['idpag'])||$payload['idpag']<1)
+            throw SifException::validation('Invalid course invitation scope');
+        $id=$payload['id_insc'];$idpag=$payload['idpag'];
+        \Prisma\Sif\Service\PaymentAccessOtpService::assertEnabled();
+        $reader=ConnectionFactory::makeManualWorkspaceObservationReader($config,'web',$actor);
+        $q=$reader->prepare("SELECT ID,IDPAG,TIPUS_INSC, `INSC CURS` AS ACTIVE,A_PAGAR,PAGAMENT,TIPUS_DESC,VALID_DESC
+            FROM inscripcions WHERE IDPAG=? LIMIT 2");
+        $q->execute([$idpag]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);
+        $row=$rows[0]??null;
+        if(count($rows)!==1||(int)$row['ID']!==$id||(int)$row['IDPAG']!==$idpag||$row['TIPUS_INSC']!=='I'
+            ||!in_array((string)$row['ACTIVE'],['0','1','M'],true)
+            ||(string)$row['TIPUS_DESC']==='4'
+            ||\Prisma\Sif\Service\ManualLinkedSettlementPolicy::cents((string)$row['A_PAGAR'])
+                <=\Prisma\Sif\Service\ManualLinkedSettlementPolicy::cents((string)$row['PAGAMENT']))
+            throw SifException::conflict('Original course is not payable');
+        // The current WEB projection is not a fiscal authorization.
+        // Verify the exact unbilled first-payment scope before offering a
+        // new invitation. A prior invoice or ambiguous balance belongs to
+        // its original payment owner, not to this initial invitation.
+        $observed=(new \Prisma\Sif\Repository\ManualLinkedSettlementReader())->read($reader,$sifDb,$id,['mode'=>'NONE']);
+        if(($observed['scope']['member_ids']??null)!==[$id]
+            ||($observed['scope']['idpag']??null)!==$idpag
+            ||($observed['plan']['action']??null)!=='PREINVOICE_CANDIDATE')
+            throw SifException::conflict('Original course payment requires existing coverage owner');
+        (new \Prisma\Sif\Service\PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($sifDb,$id,$idpag);
+        if(\Prisma\Sif\Service\CoursePayerEvents::latest($sifDb,$idpag,'LINK')!==null)
+            throw SifException::conflict('Current designated payer invitation must be retrieved in its owner');
+        $url=\Prisma\Sif\Service\CoursePaymentContinuationLink::nativeUrl($idpag,'development');
+        JsonResponse::send(['ok'=>true,'id_insc'=>$id,'idpag'=>$idpag,'url'=>$url,'otp_required'=>true]);
+        return;
+    }
+
     if (($payload['action'] ?? null) === 'manual_linked_settlement_preview') {
         if (($config['env'] ?? null)!=='development'||getenv('SIF_ENV')!=='development') {
             \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sifDb,$actor,'COLLECTION',false);
@@ -323,7 +362,9 @@ try {
         $settlementStage='WEB_CONNECTION';
         $settlementReader=new \Prisma\Sif\Repository\ManualLinkedSettlementReader();
         try {
-            $legacyDb=ConnectionFactory::makeLegacy($config);
+            $legacyDb=($config['env']??null)==='development'
+                ? ConnectionFactory::makeManualWorkspaceObservationReader($config,'web',$actor)
+                : ConnectionFactory::makeLegacy($config);
             $settlementStage='OBSERVATION';
             $observed=$settlementReader->read($legacyDb,$sifDb,$payload['id_insc'],$collection);
             // The candidate is returned to the signed INTRANET server only;
@@ -344,12 +385,14 @@ try {
             }:'-';
             if($settlementStage==='OBSERVATION')$settlementStage=$settlementReader->diagnosticPhase();
             $ref=bin2hex(random_bytes(8));
-            $source=basename($error->getFile());
+            $cause=$error;
+            while(!$cause instanceof \PDOException&&$cause->getPrevious()!==null)$cause=$cause->getPrevious();
+            $source=basename($cause->getFile());
             if(!preg_match('/^[A-Za-z0-9._-]{1,80}$/D',$source))$source='-';
-            $errno=$error instanceof \PDOException?(int)($error->errorInfo[1]??0):0;
+            $errno=$cause instanceof \PDOException?(int)($cause->errorInfo[1]??0):0;
             error_log(sprintf('SIF_MANUAL_LINKED_SETTLEMENT ref=%s stage=%s http=%d reason=%s class=%s mysql_errno=%d source=%s:%d',
-                $ref,$settlementStage,$status,$reason,get_class($error),$errno,$source,$error->getLine()));
-            JsonResponse::send(['ok'=>false,'code'=>$code,'reference'=>$ref,'reason'=>$reason,
+                $ref,$settlementStage,$status,$reason,get_class($cause),$errno,$source,$cause->getLine()));
+            JsonResponse::send(['ok'=>false,'code'=>$code,'reference'=>$ref,'reason'=>$reason,'stage'=>$settlementStage,
                 'error'=>$status===409?'Linked settlement requires reconciliation':'Linked settlement unavailable'],$status);
             return;
         }

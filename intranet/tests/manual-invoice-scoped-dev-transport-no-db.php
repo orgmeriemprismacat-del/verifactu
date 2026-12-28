@@ -35,9 +35,9 @@ $guard=new ReflectionMethod(SifInternalApiClient::class,'assertScopedRequest');
 $allow=static function(string $path,array $payload)use($guard,$client,$host):void{
     $guard->invoke($client,$host.$path,$path,$payload);
 };
-foreach(['search','view'] as $a)$allow($query,['action'=>$a]);
-foreach(['manual_invoice_discovery_access','enrollment_family_history','manual_invoice_specialists',
-    'manual_invoice_original_pricing','manual_linked_settlement_preview'] as $a)$allow($econ,['action'=>$a]);
+foreach(['manual_workspace_search','manual_workspace_view'] as $a)$allow($query,['action'=>$a]);
+foreach(['manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists',
+    'manual_invoice_original_pricing','manual_linked_settlement_preview','manual_course_payment_invitation'] as $a)$allow($econ,['action'=>$a]);
 foreach(['CHECK_BANK_REFERENCE','LOOKUP_RECEIPT','PREVIEW','ISSUE','STATUS','SEND_OPTIONAL',
     'SPECIALIST_WORKSPACE_PREVIEW','CONFIRM_SPECIALIST_WORKSPACE','SPECIALIST_WORKSPACE_ORDER',
     'SPECIALIST_WORKSPACE_ORDER_ENQUEUE','SPECIALIST_WORKSPACE_STATUS','SPECIALIST_WORKSPACE_RECENT',
@@ -58,7 +58,7 @@ foreach(['CONFIRM_WORKSPACE_FIRST_MANUAL','CONFIRM_WORKSPACE_LATER_MANUAL'] as $
     $allow('/api/payments/uc023-first-manual-settlement.php',['action'=>$a,'confirmed'=>true]);
 $allow($pay,['manual_linked_scope'=>['fixture'=>true]]);
 foreach([
-    [$query,['action'=>'issue']],[$econ,['action'=>'direct_charge_methods']],[$manual,['action'=>'UNKNOWN']],
+    [$query,['action'=>'issue']],[$query,['action'=>'search']],[$econ,['action'=>'enrollment_family_history']],[$econ,['action'=>'direct_charge_methods']],[$manual,['action'=>'UNKNOWN']],
     [$rect,['action'=>'confirm']],[$pay,[]],['/api/factures/before-payment.php',['action'=>'confirm']],
     ['/api/credits/apply.php',['action'=>'apply']],['/api/course-changes/manage.php',['action'=>'confirm']],
 ] as [$path,$payload])reject(fn()=>$allow($path,$payload),403,'out of scope '.$path);

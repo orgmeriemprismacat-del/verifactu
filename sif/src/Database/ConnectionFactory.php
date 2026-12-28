@@ -119,6 +119,35 @@ final class ConnectionFactory
         return $db;
     }
 
+    /** A signed manual-workspace observation is not a payment writer.
+     * Enforce the existing central DEV credential/schema boundary and a
+     * verified read-only session even while the writer fence is qualifying.
+     * The owner-specific write connections and gates remain unchanged. */
+    public static function makeManualWorkspaceObservationReader(array $config,string $kind,array $actor): \PDO
+    {
+        $targets=['intranet'=>['legacy_intranet_db','intra_dev'],'web'=>['legacy_db','web_dev']];
+        if (!isset($targets[$kind]) || ($config['env']??null)!=='development'
+            || getenv('SIF_ENV')!=='development'
+            || ($config['shared_dev_owner']??null)!=='MANUAL_WORKSPACE'
+            || !\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER)
+            || ($actor['source_channel']??null)!=='INTERNAL_API'
+            || !is_string($actor['request_id']??null)
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$actor['request_id'])!==1)
+            throw \Prisma\Sif\Exception\SifException::unavailable('MANUAL_OBSERVATION_CONTEXT');
+        [$target,$schema]=$targets[$kind];
+        if (self::sharedDevOwner($config)) {
+            $db=self::makeSharedDevSession($config,$target,$schema);
+        } else {
+            require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+            \SifDatabaseCredentialBoundary::assertSafe($config);
+            $db=self::makeFromConfig($config[$target]??[],'Manual workspace observation',[
+                \PDO::ATTR_PERSISTENT=>false,\PDO::ATTR_EMULATE_PREPARES=>false]);
+        }
+        \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($db,$kind);
+        self::requireStudentReadOnlySession($db);
+        return $db;
+    }
+
     private static function requireStudentReadOnlySession(\PDO $db):void
     {
         if ($db->inTransaction() || $db->getAttribute(\PDO::ATTR_DRIVER_NAME)!=='mysql'

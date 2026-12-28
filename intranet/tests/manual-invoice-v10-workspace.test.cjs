@@ -22,7 +22,7 @@ assert.match(model,/i\.CORREU LIKE \? ESCAPE '!'/);
 assert.match(model,/r\.CORREU LIKE \? ESCAPE '!'/);
 // Exercise the actual stage and native radio mirroring functions with isolated DOM nodes.
 function node(tag,text){return {tag,textContent:text,children:[],events:{},append(...children){this.children.push(...children);},
-  addEventListener(event,cb){this.events[event]=cb;}};}
+  addEventListener(event,cb){this.events[event]=cb;},setAttribute(){}};}
 const steps=Array.from({length:6},(_,i)=>({dataset:{stepLabel:String(i+1)},attrs:{},done:false,
   setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},
   classList:{toggle(k,v){steps[i].done=v;}}}));
@@ -38,9 +38,10 @@ for(const n of [1,2,3,4,5,6,1]){
 const select={value:'NONE',options:['NONE','EXISTING','TRANSFER','TPV'].map(value=>({value,textContent:value}))};
 let calls=0;
 const choices=receiptChoices(select,()=>calls++);
-const radios=choices.box.children.slice(1).map(label=>label.children[0]);
+const radios=choices.box.children.slice(1).flatMap(group=>group.children.map(label=>label.children[0]));
+assert.deepEqual(radios.map(r=>r.value),['NONE','TRANSFER','TPV','EXISTING']);
 assert.deepEqual(radios.map(r=>r.checked),[true,false,false,false]);
-radios[2].checked=true;radios[2].events.change();
+radios[1].checked=true;radios[1].events.change();
 assert.equal(select.value,'TRANSFER');assert.equal(calls,1);
-select.value='TPV';choices.sync();assert.deepEqual(radios.map(r=>r.checked),[false,false,false,true]);
+select.value='TPV';choices.sync();assert.deepEqual(radios.map(r=>r.checked),[false,false,true,false]);
 console.log('manual invoice V10 navigation, payment choices and read boundary: PASS');
