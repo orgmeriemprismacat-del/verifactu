@@ -355,12 +355,17 @@ function bindReceipt(c) {
             const joint=review.entity_refund_cents===undefined?'':(
                 Number.isSafeInteger(review.entity_refund_cents)&&review.entity_refund_cents>0
                 &&review.receipt_total_cents===cents+review.entity_refund_cents
-                ?' · Rebut conjunt: '+eur(review.receipt_total_cents)+' (línies lliures: '+eur(review.entity_refund_cents)+')'
+                ?' · Rebut conjunt: '+eur(review.receipt_total_cents)+' (altres expedients: '+eur(review.entity_refund_cents)+')'
                 :null);
             if(joint===null)throw Error();
+            let specialistCases='';
+            if(review.receipt_cases!==undefined){
+                if(!Array.isArray(review.receipt_cases)||review.receipt_cases.some(x=>!Number.isSafeInteger(x.cents)||!Number.isSafeInteger(x.remaining)||typeof x.reference!=='string')||review.receipt_cases.reduce((sum,x)=>sum+x.cents,0)!==review.entity_refund_cents)throw Error();
+                specialistCases=' · Altres expedients: '+review.receipt_cases.map(x=>x.reference+' ('+x.target+', '+eur(x.cents)+', pendent '+eur(x.remaining)+')').join('; ');
+            }
             approval=review.approval;issued=review.issued;
             msg.textContent='Retorn verificat · '+(method==='REDSYS'?'Redsys':'Transferència')+' · '+review.beneficiary+
-                ' · '+eur(cents)+joint+' · '+date+' · '+reference+' · Justificant: '+file.name+
+                ' · '+eur(cents)+joint+specialistCases+' · '+date+' · '+reference+' · Justificant: '+file.name+
                 '. Quedaran pendents '+eur(review.remaining)+'. No es farà cap operació bancària.';
             submit.textContent=initial?'Confirmar el registre i vincular el retorn':'Confirmar la vinculació amb l’expedient';
         } catch {
@@ -547,7 +552,7 @@ function bindEntityWorkflow(c) {
         return;
     }
     if(!['AUTHORIZED','PARTIAL'].includes(c.state)||$('inbox').dataset.register!=='1'||(c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'))return;
-    target.innerHTML='<h3>Registra un retorn acreditat (banc o TPV)</h3><p class="hint">Adjunta el justificant que ja ha estat verificat i importat; no s’ordena cap transferència ni devolució al TPV.</p>'+
+    target.innerHTML='<h3>Registra un retorn acreditat (banc o TPV)</h3><p class="hint">Adjunta el justificant que ja ha estat verificat i importat; no s’ordena cap transferència ni devolució al TPV. Si el rebut també inclou una devolució de matrícula, inicia el registre des del seu expedient.</p>'+
         '<label>Justificant<input type="file" id="entityProof" accept="application/pdf,image/png,image/jpeg"></label>'+
         '<button id="entityReview">Comprova el justificant</button> <button id="entityRegister" disabled>Confirma el registre</button>'+message;
     let review=null;
@@ -560,9 +565,9 @@ function bindEntityWorkflow(c) {
         const result=await send(c.uc004_entity_account===true?(confirm?'multiline_entity_confirm_receipt':'multiline_entity_preview_receipt'):(confirm?'entity_confirm_receipt':'entity_preview_receipt'),body,confirm);
         if(!confirm&&result&&/^[a-f0-9]{64}$/.test(result.preview_hash)&&Number.isSafeInteger(result.cents)&&Number.isSafeInteger(result.remaining)){
             let scope='';
-            if(c.uc004_entity_account===true){
+            if(c.uc004_entity_account===true||result.cases!==undefined){
                 if(!Array.isArray(result.cases)||!result.cases.some(x=>x.case_id===c.case_id)||
-                    result.cases.some(x=>!Number.isSafeInteger(x.cents)||!Number.isSafeInteger(x.remaining)||typeof x.reference!=='string'))return;
+                    result.cases.some(x=>!Number.isSafeInteger(x.cents)||!Number.isSafeInteger(x.remaining)||typeof x.reference!=='string')||result.cases.reduce((sum,x)=>sum+x.cents,0)!==result.cents)return;
                 scope=' · Expedients: '+result.cases.map(x=>x.reference+' ('+x.target+', '+eur(x.cents)+', pendent '+eur(x.remaining)+')').join('; ');
             }
             review=result;$('entityRegister').disabled=false;

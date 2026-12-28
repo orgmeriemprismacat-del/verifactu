@@ -416,17 +416,24 @@ final class ManualHistoricalConsumptionGraph
             throw SifException::conflict('Historical refund receipt has incomplete native scope');
         $all=[];$localAlloc=[];$byInvoice=[];$seen=[];$usedCash=[];$usedLocal=[];$gross=0;$local=false;$foreign=false;
         $localMembers=[];
-        foreach($scope['parts'] as $part)if(isset($invoices[$part['uuid_factura']??''])&&is_int($part['source_enrollment_id']??null))
+        foreach($scope['parts'] as $part)if(!isset($part['usoc_entity_account'])&&isset($invoices[$part['uuid_factura']??''])&&is_int($part['source_enrollment_id']??null))
             $localMembers[$part['source_enrollment_id']]=true;
         foreach($scope['parts'] as $part){
             $f=$part['uuid_factura']??null;$member=$part['source_enrollment_id']??null;$credit=$part['uuid_credit']??null;
             $n=Money::cents($part['amount']??null);
+            if(($part['usoc_entity_account']??null)===true){
+                if(!Links::uuid($f)||!is_int($member)||$member<1||$credit!==null||$n<=0)
+                    throw SifException::conflict('Invalid USOC entity refund receipt part');
+                $gross+=$n;$byInvoice[$f]=($byInvoice[$f]??0)+$n;
+                if(isset($invoices[$f]))$local=true;else $foreign=true;
+                continue; // the entity owns no enrollment cash exit
+            }
             if(array_key_exists('uc004_entity_line',$part)){
                 // Complete UC028 receipt proof was verified by its native
                 // owner before reading this scope. Entity pieces belong to
                 // the fiscal root, never to an enrollment cash exit.
                 $line=$part['uc004_entity_line'];
-                if(!Links::uuid($f)||$member!==null||$credit!==null||!is_int($line)||$line<2||$n<=0)
+                if(!Links::uuid($f)||$member!==null||$credit!==null||!is_int($line)||$line<(($part['independent_free']??false)===true?1:2)||$n<=0)
                     throw SifException::conflict('Invalid native entity refund receipt part');
                 // Several original receipts may contribute to this target.
                 $gross+=$n;$byInvoice[$f]=($byInvoice[$f]??0)+$n;

@@ -252,6 +252,7 @@ final class Uc004MultilinePaymentOwner
         $roots=self::roots($db,$payload);
         if($roots===[]){
             if($entitySlices!==[])throw SifException::conflict('UC004 entity receipt lacks native owner');
+            if($specialistAmounts!==[])self::assertSpecialistScope($db,$payload,$parts,$specialistAmounts);
             return $payments->registerPaymentInTransaction($db,$payload,$persist);
         }
         if(!$db->inTransaction()||self::$active!==null||getenv('SIF_ENV')!=='development'
@@ -337,11 +338,12 @@ final class Uc004MultilinePaymentOwner
 
     /** Native UC028/FAC044 confirmed refund: the original evidence and
      * reservation workflow owns the exit. Each V7 origin owns only its part. */
-    public static function registerMemberRefund(PDO $db,PaymentService $payments,array $payload,array $parts,callable $persist,array $entitySlices=[]):array
+    public static function registerMemberRefund(PDO $db,PaymentService $payments,array $payload,array $parts,callable $persist,array $entitySlices=[],array $specialistAmounts=[]):array
     {
         $roots=self::roots($db,$payload);
         if($roots===[]){
             if($entitySlices!==[])throw SifException::conflict('UC004 entity receipt lacks native owner');
+            if($specialistAmounts!==[])self::assertSpecialistScope($db,$payload,$parts,$specialistAmounts);
             return $payments->registerPaymentInTransaction($db,$payload,$persist);
         }
         if(!$db->inTransaction()||self::$active!==null||getenv('SIF_ENV')!=='development'
@@ -349,7 +351,9 @@ final class Uc004MultilinePaymentOwner
             throw SifException::conflict('UC004 member return requires native fiscal origins');
         TransitionalBusinessRuntime::assertDatabase($db,'sif');
         $roots=self::lockRoots($db,$roots);
-        $sums=[];
+        $sums=$specialistAmounts;
+        foreach($specialistAmounts as $root=>$cents)if(isset($roots[$root])||!Fac044SpecialistReceipt::owns($db,$root,$payload))
+            throw SifException::conflict('Independent specialist overlaps native fiscal root');
         foreach($parts as $part){
             $uuid=$part['uuid_factura']??null;
             $amount=Uc004MultilineEconomicPlan::cents($part['amount']??null);
@@ -418,6 +422,21 @@ final class Uc004MultilinePaymentOwner
                 }
             });
         }finally{self::$active=null;}
+    }
+
+    private static function assertSpecialistScope(PDO $db,array $payload,array $parts,array $amounts):void
+    {
+        foreach($amounts as $root=>$cents)if(!Fac044SpecialistReceipt::owns($db,$root,$payload))
+            throw SifException::conflict('Independent specialist payment lacks its verified owner');
+        foreach($parts as $p){
+            if(isset($amounts[$p['uuid_factura']]))throw SifException::conflict('Independent specialist overlaps member account');
+            $root=$p['uuid_factura'];$sums[$root]=($sums[$root]??0)+Uc004MultilineEconomicPlan::cents($p['amount']);
+        }
+        $sums=($sums??[])+$amounts;$expected=[];
+        foreach($payload['allocations'] as $r)$expected[$r['uuid_factura']]=Uc004MultilineEconomicPlan::cents($r['amount']);
+        ksort($sums);ksort($expected);
+        if($sums!==$expected||array_sum($sums)!==Uc004MultilineEconomicPlan::cents($payload['amount']))
+            throw SifException::conflict('Independent specialist payment does not conserve the whole receipt');
     }
 
     /** Earlier verified charge/return facts during the exact active callback. */

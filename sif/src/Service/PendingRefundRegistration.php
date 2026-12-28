@@ -392,10 +392,10 @@ final class PendingRefundRegistration
     public static function receiptResponse(array $result): array
     {
         if (($result['preview_only']??false)===true) {
-            return array_intersect_key($result,array_flip(['preview_only','remaining','beneficiary','receipt_total_cents','entity_refund_cents']));
+            return array_intersect_key($result,array_flip(['preview_only','remaining','beneficiary','receipt_total_cents','entity_refund_cents','receipt_cases']));
         }
         return array_intersect_key($result,array_flip([
-            'registered','link_required','registration','preview_hash','remaining','beneficiary','receipt_total_cents','entity_refund_cents',
+            'registered','link_required','registration','preview_hash','remaining','beneficiary','receipt_total_cents','entity_refund_cents','receipt_cases',
         ]));
     }
 
@@ -514,6 +514,7 @@ final class PendingRefundRegistration
             $total=RefundRegistrationSourceResolver::cents($proof['amount']);
             $entity=$total-RefundRegistrationSourceResolver::memberCents($proof);
             $mixed=$entity>0?['receipt_total_cents'=>$total,'entity_refund_cents'=>$entity]:[];
+            if(isset($proposal['receipt_cases']))$mixed['receipt_cases']=$proposal['receipt_cases'];
             // The public bridge lacks the shared owner. Preserve verification
             // and existing-receipt recovery without issuing a confirmation ticket.
             if ($this->projectionBaseline===null) {

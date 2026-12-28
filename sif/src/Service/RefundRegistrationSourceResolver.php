@@ -23,20 +23,60 @@ final class RefundRegistrationSourceResolver
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
-    /** A derived view of the signed receipt, never another evidence document.
-     * FAC044 reserves and projects only enrollment money; free lines have
-     * independent authorized cases and never produce enrollment movements. */
-    public static function subset(array $evidence,bool $entity):array
+    /** A signed part belongs to exactly one economic owner. USOC entity
+     * is not a student's enrollment lot even though it identifies the member. */
+    public static function kind(array $p):string
     {
-        $parts=array_values(array_filter($evidence['allocations']??[],static fn($p)=>is_array($p)&&array_key_exists('uc004_entity_line',$p)===$entity));
-        if(!$entity&&$parts===($evidence['allocations']??null))return $evidence;
+        if(array_key_exists('usoc_entity_account',$p)){
+            if($p['usoc_entity_account']!==true||array_key_exists('uc004_entity_line',$p))
+                throw SifException::conflict('Invalid USOC entity source selector');
+            return 'USOC';
+        }
+        if(array_key_exists('uc004_entity_line',$p))
+            return isset($p['credit_ownership_bindings'])?'FREE':'NATIVE';
+        return 'MEMBER';
+    }
+
+    public static function selectKind(array $evidence,string $kind):array
+    {
+        $parts=array_values(array_filter($evidence['allocations']??[],static fn($p)=>is_array($p)&&self::kind($p)===$kind));
+        return self::slice($evidence,$parts);
+    }
+
+    public static function slice(array $evidence,array $parts):array
+    {
+        if($parts===($evidence['allocations']??null))return $evidence;
         $evidence['allocations']=$parts;
         $evidence['amount']=self::amount(array_sum(array_map(static fn($p)=>self::cents($p['amount']??null),$parts)));
         return $evidence;
     }
 
-    /** Full receipt allocation is verified independently of the member lot
-     * plan. Only call with verified evidence (or the immutable journal copy). */
+    public static function subset(array $evidence,bool $entity):array
+    {
+        return self::slice($evidence,array_values(array_filter($evidence['allocations']??[],
+            static fn($p)=>is_array($p)&&(self::kind($p)!=='MEMBER')===$entity)));
+    }
+
+    public static function specialist(array $evidence):array
+    {
+        return self::slice($evidence,array_values(array_filter($evidence['allocations']??[],
+            static fn($p)=>is_array($p)&&in_array(self::kind($p),['FREE','USOC'],true))));
+    }
+
+    public static function applicationIdentity(array $part):string
+    {
+        if(array_key_exists('uuid_application',$part)){
+            self::uuid($part['uuid_application']);
+            if(!isset($part['credit_ownership_bindings'])||!in_array(self::kind($part),['FREE','USOC'],true))
+                throw SifException::conflict('Application selector requires an independent credit part');
+            return $part['uuid_application'];
+        }
+        $bindings=$part['credit_ownership_bindings']??null;
+        return is_array($bindings)&&is_array($bindings[0]??null)?($bindings[0]['uuid_credit']??'DIRECT'):'DIRECT';
+    }
+
+    /** Complete signed receipt, independently grouped into fiscal allocations.
+     * Each credit application is an explicit part with its own amount. */
     public function receiptPlan(array $evidence):array
     {
         $entity=self::subset($evidence,true);
@@ -50,46 +90,54 @@ final class RefundRegistrationSourceResolver
             ||!in_array($evidence['method']??null,['TRANSFERENCIA','REDSYS'],true)
             ||count($entity['allocations'])+count($member['allocations'])!==count($evidence['allocations'])
             ||count($evidence['allocations'])>50)throw SifException::conflict('Invalid UC004 receipt scope');
-        $totals=[];
-        foreach($plan['allocations'] as $a)$totals[$a['uuid_factura']]=self::cents($a['amount']);
+        $totals=[];$rootKinds=[];
+        foreach($plan['allocations'] as $a){$totals[$a['uuid_factura']]=self::cents($a['amount']);$rootKinds[$a['uuid_factura']]='MEMBER';}
         $seen=[];
         foreach($entity['allocations'] as $p){
             self::uuid($p['uuid_factura']??null);
-            $origins=$p['origin_payment_uuids']??null;
+            $kind=self::kind($p);$root=$p['uuid_factura'];$origins=$p['origin_payment_uuids']??null;
             $indirect=isset($p['credit_ownership_bindings']);
-            if(($p['source_enrollment_id']??null)!==null||!is_int($p['uc004_entity_line'])||$p['uc004_entity_line']<($indirect?1:2)
-                ||!in_array($p['owner_type']??null,$indirect?['PERSON','ENTITY']:['ENTITY'],true)
-                ||(!$indirect&&($p['ownership_basis']??null)!=='DIRECT'&&$evidence['method']!=='TRANSFERENCIA')||($p['uuid_credit']??null)!==null
+            if(($kind==='USOC'?(!is_int($p['source_enrollment_id']??null)||$p['source_enrollment_id']<1):
+                (($p['source_enrollment_id']??null)!==null||!is_int($p['uc004_entity_line'])||$p['uc004_entity_line']<($indirect?1:2)))
+                ||!in_array($p['owner_type']??null,$kind==='FREE'?['PERSON','ENTITY']:['ENTITY'],true)
+                ||(($p['ownership_basis']??null)!=='DIRECT'&&$evidence['method']!=='TRANSFERENCIA')||($p['uuid_credit']??null)!==null
                 ||!is_array($origins)||!array_is_list($origins)||$origins===[]||count($origins)>100
                 ||count(array_unique($origins))!==count($origins)
-                ||($indirect?(!is_array($p['credit_ownership_bindings'])||!array_is_list($p['credit_ownership_bindings'])||count($p['credit_ownership_bindings'])!==1):count($origins)!==1)
+                ||($indirect?(!is_array($p['credit_ownership_bindings'])||!array_is_list($p['credit_ownership_bindings'])||count($p['credit_ownership_bindings'])!==1):
+                    ($kind==='NATIVE'&&count($origins)!==1))
                 ||self::cents($p['amount']??null)<1)
-                throw SifException::conflict('Invalid UC004 entity receipt part');
+                throw SifException::conflict('Invalid UC004 independent receipt part');
             foreach($origins as $origin)self::uuid($origin);
             IndependentInvoiceRefundLedger::assertOwnerRight($p,$evidence['beneficiary']);
-            $identity=$origins[0];
+            $application=self::applicationIdentity($p);
+            $identity=$kind==='NATIVE'?$origins[0]:$application;
             if($indirect){
                 $binding=$p['credit_ownership_bindings'][0];
                 self::uuid($binding['uuid_credit']??null);
                 IndependentInvoiceRefundLedger::assertReceiptMethod($evidence);
                 IndependentInvoiceRefundLedger::assertRights($p,$binding,$evidence['beneficiary']);
-                $identity=$binding['uuid_credit'];
             }
-            $key=$p['uuid_factura'].'|'.$p['uc004_entity_line'].'|'.$identity;
+            // Native member/free targets may share a root. Independent
+            // specialist invoice accounts must never overlap enrollment funds.
+            if(isset($rootKinds[$root])&&$rootKinds[$root]!==$kind
+                &&!in_array([$rootKinds[$root],$kind],[['MEMBER','NATIVE'],['NATIVE','MEMBER']],true))
+                throw SifException::conflict('Independent and member invoice scopes overlap');
+            $rootKinds[$root]=$kind;
+            $target=$kind==='USOC'?'USOC:'.$p['source_enrollment_id']:'E:'.$p['uc004_entity_line'];
+            $key=$root.'|'.$target.'|'.$identity;
             if(isset($seen[$key]))throw SifException::conflict('Duplicated UC004 entity receipt part');
-            $seen[$key]=true;$totals[$p['uuid_factura']]=($totals[$p['uuid_factura']]??0)+self::cents($p['amount']);
+            $seen[$key]=true;$totals[$root]=($totals[$root]??0)+self::cents($p['amount']);
             $plan['parts'][]=$p;
         }
         if(array_sum($totals)!==self::cents($evidence['amount']??null))throw SifException::conflict('UC004 receipt does not conserve its total');
         ksort($totals,SORT_STRING);$plan['allocations']=[];
         foreach($totals as $uuid=>$cents)$plan['allocations'][]=['uuid_factura'=>$uuid,'amount'=>self::amount($cents),'allocation_type'=>'INVOICE_REFUND'];
-        $plan['amount']=self::amount(array_sum($totals));
-        return $plan;
+        $plan['amount']=self::amount(array_sum($totals));return $plan;
     }
 
     public static function memberCents(array $evidence):int
     {
-        return self::subset($evidence,true)['allocations']===[]?self::cents($evidence['amount']??null):self::cents(self::subset($evidence,false)['amount']);
+        return self::cents(self::subset($evidence,false)['amount']);
     }
 
     public function plan(array $evidence): array
@@ -104,7 +152,7 @@ final class RefundRegistrationSourceResolver
         $parts = $evidence['allocations'];
         $total = 0; $invoices = []; $identities = []; $creditIds = []; $creditBindingCount = 0;
         foreach ($parts as &$part) {
-            if (!is_array($part) || !is_int($part['source_enrollment_id'] ?? null)
+            if (!is_array($part) || self::kind($part)!=='MEMBER'||array_key_exists('uuid_application',$part)||!is_int($part['source_enrollment_id'] ?? null)
                 || $part['source_enrollment_id'] < 1 || self::cents($part['amount'] ?? null) < 1
                 || !is_array($part['origin_payment_uuids'] ?? null) || $part['origin_payment_uuids'] === []) {
                 throw SifException::conflict('Refund source plan is malformed');

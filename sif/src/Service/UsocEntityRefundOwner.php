@@ -35,8 +35,8 @@ final class UsocEntityRefundOwner
             $related=InvoicePaymentLinkService::rows($db,"SELECT SOURCE_ID FROM fact_rels WHERE UUID_FACTURA=? AND RELATION_TYPE='USOC_ENTITY' LIMIT 1",[$uuid]);
             if($case===null&&$related===[])continue;
             ManualLinkedRuntime::assertCoherentFence();
-            self::need(self::$active===[$db,$uuid]&&count($payload['allocations'])===1
-                &&!array_key_exists('source_enrollment_id',$payload));
+            self::need((self::$active===[$db,$uuid]&&count($payload['allocations'])===1
+                &&!array_key_exists('source_enrollment_id',$payload))||Fac044SpecialistReceipt::owns($db,$uuid,$payload));
         }
     }
 
@@ -116,11 +116,26 @@ final class UsocEntityRefundOwner
                 self::need($proof['kind']==='USOC_ENTITY'&&$proof['case']===$case['UUID_CASE']&&$proof['invoice']===$invoice
                     &&$proof['cents']===DecimalAmount::cents($entry['IMPORT_ASSIGNAT']));
                 $compensated+=$proof['cents'];$applications[$proof['payment']]=$proof;
-            }elseif($entry['TIPUS_MOVIMENT']==='REFUND'&&($return=IndependentInvoiceRefundLedger::read($db,$entry['UUID_PAYMENT']))!==null){
-                $app=$return['application'];
-                self::need($app['invoice']===$invoice&&$app['kind']==='USOC_ENTITY'&&$app['case']===$case['UUID_CASE']
-                    &&$return['cents']===DecimalAmount::cents($entry['IMPORT_ASSIGNAT']));
-                $returned[$app['payment']]=($returned[$app['payment']]??0)+$return['cents'];
+            }elseif($entry['TIPUS_MOVIMENT']==='REFUND'&&($returns=IndependentInvoiceRefundLedger::forInvoice($db,$entry['UUID_PAYMENT'],$invoice))!==[]){
+                $direct=0;$sum=0;
+                foreach($returns as $return){
+                    $app=$return['application'];$sum+=$return['cents'];
+                    if($app===null){
+                        self::need(($return['part']['usoc_entity_account']??null)===true
+                            &&$return['part']['source_enrollment_id']===$id
+                            &&$return['part']['owner_ref']==='NIF:'.strtoupper(trim($frozen['payload']['billing']['nif'])));
+                        $direct+=$return['cents'];
+                    }else{
+                        self::need($app['invoice']===$invoice&&$app['kind']==='USOC_ENTITY'&&$app['case']===$case['UUID_CASE']);
+                        $returned[$app['payment']]=($returned[$app['payment']]??0)+$return['cents'];
+                    }
+                }
+                self::need($sum===DecimalAmount::cents($entry['IMPORT_ASSIGNAT']));
+                // V3 has already proved the full external receipt and absence
+                // of enrollment funds for this root. Only the cash slice
+                // participates in the independent cash account.
+                if($direct>0)$cash[]=array_replace($entry,['IMPORT'=>RefundRegistrationSourceResolver::amount($direct),
+                    'IMPORT_ASSIGNAT'=>RefundRegistrationSourceResolver::amount($direct),'ALLOCATION_COUNT'=>1,'FUND_COUNT'=>0]);
             }else $cash[]=$entry;
         }
         foreach($returned as $pay=>$cents){

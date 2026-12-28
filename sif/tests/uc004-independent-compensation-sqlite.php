@@ -209,5 +209,91 @@ reject(fn()=>$reader::assertTpvOrigin($db,$tpv),'unverified original TPV callbac
 $db->exec("UPDATE redsys_notifications SET SIGNATURE_VALID=1");
 $db->exec("UPDATE payment_external_receipt_claim SET UUID_PAYMENT='foreign' WHERE RECEIPT_KEY='DS_ORDER|$ds'");
 reject(fn()=>$reader::assertTpvOrigin($db,$tpv),'original order claimed by another payment rejected');
+// V3: same-line applications of the SAME credit identified by payment UUID,
+// plus a separately owned USOC direct slice and member REFUND_EXIT, one receipt.
+$db->exec("DELETE FROM sif_audit_event WHERE RESOURCE_TYPE='INDEPENDENT_COMPENSATION_RETURN'");
+$db->exec('ALTER TABLE enrollment_fund_movement ADD COLUMN UUID_FACTURA TEXT');
+$proof2['line']=1;
+$db->prepare("UPDATE sif_audit_event SET AFTER_HASH=?,CHANGESET_JSON=? WHERE RESOURCE_TYPE='INDEPENDENT_COMPENSATION' AND RESOURCE_ID=?")
+    ->execute([(new Hash())->calculateHash($proof2),json_encode(['version'=>1,'application'=>$proof2]),$pay2]);
+$caseFree='00000000-0000-4000-8000-000000000201';$caseUsoc='00000000-0000-4000-8000-000000000202';
+$usocRoot='00000000-0000-4000-8000-000000000203';$memberRoot='00000000-0000-4000-8000-000000000204';
+$usocCharge='00000000-0000-4000-8000-000000000205';$memberCharge='00000000-0000-4000-8000-000000000206';
+$a=array_replace($part,['uuid_application'=>$pay]);
+$b=array_replace($part,['uuid_application'=>$pay2,'amount'=>'3.00']);
+$u=array_replace($part,['uuid_factura'=>$usocRoot,'source_enrollment_id'=>11,'usoc_entity_account'=>true,'amount'=>'4.00',
+    'origin_payment_uuids'=>[$usocCharge]]);unset($u['uc004_entity_line'],$u['credit_ownership_bindings']);
+$m=array_replace($u,['uuid_factura'=>$memberRoot,'amount'=>'6.00','origin_payment_uuids'=>[$memberCharge]]);unset($m['usoc_entity_account']);
+$mix=array_replace($e,['version'=>'UC028-EXTERNAL-REFUND-v1','status'=>'SETTLED','currency'=>'EUR','amount'=>'18.00',
+    'allocations'=>[$a,$b,$u,$m]]);
+$resolver=new \Prisma\Sif\Service\RefundRegistrationSourceResolver();
+same($resolver->receiptPlan($mix)['allocations'],[
+    ['uuid_factura'=>$uuid,'amount'=>'8.00','allocation_type'=>'INVOICE_REFUND'],
+    ['uuid_factura'=>$usocRoot,'amount'=>'4.00','allocation_type'=>'INVOICE_REFUND'],
+    ['uuid_factura'=>$memberRoot,'amount'=>'6.00','allocation_type'=>'INVOICE_REFUND']], 'same line and three owners conserve one fiscal receipt');
+same($resolver::memberCents($mix),600,'USOC never enters member reserve');
+same($reader::select([$proof,$proof2],[],$a,$mix),$proof,'explicit application resolves same credit on same line');
+same($reader::select([$proof,$proof2],[],$b,$mix),$proof2,'second application remains independent');
+$ambiguous=$b;unset($ambiguous['uuid_application']);
+reject(fn()=>$reader::select([$proof,$proof2],[],$ambiguous,$mix),'same-line same-credit return requires exact application identity');
+$db->prepare("INSERT INTO payment_transaction(UUID_PAYMENT,IDEMPOTENCY_KEY,TIPUS_MOVIMENT,METODE,ESTAT,IMPORT)
+    VALUES(?,'usoc-charge','CHARGE','TRANSFERENCIA','CONFIRMED','20.00')")->execute([$usocCharge]);
+$db->prepare("INSERT INTO payment_allocation VALUES(?,?,'20.00','INVOICE_PAYMENT')")->execute([$usocCharge,$usocRoot]);
+$db->exec("UPDATE payment_transaction SET IMPORT='18.00' WHERE UUID_PAYMENT='$returnPay'");
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='8.00' WHERE UUID_PAYMENT='$returnPay'");
+$db->prepare("INSERT INTO payment_allocation VALUES(?,?,'4.00','INVOICE_REFUND'),(?,?,'6.00','INVOICE_REFUND')")
+   ->execute([$returnPay,$usocRoot,$returnPay,$memberRoot]);
+$db->prepare("INSERT INTO enrollment_fund_movement VALUES('member-exit',?,?)")->execute([$returnPay,$memberRoot]);
+$s3=[['application'=>$proof,'cents'=>500,'case'=>$caseFree,'part'=>$a],
+    ['application'=>$proof2,'cents'=>300,'case'=>$caseFree,'part'=>$b],
+    ['application'=>null,'cents'=>400,'case'=>$caseUsoc,'part'=>$u]];
+$db->exec('SAVEPOINT mixed_return');
+$v3=$reader::appendMixed($db,$returnPay,$s3,$mix);
+same($reader::readAll($db,$returnPay),$v3,'v3 exact full physical receipt with two same-case applications');
+same($reader::forInvoice($db,$returnPay,$uuid),array_slice($v3,0,2),'free line sees only its two applications');
+same($reader::forInvoice($db,$returnPay,$usocRoot),[$v3[2]],'USOC sees only its direct quota');
+same($reader::forInvoice($db,$returnPay,$memberRoot),[],'member money is not reattributed to specialist');
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='5.99' WHERE UUID_FACTURA='$memberRoot' AND UUID_PAYMENT='$returnPay'");
+reject(fn()=>$reader::readAll($db,$returnPay),'mixed member allocation cannot differ by a cent');
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='6.00' WHERE UUID_FACTURA='$memberRoot' AND UUID_PAYMENT='$returnPay'");
+$db->prepare("INSERT INTO enrollment_fund_movement VALUES('fake-entity-exit',?,?)")->execute([$returnPay,$usocRoot]);
+reject(fn()=>$reader::readAll($db,$returnPay),'mixed USOC cannot create student fund exit');
+$db->exec("DELETE FROM enrollment_fund_movement WHERE UUID_MOVEMENT='fake-entity-exit'");
+$coord=\Prisma\Sif\Service\Fac044SpecialistReceipt::class;
+$caseRow=['version'=>2,'state'=>'AUTHORIZED','origin_key'=>str_repeat("\xff",32),'input_hash'=>str_repeat("\x99",32),
+    'requested_cents'=>800,'authorized_cents'=>800,'confirmed_cents'=>0,'reserved_cents'=>800];
+$freeTarget=['schema'=>'FAC044_INDEPENDENT_COMPENSATION_RETURN_V1','root'=>$uuid,'ordinal'=>1,'line'=>$proof['line'],'snapshot'=>$proof['hash']];
+$usocTarget=['schema'=>'FAC044_USOC_ENTITY_V1','invoice_uuid'=>$usocRoot,'enrollment_id'=>11];
+$scope=['free'=>[$caseFree=>['case'=>$caseRow+['case_id'=>$caseFree],'proof'=>$freeTarget,'before'=>800,'cents'=>800,'remaining'=>0,'slices'=>array_slice($s3,0,2)]],
+    'usoc'=>[$caseUsoc=>['case'=>array_replace($caseRow,['case_id'=>$caseUsoc,'reserved_cents'=>400,'authorized_cents'=>400,'requested_cents'=>400]),
+        'root'=>$usocRoot,'context'=>['proof'=>$usocTarget,'account'=>['paid_cents'=>400,'available_cents'=>400,'compensated_cents'=>0]],
+        'cents'=>400,'remaining'=>0,'slices'=>[$s3[2]]]]];
+same($coord::amounts($scope,$mix),[$uuid=>800,$usocRoot=>400],'coordinator preserves exact independent allocation totals');
+$changed=$scope;$changed['free'][$caseFree]['case']['version']=3;
+same((new Hash())->calculateHash($coord::snapshot($scope))!==(new Hash())->calculateHash($coord::snapshot($changed)),true,'binary case hashes canonical and version bound');
+$changed=$scope;array_pop($changed['free'][$caseFree]['slices']);
+reject(fn()=>$coord::slices($changed,$mix),'missing signed application rejected by coordinator');
+$db->exec('CREATE TABLE pending_refund_event(case_id TEXT,version INT,action_name TEXT,allocation_json TEXT)');
+$freeEvent=['schema'=>$freeTarget['schema'],'returns'=>array_slice($v3,0,2)];
+$usocEvent=['schema'=>'FAC044_USOC_ENTITY_TERMINAL_V1','uuid_payment'=>$returnPay,'evidence_id'=>$evidenceId,'digest'=>$digest,'cents'=>400,'returns'=>[$v3[2]]];
+$events=[$caseFree=>['version'=>3,'action'=>'uc004_independent_return','event'=>$freeEvent],$caseUsoc=>['version'=>3,'action'=>'usoc_entity_return','event'=>$usocEvent]];
+$insert=$db->prepare('INSERT INTO pending_refund_event VALUES(?,?,?,?)');
+$insert->execute([$caseFree,1,'uc004_independent_review',json_encode($freeTarget)]);
+$insert->execute([$caseUsoc,1,'usoc_entity_review',json_encode($usocTarget)]);
+foreach($events as $id=>$item)$insert->execute([$id,$item['version'],$item['action'],json_encode($item['event'])]);
+$coord::verify($db,$mix,$returnPay,$events);echo "[PASS] mixed completion replays both immutable case events\n";
+same(\Prisma\Sif\Service\IndependentInvoicePendingRefund::projectionStatus($db,$caseFree,3,800),'ACKNOWLEDGED','free projection reconciles both applications of the same line');
+same(\Prisma\Sif\Service\UsocEntityPendingRefund::projectionStatus($db,$caseUsoc,3,400),'ACKNOWLEDGED','USOC projection reconciles only its own share');
+$wrong=$usocTarget;$wrong['enrollment_id']=12;
+$db->prepare("UPDATE pending_refund_event SET allocation_json=? WHERE case_id=? AND version=1")->execute([json_encode($wrong),$caseUsoc]);
+reject(fn()=>$coord::verify($db,$mix,$returnPay,$events),'replay refuses a different financed enrollment');
+$db->exec('ROLLBACK TO SAVEPOINT mixed_return');$db->exec('RELEASE SAVEPOINT mixed_return');
+same($reader::readAll($db,$returnPay),[],'mixed journal rolls back with owner transaction');
+$bad=$s3;$bad[1]['application']=$proof;
+reject(fn()=>$reader::appendMixed($db,$returnPay,$bad,$mix),'one applied credit payment cannot be consumed twice');
+$bad=$s3;$bad[2]['case']=$caseFree;
+reject(fn()=>$reader::appendMixed($db,$returnPay,$bad,$mix),'one case cannot authorize different fiscal targets');
+$bad=$mix;$bad['allocations'][3]['uuid_factura']=$usocRoot;
+reject(fn()=>$resolver->receiptPlan($bad),'member and USOC cannot claim same independent invoice root');
 $db->rollBack();
-echo "Independent compensation and return owner: 29 PASS / 0 FAIL\n";
+echo "Independent compensation and return owner: 51 PASS / 0 FAIL\n";

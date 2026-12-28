@@ -160,6 +160,7 @@ final class Uc004MultilinePendingRefund
                 $amount=array_sum(array_column($targetSlices,'amount'));
                 self::need($authorized===(int)$c['requested_cents']&&$amount>0&&$amount<=$due);
                 $accounts[$root]=$account;
+                $c['input_hash']=bin2hex($c['input_hash']);$c['origin_key']=bin2hex($c['origin_key']);
                 $cases[$id]=['case'=>$c,'root'=>$root,'target'=>$target,'parts'=>$targetSlices,'cents'=>$amount,'remaining'=>$due-$amount];
             }
             $parts[$root]=Uc004MultilineEconomicPlan::refundBatch($accounts[$root],$slices);
@@ -181,6 +182,7 @@ final class Uc004MultilinePendingRefund
             $ids[(int)$r['enrollment_id']]=true;
         self::need($ids!==[]);
         foreach($evidence['allocations'] as $p){
+            if(RefundRegistrationSourceResolver::kind($p)==='USOC')$ids[$p['source_enrollment_id']]=true;
             $topology=Journal::discover($db,$p['uuid_factura']);
             if($topology!==null)foreach(Uc004MultilinePaymentOwner::memberIds($topology) as $id)$ids[$id]=true;
         }
@@ -190,11 +192,11 @@ final class Uc004MultilinePendingRefund
 
     public static function mixedScope(PDO $db,array $config,array $evidence,string $actor):array
     {
-        $entity=RefundRegistrationSourceResolver::subset($evidence,true);
+        $entity=RefundRegistrationSourceResolver::selectKind($evidence,'NATIVE');
         if($entity['allocations']===[])return [];
         self::need(self::available($config)&&getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')==='1'
             &&getenv('SIF_PENDING_REFUNDS_REGISTER_DEV')==='1'
-            &&RefundRegistrationSourceResolver::memberCents($evidence)>0&&$actor!=='');
+            &&$actor!=='');
         [, $parts,$cases]=self::batch($db,$entity,null,$actor,null);
         $result=[];
         foreach($cases as $id=>$item)$result[$id]=['case'=>$item['case'],'root'=>$item['root'],'target'=>$item['target'],
@@ -223,9 +225,9 @@ final class Uc004MultilinePendingRefund
 
     public static function verifyMixed(PDO $db,array $evidence,string $payment,array $proof):void
     {
-        $entity=RefundRegistrationSourceResolver::subset($evidence,true);
+        $entity=RefundRegistrationSourceResolver::selectKind($evidence,'NATIVE');
         if($entity['allocations']===[]){self::need($proof===[]);return;}
-        self::need($proof!==[]&&RefundRegistrationSourceResolver::memberCents($evidence)>0);
+        self::need($proof!==[]);
         $actual=[];$expected=[];$roots=[];$ownerRefs=[];
         foreach($entity['allocations'] as $part){
             IndependentInvoiceRefundLedger::assertOwnerRight($part,$evidence['beneficiary']);
@@ -277,7 +279,9 @@ final class Uc004MultilinePendingRefund
                 $evidence=(new RefundRegistrationEvidenceSource($refundConfig))->load($id);
                 self::need($evidence['source_evidence_sha256']===$digest);
             }
-            return (new TransactionRunner($db))->run(function(PDO $tx)use($cmd,$actor,$case,$version,$action,$evidence):array{
+            return (new TransactionRunner($db))->run(function(PDO $tx)use($cmd,$actor,$case,$version,$action,$evidence,$refundConfig,$identity):array{
+                if($evidence!==null&&RefundRegistrationSourceResolver::specialist($evidence)['allocations']!==[])
+                    return Fac044SpecialistReceipt::handleLocked($tx,$refundConfig,$identity,$cmd,$evidence);
                 if(IndependentInvoicePendingRefund::ownsCase($tx,$case))
                     return IndependentInvoicePendingRefund::handleLocked($tx,$cmd,$actor,$evidence);
                 if($action==='multiline_entity_authorize'){
