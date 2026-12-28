@@ -1,0 +1,43 @@
+name: Baixa de curs · proves sense BD
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/intranet-baixa-curs.yml"
+      - "intranet/app/IntranetCancellation*.php"
+      - "intranet/app/EnrollmentCancellation*.php"
+      - "intranet/public/js/baixa-curs.js"
+      - "intranet/tests/cancellation-*.php"
+      - "intranet/tests/cancellation-*.cjs"
+      - "intranet/tests/test-cancellation-transitional-draft-render.php"
+      - "sif/public/api/enrollment-cancellations/manage.php"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baixa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring
+          coverage: none
+      - name: PHP i contractes de baixa
+        run: |
+          php -l intranet/app/IntranetCancellationCommand.php
+          php -l sif/public/api/enrollment-cancellations/manage.php
+          php intranet/tests/cancellation-2008-academic-handoff.php
+          php intranet/tests/cancellation-command.php
+          php intranet/tests/cancellation-2008-mode.php
+          node intranet/tests/cancellation-2008-contract-no-db.cjs
+      - name: Formulari i recuperació del modal
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/baixa" --ignore-scripts --no-audit --no-fund jsdom@24.1.3
+          export NODE_PATH="$RUNNER_TEMP/baixa/node_modules"
+          php intranet/tests/test-cancellation-transitional-draft-render.php --commands | node intranet/tests/cancellation-command-dom.cjs
+          php intranet/tests/test-cancellation-transitional-draft-render.php --html | node intranet/tests/cancellation-modal.cjs

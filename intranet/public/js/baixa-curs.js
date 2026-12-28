@@ -104,6 +104,7 @@
         const resume = get('[data-resume]');
         const fields = get('fieldset');
         let ticket = null, busy = false, context = null;
+        let pendingApplication = null;
         const panel = document.createElement('section');
         panel.className = 'border rounded p-3 mt-2';
         panel.hidden = true;
@@ -237,7 +238,12 @@
                 result.textContent = 'No s’ha enviat la petició. Recupera la preparació abans de continuar.';
                 return;
             }
-            const disabled = fields.disabled;
+            let disabled = fields.disabled;
+            if (action==='apply_signed' && !disabled && prepare && !prepare.hidden) {
+                pendingApplication=payload.ticket;
+                fields.dataset.locked='1';
+                prepare.hidden=true;
+            }
             fields.disabled = true;
             confirm.hidden = true;
             ticket = null;
@@ -289,6 +295,17 @@
                         result.textContent = 'Preparació incoherent. No es pot confirmar; cal conciliar-la.';
                         return;
                     }
+                    // Only a fresh SIF status for the very same pending application
+                    // can release a temporary lock after a lost response.
+                    if (pendingApplication && action==='resume' && reply.phase==='REVIEW'
+                        && reply.review_stored===true && reply.ticket===pendingApplication
+                        && reply.approval_enabled===true && Array.isArray(reply.review?.issues)
+                        && Array.isArray(reply.review.documents)) {
+                        delete fields.dataset.locked;
+                        prepare.hidden=false;
+                        disabled=false;
+                        pendingApplication=null;
+                    }
                     restore(reply.draft);
                 }
                 if (reply.phase==='SPECIALIST_READY') {
@@ -312,6 +329,7 @@
                 const done = reply.phase === 'COMPLETE';
                 const ready = reply.phase === 'READY' || reply.phase === 'APPROVED';
                 if (retry || done || reply.phase==='APPROVED') {
+                    pendingApplication=null;
                     fields.dataset.locked = '1';
                     if (prepare) prepare.hidden = true;
                 }
@@ -355,7 +373,7 @@
                         action.textContent = label;
                         result.append(action);
                     }
-                    const application=signedApplication(reply);
+                    const application=pendingApplication ? null : signedApplication(reply);
                     if (application) {
                         const details=document.createElement('details');
                         const title=document.createElement('summary');
