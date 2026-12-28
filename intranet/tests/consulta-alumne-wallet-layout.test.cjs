@@ -69,6 +69,31 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await form.locator('.btn-outline-primary').click();
   assert.equal(await form.count(),0);
   assert.deepEqual(errors,[]);
+  await page.addScriptTag({content:part('mountFreeWalletTransfer','mountUsocEntityInvoice')});
+  await page.evaluate(()=>{
+    $('head').append('<meta name="prisma-wallet-transfer" content="1">');
+    $('body').append('<div id="resultats-cerca"><table id="tots-cursos"><tr><td><button class="cns-academic-enrollment" id="info-academic-43"></button></td><td></td><td></td><td></td><td></td><td>Inscripció de destinació</td></tr></table></div>');
+    $('.v3-money').attr({'data-wallet-kind':'CALCULATED','data-wallet-free-cents':'12345'});
+  });
+  await card.locator('[data-wallet-action=OUT]').click();
+  const transfer=card.locator('.v12-free-transfer');
+  await transfer.locator('select').selectOption('43');
+  const amount=transfer.locator('[inputmode=decimal]');
+  assert.ok(await transfer.locator("input,select").evaluateAll(nodes=>nodes.length===3 && nodes.every(n=>getComputedStyle(n).borderTopStyle==="solid" && n.offsetHeight>=38)));
+  await amount.fill('23,46');
+  assert.match(await transfer.innerText(),/99,99/);
+  await amount.fill('123.46');
+  await transfer.getByText('Prepara la sol·licitud').click();
+  assert.match(await transfer.innerText(),/redueix l’import/);
+  await transfer.getByText('Utilitza tot l’import disponible').click();
+  assert.equal(await amount.inputValue(),'123,45');
+  assert.match(await transfer.innerText(),/previst: 0,00/);
+  if(process.env.WALLET_CAPTURE)await transfer.screenshot({path:'/tmp/wallet-transfer.png'});
+  assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await card.locator('[data-wallet-action=IN]').click();
+  assert.equal(await transfer.count(),1);
+  assert.equal(await transfer.locator('input[inputmode=decimal]').inputValue(),'');
+  assert.deepEqual(errors,[]);
   console.log('Wallet V3: desktop, tablet, mobile, colors, history focus PASS');
  }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

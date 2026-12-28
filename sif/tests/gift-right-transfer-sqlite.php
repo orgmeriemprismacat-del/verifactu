@@ -100,7 +100,15 @@ check($reader->read($rw,$rs,42,null)===$reader::RIGHT_MOVED);
 $rw->exec("UPDATE inscripcions SET DNI='99999999R' WHERE ID=43");
 check($reader->read($rw,$rs,43,9)===$reader::CHANGE_UNVERIFIED);
 $api=file_get_contents(dirname(__DIR__).'/public/api/payments/pending-refunds.php');
-check(substr_count($api,'!$walletTransfer && !$giftRight &&')===2);
+// The generic FAC044 transaction must exclude each native owner at both boundaries.
+foreach (['beginTransaction','commit'] as $boundary) {
+    $guards=array_values(array_filter(explode("\n",$api),static fn($line)=>str_contains($line,'$db->'.$boundary.'()')));
+    check(count($guards)===1);
+    $condition=explode('$db->',$guards[0],2)[0];
+    foreach (['walletTransfer','walletMulti','usocInvoice','giftRight','giftStage'] as $owner) {
+        check(str_contains($condition,'!$'.$owner.' &&'));
+    }
+}
 // Native REGAL staging journal is durable before academic publication.
 $stageClass=\Prisma\Sif\Service\GiftRightCourseChange::class;
 $stageCmd=['action'=>'preview_gift_course_change','selected'=>['id'=>42,'dni'=>'TEST'],'edition'=>['2027','03','TEST'],'request_id'=>u(51)];
