@@ -93,6 +93,34 @@ foreach($mutations as$name=>$mutate){$test('deny-'.$name,static function()use($m
 foreach(['75.001','0.00','300.01','7.5e1','075.00']as$amount){
     $test('deny-request-'.$amount,static function()use($make,$validator,$deny,$amount){[$s]=$make();$deny(static fn()=>$validator->validate($s,77,$s['uc091_payment_source_id'],$amount));});
 }
+$corrected=static function()use($make):array{
+    [$s,$p]=$make('75.00','75.00');
+    $s['items'][0]['inscription']['PAGAMENT']='25.00';
+    $s['items'][1]['inscription']['PAGAMENT']='50.00';
+    $s['items'][2]['inscription']['PAGAMENT']='0.00';
+    $s['uc091_effective_members']=[];
+    foreach($s['items'] as $i=>$item)$s['uc091_effective_members'][]=['id_insc'=>(int)$item['inscription']['ID'],'cap_cents'=>$i===0?9000:10000,'paid_cents'=>[2500,5000,0][$i]];
+    $s['payment']['total']='290.00';$s['payment']['pending_before']='215.00';
+    return [$s,$p];
+};
+$test('corrected-bank-debt-keeps-original-fiscal-price',static function()use($corrected,$validator,$assert){
+    [$s,$p]=$corrected();
+    Prisma\Sif\Service\Uc091GroupInvoicePayloadVerifier::assertMatches($s,$p);
+    $validator->validate($s,77,$s['uc091_payment_source_id'],'75.00');
+    $assert($p['totals']['total']==='300.00'&&$s['payment']['total']==='290.00');
+});
+foreach(['cap','paid','member','missing','pending'] as $field)$test('corrected-bank-reject-'.$field,static function()use($corrected,$validator,$deny,$field){
+    [$s]=$corrected();
+    switch($field){
+        case 'cap':$s['uc091_effective_members'][0]['cap_cents']=10100;break;
+        case 'paid':$s['uc091_effective_members'][0]['paid_cents']=2501;break;
+        case 'member':$s['uc091_effective_members'][0]['id_insc']=999;break;
+        case 'missing':array_pop($s['uc091_effective_members']);break;
+        case 'pending':$s['payment']['pending_before']='225.00';break;
+    }
+    $deny(static fn()=>$validator->validate($s,77,$s['uc091_payment_source_id'],'75.00'));
+});
 echo json_encode(['scope'=>'UC091_REAL_FISCAL_BUILDER_TO_BANK_VALIDATOR','passed'=>$passed,'failed'=>count($failures),'failures'=>$failures,
     'builder'=>'REAL_LEGACY_GROUP_INVOICE_PAYLOAD_BUILDER','pdo'=>'SYNTHETIC_DOUBLE','mysql'=>'NOT_EXECUTED','bank'=>'NOT_EXECUTED'],JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),PHP_EOL;
 exit($failures===[]?0:1);
+

@@ -72,7 +72,7 @@ final class Uc004MultilineWebProjection
             ->execute([$account['uuid'],$account['hash'],json_encode(self::desired($account),JSON_THROW_ON_ERROR)]);
     }
 
-    private static function row(PDO $web,int $id,bool $lock,?string $kind=null,bool $closed=false):array
+    public static function row(PDO $web,int $id,bool $lock,?string $kind=null,bool $closed=false):array
     {
         $row=InvoicePaymentLinkService::one($web,'SELECT ID,IDPAG,TIPUS_INSC,TIPUS_DESC,VALID_DESC,USOC_PAYMENT_MODEL,DATA_BAIXA,A_PAGAR,PAGAMENT,`INSC CURS`,`DATA PAG` FROM inscripcions WHERE ID=?'.($lock?' FOR UPDATE':''),[$id]);
         if(!$row||(int)$row['ID']!==$id||(int)$row['IDPAG']<=0
@@ -138,8 +138,19 @@ final class Uc004MultilineWebProjection
         self::assertSharedAcknowledged($db,$account);
         foreach(self::desired($account) as $id=>$target){
             $key='M:'.$id;
+            $funded=Uc004MultilineUsocQuota::siblingBinding($db,$account,$id)!==null;
+            $kind=$families[$id]['kind']??($funded?'USOC':null);
+            if($funded)Uc004MultilineUsocQuota::verify($db,$web,$account,$id,false);
+            $partition=Uc004MultilineCommercialBinding::partitionFamily($db,$account,$id);
+            if($partition!==null){
+                $proof=(new SharedReceiptLegacyProjectionService())->partitionedFamily($db,$partition);
+                $aggregate=$proof['targets'][$id]??null;
+                if(!$aggregate||$aggregate['cap']!==$aggregate['paid'])throw SifException::conflict('UC004 member partition remains unsettled');
+                $target=['idpag'=>$target['idpag'],'due'=>$aggregate['cap'],'paid'=>$aggregate['paid']];
+                foreach($proof['accounts'] as $root)self::assertSharedAcknowledged($db,$root);
+            }
             if($account['state']['pending'][$key]!==0||$account['state']['paid'][$key]!==$account['state']['balances'][$key]['total']
-                ||self::image(self::row($web,$id,false,$families[$id]['kind']??null,$target['due']===0&&$target['paid']===0))!==$target)
+                ||self::image(self::row($web,$id,false,$kind,$target['due']===0&&$target['paid']===0))!==$target)
                 throw SifException::conflict('UC004 mixed receipt requires separate specialist member collection');
             self::assertNativeFunds($db,$account,$id);
         }
@@ -155,11 +166,24 @@ final class Uc004MultilineWebProjection
         $owners=Uc004MultilineCommercialBinding::memberFamilies($sif,$account);
         if(isset($owners[$id]))throw SifException::conflict('UC004 specialist member needs its own receipt owner');
         foreach(self::desired($account) as $member=>$target){
-            if($member===$id&&$usoc!==null)Uc004MultilineUsocQuota::assertCardBinding($sif,$account,$id,$usoc);
-            else Uc004MultilineUsocQuota::assertOrdinary($sif,$account,$member);
+            if($member===$id){
+                if($usoc!==null)Uc004MultilineUsocQuota::assertCardBinding($sif,$account,$id,$usoc);
+                else Uc004MultilineUsocQuota::assertOrdinary($sif,$account,$id);
+                self::assertReceiptHistory($sif,$account,$id,$target['idpag'],$order);
+            }else Uc004MultilineUsocQuota::siblingBinding($sif,$account,$member);
             self::assertNativeFunds($sif,$account,$member);
-            if(!isset($owners[$member]))self::assertReceiptHistory($sif,$account,$member,$target['idpag'],$order);
         }
+    }
+
+    /** The specialist student terminal rechecks only its exact physical
+     * WEB quota. Sibling commercial prices belong to their own projectors. */
+    public static function assertCurrentStudent(PDO $sif,PDO $web,array $account,int $id,int $idpag,int $paid,string $order,array $snapshot):void
+    {
+        TransitionalBusinessRuntime::assertDatabase($web,'web');
+        self::assertAcknowledged($sif,$account,$id,$idpag,1000,$paid,$order,$snapshot);
+        Uc004MultilineUsocQuota::verify($sif,$web,$account,$id,false);
+        if(self::image(self::row($web,$id,false,'USOC'))!==['idpag'=>$idpag,'due'=>1000,'paid'=>$paid])
+            throw SifException::conflict('UC004 student WEB quota changed');
     }
 
     /** Shared commercial terminal must also start from the last durable
@@ -223,12 +247,25 @@ final class Uc004MultilineWebProjection
     public static function assertNativeFunds(PDO $sif,array $account,int $id,?array $partitioned=null):void
     {
         $rows=InvoicePaymentLinkService::rows($sif,'SELECT UUID_PAYMENT,UUID_CREDIT,UUID_FACTURA,MOVEMENT_TYPE,ID_FACTURA_LINIA,UUID_OPERATION,UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? FOR UPDATE',[$id,$id]);
+        if($partitioned===null){
+            $family=Uc004MultilineCommercialBinding::partitionFamily($sif,$account,$id);
+            if($family!==null)$partitioned=(new SharedReceiptLegacyProjectionService())->partitionedFamily($sif,$family);
+        }
+        // Keep the original movements locked; read the append-only fiscal
+        // attribution only after the complete commercial partition proved
+        // its slice conservation. Unlinked raw movements still fail closed.
+        if(isset($partitioned['partitions'][$id])){
+            $source=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::fiscalSource($sif);
+            if($source!=='enrollment_fund_movement')$rows=InvoicePaymentLinkService::rows($sif,
+                'SELECT UUID_PAYMENT,UUID_CREDIT,UUID_FACTURA,MOVEMENT_TYPE,ID_FACTURA_LINIA,UUID_OPERATION,UUID_MOVEMENT FROM '.$source.' WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=?',[$id,$id]);
+        }
+
         $known=array_column($account['events'],null,'uuid');$closed=[];
         $kinds=['EXTERNAL_ALLOCATION'=>'CHARGE','COMPENSATION_ALLOCATION'=>'COMPENSATION','CREDIT_CREATE'=>'CREDIT_CREATE','REFUND_EXIT'=>'REFUND'];
         foreach($rows as $r){
             if($r['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'&&HistoricalInvoiceTransferReconciliation::selected()){
                 if($partitioned===null){
-                    $family=Uc004MultilineCommercialBinding::partitionFamily($sif,$account);
+                    $family=Uc004MultilineCommercialBinding::partitionFamily($sif,$account,$id);
                     if($family!==null)
                         $partitioned=(new SharedReceiptLegacyProjectionService())->partitionedFamily($sif,$family);
                 }
@@ -252,7 +289,7 @@ final class Uc004MultilineWebProjection
                 if(!array_key_exists($root,$closed))$closed[$root]=self::closedMemberRoot($sif,$root,$id);
                 if($closed[$root]===null){
                     if($partitioned===null){
-                        $family=Uc004MultilineCommercialBinding::partitionFamily($sif,$account);
+                        $family=Uc004MultilineCommercialBinding::partitionFamily($sif,$account,$id);
                         if($family!==null)
                             $partitioned=(new SharedReceiptLegacyProjectionService())->partitionedFamily($sif,$family);
                     }
@@ -301,7 +338,7 @@ final class Uc004MultilineWebProjection
             $sif->commit();
         }finally{if($sif->inTransaction())$sif->rollBack();}
         if($split!==null){
-            foreach($expectedIdpags as $id=>$idpag)if(!in_array($id,$ids,true)||$idpag!==$family['idpag'])
+            foreach($expectedIdpags as $id=>$idpag)if(!in_array($id,$ids,true)||$idpag!==($account['targets']['M:'.$id]['idpag']??null))
                 throw SifException::conflict('UC004 partition IDPAG changed');
             return (new SharedReceiptLegacyProjectionService())->syncPartitioned($sif,$web,$family['operation'],$family['kind'],$family['idpag'],null,$ids)+['uuid_factura'=>$invoice];
         }

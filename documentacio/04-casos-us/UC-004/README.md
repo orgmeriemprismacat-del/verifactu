@@ -188,3 +188,7 @@ La #822 ja està fusionada; la UI i l'API documental específiques existeixen a 
 ### 28/12/2026 · Famílies i arrels V7
 
 [DEC-UC004-MULTILINIA-FAMILIES-2026-12-28-01](../../../00-control/01-governanca/DEC-UC004-MULTILINIA-FAMILIES-2026-12-28-01.md): materialització inicial de famílies disjuntes PACK/GRUP amb membres ordinaris, cobertura per membre, recuperació d'arrels acreditades i tarifa UC091 original separada del pendent efectiu V7. Es mantenen barreres USOC combinat, particions heterogènies sobreposades, històric no acreditat i contracte bancari opcional. Proves pures PASS; MySQL/HTTP/hosting NV, NO GO i cap flag.
+
+### 28/12/2026 · Coordinació de particions / USOC / UC091
+
+[UC004 V7 · Coordinació de particions fiscals, quota USOC i contracte bancari UC091](../../../00-control/01-governanca/DEC-UC004-MULTILINIA-COORDINACIO-2026-12-28-01.md): component fiscal tancat, quota USOC independent dins F1 heterogènia, banc UC091 amb deute corregit i històric acreditat; regressions locals 354 PASS, QA DEV física NV, cap flag. Els casos sense font real o amb més d'un cas USOC per F1 continuen separats o en revisió.

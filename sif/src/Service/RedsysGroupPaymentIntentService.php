@@ -157,10 +157,7 @@ final class RedsysGroupPaymentIntentService
         $totalCents = $this->moneyToCents(
             (string) ($invoicePayload['totals']['total'] ?? '0.00')
         );
-        $originalTotalCents=$totalCents;
         if($history!==null)$totalCents=array_sum(array_column($history['debt'],'cap'));
-        if($uc091Enabled&&$originalTotalCents!==$totalCents)
-            throw SifException::conflict('UC091 optional bank-event contract does not support corrected group tariff');
         $paidBeforeCents = $this->paidBeforeCents($snapshot);
         $pendingBeforeCents = max(0, $totalCents - $paidBeforeCents);
         $requestedCents = $this->moneyToCents($requestedAmount);

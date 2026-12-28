@@ -5865,3 +5865,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-TPV-EXTERN-V7-CONJUNT-2026-12-28-01
 
 [Custòdia TPV externa conjunta V7 i preservació de parts consumides](DEC-INTRA-FAC036-TPV-EXTERN-V7-CONJUNT-2026-12-28-01.md): una CHARGE, PACK/GRUP, membres V7 CURS/USOC, F1 especialistes REGAL/USOC entitat existents i correcció de les parts lliures d'un rebut amb parts consumides intactes. Parcial per a primera emissió especialista conjunta o canvi de destí consumit; QA física pendent, cap flag ni DDL.
+
+### 28/12/2026 · DEC-UC004-MULTILINIA-COORDINACIO-2026-12-28-01
+
+[Coordinació de particions, USOC V7 i banc UC091](DEC-UC004-MULTILINIA-COORDINACIO-2026-12-28-01.md): acord d'abast Meriem; projector comú del component fiscal, una quota finançada amb altres membres, contracte bancari original/efectiu verificat i conciliació només amb proves durables. 354 proves locals PASS; MySQL/HTTP/Redsys/hosting i proves històriques reals NV, cap flag ni desplegament.
