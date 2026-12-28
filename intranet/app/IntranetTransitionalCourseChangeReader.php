@@ -199,6 +199,17 @@ final class IntranetTransitionalCourseChangeReader
                 $markStage('COURSE_CHANGE_PROGRESS');
                 require_once __DIR__.'/IntranetCourseChangeProgress.php';
                 $source['change_progress']=IntranetCourseChangeProgress::read($db,$id,$dni);
+                // Presentation alone: use the existing native owner, never
+                // the WEB group as proof of Moodle membership.
+                $markStage('COURSE_CHANGE_MOODLE_READ');
+                try {
+                    require_once __DIR__.'/IntranetCourseChangeMoodle.php';
+                    $source['academic_review']['moodle_status']=(new IntranetCourseChangeMoodle())->reviewSource($db,$source,$dni);
+                } catch (Throwable $error) {
+                    error_log('INTRA_UC071_MOODLE_READ_UNAVAILABLE class='.get_class($error));
+                    $source['academic_review']['moodle_status']='UNAVAILABLE';
+                }
+
             }
             $result = [
                 'status' => 'NOT_AUTHORIZED',
