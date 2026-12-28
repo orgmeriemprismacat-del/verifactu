@@ -33,3 +33,18 @@ assert.match(manualShell,/frame-src blob:; object-src 'none'/);
 assert.match(manualShell,/script-src 'self'/);
 assert.doesNotMatch(manualShell,/unsafe-inline|unsafe-eval/);
 console.log('PASS DEV manual read-only invoice/PDF scope, CSRF, HMAC, exact document identity, readiness, CSP blob and separate legacy route (static contract)');
+
+const css=read('intranet/public/css/facturacio-crear-factura-manual.css');
+const viewer=js.slice(js.indexOf('function showIssuedViewer('),js.indexOf('const viewerMatch='));
+assert.match(viewer,/manual-panel manual-issued-viewer/);
+assert.match(viewer,/manual-viewer-toolbar/);
+assert.match(viewer,/Import total/);
+assert.match(viewer,/manual-viewer-total/);
+assert.match(viewer,/collectionState==='PAID'\?'manual-state-confirmed'/);
+assert.match(viewer,/\['PARTIAL','PENDING'\]\.includes\(collectionState\)\?'manual-state-pending'/);
+assert.match(viewer,/manual-viewer-document-actions/);
+assert.match(viewer,/docStatus\.setAttribute\('role','status'\)/);
+assert.doesNotMatch(viewer,/\.innerHTML\s*=|issueInvoice\(|registerPayment\(/);
+for(const selector of ['manual-viewer-title','manual-viewer-overview','manual-viewer-concepts','manual-viewer-document-actions','manual-viewer-pdf'])assert.ok(css.includes('.manual-invoice .manual-issued-viewer .'+selector),selector);
+assert.match(css,/@media\(max-width:480px\)\{\s*\.manual-invoice \.manual-issued-viewer/);
+console.log('PASS viewer-only layout, visible status labels, responsive scope and read-only presentation (static contract)');
