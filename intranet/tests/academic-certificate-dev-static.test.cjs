@@ -129,4 +129,11 @@ check(access.includes('$certificateModes[(int)$match[1]]') && access.includes('c
 check(oldGenerator.includes('::jornadaDocumentSql()') && oldGenerator.includes('if (!$isJornada)') && oldGenerator.includes("$activityName = 'jornada'") && oldGenerator.includes("$modality = '';"), 'jornada renders actual edition without course-only recognition lookup or unsupported virtual modality');
 check(js.includes("mode === 'cns-certificat-inscrit' && !canEdit"), 'READ users cannot open enrollment certificate');
 check(oldGenerator.includes("$tipus != 'APROFITAMENT'") && oldGenerator.includes("DateTimeImmutable::createFromFormat('!Y-m-d', $dataRes)") && oldGenerator.includes('Reconeixement GTAF sense dades documentals completes'), 'nullable resolution only validated when GTAF is printed');
+check((page.match(/cert-viewer-20261228/g)||[]).length===2, 'viewer CSS and JS cache bust together');
+check(css.includes('height:94dvh!important') && css.includes('flex:1 1 0; min-height:0; min-width:0; overflow:auto'), 'fixed modal chrome and independent document scroll');
+check(css.includes('width:709px!important') && css.includes('width:638px!important') && css.includes('zoom:var(--certificate-preview-zoom,1)'), 'complete original letterhead and envelope fit without touching PDF');
+check(js.includes('function fitCertificatePreview()') && js.includes('previewObserver.disconnect()') && js.includes('Ajusta a la finestra'), 'responsive original preview, no stale observer');
+check(js.includes('prisma-certificate-close') && js.includes('data-bs-dismiss="modal"') && js.includes('Certificat de finalització') && js.includes("['INSCRIT', 'Inscripció']"), 'clear original formats and close action');
+check(js.includes("'aria-busy':'true'") && js.includes('role="region" tabindex="0"'), 'keyboard-accessible preview and pending state');
 console.log('ACADEMIC CERTIFICATE STATIC: ' + passed + ' PASS / 0 FAIL (no HTTP/DB/actual PDF)');
+

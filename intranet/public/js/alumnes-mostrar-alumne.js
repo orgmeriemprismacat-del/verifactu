@@ -3526,6 +3526,7 @@
         certificateInstanceVersion += 1;
         certificatePreviewVersion += 1;
         cancelPending(certificatePreviewRequest);
+        if (certificate && certificate.previewObserver) certificate.previewObserver.disconnect();
         certificate = null;
         var certModal=certificateModal();
         if(certModal.length && window.bootstrap && window.bootstrap.Modal) window.bootstrap.Modal.getOrCreateInstance(certModal[0]).hide();
@@ -3844,6 +3845,24 @@
         certificateModal().find('#prisma-certificate-status')
             .text(message || '').toggleClass('text-danger', !!error);
     }
+    // Fit only the onscreen letterhead. The server's original print HTML and
+    // PDF bytes never depend on viewport, zoom or browser state.
+    function fitCertificatePreview() {
+        var preview = certificateModal().find('#prisma-certificate-preview')[0];
+        if (!certificate || !preview || typeof preview.querySelector !== 'function') return;
+        var sheet = preview.querySelector(':scope > div');
+        var size = certificateModal().find('.prisma-certificate-size');
+        if (!sheet) { size.prop('hidden',true); return; }
+        var naturalWidth = certificate.type === 'SOBRE' ? 638 : 709;
+        var style = window.getComputedStyle(preview);
+        var available = preview.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        if (!Number.isFinite(available) || available <= 0) return;
+        var narrow = available < naturalWidth;
+        var zoom = certificate.actualSize ? 1 : Math.min(1, available / naturalWidth);
+        sheet.style.setProperty('--certificate-preview-zoom',String(zoom));
+        size.prop('hidden',!narrow).attr('aria-pressed',certificate.actualSize?'true':'false')
+            .text(certificate.actualSize ? 'Ajusta a la finestra' : 'Mida real');
+    }
     function certificateFormat(type, successMessage) {
         if (!certificate || certificateDownloadInFlight) return;
         if (!['DIGITAL', 'PAPER', 'SOBRE', 'INSCRIT'].includes(type)) return;
@@ -3862,7 +3881,9 @@
         if (certificatePreviewRequest && certificatePreviewRequest.readyState !== 4) {
             certificatePreviewRequest.abort();
         }
-        certificateModal().find('#prisma-certificate-preview').empty();
+        certificateModal().find('#prisma-certificate-preview')
+            .attr({'data-certificate-format':type,'aria-busy':'true'}).empty();
+        certificateModal().find('.prisma-certificate-size').prop('hidden',true);
         certificateStatus('Preparant la previsualització del certificat…', false);
         certificatePreviewRequest = $.ajax({
             url: '/ajax/alumnes/certificat.php?action=preview',
@@ -3875,6 +3896,7 @@
         }).done(function (html) {
             if (current !== certificatePreviewVersion || !certificate ||
                 certificate.type !== type || certificate.dni !== currentDni || certificate.navigation !== navigationVersion) return;
+            certificateModal().find('#prisma-certificate-preview').attr('aria-busy','false');
             if (typeof html !== 'string' || !html.trim()) {
                 certificateStatus('No s’ha rebut una previsualització vàlida.',true); return;
             }
@@ -3883,15 +3905,18 @@
             var revision=journal.attr('data-academic-revision');
             var projectionContext=journal.attr('data-academic-context');
             if (!/^(0|[1-9][0-9]{0,9})$/.test(String(revision)) || Number(revision)>2147483647 || !/^[a-f0-9]{64}$/.test(String(projectionContext)) || journal.length!==1) {
+                certificateModal().find('#prisma-certificate-preview').empty();
                 certificateStatus('No es pot verificar la previsualització del certificat. Torna a seleccionar el format.',true);return;
             }
             certificate.projectionRevision=Number(revision);
             certificate.projectionContext=projectionContext;
             certificate.ready = true;
+            fitCertificatePreview();
             syncCertificateDownload();
             certificateStatus(successMessage || '', false);
         }).fail(function (xhr, state) {
             if (current !== certificatePreviewVersion || state === 'abort') return;
+            certificateModal().find('#prisma-certificate-preview').attr('aria-busy','false');
             certificateStatus(errorMessage(xhr, 'No s’ha pogut previsualitzar aquest certificat.'), true);
         });
     }
@@ -3900,6 +3925,7 @@
         certificateModal().find('.download-certificat').toggle(canEdit)
             .toggleClass('disabled',!enabled).prop('disabled',!enabled).attr('aria-disabled',enabled?'false':'true');
         certificateModal().find('.boto-certificat').prop('disabled',certificateDownloadInFlight);
+        certificateModal().find('.prisma-certificate-close, .close').prop('disabled',certificateDownloadInFlight);
     }
     function openCertificate(id, kind) {
         if (!currentDni || mutationBusy()) return;
@@ -3913,27 +3939,37 @@
             return;
         }
         certificateInstanceVersion += 1;
-        certificate = {id: id, type: '', kind: kind, dni:currentDni, navigation:navigationVersion, ready:false};
-        $modal.find('.modal-title').attr('id','modalConsultaCertificatTitle').text(kind === 'INSCRIT' ? 'Certificat d’inscripció' : 'Consulta certificat');
+        if (certificate && certificate.previewObserver) certificate.previewObserver.disconnect();
+        certificate = {id: id, type: '', kind: kind, dni:currentDni, navigation:navigationVersion, ready:false, actualSize:false};
+        $modal.find('.modal-title').attr('id','modalConsultaCertificatTitle').text(kind === 'INSCRIT' ? 'Certificat d’inscripció' : 'Certificat de finalització');
         $modal.find('.close').attr('aria-label','Tanca');
         // The legacy footer is an anchor; a native button supports keyboard and disabled state.
-        $modal.find('.modal-footer').empty().append($('<button type="button" class="btn download-certificat">Descarrega PDF</button>'));
+        $modal.find('.modal-footer').empty()
+            .append($('<button type="button" class="btn prisma-certificate-close" data-bs-dismiss="modal">Tanca</button>'))
+            .append($('<button type="button" class="btn download-certificat">Descarrega PDF</button>'));
         var options = kind === 'INSCRIT'
-            ? [['INSCRIT', 'Cursant el curs']]
+            ? [['INSCRIT', 'Inscripció']]
             : [['DIGITAL', 'Digital'], ['PAPER', 'Paper'], ['SOBRE', 'Sobre']];
         var $content = $('<div id="prisma-certificate-workspace" class="w-100"></div>');
         var $header = $('<div class="prisma-certificate-formats d-flex flex-wrap justify-content-center gap-2" role="group" aria-label="Format del certificat"></div>');
+        $header.append($('<span class="prisma-certificate-format-label">Format:</span>'));
         $.each(options, function (_, entry) {
             var $btn = $('<button type="button" class="boto-certificat"></button>');
             $btn.attr({'data-tipus':entry[0],'aria-pressed':'false'}).text(entry[1]);
             $header.append($btn);
         });
+        $header.append($('<button type="button" class="prisma-certificate-size ms-auto" aria-pressed="false" hidden>Mida real</button>'));
         $content.append($header);
         $content.append('<p id="prisma-certificate-status" class="small text-center" role="status" aria-live="polite"></p>');
-        $content.append('<div id="prisma-certificate-preview" aria-label="Previsualització del certificat acadèmic"></div>');
+        $content.append('<div id="prisma-certificate-preview" role="region" tabindex="0" aria-label="Previsualització del certificat acadèmic" aria-busy="false"></div>');
         $modal.find('.modal-body').empty().append($content);
         syncCertificateDownload();
         window.bootstrap.Modal.getOrCreateInstance($modal[0]).show();
+        var preview = $modal.find('#prisma-certificate-preview')[0];
+        if (window.ResizeObserver && preview && typeof preview.querySelector === 'function') {
+            certificate.previewObserver = new window.ResizeObserver(fitCertificatePreview);
+            certificate.previewObserver.observe(preview);
+        }
         certificateFormat(options[0][0]);
     }
     function downloadCertificate() {
@@ -4250,6 +4286,11 @@
         $('.mainpanel').on('click', '#modalConsultaCertificat .boto-certificat', function () {
             certificateFormat(String($(this).attr('data-tipus') || ''));
         });
+        $('.mainpanel').on('click', '#modalConsultaCertificat .prisma-certificate-size', function () {
+            if (!certificate || !certificate.ready) return;
+            certificate.actualSize = !certificate.actualSize;
+            fitCertificatePreview();
+        });
         $('.mainpanel').on('click', '#modalConsultaCertificat .download-certificat', function (event) {
             event.preventDefault();
             if ($(this).hasClass('disabled')) return;
@@ -4264,6 +4305,7 @@
             if (certificatePreviewRequest && certificatePreviewRequest.readyState !== 4) {
                 certificatePreviewRequest.abort();
             }
+            if (certificate && certificate.previewObserver) certificate.previewObserver.disconnect();
             certificate = null;
             $(this).find('.modal-body').empty();
         });
@@ -4360,4 +4402,6 @@
         });
     });
 }(jQuery));
+
+
 
