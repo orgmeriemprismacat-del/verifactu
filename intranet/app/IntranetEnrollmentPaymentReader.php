@@ -34,9 +34,11 @@ final class IntranetEnrollmentPaymentReader
             $stage = 'TRANSPORT';
             $client = $scopedClient ?? SifInternalApiClient::forStudentConsultation();
             $stage='SIF_METHODS';
-            $evidence = self::methodEvidence($id,
-                static fn (string $method): array =>
-                    $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id], true, $onProjection !== null && $scopedClient === null),$informationModal);
+            $evidence = $onProjection !== null && $scopedClient === null && getenv('SIF_ENV')==='development'
+                ? $client->withdrawalPaymentMethods($actor,$roles,$id)
+                : self::methodEvidence($id,
+                    static fn (string $method): array =>
+                        $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id], true),$informationModal);
             $complete=$evidence['review']===[] && ($evidence['unavailable']??[])===[];
             $stage = $informationModal ? 'INVOICE_ENTRY' : 'WEB_DETAIL';
             $invoiceEntry=false;
@@ -107,7 +109,7 @@ final class IntranetEnrollmentPaymentReader
                 error_log('INTRA_CANCELLATION_PAYMENT stage='.$stage.' class='.get_class($error).' code='.(int)$error->getCode());
                 if ($stage==='SIF_METHODS' && $onMethodFailure !== null) {
                     $failure=isset($client)?$client->cancellationLookupFailure():null;
-                    $onMethodFailure($failure['status']??(int)$error->getCode(),$failure['reference']??'');
+                    $onMethodFailure($failure['status']??(int)$error->getCode(),$failure['reference']??'',$failure['source']??'');
                 }
                 // Only the cancellation projection needs the three WEB columns.
                 // Keep the full SIF evidence requirement even if optional fields fail.

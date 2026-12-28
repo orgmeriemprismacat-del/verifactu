@@ -47,7 +47,7 @@ console.log('PASS dedicated legacy entries fenced in transitional mode');
 // Exercise the actual selector without loading other academic editors or issuing requests.
 const view=read('intranet/public/js/alumnes-mostrar-alumne.js');
 const start=view.indexOf("const enrollment = panel.attr('data-baixa-id')");
-const end=view.indexOf("panel.append('<strong>Expedients",start);
+const end=view.indexOf("var paymentPanel=panel.hasClass(",start);
 assert(start>0 && end>start);
 const selectCases=Function('panel','academicEnrollmentId','items',view.slice(start,end)+'return related;');
 const cases=[{id:12},{id:'123'}];

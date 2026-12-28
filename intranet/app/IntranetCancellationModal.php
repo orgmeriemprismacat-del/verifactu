@@ -124,14 +124,25 @@ final class IntranetCancellationModal
     {
         $failure=null;
         $reference='';
+        $source='';
         $html=IntranetEnrollmentPaymentReader::read($id,$dni,$user,$project,null,
-            static function(int $code,string $ref) use (&$failure,&$reference): void {
+            static function(int $code,string $ref,string $origin='') use (&$failure,&$reference,&$source): void {
+                $source=$origin;
                 $failure=$code;
                 $reference=$ref;
             });
         if ($failure===null) return $html;
         error_log('INTRA_CANCELLATION_METHODS status='.$failure.' ref='.$reference);
         $trace=$reference===''?'':'<p class="small">Referència de consulta SIF · '.self::h($reference).'</p>';
+        $message=match($source) {
+            'HISTORY'=>'Cal verificar la consulta dels rebuts històrics de GESTIÓ.',
+            'WEB'=>'No s’ha pogut connectar amb WEB.',
+            'RECEIPTS'=>'Cal verificar els rebuts directes i la matrícula.',
+            'ATTRIBUTION'=>'Cal verificar l’atribució dels pagaments al SIF.',
+            'VERSION'=>'La resposta de PAY no conté la comprovació completa de baixa. Revisa la versió desplegada.',
+            default=>'No s’ha pogut completar la consulta econòmica a PAY.',
+        };
+        $trace.='<p class="small">'.self::h($message).'</p>';
         if (in_array($failure,[401,403],true)) return '<p>Sense accés a la consulta econòmica de la matrícula.</p>'.$trace;
         if ($failure===409) return '<p>Cal conciliar l’atribució dels pagaments de la matrícula.</p>'.$trace;
         if (!in_array($failure,[0,500,502,503,504],true)) return $html.$trace;
@@ -140,7 +151,7 @@ final class IntranetCancellationModal
             $reply=IntranetEnrollmentBalanceReader::read($user,[$id],$dni);
             $balance=self::displayBalance($id,$reply);
             if ($balance!==null) {
-                $project(['display_balance'=>$balance]);
+                $project(['display_balance'=>$balance,'payment_warning'=>$message]);
                 return '<p>No s’han pogut verificar els mètodes de pagament. Torna a obrir la baixa per repetir la comprovació.</p>'.$trace;
             }
         } catch (Throwable $error) {
@@ -183,6 +194,9 @@ final class IntranetCancellationModal
         if ($balance!==null) {
             $source=$balance['status']==='RECEIPTS_MATCHED'?'Imports WEB amb rebuts contrastats al SIF':'Imports registrats a WEB';
             $out.='<p class="pr-debt">'.$source.'. Només consulta. No acrediten diners disponibles per retornar.</p>';
+        }
+        if ($balance!==null && !empty($p['payment_warning'])) {
+            $out.='<p class="pr-debt" role="status">'.self::h($p['payment_warning']).'</p>';
         }
         $warnings='';
         if (($e['INSCRIT']??null)==='M') {

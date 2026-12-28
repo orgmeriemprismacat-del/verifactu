@@ -31,7 +31,18 @@ $sif->exec("ATTACH DATABASE ':memory:' AS information_schema;
 $expect=static function(?array $expected)use($web,$sif):void {
     if (Reader::withdrawalMethods($sif,$web,7)!==$expected) throw new LogicException('Unexpected receipt evidence');
 };
+require_once dirname(__DIR__,2).'/intranet/app/SifInternalApiClient.php';
+$stage='';
+$history=new PDO('sqlite::memory:');
+$history->exec('CREATE TABLE factures(factura_relacionada INTEGER,tipus,import,data_pagament)');
+$opens=0;
+$batch=static function()use($sif,$web,$history,&$stage,&$opens):array {
+    return \Prisma\Sif\Service\WithdrawalPaymentMethods::read($sif,$web,7,
+        static function()use($history,&$opens):PDO { ++$opens;return $history; },$stage)+['_http_status'=>200];
+};
 $expect([]);
+if (SifInternalApiClient::withdrawalMethodProjection($batch(),7)['matched']!==[] || $opens!==0)
+    throw new LogicException('Unexpected unpaid method or history dependency');
 $web->exec("UPDATE inscripcions SET PAGAMENT='80.00'");
 $expect(null);
 $sif->exec("INSERT INTO factura_linia VALUES(10,'invoice','INSCRIPCIO',7);
@@ -41,13 +52,33 @@ $sif->exec("INSERT INTO factura_linia VALUES(10,'invoice','INSCRIPCIO',7);
     INSERT INTO enrollment_fund_movement(UUID_MOVEMENT,MOVEMENT_TYPE,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_DESTI,IMPORT,CURRENCY)
         VALUES('lot','EXTERNAL_ALLOCATION','receipt','invoice',10,7,'80.00','EUR')");
 $expect(['REDSYS']);
+$reply=$batch();
+if (SifInternalApiClient::withdrawalMethodProjection($reply,7)['matched']!==['TPV'] || $opens!==0)
+    throw new LogicException('Incomplete direct receipt projection');
+foreach ([['id_insc'=>9],['coverage'=>'ATTRIBUTED_AND_VERIFIED_LEGACY'],['methods'=>['TPV'=>true]],
+    ['methods'=>['Manual'=>null]+$reply['methods']],['_http_status'=>503],['ok'=>false]] as $bad) {
+    try { SifInternalApiClient::withdrawalMethodProjection($bad+$reply,7);throw new LogicException('Invalid batch accepted'); }
+    catch (RuntimeException $error) { if ($error->getCode()!==503) throw $error; }
+}
 $web->exec("UPDATE inscripcions SET FACTURA_RELACIONADA=3");
+if ($batch()!==$reply || $opens!==1) throw new LogicException('SIF-only reference not reconciled');
+$history->exec("INSERT INTO factures VALUES(3,'A',80,'2025-01-01')");
+if (Reader::withdrawalMethods($sif,$web,7,static fn()=>$history)!==null)
+    throw new LogicException('Original receipt excluded');
 $expect(null);
 $web->exec("UPDATE inscripcions SET FACTURA_RELACIONADA=NULL");
 $sif->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='79.99'");
 $expect(null);
 $sif->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='80.00';
     INSERT INTO fact_rels(UUID_FACTURA,SOURCE_TYPE,SOURCE_ID) VALUES('invoice','INSCRIPCIO',9)");
-try { $expect(['REDSYS']); throw new LogicException('Conflicting owner accepted'); }
+try { $expect(['REDSYS']);
+$reply=$batch();
+if (SifInternalApiClient::withdrawalMethodProjection($reply,7)['matched']!==['TPV'] || $opens!==0)
+    throw new LogicException('Incomplete direct receipt projection');
+foreach ([['id_insc'=>9],['coverage'=>'ATTRIBUTED_AND_VERIFIED_LEGACY'],['methods'=>['TPV'=>true]],
+    ['methods'=>['Manual'=>null]+$reply['methods']],['_http_status'=>503],['ok'=>false]] as $bad) {
+    try { SifInternalApiClient::withdrawalMethodProjection($bad+$reply,7);throw new LogicException('Invalid batch accepted'); }
+    catch (RuntimeException $error) { if ($error->getCode()!==503) throw $error; }
+} throw new LogicException('Conflicting owner accepted'); }
 catch (DomainException $e) { if ($e->getMessage()!=='Conflicting receipt owner') throw $e; }
 echo "PASS withdrawal direct receipt scope, allocations and conflict\n";
