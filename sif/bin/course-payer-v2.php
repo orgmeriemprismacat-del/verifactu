@@ -8,7 +8,11 @@ require dirname(__DIR__).'/src/autoload.php';
 try {
     $config=require dirname(__DIR__).'/config/sif.php';
     if ($config['env']!=='development') exit(1);
-    echo CoursePayerV2::consume(ConnectionFactory::make($config),ConnectionFactory::makeLegacy($config)),PHP_EOL;
+    if ($argc===3&&$argv[1]==='--reconcile-directory') {
+        echo CoursePayerV2::reconcileDirectory(ConnectionFactory::make($config),$argv[2]),PHP_EOL;
+    } elseif ($argc===1) {
+        echo CoursePayerV2::consume(ConnectionFactory::make($config),ConnectionFactory::makeLegacy($config)),PHP_EOL;
+    } else exit(1);
 } catch (Throwable $e) {
     error_log('COURSE_PAYER_V2 '.get_class($e));
     exit(1);

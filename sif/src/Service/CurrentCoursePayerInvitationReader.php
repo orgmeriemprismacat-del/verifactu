@@ -5,7 +5,7 @@ namespace Prisma\Sif\Service;
 use PDO;
 use Prisma\Sif\Exception\SifException;
 
-/** Consult an already dispatched native CURS invitation. No rotation, mail or legacy fallback. */
+/** Consult a committed native CURS invitation. No rotation, mail or legacy fallback. */
 final class CurrentCoursePayerInvitationReader
 {
     private static function query(PDO $db,string $sql,array $args): \PDOStatement
@@ -13,6 +13,20 @@ final class CurrentCoursePayerInvitationReader
         $stmt=$db->prepare($sql);
         if (!$stmt||!$stmt->execute($args)) throw SifException::unavailable('Invitation lookup unavailable');
         return $stmt;
+    }
+
+    /** A saved-without-mail rotation is distinct from a pending or failed send.
+     * QA isolation and the existing sent transport requirement stay intact. */
+    public static function deliveryAllowsRead(array $job,array $profile,array $caps):bool
+    {
+        if (($caps['qa']??null)!==false||($caps['consult_rotated']??null)!==true) return false;
+        if (($profile['send']??null)===false) {
+            return ($job['mail_state']??null)==='NONE' && array_key_exists('mail_json',$job) && $job['mail_json']===null;
+        }
+        if (($profile['send']??null)!==true||($job['mail_state']??null)!=='SENT'
+            ||($caps['send_rotated']??null)!==true||!is_string($job['mail_json']??null)) return false;
+        $mail=json_decode($job['mail_json'],true,8,JSON_THROW_ON_ERROR);
+        return is_array($mail)&&!array_key_exists('qa_sha256',$mail);
     }
 
     public static function read(PDO $db,PDO $web,array $command): array
@@ -27,7 +41,7 @@ final class CurrentCoursePayerInvitationReader
         }
         $caps=CoursePayerV2::capabilities();
         if (!CoursePayerV2::ready()||!CoursePayerInvitation::enabled()||!CoursePayerEvents::canRotate()
-            ||($caps['send_rotated']??false)!==true||($caps['qa']??true)!==false
+            ||($caps['consult_rotated']??false)!==true||($caps['qa']??true)!==false
             ||$db===$web||$db->inTransaction()||$web->inTransaction()
             ||!$db->getAttribute(PDO::ATTR_AUTOCOMMIT)||!$web->getAttribute(PDO::ATTR_AUTOCOMMIT)) {
             throw SifException::unavailable('Invitation consultation unavailable');
@@ -65,14 +79,13 @@ final class CurrentCoursePayerInvitationReader
                 [$event['request_key'],$id,$order,$uuid])->fetchAll(PDO::FETCH_ASSOC);
             if (count($jobs)!==1) throw SifException::conflict('Invitation not evidenced');
             $job=$jobs[0];
-            if ($job['mail_state']!=='SENT'||!in_array($job['directory_state'],['NONE','DONE'],true)
+            if (!in_array($job['directory_state'],['NONE','DONE'],true)
                 ||!CoursePayerV2::currentBalance($rows[0],$job)) {
                 throw SifException::conflict('Invitation no longer eligible');
             }
-            $mail=json_decode((string)$job['mail_json'],true,8,JSON_THROW_ON_ERROR);
             $profile=json_decode((string)$job['profile_json'],true,8,JSON_THROW_ON_ERROR);
-            if (!is_array($mail)||array_key_exists('qa_sha256',$mail)||!is_array($profile)
-                ||($profile['send']??null)!==true||($profile['rotate']??null)!==true
+            if (!is_array($profile)||!self::deliveryAllowsRead($job,$profile,$caps)
+                ||($profile['rotate']??null)!==true
                 ||!is_string($profile['email']??null)||!filter_var($profile['email'],FILTER_VALIDATE_EMAIL)) {
                 throw SifException::conflict('Invitation not authorized for consultation');
             }
@@ -87,7 +100,7 @@ final class CurrentCoursePayerInvitationReader
             // Reuse the canonical readiness, fund, discount and checkout evidence
             // from the independent existing terms composition;
             // profile.rotate=true ensures its legacy branch is never eligible.
-            $url=CoursePayerInvitation::issue($db,$web,$job,$profile,$providers);
+            $url=CoursePayerInvitation::consult($db,$web,$job,$profile,$providers);
             if (!$web->inTransaction()||$db->inTransaction()||!is_string($url)
                 ||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagament/#cp2[.]'.$order.'[.][a-f0-9]{64}$~D',$url)) {
                 throw SifException::conflict('Versioned invitation not available');

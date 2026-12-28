@@ -25,7 +25,7 @@ final class CoursePayerV2
         if (($providers['use_dev_smtp']??false)===true && (isset($providers['deliver']) || ($providers['use_terms_transport']??false)===true)) {
             throw new \LogicException('Ambiguous payer mail transport');
         }
-        unset($providers['native_debt'],$providers['native_rotation']);
+        unset($providers['native_debt'],$providers['native_rotation'],$providers['directory_receipt']);
         $providers=self::receiptOnlyProviders($providers);
         if (CoursePayerEvents::enabled()) {
             if (($providers['authorize']??null) instanceof \Closure
@@ -49,6 +49,7 @@ final class CoursePayerV2
             unset($providers['directory']);
             if (getenv('INTRA_PAYER_DIRECTORY_WRITE_DEV')==='1') {
                 $providers['directory']=\Closure::fromCallable($directory);
+                $providers['directory_receipt']=\Closure::fromCallable([$directory,'confirmedReceipt']);
             }
         }
         // Reuse the terms transport only when the private composition explicitly opts in.
@@ -117,7 +118,7 @@ final class CoursePayerV2
     {
         if (!self::enabled() || $uuid==='') return [];
         $row=self::query($db,'SELECT directory_state,mail_state,
-            JSON_CONTAINS_PATH(mail_json,\'one\',\'$.qa_sha256\') AS qa FROM course_payer_v2
+            COALESCE(JSON_CONTAINS_PATH(mail_json,\'one\',\'$.qa_sha256\'),0) AS qa FROM course_payer_v2
             WHERE enrollment_id=? AND idpag=? AND authorization_uuid=?',[$id,$order,$uuid])->fetch(PDO::FETCH_ASSOC);
         return $row?:[];
     }
@@ -224,6 +225,7 @@ final class CoursePayerV2
         if ($p['sync']) {
             if (($p['entity']??null)==='') {
                 if (!$capabilities['create'] || ($p['responsible']??null)!=='') throw SifException::unavailable('Creation unavailable');
+                if (\IntranetPayerDirectory::newEntityProfile($p)!==$p) throw SifException::validation('Review canonical entity fields');
             } elseif (!is_string($p['revision']??null)||!preg_match('/^[0-9a-f]{64}$/D',$p['revision'])) {
                 throw SifException::conflict('Refresh directory selection');
             }
@@ -341,6 +343,7 @@ final class CoursePayerV2
         }
         $available['debt']=$available['debt'] || ($p['assign_receipt']??null) instanceof \Closure;
         $available['debt_requires_nif']=($p['assign_receipt']??null) instanceof \Closure;
+        $available['consult_rotated']=!empty($p['native_rotation']) && CoursePayerInvitation::enabled();
         $available['send_rotated']=$available['send'] && ($p['link']??null) instanceof \Closure;
         $available['release']=!empty($p['native_debt']);
         if ($available['release']) $available['debt']=$available['debt_requires_nif']=true;
@@ -356,6 +359,34 @@ final class CoursePayerV2
             || $row['TIPUS_INSC']!=='I' || (string)$row['active']!=='1' || (int)$job['pending_cents']<=0) return false;
         return TransitionalCourseTerms::cents((string)$row['A_PAGAR'])-TransitionalCourseTerms::cents((string)$row['PAGAMENT'])
             ===(int)$job['pending_cents'];
+    }
+
+    /** Recover only a durable INTRA receipt, never execute a directory write or
+     * send mail from REVIEW. CLI worker only, using the existing private provider. */
+    public static function reconcileDirectory(PDO $db,string $key):string
+    {
+        $p=self::config();
+        if (getenv('SIF_PAYER_V2_WORKER_DEV')!=='1'||!self::ready()||$db->inTransaction()
+            ||!preg_match('/^[a-f0-9]{32}$/D',$key)||!($p['directory_receipt']??null) instanceof \Closure) return 'DISABLED';
+        if (!$db->beginTransaction()) throw new \RuntimeException('Payer receipt transaction unavailable');
+        try {
+            $job=self::query($db,"SELECT * FROM course_payer_v2 WHERE request_key=? FOR UPDATE",[$key])->fetch(PDO::FETCH_ASSOC);
+            if (!$job||$job['directory_state']!=='REVIEW') return 'NO_REVIEW';
+            $profile=json_decode($job['profile_json'],true,8,JSON_THROW_ON_ERROR);
+            unset($profile['_assignment_digest'],$job['profile_json'],$job['mail_json']);
+            if (($p['directory_receipt'])($key,$job,$profile)!==$key) return 'REVIEW';
+            if (self::query($db,"UPDATE course_payer_v2 SET directory_state='DONE' WHERE request_key=? AND directory_state='REVIEW'",[$key])->rowCount()!==1
+                ||!$db->commit()) throw new \RuntimeException('Directory receipt recovery unavailable');
+            return 'DONE';
+        } finally { if ($db->inTransaction()) $db->rollBack(); }
+    }
+
+    // Only the worker that just claimed this row can return it to PENDING,
+    // before acquiring a lock and before invoking any external effect.
+    private static function retryBeforeEffect(PDO $db,string $key,string $column):string
+    {
+        if (!in_array($column,['directory_state','mail_state'],true)) throw new \LogicException('Invalid worker state');
+        return self::query($db,"UPDATE course_payer_v2 SET $column='PENDING' WHERE request_key=? AND $column='REVIEW'",[$key])->rowCount()===1?'RETRY':'REVIEW';
     }
 
     /** At most one external effect. Unknown outcomes stay in REVIEW. */
@@ -391,10 +422,11 @@ final class CoursePayerV2
         $course='sif:uc014:course:'.$job['enrollment_id'];
         $owned=false;
         $lock='prisma:payment-otp:'.$job['enrollment_id'];
-        if ((int)self::query($db,'SELECT GET_LOCK(?,3)',[$lock])->fetchColumn()!==1) return 'REVIEW';
+        if ((int)self::query($db,'SELECT GET_LOCK(?,3)',[$lock])->fetchColumn()!==1) return self::retryBeforeEffect($db,$key,$column);
         try {
             $owned=(int)self::query($db,'SELECT GET_LOCK(?,3)',[$course])->fetchColumn()===1;
-            if (!$owned || !$web->beginTransaction()) return 'REVIEW';
+            if (!$owned) return self::retryBeforeEffect($db,$key,$column);
+            if (!$web->beginTransaction()) return 'REVIEW';
             $rows=self::query($web,'SELECT ID,IDPAG,TIPUS_INSC,`INSC CURS` AS active,A_PAGAR,PAGAMENT
                 FROM inscripcions WHERE IDPAG=? LIMIT 2 FOR UPDATE',[$job['idpag']])->fetchAll(PDO::FETCH_ASSOC);
             if (count($rows)!==1 || !self::currentBalance($rows[0],$job)) return 'REVIEW';
