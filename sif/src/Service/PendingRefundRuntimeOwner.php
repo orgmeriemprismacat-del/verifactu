@@ -217,12 +217,14 @@ final class PendingRefundRuntimeOwner
         $ids=$discovered===null?[$id]:array_keys($discovered['members']);
         $gift=($discovered['owner']??null)==='REGAL';
         $history=$gift?$ids:StudentWalletFamilyEvidence::historyIds($sif,$ids);
+        $activeHistory=$gift?[$id]:StudentWalletFamilyEvidence::historyIds($sif,[$id],false,true);
+        $historicalPlan=$gift?null:StudentWalletFamilyEvidence::historicalReadPlan($web,$id,$dni,$activeHistory,$discovered);
         $attempted=false;
         try {
             if (!$sif->beginTransaction()||!$web->beginTransaction())
                 throw new \RuntimeException('FAC044 read transaction unavailable');
             if ($gift) SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
-            else StudentWalletFamilyEvidence::lockHistory($sif,$web,$ids,$history);
+            else StudentWalletFamilyEvidence::lockHistory($sif,$web,$ids,$history,$historicalPlan['locks']);
             if ($discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
                 throw new \DomainException('Wallet family changed');
             // No cash amounts are asserted for a gift redemption. Its
@@ -234,8 +236,12 @@ final class PendingRefundRuntimeOwner
                 return $result;
             }
             $config=self::withdrawalOwnerConfiguration();
+            if ($activeHistory!==StudentWalletFamilyEvidence::historyIds($sif,[$id],true,true)
+                ||$historicalPlan!==StudentWalletFamilyEvidence::historicalReadPlan($web,$id,$dni,$activeHistory,$discovered))
+                throw new \DomainException('Historical wallet family changed');
             $families=StudentWalletFamilyEvidence::baselineFamily($discovered);
-            $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,[$id],$families);
+            $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,
+                $historicalPlan['representatives'],$historicalPlan['families']);
             $q=$web->prepare('SELECT ID FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? FOR UPDATE');
             if (!$q->execute([$id,$dni])||count($q->fetchAll(PDO::FETCH_COLUMN))!==1)
                 throw new \DomainException('Selected enrollment changed');
@@ -245,16 +251,23 @@ final class PendingRefundRuntimeOwner
             $held=$cases->reservations($id);
             // Direct family reads keep their native member evidence. An
             // incoming lot needs the same live owner check as a new transfer.
-            $evidence=count($history)>count($ids)
-                ?StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline)
-                :($families===[]?CourseTermsFundEvidence::commercialEvidence($web,$config['providers'])
-                :StudentWalletFamilyEvidence::evidence($web,$config['providers'],$discovered));
+            $evidence=new StudentWalletHistoricalReadEvidence(
+                static function(PDO $db,int $member,array $roots,?int $destination,StudentWalletHistoricalReadEvidence $read)
+                    use($web,$config,$baseline,$families,$discovered,$history,$ids):array {
+                    $provider=count($history)>count($ids)||array_filter($roots,static fn($r)=>isset($r['incoming_transfer_uuid']))!==[]
+                        ?StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline,false,$read)
+                        :($families===[]?CourseTermsFundEvidence::commercialEvidence($web,$config['providers'])
+                        :StudentWalletFamilyEvidence::evidence($web,$config['providers'],$discovered));
+                    return $provider($db,$member,$roots,$destination);
+                },$historicalPlan['shared']);
             $snapshot=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,$evidence);
             $availability=PendingRefundCases::availabilityForLots($snapshot,$held);
             if ($availability['status']!=='CALCULATED') return StudentWalletSummary::review($id);
             $decisions=$cases->walletCaseAmounts($id,$identity['actor_id'],$dni,array_sum($held));
             if (!$this->fence->held($sif,$web,$baseline)
-                ||$discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
+                ||$discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni)
+                ||$activeHistory!==StudentWalletFamilyEvidence::historyIds($sif,[$id],true,true)
+                ||$historicalPlan!==StudentWalletFamilyEvidence::historicalReadPlan($web,$id,$dni,$activeHistory,$discovered))
                 throw new \DomainException('FAC044 read fence changed');
             $result=StudentWalletSummary::project($id,$snapshot,$availability,$decisions);
             if ($result['status']==='CALCULATED') {

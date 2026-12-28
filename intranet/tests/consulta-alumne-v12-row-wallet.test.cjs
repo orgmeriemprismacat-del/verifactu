@@ -36,6 +36,11 @@ vm.runInContext(code,ctx);
 const av=(payload,id=1)=>ctx.rowWalletAvailability(payload,id);
 assert.equal(av(reply(1)),3500);
 assert.equal(av(reply(1,{metrics:{...metrics,available:0}})),0);
+const restricted=(id)=>reply(id,{transfer_available_cents:0,transfer_restriction:'HISTORICAL_PROVENANCE_ONLY'});
+assert.equal(av(restricted(1)),0);
+assert.equal(av(reply(1,{transfer_available_cents:3500,transfer_restriction:'HISTORICAL_PROVENANCE_ONLY'})),null);
+assert.equal(av(reply(1,{transfer_available_cents:0})),null);
+
 for(const invalid of [null,reply(2),reply(1,{read_only:false}),reply(1,{coverage:'GLOBAL'}),reply(1,{status:'REVIEW'}),
     reply(1,{metrics:{...metrics,available:null}}),reply(1,{metrics:{...metrics,available:-1}}),reply(1,{metrics:{...metrics,available:'3500'}}),reply(1,{metrics:{available:3500}}),reply(1,{metrics:{...metrics,available:5001}}),reply(1,{metrics:{...metrics,retained:null}})])assert.equal(av(invalid),null);
 const gift=reply(1,{status:'GIFT_ENTITLEMENT',metrics:Object.fromEntries(Object.keys(metrics).map(k=>[k,null]))});
@@ -55,6 +60,13 @@ requests[2].reject();
 assert.match(records[3].c.badges[0].value,/no acreditada/);
 assert.equal(records[4].c.badges.length,0);
 assert.equal(records[5].c.badges.length,0);
+// A proven historical amount does not count as another transferable wallet.
+records=[row(20),row(21)];ctx.loadRowWallets();
+requests.at(-2).resolve(restricted(20));
+assert.match(records[0].c.badges[0].value,/35,00.*acreditats.*pendent de conciliació/);
+assert.equal(records[0].c.badges[0].classes['v12-wallet-available'],false);
+requests.at(-1).resolve(reply(21,{metrics:{...metrics,available:0}}));
+
 // New search aborts both requests and an old, late callback cannot render.
 ctx.loadRowWallets();let old=requests.slice(-2), previous=records[0].c;
 ctx.navigationVersion++;ctx.currentDni='TEST-B';ctx.invalidateRowWallets();
