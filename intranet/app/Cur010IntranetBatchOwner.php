@@ -39,25 +39,32 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
                 $candidate=CourseCancellationBatchPlan::freezeConfirmed($command,$requestId,self::uuid(),$source);
                 // Reject unqualified specialist owners before a durable root
                 // or any academic mutation, not half way through a batch.
-                $special=false;$ordinary=false;
+                $ordinary=false;
                 foreach ($candidate['manifest']['children'] as $c) {
                     $owner=$c['commercial_owner']??'ORDINARY';
                     if ($owner==='ORDINARY') {$ordinary=true;continue;}
-                    if (!in_array($owner,['PACK','GRUP','USOC','REGAL'],true))
-                        throw new DomainException('CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE',409);
-                    $special=true;
+                    if (!in_array($owner,['PACK','GRUP','USOC','REGAL'],true)) {
+                        $reason=match($owner) {
+                            'AMBIGUOUS_COMMERCIAL_OWNER'=>'CUR010_OWNER_AMBIGUOUS',
+                            'SHARED_RECEIPT_REVIEW'=>'CUR010_OWNER_SHARED_RECEIPT',
+                            'CERTIFICATE_REVIEW'=>'CUR010_OWNER_CERTIFICATE',
+                            default=>'CUR010_OWNER_UNVERIFIED',
+                        };
+                        throw new DomainException($reason,409);
+                    }
                 }
-                if ($special&&($this->pay->call('specialist_ready')['ready']??null)!==true)
-                    throw new DomainException('CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE',409);
                 if ($candidate['manifest']['children']!==[]) {
-                    require_once __DIR__.'/PendingRefundInbox.php';
-                    if (($ordinary&&!IntranetCancellationCommand::enabled())||!PendingRefundInbox::writable($actor,$roles)
-                        ||getenv('SIF_PENDING_REFUNDS_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
-                        ||getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')
-                        throw new DomainException('CUR010_CHILD_OWNER_UNAVAILABLE',409);
+                    if ($ordinary&&!IntranetCancellationCommand::enabled())
+                        throw new DomainException('CUR010_OWNER_UC006_DISABLED',409);
                     foreach ($source['enrollments'] as $row)
                         if ($row['state']==='0'&&($row['commercial_owner']??'ORDINARY')==='ORDINARY'&&($row['web_paid_cents']??0)>0&&getenv('INTRA_CANCELLATION_2008_PAID')!=='1')
-                            throw new DomainException('CUR010_CHILD_OWNER_UNAVAILABLE',409);
+                            throw new DomainException('CUR010_OWNER_UC006_PAID_DISABLED',409);
+                    // PAY-owned release conditions are verified in PAY, not
+                    // copied into INTRA's runtime-secrets. This is pre-root
+                    // and still requires the existing FAC044 route ACL.
+                    $owners=array_values(array_unique(array_map(static fn(array $c):string=>$c['commercial_owner']??'ORDINARY',$candidate['manifest']['children'])));
+                    if (($this->pay->call('child_ready',['owners'=>$owners])['ready']??null)!==true)
+                        throw new DomainException('CUR010_CHILD_OWNER_UNAVAILABLE',409);
                 }
             }
             $opened=$this->pay->call('open',['candidate'=>$candidate,'previous'=>$command['from'],

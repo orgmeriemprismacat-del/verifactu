@@ -270,8 +270,25 @@
                 ' matrícules conciliades. Economia: decisions separades. Comunicacions: '+mail+counts+
                 '. Conserva la referència original; no generis una anul·lació nova.'};
         }
-        if (result?.status === 'CHILD_OWNER_UNAVAILABLE')
-            return {done:false,text:'No s’ha iniciat l’anul·lació: el circuit de baixa o Gestió de devolucions no està autoritzat a DEV. No s’ha modificat cap matrícula.'};
+        if (result?.status === 'CHILD_OWNER_UNAVAILABLE') {
+            const reasons={
+                CUR010_OWNER_AMBIGUOUS:'Hi ha una matrícula amb més d’un tipus de propietari comercial.',
+                CUR010_OWNER_SHARED_RECEIPT:'Hi ha un rebut compartit que no correspon inequívocament a un propietari especialitzat.',
+                CUR010_OWNER_CERTIFICATE:'Hi ha una matrícula amb un certificat ja generat.',
+                CUR010_OWNER_UNVERIFIED:'No s’ha pogut identificar el propietari comercial d’una matrícula (tipus, IDPAG o regal).',
+                CUR010_OWNER_UC006_DISABLED:'El circuit de baixa UC006 no està disponible a INTRANET DEV.',
+                CUR010_OWNER_UC006_PAID_DISABLED:'El circuit de baixa pagada UC006 no està disponible a INTRANET DEV.',
+                CUR010_OWNER_INTRA_FAC044_DISABLED:'Gestió de devolucions no està disponible per a escriptura a INTRANET DEV.',
+                CUR010_OWNER_INTRA_FAC044_ACL:'No s’ha pogut verificar el permís de lectura i escriptura de Gestió de devolucions.',
+                CUR010_OWNER_PAY_FAC044_ACL:'PAY DEV no ha rebut l’autorització de Gestió de devolucions.',
+                CUR010_OWNER_PAY_FAC044_DISABLED:'El propietari de devolucions no està disponible a PAY DEV.',
+                CUR010_OWNER_PAY_SPECIALIST_SCHEMA:'Falta el registre canònic de l’executor especialitzat a PAY o WEB DEV.',
+                CUR010_OWNER_WEB_CHILD_SCHEMA:'Falten taules auxiliars del circuit de baixa o especialitzat a WEB DEV.'
+            };
+            const reason=reasons[result.owner_reason]||'El circuit de baixa o Gestió de devolucions no està disponible a DEV.';
+            const incident=/^[a-f0-9]{16}$/.test(result.reference??'')?' Incidència: '+result.reference+'.':'';
+            return {done:false,text:'No s’ha iniciat l’anul·lació. '+reason+' No s’ha modificat cap matrícula.'+incident};
+        }
         if (result?.status === 'SPECIALIST_EXECUTOR_UNAVAILABLE')
             return {done:false,text:'No s’ha iniciat l’anul·lació: falta un executor especialitzat o una classificació acreditada. No s’han donat de baixa les matrícules.'};
         if (result?.status === 'STALE_EDITION' || result?.status === 'ALREADY_TARGET')

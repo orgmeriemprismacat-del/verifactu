@@ -37,11 +37,12 @@ try {
     // Never return SQL, credentials, personal data or raw exception messages.
     $specialistUnavailable=$status===409 && $e instanceof DomainException && $e->getMessage()==='CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE';
     $childUnavailable=$status===409 && $e instanceof DomainException && $e->getMessage()==='CUR010_CHILD_OWNER_UNAVAILABLE';
+    $ownerReason=Cur010CommandDiagnostics::childOwnerReason($e);
     $reference=Cur010CommandDiagnostics::log($e,$input['request_id']??null,null,$status);
-    echo json_encode(['status'=>$specialistUnavailable?'SPECIALIST_EXECUTOR_UNAVAILABLE':($childUnavailable?'CHILD_OWNER_UNAVAILABLE':match($status) {
+    echo json_encode(['status'=>$specialistUnavailable?'SPECIALIST_EXECUTOR_UNAVAILABLE':(($childUnavailable||$ownerReason!==null)?'CHILD_OWNER_UNAVAILABLE':match($status) {
         401=>'SESSION_REQUIRED',403=>'ACCESS_DENIED',409=>in_array(Cur010CommandDiagnostics::classify($e),['CUR010_ADMISSION_BUSY','CUR010_ORIGINAL_ROOT_MISSING','CUR010_EDITION_BUSY','CUR010_ORIGINAL_RECOVERY_REQUIRED'],true)?Cur010CommandDiagnostics::classify($e):'STALE_OR_UNAVAILABLE_EDITION',
         405=>'METHOD_NOT_ALLOWED',413=>'BODY_TOO_LARGE',415=>'JSON_REQUIRED',
         422=>'INVALID_REQUEST',default=>Cur010CommandDiagnostics::classify($e),
-    }),'execution_allowed'=>false,'reference'=>$reference,
+    }),'execution_allowed'=>false,'reference'=>$reference,'owner_reason'=>$ownerReason,
         'not_started'=>($input['action']??null)==='confirm' && Cur010CommandDiagnostics::beforeEffects()],JSON_THROW_ON_ERROR);
 }

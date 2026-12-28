@@ -126,9 +126,12 @@ final class Cur010IntranetEconomicPort
     {
         if (!$this->held()) throw new DomainException('CUR010_LEASE_LOST',409);
         $roles=$this->roles;
-        if (str_starts_with($action,'specialist_')) {
+        if (str_starts_with($action,'specialist_')||$action==='child_ready'
+            ||($action==='open'&&($args['candidate']['manifest']['children']??[])!==[])) {
             require_once __DIR__.'/PendingRefundInbox.php';
-            if (!PendingRefundInbox::writable($this->actor,$roles)) throw new DomainException('CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE',409);
+            if (!PendingRefundInbox::writable($this->actor,$roles))
+                throw new DomainException(getenv('INTRA_PENDING_REFUNDS_WRITE_DEV')!=='1'
+                    ?'CUR010_OWNER_INTRA_FAC044_DISABLED':'CUR010_OWNER_INTRA_FAC044_ACL',409);
             $roles=array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE'])));
         }
         $r=$this->client->courseStatusEconomics($this->actor,$roles,
@@ -136,7 +139,8 @@ final class Cur010IntranetEconomicPort
         if (!$this->held()) throw new DomainException('CUR010_LEASE_LOST',409);
         if (($r['_http_status']??null)!==200||($r['ok']??null)!==true||!is_array($r['result']??null)) {
             $code=$r['code']??null;
-            $safe=in_array($code,['CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE','CUR010_LEASE_LOST',
+            $safe=in_array($code,['CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE','CUR010_OWNER_PAY_FAC044_ACL',
+                'CUR010_OWNER_PAY_FAC044_DISABLED','CUR010_OWNER_PAY_SPECIALIST_SCHEMA','CUR010_OWNER_WEB_CHILD_SCHEMA','CUR010_LEASE_LOST',
                 'CUR010_ADMISSION_LOST','CUR010_ADMISSION_BUSY','CUR010_ROSTER_CHANGED','CUR010_SPECIALIST_LEASE_LOST','CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION','CUR010_PAY_SCHEMA_UNAVAILABLE','CUR010_ORIGINAL_RECOVERY_REQUIRED','CUR010_RECOVERY_DEVELOPER_ONLY'],true)
                 ?$code:'CUR010_ECONOMIC_API_UNAVAILABLE';
             $status=$r['_http_status']??null;

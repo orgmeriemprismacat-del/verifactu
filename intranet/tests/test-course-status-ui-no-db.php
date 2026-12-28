@@ -39,6 +39,13 @@ checkCourseStatusUi(str_contains($ready,'id="guardar-canvis-envia" type="button"
 checkCourseStatusUi(str_contains($js,'{1,50}$/.test(code)'));
 checkCourseStatusUi(str_contains($js,'Reactivació acadèmica') && !str_contains($js,'Reactivació acadèmica: execució bloquejada'));
 checkCourseStatusUi(str_contains($js,'SPECIALIST_EXECUTOR_UNAVAILABLE'));
+checkCourseStatusUi(str_contains($js,'CUR010_OWNER_SHARED_RECEIPT')&&str_contains($js,'CUR010_OWNER_PAY_SPECIALIST_SCHEMA')&&str_contains($js,'result.owner_reason'));
+$batch=file_get_contents(dirname(__DIR__).'/app/Cur010IntranetBatchOwner.php');
+checkCourseStatusUi(str_contains($batch,"'child_ready'")&&!str_contains($batch,'SIF_PENDING_REFUNDS_DEV')&&!str_contains($batch,'SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV'));
+require_once dirname(__DIR__).'/app/Cur010CommandDiagnostics.php';
+checkCourseStatusUi(Cur010CommandDiagnostics::childOwnerReason(new DomainException('CUR010_OWNER_CERTIFICATE',409))==='CUR010_OWNER_CERTIFICATE');
+checkCourseStatusUi(Cur010CommandDiagnostics::childOwnerReason(new DomainException('CUR010_OWNER_CERTIFICATE',503))===null);
+checkCourseStatusUi(Cur010CommandDiagnostics::childOwnerReason(new DomainException('private error',409))===null);
 checkCourseStatusUi(!str_contains($ready,'data-course-status-confirm-ready="1"'));
 checkCourseStatusUi(!str_contains($ready,'id="course-status-recover"'));
 putenv('SIF_ENV=development');

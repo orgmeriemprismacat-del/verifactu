@@ -10,7 +10,7 @@ function ok(bool $v,string $why):void {if(!$v)throw new RuntimeException($why);e
 function denied(Closure $f,string $why):void {try {$f();} catch (Throwable) {ok(true,$why);return;}throw new RuntimeException($why);}
 final class Cur010LeaseDb extends PDO {
     public string $server='server-A';public string $schema;public string $owner='42';public array $roots=[];public ?string $marker=null;public bool $schemaReady=false;
-    public bool $childTables=false;public bool $legacyCourseKey=true;public bool $courseKey=true;public bool $idpagIndex=false;public bool $markerKey=true;public bool $duplicateEdition=false;public array $missing=[];
+    public bool $childTables=false;public bool $specialApproval=false;public bool $legacyCourseKey=true;public bool $courseKey=true;public bool $idpagIndex=false;public bool $markerKey=true;public bool $duplicateEdition=false;public array $missing=[];
     public function __construct(string $schema){$this->schema=$schema;}
     public function inTransaction():bool {return false;}
     public function getAttribute(int $attr):mixed {return $attr===PDO::ATTR_ERRMODE?PDO::ERRMODE_EXCEPTION:null;}
@@ -21,6 +21,7 @@ final class Cur010LeaseStatement extends PDOStatement {
     public function __construct(private Cur010LeaseDb $db,private string $sql){}
     public function execute(?array $params=null):bool {return true;}
     public function fetchColumn(int $column=0):mixed {
+        if(str_contains($this->sql,'SELECT ENGINE FROM information_schema.TABLES')) return ($this->db->schema==='sif_dev'?$this->db->specialApproval:$this->db->childTables)?'InnoDB':false;
         if(str_contains($this->sql,'@@server_uuid'))return $this->db->server;
         if(str_contains($this->sql,'DATABASE()'))return $this->db->schema;
         if(str_contains($this->sql,'= CONNECTION_ID()'))return '0';
@@ -63,7 +64,8 @@ final class Cur010LeaseStatement extends PDOStatement {
 }
 $settings=['SIF_ENV'=>'development','SIF_AEAT_ENABLED'=>'0','SIF_FISCAL_QR_ENABLED'=>'0',
     'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'=>'1','SIF_REDSYS_COURSE_CUTOVER_ENABLED'=>'1',
-    'SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED'=>'1'];
+    'SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED'=>'1','SIF_PENDING_REFUNDS_DEV'=>'0',
+    'SIF_PENDING_REFUNDS_WRITE_DEV'=>'0','SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV'=>'0'];
 $old=[];foreach($settings as $k=>$v){$old[$k]=getenv($k);putenv($k.'='.$v);}
 try {
     $sif=new Cur010LeaseDb('sif_dev');$web=new Cur010LeaseDb('web_dev');
@@ -98,6 +100,31 @@ try {
     $web->marker=str_repeat('b',32);ok(!$admission->invoke($owner,$scope),'PAY rejects foreign auxiliary marker');
     $web->marker=$scope['request_id'];ok($admission->invoke($owner,$scope),'PAY accepts exact marker with compatible physical schema without private proof');
     $web->duplicateEdition=true;ok(!$admission->invoke($owner,$scope),'duplicate parent rows cannot pass exact marker despite original primary key');$web->duplicateEdition=false;
+    // Real gate logic, no actual operation or environment changed.
+    $child=['action'=>'child_ready','scope'=>$scope,'lease'=>['server'=>'server-A','connection'=>'42'],'args'=>['owners'=>['ORDINARY']]];
+    $authorized=new Cur010HmacEconomics($sif,$web,'secretaria',['FAC044_READ','FAC044_WRITE']);
+    $expect=static function(Closure $f,string $reason):void {
+        try {$f();} catch (DomainException $e) {ok($e->getMessage()===$reason,$reason);return;}
+        throw new LogicException('Expected '.$reason);
+    };
+    $expect(fn()=>$owner->run($child),'CUR010_OWNER_PAY_FAC044_ACL');
+    $expect(fn()=>$authorized->run($child),'CUR010_OWNER_PAY_FAC044_DISABLED');
+    foreach (['SIF_PENDING_REFUNDS_DEV','SIF_PENDING_REFUNDS_WRITE_DEV','SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV'] as $flag) putenv($flag.'=1');
+    $expect(fn()=>$authorized->run($child),'CUR010_OWNER_WEB_CHILD_SCHEMA');
+    $web->childTables=true;
+    ok($authorized->run($child)===['ready'=>true],'ordinary child uses PAY owner flags without specialist journal');
+    $child['args']['owners']=['REGAL'];
+    $expect(fn()=>$authorized->run($child),'CUR010_OWNER_PAY_SPECIALIST_SCHEMA');
+    $sif->specialApproval=true;
+    ok($authorized->run($child)===['ready'=>true],'specialist ready with real required tables and roles');
+    $child['args']['owners']=['ORDINARY','PACK','GRUP','USOC','REGAL'];
+    ok($authorized->run($child)===['ready'=>true],'mixed children use same signed readiness');
+    $child['args']['owners']=['CERTIFICATE_REVIEW'];
+    $expect(fn()=>$authorized->run($child),'CUR010_ECONOMIC_SCOPE');
+    $child['args']['owners']=['ORDINARY'];$web->marker=null;
+    $expect(fn()=>$authorized->run($child),'CUR010_ADMISSION_LOST');
+    $web->marker=$scope['request_id'];
+    $web->childTables=false;
     $web->schemaReady=false;ok(!$admission->invoke($owner,$scope),'PAY rejects incompatible physical schema');
     $web->marker=null;
     $check=['action'=>'admission_readiness','scope'=>$scope,'lease'=>['server'=>'server-A','connection'=>'42'],'args'=>[]];

@@ -145,8 +145,25 @@ final class Cur010HmacEconomics
     }
 
 
+    /** The child owner is a PAY authority. Do not require its release
+     * switches in INTRA, or confuse an absent executor with classification. */
+    private function childGate(array $owners):void
+    {
+        if ($owners===[]) return;
+        self::need(array_is_list($owners)&&count($owners)<=5);
+        foreach ($owners as $owner) self::need(is_string($owner)&&in_array($owner,['ORDINARY','PACK','GRUP','USOC','REGAL'],true));
+        self::need(array_unique($owners)===$owners);
+        self::need(in_array('FAC044_READ',$this->roles,true)&&in_array('FAC044_WRITE',$this->roles,true),
+            'CUR010_OWNER_PAY_FAC044_ACL');
+        self::need(getenv('SIF_PENDING_REFUNDS_DEV')==='1'&&getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1'
+            &&getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')==='1','CUR010_OWNER_PAY_FAC044_DISABLED');
+        self::need(Cur010PhpAdmissionReadiness::ownerDependenciesReady($this->web,$owners),'CUR010_OWNER_WEB_CHILD_SCHEMA');
+        if (array_diff($owners,['ORDINARY'])!==[])
+            self::need(Cur010NativeEconomics::installed($this->sif,$this->web),'CUR010_OWNER_PAY_SPECIALIST_SCHEMA');
+    }
     private function specialistGate():void
     {
+        // Preserve the actual runtime gate on each specialist mutation.
         self::need(in_array('FAC044_READ',$this->roles,true)&&in_array('FAC044_WRITE',$this->roles,true)
             &&getenv('SIF_PENDING_REFUNDS_DEV')==='1'&&getenv('SIF_PENDING_REFUNDS_WRITE_DEV')==='1'
             &&getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')==='1'&&Cur010NativeEconomics::installed($this->sif,$this->web),
@@ -249,6 +266,12 @@ final class Cur010HmacEconomics
         if ($action==='lookup') return ['root'=>$this->root($s)];
         $fence=fn():bool=>$held()&&$this->marker($s);
         self::need($fence(),'CUR010_ADMISSION_LOST');
+        if ($action==='child_ready') {
+            self::need(array_keys($args)===['owners']&&is_array($args['owners'])&&$args['owners']!==[]);
+            $this->childGate($args['owners']);
+            self::need($fence(),'CUR010_ADMISSION_LOST');
+            return ['ready'=>true];
+        }
         if ($action==='specialist_ready') {$this->specialistGate();return ['ready'=>true];}
         if ($action==='open') {
             $candidate=$args['candidate']??null;$previous=$args['previous']??null;$fp=$args['fingerprint']??null;
@@ -259,8 +282,8 @@ final class Cur010HmacEconomics
             if ($existing===null) {
                 self::need(is_array($candidate)&&is_array($candidate['manifest']??null));
                 $m=$candidate['manifest'];Roots::childRequests($m);$this->roster($m);
-                $owners=array_map(static fn(array $child):string=>$child['commercial_owner']??'ORDINARY',$m['children']);
-                self::need(Cur010PhpAdmissionReadiness::ownerDependenciesReady($this->web,$owners),'CUR010_CHILD_OWNER_UNAVAILABLE');
+                $owners=array_values(array_unique(array_map(static fn(array $child):string=>$child['commercial_owner']??'ORDINARY',$m['children'])));
+                $this->childGate($owners);
             }
             return $this->roots->withRoot($this->sif,$s['request_id'],$s['edition_id'],$this->actor,$previous,$fp,
                 static fn(string $uuid):array=>$candidate,static fn()=>$fence(),static fn(array $r):array=>['root'=>$r],
