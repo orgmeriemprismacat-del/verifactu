@@ -323,3 +323,15 @@ foreach ([[],array_merge($rows,$rows),[['Operator','Nom',null,null]],[['operator
     } catch (UnexpectedValueException $expected) {}
 }
 echo "OK cancellation INTRA signature, exact principal and optional metadata\n";
+
+$sessionActor=new Usuari();
+$sessionActor->replaceProfile('Núria','Serra',null);
+verify2008(IntranetCancellationCommand::individualSignature($sessionActor)===['author'=>'Núria Serra','department'=>'']);
+$sessionActor->replaceProfile(null,null,null);
+try {
+    IntranetCancellationCommand::individualSignature($sessionActor);
+    throw new LogicException('Unsigned individual request accepted');
+} catch (IntranetCancellationValidation $failure) {
+    verify2008($failure->getCode()===409 && str_contains($failure->getMessage(),'signatura'));
+}
+echo "OK individual preview and command use a verified profile\n";

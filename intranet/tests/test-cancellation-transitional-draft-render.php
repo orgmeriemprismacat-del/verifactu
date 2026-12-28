@@ -31,6 +31,13 @@ if (in_array($argv[1]??'', ['--commands','--registered','--visual'],true)) {
     echo IntranetEnrollmentAcademicReader::renderCancellationContext(123,$fixture,'','');
     return;
 }
+foreach (['verified'=>'Signatura de les comunicacions verificada','mixed'=>'versions diferents',
+    'unavailable'=>'No s’ha pogut verificar la signatura'] as $status=>$message) {
+    $panel=IntranetEnrollmentAcademicReader::renderCancellationContext(123,['signatureCheck'=>$status]+$fixture,'','');
+    check(str_contains($panel,'data-baixa-signature>'.$message) || ($status==='mixed' && str_contains($panel,$message)),
+        'Signature status in the transitional review');
+    check(!str_contains($panel,'data-baixa-signature>Nom de prova'),'Check does not display personal data');
+}
 $unsigned=IntranetCancellationModal::render(true,['author'=>' ']+$fixture);
 check(str_contains($unsigned,'signatura de l’operador') && !str_contains($unsigned,'data-student')
     && !str_contains($unsigned,'Hola Anna,') && str_contains($unsigned,'REFUND_PARTIAL'),'No unsigned previews');
@@ -73,6 +80,13 @@ foreach ([15=>true,16=>false] as $days=>$expected) {
     check(IntranetCancellationModal::tutorDue('1','2026-01-01',$now->modify("+$days days"))===$expected,'Tutor deadline');
     check(!IntranetCancellationModal::tutorDue('0','2026-01-01',$now),'Pending access');
 }
+$small=$fixture;
+$small['projection']['PAGAMENT']='0.01';
+$smallHtml=IntranetCancellationModal::render(true,$small);
+check(!str_contains($smallHtml,'REFUND_PARTIAL') && str_contains($smallHtml,'REFUND_TOTAL')
+    && str_contains($smallHtml,'value="KEEP"') && str_contains($smallHtml,'value="REVIEW"'),'One cent cannot be split');
+$small['projection']['PAGAMENT']='0.02';
+check(str_contains(IntranetCancellationModal::render(true,$small),'REFUND_PARTIAL'),'Two cents can be split');
 $partial=$fixture;
 $partial['projection']['PAGAMENT']='30.00';
 $partialHtml=IntranetEnrollmentAcademicReader::renderCancellationContext(123,$partial,'','');
