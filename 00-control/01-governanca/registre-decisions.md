@@ -6019,3 +6019,5 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-ESQUEMA-ORIGINAL-DEV-2026-12-28-01
 
 [Paritat d’esquema DEV](DEC-CUR010-ESQUEMA-ORIGINAL-DEV-2026-12-28-01.md): admetre PK ID_CURS original amb edició exacta sota lock, separar requisits comuns i fills, diagnòstic concret; certificació posterior estricta conservada. Sense flags ni DDL, DEV real NV.
+
+**FAC-036 · 28/12/2026:** [Selecció sense desplaçament i diagnòstic fiscal vinculat](DEC-INTRA-FAC036-REVISIO-DEV-2026-12-28-01.md#selecció-sense-desplaçament-i-diagnòstic-fiscal-vinculat-28122026), acord explícit de Meriem; es conserva l'acció UC023 i la referència/origen de PAY sense relaxar controls. 12 suites Node i lint PASS; causa del 409 i DEV físic pendents. Alternatives estètiques pendents de ratificació.
