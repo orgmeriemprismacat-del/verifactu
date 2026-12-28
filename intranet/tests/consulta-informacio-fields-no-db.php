@@ -78,3 +78,10 @@ $campusError=IntranetEnrollmentAcademicReader::render($e,$c,[],2,['status'=>'una
 $check(str_contains($campusError,'No s’ha pogut connectar al campus.') && str_contains($campusError,'0123456789abcdef'),'safe campus stage and correlation');
 echo "CONSULTA_INFORMACIO_FIELDS: optional metadata tests PASS (no DB)
 ";
+
+$edition=['SOURCE'=>'curs','ID_CURS'=>'202612AB','ROOM'=>'A'];
+$check(Fields::canUseSelectedEditionFollowup($edition,'202612AB','A'),'exact modern edition proof');
+$check(!Fields::canUseSelectedEditionFollowup($edition,'202612AB','B'),'other group denied');
+$check(!Fields::canUseSelectedEditionFollowup($edition,'202612AC','A'),'other course denied');
+$check(!Fields::canUseSelectedEditionFollowup(array_replace($edition,['SOURCE'=>'cursos']),'202612AB','A'),'unverified catalog denied');
+$check(str_contains(Fields::FOLLOWUP_SELECTED_EDITION_SQL,'NOT (BINARY i.DNI <=> BINARY ?)'),'identity conflict guard retained');
