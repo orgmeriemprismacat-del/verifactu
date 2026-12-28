@@ -808,6 +808,13 @@ class RegalCurs{
    *        de la confirmació de regal i es crea la targeta regal
    */
    public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria, $paisDomicili = null, ?array $giftDocument = null, $giftProvince = null) {
+      // A reservation sends the buyer payment instructions. Do not issue
+      // instructions for a V1 circuit whose entry and callback are fenced.
+      require_once PrismaWebLayout::path('inc/TransitionalCourseLegacyGuard.php');
+      if (!TransitionalCourseLegacyGuard::permitsCheckout(
+         filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN),
+         filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+      )) throw new RuntimeException('SIF_GIFT_LEGACY_DRAIN_INCOMPLETE', 503);
       require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
       $postalAddress = $paisDomicili === null
          ? PostalAddressValidation::legacyReplay($cp, $poblacio, 5, 100)

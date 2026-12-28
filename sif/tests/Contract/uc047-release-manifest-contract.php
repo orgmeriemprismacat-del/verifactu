@@ -17,11 +17,14 @@ $requiredSif = [
     'src/Repository/LegacySummaryRevisionRepository.php',
     'src/Repository/VersionedLegacySummaryRepository.php',
     'src/Service/LegacySummaryRecoveryService.php',
+    'src/Service/Cur010ProjectionScope.php',
+    'src/Service/Cur010SummaryWriteScope.php',
+    'src/Service/Cur010PdoEditionLease.php',
     'src/Service/LegacySyncPostCommitVerifier.php',
     'scripts/recover-legacy-summary.php',
     'scripts/refresh-legacy-summaries.php',
 ];
-$requiredWeb = ['PagamentRegalAutomatic.php', 'inc/SifLegacySummaryReader.php'];
+$requiredWeb = ['PagamentRegalAutomatic.php', 'inc/SifLegacySummaryReader.php', 'inc/Cur010PdoEditionLease.php'];
 $missing = [];
 foreach ($requiredSif as $item) {
     if (!in_array($item, $manifest['sifFiles'], true)) {

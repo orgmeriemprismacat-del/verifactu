@@ -46,7 +46,8 @@ final class LegacySummaryRecoveryService
             'estat_cobrament' => $state, 'relations' => $normalized];
         // Serialize observations and WEB applications for the whole invoice,
         // including retries with a different payment, payload, or relation subset.
-        return $this->locked($sifDb, hash('sha256', 'INVOICE:' . $invoice), function () use ($sifDb, $webDb, $payload): array {
+        return Cur010SummaryWriteScope::run($sifDb, $webDb, $normalized,
+            fn (\Closure $checkpoint): array => $this->locked($sifDb, hash('sha256', 'INVOICE:' . $invoice), function () use ($sifDb, $webDb, $payload, $checkpoint): array {
             for ($pass = 0; $pass < 3; $pass++) {
                 $current = $payload;
                 try {
@@ -64,7 +65,7 @@ final class LegacySummaryRecoveryService
                 try {
                     $outcomes = $this->verifier->sync($webDb, $current['relations'],
                         $current['uuid_factura'], $current['num_visible'], $current['estat_cobrament'],
-                        $revision + ['projection_key' => $key]);
+                        $revision + ['projection_key' => $key], $checkpoint);
                 } catch (\Throwable $error) {
                     $this->failure($sifDb, $key, $current, $error);
                     throw $error;
@@ -75,6 +76,7 @@ final class LegacySummaryRecoveryService
                 // invoice whose relation or initiating payment was invalidated.
                 try {
                     $stateAfterWebCommit = $this->assertSource($sifDb, $current);
+                    $checkpoint();
                 } catch (\Throwable $error) {
                     // WEB cannot be rolled back across servers. Persist a safe
                     // retry/review outcome, never a false VERIFIED checkpoint.
@@ -90,7 +92,7 @@ final class LegacySummaryRecoveryService
                 }
             }
             throw SifException::unavailable('UC-047 SIF state keeps changing; retry latest observation');
-        });
+        }));
     }
 
     public function recover(\PDO $sifDb, \PDO $webDb, string $key): array

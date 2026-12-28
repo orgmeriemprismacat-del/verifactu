@@ -15,6 +15,7 @@ final class DebtClaimReminderSource
     private ?int $scope = null;
     private ?array $lockedPaymentScope = null;
     private ?PDO $intra = null;
+    private ?\Closure $editionCheckpoint = null;
 
     public function __construct(
         private PDO $db,
@@ -45,6 +46,13 @@ final class DebtClaimReminderSource
             throw new \DomainException('UC012 evidence unavailable');
         }
         $id=(int)$sourceId;
+        return Cur010ProjectionScope::run($this->db,$this->web,[$id],
+            fn(\Closure $checkpoint):array=>$this->withScopeOwned($id,$run,$checkpoint),false);
+    }
+
+    private function withScopeOwned(int $id,\Closure $run,\Closure $checkpoint):array
+    {
+        $this->editionCheckpoint=$checkpoint;
         // Same lock order as CurrentCoursePayerInvitationReader / Payer V2.
         $locks=[];
         try {
@@ -55,11 +63,12 @@ final class DebtClaimReminderSource
                 }
                 $locks[]=$lock;
             }
+            $checkpoint();
             if (!$this->web->beginTransaction()) throw new \RuntimeException('WEB scope unavailable');
             $this->scope=$id; $this->lockedPaymentScope=[$shared,$order];
             return $run();
         } finally {
-            $this->scope=null; $this->lockedPaymentScope=null;
+            $this->scope=null; $this->lockedPaymentScope=null; $this->editionCheckpoint=null;
             try {
                 try { if ($this->intra!==null && $this->intra->inTransaction()) $this->intra->rollBack(); }
                 finally {
@@ -248,12 +257,15 @@ final class DebtClaimReminderSource
         if (!str_contains((string)$row['pag_observacions'],$marker) || !str_contains((string)$row['reclamat'],$marker)) {
             // DEV-only projection. Keep the original text and any newer date.
             $next=$last!==null&&$last>$date?$last:$date;
+            $this->editionCheckpoint?->__invoke();
             self::query($this->web,"UPDATE inscripcions SET data_reclamacio=?, 
                 reclamat=CASE WHEN LOCATE(?,COALESCE(reclamat,''))>0 THEN reclamat ELSE CONCAT_WS('. ',NULLIF(reclamat,''),?) END,
                 pag_observacions=CASE WHEN LOCATE(?,COALESCE(pag_observacions,''))>0 THEN pag_observacions ELSE CONCAT_WS('. ',NULLIF(pag_observacions,''),?) END
                 WHERE ID=?",[$next->format('Y-m-d H:i:s'),$marker,$marker,$marker,$marker,$this->scope]);
         }
+        $this->editionCheckpoint?->__invoke();
         if (!$this->web->commit()) throw new \RuntimeException('UC012 WEB notice commit uncertain');
+        $this->editionCheckpoint?->__invoke();
     }
 
 }

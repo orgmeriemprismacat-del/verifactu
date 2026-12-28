@@ -76,7 +76,8 @@ final class GiftRedemptionOrchestrator
         $legacyReconciliation = $this->legacyReconciler->reconcile(
             $legacyDb,
             $giftCode,
-            $enrollmentId
+            $enrollmentId,
+            $sifDb
         );
 
         return [

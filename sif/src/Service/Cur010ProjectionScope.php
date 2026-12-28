@@ -72,7 +72,7 @@ final class Cur010ProjectionScope
         return $out;
     }
 
-    private static function pair(PDO $sif,PDO $web): array
+    public static function pair(PDO $sif,PDO $web): array
     {
         foreach ([$sif,$web] as $db) {
             if ($db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
