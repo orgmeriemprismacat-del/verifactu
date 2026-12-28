@@ -5791,3 +5791,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-TPV-EXTERN-PRIMERA-EMISSIO-2026-12-28-01
 
 [Primera emissió de TPV extern especialitzat](DEC-INTRA-FAC036-TPV-EXTERN-PRIMERA-EMISSIO-2026-12-28-01.md): propietaris natius PACK/GRUP/USOC/REGAL, quota alumne separada, prova i custòdia 000098; diagnòstic de rebuts multifiscals i incompatibles, sense executor multifiscal. Mode transitori, cap flag ni migració nova, QA MySQL/HTTP DEV pendent.
+
+### 28/12/2026 · DEC-CUR010-CONCURRENCIA-PHP-2026-12-28-01
+
+[Concurrència PHP centralitzada CUR010](DEC-CUR010-CONCURRENCIA-PHP-2026-12-28-01.md): acord Meriem; barrera auxiliar reutilitzada per INTRA, UC107 i ingress PAY. Parcial: es conserva readiness físic fins a qualificar tots els escriptors concurrents, MySQL i recuperació. Cap DDL, flag, desplegament ni simulació operativa.

@@ -4,6 +4,8 @@
 
 Meriem confirma a phpMyAdmin de WEB DEV que `SHOW COLUMNS FROM web_dev.curs LIKE 'CUR010_ADMISSION_REQUEST'` no retorna files. El 503 del canvi LOGO corresponia a la versió anterior, que exigia aquest camp. **SUPERADA** per la decisió de taula auxiliar de 28/12: no afegir-lo a curs. LING ACTIU→PENDENT ha quedat desat, amb zero lots de comunicació seleccionats. És evidència del cas concret, no de tot el circuit. La responsable demana completar la implementació i confirma que l'original també notificava internament.
 
+> **Actualització 28/12:** [DEC-CUR010-CONCURRENCIA-PHP](../../00-control/01-governanca/DEC-CUR010-CONCURRENCIA-PHP-2026-12-28-01.md). La responsable prefereix no instal·lar els triggers. Els serveis PHP ara comparteixen la barrera en els camins qualificats, però l'anul·lació sense readiness físic continua NO GO mentre existeixin escriptors no qualificats. El catàleg següent és l'alternativa física documentada anteriorment, no una ordre d'instal·lació; no executar DDL ni retirar comprovacions per superar el gate.
+
 ## 1. Prerequisits físics: no repetir migracions existents
 
 Descarrega i executa en phpMyAdmin, només en DEV, el diagnòstic **SELECT-only** [2026_12_28_cur010_dev_schema_preflight.sql](../../intranet/database/diagnostics/2026_12_28_cur010_dev_schema_preflight.sql). Retorna taules, camps absents, índexs, els 11 triggers, 6 rutines i altres triggers de les taules afectades. Si el compte no pot veure metadata de l'altre esquema, consulta des del compte d'aquell esquema (no significa necessàriament que manqui). No detecta per si sol la correcció de tots els cossos, grants o concurrència.

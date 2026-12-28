@@ -1691,7 +1691,7 @@
     },
     {
       "path": "inc/Uc107EnrollmentMutex.php",
-      "sha256": "6a0d45d472af99b014ee3917f5e3ee8ad0cfbb9794e0f5621d414ec6a172ce09"
+      "sha256": "7a3bf47fdf05a329ba88ef05e5febeab33225100e21307049fc18fe5d7bc7e5d"
     },
     {
       "path": "inc/Uc107EnrollmentReceipt.php",
@@ -1699,11 +1699,11 @@
     },
     {
       "path": "inc/Uc107EnrollmentWriteScope.php",
-      "sha256": "624756bfcf6d5a80e6bdd12e721113d5054047458122c41577922f713c927c02"
+      "sha256": "4baeaab5e222bca21e01cc0528c199bcabd0b96068c2511184c1a46948a24958"
     },
     {
       "path": "inc/Uc107MysqliEnrollmentMutexStore.php",
-      "sha256": "4695a960f64d2c3c796c4d2f5f6accf135e5328c743ad20f665ba75aacea59be"
+      "sha256": "58954e860eee15c5d7b4fd4dd959809dfe54baaec8ecb5962ca828608a7c5b7c"
     },
     {
       "path": "inc/Uc107RecoveryPrivateClient.php",

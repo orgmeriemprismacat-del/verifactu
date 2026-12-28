@@ -8,6 +8,82 @@ require_once PrismaWebLayout::path('inc/Uc107EnrollmentMutex.php');
 /** WEB write connection adapter; no direct writes or finance side effects. */
 final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnectionBoundStore
 {
+    /** Refcount only this store's own edition locks, e.g. GRUP members sharing
+     * an edition. Never borrow a named lock from another owner. */
+    private array $editionByAcademic=[];
+    private array $editionRefs=[];
+
+    /** Establish the CUR010 lease on the same mysqli session before a new
+     * enrollment/receipt can be published. Non-course products have no curs
+     * parent; their existing native rules are unchanged. */
+    public function acquireCourseEdition(string $academic,array $identity):void
+    {
+        if (getenv('SIF_ENV')!=='development'||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1') return;
+        if ($this->databaseScope()!=='web_dev'||!$this->isOwnedBySession($academic))
+            throw new RuntimeException('CUR010_WEB_LEASE_UNAVAILABLE',503);
+        $year=(string)$identity['any'];$month=(string)$identity['mes'];$course=(string)$identity['curs'];
+        $parent=$this->editionRow($year,$month,$course);
+        if ($parent===null) return;
+        [$year,$month,$course,$state]=$parent;
+        $edition=sprintf('%s:%02d:%s',$year,(int)$month,$course);
+        if (!preg_match('/^20[0-9]{2}:(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/D',$edition)
+            || isset($this->editionByAcademic[$academic])) throw new RuntimeException('CUR010_EDITION',409);
+        $name='cur010:'.substr(hash('sha256','edition:'.$edition),0,56);
+        if (isset($this->editionRefs[$name])) {
+            if (!$this->isOwnedBySession($name)) throw new RuntimeException('CUR010_EDITION_BUSY',409);
+        } elseif (!$this->acquire($name,0)) throw new RuntimeException('CUR010_EDITION_BUSY',409);
+        $this->editionRefs[$name]=($this->editionRefs[$name]??0)+1;
+        $this->editionByAcademic[$academic]=$name;
+        // Hold both leases until the native writer confirms its COMMIT.
+        if ($this->editionRow($year,$month,$course)!==$parent||$state==='0')
+            throw new RuntimeException('CUR010_EDITION_EXCLUDED',409);
+        $this->assertMarkerClear($year,$month,$course);
+        $this->assertOwned($academic);
+    }
+
+    private function editionRow(string $year,string $month,string $course):?array
+    {
+        $q=$this->db->prepare('SELECT `ANY`,MES,CURS,ESTAT FROM curs WHERE `ANY`=? AND MES=? AND CURS=? FOR SHARE');
+        if (!$q) throw new RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE',503);
+        try {
+            if (!$q->bind_param('sss',$year,$month,$course)||!$q->execute()||!$q->store_result())
+                throw new RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE',503);
+            if ($q->num_rows===0) return null;
+            if ($q->num_rows!==1||!$q->bind_result($y,$m,$c,$state)||$q->fetch()!==true
+                ||in_array(null,[$y,$m,$c,$state],true)) throw new RuntimeException('CUR010_EDITION',409);
+            return array_map('strval',[$y,$m,$c,$state]);
+        } finally {$q->close();}
+    }
+
+    private function metadataCount(string $sql):int
+    {
+        $r=$this->db->query($sql);
+        if (!$r instanceof mysqli_result) throw new RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE',503);
+        try {$row=$r->fetch_row();if (!isset($row[0])) throw new RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE',503);return (int)$row[0];}
+        finally {$r->free();}
+    }
+
+    private function assertMarkerClear(string $year,string $month,string $course):void
+    {
+        if ($this->metadataCount("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='curs' AND COLUMN_NAME='CUR010_ADMISSION_REQUEST'")!==0)
+            throw new RuntimeException('CUR010_ADMISSION_UNQUALIFIED',503);
+        try {
+            $q=$this->db->prepare('SELECT REQUEST_ID FROM intra_cur010_edition_admission WHERE `ANY`=? AND MES=? AND CURS=? FOR SHARE');
+        } catch (mysqli_sql_exception $e) {
+            if ($e->getCode()===1146&&$this->metadataCount("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_cur010_edition_admission'")===0)return;
+            throw $e;
+        }
+        if (!$q) {
+            if ($this->db->errno===1146&&$this->metadataCount("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_cur010_edition_admission'")===0)return;
+            throw new RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE',503);
+        }
+        try {
+            if (!$q->bind_param('sss',$year,$month,$course)||!$q->execute()||!$q->store_result())
+                throw new RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE',503);
+            if ($q->num_rows!==0) throw new RuntimeException('CUR010_EDITION_EXCLUDED',409);
+        } finally {$q->close();}
+    }
+
     /**
      * Optional typed student identity for UC-087. Untyped legacy callers keep
      * the exact UC-107 read/lock behavior. The academic key is still coarse,
@@ -115,7 +191,7 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
 
     public function assertOwned(string $lockName): void
     {
-        if (!$this->isOwnedBySession($lockName)) {
+        if (!$this->isOwnedBySession($lockName)|| (isset($this->editionByAcademic[$lockName])&&!$this->isOwnedBySession($this->editionByAcademic[$lockName]))) {
             throw new RuntimeException('UC107_LOCK_OWNERSHIP_LOST');
         }
     }
@@ -247,6 +323,22 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
     }
 
     public function release(string $lockName): void
+    {
+        $edition=$this->editionByAcademic[$lockName]??null;
+        $failure=null;
+        try {$this->releaseLock($lockName);} catch (Throwable $e) {$failure=$e;}
+        if ($edition!==null) {
+            unset($this->editionByAcademic[$lockName]);
+            if (--$this->editionRefs[$edition]===0) {
+                unset($this->editionRefs[$edition]);
+                try {$this->releaseLock($edition);}
+                catch (Throwable $e) {if ($failure!==null) throw new Uc107LockCleanupException($failure,$e);throw $e;}
+            }
+        }
+        if ($failure!==null) throw $failure;
+    }
+
+    private function releaseLock(string $lockName):void
     {
         $stmt = $this->db->prepare('SELECT RELEASE_LOCK(?)');
         if ($stmt === false) {
