@@ -56,10 +56,8 @@ jobs:
           php -l intranet/app/ajax/alumnes/consulta.php
           php -l intranet/tests/test-academic-certificate-mysql.php
           node --check intranet/public/js/alumnes-mostrar-alumne.js
-      - name: Static and navigation regressions
-        run: |
-          node intranet/tests/academic-certificate-dev-static.test.cjs
-          node intranet/tests/consulta-alumne-async-race.test.cjs
+      - name: Certificate static regressions
+        run: node intranet/tests/academic-certificate-dev-static.test.cjs
       - name: PHP documentary contracts and rendering runtime
         run: |
           php intranet/tests/test-academic-certificate-eligibility.php
@@ -72,3 +70,28 @@ jobs:
         env:
           CERTIFICATE_TEST_MYSQL_PORT: "${{ job.services.mysql.ports[3306] }}"
         run: php intranet/tests/test-academic-certificate-mysql.php --disposable-ci
+
+  certificate-viewer-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Desktop and narrow certificate viewer
+        run: node intranet/tests/academic-certificate-viewer-browser.test.cjs
+  consulta-shared-navigation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Shared navigation regressions
+        run: node intranet/tests/consulta-alumne-async-race.test.cjs
