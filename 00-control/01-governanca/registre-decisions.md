@@ -5783,3 +5783,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · Seguiment de DEC-INTRA-CONSULTA-ALUMNE-V12-ROW-WALLET-2026-12-28-01
 
 [Imports pendents i diners en altres inscripcions](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-28-consulta-alumne-v12-saldos.md). Aplicació dels acords V12: preu pendent WEB informat amb font diferenciada de deute fiscal; contrast directe de rebuts i prova nativa de l'obligació quan FAC044 l'acredita; indicador d'altres orígens verificats sense sumar-los. Lectures acotades i ACL real, cap nou flag, migració o mutació de negoci. No s'infereix titularitat, disponibilitat ni fiscalitat de la projecció WEB. Proves locals de contracte PASS; MySQL/HTTP i verificació visual DEV pendents.
+
+### 28/12/2026 · DEC-UC004-MULTILINIA-RESERVES-CONJUNTES-2026-12-28-01
+
+[Fusió de reserves signades de diferents expedients de matrícula](DEC-UC004-MULTILINIA-RESERVES-CONJUNTES-2026-12-28-01.md): acord explícit de Meriem; mateix REFUND/registre i PREPARE, liquidació per expedient amb autorització i lots propis, selectors signats i importadors HTTP/CLI compartits. Migració 999010 pendent d'aplicar. Proves locals parcials; MySQL/HTTP/TPV i signatura real pendents. Mode transitori, cap flag activat, cap desplegament.

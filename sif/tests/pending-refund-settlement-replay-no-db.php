@@ -39,6 +39,9 @@ namespace Prisma\Sif\Service {
             return self::$state;
         }
     }
+    final class RefundRegistrationJournal {
+        public function load(...$args):?array { return null; }
+    }
     final class PaymentAuditContextFactory {
         public function build(...$args):array { return []; }
     }
@@ -47,7 +50,7 @@ namespace {
     use Prisma\Sif\Service\PendingRefundCases as Cases;
     use Prisma\Sif\Service\RefundRegistrationWorkflow as Workflow;
     use Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection as Projection;
-    require dirname(__DIR__).'/src/Service/PendingRefundCases.php';
+    require dirname(__DIR__).'/src/autoload.php';
 
     final class SettlementReplayStatement extends PDOStatement {
         public function __construct(private mixed $value,private array $expected) {}
@@ -85,7 +88,7 @@ namespace {
             if (str_starts_with($query,'SELECT DISTINCT a.RESOURCE_ID')) {
                 ++$this->gapReads;
                 if (!str_ends_with($query,'FOR UPDATE NOWAIT')) throw new LogicException('Gap read not locked');
-                return new SettlementReplayStatement($this->unlinked,['FAC044:'.$case,$case]);
+                return new SettlementReplayStatement($this->unlinked,['FAC044:'.$case,'$.case.reservation_proof.cases."'.$case.'"',$case]);
             }
             if (str_starts_with($query,'SELECT DISTINCT CORRELATION_ID')) {
                 if (!str_ends_with($query,'FOR UPDATE NOWAIT')) throw new LogicException('Replay read not locked');

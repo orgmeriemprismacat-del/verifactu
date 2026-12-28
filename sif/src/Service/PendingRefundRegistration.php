@@ -392,10 +392,10 @@ final class PendingRefundRegistration
     public static function receiptResponse(array $result): array
     {
         if (($result['preview_only']??false)===true) {
-            return array_intersect_key($result,array_flip(['preview_only','remaining','beneficiary','receipt_total_cents','entity_refund_cents','receipt_cases']));
+            return array_intersect_key($result,array_flip(['preview_only','remaining','beneficiary','receipt_total_cents','entity_refund_cents','other_member_refund_cents','receipt_cases']));
         }
         return array_intersect_key($result,array_flip([
-            'registered','link_required','registration','preview_hash','remaining','beneficiary','receipt_total_cents','entity_refund_cents','receipt_cases',
+            'registered','link_required','registration','preview_hash','remaining','beneficiary','receipt_total_cents','entity_refund_cents','other_member_refund_cents','receipt_cases',
         ]));
     }
 
@@ -443,6 +443,16 @@ final class PendingRefundRegistration
         $decision='FAC044:'.$cmd['case_id'];
         $workflow=new RefundRegistrationWorkflow($this->db,$this->config,null,null,$this->projectionBaseline);
         self::begin($this->db);
+        if(($cmd['action']??null)==='confirm_registration'&&is_string($cmd['registration']??null)&&preg_match('/^[a-f0-9]{64}$/D',$cmd['registration'])){
+            $hint=(new RefundRegistrationJournal())->load($this->db,$cmd['registration'],false);
+            if(isset($hint['evidence']['allocations'])){
+                $scope=RefundRegistrationReservationScope::selectors($hint['evidence']['allocations'])['cases'];
+                if($scope!==[]){
+                    if(!isset($scope[$cmd['case_id']]))throw new \DomainException();
+                    RefundRegistrationReservationScope::lockFlows($this->db,array_keys($scope),$actor);
+                }
+            }
+        }
         $row=$cases->receiptContext($actor,$cmd,false);
         // Only a previously confirmed proposal may bypass the open-state check.
         // Never submit a second UC028 confirmation on the recovery path.
@@ -459,7 +469,7 @@ final class PendingRefundRegistration
                     throw new \DomainException();
                 PendingRefundCases::verifyReceiptFields($completed['evidence'],$cmd);
                 $linked=RefundRegistrationSql::one($this->db,'SELECT case_id FROM pending_refund_settlement
-                    WHERE registration_id=? FOR UPDATE',[$cmd['registration']]);
+                    WHERE registration_id=? AND case_id=? FOR UPDATE',[$cmd['registration'],$cmd['case_id']]);
                 if ($linked===null) {
                     self::rollback($this->db);
                     return ['link_required'=>true];
@@ -493,6 +503,9 @@ final class PendingRefundRegistration
             $cmd['registration']=$result['case_id'];
             $cmd['preview_hash']=$result['preview_hash'];
             self::begin($this->db);
+            $hint=(new RefundRegistrationJournal())->load($this->db,$cmd['registration'],false);
+            $scope=RefundRegistrationReservationScope::selectors($hint['evidence']['allocations']??[])['cases'];
+            if($scope!==[])RefundRegistrationReservationScope::lockFlows($this->db,array_keys($scope),$actor);
             $row=$cases->receiptContext($actor,$cmd);
         }
         foreach (['registration','preview_hash'] as $field) {
@@ -513,7 +526,8 @@ final class PendingRefundRegistration
         if ($preview) {
             $total=RefundRegistrationSourceResolver::cents($proof['amount']);
             $entity=$total-RefundRegistrationSourceResolver::memberCents($proof);
-            $mixed=$entity>0?['receipt_total_cents'=>$total,'entity_refund_cents'=>$entity]:[];
+            $other=RefundRegistrationSourceResolver::memberCents($proof)-$cmd['cents'];
+            $mixed=$entity+$other>0?['receipt_total_cents'=>$total,'entity_refund_cents'=>$entity,'other_member_refund_cents'=>$other]:[];
             if(isset($proposal['receipt_cases']))$mixed['receipt_cases']=$proposal['receipt_cases'];
             // The public bridge lacks the shared owner. Preserve verification
             // and existing-receipt recovery without issuing a confirmation ticket.

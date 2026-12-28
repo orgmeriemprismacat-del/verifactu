@@ -175,19 +175,14 @@ final class Uc004MultilinePendingRefund
      * holds its own reservation. Preview hashes include these case versions. */
     public static function lockMixedFlow(PDO $db,array $evidence,string $decision,string $actor):void
     {
-        self::need(preg_match('/^FAC044:([0-9a-f-]{36})$/D',$decision,$m)===1);
+        $cases=RefundRegistrationReservationScope::caseIds($decision,$evidence['allocations']);
         $ids=[];
-        foreach(InvoicePaymentLinkService::rows($db,'SELECT DISTINCT l.enrollment_id FROM pending_refund_lot l
-            JOIN pending_refund_access a ON a.case_id=l.case_id WHERE l.case_id=? AND a.actor_id=? AND a.can_manage=1',[$m[1],$actor]) as $r)
-            $ids[(int)$r['enrollment_id']]=true;
-        self::need($ids!==[]);
         foreach($evidence['allocations'] as $p){
             if(RefundRegistrationSourceResolver::kind($p)==='USOC')$ids[$p['source_enrollment_id']]=true;
             $topology=Journal::discover($db,$p['uuid_factura']);
             if($topology!==null)foreach(Uc004MultilinePaymentOwner::memberIds($topology) as $id)$ids[$id]=true;
         }
-        ksort($ids,SORT_NUMERIC);
-        foreach(array_keys($ids) as $id)(new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
+        RefundRegistrationReservationScope::lockFlows($db,$cases,$actor,array_keys($ids));
     }
 
     public static function mixedScope(PDO $db,array $config,array $evidence,string $actor):array

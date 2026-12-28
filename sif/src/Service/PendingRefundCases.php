@@ -1422,11 +1422,13 @@ final class PendingRefundCases
             self::requireValid($n>0 && $n<=$confirmed-$total
                 && self::persistedCents($settlement['version'])<=self::persistedCents($row['version']));
             $plan=$workflow->verifiedSettledTransitionalProjectionPlan($registration);
-            $handoff=$workflow->verifiedTransitionalSettlementHandoff($registration);
-            self::requireValid(($plan['pending_case_id']??null)===$id && ($handoff['pending_case_id']??null)===$id
+            $handoff=$workflow->verifiedTransitionalSettlementHandoff($registration,$id);
+            $joint=isset(((new RefundRegistrationJournal())->load($this->db,$registration))['reservation_proof']['cases']);
+            self::requireValid(($joint||($plan['pending_case_id']??null)===$id) && ($handoff['pending_case_id']??null)===$id
                 && ($plan['case_id']??null)===$registration && ($plan['uuid_payment']??null)===$settlement['uuid_payment']
-                && ($plan['refund_cents']??null)===$n && ($plan['currency']??null)==='EUR'
-                && ($handoff['plan']??null)===array_diff_key($plan,['pending_case_id'=>true]));
+                && ($plan['currency']??null)==='EUR'
+                && ($joint?($handoff['plan']['refund_cents']??null)===$n:(($plan['refund_cents']??null)===$n
+                && ($handoff['plan']??null)===array_diff_key($plan,['pending_case_id'=>true]))));
             $selection=$handoff['reserved_selection']??null;
             self::requireValid(is_array($selection) && array_keys($selection)===[$enrollment]
                 && is_array($selection[$enrollment]) && $selection[$enrollment]!==[]);
@@ -1441,6 +1443,16 @@ final class PendingRefundCases
             $projection=$this->projectionForRegistration($registration,true);
             $manifest=$projection['plan'];
             $baseline=$handoff['baseline']??null;
+            if($joint){
+                self::requireValid(is_array($baseline)&&array_keys($baseline)===[$enrollment]
+                    &&$projection['acknowledged']===true
+                    &&$this->projectionRecoveryPayment($id,$actor,$manifest,true)===$settlement['uuid_payment']);
+                $matching=array_values(array_filter($manifest['rows'],static fn($r)=>$r['enrollment_id']===$enrollment));
+                self::requireValid(count($matching)===1&&$matching[0]['idpag']===$baseline[$enrollment]['idpag']
+                    &&$matching[0]['before_cents']===$baseline[$enrollment]['before_cents']
+                    &&$matching[0]['before_cents']-$matching[0]['after_cents']>=$n);
+                $total+=$n;continue;
+            }
             self::requireValid(is_array($baseline) && array_keys($baseline)===[$enrollment]
                 && $projection['acknowledged']===true
                 && $this->projectionRecoveryPayment($id,$actor,$manifest,true)===$settlement['uuid_payment']
@@ -3483,10 +3495,11 @@ final class PendingRefundCases
         $candidates=$this->query("SELECT DISTINCT a.RESOURCE_ID FROM sif_audit_event a
             WHERE a.RESOURCE_TYPE='REFUND_REGISTRATION_CASE'
             AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.case.state'))='COMPLETED'
-            AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.case.input.decision_ref'))=?
+            AND (JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.case.input.decision_ref'))=?
+                OR JSON_EXTRACT(a.CHANGESET_JSON,?) IS NOT NULL)
             AND NOT EXISTS (SELECT 1 FROM pending_refund_settlement s
                 WHERE s.registration_id=a.RESOURCE_ID AND s.case_id=?)
-            LIMIT 2 FOR UPDATE NOWAIT",['FAC044:'.$id,$id])->fetchAll(PDO::FETCH_COLUMN);
+            LIMIT 2 FOR UPDATE NOWAIT",['FAC044:'.$id,RefundRegistrationReservationScope::membershipPath($id),$id])->fetchAll(PDO::FETCH_COLUMN);
         foreach ($candidates as $candidate) {
             self::requireValid(is_string($candidate) && preg_match('/^[a-f0-9]{64}$/D',$candidate)===1);
         }
@@ -3505,7 +3518,24 @@ final class PendingRefundCases
         $actor=$identity['actor_id']??null;
         self::requireValid(is_string($actor) && trim($actor)!=='' && trim($name)!==''
             && $version>0 && $version<=4294967295);
+        $hint=$this->query("SELECT DISTINCT a.RESOURCE_ID FROM sif_audit_event a
+            WHERE a.RESOURCE_TYPE='REFUND_REGISTRATION_CASE'
+            AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.case.state'))='COMPLETED'
+            AND (JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.case.input.decision_ref'))=?
+                OR JSON_EXTRACT(a.CHANGESET_JSON,?) IS NOT NULL)
+            AND NOT EXISTS (SELECT 1 FROM pending_refund_settlement s WHERE s.registration_id=a.RESOURCE_ID AND s.case_id=?)
+            LIMIT 2",['FAC044:'.$id,RefundRegistrationReservationScope::membershipPath($id),$id])->fetchAll(PDO::FETCH_COLUMN);
+        $candidate=self::uniqueUnlinkedRegistration($hint);
+        if($candidate!==null){
+            $stored=(new RefundRegistrationJournal())->load($this->db,$candidate,false);
+            if(isset($stored['reservation_proof']['cases'])){
+                $proofs=RefundRegistrationReservationScope::proofs($stored);
+                self::requireValid(isset($proofs[$id]));
+                RefundRegistrationReservationScope::lockFlows($this->db,array_keys($proofs),$actor);
+            }
+        }
         $candidates=$this->unlinkedRegistrationCandidates($id,$actor);
+        self::requireValid($hint===$candidates);
         $row=$this->query('SELECT c.version,c.state FROM pending_refund_case c
             JOIN pending_refund_access a ON a.case_id=c.case_id
             WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE',[$id,$actor])->fetch(PDO::FETCH_ASSOC);
@@ -3540,11 +3570,9 @@ final class PendingRefundCases
             LIMIT 1 FOR UPDATE NOWAIT",[$registration])->fetchColumn();
         self::requireValid($orphan===false);
         $workflow=new RefundRegistrationWorkflow($this->db,$config);
-        $handoff=$workflow->verifiedTransitionalSettlementHandoff($registration);
-        self::requireValid(($handoff['pending_case_id']??null)===$caseId
-            && ($handoff['plan']['case_id']??null)===$registration
-            && is_array($handoff['baseline']??null) && $handoff['baseline']!==[]);
-        return $handoff['baseline'];
+        $journal=(new RefundRegistrationJournal())->load($this->db,$registration);
+        RefundRegistrationReservationScope::proof($journal,$caseId);
+        return $workflow->verifiedUnlinkedTransitionalProjectionBaseline($registration);
     }
 
     /** Server-only recovery of a previously committed UC028 effect whose
@@ -3588,6 +3616,46 @@ final class PendingRefundCases
     {
         $this->transactionRequired();
         self::requireValid(trim($name)!=='' && preg_match('/^[0-9a-f]{64}$/D',$registration)===1);
+        // Discover the complete immutable case union before FLOW locks.
+        $journal=(new RefundRegistrationJournal())->load($this->db,$registration,false);
+        if(!isset($journal['reservation_proof']['cases']))return $this->reconcileOne($id,$registration,$actor,$name,$config,$apply,$identity,false);
+        $proofs=RefundRegistrationReservationScope::proofs($journal);
+        self::requireValid(isset($proofs[$id]));
+        if(count($proofs)>1)RefundRegistrationReservationScope::assertSchema($this->db);
+        RefundRegistrationReservationScope::lockFlows($this->db,array_keys($proofs),$actor);
+        $workflow=new RefundRegistrationWorkflow($this->db,$config);
+        $rows=$this->query('SELECT s.case_id,s.uuid_payment,s.cents,s.version,e.action_name
+            FROM pending_refund_settlement s JOIN pending_refund_event e ON e.case_id=s.case_id AND e.version=s.version
+            WHERE s.registration_id=? ORDER BY s.case_id FOR UPDATE',[$registration])->fetchAll(PDO::FETCH_ASSOC);
+        $payment=$journal['result']['uuid_payment'];
+        RefundRegistrationReservationScope::assertReceiptIdentity($this->db,$registration,$payment);
+        if($rows!==[]){
+            RefundRegistrationReservationScope::assertSettlements($rows,$proofs,$payment);
+            foreach(array_keys($proofs) as $peer){
+                $grant=$this->query('SELECT c.case_id FROM pending_refund_case c JOIN pending_refund_access a ON c.case_id=a.case_id
+                    WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE',[$peer,$actor])->fetchColumn();
+                self::requireValid($grant===$peer);
+            }
+            $settled=$workflow->verifiedSettledTransitionalProjectionPlan($registration);
+            if(!$apply)return null;
+            $original=$this->projectionForRegistration($registration,true);
+            $manifest=$workflow->prepareSettledTransitionalProjection($registration,self::settlementAudit($identity,$config,$actor,$settled['uuid_payment']));
+            self::requireValid(TransitionalEnrollmentPaymentProjection::normalizeStored($manifest)===$original['plan']);
+            return self::preparedRefundOperation($manifest,$registration);
+        }
+        // Validate ALL reservations, consume ALL children, and publish one
+        // PREPARE in this same caller-owned transaction.
+        foreach(array_keys($proofs) as $peer)$this->reconcileOne($peer,$registration,$actor,$name,$config,false,$identity,true);
+        if(!$apply)return null;
+        foreach(array_keys($proofs) as $peer)$this->reconcileOne($peer,$registration,$actor,$name,$config,true,$identity,true);
+        $manifest=$workflow->prepareSettledTransitionalProjection($registration,self::settlementAudit($identity,$config,$actor,$payment));
+        $this->transactionRequired();
+        return self::preparedRefundOperation($manifest,$registration);
+    }
+
+    private function reconcileOne(string $id,string $registration,string $actor,string $name,array $config,bool $apply,array $identity,bool $joint):?string
+    {
+        $this->transactionRequired();
         $this->lockEnrollments($id);
         $r=$this->query('SELECT c.* FROM pending_refund_case c JOIN pending_refund_access a ON c.case_id=a.case_id
             WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE',[$id,$actor])->fetch(PDO::FETCH_ASSOC);
@@ -3602,8 +3670,8 @@ final class PendingRefundCases
             || $workflow->usesTransitionalProjectionConnection($this->db)!==true) {
             throw new \LogicException('UC028 settlement handoff unavailable');
         }
-        $prior=$this->query('SELECT case_id FROM pending_refund_settlement WHERE registration_id=? FOR UPDATE',
-            [$registration])->fetchColumn();
+        $prior=$this->query('SELECT case_id FROM pending_refund_settlement WHERE registration_id=?'.($joint?' AND case_id=?':'').' FOR UPDATE',
+            $joint?[$registration,$id]:[$registration])->fetchColumn();
         if ($prior!==false) {
             self::requireValid($prior===$id);
             $settled=$workflow->verifiedSettledTransitionalProjectionPlan($registration);
@@ -3629,7 +3697,7 @@ final class PendingRefundCases
         // and private recovery) use the same unique current UC028 gap check.
         // A linked replay above does not depend on other pending returns.
         self::requireValid($this->unlinkedRegistrationCandidates($id,$actor)===[$registration]);
-        $handoff=$workflow->verifiedTransitionalSettlementHandoff($registration);
+        $handoff=$workflow->verifiedTransitionalSettlementHandoff($registration,$id);
         $plan=$handoff['plan'];
         $n=$plan['refund_cents'];
         self::requireValid($plan['case_id']===$registration && $plan['currency']==='EUR'
@@ -3642,8 +3710,8 @@ final class PendingRefundCases
             [$id,$frozen,(int)$r['version']])->fetchAll(PDO::FETCH_ASSOC);
         $consumption=self::settlementSelection($handoff,(int)$r['version'],$events);
         $journal=(new RefundRegistrationJournal())->load($this->db,$registration);
-        self::requireValid(($journal['state']??null)==='COMPLETED'
-            && ($journal['input']['decision_ref']??null)==='FAC044:'.$id);
+        self::requireValid(($journal['state']??null)==='COMPLETED');
+        RefundRegistrationReservationScope::proof($journal,$id);
         $verified=(new RefundRegistrationEvidenceSource($config))->load($journal['input']['evidence_id']);
         self::requireValid(hash_equals($journal['evidence_hash'],(new RefundRegistrationJournal())->hash($verified)));
         $locked=$this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
@@ -3703,6 +3771,7 @@ final class PendingRefundCases
         // UC028 verifies the exact settlement and delegates the durable PREPARE to #2182.
         // All of this joins the owning SIF transaction: the caller MUST roll back on error.
         // No WEB write, ACK, new REFUND or extra projection journal here.
+        if($joint)return null;
         $manifest=$workflow->prepareSettledTransitionalProjection($registration,$audit);
         $this->transactionRequired();
         return self::preparedRefundOperation($manifest,$registration);
@@ -3926,6 +3995,18 @@ final class PendingRefundCases
         self::requireValid($row!==false);
         $case=(new RefundRegistrationJournal())->load($this->db,$registration,$locked);
         self::requireValid($case!==null);
+        if(isset($case['reservation_proof']['cases'])){
+            $rows=$this->query('SELECT s.case_id,s.uuid_payment,s.cents,s.version,e.action_name
+                FROM pending_refund_settlement s JOIN pending_refund_event e ON e.case_id=s.case_id AND e.version=s.version
+                WHERE s.registration_id=? ORDER BY s.case_id'.($locked?' FOR UPDATE':''),[$registration])->fetchAll(PDO::FETCH_ASSOC);
+            $proofs=RefundRegistrationReservationScope::proofs($case);
+            RefundRegistrationReservationScope::assertReceiptIdentity($this->db,$registration,$case['result']['uuid_payment'],$locked);
+            RefundRegistrationReservationScope::assertSettlements($rows,$proofs,$case['result']['uuid_payment']);
+            foreach(array_keys($proofs) as $peer){
+                $grant=$this->query('SELECT case_id FROM pending_refund_access WHERE case_id=? AND actor_id=? AND can_manage=1'.($locked?' FOR UPDATE':''),[$peer,$actor])->fetchColumn();
+                self::requireValid($grant===$peer);
+            }
+        }
         return self::assertProjectionRecoveryBinding($caseId,$plan,$row,$case);
     }
 
@@ -3938,18 +4019,22 @@ final class PendingRefundCases
         $plan=TransitionalEnrollmentPaymentProjection::normalizeStored($manifest);
         $registration=$case['case_id']??null;
         $payment=$case['result']['uuid_payment']??null;
-        $version=$case['reservation_proof']['version']??null;
+        if(isset($case['reservation_proof']['cases']))$child=RefundRegistrationReservationScope::proof($case,$caseId);
+        else {
+            self::requireValid(($case['input']['decision_ref']??null)==='FAC044:'.$caseId
+                &&($case['reservation_proof']['case_id']??null)===$caseId);
+            $child=['version'=>$case['reservation_proof']['version']??null,'cents'=>RefundRegistrationSourceResolver::memberCents($case['evidence'])];
+        }
+        $version=$child['version'];
         self::requireValid($plan['kind']==='REFUND' && $plan['refund_case_id']===$registration
             && ($case['state']??null)==='COMPLETED'
-            && ($case['input']['decision_ref']??null)==='FAC044:'.$caseId
-            && ($case['reservation_proof']['case_id']??null)===$caseId
             && is_int($version) && $version>0 && is_string($payment)
             && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$payment)===1);
         $cents=RefundRegistrationSourceResolver::memberCents($case['evidence']);
         $projected=0;
         foreach ($plan['rows'] as $entry) $projected+=$entry['before_cents']-$entry['after_cents'];
         self::requireValid($projected===$cents);
-        RefundRegistrationSettlementProof::assertMatches($row,$caseId,$payment,$cents,$version);
+        RefundRegistrationSettlementProof::assertMatches($row,$caseId,$payment,$child['cents'],$version);
         return $payment;
     }
 
@@ -3977,33 +4062,42 @@ final class PendingRefundCases
     {
         // Lock ACL, enrollment and case before resolving the exact receipt.
         // A committed replay may legitimately have an older version or zero remaining reserve.
-        $row=$this->receiptContext($actor,$cmd,false);
         $id=$cmd['case_id'];
         $matches=$this->query("SELECT DISTINCT RESOURCE_ID FROM sif_audit_event
             WHERE RESOURCE_TYPE='REFUND_REGISTRATION_CASE'
             AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.case.state'))='COMPLETED'
-            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.case.input.decision_ref'))=?
+            AND (JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.case.input.decision_ref'))=?
+                OR JSON_EXTRACT(CHANGESET_JSON,?) IS NOT NULL)
             AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.case.evidence.source_evidence_sha256'))=?
-            LIMIT 2",['FAC044:'.$id,$cmd['digest']])->fetchAll(PDO::FETCH_COLUMN);
+            LIMIT 2",['FAC044:'.$id,RefundRegistrationReservationScope::membershipPath($id),$cmd['digest']])->fetchAll(PDO::FETCH_COLUMN);
         self::requireValid(count($matches)===1);
         $registration=$matches[0];
         if (($cmd['action']??null)==='confirm_registration') {
             self::requireValid(($cmd['registration']??null)===$registration);
         }
         $journal=new RefundRegistrationJournal();
-        $case=$journal->load($this->db,$registration);
-        self::requireValid(($case['state']??null)==='COMPLETED'
-            && ($case['input']['decision_ref']??null)==='FAC044:'.$id);
+        $case=$journal->load($this->db,$registration,false);
+        self::requireValid(($case['state']??null)==='COMPLETED');
+        if(isset($case['reservation_proof']['cases'])){
+            $proofs=RefundRegistrationReservationScope::proofs($case);
+            self::requireValid(isset($proofs[$id]));
+            RefundRegistrationReservationScope::lockFlows($this->db,array_keys($proofs),$actor);
+        }
+        $row=$this->receiptContext($actor,$cmd,false);
+        $lockedCase=$journal->load($this->db,$registration);
+        self::requireValid($lockedCase===$case);
+        $child=isset($case['reservation_proof']['cases'])?RefundRegistrationReservationScope::proof($case,$id):['version'=>$case['reservation_proof']['version']??null];
+        self::requireValid(isset($case['reservation_proof']['cases'])||($case['input']['decision_ref']??null)==='FAC044:'.$id);
         $evidence=$case['evidence'];
         self::requireValid(hash_equals($case['evidence_hash'],$journal->hash($evidence)));
         self::verifyReceiptFields($evidence,$cmd);
         $settlement=$this->query('SELECT case_id,version FROM pending_refund_settlement
-            WHERE registration_id=? FOR UPDATE',[$registration])->fetch(PDO::FETCH_ASSOC);
+            WHERE registration_id=? AND case_id=? FOR UPDATE',[$registration,$id])->fetch(PDO::FETCH_ASSOC);
         if ($settlement!==false) {
             // Only replay a confirmed action, never issue a fresh approval for an old receipt.
             self::requireValid($apply && $settlement['case_id']===$id);
             self::assertReceiptReplayVersion($cmd,(int)$row['version'],(int)$settlement['version'],
-                $case['reservation_proof']['version']??null);
+                $child['version']);
             $operation=$this->reconcile($id,$registration,$actor,$name,$config,true,$identity);
             self::requireValid($operation!==null);
             return ['remaining'=>(int)$row['authorized_cents']-(int)$row['confirmed_cents'],'beneficiary'=>$evidence['beneficiary']['name'],
@@ -4022,6 +4116,10 @@ final class PendingRefundCases
         self::requireValid($apply===($operation!==null));
         $result=['remaining'=>(int)$row['authorized_cents']-(int)$row['confirmed_cents']-$cmd['cents'],
             'beneficiary'=>$evidence['beneficiary']['name']];
+        $member=RefundRegistrationSourceResolver::memberCents($evidence);
+        $total=RefundRegistrationSourceResolver::cents($evidence['amount']);
+        if($total>$cmd['cents'])$result+=['receipt_total_cents'=>$total,'entity_refund_cents'=>$total-$member,
+            'other_member_refund_cents'=>$member-$cmd['cents']];
         return $apply ? $result+['projection_operation'=>$operation] : $result;
     }
 
@@ -4094,7 +4192,7 @@ final class PendingRefundCases
             && $evidence['method']===$cmd['method']
             && $evidence['reference']===$cmd['reference']
             && substr($evidence['settled_at'],0,10)===$cmd['date']
-            && RefundRegistrationSourceResolver::memberCents($evidence)===$cmd['cents']);
+            && RefundRegistrationReservationScope::caseCents($evidence,$cmd['case_id']??'')===$cmd['cents']);
     }
 
     /** Fetch only the attested source of this precise settlement, never a caller-supplied path. */
@@ -4110,8 +4208,9 @@ final class PendingRefundCases
         self::requireValid(is_string($registration));
         $journal=new RefundRegistrationJournal();
         $case=$journal->load($this->db,$registration);
-        self::requireValid(($case['state']??null)==='COMPLETED'
-            && ($case['input']['decision_ref']??null)==='FAC044:'.$id);
+        self::requireValid(($case['state']??null)==='COMPLETED');
+        if(isset($case['reservation_proof']['cases']))RefundRegistrationReservationScope::proof($case,$id);
+        else self::requireValid(($case['input']['decision_ref']??null)==='FAC044:'.$id);
         $key=$case['input']['evidence_id'];
         $verified=(new RefundRegistrationEvidenceSource($config))->load($key);
         self::requireValid(hash_equals($case['evidence_hash'],$journal->hash($verified)));
@@ -4199,6 +4298,13 @@ final class PendingRefundCases
             $case=(new RefundRegistrationJournal())->load($this->db,$registration,$locked);
             self::requireValid($case!==null
                 && self::assertProjectionRecoveryBinding($caseId,$state['plan'],$row,$case)===$row['uuid_payment']);
+            if(isset($case['reservation_proof']['cases'])){
+                $rows=$this->query('SELECT s.case_id,s.uuid_payment,s.cents,s.version,e.action_name
+                    FROM pending_refund_settlement s JOIN pending_refund_event e ON e.case_id=s.case_id AND e.version=s.version
+                    WHERE s.registration_id=? ORDER BY s.case_id'.($locked?' FOR UPDATE':''),[$registration])->fetchAll(PDO::FETCH_ASSOC);
+                RefundRegistrationReservationScope::assertReceiptIdentity($this->db,$registration,$row['uuid_payment'],$locked);
+                RefundRegistrationReservationScope::assertSettlements($rows,RefundRegistrationReservationScope::proofs($case),$row['uuid_payment']);
+            }
             return $state['acknowledged']?'ACKNOWLEDGED':'PENDING';
         } catch (\DomainException|\JsonException|\Prisma\Sif\Exception\SifException $e) {
             return 'REVIEW';
