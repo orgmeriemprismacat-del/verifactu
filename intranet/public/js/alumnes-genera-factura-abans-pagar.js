@@ -16,6 +16,7 @@ let uc004PreviewProvince = '';
 let uc004PreviewRecipient = '';
 let uc004Preview = null;
 let uc004GroupPricingCache = null;
+let uc004CourseTextKey = null;
 let uc004DraftPdfUrl = null;
 let uc004FreeLineSequence = 0;
 let uc004MailChoice = null;
@@ -199,12 +200,12 @@ $(function() {
         $('#uc069-billing-document').val('');
         invalidateUc004Preview();
     });
-    $('#observacions, #uc004-additional-detail, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country, #uc069-billing-document').on('input', function() {
+    $('#observacions, #concepte1, #uc004-participant-detail, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country, #uc069-billing-document').on('input', function() {
         invalidateUc004Preview();
         clearUc004PreviewFields();
         if (uc004Step === 3 && !uc004ConfirmPending) $('#continue-pas-4').prop('disabled', false);
     });
-    $('#observacions, #uc004-additional-detail, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country, #uc069-billing-document').on('change', function() {
+    $('#observacions, #concepte1, #uc004-participant-detail, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country, #uc069-billing-document').on('change', function() {
         invalidateUc004Preview();
         clearUc004PreviewFields();
         if (uc004Step === 3 && !uc004ConfirmPending) {
@@ -223,7 +224,7 @@ $(function() {
         uc004LineChanged();
     });
 
-    $('#genera-factura-pas-3').on('change', '#uc004-e-fact', function() {
+    $('#genera-factura-pas-3').on('change', '#uc004-e-fact, #uc004-e-fact-no', function() {
         invalidateUc004Preview();
         clearUc004PreviewFields();
         if (uc004Step === 3 && !uc004ConfirmPending) {
@@ -299,7 +300,7 @@ $(function() {
         if (!uc004ValidateInvoiceContact()) return;
         const signedRecipient = uc004SignedRecipientFields();
         var observations = $('#observacions').val().trim();
-        var additionalDetail = $('#uc004-additional-detail').val().trim();
+        var additionalDetail = '';
         var province = uc069DeclaredProvince();
         var electronicFlag = uc004ElectronicFlag();
 
@@ -334,7 +335,7 @@ $(function() {
         }
         uc004ConfirmPending = true;
         $('#uc004-course-discount, #uc004-add-line, #uc004-free-lines :input').prop('disabled',true);
-        $('#uc004-confirm-issue, #back-pas-3, #back-pas-2, #observacions, #uc004-additional-detail, #uc004-e-fact, #uc004-mail-destination, #uc069-accept-fiscal-preview').prop('disabled', true);
+        $('#uc004-confirm-issue, #back-pas-3, #back-pas-2, #observacions, #concepte1, #uc004-participant-detail, #uc004-e-fact, #uc004-e-fact-no, #uc004-mail-destination, #uc069-accept-fiscal-preview').prop('disabled', true);
         secureUc004Request(Object.assign({
             action: 'confirm',
             mail_review: true,
@@ -403,7 +404,7 @@ $(function() {
             if (uc004Step === 4) {
                 $('#uc004-confirm-issue').prop('disabled', false);
                 $('#uc004-course-discount, #uc004-add-line, #uc004-free-lines :input').prop('disabled',uc004ConfirmUncertain);
-                $('#back-pas-3, #back-pas-2, #observacions, #uc004-additional-detail, #uc004-e-fact, #uc004-mail-destination, #uc069-accept-fiscal-preview').prop('disabled', uc004ConfirmUncertain);
+                $('#back-pas-3, #back-pas-2, #observacions, #concepte1, #uc004-participant-detail, #uc004-e-fact, #uc004-e-fact-no, #uc004-mail-destination, #uc069-accept-fiscal-preview').prop('disabled', uc004ConfirmUncertain);
                 if (uc004ConfirmUncertain) {
                     $('#uc004-confirm-issue').text('Comprova l’emissió');
                     $('#uc004-review-status').text('Resultat pendent de verificar. Conserva la mateixa confirmació per recuperar la factura si ja s’ha emès.');
@@ -664,7 +665,19 @@ const uc004MailStyles = Object.freeze({
     "color:#496baa;text-decoration:none;font-size:16px;": "uc004-mail-style-29",
     "padding-top:6px;padding-bottom:6px;border-bottom:1px solid #7a7a7b;max-width:352px;text-align:left;": "uc004-mail-style-30",
     "font-size:10px;line-height:1.5;text-align:justify;margin:8px 0 0 0;": "uc004-mail-style-31",
-    "color:#496baa;": "uc004-mail-style-32"
+    "color:#496baa;": "uc004-mail-style-32",
+    "width:100%;max-width:640px;border:1px solid #e0e6ec;border-radius:10px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#293747": "uc004-mail-style-33",
+    "padding:22px 22px 18px;text-align:center": "uc004-mail-style-34",
+    "margin:0 0 10px;font-size:16px;font-weight:bold;color:#24394b": "uc004-mail-style-35",
+    "margin:0 0 16px;font-size:14px;line-height:1.6": "uc004-mail-style-36",
+    "margin:12px 0 0;font-size:12px;line-height:1.5;color:#667585": "uc004-mail-style-37",
+    "padding:22px;border-top:1px solid #e0e6ec;text-align:center": "uc004-mail-style-38",
+    "background:#eff6fb;border-radius:6px": "uc004-mail-style-39",
+    "padding:14px 16px;border-bottom:1px solid #d0e4ef;line-height:1.6;text-align:center": "uc004-mail-style-40",
+    "padding:14px 16px;line-height:1.6;text-align:center": "uc004-mail-style-41",
+    "margin:14px 0 0;font-size:12px;line-height:1.6;color:#667585": "uc004-mail-style-42",
+    "line-height:1.6": "uc004-mail-style-43",
+    "display:inline-block;background-color:#285691;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:13px 50px;border-radius:6px;text-align:center": "uc004-mail-style-44"
 });
 function uc004MailBody(draft) {
     // Parse in an inert template; rebuild only structural elements and known
@@ -807,7 +820,7 @@ function setUc004AuthoritativeFields() {
     if (!fiscalIds.every(id => $('#uc004-workspace #' + id).length === 1)) {
         throw new Error('UC004 fiscal fields missing');
     }
-    $('#concepte1').prop('readonly', true).attr('aria-readonly', 'true');
+    
     $('#preu').prop('readonly', true).attr('aria-readonly', 'true');
 }
 
@@ -936,14 +949,14 @@ function refreshUc004Preview(requireReviewAgain) {
     }
 
     var observations = $('#observacions').val().trim();
-        var additionalDetail = $('#uc004-additional-detail').val().trim();
+        var additionalDetail = '';
     var requestIds = idsInsc.slice();
     const requestRows = uc004SelectedRows();
     var requestEntityId = uc004EntityId;
     var requestProvince = uc069DeclaredProvince();
     if (!uc004ValidateInvoiceContact()) return;
-    var requestRecipient = uc004SignedRecipientFields();
-    try { if (requestRecipient.multiline) uc004DraftTotals(uc004BuildDraftLine(uc004SelectedRows()), requestRecipient.multiline); } catch (error) {
+    var requestRecipient;
+    try { requestRecipient=uc004SignedRecipientFields(); if (requestRecipient.multiline) uc004DraftTotals(uc004BuildDraftLine(uc004SelectedRows()), requestRecipient.multiline); } catch (error) {
         invalidateUc004Preview(); showUc004Error(error.message); return;
     }
     var requestElectronicFlag = uc004ElectronicFlag();
@@ -971,7 +984,6 @@ function refreshUc004Preview(requireReviewAgain) {
             || requestElectronicFlag !== uc004ElectronicFlag()
             || JSON.stringify(requestRecipient) !== JSON.stringify(uc004SignedRecipientFields())
             || observations !== $('#observacions').val().trim()
-            || additionalDetail !== $('#uc004-additional-detail').val().trim()
             || JSON.stringify(requestIds) !== JSON.stringify(selectedInscriptionIds())) {
             return;
         }
@@ -1057,8 +1069,8 @@ function renderUc004Preview(response) {
     const original=Array.isArray(context.group_original_pricing)?context.group_original_pricing:null;
     const isGroup=original!==null||uc004SelectedRows().every(row=>row.kind==='GRUP');
     const commercialDiscount=original?uc004MoneyString(original.reduce((sum,row)=>sum+uc004MoneyCents(row.discount),0)):null;
-    uc004GroupPricingCache=original?{key:uc004GroupSelectionKey(uc004SelectedRows()),gross:lines[0].unit_price,discount:commercialDiscount}:null;
-    renderUc004Line(lines[0] || {}, context.participant_detail, totals.total, isGroup, commercialDiscount);
+    uc004GroupPricingCache=original?{key:uc004GroupSelectionKey(uc004SelectedRows()),gross:lines[0].unit_price,discount:commercialDiscount,displayLine:response.display_lines?.[0]}:null;
+    renderUc004Line(lines[0] || {}, context.participant_detail, totals.total, isGroup, commercialDiscount,totals,response.display_lines?.[0]);
     $('#uc004-line-state').text(isGroup&&!original?'No s’ha pogut acreditar el preu original del grup. Import net disponible; revisa UC091.':'Imports confirmats pel SIF.');
     if (uc004Step!==4) return;
 
@@ -1093,12 +1105,12 @@ function renderUc004Preview(response) {
             uc004DraftPdfUrl=URL.createObjectURL(new Blob([Uint8Array.from(raw,c=>c.charCodeAt(0))],{type:'application/pdf'}));
             sample=$('<article>').addClass('uc004-draft-pdf').append(
                 $('<p>').addClass('uc004-note').text('Mostra A4 del mateix renderitzador SIF que la factura manual. Sense número ni QR fiscal.'),
-                $('<iframe>').attr({title:'Mostra PDF de la factura, no emesa',src:uc004DraftPdfUrl}),
-                $('<a>').addClass('uc004-button uc004-outline').attr({href:uc004DraftPdfUrl,target:'_blank',rel:'noopener noreferrer'}).text('Obre el PDF de mostra'));
+                $('<a>').addClass('uc004-button uc004-outline').attr({href:uc004DraftPdfUrl,target:'_blank',rel:'noopener noreferrer'}).text('Obre el PDF de mostra'),
+                $('<a>').addClass('uc004-button uc004-outline').attr({href:uc004DraftPdfUrl,download:'factura-mostra.pdf'}).text('Descarrega el PDF de mostra'));
         }
     } catch (_) { sample=null; }
-    if(sample) wrapper.append(sample);
-    else wrapper.append($('<p>').addClass('uc004-note').text('Mostra HTML orientativa: el PDF de mostra del SIF no està disponible.'),paper);
+    wrapper.append($('<p>').addClass('uc004-note').text(sample?'Mostra de les dades de la factura. Obre el PDF per veure la maquetació A4 exacta.':'Mostra HTML: el PDF de mostra del SIF no està disponible.'),paper);
+    if(sample)wrapper.append(sample);
     const identity = $('<div>').addClass('uc004-preview-identity');
     identity.append($('<section>').append(
         $('<h4>').text('Receptor fiscal'),
@@ -1116,22 +1128,21 @@ function renderUc004Preview(response) {
     ));
     paper.append(identity);
     var fiscalLines = $('<table>').addClass('uc004-lines');
-    fiscalLines.append($('<thead>').append($('<tr>').append(['Concepte','Detalls','Quantitat','Import inicial','Descompte','IVA','Total'].map(label => $('<th>').text(label)))));
+    fiscalLines.append($('<thead>').append($('<tr>').append(['Concepte','Q.','Preu','Import'].map(label => $('<th>').text(label)))));
     var lineBody=$('<tbody>');
-    lines.forEach(function(line) {
-        lineBody.append($('<tr>').append($('<td>').text(String(line.concept || '')),
-            $('<td>').text(String(line.detail || '')),
-            $('<td>').text(String(line.quantity || '')),
-            $('<td>').text(String(line.unit_price || '') + ' €'),
-            $('<td>').text(String(line.discount_amount || '0.00') + ' €'),
-            $('<td>').text(line.iva_regim === 'EXEMPT' ? 'Exempt' : String(line.iva_pct || '') + ' %'),
-            $('<td>').text(String(line.total || '') + ' €')));
+    (response.display_lines||lines).forEach(function(line) {
+        const description=$('<td>').append($('<div>').text(String(line.concept||'')));
+        if(line.detail)description.append($('<div>').addClass('uc004-preview-detail').text(line.detail));
+        lineBody.append($('<tr>').append(description,
+            $('<td>').text(String(line.quantity||'').replace(/\.00$/,'')),
+            $('<td>').text(uc004DisplayMoney(line.unit_price)),
+            $('<td>').text(uc004DisplayMoney(line.total))));
     });
     fiscalLines.append(lineBody);
     paper.append($('<div>').addClass('uc004-table-wrap').append(fiscalLines));
     paper.append($('<dl>').addClass('uc004-paper-totals').append(...[
-        ['Import inicial',totals.import_base],['Descompte',totals.discount],['Base imposable',totals.taxable_base],['IVA',totals.iva_import],['Total',totals.total]
-    ].map(([label,value])=>$('<div>').append($('<dt>').text(label),$('<dd>').text(String(value??'—')+' €')))));
+        ['Base imposable',totals.taxable_base],[totals.iva_regim==='EXEMPT'?'IVA (exempt '+totals.exemption_reason+')':'IVA',totals.iva_import],['TOTAL FACTURA',totals.total]
+    ].map(([label,value])=>$('<div>').append($('<dt>').text(label),$('<dd>').text(uc004DisplayMoney(value))))));
     if (context.observations) paper.append($('<p>').addClass('uc004-note').text(context.observations));
     if (totals.iva_regim==='EXEMPT') paper.append($('<p>').addClass('uc004-note').text('Operació exempta d’IVA · '+String(totals.exemption_reason||'')));
     // An operator may review an incomplete preview, but must never
@@ -1645,7 +1656,14 @@ function uc004MultilineFields() {
             rows.push({concept:read('concept'),detail:read('detail'),amount:uc004WireMoney(read('amount')),discount:uc004WireMoney(read('discount')),tax:read('tax')});
         }
     }
-    return discount==='0.00' && rows.length===0 && !uc004RequiresSpecialist(uc004SelectedRows()) ? null : {course_discount:discount,free_lines:rows};
+    const selected=uc004SelectedRows();
+    if(selected.length && typeof document!=='undefined' && document.getElementById?.('concepte1')){
+        uc004EnsureCourseText(selected);
+        return {course_discount:discount,free_lines:rows,course_text:{
+            concept:$('#concepte1').val().trim(),detail:$('#uc004-participant-detail').val().trim()
+        }};
+    }
+    return discount==='0.00' && rows.length===0 && !uc004RequiresSpecialist(selected) ? null : {course_discount:discount,free_lines:rows};
 }
 // A zero additional discount still needs the specialist's immutable owner.
 function uc004RequiresSpecialist(rows) {
@@ -1667,7 +1685,13 @@ function uc004DraftTotals(draft, multiline) {
         const base=amount-discount;
         total+=base+Math.floor((base*rates[free.tax]+50)/100);
     }
-    return {line:{...draft,total:uc004MoneyString(net)},total:uc004MoneyString(total)};
+    let base=net, vat=0;
+    for(const free of multiline.free_lines){
+        const taxable=uc004MoneyCents(free.amount)-uc004MoneyCents(free.discount);
+        base+=taxable;vat+=Math.floor((taxable*rates[free.tax]+50)/100);
+    }
+    return {line:{...draft,total:uc004MoneyString(net)},total:uc004MoneyString(total),
+        taxable_base:uc004MoneyString(base),iva_import:uc004MoneyString(vat)};
 }
 function uc004MultilinePreviewMatches(response, declared) {
     const ctx=response.context||{}, lines=response.lines||[];
@@ -1696,6 +1720,7 @@ function uc004MultilinePreviewMatches(response, declared) {
         if(uc004MoneyCents(lines[0].discount_amount)!==extra+commercial) return false;
         if(original!==undefined && uc004MoneyCents(lines[0].unit_price)!==ctx.multiline_ownership.members.reduce((n,m)=>n+uc004MoneyCents(m.gross),0)+commercial) return false;
     } catch (_) { return false; }
+    if(declared.course_text && (normalized.course_text?.concept!==declared.course_text.concept || normalized.course_text?.detail!==declared.course_text.detail)) return false;
     return declared.free_lines.every((free,i)=>{
         const returned=normalized.free_lines[i], line=lines[i+1];
         return !!line&&!!returned&&['concept','detail','amount','discount','tax'].every(k=>returned?.[k]===free[k])
@@ -1742,8 +1767,9 @@ function uc004PreviewMismatch(response, expected) {
         (!recipient.multiline&&lines.length!==1)) return 'LINES';
     if (recipient.multiline&&!uc004MultilinePreviewMatches(response,recipient.multiline)) return 'MULTILINE';
     if (typeof ctx.course_title!=='string'||typeof ctx.participant_detail!=='string'||
-        lines[0].concept!==ctx.course_title||
-        lines[0].detail!==ctx.participant_detail+(additionalDetail?'\n'+additionalDetail:'')) return 'CONCEPT';
+        lines[0].concept!==(recipient.multiline?.course_text?.concept??ctx.course_title)||
+        lines[0].detail!==(recipient.multiline?.course_text?.detail??(ctx.participant_detail+(additionalDetail?'\n'+additionalDetail:'')))) return 'CONCEPT';
+    if(recipient.multiline?.course_text && !uc004PresentationMatches(response,recipient.multiline,rows))return 'MULTILINE';
     if (recipient.billing_id_type!==undefined&&billing.id_type!==recipient.billing_id_type) return 'DOCUMENT_TYPE';
     if (recipient.billing_id_country!==undefined&&billing.id_country!==recipient.billing_id_country) return 'DOCUMENT_COUNTRY';
     if (recipient.billing_document!==undefined&&
@@ -1774,6 +1800,34 @@ function uc004PreviewMismatch(response, expected) {
         } else if (cents(lines[0].unit_price)!==cents(draft.unit_price)||cents(lines[0].discount_amount)!==0) return 'AMOUNTS';
     } catch (_) { return 'AMOUNTS'; }
     return null;
+}
+// The displayed negative rows must reconcile exactly with the signed fiscal
+// line. Never ask an operator to authorize a different visual amount.
+function uc004PresentationMatches(response,declared,rows){
+    try{
+        const ctx=response.context, line=response.lines[0], display=response.display_lines;
+        if(!Array.isArray(display)||!display.length)return false;
+        const names=[...rows].sort((a,b)=>a.id-b.id).map(r=>[r.nom,r.cognoms].filter(Boolean).join(' '));
+        if(JSON.stringify(ctx.participant_names)!==JSON.stringify(names))return false;
+        const cents=uc004MoneyCents,gross=cents(line.import_base),discount=cents(line.discount_amount);
+        let commercial=0;
+        for(const row of ctx.group_original_pricing||[])commercial+=cents(row.discount);
+        const amounts=ctx.group_original_pricing?ctx.group_original_pricing.map(r=>r.base):ctx.multiline_ownership.members.map(r=>r.gross);
+        let quantity=1,price=gross;
+        if(amounts.length && amounts.every(x=>x===amounts[0])&&cents(amounts[0])*amounts.length===gross){quantity=amounts.length;price=cents(amounts[0]);}
+        const first=display[0];
+        if(first.concept!==line.concept||first.detail!==line.detail||Number(first.quantity)!==quantity||
+            cents(first.unit_price)!==price||cents(first.total)!==gross||cents(first.discount_amount)!==0)return false;
+        let i=1;
+        for(const [label,amount] of [['Descompte de grup aplicat',commercial],['Descompte addicional',discount-commercial]]){
+            if(amount<0)return false;
+            if(amount===0)continue;
+            const r=display[i++];
+            if(!r||r.concept!==label||r.total!=='-'+uc004MoneyString(amount)||r.unit_price!==r.total||Number(r.quantity)!==1)return false;
+        }
+        if(display.length!==i+declared.free_lines.length)return false;
+        return response.lines.slice(1).every((r,j)=>['concept','detail','quantity','unit_price','total','discount_amount'].every(k=>r[k]===display[i+j][k]));
+    }catch(_){return false;}
 }
 function uc004PreviewMismatchMessage(code,response) {
     const messages={
@@ -1812,7 +1866,7 @@ function uc004LineChanged() {
 }
 function uc004RenumberLines() {
     $('#uc004-free-lines .uc004-free-line').each(function(i){
-        $(this).find('h4').text('Línia '+(i+2));
+        $(this).find('h4').text('Línia '+(i+2+($('#uc004-group-discount-row').prop('hidden')?0:1)));
     });
     $('#uc004-add-line').prop('disabled',$('#uc004-free-lines .uc004-free-line').length>=29);
 }
@@ -1865,18 +1919,41 @@ function uc004BuildDraftLine(rows) {
     const money = Math.floor(total/100) + '.' + String(total%100).padStart(2,'0');
     return {concept:ordered[0].titol, participantDetail:'Realitzat per: ' + names + '.', quantity:'1.00', unit_price:money, total:money};
 }
-function renderUc004Line(line, participantDetail, total, isGroup=false, commercialDiscount=null) {
-    const kinds=[...new Set(uc004SelectedRows().map(r=>r.kind))];
-    const label=isGroup?'Grup':kinds.length===1?({CURS:'Curs',PACK:'Pack',USOC:'USOC'})[kinds[0]]||'Curs':'Curs';
-    $('#uc004-linked-line-title').text('Línia 1 · '+label);
-    setUc004FieldValue('#concepte1', line.concept || '');
-    setUc004FieldValue('#uc004-participant-detail', participantDetail || '');
-    setUc004FieldValue('#uc004-line-quantity', line.quantity == null ? '' : String(line.quantity).replace(/\.00$/, ''));
+function uc004EnsureCourseText(rows) {
+    const key=uc004GroupSelectionKey(rows);
+    if(key===uc004CourseTextKey)return;
+    const draft=uc004BuildDraftLine(rows);
+    uc004CourseTextKey=key;
+    const prefix=rows.every(r=>r.kind==='PACK')?'Pack ': 'Curs ';
+    $('#concepte1').val(Array.from(prefix+draft.concept).length<=180?prefix+draft.concept:draft.concept);
+    $('#uc004-participant-detail').val(draft.participantDetail);
+}
+function uc004DisplayMoney(value) {
+    if(value===null||value===undefined||value==='')return '—';
+    return String(value).replace('.',',')+' €';
+}
+function renderUc004Line(line, participantDetail, total, isGroup=false, commercialDiscount=null, tax=null, displayLine=null) {
+    const rows=uc004SelectedRows();
+    if(rows.length)uc004EnsureCourseText(rows);
+    $('#uc004-linked-line-title').text('Línia 1');
+    const original=displayLine||line;
+    let amount=original.unit_price, quantity=original.quantity||'1.00', gross=original.total;
+    if(!displayLine){
+        gross=original.unit_price;
+        if(!isGroup&&rows.length&&rows.every(r=>r.apagar===rows[0].apagar)){
+            quantity=String(rows.length);amount=rows[0].apagar;
+        }
+    }
+    setUc004FieldValue('#uc004-line-quantity', isGroup&&!displayLine&&commercialDiscount===null?'—':String(quantity).replace(/\.00$/, ''));
     $('#uc004-group-discount-row').prop('hidden',!isGroup);
-    setUc004FieldValue('#uc004-group-discount', commercialDiscount===null?'—':commercialDiscount+' €');
-    setUc004FieldValue('#uc004-line-unit-price', isGroup&&commercialDiscount===null?'—':line.unit_price == null ? '' : String(line.unit_price) + ' €');
-    setUc004FieldValue('#uc004-line-total', line.total == null ? '' : String(line.total) + ' €');
-    setUc004FieldValue('#preu', total == null || total === '' ? '' : String(total) + ' €');
+    setUc004FieldValue('#uc004-group-discount', commercialDiscount===null?'—':uc004DisplayMoney('-'+commercialDiscount));
+    setUc004FieldValue('#uc004-line-unit-price', isGroup&&!displayLine&&commercialDiscount===null?'—':uc004DisplayMoney(amount));
+    setUc004FieldValue('#uc004-line-total', isGroup&&!displayLine&&commercialDiscount===null?'—':uc004DisplayMoney(gross));
+    setUc004FieldValue('#uc004-tax-base', uc004DisplayMoney(tax?.taxable_base??total));
+    setUc004FieldValue('#uc004-tax-total', uc004DisplayMoney(tax?.iva_import??(total?'0.00':null)));
+    $('#uc004-tax-label').text(tax?.iva_regim==='EXEMPT'||(!tax?.iva_regim&&(!tax?.iva_import||tax.iva_import==='0.00'))?'IVA (exempt E1)':'IVA');
+    setUc004FieldValue('#preu', uc004DisplayMoney(total));
+    uc004RenumberLines();
 }
 function uc004GroupSelectionKey(rows) {
     return JSON.stringify([...rows].sort((a,b)=>a.id-b.id).map(r=>[r.id,r.kind,r.apagar]));
@@ -1890,7 +1967,7 @@ function clearUc004PreviewFields() {
         const rows=uc004SelectedRows();
         const isGroup=rows.length>0&&rows.every(r=>r.kind==='GRUP');
         const cached=isGroup&&uc004GroupPricingCache?.key===uc004GroupSelectionKey(rows)?uc004GroupPricingCache:null;
-        renderUc004Line(cached?{...calculated.line,unit_price:cached.gross}:calculated.line, draft.participantDetail, calculated.total, isGroup,cached?.discount??null);
+        renderUc004Line(cached?{...calculated.line,unit_price:cached.gross}:calculated.line, draft.participantDetail, calculated.total, isGroup,cached?.discount??null,calculated,cached?.displayLine??null);
         $('#uc004-line-state').text('Import de les inscripcions seleccionades · Pendent de validació fiscal');
     } catch (error) {
         if (draft) {

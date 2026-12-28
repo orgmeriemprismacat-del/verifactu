@@ -60,3 +60,15 @@ test('the preview identifies the actual mismatch rather than rejecting every cas
     assert.match(ctx.uc004PreviewMismatchMessage('CONTRACT',{preview_reference:'0123456789abcdef'}),/UC004_PREVIEW_CONTRACT.*0123456789abcdef/);
     assert.doesNotMatch(ctx.uc004PreviewMismatchMessage('<script>',{preview_reference:'private data'}),/script|private data/);
 });
+
+test('edited group wire renders two original units and a separate discount, tampering rejected',{skip:!available&&'PHP CLI not available'},()=>{
+    drafts??=realDrafts();
+    const {response,expected}=drafts.GRUP_EDITED;
+    assert.equal(response.display_lines.length,2);
+    assert.equal(response.display_lines[0].quantity,'2.00');
+    assert.equal(response.display_lines[0].unit_price,'90.00');
+    assert.equal(response.display_lines[0].total,'180.00');
+    assert.equal(response.display_lines[1].total,'-26.00');
+    assert.equal(response.totals.taxable_base,'154.00');
+    assert.equal(ctx.uc004PreviewMismatch({...response,display_lines:[{...response.display_lines[0],unit_price:'77.00'},response.display_lines[1]]},expected),'MULTILINE');
+});

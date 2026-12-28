@@ -86,10 +86,19 @@ final class CrossChannelEnrollmentLease
                 throw new \RuntimeException('WEB lifecycle lease lost; reconcile original operation');
         if (getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()) {
             $marks=implode(',',array_fill(0,count($this->ids),'?'));
+            // The named lifecycle locks above already protect every target.
+            // In autocommit FOR SHARE protects nothing beyond this SELECT and
+            // on older MySQL requires a write privilege on this read-only table.
+            // Preserve the locking read for an actual WEB writer transaction.
+            try {
             $q=$this->web->prepare("SELECT source_id,target_id FROM intra_course_change_2007
-                WHERE target_id IN ($marks) AND phase IN ('PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED') FOR SHARE");
+                WHERE target_id IN ($marks) AND phase IN ('PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED')"
+                .($this->web->inTransaction()?' FOR SHARE':''));
             if (!$q||!$q->execute($this->ids)) throw new \RuntimeException('WEB course-change fence unavailable');
             self::assertStagedAdmission($q->fetchAll(PDO::FETCH_ASSOC),$this->stagedPair);
+            } catch (\PDOException $error) {
+                throw new SifException('UC004_SQL_WEB_LIFECYCLE_ADMISSION',503,$error);
+            }
         }
     }
 

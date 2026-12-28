@@ -230,6 +230,11 @@ final class InvoiceBeforePaymentServerPayloadAssembler
             ] + ($grouped ? ['line_schema'=>GroupedUc004Coverage::SCHEMA, 'additional_detail'=>$additional,
                 'participant_detail'=>$detail] : []),
         ];
+        if (isset($context['multiline']['course_text'])) {
+            // Frozen from the selected rows, never by splitting the edited
+            // natural-language invoice detail or accepting client names.
+            $input['uc004_context']['participant_names'] = array_values($participantNames);
+        }
         if (!empty($context['group_original_pricing'])) {
             $input['uc004_context']['group_original_pricing'] = $context['group_original_pricing'];
         }

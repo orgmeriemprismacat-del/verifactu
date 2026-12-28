@@ -6008,6 +6008,10 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 
 **Correcció FAC-036 · 28/12/2026 (després de #2623):** [DEC-INTRA-FAC036-REVISIO-DEV-2026-12-28-01](DEC-INTRA-FAC036-REVISIO-DEV-2026-12-28-01.md#correcció-urgent-de-la-càrrega-inicial-28122026). Eliminat ReferenceError d'inicialització de l'assistent; diagnòstic visible i bloqueig de controls en cas de fallada. Reproducció i prova JS d'arrencada PASS; desplegament DEV pendent.
 
+### 28/12/2026 · DEC-UC004-DESGLOSSAMENT-PDF-CORREU-2026-12-28-01
+
+[Desglossament de factura, PDF i correu](DEC-UC004-DESGLOSSAMENT-PDF-CORREU-2026-12-28-01.md): aprovat per Meriem. Textos signats editables, 2 × 90 − 26 = 154 quan el preu original acreditat és uniforme, files documentals congelades sense canviar propietaris; NO inicial E_FACT; correu directe v7, previsualització sense iframe. Correcció SELECT autocommit i diagnòstic 1142. Node 25/25, PHP contractes offline PASS; MySQL/HTTP/FTP DEV NV; cap flag ni DDL.
+
 ### 28/12/2026 · DEC-CUR010-ESQUEMA-ORIGINAL-DEV-2026-12-28-01
 
 [Paritat d’esquema DEV](DEC-CUR010-ESQUEMA-ORIGINAL-DEV-2026-12-28-01.md): admetre PK ID_CURS original amb edició exacta sota lock, separar requisits comuns i fills, diagnòstic concret; certificació posterior estricta conservada. Sense flags ni DDL, DEV real NV.

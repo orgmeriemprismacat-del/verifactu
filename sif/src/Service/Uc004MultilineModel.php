@@ -19,7 +19,7 @@ final class Uc004MultilineModel
 
     public static function normalize(mixed $raw): array
     {
-        if (!is_array($raw) || count($raw)!==2 || !array_key_exists('course_discount',$raw)
+        if (!is_array($raw) || array_diff(array_keys($raw),['course_discount','free_lines','course_text'])!==[] || !array_key_exists('course_discount',$raw)
             || !is_array($raw['free_lines']??null) || !array_is_list($raw['free_lines'])
             || count($raw['free_lines'])>29) {
             throw SifException::validation('Invalid UC004 multiline declaration');
@@ -43,7 +43,23 @@ final class Uc004MultilineModel
             $lines[]=['concept'=>$concept,'detail'=>$detail,'amount'=>self::money($amount),
                 'discount'=>self::money($reduction),'tax'=>$tax];
         }
-        return ['course_discount'=>$discount,'free_lines'=>$lines];
+        $result=['course_discount'=>$discount,'free_lines'=>$lines];
+        if(array_key_exists('course_text',$raw)){
+            $text=$raw['course_text'];
+            if(!is_array($text)||count($text)!==2||array_diff(array_keys($text),['concept','detail'])!==[])
+                throw SifException::validation('Invalid UC004 course text');
+            $result['course_text']=['concept'=>self::text($text['concept']??null,180,false),
+                'detail'=>self::courseDetail($text['detail']??null)];
+        }
+        return $result;
+    }
+
+    private static function courseDetail(mixed $value):string
+    {
+        if(!is_string($value)||strlen($value)>64000||preg_match('//u',$value)!==1
+            ||preg_match('/[\x00-\x09\x0b-\x1f\x7f<>]|\p{Cf}/u',$value)===1)
+            throw SifException::validation('Invalid UC004 course text');
+        return trim($value);
     }
 
     private static function text(mixed $value,int $max,bool $detail):string
@@ -150,6 +166,18 @@ final class Uc004MultilineModel
         $original = self::originalGroupDiscount($ctx, $gross);
         $line=self::lineAmounts($course,$courseGross+$original,self::cents($draft['course_discount'])+$original,0,
             $original>0 && self::cents($draft['course_discount'])>0 ? 'Descompte grup i addicional' : 'Descompte grup');
+        if(isset($draft['course_text'])){
+            $names=$ctx['participant_names']??null;
+            if(!is_array($names)||!array_is_list($names)||count($names)!==count($gross))
+                throw SifException::conflict('UC004 participant evidence missing');
+            foreach($names as $name)if(!is_string($name)||trim($name)===''||preg_match('//u',$name)!==1)
+                throw SifException::conflict('UC004 participant evidence invalid');
+            $joined=count($names)===1?$names[0]:implode(', ',array_slice($names,0,-1)).' i '.$names[count($names)-1];
+            if($ctx['participant_detail']!=='Realitzat per: '.$joined.'.')
+                throw SifException::conflict('UC004 participant evidence differs');
+            $line['concept']=$draft['course_text']['concept'];
+            $line['detail']=$draft['course_text']['detail'];
+        }
         $lines=[$line];$entity=[];
         foreach($draft['free_lines'] as $i=>$free) {
             $f=self::lineAmounts(['concept'=>$free['concept'],'detail'=>$free['detail']],
@@ -250,6 +278,13 @@ final class Uc004MultilineModel
         }
         unset($relation);
         $course=$payload['lines'][0];$sum=array_sum($gross);
+        if(isset($draft['course_text'])){
+            // Recreate the original source line before applying the signed
+            // edited wording. Economic ownership and immutable source IDs
+            // remain exactly the same.
+            $course['concept']=$ctx['course_title'];
+            $course['detail']=$ctx['participant_detail'].(($ctx['additional_detail']??'')===''?'':"\n".$ctx['additional_detail']);
+        }
         unset($course['discount_origin'],$course['discount_mode'],$course['discount_text']);
         $course=self::lineAmounts($course,$sum,0,0,'');
         $legacy['lines']=[$course];

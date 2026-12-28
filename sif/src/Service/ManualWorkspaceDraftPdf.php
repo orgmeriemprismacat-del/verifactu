@@ -65,7 +65,7 @@ final class ManualWorkspaceDraftPdf
         $recipient=[$b['name'],$b['nif'],$b['address'],trim($b['cp'].' '.$b['city'].(($b['province']??'')!==''&&strcasecmp($b['province'],$b['city'])!==0?' ('.$b['province'].')':''))];
         if(strtoupper($b['country']??'ES')!=='ES')$recipient[]=$b['country'];
         $rows='';
-        foreach($payload['lines'] as $line){
+        foreach((Uc004InvoicePresentation::from($payload)['lines']??$payload['lines']) as $line){
             $concept=trim((string)($line['concept']??''));
             if($concept===''||!isset($line['total']))throw SifException::validation('Incomplete draft line');$detail=trim((string)($line['detail']??''));
             if($detail!==''&&$detail!==$concept)$concept.="\n".$detail;
