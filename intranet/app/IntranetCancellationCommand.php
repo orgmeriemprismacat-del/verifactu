@@ -489,15 +489,50 @@ final class IntranetCancellationCommand
                 [$row['ID'],$row['usuari'],$row['DNI']])!==null];
     }
 
-    /** Batch mail is suppressed in UC006. A sibling's cancellation may
-     * change the live "more" flag, but not the original identity or digest. */
+    /** A CUR010 child does not send its individual UC006 notification. Its
+     * persisted intent (including all old presentation bytes) remains verified
+     * against input_hash and bound to the same actor, child, edition and source.
+     * The parent independently reads, seals and sends its shared notices.
+     * Compare identity and the start day, not the current signature, course
+     * label, sibling flag or associative-array serialization order. */
+    private static function batchMailContextMismatch(array $live,mixed $saved):?string
+    {
+        $keys=['student_hash','author','department','course','more'];
+        foreach ([$live,$saved] as $snapshot) {
+            if (!is_array($snapshot) || count($snapshot)!==count($keys)
+                || array_diff($keys,array_keys($snapshot))
+                || !is_string($snapshot['student_hash']) || preg_match('/^[a-f0-9]{64}$/D',$snapshot['student_hash'])!==1
+                || !is_string($snapshot['author']) || trim($snapshot['author'])===''
+                || !is_string($snapshot['department']) || !is_bool($snapshot['more'])
+                || !is_array($snapshot['course']) || count($snapshot['course'])!==2
+                || !is_string($snapshot['course']['TITOL']??null) || trim($snapshot['course']['TITOL'])===''
+                || !is_string($snapshot['course']['DATAI']??null)) {
+                return 'CUR010_UC006_NOTICE_SCOPE_UNVERIFIED';
+            }
+            if (IntranetCancellationModal::day($snapshot['course']['DATAI'])===null)
+                return 'CUR010_UC006_MAIL_EDITION_UNVERIFIED';
+        }
+        if (!hash_equals($saved['student_hash'],$live['student_hash']))
+            return 'CUR010_UC006_NOTICE_IDENTITY_UNVERIFIED';
+        if (substr($live['course']['DATAI'],0,10)!==substr($saved['course']['DATAI'],0,10))
+            return 'CUR010_UC006_MAIL_EDITION_UNVERIFIED';
+        return null;
+    }
+
     public static function sameMailContext(array $live,array $saved,bool $batch):bool
     {
+        return $batch?self::batchMailContextMismatch($live,$saved)===null:$live==$saved;
+    }
+
+    private static function assertMailContext(array $live,mixed $saved,bool $batch):void
+    {
         if ($batch) {
-            if (!is_bool($live['more']??null)||!is_bool($saved['more']??null)) return false;
-            unset($live['more'],$saved['more']);
+            $reason=self::batchMailContextMismatch($live,$saved);
+            self::ensure($reason===null,'Cal verificar el context original de l’avís individual suprimit.',$reason);
+        } else {
+            self::ensure(is_array($saved) && self::sameMailContext($live,$saved,false),
+                'Torna a preparar la baixa per verificar els correus.');
         }
-        return $batch?$live===$saved:$live==$saved;
     }
 
     /** Snapshot for the private specialist owner. Same WEB tutoring, archive
@@ -1020,8 +1055,8 @@ final class IntranetCancellationCommand
                     $intent['notices']=self::notices($db,$row,$finalTicket!==null?($savedIntent['notices']??null):null);
                     $intent['mail']=self::mailContext($db,$row,$user,$intent['notices'],$batch);
                     if ($batch!==null && $job) {
-                        self::ensure(is_array($savedIntent['mail']??null)
-                            && self::sameMailContext($intent['mail'],$savedIntent['mail'],true));
+                        self::assertMailContext($intent['mail'],$savedIntent['mail']??null,true);
+                        // Preserve original bytes and digest; never substitute current presentation metadata.
                         $intent['mail']=$savedIntent['mail'];
                     }
                 }
@@ -1147,8 +1182,9 @@ final class IntranetCancellationCommand
                     if (!isset($status)) $status=$client->manageEnrollmentCancellation($actor,$roles,
                         ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
                     if ($batchGuard!==null) $batchGuard();
-                    self::ensure(self::notices($db,$row)===$intent['notices']
-                        && self::sameMailContext(self::mailContext($db,$row,$user,$intent['notices'],$batch),$intent['mail'],$batch!==null));
+                    self::ensure(self::notices($db,$row)===$intent['notices'],
+                        'Cal verificar l’abast de l’avís original.','CUR010_UC006_NOTICE_SCOPE_UNVERIFIED');
+                    self::assertMailContext(self::mailContext($db,$row,$user,$intent['notices'],$batch),$intent['mail']??null,$batch!==null);
                     $unblocked=false;
                     if (self::automatic($row,$status['case']['snapshot']??[],$intent))
                         $unblocked=((new SifPaymentLinkAdminService($client))->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===false;
@@ -1184,8 +1220,9 @@ final class IntranetCancellationCommand
                             && ($response['review']['pay_clear']??false)===true
                             && !isset($case['decision']['mode'])) {
                             $batchGuard();
-                            self::ensure(self::notices($db,$row)===$intent['notices']
-                                && self::sameMailContext(self::mailContext($db,$row,$user,$intent['notices'],$batch),$intent['mail'],$batch!==null));
+                            self::ensure(self::notices($db,$row)===$intent['notices'],
+                                'Cal verificar l’abast de l’avís original.','CUR010_UC006_NOTICE_SCOPE_UNVERIFIED');
+                            self::assertMailContext(self::mailContext($db,$row,$user,$intent['notices'],$batch),$intent['mail']??null,$batch!==null);
                             self::phase($db,$request,'READY');
                             $response['phase']='READY';
                             unset($response['review'],$response['review_stored']);
@@ -1341,7 +1378,7 @@ final class IntranetCancellationCommand
             if ($row['state']!=='X') self::ensure(self::notices($db,$row,$finalTicket!==null?$intent['notices']:null)===$intent['notices']);
             if (!$recovery) {
                 $liveMail=self::mailContext($db,$row,$user,$intent['notices'],$batch);
-                self::ensure(isset($intent['mail']) && self::sameMailContext($liveMail,$intent['mail'],$batch!==null),'Torna a preparar la baixa per verificar els correus.');
+                self::assertMailContext($liveMail,$intent['mail']??null,$batch!==null);
                 if (!$approved) {
                     $preview=$workflow->handle('preview',$id,$actor,$roles,[],$requests);
                     self::ensure(($preview['request_id']??null)===$request

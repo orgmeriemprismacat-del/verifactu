@@ -45,6 +45,47 @@ check(IntranetCancellationCommand::sameMailContext($live,$mail,true),'batch sibl
 check(!IntranetCancellationCommand::sameMailContext($live,$mail,false),'individual mail still verifies more flag');
 check(!IntranetCancellationCommand::sameMailContext(array_replace($live,['student_hash'=>'changed']),$mail,true),'batch still verifies recipient identity');
 check(!IntranetCancellationCommand::sameMailContext(array_replace($live,['more'=>'0']),$mail,true),'mail snapshot types verified');
+$changed=array_replace($live,['author'=>'Authenticated display changed','department'=>'New department',
+    'course'=>['DATAI'=>'2027-01-11 00:00:00','TITOL'=>'Updated course label']]);
+check(IntranetCancellationCommand::sameMailContext($changed,$mail,true),'suppressed child presentation drift does not block original recovery');
+check(!IntranetCancellationCommand::sameMailContext($changed,$mail,false),'ordinary notices still compare presentation');
+check(IntranetCancellationCommand::sameMailContext(array_reverse($changed,true),$mail,true),'JSON key order is not authority');
+check(!IntranetCancellationCommand::sameMailContext(array_replace($changed,['student_hash'=>str_repeat('b',64)]),$mail,true),'changed student hash remains blocked');
+check(!IntranetCancellationCommand::sameMailContext(array_replace($changed,['course'=>['TITOL'=>'Updated','DATAI'=>'2027-01-12']]),$mail,true),'changed start day remains blocked');
+check(!IntranetCancellationCommand::sameMailContext(array_replace($changed,['course'=>['TITOL'=>'Updated','DATAI'=>'0000-00-00']]),$mail,true),'invalid start day remains blocked');
+check(!IntranetCancellationCommand::sameMailContext(array_replace($changed,['course'=>$mail['course']+['TUTOR_NOM'=>'Extra']]),$mail,true),'individual tutor snapshot not accepted in suppressed child');
+check(!IntranetCancellationCommand::sameMailContext(array_replace($changed,['author'=>null]),$mail,true),'malformed profile rejected');
+check(!IntranetCancellationCommand::sameMailContext(array_replace($changed,['department'=>false]),$mail,true),'malformed department rejected');
+
+$assertMail=new ReflectionMethod(IntranetCancellationCommand::class,'assertMailContext');
+$assertMail->invoke(null,$changed,$mail,true);
+check(true,'same validation helper accepts legitimate recovery');
+foreach ([
+    [array_replace($changed,['student_hash'=>str_repeat('b',64)]),$mail,'CUR010_UC006_NOTICE_IDENTITY_UNVERIFIED'],
+    [array_replace($changed,['course'=>['TITOL'=>'Updated','DATAI'=>'2027-01-12']]),$mail,'CUR010_UC006_MAIL_EDITION_UNVERIFIED'],
+    [$changed,null,'CUR010_UC006_NOTICE_SCOPE_UNVERIFIED']
+] as [$candidate,$stored,$reason]) {
+    try {$assertMail->invoke(null,$candidate,$stored,true);throw new RuntimeException('Unexpected acceptance');}
+    catch (IntranetCancellationValidation $e) {check(Cur010CommandDiagnostics::classify($e)===$reason,'safe diagnostic '.$reason);}
+}
+
+$binding=['operation_id'=>str_repeat('a',32),'event_uuid'=>'12345678-1234-1234-1234-123456789abc',
+    'manifest_digest'=>str_repeat('b',64),'edition_id'=>'2027:01:TEST','child_key'=>'CUR010-'.str_repeat('c',64),
+    'baixa_request'=>'CANCEL-'.str_repeat('d',32)];
+$frozen=['reason'=>'CURS ANUL·LAT','notes'=>'','skip'=>true,'choice'=>'REVIEW','paid'=>16000,'refund'=>0,
+    'keep'=>0,'hold'=>16000,'notices'=>['tutor_hash'=>null],'mail'=>$mail,'course_cancellation'=>$binding];
+$digest=hash('sha256',json_encode($frozen,JSON_THROW_ON_ERROR));
+$stored=array_reverse($frozen,true);
+$stored['mail']=array_reverse($mail,true);
+$stored['mail']['course']=array_reverse($mail['course'],true);
+$intent=IntranetCancellationCommand::restoreIntent($stored,$digest);
+$assertMail->invoke(null,$changed,$intent['mail'],true);
+check($intent===$frozen && hash('sha256',json_encode($intent,JSON_THROW_ON_ERROR))===$digest,'recovery keeps exact prior intent, display bytes and digest');
+$mutated=$intent;$mutated['mail']=$changed;
+try {IntranetCancellationCommand::restoreIntent($mutated,$digest);throw new RuntimeException('Unexpected mutation acceptance');}
+catch (IntranetCancellationValidation $e) {check(true,'changed live display can never overwrite signed original intent');}
+check(substr_count($cmd,'self::assertMailContext(')===4,'prepare, both resume paths and confirm use same invariant');
+
 $transport=file_get_contents(__DIR__.'/../app/SifInternalApiClient.php');
 check(str_contains($transport,"'ordinary_fac044_scope','ordinary_fac044'"),'root FAC044 actions allowed by scoped INTRA transport');
 $bridge=file_get_contents(__DIR__.'/../app/CourseStatusExecutionBridge.php');
