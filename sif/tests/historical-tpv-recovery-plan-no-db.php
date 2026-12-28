@@ -45,3 +45,20 @@ ensure(str_contains($query,"p.IDEMPOTENCY_KEY=CONVERT(CONCAT('MIGRATION|GESTIO|T
 ensure(str_contains($query,"CAST(TRIM(LEADING '0' FROM p.DS_ORDER) AS BINARY)=CAST(g.num_comanda AS BINARY)"));
 ensure(!str_contains($query,'f.UUID_FACTURA=fr.UUID_FACTURA'));
 echo "PASS explicit comparable SIF identities and derived row collation; bound data preserved\n";
+
+$r=$a+['rectification_uuid'=>'12345678-aaaa-bbbb-cccc-123456789099','rectification_legacy_id'=>'999',
+    'rectification_amount'=>'-60.00','rectification_source_date'=>'2022-04-29 13:56:39','rectification_payment_date'=>null];
+$rect=P::manifest([$r],true);
+ensure($rect['count']===1&&$rect['amount_cents']===6000&&$rect['sha256']!==P::manifest([$a])['sha256']);
+ensure($rect['items'][123]['payload']===$p&&$rect['items'][123]['rectification']['rectification_amount']==='-60.00');
+reject(fn()=>P::manifest([$a],true));
+reject(fn()=>P::manifest([array_replace($r,['rectification_amount'=>'-60.01'])],true));
+reject(fn()=>P::manifest([array_replace($r,['rectification_source_date'=>'2022-04-20 13:00:00'])],true));
+reject(fn()=>P::manifest([array_replace($r,['amount'=>'28562.01'])],true));
+[$rectSql,$rectParams]=P::sifCandidateQuery([$a],true);
+ensure($rectParams===array_slice($params,0,4));
+ensure(str_contains($rectSql,'JOIN sif_dev.factura_rectificacio x')&&str_contains($rectSql,'r.TOTAL<0 AND -r.TOTAL<=f.TOTAL'));
+ensure(!str_contains($rectSql,'WHERE x.UUID_FACTURA_RECTIFICADA=CONVERT(f.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci OR'));
+ensure(str_contains($query,'WHERE x.UUID_FACTURA_RECTIFICADA=CONVERT(f.UUID_FACTURA USING utf8mb4) COLLATE utf8mb4_unicode_ci OR'));
+ensure(str_contains(P::sifIdsSql(true),'AND EXISTS (SELECT 1 FROM sif_dev.factura_rectificacio'));
+echo "PASS isolated rectified scope, historical charge only, bound correction context and separate ceiling\n";
