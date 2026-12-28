@@ -71,10 +71,12 @@ final class CourseReceiptOwnershipProducer
     }
 
     /** Exact unsigned source draft. Caller owns FLOW and strict DEV transaction. */
-    public static function receiptScopeLocked(PDO $db,int $enrollment,string $payment):array
+    public static function receiptScopeLocked(PDO $db,int $enrollment,string $payment,?\Closure $diagnostics=null):array
     {
         CourseReceiptOwnershipJournal::assertEvidenceSifConnection($db);
-        $receipt=(new LateDiscountVerifiedReceiptPayerReader())->receiptScope($db,$payment,$enrollment);
+        $reader=new LateDiscountVerifiedReceiptPayerReader();
+        $receipt=$diagnostics===null?$reader->receiptScope($db,$payment,$enrollment)
+            :$reader->receiptScope($db,$payment,$enrollment,true,$diagnostics);
         $route=$receipt['route'];$global=$receipt['global'];
         return ['uuid_payment'=>$payment,'receipt_reference'=>$route['receipt_reference'],
             'uuid_operation'=>$route['uuid_operation'],'idpag'=>$route['idpag'],'enrollment_id'=>$enrollment,

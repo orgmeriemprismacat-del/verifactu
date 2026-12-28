@@ -12,7 +12,7 @@ namespace Prisma\Sif\Service;
  */
 final class LateDiscountChargeDeclaredPayerSource
 {
-    public function inspect(\PDO $db,string $uuidPayment):array
+    public function inspect(\PDO $db,string $uuidPayment,?\Closure $diagnostics=null):array
     {
         if (!$db->inTransaction()) {
             throw new \LogicException('UC090 payer provenance requires SIF transaction.');
@@ -43,7 +43,13 @@ final class LateDiscountChargeDeclaredPayerSource
                 throw new \DomainException('UC090 unparseable receipt intent.',0,$e);
             }
             if(!is_array($snapshot))throw new \DomainException('UC090 malformed receipt snapshot.');
-            $operation=self::uuid($snapshot['operation']['uuid']??null);
+            $snapshotOperation=$snapshot['operation']['uuid']??null;
+            if ($diagnostics!==null) $diagnostics('checkout_snapshot',[
+                'operation_uuid_present'=>is_string($snapshotOperation)&&$snapshotOperation!=='',
+                'operation_uuid_valid'=>is_string($snapshotOperation)
+                    &&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',$snapshotOperation)===1,
+            ]);
+            $operation=self::uuid($snapshotOperation);
         } else {
             // A manual/bank CHARGE needs an independently approved and
             // cryptographically frozen payer/fund-owner proof. A mutable
@@ -55,6 +61,15 @@ final class LateDiscountChargeDeclaredPayerSource
 
         $source=(new LateDiscountCommercialPayerEvidenceReader())
             ->inspect($db,$uuidPayment,$operation);
+        if ($diagnostics!==null) {
+            $known=['INTENT_BINDING_REVIEW','PAYMENT_OPERATION_LINK_REVIEW','COMMERCIAL_PAYER_REVIEW',
+                'PAYER_LINK_PROVENANCE_REVIEW','DECLARED_PAYER_FOUND_BANK_IDENTITY_UNVERIFIED'];
+            $diagnostics('commercial_lineage',[
+                'status'=>in_array($source['status']??null,$known,true)?$source['status']:'UNCLASSIFIED',
+                'commercial_payer_count'=>is_int($source['commercial_payer_count']??null)?$source['commercial_payer_count']:null,
+                'payment_link_count'=>is_int($source['payment_link_count']??null)?$source['payment_link_count']:null,
+            ]);
+        }
         $key=$source['declared_payer_party_key']??null;
         if (($source['status']??null)!=='DECLARED_PAYER_FOUND_BANK_IDENTITY_UNVERIFIED'
             || ($source['uuid_payment']??null)!==$uuidPayment
