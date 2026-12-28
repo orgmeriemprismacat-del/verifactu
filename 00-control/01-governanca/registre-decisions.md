@@ -5791,3 +5791,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-TPV-EXTERN-PRIMERA-EMISSIO-2026-12-28-01
 
 [Primera emissió de TPV extern especialitzat](DEC-INTRA-FAC036-TPV-EXTERN-PRIMERA-EMISSIO-2026-12-28-01.md): propietaris natius PACK/GRUP/USOC/REGAL, quota alumne separada, prova i custòdia 000098; diagnòstic de rebuts multifiscals i incompatibles, sense executor multifiscal. Mode transitori, cap flag ni migració nova, QA MySQL/HTTP DEV pendent.
+
+### 28/12/2026 · DEC-UC004-MULTILINIA-EMISSOR-EXTERN-2026-12-28-01
+
+[Emissor independent de selectors signats UC028](DEC-UC004-MULTILINIA-EMISSOR-EXTERN-2026-12-28-01.md): acord explícit de Meriem, continuació #2538/#2541; productor CLI extern amb manifest revisat, selectors exactes, digest, signatura Ed25519 i custòdia privada, verificador compartit. Cap nova clau, migració, flag ni desplegament. Proves de format i Ed25519 natiu sobre missatge PHP; emissió real, Sodium/FS natius i autoritats externes pendents de QA.

@@ -1,0 +1,30 @@
+'use strict';
+// Interoperability with actual native Node Ed25519, not a Sodium stub.
+// PHP emits the exact production canonical bytes of synthetic reviewed data.
+const {execFileSync}=require('node:child_process');
+const {generateKeyPairSync,sign,verify,createHash}=require('node:crypto');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const php=process.env.PHP_BIN||'php';
+const output=execFileSync(php,[path.join(__dirname,'uc028-external-attestor-no-db.php'),'--crypto-fixture'],{encoding:'utf8'});
+assert.match(output,/PASS external attestor selectors:/);
+const line=output.split('\n').find(x=>x.startsWith('CRYPTO_FIXTURE '));
+assert.ok(line,'PHP must export its canonical signing fixture');
+const message=Buffer.from(line.slice('CRYPTO_FIXTURE '.length),'base64');
+const domain=Buffer.from('UC028\0EXTERNAL_REFUND\0');
+assert.deepEqual(message.subarray(0,domain.length),domain);
+const json=message.subarray(domain.length).toString('utf8');
+const payload=JSON.parse(json);
+assert.equal(payload.allocations[0].pending_refund_reservations.length,2);
+assert.notEqual(payload.allocations[3].uuid_application,payload.allocations[4].uuid_application);
+const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+const sig=sign(null,message,privateKey);
+assert.equal(sig.length,64);
+assert.equal(verify(null,message,publicKey,sig),true);
+assert.equal(verify(null,Buffer.from(message.toString().replace('"amount":"3.00"','"amount":"3.01"')),publicKey,sig),false);
+assert.equal(verify(null,Buffer.from(message.toString().replace(payload.allocations[3].uuid_application,'00000000-0000-4000-8000-000000000064')),publicKey,sig),false);
+assert.equal(verify(null,Buffer.concat([Buffer.from('UC090\0EXTERNAL_REFUND\0'),message.subarray(domain.length)]),publicKey,sig),false);
+const {publicKey:other}=generateKeyPairSync('ed25519');
+assert.equal(verify(null,message,other,sig),false);
+assert.equal(createHash('sha256').update(json).digest('hex').length,64);
+console.log('PASS native Ed25519 interoperability: exact PHP bytes, changed amount/application/domain and wrong key rejected');
