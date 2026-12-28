@@ -82,7 +82,10 @@ final class InvoiceBeforePaymentCommandService
                 $mailDrafts=['NONE'=>['fingerprint'=>hash('sha256','UC004_NO_MAIL|'.$prepared['fingerprint'])]];
             }
         }
+        try { $previewIssuer = (new \Prisma\Sif\Aeat\FiscalSnapshotFactory())->previewIssuer(); }
+        catch (\Throwable) { $previewIssuer = null; }
         return [
+            'issuer_preview' => $previewIssuer,
             'mail_preview' => $mail,
             'mail_preview_unavailable' => $mailUnavailable,
             'mail_previews' => $mailDrafts,

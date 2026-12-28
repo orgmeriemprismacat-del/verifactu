@@ -10,7 +10,7 @@ vm.runInContext(src,ctx);
 const fp='a'.repeat(64);
 const reply={fingerprint:fp,fiscal_confirmation_hash:fp,fingerprint_verified:true,payment_registered:false,
     uuid_factura:'11111111-1111-4111-8111-111111111111',num_visible:'A2026/1',billing:{entity_id:7},selection:{count:2,ids:[11,22]}};
-test('only the exact committed response may enter step 4',()=>{
+test('only the exact committed response may enter step 5',()=>{
     assert.equal(ctx.uc004IssuedMatches(reply,fp,7,[22,11]),true);
     for(const delta of [{fingerprint:'b'.repeat(64)},{fiscal_confirmation_hash:'b'.repeat(64)},{fingerprint_verified:false},
         {payment_registered:true},{uuid_factura:''},{num_visible:''},{billing:{entity_id:8}},{selection:{count:2,ids:[11,33]}}]){
@@ -20,6 +20,8 @@ test('only the exact committed response may enter step 4',()=>{
 test('readiness errors show actionable, safe status without raw exceptions',()=>{
     assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_ISSUER_IDENTITY_BLOCKED',setting:'SIF_ISSUER_ADDRESS',reference:'0123456789abcdef'}),/SIF_ISSUER_ADDRESS.*0123456789abcdef/);
     assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_REDSYS_INTENT_BLOCKED'}),/Redsys/);
+    assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_GROUP_QUOTE_BLOCKED'}),/UC091/);
+    assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_GROUP_TRANSACTION_UNAVAILABLE'}),/REPEATABLE READ/);
     assert.doesNotMatch(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_PAYLOAD_UNAVAILABLE',setting:'<script>',reference:'password'}),/script|password/);
     assert.match(src,/prop\('disabled', fiscalPreviewIncomplete \|\| response\.issuance_ready === false\)/);
     assert.match(src,/if \(uc004Preview\.issuance_ready === false\) \{\s*refreshUc004Preview\(true\);/);
@@ -36,6 +38,10 @@ test('PDF is owned by central fiscal transaction and exact retry precedes mutabl
     const preview=route.slice(route.indexOf("if ((\$validated['action']??null)==='preview')"),route.indexOf("$stage='ISSUER'"));
     assert.doesNotMatch(preview,/new InvoiceService|new FiscalSequenceRepository/);
     assert.match(preview,/new InvoiceBeforePaymentIssueReadiness/);
+    assert.match(preview,/ManualWorkspaceDraftPdf::fields/);
+    assert.match(src,/response\.draft_pdf_available===true/);
+    assert.match(src,/raw\.startsWith\('%PDF-'\)/);
+    assert.match(src,/URL\.revokeObjectURL/);
 });
 
 

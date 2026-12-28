@@ -15,6 +15,8 @@ let uc004PreviewAdditionalDetail = '';
 let uc004PreviewProvince = '';
 let uc004PreviewRecipient = '';
 let uc004Preview = null;
+let uc004GroupPricingCache = null;
+let uc004DraftPdfUrl = null;
 let uc004FreeLineSequence = 0;
 let uc004MailChoice = null;
 let uc004PreviewElectronicFlag = null;
@@ -62,12 +64,12 @@ function uc004RequestFailure(xhr, textStatus) {
         : textStatus === 'timeout' ? 'El servidor no ha respost dins del temps previst.'
         : 'No s’ha pogut completar la consulta' + (status ? ' (HTTP ' + status + ').' : '.');
 }
-function uc004Feedback(message) { $('#uc004-preview-status').text(message); }
+function uc004Feedback(message) { $('#uc004-preview-status, #uc004-review-status').text(message); }
 
 $(function() {
     const workspace = $('#uc004-workspace');
     if (workspace.length !== 1) return;
-    const required = ['genera-factura-pas-1','genera-factura-pas-2','genera-factura-pas-3','genera-factura-pas-4',
+    const required = ['genera-factura-pas-1','genera-factura-pas-2','genera-factura-pas-3','genera-factura-pas-4','genera-factura-pas-5',
         'dni','cercar-alumne','entitat-dispo','modalLoading','modalErrors','modalSuccess'];
     if (!required.every(id => workspace.find('#' + id).length === 1)) {
         disableUc004Mutation('No s’ha pogut carregar el formulari. Recarrega la pàgina.');
@@ -258,8 +260,21 @@ $(function() {
         refreshUc004Preview(false);
     });
 
-    $('#genera-factura-pas-3').on('click', '#continue-pas-4', function() {
-        if (uc004ConfirmPending || uc004Step !== 3 || uc004IssuedUuid) return;
+    $('#continue-pas-4').on('click', function() {
+        if (uc004Step!==3 || uc004ConfirmPending || uc004ConfirmUncertain || !tePermisEdicio) return;
+        try { uc004DraftTotals(uc004BuildDraftLine(uc004SelectedRows()),uc004MultilineFields()); }
+        catch(error) { showUc004Error(error.message); return; }
+        uc004SetStep(4);
+        refreshUc004Preview(false);
+    });
+    $('#back-pas-3').on('click',function(){
+        if(uc004Step!==4 || uc004ConfirmPending || uc004ConfirmUncertain) return;
+        invalidateUc004Preview();
+        uc004SetStep(3);
+        refreshUc004Preview(false);
+    });
+    $('#genera-factura-pas-4').on('click', '#uc004-confirm-issue', function() {
+        if (uc004ConfirmPending || uc004Step !== 4 || uc004IssuedUuid) return;
         if (!tePermisEdicio) {
             mostrarModalNoTensPermisos();
             return;
@@ -319,7 +334,7 @@ $(function() {
         }
         uc004ConfirmPending = true;
         $('#uc004-course-discount, #uc004-add-line, #uc004-free-lines :input').prop('disabled',true);
-        $('#continue-pas-4, #back-pas-2, #observacions, #uc004-additional-detail, #uc004-e-fact, #uc004-mail-destination, #uc069-accept-fiscal-preview').prop('disabled', true);
+        $('#uc004-confirm-issue, #back-pas-3, #back-pas-2, #observacions, #uc004-additional-detail, #uc004-e-fact, #uc004-mail-destination, #uc069-accept-fiscal-preview').prop('disabled', true);
         secureUc004Request(Object.assign({
             action: 'confirm',
             mail_review: true,
@@ -351,7 +366,8 @@ $(function() {
             uc004ConfirmUncertain = false;
             renderUc004IssuedInvoice(response);
             startUc004DocumentTracking(String(response.uuid_factura || ''));
-            uc004SetStep(4);
+            if(uc004DraftPdfUrl!==null){URL.revokeObjectURL(uc004DraftPdfUrl);uc004DraftPdfUrl=null;}
+            uc004SetStep(5);
 
             afegirHeaderModalSuccess(response.idempotency_reused ? 'Factura SIF recuperada!' : 'Factura SIF creada!');
             afegirTextModalSuccess(
@@ -384,13 +400,13 @@ $(function() {
             showUc004Error(message);
         }).always(function() {
             uc004ConfirmPending = false;
-            if (uc004Step === 3) {
-                $('#continue-pas-4').prop('disabled', false);
+            if (uc004Step === 4) {
+                $('#uc004-confirm-issue').prop('disabled', false);
                 $('#uc004-course-discount, #uc004-add-line, #uc004-free-lines :input').prop('disabled',uc004ConfirmUncertain);
-                $('#back-pas-2, #observacions, #uc004-additional-detail, #uc004-e-fact, #uc004-mail-destination, #uc069-accept-fiscal-preview').prop('disabled', uc004ConfirmUncertain);
+                $('#back-pas-3, #back-pas-2, #observacions, #uc004-additional-detail, #uc004-e-fact, #uc004-mail-destination, #uc069-accept-fiscal-preview').prop('disabled', uc004ConfirmUncertain);
                 if (uc004ConfirmUncertain) {
-                    $('#continue-pas-4').text('Comprova l’emissió');
-                    $('#uc004-preview-status').text('Resultat pendent de verificar. Conserva la mateixa confirmació per recuperar la factura si ja s’ha emès.');
+                    $('#uc004-confirm-issue').text('Comprova l’emissió');
+                    $('#uc004-review-status').text('Resultat pendent de verificar. Conserva la mateixa confirmació per recuperar la factura si ja s’ha emès.');
                 }
             }
         });
@@ -399,8 +415,8 @@ $(function() {
 
 function uc004SetStep(step) {
     uc004Step = step;
-    for (let i=1;i<=4;i++) $('#genera-factura-pas-'+i).prop('hidden', i !== step);
-    $('#uc004-preview-status').text('');
+    for (let i=1;i<=5;i++) $('#genera-factura-pas-'+i).prop('hidden', i !== step);
+    $('#uc004-preview-status, #uc004-review-status').text('');
     $('#uc004-steps span').removeAttr('aria-current');
     $('#uc004-steps [data-step="'+step+'"]').attr('aria-current','step');
 }
@@ -408,7 +424,7 @@ function uc004SetStep(step) {
 function setupUc004Workspace() {
     const content=$('#uc004-workspace');
     const nav=$('<nav>').attr({id:'uc004-steps','aria-label':'Passos de la factura'});
-    ['Inscripcions','Dades fiscals','Dades de la factura','Factura emesa'].forEach((label,index)=>{
+    ['Inscripcions','Dades fiscals','Dades de la factura','Previsualització','Factura emesa'].forEach((label,index)=>{
         nav.append($('<span>').attr('data-step',index+1).text((index+1)+' · '+label));
     });
     content.prepend(nav);
@@ -615,10 +631,70 @@ function uc004MailDraftReviewable(draft, destination) {
         && typeof draft.to === 'string' && !!draft.to.trim()
         && typeof draft.subject === 'string' && !!draft.subject.trim());
 }
+// Styles are a local allowlist of the actual shared formation template.
+const uc004MailStyles = Object.freeze({
+    "font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#293747": "uc004-mail-style-1",
+    "max-width:640px;border:1px solid #e0e6ec;border-radius:10px": "uc004-mail-style-2",
+    "padding:20px;text-align:center": "uc004-mail-style-3",
+    "color:#496baa": "uc004-mail-style-4",
+    "padding:20px;text-align:center;border-top:1px solid #e0e6ec": "uc004-mail-style-5",
+    "background:#eff6fb;padding:14px;border-radius:6px": "uc004-mail-style-6",
+    "background:#edf1f5;padding:16px 8px;font:14px/1.6 Arial,Helvetica,sans-serif;color:#293747": "uc004-mail-style-7",
+    "max-width:640px;margin:auto;background:#fff;border:1px solid #e0e6ec;border-radius:8px": "uc004-mail-style-8",
+    "padding:18px;color:#496baa;font-size:21px;font-weight:bold": "uc004-mail-style-9",
+    "background:#496baa;color:#fff;text-align:center;padding:12px;font-weight:bold": "uc004-mail-style-10",
+    "padding:16px": "uc004-mail-style-11",
+    "background:#f1f6fa;border:1px solid #dce5eb;border-radius:7px;padding:15px": "uc004-mail-style-12",
+    "margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #dce5eb;color:#496baa": "uc004-mail-style-13",
+    "font-size:12px;color:#687584": "uc004-mail-style-14",
+    "font-size:12px;color:#687584;margin-top:12px": "uc004-mail-style-15",
+    "font-size:12px;color:#687584;margin-top:8px": "uc004-mail-style-16",
+    "padding-left:22px;margin:4px 0": "uc004-mail-style-17",
+    "border-top:1px solid #dce5eb;margin-top:14px;padding-top:12px": "uc004-mail-style-18",
+    "font-size:20px;color:#496baa;font-weight:bold": "uc004-mail-style-19",
+    "background:#f1f6fa;margin:12px 0;padding:12px;border-radius:6px;color:#496baa": "uc004-mail-style-20",
+    "color:#496baa;margin:20px 0 8px": "uc004-mail-style-21",
+    "border:1px solid #dce5eb;border-radius:7px;padding:14px;text-align:center": "uc004-mail-style-22",
+    "font-size:20px;color:#496baa": "uc004-mail-style-23",
+    "display:block;color:white;text-decoration:none;background:#25558e;padding:12px;border-radius:5px;font-weight:bold": "uc004-mail-style-24",
+    "background:#25558e;color:#fff;padding:12px;border-radius:5px;font-weight:bold": "uc004-mail-style-25",
+    "border-top:1px solid #dce5eb;padding-top:14px": "uc004-mail-style-26",
+    "text-align:left;background:#f1f6fa;padding:12px;border-radius:5px": "uc004-mail-style-27",
+    "margin:0;padding:0;text-align:left;": "uc004-mail-style-28",
+    "color:#496baa;text-decoration:none;font-size:16px;": "uc004-mail-style-29",
+    "padding-top:6px;padding-bottom:6px;border-bottom:1px solid #7a7a7b;max-width:352px;text-align:left;": "uc004-mail-style-30",
+    "font-size:10px;line-height:1.5;text-align:justify;margin:8px 0 0 0;": "uc004-mail-style-31",
+    "color:#496baa;": "uc004-mail-style-32"
+});
 function uc004MailBody(draft) {
-    // No scripts, same-origin privileges, forms or top-level navigation.
-    return $('<iframe>').attr({title:'Mostra del correu de factura',sandbox:''})
-        .addClass('uc004-mail-frame').prop('srcdoc',draft.html);
+    // Parse in an inert template; rebuild only structural elements and known
+    // CSS classes. No scripts, inline CSS, active links, network images or forms.
+    const parsed=document.createElement('template');
+    parsed.innerHTML=draft.html;
+    const container=document.createElement('div');
+    container.className='uc004-mail-frame uc004-mail-html';
+    const tags=new Set(['DIV','TABLE','TBODY','THEAD','TFOOT','TR','TD','TH','P','SPAN','STRONG','B','EM','I','H1','H2','H3','H4','UL','OL','LI','BR','HR','A']);
+    function copy(node,parent) {
+        if(node.nodeType===3){parent.appendChild(document.createTextNode(node.textContent));return;}
+        if(node.nodeType!==1)return;
+        if(node.tagName==='IMG'){
+            const alt=node.getAttribute('alt');
+            if(alt)parent.appendChild(document.createTextNode(alt));
+            return;
+        }
+        if(!tags.has(node.tagName))return;
+        const el=document.createElement(node.tagName==='A'?'span':node.tagName.toLowerCase());
+        const style=node.getAttribute('style');
+        if(style && Object.hasOwn(uc004MailStyles,style))el.className=uc004MailStyles[style];
+        for(const a of ['align','role','width','cellpadding','cellspacing','colspan','rowspan','lang']){
+            const value=node.getAttribute(a);
+            if(value!==null && /^(?:[a-zA-Z-]+|[0-9]{1,3}%?)$/.test(value))el.setAttribute(a,value);
+        }
+        for(const child of node.childNodes)copy(child,el);
+        parent.appendChild(el);
+    }
+    for(const child of parsed.content.childNodes)copy(child,container);
+    return $(container);
 }
 function renderUc004MailPreview(response, wrapper){
     uc004MailChoice=null;
@@ -663,6 +739,10 @@ function renderUc004MailPreview(response, wrapper){
         panel.append($('<p>').addClass('uc004-note').text('No s’ha pogut validar la plantilla del correu. Previsualitza de nou o selecciona explícitament l’emissió sense correu.'));
     }
     panel.append($('<label>').attr('for','uc004-mail-destination').text('Destinatari'),select,preview);
+    if(available){
+        const sample=['CONTACT','GESTIO'].map(key=>({key,draft:drafts[key]})).find(x=>uc004MailDraftReviewable(x.draft,x.key))?.draft;
+        if(sample) preview.append(uc004MailBody(sample));
+    }
     wrapper.append(panel);
 }
 
@@ -847,7 +927,7 @@ function selectedInscriptionIds() {
 }
 
 function refreshUc004Preview(requireReviewAgain) {
-    if (uc004Step !== 3) { invalidateUc004Preview(); return; }
+    if (uc004Step !== 3 && uc004Step !== 4) { invalidateUc004Preview(); return; }
     idsInsc = selectedInscriptionIds();
 
     if (idsInsc.length === 0 || uc004EntityId <= 0 || uc004ContactPending || uc004ContactBusy) {
@@ -872,8 +952,8 @@ function refreshUc004Preview(requireReviewAgain) {
     invalidateUc004Preview();
     clearUc004PreviewFields();
     var requestGeneration = uc004PreviewGeneration;
-    $('#uc004-preview-status').text('Preparant la previsualització…');
-    $('#continue-pas-4').prop('disabled', true);
+    $('#uc004-preview-status, #uc004-review-status').text('Preparant la previsualització…');
+    $('#continue-pas-4, #uc004-confirm-issue').prop('disabled', true);
 
     secureUc004Request(Object.assign({
         action: 'preview',
@@ -896,8 +976,8 @@ function refreshUc004Preview(requireReviewAgain) {
         }
         if (!response || response.ok !== true) {
             invalidateUc004Preview();
-            $('#continue-pas-4').prop('disabled', false);
-            $('#uc004-preview-status').text('No hi ha previsualització disponible. Prem Previsualitza per reintentar la consulta.');
+            $('#continue-pas-4, #uc004-confirm-issue').prop('disabled', false);
+            $('#uc004-preview-status, #uc004-review-status').text('No hi ha previsualització disponible. Prem Previsualitza per reintentar la consulta.');
             showUc004Error(
                 response && response.error
                     ? response.error
@@ -935,8 +1015,8 @@ function refreshUc004Preview(requireReviewAgain) {
                 && (String((response.billing || {}).province || '').trim() !== requestProvince
                     || (response.context || {}).billing_province_source !== 'OPERATOR_DECLARED'))) {
             invalidateUc004Preview();
-            $('#continue-pas-4').prop('disabled', false);
-            $('#uc004-preview-status').text('No hi ha previsualització disponible. Prem Previsualitza per reintentar la consulta.');
+            $('#continue-pas-4, #uc004-confirm-issue').prop('disabled', false);
+            $('#uc004-preview-status, #uc004-review-status').text('No hi ha previsualització disponible. Prem Previsualitza per reintentar la consulta.');
             showUc004Error('La previsualització no correspon a la selecció actual.');
             return;
         }
@@ -951,14 +1031,15 @@ function refreshUc004Preview(requireReviewAgain) {
 
         if (!/^[a-f0-9]{64}$/.test(uc004Fingerprint)) {
             invalidateUc004Preview();
-            $('#continue-pas-4').prop('disabled', false);
-            $('#uc004-preview-status').text('No hi ha previsualització disponible. Prem Previsualitza per reintentar la consulta.');
+            $('#continue-pas-4, #uc004-confirm-issue').prop('disabled', false);
+            $('#uc004-preview-status, #uc004-review-status').text('No hi ha previsualització disponible. Prem Previsualitza per reintentar la consulta.');
             showUc004Error("El SIF no ha retornat un fingerprint de preview vàlid.");
             return;
         }
 
-        $('#uc004-preview-status').text('');
-        $('#continue-pas-4').text(response.issuance_ready === false ? 'Previsualitza de nou' : 'Genera factura').prop('disabled', false);
+        $('#uc004-preview-status, #uc004-review-status').text('');
+        $('#continue-pas-4').text('Previsualitza').prop('disabled',false);
+        $('#uc004-confirm-issue').text(response.issuance_ready === false ? 'Previsualitza de nou' : 'Genera factura').prop('disabled',false);
         renderUc004Preview(response);
 
         if (requireReviewAgain && response.issuance_ready !== false) {
@@ -971,15 +1052,15 @@ function refreshUc004Preview(requireReviewAgain) {
             return; // Ignore a failure from an already superseded preview.
         }
         invalidateUc004Preview();
-        $('#continue-pas-4').prop('disabled', false);
+        $('#continue-pas-4, #uc004-confirm-issue').prop('disabled', false);
 
         const message = jqXHR.status === 401 || jqXHR.status === 403
             ? 'No tens autorització per preparar aquesta factura.'
             : (jqXHR.responseJSON?.error || 'No s’ha pogut preparar la previsualització. Torna-ho a provar.');
-        $('#uc004-preview-status').text(message);
+        $('#uc004-preview-status, #uc004-review-status').text(message);
     }).always(function() {
-        if (uc004Step === 3 && !uc004ConfirmPending && (requestGeneration === uc004PreviewGeneration)) {
-            $('#continue-pas-4').prop('disabled', false);
+        if ((uc004Step === 3 || uc004Step === 4) && !uc004ConfirmPending && (requestGeneration === uc004PreviewGeneration)) {
+            $('#continue-pas-4, #uc004-confirm-issue').prop('disabled', false);
         }
     });
 }
@@ -990,15 +1071,20 @@ function renderUc004Preview(response) {
     var billing = response.billing || {};
     var lines = response.lines || [];
 
-    renderUc004Line(lines[0] || {}, context.participant_detail, totals.total);
-    $('#uc004-line-state').text('Dades de la línia retornades pel SIF');
+    const isGroup=uc004SelectedRows().every(row=>row.kind==='GRUP');
+    const original=Array.isArray(context.group_original_pricing)?context.group_original_pricing:null;
+    const commercialDiscount=original?uc004MoneyString(original.reduce((sum,row)=>sum+uc004MoneyCents(row.discount),0)):null;
+    uc004GroupPricingCache=original?{key:uc004GroupSelectionKey(uc004SelectedRows()),gross:lines[0].unit_price,discount:commercialDiscount}:null;
+    renderUc004Line(lines[0] || {}, context.participant_detail, totals.total, isGroup, commercialDiscount);
+    $('#uc004-line-state').text(isGroup&&!original?'No s’ha pogut acreditar el preu original del grup. Import net disponible; revisa UC091.':'Imports confirmats pel SIF.');
+    if (uc004Step!==4) return;
 
     var wrapper = $('#uc004-sif-preview-info');
     if (wrapper.length === 0) {
         wrapper = $('<div>')
             .attr('id', 'uc004-sif-preview-info')
-            .addClass('uc004-paper');
-        $('#genera-factura-pas-3 .uc004-body').append(wrapper);
+            .addClass('uc004-review');
+        $('#genera-factura-pas-4 .uc004-body').append(wrapper);
     }
 
     wrapper.empty();
@@ -1007,7 +1093,29 @@ function renderUc004Preview(response) {
             $('<p>').addClass('uc004-note').text('Esborrany sense número fiscal.')),
         $('<span>').addClass('uc004-preview-state').text('Abans de cobrar')
     );
+    const paper=$('<article>').addClass('uc004-paper uc004-invoice-paper');
+    const issuer=response.issuer_preview||{};
+    paper.append($('<div>').addClass('uc004-paper-brand').append($('<img>').attr({src:'/assets/img/prisma-fiscal-preview.png',alt:'PrisMa'}),$('<div>').append(
+        $('<h3>').text('FACTURA'),$('<p>').text('Esborrany · Sense número fiscal'))));
+    paper.append($('<section>').addClass('uc004-paper-issuer').append(
+        $('<strong>').text(issuer.name||'Identitat de l’emissor pendent de verificació'),
+        $('<div>').text(issuer.nif||''),
+        $('<div>').text([issuer.address,issuer.postal_code,issuer.city,issuer.province,issuer.country].filter(Boolean).join(' · '))));
     wrapper.append(previewHead);
+    let sample=null;
+    try {
+        if(response.draft_pdf_available===true&&typeof response.draft_pdf_base64==='string'&&response.draft_pdf_base64.length<=6000000){
+            const raw=atob(response.draft_pdf_base64);
+            if(!raw.startsWith('%PDF-'))throw new Error('Invalid PDF');
+            uc004DraftPdfUrl=URL.createObjectURL(new Blob([Uint8Array.from(raw,c=>c.charCodeAt(0))],{type:'application/pdf'}));
+            sample=$('<article>').addClass('uc004-draft-pdf').append(
+                $('<p>').addClass('uc004-note').text('Mostra A4 del mateix renderitzador SIF que la factura manual. Sense número ni QR fiscal.'),
+                $('<iframe>').attr({title:'Mostra PDF de la factura, no emesa',src:uc004DraftPdfUrl}),
+                $('<a>').addClass('uc004-button uc004-outline').attr({href:uc004DraftPdfUrl,target:'_blank',rel:'noopener noreferrer'}).text('Obre el PDF de mostra'));
+        }
+    } catch (_) { sample=null; }
+    if(sample) wrapper.append(sample);
+    else wrapper.append($('<p>').addClass('uc004-note').text('Mostra HTML orientativa: el PDF de mostra del SIF no està disponible.'),paper);
     const identity = $('<div>').addClass('uc004-preview-identity');
     identity.append($('<section>').append(
         $('<h4>').text('Receptor fiscal'),
@@ -1023,7 +1131,7 @@ function renderUc004Preview(response) {
             + (context.responsible_contact_source === 'OPERATOR_DECLARED' ? ' · Només per aquesta factura' : '')),
         $('<div>').text('Règim IVA: ' + String(totals.iva_regim || '') + (totals.exemption_reason ? ' · Exempció: ' + String(totals.exemption_reason) : ''))
     ));
-    wrapper.append(identity);
+    paper.append(identity);
     var fiscalLines = $('<table>').addClass('uc004-lines');
     fiscalLines.append($('<thead>').append($('<tr>').append(['Concepte','Detalls','Quantitat','Import inicial','Descompte','IVA','Total'].map(label => $('<th>').text(label)))));
     var lineBody=$('<tbody>');
@@ -1037,8 +1145,12 @@ function renderUc004Preview(response) {
             $('<td>').text(String(line.total || '') + ' €')));
     });
     fiscalLines.append(lineBody);
-    wrapper.append($('<div>').addClass('uc004-table-wrap').append(fiscalLines));
-    wrapper.append($('<p>').addClass('uc004-total').text('Total: '+String(totals.total || '')+' €'));
+    paper.append($('<div>').addClass('uc004-table-wrap').append(fiscalLines));
+    paper.append($('<dl>').addClass('uc004-paper-totals').append(...[
+        ['Import inicial',totals.import_base],['Descompte',totals.discount],['Base imposable',totals.taxable_base],['IVA',totals.iva_import],['Total',totals.total]
+    ].map(([label,value])=>$('<div>').append($('<dt>').text(label),$('<dd>').text(String(value??'—')+' €')))));
+    if (context.observations) paper.append($('<p>').addClass('uc004-note').text(context.observations));
+    if (totals.iva_regim==='EXEMPT') paper.append($('<p>').addClass('uc004-note').text('Operació exempta d’IVA · '+String(totals.exemption_reason||'')));
     // An operator may review an incomplete preview, but must never
     // confirm a fiscal invoice whose ES recipient lacks province/postcode.
     // The signed-client transport remains a separate dependency (#852).
@@ -1100,6 +1212,14 @@ function uc004IssueReadinessMessage(error) {
     const code = String(error.code || '');
     let message = 'No es pot verificar que el servei pugui emetre la factura. Reintenta la previsualització.';
     if (code === 'UC004_ISSUE_MULTILINE_SETTLEMENT_BLOCKED') message = 'Previsualització validada. L’emissió amb descompte addicional o línies lliures encara no està habilitada per a aquesta selecció: revisa la cobertura, el tipus de matrícula i el circuit de cobrament.';
+    if (code === 'UC004_ISSUE_GROUP_QUOTE_BLOCKED') message = 'No consta una tarifa original UC091 acceptada i completa per al grup. Cal acreditar-la a WEB abans d’emetre.';
+    if (code === 'UC004_ISSUE_GROUP_TRANSACTION_UNAVAILABLE') message = 'PAY no pot acreditar la transacció REPEATABLE READ a WEB. Revisa els permisos i la instrumentació performance_schema.';
+    if (code === 'UC004_ISSUE_GROUP_EVIDENCE_BLOCKED') message = 'Les dades del grup no coincideixen amb la tarifa acceptada UC091. Revisa la procedència comercial abans d’emetre.';
+    if (code === 'UC004_ISSUE_MULTILINE_SETTLEMENT_UNAVAILABLE') message = 'No s’ha pogut consultar la cobertura comercial i econòmica del circuit V7 a WEB/PAY. Revisa el registre de PAY.';
+    if (code === 'UC004_ISSUE_PAYLOAD_UNAVAILABLE') message = 'PAY no ha pogut completar la validació del payload fiscal. Revisa el registre de PAY.';
+    if (code === 'UC004_ISSUE_DISCOUNT_REVIEW_UNAVAILABLE') message = 'No s’ha pogut verificar la revisió de descomptes a PAY.';
+    if (code === 'UC004_ISSUE_EXISTING_INVOICE_UNAVAILABLE') message = 'No s’han pogut consultar les factures existents a PAY.';
+    if (code === 'UC004_ISSUE_REDSYS_INTENT_UNAVAILABLE') message = 'No s’han pogut consultar les operacions Redsys a PAY.';
     if (code === 'UC004_ISSUE_PAYLOAD_BLOCKED') message = 'Les dades o els imports de la factura no compleixen la validació fiscal central. Revisa les dades i previsualitza de nou.';
     if (code.startsWith('UC004_ISSUE_ISSUER_IDENTITY_')) message = 'Falta configurar o revisar la identitat fiscal de l’emissor al servei de facturació.';
     if (code.startsWith('UC004_ISSUE_DOCUMENT_CONFIG_')) message = 'La configuració del generador de PDF no és vàlida.';
@@ -1145,8 +1265,8 @@ function uc004IssuedLinkStatus(link) {
 }
 
 function renderUc004IssuedInvoice(response) {
-    var body = $('#genera-factura-pas-4 .uc004-body');
-    var footer = $('#genera-factura-pas-4 .uc004-footer');
+    var body = $('#genera-factura-pas-5 .uc004-body');
+    var footer = $('#genera-factura-pas-5 .uc004-footer');
 
     body.empty();
     footer.empty().hide();
@@ -1480,6 +1600,7 @@ function secureUc004Request(payload, backgroundRead = false) {
 }
 
 function invalidateUc004Preview() {
+    if(uc004DraftPdfUrl!==null){URL.revokeObjectURL(uc004DraftPdfUrl);uc004DraftPdfUrl=null;}
     uc004MailChoice=null;
     uc004PreviewGeneration++;
     uc004Fingerprint = '';
@@ -1491,6 +1612,7 @@ function invalidateUc004Preview() {
     uc004Preview = null;
     $('#uc004-sif-preview-info').remove();
     $('#continue-pas-4').text('Previsualitza');
+    $('#uc004-confirm-issue').text('Previsualitza de nou');
 }
 
 // Informational draft from the authenticated search, never an issuance payload.
@@ -1542,7 +1664,7 @@ function uc004DraftTotals(draft, multiline) {
     if (!multiline) return {line:draft,total:draft.total};
     const gross=uc004MoneyCents(draft.unit_price);
     const reduction=uc004MoneyCents(multiline.course_discount);
-    if (reduction>=gross) throw new Error('El descompte de grup ha de ser inferior a l’import del curs.');
+    if (reduction>=gross) throw new Error('El descompte addicional ha de ser inferior a l’import net del curs.');
     const net=gross-reduction;
     let total=net;
     const rates={EXEMPT_E1:0,IVA_4:4,IVA_10:10,IVA_21:21};
@@ -1565,7 +1687,24 @@ function uc004MultilinePreviewMatches(response, declared) {
         || !ctx.multiline_ownership || !Array.isArray(ctx.multiline_ownership.members)
         || !Array.isArray(ctx.multiline_ownership.entity_lines)
         || ctx.multiline_ownership.entity_lines.length!==declared.free_lines.length
-        || lines[0]?.discount_amount!==declared.course_discount) return false;
+         ) return false;
+    try {
+        const original=ctx.group_original_pricing;
+        const extra=uc004MoneyCents(declared.course_discount);
+        let commercial=0;
+        if(original!==undefined){
+            if(!Array.isArray(original)||original.length!==ctx.multiline_ownership.members.length) return false;
+            const members=new Map(ctx.multiline_ownership.members.map(m=>[m.id_insc,m]));
+            for(const p of original){
+                const m=members.get(p.id_insc), base=uc004MoneyCents(p.base), discount=uc004MoneyCents(p.discount), net=uc004MoneyCents(p.net);
+                if(!m || base-discount!==net || uc004MoneyCents(m.gross)!==net) return false;
+                members.delete(p.id_insc);commercial+=discount;
+            }
+            if(members.size!==0) return false;
+        }
+        if(uc004MoneyCents(lines[0].discount_amount)!==extra+commercial) return false;
+        if(original!==undefined && uc004MoneyCents(lines[0].unit_price)!==ctx.multiline_ownership.members.reduce((n,m)=>n+uc004MoneyCents(m.gross),0)+commercial) return false;
+    } catch (_) { return false; }
     return declared.free_lines.every((free,i)=>{
         const returned=normalized.free_lines[i], line=lines[i+1];
         return ['concept','detail','amount','discount','tax'].every(k=>returned?.[k]===free[k])
@@ -1637,13 +1776,18 @@ function uc004BuildDraftLine(rows) {
     const money = Math.floor(total/100) + '.' + String(total%100).padStart(2,'0');
     return {concept:ordered[0].titol, participantDetail:'Realitzat per: ' + names + '.', quantity:'1.00', unit_price:money, total:money};
 }
-function renderUc004Line(line, participantDetail, total) {
+function renderUc004Line(line, participantDetail, total, isGroup=false, commercialDiscount=null) {
     setUc004FieldValue('#concepte1', line.concept || '');
     setUc004FieldValue('#uc004-participant-detail', participantDetail || '');
     setUc004FieldValue('#uc004-line-quantity', line.quantity == null ? '' : String(line.quantity).replace(/\.00$/, ''));
-    setUc004FieldValue('#uc004-line-unit-price', line.unit_price == null ? '' : String(line.unit_price) + ' €');
+    $('#uc004-group-discount-row').prop('hidden',!isGroup);
+    setUc004FieldValue('#uc004-group-discount', commercialDiscount===null?'—':commercialDiscount+' €');
+    setUc004FieldValue('#uc004-line-unit-price', isGroup&&commercialDiscount===null?'—':line.unit_price == null ? '' : String(line.unit_price) + ' €');
     setUc004FieldValue('#uc004-line-total', line.total == null ? '' : String(line.total) + ' €');
     setUc004FieldValue('#preu', total == null || total === '' ? '' : String(total) + ' €');
+}
+function uc004GroupSelectionKey(rows) {
+    return JSON.stringify([...rows].sort((a,b)=>a.id-b.id).map(r=>[r.id,r.kind,r.apagar]));
 }
 function clearUc004PreviewFields() {
     let draft;
@@ -1651,7 +1795,10 @@ function clearUc004PreviewFields() {
         draft = uc004BuildDraftLine(uc004SelectedRows());
         const multiline=uc004MultilineFields();
         const calculated=uc004DraftTotals(draft,multiline);
-        renderUc004Line(calculated.line, draft.participantDetail, calculated.total);
+        const rows=uc004SelectedRows();
+        const isGroup=rows.length>0&&rows.every(r=>r.kind==='GRUP');
+        const cached=isGroup&&uc004GroupPricingCache?.key===uc004GroupSelectionKey(rows)?uc004GroupPricingCache:null;
+        renderUc004Line(cached?{...calculated.line,unit_price:cached.gross}:calculated.line, draft.participantDetail, calculated.total, isGroup,cached?.discount??null);
         $('#uc004-line-state').text('Import de les inscripcions seleccionades · Pendent de validació fiscal');
     } catch (error) {
         if (draft) {
@@ -1663,7 +1810,7 @@ function clearUc004PreviewFields() {
                 const discount=uc004MoneyCents(uc004MultilineFields()?.course_discount||'0');
                 if (discount<gross) net=uc004MoneyString(gross-discount);
             } catch (_) {}
-            renderUc004Line({...draft,total:net || null}, draft.participantDetail, '');
+            renderUc004Line({...draft,total:net || null}, draft.participantDetail, '', uc004SelectedRows().every(r=>r.kind==='GRUP'));
         } else renderUc004Line({}, '', '');
         $('#uc004-line-state').text(error.message);
     }
@@ -1700,7 +1847,7 @@ function setUc004FieldValue(selector, value) {
 function disableUc004Mutation(message) {
     tePermisEdicio = false;
     uc004CsrfToken = '';
-    $('#cercar-alumne, #continue-pas-2, #continue-pas-3, #continue-pas-4').prop('disabled', true);
+    $('#cercar-alumne, #continue-pas-2, #continue-pas-3, #continue-pas-4, #uc004-confirm-issue').prop('disabled', true);
     $('#uc004-init-status').removeClass('alert-info').addClass('alert-danger').attr('role','alert').text(message).prop('hidden', false)
         .append(' ', $('<a>').attr('href', urlPagina).text('Recarrega'));
 }

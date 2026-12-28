@@ -83,3 +83,29 @@ $foreign=$accounts;$foreign['b']['targets']['M:3']=['kind'=>'MEMBER','id_insc'=>
 blocked(fn()=>$join($foreign),'unpartitioned student cannot have two native fiscal roots');
 $foreign=$accounts;$foreign['c']['targets']['M:1']=['kind'=>'MEMBER','id_insc'=>1,'idpag'=>20];
 blocked(fn()=>$join($foreign),'commercial member cannot be projected by an unrelated root');
+
+
+// Original price is a fiscal display attribute; the existing commercial
+// target and any additional operator discount remain independently conserved.
+$original=['group_original_pricing'=>[
+    ['id_insc'=>2,'base'=>'90.00','discount'=>'13.00','net'=>'77.00'],
+    ['id_insc'=>10,'base'=>'90.00','discount'=>'13.00','net'=>'77.00'],
+]];
+check(Model::originalGroupDiscount($original,[2=>7700,10=>7700])===2600,'accepted group gross 180.00, commercial discount 26.00, net 154.00');
+$base=['uc004_context'=>['line_schema'=>\Prisma\Sif\Service\GroupedUc004Coverage::SCHEMA,'billing_entity_id'=>7]+$original,
+    'relations'=>[['source_id'=>2,'uc004_amount'=>'77.00'],['source_id'=>10,'uc004_amount'=>'77.00']],
+    'lines'=>[['concept'=>'Curs','detail'=>'Realitzat per: A i B.']]];
+$invoice=Model::apply($base,['course_discount'=>'0.00','free_lines'=>[]]);
+check($invoice['lines'][0]['import_base']==='180.00'&&$invoice['totals']['discount']==='26.00'&&$invoice['totals']['total']==='154.00','fiscal gross and discount reflect accepted original');
+$invoice=Model::apply($base,['course_discount'=>'10.00','free_lines'=>[]]);
+check($invoice['totals']['discount']==='36.00'&&$invoice['totals']['total']==='144.00'
+    &&array_column($invoice['uc004_context']['multiline_ownership']['members'],'gross')===['77.00','77.00'],'additional discount applies once to commercial net');
+$wrong=$original;$wrong['group_original_pricing'][0]['net']='76.00';
+blocked(fn()=>Model::originalGroupDiscount($wrong,[2=>7700,10=>7700]),'different original net blocked');
+$wrong=$original;$wrong['group_original_pricing'][1]=$wrong['group_original_pricing'][0];
+blocked(fn()=>Model::originalGroupDiscount($wrong,[2=>7700,10=>7700]),'duplicate group price member blocked');
+$groupAccount['context']=['group_original_pricing'=>[['id_insc'=>2,'base'=>'120.00','discount'=>'20.00','net'=>'100.00']]];
+$pricedNative=$native;$pricedNative['lines'][0]+=['import_base'=>'120.00','discount_amount'=>'20.00'];
+check(Initial::qualifyFamily($groupAccount,$groupScope,'GRUP',50,$group,$pricedNative,null,true)['family_ids']===[2,10],'initial owner compares exact original gross and discount');
+$wrong=$pricedNative;$wrong['lines'][0]['import_base']='125.00';
+blocked(fn()=>Initial::qualifyFamily($groupAccount,$groupScope,'GRUP',50,$group,$wrong,null,true),'modified original gross blocked by native owner');
