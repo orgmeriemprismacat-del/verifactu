@@ -135,9 +135,22 @@ final class IntranetEnrollmentAcademicReader
                 try { $followup=$fields::followup(self::rows($web,$fields::FOLLOWUP_SQL,'sss',
                     [$code.$e['Grup'],(string)$e['MOODLE_USERNAME'],$dni])); }
                 catch(Throwable $error) {
+                    $followup='Seguiment acadèmic no disponible.';
+                    // The original joins the historical cursos catalog to prove
+                    // existence. Only on missing-table error and a verified exact
+                    // modern edition/group may we use the same suspesos rows.
+                    if ($error instanceof mysqli_sql_exception && (int)$error->getCode()===1146
+                        && $fields::canUseSelectedEditionFollowup($course,$code,$e['Grup'])) {
+                        try {
+                            $followup=$fields::followup(self::rows($web,$fields::FOLLOWUP_SELECTED_EDITION_SQL,'sss',
+                                [$code.$e['Grup'],(string)$e['MOODLE_USERNAME'],$dni]));
+                        } catch(Throwable $fallback) {
+                            error_log('INTRA_CONSULTA_INFO_FOLLOWUP_SELECTED_EDITION_UNAVAILABLE class='.get_class($fallback)
+                                .($fallback instanceof mysqli_sql_exception?' mysql_errno='.(int)$fallback->getCode().' sqlstate='.$fallback->getSqlState():''));
+                        }
+                    }
                     error_log('INTRA_CONSULTA_INFO_FOLLOWUP_UNAVAILABLE class='.get_class($error)
                         .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():''));
-                    $followup='Seguiment acadèmic no disponible.';
                 }
             }
             $fresh = self::rows($web, $enrollmentSql, 'is', [$id,$dni]);

@@ -37,10 +37,27 @@ final class IntranetEnrollmentPaymentReader
             $evidence = $onProjection !== null && $scopedClient === null && getenv('SIF_ENV')==='development'
                 ? $client->withdrawalPaymentMethods($actor,$roles,$id)
                 : self::methodEvidence($id,
-                    static fn (string $method): array =>
-                        // The supplied CUR010 client authorizes the canonical one-enrollment
-                        // payment_method_search, NOT the Consulta alumne action.
-                        $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id], $scopedClient === null),$informationModal);
+                    static function (string $method) use ($client,$actor,$roles,$id,$scopedClient,$informationModal): array {
+                        // Only the modal may accept a genuine service outage. The client
+                        // normalizes invalid HTTP 200 payloads and other statuses to 503.
+                        try {
+                            return $client->searchEnrollmentPaymentMethods($actor,$roles,$method,0,[$id],$scopedClient===null);
+                        } catch (RuntimeException $error) {
+                            if (!$informationModal) throw $error;
+                            $failure=$client->cancellationLookupFailure();
+                            $status=self::modalFailureStatus((int)$error->getCode(),$failure);
+                            if ($status===409) throw $error;
+                            $reference=$failure['reference']??'';
+                            if (is_string($reference)&&preg_match('/^[a-f0-9]{16}$/D',$reference))
+                                error_log('INTRA_CONSULTA_INFO_PAYMENT_SELECTOR status='.$status.' reference='.$reference);
+                            throw new RuntimeException('Selector econòmic no disponible',$status,$error);
+                        }
+                    },$informationModal,$informationModal ? static function () use ($user,$id,$dni): void {
+                        // Independent existing UC042 authorization. FULL, exact ID/DNI,
+                        // validated response, gates and ACL; no method or amount inferred.
+                        require_once __DIR__.'/IntranetEnrollmentEconomicHistory.php';
+                        IntranetEnrollmentEconomicHistory::read($user,$id,$dni);
+                    } : null);
             $complete=$evidence['review']===[] && ($evidence['unavailable']??[])===[];
             $stage = $informationModal ? 'INVOICE_ENTRY' : 'WEB_DETAIL';
             $invoiceEntry=false;
@@ -207,8 +224,20 @@ final class IntranetEnrollmentPaymentReader
         }
     }
 
+    /** Fail closed on normalized denial or invalid successful payload; only
+     * known HTTP gateway/service failures can be treated as partial. */
+    public static function modalFailureStatus(int $code, ?array $failure): int
+    {
+        $status=$failure['status']??null;
+        if ($code===409 && $status===409) return 409;
+        if (in_array($status,[502,503,504],true) && in_array($code,[502,503,504],true)) return $status;
+        // A missing or malformed response, access denial or transport
+        // configuration failure is not corroborated temporary evidence.
+        return 403;
+    }
+
     /** Bounded to four canonical selectors for one selected enrollment. */
-    public static function methodEvidence(int $id, callable $search, bool $allowPartial = false): array
+    public static function methodEvidence(int $id, callable $search, bool $allowPartial = false, ?callable $authorizePartial = null): array
     {
         if ($id < 1 || $id > 2147483647) throw new InvalidArgumentException('Invalid enrollment');
         $matched = [];
@@ -236,7 +265,14 @@ final class IntranetEnrollmentPaymentReader
             if ($page['matches'] === [$id]) $matched[] = $method;
         }
         // Do not display WEB payment fields if no FULL-scope read succeeded.
-        if ($completed === 0) throw new RuntimeException('Payment method evidence unavailable');
+        if ($completed === 0) {
+            // An empty/failed selector set never authorizes WEB fields itself.
+            // Only independent validated FULL history can authorize read-only
+            // projection when every selector is genuinely unavailable.
+            if (!$allowPartial || $authorizePartial===null || count($unavailable)!==4)
+                throw new RuntimeException('Payment method evidence unavailable');
+            $authorizePartial();
+        }
         return ['matched' => $matched, 'review' => $review]+($allowPartial?['unavailable'=>$unavailable]:[]);
     }
 

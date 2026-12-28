@@ -34,6 +34,7 @@ if ($web!==null && $web->connexio instanceof mysqli) {
             'EDITOR_BASE'=>IntranetStudentPersonalEditor::snapshotSql('enrollment'),
             'WEB_PAYMENT'=>IntranetEnrollmentPaymentReader::SQL,
             'WEB_FOLLOWUP'=>IntranetConsultaInformacioFields::FOLLOWUP_SQL,
+            'WEB_FOLLOWUP_SELECTED_EDITION'=>IntranetConsultaInformacioFields::FOLLOWUP_SELECTED_EDITION_SQL,
         ] as $name=>$sql) {
             consultaInfoProbe($name,static function()use($web,$sql):void{$web->prepareIndependent($sql)->close();});
         }
@@ -65,8 +66,15 @@ if (IntranetConsultaInformacioEdit::enabled()) {
             if (!$r) throw new RuntimeException('audit schema');
             try {if ($r->num_rows!==1 || ($r->fetch_row()[0]??null)!=='InnoDB') throw new RuntimeException('audit schema');}
             finally {$r->free();}
+            $columns=$db->connexio->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
+                AND TABLE_NAME='inscripcions' AND COLUMN_NAME IN ('OBSERVACIONS_HUMANES','correu_curs_superat')");
+            if (!$columns) throw new RuntimeException('schema');
+            try {$present=[];while($row=$columns->fetch_row()) $present[]=$row[0];} finally {$columns->free();}
+            $notes=in_array('OBSERVACIONS_HUMANES',$present,true);
+            $mail=in_array('correu_curs_superat',$present,true);
+            echo 'EDITOR_CERTIFICATE_MAIL_COLUMN '.($mail?'PRESENT':'ABSENT (certificate editing unavailable)').PHP_EOL;
             // SELECT preparation checks the exact row shape, no student data.
-            $stmt=$db->connexio->prepare(IntranetConsultaInformacioEdit::exactSql(false));
+            $stmt=$db->connexio->prepare(IntranetConsultaInformacioEdit::exactSql($notes,$mail));
             if (!$stmt) throw new RuntimeException('base fields');
             $stmt->close();
         } finally {if ($db->connexio instanceof mysqli) $db->desconectarBD();}
@@ -74,7 +82,7 @@ if (IntranetConsultaInformacioEdit::enabled()) {
 } else echo "EDITOR_AUDITED_GATE OFF (legacy transitional path unchanged)\n";
 $campus=null;
 consultaInfoProbe('MOODLE_CONFIG',static function()use(&$campus):void{
-    require_once __DIR__.'/../app/ConnexioMoodle.php';$campus=new ConnexioMoodle();
+    require_once __DIR__.'/../app/ConnexioMoodle.php';$campus=new ConnexioMoodle(studentRead:true);
 });
 if ($campus!==null) {
     consultaInfoProbe('MOODLE_CONNECTION',static function()use($campus):void{$campus->connectarBD();});
@@ -84,7 +92,7 @@ if ($campus!==null) {
                 'USER'=>IntranetConsultaInformacioFields::MOODLE_USER_SQL,
                 'MEMBERSHIP'=>IntranetConsultaInformacioFields::MOODLE_MEMBERSHIP_SQL] as $name=>$sql) {
                 consultaInfoProbe('MOODLE_'.$name,static function()use($campus,$sql):void{
-                    $stmt=$campus->connexio->prepare($sql);
+                    $stmt=$campus->prepare($sql);
                     if (!$stmt) throw new RuntimeException('prepare');
                     $stmt->close();
                 });

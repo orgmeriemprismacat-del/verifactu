@@ -1938,3 +1938,28 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .info-cou
 @media(min-width:1000px) {
     #resultats-cerca #dades-personals .v12-native-profile .field-wrap:has(#email-cercat) {grid-column:span 2}
 }
+
+/* Consulta informació only: corporate palette wins over the older shared
+   V3/V4 chrome. Type, cancellation, wallet, payer and other dialogs retain
+   their existing rules. The navigation is mounted only by academicTabs. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) > .modal-header {
+    background:#486aa9!important;justify-content:space-between!important;gap:12px;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) > .modal-header > :not(.btn-close) {
+    flex:1 1 0;min-width:0;overflow-wrap:anywhere;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) > .modal-header > .btn-close {
+    color:#486aa9!important;margin-inline-start:auto!important;flex:0 0 36px;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) :is(.info-course,.v3-enrollment,.info-payment) :is(.btn-outline-primary,.btn-outline-secondary) {
+    background:#f0f8ff!important;color:#486aa9!important;border-color:#cddced!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) :is(.info-course,.v3-enrollment,.info-payment) :is(.btn-primary,.btn-info) {
+    background:#486aa9!important;color:white!important;border-color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) .info-enrollment-tabs button[aria-pressed=true] {
+    color:#486aa9!important;border-bottom-color:#486aa9!important;background:#f0f8ff!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) :is(.info-course,.v3-enrollment,.info-payment) :is(h3,.titol-apartat) {
+    color:#486aa9!important;
+}
