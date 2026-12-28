@@ -1782,6 +1782,7 @@
     "src/Service/ManualExternalTpvReceipt.php",
     "src/Service/ManualExternalTpvInvoiceReceipt.php",
     "src/Service/ManualExternalTpvFirstIssue.php",
+    "src/Service/ManualExternalTpvMultifiscalReceipt.php",
     "src/Service/ManualWorkspaceSectionAcl.php",
     "src/Service/ManualWorkspaceExistingReceiptReadModel.php",
     "src/Service/ManualIndependentInvoiceNotice.php",

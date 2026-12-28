@@ -198,7 +198,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             };
             if (!$ok) throw SifException::conflict('Selected refused bank order changed');
             $message = ($saved['mode']??null)==='specialist_external'?((($specialistResult['status']??null)==='REGISTERED_PENDING_PROJECTION')?'Cobrament conciliat al SIF. Resum WEB pendent; recupera el mateix rebut quan el projector estigui disponible.':'Cobrament extern conciliat amb la factura existent. No s’ha fet un càrrec nou ni emès una factura.'):(($saved['mode']??null)==='linked_external'?'Cobrament registrat i projectat. Torna a Factura manual, cerca de nou la inscripció i selecciona Registrar un TPV amb el DS_ORDER exacte. No s’ha fet cap càrrec nou ni emès cap factura.':(($saved['mode']??null)==='historical_authorization'?'Autorització custodiada. Continua a Factura manual amb el DS_ORDER exacte. No s’ha creat cap factura ni cobrament.':(($saved['mode']??null)==='historical'?(($saved['result']['will_issue']??false)?'Cobrament conciliat i factura emesa a partir de la proposta fiscal original.':'Cobrament conciliat amb la factura independent. No s’ha emès una factura nova.'):'Intent retirat. Es conserva l’evidència. Es pot preparar una nova comanda subjecta a les validacions del circuit original.')));
-            if(($saved['mode']??null)==='first_external')$message='Factura '.$firstResult['uuid_factura'].' i cobrament '.$firstResult['uuid_payment'].' confirmats al SIF. '.(($firstResult['status']??null)==='PROJECTED'?'Projecció completada.':'Projecció pendent; recupera el mateix DS_ORDER.').' No s’ha fet un càrrec nou.';
+            if(($saved['mode']??null)==='first_external')$message='Factures: '.implode(', ',$firstResult['invoices']??[$firstResult['uuid_factura']]).' · cobrament '.$firstResult['uuid_payment'].' confirmats al SIF. '.(($firstResult['status']??null)==='PROJECTED'?'Projecció completada.':'Projecció pendent; recupera el mateix DS_ORDER.').' No s’ha fet un càrrec nou. Correu: '.($firstResult['mail']['status']??'No sol·licitat').'.';
             if(!in_array($saved['mode']??null,['historical_authorization','linked_external','specialist_external','first_external'],true))$rows = $service->search('order', $order);
         } else {
             throw SifException::validation('Unknown recovery action');
@@ -327,7 +327,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 <?php if($receiptReview!==null): ?>
 <p>Rebut <?= $e($receiptReview['order']) ?> · <?= $e($receiptReview['amount']) ?> EUR · Assignat: <?= $e($receiptReview['assigned']) ?> EUR · Sense assignar: <?= $e($receiptReview['remaining']) ?> EUR · Excés: <?= $e($receiptReview['excess']) ?> EUR</p>
 <?php foreach($receiptReview['allocations'] as $a): ?><p><?= $e($a['invoice']) ?> · <?= $e($a['recipient']) ?> · <?= $e($a['amount']) ?> EUR<?= $a['compatible']?'':' · Assignació incompatible' ?></p><?php endforeach; ?>
-<?php if($receiptReview['reasons']!==[]): ?><p>Revisió necessària: <?= $e(implode(', ',$receiptReview['reasons'])) ?>. No s’ha modificat el rebut ni cap document fiscal.</p><?php endif; ?><?php endif; ?></section>
+<?php if($receiptReview['status']==='MULTIFISCAL_ASSIGNMENTS_VERIFIED'): ?><p>Rebut multifiscal verificat: les factures i els lots coincideixen amb la prova original. No cal reassignar res.</p><?php endif; ?>
+<?php if($receiptReview['reasons']!==[]): ?><p>Revisió necessària: <?= $e(implode(', ',$receiptReview['reasons'])) ?>. No s’ha modificat el rebut ni cap document fiscal. <?= $e($receiptReview['resolution']) ?></p><?php endif; ?><?php endif; ?></section>
 <section class="panel"><h2>Emetre la primera factura d’un TPV extern acreditat</h2>
 <p>Només per a compres sense cobertura fiscal de la quota indicada. No es crea una comanda Redsys ni es fa un càrrec a la targeta.</p>
 <form method="post" class="action-card">
@@ -337,7 +338,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 <label>IDPAG (0 per a regal) <input name="idpag" required inputmode="numeric" pattern="[0-9]{1,10}"></label>
 <label>Referència comercial acreditada <input name="operation_reference" maxlength="80" required placeholder="PACK:IDPAG / GRUP:IDPAG / REGAL:ID / USOC_STUDENT:ID / USOC_ENTITY:ID"></label>
 <label>DS_ORDER original <input name="ds_order" maxlength="12" required pattern="[0-9]{4}[A-Za-z0-9]{0,8}"></label>
-<label>NIF fiscal acreditat <input name="recipient_nif" required maxlength="20"></label>
+<label>NIF fiscal de la inscripció seleccionada <input name="recipient_nif" required maxlength="20"></label>
 <label>Import EUR <input name="amount" required pattern="[0-9]{1,9}[.][0-9]{2}" placeholder="100.00"></label>
 <label>Data i hora del cobrament (hora local) <input name="movement_date" required maxlength="19" placeholder="AAAA-MM-DD HH:MM:SS"></label>
 <label>Codi de comerç Redsys <input name="merchant_code" required maxlength="20"></label>
@@ -349,16 +350,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 <label>Pagador real <select name="payer_type"><option value="PERSON">Persona</option><option value="ENTITY">Entitat</option></select></label>
 <label>SHA-256 del document acreditat del pagador <input name="payer_hash" required pattern="[a-f0-9]{64}" maxlength="64"></label>
 <label>Dades fiscals (JSON original de factura manual) <textarea name="billing" required maxlength="20000" rows="4" placeholder='{"mode":"ORIGINAL","province":"Barcelona"}'></textarea></label>
-<label>Repartiment acreditat en cèntims (PACK/GRUP parcial) <textarea name="split" maxlength="20000" rows="2" placeholder='{"M:123":6000}'></textarea></label>
-<label>Destinació del correu (USOC i REGAL) <select name="delivery"><option value="GESTIO">Gestió</option><option value="CONTACT">Contacte fiscal confirmat</option></select></label>
-<p>En PACK/GRUP el repartiment ha de coincidir exactament amb les línies originals. Si hi ha més d’un destinatari fiscal o una assignació incompatible, no es força el registre.</p>
+<label>Repartiment acreditat en cèntims (PACK/GRUP parcial o multifiscal) <textarea name="split" maxlength="20000" rows="2" placeholder='{"M:123":6000}'></textarea></label>
+<label>Destinació del correu <select name="delivery"><option value="GESTIO">Gestió</option><option value="CONTACT">Contacte fiscal confirmat</option></select></label>
+<p>En PACK/GRUP, per a una primera emissió amb diversos destinataris ja vinculats al SIF, indica <code>{&quot;mode&quot;:&quot;MULTIFISCAL&quot;,&quot;uuid_operation&quot;:&quot;UUID DE LA COMPRA&quot;}</code> i el repartiment complet per inscripció. El SIF recupera cada destinatari de la vinculació fiscal original. Si hi ha una assignació incompatible, no es força el registre.</p>
 <label><input name="bank_settled" type="checkbox" value="1" required> He verificat el rebut bancari liquidat, sense devolució, amb l’import, data, comerç i terminal indicats.</label>
 <label><input name="commercial_confirmed" type="checkbox" value="1" required> He verificat la compra original, la quota, les assignacions i el destinatari fiscal. No hi ha una factura ni una altra assignació per a aquest rebut.</label>
 <button type="submit" class="button">Preparar primera factura</button>
 </form></section>
 <?php if ($preview !== null): $historical=($preview['mode']??null)==='historical'; $authorization=($preview['mode']??null)==='historical_authorization'; $linked=($preview['mode']??null)==='linked_external'; $specialist=($preview['mode']??null)==='specialist_external'; $first=($preview['mode']??null)==='first_external'; ?>
 <section class="panel"><h2><?= $first?'Confirmar primera emissió i cobrament acreditat':($specialist?'Confirmar conciliació TPV extern':($linked?'Confirmar registre del TPV extern':($authorization?'Autoritzar nova proposta fiscal':($historical?'Confirmar conciliació':'Confirmar retirada de l’intent')))) ?> <?= $e($preview['order']) ?></h2>
-<?php if($first): ?><p><?= $e($preview['proof']['kind']) ?> · <?= $e($preview['proof']['recipient_nif']) ?> · Cobrament <?= $e($preview['proof']['amount']) ?> EUR · Total factura <?= $e($preview['result']['total']??'Ja emesa') ?>. No es farà cap càrrec nou.</p>
+<?php if($first): ?><p><?= $e($preview['proof']['kind']) ?> · <?= $e($preview['proof']['recipient_nif']) ?> · Cobrament <?= $e($preview['proof']['amount']) ?> EUR · Total factures <?= $e($preview['result']['total']??'Ja emeses') ?>. No es farà cap càrrec nou.</p>
+<?php foreach($preview['result']['partitions']??[] as $part): ?>
+<div class="action-card"><strong><?= $e($part['billing']['name']??$part['recipient']) ?> · <?= $e($part['recipient']) ?> · <?= $e($part['total']) ?> EUR</strong>
+<p>Destinatari del correu: <?= $e($part['mail_to']) ?></p>
+<?php foreach($part['lines'] as $line): ?><p><?= $e($line['concept']??'Concepte') ?> · <?= $e($line['total']??'') ?> EUR</p><?php endforeach; ?></div>
+<?php endforeach; ?>
 <?php if(!empty($preview['result']['mail_to'])): ?><p>Destinatari del correu: <?= $e($preview['result']['mail_to']) ?></p><?php endif; ?>
 <?php foreach($preview['result']['lines']??[] as $line): ?><p><?= $e($line['concept']??'Concepte') ?> · <?= $e($line['total']??'') ?> EUR</p><?php endforeach; ?>
 <?php foreach($preview['result']['members']??[] as $k=>$c): ?><p><?= $e($k) ?> · <?= $e(number_format($c/100,2,',','.')) ?> EUR</p><?php endforeach; ?>

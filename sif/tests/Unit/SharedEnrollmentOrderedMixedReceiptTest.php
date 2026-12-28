@@ -122,6 +122,20 @@ final class SharedEnrollmentOrderedMixedReceiptTest
         );
     }
 
+    public function testFullEarlierUnpaidEnrollmentCannotBeSplitAcrossLaterMember(): void
+    {
+        $coverage = $this->fundCoverage();
+        $coverage[1]['paid_before'] = '0.00';
+        Assert::throws(SifException::class, fn () =>
+            (new SharedOrderedReceiptAttributionGuard())->assertConsistent($coverage, [
+                $this->attribution(self::INV_A, 101, 501, '80.00'),
+                $this->attribution(self::INV_B, 102, 502, '20.00'),
+            ], '100.00'), 409);
+        (new SharedOrderedReceiptAttributionGuard())->assertConsistent($coverage, [
+            $this->attribution(self::INV_A, 101, 501, '100.00'),
+        ], '100.00');
+    }
+
     public function testMixedRouteCannotPayLaterIssuedInvoiceBeforeEarlierUnbilledEnrollment(): void
     {
         $commercial = $this->commercialCapacity();
@@ -211,7 +225,7 @@ final class SharedEnrollmentOrderedMixedReceiptTest
             ],
             [
                 'uuid_factura' => self::INV_A, 'invoice_line_id' => 101, 'id_insc' => 501,
-                'total' => '100.00', 'paid_before' => '0.00',
+                'total' => '100.00', 'paid_before' => '20.00',
             ],
         ];
     }

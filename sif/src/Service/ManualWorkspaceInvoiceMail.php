@@ -354,6 +354,46 @@ final class ManualWorkspaceInvoiceMail
         }catch(\Throwable){error_log('MANUAL_LINKED_MAIL_RESERVATION_REQUIRES_RECOVERY');}
     }
 
+    /** Recover delivery only from the committed, proof-bound external TPV
+     * custody row. Reserve both notices once per actual invoice, never email
+     * another partition or send an SMTP message in the fiscal transaction. */
+    public static function continueExternalTpv(PDO $db,array $data):array
+    {
+        if(($data['plan']['mail']??[])===[])return ['status'=>'NOT_REQUESTED'];
+        if(!self::enabled())return ['status'=>'PENDING_DISABLED'];
+        try{
+            return (new \Prisma\Sif\Database\TransactionRunner($db))->run(static function(PDO $tx)use($data):array{
+                $d=ManualExternalTpvInvoiceReceipt::verified($tx,$data['row']['UUID_PAYMENT']);
+                if($d['row']['UUID_AUTHORIZATION']!==$data['row']['UUID_AUTHORIZATION']||!isset($d['plan']['first_issue']))
+                    throw SifException::conflict('Original external invoice delivery custody differs');
+                $repo=new NotificationOutboxRepository(new UuidGenerator());$audit=new SifAuditEventRepository();
+                $command=$d['row']['UUID_AUTHORIZATION'];$actor=$d['row']['AUTHORIZED_BY'];$out=[];
+                foreach($d['plan']['mail'] as $invoice=>$choice){
+                    if(!in_array($invoice,array_column($d['plan']['allocations'],'uuid_factura'),true)
+                        ||!in_array($choice['destination'],['CONTACT','GESTIO'],true))
+                        throw SifException::conflict('External delivery does not belong to original receipt');
+                    $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($tx,$invoice);
+                    $r=self::render($f,$choice['destination'],'v6');
+                    if($choice['fiscal_hash']!==$f['record']['hash']||!hash_equals($choice['recipient_hash'],hash('sha256',$r['to'])))
+                        throw SifException::conflict('External invoice mail recipient has changed');
+                    $primary=$repo->enqueue($tx,self::identity($f,$r,$choice['destination'],$command,'EXTERNAL_TPV_FIRST','v6'));
+                    $copy=$repo->enqueue($tx,self::identity($f,self::render($f,'COPY','v6'),'COPY',$command,'EXTERNAL_TPV_FIRST','v6'));
+                    if(($primary['idempotency_reused']??null)===false){
+                        $audit->append($tx,['request_id'=>$command,'correlation_id'=>$command,'action'=>'MANUAL_LINKED_INVOICE_MAIL','result'=>'SUCCEEDED',
+                            'resource_type'=>'FACTURA','resource_id'=>$invoice,'source_environment'=>ManualLinkedRuntime::auditEnvironment(),
+                            'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor,'reason_code'=>'PRIMARY_AND_ARCHIVE',
+                            'changeset'=>['primary'=>$primary['uuid_notification'],'copy'=>$copy['uuid_notification'],'mode'=>'EXTERNAL_TPV_FIRST','destination'=>$choice['destination']]]);
+                    }
+                    $out[$invoice]=['primary'=>$primary['uuid_notification'],'copy'=>$copy['uuid_notification']];
+                }
+                return ['status'=>'RESERVED','invoices'=>$out];
+            });
+        }catch(\Throwable $e){
+            error_log('MANUAL_EXTERNAL_TPV_MAIL_RESERVATION_REQUIRES_RECOVERY '.get_class($e));
+            return ['status'=>'PENDING_RECOVERY'];
+        }
+    }
+
     private static function compose(array $payload,string $type,string $number,string $destination,string $version='v1'):array
     {
         $rawEmail=(string)($payload['billing']['email']??'');$email=strtolower(trim($rawEmail));

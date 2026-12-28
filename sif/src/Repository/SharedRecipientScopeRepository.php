@@ -373,11 +373,17 @@ final class SharedRecipientScopeRepository
             }
             $allocationRows = $this->all($db, 'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID FOR UPDATE', [$uuidPayment]);
             $allocated = 0; $commercialAllocated=0; $allocatedByInvoice = []; $recipient = null;
+            $external=\Prisma\Sif\Service\ManualExternalTpvInvoiceReceipt::verifiedSharedHistorical($db,$payment,$uuidOperation,$idpag,$source);
+            $multi=$external['multifiscal_recipients']??null;
+
             foreach ($allocationRows as $allocation) {
                 $invoice = $allocation['UUID_FACTURA']; $amount = $this->cents($allocation['IMPORT_ASSIGNAT'] ?? null);
                 if (!isset($invoiceMap[$invoice]) || $amount <= 0) throw SifException::conflict('Recipient payment has a foreign or empty fiscal allocation');
                 $key = $invoiceMap[$invoice]['recipient_key'];
-                if ($recipient !== null && $recipient !== $key) throw SifException::conflict('One historical CHARGE crosses fiscal recipients');
+                if($multi!==null){
+                    if(($multi[$invoice]??null)!==substr($key,4)||!str_starts_with($key,'NIF:'))
+                        throw SifException::conflict('External receipt fiscal partition changed');
+                }elseif ($recipient !== null && $recipient !== $key) throw SifException::conflict('One historical CHARGE crosses fiscal recipients');
                 $recipient = $key; $allocated += $amount;
                 $memberAmount=$amount;
                 if(isset($native[$invoice])){
@@ -430,7 +436,7 @@ final class SharedRecipientScopeRepository
                 $orders[$order] = true;
             }
             $paymentMap[$uuidPayment] = $payment;
-            $paymentSummary[] = ['uuid_payment'=>$uuidPayment,'ds_order'=>$order,'recipient_key'=>$recipient,'amount'=>$this->money($allocated)]+($commercialAllocated===$allocated?[]:['commercial_amount'=>$this->money($commercialAllocated)]);
+            $paymentSummary[] = ['uuid_payment'=>$uuidPayment,'ds_order'=>$order,'recipient_key'=>$multi===null?$recipient:'EXTERNAL_MULTIFISCAL','amount'=>$this->money($allocated)]+($commercialAllocated===$allocated?[]:['commercial_amount'=>$this->money($commercialAllocated)]);
         }
         // Orphan movements for this obligation must not disappear from paid
         // balances simply because their payment row has another IDPAG.
@@ -578,6 +584,13 @@ final class SharedRecipientScopeRepository
                 [$intent['UUID_INTENT'],$order,$idpag,$source,$intent['SOURCE_ID'],$intent['SNAPSHOT_JSON']]);
             if(($intent['STATUS']??null)==='CANCELLED' && count($retired)===1 && $notification===null && $queue===null)continue;
             throw SifException::conflict('Another recipient bank intent is outstanding; reconcile it before a new payment');
+        }
+        // The only unsigned external receipts admitted are fully verified
+        // private bank reconciliation custody. Any notification/intent is
+        // still rejected by the custody verifier as late evidence.
+        foreach($byOrder as $order=>$payment){
+            $proof=\Prisma\Sif\Service\ManualExternalTpvInvoiceReceipt::verifiedSharedHistorical($db,$payment,$uuidOperation,$idpag,$source);
+            if($proof!==null&& !isset($byNotification[$order])&&!isset($byQueue[$order]))unset($byOrder[$order]);
         }
         if(($ignoreOrder!==null&&!$seenOwn)||$byOrder!==[] || $byNotification!==[] || $byQueue!==[])throw SifException::conflict('Recipient scope has orphan bank evidence');
     }

@@ -57,6 +57,9 @@ final class Uc088RecipientStatement extends PDOStatement
             $this->value = $this->db->existing ?? false;
         } elseif (str_contains($this->sql, 'FROM payment_allocation')) {
             $this->value = $this->db->existingAllocations;
+        } elseif (str_contains($this->sql, 'SELECT IDEMPOTENCY_KEY FROM factura WHERE')) {
+            // The test invoices are ordinary, not UC004 multiline roots.
+            $this->value = isset($this->db->invoices[$id]) ? [['IDEMPOTENCY_KEY'=>'UC088-TEST-F1']] : [];
         } elseif (str_contains($this->sql, 'FROM factura WHERE')) {
             $this->value = isset($this->db->invoices[$id])
                 ? ['BILLING_NIF_CIF' => $this->db->invoices[$id]['header']] : false;
@@ -205,4 +208,23 @@ $empty['allocations'] = [];
 $db->existing['PAYLOAD_HASH'] = (new PayloadIdempotencyValidator())->calculateHash($empty);
 $reject(fn() => $service->registerPaymentInTransaction($db, $empty),
     'Empty replay allocation family cannot hide stored recipient assignments');
+// Only the privately held exact command may cross the recipient boundary.
+$privateDb=new Uc088RecipientDb($different);
+$privateCmd=array_replace($payload,[
+    'idempotency_key'=>'PAYMENT|EXTERNAL_TPV_INVOICE|12345678',
+    'movement_type'=>'CHARGE','method'=>'REDSYS','source_channel'=>'RECONCILIATION',
+    'ds_order'=>'12345678','provider_ref'=>'12345678','reference'=>'bank-proof',
+    'idpag'=>3000001,'movement_date'=>'2026-01-10','amount'=>'2.00',
+]);
+$active=new ReflectionProperty(\Prisma\Sif\Service\ManualExternalTpvInvoiceReceipt::class,'active');
+$active->setValue(null,['db'=>$privateDb,'key'=>$privateCmd['idempotency_key'],'order'=>$privateCmd['ds_order'],
+    'plan'=>['idpag'=>$privateCmd['idpag'],'allocations'=>$privateCmd['allocations'],
+        'multifiscal_recipients'=>[$a=>'12345678Z',$b=>'87654321X']],'command'=>$privateCmd]);
+try{
+    $guard->assertLocked($privateDb,$privateCmd);
+    $check(true,'Exact private historical mixed receipt is accepted');
+    $reject(fn()=>$guard->assertLocked($privateDb,array_replace($privateCmd,['amount'=>'3.00'])),'Private grant cannot substitute amount');
+    $reject(fn()=>$guard->assertLocked($privateDb,array_replace($privateCmd,['allocations'=>[$privateCmd['allocations'][0]]])),'Private grant cannot omit an invoice');
+    $reject(fn()=>$guard->assertLocked(new Uc088RecipientDb($different),$privateCmd),'Private grant does not cross transaction connection');
+}finally{$active->setValue(null,null);}
 echo "\n{$passed} passed, 0 failed\n";

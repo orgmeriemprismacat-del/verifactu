@@ -5814,3 +5814,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC044-PROCEDENCIA-HISTORICA-LECTURA-2026-12-28-01
 
 [Consulta alumne, procedència històrica i disponibilitat operativa](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-28-consulta-alumne-procedencia-historica.md). Separació entre procedència acreditada per proves natives persistides i disponibilitat operativa de traspàs; propietaris mixtos de reserva, lectura d'arribades UC071/CANCEL amb terminal completat, protecció familiar i restricció explícita. Sense flags ni ACL nous, ni migració, ni proves DEV físiques. Ambigüitat, titularitat o partició no provada roman en revisió.
+
+### 28/12/2026 · DEC-INTRA-FAC036-TPV-EXTERN-MULTIFISCAL-2026-12-28-01
+
+[Primera emissió multifiscal TPV extern i correu PACK/GRUP](DEC-INTRA-FAC036-TPV-EXTERN-MULTIFISCAL-2026-12-28-01.md): acord Meriem; excepció històrica privada amb graf acreditat, un CHARGE i diverses F1, cua de correus v6 i diagnòstic d’assignacions incompatibles. Correcció econòmica de moviments erronis i QA DEV pendents; cap flag, DDL ni desplegament.

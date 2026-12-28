@@ -35,6 +35,23 @@ final class ManualExternalTpvFirstIssue
             &&($this->shared()?ManualWorkspaceSharedFiscalCommand::enabled($this->config):ManualLinkedRuntime::devWriteEnabled('SPECIALIST',$this->config));
     }
     private function shared():bool{return in_array($this->request['kind'],['PACK','GRUP'],true);}
+    public function multifiscal():bool{return ManualExternalTpvMultifiscalReceipt::requested($this->request);}
+    public function delivery():string{return $this->request['delivery'];}
+    public function assertUnclaimed(PDO $db):void
+    {
+        self::need($this->db===$db&&$db->inTransaction());
+        ManualExternalTpvReceipt::assertOriginalUnclaimed($db,$this->history,$this->request);
+    }
+    public function assertMultifiscalInvoice(PDO $db,array $payload):void
+    {
+        $this->assertOwner($db);
+        $p=$this->request;
+        self::need($this->multifiscal()&&$payload['uuid_operation']===$p['billing']['uuid_operation']
+            &&$payload['source_type']===$p['kind']&&$payload['source_channel']==='INTRANET'
+            &&$payload['type']==='F1'&&!isset($payload['payment'])
+            &&str_starts_with($payload['idempotency_key'],'INTRANET|EXTERNAL_MULTIFISCAL|'));
+    }
+
     public static function validate(array $p):void
     {
         $keys=['kind','anchor','idpag','billing','delivery','ds_order','recipient_nif','operation_reference','amount','movement_date','merchant_code','terminal','bank_reference','bank_hash','commercial_hash','verified_at','bank_settled','commercial_confirmed','payer_type','payer_hash','split'];
@@ -49,6 +66,7 @@ final class ManualExternalTpvFirstIssue
         ManualExternalTpvInvoiceReceipt::validate($proof);
         if(!in_array($p['kind'],['PACK','GRUP'],true))self::need($p['split']===[]);
         foreach($p['split'] as $k=>$v)self::need(preg_match('/^M:[1-9][0-9]{0,9}$/D',$k)===1);
+        ManualExternalTpvMultifiscalReceipt::validate($p);
     }
     public function invoiceProof(string $invoice):array
     {return array_diff_key($this->request,array_flip(['kind','anchor','idpag','billing','delivery']))+['invoice_uuid'=>$invoice];}
@@ -89,6 +107,9 @@ final class ManualExternalTpvFirstIssue
         }
         self::need(count($timings)===1);
         if(isset($timings['ADVANCE']))$payload['operation_date']=$day;
+        $mail=ManualWorkspaceInvoiceMail::draftPreviews($payload['billing'],$payload['lines'],$payload['totals']['total'],'Factura','v6');
+        self::need(isset($mail[$p['delivery']]));
+        $draft['mail_to']=$mail[$p['delivery']]['to'];
         $draft['payload']=$payload;$draft['expected_split']=$expected;
         return $draft;
     }
@@ -114,6 +135,17 @@ final class ManualExternalTpvFirstIssue
         try{$lock=RedsysOrderCriticalSection::acquire($db,$owner->order());try{
             if(($old=ManualExternalTpvInvoiceReceipt::resumeFirst($db,$web,$config,$owner,$apply))!==null)return $old;
             if(!$owner->shared())return $owner->specialist($web,$apply,$fingerprint);
+            if($owner->multifiscal()){
+                self::need(self::$active===null);
+                if($apply)self::$active=$owner;
+                try{$multi=ManualExternalTpvMultifiscalReceipt::run($db,$web,$config,$actor,$p,$owner,$apply,$fingerprint);}
+                finally{self::$active=null;}
+                if(!$apply)return $multi;
+                $after=ManualExternalTpvInvoiceReceipt::resumeFirst($db,$web,$config,$owner,true);
+                self::need($after!==null&&($after['uuid_payment']??null)===$multi['uuid_payment']);
+                return $after;
+            }
+
             $initial=$owner->draft($web,$intra);
             $scope=$initial['fiscal_scope'];$ids=$scope['member_ids'];
             $result=CourseCancellationIngressFence::withIdpag($db,$web,$scope['idpag'],function()use($db,$web,$intra,$history,$config,$actor,$p,$owner,$apply,$fingerprint,$initial,$ids):array{
@@ -129,7 +161,7 @@ final class ManualExternalTpvFirstIssue
                     $hash=self::hash([$p,$d['preview']['fingerprint'],$d['payload'],$d['expected_split']]);
                     self::need($d['preview']['fingerprint']===$initial['preview']['fingerprint']&&$d['payload']===$initial['payload']);
                     if(!$apply)return ['status'=>'ELIGIBLE','execution_available'=>$owner->enabled(),'fingerprint'=>$hash,
-                        'kind'=>$p['kind'],'total'=>$d['payload']['totals']['total'],'members'=>$d['expected_split'],'billing'=>$d['payload']['billing'],'lines'=>$d['payload']['lines']];
+                        'kind'=>$p['kind'],'total'=>$d['payload']['totals']['total'],'members'=>$d['expected_split'],'billing'=>$d['payload']['billing'],'lines'=>$d['payload']['lines'],'mail_to'=>$d['mail_to']];
                     self::need(is_string($fingerprint)&&hash_equals($hash,$fingerprint)&&self::$active===null);
                     self::$active=$owner;
                     try{return $owner->issueShared($tx,$web,$config,$actor,$d);}
@@ -238,7 +270,7 @@ final class ManualExternalTpvFirstIssue
     /** Diagnostic only: a conflicting historical assignment must not be
      * overwritten or split into invented bank charges. Return the original
      * fiscal partitions and the exact missing/excess amount for reconciliation. */
-    public static function reviewPartition(string $amount,array $rows):array
+    public static function reviewPartition(string $amount,array $rows,bool $verifiedMultifiscal=false):array
     {
         $gross=ManualLinkedSettlementPolicy::cents($amount);self::need($gross>0);
         $sum=0;$seen=[];$partitions=[];$reason=[];
@@ -250,11 +282,11 @@ final class ManualExternalTpvFirstIssue
             $seen[$invoice]=true;$sum+=$n;$partitions[$recipient]=($partitions[$recipient]??0)+$n;
             if(($row['compatible']??null)!==true)$reason['INCOMPATIBLE_FISCAL_ASSIGNMENT']=true;
         }
-        if(count($partitions)>1)$reason['MULTIPLE_FISCAL_RECIPIENTS']=true;
+        if(count($partitions)>1&&!$verifiedMultifiscal)$reason['MULTIPLE_FISCAL_RECIPIENTS']=true;
         if($sum>$gross)$reason['ASSIGNED_OVER_RECEIPT']=true;
         if($sum<$gross)$reason['UNASSIGNED_RECEIPT_BALANCE']=true;
         ksort($partitions,SORT_STRING);
-        return ['status'=>$reason===[]?'ORIGINAL_ASSIGNMENTS_COMPLETE':'REVIEW_REQUIRED','assigned'=>ManualLinkedSettlementPolicy::money($sum),
+        return ['status'=>$reason===[]?($verifiedMultifiscal?'MULTIFISCAL_ASSIGNMENTS_VERIFIED':'ORIGINAL_ASSIGNMENTS_COMPLETE'):'REVIEW_REQUIRED','assigned'=>ManualLinkedSettlementPolicy::money($sum),
             'remaining'=>ManualLinkedSettlementPolicy::money(max(0,$gross-$sum)),
             'excess'=>ManualLinkedSettlementPolicy::money(max(0,$sum-$gross)),
             'partitions'=>array_map([ManualLinkedSettlementPolicy::class,'money'],$partitions),'reasons'=>array_keys($reason)];
@@ -270,20 +302,48 @@ final class ManualExternalTpvFirstIssue
             $aliases=ManualIndependentHistoricalAuthorization::aliases($order);
             $args=ctype_digit($order)?$aliases:[strtoupper($order)];
             $condition=ctype_digit($order)?'DS_ORDER IN ('.implode(',',array_fill(0,count($args),'?')).')':'UPPER(DS_ORDER)=?';
-            $rows=InvoicePaymentLinkService::rows($tx,"SELECT UUID_PAYMENT,DS_ORDER,IMPORT,ESTAT,METODE,TIPUS_MOVIMENT FROM payment_transaction WHERE ($condition) LIMIT 2 FOR UPDATE",$args);
+            $rows=InvoicePaymentLinkService::rows($tx,"SELECT UUID_PAYMENT,DS_ORDER,IMPORT,ESTAT,METODE,TIPUS_MOVIMENT,IDEMPOTENCY_KEY FROM payment_transaction WHERE ($condition) LIMIT 2 FOR UPDATE",$args);
             self::need(count($rows)===1&&$rows[0]['ESTAT']==='CONFIRMED'&&$rows[0]['METODE']==='REDSYS'&&$rows[0]['TIPUS_MOVIMENT']==='CHARGE');
             $p=$rows[0];$alloc=InvoicePaymentLinkService::rows($tx,"SELECT a.UUID_FACTURA,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,f.BILLING_NIF_CIF,f.TIPUS_FACTURA,f.ESTAT_FACTURA FROM payment_allocation a JOIN factura f ON f.UUID_FACTURA=a.UUID_FACTURA WHERE a.UUID_PAYMENT=? ORDER BY a.UUID_FACTURA LIMIT 501 FOR UPDATE",[$p['UUID_PAYMENT']]);
             self::need(count($alloc)<=500);
             $parts=[];
             foreach($alloc as $a){
-                $doc=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($tx,$a['UUID_FACTURA']);
-                $billing=$doc['payload']['billing'];
-                $identity=FiscalRecipientIdentificationBoundary::toAeatIdentifier($billing);
-                $parts[]=['invoice'=>$a['UUID_FACTURA'],'recipient'=>json_encode($identity,JSON_THROW_ON_ERROR),'amount'=>$a['IMPORT_ASSIGNAT'],
-                    'compatible'=>$a['BILLING_NIF_CIF']===($billing['nif']??null)&&$a['TIPUS_FACTURA']==='F1'&&$a['ESTAT_FACTURA']==='ISSUED'
-                        &&in_array($a['TIPUS_ASSIGNACIO'],['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true)];
+                try{
+                    $doc=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($tx,$a['UUID_FACTURA']);
+                    $billing=$doc['payload']['billing'];
+                    $identity=FiscalRecipientIdentificationBoundary::toAeatIdentifier($billing);
+                    $recipient=json_encode($identity,JSON_THROW_ON_ERROR);
+                    $compatible=$a['BILLING_NIF_CIF']===($billing['nif']??null)&&$a['TIPUS_FACTURA']==='F1'&&$a['ESTAT_FACTURA']==='ISSUED'
+                        &&in_array($a['TIPUS_ASSIGNACIO'],['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true);
+                }catch(SifException $e){
+                    if(!in_array($e->getCode(),[404,409,422],true))throw $e;
+                    $recipient='Identitat fiscal no acreditada';$compatible=false;
+                }
+                $parts[]=['invoice'=>$a['UUID_FACTURA'],'recipient'=>$recipient,'amount'=>$a['IMPORT_ASSIGNAT'],'compatible'=>$compatible];
             }
-            return self::reviewPartition($p['IMPORT'],$parts)+['uuid_payment'=>$p['UUID_PAYMENT'],'order'=>$p['DS_ORDER'],'amount'=>$p['IMPORT'],'allocations'=>$parts];
+            $verifiedMulti=false;$custodyMismatch=false;
+            if(str_starts_with($p['IDEMPOTENCY_KEY'],ManualExternalTpvInvoiceReceipt::PREFIX)){
+                try{
+                    $record=ManualExternalTpvInvoiceReceipt::verified($tx,$p['UUID_PAYMENT']);
+                    $verifiedMulti=isset($record['plan']['multifiscal_recipients']);
+                }catch(SifException $e){
+                    if(!in_array($e->getCode(),[404,409,422],true))throw $e;
+                    $custodyMismatch=true;
+                }
+            }
+            $review=self::reviewPartition($p['IMPORT'],$parts,$verifiedMulti);
+            if($custodyMismatch){$review['status']='REVIEW_REQUIRED';$review['reasons'][]='CUSTODY_PROOF_MISMATCH';}
+            $resolution=match(true){
+                $custodyMismatch,
+                in_array('INCOMPATIBLE_FISCAL_ASSIGNMENT',$review['reasons'],true),
+                in_array('DUPLICATE_FISCAL_ASSIGNMENT',$review['reasons'],true),
+                in_array('ASSIGNED_OVER_RECEIPT',$review['reasons'],true)=>'RECTIFICATION_OR_ECONOMIC_CORRECTION_REQUIRED',
+                in_array('UNASSIGNED_RECEIPT_BALANCE',$review['reasons'],true)=>'ORIGINAL_FUNDS_ATTRIBUTION_REQUIRED',
+                in_array('MULTIPLE_FISCAL_RECIPIENTS',$review['reasons'],true)=>'ORIGINAL_MULTIFISCAL_PROOF_REQUIRED',
+                default=>'NO_ACTION'
+            };
+            return $review+['resolution'=>$resolution,'uuid_payment'=>$p['UUID_PAYMENT'],'order'=>$p['DS_ORDER'],'amount'=>$p['IMPORT'],'allocations'=>$parts];
+
         });}finally{RedsysOrderCriticalSection::release($db,$alias);}
     }
 
