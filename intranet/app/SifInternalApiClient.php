@@ -1139,8 +1139,7 @@ class SifInternalApiClient
         }
         $this->assertDevStudentEconomicsTransport();
         $response=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
-            $actorId,$roles,['action'=>$fromStudentConsultation?'student_consultation_payment_method_search':'payment_method_search','method'=>$method,'after'=>$after,'enrollment_ids'=>$ids]
-                + ($withdrawal ? ['context'=>'AL-012'] : []));
+            $actorId,$roles,['action'=>$fromStudentConsultation?'student_consultation_payment_method_search':'payment_method_search','method'=>$method,'after'=>$after,'enrollment_ids'=>$ids]);
         if ($fromStudentConsultation && ($response['_http_status']??null)!==200) {
             $ref=$response['_student_read_reference']??'';
             $this->cancellationLookup=[

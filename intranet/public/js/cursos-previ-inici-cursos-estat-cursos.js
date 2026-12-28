@@ -202,6 +202,16 @@
         actions.append(close);body.append(actions);card.append(body);
         return card;
     };
+    const appendDeveloperDiagnostic = (parent, result) => {
+        const d=result?.developer_diagnostic;
+        if(!canRecover() || !d || !/^[a-f0-9]{16}$/.test(d.reference??'') ||
+            !/^[A-Z_]{1,64}$/.test(d.stage??'') || !/^[A-Z0-9_]{1,80}$/.test(d.reason??'')) return;
+        const fields=[d.stage,d.reason];
+        if(/^[A-Z_]{1,64}$/.test(d.action??'')) fields.push(d.action);
+        if(/^[A-Za-z0-9_.-]{1,100}:[0-9]+$/.test(d.source??'')) fields.push(d.source);
+        fields.push('Referència del diagnòstic: '+d.reference);
+        parent.append(element('p','course-summary-warning','Developer: '+fields.join(' · ')));
+    };
     const operationResult = (code, text, retry = null, result = null, original = null) => {
         const panel = root.querySelector('#course-status-operation-results');
         const list = root.querySelector('#course-status-operation-rows');
@@ -211,7 +221,9 @@
         if (validSummary(result?.summary,original)) {
             row.className='course-summary-item';
             row.dataset.operationId=original.request_id;
-            row.append(cancellationSummary(code,result.summary,original,result.status,retry,result.pending));
+            const card=cancellationSummary(code,result.summary,original,result.status,retry,result.pending);
+            appendDeveloperDiagnostic(card.querySelector('.course-summary-body')??card,result);
+            row.append(card);
             const existing=[...list.children].find(r=>r.dataset.operationId===original.request_id);
             if(existing) {existing.replaceWith(row);return;}
         } else {
@@ -227,6 +239,7 @@
                 button.addEventListener('click', () => retry(button));
                 row.append(' ',button);
             } else if (retry) row.append(element('p','','Conserva la referència original i comunica-la a Developer.'));
+            appendDeveloperDiagnostic(row,result);
         }
         const previous=original && [...list.children].find(r=>r.dataset.operationId===original.request_id);
         if (previous) previous.replaceWith(row); else list.append(row);

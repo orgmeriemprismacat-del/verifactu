@@ -32,6 +32,9 @@ final class Cur010CommandDiagnostics
     public static function classify(Throwable $error):string
     {
         if (($reason=self::childOwnerReason($error))!==null) return $reason;
+        if ($error instanceof IntranetCancellationValidation && $error->getMessage()==='Pagament no verificat.')
+            return 'CUR010_UC006_PAYMENT_UNVERIFIED';
+
         $safe=['CUR010_ADMISSION_UNQUALIFIED','CUR010_ADMISSION_SCHEMA_REQUIRED','CUR010_ADMISSION_BUSY','CUR010_ORIGINAL_ROOT_MISSING','CUR010_WEB_SCHEMA_UNAVAILABLE','CUR010_ADMISSION_TABLE_REQUIRED',
             'CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION','CUR010_PAY_SCHEMA_UNAVAILABLE','CUR010_ECONOMIC_API_UNAVAILABLE','CUR010_EDITION_BUSY',
             'CUR010_LEASE_LOST','CUR010_ADMISSION_LOST','CUR010_ROSTER_CHANGED','CUR010_ORIGINAL_RECOVERY_REQUIRED','CUR010_RECOVERY_DEVELOPER_ONLY'];
