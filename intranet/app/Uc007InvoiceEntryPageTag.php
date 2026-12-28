@@ -41,8 +41,9 @@ final class Uc007InvoiceEntryPageTag
         try {
             require_once __DIR__ . '/Uc001ReadChannelGate.php';
             Uc001ReadChannelGate::assertReady('SIF_UC007_QUERY_ENABLED');
-            Uc001ReadChannelGate::assertSifTarget((string) getenv('SIF_INTERNAL_API_URL'),
-                (string) (getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
+            $path=(string)(getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php');
+            if ($path!=='/api/factures/query.php') return false;
+            Uc001ReadChannelGate::assertSifTarget((string) getenv('SIF_INTERNAL_API_URL'),$path);
             return true;
         } catch (Throwable) {
             return false;

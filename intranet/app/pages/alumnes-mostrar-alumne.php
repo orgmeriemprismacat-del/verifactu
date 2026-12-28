@@ -104,16 +104,24 @@ try {
 <?php
     // Do not advertise a page or a PDF action that needs the separate
     // Factures READ permission to a reader of Consulta alumne alone.
-    $invoicePageReady = Uc007InvoiceEntryPageTag::pageReady() && Uc007InvoiceEntryPageTag::queryReady();
+    $invoiceHistoryReady = getenv('SIF_ENV')==='development' && getenv('SIF_UC042_ECONOMIC_UI_ENABLED')==='1' && getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')==='1';
+    $invoiceQueryReady = Uc007InvoiceEntryPageTag::queryReady();
+    $invoicePageReady = Uc007InvoiceEntryPageTag::pageReady() && $invoiceQueryReady;
     $invoiceDocumentReady = Uc007InvoiceEntryPageTag::documentReady();
-    if ($invoicePageReady || $invoiceDocumentReady) {
+    if ($invoiceHistoryReady || $invoiceQueryReady || $invoicePageReady || $invoiceDocumentReady) {
         try {
             LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/factura/');
         } catch (Throwable $error) {
-            $invoicePageReady = $invoiceDocumentReady = false;
+            $invoiceHistoryReady = $invoiceQueryReady = $invoicePageReady = $invoiceDocumentReady = false;
         }
     }
 ?>
+<?php if ($invoiceHistoryReady): ?>
+        <meta name="prisma-enrollment-invoices" content="1">
+<?php endif; ?>
+<?php if ($invoiceQueryReady): ?>
+        <meta name="prisma-uc007-query" content="1">
+<?php endif; ?>
 <?php if ($invoicePageReady): ?>
         <meta name="prisma-uc007-invoice-entry" content="1">
 <?php endif; ?>

@@ -91,7 +91,17 @@ final class InvoiceQueryService
 
     public function search(array $actor, array $criteria, int $limit = 50): array
     {
+        // Context pagination counts only visible results; never count denied invoices.
+        $visibleOffset = $criteria['enrollment_offset'] ?? 0;
+        $withDocuments = $criteria['enrollment_documents'] ?? false;
+        $scoped = array_key_exists('enrollment_offset', $criteria) || array_key_exists('enrollment_documents', $criteria);
+        unset($criteria['enrollment_offset'], $criteria['enrollment_documents']);
         $criteria = $this->criteriaValidator->validate($criteria);
+        if (!is_int($visibleOffset) || $visibleOffset < 0 || $visibleOffset > 1000000 || !is_bool($withDocuments)
+            || ($scoped && (($criteria['source_type'] ?? null) !== 'INSCRIPCIO'
+                || count($criteria['source_ids'] ?? []) !== 1))) {
+            throw SifException::validation('Invalid enrollment query page');
+        }
         $limit = max(1, min(100, $limit));
         $results = [];
         $offset = 0;
@@ -120,7 +130,23 @@ final class InvoiceQueryService
                     continue;
                 }
 
-                $results[] = $projected['invoice'];
+                if ($visibleOffset > 0) {
+                    --$visibleOffset;
+                    continue;
+                }
+                $item = $projected['invoice'];
+                if ($withDocuments) {
+                    // Query projection is authoritative. MINIMAL never acquires
+                    // PDF identifiers or the protected relation evidence.
+                    $item['enrollment_documents'] = [];
+                    if (array_key_exists('is_historical', $item)) {
+                        $view = $this->viewEnrollmentDocuments($actor, $uuid, (int) $criteria['source_ids'][0]);
+                        if ($view !== null) {
+                            $item['enrollment_documents'] = $view['documents'];
+                        }
+                    }
+                }
+                $results[] = $item;
                 if (count($results) > $limit) {
                     break 2;
                 }

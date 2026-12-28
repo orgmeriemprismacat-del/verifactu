@@ -182,8 +182,14 @@ $many = uc007FixtureSearch([$minimal['invoice'], $second]);
 $add('Multiple matches are returned without choosing a detail', $byEnrollment,
     [uc007FixtureReply('search', $many)], 200, [$searchCall(42)],
     ['ok' => true, 'resolution' => 'MULTIPLE', 'results' => $many['results'], 'count' => 2]);
-$add('Truncated enrollment search fails instead of choosing a detail', $byEnrollment,
-    [uc007FixtureReply('search', uc007FixtureSearch([$minimal['invoice']], true))], 422, [$searchCall(42)]);
+$pageCall=uc007FixtureCall('search',['source_type'=>'INSCRIPCIO','source_ids'=>[42],'enrollment_offset'=>1],20);
+$add('Multiple pages are accumulated before selecting a detail', $byEnrollment,
+    [uc007FixtureReply('search',uc007FixtureSearch([$minimal['invoice']],true)),
+     uc007FixtureReply('search',uc007FixtureSearch([$second]))],200,[$searchCall(42),$pageCall],
+    ['ok'=>true,'resolution'=>'MULTIPLE','results'=>[$minimal['invoice'],$second],'count'=>2]);
+$add('Repeated page is rejected rather than silently truncating', $byEnrollment,
+    [uc007FixtureReply('search',uc007FixtureSearch([$minimal['invoice']],true)),
+     uc007FixtureReply('search',uc007FixtureSearch([$minimal['invoice']],true))],502,[$searchCall(42),$pageCall],$generic);
 $brokenSearch = $one; $brokenSearch['count'] = 0;
 $add('Malformed search is never NO_SIF', $byEnrollment,
     [uc007FixtureReply('search', $brokenSearch)], 502, [$searchCall(42)], $generic);
