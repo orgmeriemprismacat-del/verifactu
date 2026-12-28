@@ -16,6 +16,8 @@ $read->assertDevStudentEconomicsTransport();
 $root='https://pay-dev.prisma.cat';
 $path='/api/students/economics.php';
 $guard->invoke($read,$root.$path,$path,['id_insc'=>42]);
+$guard->invoke($read,$root.$path,$path,['action'=>'student_consultation_summary','id_insc'=>42]);
+$guard->invoke($read,$root.$path,$path,['action'=>'student_consultation_payment_method_search','method'=>'TPV','after'=>0,'enrollment_ids'=>[42]]);
 $guard->invoke($read,$root.$path,$path,['action'=>'direct_charge_methods']);
 $guard->invoke($read,$root.$path,$path,['action'=>'selected_enrollment_documents','id_insc'=>42]);
 $guard->invoke($read,$root.$path,$path,['action'=>'novice_promotion_summary','id_insc'=>42,'dni'=>'TEST-A']);
@@ -43,7 +45,8 @@ $economicFile=file_get_contents(dirname(__DIR__).'/app/ajax/alumnes/sifSituacioE
 if (!str_contains($promotionFile,"DevStudentAjaxReadContext::open('SIF_NOVICE_PROMOTION_UI_ENABLED'")
     || !str_contains($promotionFile,'forStudentConsultation()->viewNovicePromotionSummary')
     || str_contains($promotionFile,'SIF_APP_ROOT')
-    || !str_contains($economicFile,'forStudentConsultation()->viewStudentEconomics'))
+    || !str_contains($economicFile,'forStudentConsultation()->viewStudentEconomics')
+    || !str_contains($economicFile,'fromStudentConsultation: true'))
     throw new LogicException('Student reader transport regressed');
 $paySource=file_get_contents(dirname(__DIR__,2).'/sif/public/api/students/economics.php');
 $begin=strpos($paySource,"if ((\$payload['action'] ?? null) === 'novice_promotion_summary')");
@@ -51,6 +54,7 @@ $end=strpos($paySource,'// Manual invoice discovery',$begin);
 $action=substr($paySource,$begin,$end-$begin);
 if ($begin===false || $end===false
     || strpos($paySource,'$authenticator->authenticate(')>$begin
+    || !str_contains($action,'StudentConsultationSectionAcl::readResolver($config,$sifDb,$actor)')
     || strpos($action,'resolveFull($actor)')===false
     || strpos($action,'resolveFull($actor)')>strpos($action,'ConnectionFactory::makeLegacy')
     || !str_contains($action,'$normalize($identities[0]) !== $identity')

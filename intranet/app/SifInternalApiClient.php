@@ -270,7 +270,7 @@ class SifInternalApiClient
             || ($this->devScope==='UC004' && !in_array($payload['action']??null,['preview','confirm'],true))
             || ($this->devScope==='STUDENT_READ' &&
                 !(array_key_exists('action',$payload)
-                    ? in_array($payload['action'],['payment_method_search','direct_charge_methods','enrollment_family_history','gift_redemption_evidence','selected_enrollment_documents','novice_promotion_summary'],true)
+                    ? in_array($payload['action'],['payment_method_search','direct_charge_methods','enrollment_family_history','gift_redemption_evidence','selected_enrollment_documents','novice_promotion_summary','student_consultation_summary','student_consultation_payment_method_search'],true)
                     : isset($payload['id_insc']) && array_diff(array_keys($payload),['id_insc','correlation_id'])===[]))) {
             throw new RuntimeException('Operació fora de l’àmbit de consulta',403);
         }
@@ -898,7 +898,8 @@ class SifInternalApiClient
         string $actorId,
         array $roles,
         int $idInsc,
-        ?string $correlationId = null
+        ?string $correlationId = null,
+        bool $fromStudentConsultation = false
     ): array {
         if ($this->studentEconomicsUrl === '') {
             throw new RuntimeException('SIF student economic API is not configured');
@@ -910,6 +911,10 @@ class SifInternalApiClient
         $payload = [
             'id_insc' => $idInsc,
         ];
+        if ($fromStudentConsultation) {
+            $this->assertDevStudentEconomicsTransport();
+            $payload['action'] = 'student_consultation_summary';
+        }
         $correlationId = trim((string) $correlationId);
         if ($correlationId !== '') {
             $payload['correlation_id'] = $correlationId;
@@ -1005,7 +1010,8 @@ class SifInternalApiClient
 
     /** #2005: exact DEV transport and bounded, strictly validated search page. */
     public function searchEnrollmentPaymentMethods(
-        string $actorId,array $roles,string $method,int $after,?array $ids
+        string $actorId,array $roles,string $method,int $after,?array $ids,
+        bool $fromStudentConsultation = false
     ): array {
         if ($after<0 || $after>2147483647 || trim($method)==='' || strlen($method)>400
             || ($ids!==null && ($after!==0 || !array_is_list($ids) || $ids===[] || count($ids)>500))) {
@@ -1016,7 +1022,7 @@ class SifInternalApiClient
         }
         $this->assertDevStudentEconomicsTransport();
         $response=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
-            $actorId,$roles,['action'=>'payment_method_search','method'=>$method,'after'=>$after,'enrollment_ids'=>$ids]);
+            $actorId,$roles,['action'=>$fromStudentConsultation?'student_consultation_payment_method_search':'payment_method_search','method'=>$method,'after'=>$after,'enrollment_ids'=>$ids]);
         if (($response['_http_status']??null)===403) throw new RuntimeException('Sense permís de consulta econòmica',403);
         if (($response['_http_status']??null)===409) throw new RuntimeException('Hi ha pagaments pendents de conciliar. No es pot garantir el resultat del filtre.',409);
         if (($response['_http_status']??null)!==200 || ($response['ok']??null)!==true
@@ -2182,7 +2188,7 @@ class SifInternalApiClient
         $ref = '';
         $studentPanel = $url === 'https://pay-dev.prisma.cat/api/students/economics.php'
             && $signedPath === '/api/students/economics.php'
-            && (($payload['action'] ?? null) === 'novice_promotion_summary'
+            && (in_array($payload['action'] ?? null, ['novice_promotion_summary','student_consultation_summary'], true)
                 || (!array_key_exists('action',$payload) && isset($payload['id_insc'])));
         if ($uc004 || $studentPanel) {
             foreach ($headers as $header) {

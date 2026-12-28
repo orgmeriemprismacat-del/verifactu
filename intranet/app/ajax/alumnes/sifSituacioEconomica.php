@@ -16,13 +16,14 @@ try {
     }
     $id = DevStudentAjaxReadContext::id($payload['id_insc'] ?? null);
     $correlation = $payload['correlation_id'] ?? null;
-    if ($correlation !== null && (!is_string($correlation) || mb_strlen($correlation, 'UTF-8') > 120)) {
+    $correlationLength = is_string($correlation) ? preg_match_all('/./us', $correlation) : false;
+    if ($correlation !== null && ($correlationLength === false || $correlationLength > 120)) {
         throw new RuntimeException('INVALID_CORRELATION', 422);
     }
     $stage = 'SIF_TRANSPORT';
     require_once $root . '/app/SifInternalApiClient.php';
     DevStudentAjaxReadContext::upstream(
-        SifInternalApiClient::forStudentConsultation()->viewStudentEconomics($actor, $roles, $id, $correlation),
+        SifInternalApiClient::forStudentConsultation()->viewStudentEconomics($actor, $roles, $id, $correlation, fromStudentConsultation: true),
         'UC042'
     );
 } catch (Throwable $error) {

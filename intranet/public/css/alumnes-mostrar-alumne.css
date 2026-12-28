@@ -1334,3 +1334,12 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-panel > .card-
 
 #prisma-modal-academic-enrollment .v12-invoice-secondary:focus-visible { outline:2px solid #486aa9; outline-offset:2px; }
 #prisma-modal-academic-enrollment .v12-invoice-list button { margin-top:.4rem; }
+
+/* The badge is a real enrollment annotation, never a placeholder. */
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-note:empty {
+    display:none!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-note.text-danger {
+    background:#fce8ed!important;color:#a62339!important;
+    font-weight:700;line-height:1.35;
+}
