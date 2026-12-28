@@ -41,6 +41,7 @@ final class TransitionalDedicatedWebWriter
 'UPDATE'=>['data_baixa','insc curs','motiu_baixa','perenne','qui_baixa']]],
 'COURSE_CHANGE_INTRA'=>['intra_course_change_request_2007'=>['INSERT'=>['actor','input_hash','operation_key','reviewed_amounts','reviewed_input','source_id','source_idpag']],'intra_course_change_2007'=>['INSERT'=>['actor','moodle_plan','new_idpag','old_idpag','paid_preparation','phase','request_hash','snapshot_hash','source_id','unpaid_notice_context'],'UPDATE'=>['paid_stage','phase','target_id','unpaid_moodle','unpaid_notice_ack']],'intra_course_change_notice_2007'=>['INSERT'=>['event_id','manifest','progress','revision','scope_sha256'],'UPDATE'=>['progress','revision']],'inscripcions'=>['INSERT'=>['a_pagar','adreca','any','codi_postal','cognoms','comentaris','conegut','correu','curs','data pag','data_insc','dni','factura_relacionada','fraccio','fraccionat','idpag','insc curs','insc_mailing','mes','nom','observacions','pag_observacions','pagament','perenne','perfil','poblacio','telefon','tipus_desc','tipus_insc','titulacio','usuari','valid_desc'],'UPDATE'=>['data_baixa','insc curs','motiu_baixa','perenne','qui_baixa']]],
 'COURSE_CHANGE_SIF'=>['intra_course_change_request_2007'=>['UPDATE'=>['sif_attempted_at']],'intra_course_change_2007'=>['UPDATE'=>['paid_academic','paid_moodle','paid_notice_ack','phase']],'intra_course_change_notice_2007'=>['INSERT'=>['event_id','manifest','progress','revision','scope_sha256'],'UPDATE'=>['progress','revision']],'inscripcions'=>['UPDATE'=>['data_baixa','fraccionat','insc curs','motiu_baixa','perenne','qui_baixa']]],
+'COURSE_TERMS'=>['inscripcions'=>['UPDATE'=>['a_pagar','fraccionat']],'intra_course_terms'=>['INSERT'=>['request_key','digest','actor','enrollment_id','idpag','command_json','result_json','mail_digest','mail_state'],'UPDATE'=>['mail_state']]],
 'CERTIFICATE'=>['inscripcions'=>['UPDATE'=>['obs cert']]],
 'CANCELLATION'=>['inscripcions'=>['UPDATE'=>['data_baixa','insc curs','motiu_baixa','observacions','perenne','qui_baixa']]],
 'USOC_CHANGE'=>['inscripcions'=>['INSERT'=>['a_pagar','adreca','any','codi_postal','cognoms','comentaris','conegut','correu','curs','data pag','data_insc','dni','entitat','factura_relacionada','fraccio','fraccionat','idpag','insc curs','insc_mailing','mes','nom','observacions','pag_observacions','pagament','pais_emissor_document','perfil','poblacio','telefon','tipus_desc','tipus_document','tipus_insc','titulacio','usoc_payment_model','usuari','valid_desc'],
@@ -63,10 +64,17 @@ final class TransitionalDedicatedWebWriter
     {
         $profiles=array_keys(self::PROFILES);
         return in_array($environment,['PRE','PROD'],true)
-            ?array_values(array_filter($profiles,static fn(string $p):bool=>!self::courseChange($p))):$profiles;
+            ?array_values(array_filter($profiles,static fn(string $p):bool=>!self::courseChange($p)&&$p!=='COURSE_TERMS')):$profiles;
     }
     private static function courseChange(string $profile):bool
     { return in_array($profile,['COURSE_CHANGE_INTRA','COURSE_CHANGE_SIF'],true); }
+    /** Only these administrative tables may be reached from the existing
+     * WEB transaction, by the explicit DEV owner profile. */
+    private static function intraTable(string $profile):?string
+    {
+        return self::courseChange($profile)?'intra_course_change_notice_2007':
+            ($profile==='COURSE_TERMS'?'intra_course_terms':null);
+    }
     private static function suffix(): ?string
     { return match(getenv('SIF_ENV')){'development'=>'DEV','preproduction'=>'PRE','production'=>'PROD',default=>null}; }
     private static function deny(): never
@@ -80,6 +88,14 @@ final class TransitionalDedicatedWebWriter
                 && getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')==='1'
             : $suffix!==null && getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_'.$suffix.'_ENABLED')==='1'
                 && getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_QUALIFIED_'.$suffix.'_ENABLED')==='1';
+        // Terms already has an independent DEV gate. It does not require
+        // enabling the common fence, but if requested that fence must be coherent.
+        if($profile==='COURSE_TERMS'){
+            if($suffix!=='DEV'||getenv('SIF_COURSE_TERMS_DEV')!=='1'
+                ||(self::requested()&&!$qualified)||getenv('SIF_AEAT_ENABLED')!=='0'
+                ||getenv('SIF_FISCAL_QR_ENABLED')!=='0')self::deny();
+            return;
+        }
         if(!isset(self::PROFILES[$profile])||!$qualified||(self::courseChange($profile)&&$suffix!=='DEV')
             ||getenv('SIF_AEAT_ENABLED')!=='0'||getenv('SIF_FISCAL_QR_ENABLED')!=='0')self::deny();
     }
@@ -87,6 +103,7 @@ final class TransitionalDedicatedWebWriter
     { return match(self::suffix()){'DEV'=>'web_dev','PRE'=>'web_pre','PROD'=>'gestio',default=>''}; }
     public static function settings(string $profile,array $base): array
     {
+        if($profile==='COURSE_TERMS')self::deny(); // PAY factory only
         if(!self::requested()){if(self::courseChange($profile))self::deny();return $base;}
         self::qualify($profile);
         if($profile==='LEGACY_SHARED')self::deny(); // not a dedicated writer credential
@@ -102,14 +119,14 @@ final class TransitionalDedicatedWebWriter
     }
     public static function assertIndependent(string $user,string $password,string $profile): void
     {
-        if(!self::requested()){if(self::courseChange($profile))self::deny();return;}
+        if(!self::requested()&&$profile!=='COURSE_TERMS'){if(self::courseChange($profile))self::deny();return;}
         self::qualify($profile);
         if(trim($user)===''||$password==='')self::deny();
-        $prefixes=['WEB_DB','SIF_DB','SIF_LEGACY_DB','SIF_LEGACY_INTRANET_DB','SIF_UC002_WEB_WRITER',
+        $prefixes=['WEB_DB','SIF_DB','SIF_LEGACY_DB','SIF_LEGACY_INTRANET_DB','SIF_LEGACY_HISTORY_DB','INTRA_STUDENT_AUDIT_DB','SIF_UC002_WEB_WRITER',
             'SIF_CLAIM_WEB_WRITER','SIF_REDSYS_WEB_WRITER','SIF_UC047_WEB_WRITE'];
         $existing=['DISCOUNT_DOCUMENTARY'=>'SIF_UC116_WEB_WRITE','DISCOUNT_NOVICE'=>'SIF_NOVICE_WEB_WRITE',
             'CANCELLATION'=>'SIF_ENROLLMENT_CANCELLATION_WEB','DISCOUNT_SENSITIVE'=>'SIF_UC020B_WEB_WRITE',
-            'COURSE_CHANGE_SIF'=>'SIF_UC071_WEB_WRITE'];
+            'COURSE_CHANGE_SIF'=>'SIF_UC071_WEB_WRITE','COURSE_TERMS'=>'SIF_COURSE_TERMS_WEB_WRITE'];
         foreach($existing as $other=>$prefix)if($other!==$profile)$prefixes[]=$prefix;
         foreach(array_keys(self::PROFILES) as $other) {
             if($other!==$profile)$prefixes[]='SIF_TRANSITIONAL_'.$other.'_'.self::suffix();
@@ -123,6 +140,7 @@ final class TransitionalDedicatedWebWriter
     }
     public static function assertMysqli(mysqli $db,string $profile): void
     {
+        if($profile==='COURSE_TERMS')self::deny(); // PDO only
         if(!self::requested()){if(self::courseChange($profile))self::deny();return;}
         self::qualify($profile);
         try {
@@ -136,7 +154,7 @@ final class TransitionalDedicatedWebWriter
     }
     public static function assertPdo(PDO $db,string $profile): void
     {
-        if(!self::requested()){if(self::courseChange($profile))self::deny();return;}
+        if(!self::requested()&&$profile!=='COURSE_TERMS'){if(self::courseChange($profile))self::deny();return;}
         self::qualify($profile);
         try {
             if($db->inTransaction()||$db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
@@ -148,24 +166,27 @@ final class TransitionalDedicatedWebWriter
                 self::schema(),$profile,(string)$row[1]==='1');
         }catch(Throwable){self::deny();}
     }
-    /** Exact column grants; no broad writes, roles, proxy, delegation or cross-schema grants.
+    /** Exact column grants; no broad writes, roles, proxy or delegation. The only
+     * cross-schema exception is the named INTRA table of a DEV owner.
      * SELECT on the one WEB schema is needed by existing business validations.
      */
     public static function assertGrants(array $grants,string $schema,string $profile,bool $literal=false): void
     {
         if(!isset(self::PROFILES[$profile])||!in_array($schema,['web_dev','web_pre','gestio'],true)||!$grants)self::deny();
-        if(self::courseChange($profile)&&$schema!=='web_dev')self::deny();
+        if(self::intraTable($profile)!==null&&$schema!=='web_dev')self::deny();
         $expected=self::PROFILES[$profile];$actual=[];$read=false;
+        $intra=self::intraTable($profile);$intraRead=false;
         foreach($grants as $grant){
             if(!is_string($grant)||preg_match('/\bWITH\s+(?:GRANT|ADMIN)\s+OPTION\b/i',$grant)
                 ||!preg_match('/^GRANT (.+) ON (\*|\x60[^\x60]+\x60)\.(\*|\x60[^\x60]+\x60) TO (.+)$/iD',$grant,$m))self::deny();
             $db=trim($m[2],'`');$table=trim($m[3],'`');
             if(strcasecmp($m[1],'USAGE')===0&&$db==='*'&&$table==='*')continue;
-            $dbExpected=$table==='*'&&!$literal?str_replace('_','\\_',$schema):$schema;
+            $isIntra=$intra!==null&&$table===$intra;
+            $dbExpected=$isIntra?'intra_dev':($table==='*'&&!$literal?str_replace('_','\\_',$schema):$schema);
             if($db!==$dbExpected)self::deny();
             foreach(preg_split('/,(?![^()]*\))/',$m[1]) as $priv){
                 $priv=trim($priv);
-                if(strcasecmp($priv,'SELECT')===0){if($table==='*')$read=true;continue;}
+                if(strcasecmp($priv,'SELECT')===0){if($isIntra)$intraRead=true;elseif($table==='*')$read=true;continue;}
                 if($table==='*'||!preg_match('/^(INSERT|UPDATE)\s*\((.+)\)$/iD',$priv,$c))self::deny();
                 $verb=strtoupper($c[1]);
                 if(!isset($expected[$table][$verb]))self::deny();
@@ -177,7 +198,7 @@ final class TransitionalDedicatedWebWriter
                 }
             }
         }
-        if(!$read)self::deny();
+        if(!$read||($intra!==null&&!$intraRead))self::deny();
         if($profile==='LEGACY_SHARED')return; // optional safe academic subset, never enrollment or allocation
         foreach($expected as $table=>$verbs)foreach($verbs as $verb=>$columns)foreach($columns as $col)
             if(!isset($actual[$table][$verb][$col]))self::deny();
@@ -189,8 +210,10 @@ final class TransitionalDedicatedWebWriter
     {
         self::qualify($profile);
         if(preg_match('/^\s*SELECT\b/i',$sql)){\TransitionalLegacyWriterGuard::assertSql($sql);return;}
-        if(!preg_match('/^\s*(INSERT\s+INTO|UPDATE)\s+`?([a-zA-Z0-9_]+)`?\s/i',$sql,$m))self::deny();
+        if(!preg_match('/^\s*(INSERT\s+INTO|UPDATE)\s+(?:(`?intra_dev`?)\.)?`?([a-zA-Z0-9_]+)`?(?:\s|\()/i',$sql,$m))self::deny();
         $verb=strtoupper($m[1])==='UPDATE'?'UPDATE':'INSERT';
-        if(!isset(self::PROFILES[$profile][$m[2]][$verb]))self::deny();
+        $table=$m[3];$intra=self::intraTable($profile);
+        if(($m[2]!==''&&$table!==$intra)||($m[2]===''&&$table===$intra)
+            ||!isset(self::PROFILES[$profile][$table][$verb]))self::deny();
     }
 }

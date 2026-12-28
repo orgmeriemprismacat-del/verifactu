@@ -2,6 +2,8 @@
 
 **28/12/2026 · Acord Meriem.** Mode transitori, cap flag activat. Supera parcialment les decisions i migracions WEB anteriors d’auditoria d’edició, observacions de pagament i condicions; la resta (ACL, tokens, claus criptogràfiques, controls de titularitat i funcionament acadèmic WEB) es conserva.
 
+> **Actualització posterior:** la [revisió de propietat de taules](DEC-INTRA-TABLE-OWNERSHIP-2026-12-28-01.md) completa el tall de condicions (arxiu verificat de la font WEB, compte PAY dedicat i grants exactes) i trasllada el diari d'avisos UC071. Els passos operatius de condicions d'aquesta primera decisió s'han de llegir conjuntament amb la nova.
+
 ## Diagnòstic i propietat
 
 * 503 `personal_fields` amb `AUDIT_SECRET` i `AUDIT_CONNECTION` (referències 1ceb6f640560c80f i aef7b0fedd8e406b): l'editor no ha de dependre de taules d’auditoria a WEB. Un únic registre INTRA conserva els tres tipus d’evidència, les claus de petició, actor, matrícula, resultat i formats criptogràfics existents. Una intenció UNKNOWN durable precedeix l'escriptura WEB; si el resultat és desconegut, cal revisar-la abans de repetir. No s'inventen evidències ni s'eliminen taules històriques.

@@ -26,10 +26,25 @@ final class IntranetCourseTermsHistory
             return [(int)$idpag,$owner,$title,(string)$year,(string)$month,(string)$course];
         } finally {$s->close();}
     }
+    /** The historical WEB source must be reconciled/archived before INTRA
+     * history is advertised as the complete current journal. */
+    private static function assertCutover(LegacyConnexioWeb|ConnexioWeb $web):void
+    {
+        $prepare=$web instanceof ConnexioWeb ? $web->prepareIndependent(...) : $web->prepare(...);
+        $stmt=$prepare("SELECT COUNT(*) FROM information_schema.tables
+            WHERE table_schema='web_dev' AND table_name='intra_course_terms'");
+        if (!$stmt instanceof mysqli_stmt) throw new RuntimeException();
+        try {
+            if (!$stmt->execute()||!$stmt->bind_result($count)||$stmt->fetch()!==true||(int)$count!==0)
+                throw new RuntimeException();
+        } finally {$stmt->close();}
+    }
+
     public static function read(LegacyConnexioWeb|ConnexioWeb $web,int $id,string $dni): string
     {
         $intra=null;
         try {
+            if (getenv('SIF_ENV')==='development') self::assertCutover($web);
             $anchor=self::anchor($web,$id,$dni);
             [$idpag,$owner,$title,$year,$month,$course]=$anchor;
             $identity=hash('sha256',json_encode([$owner,$title,$year,$month,$course],JSON_THROW_ON_ERROR));
@@ -47,6 +62,7 @@ final class IntranetCourseTermsHistory
                         json_decode($result,true,8,JSON_THROW_ON_ERROR),$mail,$identity,(string)$actor);
                 }
                 if ($next!==null || self::anchor($web,$id,$dni)!==$anchor) throw new RuntimeException();
+                if (getenv('SIF_ENV')==='development') self::assertCutover($web);
                 return $items===''?'':'<details class="w-100 text-start mb-2"><summary>Historial de condicions de pagament i recordatoris</summary><ol>'
                     .$items.'</ol>'.($limited?'<p class="small">Consulta limitada als 50 registres més recents.</p>':'').'</details>';
             } finally {$stmt->close();}

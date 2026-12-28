@@ -47,3 +47,9 @@ S'apliquen dos perfils propis quan la tríada DEV i AEAT/QR=0 estan verificats. 
 El perfil INTRA usa SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER/PASSWORD; el perfil SIF conserva SIF_UC071_WEB_WRITE_DSN/USER/PASSWORD, amb el mateix DSN WEB DEV i credencials independents del lector. Cada PDO o mysqli es qualifica amb SHOW GRANTS. Les dues vies no poden actualitzar PAGAMENT, A_PAGAR, IDPAG ni FACTURA_RELACIONADA. El PAGAMENT inicial zero en un INSERT no és una projecció de cobrament; la projecció posterior continua amb el seu compte i lease #1986. No hi ha ni saldo ni moneder.
 
 La plantilla comentada no és una concessió real; cal aplicar-la i acreditar-la separadament a DEV després de validar l'esquema. No s'han activat flags, permisos ni migracions.
+
+### 28/12/2026 — propietat INTRA d'avisos i condicions (DEV)
+
+[Decisió i tall coordinat](../../../00-control/01-governanca/DEC-INTRA-TABLE-OWNERSHIP-2026-12-28-01.md). Els dos perfils UC071 conserven la sessió WEB i només tenen l'excepció explicitada a `intra_dev.intra_course_change_notice_2007`; els grants d'escriptura de l'origen WEB ja no són vàlids. SELECT per taula i mateix conjunt de columnes d'INSERT/UPDATE. Es manté FOR UPDATE al terminal, el mateix MySQL/InnoDB i el claim CAS durable. No accés ampli a INTRA.
+
+`COURSE_TERMS` és un perfil exclusiu PAY DEV, sota el gate de condicions anterior i coherència de frontera quan es demana, AEAT/QR OFF. Mateix DSN WEB, credencial `SIF_COURSE_TERMS_WEB_WRITE_USER/PASSWORD`; SELECT WEB, UPDATE únicament A_PAGAR/FRACCIONAT, SELECT/INSERT i UPDATE mail_state només a `intra_dev.intra_course_terms`. El worker i la confirmació revaliden l'autoritat existent. No s'habilita cap flag ni es concedeixen grants en aquesta PR. PRE/PROD i grants globals/cross-schema a altres taules es rebutgen. La font WEB antiga ha d'estar arxivada després de la còpia verificada abans de reprendre els escriptors.

@@ -37,6 +37,7 @@ final class TransitionalCourseChangeUnpaidFiscalOwner
             &&!$journal->inTransaction()&&$journal->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
             &&in_array($journal->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
             &&self::scalar($journal,"SELECT DATABASE()='web_dev' AND @@autocommit=1")==1&&$origin>0);
+        TransitionalCourseChangeNoticeCompletion::assertStorage($journal);
         $lock='intra-cc-command-2007:'.$origin;
         self::check((int)self::scalar($journal,'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0)',[$lock])===0);
         self::check((int)self::scalar($journal,'SELECT GET_LOCK(?,0)',[$lock])===1);
@@ -184,8 +185,9 @@ final class TransitionalCourseChangeUnpaidFiscalOwner
             $active=$repo->activeForEnrollment($sif,$id);
             self::check($active===null||$active['UUID_EVENT']===$a['event']);
         }
+        TransitionalCourseChangeNoticeCompletion::assertStorage($web);
         $notice=self::one($web,'SELECT event_id,scope_sha256,manifest,revision,progress
-            FROM intra_course_change_notice_2007 WHERE event_id=? FOR UPDATE',[$a['event']]);
+            FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=? FOR UPDATE',[$a['event']]);
         $accepted=TransitionalCourseChangeNoticeCompletion::acceptedCandidate($a['event'],$notice);
         $terminal=$status==='COMPLETED'||($status==='COMMUNICATION_PENDING'&&$accepted);
         $closed=$job['phase']!=='PAID_DESTINATION_STAGED';
@@ -317,8 +319,9 @@ final class TransitionalCourseChangeUnpaidFiscalOwner
                 $decision=TransitionalCourseChangeUnpaidFiscalEvent::validate($row,$history,$destination,$a['destination_idpag'],$a,false);
                 self::check($repo->movements($sif,$a['event'])===[]&&$repo->fiscalEffect($sif,$a['event'])===null);
             }
+            TransitionalCourseChangeNoticeCompletion::assertStorage($web);
             $notice=$row===null?null:self::one($web,'SELECT event_id,scope_sha256,manifest,revision,progress
-                FROM intra_course_change_notice_2007 WHERE event_id=? FOR UPDATE',[$a['event']]);
+                FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=? FOR UPDATE',[$a['event']]);
             $accepted=$row!==null&&TransitionalCourseChangeNoticeCompletion::acceptedCandidate($a['event'],$notice);
             $terminal=$status==='COMPLETED'||($status==='COMMUNICATION_PENDING'&&$accepted);
             $closed=$job['phase']!=='PAID_DESTINATION_STAGED';

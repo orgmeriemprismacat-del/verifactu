@@ -6164,3 +6164,8 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-TRANSFER-INTENTS-MULTIPLES-2026-12-28-01
 
 [Transferència independent amb imports diferents i múltiples intencions pendents](DEC-INTRA-FAC036-TRANSFER-INTENTS-MULTIPLES-2026-12-28-01.md): acord Meriem. SUPERADA PARCIALMENT la limitació d'una sola intenció i import idèntic de DEC-INTRA-FAC036-TRANSFER-INTENT-PENDENT-2026-12-28-01. CURS ordinari, primera i posteriors fraccions acreditades; graf TPV intacte, set complet i locks Redsys, clau de transferència separada, notificacions tardanes al circuit natiu. QA local PASS; DEV físic NV, sense flags, DDL ni desplegament.
+
+
+### 28/12/2026 · DEC-INTRA-TABLE-OWNERSHIP-2026-12-28-01
+
+[Propietat de les altres taules intra_](./DEC-INTRA-TABLE-OWNERSHIP-2026-12-28-01.md): acord Meriem. Revisió 402 SQL; SUPERADA PARCIALMENT la ubicació WEB de l’avís UC071 i el lector genèric de condicions #2682. Trasllat de l’avís a INTRA, conservant mateixa transacció InnoDB i resguards CAS; cinc fences/journals transaccionals romanen a WEB. Perfil de condicions PAY dedicat i permisos exactes; tall amb arxiu de l’origen verificat, cap flag activat. Node/PHP/SQLite locals PASS; migració física, grants, MySQL/HTTP DEV i FTP NV, NO GO operatiu.
