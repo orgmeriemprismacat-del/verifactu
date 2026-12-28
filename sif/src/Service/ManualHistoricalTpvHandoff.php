@@ -369,8 +369,10 @@ final class ManualHistoricalTpvHandoff
 
     /** Persist the actual canonical fiscal receipt projection, including the
      * old fully/partially collected invoices, with no business payment replay. */
-    private static function courseProjection(PDO $db,array $proof,array $result):void
+    /** Persist the receipt-only read model after a verified fiscal terminal. */
+    public static function courseProjection(PDO $db,array $proof,array $result):void
     {
+        if(!$db->inTransaction())throw SifException::conflict('Course TPV projection requires a locked transaction');
         $args=[$proof['order'],$proof['member_ids'][0],$proof['idpag'],$result['uuid_factura'],$proof['uuid_payment'],
             $proof['amount'],$proof['contract_total'],$result['fiscal_payment_type']];
         $existing=ManualHistoricalFiscalEvidence::rows($db,'SELECT DS_ORDER,ID_INSC,IDPAG,UUID_FACTURA,UUID_PAYMENT,IMPORT,TOTAL_CONTRACTE,FISCAL_TYPE

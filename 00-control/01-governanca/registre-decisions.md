@@ -6143,3 +6143,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-HANDOFF-ARREL-ORIGINAL-2026-12-28-01
 
 [Traspàs del fill des de l'arrel persistent](DEC-CUR010-HANDOFF-ARREL-ORIGINAL-2026-12-28-01.md): diagnòstic DEV 11f8df2e5dcb3054 a OWNER_PREPARE_CANONICAL_HANDOFF. Reutilitzar el mapa de peticions verificat a PAY HMAC open, mantenir actor, digest, cens, lease, UC006/FAC044 i fets durables; sense segon GET, flags, SQL ni cron. 18 contractes nous i regressions locals PASS; DEV HTTP/MySQL/SMTP i FTP NV.
+
+### 28/12/2026 · DEC-INTRA-FAC036-TPV-INTENT-SENSE-COBRAMENT-2026-12-28-01
+
+[Registre manual del mateix DS_ORDER d'una intenció sense cobrament](DEC-INTRA-FAC036-TPV-INTENT-SENSE-COBRAMENT-2026-12-28-01.md): acord Meriem; admissió CURS exacta amb comprovant real autoritzat, conservació intent i graf, CHARGE únic i ACK tardà de factura existent. No equival a renovar checkout ni a autoritzar una transferència amb una altra comanda oberta. Sense canvi ACL, flags, DDL ni desplegament; DEV real pendent.

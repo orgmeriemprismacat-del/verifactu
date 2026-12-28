@@ -96,7 +96,8 @@ final class RedsysCallbackWorker
                 (new RedsysSignedCallbackEvidenceRepository())
                     ->assertWorkerMaySettle($db, $dsOrder);
                 try {
-                    $result = $this->completedWorkerResult($this->processor->process($db, $job));
+                    $result = $this->completedWorkerResult(ManualExternalTpvReceipt::acknowledgeCallback($db,$job)
+                        ?? $this->processor->process($db, $job));
                 } catch (SifException $failure) {
                     // Enrich existing incident only; no automatic monetary
                     // action. Preserve the original failure on unavailable evidence.

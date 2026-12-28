@@ -278,6 +278,9 @@ final class Uc023ManualCommercialSnapshotProducer
         $context=self::readContext($sif,$web,$scope,$scope['paid']);
         $day=self::courseDay($payment['DATA_MOVIMENT']);
         $old=$existing[0]??null;
+        $external=ManualExternalTpvReceipt::fiscalEvidence($sif,$payment,$scope);
+        $bound=$external['prior_intent']??null;
+        if($bound!==null&&($old===null||$handoff!==null))throw SifException::conflict('External TPV original operation unavailable');
         $candidate=self::buildFromReceipt($context,$scope,$payment['IMPORT'],$day,$old['UUID_OPERATION']??$uuid,$scope['paid'],$payment['UUID_PAYMENT']);
         $source=['context'=>$context,'price'=>self::price($context,$scope['net']),'operation'=>$candidate,'original_operation'=>null];
         if($old===null){
@@ -291,18 +294,23 @@ final class Uc023ManualCommercialSnapshotProducer
         try{
             $locked=(new \Prisma\Sif\Repository\CommercialOperationRepository())->findByUuid($sif,$old['UUID_OPERATION'],true);
             if(!$locked||self::immutableDigest($locked)!==self::immutableDigest($old)
-                ||($handoff===null&&$locked['STATUS']!=='READY_FOR_PAYMENT'))
+                ||($handoff===null&&$bound===null&&$locked['STATUS']!=='READY_FOR_PAYMENT'))
                 throw SifException::conflict('Original historical commercial graph changed');
             if($handoff!==null){
                 ManualHistoricalTpvHandoff::assertOperation($handoff,$locked);
                 if(!in_array($locked['UUID_FACTURA']??null,[null,''],true)||$handoff['uuid_payment']!==$payment['UUID_PAYMENT'])
                     throw SifException::conflict('Original first TPV commercial graph already fiscally used');
+            }elseif($bound!==null){
+                if($locked['UUID_OPERATION']!==$bound['uuid_operation']||$locked['UUID_INTENT']!==$bound['uuid_intent']
+                    ||$locked['STATUS']!=='INTENT_CREATED'||$locked['UUID_FACTURA']!==null||$locked['UUID_PAYMENT']!==null
+                    ||self::immutableDigest($locked)!==$bound['operation_sha256'])
+                    throw SifException::conflict('External TPV original operation changed');
             }else foreach(['UUID_FACTURA','UUID_PAYMENT','UUID_INTENT'] as $field)
                 if(!in_array($locked[$field]??null,[null,''],true))throw SifException::conflict('Original historical graph already used');
             Uc023HistoricalCommercialReconciliation::assertCheckoutUnreserved($sif,$id);
             if(self::rows($sif,'SELECT UUID_OPERATION FROM uc023_fiscal_approval WHERE UUID_OPERATION=? LIMIT 1 FOR UPDATE',[$locked['UUID_OPERATION']])!==[])
                 throw SifException::conflict('Existing course fiscal approval requires its original command');
-            if($handoff===null){
+            if($handoff===null&&$bound===null){
                 $proofs=Uc023HistoricalCommercialReconciliation::retirementProofs($sif,$candidate,$id,$idpag);
                 $effective=Uc023HistoricalCommercialReconciliation::supplement($locked,$candidate,$proofs);
             }else{
@@ -312,7 +320,7 @@ final class Uc023ManualCommercialSnapshotProducer
                 $effective=Uc023HistoricalCommercialReconciliation::supplement($comparison,$candidate,[]);
                 $p=json_decode($effective['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
                 unset($p['retirement_proofs_sha256']);
-                $p['tpv_handoff_sha256']=(new PayloadIdempotencyValidator())->calculateHash($handoff);
+                $p[$bound===null?'tpv_handoff_sha256':'external_tpv_intent_sha256']=(new PayloadIdempotencyValidator())->calculateHash($bound??$handoff);
                 $effective['PRICE_SNAPSHOT_JSON']=self::json($p);
             }
             $line=(new CoursePaymentCommercialStager(new UuidGenerator()))->assertHistoricalManualGraph($sif,$locked,$context);

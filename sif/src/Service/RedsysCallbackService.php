@@ -64,9 +64,10 @@ final class RedsysCallbackService
         // A pre-existing REVIEW/non-PENDING intent cannot become VALIDATED
         // merely because it has not received a notification yet. Already
         // validated notifications still preserve their settled replay.
+        $externalOwned = $status === 'VALIDATED' && ManualExternalTpvReceipt::ownsCallbackIntent($db,$intent,$signedData);
         $review = $status === 'VALIDATED'
             && (($existing['STATUS'] ?? null) === 'REVIEW'
-                || ($existing === null && (
+                || ($existing === null && !$externalOwned && (
                     strtoupper(trim((string) ($intent['STATUS'] ?? ''))) !== 'PENDING'
                     || $this->intentExpired($intent)
                 )));
