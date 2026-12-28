@@ -69,7 +69,7 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await form.locator('.btn-outline-primary').click();
   assert.equal(await form.count(),0);
   assert.deepEqual(errors,[]);
-  await page.addScriptTag({content:part('mountFreeWalletTransfer','mountUsocEntityInvoice')});
+  await page.addScriptTag({content:part('otherWalletSourceAmount','syncPaymentOtherWalletPill')+part('mountFreeWalletTransfer','mountUsocEntityInvoice')});
   await page.evaluate(()=>{
     $('head').append('<meta name="prisma-wallet-transfer" content="1">');
     $('body').append('<div id="resultats-cerca"><table id="tots-cursos"><tr><td><button class="cns-academic-enrollment" id="info-academic-43"></button></td><td></td><td></td><td></td><td></td><td>Inscripció de destinació</td></tr></table></div>');
@@ -83,7 +83,7 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await amount.fill('23,46');
   assert.match(await transfer.innerText(),/99,99/);
   await amount.fill('123.46');
-  await transfer.getByText('Prepara la sol·licitud').click();
+  await transfer.getByText('Prepara el traspàs').click();
   assert.match(await transfer.innerText(),/redueix l’import/);
   await transfer.getByText('Utilitza tot l’import disponible').click();
   assert.equal(await amount.inputValue(),'123,45');
@@ -93,6 +93,43 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await card.locator('[data-wallet-action=IN]').click();
   assert.equal(await transfer.count(),1);
   assert.equal(await transfer.locator('input[inputmode=decimal]').inputValue(),'');
+  await page.evaluate(()=>{
+    window.rowWalletGeneration=1;window.navigationVersion=2;currentDni='test';
+    window.rowWalletSnapshot={student:'test',generation:1,navigation:2,available:{43:7540},scopes:{42:10,43:11}};
+  });
+  await transfer.locator('select').selectOption('43');
+  assert.match(await transfer.innerText(),/Disponible a l’origen: 75,40/);
+  await amount.fill('50,41');
+  assert.match(await transfer.innerText(),/previst: 24,99/);
+  await transfer.getByText('Utilitza tot l’import disponible').click();
+  assert.equal(await amount.inputValue(),'75,40');
+  await amount.fill('75,41');
+  await transfer.getByText('Prepara el traspàs').click();
+  assert.match(await transfer.innerText(),/redueix l’import/);
+  await page.evaluate(()=>{rowWalletSnapshot.scopes[43]=10;});
+  await transfer.getByText('Utilitza tot l’import disponible').click();
+  assert.match(await transfer.innerText(),/No hi ha cap import lliure/);
+  await page.evaluate(()=>{rowWalletGeneration++;});
+  await transfer.getByText('Utilitza tot l’import disponible').click();
+  assert.match(await transfer.innerText(),/pendent de verificar/);
+  await page.addScriptTag({content:part('mountMultiOriginWallet','mountWalletRetention')});
+  await page.evaluate(()=>{mountMultiOriginWallet($('.v3-money'),$('.v12-wallet-detail'));});
+  const multi=card.locator('.v12-specialist-money'),origins=multi.locator('.v12-wallet-origin');
+  assert.equal(await origins.count(),2);
+  assert.ok(await origins.first().locator('button').isDisabled());
+  await origins.nth(0).locator('[inputmode=decimal]').fill('10,01');
+  await origins.nth(1).locator('[inputmode=decimal]').fill('20.02');
+  assert.match(await multi.innerText(),/Total introduït: 30,03/);
+  await multi.getByText('Afegeix origen').click();
+  assert.equal(await origins.count(),3);
+  assert.doesNotMatch(await multi.innerText(),/Total introduït/);
+  await origins.last().locator('button').click();
+  assert.match(await multi.innerText(),/Total introduït: 30,03/);
+  for(const width of [320,768,1280]){
+    await page.setViewportSize({width,height:1100});
+    assert.ok(await origins.first().evaluate(el=>el.scrollWidth<=el.clientWidth+1&&
+      Array.from(el.querySelectorAll('input')).every(input=>input.offsetWidth>=100)));
+  }
   assert.deepEqual(errors,[]);
   console.log('Wallet V3: desktop, tablet, mobile, colors, history focus PASS');
  }finally{await browser.close();}

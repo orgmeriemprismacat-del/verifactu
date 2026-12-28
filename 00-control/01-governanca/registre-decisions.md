@@ -5633,6 +5633,10 @@ es mantenen. [Evidència i límits #2221](../../documentacio/05-proves-i-evidenc
 **Seguiment tècnic UC071 · 27/12:** conciliació #2221 amb productor i handoff fiscal multiàmbit natius de main; es manté el contracte de despeses separat i s'evita el prebloqueig del diari anterior al CAS. [Revisió i límits](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-uc071-reconciliacio-main.md). Sense nova decisió fiscal ni activació.
 
 
+### 28/12/2026 · Gestió de diners · Origen i imports conjunts
+
+Seguiment de la petició de Meriem de prioritzar els casos ordinaris i recuperar el disseny V3. El traspàs entrant mostra el romanent i permet triar el total amb la mateixa lectura de la llista, sense sumar inscripcions ni deduir titularitat. FAC044 conserva la decisió i es rebutja una previsualització directa amb import diferent. El formulari multiorigen adapta les files i suma únicament els imports introduïts. Chromium local i SQLite, sense activar flags ni executar moviments reals. DEV pendent.
+
 ### 28/12/2026 · Gestió de diners · Revisió visual i casos ordinaris
 
 Per petició de Meriem, primer es comproven les accions ordinàries. En mòbil els camps buits de traspàs eren invisibles. Es delimiten els camps i el focus només a Gestió de diners, preservant el shell. Chromium local comprova import parcial, romanent, excés, total i canvi de sentit. La prova SQLite REGAL comprova les dues guardes FAC044 incloent walletMulti i usocInvoice, en lloc de pressuposar l’ordre antic. Sense canvis al motor ni als flags. DEV autenticat pendent.

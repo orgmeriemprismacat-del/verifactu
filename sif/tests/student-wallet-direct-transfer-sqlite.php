@@ -16,13 +16,16 @@ function u(int $n):string {return sprintf('11111111-1111-4111-8111-%012d',$n);}
 $id=u(1);$actor='actor';$a=u(3);$b=u(4);$s1=u(5);$s2=u(6);$t1=u(7);$t2=u(8);
 $parts=[$a=>1000,$b=>1500];$mapping=[$a=>$t1,$b=>$t2];
 $cmd=['action'=>'preview_wallet_transfer','selected'=>['id'=>42,'dni'=>'TEST'],'counterpart'=>43,'direction'=>'OUT','request_id'=>$id];
-ck(Free::command($cmd)===['preview_wallet_transfer',$id,42,43,'TEST',null]);
-ck(Free::command(array_replace($cmd,['direction'=>'IN']))===['preview_wallet_transfer',$id,43,42,'TEST',null]);
+ck(Free::command($cmd)===['preview_wallet_transfer',$id,42,43,'TEST',null,null]);
+ck(Free::command(array_replace($cmd,['direction'=>'IN']))===['preview_wallet_transfer',$id,43,42,'TEST',null,null]);
 foreach ([array_replace($cmd,['counterpart'=>42]),array_replace($cmd,['direction'=>'OTHER']),$cmd+['amount'=>1],
     array_replace($cmd,['action'=>'confirm_wallet_transfer']),array_replace($cmd,['request_id'=>'../file'])] as $bad) reject(fn()=>Free::command($bad));
 ck(Free::operation($id)!==Free::operation(u(2)));
 $draftCmd=array_replace($cmd,['action'=>'draft_wallet_transfer','amount_cents'=>2500]);
-ck(Free::command($draftCmd)===['draft_wallet_transfer',$id,42,43,'TEST',2500]);
+ck(Free::command($draftCmd)===['draft_wallet_transfer',$id,42,43,'TEST',2500,2500]);
+$confirmCmd=array_replace($draftCmd,["action"=>"confirm_wallet_transfer","review_token"=>str_repeat("a",64),"direction"=>"IN"]);
+ck(Free::command($confirmCmd)===["confirm_wallet_transfer",$id,43,42,"TEST",str_repeat("a",64),2500]);
+reject(fn()=>Free::command(array_replace($confirmCmd,["amount_cents"=>0])));
 reject(fn()=>Free::command(array_replace($draftCmd,['amount_cents'=>'2500'])));
 reject(fn()=>Free::command(array_replace($draftCmd,['amount_cents'=>0])));
 ck(Free::selectParts(['status'=>'CALCULATED','available_cents'=>4000,'available_by_lot'=>[$b=>2000,$a=>2000]],2500)===[$a=>2000,$b=>500]);
