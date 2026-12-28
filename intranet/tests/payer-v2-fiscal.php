@@ -27,8 +27,15 @@ $out=IntranetPayerFiscalContext::project($response,8,'FIXTURE');
 check(count($out)===2,'Exact selected enrollment');
 check($out[0]['rectified_original']===true&&$out[1]['rectificative']===true,'Fiscal classifications');
 check($out[0]['before_payment']===null,'Selected-document response may omit before payment');
-check(!isset($out[0]['billing'],$out[0]['pdf_ids'])&&$out[0]['pending']===null,'No private data or inferred debt');
+check(!isset($out[0]['billing'])&&!isset($out[0]['pdf_ids'])&&$out[0]['pending']===null,'No private data or inferred debt');
 denied(fn()=>IntranetPayerFiscalContext::project(['coverage'=>'OTHER']+$response,8,'FIXTURE'));
+$missing=$response;
+unset($missing['invoices'][0]['invoice']['is_rectificative']);
+denied(fn()=>IntranetPayerFiscalContext::project($missing,8,'FIXTURE'));
+$wrongType=$response;
+$wrongType['invoices'][1]['invoice']['is_historical']='false';
+denied(fn()=>IntranetPayerFiscalContext::project($wrongType,8,'FIXTURE'));
+
 denied(fn()=>IntranetPayerFiscalContext::project($response,8,'OTHER'));
 denied(fn()=>IntranetPayerFiscalContext::project(['invoices'=>[$response['invoices'][0],$response['invoices'][0]]]+$response,8,'FIXTURE'));
 

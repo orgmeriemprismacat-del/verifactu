@@ -1,0 +1,25 @@
+# Gestió del pagador — tancament correctiu AL-021 (28/12/2026)
+
+Base auditada: b3781554eb331040643555ce2775bd6a626effd1; #2212 i #2461 integrades. Complement a DEC-INTRA-2179-DEUTE-SIMPLE-20261218 i DEC-INTRA-PAGADOR-V2-PARITAT-2026-12-27-01. Meriem encarrega completar els cinc residus de l'auditoria. Abast CURS individual actiu amb IDPAG únic. No modificar original, motor monetari, PAY públic, fitxers generals de Consulta alumne, flags, migracions ni desplegar.
+
+| Residu | Correcció |
+|---|---|
+| Guardar sense enviar | READ_LINK pot consultar la rotació nativa exacta confirmada amb send=false, mail_state NONE i mail_json NULL. L'enviament continua exigint SENT i transport no QA. Es conserva QA-deny, HMAC, rol, ACL, DNI, contacte, IDPAG, journal, locks, elegibilitat, evidència independent, saldo pendent recalculat, cap fallback legacy. No crear un tiquet ni fabricar un enviament. |
+| Dades fiscals | Detall amb SELECT real de l'extensió fiscal; un ES per defecte del projector no acredita el país. Sense fila/lectura o amb dades incompletes, explicitar desconegut. Contactes complementaris es conserven quan acreditats. |
+| Factures | Validar els tres flags booleans d'origen abans del projector compartit (que per compatibilitat converteix absència en false). Resposta incompleta no es presenta com a ordinària ni permet inferir deute. SIF i UC007 continuen sent els propietaris. |
+| REVIEW | Lock ocupat abans de qualsevol efecte: tornar el mateix request a PENDING amb CAS; estat RETRY, la següent execució revalida tot. Un resultat incert després de l'efecte no es reencua. Recuperació independent de la fila immutable INTRA pel request/digest/actor/abast originals, amb el proveïdor natiu i la seva autorització, sense tornar a executar l'alta/edició. |
+| Alta entitat | El gestor conserva el private allocator i el lock canònic de l'entitat. Reutilitza ManualInvoiceEntitySnapshot::input (NIF/CIF ES, CP, longituds, país, identificació i contacte; estrangers pel circuit específic). Desa extensió fiscal de la nova entitat i comprova la relectura, en la mateixa transacció INTRA amb el principal i resguard. Es conserva la política d'edició fiscal d'entitats existents al seu editor canònic. |
+
+## Operació REVIEW, només per operador autoritzat en DEV
+
+1. Consultar Gestió del pagador i identificar el resguard administratiu exacte, data i estat del directori/correu. No crear un nou canvi ni enviar el correu de nou per recuperar el mateix.
+2. En un worker DEV ja autoritzat, amb les configuracions privades existents i el provider natiu de directori, executar `php sif/bin/course-payer-v2.php --reconcile-directory REQUEST_HEX`. Substituir el valor per l'identificador de 32 hex del resguard. Només REVIEW amb un resguard INTRA exacte passa a DONE; NO_REVIEW, REVIEW o DISABLED no resolen la incidència. No reescriu INTRA. Si la petició incloïa correu i segueix PENDING, el worker habitual podria tramitar-lo en una execució posterior (amb recheck original); no es modifica el seu estat en la reconciliació.
+3. Correu REVIEW: buscar l'acceptació independent del transport pel mateix request (clau COURSE-PAYER-V2|request al transport DEV o clau d'idempotència del transport de terms). No donar-lo per enviat per veure el contacte o el LINK; no reencuar, ni marcar SENT manualment sense evidència. Si manca una consulta autoritativa del transport, es manté REVIEW per resolució operativa; no existeix un ACK remot genèric disponible al repositori. No inventar-lo, ni incorporar un simulador. Una decisió de reexpedició posterior ha de passar pel circuit autoritzat després de conciliació de l'anterior.
+4. Si el bloqueig és de dada/autorització i no de lock conegut abans de l'efecte, queda REVIEW; revisar la causa i preservar el resguard. Cap efecte amb dades divergents.
+
+## Proves i limitacions
+
+- PASS: `node --check intranet/public/js/gestio-pagador-v2.js`, `node --check intranet/tests/payer-v2-dom.cjs`, `node intranet/tests/payer-v2-corrective.test.cjs` (quatre blocs estàtics/unitaris), `node intranet/tests/consulta-alumne-pay-invitation.test.cjs` (callbacks sintètics i fronteres estàtiques).
+- Preparades, NV: `sif/tests/course-payer-invitation.php` (NONE/SENT/REVIEW, QA, transport); `intranet/tests/payer-v2-fiscal.php` (flags absents/no booleans); `intranet/tests/payer-directory.php` (extensió fiscal, replay, resguard coincident/absent/col·lisió i rollback). PHP CLI/PDO SQLite no disponibles. Cap prova de BD real, HTTP o SMTP real.
+- Verificació DEV pendent: permisos existents per SELECT/INSERT de l'extensió fiscal i schema InnoDB; font independent de rebut i protecció; private directory provider/allocator, lectura READ_LINK amb NONE i SENT i tots els gates existents, doble worker i crash després de COMMIT INTRA, mail incert i transport, concurrència amb SET/WITHDRAW_ACCESS, reversió dels locks, no alterar IDPAG/CHARGE/factures, paritat visual.
+- Sense DDL nova ni executada. La versió del recurs JS s'ha de publicar/inval·lidar a la cache en el desplegament autoritzat; no es toca el carregador comú. AL-021 PARCIAL / NO GO operatiu fins a verificació. No s'activen flags ni es fan enviaments.

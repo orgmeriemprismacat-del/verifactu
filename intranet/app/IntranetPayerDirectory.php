@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/ManualInvoiceEntitySnapshot.php';
 
 /** Private INTRANET provider. No HTTP entry point or access to the fiscal ledger. */
 final class IntranetPayerDirectory
@@ -52,7 +53,22 @@ final class IntranetPayerDirectory
         return $rows[0];
     }
 
-    public function __invoke(string $key,array $job,array $profile): string
+    /** Reuse the canonical entity owner validation, including NIF/CP and
+     * the Spanish legacy schema boundary. No foreign identifier is truncated. */
+    public static function newEntityProfile(array $profile):array
+    {
+        $normalized=ManualInvoiceEntitySnapshot::input([
+            'billing'=>['name'=>$profile['company'],'nif'=>$profile['nif'],'address'=>$profile['address'],
+                'cp'=>$profile['zip'],'city'=>$profile['city'],'province'=>$profile['province']??'',
+                'country'=>$profile['country']??'','id_type'=>'NIF','id_country'=>''],
+            'contact'=>['name'=>$profile['name'],'surname'=>$profile['surname'],'email'=>$profile['email']]
+        ]);
+        $b=$normalized['billing'];
+        return array_replace($profile,['company'=>$b['name'],'nif'=>$b['nif'],'address'=>$b['address'],
+            'zip'=>$b['cp'],'city'=>$b['city'],'province'=>$b['province'],'country'=>$b['country']],$normalized['contact']);
+    }
+
+    private function assertScope(string $key,array $job,array $profile):void
     {
         $db=$this->db;
         self::check(getenv('SIF_ENV')==='development' && getenv('INTRA_PAYER_DIRECTORY_WRITE_DEV')==='1'
@@ -61,6 +77,44 @@ final class IntranetPayerDirectory
             && ($profile['sync']??null)===true && ($job['request_key']??null)===$key
             && preg_match('/^[a-f0-9]{32}$/D',$key)===1 && trim($job['actor']??'')!==''
             && (int)($job['enrollment_id']??0)>0 && (int)($job['idpag']??0)>0 && !empty($job['authorization_uuid']));
+    }
+
+    private static function digest(array $job,array $profile):string
+    {
+        ksort($profile);
+        return hash('sha256',json_encode([$job['actor'],$job['authorization_uuid'],(int)$job['enrollment_id'],
+            (int)$job['idpag'],$profile],JSON_THROW_ON_ERROR));
+    }
+
+    /** Independent immutable receipt recovery; no write, no new allocation,
+     * no inference from the current mutable entity card. */
+    public function confirmedReceipt(string $key,array $job,array $profile):?string
+    {
+        $this->assertScope($key,$job,$profile);
+        ksort($profile);
+        $db=$this->db;
+        self::check((int)$this->query("SELECT GET_LOCK('prisma_intra_manual_entity_writer',10)")->fetchColumn()===1);
+        try {
+            self::check($db->beginTransaction());
+            try {
+                self::check(($this->authorize)($db,$job,$profile)===true&&$db->inTransaction());
+                $storage=$this->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()
+                    AND table_schema='intra_dev' AND ENGINE='InnoDB'
+                    AND table_name IN ('entitats','entitats_resp','intra_payer_directory_receipt','intra_manual_invoice_entity_fiscal')")->fetchColumn();
+                self::check((int)$storage===4);
+                $previous=$this->query('SELECT digest FROM intra_payer_directory_receipt WHERE request_key=?',[$key])->fetchColumn();
+                if ($previous===false) return null;
+                self::check(is_string($previous)&&hash_equals($previous,self::digest($job,$profile)));
+                return $key;
+            } finally { if ($db->inTransaction()) $db->rollBack(); }
+        } finally { $this->query("SELECT RELEASE_LOCK('prisma_intra_manual_entity_writer')"); }
+    }
+
+    public function __invoke(string $key,array $job,array $profile): string
+    {
+        $this->assertScope($key,$job,$profile);
+        ksort($profile);
+        $db=$this->db;
         foreach (['entity','responsible'] as $k) {
             self::check(is_string($profile[$k]??null) && ($profile[$k]===''||preg_match('/^[1-9][0-9]{0,9}$/D',$profile[$k])===1));
         }
@@ -69,9 +123,7 @@ final class IntranetPayerDirectory
             self::check(is_string($profile[$k]??null)&&trim($profile[$k])!==''&&!preg_match('/[[:cntrl:]<>]/u',$profile[$k]));
         }
         self::check(filter_var($profile['email'],FILTER_VALIDATE_EMAIL)!==false);
-        ksort($profile);
-        $digest=hash('sha256',json_encode([$job['actor'],$job['authorization_uuid'],(int)$job['enrollment_id'],
-            (int)$job['idpag'],$profile],JSON_THROW_ON_ERROR));
+        $digest=self::digest($job,$profile);
         // Serialize with the manual invoice entity writer before opening a transaction.
         self::check((int)$this->query("SELECT GET_LOCK('prisma_intra_manual_entity_writer',10)")->fetchColumn()===1);
         try {
@@ -98,6 +150,9 @@ final class IntranetPayerDirectory
             if ($id===0) {
                 // Allocation belongs to the existing directory. Never use MAX(ID_RESP)+1.
                 self::check($profile['responsible']==='' && $this->allocate!==null);
+                // Validate again under the canonical lock; the preview already
+                // normalized the fields, so no change in a confirmed payload.
+                self::check(self::newEntityProfile($profile)===$profile);
                 $resp=($this->allocate)($db,$key);
                 self::check(is_int($resp)&&$resp>0&&$db->inTransaction());
                 foreach (['entitats','entitats_resp'] as $table) {
@@ -106,6 +161,11 @@ final class IntranetPayerDirectory
                 $this->query('INSERT INTO entitats (RAO,CIF,ADRECA,CP,POBLACIO,ID_RESP) VALUES (?,?,?,?,?,?)',[...$company,$resp]);
                 $id=(int)$db->lastInsertId();
                 self::check($id>0);
+                // The canonical INTRA fiscal extension is part of the same
+                // transaction and the same payer receipt, never a SIF invoice.
+                self::check($this->query('INSERT INTO intra_manual_invoice_entity_fiscal
+                    (ID_ENTITAT,PROVINCIA,PAIS,IDENT_TIPUS,IDENT_PAIS) VALUES (?,?,?,?,NULL)',
+                    [$id,$profile['province'],$profile['country'],'NIF'])->rowCount()===1);
                 $replace=true;
             } else {
                 $row=$this->current($id);
@@ -140,6 +200,11 @@ final class IntranetPayerDirectory
             $after=$this->current($id);
             foreach ($fields as $k) self::check((string)$after[$k]===$profile[$k]);
             self::check((int)$after['responsible']===$resp);
+            if ($profile['entity']==='') {
+                $saved=$this->query('SELECT PROVINCIA,PAIS,IDENT_TIPUS,IDENT_PAIS FROM intra_manual_invoice_entity_fiscal WHERE ID_ENTITAT=?',[$id])->fetch(PDO::FETCH_ASSOC);
+                self::check($saved!==false&&[$saved['PROVINCIA'],$saved['PAIS'],$saved['IDENT_TIPUS'],$saved['IDENT_PAIS']]
+                    ===[$profile['province'],$profile['country'],'NIF',null]);
+            }
             $this->query('INSERT INTO intra_payer_directory_receipt (request_key,digest,entity_id) VALUES (?,?,?)',[$key,$digest,$id]);
             self::check($db->commit());
             return $key;

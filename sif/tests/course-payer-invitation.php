@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-use Prisma\Sif\Service\{CoursePayerInvitation,CoursePaymentContinuationLink};
-foreach (['TransitionalCourseTerms','CoursePayerV2','CoursePaymentContinuationLink','CoursePayerInvitation'] as $name) {
+use Prisma\Sif\Service\{CoursePayerInvitation,CoursePaymentContinuationLink,CurrentCoursePayerInvitationReader};
+foreach (['TransitionalCourseTerms','CoursePayerV2','CoursePaymentContinuationLink','CoursePayerInvitation','CurrentCoursePayerInvitationReader'] as $name) {
     require_once dirname(__DIR__).'/src/Service/'.$name.'.php';
 }
 function invitationCheck(bool $ok):void { if (!$ok) throw new RuntimeException('Unexpected invitation result'); }
@@ -16,6 +16,16 @@ invitationCheck(!CoursePayerInvitation::eligible(['TIPUS_DESC'=>'6','VALID_DESC'
 invitationCheck(!CoursePayerInvitation::eligible($row,$job,['rotate'=>true]+$profile));
 invitationCheck(!CoursePayerInvitation::eligible($row,$job,['send'=>false]+$profile));
 invitationCheck(CoursePayerInvitation::eligible(['PAGAMENT'=>'40']+$row,['pending_cents'=>6000]+$job,$profile));
+$caps=['qa'=>false,'consult_rotated'=>true,'send_rotated'=>false];
+$saved=['mail_state'=>'NONE','mail_json'=>null];
+invitationCheck(CurrentCoursePayerInvitationReader::deliveryAllowsRead($saved,['send'=>false],$caps));
+invitationCheck(!CurrentCoursePayerInvitationReader::deliveryAllowsRead($saved,['send'=>false],['qa'=>true]+$caps));
+invitationCheck(!CurrentCoursePayerInvitationReader::deliveryAllowsRead(['mail_state'=>'PENDING']+$saved,['send'=>true],$caps));
+invitationCheck(!CurrentCoursePayerInvitationReader::deliveryAllowsRead(['mail_state'=>'REVIEW']+$saved,['send'=>false],$caps));
+$sent=['mail_state'=>'SENT','mail_json'=>'{"subject":"test"}'];
+invitationCheck(!CurrentCoursePayerInvitationReader::deliveryAllowsRead($sent,['send'=>true],$caps));
+invitationCheck(CurrentCoursePayerInvitationReader::deliveryAllowsRead($sent,['send'=>true],['send_rotated'=>true]+$caps));
+invitationCheck(!CurrentCoursePayerInvitationReader::deliveryAllowsRead(['mail_json'=>'{"qa_sha256":"test"}']+$sent,['send'=>true],['send_rotated'=>true]+$caps));
 $db=new PDO('sqlite::memory:');
 $db->exec("CREATE TABLE params(TIPUS TEXT,VALOR TEXT,DATAI TEXT,DATAF TEXT)");
 $issuer=new CoursePaymentContinuationLink();

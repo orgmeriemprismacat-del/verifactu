@@ -66,11 +66,20 @@ final class IntranetPayerV2
                 ||[$row['name'],$row['surname'],strtolower($row['email'])]!==[$primary['name'],$primary['surname'],$primary['email']]
                 ||[$row['company'],$row['nif'],$row['address'],$row['zip'],$row['city']]!==[$billing['name'],$billing['nif'],$billing['address'],$billing['cp'],$billing['city']])
                 throw new RuntimeException('La fitxa ha canviat.',409);
-            $out['profile']['province']=$billing['province'];
-            $out['profile']['country']=$billing['country'];
-            $out['fiscal_fields_available']=true;
             $out['contacts']=$detail['contacts'];
             $out['additional_contacts_available']=$detail['additional_contacts_available'];
+            // Canonical proposal defaults ES when no persisted extension exists;
+            // it is not evidence that the actual country is ES.
+            $fiscal=self::rows(new ConnexioIntranet(),
+                'SELECT PROVINCIA AS province,PAIS AS country FROM intra_manual_invoice_entity_fiscal WHERE ID_ENTITAT=? LIMIT 2','i',[$id]);
+            if (count($fiscal)>1) throw new RuntimeException('Dades fiscals ambigües.',409);
+            if ($fiscal!==[]) {
+                if ($fiscal[0]!==['province'=>$billing['province'],'country'=>$billing['country']])
+                    throw new RuntimeException('La fitxa fiscal ha canviat.',409);
+                $out['profile']['province']=$fiscal[0]['province'];
+                $out['profile']['country']=$fiscal[0]['country'];
+                $out['fiscal_fields_available']=trim($fiscal[0]['province'])!==''&&preg_match('/^[A-Z]{2}$/D',$fiscal[0]['country'])===1;
+            }
         } catch (Throwable $e) {
             if ($e->getCode()===409) throw $e;
             error_log('INTRA_PAYER_ENTITY_DETAIL_UNAVAILABLE '.get_class($e));
@@ -84,7 +93,7 @@ final class IntranetPayerV2
     {
         if ($data['entity']==='') {
             if ($data['responsible']!=='') throw new RuntimeException('Falta l’entitat.',422);
-            return $data;
+            return $data['sync']?IntranetPayerDirectory::newEntityProfile($data):$data;
         }
         if (!$data['sync']) return $data;
         $rows=self::rows(new ConnexioIntranet(),IntranetPayerDirectory::SQL.' AND e.ID=? LIMIT 2','i',[(int)$data['entity']]);
@@ -265,12 +274,13 @@ final class IntranetPayerV2
             && ($current['events']['link_authorization_uuid']??null)===$version;
         $linkAvailable=$pending>0 && !$qa && $linkCurrent
             && ($current['payer_v2_ready']??false)===true
-            && ($current['capabilities']['send_rotated']??false)===true
-            && ($delivery['mail_state']??null)==='SENT'
+            && ($current['capabilities']['consult_rotated']??false)===true
             && in_array($delivery['directory_state']??null,['NONE','DONE'],true)
             && in_array($delivery['qa']??null,[0,'0',false],true)
             && is_array($current['payer_profile']??null)
-            && ($current['payer_profile']['send']??null)===true
+            && ((($current['payer_profile']['send']??null)===false && ($delivery['mail_state']??null)==='NONE')
+                || (($current['payer_profile']['send']??null)===true && ($delivery['mail_state']??null)==='SENT'
+                    && ($current['capabilities']['send_rotated']??false)===true))
             && ($current['payer_profile']['rotate']??null)===true
             && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$version)===1;
         $events=$current['events']??[];
