@@ -8,7 +8,7 @@ const manifest=JSON.parse(read(privateRoot+'release-manifest.json'));
 function findEntry(v,p){if(!v||typeof v!=='object')return null;if(v.path===p)return v;for(const x of Object.values(v)){const hit=findEntry(x,p);if(hit)return hit;}return null;}
 for(const p of files){const source=read('web/public/'+p),deployed=read(privateRoot+p);assert.equal(deployed,source,p+' private mirror must match WEB');assert.equal(findEntry(manifest,p).sha256,crypto.createHash('sha256').update(deployed).digest('hex'));}
 const shell=read(privateRoot+files[2]),main=read(privateRoot+files[1]),script=read(privateRoot+files[0]);
-assert.match(shell,/fresh-paid-access-code\.js\?ver=20261228-fac036-otp/);assert.match(shell,/mostrarPagamentAutomatic\.min\.js\?ver=[^"']+fac036-20261228/);
+assert.match(shell,/fresh-paid-access-code\.js\?ver=20261228-fac036-otp-recovery/);assert.match(shell,/mostrarPagamentAutomatic\.min\.js\?ver=[^"']+fac036-20261228/);
 assert.match(main,/historicalPanelRoot\.querySelector\('\[data-prisma-historical-access="1"\]'\)/);assert.match(main,/prismaPaidAccessCodeInit\(historicalPanelRoot\);/);assert.match(main,/return; \/\/ No normal amount, transfer, billing or payment handlers before verification/);assert.match(main,/No podem carregar la verificació/);assert.match(main,/No podem carregar aquest pagament/);
 const manual=read('intranet/public/js/facturacio-crear-factura-manual.js');assert.match(manual,/originalLink\.value=data\.url/);assert.match(manual,/navigator\.clipboard\.writeText\(data\.url\)/);assert.match(manual,/manualCopy\.hidden=false;originalLink\.focus\(\);originalLink\.select\(\)/);assert.doesNotMatch(manual,/Obre l.enllaç i copia.l des del navegador/);
 // The original fragment is submitted only in a POST body and is removed
@@ -26,7 +26,7 @@ function fixture(historical=true, replies=[]){
  const elements={'#prisma-pay-request-code':request,'#prisma-pay-verify-code':verify,'#prisma-pay-code':input,'#prisma-pay-code-step':step,'#prisma-pay-code-status':message,'#prisma-pay-otp-verified':state};panel.querySelector=x=>elements[x]||null;
  const container={querySelector(x){return x==='.prisma-pay-otp'?panel:x==='#checkout_token'?token:x==='#form_enviar_dades'&&!historical?pay:null;}};
  const calls=[],redirects=[];const window={location:{pathname:'/pagament/',replace(p){redirects.push(p);}}};
- const fetch=(url,options)=>{calls.push({url,options});const r=replies.shift();if(!r)throw Error('Unexpected request '+url);return Promise.resolve({ok:r.status===undefined||r.status===200,status:r.status||200,json:()=>Promise.resolve(r.body)});};
+ const fetch=(url,options)=>{calls.push({url,options});const r=replies.shift();if(!r)throw Error('Unexpected request '+url);if(r.networkError)return Promise.reject(new Error('network'));return Promise.resolve({ok:r.status===undefined||r.status===200,status:r.status||200,json:()=>Promise.resolve(r.body)});};
  vm.runInNewContext(script,{window,fetch,URLSearchParams,Error,Promise});window.prismaPaidAccessCodeInit(container);return {request,verify,input,step,message,state,pay,calls,redirects,window,container};
 }
 const ok=body=>({body:{ok:true,...body}}),url='/pagament/?view=0123456789abcdef';
@@ -37,7 +37,13 @@ const ok=body=>({body:{ok:true,...body}}),url='/pagament/?view=0123456789abcdef'
  for(const bad of ['https://example.test/pagament/?view=0123456789abcdef','//example.test/pagament/?view=0123456789abcdef','/pagaments/?view=0123456789abcdef','/pagament/?view=0123456789abcdef&token=x','/pagament/?view=bad',undefined]){
   f=fixture(true,[ok({verified:true,redirect:bad})]);await wait();assert.deepEqual(f.redirects,[]);assert.equal(f.state.value,'0');assert.match(f.message.textContent,/No podem completar/);
  }
- f=fixture(true,[ok({verified:false}),{status:503,body:{ok:false,reference:'0123456789abcdef'}}]);await wait();f.request.click();await wait();assert.match(f.message.textContent,/Referència tècnica: 0123456789abcdef/);assert.equal(f.step.hidden,true);assert.equal(f.request.disabled,false);
+ f=fixture(true,[ok({verified:false}),{status:503,body:{ok:false,reference:'0123456789abcdef'}}]);await wait();f.request.click();await wait();assert.match(f.message.textContent,/Referència tècnica: 0123456789abcdef/);assert.equal(f.step.hidden,false);assert.equal(f.request.disabled,false);
+ // A page reload never requires resending a still-valid code. The same
+ // unverified state is presented regardless of any server-side challenge.
+ f=fixture(true,[ok({verified:false}),ok({verified:true,redirect:url})]);await wait();assert.equal(f.step.hidden,false);f.input.value='123456';f.verify.click();await wait();assert.equal(f.calls[1].url,'/verificarCodiPagament/');assert.deepEqual(f.redirects,[url]);
+ for(const error of [{status:429,body:{ok:false}},{networkError:true}]){
+  f=fixture(true,[ok({verified:false}),error,ok({verified:true,redirect:url})]);await wait();f.request.click();await wait();assert.equal(f.step.hidden,false);assert.match(f.message.textContent,/Si ja has rebut un codi/);f.input.value='123456';f.verify.click();await wait();assert.deepEqual(f.redirects,[url]);
+ }
  f=fixture(true,[ok({verified:false}),ok({already_verified:false}),{status:422,body:{ok:false}}]);await wait();f.request.click();await wait();f.input.value='123456';f.verify.click();await wait();assert.match(f.message.textContent,/Comprova les sis xifres/);assert.equal(f.state.value,'0');assert.equal(f.verify.disabled,false);
  f=fixture(false,[ok({verified:false}),ok({already_verified:true})]);await wait();assert.equal(f.pay.dataset.otpLocked,'1');f.request.click();await wait();assert.equal(f.pay.dataset.otpLocked,'0');assert.deepEqual(f.redirects,[]);
  f.window.prismaPaidAccessCodeInit(f.container);assert.equal(f.calls.length,2,'no duplicate event initialization');

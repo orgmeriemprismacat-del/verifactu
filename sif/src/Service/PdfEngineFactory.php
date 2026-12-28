@@ -36,6 +36,16 @@ final class PdfEngineFactory
         throw SifException::validation('Unsupported PDF engine mode');
     }
 
+    /** Validate the canonical branded runtime before a worker claims jobs. */
+    public static function forFiscalDocuments(array $documents): PdfEngineInterface
+    {
+        $engine = self::fromConfig($documents);
+        if ($engine instanceof TfpdfPdfEngine) {
+            $engine->assertFiscalRuntimeReady();
+        }
+        return $engine;
+    }
+
     private static function bundledLibraryPath(): string
     {
         return dirname(__DIR__, 2) . '/vendor/tfpdf/tfpdf.php';

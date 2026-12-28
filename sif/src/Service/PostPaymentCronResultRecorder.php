@@ -100,7 +100,7 @@ final class PostPaymentCronResultRecorder
                 ? (($payload['ready_to_send'] ?? null) === true)
                 : (($payload['ok'] ?? null) === true);
             if (in_array($role, [
-                'AEAT_INCIDENT_MAIL', 'AEAT_BATCH20_DEV',
+                'AEAT_INCIDENT_MAIL', 'AEAT_BATCH20_DEV', 'PDF',
                 'MANUAL_INVOICE_SMTP_QA', 'MANUAL_INVOICE_PREFLIGHT',
                 'MANUAL_INVOICE_PURE_QA',
             ], true)) {

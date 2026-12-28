@@ -119,9 +119,14 @@ final class TransitionalCronEnvironment
         return self::SCHEMAS[$env][$kind === 'sif' ? 0 : 1];
     }
 
-    public static function assertConnectedDatabases(\PDO $sif, \PDO $web): void
+    public static function assertConnectedSif(\PDO $sif): void
     {
         self::assertSchema($sif, self::expectedSchema('sif'));
+    }
+
+    public static function assertConnectedDatabases(\PDO $sif, \PDO $web): void
+    {
+        self::assertConnectedSif($sif);
         self::assertSchema($web, self::expectedSchema('web'));
     }
 
