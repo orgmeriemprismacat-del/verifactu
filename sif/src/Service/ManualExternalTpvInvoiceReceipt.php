@@ -199,8 +199,10 @@ final class ManualExternalTpvInvoiceReceipt
         }else self::need(!$owner->multifiscal());
         if(in_array($plan['scope']['kind'],['PACK','GRUP'],true)){
             $plan['mail']=[];
-            foreach($plan['allocations'] as $a){
-                $uuid=$a['uuid_factura'];
+            $mailIds=$plan['new_invoices']??array_column($plan['allocations'],'uuid_factura');
+            self::need(is_array($mailIds)&&array_is_list($mailIds)&&count($mailIds)===count(array_unique($mailIds))
+                &&array_diff($mailIds,array_column($plan['allocations'],'uuid_factura'))===[]);
+            foreach($mailIds as $uuid){
                 $frozen=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db,$uuid);
                 $mail=ManualWorkspaceInvoiceMail::render($frozen,$owner->delivery(),'v6');
                 $plan['mail'][$uuid]=['destination'=>$owner->delivery(),'recipient_hash'=>hash('sha256',$mail['to']),'fiscal_hash'=>$frozen['record']['hash']];
@@ -275,7 +277,8 @@ final class ManualExternalTpvInvoiceReceipt
         $d=(new TransactionRunner($db))->run(fn(PDO $tx)=>self::verified($tx,$r['UUID_PAYMENT']));
         self::need(is_array($d['plan']['first_issue']??null)&&hash_equals(self::hash($d['plan']['first_issue']),self::hash($owner->identity())));
         $invoices=array_column($d['plan']['allocations'],'uuid_factura');
-        if(!$apply)return ['status'=>'REGISTERED','uuid_payment'=>$r['UUID_PAYMENT'],'uuid_factura'=>$r['UUID_FACTURA'],'invoices'=>$invoices,'execution_available'=>$owner->enabled()];
+        $new=$d['plan']['new_invoices']??$invoices;
+        if(!$apply)return ['status'=>'REGISTERED','uuid_payment'=>$r['UUID_PAYMENT'],'uuid_factura'=>$r['UUID_FACTURA'],'invoices'=>$invoices,'new_invoices'=>$new,'execution_available'=>$owner->enabled()];
         $mail=ManualWorkspaceInvoiceMail::continueExternalTpv($db,$d);
         try{$result=self::project($db,$web,$d,$config);}
         catch(\Throwable $e){
@@ -284,7 +287,7 @@ final class ManualExternalTpvInvoiceReceipt
             error_log('MANUAL_EXTERNAL_TPV_PROJECTION_REQUIRES_RECOVERY '.get_class($e));
             $result=['status'=>'REGISTERED_PENDING_PROJECTION','uuid_payment'=>$r['UUID_PAYMENT'],'kind'=>$d['plan']['scope']['kind']];
         }
-        return $result+['uuid_factura'=>$r['UUID_FACTURA'],'invoices'=>$invoices,'mail'=>$mail];
+        return $result+['uuid_factura'=>$r['UUID_FACTURA'],'invoices'=>$invoices,'new_invoices'=>$new,'mail'=>$mail];
 
     }
 
@@ -310,6 +313,12 @@ final class ManualExternalTpvInvoiceReceipt
         self::need(InvoicePaymentReservationGuard::matchesMultiAllocation($plan['allocations'],$alloc));
         ManualExternalTpvReceipt::assertNoLateBankEvidence($db,$p['ds_order']);
         if(isset($plan['multifiscal_recipients']))self::assertRecipientMap($db,$plan,$p);
+        if(isset($plan['new_invoices'])){
+            self::need(is_array($plan['new_invoices'])&&array_is_list($plan['new_invoices'])
+                &&count($plan['new_invoices'])===count(array_unique($plan['new_invoices']))
+                &&array_diff($plan['new_invoices'],array_column($plan['allocations'],'uuid_factura'))===[]
+                &&array_keys($plan['mail']??[])===$plan['new_invoices']);
+        }
         if($plan['native']!==null){
             (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuid);
             $lots=InvoicePaymentLinkService::rows($db,"SELECT m.UUID_FACTURA,m.ID_FACTURA_LINIA,m.ID_INSC_DESTI,m.IMPORT,o.PAYER_TYPE,o.PAYER_REF,o.FUND_OWNER_TYPE,o.FUND_OWNER_REF,o.EVIDENCE_REF FROM enrollment_fund_movement m JOIN shared_receipt_fund_ownership o ON o.UUID_MOVEMENT=m.UUID_MOVEMENT AND o.UUID_PAYMENT=m.UUID_PAYMENT WHERE m.UUID_PAYMENT=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'".($db->inTransaction()?' FOR UPDATE':''),[$uuid]);

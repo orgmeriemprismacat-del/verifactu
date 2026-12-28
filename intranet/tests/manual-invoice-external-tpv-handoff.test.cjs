@@ -1,0 +1,30 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const base = path.resolve(__dirname, '../..');
+const read = p => fs.readFileSync(path.join(base,p),'utf8');
+const ajax = read('intranet/app/ajax/facturacio/facturaManual.php');
+const js = read('intranet/public/js/facturacio-crear-factura-manual.js');
+const pay = read('sif/public/sif/recuperacio-pagaments/index.php');
+const runtime = read('sif/src/Service/ManualLinkedRuntime.php');
+const route = "https://pay-dev.prisma.cat/sif/recuperacio-pagaments/";
+const action = ajax.indexOf("if($action==='EXTERNAL_TPV_RECOVERY_LAUNCH')");
+assert.ok(action > 0);
+for (const guard of ['ManualInvoiceWorkspaceAccess::open(true', '::assertSameOrigin(', 'IntranetMutationCsrf::assertValid(']) {
+  const pos = ajax.indexOf(guard); assert.ok(pos >= 0 && pos < action,guard);
+}
+assert.ok(ajax.slice(action).includes(route));
+assert.ok(ajax.slice(action).includes('ManualInvoiceEnrollmentSelection::resolve'));
+assert.ok(ajax.slice(action).includes('ManualWorkspaceSpecialistSession::resolve'));
+assert.ok(js.includes("callApi('EXTERNAL_TPV_RECOVERY_LAUNCH'"));
+assert.ok(js.includes("r.url!=='"+route+"'"));
+assert.ok(js.includes("enrollmentSearchId===externalSearchId"));
+assert.ok(js.includes("launch.method='post'"));
+assert.ok(js.includes("document.body.append(launch);launch.submit();launch.remove()"));
+assert.ok(pay.includes("->authenticate($_POST,'/sif/recuperacio-pagaments/')"));
+assert.ok(pay.includes('PrivatePaymentRecoveryAccess::assertAllowed($launched'));
+assert.ok(pay.indexOf('$session->assertCsrf(') < pay.indexOf("$action === 'assignment_repair_preview'"));
+assert.ok(pay.includes('ManualLinkedRuntime::privateHistoricalAssignment'));
+assert.ok(runtime.includes("self::begin($config,$db,$actor,'HISTORICAL_RECEIPT',true)"));
+assert.ok(pay.includes("if(($preview['result']['execution_available']??true)===true)"));
+console.log('PASS static private TPV recovery handoff and existing ACL/CSRF/write gates');

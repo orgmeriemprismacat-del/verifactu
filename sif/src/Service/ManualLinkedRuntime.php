@@ -164,6 +164,18 @@ final class ManualLinkedRuntime
         finally{self::$scope=null;self::$write=false;self::$devOperator=null;}
     }
 
+    /** Private recovery reuses the already gated append-only historical
+     * owner, including current user/route ACL and existing write flags.
+     * It never authorizes a rewrite or a debit against an old receipt. */
+    public static function privateHistoricalAssignment(array $config,PDO $db,array $actor,callable $run):array
+    {
+        \Prisma\Sif\Http\PrivatePaymentRecoveryAccess::assertAllowed($actor);
+        if(getenv('SIF_ENV')!=='development')throw SifException::forbidden('Private historical assignment unavailable');
+        self::begin($config,$db,$actor,'HISTORICAL_RECEIPT',true);
+        try{return $run();}
+        finally{self::$scope=null;self::$write=false;self::$devOperator=null;}
+    }
+
     /** Must be called only after verification of the signed internal request. */
     public static function begin(array $config,PDO $sif,array $actor,string $scope,bool $write):void
     {
