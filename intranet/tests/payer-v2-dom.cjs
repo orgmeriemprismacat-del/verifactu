@@ -8,18 +8,21 @@ let confirmed=0,stale=true;
 const check=(v,m)=>{if(!v)throw Error(m)};
 const press=t=>$('button').filter(function(){return $(this).text()===t}).click();
 const ticket='a'.repeat(32), version='b'.repeat(64);
+const canonicalPreview=x=>({draft:Object.assign({release:false},x.data),mail:{text:'<img src=x>',subject:'Prova'},
+ reason:x.data.reason,blocked:false,missing:[],ticket:x.preview_mode==='CONFIRM'?ticket:null});
 const item={revision:'version-A',company:'Escola',entity:'3',responsible:'7',name:'Joana',surname:'Pou',email:'j@example.org',nif:'TEST'};
 PrismaPayerV2.mount($,$('main'),$('article'),{
  current:()=>true,canOpen:()=>true,refresh:()=>confirmed++,
  post:x=>{
- const r={ok:true,qa:true,events:{debt:{company:'Centre inicial'},debt_pending_cents:900,link:'ROTATE',history:[{operation:'ASSIGN',actor:'Secretaria',created_at:'AVUI',reason:'<img src=x>',pending_cents:900,entity:{company:'Centre inicial'},request_key:ticket}]},delivery:{qa:1,directory_state:'DONE',mail_state:'REVIEW'},course:'Curs',payer:'Alumne',email:'',version,paid:100,pending:900,price:1000,fiscal_coverage:'NO_LINK_FOUND',enrollment_id:8,fiscal_documents:{state:'VISIBLE_RELATIONS',invoice_entry:true,items:[{reference:'R-TEST',rectificative:true,rectified_original:false,state:'ISSUED'}]},debt_status:'ASSIGNED'};
+ const r={ok:true,qa:true,events:{debt:{company:'Centre inicial'},debt_pending_cents:900,link:'ROTATE',history:[{operation:'ASSIGN',actor:'Secretaria',created_at:'AVUI',reason:'<img src=x>',pending_cents:900,entity:{company:'Centre inicial'},request_key:ticket}]},delivery:{qa:1,directory_state:'DONE',mail_state:'REVIEW'},course:'Curs',payer:'Alumne',email:'',version,paid:100,pending:900,price:1000,fiscal_coverage:'NO_LINK_FOUND',enrollment_id:8,idpag:123,fiscal_documents:{state:'VISIBLE_RELATIONS',invoice_entry:true,items:[{reference:'R-TEST',rectificative:true,rectified_original:false,state:'ISSUED'}]},debt_status:'ASSIGNED'};
  if(x.op==='search') r.entities=[item];
  if(x.op==='entity_detail') Object.assign(r,{profile:item,contacts:[],fiscal_fields_available:true,additional_contacts_available:true});
  if(x.op==='preview'){
  check(x.revision==='version-A','directory revision');
  check(x.data.entity==='3'&&!x.data.sync&&x.data.email==='j@example.org','directory');
  if(stale) r.pending=800;
- Object.assign(r,{draft:x.data,mail:{text:'<img src=x>',subject:'Prova'},ticket});
+ Object.assign(r,canonicalPreview(x));
+ if(x.preview_mode==='CONFIRM') Object.assign(r.draft,{company:'Escola normalitzada pel servidor',province:'Barcelona',country:'ES'});
  }
  if(x.op==='confirm'){check(x.ticket===ticket,'ticket'); Object.assign(r,{saved:true,queued:true,receipt:ticket});}
  return $.Deferred().resolve(r).promise();
@@ -36,9 +39,11 @@ debt.click();check(!release.prop('checked')&&debt.prop('checked'),'replace'); $(
 $('input[type=text]').last().val('intern').trigger('input'); $('label:contains("Facturar") input').prop('checked',true).trigger('change');
 press('Guardar i enviar');check(!$('.payer-confirm').length&&$('[role=status]').text().includes('ha canviat'),'stale balance');
 stale=false;
-press('Correu al responsable');check($('.payer-v2').text().includes('bústia de proves'),'DEV routing');check(!$('img').length&&$('main').text().includes('<img src=x>'),'escape');
-press('Vista PAY');check($('.payer-v2 .border').last().text().includes('TEST')&&!$('.payer-v2 .border').last().text().includes('intern'),'PAY');
-press('Tornar al formulari');press('Guardar i enviar');check(!confirmed,'early write');press('Confirmar i enviar');
+press('Correu al responsable');check($('.payer-v2').text().includes('bústia de proves'),'DEV routing');check(!$('img').length&&$('main').text().includes('<img src=x>')&&!$('.payer-confirm').length,'escape and no confirm for mail');
+press('Vista PAY');check($('.payer-v2 .border').last().text().includes('TEST')&&!$('.payer-v2 .border').last().text().includes('intern')&&!$('.payer-confirm').length,'PAY read-only');
+press('Tornar al formulari');press('Guardar i enviar');check(!confirmed,'early write');
+check($('.payer-v2 .border:visible').last().text().includes('Escola normalitzada pel servidor'),'exact server draft visible');
+press('Confirmar i enviar');
 check(confirmed===1,'confirm');
 // Separate fixture: asynchronous open responses must not leak across enrollment navigation.
 let active=true, requests=[], refreshes=0;
@@ -70,12 +75,12 @@ restricted.remove();
 // Confirmation concurrency and uncertain transport recovery.
 const concurrent=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
 let confirmationCalls=[], recoveryRefresh=0;
-const base={ok:true,payer:'Alumne',course:'Curs',paid:100,pending:900,email:'',version};
+const base={ok:true,payer:'Alumne',course:'Curs',paid:100,pending:900,email:'',version,enrollment_id:8,idpag:123};
 PrismaPayerV2.mount($,concurrent,concurrent.find('article'),{
  current:()=>true,canOpen:()=>true,refresh:()=>recoveryRefresh++,
  post:x=>{
  if(x.op==='confirm'){const d=$.Deferred();confirmationCalls.push({x,d});return d.promise();}
- if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket,reason:x.data.reason})).promise();
+ if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,canonicalPreview(x))).promise();
  return $.Deferred().resolve(base).promise();
  }});
 concurrent.find('.payer-v2-open').click();
@@ -104,7 +109,7 @@ for (const message of ['Mandate required','Mandate scope mismatch','Payer author
    if(x.op==='confirm'){writes++;return $.Deferred().reject({status:409,responseJSON:{message}}).promise();}
    if(x.op==='preview'){
     check(!Object.keys(x.data).some(k=>/mandate|consent/i.test(k)),'no mandatory mandate payload');
-    return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket,reason:x.data.reason})).promise();
+    return $.Deferred().resolve(Object.assign({},base,canonicalPreview(x))).promise();
    }
    return $.Deferred().resolve(base).promise();
   }
@@ -125,7 +130,7 @@ PrismaPayerV2.mount($,navigating,navigating.find('article'),{
  current:()=>enrollmentCurrent,canOpen:()=>true,refresh:()=>lateRefresh++,
  post:x=>{
  if(x.op==='confirm'){const d=$.Deferred();lateCalls.push({x,d});return d.promise();}
- if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket,reason:x.data.reason})).promise();
+ if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,canonicalPreview(x))).promise();
  return $.Deferred().resolve(base).promise();
  }});
 navigating.find('.payer-v2-open').click();
@@ -144,7 +149,7 @@ PrismaPayerV2.mount($,obsolete,obsolete.find('article'),{
  current:()=>obsoleteCurrent,canOpen:()=>true,refresh:()=>{},
  post:x=>{
  if(x.op==='confirm'){obsoleteWrites++;return $.Deferred().resolve({ok:true,saved:true,queued:false,receipt:ticket}).promise();}
- if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket,reason:x.data.reason})).promise();
+ if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,canonicalPreview(x))).promise();
  return $.Deferred().resolve(base).promise();
  }});
 obsolete.find('.payer-v2-open').click();
@@ -162,7 +167,7 @@ let receiptRefresh=0;
 PrismaPayerV2.mount($,receiptPanel,receiptPanel.find('article'),{
  current:()=>true,canOpen:()=>true,refresh:()=>receiptRefresh++,
  post:x=>$.Deferred().resolve(x.op==='confirm'?{ok:true,saved:true,queued:false,receipt:'c'.repeat(32)}:
- x.op==='preview'?Object.assign({},base,{draft:x.data,ticket}):base).promise()
+ x.op==='preview'?Object.assign({},base,canonicalPreview(x)):base).promise()
 });
 receiptPanel.find('.payer-v2-open').click();
 receiptPanel.find('input[type=text]').last().val('Resguard').trigger('input');

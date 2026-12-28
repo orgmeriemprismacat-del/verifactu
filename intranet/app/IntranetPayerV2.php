@@ -339,23 +339,24 @@ final class IntranetPayerV2
 
         if ($op!=='preview'||!is_array($in['data']??null)) throw new RuntimeException('Operació invàlida.',422);
         if (($in['version']??null)!==$previewVersion) throw new RuntimeException('Han canviat la matrícula, el pagador o l’enviament. Torna a obrir la fitxa.',409);
-        unset($_SESSION['payer_v2'][$id]);
+        $mode=$in['preview_mode']??'CONFIRM';
+        if (!in_array($mode,['CONFIRM','MAIL','PAY'],true))
+            throw new RuntimeException('Previsualització invàlida.',422);
+        // Only a new confirmation proposal may replace a confirmation ticket.
+        // MAIL/PAY are read-only, even if a separate tab has an exact receipt
+        // to recover. They must never expose or invalidate that ticket.
+        if ($mode==='CONFIRM') unset($_SESSION['payer_v2'][$id]);
         $data=self::bindDirectory(self::clean($in['data']),$in['revision']??null);
         if ($data['debt'] && ($current['capabilities']['debt_requires_nif']??false)===true && $data['nif']==='') {
             throw new RuntimeException('Indica el NIF de l’entitat que assumeix el pendent.',422);
         }
-        $mode=$in['preview_mode']??'CONFIRM';
-        if (!in_array($mode,['CONFIRM','MAIL','PAY'],true)||($mode!=='CONFIRM'&&$data['send']))
+        if ($mode!=='CONFIRM'&&$data['send'])
             throw new RuntimeException('Previsualització invàlida.',422);
         $mail=($data['send']||$mode==='MAIL')?(new PayerV2Template())->message($data['name'],$row['NOM_CURS'],$pending,'[ENLLAC_PAY]'):null;
-        $ticket=bin2hex(random_bytes(16));
+        $ticket=null;
         $reason=$data['reason'];
         unset($data['reason']);
-        $command=['action'=>'SET','qa'=>$qa,'payer_name'=>$data['name'].' '.$data['surname'],'payer_email'=>$data['email'],
-            'reason'=>$reason,'profile'=>$data,'expected'=>$version,'order'=>(int)$row['IDPAG'],'paid'=>$paid,
-            'pending'=>$pending,'request'=>$ticket,'mail'=>$data['send']?$mail:null,'scope_dni'=>hash('sha256',$dni)];
         $blocked=$data['invoice'] && $coverage!=='NO_LINK_FOUND';
-        unset($_SESSION['payer_v2'][$id]);
         $missing=[];
         foreach (['sync','send','debt','rotate'] as $flag) {
             if ($data[$flag] && ($current['capabilities'][$flag]??null)!==true) $missing[]=$flag;
@@ -368,9 +369,13 @@ final class IntranetPayerV2
         if ($data['sync'] && $data['entity']==='' && ($current['capabilities']['create']??null)!==true) $missing[]='create';
         if ($mode==='CONFIRM' && $missing===[] && !$blocked && $reason!=='' && getenv('INTRA_PAYER_V2_WRITE_DEV')==='1'
             && ($current['payer_v2_ready']??false)===true) {
+            $ticket=bin2hex(random_bytes(16));
+            $command=['action'=>'SET','qa'=>$qa,'payer_name'=>$data['name'].' '.$data['surname'],'payer_email'=>$data['email'],
+                'reason'=>$reason,'profile'=>$data,'expected'=>$version,'order'=>(int)$row['IDPAG'],'paid'=>$paid,
+                'pending'=>$pending,'request'=>$ticket,'mail'=>$data['send']?$mail:null,'scope_dni'=>hash('sha256',$dni)];
             $_SESSION['payer_v2'][$id]=['ticket'=>$ticket,'actor'=>$actor,'scope'=>$scope,'expires'=>time()+300,'command'=>$command];
         }
-        return $summary+['draft'=>$data,'mail'=>$mail,'ticket'=>$_SESSION['payer_v2'][$id]['ticket']??null,
+        return $summary+['draft'=>$data,'mail'=>$mail,'ticket'=>$ticket,
             'blocked'=>$blocked,'reason'=>$reason,'missing'=>$missing];
     }
 }

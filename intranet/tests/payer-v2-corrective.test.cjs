@@ -118,3 +118,38 @@ assert(fiscal.includes("'classification_known'=>false"));
 assert(app.includes("if ($op==='fiscal_page')")&&app.indexOf("if ($op==='fiscal_page')")<app.indexOf("if ($op==='withdraw_preview')"));
 assert(js.includes("reply.enrollment_id!==data.enrollment_id||reply.version!==data.version"));
 console.log('PASS payer UC007 page scope, negative classification and fallback boundary (unit/static)');
+
+// A read-only preview must neither replace nor disclose the session's active
+// exact confirmation/withdrawal ticket. Only an eligible CONFIRM creates one.
+const preview=app.slice(app.indexOf("if ($op!=='preview'"));
+assert.equal((preview.match(/unset\(\$_SESSION\['payer_v2'\]\[\$id\]\)/g)||[]).length,1);
+assert(preview.includes("if ($mode==='CONFIRM') unset($_SESSION['payer_v2'][$id]);"));
+assert(preview.indexOf("$mode=$in['preview_mode']")<preview.indexOf("unset($_SESSION"));
+assert(preview.indexOf("$ticket=null;")<preview.indexOf("if ($mode==='CONFIRM' && $missing"));
+assert(preview.indexOf("if ($mode==='CONFIRM' && $missing")<preview.indexOf("random_bytes(16)"));
+assert(preview.includes("'ticket'=>$ticket,")&&!preview.includes("'ticket'=>$_SESSION"));
+assert(js.includes("renderImpact($('<section class=\"v12-payer-card\"></section>').appendTo(preview),p,res)"));
+assert(!js.includes('impact.clone()'));
+const scoped={...v,enrollment_id:8,idpag:123};
+const profile=Object.fromEntries(['entity','responsible','company','nif','address','zip','city','province','country','name','surname','email'].map(k=>[k,'value']));
+Object.assign(profile,{debt:false,release:false,invoice:true,rotate:true,sync:false,send:false});
+const draft={...scoped,draft:profile,reason:'Motiu',blocked:false,missing:[],ticket:'c'.repeat(32)};
+const valid=root.PrismaPayerV2.validPreview;
+assert(valid(draft,scoped,'CONFIRM',profile));
+assert(valid({...draft,ticket:null},scoped,'PAY',profile));
+assert(valid({...draft,ticket:null,mail:{subject:'Assumpte',text:'Missatge'}},scoped,'MAIL',profile));
+assert(!valid(draft,scoped,'PAY',profile));
+assert(!valid(draft,scoped,'MAIL',profile));
+assert(!valid({...draft,ticket:null},scoped,'MAIL',profile));
+assert(!valid({...draft,blocked:true},scoped,'CONFIRM',profile));
+assert(!valid({...draft,missing:['debt']},scoped,'CONFIRM',profile));
+assert(!valid({...draft,enrollment_id:9},scoped,'CONFIRM',profile));
+assert(!valid({...draft,idpag:124},scoped,'CONFIRM',profile));
+assert(!valid({...draft,draft:{...profile,invoice:null}},scoped,'CONFIRM',profile));
+assert(!valid({...draft,draft:{...profile,nif:undefined}},scoped,'CONFIRM',profile));
+assert(!valid({...draft,draft:{...profile,send:true}},scoped,'CONFIRM',profile));
+assert(!valid({...draft,draft:{...profile,debt:true}},scoped,'CONFIRM',profile));
+assert(!valid({...draft,draft:{...profile,release:true}},scoped,'CONFIRM',profile));
+assert(!valid({...draft,draft:{...profile,sync:true}},scoped,'CONFIRM',profile));
+assert(valid({...draft,draft:{...profile,company:'Nom normalitzat'}},scoped,'CONFIRM',profile));
+console.log('PASS isolated read-only preview tickets and exact server draft scope (unit/static)');
