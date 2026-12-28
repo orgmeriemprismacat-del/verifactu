@@ -623,3 +623,70 @@
 @media(max-width:720px){.manual-invoice .manual-purchase-overview .manual-selected-purchase{grid-template-columns:1fr}.manual-invoice .manual-purchase-actions{justify-content:flex-start}}
 .manual-invoice .manual-linked-result .manual-linked-refresh-button{border:0;background:transparent;color:#496baa;font-weight:600}
 .manual-invoice .manual-linked-refresh-status{margin:8px auto;color:#51667a;text-align:center}
+
+
+/* Issued invoice only: approved B+C layout, existing shell and palette. */
+.manual-invoice .manual-issued-viewer.manual-panel{max-width:1260px;margin:0 auto 30px;padding:0;background:transparent;border:0;box-shadow:none}
+.manual-invoice .manual-issued-viewer.manual-panel:has(.manual-viewer-pdf-open){max-width:1680px}
+.manual-invoice .manual-issued-viewer .manual-viewer-body{padding:0}
+.manual-invoice .manual-issued-viewer .manual-viewer-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid #d6dfe8;border-radius:10px;padding:14px 18px;margin-bottom:16px}
+.manual-invoice .manual-issued-viewer .manual-viewer-search{flex:1 1 340px;gap:8px;align-items:flex-end}
+.manual-invoice .manual-issued-viewer .manual-viewer-search label{flex:1 1 180px;max-width:380px;min-width:0}
+.manual-invoice .manual-issued-viewer .manual-viewer-search input{width:100%;margin-top:5px}
+.manual-invoice .manual-issued-viewer .manual-viewer-nav a{display:inline-flex;align-items:center;text-decoration:none}
+.manual-invoice .manual-issued-viewer .manual-viewer-content{display:grid;gap:14px;min-width:0}
+.manual-invoice .manual-issued-viewer .manual-viewer-title{margin:0;padding:24px;gap:16px;flex-wrap:wrap;background:#fff;border:1px solid #d6dfe8;border-left:4px solid var(--manual-primary);border-radius:10px;box-shadow:0 2px 6px #26405a08}
+.manual-invoice .manual-issued-viewer .manual-viewer-title h2{font-size:clamp(22px,2.4vw,30px);line-height:1.2;color:#253b53;overflow-wrap:anywhere}
+.manual-invoice .manual-issued-viewer .manual-viewer-title h2{min-width:0}
+.manual-invoice .manual-issued-viewer .manual-viewer-total{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px 0 16px;border-bottom:1px solid #dce5eb;margin-bottom:4px}
+.manual-invoice .manual-issued-viewer .manual-viewer-total span{font-size:13px;font-weight:600;color:#526b80}
+.manual-invoice .manual-issued-viewer .manual-viewer-total strong{font-size:clamp(26px,3vw,34px);line-height:1.1;color:#294881;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.manual-invoice .manual-issued-viewer .manual-viewer-layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);grid-template-areas:"detail sidebar";gap:16px;align-items:start;min-width:0}
+.manual-invoice .manual-issued-viewer .manual-viewer-sidebar{grid-area:sidebar;display:grid;gap:14px;min-width:0}
+.manual-invoice .manual-issued-viewer .manual-viewer-detail{grid-area:detail;display:grid;gap:14px;min-width:0}
+.manual-invoice .manual-issued-viewer .manual-viewer-layout.manual-viewer-pdf-open{grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);grid-template-areas:"sidebar preview" "detail preview";grid-template-rows:auto 1fr}
+.manual-invoice .manual-issued-viewer .manual-viewer-preview{grid-area:preview;align-self:start;min-width:0}
+.manual-invoice .manual-issued-viewer .manual-viewer-preview-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.manual-invoice .manual-issued-viewer .manual-viewer-document-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.manual-invoice .manual-issued-viewer .manual-viewer-document-actions button{white-space:normal;overflow-wrap:anywhere}
+.manual-invoice .manual-issued-viewer .manual-viewer-document-actions button:first-child{grid-column:1/-1}
+.manual-invoice .manual-issued-viewer .manual-viewer-card{margin:0;padding:18px 22px;min-width:0;background:#fff;border:1px solid #d6dfe8;border-radius:10px;box-shadow:0 2px 6px #26405a08}
+.manual-invoice .manual-issued-viewer .manual-viewer-card h4{margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid #dce5eb;font-size:16px;color:#294881}
+.manual-invoice .manual-issued-viewer .manual-viewer-summary{background:#f4f7fc;border-color:#cdd9e9}
+.manual-invoice .manual-issued-viewer .manual-viewer-preview{background:#f2f5f8}
+.manual-invoice .manual-issued-viewer .manual-viewer-preview-heading h4{margin:0;padding:0;border:0}
+.manual-invoice .manual-issued-viewer .manual-viewer-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid #edf1f5;color:#465b6d}
+.manual-invoice .manual-issued-viewer .manual-viewer-line:last-child{border-bottom:0}
+.manual-invoice .manual-issued-viewer .manual-viewer-line span{overflow-wrap:anywhere}
+.manual-invoice .manual-issued-viewer .manual-viewer-line strong{justify-self:end;text-align:right;font-size:14px;color:#253b53;min-width:0;overflow-wrap:anywhere}
+.manual-invoice .manual-issued-viewer .manual-viewer-line strong.manual-state-confirmed{color:#225c3c}
+.manual-invoice .manual-issued-viewer .manual-viewer-line strong.manual-state-pending{color:#79571a}
+.manual-invoice .manual-issued-viewer :is(.manual-viewer-concepts,.manual-viewer-movements) .manual-viewer-line{grid-template-columns:minmax(0,1fr) minmax(100px,auto)}
+.manual-invoice .manual-issued-viewer :is(.manual-viewer-concepts,.manual-viewer-movements) .manual-viewer-line strong{font-variant-numeric:tabular-nums}
+.manual-invoice .manual-issued-viewer .manual-viewer-concepts .manual-note{margin:0 0 10px;padding:0 0 9px;border-bottom:1px solid #edf1f5;color:#536b80;overflow-wrap:anywhere}
+.manual-invoice .manual-issued-viewer .manual-viewer-document-actions{align-items:center}
+.manual-invoice .manual-issued-viewer .manual-viewer-document .manual-note{margin:10px 0 0}
+.manual-invoice .manual-issued-viewer .manual-viewer-pdf{display:block;width:100%;height:clamp(420px,76vh,1000px);min-height:320px;margin-top:16px;border:1px solid #d6dfe8;border-radius:6px}
+.manual-invoice .manual-issued-viewer .manual-viewer-body>p[role=status]:empty{display:none}
+.manual-invoice .manual-issued-viewer .manual-viewer-body>p[role=status]:not(:empty){padding:12px 16px;background:#fff;border:1px solid #d6dfe8;border-radius:8px;color:#334d66;overflow-wrap:anywhere}
+.manual-invoice .manual-issued-viewer .manual-viewer-search-result{text-align:left;justify-self:start;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:900px){
+  .manual-invoice .manual-issued-viewer .manual-viewer-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"sidebar" "detail"}
+  .manual-invoice .manual-issued-viewer .manual-viewer-layout.manual-viewer-pdf-open{grid-template-columns:minmax(0,1fr);grid-template-areas:"sidebar" "preview" "detail";grid-template-rows:auto}
+}
+@media(max-width:720px){
+  .manual-invoice .manual-issued-viewer .manual-viewer-card,.manual-invoice .manual-issued-viewer .manual-viewer-title{padding:16px}
+}
+@media(max-width:480px){
+  .manual-invoice .manual-issued-viewer .manual-viewer-toolbar{padding:12px}
+  .manual-invoice .manual-issued-viewer .manual-viewer-search label{flex-basis:100%;max-width:none}
+  .manual-invoice .manual-issued-viewer .manual-viewer-search .manual-button,.manual-invoice .manual-issued-viewer .manual-viewer-nav,.manual-invoice .manual-issued-viewer .manual-viewer-nav a{width:100%;justify-content:center}
+  .manual-invoice .manual-issued-viewer .manual-viewer-title{align-items:flex-start;flex-direction:column}
+  .manual-invoice .manual-issued-viewer .manual-viewer-total{align-items:flex-start}
+  .manual-invoice .manual-issued-viewer .manual-viewer-line{grid-template-columns:minmax(0,1fr)}
+  .manual-invoice .manual-issued-viewer .manual-viewer-line strong{justify-self:start;text-align:left}
+  .manual-invoice .manual-issued-viewer :is(.manual-viewer-concepts,.manual-viewer-movements) .manual-viewer-line{grid-template-columns:minmax(0,1fr) minmax(80px,auto)}
+  .manual-invoice .manual-issued-viewer :is(.manual-viewer-concepts,.manual-viewer-movements) .manual-viewer-line strong{justify-self:end;text-align:right}
+  .manual-invoice .manual-issued-viewer .manual-viewer-document-actions{grid-template-columns:minmax(0,1fr)}
+  .manual-invoice .manual-issued-viewer .manual-viewer-document-actions .manual-button{width:100%}
+}

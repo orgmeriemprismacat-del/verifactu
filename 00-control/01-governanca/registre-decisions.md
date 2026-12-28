@@ -1,3 +1,7 @@
+## 2026-12-28 · DEC-INTRA-FAC036-VISOR-BC-2026-12-28-01 — Visor manual B+C
+
+**ACORDADA expressament per Meriem:** resum lateral i PDF verificat al costat de les dades, integrar main en mode transitori, cap flag. [Decisió](DEC-INTRA-FAC036-VISOR-BC-2026-12-28-01.md) · [PR #2665](https://github.com/orgmeriemprismacat-del/verifactu/pull/2665). Ajornar ampliació d'imports acreditats, rectificatives i històric integral. Node sintaxi/contracte/DOM fixture PASS; QA visual/HTTP/PDF físic DEV i FTP NV; no canvia cap contracte fiscal ni ACL.
+
 ## 2026-12-28 · DEC-FAC044-MODALS-OPERATIUS-2026-12-28-07
 
 Correcció demanada per Meriem dels modals FAC044: nom real d'edició original des del snapshot/catàleg WEB, formulari visible i peu estable, decisions amb nom de negoci, canvi exclusiu d'anul·lació. [Decisió](DEC-FAC044-MODALS-OPERATIUS-2026-12-28-07.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-MODALS-OPERATIUS-DEV-2026-12-28.md). QA només consulta conserva els controls deshabilitats i sense handler; no s'afegeixen permisos/flags ni es reintrodueix autorització externa. Node (6 suites), 13 assercions PHP i lint PASS; Chromium no disponible i DEV físic NV.
