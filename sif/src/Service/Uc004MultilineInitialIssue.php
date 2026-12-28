@@ -122,7 +122,8 @@ final class Uc004MultilineInitialIssue
                 $family=self::qualifyFamily($account,$familyScope,$kind,$idpag,$raw,$native,$history,$kind==='GRUP');
                 if($kind==='GRUP'){
                     $phase='SIF_GROUP_COMMERCIAL_ADMISSION';
-                    (new GroupInvoiceCommercialStager(new UuidGenerator()))->assertExistingSnapshot($sif,$snapshot,$native,$idpag);
+                    (new GroupInvoiceCommercialStager(new UuidGenerator()))->assertExistingSnapshot($sif,$snapshot,$native,$idpag,
+                        ['billing'=>$payload['billing'],'ids'=>array_keys($familyScope)]);
                 }
                 $family['raw_snapshot']=$raw;$family['snapshot']=$snapshot;
                 if($history!==null){
@@ -304,7 +305,9 @@ final class Uc004MultilineInitialIssue
                 $op=(new PackPaymentCommercialStager(new UuidGenerator()))->stage($db,$snapshot,$idpag,$native['totals']['total'],$actor)['uuid_operation'];
             }else{
                 $native['created_by']=$actor;
-                $op=(new GroupInvoiceCommercialStager(new UuidGenerator()))->stageAndEnrich($db,$snapshot,$native,$idpag,true,'INTRANET')['uuid_operation'];
+                $selected=array_keys(array_filter($fresh['scope'],static fn($r)=>$r['kind']==='GRUP'&&$r['image']['idpag']===$idpag));
+                $op=(new GroupInvoiceCommercialStager(new UuidGenerator()))->stageAndEnrich($db,$snapshot,$native,$idpag,true,'INTRANET',
+                    ['billing'=>$account['billing'],'ids'=>$selected])['uuid_operation'];
             }
             Uc004MultilineCommercialBinding::assertLinked($db,$account,$op,$commercial['kind'],$idpag);
             if($commercial['history']!==null&&$commercial['history']['operation']!==$op)throw SifException::conflict('UC004 existing operation changed');

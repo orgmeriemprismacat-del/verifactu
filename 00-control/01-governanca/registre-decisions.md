@@ -6185,3 +6185,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-PREPARACIO-EDICIO-DIAGNOSTIC-2026-12-28-01
 
 [Preparació de l'edició i diagnòstic CUR010](DEC-CUR010-PREPARACIO-EDICIO-DIAGNOSTIC-2026-12-28-01.md): consulta DEV de LOGO descarta falta d'aula; sis fills intactes sense journal WEB, causa genèrica anterior no acreditada. Snapshot de lot vinculat a l'edició original i perfil privat sense signatura inventada; diagnòstic de condició/fill/pas només Developer, controls i flags existents intactes. Preserva #2689/#2690. 12 suites PHP, Node i lint PASS locals; DEV final, FTP, PRE/PROD NV.
+
+### 28/12/2026 · DEC-UC004-GRUP-UC088-2026-12-28-01
+
+[Reús del propietari UC088 de GRUP](DEC-UC004-GRUP-UC088-2026-12-28-01.md): log 8e1a13b7c23e1f4d i fila DEV acrediten representació recipient-scoped net-only, no propietari GROUP_OBLIGATION. Reutilització de UUIDs només amb prova exacta UC091/UC088, receptor final i bindings existents; no reescriptura, no nova operació. 24 noves regressions PHP/SQLite + 83 PHP prèvies + 31 Node i lint PASS locals. DEV real NV, cap flag/DDL.
