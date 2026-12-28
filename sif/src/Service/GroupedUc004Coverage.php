@@ -311,6 +311,15 @@ final class GroupedUc004Coverage
                 if($paid[$id]<0)throw SifException::conflict('Grouped credit debit exceeds received amount');
             }
         }
+        $transfers=HistoricalInvoiceTransferReconciliation::forMembers($db,array_keys($members));
+        if($transfers!==[]){
+            if(!$locked||$original!==null)throw SifException::conflict('Grouped transfer requires exact locked fiscal history');
+            $anchors=[$uuid=>array_map(static fn($m)=>(int)$m['ID'],$members)];
+            foreach(HistoricalInvoiceTransferReconciliation::deltas($transfers,$anchors)[$uuid]??[] as $id=>$delta)
+                $paid[$id]+=$delta;
+            foreach($paid as $id=>$amount)if($amount<0||$amount>self::cents($members[$id]['ORIGINAL_TOTAL']??$members[$id]['TOTAL']))
+                throw SifException::conflict('Grouped transfer exceeds member fiscal capacity');
+        }
         return $paid;
     }
 

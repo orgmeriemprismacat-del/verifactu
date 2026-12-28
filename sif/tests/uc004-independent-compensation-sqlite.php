@@ -74,7 +74,7 @@ $proof=['payment'=>$pay,'credit'=>$creditId,'invoice'=>$uuid,'hash'=>$hash,'kind
     'owner'=>hash('sha256','ENTITY|'.$nif),'cents'=>2000,'receipts'=>[$receipt]];
 $write=function(array $record)use($db,$pay){
     $db->exec("DELETE FROM sif_audit_event WHERE RESOURCE_TYPE='INDEPENDENT_COMPENSATION'");
-    $db->prepare("INSERT INTO sif_audit_event VALUES('INDEPENDENT_COMPENSATION',?,'INDEPENDENT_COMPENSATION_APPLIED','SUCCEEDED',?,?)")
+    $db->prepare("INSERT INTO sif_audit_event(RESOURCE_TYPE,RESOURCE_ID,ACTION,RESULT,AFTER_HASH,CHANGESET_JSON) VALUES('INDEPENDENT_COMPENSATION',?,'INDEPENDENT_COMPENSATION_APPLIED','SUCCEEDED',?,?)")
         ->execute([$pay,(new Hash())->calculateHash($record),json_encode(['version'=>1,'application'=>$record])]);
 };
 $write($proof);
@@ -155,5 +155,59 @@ $bad=$record;$bad['application']['line']=2;$store($bad);
 reject(fn()=>$reader::read($db,$returnPay),'return cannot change original applied line');
 $store($record);$db->exec("UPDATE sif_audit_event SET AFTER_HASH='bad' WHERE RESOURCE_TYPE='INDEPENDENT_COMPENSATION_RETURN'");
 reject(fn()=>$reader::read($db,$returnPay),'altered independent return journal rejected');
+// Two applied credit slices, one real receipt, two independently reserved
+// cases. Persist with the real append-only audit repository, not a mock.
+$db->exec("DELETE FROM usoc_financing_case;DELETE FROM sif_audit_event WHERE RESOURCE_TYPE='INDEPENDENT_COMPENSATION_RETURN'");
+$hash=fixture($db,$uuid,$nif,[$line,$other]);
+$proof=array_replace($proof,['kind'=>'FREE_LINE','case'=>null,'line'=>1,'hash'=>$hash]);$write($proof);
+$pay2='00000000-0000-4000-8000-000000000106';
+$db->prepare("INSERT INTO payment_transaction(UUID_PAYMENT,IDEMPOTENCY_KEY,TIPUS_MOVIMENT,METODE,ESTAT,IMPORT,PROVIDER_REF)
+    VALUES(?,'order-2','COMPENSATION','COMPENSACIO','CONFIRMED','20.00',?)")->execute([$pay2,CreditCompensationReceiptIdentity::reference($creditId,'order-2')]);
+$db->prepare("INSERT INTO payment_allocation VALUES(?,?,'20.00','CREDIT_COMPENSATION')")->execute([$pay2,$uuid]);
+$proof2=array_replace($proof,['payment'=>$pay2,'line'=>2]);
+$db->prepare("INSERT INTO sif_audit_event(RESOURCE_TYPE,RESOURCE_ID,ACTION,RESULT,AFTER_HASH,CHANGESET_JSON)
+    VALUES('INDEPENDENT_COMPENSATION',?,'INDEPENDENT_COMPENSATION_APPLIED','SUCCEEDED',?,?)")
+    ->execute([$pay2,(new Hash())->calculateHash($proof2),json_encode(['version'=>1,'application'=>$proof2])]);
+foreach(['UUID_EVENT','REQUEST_ID','CORRELATION_ID','CAUSATION_ID','SOURCE_CHANNEL','ACTOR_TYPE','ACTOR_ID','ACTOR_ROLE',
+    'REASON_CODE','BEFORE_HASH','ERROR_CODE','OCCURRED_AT'] as $col)$db->exec('ALTER TABLE sif_audit_event ADD COLUMN '.$col.' TEXT');
+$binding=['uuid_credit'=>$creditId,'owner_type'=>'ENTITY','owner_ref'=>'NIF:'.$nif,'ownership_basis'=>'DIRECT',
+    'ownership_evidence_ref'=>'accounting','consent_evidence_ref'=>null];
+$part=['uuid_factura'=>$uuid,'source_enrollment_id'=>null,'uc004_entity_line'=>1,'amount'=>'5.00','origin_payment_uuids'=>[$receipt],
+    'owner_type'=>'ENTITY','owner_ref'=>'NIF:'.$nif,'ownership_basis'=>'DIRECT','ownership_evidence_ref'=>'bank',
+    'consent_evidence_ref'=>null,'uuid_credit'=>null,'credit_ownership_bindings'=>[$binding]];
+$part2=array_replace($part,['uc004_entity_line'=>2,'amount'=>'3.00']);
+$e=['method'=>'TRANSFERENCIA','environment'=>'development','beneficiary'=>['type'=>'ENTITY','ref'=>'NIF:'.$nif],
+    'allocations'=>[$part,$part2],'amount'=>'8.00','evidence_id'=>$evidenceId,'source_evidence_sha256'=>$digest,
+    'external_refund_id'=>'external-return','reference'=>'bank-reference','bank'=>'bank','settled_at'=>'2026-12-28 12:00:00'];
+$slices=[['application'=>$proof,'cents'=>500,'case'=>'case-a','part'=>$part],['application'=>$proof2,'cents'=>300,'case'=>'case-b','part'=>$part2]];
+$db->exec("UPDATE payment_transaction SET IMPORT='8.00' WHERE UUID_PAYMENT='$returnPay'");
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='8.00' WHERE UUID_PAYMENT='$returnPay'");
+$batch=$reader::appendBatch($db,$returnPay,$slices,$e);
+same($reader::readAll($db,$returnPay),$batch,'one journal conserves both distinct approved case slices');
+reject(fn()=>$reader::read($db,$returnPay),'single account cannot consume batch as its own receipt');
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='7.99' WHERE UUID_PAYMENT='$returnPay'");
+reject(fn()=>$reader::readAll($db,$returnPay),'batch debit cannot differ by one cent from signed fiscal allocation');
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='8.00' WHERE UUID_PAYMENT='$returnPay'");
+$bad=$batch;$bad[1]['case']=$bad[0]['case'];
+$db->prepare("UPDATE sif_audit_event SET AFTER_HASH=?,CHANGESET_JSON=? WHERE RESOURCE_TYPE='INDEPENDENT_COMPENSATION_RETURN'")
+    ->execute([(new Hash())->calculateHash($bad),json_encode(['version'=>2,'returns'=>$bad])]);
+reject(fn()=>$reader::readAll($db,$returnPay),'batch cannot repeat an authorization case');
+
+foreach(['DS_ORDER TEXT','SOURCE_CHANNEL TEXT','PAYLOAD_HASH TEXT'] as $col)$db->exec('ALTER TABLE payment_transaction ADD COLUMN '.$col);
+$db->exec('CREATE TABLE redsys_signed_callback_evidence(DS_ORDER TEXT,PAYLOAD_HASH TEXT,IMPORT TEXT,STATUS TEXT,RESPONSE_CODE TEXT)');
+$db->exec('CREATE TABLE redsys_notifications(DS_ORDER TEXT,PAYLOAD_HASH TEXT,STATUS TEXT,SIGNATURE_VALID INT,IMPORT TEXT,CURRENCY_CODE TEXT,RESPONSE_CODE TEXT)');
+$ds='1234ABC56789';$callbackHash=str_repeat('c',64);
+$db->prepare("INSERT INTO payment_transaction(UUID_PAYMENT,IDEMPOTENCY_KEY,TIPUS_MOVIMENT,METODE,ESTAT,IMPORT,DATA_MOVIMENT,DS_ORDER,SOURCE_CHANNEL,PAYLOAD_HASH)
+    VALUES(?,'charge','CHARGE','REDSYS','CONFIRMED','80.00','2026-12-27 12:00:00',?,'REDSYS',?)")->execute([$receipt,$ds,$callbackHash]);
+$db->prepare("INSERT INTO redsys_signed_callback_evidence VALUES(?,?,'80.00','CAPTURED','0000')")->execute([$ds,$callbackHash]);
+$db->prepare("INSERT INTO redsys_notifications VALUES(?,?,'VALIDATED',1,'80.00','978','0000')")->execute([$ds,$callbackHash]);
+$db->prepare("INSERT INTO payment_external_receipt_claim VALUES(?,?)")->execute(['DS_ORDER|'.$ds,$receipt]);
+$tpv=array_replace($e,['method'=>'REDSYS','redsys_origin'=>['uuid_payment'=>$receipt,'ds_order'=>$ds]]);
+$reader::assertTpvOrigin($db,$tpv);echo "[PASS] signed TPV receipt matches original captured order and physical claim\n";
+$db->exec("UPDATE redsys_notifications SET SIGNATURE_VALID=0");
+reject(fn()=>$reader::assertTpvOrigin($db,$tpv),'unverified original TPV callback rejected');
+$db->exec("UPDATE redsys_notifications SET SIGNATURE_VALID=1");
+$db->exec("UPDATE payment_external_receipt_claim SET UUID_PAYMENT='foreign' WHERE RECEIPT_KEY='DS_ORDER|$ds'");
+reject(fn()=>$reader::assertTpvOrigin($db,$tpv),'original order claimed by another payment rejected');
 $db->rollBack();
-echo "Independent compensation and return owner: 22 PASS / 0 FAIL\n";
+echo "Independent compensation and return owner: 29 PASS / 0 FAIL\n";

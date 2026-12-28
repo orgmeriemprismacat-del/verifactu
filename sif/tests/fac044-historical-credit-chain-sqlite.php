@@ -61,6 +61,24 @@ $out=\Prisma\Sif\Service\ManualHistoricalConsumptionGraph::observe($db,
     $db->query('SELECT * FROM enrollment_fund_movement WHERE ID_INSC_DESTI=101 OR ID_INSC_ORIGEN=101 ORDER BY UUID_MOVEMENT')->fetchAll(PDO::FETCH_ASSOC),[101],false);
 assertSameValue(\Prisma\Sif\Service\ManualHistoricalConsumptionGraph::originalPaid($out['graph'],[101=>'30.00']),[101=>'50.00']);
 assertSameValue(array_keys($out['graph']['credit_proof'][uuid(61)]['external_history'][uuid(3)]['movements']),[uuid(3),uuid(4)]);
+// Transfer read: the same historical receipt remains attached to its original
+// fiscal root; the debit and credit use the actual movement/provenance.
+$db->beginTransaction();
+foreach(['TIPUS_SERIE TEXT DEFAULT "A"','IDEMPOTENCY_KEY TEXT DEFAULT "legacy"'] as $col)$db->exec('ALTER TABLE factura ADD COLUMN '.$col);
+foreach(['ORDRE INT DEFAULT 1','TOTAL TEXT DEFAULT "50.00"'] as $col)$db->exec('ALTER TABLE factura_linia ADD COLUMN '.$col);
+$savedEnv=[];foreach(['SIF_ENV'=>'development','SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'=>'1','SIF_REDSYS_COURSE_CUTOVER_ENABLED'=>'1',
+    'SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED'=>'1','SIF_AEAT_ENABLED'=>'0','SIF_FISCAL_QR_ENABLED'=>'0'] as $k=>$v){$savedEnv[$k]=getenv($k);putenv($k.'='.$v);}
+$transferReader=\Prisma\Sif\Service\HistoricalInvoiceTransferReconciliation::class;
+$entries=$transferReader::forMembers($db,[102,103]);
+assertSameValue($transferReader::deltas($entries,[uuid(22)=>[102=>202],uuid(23)=>[103=>203]]),
+    [uuid(22)=>[102=>-1000],uuid(23)=>[103=>1000]]);
+assertSameValue($transferReader::deltas($entries,[uuid(23)=>[103=>203]]),[uuid(23)=>[103=>1000]]);
+rejects(fn()=>$transferReader::deltas($entries,[uuid(23)=>[103=>999]]));
+$db->exec("UPDATE enrollment_fund_movement SET SOURCE_UUID_FACTURA='".uuid(21)."' WHERE ID=4");
+rejects(fn()=>$transferReader::forMembers($db,[102,103]));
+$db->rollBack();foreach($savedEnv as $k=>$v)putenv($v===false?$k:$k.'='.$v);
+echo "Historical invoice transfer: exact source debit, destination credit, isolated sibling and wrong source/line rejection: OK\n";
+
 $db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='14.99' WHERE ID=2");
 rejects($read);
 $db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='15.00' WHERE ID=2");

@@ -140,7 +140,8 @@ final class Uc004MultilineCommercialBinding
             }
             $parts[$uuid]=['line'=>$line,'net'=>$net,'gross'=>$gross,'effective'=>$effective,'paid'=>$paid];
         }
-        if(!$native)throw SifException::conflict('UC004 partition has no native root');
+        // A historical-only partition is equally authoritative when every
+        // materialized F1 slice and the original commercial net are exact.
         return self::conservePartition($parts,$cap);
     }
 

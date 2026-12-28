@@ -298,7 +298,10 @@ final class UsocEntityPendingRefund
         self::need(is_array($ctx['fiscal'])&&is_array($ctx['decision'])&&in_array($case['state'],['AUTHORIZED','PARTIAL'],true));
         $this->assertFiscalRelation($ctx,$ctx['fiscal']['uuid']);
         $scope=self::receiptScope($ctx['account'],$evidence);$cents=$scope['cents'];
-        if($scope['application']!==null)IndependentInvoiceRefundLedger::assertBacking($this->db,$scope['application'],$scope['part']);
+        if(isset($evidence['redsys_origin'])||$scope['application']!==null)IndependentInvoiceRefundLedger::assertTpvOrigin($this->db,$evidence);
+        if($scope['application']!==null){
+            IndependentInvoiceRefundLedger::assertBacking($this->db,$scope['application'],$scope['part']);
+        }
         $due=(int)$case['authorized_cents']-(int)$case['confirmed_cents'];
         self::need($cents>0&&$cents<=$due&&$cents<=$ctx['account']['paid_cents']);
         $hash=hash('sha256',json_encode([$cmd['case_id'],$cmd['version'],$actor,$evidence['evidence_id'],$cents,$due],JSON_THROW_ON_ERROR));
@@ -311,7 +314,7 @@ final class UsocEntityPendingRefund
             $ctx['proof']['invoice_uuid'],$evidence,$cmd['case_id']);
         $paid=(int)$case['confirmed_cents']+$cents;$remaining=$due-$cents;
         $display=$ctx['display'];$display['entity_stage']=$remaining===0?'SETTLED':'RESOLVED';
-        $this->append($ctx,$actor,$cmd['name'],'usoc_entity_return','Retorn bancari acreditat',
+        $this->append($ctx,$actor,$cmd['name'],'usoc_entity_return','Retorn extern acreditat',
             ['uuid_payment'=>$result['uuid_payment'],'evidence_id'=>$evidence['evidence_id'],'digest'=>$evidence['source_evidence_sha256'],'cents'=>$cents,'application'=>$scope['application']['payment']??null],
             $display,$remaining===0?'COMPLETED':'PARTIAL',(int)$case['authorized_cents'],$paid,$remaining);
         return ['ok'=>true,'status'=>$remaining===0?'COMPLETED':'PARTIAL'];

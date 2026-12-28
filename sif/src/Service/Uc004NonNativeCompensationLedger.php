@@ -142,7 +142,7 @@ final class Uc004NonNativeCompensationLedger
                 throw SifException::conflict('UC004 non-native receipt requires reconciliation');
             $payments[$pay][]=$r;
         }
-        $expected=[];$actual=[];$proofs=[];$seen=[];$creditDebits=[];
+        $expected=[];$actual=[];$proofs=[];$seen=[];$creditDebits=[];$transfers=[];
         foreach($payments as $pay=>$rows){
             $r=$rows[0];$kind=$r['TIPUS_MOVIMENT'];$total=0;
             foreach($rows as $row)$total+=Uc004MultilineEconomicPlan::cents($row['IMPORT_ASSIGNAT']);
@@ -159,6 +159,25 @@ final class Uc004NonNativeCompensationLedger
         $ids=array_keys($members);$in=implode(',',array_fill(0,count($ids),'?'));
         foreach(InvoicePaymentLinkService::rows($db,"SELECT * FROM enrollment_fund_movement
             WHERE UUID_FACTURA=? OR ID_INSC_DESTI IN ($in) OR ID_INSC_ORIGEN IN ($in) ORDER BY ID FOR UPDATE",array_merge([$uuid],$ids,$ids)) as $m){
+            if($m['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'&&HistoricalInvoiceTransferReconciliation::selected()){
+                $proof=HistoricalInvoiceTransferReconciliation::inspect($db,$m);
+                $matches=false;
+                foreach($proof['sides'] as $side){
+                    $id=$side['member'];$root=$side['root'];
+                    if($root===$uuid&&isset($targets[$id])){
+                        if($side['line']!==$targets[$id]['line'])throw SifException::conflict('Historical transfer line changed');
+                        $matches=true;$targets[$id]['paid']+=$side['delta'];
+                        if($side['delta']>0&&$proof['receipt_date']!==null)
+                            $targets[$id]['date']=max($targets[$id]['date']??'',$proof['receipt_date']);
+                        $seen[$proof['movement'].'|'.$id]=[null,'INTERNAL_TRANSFER',$id,$side['delta'],$side['line']];
+                    }elseif(isset($targets[$id],$partitioned['partitions'][$id][$root])){
+                        if($side['line']!==$partitioned['partitions'][$id][$root]['line'])throw SifException::conflict('Historical transfer partition changed');
+                        $matches=true;
+                    }
+                }
+                if(!$matches||isset($transfers[$proof['movement']]))throw SifException::conflict('Foreign or duplicate historical transfer');
+                $transfers[$proof['movement']]=true;$proofs[$proof['movement']]=$proof['proof'];continue;
+            }
             if($m['UUID_FACTURA']!==$uuid&&$partitioned!==null){
                 // Common partition reader verified every sibling allocation;
                 // native owner additionally verifies its journal and fund topology.

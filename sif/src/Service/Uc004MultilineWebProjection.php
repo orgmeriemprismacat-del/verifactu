@@ -189,6 +189,24 @@ final class Uc004MultilineWebProjection
         $known=array_column($account['events'],null,'uuid');$closed=[];
         $kinds=['EXTERNAL_ALLOCATION'=>'CHARGE','COMPENSATION_ALLOCATION'=>'COMPENSATION','CREDIT_CREATE'=>'CREDIT_CREATE','REFUND_EXIT'=>'REFUND'];
         foreach($rows as $r){
+            if($r['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'&&HistoricalInvoiceTransferReconciliation::selected()){
+                if($partitioned===null){
+                    $family=Uc004MultilineCommercialBinding::linkedFamily($sif,$account);
+                    if($family!==null&&Uc004MultilineCommercialBinding::hasPartition($sif,$family['operation']))
+                        $partitioned=(new SharedReceiptLegacyProjectionService())->partitionedFamily($sif,$family);
+                }
+                $m=InvoicePaymentLinkService::one($sif,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE',[$r['UUID_MOVEMENT']]);
+                $transfer=HistoricalInvoiceTransferReconciliation::inspect($sif,$m??[]);$found=false;
+                foreach($transfer['sides'] as $side){
+                    if($side['member']!==$id)continue;
+                    $root=$side['root'];$part=$partitioned['partitions'][$id][$root]??null;
+                    if(!$part||!isset($partitioned['legacy_roots'][$root])||$part['line']!==$side['line'])
+                        throw SifException::conflict('UC004 historical transfer has no legacy partition');
+                    $found=true;
+                }
+                if(!$found)throw SifException::conflict('UC004 foreign active transfer');
+                continue;
+            }
             $root=$r['UUID_FACTURA'];$kind=$kinds[$r['MOVEMENT_TYPE']]??null;
             $eventId=$kind==='CREDIT_CREATE'?$r['UUID_CREDIT']:$r['UUID_PAYMENT'];
             $line=$account['course_line_id'];$events=$known;

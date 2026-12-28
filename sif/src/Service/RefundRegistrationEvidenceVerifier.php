@@ -18,12 +18,14 @@ final class RefundRegistrationEvidenceVerifier
 
     public function verify(array $document, string $sourceBytes): array
     {
-        self::keys($document, [
+        $keys = [
             'version', 'key_id', 'environment', 'external_refund_id', 'provider',
             'method', 'reference', 'bank', 'status', 'amount', 'currency', 'settled_at',
             'source_evidence_sha256', 'verified_by', 'verified_at', 'beneficiary',
             'allocations', 'notification', 'signature',
-        ]);
+        ];
+        if(array_key_exists('redsys_origin',$document))$keys[]='redsys_origin';
+        self::keys($document,$keys);
         $policy = $this->config['refund_registration'] ?? [];
         if (($policy['evidence_configuration_error'] ?? false) === true) {
             throw SifException::unavailable('Refund verification key configuration is unavailable');
@@ -82,6 +84,7 @@ final class RefundRegistrationEvidenceVerifier
             || count($payload['allocations']) < 1 || count($payload['allocations']) > 50) {
             throw SifException::validation('Refund evidence requires one to fifty source allocations');
         }
+        if(array_key_exists('redsys_origin',$payload))IndependentInvoiceRefundLedger::assertReceiptMethod($payload);
         $sum = 0;
         $seen = [];
         $creditBindingCount = 0;
@@ -98,9 +101,9 @@ final class RefundRegistrationEvidenceVerifier
             if($entityLine){
                 $indirect=isset($part['credit_ownership_bindings']);
                 if($environment!=='development'||$part['source_enrollment_id']!==null||!is_int($part['uc004_entity_line'])||$part['uc004_entity_line']<($indirect?1:2)
-                    ||!in_array($part['owner_type'],$indirect?['PERSON','ENTITY']:['ENTITY'],true)||$part['ownership_basis']!=='DIRECT'
+                    ||!in_array($part['owner_type'],$indirect?['PERSON','ENTITY']:['ENTITY'],true)||(!$indirect&&$part['ownership_basis']!=='DIRECT'&&$payload['method']!=='TRANSFERENCIA')
                     ||$part['uuid_credit']!==null||!is_array($part['origin_payment_uuids'])
-                    ||($indirect?($payload['method']!=='TRANSFERENCIA'||!is_array($part['credit_ownership_bindings'])||count($part['credit_ownership_bindings'])!==1):count($part['origin_payment_uuids'])!==1))
+                    ||($indirect?(!is_array($part['credit_ownership_bindings'])||count($part['credit_ownership_bindings'])!==1):count($part['origin_payment_uuids'])!==1))
                     throw SifException::validation('UC004 entity line evidence must identify its own original receipt without enrollment');
             }elseif (!is_int($part['source_enrollment_id']) || $part['source_enrollment_id'] < 1) {
                 throw SifException::validation('Refund enrollment identity must be an exact positive integer');
@@ -125,6 +128,10 @@ final class RefundRegistrationEvidenceVerifier
             elseif ($part['consent_evidence_ref'] !== null) self::text($part['consent_evidence_ref'], 160);
             if ($part['uuid_credit'] !== null) self::uuid($part['uuid_credit']);
             $creditBindingCount += self::creditOwnershipBindings($part, $beneficiary);
+            if($entityLine&&$indirect){
+                IndependentInvoiceRefundLedger::assertReceiptMethod($payload);
+                IndependentInvoiceRefundLedger::assertRights($part,$part['credit_ownership_bindings'][0],$beneficiary);
+            }
             if ($creditBindingCount > 100) throw SifException::validation('Refund evidence has too many intermediate credit ownership bindings');
             $identity = $entityLine
                 ? $part['uuid_factura'].'|E:'.$part['uc004_entity_line'].'|'.($part['credit_ownership_bindings'][0]['uuid_credit']??$part['origin_payment_uuids'][0])

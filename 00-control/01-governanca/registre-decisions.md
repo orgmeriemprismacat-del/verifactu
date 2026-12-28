@@ -5751,3 +5751,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-V12-ROW-WALLET-2026-12-28-01
 
 [Consulta alumne V12 · icones i disponibilitat individual](DEC-INTRA-CONSULTA-ALUMNE-V12-ROW-WALLET-2026-12-28-01.md): acord explícit; retirar targeta inferior UC042, recuperar SVG del prototip ampliats i consultar saldo acreditat per inscripció; reserva separada; no flags ni ACL nous. Proves locals PASS; DEV/visual/HTTP NV.
+
+### 28/12/2026 · DEC-UC004-MULTILINIA-TPV-RETORNS-TRANSFERENCIES-2026-12-28-01
+
+[Retorn TPV indirecte, titularitats i conciliació històrica](DEC-UC004-MULTILINIA-TPV-RETORNS-TRANSFERENCIES-2026-12-28-01.md): Retorn TPV indirecte amb origen Redsys acreditat, reserves de línies lliures de titularitats diferents amb dret provat, conciliació de dèbit/crèdit de transferències històriques i partició exacta PACK/GRUP. Terminals heterogenis i casos sense evidència inequívoca en revisió; MySQL/HTTP/TPV reals NV, cap flag.

@@ -111,13 +111,17 @@ final class Uc004MultilinePendingRefund
      * same debtor. Lock all members before reading any fiscal account. */
     private static function batch(PDO $db,array $evidence,?string $anchor,string $actor,?int $version):array
     {
-        $parts=[];$members=[];$accounts=[];$cases=[];$anchorFound=$anchor===null;
-        self::need(($evidence['beneficiary']['type']??null)==='ENTITY'&&in_array($evidence['method'],['TRANSFERENCIA','REDSYS'],true));
+        $parts=[];$members=[];$accounts=[];$cases=[];$ownerRefs=[];$anchorFound=$anchor===null;
+        if(isset($evidence['redsys_origin']))IndependentInvoiceRefundLedger::assertTpvOrigin($db,$evidence);
+        self::need(in_array($evidence['beneficiary']['type']??null,['PERSON','ENTITY'],true)&&in_array($evidence['method'],['TRANSFERENCIA','REDSYS'],true));
         foreach($evidence['allocations'] as $part){
             $root=$part['uuid_factura'];$target='E:'.($part['uc004_entity_line']??'');
             self::need($part['source_enrollment_id']===null&&$part['owner_type']==='ENTITY'
-                &&$part['owner_ref']===$evidence['beneficiary']['ref']&&$part['ownership_basis']==='DIRECT'
+                &&($part['ownership_basis']==='DIRECT'||$evidence['method']==='TRANSFERENCIA')
                 &&$part['uuid_credit']===null&&!isset($part['credit_ownership_bindings'])&&count($part['origin_payment_uuids'])===1);
+            IndependentInvoiceRefundLedger::assertOwnerRight($part,$evidence['beneficiary']);
+            if(isset($ownerRefs[$root]))self::need($ownerRefs[$root]===$part['owner_ref']);
+            $ownerRefs[$root]=$part['owner_ref'];
             $parts[$root][]=['target'=>$target,'charge_uuid'=>$part['origin_payment_uuids'][0],
                 'amount'=>Uc004MultilineEconomicPlan::cents($part['amount'])];
         }
@@ -146,7 +150,7 @@ final class Uc004MultilinePendingRefund
                 if($id===$anchor){self::need($v===$version);$anchorFound=true;}
                 [$c,$proof,$account]=self::scope($db,$id,$actor,$v);
                 self::need($proof['root']===$root&&$proof['target']===$target
-                    &&'NIF:'.strtoupper(trim($account['billing']['nif']))===$evidence['beneficiary']['ref']);
+                    &&'NIF:'.strtoupper(trim($account['billing']['nif']))===$ownerRefs[$root]);
                 $authorized=(int)$c['authorized_cents'];$confirmed=(int)$c['confirmed_cents'];
                 $due=$authorized-$confirmed;
                 self::need($due>0&&(int)$c['reserved_cents']===$due);
@@ -222,8 +226,11 @@ final class Uc004MultilinePendingRefund
         $entity=RefundRegistrationSourceResolver::subset($evidence,true);
         if($entity['allocations']===[]){self::need($proof===[]);return;}
         self::need($proof!==[]&&RefundRegistrationSourceResolver::memberCents($evidence)>0);
-        $actual=[];$expected=[];$roots=[];
+        $actual=[];$expected=[];$roots=[];$ownerRefs=[];
         foreach($entity['allocations'] as $part){
+            IndependentInvoiceRefundLedger::assertOwnerRight($part,$evidence['beneficiary']);
+            if(isset($ownerRefs[$part['uuid_factura']]))self::need($ownerRefs[$part['uuid_factura']]===$part['owner_ref']);
+            $ownerRefs[$part['uuid_factura']]=$part['owner_ref'];
             $key=$part['uuid_factura'].'|E:'.$part['uc004_entity_line'].'|'.$part['origin_payment_uuids'][0];
             self::need(!isset($expected[$key]));
             $expected[$key]=RefundRegistrationSourceResolver::cents($part['amount']);
@@ -238,6 +245,7 @@ final class Uc004MultilinePendingRefund
             $original=json_decode($origin['allocation_json'],true,16,JSON_THROW_ON_ERROR);
             self::need($original['root']===$item['root']&&$original['target']===$event['target']);
             $account=$roots[$item['root']]??=(new Journal())->account($db,$item['root']);
+            self::need('NIF:'.strtoupper(trim($account['billing']['nif']))===($ownerRefs[$item['root']]??null));
             $journalEvent=null;
             foreach($account['events'] as $e)if($e['kind']==='REFUND'&&$e['uuid']===$payment)$journalEvent=$e;
             self::need(is_array($journalEvent));
