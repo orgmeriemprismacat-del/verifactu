@@ -207,10 +207,16 @@
         const required=priceChanged||feeChanged;
         return {priceChanged,feeChanged,required,valid:!required||why.trim()!==''};
     }
+    function invoiceLinesMatchTotal(doc) {
+        return Array.isArray(doc.lines)&&doc.lines.length>0&&cents(doc.total)!==null&&
+            doc.lines.reduce((n,l)=>n+(cents(l.amount)??NaN),0)===cents(doc.total);
+    }
     function fiscal(ev,old,total,paid,preflight) {
         const review={text:'Cal contrastar les factures i els cobraments amb el SIF.'};
         if(preflight==='PAY_OPEN' && !paid && ev?.status==='NO_DOCUMENTS' && ev.incomplete===false) return {text:'Sense factura prèvia segons PAY. Es facturarà quan es cobri.'};
         if(!ev||ev.status!=='DOCUMENTS_ONLY'||ev.incomplete||!ev.rows.length) return review;
+        if(ev.rows.some(doc=>doc.exclusive!==true||!invoiceLinesMatchTotal(doc)))
+            return {text:'Factura del SIF localitzada. Cal verificar l’atribució de totes les línies i els imports.'};
         if(ev.rows.length>1) {
             let billed=0;
             const numbers=new Set();
@@ -294,7 +300,11 @@
         ev.rows.forEach(doc=>{
             const card=sheet('cc-from',(doc.direct?'Origen':'Relacionada')+' · '+(doc.number||'Sense número')+
                 (doc.before_payment?' · Prèvia al cobrament':''),doc.lines.map(l=>({label:l.label,amount:cents(l.amount)})),cents(doc.total));
-            if(!doc.exclusive) card.append(E('small','','Document complet. Les línies visibles es limiten a aquesta matrícula.'));
+            if(doc.exclusive!==true||!invoiceLinesMatchTotal(doc)) {
+                const linked=doc.lines.reduce((n,l)=>n+(cents(l.amount)??NaN),0);
+                if(doc.lines.length&&Number.isSafeInteger(linked)) row(card,'Total de les línies vinculades',money(linked));
+                card.append(E('small','','Es mostra el total del document SIF i només les línies vinculades a aquesta matrícula. Cal verificar l’atribució íntegra i els imports.'));
+            }
             doc.allocations.forEach(m=>row(card,({CHARGE:'Cobrament',REFUND:'Devolució',COMPENSATION:'Compensació'})[m.type],money(cents(m.amount))));
             // Only exact, exclusive source documents advertised by the SIF
             // projection. The authenticated Consulta endpoint rechecks access.
@@ -712,7 +722,7 @@
                     HOURS:'No s’ha pogut verificar la durada del curs d’origen.',
                     MISSING:'No hi ha cap tarifa de gestió vigent per a la durada del curs d’origen.',
                     AMBIGUOUS:'Hi ha més d’una tarifa de gestió vigent per a la mateixa durada.',
-                    INVALID:'L’import de la tarifa de gestió no és vàlid.'
+                    INVALID:'L’import de la tarifa de gestió no és vàlid. Cal revisar el valor del paràmetre vigent a Intranet.'
                 };
                 msg.textContent=!kind.value?'Tria el tipus de canvi.':
                     (kind.value==='4'&&feeIssues[p.fee_issue])||'Despeses pendents de verificació.';

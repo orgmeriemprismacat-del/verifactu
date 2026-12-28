@@ -164,3 +164,33 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal
 @media(max-width:640px) {
     .cc9 .cc-fold-hint {display:block;margin-left:17px}
 }
+
+/* UC071 owns the V9 palette only while this shared modal is in course-change mode.
+   The shared shell is loaded later and uses important declarations for other views. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal .modal-content .modal-header {
+    background:#486aa9!important;justify-content:space-between!important;align-items:center!important;
+    gap:12px;padding:16px 24px!important;min-height:66px;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal .modal-header .v12-dialog-title {
+    flex:1 1 0;min-width:0;text-align:left!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal .modal-content .btn-close {
+    flex:0 0 36px;background:#f0f8ff!important;color:#486aa9!important;margin-left:auto!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal :is(.btn-primary,.btn-info) {
+    background:#486aa9!important;border-color:#486aa9!important;color:white!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal :is(.btn-outline-primary,.btn-outline-secondary) {
+    background:#f0f8ff!important;border-color:#cddced!important;color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal :is(.btn-primary,.btn-info):hover:not(:disabled) {
+    background:#365387!important;border-color:#365387!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal :is(.btn-outline-primary,.btn-outline-secondary):hover:not(:disabled) {
+    background:#e2edfa!important;border-color:#486aa9!important;color:#486aa9!important;
+}
+@media(max-width:640px) {
+    body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal .modal-content .modal-header {
+        padding:12px 14px!important;min-height:64px;
+    }
+}
