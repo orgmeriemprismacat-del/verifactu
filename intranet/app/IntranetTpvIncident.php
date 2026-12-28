@@ -74,7 +74,7 @@ final class IntranetTpvIncident
         try { $delivery=$deliver($mail); } catch (Throwable $e) { $delivery='review'; }
         $state=is_array($delivery)?($delivery['status']??'review'):$delivery;
         $code=is_array($delivery)?($delivery['code']??null):null;
-        $allowed=['SMTP_RUNTIME_DISABLED','SMTP_QA_RECIPIENT','SMTP_PROFILE','SMTP_TRANSPORT','SMTP_LIBRARY','SMTP_POLICY','SMTP_UNCERTAIN'];
+        $allowed=['SMTP_RUNTIME_DISABLED','SMTP_QA_RECIPIENT','SMTP_QA_RECIPIENT_MISSING','SMTP_QA_RECIPIENT_INVALID','SMTP_PROFILE','SMTP_TRANSPORT','SMTP_LIBRARY','SMTP_POLICY','SMTP_UNCERTAIN'];
         $code=in_array($code,$allowed,true)?$code:null;
         if ($state==='blocked') $item['state']='ready'; // no SMTP call was made
         elseif ($state==='sent') $item['state']='sent';
@@ -116,7 +116,7 @@ final class IntranetTpvIncident
         if (getenv('SIF_ENV')!=='development'||getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1')
             return $blocked('SMTP_RUNTIME_DISABLED');
         $qa=MailConfig::tpvIncidentQaRecipient();
-        if ($qa===null) return $blocked('SMTP_QA_RECIPIENT');
+        if ($qa===null) return $blocked(MailConfig::tpvIncidentQaDiagnostic());
         if (($message['recipient']??null)!==self::SUPPORT) return $blocked('SMTP_POLICY');
         // Same private Secretariat credential source used by Intranet::getAuthSMTP_Secretaria.
         try {

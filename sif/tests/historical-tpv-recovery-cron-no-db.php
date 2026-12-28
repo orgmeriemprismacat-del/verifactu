@@ -21,7 +21,8 @@ foreach (['REQUEST_METHOD'=>'POST','HTTPS'=>'off','HTTP_HOST'=>'pay.prisma.cat',
     check(C::tokenFromHttp(array_replace($http,[$k=>$v]))===null);
 $now=time();
 $job=['job_id'=>'preview-001','token'=>$token,'action'=>'PREVIEW','expires_at'=>gmdate('Y-m-d\TH:i:s\Z',$now+900)];
-check(C::validate($job,$token,$now)['list']);
+check(C::validate($job,$token,$now)['list']&&!C::validate($job,$token,$now)['rectified']);
+check(C::validate(array_replace($job,['action'=>'PREVIEW_RECTIFIED']),$token,$now)['rectified']);
 rejects(fn()=>C::validate($job,str_repeat('b',64),$now));
 rejects(fn()=>C::validate($job,$token,$now+901));
 rejects(fn()=>C::validate(array_replace($job,['job_id'=>'../../foo']),$token,$now));
@@ -61,6 +62,13 @@ try{
   check(C::tick($dir,$token,function($hash,$batch,$list,$out)use($nextHash):int{
     check($hash===$nextHash);$out(['ok'=>true,'mode'=>'APPLY','remaining_in_manifest'=>0,'committed'=>2]);return 0;
   })===204&&!file_exists($dir.'/request.json'));
+  $a['job_id']='apply-rect-0001';$a['action']='APPLY_RECTIFIED';
+  file_put_contents($dir.'/request.json',json_encode($a));
+  check(C::tick($dir,$token,function($hash,$batch,$list,$out,$rectified)use($nextHash):int{
+    check($rectified&&!$list);$out(['ok'=>true,'mode'=>'APPLY','remaining_in_manifest'=>2,'committed'=>10,'next_sha256'=>$nextHash]);return 0;
+  })===204);
+  $next=json_decode(file_get_contents($dir.'/request.json'),true);
+  check($next['action']==='APPLY_RECTIFIED'&&$next['manifest_sha256']===$nextHash);
 }finally{foreach(glob($dir.'/*') as $f)unlink($f);rmdir($dir);}
 echo "PASS historical TPV HTTPS path, request validation, private report, one-shot consumption and interrupted job\n";
 

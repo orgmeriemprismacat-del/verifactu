@@ -24,7 +24,9 @@ final class HistoricalTpvRecoveryCron
     /** Returns canonical options or throws; the URL token is only an authentication capability. */
     public static function validate(array $job, string $token, int $now): array
     {
-        $mode=$job['action']??null;
+        $action=$job['action']??null;
+        $rectified=in_array($action,['PREVIEW_RECTIFIED','APPLY_RECTIFIED'],true);
+        $mode=$rectified?str_replace('_RECTIFIED','',$action):$action;
         $fields=['job_id','token','action','expires_at'];
         if ($mode==='APPLY') $fields=array_merge($fields,['manifest_sha256','maintenance_confirmed','batch','continue_batches']);
         elseif ($mode!=='PREVIEW') throw new RuntimeException('INVALID_ACTION');
@@ -44,7 +46,7 @@ final class HistoricalTpvRecoveryCron
             || !is_int($job['batch']) || $job['batch']<1 || $job['batch']>100))
             throw new RuntimeException('APPLY_REQUIRES_APPROVED_MANIFEST');
         return ['id'=>$job['job_id'],'apply'=>$mode==='APPLY'?$job['manifest_sha256']:null,
-            'batch'=>$mode==='APPLY'?$job['batch']:100,'list'=>$mode==='PREVIEW'];
+            'batch'=>$mode==='APPLY'?$job['batch']:100,'list'=>$mode==='PREVIEW','rectified'=>$rectified];
     }
 
     /** The caller supplies a directory located outside DocumentRoot. No creation by HTTP. */
@@ -84,7 +86,7 @@ final class HistoricalTpvRecoveryCron
                     if (($row['ok']??null)===true) $summary=$row;
                 };
                 $write(['job_id'=>$args['id'],'status'=>'STARTED','at'=>gmdate('c')]);
-                $exit=$run($args['apply'],$args['batch'],$args['list'],$write);
+                $exit=$run($args['apply'],$args['batch'],$args['list'],$write,$args['rectified']);
                 $write(['status'=>'FINISHED','exit_code'=>$exit,'at'=>gmdate('c')]);
                 if ($exit===0 && $args['apply']!==null && $job['continue_batches']===true) {
                     if (!is_array($summary)||($summary['mode']??null)!=='APPLY'
