@@ -546,8 +546,11 @@ final class StudentWalletFamilyEvidence
      * for the whole candidate lot and same owner at the intended destination. */
     public static function transferEvidence(PDO $web,array $providers,array $baseline,bool $fiscalPartition=false,?StudentWalletHistoricalReadEvidence $historicalRead=null):\Closure
     {
-        $individual=CourseTermsFundEvidence::commercialEvidence($web,$providers);
-        $consent=$providers['destination_consent_service']->provider();
+        // A historical wallet reader is source-only. It never uses the
+        // commercial destination provider; do not instantiate a writer's
+        // consent service for this read. Mutating paths are unchanged.
+        $individual=$historicalRead===null?CourseTermsFundEvidence::commercialEvidence($web,$providers):null;
+        $consent=$historicalRead===null?$providers['destination_consent_service']->provider():null;
         return static function(PDO $sif,int $id,array $roots,?int $destination=null)use($web,$providers,$baseline,$individual,$consent,$fiscalPartition,$historicalRead):array {
             if ($historicalRead!==null&&$destination!==null) throw new \DomainException('Historical wallet evidence is read only');
             if (!isset($baseline[$id])||($destination!==null&&!isset($baseline[$destination])))

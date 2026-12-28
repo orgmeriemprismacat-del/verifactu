@@ -249,7 +249,10 @@ final class IntranetEnrollmentKindReader
                 // records into the legacy heuristic.
                 try { $evidence=$familyEvidence($id); }
                 catch (Throwable $unavailable) {
-                    throw new RuntimeException('No es pot contrastar ara l’històric de la compra. Torna-ho a provar.',503);
+                    // Distinguish current ACL denial/changed scope; never disclose
+                    // a legacy family when canonical verification was refused.
+                    if (in_array($unavailable->getCode(),[403,409],true)) throw $unavailable;
+                    throw new RuntimeException('No es pot contrastar ara l’històric de la compra. Torna-ho a provar.',503,$unavailable);
                 }
                 if (($evidence['state']??null)==='NO_CANONICAL') {
                     if (!is_string($evidence['fingerprint']??null)

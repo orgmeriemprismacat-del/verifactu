@@ -11,11 +11,19 @@ final class RefundRegistrationClient
     private string $key;
     private string $secret;
     private ?Closure $transport;
+    private bool $studentWalletOnly;
 
     /** The optional transport is an in-process test seam, never browser input. */
-    public function __construct(?callable $transport = null)
+    public function __construct(?callable $transport = null, bool $studentWalletOnly = false)
     {
-        $url = getenv('SIF_INTERNAL_REFUND_REGISTRATION_API_URL');
+        $this->studentWalletOnly=$studentWalletOnly;
+        if ($studentWalletOnly) {
+            // Fixed read-only DEV endpoint, independent of the UC028 writer
+            // URL and query configuration. No alternate host or path.
+            if (getenv('SIF_ENV')!=='development' || getenv('INTRA_PENDING_REFUNDS_DEV')!=='1')
+                throw new RuntimeException('Pending cases disabled',503);
+            $url='https://pay-dev.prisma.cat'.self::PATH;
+        } else $url = getenv('SIF_INTERNAL_REFUND_REGISTRATION_API_URL');
         if (!is_string($url) || $url === '') {
             $base = (string) (getenv('SIF_INTERNAL_QUERY_API_URL') ?: getenv('SIF_INTERNAL_API_URL'));
             $parts = parse_url($base);
@@ -48,7 +56,7 @@ final class RefundRegistrationClient
         }
         $signedPath = getenv('SIF_INTERNAL_REFUND_REGISTRATION_SIGNED_PATH');
         if ((!$development && !$test && !$prepared)
-            || (is_string($signedPath) && $signedPath !== '' && $signedPath !== self::PATH)) {
+            || (!$studentWalletOnly && is_string($signedPath) && $signedPath !== '' && $signedPath !== self::PATH)) {
             throw new RuntimeException('Refund endpoint outside authorized environment', 503);
         }
         $this->key = (string) getenv('SIF_INTERNAL_API_KEY_ID');
@@ -95,6 +103,7 @@ final class RefundRegistrationClient
 
     public function request(string $actor, array $roles, array $request): array
     {
+        if ($this->studentWalletOnly) throw new RuntimeException('Wallet transport is read only',403);
         return $this->signedRequest($actor,$roles,self::normalize($request),self::PATH);
     }
 
@@ -109,7 +118,7 @@ final class RefundRegistrationClient
 
     public function importStagedEvidence(string $actor,array $roles,string $id): void
     {
-        if (!self::canImportEvidence($actor) || !preg_match('/^[a-f0-9]{64}$/D',$id)) {
+        if ($this->studentWalletOnly || !self::canImportEvidence($actor) || !preg_match('/^[a-f0-9]{64}$/D',$id)) {
             throw new RuntimeException('Evidence import unavailable',403);
         }
         $copy=clone $this;
@@ -126,6 +135,13 @@ final class RefundRegistrationClient
     {
         if (getenv('SIF_ENV')!=='development' || getenv('INTRA_PENDING_REFUNDS_DEV')!=='1') {
             throw new RuntimeException('Pending cases disabled',503);
+        }
+        if ($this->studentWalletOnly && (($command['action']??null)!=='wallet_summary'
+            || count($command)!==3 || !is_int($command['enrollment_id']??null)
+            || $command['enrollment_id']<1 || $command['enrollment_id']>2147483647
+            || !is_string($command['dni']??null) || trim($command['dni'])==='' || strlen($command['dni'])>150
+            || !in_array('FAC044_READ',$roles,true))) {
+            throw new RuntimeException('Wallet transport is read only',403);
         }
         $copy=clone $this;
         $path='/api/payments/pending-refunds.php';
@@ -161,20 +177,33 @@ final class RefundRegistrationClient
         $headers = ['Content-Type: application/json; charset=utf-8', 'Accept: application/json',
             'X-SIF-Key-Id: ' . $this->key, 'X-SIF-Timestamp: ' . $timestamp, 'X-SIF-Request-Id: ' . $requestId,
             'X-SIF-Actor-Id: ' . $actor, 'X-SIF-Actor-Roles: ' . $canonicalRoles, 'X-SIF-Signature: ' . $signature];
-        [$status, $bytes] = $this->transport === null
-            ? $this->send($headers, $body) : ($this->transport)($this->url, $headers, $body);
+        $wallet=($request['action']??null)==='wallet_summary' && $path==='/api/payments/pending-refunds.php';
+        $ref=$wallet?substr(hash('sha256',$requestId),0,16):'';
+        try {
+            [$status, $bytes] = $this->transport === null
+                ? $this->send($headers, $body) : ($this->transport)($this->url, $headers, $body);
+        } catch (Throwable $error) {
+            if ($wallet) error_log('INTRA_STUDENT_WALLET_TRANSPORT_FAIL stage=TRANSPORT pay_ref='.$ref.' class='.get_class($error));
+            throw $error;
+        }
         if (!is_int($status) || $status < 200 || $status > 599 || ($status >= 300 && $status < 400)
             || !is_string($bytes) || strlen($bytes) > self::MAX_RESPONSE_BYTES) {
+            if ($wallet) error_log('INTRA_STUDENT_WALLET_TRANSPORT_FAIL stage=RESPONSE pay_ref='.$ref);
             throw new RuntimeException('Refund transport unavailable', 502);
         }
         $invalidResponse = $path === '/api/payments/pending-refunds.php'
             ? 'FAC044_SIF_HTTP_'.$status.'_INVALID_RESPONSE' : 'Invalid canonical refund response';
         try { $decoded = json_decode($bytes, true, 64, JSON_THROW_ON_ERROR); }
-        catch (JsonException) { throw new RuntimeException($invalidResponse, 502); }
+        catch (JsonException) {
+            if ($wallet) error_log('INTRA_STUDENT_WALLET_TRANSPORT_FAIL stage=NON_JSON http='.$status.' pay_ref='.$ref);
+            throw new RuntimeException($invalidResponse, 502);
+        }
         if (!is_array($decoded) || array_is_list($decoded)) {
+            if ($wallet) error_log('INTRA_STUDENT_WALLET_TRANSPORT_FAIL stage=PROTOCOL http='.$status.' pay_ref='.$ref);
             throw new RuntimeException($invalidResponse, 502);
         }
         $decoded['_http_status'] = $status;
+        if ($wallet) $decoded['_wallet_read_reference']=$ref;
         return $decoded;
     }
 

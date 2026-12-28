@@ -32,4 +32,33 @@ final class IntranetMysqliConnection
             throw new RuntimeException('INTRA_MYSQL_' . $stage . '_FAILED', 503);
         }
     }
+    /** A campus consultation never opens the configured production-capable
+     * account as a writer. Verify schema and the server's session state. */
+    public static function requireReadOnly(mysqli $connection,string $expectedDatabase): void
+    {
+        $database=self::scalar($connection,'SELECT DATABASE()');
+        if ($database!==$expectedDatabase) throw new RuntimeException('INTRA_MYSQL_READ_SCHEMA',503);
+        if ($connection->query('SET SESSION TRANSACTION READ ONLY')!==true)
+            throw new RuntimeException('INTRA_MYSQL_READ_ONLY',503);
+        try {
+            $state=self::scalar($connection,'SELECT @@SESSION.transaction_read_only');
+        } catch (Throwable $error) {
+            if ((int)$error->getCode()!==1193) throw $error;
+            $state=self::scalar($connection,'SELECT @@SESSION.tx_read_only');
+        }
+        if (!in_array($state,[1,'1'],true)) throw new RuntimeException('INTRA_MYSQL_READ_ONLY',503);
+    }
+
+    private static function scalar(mysqli $connection,string $sql): mixed
+    {
+        $result=$connection->query($sql);
+        if (!$result instanceof mysqli_result)
+            throw new RuntimeException('INTRA_MYSQL_READ_CHECK_FAILED',(int)$connection->errno);
+        try {
+            $row=$result->fetch_row();
+            if (!is_array($row) || count($row)!==1 || $result->num_rows!==1)
+                throw new RuntimeException('INTRA_MYSQL_READ_CHECK_FAILED',503);
+            return $row[0];
+        } finally { $result->free(); }
+    }
 }

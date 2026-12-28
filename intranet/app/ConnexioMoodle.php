@@ -11,6 +11,7 @@ class ConnexioMoodle {
    public $nomUsuari; /**< string Nom del usuari autoritzat a entrar a la BD  */
    public $port;
    public $password; /**< string Contrasenyaa de l'usuari */
+   private bool $studentRead;
    public $numRows; /**< string Numero files de la consulta */
 
    public $connexio; /**< string La connexio a la base de dades. Ex: $connexio = mysqli_connect('localhost',$usuari,$pw,$bbdd);  */
@@ -21,9 +22,11 @@ class ConnexioMoodle {
    * @brief Constructor de la classe
    * @return Connexió de la base de dades.
    */
-   public function __construct()
+   public function __construct(bool $studentRead = false)
    {
-      ['host'=>$servidor,'name'=>$bbdd,'user'=>$usuari,'password'=>$pw,'port'=>$port] = IntranetLegacyDatabaseConfig::read('MOODLE');
+      $this->studentRead=$studentRead;
+      if ($studentRead) require_once __DIR__.'/IntranetConsultaInformacioFields.php';
+      ['host'=>$servidor,'name'=>$bbdd,'user'=>$usuari,'password'=>$pw,'port'=>$port] = IntranetLegacyDatabaseConfig::read('MOODLE',$studentRead);
       $this->port=$port;
 
       $this->servidor=$servidor;
@@ -42,6 +45,13 @@ class ConnexioMoodle {
       /* Obrim la connexió */
       $this->desconectarBD();
       $this->connexio = IntranetMysqliConnection::open($this->servidor, $this->nomUsuari, $this->password, $this->nomBD, $this->port, 'utf8mb4');
+      if ($this->studentRead) {
+         try { IntranetMysqliConnection::requireReadOnly($this->connexio,$this->nomBD); }
+         catch (Throwable $error) {
+            $this->desconectarBD();
+            throw $error;
+         }
+      }
 
    }
 
@@ -52,6 +62,11 @@ class ConnexioMoodle {
    */
    function consultarBD($sentenciaSQL)
    {
+      if ($this->studentRead && !in_array($sentenciaSQL, [
+         IntranetConsultaInformacioFields::MOODLE_COURSE_SQL,
+         IntranetConsultaInformacioFields::MOODLE_USER_SQL,
+         IntranetConsultaInformacioFields::MOODLE_MEMBERSHIP_SQL,
+      ],true)) throw new RuntimeException('INTRA_MOODLE_STUDENT_READ_QUERY',403);
       $this->sentencia =$this->connexio->prepare($sentenciaSQL);
       return $this->sentencia;
    }
@@ -63,6 +78,11 @@ class ConnexioMoodle {
    */
    function prepare($sentenciaSQL)
    {
+      if ($this->studentRead && !in_array($sentenciaSQL, [
+         IntranetConsultaInformacioFields::MOODLE_COURSE_SQL,
+         IntranetConsultaInformacioFields::MOODLE_USER_SQL,
+         IntranetConsultaInformacioFields::MOODLE_MEMBERSHIP_SQL,
+      ],true)) throw new RuntimeException('INTRA_MOODLE_STUDENT_READ_QUERY',403);
       $this->sentencia =$this->connexio->prepare($sentenciaSQL);
       return $this->sentencia;
    }

@@ -42,7 +42,7 @@ try {
     if (is_array($candidate)&&in_array($candidate['action']??null,['manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists','manual_invoice_original_pricing','manual_linked_settlement_preview','manual_course_payment_invitation'],true))
         $sifSharedDevOwner='MANUAL_WORKSPACE';
     $panelRead = in_array($_SERVER['HTTP_HOST'] ?? '', ['pay-dev.prisma.cat','pay-dev.prisma.cat:443'],true)
-        && is_array($candidate) && (in_array($candidate['action'] ?? null,['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_balances','student_consultation_payment_method_search','uc071_consultation_direct_charge','uc071_consultation_payment_methods'],true)
+        && is_array($candidate) && (in_array($candidate['action'] ?? null,['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_balances','student_consultation_family_history','student_consultation_payment_method_search','uc071_consultation_direct_charge','uc071_consultation_payment_methods'],true)
             || (!array_key_exists('action',$candidate) && isset($candidate['id_insc'])));
     unset($candidate);
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
@@ -308,26 +308,33 @@ try {
 
     // #2031: only administrative purchase/academic lineage from canonical SIF
     // records. No amount, fiscal recipient or entitlement is returned.
-    if (($payload['action'] ?? null) === 'enrollment_family_history') {
+    $consultationFamily=($payload['action']??null)==='student_consultation_family_history';
+    if ($consultationFamily || ($payload['action'] ?? null) === 'enrollment_family_history') {
         if (($config['env'] ?? null) !== 'development') {
             throw SifException::forbidden('Family history evidence is DEV only');
         }
         $queryConfig = $config['student_economics'] ?? [];
-        $resolved = (new InternalStudentEconomicScopeResolver(
-            (array) ($queryConfig['full_read_roles'] ?? []),
-            (array) ($queryConfig['minimal_read_roles'] ?? [])
-        ))->resolve($actor);
-        if (($resolved['student_economic_scope']['projection'] ?? null) !== 'FULL') {
-            throw SifException::forbidden('Full student economic read scope required');
-        }
+        $panelStage='FAMILY_AUTHORIZATION';
+        $resolver=$consultationFamily
+            ? StudentConsultationSectionAcl::readResolver($config,$sifDb,$actor)
+            : new InternalStudentEconomicScopeResolver(
+                (array) ($queryConfig['full_read_roles'] ?? []),
+                (array) ($queryConfig['minimal_read_roles'] ?? []));
+        $resolver->resolveFull($actor);
         if (count($payload)!==2 || !is_int($payload['id_insc']??null)
             || $payload['id_insc']<=0 || $payload['id_insc']>2147483647) {
             throw SifException::validation('Invalid family history scope');
         }
         try {
+            $panelStage='FAMILY_WEB_CONNECTION';
+            $web=$consultationFamily
+                ? ConnectionFactory::makeStudentConsultationReader($config,'web',$actor)
+                : ConnectionFactory::makeLegacy($config);
+            $panelStage='FAMILY_EVIDENCE';
             $evidence=(new \Prisma\Sif\Repository\EnrollmentFamilyHistoryEvidenceReader())->read(
-                ConnectionFactory::makeLegacy($config),$sifDb,$payload['id_insc']);
+                $web,$sifDb,$payload['id_insc']);
         } catch (\Throwable $error) {
+            if ($consultationFamily) throw $error;
             error_log('SIF_ENROLLMENT_FAMILY_HISTORY_FAIL class='.get_class($error));
             JsonResponse::send(['ok'=>false,'error'=>'Family history evidence unavailable'],503);
             return;

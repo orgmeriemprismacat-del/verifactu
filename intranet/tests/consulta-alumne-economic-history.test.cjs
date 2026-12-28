@@ -109,7 +109,12 @@ assert(api.includes('IntranetEnrollmentEconomicHistory::read($user,$positiveId')
 assert(server.includes("'projection']??null)!=='FULL'")&&server.includes("['DNI']??null)!==$dni"));
 assert(server.includes('SIF_UC042_ECONOMIC_UI_ENABLED')&&server.includes('SIF_STUDENT_ECONOMIC_READ_ENABLED'));
 assert(server.includes('assertDevStudentEconomicsTransport()') && read('app/SifInternalApiClient.php').includes("!=='pay-dev.prisma.cat'") && server.includes('WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2'));
-assert.equal((server.match(/self::assertEnrollment\(\$id,\$dni\);/g)||[]).length,2,'scope rechecked before and after signed read');
+const selectedResponse=server.slice(server.indexOf('private static function selectedResponse('),server.indexOf('public static function readCaseInvoice('));
+const ordinaryRead=server.slice(server.indexOf('public static function read('),server.indexOf('public static function readiness('));
+const caseRead=server.slice(server.indexOf('public static function readCaseInvoice('),server.indexOf('public static function selectCaseInvoice('));
+assert.equal((selectedResponse.match(/self::assertEnrollment\(\$id,\$dni\);/g)||[]).length,1,'scope checked before signed read');
+assert.equal((ordinaryRead.match(/self::assertEnrollment\(\$id,\$dni\);/g)||[]).length,1,'scope rechecked after ordinary projection');
+assert.equal((caseRead.match(/self::assertEnrollment\(\$id,\$dni\);/g)||[]).length,1,'scope rechecked after exact FAC044 document selection');
 assert(!/\b(?:INSERT INTO|UPDATE |DELETE FROM|fund_balances|credit_balances|active_credit|invoice_outstanding_total)/.test(server));
 assert(source.includes('payment.append(history.panel)')&&source.includes('history.load()'));
 // The independent UC007 reader pages through visible invoices without the UC042 flag.

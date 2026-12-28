@@ -28,17 +28,32 @@ if (getenv('SIF_ENV')!=='development' || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
     http_response_code(404);
     exit;
 }
+$wallet=false;$walletStage='INPUT';$walletRef='-';
 try {
-    $sifSharedDevOwner='FAC044';
-    $base=require dirname(__DIR__,3).'/config/sif.php';
-    $db=ConnectionFactory::make($base);
-    $internal=$base['internal_api']??[];
     $raw=file_get_contents('php://input',false,null,0,16385);
     if (!is_string($raw)||strlen($raw)>16384) throw new DomainException();
+    // Only classify a possible read for diagnostics here; no authority or
+    // change of configuration is derived from the unauthenticated body.
+    $candidate=json_decode($raw,true,8);
+    $wallet=is_array($candidate)&&($candidate['action']??null)==='wallet_summary';
+    unset($candidate);
+    if ($wallet) {
+        $requestId=$_SERVER['HTTP_X_SIF_REQUEST_ID']??'';
+        $walletRef=is_string($requestId)&&preg_match('/^[a-f0-9-]{36}$/Di',$requestId)
+            ?substr(hash('sha256',$requestId),0,16):'-';
+    }
+    $walletStage='CONFIG';
+    $sifSharedDevOwner='FAC044';
+    $base=require dirname(__DIR__,3).'/config/sif.php';
+    $walletStage='SIF_DB';
+    $db=ConnectionFactory::make($base);
+    $internal=$base['internal_api']??[];
+    $walletStage='HMAC';
     $identity=(new InternalApiAuthenticator($db,new InternalApiRequestRepository(),
         (string)($internal['key_id']??''),(string)($internal['secret']??''),
         (int)($internal['max_clock_skew_seconds']??300)))
         ->authenticate($_SERVER,$raw,'POST','/api/payments/pending-refunds.php');
+    $walletStage='INPUT';
     $cmd=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
     if (in_array($cmd['action']??null,['notice_list','notice_ack'],true)) {
         $response=\Prisma\Sif\Service\PendingRefundInboxSync::run($db,$identity,$cmd);
@@ -54,6 +69,7 @@ try {
             JsonResponse::send(['ok'=>false],403);
             return;
         }
+        $walletStage='AUTHORIZATION';
         try {
             $readActor=StudentConsultationSectionAcl::walletReadActor($identity);
             StudentConsultationSectionAcl::readResolver($base,$db,$readActor,StudentConsultationSectionAcl::REFUNDS_ROUTE)
@@ -65,13 +81,14 @@ try {
                 'STUDENT_READ_SIF_SCHEMA','STUDENT_READ_CONTEXT','STUDENT_READ_INTRA_CONFIG',
                 'STUDENT_READ_INTRA_CONNECTION','STUDENT_READ_INTRA_SCHEMA','STUDENT_READ_INTRA_READ_ONLY',
                 'STUDENT_READ_INTRA_ACL_QUERY'],true)?$error->getMessage():'ACL';
-            error_log('SIF_STUDENT_WALLET_READ_FAIL stage=AUTHORIZATION status='.$status.' reason='.$reason);
+            error_log('SIF_STUDENT_WALLET_READ_FAIL stage=AUTHORIZATION status='.$status.' reason='.$reason.' ref='.$walletRef);
             JsonResponse::send(['ok'=>false],$status);
             return;
         }
         $id=$cmd['enrollment_id'];
         // A missing gate, incompatible historical evidence or unavailable
         // cross-channel owner never translates to an available balance of zero.
+        $walletStage='OWNER';
         try {
             if (getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1') {
                 $result=StudentWalletSummary::review($id,'OWNER_DISABLED');
@@ -90,11 +107,15 @@ try {
             // balance or publish a private owner path / raw database error.
             error_log('SIF_STUDENT_WALLET_READ_FAIL stage=OWNER reason='.
                 ($e instanceof SifException && $e->getMessage()==='Cross-channel fence not qualified; retry original operation'
-                    ?'FENCE_NOT_QUALIFIED':'OWNER_CONFIGURATION_OR_RUNTIME').' class='.get_class($e));
+                    ?'FENCE_NOT_QUALIFIED':match($e->getMessage()) {
+                        'FAC044 shared owner not provisioned','FAC044 shared fence contract missing'=>'SHARED_OWNER_CONFIG',
+                        'FAC044 withdrawal owner not provisioned','FAC044 independent transfer evidence unavailable','FAC044 wallet protection unavailable'=>'SOURCE_EVIDENCE_CONFIG',
+                        default=>'OWNER_CONFIGURATION_OR_RUNTIME',
+                    }).' class='.get_class($e).' ref='.$walletRef);
             throw $e;
         }
         if (($result['status']??null)==='REVIEW') {
-            error_log('SIF_STUDENT_WALLET_READ_REVIEW reason='.$result['reason']);
+            error_log('SIF_STUDENT_WALLET_READ_REVIEW reason='.$result['reason'].' ref='.$walletRef);
         }
         JsonResponse::send($result,200);
         return;
@@ -287,6 +308,13 @@ try {
     }
     JsonResponse::send($result,200);
 } catch (Throwable $e) {
+    if ($wallet) {
+        $errno=0;$cause=$e;
+        while (!$cause instanceof PDOException && $cause->getPrevious()!==null) $cause=$cause->getPrevious();
+        if ($cause instanceof PDOException) $errno=(int)($cause->errorInfo[1]??0);
+        error_log('SIF_STUDENT_WALLET_READ_FAIL stage='.$walletStage.' ref='.$walletRef
+            .' class='.get_class($e).' mysql_errno='.$errno);
+    }
     try {
         if (isset($db) && $db->inTransaction() && ($db->rollBack()!==true || $db->inTransaction())) {
             throw new RuntimeException('FAC044 rollback uncertain');

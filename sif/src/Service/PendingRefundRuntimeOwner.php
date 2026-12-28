@@ -187,18 +187,28 @@ final class PendingRefundRuntimeOwner
         return [$preview,$cmd['case_id'],$cmd['version'],$cmd['origin'],$cmd['destination'],$cmd['name'],$cmd['scope_sha256']??null,$selection];
     }
 
-    private static function withdrawalOwnerConfiguration():array
+    private static function withdrawalOwnerConfiguration(bool $walletRead=false):array
     {
         $dir=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/config');
         $path=$dir.'/fac044-withdrawal-transfer-owner.php';
         if (!is_file($path)||is_link($path)||is_writable($dir)||is_writable($path)||(fileperms($path)&0022)!==0)
             throw new \LogicException('FAC044 withdrawal owner not provisioned');
         $config=(static fn(string $file)=>require $file)($path);
-        if (!is_array($config)||count($config)!==3 || !is_array($config['providers']??null)
-            || !is_string($config['approval_directory']??null)||!is_string($config['approval_public_key']??null)
-            || !($config['providers']['destination_consent_service']??null) instanceof CourseDestinationConsent
+        if (!is_array($config)||!is_array($config['providers']??null)
             || !($config['providers']['ownership_receipt_approval']??null) instanceof \Closure
             || isset($config['providers']['ownership_course_change']) || isset($config['providers']['ownership_receipt_only']))
+            throw new \LogicException('FAC044 independent transfer evidence unavailable');
+        if ($walletRead) {
+            // Wallet inspection only needs protection and independently
+            // accredited sources. Destination consent and fiscal approval
+            // custody belong to the subsequent confirmed transfer.
+            if (!($config['providers']['protection']??null) instanceof \Closure)
+                throw new \LogicException('FAC044 wallet protection unavailable');
+            return ['providers'=>$config['providers']];
+        }
+        if (count($config)!==3 || !is_string($config['approval_directory']??null)
+            || !is_string($config['approval_public_key']??null)
+            || !($config['providers']['destination_consent_service']??null) instanceof CourseDestinationConsent)
             throw new \LogicException('FAC044 independent transfer evidence unavailable');
         return $config;
     }
@@ -338,7 +348,7 @@ final class PendingRefundRuntimeOwner
                     return StudentWalletSummary::project($id,$native['snapshot'],$native['view'],$decisions);
                 }
             }
-            $config=self::withdrawalOwnerConfiguration();
+            $config=self::withdrawalOwnerConfiguration(true);
             // Use one live ownership path for direct and incoming lots.
             // In particular a direct family receipt can have a current
             // accounting certificate, not only a native Redsys certificate.
