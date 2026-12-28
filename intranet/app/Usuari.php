@@ -166,6 +166,17 @@
 		}
 
 		/**
+		 * Replace display metadata from the revalidated INTRA account row.
+		 * An empty or removed field must not retain an old session value.
+		 * This does not change the actor, credential, roles or menu.
+		 */
+		public function replaceProfile(?string $nom, ?string $cognoms, ?string $departament): void {
+			$this->nom = $nom === null || trim($nom) === '' ? null : new Text($nom);
+			$this->cognoms = $cognoms === null || trim($cognoms) === '' ? null : new Text($cognoms);
+			$this->departament = $departament === null || trim($departament) === '' ? null : new Text($departament);
+		}
+
+		/**
 	   * @brief Afegeix els rols de l'usuari
 	   * @return Afegeix els rols de l'usuari
 	   */

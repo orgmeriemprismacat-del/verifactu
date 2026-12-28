@@ -6209,3 +6209,8 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-PAY-INVITACIO-OTP-2026-12-28-01
 
 [Invitació CURS i OTP de Factura manual](DEC-INTRA-FAC036-PAY-INVITACIO-OTP-2026-12-28-01.md): mirall privat PAY desactualitzat detectat per comparació WEB. Restaurar el helper UC2172, continuació amb view canònic després d’OTP, còpia completa de la invitació i errors honestos per ci2 autenticada; ACL, contacte, saldo, privacitat i gates intactes. 3 suites i lint locals PASS; DEV correu, OTP real, HTTP i FTP NV. Mode transitori, cap flag ni DDL.
+
+
+### 28/12/2026 · DEC-INTRA-FAC044-PERFIL-SESSIO-2026-12-28-01
+
+[Perfil autenticat i pins UC080](DEC-INTRA-FAC044-PERFIL-SESSIO-2026-12-28-01.md): acord Meriem després de verificar factura contextual i nova denegació de baixa en DEV. Refresc NOM/COGNOMS/DEPARTAMENT de la fila acreditada després de credencial/rols; actor, ACL, gates i flags intactes. PHP WASM 22 comprovacions noves, suite baixa i 16 de factura PASS; #2698 preservada. Pins candidats exactes; HTTP/MySQL/PDF/FTP del canvi NV; no expedients ni moviments creats.
