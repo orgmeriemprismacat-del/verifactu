@@ -601,7 +601,12 @@ final class IntranetRuntimeEnvironment
         $installed = [];
         try {
             foreach ($values as $name => $value) {
-                if (getenv($name) !== false) continue;
+                // FastCGI may export an empty placeholder for the QA mailbox.
+                // An explicitly configured private value is usable only for this
+                // address; the SMTP enable flag and nonempty process overrides
+                // retain their precedence. No default recipient is installed.
+                $existing = getenv($name);
+                if ($existing !== false && !($name==='SIF_DEV_SMTP_TEST_RECIPIENT' && trim($existing)==='')) continue;
                 if (!putenv($name . '=' . $value)) throw new RuntimeException('INTRA_RUNTIME_EXPORT_FAILED', 503);
                 $installed[] = $name;
             }
