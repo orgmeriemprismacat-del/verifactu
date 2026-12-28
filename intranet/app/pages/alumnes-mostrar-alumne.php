@@ -21,6 +21,8 @@ try {
     $stage = 'ACL';
     require_once $app . '/SifAuthenticatedActor.php';
     $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
+    [$actor] = SifAuthenticatedActor::fromUser($user);
+    $technicalNotices=IntranetStudentConsultationAccess::technicalNotices($actor);
     LegacyInvoiceReadAuthorization::assertCanView($user, IntranetStudentConsultationAccess::ROUTE);
     $logoutCsrf = $_SESSION['dev_csrf'] ?? '';
     if (!is_string($logoutCsrf) || $logoutCsrf === '') throw new RuntimeException('Sessió incompleta',401);
@@ -77,6 +79,7 @@ try {
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="csrf-token-alumnes-lifecycle" content="<?php echo htmlspecialchars($csrfAlumnesLifecycle, ENT_QUOTES, 'UTF-8'); ?>">
 		<meta name="prisma-student-edit" content="<?= $canEditPage ? '1' : '0' ?>">
+        <?php if ($technicalNotices): ?><meta name="prisma-student-technical" content="1"><?php endif; ?>
 		<meta name="csrf-token-alumne-consulta" content="<?php echo htmlspecialchars($csrfConsultaAlumne, ENT_QUOTES, 'UTF-8'); ?>">
 <?php if (getenv('SIF_ENV')==='development' && getenv('INTRA_ACADEMIC_IDENTITY_PROJECTION_READ_ENABLED')==='1'): ?>
         <meta name="prisma-identity-projection-read" content="1">
@@ -207,11 +210,11 @@ try {
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=20261228-v4-refunds">
         <script src="/js/baixa-curs.js?v=2008-9-v20"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=20261228-v9-review"/>
-        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery-panels-profile-notes-dev-visual-badges-panel-status-outline-row-wallet-acl-20261228-balances-campus-fragment-wallet-scope-read-info-identity-invoice-context-pdf-20261228-wallet-v3-flow-retention-fields-source-cert-viewer-20261228-info-v3-design-info-edit-tab-mini-acl-20261228-compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228-invoice-pdf-diagnostics-20261228-scope-parity-20261228-cert-modal-polish-20261228-dev-observed-20261228"/>
+        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery-panels-profile-notes-dev-visual-badges-panel-status-outline-row-wallet-acl-20261228-balances-campus-fragment-wallet-scope-read-info-identity-invoice-context-pdf-20261228-wallet-v3-flow-retention-fields-source-cert-viewer-20261228-info-v3-design-info-edit-tab-mini-acl-20261228-compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228-invoice-pdf-diagnostics-20261228-scope-parity-20261228-cert-modal-polish-20261228-dev-observed-20261228-info-clean-20261228"/>
         <script src="/js/alumnes-canvi-curs.js?ver=9.21-uc071"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261227-v12-native-payer-fiscal"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery-baixa-v4b-profile-notes-dev-visual-info-refresh-cert-edition-modes-20261228-badges-uc071-info-web-retry-outline-row-wallet-acl-20261228-balances-baixa-expedient-wallet-refresh-proof-wallet-scope-read-info-read-recovery-invoice-context-pdf-20261228-wallet-v3-flow-retention-fields-source-split-cert-viewer-20261228-info-v3-design-info-edit-tab-uc071-retry-pdf-mini-acl-20261228-compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228-invoice-pdf-diagnostics-20261228-scope-parity-20261228-invoice-row-scope-20261228-cert-modal-polish-20261228-legacy-invoice-copy-20261228-dev-observed-20261228-baixa-reserves"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery-baixa-v4b-profile-notes-dev-visual-info-refresh-cert-edition-modes-20261228-badges-uc071-info-web-retry-outline-row-wallet-acl-20261228-balances-baixa-expedient-wallet-refresh-proof-wallet-scope-read-info-read-recovery-invoice-context-pdf-20261228-wallet-v3-flow-retention-fields-source-split-cert-viewer-20261228-info-v3-design-info-edit-tab-uc071-retry-pdf-mini-acl-20261228-compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228-invoice-pdf-diagnostics-20261228-scope-parity-20261228-invoice-row-scope-20261228-cert-modal-polish-20261228-legacy-invoice-copy-20261228-dev-observed-20261228-baixa-reserves-info-clean-20261228"></script>
 
 <!-- V12: la disponibilitat de cada matrícula és al llistat; el detall SIF es consulta a Pagament/Gestió de diners. -->
 <!-- La revisió del canvi de curs no activa cap escriptura. -->
@@ -224,7 +227,7 @@ try {
 <?php } ?>
         <!-- The retired legacy modal must not recreate a non-versioned PAY invitation. The scoped payment reader exposes the existing authorized OTP entry. -->
 <?php if ($uc116DiscountSummaryAuthorized): ?>
-        <script defer src="/js/uc116-descompte-consulta.js?ver=uc116-v12-context"></script>
+        <script defer src="/js/uc116-descompte-consulta.js?ver=uc116-v12-context-clean-20261228"></script>
 <?php endif; ?>
 	</body>
 </html>

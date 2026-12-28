@@ -6131,3 +6131,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-FISCAL-GRAPH-OWNER-2026-12-28-01
 
 [UC004 · Propietari V7 en graf fiscal](./DEC-UC004-FISCAL-GRAPH-OWNER-2026-12-28-01.md). Log DEV real `ff3a57811af0c4c5` CONFIRM 409 a Uc004MultilineModel.php:338. Traspassar a InvoiceRepository el propietari de V7 ja acreditat, comprovant PDO, transacció, FLOW, hash i graf únic; guard sense owner intacte. Diagnòstic específic i fallback preview diferenciat. 43/43 PHP, 31/31 Node i lint PASS locals. Sense flags ni desplegament; retest DEV pendent.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-INFORMACIO-NETEJA-2026-12-28-01
+
+[Neteja de Consulta informació i recuperació de lectures](./DEC-INTRA-CONSULTA-INFORMACIO-NETEJA-2026-12-28-01.md): estat del curs, aula a Inscripció, cinc fletxes, avisos lila només compte autenticat Meriem, descompte de consulta compacte; editor exacte sense connexió redundant i alternativa de lectura parcial PAY acreditada. No canvis de descompte, ACL, audit, flags o escriptors. 61 Node, proves PHP sense BD i lint PASS; desplegament/acceptació DEV NV i motiu concret dels errors d'edició pendent de logs.

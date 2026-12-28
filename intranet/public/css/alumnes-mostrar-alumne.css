@@ -1963,3 +1963,45 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-co
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) :is(.info-course,.v3-enrollment,.info-payment) :is(h3,.titol-apartat) {
     color:#486aa9!important;
 }
+
+/* Only the Consulta informació modal: compact reference-layout details. */
+#prisma-modal-academic-enrollment .info-technical-notice {
+    color:#7541a3!important;line-height:1.45;font-size:12px;
+}
+#prisma-modal-academic-enrollment .v3-enrollment[data-info-tab="2"] > .info-identity-technical {display:none!important}
+#prisma-modal-academic-enrollment .info-course-arrow {
+    display:inline-block;font-size:14px;line-height:1;margin-inline-start:2px;flex-shrink:0;
+}
+#prisma-modal-academic-enrollment .info-discount .info-discount-section {
+    border-top:1px solid #dbe5e9!important;padding:12px 0 0!important;margin:0;
+}
+#prisma-modal-academic-enrollment .info-discount-header {
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+#prisma-modal-academic-enrollment .info-discount-header h3 {margin:0}
+#prisma-modal-academic-enrollment .info-discount-output:not([hidden]) {padding-top:12px}
+#prisma-modal-academic-enrollment .info-discount-output[hidden] {display:none!important}
+#prisma-modal-academic-enrollment .info-discount-grid {
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;margin:0 0 8px;
+}
+#prisma-modal-academic-enrollment .info-discount-grid dt {
+    font-size:11px;text-transform:uppercase;letter-spacing:.045em;font-weight:600;color:#586b78;margin-bottom:4px;
+}
+#prisma-modal-academic-enrollment .info-discount-grid dd {font-size:14px;margin:0;overflow-wrap:anywhere;color:#334155}
+#prisma-modal-academic-enrollment .info-discount-source {font-size:12px;color:#586b78}
+@media(max-width:600px) {
+    #prisma-modal-academic-enrollment .info-discount-grid {grid-template-columns:1fr}
+}
+#prisma-modal-academic-enrollment .v3-enrollment > .apartat > .v12-field-group[data-info-columns="5"] > .v12-field-grid {
+    grid-template-columns:repeat(5,minmax(0,1fr));
+}
+@media(max-width:850px) {
+    #prisma-modal-academic-enrollment .v3-enrollment > .apartat > .v12-field-group[data-info-columns="5"] > .v12-field-grid {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+}
+@media(max-width:600px) {
+    #prisma-modal-academic-enrollment .v3-enrollment > .apartat > .v12-field-group[data-info-columns="5"] > .v12-field-grid {
+        grid-template-columns:1fr;
+    }
+}

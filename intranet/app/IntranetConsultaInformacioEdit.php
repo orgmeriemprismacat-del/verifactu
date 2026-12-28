@@ -5,6 +5,23 @@ require_once __DIR__.'/IntranetStudentPersonalEditor.php';
 require_once __DIR__.'/IntranetConsultaInformacioCertificate.php';
 require_once __DIR__.'/IntranetConsultaInformacioPostal.php';
 
+/** Non-sensitive stage for the authenticated operator; previous error stays private. */
+final class IntranetConsultaInfoEditUnavailable extends RuntimeException
+{
+    public readonly string $stage;
+    public function __construct(string $stage,Throwable $previous)
+    {
+        $this->stage=in_array($stage,['AUDIT_SECRET','WRITER_CONFIG','WRITER_CONNECTION','WRITER_SESSION','AUDIT_JOURNAL',
+            'AUDIT_CONNECTION','OPTIONAL_SCHEMA','EXACT_ROW','PERSONAL_ROW','POSTAL','PERSONAL_SNAPSHOT','REVALIDATION'],true)?$stage:'UNKNOWN';
+        parent::__construct('Edició de matrícula no disponible',503,$previous);
+    }
+    public static function wrap(string $stage,Throwable $error):Throwable
+    {
+        if ($error instanceof self || (!($error instanceof mysqli_sql_exception) && in_array($error->getCode(),[401,403,404,409,422],true))) return $error;
+        return new self($stage,$error);
+    }
+}
+
 /** Only the selected enrollment modal. No general profile, payment or lifecycle writer. */
 final class IntranetConsultaInformacioEdit
 {
@@ -158,7 +175,7 @@ final class IntranetConsultaInformacioEdit
             error_log('INTRA_CONSULTA_INFO_EDIT_CONNECT stage='.$stage.' class='.get_class($e)
                 .($e instanceof mysqli_sql_exception?' mysql_errno='.(int)$e->getCode().' sqlstate='.$e->getSqlState():''));
             if ($db!==null && $db->connexio instanceof mysqli) $db->desconectarBD();
-            throw $e;
+            throw IntranetConsultaInfoEditUnavailable::wrap($stage,$e);
         }
     }
 
@@ -211,8 +228,8 @@ final class IntranetConsultaInformacioEdit
         } finally {$stmt->close();}
     }
 
-    /** The shared editor uses a separate connection and legacy collation.
-     * Independently read its fixed allowlist on the exact selected row. */
+    /** Read the shared editor's fixed allowlist using this exact verified
+     * WEB DEV writer session; the value tuple is reread and anchored. */
     private static function personalValues(mysqli $db,int $id,string $dni): array
     {
         $fields=IntranetStudentPersonalEditor::fields('enrollment');
@@ -229,8 +246,8 @@ final class IntranetConsultaInformacioEdit
         } finally {$stmt->close();}
     }
 
-    /** Do not trust a snapshot returned by another connection unless its
-     * editable bytes match the independently verified exact row. */
+    /** The field projection must exactly match all editable bytes from the
+     * verified row and never omit, duplicate or invent fields. */
     public static function matchesPersonalSnapshot(array $data,array $values): bool
     {
         if (!is_array($data['fields']??null)) return false;
@@ -276,7 +293,7 @@ final class IntranetConsultaInformacioEdit
             $stage='EXACT_ROW';$row=self::exact($db->connexio,$id,$dni,$humanNotesAvailable,$certificateMailAvailable);
             $stage='PERSONAL_ROW';$personal=self::personalValues($db->connexio,$id,$dni);
             $stage='POSTAL';$postal=IntranetConsultaInformacioPostal::read($db->connexio,$id,$dni);
-            $stage='PERSONAL_SNAPSHOT';$data=IntranetStudentPersonalEditor::snapshot('enrollment',$id,$dni);
+            $stage='PERSONAL_SNAPSHOT';$data=IntranetStudentPersonalEditor::snapshotFromExactValues('enrollment',$id,$personal);
             if (!self::matchesPersonalSnapshot($data,$personal))
                 throw new RuntimeException('La matrícula ha canviat durant l’edició.',409);
             // Legacy observations can be machine-readable. Keep original bytes read-only.
@@ -321,7 +338,7 @@ final class IntranetConsultaInformacioEdit
         } catch(Throwable $error) {
             error_log('INTRA_CONSULTA_INFO_EDIT_SNAPSHOT stage='.$stage.' class='.get_class($error)
                 .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():''));
-            throw $error;
+            throw IntranetConsultaInfoEditUnavailable::wrap($stage,$error);
         } finally {if ($db!==null) $db->desconectarBD();}
     }
 

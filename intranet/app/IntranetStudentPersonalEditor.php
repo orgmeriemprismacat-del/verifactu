@@ -196,41 +196,51 @@ final class IntranetStudentPersonalEditor
                 if (!$stmt->bind_result(...$bindings) || $stmt->fetch() !== true || (int) $row[0] !== $id) {
                     throw new RuntimeException('Edició no disponible', 503);
                 }
-                $result = [];
-                $i = 1;
-                foreach ($fields as $key => $field) {
-                    $value = $row[$i++];
-                    $value = $value === null ? null : (string) $value;
-                    $editable = $value === null || (self::supported($value, $field[2], $field[4])
-                        && !self::technicalObservation($field[0], $value));
-                    if ($key === 'data_reclamacio') {
-                        try {
-                            self::claimDate($value, true);
-                            $editable = true;
-                        } catch (RuntimeException $error) {
-                            $editable = false;
-                        }
-                    }
-                    // Never truncate or overwrite an oversized or incompatible
-                    // historical value. It remains visible in the read view.
-                    $max=$field[2];
-                    if ($key==='obs_cert') {
-                        $before=(string)$value;
-                        $max=max(0,133-preg_match_all('/./us',$before)-($before===''?0:3)-6);
-                        $editable=$editable && $max>0;
-                    }
-                    $result[] = ['key' => $key, 'label' => $field[1],
-                        'value' => $editable ? $value : null, 'max' => $max,
-                        'required' => $field[3], 'multiline' => $field[4], 'editable' => $editable,
-                        'append_only' => $key==='obs_cert'];
-                }
-                return ['ok' => true, 'id' => (string) $id, 'scope' => $scope, 'fields' => $result];
+                $values=array_combine(array_keys($fields),array_slice($row,1));
+                return self::snapshotFromExactValues($scope,$id,$values);
             } finally {
                 $stmt->close();
             }
         } finally {
             if ($db->connexio instanceof mysqli) $db->desconectarBD();
         }
+    }
+
+    /** Build the identical edit fields from an already verified exact row.
+     * No retrieval, authorization, write, token or audit is performed here. */
+    public static function snapshotFromExactValues(string $scope,int $id,array $values): array
+    {
+        $fields=self::fields($scope);
+        if ($id<1 || array_keys($values)!==array_keys($fields))
+            throw new RuntimeException('Camps exactes de matrícula no disponibles',503);
+        $result = [];
+        foreach ($fields as $key => $field) {
+            $value = $values[$key];
+            $value = $value === null ? null : (string) $value;
+            $editable = $value === null || (self::supported($value, $field[2], $field[4])
+                && !self::technicalObservation($field[0], $value));
+            if ($key === 'data_reclamacio') {
+                try {
+                    self::claimDate($value, true);
+                    $editable = true;
+                } catch (RuntimeException $error) {
+                    $editable = false;
+                }
+            }
+            // Never truncate or overwrite an oversized or incompatible
+            // historical value. It remains visible in the read view.
+            $max=$field[2];
+            if ($key==='obs_cert') {
+                $before=(string)$value;
+                $max=max(0,133-preg_match_all('/./us',$before)-($before===''?0:3)-6);
+                $editable=$editable && $max>0;
+            }
+            $result[] = ['key' => $key, 'label' => $field[1],
+                'value' => $editable ? $value : null, 'max' => $max,
+                'required' => $field[3], 'multiline' => $field[4], 'editable' => $editable,
+                'append_only' => $key==='obs_cert'];
+        }
+        return ['ok' => true, 'id' => (string) $id, 'scope' => $scope, 'fields' => $result];
     }
 
     public static function save(string $scope, int $id, string $dni, array $changes): void

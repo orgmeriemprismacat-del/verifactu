@@ -48,7 +48,7 @@ $bad=IntranetEnrollmentAcademicReader::render(array_replace($low,['GENERAT'=>'<s
 $check(str_contains($bad,'Baixa [X]') && str_contains($bad,'&lt;script&gt;') && !str_contains($bad,'<script>'),'Historical and escaped');
 $check(substr_count($html,'>DATA INSC</p>')===1 && str_contains($html,'id="prisma-academic-field-nom"'),'Shared tabs/editor contract intact');
 $check(substr_count($html,'data-tab="1"')===4 && substr_count($html,'data-tab="2"')===4,'Explicit native personal and enrollment groups');
-$check(substr_count($html,'class="v12-field-label"')===38,'All ten course and 28 enrollment fields rendered once');
+$check(substr_count($html,'class="v12-field-label"')===37,'Eight course and 29 enrollment fields rendered once');
 $check(substr_count($html,'id="prisma-academic-field-nom"')===1 && substr_count($html,'id="prisma-academic-field-obs_cert"')===1,'Stable bounded editor IDs');
 $ready=['status'=>'ready','course_id'=>'42','user_id'=>'17'];
 $restricted=Fields::restrictCampus($ready,false);
@@ -74,7 +74,7 @@ $check(!Fields::isTechnicalPackObservation($pack.' Nota humana'),'mixed historic
 $check(!Fields::isTechnicalPackObservation('Nota PACK|10'),'human text preserved');
 $packHtml=IntranetEnrollmentAcademicReader::render(array_replace($e,['OBSERVACIONS'=>$pack]),$c,[],2);
 $check(str_contains($packHtml,'Mostra el registre tècnic original') && str_contains($packHtml,$pack),'raw technical bytes remain visible on demand');
-$campusError=IntranetEnrollmentAcademicReader::render($e,$c,[],2,['status'=>'unavailable','stage'=>'CONNECTION','reference'=>'0123456789abcdef']);
+$campusError=IntranetEnrollmentAcademicReader::render($e,$c,[],2,['status'=>'unavailable','stage'=>'CONNECTION','reference'=>'0123456789abcdef'],null,true);
 $check(str_contains($campusError,'No s’ha pogut connectar al campus.') && str_contains($campusError,'0123456789abcdef'),'safe campus stage and correlation');
 echo "CONSULTA_INFORMACIO_FIELDS: optional metadata tests PASS (no DB)
 ";
@@ -85,3 +85,33 @@ $check(!Fields::canUseSelectedEditionFollowup($edition,'202612AB','B'),'other gr
 $check(!Fields::canUseSelectedEditionFollowup($edition,'202612AC','A'),'other course denied');
 $check(!Fields::canUseSelectedEditionFollowup(array_replace($edition,['SOURCE'=>'cursos']),'202612AB','A'),'unverified catalog denied');
 $check(str_contains(Fields::FOLLOWUP_SELECTED_EDITION_SQL,'NOT (BINARY i.DNI <=> BINARY ?)'),'identity conflict guard retained');
+
+$dates=['DATAI'=>'2099-01-01','DATAF'=>'2099-02-01'];
+$ordinary=IntranetEnrollmentAcademicReader::render($e,$c+$dates,[],2,['status'=>'absent']);
+$technical=IntranetEnrollmentAcademicReader::render($e,$c+$dates,[],2,['status'=>'absent'],null,true);
+foreach (['Curs no localitzat al Moodle actual.','Dades de l’edició i aules.','DNI, correu i document: referències'] as $message) {
+    $check(!str_contains($ordinary,$message),'Operator-only message not in response to other users');
+    $check(str_contains($technical,$message),'Operator-only message returned to verified owner');
+}
+$check(str_contains($technical,'info-technical-notice'),'Technical notices share scoped CSS class');
+$check(str_contains($ordinary,'ESTAT DEL CURS')&&str_contains($ordinary,'Pendent de començar')&&
+    !str_contains($ordinary,'ESTAT TEMPORAL DEL CURS')&&!str_contains($ordinary,'ESTAT DE L’EDICIÓ (WEB)'),'Requested status label and state only');
+$courseOnly=substr($ordinary,0,strpos($ordinary,'id="prisma-academic-enrollment"'));
+$check(!str_contains($courseOnly,'>AULA</p>')&&substr_count($ordinary,'>AULA</p>')===1,'Classroom solely in registration; compound course code preserved');
+$check(str_contains($courseOnly,'2026TEST12B')&&substr_count($courseOnly,'info-course-arrow')===5,'Five arrows, including unavailable links');
+$check(IntranetEnrollmentCourseNavigation::status('2026-03-01','2026-03-07',new DateTimeImmutable('2026-02-28',new DateTimeZone('Europe/Madrid')))==='Pendent de començar','Future');
+$check(IntranetEnrollmentCourseNavigation::status('2026-03-01','2026-03-07',new DateTimeImmutable('2026-03-01',new DateTimeZone('Europe/Madrid')))==='En curs','Start inclusive');
+$check(IntranetEnrollmentCourseNavigation::status('2026-03-01','2026-03-07',new DateTimeImmutable('2026-03-07',new DateTimeZone('Europe/Madrid')))==='En curs','End inclusive');
+$check(IntranetEnrollmentCourseNavigation::status('2026-03-01','2026-03-07',new DateTimeImmutable('2026-03-08',new DateTimeZone('Europe/Madrid')))==='Acabat','Past');
+$check(IntranetEnrollmentCourseNavigation::status('2026-02-29','2026-03-07')==='No disponible','Invalid dates not normalized');
+$cancelled=IntranetEnrollmentAcademicReader::render($e,array_replace($c+$dates,['ESTAT'=>'0']),[],2);
+$check(str_contains($cancelled,'>Anul·lat</p>'),'Explicit cancelled edition cannot appear upcoming');
+$ordinaryErr=IntranetEnrollmentAcademicReader::render($e,$c,[],2,['status'=>'unavailable','stage'=>'CONNECTION','reference'=>'0123456789abcdef']);
+$check(str_contains($ordinaryErr,'data-campus-retry="1"')&&!str_contains($ordinaryErr,'0123456789abcdef'),'Retry for all, private stage/reference for owner only');
+require_once __DIR__.'/../app/IntranetStudentConsultationAccess.php';
+putenv('SIF_ENV=development');
+$check(IntranetStudentConsultationAccess::technicalNotices('meriem_developer'),'Exact authenticated DEV operator');
+$check(!IntranetStudentConsultationAccess::technicalNotices('another_developer')&&!IntranetStudentConsultationAccess::technicalNotices('MERIEM_DEVELOPER'),'No broad developer or guessed actor access');
+putenv('SIF_ENV=production');
+$check(!IntranetStudentConsultationAccess::technicalNotices('meriem_developer'),'No DEV diagnostic rule abroad');
+echo "CONSULTA_INFORMACIO_FIELDS: $count PASS (no DB)\n";
