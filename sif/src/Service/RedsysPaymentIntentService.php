@@ -472,7 +472,7 @@ final class RedsysPaymentIntentService
                     (new UsocIntentSnapshotValidator())->validate($snapshot,$idpag,$sourceId,$expectedAmount);
                     $invoice=$snapshot['payment']['before_payment_invoice_uuid'];
                     $a=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$invoice);
-                    if(Uc004MultilinePaymentOwner::memberIds($a['targets'])!==[(int)$sourceId])
+                    if(!in_array((int)$sourceId,Uc004MultilinePaymentOwner::memberIds($a['targets']),true))
                         throw SifException::conflict('UC004 USOC native scope changed');
                     Uc004MultilineUsocQuota::assertCardBinding($db,$a,(int)$sourceId,$snapshot);
                     Uc004MultilineWebProjection::assertAcknowledged($db,$a,(int)$sourceId,$idpag,1000,
@@ -1102,5 +1102,6 @@ final class RedsysPaymentIntentService
         return $terminal;
     }
 }
+
 
 

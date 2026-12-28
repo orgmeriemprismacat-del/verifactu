@@ -219,10 +219,13 @@ final class GroupIntentSnapshotValidator
             || preg_match('/^[a-f0-9]{64}$/D', $pricing['rule_hash']) !== 1) {
             throw SifException::validation('UC091 bank snapshot has invalid group or tariff scope');
         }
-        $total = $this->canonicalCents($snapshot['uc091_commercial_total'] ?? null);
+        $original = $this->canonicalCents($snapshot['uc091_commercial_total'] ?? null);
+        try{$debt = Uc091GroupInvoicePayloadVerifier::effectiveDebt($snapshot);}
+        catch(\DomainException $e){throw SifException::validation($e->getMessage());}
+        $total = $debt===null ? $original : array_sum(array_column($debt,'cap'));
         $paid = $this->canonicalCents($payment['paid_before'] ?? null);
         $requested = $this->canonicalCents($expectedAmount);
-        if ($total <= 0 || $paid !== (int) $parts[2] || $paid >= $total
+        if (($debt!==null && array_sum(array_column($debt,'paid')) !== $paid) || $total <= 0 || $paid !== (int) $parts[2] || $paid >= $total
             || $requested <= 0 || $requested > $total - $paid
             || ($payment['amount'] ?? null) !== $expectedAmount
             || $this->canonicalCents($payment['total'] ?? null) !== $total
@@ -310,3 +313,4 @@ final class GroupIntentSnapshotValidator
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+

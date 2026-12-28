@@ -125,10 +125,21 @@ final class Uc004MultilineCommercialBinding
             throw SifException::conflict('UC004 existing family balances differ from fiscal allocation');
         $family=self::family($db,$op,$kind,$idpag);
         if(array_keys($debt)!==array_keys($family))throw SifException::conflict('UC004 existing product topology changed');
-        $bound=[];$verified=[];
+        $bound=[];$verified=[];$legacyRefs=[];$claimTable=null;
         foreach($family as $id=>$p){
             $links=InvoicePaymentLinkService::rows($db,'SELECT f.UUID_FACTURA FROM operation_line_invoice_link l JOIN factura_linia f ON f.ID=l.FACTURA_LINE_ID WHERE l.UUID_LINE=? ORDER BY f.UUID_FACTURA FOR UPDATE',[$p['UUID_LINE']]);
             if($links!==[])$bound[$id]=array_column($links,'UUID_FACTURA');
+            foreach($links as $link){
+                if(Journal::discover($db,$link['UUID_FACTURA'])!==null)continue;
+                $claimTable??=InvoicePaymentLinkService::rows($db,"SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='historical_invoice_legacy_coverage'",[])!==[];
+                if(!$claimTable)continue;
+                foreach(InvoicePaymentLinkService::rows($db,
+                    "SELECT SOURCE_ID FROM historical_invoice_legacy_coverage WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND UUID_FACTURA=? FOR UPDATE",[$link['UUID_FACTURA']]) as $ref){
+                    $n=(string)$ref['SOURCE_ID'];
+                    if(!preg_match('/^[1-9][0-9]*$/D',$n))throw SifException::conflict('UC004 invalid historical invoice identifier');
+                    $legacyRefs[$id][]=$n;
+                }
+            }
             foreach($links as $link){
                 $uuid=$link['UUID_FACTURA'];
                 if(isset($verified[$uuid])||Journal::discover($db,$uuid)===null)continue;
@@ -136,7 +147,7 @@ final class Uc004MultilineCommercialBinding
                 $verified[$uuid]=true;
             }
         }
-        return ['operation'=>$op,'debt'=>$debt,'bound'=>$bound,'recipient'=>$coverage['recipient_key']];
+        return ['operation'=>$op,'debt'=>$debt,'bound'=>$bound,'legacy_refs'=>$legacyRefs,'recipient'=>$coverage['recipient_key']];
     }
 
     /** A signed additional discount may reduce the already accepted
@@ -270,16 +281,12 @@ final class Uc004MultilineCommercialBinding
         return $members;
     }
 
-    /** Partition projector owns complete roots. A partition crossing another
-     * family cannot be acknowledged by a single-family projector. */
-    public static function partitionFamily(PDO $db,array $account):?array
+    /** Discover a partition; the joint projector expands the full root/family graph.
+     * Member callers must never borrow a different family's partition proof. */
+    public static function partitionFamily(PDO $db,array $account,?int $id=null):?array
     {
-        $families=self::linkedFamilies($db,$account);
-        foreach($families as $f)if(self::hasPartition($db,$f['operation'])){
-            if(count($families)!==1||count($f['ids'])!==count(Uc004MultilinePaymentOwner::memberIds($account['targets'])))
-                throw SifException::conflict('UC004 heterogeneous overlapping partition requires joint projection');
-            return $f;
-        }
+        foreach(self::linkedFamilies($db,$account) as $f)
+            if(($id===null||in_array($id,$f['ids'],true))&&self::hasPartition($db,$f['operation']))return $f;
         return null;
     }
 

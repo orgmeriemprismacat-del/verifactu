@@ -41,6 +41,12 @@ check(Initial::qualifyFamily($account,$groupScope,'GRUP',50,$group,$native,null,
 $history=['bound'=>[10=>['prior-root']],'debt'=>[2=>['cap'=>10000,'paid'=>0],10=>['cap'=>8000,'paid'=>4000]]];
 $historic=$snapshot;$historic['items'][1]['inscription']['A_PAGAR']='80.00';$historic['items'][1]['inscription']['PAGAMENT']='40.00';
 check(Initial::qualifyFamily($account,$scope,'PACK',50,$historic,$native,$history)['family_ids']===[2,10],'independently verified sibling root retained without duplicate issue');
+$linked=$historic;$linked['items'][1]['inscription']['FACTURA_RELACIONADA']='123';
+$claim=$history+['legacy_refs'=>[10=>['123']]];
+check(Initial::qualifyFamily($account,$scope,'PACK',50,$linked,$native,$claim)['family_ids']===[2,10],'durable historical invoice claim preserves verified sibling');
+blocked(fn()=>Initial::qualifyFamily($account,$scope,'PACK',50,$linked,$native,$history),'legacy number without durable fiscal claim fails');
+$linked['items'][1]['inscription']['FACTURA_RELACIONADA']='124';
+blocked(fn()=>Initial::qualifyFamily($account,$scope,'PACK',50,$linked,$native,$claim),'unrelated legacy invoice number fails');
 $wrongHistory=$history;$wrongHistory['debt'][10]['paid']=3900;
 blocked(fn()=>Initial::qualifyFamily($account,$scope,'PACK',50,$historic,$native,$wrongHistory),'historical WEB amount must equal verified fiscal and money proof');
 $wrongHistory=$history;$wrongHistory['bound'][2]=['already-issued'];
@@ -64,3 +70,16 @@ $bad=$stored;$bad[2]['paid']='0';
 blocked(fn()=>Projection::normalizeAck($bad,$desired),'string cents rejected');
 blocked(fn()=>Projection::normalizeAck([2=>$stored[2]],$desired),'missing member rejects ACK');
 blocked(fn()=>Model::assertIssueSupported(['uc004_context'=>['line_schema'=>Model::SCHEMA]]),'payload alone cannot authorize V7');
+
+$root=static fn($hash,$members)=>['hash'=>$hash,'targets'=>array_combine(array_map(fn($id)=>'M:'.$id,array_keys($members)),array_map(fn($id)=>['kind'=>'MEMBER','id_insc'=>$id,'idpag'=>$members[$id]],array_keys($members))),
+    'state'=>['balances'=>['M:3'=>['total'=>1000]],'paid'=>['M:3'=>300]]];
+$accounts=['a'=>$root('a',[1=>20,2=>30,3=>40]),'b'=>$root('b',[1=>20]),'c'=>$root('c',[2=>30])];
+$familyProofs=['pack'=>['proof'=>['roots'=>['a'=>[1=>true],'b'=>[1=>true]]]],'group'=>['proof'=>['roots'=>['a'=>[2=>true],'c'=>[2=>true]]]]];
+$join=static fn($a)=>\Prisma\Sif\Service\SharedReceiptLegacyProjectionService::joinProjectionMembers($familyProofs,$a,[1=>'pack',2=>'group'],[1=>['cap'=>5000,'paid'=>2000],2=>['cap'=>6000,'paid'=>1000]],[1=>20,2=>30]);
+$result=$join($accounts);
+check($result['targets']===[1=>['cap'=>5000,'paid'=>2000],2=>['cap'=>6000,'paid'=>1000],3=>['cap'=>1000,'paid'=>300]],'overlapping PACK and GRUP partitions preserve aggregate and independent USOC quota');
+check($result['nativeOwners']===[3=>'a']&&$result['idpags']===[1=>20,2=>30,3=>40],'joint projection preserves exact member payer identity');
+$foreign=$accounts;$foreign['b']['targets']['M:3']=['kind'=>'MEMBER','id_insc'=>3,'idpag'=>40];
+blocked(fn()=>$join($foreign),'unpartitioned student cannot have two native fiscal roots');
+$foreign=$accounts;$foreign['c']['targets']['M:1']=['kind'=>'MEMBER','id_insc'=>1,'idpag'=>20];
+blocked(fn()=>$join($foreign),'commercial member cannot be projected by an unrelated root');

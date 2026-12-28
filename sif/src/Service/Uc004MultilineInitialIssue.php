@@ -67,7 +67,10 @@ final class Uc004MultilineInitialIssue
                 $families[$row['kind'].':'.$target['idpag']]=[$row['kind'],$target['idpag']];
             }
         }
-        if($quotes!==[]&&count($ids)!==1)throw SifException::conflict('UC004 USOC student checkout requires its own fiscal root');
+        // The financing case has a unique student-invoice key and an
+        // independent student fiscal identity. One funded quota can coexist
+        // with ordinary and shared products; never merge two student cases.
+        if(count($quotes)>1)throw SifException::conflict('UC004 multiple financed student cases require independent fiscal identities');
         $idpags=array_values(array_unique(array_column(array_column($scope,'image'),'idpag')));
         foreach($idpags as $idpag){
             // Unlike the historical CURS guard, shared attempts use IDPAG.
@@ -165,7 +168,8 @@ final class Uc004MultilineInitialIssue
             $bound=isset($history['bound'][$id]);$debt=$history['debt'][$id]??null;
             $due=$debt['cap']??($products[$id]??null);$paid=$debt['paid']??0;
             if(isset($items[$id])||($i['TIPUS_INSC']??null)!==($kind==='PACK'?'P':'G')||(int)$i['IDPAG']!==$idpag
-                ||!in_array($i['FACTURA_RELACIONADA']??null,[null,'',0,'0'],true)
+                ||(!in_array($i['FACTURA_RELACIONADA']??null,[null,'',0,'0'],true)
+                    &&(!$bound||isset($scope[$id])||!in_array((string)$i['FACTURA_RELACIONADA'],$history['legacy_refs'][$id]??[],true)))
                 ||($bound&&isset($scope[$id]))||(!$bound&&($paid!==0||$due!==($products[$id]??null)))
                 ||Uc004MultilineEconomicPlan::cents((string)$i['PAGAMENT'])!==$paid
                 ||Uc004MultilineEconomicPlan::cents((string)$i['A_PAGAR'])!==$due)

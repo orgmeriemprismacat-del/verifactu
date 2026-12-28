@@ -86,6 +86,15 @@ final class SharedSifReceiptRoutePreparationService
         if ($snapshot['source_type'] !== (string) $intent['SOURCE_TYPE']) {
             throw SifException::conflict('Commercial operation source differs from the signed Redsys intent');
         }
+        if (array_key_exists('uc091_effective_members',$intentSnapshot)) {
+            if ($snapshot['source_type'] !== 'GRUP') throw SifException::conflict('UC091 debt belongs to GRUP only');
+            (new GroupIntentSnapshotValidator())->validate($intentSnapshot,(int)$intent['IDPAG'],(string)$intent['SOURCE_ID'],$receipt);
+            $frozen=Uc091GroupInvoicePayloadVerifier::effectiveDebt($intentSnapshot);
+            $current=(new SharedReceiptLegacyProjectionService())->readDebtFamily($db,$uuidOperation,null,'GRUP',(int)$intent['IDPAG']);
+            if ($frozen!==$current || $snapshot['contract_total']!==$intentSnapshot['payment']['total']
+                || $snapshot['paid_before']!==$intentSnapshot['payment']['paid_before'])
+                throw SifException::conflict('UC091 confirmed receipt requires reconciliation of changed effective debt');
+        }
         [$participants, $recipient] = $this->participantsAndRecipient(
             $db, $snapshot, (int) $intent['IDPAG']
         );
@@ -193,3 +202,4 @@ final class SharedSifReceiptRoutePreparationService
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+
