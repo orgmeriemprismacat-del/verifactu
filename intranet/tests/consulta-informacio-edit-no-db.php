@@ -97,3 +97,12 @@ check(substr_count($legacyPlan['sql'],'?')===count($legacyPlan['params']),'schem
 rejects(fn()=>IntranetConsultaInformacioEdit::plan($id,$dni,$changedNote,$row,null,false),422);
 echo "OK Consulta informació optional schema
 ";
+
+check(str_contains(IntranetConsultaInformacioEdit::exactSql(false,false),'NULL AS correu_curs_superat'),'missing certificate marker has explicit alias');
+$ordinary=IntranetConsultaInformacioEdit::plan($id,$dni,['nom'=>['old'=>'Nom','value'=>'Nou']],$row,null,false,false);
+check(!str_contains($ordinary['sql'],'correu_curs_superat') && !str_contains($ordinary['sql'],'OBSERVACIONS_HUMANES'),'absent fields excluded only');
+check(str_contains($ordinary['sql'],'i.`INSC CURS`') && str_contains($ordinary['sql'],'i.`GENERAT`'),'lifecycle CAS retained');
+check(substr_count($ordinary['sql'],'?')===count($ordinary['params']),'optional certificate bind count');
+rejects(fn()=>IntranetConsultaInformacioEdit::plan($id,$dni,['obs_cert'=>['old'=>null,'value'=>'Nota']],$row,null,false,false),422);
+rejects(fn()=>IntranetConsultaInformacioEdit::plan($id,$dni,[$cert::FIELD=>['old'=>'','value'=>'no aprovat']],$row,null,false,false),422);
+echo "OK Consulta informació optional certificate evidence\n";
