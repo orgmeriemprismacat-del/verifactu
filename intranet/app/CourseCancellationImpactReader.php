@@ -39,7 +39,7 @@ final class CourseCancellationImpactReader
         }
         $key = [$year,$month,$course];
         $ed = $this->read('SELECT ID_AULA, ESTAT, DATAI, DATAF, HORES, `ANY`, MES, CURS FROM curs WHERE `ANY`=? AND MES=? AND CURS=?', $key);
-        if (count($ed)!==1 || [(string)$ed[0]['ANY'],(string)$ed[0]['MES'],(string)$ed[0]['CURS']]!==[(string)$year,$month,$course]) {
+        if (count($ed)!==1 || [(string)$ed[0]['ANY'],str_pad((string)$ed[0]['MES'],2,'0',STR_PAD_LEFT),(string)$ed[0]['CURS']]!==[(string)$year,$month,$course]) {
             throw new RuntimeException('Edició absent, ambigua o identitat no exacta',409);
         }
         $rooms = $this->read('SELECT AULA, ID_CUHO FROM aula WHERE ID_AULA=? ORDER BY AULA, ID_CUHO', [$ed[0]['ID_AULA']]);

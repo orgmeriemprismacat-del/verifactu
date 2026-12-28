@@ -31,6 +31,47 @@ final class Fac044MassCancellationRectification
                 'concept'=>'Rectificació íntegra per anul·lació del curs']]];
     }
 
+    /** Exclusive unpaid F1: use the same UC006 fiscal guard, never a
+     * receipt candidate. Both sessions and the original intent are locked. */
+    public static function unpaidFiscalRoot(PDO $sif,PDO $web,array $draft,array $snap,int $id):array
+    {
+        $source=$draft['source'];$intent=$draft['intent'];$price=$source['price_cents'];
+        self::need($sif->inTransaction()&&$web->inTransaction()&&$source['enrollment_id']===$id
+            &&$source['payment_cents']===0&&is_int($price)&&$intent['choice']==='NO_PAYMENT'
+            &&$intent['paid']===0&&$intent['refund']===0&&$intent['keep']===0&&$intent['hold']===0);
+        $q=$web->prepare('SELECT `DATA PAG` FROM inscripcions WHERE ID=? FOR UPDATE');
+        $q->execute([$id]);$dates=$q->fetchAll(PDO::FETCH_COLUMN);
+        self::need(count($dates)===1&&in_array((string)$dates[0],['','0000-00-00','0000-00-00 00:00:00'],true));
+        $root=$snap['fiscal_roots'][0]??[];$uuid=$root['uuid_factura']??null;$rel=$root['rectifications']??[];
+        self::need(CourseReceiptOwnershipJournal::uuid($uuid)&&count($rel)<=1
+            &&($root['enrollment_attribution']??null)==='EXCLUSIVE_OR_SINGLE_ENROLLMENT');
+        $rect=$rel===[]?null:($rel[0]['UUID_FACTURA_RECTIFICATIVA']??null);
+        self::need($rel===[]||CourseReceiptOwnershipJournal::uuid($rect));
+        if ($rect!==null) {
+            $q=$sif->prepare('SELECT ESTAT_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
+            $q->execute([$rect]);self::need($q->fetchAll(PDO::FETCH_COLUMN)===['ISSUED']);
+        }
+        $action=$rect===null?'NO_FISCAL_EFFECT':'RECTIFICATION_COMPLETED';
+        self::need(EnrollmentCancellationReservation::unpaidScope($sif,$snap,$id,
+            ['uuid_original'=>$uuid,'uuid_rectifying_invoice'=>$rect,'fiscal_action'=>$action],$price)
+            &&(new PendingRefundCases($sif))->reservations($id)===[]);
+        (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,[$id]);
+        $q=$sif->prepare('SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE');
+        $q->execute([$id,$id]);self::need($q->fetchColumn()===false);
+        $q=$sif->prepare('SELECT TIPUS_FACTURA,ESTAT_FACTURA,SOURCE_CHANNEL,TOTAL,IVA_REGIM,IVA_PCT,IVA_IMPORT FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
+        $q->execute([$uuid]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        self::need(count($rows)===1);$r=$rows[0];$total=DecimalAmount::cents($r['TOTAL']);
+        self::need($r['TIPUS_FACTURA']==='F1'&&in_array($r['ESTAT_FACTURA'],$rect===null?['ISSUED']:['ISSUED','RECTIFIED'],true)
+            &&$r['SOURCE_CHANNEL']!=='MIGRACIO'&&$r['IVA_REGIM']==='EXEMPT'
+            &&DecimalAmount::cents($r['IVA_PCT'])===0&&DecimalAmount::cents($r['IVA_IMPORT'])===0
+            &&$total===DecimalAmount::cents($root['total'])&&$total>0&&$total<=$price);
+        $q=$sif->prepare('SELECT SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=? LIMIT 2 FOR UPDATE');
+        $q->execute([$uuid]);$lines=$q->fetchAll(PDO::FETCH_ASSOC);
+        self::need(count($lines)===1&&$lines[0]['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$lines[0]['SOURCE_ID']===(string)$id
+            &&DecimalAmount::cents($lines[0]['TOTAL'])===$total);
+        return ['uuid_original'=>$uuid,'uuid_rectifying_invoice'=>$rect,'total_cents'=>$total];
+    }
+
     /** WEB lock spans preparation, canonical fiscal confirmation and refresh.
      * Each UC074/UC005 service owns its normal SIF transaction. The original
      * source fingerprint and exclusive original-document guard are checked
@@ -56,13 +97,21 @@ final class Fac044MassCancellationRectification
                     $draft=EnrollmentCancellationWebApproval::lockedIntent($web,$request,$id,$operator);
                     self::need(isset($draft['intent']['course_cancellation'])&&!isset($draft['intent']['final_ticket'])
                         &&hash_equals(hash('sha256',$request.$draft['input_hash'].$draft['source_hash']),$ticket)
-                        &&$authority->canPrepare($operator)&&$authority->refundGrants($operator,true)!==[]);
+                        &&$authority->canPrepare($operator));
                     EnrollmentCancellationWebApproval::assertCourseCancellation($sif,$draft,$request,$id,$operator);
                     $source=$draft['source'];$paid=$source['payment_cents'];$price=$source['price_cents'];
                     $choice=$draft['intent'];
-                    self::need($choice['choice']==='REVIEW'&&$choice['hold']===$paid&&$choice['refund']===0&&$choice['keep']===0
-                        &&is_int($paid)&&is_int($price)&&$paid>0&&$price>=$paid);
+                    self::need(is_int($paid)&&is_int($price)&&$paid>=0&&$price>=$paid);
                     $snap=$snapshots->resolve($id);
+                    if ($paid===0) {
+                        $fiscal=self::unpaidFiscalRoot($sif,$web,$draft,$snap,$id);
+                        if ($fiscal['uuid_rectifying_invoice']!==null) return ['existing_rectification'=>true];
+                        self::need(hash_equals($case['SNAPSHOT_HASH'],hash('sha256',json_encode($snap,
+                            JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR))));
+                        return self::correctionRequest($request,$fiscal['uuid_original'],$fiscal['total_cents']);
+                    }
+                    self::need($choice['choice']==='REVIEW'&&$choice['hold']===$paid&&$choice['refund']===0&&$choice['keep']===0
+                        &&$authority->refundGrants($operator,true)!==[]);
                     self::need(($snap['fund_source']??null)==='ENROLLMENT_FUND_LEDGER'
                         &&($snap['fund_attribution_review_required']??null)===false&&($snap['invoice_count']??null)===1);
                     $root=$snap['fiscal_roots'][0]??[];
