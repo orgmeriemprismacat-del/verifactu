@@ -143,7 +143,10 @@ final class UsocEntityRefundOwner
         $scope=UsocEntityPendingRefund::receiptScope($account,$evidence);
         $amount=$scope['cents'];$app=$scope['application'];
         self::need(self::$active===null && $amount>0 && $amount<=$account['paid_cents']);
-        if($app!==null)IndependentInvoiceRefundLedger::assertBacking($db,$app,$scope['part']);
+        if($app!==null){
+            IndependentInvoiceRefundLedger::assertTpvOrigin($db,$evidence);
+            IndependentInvoiceRefundLedger::assertBacking($db,$app,$scope['part']);
+        }
         $writer=new PaymentService(new TransactionRunner($db),new PaymentPayloadValidator(),
             new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator()));
         self::$active=[$db,$invoice];

@@ -29,7 +29,8 @@ final class SharedReceiptLegacyLedgerPolicy
         array $lots,
         array $enrollments,
         array $verifiedNativeCharges = [],
-        array $verifiedAdjustments = []
+        array $verifiedAdjustments = [],
+        array $verifiedTransferDeltas = []
     ): array {
         $operation = $this->uuid($uuidOperation);
         $required = $requiredUuidPayment===null?null:$this->uuid($requiredUuidPayment);
@@ -155,6 +156,13 @@ final class SharedReceiptLegacyLedgerPolicy
             }
         }
 
+        // Transfers are not receipts. Apply only the independently proved
+        // net changes after the entire receipt/member ledger conserved money.
+        foreach($verifiedTransferDeltas as $id=>$delta){
+            if(!isset($enrollments[$id])||!is_int($delta))
+                throw SifException::conflict('Invalid shared historical transfer adjustment');
+            $paidByEnrollment[$id]=($paidByEnrollment[$id]??0)+$delta;
+        }
         foreach ($enrollments as $id => $item) {
             $paidByEnrollment[$id] ??= 0;
             if (!is_int($item['cap'] ?? null) || $item['cap'] <= 0

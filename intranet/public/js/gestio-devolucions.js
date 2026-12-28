@@ -547,7 +547,7 @@ function bindEntityWorkflow(c) {
         return;
     }
     if(!['AUTHORIZED','PARTIAL'].includes(c.state)||$('inbox').dataset.register!=='1'||(c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'))return;
-    target.innerHTML='<h3>Registra un retorn bancari acreditat</h3><p class="hint">Adjunta el justificant que ja ha estat verificat i importat; no s’ordena cap transferència.</p>'+
+    target.innerHTML='<h3>Registra un retorn acreditat (banc o TPV)</h3><p class="hint">Adjunta el justificant que ja ha estat verificat i importat; no s’ordena cap transferència ni devolució al TPV.</p>'+
         '<label>Justificant<input type="file" id="entityProof" accept="application/pdf,image/png,image/jpeg"></label>'+
         '<button id="entityReview">Comprova el justificant</button> <button id="entityRegister" disabled>Confirma el registre</button>'+message;
     let review=null;

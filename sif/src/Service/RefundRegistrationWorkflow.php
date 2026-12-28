@@ -617,6 +617,9 @@ final class RefundRegistrationWorkflow
             return ['mode' => 'EXISTING', 'payment' => $this->verifyPayment($evidence, $existing['UUID_PAYMENT']),
                 'effects' => $this->sources->verifyRecorded($this->db, $evidence, $existing['UUID_PAYMENT'], $caseId)];
         }
+        if($transitional&&$evidence['method']==='REDSYS'&&(isset($evidence['redsys_origin'])
+            ||array_filter($evidence['allocations'],static fn($p)=>isset($p['credit_ownership_bindings']))!==[]))
+            IndependentInvoiceRefundLedger::assertTpvOrigin($this->db,$evidence);
         $sources = $this->sources->resolve($this->db, $memberEvidence, $reservation['caps'] ?? null);
         if ($transitional) {
             RefundRegistrationTransitionalScope::assertSources($sources,$memberEvidence);

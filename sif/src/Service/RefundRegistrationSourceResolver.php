@@ -59,21 +59,20 @@ final class RefundRegistrationSourceResolver
             $indirect=isset($p['credit_ownership_bindings']);
             if(($p['source_enrollment_id']??null)!==null||!is_int($p['uc004_entity_line'])||$p['uc004_entity_line']<($indirect?1:2)
                 ||!in_array($p['owner_type']??null,$indirect?['PERSON','ENTITY']:['ENTITY'],true)
-                ||$p['owner_type']!==$evidence['beneficiary']['type']||($p['owner_ref']??null)!==$evidence['beneficiary']['ref']
-                ||($p['ownership_basis']??null)!=='DIRECT'||($p['uuid_credit']??null)!==null
+                ||(!$indirect&&($p['ownership_basis']??null)!=='DIRECT'&&$evidence['method']!=='TRANSFERENCIA')||($p['uuid_credit']??null)!==null
                 ||!is_array($origins)||!array_is_list($origins)||$origins===[]||count($origins)>100
                 ||count(array_unique($origins))!==count($origins)
-                ||($indirect?($evidence['method']!=='TRANSFERENCIA'||!is_array($p['credit_ownership_bindings'])||!array_is_list($p['credit_ownership_bindings'])||count($p['credit_ownership_bindings'])!==1):count($origins)!==1)
+                ||($indirect?(!is_array($p['credit_ownership_bindings'])||!array_is_list($p['credit_ownership_bindings'])||count($p['credit_ownership_bindings'])!==1):count($origins)!==1)
                 ||self::cents($p['amount']??null)<1)
                 throw SifException::conflict('Invalid UC004 entity receipt part');
             foreach($origins as $origin)self::uuid($origin);
+            IndependentInvoiceRefundLedger::assertOwnerRight($p,$evidence['beneficiary']);
             $identity=$origins[0];
             if($indirect){
                 $binding=$p['credit_ownership_bindings'][0];
                 self::uuid($binding['uuid_credit']??null);
-                if(($binding['owner_type']??null)!==$p['owner_type']||($binding['owner_ref']??null)!==$p['owner_ref']
-                    ||($binding['ownership_basis']??null)!=='DIRECT'||empty($binding['ownership_evidence_ref']))
-                    throw SifException::conflict('Invalid UC004 independent credit receipt binding');
+                IndependentInvoiceRefundLedger::assertReceiptMethod($evidence);
+                IndependentInvoiceRefundLedger::assertRights($p,$binding,$evidence['beneficiary']);
                 $identity=$binding['uuid_credit'];
             }
             $key=$p['uuid_factura'].'|'.$p['uc004_entity_line'].'|'.$identity;

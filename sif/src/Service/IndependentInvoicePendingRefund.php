@@ -49,11 +49,14 @@ final class IndependentInvoicePendingRefund
                     &&!isset($applications[$a['payment']])&&$a['cents']===Money::cents($p['IMPORT_ASSIGNAT']));
                 $applications[$a['payment']]=$a;$paid[$a['line']]+=$a['cents'];
             }elseif($p['TIPUS_MOVIMENT']==='REFUND'){
-                $r=IndependentInvoiceRefundLedger::read($db,$p['UUID_PAYMENT']);
-                self::need(is_array($r)&&$r['application']['invoice']===$root&&$r['application']['kind']==='FREE_LINE'
-                    &&isset($paid[$r['application']['line']])&&$r['cents']===Money::cents($p['IMPORT_ASSIGNAT']));
-                $key=$r['application']['payment'];$returned[$key]=($returned[$key]??0)+$r['cents'];
-                $paid[$r['application']['line']]-=$r['cents'];
+                $total=0;
+                foreach(IndependentInvoiceRefundLedger::readAll($db,$p['UUID_PAYMENT']) as $r){
+                    if($r['application']['invoice']!==$root)continue;
+                    self::need($r['application']['kind']==='FREE_LINE'&&isset($paid[$r['application']['line']]));
+                    $key=$r['application']['payment'];$returned[$key]=($returned[$key]??0)+$r['cents'];
+                    $paid[$r['application']['line']]-=$r['cents'];$total+=$r['cents'];
+                }
+                self::need($total===Money::cents($p['IMPORT_ASSIGNAT']));
             }else self::need(false);
         }
         foreach($returned as $pay=>$cents)self::need(isset($applications[$pay])&&$cents<=$applications[$pay]['cents']);
@@ -124,58 +127,114 @@ final class IndependentInvoicePendingRefund
 
     /** Called by the existing FAC044 route after ACL, evidence import and
      * receipt-claim verification. The case and invoice locks stay until COMMIT. */
-    public static function handleLocked(PDO $db,array $cmd,string $actor,?array $evidence):array
+    private static function scope(PDO $db,string $case,string $actor,int $version,?array $account=null):array
     {
-        $case=$cmd['case_id'];$name=$cmd['name'];
         $origin=self::one($db,"SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND version=1 AND action_name=?",[$case,self::REVIEW]);
         $proof=json_decode($origin['allocation_json'],true,16,JSON_THROW_ON_ERROR);
         self::need(($proof['schema']??null)===self::SCHEMA);
-        $a=self::account($db,$proof['root']);$t=$a['targets'][$proof['ordinal']]??null;
+        $a=$account??self::account($db,$proof['root']);$t=$a['targets'][$proof['ordinal']]??null;
         $c=self::one($db,'SELECT c.* FROM pending_refund_case c JOIN pending_refund_access a ON a.case_id=c.case_id WHERE c.case_id=? AND a.actor_id=? FOR UPDATE',[$case,$actor]);
         $requested=(int)$c['requested_cents'];$confirmed=(int)$c['confirmed_cents'];$auth=(int)$c['authorized_cents'];
-        self::need((int)$c['version']===$cmd['version']&&hash_equals($c['input_hash'],hex2bin(self::hash($proof)))
+        self::need($a['top']['invoice']['UUID_FACTURA']===$proof['root']&&(int)$c['version']===$version&&hash_equals($c['input_hash'],hex2bin(self::hash($proof)))
             &&hash_equals($c['origin_key'],hash('sha256','UC004|INDEPENDENT|'.$proof['root'].'|'.$proof['line'].'|'.$proof['rectifying'],true))
             &&$proof['snapshot']===$a['top']['hash']&&isset($a['state']['history'][$proof['rectifying']])
             &&$requested===$proof['cents']&&is_array($t)&&$t['line']===$proof['line']&&$t['excess']===$requested-$confirmed
             &&self::rows($db,'SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? FOR UPDATE',[$case])===[]);
+        return [$c,$proof,$a,$t];
+    }
+
+    /** Resolve all signed slices to distinct authorized cases, not a single
+     * anchor case's owner. Only transfer with explicit consent may combine
+     * different holders. One physical receipt, one payment, one transaction. */
+    public static function handleLocked(PDO $db,array $cmd,string $actor,?array $evidence):array
+    {
+        $case=$cmd['case_id'];$name=$cmd['name'];
         if($cmd['action']==='multiline_entity_authorize'){
+            [$c,$proof,$a,$t]=self::scope($db,$case,$actor,$cmd['version']);
+            $requested=(int)$c['requested_cents'];$confirmed=(int)$c['confirmed_cents'];$auth=(int)$c['authorized_cents'];
             self::need($c['state']==='REVIEW'&&$confirmed===0&&$auth===0&&is_string($cmd['reason']??null)
                 &&mb_strlen(trim($cmd['reason']))>=12&&mb_strlen($cmd['reason'])<=850);
             self::move($db,$c,$actor,$name,'uc004_independent_authorized',$cmd['reason'],['schema'=>self::SCHEMA,'cents'=>$requested],'AUTHORIZED',$requested,0);
             return ['ok'=>true,'status'=>'AUTHORIZED'];
         }
-        self::need(is_array($evidence)&&in_array($c['state'],['AUTHORIZED','PARTIAL'],true)&&$auth===$requested
-            &&(int)$c['reserved_cents']===$auth-$confirmed);
+        self::need(is_array($evidence));
         $plan=(new RefundRegistrationSourceResolver())->receiptPlan($evidence);
         RefundRegistrationTransitionalScope::assertPlan($evidence,$plan);
-        self::need(count($plan['parts'])===1);
-        $part=$plan['parts'][0];
-        self::need(($part['uc004_entity_line']??null)===$proof['ordinal']&&($part['source_enrollment_id']??null)===null
-            &&$part['uuid_factura']===$proof['root']&&$part['owner_ref']==='NIF:'.$a['top']['nif']);
-        $apps=array_filter($a['applications'],static fn($app)=>$app['line']===$proof['line']);
-        $app=IndependentInvoiceRefundLedger::select($apps,$a['returned'],$part,$evidence);
-        IndependentInvoiceRefundLedger::assertBacking($db,$app,$part);
-        $amount=RefundRegistrationSourceResolver::cents($plan['amount']);$remaining=$auth-$confirmed-$amount;
-        self::need($remaining>=0&&$amount<=$t['excess']);
-        $hash=self::hash([$case,$cmd['version'],$actor,$evidence['evidence_id'],$evidence['source_evidence_sha256'],$app,$amount,$remaining]);
+        IndependentInvoiceRefundLedger::assertTpvOrigin($db,$evidence);
+        $parts=$plan['parts'];$byRoot=[];$accounts=[];$items=[];$used=[];$anchorFound=false;
+        foreach($parts as $part){
+            self::need(isset($part['uc004_entity_line'],$part['credit_ownership_bindings'])&&$part['source_enrollment_id']===null);
+            $byRoot[$part['uuid_factura']][]=$part;
+        }
+        ksort($byRoot,SORT_STRING);
+        foreach($byRoot as $root=>$rootParts)$accounts[$root]=self::account($db,$root);
+        foreach($byRoot as $root=>$rootParts){
+            $a=$accounts[$root];
+            usort($rootParts,static fn($x,$y)=>$x['uc004_entity_line']<=>$y['uc004_entity_line']);
+            foreach($rootParts as $part){
+                $ordinal=$part['uc004_entity_line'];
+                $rows=self::rows($db,"SELECT c.case_id,c.version FROM pending_refund_case c
+                    JOIN pending_refund_event e ON e.case_id=c.case_id AND e.version=1
+                    JOIN pending_refund_access a ON a.case_id=c.case_id
+                    WHERE a.actor_id=? AND e.action_name=? AND c.state IN ('AUTHORIZED','PARTIAL')
+                    AND JSON_UNQUOTE(JSON_EXTRACT(e.allocation_json,'$.root'))=?
+                    AND JSON_UNQUOTE(JSON_EXTRACT(e.allocation_json,'$.ordinal'))=? ORDER BY c.case_id FOR UPDATE",
+                    [$actor,self::REVIEW,$root,(string)$ordinal]);
+                self::need(count($rows)===1);
+                $id=$rows[0]['case_id'];$version=(int)$rows[0]['version'];
+                if($id===$case){self::need($version===$cmd['version']);$anchorFound=true;}
+                self::need(!isset($items[$id]));
+                [$c,$proof,$a,$t]=self::scope($db,$id,$actor,$version,$a);
+                $auth=(int)$c['authorized_cents'];$confirmed=(int)$c['confirmed_cents'];
+                self::need($auth===(int)$c['requested_cents']&&$auth>$confirmed&&(int)$c['reserved_cents']===$auth-$confirmed
+                    &&$part['owner_ref']==='NIF:'.$a['top']['nif']&&$proof['ordinal']===$ordinal);
+                $approval=self::one($db,"SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND version=2 AND action_name='uc004_independent_authorized' FOR UPDATE",[$id]);
+                $approved=json_decode($approval['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+                self::need(($approved['schema']??null)===self::SCHEMA&&($approved['cents']??null)===$auth);
+                $apps=array_filter($a['applications'],static fn($app)=>$app['line']===$proof['line']);
+                $app=IndependentInvoiceRefundLedger::select($apps,$a['returned'],$part,$evidence);
+                self::need(!isset($used[$app['payment']]));$used[$app['payment']]=true;
+                IndependentInvoiceRefundLedger::assertBacking($db,$app,$part);
+                $amount=RefundRegistrationSourceResolver::cents($part['amount']);$remaining=$auth-$confirmed-$amount;
+                self::need($remaining>=0&&$amount<=$t['excess']);
+                $items[$id]=['case'=>$c,'proof'=>$proof,'before'=>$t['excess'],'application'=>$app,'cents'=>$amount,'remaining'=>$remaining,'part'=>$part];
+            }
+        }
+        self::need($anchorFound&&array_sum(array_column($items,'cents'))===RefundRegistrationSourceResolver::cents($evidence['amount']));
+        ksort($items,SORT_STRING);
+        $summary=[];$slices=[];
+        foreach($items as $id=>$item){
+            $display=json_decode($item['case']['display_json'],true,16,JSON_THROW_ON_ERROR);
+            $summary[]=['case_id'=>$id,'version'=>(int)$item['case']['version'],'root'=>$item['proof']['root'],
+                'target'=>'E:'.$item['proof']['ordinal'],'reference'=>$display['reference'],'cents'=>$item['cents'],'remaining'=>$item['remaining']];
+            $slices[]=['case'=>$id,'application'=>$item['application'],'cents'=>$item['cents'],'part'=>$item['part']];
+        }
+        $hash=self::hash([$case,$actor,$evidence['evidence_id'],$evidence['source_evidence_sha256'],$summary,$slices]);
+        $amount=RefundRegistrationSourceResolver::cents($plan['amount']);$remaining=array_sum(array_column($items,'remaining'));
         if($cmd['action']==='multiline_entity_preview_receipt')return ['ok'=>true,'status'=>'PREVIEW','preview_hash'=>$hash,
-            'cents'=>$amount,'remaining'=>$remaining,'beneficiary'=>$evidence['beneficiary']['name'],'reference'=>$evidence['reference'],'date'=>$evidence['settled_at']];
-        self::need(is_string($cmd['preview_hash']??null)&&hash_equals($hash,$cmd['preview_hash'])&&self::$active===null);
+            'cents'=>$amount,'remaining'=>$remaining,'cases'=>$summary,'beneficiary'=>$evidence['beneficiary']['name'],'reference'=>$evidence['reference'],'date'=>$evidence['settled_at']];
+        self::need($cmd['action']==='multiline_entity_confirm_receipt'&&is_string($cmd['preview_hash']??null)&&hash_equals($hash,$cmd['preview_hash'])&&self::$active===null);
         $writer=new PaymentService(new TransactionRunner($db),new PaymentPayloadValidator(),new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator()));
-        self::$active=[$db,$proof['root']];
+        self::$active=[$db,array_keys($byRoot),$plan['allocations']];
         try{
             $result=$writer->registerPaymentInTransaction($db,[
-                'idempotency_key'=>'FAC044|FREE|'.hash('sha256',$case.'|'.$evidence['evidence_id']),
-                'movement_type'=>'REFUND','method'=>'TRANSFERENCIA','source_channel'=>'INTRANET','amount'=>$evidence['amount'],
+                'idempotency_key'=>'FAC044|FREE|'.hash('sha256',$evidence['evidence_id']),
+                'movement_type'=>'REFUND','method'=>$evidence['method'],'source_channel'=>'INTRANET','amount'=>$evidence['amount'],
                 'movement_date'=>$evidence['settled_at'],'provider_ref'=>$evidence['external_refund_id'],'reference'=>$evidence['reference'],'bank'=>$evidence['bank'],
                 'allocations'=>$plan['allocations'],'notes'=>'FAC044 independent free-line verified external refund']);
         }finally{self::$active=null;}
         self::need(($result['ok']??false)===true&&!($result['idempotency_reused']??true));
-        $pay=$result['uuid_payment'];$record=IndependentInvoiceRefundLedger::append($db,$pay,$app,$amount,$evidence,$case);
-        $after=self::account($db,$proof['root']);self::need($after['targets'][$proof['ordinal']]['excess']===$t['excess']-$amount);
-        $state=$remaining===0?'COMPLETED':'PARTIAL';
-        self::move($db,$c,$actor,$name,self::RETURNED,'Retorn bancari acreditat',['schema'=>self::SCHEMA,'return'=>$record],$state,$auth,$confirmed+$amount);
-        return ['ok'=>true,'status'=>$state];
+        $records=IndependentInvoiceRefundLedger::appendBatch($db,$result['uuid_payment'],$slices,$evidence);
+        $after=[];foreach(array_keys($byRoot) as $root)$after[$root]=self::account($db,$root);
+        $states=[];
+        foreach($records as $record){
+            $item=$items[$record['case']];$c=$item['case'];$proof=$item['proof'];
+            self::need($after[$proof['root']]['targets'][$proof['ordinal']]['excess']===$item['before']-$item['cents']);
+            $state=$item['remaining']===0?'COMPLETED':'PARTIAL';$states[$record['case']]=$state;
+            self::move($db,$c,$actor,$name,self::RETURNED,'Retorn extern acreditat',['schema'=>self::SCHEMA,'return'=>$record],
+                $state,(int)$c['authorized_cents'],(int)$c['confirmed_cents']+$item['cents']);
+        }
+        return ['ok'=>true,'status'=>$states[$case],'cases'=>$summary];
     }
 
     public static function assertRoute(PDO $db,array $payload):void
@@ -185,7 +244,8 @@ final class IndependentInvoicePendingRefund
             $root=$part['uuid_factura']??null;if(!is_string($root)||$root==='')continue;
             if(self::rows($db,"SELECT case_id FROM pending_refund_event WHERE version=1 AND action_name=?
                 AND JSON_UNQUOTE(JSON_EXTRACT(allocation_json,'$.root'))=? LIMIT 1 FOR UPDATE",[self::REVIEW,$root])!==[])
-                self::need(self::$active===[$db,$root]&&count($payload['allocations'])===1&&!array_key_exists('source_enrollment_id',$payload));
+                self::need(self::$active!==null&&self::$active[0]===$db&&in_array($root,self::$active[1],true)
+                    &&self::$active[2]===$payload['allocations']&&!array_key_exists('source_enrollment_id',$payload));
         }
     }
 
@@ -200,7 +260,7 @@ final class IndependentInvoicePendingRefund
                 $e=json_decode($row['allocation_json'],true,32,JSON_THROW_ON_ERROR);$r=$e['return'];
                 self::need($e['schema']===self::SCHEMA&&$r['case']===$case&&$r['application']['invoice']===$proof['root']&&$r['application']['line']===$proof['line']
                     &&$r['application']['hash']===$proof['snapshot']&&!isset($seen[$r['payment']])
-                    &&self::hash(IndependentInvoiceRefundLedger::read($db,$r['payment'])??[])===self::hash($r));
+                    &&count(array_filter(IndependentInvoiceRefundLedger::readAll($db,$r['payment']),static fn($record)=>self::hash($record)===self::hash($r)))===1);
                 $seen[$r['payment']]=true;$sum+=$r['cents'];
             }
             return $sum===$confirmed&&$sum>0?'ACKNOWLEDGED':'REVIEW';

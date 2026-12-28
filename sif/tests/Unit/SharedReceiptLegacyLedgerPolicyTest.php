@@ -69,6 +69,21 @@ final class SharedReceiptLegacyLedgerPolicyTest
         Assert::same(2, $result['lot_count']);
     }
 
+    public function testVerifiedTransferAdjustsMemberNetButNotOriginalReceipt(): void
+    {
+        [$allocations, $lots, $enrollments] = $this->input();
+        $policy=new SharedReceiptLegacyLedgerPolicy();
+        $result=$policy->verify(self::OP,self::PAY,'GRUP',$allocations,$lots,$enrollments,[],[],[501=>-700,502=>700]);
+        Assert::same([501=>2300,502=>2700],$result['paid_by_enrollment']);
+        Assert::same(1,$result['payment_count']);
+        Assert::same(2,$result['lot_count']);
+        foreach([[501=>-3001],[502=>6001],[999=>100]] as $bad){
+            try{$policy->verify(self::OP,self::PAY,'GRUP',$allocations,$lots,$enrollments,[],[],$bad);}
+            catch(SifException){continue;}
+            Assert::fail('Unproven or out-of-cap net transfer accepted');
+        }
+    }
+
     public function testLegacyWriterInvokesFullLedgerCheckBeforeTouchingWeb(): void
     {
         $path = dirname(__DIR__, 2) . '/src/Service/SharedReceiptLegacyProjectionService.php';
