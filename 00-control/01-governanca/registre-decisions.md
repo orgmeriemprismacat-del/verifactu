@@ -5852,3 +5852,8 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 
 ### 28/12/2026 · DEC-UC004-MULTILINIA-FAMILIES-2026-12-28-01
 [Preus originals i arrels comercials V7](DEC-UC004-MULTILINIA-FAMILIES-2026-12-28-01.md): acord d'abast Meriem; vinculació per membre, arrels disjuntes acreditades, preu GRUP UC091 i pendent efectiu, comprovació de cobraments històrics. Particions heterogènies sobreposades, USOC combinat, quote/atribució absent i contracte bancari opcional pendents. Proves pures locals PASS, QA DEV NV; cap flag/DDL/desplegament.
+
+
+### 28/12/2026 · DEC-INTRA-FAC044-CREDIT-CROSS-IDPAG-2026-12-28-01
+
+[Acreditació de crèdit llegat i rebuts comptables multi-IDPAG](DEC-INTRA-FAC044-CREDIT-CROSS-IDPAG-2026-12-28-01.md): acord d'abast Meriem; productor natiu i acreditació Ed25519 independent amb domini propi, cadena monetària i custòdia; cobertura V3 completa i aprovacions per membre/IDPAG, lease de totes les famílies, CLI drafts privats. Proves locals focalitzades PASS; Sodium positiu/QA MySQL/HTTP/hosting NV; no s'activen flags ni es creen aprovacions reals.

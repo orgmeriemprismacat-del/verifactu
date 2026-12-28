@@ -159,9 +159,9 @@ final class CourseTermsFundEvidence
      * Direct individual roots only; transferred or historical roots REVIEW.
      */
     public static function verifiedReceiptReader(\Closure $approvalCurrent,bool $includePrivate=false,
-        ?\Closure $accountingApprovalCurrent=null):\Closure
+        ?\Closure $accountingApprovalCurrent=null,?StudentWalletHistoricalReadEvidence $historicalRead=null):\Closure
     {
-        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source) use ($approvalCurrent,$includePrivate,$accountingApprovalCurrent):array {
+        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source) use ($approvalCurrent,$includePrivate,$accountingApprovalCurrent,$historicalRead):array {
             self::assertOwnershipScope($sif,$web);
             if ($lot!==($root['root_movement_uuid']??null)
                 || ($root['root_enrollment_id']??null)!==($source['enrollment_id']??null)
@@ -171,7 +171,7 @@ final class CourseTermsFundEvidence
                 || !is_int($root['remaining_cents']??null)||$root['remaining_cents']<=0) return [];
             try {
                 if ($accountingApprovalCurrent!==null) {
-                    $accounting=AccountingReceiptOwnership::read($sif,$web,$lot,$root,$source,$accountingApprovalCurrent);
+                    $accounting=AccountingReceiptOwnership::read($sif,$web,$lot,$root,$source,$accountingApprovalCurrent,null,$historicalRead);
                     // null alone means another rail. An absent, revoked or
                     // unverified accounting certificate returns []: do NOT fall
                     // through to the unrelated TPV identity authority.

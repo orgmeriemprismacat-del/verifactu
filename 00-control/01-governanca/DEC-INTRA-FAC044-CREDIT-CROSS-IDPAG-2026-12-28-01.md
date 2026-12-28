@@ -1,0 +1,11 @@
+# DEC-INTRA-FAC044-CREDIT-CROSS-IDPAG-2026-12-28-01
+
+**Acord d'abast de Meriem, 28/12/2026:** acabar l'acreditació dels crèdits llegats i dels rebuts comptables que agrupen expedients de diferents IDPAG, revisar el codi de Consulta alumne, integrar amb main en mode transitori i no activar flags. Continuació de [DEC-INTRA-FAC044-COMP-ACCOUNTING-MEMBER-2026-12-28-01](DEC-INTRA-FAC044-COMP-ACCOUNTING-MEMBER-2026-12-28-01.md).
+
+**Implementació:** format privat `HISTORICAL_CREDIT_OWNER_V1` per al crèdit monetari BILLING_PARTY amb productor UC071 o CANCEL·LACIÓ verificat; signatura Ed25519 independent amb domini propi i política de claus d'evidència existent, document original hashat i cadena exacta. Lectura només amb l'adaptador de Consulta alumne i revalidació del productor, no a UC029 ni a la reserva. Format comptable additiu `ACCOUNTING_RECEIPT_V3`: partició íntegra d'un únic CHARGE, assignacions fiscals per factura, lots per membre i IDPAG verificat de WEB, aprovació separada per membre i custòdia actual; no es construeix una família amb expedients diferents. Descoberta prèvia i revalidació sota lease/FLOW/WEB de totes les famílies implicades; només es projecta el membre seleccionat. Preparadors CLI privats d'abast sense signar.
+
+**Alternatives descartades:** titularitat derivada del destinatari fiscal, DNI, IDPAG capçalera o primer rebut; autorització de devolució a partir d'una acreditació de lectura; generar o signar proves automàticament des de PAY; assignació proporcional o FIFO; ampliació d'un gate de producció.
+
+**Límits i estat:** no s'aproven dades reals, no s'activen flags, no es modifica DDL, ACL, runtime-secrets, crons ni es desplega. Les acreditacions requereixen els documents reals i la custòdia independent vigent; crèdits promocionals, productors no demostrats, rebuts sense lots complets, REGAL/USOC d'entitat i àmbits comercials no suportats no es converteixen en diners reutilitzables. V1/V2 i autoritzacions natives no canvien. Les proves locals cobreixen contractes de lectura i conservació; PHP local sense Sodium (cas de signatura positiva pendent en PHP amb Sodium), QA MySQL/HTTP i dades DEV NV.
+
+[Procediment i proves](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-28-consulta-alumne-credit-cross-idpag.md).

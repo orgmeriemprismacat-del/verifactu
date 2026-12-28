@@ -62,7 +62,7 @@ final class TransitionalEnrollmentFundSnapshot
                 if($destination!==null||$expectedPolicy!=='CONSENT_BOUND'||(!$commercialEvidence instanceof TransitionalEnrollmentCommercialEvidence&&$historicalRead===null)
                     ||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled())
                     throw new \DomainException('REVIEW: compensation requires native reservation owner');
-                $roots[$id]=self::compensationRoot($db,$row);
+                $roots[$id]=self::compensationRoot($db,$row,$historicalRead);
             } else {
                 $visited=0;
                 $root=$this->traceRoot($db,$repo,$row,0,$visited,$verifiedAncestors,$historicalRead,isset($lots[$id]));
@@ -538,7 +538,7 @@ final class TransitionalEnrollmentFundSnapshot
      * The caller already owns the family FLOW/WEB lease. */
     public function assertSharedAccountingAttributions(PDO $db,array $coverage):void
     {
-        if(!$db->inTransaction()||($coverage['schema']??null)!=='ACCOUNTING_RECEIPT_V2')
+        if(!$db->inTransaction()||!in_array($coverage['schema']??null,['ACCOUNTING_RECEIPT_V2','ACCOUNTING_RECEIPT_V3'],true))
             throw new \LogicException('Locked shared accounting coverage required');
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
         foreach($coverage['lots'] as $lot=>$item){
@@ -627,7 +627,7 @@ final class TransitionalEnrollmentFundSnapshot
 
     /** A compensation lot is atomic for reservations even when backed
      * by several receipts. Keep all physical origins, never choose the first. */
-    public static function compensationRoot(PDO $db,array $row):array
+    public static function compensationRoot(PDO $db,array $row,?StudentWalletHistoricalReadEvidence $historicalRead=null):array
     {
         $row=self::compensationMovement($db,$row);
         $invoice=$row['UUID_FACTURA']??null;$member=(int)($row['ID_INSC_DESTI']??0);$lot=$row['UUID_MOVEMENT']??null;
@@ -661,7 +661,8 @@ final class TransitionalEnrollmentFundSnapshot
         foreach($graph['credits'] as $entry){
             $credit=$entry['credit'];$proof=RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$credit);
             $approval=Uc004MultilineCreditOwner::approvedCreditOwnership($db,$credit,$proof['original_receipts']);
-            if($approval===null)throw new \DomainException('REVIEW: compensation source ownership not approved by UC029');
+            if($approval===null&&$historicalRead!==null)$approval=$historicalRead->legacyCreditOwner($db,$credit,$proof);
+            if($approval===null)throw new \DomainException('REVIEW: compensation source ownership not independently approved');
             $owners[$credit['UUID_CREDIT']]=$approval;
             $ancestors[$credit['UUID_CREDIT']]=array_keys($proof['credits']);
         }
@@ -750,7 +751,7 @@ final class TransitionalEnrollmentFundSnapshot
         }
         if ($row['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION'&&$historicalRead!==null) {
             $historicalRead->restrict();
-            return self::compensationRoot($db,$row);
+            return self::compensationRoot($db,$row,$historicalRead);
         }
         $origin = (int)($row['ID_INSC_ORIGEN'] ?? 0);
         $dest = (int)($row['ID_INSC_DESTI'] ?? 0);

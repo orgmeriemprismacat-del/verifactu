@@ -214,4 +214,90 @@ $recordV1=['uuid_payment'=>$pay,'coverage_sha256'=>hash('sha256',json_encode($co
     +array_diff_key($leafA,array_flip(['enrollment_id','idpag']));
 checkWallet(str_starts_with($accounting::attest($coverageV1,$recordV1,$a,$rootA,$srcA,$now)['evidence_ref'],'accounting-v1:'));
 try{$accounting::coverage($bankPay,[$lotA,$lotB],17,700);checkWallet(false);}catch(DomainException){checkWallet(true);}
+// A receipt covering multiple IDPAG never uses the header as the
+// economic owner or assigns the unapproved sibling's cents to the selected one.
+$cross=$accounting::crossCoverage($bankPay,[$lotA,$lotB],[$allocA,$allocB],17,[17=>700,42=>701]);
+checkWallet($cross['schema']==='ACCOUNTING_RECEIPT_V3'&&$cross['header_idpag']===700
+    &&$cross['member_idpags']===[17=>700,42=>701]&&$cross['members']===[17=>1200,42=>800]);
+checkWallet($cross===$accounting::crossCoverage($bankPay,[$lotB,$lotA],[$allocB,$allocA],42,[42=>701,17=>700]));
+checkWallet($accounting::crossCoverage(array_replace($bankPay,['IDPAG'=>null]),[$lotA,$lotB],[$allocA,$allocB],42,[42=>701,17=>700])['header_idpag']===null);
+$crossCert=['schema'=>'ACCOUNTING_RECEIPT_V3','uuid_payment'=>$pay,'coverage_sha256'=>hash('sha256',json_encode($cross,JSON_THROW_ON_ERROR)),
+    'members'=>[17=>$leafA,42=>array_replace($leafB,['idpag'=>701])]];
+$crossB=$accounting::attestShared($cross,$crossCert,$b,$rootB,['enrollment_id'=>42,'idpag'=>701],$now);
+checkWallet($crossB['current_idpag']===701&&$crossB['owner_key']===$leafB['owner_key']&&str_starts_with($crossB['evidence_ref'],'accounting-v3:'));
+$crossA=$accounting::attestShared($cross,$crossCert,$a,$rootA,$srcA,$now);
+checkWallet($commercial::verifiedOwner($a,$rootA,$srcA,null,$crossA)===$leafA['owner_key']);
+checkWallet($commercial::verifiedOwner($a,$rootA,$srcA,$srcB,$crossA)===null);
+$typed=new \Prisma\Sif\Service\StudentWalletHistoricalReadEvidence(static fn()=>[],[],[$pay=>[17,42]],[17=>700,42=>701]);
+checkWallet($typed->crossMemberIdpags($pay,[42,17])===[17=>700,42=>701]);
+checkWallet(\Prisma\Sif\Service\StudentWalletFamilyEvidence::accountingPlanIds([17,60],[$pay=>[17,42]])===[17,42,60]);
+foreach([
+    fn()=>$accounting::crossCoverage($bankPay,[$lotA,$lotB],[$allocA,$allocB],17,[17=>700,42=>700]),
+    fn()=>$accounting::crossCoverage(array_replace($bankPay,['IDPAG'=>'999']),[$lotA,$lotB],[$allocA,$allocB],17,[17=>700,42=>701]),
+    fn()=>$accounting::crossCoverage($bankPay,[$lotA,$lotB],[$allocA,$allocB],17,[17=>700,42=>701,99=>999]),
+    fn()=>$accounting::crossCoverage($bankPay,[$lotA],[$allocA,$allocB],17,[17=>700,42=>701]),
+    fn()=>$accounting::attestShared($cross,$crossCert,$b,$rootB,$srcB,$now),
+    fn()=>$accounting::attestShared($cross,array_replace($crossCert,['members'=>[17=>$leafA]]),$b,$rootB,['enrollment_id'=>42,'idpag'=>701],$now),
+    fn()=>$accounting::attestShared($cross,array_replace($crossCert,['members'=>[17=>$leafA,42=>$leafB]]),$a,$rootA,$srcA,$now),
+    fn()=>$accounting::attestShared($cross,$certificate,$a,$rootA,$srcA,$now),
+    fn()=>$typed->crossMemberIdpags($pay,[17,42,99]),
+    fn()=>$typed->crossMemberIdpags($pay,[17]),
+] as $reject){try{$reject();checkWallet(false);}catch(DomainException|\Prisma\Sif\Exception\SifException){checkWallet(true);}}
+
+// Legacy accreditation binds a native credit and immutable monetary graph;
+// changes to available balance do not invalidate the original ownership scope.
+$legacy=\Prisma\Sif\Service\HistoricalCreditOwnership::class;
+$credit=['UUID_CREDIT'=>$b,'HOLDER_TYPE'=>'BILLING_PARTY','HOLDER_NIF_CIF'=>'TEST','HOLDER_NOM_RAO'=>'TEST',
+    'SOURCE_TYPE'=>'COURSE_CHANGE','SOURCE_ID'=>'17','UUID_FACTURA_ORIGEN'=>$invoiceA,'IMPORT_ORIGINAL'=>'12.00','IMPORT_DISPONIBLE'=>'4.00'];
+$graph=['historical_only'=>true,'binding_hashes'=>['UC071|credit:'.$b=>str_repeat('e',64)],
+    'credits'=>[$b=>['credit'=>$credit]],'payments'=>[$pay=>$bankPay],'movements'=>[$a=>$lotA],
+    'provenance'=>[],'original_receipts'=>[$pay]];
+$legacyCoverage=$legacy::coverage($credit,$graph);
+checkWallet($legacyCoverage['uuid_credit']===$b&&$legacyCoverage['original_cents']===1200&&$legacyCoverage['original_receipts']===[$pay]);
+$consumed=$graph;$consumed['credits'][$b]['credit']['IMPORT_DISPONIBLE']='1.00';
+checkWallet($legacyCoverage===$legacy::coverage(array_replace($credit,['IMPORT_DISPONIBLE'=>'1.00']),$consumed));
+$changed=$graph;$changed['movements'][$a]['IMPORT']='11.00';
+checkWallet($legacyCoverage['graph_sha256']!==$legacy::coverage($credit,$changed)['graph_sha256']);
+checkWallet(str_starts_with($legacy::signingMessage(['schema'=>$legacy::SCHEMA]),$legacy::DOMAIN));
+foreach([
+    fn()=>$legacy::coverage($credit,array_replace($graph,['binding_hashes'=>[]])),
+    fn()=>$legacy::coverage(array_replace($credit,['SOURCE_TYPE'=>'PROMOTION']),$graph),
+    fn()=>$legacy::coverage(array_replace($credit,['HOLDER_TYPE'=>'PERSON']),$graph),
+    fn()=>$legacy::coverage($credit,array_replace($graph,['original_receipts'=>[$pay,$pay]])),
+    fn()=>$legacy::attest($legacyCoverage,[],'source',$now,[]),
+] as $reject){try{$reject();checkWallet(false);}catch(DomainException|\Prisma\Sif\Exception\SifException){checkWallet(true);}}
+
+// A real signature test runs on PHP with Sodium. Restricted builds
+// must reject even a structurally valid but unverified approval.
+$sourceBytes='isolated test evidence';
+$legacyRecord=['schema'=>$legacy::SCHEMA,'uuid_credit'=>$b,
+    'coverage_sha256'=>hash('sha256',\Prisma\Sif\Service\RefundRegistrationEvidenceVerifier::canonicalJson($legacyCoverage)),
+    'environment'=>'development','key_id'=>'test-key','provider'=>'TEST','method'=>'TRANSFERENCIA','status'=>'APPROVED',
+    'owner_type'=>'PERSON','owner_ref'=>'TEST-OWNER','ownership_basis'=>'DIRECT','ownership_evidence_ref'=>'test-proof','consent_evidence_ref'=>null,
+    'source_evidence_sha256'=>hash('sha256',$sourceBytes),'verified_by'=>'test-attestor','verified_at'=>'2026-12-27 00:00:00.000000',
+    'valid_until'=>'2027-01-01 00:00:00.000000'];
+$publicHex=str_repeat('a',64);
+if(function_exists('sodium_crypto_sign_keypair')){
+    $pair=sodium_crypto_sign_keypair();
+    $publicHex=bin2hex(sodium_crypto_sign_publickey($pair));
+    $legacyRecord['signature']=base64_encode(sodium_crypto_sign_detached($legacy::signingMessage($legacyRecord),sodium_crypto_sign_secretkey($pair)));
+}else $legacyRecord['signature']=base64_encode(str_repeat('x',64));
+$keyConfig=['env'=>'development','refund_registration'=>['evidence_keys'=>['test-key'=>['environment'=>'development',
+    'public_key_hex'=>$publicHex,'methods'=>['TRANSFERENCIA'],'providers'=>['TEST']]]]];
+if(function_exists('sodium_crypto_sign_verify_detached')){
+    $approval=$legacy::attest($legacyCoverage,$legacyRecord,$sourceBytes,$now,$keyConfig);
+    checkWallet($approval['owner_key']===hash('sha256','PERSON|TEST-OWNER')&&$approval['basis']==='DIRECT');
+}else{
+    try{$legacy::attest($legacyCoverage,$legacyRecord,$sourceBytes,$now,$keyConfig);checkWallet(false);}
+    catch(DomainException|\Prisma\Sif\Exception\SifException){checkWallet(true);}
+}
+foreach([
+    fn()=>$legacy::attest($legacyCoverage,array_replace($legacyRecord,['owner_ref'=>'OTHER']),$sourceBytes,$now,$keyConfig),
+    fn()=>$legacy::attest($legacyCoverage,$legacyRecord,'changed',$now,$keyConfig),
+    fn()=>$legacy::attest($legacyCoverage,$legacyRecord,$sourceBytes,'2027-01-01 00:00:00.000000',$keyConfig),
+    fn()=>$legacy::attest($legacyCoverage,array_replace($legacyRecord,['ownership_basis'=>'ASSIGNMENT']),$sourceBytes,$now,$keyConfig),
+    fn()=>$legacy::attest($legacyCoverage,array_replace($legacyRecord,['environment'=>'production']),$sourceBytes,$now,$keyConfig),
+    fn()=>$legacy::attest($legacyCoverage,$legacyRecord,$sourceBytes,$now,[]),
+] as $reject){try{$reject();checkWallet(false);}catch(DomainException|\Prisma\Sif\Exception\SifException){checkWallet(true);}}
+
 echo "Wallet: $n assertions PASS\n";

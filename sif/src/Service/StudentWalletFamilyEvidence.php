@@ -129,6 +129,46 @@ final class StudentWalletFamilyEvidence
         $all=array_keys($seen);sort($all,SORT_NUMERIC);return $all;
     }
 
+    /** Discover only receipts touching this wallet/its ancestors, not all
+     * unrelated transactions of other recipients. No sibling data is projected.
+     * The exact map is re-read after acquiring all FLOW locks. */
+    public static function accountingReceiptMembers(PDO $sif,array $history,bool $locked=false,?string $onlyPayment=null):array
+    {
+        if($history===[]||count($history)>200||($locked&&!$sif->inTransaction()))
+            throw new \DomainException('REVIEW: invalid accounting discovery scope');
+        $marks=implode(',',array_fill(0,count($history),'?'));
+        $sql="SELECT m.UUID_PAYMENT,m.ID_INSC_DESTI FROM enrollment_fund_movement m
+            JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
+            WHERE m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' AND p.TIPUS_MOVIMENT='CHARGE'
+            AND p.ESTAT='CONFIRMED' AND (p.METODE='TRANSFERENCIA' OR p.SOURCE_CHANNEL='MIGRACIO')
+            AND (p.DS_ORDER IS NULL OR p.DS_ORDER='')
+            AND EXISTS (SELECT 1 FROM enrollment_fund_movement a WHERE a.UUID_PAYMENT=m.UUID_PAYMENT
+                AND a.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' AND a.ID_INSC_DESTI IN ($marks))
+            AND EXISTS (SELECT 1 FROM enrollment_fund_movement b WHERE b.UUID_PAYMENT=m.UUID_PAYMENT
+                AND b.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' AND b.ID_INSC_DESTI<>m.ID_INSC_DESTI)";
+        if($onlyPayment!==null){$sql.=' AND m.UUID_PAYMENT=?';$history[]=$onlyPayment;}
+        $rows=RefundRegistrationSql::rows($sif,$sql.' ORDER BY m.UUID_PAYMENT,m.ID LIMIT 1001'.($locked?' FOR UPDATE':''),$history);
+        if(count($rows)>1000)throw new \DomainException('REVIEW: accounting receipt scope exceeds bound');
+        $map=[];
+        foreach($rows as $row){
+            $pay=$row['UUID_PAYMENT'];$id=(int)$row['ID_INSC_DESTI'];
+            if(!CourseReceiptOwnershipJournal::uuid($pay)||$id<1||$id>2147483647)
+                throw new \DomainException('REVIEW: invalid accounting receipt member');
+            $map[$pay][$id]=true;
+        }
+        foreach($map as &$members){$members=array_keys($members);sort($members,SORT_NUMERIC);}unset($members);
+        ksort($map,SORT_STRING);
+        return $map;
+    }
+
+    public static function accountingPlanIds(array $history,array $receipts):array
+    {
+        foreach($receipts as $members)$history=array_merge($history,$members);
+        $history=array_values(array_unique($history));sort($history,SORT_NUMERIC);
+        if(count($history)>200)throw new \DomainException('REVIEW: accounting member scope too large');
+        return $history;
+    }
+
     /** All ancestor WEB rows are locked in the same order as the FLOW
      * mutexes. An added ancestor requires restarting discovery, never
      * acquiring a smaller ID after the selected rows are already locked. */
@@ -152,7 +192,7 @@ final class StudentWalletFamilyEvidence
     public static function historicalReadPlan(PDO $web,int $selected,string $dni,array $history,?array $selectedScope):array
     {
         $order=array_values(array_unique(array_merge([$selected],$history)));
-        $byPay=[];$reps=[];$families=[];$members=[];$shared=[];
+        $byPay=[];$reps=[];$families=[];$members=[];$shared=[];$idpags=[];
         foreach ($order as $id) {
             $q=$web->prepare('SELECT IDPAG,DNI FROM inscripcions WHERE ID=?'.($web->inTransaction()?' FOR SHARE':''));
             if (!$q->execute([$id])||count($rows=$q->fetchAll(PDO::FETCH_ASSOC))!==1
@@ -176,14 +216,14 @@ final class StudentWalletFamilyEvidence
             $reps[]=$id;$families+=$family;
             foreach ($ids as $member) {
                 if (isset($members[$member])) throw new \DomainException('REVIEW: overlapping historical families');
-                $members[$member]=true;
+                $members[$member]=true;$idpags[$member]=$pay;
                 if ($family!==[]) $shared[$member]=['idpag'=>$pay,'shared_family'=>$family[$id]];
             }
         }
         $locks=array_keys($members);sort($locks,SORT_NUMERIC);sort($reps,SORT_NUMERIC);
-        ksort($families,SORT_NUMERIC);ksort($shared,SORT_NUMERIC);
+        ksort($families,SORT_NUMERIC);ksort($shared,SORT_NUMERIC);ksort($idpags,SORT_NUMERIC);
         if (count($locks)>200) throw new \DomainException('REVIEW: historical family scope too large');
-        return ['representatives'=>$reps,'families'=>$families,'locks'=>$locks,'shared'=>$shared];
+        return ['representatives'=>$reps,'families'=>$families,'locks'=>$locks,'shared'=>$shared,'idpags'=>$idpags];
     }
 
     /** Logical source lots may represent a fiscal slice of one immutable
@@ -365,7 +405,7 @@ final class StudentWalletFamilyEvidence
         if($row['MOVEMENT_TYPE']!=='COMPENSATION_ALLOCATION'||self::cents($row['IMPORT'])<$root['remaining_cents'])
             throw new \DomainException('REVIEW: historical compensation amount differs');
         $expected=$root;unset($expected['current_invoice_uuid'],$expected['remaining_cents'],$expected['incoming_transfer_uuid']);
-        if(TransitionalEnrollmentFundSnapshot::compensationRoot($sif,$row)!==$expected
+        if(TransitionalEnrollmentFundSnapshot::compensationRoot($sif,$row,$read)!==$expected
             ||!CourseReceiptOwnershipJournal::sha($root['credit_owner_key']??null))
             throw new \DomainException('REVIEW: historical compensation owner changed');
         $read->restrict();
@@ -448,7 +488,7 @@ final class StudentWalletFamilyEvidence
             return self::historicalReceipt($sif,$web,$lot,$root,$source,$providers,$historicalRead);
         if (!isset($baseline['shared_family'])) {
             return CourseTermsFundEvidence::verifiedReceiptReader($providers['ownership_receipt_approval'],true,
-                $providers['ownership_accounting_receipt_approval']??null)($sif,$web,$lot,$root,$source);
+                $providers['ownership_accounting_receipt_approval']??null,$historicalRead)($sif,$web,$lot,$root,$source);
         }
         $scope=RefundRegistrationSharedFamily::web($web,$id,$baseline['idpag'],$baseline['shared_family']);
         if (($root['root_movement_uuid']??null)!==$lot||($root['root_enrollment_id']??null)!==$id
@@ -514,7 +554,7 @@ final class StudentWalletFamilyEvidence
                 throw new \DomainException('REVIEW: unexpected family endpoint');
             $incoming=false;
             foreach ($roots as $root) if (isset($root['incoming_transfer_uuid'])) {$incoming=true;break;}
-            if (!$incoming&&!isset($baseline[$id]['shared_family'])&&($destination===null||!isset($baseline[$destination]['shared_family'])))
+            if ($historicalRead===null&&!$incoming&&!isset($baseline[$id]['shared_family'])&&($destination===null||!isset($baseline[$destination]['shared_family'])))
                 {
                 $ordinary=$individual($sif,$id,$roots,$destination);
                 if (!$fiscalPartition||$destination===null||!in_array(false,$ordinary['verified_lots'],true)) return $ordinary;
