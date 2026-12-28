@@ -292,6 +292,14 @@ try {
             .' mysql_errno='.($diagnostic['mysql_errno']??'NONE').' phase='.($diagnostic['phase']??$stage)
             .' denied_command='.($diagnostic['denied_command']??'NONE').' denied_table='.($diagnostic['denied_table']??'NONE'));
         JsonResponse::send(['ok'=>false,'code'=>$code,'reference'=>$diagnosticRef,'error'=>'UC004 service unavailable'],$status);
+    } elseif ($status===409) {
+        $code=InvoiceBeforePaymentIssueReadiness::conflictCode($exception);
+        $origin=$exception->getTrace()[0]??[];
+        $source=basename((string)($origin['file']??$exception->getFile()));
+        if(!preg_match('/^[A-Za-z0-9_-]+\.php$/D',$source))$source='UNKNOWN';
+        error_log('SIF_UC004_CONFLICT ref='.$diagnosticRef.' stage='.$stage.' code='.$code
+            .' kind='.get_class($exception).' source='.$source.':'.(int)($origin['line']??$exception->getLine()));
+        JsonResponse::send(['ok'=>false,'code'=>$code,'reference'=>$diagnosticRef,'error'=>'UC004 conflict; review before confirming'],409);
     } else {
         JsonResponse::fromThrowable($exception);
     }

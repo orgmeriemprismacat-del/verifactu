@@ -6082,3 +6082,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-UC006-HMAC-LECTOR-2026-12-28-01
 
 [CUR-010 · Lector UC006 i diagnòstic de recuperació](./DEC-CUR010-UC006-HMAC-LECTOR-2026-12-28-01.md). Correcció de contracte local HTTP 403, cerca d'una matrícula sota scope CUR010 i AL012 independent preservat; només Developer rep diagnòstic normalitzat. Contracte HMAC, Node i lint PHP WASM PASS; no DB/HTTP DEV, desplegament NV, cap flag ni SQL.
+
+### 28/12/2026 · DEC-UC004-REVIEW-TABS-CONFLICT-2026-12-28-01
+
+[Opció B, descompte GRUP editable i conflictes UC004](./DEC-UC004-REVIEW-TABS-CONFLICT-2026-12-28-01.md). FAC-009/FAC-037: dues pestanyes, sense visor PDF incrustat, PDF real obrible/descarregable; una sola fila negativa GRUP amb mínim acreditat i repartiment per matrícula; mateixa admissió V7 en preflight i confirm, diagnòstic 409 correlacionat i sense reintent automàtic, v8 sense segon correu TPV. Node 30/30, PHP 23/23 i 36/36 PASS locals. Causa exacta 409 original no acreditada, DEV HTTP/MySQL/visual NV; cap flag ni desplegament.

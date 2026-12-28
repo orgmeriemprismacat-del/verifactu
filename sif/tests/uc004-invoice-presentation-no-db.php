@@ -48,3 +48,19 @@ $v2choice=$method->invoke(null,$v2frozen,['destination'=>'CONTACT','fingerprint'
 check((new ReflectionMethod(Mail::class,'directVersion'))->invoke(null,$v2frozen,$v2choice)==='v8','New digest is recovered from frozen ALTA as v8');
 $real=Mail::deliveryRender(['payload'=>$v2frozen,'invoice'=>['type'=>'F1','payment_status'=>'PENDING','num_visible'=>'F2027/1']],$v2mail,'154.00',null,true,true);
 check($real['subject']==='Factura F2027/1 · PrisMa'&&!str_contains($real['html'],'>Factura de formació</td>'),'Delivery uses real number and matching concise template');
+
+$edited=$modern;$edited['course_discount']='10.00';
+check(Model::normalize($edited)===SifUc004IssueRequestValidator::normalizeMultiline($edited),'Editable group discount is identical on both signed boundaries');
+$reduced=(new Builder())->build((new Assembler())->buildInput($rows,$billing,array_replace($context,['multiline'=>$edited])));
+$displayReduced=Presentation::freeze($reduced);
+check(count($displayReduced['lines'])===2&&$displayReduced['lines'][1]['concept']==='Descompte de grup aplicat'
+    &&$displayReduced['lines'][1]['total']==='-36.00'&&$reduced['totals']['total']==='144.00','Single discount line and conserved reduced fiscal total');
+check(array_column($reduced['uc004_context']['multiline_ownership']['members'],'net')===['72.00','72.00'],'Edited commercial reduction proportionally allocated to both members');
+Model::validate($reduced);
+$diag=\Prisma\Sif\Service\InvoiceBeforePaymentIssueReadiness::class;
+foreach(['UC004 preview changed inside initial lease'=>'UC004_CONFLICT_PREVIEW_CHANGED',
+    'Enrollment projection already busy'=>'UC004_CONFLICT_ADMISSION',
+    'UC004 commercial product already materialized in another invoice'=>'UC004_CONFLICT_EXISTING_COVERAGE',
+    'UC004 frozen mail preview changed'=>'UC004_CONFLICT_MAIL_REVIEW',
+    'unexpected secret'=>'UC004_CONFLICT_UNCLASSIFIED'] as $message=>$code)
+    check($diag::conflictCode(\Prisma\Sif\Exception\SifException::conflict($message))===$code,'Conflict diagnostics: '.$code);

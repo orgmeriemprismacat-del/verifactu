@@ -37,7 +37,9 @@ final class Uc004InvoicePresentation
         $rows=[['concept'=>$first['concept'],'detail'=>$first['detail'],'quantity'=>$quantity.'.00',
             'unit_price'=>Uc004MultilineModel::money($price),'total'=>Uc004MultilineModel::money($gross),
             'discount_amount'=>'0.00','iva_regim'=>'EXEMPT','exemption_reason'=>'E1','iva_pct'=>'0.00','iva_import'=>'0.00']];
-        foreach([['Descompte de grup aplicat',$commercial],['Descompte addicional',$discount-$commercial]] as [$label,$amount]){
+        $discountRows=($ctx['multiline']['presentation_version']??null)===2 && isset($ctx['group_original_pricing'])
+            ? [['Descompte de grup aplicat',$discount]] : [['Descompte de grup aplicat',$commercial],['Descompte addicional',$discount-$commercial]];
+        foreach($discountRows as [$label,$amount]){
             if($amount===0)continue;
             $value='-'.Uc004MultilineModel::money($amount);
             $rows[]=['concept'=>$label,'detail'=>'','quantity'=>'1.00','unit_price'=>$value,'total'=>$value,

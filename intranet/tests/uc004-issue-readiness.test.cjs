@@ -28,8 +28,8 @@ test('readiness errors show actionable, safe status without raw exceptions',()=>
     assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_DATABASE_PERMISSION_UNAVAILABLE',phase:'WEB_GROUP_QUOTE',mysql_errno:1142}),/permisos.*WEB_GROUP_QUOTE.*1142/);
     assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_DATABASE_SQL_UNAVAILABLE',mysql_errno:1064}),/consulta SQL incompatible.*1064/);
     assert.doesNotMatch(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_DATABASE_SQL_UNAVAILABLE',phase:'<script>',mysql_errno:'password'}),/script|password/);
-    assert.match(src,/prop\('disabled', fiscalPreviewIncomplete \|\| !uc004PreviewCanIssue\(response\)\)/);
-    assert.match(src,/if \(!uc004PreviewCanIssue\(uc004Preview\)\) \{\s*refreshUc004Preview\(true\);/);
+    assert.match(src,/prop\('disabled', fiscalPreviewIncomplete \|\| !uc004PreviewCanIssue\(response\) \|\|/);
+    assert.match(src,/if \(!uc004PreviewCanIssue\(uc004Preview\) \|\|[^\n]*\{\s*refreshUc004Preview\(true\);/);
 });
 test('PDF is owned by central fiscal transaction and exact retry precedes mutable reads',()=>{
     const route=fs.readFileSync(path.join(__dirname,'../../sif/public/api/factures/before-payment.php'),'utf8');
@@ -73,8 +73,21 @@ test('edition admission uses the WEB authority with the SIF edition owner, and a
     assert.match(fence,/self::query\(\$reader,'SELECT REQUEST_ID FROM web_dev\.intra_cur010_edition_admission/);
     assert.match(fence,/self::query\(\$web,'SELECT IS_USED_LOCK\(\?\)'/);
     assert.match(scope,/self::pair\(\$sif,\$web\)===\$pair,\$web\)/);
-    assert.match(readiness,/Cur010ProjectionScope::run\(\$db,\$web,\$plan\['lease_ids'\]/);
+    assert.match(readiness,/TransitionalProjectionIngress::runOrdinaryScope\(\$db,\$web,\$plan\['lease_ids'\]/);
     assert.match(endpoint,/\$draftPdfRead[\s\S]*?devUser\(true\)[\s\S]*?hash_equals[\s\S]*?Content-Type: application\/pdf/);
-    assert.match(src,/draft_pdf_preview_id[\s\S]*?uc004-pdf-frame/);
+    assert.doesNotMatch(src,/uc004-pdf-frame/);
+    assert.match(src,/uc004-pdf-actions[\s\S]*?Obre el PDF[\s\S]*?Descarrega el PDF/);
+    assert.match(src,/'role':'tablist'/);
+    assert.match(src,/renderUc004MailPreview\(response, mailPanel\)/);
     assert.match(src,/if\(uc004Developer\(\)\) diagnostic.append/);
+});
+
+test('409 is actionable, correlated, and never automatically retries',()=>{
+    const handler=src.slice(src.indexOf('if (jqXHR.status === 409)'),src.indexOf('if (jqXHR.status === 401 || jqXHR.status === 403)',src.indexOf('if (jqXHR.status === 409)')));
+    assert.doesNotMatch(handler,/refreshUc004Preview|secureUc004Request/);
+    assert.match(handler,/if\(!uc004ConfirmUncertain\) invalidateUc004Preview/);
+    assert.match(ctx.uc004ConflictMessage({code:'UC004_CONFLICT_EXISTING_COVERAGE',reference:'a'.repeat(16)}),/factura existent.*aaaaaaaaaaaaaaaa/);
+    assert.doesNotMatch(ctx.uc004ConflictMessage({code:'other',reference:'password',error:'private data'}),/password|private data/);
+    assert.equal(ctx.uc004DraftPdfAvailable({draft_pdf_available:true,draft_pdf_base64:'JVBERi0xLjQ='}),true);
+    assert.equal(ctx.uc004DraftPdfAvailable({draft_pdf_available:true,draft_pdf_base64:'bad'}),false);
 });

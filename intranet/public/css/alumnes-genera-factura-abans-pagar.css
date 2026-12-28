@@ -213,7 +213,6 @@
 
 #uc004-workspace .uc004-paper-brand img{width:128px;max-width:40%;height:auto;object-fit:contain}
 #uc004-workspace .uc004-draft-pdf{max-width:960px;margin:12px auto 28px}
-#uc004-workspace .uc004-draft-pdf iframe{display:block;width:100%;height:72vh;min-height:420px;border:1px solid #d5dfe9;border-radius:4px;background:#f1f5f9;margin:12px 0}
 
 /* UC004: same stacked line form as manual invoices; derived money is neutral grey. */
 #uc004-workspace .uc004-concept-card{background:#fff;border-color:#d9dce0}
@@ -261,3 +260,18 @@
 #uc004-workspace .uc004-segmented input:checked+span{background:#496baa;color:white;box-shadow:0 1px 3px #25395730}
 #uc004-workspace .uc004-segmented input:focus-visible+span{outline:2px solid #294f8d;outline-offset:3px}
 #uc004-workspace .uc004-pdf-frame{display:block;width:100%;height:min(1050px,85vh);min-height:450px;margin:18px 0;border:1px solid #d6dbe2;border-radius:6px;background:#f1f3f5}
+
+/* UC004 review: one compact, signed summary; exact A4 only via PDF actions. */
+#uc004-workspace .uc004-review-tabs{display:flex;justify-content:center;gap:6px;border-bottom:1px solid #d5dfe9;margin:20px auto 24px;max-width:960px}
+#uc004-workspace .uc004-review-tabs button{font:inherit;font-weight:600;min-width:145px;background:transparent;color:#53657b;border:0;border-bottom:3px solid transparent;padding:12px 24px;cursor:pointer}
+#uc004-workspace .uc004-review-tabs button[aria-selected=true]{color:#36548e;border-bottom-color:#496baa;background:#edf3fb;border-radius:6px 6px 0 0}
+#uc004-workspace .uc004-review [role=tabpanel][hidden]{display:none!important}
+#uc004-workspace .uc004-review-summary{max-width:960px;margin:0 auto 18px;border:1px solid #d5dfe9;border-radius:8px;padding:24px;background:#fff}
+#uc004-workspace .uc004-review-summary .uc004-lines th:not(:first-child),#uc004-workspace .uc004-review-summary .uc004-lines td:not(:first-child){text-align:right;white-space:nowrap}
+#uc004-workspace .uc004-draft-pdf{padding:18px;text-align:center;border:1px solid #d5dfe9;border-radius:8px;background:#f6f8fb}
+#uc004-workspace .uc004-pdf-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:16px;margin:14px auto 4px}
+#uc004-workspace .uc004-pdf-actions a{min-width:160px;text-align:center;text-decoration:none}
+#uc004-workspace .uc004-discount-input{display:flex;align-items:center;gap:8px;max-width:208px}
+#uc004-workspace .uc004-conflict-status{background:#fff1f1;border:1px solid #e8aaaa;border-radius:7px;padding:12px;color:#8e2222}
+#uc004-workspace .uc004-confirmation{max-width:960px;margin:24px auto 0}
+@media(max-width:650px){#uc004-workspace .uc004-review-tabs button{min-width:0;flex:1;padding:12px}#uc004-workspace .uc004-review-summary{padding:15px}#uc004-workspace .uc004-pdf-actions a{width:100%}}

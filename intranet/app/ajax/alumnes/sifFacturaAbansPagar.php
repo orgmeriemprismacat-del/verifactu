@@ -199,6 +199,13 @@ try {
     }
 
     if ($validated['action']==='preview') unset($_SESSION['uc004_draft_pdf']);
+    if ($status===409) {
+        $reference=uc004ProxyReference($response['reference']??null);
+        $code=uc004ProxyCode($response['code']??null);
+        error_log('INTRA_UC004_PAY_CONFLICT ref='.$reference.' action='.$validated['action'].' code='.$code);
+        $response['reference']=$reference;
+        $response['code']=$code;
+    }
     if ($validated['action']==='preview' && $status===200 && ($response['draft_pdf_available']??false)===true
         && is_string($response['draft_pdf_base64']??null) && strlen($response['draft_pdf_base64'])<=6000000
         && session_status()===PHP_SESSION_ACTIVE) {

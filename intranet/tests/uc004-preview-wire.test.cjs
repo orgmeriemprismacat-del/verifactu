@@ -72,3 +72,14 @@ test('edited group wire renders two original units and a separate discount, tamp
     assert.equal(response.totals.taxable_base,'154.00');
     assert.equal(ctx.uc004PreviewMismatch({...response,display_lines:[{...response.display_lines[0],unit_price:'77.00'},response.display_lines[1]]},expected),'MULTILINE');
 });
+
+test('edited group discount V2 is a single negative display line and matches the real PHP contract',{skip:!available&&'PHP CLI not available'},()=>{
+    drafts??=realDrafts();
+    const {response,expected}=drafts.GRUP_DISCOUNT_V2;
+    assert.equal(response.display_lines.length,2);
+    assert.equal(response.display_lines[1].concept,'Descompte de grup aplicat');
+    assert.equal(response.display_lines[1].total,'-36.00');
+    assert.equal(response.totals.total,'144.00');
+    assert.equal(ctx.uc004PreviewMismatch(response,expected),null);
+    assert.equal(ctx.uc004PreviewMismatch({...response,display_lines:[response.display_lines[0],{...response.display_lines[1],total:'-26.00'}]},expected),'MULTILINE');
+});

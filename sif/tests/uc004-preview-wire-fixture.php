@@ -27,7 +27,7 @@ $group=['course_discount'=>'0.00','free_lines'=>[]];
 $original=[['id_insc'=>11,'base'=>'90.00','discount'=>'13.00','net'=>'77.00'],
     ['id_insc'=>22,'base'=>'90.00','discount'=>'13.00','net'=>'77.00']];
 $results=[];
-foreach(['CURS','PACK','GRUP','GRUP_WITHOUT_QUOTE','USOC','GRUP_EXTRA','GRUP_EDITED','CURS_EDITED'] as $name){
+foreach(['CURS','PACK','GRUP','GRUP_WITHOUT_QUOTE','USOC','GRUP_EXTRA','GRUP_EDITED','CURS_EDITED','GRUP_DISCOUNT_V2'] as $name){
     $kind=str_starts_with($name,'GRUP')?'GRUP':(str_starts_with($name,'CURS')?'CURS':$name);
     $selection=$rows;
     $context=['additional_detail'=>'','observations'=>'Factura abans de realitzar pagament','billing_province'=>'Barcelona','fiscal_year'=>2027];
@@ -47,6 +47,11 @@ foreach(['CURS','PACK','GRUP','GRUP_WITHOUT_QUOTE','USOC','GRUP_EXTRA','GRUP_EDI
     if(str_ends_with($name,'_EDITED')){
         $context['multiline']=$requestRecipient['multiline']=$group+['course_text'=>[
             'concept'=>'Curs de prova editat','detail'=>'Realitzat per: Participant A i Participant B.']];
+    }
+    if($name==='GRUP_DISCOUNT_V2'){
+        $context['multiline']=$requestRecipient['multiline']=['course_discount'=>'10.00','free_lines'=>[],
+            'course_text'=>['concept'=>'Curs de prova editat','detail'=>'Realitzat per: Participant A i Participant B.'],
+            'presentation_version'=>2,'course_units'=>['quantity'=>2,'unit_price'=>'90.00']];
     }
     $prepared=$assemble->invoke($prep,$selection,$party,$context,$recipient,0,$contact);
     $response=Command::previewPayloadFields($prepared);unset($response['payload']);

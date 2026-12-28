@@ -268,7 +268,7 @@ final class SifUc004IssueRequestValidator
                 'detail'=>self::courseDetail($text['detail']??null)];
         }
         if(array_key_exists('presentation_version',$raw)){
-            if($raw['presentation_version']!==2||!isset($result['course_text'])||$discount!=='0.00')throw new InvalidArgumentException('Invalid UC004 course units', 422);
+            if($raw['presentation_version']!==2||!isset($result['course_text']))throw new InvalidArgumentException('Invalid UC004 course units', 422);
             $result['presentation_version']=2;
         }
         if(array_key_exists('course_units',$raw)){
