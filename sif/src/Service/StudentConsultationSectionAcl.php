@@ -13,6 +13,7 @@ final class StudentConsultationSectionAcl
 {
     private const ROUTE = '/alumnes/mostrar-alumne/';
     public const REFUNDS_ROUTE = '/gestio/devolucions/';
+    private const REFUNDS_CURRENT_ROUTE = '/facturacio/gestio-devolucions/';
     public const INVOICE_ROUTE = '/alumnes/factura/';
 
     /** FAC044_READ is a signed route assertion, not a numeric INTRA role. */
@@ -69,8 +70,18 @@ final class StudentConsultationSectionAcl
             $policies = $routes->fetchAll(PDO::FETCH_ASSOC);
             $additionalPolicies=null;
             if ($additionalRoute!==null) {
-                if (!$routes->execute([$additionalRoute])) throw SifException::unavailable('Student consultation ACL lookup failed');
-                $additionalPolicies=$routes->fetchAll(PDO::FETCH_ASSOC);
+                // Match the same two exact aliases accepted by Intranet PendingRefundRoute.
+                // A missing, duplicated or ambiguous route is still denied (exactly one row).
+                if ($additionalRoute===self::REFUNDS_ROUTE) {
+                    $refundRoutes=$intranet->prepare('SELECT ROLS_VISUALITZAR FROM apartats WHERE BINARY URL IN (BINARY ?, BINARY ?) LIMIT 2');
+                    if (!$refundRoutes || !$refundRoutes->execute([self::REFUNDS_ROUTE,self::REFUNDS_CURRENT_ROUTE])) {
+                        throw SifException::unavailable('Student consultation ACL lookup failed');
+                    }
+                    $additionalPolicies=$refundRoutes->fetchAll(PDO::FETCH_ASSOC);
+                } else {
+                    if (!$routes->execute([$additionalRoute])) throw SifException::unavailable('Student consultation ACL lookup failed');
+                    $additionalPolicies=$routes->fetchAll(PDO::FETCH_ASSOC);
+                }
             }
         } catch (\PDOException $error) {
             throw new SifException('STUDENT_READ_INTRA_ACL_QUERY',503,$error);

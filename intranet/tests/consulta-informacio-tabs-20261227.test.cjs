@@ -62,11 +62,13 @@ test('Only complete Moodle fragments replace the course links',()=>{
     assert.match(js,/if \(!validCampusResponse\(links\)\) \{\s*campusFailure\(\);\s*return;\s*\}\s*campus\.html\(links\)/);
 });
 
-test('Enrollment identity actions stay in the personal group and tab changes preserve the edit icon',()=>{
-    assert.ok(js.includes(`var identityGroup = enrollment.find('.v12-field-group[data-tab="1"]').first()`));
-    assert.ok(js.includes('appendTo(identityGroup)'));
-    assert.ok(js.includes("section.find('.info-identity-actions').first()"));
-    assert.ok(js.includes("if (scope === 'enrollment') section.find('.info-identity-actions button').hide()"));
+test('Identity correction is inside the authorized personal editor, not on the read-only profile',()=>{
+    const editor=js.slice(js.indexOf('function startPersonalEdit('),js.indexOf('function savePersonalEdit('));
+    assert.ok(editor.includes("identityEnabled && (scope==='general' || (scope==='enrollment' && context.infoTab==='1'))"));
+    assert.ok(editor.includes(".text('Corregir DNI / correu')"));
+    assert.ok(editor.includes("appendTo(section.find('#prisma-personal-editor-actions'))"));
+    assert.ok(editor.includes('if (dirty)') && editor.includes('clearPersonalEditor();') && editor.includes('startIdentityPreview(scope,!!projectionRead)'));
+    assert.ok(!js.includes('Corregeix identitat acadèmica (històric preservat)'));
     assert.ok(js.includes("editLabel.text(index === 2 ? 'Edita les dades d’inscripció'"));
     assert.ok(!js.includes("enrollment.find('.prisma-edit-enrollment').text("));
 });

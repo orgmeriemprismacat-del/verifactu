@@ -5907,3 +5907,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-DEMO-UX-2026-12-28-01
 
 [Revisió final de l'assistent FAC-036](DEC-INTRA-FAC036-DEMO-UX-2026-12-28-01.md): tria del cobrament segons el context real, capçalera de compra, imports desconeguts no presentats com a zero, estats de factura en català, aclariment del circuit independent i recuperació agrupada amb diagnòstics. 29/29 Node i lint PHP WASM PASS; navegador i DEV NV. Sense flags ni DDL; conserva els terminals i les condicions d'autorització.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-V12-MINI-ACL-2026-12-28-01
+
+[Restauració de mini icones i ACL del saldo](DEC-INTRA-CONSULTA-ALUMNE-V12-MINI-ACL-2026-12-28-01.md): acord Meriem; SUPERA PARCIALMENT DEC-INTRA-CONSULTA-ALUMNE-V12-ROW-WALLET-2026-12-28-01 pel que fa a les mides. Paleta i mides exactes de l'HTML acordat; fletxa centrada, acció DNI/correu a Editar amb permisos existents, ACL PAY amb una única ruta FAC044 antiga/nova i lectura individual sense propagar 403. Proves Node/PHP WASM PASS; Chromium/DEV/MySQL NV. Cap flag ni dades modificats.
