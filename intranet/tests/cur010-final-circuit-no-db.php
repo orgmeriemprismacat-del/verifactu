@@ -27,7 +27,7 @@ $effects=file_get_contents(__DIR__.'/../app/CourseCancellationAcademicEffects.ph
 $owner=file_get_contents(__DIR__.'/../app/Cur010IntranetBatchOwner.php');
 check(strpos($effects,'if ($validateOnly) return')<strpos($effects,"self::write(\$web"),'preflight has no academic writes');
 check(strpos($owner,'->stageFromManifest(')===false&&strpos($owner,'::stageFromManifest(')<strpos($owner,"->call('edition_prepare')"),'check before durable PAY PREPARE');
-check(str_contains($owner,'->courseCancellationPaymentMethods(')&&!str_contains($owner,'->searchEnrollmentPaymentMethods('),'notice uses scoped reader');
+check(str_contains($owner,"->call('ordinary_payment_methods'")&&!str_contains($owner,'->searchEnrollmentPaymentMethods('),'notice uses scoped reader');
 check(Cur010CommandDiagnostics::classify(new DomainException('CUR010_UC006_ECONOMIC_REVIEW',409))==='CUR010_UC006_ECONOMIC_REVIEW','business review distinguishable in logs');
 $cmd=file_get_contents(__DIR__.'/../app/IntranetCancellationCommand.php');
 check(str_contains($cmd,"\$response['phase']='READY'")&&str_contains($cmd,"self::phase(\$db,\$request,'READY')"),'old zero review can recover as READY under current checks');
