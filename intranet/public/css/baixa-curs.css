@@ -122,3 +122,14 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment:has(.pr-b
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment:has(.pr-baixa) .pr-withdraw-actions .btn-outline-secondary:not(:hover) {
     background:#f0f8ff!important;color:#486aa9!important;
 }
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment:has(.pr-baixa) .modal-content .modal-header {
+    display:flex;align-items:center;gap:12px;min-height:66px;padding:12px 24px!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment:has(.pr-baixa) .modal-header .btn-close {
+    margin-left:auto!important;flex:none;background:transparent!important;color:white!important;
+}
+@media (max-width:480px) {
+    body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment:has(.pr-baixa) .modal-content .modal-header {
+        padding:10px 12px!important;gap:6px;
+    }
+}
