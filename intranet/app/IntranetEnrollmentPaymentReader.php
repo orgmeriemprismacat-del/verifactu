@@ -36,7 +36,7 @@ final class IntranetEnrollmentPaymentReader
             $stage='SIF_METHODS';
             $evidence = self::methodEvidence($id,
                 static fn (string $method): array =>
-                    $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id], true),$informationModal);
+                    $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id], true, $onProjection !== null && $scopedClient === null),$informationModal);
             $complete=$evidence['review']===[] && ($evidence['unavailable']??[])===[];
             $stage = $informationModal ? 'INVOICE_ENTRY' : 'WEB_DETAIL';
             $invoiceEntry=false;

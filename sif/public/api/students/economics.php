@@ -207,7 +207,10 @@ try {
                 (array) ($queryConfig['minimal_read_roles'] ?? [])
             );
         $resolver->resolveFull($actor);
-        if (count($payload) !== 4 || !is_string($payload['method'] ?? null)
+        $withdrawal = $consultationPaymentMethod && ($payload['context'] ?? null) === 'AL-012';
+        if (count($payload) !== ($withdrawal ? 5 : 4)
+            || ($withdrawal && (!is_array($payload['enrollment_ids'] ?? null) || count($payload['enrollment_ids']) !== 1))
+            || !is_string($payload['method'] ?? null)
             || !is_int($payload['after'] ?? null) || $payload['after'] < 0
             || $payload['after'] > 2147483647 || !array_key_exists('enrollment_ids',$payload)
             || ($payload['enrollment_ids'] !== null && !is_array($payload['enrollment_ids']))) {
@@ -221,7 +224,8 @@ try {
             $panelStage = 'PAYMENT_METHOD_READ';
             $page = (new \Prisma\Sif\Repository\EnrollmentPaymentMethodSearch())->read(
                 $sifDb,$paymentMethodWeb,$payload['method'],
-                $payload['after'],$payload['enrollment_ids']);
+                $payload['after'],$payload['enrollment_ids'],
+                $withdrawal ? static fn() => ConnectionFactory::makeLegacyHistory($config) : null);
         } catch (\InvalidArgumentException $error) {
             throw SifException::validation('Invalid payment method search page');
         } catch (\DomainException $error) {
