@@ -91,10 +91,11 @@ final class PaymentService
             );
         }
 
+        // Reject unsupported public recipient selectors before any economic lookup.
+        PaymentSingleRecipientGuard::assertSupportedRequest($payload);
         Uc004MultilinePaymentOwner::assertRoute($db,$payload);
         UsocEntityRefundOwner::assertRoute($db,$payload);
         IndependentInvoicePendingRefund::assertRoute($db,$payload);
-        PaymentSingleRecipientGuard::assertSupportedRequest($payload);
         $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
         self::assertNotCustodyKey($idempotencyKey);
         $payload['idempotency_key'] = $idempotencyKey;

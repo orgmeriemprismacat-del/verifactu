@@ -869,6 +869,31 @@ final class InvoiceService
         return $this->appendIssueAudit($db,$payload,$this->withStatusProjection($db,$this->withPdfJob($db,$result)),false);
     }
 
+    /** Private multi-F1 historical external receipt owner. The caller must
+     * settle every partition in the same transaction before committing. */
+    public function issueExternalMultifiscalPartition(\PDO $db,array $config,ManualExternalTpvFirstIssue $owner,array $payload):array
+    {
+        $owner->assertMultifiscalInvoice($db,$payload);
+        if(!ManualWorkspaceSharedFiscalCommand::enabled($config)||$this->requiresBeforePaymentCoverage($payload))
+            throw SifException::conflict('External multifiscal partition is not an invoice before payment');
+        (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
+        $this->paymentFlowLocks->lockRelations($db,$payload['relations']);
+        SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$payload['relations']);
+        // The complete locked UC088 graph proved zero existing fiscal coverage
+        // before any partition was issued; group relation is shared across F1s.
+        if(($this->beforePaymentCoverage??new InvoiceBeforePaymentCoverageRepository())->findClaims($db,$payload['relations'],true)!==[]
+            ||$this->invoices->findByIdempotencyKey($db,$payload['idempotency_key'],true)!==null)
+            throw SifException::conflict('External multifiscal partition already covered');
+        $payload=$this->validator->validate($payload);
+        (new SharedInstallmentFiscalLinkPolicy())->validate($payload);
+        $payload['year']=$this->fiscalYears->resolveNewInvoiceYear($payload['year']??null);
+        $seq=$this->sequences->next($db,'A',(int)$payload['year']);
+        $f=$this->invoices->createInvoiceGraph($db,$payload,$seq,$this->invoices->lockChainState($db),true);
+        $this->commercialOperations->linkOrVerifyFiscalInvoice($db,$payload['uuid_operation'],$f['uuid_factura']);
+        $result=['ok'=>true,'idempotency_reused'=>false,'uuid_factura'=>$f['uuid_factura'],'num_visible'=>$f['num_visible']];
+        return $this->appendIssueAudit($db,$payload,$this->withPdfJob($db,$result),false);
+    }
+
     private function issueManualSharedInTransaction(\PDO $db,array $config,array $payload,
         array $scope,array $commercial,?array $confirmation,callable $settle,bool $fraction,bool $historical=false):array
     {

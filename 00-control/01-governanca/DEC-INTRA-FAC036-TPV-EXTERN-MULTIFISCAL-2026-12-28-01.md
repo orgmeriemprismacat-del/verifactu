@@ -1,0 +1,13 @@
+# DEC-INTRA-FAC036-TPV-EXTERN-MULTIFISCAL-2026-12-28-01
+Data: 28/12/2026. Acord explícit de Meriem: acabar l’emissió multifiscal de cobraments TPV externs, tractar assignacions incompatibles, les proves pendents i els correus PACK/GRUP. Integració en mode transitori, sense activar cap flag.
+
+## Decisió i límits
+- Excepció estricta a DEC-UC088 per a un rebut TPV extern històric acreditat per l'autoritat bancària i comercial ja exigida al terminal privat. DEC-UC088 continua vigent per als nous cobraments WEB i les vies genèriques.
+- Primera emissió sobre una única operació nativa PACK/GRUP sense cap cobertura o cobrament previ i amb tots els destinataris i línies acreditats al graf UC088 congelat. Selecció explícita de l'operació i repartiment monetari exacte per inscripció; un CHARGE real, una F1 per destinatari fiscal acreditat, assignacions i lots de fons per línia dins la mateixa transacció SIF. Mai crear una notificació Redsys fictícia.
+- La custòdia 000098 conserva el pla immutable i les identitats fiscals. Reexecució de la mateixa prova recupera les factures i el moviment originals. La projecció WEB és postcommit, recuperable; el canal genèric no pot invocar l'excepció amb un selector.
+- Les assignacions multifiscals existents només es consideren verificades si coincideixen amb tota l'evidència custodiada. Les incompatibles, duplicades, excedents, saldos sense atribució o múltiples destinataris sense prova s'identifiquen explícitament. No s'esborren, modifiquen ni reatribueixen documents o moviments immutables. La rectificació o correcció econòmica real, les operacions mixtes amb cobertura anterior, diferents expedients i USOC/REGAL amb diferents destinataris continuen pendents de propietari acreditat. No donar-los per resolts.
+- Correu de les noves factures PACK/GRUP amb plantilla canònica v6: destinatari del document, còpia interna separada i cua existent després del commit. Reexecució idempotent; si gates/infraestructura no ho permeten, informar de pendent. No enviar correus reals en proves; els rebuts previs sense pla de correu requereixen recuperació específica.
+- Cap DDL addicional, cap canvi d'ACL ni de flag. Sense desplegament.
+
+## Evidència
+Proves locals PHP sense MySQL: bateria distribució 136/0, guarda UC088 37/0 (incloses 4 comprovacions noves de la custòdia privada), primera emissió i partició multifiscal pures. Entorn local parcial (fitxers del repositori recuperats i PHP WASM). No és una acceptació real: QA DEV amb MySQL, HTTP, concurrència, PDF, correu i projecció WEB pendent. El terminal multifiscal privat no equival al flux complet de la interfície FAC-036.

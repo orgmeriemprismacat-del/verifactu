@@ -153,7 +153,7 @@ final class ManualExternalTpvInvoiceReceipt
                 InvoicePaymentLinkService::execute($db,'INSERT INTO '.self::TABLE.' (UUID_AUTHORIZATION,DS_ORDER,ORDER_KEY,BANK_REFERENCE,COMMERCIAL_EVIDENCE_SHA256,UUID_FACTURA,PROOF_JSON,PROOF_SHA256,PLAN_JSON,PLAN_SHA256,AUTHORIZED_BY) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
                     [$id,$p['ds_order'],ManualIndependentHistoricalAuthorization::orderKey($p['ds_order']),$p['bank_reference'],$p['commercial_hash'],$p['invoice_uuid'],InvoicePaymentLinkService::json($p),self::hash($p),InvoicePaymentLinkService::json($plan),self::hash($plan),$actor['actor_id']],1);
                 $payments=new PaymentService(new TransactionRunner($db),new PaymentPayloadValidator(),new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator()));
-                self::need(self::$active===null);self::$active=['db'=>$db,'key'=>$payload['idempotency_key'],'order'=>$p['ds_order'],'id'=>$id,'plan'=>$plan];
+                self::need(self::$active===null);self::$active=['db'=>$db,'key'=>$payload['idempotency_key'],'order'=>$p['ds_order'],'id'=>$id,'plan'=>$plan,'command'=>$payload];
                 try{
                     if($plan['targets']!==null)$result=Uc004MultilinePaymentOwner::charge($db,$payments,$payload,$plan['targets'],$web);
                     elseif($plan['native']!==null){
@@ -193,10 +193,24 @@ final class ManualExternalTpvInvoiceReceipt
         $f=InvoicePaymentLinkService::one($db,'SELECT BILLING_NIF_CIF,TIPUS_FACTURA,ESTAT_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
         self::need($f!==null&&$f['BILLING_NIF_CIF']===$p['recipient_nif']&&$f['TIPUS_FACTURA']==='F1'&&$f['ESTAT_FACTURA']==='ISSUED');
         $plan['first_issue']=$owner->identity();
+        if(isset($plan['multifiscal_recipients'])){
+            self::need($owner->multifiscal());
+            self::assertRecipientMap($db,$plan,$p);
+        }else self::need(!$owner->multifiscal());
+        if(in_array($plan['scope']['kind'],['PACK','GRUP'],true)){
+            $plan['mail']=[];
+            foreach($plan['allocations'] as $a){
+                $uuid=$a['uuid_factura'];
+                $frozen=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db,$uuid);
+                $mail=ManualWorkspaceInvoiceMail::render($frozen,$owner->delivery(),'v6');
+                $plan['mail'][$uuid]=['destination'=>$owner->delivery(),'recipient_hash'=>hash('sha256',$mail['to']),'fiscal_hash'=>$frozen['record']['hash']];
+            }
+        }
+
         $id=(new UuidGenerator())->generate();$payload=self::payload($p,$plan);
         InvoicePaymentLinkService::execute($db,'INSERT INTO '.self::TABLE.' (UUID_AUTHORIZATION,DS_ORDER,ORDER_KEY,BANK_REFERENCE,COMMERCIAL_EVIDENCE_SHA256,UUID_FACTURA,PROOF_JSON,PROOF_SHA256,PLAN_JSON,PLAN_SHA256,AUTHORIZED_BY) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
             [$id,$p['ds_order'],ManualIndependentHistoricalAuthorization::orderKey($p['ds_order']),$p['bank_reference'],$p['commercial_hash'],$invoice,InvoicePaymentLinkService::json($p),self::hash($p),InvoicePaymentLinkService::json($plan),self::hash($plan),$owner->actorId()],1);
-        self::$active=['db'=>$db,'key'=>$payload['idempotency_key'],'order'=>$p['ds_order'],'id'=>$id,'plan'=>$plan];
+        self::$active=['db'=>$db,'key'=>$payload['idempotency_key'],'order'=>$p['ds_order'],'id'=>$id,'plan'=>$plan,'command'=>$payload];
         try{
             $result=$settle($payload);
             self::need(($result['idempotency_reused']??null)===false&&is_string($result['uuid_payment']??null));
@@ -204,6 +218,52 @@ final class ManualExternalTpvInvoiceReceipt
             self::verified($db,$result['uuid_payment']);
             return $result;
         }finally{self::$active=null;}
+    }
+
+    /** Return the only in-process authorization for a mixed CHARGE. The
+     * physical receipt, full allocation vector and frozen recipients must
+     * match the just-reserved private custody plan. No public selector opens it. */
+    public static function activeRecipientMap(PDO $db,array $payload):?array
+    {
+        $a=self::$active;
+        if($a===null||$a['db']!==$db||!isset($a['plan']['multifiscal_recipients']))return null;
+        self::need($db->inTransaction()&&($payload['idempotency_key']??null)===$a['key']
+            &&($payload['source_channel']??null)==='RECONCILIATION'&&($payload['method']??null)==='REDSYS'
+            &&($payload['ds_order']??null)===$a['order']&&($payload['idpag']??null)===$a['plan']['idpag']
+            &&self::hash($payload['allocations']??[])===self::hash($a['plan']['allocations']));
+        self::need(isset($a['command']));
+        foreach($a['command'] as $field=>$value){
+            self::need(array_key_exists($field,$payload)&&($field==='allocations'
+                ?self::hash($payload[$field])===self::hash($value)
+                :$payload[$field]===$value));
+        }
+        return $a['plan']['multifiscal_recipients'];
+    }
+
+    private static function assertRecipientMap(PDO $db,array $plan,array $proof):void
+    {
+        $map=$plan['multifiscal_recipients'];
+        self::need(is_array($map)&&count(array_unique($map))>=2&&($map[$proof['invoice_uuid']]??null)===$proof['recipient_nif']);
+        $ids=array_column($plan['allocations'],'uuid_factura');$keys=array_keys($map);sort($ids);sort($keys);
+        self::need($ids===$keys&&count($ids)===count(array_unique($ids)));
+        foreach($map as $uuid=>$nif){
+            $f=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db,$uuid);
+            self::need(($f['invoice']['type']??null)==='F1'&&FiscalRecipientIdentificationBoundary::toAeatIdentifier($f['payload']['billing'])===['NIF'=>$nif]);
+            $header=InvoicePaymentLinkService::one($db,'SELECT BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
+            self::need($header!==null&&$header['BILLING_NIF_CIF']===$nif);
+        }
+    }
+
+    /** Existing scoped readers accept only a proved historical exception,
+     * never an arbitrary mixed allocation or a synthetic Redsys callback. */
+    public static function verifiedSharedHistorical(PDO $db,array $payment,string $operation,int $idpag,string $source):?array
+    {
+        if(!str_starts_with((string)($payment['IDEMPOTENCY_KEY']??''),self::PREFIX))return null;
+        self::need($db->inTransaction());
+        $d=self::verified($db,$payment['UUID_PAYMENT']);
+        $scope=$d['plan']['scope'];
+        self::need($scope['uuid_operation']===$operation&&($scope['shared_idpag']??null)===$idpag&&$scope['kind']===$source&&$d['plan']['native']!==null);
+        return $d['plan'];
     }
 
     /** Exact proof-bound replay, including projection after a lost response. */
@@ -214,8 +274,18 @@ final class ManualExternalTpvInvoiceReceipt
         if($r===null)return null;
         $d=(new TransactionRunner($db))->run(fn(PDO $tx)=>self::verified($tx,$r['UUID_PAYMENT']));
         self::need(is_array($d['plan']['first_issue']??null)&&hash_equals(self::hash($d['plan']['first_issue']),self::hash($owner->identity())));
-        if(!$apply)return ['status'=>'REGISTERED','uuid_payment'=>$r['UUID_PAYMENT'],'uuid_factura'=>$r['UUID_FACTURA'],'execution_available'=>$owner->enabled()];
-        return self::project($db,$web,$d,$config)+['uuid_factura'=>$r['UUID_FACTURA']];
+        $invoices=array_column($d['plan']['allocations'],'uuid_factura');
+        if(!$apply)return ['status'=>'REGISTERED','uuid_payment'=>$r['UUID_PAYMENT'],'uuid_factura'=>$r['UUID_FACTURA'],'invoices'=>$invoices,'execution_available'=>$owner->enabled()];
+        $mail=ManualWorkspaceInvoiceMail::continueExternalTpv($db,$d);
+        try{$result=self::project($db,$web,$d,$config);}
+        catch(\Throwable $e){
+            // The original receipt was fully verified above. Retry projection
+            // from custody; never issue a second F1 because WEB did not ACK.
+            error_log('MANUAL_EXTERNAL_TPV_PROJECTION_REQUIRES_RECOVERY '.get_class($e));
+            $result=['status'=>'REGISTERED_PENDING_PROJECTION','uuid_payment'=>$r['UUID_PAYMENT'],'kind'=>$d['plan']['scope']['kind']];
+        }
+        return $result+['uuid_factura'=>$r['UUID_FACTURA'],'invoices'=>$invoices,'mail'=>$mail];
+
     }
 
     /** Called only by the native shared owner while this exact receipt commits. */
@@ -239,6 +309,7 @@ final class ManualExternalTpvInvoiceReceipt
         $alloc=InvoicePaymentLinkService::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=?'.($db->inTransaction()?' FOR UPDATE':''),[$uuid]);
         self::need(InvoicePaymentReservationGuard::matchesMultiAllocation($plan['allocations'],$alloc));
         ManualExternalTpvReceipt::assertNoLateBankEvidence($db,$p['ds_order']);
+        if(isset($plan['multifiscal_recipients']))self::assertRecipientMap($db,$plan,$p);
         if($plan['native']!==null){
             (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuid);
             $lots=InvoicePaymentLinkService::rows($db,"SELECT m.UUID_FACTURA,m.ID_FACTURA_LINIA,m.ID_INSC_DESTI,m.IMPORT,o.PAYER_TYPE,o.PAYER_REF,o.FUND_OWNER_TYPE,o.FUND_OWNER_REF,o.EVIDENCE_REF FROM enrollment_fund_movement m JOIN shared_receipt_fund_ownership o ON o.UUID_MOVEMENT=m.UUID_MOVEMENT AND o.UUID_PAYMENT=m.UUID_PAYMENT WHERE m.UUID_PAYMENT=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'".($db->inTransaction()?' FOR UPDATE':''),[$uuid]);
