@@ -24,7 +24,7 @@ function $(key='') {
 }
 const c=vm.createContext({$,academicEnrollmentId:'42',currentDni:'TEST',academicDetailVersion:1,academicDetailActive:true,
     economicRequest:null,
-    window:{fetch(url,opts){return new Promise(resolve=>fetches.push({url,opts,resolve}));},
+    window:{AbortController, setTimeout, clearTimeout, fetch(url,opts){return new Promise(resolve=>fetches.push({url,opts,resolve}));},
         URL:{createObjectURL(){downloads.push('blob:fixture');return 'blob:fixture';},revokeObjectURL(url){revoked.push(url);}}},
     read(action,data){
         const r={action,data,done(f){this.success=f;return this;},fail(f){this.failure=f;return this;},always(f){this.final=f;return this;},
@@ -107,6 +107,22 @@ assert(server.includes('assertDevStudentEconomicsTransport()') && read('app/SifI
 assert.equal((server.match(/self::assertEnrollment\(\$id,\$dni\);/g)||[]).length,2,'scope rechecked before and after signed read');
 assert(!/\b(?:INSERT INTO|UPDATE |DELETE FROM|fund_balances|credit_balances|active_credit|invoice_outstanding_total)/.test(server));
 assert(source.includes('payment.append(history.panel)')&&source.includes('history.load()'));
+// The independent UC007 reader pages through visible invoices without the UC042 flag.
+flag=false;c.academicDetailVersion++;
+const paged=c.economicHistoryPanel(node('uc007-context'),true,true);
+paged.load();
+assert.equal(requests.at(-1).action,'enrollment_invoice_query');
+assert.equal(requests.at(-1).data.offset,0);
+const firstPage={...valid,coverage:'SELECTED_DOCUMENTS',documents:[{reference:'A'}],
+    payments:[],movements:[],actions:[],offset:0,next_offset:1,has_more:true};
+requests.at(-1).resolve(firstPage);
+made.filter(n=>n.key.includes('>Següents<')).at(-1).handlers.click();
+assert.equal(requests.at(-1).data.offset,1);
+requests.at(-1).resolve({...firstPage,documents:[{reference:'B'}],offset:1,next_offset:2,has_more:false});
+made.filter(n=>n.key.includes('>Anteriors<')).at(-1).handlers.click();
+assert.equal(requests.at(-1).data.offset,0);
+requests.at(-1).resolve(firstPage);
+flag=true;
 async function testPdfViewer(){
     c.academicDetailVersion++;
     const p=c.economicHistoryPanel(node('pdf-panel'),true);
@@ -126,6 +142,7 @@ async function testPdfViewer(){
     view.handlers.click();
     const refresh=made.filter(n=>n.key.includes('>Consulta factures<')).at(-1);
     refresh.handlers.click();
+    assert.equal(fetches[1].opts.signal.aborted,true,'changing page aborts pending PDF');
     fetches[1].resolve({ok:true,headers:{get:()=> 'application/pdf'},blob:()=>Promise.resolve({})});
     await new Promise(resolve=>setImmediate(resolve));
     assert.equal(downloads.length,0,'stale PDF cannot enter refreshed viewer');

@@ -80,7 +80,7 @@ try {
         $matchStatus = $matches['_http_status'];
         // Preserve the established full-page MULTIPLE envelope, reading
         // all visible pages instead of treating the 21st invoice as an error.
-        $all=$matches['results']??[];
+        $all=$matchStatus===200?$matches['results']:[];
         $seen=[];
         foreach ($all as $row) $seen[$row['uuid_factura']]=true;
         while ($matchStatus===200 && $matches['has_more']===true) {
@@ -92,6 +92,7 @@ try {
             assertUc007InvoiceSearchResponse($matches);
             $matchStatus=$matches['_http_status'];
             if ($matchStatus!==200) break;
+            if (!$matches['results']) throw new RuntimeException('Paginació SIF no acreditada.',502);
             foreach ($matches['results'] as $row) {
                 if (isset($seen[$row['uuid_factura']])) throw new RuntimeException('Paginació SIF no acreditada.',502);
                 $seen[$row['uuid_factura']]=true;

@@ -45,8 +45,8 @@ final class IntranetEnrollmentInvoiceQuery
             $pdfs=[];
             foreach ($row['enrollment_documents'] as $doc) {
                 if (!is_array($doc) || ($doc['UUID_FACTURA']??null)!==$uuid
-                    || strtoupper((string)($doc['TIPUS']??''))!=='PDF'
-                    || !in_array(strtoupper((string)($doc['ESTAT']??'')),['READY','ARCHIVED'],true)) continue;
+                    || !is_string($doc['TIPUS']??null) || strtoupper($doc['TIPUS'])!=='PDF'
+                    || !is_string($doc['ESTAT']??null) || !in_array(strtoupper($doc['ESTAT']),['READY','ARCHIVED'],true)) continue;
                 $pdf=filter_var($doc['ID']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>2147483647]]);
                 if ($pdf!==false) $pdfs[$pdf]=$pdf;
             }
