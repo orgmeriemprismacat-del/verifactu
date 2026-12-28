@@ -30,7 +30,7 @@ final class AcademicNoticePaymentRead
 
     /** Each receipt must be completely attributed to the same payment family.
      * No inference of commercial funds from invoice existence or a person total. */
-    public static function directReceipts(array $members,array $movements,array $payments,array $allocations):array
+    public static function directReceipts(array $members,array $movements,array $payments,array $allocations,bool $consultationManual=false):array
     {
         self::require($members!==[] && count($members)<=200 && count($movements)<=1000 && count($payments)<=500 && count($allocations)<=1000);
         $paid=[];$methods=[];$charges=[];$allocated=[];$byReceipt=[];$seen=[];
@@ -44,6 +44,7 @@ final class AcademicNoticePaymentRead
             $method=match($p['METODE']??null) {
                 'REDSYS'=>'targeta de dèbit o crèdit',
                 'TRANSFERENCIA'=>'transferència bancària',
+                'MANUAL'=>$consultationManual?'registre manual':null,
                 default=>null,
             };
             self::require($key!=='' && !isset($charges[$key]) && ($p['TIPUS_MOVIMENT']??null)==='CHARGE'

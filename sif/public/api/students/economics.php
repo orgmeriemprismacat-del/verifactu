@@ -42,7 +42,7 @@ try {
     if (is_array($candidate)&&in_array($candidate['action']??null,['manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists','manual_invoice_original_pricing','manual_linked_settlement_preview','manual_course_payment_invitation'],true))
         $sifSharedDevOwner='MANUAL_WORKSPACE';
     $panelRead = in_array($_SERVER['HTTP_HOST'] ?? '', ['pay-dev.prisma.cat','pay-dev.prisma.cat:443'],true)
-        && is_array($candidate) && (in_array($candidate['action'] ?? null,['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_payment_method_search'],true)
+        && is_array($candidate) && (in_array($candidate['action'] ?? null,['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_balances','student_consultation_payment_method_search'],true)
             || (!array_key_exists('action',$candidate) && isset($candidate['id_insc'])));
     unset($candidate);
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
@@ -113,6 +113,21 @@ try {
         $panelStage = 'PROMOTION_READ';
         $summary = (new \Prisma\Sif\Service\NovicePromotionStudentSummaryService())->byIdentity($sifDb, $identity);
         JsonResponse::send(['ok'=>true,'read_only'=>true,'anchor_enrollment_id'=>$payload['id_insc']] + $summary);
+        return;
+    }
+
+    // Independent read of each exact WEB enrollment and direct-receipt
+    // reconciliation; neither FAC044 write owner nor payment cutover required.
+    if (($payload['action']??null)==='student_consultation_balances') {
+        if (count($payload)!==3 || !\Prisma\Sif\Service\StudentEnrollmentBalanceRead::validIds($payload['ids']??null)
+            || !is_string($payload['dni']??null)||trim($payload['dni'])===''||strlen($payload['dni'])>150)
+            throw SifException::validation('Invalid student balance scope');
+        $panelStage='BALANCE_AUTHORIZATION';
+        StudentConsultationSectionAcl::readResolver($config,$sifDb,$actor)->resolveFull($actor);
+        $panelStage='BALANCE_WEB_CONNECTION';
+        $web=ConnectionFactory::makeStudentConsultationReader($config,'web',$actor);
+        $panelStage='BALANCE_READ';
+        JsonResponse::send((new \Prisma\Sif\Service\StudentEnrollmentBalanceRead())->read($sifDb,$web,$payload['ids'],$payload['dni']));
         return;
     }
 

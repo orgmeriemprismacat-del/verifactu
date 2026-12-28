@@ -21,6 +21,7 @@ $guard->invoke($read,$root.$path,$path,['action'=>'student_consultation_payment_
 $guard->invoke($read,$root.$path,$path,['action'=>'direct_charge_methods']);
 $guard->invoke($read,$root.$path,$path,['action'=>'selected_enrollment_documents','id_insc'=>42]);
 $guard->invoke($read,$root.$path,$path,['action'=>'student_consultation_documents','id_insc'=>42]);
+$guard->invoke($read,$root.$path,$path,['action'=>'student_consultation_balances','ids'=>[42,43],'dni'=>'TEST']);
 $guard->invoke($read,$root.$path,$path,['action'=>'novice_promotion_summary','id_insc'=>42,'dni'=>'TEST-A']);
 $reject=static function(callable $fn):void {
     try { $fn(); } catch (RuntimeException $e) { if (in_array($e->getCode(),[403,503],true)) return; throw $e; }
