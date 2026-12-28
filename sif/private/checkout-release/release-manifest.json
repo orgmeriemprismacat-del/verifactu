@@ -239,7 +239,7 @@
     },
     {
       "path": "js1619773569/mostrarPagamentAutomatic.min.js",
-      "sha256": "631a097f13f0b2aca097b6fb0341da1237f0a372b438c378016f0954fbccbd70"
+      "sha256": "c76b186921063f4b74c00563cc3924969a82ee47edbf2565bac532110f8709fe"
     },
     {
       "path": "js1619773569/mostrarPagamentGrupAutomatic.min.js",
@@ -443,7 +443,7 @@
     },
     {
       "path": "pagina_pagament_automatic.php",
-      "sha256": "291ccaa88cd111ea29cdddb59af88ecadc9b9d904d9e4723d0b0f28dfa6cc530"
+      "sha256": "8c1a5eceb4857ffcf0a6e3df066dcd43f46704bd9abee26f6e1899ea266ad372"
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
@@ -3863,7 +3863,7 @@
     },
     {
       "path": "js1619773569/fresh-paid-access-code.js",
-      "sha256": "614e8a5ef7599e90a8e75efa8773911d75f7539ae0d0167d4c82f1aa390202fb"
+      "sha256": "5c455b4172a38a94bdaa0739ab4a13f37c39ef458928c8bb6803a43894cc45fe"
     },
     {
       "path": "inc/GiftRedemptionConfirmationToken.php",

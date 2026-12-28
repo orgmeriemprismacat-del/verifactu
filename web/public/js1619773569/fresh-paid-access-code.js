@@ -1,4 +1,4 @@
-/* Shared access-code UI for TALLER/REGAL. The PAY router remains authoritative. */
+/* Shared access-code UI for TALLER/REGAL and recovered payment invitations. PAY remains authoritative. */
 (function (window) {
     'use strict';
     window.prismaPaidAccessCodeInit = function (root) {
@@ -63,14 +63,33 @@
                     'X-Requested-With': 'XMLHttpRequest'
                 },
                 body: data.toString(),
-                referrerPolicy: 'no-referrer'
+                referrerPolicy: 'no-referrer',
+                ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? {signal: AbortSignal.timeout(20000)} : {})
             }).then(function (response) {
-                if (!response.ok) throw new Error('code-gate');
+                if (!response.ok) {
+                    return response.json().catch(function () { return {}; }).then(function (body) {
+                        const error = new Error('code-gate');
+                        error.http = response.status;
+                        const ref = body && body.reference;
+                        error.reference = typeof ref === 'string' && /^[a-f0-9]{16}$/.test(ref) ? ref : '';
+                        throw error;
+                    });
+                }
                 return response.json();
             }).then(function (result) {
                 if (!result || result.ok !== true) throw new Error('code-gate');
                 return result;
             });
+        }
+        function errorStatus(error, action) {
+            if (!historical) return action === 'request'
+                ? 'No s’ha pogut enviar el codi. Torna-ho a provar o contacta amb Secretaria.'
+                : 'Codi invàlid, caducat o accés no disponible.';
+            const reference = error.reference ? ' Referència tècnica: ' + error.reference + '.' : '';
+            if (error.http === 422) return 'El codi no és vàlid. Comprova les sis xifres.';
+            if (error.http === 429) return 'Ja s’ha demanat un codi recentment. Espera abans de tornar-ho a provar.';
+            if (error.http === 403 || error.http === 409) return 'L’accés ha caducat o no està disponible. Torna a obrir l’enllaç original.' + reference;
+            return 'No podem enviar o verificar el codi ara mateix. Torna-ho a provar o contacta amb suport informàtic.' + reference;
         }
         locked();
         requested.addEventListener('click', function () {
@@ -84,8 +103,8 @@
                     ? 'Si l’accés és vàlid, rebràs el codi al correu autoritzat. Si no arriba, torna a obrir l’enllaç original o contacta amb suport informàtic.'
                     : 'Consulta el correu autoritzat i introdueix el codi.');
                 codeInput.focus();
-            }).catch(function () {
-                status('No s’ha pogut enviar el codi. Torna-ho a provar o contacta amb Secretaria.');
+            }).catch(function (error) {
+                status(errorStatus(error, 'request'));
             }).finally(function () {
                 working = false;
                 if (state.value !== '1') requested.disabled = false;
@@ -97,21 +116,26 @@
                 status('Introdueix les sis xifres del codi.');
                 return;
             }
-            if (working) return;
+            if (working || state.value === '1') return;
             working = true; verifyButton.disabled = true;
             status('Estem comprovant el codi.');
             post('/verificarCodiPagament/', { code }).then(function (r) {
                 if (r.verified === true) granted(r);
                 else status('El codi no s’ha pogut verificar.');
-            }).catch(function () {
-                status('Codi invàlid, caducat o accés no disponible.');
-            }).finally(function () { working = false; verifyButton.disabled = false; });
+            }).catch(function (error) {
+                status(errorStatus(error, 'verify'));
+            }).finally(function () { working = false; if (state.value !== '1') verifyButton.disabled = false; });
         });
         codeInput.addEventListener('keydown', function (event) {
             if (event.key === 'Enter') { event.preventDefault(); verifyButton.click(); }
         });
+        // An existing grant can consume the historical view while issuing its
+        // canonical successor. Do not send another request concurrently.
+        if (historical) { working = true; requested.disabled = true; }
         post('/estatCodiPagament/').then(function (r) {
             if (r.verified === true) granted(r);
-        }).catch(function () {});
+        }).catch(function () {}).finally(function () {
+            if (historical) { working = false; if (state.value !== '1') requested.disabled = false; }
+        });
     };
 })(window);
