@@ -6262,3 +6262,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 29/12/2026 · Confirmació DEC-FAC044-PROJECTION-OWNER-2026-12-28-01
 
 Meriem confirma expressament «Mantenir l'acreditació real per a operacions econòmiques; no simular-la». [Decisió](DEC-FAC044-PROJECTION-OWNER-2026-12-28-01.md). [#2718](https://github.com/orgmeriemprismacat-del/verifactu/pull/2718) fusionada; cap ajornament FAC044; DEV nou NV (401 en recarregar: sessió caducada). Cap canvi de runtime, flags ni dades.
+
+### 29/12/2026 · DEC-CUR010-AVIS-INDIVIDUAL-SUPRIMIT-2026-12-29-01
+
+[Recuperació del fill amb avís individual suprimit](DEC-CUR010-AVIS-INDIVIDUAL-SUPRIMIT-2026-12-29-01.md): diagnòstic DEV a765aca7806e80dc, validació sameMailContext; estabilitat del digest amb metadades de presentació canviants, identitat, edició, dia i tipus acreditats; quatre punts de recuperació; baixa individual i segell compartit intactes. 48 checks PHP focals, regressions i Node PASS locals, DEV nou/FTP NV, sense flags/SQL.
