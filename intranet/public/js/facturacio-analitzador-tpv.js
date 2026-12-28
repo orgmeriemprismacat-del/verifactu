@@ -273,11 +273,12 @@ form.addEventListener('submit',async e=>{
   const response=await fetch('/ajax/facturacio/analitzadorTPV.php',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':csrf},body:data});
   const json=await response.json();if(!response.ok||!json.ok||!Array.isArray(json.result?.rows)) throw new Error(json.error||'No s’ha pogut analitzar el fitxer.');
   rows=json.result.rows;resetFilters();renderSummary();render();results.hidden=false;el('tpv-table-wrap').scrollLeft=0;
+  const archiveNotice=json.csv_archived===true?' Fitxer CSV desat a l’arxiu privat.':json.csv_archived===false?' No s’ha pogut desar una còpia del CSV a l’arxiu privat.':'';
   if(json.result.sif_available!==true||json.result.history_available!==true) {
-    setMessage('No hem pogut completar la comprovació de tots els moviments. Reintenta l’anàlisi; no registris operacions no comprovades.','error');
+    setMessage('No hem pogut completar la comprovació de tots els moviments. Reintenta l’anàlisi; no registris operacions no comprovades.'+archiveNotice,'error');
     const diagnostic=[json.result.sif_available!==true?'SIF no disponible.'+diagnosticText(json.result.sif_diagnostic):'',json.result.history_available!==true?'GESTIÓ històrica no disponible.':''].filter(Boolean).join(' ');
     setDiagnostic(diagnostic);
-  } else setMessage('Anàlisi completada. No s’ha registrat cap moviment ni factura.');
+  } else setMessage('Anàlisi completada. No s’ha registrat cap moviment ni factura.'+archiveNotice,json.csv_archived===false?'error':'info');
  } catch(err) {setMessage('No s’ha pogut analitzar el fitxer. Comprova el fitxer i torna-ho a provar.','error');setDiagnostic(err.message||'Error de connexió.');} finally {busy=false;upload.disabled=false;}
 });
 })();

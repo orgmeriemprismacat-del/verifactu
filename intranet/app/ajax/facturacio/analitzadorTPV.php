@@ -76,7 +76,19 @@ try {
     $reportHash=hash_file('sha256',$file['tmp_name']);
     IntranetTpvManualHandoff::remember($_SESSION,$actor,$result,is_string($reportHash)?$reportHash:null);
     IntranetTpvIncident::remember($_SESSION,$actor,$result);
-    echo json_encode(['ok'=>true,'result'=>$result],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+    // Keep the accepted, analyzed original in private storage only. Storage
+    // failure does not invalidate the read-only result or allow mutations.
+    $csvArchived=false;
+    try {
+        require_once $root.'/IntranetTpvCsvArchive.php';
+        if (!is_string($reportHash)) throw new RuntimeException('TPV_ARCHIVE_HASH');
+        IntranetTpvCsvArchive::save($file['tmp_name'],is_string($file['name']??null)?$file['name']:'redsys.csv',$reportHash);
+        $csvArchived=true;
+    } catch (Throwable $error) {
+        $code=preg_match('/^TPV_ARCHIVE_[A-Z_]+$/D',$error->getMessage())===1?$error->getMessage():'TPV_ARCHIVE_FAILED';
+        error_log('INTRA_TPV_CSV_ARCHIVE_FAILED code='.$code);
+    }
+    echo json_encode(['ok'=>true,'result'=>$result,'csv_archived'=>$csvArchived],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
     $status=(int)$e->getCode();
     if ($e instanceof InvalidArgumentException && $status===0) $status=422;
