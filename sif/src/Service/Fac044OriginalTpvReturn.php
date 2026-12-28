@@ -14,6 +14,8 @@ final class Fac044OriginalTpvReturn
     public const SCHEMA='FAC044_ORIGINAL_TPV_V1';
     public const BENEFICIARY='ORIGINAL_TPV';
     public const BANK_SCHEMA='FAC044_DIRECT_BANK_V1';
+    public const SELECTED_TPV='FAC044_SELECTED_TPV_V1';
+    public const SELECTED_BANK='FAC044_SELECTED_BANK_V1';
     public const TRANSFER='SETTLED_TRANSFER';
 
     public static function receiptDestination(mixed $type):bool
@@ -27,7 +29,13 @@ final class Fac044OriginalTpvReturn
     {return self::independentPart($p)||(RefundRegistrationSourceResolver::kind($p)==='MEMBER'&&is_int($p['source_enrollment_id']??null));}
 
     public static function validScope(array $scope):bool
-    {return in_array($scope['schema']??null,[self::SCHEMA,self::BANK_SCHEMA],true);}
+    {return in_array($scope['schema']??null,[self::SCHEMA,self::BANK_SCHEMA,self::SELECTED_TPV,self::SELECTED_BANK],true);}
+
+    public static function selectedScope(array $scope):bool
+    {return in_array($scope['schema']??null,[self::SELECTED_TPV,self::SELECTED_BANK],true);}
+
+    public static function tpvScope(array $scope):bool
+    {return in_array($scope['schema']??null,[self::SCHEMA,self::SELECTED_TPV],true);}
 
     public static function orderedScope(array $scope):array
     {
@@ -95,13 +103,30 @@ final class Fac044OriginalTpvReturn
 
     /** Only one directly attributed, individual CURS capture. The normal
      * snapshot has already reconciled physical and fiscal lots and protection. */
-    public static function read(PDO $db,int $id,array $snapshot,string $payment):array
+    public static function read(PDO $db,int $id,array $snapshot,string $payment,bool $selected=false):array
     {
         self::need($db->inTransaction()&&getenv('SIF_ENV')==='development'
             &&($snapshot['receipts_verified']??false)===true
             &&CourseReceiptOwnershipJournal::uuid($payment)&&$id>0);
         $roots=$snapshot['receipt_attributions_by_lot']??[];
         self::need(is_array($roots)&&$roots!==[]&&count($roots)<=200);
+        // A selected refund can have several receipts, but each must independently
+        // be an exact, unmixed native allocation to the SAME individual fiscal
+        // line. No ownership relation between the instruments is asserted.
+        if($selected){
+            $groups=[];foreach($roots as $lot=>$root){
+                self::need(CourseReceiptOwnershipJournal::uuid($root['uuid_payment']??null));
+                $groups[$root['uuid_payment']][$lot]=$root;
+            }
+            self::need(isset($groups[$payment])&&count($groups)<=20);
+            ksort($groups,SORT_STRING);$scopes=[];
+            foreach($groups as $uuid=>$group){$one=$snapshot;$one['receipt_attributions_by_lot']=$group;
+                $scopes[$uuid]=self::read($db,$id,$one,$uuid);}
+            $chosen=$scopes[$payment];
+            foreach($scopes as $scope)self::need($scope['uuid_factura']===$chosen['uuid_factura']&&$scope['line_id']===$chosen['line_id']);
+            $chosen['schema']=self::tpvScope($chosen)?self::SELECTED_TPV:self::SELECTED_BANK;
+            return $chosen;
+        }
         $charge=self::lockedReceipt($db,$payment);
         $invoice=null;$line=null;$lots=[];
         foreach($roots as $lot=>$r){
@@ -146,10 +171,17 @@ final class Fac044OriginalTpvReturn
 
     public static function matches(array $source,array $scope):bool
     {
+        if(self::selectedScope($scope)){
+            $expected=[];
+            foreach(($source['receipt_attributions_by_lot']??[]) as $lot=>$root)
+                if(($root['uuid_payment']??null)===($scope['uuid_payment']??null))$expected[]=$lot;
+            sort($expected,SORT_STRING);
+            if($expected!==($scope['lots']??null))return false;
+        }
         return self::validScope($scope)&&($source['original_tpv_scope']??null)===$scope
             &&($source['receipts_verified']??null)===true
             &&is_array($scope['lots']??null)&&$scope['lots']!==[]
-            &&array_diff(array_keys($source['eligible_lots']??[]),$scope['lots'])===[]
+            &&(self::selectedScope($scope)||array_diff(array_keys($source['eligible_lots']??[]),$scope['lots'])===[])
             &&array_diff($scope['lots'],array_keys($source['eligible_lots']??[]))===[];
     }
 
@@ -216,7 +248,7 @@ final class Fac044OriginalTpvReturn
         $origin=$evidence['redsys_origin']??[];
         $parts=$evidence['allocations']??[];
         $method=$evidence['method']??null;
-        self::need(($method==='TRANSFERENCIA'||($method==='REDSYS'&&$scope['schema']===self::SCHEMA
+        self::need(($method==='TRANSFERENCIA'||($method==='REDSYS'&&self::tpvScope($scope)
             &&($origin['uuid_payment']??null)===$scope['uuid_payment']&&($origin['ds_order']??null)===$scope['ds_order']))
             &&is_array($parts)&&array_is_list($parts)&&count($parts)===1&&is_array($parts[0])
             &&($parts[0]['source_enrollment_id']??null)===$scope['enrollment_id']

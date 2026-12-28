@@ -1814,6 +1814,7 @@
     "src/Service/CourseReceiptOwnershipProducer.php",
     "src/Service/CourseReceiptOwnershipSource.php",
     "src/Service/Fac044CronStatus.php",
+    "src/Service/Fac044OriginalTpvReturn.php",
     "src/Service/StudentEnrollmentBalanceRead.php",
     "src/Service/Fac044SpecialistReceipt.php",
     "src/Service/HistoricalInvoiceTransferReconciliation.php",

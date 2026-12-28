@@ -589,17 +589,21 @@ final class IntranetCancellationCommand
             $saved=self::runInternal($user,$id,$dni,'resume',[],null,null,null);
             self::ensure(($saved['phase']??null)==='REVIEW' && ($saved['approval_enabled']??false)===true
                 && isset($saved['withdrawal_reference'],$saved['review']) && hash_equals($saved['ticket'],$payload['ticket']),
-                'Recupera la preparació vigent abans d’aplicar l’aprovació.');
+                'Recupera la preparació vigent abans de tramitar la decisió.');
             self::ensure(($saved['review']['pay_clear']??false)===true,
-                'Cal verificar l’enllaç original de PAY abans d’aplicar l’aprovació.');
+                'Cal verificar l’enllaç original de PAY abans de tramitar la decisió.');
             [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
             $request=$saved['withdrawal_reference'];
+            $roots=array_values(array_filter($saved['review']['documents']??[],static fn(array $d):bool=>($d['role']??null)==='ROOT'));
+            $native=($saved['draft']['paid']??0)>0&&count($roots)===1
+                &&!in_array($roots[0]['scope']??null,['member','unattributed'],true);
+            $operation=$native?'apply_operator':'apply_signed';
             $reply=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
-                ['action'=>'apply_signed','request_id'=>$request,'id_insc'=>$id,'ticket'=>$payload['ticket']]);
+                ['action'=>$operation,'request_id'=>$request,'id_insc'=>$id,'ticket'=>$payload['ticket']]);
             self::ensure(($reply['_http_status']??null)===200 && ($reply['ok']??null)===true
                 && ($reply['request_id']??null)===$request && ($reply['enrollment_id']??null)===$id
                 && ($reply['state']??null)==='ECONOMIC_FISCAL_APPLIED',
-                'No s’ha confirmat l’aprovació. Recupera la preparació i comprova les acreditacions del SIF.');
+                'No s’ha confirmat la decisió. Recupera la preparació i comprova el cobrament i les factures.');
             return self::runInternal($user,$id,$dni,'resume',[],null,null,null);
         }
         return self::runInternal($user,$id,$dni,$action,$payload,null,null,$finalTicket);

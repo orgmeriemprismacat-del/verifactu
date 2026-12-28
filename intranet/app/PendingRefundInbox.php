@@ -167,6 +167,10 @@ final class PendingRefundInbox
         $response=$client->pendingCases($actor,$roles,$command);
         if (($response['_http_status']??0)!==200 || ($response['ok']??null)!==true) {
             $status=$response['_http_status']??0;
+            if($status===409&&in_array($command['action']??null,['preview_operator_request','create_operator_request'],true)
+                &&in_array($response['error_code']??null,['FAC044_OPERATOR_RECEIPT_NOT_FOUND','FAC044_OPERATOR_RECEIPT_SCOPE',
+                    'FAC044_OPERATOR_BALANCE_REVIEW','FAC044_OPERATOR_AMOUNT_UNAVAILABLE','FAC044_OPERATOR_PREVIEW_CHANGED',
+                    'FAC044_OPERATOR_FENCE_UNAVAILABLE','FAC044_OPERATOR_REVIEW'],true))return $response;
             $code=is_int($status) && $status>=200 && $status<=599 ? 'FAC044_SIF_HTTP_'.$status : 'FAC044_SIF_RESPONSE';
             // This read-only operation can report the actual access denial.
             // Keep the conservative historical error contract for mutations.

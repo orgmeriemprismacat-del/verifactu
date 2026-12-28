@@ -291,3 +291,9 @@
   #refund-workspace #modal #barActions .row{gap:5px}
   #refund-workspace #modal #bar #reviewReturn{margin-left:auto}
 }
+
+/* Native operator intake; follows the existing workspace shell. */
+#refund-workspace .refund-operator-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:12px 0}
+#refund-workspace .refund-operator-fields label{display:flex;flex-direction:column;gap:5px;font-weight:600}
+#refund-workspace .refund-operator-fields label[hidden],#refund-workspace #operatorCreate[hidden]{display:none}
+#refund-workspace .refund-operator-fields input,#refund-workspace .refund-operator-fields select,#refund-workspace .refund-operator-fields textarea{width:100%;box-sizing:border-box;font:inherit;padding:9px;border:1px solid #c9d6df;border-radius:5px;background:#fff;color:#243746}

@@ -28,6 +28,79 @@ final class PendingRefundIntakePreparation
         return self::prepareInternal($sif,$web,$decision,$protection,$issued,false);
     }
 
+    /** INTRA operator action, no external document or certificate. The caller
+     * acquired FLOW, the shared fence and current route ACL. All amounts,
+     * receipts, price and fiscal roots are calculated from the live sources. */
+    public static function operatorPlan(PDO $sif,PDO $web,array $cmd,string $actor,string $name,array $grants):array
+    {
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+        $id=$cmd['enrollment_id'];$payment=$cmd['payment'];$kind=$cmd['kind'];$other=$cmd['duplicate_of'];
+        $cents=$cmd['cents'];
+        self::requireValid(CourseReceiptOwnershipJournal::uuid($payment)&&is_int($id)&&$id>0
+            &&is_int($cents)&&$cents>0&&in_array($kind,['EXCESS','DUPLICATE','PRICE_REDUCTION'],true)
+            &&(($kind==='DUPLICATE'&&CourseReceiptOwnershipJournal::uuid($other)&&$other!==$payment)
+                ||($kind!=='DUPLICATE'&&$other===null)));
+        $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+        self::requireValid(in_array($row['state'],['0','1','M'],true)&&is_int($row['price_cents']));
+        $q=$web->prepare("SELECT ID FROM inscripcions WHERE ID=? AND TIPUS_DESC<>4
+            AND COALESCE(USOC_PAYMENT_MODEL,'')='' AND NOT EXISTS (SELECT 1 FROM regal g WHERE g.USAT=?) FOR UPDATE");
+        $q->execute([$id,$id]);self::requireValid(count($q->fetchAll(PDO::FETCH_COLUMN))===1);
+        $request=self::operatorIdentity('request',$id,$payment);
+        $case=self::operatorIdentity('case',$id,$payment);
+        // The signed session action and stable live enrollment constitute the
+        // commercial input. No fictitious certificate, manual waiver or price change.
+        $protection=['enrollment_id'=>$id,'idpag'=>$row['idpag'],'state'=>$row['state'],
+            'protected_cents'=>$row['price_cents'],'approved'=>true,'basis'=>'VERIFIED_ACTIVE_OBLIGATION',
+            'evidence_ref'=>'INTRA-FAC044:'.$request];
+        $q=$sif->prepare("SELECT a.APPROVAL_ID,a.SOURCE_REF,l.REQUEST_ID FROM uc090_postpayment_commercial_approval a
+            JOIN uc090_grant_intake_link l ON l.APPROVAL_ID=a.APPROVAL_ID WHERE a.ID_INSC=? AND a.UUID_PAYMENT=?
+            AND a.STATUS='PENDING_FISCAL_REVIEW' AND l.STATUS='BOUND_PENDING_FISCAL' LIMIT 2 FOR UPDATE");
+        $q->execute([$id,$payment]);$reductions=$q->fetchAll(PDO::FETCH_ASSOC);
+        if($kind==='PRICE_REDUCTION'){
+            self::requireValid(count($reductions)===1);
+            $a=$reductions[0];
+            $protection=PendingRefundPriceReductionSource::read($sif,$web,$row,$payment,
+                ['intake_request_id'=>$a['REQUEST_ID'],'approval_id'=>$a['APPROVAL_ID'],'source_ref'=>$a['SOURCE_REF']]);
+        }else self::requireValid($reductions===[]);
+        $commercial=new TransitionalEnrollmentCommercialEvidence($web,
+            static fn(PDO $s,PDO $w,array $actual):array=>$actual===$row?$protection:[],
+            static fn():array=>[]);
+        $reader=new TransitionalEnrollmentFundSnapshot();
+        $snapshot=$reader->read($sif,$id,$commercial);
+        try{$scope=Fac044OriginalTpvReturn::read($sif,$id,$snapshot,$payment,true);}
+        catch(\DomainException $e){throw new \DomainException('FAC044_OPERATOR_RECEIPT_SCOPE',0,$e);}
+        $snapshot['original_tpv_scope']=$scope;
+        $held=(new PendingRefundCases($sif))->reservations($id);
+        $view=PendingRefundCases::availabilityForLots($snapshot,$held,$scope);
+        if($view['status']!=='CALCULATED')throw new \DomainException('FAC044_OPERATOR_BALANCE_REVIEW');
+        if($view['available_cents']<$cents)throw new \DomainException('FAC044_OPERATOR_AMOUNT_UNAVAILABLE');
+        $parts=[];$left=$cents;
+        foreach($scope['lots'] as $lot){
+            $take=min($left,$view['available_by_lot'][$lot]??0);
+            if($take>0){$parts[$lot]=$take;$left-=$take;}
+        }
+        self::requireValid($left===0);
+        $scopes=[];
+        foreach($snapshot['receipt_attributions_by_lot'] as $lot=>$root){
+            $receipt=Fac044OriginalTpvReturn::lockedReceipt($sif,$root['uuid_payment']);
+            $scopes[$lot]=['uuid_payment'=>$root['uuid_payment'],
+                'receipt_reference'=>$receipt['DS_ORDER']?:$receipt['REFERENCIA_BANCARIA'],
+                'confirmed_charge_cents'=>\Prisma\Sif\Domain\DecimalAmount::cents($receipt['IMPORT'])];
+        }
+        $decision=['request_id'=>$request,'case_id'=>$case,'kind'=>$kind,'intent'=>'DECIDE_LATER',
+            'enrollment_id'=>$id,'uuid_payment'=>$payment,'duplicate_of'=>$other,'lots'=>$parts,
+            'display'=>['reference'=>$request,'reason'=>$cmd['reason'],'requester'=>$name],'grants'=>$grants];
+        $decision['display']=self::liveDisplay($sif,$web,$decision,$snapshot,$scopes,false);
+        $inventory=$kind==='DUPLICATE'?$reader->inspectInvoiceReceipts($sif,$id):[];
+        return self::documents($decision,$row,$protection,$snapshot,$held,$inventory,$scopes,time(),$scope,$actor);
+    }
+
+    private static function operatorIdentity(string $purpose,int $id,string $payment):string
+    {
+        $h=hash('sha256','FAC044-INTRA-V1|'.$purpose.'|'.$id.'|'.$payment);
+        return substr($h,0,8).'-'.substr($h,8,4).'-8'.substr($h,13,3).'-a'.substr($h,17,3).'-'.substr($h,20,12);
+    }
+
     /** Native UC090 owner: only an effective, independently journalled reduction.
      * The grant roster is supplied by the private evidence owner, not WEB. */
     public static function prepareNativeReduction(PDO $sif,PDO $web,string $approval,array $grants,?int $issued=null):array
@@ -184,6 +257,7 @@ final class PendingRefundIntakePreparation
         $display['dni']=$person['DNI'];
         $display['course']=$courses[0]['NOM_CURS'];
         $display['course_code']=$code;
+        $display['session_label']=trim((string)$person['Grup']);
         $display['enrollment_ids']=[$id];
         $display['charges']=[['reference'=>$reference,'owner'=>isset($snapshot['original_tpv_scope'])?'Cobrament original identificat':'Titular econòmic acreditat',
             'method'=>$charge['METODE'],'cents'=>$gross,'date'=>$charge['DATA_MOVIMENT']]];
@@ -280,7 +354,7 @@ final class PendingRefundIntakePreparation
      * exact selected original lots and independently protected obligation.
      * The returned document is intentionally unsigned. */
     public static function documents(array $decision,array $row,array $protection,array $snapshot,
-        array $held,array $inventory,array $scopes,int $now,?array $originalTpv=null):array
+        array $held,array $inventory,array $scopes,int $now,?array $originalTpv=null,?string $operator=null):array
     {
         $keys=['request_id','case_id','kind','intent','enrollment_id','uuid_payment','duplicate_of','lots','display','grants'];
         self::requireValid(count($decision)===count($keys) && array_diff($keys,array_keys($decision))===[]
@@ -362,9 +436,9 @@ final class PendingRefundIntakePreparation
             $approval['reduction_ref']=$protection['evidence_ref']??null;
             PendingRefundPriceReductionSource::assertRequest($approval,$protection);
         }
-        $actor=null;
+        $actor=$operator;
         foreach ($approval['grants'] as $grant) {
-            if (is_array($grant) && ($grant['manage']??null)===true && is_string($grant['actor_id']??null)) {
+            if ($actor===null && is_array($grant) && ($grant['manage']??null)===true && is_string($grant['actor_id']??null)) {
                 $actor=$grant['actor_id'];break;
             }
         }
@@ -372,6 +446,10 @@ final class PendingRefundIntakePreparation
         $normalized=PendingRefundDirectRequest::normalize($approval+['actor_id'=>$actor],$decision['enrollment_id'],
             $decision['uuid_payment'],$actor);
         PendingRefundDirectRequest::assertSources($normalized,$snapshot,$inventory,$originalTpv);
+        if($operator!==null){
+            self::requireValid($originalTpv!==null&&Fac044OriginalTpvReturn::selectedScope($originalTpv));
+            return ['approval'=>$approval+['actor_id'=>$operator],'source'=>$row,'protection'=>$protection,'scope'=>$originalTpv];
+        }
         $request=json_encode(['schema'=>$originalTpv!==null?'FAC044_DIRECT_SOURCE_V3':'FAC044_DIRECT_SOURCE_V2','issued'=>$now,'expires'=>$now+900,
             'approval'=>$approval,'source'=>$row,'protection'=>$protection],JSON_THROW_ON_ERROR);
         $ownership=json_encode(['issued'=>$now,'expires'=>$now+900,'request_sha256'=>hash('sha256',$request),

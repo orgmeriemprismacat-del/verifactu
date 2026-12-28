@@ -308,9 +308,9 @@ try {
     };
 
     // Apply only an already published, independently signed individual decision.
-    if ($action==='apply_signed') {
+    if (in_array($action,['apply_signed','apply_operator'],true)) {
         if (($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
-            || getenv('SIF_CANCELLATION_2008_PAID')!=='1' || getenv('SIF_CANCELLATION_2008_SIGNED_APPROVAL')!=='1'
+            || getenv('SIF_CANCELLATION_2008_PAID')!=='1' || ($action==='apply_signed' && getenv('SIF_CANCELLATION_2008_SIGNED_APPROVAL')!=='1')
             || in_array('PAYMENT_CHANNEL',(array)($actor['roles']??[]),true))
             throw SifException::forbidden('Signed cancellation unavailable');
         if (count($payload)!==4 || !is_int($payload['id_insc']??null)
@@ -332,6 +332,16 @@ try {
         if ($intra===$db || $intra===$web) throw SifException::forbidden('Separate authority connection required');
         $authority=new \Prisma\Sif\Service\EnrollmentCancellationRouteAuthority($intra);
         $ticket=$payload['ticket'];
+        if($action==='apply_operator'){
+            $producer=\Prisma\Sif\Service\EnrollmentCancellationApprovalProducer::class;
+            $name=$authority->actorName($operator);
+            $applied=$makeExecutor()->applyTransitional($request,$operator,$name,$web,$id,
+                static fn(PDO $s,string $r,int $i,string $a):array=>$producer::operatorPlan($s,$web,$r,$i,$a,$ticket,$authority,$cases,$snapshots),
+                static fn(PDO $s,PDO $w,array $source):array=>$producer::operatorQuote($source,$request),
+                static fn():array=>[]);
+            JsonResponse::send(['ok'=>true,'request_id'=>$request,'enrollment_id'=>$id,'state'=>$applied['state']]);
+            return;
+        }
         $authorityCheck=static function(array $plan) use ($authority,$ticket,$request,$web,$id,$operator):bool {
             // Called under the original WEB lock and the evidence custody lock.
             $draft=\Prisma\Sif\Service\EnrollmentCancellationWebApproval::lockedIntent($web,$request,$id,$operator);

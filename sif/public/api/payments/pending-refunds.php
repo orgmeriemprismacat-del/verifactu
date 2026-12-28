@@ -120,6 +120,7 @@ try {
     $transferRecovery=($cmd['action']??null)==='recover_transfer_projection';
     $recover=in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true)||$transferRecovery;
     $link=($cmd['action']??null)==='link_receipt';
+    $operator=in_array($cmd['action']??null,['preview_operator_request','create_operator_request'],true);
     $direct=in_array($cmd['action']??null,['preview_direct_request','create_direct_request','list_direct_requests'],true);
     $protectedRetention=in_array($cmd['action']??null,['retain_protected','split_protected'],true);
     $courseCancellation=($cmd['action']??null)==='reconcile_course_cancellation_child';
@@ -130,7 +131,7 @@ try {
     $giftStage=in_array($cmd['action']??null,['draft_gift_course_change','preview_gift_course_change','confirm_gift_course_change','recover_gift_course_change'],true);
     $giftRight=in_array($cmd['action']??null,['draft_gift_right_transfer','preview_gift_right_transfer','confirm_gift_right_transfer','recover_gift_right_transfer'],true);
     $owner=null;
-    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && !$walletMulti && !$usocInvoice && !$giftRight && !$giftStage && ($db->beginTransaction()!==true || !$db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$operator && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && !$walletMulti && !$usocInvoice && !$giftRight && !$giftStage && ($db->beginTransaction()!==true || !$db->inTransaction())) {
         throw new RuntimeException('FAC044 transaction start uncertain');
     }
     $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part'],true);
@@ -155,6 +156,10 @@ try {
         $owner=PendingRefundRuntimeOwner::load($base);
         if ($owner===null) throw new DomainException();
         $result=$owner->retainProtected($db,$identity,$cmd);
+    } elseif ($operator) {
+        $owner=PendingRefundRuntimeOwner::load($base);
+        if($owner===null)throw new DomainException('FAC044_OPERATOR_FENCE_UNAVAILABLE');
+        $result=$owner->operatorRequest($db,$identity,$cmd);
     } elseif ($direct) {
         // FAC044 accreditation is an intake, not an actual UC028 operation.
         // The signed current Apartats i rols grant and exact economic case
@@ -270,7 +275,7 @@ try {
             unset($case);
         }
     }
-    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && !$walletMulti && !$usocInvoice && !$giftRight && !$giftStage && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$operator && !$link && !$protectedRetention && !$courseCancellation && !$withdrawalTransfer && !$walletTransfer && !$walletMulti && !$usocInvoice && !$giftRight && !$giftStage && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
         throw new RuntimeException('FAC044 commit uncertain; reconcile original action');
     }
     // Never expose internal operation/registration discovery in history recovery.
@@ -287,6 +292,12 @@ try {
         // Never send a success response or retry a mutation on this session.
         JsonResponse::send(['ok'=>false],503);
         return;
+    }
+    if(($operator??false)&&$e instanceof DomainException){
+        $code=in_array($e->getMessage(),['FAC044_OPERATOR_RECEIPT_NOT_FOUND','FAC044_OPERATOR_RECEIPT_SCOPE',
+            'FAC044_OPERATOR_BALANCE_REVIEW','FAC044_OPERATOR_AMOUNT_UNAVAILABLE','FAC044_OPERATOR_PREVIEW_CHANGED',
+            'FAC044_OPERATOR_FENCE_UNAVAILABLE'],true)?$e->getMessage():'FAC044_OPERATOR_REVIEW';
+        JsonResponse::send(['ok'=>false,'error_code'=>$code],409);return;
     }
     JsonResponse::send(['ok'=>false],$e instanceof DomainException ? 409 : 503);
 }
