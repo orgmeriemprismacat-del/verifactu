@@ -32,6 +32,14 @@ foreach (['to'=>[['external@example.com','']], 'cc'=>[['other@prisma.cat','']], 
     $m=new TpvTestMailer;$m->$field=$value;
     check(MailConfig::sendTpvIncidentQa($m,'qa@prisma.cat')==='blocked'&&$m->sends===0,$field);
 }
+// Classified subjects still use the same fixed FAC001 prefix and reference.
+foreach (['Registrat al SIF','Evidència pendent','Només a GESTIÓ','Possible coincidència','No registrat','Pendent','Discrepància','Duplicat','No comprovat','Per revisar','Ignorat'] as $label) {
+    $m=new TpvTestMailer;
+    $m->Subject='[DEV QA] Incidència Analitzador TPV · '.$label.' · 0123456789abcdef';
+    check(MailConfig::sendTpvIncidentQa($m,'qa@prisma.cat')==='sent'&&$m->sends===1,'classified subject');
+}
+$m=new TpvTestMailer;$m->Subject='[DEV QA] Incidència Analitzador TPV · arbitrary · 0123456789abcdef';
+check(MailConfig::sendTpvIncidentQa($m,'qa@prisma.cat')==='blocked'&&$m->sends===0,'arbitrary status rejected');
 // Workspace relay is restricted to this manual DEV QA channel, never the generic mail path.
 $workspace=new TpvTestMailer;
 $workspace->From='secretaria@prisma.cat';
