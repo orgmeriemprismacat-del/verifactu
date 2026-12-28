@@ -356,7 +356,7 @@
                 grid(linked,[['Expedient',c.reference],['Import reservat (no disponible)',money(c.reserved_cents)],
                     ['Opció acordada',c.discount_percent===25?'Oferta exclusiva (25%)':'Canvi normal']]);
                 if(c.decision) linked.append(E('p','',c.decision));
-                if(c.discount_percent===25) linked.append(E('p','alert alert-info','Oferta acordada: la comparació orientativa no aplica encara aquest descompte.'));
+                if(c.discount_percent===25) linked.append(E('p','alert alert-info','Oferta del 25% sobre la tarifa ordinària, sense acumular altres descomptes. Import orientatiu.'));
                 const back=E('a','btn btn-outline-primary btn-sm','Tornar a l’expedient');
                 back.href='/gestio/devolucions/#cas/'+c.case_id;
                 linked.append(back);
@@ -384,13 +384,14 @@
             const quote=withdrawn && s.withdrawn_quote?.status==='RESERVED_REVIEW';
             const contextUnavailable=s.gift_relation===null || s.context_unavailable===true || s.catalog_unavailable===true;
             if(contextUnavailable) from.append(E('p','alert alert-warning','No s’han pogut verificar totes les dades d’origen o el catàleg. Consulta disponible; no es pot preparar el canvi.'));
-            const locked=contextUnavailable || (!!s.change_progress && s.change_progress!=='UNAVAILABLE') || (withdrawn&&!quote) || hasRequest();
+            const linkedQuote=quote&&s.pending_refund_case&&s.change_progress==='CANCELLED';
+            const locked=contextUnavailable || (!!s.change_progress && s.change_progress!=='UNAVAILABLE'&&!linkedQuote) || (withdrawn&&!quote) || hasRequest();
             if(withdrawn) from.append(E('p','alert alert-warning',quote?
                 'Inscripció donada de baixa. Comparació de tarifes sense reactivar-la ni repetir la baixa. Cal verificar l’origen i autoritzar el traspàs a Gestió de devolucions.':
                 'Inscripció donada de baixa sense expedient individual verificable per preparar el canvi.'));
             // The new request projection revalidates terminal receipts. Do not
             // display a conflicting legacy COMPLETE phase beside that result.
-            if(s.change_progress&&!hasRequest()) from.append(E('p','alert alert-warning',states[s.change_progress]||states.REVIEW));
+            if(s.change_progress&&!hasRequest()&&!linkedQuote) from.append(E('p','alert alert-warning',states[s.change_progress]||states.REVIEW));
             if(hasRequest()) {
                 const state=confirmation.status;
                 const manual=state==='PAID_DESTINATION_STAGED'&&confirmation.manual_fiscal_review===true;
@@ -539,6 +540,13 @@
                 snapshot=r.review_version; confirmation=r.confirmation||null; refreshSource(r.source); t=r.target; p=r.commercial_preview; preflight=r.equal_price_review;
                 targetInfo.textContent='';
                 relation.textContent=r.edition_relation==='SAME_COURSE_CODE_OTHER_EDITION'?'Canvi de convocatòria':'Canvi de curs';
+                if(s.pending_refund_case?.discount_percent===25) {
+                    const offer=r.offer_quote;
+                    if(offer&&Number.isSafeInteger(offer.net_cents)&&offer.base_cents===offer.net_cents+offer.discount_cents) {
+                        grid(targetInfo,[['Tarifa ordinària',money(offer.base_cents)],['Descompte del 25%',money(offer.discount_cents)],
+                            ['Preu amb l’oferta',money(offer.net_cents),'price'],['Variació respecte de l’origen',money(offer.net_cents-p.origin_price_cents)]]);
+                    } else targetInfo.append(E('p','alert alert-warning','Oferta pendent de verificar. No consta una tarifa ordinària vàlida.'));
+                }
                 grid(targetInfo,[['Curs',t.title,'wide'],['Inici i final',dates(t),'wide'],['Codi',t.course],['Durada',t.hours?t.hours+' h':'—'],['Tutor/a',t.tutor||(t.tutor_status==='UNAVAILABLE'?'No disponible':'Pendent d’assignar')]]);
                 calculate();
             });
@@ -560,7 +568,7 @@
                     tariff.textContent='Tarifa o expedient pendent de verificació.';
                     return;
                 }
-                tariff.textContent=(rules[p.rule]||'Tarifa de destí')+' · '+money(p.target_price_cents);
+                tariff.textContent=(s.pending_refund_case?.discount_percent===25?'Comparació sense l’oferta · ':'')+(rules[p.rule]||'Tarifa de destí')+' · '+money(p.target_price_cents);
                 const delta=p.price_difference_cents;
                 grid(figures,[['Preu origen',money(p.origin_price_cents)],['Preu destí',money(p.target_price_cents)],
                     ['Comparació',delta===0?'Mateix preu':delta>0?'Més car':'Més barat'],['Variació',money(delta)],
@@ -618,6 +626,8 @@
             if(edits.priceChanged)row(figures,'Ajust del preu · '+why.value.trim(),money(value-auto));
             if(edits.feeChanged)row(figures,'Ajust de noves despeses · '+why.value.trim(),money(cost-defaults.fee));
             if(due<0 && !Array.isArray(s.refunds)) figures.append(E('p','alert alert-warning','No s’han pogut contrastar les devolucions. Excés orientatiu, pendent de conciliació.'));
+            const limited=cost>0&&due<0;
+            const quoteOnly=limited&&['KEEP','REFUND_PART'].includes(choice.value);
             const part=choice.value==='REFUND_PART';
             excess.hidden=due>=0; partial.parentElement.hidden=!part;
             const n=part&&due<0?cents(partial.value):0;
@@ -629,6 +639,7 @@
                 REFUND_PART:'Es proposarà retornar '+money(split.refund)+' i conservar '+money(split.kept_at_destination)+' a la nova inscripció.',
                 DECIDE_LATER:'Quedaran '+money(split.reserved_at_origin)+' reservats a l’origen per decidir-ne el tractament.'
             })[choice.value]||'Tria el tractament de l’excés.';
+            if(quoteOnly)extraText.textContent+=' Només previsualització. Amb despeses, el circuit actual permet confirmar la devolució total o deixar la decisió pendent.';
             if(split&&cost>0&&due>0) {
                 const coverage=courseFirst(value,cost,split.destination_paid);
                 if(coverage) {
@@ -744,7 +755,9 @@
                 });
                 review.append(E('p','alert alert-info','Revisió transitòria. No s’ha modificat cap inscripció, factura o cobrament ni s’ha enviat cap correu.'));
                 const backToEdit=button(review,'Tornar a editar',()=>{if(commanding||backToEdit.disabled)return;review.textContent='';review.hidden=true;editor.hidden=false;body.scrollTop=0;reason.focus();});
-                if(t.event) {
+                if(a.fee>0&&a.kept_at_destination>0) {
+                    review.append(E('p','alert alert-warning','Només previsualització. El circuit fiscal no admet conservar part de l’excés al destí amb despeses. Torna a editar per revisar el tractament.'));
+                } else if(t.event) {
                     review.append(E('p','alert alert-warning','Jornada · Només previsualització. L’alta acadèmica de la jornada no està verificada.'));
                 } else if(command&&confirmation?.enabled===true&&confirmation.status==='NONE'&&confirmation.can_confirm===true) {
                     const feedback=E('p','cc-status');feedback.setAttribute('role','status');
@@ -760,6 +773,12 @@
                     review.append(feedback);
                 } else {
                     const reasons={
+                        PROGRESS_UNVERIFIED:'Cal verificar l’estat de la matrícula abans de confirmar.',
+                        SOURCE_STATE:'L’estat de la matrícula no permet confirmar el canvi.',
+                        LINKED_PURCHASE:'Cal revisar la compra vinculada amb el gestor corresponent.',
+                        REFUND_HANDOFF:'Cal autoritzar el traspàs des de Gestió de devolucions.',
+                        INVALID_TOTAL:'Revisa l’import del curs i les despeses.',
+                        FEE_EXCESS:'Cal reservar tot l’excés a l’origen quan hi ha despeses de gestió.',
                         ENVIRONMENT_NOT_SUPPORTED:'La confirmació transitòria només està disponible en l’entorn DEV.',
                         CONFIRMATION_DISABLED:'La confirmació transitòria no està habilitada en aquest entorn.',
                         WRITER_OR_JOURNAL_UNAVAILABLE:'No es pot verificar la connexió autoritzada o el diari del canvi. Consulta el suport abans de repetir-ho.',

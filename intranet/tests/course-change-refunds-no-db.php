@@ -38,6 +38,15 @@ foreach (['CANCELLATION','CANCELLED','PAY_PENDING','MOODLE_PENDING','COMPLETE','
 verifyRefund2007(IntranetCourseChangeRefunds::withdrawnQuote(['state'=>'M']+$withdrawn,[$decision])===null);
 $caseId='11111111-1111-4111-8111-111111111111';
 $metadata=['case_id'=>$caseId,'reference'=>'R1','reserved_cents'=>500,'discount_percent'=>0,'decision'=>null];
+$resolved=['pending_refund_case'=>$metadata,'change_progress'=>'CANCELLED']+$withdrawn;
+verifyRefund2007(IntranetCourseChangeRefunds::withdrawnQuote($resolved,[$decision])['transferable_cents']===null);
+verifyRefund2007(IntranetCourseChangeRefunds::withdrawnQuote($resolved,[['reserved'=>499]+$decision])===null);
+$tariff=['standard_cents'=>10001,'status'=>'ESTIMATE_ONLY','target_price_cents'=>8200];
+verifyRefund2007(IntranetCourseChangeRefunds::offerQuote($metadata,$tariff)===null);
+$promo=['discount_percent'=>25]+$metadata;
+verifyRefund2007(IntranetCourseChangeRefunds::offerQuote($promo,$tariff)===
+    ['base_cents'=>10001,'discount_cents'=>2500,'net_cents'=>7501]);
+verifyRefund2007(IntranetCourseChangeRefunds::offerQuote($promo,['standard_cents'=>null]+$tariff)===null);
 $linked=array_replace($one,['case_id'=>$caseId,'pending_change'=>$metadata]);
 $linkedView=['enabled'=>true,'items'=>[$linked]];
 verifyRefund2007(IntranetCourseChangeRefunds::pendingCase($linkedView,7,$caseId)===$metadata);

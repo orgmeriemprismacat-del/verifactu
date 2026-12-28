@@ -33,6 +33,9 @@ final class IntranetCourseChangeReview
             if ($pendingCase===null) throw new RuntimeException('Expedient no disponible o canvi ja no pendent',409);
             $result['source']['pending_refund_case']=$pendingCase;
             $cases=IntranetCourseChangeRefunds::project($view,$id);
+            if ($target!==null) {
+                $result['offer_quote']=IntranetCourseChangeRefunds::offerQuote($pendingCase,$result['commercial_preview']??[]);
+            }
             // The link is preparation only. Confirmation requires the existing
             // economic owner and its verified, locked reservation handoff.
             if ($preview) throw new RuntimeException('Cal verificar i autoritzar el traspàs de la reserva',409);

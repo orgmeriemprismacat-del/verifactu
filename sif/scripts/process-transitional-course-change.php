@@ -15,6 +15,9 @@ use Prisma\Sif\Service\TransitionalCourseChangeApprovedRuntime;
 use Prisma\Sif\Service\TransitionalCourseChangeNativeAdapters;
 use Prisma\Sif\Service\TransitionalCourseChangeFunds;
 use Prisma\Sif\Service\TransitionalCourseChangeOwner;
+use Prisma\Sif\Service\TransitionalCourseChangeDriver;
+use Prisma\Sif\Service\TransitionalCourseChangeProjectionLease;
+use Prisma\Sif\Service\TransitionalCourseChangeWebWriter;
 use Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot;
 use Prisma\Sif\Service\TransitionalEnrollmentFundTransferGuard;
 
@@ -27,7 +30,8 @@ try {
     if($argc!==3||!in_array($mode,['--new','--recover-projection','--academic','--close-web','--resume-academic','--prepare'],true)||!is_string($key))
         throw new RuntimeException('Invalid invocation');
     $cfg=require dirname(__DIR__).'/config/sif.php';
-    $open=static fn():array=>['sif'=>ConnectionFactory::make($cfg),'web'=>ConnectionFactory::makeLegacy($cfg)];
+    $open=static fn():array=>['sif'=>ConnectionFactory::make($cfg),'web'=>in_array($mode,['--new','--resume-academic','--recover-projection'],true)
+        ?TransitionalCourseChangeWebWriter::open($cfg):ConnectionFactory::makeLegacy($cfg)];
     $acl=new EnrollmentCancellationRouteAuthority(ConnectionFactory::makeLegacyIntranet($cfg));
     $result=TransitionalCourseChangeApprovedRuntime::withPacket(dirname(__DIR__).($mode==='--prepare'?'/private/uc071-preparation':'/private/uc071-approved'),$key,$acl,$cfg,
         static function(TransitionalCourseChangeApprovedRuntime $runtime)use($mode,$key,$cfg,$open):array {
@@ -78,17 +82,25 @@ try {
             $audit=['actor_id'=>$a['actor'],'actor_role'=>$a['actor_role'],'actor_type'=>'HUMAN','source_channel'=>'INTRANET',
                 'source_environment'=>'DEVELOPMENT','request_id'=>'UC071|TRANSITIONAL|'.hash('sha256',$key)];
             $read=$runtime->originalReader();$providers=$runtime->providers();$channel=$runtime->channelReader();
+            if(in_array($mode,['--new','--resume-academic','--recover-projection'],true)){
+                $lease=TransitionalCourseChangeProjectionLease::load($cfg);
+                if($lease===null)throw new RuntimeException('Shared projection owner unavailable');
+                if($mode==='--new'){
+                    return (new TransitionalCourseChangeDriver($owner))->startApproved(
+                        TransitionalCourseChangeWebWriter::open($cfg),$runtime,$open,$audit,$lease);
+                }
+            }
             if($mode==='--resume-academic'){
                 // Use the deployed native adapter and its private INTRA
                 // runtime. If the applications are isolated, fail closed.
                 TransitionalCourseChangeNativeAdapters::load('ACADEMIC');
                 $moodle=new \IntranetCourseChangeMoodle();
                 $finish=static fn(array $plan,string $user,bool $replay):array=>$moodle->finishVerified($plan,$user,$replay);
-                return $owner->resumeCommitted($key,$a['actor'],$a['origin'],$a['destination'],$open,$read,$providers,$audit,$channel,$finish);
+                return $owner->resumeCommitted($key,$a['actor'],$a['origin'],$a['destination'],$open,$read,$providers,$audit,$channel,$finish,$lease);
             }
             if($mode==='--recover-projection')
-                return $owner->recoverProjection($key,$a['actor'],$a['origin'],$a['destination'],$open,$read,$providers,$audit,$channel);
-            return $owner->run($pair['sif'],$pair['web'],match($mode){'--new'=>'NEW','--academic'=>'ACADEMIC','--close-web'=>'CLOSE_WEB'},
+                return $owner->recoverProjection($key,$a['actor'],$a['origin'],$a['destination'],$open,$read,$providers,$audit,$channel,$lease);
+            return $owner->run($pair['sif'],$pair['web'],match($mode){'--academic'=>'ACADEMIC','--close-web'=>'CLOSE_WEB'},
                 $key,$a['actor'],$a['origin'],$a['destination'],$read,$providers,$audit,$channel,null,null,$cfg);
         },$mode==='--prepare');
     // Do not leak signed approval, lot identifiers, or student records to cron logs.

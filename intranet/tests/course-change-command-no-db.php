@@ -48,6 +48,19 @@ $b=$req;$b['source_idpag']='102';$reject(fn()=>Evidence::verify($b,$json,$sig,$p
 $review=['source'=>['economic_evidence'=>['status'=>'NO_DOCUMENTS','incomplete'=>false,'rows'=>[]],
     'refund_review'=>false,'refunds'=>[],'charge_check'=>'NO_DIRECT_MATCH','payment_attribution'=>'NO_MATCH'],
     'review'=>['paid'=>0],'equal_price_review'=>'PAY_OPEN'];
+$feeQuote=['price'=>8000,'paid'=>11000,'fee'=>1500,'due'=>-1500,'destination_paid'=>9500,
+    'reserved_at_origin'=>1500,'treatment'=>'devolucio-total','refund'=>1500];
+$check(Command::confirmationBlock(['review'=>$feeQuote])===null);
+$check(Command::confirmationBlock(['review'=>['treatment'=>'decisio-pendent','refund'=>0]+$feeQuote])===null);
+foreach ([0,500,1499] as $reserved) {
+    $q=['destination_paid'=>11000-$reserved,'reserved_at_origin'=>$reserved,'refund'=>$reserved,
+        'treatment'=>$reserved?'devolucio-parcial':'reserva']+$feeQuote;
+    $check(Command::confirmationBlock(['review'=>$q])==='FEE_EXCESS');
+}
+$check(Command::confirmationBlock(['review'=>['price'=>0]+$feeQuote])==='INVALID_TOTAL');
+$check(Command::confirmationBlock(['source'=>['change_progress'=>'UNAVAILABLE'],'review'=>$feeQuote])==='PROGRESS_UNVERIFIED');
+$check(Command::confirmationBlock(['review'=>['paid'=>3000,'destination_paid'=>3000,'due'=>6500,
+    'reserved_at_origin'=>0,'refund'=>0,'treatment'=>'']+$feeQuote])===null);
 $check(Command::canConfirmEvidence($review));
 foreach ([null,[['open'=>true,'reserved'=>1000,'authorized'=>0,'confirmed'=>0]],
     [['open'=>false,'reserved'=>null,'authorized'=>0,'confirmed'=>0]],['bad']] as $rows) {
