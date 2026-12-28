@@ -142,6 +142,6 @@ final class Cur010ProjectionScope
                     }
                 }
             },
-            static fn():bool=>!$sif->inTransaction() && !$web->inTransaction() && self::pair($sif,$web)===$pair);
+            static fn():bool=>!$sif->inTransaction() && !$web->inTransaction() && self::pair($sif,$web)===$pair,$web);
     }
 }

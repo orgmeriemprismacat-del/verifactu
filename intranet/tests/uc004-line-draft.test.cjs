@@ -7,7 +7,7 @@ const path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'../public/js/alumnes-genera-factura-abans-pagar.js'),'utf8');
 const view=fs.readFileSync(path.join(__dirname,'../app/Uc004InvoiceBeforePaymentPageView.php'),'utf8');
 const values={};
-const ctx=vm.createContext({$:selector=>({text(v){values[selector]=v;return this;},prop(k,v){if(arguments.length===1)return values[selector+':'+k];values[selector+':'+k]=v;return this;},val(v){if(arguments.length===0)return values[selector];values[selector]=v;return this;},each(){return this;},length:0}),window:{addEventListener(){}},document:{}});
+const ctx=vm.createContext({$:selector=>({text(v){values[selector]=v;return this;},prop(k,v){if(arguments.length===1)return values[selector+':'+k];values[selector+':'+k]=v;return this;},val(v){if(arguments.length===0)return values[selector];values[selector]=v;return this;},each(){return this;},toggleClass(){return this;},length:0}),window:{addEventListener(){}},document:{}});
 vm.runInContext(src,ctx);
 ctx.setUc004FieldValue=(selector,v)=>{values[selector]=v;};
 const row=(id,nom,cognoms,apagar,changes={})=>({id,nom,cognoms,apagar,any:'2027',mes:'01',curs:'CUR',titol:'Nom complet del curs',...changes});
@@ -123,13 +123,13 @@ test('GRUP original pricing is separate from additional discount; invalid quote 
     assert.equal(ctx.uc004MultilinePreviewMatches({...response,context:{...response.context,group_original_pricing:[prices[0],prices[0]]}},draft),false);
     ctx.renderUc004Line(response.lines[0],'participants','154.00',true,'26.00',{taxable_base:'154.00',iva_import:'0.00'},{quantity:'2.00',unit_price:'90.00',total:'180.00'});
     assert.equal(values['#uc004-line-quantity'],'2');
-    assert.equal(values['#uc004-line-unit-price'],'90,00 €');
+    assert.equal(values['#uc004-line-unit-price'],'90,00');
     assert.equal(values['#uc004-line-total'],'180,00 €');
     assert.equal(values['#uc004-group-discount'],'-26,00 €');
     assert.equal(values['#uc004-tax-base'],'154,00 €');
     assert.equal(values['#uc004-tax-total'],'0,00 €');
     ctx.renderUc004Line({unit_price:'154.00',total:'154.00'},'participants','154.00',true,null);
-    assert.equal(values['#uc004-line-unit-price'],'—');
+    assert.equal(values['#uc004-line-unit-price'],'');
 });
 test('review is a separate step, and confirmation cannot occur from editing',()=>{
     assert.match(view,/id='genera-factura-pas-4'[\s\S]*?<h2>Previsualització<\/h2>/);
@@ -149,6 +149,17 @@ test('linked and free concepts use the manual line card rhythm, not the old hori
     assert.doesNotMatch(css,/\.uc004-line-editor|\.uc004-line-cell|\.uc004-free-grid/);
     const linked=view.slice(view.indexOf("id='uc004-linked-line-title'"),view.indexOf("id='uc004-free-lines'"));
     assert.match(linked,/id='concepte1'[\s\S]*id='uc004-participant-detail'[\s\S]*class='uc004-concept-amounts'/);
-    assert.match(linked,/<output class='uc004-computed' id='uc004-line-unit-price'/);
+    assert.match(linked,/<input class='form-control' id='uc004-line-unit-price'/);
     assert.match(src,/uc004-concept-card uc004-free-line/);
+});
+
+test('new UI omits additional discount, internal checkbox; quantity and price are inputs',()=>{
+    assert.doesNotMatch(view,/Descompte addicional|Emesa abans de pagar/);
+    assert.match(view,/<input class='form-control' id='uc004-line-quantity'/);
+    assert.match(view,/class='uc004-segmented'/);
+    assert.match(view,/data-uc004-developer='1'/);
+    ctx.uc004SelectedRows=()=>rows;
+    const draft=ctx.uc004BuildDraftLine(rows);
+    assert.equal(ctx.uc004DraftTotals(draft,{course_discount:'0.00',free_lines:[],course_units:{quantity:2,unit_price:'77.05'}}).total,'154.10');
+    assert.throws(()=>ctx.uc004DraftTotals(draft,{course_discount:'0.00',free_lines:[],course_units:{quantity:2,unit_price:'77.00'}}),/coincidir/);
 });

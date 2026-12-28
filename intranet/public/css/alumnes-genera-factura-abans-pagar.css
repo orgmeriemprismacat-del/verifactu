@@ -246,3 +246,18 @@
 #uc004-workspace .uc004-mail-html .uc004-mail-style-42{margin:14px 0 0;font-size:12px;line-height:1.6;color:#667585}
 #uc004-workspace .uc004-mail-html .uc004-mail-style-43{line-height:1.6}
 #uc004-workspace .uc004-mail-html .uc004-mail-style-44{display:inline-block;background-color:#285691;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:13px 50px;border-radius:6px;text-align:center}
+
+/* UC004: calculation vs editable data, and private developer diagnostics. */
+#uc004-workspace .uc004-concept-heading{background:#e8f1fb;border-color:#cddced}
+#uc004-workspace .uc004-concept-heading h4{color:#315a9a;font-weight:700}
+#uc004-workspace .uc004-developer-detail{background:#f2eafb;color:#5a397a;border:1px solid #d8c6ec;border-radius:6px;padding:12px 14px;overflow-wrap:anywhere}
+#uc004-workspace .uc004-developer-alert{background:#fbeef1;color:#a21c38;border:1px solid #e8bbc5;border-radius:6px;padding:12px 14px;overflow-wrap:anywhere}
+#uc004-workspace .uc004-line-error{background:#fff0f0;color:#a21c38;border:1px solid #e8bbc5;border-radius:6px;padding:12px}
+#uc004-workspace .uc004-electronic-choice legend{margin-bottom:10px}
+#uc004-workspace .uc004-segmented{display:inline-flex;gap:4px;padding:4px;border:1px solid #d7dce5;border-radius:10px;background:#f3f5f8}
+#uc004-workspace .uc004-segmented label{position:relative;display:block;margin:0;cursor:pointer}
+#uc004-workspace .uc004-segmented input{position:absolute;opacity:0;width:1px;height:1px}
+#uc004-workspace .uc004-segmented span{display:block;min-width:76px;text-align:center;padding:9px 18px;font-weight:600;border-radius:7px;color:#42536a}
+#uc004-workspace .uc004-segmented input:checked+span{background:#496baa;color:white;box-shadow:0 1px 3px #25395730}
+#uc004-workspace .uc004-segmented input:focus-visible+span{outline:2px solid #294f8d;outline-offset:3px}
+#uc004-workspace .uc004-pdf-frame{display:block;width:100%;height:min(1050px,85vh);min-height:450px;margin:18px 0;border:1px solid #d6dbe2;border-radius:6px;background:#f1f3f5}

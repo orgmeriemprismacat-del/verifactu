@@ -11,9 +11,9 @@ final class Uc004InvoiceBeforePaymentPageView
     }
 
     /** The shared DEV shell owns the navigation, heading and content-page. */
-    public static function renderWorkspace(): string
+    public static function renderWorkspace(bool $developer = false): string
     {
-        return <<<'HTML'
+        $html = <<<'HTML'
 <section id='uc004-workspace' class='uc004-workspace'>
     <div id='uc004-init-status' class='alert alert-info' role='status'>Preparant el circuit segur de factura…</div>
     <div id='modalLoading' class='uc004-loading' role='status' aria-live='polite' hidden>Processant la consulta…</div>
@@ -72,8 +72,8 @@ final class Uc004InvoiceBeforePaymentPageView
                         <div class='uc004-concept-body'>
                             <div class='uc004-field'><label for='concepte1'>Concepte</label><textarea class='form-control' id='concepte1' rows='2' maxlength='180'></textarea><textarea class='form-control' id='uc004-participant-detail' aria-label='Detalls del concepte' rows='2' maxlength='64000'></textarea></div>
                             <div class='uc004-concept-amounts'>
-                                <div class='uc004-field uc004-amount'><label for='uc004-line-quantity'>Quantitat</label><output class='uc004-computed' id='uc004-line-quantity'></output></div>
-                                <div class='uc004-field uc004-amount'><label for='uc004-line-unit-price'>Import unitari</label><output class='uc004-computed' id='uc004-line-unit-price'></output></div>
+                                <div class='uc004-field uc004-amount'><label for='uc004-line-quantity'>Quantitat</label><input class='form-control' id='uc004-line-quantity' type='text' inputmode='numeric' maxlength='4' autocomplete='off'></div>
+                                <div class='uc004-field uc004-amount'><label for='uc004-line-unit-price'>Import unitari (€)</label><input class='form-control' id='uc004-line-unit-price' type='text' inputmode='decimal' maxlength='14' autocomplete='off'></div>
                                 <div class='uc004-field uc004-amount'><label for='uc004-line-total'>Import</label><output class='uc004-computed' id='uc004-line-total'></output></div>
                             </div>
                         </div>
@@ -82,15 +82,13 @@ final class Uc004InvoiceBeforePaymentPageView
                         <header class='uc004-concept-heading'><h4>Línia 2</h4></header>
                         <div class='uc004-discount-line'><label for='uc004-group-discount'>Descompte de grup aplicat</label><output class='uc004-computed' id='uc004-group-discount'></output></div>
                     </section>
-                    <div class='uc004-discount-line uc004-wide'><label for='uc004-course-discount'>Descompte addicional (€)</label><input id='uc004-course-discount' class='form-control' type='text' inputmode='decimal' value='0,00' maxlength='14'></div>
                     <div id='uc004-free-lines' class='uc004-wide'></div>
                     <div class='uc004-wide'><button id='uc004-add-line' type='button' class='uc004-button uc004-outline'>+ Afegeix una línia</button></div>
                     <div class='uc004-line-bottom uc004-wide'>
-                        <p id='uc004-line-state' class='uc004-note' role='status'></p>
+                        <p id='uc004-line-state' class='uc004-note' role='status' hidden></p>
                         <div class='uc004-totals-box'><div><label for='uc004-tax-base'>Base imposable</label><output id='uc004-tax-base'>—</output></div><div><label for='uc004-tax-total' id='uc004-tax-label'>IVA (exempt E1)</label><output id='uc004-tax-total'>—</output></div><div class='uc004-total-final'><label for='preu'>TOTAL FACTURA</label><output id='preu'>—</output></div></div>
                     </div>
-                    <label class='uc004-check'><input type='checkbox' checked disabled><span>Emesa abans de pagar</span></label>
-                    <fieldset class='uc004-electronic-choice'><legend>Es tracta d'una factura electrònica?</legend><label class='uc004-check'><input id='uc004-e-fact' name='uc004-electronic' type='radio' value='1'> Sí</label><label class='uc004-check'><input id='uc004-e-fact-no' name='uc004-electronic' type='radio' value='0' checked> No</label></fieldset>
+                    <fieldset class='uc004-electronic-choice uc004-wide'><legend>Es tracta d'una factura electrònica?</legend><div class='uc004-segmented'><label><input id='uc004-e-fact' name='uc004-electronic' type='radio' value='1'><span>Sí</span></label><label><input id='uc004-e-fact-no' name='uc004-electronic' type='radio' value='0' checked><span>No</span></label></div></fieldset>
                     <div class='apartat uc004-field uc004-wide'><label for='observacions'>Observacions</label><input type='text' class='form-control' id='observacions' name='observacions' value='Factura abans de realitzar pagament'/></div>
                 </section>
             <div id='uc004-preview-status' class='uc004-note uc004-preview-status' role='status' aria-live='polite'></div>
@@ -118,5 +116,6 @@ final class Uc004InvoiceBeforePaymentPageView
     </dialog>
 </section>
 HTML;
+        return $developer ? str_replace("id='uc004-workspace'", "id='uc004-workspace' data-uc004-developer='1'", $html) : $html;
     }
 }

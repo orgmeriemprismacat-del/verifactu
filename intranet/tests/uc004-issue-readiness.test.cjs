@@ -18,6 +18,8 @@ test('only the exact committed response may enter step 5',()=>{
     }
 });
 test('readiness errors show actionable, safe status without raw exceptions',()=>{
+    assert.doesNotMatch(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_ISSUER_IDENTITY_BLOCKED',setting:'SIF_ISSUER_ADDRESS'}),/SIF_ISSUER_ADDRESS/);
+    ctx.document.getElementById=()=>({dataset:{uc004Developer:'1'}});
     assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_ISSUER_IDENTITY_BLOCKED',setting:'SIF_ISSUER_ADDRESS',reference:'0123456789abcdef'}),/SIF_ISSUER_ADDRESS.*0123456789abcdef/);
     assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_REDSYS_INTENT_BLOCKED'}),/Redsys/);
     assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_GROUP_QUOTE_BLOCKED'}),/UC091/);
@@ -59,4 +61,20 @@ test('consultation uses remaining balance only after SIF authorization and accep
     assert.ok(regex.test('https://pay-dev.prisma.cat/factura/#'+token));
     assert.ok(!regex.test('https://example.com/factura/#'+token));
     assert.ok(!regex.test('https://pay-dev.prisma.cat/factura/#ip1.test'));
+});
+
+test('edition admission uses the WEB authority with the SIF edition owner, and actual draft PDF has session-scoped read access',()=>{
+    const root=path.join(__dirname,'../..');
+    const fence=fs.readFileSync(path.join(root,'sif/src/Service/CourseCancellationIngressFence.php'),'utf8');
+    const scope=fs.readFileSync(path.join(root,'sif/src/Service/Cur010ProjectionScope.php'),'utf8');
+    const readiness=fs.readFileSync(path.join(root,'sif/src/Service/InvoiceBeforePaymentIssueReadiness.php'),'utf8');
+    const endpoint=fs.readFileSync(path.join(root,'intranet/app/ajax/alumnes/sifFacturaAbansPagar.php'),'utf8');
+    assert.match(fence,/self::authority\(\$web,'web_dev'\)/);
+    assert.match(fence,/self::query\(\$reader,'SELECT REQUEST_ID FROM web_dev\.intra_cur010_edition_admission/);
+    assert.match(fence,/self::query\(\$web,'SELECT IS_USED_LOCK\(\?\)'/);
+    assert.match(scope,/self::pair\(\$sif,\$web\)===\$pair,\$web\)/);
+    assert.match(readiness,/Cur010ProjectionScope::run\(\$db,\$web,\$plan\['lease_ids'\]/);
+    assert.match(endpoint,/\$draftPdfRead[\s\S]*?devUser\(true\)[\s\S]*?hash_equals[\s\S]*?Content-Type: application\/pdf/);
+    assert.match(src,/draft_pdf_preview_id[\s\S]*?uc004-pdf-frame/);
+    assert.match(src,/if\(uc004Developer\(\)\) diagnostic.append/);
 });
