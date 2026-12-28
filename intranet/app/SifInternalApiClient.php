@@ -48,6 +48,12 @@ class SifInternalApiClient
         return getenv('SIF_ENV')==='development' ? new self(timeout:$timeout,devScope:$scope) : new self();
     }
 
+    /** FAC028 preview, preparation and QA delivery use only their signed owner. */
+    public static function forDefaulterClaims(): self
+    {
+        return new self(timeout:30,devScope:'FAC028');
+    }
+
     /** Dedicated DEV UC004 transport: unrelated writer routes cannot prevent preview. */
     public static function forUc004(): self
     {
@@ -92,6 +98,17 @@ class SifInternalApiClient
             $this->keyId=trim((string)getenv('SIF_INTERNAL_API_KEY_ID'));
             $this->secret=(string)getenv('SIF_INTERNAL_API_SECRET');
             if ($this->keyId===''||$this->secret==='') throw new RuntimeException('UC007 transport unavailable',503);
+            $this->timeout=max(1,min(30,$timeout));
+            $this->devScope=$scope;
+            return;
+        }
+        if ($scope === 'FAC028') {
+            if (getenv('SIF_ENV')!=='development') throw new RuntimeException('FAC028 transport fora de DEV',503);
+            $this->keyId=trim((string)getenv('SIF_INTERNAL_API_KEY_ID'));
+            $this->secret=(string)getenv('SIF_INTERNAL_API_SECRET');
+            if ($this->keyId===''||trim($this->secret)==='') throw new RuntimeException('FAC028 HMAC no disponible',503);
+            $this->signedPath='/api/debt-claims/manage.php';
+            $this->url='https://pay-dev.prisma.cat'.$this->signedPath;
             $this->timeout=max(1,min(30,$timeout));
             $this->devScope=$scope;
             return;
@@ -199,6 +216,14 @@ class SifInternalApiClient
             if ($path!==$this->signedPath || $url!==$this->url
                 || !in_array($payload['action']??null,['search','view'],true))
                 throw new RuntimeException('Operació fora de l’àmbit UC007',403);
+            return;
+        }
+        if ($this->devScope==='FAC028') {
+            $action=$payload['action']??null;
+            if (getenv('SIF_ENV')!=='development'||$path!==$this->signedPath||$url!==$this->url
+                || !(in_array($action,['preview_defaulter','prepare_defaulter'],true)
+                    || ($action==='deliver_reminder' && ($payload['stage']??null)==='DEFAULTER')))
+                throw new RuntimeException('Operació fora de l’àmbit FAC028 DEV',403);
             return;
         }
         if ($this->devScope==='CUR010') {

@@ -58,11 +58,13 @@
         if (!json || typeof json !== 'object') throw Error('Resposta no confirmada');
         if (!res.ok || json.ok !== true) {
             if (res.status===503 && body.action==='preview') {
-                const error=Error('Servei de reclamacions temporalment no disponible.'); error.code='SERVICE_UNAVAILABLE'; throw error;
+                const error=Error('Servei de reclamacions temporalment no disponible.'+(typeof json.reference==='string' && /^[a-f0-9]{16}$/.test(json.reference)?' Ref. '+json.reference:'')); error.code='SERVICE_UNAVAILABLE'; error.reference=json.reference; throw error;
             }
-            const error = Error(json.status === 'RECONCILIATION_REQUIRED'
+            const diagnostic = typeof json.reference==='string' && /^[a-f0-9]{16}$/.test(json.reference) ? ' Ref. '+json.reference : '';
+            const error = Error((json.status === 'RECONCILIATION_REQUIRED'
                 ? 'Cobrament a revisar: conciliació pendent. No el tornis a registrar.'
-                : 'Operació no confirmada. Revisa l’estat o el permís abans de repetir.');
+                : 'Operació no confirmada. Revisa l’estat o el permís abans de repetir.')+diagnostic);
+            error.reference=json.reference;
             throw error;
         }
         return json;
@@ -170,7 +172,7 @@
             :phase==='Preparació'?(item.reason==='QUEUED'?'A la cua SIF (no enviada)':item.reason==='NOT_QUEUED'?'No consta una nova cua':'Cal revisar el resultat')
             :noticeStatus(item.reason);
         li.textContent='ID '+item.id+' · '+phase+': '+label+
-            (item.uuid?' · Notificació '+item.uuid:'')+(item.copy_status?' · '+noticeStatus(item.copy_status):'')+
+            (typeof item.reference==='string' && /^[a-f0-9]{16}$/.test(item.reference)?' · Ref. '+item.reference:'')+(item.uuid?' · Notificació '+item.uuid:'')+(item.copy_status?' · '+noticeStatus(item.copy_status):'')+
             (item.state==='ambiguous'?' · Resultat no confirmat; revisió necessària.':'');
         section.querySelector('.morosos-batch-results').append(li);
         const row=[...section.querySelectorAll('tr[data-inscription]')].find(tr=>tr.dataset.inscription===String(item.id));

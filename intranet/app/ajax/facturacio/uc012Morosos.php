@@ -24,13 +24,13 @@ try {
             || !is_string($input['uuid_notification']??null)
             || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$input['uuid_notification'])
             || !in_array($input['mode']??null,['dry_run','send_qa','reconcile','copy_dry_run','copy_send_qa','retry_pre_send'],true)
-            || (in_array($input['mode'],['send_qa','copy_send_qa'],true) && getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'))
-            throw new RuntimeException('Avís no vàlid o lliurament QA desactivat',422);
-        $out=(new SifInternalApiClient())->deliverDefaulterNotice($actor,$roles,$input['uuid_notification'],$input['mode']);
+            )
+            throw new RuntimeException('Avís no vàlid',422);
+        $out=SifInternalApiClient::forDefaulterClaims()->deliverDefaulterNotice($actor,$roles,$input['uuid_notification'],$input['mode']);
         $status=(int)($out['_http_status']??503);
         http_response_code($status>=200&&$status<=599?$status:503);
         echo json_encode(['ok'=>($out['ok']??false)===true,'status'=>$out['status']??'UNCONFIRMED',
-            'copy_status'=>$out['copy_status']??null,'uuid_notification'=>$out['uuid_notification']??null],JSON_THROW_ON_ERROR);
+            'copy_status'=>$out['copy_status']??null,'stage'=>$out['stage']??null,'reference'=>$out['reference']??null,'uuid_notification'=>$out['uuid_notification']??null],JSON_THROW_ON_ERROR);
         return;
     }
     if ($action==='reconcile_receipt') {
@@ -65,7 +65,7 @@ try {
         $out=['ok'=>true]+Uc012DefaulterReadModel::listing($category,$input['search'],$input['sort'],$input['page']);
     } else {
         $id=ClaimLegacyMutationGuard::positiveInscriptionId($input['id']??null);
-        $sif=new SifInternalApiClient();
+        $sif=in_array($action,['preview','prepare'],true)?SifInternalApiClient::forDefaulterClaims():new SifInternalApiClient();
         if ($action==='preview') {
             if (count($input)!==3) throw new RuntimeException('Petició no vàlida',422);
             $out=$sif->defaulterCommand($actor,$roles,$id,$category);
@@ -121,7 +121,7 @@ try {
         http_response_code($status>=200&&$status<=599?$status:503);
         if (($out['ok']??null)!==true) {
             // No internal exception, credential, email or raw ledger is reflected.
-            $out=array_intersect_key($out,array_flip(['ok','status','payment_id','projection','case_closed']));
+            $out=array_intersect_key($out,array_flip(['ok','status','payment_id','projection','case_closed','stage','reference']));
             $out['ok']=false;
         }
     }

@@ -1,15 +1,6 @@
 <?php
 declare(strict_types=1);
 
-// Consolidation boundary; cutover and dependencies remain pending.
-header("Content-Type: application/json; charset=utf-8");
-header("Cache-Control: private, no-store, max-age=0");
-http_response_code(503);
-echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
-return;
-
-
-
 require dirname(__DIR__, 3) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
@@ -33,6 +24,8 @@ use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 
+header('Content-Type: application/json; charset=utf-8');
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
@@ -42,15 +35,38 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-$rawBody = file_get_contents('php://input');
-if ($rawBody === false) {
+$rawBody = file_get_contents('php://input', false, null, 0, 16385);
+if ($rawBody === false || strlen($rawBody)>16384 || strtolower(trim(explode(';',(string)($_SERVER['CONTENT_TYPE']??''),2)[0]))!=='application/json') {
     JsonResponse::send(['ok' => false, 'error' => 'Could not read request body'], 400);
     return;
 }
 
+$phase='CONFIGURATION';
 try {
-    $config = require dirname(__DIR__, 3) . '/config/sif.php';
+    // Fixed DEV owner, not a feature flag or caller-selected scope.
+    require_once dirname(__DIR__,3).'/config/load-runtime-secrets.php';
+    // Only the three FAC028 communication commands are admitted. All other
+    // UC012 actions (including FINAL and settlement) retain the 503 fence.
+    $payload = json_decode($rawBody, true);
+    $action = is_array($payload) && is_string($payload['action']??null) ? $payload['action'] : '';
+    if (getenv('SIF_ENV')!=='development'
+        || !\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER)
+        || !(in_array($action,['preview_defaulter','prepare_defaulter'],true)
+            || ($action==='deliver_reminder' && ($payload['stage']??null)==='DEFAULTER'))) {
+        JsonResponse::send(['ok'=>false,'status'=>'UNAVAILABLE'],503);
+        return;
+    }
+    $sifSharedDevOwner='FAC028';
+    $config = require dirname(__DIR__,3).'/config/sif.php';
+    if (($config['env']??null)!=='development' || ($config['aeat']['send_enabled']??null)!==false
+        || ($config['documents']['fiscal_qr_enabled']??null)!==false) {
+        JsonResponse::send(['ok'=>false,'status'=>'UNAVAILABLE'],503);
+        return;
+    }
+    $phase='SIF_CONNECTION';
     $db = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($db,'sif');
+    $phase='AUTHORIZATION';
 
     $internalApi = $config['internal_api'] ?? [];
     $actor = (new InternalApiAuthenticator(
@@ -69,18 +85,10 @@ try {
         )
     );
 
-    $payload = json_decode($rawBody, true);
-    if (!is_array($payload)) {
-        throw SifException::validation('Invalid JSON');
-    }
-
     $claimConfig = $config['debt_claims'] ?? [];
-    if (($claimConfig['enabled'] ?? false) !== true) {
-        throw SifException::conflict(
-            'Debt claim lifecycle is disabled'
-        );
-    }
-
+    // The global cutover flag remains OFF; the signed FAC028 DEV path is
+    // the only scoped admission. The existing per-command roles still apply.
+    $phase='CLAIM_COMPOSITION';
     $cases = new DebtClaimCaseRepository(new UuidGenerator(), new PayloadIdempotencyValidator());
     $policy = new DebtClaimPolicy(
             (string) (
@@ -188,6 +196,7 @@ try {
             || ($prepare && (!is_string($payload['fingerprint']??null) || !preg_match('/^[a-f0-9]{64}$/D',$payload['fingerprint'])))) {
             throw SifException::validation('Invalid defaulter command');
         }
+        $phase='DEFAULTER_SOURCE';
         $source = new DebtClaimDefaulterSource($db, ConnectionFactory::makeLegacy($config), $cases, $policy, $service,static fn()=>ConnectionFactory::makeLegacyIntranet($config));
         JsonResponse::send($source->execute($actor,$payload['id'],$payload['reason'],
             $prepare?$payload['fingerprint']:null,
@@ -195,13 +204,12 @@ try {
         return;
     }
 
-    // UC012 communication-only composition. The unconditional consolidation
-    // fence above remains unchanged. This branch is reached only after
-    // approved cutover, signed actor authentication and the lifecycle gate.
+    // UC012 communication-only composition. The scoped DEV fence and signed
+    // actor authorization above remain mandatory.
     if ($action === 'deliver_reminder') {
         $service->assertReminderDeliveryAccess($actor);
         if (count($payload)!==4 || !is_string($payload['uuid_notification']??null)
-            || !in_array($payload['stage']??null,['FIRST','COURSE_END','DEFAULTER'],true)
+            || ($payload['stage']??null)!=='DEFAULTER'
             || !in_array($payload['mode']??null,['dry_run','send_qa','reconcile','copy_dry_run','copy_send_qa','retry_pre_send'],true)) {
             throw SifException::validation('Invalid UC012 reminder command');
         }
@@ -215,19 +223,42 @@ try {
         if (($copy||$retry) && $payload['stage']!=='DEFAULTER') throw SifException::validation('Invalid archive stage');
         if ($payload['mode']==='reconcile' && $payload['stage']!=='DEFAULTER') throw SifException::validation('Invalid notice reconciliation');
         if ($send && getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1') {
-            throw SifException::conflict('UC012 QA SMTP disabled');
+            $phase='QA_TRANSPORT';
+            throw SifException::unavailable('UC012 QA SMTP disabled');
         }
         // Same private co-installation as the cancellation QA worker. Never
         // include a public WEB template or fall back to a second renderer.
-        $template=dirname(__DIR__,4).'/intranet/app/IntranetDebtClaimReminderMail.php';
-        if (!is_file($template)) throw SifException::conflict('UC012 template unavailable');
-        require_once $template;
-        $providers=require dirname(__DIR__,3).'/config/course-terms.php';
+        $phase='RENDERER';
+        $mail=null;
+        $providers=[];
+        if ($payload['mode']!=='reconcile') {
+            // FTP deployments may install the same canonical INTRA files
+            // under PAY's private directory, never in the DocumentRoot.
+            $roots=[dirname(__DIR__,3).'/private/uc012-intranet',dirname(__DIR__,4).'/intranet'];
+            $template=null;
+            foreach ($roots as $root) {
+                $candidate=$root.'/app/IntranetDebtClaimReminderMail.php';
+                if (is_file($candidate) && is_readable($candidate)) { $template=$candidate; break; }
+            }
+            if ($template===null) throw SifException::unavailable('UC012 template unavailable');
+            require_once $template;
+            foreach (['responsable-grup-entitat','alumnes-sense-certificat','deutes-antics'] as $name)
+                \IntranetPrivateTemplatePath::resolve('templates/facturacio/control-morosos/'.$name.'.php');
+            $mail=new \IntranetDebtClaimReminderMail();
+            $phase='FUND_EVIDENCE';
+            // Read-only private evidence composition; never opens the public
+            // course-terms writer or toggles its feature flag.
+            $sifFac028ReadOnlyProviders=true;
+            $providers=require dirname(__DIR__,3).'/config/course-terms.php';
+        }
+        $phase='WEB_CONNECTION';
         $web=ConnectionFactory::makeLegacy($config);
+        $phase='QA_TRANSPORT';
         $transport=DebtClaimQaTransportFactory::make($send);
+        $phase='DELIVERY';
         $worker=new DebtClaimReminderDeliveryWorker($db,$cases,$service,
             new DebtClaimReminderSource($db,$web,$policy,$providers,static fn()=>ConnectionFactory::makeLegacyIntranet($config)),
-            new \IntranetDebtClaimReminderMail(),$transport);
+            $mail,$transport);
         JsonResponse::send(['ok'=>true]+($retry
             ? $worker->retryDefaulterPreSend($actor,$payload['uuid_notification'])
             : ($copy ? $worker->processManagementCopy($actor,$payload['uuid_notification'])
@@ -307,5 +338,12 @@ try {
 
     throw SifException::validation('Unknown debt claim action');
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    // Do not reflect SQL, paths, mail addresses or payment tokens in HTTP.
+    $reference=substr(hash('sha256',(string)($_SERVER['HTTP_X_SIF_REQUEST_ID']??'').$phase),0,16);
+    $code=(int)$exception->getCode();
+    $status=in_array($code,[400,401,403,404,409,422,503],true)?$code:
+        ($exception instanceof \DomainException?409:503);
+    error_log('FAC028 ref='.$reference.' stage='.$phase.' class='.get_class($exception).' code='.$code);
+    JsonResponse::send(['ok'=>false,'status'=>$status===503?'SERVICE_UNAVAILABLE':'REVIEW_REQUIRED',
+        'stage'=>$phase,'reference'=>$reference],$status);
 }

@@ -28,7 +28,7 @@
         for (const row of rows) {
             let item;
             try { item=await command(row,request); }
-            catch (_) { item={...row,state:'ambiguous',reason:'UNCONFIRMED'}; }
+            catch (error) { item={...row,state:'ambiguous',reason:'UNCONFIRMED',reference:error?.reference}; }
             results.push(Object.freeze(item));
             const state=batch.settle(row.id,item.state);
             onResult?.(item,state);
@@ -44,7 +44,7 @@
             catch (e) {
                 if (e?.code!=='SERVICE_UNAVAILABLE') throw e;
                 unavailable=true;
-                return {...row,state:'ambiguous',reason:'SERVICE_UNAVAILABLE'};
+                return {...row,state:'ambiguous',reason:'SERVICE_UNAVAILABLE',reference:e.reference};
             }
             if (!identity(data,row)) return {...row,state:'ambiguous',reason:'UNCONFIRMED'};
             if (data.can_prepare!==true) {
