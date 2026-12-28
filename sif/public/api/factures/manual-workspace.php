@@ -148,7 +148,7 @@ try {
             $result+=\Prisma\Sif\Service\ManualWorkspaceDraftPdf::fields($config,$result);
         JsonResponse::send($withFiscalResult($result));return;
     }
-    $withMailDraft=static function(array $result,string $version='v6')use($config):array{
+    $withMailDraft=static function(array $result,string $version='v9')use($config):array{
         return $result+\Prisma\Sif\Service\ManualWorkspaceDraftPdf::fields($config,$result)+['mail_previews'=>\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(
             $result['billing'],$result['lines'],$result['total'],'Factura',$version)];
     };
@@ -320,7 +320,7 @@ try {
             $result=(new \Prisma\Sif\Service\ManualWorkspaceLaterInstallmentPreview())->preview(
                 $sif,$web,$intra,$config,$actor,$payload['anchor'],$collection,$payload['billing']);
         }
-        JsonResponse::send($withMailDraft($result,$payload['action']==='UC004_WORKSPACE_PREVIEW'?'v5':'v6'),200);
+        JsonResponse::send($withMailDraft($result,$payload['action']==='UC004_WORKSPACE_PREVIEW'?'v10':'v9'),200);
         return;
     }
     if (($payload['action']??null)==='UC023_WORKSPACE_PREVIEW'

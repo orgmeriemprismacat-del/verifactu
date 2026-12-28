@@ -153,6 +153,40 @@ final class ManualInvoiceEnrollmentReadModel
         return $scope;
     }
 
+    /** Display-only receiver of the exact selected scope; never a fiscal approval.
+     * Do not add these addresses/contact details to the search result list.
+     * PACK/GRUP and the fiscal preview still resolve their canonical owner in PAY. */
+    public function originalBilling(array $selection):array
+    {
+        $scope=$this->select($selection);
+        $group=$scope['kind']==='GRUP';
+        $table=$group?'respGrups':'inscripcions';
+        $field=$group?'IDPAG':'ID';
+        $id=$group?$scope['idpag']:$scope['root_id'];
+        $columns='NOM,COGNOMS,DNI,CORREU,ADRECA,Poblacio AS Poblacio,Codi_Postal AS Codi_Postal';
+        try {
+            // Some original schemas omit Provincia; missing data must be entered,
+            // not inferred from a postal code or hard-coded to Girona.
+            $rows=($this->web)('SELECT '.$columns.',Provincia AS Provincia FROM '.$table.' WHERE '.$field.'=? LIMIT 2','i',[$id]);
+        } catch (Throwable) {
+            $rows=($this->web)('SELECT '.$columns.' FROM '.$table.' WHERE '.$field.'=? LIMIT 2','i',[$id]);
+        }
+        if(count($rows)!==1)throw new RuntimeException('Destinatari original ambigu o no disponible',409);
+        $row=$rows[0];
+        $rootMember=null;
+        foreach($scope['members'] as $member)if($member['enrollment_id']===$scope['root_id']){$rootMember=$member;break;}
+        $name=trim((string)($row['NOM']??'').' '.(string)($row['COGNOMS']??''));
+        $dni=trim((string)($row['DNI']??''));
+        if($name!==$scope['subject']||(!$group&&($rootMember===null||$dni!==trim((string)$rootMember['dni']))))
+            throw new RuntimeException('Les dades del destinatari han canviat',409);
+        $email=trim((string)($row['CORREU']??''));
+        return ['billing'=>['name'=>$name,'nif'=>$dni,'address'=>trim((string)($row['ADRECA']??'')),
+            'city'=>trim((string)($row['Poblacio']??'')),'cp'=>trim((string)($row['Codi_Postal']??'')),
+            'province'=>trim((string)($row['Provincia']??''))],
+            'contact'=>['name'=>(string)($row['NOM']??''),'surname'=>(string)($row['COGNOMS']??''),
+                'email'=>filter_var($email,FILTER_VALIDATE_EMAIL)!==false?$email:'']];
+    }
+
     private function scope(array $root,bool $historical=false):?array
     {
         $kind=$root['TIPUS_INSC']??null;

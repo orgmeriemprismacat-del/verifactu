@@ -317,6 +317,7 @@ try {
     <section class="manual-panel" data-step="6" hidden>
       <h3 id="manual-confirm-title">Confirmar factura</h3>
       <p id="manual-confirm-intro" class="manual-note">Confirma les dades i genera la factura. El SIF processarà el PDF i el registre AEAT, cadascun amb el seu estat.</p>
+      <div id="manual-confirm-summary" class="manual-confirm-card" hidden></div>
       <details class="manual-issue-sample" id="manual-independent-issue-sample"><summary>Veure de nou la mostra de la factura</summary><div id="manual-issue-preview" class="manual-paper manual-issue-preview"></div></details>
       <p id="manual-sif-availability" class="manual-alert"><strong>Emissió condicionada:</strong> el SIF ha de confirmar l’entitat, el cobrament i l’absència de duplicats. CURS, PACK i GRUP conserven el seu circuit fiscal especialitzat.</p>
       <p id="manual-aeat-confirmation" class="manual-note">Registre AEAT: pendent de confirmar al SIF.</p><p id="manual-mail-confirmation" class="manual-note">Destinatari de la factura pendent de confirmar.</p>
@@ -324,7 +325,7 @@ try {
         <label class="manual-check"><input id="manual-confirm-sif" type="checkbox"> <span id="manual-confirm-sif-text">Confirmo les dades, els imports i el destinatari del correu.</span></label>
       </div>
       <section id="manual-invoice-issued-result" class="manual-subsection" hidden aria-live="polite">
-        <div class="manual-result-hero"><div><span>Número de factura</span><p id="manual-issued-number"></p></div><p id="manual-economic-status"></p></div>
+        <div class="manual-result-hero"><i class="material-icons manual-result-check" aria-hidden="true">check_circle</i><h4>Factura emesa correctament</h4><p id="manual-issued-number"></p><strong id="manual-issued-total" class="manual-result-total" hidden></strong><p id="manual-economic-status"></p></div>
       <div class="manual-final-grid" id="manual-result-grid" hidden>
         <div><strong>Factura i PDF</strong><span id="manual-pdf-status">No generats</span></div>
         <div><strong>Registre AEAT</strong><span id="manual-aeat-status">Pendent de confirmar</span></div>

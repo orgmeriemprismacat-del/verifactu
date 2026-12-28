@@ -184,7 +184,7 @@ final class ManualWorkspaceSpecialistCommand
             'uuid_factura'=>$frozen['invoice']['uuid_factura']??null,'execution_available'=>self::canWrite($cfg,$actor,$operation,$kind)&&(!($student||$external!==null)||self::roles($actor,(array)($cfg['payments']['reconcile_roles']??[]))),
             'creates_invoice'=>false,'creates_payment'=>false];
         $preview['fingerprint']=hash('sha256',json_encode([$scope,$input,$payload,$frozen['record']['hash']??null,$kind==='REGAL'?hash('sha256',json_encode($snapshot,JSON_THROW_ON_ERROR)):null,...($giftCollection!==null?[$giftCollection]:[]),...($studentEvidence!==null?[$studentEvidence]:[])],JSON_THROW_ON_ERROR));
-        if($operation==='ISSUE')$preview['mail_previews']=ManualWorkspaceInvoiceMail::draftPreviews($preview['billing'],$preview['lines'],$preview['total'],'Factura',$preview['collection_amount']===null?'v5':'v6');
+        if($operation==='ISSUE')$preview['mail_previews']=ManualWorkspaceInvoiceMail::draftPreviews($preview['billing'],$preview['lines'],$preview['total'],'Factura',$preview['collection_amount']===null?'v10':'v9');
         return ['preview'=>$preview,'input'=>$input,'payload'=>$payload,'scope'=>$scope,'gift_snapshot'=>$kind==='REGAL'?$snapshot:null,'gift_collection'=>$giftCollection,'student_evidence'=>$studentEvidence];
     }
     public function preview(PDO $db,PDO $web,array $cfg,array $actor,array $r,?ManualExternalTpvFirstIssue $external=null):array
