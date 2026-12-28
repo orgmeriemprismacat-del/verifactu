@@ -105,6 +105,14 @@
         const fields = get('fieldset');
         let ticket = null, busy = false, context = null;
         let pendingApplication = null;
+        const registeredDraft=get('[data-registered-draft]');
+        const retryLabels={
+            BLOCKING_PAY:'Continua la mateixa baixa · Bloqueig de PAY',
+            APPLYING:'Comprova la decisió econòmica i continua',
+            ACADEMIC:'Continua la baixa acadèmica',
+            MOODLE_REVIEW:'Reintenta la retirada de Moodle',
+            FINALIZING:'Completa el registre dels avisos'
+        };
         const panel = document.createElement('section');
         panel.className = 'border rounded p-3 mt-2';
         panel.hidden = true;
@@ -307,6 +315,7 @@
                         pendingApplication=null;
                     }
                     restore(reply.draft);
+                    if (registeredDraft) registeredDraft.hidden=!['BLOCKING_PAY','ACADEMIC','MOODLE_REVIEW'].includes(reply.phase);
                 }
                 if (reply.phase==='SPECIALIST_READY') {
                     if (root.dataset.specialist !== '1' || !['NO_PAYMENT','REVIEW'].includes(reply.draft?.choice)
@@ -324,6 +333,7 @@
                     }
                     return;
                 }
+                if (registeredDraft && !reply.draft) registeredDraft.hidden=true;
                 const finalizing = reply.phase === 'FINALIZING';
                 const retry = ['BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING'].includes(reply.phase);
                 const done = reply.phase === 'COMPLETE';
@@ -338,7 +348,7 @@
                     ticket = reply.ticket;
                     context = {phase:reply.phase,draft:reply.draft || null,retry};
                     confirm.hidden = false;
-                    confirm.textContent = retry ? 'Continua la mateixa baixa' : 'Confirma la baixa';
+                    confirm.textContent = retry ? retryLabels[reply.phase] : 'Confirma la baixa';
                 }
                 const messages = {
                     APPROVED:economic ? 'Decisió econòmica validada pel SIF. '+economic+' Confirmar tramitarà la baixa acadèmica i el bloqueig de PAY.' : 'Decisió econòmica incompleta o incoherent. Recupera la preparació abans de confirmar.',
@@ -347,12 +357,15 @@
                     COMPLETE:'Baixa acadèmica registrada. Això no confirma cap retorn ni traspàs. Consulta l’expedient econòmic i les factures relacionades, si escau, per comprovar-ne els estats independents.',
                     PREPARING:'Esborrany recuperat. Torna a comprovar la baixa.',
                     FINALIZING:'Baixa acadèmica i accés confirmats. Continua només per completar el registre dels avisos; no es tornarà a gestionar cap import.',
-                    MOODLE_REVIEW:'Baixa WEB registrada. Recupera la preparació per reintentar la retirada de Moodle.'
+                    BLOCKING_PAY:'Baixa registrada a WEB. Cal confirmar el bloqueig de l’enllaç de PAY abans de completar la retirada d’accés.',
+                    APPLYING:'Cal comprovar la decisió econòmica al SIF abans de continuar amb la mateixa baixa.',
+                    ACADEMIC:'Cal comprovar fins on ha arribat la baixa acadèmica i completar els passos pendents.',
+                    MOODLE_REVIEW:ticket ? 'Baixa registrada a WEB. Queda pendent retirar l’accés a Moodle.' : 'Baixa registrada a WEB. Recupera la preparació per reintentar la retirada de Moodle.'
                 };
                 const issues = Array.isArray(reply.review?.issues) ? reply.review.issues : [];
                 resume.textContent = reply.phase==='REVIEW' && reply.review?.pay_clear===false
                     ? 'Recupera la preparació i torna a comprovar PAY'
-                    : reply.phase==='REVIEW' && reply.approval_enabled === true && issues.includes('APPROVAL') ? 'Recupera la preparació i comprova l’aprovació' : 'Recupera la preparació';
+                    : reply.phase==='REVIEW' && reply.approval_enabled === true && issues.includes('APPROVAL') ? 'Recupera la preparació i comprova l’aprovació' : registeredDraft ? 'Recupera l’estat de la baixa' : 'Recupera la preparació';
                 result.textContent = (messages[reply.phase] || 'Operació iniciada. Continua la mateixa baixa.')
                     + (reply.prior_invoice ? ' Hi ha factura prèvia al cobrament.' : '')
                     + (Number.isInteger(reply.invoices) ? ' Factures relacionades al SIF · '+reply.invoices : '');
@@ -429,13 +442,14 @@
         confirm.addEventListener('click',() => {
             if (!ticket || !context || busy) return;
             const {phase,draft,retry} = context;
-            heading.textContent = retry ? 'Continua la mateixa baixa' : 'Confirma la baixa de curs';
+            heading.textContent = retry ? retryLabels[phase] : 'Confirma la baixa de curs';
             accept.textContent = heading.textContent;
             let message = retry
                 ? 'Es reprendrà la mateixa operació, sense iniciar una baixa nova.'
                 : 'Es tramitarà la baixa acadèmica i el bloqueig de l’enllaç PAY.';
             if (phase === 'SPECIALIST_READY') message = 'Es confirmarà només aquesta matrícula i s’obriran els expedients acreditats de Gestió de devolucions. No es retornarà ni rectificarà cap import automàticament. Els avisos respectaran la preferència indicada i les regles de tutoria.';
             if (phase === 'FINALIZING') message = 'Només es completarà el registre dels avisos de la baixa ja confirmada. No es repetirà la baixa, la retirada de Moodle ni cap moviment econòmic.';
+            if (phase === 'BLOCKING_PAY') message += ' Es tornarà a verificar el bloqueig de l’enllaç original de PAY abans de continuar amb Moodle.';
             if (phase === 'MOODLE_REVIEW') message += ' La baixa WEB ja està registrada; cal completar la retirada de Moodle.';
             if (phase === 'READY') message += ' Sense cobrament ni factura al SIF.';
             if (!retry && phase !== 'SPECIALIST_READY') {

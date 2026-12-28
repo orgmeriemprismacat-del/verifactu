@@ -121,6 +121,7 @@ final class IntranetCancellationModal
 
     public static function render(bool $active, array $e): string
     {
+        $registered=($e['INSCRIT']??'')==='X';
         $p = $e['projection'] ?? [];
         $paid = self::cents($p['PAGAMENT'] ?? null);
         $price = self::cents($p['A_PAGAR'] ?? null);
@@ -153,6 +154,14 @@ final class IntranetCancellationModal
         }
         $out .= '</div>';
         if (!empty($e['OBSERVACIONS'])) $out .= '<details><summary>Observacions actuals</summary>'.self::h($e['OBSERVACIONS']).'</details>';
+        if ($registered) {
+            $out .= '<p class="mb-2"><strong>Baixa registrada a WEB</strong></p>';
+            if (trim((string)($e['MOTIU_BAIXA']??''))!=='') {
+                $out .= '<p>Motiu registrat · '.self::h($e['MOTIU_BAIXA']).'</p>';
+            }
+            // Never present a default economic choice as the recorded decision.
+            $out .= '<div hidden data-registered-draft>';
+        }
         $out .= '<fieldset'.($active?'':' disabled').'><legend>Dades de la baixa</legend>
             <label for="prisma-cancellation-reason">Motiu de baixa *</label>
             <textarea required maxlength="80" placeholder="Indica el motiu de la baixa" id="prisma-cancellation-reason" class="form-control" rows="2"></textarea>';
@@ -171,6 +180,7 @@ final class IntranetCancellationModal
             <p id="prisma-cancellation-agreement" class="small" hidden>Si es conserven diners, indica l’acord, les condicions i la referència de l’evidència. Les observacions no substitueixen l’autorització econòmica segons els permisos de l’apartat ni la revisió fiscal.</p>
             <label><input type="checkbox" id="prisma-cancellation-notify"> No enviar correu a l’alumne/a</label>
             <p class="small">Es mantenen els avisos a Resguard i Inscripcions. L’avís a tutoria segueix les condicions habituals.</p></fieldset>';
+        if ($registered) $out .= '</div>';
         if ($active) {
             try { $out .= self::previews($e,$paid,$choices); }
             catch (Throwable $error) { $out .= '<p>Previsualització no disponible.</p>'; }
@@ -179,10 +189,13 @@ final class IntranetCancellationModal
             && (($active && $paid !== null) || ($e['INSCRIT']??'')==='X')) {
             return $out.'<div data-commands class="mt-3">'
                 .($active?'<button type="button" class="btn btn-primary" data-prepare>Desa i comprova la baixa</button> ':'')
-                .'<button type="button" class="btn btn-outline-secondary" data-resume>Recupera la preparació</button>
-                <div data-result role="status" class="mt-2">Desar la preparació no tramita la baixa ni reserva diners.</div>
+                .'<button type="button" class="btn btn-outline-secondary" data-resume>'.($registered?'Recupera l’estat de la baixa':'Recupera la preparació').'</button>
+                <div data-result role="status" class="mt-2">'.($registered
+                    ?'Comprova si queda algun pas pendent. Recuperar l’estat no inicia una nova baixa.'
+                    :'Desar la preparació no tramita la baixa ni reserva diners.').'</div>
                 <button type="button" hidden class="btn btn-primary" data-confirm>Confirma la baixa</button></div></section>';
         }
+        if ($registered) return $out.'</section>';
         return $out.'<p class="small mt-3">Mode transitori · Esborrany local. En tancar es perd. No es registra cap baixa ni s’envien correus.</p></section>';
     }
 }
