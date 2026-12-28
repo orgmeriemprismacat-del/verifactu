@@ -162,7 +162,7 @@
       historical?'Número de comanda Redsys (DS_ORDER)':existing?'Referència bancària, DS_ORDER o UUID':'Referència de la transferència';
     const info=document.getElementById('manual-receipt-help');
     if(info) info.textContent=historical?'Indica la comanda original i la referència de l’operació. Cal que el cobrament estigui acreditat per la font autoritzada del SIF. No es tornarà a cobrar.':mode==='TPV_INTENT'?'Es prepararà un pagament segur pel total. La factura s’emetrà quan el banc confirmi el pagament.':mode==='NONE'
-      ? 'No s’introdueix cap cobrament. La factura quedarà pendent fins que es registri un pagament real.'
+      ? 'No es registrarà cap moviment en aquest pas. Si ja s’ha rebut una part, es podrà registrar després sobre aquesta mateixa factura, sense duplicar-la.'
       : existing
         ? 'El TPV s’ha de contrastar amb la comanda original. Consulta el cobrament després de seleccionar l’entitat; per emetre una factura vinculada, torna a la cerca d’inscripcions.'
         : 'Cal comprovar la transferència al banc abans d’emetre la factura.';
@@ -304,14 +304,18 @@
       }
     }
     if(step===3){
+      const totals=updateEditorTotals();
+      if(!totals.valid){
+        alertMessage('Revisa els conceptes: la quantitat i el preu han de ser positius, els imports han de quadrar en cèntims i el descompte no pot superar la base de formació.');
+        return false;
+      }
       if(value('receipt_mode')==='BANK_DECLARED'){
         const received=exactHundredths(value('receipt_amount'),9,true);
         if(received===null){
           showStep(2);alertMessage('Indica l’import real rebut per transferència abans de preparar la factura.');field('receipt_amount').focus();return false;
         }
-        const totals=updateEditorTotals();
-        if(totals.valid&&totals.total!==received){
-          alertMessage('La transferència rebuda ('+euroCents(received)+') no coincideix amb el total de la factura ('+euroCents(totals.total)+'). Revisa els conceptes o torna al pas anterior per corregir l’import; si només és un pagament parcial, cal utilitzar el circuit de cobrament posterior.');
+        if(totals.total!==received){
+          alertMessage('La transferència rebuda ('+euroCents(received)+') no coincideix amb el total de la factura ('+euroCents(totals.total)+'). Revisa els conceptes o torna al pas anterior per corregir l’import; si és un pagament parcial d’un servei ja prestat, emet sense registrar el moviment i després registra l’import real sobre la factura existent.');
           return false;
         }
       }
@@ -2488,8 +2492,7 @@
     }
     function labelled(label,input){const box=node('label',label);box.append(input);return box;}
     select.hidden=true;controls.append(select);
-    if(prior.length&&!scope.invoice_lookup_uuid)select.value='EXISTING';
-    else if(scope.historical_search!==true&&Array.from(select.options).some(o=>o.value==='TRANSFER'))select.value='TRANSFER';
+    if(scope.historical_search!==true&&Array.from(select.options).some(o=>o.value==='TRANSFER'))select.value='TRANSFER';
     const choices=receiptChoices(select,()=>sync());controls.append(choices.box);
     const details=node('div',null,'manual-grid');details.hidden=true;
     const reference=node('input');reference.type='text';reference.maxLength=120;
@@ -2504,7 +2507,7 @@
     const payerBox=labelled('NIF/DNI del pagador que consta a la transferència',payer);payerBox.hidden=true;
     const shared=['PACK','GRUP'].includes(scope.kind);
     details.append(referenceLabel,...fields,payerBox);controls.append(details);
-    const before=node('div',null,'manual-route-card');before.append(node('strong','Factura abans de pagar'),node('p','Si encara no s’ha rebut el pagament, utilitza el circuit de factura abans de pagar.'));const route=node('a','Generar factura abans de pagar →','manual-button');route.href='/alumnes/genera-factura-abans-pagar/';before.append(route);controls.append(before);
+    const before=node('div',null,'manual-route-card');before.append(node('strong','Factura abans de pagar'),node('p','Pots preparar la factura pendent aquí amb les dades d’aquesta compra. També pots obrir el circuit de factura abans de pagar per seleccionar altres inscripcions.'));const route=node('a','Generar factura abans de pagar →','manual-button');route.href='/alumnes/genera-factura-abans-pagar/';before.append(route);controls.append(before);
     const tpvHelp=node('p','Indica la comanda del pagament que ja s’ha fet. Comprovarem si consta el cobrament i si té factura; no es farà cap càrrec nou. Si falta el registre, només es podrà completar amb una confirmació bancària acreditada.','manual-note');
     controls.append(tpvHelp);
     const externalSearchId=enrollmentSearchId;
@@ -2560,7 +2563,8 @@
     function sync(){
       reset();const m=select.value;choices.sync();
       const needsReference=!['NONE','TPV_NEW'].includes(m);
-      details.hidden=!needsReference;before.hidden=m!=='NONE';newTpv.hidden=m!=='TPV_NEW';tpvHelp.hidden=m!=='TPV';externalTpv.hidden=m!=='TPV'||root.dataset.environment!=='development';confirm.hidden=!needsReference;
+      details.hidden=!needsReference;before.hidden=m!=='NONE';newTpv.hidden=m!=='TPV_NEW';tpvHelp.hidden=m!=='TPV';externalTpv.hidden=m!=='TPV'||root.dataset.environment!=='development';confirm.hidden=m==='TPV_NEW';
+      confirm.textContent=m==='NONE'?'Preparar factura pendent':'Comprovar i previsualitzar';
       newTpv.querySelector('.manual-receipt-result')?.replaceChildren();
       reference.required=needsReference;reference.disabled=!needsReference;reference.value='';
       reference.maxLength=m==='TPV'?12:120;
@@ -2591,7 +2595,7 @@
       const conversation=++revision,gen=enrollmentGeneration,detailGen=enrollmentDetailGeneration;
       const current=()=>conversation===revision&&gen===enrollmentGeneration&&detailGen===enrollmentDetailGeneration
         &&selectedScopeKey===scope.key&&!linked.hidden&&panel.isConnected;
-      const m=select.value;if(!['TRANSFER','EXISTING','TPV'].includes(m))return;const collection={mode:m};
+      const m=select.value;if(!['NONE','TRANSFER','EXISTING','TPV'].includes(m))return;const collection={mode:m};
       if(m!=='NONE')collection.reference=reference.value.trim();
       if(m==='TRANSFER'){
         if(exactHundredths(amount.value,9,true)===null){result.replaceChildren(node('p','Indica l’import real rebut (superior a 0 €).','manual-alert'));amount.focus();return;}
@@ -2740,7 +2744,7 @@
           p.invoice_allocations.forEach(a=>result.append(node('p','Assignació a factura existent: '+a.amount+' €')));
         }
         if(p.new_invoice_amount!==null)result.append(node('p','Import de la nova factura proposada: '+p.new_invoice_amount+' €'));
-        result.append(node('p','Simulació en mode transitori. No s’ha registrat cap cobrament ni emès cap factura.','manual-note'));
+        result.append(node('p','Comprovació de dades del SIF. Encara no s’ha registrat cap cobrament ni emès cap factura.','manual-note'));
         if(p.owner==='UC023'&&p.action==='ISSUE_INVOICE_FOR_UNBILLED_RECEIPT'&&scope.kind==='CURS'&&m==='TRANSFER'
           ||p.owner==='UC004'&&p.action==='PREINVOICE_CANDIDATE'&&scope.kind==='CURS'&&scope.paid==='0.00'&&m==='NONE')
           appendUc023Fiscal(result,scope,collection,current);

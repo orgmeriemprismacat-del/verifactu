@@ -73,6 +73,14 @@ const verifyInvoice=new Function('value','field','root','alertMessage','exactHun
     context.exactHundredths,()=>({valid:true,total:40000n}),context.euroCents,3,false);
 assert.equal(verifyInvoice(),false);assert.match(message,/400,00/);
 values.receipt_amount='400';assert.equal(verifyInvoice(),true);
+// Invalid line arithmetic must stop locally, including an unpaid invoice.
+values.receipt_mode='NONE';
+const invalidInvoice=new Function('value','field','root','alertMessage','exactHundredths','updateEditorTotals','euroCents','step','addingContact',
+    js.slice(start,end)+'return validateCurrentStep;')(
+    key=>values[key]||'',()=>({checked:false,focus(){}}),{querySelector:()=>({querySelectorAll:()=>[]})},msg=>message=msg,
+    context.exactHundredths,()=>({valid:false,total:null}),context.euroCents,3,false);
+assert.equal(invalidInvoice(),false);assert.match(message,/Revisa els conceptes/);
+
 const ajax=read('app/ajax/facturacio/facturaManual.php');
 const client=read('app/SifInternalApiClient.php');
 assert.ok(ajax.includes('authorizeManualInvoiceDiscovery('));

@@ -1,10 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/../src/Exception/SifException.php';
-require __DIR__.'/../src/Service/ManualLinkedSettlementPolicy.php';
-require __DIR__.'/../src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php';
-require __DIR__.'/../src/Service/ManualWorkspaceUc023Command.php';
-require __DIR__.'/../src/Service/SensitiveDiscountPaymentFence.php';
+require __DIR__.'/../src/autoload.php';
 
 use Prisma\Sif\Service\ManualWorkspaceUc023Command as C;
 use Prisma\Sif\Service\ManualLinkedSettlementPolicy as P;

@@ -1694,7 +1694,7 @@ class SifInternalApiClient
             $linked=in_array($action,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE','TPV_WORKSPACE_INSPECT','TPV_WORKSPACE_ENQUEUE','SHARED_WORKSPACE_RECOVER_PROJECTION','SHARED_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','CONFIRM_SHARED_WORKSPACE_FISCAL','SHARED_WORKSPACE_FISCAL_STATUS','SHARED_WORKSPACE_FISCAL_RECENT','HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT','HISTORICAL_RECEIPT_ASSIGNMENT_STATUS','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT','HISTORICAL_FISCAL_PREVIEW','CONFIRM_HISTORICAL_FISCAL','HISTORICAL_FISCAL_STATUS','HISTORICAL_FISCAL_RECENT','CONFIRM_SHARED_WORKSPACE_COLLECTION','LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT','UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT','UC023_LATER_WORKSPACE_PREVIEW','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT','UC023_WORKSPACE_POSTCOMMIT_RECOVERY'],true);
             if ((!$legacy&&!(ManualLinkedRuntime::readEnabled()&&$linked))||$url!=='https://'.TransitionalBusinessRuntime::payHost().$path)
                 throw new RuntimeException('Manual linked terminal not qualified',503);
-            return $this->requestTo($url,$path,$actorId,$roles,$request);
+            return $this->manualWorkspaceResponse($url,$path,$actorId,$roles,$request);
         }
         if (in_array($request['action']??null,['SPECIALIST_WORKSPACE_PREVIEW','CONFIRM_SPECIALIST_WORKSPACE','SPECIALIST_WORKSPACE_ORDER','SPECIALIST_WORKSPACE_ORDER_ENQUEUE','SPECIALIST_WORKSPACE_STATUS','SPECIALIST_WORKSPACE_RECENT','SPECIALIST_WORKSPACE_RECOVER_PROJECTION','LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE','TPV_WORKSPACE_INSPECT','TPV_WORKSPACE_ENQUEUE','SHARED_WORKSPACE_RECOVER_PROJECTION','SHARED_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','CONFIRM_SHARED_WORKSPACE_FISCAL','SHARED_WORKSPACE_FISCAL_STATUS','SHARED_WORKSPACE_FISCAL_RECENT','HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW','CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT','HISTORICAL_RECEIPT_ASSIGNMENT_STATUS','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT','HISTORICAL_FISCAL_PREVIEW','CONFIRM_HISTORICAL_FISCAL','HISTORICAL_FISCAL_STATUS','HISTORICAL_FISCAL_RECENT','CONFIRM_SHARED_WORKSPACE_COLLECTION','LINKED_COLLECTION_STATUS','LINKED_COLLECTION_RECENT','UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC004_WORKSPACE_STATUS','UC004_WORKSPACE_RECENT','UC023_LATER_WORKSPACE_PREVIEW','UC023_WORKSPACE_STATUS','UC023_WORKSPACE_RECENT','UC023_WORKSPACE_POSTCOMMIT_RECOVERY'],true)
             && (getenv('SIF_ENV')!=='development'||($target['host']??null)!=='pay-dev.prisma.cat'
@@ -1702,7 +1702,23 @@ class SifInternalApiClient
                 ||(isset($target['port'])&&$target['port']!==443))) {
             throw new RuntimeException('La recuperació vinculada necessita el SIF DEV',503);
         }
-        return $this->requestTo($url,$path,$actorId,$roles,$request);
+        return $this->manualWorkspaceResponse($url,$path,$actorId,$roles,$request);
+    }
+
+
+    /** Private correlation with PAY; never log the submitted invoice, DS_ORDER or contact. */
+    private function manualWorkspaceResponse(string $url,string $path,string $actorId,array $roles,array $request):array
+    {
+        $reply=$this->requestTo($url,$path,$actorId,$roles,$request);
+        if(($reply['_http_status']??0)!==200||($reply['ok']??null)!==true){
+            $action=$request['action']??null;
+            $ref=$reply['reference']??null;
+            error_log(sprintf('INTRA_MANUAL_WORKSPACE_REPLY action=%s http=%d pay_ref=%s',
+                is_string($action)&&preg_match('/^[A-Z_]{1,60}$/D',$action)?$action:'UNKNOWN',
+                (int)($reply['_http_status']??0),
+                is_string($ref)&&preg_match('/^[a-f0-9]{16}$/D',$ref)?$ref:'-'));
+        }
+        return $reply;
     }
 
     public function issueInvoiceWithPayment(
