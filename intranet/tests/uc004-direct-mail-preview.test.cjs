@@ -63,6 +63,9 @@ test('postcommit feedback distinguishes reservation, explicit no-mail and unknow
     assert.match(c.uc004IssuedMailStatus(undefined),/no acreditat/);
     assert.match(c.uc004IssuedLinkStatus({state:'ACTIVE'}),/publicat/);
     assert.match(c.uc004IssuedLinkStatus({state:'REVIEW_REQUIRED'}),/revisar/);
+    assert.match(c.uc004IssuedLinkStatus({state:'REVOKED'}),/revocat/);
+    assert.match(c.uc004IssuedLinkStatus({state:'PENDING'}),/conciliació/);
+    assert.match(c.uc004IssuedLinkStatus({state:'SETTLED'}),/liquidat/);
     assert.match(c.uc004IssuedLinkStatus(undefined),/no acreditat/);
     assert.doesNotMatch(c.uc004IssuedLinkStatus({state:'ACTIVE',url:'https://example.invalid/#token'}),/token|https/);
 });
