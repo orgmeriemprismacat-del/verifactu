@@ -50,7 +50,7 @@ if (!process.env.PRISMA_JQUERY || !process.env.PRISMA_CHROMIUM) {
     console.log('V12 main screen: browser fixture not executed; requires PRISMA_JQUERY and PRISMA_CHROMIUM');
 } else {
     const {chromium}=require('playwright');
-    const functions=js.slice(js.indexOf('function decorateStudent()'),js.indexOf('// One scoped summary per student.'));
+    const functions=js.slice(js.indexOf('function setV12OutlineIcon('),js.indexOf('// One scoped summary per student.'));
     const row=(id,type,state,flag='')=>'<tr class="'+flag+'"><td><button class="prisma-enrollment-kind '+type+'"><i>person</i></button></td><td>2026</td><td>12</td><td>EX</td><td><span>'+state+'</span></td><td>Curs de prova</td><td><button class="cns-academic-enrollment" id="info-academic-'+id+'">info</button><span class="text-accio"></span>'+(id===43?'<span class="text-accio text-danger">REVISAR!</span>':'')+'<i class="canvi-curs-hide" title="Canvi no disponible"></i><i class="donar-baixa-hide" title="Baixa no disponible"></i><i class="cns-factura-hide" id="factura-'+id+'"></i><i class="cns-certificat-hide" id="certificat-'+id+'"></i></td><td class="d-none">I</td></tr>';
     const r1=row(41,'lightBlue','INSCRIT'),r2=row(42,'lightPurple','NO INSCRIT','text-danger'),r3=row(43,'lightOrange','BAIXA');
     const group=(id,title,rows)=>'<div id="'+id+'" class="regCursos d-flex">'+(rows?'<p class="titol-apartat">'+title+'</p><div><table><thead><tr>'+['Tipus','Any','Mes','Curs','Inscrit','Títol','Accions'].map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>':'')+'</div>';
@@ -89,6 +89,13 @@ if (!process.env.PRISMA_JQUERY || !process.env.PRISMA_CHROMIUM) {
             assert.equal(await page.locator('#cursos-pendents .v3-amber').count(),1);
             assert.equal(await page.locator('#cursos-pendents .v12-row-danger').count(),4);
             assert.equal(await page.locator('#cursos-altres .v12-action-strip button').count(),6);
+            assert.equal(await page.locator('#cursos-altres .v12-action-strip button svg.v12-outline-icon').count(),6);
+            assert.equal(await page.locator('#cursos-altres .v12-action-strip button.material-icons').count(),0);
+            assert.equal(await page.locator('#cursos-altres .v12-action-strip button svg').first().evaluate(el=>el.getBoundingClientRect().width),28);
+            assert.equal(await page.locator('#cursos-altres .prisma-enrollment-kind svg').evaluate(el=>el.getBoundingClientRect().width),29);
+            assert.equal(await page.locator('#cursos-altres .prisma-enrollment-kind svg').getAttribute('fill'),'none');
+            assert.equal(await page.locator('#cursos-altres .v12-action-strip button svg').first().getAttribute('aria-hidden'),'true');
+
             assert.equal(await page.locator('#cursos-altres .canvi-curs-hide').isDisabled(),true);
             assert.equal(await page.locator('#cursos-altres .cns-factura').isDisabled(),true);
             assert.equal(await page.locator('#tots-cursos').isVisible(),false);
