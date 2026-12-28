@@ -7,8 +7,9 @@ const js=read('public/js/alumnes-mostrar-alumne.js'), page=read('app/pages/alumn
 const code=js.slice(js.indexOf('var rowWalletRequests='),js.indexOf('// One scoped summary per student.'));
 const metrics={original:8000,returned:0,retained:5000,available:3500,committed:0,undecided:0};
 const reply=(id,change={})=>({ok:true,id,coverage:'SELECTED_ENROLLMENT_WALLET',read_only:true,status:'CALCULATED',metrics:{...metrics},...change});
-let records=[], requests=[], enabled=true;
-const cell=()=>({0:{isConnected:true},badges:[],find(){return {remove:()=>this.badges=[]};}});
+let records=[], requests=[], balanceRequests=[], enabled=true;
+const remove=(c,selector)=>{const classes=selector.split(',').map(s=>s.slice(1));c.badges=c.badges.filter(b=>!classes.includes(b.kind));};
+const cell=()=>({0:{isConnected:true},badges:[],find(selector){return {remove:()=>remove(this,selector)};}});
 const row=(id,options={})=>{
     const c=cell(),tr={attr:()=>options.incomplete?'1':undefined,find:()=>({length:options.noWallet?0:1}),children:()=>({eq:()=>c})};
     return {id:'info-academic-'+id,closest:()=>tr,c};
@@ -16,19 +17,19 @@ const row=(id,options={})=>{
 function $(selector) {
     if(typeof selector==='object')return selector;
     if(selector.includes('meta['))return {length:enabled?1:0};
-    if(selector==='#resultats-cerca')return {find:s=>s==='.v12-wallet-availability'?{remove:()=>records.forEach(r=>r.c.badges=[])}:
+    if(selector==='#resultats-cerca')return {find:s=>s.includes('.v12-wallet-availability')?{remove:()=>records.forEach(r=>remove(r.c,s))}:
         {each:f=>records.forEach(r=>f.call(r))}};
-    assert.match(selector,/^<span class="v12-wallet-availability"/);
-    const el={classes:{},toggleClass(k,v){this.classes[k]=v;return this;},attr(){return this;},text(v){this.value=v;return this;},
+    assert.match(selector,/^<span class="v12-(wallet-availability|payment-balance|other-money)"/);
+    const el={kind:selector.match(/class="([^"]+)"/)[1],classes:{},toggleClass(k,v){this.classes[k]=v;return this;},attr(){return this;},text(v){this.value=v;return this;},
         appendTo(c){c.badges.push(this);return this;}};
     return el;
 }
 function request(action,data,background) {
-    assert.equal(action,'wallet_summary');assert.equal(background,true);
+    assert(['wallet_summary','payment_balances'].includes(action));assert.equal(background,true);
     const q={data,done(f){this.d=f;return this;},fail(f){this.f=f;return this;},always(f){this.a=f;return this;},
-        resolve(v){this.d(v);this.a();},reject(){this.f({},'error');this.a();},
-        abort(){this.aborted=true;this.f({},'abort');this.a();}};
-    requests.push(q);return q;
+        resolve(v){this.d(v);this.a?.();},reject(){this.f?.({},'error');this.a?.();},
+        abort(){this.aborted=true;this.f?.({},'abort');this.a?.();}};
+    (action==='wallet_summary'?requests:balanceRequests).push(q);return q;
 }
 const ctx=vm.createContext({$,read:request,cancelPending:req=>req.abort(),currentDni:'TEST-A',navigationVersion:1,Intl});
 vm.runInContext(code,ctx);
@@ -36,7 +37,7 @@ const av=(payload,id=1)=>ctx.rowWalletAvailability(payload,id);
 assert.equal(av(reply(1)),3500);
 assert.equal(av(reply(1,{metrics:{...metrics,available:0}})),0);
 for(const invalid of [null,reply(2),reply(1,{read_only:false}),reply(1,{coverage:'GLOBAL'}),reply(1,{status:'REVIEW'}),
-    reply(1,{metrics:{...metrics,available:null}}),reply(1,{metrics:{...metrics,available:-1}}),reply(1,{metrics:{...metrics,available:'3500'}}),reply(1,{metrics:{available:3500}})])assert.equal(av(invalid),null);
+    reply(1,{metrics:{...metrics,available:null}}),reply(1,{metrics:{...metrics,available:-1}}),reply(1,{metrics:{...metrics,available:'3500'}}),reply(1,{metrics:{available:3500}}),reply(1,{metrics:{...metrics,available:5001}}),reply(1,{metrics:{...metrics,retained:null}})])assert.equal(av(invalid),null);
 const gift=reply(1,{status:'GIFT_ENTITLEMENT',metrics:Object.fromEntries(Object.keys(metrics).map(k=>[k,null]))});
 assert.equal(av(gift),'GIFT');
 records=[row(1),row(1),row(2),row(3),row(4,{incomplete:true}),row(5,{noWallet:true})];
@@ -88,6 +89,27 @@ assert.match(badges({open:true,label:'Pendent d’autorització',pending_decisio
 assert.deepEqual(badges({open:true,label:'Pendent de decidir',pending_decision:null}),['Pendent de decidir']);
 assert.deepEqual(badges({open:true,label:'Pendent de decidir',pending_decision:'1500'}),['Pendent de decidir']);
 assert.deepEqual(badges({open:false,label:'Pendent de retornar',pending_return:3500}),[]);
+const balance=(id,status,total,paid)=>({id,status,total_cents:total,paid_cents:paid,pending_cents:total===null?null:Math.max(0,total-paid)});
+const batch=rows=>({ok:true,read_only:true,coverage:'SELECTED_ENROLLMENT_BALANCES',rows});
+const badge=(r,kind)=>r.c.badges.find(b=>b.kind===kind);
+records=[row(20),row(20),row(21),row(22),row(23,{noWallet:true})];
+ctx.loadRowWallets();
+const b=balanceRequests.at(-1),w=requests.slice(-2);
+assert.deepEqual(Array.from(b.data.ids),[20,21,22,23]);
+w[0].resolve(reply(20));
+b.resolve(batch([balance(20,'RECEIPTS_MATCHED',5000,5000),balance(21,'WEB_ONLY',8000,2000),
+    balance(22,'NOT_APPLICABLE',null,null),balance(23,'RECEIPTS_MATCHED',10000,5000)]));
+assert.match(badge(records[2],'v12-payment-balance').value,/60,00.*WEB.*pendent de conciliació/);
+assert.match(badge(records[2],'v12-other-money').value,/\(1\)/);
+assert.match(badge(records[4],'v12-other-money').value,/\(1\)/);
+assert(!badge(records[0],'v12-other-money')&&!badge(records[3],'v12-payment-balance'));
+w[1].resolve(reply(21,{metrics:{...metrics,available:0},payment_balance:balance(21,'SIF_VERIFIED',8000,2000)}));
+assert.match(badge(records[2],'v12-payment-balance').value,/SIF.*acreditada/);
+assert.equal(ctx.rowBalanceBatch(batch([balance(20,'WEB_ONLY',1,0),balance(20,'WEB_ONLY',1,0)]),['20','21']),null);
+assert.equal(ctx.rowBalanceBatch(batch([balance(20,'SIF_VERIFIED',1,0)]),['20']),null);
+assert.equal(ctx.rowPaymentBalance({...balance(20,'WEB_ONLY',1,0),pending_cents:3},20,false),null);
+assert.equal(ctx.combineBalance(balance(20,'SIF_VERIFIED',1000,0),balance(20,'WEB_ONLY',900,0)).status,'CONFLICT');
+ctx.invalidateRowWallets();
 enabled=false;const count=requests.length;ctx.loadRowWallets();
 assert.equal(requests.length,count);assert.match(records[0].c.badges[0].value,/no acreditada/);
 assert(!page.includes('/js/alumnes-mostrar-alumne-economica-sif.js'));

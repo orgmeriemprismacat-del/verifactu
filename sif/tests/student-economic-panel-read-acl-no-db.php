@@ -194,3 +194,10 @@ foreach (['already_open','persistent','set_failed','not_read_only','transport'] 
 }
 
 echo "STUDENT ECONOMIC PANEL ACL: numeric role/audit, FULL/MINIMAL denial and preflight ordering PASS\n";
+
+$endpoint=file_get_contents(dirname(__DIR__).'/public/api/students/economics.php');
+$begin=strpos($endpoint,"if ((\$payload['action']??null)==='student_consultation_balances')");
+check($begin!==false,'Missing scoped balance endpoint');
+$branch=substr($endpoint,$begin,strpos($endpoint,'// Manual invoice discovery',$begin)-$begin);
+check(strpos($branch,'->resolveFull($actor)')<strpos($branch,'makeStudentConsultationReader'),'Balance must verify live ACL before WEB scope');
+check(!str_contains($branch,'FAC044_WRITE')&&!str_contains($branch,'INSERT')&&!str_contains($branch,'UPDATE'),'Balance must not demand or call a writer');

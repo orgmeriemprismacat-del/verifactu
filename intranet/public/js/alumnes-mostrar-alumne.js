@@ -112,7 +112,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: ['usoc_entity_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
+            dataType: ['usoc_entity_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'payment_balances', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
             timeout: background ? 18000 : (['search','list','student','notes','enrollment_invoice_query','enrollment_invoices'].includes(action) ? 25000 : 0),
             global: !background,
             data: JSON.stringify(data)
@@ -642,7 +642,9 @@
                 (metrics[k]===null || (Number.isSafeInteger(metrics[k]) && metrics[k]>=0 && metrics[k]<=999999999999));
         })) return null;
         if (reply.status==='GIFT_ENTITLEMENT' && keys.every(function(k){return metrics[k]===null;})) return 'GIFT';
-        if (reply.status!=='CALCULATED' || !Number.isSafeInteger(metrics.available)) return null;
+        if (reply.status!=='CALCULATED' || !keys.filter(function(k){return k!=='returned';}).every(function(k){
+            return Number.isSafeInteger(metrics[k]);
+        }) || metrics.available>metrics.retained) return null;
         return metrics.available;
     }
     function rowWalletReviewReason(reply,id) {
@@ -663,6 +665,49 @@
             default: return 'Disponibilitat no acreditada';
         }
     }
+    function rowPaymentBalance(row,id,native) {
+        if (!row || row.id!==Number(id) ||
+            (native?row.status!=='SIF_VERIFIED':['WEB_ONLY','RECEIPTS_MATCHED','REVIEW','NOT_APPLICABLE'].indexOf(row.status)===-1)) return null;
+        var unknown=row.status==='REVIEW'||row.status==='NOT_APPLICABLE';
+        if (!['total_cents','paid_cents','pending_cents'].every(function(key){
+            return unknown?row[key]===null:Number.isSafeInteger(row[key])&&row[key]>=0&&row[key]<=999999999999;
+        }) || (!unknown&&row.pending_cents!==Math.max(0,row.total_cents-row.paid_cents))) return null;
+        return row;
+    }
+    function rowBalanceBatch(reply,ids) {
+        if (!reply||reply.ok!==true||reply.read_only!==true||reply.coverage!=='SELECTED_ENROLLMENT_BALANCES'||
+            !Array.isArray(reply.rows)||reply.rows.length!==ids.length) return null;
+        var result=Object.create(null);
+        for (var i=0;i<reply.rows.length;i++) {
+            var row=reply.rows[i],id=row&&String(row.id);
+            if (ids.indexOf(id)===-1||result[id]||!rowPaymentBalance(row,id,false)) return null;
+            result[id]=row;
+        }
+        return result;
+    }
+    function balanceSource(row) {
+        return row.status==='SIF_VERIFIED'?'SIF · obligació acreditada':
+            row.status==='RECEIPTS_MATCHED'?'WEB · rebuts SIF contrastats':
+            row.status==='WEB_ONLY'?'WEB · pendent de conciliació':
+            row.status==='NOT_APPLICABLE'?'No aplicable al dret de regal':'Import no acreditat';
+    }
+    function balanceCurrency(n) {return new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'}).format(n/100);}
+    function combineBalance(previous,next) {
+        if (!previous) return next;
+        if (!next) return previous;
+        // A disagreement between independent reads must never create a new
+        // apparently verified debt. A refresh obtains both snapshots again.
+        if (previous.status==='CONFLICT') return previous;
+        if ((previous.status==='NOT_APPLICABLE'&&next.pending_cents!==null)||
+            (next.status==='NOT_APPLICABLE'&&previous.pending_cents!==null))
+            return {status:'CONFLICT',pending_cents:null};
+        if (previous.pending_cents!==null && next.pending_cents!==null &&
+            (previous.total_cents!==next.total_cents||previous.paid_cents!==next.paid_cents))
+            return {status:'CONFLICT',pending_cents:null};
+        if (next.status==='SIF_VERIFIED') return next;
+        if (previous.status==='SIF_VERIFIED') return previous;
+        return next;
+    }
     function invalidateRowWallets() {
         rowWalletGeneration += 1;
         var requests=rowWalletRequests;
@@ -672,15 +717,18 @@
     function loadRowWallets() {
         invalidateRowWallets();
         var generation=rowWalletGeneration, student=currentDni, version=navigationVersion;
-        var rows=Object.create(null), root=$('#resultats-cerca');
-        root.find('.v12-wallet-availability').remove();
+        var rows=Object.create(null), balanceRows=Object.create(null), balances=Object.create(null), available=Object.create(null), root=$('#resultats-cerca');
+        root.find('.v12-wallet-availability,.v12-payment-balance,.v12-other-money').remove();
         root.find('.v12-enrollment-table .cns-academic-enrollment').each(function(){
             var match=/^info-academic-([1-9][0-9]{0,9})$/.exec(this.id || '');
             var tr=$(this).closest('tr');
-            if (!match || Number(match[1])>2147483647 || tr.attr('data-v12-incomplete')==='1' || !tr.find('.v3-wallet').length) return;
-            var id=match[1];
+            if (!match || Number(match[1])>2147483647 || tr.attr('data-v12-incomplete')==='1') return;
+            var id=match[1], cell=tr.children('td').eq(5);
+            if (!balanceRows[id]) balanceRows[id]=[];
+            balanceRows[id].push(cell);
+            if (!tr.find('.v3-wallet').length) return;
             if (!rows[id]) rows[id]=[];
-            rows[id].push(tr.children('td').eq(5));
+            rows[id].push(cell);
         });
         var ids=Object.keys(rows), cursor=0, inflight=0;
         function current(){return generation===rowWalletGeneration && version===navigationVersion && student && currentDni===student;}
@@ -702,6 +750,46 @@
                     .text(text).appendTo(cell);
             });
         }
+        function renderBalances() {
+            if (!current()) return;
+            Object.keys(balanceRows).forEach(function(id){
+                var row=balances[id], count=Object.keys(available).filter(function(source){
+                    return source!==id && Number.isSafeInteger(available[source]) && available[source]>0;
+                }).length;
+                balanceRows[id].forEach(function(cell){
+                    if (!cell[0]||!cell[0].isConnected) return;
+                    cell.find('.v12-payment-balance,.v12-other-money').remove();
+                    if (!row||!Number.isSafeInteger(row.pending_cents)||row.pending_cents<=0) return;
+                    $('<span class="v12-payment-balance"></span>').attr('title',balanceSource(row))
+                        .toggleClass('v12-balance-unreconciled',row.status==='WEB_ONLY')
+                        .text(balanceCurrency(row.pending_cents)+' pendents de pagar · '+balanceSource(row)).appendTo(cell);
+                    // Count unique positive source enrollments, never add
+                    // shared money or suggest an already approved transfer.
+                    if (count>0) $('<span class="v12-other-money"></span>')
+                        .attr('title','Consulta Gestió de diners. Cal acreditar titularitat i compatibilitat de cada origen i destí.')
+                        .text('Diners en altres inscripcions ('+count+') · destí a validar').appendTo(cell);
+                });
+            });
+        }
+        var balanceIds=Object.keys(balanceRows), balanceCursor=0;
+        function readNextBalances() {
+            if (!current()||balanceCursor>=balanceIds.length) return;
+            var batch=balanceIds.slice(balanceCursor,balanceCursor+10);
+            balanceCursor+=batch.length;
+            var req=read('payment_balances',{ids:batch.map(Number),dni:student},true);
+            rowWalletRequests.push(req);
+            req.done(function(reply){
+                if (!current()) return;
+                var result=rowBalanceBatch(reply,batch);
+                if (!result) return;
+                batch.forEach(function(id){balances[id]=combineBalance(balances[id],result[id]);});
+                renderBalances();
+            }).always(function(){
+                rowWalletRequests=rowWalletRequests.filter(function(item){return item!==req;});
+                readNextBalances();
+            });
+        }
+        if ($('meta[name="prisma-economic-history"]').length) readNextBalances();
         // No new gates or role flags; use the existing read capability and the
         // server's own FAC044 VIEW ACL. No writer is called from this screen.
         if (!$('meta[name="prisma-economic-history"]').length || !$('meta[name="prisma-refund-summary"]').length) {
@@ -719,7 +807,12 @@
             req.done(function(reply){
                     if (!current()) return;
                     var reason=rowWalletReviewReason(reply,id);
-                    render(id,rowWalletAvailability(reply,id),false,reason);
+                    var amount=rowWalletAvailability(reply,id);
+                    render(id,amount,false,reason);
+                    available[id]=amount;
+                    var proof=typeof amount==='number'&&rowPaymentBalance(reply.payment_balance,id,true);
+                    if (proof) balances[id]=combineBalance(balances[id],proof);
+                    renderBalances();
                     // Only a verified deployment-wide owner/fence result can
                     // stop the queue. An individual reconciliation problem cannot.
                     if (reason==='OWNER_DISABLED' || reason==='FENCE_DISABLED') {
@@ -730,6 +823,8 @@
                     if(reason==='abort' || !current()) return;
                     var denied=xhr && xhr.status===403;
                     render(id,null,false,denied?'ACCESS_DENIED':null);
+                    delete available[id];
+                    renderBalances();
                     if (denied) while(cursor<ids.length) render(ids[cursor++],null,false,'ACCESS_DENIED');
                 })
                 .always(function(){
@@ -898,17 +993,36 @@
     }
 
     function paymentSummary(body) {
+        body.removeData('v12-payment-proof');
         var summary = $('<div class="v3-summary"></div>');
         [['A pagar', 'a_pagar'], ['Pagament WEB', 'pagament']].forEach(function (item) {
             var value = body.find('#prisma-payment-field-' + item[1]);
             if (value.length) summary.append($('<div></div>').text(item[0]).append($('<strong></strong>').text(value.text())));
         });
-        if (summary.children().length === 2) {
+        if (summary.children().length === 2 || $('meta[name="prisma-economic-history"]').length) {
             summary.append($('<div class="v3-pending"></div>').text('Pendent de la matrícula')
                 .append($('<strong class="v3-pending-value"></strong>').text('No acreditat'),
                     $('<small class="v3-pending-source"></small>').text('Sense import verificat')));
-            body.find('#prisma-academic-payment > .titol-apartat').after(summary);
+            var payment=body.find('#prisma-academic-payment');
+            var heading=payment.children('.titol-apartat');
+            if (heading.length) heading.after(summary); else payment.prepend(summary);
+            var id=String(academicEnrollmentId), student=currentDni, version=academicDetailVersion;
+            if (!$('meta[name="prisma-economic-history"]').length||!student||!/^([1-9][0-9]{0,9})$/.test(id)) return;
+            read('payment_balances',{ids:[Number(id)],dni:student},true).done(function(reply){
+                if (!academicDetailActive||version!==academicDetailVersion||String(academicEnrollmentId)!==id||
+                    currentDni!==student||!summary[0].isConnected) return;
+                var batch=rowBalanceBatch(reply,[id]);
+                if (batch) updatePaymentSummary(body,batch[id]);
+            });
         }
+    }
+    function updatePaymentSummary(body,row) {
+        if (!row) return;
+        var previous=body.data('v12-payment-proof'), best=combineBalance(previous,row);
+        body.data('v12-payment-proof',best);
+        body.find('.v3-pending-value').text(Number.isSafeInteger(best.pending_cents)?balanceCurrency(best.pending_cents):
+            best.status==='NOT_APPLICABLE'?'No aplicable':'No acreditat');
+        body.find('.v3-pending-source').text(balanceSource(best));
     }
 
     // Server-projected history. Never associate by IDPAG, sum payments or
@@ -1216,6 +1330,8 @@
                     status.text('Dret de regal acreditat. Els diners del comprador no són saldo disponible del beneficiari. Per canviar el curs, utilitza Canvi de curs de la matrícula.');
                     return;
                 }
+                var proof=result.payment_balance&&rowPaymentBalance(result.payment_balance,id,true);
+                if (proof) updatePaymentSummary(view.closest('.modal-body'),proof);
                 view.attr('data-wallet-kind','CALCULATED');
                 view.find('[data-wallet-action="OUT"],[data-wallet-action="IN"]').prop('disabled',false);
                 view.find('[data-wallet-action="MULTI"],[data-wallet-action="USOC"]').prop('disabled',false);

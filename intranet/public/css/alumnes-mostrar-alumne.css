@@ -1392,3 +1392,17 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-case-decision {
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-case-review {
     background:#fce7ed!important; color:#a51b42!important;
 }
+
+/* Per-enrollment pending price and independent potential sources. */
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-payment-balance,
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-other-money {
+    display:table; max-width:100%; margin-top:5px; padding:3px 8px; border-radius:12px;
+    font-size:12px!important; line-height:1.35; font-weight:600; white-space:normal;
+    overflow-wrap:anywhere; background:#e9f1fb; color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-balance-unreconciled {
+    background:#fff1d7; color:#855008!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-other-money {
+    background:#e9f1fb; color:#486aa9!important;
+}

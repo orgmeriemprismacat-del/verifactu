@@ -256,7 +256,19 @@ final class PendingRefundRuntimeOwner
             if (!$this->fence->held($sif,$web,$baseline)
                 ||$discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
                 throw new \DomainException('FAC044 read fence changed');
-            return StudentWalletSummary::project($id,$snapshot,$availability,$decisions);
+            $result=StudentWalletSummary::project($id,$snapshot,$availability,$decisions);
+            if ($result['status']==='CALCULATED') {
+                // An unsupported commercial member must not erase the independently
+                // verified wallet; the balance is optional evidence only.
+                try {
+                    $member=StudentWalletFamilyEvidence::lockedMember($web,$id,$baseline[$id]);
+                    $due=StudentEnrollmentBalanceRead::fromWallet($id,$member,$snapshot,$availability);
+                    if ($due!==null) $result['payment_balance']=$due;
+                } catch (\DomainException $error) { /* commercial proof not available */ }
+                if (!$this->fence->held($sif,$web,$baseline))
+                    throw new \DomainException('FAC044 read fence changed');
+            }
+            return $result;
         } finally { $this->finish($sif,$web,$attempted); }
     }
 

@@ -33,7 +33,7 @@ final class IntranetEnrollmentPaymentReader
             $client = $scopedClient ?? SifInternalApiClient::forStudentConsultation();
             $evidence = self::methodEvidence($id,
                 static fn (string $method): array =>
-                    $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id]));
+                    $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id], true));
             require_once __DIR__ . '/Uc007InvoiceEntryPageTag.php';
             $invoiceEntry = Uc007InvoiceEntryPageTag::pageReady();
 
@@ -130,7 +130,7 @@ final class IntranetEnrollmentPaymentReader
         $client = SifInternalApiClient::forStudentConsultation();
         $evidence = self::methodEvidence($id,
             static fn (string $method): array =>
-                $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id]));
+                $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id], true));
         if ($evidence['review'] !== []) {
             throw new RuntimeException('Atribució econòmica pendent de revisar. Edició no disponible.', 409);
         }

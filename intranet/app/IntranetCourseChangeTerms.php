@@ -14,7 +14,7 @@ final class IntranetCourseChangeTerms
             [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
             $client=SifInternalApiClient::forStudentConsultation();
             $e=IntranetEnrollmentPaymentReader::methodEvidence($id,
-                static fn(string $method):array=>$client->searchEnrollmentPaymentMethods($actor,$roles,$method,0,[$id]));
+                static fn(string $method):array=>$client->searchEnrollmentPaymentMethods($actor,$roles,$method,0,[$id],true));
             if (($e['review']??null)!==[] || !is_array($e['matched']??null)) return 'REVIEW';
             return $e['matched']===[]?'NO_MATCH':'MATCH';
         } catch (Throwable) { return 'UNAVAILABLE'; }
