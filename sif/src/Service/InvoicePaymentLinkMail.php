@@ -26,7 +26,7 @@ final class InvoicePaymentLinkMail
             'recipient_type'=>'FISCAL_CONTACT','recipient_hash'=>hash('sha256',$to),'payload'=>['invoice_uuid'=>$invoice,'version'=>(int)$link['VERSION_NO'],'command'=>$command,'fiscal_hash'=>$f['record']['hash']]+($document!==$invoice?['fiscal_document'=>$document]:[]),
             'uuid_factura'=>$invoice,'uuid_payment'=>null,'correlation_id'=>$key]);
     }
-    public function prepare(PDO $db,PDO $web,array $row,?string $documentRoot=null):array
+    public function prepare(PDO $db,PDO $web,array $row,?string $documentRoot=null,?\Closure $linkWeb=null):array
     {
         if(!self::enabled()||$row['TEMPLATE_CODE']!==self::CODE||!in_array($row['TEMPLATE_VERSION'],['v1','v2','v3'],true)||!in_array($row['STATUS'],['PENDING','SENDING'],true))throw SifException::conflict('Invoice payment mail unavailable');
         $p=json_decode($row['PAYLOAD_JSON'],true,32,JSON_THROW_ON_ERROR);
@@ -35,6 +35,7 @@ final class InvoicePaymentLinkMail
         $document=$p['fiscal_document']??$invoice;
         $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$document);$to=ManualWorkspaceInvoiceMail::render($f,'CONTACT')['to'];
         if($row['UUID_FACTURA']!==$invoice||$row['UUID_PAYMENT']!==null||$row['IDEMPOTENCY_KEY']!==$key||$row['CORRELATION_ID']!==$key||$row['RECIPIENT_TYPE']!=='FISCAL_CONTACT'||!hash_equals($row['RECIPIENT_HASH'],hash('sha256',$to))||$p['fiscal_hash']!==$f['record']['hash'])throw SifException::conflict('Invoice link mail differs from fiscal contact');
+        if($linkWeb!==null)$web=$linkWeb();
         $link=(new InvoicePaymentLinkService())->manage($db,$web,$invoice,'READ',0,'MAIL_WORKER');
         if(($link['fiscal_document']??$invoice)!==$document||$link['version']!==$p['version']||$link['state']!=='ACTIVE'||!is_string($link['url']??null))throw SifException::conflict('Invoice payment invitation no longer active');
         $number=$f['invoice']['num_visible'];$url=$link['url'];
