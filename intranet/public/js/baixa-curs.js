@@ -17,6 +17,16 @@
             && typeof reply.number==='string' && !!reply.number.trim()
             && (reply.total==null || fiscalCents(reply.total)!==null);
     }
+    function signedApplication(reply) {
+        if (reply?.ok!==true || reply.phase!=='REVIEW' || reply.approval_enabled!==true
+            || typeof reply.ticket!=='string' || !/^[a-f0-9]{64}$/.test(reply.ticket)
+            || typeof reply.withdrawal_reference!=='string' || !/^CANCEL-[a-f0-9]{32}$/.test(reply.withdrawal_reference)
+            || !Array.isArray(reply.review?.issues) || !decisionMessage(reply.draft)) return null;
+        const {issues,documents}=reply.review;
+        if (!Array.isArray(documents) || !documents.some(doc=>doc?.role==='ROOT')
+            || issues.some(issue=>['EXCESS','PAID_WITHOUT_INVOICE','PAY_LINK'].includes(issue))) return null;
+        return {ticket:reply.ticket};
+    }
     function reviewLinks(issues) {
         const links = [];
         if (issues.includes('EXCESS')) links.push(['money','Revisa l’excés a Gestió de diners']);
@@ -41,7 +51,7 @@
             PAY_LINK:'No s’ha pogut acreditar que l’enllaç de PAY estigui lliure de bloqueig. Revisa l’enllaç original.',
             APPROVAL:approvalEnabled === false
                 ? 'Aquesta preparació no té habilitada la tramitació econòmica. Es conserva l’esborrany sense reservar diners.'
-                : 'Una persona de Gestió o Secretaria amb permís de visualització i edició pot acreditar la decisió. Un cop aplicada l’aprovació signada al SIF, prem «Recupera la preparació» per continuar.'
+                : 'Una persona de Gestió o Secretaria amb permís de visualització i edició pot acreditar la decisió. Quan el SIF disposi de les proves signades, podràs aplicar l’aprovació. Si ja s’ha aplicat, recupera la preparació.'
         };
         const list = document.createElement('ul');
         const add = text => {
@@ -224,11 +234,11 @@
             fields.disabled = true;
             confirm.hidden = true;
             ticket = null;
-            result.textContent = 'Comprovant la baixa…';
+            result.textContent = action==='apply_signed' ? 'Verificant l’aprovació signada al SIF…' : 'Comprovant la baixa…';
             request.done(reply => {
                 if (reply?.ok!==true || !['PREPARING','READY','REVIEW','SPECIALIST_REVIEW','SPECIALIST_READY','APPROVED','BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING','COMPLETE'].includes(reply.phase)) {
                     result.textContent='Resposta no confirmada. Recupera la preparació abans de repetir.';
-                    if (action==='confirm') { fields.dataset.locked='1'; if(prepare)prepare.hidden=true; }
+                    if (action==='confirm' || action==='apply_signed') { fields.dataset.locked='1'; if(prepare)prepare.hidden=true; }
                     return;
                 }
                 if (reply.phase==='SPECIALIST_REVIEW') {
@@ -336,14 +346,35 @@
                         action.textContent = label;
                         result.append(action);
                     }
+                    const application=signedApplication(reply);
+                    if (application) {
+                        const details=document.createElement('details');
+                        const title=document.createElement('summary');
+                        title.textContent='Aplica l’aprovació signada del SIF';
+                        const hint=document.createElement('p');
+                        hint.textContent=decisionMessage(reply.draft)+' El SIF verificarà les signatures i aplicarà la decisió econòmica, inclosa la reserva si correspon. No s’executarà cap retorn ni es tramitarà la baixa acadèmica fins a la fase corresponent.';
+                        const apply=document.createElement('button');
+                        apply.type='button';
+                        apply.className='btn btn-primary';
+                        apply.textContent='Verifica i aplica la decisió econòmica';
+                        apply.addEventListener('click',()=>{
+                            if (!busy && result.contains(apply) && root.isConnected) submit('apply_signed',application);
+                        });
+                        details.append(title,hint,apply);
+                        result.append(details);
+                    }
                     groupedProposal(reply.review);
                 }
                 else if (reply.phase==='REVIEW' && action==='resume') result.append(' Torna a comprovar la baixa per actualitzar les dades del SIF.');
             }).fail(xhr => {
                 // A failed confirmation may already have committed. Require recovery, not a new edit.
-                if (action === 'confirm') {
+                if (action === 'confirm' || action === 'apply_signed') {
                     fields.dataset.locked = '1';
                     if (prepare) prepare.hidden = true;
+                }
+                if (action==='apply_signed') {
+                    result.textContent='Aplicació no confirmada. Recupera la preparació per comprovar l’estat del SIF abans de repetir. Si continua pendent, revisa les signatures i els permisos.';
+                    return;
                 }
                 result.textContent = xhr.responseJSON?.message || 'Resposta no confirmada. Recupera la preparació abans de repetir.';
             }).always(() => {

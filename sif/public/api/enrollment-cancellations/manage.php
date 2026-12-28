@@ -254,6 +254,97 @@ try {
         return;
     }
 
+    $makeExecutor = static function () use ($db,$cases,$invoices,$funds,$validator,$snapshots): EnrollmentCancellationExecutionService {
+        $paymentService = new PaymentService(
+            new TransactionRunner($db),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(
+                new UuidGenerator(),
+                new PaymentStatusCalculator()
+            )
+        );
+
+        $refunds = new ManualRefundService(
+            new ManualPaymentInvoiceRepository(),
+            new ManualRefundPayloadBuilder(),
+            $paymentService,
+            $funds
+        );
+
+        $credits = new CreditBalanceService(
+            new TransactionRunner($db),
+            new CreditBalanceRepository(new UuidGenerator()),
+            new ManualPaymentInvoiceRepository(),
+            new CreditBalancePayloadBuilder(),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(
+                new UuidGenerator(),
+                new PaymentStatusCalculator()
+            ),
+            new PayloadIdempotencyValidator(),
+            $funds
+        );
+
+        return new EnrollmentCancellationExecutionService(
+                $db,
+                $cases,
+                $invoices,
+                $funds,
+                $validator,
+                $snapshots,
+                new EnrollmentCancellationFundReconciliationService(
+                    $db,
+                    $invoices,
+                    $funds
+                ),
+                $refunds,
+                $credits,
+                new FiscalCorrectionDecisionRepository(),
+                new OperationalEventRepository(new UuidGenerator()),
+                new EnrollmentCancellationEventRepository(
+                    new UuidGenerator()
+                )
+            );
+    };
+
+    // Apply only an already published, independently signed individual decision.
+    if ($action==='apply_signed') {
+        if (($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
+            || getenv('SIF_CANCELLATION_2008_PAID')!=='1' || getenv('SIF_CANCELLATION_2008_SIGNED_APPROVAL')!=='1'
+            || in_array('PAYMENT_CHANNEL',(array)($actor['roles']??[]),true))
+            throw SifException::forbidden('Signed cancellation unavailable');
+        if (count($payload)!==4 || !is_int($payload['id_insc']??null)
+            || !is_string($payload['request_id']??null) || !preg_match('/^CANCEL-[a-f0-9]{32}$/D',$payload['request_id'])
+            || !is_string($payload['ticket']??null) || !preg_match('/^[a-f0-9]{64}$/D',$payload['ticket']))
+            throw SifException::validation('Invalid signed cancellation reference');
+        $id=positiveCancellationInt($payload['id_insc'],'Invalid inscription ID');
+        $request=$payload['request_id'];
+        $operator=(string)($actor['actor_id']??'');
+        $web=ConnectionFactory::makeLegacy($config);
+        if ($web===$db || $db->inTransaction() || $web->inTransaction()
+            || $db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql' || $web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
+            || $db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+            || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            throw SifException::forbidden('Wrong cancellation environment');
+        $web->setAttribute(PDO::ATTR_EMULATE_PREPARES,false);
+        $web->exec("SET time_zone='+00:00'");
+        $intra=ConnectionFactory::makeLegacyIntranet($config);
+        if ($intra===$db || $intra===$web) throw SifException::forbidden('Separate authority connection required');
+        $authority=new \Prisma\Sif\Service\EnrollmentCancellationRouteAuthority($intra);
+        $ticket=$payload['ticket'];
+        $authorityCheck=static function(array $plan) use ($authority,$ticket,$request,$web,$id,$operator):bool {
+            // Called under the original WEB lock and the evidence custody lock.
+            $draft=\Prisma\Sif\Service\EnrollmentCancellationWebApproval::lockedIntent($web,$request,$id,$operator);
+            return !isset($draft['intent']['final_ticket']) && !isset($draft['intent']['course_cancellation'])
+                && hash_equals(hash('sha256',$request.$draft['input_hash'].$draft['source_hash']),$ticket)
+                && $authority($plan);
+        };
+        $applied=\Prisma\Sif\Service\TransitionalEnrollmentSignedEvidence::applyCurrentApprovedCancellation(
+            $makeExecutor(),$request,$operator,$web,$id,$authorityCheck);
+        JsonResponse::send(['ok'=>true,'request_id'=>$request,'enrollment_id'=>$id,'state'=>$applied['state']]);
+        return;
+    }
+
     if ($action === 'execute') {
         $context = (new PaymentAuditContextFactory())->build(
             $config, $actor, [], 'CANCEL_OPERATION', 'INTRANET', 'UC086_CANCELLATION_ECONOMIC'
@@ -261,7 +352,7 @@ try {
         $context['changeset'] = ['scope' => 'ENROLLMENT_CANCELLATION_EXECUTION'];
         $result = (new CompositePaymentActionService(new PaymentActionGateway(
             $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
-        )))->run($context, function (\PDO $db) use ($payload, $actor, $manageRoles, $cases, $invoices, $funds, $validator, $snapshots): array {
+        )))->run($context, function (\PDO $db) use ($payload, $actor, $manageRoles, $makeExecutor): array {
             assertCancellationRole($actor, $manageRoles, 'manage');
             $decision = $payload['decision'] ?? null;
             if (!is_array($decision)) {
@@ -270,56 +361,7 @@ try {
                 );
             }
 
-            $paymentService = new PaymentService(
-                new TransactionRunner($db),
-                new PaymentPayloadValidator(),
-                new PaymentRepository(
-                    new UuidGenerator(),
-                    new PaymentStatusCalculator()
-                )
-            );
-
-            $refunds = new ManualRefundService(
-                new ManualPaymentInvoiceRepository(),
-                new ManualRefundPayloadBuilder(),
-                $paymentService,
-                $funds
-            );
-
-            $credits = new CreditBalanceService(
-                new TransactionRunner($db),
-                new CreditBalanceRepository(new UuidGenerator()),
-                new ManualPaymentInvoiceRepository(),
-                new CreditBalancePayloadBuilder(),
-                new PaymentPayloadValidator(),
-                new PaymentRepository(
-                    new UuidGenerator(),
-                    new PaymentStatusCalculator()
-                ),
-                new PayloadIdempotencyValidator(),
-                $funds
-            );
-
-            return (new EnrollmentCancellationExecutionService(
-                    $db,
-                    $cases,
-                    $invoices,
-                    $funds,
-                    $validator,
-                    $snapshots,
-                    new EnrollmentCancellationFundReconciliationService(
-                        $db,
-                        $invoices,
-                        $funds
-                    ),
-                    $refunds,
-                    $credits,
-                    new FiscalCorrectionDecisionRepository(),
-                    new OperationalEventRepository(new UuidGenerator()),
-                    new EnrollmentCancellationEventRepository(
-                        new UuidGenerator()
-                    )
-                ))->executeInTransaction(
+            return $makeExecutor()->executeInTransaction(
                     requiredCancellationRequestId(
                         $payload['request_id'] ?? null
                     ),

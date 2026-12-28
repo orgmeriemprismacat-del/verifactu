@@ -13,7 +13,7 @@ const context = {window:{}};
 const script = read('intranet/public/js/baixa-curs.js');
 assert(script.includes('window.PrismaBaixa = {init};'));
 // Test-only exposure of the pure helpers, not an additional browser API.
-vm.runInNewContext(script.replace('window.PrismaBaixa = {init};','window.PrismaBaixa = {init,amount,decisionMessage};'),context);
+vm.runInNewContext(script.replace('window.PrismaBaixa = {init};','window.PrismaBaixa = {init,amount,decisionMessage,signedApplication};'),context);
 const {amount,decisionMessage}=context.window.PrismaBaixa;
 let count=0;
 for(const [raw,expected] of [['1',100],['30,00',3000],['0.01',1],['89.99',8999],['90',null],['0',null],['-1',null],['1e1',null],['12.345',null],['',null]]) {
@@ -76,3 +76,15 @@ assert.deepEqual(links(['APPROVAL']),[]);
 assert.deepEqual(links(['EXCESS','PAID_WITHOUT_INVOICE','INCOMPLETE']).map(([view])=>view),['money','invoice']);
 assert.deepEqual(links(['CLASSIFY','RECTIFIED']).map(([view])=>view),['invoice']);
 console.log('PASS cancellation reconciliation routes');
+
+const signed = context.window.PrismaBaixa.signedApplication;
+const pending = {ok:true,phase:'REVIEW',approval_enabled:true,ticket:'a'.repeat(64),
+    withdrawal_reference:'CANCEL-'+'b'.repeat(32),
+    draft:{choice:'REFUND_PARTIAL',paid:9000,refund:3000,keep:6000,hold:0},
+    review:{issues:['APPROVAL'],documents:[{role:'ROOT'}]}};
+assert.deepEqual({...signed(pending)},{ticket:pending.ticket});
+for (const patch of [{phase:'APPROVED'},{approval_enabled:false},{ticket:'bad'},
+    {draft:{...pending.draft,keep:0}},{review:{...pending.review,documents:[]}},
+    ...['EXCESS','PAID_WITHOUT_INVOICE','PAY_LINK'].map(issue=>({review:{...pending.review,issues:[issue]}}))])
+    assert.equal(signed({...pending,...patch}),null);
+console.log('PASS signed application ticket and review exclusions');

@@ -526,6 +526,24 @@ final class IntranetCancellationCommand
 
     public static function run(Usuari $user,int $id,string $dni,string $action,array $payload,?string $finalTicket=null): array
     {
+        if ($action==='apply_signed') {
+            self::ensure($finalTicket===null && array_keys($payload)===['ticket'] && is_string($payload['ticket'])
+                && preg_match('/^[a-f0-9]{64}$/D',$payload['ticket'])===1 && getenv('INTRA_CANCELLATION_2008_PAID')==='1');
+            // Resume releases the WEB named lock before the SIF owner acquires it.
+            $saved=self::runInternal($user,$id,$dni,'resume',[],null,null,null);
+            self::ensure(($saved['phase']??null)==='REVIEW' && ($saved['approval_enabled']??false)===true
+                && isset($saved['withdrawal_reference'],$saved['review']) && hash_equals($saved['ticket'],$payload['ticket']),
+                'Recupera la preparació vigent abans d’aplicar l’aprovació.');
+            [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+            $request=$saved['withdrawal_reference'];
+            $reply=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+                ['action'=>'apply_signed','request_id'=>$request,'id_insc'=>$id,'ticket'=>$payload['ticket']]);
+            self::ensure(($reply['_http_status']??null)===200 && ($reply['ok']??null)===true
+                && ($reply['request_id']??null)===$request && ($reply['enrollment_id']??null)===$id
+                && ($reply['state']??null)==='ECONOMIC_FISCAL_APPLIED',
+                'No s’ha confirmat l’aprovació. Recupera la preparació i comprova les acreditacions del SIF.');
+            return self::runInternal($user,$id,$dni,'resume',[],null,null,null);
+        }
         return self::runInternal($user,$id,$dni,$action,$payload,null,null,$finalTicket);
     }
 
