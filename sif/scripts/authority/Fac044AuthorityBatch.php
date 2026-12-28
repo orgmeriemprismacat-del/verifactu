@@ -27,7 +27,7 @@ final class Fac044AuthorityBatch
      * Never choose a default value, overwrite a conflicting environment or
      * change the runtime-secrets file, and never broaden PAY's allowlist.
      */
-    public static function loadAuthoritySettings():void
+    public static function loadAuthoritySettings(?Fac044CronStatus $bootstrap=null):void
     {
         if (PHP_SAPI!=='cli') throw new \LogicException('Private source CLI only');
         $explicit=getenv('SIF_RUNTIME_SECRETS_FILE');
@@ -35,17 +35,31 @@ final class Fac044AuthorityBatch
         $candidates=is_string($explicit)&&trim($explicit)!==''
             ?[trim($explicit)]:[$app.'/private/config/runtime-secrets.ini',dirname($app).'/private/config/runtime-secrets.ini'];
         $existing=array_values(array_filter($candidates,'is_file'));
+        $bootstrap?->report('RUNNING','authority_ini_selection',['ini_candidates_found'=>count($existing),
+            'explicit_ini_path'=>is_string($explicit)&&trim($explicit)!=='']);
         if (count($existing)>1) throw new \RuntimeException('Ambiguous authority configuration');
         if ($existing===[]) return; // env-only deployment
         $path=$existing[0];
+        $bootstrap?->report('RUNNING','authority_ini_directory');
         RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname($path));
-        $values=@parse_ini_string(RefundRegistrationEvidenceSource::readPrivateFile($path,1048576),false,INI_SCANNER_RAW);
+        $mode=@fileperms($path);
+        $bootstrap?->report('RUNNING','authority_ini_read',['ini_readable'=>is_readable($path),
+            'ini_private_mode'=>is_int($mode)&&($mode&0077)===0,'ini_symlink'=>is_link($path)]);
+        $bytes=RefundRegistrationEvidenceSource::readPrivateFile($path,1048576);
+        $bootstrap?->report('RUNNING','authority_ini_parse');
+        $values=@parse_ini_string($bytes,false,INI_SCANNER_RAW);
         if (!is_array($values)) throw new \RuntimeException('Authority configuration unavailable');
         foreach (['FAC044_SOURCE_ISSUER_DEV','FAC044_SOURCE_ISSUER_PURPOSE','FAC044_SOURCE_ISSUER_PRIVATE_DIR'] as $name) {
             if (!array_key_exists($name,$values)) continue;
             $value=$values[$name];
-            self::need(is_string($value)&&$value!==''&&preg_match('/[\x00-\x1f\x7f]/D',$value)!==1);
             $current=getenv($name);
+            $bootstrap?->report('RUNNING',match($name) {
+                'FAC044_SOURCE_ISSUER_DEV'=>'authority_ini_gate',
+                'FAC044_SOURCE_ISSUER_PURPOSE'=>'authority_ini_purpose',
+                'FAC044_SOURCE_ISSUER_PRIVATE_DIR'=>'authority_ini_private_dir',
+            },['ini_value_present'=>is_string($value)&&$value!=='',
+                'environment_value_present'=>$current!==false,'environment_matches_ini'=>$current===false||$current===$value]);
+            self::need(is_string($value)&&$value!==''&&preg_match('/[\x00-\x1f\x7f]/D',$value)!==1);
             self::need($current===false||$current===$value);
             if ($current===false&&!putenv($name.'='.$value)) throw new \RuntimeException('Authority configuration unavailable');
         }
@@ -293,14 +307,30 @@ final class Fac044AuthorityBatch
      * source inputs once private custody is available. There is no assumed
      * stdout, and no new gate. Missing evidence remains REVIEW.
      */
-    public static function run(string $stage):int
+    public static function run(string $stage,?Fac044CronStatus $bootstrap=null):int
     {
         if (PHP_SAPI!=='cli') return 1;
         $root=getenv('FAC044_SOURCE_ISSUER_PRIVATE_DIR');$purpose=getenv('FAC044_SOURCE_ISSUER_PURPOSE');
-        if (!is_string($root)||!is_string($purpose)||!in_array($stage,['course-owner','intake-prepare','intake-sign'],true)) return 1;
+        $bootstrap?->report('RUNNING','authority_runtime_configuration',[
+            'private_dir_configured'=>is_string($root)&&trim($root)!=='',
+            'purpose_configured'=>is_string($purpose)&&trim($purpose)!=='',
+            'purpose_valid'=>in_array($purpose,['REQUEST','OWNERSHIP'],true),
+            'development_environment'=>getenv('SIF_ENV')==='development',
+            'existing_issuer_gate_enabled'=>getenv('FAC044_SOURCE_ISSUER_DEV')==='1',
+        ]);
+        if (!is_string($root)||trim($root)===''||!is_string($purpose)||trim($purpose)===''
+            ||!in_array($stage,['course-owner','intake-prepare','intake-sign'],true)) return 1;
+        $directoryExists=is_dir($root);
+        $mode=$directoryExists?@fileperms($root):false;
+        $bootstrap?->report('RUNNING','authority_private_directory',[
+            'directory_exists'=>$directoryExists,'directory_private_mode'=>is_int($mode)&&($mode&0077)===0,
+            'directory_symlink'=>is_link($root),'directory_writable'=>$directoryExists&&is_writable($root)
+        ]);
         $root=self::privateDir($root);
+        $bootstrap?->report('RUNNING','authority_batch_lock');
         $lock=self::lock($root,'fac044-'.$stage);
         if ($lock===null) return 1;
+        $bootstrap?->report('RUNNING','authority_worker');
         $run='run-'.bin2hex(random_bytes(16));
         $name='fac044-'.$stage.'-status.json';
         $state=['schema'=>'FAC044_AUTHORITY_BATCH_V1','run_id'=>$run,'stage'=>$stage,

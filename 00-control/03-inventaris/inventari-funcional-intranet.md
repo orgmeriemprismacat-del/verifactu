@@ -416,6 +416,13 @@ El recompte és de files agrupades de treball, **no** una mesura percentual de c
 
 **Seguiment FAC-044 · Comvive:** diagnòstic privat de la preparació de titularitat amb etapa, estat, recompte i digest; no altera ACL, gates, certificació ni reserves. [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-DEV-TITULARITAT-OPERATIVA-2026-12-28.md). Pendent execució PAY-DEV.
 
+**Seguiment FAC-044 · diagnòstic bootstrap (28/12/2026):** dues execucions
+DEV comunicades amb error genèric abans de l'ACK. El productor conserva
+l'última etapa i indicadors no sensibles de dependències, INI, configuració,
+custòdia i retorn del worker; no modifica gates, ACL, proves signades,
+reserves ni flux econòmic. Codi candidat, nova execució física de les fonts
+independents pendent. [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-DEV-TITULARITAT-OPERATIVA-2026-12-28.md).
+
 **Seguiment FAC-044 · REVIEW de titularitat:** execució real comunicada PAY-DEV de 15 selectors: 0 drafts, 15 REVIEW. Afegits diagnòstics privats de causa per selector i resum segons les mateixes comprovacions de cobertura i procedència, sense canviar elegibilitat ni cap gate; pendent nova execució i evidència real. [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-DEV-TITULARITAT-OPERATIVA-2026-12-28.md).
 
 > **28/12/2026 · FAC-002/FAC-009/FAC-016/FAC-037/FAC-044:** [Compensacions amb arrels rectificades i USOC](../01-governanca/DEC-UC004-MULTILINIA-RECTIFICADES-USOC-2026-12-28-01.md). Candidat transitori; partida de l'alumne i context de rebut mixt comprovats localment; titularitat independent de l'entitat i línies lliures positives no natives pendents, QA real NV. Sense flags ni desplegament.
