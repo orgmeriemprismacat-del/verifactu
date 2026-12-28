@@ -39,8 +39,21 @@ final class ManualWorkspaceLaterInstallmentGuard
         if(!hash_equals($this->command['fingerprint'],$p['fingerprint'])
             ||!hash_equals($this->command['fiscal_fingerprint'],Uc023FrozenFiscalApprovalRepository::digest($p['fiscal'])))
             throw SifException::conflict('UC023 later preview has changed');
-        Uc023ManualCommercialSnapshotProducer::assertNoIntent($db,$id,$p['proposal']['scope']['idpag'],true);
+        $this->assertPendingSet($db,$p);
+
         return $p;
+    }
+
+    public function assertPendingSet(PDO $db,array $p,bool $excludeCandidate=false):void
+    {
+        $expected=$p['proposal']['pending_tpv_transfer_set'];
+        if($expected===[]){
+            Uc023ManualCommercialSnapshotProducer::assertNoIntent($db,$this->command['anchor'],$p['proposal']['scope']['idpag'],true);
+            return;
+        }
+        $actual=Uc023PendingTpvTransfer::observeLater($db,$p['observation']['scope'],$p['coverage'],
+            $p['proposal']['operation'],$p['context'],true,$excludeCandidate);
+        if($actual!==$expected)throw SifException::conflict('UC023 later pending order set changed');
     }
 
     /** Called only by the transaction owner after BEGIN and before evidence. */
@@ -126,6 +139,7 @@ final class ManualWorkspaceLaterInstallmentGuard
     public function beforeCommit(PDO $db):void
     {
         $p=$this->preparedForStaging($db);$scope=$p['proposal']['scope'];
+        $this->assertPendingSet($db,$p,true);
         TransitionalProjectionIngress::assertNoForeignOwner($db,$scope['inscription_id']);
         // WEB hasn't been projected yet. Recheck the original enrollment and
         // recipient rather than demanding the new charge already be in WEB.

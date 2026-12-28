@@ -176,18 +176,14 @@ final class ManualWorkspaceUc023Command
     {
         if(!is_int($command['anchor']??null))throw SifException::validation('Missing manual anchor');
         self::authorize($sif,$config,$actor,true);
-        // Same lock order as signed callback/worker: ORDER before FLOW.
-        $order=Uc023PendingTpvTransfer::orderForAnchor($sif,$command['anchor']);
-        $orderLock=$order===null?null:RedsysOrderCriticalSection::acquire($sif,$order);
-        try{
+        // Acquire every pending order in stable order before FLOW.
+        return Uc023PendingTpvTransfer::withOrders($sif,$command['anchor'],function()use($sif,$web,$intra,$config,$actor,$command):array{
             if(!ManualLinkedRuntime::fenceEnabled())return $this->executeUnderLease($sif,$web,$intra,$config,$actor,$command,false);
             $result=CourseCancellationIngressFence::withAnchor($sif,$web,$command['anchor'],
                 fn()=>$this->executeUnderLease($sif,$web,$intra,$config,$actor,$command,true));
             if(($result['status']??null)==='UC023_COMMITTED')$result=array_replace($result,(new Uc023FirstManualSettlementDispatcher())->continueCommittedReceipt($sif,$config,$result['uuid_payment'],$result['uuid_factura'],$command['anchor']));
             return $result;
-        }finally{
-            if($orderLock!==null)RedsysOrderCriticalSection::release($sif,$orderLock);
-        }
+        });
     }
     private function executeUnderLease(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,array $command,bool $deferPostcommit):array
     {
@@ -288,7 +284,7 @@ final class ManualWorkspaceUc023Command
                     'fiscal_fingerprint'=>$command['fiscal_fingerprint'],
                     'commercial_snapshot_sha256'=>$producer?->digest(),
                     'historical_base_sha256'=>$producer?->historicalAddendum()['base_sha256']??null,
-                    'historical_addendum'=>$producer?->historicalAddendum(),'delivery'=>$command['delivery']
+                    'historical_addendum'=>$producer?->historicalAddendum(),'pending_tpv_transfer_set'=>$producer?->pendingSet()??[],'delivery'=>$command['delivery']
                 ]
             ]);
             $guard->beforeCommit($db);

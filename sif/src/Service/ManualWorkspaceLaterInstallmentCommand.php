@@ -48,9 +48,12 @@ final class ManualWorkspaceLaterInstallmentCommand
 
     public function execute(PDO $db,PDO $web,PDO $intra,array $config,array $actor,array $command):array
     {
-        if(!ManualLinkedRuntime::fenceEnabled())return $this->executeUnderLease($db,$web,$intra,$config,$actor,$command,false);
         self::validate($command);
-        $result=CourseCancellationIngressFence::withAnchor($db,$web,$command['anchor'],fn()=>$this->executeUnderLease($db,$web,$intra,$config,$actor,$command,true));
+        ManualWorkspaceUc023Command::authorize($db,$config,$actor,true);
+        if(!ManualLinkedRuntime::fenceEnabled())return Uc023PendingTpvTransfer::withOrders($db,$command['anchor'],
+            fn()=>$this->executeUnderLease($db,$web,$intra,$config,$actor,$command,false));
+        $result=Uc023PendingTpvTransfer::withOrders($db,$command['anchor'],fn()=>
+            CourseCancellationIngressFence::withAnchor($db,$web,$command['anchor'],fn()=>$this->executeUnderLease($db,$web,$intra,$config,$actor,$command,true)));
         return $result+(new Uc023FirstManualSettlementDispatcher())->continueCommittedReceipt($db,$config,$result['uuid_payment'],$result['uuid_factura'],$command['anchor']);
     }
     private function executeUnderLease(PDO $db,PDO $web,PDO $intra,array $config,array $actor,array $command,bool $deferPostcommit):array
@@ -116,7 +119,8 @@ final class ManualWorkspaceLaterInstallmentCommand
                     'kind'=>'LATER','uuid_operation'=>$uuid,'inscription_id'=>$scope['inscription_id'],'idpag'=>$scope['idpag'],
                     'amount'=>$c['collection']['amount'],'paid_before'=>$scope['paid_before'],
                     'receipt_reference_hash'=>hash('sha256',$c['collection']['reference']),
-                    'fiscal_fingerprint'=>$c['fiscal_fingerprint'],'commercial_snapshot_sha256'=>$p['proposal']['snapshot_sha256'],'delivery'=>$delivery,
+                    'fiscal_fingerprint'=>$c['fiscal_fingerprint'],'commercial_snapshot_sha256'=>$p['proposal']['snapshot_sha256'],
+                    'pending_tpv_transfer_set'=>$p['proposal']['pending_tpv_transfer_set'],'delivery'=>$delivery,
                 ]]);
             $commitAttempted=true;
             if(!$db->commit())throw SifException::unavailable('UC023 later dispatch ACK uncertain');

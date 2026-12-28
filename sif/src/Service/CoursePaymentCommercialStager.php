@@ -256,7 +256,9 @@ final class CoursePaymentCommercialStager
             ||!$proposal->needsInsert()||trim($actor)===''||strlen($actor)>120)
             throw SifException::unavailable('UC023 manual commercial staging is disabled');
         (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'development');
-        return $this->stageManualGraph($db,$proposal->operation(),$proposal->context(),$actor,'uc023-manual-first-v1');
+        $verifiedPending=$proposal->pendingSet()!==[];
+        if($verifiedPending)$proposal->assertPendingSet($db);
+        return $this->stageManualGraph($db,$proposal->operation(),$proposal->context(),$actor,'uc023-manual-first-v1',$verifiedPending);
     }
 
     /** Only the locked, authorized later command supplies an observed graph. */
@@ -265,7 +267,9 @@ final class CoursePaymentCommercialStager
         if(!ManualWorkspaceLaterInstallmentCommand::TERMINAL_RELEASED||!$db->inTransaction())
             throw SifException::unavailable('UC023 later staging is disabled');
         $prepared=$guard->preparedForStaging($db);
-        return $this->stageManualGraph($db,$prepared['proposal']['operation'],$prepared['context'],$actor,'uc023-manual-later-v1');
+        $verifiedPending=$prepared['proposal']['pending_tpv_transfer_set']!==[];
+        $guard->assertPendingSet($db,$prepared);
+        return $this->stageManualGraph($db,$prepared['proposal']['operation'],$prepared['context'],$actor,'uc023-manual-later-v1',$verifiedPending);
     }
 
     /** Materialize the separately attested existing receipt, not a payment intent. */

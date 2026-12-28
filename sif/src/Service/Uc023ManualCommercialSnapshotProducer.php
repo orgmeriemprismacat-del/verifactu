@@ -31,6 +31,20 @@ final class Uc023ManualCommercialSnapshotProducer
     {
         return $this->pendingProof()['uuid_intent']??null;
     }
+    public function pendingSet():array
+    {
+        $price=json_decode($this->operation['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        return $price['pending_tpv_transfer_set']??[];
+    }
+    public function assertPendingSet(PDO $db):void
+    {
+        if(!$db->inTransaction()||$this->pendingSet()===[])
+            throw SifException::conflict('UC023 pending-set staging requires original locked source');
+        $proof=Uc023PendingTpvTransfer::observeSet($db,$this->scope['member_ids'][0],$this->scope['idpag'],
+            true,$this->operation,$this->context,true,true);
+        if(self::digestValue($proof)!==self::digestValue($this->pendingSet()))
+            throw SifException::conflict('UC023 pending order set changed');
+    }
     private function pendingProof():?array
     {
         $price=json_decode($this->operation['PRICE_SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
@@ -74,19 +88,17 @@ final class Uc023ManualCommercialSnapshotProducer
         $reason=self::classifyFirstOperation($rows);
         if($reason===null)return null;
         $review=['reason'=>$reason];
+        if($transferAmount!==null&&in_array($reason,['PRIOR_TPV_INTENT','COMPETING_OPERATIONS'],true)){
+            try{
+                Uc023PendingTpvTransfer::observeSet($sif,$id,$idpag,false);
+                return null;
+            }catch(SifException $failure){
+                if($failure->getCode()!==409)throw $failure;
+            }
+        }
         // Show only a matching order of this exact enrollment/payment scope.
         // An arbitrary related intent must not become a selectable receipt.
         if($reason==='PRIOR_TPV_INTENT'){
-            if($transferAmount!==null){
-                try{
-                    Uc023PendingTpvTransfer::observe($sif,$rows[0],$id,$idpag,$transferAmount,false);
-                    return null;
-                }catch(SifException $failure){
-                    if($failure->getCode()!==409)throw $failure;
-                    // An incompatible amount or existing signed evidence
-                    // remains a review, not a demand for bank cancellation.
-                }
-            }
             $intents=self::rows($sif,"SELECT DS_ORDER,STATUS FROM redsys_payment_intent
                 WHERE UUID_INTENT=? AND IDPAG=? AND SOURCE_TYPE='CURS' AND SOURCE_ID=? LIMIT 2",
                 [$rows[0]['UUID_INTENT'],$idpag,(string)$id]);
@@ -107,12 +119,33 @@ final class Uc023ManualCommercialSnapshotProducer
     {
         self::assertTarget($sif,$web);
         $id=$scope['member_ids'][0];$idpag=$scope['idpag'];
-        $historical=null;$pending=false;
+        $historical=null;
         $existing=self::firstOperationRows($sif,$id,$sif->inTransaction());
         $review=self::classifyFirstOperation($existing);
-        if($review==='COMPETING_OPERATIONS')throw SifException::conflict('UC023 competing commercial history');
-        if($review!==null&&$review!=='PRIOR_TPV_INTENT')throw SifException::conflict('UC023 prior fiscal/payment identity requires reconciliation');
-        $pending=$review==='PRIOR_TPV_INTENT';
+        // Existing TPV events are immutable checkout identities, not money.
+        // Stage a NEW economically independent transfer event on the same
+        // enrollment scope, with its own idempotency key and complete proof.
+        if(in_array($review,['PRIOR_TPV_INTENT','COMPETING_OPERATIONS'],true)){
+            if(getenv('SIF_UC023_HISTORICAL_SNAPSHOT_RECONCILIATION_ENABLED')!=='1'
+                ||getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_READ_ENABLED')!=='1')
+                throw SifException::unavailable('UC023 pending-source reconciliation disabled');
+            $context=self::readContext($sif,$web,$scope);
+            $uuid??=(new UuidGenerator())->generate();
+            $candidate=self::build($context,$scope,$collection,$uuid);
+            $own=!$sif->inTransaction();
+            if($own&&!$sif->beginTransaction())throw SifException::unavailable('UC023 pending-set observation unavailable');
+            try{
+                $proof=Uc023PendingTpvTransfer::observeSet($sif,$id,$idpag,true,$candidate,$context);
+                foreach($proof as $p)if($p['uuid_operation']===$uuid)
+                    throw SifException::conflict('UC023 transfer needs a distinct commercial identity');
+                $candidate=Uc023PendingTpvTransfer::independentOperation($candidate,$proof);
+            }finally{
+                if($own&&$sif->inTransaction()&&!$sif->rollBack())
+                    throw SifException::unavailable('UC023 pending-set observation rollback unavailable');
+            }
+            return new self($context,$scope,$collection,$candidate,true);
+        }
+        if($review!==null)throw SifException::conflict('UC023 prior fiscal/payment identity requires reconciliation');
         if($existing!==[]){
             $row=$existing[0];$price=json_decode((string)($row['PRICE_SNAPSHOT_JSON']??''),true);
             // An exact UC014 legacy source can be supplemented without
@@ -132,7 +165,6 @@ final class Uc023ManualCommercialSnapshotProducer
                 throw SifException::conflict('UC023 original operation changed');
             $uuid=$row['UUID_OPERATION'];
         }
-        if($pending&&$historical===null)throw SifException::conflict('UC023 unsupported pending TPV commercial source');
         if($historical===null)self::assertNoIntent($sif,$id,$idpag,$sif->inTransaction());
         if(getenv('SIF_UC023_MANUAL_COMMERCIAL_SNAPSHOT_READ_ENABLED')!=='1')
             throw SifException::unavailable('UC023 manual commercial source is disabled');
@@ -146,19 +178,14 @@ final class Uc023ManualCommercialSnapshotProducer
             try{
                 $locked=(new \Prisma\Sif\Repository\CommercialOperationRepository())->findByUuid($sif,$historical['UUID_OPERATION'],true);
                 if(!is_array($locked)||self::immutableDigest($locked)!==self::immutableDigest($historical)
-                    ||($locked['STATUS']??null)!==($pending?'INTENT_CREATED':'READY_FOR_PAYMENT'))throw SifException::conflict('UC023 historical source changed');
+                    ||($locked['STATUS']??null)!=='READY_FOR_PAYMENT')throw SifException::conflict('UC023 historical source changed');
                 foreach(['UUID_FACTURA','UUID_PAYMENT'] as $field)
                     if(!in_array($locked[$field]??null,[null,''],true))throw SifException::conflict('UC023 historical source already consumed');
                 if(($locked['UUID_INTENT']??null)!==($historical['UUID_INTENT']??null))
                     throw SifException::conflict('UC023 historical intention changed');
                 (new CoursePaymentCommercialStager(new UuidGenerator()))->assertHistoricalManualGraph($sif,$historical,$context);
-                if($pending){
-                    $proof=Uc023PendingTpvTransfer::observe($sif,$locked,$id,$idpag,$collection['amount'],true,$row);
-                    $row=self::supplementPending($historical,$row,$proof);
-                }else{
-                    $proofs=Uc023HistoricalCommercialReconciliation::retirementProofs($sif,$row,$id,$idpag);
-                    $row=Uc023HistoricalCommercialReconciliation::supplement($historical,$row,$proofs);
-                }
+                $proofs=Uc023HistoricalCommercialReconciliation::retirementProofs($sif,$row,$id,$idpag);
+                $row=Uc023HistoricalCommercialReconciliation::supplement($historical,$row,$proofs);
             }finally{
                 if($own&&$sif->inTransaction()&&!$sif->rollBack())throw SifException::unavailable('UC023 historical observation rollback unavailable');
             }
@@ -503,7 +530,13 @@ final class Uc023ManualCommercialSnapshotProducer
             throw SifException::unavailable('UC023 commercial source gate lost');
         $context=self::readContext($sif,$web,$this->scope);
         $fresh=self::build($context,$this->scope,$this->collection,$this->operation['UUID_OPERATION']);
-        if($this->historical!==null){
+        if($this->pendingSet()!==[]){
+            if(getenv('SIF_UC023_HISTORICAL_SNAPSHOT_RECONCILIATION_ENABLED')!=='1')
+                throw SifException::unavailable('UC023 pending-set reconciliation gate lost');
+            $proof=Uc023PendingTpvTransfer::observeSet($sif,$this->scope['member_ids'][0],$this->scope['idpag'],
+                true,$this->operation,$context,true,true);
+            $fresh=Uc023PendingTpvTransfer::independentOperation($fresh,$proof);
+        }elseif($this->historical!==null){
             if(getenv('SIF_UC023_HISTORICAL_SNAPSHOT_RECONCILIATION_ENABLED')!=='1')
                 throw SifException::unavailable('UC023 historical reconciliation gate lost');
             $old=(new \Prisma\Sif\Repository\CommercialOperationRepository())->findByUuid($sif,$this->operation['UUID_OPERATION'],true);

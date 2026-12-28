@@ -48,7 +48,8 @@ final class Uc023LaterCommercialSnapshotProducer
                 'reference'=>$collection['reference'],'movement_date'=>$collection['date'],
                 'bank'=>$collection['bank'],'amount'=>$collection['amount']],$coverage);
         $source='ID_INSC:'.$id.'|IDPAG:'.$idpag.'|PAID_BEFORE:'.$before;
-        unset($price['historical_base_sha256'],$price['retirement_proofs_sha256'],$price['historical_payment_uuid']);
+        unset($price['historical_base_sha256'],$price['retirement_proofs_sha256'],$price['historical_payment_uuid'],
+            $price['pending_tpv_transfer'],$price['pending_tpv_transfer_set']);
         $price['schema']=self::SCHEMA;
         $price['paid_before']=ManualLinkedSettlementPolicy::money($before);
         $price['requested_amount']=$collection['amount'];
@@ -93,7 +94,8 @@ final class Uc023LaterCommercialSnapshotProducer
             $frozen['contract_discount'],$frozen['contract_total'],$prior,$amount);
         $components=$slice['discount_amount']==='0.00'?[]:(new CourseInstallmentDiscountComponentsAllocator())->allocate(
             $frozen['discount_components'],$frozen['contract_total'],$prior,$amount,$slice['discount_amount'],$frozen['contract_discount']);
-        unset($price['historical_base_sha256'],$price['retirement_proofs_sha256']);
+        unset($price['historical_base_sha256'],$price['retirement_proofs_sha256'],
+            $price['pending_tpv_transfer'],$price['pending_tpv_transfer_set']);
         $price['historical_payment_uuid']=$payment['UUID_PAYMENT'];
         $price['historical_original_amount']=$payment['IMPORT'];
         $price['schema']=self::SCHEMA;$price['paid_before']=$prior;$price['requested_amount']=$amount;

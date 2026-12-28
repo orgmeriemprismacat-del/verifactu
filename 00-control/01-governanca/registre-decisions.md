@@ -6156,3 +6156,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-TRANSFER-INTENT-PENDENT-2026-12-28-01
 
 [Transferència acreditada amb intenció TPV pendent](DEC-INTRA-FAC036-TRANSFER-INTENT-PENDENT-2026-12-28-01.md): acord Meriem. SUPERADA PARCIALMENT la prohibició de transferència amb intenció oberta de DEC-INTRA-FAC036-OPERACIO-PREVIEWS-2026-12-28-01 i DEC-INTRA-FAC036-TPV-INTENT-SENSE-COBRAMENT-2026-12-28-01. CURS primera fracció exacta sense cobrament ni cobertura, mateix graf i import, order lock abans de FLOW, evidència durable i incidència per ingrés TPV tardà diferent. Sense flags ni DDL; DEV físic i imports no coincidents pendents.
+
+### 28/12/2026 · DEC-INTRA-FAC036-TRANSFER-INTENTS-MULTIPLES-2026-12-28-01
+
+[Transferència independent amb imports diferents i múltiples intencions pendents](DEC-INTRA-FAC036-TRANSFER-INTENTS-MULTIPLES-2026-12-28-01.md): acord Meriem. SUPERADA PARCIALMENT la limitació d'una sola intenció i import idèntic de DEC-INTRA-FAC036-TRANSFER-INTENT-PENDENT-2026-12-28-01. CURS ordinari, primera i posteriors fraccions acreditades; graf TPV intacte, set complet i locks Redsys, clau de transferència separada, notificacions tardanes al circuit natiu. QA local PASS; DEV físic NV, sense flags, DDL ni desplegament.

@@ -3371,10 +3371,10 @@
         const blocked=!!commercialReview;
         const ready=readyActions.includes(p.action)&&!blocked;
         const reviewMessages={
-          COMPETING_OPERATIONS:'Hi ha més d’una operació comercial per a la inscripció. Cal conciliar-les abans de crear una factura.',
+          COMPETING_OPERATIONS:'Hi ha operacions amb dades o cobraments incompatibles. Revisa-les abans de continuar.',
           PRIOR_INVOICE:'Ja consta una identitat fiscal anterior. Consulta la factura original; no n’emetis una altra.',
           PRIOR_PAYMENT:'Ja consta un pagament anterior. Recupera el cobrament original i comprova les assignacions.',
-          PRIOR_TPV_INTENT:'La comanda TPV anterior no és compatible amb aquesta transferència o conté evidència de cobrament. Si s’ha cobrat, recupera el pagament original. Si no, revisa l’import i les dades de la compra.'
+          PRIOR_TPV_INTENT:'La comanda TPV anterior conté evidència de cobrament o dades incompatibles. Si s’ha cobrat, recupera el pagament original. Si no, revisa les dades de la compra.'
         };
         const summary=settlementSummary(ready?'Comprovació completada':commercialReview?.reason==='PRIOR_TPV_INTENT'?'TPV anterior pendent de resoldre':'Cal revisar l’operació',blocked?(reviewMessages[commercialReview.reason]||labels.REVIEW):labels[p.action]||labels.REVIEW,ready);
         const totals=node('div',null,'manual-settlement-tiles');
