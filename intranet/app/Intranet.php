@@ -2101,6 +2101,7 @@ class Intranet
         $transaction = false;
         $stmt = null;
         try {
+            $conWeb->assertCur010CourseAvailable($id2);
             if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException('LOCK_TRANSACTION_FAILED', 503);
             $transaction = true;
             $stmt = $conWeb->prepare($this->consultesBD_Web['cnsIdAula'] . ' FOR UPDATE');
@@ -2309,6 +2310,7 @@ class Intranet
         $transaction = false;
         $stmt = null;
         try {
+            $conWeb->assertCur010CourseAvailable($id2);
             if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException('QUALIFICATION_TRANSACTION_FAILED', 503);
             $transaction = true;
             $stmt = $conWeb->prepare('SELECT ID_CURS FROM curs WHERE ID_CURS = ? FOR UPDATE');
@@ -2891,6 +2893,14 @@ class Intranet
    * @return S'actualitza la data de valoracio a la taula de cursos el registre amb id $id amb la data actual
    */
 	public function actualitzaDataValoracio($id) {
+        if (Cur010LegacyAdmissionSession::requested()) {
+            if (!is_string($id)||!preg_match('/^[A-Za-z0-9_]{2,64}$/D',$id)) throw new RuntimeException('INVALID_INPUT',400);
+            $id2=substr($id,0,-1);
+            $conWeb=new LegacyConnexioWeb();
+            return $conWeb->updateCur010CoursePair($id2,
+                str_replace('id_Curs LIKE ?', 'LEFT(id_Curs, CHAR_LENGTH(id_Curs)-1) = ?', $this->consultesBD_Web['updDataValoracioVella']),
+                str_replace('LIKE ?', '= ?', $this->consultesBD_Web['updDataValoracio']),'s',[]);
+        }
 		$id2 = substr($id, 0, -1)."%";
 
 		echo $id2;
@@ -2938,14 +2948,21 @@ class Intranet
         $transaction = false;
         $stmt = null;
         try {
+            $conWeb->assertCur010CourseAvailable($id2);
             if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException('FISS_TRANSACTION_FAILED', 503);
             $transaction = true;
             $stmt = $conWeb->prepare('SELECT id_Curs FROM cursos WHERE id_Curs = ? FOR UPDATE');
             if (!$stmt || !$stmt->bind_param('s', $id) || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) throw new RuntimeException('FISS_COURSE_NOT_FOUND', 409);
             $conWeb->closeStmt();
             $stmt = null;
-            $stmt = $conWeb->prepare($this->consultesBD_Web['updDataValoracioFISSVella']);
-            if (!$stmt || !$stmt->bind_param('s', $prefix) || !$stmt->execute()) throw new RuntimeException('FISS_LEGACY_UPDATE_FAILED', 503);
+            $fissSql=$this->consultesBD_Web['updDataValoracioFISSVella'];
+            $fissScope=$prefix;
+            if (Cur010LegacyAdmissionSession::requested()) {
+                $fissSql=str_replace('id_Curs LIKE ?', 'LEFT(id_Curs, CHAR_LENGTH(id_Curs)-1) = ?', $fissSql);
+                $fissScope=$id2;
+            }
+            $stmt = $conWeb->prepare($fissSql);
+            if (!$stmt || !$stmt->bind_param('s', $fissScope) || !$stmt->execute()) throw new RuntimeException('FISS_LEGACY_UPDATE_FAILED', 503);
             $conWeb->closeStmt();
             $stmt = null;
             $stmt = $conWeb->prepare(str_replace('LIKE ?', '= ?', $this->consultesBD_Web['updDataValoracioFISS']));
@@ -19101,6 +19118,13 @@ class Intranet
 		else
 			$valFiss = null;
 
+        if (Cur010LegacyAdmissionSession::requested()) {
+            $conWeb=new LegacyConnexioWeb();
+            return $conWeb->updateCur010CoursePair($idCurs,
+                str_replace('id_Curs LIKE ?', 'LEFT(id_Curs, CHAR_LENGTH(id_Curs)-1) = ?', $this->consultesBD_Web['updEdicioCursosAntic']),
+                $this->consultesBD_Web['updEdicioCursos'],'sssdssssssssss',
+                [$nomCurs,$dataI,$dataF,$hores,$cursEsc,$codiGtaf,$codiFiss,$dataRes,$dataQual,$dataBloq,$valGtaf,$valFiss,$obs]);
+        }
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		$likeIdCurs = $idCurs."%";

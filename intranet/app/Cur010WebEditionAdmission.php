@@ -38,12 +38,18 @@ final class Cur010WebEditionAdmission
     public static function requested():bool
     {return getenv('SIF_ENV')==='development'&&getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1';}
 
-    private static function editionForRow(array $row):string
+    public static function editionForRow(array $row):string
     {
         $year=(string)($row['ANY']??'');$month=(string)($row['MES']??'');$course=(string)($row['CURS']??'');
         if (!preg_match('/^20[0-9]{2}$/D',$year)||!preg_match('/^(0?[1-9]|1[0-2])$/D',$month)||!preg_match('/^[A-Za-z0-9_-]{1,50}$/D',$course))
             throw new DomainException('CUR010_EDITION',409);
         return sprintf('%s:%02d:%s',$year,(int)$month,$course);
+    }
+
+    public static function leaseName(string $edition):string
+    {
+        if (!preg_match('/^20[0-9]{2}:(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/D',$edition)) throw new DomainException('CUR010_EDITION',409);
+        return 'cur010:'.substr(hash('sha256','edition:'.$edition),0,56);
     }
 
     /** Acquire before opening a row transaction. The caller must release
@@ -58,7 +64,7 @@ final class Cur010WebEditionAdmission
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows)!==1) throw new DomainException('CUR010_EDITION',409);
         $edition=self::editionForRow($rows[0]);
-        $name='cur010:'.substr(hash('sha256','edition:'.$edition),0,56);
+        $name=self::leaseName($edition);
         if ((string)(self::q($web,'SELECT GET_LOCK(?,0)',[$name])[0]??'')!=='1')
             throw new DomainException('CUR010_EDITION_BUSY',409);
         return $name;
@@ -68,7 +74,7 @@ final class Cur010WebEditionAdmission
     {
         if (!self::requested()) return;
         $edition=self::editionForRow($row);
-        if ($name!=='cur010:'.substr(hash('sha256','edition:'.$edition),0,56)
+        if ($name!==self::leaseName($edition)
             || (string)(self::q($web,'SELECT IS_USED_LOCK(?) = CONNECTION_ID()',[$name])[0]??'')!=='1')
             throw new DomainException('CUR010_EDITION_BUSY',409);
         self::assertClearForWrite($web,$edition);

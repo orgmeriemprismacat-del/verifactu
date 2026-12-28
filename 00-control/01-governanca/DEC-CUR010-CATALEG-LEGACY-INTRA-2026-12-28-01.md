@@ -1,0 +1,21 @@
+# DEC-CUR010-CATALEG-LEGACY-INTRA-2026-12-28-01 · Qualificació de les sentències legacy INTRA
+
+**ACORDADA expressament per Meriem el 28/12/2026:** «revisa les 50 sentències SQL d'Intranet.php i adapta tots els escriptors llegats que quedin pendents per eliminar definitivament els triggers i les rutines SQL. integra-ho amb el main, en mode transitori, sense flags ni simulacions.»
+
+Continua DEC-CUR010-CONCURRENCIA-FAMILIA-2026-12-28-01 i DEC-CUR010-CONCURRENCIA-PHP-2026-12-28-01. Es manté la taula auxiliar, autoritat HMAC, criteris fiscals, ACL i gates. Conservar les credencials existents, cap DDL/GRANT/desplegament.
+
+## Revisió completa del catàleg de 50 coincidències
+
+Són 48 entrades catalogades, 1 SQL inline i 1 echo comentat. 49 sentències reals. [Matriu i evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-28-cur010-cataleg-legacy.md).
+- 30 són propietat canònica (diners, canvis/baixes, descomptes, estat CUR010, REGAL); 29 ja eren denegades pel guard transitori, la de canvi d'estat també té el mètode legacy bloquejat de forma incondicional i ara es rebutja fins i tot si reapareix el call site. No es reautoritzen ni es converteixen en escriptura de pagaments WEB.
+- 19 admeses: inserció de nova edició, actualització de metadades d'edició (5), actualitzacions d'identitat, certificats, comunicacions i reclamacions (13). Les 4 variants de metadades `LIKE` s'acoten a la clau exacta. Les 7 variants runtime revisades (incloent certificat buit i dues variants canòniques denegades) són al catàleg de fingerprints.
+- Amb el gate transversal DEV ja vigent, `LegacyConnexioWeb::prepare` i `consultarBD` instancien un `mysqli_stmt` natiu qualificat només quan el SQL correspon a una mutació del catàleg compartit. A `execute()` es validen els paràmetres que realment s'han lligat (incloent variables assignades després del bind); el servei resol l'edició des de la matrícula o pare, reclama el mateix GET_LOCK sense espera, rellegeix el scope i el marcador durable sota la sessió original. El lease perdura fins que es tanca la connexió no persistent: no s'allibera al tancar el statement, ni es fa commit anticipat. No es relaxa `TransitionalLegacyWriterGuard`, ni les credencials o perfils dedicats d'altres fluxos.
+- Els cursos actualitzen també la taula històrica `cursos` i de vegades `aula`. Per les cinc rutes identificades, lease previ al primer canvi; per valoració i metadades, parell transaccional amb selector exacte de l'edició i prefix d'aula de longitud exacta. La resta de transaccions originals es preserven. No s'altera OFF. Les edicions/matrícules no qualificables i SQL desconegut d'aquestes quatre taules al wrapper compartit fallen tancat. No hi ha un bypass genèric ni una simulació.
+
+## Límit explícit respecte a treure els triggers
+
+La qualificació de `Intranet.php` no qualifica automàticament el codi d'altres canals: `web/app/ConnexioBBDD_PreparedStatment.php` retorna statements natius sense aquest wrapper i exposa la sessió pública; `web/app/ConnexioBBDD.php` conserva `mysqli_query` directe. Els propietaris ja migrats conserven els seus leases, però cal inventariar els accessos restants, el portal alumne, scripts i crons. El portal tutor canònic a main només té placeholder, per tant no es pot certificar el seu codi de hosting a partir de main. Un GET_LOCK cooperatiu no evita SQL manual amb el compte compartit. No és segur obrir l'anul·lació només si existeix la taula auxiliar. **No es retira el readiness físic encara.** La responsable no ha d'instal·lar aquests triggers ara si vol esperar a finalitzar la migració PHP; no es declara disponible ANUL·LAT sense la barrera.
+
+Alternatives descartades: un bloqueig global de tot WEB per cada arrel, permetre SQL econòmic antic quan manca el marcador, relaxar permisos, eliminar la comprovació de readiness sense proves i simular resultats.
+
+**PROVAT:** lint PHP WASM dels fitxers canviats, contracte de catàleg real i namespace de lease, càrrega classe nativa, variants, gate OFF i references bind tardà; regressions locals de barrera/HMAC. MySQL real de dues connexions, PHP+mysqli connectat, HTTP, hosting i desplegament NV. No acció econòmica, DDL, correu ni simulació operativa.
