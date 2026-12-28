@@ -437,3 +437,14 @@ dels dos selectors restants. Consulteu DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28
 **Seguiment FAC-036 (28/12/2026):** [registre acreditat de TPV extern d'un CURS ordinari](../01-governanca/DEC-INTRA-FAC036-TPV-EXTERN-2026-12-28-01.md), reutilització fiscal històrica i projecció WEB recuperable, migració additiva; QA física DEV pendent, sense activació. El circuit independent existent es conserva.
 
 **Seguiment FAC-036 (28/12/2026):** [Conciliació TPV extern especialitzada](../01-governanca/DEC-INTRA-FAC036-TPV-EXTERN-ESPECIALISTES-2026-12-28-01.md) amb cobertura F1 existent (PACK/GRUP, USOC entitat, REGAL, UC004 natiu), evidència de pagador i tall explícit, migració additiva 000098; primera emissió especialitzada sense cobertura i QA DEV pendents. Mode transitori, cap flag activat, NO GO operatiu.
+
+**Seguiment FAC-044 · emissió de fonts i incorporació (28/12/2026):**
+15/15 abasts CURS preparats a PAY-DEV (903 EUR, 12 matrícules), zero
+certificats. Implementats els crons independents d'emissió REQUEST i
+OWNERSHIP, preparació i signatura de peticions existents amb evidència
+original, rellegida física i vigència, més diagnòstics privats dels
+consumidors PAY/INTRA (mateixos serveis, gates, ACL FAC044 i
+svc-fac044-intake). Sense nous permisos, dades, claus, flags o simulacions.
+Pendent aprovar l'evidència real a fonts independents, provisió i executar
+DEV. [Decisió](../01-governanca/DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28.md)
+i [contracte FTP](../../documentacio/07-operacio-i-desplegaments/FAC044-DEV-TITULARITAT-OPERATIVA-2026-12-28.md).

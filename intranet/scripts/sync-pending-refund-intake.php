@@ -41,7 +41,10 @@ try {
         if ($cmd['action']!=='list_direct_requests') $cmd['name']='FAC044 automàtic · '.$actor;
         return PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
     };
-    echo json_encode(PendingRefundAutomaticIntake::run($call,$apply),JSON_THROW_ON_ERROR)."\n";
+    $result=PendingRefundAutomaticIntake::run($call,$apply);
+    if (($fac044IntraReport??null) instanceof Closure)
+        $fac044IntraReport($result['eligible']===0&&$result['existing']===0?'EMPTY':'COMPLETED','incorporation_result',$result);
+    echo json_encode($result,JSON_THROW_ON_ERROR)."\n";
 } catch (Throwable) {
     // No names, payment identifiers, proof payloads or credentials in cron logs.
     fwrite(STDERR,"FAC044_AUTOMATIC_INTAKE_REVIEW_REQUIRED\n");

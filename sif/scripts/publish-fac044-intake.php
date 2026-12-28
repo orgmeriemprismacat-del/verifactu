@@ -7,11 +7,15 @@ declare(strict_types=1);
 // publish <request-uuid> <approved-actor|-> [previous-sha256] < signed-pair.json
 // withdraw <request-uuid> <current-sha256>
 if (PHP_SAPI!=='cli') { http_response_code(404); exit; }
-require dirname(__DIR__).'/src/autoload.php';
+require_once dirname(__DIR__).'/src/autoload.php';
+$publicationStatus=($argv[1]??null)==='--cron'&&($fac044PublicationStatus??null) instanceof \Prisma\Sif\Service\Fac044CronStatus
+    ?$fac044PublicationStatus:null;
 try {
     require_once dirname(__DIR__).'/config/load-runtime-secrets.php';
-    if (getenv('SIF_ENV')!=='development' || getenv('SIF_PENDING_REFUNDS_DIRECT_PUBLISH_DEV')!=='1')
+    if (getenv('SIF_ENV')!=='development' || getenv('SIF_PENDING_REFUNDS_DIRECT_PUBLISH_DEV')!=='1') {
+        if ($publicationStatus!==null) {$publicationStatus->report('DISABLED','existing_gate');exit(0);}
         throw new RuntimeException('Disabled');
+    }
     // Bulk private export. The stdout contains UNSIGNED evidence, not a cron
     // log, and must be routed to restricted custody by the source owner.
     if (($argv[1]??null)==='prepare-native-reductions' && in_array($argc,[2,3],true)) {
@@ -101,6 +105,7 @@ try {
         // Transport only: the commercial request and ownership pair must
         // already be signed by the independent owners. The INTRA sync then
         // uses the ordinary route/role/gates and live reservation transaction.
+        $publicationStatus?->report('RUNNING','incoming_custody');
         $dir=\Prisma\Sif\Service\RefundRegistrationEvidenceSource::assertPrivateDirectory(
             dirname(__DIR__).'/private/fac044-intake/incoming');
         if ((fileperms($dir)&0077)!==0) throw new RuntimeException('Invalid intake custody');
@@ -113,12 +118,13 @@ try {
         }
         ksort($files,SORT_STRING);
         $counts=['published'=>0,'reused'=>0,'review'=>0];
+        $publicationStatus?->report('RUNNING','source_scan',$counts+['candidates'=>count($files)]);
         foreach ($files as $id=>$path) {
             $claimPath=$dir.'/'.$id.'.processing';
             $mask=umask(0077);
             try {$claim=@fopen($claimPath,'x+b');}
             finally {umask($mask);}
-            if ($claim===false) {++$counts['review'];continue;}
+            if ($claim===false) {++$counts['review'];$publicationStatus?->report('RUNNING','source_review',$counts+['candidates'=>count($files)]);continue;}
             fclose($claim);
             try {
                 $envelope=json_decode(\Prisma\Sif\Service\RefundRegistrationEvidenceSource::readPrivateFile($path,3200000),true,8,JSON_THROW_ON_ERROR);
@@ -132,7 +138,10 @@ try {
                 if (!rename($path,$dir.'/'.$id.'.'.bin2hex(random_bytes(8)).'.done')||!unlink($claimPath))
                     throw new RuntimeException('Intake custody ACK uncertain');
             } catch (DomainException|JsonException) {++$counts['review'];}
+            $publicationStatus?->report('RUNNING','source_processed',$counts+['candidates'=>count($files)]);
         }
+        $publicationStatus?->report($counts['review']>0?'REVIEW_REQUIRED':($files===[]?'EMPTY':'COMPLETED'),
+            'source_result',$counts+['candidates'=>count($files)]);
         echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";exit($counts['review']>0?1:0);
     }
     if (($argv[1]??null)==='publish' && in_array($argc,[4,5],true)) {
@@ -144,6 +153,7 @@ try {
     } else throw new RuntimeException('Invalid invocation');
     echo json_encode($result,JSON_THROW_ON_ERROR)."\n";
 } catch (Throwable) {
+    $publicationStatus?->report('ERROR','source_execution_failed');
     fwrite(STDERR,"FAC044_PUBLICATION_REVIEW_REQUIRED\n");
     exit(1);
 }
