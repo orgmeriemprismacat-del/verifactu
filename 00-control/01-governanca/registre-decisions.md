@@ -1,3 +1,7 @@
+## 2026-12-28 · FAC-001 · Correctiva de lectura del perfil SMTP
+
+Evidència real de Meriem: SMTP_PROFILE (referències 264e5afad785fcff i 27bed90e6e8acb4c) després de la correcció QA. Reutilitzar lector WEB existent per consultar el mateix paràmetre vigent de Secretaria, separar diagnòstics, mantenir SMTP QA i mode transitori; cap canvi de flags ni permisos. [Decisió i seguiment](./DEC-SIF-FAC001-RECTIFICADES-INCIDENCIES-2026-12-28-01.md#seguiment-real-dev-perfil-smtp-28122026). PHP WASM i Node PASS localment; BD/SMTP físics NV.
+
 ## 2026-12-28 · DEC-INTRA-FAC036-TPV-EXTERN-2026-12-28-01
 
 **Encàrrec de Meriem:** registre de TPV extern sense notificació original. Prova bancària i comercial revisada per l'operador privat PAY; un CURS ordinari inequívoc, CHARGE i arrel originals, ACK WEB, terminal fiscal històric sense duplicar cobraments; [decisió i proves pendents](./DEC-INTRA-FAC036-TPV-EXTERN-2026-12-28-01.md). Migració additiva, cap flag activat, QA física pendent, NO GO operatiu.
