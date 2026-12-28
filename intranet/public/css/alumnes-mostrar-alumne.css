@@ -2031,3 +2031,21 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-co
     #prisma-modal-academic-enrollment .v12-invoice-preview-head button { width:100%; }
     #prisma-modal-academic-enrollment .v12-invoice-frame[sandbox] { min-height:360px; }
 }
+
+/* Consulta factures only: the generic V3 information modal palette must not
+   override the corporate invoice modal. Applies to WEB and SIF panels. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.v12-invoice-panel) > .modal-header {
+    background:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.v12-invoice-panel) > .modal-header > .btn-close {
+    color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.v12-invoice-panel) > .modal-footer > button[data-bs-dismiss="modal"] {
+    background:#486aa9!important;color:#fff!important;border-color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.v12-invoice-panel) .v12-invoice-secondary {
+    background:#f0f8ff!important;color:#486aa9!important;border-color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.v12-invoice-panel) .v12-invoice-secondary:not(:disabled):hover {
+    background:#e2edfb!important;
+}

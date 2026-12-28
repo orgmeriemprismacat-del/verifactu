@@ -6238,3 +6238,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-FAC044-FI-CIRCUIT-2026-12-28-01
 
 [Continuïtat FAC044 i finalització CUR010](DEC-CUR010-FAC044-FI-CIRCUIT-2026-12-28-01.md): propietari de l'arrel HMAC per handoff ordinari COMPLETE/X, ACL i gates existents, leases familiars i validació independent de la reserva/ACK; ordre JSON especialista i estabilitat del snapshot privat d'avisos. 2 contractes finals, 10 suites PHP, Node i lint PASS locals; DEV/FTP/HTTP/MySQL/SMTP NV. Cap flag/DDL/cron.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-FACTURES-PALETA-REVALIDACIO-2026-12-28-01
+
+[Consulta factures · paleta i revalidació](DEC-INTRA-CONSULTA-FACTURES-PALETA-REVALIDACIO-2026-12-28-01.md): recupera blau corporatiu contextual i reautoritza selecció després de transport UC080, ref segura i PDF complet; proves Node/PHP WASM PASS, DEV real NV. Flags intactes.

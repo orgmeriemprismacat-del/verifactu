@@ -28,6 +28,8 @@ require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/app/SifAuthenticatedActor.php';
 require_once $root . '/app/SifInternalDocumentClient.php';
 
+$contextReference = null;
+$contextStage = 'CONTEXT_READ';
 try {
     Uc001ReadChannelGate::assertReady('SIF_UC080_DOCUMENT_ENABLED');
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
@@ -37,7 +39,10 @@ try {
     // Ordinary Factures consumers retain their original ACL. A contextual
     // request must instead prove Consulta READ, CSRF and exact WEB membership.
     $contextual = is_array($payload) && array_key_exists('enrollment_context', $payload);
-    if (!$contextual) [$actorId, $roles] = SifInvoiceReadContext::authenticate();
+    if ($contextual) {
+        $contextReference = bin2hex(random_bytes(8));
+        header('X-Intra-Invoice-Reference: ' . $contextReference);
+    } else [$actorId, $roles] = SifInvoiceReadContext::authenticate();
     if (!is_array($payload)) {
         http_response_code(400);
         header('Content-Type: application/json; charset=utf-8');
@@ -61,6 +66,7 @@ try {
         [$actorId, $roles] = $context['actor'];
     }
 
+    $contextStage = 'PAY_DOCUMENT';
     $response = (new SifInternalDocumentClient())->download(
         $actorId,
         $roles,
@@ -72,6 +78,7 @@ try {
     $bytes = (string) ($response['bytes'] ?? '');
 
     if ($status !== 200) {
+        if ($contextReference !== null) error_log('INTRA_CONTEXT_INVOICE_PDF_FAIL stage=PAY_DOCUMENT status=' . $status . ' reference=' . $contextReference);
         header('Content-Type: application/json; charset=utf-8');
 
         if ($status === 403) {
@@ -106,6 +113,7 @@ try {
     // DEC-UC078-FORMATS-2026-10-16-01: recipient delivery is exclusively
     // a fiscal PDF with its QR embedded. Do not trust a READY metadata row,
     // Accept header or the upstream policy alone to authorize XML/QR/BIN.
+    $contextStage = 'PDF_ENVELOPE';
     $contentType = strtolower(trim(explode(';', (string) ($headers['content-type'] ?? ''))[0]));
     $documentType = $headers['x-sif-document-type'] ?? null;
     $returnedId = $headers['x-sif-document-id'] ?? null;
@@ -140,8 +148,12 @@ try {
     }
 
     if ($context !== null) {
-        // A WEB identity change during the signed download must not release bytes.
-        IntranetEnrollmentEconomicHistory::assertEnrollment($context['id'], $context['dni']);
+        // Re-read the same ACL, exact WEB enrollment and SIF document selection
+        // after transport. An identity, permission or fiscal membership change
+        // during the signed download must not release bytes.
+        $contextStage = 'CONTEXT_RECHECK';
+        $after = IntranetEnrollmentInvoicePdfContext::authorize($payload, $documentId);
+        if ($after !== $context) throw new RuntimeException('Ha canviat el context de la factura. Actualitza les factures.',409);
     }
     http_response_code(200);
     header('Content-Type: ' . $contentType);
@@ -154,6 +166,10 @@ try {
 } catch (Throwable $exception) {
     $code = (int) $exception->getCode();
     $status = $code >= 400 && $code <= 599 ? $code : 500;
+    if ($contextReference !== null) {
+        error_log('INTRA_CONTEXT_INVOICE_PDF_FAIL stage=' . $contextStage . ' status=' . $status
+            . ' class=' . get_class($exception) . ' reference=' . $contextReference);
+    }
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([

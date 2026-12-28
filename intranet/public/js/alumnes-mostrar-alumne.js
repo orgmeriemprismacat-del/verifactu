@@ -1722,9 +1722,9 @@
                             status.text('Carregant el PDF autoritzat…');
                             var controller = new window.AbortController();
                             enrollmentInvoicePdfRequest = controller;
-                            // Allow the signed read recheck (10s) and UC080 transfer (20s).
+                            // Allow both signed scope reads (10s each) and UC080 transfer (20s).
                             var failure = 'No s’ha pogut obtenir el PDF autoritzat.';
-                            var timer = window.setTimeout(function () { failure='El servei PDF no ha respost dins del termini.'; controller.abort(); }, 40000);
+                            var timer = window.setTimeout(function () { failure='El servei PDF no ha respost dins del termini.'; controller.abort(); }, 60000);
                             window.fetch('/ajax/alumnes/sifDocument.php', {
                                 signal: controller.signal,
                                 method: 'POST', credentials: 'same-origin',
@@ -1738,18 +1738,29 @@
                                     var reasons={401:'Sessió no vàlida. Torna a entrar a la intranet.',403:'Accés al PDF denegat. Revisa els permisos o la vinculació documental.',404:'Document no localitzat al SIF.',409:'Document o context en conflicte. Actualitza les factures o revisa la integritat.',503:'Servei PDF UC080 no disponible.'};
                                     if (Object.prototype.hasOwnProperty.call(reasons,response.status)) failure=reasons[response.status];
                                     else if (response.ok) failure='El servei no ha retornat un PDF vàlid.';
+                                    var reference=response.headers.get('X-Intra-Invoice-Reference');
+                                    if (typeof reference==='string' && /^[a-f0-9]{16}$/.test(reference)) failure+=' Referència: '+reference;
                                     throw new Error('PDF unavailable');
                                 }
-                                return response.blob();
+                                return response.blob().then(function(blob){
+                                    if (blob.size>20971520) { failure='El PDF autoritzat supera el límit de mida.'; throw new Error('PDF too large'); }
+                                    return Promise.all([blob.slice(0,5).text(),blob.slice(-128).text()]).then(function(parts){
+                                        if (parts[0]!=='%PDF-' || !/%%EOF[ \t\r\n]*$/.test(parts[1])) {
+                                            failure='El servei no ha retornat un PDF complet i vàlid.';throw new Error('Invalid PDF');
+                                        }
+                                        return blob;
+                                    });
+                                });
                             }).then(function (blob) {
-                                if (!current() || epoch !== pdfEpoch || controller.signal.aborted) return;
+                                if (!current() || epoch !== pdfEpoch || controller.signal.aborted || enrollmentInvoicePdfRequest!==controller) return;
                                 var url = window.URL.createObjectURL(blob);
                                 if (preview) {
                                     enrollmentInvoicePreviewUrl = url;
                                     enrollmentInvoicePreview = $('<section class="v12-invoice-preview"></section>').appendTo(content);
-                                    enrollmentInvoicePreview.append($('<h4 class="h6"></h4>').text(text(row.reference)));
-                                    enrollmentInvoicePreview.append($('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Tanca el visor</button>')
-                                        .on('click', function () { releaseEnrollmentInvoicePreview(); }));
+                                    var head=$('<div class="v12-invoice-preview-head"></div>').appendTo(enrollmentInvoicePreview);
+                                    head.append($('<h4 class="h6"></h4>').text(text(row.reference)));
+                                    head.append($('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Tanca el visor</button>')
+                                        .on('click', function () { releaseEnrollmentInvoicePreview(); if (pdfButton[0] && typeof pdfButton[0].focus==='function') pdfButton[0].focus(); }));
                                     enrollmentInvoicePreview.append($('<iframe title="Visor de factura PDF" class="v12-invoice-frame"></iframe>').attr('src',url));
                                     status.text('PDF autoritzat de la factura seleccionada.');
                                 } else {
@@ -1760,7 +1771,7 @@
                                     status.text('PDF autoritzat disponible per descarregar.');
                                 }
                             }).catch(function () {
-                                if (current() && epoch === pdfEpoch) status.text(failure);
+                                if (current() && epoch === pdfEpoch && enrollmentInvoicePdfRequest===controller) status.text(failure);
                             }).finally(function () {
                                 window.clearTimeout(timer);
                                 if (enrollmentInvoicePdfRequest === controller) enrollmentInvoicePdfRequest = null;
