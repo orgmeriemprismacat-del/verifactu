@@ -150,7 +150,7 @@ final class OrdinaryEnrollmentPaymentProjection
 
     private function readTargets(PDO $db, string $invoice, array $web,bool $workspace): array
     {
-        $stmt = $db->prepare('SELECT TOTAL, ESTAT_FACTURA, TIPUS_FACTURA, TIPUS_SERIE, IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA = ?');
+        $stmt = $db->prepare('SELECT UUID_FACTURA, TOTAL, ESTAT_FACTURA, TIPUS_FACTURA, TIPUS_SERIE, IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA = ?');
         $stmt->execute([$invoice]);
         $fiscal = $stmt->fetch(PDO::FETCH_ASSOC);
         if (is_array($fiscal) && GroupedUc004Coverage::isShared($db,$invoice,false)) {
@@ -224,6 +224,15 @@ final class OrdinaryEnrollmentPaymentProjection
             if ((string) $stmt->fetchColumn() !== '0') throw SifException::conflict('Confirmed source payments lack invoice attribution');
         }
         if ($total !== self::cents($fiscal['TOTAL'] ?? null)) throw SifException::conflict('Fiscal total and enrollment capacities disagree');
+
+        if(Uc004NonNativeCompensationLedger::hasNativeCompensation($db,$invoice)){
+            $ledger=Uc004NonNativeCompensationLedger::read($db,$fiscal);
+            if(array_keys($ledger['targets'])!==array_keys($targets))
+                throw SifException::conflict('UC004 compensation projection topology changed');
+            foreach($targets as $id=>$t)if($t['due']!==$ledger['targets'][$id]['due'])
+                throw SifException::conflict('UC004 compensation projection fiscal capacity changed');
+            return $ledger['targets'];
+        }
 
         $stmt = $db->prepare("SELECT pa.ID AS ALLOCATION_ID, pa.UUID_PAYMENT, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO,
             pt.IMPORT AS PAYMENT_TOTAL, pt.ESTAT, pt.TIPUS_MOVIMENT, pt.DATA_MOVIMENT,

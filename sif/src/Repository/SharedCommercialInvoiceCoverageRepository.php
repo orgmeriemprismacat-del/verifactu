@@ -172,7 +172,7 @@ final class SharedCommercialInvoiceCoverageRepository
         $orders = [];
         foreach ($byInvoice as $uuid => $netCents) {
             $fiscalStmt = $db->prepare(
-                'SELECT f.TOTAL, f.ESTAT_FACTURA, f.TIPUS_FACTURA, f.BILLING_NIF_CIF,
+                'SELECT f.TOTAL, f.ESTAT_FACTURA, f.TIPUS_FACTURA, f.TIPUS_SERIE, f.BILLING_NIF_CIF,
                         (SELECT MIN(fr.FISCAL_ORDER) FROM factura_registres fr
                          WHERE fr.UUID_FACTURA = f.UUID_FACTURA) AS ISSUE_ORDER,
                         EXISTS(SELECT 1 FROM factura_rectificacio x
@@ -226,16 +226,33 @@ final class SharedCommercialInvoiceCoverageRepository
             $paidStmt->execute([$uuid]);
             $payments = $paidStmt->fetchAll(\PDO::FETCH_ASSOC);
             $allocated = 0;
+            $adjusted=false;
             foreach ($payments as $payment) {
-                // Refunds/compensations need an explicit money-lineage snapshot
-                // and must not silently look like a new empty fiscal balance.
-                if ((string) $payment['ESTAT'] !== 'CONFIRMED'
-                    || (string) $payment['TIPUS_MOVIMENT'] !== 'CHARGE') {
-                    throw SifException::conflict('Shared historical payment adjustments require fiscal review');
-                }
+                if((string)$payment['ESTAT']!=='CONFIRMED')throw SifException::conflict('Shared payment is not confirmed');
+                if((string)$payment['TIPUS_MOVIMENT']!=='CHARGE'){$adjusted=true;continue;}
                 $allocated += $this->cents($payment['IMPORT_ASSIGNAT']);
             }
-            if ($allocated > $netCents) {
+            if($adjusted){
+                $family=\Prisma\Sif\Service\Uc004NonNativeCompensationLedger::family($db,$uuid,true);
+                if(!$family||$family['operation']!==$uuidOperation)throw SifException::conflict('Shared historical adjustment owner unavailable');
+                $partition=(new \Prisma\Sif\Service\SharedReceiptLegacyProjectionService())->partitionedFamily($db,$family);
+                if($partition!==null&&isset($partition['legacy_roots'][$uuid])){
+                    // The common owner has verified each legacy partition and
+                    // its signed lots independently; do not reclassify the
+                    // sibling native root as an alien receipt.
+                    $allocated=0;
+                    foreach($payments as $payment){
+                        $kind=$payment['TIPUS_MOVIMENT'];
+                        if(!in_array($kind,['CHARGE','COMPENSATION','REFUND'],true))
+                            throw SifException::conflict('Unsupported historical partition adjustment');
+                        $allocated+=($kind==='REFUND'?-1:1)*$this->cents($payment['IMPORT_ASSIGNAT']);
+                    }
+                }else{
+                    $account=\Prisma\Sif\Service\Uc004NonNativeCompensationLedger::read($db,$fiscal+['UUID_FACTURA'=>$uuid],$family);
+                    $allocated=array_sum(array_column($account['targets'],'paid'));
+                }
+            }
+            if ($allocated<0 || $allocated > $netCents) {
                 throw SifException::conflict('Shared invoice is already over-allocated');
             }
             $paidTotal += $allocated;

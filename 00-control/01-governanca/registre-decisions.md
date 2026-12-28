@@ -5679,3 +5679,7 @@ Meriem demana recuperar el disseny pactat del correu de factura, revisar els cas
 ### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-DEV-ACL-2026-12-28-01
 
 **Acord exprés de Meriem:** [reutilitzar l'ACL real de Consulta alumne sense llistes de rols paralleles](DEC-INTRA-CONSULTA-ALUMNE-DEV-ACL-2026-12-28-01.md). Supera parcialment la font FULL dels panells V12: PAY revalida lectura actual a usuaris/apartats després d'HMAC; sense escriptura, flags o secrets nous. 403 reproduït; 502 encara pendent causa exacta de hosting. Altres consumidors SIF mantenen política; UI i proves locals corregides, desplegament nou NV.
+
+### 28/12/2026 · DEC-UC004-MULTILINIA-DESTINS-HISTORICS-2026-12-28-01
+
+[Decisió i evidència](DEC-UC004-MULTILINIA-DESTINS-HISTORICS-2026-12-28-01.md): UC086 amb destí F1 no natiu de diverses matrícules, net directe i especialistes PACK/GRUP amb vinculació completa; ajust històric acreditat per rebut/lot i cas UC028. Límits explícits USOC, línies lliures, rectificacions i arrels pendents no conciliades. QA física NV i cap flag activat.

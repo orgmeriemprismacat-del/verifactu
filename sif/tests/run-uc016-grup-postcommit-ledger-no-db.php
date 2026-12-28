@@ -168,6 +168,25 @@ $tests = [
         uc016LedgerReject(static fn () => $verify($f));
     },
 ];
+// A previously approved cash debit and a later compensation are separate
+// economic events. Input proof is the output of the locked owner reader.
+$tests['approved shared refund and compensation preserve net member funds'] = static function()use($guard,$operation,$fixture,$invoice):void{
+    $f=$fixture;$proofs=[];
+    foreach([['REFUND','REFUND_EXIT','00000000-0000-4000-8000-000000001601','exit-1','20.00'],
+             ['COMPENSATION','COMPENSATION_ALLOCATION','00000000-0000-4000-8000-000000001602','allocation-1','15.00']] as [$kind,$type,$pay,$move,$amount]){
+        $f['allocations'][]=['uuid_payment'=>$pay,'uuid_factura'=>$invoice,'amount'=>$amount,'receipt_amount'=>$amount,
+            'global_allocated'=>$amount,'status'=>'CONFIRMED','movement_type'=>$kind];
+        $lot=array_replace($f['lots'][0],['uuid_payment'=>$pay,'movement_type'=>$type,'owner_evidence'=>$move,'amount'=>$amount]);
+        $f['lots'][]=$lot;
+        $proofs[$move]=[$pay,$invoice,11,701,(int)$amount*100,$type];
+    }
+    uc016LedgerSame([701=>9500,702=>10000,703=>10000],
+        $guard->verify($operation,$pay,'GRUP',$f['allocations'],$f['lots'],$f['caps'],[],$proofs)['paid_by_enrollment']);
+    uc016LedgerReject(fn()=>$guard->verify($operation,$pay,'GRUP',$f['allocations'],$f['lots'],$f['caps']));
+    $proofs['allocation-1'][3]=702;
+    uc016LedgerReject(fn()=>$guard->verify($operation,$pay,'GRUP',$f['allocations'],$f['lots'],$f['caps'],[],$proofs));
+};
+
 $pass = 0; $fail = 0;
 foreach ($tests as $name => $test) {
     try { $test(); echo "[PASS] {$name}\n"; ++$pass; }

@@ -110,7 +110,7 @@ final class SharedReceiptFundCoverageRepository
 
             $sliceColumn=$fundSource==='enrollment_fund_movement_fiscal_attribution'?'fm.FISCAL_SLICE_ID':'NULL AS FISCAL_SLICE_ID';
             $fundStmt = $db->prepare(
-                'SELECT fm.ID_FACTURA_LINIA, fm.ID_INSC_DESTI, fm.IMPORT,
+                'SELECT fm.UUID_MOVEMENT,fm.ID_FACTURA_LINIA, CASE WHEN fm.MOVEMENT_TYPE=\'REFUND_EXIT\' THEN fm.ID_INSC_ORIGEN ELSE fm.ID_INSC_DESTI END AS ID_INSC_DESTI, fm.IMPORT,
                         fm.MOVEMENT_TYPE, pt.ESTAT, pt.TIPUS_MOVIMENT, fm.UUID_OPERATION, '.$sliceColumn.',
                         own.UUID_MOVEMENT AS VERIFIED_OWNERSHIP
                  FROM '.$fundSource.' fm
@@ -124,13 +124,18 @@ final class SharedReceiptFundCoverageRepository
             $fundStmt->execute([$invoice]);
             $funds = [];
             foreach ($fundStmt->fetchAll(\PDO::FETCH_ASSOC) as $lot) {
-                if ((string) $lot['MOVEMENT_TYPE'] !== 'EXTERNAL_ALLOCATION'
-                    || (string) $lot['ESTAT'] !== 'CONFIRMED'
-                    || (string) $lot['TIPUS_MOVIMENT'] !== 'CHARGE'
-                    || trim((string) ($lot['VERIFIED_OWNERSHIP'] ?? '')) === ''
-                    || (($lot['FISCAL_SLICE_ID']??null)!==null&&($lot['UUID_OPERATION']??null)!==$uuidOperation)) {
-                    throw SifException::conflict('Historic refund/transfer/unverified fund requires review');
-                }
+                $kind=$lot['MOVEMENT_TYPE'];$adjustment=$kind!=='EXTERNAL_ALLOCATION';
+                if((string)$lot['ESTAT']!=='CONFIRMED'||(($adjustment||$lot['FISCAL_SLICE_ID']!==null)&&($lot['UUID_OPERATION']??null)!==$uuidOperation))
+                    throw SifException::conflict('Historic fund operation or confirmation differs');
+                $delta=$this->cents($lot['IMPORT']);
+                if($adjustment){
+                    $m=\Prisma\Sif\Service\InvoicePaymentLinkService::one($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE',[$lot['UUID_MOVEMENT']]);
+                    if(!$m||$lot['FISCAL_SLICE_ID']!==null||(int)$m['ID_FACTURA_LINIA']!==(int)$lot['ID_FACTURA_LINIA']
+                        ||($kind==='COMPENSATION_ALLOCATION'&&$lot['TIPUS_MOVIMENT']!=='COMPENSATION')||($kind==='REFUND_EXIT'&&$lot['TIPUS_MOVIMENT']!=='REFUND'))
+                        throw SifException::conflict('Historic adjustment fund differs from original');
+                    $delta=\Prisma\Sif\Service\Uc004NonNativeCompensationLedger::adjustment($db,$m,$invoice,(int)$lot['ID_INSC_DESTI'],$uuidOperation)['delta'];
+                }elseif($lot['TIPUS_MOVIMENT']!=='CHARGE'||trim((string)($lot['VERIFIED_OWNERSHIP']??''))==='')
+                    throw SifException::conflict('Historic fund requires specialist ownership');
                 $key = (int) $lot['ID_FACTURA_LINIA'];
                 $insc = (int) $lot['ID_INSC_DESTI'];
                 if ($key <= 0 || $insc <= 0) {
@@ -138,7 +143,7 @@ final class SharedReceiptFundCoverageRepository
                 }
                 $funds[$key]['insc'][$insc] = true;
                 $funds[$key]['paid'] = ($funds[$key]['paid'] ?? 0)
-                    + $this->cents($lot['IMPORT']);
+                    + $delta;
             }
 
             $sumNet = 0;
@@ -154,7 +159,7 @@ final class SharedReceiptFundCoverageRepository
                 if (isset($seenLines[$lineId]) || isset($seenLines[$uuidLine])
                     || $lineId <= 0 || $idInsc <= 0
                     || (string) $link['SOURCE_TYPE'] !== 'INSCRIPCIO'
-                    || $net <= 0 || $paid > $net
+                    || $net <= 0 || $paid<0 || $paid > $net
                     || (isset($funds[$lineId]) && (
                         count($funds[$lineId]['insc']) !== 1
                         || !isset($funds[$lineId]['insc'][$idInsc])

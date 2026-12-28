@@ -329,9 +329,10 @@ final class CreditBalanceService
             $native=Uc004MultilineCreditOwner::locked($db,$invoice['UUID_FACTURA']);
             $this->assertCreditCanBeApplied($db, $credit, $invoice, $payload['amount'],$native);
             if($native!==null)Uc004MultilineCreditOwner::application($db,$native,$credit,$payload);
-            else Uc004MultilineCreditOwner::ordinaryDestination($db,$credit,$invoice,$payload);
+            else $ordinary=Uc004MultilineCreditOwner::ordinaryDestination($db,$credit,$invoice,$payload);
             if (isset($payload['target_enrollment_id'])) {
-                $this->funds->findInvoiceLineForInscription($db, $uuidFactura, $payload['target_enrollment_id']);
+                if(isset($ordinary))$this->funds->findNetInvoiceLineForInscription($db, $uuidFactura, $payload['target_enrollment_id']);
+                else $this->funds->findInvoiceLineForInscription($db, $uuidFactura, $payload['target_enrollment_id']);
             }
             return [
                 'ok' => true, 'mutation_performed' => false,
@@ -346,8 +347,9 @@ final class CreditBalanceService
                 'invoice_outstanding' => $native===null?$this->credits->invoiceOutstandingAmount($db,$uuidFactura):GroupedUc004Coverage::money(array_sum($native['state']['pending'])),
                 'review_after' => $credit['REVIEW_AFTER'] ?? null,
                 'review_required' => $this->creditReviewRequired($credit),
-                'context_hash' => $this->compensationContextHash($db, $credit, $invoice,$payload['target_enrollment_id']??null),
+                'context_hash' => $this->compensationContextHash($db, $credit, $invoice,$payload['target_enrollment_id']??null,$payload['amount']),
                 'target_enrollment_id' => $payload['target_enrollment_id'] ?? null,
+                ...(!isset($ordinary)?[]:['member_outstanding'=>GroupedUc004Coverage::money($ordinary['member_pending'])]),
             ];
         });
     }
@@ -367,7 +369,7 @@ final class CreditBalanceService
         }
     }
 
-    private function compensationContextHash(\PDO $db, array $credit, array $invoice,?int $target=null): string
+    private function compensationContextHash(\PDO $db, array $credit, array $invoice,?int $target=null,?string $amount=null): string
     {
         return hash('sha256', json_encode([
             $credit['UUID_CREDIT'], $credit['HOLDER_NIF_CIF'] ?? null, $credit['HOLDER_NOM_RAO'],
@@ -377,14 +379,14 @@ final class CreditBalanceService
             $invoice['ESTAT_FACTURA'], $invoice['TIPUS_SERIE'], $invoice['TIPUS_FACTURA'],
             $this->credits->invoiceOutstandingAmount($db, (string) $invoice['UUID_FACTURA']),
             ...(($native=Uc004MultilineCreditOwner::locked($db,$invoice['UUID_FACTURA']))===null?[]:[$native['hash'],$native['events'],$target]),
-            ...(($ordinary=Uc004MultilineCreditOwner::ordinaryDestination($db,$credit,$invoice,['target_enrollment_id'=>$target]))===null?[]:[$ordinary]),
+            ...(($ordinary=Uc004MultilineCreditOwner::ordinaryDestination($db,$credit,$invoice,['target_enrollment_id'=>$target]))===null?[]:[$ordinary,$amount]),
         ], JSON_THROW_ON_ERROR));
     }
 
-    private function assertCompensationContext(\PDO $db, array $credit, array $invoice, array $input,?int $target=null): void
+    private function assertCompensationContext(\PDO $db, array $credit, array $invoice, array $input,?int $target=null,?string $amount=null): void
     {
         if (isset($input['expected_context_hash']) && (!is_string($input['expected_context_hash'])
-            || !hash_equals($this->compensationContextHash($db, $credit, $invoice,$target), $input['expected_context_hash']))) {
+            || !hash_equals($this->compensationContextHash($db, $credit, $invoice,$target,$amount), $input['expected_context_hash']))) {
             throw SifException::conflict('Credit or invoice changed after operator review');
         }
     }
@@ -464,7 +466,7 @@ final class CreditBalanceService
         if($ordinary!==null&&$existing===null&&!isset($input['expected_context_hash']))
             throw SifException::conflict('UC004 ordinary compensation requires a reviewed preview');
         $result=$this->applyLocked($db,$credit,$invoice,$payload,$input,null);
-        return $ordinary===null?$result:$result+['uc004_ordinary_projection_required'=>true];
+        return $ordinary===null?$result:$result+($ordinary['family']===null?['uc004_ordinary_projection_required'=>true]:['uc004_specialist_projection_required'=>true]);
     }
 
     private function applyLocked(\PDO $db,array $credit,array $invoice,array $payload,array $input,?array $native):array
@@ -496,7 +498,7 @@ final class CreditBalanceService
             $payload['amount'],$native
         );
         $this->assertCreditReviewed($credit, $input);
-        $this->assertCompensationContext($db, $credit, $invoice, $input,$payload['target_enrollment_id']??null);
+        $this->assertCompensationContext($db, $credit, $invoice, $input,$payload['target_enrollment_id']??null,$payload['amount']);
 
         try {
             $payment = $this->payments->createPayment($db, $payload);
@@ -601,6 +603,17 @@ final class CreditBalanceService
         $this->assertCreditHolderMatchesInvoice($db, $credit, $invoice);
 
 
+        $source=$credit['UUID_FACTURA_ORIGEN']??null;
+        if(is_string($source)&&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$source)!==null
+            &&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice['UUID_FACTURA'])===null){
+            $family=Uc004NonNativeCompensationLedger::family($db,$invoice['UUID_FACTURA'],true);
+            if($family!==null){
+                if(isset($input['uuid_operation'])&&$input['uuid_operation']!==$family['operation'])
+                    throw SifException::conflict('UC004 compensation operation mismatch');
+                $input['uuid_operation']=$family['operation'];
+            }
+        }
+
         $payload = $this->paymentValidator->validate(
             $this->builder->forCompensation($credit['UUID_CREDIT'], $invoice['UUID_FACTURA'], $input, $invoice)
         );
@@ -628,11 +641,13 @@ final class CreditBalanceService
             return;
         }
 
-        $line = $this->funds->findInvoiceLineForInscription(
-            $db,
-            (string) $invoice['UUID_FACTURA'],
-            $idInsc
-        );
+        $source=$credit['UUID_FACTURA_ORIGEN']??null;
+        $nonNative=is_string($source)
+            &&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$source)!==null
+            &&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice['UUID_FACTURA'])===null;
+        $line = $nonNative
+            ?$this->funds->findNetInvoiceLineForInscription($db,$invoice['UUID_FACTURA'],$idInsc)
+            :$this->funds->findInvoiceLineForInscription($db,$invoice['UUID_FACTURA'],$idInsc);
 
         $key = (string) $payload['idempotency_key'];
         $correlationId = trim((string) ($payload['correlation_id'] ?? ''));
