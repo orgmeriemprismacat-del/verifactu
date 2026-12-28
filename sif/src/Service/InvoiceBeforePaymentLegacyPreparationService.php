@@ -67,6 +67,15 @@ final class InvoiceBeforePaymentLegacyPreparationService
             && count(array_filter($selection, static fn(array $r): bool => ($r['TIPUS_INSC'] ?? null) === 'G')) === count($selection)) {
             $context['group_original_pricing'] = self::groupOriginalPricing($legacyWebDb, $selection);
         }
+        return $this->assemblePrepared($selection,$billing,$context,$recipient,$electronicFlag,$contact??null);
+    }
+
+    /** Pure assembly of the already-read, validated sources. Only prepare()
+     * may load commercial evidence and invoke this in the HTTP circuit.
+     */
+    private function assemblePrepared(array $selection,array $billing,array $context,array $recipient,
+        int $electronicFlag,?array $contact):array
+    {
         $input = $this->assembler->buildInput($selection, $billing, $context);
         if (isset($contact)) {
             $input['uc004_context']['responsible_contact'] = $contact;
