@@ -157,10 +157,7 @@ $checks['sif_dev_test_inbox_valid'] = $testInbox !== ''
     && filter_var($testInbox, FILTER_VALIDATE_EMAIL) !== false
     && strpbrk($testInbox, "\r\n") === false;
 $checks['sif_dev_mail_transport_configured'] =
-    trim((string) getenv('SIF_SMTP_HOST')) !== ''
-    && trim((string) getenv('SIF_SMTP_USERNAME')) !== ''
-    && trim((string) getenv('SIF_SMTP_PASSWORD')) !== ''
-    && filter_var(trim((string) getenv('SIF_SMTP_FROM_EMAIL')), FILTER_VALIDATE_EMAIL) !== false;
+    \Prisma\Sif\Service\NotificationPhpMailerTransport::runtimeSmtpConfigurationValid();
 $checks['browser_preflight_token_configured'] =
     strlen((string) getenv('SIF_DEV_PREFLIGHT_TOKEN')) >= 32;
 
