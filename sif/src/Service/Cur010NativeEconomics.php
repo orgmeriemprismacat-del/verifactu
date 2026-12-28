@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use PDO;
+use PDOStatement;
 use Closure;
 use DomainException;
 use RuntimeException;
