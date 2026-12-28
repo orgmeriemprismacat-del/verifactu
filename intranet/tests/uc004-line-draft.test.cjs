@@ -7,7 +7,7 @@ const path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'../public/js/alumnes-genera-factura-abans-pagar.js'),'utf8');
 const view=fs.readFileSync(path.join(__dirname,'../app/Uc004InvoiceBeforePaymentPageView.php'),'utf8');
 const values={};
-const ctx=vm.createContext({$:selector=>({text(v){values[selector]=v;return this;}}),window:{addEventListener(){}},document:{}});
+const ctx=vm.createContext({$:selector=>({text(v){values[selector]=v;return this;},prop(k,v){values[selector+':'+k]=v;return this;}}),window:{addEventListener(){}},document:{}});
 vm.runInContext(src,ctx);
 ctx.setUc004FieldValue=(selector,v)=>{values[selector]=v;};
 const row=(id,nom,cognoms,apagar,changes={})=>({id,nom,cognoms,apagar,any:'2027',mes:'01',curs:'CUR',titol:'Nom complet del curs',...changes});
@@ -41,7 +41,7 @@ test('feedback stays within search and invoice status; fiscal summary and editab
     assert.doesNotMatch(src,/Proposta a partir del codi postal/);
     assert.match(view,/<textarea[^>]+id='uc004-additional-detail'/);
     assert.match(view,/id='uc004-line-unit-price'/);
-    assert.match(src,/renderUc004Line\(lines\[0\] \|\| \{\}, context\.participant_detail, totals\.total\)/);
+    assert.match(src,/renderUc004Line\(lines\[0\] \|\| \{\}, context\.participant_detail, totals\.total, isGroup, commercialDiscount\)/);
 });
 test('editable group and independent lines calculate integer-cent totals with VAT',()=>{
     const draft=ctx.uc004BuildDraftLine(rows);
@@ -103,4 +103,27 @@ test('amount column keeps semantic alignment after commercial type and selection
     assert.match(renderer,/\$field === 'apagar' \? ' class="uc004-money"'/);
     assert.match(src,/=== 'apagar'\) \{\s*td \+= "class='uc004-money'/);
     assert.match(css,/\.uc004-inscription-table \.uc004-money\{text-align:right/);
+});
+
+test('GRUP original pricing is separate from additional discount; invalid quote is not accepted',()=>{
+    const draft={course_discount:'0.00',free_lines:[]};
+    const prices=[{id_insc:1,base:'90.00',discount:'13.00',net:'77.00'},{id_insc:2,base:'90.00',discount:'13.00',net:'77.00'}];
+    const response={issuance_ready:true,initial_issue_owner:'QUALIFIED_V7',context:{multiline:draft,group_original_pricing:prices,
+        multiline_ownership:{members:[{id_insc:1,gross:'77.00'},{id_insc:2,gross:'77.00'}],entity_lines:[]}},
+        lines:[{unit_price:'180.00',discount_amount:'26.00',total:'154.00'}]};
+    assert.equal(ctx.uc004MultilinePreviewMatches(response,draft),true);
+    assert.equal(ctx.uc004MultilinePreviewMatches({...response,lines:[{...response.lines[0],discount_amount:'0.00'}]},draft),false);
+    assert.equal(ctx.uc004MultilinePreviewMatches({...response,context:{...response.context,group_original_pricing:[prices[0],prices[0]]}},draft),false);
+    ctx.renderUc004Line(response.lines[0],'participants','154.00',true,'26.00');
+    assert.equal(values['#uc004-line-unit-price'],'180.00 €');
+    assert.equal(values['#uc004-group-discount'],'26.00 €');
+    ctx.renderUc004Line({unit_price:'154.00',total:'154.00'},'participants','154.00',true,null);
+    assert.equal(values['#uc004-line-unit-price'],'—');
+});
+test('review is a separate step, and confirmation cannot occur from editing',()=>{
+    assert.match(view,/id='genera-factura-pas-4'[\s\S]*?<h2>Previsualització<\/h2>/);
+    assert.match(view,/id='genera-factura-pas-5'[\s\S]*?<h2>Factura emesa<\/h2>/);
+    assert.match(src,/uc004SetStep\(4\);\s*refreshUc004Preview\(false\)/);
+    assert.match(src,/uc004Step !== 4 \|\| uc004IssuedUuid/);
+    assert.match(src,/uc004SetStep\(5\)/);
 });
