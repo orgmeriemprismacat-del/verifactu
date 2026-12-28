@@ -193,18 +193,18 @@ try {
         <div class="manual-grid">
           <label id="manual-receipt-mode-label">Estat del cobrament
             <select name="receipt_mode">
-              <option value="NONE">Factura sense registrar cap cobrament</option>
-              <option value="BANK_DECLARED" selected>Registrar una transferència rebuda</option>
-              <option value="TPV_INTENT">Cobrar amb TPV segur i emetre després de la confirmació</option>
-              <option value="TPV_HISTORICAL">Facturar un cobrament TPV històric autoritzat</option>
-              <option value="SIF_EXISTING">Consultar un cobrament TPV existent</option>
+              <option value="NONE">Encara no s’ha cobrat</option>
+              <option value="BANK_DECLARED" selected>Registrar una transferència</option>
+              <option value="TPV_HISTORICAL">Registrar un TPV</option>
+              <option value="TPV_INTENT">Cobrar ara amb targeta</option>
+              <option value="SIF_EXISTING">Consultar un cobrament ja registrat</option>
             </select>
           </label>
         </div>
         <div id="manual-before-payment-route" class="manual-route-card" hidden><strong>Factura abans de pagar</strong><p>Si és una matrícula que encara no s’ha cobrat, probablement necessites generar una factura abans de pagar.</p><a class="manual-button" href="/alumnes/genera-factura-abans-pagar/">Generar factura abans de pagar →</a><p class="manual-note">Si es tracta d’un servei independent ja prestat, pots continuar sense registrar cap cobrament.</p></div>
         <div class="manual-grid manual-conditional-fields" id="manual-receipt-details">
-          <label id="manual-amount-field">Import del cobrament (€) <input name="receipt_amount" inputmode="decimal" value="0.00"></label>
-          <label id="manual-method-field">Forma de pagament <input value="Transferència bancària" readonly></label>
+          <label id="manual-amount-field">Import del cobrament (€) <input name="receipt_amount" inputmode="decimal" placeholder="Import real rebut"></label>
+          <label id="manual-method-field" class="manual-redundant-method" hidden>Forma de pagament <input value="Transferència bancària" readonly></label>
           <label id="manual-bank-field">Banc <select name="bank"><option value="BBVA">BBVA</option><option value="CAIXA">Caixa</option></select></label>
           <label id="manual-date-field">Data del cobrament <input name="receipt_date" type="date"></label>
         </div>

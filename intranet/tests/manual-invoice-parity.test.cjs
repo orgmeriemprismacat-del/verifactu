@@ -135,7 +135,7 @@ function verified(num='A2026/125',uuid=id,amount='60.00',available=true){
  assert(!reopened.storage.size);assert(!reopened.get('manual-tpv-invoice').readOnly);
  t.respond({status:'TRANSFER_CLOSED',invoice_uuid:id,command_id:command});await ts.events.click();
  assert.equal(t.calls.at(-1).action,'INDEPENDENT_TRANSFER_RECOVER');assert(!t.storage.size);assert(confirm.disabled);
- const totals=new Function('node',js.slice(js.indexOf('  function projectedTotals('),js.indexOf('  function refreshScopeHighlight('))+'return projectedTotals;')((tag,value,cls)=>Object.assign(new El(tag,value),{className:cls}));
+ const totals=new Function('node','euroText',js.slice(js.indexOf('  function projectedTotals('),js.indexOf('  function refreshScopeHighlight('))+'return projectedTotals;')((tag,value,cls)=>Object.assign(new El(tag,value),{className:cls}),v=>String(v)+' €');
  assert.equal(totals({pending:'0.00'}).children[2].className,'paid');
  assert.equal(totals({pending:'10.00'}).children[2].className,'pending');
  assert.equal(totals({pending:null}).children[2].className,'unverified');

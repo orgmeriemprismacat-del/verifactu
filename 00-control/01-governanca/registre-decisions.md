@@ -5726,3 +5726,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-DEV-PANEL-STATUS-2026-12-28-01
 
 [Verificació visual posterior a #2519 i correcció dels estats de lectura](DEC-INTRA-CONSULTA-ALUMNE-DEV-PANEL-STATUS-2026-12-28-01.md): fitxa real autoritzada 11 registres, UC111/UC042 HTTP 502 reproduïts amb refs noves b9ec05fca9e28b9d/cfad6e120ea1ae6d; motiu PAY pendent log. UI advertència diferenciada, missatges específics 401/403/409/503 i reintent contextual només quan correspon. Cap canvi de permisos/flags. Proves de contracte PASS, nova candidata no desplegada.
+
+### 28/12/2026 · DEC-INTRA-MANUAL-COBRAMENT-UX-2026-12-28-01
+
+[UX, condicions de cobrament i invitació OTP](DEC-INTRA-MANUAL-COBRAMENT-UX-2026-12-28-01.md): quatre opcions principals coherents; detall de matrícula sense imports duplicats; import positiu i quadratura de la transferència independent; invitació OTP original PAY per CURS elegible; registre TPV amb evidència original i anti-duplicació. Lectura DEV separada dels writers i ref PAY visible; causa exacta de 503 pendent de log PAY i prova MySQL/HTTP. Cap flag ni migració canviat.

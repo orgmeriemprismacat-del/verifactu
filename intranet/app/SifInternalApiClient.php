@@ -222,7 +222,7 @@ class SifInternalApiClient
                 '/api/factures/query.php'=>in_array($action,['manual_workspace_search','manual_workspace_view'],true),
                 '/api/students/economics.php'=>in_array($action,[
                     'manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists',
-                    'manual_invoice_original_pricing','manual_linked_settlement_preview',
+                    'manual_invoice_original_pricing','manual_linked_settlement_preview','manual_course_payment_invitation',
                 ],true),
                 '/api/factures/manual-workspace.php'=>in_array($action,[
                     'CHECK_BANK_REFERENCE','LOOKUP_RECEIPT','PREVIEW','ISSUE','STATUS','SEND_OPTIONAL',
@@ -1128,6 +1128,22 @@ class SifInternalApiClient
         return $reply['items'];
     }
 
+    public function manualCoursePaymentInvitation(string $actorId,array $roles,int $anchor,int $idpag):array
+    {
+        if($this->devScope!=='MANUAL_WORKSPACE'||getenv('SIF_ENV')!=='development'||$anchor<1||$idpag<1)
+            throw new RuntimeException('Enllaç OTP no disponible.',503);
+        $reply=$this->requestTo('https://pay-dev.prisma.cat/api/students/economics.php','/api/students/economics.php',
+            $actorId,$roles,['action'=>'manual_course_payment_invitation','id_insc'=>$anchor,'idpag'=>$idpag]);
+        if(($reply['_http_status']??null)===409)
+            throw new RuntimeException('Consulta el pagador autoritzat de la matrícula o la factura original abans de cobrar.',409);
+        $url=$reply['url']??null;
+        if(($reply['_http_status']??null)!==200||($reply['ok']??null)!==true||($reply['otp_required']??null)!==true
+            ||($reply['id_insc']??null)!==$anchor||($reply['idpag']??null)!==$idpag
+            ||!is_string($url)||!preg_match('~^https://pay-dev[.]prisma[.]cat/pagament/#ci2[.]'.$idpag.'[.][a-f0-9]{64}$~D',$url))
+            throw new RuntimeException('No es pot obtenir l’enllaç amb verificació del correu.',503);
+        return ['url'=>$url,'otp_required'=>true];
+    }
+
     /** Linked collection simulation only, through the FULL SIF read boundary. */
     public function previewManualLinkedSettlement(string $actorId,array $roles,int $anchor,array $collection):array
     {
@@ -1161,6 +1177,14 @@ class SifInternalApiClient
                 400,422=>['Les dades del cobrament no són vàlides. Revisa la referència, la data i l’import.',422],
                 default=>['No es pot completar la comprovació del cobrament al SIF.',503],
             };
+            if($code===503&&$ref!=='-') {
+                $phase=$reply['stage']??null;
+                $phase=in_array($phase,['INITIAL','INPUT','WEB_CONNECTION','WEB_ROOT','WEB_MEMBERS','FAMILY',
+                    'WEB_AMOUNTS','SIF_SNAPSHOT','SIF_RELATION_GRAPH','SIF_RECEIPT','SIF_RECEIPT_ALIASES',
+                    'SIF_RECEIPT_OWNERSHIP','SIF_RECEIPT_LOTS','SIF_COVERAGE','SIF_FUNDS','SIF_SCOPE_RECEIPTS',
+                    'SIF_INVOICES','POLICY','WEB_RECHECK','OBSERVATION','CANDIDATE'],true)?$phase:'UNKNOWN';
+                throw new ManualLinkedSettlementUnavailable($ref,$phase);
+            }
             throw new RuntimeException($message,$code);
         }
         if(($reply['coverage']??null)!=='MANUAL_LINKED_SETTLEMENT_PREVIEW'||($reply['id_insc']??null)!==$anchor
@@ -2426,3 +2450,13 @@ class SifInternalApiClient
     }
 }
 
+
+
+/** Diagnostic metadata validated before crossing from PAY to the browser. */
+final class ManualLinkedSettlementUnavailable extends RuntimeException
+{
+    public function __construct(public readonly string $payReference,public readonly string $phase)
+    {
+        parent::__construct('No es pot completar la comprovació del cobrament al SIF.',503);
+    }
+}

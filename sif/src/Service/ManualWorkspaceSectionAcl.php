@@ -22,7 +22,9 @@ final class ManualWorkspaceSectionAcl
             throw SifException::unavailable('Workspace ACL requires PAY DEV');
         }
         TransitionalBusinessRuntime::assertDatabase($sif, 'sif');
-        $intra = ConnectionFactory::makeLegacyIntranet($config);
+        $intra = ($config['shared_dev_owner']??null)==='MANUAL_WORKSPACE'
+            ? ConnectionFactory::makeManualWorkspaceObservationReader($config,'intranet',$actor)
+            : ConnectionFactory::makeLegacyIntranet($config);
         TransitionalBusinessRuntime::assertDatabase($intra, 'intranet');
         $id = $actor['actor_id'] ?? null;
         if (!is_string($id) || $id === '' || strlen($id) > 80) {
