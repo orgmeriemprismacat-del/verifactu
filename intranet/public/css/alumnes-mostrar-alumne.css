@@ -1397,6 +1397,12 @@ body[data-consulta-alumne-shell="1"] #modalConsultaCertificat :is(.boto-certific
 #modalConsultaCertificat .prisma-certificate-journal {
     text-align:left; background:#fff; color:#314761; overflow-wrap:anywhere; white-space:pre-wrap;
 }
+#modalConsultaCertificat :is(.prisma-certificate-journal,.prisma-certificate-pdf-ready)[hidden] { display:none!important; }
+body[data-consulta-alumne-shell="1"] #modalConsultaCertificat .prisma-certificate-pdf-ready {
+    color:#486aa9; border:1px solid #486aa9; background:#f0f8ff; border-radius:7px;
+    min-height:40px; padding:8px 14px; font:inherit; font-weight:600; text-transform:none;
+    margin-right:auto;
+}
 /* 709 × 1091 is the natural size of the original JPEG. Keep a complete portrait
    sheet, not a responsive crop of the letterhead. Zoom only the onscreen sheet. */
 #modalConsultaCertificat #prisma-certificate-preview > div {
@@ -1410,6 +1416,9 @@ body[data-consulta-alumne-shell="1"] #modalConsultaCertificat :is(.boto-certific
 }
 #modalConsultaCertificat .prisma-certificate-size[hidden] { display:none!important; }
 @media (max-width:575px) {
+    body[data-consulta-alumne-shell="1"] .mainpanel #modalConsultaCertificat {
+        margin-left:0!important; width:100%!important;
+    }
     body[data-consulta-alumne-shell="1"] #modalConsultaCertificat .modal-dialog {
         width:calc(100% - 16px)!important; height:calc(100dvh - 16px)!important; margin:8px auto!important;
     }

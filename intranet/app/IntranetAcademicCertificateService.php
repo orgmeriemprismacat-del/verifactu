@@ -322,10 +322,17 @@ final class IntranetAcademicCertificateService
         self::assertSameContext($expected, $current);
         $html=self::academicTemplate($html,$type,$expected);
         $documentDigest = self::documentDigest($html, $type);
-        $journal = htmlspecialchars((string)($current['observacio_certificat'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        return '<section class="prisma-certificate-journal border rounded p-2 mb-3" data-academic-revision="'.(int)($current['projection_revision']??0).'" data-academic-context="'.self::previewContext($id,$type,$current,$documentDigest).'"><strong>Observacions de certificació</strong>'
-            . '<p class="mb-0">' . ($journal === '' ? 'No consten anotacions.' : $journal)
-            . '</p></section>' . IntranetStudentConsultationAccess::readOnlyHtml($html, 'certificate');
+        // Preserve the server-issued context even when OBS CERT is empty.
+        // The original modal did not show an empty observations panel.
+        $journal = (string)($current['observacio_certificat'] ?? '');
+        $attributes = ' data-academic-revision="'.(int)($current['projection_revision']??0)
+            .'" data-academic-context="'.self::previewContext($id,$type,$current,$documentDigest).'"';
+        $journalHtml = trim($journal) === ''
+            ? '<section class="prisma-certificate-journal" hidden'.$attributes.'></section>'
+            : '<section class="prisma-certificate-journal border rounded p-2 mb-3"'.$attributes
+                .'><strong>Observacions de certificació</strong><p class="mb-0">'
+                . htmlspecialchars($journal, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</p></section>';
+        return $journalHtml . IntranetStudentConsultationAccess::readOnlyHtml($html, 'certificate');
     }
 
     /** @return non-empty-string */

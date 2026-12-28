@@ -19,7 +19,7 @@ const harness = String.raw`
     const q = s => document.querySelector(s);
     const color=(s)=>getComputedStyle(q(s)).backgroundColor;
     const finish = m => document.getElementById('certificate-test-result').textContent=m;
-    try {
+    (async function () { try {
         window.bootstrap={Modal:{getOrCreateInstance(el){return {show(){
             el.classList.remove('fade');el.classList.add('show');
             el.style.display='block';el.removeAttribute('aria-hidden');
@@ -30,7 +30,7 @@ const harness = String.raw`
             const type=JSON.parse(o.data).tipus; formats.push(type);
             const d=$.Deferred();
             const div='<div class="'+(type==='DIGITAL'?'prisma-certificat-fons':'')+'" style="max-width:760px;height:'+(type==='SOBRE'?319:1090)+'px;padding:60px"><p>Document de prova</p></div>';
-            d.resolve('<section class="prisma-certificate-journal" data-academic-revision="0" data-academic-context="'+'a'.repeat(64)+'">Observacions de certificació</section>'+div);
+            d.resolve('<section class="prisma-certificate-journal" '+(type==='INSCRIT'?'hidden ':'')+'data-academic-revision="0" data-academic-context="'+'a'.repeat(64)+'">'+(type==='INSCRIT'?'':'Observacions de certificació')+'</section>'+div);
             return d.promise({readyState:4,abort(){}});
         };
         installHandlers();
@@ -48,8 +48,12 @@ const harness = String.raw`
         check(preview.scrollHeight>preview.clientHeight,'long document scrollable');
         preview.scrollTop=100;
         check(preview.scrollTop>0 && Math.abs(footer.getBoundingClientRect().top-f.top)<1,'footer fixed during scroll');
+        // Browser layout (including fonts, CSS zoom and ResizeObserver) must
+        // settle after the modal is shown, just as on the real page.
+        await new Promise(resolve=>setTimeout(resolve,60));
+        fitCertificatePreview();
         let sheet=preview.querySelector(':scope > div');
-        check(sheet.getBoundingClientRect().width<=preview.clientWidth+1,'full document fits viewport');
+        check(sheet.getBoundingClientRect().width<=preview.clientWidth+1,'full document fits viewport '+innerWidth+' / sheet='+sheet.getBoundingClientRect().width+' / preview='+preview.clientWidth+' / zoom='+getComputedStyle(sheet).zoom);
         if(!size.hidden) {
             size.click();
             check(sheet.getBoundingClientRect().width>=708 && preview.scrollWidth>preview.clientWidth,'real size with horizontal scroll');
@@ -63,19 +67,46 @@ const harness = String.raw`
         check(formats.join(',')==='DIGITAL,PAPER,SOBRE','only original formats requested');
         openCertificate(42,'INSCRIT');
         check(q('.modal-title').textContent==='Certificat d’inscripció' && document.querySelectorAll('.boto-certificat').length===1 && certificate.type==='INSCRIT','single inscription format');
+        check(q('.prisma-certificate-journal').hidden && getComputedStyle(q('.prisma-certificate-journal')).display==='none','empty observation hidden but preview remains authorized');
+        // Real application click and response processing. Only endpoint
+        // response is simulated; capture the generated browser download link.
+        let posts=0, clicked=0, fail=false;
+        window.fetch=async (url,options)=>{
+            ++posts;
+            check(url==='/ajax/alumnes/certificat.php?action=download' && options.method==='POST','PDF POST route');
+            const body=JSON.parse(options.body);
+            check(body.tipus==='INSCRIT' && body.projection_revision===0 && body.projection_context==='a'.repeat(64),'reviewed document context');
+            return fail ? new Response(JSON.stringify({message:'El compte dedicat de certificats de WEB no està disponible.'}),{status:503,headers:{'Content-Type':'application/json'}})
+              : new Response('%PDF-test fixture',{headers:{'Content-Type':'application/pdf; charset=binary'}});
+        };
+        const nativeClick=HTMLAnchorElement.prototype.click;
+        HTMLAnchorElement.prototype.click=function(){ if(this.download){++clicked; return;} return nativeClick.call(this); };
+        q('.download-certificat').click();
+        await new Promise(resolve=>setTimeout(resolve,80));
+        check(posts===1 && clicked===1,'download POST and automatic click');
+        const ready=q('.prisma-certificate-pdf-ready');
+        check(!ready.hidden && ready.href.startsWith('blob:') && ready.download==='certificat-42-inscrit.pdf','clickable fallback for blocked automatic download');
+        ready.click();
+        check(clicked===2 && posts===1,'fallback never sends duplicate journal POST');
+        fail=true;
+        q('.download-certificat').click();
+        await new Promise(resolve=>setTimeout(resolve,80));
+        check(posts===2 && !certificate.ready && q('.download-certificat').disabled && ready.hidden,'server failure disables stale retry');
+        check(q('#prisma-certificate-status').textContent.includes('compte dedicat'),'specific server failure shown');
+        HTMLAnchorElement.prototype.click=nativeClick;
         canEdit=false;openCertificate(42,'FINAL');
         check(getComputedStyle(q('.download-certificat')).display==='none','read-only download hidden');
         const calls=formats.length;openCertificate(42,'INSCRIT');
         check(formats.length===calls,'read-only inscription denied');
         finish('PASS certificate viewer '+innerWidth+'x'+innerHeight);
-    } catch (e) {finish('FAIL '+e.message);}
+    } catch (e) {finish('FAIL '+e.message);} })();
 }(jQuery));
 `;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(),'certificate-viewer-'));
 const chrome = process.env.CHROME_BIN || 'google-chrome';
 try {
-    const css = ['public/assets/vendor/bootstrap.min.css','public/assets/css/general.min.css','public/assets/css/general_v5.min.css','public/css/modals.min.css','public/css/alumnes-mostrar-alumne.css']
-        .map(p=>read(p)).join('\n');
+    const css = ['public/assets/vendor/bootstrap.min.css','public/assets/css/variables.css','public/assets/css/general.min.css','public/assets/css/general_v5.min.css','public/css/modals.min.css','public/css/alumnes-mostrar-alumne.css']
+        .map(p=>read(p).replace(/@import url\(variables\.css\);/g,'')).join('\n');
     const script = s => '<script>'+s.replace(/<\/script/gi,'<\\/script')+'</script>';
     const html = '<!doctype html><html lang="ca"><head><meta charset="UTF-8"><meta name="prisma-student-edit" content="1"><style>'+css+'</style></head><body data-consulta-alumne-shell="1"><div class="mainpanel">'+modal+'</div><pre id="certificate-test-result">PENDING</pre>'+script(read('public/assets/vendor/jquery-3.6.1.min.js'))+script(source.slice(0,init)+harness)+'</body></html>';
     const file=path.join(dir,'fixture.html');

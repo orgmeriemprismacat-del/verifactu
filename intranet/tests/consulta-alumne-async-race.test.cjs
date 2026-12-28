@@ -631,7 +631,7 @@ assert.equal(beforeInscrit + 2, pending.length);
     click(downloadButton);
     await Promise.resolve();
     assert.equal(downloads.length,2,'PDF enabled only after new preview success');
-    downloads[1].resolve({ok:true,headers:{get:()=> 'application/pdf'},blob:()=>Promise.resolve({size:100,type:'application/pdf'})});
+    downloads[1].resolve({ok:true,headers:{get:()=> 'application/pdf'},blob:()=>Promise.resolve(new Blob(['%PDF-fixture'],{type:'application/pdf'}))});
     for(let i=0;i<24;++i) await Promise.resolve();
     assert.equal(filesDownloaded,1,'one PDF download after a valid response');
     const refreshedJournal=pending.at(-1);

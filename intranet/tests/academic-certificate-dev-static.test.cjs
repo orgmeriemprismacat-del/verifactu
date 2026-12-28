@@ -135,5 +135,10 @@ check(css.includes('width:709px!important') && css.includes('width:638px!importa
 check(js.includes('function fitCertificatePreview()') && js.includes('previewObserver.disconnect()') && js.includes('Ajusta a la finestra'), 'responsive original preview, no stale observer');
 check(js.includes('prisma-certificate-close') && js.includes('data-bs-dismiss="modal"') && js.includes('Certificat de finalització') && js.includes("['INSCRIT', 'Inscripció']"), 'clear original formats and close action');
 check(js.includes("'aria-busy':'true'") && js.includes('role="region" tabindex="0"'), 'keyboard-accessible preview and pending state');
+check(service.includes('trim($journal) ===') && service.includes('class="prisma-certificate-journal" hidden') && !service.includes('No consten anotacions.'), 'empty observations hidden without removing preview context');
+check(controller.includes('ob_start();') && controller.includes('$discardOutput();') && controller.includes('CERTIFICATE_WEB_WRITER') && controller.includes('CERTIFICATE_PDF_CACHE'), 'binary response isolated and bounded operational diagnostics');
+check(js.includes("blob.slice(0,5).text()") && js.includes("magic !== '%PDF-'"), 'reject corrupt PDF despite MIME');
+check(js.includes('prisma-certificate-pdf-ready') && js.includes('discardCertificatePdf(context)') && js.includes('No second POST/journal entry'), 'manual browser fallback without duplicate write');
+check((page.match(/cert-download-20261228/g)||[]).length===2, 'download CSS and JS cache bust together');
 console.log('ACADEMIC CERTIFICATE STATIC: ' + passed + ' PASS / 0 FAIL (no HTTP/DB/actual PDF)');
 

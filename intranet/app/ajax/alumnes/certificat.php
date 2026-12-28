@@ -2,16 +2,28 @@
 declare(strict_types=1);
 
 /** Authenticated academic-certificate adapter: read-only preview POST, PDF download POST. */
+// Legacy includes or PDF-library warnings must never precede the binary PDF.
+// Capture only our own output; do not log its contents (it may contain student data).
+$bufferLevel = ob_get_level();
+ob_start();
+$discardOutput = static function () use ($bufferLevel): void {
+    $unexpected = false;
+    while (ob_get_level() > $bufferLevel) {
+        $unexpected = $unexpected || (ob_get_length() ?: 0) > 0;
+        ob_end_clean();
+    }
+    if ($unexpected) error_log('INTRA_DEV_ACADEMIC_CERTIFICATE_UNEXPECTED_OUTPUT');
+};
+$stage = 'REQUEST';
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 
 $root = dirname(__DIR__, 3);
-require_once $root . '/app/IntranetStudentConsultationAccess.php';
-require_once $root . '/app/IntranetAcademicCertificateService.php';
-
 try {
+    require_once $root . '/app/IntranetStudentConsultationAccess.php';
+    require_once $root . '/app/IntranetAcademicCertificateService.php';
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     if ($method !== 'POST') {
@@ -23,11 +35,13 @@ try {
     }
     // Both actions require a session and CSRF. Only a download mutates the
     // academic journal, so normal previews must work for READ-only roles.
+    $stage = 'AUTH';
     [$user] = IntranetStudentConsultationAccess::open($action === 'download');
     if ($action === 'preview') {
         require_once $root . '/app/IntranetMutationCsrf.php';
         IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE, $_SERVER);
     }
+    $stage = 'REQUEST';
     $contentType = (string) ($_SERVER['CONTENT_TYPE'] ?? '');
     if (preg_match('~^application/json(?:\s*;\s*charset=utf-8)?$~iD', $contentType) !== 1) {
         throw new RuntimeException('Cal enviar JSON', 415);
@@ -54,6 +68,7 @@ try {
         IntranetStudentConsultationAccess::requireEditPermission($user);
     }
 
+    $stage = 'ACADEMIC';
     require_once $root . '/app/Intranet.php';
     require_once $root . '/app/Date.php';
     $intranet = new Intranet(serialize($user));
@@ -62,6 +77,7 @@ try {
 
     if ($action === 'preview') {
         $html = IntranetAcademicCertificateService::preview($intranet, $id, $type, $dni);
+        $discardOutput();
         header('Content-Type: text/html; charset=utf-8');
         echo $html;
         return;
@@ -71,9 +87,15 @@ try {
     // returned to the browser and no legacy GET unlink/temporary file exists.
     $expected = IntranetAcademicCertificateService::assertEligible($id, $type, $dni);
     // pdf() verifies the reviewed context against the actual original print template.
+    $stage = 'PDF';
     $bytes = IntranetAcademicCertificateService::pdf($intranet, $id, $type, $dni, $expected,
         $data['projection_revision'], $data['projection_context']);
+    // Never record a download after headers have already been sent outside our buffer.
+    if (headers_sent()) throw new RuntimeException('Resposta PDF no disponible', 503);
+    $stage = 'JOURNAL';
     IntranetAcademicCertificateService::recordDownload($id, $type, $dni, $expected);
+    $stage = 'RESPONSE';
+    $discardOutput();
     header('Content-Type: application/pdf');
     header('Content-Disposition: attachment; filename="' .
         IntranetAcademicCertificateService::filename($id, $type) . '"');
@@ -82,18 +104,47 @@ try {
     header("Content-Security-Policy: default-src 'none'; sandbox");
     echo $bytes;
 } catch (Throwable $error) {
+    $discardOutput();
     $status = (int) $error->getCode();
     if (!in_array($status, [401, 403, 404, 405, 409, 413, 415, 422, 503], true)) {
         $status = 503;
     }
-    error_log('INTRA_DEV_ACADEMIC_CERTIFICATE_FAIL class=' . get_class($error)
-        . ' status=' . $status);
+    // Constant diagnostics only: never return arbitrary SQL errors, paths,
+    // database identifiers, configuration values or exception text on 5xx.
+    $code = 'CERTIFICATE_' . $stage;
+    $message = match ($stage) {
+        'AUTH' => 'No es pot validar la sessió o el permís del certificat.',
+        'ACADEMIC' => 'No es poden consultar les dades acadèmiques del certificat.',
+        'PDF' => 'No es pot generar el PDF del certificat.',
+        'JOURNAL' => 'No es pot registrar la generació del certificat a WEB (OBS CERT).',
+        'RESPONSE' => 'No es pot lliurar el document PDF al navegador.',
+        default => 'No es pot preparar el certificat acadèmic ara mateix.',
+    };
+    if ($status >= 500) {
+        [$code, $message] = match ($error->getMessage()) {
+            'Dompdf privat no disponible a INTRA DEV' =>
+                ['CERTIFICATE_PDF_DEPENDENCY', 'El motor PDF (Dompdf) no està disponible al servidor DEV.'],
+            'Directori privat de certificats no disponible',
+            'No es pot preparar la memòria temporal privada',
+            'Directori temporal no segur',
+            'Directori temporal privat no disponible' =>
+                ['CERTIFICATE_PDF_CACHE', 'La memòria temporal privada del motor PDF no està disponible al servidor DEV.'],
+            'Fons del certificat no disponible', 'Fons del certificat invàlid' =>
+                ['CERTIFICATE_PDF_BACKGROUND', 'El fons original del certificat no està disponible al servidor DEV.'],
+            'Dedicated WEB writer unavailable or privileges not verified' =>
+                ['CERTIFICATE_WEB_WRITER', 'El compte dedicat de certificats de WEB no està disponible o els seus permisos no estan acreditats.'],
+            default => [$code, $message],
+        };
+    } else {
+        $message = $error instanceof RuntimeException ? $error->getMessage() : $message;
+    }
+    error_log('INTRA_DEV_ACADEMIC_CERTIFICATE_FAIL code=' . $code
+        . ' class=' . get_class($error) . ' status=' . $status);
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([
         'ok' => false,
-        'message' => $status >= 500
-            ? 'No es pot preparar el certificat acadèmic ara mateix'
-            : $error->getMessage(),
+        'code' => $code,
+        'message' => $message,
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }

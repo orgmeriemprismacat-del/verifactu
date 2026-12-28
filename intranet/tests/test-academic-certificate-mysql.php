@@ -94,6 +94,10 @@ $render = static function(int $id,string $type,string $needle,string $suffix) us
     $html = $service::preview($intranet,$id,$type,$dni);
     $check(str_contains($html,$needle),'original preview content '.$type);
     $check(preg_match('/data-academic-context="([a-f0-9]{64})"/',$html,$match)===1,'preview fingerprint');
+    $check(trim((string)$before)==='' ?
+        str_contains($html,'class="prisma-certificate-journal" hidden') && !str_contains($html,'Observacions de certificació') :
+        str_contains($html,'Observacions de certificació') && str_contains($html,htmlspecialchars($before,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')),
+        'only actual OBS CERT displayed; hidden context retained');
     $check($journal($id)===$before,'preview is read-only');
     $pdf = $service::pdf($intranet,$id,$type,$dni,$expected,0,$match[1]);
     $check(str_starts_with($pdf,'%PDF-') && strlen($pdf)>1000,'Dompdf real output');
@@ -118,4 +122,48 @@ $before=$journal(3);
 $admin->query("UPDATE jornades SET TITOL='Canvi documental' WHERE ID=11");
 $reject(fn()=>$service::recordDownload(3,'DIGITAL',$dni,$expected),409,'changed edition prevents stale journal');
 $check($journal(3)===$before,'no stale mutation');
+
+// Re-run the exact real writer under the qualified DEV boundary in this
+// disposable MySQL service (not the deployed environment). The earlier
+// test-mode connection deliberately bypasses the dedicated profile gate.
+$admin->query("CREATE DATABASE web_dev");
+foreach (['inscripcions','curs','jornades','regal','aula','informacio'] as $table) {
+    $admin->query("CREATE TABLE web_dev.\x60$table\x60 LIKE \x60$writeSchema\x60.\x60$table\x60");
+    $admin->query("INSERT INTO web_dev.\x60$table\x60 SELECT * FROM \x60$writeSchema\x60.\x60$table\x60");
+}
+$admin->select_db('web_dev');
+$admin->query("CREATE USER 'cert_dev_ci_reader'@'%' IDENTIFIED BY 'cert-dev-ci-reader'");
+$admin->query("CREATE USER 'cert_dev_ci_shared'@'%' IDENTIFIED BY 'cert-dev-ci-shared'");
+$admin->query("CREATE USER 'cert_dev_ci_dedicated'@'%' IDENTIFIED BY 'cert-dev-ci-dedicated'");
+foreach (['reader','shared','dedicated'] as $account) {
+    $admin->query("GRANT SELECT ON \x60web\\_dev\x60.* TO 'cert_dev_ci_$account'@'%'");
+}
+$admin->query("GRANT UPDATE (\x60OBS CERT\x60) ON web_dev.inscripcions TO 'cert_dev_ci_dedicated'@'%'");
+foreach ([
+    'SIF_ENV'=>'development',
+    'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'=>'1',
+    'SIF_REDSYS_COURSE_CUTOVER_ENABLED'=>'1',
+    'SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED'=>'1',
+    'SIF_AEAT_ENABLED'=>'0','SIF_FISCAL_QR_ENABLED'=>'0',
+    'SIF_LEGACY_DB_DSN'=>"mysql:host=127.0.0.1;port=$port;dbname=web_dev;charset=utf8mb4",
+    'SIF_LEGACY_DB_USER'=>'cert_dev_ci_reader','SIF_LEGACY_DB_PASSWORD'=>'cert-dev-ci-reader',
+    'INTRA_LEGACY_WEB_DB_NAME'=>'web_dev','INTRA_LEGACY_WEB_DB_USER'=>'cert_dev_ci_shared',
+    'INTRA_LEGACY_WEB_DB_PASSWORD'=>'cert-dev-ci-shared',
+    'SIF_TRANSITIONAL_CERTIFICATE_DEV_USER'=>'cert_dev_ci_dedicated',
+    'SIF_TRANSITIONAL_CERTIFICATE_DEV_PASSWORD'=>'cert-dev-ci-dedicated',
+] as $key=>$value) putenv($key.'='.$value);
+$check(TransitionalDedicatedWebWriter::requested(),'qualified dedicated writer required in isolated DEV');
+$admin->query("UPDATE inscripcions SET \x60OBS CERT\x60='   ' WHERE ID=2");
+$expected=$service::assertEligible(2,'INSCRIT',$dni);
+$html=$service::preview($intranet,2,'INSCRIT',$dni);
+$check(str_contains($html,'class="prisma-certificate-journal" hidden') && !str_contains($html,'No consten anotacions.'),'whitespace-only notes hidden');
+$check(preg_match('/data-academic-context="([a-f0-9]{64})"/',$html,$match)===1,'DEV reviewed context retained');
+$bytes=$service::pdf($intranet,2,'INSCRIT',$dni,$expected,0,$match[1]);
+$check(str_starts_with($bytes,'%PDF-'),'DEV actual PDF rendering');
+$service::recordDownload(2,'INSCRIT',$dni,$expected);
+$check(str_ends_with((string)$journal(2),'(I)'),'qualified dedicated writer records original journal');
+$before=$journal(2);
+putenv('SIF_TRANSITIONAL_CERTIFICATE_DEV_PASSWORD');
+$reject(fn()=>$service::recordDownload(2,'INSCRIT',$dni,$expected),503,'missing dedicated credentials fail closed, no shared writer fallback');
+$check($journal(2)===$before,'missing dedicated writer leaves journal intact');
 echo 'ACADEMIC CERTIFICATE MYSQL: '.$n.' PASS / 0 FAIL (real isolated MySQL, legacy templates, PDF; no DEV HTTP)'.PHP_EOL;
