@@ -15,6 +15,8 @@ if (PHP_SAPI!=='cli') {http_response_code(404);exit(1);}
 $mode=$argv[1]??null;
 $draftReport=$mode==='--prepare-roster'&&($fac044DraftReport??null) instanceof Closure
     ?$fac044DraftReport:null;
+$ownerStatus=$mode==='--cron'&&($fac044OwnerStatus??null) instanceof \Prisma\Sif\Service\Fac044CronStatus
+    ?$fac044OwnerStatus:null;
 $draftStage='autoload';
 $markDraftStage=static function(string $stage,array $details=[])use($draftReport,&$draftStage):void {
     $draftStage=$stage;
@@ -22,7 +24,7 @@ $markDraftStage=static function(string $stage,array $details=[])use($draftReport
 };
 try {
     $markDraftStage('autoload');
-    require dirname(__DIR__).'/src/autoload.php';
+    require_once dirname(__DIR__).'/src/autoload.php';
     $markDraftStage('runtime_secrets');
     require_once dirname(__DIR__).'/config/load-runtime-secrets.php';
     $markDraftStage('verify_dev_environment');
@@ -167,7 +169,9 @@ try {
         echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";
         exit(count($out['review'])?1:0);
     }
-    if (getenv('SIF_COURSE_OWNER_CERT_DEV')!=='1') {echo "DISABLED\n";exit(0);}
+    if (getenv('SIF_COURSE_OWNER_CERT_DEV')!=='1') {
+        $ownerStatus?->report('DISABLED','existing_gate');echo "DISABLED\n";exit(0);
+    }
     if ($mode==='--publish'&&$argc===3) {
         $bytes=stream_get_contents(STDIN,131073);
         if (!is_string($bytes)||strlen($bytes)>131072) throw new RuntimeException('Invalid input');
@@ -181,6 +185,7 @@ try {
     // FTP deployments publish only completed, signed files in incoming/.
     // Atomically claim each file before any mutation. An uncertain outcome
     // remains .processing for review; cron NEVER retries it automatically.
+    $ownerStatus?->report('RUNNING','incoming_custody');
     $incoming=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__).'/private/fac044-course-owner/incoming');
     if ((fileperms($incoming)&0077)!==0) throw new RuntimeException('Private incoming permissions invalid');
     $files=[];
@@ -191,6 +196,11 @@ try {
     }
     ksort($files,SORT_STRING);
     $counts=['issued'=>0,'revoked'=>0,'reused'=>0,'review'=>0];
+    $ownerStatus?->report('RUNNING','source_scan',$counts+['candidates'=>count($files)]);
+    if ($files===[]) {
+        $ownerStatus?->report('EMPTY','source_result',$counts+['candidates'=>0]);
+        echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";exit(0);
+    }
     $db=ConnectionFactory::make(require dirname(__DIR__).'/config/sif.php');
     foreach ($files as $id=>$path) {
         $processing=$incoming.'/'.$id.'.processing';
@@ -198,7 +208,7 @@ try {
         $mask=umask(0077);
         try {$claim=@fopen($processing,'x+b');}
         finally {umask($mask);}
-        if ($claim===false) {++$counts['review'];continue;}
+        if ($claim===false) {++$counts['review'];$ownerStatus?->report('RUNNING','source_review',$counts+['candidates'=>count($files)]);continue;}
         fclose($claim);
         try {
             $bytes=RefundRegistrationEvidenceSource::readPrivateFile($path,131072);
@@ -213,10 +223,14 @@ try {
         } catch (DomainException) {
             ++$counts['review']; // retained input and claim, explicit review
         }
+        $ownerStatus?->report('RUNNING','source_processed',$counts+['candidates'=>count($files)]);
     }
+    $ownerStatus?->report($counts['review']>0?'REVIEW_REQUIRED':($files===[]?'EMPTY':'COMPLETED'),
+        'source_result',$counts+['candidates'=>count($files)]);
     echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";
     exit($counts['review']>0?1:0);
 } catch (Throwable $error) {
+    $ownerStatus?->report('ERROR','source_execution_failed');
     if ($draftReport!==null) {
         // Keep exception messages private: PDO/JSON errors may contain
         // connection details or fragments of the source document.

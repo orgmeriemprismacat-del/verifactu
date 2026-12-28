@@ -39,3 +39,22 @@ No s'aplica a línies contradictòries/parcials, rebuts compartits o USOC.
 Això delimita l'abast, no acredita el titular: no crea part comercial,
 enllaç, moviment, certificat ni expedient. UC-090 ordinari conserva el
 requisit anterior; la petició i prova independents segueixen obligatòries.
+
+**Complement aprovat per Meriem el 28/12/2026 · emissió dels documents i
+peticions autoritzades**, en mode transitori, cap flag i cap simulació.
+Resultat real de preparació de 15/15 cobraments, 903 EUR, 12 matrícules;
+cap acreditació després del cron consumidor. El problema era l'absència
+del productor en les fonts propietàries. L'emissor separat per REQUEST i
+OWNERSHIP llegeix aprovacions explícites i els bytes originals en custòdia
+pròpia autoritzada, comprova SHA-256, vigència, el CHARGE i la cobertura
+sota FLOW, i firma només el seu document amb la clau ja pinada. Les
+peticions directes es preparen i reprodueixen amb els lectors i signador
+existents (reducció UC090 nativa quan hi ha aprovació real). No s'aprova la
+titularitat a partir del CHARGE, ni es dedueix la causa de la devolució del
+saldo; no es substitueixen baixes UC006/CUR010. La càrrega de configuració
+FAC044_SOURCE_ISSUER és només local a l'autoritat (no obre la whitelist
+de PAY). Emissors exclosos del manifest PAY; diagnostics privats de cada
+cron, dossiers i transport FTP. Alternativa descartada: fer servir el
+perfil de matrícula com a prova o signar amb dues claus a PAY. Cap clau,
+grant, DDL, flag ni moviment produït. Fonts i proves reals, provisionament,
+permisos i execució física de DEV no verificats.

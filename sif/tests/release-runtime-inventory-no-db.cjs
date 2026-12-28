@@ -54,7 +54,11 @@ const undeclared = needed.filter(relative => !unique.has(relative)).sort();
 // operator steps, and the independent issuer must not travel to PAY.
 const prohibited = declared.filter(relative =>
   (relative.startsWith('database/') && !relative.startsWith('database/migrations/')) ||
-  relative === 'scripts/issue-fac044-source.php');
+  relative === 'scripts/issue-fac044-source.php' ||
+  relative.startsWith('scripts/authority/') ||
+  ['scripts/cron/devolucions-emetre-acreditacions.php',
+    'scripts/cron/devolucions-preparar-peticions.php',
+    'scripts/cron/devolucions-emetre-peticions.php'].includes(relative));
 const requiredRefundCommands = [
   'scripts/import-refund-evidence.php',
   'scripts/run-refund-notifications.php',

@@ -5678,6 +5678,17 @@ Meriem demana recuperar el disseny pactat del correu de factura, revisar els cas
 
 [Decisió i operació](DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28.md): font independent de titularitat CURS a FAC-044, transport privat de peticions signades i revalidació. Sense activar flags ni certificar cobraments automàticament.
 
+### 28/12/2026 · DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28 · complement emissió per lots
+
+**ACORDADA expressament per Meriem**: completar productor d'acreditacions,
+documents signats i peticions autoritzades, main transitori, sense activar
+flags ni simulacions. Emissió separada sobre aprovacions reals de les dues
+custòdies, cobertura revalidada, contracte signat existent i diagnòstic
+FTP; no inferir titularitat o causa de retorn del cobrament. [Contracte i
+estat](DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28.md). Fonts externes,
+provisionament i proves reals pendents; no GO operatiu.
+
+
 ### 28/12/2026 · DEC-UC004-MULTILINIA-COMPENSACIO-NATIVA-2026-12-28-01
 
 [Decisió i evidència](DEC-UC004-MULTILINIA-COMPENSACIO-NATIVA-2026-12-28-01.md): crèdit i compensació natius, reserva del lot aplicat amb orígens acreditats, lectura fiscal superposada de membres tancats; arrels actives superposades i propietaris no acreditats encara REVIEW. Cap flag ni GO; proves físiques NV.
