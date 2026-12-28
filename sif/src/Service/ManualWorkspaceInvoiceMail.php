@@ -539,7 +539,7 @@ final class ManualWorkspaceInvoiceMail
 
     /** Private worker: re-verify the frozen ALTA, intended mailbox and PDF.
      * Delivery worker re-runs this after its exclusive SMTP claim. */
-    public function prepare(PDO $db,array $row,string $root,?PDO $web=null,bool $allowPublish=false):array
+    public function prepare(PDO $db,array $row,string $root,?PDO $web=null,bool $allowPublish=false,?\Closure $linkWeb=null):array
     {
         $direct=in_array($row['TEMPLATE_CODE']??null,[self::DIRECT_PRIMARY,self::DIRECT_COPY],true);
         if(!($direct?self::directDeliveryEnabled():(ManualLinkedRuntime::suffix()!==null?TransitionalCronEnvironment::mailReady('MANUAL'):self::enabled()))||!in_array($row['TEMPLATE_CODE']??null,[self::PRIMARY,self::COPY,self::DIRECT_PRIMARY,self::DIRECT_COPY],true)
@@ -578,7 +578,7 @@ final class ManualWorkspaceInvoiceMail
             $name=self::filename($f['invoice']['num_visible']);
             if($p['destination']!=='COPY'&&$f['invoice']['type']==='F1'
                 &&in_array($f['invoice']['payment_status'],['PENDING','PARTIAL'],true)){
-                $presentation=self::paymentPresentation($db,$web,$f,$p['mode'],$actor,in_array($row['TEMPLATE_VERSION'],['v5','v7','v8','v10'],true),$allowPublish);
+                $presentation=self::paymentPresentation($db,$web,$f,$p['mode'],$actor,in_array($row['TEMPLATE_VERSION'],['v5','v7','v8','v10'],true),$allowPublish,$linkWeb);
                 if(!$presentation['ready'])return $presentation;
                 $r=self::deliveryRender($f,$r,$presentation['pending'],$presentation['url'],in_array($row['TEMPLATE_VERSION'],['v7','v8'],true),$row['TEMPLATE_VERSION']==='v8',in_array($row['TEMPLATE_VERSION'],['v9','v10'],true));
             }elseif(in_array($row['TEMPLATE_VERSION'],['v9','v10'],true)||(in_array($row['TEMPLATE_VERSION'],['v5','v7','v8'],true)&&$p['destination']!=='COPY')){
@@ -611,7 +611,7 @@ final class ManualWorkspaceInvoiceMail
      * intention here. A real preclaim invocation can recover publication
      * after the original fiscal commit; dry run and postclaim only read.
      * No shared/mismatched fiscal document or uncertain amount is payable. */
-    private static function paymentPresentation(PDO $db,?PDO $web,array $f,string $mode,string $actor,bool $mayPublish,bool $allowPublish):array
+    private static function paymentPresentation(PDO $db,?PDO $web,array $f,string $mode,string $actor,bool $mayPublish,bool $allowPublish,?\Closure $linkWeb=null):array
     {
         $neutral=['ready'=>true,'pending'=>null,'url'=>null];
         if(($f['invoice']['type']??null)!=='F1'||!in_array($f['invoice']['payment_status']??null,['PENDING','PARTIAL'],true))return $neutral;
@@ -637,6 +637,7 @@ final class ManualWorkspaceInvoiceMail
                     ?['ready'=>true,'pending'=>ManualLinkedSettlementPolicy::money($pending),'url'=>null]:$neutral;
             }finally{if($db->inTransaction())$db->rollBack();}
             if(!InvoicePaymentLinkRuntime::enabled())return $bank;
+            if($linkWeb!==null)$web=$linkWeb();
             if($web===null)throw SifException::unavailable('Payment link source unavailable');
             $service=new InvoicePaymentLinkService();
             $link=$service->manage($db,$web,$invoice,'READ',0,'MAIL_WORKER');

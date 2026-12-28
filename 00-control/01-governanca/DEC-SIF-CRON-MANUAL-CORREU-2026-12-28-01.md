@@ -9,3 +9,18 @@
 - Alternatives descartades: activar SMTP, canviar destinataris, reenviar factura, restablir totes les files PENDING/FAILED, saltar les validacions del PDF, desbloquejar els terminals o executar el genèric de correus.
 - Proves: lint PHP WASM dels set fitxers PHP nous/modificats; proves sense BD de diagnòstic, plantilla independent/linkada, supervisor i noms d'informe (40). Sense execució de cron de negoci, enviament, pagament, emissió o proves SMTP/DB del hosting. DEV/PRE/PROD NV. Sense DDL, secrets o flags modificats.
 - [Runbook d'FTP i diagnòstic](../../documentacio/07-operacio-i-desplegaments/FAC036-CRON-CORREU-DEV-2026-12-28.md).
+
+### Seguiment 29/12 · Separació de la lectura SMTP de la connexió d'enllaços
+
+En el mateix abast aprovat, el log DEV `MANUAL_SMTP_WEB_CONNECTION_FAILED`
+i la confirmació de configuració `web_dev` justifiquen corregir la dependència
+innecessària del preflight de correu respecte del fence de projecció.
+No es confirma encara quina comprovació física concreta ha fallat. Només el
+cron manual DEV transitori amb els gates de correu vigents crea una sessió WEB
+nova i comprovada de lectura per a SMTP, sense exigir la qualificació de
+l'escriptor. Les invitacions/verificacions de cobrament continuen amb
+`makeLegacy` i tots els controls originals per demanda; no es promociona
+la sessió lectora ni s'autoritza cap escriptura addicional. Es manté
+la comprovació de base real i els requisits d'identitat fiscal, PDF,
+destinatari, custòdia del link i claim UC058. Sense flags ni migracions;
+cinc suites sense BD i sis lints PASS, desplegament i acceptació física NV.
