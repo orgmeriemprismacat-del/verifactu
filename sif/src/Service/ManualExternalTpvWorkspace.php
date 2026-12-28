@@ -200,9 +200,58 @@ final class ManualExternalTpvWorkspace
             'REPORT_INDEPENDENT'=>(new ManualIndependentHistoricalAuthorization())->authorizeReport($db,$intra,$history,$cfg,$actor,$native,$apply),
             'REPORT_INDEPENDENT_EXISTING'=>(new ManualIndependentHistoricalTpvService())->reconcileReport($db,$history,$cfg,$actor,$native,$apply),
         };
+        $r=self::reportStatus($step,$r);
         if($independent)$r+=['fingerprint'=>$hash,'execution_available'=>true];
         if($step==='PREVIEW')$r['_report_native']=$native;
+        if(in_array($mode,['REPORT_FIRST','REPORT_INVOICE','REPORT_INDEPENDENT_EXISTING'],true)
+            &&in_array($r['status']??null,['PROJECTED','RECONCILED','REGISTERED_PENDING_PROJECTION'],true))
+            $r['fiscal_results']=self::reportFiscalResults($db,$r,$mode);
         return ['ok'=>true]+$r;
+    }
+
+    /** Read presentation metadata only for the allocations already verified
+     * by the native receipt owner. Metadata failure cannot undo the receipt. */
+    private static function reportFiscalResults(PDO $db,array $r,string $mode):array
+    {
+        $result=[];$payment=$r['uuid_payment']??null;
+        if(!is_string($payment))return $result;
+        $ids=array_unique(array_filter(array_merge($r['invoices']??[],[$r['uuid_factura']??null]),'is_string'));
+        foreach($ids as $invoice){
+            try{
+                $f=InvoicePaymentLinkService::one($db,'SELECT f.UUID_FACTURA,f.NUM_VISIBLE,f.TOTAL,f.ESTAT_COBRAMENT,f.ESTAT_AEAT
+                    FROM factura f WHERE f.UUID_FACTURA=? AND EXISTS
+                    (SELECT 1 FROM payment_allocation a WHERE a.UUID_FACTURA=f.UUID_FACTURA AND a.UUID_PAYMENT=?)',[$invoice,$payment]);
+                if($f===null)continue;
+                $row=['uuid_factura'=>$invoice,'num_visible'=>$f['NUM_VISIBLE'],'total'=>$f['TOTAL'],
+                    'payment_status'=>$f['ESTAT_COBRAMENT'],'aeat_status'=>$f['ESTAT_AEAT'],
+                    'aeat_transmission_enabled'=>getenv('SIF_AEAT_ENABLED')==='1'];
+                $row['document_status']='PENDING_OR_REVIEW';$row['pdf_document_id']=null;
+                try{
+                    $doc=InvoicePaymentLinkService::one($db,"SELECT ID,UUID_FACTURA,TIPUS,ESTAT FROM factura_documents WHERE UUID_FACTURA=? AND TIPUS='PDF' ORDER BY ID DESC LIMIT 1",[$invoice]);
+                    $row=array_replace($row,ManualLinkedInvoiceResultReadModel::document($doc,$invoice));
+                }catch(\Throwable){error_log('MANUAL_EXTERNAL_TPV_DOCUMENT_READ_REVIEW');}
+                if($mode==='REPORT_FIRST'&&in_array($invoice,$r['new_invoices']??[],true)){
+                    foreach(['PRIMARY'=>'primary_mail_status','COPY'=>'copy_mail_status'] as $type=>$key){
+                        $row[$key]='PENDING_OR_REVIEW';
+                        try{
+                            $mail=InvoicePaymentLinkService::one($db,'SELECT UUID_FACTURA,STATUS FROM notification_outbox WHERE IDEMPOTENCY_KEY=?', ['MANUAL_LINKED_MAIL|'.$invoice.'|'.$type]);
+                            if(($mail['UUID_FACTURA']??null)===$invoice&&in_array($mail['STATUS']??null,['PENDING','SENDING','SENT','FAILED','CANCELLED','REVIEW'],true))$row[$key]=$mail['STATUS'];
+                        }catch(\Throwable){error_log('MANUAL_EXTERNAL_TPV_MAIL_READ_REVIEW');}
+                    }
+                }
+                $result[]=$row;
+            }catch(\Throwable){error_log('MANUAL_EXTERNAL_TPV_RESULT_READ_REVIEW');}
+        }
+        return $result;
+    }
+
+    /** Only an original, verified projection acknowledgement closes a lost response. */
+    public static function reportStatus(string $step,array $result):array
+    {
+        if($step==='STATUS'&&($result['status']??null)==='REGISTERED'
+            &&($result['projection_complete']??false)===true&&is_string($result['uuid_payment']??null))
+            $result['status']='PROJECTED';
+        return $result;
     }
 
     public static function run(PDO $db,array $cfg,array $internal,array $payload):array
@@ -219,7 +268,7 @@ final class ManualExternalTpvWorkspace
             $fingerprint=$confirmation['fingerprint']??null;
             if($apply)self::need(($confirmation['registered']??false)===true||(is_string($fingerprint)&&preg_match('/^[a-f0-9]{64}$/D',$fingerprint)===1));
             $web=$apply?ConnectionFactory::makeRedsysProjectionWriter($cfg):ConnectionFactory::makeLegacy($cfg);
-            return ['ok'=>true]+ManualExternalTpvReceipt::registerReport($db,$web,ConnectionFactory::makeLegacyHistory($cfg),$cfg,$internal,$p,$apply,$fingerprint);
+            return ['ok'=>true]+self::reportStatus($step,ManualExternalTpvReceipt::registerReport($db,$web,ConnectionFactory::makeLegacyHistory($cfg),$cfg,$internal,$p,$apply,$fingerprint));
         }
         if(in_array($mode,self::REPORT_MODES,true))return self::runReport($db,$cfg,$internal,$payload);
         $actor=self::actor($db,$cfg,$internal,$payload['launch']);

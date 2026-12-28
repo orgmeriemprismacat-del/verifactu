@@ -63,3 +63,15 @@ assert.match(workspace,/->reconcileReport\(/);
 assert.match(reportUi,/Destinació del cobrament/);
 assert.match(reportUi,/cada participant/);
 console.log('PASS report specialist and independent dispatch, frozen native proof and shared destinations');
+
+const search=js.slice(js.indexOf('async function searchEnrollments('),js.indexOf('async function searchEnrollments(')+9000);
+assert.doesNotMatch(search,/if\(!handoffToken&&tpvHandoff\)/);
+assert.match(search,/Desvincular el rebut del CSV/);
+assert.match(js,/fromReport.hidden=m!=='TPV'\|\|root.dataset.environment!=='development'/);
+assert.match(js,/if\(operation&&root.dataset.environment==='development'\)/);
+assert.match(js,/function validReportReceipt/);
+assert.match(js,/function appendReportReceiptFields/);
+assert.match(js,/for\(const control of choices.querySelectorAll\('input,select'\)\)control.disabled=true/);
+assert.match(workspace,/projection_complete.*===true/);
+assert.match(ajax,/Referència PAY: /);
+console.log('PASS direct report entry, retained search context, frozen confirmation and safe recovery diagnostics');
