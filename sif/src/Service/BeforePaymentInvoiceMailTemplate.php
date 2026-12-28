@@ -54,21 +54,22 @@ final class BeforePaymentInvoiceMailTemplate
     }
     /** Shared branded formation mail. Only an authorized, already published
      * invitation may be clickable; preview never contains a bearer token. */
-    public static function formation(array $payload,string $number,?string $pending,?string $url=null,bool $draft=false,string $filename='factura.pdf',string $title='Factura de formació',string $type='Factura',bool $linked=false,array $filenames=[],bool $modern=false):array
+    public static function formation(array $payload,string $number,?string $pending,?string $url=null,bool $draft=false,string $filename='factura.pdf',string $title='Factura de formació',string $type='Factura',bool $linked=false,array $filenames=[],bool $modern=false,bool $minimal=false):array
     {
         $e=static fn(string $v):string=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
         $money=static fn(string $v):string=>str_replace('.',',',$v).' €';
         $date=static fn(string $v):string=>substr($v,8,2).'/'.substr($v,5,2).'/'.substr($v,0,4);
-        $subject=$modern&&$draft?'Factura de formació · PrisMa':$type.' '.$number.' · PrisMa';
+        $subject=$minimal?('Factura '.($draft?'[número de factura]':$number).' · PrisMa'):($modern&&$draft?'Factura de formació · PrisMa':$type.' '.$number.' · PrisMa');
         $intro=$draft?'T’adjuntarem la factura corresponent a la formació que has sol·licitat.':'T’adjuntem la factura corresponent a la formació que has sol·licitat.';
         if($type==='Factures')$intro=$draft?'T’adjuntarem les factures corresponents.':'T’adjuntem les factures corresponents.';
         if($type==='Factura rectificativa')$intro=$draft?'T’adjuntarem la factura rectificativa corresponent.':'T’adjuntem la factura rectificativa corresponent.';
         if($linked&&$type==='Factura'&&$title==='Factura')$intro=$draft?'T’adjuntarem la factura corresponent.':'T’adjuntem la factura corresponent.';
+        if($minimal)$intro='T’adjuntem la factura corresponent a la formació que has sol·licitat.';
         $text="Bon dia,\n\n".$intro."\n\nDades de la factura\nNúmero de factura: ".$number."\n";
         $html='<div lang="ca" style="background:#edf1f5;padding:16px 8px;font:14px/1.6 Arial,Helvetica,sans-serif;color:#293747">'
             .'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:auto;background:#fff;border:1px solid #e0e6ec;border-radius:8px">'
-            .'<tr><td style="padding:18px;color:#496baa;font-size:21px;font-weight:bold">PrisMa</td></tr>'
-            .'<tr><td style="background:#496baa;color:#fff;text-align:center;padding:12px;font-weight:bold">'.$e($title).'</td></tr>'
+            .($minimal?'':'<tr><td style="padding:18px;color:#496baa;font-size:21px;font-weight:bold">PrisMa</td></tr>'
+            .'<tr><td style="background:#496baa;color:#fff;text-align:center;padding:12px;font-weight:bold">'.$e($title).'</td></tr>')
             .'<tr><td style="padding:16px"><p>Bon dia,</p><p>'.$e($intro).'</p>'
             .'<div style="background:#f1f6fa;border:1px solid #dce5eb;border-radius:7px;padding:15px">'
             .'<h3 style="margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #dce5eb;color:#496baa">Dades de la factura</h3>'

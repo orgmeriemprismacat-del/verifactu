@@ -14,7 +14,8 @@ chdir(dirname(__DIR__, 3));
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, max-age=0');
 
-if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+$draftPdfRead = ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && isset($_GET['draft_pdf']);
+if (!$draftPdfRead && strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     http_response_code(405);
     echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
     return;
@@ -38,6 +39,32 @@ $user = null;
 $uc004Stage = 'AUTHORIZATION';
 
 try {
+    if ($draftPdfRead) {
+        $user = SifInvoiceBeforePaymentAccess::devUser(true);
+        $actor = SifInvoiceBeforePaymentAccess::devActor($user);
+        $entry = $_SESSION['uc004_draft_pdf'] ?? null;
+        if (is_array($entry) && ($entry['expires'] ?? 0)<time()) unset($_SESSION['uc004_draft_pdf']);
+        $id = $_GET['draft_pdf'];
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D',$id) || !is_array($entry)
+            || ($entry['actor'] ?? null) !== $actor['actor_id'] || ($entry['expires'] ?? 0) < time()
+            || !hash_equals((string)($entry['id'] ?? ''),$id)) {
+            http_response_code(404); echo json_encode(['ok'=>false,'error'=>'Mostra caducada. Torna a previsualitzar.']); return;
+        }
+        $bytes=base64_decode($entry['base64'],true);
+        if (!is_string($bytes)||!str_starts_with($bytes,'%PDF-')||strlen($bytes)>4500000) {
+            http_response_code(404); return;
+        }
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="factura-mostra.pdf"');
+        header('Cache-Control: private, no-store, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+        header('X-Frame-Options: SAMEORIGIN');
+        header("Content-Security-Policy: frame-ancestors 'self'");
+        header('Referrer-Policy: no-referrer');
+        header('Content-Length: '.strlen($bytes));
+        echo $bytes;
+        return;
+    }
     require_once dirname(__DIR__, 2) . '/LegacyInvoiceMutationAuthorization.php';
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
     $user = SifInvoiceBeforePaymentAccess::devUser(true);
@@ -171,6 +198,21 @@ try {
         return;
     }
 
+    if ($validated['action']==='preview') unset($_SESSION['uc004_draft_pdf']);
+    if ($validated['action']==='preview' && $status===200 && ($response['draft_pdf_available']??false)===true
+        && is_string($response['draft_pdf_base64']??null) && strlen($response['draft_pdf_base64'])<=6000000
+        && session_status()===PHP_SESSION_ACTIVE) {
+        // One private, short-lived, authenticated resource per session; not
+        // a fiscal document or public bearer. A new preview replaces it.
+        $id=bin2hex(random_bytes(16));
+        $_SESSION['uc004_draft_pdf']=['id'=>$id,'actor'=>$actor['actor_id'],'expires'=>time()+600,
+            'base64'=>$response['draft_pdf_base64']];
+        $response['draft_pdf_preview_id']=$id;
+    }
+    if ($validated['action']==='confirm' && $status>=200 && $status<300) unset($_SESSION['uc004_draft_pdf']);
+    if ($actor['actor_id']!=='meriem_developer' && is_array($response['issuance_error']??null)) {
+        unset($response['issuance_error']['phase'],$response['issuance_error']['mysql_errno'],$response['issuance_error']['setting']);
+    }
     http_response_code($status >= 100 && $status <= 599 ? $status : 502);
     echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $exception) {

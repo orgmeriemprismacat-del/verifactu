@@ -37,7 +37,15 @@ final class InvoiceBeforePaymentIssueReadiness
             (new FiscalYearResolver())->resolveNewInvoiceYear($validated['year'] ?? null);
             $stage = 'MULTILINE_SETTLEMENT';
             if(($validated['uc004_context']['line_schema']??null)===Uc004MultilineModel::SCHEMA&&$web!==null){
-                Uc004MultilineInitialIssue::inspect($db,$web,$validated);
+                $plan=Uc004MultilineInitialIssue::inspect($db,$web,$validated);
+                $stage='WEB_EDITION_ADMISSION';
+                // Exercise the same edition admission/lock authority as confirm,
+                // without issuing, reserving, projecting or writing a receipt.
+                try {
+                    Cur010ProjectionScope::run($db,$web,$plan['lease_ids'],static fn(callable $checkpoint):array=>[]);
+                } catch (\PDOException $error) {
+                    throw new SifException('UC004_SQL_WEB_EDITION_ADMISSION',503,$error);
+                }
             }else Uc004MultilineModel::assertIssueSupported($validated);
 
             $stage = 'ISSUER_IDENTITY';

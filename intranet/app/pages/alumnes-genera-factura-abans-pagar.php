@@ -36,7 +36,7 @@ try {
         $shell = IntranetDevHome::render(
             $reader, $user, '',
             '<input type="hidden" name="csrf" value="' . htmlspecialchars($logoutCsrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">',
-            null, ['route'=>'/alumnes/genera-factura-abans-pagar/', 'content'=>Uc004InvoiceBeforePaymentPageView::renderWorkspace()]
+            null, ['route'=>'/alumnes/genera-factura-abans-pagar/', 'content'=>Uc004InvoiceBeforePaymentPageView::renderWorkspace(SifInvoiceBeforePaymentAccess::devActor($user)['actor_id'] === 'meriem_developer')]
         );
     } finally {
         if (isset($reader->connexio) && $reader->connexio instanceof mysqli) {

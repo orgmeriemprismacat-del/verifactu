@@ -31,3 +31,20 @@ $choice=$method->invoke(null,$frozen,['destination'=>'CONTACT','fingerprint'=>$m
 check($choice['recipient_hash']===hash('sha256','unit@example.invalid'),'Frozen ALTA reproduces the exact reviewed mail digest');
 $version=(new ReflectionMethod(Mail::class,'directVersion'))->invoke(null,$frozen,$choice);
 check($version==='v7','New delivery version selected without changing old v5 hashes');
+
+// New signed presentation changes the documentary factorization only.
+$modern=$draft+['presentation_version'=>2,'course_units'=>['quantity'=>1,'unit_price'=>'180.00']];
+check(Model::normalize($modern)===SifUc004IssueRequestValidator::normalizeMultiline($modern),'Signed new units normalize identically');
+$v2=(new Builder())->build((new Assembler())->buildInput($rows,$billing,array_replace($context,['multiline'=>$modern])));
+$view=Presentation::freeze($v2);
+check($view['version']===2&&$view['lines'][0]['quantity']==='1.00'&&$view['lines'][0]['unit_price']==='180.00'&&$view['lines'][1]['total']==='-26.00'&&$v2['totals']['total']==='154.00','Editable documentary units preserve exact fiscal gross and discount');
+$invalid=$modern;$invalid['course_units']['unit_price']='179.99';
+try{(new Builder())->build((new Assembler())->buildInput($rows,$billing,array_replace($context,['multiline'=>$invalid])));throw new LogicException('Invalid course units accepted');}catch(\Prisma\Sif\Exception\SifException $e){check(true,'Inconsistent edited units rejected');}
+$v2mail=Mail::directDrafts(['payload'=>$v2,'fingerprint'=>(new Hash())->calculateHash($v2)])['CONTACT'];
+check($v2mail['subject']==='Factura [número de factura] · PrisMa'&&!str_contains($v2mail['html'],'>Factura de formació</td>')&&str_contains($v2mail['html'],'<li>Participant A</li><li>Participant B</li>'),'Versioned concise subject and no repeated header');
+
+$v2frozen=['billing'=>$v2['billing'],'lines'=>$v2['lines'],'totals'=>$v2['totals'],'uc004_presentation'=>$view];
+$v2choice=$method->invoke(null,$v2frozen,['destination'=>'CONTACT','fingerprint'=>$v2mail['fingerprint']]);
+check((new ReflectionMethod(Mail::class,'directVersion'))->invoke(null,$v2frozen,$v2choice)==='v8','New digest is recovered from frozen ALTA as v8');
+$real=Mail::deliveryRender(['payload'=>$v2frozen,'invoice'=>['type'=>'F1','payment_status'=>'PENDING','num_visible'=>'F2027/1']],$v2mail,'154.00',null,true,true);
+check($real['subject']==='Factura F2027/1 · PrisMa'&&!str_contains($real['html'],'>Factura de formació</td>'),'Delivery uses real number and matching concise template');

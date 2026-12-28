@@ -27,27 +27,38 @@ final class CourseCancellationIngressFence
 
     /** The WEB marker is committed BEFORE SIF allocates its root. A crashed
      * request can therefore have no ledger root yet. Check its exact edition
-     * on the same MySQL server as the acquired named lock, with the existing
-     * SIF connection. A denied/partial schema is not an absent marker.
+     * on the same MySQL server as the acquired named lock, using the authenticated WEB connection when available. A denied/partial schema is not an absent marker.
      * This is a PHP ingress guarantee for participating owners, not a proof
      * that uncoordinated WEB SQL is excluded. */
-    private static function assertWebMarkerClear(PDO $sif,string $edition):void
+    private static function assertWebMarkerClear(PDO $sif,string $edition,?PDO $web=null):void
     {
         if (getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()) return;
         $key=explode(':',$edition,3);
         if ((string)self::query($sif,'SELECT IS_USED_LOCK(?) = CONNECTION_ID()',[Roots::editionLock($edition)])->fetchColumn()!=='1')
             throw SifException::unavailable('CUR010 ingress edition lock lost');
-        if ((string)self::query($sif,"SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='web_dev' AND TABLE_NAME='curs' AND COLUMN_NAME='CUR010_ADMISSION_REQUEST'")->fetchColumn()!=='0')
+        // A projection already owns an independent WEB session. Query the
+        // marker with its own authority, never with cross-schema SIF grants.
+        $reader=$web??$sif;
+        if ($web!==null) {
+            self::authority($web,'web_dev');
+            $session=(string)self::query($sif,'SELECT CONNECTION_ID()')->fetchColumn();
+            $server=self::query($sif,'SELECT @@server_uuid')->fetchColumn();
+            if ($web===$sif || !is_string($server) || $server==='' ||
+                self::query($web,'SELECT @@server_uuid')->fetchColumn()!==$server ||
+                (string)self::query($web,'SELECT IS_USED_LOCK(?)',[Roots::editionLock($edition)])->fetchColumn()!==$session)
+                throw SifException::unavailable('CUR010 WEB admission authority not on edition lock server');
+        }
+        if ((string)self::query($reader,"SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='web_dev' AND TABLE_NAME='curs' AND COLUMN_NAME='CUR010_ADMISSION_REQUEST'")->fetchColumn()!=='0')
             throw SifException::unavailable('CUR010 mixed admission schema requires reconciliation');
         try {
-            $rows=self::query($sif,'SELECT REQUEST_ID FROM web_dev.intra_cur010_edition_admission WHERE `ANY`=? AND MES=? AND CURS=?',$key)->fetchAll(PDO::FETCH_COLUMN);
+            $rows=self::query($reader,'SELECT REQUEST_ID FROM web_dev.intra_cur010_edition_admission WHERE `ANY`=? AND MES=? AND CURS=?',$key)->fetchAll(PDO::FETCH_COLUMN);
         } catch (\PDOException $e) {
             // Keep the existing pre-migration native path only for an
             // independently confirmed missing table. Privilege errors or
             // an incomplete installed table are not compatibility cases.
             if ((int)($e->errorInfo[1]??0)!==1146
-                || (string)self::query($sif,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='web_dev' AND TABLE_NAME='intra_cur010_edition_admission'")->fetchColumn()!=='0') throw $e;
-            self::query($sif,'SELECT 1 FROM web_dev.curs WHERE 1=0')->closeCursor();
+                || (string)self::query($reader,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='web_dev' AND TABLE_NAME='intra_cur010_edition_admission'")->fetchColumn()!=='0') throw $e;
+            self::query($reader,'SELECT 1 FROM web_dev.curs WHERE 1=0')->closeCursor();
             return;
         }
         if ($rows!==[]) throw SifException::conflict('CUR010 WEB admission pending; reconcile original request');
@@ -57,7 +68,7 @@ final class CourseCancellationIngressFence
      * edition keys, retain the lock through its entire durable write.
      * Multiple editions are always acquired in sorted order, without waiting.
      * PRE/PROD participate only after the common fence is qualified. */
-    public static function withEditions(PDO $sif,array $editions,callable $run):mixed
+    public static function withEditions(PDO $sif,array $editions,callable $run,?PDO $web=null):mixed
     {
         ManualLinkedRuntime::assertCoherentFence();
         if (getenv('SIF_ENV')!=='development'&&!ManualLinkedRuntime::fenceEnabled()) return $run();
@@ -77,7 +88,7 @@ final class CourseCancellationIngressFence
                 if ((string)self::query($sif,'SELECT GET_LOCK(?, 0)',[$name])->fetchColumn()!=='1')
                     throw SifException::unavailable('CUR010 edition busy; reconcile original request');
                 $locks[]=$name;
-                self::assertWebMarkerClear($sif,$edition);
+                self::assertWebMarkerClear($sif,$edition,$web);
                 try {(new Roots())->assertIngressAvailable($sif,$edition);}
                 catch (\DomainException $e) {
                     if ($e->getMessage()==='CUR010 edition cancellation pending')
@@ -105,7 +116,7 @@ final class CourseCancellationIngressFence
      * exact SIF session, track uncertain acquires, and never release an outer
      * owner. The caller must close both of its transactions before cleanup.
      */
-    public static function withProjectionEditions(PDO $sif,array $editions,callable $run,callable $canRelease):mixed
+    public static function withProjectionEditions(PDO $sif,array $editions,callable $run,callable $canRelease,?PDO $web=null):mixed
     {
         ManualLinkedRuntime::assertCoherentFence();
         if (getenv('SIF_ENV')!=='development' || !ManualLinkedRuntime::fenceEnabled()
@@ -136,7 +147,7 @@ final class CourseCancellationIngressFence
                 } elseif ((string)$owner!==$session) {
                     throw SifException::conflict('CUR010 projection edition busy');
                 }
-                self::assertWebMarkerClear($sif,$edition);
+                self::assertWebMarkerClear($sif,$edition,$web);
                 try {(new Roots())->assertIngressAvailable($sif,$edition);}
                 catch (\DomainException $e) {
                     if ($e->getMessage()==='CUR010 edition cancellation pending')
@@ -226,7 +237,7 @@ final class CourseCancellationIngressFence
                 foreach (array_unique($editions) as $edition) self::assertEditionNotCancelled($web,$edition);
                 $lease?->checkpoint();return $run();
             } finally {self::releaseWeb($lease);}
-        });
+        },$web);
     }
 
     /** Cross-family receipt owns the union of complete WEB rosters and their
@@ -239,7 +250,7 @@ final class CourseCancellationIngressFence
             if(array_map('intval',$rows)!==$ids)throw SifException::conflict('Cross-family original roster changed');
             foreach($ids as $id){$i=$items[$id]['inscription'];$edition=$i['ANY'].':'.$i['MES'].':'.$i['CURS'];
                 if(self::membership($web,$id,$pag)!==$edition)throw SifException::conflict('Cross-family edition changed');
-                self::assertWebMarkerClear($sif,$edition);self::assertEditionNotCancelled($web,$edition);
+                self::assertWebMarkerClear($sif,$edition,$web);self::assertEditionNotCancelled($web,$edition);
             }
         }
     }
@@ -265,7 +276,7 @@ final class CourseCancellationIngressFence
                 $verify();
                 return $run(static function()use($checkpoint,$verify):void{$checkpoint();$verify();$checkpoint();});
             });
-        });
+        },$web);
     }
 
     /** Browser supplies only an anchor. Resolve its exact current payer family
@@ -415,7 +426,7 @@ final class CourseCancellationIngressFence
                 self::assertEditionNotCancelled($web,$editions[1],array_key_first($scope));
                 $lease?->checkpoint();return $run($scope);
             } finally {self::releaseWeb($lease);}
-        });
+        },$web);
     }
 
     /** Native private paid UC071 preparation has no destination ID yet.
@@ -459,7 +470,7 @@ final class CourseCancellationIngressFence
                     if((string)self::query($sif,'SELECT RELEASE_LOCK(?)',[$name])->fetchColumn()!=='1')
                         throw new \RuntimeException('Course change preparation exclusion uncertain; reconcile original key');
             }
-        });
+        },$web);
     }
 
     /** The native owner reads its durable approval again under its existing
@@ -566,7 +577,7 @@ final class CourseCancellationIngressFence
                         $lease?->checkpoint();$verify($tx);$lease?->checkpoint();
                     });
                 } finally {self::releaseWeb($lease);}
-            });
+            },$web);
     }
 
     /** SIF already resolved an invoice-to-enrollment binding. Unlike a
@@ -588,7 +599,7 @@ final class CourseCancellationIngressFence
                     throw SifException::conflict('CUR010 existing debt enrollment edition changed');
                 $lease?->checkpoint();return $run();
             } finally {self::releaseWeb($lease);}
-        });
+        },$web);
     }
 
     /** Existing native lifecycle writer: derive the edition and IDPAG from
@@ -636,7 +647,7 @@ final class CourseCancellationIngressFence
                 $lease?->checkpoint();
                 return $run();
             } finally {self::releaseWeb($lease);}
-        });
+        },$web);
     }
 
     /** Hold the edition lock through the existing owner's intent/settlement.
@@ -659,6 +670,6 @@ final class CourseCancellationIngressFence
                 self::assertEditionNotCancelled($web,$scope);
                 $lease?->checkpoint();return $run();
             } finally {self::releaseWeb($lease);}
-        });
+        },$web);
     }
 }

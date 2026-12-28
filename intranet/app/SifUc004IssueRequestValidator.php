@@ -235,7 +235,7 @@ final class SifUc004IssueRequestValidator
 
     public static function normalizeMultiline(mixed $raw): array
     {
-        if (!is_array($raw) || array_diff(array_keys($raw),['course_discount','free_lines','course_text'])!==[] || !array_key_exists('course_discount',$raw)
+        if (!is_array($raw) || array_diff(array_keys($raw),['course_discount','free_lines','course_text','course_units','presentation_version'])!==[] || !array_key_exists('course_discount',$raw)
             || !is_array($raw['free_lines']??null) || !array_is_list($raw['free_lines'])
             || count($raw['free_lines'])>29) {
             throw new InvalidArgumentException('Invalid UC004 multiline declaration', 422);
@@ -266,6 +266,20 @@ final class SifUc004IssueRequestValidator
                 throw new InvalidArgumentException('Invalid UC004 course text', 422);
             $result['course_text']=['concept'=>self::text($text['concept']??null,180,false),
                 'detail'=>self::courseDetail($text['detail']??null)];
+        }
+        if(array_key_exists('presentation_version',$raw)){
+            if($raw['presentation_version']!==2||!isset($result['course_text'])||$discount!=='0.00')throw new InvalidArgumentException('Invalid UC004 course units', 422);
+            $result['presentation_version']=2;
+        }
+        if(array_key_exists('course_units',$raw)){
+            $u=$raw['course_units'];
+            if(!isset($result['presentation_version'])||!is_array($u)||count($u)!==2||
+                array_diff(array_keys($u),['quantity','unit_price'])!==[]||
+                !is_int($u['quantity']??null)||$u['quantity']<1||$u['quantity']>2000)
+                throw new InvalidArgumentException('Invalid UC004 course units', 422);
+            $price=self::cents($u['unit_price']??null);
+            if($price<1)throw new InvalidArgumentException('Invalid UC004 course units', 422);
+            $result['course_units']=['quantity'=>$u['quantity'],'unit_price'=>self::money($price)];
         }
         return $result;
     }
