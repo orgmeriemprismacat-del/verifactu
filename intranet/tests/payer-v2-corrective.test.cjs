@@ -201,3 +201,18 @@ assert(guardSource.includes("box[0].isConnected && permits()"));
 assert(guardSource.includes("ticket=null; uncertain=false; api.refresh(false,false);"));
 assert(guardSource.includes("return locked;"));
 console.log('PASS inline withdrawal navigation and recovery contract (unit/static)');
+
+/* Scoped diagnostics must not replace the independently attributed money read. */
+const {openFailure}=root.PrismaPayerV2;
+assert.match(openFailure({status:401}),/sessió ha caducat/);
+assert.match(openFailure({status:403}),/permís/);
+assert.match(openFailure({status:409}),/atribu/);
+assert.match(openFailure({status:503,responseJSON:{message:'Consulta d’alumne temporalment no disponible. Referència: a1234567890bcdef'}}),/Referència: a1234567890bcdef$/);
+assert(!openFailure({status:503,responseJSON:{message:'Private SQL or DNI: 12345678X'}}).includes('12345678X'));
+assert(!/v3-pending-(?:value|source)|\.v3-money[^\n]*\.text\(/.test(js),'payer must not overwrite independently attributed money');
+assert(js.includes("line(summary,'Pendent de la matrícula segons WEB',eur(data.pending)"));
+assert(app.includes("AND i.`INSC CURS`='1'"),'existing active individual enrollment rule retained');
+assert(app.includes("IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user)"),'FULL-scope access still mandatory');
+assert(app.includes("stage=ECONOMIC_EVIDENCE")&&app.includes("stage=CONTACT_TRANSPORT")&&app.includes("stage=CONTACT_RESPONSE")&&app.includes("stage=WEB_ELIGIBILITY"));
+assert(app.includes("return $action==='READ'&&is_int($status)"),'writes and receipt recovery retain uncertain HTTP result semantics');
+console.log('PASS payer diagnostics, safe references, independent money projection and unchanged eligibility (unit/static)');

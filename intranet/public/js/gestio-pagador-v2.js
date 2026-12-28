@@ -51,14 +51,20 @@
         node.on('payer:closing',e=>{if(locked()) e.preventDefault();});
         return {locked,sync,permits:()=>node.hasClass('payer-v2') || canOpen()};
     }
+    function openFailure(xhr) {
+        const status=xhr && xhr.status;
+        if(status===401) return 'La sessió ha caducat. Torna a iniciar sessió.';
+        if(status===403) return 'No tens permís per consultar el gestor del pagador.';
+        if(status===404) return 'Gestor no disponible en aquesta ruta.';
+        if(status===409) return 'Matrícula, ordre de pagament o atribució econòmica no acreditats per al gestor. Revisa la matrícula.';
+        const message=xhr && xhr.responseJSON && xhr.responseJSON.message;
+        const ref=typeof message==='string' && /(?:^|\s)Referència: ([a-f0-9]{16})[.]?$/.exec(message);
+        return 'No s’ha pogut consultar el pagador. Torna-ho a provar.'+(ref?' Referència: '+ref[1]:'');
+    }
     function mount($, body, payment, api) {
         const open = payment.find('.payer-v2-open');
         if (open.length !== 1) return;
         const summary = payment.find('.payer-v2-summary');
-        function pending(value) {
-            payment.add(body.find('.v3-money')).find('.v3-pending-value').text(value == null ? 'No acreditat' : eur(value));
-            payment.add(body.find('.v3-money')).find('.v3-pending-source').text(value == null ? 'Sense import verificat' : 'Pendent segons WEB · es concilia en confirmar');
-        }
         const live = () => api.current() && body[0].isConnected && open[0].isConnected;
         const eur = n => (n / 100).toLocaleString('ca-ES', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €';
         const button = (label, fn, primary) => $('<button type="button" class="btn"></button>')
@@ -255,10 +261,9 @@
             context = null;
             withdrawalBusy=()=>false;
             summary.text('Consultant el pagador…');
-            pending(null);
             open.prop('disabled', true);
-            function unavailable() {
-                if (live()) summary.text('No s’ha pogut consultar el pagador. Torna-ho a provar.');
+            function unavailable(xhr) {
+                if (live()) summary.text(openFailure(xhr));
             }
             api.post({op:'open'}).done(data => {
                 if (!live()) return;
@@ -273,7 +278,9 @@
                 line($('<div class="col-sm-6"></div>').appendTo(payerLine),'Facturació',
                     data.profile && data.profile.invoice===true && data.profile.company?
                         data.profile.company+' · Proposta de l’entitat':'Sense proposta fiscal de l’entitat');
-                pending(data.pending);
+                // Keep the payer's WEB snapshot local. The shared money panel
+                // owns its own attributed read and must never be overwritten here.
+                line(summary,'Pendent de la matrícula segons WEB',eur(data.pending)+' · es concilia en confirmar');
                 if (data.events && data.events.debt) {
                     const company=data.events.debt.company;
                     const label=data.debt_status==='SETTLED'?'Sense pendent · assumpció anterior: '+company:
@@ -687,6 +694,6 @@
             show(0);
         }
     }
-    root.PrismaPayerV2={mount,validContext,validInvitation,validFiscalPage,validPreview,confirmed,uncertainResult,withdrawalGuard};
+    root.PrismaPayerV2={mount,validContext,validInvitation,validFiscalPage,validPreview,confirmed,uncertainResult,withdrawalGuard,openFailure};
 }(window));
 
