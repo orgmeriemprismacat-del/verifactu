@@ -1310,7 +1310,7 @@ final class PendingRefundRuntimeOwner
         try {
             if (!$web->beginTransaction() || !$sif->beginTransaction()) throw new \RuntimeException('CUR010 transaction unavailable');
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,[$enrollment]);
-            $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$enrollment);
+            $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$enrollment,true);
             $scope=[$enrollment=>['idpag'=>$source['idpag'],'before_cents'=>$source['payment_cents']]];
             if (!$this->acquire($sif,$web,$scope,$attempted)) throw new \DomainException('CUR010 shared fence unavailable');
             $producer=new CourseCancellationPendingDecision($sif);

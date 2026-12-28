@@ -194,8 +194,6 @@ final class EnrollmentCancellationWebApproval
         }
         // FRACCIONAT/FRACCIO are covered by source_hash, not fiscal evidence.
         // A reconciled partial payment must not be excluded on those flags alone.
-        $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
-        if (($source['state']??null)==='M') self::assertFinishedCourse($web,$id);
         $intent=json_decode($row['decision_json'],true,16,JSON_THROW_ON_ERROR);
         if (!is_array($intent) || !self::matchesIntentDigest($intent,$row['input_hash'])) {
             throw new DomainException('Cancellation intent does not match the persisted digest');
@@ -203,6 +201,8 @@ final class EnrollmentCancellationWebApproval
         if (isset($intent['course_cancellation']) && $intent['course_cancellation']['edition_id']!==
             sprintf('%04d:%02d:%s',(int)$row['edition_year'],(int)$row['edition_month'],$row['edition_course']))
             throw new DomainException('Cancellation edition differs from original source');
+        $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id,isset($intent['course_cancellation']));
+        if (($source['state']??null)==='M') self::assertFinishedCourse($web,$id);
         // A saved proposal is not proof of consent. Require a recorded agreement
         // before any new authorization that retains funds, including old drafts.
         if (in_array($intent['choice']??null,['KEEP','REFUND_PARTIAL'],true)
