@@ -790,7 +790,17 @@ function invoiceScope(c) {
 }
 const invoiceUuid = v => typeof v==='string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
 function invoiceCanQuery(c) {
-    return $('inbox').dataset.invoiceQuery==='1' && invoiceScope(c).length>0;
+    const data=$('inbox').dataset, ids=invoiceScope(c);
+    return (data.invoiceQuery==='1' && ids.length>0) ||
+        (data.invoiceContext==='1' && !!data.invoiceCsrf && ids.length===1 && invoiceUuid(c.case_id) && Number.isSafeInteger(c.version));
+}
+function invoiceAccessMessage(c) {
+    const data=$('inbox').dataset;
+    const reasons={DISABLED:'canal no habilitat',FILES_MISSING:'fitxers pendents de desplegar',READ_GATE:'preflight de lectura pendent',TARGET_CONFIG:'connexió PAY pendent'};
+    if(data.invoiceContext==='1'&&invoiceScope(c).length!==1) return 'La consulta contextual requereix una matrícula única; cal el visor general per a aquest àmbit.';
+    return 'Consulta general: '+(reasons[data.invoiceQueryReason]||'àmbit no disponible')+
+        '. Consulta contextual: '+(reasons[data.invoiceContextReason]||'àmbit no disponible')+'.';
+
 }
 async function invoiceQuery(payload) {
     const response=await fetch('/ajax/alumnes/sifFactures.php',{method:'POST',credentials:'same-origin',redirect:'error',
@@ -807,6 +817,18 @@ async function findCaseInvoice(c, f) {
     // case's enrollments. Do not select by invoice number alone or trust the
     // historical display_json as a document/UUID authorization.
     const expected=f.number.trim().toUpperCase();
+    if($('inbox').dataset.invoiceQuery!=='1'){
+        const index=c.invoices.indexOf(f);
+        const response=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
+            headers:{'Content-Type':'application/json; charset=utf-8','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':$('inbox').dataset.invoiceCsrf},
+            body:JSON.stringify({action:'case_invoice_read',case_id:c.case_id,version:c.version,invoice_index:index})});
+        if(!response.ok) throw Error(response.status===403?'CASE_INVOICE_ACCESS':response.status===409?'CASE_INVOICE_SCOPE':'CASE_INVOICE_UNAVAILABLE');
+        const view=await response.json(), inv=view.invoice;
+        if(view.ok!==true||view.contextual!==true||!invoiceUuid(inv?.uuid_factura)||
+            typeof inv.num_visible!=='string'||inv.num_visible.trim().toUpperCase()!==expected||
+            inv.tipus_factura!==f.type||!Array.isArray(view.lines)||!Array.isArray(view.documents)) throw Error();
+        return view;
+    }
     const criteria={num_visible:expected,source_type:'INSCRIPCIO',source_ids:ids};
     if(ids.length===1) criteria.enrollment_offset=0;
     const result=await invoiceQuery({action:'search',criteria,limit:2});
@@ -816,7 +838,7 @@ async function findCaseInvoice(c, f) {
     const view=await invoiceQuery({action:'view',uuid_factura:match.uuid_factura});
     const inv=view.invoice;
     if(inv?.uuid_factura!==match.uuid_factura||typeof inv.num_visible!=='string'||inv.num_visible.toUpperCase()!==expected
-        ||typeof inv.tipus_factura!=='string'||inv.tipus_factura!==match.tipus_factura||!Array.isArray(view.lines)||!Array.isArray(view.documents)) throw Error();
+        ||typeof inv.tipus_factura!=='string'||inv.tipus_factura!==match.tipus_factura||inv.tipus_factura!==f.type||!Array.isArray(view.lines)||!Array.isArray(view.documents)) throw Error();
     return view;
 }
 function bindInvoiceDocuments(c) {
@@ -836,16 +858,17 @@ function bindInvoiceDocuments(c) {
             const view=await findCaseInvoice(c,f);
             if(!current(n)) return;
             const inv=view.invoice;
-            const docs=view.documents.filter(d=>d?.UUID_FACTURA===inv.uuid_factura && d.TIPUS==='PDF' && d.ESTAT==='READY'
+            const docs=view.documents.filter(d=>d?.UUID_FACTURA===inv.uuid_factura && d.TIPUS==='PDF' && ['READY','ARCHIVED'].includes(d.ESTAT)
                 && /^[1-9][0-9]{0,9}$/.test(String(d.ID)) && Number(d.ID)<=2147483647);
             const pdfs=[...new Set(docs.map(d=>Number(d.ID)))];
             const rows=view.lines.map(line=>'<tr><td>'+esc(line?.CONCEPTE??'')+'</td><td>'+esc(line?.DETALL??'')+'</td><td>'+esc(line?.TOTAL??'')+'</td></tr>').join('');
             target.innerHTML='<h3>Factura '+esc(inv.num_visible)+'</h3><div class="line">'+esc(inv.tipus_factura)+' · '+esc(inv.data_emissio??'')+
                 ' · Total: '+esc(inv.totals?.total??'No disponible')+' €</div>'+
+                (view.contextual?'<p class="hint">Consulta de la matrícula vinculada; es mostren només les línies directes d’aquesta matrícula.</p>':'')+
                 (rows?'<table><thead><tr><th>Concepte</th><th>Detall</th><th>Total</th></tr></thead><tbody>'+rows+'</tbody></table>':'')+
                 ($('inbox').dataset.invoices==='1'?'<a target="_blank" rel="noopener noreferrer" href="/alumnes/factura/#/uuid/'+inv.uuid_factura+'">Obrir el visor complet</a>':'')+
                 ($('inbox').dataset.invoiceDocument==='1'&&pdfs.length===1?'<button type="button" id="caseInvoicePdf">Descarregar PDF</button>':
-                    '<p class="hint">PDF autoritzat no disponible o pendent de verificar.</p>')+
+                    '<p class="hint">'+($('inbox').dataset.invoiceDocument==='1'?'PDF autoritzat no disponible o pendent de verificar.':'Canal de PDF no disponible ('+esc($('inbox').dataset.invoiceDocumentReason||'preflight')+').')+'</p>')+
                 '<p id="caseInvoiceStatus" role="status"></p>';
             if($('caseInvoicePdf')) $('caseInvoicePdf').onclick=async()=>{
                 if(!current(n)||activeRequest!==null) return;
@@ -865,7 +888,11 @@ function bindInvoiceDocuments(c) {
                 } catch { if(current(n)) status.textContent='No s’ha pogut obrir el PDF autoritzat.'; }
                 finally { if(current(n)&&activeRequest===null) pdfButton.disabled=false; }
             };
-        } catch { if(current(n)) target.textContent='No s’ha pogut identificar una factura SIF única i autoritzada vinculada a aquest expedient. Revisa la relació o l’accés al canal documental.'; }
+        } catch (error) { if(current(n)) target.textContent=({
+            CASE_INVOICE_ACCESS:'No tens accés de consulta a l’expedient, a l’alumne o a la factura.',
+            CASE_INVOICE_SCOPE:'La factura no coincideix amb una relació única de la matrícula o l’expedient ha canviat. Actualitza la pàgina.',
+            CASE_INVOICE_UNAVAILABLE:'La consulta documental de PAY no està disponible. Revisa els diagnòstics del canal contextual.'
+        })[error?.message]||'No s’ha pogut identificar una factura SIF única i autoritzada vinculada a aquest expedient. Revisa la relació o l’accés al canal documental.'; }
         finally { if(button.isConnected&&activeRequest===null) button.disabled=false; }
     });
 }
@@ -909,7 +936,7 @@ function openCase(c) {
         <div><small>${c.resolution==='CHANGE_PENDING'?'Reservat per al canvi':['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution)?'Traspassat':c.g===2?'Per decidir':c.g===5?'Import resolt':'Per retornar'}</small><b>${['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution)?(c.transferAmountValid?eur(c.transferred_cents):'Revisió'):eur(c.g===2||c.g===5?c.value:c.due)}</b></div></div>
         ${c.g<4&&c.g!==2&&c.undecided>0?'<p class="hint">'+eur(c.undecided)+' addicionals reservats per decidir. No són un retorn autoritzat.</p>':''}
         <div data-panel><div id="workflow"></div>${workflowAccessNotice(c)}${c.state==='COMPLETED'&&c.g!==4?'<p class="hint">'+((c.usoc_entity_account===true||c.uc004_entity_account===true)?'Cal verificar la conciliació del compte de l’entitat al SIF. No registris un altre retorn.':'No hi ha cap import pendent de retornar. L’expedient es tancarà quan totes les projeccions WEB estiguin confirmades. No registris un altre retorn.')+'</p>':''}${c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'?'<p class="hint">El tram autoritzat ja està acreditat. Cal confirmar la projecció WEB abans de decidir sobre la resta reservada.</p>':''}${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel nou circuit de canvi de curs de Consulta alumne; no es pot tancar des d’aquesta pantalla.</p>':''}${c.resolution==='TRANSFER_PROJECTION_PENDING'?'<p class="hint">Traspàs registrat sense nou retorn. '+(c.transfer_projection_status==='ACKNOWLEDGED'?(c.reserved_cents>0?'La projecció WEB està confirmada; confirma el moviment i mantén el romanent reservat.':'La projecció WEB està confirmada; es pot tancar l’expedient.'):(c.transfer_projection_status==='PENDING'&&editable&&$('inbox').dataset.transferRecovery==='1'&&c.manage?'Pots recuperar la projecció del traspàs des de l’historial, sense repetir el moviment.':'Cal verificar la projecció WEB abans de tancar l’expedient.'))+'</p>':''}${c.transferAmountValid&&c.reserved_cents>0?'<p class="hint">Traspassat: '+eur(c.transferred_cents)+' · Romanent reservat: '+eur(c.reserved_cents)+'</p>':''}${facts(c)}<div id="paymentPanel">${payment(c)}</div></div>
-        <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div>${c.fiscal_status==='PENDING_REVIEW'?'<p class="hint">'+((c.usoc_entity_account===true||c.uc004_entity_account===true)?'Cal resoldre el circuit fiscal de l’entitat a Dades de l’expedient.':'Cal revisar els documents al circuit fiscal autoritzat. Aquesta pantalla no emet rectificatives.')+'</p>':''}<div class="invoice-table"><table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th><th>Acció</th></tr></thead><tbody>${invoices}</tbody></table></div>${invoices?'':'Sense documents visibles'}${invoices&&!invoiceCanQuery(c)?'<p class="hint">El canal de consulta SIF o l’àmbit documental no està disponible. Els números de l’expedient no acrediten un PDF.</p>':''}<div id="invoiceResult" class="invoice-result" role="status" hidden></div></div>
+        <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div>${c.fiscal_status==='PENDING_REVIEW'?'<p class="hint">'+((c.usoc_entity_account===true||c.uc004_entity_account===true)?'Cal resoldre el circuit fiscal de l’entitat a Dades de l’expedient.':'Cal revisar els documents al circuit fiscal autoritzat. Aquesta pantalla no emet rectificatives.')+'</p>':''}<div class="invoice-table"><table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th><th>Acció</th></tr></thead><tbody>${invoices}</tbody></table></div>${invoices?'':'Sense documents visibles'}${invoices&&!invoiceCanQuery(c)?'<p class="hint">'+esc(invoiceAccessMessage(c))+' Els números de l’expedient no acrediten un PDF.</p>':''}<div id="invoiceResult" class="invoice-result" role="status" hidden></div></div>
         <div data-panel hidden>${recoverGap}${log||'Sense anotacions visibles'}</div></div>
         <footer id="bar"><div id="barActions"></div><button id="barBack" hidden>Tornar a l’expedient</button>${canLink(c)?'<button id="reviewReturn" class="primary right" disabled>Revisar el retorn</button>':''}<small id="barNotice">${canLink(c)?'Només vincula o registra retorns acreditats. Aquesta pantalla no ordena devolucions al banc.':'Consulta de l’expedient.'}</small></footer>`;
     $('inside').querySelectorAll('[data-proof]').forEach(button=>button.onclick=async()=>{

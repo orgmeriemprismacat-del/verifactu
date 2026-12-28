@@ -41,9 +41,14 @@ try {
     LegacyInvoiceReadAuthorization::assertCanView($user, PendingRefundRoute::FACTURACIO);
     $stage = 'PAGE_CONFIGURATION';
     require_once dirname(__DIR__).'/Uc007InvoiceEntryPageTag.php';
-    $invoiceQuery=Uc007InvoiceEntryPageTag::queryReady();
+    require_once dirname(__DIR__).'/IntranetEnrollmentEconomicHistory.php';
+    $invoiceQueryReason=Uc007InvoiceEntryPageTag::queryReadiness();
+    $invoiceQuery=$invoiceQueryReason==='READY';
+    $invoiceContextReason=IntranetEnrollmentEconomicHistory::readiness();
+    $invoiceContext=$invoiceContextReason==='READY';
     $invoiceEntry=$invoiceQuery && Uc007InvoiceEntryPageTag::pageReady();
-    $invoiceDocument=$invoiceQuery && Uc007InvoiceEntryPageTag::documentReady();
+    $invoiceDocumentReason=Uc007InvoiceEntryPageTag::documentReadiness();
+    $invoiceDocument=($invoiceQuery||$invoiceContext) && $invoiceDocumentReason==='READY';
     $write=PendingRefundInbox::writable($actor,$roles);
     $retention=$write && getenv('INTRA_PENDING_REFUNDS_RETENTION_DEV')==='1';
     $reconcile=$write && getenv('INTRA_PENDING_REFUNDS_RECONCILE_DEV')==='1'
@@ -56,9 +61,22 @@ try {
     $intake=$write && RefundRegistrationClient::canImportEvidence($actor);
     // Existing automatic consumer only; no manual incorporation from this page.
     $intakeStatus=$write?PendingRefundInbox::automaticIntakeStatus():null;
-    $csrf='';
+    $csrf=''; $invoiceCsrf=''; $cmd=null;
     $stage = 'MUTATION_AUTHORIZATION';
-    if ($post) {
+    if ($post && !isset($_FILES['proof'])
+        && preg_match('~^application/json(?:\s*;\s*charset=utf-8)?$~iD',(string)($_SERVER['CONTENT_TYPE']??''))) {
+        $raw=file_get_contents('php://input',false,null,0,8193);
+        if (is_string($raw)&&strlen($raw)<=8192) {
+            $parsed=json_decode($raw,true,5);
+            if (is_array($parsed)&&!array_is_list($parsed)) $cmd=$parsed;
+        }
+    }
+    $invoiceRead=$post&&($cmd['action']??null)==='case_invoice_read';
+    if ($invoiceRead) {
+        if (!$invoiceContext) throw new RuntimeException('Document context unavailable',503);
+        IntranetPaymentLinkAuthorization::assertSameOrigin();
+        IntranetMutationCsrf::assertValid('pending_refund_invoice_read',$_SERVER);
+    } elseif ($post) {
         if (!$write) throw new RuntimeException('Forbidden',403);
         IntranetPaymentLinkAuthorization::assertSameOrigin();
         IntranetMutationCsrf::assertValid('pending_refund_cases',$_SERVER);
@@ -71,6 +89,7 @@ try {
     } elseif ($write) {
         $csrf=IntranetMutationCsrf::token('pending_refund_cases');
     }
+    if (!$post && $invoiceContext) $invoiceCsrf=IntranetMutationCsrf::token('pending_refund_invoice_read');
     $logoutCsrf = htmlspecialchars((string) ($_SESSION['dev_csrf'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     if (!$post && $logoutCsrf === '') throw new RuntimeException('Session incomplete', 401);
     $stage = 'SESSION_CLOSE';
@@ -154,8 +173,17 @@ try {
         echo json_encode($result['review'],JSON_THROW_ON_ERROR);
         exit;
     }
+    if ($invoiceRead) {
+        require_once dirname(__DIR__).'/PendingRefundCaseInvoice.php';
+        $visible=PendingRefundInbox::dispatch($actor,['FAC044_READ'],['action'=>'list','view'=>'detail'])['cases']??null;
+        $scope=PendingRefundCaseInvoice::scope($visible,$cmd);
+        $result=IntranetEnrollmentEconomicHistory::readCaseInvoice($user,$scope['id'],$scope['dni'],$scope['number'],$scope['type']);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($result,JSON_THROW_ON_ERROR);
+        exit;
+    }
     if ($post) {
-        $cmd=json_decode(file_get_contents('php://input',false,null,0,8193),true,5,JSON_THROW_ON_ERROR);
+        $cmd??=json_decode(file_get_contents('php://input',false,null,0,8193),true,5,JSON_THROW_ON_ERROR);
         if (in_array($cmd['action']??null,['preview_operator_request','create_operator_request'],true)) {
             $keys=['action','enrollment_id','payment','kind','duplicate_of','cents','reason'];
             if($cmd['action']==='create_operator_request')$keys[]='review_token';
@@ -263,7 +291,11 @@ try {
     $status = in_array($e->getCode(),[403,409],true)?$e->getCode():503;
     http_response_code($status);
     if ($post) {
-        PendingRefundDiagnostic::report('COMMAND', $status, $e);
+        $ref=PendingRefundDiagnostic::report($invoiceRead?'CASE_INVOICE_READ':'COMMAND', $status, $e);
+        if ($invoiceRead) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok'=>false,'error_code'=>match($status){403=>'CASE_INVOICE_ACCESS',409=>'CASE_INVOICE_SCOPE',default=>'CASE_INVOICE_UNAVAILABLE'},'reference'=>$ref],JSON_THROW_ON_ERROR);
+        }
         exit;
     }
     $diagnostic = PendingRefundDiagnostic::report($stage, $status, $e);
@@ -273,12 +305,13 @@ ob_start();
 ?>
 <div id="refund-workspace">
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.<?php if ($diagnostic !== ''): ?> Diagnòstic: <?= htmlspecialchars($diagnostic, ENT_QUOTES, 'UTF-8') ?><?php endif; ?></p>
-<div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-invoice-query="<?= (int)$invoiceQuery ?>" data-invoice-document="<?= (int)$invoiceDocument ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
+<div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-invoice-query="<?= (int)$invoiceQuery ?>" data-invoice-query-reason="<?= htmlspecialchars($invoiceQueryReason,ENT_QUOTES,'UTF-8') ?>" data-invoice-context="<?= (int)$invoiceContext ?>" data-invoice-context-reason="<?= htmlspecialchars($invoiceContextReason,ENT_QUOTES,'UTF-8') ?>" data-invoice-csrf="<?= htmlspecialchars($invoiceCsrf,ENT_QUOTES,'UTF-8') ?>" data-invoice-document="<?= (int)$invoiceDocument ?>" data-invoice-document-reason="<?= htmlspecialchars($invoiceDocumentReason,ENT_QUOTES,'UTF-8') ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="refund-summary" id="cards"></div>
 <?php if ($write): ?>
 <details class="refund-tool" id="refund-operator">
 <summary>Obrir expedient d’un cobrament</summary>
 <p>Per a excessos, cobraments duplicats o reduccions de preu ja registrades. Es verifica el cobrament i el saldo abans de reservar-lo.</p>
+<p>Per tramitar una baixa pagada, fes-la des de Consulta alumne; per una anul·lació, des d’Estat de cursos. Els expedients natius no requereixen executar el cron d’incorporació antiga.</p>
 <div class="refund-operator-fields">
 <label>Matrícula (ID) <input id="operatorEnrollment" type="number" min="1" step="1"></label>
 <label>Referència del cobrament <input id="operatorPayment" type="text" maxlength="128" placeholder="Comanda TPV, UUID o referència bancària"></label>
@@ -317,7 +350,7 @@ ob_start();
 Ja existents: <?= $intakeStatus['existing'] ?> · En revisió: <?= $intakeStatus['review'] ?></p>
 <?php endif; ?>
 <?php endif; ?>
-<p>És el resultat de l’última execució privada, no l’estat dels diners ni una nova aprovació.</p>
+<p>És el resultat de l’última execució privada d’incorporacions històriques. No bloqueja les altes natives des d’INTRANET ni acredita cap retorn.</p>
 </details>
 <?php endif; ?>
 <?php endif; ?>

@@ -1,3 +1,7 @@
+## 2026-12-28 · DEC-FAC044-CONSULTA-CONTEXTUAL-2026-12-28-06
+
+Meriem demana resoldre el bloqueig verificat a DEV. [Decisió](DEC-FAC044-CONSULTA-CONTEXTUAL-2026-12-28-06.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-CONSULTA-CONTEXTUAL-DEV-2026-12-28.md). Consulta vinculada a matrícula única pel canal contextual UC042 existent, triple ACL READ, CSRF, WEB i relació fiscal SIF; UC007/UC080 independents, diagnòstics acotats. Cap flag, migració o cron; no converteix mostres QA en expedients operatius. 16 assercions PASS; DEV físic NV, 15 expedients no creats.
+
 ## 2026-12-28 · DEC-FAC044-RECTIFICACIO-SALDO-2026-12-28-05
 
 Meriem autoritza automatització de rectificativa íntegra ordinària en anul·lació massiva i conservació com a romanent lliure quan la cobertura fiscal real és zero. [Decisió](DEC-FAC044-RECTIFICACIO-SALDO-2026-12-28-05.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-RECTIFICACIO-SALDO-DEV-2026-12-28.md). Supera parcialment -04: UC074/UC005 canònics, F1 exclusiva exempta i lot directe; segell de decisió, reserva alliberada sense generar altre crèdit, consulta i traspàs ordinari a F1 existent del mateix destinatari. Cap flag, migració, cron ni simulació. DEV físic NV, criteri fiscal a validar, casos complexos continuen revisió.
