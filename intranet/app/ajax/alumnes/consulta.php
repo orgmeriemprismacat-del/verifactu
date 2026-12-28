@@ -75,6 +75,8 @@ try {
     $postActions=array_merge($postActions,['gift_course_confirm','gift_course_recover']);
     $postActions[]='course_change_command';
     $postReadActions[]='payment_balances';
+    $postReadActions[]='wallet_case_preview';
+    $postActions[]='wallet_case_confirm';
     $postReadActions[]='wallet_retention_preview';
     $postActions[]='wallet_retention_confirm';
     if (!is_string($action) || !in_array(
@@ -196,6 +198,17 @@ try {
     if (in_array($action,['withdrawal_transfer_options','withdrawal_transfer_preview','withdrawal_transfer_confirm'],true)) {
         require_once $root.'/app/IntranetStudentWithdrawalTransfer.php';
         $renderJson(IntranetStudentWithdrawalTransfer::run($user,$action,$body(1800)));
+        return;
+    }
+    if (in_array($action,['wallet_case_preview','wallet_case_confirm'],true)) {
+        $confirm=$action==='wallet_case_confirm';
+        $fields=['id','dni','intent','payment','kind','duplicate_of','cents','reason'];
+        if ($confirm) $fields[]='review_token';
+        $input=$body(5000);
+        if (!$hasExactFields($input,$fields)) throw new RuntimeException('Consulta invàlida',422);
+        require_once $root.'/app/IntranetEnrollmentWalletReader.php';
+        $result=IntranetEnrollmentWalletReader::operatorRequest($user,$positiveId($input['id']),$studentId($input['dni']),$input,$confirm);
+        $renderJson($result,$result['ok']?200:409);
         return;
     }
     if (in_array($action,['wallet_retention_preview','wallet_retention_confirm'],true)) {

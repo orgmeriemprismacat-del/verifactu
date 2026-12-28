@@ -87,7 +87,7 @@ final class PendingRefundIntakePreparation
                 'receipt_reference'=>$receipt['DS_ORDER']?:$receipt['REFERENCIA_BANCARIA'],
                 'confirmed_charge_cents'=>\Prisma\Sif\Domain\DecimalAmount::cents($receipt['IMPORT'])];
         }
-        $decision=['request_id'=>$request,'case_id'=>$case,'kind'=>$kind,'intent'=>'DECIDE_LATER',
+        $decision=['request_id'=>$request,'case_id'=>$case,'kind'=>$kind,'intent'=>$cmd['intent']??'DECIDE_LATER',
             'enrollment_id'=>$id,'uuid_payment'=>$payment,'duplicate_of'=>$other,'lots'=>$parts,
             'display'=>['reference'=>$request,'reason'=>$cmd['reason'],'requester'=>$name],'grants'=>$grants];
         $decision['display']=self::liveDisplay($sif,$web,$decision,$snapshot,$scopes,false);

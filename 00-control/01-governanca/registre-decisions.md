@@ -5653,6 +5653,10 @@ es mantenen. [Evidència i límits #2221](../../documentacio/05-proves-i-evidenc
 **Seguiment tècnic UC071 · 27/12:** conciliació #2221 amb productor i handoff fiscal multiàmbit natius de main; es manté el contracte de despeses separat i s'evita el prebloqueig del diari anterior al CAS. [Revisió i límits](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-uc071-reconciliacio-main.md). Sense nova decisió fiscal ni activació.
 
 
+### 28/12/2026 · Gestió de diners · Petició de devolució i decisió ajornada
+
+Seguiment de la petició de Meriem sobre les accions V3. Consulta alumne passa matrícula WEB, referència, motiu, import i intenció a la ruta d’operador FAC044. El SIF distingeix RETURN_REQUESTED de DECIDE_LATER i conserva el valor anterior quan manca la intenció. Comprovació prèvia i confirmació separades, sense autorització de retorn ni acció bancària. La conservació continua exigint la reserva protegida. No es crea cap saldo nou. Proves locals Chromium i PHP. Cap flag activat. DEV autenticat pendent.
+
 ### 28/12/2026 · Gestió de diners · Verificació del repartiment
 
 Seguiment de la petició de Meriem sobre Gestió de diners. El total conjunt no permetia detectar imports intercanviats. FAC044 exposa els imports per matrícula ja calculats a la proposta fiscal i monetària. La intranet valida les claus i la suma i presenta import i romanent per origen. Si hi ha imports introduïts discrepants no ofereix la confirmació. Es conserva la revisió per referència sense imports manuals i la validació del servidor. Proves Chromium locals amb el mateix total i imports invertits, PHP i SQLite. Cap canvi de flags ni moviment real. DEV pendent.
