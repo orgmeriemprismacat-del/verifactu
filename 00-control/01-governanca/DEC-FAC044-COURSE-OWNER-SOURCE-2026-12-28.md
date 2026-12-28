@@ -26,3 +26,5 @@ pel productor individual Redsys CURS; mantenen els propietaris existents.
 [Contracte privat i operació DEV](../../documentacio/07-operacio-i-desplegaments/FAC044-DEV-TITULARITAT-OPERATIVA-2026-12-28.md).
 Estat: codi candidat; proves estàtiques, pendent d'acreditacions independents,
 desplegament i proves reals a DEV.
+
+**Seguiment operatiu:** el cron Comvive de preparació conserva un estat privat d’execució independent del resultat, també davant errors de bootstrap, configuració, custòdia o BD. No canvia cap decisió de negoci ni el resultat del productor; pendent comprovació al hosting.
