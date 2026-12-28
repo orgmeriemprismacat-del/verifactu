@@ -5923,3 +5923,8 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-DEV-FUNDS-CORREU-2026-12-28-01
 
 [Acord Meriem i correcció FAC-036/FAC-004](DEC-INTRA-FAC036-DEV-FUNDS-CORREU-2026-12-28-01.md): errno 1271 a les vistes SIF, unificació visual del TPV, mostra del correu canònic inert, resultat i PDF, diagnòstic OTP correlacionat. Migració 999004 només vistes. Mode transitori, cap flag ni dada econòmica modificats, validació física DEV pendent.
+
+
+### 28/12/2026 · DEC-UC004-UX-GRUP-PREVISUALITZACIO-2026-12-28-01
+
+[Acord Meriem, formulari vertical, preu GRUP original i revisió separada](DEC-UC004-UX-GRUP-PREVISUALITZACIO-2026-12-28-01.md): PDF de mostra compartit amb factura manual, missatge canònic inert amb CSS local, tarifa original UC091 verificada i import net invariant; diagnòstic de preflight sense relaxar gates. 20 Node i 33 comprovacions PHP V7 PASS; lint i contracte PDF PASS; DEV/visual/SMTP/TPV NV. Sense flags ni DDL.
