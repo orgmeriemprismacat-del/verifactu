@@ -91,7 +91,7 @@ const test=async()=>{
  el('bank').click();check(el('method').textContent.includes('IBAN'));
  el('tabs').children[1].click();check(el('inside').innerText.includes('F-1'));check(el('inside').querySelector('a').getAttribute('href')==='/alumnes/factura/#/enrollment/1234');
  el('tabs').children[2].click();check(el('inside').innerText.includes('Alta'));
- el('tabs').children[0].click();check(el('value').value==='35,00' && el('bar').querySelector('button').disabled);
+ el('tabs').children[0].click();check(el('value').value==='35,00' && el('reviewReturn').disabled);
  let sent;
  el('returnDay').value='2026-12-10';
  el('returnRef').value='R-12';
@@ -113,7 +113,7 @@ const test=async()=>{
  check(sent.body.get('action')==='review_receipt' && sent.body.get('method')==='TRANSFERENCIA' && sent.body.get('cents')==='3500');
  check(el('proofStatus').textContent.includes('65,00'));
  el('redsys').click();
- el('returnRef').value='R-13';
+ el('returnRef').value='R-13';el('returnRef').dispatchEvent(new Event('input',{bubbles:true}));
  await el('reviewReturn').onclick();
  check(sent.body.get('action')==='review_receipt' && sent.body.get('method')==='REDSYS');
  window.fetch=async (url,options)=>{sent=options;return {ok:false};};

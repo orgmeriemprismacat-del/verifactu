@@ -257,3 +257,34 @@
 /* FAC044: visible result count and explicit focus for keyboard operators. */
 #refund-workspace #count{font-size:13px;font-weight:600;color:#20597e;background:#edf5fc;border-radius:6px;padding:5px 9px}
 #refund-workspace button:focus-visible,#refund-workspace input:focus-visible,#refund-workspace select:focus-visible{outline:2px solid #185684;outline-offset:2px}
+
+/* V5.3: full-width search, separate filters, stable modal action bar. */
+#refund-workspace article>nav #q{flex:0 0 100%;width:100%;min-width:0}
+#refund-workspace article>nav select{min-width:145px}
+#refund-workspace #modal header #title{font-size:clamp(16px,2vw,22px);font-weight:700}
+#refund-workspace #modal h3{font-weight:650}
+#refund-workspace #modal #bar{gap:9px;justify-content:space-between}
+#refund-workspace #barActions{min-width:0}
+#refund-workspace #barActions:empty{display:none}
+#refund-workspace #barNotice{flex:0 0 100%;font:400 12px/1.35 Arial;letter-spacing:0;text-transform:none;color:#516875}
+#refund-workspace #workflow .row{margin:8px 0}
+#refund-workspace .wallet-link{display:inline-block;border:1px solid #c9dce8;border-radius:6px;padding:8px 11px;font-weight:600;color:#195589;text-decoration:none}
+#refund-workspace .wallet-link:hover{background:#eff7ff}
+#refund-workspace #modal .drop-title{font-weight:600;color:#314761}
+#refund-workspace #modal .drop small{margin:4px 0 12px;text-transform:none}
+#refund-workspace #modal #proof{position:absolute;width:1px;height:1px;padding:0;border:0;clip-path:inset(50%);overflow:hidden}
+#refund-workspace #modal .file-select{display:inline-block;background:white;color:#195589;border:1px solid #9bbbd0;border-radius:6px;padding:9px 13px;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;cursor:pointer;margin:0}
+#refund-workspace #modal #proof:focus-visible+.file-select{outline:2px solid #185684;outline-offset:3px}
+#refund-workspace #modal #attached:not(:empty){display:block;font-size:13px;color:#314761;margin-top:8px}
+#refund-workspace #modal .original-reference{background:#f4f8fa;border:1px solid #c9dce8;border-radius:6px;padding:8px 11px;margin:4px 0;color:#314761}
+#refund-workspace .invoice-table,#refund-workspace .invoice-result{overflow-x:auto}
+#refund-workspace .invoice-table table{min-width:520px}
+@media(max-width:650px){
+  #refund-workspace article>nav select{min-width:0}
+  #refund-workspace #modal table th{display:table-cell}
+  #refund-workspace #modal table td{display:table-cell;padding:9px 8px!important;border-bottom:1px solid #e4ebee}
+  #refund-workspace #modal table tr{display:table-row;padding:0;border:0}
+  #refund-workspace #modal #tabs{flex-wrap:nowrap;overflow-x:auto}
+  #refund-workspace #modal #barActions .row{gap:5px}
+  #refund-workspace #modal #bar #reviewReturn{margin-left:auto}
+}

@@ -229,3 +229,7 @@ No s'ha alterat cap flag, dada DEV, prova, matrícula ni cobrament.
 Ajornats els grafs històrics complexos, compensacions indirectes amb
 múltiples expedients, devolucions conjuntes diferents propietaris,
 regularització de diners consumits. No eliminar els circuits existents.
+
+## 6. Delta de paritat V5.3 (28/12)
+
+Vegeu [DEC-INTRA-FAC044-PARITAT-V53-2026-12-28](../../00-control/01-governanca/DEC-INTRA-FAC044-PARITAT-V53-2026-12-28.md). Si la release anterior ja és al servidor, només cal FTP dels dos fitxers `public/js/gestio-devolucions.js` i `public/css/gestio-devolucions.css` sota INTRA DEV. No hi ha migracions ni crons nous en aquest delta. Verificar cerca, títol, accions al peu, camps/justificant i factura amb un expedient autoritzat; quan falti la prova real, mantenir el bloqueig. L’accés a Gestió de diners obre Consulta alumne; traspàs, disponibilitat i destí es validen allà. Reprendre els crons de les seccions anteriors per incorporar els 15 cobraments únicament a partir de les fonts reals.

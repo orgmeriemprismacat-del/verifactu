@@ -410,6 +410,8 @@ El recompte és de files agrupades de treball, **no** una mesura percentual de c
 
 **Demostració FAC-044 29/12/2026:** [perímetre imprescindible](../01-governanca/DEC-FAC044-ESSENTIAL-DEMO-2026-12-29.md). Diagnòstic de fonts, cues i incorporació, informació de cobrament/edició i modes de consulta. Proves de codi locals; titularitat real, autoritzacions i execució física DEV pendents. Casos complexos ajornats.
 
+**Paritat V5.3:** [DEC-INTRA-FAC044-PARITAT-V53-2026-12-28](../01-governanca/DEC-INTRA-FAC044-PARITAT-V53-2026-12-28.md). Cerca, peu d’accions, formulari, consulta factura per matrícula i accés a Gestió de diners. Proves locals de codi correctes; Chromium i verificació física DEV pendents. No es modifica el circuit econòmic ni s’activen flags.
+
 **Seguiment FAC-044 (28/12/2026):** [productor de titularitat i incorporació operativa privada](../01-governanca/DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28.md). Connexió de fonts signades, gate DEV existent, revalidació de certificat i transport de peticions autoritzades. Pendent evidència externa, desplegament i validació real DEV; no activa cap flag.
 
 > **28/12/2026 · FAC-002/FAC-009/FAC-037/FAC-044:** [Compensació UC004 nativa, reserves i històrics](../01-governanca/DEC-UC004-MULTILINIA-COMPENSACIO-NATIVA-2026-12-28-01.md). Codi candidat DEV: UC029/UC086, diari econòmic, ACK WEB, lot compensat amb múltiples arrels acreditades i conciliació de membres amb arrel anterior tancada. Solapaments actius/propietaris no acreditats pendents; cap flag activat, cap GO ni desplegament.

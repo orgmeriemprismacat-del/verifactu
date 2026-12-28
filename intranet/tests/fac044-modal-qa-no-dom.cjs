@@ -69,6 +69,9 @@ const a=context.api;
     assert.equal((await a.findCaseInvoice(row,row.invoices[0])).invoice.uuid_factura,uuid);
     assert.deepEqual(requests[0].body,{action:'search',criteria:{num_visible:'A2026/2947',source_type:'INSCRIPCIO',source_ids:[42,43]},limit:2});
     assert.deepEqual(requests[1].body,{action:'view',uuid_factura:uuid});
+    responses=[success,view];
+    assert.equal((await a.findCaseInvoice({...row,enrollment_ids:[42]},row.invoices[0])).invoice.uuid_factura,uuid);
+    assert.deepEqual(requests[2].body,{action:'search',criteria:{num_visible:'A2026/2947',source_type:'INSCRIPCIO',source_ids:[42],enrollment_offset:0},limit:2});
     assert.ok(requests.every(r=>r.url==='/ajax/alumnes/sifFactures.php'&&r.options.credentials==='same-origin'));
     for(const result of [{...success,has_more:true},{...success,count:0,results:[]},
         {...success,count:2,results:[match,match]},{...success,results:[{...match,num_visible:'OTHER'}]}]){

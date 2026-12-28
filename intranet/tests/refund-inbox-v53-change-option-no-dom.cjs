@@ -27,7 +27,7 @@ const context={
 };
 const code='const $=id=>document.getElementById(id);'+
     source.slice(source.indexOf('const canDecide ='),source.indexOf('function choice('))+
-    source.slice(source.indexOf('const changeOptionLabel ='),source.indexOf('const canSettle='))+
+    source.slice(source.indexOf('const changeOptionLabel ='),source.indexOf('const badge ='))+
     source.slice(source.indexOf('function pendingCourseChangeLink('),source.indexOf('function openCase('))+
     ';globalThis.run=bindWorkflow;globalThis.label=changeOptionLabel;';
 vm.runInNewContext(code,context);
@@ -142,5 +142,28 @@ const command=name=>buttons().find(b=>b.dataset.command===name);
  for(const patch of [{decide:false},{resolution:'CHANGE_PENDING'},{projection_status:'REVIEW'}]){
      reset();context.run({...retention,...patch});assert.equal(command('retain'),undefined);
  }
+ // Real return footer placement and non-destructive editor/back.
+ reset();
+ nodes.barActions=new Element();nodes.paymentPanel=new Element();nodes.reviewReturn=new Element();
+ Element.prototype.scrollIntoView=function(){};
+ context.run({...cancellable,due:6500});
+ const footer=nodes.barActions.children[0];
+ const cancel=footer.children.find(b=>b.dataset.command==='cancel_return');
+ assert.ok(cancel);
+ assert.ok(footer.children.find(b=>b.dataset.command==='incident'));
+ cancel.onclick();
+ assert.equal(nodes.paymentPanel.hidden,true);
+ assert.equal(nodes.reviewReturn.hidden,true);
+ assert.equal(nodes.workflow.dataset.editing,'true');
+ nodes.backCase.onclick();
+ assert.equal(nodes.paymentPanel.hidden,false);
+ assert.equal(nodes.reviewReturn.hidden,false);
+ assert.equal(nodes.workflow.dataset.editing,'false');
+ assert.equal(requests.length,0);
+ reset();
+ context.run({...retention,dni:'12345678Z'});
+ const link=nodes.workflow.children[0].children.find(b=>b.className==='wallet-link');
+ assert.equal(link.href,'/alumnes/mostrar-alumne/#/12345678Z');
+ assert.equal(requests.length,0);
  console.log('PASS FAC044 V5.3 explicit option, pending edit, legacy choice, protected remainder, preview and ACL');
 })().catch(e=>{console.error(e);process.exitCode=1;});
