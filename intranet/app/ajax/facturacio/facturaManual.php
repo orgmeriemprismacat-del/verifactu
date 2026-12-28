@@ -95,7 +95,7 @@ try {
                     ||(ManualInvoiceIssueSessionJournal::current($_SESSION,$rectActor)['state']??null)==='DISPATCHED')
                     throw new RuntimeException('Recupera primer l’operació enviada.',409);
                 if(array_keys($input)!==['action','context','mode','proof']||!is_array($input['context'])||!is_array($input['proof'])
-                    ||!in_array($input['mode'],['FIRST','LINKED','ASSIGN','REVIEW','CORRECT','INVOICE'],true))throw new InvalidArgumentException('Petició no vàlida.',422);
+                    ||!in_array($input['mode'],['FIRST','LINKED','REPORT_LINKED','ASSIGN','REVIEW','CORRECT','INVOICE'],true))throw new InvalidArgumentException('Petició no vàlida.',422);
                 $c=$input['context'];$mode=$input['mode'];$proof=$input['proof'];
                 if(array_keys($c)===['search_id','scope_key']&&is_string($c['search_id'])&&is_string($c['scope_key'])){
                     require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
@@ -108,6 +108,13 @@ try {
                         if($kind==='CURS'||($proof['kind']??null)!==$kind||($proof['idpag']??null)!==(int)explode(':',$scope['key'],2)[1])
                             throw new InvalidArgumentException('La compra seleccionada no coincideix amb el rebut.',422);
                         $proof['anchor']=$anchor;
+                    }
+                    if($mode==='REPORT_LINKED'){
+                        if($kind!=='CURS')throw new InvalidArgumentException('Selecciona una matrícula individual per al registre simplificat.',422);
+                        require_once $root.'/app/IntranetSectionAccess.php';
+                        require_once $root.'/app/IntranetTpvManualHandoff.php';
+                        IntranetSectionAccess::authorize(true,'/facturacio/analitzador-tpv/');
+                        $proof=IntranetTpvManualHandoff::evidence($_SESSION,$rectActor,$proof)+['anchor'=>$anchor];
                     }
                     if($mode==='LINKED'){
                         if($kind!=='CURS')throw new InvalidArgumentException('La matrícula seleccionada no coincideix amb el rebut.',422);
@@ -135,8 +142,8 @@ try {
                 $mode=$saved['mode'];$proof=$saved['proof'];$confirmation=$saved['confirmation'];
             }
             $roles=(array)$identity['roles'];
-            $launch=(new SifPanelLaunchToken('https://pay-dev.prisma.cat/sif/recuperacio-pagaments/','/sif/recuperacio-pagaments/'))->create($rectActor,$roles);
-            $request=['action'=>'EXTERNAL_TPV_WORKSPACE','launch'=>$launch['fields'],'mode'=>$mode,'step'=>$step,'proof'=>$proof,'confirmation'=>$confirmation];
+            $launch=$mode==='REPORT_LINKED'?[]:(new SifPanelLaunchToken('https://pay-dev.prisma.cat/sif/recuperacio-pagaments/','/sif/recuperacio-pagaments/'))->create($rectActor,$roles)['fields'];
+            $request=['action'=>'EXTERNAL_TPV_WORKSPACE','launch'=>$launch,'mode'=>$mode,'step'=>$step,'proof'=>$proof,'confirmation'=>$confirmation];
             if($step==='APPLY'){
                 if(!session_write_close())throw new RuntimeException('No es pot reservar el cobrament.',503);
                 $dispatchStarted=true;

@@ -33,3 +33,20 @@ assert.ok(client.includes("if(($request['action']??null)==='EXTERNAL_TPV_WORKSPA
 assert.ok(correction.indexOf('SifAuditEventRepository())->append')<correction.indexOf('UPDATE payment_allocation SET UUID_FACTURA'));
 assert.ok(!/UPDATE payment_transaction|DELETE FROM payment_allocation|UPDATE enrollment_fund_movement/.test(correction));
 console.log('PASS static signed TPV workspace, existing ACL/CSRF/write gates and correction journal before active pointer update');
+
+const reportUi=js.slice(js.indexOf('function appendReportTpvRegistration'),js.indexOf('function externalRecoveryControl'));
+const receipt=read('sif/src/Service/ManualExternalTpvReceipt.php');
+const acl=read('sif/src/Service/ManualWorkspaceSectionAcl.php');
+const upload=read('intranet/app/ajax/facturacio/analitzadorTPV.php');
+assert.match(upload,/hash_file\('sha256',\$file\['tmp_name'\]\)/);
+assert.match(reportUi,/proof:\{ds_order:collection.reference,date:collection.date,amount,confirmed:true\}/);
+assert.doesNotMatch(reportUi,/bank_hash|commercial_hash|merchant_code|inscription_id/);
+assert.match(reportUi,/Continuar amb la factura/);
+assert.match(ajax,/IntranetTpvManualHandoff::evidence\(\$_SESSION,\$rectActor,\$proof\)/);
+assert.match(workspace,/ManualExternalTpvReceipt::registerReport/);
+assert.match(receipt,/ManualWorkspaceSectionAcl::roles\(\$config,\$db,\$actor,ManualWorkspaceSectionAcl::MANUAL\)/);
+assert.match(receipt,/ManualWorkspaceSectionAcl::roles\(\$config,\$db,\$actor,ManualWorkspaceSectionAcl::TPV_ANALYZER,false\)/);
+assert.match(receipt,/return self::registerOwned/);
+assert.match(receipt,/if\(\$apply&&!self::enabled\(\$config\)\)/);
+assert.match(acl,/ROLS_VISUALITZAR.*ROLS_EDITAR/);
+console.log('PASS report-based workspace: exact source, ordinary ACL, native gated writer, no browser evidence hashes');

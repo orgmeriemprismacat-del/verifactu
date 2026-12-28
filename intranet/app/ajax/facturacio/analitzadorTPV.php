@@ -73,7 +73,8 @@ try {
         }
     }
     $result=IntranetTpvInspection::project($parsed['rows'],$reply,$historyAvailable);
-    IntranetTpvManualHandoff::remember($_SESSION,$actor,$result);
+    $reportHash=hash_file('sha256',$file['tmp_name']);
+    IntranetTpvManualHandoff::remember($_SESSION,$actor,$result,is_string($reportHash)?$reportHash:null);
     IntranetTpvIncident::remember($_SESSION,$actor,$result);
     echo json_encode(['ok'=>true,'result'=>$result],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {

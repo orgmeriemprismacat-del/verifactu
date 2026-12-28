@@ -128,7 +128,7 @@ function manualEligible(r) {
     &&r.sif_movement_count===0&&typeof r.manual_handoff==='string'&&/^[a-f0-9]{32}$/.test(r.manual_handoff);
 }
 function invoiceReason(r) {
- if(manualEligible(r))return 'Obrir Factura manual amb les dades del cobrament.';
+ if(manualEligible(r))return r.manual_registration_available===true?'Registrar el cobrament i completar la factura que falti.':'Obrir Factura manual: el rebut necessita revisió abans de registrar-lo.';
  if(r.type!=='AUTHORIZATION'||r.status==='IGNORED')return 'No és un cobrament autoritzat.';
  if(Number.isInteger(r.sif_movement_count)&&r.sif_movement_count>0)return 'El cobrament ja consta al SIF; no s’ha de duplicar.';
  if(r.legacy_status==='ORDER_CANDIDATE')return 'El cobrament consta a GESTIÓ històrica.';
@@ -245,7 +245,7 @@ function render() {
   actions.append(iconAction(student?'Consultar alumne':'Consultar alumne: titular no identificat','user',student));
   actions.append(iconAction('Consultar detalls','info',null,()=>showDetails(r)));
   const eligible=manualEligible(r);
-  actions.append(iconAction(eligible?'Crear factura manual':'Crear factura manual: '+invoiceReason(r),'invoice',
+  actions.append(iconAction(eligible?(r.manual_registration_available===true?'Registrar cobrament / Factura manual':'Revisar cobrament en Factura manual'):'Registrar cobrament / Factura manual: '+invoiceReason(r),'invoice',
     eligible?'/facturacio/factures/crear-factura-manual/#tpv-handoff='+encodeURIComponent(r.manual_handoff):null));
   const reportable=typeof r.incident_token==='string'&&/^[a-f0-9]{32}$/.test(r.incident_token);
   actions.append(iconAction('Comunicar incidència','flag',null,reportable?()=>showIncident(r):null));
