@@ -37,7 +37,7 @@ assert(js.includes("var groups = []") && js.includes("groups.forEach(function (g
 assert(js.includes('v12-action-strip') && js.includes('workspace_premium'));
 assert(js.includes('v12-refund-grid') && js.includes("'/gestio/devolucions/#cas/' + item.case_id"));
 const wallet=js.slice(js.indexOf('function moneyView('),js.indexOf('function decoratePaymentFields('));
-assert(wallet.includes('Disponible per traspassar') && wallet.includes(".text('No acreditat')"), 'missing global evidence remains unknown');
+assert(wallet.includes('Disponible per traspassar') && wallet.includes(".text('—')") && js.includes("Disponibilitat no acreditada"), 'missing global evidence remains unknown');
 assert(wallet.includes('v12-wallet-layout') && wallet.includes('v12-wallet-metrics'));
 assert(js.includes("if (!nativeGroups.length) fields.each") && js.includes("groups.push($(this))"));
 assert(read('app/IntranetEnrollmentAcademicReader.php').includes('v12-native-academic'));

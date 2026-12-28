@@ -257,6 +257,12 @@ final class IntranetEnrollmentPaymentReader
         $status=$failure['status']??null;
         if ($code===409 && $status===409) return 409;
         if (in_array($status,[502,503,504],true) && in_array($code,[502,503,504],true)) return $status;
+        // PAY versions before the standardized 503 mapping return HTTP 500
+        // with a correlated owner reference. This is a service failure, not
+        // authorization. The fallback still needs a successful independent
+        // selected-enrollment read; never treat 401/403/409 or malformed 200 as temporary.
+        if ($status===500 && $code===503 && is_string($failure['reference']??null)
+            && preg_match('/^[a-f0-9]{16}$/D',$failure['reference'])) return 503;
         // A missing or malformed response, access denial or transport
         // configuration failure is not corroborated temporary evidence.
         return 403;

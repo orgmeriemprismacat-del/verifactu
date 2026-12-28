@@ -442,6 +442,7 @@ final class IntranetEnrollmentAcademicReader
         ];
         $values = [];
         foreach ($fields as $label => $key) {
+            if ($key==='OBSERVACIONS_HUMANES' && !($e['HUMAN_NOTES_AVAILABLE']??false)) continue;
             $values[$label] = $key==='PROVINCIA_DOMICILI' ? ($e[$key]??'No acreditada') : (in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
                 ? IntranetConsultaInformacioFields::dateLabel($e[$key] ?? null) : (in_array($key,['INSCRIT','PERENNE','INSC_MAILING','GENERAT','CERTIFICAT'],true)
                     ? IntranetConsultaInformacioFields::label($key,$e[$key]??null)
@@ -459,7 +460,7 @@ final class IntranetEnrollmentAcademicReader
                 'TREBALLA A' => 'perfil', 'TITULACIÓ' => 'titulacio',
                 'OBSERVACIONS' => 'observacions', 'COMENTARIS' => 'comentaris', 'OBS. CERTIFICAT' => 'obs_cert',
                 'OBSERVACIONS HUMANES'=>'observacions_humanes', 'CERTIFICAT'=>'certificat_resultat',
-            ]);
+            ], $technicalNotices);
         return $html . ($paymentHtml ?? ('<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
             . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">No s’ha pogut acreditar la situació de pagament WEB d’aquesta matrícula.</p><div class="v12-payment-invoice-entry"></div></div>'));
     }
@@ -534,7 +535,25 @@ final class IntranetEnrollmentAcademicReader
         return $html.'<!--info-campus-end-->';
     }
 
-    private static function section(string $id, string $title, array $fields, string $extraHtml = '', array $fieldIds = []): string
+    /** The academic modal is a human-facing projection, not a decoder for
+     * historical WEB codes. Keep raw values in the reader/editor contracts. */
+    public static function compactFieldValue(string $label,mixed $raw): string
+    {
+        $value=trim((string)$raw);
+        if ($value==='' || in_array($value,['No consta (NULL)','No consta (buit)','No consta (data zero)',
+            'Sense anotació WEB (valor buit)','No consta seguiment acreditat per a aquest curs i usuari.'],true)) return '—';
+        $known=[
+            'INSCRIPCIÓ'=>['No inscrit [0]'=>'No inscrit','Inscrit [1]'=>'Inscrit','Baixa [X]'=>'Baixa','Canvi [C]'=>'Canvi','Duplicat [D]'=>'Duplicat','Morós [M]'=>'Morós'],
+            'AULA OBERTA'=>['Pendent de pujada a l’aula oberta [0]'=>'No','Pujat a l’aula oberta [1]'=>'Sí',
+                'Estat X (inicial o de canvi/baixa) [X]'=>'Pendent de revisar'],
+            'INSC MAILING'=>['No consta marcat [0]'=>'No','Casella de mailing marcada [1]'=>'Sí'],
+            'GENERAT'=>['No generat (flag WEB) [0]'=>'0','Generat (registre de certificació; no acredita emissió PDF) [1]'=>'1',
+                'Estat 2: bloqueja canvi i baixa; significat exacte no acreditat [2]'=>'Pendent de revisar'],
+        ];
+        return $known[$label][$value]??(str_starts_with($value,'Valor original no interpretat [')?'Pendent de revisar':(string)$raw);
+    }
+
+    private static function section(string $id, string $title, array $fields, string $extraHtml = '', array $fieldIds = [], bool $technicalNotices = false): string
     {
         $html = '<section id="' . $id . '" class="v12-native-panel">'
             . '<p class="titol-apartat">' . self::escape($title) . '</p>';
@@ -561,9 +580,15 @@ final class IntranetEnrollmentAcademicReader
                 $wide=in_array($label,['OBS. CERTIFICAT','OBSERVACIONS','COMENTARIS','SEGUIMENT ACADÈMIC (CURS I USUARI)','OBSERVACIONS HUMANES','BAIXA [MOTIU]'],true);
                 $raw=$fields[$label];
                 $technical=$label==='OBSERVACIONS' && IntranetConsultaInformacioFields::isTechnicalPackObservation($raw);
+                $display=$id==='prisma-academic-enrollment'?self::compactFieldValue($label,$raw):$raw;
+                $original=$technicalNotices && $display!==$raw && is_string($raw) && $raw!==''
+                    ? ' title="'.self::escape($raw).'"':'';
+
                 $html .= '<div class="field-wrap v12-native-value'.($wide?' v12-field-wide':'').'"><p class="v12-field-label">'
-                    . self::escape($label) . '</p><p' . $fieldId . ' class="form-control no-edit v12-field-value">'
-                    . self::escape($technical?'Registre tècnic PACK (no és una observació humana).':$raw) . '</p>';
+                    . self::escape($id==='prisma-academic-enrollment' ? (['DATA INSC'=>'DATA D’INSCRIPCIÓ','INSC MAILING'=>'INSCRIPCIÓ MAILING',
+                        'OBS. CERTIFICAT'=>'OBSERVACIONS DEL CERTIFICAT','BAIXA [DATA]'=>'DATA DE BAIXA','BAIXA [MOTIU]'=>'MOTIU DE BAIXA',
+                        'BAIXA [QUI]'=>'QUI HA TRAMITAT LA BAIXA'][$label]??$label) : $label) . '</p><p' . $fieldId . ' class="form-control no-edit v12-field-value"'.$original.'>'
+                    . self::escape($technical?'Registre tècnic PACK (no és una observació humana).':$display) . '</p>';
                 if ($technical) $html.='<details class="info-proof-details"><summary>Mostra el registre tècnic original</summary>'
                     .'<p class="small text-muted text-break">'.self::escape($raw).'</p></details>';
                 $html.='</div>';

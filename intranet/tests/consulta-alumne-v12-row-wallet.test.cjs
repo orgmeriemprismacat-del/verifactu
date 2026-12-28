@@ -233,23 +233,23 @@ assert(js.includes("read('wallet_summary',{id:id,dni:student},true)"));
 for(const name of ['User','Gift','Boxes','Users','Info','ArrowLeftRight','CircleX','ReceiptText','Award','Wallet'])
     assert(js.includes(name+': "<svg viewBox='));
 // Modal balance generations: compare concurrent reads, not historical snapshots.
-vm.runInContext(js.slice(js.indexOf('function refreshPaymentBalance('),js.indexOf('// Server-projected history.')),ctx);
+vm.runInContext(js.slice(js.indexOf('function partialWebAmounts('),js.indexOf('// Server-projected history.')),ctx);
 let modalData=new Map(), modalText={}, connected={isConnected:true};
 const modal={0:connected,data(k,v){if(arguments.length===1)return modalData.get(k);modalData.set(k,v);return this;},
-    removeData(k){modalData.delete(k);return this;},find(selector){return {text(v){modalText[selector]=v;}};}};
-ctx.academicDetailActive=true;ctx.academicDetailVersion=1;ctx.academicEnrollmentId='20';enabled=true;
+    removeData(k){modalData.delete(k);return this;},find(selector){return {text(v){modalText[selector]=v;return this;},attr(){return this;},find(inner){return modal.find(inner);}};}};
+ctx.technicalNotices=false;ctx.academicDetailActive=true;ctx.academicDetailVersion=1;ctx.academicEnrollmentId='20';enabled=true;
 let first=ctx.refreshPaymentBalance(modal), firstRequest=balanceRequests.at(-1);
 ctx.updatePaymentSummary(modal,balance(20,'SIF_VERIFIED',8000,2000),first);
 assert.match(modalText['.v3-pending-value'],/60,00/);
 assert.match(modalText['.info-payment-pending-pill'],/60,00.*pendents de pagar/);
 firstRequest.resolve(batch([balance(20,'WEB_ONLY',8000,1000)]));
 assert.equal(modalData.get('v12-payment-proof').status,'CONFLICT');
-assert.match(modalText['.v3-pending-source'],/Discrepància/);
+assert.match(modalText['.v3-pending-source'],/Imports en revisió/);
 assert.equal(modalText['.info-payment-pending-pill'],'');
 // A refresh after the movement reads the new WEB and SIF facts; the old
 // conflict must neither suppress the new number nor race with older replies.
 let second=ctx.refreshPaymentBalance(modal), secondRequest=balanceRequests.at(-1);
-assert.equal(modalText['.v3-pending-value'],'No acreditat');
+assert.equal(modalText['.v3-pending-value'],'—');
 let third=ctx.refreshPaymentBalance(modal),thirdRequest=balanceRequests.at(-1);
 ctx.updatePaymentSummary(modal,balance(20,'SIF_VERIFIED',8000,8000),third);
 thirdRequest.resolve(batch([balance(20,'RECEIPTS_MATCHED',8000,8000)]));
@@ -262,20 +262,20 @@ assert.equal(modalData.get('v12-payment-proof').pending_cents,0);
 ctx.refreshPaymentBalance(modal);let oldModal=balanceRequests.at(-1);
 ctx.academicDetailVersion++;ctx.academicEnrollmentId='21';
 oldModal.resolve(batch([balance(20,'WEB_ONLY',8000,8000)]));
-assert.equal(modalText['.v3-pending-value'],'No acreditat');
+assert.equal(modalText['.v3-pending-value'],'—');
 // A current explicit denial may not be overwritten by a wallet response.
 ctx.academicEnrollmentId='20';
 let deniedGeneration=ctx.refreshPaymentBalance(modal);
 balanceRequests.at(-1).reject(403);
 ctx.updatePaymentSummary(modal,balance(20,'SIF_VERIFIED',8000,2000),deniedGeneration);
-assert.equal(modalText['.v3-pending-value'],'No acreditat');
+assert.equal(modalText['.v3-pending-value'],'—');
 assert.match(modalText['.v3-pending-source'],/Sense permís/);
 assert.equal(modalData.get('v12-payment-proof'),undefined);
 assert(js.includes("view.attr('data-wallet-kind','CALCULATED').attr('data-wallet-transfer-restricted'"));
 enabled=false;let beforeDisabled=balanceRequests.length;
 ctx.refreshPaymentBalance(modal);
 assert.equal(balanceRequests.length,beforeDisabled);
-assert.equal(modalText['.v3-pending-value'],'No acreditat');
+assert.equal(modalText['.v3-pending-value'],'—');
 // After a confirmed effect (including projection pending) re-read all
 // views, without invoking any mutation or discarding the operation reference.
 vm.runInContext(js.slice(js.indexOf('function refreshWalletAfterEffect('),js.indexOf('function mountWalletSummary(')),ctx);
@@ -286,3 +286,11 @@ ctx.refreshWalletAfterEffect({find(s){assert.equal(s,'.v12-wallet-refresh');retu
 assert.deepEqual(refreshed,['rows','abort','wallet','history']);
 assert.equal(ctx.walletRequest,null);
 console.log('V12 row wallets: scope, amounts, gift, two concurrent requests, deduplication, stale/cancel, errors, no bottom panel and SVG contracts PASS');
+
+// With an unavailable detail, exact independent WEB balance fills both
+// cards; no native SIF, conflict or unknown value may masquerade as WEB.
+const amountLabels=balance=>Array.from(ctx.partialWebAmounts(balance),s=>s.replace(/\s/g,' '));
+assert.deepEqual(amountLabels(balance(20,'RECEIPTS_MATCHED',8000,2000)),['80,00 €','20,00 €']);
+assert.deepEqual(amountLabels(balance(20,'SIF_VERIFIED',8000,2000)),['—','—']);
+assert.deepEqual(amountLabels({status:'CONFLICT',pending_cents:null}),['—','—']);
+assert.deepEqual(amountLabels({status:'WEB_ONLY',total_cents:8000,paid_cents:2000,pending_cents:1000}),['—','—']);

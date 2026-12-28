@@ -41,14 +41,14 @@ $check(!Fields::sameEnrollment($closed,$low),'Cancellation detected');
 $dest=array_replace($e,['ID'=>12,'CURS'=>'OTHER','MES'=>'01','ANY'=>2027,'INSCRIT'=>'0']);
 $check(!Fields::sameEnrollment($e,$dest) && Fields::editionUrl($dest,$c)===null,'Destination never substitutes source');
 $html=IntranetEnrollmentAcademicReader::render($closed,$c,[],2,['status'=>'course','course_id'=>'42']);
-foreach (['Canvi [C]','Estat X','20/12/2026 11:00:00','NIE','FR','2026TEST12B','any=2026&amp;mes=12&amp;curs=TEST'] as $needle)
+foreach (['>Canvi</p>','Pendent de revisar','20/12/2026 11:00:00','NIE','FR','2026TEST12B','any=2026&amp;mes=12&amp;curs=TEST'] as $needle)
     $check(str_contains($html,$needle),'Rendered '.$needle);
 $check(!str_contains($html,'mode=grade') && !str_contains($html,'outline/user.php'),'No unproven personal Moodle navigation');
-$bad=IntranetEnrollmentAcademicReader::render(array_replace($low,['GENERAT'=>'<script>']),$c,[],2);
-$check(str_contains($bad,'Baixa [X]') && str_contains($bad,'&lt;script&gt;') && !str_contains($bad,'<script>'),'Historical and escaped');
-$check(substr_count($html,'>DATA INSC</p>')===1 && str_contains($html,'id="prisma-academic-field-nom"'),'Shared tabs/editor contract intact');
+$bad=IntranetEnrollmentAcademicReader::render(array_replace($low,['GENERAT'=>'<script>']),$c,[],2,[],null,true);
+$check(str_contains($bad,'>Baixa</p>') && str_contains($bad,'&lt;script&gt;') && !str_contains($bad,'<script>'),'Historical and escaped');
+$check(substr_count($html,'>DATA D’INSCRIPCIÓ</p>')===1 && str_contains($html,'id="prisma-academic-field-nom"'),'Shared tabs/editor contract intact');
 $check(substr_count($html,'data-tab="1"')===4 && substr_count($html,'data-tab="2"')===4,'Explicit native personal and enrollment groups');
-$check(substr_count($html,'class="v12-field-label"')===37,'Eight course and 29 enrollment fields rendered once');
+$check(substr_count($html,'class="v12-field-label"')===36,'Eight course and 28 available enrollment fields rendered once');
 $check(substr_count($html,'id="prisma-academic-field-nom"')===1 && substr_count($html,'id="prisma-academic-field-obs_cert"')===1,'Stable bounded editor IDs');
 $ready=['status'=>'ready','course_id'=>'42','user_id'=>'17'];
 $restricted=Fields::restrictCampus($ready,false);
@@ -115,3 +115,13 @@ $check(!IntranetStudentConsultationAccess::technicalNotices('another_developer')
 putenv('SIF_ENV=production');
 $check(!IntranetStudentConsultationAccess::technicalNotices('meriem_developer'),'No DEV diagnostic rule abroad');
 echo "CONSULTA_INFORMACIO_FIELDS: $count PASS (no DB)\n";
+
+$compact=IntranetEnrollmentAcademicReader::class;
+$check($compact::compactFieldValue('INSCRIPCIÓ',Fields::label('INSCRIT','0'))==='No inscrit','compact status');
+$check($compact::compactFieldValue('AULA OBERTA',Fields::label('PERENNE','X'))==='Pendent de revisar','unknown X remains distinct');
+$check($compact::compactFieldValue('AULA OBERTA',Fields::label('PERENNE','0'))==='No','unopened classroom');
+$check($compact::compactFieldValue('CERTIFICAT',Fields::label('CERTIFICAT',null))==='—','no certificate evidence');
+$check($compact::compactFieldValue('GENERAT',Fields::label('GENERAT',0))==='0','generation zero distinct');
+$check($compact::compactFieldValue('DATA DE BAIXA',Fields::dateLabel('0000-00-00'))==='—','zero date presentation');
+$check(!str_contains($ordinary,'No disponible en l’esquema actual'),'no missing optional schema message in form');
+echo "CONSULTA_INFORMACIO_COMPACT_FIELDS PASS (no DB)\n";

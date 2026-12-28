@@ -6226,3 +6226,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-DEMO-FINAL-2026-12-28-01
 
 [Repàs final de la demo de factura manual](DEC-INTRA-FAC036-DEMO-FINAL-2026-12-28-01.md): cobrament posterior independent amb format humà, fallback d'enllaç complet, consulta exacta read-only de rectificativa ja emesa i contracte de prova TPV actualitzat. 17 Node + 14 PHP WASM i lint PASS locals. Informe antic de cron BLOCKED; DEV HTTP/MySQL/SMTP/OTP/PDF/FTP NV. Cap SQL, flag ni emissió real.
+
+## 2026-12-28 · Consulta alumne: revisió DEV i paritat V3 final
+
+**ACORDADA per Meriem:** restaurar la paleta i neteja de la maqueta, imports parcials només amb la ruta independent acreditada, diagnòstics de journal i família sense relaxar ACL, proves locals i mode transitori. HTTP anterior observat; nou FTP/HTTP i activació de l’escriptor físic NV. [Decisió](DEC-INTRA-CONSULTA-ALUMNE-DEV-FINAL-2026-12-28-01.md).
