@@ -37,3 +37,13 @@ En recuperar la 125458, DEV ha informat que no hi havia cap preparació. Amb rev
 Cal contrastar els fitxers desplegats amb la mateixa revisió de main. A intranet/app, el flux individual utilitza IntranetCancellationOperator.php, IntranetCancellationCommand.php, IntranetEnrollmentAcademicReader.php i IntranetCancellationModal.php. El perfil compartit depèn de Usuari.php i inc/comprovarSessio.php segons [la decisió de sessió](../../../../00-control/01-governanca/DEC-INTRA-FAC044-PERFIL-SESSIO-2026-12-28-01.md). Verificar també la versió en execució si els fitxers ja coincideixen. Recuperar la preparació abans de repetir l'operació.
 
 Localment el modal diferencia errors de lectura WEB i de signatura INTRA. Sense dades verificades no mostra correus incomplets. Proves de perfil de sessió, baixa, comunicacions, reserves i V4 a 1280, 740, 390 i 320 px superades. La prova comuna consulta-alumne-dev-seguretat.test.cjs busca l'antic retorn literal de Campus sense stage ni reference. No s'ha modificat aquest contracte compartit.
+
+## AL-012 · Comprovació de la signatura al mateix modal
+
+Nova prova de 125458 abans del canvi. Recuperar indica que no hi ha preparació. L’esborrany de revisió de 180 € acaba amb el comiat sense signatura. En desar amb l’avís a l’alumne desactivat, DEV encara indica que falta el nom de l’operador. No s’ha confirmat la baixa ni cap devolució.
+
+El resum «Comprovacions pendents del mode transitori» permet comprovar ara si la previsualització ha validat la signatura mitjançant el mateix mètode que el desament individual. Si el lector detecta una comanda anterior, avisa que les versions difereixen. Si el missatge no hi és en una consulta autenticada, comprovar la versió del lector. Aquest indicador no prova l’estat de PAY, el desament ni l’aprovació.
+
+Comprovar a INTRANET DEV els quatre PHP del flux individual de la mateixa revisió de main indicats al punt anterior. Revisar la ruta privada que serveix el lloc i la memòria cau PHP si els fitxers coincideixen però el comportament no. Per repetir, obrir la matrícula de prova, revisar la signatura al resum i a l’esborrany, recuperar primer i desar només si no existeix. No confirmar la baixa per comprovar el desament.
+
+Localment han passat les proves de signatura, comunicacions, operacions, recuperació i controls d’import. Amb 0,01 € l’opció parcial no es mostra i amb 0,02 € sí. La V4 s’ha comprovat en Chromium a quatre amplades. Pendent validar en servidor després de publicar.

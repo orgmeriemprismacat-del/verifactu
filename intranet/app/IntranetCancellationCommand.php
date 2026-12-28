@@ -400,6 +400,18 @@ final class IntranetCancellationCommand
         return ['author'=>$author,'department'=>self::operatorText($user->getDepart())];
     }
 
+    /** Identical read for the individual preview and the durable notice snapshot. */
+    public static function individualSignature(Usuari $user):array
+    {
+        try {
+            require_once __DIR__.'/IntranetCancellationOperator.php';
+            return IntranetCancellationOperator::individual($user);
+        } catch (Throwable $error) {
+            error_log('INTRA_CANCELLATION_PROFILE '.get_class($error));
+            throw new IntranetCancellationValidation('No s’ha pogut verificar la signatura de l’operador. Revisa el perfil de la intranet i torna a obrir la baixa.',409,$error);
+        }
+    }
+
     /** Exact parent edition is the authority for a pre-start mass child.
      * Group and legacy concatenated ID_CURS are not enrollment requirements
      * for this suppressed individual notice. Do not select another edition. */
@@ -453,17 +465,7 @@ final class IntranetCancellationCommand
             $course['TUTOR_NOM']=$recipient['NOM'];
         }
         $student=self::one($db,'SELECT NOM,COGNOMS FROM inscripcions WHERE ID=? AND DNI=?',[$row['ID'],$row['DNI']]);
-        if ($batch!==null) {
-            $signature=self::operatorSignature($user,true);
-        } else {
-            require_once __DIR__.'/IntranetCancellationOperator.php';
-            try {
-                $signature=IntranetCancellationOperator::individual($user);
-            } catch (Throwable $error) {
-                error_log('INTRA_CANCELLATION_PROFILE '.get_class($error));
-                throw new IntranetCancellationValidation('No s’ha pogut verificar la signatura de l’operador. Revisa el nom i els cognoms del perfil de la intranet.',409,$error);
-            }
-        }
+        $signature=$batch!==null ? self::operatorSignature($user,true) : self::individualSignature($user);
         self::ensure((bool)$student,'Cal verificar l’alumne i l’operador.','CUR010_UC006_NOTICE_IDENTITY_UNVERIFIED');
         return ['student_hash'=>self::fingerprint([$student['NOM'],$student['COGNOMS'],$row['CORREU'],$row['Grup']]),
             'author'=>$signature['author'],

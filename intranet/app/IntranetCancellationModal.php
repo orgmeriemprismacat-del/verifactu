@@ -184,6 +184,8 @@ final class IntranetCancellationModal
         $choices = $paid === null ? [] : ($paid === 0 ? ['NO_PAYMENT'=>'Sense pagament'] : [
             'KEEP'=>'Conservar els diners a la inscripció','REFUND_TOTAL'=>'Devolució total',
             'REFUND_PARTIAL'=>'Devolució parcial','REVIEW'=>'Deixar pendent de revisió econòmica']);
+        // A partial return requires at least one cent on each side.
+        if ($paid===1) unset($choices['REFUND_PARTIAL']);
         $specialist = !empty($e['specialistWithdrawal']);
         if ($specialist && $paid) $choices = ['REVIEW'=>$choices['REVIEW']];
         $metrics = ['Any'=>$e['ANY'] ?? '', 'Mes'=>$e['MES'] ?? '', 'Curs'=>$e['CURS'] ?? '',
