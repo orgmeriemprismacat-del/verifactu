@@ -76,7 +76,7 @@ final class InvoiceService
         // AEAT mappings are produced by FiscalSnapshotFactory/RegistrationSnapshot.
     }
 
-    public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
+    public function issueInvoice(array $payload, ?callable $beforeCommit = null, ?Uc004MultilineInitialIssue $initialOwner=null): array
     {
         if ($this->paymentAuditGateway !== null && isset($payload['payment'])) {
             if ($this->paymentAuditContext === null) {
@@ -87,14 +87,14 @@ final class InvoiceService
                     static function (\PDO $db, array $result) use ($complete, $beforeCommit): void {
                         if ($beforeCommit !== null) { $beforeCommit($db, $result); }
                         $complete($db, $result);
-                    }));
+                    },$initialOwner));
         }
-        return $this->issueInvoiceCommand($payload, $beforeCommit);
+        return $this->issueInvoiceCommand($payload, $beforeCommit,$initialOwner);
     }
 
-    private function issueInvoiceCommand(array $payload, ?callable $beforeCommit): array
+    private function issueInvoiceCommand(array $payload, ?callable $beforeCommit, ?Uc004MultilineInitialIssue $initialOwner=null): array
     {
-        Uc004MultilineModel::assertIssueSupported($payload);
+        Uc004MultilineModel::assertIssueSupported($payload,$initialOwner);
         if(ManualUsocStudentInstallment::isKey($payload['idempotency_key']??null))
             throw SifException::conflict('USOC installment requires its atomic native terminal');
         // UC-069: the central UC-004 issuer must not be bypassed by a direct
@@ -110,6 +110,17 @@ final class InvoiceService
             } elseif (!self::allowsMissingUc004GateForSyntheticCli($environment, PHP_SAPI)) {
                 throw SifException::forbidden('UC069 fiscal confirmation dependency is not installed');
             }
+        }
+
+        if($initialOwner!==null){
+            if(!$this->requiresBeforePaymentCoverage($payload)||($payload['uc004_context']['line_schema']??null)!==Uc004MultilineModel::SCHEMA||$beforeCommit===null)
+                throw SifException::conflict('UC004 initial owner requires the native fiscal consent route');
+            $writer=$beforeCommit;
+            $acceptedPayload=$payload;
+            $beforeCommit=static function(\PDO $db,array $invoice)use($writer,$initialOwner,$acceptedPayload):void{
+                $writer($db,$invoice);
+                $initialOwner->bind($db,$invoice,$acceptedPayload,(string)$acceptedPayload['created_by']);
+            };
         }
 
         // A shared installment carries NET commercial links that the legacy
@@ -138,7 +149,7 @@ final class InvoiceService
         }
 
         try {
-            return $this->createOrReuseInvoice($payload, $beforeCommit);
+            return $this->createOrReuseInvoice($payload, $beforeCommit,false,$initialOwner);
         } catch (\PDOException $exception) {
             if (!$this->isDuplicateKeyException($exception)) {
                 throw $exception;
@@ -150,6 +161,7 @@ final class InvoiceService
                 );
             }
 
+            if($initialOwner!==null)throw $exception; // direct recovery verifies the committed UC069 snapshot
             return $this->reuseInvoiceAfterDuplicateKey($payload, $beforeCommit);
         }
     }
@@ -1028,9 +1040,10 @@ final class InvoiceService
         return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
     }
 
-    private function createOrReuseInvoice(array $payload, ?callable $beforeCommit = null, bool $courseInstallment = false): array
+    private function createOrReuseInvoice(array $payload, ?callable $beforeCommit = null, bool $courseInstallment = false, ?Uc004MultilineInitialIssue $initialOwner=null): array
     {
-        return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit, $courseInstallment): array {
+        return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit, $courseInstallment,$initialOwner): array {
+            if($initialOwner!==null)$initialOwner->lockInitialScope($db,$payload);
             // UC-021 and confirmed Redsys COURSE issuance must serialize on
             // exactly the same enrollment keys before any coverage read.
             $beforePayment = $this->requiresBeforePaymentCoverage($payload);

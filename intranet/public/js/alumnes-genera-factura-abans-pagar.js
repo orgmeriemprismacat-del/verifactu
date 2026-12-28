@@ -357,7 +357,7 @@ $(function() {
             afegirTextModalSuccess(
                 (response.idempotency_reused ? 'S’ha recuperat la factura ' : "S'ha emès la factura ") + String(response.num_visible || '') +
                 (response.idempotency_reused ? '. No s’ha duplicat.' : ' i queda pendent de cobrament.') +
-                ' ' + uc004IssuedMailStatus(response.mail_delivery)
+                ' ' + uc004IssuedMailStatus(response.mail_delivery) + (response.projection_status==='REVIEW' ? ' La factura està emesa; la situació econòmica WEB queda pendent de conciliació.' : '')
             );
             mostrarModalSuccess();
         }).fail(function(jqXHR) {
@@ -1095,7 +1095,7 @@ function renderUc004Preview(response) {
 function uc004IssueReadinessMessage(error) {
     const code = String(error.code || '');
     let message = 'No es pot verificar que el servei pugui emetre la factura. Reintenta la previsualització.';
-    if (code === 'UC004_ISSUE_MULTILINE_SETTLEMENT_BLOCKED') message = 'Previsualització validada. Encara no es poden emetre factures amb descompte addicional o línies lliures: manca completar el circuit de cobrament i rectificació.';
+    if (code === 'UC004_ISSUE_MULTILINE_SETTLEMENT_BLOCKED') message = 'Previsualització validada. L’emissió amb descompte addicional o línies lliures encara no està habilitada per a aquesta selecció: revisa la cobertura, el tipus de matrícula i el circuit de cobrament.';
     if (code === 'UC004_ISSUE_PAYLOAD_BLOCKED') message = 'Les dades o els imports de la factura no compleixen la validació fiscal central. Revisa les dades i previsualitza de nou.';
     if (code.startsWith('UC004_ISSUE_ISSUER_IDENTITY_')) message = 'Falta configurar o revisar la identitat fiscal de l’emissor al servei de facturació.';
     if (code.startsWith('UC004_ISSUE_DOCUMENT_CONFIG_')) message = 'La configuració del generador de PDF no és vàlida.';
@@ -1177,6 +1177,7 @@ function renderUc004IssuedInvoice(response) {
             : idsInsc.join(', ')
     );
 
+    if (response.projection_status) appendUc004Definition(list, 'Situació WEB', response.projection_status==='ACKNOWLEDGED' ? 'Actualitzada' : 'Pendent de conciliació (no tornis a emetre la factura)');
     appendUc004Definition(list, 'Correu', uc004IssuedMailStatus(response.mail_delivery));
     appendUc004Definition(list, 'Enllaç de pagament', uc004IssuedLinkStatus(response.invoice_payment_link));
     wrapper.append(list);
@@ -1551,7 +1552,7 @@ function uc004MultilinePreviewMatches(response, declared) {
     const normalized=ctx.multiline;
     if (!normalized || normalized.course_discount!==declared.course_discount
         || !Array.isArray(normalized.free_lines)||normalized.free_lines.length!==declared.free_lines.length
-        || lines.length!==declared.free_lines.length+1 || response.issuance_ready!==false
+        || lines.length!==declared.free_lines.length+1 || (response.issuance_ready!==false && !(response.issuance_ready===true && response.initial_issue_owner==='QUALIFIED_V7'))
         || !ctx.multiline_ownership || !Array.isArray(ctx.multiline_ownership.members)
         || !Array.isArray(ctx.multiline_ownership.entity_lines)
         || ctx.multiline_ownership.entity_lines.length!==declared.free_lines.length

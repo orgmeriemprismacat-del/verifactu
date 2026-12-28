@@ -548,6 +548,7 @@
     "src/Service/ManualUc004NetCoverage.php",
     "src/Service/GroupedUc004Coverage.php",
     "src/Service/Uc004MultilineModel.php",
+    "src/Service/Uc004MultilineInitialIssue.php",
     "src/Service/Uc004MultilineEconomicPlan.php",
     "src/Service/Uc004MultilineInvoiceLinkScope.php",
     "src/Service/Uc004MultilinePaymentOwner.php",

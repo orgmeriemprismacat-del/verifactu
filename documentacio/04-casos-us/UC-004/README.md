@@ -180,3 +180,7 @@ La #822 ja està fusionada; la UI i l'API documental específiques existeixen a 
 ### 27/12/2026 · Línia de factura i autorització PAY
 
 [DEC-UC004-LINIA-ESBORRANY-AUTORITZACIO-2026-12-27-01](../../../00-control/01-governanca/DEC-UC004-LINIA-ESBORRANY-AUTORITZACIO-2026-12-27-01.md): esborrany informatiu d'una línia agrupada, dades automàtiques visibles i detall editable encara que la previsualització falli; confirmació exclusiva amb fingerprint SIF. Diagnòstic específic de rols PAY i dependència absent a partir de la referència DEV, sense canvi d'ACL/gates. Proves locals PASS; configuració efectiva i acceptació DEV pendents.
+
+### 28/12/2026 · Materialització inicial V7
+
+[DEC-UC004-MULTILINIA-ALTA-INICIAL-2026-12-28-01](../../../00-control/01-governanca/DEC-UC004-MULTILINIA-ALTA-INICIAL-2026-12-28-01.md): propietari inicial qualificat en DEV, materialització PACK/GRUP i quota USOC dins UC069/ALTA, ACK WEB recuperable. La barrera es conserva per als casos no qualificats (inclòs GRUP amb descompte addicional, famílies heterogènies o històric no conciliat). 12 PHP, 15 SQLite, 13 Node i lint PASS locals; QA real NV. Cap flag ni desplegament.

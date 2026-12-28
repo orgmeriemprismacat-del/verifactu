@@ -5834,3 +5834,6 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-ESCRIPTORS-EXTERNS-PDO-2026-12-28-01
 
 [Concurrència PHP dels escriptors externs PDO](DEC-CUR010-ESCRIPTORS-EXTERNS-PDO-2026-12-28-01.md): acord Meriem; UC020b, UC116, validació USOC i dos projectors de descomptes sota lease d'edició DEV; miralls PAY i manifest. Lint/contracte pur PASS; cobertura externa i MySQL pendents; readiness físic mantingut. Cap flag, DDL, simulació ni desplegament.
+
+### 28/12/2026 · DEC-UC004-MULTILINIA-ALTA-INICIAL-2026-12-28-01
+[Alta inicial V7, vinculació comercial i projecció](DEC-UC004-MULTILINIA-ALTA-INICIAL-2026-12-28-01.md): propietari qualificat vinculat a lease i UC069/ALTA, PACK/GRUP i quota pròpia USOC, ACK/reintent WEB independent del link. Implementació parcial; GRUP amb descompte addicional i scopes heterogenis pendents. Proves locals PASS; QA MySQL/HTTP/hosting NV, flags intactes.

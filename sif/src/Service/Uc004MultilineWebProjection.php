@@ -36,8 +36,24 @@ final class Uc004MultilineWebProjection
         if($row===null)return null;
         if(!hash_equals($account['hash'],$row['SNAPSHOT_HASH']))throw SifException::conflict('UC004 WEB acknowledgement origin changed');
         $ack=json_decode($row['MEMBER_JSON'],true,32,JSON_THROW_ON_ERROR);
-        if(!is_array($ack)||array_keys($ack)!==array_keys(self::desired($account)))throw SifException::conflict('UC004 WEB acknowledgement topology changed');
-        return $ack;
+        return self::normalizeAck($ack,self::desired($account));
+    }
+
+    /** MySQL JSON object key order is not a storage contract. Validate the
+     * exact topology and types, then return the canonical numeric images. */
+    public static function normalizeAck(mixed $ack,array $desired):array
+    {
+        if(!is_array($ack))throw SifException::conflict('UC004 WEB acknowledgement topology changed');
+        ksort($ack,SORT_NUMERIC);
+        if(array_keys($ack)!==array_keys($desired))throw SifException::conflict('UC004 WEB acknowledgement topology changed');
+        $out=[];
+        foreach($ack as $id=>$row){
+            if(!is_array($row)||count($row)!==3||!is_int($row['idpag']??null)||$row['idpag']!==$desired[$id]['idpag']
+                ||!is_int($row['due']??null)||$row['due']<0||!is_int($row['paid']??null)||$row['paid']<0)
+                throw SifException::conflict('UC004 invalid WEB acknowledgement image');
+            $out[$id]=['idpag'=>$row['idpag'],'due'=>$row['due'],'paid'=>$row['paid']];
+        }
+        return $out;
     }
 
     /** Used by the common specialist projector, under its full family lease. */
@@ -72,6 +88,25 @@ final class Uc004MultilineWebProjection
     private static function image(array $row):array
     {
         return ['idpag'=>(int)$row['IDPAG'],'due'=>Uc004MultilineEconomicPlan::cents((string)$row['A_PAGAR']),'paid'=>Uc004MultilineEconomicPlan::cents((string)$row['PAGAMENT'])];
+    }
+
+    /** Initial WEB baseline must be the exact unpaid signed gross, before F1. */
+    public static function initialScope(PDO $web,array $account):array
+    {
+        $scope=[];
+        foreach(self::initial($account) as $id=>$image){
+            $row=self::row($web,$id,false,'DISCOVERY');
+            $kind=match($row['TIPUS_INSC']){'P'=>'PACK','G'=>'GRUP',default=>null};
+            if($row['USOC_PAYMENT_MODEL']===UsocCheckoutModelPolicy::ENTITY_FINANCING){
+                if($kind!==null)throw SifException::conflict('UC004 mixed specialist quota');
+                $kind='USOC';
+            }
+            self::row($web,$id,false,$kind);
+            if($image['idpag']===null||self::image($row)!==$image)
+                throw SifException::conflict('UC004 initial WEB baseline changed');
+            $scope[$id]=['kind'=>$kind,'image'=>$image];
+        }
+        return $scope;
     }
 
     /** Must be called under the original edition/WEB lease and SIF FLOW locks. */
@@ -268,13 +303,29 @@ final class Uc004MultilineWebProjection
                 throw SifException::conflict('UC004 partition IDPAG changed');
             return (new SharedReceiptLegacyProjectionService())->syncPartitioned($sif,$web,$family['operation'],$family['kind'],$family['idpag'],null,$ids)+['uuid_factura'=>$invoice];
         }
-        return TransitionalProjectionIngress::runOrdinaryScope($sif,$web,$ids,function(callable $checkpoint)use($sif,$web,$invoice,$ids,$targets,$expectedIdpags):array{
+        return TransitionalProjectionIngress::runOrdinaryScope($sif,$web,$ids,
+            fn(callable $checkpoint):array=>$this->projectScope($sif,$web,$invoice,$ids,$targets,$expectedIdpags,$checkpoint));
+    }
+
+    public function syncInitialOwned(PDO $sif,PDO $web,string $invoice,array $ids,callable $checkpoint,Uc004MultilineInitialIssue $owner):array
+    {
+        $hash=$owner->assertProjection($sif,$web,$ids,$invoice);
+        $targets=Journal::discover($sif,$invoice);
+        if($targets===null||Uc004MultilinePaymentOwner::memberIds($targets)!==$ids)
+            throw SifException::conflict('UC004 initial projection targets changed');
+        return $this->projectScope($sif,$web,$invoice,$ids,$targets,[],$checkpoint,$hash);
+    }
+
+    private function projectScope(PDO $sif,PDO $web,string $invoice,array $ids,array $targets,array $expectedIdpags,callable $checkpoint,?string $initialHash=null):array
+    {
             try{
                 if(!$web->beginTransaction())throw SifException::unavailable('WEB transaction unavailable');
                 $rows=[];foreach($ids as $id)$rows[$id]=self::row($web,$id,true,'DISCOVERY');
                 if(!$sif->beginTransaction())throw SifException::unavailable('SIF projection transaction unavailable');
                 foreach($ids as $id)(new EnrollmentPaymentFlowLockRepository())->lockInscription($sif,$id);
                 $account=(new Journal())->account($sif,$invoice);
+                if($initialHash!==null&&(!hash_equals($initialHash,$account['hash'])||$account['events']!==[]))
+                    throw SifException::conflict('UC004 initial projection origin changed');
                 if($account['targets']!==$targets)throw SifException::conflict('UC004 member scope changed');
                 $family=Uc004MultilineCommercialBinding::linkedFamily($sif,$account);
                 $kind=$family['kind']??null;
@@ -322,6 +373,5 @@ final class Uc004MultilineWebProjection
                 if(!$sif->commit())throw SifException::unavailable('UC004 acknowledgement commit uncertain');
                 return ['ok'=>true,'uuid_factura'=>$invoice,'enrollments'=>$result];
             }finally{if($sif->inTransaction())$sif->rollBack();if($web->inTransaction())$web->rollBack();}
-        });
     }
 }

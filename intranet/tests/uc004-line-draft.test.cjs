@@ -64,5 +64,7 @@ test('a modified or unexpectedly issuable multiline preview is rejected',()=>{
         lines:[{discount_amount:'20.00'},{concept:'Material',detail:'Detall',unit_price:'50.00',discount_amount:'10.00',iva_regim:'TAXABLE',iva_pct:'21.00'}]};
     assert.equal(ctx.uc004MultilinePreviewMatches(response,draft),true);
     assert.equal(ctx.uc004MultilinePreviewMatches({...response,issuance_ready:true},draft),false);
+    assert.equal(ctx.uc004MultilinePreviewMatches({...response,issuance_ready:true,initial_issue_owner:'QUALIFIED_V7'},draft),true);
+    assert.equal(ctx.uc004MultilinePreviewMatches({...response,issuance_ready:true,initial_issue_owner:'QUALIFIED_V7'}, {...draft,course_discount:'1.00'}),false);
     assert.equal(ctx.uc004MultilinePreviewMatches({...response,lines:[response.lines[0],{...response.lines[1],discount_amount:'0.00'}]},draft),false);
 });

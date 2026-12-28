@@ -58,3 +58,13 @@ check($revoked['invoice_payment_link']===['state'=>'REVOKED','version'=>3],'reti
 $broken=static function():PDO{throw new RuntimeException('fixture WEB unavailable');};
 $review=InvoiceBeforePaymentCommandService::resumeRecoveredLink($db,$result,'operator',$broken);
 check($review===$result+['invoice_payment_link'=>['state'=>'REVIEW_REQUIRED']],'WEB outage preserves committed fiscal result and original no-mail choice');
+
+// A fiscal V7 result with an unfinished WEB projection must report REVIEW
+// even when link publication is disabled; it never reinvokes the F1 issuer.
+putenv('SIF_INVOICE_PAYMENT_LINK_DEV_ENABLED=0');
+putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');
+$projection=$result+['projection_required'=>true];
+$before=$count;
+check(InvoiceBeforePaymentCommandService::resumeRecoveredLink($db,$projection,'operator',$loader)
+    ===$projection+['projection_status'=>'REVIEW']&&$count===$before,
+    'V7 projection recovery is independent of payment link flag and respects closed fence');
