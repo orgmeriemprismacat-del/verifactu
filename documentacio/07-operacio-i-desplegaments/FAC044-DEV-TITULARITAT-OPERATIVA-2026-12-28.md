@@ -317,3 +317,51 @@ independent real, els casos continuen en REVIEW. Cap flag, migració,
 credencial, cron efectiu o dada de negoci modificada. Verificació estàtica
 PHP i manifest; execució física DEV, disponibilitat de custòdia, signatures
 reals, permisos i creació dels expedients encara pendents.
+
+
+## Diagnòstic del bootstrap de les autoritats · 28/12/2026
+
+Dos resultats reals comunicats a les 05:08:01 i 05:19:01 UTC aturen
+l'emissor amb `ERROR/worker_exit_before_ack`. Això acredita l'arrencada
+CLI i l'escriptura privada, no la causa de l'excepció, ni una acreditació.
+No repetir el cron antic ni canviar flags, claus o permisos per provar
+d'evitar l'error.
+
+Actualitzar conjuntament a la instal·lació independent corresponent
+`src/Service/Fac044CronStatus.php`,
+`scripts/authority/Fac044AuthorityBatch.php` i els tres crons d'emissió
+(`devolucions-emetre-acreditacions.php`, `devolucions-preparar-peticions.php`,
+`devolucions-emetre-peticions.php`). No penjar les claus ni els emissors a PAY.
+Només s'amplia el diagnòstic; es mantenen els gates i el contracte del productor.
+
+El fitxer privat `fac044-authority-course-owner-bootstrap-status.json`
+conserva ara `stage` (última etapa), `error_code` controlat i, si escau,
+`details`/ `details_stage` (comprovacions booleanes o comptadors) i
+`error_details` (codi de sortida o categoria PHP). No inclou missatges
+d'excepció, paths, claus, contingut INI o evidència. Diagnòstic:
+
+- `runtime_secrets`: càrrega del runtime SIF.
+- `authority_course_owner_dependency` / `authority_batch_dependency`:
+  fitxer PHP corresponent absent o error de càrrega.
+- `authority_ini_selection`, `authority_ini_directory`,
+  `authority_ini_read`, `authority_ini_parse`: localització, custòdia,
+  lectura (inclou indicador de permisos privats) o format INI.
+- `authority_ini_gate`, `authority_ini_purpose`,
+  `authority_ini_private_dir`: valor present, format o conflicte
+  INI/entorn. Sense canviar el valor.
+- `authority_runtime_configuration`: presència de configuració privada,
+  propòsit vàlid, DEV i estat del gate existent (no l'activa).
+- `authority_private_directory`: existència, permisos privats, enllaç i
+  escriptura de la custòdia. `authority_batch_lock`: barrera d'execució.
+- `authority_worker`: consultar també el fitxer corresponent
+  `fac044-course-owner-status.json` de la mateixa execució de la font.
+  Un retorn no zero ja no es registra com a `FINISHED`.
+- `WORKER_EXIT_BEFORE_ACK` només és el codi d'error de shutdown; ja no
+  esborra l'etapa anterior. `AUTHORITY_BOOTSTRAP_EXCEPTION` identifica
+  un error capturat; `AUTHORITY_WORKER_NONZERO` un retorn no zero.
+
+Si manca la font independent o no està habilitada, no continuar amb les
+signatures ni activar-la per aquest diagnòstic. El fitxer nou i el resultat
+privat del worker (si existeix) són imprescindibles per diferenciar l'error
+real. Validació estàtica pendent d'execució en el hosting DEV; cap
+aprovació o expedient generat en aquesta correcció.

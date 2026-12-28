@@ -18,7 +18,7 @@ final class Fac044CronStatus
         $this->write();
         register_shutdown_function(function():void {
             try {
-                if ($this->state['status']==='RUNNING') $this->report('ERROR','worker_exit_before_ack');
+                if ($this->state['status']==='RUNNING') $this->fail('WORKER_EXIT_BEFORE_ACK');
             } catch (\Throwable) {fwrite(STDERR,"FAC044_STATUS_UNAVAILABLE\n");}
             finally {fclose($this->lock);}
         });
@@ -53,7 +53,24 @@ final class Fac044CronStatus
         foreach ($counts as $value)
             if (!is_int($value)&&!is_bool($value)) throw new \LogicException('Unsafe FAC044 status count');
         $this->state['status']=$status;$this->state['stage']=$stage;
-        if ($counts!==[]) $this->state['details']=$counts;
+        if ($counts!==[]) {
+            $this->state['details']=$counts;
+            $this->state['details_stage']=$stage;
+        }
+        $this->write();
+    }
+
+    /** Record a controlled code without losing the last durable stage/details.
+     * Never persist exception messages, paths, credentials or evidence. */
+    public function fail(string $code,array $counts=[]):void
+    {
+        if (preg_match('/^[A-Z][A-Z0-9_]{0,79}$/D',$code)!==1)
+            throw new \LogicException('Unsafe FAC044 status code');
+        foreach ($counts as $value)
+            if (!is_int($value)&&!is_bool($value)) throw new \LogicException('Unsafe FAC044 status count');
+        $this->state['status']='ERROR';
+        $this->state['error_code']=$code;
+        if ($counts!==[]) $this->state['error_details']=$counts;
         $this->write();
     }
 
