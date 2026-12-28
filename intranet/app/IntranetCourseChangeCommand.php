@@ -497,7 +497,7 @@ final class IntranetCourseChangeCommand
             &&($a['reserved_at_origin']??null)===$surplus
             &&($surplus===0
                 ? (($a['refund']??null)===0&&($a['treatment']??null)==='')
-                : ((($a['treatment']??null)==='decisio-pendent'&&($a['refund']??null)===0)
+                : ((in_array($a['treatment']??null,['decisio-pendent','reserva-vinculada'],true)&&($a['refund']??null)===0)
                     ||(($a['treatment']??null)==='parcial-pendent'&&is_int($a['refund']??null)
                     &&$a['refund']>0&&$a['refund']<$surplus)
                 ||(($a['treatment']??null)==='devolucio-total'&&($a['refund']??null)===$surplus)));
