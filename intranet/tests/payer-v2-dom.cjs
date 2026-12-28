@@ -190,30 +190,48 @@ check(!paidPanel.find('.payer-v2').length&&paidPanel.text().includes('Sense pend
 paidPanel.remove();
 // Withdrawal remains usable at zero pending; no parallel editor or write before preview.
 const withdrawPanel=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
-let withdrawRefresh=0, withdrawAttempts=0;
+let withdrawRefresh=0, withdrawAttempts=0, withdrawPreview, withdrawConfirm;
 const withdrawalProjection=Object.assign({},paid,{payer:'Centre',email:'p@example.org',withdrawal_available:true});
+// Replicate the real Consulta host's canOpen and payer:closing contracts.
+const wCanOpen=()=>!withdrawPanel.find('.payer-v2,.v3-money').length;
+const wClosing=()=>{const e=$.Event('payer:closing');withdrawPanel.find('.payer-v2').trigger(e);return e.isDefaultPrevented();};
 PrismaPayerV2.mount($,withdrawPanel,withdrawPanel.find('article'),{
- current:()=>true,canOpen:()=>true,refresh:(queued)=>{check(!queued,'no mail');withdrawRefresh++;},
+ current:()=>true,canOpen:wCanOpen,refresh:(queued)=>{check(!queued,'no mail');withdrawRefresh++;},
  post:x=>{
   const d=$.Deferred();
   if(x.op==='open') return d.resolve(withdrawalProjection).promise();
   if(x.op==='withdraw_preview'){check(x.reason==='Motiu intern'&&x.version===version,'withdrawal preview scope');
-    return d.resolve(Object.assign({},withdrawalProjection,{ticket,reason:x.reason})).promise();}
+    withdrawPreview=d;return d.promise();}
   check(x.op==='confirm'&&x.ticket===ticket,'same withdrawal ticket');
   withdrawAttempts++;
-  return withdrawAttempts===1?d.reject({status:503}).promise():d.resolve({ok:true,saved:true,queued:false,receipt:ticket}).promise();
+  withdrawConfirm=d;return d.promise();
  }
 });
 const wpress=t=>withdrawPanel.find('button').filter(function(){return $(this).text()===t}).click();
-wpress('Retirar l’accés OTP del pagador');
-withdrawPanel.find('textarea').val('Motiu intern');
-wpress('Revisar retirada');
-check(!withdrawAttempts&&!withdrawRefresh,'preview only');
-wpress('Open');check(!withdrawPanel.find('.payer-v2').length,'no parallel editor');
+const wProposal=()=>Object.assign({},withdrawalProjection,{ticket,reason:'Motiu intern'});
+const wStart=()=>{wpress('Retirar l’accés OTP del pagador');withdrawPanel.find('textarea').val('Motiu intern');wpress('Revisar retirada');};
+wStart();
+check(wClosing()&&!wCanOpen(),'navigation guarded during withdrawal preview');
+withdrawPreview.resolve(wProposal());
+check(!withdrawAttempts&&!withdrawRefresh&&wClosing()&&!wCanOpen(),'preview only and owns navigation guard');
+wpress('Open');check(!withdrawPanel.find('section.payer-v2').length,'no parallel editor');
+wpress('Cancel·lar');check(!wClosing()&&wCanOpen(),'cancel releases prepared withdrawal guard');
+wStart();withdrawPreview.reject({status:403});
+check(!wClosing()&&wCanOpen(),'failed preview releases guard');
+wpress('Revisar retirada');withdrawPreview.resolve(wProposal());
 wpress('Confirmar retirada de l’accés');
-check(withdrawAttempts===1&&!withdrawRefresh,'uncertain withdrawal');
+check(withdrawAttempts===1&&wClosing()&&!wCanOpen(),'in-flight withdrawal guarded');
+withdrawPanel.find('button').filter(function(){return $(this).text()==='Confirmar retirada de l’accés'}).triggerHandler('click');
+check(withdrawAttempts===1,'duplicate withdrawal suppressed');
+withdrawConfirm.reject({status:503});
+check(withdrawAttempts===1&&!withdrawRefresh&&wClosing()&&!wCanOpen(),'uncertain withdrawal retains guard');
 wpress('Recuperar la mateixa retirada');
-check(withdrawAttempts===2&&withdrawRefresh===1,'same receipt recovery');
+check(withdrawAttempts===2,'recovery works despite own host guard');
+withdrawConfirm.reject({status:409});
+check(!withdrawRefresh&&wClosing()&&!wCanOpen(),'later conflict does not unlock uncertain operation');
+wpress('Recuperar la mateixa retirada');
+withdrawConfirm.resolve({ok:true,saved:true,queued:false,receipt:ticket});
+check(withdrawAttempts===3&&withdrawRefresh===1&&!wClosing()&&wCanOpen(),'same receipt recovery unlocks after success');
 withdrawPanel.remove();
 document.title='PASS payer V2 DOM';
 } catch(e){document.title='FAIL '+e.message}
