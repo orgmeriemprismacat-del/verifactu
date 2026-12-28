@@ -212,23 +212,58 @@ final class StudentWalletFiscalHandoff
         }
     }
 
-    private static function selectedRoots(string $doc,array $a,array $scope):array
+    public static function assertSourceLot(string $lot,array $root,int $member,int $amount):void
     {
-        $selected=[];foreach($a['parts'] as $lot=>$n){
-            $root=$scope['attributions'][$lot];
-            if($root['current_invoice_uuid']!==$doc)continue;
-            self::need($root['root_movement_uuid']===$lot&&$root['root_enrollment_id']===$a['origin']
-                &&$root['uuid_factura']===$doc&&is_int($root['line_id'])&&$root['line_id']>0&&!isset($root['incoming_transfer_uuid']));
-            $selected[$root['line_id']]=($selected[$root['line_id']]??0)+$n;
+        self::need(self::uuid($lot)&&self::uuid($root['current_invoice_uuid']??null)&&$amount>0
+            &&!isset($root['compensation_receipt_uuid']));
+        if(!isset($root['incoming_transfer_uuid'])){
+            self::need(($root['root_movement_uuid']??null)===$lot&&($root['root_enrollment_id']??null)===$member
+                &&($root['uuid_factura']??null)===$root['current_invoice_uuid']);
+            return;
         }
-        return $selected;
+        self::need($root['incoming_transfer_uuid']===$lot&&self::uuid($root['root_movement_uuid']??null)
+            &&$root['root_movement_uuid']!==$lot&&self::uuid($root['uuid_payment']??null)
+            &&self::uuid($root['uuid_factura']??null)&&$root['uuid_factura']!==$root['current_invoice_uuid']
+            &&is_int($root['root_enrollment_id']??null)&&$root['root_enrollment_id']>0
+            &&is_int($root['line_id']??null)&&$root['line_id']>0
+            &&is_int($root['remaining_cents']??null)&&$amount<=$root['remaining_cents']);
+    }
+
+    /** The receipt line belongs to the original invoice. Resolve the current
+     * line independently and reject ambiguous multi-line destinations. */
+    public static function arrivalLine(PDO $db,string $doc,int $member,int $idpag,int $delta):int
+    {
+        self::need($db->inTransaction()&&$delta>0&&$idpag>0);
+        self::dedicated($db,$doc,$member);
+        $rows=self::rows($db,'SELECT ID,SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=? LIMIT 2 FOR UPDATE',[$doc]);
+        $rels=self::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,RELATION_TYPE FROM fact_rels WHERE UUID_FACTURA=? LIMIT 2 FOR UPDATE',[$doc]);
+        self::need(count($rows)===1&&count($rels)===1&&$rows[0]['SOURCE_TYPE']==='INSCRIPCIO'
+            &&(string)$rows[0]['SOURCE_ID']===(string)$member&&(int)$rows[0]['ID']>0
+            &&DecimalAmount::cents($rows[0]['TOTAL'])>=$delta&&(string)$rels[0]['IDPAG']===(string)$idpag);
+        return (int)$rows[0]['ID'];
     }
 
     public static function sourceDocument(PDO $db,string $doc,array $a,array $scope,int $delta,?array $proof,?string $rectification=null):void
     {
         $member=$a['origin'];$baseline=$scope['baseline'][$member];
+        $selected=[];$arrival=null;$sum=0;
+        foreach($a['parts'] as $lot=>$n){
+            $root=$scope['attributions'][$lot];
+            if($root['current_invoice_uuid']!==$doc)continue;
+            self::assertSourceLot($lot,$root,$member,$n);
+            $sum+=$n;
+            if(isset($root['incoming_transfer_uuid'])){
+                StudentWalletFamilyEvidence::assertFiscalArrival($db,$lot,$root,$member);
+                $arrival??=self::arrivalLine($db,$doc,$member,(int)$baseline['idpag'],$delta);
+                $line=$arrival;
+            }else $line=$root['line_id']??null;
+            if($proof!==null){
+                self::need(is_int($line)&&$line>0);
+                $selected[$line]=($selected[$line]??0)+$n;
+            }
+        }
+        self::need($sum===$delta&&$sum>0);
         if($proof===null){self::memberDocument($db,$doc,$member,$baseline);return;}
-        $selected=self::selectedRoots($doc,$a,$scope);
         if(($proof['schema']??null)==='UC004_MEMBER_CORRECTION_V1'){
             $members=GroupedUc004Coverage::readAll($db,$doc,true,true);
             $state=GroupedUc004Coverage::correctionState($db,$doc,$members,true);
@@ -415,12 +450,6 @@ final class StudentWalletFiscalHandoff
             InvoicePaymentReservationGuard::assertAvailable($db,$o);
             self::need(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? LIMIT 1 FOR UPDATE',[$r])===[]
                 &&self::rows($db,'SELECT UUID_CREDIT FROM credit_balance WHERE UUID_FACTURA_RECTIFICATIVA=? LIMIT 1 FOR UPDATE',[$r])===[]);
-            // A correction must not be used to consume money allocated to
-            // another owner or refunded already. This branch is limited to
-            // proven direct source F1s: no fiscal inference from an incoming lot.
-            foreach($scope['attributions'] as $lot=>$root)if($root['current_invoice_uuid']===$o)
-                self::need($root['root_enrollment_id']===$a['origin']&&$root['root_movement_uuid']===$lot
-                    &&$root['uuid_factura']===$o&&!isset($root['incoming_transfer_uuid']));
             $audits[$o]=TransitionalCourseChangeFiscalHandoff::rectificationAudit($db,$o,$r,$p['corrections'][$o]['classification_event_uuid']);
             if($proof!==null){
                 $event=self::rows($db,'SELECT CHANGESET_JSON FROM sif_audit_event WHERE UUID_EVENT=? FOR UPDATE',[$audits[$o]['rectification_audit_event_uuid']]);

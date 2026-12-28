@@ -31,6 +31,15 @@ $a=Wallet::approval($a,$request,'actor',42,43,$now);
 $p=Producer::partition($a,$scope);
 ck($p['originals']===[$o1=>1100,$o2=>900]&&$p['slots']===[$s1=>1100,$s2=>900]);
 Producer::assertScope($a,$scope,[]);ck(true);
+$incoming=$scope;
+$incoming['attributions'][$l1]=['incoming_transfer_uuid'=>$l1,'root_movement_uuid'=>u(51),'root_enrollment_id'=>51,
+ 'uuid_payment'=>u(52),'line_id'=>501,'uuid_factura'=>u(53),'current_invoice_uuid'=>$o1,'remaining_cents'=>1200];
+ck(Producer::partition($a,$incoming)===$p);
+foreach(['incoming_transfer_uuid'=>u(51),'root_movement_uuid'=>$l1,'uuid_payment'=>'','line_id'=>0,'uuid_factura'=>$o1,
+ 'remaining_cents'=>1099,'compensation_receipt_uuid'=>u(55)] as $key=>$value){
+ $invalid=$incoming;$invalid['attributions'][$l1][$key]=$value;
+ reject(fn()=>Producer::partition($a,$invalid));
+}
 $shared=$scope;
 $shared['baseline'][42]['shared_family']=['owner'=>'PACK','members'=>[42=>'2026:12:AAA',44=>'2026:12:BBB']];
 $shared['baseline'][43]['shared_family']=['owner'=>'GRUP','members'=>[43=>'2027:01:CCC',45=>'2027:01:DDD']];
@@ -129,6 +138,10 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
    $db->prepare("INSERT INTO fact_rels VALUES (?,?,'INSCRIPCIO',?,?,'ORIGIN',1)")->execute([$line,$uuid,(string)$id,$idpag]);
  };
  $put($o1,42,11,1);$put(u(88),45,22,2);
+ ck(Handoff::arrivalLine($db,$o1,42,11,1000)===1);
+ reject(fn()=>Handoff::arrivalLine($db,$o1,42,12,1000));
+ reject(fn()=>Handoff::arrivalLine($db,$o1,44,11,1000));
+ reject(fn()=>Handoff::arrivalLine($db,$o1,42,11,1001));
  Handoff::memberDocument($db,$o1,42,$shared['baseline'][42]);ck(true);
  Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[]);ck(true);
  $put($f1,43,22,3);
@@ -152,6 +165,7 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[$f1]);ck(true);
  reject(fn()=>Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[]));
  $db->prepare("INSERT INTO factura_linia VALUES (4,?,'INSCRIPCIO','44','5.00')")->execute([$o1]);
+ reject(fn()=>Handoff::arrivalLine($db,$o1,42,11,500));
  reject(fn()=>Handoff::memberDocument($db,$o1,42,$shared['baseline'][42]));
  $db->prepare("UPDATE fact_rels SET SOURCE_TYPE='GRUP' WHERE UUID_FACTURA=?")->execute([u(88)]);
  reject(fn()=>Handoff::assertDestinationSet($db,43,$shared['baseline'][43],[$f1]));
