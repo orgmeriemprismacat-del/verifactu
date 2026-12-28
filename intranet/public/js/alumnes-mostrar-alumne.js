@@ -2298,6 +2298,19 @@
         }
     }
 
+    // A matrícula has separate edit screens. PAY and the general profile keep their existing editors.
+    function infoEditorAllowsTab(context, index) {
+        if (!context || context.scope === 'general') return true;
+        if (context.scope === 'payment') return index === 3;
+        if (context.scope === 'enrollment') {
+            return String(index) === (context.identityPreview ? '1' : context.infoTab);
+        }
+        return false;
+    }
+    function infoEnrollmentFieldOnTab(tab, groupTab) {
+        return (tab === '1' || tab === '2') && tab === groupTab;
+    }
+
     function academicTabs(body, initial) {
         var course = body.find('#prisma-academic-course');
         var enrollment = body.find('#prisma-academic-enrollment');
@@ -2379,10 +2392,8 @@
         course.addClass('info-course');
         decorateInfoContext(course, enrollment, payment);
         function select(index) {
-            // Both personal tabs share one bounded editor. Keep the same inputs alive.
-            if (personalEditor && ((personalEditor.scope === 'enrollment' && personalEditor.identityPreview && index !== 1) ||
-                (personalEditor.scope === 'payment' && index !== 3) ||
-                (personalEditor.scope === 'enrollment' && index !== 1 && index !== 2))) {
+            // The selected edit screen owns its controls until save or cancel.
+            if (!infoEditorAllowsTab(personalEditor, index)) {
                 personalStatus('Desa o cancel·la l’edició abans de canviar d’apartat.', true);
                 return;
             }
@@ -2709,7 +2720,8 @@
         return personalEditor === context && currentDni === context.dni &&
             navigationVersion === context.navigation &&
             (context.scope === 'general' || (academicDetailActive &&
-                academicEnrollmentId === context.id && academicDetailVersion === context.academicVersion));
+                academicEnrollmentId === context.id && academicDetailVersion === context.academicVersion &&
+                (context.scope !== 'enrollment' || context.section.attr('data-info-tab') === context.infoTab)));
     }
     function personalStatus(message, error) {
         if(personalEditor && personalEditor.identityPreview) {
@@ -2731,8 +2743,10 @@
         if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id)>2147483647 ||
             (scope === 'enrollment' && !academicDetailActive)) return;
         var section=$(scope==='general'?'#dades-personals':'#prisma-academic-enrollment');
+        if (scope === 'enrollment' && section.attr('data-info-tab') !== '1') return;
         var context={scope:scope,id:id,dni:currentDni,navigation:navigationVersion,
             academicVersion:academicDetailVersion,section:section,identityPreview:true,fields:[]};
+        if (scope === 'enrollment') context.infoTab = '1';
         personalEditor=context;
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open, .prisma-identity-preview-open, .prisma-identity-projection-open').hide();
         var panel=$('<section class="prisma-identity-preview-editor border rounded w-100 p-3 text-start"></section>');
@@ -2890,14 +2904,22 @@
         if (!section.length) return;
         var context = {scope: scope, id: id, dni: currentDni, navigation: navigationVersion,
             academicVersion: academicDetailVersion, section: section, fields: []};
+        if (scope === 'enrollment') {
+            context.infoTab = section.attr('data-info-tab');
+            if (context.infoTab !== '1' && context.infoTab !== '2') {
+                notice('Torna a obrir la informació de la matrícula abans d’editar-la.', true);
+                return;
+            }
+        }
         personalEditor = context;
         if (scope === 'enrollment') section.find('.info-identity-actions button').hide();
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open').hide();
+        var saveAction = '<button id="prisma-personal-save" type="button" class="btn btn-primary me-2" disabled>Desa</button>';
+        var cancelAction = '<button id="prisma-personal-cancel" type="button" class="btn btn-secondary">Cancel·la</button>';
         section.append('<div id="prisma-personal-editor-actions" class="w-100 p-2 text-start">'
             + (scope === 'payment' ? '<p class="small text-muted mb-2">Edita les observacions i les dades de reclamació de la matrícula seleccionada. La modalitat de pagament i l’històric de fraccions estan protegits, igual que els imports, la data de pagament i les factures.</p>' : '<p class="small text-muted mb-2">Només es modifica aquesta matrícula. DNI i correu es mantenen en consulta; no es modifiquen factures ni pagaments.</p>')
             + '<p id="prisma-personal-editor-status" role="status" aria-live="polite" class="small mb-2"></p>'
-            + '<button id="prisma-personal-save" type="button" class="btn btn-primary me-2" disabled>Desa</button>'
-            + '<button id="prisma-personal-cancel" type="button" class="btn btn-secondary">Cancel·la</button></div>');
+            + (scope === 'general' ? saveAction + cancelAction : cancelAction + saveAction) + '</div>');
         personalStatus('Carregant les dades per editar…', false);
         personalReadRequest = read('personal_fields', {scope: scope, id: id, dni: context.dni})
             .done(function (response) {
@@ -2921,13 +2943,17 @@
                         if (key !== 'pag_observacions' && key !== 'reclamat' && key !== 'data_reclamacio') return;
                     } else if (!generalId && !(scope === 'enrollment' && (key === 'observacions' || key === 'comentaris' || key === 'obs_cert'
                         || (context.editToken && (key === 'observacions_humanes' || key === 'certificat_resultat' || key === 'pais_domicili'))))) return;
+                    var target = context.section.find('#' + (scope === 'general' ? generalId : (scope === 'payment' ? 'prisma-payment-field-' : 'prisma-academic-field-') + key));
+                    if (target.length !== 1) { unavailable += 1; return; }
+                    if (scope === 'enrollment') {
+                        var groupTab = target.closest('.v12-field-group').attr('data-tab');
+                        if (!infoEnrollmentFieldOnTab(context.infoTab, groupTab)) return;
+                    }
                     if (!field.editable || (field.value !== null && typeof field.value !== 'string')) { unavailable += 1; return; }
                     var certificateAction = scope === 'enrollment' && key === 'certificat_resultat' && !!context.editToken;
                     var appendOnly = scope === 'enrollment' && key === 'obs_cert';
                     if ((appendOnly && field.append_only !== true)
                         || (certificateAction && ['Marca com a superat','Marca com a no aprovat'].indexOf(field.action_label) < 0)) { unavailable += 1; return; }
-                    var target = context.section.find('#' + (scope === 'general' ? generalId : (scope === 'payment' ? 'prisma-payment-field-' : 'prisma-academic-field-') + key));
-                    if (target.length !== 1) { unavailable += 1; return; }
                     var countryAction = scope === 'enrollment' && key === 'pais_domicili' && !!context.editToken;
                     if (countryAction && (!Array.isArray(field.country_options) || !field.country_options.every(function (code) { return /^[A-Z]{2}$/.test(code); }))) { unavailable += 1; return; }
                     var control = certificateAction
@@ -2964,7 +2990,12 @@
                     if (focusTerms) context.section.find('.v3-proposal details').first().find('input').first().trigger('focus');
                 }
                 $('#prisma-personal-save').prop('disabled', !context.fields.length);
+                if (scope === 'enrollment' && !context.fields.length) {
+                    personalStatus('En aquesta pestanya no hi ha camps editables amb les dades i permisos actuals.', false);
+                    return;
+                }
                 personalStatus(unavailable ? 'Alguns valors històrics necessiten una revisió específica i es mantenen en consulta.' : '', false);
+                if (scope === 'enrollment') context.section.find('.prisma-personal-control').first().trigger('focus');
             }).fail(function (xhr, status) {
                 if (status === 'abort' || !personalContextCurrent(context)) return;
                 personalStatus(errorMessage(xhr, 'No s’han pogut carregar les dades per editar.'), true);
@@ -3011,7 +3042,7 @@
                 }
                 var resume = context.scope === 'enrollment' ? {
                     id: context.id,
-                    tab: context.section.attr('data-info-tab') === '2'
+                    tab: context.infoTab === '2'
                         ? 'enrollment' : 'identity'
                 } : null;
                 clearPersonalEditor();

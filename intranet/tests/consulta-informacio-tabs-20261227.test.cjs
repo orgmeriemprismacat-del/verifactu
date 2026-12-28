@@ -14,9 +14,9 @@ test('Delayed Moodle links check enrollment status and withdrawal too',()=>{
     assert.ok(php.includes('AS MOODLE_USERNAME,`INSC CURS` AS INSCRIT,DATA_BAIXA FROM'));
     assert.ok(php.includes('campusFingerprint($fresh[0])'));
 });
-test('Both edit tabs keep one editor and payment has independent owner access',()=>{
+test('Each enrollment tab owns its editor while payment keeps its independent owner access',()=>{
     assert.ok(js.includes("['Curs', 'Dades personals', 'Inscripció', 'Pagament']"));
-    assert.ok(js.includes("index !== 1 && index !== 2"));
+    assert.ok(js.includes("if (!infoEditorAllowsTab(personalEditor, index))"));
     assert.ok(js.includes("moneyView(body, nav, payment, initial === 'money')"));
     assert.ok(js.includes("Edita les dades d’inscripció"));
 });
@@ -34,7 +34,7 @@ test('Payment retry only for partial reads, with no economic command',()=>{
     assert.doesNotMatch(reload,/write\(/);
 });
 test('Scope resume to the selected enrollment, independent of nested tab bars',()=>{
-    assert.ok(js.includes("context.section.attr('data-info-tab') === '2'"));
+    assert.ok(js.includes("context.infoTab === '2'"));
     assert.ok(js.includes("buttons[next].attr('aria-pressed') === 'true'"));
 });
 
@@ -125,4 +125,45 @@ test('Modificar preu reuses only the existing PAY terms editor and keeps the wal
     assert.ok(js.includes("if (focusTerms) context.section.find('.v3-proposal details').first().find('input').first().trigger('focus')"));
     assert.match(js,/payment.children\('\.titol-apartat'\)\.after\(opener\)/);
     assert.doesNotMatch(layout,/\.clone\(|\bread\(|\bwrite\(/);
+});
+
+test('The enrollment edit screen cannot change tabs before save or cancel',()=>{
+    const start=js.indexOf('function infoEditorAllowsTab(');
+    const end=js.indexOf('function academicTabs(',start);
+    const vm=require('node:vm');
+    const functions=vm.runInNewContext(js.slice(start,end)+';({infoEditorAllowsTab,infoEnrollmentFieldOnTab})');
+    const allowed=functions.infoEditorAllowsTab;
+    for(const index of [0,1,2,3]){
+        assert.equal(allowed(null,index),true);
+        assert.equal(allowed({scope:'general'},index),true);
+        assert.equal(allowed({scope:'enrollment',infoTab:'1'},index),index===1);
+        assert.equal(allowed({scope:'enrollment',infoTab:'2'},index),index===2);
+        assert.equal(allowed({scope:'enrollment',identityPreview:true,infoTab:'1'},index),index===1);
+        assert.equal(allowed({scope:'payment'},index),index===3);
+        assert.equal(allowed({scope:'enrollment'},index),false);
+    }
+    for(const tab of ['1','2',undefined,'0']) for(const group of ['1','2',undefined,'0'])
+        assert.equal(functions.infoEnrollmentFieldOnTab(tab,group), ['1','2'].includes(tab)&&tab===group);
+});
+test('Only controls from the selected enrollment group are created, submitted and restored',()=>{
+    const start=js.indexOf('function startPersonalEdit(');
+    const end=js.indexOf('function savePersonalEdit(',start);
+    const editor=js.slice(start,end);
+    assert.ok(editor.includes("context.infoTab = section.attr('data-info-tab')"));
+    assert.match(editor,/if \(scope === 'enrollment'\) \{\s*var groupTab = target\.closest\('\.v12-field-group'\)\.attr\('data-tab'\);\s*if \(!infoEnrollmentFieldOnTab\(context.infoTab, groupTab\)\) return;/);
+    assert.ok(editor.indexOf('infoEnrollmentFieldOnTab(context.infoTab, groupTab)')<editor.indexOf('context.fields.push'));
+    assert.ok(editor.includes('En aquesta pestanya no hi ha camps editables'));
+    assert.ok(editor.includes("if (scope === 'enrollment') context.section.find('.prisma-personal-control').first().trigger('focus')"));
+    const save=js.slice(end,js.indexOf('function academicModal(',end));
+    assert.ok(save.includes('context.fields.forEach'));
+    assert.ok(save.includes("tab: context.infoTab === '2'"));
+    assert.ok(js.includes("context.section.attr('data-info-tab') === context.infoTab"));
+});
+
+test('The information editor footer follows the reference action order without changing general profile order',()=>{
+    assert.ok(js.includes("scope === 'general' ? saveAction + cancelAction : cancelAction + saveAction"));
+    const css=read('public/css/alumnes-mostrar-alumne.css');
+    const start=css.indexOf('#prisma-modal-academic-enrollment :is(.v3-enrollment,.info-payment) #prisma-personal-editor-actions {');
+    assert.notEqual(start,-1);
+    assert.ok(css.slice(start, start+240).includes('justify-content:flex-end'));
 });
