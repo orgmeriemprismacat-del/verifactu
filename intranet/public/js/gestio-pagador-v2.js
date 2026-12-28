@@ -224,6 +224,11 @@
                         const mail=Object.hasOwnProperty.call(states,r.mail_state)?' · Correu: '+states[r.mail_state]:'';
                         const dir=Object.hasOwnProperty.call(states,r.directory_state)?' · Directori: '+states[r.directory_state]:'';
                         line(receipts,r.created_at+' · '+r.actor,'Resguard '+r.request_key+snapshot+mail+dir);
+                        if (r.directory_state==='REVIEW'||r.mail_state==='REVIEW') {
+                            receipts.append($('<p class="small text-muted"></p>').text(
+                                (r.directory_state==='REVIEW'?'Cal conciliar el resguard del directori amb el mateix identificador. ':'')+
+                                (r.mail_state==='REVIEW'?'Enviament no acreditat: comprova el transport amb aquest identificador; no el reenviïs automàticament.':'')));
+                        }
                     });
                 }
                 if (Array.isArray(data.withdrawals) && data.withdrawals.length) {
@@ -380,7 +385,7 @@
             fields([['company','Raó social',8],['nif','NIF',4],['address','Adreça',8],['zip','Codi postal',4],
                 ['city','Població',4],['province','Província',4],['country','País · ISO',4]]);
             option('sync','Actualitzar també la fitxa de l’entitat i el responsable principal',false);
-            card.append('<p class="small text-muted">Per defecte, els canvis són només d’aquesta matrícula. Província i país són una proposta local; el directori fiscal complet es gestiona a Generar i editar entitats.</p>');
+            card.append('<p class="small text-muted">Per defecte, els canvis són només d’aquesta matrícula. En una alta amb actualització del directori es desaran també les dades fiscals. Per modificar les dades fiscals d’una entitat existent, utilitza Generar i editar entitats.</p>');
             heading('Abast del canvi');
             card.append($('<label class="d-block my-2"></label>').append(
                 $('<input type="checkbox" class="form-check-input me-2" checked disabled>'),document.createTextNode('Autoritzar el responsable a accedir a PAY')));
@@ -426,7 +431,7 @@
                     populate(selected,res.contacts);
                     selectionPending=false;
                     changed();
-                    if(res.fiscal_fields_available!==true) status.text('No s’han pogut recuperar la província i el país del directori. Revisa les dades.');
+                    if(res.fiscal_fields_available!==true) status.text('Província i país no acreditats al directori. Completa o revisa aquestes dades per a la proposta; no són dades fiscals desades.');
                     else if(res.additional_contacts_available!==true) status.text('Responsables complementaris no disponibles.');
                 });
             });

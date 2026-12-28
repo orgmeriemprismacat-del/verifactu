@@ -23,12 +23,12 @@ final class CoursePayerInvitation
     /** M is payable in the existing CURS checkout, but never expand the
      * ordinary Payer V2 send/rotate workflow to M. Only the bound FINAL reader
      * uses this additional, non-mutating invitation consultation. */
-    private static function eligibleForState(array $row,array $job,array $profile,bool $final,bool $defaulter=false): bool
+    private static function eligibleForState(array $row,array $job,array $profile,bool $final,bool $defaulter=false,bool $consultation=false): bool
     {
         // Preserve the ordinary issuer's short circuit: a denied profile
         // must never attempt to parse or consult its economic balance.
         if ((($profile['rotate']??null)!==false && (!class_exists(CoursePayerEvents::class)||!CoursePayerEvents::canRotate()))
-            || ($profile['send']??null)!==true) return false;
+            || ($consultation ? ($profile['rotate']??null)!==true : ($profile['send']??null)!==true)) return false;
         if ($final && ($row['active']??null)==='M') {
             $balance=(int)$row['ID']===(int)$job['enrollment_id'] && (int)$row['IDPAG']===(int)$job['idpag']
                 && $row['TIPUS_INSC']==='I' && (int)$job['pending_cents']>0
@@ -72,6 +72,21 @@ final class CoursePayerInvitation
         }
     }
 
+    /** Secretary READ_LINK only; the caller proves the exact committed ROTATE
+     * event and delivery state. No mail dispatch or legacy link fallback. */
+    public static function consult(PDO $db,PDO $web,array $job,array $profile,array $providers): ?string
+    {
+        if (!self::enabled()||$db===$web||$db->inTransaction()||!$web->inTransaction()
+            ||($profile['rotate']??null)!==true) return null;
+        $row=self::readEligible($db,$web,$job,$profile,false,false,true);
+        if ($row===null||!$db->beginTransaction()) return null;
+        try {
+            return self::proveAndResolve($db,$web,$row,$job,$profile,$providers);
+        } finally {
+            if ($db->inTransaction()) $db->rollBack();
+        }
+    }
+
     /** FINAL already owns FLOW, CURS, OTP and WEB locks. Reuse this issuer
      * without mutating payer authorization, starting a second transaction
      * or reviving any revoked link. The caller verifies the exact FINAL
@@ -97,14 +112,14 @@ final class CoursePayerInvitation
         return $url;
     }
 
-    private static function readEligible(PDO $db,PDO $web,array $job,array $profile,bool $final,bool $defaulter=false): ?array
+    private static function readEligible(PDO $db,PDO $web,array $job,array $profile,bool $final,bool $defaulter=false,bool $consultation=false): ?array
     {
         $id=(int)$job['enrollment_id'];
         $order=(int)$job['idpag'];
         $q=$web->prepare('SELECT i.*,i.`INSC CURS` AS active FROM inscripcions i WHERE IDPAG=? LIMIT 2 FOR UPDATE');
         if (!$q||!$q->execute([$order])) return null;
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
-        if (count($rows)!==1||!self::eligibleForState($rows[0],$job,$profile,$final,$defaulter)) return null;
+        if (count($rows)!==1||!self::eligibleForState($rows[0],$job,$profile,$final,$defaulter,$consultation)) return null;
         $row=$rows[0];
         $q=$web->prepare('SELECT VALIDAT FROM recent_titulat WHERE ID_INSC=? LIMIT 2 FOR UPDATE');
         if (!$q||!$q->execute([$id])) return null;

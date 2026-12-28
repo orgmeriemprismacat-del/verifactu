@@ -42,6 +42,14 @@ final class IntranetPayerFiscalContext
     {
         if (($response['coverage']??null)!=='SELECTED_DOCUMENTS')
             throw new RuntimeException('Àmbit documental no acreditat.',409);
+        // The shared projection intentionally normalizes missing flags to false.
+        // For this fiscal UI, reject incomplete classification before projection.
+        foreach ($response['invoices']??[] as $view) {
+            foreach (['is_rectificative','is_rectified_original','is_historical'] as $flag) {
+                if (!is_bool($view['invoice'][$flag]??null))
+                    throw new RuntimeException('Tipus documental SIF no acreditat.',409);
+            }
+        }
         $full=IntranetEnrollmentEconomicHistory::project($response,$id,$dni,true);
         $items=[];
         foreach ($full['documents'] as $doc) {

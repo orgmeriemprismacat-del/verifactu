@@ -29,12 +29,13 @@ function scenario() {
         if (!key.startsWith('<') && fixed.has(key)) return fixed.get(key);
         const e={key,length:1,0:{isConnected:true},value:'',children:[],handlers:{},attrs:{},disabled:false,
             find(sel){return element(sel);},add(){return this;},
-            detach(){this[0].isConnected=false;this.children.forEach(c=>c.detach());},
-            empty(){this.children.forEach(c=>c.detach());this.children=[];this.value='';return this;},
+            detach(){this[0].isConnected=false;this.children.forEach(c=>c?.detach?.());},
+            empty(){this.children.forEach(c=>c?.detach?.());this.children=[];this.value='';return this;},
             text(v){if(v===undefined)return this.value;this.empty();this.value=v;return this;},
             on(ev,fn){this.handlers[ev]=fn;return this;},
             prop(k,v){if(k==='disabled')this.disabled=v;return this;},
             append(...items){items.forEach(c=>this.children.push(c));return this;},
+            appendTo(parent){parent.append(this);return this;},
             addClass(){return this;},attr(k,v){this.attrs[k]=v;return this;},trigger(){return this;}
         };
         nodes.push(e);
@@ -103,10 +104,10 @@ assert(!read('sif/src/Service/CoursePayerV2.php').includes('CurrentCoursePayerIn
 const server=read('sif/src/Service/CurrentCoursePayerInvitationReader.php');
 for(const contract of ["count($command)!==5","CoursePayerInvitation::enabled()","CoursePayerEvents::canRotate()",
     "['send_rotated']","['qa']","prisma:payment-otp:","sif:uc014:course:","LIMIT 2 FOR UPDATE","hash_equals($command['scope_dni']",
-    "CoursePayerEvents::current","$event['authorization_uuid']!==$uuid","$event['request_key']","$job['mail_state']!=='SENT'",
+    "CoursePayerEvents::current","$event['authorization_uuid']!==$uuid","$event['request_key']","($job['mail_state']??null)!=='SENT'","($job['mail_state']??null)==='NONE'",
     "array_key_exists('qa_sha256',$mail)","CoursePayerV2::currentBalance","($profile['send']??null)!==true",
     "($profile['rotate']??null)!==true","EMAIL_SHA256","PaymentLinkSourceBlockGuard","/config/course-terms.php","CourseTermsFundEvidence::supported",
-    "CoursePayerInvitation::issue","rollBack()","RELEASE_LOCK"]) assert(server.includes(contract),contract);
+    "CoursePayerInvitation::consult","rollBack()","RELEASE_LOCK"]) assert(server.includes(contract),contract);
 assert(!/(?:INSERT INTO|UPDATE course_payer|DELETE FROM|commit\(|::consume\(|::rotate\(|bookmarkableInvitationUrl)/i.test(server));
 const adapter=read('intranet/app/IntranetPayerV2.php');
 const op=adapter.slice(adapter.indexOf("if ($op==='link')"),adapter.indexOf("if ($op!=='preview'"));
