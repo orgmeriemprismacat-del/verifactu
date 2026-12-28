@@ -1163,6 +1163,12 @@ final class PendingRefundRuntimeOwner
         $actor=$identity['actor_id']??null;
         $create=($cmd['action']??null)==='create_operator_request';
         $keys=['action','name','enrollment_id','payment','kind','duplicate_of','cents','reason'];
+        // Existing FAC044 callers omit intent and retain the original pending-decision flow.
+        if(array_key_exists('intent',$cmd)){
+            if(!in_array($cmd['intent'],['RETURN_REQUESTED','DECIDE_LATER'],true))
+                throw new \DomainException('Invalid FAC044 operator intent');
+            $keys[]='intent';
+        }
         if($create)$keys[]='review_token';
         if(count($cmd)!==count($keys)||array_diff($keys,array_keys($cmd))!==[]
             ||!in_array($cmd['action']??null,['preview_operator_request','create_operator_request'],true)

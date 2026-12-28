@@ -51,6 +51,64 @@ final class IntranetEnrollmentWalletReader
         return $result;
     }
 
+    /** Open only a FAC044 decision case. No refund authorization or payout. */
+    public static function operatorRequest(Usuari $user,int $id,string $dni,array $input,bool $confirm):array
+    {
+        require_once __DIR__.'/IntranetEnrollmentEconomicHistory.php';
+        require_once __DIR__.'/PendingRefundInbox.php';
+        require_once __DIR__.'/IntranetDevAccess.php';
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        self::assertRefundAccess($user);
+        IntranetPaymentLinkAuthorization::assertSameOrigin();
+        [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+        $stage='';$code=503;
+        $identity=IntranetDevAccess::prepareBrowserSession($stage,$code);
+        if (($identity['username']??null)!==$actor || getenv('SIF_ENV')!=='development'
+            ||getenv('INTRA_PENDING_REFUNDS_DEV')!=='1'||!PendingRefundInbox::writable($actor,$roles))
+            throw new RuntimeException('Accés no autoritzat.',403);
+        $cmd=self::operatorCommand($id,$identity['operator_name'],$input,$confirm);
+        IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
+        $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
+        IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
+        $status=$result['status']??null;
+        $out=['ok'=>true,'id'=>$id,'status'=>$status];
+        if (($result['ok']??null)===true) {
+            if (!$confirm && $status==='READY_FOR_REVIEW' && ($result['cents']??null)===$cmd['cents']
+                && is_string($result['review_token']??null) && preg_match('/^[a-f0-9]{64}$/D',$result['review_token']))
+                return $out+['cents'=>$cmd['cents'],'review_token'=>$result['review_token']];
+            if (($status==='REVIEW_EXISTING'||($confirm&&$status==='INCORPORATED'))
+                &&is_string($result['case_id']??null)
+                &&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$result['case_id']))
+                return $out+['case_id'=>$result['case_id']];
+        }
+        if (($result['_http_status']??null)===409 && in_array($result['error_code']??null,[
+            'FAC044_OPERATOR_RECEIPT_NOT_FOUND','FAC044_OPERATOR_RECEIPT_SCOPE','FAC044_OPERATOR_BALANCE_REVIEW',
+            'FAC044_OPERATOR_AMOUNT_UNAVAILABLE','FAC044_OPERATOR_PREVIEW_CHANGED','FAC044_OPERATOR_FENCE_UNAVAILABLE',
+            'FAC044_OPERATOR_REVIEW'],true))
+            return ['ok'=>false,'error_code'=>$result['error_code']];
+        throw new RuntimeException('Revisa el cobrament original.',409);
+    }
+
+    public static function operatorCommand(int $id,string $name,array $input,bool $confirm):array
+    {
+        $ref=static fn($v)=>is_string($v)&&trim($v)!==''&&trim($v)===$v&&strlen($v)<=128&&!preg_match('/[[:cntrl:]]/',$v);
+        $duplicate=$input['duplicate_of']??null;
+        if ($id<=0||$id>2147483647||trim($name)===''||mb_strlen($name)>200
+            ||!$ref($input['payment']??null)||!in_array($input['kind']??null,['DUPLICATE','EXCESS','PRICE_REDUCTION'],true)
+            ||($input['kind']==='DUPLICATE'?!$ref($duplicate)||$duplicate===$input['payment']:$duplicate!==null)
+            ||!in_array($input['intent']??null,['REFUND','REVIEW'],true)
+            ||!is_int($input['cents']??null)||$input['cents']<1||$input['cents']>2147483647
+            ||!is_string($input['reason']??null)||trim($input['reason'])===''||mb_strlen($input['reason'])>450
+            ||($confirm&&(!is_string($input['review_token']??null)||!preg_match('/^[a-f0-9]{64}$/D',$input['review_token']))))
+            throw new RuntimeException('Petició de reserva invàlida.',422);
+        $cmd=['action'=>$confirm?'create_operator_request':'preview_operator_request','name'=>$name,
+            'intent'=>$input['intent']==='REFUND'?'RETURN_REQUESTED':'DECIDE_LATER',
+            'enrollment_id'=>$id,'payment'=>$input['payment'],'kind'=>$input['kind'],'duplicate_of'=>$duplicate,
+            'cents'=>$input['cents'],'reason'=>($input['intent']==='REFUND'?'Sol·licitud de devolució · ':'Decisió ajornada · ').trim($input['reason'])];
+        if ($confirm) $cmd['review_token']=$input['review_token'];
+        return $cmd;
+    }
+
     /** Reuse FAC044 direct intake, not a second reservation producer.
      * Only the selected, independently signed receipt request is accepted. */
     public static function intake(Usuari $user,int $id,string $dni,string $action,array $input):array

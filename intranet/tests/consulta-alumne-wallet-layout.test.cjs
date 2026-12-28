@@ -164,6 +164,57 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   assert.equal(await confirm.count(),1);
   await origins.nth(1).locator('[inputmode=decimal]').fill('10.00');
   assert.equal(await confirm.count(),0);
+  await page.addScriptTag({content:part('mountWalletDecision','mountWalletIntake')+part('mountWalletIntake','moneyView')});
+  await page.evaluate(()=>{
+    $('head').append('<meta name="prisma-wallet-case" content="1">');
+    window.read=(action,data)=>{
+      if(action!=='wallet_case_preview'||data.id!=='42'||data.intent!=='REFUND'||data.cents!==1250)throw Error('wrong scope');
+      return $.Deferred().resolve({ok:true,id:42,status:'READY_FOR_REVIEW',review_token:'a'.repeat(64),cents:1250});
+    };
+  });
+  await card.locator('[data-wallet-action=REFUND]').click();
+  const decision=card.locator('.v12-wallet-decision');
+  await decision.locator('select').selectOption('DUPLICATE');
+  await decision.locator('input').nth(0).fill('TPV-18');
+  await decision.locator('input').nth(1).fill('TPV-18');
+  await decision.locator('[inputmode=decimal]').fill('12,50');
+  await decision.locator('textarea').fill('Revisió');
+  await decision.getByText('Comprova el cobrament').click();
+  assert.match(await decision.innerText(),/Revisa les referències/);
+  await decision.locator('input').nth(1).fill('TPV-17');
+  await decision.getByText('Comprova el cobrament').click();
+  assert.match(await decision.innerText(),/verificat per reservar · 12,50/);
+  assert.ok(await decision.locator('.btn-primary').isVisible());
+  await decision.locator('textarea').fill('Canvi');
+  assert.ok(await decision.locator('.btn-primary').isHidden());
+  await card.locator('[data-wallet-action=REVIEW]').click();
+  assert.equal(await decision.count(),1);
+  assert.match(await decision.innerText(),/Decidir-ho més endavant/);
+  assert.equal(await decision.locator('textarea').inputValue(),'');
+  await page.setViewportSize({width:320,height:1100});
+  assert.ok(await decision.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  if(process.env.WALLET_CAPTURE)await decision.screenshot({path:'/tmp/decision.png'});
+  await page.evaluate(()=>{
+    window.read=()=>$.Deferred().reject({status:409,responseJSON:{error_code:'FAC044_OPERATOR_AMOUNT_UNAVAILABLE'}});
+  });
+  await decision.locator('input').first().fill('TPV-19');
+  await decision.locator('[inputmode=decimal]').fill('5.00');
+  await decision.locator('textarea').fill('Pendent de decisió');
+  await decision.getByText('Comprova el cobrament').click();
+  assert.match(await decision.innerText(),/supera el que es pot reservar/);
+  assert.ok(await decision.locator('.btn-primary').isHidden());
+  await page.evaluate(()=>{
+    window.read=(action,data)=>{
+      if(data.intent!=='REVIEW'||data.duplicate_of!==null)throw Error('wrong decision');
+      return $.Deferred().resolve({ok:true,id:42,status:'REVIEW_EXISTING',case_id:'11111111-2222-4333-8444-555555555555'});
+    };
+    window.refreshWalletAfterEffect=()=>{};
+  });
+  await decision.getByText('Comprova el cobrament').click();
+  assert.equal(await decision.locator('a').getAttribute('href'),'/gestio/devolucions/#cas/11111111-2222-4333-8444-555555555555');
+  assert.equal(await decision.locator('button').count(),0);
+  await card.locator('[data-wallet-action=HISTORY]').click();
+  assert.equal(await decision.count(),0);
   assert.deepEqual(errors,[]);
   console.log('Wallet V3: desktop, tablet, mobile, colors, history focus PASS');
  }finally{await browser.close();}
