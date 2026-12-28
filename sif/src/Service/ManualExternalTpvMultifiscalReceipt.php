@@ -232,10 +232,10 @@ final class ManualExternalTpvMultifiscalReceipt
                     $payload['actor_role']=(new InternalInvoiceBeforePaymentScopeResolver((array)($config['invoice_before_payment']['write_roles']??[])))->resolve($actor)['invoice_before_payment_write_role'];
                     $payload=(new InvoicePayloadValidator())->validate($payload);
                     (new SharedInstallmentFiscalLinkPolicy())->validate($payload);
-                    $draft=ManualWorkspaceInvoiceMail::draftPreviews($payload['billing'],$payload['lines'],$total,'Factura','v6');
+                    $draft=ManualWorkspaceInvoiceMail::draftPreviews($payload['billing'],$payload['lines'],$total,'Factura',ManualWorkspaceInvoiceMail::EXTERNAL_TPV_TEMPLATE);
                     self::need(isset($draft[$p['delivery']]));
                     $payloads[$key]=$payload;
-                    $previews[]=['action'=>'ISSUE','recipient'=>$key,'total'=>$total,'billing'=>$payload['billing'],'lines'=>$payload['lines'],'mail_to'=>$draft[$p['delivery']]['to']];
+                    $previews[]=['action'=>'ISSUE','recipient'=>$key,'total'=>$total,'billing'=>$payload['billing'],'lines'=>$payload['lines'],'mail_to'=>$draft[$p['delivery']]['to'],'mail_template_version'=>ManualWorkspaceInvoiceMail::EXTERNAL_TPV_TEMPLATE,'mail_preview'=>$draft[$p['delivery']]];
                 }
                 // Existing documents are previewed from the immutable ALTA,
                 // never reconstructed or emailed as a newly issued invoice.

@@ -336,7 +336,7 @@ try {
           <a id="manual-view-issued" class="manual-button manual-outline" hidden>Veure factura</a>
           <button type="button" id="manual-download-pdf" class="manual-button manual-outline" disabled>Descarregar PDF</button>
           <button type="button" class="manual-button manual-outline" id="manual-tpv-collection-from-result" hidden>Cobrar aquesta factura</button>
-          <a href="/alumnes/factura/" class="manual-button manual-outline">Consultar factures</a>
+          <a href="<?= getenv('SIF_ENV')==='development'?'/facturacio/factures/crear-factura-manual/#invoices':'/alumnes/factura/' ?>" target="_blank" rel="noopener noreferrer" class="manual-button manual-outline">Consultar factures</a>
         </div>
         <p id="manual-document-result" class="manual-note" role="status"></p>
         <div id="manual-issued-payment-link" hidden></div>

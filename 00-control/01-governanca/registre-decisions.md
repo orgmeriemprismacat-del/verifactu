@@ -5833,6 +5833,11 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 
 [Factura manual · resum lateral, verificació mixta, editor comú i correu/resultat A](DEC-INTRA-FAC036-DISSENY-2026-12-28-01.md). Aprovació explícita Meriem; versions de correu noves amb compatibilitat antiga, validació fiscal intacta. Proves locals sense BD; DEV pendent. Sense flags ni migració.
 
+### 28/12/2026 · DEC-INTRA-FAC036-VISOR-TPV-CORREU-2026-12-28-01
+
+[Factura manual · visor PDF i TPV extern v9](DEC-INTRA-FAC036-VISOR-TPV-CORREU-2026-12-28-01.md). Acord Meriem, consulta DEV read-only sota ACL de factura manual, PDF immutable verificat, CSP blob limitada, nova plantilla amb recuperació v6 intacta; diagnòstic ADMISSION, sense flags ni SQL. Node 12/12 i PHP WASM PASS; QA física i desplegament NV.
+
+
 ### 28/12/2026 · DEC-INTRA-FAC036-TPV-EXTERN-ESPECIALISTES-2026-12-28-01
 
 [Conciliació TPV extern especialitzada amb F1 existent](DEC-INTRA-FAC036-TPV-EXTERN-ESPECIALISTES-2026-12-28-01.md): propietari privat de rebut i repartiment acreditat per pagador; PACK/GRUP, USOC entitat, REGAL i UC004 natiu; reserva d'àlies i recuperació postcommit. Migració additiva 000098, cap flag activat. No GO: primera emissió especialitzada sense cobertura, quota alumne USOC fora d'UC004 natiu, grafs multireceptor i QA MySQL/HTTP DEV pendents.

@@ -361,6 +361,17 @@ final class ManualWorkspaceInvoiceMail
     /** Recover delivery only from the committed, proof-bound external TPV
      * custody row. Reserve both notices once per actual invoice, never email
      * another partition or send an SMTP message in the fiscal transaction. */
+    /** New receipt plans pin the template; committed legacy plans keep their
+     * original outbox identity (and must never enqueue a second notification). */
+    public const EXTERNAL_TPV_TEMPLATE = 'v9';
+    public static function externalTpvTemplateVersion(array $choice):string
+    {
+        $version=array_key_exists('template_version',$choice)?$choice['template_version']:'v6';
+        if(!in_array($version,['v6',self::EXTERNAL_TPV_TEMPLATE],true))
+            throw SifException::conflict('Invalid external receipt mail template');
+        return $version;
+    }
+
     public static function continueExternalTpv(PDO $db,array $data):array
     {
         if(($data['plan']['mail']??[])===[])return ['status'=>'NOT_REQUESTED'];
@@ -377,11 +388,12 @@ final class ManualWorkspaceInvoiceMail
                         ||!in_array($choice['destination'],['CONTACT','GESTIO'],true))
                         throw SifException::conflict('External delivery does not belong to original receipt');
                     $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($tx,$invoice);
-                    $r=self::render($f,$choice['destination'],'v6');
+                    $version=self::externalTpvTemplateVersion($choice);
+                    $r=self::render($f,$choice['destination'],$version);
                     if($choice['fiscal_hash']!==$f['record']['hash']||!hash_equals($choice['recipient_hash'],hash('sha256',$r['to'])))
                         throw SifException::conflict('External invoice mail recipient has changed');
-                    $primary=$repo->enqueue($tx,self::identity($f,$r,$choice['destination'],$command,'EXTERNAL_TPV_FIRST','v6'));
-                    $copy=$repo->enqueue($tx,self::identity($f,self::render($f,'COPY','v6'),'COPY',$command,'EXTERNAL_TPV_FIRST','v6'));
+                    $primary=$repo->enqueue($tx,self::identity($f,$r,$choice['destination'],$command,'EXTERNAL_TPV_FIRST',$version));
+                    $copy=$repo->enqueue($tx,self::identity($f,self::render($f,'COPY',$version),'COPY',$command,'EXTERNAL_TPV_FIRST',$version));
                     if(($primary['idempotency_reused']??null)===false){
                         $audit->append($tx,['request_id'=>$command,'correlation_id'=>$command,'action'=>'MANUAL_LINKED_INVOICE_MAIL','result'=>'SUCCEEDED',
                             'resource_type'=>'FACTURA','resource_id'=>$invoice,'source_environment'=>ManualLinkedRuntime::auditEnvironment(),
@@ -603,7 +615,7 @@ final class ManualWorkspaceInvoiceMail
     {
         $neutral=['ready'=>true,'pending'=>null,'url'=>null];
         if(($f['invoice']['type']??null)!=='F1'||!in_array($f['invoice']['payment_status']??null,['PENDING','PARTIAL'],true))return $neutral;
-        if(!in_array($mode,['UC004','UC004_DIRECT','SPECIALIST','UC023','SHARED_FISCAL','HISTORICAL_FISCAL','COLLECTION'],true)
+        if(!in_array($mode,['UC004','UC004_DIRECT','SPECIALIST','UC023','SHARED_FISCAL','HISTORICAL_FISCAL','COLLECTION','EXTERNAL_TPV_FIRST'],true)
             ||($mayPublish&&!in_array($mode,['UC004','UC004_DIRECT','SPECIALIST'],true)))throw SifException::conflict('Invalid integrated payment mail owner');
         $invoice=$f['invoice']['uuid_factura'];
         try{

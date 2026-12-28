@@ -40,6 +40,16 @@ class SifInternalDocumentClient
 
     public function download(string $actorId, array $roles, int $documentId): array
     {
+        return $this->downloadScoped($actorId,$roles,$documentId,null);
+    }
+
+    public function downloadManualInvoice(string $actorId,array $roles,int $documentId,string $uuid):array
+    {
+        return $this->downloadScoped($actorId,$roles,$documentId,$uuid);
+    }
+
+    private function downloadScoped(string $actorId, array $roles, int $documentId, ?string $manualInvoiceUuid): array
+    {
         Uc001ReadChannelGate::assertSifTarget($this->url, $this->signedPath);
         if ($documentId <= 0) {
             throw new InvalidArgumentException('Invalid SIF document id');
@@ -56,8 +66,15 @@ class SifInternalDocumentClient
             throw new InvalidArgumentException('Invalid SIF actor identity', 403);
         }
 
+        $request=['document_id'=>$documentId];
+        if($manualInvoiceUuid!==null){
+            if(getenv('SIF_ENV')!=='development'
+                ||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/Di',$manualInvoiceUuid))
+                throw new InvalidArgumentException('Invalid manual invoice document scope',403);
+            $request+=['manual_workspace'=>true,'uuid_factura'=>strtolower($manualInvoiceUuid)];
+        }
         $body = json_encode(
-            ['document_id' => $documentId],
+            $request,
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
         );
         if ($body === false) {

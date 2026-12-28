@@ -36,3 +36,12 @@ foreach(['linked'=>['v9','v6'],'before'=>['v10','v5']] as $mode=>$versions){
     }
 }
 echo "PASS v9/v10 and existing v5/v6 confirmed draft fingerprints\n";
+
+$external=\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::class;
+check($external::EXTERNAL_TPV_TEMPLATE==='v9','New external receipts use detailed template');
+check($external::externalTpvTemplateVersion([])==='v6','Legacy receipt replay preserves v6 outbox identity');
+check($external::externalTpvTemplateVersion(['template_version'=>'v9'])==='v9','Pinned new receipt identity');
+try{$external::externalTpvTemplateVersion(['template_version'=>null]);throw new RuntimeException('Invalid version accepted');}catch(\Prisma\Sif\Exception\SifException){}
+$externalDraft=$external::draftPreviews($p['billing'],$p['lines'],'90.00','Factura',$external::EXTERNAL_TPV_TEMPLATE);
+check(str_contains($externalDraft['CONTACT']['html'],'Dades de la factura')&&!str_contains($externalDraft['CONTACT']['html'],'>Factura de formació</td>'),'External TPV mail uses the agreed detailed layout');
+echo "PASS external TPV version pin, legacy replay and new mail template\n";

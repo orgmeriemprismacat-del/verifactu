@@ -227,8 +227,8 @@ final class ManualExternalTpvInvoiceReceipt
                 &&array_diff($mailIds,array_column($plan['allocations'],'uuid_factura'))===[]);
             foreach($mailIds as $uuid){
                 $frozen=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db,$uuid);
-                $mail=ManualWorkspaceInvoiceMail::render($frozen,$owner->delivery(),'v6');
-                $plan['mail'][$uuid]=['destination'=>$owner->delivery(),'recipient_hash'=>hash('sha256',$mail['to']),'fiscal_hash'=>$frozen['record']['hash']];
+                $mail=ManualWorkspaceInvoiceMail::render($frozen,$owner->delivery(),ManualWorkspaceInvoiceMail::EXTERNAL_TPV_TEMPLATE);
+                $plan['mail'][$uuid]=['destination'=>$owner->delivery(),'recipient_hash'=>hash('sha256',$mail['to']),'fiscal_hash'=>$frozen['record']['hash'],'template_version'=>ManualWorkspaceInvoiceMail::EXTERNAL_TPV_TEMPLATE];
             }
         }
 

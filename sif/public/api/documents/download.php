@@ -117,6 +117,12 @@ $actor = null;
 $phase = 'AUTHENTICATION';
 
 try {
+    // Only the signed manual route may use the existing DEV workspace account.
+    // The candidate selects the credential profile, NOT the authorization.
+    $candidate=json_decode($rawBody,true);
+    if(is_array($candidate)&&($candidate['manual_workspace']??null)===true)
+        $sifSharedDevOwner='MANUAL_WORKSPACE';
+    unset($candidate);
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $db = ConnectionFactory::make($config);
 
@@ -144,7 +150,23 @@ try {
     $documentId = DocumentDownloadId::fromJson($payload['document_id'] ?? null);
     $phase = 'SCOPE';
 
+    $expectedInvoice=null;
     $queryConfig = $config['invoice_query'] ?? [];
+    if(array_key_exists('manual_workspace',$payload)){
+        if(($payload['manual_workspace']??null)!==true
+            ||array_diff(array_keys($payload),['document_id','manual_workspace','uuid_factura'])!==[]
+            ||!is_string($payload['uuid_factura']??null)
+            ||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$payload['uuid_factura']))
+            throw SifException::validation('Invalid manual document scope');
+        $expectedInvoice=$payload['uuid_factura'];
+        $queryConfig['full_read_roles']=\Prisma\Sif\Service\ManualWorkspaceSectionAcl::roles(
+            $config,$db,$actor,\Prisma\Sif\Service\ManualWorkspaceSectionAcl::MANUAL);
+        $queryConfig['minimal_read_roles']=[];
+        // Prove the ID belongs to this exact fiscal invoice before delivery.
+        $q=$db->prepare("SELECT UUID_FACTURA FROM factura_documents WHERE ID=? AND TIPUS='PDF' AND ESTAT IN ('READY','ARCHIVED')");
+        $q->execute([$documentId]);
+        if($q->fetchColumn()!==$expectedInvoice)throw SifException::forbidden('Document does not belong to requested invoice');
+    }
     $actor = (new InternalInvoiceScopeResolver(
         (array) ($queryConfig['full_read_roles'] ?? []),
         (array) ($queryConfig['minimal_read_roles'] ?? [])
@@ -170,6 +192,8 @@ try {
     $bytes = $result['bytes'];
 
     $type = strtoupper((string) ($document['type'] ?? ''));
+    if($expectedInvoice!==null&&($type!=='PDF'||($document['uuid_factura']??null)!==$expectedInvoice))
+        throw SifException::conflict('Manual invoice document identity differs');
     $mime = match ($type) {
         'PDF' => 'application/pdf',
         'XML' => 'application/xml; charset=utf-8',
@@ -223,6 +247,8 @@ try {
     // callers, but redact every 5xx message without changing its status.
     $code = $exception->getCode();
     $status = is_int($code) && $code >= 400 && $code <= 599 ? $code : 500;
+    error_log('SIF_DOCUMENT_DOWNLOAD_FAILURE phase='.$phase.' http='.$status.' type='.get_class($exception)
+        .' mysql_errno='.(int)($exception instanceof \PDOException?($exception->errorInfo[1]??0):0));
     if ($status >= 500) {
         JsonResponse::send(['ok' => false, 'error' => 'Document service unavailable'], $status);
     } else {
