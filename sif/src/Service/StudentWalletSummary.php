@@ -57,6 +57,13 @@ final class StudentWalletSummary
             'committed'=>$cases['committed'],
             'undecided'=>$cases['undecided'],
         ];
+        // Gross movements from the same reconciled ledger, never inferred
+        // from the difference between commercial price and current payment.
+        if (self::amount($movement['incoming_transfer_cents']??null)
+            &&self::amount($movement['outgoing_transfer_cents']??null)) {
+            $out['transfers']=['incoming_cents'=>$movement['incoming_transfer_cents'],
+                'outgoing_cents'=>$movement['outgoing_transfer_cents']];
+        }
         if (($source['wallet_transfer_restricted']??null)===true) {
             // Complete monetary provenance can establish the economic amount
             // while fiscal reassignment/credit reuse still needs its owner.

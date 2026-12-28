@@ -5617,6 +5617,12 @@ es mantenen. [Evidència i límits #2221](../../documentacio/05-proves-i-evidenc
 **Seguiment tècnic UC071 · 27/12:** conciliació #2221 amb productor i handoff fiscal multiàmbit natius de main; es manté el contracte de despeses separat i s'evita el prebloqueig del diari anterior al CAS. [Revisió i límits](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-uc071-reconciliacio-main.md). Sense nova decisió fiscal ni activació.
 
 
+### 28/12/2026 · Gestió de diners · DEC-INTRA-CONSULTA-ALUMNE-V12-ROW-WALLET-2026-12-28-01
+
+Implementació de l’encàrrec de Meriem sobre l’HTML Consulta-alumne-DEV-v3 (1).html. Es manté el shell de Consulta alumne. Targetes, columnes, dates, cinc accions principals i navegació a l’històric. El resum seleccionat de FAC044 serveix entrades i sortides brutes per traspàs del mateix diagnòstic conciliat. Queden sense acreditar si manquen. No es dedueixen del pagament WEB. Les altres inscripcions mostren només imports acreditats pel lector existent. El titular i el destí s’han de validar al servidor. El càlcul provisional del romanent lliure no substitueix ni l’aprovació ni el romanent fiscal. Es protegeix la referència de recuperació en canviar de sentit.
+
+Proves locals en Chromium sense serveis ni diners a 1280, 768, 390 i 320 px. Proves de resum PHP (164) i contracte estàtic DEV (95). Sense canvi de flags, permisos ni desplegament. No verificat a DEV amb dades, captures o moviments reals. Continuen oberts els límits de factures compartides, USOC i compensacions de la continuació FAC044.
+
 ### 28/12/2026 · FAC044 · Continuació de DEC-INTRA-FAC044-MULTIORIGEN-LOTS-COMPARTITS-2026-12-27-01
 
 Gestió de diners. Implementació de la petició de Meriem sobre traspassos històrics, sense canviar la titularitat. FAC044 V2/V3 pot corregir la F1 vigent dedicada d’un lot rebut per traspàs intern acreditat. Es conserva el rebut original i es revalida el moviment d’arribada, la matrícula, el document, el romanent i l’ACK de la projecció. Es rebutja extrapolar la línia del rebut antic a la nova factura. Cal una única línia amb relació ORIGIN i IDPAG de la matrícula actual. Es mantenen UC074/UC005 i el productor natiu F1.
