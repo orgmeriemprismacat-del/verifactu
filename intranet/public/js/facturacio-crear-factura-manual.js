@@ -354,13 +354,14 @@
       const card=node('div',null,'manual-enrollment-member');
       card.append(node('strong',part.action==='SETTLE_EXISTING'?'Assignar a factura existent':'Emetre factura nova'));
       card.append(node('p',(part.billing?.name||part.recipient||'')+' · '+euroText(part.total)));
+      if(part.idpag)card.append(node('p',part.kind+' · IDPAG '+part.idpag,'manual-note'));
       if(part.uuid_factura)card.append(node('p',part.uuid_factura,'manual-note'));
       if(part.mail_to)card.append(node('p','Correu: '+part.mail_to,'manual-note'));
       for(const line of part.lines||[])card.append(node('p',line.concept+' · '+euroText(line.total)));
       target.append(card);
     }
     for(const line of r.lines||[])target.append(node('p',line.concept+' · '+euroText(line.total)));
-    for(const a of r.allocations||[])target.append(node('p',(a.invoice||a.uuid_factura||'Factura')+' · '+euroText(a.amount||((a.amount_cents||0)/100).toFixed(2))+(a.compatible===false?' · Assignació incompatible':'')));
+    for(const a of r.allocations||[])target.append(node('p',(a.invoice||a.uuid_factura||'Factura')+' · '+(a.before!==undefined?euroText(a.before)+' → ':'')+euroText(a.amount||((a.amount_cents||0)/100).toFixed(2))+(a.compatible===false?' · Assignació incompatible':'')));
     for(const uuid of r.invoices||[]){if(!validFiscalUuid(uuid))continue;const link=node('a','Obrir factura '+uuid,'manual-button manual-outline');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(uuid);link.target='_blank';link.rel='noopener noreferrer';target.append(link);}
     if(r.resolution==='RECTIFICATION_OR_ECONOMIC_CORRECTION_REQUIRED')target.append(node('p','Hi ha assignacions existents incompatibles. No s’han mogut diners ni rectificat cap document.','manual-alert'));
     if(r.execution_available===false)target.append(node('p','Consulta disponible. El terminal d’escriptura no està habilitat.','manual-note'));
@@ -398,7 +399,7 @@
       finally{start.disabled=false;}
       if(!current())return;
       const group=['PACK','GRUP'].includes(selection.kind),special=!!context.kind,anchor=Number(special?context.id:0),defaults=Number(selection.idpag||0);
-      const opts=[['REVIEW','Consultar cobrament i assignacions'],...(special?[]:[['ASSIGN','Recuperar assignacions que falten']]),...(!special&&!group?[['CORRECT','Regularitzar una assignació migrada errònia']]:[]),...(group||special?[['INVOICE','Registrar el TPV sobre una factura existent']]:[]),[group||special?'FIRST':'LINKED',group||special?'Registrar el TPV i emetre la factura que falta':'Registrar un TPV extern ja cobrat']];
+      const opts=[['REVIEW','Consultar cobrament i assignacions'],...(special?[]:[['ASSIGN','Recuperar assignacions que falten']]),...(!special&&!group?[['CORRECT','Regularitzar assignacions migrades errònies']]:[]),...(group||special?[['INVOICE','Registrar el TPV sobre una factura existent']]:[]),[group||special?'FIRST':'LINKED',group||special?'Registrar el TPV i emetre la factura que falta':'Registrar un TPV extern ja cobrat']];
       const mode=select(body,'Què vols fer?',opts);
       const fields=node('div',null,'manual-enrollment-member'),preview=node('button','Comprovar i previsualitzar','manual-button'),result=node('div');preview.type='button';body.append(fields,preview,result);
       let getProof,revision=0;
@@ -413,7 +414,7 @@
           vals.bank_settled=control(fields,'He verificat que el rebut està liquidat, sense devolució.','checkbox');
           vals.commercial_confirmed=control(fields,'He verificat la vinculació del rebut, el pagador i tots els destinataris.','checkbox');
         }
-        let payerType,payerHash,recipientMode,operationUuid,delivery,billingFields={},splitInput,invoiceUuid;
+        let payerType,payerHash,recipientMode,operationUuid,delivery,billingFields={},splitInput,invoiceUuid,otherFamilies;
         if(mode.value==='INVOICE'){
           invoiceUuid=control(fields,'UUID de la factura existent');payerType=select(fields,'Pagador acreditat',[['PERSON','Persona'],['ENTITY','Entitat']]);payerHash=control(fields,'SHA-256 del document acreditat del pagador');
           if(group)splitInput=control(fields,'Repartiment parcial (ID inscripció:import en euros, separat per comes)');
@@ -421,9 +422,11 @@
         if(mode.value==='FIRST'){
           payerType=select(fields,'Pagador acreditat',[['PERSON','Persona'],['ENTITY','Entitat']]);payerHash=control(fields,'SHA-256 del document acreditat del pagador');
           if(group){
-            recipientMode=select(fields,'Destinataris fiscals',[['ORIGINAL','Un destinatari original'],['MULTIFISCAL','Diversos destinataris acreditats']]);
+            recipientMode=select(fields,'Destinataris fiscals',[['ORIGINAL','Un destinatari original'],['MULTIFISCAL','Diversos destinataris de la mateixa compra'],['CROSS_FAMILY','Un cobrament de diverses compres PACK/GRUP']]);
             operationUuid=control(fields,'UUID de l’operació SIF (opcional, si hi ha diversos destinataris)');
             billingFields.province=control(fields,'Província fiscal original');
+            otherFamilies=control(fields,'Altres compres del rebut (PACK:IDPAG o GRUP:IDPAG, separades per comes)');
+            const toggle=()=>{otherFamilies.parentElement.hidden=recipientMode.value!=='CROSS_FAMILY';operationUuid.parentElement.hidden=recipientMode.value!=='MULTIFISCAL';billingFields.province.parentElement.hidden=recipientMode.value!=='ORIGINAL';};recipientMode.addEventListener('change',toggle);toggle();
             splitInput=control(fields,'Repartiment acreditat: ID inscripció:import en euros, separat per comes','text','');
           }else{
             for(const [key,label] of Object.entries({name:'Nom o raó social',nif:'NIF',address:'Adreça',cp:'Codi postal',city:'Població',province:'Província',country:'País (ISO)',email:'Correu fiscal'}))
@@ -453,6 +456,12 @@
           const k=kind?kind.value:selection.kind;let billing,split={};
           if(group){
             billing=recipientMode.value==='MULTIFISCAL'?{mode:'MULTIFISCAL',uuid_operation:operationUuid.value.trim()}:{mode:'ORIGINAL',province:billingFields.province.value.trim()};
+            if(recipientMode.value==='CROSS_FAMILY'){
+              const families=[{kind:k,idpag:pag}],seen=new Set([pag]);
+              for(const token of otherFamilies.value.split(',')){const match=token.trim().toUpperCase().match(/^(PACK|GRUP):([1-9]\d{0,9})$/);if(!match||seen.has(Number(match[2])))throw new Error('Indica compres diferents. Exemple: PACK:123, GRUP:456');seen.add(Number(match[2]));families.push({kind:match[1],idpag:Number(match[2])});}
+              billing={mode:'CROSS_FAMILY',families};
+              p.operation_reference=families.map(f=>f.kind+':'+f.idpag).sort().join('|');if(p.operation_reference.length>80)throw new Error('La referència conjunta supera 80 caràcters. Cal revisar l’evidència comercial.');
+            }
             if(splitInput.value.trim())for(const item of splitInput.value.split(',')){
               const m=item.trim().match(/^(\d+):(\d+)(?:\.(\d{1,2}))?$/);if(!m||split['M:'+m[1]])throw new Error('Repartiment no vàlid. Exemple: 123:60.00, 124:40.00');
               const cents=Number(m[2])*100+Number((m[3]||'').padEnd(2,'0'));if(!Number.isSafeInteger(cents)||cents<=0)throw new Error('Import de repartiment no vàlid.');

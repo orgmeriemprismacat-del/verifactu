@@ -161,6 +161,21 @@ final class CourseCancellationIngressFence
         });
     }
 
+    /** Cross-family receipt owns the union of complete WEB rosters and their
+     * edition locks. No per-family lease acquisition after the global fence. */
+    public static function assertMixedSharedRoster(PDO $sif,PDO $web,array $rosters,array $items):void
+    {
+        self::authority($web,ManualLinkedRuntime::schema('web'));
+        foreach($rosters as $pag=>$ids){
+            $rows=self::query($web,'SELECT ID FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 257',[$pag])->fetchAll(PDO::FETCH_COLUMN);
+            if(array_map('intval',$rows)!==$ids)throw SifException::conflict('Cross-family original roster changed');
+            foreach($ids as $id){$i=$items[$id]['inscription'];$edition=$i['ANY'].':'.$i['MES'].':'.$i['CURS'];
+                if(self::membership($web,$id,$pag)!==$edition)throw SifException::conflict('Cross-family edition changed');
+                self::assertWebMarkerClear($sif,$edition);self::assertEditionNotCancelled($web,$edition);
+            }
+        }
+    }
+
     /** A mixed bank receipt has independent ordinary IDPAGs. Acquire
      * edition locks first, then the existing CURS/WEB lease for all members.
      * The owner re-observes the complete receipt after ordered FLOW locks. */
