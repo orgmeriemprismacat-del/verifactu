@@ -71,6 +71,17 @@
         $status.text(message).toggleClass('text-danger', !!isError)
             .toggleClass('text-success', !isError && !!message && !/^(Carregant|Cercant|Consultant|Resultats)/i.test(message));
     }
+    // The global economic panel has no place in V12. Retain the former
+    // defensive capture against legacy economic edits, independent of the panel.
+    if (typeof document.addEventListener === 'function') document.addEventListener('click', function(event){
+        var edit=event.target && event.target.closest ?
+            event.target.closest('#dades-pagament .editar-apartat, #dades-pagament .save-result, #dades-pagament .send-result') : null;
+        if (!edit) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        notice('Els camps econòmics llegats no es poden modificar directament. Utilitza el flux SIF corresponent.',true);
+    },true);
     function errorMessage(xhr, fallback) {
         if (!xhr) return fallback;
         var body = xhr.responseJSON;
@@ -93,7 +104,7 @@
             timeout: action === 'page' ? 25000 : 0
         });
     }
-    function read(action, data) {
+    function read(action, data, background) {
         // Read-only POST keeps student identifiers and search terms out of
         // access-log URLs. The backend checks READ, session and scoped CSRF.
         return $.ajax({
@@ -102,7 +113,8 @@
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
             dataType: ['usoc_entity_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
-            timeout: ['search','list','student','notes','enrollment_invoice_query','enrollment_invoices'].includes(action) ? 25000 : 0,
+            timeout: background ? 18000 : (['search','list','student','notes','enrollment_invoice_query','enrollment_invoices'].includes(action) ? 25000 : 0),
+            global: !background,
             data: JSON.stringify(data)
         });
     }
@@ -406,6 +418,24 @@
         });
     }
 
+    // Exact outline vectors from the approved V12 HTML, not the legacy icon font.
+    function setV12OutlineIcon(control, name) {
+        var icons = {
+            User: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/></svg>",
+            Users: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/></svg>",
+            Gift: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 7v14\"/><path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/><path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/><rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/></svg>",
+            Boxes: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z\"/><path d=\"m7 16.5-4.74-2.85\"/><path d=\"m7 16.5 5-3\"/><path d=\"M7 16.5v5.17\"/><path d=\"M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z\"/><path d=\"m17 16.5-5-3\"/><path d=\"m17 16.5 4.74-2.85\"/><path d=\"M17 16.5v5.17\"/><path d=\"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z\"/><path d=\"M12 8 7.26 5.15\"/><path d=\"m12 8 4.74-2.85\"/><path d=\"M12 13.5V8\"/></svg>",
+            Info: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/></svg>",
+            ArrowLeftRight: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3 4 7l4 4\"/><path d=\"M4 7h16\"/><path d=\"m16 21 4-4-4-4\"/><path d=\"M20 17H4\"/></svg>",
+            CircleX: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m15 9-6 6\"/><path d=\"m9 9 6 6\"/></svg>",
+            ReceiptText: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13 16H8\"/><path d=\"M14 8H8\"/><path d=\"M16 12H8\"/><path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\"/></svg>",
+            Award: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526\"/><circle cx=\"12\" cy=\"8\" r=\"6\"/></svg>",
+            Wallet: "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/></svg>"
+        };
+        if (!control.length || !Object.prototype.hasOwnProperty.call(icons,name)) return;
+        // Only trusted static vectors; IDs, permissions, accessible names and handlers stay on the control.
+        control.removeClass('material-icons').empty().append($(icons[name]).attr('class','v12-outline-icon').attr('focusable','false'));
+    }
     function decorateStudent() {
         decorateProfileSections();
         var root = $('#resultats-cerca').removeClass('card-blau');
@@ -495,7 +525,10 @@
                 var kind = cells.eq(0).find('.prisma-enrollment-kind');
                 var kinds = {lightBlue:'Individual',lightPurple:'PACK',lightOrange:'GRUP',lightGreen:'REGAL'};
                 Object.keys(kinds).forEach(function (style) {
-                    if (kind.hasClass(style)) kind.attr('data-v12-kind',kinds[style]);
+                    if (kind.hasClass(style)) {
+                        kind.attr('data-v12-kind',kinds[style]);
+                        setV12OutlineIcon(kind,{lightBlue:'User',lightPurple:'Boxes',lightOrange:'Users',lightGreen:'Gift'}[style]);
+                    }
                 });
                 // Keep row-level economic/certificate signals independent of
                 // the inscription status. The native source defines these tones.
@@ -553,10 +586,14 @@
                 // The prototype places six actions in one ordered strip.
                 // Move existing controls, keeping IDs, handlers and disabled policy.
                 var strip = $('<div class="v12-action-strip"></div>');
-                ['.cns-academic-enrollment, .v12-scoped-info','.prisma-course-change-context, .canvi-curs-hide',
-                    '.prisma-cancellation-context, .donar-baixa-hide','.cns-factura',
-                    '.cns-certificat, .cns-certificat-inscrit, .cns-certificat-hide, .cns-certificat-inscrit-hide','.v3-wallet'].forEach(function (selector) {
-                    actions.find(selector).first().appendTo(strip);
+                [['.cns-academic-enrollment, .v12-scoped-info','Info'],
+                    ['.prisma-course-change-context, .canvi-curs-hide','ArrowLeftRight'],
+                    ['.prisma-cancellation-context, .donar-baixa-hide','CircleX'],['.cns-factura','ReceiptText'],
+                    ['.cns-certificat, .cns-certificat-inscrit, .cns-certificat-hide, .cns-certificat-inscrit-hide','Award'],
+                    ['.v3-wallet','Wallet']].forEach(function (entry) {
+                    var control=actions.find(entry[0]).first();
+                    setV12OutlineIcon(control,entry[1]);
+                    control.appendTo(strip);
                 });
                 actions.find('.text-accio').each(function () {
                     // WEB creates empty certificate/action placeholders in
@@ -590,6 +627,86 @@
         var count = $(this).attr('data-v3-count');
         $(this).attr('aria-expanded', String(showingAll)).text((showingAll ? 'Separa per estat' : 'Mostra tots els registres') +
             (count ? ' (' + count + ')' : ''));
+    }
+
+    // Scoped, read-only SIF limit for each distinct enrollment (the grouped and
+    // ungrouped tables share it). Never infer transferable money from WEB or a case sum.
+    var rowWalletRequests=[], rowWalletGeneration=0;
+    function rowWalletAvailability(reply,id) {
+        if (!reply || reply.ok!==true || reply.id!==Number(id) || reply.read_only!==true ||
+            reply.coverage!=='SELECTED_ENROLLMENT_WALLET' || !reply.metrics) return null;
+        var keys=['original','returned','retained','available','committed','undecided'];
+        var metrics=reply.metrics;
+        if (Object.keys(metrics).length!==keys.length || !keys.every(function(k){
+            return Object.prototype.hasOwnProperty.call(metrics,k) &&
+                (metrics[k]===null || (Number.isSafeInteger(metrics[k]) && metrics[k]>=0 && metrics[k]<=999999999999));
+        })) return null;
+        if (reply.status==='GIFT_ENTITLEMENT' && keys.every(function(k){return metrics[k]===null;})) return 'GIFT';
+        if (reply.status!=='CALCULATED' || !Number.isSafeInteger(metrics.available)) return null;
+        return metrics.available;
+    }
+    function invalidateRowWallets() {
+        rowWalletGeneration += 1;
+        var requests=rowWalletRequests;
+        rowWalletRequests=[];
+        requests.forEach(cancelPending);
+    }
+    function loadRowWallets() {
+        invalidateRowWallets();
+        var generation=rowWalletGeneration, student=currentDni, version=navigationVersion;
+        var rows=Object.create(null), root=$('#resultats-cerca');
+        root.find('.v12-wallet-availability').remove();
+        root.find('.v12-enrollment-table .cns-academic-enrollment').each(function(){
+            var match=/^info-academic-([1-9][0-9]{0,9})$/.exec(this.id || '');
+            var tr=$(this).closest('tr');
+            if (!match || Number(match[1])>2147483647 || tr.attr('data-v12-incomplete')==='1' || !tr.find('.v3-wallet').length) return;
+            var id=match[1];
+            if (!rows[id]) rows[id]=[];
+            rows[id].push(tr.children('td').eq(5));
+        });
+        var ids=Object.keys(rows), cursor=0, inflight=0;
+        function current(){return generation===rowWalletGeneration && version===navigationVersion && student && currentDni===student;}
+        function render(id,value,pending){
+            if (!current()) return;
+            rows[id].forEach(function(cell){
+                if (!cell[0] || !cell[0].isConnected) return;
+                cell.find('.v12-wallet-availability').remove();
+                // V12 only marks a positive amount; zero is distinct from unknown.
+                if (value===0 || value==='GIFT') return;
+                var text=pending?'Consultant disponibilitat…':value===null?'Disponibilitat no acreditada':
+                    new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'}).format(value/100)+' disponibles';
+                $('<span class="v12-wallet-availability"></span>')
+                    .toggleClass('v12-wallet-available',typeof value==='number' && value>0)
+                    .toggleClass('v12-wallet-unknown',value===null && !pending)
+                    .attr('title',typeof value==='number' ?
+                        'Import disponible segons el SIF. El traspàs requereix validar titularitat i destí a Gestió de diners.' :
+                        'Consulta l’import i la conciliació a Gestió de diners.')
+                    .text(text).appendTo(cell);
+            });
+        }
+        // No new gates or role flags; use the existing read capability and the
+        // server's own FAC044 VIEW ACL. No writer is called from this screen.
+        if (!$('meta[name="prisma-economic-history"]').length || !$('meta[name="prisma-refund-summary"]').length) {
+            ids.forEach(function(id){render(id,null,false);});
+            return;
+        }
+        ids.forEach(function(id){render(id,null,true);});
+        function pump(){
+            while(current() && inflight<2 && cursor<ids.length) start(ids[cursor++]);
+        }
+        function start(id){
+            inflight++;
+            var req=read('wallet_summary',{id:id,dni:student},true);
+            rowWalletRequests.push(req);
+            req.done(function(reply){render(id,rowWalletAvailability(reply,id),false);})
+                .fail(function(_,reason){if(reason!=='abort') render(id,null,false);})
+                .always(function(){
+                    rowWalletRequests=rowWalletRequests.filter(function(item){return item!==req;});
+                    inflight--;
+                    pump();
+                });
+        }
+        pump();
     }
 
     // One scoped summary per student. Full history and decisions remain in the canonical FAC044 case.
@@ -638,10 +755,22 @@
                 var open = items.filter(function (item) { return item.open && id === 'info-academic-' + item.id; });
                 if (!open.length) return;
                 var wallet = $(this).siblings('.v3-wallet');
-                $('<button type="button" class="btn btn-sm btn-outline-dark d-block mt-1 v3-refund-badge"></button>')
-                    .text(open.map(function (item) { return item.label; }).join(' · '))
-                    .attr('title', 'Consulta els expedients a Gestió de diners')
-                    .on('click', function () { wallet.trigger('click'); }).appendTo($(this).closest('tr').children('td').eq(4));
+                var titleCell=$(this).closest('tr').children('td').eq(5);
+                var badges=$('<div class="v3-refund-badge v12-row-case-badges"></div>').appendTo(titleCell);
+                var format=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
+                open.forEach(function(item){
+                    $('<button type="button" class="btn v12-row-case"></button>')
+                        .text(item.label).attr('title','Consulta l’expedient a Gestió de diners')
+                        .on('click',function(){wallet.trigger('click');}).appendTo(badges);
+                    // Case reservation amounts are separate from the free monetary
+                    // limit: never add these together or infer availability.
+                    if (withdrawalSourceEligible(item)) {
+                        $('<button type="button" class="btn v12-row-case v12-case-transfer"></button>')
+                            .text(format.format(item.reserved/100)+' reservats · Traspàs a revisar')
+                            .attr('title','Consulta la reserva individual i les opcions de traspàs a Gestió de diners')
+                            .on('click',function(){wallet.trigger('click');}).appendTo(badges);
+                    }
+                });
             });
         }
         panels.each(function () {
@@ -713,6 +842,7 @@
         refundRequest = null;
         refundSummary = null;
         loadRefunds();
+        loadRowWallets();
     }
 
     function paymentSummary(body) {
@@ -2561,7 +2691,8 @@
                 $priorKind.attr('title', priorTitle).attr('aria-label', priorTitle + ': consulta la informació');
                 if (wasIndividual) {
                     $priorKind.removeClass('lightGreen').addClass('lightBlue');
-                    $priorKind.find('i').removeClass('fas fa-gift').addClass('material-icons').text('person');
+                    $priorKind.attr('data-v12-kind','Individual');
+                    setV12OutlineIcon($priorKind,'User');
                 }
                 $priorKind.removeAttr('data-gift-original-title').removeAttr('data-gift-original-individual');
             }
@@ -2710,7 +2841,8 @@
                         if (verifiedGift) $kind.removeClass('lightBlue').addClass('lightGreen');
                         $kind.attr('title', giftTitle)
                             .attr('aria-label', giftTitle + ': consulta la informació');
-                        $kind.find('i').removeClass('material-icons').addClass('fas fa-gift').text('');
+                        $kind.attr('data-v12-kind','REGAL');
+                        setV12OutlineIcon($kind,'Gift');
                     }
                 }
                 enableVisibleEditors();
@@ -2914,6 +3046,7 @@
     }
     function nextNavigation() {
         navigationVersion += 1;
+        invalidateRowWallets();
         pendingCourseChange = null;
         refreshOnClose = false;
         $(document).trigger('prisma:alumne:invalidated');
@@ -3058,6 +3191,7 @@
                 decorateStudent();
                 backToResults($('#resultats-cerca'));
                 loadRefunds();
+                loadRowWallets();
                 if (sameStudent) {
                     if (allVisible && !$('#tots-cursos').is(':visible')) $('#mostra-tots-registres').trigger('click');
                     $('#resultats-cerca .v3-fold').each(function () {

@@ -1,0 +1,73 @@
+'use strict';
+// Fixture with independently scheduled responses; no data from the real student,
+// no SIF writes and no HTTP. The browser fixture in main-screen checks SVG layout.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const js=read('public/js/alumnes-mostrar-alumne.js'), page=read('app/pages/alumnes-mostrar-alumne.php');
+const code=js.slice(js.indexOf('var rowWalletRequests='),js.indexOf('// One scoped summary per student.'));
+const metrics={original:8000,returned:0,retained:5000,available:3500,committed:0,undecided:0};
+const reply=(id,change={})=>({ok:true,id,coverage:'SELECTED_ENROLLMENT_WALLET',read_only:true,status:'CALCULATED',metrics:{...metrics},...change});
+let records=[], requests=[], enabled=true;
+const cell=()=>({0:{isConnected:true},badges:[],find(){return {remove:()=>this.badges=[]};}});
+const row=(id,options={})=>{
+    const c=cell(),tr={attr:()=>options.incomplete?'1':undefined,find:()=>({length:options.noWallet?0:1}),children:()=>({eq:()=>c})};
+    return {id:'info-academic-'+id,closest:()=>tr,c};
+};
+function $(selector) {
+    if(typeof selector==='object')return selector;
+    if(selector.includes('meta['))return {length:enabled?1:0};
+    if(selector==='#resultats-cerca')return {find:s=>s==='.v12-wallet-availability'?{remove:()=>records.forEach(r=>r.c.badges=[])}:
+        {each:f=>records.forEach(r=>f.call(r))}};
+    assert.match(selector,/^<span class="v12-wallet-availability"/);
+    const el={classes:{},toggleClass(k,v){this.classes[k]=v;return this;},attr(){return this;},text(v){this.value=v;return this;},
+        appendTo(c){c.badges.push(this);return this;}};
+    return el;
+}
+function request(action,data,background) {
+    assert.equal(action,'wallet_summary');assert.equal(background,true);
+    const q={data,done(f){this.d=f;return this;},fail(f){this.f=f;return this;},always(f){this.a=f;return this;},
+        resolve(v){this.d(v);this.a();},reject(){this.f({},'error');this.a();},
+        abort(){this.aborted=true;this.f({},'abort');this.a();}};
+    requests.push(q);return q;
+}
+const ctx=vm.createContext({$,read:request,cancelPending:req=>req.abort(),currentDni:'TEST-A',navigationVersion:1,Intl});
+vm.runInContext(code,ctx);
+const av=(payload,id=1)=>ctx.rowWalletAvailability(payload,id);
+assert.equal(av(reply(1)),3500);
+assert.equal(av(reply(1,{metrics:{...metrics,available:0}})),0);
+for(const invalid of [null,reply(2),reply(1,{read_only:false}),reply(1,{coverage:'GLOBAL'}),reply(1,{status:'REVIEW'}),
+    reply(1,{metrics:{...metrics,available:null}}),reply(1,{metrics:{...metrics,available:-1}}),reply(1,{metrics:{...metrics,available:'3500'}}),reply(1,{metrics:{available:3500}})])assert.equal(av(invalid),null);
+const gift=reply(1,{status:'GIFT_ENTITLEMENT',metrics:Object.fromEntries(Object.keys(metrics).map(k=>[k,null]))});
+assert.equal(av(gift),'GIFT');
+records=[row(1),row(1),row(2),row(3),row(4,{incomplete:true}),row(5,{noWallet:true})];
+ctx.loadRowWallets();
+assert.deepEqual(requests.map(q=>q.data.id),['1','2']);
+assert(records[0].c.badges[0].value.includes('Consultant'));
+requests[0].resolve(reply(1));
+assert.deepEqual(requests.map(q=>q.data.id),['1','2','3']);
+assert(records[0].c.badges[0].classes['v12-wallet-available']);
+assert.equal(records[0].c.badges[0].value,records[1].c.badges[0].value);
+assert.match(records[0].c.badges[0].value,/35,00.*disponibles/);
+requests[1].resolve(reply(2,{metrics:{...metrics,available:0}}));
+assert.equal(records[2].c.badges.length,0);
+requests[2].reject();
+assert.match(records[3].c.badges[0].value,/no acreditada/);
+assert.equal(records[4].c.badges.length,0);
+assert.equal(records[5].c.badges.length,0);
+// New search aborts both requests and an old, late callback cannot render.
+ctx.loadRowWallets();let old=requests.slice(-2), previous=records[0].c;
+ctx.navigationVersion++;ctx.currentDni='TEST-B';ctx.invalidateRowWallets();
+assert(old.every(r=>r.aborted));
+records=[row(9)];ctx.loadRowWallets();
+old[0].d(reply(1));assert(!previous.badges[0].classes['v12-wallet-available']);
+assert.equal(requests.at(-1).data.dni,'TEST-B');
+requests.at(-1).resolve(reply(9));assert.match(records[0].c.badges[0].value,/35,00/);
+enabled=false;const count=requests.length;ctx.loadRowWallets();
+assert.equal(requests.length,count);assert.match(records[0].c.badges[0].value,/no acreditada/);
+assert(!page.includes('/js/alumnes-mostrar-alumne-economica-sif.js'));
+assert(js.includes('#dades-pagament .editar-apartat, #dades-pagament .save-result'));
+assert(js.includes('withdrawalSourceEligible(item)') && js.includes('reservats · Traspàs a revisar'));
+assert(js.includes("read('wallet_summary',{id:id,dni:student},true)"));
+for(const name of ['User','Gift','Boxes','Users','Info','ArrowLeftRight','CircleX','ReceiptText','Award','Wallet'])
+    assert(js.includes(name+': "<svg viewBox='));
+console.log('V12 row wallets: scope, amounts, gift, two concurrent requests, deduplication, stale/cancel, errors, no bottom panel and SVG contracts PASS');

@@ -39,7 +39,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery-baixa-v4b-profile-notes-dev-visual-info-refresh-cert-edition-modes-20261228-badges"'), 'Page uses new JS');
+check(/src="\/js\/alumnes-mostrar-alumne\.js\?ver=qa-[^"]+outline-row-wallet"/.test(source.page), 'Page uses new cache-busted JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -74,7 +74,7 @@ check(source.endpoint.includes("$input = $body(1000)") &&
 check(source.endpoint.includes("$input = $body(85000)") &&
     source.endpoint.includes("$hasExactFields($input, ['ids', 'orderBy', 'asc'])"),
     'List POST validates bounded JSON input');
-check(source.client.includes("function read(action, data)") &&
+check(source.client.includes("function read(action, data, background)") &&
     source.client.includes("url: api + '?action=' + encodeURIComponent(action)") &&
     source.client.includes("method: 'POST'") &&
     source.client.includes("data: JSON.stringify(data)"),

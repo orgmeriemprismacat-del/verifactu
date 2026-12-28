@@ -5747,3 +5747,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-ADMISSIO-TAULA-AUXILIAR-2026-12-28-01
 
 **ACORDADA per Meriem:** substituir la columna `curs.CUR010_ADMISSION_REQUEST` per la taula auxiliar WEB `intra_cur010_edition_admission`; SUPERADA PARCIALMENT la ubicació física anterior, no els locks, els owners, HMAC, l'ACL ni el root SIF. [Decisió i verificació](./DEC-CUR010-ADMISSIO-TAULA-AUXILIAR-2026-12-28-01.md). Codi i contractes locals PASS; DDL, concurrència real, hosting i desplegament NV. Mode transitori, cap flag ni simulació operativa.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-V12-ROW-WALLET-2026-12-28-01
+
+[Consulta alumne V12 · icones i disponibilitat individual](DEC-INTRA-CONSULTA-ALUMNE-V12-ROW-WALLET-2026-12-28-01.md): acord explícit; retirar targeta inferior UC042, recuperar SVG del prototip ampliats i consultar saldo acreditat per inscripció; reserva separada; no flags ni ACL nous. Proves locals PASS; DEV/visual/HTTP NV.
