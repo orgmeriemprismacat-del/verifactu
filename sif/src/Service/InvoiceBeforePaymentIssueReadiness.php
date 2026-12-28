@@ -12,7 +12,7 @@ use Prisma\Sif\Repository\InvoiceBeforePaymentRedsysGuardRepository;
 
 /**
  * Direct UC004 preview: report issuance prerequisites without reserving a
- * fiscal number, taking mutation locks, creating a PDF or writing evidence.
+ * fiscal number, retaining mutation locks, creating a PDF or writing evidence.
  * The central issuer repeats the authoritative checks under its own locks.
  */
 final class InvoiceBeforePaymentIssueReadiness
@@ -24,6 +24,7 @@ final class InvoiceBeforePaymentIssueReadiness
     public function check(\PDO $db, array $prepared, array $context, ?\PDO $web=null): ?array
     {
         $stage = 'PAYLOAD';
+        $plan = null;
         try {
             $payload = $prepared['payload'];
             $payload['actor_type'] = 'HUMAN';
@@ -42,7 +43,13 @@ final class InvoiceBeforePaymentIssueReadiness
                 // Exercise the same edition admission/lock authority as confirm,
                 // without issuing, reserving, projecting or writing a receipt.
                 try {
-                    Cur010ProjectionScope::run($db,$web,$plan['lease_ids'],static fn(callable $checkpoint):array=>[]);
+                    TransitionalProjectionIngress::runOrdinaryScope($db,$web,$plan['lease_ids'],
+                        static function(callable $checkpoint)use($db,$web,$validated,$plan):array {
+                            if(Uc004MultilineInitialIssue::inspect($db,$web,$validated)!==$plan)
+                                throw SifException::conflict('UC004 commercial scope changed before lease');
+                            $checkpoint();
+                            return [];
+                        });
                 } catch (\PDOException $error) {
                     throw new SifException('UC004_SQL_WEB_EDITION_ADMISSION',503,$error);
                 }
@@ -67,10 +74,11 @@ final class InvoiceBeforePaymentIssueReadiness
             $stage = 'DISCOUNT_REVIEW';
             // The read-only fence check requires a transaction but does not
             // acquire the enrollment mutex or use SELECT FOR UPDATE.
-            (new TransactionRunner($db))->run(static function (\PDO $db) use ($relations): void {
+            (new TransactionRunner($db))->run(static function (\PDO $db) use ($relations,$plan): void {
                 ManualLinkedRuntime::assertCoherentFence();
-                foreach ($relations as $relation) {
-                    SensitiveDiscountPaymentFence::assertOpen($db, (int) $relation['source_id'], false);
+                $ids=$plan['lease_ids']??array_map(static fn(array $relation):int=>(int)$relation['source_id'],$relations);
+                foreach ($ids as $id) {
+                    SensitiveDiscountPaymentFence::assertOpen($db, $id, false);
                 }
             });
             return null;
@@ -95,6 +103,7 @@ final class InvoiceBeforePaymentIssueReadiness
                 .' mysql_errno='.($diagnostic['mysql_errno'] ?? 'NONE')
                 .' phase='.($diagnostic['phase'] ?? $stage));
             $result = ['code' => $code, 'reference' => $ref];
+            if ($status===409) $result['conflict_code']=self::conflictCode($error);
             if ($diagnostic['phase'] !== null) $result['phase'] = $diagnostic['phase'];
             if ($diagnostic['mysql_errno'] !== null) $result['mysql_errno'] = $diagnostic['mysql_errno'];
             // Only allowlisted setting names, never the configured values.
@@ -104,12 +113,31 @@ final class InvoiceBeforePaymentIssueReadiness
             return $result;
         }
     }
+    /** Classify only known conflict families, never return the exception text. */
+    public static function conflictCode(\Throwable $error): string
+    {
+        $message=$error->getMessage();
+        if (preg_match('/^(?:Invoice-before-payment preview changed before confirmation|UC004 preview changed inside initial lease|UC004 commercial scope changed before lease|UC004 initial commercial evidence changed under FLOW)/D',$message))
+            return 'UC004_CONFLICT_PREVIEW_CHANGED';
+        if (preg_match('/^(?:Original invoice mail preview changed|No-mail decision preview changed|UC004 frozen mail preview changed|Original direct invoice template not found|Original UC004 delivery decision differs|Original UC004 delivery reservation missing|UC004 original delivery choice |Existing UC004 mail decision|Existing fiscal delivery reservation)/D',$message))
+            return 'UC004_CONFLICT_MAIL_REVIEW';
+        if (preg_match('/^(?:UC004 unresolved shared or individual TPV attempt|UC004 existing original card authorization|UC004 existing IDPAG receipt requires owner reconciliation|UC004 original IDPAG requires receipt reconciliation|Invoice-before-payment conflicts with an existing Redsys course intent)/D',$message))
+            return 'UC004_CONFLICT_PAYMENT_IN_PROGRESS';
+        if (preg_match('/^(?:CUR010 |Enrollment projection |UC004 initial FLOW transaction missing|UC004 cancelled enrollment|UC004 WEB projection needs recovery|UC004 specialist WEB projection needs recovery)/D',$message))
+            return 'UC004_CONFLICT_ADMISSION';
+        if (preg_match('/^(?:UC004 specialist coverage changed|UC004 commercial product already materialized|UC004 overlapping active fiscal roots|UC004 staged root not already materialized|UC004 existing family requires its verified fiscal recipient|One or more selected inscriptions are already claimed|One or more INSCRIPCIO origins are already claimed|Invoice-before-payment conflicts with an existing SIF invoice|UC004 existing invoice does not match the accepted command|UC004 original fiscal acceptance |UC004 original coverage differs|Idempotency key already exists with different payload)/D',$message))
+            return 'UC004_CONFLICT_EXISTING_COVERAGE';
+        if (preg_match('/^(?:UC004 original group pricing |UC004 initial WEB evidence changed|UC004 initial WEB baseline changed|UC004 complete WEB family changed|UC004 accepted GRUP quote changed|UC004 specialist price or family differs|UC004 new materialization requires complete price|UC004 historical receipt attribution changed|UC091 )/D',$message))
+            return 'UC004_CONFLICT_COMMERCIAL_EVIDENCE';
+        return 'UC004_CONFLICT_UNCLASSIFIED';
+    }
+
     /** Safe diagnostics only; never expose SQL, credentials, or raw exception messages. */
     public static function databaseDiagnostic(\Throwable $error): array
     {
         $result = ['code'=>null, 'sqlstate'=>'NONE', 'mysql_errno'=>null, 'phase'=>null,'denied_command'=>null,'denied_table'=>null];
         $phases = ['RUNTIME','SIF_TRANSACTION','WEB_SNAPSHOT','WEB_ENROLLMENT_ENGINE',
-            'WEB_ENROLLMENT_SCOPE','WEB_USOC_QUOTE','SIF_REDSYS_ATTEMPTS','WEB_COMMERCIAL_FAMILY',
+            'WEB_EDITION_ADMISSION','WEB_ENROLLMENT_SCOPE','WEB_USOC_QUOTE','SIF_REDSYS_ATTEMPTS','WEB_COMMERCIAL_FAMILY',
             'SIF_COMMERCIAL_HISTORY','WEB_GROUP_SNAPSHOT','WEB_GROUP_QUOTE','WEB_GROUP_MEMBERS',
             'SIF_RECEIPT_HISTORY','WEB_IDPAG_SCOPE','SIF_EXISTING_COVERAGE','WEB_LIFECYCLE_ADMISSION'];
         for ($cause = $error; $cause !== null; $cause = $cause->getPrevious()) {

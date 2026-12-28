@@ -125,7 +125,7 @@ test('GRUP original pricing is separate from additional discount; invalid quote 
     assert.equal(values['#uc004-line-quantity'],'2');
     assert.equal(values['#uc004-line-unit-price'],'90,00');
     assert.equal(values['#uc004-line-total'],'180,00 €');
-    assert.equal(values['#uc004-group-discount'],'-26,00 €');
+    assert.equal(values['#uc004-group-discount'],'26,00');
     assert.equal(values['#uc004-tax-base'],'154,00 €');
     assert.equal(values['#uc004-tax-total'],'0,00 €');
     ctx.renderUc004Line({unit_price:'154.00',total:'154.00'},'participants','154.00',true,null);
@@ -162,4 +162,11 @@ test('new UI omits additional discount, internal checkbox; quantity and price ar
     const draft=ctx.uc004BuildDraftLine(rows);
     assert.equal(ctx.uc004DraftTotals(draft,{course_discount:'0.00',free_lines:[],course_units:{quantity:2,unit_price:'77.05'}}).total,'154.10');
     assert.throws(()=>ctx.uc004DraftTotals(draft,{course_discount:'0.00',free_lines:[],course_units:{quantity:2,unit_price:'77.00'}}),/coincidir/);
+});
+
+test('editable single group discount preserves accepted minimum',()=>{
+    assert.equal(ctx.uc004GroupDiscountReduction('50,00','39.00'),'11.00');
+    assert.equal(ctx.uc004GroupDiscountReduction('39,00','39.00'),'0.00');
+    assert.throws(()=>ctx.uc004GroupDiscountReduction('38,99','39.00'),/inferior/);
+    assert.throws(()=>ctx.uc004GroupDiscountReduction('abc','39.00'),/imports/);
 });

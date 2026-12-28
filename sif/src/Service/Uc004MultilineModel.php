@@ -52,7 +52,7 @@ final class Uc004MultilineModel
                 'detail'=>self::courseDetail($text['detail']??null)];
         }
         if(array_key_exists('presentation_version',$raw)){
-            if($raw['presentation_version']!==2||!isset($result['course_text'])||$discount!=='0.00')throw SifException::validation('Invalid UC004 course units');
+            if($raw['presentation_version']!==2||!isset($result['course_text']))throw SifException::validation('Invalid UC004 course units');
             $result['presentation_version']=2;
         }
         if(array_key_exists('course_units',$raw)){
@@ -178,6 +178,8 @@ final class Uc004MultilineModel
         $courseGross=array_sum($gross);
         $course=$base['lines'][0];
         $original = self::originalGroupDiscount($ctx, $gross);
+        if(($draft['presentation_version']??null)===2 && self::cents($draft['course_discount'])>0 && !isset($ctx['group_original_pricing']))
+            throw SifException::validation('UC004 edited group discount requires accepted original group pricing');
         if(isset($draft['course_units'])){
             $u=$draft['course_units'];$grossOriginal=$courseGross+$original;
             if($u['quantity']*self::cents($u['unit_price'])!==$grossOriginal)

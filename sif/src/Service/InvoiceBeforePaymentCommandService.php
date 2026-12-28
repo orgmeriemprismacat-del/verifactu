@@ -249,7 +249,7 @@ final class InvoiceBeforePaymentCommandService
                 $service=new InvoicePaymentLinkService();
                 $invoiceUuid=(string)$result['uuid_factura'];
                 $result['invoice_payment_link']=$service->publishAfterIssue($this->sifDb,$this->legacyWebDb,$invoiceUuid,$actorId);
-                if(($deliveryChoice['destination']??null)==='CONTACT'&&!in_array($mailStatus['template_version']??null,['v5','v7'],true)&&InvoicePaymentLinkMail::enabled()&&($result['invoice_payment_link']['state']??null)==='ACTIVE'){
+                if(($deliveryChoice['destination']??null)==='CONTACT'&&!in_array($mailStatus['template_version']??null,['v5','v7','v8'],true)&&InvoicePaymentLinkMail::enabled()&&($result['invoice_payment_link']['state']??null)==='ACTIVE'){
                     $mail=$service->manage($this->sifDb,$this->legacyWebDb,$invoiceUuid,'RESEND',$result['invoice_payment_link']['version'],$actorId,$invoiceUuid);
                     $result['invoice_payment_link']['mail']=$mail['mail'];
                 }

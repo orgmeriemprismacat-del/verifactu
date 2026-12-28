@@ -80,7 +80,7 @@ final class Uc004InvoiceBeforePaymentPageView
                     </section>
                     <section class='uc004-concept-card uc004-wide' id='uc004-group-discount-row' hidden>
                         <header class='uc004-concept-heading'><h4>Línia 2</h4></header>
-                        <div class='uc004-discount-line'><label for='uc004-group-discount'>Descompte de grup aplicat</label><output class='uc004-computed' id='uc004-group-discount'></output></div>
+                        <div class='uc004-discount-line'><label for='uc004-group-discount'>Descompte de grup aplicat (€)</label><div class='uc004-discount-input'><span aria-hidden='true'>−</span><input class='form-control' id='uc004-group-discount' type='text' inputmode='decimal' autocomplete='off' disabled></div></div>
                     </section>
                     <div id='uc004-free-lines' class='uc004-wide'></div>
                     <div class='uc004-wide'><button id='uc004-add-line' type='button' class='uc004-button uc004-outline'>+ Afegeix una línia</button></div>
