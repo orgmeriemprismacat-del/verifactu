@@ -2016,6 +2016,8 @@
     "src/Service/UsocEntityPendingRefundFiscal.php",
     "src/Service/UsocIndividualWithdrawalQuotas.php",
     "config/environments/fac044-projection-owner.example.php",
+    "private/config/fac044-projection-owner.php",
+    "src/Service/Fac044NativeProjectionCoverage.php",
     "scripts/import-refund-evidence.php",
     "scripts/prepare-fac044-custody-disposition.php",
     "scripts/publish-fac044-intake.php",

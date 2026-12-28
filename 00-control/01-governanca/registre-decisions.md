@@ -6254,3 +6254,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-QUATRE-PENDENTS-2026-12-28-01
 
 [Acord i diagnòstic DEV](DEC-INTRA-CONSULTA-ALUMNE-QUATRE-PENDENTS-2026-12-28-01.md): quatre pendents; journal amb etapa i preflight exactes, contacte GRUP byte-idèntic, Pagament 409 separat amb prova FULL independent, owner PAY absent confirmat i REVIEW sense imports. Sense flags ni canvis de criteri fiscal. Proves locals PASS; DEV candidata NV, fitxer privat d'owner absent.
+
+### 28/12/2026 · DEC-FAC044-PROJECTION-OWNER-2026-12-28-01
+
+[Composició privada nativa PAY DEV](DEC-FAC044-PROJECTION-OWNER-2026-12-28-01.md): implementació autoritzada de fac044-projection-owner.php, comptes centrals existents i els mateixos mutexes, identitat i abast exacte dels membres. Acreditació independent FAC044 preservada; wallet REVIEW sense imports si falta custòdia. PHP WASM 18 + 164 comprovacions i regressió fence PASS; FTP/HTTP/MySQL i cobertura efectiva DEV NV. Cap flag, secret, DDL ni efecte econòmic.
