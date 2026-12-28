@@ -25,7 +25,8 @@ const context={
         return {ok:result!==undefined,json:async()=>result};
     }
 };
-vm.runInNewContext(source.slice(source.indexOf('const canLink='),source.indexOf('function bindReceipt('))+
+vm.runInNewContext(source.slice(source.indexOf('const returnStage='),source.indexOf('const badge ='))+
+    source.slice(source.indexOf('const canLink='),source.indexOf('function bindReceipt('))+
     source.slice(source.indexOf('function bindPayment('),source.indexOf('const token='))+
     source.slice(source.indexOf('function invoiceScope('),source.indexOf('function bindInvoiceDocuments('))+
     ';globalThis.api={isRedsysCharge,canLink,payment,bindPayment,workflowAccessNotice,invoiceScope,findCaseInvoice};',context);
@@ -45,12 +46,13 @@ const a=context.api;
     assert.equal(a.canLink(readOnly),false);
     assert.doesNotMatch(a.payment(readOnly),/id="proof"/);
     assert.match(a.payment(readOnly),/només de consulta/);
+    assert.match(a.payment(readOnly),/id="returnRef" disabled/);
+    assert.match(a.payment(readOnly),/id="redsys" disabled/);
+    assert.match(a.payment(readOnly),/id="bank" disabled/);
+    assert.match(a.payment(readOnly),/Seleccionar fitxer/);
     a.bindPayment(readOnly);
-    assert.match(nodes.method.innerHTML,/id="returnRef" disabled/);
-    assert.match(a.workflowAccessNotice(readOnly),/Indicar un problema.*Cancelar retorn/);
     const decision={...readOnly,state:'DECISION_REQUIRED',g:2,due:0,origin:'Anul·lació de curs'};
-    assert.match(a.workflowAccessNotice(decision),/Conservar els diners.*Autoritzar el retorn pendent.*Marcar canvi de curs pendent/);
-    assert.doesNotMatch(a.workflowAccessNotice({...decision,origin:'Prova DEV'}),/Conservar els diners|Marcar canvi/);
+    assert.match(a.workflowAccessNotice(decision),/No es poden registrar decisions/);
     nodes.inbox.dataset.reconcile='0';
     assert.match(a.payment(row),/verificació privada de justificants no està habilitada/);
     context.editable=false;
@@ -60,7 +62,7 @@ const a=context.api;
     assert.match(css,/#refund-workspace #modal header #title\{color:#fff/);
     assert.match(source,/Aquesta pantalla no ordena devolucions al banc/);
     assert.match(source,/data-invoice-row/);
-    assert.match(source,/canLink\(c\)\?'<button id="reviewReturn"/);
+    assert.match(source,/returnStage\(c\)\?'<button id="reviewReturn"/);
     const uuid='11111111-1111-4111-8111-111111111111';
     const match={uuid_factura:uuid,num_visible:row.invoices[0].number,tipus_factura:'F1'};
     const success={ok:true,has_more:false,count:1,results:[match]};

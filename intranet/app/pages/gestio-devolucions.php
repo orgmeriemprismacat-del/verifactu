@@ -286,6 +286,8 @@ try {
         foreach ($cases as &$case) {$case['retention_preview_only']=true; $case['protected_split_available']=false;}
         unset($case);
     }
+    require_once dirname(__DIR__).'/PendingRefundCourseLabels.php';
+    $cases=PendingRefundCourseLabels::enrich($cases);
     $payload=json_encode($cases,JSON_THROW_ON_ERROR|JSON_HEX_TAG|JSON_HEX_AMP);
 } catch (Throwable $e) {
     $status = in_array($e->getCode(),[403,409],true)?$e->getCode():503;
@@ -356,7 +358,7 @@ Ja existents: <?= $intakeStatus['existing'] ?> · En revisió: <?= $intakeStatus
 <?php endif; ?>
 <details id="refund-advanced" hidden><summary>Gestió avançada</summary><div id="refund-advanced-tools"></div></details>
 </div>
-<dialog id="modal" aria-labelledby="title"><header><div><h1 id="title"></h1></div><button id="close" class="right" aria-label="Tancar">✕</button></header><div id="detail"></div></dialog>
+<dialog id="modal" aria-labelledby="title"><header><div><h1 id="title"></h1><p id="caseSubtitle"></p></div><button id="close" class="right" aria-label="Tancar">✕</button></header><div id="detail"></div></dialog>
 <script type="application/json" id="cases"><?= $payload ?></script>
 </div>
 <?php

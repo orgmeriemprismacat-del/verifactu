@@ -85,6 +85,13 @@ function courseEdition(c) {
     const m=/^([1-9][0-9]{3})[A-Za-z0-9_-]{1,50}(0[1-9]|1[0-2])$/.exec(c.course_code);
     return m && m[0]===c.course_code ? m[2]+'/'+m[1] : '';
 }
+function courseDisplayName(c) {
+    const name=typeof c.course_display_name==='string'?c.course_display_name.trim():'';
+    const stored=typeof c.course==='string'?c.course.trim():'';
+    const code=typeof c.course_code==='string'?c.course_code.trim():'';
+    return name&&name.toUpperCase()!==code.toUpperCase()?name:
+        stored&&(stored.toUpperCase()!==code.toUpperCase()||!/^\d{4}[A-Za-z0-9_-]+(?:0[1-9]|1[0-2])$/.test(code))?stored:'Nom del curs no disponible';
+}
 function project(c) {
     check(groups.has(c.state) && typeof c.case_id==='string' && c.case_id && !seen.has(c.case_id));
     seen.add(c.case_id);
@@ -121,7 +128,7 @@ function project(c) {
     const undecided = c.state==='REQUESTED' ? r : b-due;
     const value = g===2 ? undecided : g===4 ? f : g===5 ? r : due;
     const edition=courseEdition(c);
-    const search = [c.student,c.course,c.course_code,c.dni,c.reference,c.cancelled_edition||'',edition,
+    const search = [c.student,c.course,c.course_code,courseDisplayName(c),c.dni,c.reference,c.cancelled_edition||'',edition,
         ...c.invoices.map(i=>i.number),...c.charges.map(p=>p.reference)].map(norm);
     return {...c,edition,projection_status,transfer_projection_status,transferAmountValid,g,due,value,undecided,search};
 }
@@ -156,6 +163,8 @@ const changeOptionLabel = c => c.change_discount_percent===25?'Oferta exclusiva 
     c.change_discount_percent===0?'Canvi normal':'Opció encara no registrada';
 const canSettle=c=>c.state!=='COMPLETED' && c.g<2 && c.due>0 &&
     (c.confirmed_cents===0 || c.projection_status==='ACKNOWLEDGED');
+const returnStage=c=>['AUTHORIZED','IN_PROGRESS','PARTIAL'].includes(c.state)&&c.due>0
+    &&c.unallocated_receipt!==true&&c.usoc_entity_account!==true&&c.uc004_entity_account!==true;
 const badge = c => '<span class="tag state'+c.g+'">'+((c.usoc_entity_account===true||c.uc004_entity_account===true)?(c.uc004_entity_account===true?'Línia lliure · ':'Quota entitat USOC · ')+names[c.state]:c.unallocated_receipt===true?(c.allocation_status==='QUARANTINE_REVIEW'?(Number.isSafeInteger(c.reported_excess_cents)&&c.reported_excess_cents>0?'Excés · quarantena':'Rebut en quarantena'):c.allocation_status==='CUSTODY_OPEN'?'Saldo en custòdia':c.allocation_status==='CUSTODY_BALANCE_SETTLED'?'Custòdia retornada':c.allocation_status==='CUSTODY_RETURNED'?'Retorn bancari conciliat':c.allocation_status==='CUSTODY_RESOLVED'?'Conciliació acreditada':c.allocation_status==='HANDED_OFF'?'Derivat al circuit econòmic':c.allocation_status==='ASSIGNED_REVIEW'?'Assignat · revisió':'Sense assignar'):c.resolution==='CHANGE_PENDING'?'Canvi de curs pendent':c.resolution==='TRANSFER_PROJECTION_PENDING'?'Traspàs pendent de tancar':c.resolution==='TRANSFERRED'?(c.transfer_projection_status==='ACKNOWLEDGED'?'Traspàs conciliat':'Traspàs pendent de revisar'):c.state==='COMPLETED'&&c.g!==4?'Retorn registrat':names[c.state])+'</span>';
 function draw() {
     $('cards').innerHTML=choice(7,true)+choice(2,true);
@@ -172,7 +181,7 @@ function draw() {
     if(filter!==lastFilter){offset=0;lastFilter=filter;}
     const size=25;
     $('rows').innerHTML=list.slice(offset,offset+size).map(c=>`<tr data-row="${cases.indexOf(c)}"><td><button class="link">${esc(c.student)}</button>
-        <small>${esc(c.course_code===c.course || !c.course ? c.course_code : !c.course_code ? c.course : c.course_code+' · '+c.course)}</small><small>Edició: ${esc(c.edition||'No disponible')}</small><small>${esc(c.reference)} · ${esc(c.origin)}</small></td>
+        <small>${esc(courseDisplayName(c)==='Nom del curs no disponible'?c.course_code:courseDisplayName(c)+(c.course_code?' · '+c.course_code:''))}</small><small>Edició: ${esc(c.edition||'No disponible')}</small><small>${esc(c.reference)} · ${esc(c.origin)}</small></td>
         <td>${badge(c)}${c.confirmed_cents>0&&c.g!==4?'<small>'+eur(c.confirmed_cents)+' retornats</small>':''}
         ${c.g<4&&c.g!==2&&c.undecided>0?'<small>'+eur(c.undecided)+' reservats per decidir</small>':''}
         ${c.unallocated_receipt===true?(c.allocation_status==='CUSTODY_OPEN'?'<small>Saldo custodiat: '+eur(c.custody_balance_cents)+' · no disponible</small>':c.allocation_status==='QUARANTINE_REVIEW'?(Number.isSafeInteger(c.reported_excess_cents)&&c.reported_excess_cents>0?'<small>Sobreimport bancari: '+eur(c.reported_excess_cents)+' · pendent de validar</small>':'<small>Custòdia · import no disponible</small>'):['HANDED_OFF','CUSTODY_RESOLVED','CUSTODY_RETURNED','CUSTODY_BALANCE_SETTLED'].includes(c.allocation_status)?'':'<small>Cobrat: '+eur(c.requested_cents)+' · no reservat</small>'):''}
@@ -220,29 +229,21 @@ function endCaseRequest(request,retry) {
         $('tabs').querySelectorAll('button').forEach(button=>button.disabled=false);
     }
 }
-const canLink=c=>editable && !staleCases.has(c.case_id) && $('inbox').dataset.reconcile==='1' && c.manage===true && canSettle(c) && c.charges.length>0;
+const canLink=c=>editable && !staleCases.has(c.case_id) && $('inbox').dataset.reconcile==='1' && c.manage===true && returnStage(c) && canSettle(c) && c.charges.length>0;
 // SIF stores REDSYS, while some older display snapshots used Redsys.
 const isRedsysCharge = p => typeof p.method==='string' && p.method.trim().toUpperCase()==='REDSYS';
 function receiptBlockReason(c) {
-    if(!editable) return 'La sessió només té accés de consulta a Gestió de devolucions.';
-    if(c.manage!==true) return 'Aquest expedient és només de consulta: no té permís de gestió del retorn.';
-    if($('inbox').dataset.reconcile!=='1') return 'La verificació privada de justificants no està habilitada per a aquesta sessió de DEV.';
+    if(!editable) return 'La sessió només té accés de consulta.';
+    if(c.manage!==true) return 'Aquest expedient és només de consulta. No permet registrar un retorn.';
     if(staleCases.has(c.case_id)) return 'Actualitza l’expedient abans de tornar a tramitar el retorn.';
+    if(c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED') return 'Cal confirmar la projecció WEB del retorn anterior des de l’historial.';
+    if($('inbox').dataset.reconcile!=='1') return 'La verificació privada de justificants no està habilitada.';
     return 'Cal un cobrament original i un retorn pendent acreditables.';
 }
 function workflowAccessNotice(c) {
-    if(c.unallocated_receipt===true || c.usoc_entity_account===true) return '';
-    if(c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING' && (!editable || c.decide!==true)){
-        const options=((c.original_tpv_only!==true||c.native_disposition_candidate===true)&&['Baixa','Anul·lació de curs'].includes(c.origin)?'Conservar els diners · ':'')+'Autoritzar el retorn pendent'+((c.original_tpv_only!==true||c.native_disposition_candidate===true)&&c.origin==='Anul·lació de curs'?' · Marcar canvi de curs pendent':'');
-        return '<div class="hint" role="status">Decisions no disponibles: '+(!editable?'la sessió només té accés de consulta.':'l’expedient no té permís de decisió.')+
-            '<small>'+options+'</small></div>';
-    }
-    if(canSettle(c) && (!editable || c.manage!==true || c.decide!==true)){
-        const blocked=[];
-        if(!editable || c.manage!==true) blocked.push('Indicar un problema');
-        if(!editable || c.manage!==true || c.decide!==true) blocked.push('Cancelar retorn');
-        return '<div class="hint" role="status">Opcions no disponibles per manca d’autorització: '+blocked.join(' · ')+'.</div>';
-    }
+    if(c.unallocated_receipt===true || c.usoc_entity_account===true || c.uc004_entity_account===true) return '';
+    if((!editable||(c.manage!==true&&c.decide!==true)||(c.state==='DECISION_REQUIRED'&&c.decide!==true))&&!returnStage(c)&&c.g<4)
+        return '<p class="case-access" role="status">'+(!editable?'La sessió només té accés de consulta.':'No es poden registrar decisions en aquest expedient amb els permisos actuals.')+'</p>';
     return '';
 }
 function payment(c) {
@@ -252,26 +253,24 @@ function payment(c) {
         (c.undecided>0&&c.state!=='REQUESTED'?'<div class="hint">Pendent de decidir · '+eur(c.undecided)+' (es manté reservat)</div>':'');
     if((c.usoc_entity_account===true||c.uc004_entity_account===true)) return charges+'<p class="hint">Compte fiscal de l’entitat, independent de la matrícula. Autoritzat: '+eur(c.authorized_cents)+' · Retorn acreditat: '+eur(c.confirmed_cents)+' · Pendent: '+eur(c.due)+'. No és saldo ni reserva de l’alumne.</p><div id="entityWorkflow"></div>';
     if(c.unallocated_receipt===true) return context+(c.allocation_status==='QUARANTINE_REVIEW'?'<p class="hint">El rebut està en quarantena. No acredita cap import disponible ni permet una devolució.</p>':c.allocation_status==='CUSTODY_OPEN'?'<p class="hint">Saldo bancari en custòdia: '+eur(c.custody_balance_cents)+' · Retorn ja acreditat: '+eur(c.custody_returned_cents)+'. No és saldo disponible per a matrícula o retorn des de la intranet.</p>':c.allocation_status==='CUSTODY_BALANCE_SETTLED'?'<p class="hint">Custòdia retornada i conciliada: '+eur(c.custody_returned_cents)+'.</p>':c.allocation_status==='CUSTODY_RETURNED'?'<p class="hint">Retorn bancari íntegre ja executat i acreditat: '+eur(c.custody_returned_cents)+'. No hi ha saldo disponible.</p>':c.allocation_status==='CUSTODY_RESOLVED'?'<p class="hint">Conciliació acreditada per les fonts independents. No s’ha executat cap retorn des d’aquest expedient.</p>':c.allocation_status==='HANDED_OFF'?'<p class="hint">Revisió de custòdia derivada al propietari econòmic. No s’ha executat cap retorn des d’aquest expedient.</p>':c.allocation_status==='ASSIGNED_REVIEW'?'<p class="hint">Assignació confirmada a SIF. Queda pendent verificar la disposició econòmica; aquest expedient no autoritza cap retorn.</p>':'<p class="hint">El banc ha acreditat el cobrament, però SIF encara no l’ha assignat. No hi ha cap import autoritzat o disponible per retornar. Cal conciliar-ne la titularitat i l’aplicació fiscal.</p>');
-    if (!canSettle(c) || !charges) return context+
-        (c.state==='PARTIAL' && c.projection_status!=='ACKNOWLEDGED'
-            ?'<p class="hint">Cal confirmar la projecció WEB del retorn anterior des de l’historial abans de vincular o registrar el següent.</p>':'');
+    if (!returnStage(c)) return '<div class="case-context">'+context+'</div>';
     const receiptEnabled=canLink(c);
-    if(!receiptEnabled) return context+'<p class="hint" role="status">'+esc(receiptBlockReason(c))+'</p>';
-    return `<div id="returnForm" class="cols"><div><div class="panel"><h3>${glyph.Wallet}Import retornat</h3>
-        <div class="choose"><button id="total" ${receiptEnabled?'':'disabled'}>Total pendent</button><button id="partial" ${receiptEnabled?'':'disabled'}>Parcial</button></div>
-        <div class="pair"><label>Import d’aquest expedient (€)<input id="value" inputmode="decimal" ${receiptEnabled?'':'disabled'}></label>
+    return `${receiptEnabled?'':'<p class="case-access" role="status">'+esc(receiptBlockReason(c))+'</p>'}
+        <div id="returnForm" class="cols"><div><div class="panel"><h3>${glyph.Wallet}Import del retorn</h3>
+        <div class="choose"><button id="total" ${receiptEnabled?'':'disabled aria-pressed="true"'}>Total pendent</button><button id="partial" ${receiptEnabled?'':'disabled'}>Parcial</button></div>
+        <div class="pair"><label>Import d’aquest expedient (€)<input id="value" inputmode="decimal" ${receiptEnabled?'':'disabled value="'+(c.due/100).toFixed(2)+'"'}></label>
         <label>Data del retorn<input id="returnDay" type="date" max="${madridDay()}" ${receiptEnabled?'':'disabled'}></label></div><p id="balance" class="hint" role="status"></p></div>
         <div class="panel"><h3>${glyph.CreditCard}Com s’ha fet el retorn?</h3>
-        <div class="choose"><button id="redsys">TPV (Redsys)</button><button id="bank">Transferència</button></div>
-        <div id="method"></div></div></div><div><div class="panel"><h3>${glyph.FileText}Justificant del retorn</h3>
+        <div class="choose"><button id="redsys" ${receiptEnabled?'':'disabled'}>TPV (Redsys)</button><button id="bank" ${receiptEnabled?'':'disabled'}>Transferència</button></div>
+        <div id="method">${receiptEnabled?'':'<label>Referència del retorn<input id="returnRef" disabled></label>'}</div></div></div><div><div class="panel"><h3>${glyph.FileText}Justificant del retorn</h3>
         ${canLink(c)&&$('inbox').dataset.register==='1'?`<label>Operació<select id="receiptMode">
             <option value="link">Vincular un retorn ja registrat al SIF</option>
             <option value="register">Registrar un retorn ja efectuat</option></select></label>
-            <p id="registrationFields" class="hint" hidden>El SIF buscarà la prova signada a partir del justificant. Només es registrarà un retorn ja efectuat.</p>`:''}
-        <div class="drop" id="drop">${canLink(c)?`<div class="drop-title">Arrossega el justificant aquí</div><small>PDF, JPG o PNG · màxim 4 MiB</small>
+            <p id="registrationFields" class="hint" hidden>Només es registrarà un retorn ja efectuat i identificat a partir del justificant.</p>`:''}
+        <div class="drop" id="drop">${receiptEnabled?`<div class="drop-title">Arrossega el justificant aquí</div><small>PDF, JPG o PNG · màxim 4 MiB</small>
         <input id="proof" type="file" accept="image/png,image/jpeg,application/pdf" aria-label="Justificant">
         <label for="proof" class="file-select">Seleccionar fitxer</label>
-        <b id="attached"></b><button id="removeProof" hidden>Treure</button>`:esc(receiptBlockReason(c))}</div>
+        <b id="attached"></b><button id="removeProof" hidden>Treure</button>`:'<div class="drop-title">Justificant del retorn</div><small>PDF, JPG o PNG · màxim 4 MiB</small><button type="button" disabled>Seleccionar fitxer</button>'}</div>
         <p id="proofStatus" class="hint" role="status"></p></div>
         <div class="panel">${context}</div></div></div>`;
 }
@@ -392,7 +391,7 @@ function bindReceipt(c) {
         } catch {
             approval='';
             retry=!applying;
-            msg.textContent=initial?(applying?'Comprova el registre al SIF i l’historial. Si ja està registrat, vincula el retorn sense repetir-lo.':'Revisa les dades i comprova que el justificant tingui una única prova signada. Si el retorn ja consta al SIF, selecciona «Vincular».'):applying?'Resultat incert. Actualitza la pàgina i comprova l’historial abans de continuar.':
+            msg.textContent=initial?(applying?'Comprova el registre al SIF i l’historial. Si ja està registrat, vincula el retorn sense repetir-lo.':'Revisa les dades i el justificant: no s’ha pogut identificar un retorn únic ja efectuat. Si ja consta al SIF, selecciona «Vincular».'):applying?'Resultat incert. Actualitza la pàgina i comprova l’historial abans de continuar.':
                 'No s’ha pogut verificar un retorn únic ja registrat. Revisa les dades i el justificant amb Gestió.';
         } finally {
             busy=false;
@@ -403,7 +402,7 @@ function bindReceipt(c) {
     syncSubmit();
 }
 function bindPayment(c) {
-    if (!$('value')) return;
+    if (!$('value')||!canLink(c)) return;
     const value=$('value');
     function balance() {
         const parts=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec(value.value.trim());
@@ -476,7 +475,7 @@ function facts(c){
         ['Tipus de canvi pendent',c.resolution==='CHANGE_PENDING'?changeOptionLabel(c):null],
         ['Destinació del retorn',c.direct_receipt_return===true?(c.original_tpv_available===true?'TPV original o transferència · sense certificat addicional de titularitat':'Transferència · sense certificat addicional de titularitat'):null],['Titularitat',c.specialist_role],['Estat fiscal',({PENDING_REVIEW:'Pendent de revisió fiscal',RECTIFIED:'Rectificativa emesa',NOT_REQUIRED:'Sense revisió necessària segons la font acreditada',ENTITLEMENT_PENDING:'Dret REGAL pendent de decidir'})[c.fiscal_status]],
         ['Convocatòria',c.session_label],['Sol·licitat per',c.requester||who('decision')],
-        ['Autoritzat per',c.history.find(h=>['usoc_entity_decision','authorize','authorize_partial','authorized','split'].includes(h.action))?.actor],
+        ['Decisió registrada per',c.history.find(h=>['usoc_entity_decision','authorize','authorize_partial','authorized','split'].includes(h.action))?.actor],
         ['Registrat per',who('usoc_entity_return')||who('COMPLETED')||who('PARTIAL')],
         [(c.usoc_entity_account===true||c.uc004_entity_account===true)?'Conciliació del compte SIF':'Projecció WEB',(c.usoc_entity_account===true||c.uc004_entity_account===true)?(c.projection_status==='ACKNOWLEDGED'?'Retorn acreditat i conciliat':c.confirmed_cents>0?'Pendent de verificació':null):projectionLabels[c.projection_status]],
         ['Pagador',c.payer],['Beneficiari',c.beneficiary],
@@ -605,7 +604,8 @@ function bindEntityWorkflow(c) {
 function bindWorkflow(c) {
     if((c.usoc_entity_account===true||c.uc004_entity_account===true)){bindEntityWorkflow(c);return;}
     const target=$('workflow');
-    if (!editable || c.state==='COMPLETED' || staleCases.has(c.case_id) || !Number.isSafeInteger(c.version)) return;
+    if (c.state==='COMPLETED'||c.state==='CANCELLED'||c.unallocated_receipt===true) return;
+    const operational=editable&&!staleCases.has(c.case_id)&&Number.isSafeInteger(c.version)&&c.version>0;
     const commands=[];
     const changeLink=pendingCourseChangeLink(c);
     if(changeLink) commands.push(['open_course_change','Tramitar canvi de curs']);
@@ -626,14 +626,14 @@ function bindWorkflow(c) {
         // A conservation command is available only with the native protection
         // owner; absent evidence leaves the real reserve unchanged.
         if(protectedRetention) commands.push(['retain','Conservar els diners']);
-        commands.push(['authorize','Autoritzar el retorn pendent']);
+        commands.push(['authorize','Sol·licitar devolució']);
         if((c.original_tpv_only!==true||c.native_disposition_candidate===true) && c.origin==='Anul·lació de curs') commands.push(['change_pending','Marcar canvi de curs pendent']);
     }
     if(c.decide===true && c.state==='DECISION_REQUIRED' && c.origin==='Anul·lació de curs' &&
         c.resolution==='CHANGE_PENDING' && (c.confirmed_cents===0||c.projection_status==='ACKNOWLEDGED'))
         commands.push(['change_pending','Modificar l’opció del canvi pendent']);
     if(canDecide(c) && c.reserved_cents>1 && c.decision_lots?.length>0 && c.decision_lots.length<=100)
-        commands.push(['authorize_partial','Autoritzar una devolució parcial']);
+        commands.push(['authorize_partial','Sol·licitar una devolució parcial']);
     if(protectedRetention && c.protected_split_available===true && c.confirmed_cents===0 && c.reserved_cents>1
         && c.decision_lots?.length>0 && c.decision_lots.length<=100)
         commands.push(['split_protected','Retornar una part i conservar-ne la resta']);
@@ -646,18 +646,38 @@ function bindWorkflow(c) {
             c.transfer_projection_status==='ACKNOWLEDGED')
             commands.push(['confirm_transfer',c.reserved_cents>0?'Confirmar traspàs i mantenir romanent reservat':'Tancar traspàs conciliat']);
     }
+    // Keep unavailable actions visible, never bind a command handler to them.
+    if(!operational) commands.length=0;
+    const addUnavailable=(action,label,why)=>{
+        if(!commands.some(x=>x[0]===action)) commands.push([action,label,why]);
+    };
+    if(returnStage(c)){
+        addUnavailable('incident','Indicar un problema','Cal permís de gestió de l’expedient.');
+        addUnavailable('cancel_return','Cancelar retorn','Cal permís de decisió i una reserva pendent compatible.');
+        commands.sort((a,b)=>({incident:0,cancel_return:1}[a[0]]??2)-({incident:0,cancel_return:1}[b[0]]??2));
+    } else if(c.state==='DECISION_REQUIRED'&&c.resolution!=='CHANGE_PENDING'){
+        addUnavailable('authorize','Sol·licitar devolució','Cal permís de decisió i una reserva conciliada.');
+        addUnavailable('retain','Conservar els diners',['Baixa','Anul·lació de curs'].includes(c.origin)?
+            'Cal un acord i una reserva compatible amb la protecció econòmica.':'Disponible per a baixes i anul·lacions de curs.');
+        if(c.origin==='Anul·lació de curs')
+            addUnavailable('change_pending','Marcar canvi de curs pendent','Cal permís de decisió i una reserva compatible.');
+        commands.sort((a,b)=>({authorize:0,retain:1,change_pending:2}[a[0]]??3)-({authorize:0,retain:1,change_pending:2}[b[0]]??3));
+    } else if(c.state==='REVIEW'&&!['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution)){
+        addUnavailable('resolve','Resoldre la incidència','Cal una incidència operativa i permís de gestió.');
+    }
     if (!commands.length) return;
     const options=document.createElement('div');
-    options.className='row';
+    options.className=c.state==='DECISION_REQUIRED'?'row decision-actions':'row';
     const panel=document.createElement('div');
-    const footer=canSettle(c)&&$('barActions');
+    panel.className='case-command-panel';
+    const footer=(returnStage(c)||c.state==='REVIEW')&&$('barActions');
     if(footer) {
         footer.append(options);
         target.append(panel);
     } else target.append(options,panel);
     // Transfer remains owned by Consulta alumne, which verifies the exact
     // enrollment, reserve, destination and ACK. This link is navigation only.
-    if(canDecide(c)&&['Baixa','Anul·lació de curs'].includes(c.origin)
+    if(operational&&canDecide(c)&&['Baixa','Anul·lació de curs'].includes(c.origin)
         && Array.isArray(c.enrollment_ids)&&c.enrollment_ids.length===1
         && Number.isSafeInteger(c.enrollment_ids[0])&&c.enrollment_ids[0]>0
         && typeof c.dni==='string'&&/^[a-z0-9./ -]{1,32}$/i.test(c.dni)){
@@ -676,19 +696,27 @@ function bindWorkflow(c) {
         if($('reviewReturn')) $('reviewReturn').hidden=editing;
         if(editing) panel.scrollIntoView({block:'nearest'});
     }
-    if(canDecide(c) && c.reserved_cents>0 && !protectedRetention){
+    if(operational&&canDecide(c) && c.reserved_cents>0 && !protectedRetention){
         const notice=document.createElement('p');
         notice.className='hint';
         notice.textContent='Conservació no disponible: els '+eur(c.reserved_cents)+
             ' continuen reservats fins que es verifiqui la protecció econòmica independent.';
         target.append(notice);
     }
-    for(const [action,label] of commands){
+    for(const [action,label,unavailable] of commands){
         const button=document.createElement('button');
+        button.type='button';
         button.textContent=label;
         button.dataset.command=action;
         if(['incident','cancel_return'].includes(action)) button.className='red';
+        if(action==='authorize')button.className='primary';
         options.append(button);
+        if(unavailable){
+            button.disabled=true;
+            button.title=unavailable;
+            button.setAttribute?.('aria-label',label+' · '+unavailable);
+            continue;
+        }
         button.onclick=()=>{
             if(action==='open_course_change') {
                 if(!staleCases.has(c.case_id)) window.location.assign(changeLink);
@@ -698,8 +726,8 @@ function bindWorkflow(c) {
                 incident:'Es manté la reserva. Es deixaran pendents els avisos a secretaria@prisma.cat, gestio@prisma.cat i suport.informatic@prisma.cat.',
                 cancel_return:'Confirma que el retorn pendent encara no s’ha efectuat. Tornarà a Pendent de decidir amb la reserva intacta. Es conservaran la factura rectificativa ja emesa i els retorns acreditats. No es farà cap moviment de diners.',
                 resolve:'La reserva continua vigent. Comprova que el retorn no s’hagi fet abans de tornar-lo a tramitar.',
-                retain:'La reserva només es reduirà si la cobertura fiscal vigent correspon als diners que es conserven i es registra l’acord. Els diners continuaran vinculats a la inscripció d’origen. No es farà cap moviment bancari.',
-                authorize:'S’autoritzarà el retorn de '+eur(c.reserved_cents)+'. No es farà cap moviment bancari.',
+                retain:'Es desarà l’acord i es verificarà la reserva i la cobertura fiscal. Si no queda obligació fiscal vigent i els lots compleixen el circuit natiu, els diners quedaran disponibles com a saldo lliure; altrament es mantindrà la protecció corresponent. No es farà cap moviment bancari.',
+                authorize:'Es deixarà pendent de retornar l’import de '+eur(c.reserved_cents)+'. No es farà cap moviment bancari.',
                 split_protected:'S’autoritzarà només la part seleccionada i es conservarà la resta a la matrícula original si l’acord i la protecció es verifiquen. No es farà cap moviment bancari.',
                 authorize_partial:'Només s’autoritzarà l’import indicat. La resta seguirà reservada i pendent de decidir en aquest expedient. No es farà cap moviment bancari. Quan s’acrediti el retorn autoritzat, es podrà decidir sobre la resta.',
                 change_pending:'Es mantindrà l’expedient obert i la reserva intacta. El canvi s’ha de confirmar i conciliar al nou circuit de Consulta alumne. No es reactiva la matrícula ni es traspassa cap import ara.',
@@ -898,7 +926,8 @@ function bindInvoiceDocuments(c) {
 }
 function openCase(c) {
     if(activeRequest!==null) return;
-    $('title').textContent=c.reference+' · '+c.student;
+    $('title').textContent=courseDisplayName(c);
+    $('caseSubtitle').textContent=c.student+' · Expedient '+c.reference;
     const entries=$('inbox').dataset.invoices==='1' && Array.isArray(c.enrollment_ids)
         ? c.enrollment_ids.filter(id=>Number.isSafeInteger(id)&&id>0&&id<=2147483647)
             .map(id=>'<a target="_blank" rel="noopener noreferrer" href="/alumnes/factura/#/enrollment/'+id+'">Obrir el visor de factures · Matrícula '+id+'</a>').join('<br>')
@@ -929,16 +958,16 @@ function openCase(c) {
         (projectionLabels[h.projection_status||h.transfer_projection_status]?'<small>'+projectionLabels[h.projection_status||h.transfer_projection_status]+'</small>':'')+proof(h)+recovery(h)+transferRecovery(h)+'</div>').join('');
     $('detail').innerHTML=`<nav id="tabs" role="tablist" aria-label="Detall de l’expedient"><button>${glyph.Wallet}${canSettle(c)?'Vincular devolució':'Expedient'}</button>
         <button>${glyph.ReceiptText}Factures relacionades</button><button>${glyph.History}Historial</button></nav>
-        <div id="inside"><div class="row"><h2>${esc(c.course)}</h2>${badge(c)}
-        <span class="right">${esc(c.course_code)}${c.edition?' · Edició: '+esc(c.edition):''} · ${esc(c.dni)} · ${esc(c.origin)}</span></div>
+        <div id="inside"><div class="case-meta">${badge(c)}
+        <span>${esc(c.course_code)}${c.edition?' · Edició: '+esc(c.edition):''} · ${esc(c.dni)} · ${esc(c.origin)}</span></div>
         <div class="box stats"><div><small>${c.allocation_status==='QUARANTINE_REVIEW'?'Import disponible':['HANDED_OFF','CUSTODY_RESOLVED','CUSTODY_RETURNED','CUSTODY_BALANCE_SETTLED'].includes(c.allocation_status)?'Import pendent de custòdia':c.unallocated_receipt===true?'Cobrament rebut':'Import del cas'}</small><b>${eur(c.requested_cents)}</b></div>
         <div><small>Retornat</small><b>${eur(c.confirmed_cents)}</b></div>
         <div><small>${c.resolution==='CHANGE_PENDING'?'Reservat per al canvi':['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution)?'Traspassat':c.g===2?'Per decidir':c.g===5?'Import resolt':'Per retornar'}</small><b>${['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution)?(c.transferAmountValid?eur(c.transferred_cents):'Revisió'):eur(c.g===2||c.g===5?c.value:c.due)}</b></div></div>
         ${c.g<4&&c.g!==2&&c.undecided>0?'<p class="hint">'+eur(c.undecided)+' addicionals reservats per decidir. No són un retorn autoritzat.</p>':''}
-        <div data-panel><div id="workflow"></div>${workflowAccessNotice(c)}${c.state==='COMPLETED'&&c.g!==4?'<p class="hint">'+((c.usoc_entity_account===true||c.uc004_entity_account===true)?'Cal verificar la conciliació del compte de l’entitat al SIF. No registris un altre retorn.':'No hi ha cap import pendent de retornar. L’expedient es tancarà quan totes les projeccions WEB estiguin confirmades. No registris un altre retorn.')+'</p>':''}${c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'?'<p class="hint">El tram autoritzat ja està acreditat. Cal confirmar la projecció WEB abans de decidir sobre la resta reservada.</p>':''}${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel nou circuit de canvi de curs de Consulta alumne; no es pot tancar des d’aquesta pantalla.</p>':''}${c.resolution==='TRANSFER_PROJECTION_PENDING'?'<p class="hint">Traspàs registrat sense nou retorn. '+(c.transfer_projection_status==='ACKNOWLEDGED'?(c.reserved_cents>0?'La projecció WEB està confirmada; confirma el moviment i mantén el romanent reservat.':'La projecció WEB està confirmada; es pot tancar l’expedient.'):(c.transfer_projection_status==='PENDING'&&editable&&$('inbox').dataset.transferRecovery==='1'&&c.manage?'Pots recuperar la projecció del traspàs des de l’historial, sense repetir el moviment.':'Cal verificar la projecció WEB abans de tancar l’expedient.'))+'</p>':''}${c.transferAmountValid&&c.reserved_cents>0?'<p class="hint">Traspassat: '+eur(c.transferred_cents)+' · Romanent reservat: '+eur(c.reserved_cents)+'</p>':''}${facts(c)}<div id="paymentPanel">${payment(c)}</div></div>
+        <div data-panel>${workflowAccessNotice(c)}<div id="workflow">${c.state==='DECISION_REQUIRED'&&c.resolution!=='CHANGE_PENDING'?'<h3 class="decision-heading">Què fem amb els diners?</h3>':''}</div>${c.state==='COMPLETED'&&c.g!==4?'<p class="hint">'+((c.usoc_entity_account===true||c.uc004_entity_account===true)?'Cal verificar la conciliació del compte de l’entitat al SIF. No registris un altre retorn.':'No hi ha cap import pendent de retornar. L’expedient es tancarà quan totes les projeccions WEB estiguin confirmades. No registris un altre retorn.')+'</p>':''}${c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'?'<p class="hint">El tram autoritzat ja està acreditat. Cal confirmar la projecció WEB abans de decidir sobre la resta reservada.</p>':''}${staleCases.has(c.case_id)?'<p class="hint" role="status">Resultat pendent de verificar. Actualitza la pàgina i consulta l’historial abans de tornar a tramitar el retorn.</p>':''}${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel nou circuit de canvi de curs de Consulta alumne; no es pot tancar des d’aquesta pantalla.</p>':''}${c.resolution==='TRANSFER_PROJECTION_PENDING'?'<p class="hint">Traspàs registrat sense nou retorn. '+(c.transfer_projection_status==='ACKNOWLEDGED'?(c.reserved_cents>0?'La projecció WEB està confirmada; confirma el moviment i mantén el romanent reservat.':'La projecció WEB està confirmada; es pot tancar l’expedient.'):(c.transfer_projection_status==='PENDING'&&editable&&$('inbox').dataset.transferRecovery==='1'&&c.manage?'Pots recuperar la projecció del traspàs des de l’historial, sense repetir el moviment.':'Cal verificar la projecció WEB abans de tancar l’expedient.'))+'</p>':''}${c.transferAmountValid&&c.reserved_cents>0?'<p class="hint">Traspassat: '+eur(c.transferred_cents)+' · Romanent reservat: '+eur(c.reserved_cents)+'</p>':''}<div class="case-facts">${facts(c)}</div><div id="paymentPanel">${payment(c)}</div></div>
         <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div>${c.fiscal_status==='PENDING_REVIEW'?'<p class="hint">'+((c.usoc_entity_account===true||c.uc004_entity_account===true)?'Cal resoldre el circuit fiscal de l’entitat a Dades de l’expedient.':'Cal revisar els documents al circuit fiscal autoritzat. Aquesta pantalla no emet rectificatives.')+'</p>':''}<div class="invoice-table"><table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th><th>Acció</th></tr></thead><tbody>${invoices}</tbody></table></div>${invoices?'':'Sense documents visibles'}${invoices&&!invoiceCanQuery(c)?'<p class="hint">'+esc(invoiceAccessMessage(c))+' Els números de l’expedient no acrediten un PDF.</p>':''}<div id="invoiceResult" class="invoice-result" role="status" hidden></div></div>
         <div data-panel hidden>${recoverGap}${log||'Sense anotacions visibles'}</div></div>
-        <footer id="bar"><div id="barActions"></div><button id="barBack" hidden>Tornar a l’expedient</button>${canLink(c)?'<button id="reviewReturn" class="primary right" disabled>Revisar el retorn</button>':''}<small id="barNotice">${canLink(c)?'Només vincula o registra retorns acreditats. Aquesta pantalla no ordena devolucions al banc.':'Consulta de l’expedient.'}</small></footer>`;
+        <footer id="bar"><div id="barActions"></div><button id="barBack" hidden>Tornar a l’expedient</button>${returnStage(c)?'<button id="reviewReturn" class="primary right" disabled>Revisar el retorn</button>':''}<small id="barNotice">${canLink(c)?'Registra o vincula un retorn ja efectuat. Aquesta pantalla no ordena devolucions al banc.':returnStage(c)?'El registre del retorn no està disponible per a aquest expedient.':c.state==='DECISION_REQUIRED'?'La decisió no executa cap devolució bancària.':''}</small></footer>`;
     $('inside').querySelectorAll('[data-proof]').forEach(button=>button.onclick=async()=>{
         button.disabled=true;
         const version=Number(button.dataset.proof);
@@ -1008,6 +1037,7 @@ function openCase(c) {
         panels.forEach((el,j)=>el.hidden=i!==j);
         $('barActions').hidden=i!==0;
         $('barBack').hidden=i===0;
+        $('barNotice').hidden=i!==0;
         if($('reviewReturn')) $('reviewReturn').hidden=i!==0||$('workflow').dataset.editing==='true';
         $('inside').scrollTop=0;
     }

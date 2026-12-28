@@ -31,11 +31,14 @@ const code='const $=id=>document.getElementById(id);'+
     source.slice(source.indexOf('function pendingCourseChangeLink('),source.indexOf('function openCase('))+
     ';globalThis.run=bindWorkflow;globalThis.label=changeOptionLabel;';
 vm.runInNewContext(code,context);
-const buttons=()=>nodes.workflow.children[0]?.children??[];
+const allButtons=()=>nodes.workflow.children[0]?.children??[];
+const buttons=()=>allButtons().filter(b=>!b.disabled);
 const command=name=>buttons().find(b=>b.dataset.command===name);
 (async()=>{
  reset();context.run(item);
  assert.ok(command('authorize')&&command('change_pending'));
+ assert.equal(command('authorize').textContent,'Sol·licitar devolució');
+ assert.ok(allButtons().find(b=>b.dataset.command==='retain').disabled);
  command('change_pending').onclick();
  assert.equal(nodes.submitCase.disabled,true);
  await nodes.submitCase.onclick();assert.equal(requests.length,0);
@@ -75,12 +78,18 @@ const command=name=>buttons().find(b=>b.dataset.command===name);
  assert.match(context.label({...pending,change_discount_percent:undefined}),/no registrada/);
  reset();context.run({...pending,decide:false});assert.equal(command('change_pending'),undefined);
  reset();context.run({...item,origin:'Baixa'});assert.equal(command('change_pending'),undefined);
+ assert.ok(!allButtons().some(b=>b.dataset.command==='change_pending'));
+ reset();context.run({...item,manage:false,decide:false});
+ for(const name of ['authorize','retain','change_pending']){
+     const disabled=allButtons().find(b=>b.dataset.command===name);
+     assert.ok(disabled&&disabled.disabled&&!disabled.onclick,name);
+ }
  reset();context.run({...item,confirmed_cents:3500,projection_status:'ACKNOWLEDGED'});
  assert.ok(command('change_pending'));
  reset();context.run({...item,confirmed_cents:3500,projection_status:'PENDING'});
  assert.equal(command('change_pending'),undefined);
  // Cancellation is an economic decision, not an incident or a refund.
- const cancellable={...item,requested_cents:6500,authorized_cents:6500,state:'AUTHORIZED',g:0};
+ const cancellable={...item,requested_cents:6500,authorized_cents:6500,state:'AUTHORIZED',g:0,due:6500};
  reset();context.run(cancellable);
  assert.ok(command('incident')&&command('cancel_return'));
  assert.equal(command('cancel_return').textContent,'Cancelar retorn');
@@ -160,6 +169,12 @@ const command=name=>buttons().find(b=>b.dataset.command===name);
  assert.equal(nodes.reviewReturn.hidden,false);
  assert.equal(nodes.workflow.dataset.editing,'false');
  assert.equal(requests.length,0);
+ reset();nodes.barActions=new Element();
+ context.run({...cancellable,manage:false,decide:false});
+ for(const name of ['incident','cancel_return']){
+     const control=nodes.barActions.children[0].children.find(b=>b.dataset.command===name);
+     assert.ok(control.disabled&&!control.onclick);
+ }
  reset();
  context.run({...retention,dni:'12345678Z'});
  const link=nodes.workflow.children[0].children.find(b=>b.className==='wallet-link');
