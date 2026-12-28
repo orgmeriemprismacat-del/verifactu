@@ -169,3 +169,18 @@ Prova de política sense BD: `php sif/tests/run-cron-mail-production-scopes-no-d
 ### FAC044 · Conciliació de cobraments sense assignar (DEV, candidat)
 
 `devolucions-conciliar-cobraments.php` invoca el propietari privat `reconcile-fac044-unallocated.php --cron`. Processa fins a 100 rebuts per execució i conserva un cursor privat sota lock. Requereix el cens READ aprovat `private/fac044-intake/unallocated-review-grants.json`, permisos privats, i els gates DEV existents de FAC044. Sense gates respon DISABLED. No programa aquest cron, no retorna diners, no emet factures, no substitueix el consumidor d'intake INTRA. Provar primer `--preview` en DEV. NO GO operatiu fins a QA física i aprovació del propietari. Vegeu [decisió](../../../00-control/01-governanca/DEC-INTRA-FAC044-UNALLOCATED-OWNER-2026-12-26-01.md).
+
+## Correus de factures manuals — diagnòstic 28/12/2026
+
+El llançador únic recurrent és `scripts/cron/correus-factures-manuals.php`
+(lot 20); l'informe habitual és `private/logs/correus-factures-manuals-last.json`,
+i l'històric CLI directe conserva `manual-invoice-mail-last.json`. Ambdós
+comparteixen lock privat i consumidor UC058; no executar el genèric per a les
+mateixes notificacions. S'identifiquen gates, connexions, custòdia, perfil i
+PHPMailer/TLS abans de qualsevol claim. Els pendents de PDF/conciliació es
+posposen; les indisponibilitats temporals pre-claim no es converteixen en
+enviaments fallits; cap SENDING es reintenta automàticament. El report agrega
+pendents elegibles, gates, espera PDF/conciliació/preparació, fallades i
+enviaments acceptats. No és prova de recepció a la bústia. Consultar
+[runbook](../../../documentacio/07-operacio-i-desplegaments/FAC036-CRON-CORREU-DEV-2026-12-28.md).
+No programar, canviar flags o reactivar avisos per aquesta revisió.

@@ -72,19 +72,41 @@ final class TransitionalCronEnvironment
             && (!$send || getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1');
     }
 
+    /** Exact non-secret blocker for the manual cron; same gate as mailReady. */
+    public static function manualMailBlockReason(): ?string
+    {
+        $env = getenv('SIF_ENV');
+        if (!in_array($env, ['development', 'preproduction', 'production'], true))
+            return 'MANUAL_SMTP_ENVIRONMENT_MISMATCH';
+        if ($env === 'development') {
+            // DEV bootstrap derives the global SMTP flag from the QA address.
+            // Report the recipient failure first, not an unexplained disabled flag.
+            if (!CourseLegacyNoticePolicy::smtpRecipientPolicyReady())
+                return 'MANUAL_SMTP_QA_NOT_READY';
+            if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1')
+                return 'MANUAL_SMTP_GLOBAL_DISABLED';
+            return getenv('SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED') === '1'
+                ? null : 'MANUAL_SMTP_DEV_DISABLED';
+        }
+        if (!self::runtimeTransitional()) return 'MANUAL_SMTP_TRANSITIONAL_REQUIRED';
+        if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1') return 'MANUAL_SMTP_GLOBAL_DISABLED';
+        if (getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1') return 'MANUAL_SMTP_RECIPIENT_POLICY_DISABLED';
+        if ($env === 'preproduction')
+            return getenv('SIF_CRON_MANUAL_MAIL_PRE_ENABLED') === '1' ? null : 'MANUAL_SMTP_PRE_DISABLED';
+        if (getenv('SIF_CRON_MANUAL_MAIL_PROD_ENABLED') !== '1') return 'MANUAL_SMTP_PROD_DISABLED';
+        if (getenv('SIF_CRON_MANUAL_MAIL_PROD_LEGACY_DRAIN_CONFIRMED') !== '1') return 'MANUAL_SMTP_PROD_DRAIN_REQUIRED';
+        return null;
+    }
+
     public static function mailReady(string $scope): bool
     {
         if (!isset(self::MAIL_FLAGS[$scope])) return false;
+        if ($scope === 'MANUAL') return self::manualMailBlockReason() === null;
         $env = getenv('SIF_ENV');
         if ($env === 'production') return self::productionMailReady($scope);
         if (!in_array($env, ['development', 'preproduction'], true)
             || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
             || !CourseLegacyNoticePolicy::smtpRecipientPolicyReady()) return false;
-        if ($scope === 'MANUAL') {
-            return $env === 'development'
-                ? getenv('SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED') === '1'
-                : self::runtimeTransitional() && getenv('SIF_CRON_MANUAL_MAIL_PRE_ENABLED') === '1';
-        }
         return true;
     }
 

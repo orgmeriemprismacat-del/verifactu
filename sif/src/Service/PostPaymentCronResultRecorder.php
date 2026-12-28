@@ -204,6 +204,13 @@ final class PostPaymentCronResultRecorder
                     $summary['worker_result'][$key] = $payload[$key];
                 }
             }
+            if ($role === 'MANUAL_INVOICE_SMTP_QA') {
+                foreach (['wait_document','wait_settlement','wait_preparation',
+                    'already_terminal','eligible_due','gated_pending'] as $key) {
+                    if (isset($payload[$key]) && is_int($payload[$key]) && $payload[$key]>=0)
+                        $summary['worker_result'][$key]=$payload[$key];
+                }
+            }
             if ($role === 'GIFT_SMTP_QA') {
                 // Keep the fiscal phase independent of commercial receipt counts.
                 foreach (['fiscal_scanned','fiscal_enqueued','fiscal_waiting','fiscal_buyer_scope',
@@ -385,7 +392,7 @@ final class PostPaymentCronResultRecorder
     private static function reportEnvironment(string $role): string
     {
         // Legacy offline callers without a runtime keep the historical DEV label.
-        if (getenv('SIF_ENV') === false && !in_array($role, ['AEAT_INCIDENT_MAIL', 'GIFT_SMTP_QA', 'PAYMENT_DENIED_MAIL_QA'], true)) return 'development';
+        if (getenv('SIF_ENV') === false && !in_array($role, ['AEAT_INCIDENT_MAIL', 'GIFT_SMTP_QA', 'PAYMENT_DENIED_MAIL_QA', 'MANUAL_INVOICE_SMTP_QA'], true)) return 'development';
         $environment = strtolower(trim((string) getenv('SIF_ENV')));
         return in_array($environment, ['development', 'test', 'preproduction', 'production'], true)
             ? $environment : 'unknown';

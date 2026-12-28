@@ -192,6 +192,20 @@ final class PrivatePaymentNotificationWorker
     private bool $manualInvoiceScope = false;
     private bool $paymentReceiptScope = false;
 
+    /** Exactly the same manual lanes are used by selection, direct processing
+     * and cron diagnostics. A disabled producer must not poison PENDING rows. */
+    public static function manualInvoiceEligibleCodes(): array
+    {
+        $codes=self::MANUAL_INVOICE_CODES;
+        if (!ManualWorkspaceInvoiceMail::enabled())
+            $codes=array_values(array_diff($codes,[ManualWorkspaceInvoiceMail::PRIMARY,ManualWorkspaceInvoiceMail::COPY]));
+        if (!ManualWorkspaceInvoiceMail::directDeliveryEnabled())
+            $codes=array_values(array_diff($codes,[ManualWorkspaceInvoiceMail::DIRECT_PRIMARY,ManualWorkspaceInvoiceMail::DIRECT_COPY]));
+        if (!InvoicePaymentLinkMail::enabled())
+            $codes=array_values(array_diff($codes,[InvoicePaymentLinkMail::CODE]));
+        return $codes;
+    }
+
     /** Enforced on processOne and runBatch BEFORE querying or SMTP. */
     private function assertManualInvoiceSmtpEnabled(bool $sendReal): void
     {
@@ -249,6 +263,9 @@ final class PrivatePaymentNotificationWorker
         $this->assertLegacyCourseSmtpEnabled($sendReal);
         $this->assertDeniedPaymentSmtpEnabled($sendReal);
         $this->assertManualInvoiceSmtpEnabled($sendReal);
+        if ($sendReal && $this->manualInvoiceScope) {
+            ManualInvoiceMailCronReport::assertDocumentRoot($documentRoot,dirname(__DIR__,2));
+        }
         if ($sendReal && getenv('SIF_ENV') === 'production'
             && ($this->paymentReceiptScope || $this->legacyCourseScope || $this->manualInvoiceScope)) {
             if ($this->paymentReceiptScope && !TransitionalCronEnvironment::productionMailReady('RECEIPT')) {
@@ -256,7 +273,7 @@ final class PrivatePaymentNotificationWorker
             }
             TransitionalCronEnvironment::assertConnectedDatabases($sif, $legacy);
         }
-        if ($sendReal && $this->manualInvoiceScope && getenv('SIF_ENV') === 'preproduction') {
+        if ($sendReal && $this->manualInvoiceScope && getenv('SIF_ENV') !== 'production') {
             TransitionalCronEnvironment::assertConnectedDatabases($sif, $legacy);
         }
         // Batch entrypoint has the same pre-I/O safety fence as processOne().
@@ -267,44 +284,40 @@ final class PrivatePaymentNotificationWorker
         if ($sendReal && $this->giftReceiptScope && !self::giftSmtpReady()) {
             throw new \LogicException('REGAL SMTP requires explicit environment authorization');
         }
-        $eligible = $this->allowedCodes;
-        if ($sendReal && $this->deniedPaymentScope && getenv('SIF_ENV')==='production') {
-            $eligible=array_values(array_intersect($eligible,RedsysDeniedPaymentNoticePolicy::codes(true)));
-        }
-        if ($sendReal && !$this->paymentReceiptScope && TransitionalCronEnvironment::productionMailReady('RECEIPT')) {
-            $eligible = array_values(array_diff($eligible, self::PAYMENT_RECEIPT_CODES));
-        }
-        if ($this->manualInvoiceScope && getenv('SIF_ENV')!=='development' && !ManualWorkspaceInvoiceMail::enabled()) {
-            $eligible=array_values(array_diff($eligible,[ManualWorkspaceInvoiceMail::PRIMARY,ManualWorkspaceInvoiceMail::COPY]));
-        }
-        if ($this->manualInvoiceScope && !ManualWorkspaceInvoiceMail::directDeliveryEnabled()) {
-            $eligible = array_values(array_diff($eligible, [ManualWorkspaceInvoiceMail::DIRECT_PRIMARY, ManualWorkspaceInvoiceMail::DIRECT_COPY]));
-        }
-        if (!InvoicePaymentLinkMail::enabled()) $eligible=array_values(array_diff($eligible,[InvoicePaymentLinkMail::CODE]));
-        if (!GiftFiscalDeliveryProducer::enabled()) {
-            $eligible = array_values(array_diff($eligible,[GiftFiscalDeliveryPlanner::TEMPLATE]));
-        }
-        if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
-            $eligible = array_values(array_diff($eligible,RedsysDeniedPaymentNoticePolicy::codesFor('REGAL')));
-        }
+        $eligible = $this->manualInvoiceScope ? self::manualInvoiceEligibleCodes() : $this->allowedCodes;
         $legacyGiftFilter = '';
-        if ($sendReal && (!self::giftSmtpReady()
-            || (getenv('SIF_ENV') === 'production' && !$this->giftReceiptScope))) {
-            if ($this->allowedCodes === self::APPROVED_CODES && self::legacyGiftReceiptMode()) {
-                $eligible = array_values(array_diff($eligible, [GiftCardRecoveryService::RESEND, GiftPaymentResguard::CODE]));
-                // Filter before LIMIT so blocked new rows cannot starve the
-                // historical queue or unrelated notification templates.
-                $legacyGiftFilter = " AND (TEMPLATE_CODE <> 'GIFT_PAYMENT_CONFIRMED' OR ("
-                    . self::legacyGiftReceiptPredicate() . "))";
-            } else {
-                $eligible = array_values(array_diff($eligible, self::GIFT_RECEIPT_CODES));
+        if (!$this->manualInvoiceScope) {
+            if ($sendReal && $this->deniedPaymentScope && getenv('SIF_ENV')==='production') {
+                $eligible=array_values(array_intersect($eligible,RedsysDeniedPaymentNoticePolicy::codes(true)));
             }
-        }
-        if ($sendReal && getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') !== '1') {
-            $eligible = array_values(array_diff($eligible, [GiftCardRecoveryService::RESEND]));
-        }
-        if ($sendReal && !GiftPaymentResguard::smtpAllowed()) {
-            $eligible = array_values(array_diff($eligible, [GiftPaymentResguard::CODE]));
+            if ($sendReal && !$this->paymentReceiptScope && TransitionalCronEnvironment::productionMailReady('RECEIPT')) {
+                $eligible = array_values(array_diff($eligible, self::PAYMENT_RECEIPT_CODES));
+            }
+            if (!InvoicePaymentLinkMail::enabled()) $eligible=array_values(array_diff($eligible,[InvoicePaymentLinkMail::CODE]));
+            if (!GiftFiscalDeliveryProducer::enabled()) {
+                $eligible = array_values(array_diff($eligible,[GiftFiscalDeliveryPlanner::TEMPLATE]));
+            }
+            if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
+                $eligible = array_values(array_diff($eligible,RedsysDeniedPaymentNoticePolicy::codesFor('REGAL')));
+            }
+            if ($sendReal && (!self::giftSmtpReady()
+                || (getenv('SIF_ENV') === 'production' && !$this->giftReceiptScope))) {
+                if ($this->allowedCodes === self::APPROVED_CODES && self::legacyGiftReceiptMode()) {
+                    $eligible = array_values(array_diff($eligible, [GiftCardRecoveryService::RESEND, GiftPaymentResguard::CODE]));
+                    // Filter before LIMIT so blocked new rows cannot starve the
+                    // historical queue or unrelated notification templates.
+                    $legacyGiftFilter = " AND (TEMPLATE_CODE <> 'GIFT_PAYMENT_CONFIRMED' OR ("
+                        . self::legacyGiftReceiptPredicate() . "))";
+                } else {
+                    $eligible = array_values(array_diff($eligible, self::GIFT_RECEIPT_CODES));
+                }
+            }
+            if ($sendReal && getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') !== '1') {
+                $eligible = array_values(array_diff($eligible, [GiftCardRecoveryService::RESEND]));
+            }
+            if ($sendReal && !GiftPaymentResguard::smtpAllowed()) {
+                $eligible = array_values(array_diff($eligible, [GiftPaymentResguard::CODE]));
+            }
         }
         if ($eligible === []) return [];
         if (getenv('SIF_ENV') !== 'development') {
@@ -361,6 +374,9 @@ final class PrivatePaymentNotificationWorker
         $this->assertLegacyCourseSmtpEnabled($sendReal);
         $this->assertDeniedPaymentSmtpEnabled($sendReal);
         $this->assertManualInvoiceSmtpEnabled($sendReal);
+        if ($sendReal && $this->manualInvoiceScope) {
+            ManualInvoiceMailCronReport::assertDocumentRoot($documentRoot,dirname(__DIR__,2));
+        }
         if ($sendReal && getenv('SIF_ENV') === 'production'
             && ($this->paymentReceiptScope || $this->legacyCourseScope || $this->manualInvoiceScope)) {
             if ($this->paymentReceiptScope && !TransitionalCronEnvironment::productionMailReady('RECEIPT')) {
@@ -368,7 +384,7 @@ final class PrivatePaymentNotificationWorker
             }
             TransitionalCronEnvironment::assertConnectedDatabases($sif, $legacy);
         }
-        if ($sendReal && $this->manualInvoiceScope && getenv('SIF_ENV') === 'preproduction') {
+        if ($sendReal && $this->manualInvoiceScope && getenv('SIF_ENV') !== 'production') {
             TransitionalCronEnvironment::assertConnectedDatabases($sif, $legacy);
         }
         // Fail BEFORE any source read, composer or outbox claim. Otherwise a
@@ -432,7 +448,7 @@ final class PrivatePaymentNotificationWorker
         if (!in_array((string) $row['TEMPLATE_CODE'], $this->allowedCodes, true)) {
             return ['uuid_notification' => $uuid, 'status' => 'UNSUPPORTED_TEMPLATE_REVIEW', 'sent' => false];
         }
-        if ($this->manualInvoiceScope && getenv('SIF_ENV')!=='development'
+        if ($this->manualInvoiceScope
             && in_array($row['TEMPLATE_CODE'],[ManualWorkspaceInvoiceMail::PRIMARY,ManualWorkspaceInvoiceMail::COPY],true)
             && !ManualWorkspaceInvoiceMail::enabled()) {
             return ['uuid_notification'=>$uuid,'status'=>'LINKED_TERMINAL_DISABLED','sent'=>false];
@@ -481,10 +497,21 @@ final class PrivatePaymentNotificationWorker
             // Dry runs and the postclaim check remain read-only.
             $prepared = $this->composer->prepare($sif, $legacy, $row, $documentRoot, $sendReal, $sendReal);
         } catch (\Throwable $error) {
+            if ($sendReal && $this->manualInvoiceScope
+                && ($error instanceof \PDOException
+                    || ($error instanceof \Prisma\Sif\Exception\SifException && $error->getCode()===503))) {
+                // Storage/dependency/SQL read unavailable before any claim or
+                // SMTP. Preserve the notice; only a proven conditional
+                // postponement authorizes the next scan. Never retry SENDING.
+                $this->postponeManualPreparation($sif,$row,5);
+                return ['uuid_notification'=>$uuid,'status'=>'WAIT_PREPARATION','sent'=>false];
+            }
             // Known PRE-SMTP preparation failure is safe to classify as FAILED;
             // an operator can repair the source and explicitly requeue it.
             if ($sendReal) {
-                $claim = $this->delivery->claim($sif, $uuid);
+                $claim = $this->manualInvoiceScope
+                    ? $this->delivery->claim($sif,$uuid,'SMTP',(string)$row['RECIPIENT_HASH'],(string)$row['TEMPLATE_CODE'])
+                    : $this->delivery->claim($sif, $uuid);
                 if ($claim['should_send'] === true) {
                     $this->delivery->complete(
                         $sif, $uuid, (string) $claim['uuid_delivery_attempt'],
@@ -496,7 +523,9 @@ final class PrivatePaymentNotificationWorker
             return ['uuid_notification' => $uuid, 'status' => 'REVIEW_REQUIRED', 'sent' => false];
         }
         if ($prepared['ready'] !== true) {
-            if ($sendReal && in_array($prepared['reason'] ?? '', ['WAIT_DOCUMENT', 'WAIT_SETTLEMENT'], true)) {
+            if ($sendReal && $this->manualInvoiceScope && in_array($prepared['reason'] ?? '', ['WAIT_DOCUMENT', 'WAIT_SETTLEMENT'], true)) {
+                $this->postponeManualPreparation($sif,$row,1);
+            } elseif ($sendReal && in_array($prepared['reason'] ?? '', ['WAIT_DOCUMENT', 'WAIT_SETTLEMENT'], true)) {
                 $postpone = $sif->prepare(
                     "UPDATE notification_outbox
                      SET NEXT_ATTEMPT_AT = ?
@@ -522,7 +551,9 @@ final class PrivatePaymentNotificationWorker
             return ['uuid_notification' => $uuid, 'status' => 'SIMULATED_READY', 'sent' => false];
         }
         // The SIF transaction commits BEFORE any network operation.
-        $claim = $this->delivery->claim($sif, $uuid);
+        $claim = $this->manualInvoiceScope
+                    ? $this->delivery->claim($sif,$uuid,'SMTP',(string)$row['RECIPIENT_HASH'],(string)$row['TEMPLATE_CODE'])
+                    : $this->delivery->claim($sif, $uuid);
         if ($claim['should_send'] !== true) {
             return [
                 'uuid_notification' => $uuid,
@@ -594,6 +625,10 @@ final class PrivatePaymentNotificationWorker
             if (($current['TEMPLATE_CODE'] ?? null) === GiftFiscalDeliveryPlanner::TEMPLATE
                 && !GiftFiscalDeliveryProducer::enabled()) {
                 throw new \RuntimeException('REGAL fiscal delivery policy disabled after claim');
+            }
+            if ($this->manualInvoiceScope && (!TransitionalCronEnvironment::mailReady('MANUAL')
+                || !in_array($current['TEMPLATE_CODE'],self::manualInvoiceEligibleCodes(),true))) {
+                throw new \RuntimeException('Manual mail authorization changed after claim');
             }
             $latest = $this->composer->prepare($sif, $legacy, $current, $documentRoot);
             if ($latest['ready'] !== true
@@ -712,6 +747,20 @@ final class PrivatePaymentNotificationWorker
             return array_map(self::canonicalJsonValue(...), $value);
         }
         return $value;
+    }
+
+    private function postponeManualPreparation(\PDO $sif,array $row,int $minutes): void
+    {
+        $next=(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')))
+            ->modify('+'.$minutes.' minutes')->format('Y-m-d H:i:s.u');
+        $q=$sif->prepare("UPDATE notification_outbox SET NEXT_ATTEMPT_AT=?
+            WHERE UUID_NOTIFICATION=? AND STATUS='PENDING' AND TEMPLATE_CODE=?
+              AND RECIPIENT_HASH=? AND (NEXT_ATTEMPT_AT <=> ?)");
+        if (!$q instanceof \PDOStatement || !$q->execute([$next,$row['UUID_NOTIFICATION'],
+            $row['TEMPLATE_CODE'],$row['RECIPIENT_HASH'],$row['NEXT_ATTEMPT_AT']??null])
+            || $q->rowCount()!==1) {
+            throw new \RuntimeException('Manual notification postponement not confirmed');
+        }
     }
 
     private function nowMadrid(): string
