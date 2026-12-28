@@ -1866,3 +1866,22 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money
 #prisma-modal-academic-enrollment .v12-invoice-panel .v12-invoice-badge { display:inline-block; margin-top:5px; padding:3px 9px; border-radius:12px; font-size:12px; font-weight:600; color:#486aa9; background:#edf3f7; }
 #prisma-modal-academic-enrollment .v12-invoice-panel .v12-invoice-paid { background:#e1f3eb; color:#16643c; }
 #prisma-modal-academic-enrollment .v12-invoice-panel .v12-invoice-diagnostic { flex:0 1 420px; color:#795315; background:#fff6e3; border:1px solid #ead8af; padding:8px 10px; border-radius:6px; overflow-wrap:anywhere; }
+
+/* V12 follow-up: a secondary screen already has its own return action.
+   Suppress only the generic redundant footer, never the owner's controls. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.v3-money, .payer-v2) > .modal-footer:has(> button[data-bs-dismiss="modal"]:only-child) {
+    display:none!important;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-wallet-proof {
+    margin:8px 0 12px;color:#52697d;font-size:12px;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-wallet-proof > summary {
+    color:#145680;font-weight:600;cursor:pointer;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-wallet-proof > p {margin:6px 0}
+/* The header title may span two lines on a phone; never push the close
+   button out of the header or shrink it below the established square. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-header .v12-dialog-title {
+    flex:1 1 0;min-width:0;overflow-wrap:anywhere;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-header .btn-close {flex:0 0 36px}

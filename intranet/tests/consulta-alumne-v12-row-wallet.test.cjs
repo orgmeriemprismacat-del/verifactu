@@ -166,7 +166,10 @@ siblings.resolve(batch([balance(40,'WEB_ONLY',8000,2000,777),balance(41,'WEB_ONL
 wallets[0].resolve(reply(40,{metrics:{...metrics,available:0}}));
 wallets[1].resolve(reply(41));
 assert(!badge(records[0],'v12-other-money'));
+assert.equal(ctx.snapshotOtherWalletAmount('40','41'),0,'shared IDPAG is not independent');
+assert.equal(ctx.snapshotOtherWalletAmount('40','42'),null,'unread source is not zero');
 requests.at(-1).resolve(reply(42));
+assert.equal(ctx.snapshotOtherWalletAmount('40','42'),3500,'same source for both list and modal');
 assert.equal(badge(records[0],'v12-other-money').value,'Diners en altres inscripcions');
 assert(!badge(records[1],'v12-other-money'));
 assert.equal(ctx.otherWalletSources('40',['40','41'],{'41':3500},{'40':777,'41':777}).count,0);
@@ -174,7 +177,11 @@ assert.equal(ctx.otherWalletSources('40',['40','41'],{'41':3500},{'40':0,'41':77
 assert.equal(ctx.otherWalletSources('40',['40','41'],{'41':3500},{'40':777}).unknown,1);
 assert.equal(ctx.otherWalletSources('40',['40','41'],{'41':0},{'40':777}).unknown,0);
 assert.equal(ctx.rowPaymentBalance(balance(40,'WEB_ONLY',8000,2000,-1),40,false),null);
+assert.equal(ctx.combineBalance(balance(40,'WEB_ONLY',8000,2000,777),balance(40,'SIF_VERIFIED',8000,2000,888)).status,'CONFLICT');
+const native=balance(40,'SIF_VERIFIED',8000,2000);delete native.payment_scope_id;
+assert.equal(ctx.combineBalance(balance(40,'WEB_ONLY',8000,2000,777),native).payment_scope_id,777);
 ctx.invalidateRowWallets();
+assert.equal(ctx.snapshotOtherWalletAmount('40','42'),null,'invalidated snapshot cannot win');
 // One stale row in a batch must not erase unrelated verified obligations.
 records=[row(50),row(51),row(52)];ctx.loadRowWallets();
 balanceRequests.at(-1).reject(409);
@@ -216,7 +223,11 @@ assert.match(css,/\.v12-row-economic-badges \{\s*display:flex; flex-wrap:wrap; j
 assert.match(css,/\.v12-row-case-badges \{display:contents!important\}/);
 assert.match(css,/\.v12-row-economic-badges :is\(\.v12-wallet-availability,\.v12-payment-balance,\.v12-other-money,\.v12-row-case\) \{[^}]*font-size:11px!important/);
 assert.match(css,/\.v12-row-economic-badges \.(?:v12-case-review) \{[^}]*background:#ffe9e6!important/);
-assert(page.includes('compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228"'));
+// Both assets must carry the new marker, even when other fixes append further revisions.
+for (const ext of ['css','js']) {
+    const tag=page.match(new RegExp('/'+ext+'/alumnes-mostrar-alumne\\.'+ext+'\\?ver=([^"]+)'));
+    assert(tag && tag[1].includes('scope-parity-20261228'),ext+' consultation cache revision');
+}
 
 assert(js.includes("read('wallet_summary',{id:id,dni:student},true)"));
 for(const name of ['User','Gift','Boxes','Users','Info','ArrowLeftRight','CircleX','ReceiptText','Award','Wallet'])

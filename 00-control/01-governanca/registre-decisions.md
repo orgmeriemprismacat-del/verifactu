@@ -6029,3 +6029,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-UX-PDF-ADMISSION-2026-12-28-01
 
 [UX final, PDF real i admissió WEB](./DEC-UC004-UX-PDF-ADMISSION-2026-12-28-01.md): especificació visual Meriem; unitats editables amb brut invariant, descompte separat i sense addicional, Sí/No modern, diagnòstics privats, mostra tFPDF autèntica, correu directe versionat v8 i correcció del SELECT 1142 al confirm. 27/27 Node i 15/15 PHP PASS, cap flag/grant/DDL, DEV MySQL/HTTP/visual NV.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-PARITAT-ABAST-2026-12-28-01
+
+[Segona revisió de paritat i abast](DEC-INTRA-CONSULTA-ALUMNE-PARITAT-ABAST-2026-12-28-01.md): criteri compartit de diners disponibles per IDPAG acreditat, consistència llistat/modals i invalidació, accions realment desactivades en edició/ACL, neteja de duplicats i tancament. Sense activacions, mode transitori; proves locals PASS, navegador/DEV real NV.

@@ -8,7 +8,7 @@ const js = fs.readFileSync(path.join(__dirname,'../public/js/alumnes-mostrar-alu
 const css = fs.readFileSync(path.join(__dirname,'../public/css/alumnes-mostrar-alumne.css'),'utf8');
 
 test('other enrollments: only accredited positive amounts visible, unknown stays consultable, no duplicate buttons',()=>{
-    const source=js.slice(js.indexOf('    function arrangeOtherWalletLinks('),js.indexOf('    function invalidateRowWallets('));
+    const source=js.slice(js.indexOf('    function arrangeOtherWalletLinks('),js.indexOf('    function syncOtherWalletLinks('));
     const arrange=vm.runInNewContext(source+'\narrangeOtherWalletLinks');
     const doc={activeElement:null};
     function list(){return {children:[],appendChild(b){if(b.parentNode)b.parentNode.children.splice(b.parentNode.children.indexOf(b),1);this.children.push(b);b.parentNode=this;}}}
@@ -33,8 +33,8 @@ test('other enrollments: only accredited positive amounts visible, unknown stays
     b.label.textContent='80,00 € disponibles · traspàs a validar';arrange(section);arrange(section);
     assert.deepEqual(positive.children,[b]);assert.equal(review.children.length,2);
     assert.equal(empty.hidden,true);
-    assert(js.includes("find('.v12-wallet-available:not(.v12-wallet-unknown)')"));
-    assert(js.includes("label.textContent=Number.isSafeInteger(value)&&value>0?"));
+    assert(js.includes('snapshotOtherWalletAmount(destination,label.getAttribute'));
+    assert(js.includes("label.textContent=text"));
 });
 
 test('inline note uses verified ready state and original bounded handler',()=>{
@@ -67,4 +67,75 @@ test('desktop payment badges are not trapped in a mobile media block; shared mod
     assert.match(css,/#prisma-modal-academic-enrollment \.modal-content \.modal-header\s*\{\s*background:#145680!important/);
     assert.match(css,/#modalConsultaCertificat \.modal-header \{background:#145680!important/);
     assert(css.includes('#prisma-modal-academic-enrollment:not(.cc9-modal) .modal-dialog'));
+});
+
+test('wallet links use the same live IDPAG proof as the list and clear stale accessible amounts',()=>{
+    const source=js.slice(js.indexOf('var rowWalletRequests='),js.indexOf('// One scoped summary per student.'));
+    const modalNode={}, data={};
+    const context=vm.createContext({Intl,currentDni:'TEST',navigationVersion:8,
+        $:node=>{assert.equal(node,modalNode);return {data:key=>data[key]};}});
+    vm.runInContext(source,context);
+    context.rowWalletGeneration=2;
+    context.rowWalletSnapshot={generation:2,student:'TEST',navigation:8,
+        ids:['1','2','3','4'],available:{'2':5000,'3':8000,'4':1200},scopes:{'1':77,'2':77,'3':88}};
+    const doc={activeElement:null};
+    const list=()=>({children:[],appendChild(b){if(b.parentNode)b.parentNode.children.splice(b.parentNode.children.indexOf(b),1);this.children.push(b);b.parentNode=this;},
+        get firstElementChild(){return this.children[0];}});
+    const positive=list(),review=list(),empty={},scope={},disclosure={open:false,hidden:false,ownerDocument:doc,contains:()=>false};
+    const button=id=>{
+        const attrs={'data-other-label':'Consulta '+id,'aria-label':'Consulta '+id};
+        const label={textContent:'',getAttribute:key=>key==='data-other-wallet'?id:null,closest:()=>btn};
+        const btn={label,attrs,ownerDocument:doc,querySelector:()=>label,getAttribute:k=>attrs[k],setAttribute:(k,v)=>attrs[k]=v,
+            focus(){assert.ok(this.parentNode!==review||!disclosure.hidden);doc.activeElement=this;}};
+        return btn;
+    };
+    const shared=button('2'),independent=button('3'),unknown=button('4');
+    [shared,independent,unknown].forEach(b=>positive.appendChild(b));
+    const section={getAttribute:()=> '1',closest:()=>modalNode,querySelector:s=>({
+        '.v12-other-list[data-other-positive]':positive,'.v12-other-list[data-other-review]':review,
+        '.v12-other-empty':empty,'.v12-other-review':disclosure,'.v12-other-scope':scope
+    })[s],querySelectorAll:s=>s==='[data-other-wallet]'?[...positive.children,...review.children].map(b=>b.label):[...positive.children,...review.children]};
+    data['v12-payment-proof']={id:1,status:'WEB_ONLY',payment_scope_id:77,pending_cents:8000};
+    context.syncOtherWalletLinks(section);
+    assert.deepEqual(positive.children,[independent]);
+    assert.deepEqual(review.children,[shared,unknown]);
+    assert.match(independent.attrs['aria-label'],/80,00.*disponibles/);
+    assert.equal(shared.label.textContent,'');assert.equal(scope.hidden,false);
+    // A changed scope in a more recent selected-matrícula response invalidates the visible offer.
+    doc.activeElement=independent;
+    data['v12-payment-proof']={id:1,status:'WEB_ONLY',payment_scope_id:99,pending_cents:8000};
+    context.syncOtherWalletLinks(section);
+    assert.equal(positive.children.length,0);assert.equal(scope.hidden,true);
+    assert.equal(independent.attrs['aria-label'],'Consulta 3');assert.equal(doc.activeElement,independent);
+    data['v12-payment-proof']={id:1,status:'WEB_ONLY',payment_scope_id:77,pending_cents:8000};
+    data['v12-payment-error']=true;context.syncOtherWalletLinks(section);
+    assert.equal(positive.children.length,0);
+    delete data['v12-payment-error'];context.syncOtherWalletLinks(section);
+    assert.deepEqual(positive.children,[independent]);
+    context.navigationVersion++;context.syncOtherWalletLinks(section);
+    assert.equal(positive.children.length,0);assert.equal(independent.label.textContent,'');
+});
+
+test('native change and withdrawal buttons stay grey and disabled across ACL and editing transitions',()=>{
+    const source=js.slice(js.indexOf('    function syncEnrollmentMutationActions('),js.indexOf('    function enableVisibleEditors('));
+    const button=disabled=>({disabled,attrs:{},attr(k,v){if(arguments.length===1)return this.attrs[k];this.attrs[k]=v;return this;},
+        prop(k,v){assert.equal(k,'disabled');if(arguments.length===1)return this.disabled;this.disabled=v;return this;},css(){return this;}});
+    const available=button(false),serverDisabled=button(true),controls=[available,serverDisabled];
+    const c=vm.createContext({canEdit:false,personalEditor:null,personalSaveInFlight:false,$:arg=>
+        typeof arg==='string'?{each:fn=>controls.forEach(b=>fn.call(b))}:arg});
+    vm.runInContext(source,c);
+    c.syncEnrollmentMutationActions();assert(available.disabled&&serverDisabled.disabled);
+    c.canEdit=true;c.syncEnrollmentMutationActions();assert(!available.disabled&&serverDisabled.disabled);
+    c.personalEditor={scope:'general'};c.syncEnrollmentMutationActions();assert(available.disabled);
+    c.personalEditor=null;c.personalSaveInFlight=true;c.syncEnrollmentMutationActions();assert(available.disabled);
+    c.personalSaveInFlight=false;c.syncEnrollmentMutationActions();assert(!available.disabled&&serverDisabled.disabled);
+    assert(js.includes('if (!canEdit || this.disabled || personalEditor || personalSaveInFlight || !currentDni) return;'));
+});
+
+test('wallet proof and invoice shortcut are not repeated, and secondary footer keeps the native return action',()=>{
+    const money=js.slice(js.indexOf('    function moneyView('),js.indexOf('    function decoratePaymentFields('));
+    assert(money.includes('class="v12-wallet-proof"'));
+    assert(money.includes(".not('.v3-proposal *, .v12-payment-invoice-entry *')"));
+    assert(css.includes('.modal-content:has(.v3-money, .payer-v2) > .modal-footer:has(> button[data-bs-dismiss="modal"]:only-child)'));
+    assert(css.includes('.modal-header .btn-close {flex:0 0 36px}'));
 });

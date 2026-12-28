@@ -192,6 +192,6 @@ test('Payment metadata displays the actual attributed methods and preserves warn
     assert.ok(payment.includes('Atribució pendent de conciliar:') && payment.includes('role="status"'));
     assert.ok(payment.includes('Origen dels imports WEB') && payment.includes('Evidència dels mètodes de pagament'));
     assert.ok(js.includes('Number.isSafeInteger(best.pending_cents)&&best.pending_cents>0'));
-    assert.ok(js.includes('row.pending_cents>0&&sources.count>0'));
+    assert.ok(js.includes('proof.pending_cents>0&&') && js.includes('otherWalletSources(id,snapshot.ids,snapshot.available,snapshot.scopes).count>0'));
     assert.ok(read('public/css/alumnes-mostrar-alumne.css').includes('.info-payment-pending-pill:empty + .info-payment-other-pill'));
 });

@@ -468,7 +468,7 @@
         if (all && grouped.length === 4 && !grouped.find('.alert-warning').length &&
             !allGroup.find('.alert-warning').length && !root.find('#cursos-altres').length) {
             var known = new Set();
-            grouped.find('.cns-academic-enrollment').each(function () { known.add(this.id.replace(/^info-academic-/,'')); });
+            grouped.find('.cns-academic-enrollment, .v12-scoped-info').each(function () { known.add(this.id.replace(/^(info-academic-|scope-info-)/,'')); });
             var other = allRows.filter(function () {
                 var info = $(this).find('.cns-academic-enrollment, .v12-scoped-info').first();
                 var id = String(info.attr('id') || '').replace(/^(info-academic-|scope-info-)/,'');
@@ -662,7 +662,7 @@
 
     // Scoped, read-only SIF limit for each distinct enrollment (the grouped and
     // ungrouped tables share it). Never infer transferable money from WEB or a case sum.
-    var rowWalletRequests=[], rowWalletGeneration=0;
+    var rowWalletRequests=[], rowWalletGeneration=0, rowWalletSnapshot=null;
     function rowWalletAvailability(reply,id) {
         if (!reply || reply.ok!==true || reply.id!==Number(id) || reply.read_only!==true ||
             reply.coverage!=='SELECTED_ENROLLMENT_WALLET' || !reply.metrics) return null;
@@ -737,31 +737,67 @@
         // A disagreement between independent reads must never create a new
         // apparently verified debt. A refresh obtains both snapshots again.
         if (previous.status==='CONFLICT') return previous;
+        // A scope change is a conflict even when the visible amounts agree.
+        if (Number.isSafeInteger(previous.payment_scope_id) && Number.isSafeInteger(next.payment_scope_id) &&
+            previous.payment_scope_id!==next.payment_scope_id)
+            return {status:'CONFLICT',pending_cents:null};
         if ((previous.status==='NOT_APPLICABLE'&&next.pending_cents!==null)||
             (next.status==='NOT_APPLICABLE'&&previous.pending_cents!==null))
             return {status:'CONFLICT',pending_cents:null};
         if (previous.pending_cents!==null && next.pending_cents!==null &&
             (previous.total_cents!==next.total_cents||previous.paid_cents!==next.paid_cents))
             return {status:'CONFLICT',pending_cents:null};
-        if (next.status==='SIF_VERIFIED') return next;
-        if (previous.status==='SIF_VERIFIED') return previous;
-        return next;
+        var selected=next.status==='SIF_VERIFIED'?next:previous.status==='SIF_VERIFIED'?previous:next;
+        // The native wallet projection owns amounts, not the WEB IDPAG
+        // anchor. Preserve the newest explicit anchor beside verified amounts.
+        var scoped=Object.prototype.hasOwnProperty.call(next,'payment_scope_id')?next:
+            Object.prototype.hasOwnProperty.call(previous,'payment_scope_id')?previous:null;
+        return scoped?Object.assign({},selected,{payment_scope_id:scoped.payment_scope_id}):selected;
     }
     // Count only individually verified, different payment scopes. A shared
     // IDPAG cannot be offered as a direct source for its own sibling even
     // when the sibling has a positive member wallet. Unknown is not zero.
+    function otherWalletSourceAmount(id,source,available,scopes) {
+        if (source===id) return 0;
+        var value=available[source], origin=scopes[source], destination=scopes[id];
+        if (value===0||value==='GIFT') return 0;
+        if (Number.isSafeInteger(destination)&&destination>0&&origin===destination) return 0;
+        // A destination IDPAG of 0 is an explicitly verified absence of
+        // order; a source must have a positive, independent payment scope.
+        if (!Number.isSafeInteger(value)||value<0||!Number.isSafeInteger(destination)||destination<0||
+            !Number.isSafeInteger(origin)||origin<=0) return null;
+        return value;
+    }
     function otherWalletSources(id,ids,available,scopes) {
         var count=0,unknown=0;
         ids.forEach(function(source){
-            if (source===id) return;
-            var value=available[source];
-            if (value===0||value==='GIFT') return;
-            if (Number.isSafeInteger(scopes[id])&&scopes[id]>0&&scopes[source]===scopes[id]) return;
-            if (!Number.isSafeInteger(value)||value<0 || !Number.isSafeInteger(scopes[id]) ||
-                !Number.isSafeInteger(scopes[source])||scopes[source]<=0) {unknown++;return;}
-            if (value>0) count++;
+            var value=otherWalletSourceAmount(id,source,available,scopes);
+            if(value===null) unknown++;
+            else if(value>0) count++;
         });
         return {count:count,unknown:unknown};
+    }
+    function currentRowWalletSnapshot() {
+        var snapshot=rowWalletSnapshot;
+        return snapshot&&snapshot.generation===rowWalletGeneration&&snapshot.navigation===navigationVersion&&
+            snapshot.student&&snapshot.student===currentDni?snapshot:null;
+    }
+    // Both the list and the modal must consume the same scoped response,
+    // never parse formatted badges or assume that a shared IDPAG is credit.
+    function snapshotOtherWalletAmount(id,source) {
+        var snapshot=currentRowWalletSnapshot();
+        return snapshot?otherWalletSourceAmount(String(id),String(source),snapshot.available,snapshot.scopes):null;
+    }
+    function syncPaymentOtherWalletPill(body) {
+        var pills=body.find('.info-payment-pills'), proof=body.data('v12-payment-proof');
+        if(!pills.length)return;
+        var snapshot=currentRowWalletSnapshot(), id=String(pills.attr('data-info-enrollment'));
+        var localScope=proof&&proof.payment_scope_id;
+        var compatible=snapshot&&proof&&(!Object.prototype.hasOwnProperty.call(proof,'payment_scope_id')||
+            (Number.isSafeInteger(localScope)&&localScope===snapshot.scopes[id]));
+        var hasSource=compatible&&proof&&Number.isSafeInteger(proof.pending_cents)&&proof.pending_cents>0&&
+            otherWalletSources(id,snapshot.ids,snapshot.available,snapshot.scopes).count>0;
+        pills.find('.info-payment-other-pill').text(hasSource?'Diners en altres inscripcions':'');
     }
     // One compact group below the course name, as in the approved prototype.
     // The independently refreshed readers own their own children.
@@ -802,14 +838,52 @@
                 // Do not lose keyboard focus when a background read reorders a link.
                 var focused=button.ownerDocument.activeElement===button;
                 target.appendChild(button);
-                if(focused) { if(target===remaining) disclosure.open=true; button.focus({preventScroll:true}); }
+                if(focused) {
+                    if(target===remaining) { disclosure.hidden=false; disclosure.open=true; }
+                    button.focus({preventScroll:true});
+                }
             }
         });
         empty.hidden=confirmed.children.length>0;
+        var scopeNote=section.querySelector('.v12-other-scope');
+        if(scopeNote)scopeNote.hidden=!confirmed.children.length;
+        // A summary that disappears when the remaining list becomes empty
+        // must not lose keyboard focus.
+        if(!remaining.children.length&&disclosure.ownerDocument&&
+            disclosure.contains(disclosure.ownerDocument.activeElement)&&confirmed.firstElementChild)
+            confirmed.firstElementChild.focus({preventScroll:true});
         disclosure.hidden=remaining.children.length===0;
+    }
+    function syncOtherWalletLinks(section) {
+        if (!section || !section.querySelectorAll) return;
+        var destination=section.getAttribute('data-other-destination');
+        var modalBody=section.closest('.modal-body'), snapshot=currentRowWalletSnapshot();
+        var body=modalBody?$(modalBody):null, proof=body&&body.data('v12-payment-proof');
+        // If a newer independent read rejects the destination or reveals a
+        // different payment scope, the older list must not advertise funds.
+        var valid=snapshot&&!(body&&body.data('v12-payment-error'))&&!(proof&&(
+            proof.status==='CONFLICT'||(Object.prototype.hasOwnProperty.call(proof,'payment_scope_id')&&
+                (!Number.isSafeInteger(proof.payment_scope_id)||proof.payment_scope_id!==snapshot.scopes[destination]))));
+        section.querySelectorAll('[data-other-wallet]').forEach(function(label){
+            var value=valid?snapshotOtherWalletAmount(destination,label.getAttribute('data-other-wallet')):null;
+            var text=Number.isSafeInteger(value)&&value>0?balanceCurrency(value)+' disponibles':'';
+            label.textContent=text;
+            var button=label.closest('button[data-other-enrollment]');
+            if(button) {
+                var base=button.getAttribute('data-other-label');
+                if(base)button.setAttribute('aria-label',text?base+' · '+text:base);
+            }
+        });
+        arrangeOtherWalletLinks(section);
+    }
+    function syncModalOtherWallets(body) {
+        syncPaymentOtherWalletPill(body);
+        if(body[0]&&typeof body[0].querySelectorAll==='function')
+            body[0].querySelectorAll('.v3-money [data-other-destination]').forEach(syncOtherWalletLinks);
     }
     function invalidateRowWallets() {
         rowWalletGeneration += 1;
+        rowWalletSnapshot=null;
         var requests=rowWalletRequests;
         rowWalletRequests=[];
         requests.forEach(cancelPending);
@@ -822,8 +896,8 @@
         root.find('.v12-wallet-availability,.v12-payment-balance,.v12-other-money').remove();
         var ownerDocument=root[0]&&root[0].ownerDocument;
         if(ownerDocument) {
-            ownerDocument.querySelectorAll('#prisma-modal-academic-enrollment .v3-money [data-other-wallet], #prisma-modal-academic-enrollment .info-payment-other-pill').forEach(function(label){label.textContent='';});
-            ownerDocument.querySelectorAll('#prisma-modal-academic-enrollment .v12-other-enrollments').forEach(arrangeOtherWalletLinks);
+            var openModalBody=ownerDocument.querySelector('#prisma-modal-academic-enrollment .modal-body');
+            if(openModalBody)syncModalOtherWallets($(openModalBody));
         }
         root.find('.v12-enrollment-table .cns-academic-enrollment').each(function(){
             var match=/^info-academic-([1-9][0-9]{0,9})$/.exec(this.id || '');
@@ -838,14 +912,10 @@
             rows[id].push(cell);
         });
         var ids=Object.keys(rows), cursor=0, inflight=0;
+        rowWalletSnapshot={generation:generation,student:student,navigation:version,ids:ids,available:available,scopes:scopes};
         function current(){return generation===rowWalletGeneration && version===navigationVersion && student && currentDni===student;}
         function render(id,value,pending,reason,accredited){
             if (!current()) return;
-            var label=ownerDocument&&ownerDocument.querySelector('#prisma-modal-academic-enrollment .v3-money [data-other-wallet="'+id+'"]');
-            if(label) {
-                label.textContent=Number.isSafeInteger(value)&&value>0?balanceCurrency(value)+' disponibles · traspàs a validar':'';
-                arrangeOtherWalletLinks(label.closest('.v12-other-enrollments'));
-            }
             rows[id].forEach(function(cell){
                 if (!cell[0] || !cell[0].isConnected) return;
                 cell.find('.v12-wallet-availability').remove();
@@ -871,9 +941,6 @@
             if (!current()) return;
             Object.keys(balanceRows).forEach(function(id){
                 var row=balances[id], error=balanceErrors[id], sources=otherWalletSources(id,ids,available,scopes);
-                var modalPill=ownerDocument&&ownerDocument.querySelector('#prisma-modal-academic-enrollment [data-info-enrollment="'+id+'"] .info-payment-other-pill');
-                if(modalPill) modalPill.textContent=!error&&row&&Number.isSafeInteger(row.pending_cents)&&row.pending_cents>0&&sources.count>0?
-                    'Diners en altres inscripcions':'';
                 balanceRows[id].forEach(function(cell){
                     if (!cell[0]||!cell[0].isConnected) return;
                     cell.find('.v12-payment-balance,.v12-other-money').remove();
@@ -901,6 +968,10 @@
                         .text('Diners en altres inscripcions').appendTo(rowEconomics(cell));
                 });
             });
+            if(ownerDocument) {
+                var modalBody=ownerDocument.querySelector('#prisma-modal-academic-enrollment .modal-body');
+                if(modalBody)syncModalOtherWallets($(modalBody));
+            }
         }
         var balanceIds=Object.keys(balanceRows), batches=[];
         for (var startAt=0;startAt<balanceIds.length;startAt+=10) batches.push(balanceIds.slice(startAt,startAt+10));
@@ -919,8 +990,9 @@
                 if (!result) {balanceFailure(batch,'READ_UNAVAILABLE');return;}
                 batch.forEach(function(id){
                     delete balanceErrors[id];
-                    scopes[id]=result[id].payment_scope_id;
                     balances[id]=combineBalance(balances[id],result[id]);
+                    if(balances[id].status==='CONFLICT') delete scopes[id];
+                    else scopes[id]=result[id].payment_scope_id;
                 });
                 renderBalances();
             }).fail(function(xhr,reason){
@@ -966,7 +1038,10 @@
                     render(id,amount,false,reason,accredited);
                     available[id]=amount;
                     var proof=typeof amount==='number'&&rowPaymentBalance(reply.payment_balance,id,true);
-                    if (proof) balances[id]=combineBalance(balances[id],proof);
+                    if (proof) {
+                        balances[id]=combineBalance(balances[id],proof);
+                        if(balances[id].status==='CONFLICT') delete scopes[id];
+                    }
                     renderBalances();
                     // Only a verified deployment-wide owner/fence result can
                     // stop the queue. An individual reconciliation problem cannot.
@@ -1198,7 +1273,7 @@
     function refreshPaymentBalance(body) {
         var generation={};
         body.data('v12-payment-generation',generation).removeData('v12-payment-proof').removeData('v12-payment-error');
-        body.find('.info-payment-pending-pill').text('');
+        body.find('.info-payment-pending-pill, .info-payment-other-pill').text('');
         body.find('.v3-pending-value').text('No acreditat');
         body.find('.v3-pending-source').text('Sense import verificat');
         var id=String(academicEnrollmentId), student=currentDni, version=academicDetailVersion;
@@ -1212,11 +1287,13 @@
             var blocked=[401,403,409].indexOf(status)!==-1;
             var proof=body.data('v12-payment-proof');
             if (!blocked&&proof&&proof.status==='SIF_VERIFIED') return;
-            if (blocked) body.data('v12-payment-error',true).removeData('v12-payment-proof');
-            body.find('.info-payment-pending-pill').text('');
+            body.removeData('v12-payment-proof');
+            if (blocked) body.data('v12-payment-error',true);
+            body.find('.info-payment-pending-pill, .info-payment-other-pill').text('');
             body.find('.v3-pending-value').text('No acreditat');
             body.find('.v3-pending-source').text(status===401?'Sessió no disponible':status===403?'Sense permís de consulta':
                 status===409?'Matrícula modificada · torna a consultar':'Consulta del pendent no disponible');
+            syncModalOtherWallets(body);
         }
         read('payment_balances',{ids:[Number(id)],dni:student},true).done(function(reply){
             if (!current()) return;
@@ -1235,6 +1312,7 @@
         body.find('.v3-pending-source').text(balanceSource(best));
         body.find('.info-payment-pending-pill').text(Number.isSafeInteger(best.pending_cents)&&best.pending_cents>0?
             balanceCurrency(best.pending_cents)+' pendents de pagar':'');
+        syncModalOtherWallets(body);
     }
 
     // Server-projected history. Never associate by IDPAG, sum payments or
@@ -2330,10 +2408,11 @@
                 $('<p class="v12-wallet-source small" role="status"></p>'),
                 $('<aside class="v12-reservation-note" role="status"></aside>'),
                 paymentAvailable ? '' : $('<p class="alert alert-warning">La situació WEB de pagament no està disponible. Les consultes SIF i dels expedients són independents.</p>'),
-                $('<p class="small"></p>').text('Matrícula ' + id + ' · El pagament WEB no acredita disponibilitat per traspassar.'),
+                $('<details class="v12-wallet-proof"><summary>Origen dels imports</summary></details>').append(
+                    $('<p class="small"></p>').text('El pagament WEB no acredita disponibilitat per traspassar. Els fons disponibles requereixen la lectura acreditada del SIF.')),
                 editing ? $('<p class="small">Edició pendent a Pagament. Els imports mostrats són els desats.</p>') : '',
-                payment.find('.alert-warning, a[href^="/alumnes/factura/"]').not('.v3-proposal *').clone(),
-                payment.find('.v12-payment-invoice-entry').clone(true),
+                payment.find('.alert-warning, a[href^="/alumnes/factura/"]').not('.v3-proposal *, .v12-payment-invoice-entry *').clone(),
+                payment.find('.v12-payment-invoice-entry').filter(function(){return $(this).text().trim()||$(this).find('button,a').length;}).clone(true),
                 history.panel);
             // V12 action cards are navigation to real scoped panels, not new operations.
             var layout=$('<div class="v12-wallet-layout"></div>').insertBefore(history.panel);
@@ -2419,7 +2498,7 @@
             });
             // Other rows are authorized student consultations, not evidence
             // of a common fund owner, available credit or transfer eligibility.
-            var other = $('<section class="v12-other-enrollments"></section>');
+            var other = $('<section class="v12-other-enrollments"></section>').attr('data-other-destination',String(id));
             var links = $('<div class="v12-other-list" data-other-positive></div>');
             var seen = new Set([String(id)]);
             $('#resultats-cerca #tots-cursos .cns-academic-enrollment').each(function () {
@@ -2431,13 +2510,13 @@
                 var course = courseCell.text().trim();
                 var otherId = match[1];
                 var button = $('<button type="button" class="btn btn-outline-primary btn-sm"></button>')
-                    .text(course || 'Matrícula ' + otherId).attr({'aria-label':'Consulta matrícula ' + otherId + ' · ' + course,'data-other-enrollment':otherId})
+                    .text(course || 'Matrícula ' + otherId).attr({'aria-label':'Consulta matrícula ' + otherId + ' · ' + course,
+                        'data-other-label':'Consulta matrícula ' + otherId + ' · ' + course,'data-other-enrollment':otherId})
                     .on('click',function () {
                         if (academicDetailActive && String(academicEnrollmentId) === String(id) && navigationAllowed())
                             openAcademicDetail(otherId,false,'money');
                     });
-                var evidence=$(this).closest('tr').find('.v12-wallet-available:not(.v12-wallet-unknown)').first().text().trim();
-                button.append($('<small class="d-block"></small>').attr('data-other-wallet',otherId).text(evidence?evidence+' · traspàs a validar':''));
+                button.append($('<small class="d-block"></small>').attr('data-other-wallet',otherId));
                 links.append(button);
             });
             if (links.children().length) {
@@ -2446,9 +2525,9 @@
                     $('<details class="v12-other-review"><summary>Consulta les altres inscripcions</summary><div class="v12-other-list" data-other-review></div></details>'),
                     $('<p class="small text-muted v12-other-scope"></p>').text('Cal validar la titularitat i el destí abans de traspassar els diners.'));
                 detail.prepend(other);
-                arrangeOtherWalletLinks(other[0]);
             }
             body.append(view).scrollTop(0);
+            if(other[0].isConnected)syncOtherWalletLinks(other[0]);
             mountWalletSummary(view);
             renderRefunds();
             back.trigger('focus');
@@ -2530,13 +2609,6 @@
         if (termsAvailable) edit.text('Editar pagament');
         if (edit.length) edit.prepend(infoOutlineIcon('Pencil'),' ');
         payment.children('.v3-wallet').prepend(infoOutlineIcon('Wallet'),' ');
-        var pills=payment.find('.info-payment-pills');
-        if (pills.length && /^[1-9][0-9]{0,9}$/.test(String(academicEnrollmentId))) {
-            var knownOther=$('#resultats-cerca .v12-enrollment-table [id="info-academic-'+academicEnrollmentId+'"]')
-                .closest('tr').find('.v12-other-money').first();
-            if (knownOther.length) pills.find('.info-payment-other-pill').text(knownOther.text())
-                .attr('title',knownOther.attr('title')||'Consulta Gestió de diners');
-        }
         payment.children('details.info-proof-details').appendTo(payment);
         var dataGroup = payment.find('#prisma-payment-field-data_pag').closest('.v12-field-group');
         if (dataGroup.length !== 1) return;
@@ -2712,6 +2784,7 @@
         var context = {scope:'payment', id:academicEnrollmentId, dni:currentDni, navigation:navigationVersion,
             academicVersion:academicDetailVersion, section:section, fields:[], reminderOnly:true};
         personalEditor = context;
+        syncEnrollmentMutationActions();
         syncNoteControls();
         section.append('<div id="prisma-personal-editor-actions" class="w-100 p-2 text-start">' +
             '<p id="prisma-personal-editor-status" role="status" class="small"></p>' +
@@ -2747,6 +2820,19 @@
         }
     }
 
+    function syncEnrollmentMutationActions() {
+        var allowed=canEdit&&!personalEditor&&!personalSaveInFlight;
+        $('#resultats-cerca .v12-action-strip button.prisma-course-change-context, #resultats-cerca .v12-action-strip button.prisma-cancellation-context').each(function(){
+            // The six slots are always rendered, even when a previous CSS
+            // rule overrides display:none. Use native disabled semantics.
+            var control=$(this), base=control.attr('data-v12-native-disabled');
+            if(base===undefined) {
+                base=control.prop('disabled')?'1':'0';
+                control.attr('data-v12-native-disabled',base);
+            }
+            control.prop('disabled',base==='1'||!allowed).css('display','');
+        });
+    }
     function enableVisibleEditors() {
         if ($('meta[name="prisma-identity-projection-read"]').length) {
             $('#dades-personals .apartat').first().append($('#resultats-cerca').children('.prisma-academic-identity-summary'));
@@ -2765,8 +2851,7 @@
         // Identity correction belongs to Editar, not to the read-only profile header.
         $('.prisma-identity-preview-open, .prisma-identity-projection-open').remove();
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open').toggle(canEdit && !personalEditor && !personalSaveInFlight);
-        $('.prisma-course-change-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
-        $('.prisma-cancellation-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
+        syncEnrollmentMutationActions();
         $('#observacions-generals .afegir-observacio, #observacions-generals .amagar-observacio').toggle(canEdit && !noteReadOnly && !noteReadFailed);
         // A legacy enrollment editor could modify DATA_BAIXA and payment
         // fields, even if its button looked like an innocuous profile editor.
@@ -2844,6 +2929,7 @@
     function clearPersonalEditor() {
         var previous = personalEditor;
         personalEditor = null;
+        syncEnrollmentMutationActions();
         syncNoteControls();
         cancelPending(personalReadRequest);
         personalReadRequest = null;
@@ -2995,6 +3081,7 @@
             academicVersion:academicDetailVersion,section:section,identityPreview:true,fields:[]};
         if (scope === 'enrollment') context.infoTab = '1';
         personalEditor=context;
+        syncEnrollmentMutationActions();
         syncNoteControls();
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open, .prisma-identity-preview-open, .prisma-identity-projection-open').hide();
         var panel=$('<section class="prisma-identity-preview-editor border rounded w-100 p-3 text-start"></section>');
@@ -3160,6 +3247,7 @@
             }
         }
         personalEditor = context;
+        syncEnrollmentMutationActions();
         syncNoteControls();
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open').hide();
         var saveAction = '<button id="prisma-personal-save" type="button" class="btn btn-primary me-2" disabled>Desa</button>';
@@ -3366,7 +3454,8 @@
         releaseEnrollmentInvoicePreview();
         cancelPending(walletRequest);
         walletRequest = null;
-        academicModal().removeClass('cc9-modal').find('.modal-body').removeClass('v12-kind-view').empty();
+        academicModal().removeClass('cc9-modal').find('.modal-body').removeClass('v12-kind-view')
+            .removeData('v12-payment-generation').removeData('v12-payment-proof').removeData('v12-payment-error').empty();
         $('#prisma-academic-context').text('').removeAttr('title');
     }
     function closeAcademicDetail() {
@@ -4726,8 +4815,8 @@
             openAcademicDetail(match[1], true);
         });
         $('.mainpanel').on('click', '#resultats-cerca .prisma-course-change-context', function () {
+            if (!canEdit || this.disabled || personalEditor || personalSaveInFlight || !currentDni) return;
             if (!navigationAllowed()) return;
-            if (!canEdit || personalSaveInFlight || !currentDni) return;
             var match = /^course-change-context-([1-9][0-9]{0,9})$/.exec(String($(this).attr('id') || ''));
             if (!match || Number(match[1]) > 2147483647) {
                 notice('Identificador de matrícula invàlid.', true);
@@ -4736,8 +4825,8 @@
             openCourseChangeContext(match[1]);
         });
         $('.mainpanel').on('click', '#resultats-cerca .prisma-cancellation-context', function () {
+            if (!canEdit || this.disabled || personalEditor || personalSaveInFlight || !currentDni) return;
             if (!navigationAllowed()) return;
-            if (!canEdit || personalSaveInFlight || !currentDni) return;
             var match = /^cancellation-context-([1-9][0-9]{0,9})$/.exec(String($(this).attr('id') || ''));
             if (!match || Number(match[1]) > 2147483647) {
                 notice('Identificador de matrícula invàlid.', true);
