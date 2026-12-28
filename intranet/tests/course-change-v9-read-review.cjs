@@ -423,6 +423,34 @@ for(const choice of ['LINK_HOLD','REFUND_PART_HOLD']){
 }
 console.log('PASS terminal history separated from current FAC044 amounts');
 
+// A terminal row which lacks its immutable receipt must never be treated as
+// an outstanding mail job. Only the actual acknowledged Moodle checkpoint resumes.
+for(const [state,issue,resume,expected] of [
+    ['REVIEW','TERMINAL_RECEIPT_UNVERIFIED',false,/resguard final verificable/],
+    ['REVIEW','SOURCE_CHANGED',false,/matrícula d’origen ha canviat/],
+    ['REVIEW','CHECKPOINT_REVIEW_REQUIRED',false,/fase registrada no permet reprendre/],
+    ['REVIEW','REQUEST_STATE_UNAVAILABLE',false,/No s’ha pogut rellegir el resultat/],
+    ['UNPAID_NOTICE_PENDING',null,true,/Falta confirmar les comunicacions/],
+    ['PAID_MOODLE_PENDING','ADVANCE_REVIEW',true,/S’ha rellegit el punt de control original/]
+]) {
+    const box=new Control('main');
+    scope.window.PrismaCourseChange.mount(box,{source:{...initial,state:'C'},catalog:[],confirmation:{
+        enabled:true,status:state,can_resume:resume,resume_issue:issue}},()=>true,
+        ()=>assert.fail('unexpected read'),()=>{},()=>assert.fail('unexpected write'));
+    assert.match(box.text,expected);
+    assert.equal(box.all().some(e=>e.tag==='button'&&e.label==='Reprèn el canvi'),resume);
+    assert(box.querySelector('.cc-submit').hidden);
+}
+assert(commandOwner.includes("if ($phase==='COMPLETE') return $verified"));
+assert(commandOwner.includes("'resume_issue'=>'TERMINAL_RECEIPT_UNVERIFIED'"));
+assert(commandOwner.includes("'UNPAID_MOODLE_ACKNOWLEDGED'?'UNPAID_NOTICE_PENDING':$phase"));
+assert(commandOwner.includes("if ($beforeAdvance['can_resume']!==true) return ['ok'=>true]+$beforeAdvance;"));
+assert(commandOwner.indexOf("$beforeAdvance=self::publicState")<commandOwner.indexOf("self::advance($web,$request"));
+assert(commandOwner.includes("$fresh=self::projection($actor,$id,$dni)"));
+assert(commandOwner.includes("'resume_issue'=>'REQUEST_STATE_UNAVAILABLE'"));
+console.log('PASS UC071 9.25 terminal receipt, resumable checkpoints and uncertain result recovery (DOM/source fixtures)');
+
+
 
 // Generated source restriction is visible in the actual controller, not only
 // in the result row. An unverified jornada source remains inspectable but not confirmable.
@@ -655,7 +683,7 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.24-uc071'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.25-uc071'));
 console.log('PASS UC071 DEV 9.22 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");

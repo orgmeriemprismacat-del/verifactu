@@ -470,6 +470,13 @@
             COMPLETE:'Canvi completat i verificat.',
             REVIEW:'Sol·licitud registrada. Cal conciliar els punts pendents abans de continuar.'
         };
+        const resumeIssues={
+            TERMINAL_RECEIPT_UNVERIFIED:'El diari indica que el canvi està tancat, però no hi ha un resguard final verificable. Cal conciliar els avisos i el resultat amb els propietaris originals; no repeteixis cap alta, cobrament o correu.',
+            SOURCE_CHANGED:'La matrícula d’origen ha canviat abans de preparar la sol·licitud. Cal revisar-ne l’estat o el certificat abans de continuar.',
+            CHECKPOINT_REVIEW_REQUIRED:'La fase registrada no permet reprendre el canvi automàticament. Cal reconciliar el diari original abans de continuar.',
+            ADVANCE_REVIEW:'No s’ha pogut completar l’últim pas. S’ha rellegit el punt de control original; revisa els efectes pendents abans de reprendre la mateixa sol·licitud.',
+            REQUEST_STATE_UNAVAILABLE:'No s’ha pogut rellegir el resultat de la sol·licitud. Reobre el modal abans de continuar; no n’iniciïs una de nova.'
+        };
         function hasRequest() {
             return confirmation&&confirmation.enabled===true&&!['NONE','UNAVAILABLE'].includes(confirmation.status);
         }
@@ -616,6 +623,11 @@
                     ? 'Destí preparat i protegit. Cal completar el circuit fiscal controlat abans de finalitzar el canvi.'
                     : requestStates[state]||states[state]||states.REVIEW);
                 from.append(line);
+                if(Object.hasOwn(resumeIssues,confirmation.resume_issue)) {
+                    const warning=E('p','alert alert-warning',resumeIssues[confirmation.resume_issue]);
+                    warning.setAttribute('role','status');
+                    from.append(warning);
+                }
                 const work=unpaidFiscalWork(confirmation,s.id);
                 if(work) {
                     const fiscal=block(from,'cc-paper','Facturació pendent');
