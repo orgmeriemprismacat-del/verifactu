@@ -35,18 +35,25 @@ final class Uc007InvoiceEntryPageTag
      * invoice page cutover and of the optional write capabilities. */
     public static function queryReady(): bool
     {
-        if (getenv('SIF_UC007_QUERY_ENABLED') !== '1') return false;
+        return self::queryReadiness() === 'READY';
+    }
+
+    public static function queryReadiness(): string
+    {
+        if (getenv('SIF_UC007_QUERY_ENABLED') !== '1') return 'DISABLED';
         if (!is_file(__DIR__.'/ajax/alumnes/sifFactures.php')
-            || !is_file(dirname(__DIR__).'/public/ajax/alumnes/sifFactures.php')) return false;
+            || !is_file(dirname(__DIR__).'/public/ajax/alumnes/sifFactures.php')) return 'FILES_MISSING';
         try {
             require_once __DIR__ . '/Uc001ReadChannelGate.php';
             Uc001ReadChannelGate::assertReady('SIF_UC007_QUERY_ENABLED');
+        } catch (Throwable) {return 'READ_GATE';}
+        try {
             $path=(string)(getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php');
-            if ($path!=='/api/factures/query.php') return false;
+            if ($path!=='/api/factures/query.php') return 'TARGET_CONFIG';
             Uc001ReadChannelGate::assertSifTarget((string) getenv('SIF_INTERNAL_API_URL'),$path);
-            return true;
+            return 'READY';
         } catch (Throwable) {
-            return false;
+            return 'TARGET_CONFIG';
         }
     }
 

@@ -9,17 +9,33 @@ final class IntranetEnrollmentEconomicHistory
 {
     public static function read(Usuari $user,int $id,string $dni,bool $invoicesOnly=false): array
     {
+        $response=self::selectedResponse($user,$id,$dni,$invoicesOnly);
+        $projection=self::project($response,$id,$dni,$invoicesOnly);
+        if ($invoicesOnly && !$projection['documents']) $projection['legacy_reference']=self::legacyInvoiceReference($id,$dni);
+        self::assertEnrollment($id,$dni);
+        return $projection;
+    }
+
+    /** Same DEV contextual transport as Consulta alumne; no new capability. */
+    public static function readiness(): string
+    {
         if (getenv('SIF_ENV')!=='development'
             ||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'
-            ||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1') {
-            throw new RuntimeException('Consulta de moviments SIF no habilitada.',503);
-        }
+            ||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1') return 'DISABLED';
+        try {
+            require_once __DIR__.'/SifInternalApiClient.php';
+            SifInternalApiClient::forStudentConsultation()->assertDevStudentEconomicsTransport();
+            return 'READY';
+        } catch (Throwable) {return 'TARGET_CONFIG';}
+    }
+
+    private static function selectedResponse(Usuari $user,int $id,string $dni,bool $invoicesOnly): array
+    {
+        if (self::readiness()!=='READY') throw new RuntimeException('Consulta de moviments SIF no habilitada.',503);
         self::assertEnrollment($id,$dni);
         require_once __DIR__.'/SifAuthenticatedActor.php';
-        require_once __DIR__.'/SifInternalApiClient.php';
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
         $client=SifInternalApiClient::forStudentConsultation();
-        $client->assertDevStudentEconomicsTransport();
         $response=$invoicesOnly?$client->viewSelectedEnrollmentDocuments($actor,$roles,$id,true):$client->viewStudentEconomics($actor,$roles,$id,null,true);
         if (($response['_http_status']??null)!==200) {
             $status=(int)($response['_http_status']??503);
@@ -27,10 +43,57 @@ final class IntranetEnrollmentEconomicHistory
         }
         if ($invoicesOnly && ($response['coverage']??null)!=='SELECTED_DOCUMENTS')
             throw new RuntimeException('Canal documental SIF pendent de desplegament coordinat.',503);
-        $projection=self::project($response,$id,$dni,$invoicesOnly);
-        if ($invoicesOnly && !$projection['documents']) $projection['legacy_reference']=self::legacyInvoiceReference($id,$dni);
+        return $response;
+    }
+
+    /** FAC044 read only: validated selected matrícula, exact canonical document.
+     * Never infer a PDF, line attribution, fiscal coverage or financial permission. */
+    public static function readCaseInvoice(Usuari $user,int $id,string $dni,string $number,string $type): array
+    {
+        require_once __DIR__.'/LegacyInvoiceReadAuthorization.php';
+        LegacyInvoiceReadAuthorization::assertCanView($user,'/alumnes/mostrar-alumne/');
+        LegacyInvoiceReadAuthorization::assertCanView($user,'/alumnes/factura/');
+        $response=self::selectedResponse($user,$id,$dni,true);
+        $result=self::selectCaseInvoice($response,$id,$dni,$number,$type);
         self::assertEnrollment($id,$dni);
-        return $projection;
+        return $result;
+    }
+
+    public static function selectCaseInvoice(array $response,int $id,string $dni,string $number,string $type): array
+    {
+        if (($response['coverage']??null)!=='SELECTED_DOCUMENTS') throw new RuntimeException('Àmbit documental no acreditat.',403);
+        self::project($response,$id,$dni,true);
+        $matches=[];
+        foreach (self::rows($response['invoices']??null) as $view) {
+            $inv=$view['invoice'];
+            if (strtoupper(trim((string)($inv['num_visible']??'')))!==strtoupper(trim($number))) continue;
+            $linked=false;
+            foreach (array_merge($view['lines'],$view['relations'],$view['resolved_relations']) as $row)
+                if (self::source($row,$id)) $linked=true;
+            if ($linked) $matches[]=$view;
+        }
+        if (count($matches)!==1 || ($matches[0]['invoice']['tipus_factura']??null)!==$type)
+            throw new RuntimeException('Factura relacionada no identificada de manera única.',409);
+        $view=$matches[0]; $inv=$view['invoice']; $uuid=self::uuid($inv['uuid_factura']);
+        $lines=[]; $docs=[];
+        // Only lines directly related to the selected enrollment, never other
+        // participants' descriptions. PDF itself remains subject to UC080.
+        foreach ($view['lines'] as $line) {
+            if (!self::source($line,$id)) continue;
+            $lines[]=['CONCEPTE'=>self::text($line['CONCEPTE']??null),'DETALL'=>self::text($line['DETALL']??null),
+                'TOTAL'=>self::amount($line['TOTAL']??null)];
+        }
+        foreach (is_array($view['documents']??null)?$view['documents']:[] as $doc) {
+            if (!is_array($doc)||self::uuid($doc['UUID_FACTURA']??$doc['uuid_factura']??null)!==$uuid
+                ||strtoupper((string)($doc['TIPUS']??$doc['tipus']??''))!=='PDF'
+                ||!in_array(strtoupper((string)($doc['ESTAT']??$doc['estat']??'')),['READY','ARCHIVED'],true)) continue;
+            if (($pdf=self::id($doc['ID']??$doc['id']??null))!==null)
+                $docs[$pdf]=['UUID_FACTURA'=>$uuid,'TIPUS'=>'PDF','ESTAT'=>strtoupper((string)($doc['ESTAT']??$doc['estat'])),'ID'=>$pdf];
+        }
+        return ['ok'=>true,'contextual'=>true,'invoice'=>['uuid_factura'=>$uuid,'num_visible'=>$inv['num_visible'],
+            'tipus_factura'=>$type,'data_emissio'=>self::text($inv['data_emissio']??null),
+            'totals'=>['total'=>self::amount($inv['totals']['total']??null)]],
+            'lines'=>$lines,'documents'=>array_values($docs)];
     }
 
     /** Evidence from the exact original WEB group, not a SIF fiscal association.
