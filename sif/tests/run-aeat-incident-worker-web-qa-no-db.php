@@ -29,7 +29,7 @@ try {
     copy($root . '/src/Service/PostPaymentCronResultRecorder.php',
         $tmp . '/src/Service/PostPaymentCronResultRecorder.php');
     file_put_contents($tmp . '/config/sif.php',
-        '<?php return ["env" => getenv("SIF_ENV") ?: "development"];');
+        '<?php return ["env" => getenv("SIF_ENV") ?: "development", "aeat"=>["send_enabled"=>getenv("SIF_AEAT_ENABLED")==="1"]];');
     file_put_contents($tmp . '/src/autoload.php', <<<'PHP'
 <?php
 require __DIR__ . '/Service/AeatIncidentDevMailPolicy.php';
@@ -129,6 +129,7 @@ PHP
         $env = array_replace($_ENV, [
             'SIF_ENV' => 'development',
             'SIF_AEAT_INCIDENT_MAIL_ENABLED' => '1',
+            'SIF_AEAT_ENABLED' => '1',
             'SIF_NOTIFICATION_SMTP_ENABLED' => '0',
             'SIF_NOTIFICATION_ALLOW_PRODUCTION' => '0',
             'SIF_DEV_SMTP_TEST_RECIPIENT' => '',
@@ -242,6 +243,13 @@ PHP
             'invalid or disabled WEB QA fails before DB or SMTP');
     }
 
+    foreach (['0', ''] as $fiscalGate) {
+        [$exit, $result, $error] = $run(['SIF_AEAT_ENABLED'=>$fiscalGate,
+            'AEAT_FAKE_SMTP_CONSTRUCTOR_FAILURE'=>'UNCLASSIFIED']);
+        $check($exit===0 && ($result['status']??null)==='DISABLED'
+            && ($readReport()['error_code']??null)==='AEAT_SEND_DISABLED',
+            'No fiscal incident SMTP with AEAT disabled or absent');
+    }
     [$exit, $result, $error] = $run(['SIF_AEAT_INCIDENT_MAIL_ENABLED' => '0']);
     $disabledReport = $readReport();
     $check(($disabledReport['status'] ?? null) === 'BLOCKED'

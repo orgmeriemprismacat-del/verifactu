@@ -39,6 +39,14 @@ try {
 
     $environment = (string) ($config['env'] ?? '');
     if (!$dryRun) {
+        // The specific AEAT incident mail cron is paused in transitional
+        // mode, even if a stale independent mail opt-in remains enabled.
+        // Generic worker/error alerts are not affected.
+        if (getenv('SIF_AEAT_ENABLED') !== '1' || ($config['aeat']['send_enabled'] ?? false) !== true) {
+            $recorder::blocked($root, $role, 'AEAT_SEND_DISABLED');
+            echo json_encode(['ok' => true, 'status' => 'DISABLED'], JSON_THROW_ON_ERROR), PHP_EOL;
+            exit(0);
+        }
         if (getenv('SIF_AEAT_INCIDENT_MAIL_ENABLED') !== '1') {
             $recorder::blocked($root, $role, 'AEAT_INCIDENT_MAIL_DISABLED');
             echo json_encode(['ok' => true, 'status' => 'DISABLED'], JSON_THROW_ON_ERROR), PHP_EOL;

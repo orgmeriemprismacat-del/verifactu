@@ -16,7 +16,9 @@ try {
     $bootstrap->report('RUNNING','authority_settings');
     \Prisma\Sif\Service\Fac044AuthorityBatch::loadAuthoritySettings($bootstrap);
     $code=\Prisma\Sif\Service\Fac044AuthorityBatch::run('course-owner',$bootstrap);
-    if ($code===0) $bootstrap->report('FINISHED','authority_worker_returned',['exit_code'=>$code]);
+    if ($code===0 && (getenv('SIF_ENV')!=='development'||getenv('FAC044_SOURCE_ISSUER_DEV')!=='1'))
+        $bootstrap->report('DISABLED','existing_gate');
+    elseif ($code===0) $bootstrap->report('FINISHED','authority_worker_returned',['exit_code'=>$code]);
     else $bootstrap->fail('AUTHORITY_WORKER_NONZERO',['exit_code'=>$code]);
     exit($code);
 } catch (Throwable $e) {

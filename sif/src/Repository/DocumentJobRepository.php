@@ -7,9 +7,61 @@ use Prisma\Sif\Exception\SifException;
 
 final class DocumentJobRepository
 {
-    public function __construct(private ?UuidGenerator $uuidGenerator = null)
+    public function __construct(
+        private ?UuidGenerator $uuidGenerator = null,
+        private bool $transitionalPdfOnly = false
+    )
     {
         $this->uuidGenerator ??= new UuidGenerator();
+    }
+
+    /** One immutable ALTA with an explicit JSON boolean false, never a legacy
+     * missing/string/null marker or an ambiguous set of ALTA records.
+     * The alias is internal and never supplied by a caller.
+     */
+    private static function transitionalPdfPredicate(string $alias): string
+    {
+        return "({$alias}.DOCUMENT_TYPE = 'PDF'
+            AND (SELECT COUNT(*) FROM factura_registres a
+                 WHERE a.UUID_FACTURA = {$alias}.UUID_FACTURA AND a.TIPUS_REGISTRE = 'ALTA') = 1
+            AND EXISTS (
+                SELECT 1 FROM factura_registres r
+                WHERE r.UUID_FACTURA = {$alias}.UUID_FACTURA AND r.TIPUS_REGISTRE = 'ALTA'
+                  AND CASE WHEN JSON_VALID(r.PAYLOAD_JSON)
+                      THEN JSON_TYPE(JSON_EXTRACT(r.PAYLOAD_JSON, '$.fiscal_qr_enabled')) = 'BOOLEAN'
+                        AND JSON_UNQUOTE(JSON_EXTRACT(r.PAYLOAD_JSON, '$.fiscal_qr_enabled')) = 'false'
+                      ELSE FALSE END
+            ))";
+    }
+
+    private function scopeCondition(string $alias = 'document_job'): string
+    {
+        return $this->transitionalPdfOnly ? ' AND ' . self::transitionalPdfPredicate($alias) : '';
+    }
+
+    /** Read-only count, not a claim or queue migration. */
+    public function countDeferredTransitionalPdfJobs(\PDO $db): int
+    {
+        if (!$this->transitionalPdfOnly) return 0;
+        $stmt = $db->query("SELECT COUNT(*) FROM document_job j
+            WHERE j.DOCUMENT_TYPE = 'PDF' AND j.STATUS IN ('PENDING','RETRY','PROCESSING')
+              AND NOT " . self::transitionalPdfPredicate('j'));
+        if (!$stmt instanceof \PDOStatement) {
+            throw SifException::unavailable('Non-transitional PDF backlog could not be inspected');
+        }
+        $count = filter_var($stmt->fetchColumn(), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        if ($count === false) throw SifException::unavailable('Non-transitional PDF backlog count invalid');
+        return $count;
+    }
+
+    /** Recheck a hash-verified snapshot before any custody read/write, even
+     * when recovering already published bytes rather than rendering a PDF. */
+    public function assertSnapshotInScope(array $snapshot): void
+    {
+        if ($this->transitionalPdfOnly
+            && ($snapshot['payload']['fiscal_qr_enabled'] ?? null) !== false) {
+            throw SifException::conflict('Document snapshot is outside transitional PDF scope');
+        }
     }
 
     public function enqueue(
@@ -156,7 +208,7 @@ final class DocumentJobRepository
                AND LOCKED_AT IS NOT NULL
                AND LOCKED_AT < ?
                AND ATTEMPTS >= MAX_ATTEMPTS
-               AND (? IS NULL OR DOCUMENT_TYPE = ?)
+               AND (? IS NULL OR DOCUMENT_TYPE = ?)" . $this->scopeCondition() . "
              ORDER BY LOCKED_AT ASC, ID ASC"
         );
         $stmt->execute([
@@ -194,7 +246,7 @@ final class DocumentJobRepository
                AND LOCKED_AT IS NOT NULL
                AND LOCKED_AT < ?
                AND ATTEMPTS < MAX_ATTEMPTS
-               AND (? IS NULL OR DOCUMENT_TYPE = ?)"
+               AND (? IS NULL OR DOCUMENT_TYPE = ?)" . $this->scopeCondition()
         );
         $retry->execute([
             $now->format('Y-m-d H:i:s.u'),
@@ -219,7 +271,7 @@ final class DocumentJobRepository
                AND LOCKED_AT IS NOT NULL
                AND LOCKED_AT < ?
                AND ATTEMPTS >= MAX_ATTEMPTS
-               AND (? IS NULL OR DOCUMENT_TYPE = ?)"
+               AND (? IS NULL OR DOCUMENT_TYPE = ?)" . $this->scopeCondition()
         );
         $terminal->execute([
             $now->format('Y-m-d H:i:s.u'),
@@ -246,7 +298,7 @@ final class DocumentJobRepository
              WHERE STATUS IN ('PENDING', 'RETRY')
                AND ATTEMPTS < MAX_ATTEMPTS
                AND (? IS NULL OR DOCUMENT_TYPE = ?)
-               AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= ?)
+               AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= ?)" . $this->scopeCondition() . "
              ORDER BY CREATED_AT ASC, ID ASC
              LIMIT 1
              FOR UPDATE SKIP LOCKED"
@@ -431,6 +483,7 @@ final class DocumentJobRepository
         if ($documentType !== null) {
             $sql .= " AND j.DOCUMENT_TYPE = ?";
         }
+        $sql .= $this->scopeCondition('j');
         $sql .= " ORDER BY j.FINISHED_AT ASC, j.ID ASC LIMIT " . $limit;
         $stmt = $db->prepare($sql);
         $stmt->execute($documentType === null ? [] : [$documentType]);

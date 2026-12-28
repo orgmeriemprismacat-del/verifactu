@@ -64,6 +64,7 @@ final class FiscalDocumentJobProcessor
                 $this->db,
                 (string) $job['UUID_FACTURA']
             );
+            $this->jobs->assertSnapshotInScope($snapshot);
             $expectedExtension = $this->extensionForType((string) $job['DOCUMENT_TYPE']);
             $storageKey = $this->chooseStorageKey($job, $expectedExtension, $snapshot);
 
@@ -258,6 +259,7 @@ final class FiscalDocumentJobProcessor
                     // Do not bypass the immutable ALTA hash check simply
                     // because bytes already exist on disk.
                     $snapshot = $this->snapshots->loadFrozen($db, (string) $current['UUID_FACTURA']);
+                    $this->jobs->assertSnapshotInScope($snapshot);
                     $extension = $this->extensionForType((string) $current['DOCUMENT_TYPE']);
                     $storageKey = $this->chooseStorageKey($current, $extension, $snapshot);
                     $published = $this->storage->readVerifiedIfExists($storageKey);

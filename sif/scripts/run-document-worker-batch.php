@@ -40,28 +40,13 @@ try {
 
     $stage = 'SIF_DATABASE';
     $db = ConnectionFactory::make($config);
-    $transitionalOnly = in_array($config['env'] ?? null, ['preproduction', 'production'], true)
+    $transitionalOnly = in_array($config['env'] ?? null, ['development', 'preproduction', 'production'], true)
         && getenv('SIF_AEAT_ENABLED') === '0' && getenv('SIF_FISCAL_QR_ENABLED') === '0';
-    if ($transitionalOnly) {
-        $stage = 'TRANSITIONAL_BACKLOG';
-        // Historical QR-enabled/missing snapshots remain separate for review.
-        // Fail before even the stale-claim sweeper can mutate the PDF queue.
-        $unsafe = $db->query("SELECT 1 FROM document_job j
-            WHERE j.DOCUMENT_TYPE = 'PDF' AND j.STATUS IN ('PENDING','RETRY','PROCESSING')
-            AND NOT EXISTS (
-                SELECT 1 FROM factura_registres r
-                WHERE r.UUID_FACTURA = j.UUID_FACTURA AND r.TIPUS_REGISTRE = 'ALTA'
-                  AND CASE WHEN JSON_VALID(r.PAYLOAD_JSON)
-                      THEN JSON_TYPE(JSON_EXTRACT(r.PAYLOAD_JSON, '$.fiscal_qr_enabled')) = 'BOOLEAN'
-                        AND JSON_UNQUOTE(JSON_EXTRACT(r.PAYLOAD_JSON, '$.fiscal_qr_enabled')) = 'false'
-                      ELSE FALSE END
-                  AND r.FISCAL_ORDER = (SELECT MIN(a.FISCAL_ORDER) FROM factura_registres a
-                      WHERE a.UUID_FACTURA = j.UUID_FACTURA AND a.TIPUS_REGISTRE = 'ALTA')
-            ) LIMIT 1");
-        if (!$unsafe instanceof PDOStatement || $unsafe->fetchColumn() !== false) {
-            throw new RuntimeException('Outstanding non-transitional PDF requires review');
-        }
-    }
+    $jobs = new DocumentJobRepository(transitionalPdfOnly: $transitionalOnly);
+    $stage = 'TRANSITIONAL_BACKLOG';
+    // Historical/ambiguous jobs remain untouched. Count them for the
+    // supervisor; do not prevent new, explicitly transitional PDF jobs.
+    $deferred = $jobs->countDeferredTransitionalPdfJobs($db);
     $stage = 'RENDERER_SETUP';
     $renderer = new VerifactuFiscalPdfRenderer(
         PdfEngineFactory::fromConfig($documents),
@@ -80,7 +65,7 @@ try {
     $processor = new FiscalDocumentJobProcessor(
         $db,
         new TransactionRunner($db),
-        new DocumentJobRepository(),
+        $jobs,
         $renderer,
         $storage,
         new DocumentRepository(),
@@ -108,17 +93,22 @@ try {
         }
         ++$processed;
     }
+    // A non-transitional backlog is an operational review, never a failed
+    // claim or reason to rewrite its snapshots. Report it after draining.
+    $review = $failed + $deferred;
     echo json_encode([
-        'ok' => $failed === 0,
-        'status' => $failed > 0 ? 'BATCH_REVIEW'
+        'ok' => $review === 0,
+        'status' => $review > 0 ? 'BATCH_REVIEW'
             : ($processed > 0 ? 'BATCH_COMPLETED' : 'IDLE'),
         'batch_limit' => 10,
         'selected' => $selected,
         'processed' => $processed,
         'failed' => $failed,
+        'review' => $review,
+        'deferred_non_transitional' => $deferred,
     ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), PHP_EOL;
 
-    exit($failed === 0 ? 0 : 1);
+    exit($review === 0 ? 0 : 1);
 } catch (Throwable $error) {
     // Do not expose private document paths, SQL errors, invoice content or
     // renderer exceptions in cron output. Only phase-level diagnostics.

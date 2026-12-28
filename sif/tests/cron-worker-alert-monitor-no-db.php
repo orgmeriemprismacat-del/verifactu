@@ -58,6 +58,16 @@ $check(Monitor::classify([
     'status' => 'STARTED', 'started_at_utc' => gmdate('Y-m-d\TH:i:s\Z', $now - 60),
 ], $now) === null, 'recent STARTED execution');
 
+$check((Monitor::classify(['status'=>'BLOCKED','error_code'=>'PDF_DEV_DISABLED'],
+    $now, 1200, true)['code'] ?? null) === 'EXPECTED_RUN_INACTIVE', 'scheduled worker disabled');
+$check((Monitor::classify(['status'=>'SUCCEEDED','worker_result'=>['status'=>'INSPECT_ONLY','ok'=>true]],
+    $now, 1200, true)['code'] ?? null) === 'EXPECTED_RUN_INACTIVE', 'scheduled worker inspect-only');
+$check(Monitor::classify(['status'=>'DISABLED'], $now) === null, 'optional inactive worker is fine');
+$check((Monitor::classify(['status'=>'RUNNING','started_at'=>gmdate('c',$now-1800)],
+    $now)['code'] ?? null) === 'STALLED', 'FAC044 stalled receipt');
+$check((Monitor::classify(['status'=>'ERROR','error_code'=>'FAC044_TEST_FAILURE'],
+    $now)['code'] ?? null) === 'FAC044_TEST_FAILURE', 'FAC044 controlled error');
+$check(Monitor::classify(['status'=>'COMPLETED'], $now) === null, 'FAC044 completed');
 $expected = Monitor::parseExpected('factures-generar-pdf:30,pagaments-redsys-processar-cua-run:10');
 $manualExpected = Monitor::parseExpected('correus-factures-manuals:15');
 $check($manualExpected === ['correus-factures-manuals-last.json' => 900],
@@ -159,6 +169,19 @@ try {
         static fn (array $event): bool => $event['code'] === 'MISSING_REPORT')) === 1,
         'missing configured scheduled worker detected');
 
+    $facFile = dirname($logs).'/fac044-unallocated-status.json';
+    $facExpected = Monitor::parseExpected('fac044-unallocated:20');
+    $check($facExpected === ['fac044-unallocated-status.json'=>1200], 'FAC044 expected name');
+    $check(count(array_filter(Monitor::scan($logs,$now,$facExpected),
+        static fn(array $e):bool=>$e['file']==='fac044-unallocated-status.json'
+            && $e['code']==='MISSING_REPORT'))===1, 'scheduled FAC044 missing receipt');
+    file_put_contents($facFile,json_encode(['schema'=>'FAC044_CRON_STATUS_V1',
+        'status'=>'DISABLED','started_at'=>gmdate('c',$now)]));
+    touch($facFile,$now); clearstatcache(true,$facFile);
+    $check(count(array_filter(Monitor::scan($logs,$now,$facExpected),
+        static fn(array $e):bool=>$e['file']==='fac044-unallocated-status.json'
+            && $e['code']==='EXPECTED_RUN_INACTIVE'))===1, 'scheduled FAC044 disabled');
+    unlink($facFile);
     $check(is_file($logs . '/cron-worker-alert-state.json')
         && is_file($logs . '/cron-worker-alert-last.json'), 'private result files exist');
 } finally {

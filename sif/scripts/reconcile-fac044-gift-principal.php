@@ -38,14 +38,17 @@ function runGiftPrincipal(PDO $db,PDO $web,string $order,array $roster,string $m
 }
 
 try {
+    $cronStatus = ($argv[1]??null)==='--cron'
+        && ($fac044ReconcileStatus??null) instanceof \Prisma\Sif\Service\Fac044CronStatus
+        ? $fac044ReconcileStatus : null;
     require_once dirname(__DIR__).'/config/load-runtime-secrets.php';
-    if(!Gate::enabled()||!ManualLinkedRuntime::fenceEnabled()){echo "DISABLED\n";exit(0);}
+    if(!Gate::enabled()||!ManualLinkedRuntime::fenceEnabled()){$cronStatus?->report('DISABLED','existing_gate');echo "DISABLED\n";exit(0);}
     $mode=$argv[1]??null;
     if(!in_array($mode,['--context','--preview','--apply','--cron'],true)||$argc!==($mode==='--cron'?2:3))
         throw new RuntimeException('Invalid invocation');
     $dir=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__).'/private/fac044-intake');
     if($mode==='--cron'&&!file_exists($dir.'/gift-principal-disposition')&&!is_link($dir.'/gift-principal-disposition')){
-        echo "WAITING_DISPOSITION\n";exit(0);
+        $cronStatus?->report('WAITING_DISPOSITION','no_authorized_disposition');echo "WAITING_DISPOSITION\n";exit(0);
     }
     $roster=Gate::roster(json_decode(RefundRegistrationEvidenceSource::readPrivateFile($dir.'/unallocated-review-grants.json',32768),true,5,JSON_THROW_ON_ERROR));
     $config=require dirname(__DIR__).'/config/sif.php';
@@ -67,7 +70,7 @@ try {
         if(!is_array($open)||!is_array($current)||$open['ino']!==$current['ino']||$open['dev']!==$current['dev']
             ||($open['mode']&0170000)!==0100000||($open['mode']&0077)!==0||$open['nlink']!==1)
             throw new RuntimeException('Unsafe cursor');
-        if(!flock($cursor,LOCK_EX|LOCK_NB)){echo "ALREADY_RUNNING\n";exit(0);}
+        if(!flock($cursor,LOCK_EX|LOCK_NB)){$cronStatus?->report('ALREADY_RUNNING','cursor_lock');echo "ALREADY_RUNNING\n";exit(0);}
         $raw=stream_get_contents($cursor,32);$after=0;
         if(is_string($raw)&&preg_match('/^(0|[1-9][0-9]{0,17})$/D',trim($raw)))$after=(int)trim($raw);
         $q=$db->prepare("SELECT q.ID,i.DS_ORDER FROM redsys_callback_queue q JOIN redsys_payment_intent i ON i.UUID_INTENT=q.UUID_INTENT
@@ -90,5 +93,8 @@ try {
             throw new RuntimeException('Cursor persistence unavailable');
         echo json_encode(['counts'=>$counts,'next_after'=>$next],JSON_THROW_ON_ERROR)."\n";
     }finally{fclose($cursor);}
+    $cronStatus?->report($counts['REVIEW']>0?'REVIEW_REQUIRED':'COMPLETED','batch_finished',$counts);
     exit($counts['REVIEW']>0?1:0);
-}catch(Throwable){fwrite(STDERR,"FAC044_GIFT_PRINCIPAL_REVIEW_REQUIRED\n");exit(1);}
+}catch(Throwable){try {($cronStatus??null)?->fail('FAC044_GIFT_PRINCIPAL_REVIEW_REQUIRED');}
+    catch (Throwable) {fwrite(STDERR,"FAC044_STATUS_UNAVAILABLE\n");}
+    fwrite(STDERR,"FAC044_GIFT_PRINCIPAL_REVIEW_REQUIRED\n");exit(1);}
