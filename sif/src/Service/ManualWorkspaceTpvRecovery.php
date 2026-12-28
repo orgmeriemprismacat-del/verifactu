@@ -249,8 +249,13 @@ final class ManualWorkspaceTpvRecovery
         if($collection['mode']!=='TPV')throw SifException::validation('TPV order is required');
         $obs=(new ManualLinkedSettlementReader())->read($web,$db,$anchor,$collection);
         $data=$this->observe($db,$web,$config,$anchor,$obs['scope'],$collection['reference']);
-        if(!self::matchesPlan($data,$obs['plan']))$data['execution_available']=false;
+        if(!self::matchesPlan($data,$obs['plan'])||!self::matchesDeclaredAmount($collection,$data)){$data['execution_available']=false; $data['fingerprint']=null;}
         return self::projection($data);
+    }
+
+    public static function matchesDeclaredAmount(array $collection,array $data):bool
+    {
+        return !isset($collection['amount'])||($data['amount']??null)===$collection['amount'];
     }
 
     /** Preview and terminal must agree about materialization. A missing

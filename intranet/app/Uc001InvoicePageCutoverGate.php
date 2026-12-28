@@ -13,7 +13,7 @@ final class Uc001InvoicePageCutoverGate
     // and its specialist recovery/partial-coverage actions.
     // Inventory pin only: the new source still needs the explicit external
     // approval and session/context pins. Never set or derive those values here.
-    public const INVOICE_JS_BLOB = 'dc8c7abfba9937aa2f8be6b57780c48c6044e128';
+    public const INVOICE_JS_BLOB = '054f2f17aa49f334b96fd3ee5ff78722fa7ef9c1';
 
     private const REQUIRED_FLAGS = [
         'SIF_UC001_INVOICE_PAGE_ENABLED',

@@ -1480,7 +1480,7 @@ try {
         'AJAX_SIF_PREVIEW'=>'No es pot validar la previsualització fiscal al SIF.',
         'AJAX_SEARCH_WEB'=>'No es pot completar la consulta d’inscripcions WEB.',
         'AJAX_LINKED_SETTLEMENT'=>'No es pot completar la comprovació del cobrament al SIF.',
-        'AJAX_COURSE_INVITATION'=>'No es pot obtenir l’enllaç de pagament amb verificació del correu. El circuit OTP ha d’estar disponible al PAY.',
+        'AJAX_COURSE_INVITATION'=>'No es pot obtenir l’enllaç segur de pagament.',
         'AJAX_SIF_DISCOVERY'=>'No es pot comprovar el permís econòmic amb el SIF.',
         'AJAX_SIF_HISTORY'=>'No es poden recuperar les operacions del SIF.',
         'AJAX_DRAFT_PREVIEW'=>'No es pot preparar la previsualització.',
@@ -1488,7 +1488,7 @@ try {
         'AJAX_EXTERNAL_TPV_WORKSPACE'=>'No es pot acreditar o recuperar el TPV extern al SIF.',
         default=>'El servei de factura manual no està disponible.'
     };
-    if($stage==='AJAX_LINKED_SETTLEMENT'&&$error instanceof ManualLinkedSettlementUnavailable){
+    if(in_array($stage,['AJAX_LINKED_SETTLEMENT','AJAX_COURSE_INVITATION'],true)&&$error instanceof ManualLinkedSettlementUnavailable){
         $unavailable.=' Referència PAY: '.$error->payReference.' ('.$error->phase.').';
     }
     echo json_encode([

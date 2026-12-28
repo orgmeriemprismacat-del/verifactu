@@ -117,7 +117,7 @@ assert.match(sif,/private function economicPosition/);
 assert.match(sif,/snapshot_consistent'=>false/);
 assert.match(sif,/StrictMoneyCents::parse/);
 assert.match(intra,/economic_position/);
-assert.match(js,/Saldo pendent al SIF/);
+assert.match(js,/Pendent: /);
 const pendingService=sif.split('private function issuePending(')[1].split('private function attestPending(')[0];
 assert.match(pendingService,/emesa_abans_cobrament/);
 assert.match(pendingService,/ManualIndependentInvoiceNotice::enqueue/);
