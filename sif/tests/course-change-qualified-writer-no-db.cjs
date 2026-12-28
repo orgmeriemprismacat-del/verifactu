@@ -24,9 +24,11 @@ for(const profile of ['COURSE_CHANGE_INTRA','COURSE_CHANGE_SIF']){
  const sqlMap={};
  const relevant=grants.split('\n').filter(l=>l.includes('<DEV_'+profile+'>'));
  assert.ok(relevant.every(l=>l.startsWith('-- GRANT ')));
- assert.equal(relevant.filter(l=>l.includes('GRANT SELECT')).length,1);
+ assert.equal(relevant.filter(l=>l.includes('GRANT SELECT')).length,2);
+ assert.ok(relevant.some(l=>l.includes('GRANT SELECT ON `intra_dev`.`intra_course_change_notice_2007`')));
+ assert.ok(!relevant.some(l=>l.includes('`web_dev`.`intra_course_change_notice_2007`')));
  for(const line of relevant){
-  const m=line.match(/GRANT (INSERT|UPDATE) \((.*)\) ON `web_dev`\.\x60([^\x60]+)\x60/);
+  const m=line.match(/GRANT (INSERT|UPDATE) \((.*)\) ON `(?:web_dev|intra_dev)`\.\x60([^\x60]+)\x60/);
   if(m) sqlMap[m[3]+':'+m[1]]=[...m[2].matchAll(/\x60([^\x60]+)\x60/g)].map(x=>x[1]).sort();
  }
  assert.ok(Object.keys(permissionMap).length>=5);
@@ -55,11 +57,12 @@ for(const name of ['RedsysCoursePaymentIntentService','RedsysCourseSettlementHan
  assert.ok(read('sif/src/Service/'+name+'.php').includes('idpag: $idpag'));
 const owner=read('sif/src/Service/TransitionalCourseChangeOwner.php');
 assert.ok(owner.includes("$new&&array_key_exists('fiscal_issue_plan',$newApproval)"));
-assert.ok(owner.includes('$producer=$new?null:'));
-assert.ok(owner.indexOf('$producer=$new?null:')<owner.indexOf('$markAttempt()'));
+assert.ok(owner.includes('$producer=($new&&!$native)?null:'));
+assert.ok(owner.indexOf('$producer=($new&&!$native)?null:')<owner.indexOf('$markAttempt()'));
 assert.ok(binding.includes('TransitionalCourseChangeMultiFiscalHandoff::assertEnvelope'));
 const gateway=read('intranet/app/ajax/alumnes/consulta.php');
-assert.ok(gateway.includes("'wallet_intake_confirm', 'course_change_command'"));
+assert.ok(gateway.includes("$postActions[]='course_change_command'"));
+assert.ok(gateway.includes("if ($action==='course_change_command')"));
 // The new native V2 preparation must remain distinct from the manual/unpaid V1 plans.
 const prep=read('intranet/app/IntranetPaidCourseChangePreparation.php');
 const closure=read('sif/src/Service/TransitionalCourseChangeAcademicClosure.php');

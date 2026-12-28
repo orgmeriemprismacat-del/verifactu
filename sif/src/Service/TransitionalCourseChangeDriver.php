@@ -193,6 +193,7 @@ final class TransitionalCourseChangeDriver
             &&$journal->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
             &&in_array($journal->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
             &&$journal->query("SELECT DATABASE()='web_dev' AND @@autocommit=1")->fetchColumn()==1);
+        TransitionalCourseChangeNoticeCompletion::assertStorage($journal);
         $lock='intra-cc-command-2007:'.$origin;
         $owned=self::one($journal,'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0) AS ok',[$lock]);
         self::check((int)($owned['ok']??1)===0);
@@ -258,7 +259,7 @@ final class TransitionalCourseChangeDriver
                 // Transport has already accepted the batch. Do not replay financial
                 // projections or issue PAY again just because a later payment arrived.
                 $notice=self::one($journal,'SELECT event_id,scope_sha256,manifest,revision,progress
-                    FROM intra_course_change_notice_2007 WHERE event_id=?',[$event['UUID_EVENT']]);
+                    FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=?',[$event['UUID_EVENT']]);
                 $accepted=TransitionalCourseChangeNoticeCompletion::acceptedCandidate($event['UUID_EVENT'],$notice);
             }
             $mode=self::executionMode($mode,$accepted,$channelProof!==null&&$lease!==null);

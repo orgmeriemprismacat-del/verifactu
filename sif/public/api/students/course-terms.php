@@ -44,7 +44,7 @@ try {
     $authority=new LockedCourseTermsAuthority($terms['funds'],$terms['pay']);
     $service=new TransitionalCourseTerms(new LegacyCourseSnapshotRepository(),new EnrollmentPaymentFlowLockRepository(),
         $authority,new CourseTermsTicket((string)getenv('SIF_COURSE_TERMS_PREVIEW_SECRET')));
-    $result=$service->apply($db,ConnectionFactory::makeLegacy($config),$actor['actor_id'],
+    $result=$service->apply($db,\Prisma\Sif\Service\CourseTermsStorage::open($config),$actor['actor_id'],
         $input['id'],$input['dni'],$input['command'],$input['ticket']);
     JsonResponse::send(['ok'=>true,'result'=>$result]);
 } catch (DomainException $e) {

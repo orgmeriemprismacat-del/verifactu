@@ -62,6 +62,14 @@ final class IntranetCourseChangeCommand
                 $stage=$code;
                 self::check(($engines[$table]??null)==='InnoDB','Diari del canvi no disponible.');
             }
+            $stage='NOTICE_JOURNAL';
+            $notice=self::one($db,"SELECT ENGINE FROM information_schema.tables
+                WHERE TABLE_SCHEMA='intra_dev' AND TABLE_NAME='intra_course_change_notice_2007'
+                AND NOT EXISTS (SELECT 1 FROM information_schema.tables
+                    WHERE TABLE_SCHEMA='web_dev' AND TABLE_NAME='intra_course_change_notice_2007')",[]);
+            self::check(($notice['ENGINE']??null)==='InnoDB','Diari dels avisos no disponible.');
+            $probe=$db->query('SELECT event_id,scope_sha256,manifest,revision,progress FROM intra_dev.intra_course_change_notice_2007 LIMIT 0');
+            $probe->free();
             $stage='WRITER_SQL_MODE';
             $strict=self::one($db,"SELECT (FIND_IN_SET('STRICT_ALL_TABLES',@@SESSION.sql_mode)
                 OR FIND_IN_SET('STRICT_TRANS_TABLES',@@SESSION.sql_mode)) AS ok",[]);
@@ -80,10 +88,6 @@ final class IntranetCourseChangeCommand
         try {
             $web=self::connect($stage);
             try {
-                $stage='NOTICE_JOURNAL';
-                $notice=self::one($web->connexio,"SELECT ENGINE FROM information_schema.tables
-                    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_course_change_notice_2007'",[]);
-                self::check(($notice['ENGINE']??null)==='InnoDB');
                 return 'QUALIFIED';
             } finally { $web->desconectarBD(); }
         } catch (Throwable $error) {
@@ -196,7 +200,7 @@ final class IntranetCourseChangeCommand
                         $ack=json_decode((string)$job['paid_notice_ack'],true,16,JSON_THROW_ON_ERROR);
                         if (is_array($ack)&&is_string($ack['event']??null)) {
                             $receipt=self::one($db,'SELECT event_id,scope_sha256,manifest,revision,progress
-                                FROM intra_course_change_notice_2007 WHERE event_id=?',[$ack['event']]);
+                                FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=?',[$ack['event']]);
                             if ($receipt!==null&&IntranetCourseChangePaidTerminal::verified($request,$job,$ack,$receipt))
                                 $phase='COMPLETE';
                         }
@@ -215,7 +219,7 @@ final class IntranetCourseChangeCommand
                     $ack=json_decode($job['unpaid_notice_ack'],true,16,JSON_THROW_ON_ERROR);
                     $event=IntranetCourseChangeUnpaidCompletion::event($request['operation_key']);
                     $receipt=self::one($db,'SELECT event_id,scope_sha256,manifest,revision,progress
-                        FROM intra_course_change_notice_2007 WHERE event_id=?',[$event]);
+                        FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=?',[$event]);
                     self::check(is_array($ack)&&($ack['event']??null)===$event&&$receipt!==null
                         &&IntranetCourseChangeUnpaidCompletion::terminalProof($ack,$receipt));
                     $phase='COMPLETE';

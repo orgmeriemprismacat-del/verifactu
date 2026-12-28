@@ -218,9 +218,10 @@ final class IntranetCourseChangeUnpaidCompletion
     {
         $db->beginTransaction();
         try {
+            IntranetCourseChangeNotice::assertStorage($db);
             $c=self::context($db,$request,$readApproval(),true,true);
             $event=$c['event'];
-            $q=$db->prepare('SELECT event_id,scope_sha256,manifest,revision,progress FROM intra_course_change_notice_2007
+            $q=$db->prepare('SELECT event_id,scope_sha256,manifest,revision,progress FROM intra_dev.intra_course_change_notice_2007
                 WHERE event_id=? FOR UPDATE');
             self::check($q->execute([$event]));
             $rows=$q->fetchAll(PDO::FETCH_ASSOC);

@@ -14,6 +14,24 @@ final class IntranetCourseChangeNotice
         if (!$ok) throw new DomainException('REVIEW: course change notice');
     }
 
+    /** Same MySQL session as the exact WEB academic owner. Refuse a live
+     * source after cutover: old code must not send a second batch. */
+    public static function assertStorage(PDO $db):void
+    {
+        self::check(getenv('SIF_ENV')==='development'
+            &&$db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'
+            &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+            &&$db->query("SELECT DATABASE()='web_dev'")->fetchColumn()==1);
+        // Bind metadata in the current transaction when called from closure.
+        $db->query('SELECT event_id,scope_sha256,manifest,revision,progress FROM intra_dev.intra_course_change_notice_2007 LIMIT 0')->closeCursor();
+        $check=$db->query("SELECT COUNT(*) FROM information_schema.tables
+            WHERE table_schema='intra_dev' AND table_name='intra_course_change_notice_2007' AND ENGINE='InnoDB'
+            AND NOT EXISTS (SELECT 1 FROM information_schema.tables
+                WHERE table_schema='web_dev' AND table_name='intra_course_change_notice_2007')");
+        self::check((int)$check->fetchColumn()===1);
+        $check->closeCursor();
+    }
+
     /** The transport must apply DEV routing and return its opaque acceptance receipt.
      * resolvePay verifies the current destination, IDPAG, recipient and due amount.
      * No posted fields, preview jobs or arbitrary URLs are accepted by this entry. */
@@ -24,6 +42,7 @@ final class IntranetCourseChangeNotice
             && $db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
             && $db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'
             && $db->query("SELECT DATABASE()='web_dev' AND @@autocommit=1")->fetchColumn()==1);
+        self::assertStorage($db);
         $c=$readContext($event);
         $a=CanviCursMail::confirmedAmounts($c);
         self::check($event===$c['event']);
@@ -92,10 +111,10 @@ final class IntranetCourseChangeNotice
     {
         self::check(!$db->inTransaction()&&array_keys($bindings)===array_keys($jobs));
         $progress=array_fill_keys(array_keys($jobs),'PENDING');
-        $insert=$db->prepare('INSERT INTO intra_course_change_notice_2007(event_id,scope_sha256,manifest,revision,progress) VALUES (?,?,?,0,?)');
+        $insert=$db->prepare('INSERT INTO intra_dev.intra_course_change_notice_2007(event_id,scope_sha256,manifest,revision,progress) VALUES (?,?,?,0,?)');
         try { $insert->execute([$event,$scope,$manifest,json_encode($progress,JSON_THROW_ON_ERROR)]); }
         catch (PDOException $e) { if ($e->getCode()!=='23000') throw $e; }
-        $get=$db->prepare('SELECT scope_sha256,manifest,revision,progress FROM intra_course_change_notice_2007 WHERE event_id=?');
+        $get=$db->prepare('SELECT scope_sha256,manifest,revision,progress FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=?');
         $get->execute([$event]);
         $row=$get->fetch(PDO::FETCH_ASSOC);
         $get->closeCursor();
@@ -116,7 +135,7 @@ final class IntranetCourseChangeNotice
             ++$accepted;
         }
         self::check($rev===2*$accepted+(int)($pendingReceipt!==null));
-        $update=$db->prepare('UPDATE intra_course_change_notice_2007 SET progress=?,revision=revision+1
+        $update=$db->prepare('UPDATE intra_dev.intra_course_change_notice_2007 SET progress=?,revision=revision+1
             WHERE event_id=? AND scope_sha256=? AND manifest=? AND revision=?');
         $save=static function()use($db,$update,&$stored,&$rev,$event,$scope,$manifest):void {
             self::check(!$db->inTransaction() && $update->execute([json_encode($stored,JSON_THROW_ON_ERROR),$event,$scope,$manifest,$rev])

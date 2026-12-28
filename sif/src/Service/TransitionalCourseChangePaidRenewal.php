@@ -157,8 +157,9 @@ final class TransitionalCourseChangePaidRenewal
         $journal=$projector->load($sif,$plan['operation']);
         self::check($journal!==null&&$journal['plan']===$plan&&(!$academic||$journal['acknowledged']));
         $closed=$phase!=='PAID_DESTINATION_STAGED';
+        TransitionalCourseChangeNoticeCompletion::assertStorage($web);
         $notice=self::rows($web,'SELECT event_id,scope_sha256,manifest,revision,progress
-            FROM intra_course_change_notice_2007 WHERE event_id=? FOR UPDATE',[$event]);
+            FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=? FOR UPDATE',[$event]);
         self::check(count($notice)<=1);
         $notice=$notice[0]??null;
         $accepted=$ack&&TransitionalCourseChangeNoticeCompletion::acceptedCandidate($event,$notice);

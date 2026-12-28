@@ -28,6 +28,16 @@ foreach(['DEV'=>'web_dev','PRE'=>'web_pre','PROD'=>'gestio'] as $env=>$schema){
             denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants(array_merge($grants,['GRANT UPDATE (LAST_IDPAG) ON `'.$schema.'`.`idpag_sequence` TO '.$needle]),$schema,$profile),'legacy allocator');
         }
         if($profile==='ENROLLMENT')denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants(array_merge($grants,['GRANT UPDATE (PAGAMENT) ON `'.$schema.'`.`inscripcions` TO '.$needle]),$schema,$profile),'payment');
+        if(str_starts_with($profile,'COURSE_CHANGE_')||$profile==='COURSE_TERMS'){
+            $table=$profile==='COURSE_TERMS'?'intra_course_terms':'intra_course_change_notice_2007';
+            $old=array_map(static fn($v)=>str_replace('`intra_dev`.`'.$table.'`','`web_dev`.`'.$table.'`',$v),$grants);
+            denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants($old,$schema,$profile),'old WEB owner not valid');
+            $withoutRead=array_values(array_filter($grants,static fn($v)=>!str_contains($v,'GRANT SELECT ON `intra_dev`.`'.$table.'`')));
+            denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants($withoutRead,$schema,$profile),'missing INTRA table read');
+            denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants(array_merge($grants,['GRANT SELECT ON `intra_dev`.* TO '.$needle]),$schema,$profile),'broad INTRA read');
+            denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants(array_merge($grants,['GRANT UPDATE (mail_state) ON `intra_dev`.`other_table` TO '.$needle]),$schema,$profile),'other INTRA write');
+            denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants($grants,'web_pre',$profile),'DEV-only INTRA owner');
+        }
         if(str_starts_with($profile,'COURSE_CHANGE_')){
             foreach(['PAGAMENT','A_PAGAR','IDPAG','FACTURA_RELACIONADA'] as $column)
                 denied(static fn()=>TransitionalDedicatedWebWriter::assertGrants(array_merge($grants,['GRANT UPDATE ('.$column.') ON `'.$schema.'`.`inscripcions` TO '.$needle]),$schema,$profile),'UC071 money/identity UPDATE');
@@ -67,4 +77,15 @@ putenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD=fake-uc071-intra');
 check(TransitionalDedicatedWebWriter::settings('COURSE_CHANGE_INTRA',$dev)['user']==='uc071-intra','UC071 isolated academic writer');
 putenv('SIF_UC071_WEB_WRITE_USER=uc071-intra');
 denied(static fn()=>TransitionalDedicatedWebWriter::settings('COURSE_CHANGE_INTRA',$dev),'UC071 reused SIF credentials');
+putenv('SIF_UC071_WEB_WRITE_USER');
+putenv('SIF_COURSE_TERMS_DEV=1');
+TransitionalDedicatedWebWriter::assertPrepared("UPDATE intra_dev.intra_course_terms SET mail_state='REVIEW' WHERE request_key=?", 'COURSE_TERMS');
+denied(static fn()=>TransitionalDedicatedWebWriter::assertPrepared("UPDATE intra_course_terms SET mail_state='REVIEW' WHERE request_key=?", 'COURSE_TERMS'),'unqualified terms');
+denied(static fn()=>TransitionalDedicatedWebWriter::assertPrepared("UPDATE intra_dev.intra_course_change_notice_2007 SET progress=? WHERE event_id=?", 'COURSE_TERMS'),'terms cannot write notice');
+TransitionalDedicatedWebWriter::assertPrepared("UPDATE intra_dev.intra_course_change_notice_2007 SET progress=? WHERE event_id=?", 'COURSE_CHANGE_SIF');
+denied(static fn()=>TransitionalDedicatedWebWriter::assertPrepared("UPDATE intra_course_change_notice_2007 SET progress=? WHERE event_id=?", 'COURSE_CHANGE_SIF'),'unqualified notice');
+putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');
+TransitionalDedicatedWebWriter::assertIndependent('new-terms-account','new-terms-secret','COURSE_TERMS');
+putenv('SIF_COURSE_TERMS_DEV=0');
+denied(static fn()=>TransitionalDedicatedWebWriter::assertIndependent('new-terms-account','new-terms-secret','COURSE_TERMS'),'terms own gate kept');
 echo "PASS: environment-scoped profiles, negative grants, mirrors, gate and credentials\n";

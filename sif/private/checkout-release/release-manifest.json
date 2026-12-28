@@ -3935,11 +3935,11 @@
     },
     {
       "path": "inc/TransitionalDedicatedWebWriter.php",
-      "sha256": "14d3a144c9f6b98037d69634cf19a9a63aa2555ce5bf540e0e165c27ee49a920"
+      "sha256": "b641a327d1064e978acac0cddc24fe4fe151421c6f039af4a59166fc71825ab7"
     },
     {
       "path": "inc/TransitionalLegacyWriterGuard.php",
-      "sha256": "cbf884ac434a79e5606c0653358f8275b8f342abda09316afce8c324f9f91d36"
+      "sha256": "311e9685b59430321b6b87401ce39066aeef27ebe8e63a74f76245e4c1791836"
     },
     {
       "path": "inc/Cur010PdoEditionLease.php",

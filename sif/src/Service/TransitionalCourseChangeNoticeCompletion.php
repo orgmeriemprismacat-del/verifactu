@@ -14,6 +14,24 @@ use Prisma\Sif\Repository\CourseChangeRepository;
  */
 final class TransitionalCourseChangeNoticeCompletion
 {
+    /** Same owner session, no independent committed notice transaction.
+     * A live WEB notice table is an incomplete cutover, not a second source. */
+    public static function assertStorage(PDO $web):void
+    {
+        if (getenv('SIF_ENV')!=='development'
+            ||$web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
+            ||$web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            ||$web->query("SELECT DATABASE()='web_dev'")->fetchColumn()!=1)
+            throw new \LogicException('Notice WEB session required');
+        $web->query('SELECT event_id,scope_sha256,manifest,revision,progress FROM intra_dev.intra_course_change_notice_2007 LIMIT 0')->closeCursor();
+        $check=$web->query("SELECT COUNT(*) FROM information_schema.tables
+            WHERE table_schema='intra_dev' AND table_name='intra_course_change_notice_2007' AND ENGINE='InnoDB'
+            AND NOT EXISTS (SELECT 1 FROM information_schema.tables
+                WHERE table_schema='web_dev' AND table_name='intra_course_change_notice_2007')");
+        $count=(int)$check->fetchColumn();$check->closeCursor();
+        if ($count!==1) throw new \LogicException('Notice INTRA cutover not qualified');
+    }
+
     public static function advance(PDO $sif,PDO $web,array $a):array
     {
         if (getenv('SIF_ENV')!=='development'||$sif===$web||!$sif->inTransaction()||!$web->inTransaction()
@@ -21,10 +39,11 @@ final class TransitionalCourseChangeNoticeCompletion
             ||$web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
             ||($a['origin_kind']??null)!=='COURSE_CHANGE')
             throw new \LogicException('Owning DEV transactions required');
+        self::assertStorage($web);
         $schema=$web->query("SELECT COUNT(*) FROM information_schema.tables
             WHERE table_schema=DATABASE() AND DATABASE()='web_dev' AND ENGINE='InnoDB'
-            AND table_name IN ('inscripcions','intra_course_change_2007','intra_course_change_notice_2007','intra_course_change_request_2007')")->fetchColumn();
-        if ((int)$schema!==4) throw new \LogicException('Transactional WEB terminal schema required');
+            AND table_name IN ('inscripcions','intra_course_change_2007','intra_course_change_request_2007')")->fetchColumn();
+        if ((int)$schema!==3) throw new \LogicException('Transactional WEB terminal schema required');
         $event=$a['event'];$actor=$a['actor'];$origin=$a['origin'];$destination=$a['destination'];
         $repo=new CourseChangeRepository(new UuidGenerator());
         $row=$repo->findByUuid($sif,$event,true);
@@ -82,7 +101,7 @@ final class TransitionalCourseChangeNoticeCompletion
 
         $scope=self::scopeDigest($event,$closure['approval_sha256'],$economic['projection_sha256'],$a['notice_data_sha256']??null);
         $notice=self::one($web,'SELECT event_id,scope_sha256,manifest,revision,progress
-            FROM intra_course_change_notice_2007 WHERE event_id=? FOR UPDATE',[$event]);
+            FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=? FOR UPDATE',[$event]);
         $proof=self::receipt($event,$scope,$notice);
         $request=self::one($web,'SELECT operation_key,input_hash,actor,source_idpag,reviewed_input
             FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$origin]);
