@@ -51,13 +51,13 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
         return InvoicePaymentLinkService::rows($db,'SELECT * FROM redsys_payment_intent WHERE SOURCE_TYPE=? AND SOURCE_ID=? ORDER BY DS_ORDER'.($lock?' FOR UPDATE':''),[$source,$id]);
     }
     public static function hasIssueIntent(PDO $db,string $id):bool {return self::rows($db,self::ISSUE,$id)!==[];}
-    private static function invoice(PDO $db,string $id):array {
+    public static function invoice(PDO $db,string $id):array {
         $f=InvoicePaymentLinkService::one($db,'SELECT * FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$id]);
         if(!$f)throw SifException::notFound('Independent invoice not found');
         (new ManualIndependentPendingPaymentScope())->assertOriginal($db,$f,$id);
         return $f;
     }
-    private static function outstanding(PDO $db,array $f):string {
+    public static function outstanding(PDO $db,array $f):string {
         $rows=InvoicePaymentLinkService::rows($db,"SELECT a.IMPORT_ASSIGNAT,p.TIPUS_MOVIMENT,p.ESTAT FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE a.UUID_FACTURA=? FOR UPDATE",[$f['UUID_FACTURA']]);
         $net=0;foreach($rows as $r){
             if($r['ESTAT']!=='CONFIRMED'||$r['TIPUS_MOVIMENT']!=='CHARGE')throw SifException::conflict('Independent invoice requires financial reconciliation');
@@ -202,7 +202,7 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
             throw SifException::validation('Invalid original invoice number');
         return $value;
     }
-    public static function collection(PDO $db,array $actor,array $request):array {
+    public static function collection(PDO $db,array $actor,array $request,array $config=[]):array {
         TransitionalBusinessRuntime::assertDatabase($db,'sif');
         if(getenv('SIF_ENV')!=='development'||!is_string($actor['actor_id']??null)||strlen($actor['actor_id'])>80)throw SifException::forbidden('Independent collection operator or environment differs');
         $action=$request['action']??null;
@@ -211,7 +211,7 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
         $lookup=$action==='TPV_COLLECTION_LOOKUP';
         $identity=$lookup?self::collectionInvoiceNumber($request['invoice_number']??null):self::uuid($request['invoice_uuid']??null);
         $command=$lookup?null:self::uuid($request['command_id']??null);
-        return (new TransactionRunner($db))->run(function(PDO $tx)use($actor,$request,$action,$lookup,$identity,$command):array{
+        return (new TransactionRunner($db))->run(function(PDO $tx)use($actor,$request,$action,$lookup,$identity,$command,$config):array{
             if($lookup){
                 // Use the indexed visible number, then demand byte-exact identity.
                 $matches=InvoicePaymentLinkService::rows($tx,'SELECT UUID_FACTURA,NUM_VISIBLE FROM factura WHERE NUM_VISIBLE=? AND BINARY NUM_VISIBLE=BINARY ? LIMIT 2 FOR UPDATE',[$identity,$identity]);
@@ -220,7 +220,7 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
                 $invoice=self::uuid($matches[0]['UUID_FACTURA']);
             }else $invoice=$identity;
             $f=self::invoice($tx,$invoice);
-            $metadata=['invoice_uuid'=>$invoice,'num_visible'=>$f['NUM_VISIBLE'],'invoice_total'=>$f['TOTAL'],'execution_available'=>false];
+            $metadata=['invoice_uuid'=>$invoice,'num_visible'=>$f['NUM_VISIBLE'],'invoice_total'=>$f['TOTAL'],'execution_available'=>false,'transfer_available'=>false];
             $rows=self::rows($tx,self::COLLECT,$invoice,true);
             foreach($rows as $i){$s=json_decode($i['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
                 if(!$lookup&&($s['command_id']??null)===$command){
@@ -242,11 +242,14 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
                     return ['ok'=>true,'status'=>'TPV_REVIEW','ds_order'=>$i['DS_ORDER'],'amount'=>$i['EXPECTED_AMOUNT']]+$metadata;
                 }
                 $outstanding=self::outstanding($tx,$f);
-                if(StrictMoneyCents::parse($outstanding)>0&&self::enabled(self::COLLECT)){
+                if(StrictMoneyCents::parse($outstanding)>0){
                     try{
                         InvoicePaymentReservationGuard::assertAvailable($tx,$invoice);
-                        self::merchant();
-                        $metadata['execution_available']=true;
+                        $metadata['transfer_available']=ManualIndependentTransferService::enabled($config);
+                        if(self::enabled(self::COLLECT)){
+                            self::merchant();
+                            $metadata['execution_available']=true;
+                        }
                     }catch(SifException $e){
                         // No reservation is created by a lookup. Existing fences
                         // and the merchant gate are checked again on START.

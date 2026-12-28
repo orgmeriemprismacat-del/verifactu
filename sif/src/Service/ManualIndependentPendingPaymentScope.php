@@ -98,6 +98,22 @@ final class ManualIndependentPendingPaymentScope
         }
     }
 
+    /** One shared UC086 attestation contract for both signed UC002 ingress paths. */
+    public static function withBankReviewAudit(array $result,array $payload):array
+    {
+        if(($payload['bank_reviewed']??null)!==true)throw SifException::conflict('Explicit bank review required for audit');
+        $prior=$result['payment_audit_changeset']??[];
+        if(!is_array($prior))throw SifException::conflict('Manual transfer audit changeset invalid');
+        $result['payment_audit_changeset']=array_merge($prior,['manual_independent_review'=>[
+            'scope'=>'MANUAL_INDEPENDENT_PENDING_SETTLEMENT',
+            'attestation_source'=>'HUMAN_BANK_VIEWED',
+            'bank'=>$payload['bank'],
+            'reference_sha256'=>hash('sha256',$payload['reference']),
+            'uuid_factura'=>(string)$payload['allocations'][0]['uuid_factura'],
+        ]]);
+        return $result;
+    }
+
     public function assertEligible(PDO $db, array $payload, array $invoice, string $invoiceUuid): void
     {
         if (!$db->inTransaction()
@@ -108,7 +124,7 @@ final class ManualIndependentPendingPaymentScope
             throw SifException::conflict('Manual independent pending settlement is not authorized');
         }
         // The operator must explicitly attest a real BBVA/Caixa transfer
-        // using the existing UC002 payment screen. This is human review,
+        // using an authorized UC002 payment screen. This is human review,
         // NEVER a bank-certified signature.
         $reference = $payload['reference'] ?? null;
         $bank = $payload['bank'] ?? null;

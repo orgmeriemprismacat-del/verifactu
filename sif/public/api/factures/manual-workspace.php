@@ -318,11 +318,14 @@ try {
         JsonResponse::send((new ManualWorkspaceIndependentIssueService())->checkBankReference($sif,$config,$actor,$payload),200);
         return;
     }
+    if ($dev && in_array($action,\Prisma\Sif\Service\ManualIndependentTransferService::ACTIONS,true)) {
+        JsonResponse::send(\Prisma\Sif\Service\ManualIndependentTransferService::handle($sif,$config,$actor,$payload),200);return;
+    }
     if ($dev && in_array($action,['TPV_COLLECTION_START','TPV_COLLECTION_STATUS','TPV_COLLECTION_LOOKUP'],true)) {
         $keys=match($action){'TPV_COLLECTION_START'=>['action','invoice_uuid','command_id','amount','confirmed'],'TPV_COLLECTION_LOOKUP'=>['action','invoice_number'],default=>['action','invoice_uuid','command_id']};
         if(array_keys($payload)!==$keys)throw SifException::validation('Invalid independent TPV collection command');
         $actor=(new \Prisma\Sif\Service\InternalInvoiceIssueScopeResolver($config['invoice_issue']['write_roles']))->resolve($actor);
-        JsonResponse::send(\Prisma\Sif\Service\ManualIndependentTpvService::collection($sif,$actor,$payload),200);return;
+        JsonResponse::send(\Prisma\Sif\Service\ManualIndependentTpvService::collection($sif,$actor,$payload,$config),200);return;
     }
     if($dev && $action==='TPV_ISSUE_RETRY' && array_keys($payload)===['action','command_id'] && is_string($payload['command_id'])){
         $resolved=(new \Prisma\Sif\Service\InternalInvoiceIssueScopeResolver($config['invoice_issue']['write_roles']))->resolve($actor);
