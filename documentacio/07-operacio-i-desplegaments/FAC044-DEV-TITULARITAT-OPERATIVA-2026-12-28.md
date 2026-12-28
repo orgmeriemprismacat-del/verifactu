@@ -365,3 +365,13 @@ signatures ni activar-la per aquest diagnòstic. El fitxer nou i el resultat
 privat del worker (si existeix) són imprescindibles per diferenciar l'error
 real. Validació estàtica pendent d'execució en el hosting DEV; cap
 aprovació o expedient generat en aquesta correcció.
+
+## Simplificació 28/12 · mateix circuit, sense quart servei
+
+[Decisió i límits](../../00-control/01-governanca/DEC-FAC044-SIMPLIFICACIO-CIRCUIT-2026-12-28-01.md).
+
+El cron PAY de preparació del roster ara indica `details.ownership_cases` (índex del selector) i `details.owner_records_verified`. Amb `OWNER_RECORD_VERIFIED` no cal repetir ISSUE; cal encara el motiu de negoci i l'autorització exacta. `UNSIGNED_SCOPE` requereix prova independent; `OWNER_RECORD_REVIEW` requereix revisar el registre existent (no substituir-lo); `SCOPE_REVIEW` indica origen incomplet. `draft-result.json` conserva la forma anterior; els verificats no tornen a la llista d'esborranys. Només el mateix resultat amb digest i `result_written` és vigent.
+
+REQUEST: en el cas **exclusiu** UC090 natiu, si existeix el registre d'aprovació `intake-approvals/<request-uuid>.json` amb `native_approval_id`, `document_sha256=null`, evidència original i roster real, i no existeix un parell explícit a `intake-pairs`, el mateix cron `devolucions-emetre-peticions.php` prepara i signa el REQUEST directament. No cal executar abans el cron de preparació ni traslladar un draft intern. Un parell explícit conserva preferència i les peticions ordinàries requereixen el digest exacte revisat. Les sortides REQUEST es lliuren a OWNERSHIP com abans; OWNERSHIP valida el seu registre i signa, PAY publica l'envelope i INTRA incorpora automàticament. No hi ha cap canvi de claus, gates, caducitats, autorització o protecció.
+
+INTRANET: la safata mostra l'últim rebut privat del cron d'incorporació només a un operador de gestió autoritzat. No és una cua d'altes manuals ni una aprovació. Sense font privada llegible, es mostra que no hi ha resultat verificable; no rebaixar permisos 0600. No cal modificar WEB per aquest increment: continuen el propietari acadèmic, lectura bloquejada, protecció, fence i ACK. Els 15 cobraments actuals necessiten proves i motius reals; no es generen sol·licituds ni titularitats per omplir la demo.

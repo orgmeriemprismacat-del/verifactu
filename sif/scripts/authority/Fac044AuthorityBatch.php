@@ -260,6 +260,38 @@ final class Fac044AuthorityBatch
         return $draft['pair'];
     }
 
+    /** REQUEST may prepare and sign a native reduction in one run, but only
+     * from an explicit independent approval for the real UC090 journal.
+     * Ordinary excess/duplicate approvals still require the exact reviewed
+     * draft bytes. OWNERSHIP still signs separately; no PAY publication here. */
+    private function signNativeIntake(string $id,string $path,PDO $sif,PDO $web):array
+    {
+        self::need($this->purpose==='REQUEST');
+        $this->step='native_intake_approval';
+        $record=$this->json($path);
+        $approved=Fac044CourseOwnerSourceIssuer::approval($record,'FAC044_DIRECT_BATCH_APPROVAL_V1',
+            $this->approvalEvidence($record),['request_id','purpose','document_sha256','native_approval_id','previous_sha256']);
+        self::need($approved['request_id']===$id&&$approved['purpose']==='REQUEST'
+            &&is_string($approved['native_approval_id'])&&$approved['document_sha256']===null
+            &&($approved['previous_sha256']===null||CourseReceiptOwnershipJournal::sha($approved['previous_sha256'])));
+        $grants=$this->json($this->root.'/native-reduction-grants.json');
+        $this->step='native_intake_live_scope_and_signature';
+        return self::transaction($sif,$web,function()use($id,$approved,$grants,$sif,$web):array {
+            $issued=time();
+            self::need($approved['valid_until']>=gmdate('Y-m-d H:i:s',$issued+900).'.000000');
+            $fresh=PendingRefundIntakePreparation::prepareNativeReduction(
+                $sif,$web,$approved['native_approval_id'],$grants,$issued);
+            self::need(($fresh['request_id']??null)===$id
+                &&($fresh['status']??null)==='UNSIGNED_FOR_INDEPENDENT_REVIEW');
+            $pair=$fresh['pair'];
+            // Derivation is permitted only by the explicit native UC090
+            // approval, exactly as signIntake's native branch. Sign only the
+            // REQUEST document; the second authority re-reads both sources.
+            return PendingRefundIntakeSourceIssuer::signReviewed($pair,$fresh,'REQUEST',
+                hash('sha256',$pair['request']),$this->key);
+        });
+    }
+
     private function signIntake(string $id,string $path,PDO $sif,PDO $web):array
     {
         $this->step='intake_pair';$pair=$this->json($path,3145728);
@@ -363,8 +395,23 @@ final class Fac044AuthorityBatch
                 'intake-sign'=>'intake-pairs',
             };
             if ($stage==='intake-prepare'&&$purpose!=='REQUEST') throw new \DomainException('Wrong authority');
-            if (!is_dir($root.'/'.$source)) {$state['status']='INPUT_NOT_PROVISIONED';$report();return 1;}
-            $files=self::inputs($worker->dir($source),$stage==='course-owner');
+            $nativeCandidates=[];
+            $sourceExists=is_dir($root.'/'.$source);
+            // Existing explicit reviewed pair always wins. The REQUEST
+            // authority can additionally consume its native journal approval
+            // directly, without copying an unsigned pair between its crons.
+            $nativeSource=$stage==='intake-sign'&&$purpose==='REQUEST'
+                &&is_dir($root.'/intake-approvals');
+            if (!$sourceExists&&!$nativeSource) {$state['status']='INPUT_NOT_PROVISIONED';$report();return 1;}
+            $files=$sourceExists?self::inputs($worker->dir($source),$stage==='course-owner'):[];
+            if ($nativeSource) {
+                $nativeCandidates=array_diff_key(self::inputs($worker->dir('intake-approvals'),false),$files);
+                $files+=$nativeCandidates;
+                ksort($files,SORT_STRING);
+                if (count($files)>100) throw new \RuntimeException('FAC044 combined source batch limit');
+                $state['native_direct_candidates']=count($nativeCandidates);
+                $state['native_direct_outputs']=0;
+            }
             $state['candidates']=count($files);
             if ($files===[]) {$state['status']='EMPTY';$report();return 0;}
             $out=$root.'/'.$run;
@@ -387,11 +434,14 @@ final class Fac044AuthorityBatch
                     $result=match($stage) {
                         'course-owner'=>$worker->course($id,$path,$sif),
                         'intake-prepare'=>$worker->prepareIntake($id,$path,$sif,$web),
-                        'intake-sign'=>$worker->signIntake($id,$path,$sif,$web),
+                        'intake-sign'=>isset($nativeCandidates[$id])
+                            ?$worker->signNativeIntake($id,$path,$sif,$web)
+                            :$worker->signIntake($id,$path,$sif,$web),
                     };
                     $worker->step='source_custody_recheck';$worker->unchanged();
                     self::write($out,$id.'.json',json_encode($result,JSON_THROW_ON_ERROR));
                     ++$state['outputs'];
+                    if (isset($nativeCandidates[$id])) ++$state['native_direct_outputs'];
                 } catch (\DomainException|\JsonException|SifException $e) {
                     // No exception text, receipt or identity in the status.
                     ++$state['review'];

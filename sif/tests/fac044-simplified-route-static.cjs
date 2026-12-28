@@ -1,0 +1,26 @@
+// Static contract only: no signatures, financial effects or network.
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const source=fs.readFileSync(__dirname+'/../scripts/authority/Fac044AuthorityBatch.php','utf8');
+const prep=fs.readFileSync(__dirname+'/../scripts/process-fac044-course-owners.php','utf8');
+const native=source.slice(source.indexOf('private function signNativeIntake('),source.indexOf('private function signIntake('));
+assert.match(native,/purpose==='REQUEST'/);
+assert.match(native,/FAC044_DIRECT_BATCH_APPROVAL_V1/);
+assert.match(native,/approvalEvidence\(\$record\)/);
+assert.match(native,/native_approval_id[^\n]*document_sha256[^\n]*===null/);
+assert.match(native,/native-reduction-grants\.json/);
+assert.match(native,/valid_until[^\n]*\$issued\+900/);
+assert.match(native,/prepareNativeReduction/);
+assert.match(native,/\['request_id'\][^\n]*===\$id/);
+assert.match(native,/signReviewed\(\$pair,\$fresh,'REQUEST'/);
+assert.doesNotMatch(native,/['"]OWNERSHIP['"]|forPublication|->commit\(|->publish\(/);
+assert.match(source,/array_diff_key\(self::inputs\(\$worker->dir\('intake-approvals'\),false\),\$files\)/);
+assert.match(source,/FAC044 combined source batch limit/);
+assert.match(source,/source_custody_recheck[^\n]*unchanged\(\)/);
+assert.match(prep,/scope_existing_owner_read/);
+assert.match(prep,/LateDiscountVerifiedReceiptPayerReader\(\)/);
+assert.match(prep,/fund_owner_for_inscription_verified/);
+assert.match(prep,/coverage_fingerprint[^\n]*scope\['coverage_fingerprint'\]/);
+assert.match(prep,/OWNER_RECORD_REVIEW/);
+assert.match(prep,/owner_records_verified/);
+assert.match(prep,/ownership_cases/);
+console.log('PASS FAC044 static contract: native REQUEST-only path, approval/effective journal, current owner triage');

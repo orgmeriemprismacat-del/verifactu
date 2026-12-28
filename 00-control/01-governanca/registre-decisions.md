@@ -5915,3 +5915,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ## 2026-12-28 · DEC-UC004-DEMO-TPV-PARCIAL-2026-12-28-01 — Tram parcial i consulta de factura
 
 **Derivació d'abast exprés de Meriem:** completar la demo UC004 sense flags ni simulacions. Import parcial exacte, imputació ordenada i una F1 original, prova signada i ACK per renovar el token, botó de saldo pendent i URL canònica, alineació monetària en el disseny vigent. 18 Node + PHP pur PASS; hosting NV; PACK multiedició i supòsits ajornats preservats. [Decisió](DEC-UC004-DEMO-TPV-PARCIAL-2026-12-28-01.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/UC004-DEMO-DEV-2026-12-29.md). NO GO fins proves reals.
+
+### 28/12/2026 · DEC-FAC044-SIMPLIFICACIO-CIRCUIT-2026-12-28-01
+
+**Acord d’abast Meriem:** distingir cobrament i titularitat, simplificar els circuits ordinaris a WEB/PAY/INTRA. [Decisió i límits](DEC-FAC044-SIMPLIFICACIO-CIRCUIT-2026-12-28-01.md): mateixa cua automàtica, classificació privada de registres de titularitat vigents, signatura REQUEST de reducció UC090 amb aprovació nativa real sense esborrany intermedi, diagnòstic de l’última incorporació a INTRA. Sense canvi de política de reserva, flags, DDL, moviment o nou servei. Node PASS; PHP i DEV físic NV, les 15 proves independents i motius reals pendents.

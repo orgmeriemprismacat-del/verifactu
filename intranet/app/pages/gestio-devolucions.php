@@ -54,6 +54,8 @@ try {
         && getenv('INTRA_PENDING_REFUNDS_RECOVERY_DEV')==='1';
     $register=$reconcile && getenv('INTRA_PENDING_REFUNDS_REGISTER_DEV')==='1';
     $intake=$write && RefundRegistrationClient::canImportEvidence($actor);
+    // Existing automatic consumer only; no manual incorporation from this page.
+    $intakeStatus=$write?PendingRefundInbox::automaticIntakeStatus():null;
     $csrf='';
     $stage = 'MUTATION_AUTHORIZATION';
     if ($post) {
@@ -268,6 +270,26 @@ ob_start();
 <select id="sort" aria-label="Ordenació"><option>Més antics</option><option>Més recents</option><option>Import més alt</option></select></nav>
 <table><thead><tr><th>Alumne i curs</th><th>Estat</th><th>Antiguitat</th><th id="amount">Import</th></tr></thead><tbody id="rows"></tbody></table>
 <footer id="foot"></footer></article></div>
+<?php if ($write): ?>
+<details class="refund-tool" id="refund-intake-health">
+<summary>Estat de la incorporació automàtica</summary>
+<?php if ($intakeStatus===null): ?>
+<p class="hint">No hi ha cap resultat privat verificable de la incorporació automàtica en aquesta instal·lació.</p>
+<?php else:
+    $healthLabels=['RUNNING'=>'En execució (últim estat registrat)','DISABLED'=>'Deshabilitada per la configuració actual',
+        'EMPTY'=>'Cap petició acreditada disponible','COMPLETED'=>'Execució finalitzada',
+        'REVIEW_REQUIRED'=>'Hi ha peticions que requereixen revisió','ERROR'=>'Execució no confirmada'];
+?>
+<p class="hint"><?= htmlspecialchars($healthLabels[$intakeStatus['status']],ENT_QUOTES,'UTF-8') ?> ·
+Última actualització: <?= htmlspecialchars($intakeStatus['updated_at'],ENT_QUOTES,'UTF-8') ?> (UTC).</p>
+<?php if (isset($intakeStatus['eligible'])): ?>
+<p>Peticions elegibles: <?= $intakeStatus['eligible'] ?> · Incorporades: <?= $intakeStatus['incorporated'] ?> ·
+Ja existents: <?= $intakeStatus['existing'] ?> · En revisió: <?= $intakeStatus['review'] ?></p>
+<?php endif; ?>
+<?php endif; ?>
+<p>És el resultat de l’última execució privada, no l’estat dels diners ni una nova aprovació.</p>
+</details>
+<?php endif; ?>
 <details id="refund-advanced" hidden><summary>Gestió avançada</summary><div id="refund-advanced-tools"></div></details>
 </div>
 <dialog id="modal" aria-labelledby="title"><header><div><h1 id="title"></h1></div><button id="close" class="right" aria-label="Tancar">✕</button></header><div id="detail"></div></dialog>

@@ -92,7 +92,7 @@ try {
             default=>'OTHER_DOMAIN_REVIEW',
         };
     };
-    $prepare=static function(PDO $db,int $id,string $payment,array $diagnostics=[],?Closure $scopeDiagnostics=null)use($markDraftStage):array {
+    $prepare=static function(PDO $db,int $id,string $payment,array $diagnostics=[],?Closure $scopeDiagnostics=null,bool $triage=false)use($markDraftStage):array {
         $reference=Source::reference($payment,$id);
         $guard=new ManualFirstFractionRuntimeDatabaseGuard();
         $markDraftStage('scope_database_target',$diagnostics);
@@ -105,10 +105,38 @@ try {
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
             $markDraftStage('scope_receipt_read',$diagnostics);
             $scope=Producer::receiptScopeLocked($db,$id,$payment,$scopeDiagnostics);
+            $ownerStatus='UNSIGNED_SCOPE';
+            if ($triage) {
+                // Inspect under the same FLOW and physical DEV transaction.
+                // Presence of a row is NOT proof. Reuse the canonical current
+                // resolver, including its managed source, expiry and revocation.
+                $markDraftStage('scope_existing_owner_read',$diagnostics);
+                $q=$db->prepare('SELECT DS_ORDER FROM shared_receipt_verified_owner
+                    WHERE DS_ORDER=? LIMIT 2 FOR UPDATE');
+                if (!$q instanceof PDOStatement || !$q->execute([$scope['receipt_reference']]))
+                    throw new RuntimeException('Scope owner read unavailable');
+                $records=$q->fetchAll(PDO::FETCH_COLUMN);
+                if ($records!==[]) {
+                    $ownerStatus='OWNER_RECORD_REVIEW';
+                    try {
+                        $verified=(new \Prisma\Sif\Service\LateDiscountVerifiedReceiptPayerReader())
+                            ->inspect($db,$payment,$id,true);
+                        $owner=$verified['economic_owner']??[];
+                        if (($verified['fund_owner_for_inscription_verified']??null)===true
+                            && ($owner['root_enrollment_id']??null)===$id
+                            && ($owner['receipt_reference']??null)===$scope['receipt_reference']
+                            && ($owner['coverage_fingerprint']??null)===$scope['coverage_fingerprint'])
+                            $ownerStatus='OWNER_RECORD_VERIFIED';
+                    } catch (DomainException|\Prisma\Sif\Exception\SifException $error) {
+                        // A stale or inconsistent immutable record is a review,
+                        // not a missing record and not permission to reissue.
+                    }
+                }
+            }
         } finally {
             if (!$db->inTransaction()||!$db->rollBack()||$db->inTransaction()) throw new RuntimeException('Scope cleanup uncertain');
         }
-        return ['status'=>'UNSIGNED_SCOPE','proof_reference'=>$reference,'scope'=>$scope];
+        return ['status'=>$ownerStatus,'proof_reference'=>$reference,'scope'=>$scope];
     };
     // Private unsigned whole-receipt draft for the accounting custodian.
     // The existing shared runtime owner/lease must already be configured.
@@ -162,6 +190,7 @@ try {
         $markDraftStage('database_connection',['candidates'=>count($roster)]);
         $db=ConnectionFactory::make(require dirname(__DIR__).'/config/sif.php');
         $out=['drafts'=>[],'review'=>[]];$seen=[];$reviewCases=[];$reviewReasons=[];
+        $ownerCases=[];$verifiedCount=0;
         foreach ($roster as $index=>$selector) {
             $markDraftStage('scope_selector',['selector_index'=>$index+1]);
             if (!is_array($selector)||count($selector)!==2||!is_int($selector['id_insc']??null)
@@ -172,10 +201,26 @@ try {
             $diagnostics=['selector_index'=>$index+1,'drafts'=>count($out['drafts']),'review'=>count($out['review'])];
             $scopeFacts=[];
             $scopeDiagnostics=static function(string $stage,array $facts)use(&$scopeFacts):void {$scopeFacts[$stage]=$facts;};
-            try {$out['drafts'][]=$prepare($db,$selector['id_insc'],$selector['uuid_payment'],$diagnostics,$scopeDiagnostics);}
+            try {
+                $draft=$prepare($db,$selector['id_insc'],$selector['uuid_payment'],$diagnostics,$scopeDiagnostics,true);
+                $status=$draft['status'];
+                $ownerCases[]=['selector_index'=>$index+1,'status'=>$status];
+                if ($status==='OWNER_RECORD_VERIFIED') {
+                    // Safe to skip certificate ISSUE; direct intake still
+                    // needs business authorization and live signed receipt scope.
+                    ++$verifiedCount;
+                } elseif ($status==='OWNER_RECORD_REVIEW') {
+                    $out['review'][]=$ref;
+                    $reviewCases[]=['selector_index'=>$index+1,'reason'=>$status,'checks'=>$scopeFacts];
+                    $reviewReasons[$status]=($reviewReasons[$status]??0)+1;
+                } else {
+                    $out['drafts'][]=$draft;
+                }
+            }
             catch (DomainException $error) {
                 $out['review'][]=$ref;
                 $reason=$reviewReason($error);
+                $ownerCases[]=['selector_index'=>$index+1,'status'=>'SCOPE_REVIEW'];
                 $reviewCases[]=['selector_index'=>$index+1,'reason'=>$reason,'checks'=>$scopeFacts];
                 $reviewReasons[$reason]=($reviewReasons[$reason]??0)+1;
             }
@@ -195,9 +240,10 @@ try {
             } finally {fclose($f);}
             if (!rename($tmp,$target)) throw new RuntimeException('Scope custody failure');
         } finally {if (is_file($tmp)) @unlink($tmp);}
-        $counts=['drafts'=>count($out['drafts']),'review'=>count($out['review'])];
+        $counts=['drafts'=>count($out['drafts']),'review'=>count($out['review']),'owner_records_verified'=>$verifiedCount];
         if ($draftReport!==null) $draftReport($counts['review']>0?'REVIEW_REQUIRED':'COMPLETED','draft_result_written',
-            $counts+['result_sha256'=>hash('sha256',$bytes),'review_reasons'=>$reviewReasons,'review_cases'=>$reviewCases]);
+            $counts+['result_sha256'=>hash('sha256',$bytes),'review_reasons'=>$reviewReasons,'review_cases'=>$reviewCases,
+                'ownership_cases'=>$ownerCases]);
         echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";
         exit(count($out['review'])?1:0);
     }
