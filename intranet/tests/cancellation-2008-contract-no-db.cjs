@@ -89,3 +89,23 @@ for (const patch of [{phase:'APPROVED'},{approval_enabled:false},{ticket:'bad'},
     ...['EXCESS','PAID_WITHOUT_INVOICE','PAY_LINK','PAY_BLOCKED'].map(issue=>({review:{...pending.review,issues:[issue]}}))])
     assert.equal(signed({...pending,...patch}),null);
 console.log('PASS signed application ticket and review exclusions');
+
+const groupCases=Function(view.slice(refStart,refEnd)+'return withdrawalCaseGroup;')();
+const currentCase={id:12,reference:approved.withdrawal_reference};
+const oldCase={id:12,reference:'CANCEL-'+'c'.repeat(32)};
+const otherEnrollment={id:123,reference:currentCase.reference};
+const scoped=selectCases({attr:()=> '12'},'123',[oldCase,otherEnrollment,currentCase]);
+const grouped=groupCases(scoped,currentCase.reference,'COMPLETE');
+assert.equal(grouped.current,currentCase);
+assert.deepEqual(grouped.others,[oldCase]);
+assert.equal(groupCases(null,currentCase.reference,'COMPLETE'),null);
+assert.equal(groupCases(scoped,undefined,'COMPLETE'),null);
+assert.match(groupCases([],currentCase.reference,'REVIEW').notice,/en revisió/);
+const missing=groupCases([oldCase],currentCase.reference,'APPROVED');
+assert.equal(missing.current,null);
+assert.match(missing.notice,/Actualitza/);
+const ambiguous=groupCases([currentCase,{...currentCase}],currentCase.reference,'COMPLETE');
+assert.equal(ambiguous.current,null);
+assert.equal(ambiguous.others.length,2);
+assert.match(ambiguous.notice,/més d’un/);
+console.log('PASS current withdrawal, unrelated enrollment, history, missing and ambiguous references');
