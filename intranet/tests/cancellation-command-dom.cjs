@@ -83,7 +83,10 @@ const panel=originalPanel.cloneNode(true);
 delete panel.dataset.ready;
 panel.dataset.paid='9000';
 const box=w.document.createElement('div');
-box.append(panel);
+const linkedCases=w.document.createElement('details');
+linkedCases.className='pr-baixa-cases';
+linkedCases.dataset.reserved='1';
+box.append(panel,linkedCases);
 w.document.body.append(box);
 panel.querySelector('fieldset').disabled=false;
 delete panel.querySelector('fieldset').dataset.locked;
@@ -103,6 +106,12 @@ w.PrismaBaixa.init(box,(action,payload)=>({
         return this;
     },fail(){return this;},always(cb){cb();}
 }));
+assert(panel.querySelector('[data-prepare]').hidden);
+assert(!panel.querySelector('[data-resume]').disabled);
+edit(panel.querySelector('#prisma-cancellation-reason'),'Baixa');
+edit(panel.querySelector('#prisma-cancellation-partial'),'30');
+panel.querySelector('[data-prepare]').click();
+assert(!confirmed);
 panel.querySelector('[data-resume]').click();
 assert(panel.querySelector('fieldset').disabled);
 assert(!panel.querySelector('[data-confirm]').hidden);

@@ -553,6 +553,7 @@
             });
         }
         if (prepare) prepare.addEventListener('click',() => {
+            if (root.dataset.reservationBlocked === '1') return;
             if (root.dataset.paid==='' || !Number.isSafeInteger(Number(root.dataset.paid)) || Number(root.dataset.paid)<0) {result.textContent='Pagament no acreditat. Torna a consultar la matrícula.';return;}
             if (!reason.value.trim()) { reason.focus(); result.textContent='Indica el motiu de baixa.'; return; }
             if (partial && !partial.reportValidity()) return;
@@ -604,6 +605,9 @@
         const student = find('[data-student]');
         const refunds = root.nextElementSibling?.matches('details.pr-baixa-cases') ? root.nextElementSibling : null;
         const showRefunds = find('[data-show-refunds]');
+        // The command footer can move outside the modal body after init.
+        const prepareButton = find('[data-prepare]');
+        refunds?.addEventListener('baixa-reservations', update);
         if (refunds && showRefunds) showRefunds.addEventListener('click', () => {
             if (!refunds.isConnected || root.nextElementSibling !== refunds) return;
             refunds.open = true;
@@ -614,8 +618,16 @@
         function update() {
             const key = paid ? find('input[name=prisma-baixa]:checked')?.value : 'NO_PAYMENT';
             if (!key) return;
+            const locked=find('fieldset')?.dataset.locked==='1';
+            const reserved = paid > 0 && !locked && root.dataset.specialist !== '1'
+                && !find('[data-registered-draft]') && refunds?.dataset.reserved === '1';
+            root.dataset.reservationBlocked = reserved ? '1' : '0';
+            if (prepareButton && !locked) prepareButton.hidden = reserved;
+            const options = find('.pr-options')?.closest('fieldset');
+            if (options) options.hidden = reserved;
+            if (student) student.hidden = reserved;
             const partial = key === 'REFUND_PARTIAL';
-            const keepsFunds = key === 'KEEP' || partial;
+            const keepsFunds = !reserved && (key === 'KEEP' || partial);
             const notes = find('#prisma-cancellation-observations');
             const agreement = find('#prisma-cancellation-agreement');
             notes.required = keepsFunds;
@@ -623,8 +635,8 @@
             if (required) required.hidden = !keepsFunds;
             if (agreement) agreement.hidden = !keepsFunds;
             if (input) {
-                find('[data-partial]').hidden = !partial;
-                input.disabled = !partial;
+                find('[data-partial]').hidden = reserved || !partial;
+                input.disabled = reserved || !partial;
                 input.required = partial;
                 if (!partial) input.value = '';
             }
@@ -653,7 +665,10 @@
                 info = 'Cal verificar els titulars i els cobraments de la família de pagament. La baixa individual només permet deixar la decisió pendent. No autoritza cap devolució.';
                 reserve='';
             }
-            const locked=find('fieldset')?.dataset.locked==='1';
+            if (reserved) {
+                info = 'Hi ha diners reservats en un expedient d’aquesta matrícula. Revisa la reserva a Gestió de devolucions abans de preparar una nova baixa.';
+                reserve = '';
+            }
             const guidance=find('[data-guidance]');
             const split=find('[data-reserve]');
             if (guidance && split) {
@@ -663,8 +678,8 @@
             } else {
                 find('[data-info]').textContent=locked?'':[info,reserve].filter(Boolean).join(' ');
             }
-            if (showRefunds) showRefunds.hidden = !refunds || locked || !['REFUND_TOTAL','REFUND_PARTIAL','REVIEW'].includes(key);
-            if (!student) return;
+            if (showRefunds) showRefunds.hidden = !refunds || locked || (!reserved && !['REFUND_TOTAL','REFUND_PARTIAL','REVIEW'].includes(key));
+            if (!student || reserved) return;
             const preview = student.querySelector('[data-preview-content]');
             const hint = student.querySelector('[data-preview-warning]');
             student.hidden = invalid && !(preview && hint);
