@@ -86,6 +86,17 @@ final class Cur010HmacEconomics
             'cancelled_children'=>array_column($m['children'],'enrollment_id')];
     }
 
+    /** Existing UC006 may have committed WEB before the PAY revocation ACK.
+     * Permit its read-only PAY proof to recover only the exact existing case;
+     * X by itself is not evidence and must never start another cancellation. */
+    private static function ordinaryLinkCandidate(string $state,?array $case,array $blocks,string $actor):bool
+    {
+        if ($state==='0') return $blocks===[];
+        return $state==='X'&&$case!==null
+            &&in_array($case['STATE']??null,['ECONOMIC_FISCAL_APPLIED','ACADEMIC_REVIEW_REQUIRED','ACADEMIC_APPLIED','COMMUNICATION_QUEUED'],true)
+            &&($blocks===[]||$blocks===[['SOURCE_TYPE'=>'CURS','REASON_CODE'=>'WITHDRAWAL','ACTOR_ID'=>$actor]]);
+    }
+
     private function ordinary(array $m,array $child,Closure $fence):array
     {
         $id=$child['enrollment_id'];$request=Roots::childRequests($m)[$id];
@@ -113,7 +124,7 @@ final class Cur010HmacEconomics
         } finally {if ($this->sif->inTransaction()) $this->sif->rollBack();}
         if ($verified!==null) $verified['case']=array_intersect_key($verified['case'],array_flip(['REQUEST_ID','ENROLLMENT_ID','STATE','ACTOR_ID','SNAPSHOT_JSON']));
         $pay='UNKNOWN';
-        if ($verified===null&&$row['state']==='0'&&$blocks===[]) {
+        if ($verified===null&&self::ordinaryLinkCandidate($row['state'],$case,$blocks,$m['actor'])) {
             $link=(new PaymentLinkSourceBlockService())->preview($this->sif,$this->web,['source_type'=>'CURS','source_id'=>(string)$id,'idpag'=>$idpag]);
             $pending=false;$intents=new RedsysPaymentIntentRepository();
             foreach (self::query($this->sif,'SELECT DISTINCT SOURCE_TYPE FROM redsys_payment_intent WHERE IDPAG=?',[$idpag])->fetchAll(PDO::FETCH_COLUMN) as $type)
@@ -123,9 +134,10 @@ final class Cur010HmacEconomics
                 OR EXISTS (SELECT 1 FROM redsys_callback_queue q WHERE q.UUID_INTENT=i.UUID_INTENT)
                 OR EXISTS (SELECT 1 FROM payment_external_receipt_claim c WHERE c.RECEIPT_KEY=CONCAT('DS_ORDER|',i.DS_ORDER))) LIMIT 1",[$idpag])->fetchColumn();
             if (($link['ok']??null)===true&&($link['read_only']??null)===true&&($link['anchor_enrollment_id']??null)===$id
-                &&($link['idpag']??null)===$idpag&&($link['link_blocked']??null)===false&&!$pending&&$unsettled===false) $pay='VERIFIED';
+                &&($link['idpag']??null)===$idpag&&is_bool($link['link_blocked']??null)
+                &&$link['link_blocked']===($blocks!==[])&&!$pending&&$unsettled===false) $pay='VERIFIED';
         }
-        if ($case!==null&&$blocks===[['SOURCE_TYPE'=>'CURS','REASON_CODE'=>'WITHDRAWAL','ACTOR_ID'=>$m['actor']]]) $pay='VERIFIED';
+        if ($verified!==null) $pay='VERIFIED';
         self::need($fence());
         return ['pay'=>$pay,'case_exists'=>$case!==null,'verified'=>$verified,'ack'=>$ack,
             'decision_pending'=>($ack['proof']['reservation']??null)==='RESERVED'

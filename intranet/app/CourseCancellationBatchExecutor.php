@@ -193,6 +193,11 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             } catch (Throwable $e) {
                 // Transport/commit failure is not proof of no effect. Stop,
                 // re-enter through the root lookup, do not continue to mail.
+                $safe=in_array($e->getMessage(),['CUR010_ECONOMIC_API_UNAVAILABLE','CUR010_PAY_GATE','CUR010_PAY_ACL',
+                    'CUR010_PAY_CONNECTION','CUR010_LEASE_LOST','CUR010_ADMISSION_LOST','CUR010_ROSTER_CHANGED',
+                    'CUR010_SPECIALIST_LEASE_LOST','CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE'],true)
+                    ?$e->getMessage():'OWNER_EXCEPTION';
+                error_log('CUR010 owner step failed action='.$candidate['action'].' reason='.$safe.' class='.get_class($e));
                 return self::progress($manifest,$facts,'OWNER_RESULT_UNKNOWN',[$candidate]);
             }
         }

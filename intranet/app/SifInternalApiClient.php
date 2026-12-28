@@ -62,8 +62,32 @@ class SifInternalApiClient
             : new self();
     }
 
+    /** CUR010 only needs its fixed economic endpoints and canonical UC006 child.
+     * Unrelated writers and optional invoice-query configuration cannot block it. */
+    public static function forCourseStatus(): self
+    {
+        return new self(timeout:30, devScope:'CUR010');
+    }
+
     private function configureDevScope(string $scope,int $timeout): void
     {
+        if ($scope === 'CUR010') {
+            if (getenv('SIF_ENV')!=='development') throw new RuntimeException('CUR010 transport outside DEV',503);
+            $this->keyId=trim((string)getenv('SIF_INTERNAL_API_KEY_ID'));
+            $this->secret=(string)getenv('SIF_INTERNAL_API_SECRET');
+            if ($this->keyId===''||trim($this->secret)==='') throw new RuntimeException('CUR010 HMAC unavailable',503);
+            $host='https://pay-dev.prisma.cat';
+            // Base origin only: the scoped request never allows a general query.
+            $this->signedPath='/api/factures/query.php';
+            $this->url=$host.$this->signedPath;
+            $this->studentEconomicsSignedPath='/api/students/economics.php';
+            $this->studentEconomicsUrl=$host.$this->studentEconomicsSignedPath;
+            $this->cancellationSignedPath='/api/enrollment-cancellations/manage.php';
+            $this->cancellationUrl=$host.$this->cancellationSignedPath;
+            $this->timeout=max(1,min(30,$timeout));
+            $this->devScope=$scope;
+            return;
+        }
         if ($scope === 'MANUAL_WORKSPACE') {
             $host='https://pay-dev.prisma.cat';
             $query='/api/factures/query.php';
@@ -146,6 +170,27 @@ class SifInternalApiClient
     private function assertScopedRequest(string $url,string $path,array $payload): void
     {
         if ($this->devScope===null) return;
+        if ($this->devScope==='CUR010') {
+            $action=$payload['action']??null;
+            $allowed=match($path) {
+                '/api/courses/course-status.php'=>in_array($action,[
+                    'readiness','lookup','ingress','open','ordinary','ordinary_batch','specialist_ready','specialist_batch',
+                    'specialist_scope','specialist_approve','specialist_academic_approval','specialist_academic_ack',
+                    'specialist_fac044','specialist_facts','edition_facts','edition_prepare','edition_ack','notice_facts',
+                    'notice_stage','notice_next','notice_claim','notice_complete','terminal','summary',
+                ],true),
+                '/api/students/course-activation-notice.php'=>true, // typed read-only owner validates the request
+                '/api/students/economics.php'=>$action==='payment_method_search'
+                    && is_array($payload['enrollment_ids']??null) && count($payload['enrollment_ids'])===1,
+                '/api/enrollment-cancellations/manage.php'=>in_array($action,['course_cancellation_child','status','preview','execute','academic','communicate'],true),
+                '/api/redsys/payment-link/block.php'=>($payload['source_type']??null)==='CURS'
+                    && (($action==='preview_original_course_link')||($action==='block_original_course_link'&&($payload['reason_code']??null)==='WITHDRAWAL')),
+                default=>false,
+            };
+            if (getenv('SIF_ENV')!=='development'||!$allowed||!in_array($url,['https://pay-dev.prisma.cat'.$path,'https://pay-dev.prisma.cat:443'.$path],true))
+                throw new RuntimeException('Operació fora de l’àmbit CUR010 DEV',403);
+            return;
+        }
         if ($this->devScope==='MANUAL_WORKSPACE') {
             $action=$payload['action']??null;
             $allowed=match($path) {
@@ -436,10 +481,9 @@ class SifInternalApiClient
     /** CUR010 economic authority. No browser command or reverse callback. */
     public function courseStatusEconomics(string $actorId,array $roles,array $request):array
     {
-        if (getenv('SIF_ENV')!=='development'||$this->devScope!==null) throw new RuntimeException('CUR010_SCOPE',403);
+        if (getenv('SIF_ENV')!=='development'||$this->devScope!=='CUR010') throw new RuntimeException('CUR010_SCOPE',403);
         $path='/api/courses/course-status.php';
-        return self::requestSigned('https://pay-dev.prisma.cat'.$path,$path,$actorId,$roles,$request,
-            $this->keyId,$this->secret,30);
+        return $this->requestTo('https://pay-dev.prisma.cat'.$path,$path,$actorId,$roles,$request);
     }
 
     /** Fixed DEV-only invitation endpoint. No fiscal or payer management command. */
@@ -1859,14 +1903,14 @@ class SifInternalApiClient
         ) {
             throw new InvalidArgumentException('Invalid original payment link identity');
         }
-        $signedPath = trim((string) (
+        $signedPath = $this->devScope==='CUR010' ? '/api/redsys/payment-link/block.php' : trim((string) (
             getenv('SIF_INTERNAL_PAYMENT_LINK_BLOCK_SIGNED_PATH')
             ?: '/api/redsys/payment-link/block.php'
         ));
         if ($signedPath !== '/api/redsys/payment-link/block.php') {
             throw new RuntimeException('Unexpected signed payment link block path');
         }
-        $url = trim((string) (
+        $url = $this->devScope==='CUR010' ? 'https://pay-dev.prisma.cat'.$signedPath : trim((string) (
             getenv('SIF_PAYMENT_LINK_BLOCK_API_URL')
             ?: $this->urlWithPath($this->url, $signedPath, $this->signedPath)
         ));

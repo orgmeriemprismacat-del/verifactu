@@ -51,9 +51,17 @@ final class CourseStatusExecutionBridge
         try {
             [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
             $web=IntranetDevOwnerConnection::open('WEB');
-            if (Cur010IntranetEconomicPort::readiness($web,new SifInternalApiClient(),$actor,$roles)) return true;
+            if (Cur010IntranetEconomicPort::readiness($web,SifInternalApiClient::forCourseStatus(),$actor,$roles)) return true;
             self::$renderIssue='No es pot acreditar el bloqueig compartit entre WEB DEV i SIF DEV (mateix servidor MySQL).';
-        } catch (Throwable) {self::$renderIssue='No es pot contactar amb l’API interna CUR010 de PAY DEV.';}
+        } catch (Throwable $e) {
+            self::$renderIssue=match($e->getMessage()) {
+                'CUR010_PAY_GATE'=>'PAY DEV no té els requisits transitoris de CUR-010.',
+                'CUR010_PAY_ACL'=>'PAY DEV no ha acreditat el permís CUR-010 o la signatura HMAC.',
+                'CUR010_PAY_CONNECTION'=>'PAY DEV no ha acreditat les connexions centralitzades.',
+                'INTRA_DEV_OWNER_CONNECTION_INVALID'=>'La connexió centralitzada WEB DEV no està disponible.',
+                default=>'No es pot contactar amb l’API interna CUR010 de PAY DEV.',
+            };
+        }
         return false;
     }
     public static function run(array $server,string $body):array
@@ -69,7 +77,7 @@ final class CourseStatusExecutionBridge
         if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
         require_once __DIR__.'/Intranet.php';
         require_once __DIR__.'/Cur010IntranetBatchOwner.php';
-        $web=IntranetDevOwnerConnection::open('WEB');$client=new SifInternalApiClient();
+        $web=IntranetDevOwnerConnection::open('WEB');$client=SifInternalApiClient::forCourseStatus();
         $intranet=new Intranet(serialize($user));
         $scope=['edition_id'=>implode(':',$p['edition']),'request_id'=>$p['request_id'],'actor'=>$actor];
         $pay=new Cur010IntranetEconomicPort($web,$client,$actor,$roles,$scope);
