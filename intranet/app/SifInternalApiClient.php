@@ -113,6 +113,25 @@ class SifInternalApiClient
             $this->devScope=$scope;
             return;
         }
+        if ($scope === 'UC006_INDIVIDUAL') {
+            $host='https://pay-dev.prisma.cat';
+            $path='/api/enrollment-cancellations/manage.php';
+            if (getenv('SIF_ENV')!=='development'
+                || !in_array(trim((string)getenv('SIF_ENROLLMENT_CANCELLATION_API_URL')),['',$host.$path,$host.':443'.$path],true)
+                || !in_array(trim((string)getenv('SIF_INTERNAL_ENROLLMENT_CANCELLATION_SIGNED_PATH')),['',$path],true)) {
+                throw new RuntimeException('UC006 cancellation target unavailable',503);
+            }
+            $this->keyId=trim((string)getenv('SIF_INTERNAL_API_KEY_ID'));
+            $this->secret=(string)getenv('SIF_INTERNAL_API_SECRET');
+            if ($this->keyId===''||trim($this->secret)==='') throw new RuntimeException('UC006 HMAC unavailable',503);
+            $this->signedPath='/api/factures/query.php'; // canonical origin for derived, allowlisted routes only
+            $this->url=$host.$this->signedPath;
+            $this->cancellationSignedPath=$path;
+            $this->cancellationUrl=$host.$path;
+            $this->timeout=max(1,min(30,$timeout));
+            $this->devScope=$scope;
+            return;
+        }
         if ($scope === 'CUR010') {
             if (getenv('SIF_ENV')!=='development') throw new RuntimeException('CUR010 transport outside DEV',503);
             $this->keyId=trim((string)getenv('SIF_INTERNAL_API_KEY_ID'));
@@ -224,6 +243,20 @@ class SifInternalApiClient
                 || !(in_array($action,['preview_defaulter','prepare_defaulter'],true)
                     || ($action==='deliver_reminder' && ($payload['stage']??null)==='DEFAULTER')))
                 throw new RuntimeException('Operació fora de l’àmbit FAC028 DEV',403);
+            return;
+        }
+        if ($this->devScope==='UC006_INDIVIDUAL') {
+            $action=$payload['action']??null;
+            $allowed=match($path) {
+                '/api/enrollment-cancellations/manage.php'=>!array_key_exists('cur010_context',$payload)
+                    &&in_array($action,['status','preview','execute','academic','communicate','apply_operator',
+                        'apply_signed','propose_grouped_rectification'],true),
+                '/api/redsys/payment-link/block.php'=>($payload['source_type']??null)==='CURS'
+                    && (($action==='preview_original_course_link')||($action==='block_original_course_link'&&($payload['reason_code']??null)==='WITHDRAWAL')),
+                default=>false,
+            };
+            if (getenv('SIF_ENV')!=='development'||!$allowed||!in_array($url,['https://pay-dev.prisma.cat'.$path,'https://pay-dev.prisma.cat:443'.$path],true))
+                throw new RuntimeException('Operació fora de l’àmbit UC006 individual DEV',403);
             return;
         }
         if ($this->devScope==='CUR010') {
@@ -2050,11 +2083,11 @@ class SifInternalApiClient
 
     private bool $individualCancellation=false;
 
-    /** Private server-side context. Never accepted from the AJAX body. */
+    /** Private server-side context and narrow DEV transport. Never accepted
+     * from the AJAX body; do not require configuration for unrelated writers. */
     public static function forIndividualCancellation():self
     {
-        $client=new self();
-        if (getenv('SIF_ENV')!=='development') throw new RuntimeException('Individual cancellation outside DEV',503);
+        $client=new self(timeout:30,devScope:'UC006_INDIVIDUAL');
         $client->individualCancellation=true;
         return $client;
     }

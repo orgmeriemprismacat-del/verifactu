@@ -6270,3 +6270,7 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 29/12/2026 · DEC-UC004-RESULTAT-RECUPERACIO-2026-12-29-01
 
 [Revisió del resultat i accés sense reemissió](DEC-UC004-RESULTAT-RECUPERACIO-2026-12-29-01.md): recuperació exacta de F1 directa pel mateix actor, amb ACL/gates i proves de procedència existents; PDF en revisió sense ocultar altres estats, polling link pendent i lectura d'ACK WEB inicial acreditat. DEV carrega el workspace i assets de la revisió anterior; QA final nova, HTTP/MySQL, SMTP/TPV i FTP NV. 37 Node + 15 lookup + 10 resultat + set scripts PHP de regressió PASS locals; lint PASS. Cap flag, DDL, secrets ni operació econòmica.
+
+### 29/12/2026 · DEC-FAC044-TRANSPORT-PDF-2026-12-29-01
+
+[Transport individual UC006 i visor PDF FAC044](DEC-FAC044-TRANSPORT-PDF-2026-12-29-01.md): Meriem autoritza corregir, verificar i integrar en mode transitori. Es preserva #2727 i l'ACL real; transport limitat al propietari DEV, diagnòstic dels pins i visor del PDF original. 9 Node, 33+16 PHP i suite baixa PASS offline. DEV abans del canvi: 4 QA només consulta, factura consultable, UC080 READ_GATE. Sense flags, mutacions, acreditacions simulades ni crons; NO GO operatiu fins a desplegament i proves reals.
