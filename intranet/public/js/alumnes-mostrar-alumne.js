@@ -1235,6 +1235,15 @@
                 return item && String(item.id) === enrollment;
             }) : null;
             var paymentPanel=panel.hasClass('info-payment-refund');
+            if (panel.attr('data-baixa-id') && related) {
+                // A failed refresh must not erase a known reservation.
+                const cases = panel.closest('.pr-baixa-cases')[0];
+                if (cases) {
+                    cases.dataset.reserved = related.some(item => item.open === true &&
+                        Number.isSafeInteger(item.reserved) && item.reserved > 0) ? '1' : '0';
+                    cases.dispatchEvent(new Event('baixa-reservations'));
+                }
+            }
             var collapsed=paymentPanel && Array.isArray(related) && related.length===0;
             if (paymentPanel) {
                 panel.toggleClass('info-refund-empty',collapsed);

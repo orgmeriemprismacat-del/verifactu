@@ -42,6 +42,17 @@ for(const v of ['30','30,00','30.0']){
 assert(!get('[data-show-refunds]').hidden);
 get('[data-show-refunds]').click();
 assert(get('.pr-baixa-cases').open && input.value==='30.0');
+const cases=get('.pr-baixa-cases');
+cases.dataset.reserved='1';
+cases.dispatchEvent(new w.Event('baixa-reservations'));
+assert(get('.pr-options').closest('fieldset').hidden && input.disabled);
+assert(get('[data-student]').hidden && get('[data-reserve]').hidden);
+assert(!get('[data-show-refunds]').hidden);
+assert.match(get('[data-guidance]').textContent,/diners reservats/);
+cases.dataset.reserved='0';
+cases.dispatchEvent(new w.Event('baixa-reservations'));
+assert(!get('.pr-options').closest('fieldset').hidden && !input.disabled);
+assert(!get('[data-student]').hidden && input.value==='30.0');
 set('90');
 assert(!get('[data-refund]').textContent && !get('[data-rest]').textContent);
 set('30');
