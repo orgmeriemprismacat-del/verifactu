@@ -15,12 +15,12 @@ const context={
     },
     window:{location:{assign:url=>calls.push(['route',url])},bootstrap:{Modal:{getOrCreateInstance:()=>({show(){calls.push('show')}})}}},
     academicModal:()=>modal,invalidateAcademicDetail:()=>calls.push('invalidate'),
-    notice:()=>calls.push('blocked'),economicHistoryPanel:(b,only)=>({load(){assert.equal(b,body);assert.equal(only,true);calls.push('read-selected-documents')}})
+    notice:()=>calls.push('blocked'),economicHistoryPanel:(b,only,query)=>({load(){assert.equal(b,body);assert.equal(only,true);calls.push(query?'read-uc007':'read-selected-documents')}})
 };
 vm.createContext(context);vm.runInContext(source,context);
 context.openEnrollmentInvoices('42');
 assert.deepEqual(calls.splice(0),['blocked']);
-tags.add('prisma-economic-history');
+tags.add('prisma-enrollment-invoices');
 for(const id of ['0','-1','1/2','2147483648','a','42x']) context.openEnrollmentInvoices(id);
 assert.deepEqual(calls,[]);
 context.openEnrollmentInvoices('42');
@@ -31,9 +31,13 @@ context.openEnrollmentInvoices('43');
 assert.deepEqual(calls.splice(0),['invalidate','show','read-selected-documents']);
 openFull();
 assert.deepEqual(calls.splice(0),[['route','/alumnes/factura/#/enrollment/43']]);
-tags.delete('prisma-economic-history');
+tags.delete('prisma-enrollment-invoices');
 context.openEnrollmentInvoices('43');
 assert.deepEqual(calls.splice(0),[['route','/alumnes/factura/#/enrollment/43']]);
+tags.delete('prisma-uc007-invoice-entry');
+tags.add('prisma-uc007-query');
+context.openEnrollmentInvoices('44');
+assert.deepEqual(calls.splice(0),['invalidate','show','read-uc007']);
 context.currentDni='';
 context.openEnrollmentInvoices('43');
 assert.deepEqual(calls,[]);

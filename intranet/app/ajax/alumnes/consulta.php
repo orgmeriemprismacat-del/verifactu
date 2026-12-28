@@ -70,7 +70,7 @@ try {
     $postReadActions=array_merge($postReadActions,['wallet_multi_origin_draft','wallet_multi_origin_preview','usoc_entity_invoice_preview']);
     $postActions=array_merge($postActions,['wallet_multi_origin_confirm','wallet_multi_origin_recover','usoc_entity_invoice_confirm','usoc_entity_invoice_recover']);
     $postReadActions=array_merge($postReadActions,['gift_right_draft','gift_right_preview']);
-    $postReadActions=array_merge($postReadActions,['gift_course_draft','gift_course_preview']);
+    $postReadActions=array_merge($postReadActions,['gift_course_draft','gift_course_preview','enrollment_invoice_query']);
     $postActions=array_merge($postActions,['gift_right_confirm','gift_right_recover']);
     $postActions=array_merge($postActions,['gift_course_confirm','gift_course_recover']);
     $postActions[]='course_change_command';
@@ -146,10 +146,22 @@ try {
             : IntranetStudentIdentityEditor::snapshot($input['scope'],$id,$dni));
         return;
     }
+    if ($action==='enrollment_invoice_query') {
+        $input=$body(1000);
+        if (!$hasExactFields($input,['id','dni','offset']) || !is_int($input['offset']) || $input['offset']<0 || $input['offset']>1000000)
+            throw new RuntimeException('Consulta invàlida',422);
+        require_once $root.'/app/IntranetEnrollmentInvoiceQuery.php';
+        $renderJson(IntranetEnrollmentInvoiceQuery::read($user,$positiveId($input['id']),$studentId($input['dni']),$input['offset']));
+        return;
+    }
     if (in_array($action,['economic_history','enrollment_invoices'],true)) {
         $input = $body(1000);
         if (!$hasExactFields($input, ['id','dni'])) throw new RuntimeException('Consulta invàlida',422);
         require_once $root.'/app/IntranetEnrollmentEconomicHistory.php';
+        if ($action==='enrollment_invoices') {
+            require_once $root.'/app/LegacyInvoiceReadAuthorization.php';
+            LegacyInvoiceReadAuthorization::assertCanView($user,'/alumnes/factura/');
+        }
         $renderJson(IntranetEnrollmentEconomicHistory::read($user,$positiveId($input['id']),$studentId($input['dni']),$action==='enrollment_invoices'));
         return;
     }

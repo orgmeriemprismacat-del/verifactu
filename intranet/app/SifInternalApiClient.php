@@ -69,8 +69,27 @@ class SifInternalApiClient
         return new self(timeout:30, devScope:'CUR010');
     }
 
+    /** Narrow, independently configured read-only UC007 transport. */
+    public static function forInvoiceQuery(): self
+    {
+        return getenv('SIF_ENV')==='development' ? new self(devScope:'UC007_READ') : new self();
+    }
+
     private function configureDevScope(string $scope,int $timeout): void
     {
+        if ($scope === 'UC007_READ') {
+            require_once __DIR__.'/Uc001ReadChannelGate.php';
+            Uc001ReadChannelGate::assertReady('SIF_UC007_QUERY_ENABLED');
+            $this->url=trim((string)getenv('SIF_INTERNAL_API_URL'));
+            $this->signedPath=trim((string)(getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
+            Uc001ReadChannelGate::assertSifTarget($this->url,$this->signedPath);
+            $this->keyId=trim((string)getenv('SIF_INTERNAL_API_KEY_ID'));
+            $this->secret=(string)getenv('SIF_INTERNAL_API_SECRET');
+            if ($this->keyId===''||$this->secret==='') throw new RuntimeException('UC007 transport unavailable',503);
+            $this->timeout=max(1,min(30,$timeout));
+            $this->devScope=$scope;
+            return;
+        }
         if ($scope === 'CUR010') {
             if (getenv('SIF_ENV')!=='development') throw new RuntimeException('CUR010 transport outside DEV',503);
             $this->keyId=trim((string)getenv('SIF_INTERNAL_API_KEY_ID'));
@@ -170,6 +189,12 @@ class SifInternalApiClient
     private function assertScopedRequest(string $url,string $path,array $payload): void
     {
         if ($this->devScope===null) return;
+        if ($this->devScope==='UC007_READ') {
+            if ($path!==$this->signedPath || $url!==$this->url
+                || !in_array($payload['action']??null,['search','view'],true))
+                throw new RuntimeException('Operació fora de l’àmbit UC007',403);
+            return;
+        }
         if ($this->devScope==='CUR010') {
             $action=$payload['action']??null;
             $allowed=match($path) {
