@@ -116,9 +116,10 @@ final class ManualExternalTpvFirstIssue
         }
         self::need(count($timings)===1);
         if(isset($timings['ADVANCE']))$payload['operation_date']=$day;
-        $mail=ManualWorkspaceInvoiceMail::draftPreviews($payload['billing'],$payload['lines'],$payload['totals']['total'],'Factura','v6');
+        $mail=ManualWorkspaceInvoiceMail::draftPreviews($payload['billing'],$payload['lines'],$payload['totals']['total'],'Factura',ManualWorkspaceInvoiceMail::EXTERNAL_TPV_TEMPLATE);
         self::need(isset($mail[$p['delivery']]));
         $draft['mail_to']=$mail[$p['delivery']]['to'];
+        $draft['mail_preview']=$mail[$p['delivery']];
         $draft['payload']=$payload;$draft['expected_split']=$expected;
         return $draft;
     }
@@ -179,10 +180,10 @@ final class ManualExternalTpvFirstIssue
                     }
                     ManualExternalTpvReceipt::assertOriginalUnclaimed($tx,$history,$p);
                     $d=$owner->draft($web,$intra,$ids);
-                    $hash=self::hash([$p,$d['preview']['fingerprint'],$d['payload'],$d['expected_split']]);
+                    $hash=self::hash([$p,$d['preview']['fingerprint'],$d['payload'],$d['expected_split'],ManualWorkspaceInvoiceMail::EXTERNAL_TPV_TEMPLATE]);
                     self::need($d['preview']['fingerprint']===$initial['preview']['fingerprint']&&$d['payload']===$initial['payload']);
                     if(!$apply)return ['status'=>'ELIGIBLE','execution_available'=>$owner->enabled(),'fingerprint'=>$hash,
-                        'kind'=>$p['kind'],'total'=>$d['payload']['totals']['total'],'members'=>$d['expected_split'],'billing'=>$d['payload']['billing'],'lines'=>$d['payload']['lines'],'mail_to'=>$d['mail_to']];
+                        'kind'=>$p['kind'],'total'=>$d['payload']['totals']['total'],'members'=>$d['expected_split'],'billing'=>$d['payload']['billing'],'lines'=>$d['payload']['lines'],'mail_to'=>$d['mail_to'],'mail_preview'=>$d['mail_preview']];
                     self::need(is_string($fingerprint)&&hash_equals($hash,$fingerprint)&&self::$active===null);
                     self::$active=$owner;
                     try{return $owner->issueShared($tx,$web,$config,$actor,$d);}
@@ -208,7 +209,7 @@ final class ManualExternalTpvFirstIssue
         $hash=self::hash([$p,$preview['fingerprint']]);$available=$this->enabled()&&$preview['execution_available'];
         if(!$apply)return ['status'=>'ELIGIBLE','execution_available'=>$available,'fingerprint'=>$hash,
             'kind'=>$p['kind'],'total'=>$preview['total'],'billing'=>$preview['billing'],'lines'=>$preview['lines'],'members'=>[],
-            'mail_to'=>$preview['mail_previews'][$p['delivery']]['to']??null];
+            'mail_to'=>$preview['mail_previews'][$p['delivery']]['to']??null,'mail_preview'=>$preview['mail_previews'][$p['delivery']]??null];
         self::need($available&&is_string($fingerprint)&&hash_equals($hash,$fingerprint)&&self::$active===null);
         $draft=$preview['mail_previews'][$p['delivery']]??null;self::need(is_array($draft)&&is_string($draft['fingerprint']??null));
         $r+=['command_id'=>(new UuidGenerator())->generate(),'confirmed'=>true,'fingerprint'=>$preview['fingerprint'],

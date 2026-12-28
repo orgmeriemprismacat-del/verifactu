@@ -1839,7 +1839,7 @@ class SifInternalApiClient
             $action=$request['action']??null;
             $ref=$reply['reference']??null;
             error_log(sprintf('INTRA_MANUAL_WORKSPACE_REPLY action=%s http=%d pay_ref=%s',
-                is_string($action)&&preg_match('/^[A-Z][A-Z0-9_]{0,59}$/D',$action)?$action:'UNKNOWN',
+                is_string($action)&&preg_match('/^[A-Za-z][A-Za-z0-9_]{0,59}$/D',$action)?strtoupper($action):'UNKNOWN',
                 (int)($reply['_http_status']??0),
                 is_string($ref)&&preg_match('/^[a-f0-9]{16}$/D',$ref)?$ref:'-'));
         }

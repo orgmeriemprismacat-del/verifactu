@@ -63,6 +63,53 @@ try {
         $scope=match($action){'EXECUTE_UC004_WORKSPACE'=>'UC004','EXECUTE_SHARED_WORKSPACE_FISCAL'=>'SHARED_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT'=>'HISTORICAL_RECEIPT','EXECUTE_HISTORICAL_FISCAL'=>'HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE'=>'TPV','LINKED_INVOICE_MAIL_QUEUE'=>'MAIL','UC023_WORKSPACE_POSTCOMMIT_RECOVERY','SHARED_WORKSPACE_RECOVER_PROJECTION'=>'RECOVERY','RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_GROUPED','RECTIFICATION_WORKSPACE_APPROVE'=>'RECTIFICATION',default=>null};
         if($scope!==null)ManualLinkedRuntime::assertWrite($scope);
     }
+    // Read-only DEV viewer. Independent of issuance state/UC001 cutover.
+    // No browser input can change the SIF transport or the authorized route.
+    if(in_array($action,['VIEW_ISSUED_INVOICE','SEARCH_ISSUED_INVOICES','DOWNLOAD_ISSUED_PDF'],true)){
+        $stage='AJAX_MANUAL_INVOICE_READ';
+        if(getenv('SIF_ENV')!=='development')throw new RuntimeException('Consulta manual disponible només a DEV.',503);
+        $actor=(string)$identity['actor_id'];$roles=(array)$identity['roles'];
+        $uuid=$input['uuid_factura']??null;
+        if($action==='SEARCH_ISSUED_INVOICES'){
+            $number=$input['number']??null;
+            if(array_keys($input)!==['action','number']||!is_string($number)||trim($number)===''||strlen($number)>40)
+                throw new InvalidArgumentException('Indica el número de factura.',422);
+            require_once $root.'/app/SifInternalApiClient.php';
+            $reply=SifInternalApiClient::forManualInvoiceWorkspace()->searchInvoices($actor,$roles,['num_visible'=>trim($number)],50);
+            if(($reply['_http_status']??null)!==200||($reply['ok']??null)!==true||!is_array($reply['results']??null))
+                throw new RuntimeException('No es pot consultar les factures.',503);
+            echo json_encode(['ok'=>true,'results'=>$reply['results']],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
+        }
+        if(!is_string($uuid)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid))
+            throw new InvalidArgumentException('Identificador de factura no vàlid.',422);
+        if($action==='VIEW_ISSUED_INVOICE'){
+            if(array_keys($input)!==['action','uuid_factura'])throw new InvalidArgumentException('Petició no vàlida.',422);
+            require_once $root.'/app/SifInternalApiClient.php';
+            $reply=SifInternalApiClient::forManualInvoiceWorkspace()->viewInvoice($actor,$roles,$uuid);
+            if(($reply['_http_status']??null)!==200||($reply['ok']??null)!==true||($reply['invoice']['uuid_factura']??null)!==$uuid)
+                throw new RuntimeException('No es pot consultar la factura.',in_array($reply['_http_status']??null,[403,404],true)?$reply['_http_status']:503);
+            unset($reply['_http_status']);
+            echo json_encode($reply,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
+        }
+        $stage='AJAX_MANUAL_INVOICE_PDF';
+        $id=$input['document_id']??null;
+        if(array_keys($input)!==['action','uuid_factura','document_id']||!is_int($id)||$id<1||$id>2147483647)
+            throw new InvalidArgumentException('Document no vàlid.',422);
+        require_once $root.'/app/SifInternalDocumentClient.php';
+        $pdf=(new SifInternalDocumentClient('https://pay-dev.prisma.cat/api/documents/download.php','/api/documents/download.php'))->downloadManualInvoice($actor,$roles,$id,$uuid);
+        $http=(int)($pdf['status']??0);$headers=$pdf['headers']??[];$bytes=$pdf['bytes']??'';
+        if($http!==200)throw new RuntimeException('El PDF no està disponible.',in_array($http,[403,404,409],true)?$http:503);
+        if(strtolower(trim(explode(';',(string)($headers['content-type']??''))[0]))!=='application/pdf'
+            ||($headers['x-sif-document-type']??null)!=='PDF'||(string)($headers['x-sif-document-id']??'')!==(string)$id
+            ||($headers['x-sif-invoice-uuid']??null)!==$uuid||!is_string($bytes)||strlen($bytes)>20971520
+            ||!str_starts_with($bytes,'%PDF-')||preg_match('/%%EOF[ \t\r\n]*\z/',$bytes)!==1)
+            throw new RuntimeException('No s’ha pogut verificar el PDF fiscal.',409);
+        $filename='factura-document-'.$id.'.pdf';
+        if(preg_match('/filename="([A-Za-z0-9._-]+\.pdf)"/i',(string)($headers['content-disposition']??''),$matches))$filename=$matches[1];
+        header('Content-Type: application/pdf');header('Content-Length: '.strlen($bytes));
+        header('Content-Disposition: attachment; filename="'.$filename.'"');
+        echo $bytes;return;
+    }
     require_once $root.'/app/ManualWorkspaceRectificationSession.php';
     $rectActor=(string)$identity['actor_id'];
     if(in_array($action,['TPV_ISSUE_RETRY','TPV_COLLECTION_START','INDEPENDENT_TRANSFER_CONFIRM','ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE','EXECUTE_SHARED_WORKSPACE_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT','EXECUTE_HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE'],true)
@@ -1548,6 +1595,8 @@ try {
         'AJAX_SEARCH_WEB_CONFIG'=>'No es pot establir la connexió centralitzada de lectura WEB per a aquest entorn.',
         'AJAX_RECEIPT_LOOKUP'=>'No es pot consultar el cobrament al SIF.',
         'AJAX_RECTIFICATION_SEARCH','AJAX_SIF_INVOICE_SEARCH'=>'No es pot consultar la factura original al SIF.',
+        'AJAX_MANUAL_INVOICE_READ'=>'No es pot consultar la factura al SIF.',
+        'AJAX_MANUAL_INVOICE_PDF'=>'No es pot obtenir el PDF fiscal del SIF.',
         'AJAX_SIF_PREVIEW'=>'No es pot validar la previsualització fiscal al SIF.',
         'AJAX_LINKED_FISCAL_PREVIEW'=>'No es pot preparar la proposta fiscal vinculada al SIF.',
         'AJAX_SEARCH_WEB'=>'No es pot completar la consulta d’inscripcions WEB.',

@@ -30,6 +30,7 @@ if (!is_string($raw) || strlen($raw)>200000
     JsonResponse::send(['ok'=>false,'status'=>'INVALID_BODY'],400);
     return;
 }
+$phase='CONFIGURATION';
 try {
     $sifSharedDevOwner='MANUAL_WORKSPACE';
     $config=require dirname(__DIR__,3).'/config/sif.php';
@@ -40,9 +41,11 @@ try {
     }
     if ($dev && !\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER))
         throw SifException::unavailable('Manual workspace requires PAY DEV HTTPS');
+    $phase='DATABASE';
     $sif=ConnectionFactory::make($config);
     \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($sif,'sif');
     $api=$config['internal_api']??[];
+    $phase='HMAC_REPLAY_CLAIM';
     $actor=(new InternalApiAuthenticator(
         $sif,new InternalApiRequestRepository(),
         (string)($api['key_id']??''),(string)($api['secret']??''),
@@ -50,14 +53,17 @@ try {
     ))->authenticate(
         $_SERVER,$raw,'POST','/api/factures/manual-workspace.php'
     );
+    $phase='PAYLOAD';
     $payload=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
     if (!is_array($payload) || array_is_list($payload)) {
         throw SifException::validation('Expected JSON command object');
     }
     $action=$payload['action']??null;
+    $phase='ACL';
     if ($dev) {
         $config=\Prisma\Sif\Service\ManualWorkspaceSectionAcl::configure($config,$sif,$actor);
     }
+    $phase='DISPATCH';
     if (!$dev) {
         $action=$payload['action']??null;
         $route=is_string($action)?\Prisma\Sif\Service\ManualLinkedRuntime::action($action):null;
@@ -400,8 +406,8 @@ try {
     // SifException::conflict() reports its factory line; capture only the
     // call-site basename/line as well, never the trace arguments or message.
     $origin=$cause->getTrace()[0]??[];
-    error_log(sprintf('SIF_MANUAL_WORKSPACE_FAILURE ref=%s action=%s http=%d type=%s mysql_errno=%d source=%s:%d origin=%s:%d',
-        $reference,is_string($action??null)&&preg_match('/^[A-Z][A-Z0-9_]{0,59}$/D',$action)?$action:'ADMISSION',
+    error_log(sprintf('SIF_MANUAL_WORKSPACE_FAILURE ref=%s action=%s phase=%s http=%d type=%s mysql_errno=%d source=%s:%d origin=%s:%d',
+        $reference,is_string($action??null)&&preg_match('/^[A-Za-z][A-Za-z0-9_]{0,59}$/D',$action)?strtoupper($action):'ADMISSION',$phase,
         $status,get_class($cause),$errno,$source,$cause->getLine(),
         basename((string)($origin['file']??'-')),(int)($origin['line']??0)));
     JsonResponse::send(['ok'=>false,'error'=>$status>=500?'Manual invoice service unavailable':$error->getMessage(),
@@ -413,8 +419,8 @@ try {
     while(!$cause instanceof \PDOException&&$cause->getPrevious()!==null)$cause=$cause->getPrevious();
     $status=$cause instanceof \PDOException?503:500;
     $errno=$cause instanceof \PDOException?(int)($cause->errorInfo[1]??0):0;
-    error_log(sprintf('SIF_MANUAL_WORKSPACE_ERROR ref=%s action=%s http=%d type=%s mysql_errno=%d source=%s:%d',
-        $reference,is_string($action??null)&&preg_match('/^[A-Z][A-Z0-9_]{0,59}$/D',$action)?$action:'ADMISSION',
+    error_log(sprintf('SIF_MANUAL_WORKSPACE_ERROR ref=%s action=%s phase=%s http=%d type=%s mysql_errno=%d source=%s:%d',
+        $reference,is_string($action??null)&&preg_match('/^[A-Za-z][A-Za-z0-9_]{0,59}$/D',$action)?strtoupper($action):'ADMISSION',$phase,
         $status,get_class($cause),$errno,basename($cause->getFile()),$cause->getLine()));
     JsonResponse::send(['ok'=>false,'error'=>'Manual invoice service unavailable','reference'=>$reference],$status);
 }
