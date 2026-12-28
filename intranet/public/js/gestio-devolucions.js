@@ -128,7 +128,12 @@ function project(c) {
 const source = JSON.parse($('cases').textContent);
 if (!Array.isArray(source)) return;
 let cases;
-try { cases=source.map(project); } catch { return; }
+try { cases=source.map(project); } catch {
+    // Do not show incomplete counters or make economic actions available on
+    // an inconsistent projection. Distinguish it from a transport failure.
+    $('status').textContent='La cua conté una projecció inconsistent. No es mostren imports parcials ni es poden tramitar expedients fins a revisar la càrrega.';
+    return;
+}
 let page=6, offset=0, lastFilter=null;
 const group = i => cases.filter(c=>i===6 ? c.g<4 : i===7 ? [0,1,3].includes(c.g)&&c.due>0 :
     i===2 ? c.g===2 || (c.g<4 && c.undecided>0) : c.g===i);
@@ -161,7 +166,7 @@ function draw() {
     const list=all.filter(c=>(!origin||origin===c.origin)&&(c.search.some(v=>v.includes(q))
         || (terms.length>0&&terms.every(term=>c.search.some(v=>v.includes(term))))));
     list.sort((a,b)=>[b.age_days-a.age_days,a.age_days-b.age_days,amountFor(b,page)-amountFor(a,page)][ $('sort').selectedIndex ]);
-    $('count').textContent=list.length+' de '+all.length;
+    $('count').textContent=list.length+' de '+all.length+' expedients';
     $('amount').textContent=page===4?'Retornat':page===5?'Import del cas':'Pendent';
     const filter=JSON.stringify([page,q,origin,$('sort').selectedIndex]);
     if(filter!==lastFilter){offset=0;lastFilter=filter;}
@@ -250,6 +255,7 @@ function payment(c) {
         (c.state==='PARTIAL' && c.projection_status!=='ACKNOWLEDGED'
             ?'<p class="hint">Cal confirmar la projecció WEB del retorn anterior des de l’historial abans de vincular o registrar el següent.</p>':'');
     const receiptEnabled=canLink(c);
+    if(!receiptEnabled) return context+'<p class="hint" role="status">'+esc(receiptBlockReason(c))+'</p>';
     return `<div class="cols"><div><div class="panel"><h3>${glyph.Wallet}Import retornat</h3>
         <div class="choose"><button id="total" ${receiptEnabled?'':'disabled'}>Total pendent</button><button id="partial" ${receiptEnabled?'':'disabled'}>Parcial</button></div>
         <div class="pair"><label>Import d’aquest expedient (€)<input id="value" inputmode="decimal" ${receiptEnabled?'':'disabled'}></label>
@@ -854,7 +860,7 @@ function openCase(c) {
     $('detail').innerHTML=`<nav id="tabs"><button>${glyph.Wallet}${canSettle(c)?'Vincular devolució':'Expedient'}</button>
         <button>${glyph.ReceiptText}Factures relacionades</button><button>${glyph.History}Historial</button></nav>
         <div id="inside"><div class="row"><h2>${esc(c.course)}</h2>${badge(c)}
-        <span class="right">${esc(c.course_code)} · ${esc(c.dni)} · ${esc(c.origin)}</span></div>
+        <span class="right">${esc(c.course_code)}${c.edition?' · Edició: '+esc(c.edition):''} · ${esc(c.dni)} · ${esc(c.origin)}</span></div>
         <div class="box stats"><div><small>${c.allocation_status==='QUARANTINE_REVIEW'?'Import disponible':['HANDED_OFF','CUSTODY_RESOLVED','CUSTODY_RETURNED','CUSTODY_BALANCE_SETTLED'].includes(c.allocation_status)?'Import pendent de custòdia':c.unallocated_receipt===true?'Cobrament rebut':'Import del cas'}</small><b>${eur(c.requested_cents)}</b></div>
         <div><small>Retornat</small><b>${eur(c.confirmed_cents)}</b></div>
         <div><small>${c.resolution==='CHANGE_PENDING'?'Reservat per al canvi':['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution)?'Traspassat':c.g===2?'Per decidir':c.g===5?'Import resolt':'Per retornar'}</small><b>${['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution)?(c.transferAmountValid?eur(c.transferred_cents):'Revisió'):eur(c.g===2||c.g===5?c.value:c.due)}</b></div></div>

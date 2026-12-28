@@ -20,11 +20,15 @@ final class PendingRefundAutomaticIntake
     }
 
     /** Dispatch is private and must revalidate real route ACL for each call. */
-    public static function run(callable $dispatch,bool $apply):array
+    public static function run(callable $dispatch,bool $apply,?callable $progress=null):array
     {
-        $counts=['apply'=>$apply,'eligible'=>0,'incorporated'=>0,'existing'=>0];
+        $counts=['apply'=>$apply,'eligible'=>0,'incorporated'=>0,'existing'=>0,'review'=>0];
+        $report=static function(string $stage)use(&$counts,$progress):void {
+            if ($progress!==null) $progress($stage,$counts);
+        };
         $after='';
         for ($pages=0;$pages<100;++$pages) {
+            $report('list_page');
             $page=$dispatch(['action'=>'list_direct_requests','after'=>$after]);
             $rows=$page['requests']??null;
             if (!is_array($rows) || !array_is_list($rows) || count($rows)>20)
@@ -46,18 +50,29 @@ final class PendingRefundAutomaticIntake
                 ++$counts['eligible'];
                 if (!$apply) continue;
                 $id=$row['request_id'];
-                $preview=$dispatch(['action'=>'preview_direct_request','request_id'=>$id]);
+                $report('preview_item');
+                try {
+                    $preview=$dispatch(['action'=>'preview_direct_request','request_id'=>$id]);
+                } catch (RuntimeException $e) {
+                    // This is a read-only preview; a definite conflict cannot
+                    // have created a case. Do not lose other approved requests.
+                    // A transport failure or uncertain create always stops.
+                    if ($e->getCode()!==409||$e->getMessage()!=='FAC044_SIF_HTTP_409') throw $e;
+                    ++$counts['review'];$report('preview_conflict');continue;
+                }
                 if (($preview['status']??null)==='REVIEW_EXISTING' && self::uuid($preview['case_id']??null)) {
                     ++$counts['existing'];continue;
                 }
                 $token=$preview['review_token']??null;
                 if (!self::ready($preview) || !is_string($token) || preg_match('/^[a-f0-9]{64}$/D',$token)!==1)
                     throw new RuntimeException('Invalid current intake proof');
+                $report('create_item');
                 $result=$dispatch(['action'=>'create_direct_request','request_id'=>$id,'review_token'=>$token]);
                 if (!self::uuid($result['case_id']??null)
                     || !in_array($result['status']??null,['INCORPORATED','REVIEW_EXISTING'],true))
                     throw new RuntimeException('Unconfirmed intake');
                 ++$counts[$result['status']==='INCORPORATED'?'incorporated':'existing'];
+                $report('item_acknowledged');
             }
             if ($next===null) return $counts;
         }

@@ -7,10 +7,12 @@ declare(strict_types=1);
 // publish <request-uuid> <approved-actor|-> [previous-sha256] < signed-pair.json
 // withdraw <request-uuid> <current-sha256>
 if (PHP_SAPI!=='cli') { http_response_code(404); exit; }
-require_once dirname(__DIR__).'/src/autoload.php';
 $publicationStatus=($argv[1]??null)==='--cron'&&($fac044PublicationStatus??null) instanceof \Prisma\Sif\Service\Fac044CronStatus
     ?$fac044PublicationStatus:null;
 try {
+    $publicationStatus?->report('RUNNING','autoload');
+    require_once dirname(__DIR__).'/src/autoload.php';
+    $publicationStatus?->report('RUNNING','runtime_secrets');
     require_once dirname(__DIR__).'/config/load-runtime-secrets.php';
     if (getenv('SIF_ENV')!=='development' || getenv('SIF_PENDING_REFUNDS_DIRECT_PUBLISH_DEV')!=='1') {
         if ($publicationStatus!==null) {$publicationStatus->report('DISABLED','existing_gate');exit(0);}
@@ -100,6 +102,7 @@ try {
         echo json_encode($draft,JSON_THROW_ON_ERROR)."\n";
         exit(0);
     }
+    $publicationStatus?->report('RUNNING','publication_custody');
     $publisher=new \Prisma\Sif\Service\PendingRefundIntakePublisher(dirname(__DIR__).'/private/fac044-intake');
     if (($argv[1]??null)==='--cron' && $argc===2) {
         // Transport only: the commercial request and ownership pair must
@@ -109,15 +112,21 @@ try {
         $dir=\Prisma\Sif\Service\RefundRegistrationEvidenceSource::assertPrivateDirectory(
             dirname(__DIR__).'/private/fac044-intake/incoming');
         if ((fileperms($dir)&0077)!==0) throw new RuntimeException('Invalid intake custody');
-        $files=[];
+        $files=[];$claims=0;$ignored=0;$scanned=0;
         foreach (new FilesystemIterator($dir,FilesystemIterator::SKIP_DOTS) as $entry) {
+            if (++$scanned>5000) throw new RuntimeException('Source scan limit');
+            if (preg_match('/^([a-f0-9-]{36})\.processing$/D',$entry->getFilename(),$m)
+                &&\Prisma\Sif\Service\CourseReceiptOwnershipJournal::uuid($m[1])) {++$claims;continue;}
             if (!preg_match('/^([a-f0-9-]{36})\.json$/D',$entry->getFilename(),$m)
-                ||!\Prisma\Sif\Service\CourseReceiptOwnershipJournal::uuid($m[1])) continue;
+                ||!\Prisma\Sif\Service\CourseReceiptOwnershipJournal::uuid($m[1])) {
+                if (str_ends_with($entry->getFilename(),'.json')) ++$ignored;
+                continue;
+            }
             $files[$m[1]]=$entry->getPathname();
             if (count($files)>100) throw new RuntimeException('Intake batch limit');
         }
         ksort($files,SORT_STRING);
-        $counts=['published'=>0,'reused'=>0,'review'=>0];
+        $counts=['published'=>0,'reused'=>0,'review'=>0,'prior_claims'=>$claims,'unrecognized_json'=>$ignored];
         $publicationStatus?->report('RUNNING','source_scan',$counts+['candidates'=>count($files)]);
         foreach ($files as $id=>$path) {
             $claimPath=$dir.'/'.$id.'.processing';
@@ -127,22 +136,46 @@ try {
             if ($claim===false) {++$counts['review'];$publicationStatus?->report('RUNNING','source_review',$counts+['candidates'=>count($files)]);continue;}
             fclose($claim);
             try {
+                $publicationStatus?->report('RUNNING','source_read',$counts);
                 $envelope=json_decode(\Prisma\Sif\Service\RefundRegistrationEvidenceSource::readPrivateFile($path,3200000),true,8,JSON_THROW_ON_ERROR);
                 if (!is_array($envelope)||count($envelope)!==3||!array_key_exists('actor',$envelope)
                     ||!array_key_exists('previous_sha256',$envelope)||!is_string($envelope['pair']??null)
                     ||($envelope['actor']!==null&&!is_string($envelope['actor']))
                     ||($envelope['previous_sha256']!==null&&!\Prisma\Sif\Service\CourseReceiptOwnershipJournal::sha($envelope['previous_sha256'])))
                     throw new DomainException('Invalid signed intake envelope');
+                $publicationStatus?->report('RUNNING','source_verify_and_publish',$counts);
                 $result=$publisher->publish($id,$envelope['actor'],$envelope['pair'],$envelope['previous_sha256']);
                 ++$counts[$result['reused']?'reused':'published'];
+                $publicationStatus?->report('RUNNING','source_custody_ack',$counts);
                 if (!rename($path,$dir.'/'.$id.'.'.bin2hex(random_bytes(8)).'.done')||!unlink($claimPath))
                     throw new RuntimeException('Intake custody ACK uncertain');
             } catch (DomainException|JsonException) {++$counts['review'];}
             $publicationStatus?->report('RUNNING','source_processed',$counts+['candidates'=>count($files)]);
         }
-        $publicationStatus?->report($counts['review']>0?'REVIEW_REQUIRED':($files===[]?'EMPTY':'COMPLETED'),
+        // Private non-mutating readiness snapshot after publication. This
+        // does NOT disclose ungranted request IDs through the INTRA route.
+        // Valid signature + explicit service grant is not the final live ACL,
+        // reserve or commercial decision check; the consumer still does those.
+        $counts['intake_gate_enabled']=getenv('SIF_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1';
+        if ($counts['intake_gate_enabled']) {
+            $publicationStatus?->report('RUNNING','published_queue_readiness',$counts);
+            $ids=\Prisma\Sif\Service\PendingRefundApprovedIntake::publishedIds(
+                dirname(__DIR__).'/private/fac044-intake');
+            $counts['recent_publications']=count($ids);
+            $counts['signed_for_consumer']=0;$counts['publication_review']=0;
+            foreach ($ids as $id) {
+                try {
+                    \Prisma\Sif\Service\PendingRefundApprovedIntake::withCurrent($id,'svc-fac044-intake',
+                        static fn($intake,$checkpoint)=>true);
+                    ++$counts['signed_for_consumer'];
+                } catch (DomainException|JsonException|\Prisma\Sif\Exception\SifException) {
+                    ++$counts['publication_review'];
+                }
+            }
+        }
+        $publicationStatus?->report($counts['review']>0||$claims||$ignored?'REVIEW_REQUIRED':($files===[]?'EMPTY':'COMPLETED'),
             'source_result',$counts+['candidates'=>count($files)]);
-        echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";exit($counts['review']>0?1:0);
+        echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";exit($counts['review']>0||$claims||$ignored?1:0);
     }
     if (($argv[1]??null)==='publish' && in_array($argc,[4,5],true)) {
         $bytes=stream_get_contents(STDIN,3145729);
@@ -152,8 +185,8 @@ try {
         $result=$publisher->withdraw($argv[2],$argv[3]);
     } else throw new RuntimeException('Invalid invocation');
     echo json_encode($result,JSON_THROW_ON_ERROR)."\n";
-} catch (Throwable) {
-    $publicationStatus?->report('ERROR','source_execution_failed');
+} catch (Throwable $e) {
+    $publicationStatus?->fail('SOURCE_EXECUTION_FAILED',['php_error'=>$e instanceof Error]);
     fwrite(STDERR,"FAC044_PUBLICATION_REVIEW_REQUIRED\n");
     exit(1);
 }

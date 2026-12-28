@@ -70,10 +70,11 @@ final class Fac044AuthorityBatch
         if (!$ok) throw new \DomainException('FAC044 authority source input unavailable or changed');
     }
 
-    private function __construct(string $root,string $purpose)
+    private function __construct(string $root,string $purpose,?\Closure $progress=null)
     {
         self::need(PHP_SAPI==='cli'&&getenv('SIF_ENV')==='development'
             &&getenv('FAC044_SOURCE_ISSUER_DEV')==='1'&&in_array($purpose,['REQUEST','OWNERSHIP'],true));
+        if ($progress!==null) $progress('authority_key_custody');
         $this->root=self::privateDir($root);
         // No key may share either PAY published queue. The authority
         // installation/account itself must be independent of PAY.
@@ -84,8 +85,10 @@ final class Fac044AuthorityBatch
         $this->purpose=$purpose;
         $other=$purpose==='REQUEST'?'ownership':'request';
         self::need(!file_exists($this->root.'/'.$other.'.pem')&&!is_link($this->root.'/'.$other.'.pem'));
+        if ($progress!==null) $progress('authority_private_key_read');
         $key=@openssl_pkey_get_private($this->read($this->root.'/'.strtolower($purpose).'.pem',32768));
         self::need($key instanceof \OpenSSLAsymmetricKey);
+        if ($progress!==null) $progress('authority_pinned_key_match');
         Fac044CourseOwnerSourceIssuer::assertKey($purpose,$key);
         $this->key=$key;
     }
@@ -329,7 +332,10 @@ final class Fac044AuthorityBatch
         $root=self::privateDir($root);
         $bootstrap?->report('RUNNING','authority_batch_lock');
         $lock=self::lock($root,'fac044-'.$stage);
-        if ($lock===null) return 1;
+        if ($lock===null) {
+            $bootstrap?->report('RUNNING','authority_batch_lock',['already_running'=>true]);
+            return 1;
+        }
         $bootstrap?->report('RUNNING','authority_worker');
         $run='run-'.bin2hex(random_bytes(16));
         $name='fac044-'.$stage.'-status.json';
@@ -346,7 +352,10 @@ final class Fac044AuthorityBatch
                 $state['status']='DISABLED';$report();return 0;
             }
             $state['step']='authority_key';$report();
-            $worker=new self($root,$purpose);
+            $keyProgress=static function(string $step)use(&$state,$report):void {
+                $state['step']=$step;$report();
+            };
+            $worker=new self($root,$purpose,$keyProgress);
             $state['step']='source_scan';$report();
             $source=match($stage) {
                 'course-owner'=>$purpose==='REQUEST'?'course-owner-grants':'course-owner-requests',

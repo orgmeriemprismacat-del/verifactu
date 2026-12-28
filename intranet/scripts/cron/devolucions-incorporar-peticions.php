@@ -28,7 +28,7 @@ try {
         foreach ($counts as $value)
             if (!is_int($value)&&!is_bool($value)) throw new LogicException('Invalid status count');
         $state['status']=$status;$state['stage']=$stage;$state['updated_at']=gmdate('c');
-        if ($counts!==[]) $state['details']=$counts;
+        if ($counts!==[]) { $state['details']=$counts; $state['details_stage']=$stage; }
         $target=$private.'/fac044-intake-incorporation-status.json';
         if (is_link($target)) throw new RuntimeException('Unsafe FAC044 status target');
         $bytes=json_encode($state,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT)."\n";
@@ -46,7 +46,10 @@ try {
     };
     register_shutdown_function(static function()use(&$state,$fac044IntraReport,$lock):void {
         try {
-            if ($state['status']==='RUNNING') $fac044IntraReport('ERROR','worker_exit_before_ack');
+            if ($state['status']==='RUNNING') {
+                $state['error_code']='WORKER_EXIT_BEFORE_ACK';
+                $fac044IntraReport('ERROR',$state['stage']);
+            }
         } catch (Throwable) {fwrite(STDERR,"FAC044_STATUS_UNAVAILABLE\n");}
         finally {fclose($lock);}
     });
@@ -57,7 +60,10 @@ try {
     if (getenv('INTRA_PENDING_REFUNDS_DEV')!=='1'
         ||getenv('INTRA_PENDING_REFUNDS_WRITE_DEV')!=='1'
         ||getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')!=='1') {
-        $fac044IntraReport('DISABLED','existing_gates');
+        $fac044IntraReport('DISABLED','existing_gates',[
+            'read_enabled'=>getenv('INTRA_PENDING_REFUNDS_DEV')==='1',
+            'write_enabled'=>getenv('INTRA_PENDING_REFUNDS_WRITE_DEV')==='1',
+            'intake_enabled'=>getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1']);
         echo "{\"status\":\"DISABLED\"}\n";exit(0);
     }
     $fac044IntraReport('RUNNING','incorporation');
@@ -65,6 +71,10 @@ try {
     $argv=[dirname(__DIR__).'/sync-pending-refund-intake.php','--actor=svc-fac044-intake','--apply'];
     $argc=count($argv);
     require $argv[0];
-} catch (Throwable) {
+} catch (Throwable $e) {
+    if (isset($state,$fac044IntraReport)) {
+        $state['error_code']='INCORPORATION_BOOTSTRAP_EXCEPTION';
+        try {$fac044IntraReport('ERROR',$state['stage']);} catch (Throwable) {}
+    }
     fwrite(STDERR,"FAC044_CRON_REVIEW_REQUIRED\n");exit(1);
 }
