@@ -107,7 +107,7 @@ final class Uc023HistoricalCommercialReconciliation
         return $result;
     }
 
-    private static function assertDiscountMatches(mixed $discount,array $price):void
+    public static function assertDiscountMatches(mixed $discount,array $price):void
     {
         if(($price['contract_discount']??null)==='0.00'){
             if($discount!==null)throw SifException::conflict('UC023 original TPV discount differs');

@@ -6152,3 +6152,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-STUDENT-JOURNAL-OWNER-2026-12-28-01
 
 [Propietat INTRA de les auditories i correcció de lectures](./DEC-INTRA-STUDENT-JOURNAL-OWNER-2026-12-28-01.md): acord Meriem. SUPERADA PARCIALMENT la ubicació WEB de les auditories d’edició i condicions; registre únic INTRA, evidència intacta, rebuts i seguiment a GESTIÓ. 27 Node, 28 PHP pur, 27 SQLite i 21 SQL d’atribució, tests PHP de camps/editor i lint PASS. Cap flag activat; migració física, grants, DEV HTTP/MySQL i FTP NV.
+
+### 28/12/2026 · DEC-INTRA-FAC036-TRANSFER-INTENT-PENDENT-2026-12-28-01
+
+[Transferència acreditada amb intenció TPV pendent](DEC-INTRA-FAC036-TRANSFER-INTENT-PENDENT-2026-12-28-01.md): acord Meriem. SUPERADA PARCIALMENT la prohibició de transferència amb intenció oberta de DEC-INTRA-FAC036-OPERACIO-PREVIEWS-2026-12-28-01 i DEC-INTRA-FAC036-TPV-INTENT-SENSE-COBRAMENT-2026-12-28-01. CURS primera fracció exacta sense cobrament ni cobertura, mateix graf i import, order lock abans de FLOW, evidència durable i incidència per ingrés TPV tardà diferent. Sense flags ni DDL; DEV físic i imports no coincidents pendents.
