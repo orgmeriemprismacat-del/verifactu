@@ -55,3 +55,15 @@ A DEV, abans d'aquest canvi, la matrícula de prova 125458 ja mostra la signatur
 Canvi local provat amb PHP 8.3, DOM i Chromium a 1280, 740, 390 i 320 px. Una resposta 404 només indica expedient absent si correspon al missatge específic del propietari SIF. En editar una preparació interrompuda, WEB conserva les dades anteriors si no es verifica l'absència o un expedient encara pendent i sense decisió. En fallar la previsualització individual, el controlador conserva la referència i distingeix validació acadèmica, consulta d'estat i previsualització econòmica. Els errors interns no es mostren.
 
 Pendent consultar INTRA_CANCELLATION_COMMAND amb la referència anterior al registre privat de DEV. Després de desplegar el canvi, recuperar abans de comprovar. No queda acreditada la causa de l'error anterior, ni l'aprovació, la baixa efectiva, Moodle, els enviaments o la reserva real. Sense canvis de flags.
+
+## 29/12 · AL-012 · Consulta d'estat i destinació de la petició
+
+DEV abans del canvi, amb la PR #2722 observable al formulari. Recuperació de l'esborrany WEB de 180 € en revisió amb l'avís a l'alumne desactivat. Expedient SIF no verificat. En comprovar sense canviar les dades, error a la fase status, referència e99195dbf1eb9003. No s'ha confirmat la baixa. Colors de repòs dels botons reals #486aa9 i #f0f8ff.
+
+El client enviava la baixa a factures/query.php si faltava la URL específica. La prova cancellation-individual-transport.php ha reproduït el defecte i passa amb el destí DEV de baixes. Es mantenen les URL explícites. No consta la configuració efectiva del servidor ni el motiu precís del rebuig anterior.
+
+En aplicació de DEC-INTRA-FAC044-ACREDITACIO-INDISTINTA-2026-12-21-01, la petició individual signada de consulta i preparació té comprovació pròpia de lectura i edició de Consulta alumne a INTRA i del registre WEB de la mateixa matrícula, operador, referència i intenció. Amb llistes de rols explícites es continuen comprovant. Sense llista genèrica només s'admet aquesta consulta o preparació acreditada. No habilita l'execució, l'acreditació de fons ni el circuit de lots.
+
+Publicar primer a PAY DEV src/Service/EnrollmentCancellationRouteAuthority.php i public/api/enrollment-cancellations/manage.php. A INTRANET DEV publicar app/SifInternalApiClient.php i app/IntranetCancellationCommand.php. Sense canviar flags. Recuperar la preparació existent abans de comprovar-la. Si es rep un altre rebuig, contrastar la referència a INTRA_CANCELLATION_COMMAND i la configuració de destinació i permisos al servidor.
+
+Proves locals PHP 8.3, digest WEB, permisos per URL, DOM de recuperació, comunicacions, reserves i Chromium a 1280, 740, 390 i 320 px superades. Pendent validar en servidor la consulta SIF, la preparació, l'aprovació i els efectes de la baixa.
