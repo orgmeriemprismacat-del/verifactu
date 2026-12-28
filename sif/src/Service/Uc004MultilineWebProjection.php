@@ -185,7 +185,7 @@ final class Uc004MultilineWebProjection
 
     public static function assertNativeFunds(PDO $sif,array $account,int $id,?array $partitioned=null):void
     {
-        $rows=InvoicePaymentLinkService::rows($sif,'SELECT UUID_PAYMENT,UUID_CREDIT,UUID_FACTURA,MOVEMENT_TYPE,ID_FACTURA_LINIA,UUID_OPERATION FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? FOR UPDATE',[$id,$id]);
+        $rows=InvoicePaymentLinkService::rows($sif,'SELECT UUID_PAYMENT,UUID_CREDIT,UUID_FACTURA,MOVEMENT_TYPE,ID_FACTURA_LINIA,UUID_OPERATION,UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? FOR UPDATE',[$id,$id]);
         $known=array_column($account['events'],null,'uuid');$closed=[];
         $kinds=['EXTERNAL_ALLOCATION'=>'CHARGE','COMPENSATION_ALLOCATION'=>'COMPENSATION','CREDIT_CREATE'=>'CREDIT_CREATE','REFUND_EXIT'=>'REFUND'];
         foreach($rows as $r){
@@ -207,8 +207,14 @@ final class Uc004MultilineWebProjection
                     if(isset($partitioned['accounts'][$root]))$events=array_column($partitioned['accounts'][$root]['events'],null,'uuid');
                     else{
                         // Legacy slice was reconciled in the common ledger
-                        // policy; accept only the exact commercial CHARGE.
-                        if($kind!=='CHARGE'||(int)$r['ID_FACTURA_LINIA']!==$line||$r['UUID_OPERATION']!==($partitioned['operation']??null))
+                        // policy; accept only exact commercial receipts and approved adjustments.
+                        if($kind==='REFUND'){
+                            $m=InvoicePaymentLinkService::one($sif,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE',[$r['UUID_MOVEMENT']]);
+                            $anchor=Uc004NonNativeCompensationLedger::refundAnchor($sif,$m,$partitioned['operation']);
+                            if($anchor['line']!==$line||$anchor['id']!==$id)throw SifException::conflict('UC004 historical refund partition changed');
+                            continue;
+                        }
+                        if(!in_array($kind,['CHARGE','COMPENSATION'],true)||(int)$r['ID_FACTURA_LINIA']!==$line||$r['UUID_OPERATION']!==($partitioned['operation']??null))
                             throw SifException::conflict('UC004 historical partition fund changed');
                         continue;
                     }

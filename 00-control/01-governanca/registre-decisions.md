@@ -5707,3 +5707,7 @@ Meriem demana recuperar el disseny pactat del correu de factura, revisar els cas
 ### 28/12/2026 · Seguiment tècnic DEC-CUR010-INTRA-ECONOMIC-HMAC-2026-12-28-01
 
 Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desplegament](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-28-cur010-correccio-503.md): ACTIU/PENDENT no exigeix una columna d'admissió d'anul·lació absent acreditada, però exigeix lease global i ingress SIF, marker buit si existeix; ANUL·LAT i reobertura mantenen proteccions. Comunicació diferida, conflicte d'arrel original 409. Contractes locals PASS, causa exacta de l'error real i DEV NV. No nova política econòmica, cap flag activat.
+
+### 28/12/2026 · DEC-UC004-MULTILINIA-RECTIFICADES-USOC-2026-12-28-01
+
+[Decisió i evidència](DEC-UC004-MULTILINIA-RECTIFICADES-USOC-2026-12-28-01.md): ampliació UC086 a F1 agrupada rectificada per membre, net workspace signat, particions especialistes i quota USOC alumne aprovada; lectura UC028 mixta multiorigen amb prova completa. Entitat USOC, línies lliures positives no natives i arrels/retorns sense prova suficient pendents. QA local i DEV NV, cap flag activat.

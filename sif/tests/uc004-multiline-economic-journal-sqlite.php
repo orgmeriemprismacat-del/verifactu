@@ -274,6 +274,20 @@ check(\Prisma\Sif\Service\Uc004MultilineCreditOwner::approvedCreditOwner($db,$ol
     'historical credit cannot acquire an unapproved physical receipt');
 check(\Prisma\Sif\Service\Uc004MultilineCreditOwner::approvedCreditOwner($db,array_replace($oldCredit,['HOLDER_NIF_CIF'=>'OTHER']),[$mixed])===null,
     'historical credit cannot change the approved holder');
+// USOC compensation is admitted only by frozen student binding and
+// complete accounting ownership, never via entity credit by shared IDPAG.
+$db->exec('CREATE TABLE uc004_multiline_usoc_binding(ID_INSC INT,UUID_FACTURA TEXT,SNAPSHOT_HASH TEXT,QUOTE_HASH TEXT,QUOTE_JSON TEXT)');
+$quotaAccount=['uuid'=>$other,'hash'=>str_repeat('c',64),'billing'=>['nif'=>'TEST-OWNER'],
+    'targets'=>['M:99'=>['idpag'=>199,'total'=>1000]],'state'=>['balances'=>['M:99'=>['total'=>1000]]]];
+$binding=['id'=>99,'idpag'=>199,'quote'=>['student_amount'=>'10.00','entity_amount'=>'70.00']];
+$db->prepare('INSERT INTO uc004_multiline_usoc_binding VALUES(?,?,?,?,?)')->execute([99,$other,$quotaAccount['hash'],(new PayloadIdempotencyValidator())->calculateHash($binding),json_encode($binding)]);
+$creditProof=['original_receipts'=>[$mixed]];
+\Prisma\Sif\Service\Uc004MultilineUsocQuota::assertCompensation($db,$quotaAccount,99,$oldCredit,$creditProof);
+check(true,'USOC student quota accepts only verified own monetary compensation');
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineUsocQuota::assertCompensation($db,$quotaAccount,99,array_replace($oldCredit,['HOLDER_TYPE'=>'ENTITY']),$creditProof),'USOC entity credit cannot pay student quota');
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineUsocQuota::assertCompensation($db,$quotaAccount,99,$oldCredit,['original_receipts'=>[$historic]]),'USOC compensation rejects changed original receipt owner proof');
+$changedQuota=$quotaAccount;$changedQuota['state']['balances']['M:99']['total']=999;
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineUsocQuota::assertCompensation($db,$changedQuota,99,$oldCredit,$creditProof),'USOC corrected student quota requires renewed approval');
 $db->rollBack();
 check((int)$db->query('SELECT COUNT(*) FROM uc004_multiline_economic_event')->fetchColumn()===0,'journal rolls back with native transaction');
 reject(fn()=>$j->read($db,$invoice),'journal cannot read changing scope outside transaction');
