@@ -21,9 +21,10 @@ foreach([
 'factura_linia(ID INTEGER PRIMARY KEY,UUID_FACTURA TEXT,ORDRE INT,CONCEPTE TEXT,DETALL TEXT,SOURCE_TYPE TEXT,SOURCE_ID INT,IMPORT_BASE TEXT,DESC_IMPORT TEXT,BASE_IMPOSABLE TEXT,IVA_REGIM TEXT,IVA_PCT TEXT,IVA_IMPORT TEXT,TOTAL TEXT)',
 'fact_rels(UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID INT,IDPAG INT,RELATION_TYPE TEXT,ID_FACTURA_LINIA INT)',
 'invoice_before_payment_coverage(UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID INT,IDEMPOTENCY_KEY TEXT)',
-'payment_transaction(UUID_PAYMENT TEXT PRIMARY KEY,TIPUS_MOVIMENT TEXT,ESTAT TEXT,IMPORT TEXT)',
+'payment_transaction(UUID_PAYMENT TEXT PRIMARY KEY,TIPUS_MOVIMENT TEXT,ESTAT TEXT,IMPORT TEXT,METODE TEXT,PROVIDER_REF TEXT,IDEMPOTENCY_KEY TEXT)',
 'payment_allocation(UUID_PAYMENT TEXT,UUID_FACTURA TEXT,IMPORT_ASSIGNAT TEXT,TIPUS_ASSIGNACIO TEXT)',
-'enrollment_fund_movement(UUID_MOVEMENT TEXT,MOVEMENT_TYPE TEXT,UUID_PAYMENT TEXT,UUID_FACTURA TEXT,ID_FACTURA_LINIA INT,ID_INSC_ORIGEN INT,ID_INSC_DESTI INT,IMPORT TEXT)',
+'enrollment_fund_movement(UUID_MOVEMENT TEXT,MOVEMENT_TYPE TEXT,UUID_PAYMENT TEXT,UUID_FACTURA TEXT,ID_FACTURA_LINIA INT,ID_INSC_ORIGEN INT,ID_INSC_DESTI INT,IMPORT TEXT,UUID_CREDIT TEXT)',
+'credit_balance(UUID_CREDIT TEXT PRIMARY KEY,UUID_FACTURA_ORIGEN TEXT,UUID_FACTURA_RECTIFICATIVA TEXT,SOURCE_TYPE TEXT,IMPORT_ORIGINAL TEXT)',
 'enrollment_fund_movement_provenance(UUID_MOVEMENT TEXT,UUID_SOURCE_MOVEMENT TEXT,RELATION_TYPE TEXT,IMPORT TEXT)',
 'factura_rectificacio(UUID_FACTURA_RECTIFICADA TEXT,UUID_FACTURA_RECTIFICATIVA TEXT,MODE_RECTIFICACIO TEXT)',
 'uc004_multiline_economic_event(ID INTEGER PRIMARY KEY,UUID_FACTURA TEXT,EVENT_UUID TEXT,EVENT_KIND TEXT,ORIGINAL_SNAPSHOT_HASH TEXT,EVENT_HASH TEXT,EVENT_JSON TEXT,UNIQUE(UUID_FACTURA,EVENT_UUID))'
@@ -57,9 +58,9 @@ check(\Prisma\Sif\Service\Uc004MultilineInvoiceLinkScope::plan($scope)===$scope[
 $scope['target_allocations']['M:11']-=1;$scope['target_allocations']['E:2']+=1;
 reject(fn()=>\Prisma\Sif\Service\Uc004MultilineInvoiceLinkScope::plan($scope),'signed link refuses member to entity shift');
 
-$db->prepare("INSERT INTO payment_transaction VALUES(?,'CHARGE','CONFIRMED','191.73')")->execute([$root]);
+$db->prepare("INSERT INTO payment_transaction(UUID_PAYMENT,TIPUS_MOVIMENT,ESTAT,IMPORT) VALUES(?,'CHARGE','CONFIRMED','191.73')")->execute([$root]);
 $db->prepare("INSERT INTO payment_allocation VALUES(?,?,'191.73','INVOICE_PAYMENT')")->execute([$root,$invoice]);
-$db->prepare("INSERT INTO enrollment_fund_movement VALUES('lot1','EXTERNAL_ALLOCATION',?,?,1,NULL,11,'143.33')")->execute([$root,$invoice]);
+$db->prepare("INSERT INTO enrollment_fund_movement(UUID_MOVEMENT,MOVEMENT_TYPE,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,IMPORT) VALUES('lot1','EXTERNAL_ALLOCATION',?,?,1,NULL,11,'143.33')")->execute([$root,$invoice]);
 reject(fn()=>$j->read($db,$invoice),'native receipt without journal is not assigned implicitly');
 check($j->append($db,$invoice,$events[0])['reused']===false,'native receipt and member lots plus independent entity amount journalled');
 check($j->append($db,$invoice,$events[0])['reused']===true,'native receipt retry verifies exact prior split');
@@ -72,6 +73,26 @@ foreach([[1,'-143.33','0','0','-143.33'],[2,'-20.00','-4.20','21','-24.20']] as 
     $db->prepare('INSERT INTO factura_linia(ID,UUID_FACTURA,ORDRE,BASE_IMPOSABLE,IVA_IMPORT,IVA_PCT,TOTAL) VALUES(?,?,?,?,?,?,?)')
         ->execute([20+$order,$rect,$order,$base,$vat,$rate,$total]);
 check($j->append($db,$invoice,$events[1])['state']['excess']['E:2']===2420,'native rectification requires matching signed scope and VAT lines');
+// A genuine credit exit is a member debit, not a cash refund.
+$db->exec('SAVEPOINT credit_exit');
+$credit='00000000-0000-0000-0000-000000000060';
+$comp='00000000-0000-0000-0000-000000000061';
+$db->prepare("INSERT INTO credit_balance VALUES(?,?,?,'RECTIFICATION','20.00')")->execute([$credit,$invoice,$rect]);
+$db->prepare("INSERT INTO enrollment_fund_movement VALUES('credit-exit','CREDIT_CREATE',NULL,?,NULL,11,NULL,'20.00',?)")->execute([$invoice,$credit]);
+$db->exec("INSERT INTO enrollment_fund_movement_provenance VALUES('credit-exit','lot1','CONSUMES','20.00')");
+$ce=['kind'=>'CREDIT_CREATE','uuid'=>$credit,'amount'=>2000,'rectification_uuid'=>$rect,'refunds'=>[['target'=>'M:11','charge_uuid'=>$root,'amount'=>2000]]];
+check($j->append($db,$invoice,$ce)['state']['excess']['M:11']===12333,'native credit reduces only corrected member excess');
+check($j->append($db,$invoice,$ce)['reused']===true,'native credit retry preserves exit');
+$db->prepare("INSERT INTO payment_transaction VALUES(?,'COMPENSATION','CONFIRMED','20.00','COMPENSACIO',?,'credit-app')")->execute([$comp,\Prisma\Sif\Domain\CreditCompensationReceiptIdentity::reference($credit,'credit-app')]);
+$db->prepare("INSERT INTO payment_allocation VALUES(?,?,'20.00','CREDIT_COMPENSATION')")->execute([$comp,$invoice]);
+$db->prepare("INSERT INTO enrollment_fund_movement VALUES('comp-lot','COMPENSATION_ALLOCATION',?,?,1,NULL,22,'20.00',?)")->execute([$comp,$invoice,$credit]);
+$co=['kind'=>'COMPENSATION','uuid'=>$comp,'credit_uuid'=>$credit,'amount'=>2000,'allocations'=>['M:22'=>2000]];
+check($j->append($db,$invoice,$co)['state']['paid']['M:22']===2000,'native compensation pays only selected member');
+check($j->append($db,$invoice,$co)['reused']===true,'native compensation retry');
+$db->exec("UPDATE enrollment_fund_movement SET UUID_CREDIT=NULL WHERE UUID_MOVEMENT='comp-lot'");
+reject(fn()=>$j->read($db,$invoice),'native compensation credit identity required');
+$db->exec('ROLLBACK TO credit_exit');$db->exec('RELEASE credit_exit');
+
 // Isolated mixed receipt test: one actual payment allocation for the original
 // fiscal root, only the M part produces a fund exit, exact E case event.
 $db->exec('SAVEPOINT mixed_entity_return');
@@ -81,9 +102,9 @@ $jointEvent=['kind'=>'REFUND','uuid'=>$joint,'amount'=>16753,'refunds'=>[
     ['target'=>'E:2','charge_uuid'=>$root,'amount'=>2420],
     ['target'=>'M:11','charge_uuid'=>$root,'amount'=>14333],
 ]];
-$db->prepare("INSERT INTO payment_transaction VALUES(?,'REFUND','CONFIRMED','167.53')")->execute([$joint]);
+$db->prepare("INSERT INTO payment_transaction(UUID_PAYMENT,TIPUS_MOVIMENT,ESTAT,IMPORT) VALUES(?,'REFUND','CONFIRMED','167.53')")->execute([$joint]);
 $db->prepare("INSERT INTO payment_allocation VALUES(?,?,'167.53','INVOICE_REFUND')")->execute([$joint,$invoice]);
-$db->prepare("INSERT INTO enrollment_fund_movement VALUES('joint-exit','REFUND_EXIT',?,?,NULL,11,NULL,'143.33')")->execute([$joint,$invoice]);
+$db->prepare("INSERT INTO enrollment_fund_movement(UUID_MOVEMENT,MOVEMENT_TYPE,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,IMPORT) VALUES('joint-exit','REFUND_EXIT',?,?,NULL,11,NULL,'143.33')")->execute([$joint,$invoice]);
 $db->exec("INSERT INTO enrollment_fund_movement_provenance VALUES('joint-exit','lot1','CONSUMES','143.33')");
 check($j->append($db,$invoice,$jointEvent)['state']['paid']['M:11']===0,'one mixed receipt consumes the exact member lot');
 check($j->read($db,$invoice)['excess']['E:2']===0,'same mixed receipt closes only its E excess');
@@ -105,15 +126,15 @@ reject(fn()=>\Prisma\Sif\Service\Uc004MultilinePendingRefund::verifyMixed($db,$j
 reject(fn()=>\Prisma\Sif\Service\Uc004MultilinePendingRefund::verifyMixed($db,$jointEvidence,$joint,[]),'mixed refund cannot omit the authorized entity case');
 $db->exec('ROLLBACK TO mixed_entity_return');
 $db->exec('RELEASE mixed_entity_return');
-$db->prepare("INSERT INTO payment_transaction VALUES(?,'REFUND','CONFIRMED','24.20')")->execute([$refund]);
+$db->prepare("INSERT INTO payment_transaction(UUID_PAYMENT,TIPUS_MOVIMENT,ESTAT,IMPORT) VALUES(?,'REFUND','CONFIRMED','24.20')")->execute([$refund]);
 $db->prepare("INSERT INTO payment_allocation VALUES(?,?,'24.20','INVOICE_REFUND')")->execute([$refund,$invoice]);
 check($j->append($db,$invoice,$events[2])['state']['excess']['E:2']===0,'native entity refund leaves member lots untouched');
 check($j->read($db,$invoice)['excess']['M:11']===14333,'member excess remains independently refundable');
 $memberReturn='00000000-0000-0000-0000-000000000004';
 $mEvent=['kind'=>'REFUND','uuid'=>$memberReturn,'amount'=>14333,'refunds'=>[['target'=>'M:11','charge_uuid'=>$root,'amount'=>14333]]];
-$db->prepare("INSERT INTO payment_transaction VALUES(?,'REFUND','CONFIRMED','143.33')")->execute([$memberReturn]);
+$db->prepare("INSERT INTO payment_transaction(UUID_PAYMENT,TIPUS_MOVIMENT,ESTAT,IMPORT) VALUES(?,'REFUND','CONFIRMED','143.33')")->execute([$memberReturn]);
 $db->prepare("INSERT INTO payment_allocation VALUES(?,?,'143.33','INVOICE_REFUND')")->execute([$memberReturn,$invoice]);
-$db->prepare("INSERT INTO enrollment_fund_movement VALUES('exit1','REFUND_EXIT',?,?,NULL,11,NULL,'143.33')")->execute([$memberReturn,$invoice]);
+$db->prepare("INSERT INTO enrollment_fund_movement(UUID_MOVEMENT,MOVEMENT_TYPE,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,IMPORT) VALUES('exit1','REFUND_EXIT',?,?,NULL,11,NULL,'143.33')")->execute([$memberReturn,$invoice]);
 reject(fn()=>$j->append($db,$invoice,$mEvent),'native member refund requires concrete source lot provenance');
 $db->exec("INSERT INTO enrollment_fund_movement_provenance VALUES('exit1','lot1','CONSUMES','143.33')");
 check($j->append($db,$invoice,$mEvent)['state']['excess']['M:11']===0,'native member return exact original fund lot accepted');
@@ -130,6 +151,9 @@ $db->exec('ALTER TABLE sif_audit_event ADD COLUMN CHANGESET_JSON TEXT');
 $db->prepare("INSERT INTO sif_audit_event(ID,RESOURCE_TYPE,RESOURCE_ID,ACTION,RESULT,CHANGESET_JSON) VALUES(2,'FACTURA',?,'RECTIFICATION_CONFIRM','SUCCEEDED',?)")
     ->execute([$rect,json_encode(['classification'=>['correction_fingerprint'=>'test-only'],
         'uc004_multiline_economic_event'=>array_diff_key($events[1],['uuid'=>true])])]);
+$closed=\Prisma\Sif\Service\Uc004MultilineWebProjection::closedMemberRoot($db,$invoice,11);
+check($closed!==null&&$closed['line_id']===1,'closed overlapping fiscal root has zero due and zero paid with confirmed correction');
+check(\Prisma\Sif\Service\Uc004MultilineWebProjection::closedMemberRoot($db,$invoice,22)===null,'active overlapping origin cannot be discarded');
 $effect=\Prisma\Sif\Service\GroupedUc004Coverage::cancellationEffect($db,$invoice,11,$rect);
 check($effect['reduction']===14333&&$effect['net']==='0.00','cancellation consumes only the verified member reduction');
 reject(fn()=>\Prisma\Sif\Service\GroupedUc004Coverage::cancellationEffect($db,$invoice,12,$rect),'correction of a different member cannot authorize cancellation');
@@ -149,12 +173,12 @@ $db->prepare('INSERT INTO factura_linia VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')->e
     $l['taxable_base'],$l['iva_regim'],$l['iva_pct'],$l['iva_import'],$l['total']]);
 $db->prepare("INSERT INTO fact_rels VALUES(?,'INSCRIPCIO',99,199,'ORIGIN',99)")->execute([$other]);
 $db->prepare("INSERT INTO invoice_before_payment_coverage VALUES(?,'INSCRIPCIO',99,?)")->execute([$other,$second['idempotency_key']]);
-$db->prepare("INSERT INTO payment_transaction VALUES(?,'CHARGE','CONFIRMED','30.00')")->execute([$mixed]);
+$db->prepare("INSERT INTO payment_transaction(UUID_PAYMENT,TIPUS_MOVIMENT,ESTAT,IMPORT) VALUES(?,'CHARGE','CONFIRMED','30.00')")->execute([$mixed]);
 $db->prepare("INSERT INTO payment_allocation VALUES(?,?,'10.00','INSTALLMENT_PAYMENT')")->execute([$mixed,$invoice]);
 $db->prepare("INSERT INTO payment_allocation VALUES(?,?,'20.00','INVOICE_PAYMENT')")->execute([$mixed,$other]);
 $member=array_key_first(array_filter($t,fn($r)=>$r['kind']==='MEMBER'&&$r['id_insc']!==11));$id=$t[$member]['id_insc'];
-$db->prepare("INSERT INTO enrollment_fund_movement VALUES('mixed-own','EXTERNAL_ALLOCATION',?,?,1,NULL,?,'10.00')")->execute([$mixed,$invoice,$id]);
-$db->prepare("INSERT INTO enrollment_fund_movement VALUES('mixed-other','EXTERNAL_ALLOCATION',?,?,99,NULL,99,'20.00')")->execute([$mixed,$other]);
+$db->prepare("INSERT INTO enrollment_fund_movement(UUID_MOVEMENT,MOVEMENT_TYPE,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,IMPORT) VALUES('mixed-own','EXTERNAL_ALLOCATION',?,?,1,NULL,?,'10.00')")->execute([$mixed,$invoice,$id]);
+$db->prepare("INSERT INTO enrollment_fund_movement(UUID_MOVEMENT,MOVEMENT_TYPE,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,IMPORT) VALUES('mixed-other','EXTERNAL_ALLOCATION',?,?,99,NULL,99,'20.00')")->execute([$mixed,$other]);
 $event=['kind'=>'CHARGE','uuid'=>$mixed,'amount'=>1000,'allocations'=>[$member=>1000]];
 check($j->append($db,$invoice,$event)['state']['paid'][$member]===1000,'native mixed receipt journals only own exact installment portion');
 $secondEvent=['kind'=>'CHARGE','uuid'=>$mixed,'amount'=>2000,'allocations'=>['M:99'=>2000]];
@@ -192,11 +216,11 @@ foreach([[$invoice,$member,'00000000-0000-0000-0000-000000000006',30,$id],[$othe
     $j->append($db,$origin,$correction);
 }
 $returnBoth='00000000-0000-0000-0000-000000000008';
-$db->prepare("INSERT INTO payment_transaction VALUES(?,'REFUND','CONFIRMED','30.00')")->execute([$returnBoth]);
+$db->prepare("INSERT INTO payment_transaction(UUID_PAYMENT,TIPUS_MOVIMENT,ESTAT,IMPORT) VALUES(?,'REFUND','CONFIRMED','30.00')")->execute([$returnBoth]);
 foreach([[$invoice,$member,$id,'mixed-own','10.00',1000],[$other,'M:99',99,'mixed-other','20.00',2000]] as [$origin,$target,$memberId,$lot,$money,$cents]){
     $exit='exit-'.$memberId;
     $db->prepare("INSERT INTO payment_allocation VALUES(?,?,?,'INVOICE_REFUND')")->execute([$returnBoth,$origin,$money]);
-    $db->prepare("INSERT INTO enrollment_fund_movement VALUES(?,'REFUND_EXIT',?,?,NULL,?,NULL,?)")->execute([$exit,$returnBoth,$origin,$memberId,$money]);
+    $db->prepare("INSERT INTO enrollment_fund_movement(UUID_MOVEMENT,MOVEMENT_TYPE,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,ID_INSC_ORIGEN,ID_INSC_DESTI,IMPORT) VALUES(?,'REFUND_EXIT',?,?,NULL,?,NULL,?)")->execute([$exit,$returnBoth,$origin,$memberId,$money]);
     $db->prepare("INSERT INTO enrollment_fund_movement_provenance VALUES(?,?,'CONSUMES',?)")->execute([$exit,$lot,$money]);
 }
 foreach([[$invoice,$member,1000],[$other,'M:99',2000]] as [$origin,$target,$cents]){

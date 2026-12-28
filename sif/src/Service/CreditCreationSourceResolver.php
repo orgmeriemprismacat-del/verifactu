@@ -18,6 +18,8 @@ final class CreditCreationSourceResolver
         $origin = $input['uuid_factura_origen'];
         $rectification = $input['uuid_factura_rectificativa'];
         $enrollment = $input['source_enrollment_id'];
+        if(($native=Uc004MultilineCreditOwner::locked($db,$origin))!==null)
+            return Uc004MultilineCreditOwner::source($db,$input,$native);
         // Same invoice lock is shared with payments/refunds and serializes distinct rights.
         $q = $db->prepare('SELECT * FROM factura WHERE UUID_FACTURA = ? FOR UPDATE');
         $q->execute([$origin]); $invoice = $q->fetch(PDO::FETCH_ASSOC);

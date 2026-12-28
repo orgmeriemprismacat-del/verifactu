@@ -1358,7 +1358,7 @@ final class EnrollmentFundMovementRepository
 
     public function insertOrReuseCreditCreate(
         \PDO $db,
-        array $movement
+        array $movement, ?array $exactParts=null
     ): array {
         foreach ([
             'idempotency_key',
@@ -1394,6 +1394,12 @@ final class EnrollmentFundMovementRepository
         ];
 
         $this->assertExitBaseValues($normalized);
+        if($exactParts!==null){
+            foreach($exactParts as $lot=>$cents)if(!\Prisma\Sif\Service\CourseReceiptOwnershipJournal::uuid($lot)||!is_int($cents)||$cents<=0)
+                throw SifException::conflict('Exact credit provenance has invalid lot');
+            if($exactParts===[]||array_sum($exactParts)!==$this->cents($normalized['amount']))
+                throw SifException::conflict('Exact credit provenance does not conserve exit');
+        }
 
         $existing = $this->findByIdempotencyKey($db, $normalized['idempotency_key'], true);
         if ($existing !== null) {
@@ -1403,7 +1409,7 @@ final class EnrollmentFundMovementRepository
                 $this->ensureOriginConsumptionProvenance(
                     $db,
                     $normalized['id_insc_origin'],
-                    (string) $existing['UUID_MOVEMENT']
+                    (string) $existing['UUID_MOVEMENT'],$exactParts
                 );
 
             return $result;
@@ -1466,7 +1472,10 @@ final class EnrollmentFundMovementRepository
             }
             $this->assertCreditCreateMatches($existing, $normalized);
 
-            return $this->exitResult($existing, true);
+            $result=$this->exitResult($existing,true);
+            if($exactParts!==null)$result['provenance']=$this->ensureOriginConsumptionProvenance(
+                $db,$normalized['id_insc_origin'],(string)$existing['UUID_MOVEMENT'],$exactParts);
+            return $result;
         }
 
         $created = $this->findByIdempotencyKey($db, $normalized['idempotency_key'], true);
@@ -1479,7 +1488,7 @@ final class EnrollmentFundMovementRepository
             $this->ensureOriginConsumptionProvenance(
                 $db,
                 $normalized['id_insc_origin'],
-                (string) $created['UUID_MOVEMENT']
+                (string) $created['UUID_MOVEMENT'],$exactParts
             );
 
         return $result;
@@ -2068,7 +2077,8 @@ final class EnrollmentFundMovementRepository
             }
             $lot = (string)$source['UUID_MOVEMENT'];
             if ($exactParts !== null && (!isset($exactParts[$lot])
-                || !in_array($source['MOVEMENT_TYPE'], ['EXTERNAL_ALLOCATION','INTERNAL_TRANSFER'], true))) {
+                || (!in_array($source['MOVEMENT_TYPE'], ['EXTERNAL_ALLOCATION','INTERNAL_TRANSFER'], true)
+                    && !($scopedCredit&&$source['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION')))) {
                 continue;
             }
             // A reserved original customer receipt is never eligible for

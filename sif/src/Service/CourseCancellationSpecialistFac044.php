@@ -350,10 +350,10 @@ final class CourseCancellationSpecialistFac044
                 }
                 foreach ($receipts as $payment=>$amount) {
                     $r=self::rows($sif,"SELECT UUID_PAYMENT,DS_ORDER,METODE,DATA_MOVIMENT FROM payment_transaction
-                        WHERE UUID_PAYMENT=? AND TIPUS_MOVIMENT='CHARGE' AND ESTAT='CONFIRMED' FOR UPDATE",[$payment]);
+                        WHERE UUID_PAYMENT=? AND TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION') AND ESTAT='CONFIRMED' FOR UPDATE",[$payment]);
                     self::need(count($r)===1 && $r[0]['UUID_PAYMENT']===$payment && is_string($r[0]['METODE']));
-                    $display['charges'][]=['reference'=>$r[0]['DS_ORDER']?:$payment,'owner'=>$role==='ENTITY'?'Entitat USOC':
-                        ($role==='STUDENT'?'Alumne':'Titular acreditat'),'method'=>$r[0]['METODE'],'cents'=>$amount,'date'=>$r[0]['DATA_MOVIMENT']];
+                    $display['charges'][]=['reference'=>$r[0]['DS_ORDER']?:$payment,'owner'=>$r[0]['METODE']==='COMPENSACIO'?'Titular del crèdit acreditat':($role==='ENTITY'?'Entitat USOC':
+                        ($role==='STUDENT'?'Alumne':'Titular acreditat')),'method'=>$r[0]['METODE'],'cents'=>$amount,'date'=>$r[0]['DATA_MOVIMENT']];
                 }
                 $parts[$role]['display']=$display;
             }

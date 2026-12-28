@@ -179,13 +179,16 @@ final class Uc004MultilineEconomicPlan
     {
         $balances=self::balances($targets);
         $paid=array_fill_keys(array_keys($targets),0);
-        $roots=[];$seen=[];$last=null;
+        $roots=[];$seen=[];$last=null;$released=[];$creditCreated=0;
         foreach($events as $event){
             $kind=$event['kind']??null;$uuid=$event['uuid']??null;
             if(!is_string($uuid)||!preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D',$uuid)||isset($seen[$uuid]))
                 throw SifException::conflict('UC004 repeated or unidentified economic event');
             $seen[$uuid]=true;
-            if($kind==='CHARGE'){
+            if(in_array($kind,['CHARGE','COMPENSATION'],true)){
+                if($kind==='COMPENSATION'&&(!CourseReceiptOwnershipJournal::uuid($event['credit_uuid']??null)
+                    ||!is_array($event['allocations']??null)||array_filter(array_keys($event['allocations']),static fn($k)=>!str_starts_with((string)$k,'M:'))!==[]))
+                    throw SifException::conflict('UC004 compensation requires a money-backed member allocation');
                 if(!is_array($event['allocations']??null)||!is_int($event['amount']??null))
                     throw SifException::conflict('UC004 missing native receipt attribution');
                 $split=self::charge($targets,$balances,$paid,$event['amount'],$event['allocations']);
@@ -198,8 +201,9 @@ final class Uc004MultilineEconomicPlan
                     throw SifException::conflict('UC004 missing native correction attribution');
                 $last=self::correction($targets,$balances,$paid,$event['final_bases'],$event['mode']);
                 if(($event['total']??null)!==$last['total'])throw SifException::conflict('UC004 correction total mismatch');
+                foreach($last['after'] as $target=>$b)$released[$uuid][$target]=$balances[$target]['total']-$b['total'];
                 $balances=$last['after'];
-            }elseif($kind==='REFUND'){
+            }elseif(in_array($kind,['REFUND','CREDIT_CREATE'],true)){
                 if(!is_array($event['refunds']??null)||!array_is_list($event['refunds'])||$event['refunds']===[])
                     throw SifException::conflict('UC004 missing original receipt refund attribution');
                 $sum=0; $parts=[];
@@ -207,6 +211,12 @@ final class Uc004MultilineEconomicPlan
                     if(!is_string($r['target']??null)||!is_string($r['charge_uuid']??null)||!is_int($r['amount']??null))
                         throw SifException::conflict('UC004 invalid return root');
                     $target=$r['target'];$charge=$r['charge_uuid'];$amount=$r['amount'];$key=$charge.'|'.$target;
+                    if($kind==='CREDIT_CREATE'){
+                        $correction=$event['rectification_uuid']??'';
+                        if(!is_string($correction)||!str_starts_with($target,'M:')||$amount>($released[$correction][$target]??0))
+                            throw SifException::conflict('UC004 credit exceeds attributed member correction');
+                        $released[$correction][$target]-=$amount;$creditCreated+=$amount;
+                    }
                     if(isset($parts[$key]))throw SifException::conflict('UC004 duplicate receipt return slice');
                     $parts[$key]=true;
                     self::refund($targets,$balances,$paid,$roots,$target,$charge,$amount);
@@ -220,7 +230,7 @@ final class Uc004MultilineEconomicPlan
             $pending[$key]=max(0,$b['total']-$paid[$key]);
             $excess[$key]=max(0,$paid[$key]-$b['total']);
         }
-        return ['balances'=>$balances,'paid'=>$paid,'roots'=>$roots,'pending'=>$pending,'excess'=>$excess,'last_correction'=>$last];
+        return ['balances'=>$balances,'paid'=>$paid,'roots'=>$roots,'pending'=>$pending,'excess'=>$excess,'last_correction'=>$last,'credit_created'=>$creditCreated];
     }
 
     private static function assertPaid(array $targets,array $paid):void

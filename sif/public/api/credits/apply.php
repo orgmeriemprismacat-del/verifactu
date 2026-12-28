@@ -144,6 +144,15 @@ try {
         return $result;
     });
 
+    if(($result['uc004_projection_required']??false)===true){
+        try{
+            (new \Prisma\Sif\Service\Uc004MultilineWebProjection())->sync($db,ConnectionFactory::makeLegacy($config),$result['uuid_factura']);
+            $result['projection_status']='APPLIED';
+        }catch(\Throwable $e){
+            error_log('SIF_UC004_COMPENSATION_PROJECTION_PENDING');
+            $result['projection_status']='PENDING_RECOVERY';
+        }
+    }
     JsonResponse::send($result);
 } catch (Throwable $exception) {
     if ($exception instanceof SifException && $exception->getCode() >= 400 && $exception->getCode() < 500) {

@@ -170,3 +170,19 @@ try{
     putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');
     reject(fn()=>\Prisma\Sif\Service\RefundRegistrationTransitionalScope::assertSources($sources,$indirect),'existing cross-channel fence remains mandatory');
 }finally{foreach($saved as $key=>$v)putenv($v===false?$key:$key.'='.$v);}
+
+// Native compensation is not a second cash receipt, and cannot fund E slices.
+$credit='00000000-0000-0000-0000-000000000910';
+$compensation='00000000-0000-0000-0000-000000000911';
+$creditEvent=['kind'=>'CREDIT_CREATE','uuid'=>$credit,'amount'=>2000,'rectification_uuid'=>$rect,
+    'refunds'=>[['target'=>'M:11','charge_uuid'=>$root,'amount'=>2000]]];
+$compensationEvent=['kind'=>'COMPENSATION','uuid'=>$compensation,'credit_uuid'=>$credit,'amount'=>2000,'allocations'=>['M:22'=>2000]];
+$creditEvents=[$events[0],$events[1],$creditEvent,$compensationEvent];
+$creditState=Economic::replay($t,$creditEvents);
+check($creditState['credit_created']===2000&&$creditState['paid']['M:22']===2000&&$creditState['excess']['M:11']===12333,'multiline credit and application conserve the two members independently');
+$invalid=$creditEvent;$invalid['rectification_uuid']=$credit;
+reject(fn()=>Economic::replay($t,[$events[0],$events[1],$invalid]),'unknown correction cannot create monetary credit');
+$invalid=$compensationEvent;$invalid['allocations']=['E:2'=>2000];
+reject(fn()=>Economic::replay($t,[$events[0],$events[1],$creditEvent,$invalid]),'compensation cannot invent free line ownership');
+$diagnostic=\Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot::movementDiagnostic([$credit=>1200,$compensation=>800],[],[$credit=>'EXTERNAL_ALLOCATION',$compensation=>'COMPENSATION_ALLOCATION'],2000);
+check($diagnostic['direct_allocation_cents']===1200&&$diagnostic['compensation_allocation_cents']===800,'reservation diagnostic counts applied credit once');

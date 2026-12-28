@@ -51,6 +51,17 @@ final class TransitionalEnrollmentCommercialEvidence
             throw new \DomainException('REVIEW: invalid read-only ownership scope');
         $verified=[];$ownerKeys=[];
         foreach ($roots as $lot=>$root) {
+            if(isset($root['compensation_receipt_uuid'])){
+                // Reservation only: re-read durable accounting ownership and
+                // the complete monetary DAG rather than accepting a caller key.
+                $rows=InvoicePaymentLinkService::rows($sif,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE',[$lot]);
+                $verifiedRoot=count($rows)===1?TransitionalEnrollmentFundSnapshot::compensationRoot($sif,$rows[0]):null;
+                $expected=$root;unset($expected['current_invoice_uuid'],$expected['remaining_cents']);
+                $owner=$destination===null&&$verifiedRoot===$expected&&$root['root_enrollment_id']===$enrollment?$root['credit_owner_key']:null;
+                $verified[$lot]=$owner!==null;
+                if($owner!==null)$ownerKeys[$owner]=true;
+                continue;
+            }
             $proof=($this->ownershipEvidence)($sif,$this->web,$lot,$root,$source,$target);
             $proof=is_array($proof)?$proof:[];
             $owner=($courseChange || $review)

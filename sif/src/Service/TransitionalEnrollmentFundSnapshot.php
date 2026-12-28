@@ -12,7 +12,8 @@ use Prisma\Sif\Repository\HistoricalFiscalLotProvenanceRepository;
  * #1986 trusted server-side snapshot for FAC044 lockedAvailability/reserve.
  * No ledger writes, inferred historical receipts, fiscal writes or commercial credit.
  * Direct confirmed CHARGE lots and incoming transfers with a single verified
- * receipt root. Mixed-root transfers and compensation remain REVIEW.
+ * receipt root. Native applied monetary credits can reserve their actual current
+ * lot with all physical receipt roots; transfers still require their owner.
  */
 final class TransitionalEnrollmentFundSnapshot
 {
@@ -51,6 +52,11 @@ final class TransitionalEnrollmentFundSnapshot
         foreach ($view['credit_rows'] as $id=>$row) {
             if ($row['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION') {
                 $roots[$id]=$this->receiptRoot($db,$repo,$row);
+            } elseif($row['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION'){
+                if($destination!==null||$expectedPolicy!=='CONSENT_BOUND'||!$commercialEvidence instanceof TransitionalEnrollmentCommercialEvidence
+                    ||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled())
+                    throw new \DomainException('REVIEW: compensation requires native reservation owner');
+                $roots[$id]=self::compensationRoot($db,$row);
             } else {
                 $visited=0;
                 $root=$this->traceRoot($db,$repo,$row,0,$visited,$verifiedAncestors);
@@ -361,7 +367,7 @@ final class TransitionalEnrollmentFundSnapshot
                 ||isset($credits[$id])||isset($debits[$id])) {
                 throw new \DomainException('REVIEW: invalid active fund movement');
             }
-            if (($row['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'&&$dest===$enrollment&&$origin===0)
+            if ((in_array($row['MOVEMENT_TYPE'],['EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION'],true)&&$dest===$enrollment&&$origin===0)
                 ||($row['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'&&$dest===$enrollment&&$origin>0&&$origin!==$dest)) {
                 $credits[$id]=$amount;$creditRows[$id]=$row;
             } elseif ($origin===$enrollment&&$dest!==$enrollment&&in_array($row['MOVEMENT_TYPE'],
@@ -411,6 +417,7 @@ final class TransitionalEnrollmentFundSnapshot
                     throw new \DomainException('REVIEW: invalid monetary movement');
                 $field=match($types[$id]) {
                     'EXTERNAL_ALLOCATION'=>$direction===0?'direct_allocation_cents':null,
+                    'COMPENSATION_ALLOCATION'=>$direction===0?'compensation_allocation_cents':null,
                     'INTERNAL_TRANSFER'=>$direction===0?'incoming_transfer_cents':'outgoing_transfer_cents',
                     'REFUND_EXIT'=>$direction===1?'registered_refund_exit_cents':null,
                     'CREDIT_CREATE'=>$direction===1?'credit_create_exit_cents':null,
@@ -418,7 +425,7 @@ final class TransitionalEnrollmentFundSnapshot
                     default=>null,
                 };
                 if ($field===null) throw new \DomainException('REVIEW: incompatible monetary movement category');
-                $totals[$field]=self::add($totals[$field],$amount);
+                $totals[$field]=self::add($totals[$field]??0,$amount);
                 if ($direction===0) $incoming=self::add($incoming,$amount);
                 else $outgoing=self::add($outgoing,$amount);
             }
@@ -446,6 +453,14 @@ final class TransitionalEnrollmentFundSnapshot
         $line = (int)$row['ID_FACTURA_LINIA'];
         if (!self::uuid($payment) || !self::uuid($invoice) || $line <= 0) {
             throw new \DomainException('REVIEW: missing receipt attribution');
+        }
+        if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice)!==null){
+            $a=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($db,$invoice);
+            $m=Uc004MultilineMemberAccount::receiptLot($db,$a,$payment,$enrollment,$amount);
+            if($m['uuid_movement']!==$id||$line!==$a['course_line_id']||LateDiscountFamilyReservedLotFence::isReserved($db,$id)
+                ||self::rows($db,"SELECT r.ID FROM enrollment_fund_movement r JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=r.REVERSES_UUID_MOVEMENT WHERE m.UUID_PAYMENT=? AND r.MOVEMENT_TYPE='REVERSAL' FOR UPDATE",[$payment])!==[])
+                throw new \DomainException('REVIEW: native receipt root differs or is reserved');
+            return ['uuid_payment'=>$payment,'uuid_factura'=>$invoice,'line_id'=>$line,'root_movement_uuid'=>$id,'root_enrollment_id'=>$enrollment];
         }
         $p = $repo->lockPayment($db, $payment);
         if ($p['TIPUS_MOVIMENT'] !== 'CHARGE' || $p['ESTAT'] !== 'CONFIRMED') {
@@ -526,6 +541,43 @@ final class TransitionalEnrollmentFundSnapshot
      * A mixed-root incoming lot cannot safely allocate its later residuals to
      * individual payers without additional evidence; fail closed for now.
      */
+    /** A compensation lot is atomic for reservations even when backed
+     * by several receipts. Keep all physical origins, never choose the first. */
+    public static function compensationRoot(PDO $db,array $row):array
+    {
+        $invoice=$row['UUID_FACTURA']??null;$member=(int)($row['ID_INSC_DESTI']??0);$lot=$row['UUID_MOVEMENT']??null;
+        if(!self::uuid($lot)||!self::uuid($invoice)||$member<1||$row['MOVEMENT_TYPE']!=='COMPENSATION_ALLOCATION'
+            ||\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice)===null)
+            throw new \DomainException('REVIEW: native compensation scope unavailable');
+        $a=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($db,$invoice);
+        $event=array_column($a['events'],null,'uuid')[$row['UUID_PAYMENT']]??null;
+        if(($event['kind']??null)!=='COMPENSATION'||$event['credit_uuid']!==$row['UUID_CREDIT']
+            ||($event['allocations']['M:'.$member]??null)!==self::cents($row['IMPORT'])
+            ||(int)$row['ID_FACTURA_LINIA']!==$a['course_line_id'])
+            throw new \DomainException('REVIEW: native compensation event differs');
+        $graph=RefundRegistrationMonetaryLineage::inspectHistoricalAllocation($db,$row);
+        $receipts=[];$owners=[];
+        foreach($graph['movements'] as $m)if($m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'){
+            $pay=$m['UUID_PAYMENT'];
+            if(($graph['payments'][$pay]['TIPUS_MOVIMENT']??null)!=='CHARGE'||!self::uuid($m['UUID_MOVEMENT'])
+                ||!self::uuid($m['UUID_FACTURA'])||LateDiscountFamilyReservedLotFence::isReserved($db,$m['UUID_MOVEMENT']))
+                throw new \DomainException('REVIEW: unproven or frozen compensation backing');
+            $receipts[$m['UUID_MOVEMENT']]=['uuid_payment'=>$pay,'uuid_factura'=>$m['UUID_FACTURA'],
+                'root_enrollment_id'=>(int)$m['ID_INSC_DESTI'],'line_id'=>(int)$m['ID_FACTURA_LINIA']];
+        }
+        foreach($graph['credits'] as $entry){
+            $credit=$entry['credit'];$proof=RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$credit);
+            $key=Uc004MultilineCreditOwner::approvedCreditOwner($db,$credit,$proof['original_receipts']);
+            if($key===null)throw new \DomainException('REVIEW: compensation source ownership not approved by native UC029');
+            $owners[$key]=true;
+        }
+        if($receipts===[]||count($owners)!==1)throw new \DomainException('REVIEW: compensation has multiple unassigned owners');
+        ksort($receipts,SORT_STRING);
+        return ['uuid_payment'=>$row['UUID_PAYMENT'],'uuid_factura'=>$invoice,'line_id'=>$a['course_line_id'],
+            'root_movement_uuid'=>$lot,'root_enrollment_id'=>$member,'compensation_receipt_uuid'=>$row['UUID_PAYMENT'],
+            'physical_roots'=>$receipts,'credit_owner_key'=>array_key_first($owners)];
+    }
+
     private function traceRoot(PDO $db, EnrollmentFundMovementRepository $repo, array $row,
         int $depth, int &$visited, array &$verifiedAncestors): array
     {
@@ -615,7 +667,7 @@ final class TransitionalEnrollmentFundSnapshot
         $type=$movement['MOVEMENT_TYPE']??null;
         $origin=$movement['SOURCE_UUID_FACTURA']??null;
         $destination=$movement['DESTINATION_UUID_FACTURA']??null;
-        if ($type==='EXTERNAL_ALLOCATION') {
+        if (in_array($type,['EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION'],true)) {
             $invoice=$movement['UUID_FACTURA']??null;
             if ($origin!==null||$destination!==null||!is_string($invoice)||!self::uuid($invoice))
                 throw new \DomainException('REVIEW: invalid original invoice scope');

@@ -111,7 +111,7 @@ final class CreditCreationWorkflow
             'ownership_approval' => ['evidence_source' => 'ACCOUNTING_APPROVED', 'verified_by' => $context['actor_id'],
                 'verified_role' => $context['actor_role'], 'verified_at' => date('Y-m-d H:i:s'),
                 'evidence_ref' => $input['ownership_evidence_ref'], 'consent_ref' => $input['consent_evidence_ref'],
-                'source_payment_uuids' => array_values(array_unique(array_column($source['sources'], 'UUID_PAYMENT')))],
+                'source_payment_uuids' => $source['physical_payment_uuids']??array_values(array_unique(array_column($source['sources'], 'UUID_PAYMENT')))],
             'source_display' => ['num_visible' => $source['invoice']['NUM_VISIBLE'], 'available' => $source['available'],
                 'effective_due' => $source['effective_due'], 'net_paid' => $source['net_paid']],
             'expires_at' => time() + 1800];
@@ -131,7 +131,7 @@ final class CreditCreationWorkflow
         $source = (new CreditCreationSourceResolver())->resolve($this->db, $case['input']);
         if (!hash_equals($case['source_hash'], $this->hash($source))) throw SifException::conflict('Source changed; preview the credit again');
         $data = $case['input'];
-        $result = $this->credits->createCreditInTransaction($this->db, [
+        $result = Uc004MultilineCreditOwner::create($this->db,$data,$source,fn()=> $this->credits->createCreditInTransaction($this->db, [
             'idempotency_key' => 'UC029|RIGHT|' . $case['case_id'], 'holder_type' => $data['holder_type'],
             'holder_name' => $data['holder_name'], 'holder_nif_cif' => $data['holder_nif_cif'],
             'amount' => $data['amount'], 'source_type' => 'RECTIFICATION',
@@ -139,7 +139,7 @@ final class CreditCreationWorkflow
             'uuid_factura_origen' => $data['uuid_factura_origen'],
             'uuid_factura_rectificativa' => $data['uuid_factura_rectificativa'],
             'correlation_id' => $case['case_id'],
-        ]);
+        ]));
         $case['state'] = 'COMPLETED'; $case['result'] = $result;
         $case['completed_by'] = $context['actor_id'];
         $this->save($case, 'COMPLETED', $context);
@@ -174,6 +174,8 @@ final class CreditCreationWorkflow
             $credit = (new CreditBalanceRepository(new UuidGenerator()))->findByUuid($this->db, $case['result']['uuid_credit'], true);
             if (!$credit) throw SifException::conflict('Committed credit is missing; reconciliation required');
             $response += ['uuid_credit' => $credit['UUID_CREDIT'], 'import_disponible' => $credit['IMPORT_DISPONIBLE'], 'estat' => $credit['ESTAT']];
+            if(($case['result']['uc004_projection_required']??false)===true)
+                $response+=['uc004_projection_required'=>true,'uuid_factura'=>$data['uuid_factura_origen']];
             $response['payment_audit_changeset'] = ['operation' => 'UC029_CREDIT_CONFIRMED', 'uuid_credit' => $credit['UUID_CREDIT'], 'case_id' => $case['case_id']];
         }
         return $response;
