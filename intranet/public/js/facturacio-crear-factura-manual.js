@@ -3270,8 +3270,16 @@
             const link=node('a','Obrir la pàgina segura de pagament','manual-button manual-outline');
             link.href=data.url;link.target='_blank';link.rel='noopener noreferrer';
             const copy=node('button','Copiar l’enllaç per a l’alumne','manual-button manual-outline');copy.type='button';
-            copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(data.url);copy.textContent='Enllaç copiat';}catch(_){copy.textContent='Obre l’enllaç i copia’l des del navegador';}});
-            outcome.replaceChildren(link,copy,node('p','El codi de verificació s’enviarà al correu autoritzat, no a Secretaria.','manual-note'));
+            const manualCopy=node('div',null,'manual-subsection');manualCopy.hidden=true;
+            const originalLink=node('input');originalLink.type='text';originalLink.readOnly=true;
+            originalLink.value=data.url;originalLink.setAttribute('aria-label','Enllaç de pagament original complet');
+            originalLink.setAttribute('autocomplete','off');originalLink.setAttribute('spellcheck','false');
+            manualCopy.append(node('p','Copia l’enllaç complet seleccionat. No copiïs l’adreça que apareix després d’obrir-lo.','manual-note'),originalLink);
+            copy.addEventListener('click',async()=>{
+              try{await navigator.clipboard.writeText(data.url);copy.textContent='Enllaç copiat';manualCopy.hidden=true;}
+              catch(_){manualCopy.hidden=false;originalLink.focus();originalLink.select();copy.textContent='Seleccionar l’enllaç original';}
+            });
+            outcome.replaceChildren(link,copy,manualCopy,node('p','El codi de verificació s’enviarà al correu autoritzat, no a Secretaria.','manual-note'));
           }catch(error){if(selectedScopeKey===scope.key&&enrollmentSearchId===originalSearch&&revision===originalRevision&&select.value==='TPV_NEW')outcome.replaceChildren(node('p',error.message,'manual-alert'));}
           finally{checkout.disabled=false;}
         });

@@ -6205,3 +6205,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-UC006-AUTORITAT-ARREL-2026-12-28-01
 
 [Autoritat original del fill UC006 i enllaç PAY](DEC-CUR010-UC006-AUTORITAT-ARREL-2026-12-28-01.md): log DEV 6f5d308484a4bb63, la línia 74 no identifica l'HTTP/causa exacta. Context HMAC original de CUR010 i ACL real, lease/admissió, child/digest/journal/IDPAG i fases verificats; revocació, baixa i avisos amb executors existents, zero vs pagat i FAC044 intactes. 27 contractes, 16 suites PHP, Node i lint PASS locals; DEV/FTP/CI completa NV, cap flag/SQL/cron.
+
+### 28/12/2026 · DEC-INTRA-FAC036-PAY-INVITACIO-OTP-2026-12-28-01
+
+[Invitació CURS i OTP de Factura manual](DEC-INTRA-FAC036-PAY-INVITACIO-OTP-2026-12-28-01.md): mirall privat PAY desactualitzat detectat per comparació WEB. Restaurar el helper UC2172, continuació amb view canònic després d’OTP, còpia completa de la invitació i errors honestos per ci2 autenticada; ACL, contacte, saldo, privacitat i gates intactes. 3 suites i lint locals PASS; DEV correu, OTP real, HTTP i FTP NV. Mode transitori, cap flag ni DDL.

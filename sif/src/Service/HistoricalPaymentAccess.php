@@ -126,7 +126,7 @@ final class HistoricalPaymentAccess
     }
 
     /** Resolve canonical files only from the private PAY mirror, not public paths. */
-    public static function loadPrivateCheckout(string $publicRoot): void
+    public static function loadPrivateCheckout(string $publicRoot, bool $nativeCourse = false): void
     {
         $configured = (string) getenv('SIF_PAY_WEB_ROOT');
         $root = $configured === '' ? false : realpath($configured);
@@ -134,10 +134,14 @@ final class HistoricalPaymentAccess
         if ($root === false || $public === false || $root === $public
             || str_starts_with($root . DIRECTORY_SEPARATOR, $public . DIRECTORY_SEPARATOR))
             throw new RuntimeException('HISTORICAL_PRIVATE_ROOT_INVALID');
-        foreach (['inc/LegacyPaymentToken.php', 'CourseCheckoutToken.php',
-                  'GroupCheckoutToken.php', 'PackCheckoutToken.php',
-                  'inc/GroupedPaymentAccessToken.php', 'GiftLegacyLinkToken.php',
-                  'GiftCheckoutToken.php'] as $logical) {
+        // Signed CURS invitations use only the course codec. An unrelated
+        // PACK/GRUP/REGAL deployment must not prevent this OTP exchange.
+        $codecs = $nativeCourse ? ['CourseCheckoutToken.php'] : [
+            'inc/LegacyPaymentToken.php', 'CourseCheckoutToken.php',
+            'GroupCheckoutToken.php', 'PackCheckoutToken.php',
+            'inc/GroupedPaymentAccessToken.php', 'GiftLegacyLinkToken.php',
+            'GiftCheckoutToken.php'];
+        foreach ($codecs as $logical) {
             $file = realpath($root . DIRECTORY_SEPARATOR . $logical);
             if ($file === false || !str_starts_with($file, $root . DIRECTORY_SEPARATOR) || !is_file($file))
                 throw new RuntimeException('HISTORICAL_PRIVATE_ROOT_INVALID');

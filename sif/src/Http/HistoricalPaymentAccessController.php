@@ -134,7 +134,7 @@ final class HistoricalPaymentAccessController
             // cancellation. A legacy CBC locator remains a constant OTP surface.
             if ($old['prefix'] === 'pagament' && HistoricalPaymentAccess::nativeShape($old['prefix'], $old['token'])) {
                 try {
-                    HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__, 2) . '/public');
+                    HistoricalPaymentAccess::loadPrivateCheckout(dirname(__DIR__, 2) . '/public', true);
                     $config = require dirname(__DIR__, 2) . '/config/sif.php';
                     $service = new HistoricalPaymentAccess(ConnectionFactory::makeLegacy($config), ConnectionFactory::make($config), $config);
                     $service->resolve($old['prefix'], $old['token']);
@@ -192,14 +192,28 @@ final class HistoricalPaymentAccessController
     {
         if (!preg_match('/^h1\.([a-f0-9]{16})$/D', $handle, $m)) throw new RuntimeException('HISTORICAL_VIEW_INVALID', 403);
         $view = $m[1];
+        $nativeAuthenticated = false;
+        $stage = 'VIEW';
         try {
             $old = self::read($view);
-            HistoricalPaymentAccess::loadPrivateCheckout($publicRoot);
+            $nativeCourse = $old['prefix'] === 'pagament'
+                && HistoricalPaymentAccess::nativeShape($old['prefix'], $old['token']);
+            $stage = 'PRIVATE_CODEC';
+            HistoricalPaymentAccess::loadPrivateCheckout($publicRoot, $nativeCourse);
+            if ($nativeCourse) {
+                // Only authenticated native invitations may get honest OTP
+                // service errors. Legacy or invalid locators remain constant.
+                \CourseCheckoutToken::verifyInvitation($old['token']);
+                $nativeAuthenticated = true;
+            }
+            $stage = 'CONNECTION';
             $config = require dirname(__DIR__, 2) . '/config/sif.php';
             $sif = ConnectionFactory::make($config);
             $service = new HistoricalPaymentAccess(ConnectionFactory::makeLegacy($config), $sif, $config);
+            $stage = 'SCOPE';
             $scope = $service->resolve($old['prefix'], $old['token']);
             $otp = $service->otp($scope);
+            $stage = 'OTP';
             if ($action === 'request') {
                 $result = self::requestBounded($sif, static fn() => $otp->request($scope['token']));
                 if (($result['already_verified'] ?? false) !== true) {
@@ -208,7 +222,7 @@ final class HistoricalPaymentAccessController
                 }
             } elseif ($action === 'verify') {
                 if (!is_string($code) || !preg_match('/^[0-9]{6}$/D', $code))
-                    throw new RuntimeException('HISTORICAL_CODE_INVALID');
+                    throw new RuntimeException('HISTORICAL_CODE_INVALID', 422);
                 $result = $otp->verify($scope['token'], $code);
                 if (($result['verified'] ?? false) !== true)
                     throw new RuntimeException('HISTORICAL_GRANT_REQUIRED');
@@ -218,6 +232,7 @@ final class HistoricalPaymentAccessController
             } else {
                 throw new RuntimeException('HISTORICAL_ACTION_INVALID');
             }
+            $stage = 'CANONICAL';
             $fresh = $service->resolve($old['prefix'], $old['token']);
             if ($fresh['source'] !== $scope['source'] || $fresh['idpag'] !== $scope['idpag']
                 || ($fresh['id_insc'] ?? null) !== ($scope['id_insc'] ?? null)
@@ -237,7 +252,26 @@ final class HistoricalPaymentAccessController
                 'redirect' => '/' . $prefix . '/?view=' . $newView];
         } catch (Throwable $error) {
             if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
-            // Constant public shape for request failures; no destination or candidate status.
+            // A correctly signed native CURS invitation is not a guessable
+            // legacy locator. For explicit request/verify report a safe HTTP
+            // failure rather than pretend that SMTP has sent an OTP. No raw
+            // reason, recipient or token is returned by the parent gateway.
+            if ($nativeAuthenticated && in_array($action, ['request', 'verify'], true)) {
+                $knownDenial = in_array($error->getMessage(), [
+                    'HISTORICAL_SCOPE_INVALID', 'HISTORICAL_NO_PENDING_AMOUNT',
+                    'HISTORICAL_INVITATION_SUPERSEDED', 'HISTORICAL_SCOPE_CHANGED',
+                    'HISTORICAL_GRANT_REQUIRED', 'HISTORICAL_RECOVERY_DISABLED'], true);
+                $status = $error instanceof RuntimeException ? (int)$error->getCode() : 503;
+                if ($knownDenial) $status = 403;
+                if (!in_array($status, [403, 409, 422, 429, 503], true)) $status = 503;
+                $reasonStage = $stage === 'OTP' && isset($otp) && $otp instanceof \Prisma\Sif\Service\PaymentAccessOtpService
+                    ? $otp->diagnosticStage() : $stage;
+                error_log('PAY_NATIVE_COURSE_OTP_FAILURE action=' . $action . ' stage=' . $reasonStage
+                    . ' http=' . $status . ' class=' . get_class($error));
+                if ($status === (int)$error->getCode() && $error instanceof RuntimeException) throw $error;
+                throw new RuntimeException('HISTORICAL_NATIVE_OTP_UNAVAILABLE', $status);
+            }
+            // Legacy/invalid locator request failures retain constant public shape.
             if ($action === 'request') return ['ok' => true, 'already_verified' => false];
             if ($action === 'status') return ['ok' => true, 'verified' => false];
             throw new RuntimeException('HISTORICAL_ACCESS_UNAVAILABLE', 403);
