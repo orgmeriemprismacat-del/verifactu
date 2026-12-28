@@ -30,6 +30,18 @@ $standalone=[
     'alertes-errors-workers.php',
     'proves/factures-manuals-preflight.php',
     'proves/factures-manuals-qa-pura.php',
+    'devolucions-preparar-titularitat.php',
+    'devolucions-acreditar-titularitat.php',
+    'devolucions-publicar-peticions.php',
+    'devolucions-conciliar-cobraments.php',
+    'devolucions-conciliar-quarantena.php',
+    'devolucions-conciliar-principal-regal.php',
+];
+// Authority-side wrappers must exist, but must never deploy on PAY.
+$authorityOnly=[
+    'devolucions-emetre-acreditacions.php',
+    'devolucions-preparar-peticions.php',
+    'devolucions-emetre-peticions.php',
 ];
 $actual=[];
 $iterator=new RecursiveIteratorIterator(new RecursiveDirectoryIterator(
@@ -40,12 +52,12 @@ foreach($iterator as $file){
         $actual[]=str_replace(DIRECTORY_SEPARATOR,'/',substr($file->getPathname(),strlen($root.'/scripts/cron/')));
     }
 }
-$expected=array_merge(array_keys($names),$standalone);
+$expected=array_merge(array_keys($names),$standalone,$authorityOnly);
 sort($actual); sort($expected);
 if($actual!==$expected)throw new RuntimeException('Unexpected recursive cron inventory');
 $declared=array_values(array_filter($paths,static fn(string $p):bool=>
     str_starts_with($p,'scripts/cron/') && str_ends_with($p,'.php')));
-$expectedPaths=array_map(static fn(string $p):string=>'scripts/cron/'.$p,$expected);
+$expectedPaths=array_map(static fn(string $p):string=>'scripts/cron/'.$p,array_merge(array_keys($names),$standalone));
 sort($declared); sort($expectedPaths);
 if($declared!==$expectedPaths)throw new RuntimeException('Cron manifest inventory mismatch');
 foreach($names as $file=>$legacy){
@@ -63,4 +75,4 @@ foreach($names as $file=>$legacy){
     if(!in_array($alias,$paths,true)||!in_array('scripts/'.$legacy,$paths,true))
         throw new RuntimeException('Missing deploy manifest entry');
 }
-echo 'Comvive readable cron aliases: '.count($names).' plus '.count($standalone).' standalone PASS (no external IO)',PHP_EOL;
+echo 'Comvive readable cron aliases: '.count($names).' plus '.count($standalone).' PAY standalone plus '.count($authorityOnly).' authority-only PASS (no external IO)',PHP_EOL;

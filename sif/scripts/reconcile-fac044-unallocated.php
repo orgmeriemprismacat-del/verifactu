@@ -11,8 +11,11 @@ use Prisma\Sif\Service\RedsysUnallocatedReceiptOwner as Owner;
 if (PHP_SAPI!=='cli') {http_response_code(404);exit(2);}
 require dirname(__DIR__).'/src/autoload.php';
 try {
+    $cronStatus = ($argv[1]??null)==='--cron'
+        && ($fac044ReconcileStatus??null) instanceof \Prisma\Sif\Service\Fac044CronStatus
+        ? $fac044ReconcileStatus : null;
     require_once dirname(__DIR__).'/config/load-runtime-secrets.php';
-    if (!Owner::enabled()) {echo "DISABLED\n";exit(0);}
+    if (!Owner::enabled()) {$cronStatus?->report('DISABLED','existing_gate');echo "DISABLED\n";exit(0);}
     $cron=($argv[1]??null)==='--cron';
     $apply=$cron||($argv[1]??null)==='--apply';
     if (!in_array($argv[1]??null,['--apply','--preview','--cron'],true) || $argc>3 || ($cron&&$argc!==2)
@@ -36,7 +39,7 @@ try {
         if (!is_array($open)||!is_array($current)||$open['ino']!==$current['ino']||$open['dev']!==$current['dev']
             ||($open['mode']&0170000)!==0100000||($open['mode']&0077)!==0||$open['nlink']!==1)
             throw new RuntimeException('Unsafe cursor');
-        if (!flock($cursor,LOCK_EX|LOCK_NB)) {echo "ALREADY_RUNNING\n";exit(0);}
+        if (!flock($cursor,LOCK_EX|LOCK_NB)) {$cronStatus?->report('ALREADY_RUNNING','cursor_lock');echo "ALREADY_RUNNING\n";exit(0);}
         $raw=stream_get_contents($cursor,32);
         if (is_string($raw)&&preg_match('/^(0|[1-9][0-9]{0,17})$/D',trim($raw))) $after=(int)trim($raw);
     }
@@ -69,7 +72,10 @@ try {
         fclose($cursor);
     }
     echo json_encode(['counts'=>$counts,'next_after'=>$page['next_after']],JSON_THROW_ON_ERROR)."\n";
+    $cronStatus?->report($counts['REVIEW']>0?'REVIEW_REQUIRED':'COMPLETED','batch_finished',$counts);
     exit($counts['REVIEW']>0?1:0);
 } catch (Throwable) {
+    try {($cronStatus??null)?->fail('FAC044_UNALLOCATED_REVIEW_REQUIRED');}
+    catch (Throwable) {fwrite(STDERR,"FAC044_STATUS_UNAVAILABLE\n");}
     fwrite(STDERR,"FAC044_UNALLOCATED_REVIEW_REQUIRED\n");exit(1);
 }

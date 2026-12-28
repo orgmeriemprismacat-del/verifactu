@@ -34,10 +34,21 @@ final class CronWorkerAlertMonitor
         'factures-generar-pdf-last.json' => 'Generar PDF factures',
         'pagaments-redsys-processar-cua-preflight-last.json' => 'Redsys preflight',
         'pagaments-redsys-processar-cua-run-last.json' => 'Redsys processar cua',
+        // FAC044 receipts are host-local, in private/ rather than private/logs/.
+        'fac044-course-owner-draft-status.json' => 'FAC044 preparar titularitat (PAY)',
+        'fac044-course-owner-accredit-status.json' => 'FAC044 acreditar titularitat (PAY)',
+        'fac044-intake-publish-status.json' => 'FAC044 publicar peticions (PAY)',
+        'fac044-unallocated-status.json' => 'FAC044 conciliar cobraments (PAY)',
+        'fac044-quarantine-status.json' => 'FAC044 conciliar quarantena (PAY)',
+        'fac044-gift-principal-status.json' => 'FAC044 conciliar principal REGAL (PAY)',
+        'fac044-authority-course-owner-bootstrap-status.json' => 'FAC044 emetre acreditacions (autoritat)',
+        'fac044-authority-intake-prepare-bootstrap-status.json' => 'FAC044 preparar peticions (autoritat)',
+        'fac044-authority-intake-sign-bootstrap-status.json' => 'FAC044 emetre peticions (autoritat)',
+        'fac044-intake-incorporation-status.json' => 'FAC044 incorporar peticions (INTRA)',
     ];
 
     /**
-     * Explicit expected heartbeat intervals, e.g. "factures-generar-pdf:30".
+     * Explicit expected RUN/heartbeat intervals, e.g. "factures-generar-pdf:30".
      * Nothing is assumed to be scheduled just because its code exists.
      *
      * @return array<string, int> Map of report filename to seconds.
@@ -54,6 +65,9 @@ final class CronWorkerAlertMonitor
                 throw new \InvalidArgumentException('WORKER_ALERT_EXPECTED_INVALID');
             }
             $filename = $m[1] . '-last.json';
+            if (!isset(self::REPORTS[$filename])) {
+                $filename = $m[1] . '-status.json';
+            }
             if (!isset(self::REPORTS[$filename]) || isset($expected[$filename])) {
                 throw new \InvalidArgumentException('WORKER_ALERT_EXPECTED_UNKNOWN');
             }
@@ -72,11 +86,12 @@ final class CronWorkerAlertMonitor
      *
      * @return array{code: string, status: string, detail: string}|null
      */
-    public static function classify(array $report, int $now, int $stalledSeconds = 1200): ?array
+    public static function classify(array $report, int $now, int $stalledSeconds = 1200, bool $expectRun = false): ?array
     {
         $status = self::safeCode($report['status'] ?? null) ?? 'UNKNOWN';
         $result = is_array($report['worker_result'] ?? null) ? $report['worker_result'] : [];
         $reason = self::safeCode($report['error_code'] ?? null)
+            ?? self::safeCode($report['reason'] ?? null)
             ?? self::safeCode($result['reason'] ?? null)
             ?? self::safeCode($result['status'] ?? null)
             ?? 'UNKNOWN';
@@ -99,17 +114,28 @@ final class CronWorkerAlertMonitor
             ];
         }
 
-        // Disabled, dry-run and inspect-only are not worker failures.
+        // An explicitly scheduled RUN must not silently become a no-op.
+        $nestedStatus = self::safeCode($result['status'] ?? null);
+        $inactive = in_array($status, ['DISABLED', 'INSPECT_ONLY', 'DRY_RUN'], true)
+            || in_array($nestedStatus, ['DISABLED', 'INSPECT_ONLY', 'DRY_RUN'], true)
+            || ($status === 'BLOCKED' && (str_ends_with($reason, '_DISABLED') || $reason === 'DISABLED'));
+        if ($expectRun && $inactive) {
+            return ['code' => 'EXPECTED_RUN_INACTIVE', 'status' => $status, 'detail' => 'Scheduled RUN did not execute'];
+        }
+        // Disabled, dry-run and inspect-only are not failures for optional workers.
         if (in_array($status, ['DISABLED', 'INSPECT_ONLY', 'DRY_RUN'], true)
             || ($status === 'BLOCKED' && (str_ends_with($reason, '_DISABLED')
                 || $reason === 'DISABLED'))) {
             return null;
         }
 
-        if ($status === 'STARTED') {
-            $start = strtotime((string) ($report['started_at_utc'] ?? ''));
+        if (in_array($status, ['STARTED', 'RUNNING'], true)) {
+            $start = strtotime((string) ($report['started_at_utc'] ?? $report['started_at'] ?? ''));
+            if ($start === false) {
+                return ['code' => 'INVALID_START_TIME', 'status' => $status, 'detail' => ''];
+            }
             if ($start !== false && $start <= $now - $stalledSeconds) {
-                return ['code' => 'STALLED', 'status' => $status, 'detail' => 'Execution still STARTED'];
+                return ['code' => 'STALLED', 'status' => $status, 'detail' => 'Execution still in progress'];
             }
             return null;
         }
@@ -122,7 +148,7 @@ final class CronWorkerAlertMonitor
         $detail = '';
         if (in_array($status, [
             'FAILED', 'BLOCKED', 'BLOCKED_OR_FAILED', 'BATCH_REVIEW',
-            'REVIEW_REQUIRED', 'ERROR', 'PARTIAL', 'NO_MACHINE_RESULT',
+            'REVIEW_REQUIRED', 'ERROR', 'PARTIAL', 'NO_MACHINE_RESULT', 'INPUT_NOT_PROVISIONED',
         ], true)) {
             $code = $reason !== 'UNKNOWN' ? $reason : $status;
         } elseif (($report['ok'] ?? null) === false
@@ -175,8 +201,16 @@ final class CronWorkerAlertMonitor
     ): array {
         $found = [];
         foreach (self::REPORTS as $filename => $label) {
-            $path = $logs . '/' . $filename;
+            $fac044 = str_starts_with($filename, 'fac044-');
+            $path = ($fac044 ? dirname($logs) : $logs) . '/' . $filename;
             $limit = $expected[$filename] ?? null;
+            // Legacy draft wrapper may use this fixed private subdirectory.
+            if ($filename === 'fac044-course-owner-draft-status.json' && !file_exists($path) && !is_link($path)) {
+                $draftDir = dirname($logs) . '/fac044-course-owner';
+                if (is_dir($draftDir) && !is_link($draftDir) && realpath($draftDir) === $draftDir) {
+                    $path = $draftDir . '/' . $filename;
+                }
+            }
             $exists = is_file($path) && !is_link($path);
             $modified = $exists ? @filemtime($path) : false;
             $failure = null;
@@ -201,8 +235,10 @@ final class CronWorkerAlertMonitor
                         $failure = ['code' => 'INVALID_REPORT', 'status' => 'INVALID', 'detail' => ''];
                     }
                 } else {
-                    if ($recent || ($report['status'] ?? null) === 'STARTED') {
-                        $failure = self::classify($report, $now, $stalledSeconds);
+                    if ($recent || in_array(($report['status'] ?? null), ['STARTED', 'RUNNING'], true)) {
+                        $expectRun = $limit !== null && !str_contains($filename, '-preflight-')
+                            && !str_contains($filename, '-qa-pura-');
+                        $failure = self::classify($report, $now, $stalledSeconds, $expectRun);
                     }
                     $candidate = (string) ($report['finished_at_utc']
                         ?? $report['checked_at_utc'] ?? $report['started_at_utc'] ?? '');
@@ -316,7 +352,7 @@ final class CronWorkerAlertMonitor
                 'status' => $deliveryStatus,
                 'detected' => count($events), 'new' => count($toSend), 'sent' => $sent,
                 'workers' => array_values(array_map(
-                    static fn (array $event): string => substr($event['file'], 0, -10), $events
+                    static fn (array $event): string => preg_replace('/(?:-last|-status)\.json$/D', '', $event['file']) ?? $event['file'], $events
                 )),
             ]);
             return ['ok' => $deliveryStatus !== 'SMTP_SEND_FAILED',

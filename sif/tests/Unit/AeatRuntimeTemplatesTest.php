@@ -16,6 +16,10 @@ final class AeatRuntimeTemplatesTest
             Assert::same($environment, $values['SIF_ENV']);
             Assert::same('0', $values['SIF_AEAT_ENABLED'] ?? null);
             Assert::same('0', $values['SIF_FISCAL_QR_ENABLED'] ?? null);
+            Assert::same('0', $values['SIF_AEAT_INCIDENT_MAIL_ENABLED'] ?? null);
+            if ($environment === 'preproduction') {
+                Assert::same('0', $values['SIF_POSTPAYMENT_AEAT_TEST_PRE_ENABLED'] ?? null);
+            }
             Assert::same($environment === 'production' ? 'production' : 'test', $values['SIF_AEAT_MODE']);
             Assert::same(
                 $environment === 'production' ? SoapTransport::PRODUCTION_ENDPOINT : SoapTransport::TEST_ENDPOINT,
