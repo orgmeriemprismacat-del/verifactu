@@ -57,11 +57,10 @@ final class StudentWalletMultiOriginTransfer
         ksort($record['children'],SORT_NUMERIC);
         foreach($origins as $id=>$_){
             $a=$record['children'][$id];
-            self::need(is_array($a)&&in_array($a['schema']??null,['FAC044_FREE_SCOPED_APPROVAL_V1',StudentWalletFiscalHandoff::APPROVAL],true));
-            // No fiscal V3 producer inside atomic monetary transaction:
-            // a native fiscal preparation must already be completed.
+            self::need(is_array($a)&&in_array($a['schema']??null,['FAC044_FREE_SCOPED_APPROVAL_V1',StudentWalletFiscalHandoff::APPROVAL,StudentWalletFiscalProducer::APPROVAL],true));
             $record['children'][$id]=StudentWalletDirectTransfer::approval($a,self::childRequest($request,$id),$actor,$id,$target,$now);
         }
+        if(self::native($record))self::batchClaims($record);
         return $record;
     }
 
@@ -225,11 +224,88 @@ final class StudentWalletMultiOriginTransfer
         ksort($docs,SORT_STRING);return array_keys($docs);
     }
 
+    public static function native(array $a):bool
+    {
+        return in_array(StudentWalletFiscalProducer::APPROVAL,array_column($a['children'],'schema'),true);
+    }
+
+    public static function batchClaims(array $parent):void
+    {
+        $claims=[];$lots=0;$slots=0;
+        foreach($parent['children'] as $a){
+            $p=StudentWalletFiscalProducer::plan($a);
+            foreach([array_keys($a['parts']),array_keys($p['corrections']),array_column($p['corrections'],'case_uuid'),
+                array_keys($p['replacements'])] as $group){
+                foreach($group as $uuid){
+                    self::need(!isset($claims[$uuid]));
+                    $claims[$uuid]=true;
+                }
+            }
+            $lots+=count($a['parts']);$slots+=count($p['replacements']);
+        }
+        self::need($lots<=256&&$slots<=64);
+    }
+
+    public static function fiscalBatch(PDO $sif,PDO $web,array $parent,array $baseline,array $cfg,
+        array $base,array $identity,?array $issued=null):array
+    {
+        self::batchClaims($parent);
+        $journal=StudentWalletFiscalProducer::checkpoint($sif,$parent);
+        $ready=isset($journal['FAC044_FISCAL_READY']);
+        $target=$parent['destination'];$digest=self::sha($parent);
+        $children=$parent['children'];$resolved=$parent;
+        $maps=$amounts=$scopes=$checks=$retained=[];$total=$lots=$invoices=0;
+        foreach($children as $id=>$child){
+            // Bind the child journal to this exact signed set. A standalone
+            // V3 request cannot adopt its PREPARED or READY events.
+            self::need(StudentWalletDirectTransfer::status($sif,$child['request_id'],$child['actor_id'],$id,$target)===null);
+            $child['batch_sha256']=$digest;$children[$id]=$child;
+            $pair=self::pair($baseline,$id,$target);
+            $e=StudentWalletFamilyEvidence::transferEvidence($web,$cfg['providers'],$pair,true);
+            $scope=StudentWalletDirectTransfer::fiscalScope($sif,$web,$child,$pair,$e);
+            $scopes[$id]=$scope;
+            $part=StudentWalletFiscalProducer::partition($child,$scope);
+            $maps[$id]=StudentWalletFiscalProducer::outputs($sif,$child,$base,$identity);
+            foreach($maps[$id] as $slot=>$doc){
+                self::need(!isset($amounts[$doc]));
+                $amounts[$doc]=$part['slots'][$slot];
+            }
+            $n=array_sum($child['parts']);$total+=$n;$lots+=count($child['parts']);$invoices+=count($part['slots']);
+            $retained[$id]=$baseline[$id]['before_cents']-$n;
+            self::need($retained[$id]>=0);
+        }
+        $after=$baseline[$target]['before_cents']+$total;
+        foreach($children as $id=>$child){
+            $scope=$scopes[$id];$terms=$scope['terms']['destination'];
+            self::need($terms['payment_cents']===$baseline[$target]['before_cents']&&$after<=$terms['price_cents']);
+            $siblings=array_diff_key($amounts,array_flip($maps[$id]));
+            $checks[$id]=StudentWalletFiscalProducer::inspect($sif,$child,$scope,$base,$identity,$siblings);
+            $j=$checks[$id]['checkpoint'];
+            self::need(array_keys($j)===array_keys($journal));
+            if($ready||$issued!==null){
+                $body=$ready?$j['FAC044_FISCAL_READY']['body']:$issued[$id];
+                self::need($body['map']===$maps[$id]);
+                $resolved['children'][$id]=StudentWalletFiscalProducer::resolved($child,$scope,$body,$siblings);
+            }
+        }
+        $state=compact('journal','children','checks');
+        if($ready||$issued!==null)return $state+['resolved'=>$resolved,'money'=>self::inspectPlans($sif,$web,$resolved,$baseline,$cfg)];
+        return $state+['preview'=>['cents'=>$total,'retained_by_origin'=>$retained,'target_after_cents'=>$after,
+            'invoice_count'=>$invoices,'lot_count'=>$lots,'origin_count'=>count($children)],
+            'review_token'=>self::sha(['phase'=>'MULTI_FISCAL','approval'=>$digest,'baseline'=>$baseline])];
+    }
+
     public static function inspect(PDO $sif,PDO $web,array $a,array $baseline,array $cfg):array
+    {
+        StudentWalletFiscalProducer::assertNoPreparation($sif,$a['request_id']);
+        foreach($a['children'] as $child)StudentWalletFiscalProducer::assertNoPreparation($sif,$child['request_id']);
+        return self::inspectPlans($sif,$web,$a,$baseline,$cfg);
+    }
+
+    private static function inspectPlans(PDO $sif,PDO $web,array $a,array $baseline,array $cfg):array
     {
         $fresh=[];$target=$a['destination'];
         foreach($a['children'] as $id=>$child){
-            StudentWalletFiscalProducer::assertNoPreparation($sif,$child['request_id']);
             $pair=self::pair($baseline,$id,$target);
             $e=StudentWalletFamilyEvidence::transferEvidence($web,$cfg['providers'],$pair,$child['schema']===StudentWalletFiscalHandoff::APPROVAL);
             $fresh[$id]=StudentWalletDirectTransfer::freshPlan($sif,$web,$child,$pair,$e,$a);

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 use Prisma\Sif\Service\StudentWalletFiscalProducer as Producer;
+use Prisma\Sif\Service\StudentWalletMultiOriginTransfer as Batch;
 use Prisma\Sif\Service\StudentWalletDirectTransfer as Wallet;
 use Prisma\Sif\Service\StudentWalletFiscalHandoff as Handoff;
 use Prisma\Sif\Service\TransitionalCourseChangeEventBinding as Binding;
@@ -65,6 +66,31 @@ ck($resolved['scope_sha256']===Binding::digest($after));
 reject(fn()=>Producer::resolved($a,array_replace_recursive($after,['terms'=>['destination_capacity'=>[$f1=>1099]]]),$body));
 reject(fn()=>Producer::resolved($a,array_replace_recursive($after,['baseline'=>[43=>['before_cents'=>1]]]),$body));
 reject(fn()=>Producer::resolved($a,array_replace_recursive($after,['terms'=>['destination_capacity'=>[u(88)=>1]]]),$body));
+$combined=$after;$combined['terms']['destination_capacity'][u(88)]=700;
+ck(Producer::resolved($a,$combined,$body,[u(88)=>700])['scope_sha256']===Binding::digest($combined));
+reject(fn()=>Producer::resolved($a,$combined,$body,[u(88)=>701]));
+reject(fn()=>Producer::resolved($a,$combined,$body,[$f1=>1100]));
+$batch=['request_id'=>u(99),'actor_id'=>'actor','schema'=>'FAC044_MULTI_ORIGIN_APPROVAL_V1','destination'=>43,'children'=>[]];
+foreach([42,44] as $id){
+    $child=$a;$child['origin']=$id;$child['request_id']=Batch::childRequest(u(99),$id);
+    if($id===44){
+        $child['parts']=[u(85)=>700];$child['destinations']=[u(85)=>u(86)];
+        $child['fiscal_issue_plan']['corrections']=[u(87)=>['case_uuid'=>u(89),'confirmed'=>true,'proposal_fingerprint'=>str_repeat('d',64)]];
+        $child['fiscal_issue_plan']['replacements']=[u(86)=>$payload('7.00')];
+    }
+    $batch['children'][$id]=$child;
+}
+$approve=fn($v)=>Batch::approval($v,u(99),'actor',[42=>'a',44=>'b'],43,$now);
+$batch=$approve($batch);ck(Batch::native($batch));
+$bad=$batch;$bad['children'][44]['fiscal_issue_plan']['corrections'][u(87)]['case_uuid']=u(12);
+reject(fn()=>$approve($bad));
+$bad=$batch;$bad['children'][44]['fiscal_issue_plan']['corrections']=[$o1=>$child['fiscal_issue_plan']['corrections'][u(87)]];
+reject(fn()=>$approve($bad));
+$bad=$batch;$bad['children'][44]['parts']=[$l1=>700];$bad['children'][44]['destinations']=[$l1=>u(86)];
+reject(fn()=>$approve($bad));
+$bad=$batch;$bad['children'][44]['destinations']=[u(85)=>$s1];$bad['children'][44]['fiscal_issue_plan']['replacements']=[$s1=>$payload('7.00')];
+reject(fn()=>$approve($bad));
+$bad=$batch;$bad['children'][44]['request_id']=u(98);reject(fn()=>$approve($bad));
 if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  $db=new class('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]) extends PDO{
   public function prepare(string $sql,array $opts=[]):PDOStatement|false{return parent::prepare(str_replace(' FOR UPDATE','',$sql),$opts);}
@@ -73,6 +99,26 @@ if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
  ACTION TEXT,RESULT TEXT,RESOURCE_TYPE TEXT,RESOURCE_ID TEXT,SOURCE_ENVIRONMENT TEXT,SOURCE_CHANNEL TEXT,ACTOR_TYPE TEXT,
  ACTOR_ID TEXT,ACTOR_ROLE TEXT,REASON_CODE TEXT,BEFORE_HASH TEXT,AFTER_HASH TEXT,CHANGESET_JSON TEXT,ERROR_CODE TEXT,OCCURRED_AT TEXT)');
  $audit=['request_id'=>$request,'correlation_id'=>$request,'source_environment'=>'DEVELOPMENT','source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>'actor'];
+ $db->beginTransaction();
+ $state=['journal'=>[],'children'=>$batch['children'],'checks'=>[]];
+ foreach($state['children'] as $id=>$item){
+    $state['children'][$id]['batch_sha256']=Binding::digest($batch);
+    $state['checks'][$id]=['checkpoint'=>[],'partition'=>$id===42?$p:['originals'=>[u(87)=>700],'slots'=>[u(86)=>700]]];
+ }
+ Producer::prepareBatch($db,$batch,$state,$audit);
+ $state['journal']=Producer::checkpoint($db,$batch);
+ Producer::prepareBatch($db,$batch,$state,$audit);
+ ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===6);
+ reject(fn()=>Producer::checkpoint($db,$batch['children'][42]));
+ reject(fn()=>Producer::checkpoint($db,$bad));
+ $docs=[42=>$body,44=>['map'=>[u(86)=>u(88)],'documents'=>['corrections'=>[u(87)=>['rectification_invoice_uuid'=>u(90),'classification_event_uuid'=>u(91)]]]]];
+ reject(fn()=>Producer::readyBatch($db,$batch,$state,[42=>$body],$audit));
+ reject(fn()=>Producer::readyBatch($db,$bad,$state,$docs,$audit));
+ Producer::readyBatch($db,$batch,$state,$docs,$audit);
+ foreach($state['children']+['parent'=>$batch] as $item)ck(isset(Producer::checkpoint($db,$item)['FAC044_FISCAL_READY']));
+ reject(fn()=>Producer::readyBatch($db,$batch,$state,$docs,$audit));
+ $db->rollBack();
+ ck((int)$db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn()===0);
  $db->exec("CREATE TABLE factura(UUID_FACTURA TEXT,TIPUS_FACTURA TEXT,TOTAL TEXT);
  CREATE TABLE factura_linia(ID INTEGER,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,TOTAL TEXT);
  CREATE TABLE fact_rels(ID INTEGER,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,IDPAG INTEGER,RELATION_TYPE TEXT,VISIBLE_ALUMNE INTEGER)");

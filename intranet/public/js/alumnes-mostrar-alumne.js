@@ -1390,6 +1390,11 @@
             }).always(function(){busy=false;if(current())disable();});
         }
         function result(r){
+            if(r.status==='FISCAL_READY'||r.status==='FISCAL_PENDING'){
+                fixed=true;output.empty();
+                status.text(r.status==='FISCAL_READY'?'Documents acreditats. Revisa la mateixa referència per confirmar el traspàs conjunt.':'Emissió pendent. Revisa la mateixa referència per reprendre-la. Encara no s’han mogut diners.');
+                return true;
+            }
             if(r.status==='PROJECTION_PENDING'){
                 fixed=true;output.empty();status.text('Tots els moviments registrats al SIF. Recupera la projecció WEB conjunta.');view.trigger('wallet:history-refresh');return true;
             }
@@ -1415,14 +1420,14 @@
             output.empty();
             call('wallet_multi_origin_preview',c,function(r){
                 if(result(r))return true;
-                var p=r.preview;
-                if(r.status!=='READY_FOR_REVIEW'||!p||!/^[a-f0-9]{64}$/.test(r.review_token||'')||p.origin_count!==c.origins.length)return false;
+                var p=r.preview,fiscal=r.status==='FISCAL_REVIEW';
+                if((!fiscal&&r.status!=='READY_FOR_REVIEW')||!p||!/^[a-f0-9]{64}$/.test(r.review_token||'')||p.origin_count!==c.origins.length)return false;
                 var euro=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
-                status.text(p.origin_count+' orígens · '+p.lot_count+' lots · '+p.invoice_count+' factures');
+                status.text((fiscal?'Revisió fiscal · Sense moviment de diners · ':'')+p.origin_count+' orígens · '+p.lot_count+' lots · '+p.invoice_count+' factures');
                 output.append($('<p></p>').text('Import conjunt: '+euro.format(p.cents/100)+' · Destí: '+euro.format(p.target_after_cents/100)));
                 c.origins.forEach(function(o){output.append($('<p class="small mb-1"></p>').text('Romanent a '+o.id+': '+euro.format(p.retained_by_origin[o.id]/100)));});
-                output.append($('<button type="button" class="btn btn-primary btn-sm">Confirma el traspàs conjunt</button>').on('click',function(){
-                    if(!current()||busy||mutationBusy()||!window.confirm('Confirma el traspàs conjunt de '+euro.format(p.cents/100)+'?'))return;
+                output.append($('<button type="button" class="btn btn-primary btn-sm"></button>').text(fiscal?'Confirma les rectificatives i les noves factures':'Confirma el traspàs conjunt').on('click',function(){
+                    if(!current()||busy||mutationBusy()||!window.confirm(fiscal?'Confirma l’emissió fiscal conjunta per '+euro.format(p.cents/100)+' sense moure diners?':'Confirma el traspàs conjunt de '+euro.format(p.cents/100)+'?'))return;
                     output.empty();call('wallet_multi_origin_confirm',Object.assign({},c,{review_token:r.review_token}),result,true);
                 }));return true;
             });

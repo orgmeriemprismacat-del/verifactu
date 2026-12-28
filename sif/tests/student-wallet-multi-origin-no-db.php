@@ -107,8 +107,14 @@ reject(fn()=>Projection::plan('TRANSFER',$familyEffects,$bad));
 $badEffects=[['movement_uuid'=>u(31),'origin'=>42,'destination'=>44,'cents'=>1000],
     ['movement_uuid'=>u(32),'origin'=>43,'destination'=>44,'cents'=>500]];
 reject(fn()=>Projection::plan('TRANSFER',$badEffects,$familyBase));
-reject(fn()=>Projection::plan('REFUND',[['movement_uuid'=>u(31),'origin'=>42,'destination'=>null,'cents'=>1000],
-    ['movement_uuid'=>u(32),'origin'=>44,'destination'=>null,'cents'=>1200]],array_intersect_key($familyBase,[42=>true,44=>true]),str_repeat('a',64)));
+// UC004 accepts a coherent joint refund. Each member still owns its delta.
+$refundEffects=[['movement_uuid'=>u(31),'origin'=>42,'destination'=>null,'cents'=>1000],
+    ['movement_uuid'=>u(32),'origin'=>44,'destination'=>null,'cents'=>1200]];
+$refundBase=array_intersect_key($familyBase,[42=>true,44=>true]);
+$refund=Projection::plan('REFUND',$refundEffects,$refundBase,str_repeat('a',64));
+ck(Projection::normalizeStored($refund)===$refund&&array_column($refund['rows'],'after_cents','enrollment_id')===[42=>1000,44=>1200]);
+unset($refundBase[44]['shared_family']['members'][45]);
+reject(fn()=>Projection::plan('REFUND',$refundEffects,$refundBase,str_repeat('a',64)));
 
 $parent=['request_id'=>$request,'destination'=>43,'actor_id'=>$actor,'children'=>[]];
 foreach([42,44] as $origin)$parent['children'][$origin]=[
