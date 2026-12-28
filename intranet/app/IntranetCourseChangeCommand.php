@@ -70,6 +70,27 @@ final class IntranetCourseChangeCommand
         } catch (Throwable $e) { $web->desconectarBD();throw $e; }
     }
 
+    /** Read-only hosting diagnostic. Uses normal qualification; no DML or grants. */
+    public static function auditWriter(): string
+    {
+        if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development')
+            throw new RuntimeException('DEV CLI only',403);
+        if (!self::enabled()) return 'CONFIRMATION_DISABLED';
+        $stage='WRITER_SESSION_UNAVAILABLE';
+        try {
+            $web=self::connect($stage);
+            try {
+                $stage='NOTICE_JOURNAL';
+                $notice=self::one($web->connexio,"SELECT ENGINE FROM information_schema.tables
+                    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_course_change_notice_2007'",[]);
+                self::check(($notice['ENGINE']??null)==='InnoDB');
+                return 'QUALIFIED';
+            } finally { $web->desconectarBD(); }
+        } catch (Throwable $error) {
+            return $stage;
+        }
+    }
+
     private static function one(mysqli $db,string $sql,array $args):?array
     {
         $rows=$db->execute_query($sql,$args)->fetch_all(MYSQLI_ASSOC);

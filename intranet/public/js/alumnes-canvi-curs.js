@@ -132,6 +132,17 @@
         const payment=block(box,'cc-subsection cc-cash');
         grid(payment,[['Tarifa aplicada',originTariff(w),'wide'],['A pagar',money(price),'price'],['Pagat',money(paid),'paid'],['Pendent',money(price===null||paid===null?null:Math.max(0,price-paid)),'due']]);
         if(price!==null&&paid!==null&&paid>price) row(payment,'Excés segons WEB',money(paid-price));
+        const methodNames=['TPV','Transferència','Manual','Compensació'];
+        if(s.payment_methods&&typeof s.payment_methods==='object') {
+            const values=methodNames.map(name=>s.payment_methods[name]);
+            if(values.every(value=>['MATCH','NO_MATCH','REVIEW','UNAVAILABLE'].includes(value))) {
+                const matched=methodNames.filter((name,i)=>values[i]==='MATCH');
+                const pending=methodNames.filter((name,i)=>['REVIEW','UNAVAILABLE'].includes(values[i]));
+                row(payment,'Formes de pagament acreditades',matched.length?matched.join(', '):
+                    pending.length?'Pendent de contrastar':'Sense coincidència acreditada');
+                if(pending.length) row(payment,'Pendents de contrastar',pending.join(', '));
+            }
+        }
         const notes=block(box,'cc-subsection cc-observations');
         grid(notes,[['Observacions',c.observations,'wide'],['Motiu de baixa',c.cancellation_reason||'No consta','wide']]);
         if(c.legacy_debtor_alert) box.append(E('p','alert alert-danger','Deute pendent. Cal regularitzar-lo abans del canvi.'));
@@ -305,7 +316,8 @@
                 if(doc.lines.length&&Number.isSafeInteger(linked)) row(card,'Total de les línies vinculades',money(linked));
                 card.append(E('small','','Es mostra el total del document SIF i només les línies vinculades a aquesta matrícula. Cal verificar l’atribució íntegra i els imports.'));
             }
-            doc.allocations.forEach(m=>row(card,({CHARGE:'Cobrament',REFUND:'Devolució',COMPENSATION:'Compensació'})[m.type],money(cents(m.amount))));
+            doc.allocations.forEach(m=>row(card,({CHARGE:'Cobrament',REFUND:'Devolució',COMPENSATION:'Compensació'})[m.type]+
+                (doc.exclusive===true?'':' · document SIF (atribució pendent)'),money(cents(m.amount))));
             // Only exact, exclusive source documents advertised by the SIF
             // projection. The authenticated Consulta endpoint rechecks access.
             const ids=doc.exclusive===true&&Array.isArray(doc.pdf)?
@@ -722,7 +734,8 @@
                     HOURS:'No s’ha pogut verificar la durada del curs d’origen.',
                     MISSING:'No hi ha cap tarifa de gestió vigent per a la durada del curs d’origen.',
                     AMBIGUOUS:'Hi ha més d’una tarifa de gestió vigent per a la mateixa durada.',
-                    INVALID:'L’import de la tarifa de gestió no és vàlid. Cal revisar el valor del paràmetre vigent a Intranet.'
+                    INVALID:'L’import de la tarifa de gestió no és vàlid. Cal revisar el valor del paràmetre vigent a Intranet.',
+                    UNAVAILABLE:'No es pot consultar la tarifa de gestió d’Intranet. Torna a provar-ho; no s’aplicarà cap import sense verificar.'
                 };
                 msg.textContent=!kind.value?'Tria el tipus de canvi.':
                     (kind.value==='4'&&feeIssues[p.fee_issue])||'Despeses pendents de verificació.';

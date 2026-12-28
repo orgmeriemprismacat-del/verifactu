@@ -39,12 +39,12 @@ class SifInternalApiClient
 
     /** Isolate the canonical DEV consultation channels from unrelated writers.
      * Other environments retain the existing transport configuration contract. */
-    public static function forStudentConsultation(string $scope = 'STUDENT_READ'): self
+    public static function forStudentConsultation(string $scope = 'STUDENT_READ', int $timeout = 10): self
     {
         if (!in_array($scope,['STUDENT_READ','PAYER','TERMS'],true)) {
             throw new InvalidArgumentException('Invalid consultation transport scope');
         }
-        return getenv('SIF_ENV')==='development' ? new self(devScope:$scope) : new self();
+        return getenv('SIF_ENV')==='development' ? new self(timeout:$timeout,devScope:$scope) : new self();
     }
 
     /** Dedicated DEV UC004 transport: unrelated writer routes cannot prevent preview. */
@@ -271,7 +271,7 @@ class SifInternalApiClient
             || ($this->devScope==='UC004' && !in_array($payload['action']??null,['preview','confirm'],true))
             || ($this->devScope==='STUDENT_READ' &&
                 !(array_key_exists('action',$payload)
-                    ? in_array($payload['action'],['payment_method_search','direct_charge_methods','uc071_consultation_direct_charge','enrollment_family_history','gift_redemption_evidence','selected_enrollment_documents','student_consultation_documents','student_consultation_balances','novice_promotion_summary','student_consultation_summary','student_consultation_payment_method_search'],true)
+                    ? in_array($payload['action'],['payment_method_search','direct_charge_methods','uc071_consultation_direct_charge','uc071_consultation_payment_methods','enrollment_family_history','gift_redemption_evidence','selected_enrollment_documents','student_consultation_documents','student_consultation_balances','novice_promotion_summary','student_consultation_summary','student_consultation_payment_method_search'],true)
                     : isset($payload['id_insc']) && array_diff(array_keys($payload),['id_insc','correlation_id'])===[]))) {
             throw new RuntimeException('Operació fora de l’àmbit de consulta',403);
         }
@@ -900,7 +900,7 @@ class SifInternalApiClient
         array $roles,
         int $idInsc,
         ?string $correlationId = null,
-        bool $fromStudentConsultation = false
+        bool $fromStudentConsultation = false, bool $withdrawal = false
     ): array {
         if ($this->studentEconomicsUrl === '') {
             throw new RuntimeException('SIF student economic API is not configured');
@@ -1039,6 +1039,44 @@ class SifInternalApiClient
             $actorId,$roles,['action'=>'student_consultation_balances','ids'=>$ids,'dni'=>$dni]);
     }
 
+    /** UC071's one-source observation, with independent canonical selector results. */
+    public function readCourseChangePaymentMethods(string $actorId,array $roles,int $id):array
+    {
+        if ($this->devScope!=='STUDENT_READ'||$id<1||$id>2147483647)
+            throw new InvalidArgumentException('Invalid course change payment scope',422);
+        $this->assertDevStudentEconomicsTransport();
+        $response=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
+            $actorId,$roles,['action'=>'uc071_consultation_payment_methods','id_insc'=>$id]);
+        if (($response['_http_status']??null)!==200) {
+            $ref=$response['_student_read_reference']??'';
+            error_log('INTRA_UC071_METHODS http='.(int)($response['_http_status']??0)
+                .' ref='.(is_string($ref)&&preg_match('/^[a-f0-9]{16}$/D',$ref)?$ref:'-'));
+            throw new RuntimeException('SIF course change payment methods unavailable',503);
+        }
+        // An older PAY release cannot prove UC071's historical owner.
+        // Never reinterpret a person-wide summary as a method result.
+        return self::courseChangePaymentMethodProjection($response,$id);
+    }
+
+    /** Reject incomplete, foreign or extra fields instead of manufacturing negative evidence. */
+    public static function courseChangePaymentMethodProjection(array $response,int $id):array
+    {
+        $names=['TPV','Transferència','Manual','Compensació'];
+        $methods=$response['methods']??null;
+        if ($id<1||$id>2147483647||($response['ok']??null)!==true
+            ||($response['coverage']??null)!=='UC071_ATTRIBUTED_AND_VERIFIED_LEGACY'
+            ||($response['id_insc']??null)!==$id||!is_array($methods)||count($methods)!==count($names)
+            ||array_diff($names,array_keys($methods)))
+            throw new RuntimeException('Invalid course change payment method evidence',503);
+        $ordered=[];
+        foreach ($names as $method) {
+            if (!in_array($methods[$method],['MATCH','NO_MATCH','REVIEW','UNAVAILABLE'],true))
+                throw new RuntimeException('Invalid course change payment method result',503);
+            $ordered[$method]=$methods[$method];
+        }
+        return $ordered;
+    }
+
     /** Last scoped method lookup, for the cancellation reader's private diagnostics. */
     private ?array $cancellationLookup = null;
 
@@ -1050,7 +1088,7 @@ class SifInternalApiClient
     /** #2005: exact DEV transport and bounded, strictly validated search page. */
     public function searchEnrollmentPaymentMethods(
         string $actorId,array $roles,string $method,int $after,?array $ids,
-        bool $fromStudentConsultation = false, bool $withdrawal = false
+        bool $fromStudentConsultation = false
     ): array {
         $this->cancellationLookup=null;
         if ($after<0 || $after>2147483647 || trim($method)==='' || strlen($method)>400
@@ -2289,7 +2327,7 @@ class SifInternalApiClient
         $ref = '';
         $studentPanel = $url === 'https://pay-dev.prisma.cat/api/students/economics.php'
             && $signedPath === '/api/students/economics.php'
-            && (in_array($payload['action'] ?? null, ['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_balances','student_consultation_payment_method_search','uc071_consultation_direct_charge'], true)
+            && (in_array($payload['action'] ?? null, ['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_balances','student_consultation_payment_method_search','uc071_consultation_direct_charge','uc071_consultation_payment_methods'], true)
                 || (!array_key_exists('action',$payload) && isset($payload['id_insc'])));
         if ($uc004 || $studentPanel) {
             foreach ($headers as $header) {
