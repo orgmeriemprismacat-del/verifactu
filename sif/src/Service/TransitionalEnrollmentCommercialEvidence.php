@@ -68,7 +68,7 @@ final class TransitionalEnrollmentCommercialEvidence
                 ?self::verifiedEconomicOwner($lot,$root,$source,$target,$proof)
                 :self::verifiedOwner($lot,$root,$source,$target,$proof);
             $verified[$lot]=$owner!==null;
-            if ($owner!==null) $ownerKeys[$owner]=true;
+            if ($owner!==null) {$ownerKeys[$owner]=true;$reservationOwners[$lot]=$owner;}
         }
         if (!$sif->inTransaction()||!$this->web->inTransaction()) {
             throw new \LogicException('Evidence provider must not commit or close transactions');
@@ -86,10 +86,8 @@ final class TransitionalEnrollmentCommercialEvidence
         $operationProtected=self::operationProtectedAmount($protected,$source,$target,$decision,$this->courseChangeContext);
         $result = ['web_cents'=>$source['payment_cents'],'protected_cents'=>$operationProtected,
             'verified_lots'=>$verified,'verified_destination_enrollment_id'=>$destination];
-        if($destination===null&&array_filter($roots,static fn($r)=>isset($r['compensation_receipt_uuid']))!==[]){
-            ksort($reservationOwners,SORT_STRING);
-            $result['reservation_owner_keys']=$reservationOwners;
-        }
+        $reservationPartition=self::reservationOwnerPartition($roots,$reservationOwners,$destination);
+        if ($reservationPartition!==null) $result['reservation_owner_keys']=$reservationPartition;
         // Additive internal attestation, not a new authorization source.
         // Never expose the raw provider decision or ownership proof.
         if ($review) {
@@ -111,6 +109,17 @@ final class TransitionalEnrollmentCommercialEvidence
             ];
         }
         return $result;
+    }
+
+    /** Mixed direct and compensated receipts require a complete owner map,
+     * not just the compensation subset. Incomplete proof stays unverified. */
+    public static function reservationOwnerPartition(array $roots,array $owners,?int $destination):?array
+    {
+        if ($destination!==null||array_filter($roots,static fn($r)=>isset($r['compensation_receipt_uuid']))===[]
+            ||array_diff_key($roots,$owners)!==[]||array_diff_key($owners,$roots)!==[]) return null;
+        foreach ($owners as $owner) if (!CourseReceiptOwnershipJournal::sha($owner)) return null;
+        ksort($owners,SORT_STRING);
+        return $owners;
     }
 
     /** Narrow replacement contract used only by the owner after the original

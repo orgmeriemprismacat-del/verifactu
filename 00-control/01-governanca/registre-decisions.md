@@ -5810,3 +5810,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-CONCURRENCIA-PHP-2026-12-28-01
 
 [Concurrència PHP centralitzada CUR010](DEC-CUR010-CONCURRENCIA-PHP-2026-12-28-01.md): acord Meriem; barrera auxiliar reutilitzada per INTRA, UC107 i ingress PAY. Parcial: es conserva readiness físic fins a qualificar tots els escriptors concurrents, MySQL i recuperació. Cap DDL, flag, desplegament ni simulació operativa.
+
+### 28/12/2026 · DEC-INTRA-FAC044-PROCEDENCIA-HISTORICA-LECTURA-2026-12-28-01
+
+[Consulta alumne, procedència històrica i disponibilitat operativa](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-28-consulta-alumne-procedencia-historica.md). Separació entre procedència acreditada per proves natives persistides i disponibilitat operativa de traspàs; propietaris mixtos de reserva, lectura d'arribades UC071/CANCEL amb terminal completat, protecció familiar i restricció explícita. Sense flags ni ACL nous, ni migració, ni proves DEV físiques. Ambigüitat, titularitat o partició no provada roman en revisió.

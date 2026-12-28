@@ -425,6 +425,13 @@ final class IntranetEnrollmentWalletReader
         }
         $out=['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_ENROLLMENT_WALLET','status'=>$response['status'],
             'read_only'=>true,'metrics'=>$metrics];
+        if (array_key_exists('transfer_available_cents',$response)||array_key_exists('transfer_restriction',$response)) {
+            if ($response['status']!=='CALCULATED'||($response['transfer_available_cents']??null)!==0
+                ||($response['transfer_restriction']??null)!=='HISTORICAL_PROVENANCE_ONLY')
+                throw new UnexpectedValueException('Invalid historical wallet transfer restriction');
+            $out['transfer_available_cents']=0;
+            $out['transfer_restriction']='HISTORICAL_PROVENANCE_ONLY';
+        }
         if ($response['status']==='CALCULATED'&&isset($response['payment_balance'])) {
             require_once __DIR__.'/IntranetEnrollmentBalanceReader.php';
             if (!is_array($response['payment_balance'])) throw new UnexpectedValueException('Invalid wallet balance');

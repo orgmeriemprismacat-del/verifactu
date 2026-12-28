@@ -40,6 +40,11 @@ final class TransitionalEnrollmentFundSnapshot
             || $db->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION) {
             throw new \LogicException('Locked enrollment snapshot required');
         }
+        $historicalRead=$commercialEvidence instanceof StudentWalletHistoricalReadEvidence?$commercialEvidence:null;
+        if ($historicalRead!==null && ($destination!==null||$expectedPolicy!=='CONSENT_BOUND'
+            ||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()))
+            throw new \DomainException('Historical wallet read scope unavailable');
+        $hasCompensation=false;
         SensitiveDiscountPaymentFence::lockAndAssertIds($db, [$enrollment]);
         $repo = new EnrollmentFundMovementRepository(new UuidGenerator());
         $view=$this->reconcileEnrollment($db,$repo,$enrollment);
@@ -53,13 +58,14 @@ final class TransitionalEnrollmentFundSnapshot
             if ($row['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION') {
                 $roots[$id]=$this->receiptRoot($db,$repo,$row);
             } elseif($row['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION'){
-                if($destination!==null||$expectedPolicy!=='CONSENT_BOUND'||!$commercialEvidence instanceof TransitionalEnrollmentCommercialEvidence
+                $hasCompensation=true;
+                if($destination!==null||$expectedPolicy!=='CONSENT_BOUND'||(!$commercialEvidence instanceof TransitionalEnrollmentCommercialEvidence&&$historicalRead===null)
                     ||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled())
                     throw new \DomainException('REVIEW: compensation requires native reservation owner');
                 $roots[$id]=self::compensationRoot($db,$row);
             } else {
                 $visited=0;
-                $root=$this->traceRoot($db,$repo,$row,0,$visited,$verifiedAncestors);
+                $root=$this->traceRoot($db,$repo,$row,0,$visited,$verifiedAncestors,$historicalRead);
                 $roots[$id]=$root+['incoming_transfer_uuid'=>$id];
             }
         }
@@ -68,7 +74,8 @@ final class TransitionalEnrollmentFundSnapshot
                 throw new \DomainException('REVIEW: UC090 frozen receipt');
             }
             $roots[$id]['remaining_cents'] = $amount;
-            $roots[$id]['current_invoice_uuid'] = isset($roots[$id]['compensation_receipt_uuid'])?$roots[$id]['uuid_factura']:self::currentInvoiceScope($view['credit_rows'][$id]);
+            $roots[$id]['current_invoice_uuid'] = isset($roots[$id]['compensation_receipt_uuid'])?$roots[$id]['uuid_factura']:
+                ($historicalRead!==null?$historicalRead->scope($db,$view['credit_rows'][$id])['destination']:self::currentInvoiceScope($view['credit_rows'][$id]));
         }
         $proof = $commercialEvidence($db, $enrollment, array_intersect_key($roots, $lots), $destination);
         if (!$db->inTransaction() || !is_array($proof) || !is_int($proof['web_cents'] ?? null)
@@ -97,6 +104,7 @@ final class TransitionalEnrollmentFundSnapshot
             // Reconciled ledger categories, not fiscal coverage or bank evidence.
             'movement_diagnostic'=>$view['movement_diagnostic'],
         ];
+        if ($historicalRead!==null&&($hasCompensation||$historicalRead->restricted())) $result['wallet_transfer_restricted']=true;
         if(array_key_exists('reservation_owner_keys',$proof)){
             $owners=$proof['reservation_owner_keys'];
             if($destination!==null||!$commercialEvidence instanceof TransitionalEnrollmentCommercialEvidence||!$ownerVerified
@@ -627,7 +635,7 @@ final class TransitionalEnrollmentFundSnapshot
     }
 
     private function traceRoot(PDO $db, EnrollmentFundMovementRepository $repo, array $row,
-        int $depth, int &$visited, array &$verifiedAncestors): array
+        int $depth, int &$visited, array &$verifiedAncestors, ?StudentWalletHistoricalReadEvidence $historicalRead=null): array
     {
         if ($depth > 64 || ++$visited > 256) {
             throw new \DomainException('REVIEW: ancestry exceeds bounded verification');
@@ -679,6 +687,7 @@ final class TransitionalEnrollmentFundSnapshot
         // A scoped transfer must carry an exact pair of invoice UUIDs.
         // Its immediate parent's current scope, not the physical root's
         // original invoice, must agree with the recorded source scope.
+        $scope=$historicalRead!==null?$historicalRead->scope($db,$row):null;
         self::currentInvoiceScope($row);
         $parents = self::rows($db, "SELECT s.*,p.IMPORT AS CONSUMED_IMPORT
             FROM enrollment_fund_movement_provenance p
@@ -698,9 +707,11 @@ final class TransitionalEnrollmentFundSnapshot
             if ($part <= 0 || $part > self::cents($parent['IMPORT'])) {
                 throw new \DomainException('REVIEW: invalid ancestry share');
             }
-            self::assertScopedParent($row,$parent);
+            if ($historicalRead===null) self::assertScopedParent($row,$parent);
+            elseif ($scope['source']!==$historicalRead->scope($db,$parent)['destination'])
+                throw new \DomainException('REVIEW: historical parent fiscal scope differs');
             $edges[$parentId] = ['cents'=>$part,
-                'root'=>$this->traceRoot($db, $repo, $parent, $depth+1, $visited, $verifiedAncestors)];
+                'root'=>$this->traceRoot($db, $repo, $parent, $depth+1, $visited, $verifiedAncestors,$historicalRead)];
         }
         return self::singleReceiptRoot($amount, $edges);
     }

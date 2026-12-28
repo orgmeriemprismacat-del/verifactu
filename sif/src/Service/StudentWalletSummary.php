@@ -57,6 +57,12 @@ final class StudentWalletSummary
             'committed'=>$cases['committed'],
             'undecided'=>$cases['undecided'],
         ];
+        if (($source['wallet_transfer_restricted']??null)===true) {
+            // Complete monetary provenance can establish the economic amount
+            // while fiscal reassignment/credit reuse still needs its owner.
+            $out['transfer_available_cents']=0;
+            $out['transfer_restriction']='HISTORICAL_PROVENANCE_ONLY';
+        }
         return $out;
     }
 }
