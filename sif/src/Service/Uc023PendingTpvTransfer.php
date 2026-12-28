@@ -88,10 +88,18 @@ final class Uc023PendingTpvTransfer
         $aliases=ManualIndependentHistoricalAuthorization::aliases($order);
         $args=ctype_digit($order)?$aliases:[strtoupper($order)];
         $where=ctype_digit($order)?'DS_ORDER IN ('.implode(',',array_fill(0,count($args),'?')).')':'UPPER(DS_ORDER)=?';
-        $same=self::rows($db,"SELECT UUID_INTENT,DS_ORDER FROM redsys_payment_intent WHERE $where".$lock,$args);
+        $same=self::rows($db,"SELECT UUID_INTENT,DS_ORDER,IDPAG,EXPECTED_AMOUNT,CURRENCY,TERMINAL FROM redsys_payment_intent WHERE $where".$lock,$args);
         if(count($same)!==1||$same[0]['UUID_INTENT']!==$uuid||$same[0]['DS_ORDER']!==$order)
             throw SifException::conflict('UC023 ambiguous TPV order aliases');
-        foreach(['redsys_notifications','redsys_signed_callback_evidence','fact_rels',
+        // A canonical, authenticated negative callback is an unsuccessful
+        // attempt, not a CHARGE. Do not ignore authorized/unclassified ingress
+        // or a conflicting signed journal, even if the intent is still PENDING.
+        $notifications=self::rows($db,"SELECT DS_ORDER,IDPAG,IMPORT,CURRENCY_CODE,TERMINAL,RESPONSE_CODE,STATUS,SIGNATURE_VALID,SIGNATURE_VERSION,PAYLOAD_HASH
+            FROM redsys_notifications WHERE $where LIMIT 2".$lock,$args);
+        $evidence=self::rows($db,"SELECT DS_ORDER,IMPORT,RESPONSE_CODE,SIGNATURE_VERSION,PAYLOAD_HASH,STATUS
+            FROM redsys_signed_callback_evidence WHERE $where LIMIT 2".$lock,$args);
+        self::assertNoAuthorizedCallback($same[0],$notifications,$evidence);
+        foreach(['fact_rels',
             'course_payment_fiscal_link','shared_receipt_verified_owner','invoice_payment_link',
             'manual_independent_tpv_reconciliation','manual_independent_tpv_authorization'] as $table)
             if(self::rows($db,"SELECT DS_ORDER FROM $table WHERE $where LIMIT 1".$lock,$args)!==[])
@@ -105,6 +113,38 @@ final class Uc023PendingTpvTransfer
             ||self::rows($db,"SELECT UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_TYPE IN ('DS_ORDER','PROVIDER_REF') AND ($claim) LIMIT 1".$lock,$args)!==[])
             throw SifException::conflict('UC023 prior TPV already has a payment claim');
         ManualExternalTpvReceipt::assertNotReserved($db,$order);
+    }
+
+    /** The ingress owner records verified responses 0000..0099 as VALIDATED
+     * (or REVIEW), all other purchase responses as ERROR. Only a complete,
+     * exact ERROR receipt is a negative outcome. An older canonical receipt
+     * can predate the signed journal; if journal evidence exists it must agree
+     * byte-for-byte by the captured payload hash and known response identity.
+     * All other monetary, queue, owner and claim checks remain mandatory. */
+    public static function assertNoAuthorizedCallback(array $intent,array $notifications,array $evidence):void
+    {
+        if($notifications===[]&&$evidence===[])return;
+        if(count($notifications)!==1||count($evidence)>1)
+            throw SifException::conflict('UC023 prior TPV callback evidence requires review');
+        $n=$notifications[0];$response=$n['RESPONSE_CODE']??null;
+        $hash=$n['PAYLOAD_HASH']??null;$version=$n['SIGNATURE_VERSION']??null;
+        if(($n['STATUS']??null)!=='ERROR'||!in_array($n['SIGNATURE_VALID']??null,[1,'1'],true)
+            ||!is_string($response)||!preg_match('/^[0-9]{1,4}$/D',$response)||(int)$response<=99
+            ||!is_string($hash)||!preg_match('/^[a-f0-9]{64}$/D',$hash)
+            ||!in_array($version,['HMAC_SHA256_V1','HMAC_SHA512_V2'],true)
+            ||($n['DS_ORDER']??null)!==($intent['DS_ORDER']??null)
+            ||!isset($intent['IDPAG'],$n['IDPAG'])||(string)$n['IDPAG']!==(string)$intent['IDPAG']
+            ||($n['IMPORT']??null)!==($intent['EXPECTED_AMOUNT']??null)
+            ||($intent['CURRENCY']??null)!=='EUR'||(string)($n['CURRENCY_CODE']??'')!=='978'
+            ||!isset($intent['TERMINAL'],$n['TERMINAL'])||(string)$intent['TERMINAL']===''||(string)$n['TERMINAL']!==(string)$intent['TERMINAL'])
+            throw SifException::conflict('UC023 prior TPV callback is not an authenticated negative outcome');
+        if($evidence!==[]){
+            $e=$evidence[0];
+            if(($e['STATUS']??null)!=='CAPTURED'||($e['DS_ORDER']??null)!==$n['DS_ORDER']
+                ||($e['IMPORT']??null)!==$n['IMPORT']||($e['RESPONSE_CODE']??null)!==$response
+                ||($e['SIGNATURE_VERSION']??null)!==$version||($e['PAYLOAD_HASH']??null)!==$hash)
+                throw SifException::conflict('UC023 prior TPV signed outcome differs from canonical denial');
+        }
     }
 
     public const MAX_PENDING=100;

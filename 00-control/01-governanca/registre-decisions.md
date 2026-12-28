@@ -6189,3 +6189,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-GRUP-UC088-2026-12-28-01
 
 [Reús del propietari UC088 de GRUP](DEC-UC004-GRUP-UC088-2026-12-28-01.md): log 8e1a13b7c23e1f4d i fila DEV acrediten representació recipient-scoped net-only, no propietari GROUP_OBLIGATION. Reutilització de UUIDs només amb prova exacta UC091/UC088, receptor final i bindings existents; no reescriptura, no nova operació. 24 noves regressions PHP/SQLite + 83 PHP prèvies + 31 Node i lint PASS locals. DEV real NV, cap flag/DDL.
+
+### 28/12/2026 · DEC-INTRA-FAC036-TRANSFER-TPV-DENEGAT-2026-12-28-01
+
+[Transferència amb notificació TPV denegada autenticada](DEC-INTRA-FAC036-TRANSFER-TPV-DENEGAT-2026-12-28-01.md): correcció del bloqueig indiscriminat de qualsevol notificació (SUPERADA PARCIALMENT la regla de #2684). Admissió exclusiva d’ERROR autenticat i coherent amb la intenció, journal compatible si existeix; locks, claims, cues, identitat i no duplicació intactes. 4 proves PHP WASM i lint PASS; verificació del codi de resposta concret i DEV HTTP/MySQL/FTP NV. Cap flag ni DDL.
