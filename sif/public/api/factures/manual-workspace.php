@@ -77,6 +77,11 @@ try {
             \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sif,$actor,$route[0],true);
         }
     }
+    if($action==='EXTERNAL_TPV_WORKSPACE'){
+        if(!$dev)throw SifException::unavailable('Private receipt workspace requires DEV');
+        JsonResponse::send(\Prisma\Sif\Service\ManualExternalTpvWorkspace::run($sif,$config,$actor,$payload));
+        return;
+    }
     // Metadata only after the canonical owner returned a confirmed command
     // and exact original fiscal identity. Failure to read PDF/AEAT does not
     // invalidate a committed invoice or permit another emission.
