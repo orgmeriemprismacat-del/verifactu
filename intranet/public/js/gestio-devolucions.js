@@ -291,7 +291,7 @@ function bindReceipt(c) {
         const method=$('bank').getAttribute('aria-pressed')==='true'?'TRANSFERENCIA':'REDSYS';
         if(!date||!$('returnDay').validity.valid||date>madridDay()||!reference||reference.length>120
             || !Number.isSafeInteger(cents)||cents<1||($('value').readOnly?cents!==c.due:cents>=c.due)
-            ||(method==='TRANSFERENCIA'&&c.original_tpv_only===true)
+            ||(method==='REDSYS'&&c.direct_receipt_return===true&&c.original_tpv_available!==true)
             ||(method==='REDSYS'&&($('redsys').disabled||!c.charges.some(isRedsysCharge)))) return null;
         return {cents,reference,date,method};
     }
@@ -418,9 +418,9 @@ function bindPayment(c) {
         balance();
     }
     function method(i) {
-        if(i===1&&c.original_tpv_only===true) return;
+        if(i===0&&c.direct_receipt_return===true&&c.original_tpv_available!==true) return;
         select(['redsys','bank'],i);
-        $('method').innerHTML=(i?'<small>Transferència: cal identificar el beneficiari real i verificar-lo amb la prova bancària independent. No introdueixis l’IBAN complet.</small>':
+        $('method').innerHTML=(i?'<small>Transferència ja efectuada: adjunta el justificant i indica la referència. No cal un certificat addicional de titularitat en un cobrament directe. No introdueixis l’IBAN complet.</small>':
             '<small>TPV: retorn ja efectuat a la comanda original de Redsys. No equival a identificar el titular dels diners.</small><div class="original-reference">'+c.charges.filter(isRedsysCharge).map(p=>esc(p.reference)).join(', ')+'</div>')+
             '<label>'+(i?'Referència de la transferència':'Referència del retorn de Redsys')+
             '<input maxlength="120" id="returnRef" '+(canLink(c)?'':'disabled')+'></label>';
@@ -430,8 +430,8 @@ function bindPayment(c) {
     $('bank').onclick=()=>method(1);
     $('redsys').onclick=()=>method(0);
     value.oninput=balance;
-    $('redsys').disabled=!c.charges.some(isRedsysCharge);
-    $('bank').disabled=c.original_tpv_only===true;
+    $('redsys').disabled=!c.charges.some(isRedsysCharge)||(c.direct_receipt_return===true&&c.original_tpv_available!==true);
+    $('bank').disabled=false;
     amount(0);
     method($('redsys').disabled?1:0);
 }
@@ -474,7 +474,7 @@ function facts(c){
         ['Edició anul·lada',c.cancelled_edition],['Data de baixa',c.cancellation_date],
         ['Resolució econòmica',c.resolution==='TRANSFER_PROJECTION_PENDING'?(c.transferAmountValid?'Traspàs de '+eur(c.transferred_cents):'Import del traspàs pendent de revisió')+' · '+projectionLabels[c.transfer_projection_status]:c.resolution==='TRANSFERRED'?(c.transferAmountValid?'Traspàs de '+eur(c.transferred_cents):'Import del traspàs pendent de revisió')+' · '+projectionLabels[c.transfer_projection_status]:c.state==='COMPLETED'?(c.g===4?'Retorn autoritzat completat i conciliat':'Retorn autoritzat acreditat; confirmació WEB pendent'):c.state==='PARTIAL'?'Retorn parcial acreditat; resta pendent':c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0?'Retorn autoritzat acreditat; resta pendent de decidir':c.state==='ENTITLEMENT_REVIEW'?'Dret consumit pendent de decidir (sense retorn ni reactivació automàtics)':c.state==='FISCAL_REVIEW'?'Sense import a retornar':({CHANGE_PENDING:'Canvi pendent de confirmar i conciliar',RETAINED:'Diners conservats',PARTIAL_REFUND_AUTHORIZED:'Devolució parcial autoritzada',REFUND_AUTHORIZED:'Devolució autoritzada'})[c.resolution]||(c.state==='DECISION_REQUIRED'?'Pendent de decidir':null)],
         ['Tipus de canvi pendent',c.resolution==='CHANGE_PENDING'?changeOptionLabel(c):null],
-        ['Destinació del retorn',c.original_tpv_only===true?'Només TPV original · no cal acreditar el titular de la targeta':null],['Titularitat',c.specialist_role],['Estat fiscal',({PENDING_REVIEW:'Pendent de revisió fiscal',RECTIFIED:'Rectificativa emesa',NOT_REQUIRED:'Sense revisió necessària segons la font acreditada',ENTITLEMENT_PENDING:'Dret REGAL pendent de decidir'})[c.fiscal_status]],
+        ['Destinació del retorn',c.direct_receipt_return===true?(c.original_tpv_available===true?'TPV original o transferència · sense certificat addicional de titularitat':'Transferència · sense certificat addicional de titularitat'):null],['Titularitat',c.specialist_role],['Estat fiscal',({PENDING_REVIEW:'Pendent de revisió fiscal',RECTIFIED:'Rectificativa emesa',NOT_REQUIRED:'Sense revisió necessària segons la font acreditada',ENTITLEMENT_PENDING:'Dret REGAL pendent de decidir'})[c.fiscal_status]],
         ['Convocatòria',c.session_label],['Sol·licitat per',c.requester||who('decision')],
         ['Autoritzat per',c.history.find(h=>['usoc_entity_decision','authorize','authorize_partial','authorized','split'].includes(h.action))?.actor],
         ['Registrat per',who('usoc_entity_return')||who('COMPLETED')||who('PARTIAL')],
@@ -576,7 +576,7 @@ function bindEntityWorkflow(c) {
         return;
     }
     if(!['AUTHORIZED','PARTIAL'].includes(c.state)||$('inbox').dataset.register!=='1'||(c.confirmed_cents>0&&c.projection_status!=='ACKNOWLEDGED'))return;
-    target.innerHTML='<h3>Registra un retorn acreditat (banc o TPV)</h3><p class="hint">Adjunta el justificant que ja ha estat verificat i importat; no s’ordena cap transferència ni devolució al TPV. Si el rebut també inclou una devolució de matrícula, inicia el registre des del seu expedient.</p>'+
+    target.innerHTML='<h3>Registra un retorn (banc o TPV)</h3><p class="hint">Adjunta el justificant del retorn ja efectuat i importat; no s’ordena cap transferència ni devolució al TPV. Si el rebut també inclou una devolució de matrícula, inicia el registre des del seu expedient.</p>'+
         '<label>Justificant<input type="file" id="entityProof" accept="application/pdf,image/png,image/jpeg"></label>'+
         '<button id="entityReview">Comprova el justificant</button> <button id="entityRegister" disabled>Confirma el registre</button>'+message;
     let review=null;

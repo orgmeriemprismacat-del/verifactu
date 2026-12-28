@@ -78,7 +78,7 @@ final class EnrollmentCancellationApprovalProducer
         }
         self::guard(isset($docs[$fiscal['uuid_original']]) &&
             ($fiscal['uuid_rectifying_invoice']===null || isset($docs[$fiscal['uuid_rectifying_invoice']])));
-        $owner=null;$release=null;$noFunds=null;
+        $owner=null;$release=null;$noFunds=null;$receiptScope=null;
         if ($paid===0) {
             self::guard($decision['choice']==='NO_PAYMENT' && $parts===[] && $grants===[]
                 && $selection['disposition']===null && $packet['candidate_receipt_scopes']===[]
@@ -88,9 +88,18 @@ final class EnrollmentCancellationApprovalProducer
             $noFunds=$proof['owners']['evidence_ref'];
         } else {
             $candidates=$packet['candidate_receipt_scopes']??null;
-            self::guard(is_array($candidates) && $candidates!==[] && $packet['unresolved_lots']===[]
-                && self::keys($proof['owners'],array_keys($candidates)));
+            self::guard(is_array($candidates) && $candidates!==[] && $packet['unresolved_lots']===[]);
             $total=0;
+            if($proof['owners']===[]){
+                $receiptScope=$packet['direct_receipt_scope']??null;
+                self::guard(is_array($receiptScope)&&Fac044OriginalTpvReturn::validScope($receiptScope)
+                    &&$receiptScope['enrollment_id']===$source['enrollment_id']&&array_keys($candidates)===$receiptScope['lots']);
+                foreach($candidates as $scope){
+                    self::guard($scope['uuid_payment']===$receiptScope['uuid_payment']&&is_int($scope['remaining_cents'])&&$scope['remaining_cents']>0);
+                    $total+=$scope['remaining_cents'];
+                }
+            }else{
+            self::guard(self::keys($proof['owners'],array_keys($candidates)));
             foreach ($candidates as $lot=>$scope) {
                 $receipt=$proof['owners'][$lot];
                 self::guard(is_array($scope) && is_array($receipt) && ($receipt['verified']??null)===true);
@@ -106,7 +115,8 @@ final class EnrollmentCancellationApprovalProducer
                 $owner=$key;
                 $total+=$scope['remaining_cents'];
             }
-            self::guard($total===$paid && $owner!==null);
+            }
+            self::guard($total===$paid && ($owner!==null||$receiptScope!==null));
             $reserved=0;
             foreach ($parts as $lot=>$cents) {
                 self::guard(isset($candidates[$lot]) && is_int($cents) && $cents>0
@@ -155,6 +165,7 @@ final class EnrollmentCancellationApprovalProducer
         foreach ($grants as $grant) {$manage=$manage||$grant['manage'];$decide=$decide||$grant['decide'];}
         self::guard(($decision['refund']===0||$manage) && ($decision['hold']===0||$decide)
             && ($decision['refund']+$decision['hold']>0||$grants===[]));
+        if($receiptScope!==null)$plan['direct_receipt_scope']=$receiptScope;
         if ($noFunds!==null) $plan['no_funds_ref']=$noFunds;
         $plan['display']=$decision['refund']+$decision['hold']>0?$display():[];
         self::guard(is_array($plan['display']));
@@ -237,7 +248,7 @@ final class EnrollmentCancellationApprovalProducer
             $q->execute([$payment]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
             self::guard(count($rows)===1 && self::cents((string)$rows[0]['IMPORT'])===$scope['confirmed_charge_cents']
                 && self::ref($rows[0]['METODE']??null) && self::ref($scope['receipt_reference']??null));
-            $charges[$payment]=['reference'=>$scope['receipt_reference'],'owner'=>'Titular econòmic acreditat',
+            $charges[$payment]=['reference'=>$scope['receipt_reference'],'owner'=>isset($packet['direct_receipt_scope'])?'Cobrament original identificat':'Titular econòmic acreditat',
                 'method'=>$rows[0]['METODE'],'cents'=>$scope['confirmed_charge_cents'],'date'=>(string)$rows[0]['DATA_MOVIMENT']];
         }
         $student=trim($r['NOM'].' '.$r['COGNOMS']);

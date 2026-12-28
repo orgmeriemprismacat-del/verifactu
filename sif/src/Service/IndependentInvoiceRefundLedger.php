@@ -45,7 +45,7 @@ final class IndependentInvoiceRefundLedger
         self::assertReceiptMethod($evidence);
         if($evidence['method']!=='REDSYS')return;
         $origin=$evidence['redsys_origin'];$uuid=$origin['uuid_payment'];$order=$origin['ds_order'];
-        $p=self::lockedOriginalCharge($db,$uuid,$order);
+        $p=self::lockedOriginalCharge($db,$uuid,$order,Fac044OriginalTpvReturn::receiptDestination($evidence['beneficiary']['type']??null));
         self::need(DecimalAmount::cents($p['IMPORT'])>=RefundRegistrationSourceResolver::cents($evidence['amount'])
             &&$p['DATA_MOVIMENT']<=$evidence['settled_at']
             &&($evidence['external_refund_id']??null)!==$order);
@@ -53,15 +53,54 @@ final class IndependentInvoiceRefundLedger
 
     /** Original WEB or native manual checkout capture, independent of the
      * identity of the cardholder. A historical/manual entry alone is not capture. */
-    public static function lockedOriginalCharge(PDO $db,string $uuid,string $order):array
+    public static function lockedOriginalCharge(PDO $db,string $uuid,string $order,bool $allowExternal=false):array
     {
         self::need($db->inTransaction()
             &&CourseReceiptOwnershipJournal::uuid($uuid)&&preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$order)===1);
         $p=InvoicePaymentLinkService::one($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
         self::need(is_array($p)&&$p['TIPUS_MOVIMENT']==='CHARGE'&&$p['ESTAT']==='CONFIRMED'&&$p['METODE']==='REDSYS'
-            &&$p['SOURCE_CHANNEL']==='REDSYS'&&$p['DS_ORDER']===$order
+            &&$p['DS_ORDER']===$order
             &&preg_match('/^[a-f0-9]{64}$/D',(string)$p['PAYLOAD_HASH'])===1
             &&DecimalAmount::cents($p['IMPORT'])>0);
+        // External TPV means a durable reconciled receipt, not a manually
+        // typed order or a historical migration. Native callback checks stay intact.
+        if($allowExternal&&getenv('SIF_ENV')==='development'&&$p['SOURCE_CHANNEL']==='RECONCILIATION'){
+            $key=(string)$p['IDEMPOTENCY_KEY'];
+            if(str_starts_with($key,ManualExternalTpvInvoiceReceipt::PREFIX)){
+                ManualExternalTpvInvoiceReceipt::verified($db,$uuid);
+                return $p;
+            }
+            if($p['IDPAG']===null&&$key==='PAYMENT|RECONCILIATION|MANUAL:'.$order){
+                // Independent manual receipt already reconciled by its private
+                // terminal. Re-read the immutable accounting outcome, not the
+                // name of the customer or an asserted cardholder.
+                $r=InvoicePaymentLinkService::one($db,'SELECT * FROM manual_independent_tpv_reconciliation WHERE DS_ORDER=? FOR UPDATE',[$order]);
+                self::need(is_array($r)&&$r['UUID_PAYMENT']===$uuid&&$r['DS_ORDER']===$order
+                    &&$r['AMOUNT']===$p['IMPORT']&&$r['MOVEMENT_DATE']===$p['DATA_MOVIMENT']
+                    &&$r['BANK_REFERENCE']===$p['REFERENCIA_BANCARIA']&&$p['PROVIDER_REF']===$order
+                    &&CourseReceiptOwnershipJournal::sha($r['PROOF_SHA256'])&&CourseReceiptOwnershipJournal::sha($r['BANK_EVIDENCE_SHA256'])
+                    &&CourseReceiptOwnershipJournal::sha($r['COMMERCIAL_EVIDENCE_SHA256'])
+                    &&!empty($r['BANK_VERIFIED_AT'])&&!empty($r['ACTOR_ID']));
+                ManualIndependentHistoricalTpvService::assertBankJournal($db,$r,true);
+                $allocation=InvoicePaymentLinkService::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
+                self::need($allocation===[['UUID_FACTURA'=>$r['UUID_FACTURA'],'IMPORT_ASSIGNAT'=>$r['AMOUNT'],'TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT']]);
+                $claims=InvoicePaymentLinkService::rows($db,'SELECT RECEIPT_KEY,UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_KEY IN (?,?,?,?) FOR UPDATE',
+                    ['DS_ORDER|'.$order,'PROVIDER_REF|'.$order,'BANK_REFERENCE|'.$r['BANK_REFERENCE'],'BANK_REF|'.$r['BANK_REFERENCE']]);
+                self::need(in_array('DS_ORDER|'.$order,array_column($claims,'RECEIPT_KEY'),true)
+                    &&array_intersect(['BANK_REFERENCE|'.$r['BANK_REFERENCE'],'BANK_REF|'.$r['BANK_REFERENCE']],array_column($claims,'RECEIPT_KEY'))!==[]
+                    &&array_values(array_unique(array_column($claims,'UUID_PAYMENT')))===[$uuid]);
+                return $p;
+            }
+            if(str_starts_with($key,ManualExternalTpvReceipt::PREFIX)){
+                $roots=(new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator()))
+                    ->findLogicalExternalAllocationsForPayment($db,$uuid,true);
+                self::need(count($roots)===1&&(int)$roots[0]['ID_INSC_DESTI']>0&&(int)$p['IDPAG']>0);
+                self::need(ManualExternalTpvReceipt::fiscalEvidence($db,$p,[
+                    'kind'=>'CURS','idpag'=>(int)$p['IDPAG'],'member_ids'=>[(int)$roots[0]['ID_INSC_DESTI']]])!==null);
+                return $p;
+            }
+        }
+        self::need($p['SOURCE_CHANNEL']==='REDSYS');
         $signed=InvoicePaymentLinkService::rows($db,'SELECT DS_ORDER,PAYLOAD_HASH,IMPORT,STATUS,RESPONSE_CODE FROM redsys_signed_callback_evidence WHERE DS_ORDER=? FOR UPDATE',[$order]);
         self::need(count($signed)===1&&$signed[0]['DS_ORDER']===$order&&$signed[0]['STATUS']==='CAPTURED'
             &&ctype_digit((string)$signed[0]['RESPONSE_CODE'])&&(int)$signed[0]['RESPONSE_CODE']<=99
@@ -226,9 +265,15 @@ final class IndependentInvoiceRefundLedger
                 self::need(is_array($credit)&&$credit['HOLDER_TYPE']===$part['owner_type']
                     &&'NIF:'.strtoupper(trim((string)$credit['HOLDER_NIF_CIF']))===$part['owner_ref']);
             }else{
-                self::need($kind==='USOC'&&!isset($part['credit_ownership_bindings']));
+                $directFree=$kind==='FREE'&&Fac044OriginalTpvReturn::independentPart($part);
+                self::need(($kind==='USOC'||$directFree)&&!isset($part['credit_ownership_bindings']));
                 self::assertOwnerRight($part,$e['beneficiary']);
-                // Direct USOC funds have exactly the original invoice scope.
+                if($directFree){
+                    Fac044OriginalTpvReturn::assertEvidence($e);
+                    $source=IndependentInvoicePendingRefund::lockedDirect($db,$root,$part['origin_payment_uuids'][0]);
+                    self::need($source['DATA_MOVIMENT']<=$e['settled_at']&&DecimalAmount::cents($source['IMPORT'])>=$r['cents']);
+                }
+                // Direct independent/USOC funds have exactly the original invoice scope.
                 $sourceTotal=0;
                 foreach($part['origin_payment_uuids'] as $origin){
                     $source=InvoicePaymentLinkService::one($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$origin]);

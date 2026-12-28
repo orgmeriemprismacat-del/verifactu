@@ -106,7 +106,7 @@ final class RefundRegistrationEvidenceVerifier
         if (!is_array($payload['beneficiary'])) throw SifException::validation('Refund beneficiary is required');
         $beneficiary = $payload['beneficiary'];
         self::keys($beneficiary, ['type', 'ref', 'name', 'destination_sha256']);
-        $originalTpv=$beneficiary['type']===Fac044OriginalTpvReturn::BENEFICIARY;
+        $originalTpv=Fac044OriginalTpvReturn::receiptDestination($beneficiary['type']);
         if($originalTpv) self::uuid($beneficiary['ref']);
         else self::identity($beneficiary['type'], $beneficiary['ref']);
         self::text($beneficiary['name'], 180);
@@ -118,7 +118,7 @@ final class RefundRegistrationEvidenceVerifier
         if(array_key_exists('redsys_origin',$payload))IndependentInvoiceRefundLedger::assertReceiptMethod($payload);
         if($originalTpv){
             try{Fac044OriginalTpvReturn::assertEvidence($payload);}
-            catch(\DomainException $e){throw SifException::conflict('Original TPV destination requires the exact verified original order');}
+            catch(\DomainException $e){throw SifException::conflict('Direct receipt return requires an exact settled receipt');}
         }
         $sum = 0;
         $seen = [];
@@ -130,6 +130,8 @@ final class RefundRegistrationEvidenceVerifier
                 'consent_evidence_ref', 'uuid_credit'];
             if (array_key_exists('credit_ownership_bindings', $part)) $partKeys[] = 'credit_ownership_bindings';
             $entityLine=array_key_exists('uc004_entity_line',$part);
+            $directFree=array_key_exists('direct_independent_receipt',$part);
+            if($directFree){$partKeys[]='direct_independent_receipt';if(!$originalTpv||!Fac044OriginalTpvReturn::independentPart($part))throw SifException::validation('Invalid direct independent receipt');}
             if($entityLine)$partKeys[]='uc004_entity_line';
             $usoc=array_key_exists('usoc_entity_account',$part);
             if($usoc)$partKeys[]='usoc_entity_account';
@@ -139,8 +141,8 @@ final class RefundRegistrationEvidenceVerifier
             self::uuid($part['uuid_factura']);
             if($entityLine){
                 $indirect=isset($part['credit_ownership_bindings']);
-                if($environment!=='development'||$part['source_enrollment_id']!==null||!is_int($part['uc004_entity_line'])||$part['uc004_entity_line']<($indirect?1:2)
-                    ||!in_array($part['owner_type'],$indirect?['PERSON','ENTITY']:['ENTITY'],true)||(!$indirect&&$part['ownership_basis']!=='DIRECT'&&$payload['method']!=='TRANSFERENCIA')
+                if($environment!=='development'||$part['source_enrollment_id']!==null||!is_int($part['uc004_entity_line'])||$part['uc004_entity_line']<($indirect||$directFree?1:2)
+                    ||!in_array($part['owner_type'],$directFree?[Fac044OriginalTpvReturn::BENEFICIARY,Fac044OriginalTpvReturn::TRANSFER]:($indirect?['PERSON','ENTITY']:['ENTITY']),true)||(!$indirect&&$part['ownership_basis']!=='DIRECT'&&$payload['method']!=='TRANSFERENCIA')
                     ||$part['uuid_credit']!==null||!is_array($part['origin_payment_uuids'])
                     ||($indirect?(!is_array($part['credit_ownership_bindings'])||count($part['credit_ownership_bindings'])!==1):count($part['origin_payment_uuids'])!==1))
                     throw SifException::validation('UC004 entity line evidence must identify its own original receipt without enrollment');
@@ -161,7 +163,7 @@ final class RefundRegistrationEvidenceVerifier
             if (count(array_unique($part['origin_payment_uuids'])) !== count($part['origin_payment_uuids'])) {
                 throw SifException::validation('Refund origin receipt is duplicated');
             }
-            if($originalTpv&&$part['owner_type']===Fac044OriginalTpvReturn::BENEFICIARY) self::uuid($part['owner_ref']);
+            if($originalTpv&&$part['owner_type']===$beneficiary['type']) self::uuid($part['owner_ref']);
             else self::identity($part['owner_type'], $part['owner_ref']);
             self::text($part['ownership_evidence_ref'], 160);
             $sameOwner = $part['owner_type'] === $beneficiary['type'] && $part['owner_ref'] === $beneficiary['ref'];

@@ -150,7 +150,9 @@ final class Fac044SpecialistReceipt
                 if($kind==='FREE'){
                     self::need(($target['schema']??null)==='FAC044_INDEPENDENT_COMPENSATION_RETURN_V1'
                         &&$target['root']===$r['part']['uuid_factura']&&$target['ordinal']===$r['part']['uc004_entity_line']
-                        &&$target['line']===$r['application']['line']&&$target['snapshot']===$r['application']['hash']);
+                        &&(isset($target['direct_receipt'])?($r['application']===null&&Fac044OriginalTpvReturn::independentPart($r['part'])
+                            &&$r['part']['origin_payment_uuids']===[$target['direct_receipt']]):
+                            ($target['line']===$r['application']['line']&&$target['snapshot']===$r['application']['hash'])));
                 }else{
                     self::need(($target['schema']??null)==='FAC044_USOC_ENTITY_V1'
                         &&$target['invoice_uuid']===$r['part']['uuid_factura']&&$target['enrollment_id']===$r['part']['source_enrollment_id']);

@@ -26,7 +26,7 @@ final class CourseCancellationPendingDecision
         $queue = new PendingRefundCases($this->db);
         // Same canonical receipt-only evidence used by reservation; no
         // preview-supplied owner or fabricated consent for a destination.
-        $commercialEvidence=$queue->receiptCommercialEvidence($web,$protection,$receiptApproval);
+        $commercialEvidence=$queue->receiptCommercialEvidence($web,$protection,$receiptApproval,null,true);
         $reader = new TransitionalEnrollmentFundSnapshot();
         // Keep the shared enrollment lock order; inspect fiscal documents before
         // attempting attribution so unpaid invoices are never silently discarded.
@@ -34,7 +34,8 @@ final class CourseCancellationPendingDecision
         $invoices = $reader->inspectInvoiceReceipts($this->db, $enrollment);
         try {
             $source = $reader->read($this->db, $enrollment, $commercialEvidence);
-            $availability = PendingRefundCases::availabilityForLots($source, $held);
+            $source=Fac044OriginalTpvReturn::scoped($this->db,$enrollment,$source);
+            $availability = PendingRefundCases::availabilityForLots($source, $held,$source['original_tpv_scope']??null);
         } catch (\DomainException | \Prisma\Sif\Exception\SifException $e) {
             if (!$this->db->inTransaction() || !$web->inTransaction()) {
                 throw new \LogicException('Cancellation evidence transaction lost',0,$e);
@@ -122,8 +123,13 @@ final class CourseCancellationPendingDecision
         $redsys=CourseTermsFundEvidence::verifiedReceiptReader($receiptApproval);
         $ownership=static function(PDO $s,PDO $w,string $lot,array $root,array $row,?array $target)use($redsys,$receiptApproval):array {
             if ($target!==null) return [];
-            $bank=AccountingReceiptOwnership::readPrivateCurrent($s,$w,$lot,$root,$row);
-            if ($bank===null) return $redsys($s,$w,$lot,$root,$row);
+            try{
+                $bank=AccountingReceiptOwnership::readPrivateCurrent($s,$w,$lot,$root,$row);
+                if ($bank===null) return $redsys($s,$w,$lot,$root,$row);
+            }catch(\Prisma\Sif\Exception\SifException $e){
+                if($e->getCode()===503)return [];
+                throw $e;
+            }
             if ($bank===[]) return [];
             $proof=PendingRefundBankReceiptEvidence::scope($s,$lot,$root,$row,$bank['owner_key'],$bank['evidence_ref']);
             return $receiptApproval($s,$w,$proof)===true

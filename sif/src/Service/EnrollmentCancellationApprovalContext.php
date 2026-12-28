@@ -70,10 +70,23 @@ final class EnrollmentCancellationApprovalContext
                 || ($snapshot['available_funds']??null)!==self::money($source['payment_cents'])
                 || (new PendingRefundCases($sif))->reservations($id)!==[])
                 throw new DomainException('Cancellation monetary context requires reconciliation');
-            $candidates=[];$missing=[];
+            $candidates=[];$missing=[];$receiptScope=null;
             if ($source['payment_cents']>0) {
                 if ($snapshot['fund_source']!=='ENROLLMENT_FUND_LEDGER')
                     throw new DomainException('Cancellation ledger provenance missing');
+                // First try the direct receipt contract without asking for a personal
+                // certificate. This is a read-only packet; protection is signed later.
+                $reader=new TransitionalEnrollmentFundSnapshot();
+                $direct=$reader->read($sif,$id,static fn()=>['web_cents'=>$source['payment_cents'],'protected_cents'=>null,'verified_lots'=>[]]);
+                $receiptScope=Fac044OriginalTpvReturn::candidateForSnapshot($sif,$id,$direct);
+                if($receiptScope!==null){
+                    $funds=$direct;
+                    $charge=Fac044OriginalTpvReturn::lockedReceipt($sif,$receiptScope['uuid_payment']);
+                    foreach($receiptScope['lots'] as $lot)$candidates[$lot]=[
+                        'uuid_payment'=>$receiptScope['uuid_payment'],'confirmed_charge_cents'=>$receiptScope['confirmed_charge_cents'],
+                        'remaining_cents'=>$funds['eligible_lots'][$lot],
+                        'receipt_reference'=>$receiptScope['ds_order']??$charge['REFERENCIA_BANCARIA']];
+                }else{
                 // Use the canonical receipt/UC090 owner reader. Capture only
                 // the scope that it would ask an independent authority to
                 // attest; explicitly refuse approval in this read-only call.
@@ -102,6 +115,7 @@ final class EnrollmentCancellationApprovalContext
                         }
                         return ['web_cents'=>$source['payment_cents'],'protected_cents'=>null,'verified_lots'=>[]];
                     });
+                }
                 if (($funds['ledger_cents']??null)!==$source['payment_cents']
                     || ($funds['receipts_verified']??null)!==true || ($funds['owner_verified']??null)!==false
                     || array_sum($funds['eligible_lots']??[])!==$source['payment_cents'])
@@ -111,7 +125,7 @@ final class EnrollmentCancellationApprovalContext
                 throw new DomainException('Zero payment has ledger history');
             }
             $checkpoint();
-            $packet=self::packet($request,$actor,$id,$draft,$snapshot,$snapshotHash,$candidates,$missing);
+            $packet=self::packet($request,$actor,$id,$draft,$snapshot,$snapshotHash,$candidates,$missing,$receiptScope);
             if ($compose===null) return $packet;
             $result=$compose($sif,$web,$packet,$draft,$snapshot);
             $checkpoint();
@@ -140,7 +154,7 @@ final class EnrollmentCancellationApprovalContext
     /** Filter the private handoff: no names, addresses, notes or mail body,
      * no selected parts, grants, taxable decision or signature emitted. */
     public static function packet(string $request,string $actor,int $id,array $draft,array $snapshot,string $hash,
-        array $candidates,array $missing):array
+        array $candidates,array $missing,?array $receiptScope=null):array
     {
         $source=$draft['source'];
         $intent=$draft['intent'];
@@ -176,7 +190,8 @@ final class EnrollmentCancellationApprovalContext
         return ['schema'=>'CANCELLATION_APPROVAL_CONTEXT/1','status'=>'INDEPENDENT_APPROVAL_REQUIRED',
             'context'=>$context,'draft_decision'=>$decision,'documents'=>$documents,
             'candidate_receipt_scopes'=>$candidates,'unresolved_lots'=>$missing,
-            'requires_no_funds_attestation'=>$source['payment_cents']===0];
+            'requires_no_funds_attestation'=>$source['payment_cents']===0]
+            +($receiptScope===null?[]:['direct_receipt_scope'=>$receiptScope]);
     }
 }
 

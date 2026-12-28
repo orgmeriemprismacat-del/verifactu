@@ -251,7 +251,9 @@ final class EnrollmentCancellationWebApproval
             || ($d['input_hash']??null)!==$row['input_hash'] || ($d['source_hash']??null)!==$row['source_hash']
             || !isset($intent['mail'],$intent['notices']) || !array_key_exists('tutor_hash',$intent['notices'])
             || ($d['tutor_hash']??null)!==$intent['notices']['tutor_hash']
-            || ($source['payment_cents']>0 && !preg_match('/^[a-f0-9]{64}$/D',$a['owner_key']??''))) {
+            || ($source['payment_cents']>0 && !preg_match('/^[a-f0-9]{64}$/D',$a['owner_key']??'')
+                && !(is_array($a['direct_receipt_scope']??null)&&Fac044OriginalTpvReturn::validScope($a['direct_receipt_scope'])
+                    &&($a['direct_receipt_scope']['enrollment_id']??null)===$id&&($a['owner_key']??null)===null))) {
             throw new DomainException('Approval does not match WEB');
         }
         foreach (['choice','paid','refund','keep','hold','reason','skip'] as $field) {
@@ -345,6 +347,12 @@ final class EnrollmentCancellationWebApproval
             $this->plan['release_context'],$this->plan['fiscal']['fiscal_action']);
         if ($protected===null || $protected!==$this->plan['protected_cents'])
             throw new DomainException('Unknown or changed obligation');
+        if(isset($this->plan['direct_receipt_scope'])){
+            // The reservation owner validates this exact receipt and every lot
+            // independently. Do not mark the economic owner as verified.
+            $this->guard($sif);
+            return ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,'verified_lots'=>[]];
+        }
         $verified=[];
         foreach ($roots as $lot=>$root) {
             $receipt=($this->ownership)($sif,$this->web,$lot,$root,$source,null);

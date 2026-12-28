@@ -13,6 +13,80 @@ final class Fac044OriginalTpvReturn
 {
     public const SCHEMA='FAC044_ORIGINAL_TPV_V1';
     public const BENEFICIARY='ORIGINAL_TPV';
+    public const BANK_SCHEMA='FAC044_DIRECT_BANK_V1';
+    public const TRANSFER='SETTLED_TRANSFER';
+
+    public static function receiptDestination(mixed $type):bool
+    {return in_array($type,[self::BENEFICIARY,self::TRANSFER],true);}
+
+    public static function independentPart(array $p):bool
+    {return ($p['direct_independent_receipt']??null)===true&&($p['uc004_entity_line']??null)===1
+        &&array_key_exists('source_enrollment_id',$p)&&$p['source_enrollment_id']===null;}
+
+    private static function directPart(array $p):bool
+    {return self::independentPart($p)||(RefundRegistrationSourceResolver::kind($p)==='MEMBER'&&is_int($p['source_enrollment_id']??null));}
+
+    public static function validScope(array $scope):bool
+    {return in_array($scope['schema']??null,[self::SCHEMA,self::BANK_SCHEMA],true);}
+
+    public static function orderedScope(array $scope):array
+    {
+        $keys=['schema','uuid_payment','ds_order','enrollment_id','uuid_factura','line_id','lots','confirmed_charge_cents'];
+        self::need(count($scope)===count($keys)&&array_diff($keys,array_keys($scope))===[]&&self::validScope($scope));
+        $out=[];foreach($keys as $key)$out[$key]=$scope[$key];
+        return $out;
+    }
+
+    public static function sameScope(array $a,array $b):bool
+    {return self::orderedScope($a)===self::orderedScope($b);}
+
+    /** Exact confirmed transfer recorded by the native INTRANET receipt owner.
+     * A migrated ledger entry or a bank reference alone does not qualify. */
+    public static function lockedBankCharge(PDO $db,string $uuid):array
+    {
+        self::need($db->inTransaction()&&CourseReceiptOwnershipJournal::uuid($uuid));
+        $p=InvoicePaymentLinkService::one($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
+        self::need(is_array($p)&&$p['TIPUS_MOVIMENT']==='CHARGE'&&$p['ESTAT']==='CONFIRMED'
+            &&$p['METODE']==='TRANSFERENCIA'&&$p['SOURCE_CHANNEL']==='INTRANET'&&empty($p['DS_ORDER'])
+            &&is_string($p['REFERENCIA_BANCARIA'])&&trim($p['REFERENCIA_BANCARIA'])!==''
+            &&CourseReceiptOwnershipJournal::sha($p['PAYLOAD_HASH']??null)&&DecimalAmount::cents($p['IMPORT'])>0);
+        $ref=$p['REFERENCIA_BANCARIA'];
+        $keys=['BANK_REFERENCE|'.$ref,'BANK_REF|'.$ref];
+        if(!empty($p['PROVIDER_REF']))$keys[]='PROVIDER_REF|'.$p['PROVIDER_REF'];
+        $claims=InvoicePaymentLinkService::rows($db,'SELECT RECEIPT_KEY,UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_KEY IN ('.implode(',',array_fill(0,count($keys),'?')).') FOR UPDATE',$keys);
+        self::need(array_intersect(array_column($claims,'RECEIPT_KEY'),array_slice($keys,0,2))!==[]
+            &&array_values(array_unique(array_column($claims,'UUID_PAYMENT')))===[$uuid]);
+        if(!empty($p['PROVIDER_REF']))self::need(in_array('PROVIDER_REF|'.$p['PROVIDER_REF'],array_column($claims,'RECEIPT_KEY'),true));
+        $other=InvoicePaymentLinkService::rows($db,'SELECT UUID_PAYMENT FROM payment_transaction WHERE REFERENCIA_BANCARIA=? LIMIT 2 FOR UPDATE',[$ref]);
+        self::need(array_column($other,'UUID_PAYMENT')===[$uuid]);
+        return $p;
+    }
+
+    /** No bank instruction: only re-read the registered source receipt. */
+    public static function lockedReceipt(PDO $db,string $uuid):array
+    {
+        $p=InvoicePaymentLinkService::one($db,'SELECT METODE,DS_ORDER FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
+        self::need(is_array($p));
+        if($p['METODE']==='TRANSFERENCIA')return self::lockedBankCharge($db,$uuid);
+        self::need($p['METODE']==='REDSYS'&&is_string($p['DS_ORDER']));
+        return IndependentInvoiceRefundLedger::lockedOriginalCharge($db,$uuid,$p['DS_ORDER'],true);
+    }
+
+    public static function candidateForSnapshot(PDO $db,int $id,array $snapshot):?array
+    {
+        $payments=array_unique(array_column($snapshot['receipt_attributions_by_lot']??[],'uuid_payment'));
+        if(count($payments)!==1||!is_string(reset($payments)))return null;
+        return self::candidate($db,$id,$snapshot,reset($payments));
+    }
+
+    /** A local receipt scope is not a personal ownership certificate. */
+    public static function scoped(PDO $db,int $id,array $snapshot):array
+    {
+        if(($snapshot['owner_verified']??false)===true)return $snapshot;
+        $scope=self::candidateForSnapshot($db,$id,$snapshot);
+        if($scope!==null)$snapshot['original_tpv_scope']=$scope;
+        return $snapshot;
+    }
 
     private static function need(bool $ok):void
     {
@@ -25,13 +99,10 @@ final class Fac044OriginalTpvReturn
     {
         self::need($db->inTransaction()&&getenv('SIF_ENV')==='development'
             &&($snapshot['receipts_verified']??false)===true
-            &&is_int($snapshot['protected_cents']??null)&&$snapshot['protected_cents']>=0
             &&CourseReceiptOwnershipJournal::uuid($payment)&&$id>0);
         $roots=$snapshot['receipt_attributions_by_lot']??[];
         self::need(is_array($roots)&&$roots!==[]&&count($roots)<=200);
-        $p=InvoicePaymentLinkService::one($db,'SELECT DS_ORDER FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$payment]);
-        self::need(is_array($p)&&is_string($p['DS_ORDER']));
-        $charge=IndependentInvoiceRefundLedger::lockedOriginalCharge($db,$payment,$p['DS_ORDER']);
+        $charge=self::lockedReceipt($db,$payment);
         $invoice=null;$line=null;$lots=[];
         foreach($roots as $lot=>$r){
             self::need(($r['uuid_payment']??null)===$payment&&($r['root_movement_uuid']??null)===$lot
@@ -59,7 +130,11 @@ final class Fac044OriginalTpvReturn
         }
         self::need($total===DecimalAmount::cents($charge['IMPORT'])&&array_diff($lots,array_keys($seen))===[]);
         sort($lots,SORT_STRING);
-        return ['schema'=>self::SCHEMA,'uuid_payment'=>$payment,'ds_order'=>$p['DS_ORDER'],'enrollment_id'=>$id,
+        // Also require the complete fiscal allocation, not only the money lots.
+        $alloc=InvoicePaymentLinkService::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$payment]);
+        $allocated=0;foreach($alloc as $a){self::need($a['UUID_FACTURA']===$invoice&&in_array($a['TIPUS_ASSIGNACIO'],['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],true));$allocated+=DecimalAmount::cents($a['IMPORT_ASSIGNAT']);}
+        self::need($allocated===$total);
+        return ['schema'=>$charge['METODE']==='REDSYS'?self::SCHEMA:self::BANK_SCHEMA,'uuid_payment'=>$payment,'ds_order'=>$charge['DS_ORDER']?:null,'enrollment_id'=>$id,
             'uuid_factura'=>$invoice,'line_id'=>$line,'lots'=>$lots,'confirmed_charge_cents'=>$total];
     }
 
@@ -71,7 +146,7 @@ final class Fac044OriginalTpvReturn
 
     public static function matches(array $source,array $scope):bool
     {
-        return ($scope['schema']??null)===self::SCHEMA&&($source['original_tpv_scope']??null)===$scope
+        return self::validScope($scope)&&($source['original_tpv_scope']??null)===$scope
             &&($source['receipts_verified']??null)===true
             &&is_array($scope['lots']??null)&&$scope['lots']!==[]
             &&array_diff(array_keys($source['eligible_lots']??[]),$scope['lots'])===[]
@@ -86,7 +161,9 @@ final class Fac044OriginalTpvReturn
      * credits, specialist or multisource allocations. */
     public static function assertEvidence(array $e):void
     {
-        if(($e['beneficiary']['type']??null)!==self::BENEFICIARY) return;
+        $type=$e['beneficiary']['type']??null;
+        if($type===self::TRANSFER){self::assertTransferEvidence($e);return;}
+        if($type!==self::BENEFICIARY) return;
         $o=$e['redsys_origin']??[];$parts=$e['allocations']??[];
         self::need(($e['environment']??null)==='development'&&($e['method']??null)==='REDSYS'
             &&is_array($o)&&CourseReceiptOwnershipJournal::uuid($o['uuid_payment']??null)&&is_string($o['ds_order']??null)
@@ -95,13 +172,36 @@ final class Fac044OriginalTpvReturn
             &&($e['beneficiary']['name']??null)==='TPV original'
             &&is_array($parts)&&array_is_list($parts)&&count($parts)===1&&is_array($parts[0]));
         $p=$parts[0];
-        self::need(RefundRegistrationSourceResolver::kind($p)==='MEMBER'&&is_int($p['source_enrollment_id']??null)
+        self::need(self::directPart($p)
             &&($p['owner_type']??null)===self::BENEFICIARY&&($p['owner_ref']??null)===$o['uuid_payment']
             &&($p['ownership_basis']??null)==='DIRECT'&&($p['ownership_evidence_ref']??null)===self::destinationHash($o['uuid_payment'],$o['ds_order'])
             &&($p['consent_evidence_ref']??null)===null&&($p['uuid_credit']??null)===null
             &&!isset($p['credit_ownership_bindings'])&&!isset($p['uuid_application'])
-            &&($p['origin_payment_uuids']??null)===[$o['uuid_payment']]);
+            &&($p['origin_payment_uuids']??null)===[$o['uuid_payment']]
+            &&(!self::independentPart($p)||!isset($p['pending_refund_reservations'])));
         IndependentInvoiceRefundLedger::assertReceiptMethod($e);
+    }
+
+    /** Signed settlement, not a certificate of a person's identity. The hash
+     * binds the actual source document to one original receipt. No consent,
+     * credit, multiple origins or notification can be inferred from it. */
+    public static function assertTransferEvidence(array $e):void
+    {
+        $parts=$e['allocations']??[];$b=$e['beneficiary']??[];$uuid=$b['ref']??null;
+        self::need(($e['environment']??null)==='development'&&($e['method']??null)==='TRANSFERENCIA'
+            &&!isset($e['redsys_origin'])&&CourseReceiptOwnershipJournal::uuid($uuid)
+            &&CourseReceiptOwnershipJournal::sha($e['source_evidence_sha256']??null)
+            &&($b['name']??null)==='Transferència registrada'
+            &&($b['destination_sha256']??null)===$e['source_evidence_sha256']
+            &&($e['notification']??null)===null&&is_array($parts)&&array_is_list($parts)&&count($parts)===1&&is_array($parts[0]));
+        $p=$parts[0];
+        self::need(self::directPart($p)
+            &&($p['owner_type']??null)===self::TRANSFER&&($p['owner_ref']??null)===$uuid
+            &&($p['ownership_basis']??null)==='DIRECT'&&($p['ownership_evidence_ref']??null)===$e['source_evidence_sha256']
+            &&($p['consent_evidence_ref']??null)===null&&($p['uuid_credit']??null)===null
+            &&!isset($p['credit_ownership_bindings'])&&!isset($p['uuid_application'])
+            &&($p['origin_payment_uuids']??null)===[$uuid]
+            &&(!self::independentPart($p)||!isset($p['pending_refund_reservations'])));
     }
 
     /** Checked under case and FLOW locks before UC028 registers any receipt. */
@@ -109,11 +209,16 @@ final class Fac044OriginalTpvReturn
     {
         $display=json_decode($case['display_json'],true,16,JSON_THROW_ON_ERROR);
         $scope=$display['original_tpv_scope']??null;
-        if($scope===null)return;
+        // Neutral destinations are valid only on an explicitly scoped FAC044 case.
+        if($scope===null){self::need(!self::receiptDestination($evidence['beneficiary']['type']??null));return;}
+        self::need(self::validScope($scope));
+        self::assertEvidence($evidence);
         $origin=$evidence['redsys_origin']??[];
         $parts=$evidence['allocations']??[];
-        self::need(($evidence['method']??null)==='REDSYS'&&is_array($parts)&&array_is_list($parts)&&count($parts)===1&&is_array($parts[0])
-            &&($origin['uuid_payment']??null)===$scope['uuid_payment']&&($origin['ds_order']??null)===$scope['ds_order']
+        $method=$evidence['method']??null;
+        self::need(($method==='TRANSFERENCIA'||($method==='REDSYS'&&$scope['schema']===self::SCHEMA
+            &&($origin['uuid_payment']??null)===$scope['uuid_payment']&&($origin['ds_order']??null)===$scope['ds_order']))
+            &&is_array($parts)&&array_is_list($parts)&&count($parts)===1&&is_array($parts[0])
             &&($parts[0]['source_enrollment_id']??null)===$scope['enrollment_id']
             &&($parts[0]['uuid_factura']??null)===$scope['uuid_factura']
             &&($parts[0]['origin_payment_uuids']??null)===[$scope['uuid_payment']]
@@ -125,11 +230,14 @@ final class Fac044OriginalTpvReturn
      * and invoice; matching only the ancestry of a transferred lot is unsafe. */
     public static function assertSelection(PDO $db,array $evidence,array $selection):void
     {
-        if(($evidence['beneficiary']['type']??null)!==self::BENEFICIARY)return;
+        if(!self::receiptDestination($evidence['beneficiary']['type']??null))return;
         self::assertEvidence($evidence);
-        $p=$evidence['allocations'][0];$id=$p['source_enrollment_id'];$uuid=$evidence['redsys_origin']['uuid_payment'];
+        $p=$evidence['allocations'][0];$id=$p['source_enrollment_id'];$uuid=$p['origin_payment_uuids'][0];
         self::need(count($selection)===1&&isset($selection[$id])&&$selection[$id]!==[]);
-        $charge=IndependentInvoiceRefundLedger::lockedOriginalCharge($db,$uuid,$evidence['redsys_origin']['ds_order']);
+        $charge=self::lockedReceipt($db,$uuid);
+        self::need(DecimalAmount::cents($charge['IMPORT'])>=RefundRegistrationSourceResolver::cents($evidence['amount'])
+            &&$charge['DATA_MOVIMENT']<=$evidence['settled_at']);
+        if($evidence['method']==='REDSYS')self::need($charge['METODE']==='REDSYS'&&$charge['DS_ORDER']===$evidence['redsys_origin']['ds_order']);
         $roots=(new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator()))
             ->findLogicalExternalAllocationsForPayment($db,$uuid,true);
         $gross=0;$seen=[];
@@ -137,15 +245,15 @@ final class Fac044OriginalTpvReturn
             self::need(($root['UUID_PAYMENT']??null)===$uuid&&($root['UUID_FACTURA']??null)===$p['uuid_factura']
                 &&(int)($root['ID_INSC_DESTI']??0)===$id&&($root['CURRENCY']??null)==='EUR'
                 &&CourseReceiptOwnershipJournal::uuid($root['UUID_MOVEMENT']??null)&&!isset($seen[$root['UUID_MOVEMENT']]));
-            $seen[$root['UUID_MOVEMENT']]=true;$gross+=DecimalAmount::cents($root['IMPORT']);
+            $seen[$root['UUID_MOVEMENT']]=$root['ID_FACTURA_LINIA'];$gross+=DecimalAmount::cents($root['IMPORT']);
         }
         self::need($gross===DecimalAmount::cents($charge['IMPORT'])&&array_diff_key($selection[$id],$seen)===[]);
         foreach($selection[$id] as $lot=>$n){
             $r=InvoicePaymentLinkService::one($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE',[$lot]);
             self::need(is_array($r)&&$r['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'&&$r['UUID_PAYMENT']===$uuid
-                &&$r['UUID_FACTURA']===$p['uuid_factura']&&(int)$r['ID_INSC_DESTI']===$id
+                &&(int)$r['ID_INSC_DESTI']===$id
                 &&(int)($r['ID_INSC_ORIGEN']??0)===0&&$r['UUID_CREDIT']===null);
-            $line=InvoicePaymentLinkService::one($db,'SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE ID=? FOR UPDATE',[$r['ID_FACTURA_LINIA']]);
+            $line=InvoicePaymentLinkService::one($db,'SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE ID=? FOR UPDATE',[$seen[$lot]]);
             self::need(is_array($line)&&$line['SOURCE_TYPE']==='INSCRIPCIO'&&$line['UUID_FACTURA']===$p['uuid_factura']&&(string)$line['SOURCE_ID']===(string)$id);
         }
     }

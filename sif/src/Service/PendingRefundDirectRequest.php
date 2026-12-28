@@ -89,7 +89,7 @@ final class PendingRefundDirectRequest
         if ($type==='PRICE_REDUCTION') $evidence['reduction_ref']=$a['reduction_ref'];
         if(isset($a['original_tpv_scope'])){
             $scope=$a['original_tpv_scope'];
-            self::requireValid(is_array($scope)&&($scope['schema']??null)===Fac044OriginalTpvReturn::SCHEMA
+            self::requireValid(is_array($scope)&&Fac044OriginalTpvReturn::validScope($scope)
                 &&($scope['uuid_payment']??null)===$payment&&($scope['enrollment_id']??null)===$enrollment
                 &&($scope['uuid_factura']??null)===$invoice&&($scope['line_id']??null)===$line
                 &&is_array($scope['lots']??null)&&array_diff(array_keys($lots),$scope['lots'])===[]);

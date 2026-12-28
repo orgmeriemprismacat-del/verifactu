@@ -65,10 +65,18 @@ final class TransitionalEnrollmentSignedEvidence
     ): self {
         self::guard(getenv('SIF_ENV') === 'development' && extension_loaded('openssl'));
         [$commercial, $n] = self::key('OBLIGATION');
-        [$accounting, $other] = self::key('OWNERSHIP');
-        self::guard($n !== $other);
         $quote = self::read('OBLIGATION', $commercial, $quoteJson, $quoteSignature);
-        $owners = self::read('OWNERSHIP', $accounting, $ownersJson, $ownersSignature);
+        $receiptOnly=$ownersJson===''&&$ownersSignature==='';
+        if($receiptOnly){
+            // No ownership statement is issued. A separately signed approval
+            // must identify the exact receipt scope and PAY re-reads it under FLOW.
+            self::guard(is_int($quote['context']['payment_cents']??null)&&$quote['context']['payment_cents']>0);
+            $owners=['context'=>$quote['context'],'proof'=>[],'expires'=>$quote['expires']];
+        }else{
+            [$accounting, $other] = self::key('OWNERSHIP');
+            self::guard($n !== $other);
+            $owners = self::read('OWNERSHIP', $accounting, $ownersJson, $ownersSignature);
+        }
         $context = $quote['context'];
         foreach (['request_id','actor_id','input_hash','source_hash','snapshot_hash'] as $field) {
             self::guard(is_string($context[$field] ?? null) && $context[$field] !== ''
@@ -80,7 +88,7 @@ final class TransitionalEnrollmentSignedEvidence
         foreach (['enrollment_id','idpag','state','price_cents','payment_cents'] as $field) {
             self::guard(isset($context[$field]) && ($owners['context'][$field] ?? null) === $context[$field]);
         }
-        self::guard($owners['proof'] !== []);
+        self::guard($receiptOnly||$owners['proof'] !== []);
         return new self($context, $quote['proof'], $owners['proof'], min($quote['expires'], $owners['expires']),
             hash('sha256', $quoteJson."\0".$ownersJson));
     }
@@ -160,8 +168,8 @@ final class TransitionalEnrollmentSignedEvidence
         self::guard(getenv('SIF_ENV') === 'development' && extension_loaded('openssl'));
         [$key, $modulus] = self::key('APPROVAL');
         [, $commercial] = self::key('OBLIGATION');
-        [, $accounting] = self::key('OWNERSHIP');
-        self::guard($modulus !== $commercial && $modulus !== $accounting);
+        self::guard($modulus !== $commercial);
+        if($this->lots!==[]){[, $accounting]=self::key('OWNERSHIP');self::guard($modulus!==$accounting);}
         $data = self::read('APPROVAL', $key, $json, $signature);
         $context = $data['context'];
         self::guard(count($context) === count($this->context));
@@ -185,6 +193,11 @@ final class TransitionalEnrollmentSignedEvidence
             self::guard(($plan[$field] ?? null) === $context[$field]);
         }
         self::guard(($plan['decision']['paid'] ?? null) === $context['payment_cents']);
+        if($this->lots===[]){
+            $scope=$plan['direct_receipt_scope']??null;
+            self::guard(is_array($scope)&&Fac044OriginalTpvReturn::validScope($scope)
+                &&($scope['enrollment_id']??null)===$context['enrollment_id']&&($plan['owner_key']??null)===null);
+        }else self::guard(!isset($plan['direct_receipt_scope']));
         if ($context['payment_cents']===0) {
             self::guard(count($this->lots)===2 && ($this->lots['no_funds']??null)===true
                 && is_string($this->lots['evidence_ref']??null) && trim($this->lots['evidence_ref'])!==''
@@ -227,6 +240,7 @@ final class TransitionalEnrollmentSignedEvidence
             function (PDO $sif, string $id, int $number, string $operator) use ($approval, $approvalExpires): array {
                 self::guard($approvalExpires === null || time() < $approvalExpires);
                 $plan = $approval($sif, $id, $number, $operator);
+                if($this->lots===[])self::guard($approvalExpires!==null&&is_array($plan['direct_receipt_scope']??null));
                 if ($this->context['payment_cents']===0) self::guard($approvalExpires!==null
                     && count($this->lots)===2 && ($this->lots['no_funds']??null)===true
                     && is_string($this->lots['evidence_ref']??null)
