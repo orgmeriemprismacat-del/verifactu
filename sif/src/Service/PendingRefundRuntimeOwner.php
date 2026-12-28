@@ -239,7 +239,6 @@ final class PendingRefundRuntimeOwner
             if ($activeHistory!==StudentWalletFamilyEvidence::historyIds($sif,[$id],true,true)
                 ||$historicalPlan!==StudentWalletFamilyEvidence::historicalReadPlan($web,$id,$dni,$activeHistory,$discovered))
                 throw new \DomainException('Historical wallet family changed');
-            $families=StudentWalletFamilyEvidence::baselineFamily($discovered);
             $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,
                 $historicalPlan['representatives'],$historicalPlan['families']);
             $q=$web->prepare('SELECT ID FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? FOR UPDATE');
@@ -249,15 +248,13 @@ final class PendingRefundRuntimeOwner
                 throw new \DomainException('FAC044 all-channel fence unavailable');
             $cases=new PendingRefundCases($sif);
             $held=$cases->reservations($id);
-            // Direct family reads keep their native member evidence. An
-            // incoming lot needs the same live owner check as a new transfer.
+            // Use one live ownership path for direct and incoming lots.
+            // In particular a direct family receipt can have a current
+            // accounting certificate, not only a native Redsys certificate.
             $evidence=new StudentWalletHistoricalReadEvidence(
                 static function(PDO $db,int $member,array $roots,?int $destination,StudentWalletHistoricalReadEvidence $read)
-                    use($web,$config,$baseline,$families,$discovered,$history,$ids):array {
-                    $provider=count($history)>count($ids)||array_filter($roots,static fn($r)=>isset($r['incoming_transfer_uuid']))!==[]
-                        ?StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline,false,$read)
-                        :($families===[]?CourseTermsFundEvidence::commercialEvidence($web,$config['providers'])
-                        :StudentWalletFamilyEvidence::evidence($web,$config['providers'],$discovered));
+                    use($web,$config,$baseline):array {
+                    $provider=StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline,false,$read);
                     return $provider($db,$member,$roots,$destination);
                 },$historicalPlan['shared']);
             $snapshot=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,$evidence);

@@ -94,4 +94,32 @@ checkWallet($commercial::reservationOwnerPartition($roots,['compensation'=>$owne
 checkWallet($commercial::reservationOwnerPartition($roots,$owners,42)===null);
 checkWallet($commercial::reservationOwnerPartition($roots,$owners+['foreign'=>str_repeat('c',64)],null)===null);
 checkWallet($commercial::reservationOwnerPartition($roots,array_replace($owners,['direct'=>'invalid']),null)===null);
+// Exact multi-receipt attribution is a read-only historical exception.
+$snapshot=\Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot::class;
+$a='00000000-0000-0000-0000-000000000011';
+$b='00000000-0000-0000-0000-000000000012';
+$ra=['root_movement_uuid'=>$a,'root_enrollment_id'=>17];
+$rb=['root_movement_uuid'=>$b,'root_enrollment_id'=>17];
+$edgeA=['cents'=>1200,'parent_cents'=>4000,'root'=>$ra];
+$edgeB=['cents'=>800,'parent_cents'=>800,'root'=>$rb];
+$partition=$snapshot::historicalReceiptPartition(2000,[$edgeA,$edgeB]);
+checkWallet($partition===['historical_receipt_parts'=>[$a=>['root'=>$ra,'cents'=>1200],$b=>['root'=>$rb,'cents'=>800]]]);
+checkWallet($snapshot::historicalReceiptPartition(2000,[$edgeB,$edgeA])===$partition);
+checkWallet($snapshot::historicalReceiptPartition(2400,[$edgeA,$edgeA])===$ra);
+checkWallet($snapshot::historicalReceiptPartition(2000,[['cents'=>2000,'parent_cents'=>2000,'root'=>$partition]])===$partition);
+$joined=$snapshot::historicalReceiptPartition(3200,[['cents'=>2000,'parent_cents'=>2000,'root'=>$partition],$edgeA]);
+checkWallet($joined['historical_receipt_parts'][$a]['cents']===2400&&$joined['historical_receipt_parts'][$b]['cents']===800);
+foreach ([
+    static fn()=>$snapshot::singleReceiptRoot(2000,[$edgeA,$edgeB]),
+    static fn()=>$snapshot::historicalReceiptPartition(1900,[$edgeA,$edgeB]),
+    static fn()=>$snapshot::historicalReceiptPartition(1600,[['cents'=>1600,'parent_cents'=>2000,'root'=>$partition]]),
+    static fn()=>$snapshot::historicalReceiptPartition(1200,[array_replace($edgeA,['parent_cents'=>1100])]),
+    static fn()=>$snapshot::historicalReceiptPartition(2400,[$edgeA,array_replace($edgeA,['root'=>array_replace($ra,['root_enrollment_id'=>99])])]),
+    static fn()=>$snapshot::assertHistoricalWholeLot(1999,$partition['historical_receipt_parts']),
+    static fn()=>$snapshot::assertHistoricalWholeLot(2000,array_replace($partition['historical_receipt_parts'],[$a=>['root'=>$rb,'cents'=>1200]])),
+] as $reject) {
+    try {$reject();checkWallet(false);} catch (DomainException) {checkWallet(true);}
+}
+$snapshot::assertHistoricalWholeLot(2000,$partition['historical_receipt_parts']);
+checkWallet(true);
 echo "Wallet: $n assertions PASS\n";
