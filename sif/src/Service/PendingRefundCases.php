@@ -288,11 +288,11 @@ final class PendingRefundCases
      * historical recovery as the mass cancellation owner. */
     public function transferReservedWithdrawal(PDO $web,string $caseId,int $origin,int $version,
         string $actor,string $name,int $destination,array $context,
-        TransitionalEnrollmentCommercialEvidence $commercial,PendingRefundRuntimeFence $fence,
-        \Closure $readExecutionApproval,EnrollmentFundTransferService $writer,array $audit,bool $preview=false,?array $selection=null):array
+        callable $commercial,PendingRefundRuntimeFence $fence,
+        \Closure $readExecutionApproval,EnrollmentFundTransferService $writer,array $audit,bool $preview=false,?array $selection=null,?string $reviewToken=null):array
     {
         return $this->transferReserved($web,null,$origin,null,$version,$actor,$name,$destination,
-            'FAC044|DIRECT|'.$caseId.'|'.$version,$context,$commercial,$fence,$readExecutionApproval,$writer,$audit,$caseId,$preview,$selection);
+            'FAC044|DIRECT|'.$caseId.'|'.$version,$context,$commercial,$fence,$readExecutionApproval,$writer,$audit,$caseId,$preview,$selection,$reviewToken);
     }
 
     private function lockedDirectReservedTransfer(string $id,int $version,string $actor,int $origin):array
@@ -335,7 +335,8 @@ final class PendingRefundCases
         $display=json_decode((string)($row['display_json']??''),true,16,JSON_THROW_ON_ERROR);
         self::requireValid(CourseReceiptOwnershipJournal::uuid($id) && $origin>0 && $version>0 && $version<4294967294
             && ($row['case_id']??null)===$id && self::persistedCents($row['version']??null)===$version
-            && ($row['state']??null)==='DECISION_REQUIRED' && ($display['origin']??null)==='Baixa'
+            && ($row['state']??null)==='DECISION_REQUIRED' && (($display['origin']??null)==='Baixa'
+                ||(($display['origin']??null)==='Anul·lació de curs'&&Fac044NativeDisposition::receiptScope($display['original_tpv_scope']??null,$origin)))
             && ($display['enrollment_ids']??null)===[$origin] && ($display['resolution']??'DECISION_PENDING')==='DECISION_PENDING'
             && !array_key_exists('change_discount_percent',$display)
             && self::persistedCents($row['authorized_cents']??null)===0 && self::persistedCents($row['confirmed_cents']??null)===0);
@@ -359,7 +360,8 @@ final class PendingRefundCases
         self::requireValid($sum===$reserved);ksort($own,SORT_STRING);
         return ['case'=>['case_id'=>$id,'origin_key'=>$row['origin_key']??null,'enrollment_id'=>$origin,'version'=>$version,
             'state'=>'DECISION_REQUIRED','requested_cents'=>$requested,'authorized_cents'=>0,'confirmed_cents'=>0,'reserved_cents'=>$reserved],
-            'own'=>$own,'prior_transferred_cents'=>$prior];
+            'own'=>$own,'prior_transferred_cents'=>$prior]
+            +(Fac044NativeDisposition::receiptScope($display['original_tpv_scope']??null,$origin)?['native_receipt'=>$display['original_tpv_scope']]:[]);
     }
 
     /** A UI selection is a vector of exact integer cents in canonical UUID order;
@@ -382,8 +384,8 @@ final class PendingRefundCases
 
     private function transferReserved(PDO $web,?string $edition,int $origin,?string $event,
         int $version,string $actor,string $name,int $destination,string $operationKey,array $context,
-        TransitionalEnrollmentCommercialEvidence $commercial,PendingRefundRuntimeFence $fence,
-        \Closure $readExecutionApproval,EnrollmentFundTransferService $writer,array $audit,?string $directCase=null,bool $preview=false,?array $selection=null):array
+        callable $commercial,PendingRefundRuntimeFence $fence,
+        \Closure $readExecutionApproval,EnrollmentFundTransferService $writer,array $audit,?string $directCase=null,bool $preview=false,?array $selection=null,?string $reviewToken=null):array
     {
         $this->transactionRequired();
         self::requireValid(getenv('SIF_ENV')==='development'
@@ -438,9 +440,12 @@ final class PendingRefundCases
         $academic=TransitionalCourseChangeFunds::massAcademicIdentity($moneyRows,$academicRows,$origin,$destination);
         if ($directCase===null) TransitionalCourseChangeFunds::assertMassEdition($edition,$academic);
         $snapshot=new TransitionalEnrollmentFundSnapshot();
-        $source=$snapshot->read($this->db,$origin,$commercial,$destination,$directCase===null?'COURSE_CHANGE':'CONSENT_BOUND');
+        $nativeReceipt=$directCase!==null?($handoff['native_receipt']??null):null;
+        $nativeFiscal=$nativeReceipt===null?null:Fac044NativeDisposition::fiscal($this->db,$nativeReceipt);
+        $source=$nativeReceipt===null?$snapshot->read($this->db,$origin,$commercial,$destination,$directCase===null?'COURSE_CHANGE':'CONSENT_BOUND')
+            :Fac044NativeDisposition::snapshot($this->db,$moneyRows[$origin],$nativeReceipt,$nativeFiscal);
         $held=$this->reservations($origin);ksort($held,SORT_STRING);
-        $view=self::availabilityForLots($source,$held);
+        $view=self::availabilityForLots($source,$held,$nativeReceipt===null?null:$source['original_tpv_scope']);
         self::requireValid($view['status']==='CALCULATED'
             && $source['ledger_cents']===$baseline[$origin]['before_cents']
             && ($context['source_idpag']??null)===$baseline[$origin]['idpag']
@@ -460,7 +465,24 @@ final class PendingRefundCases
             'cancellation_event'=>$event,'origin'=>$origin,'destination'=>$destination,'operation_key'=>$operationKey,
             'context'=>$context,'baseline'=>$baseline,'money_rows'=>$moneyRows,'parts'=>$parts,'roots'=>$roots,
             'academic_sha256'=>$academic['identity_sha256'],'change_discount_percent'=>$handoff['change_discount_percent']??null,
-            'economic_sha256'=>TransitionalCourseChangeFunds::massEconomicDigest($source,$view,$held)];
+            'economic_sha256'=>$nativeReceipt===null?TransitionalCourseChangeFunds::massEconomicDigest($source,$view,$held)
+                :TransitionalCourseChangeEventBinding::digest([$source,$view,$held])];
+        if ($nativeReceipt!==null) {
+            // Every native fund remains held until this exact scoped transfer
+            // plus WEB ACK. Existing destination F1 is mandatory; no new
+            // fiscal document or personal ownership proof is manufactured.
+            self::requireValid($view['protected_cents']===0&&$held===$own&&$nativeFiscal['rectification']!==null);
+            $invoice=Fac044NativeDisposition::destination($this->db,$destination,$baseline[$destination],
+                $nativeFiscal,$academicRows[$origin]['DNI'],$amount);
+            $scope['native_receipt']=Fac044OriginalTpvReturn::orderedScope($nativeReceipt);
+            $scope['native_destination']=$invoice;
+            $readExecutionApproval=static function(PDO $s,PDO $w,array $locked)use($invoice,$preview,$reviewToken,$nativeFiscal,$nativeReceipt):array {
+                self::requireValid(Fac044NativeDisposition::fiscal($s,$nativeReceipt)===$nativeFiscal);
+                $approval=Fac044NativeDisposition::transferDecision($locked,$invoice);
+                self::requireValid($preview||($reviewToken!==null&&hash_equals(ReservedWithdrawalApproval::token($locked,$approval),$reviewToken)));
+                return $approval;
+            };
+        }
         if ($reservation!==null) $scope['reservation']=$reservation;
         if ($preview) {
             $checkpoint();
@@ -493,7 +515,8 @@ final class PendingRefundCases
         self::requireValid($readCase()===$handoff
             && $this->reservations($origin)===$held && $this->reservations($destination)===[]
             && $projector->capturePreEffectBaseline($this->db,$web,$ids)===$baseline);
-        $fresh=$snapshot->read($this->db,$origin,$commercial,$destination,$directCase===null?'COURSE_CHANGE':'CONSENT_BOUND');
+        $fresh=$nativeReceipt===null?$snapshot->read($this->db,$origin,$commercial,$destination,$directCase===null?'COURSE_CHANGE':'CONSENT_BOUND')
+            :Fac044NativeDisposition::snapshot($this->db,$moneyRows[$origin],$nativeReceipt,$nativeFiscal);
         self::requireValid($fresh===$source);
         $checkpoint();
         // Fresh execution only. Recovery must inspect the original case /
@@ -679,7 +702,9 @@ final class PendingRefundCases
         self::requireValid($authorized===$confirmed && $requested-$confirmed===$total+$reserved
             && $reserved===array_sum($remaining)
             && ($display['enrollment_ids']??null)===[$proof['origin']]
-            && ($display['origin']??null)===(PendingRefundReservedTransferProof::isCourseCancellation($proof)?'Anul·lació de curs':'Baixa')
+            && (($display['origin']??null)===(PendingRefundReservedTransferProof::isCourseCancellation($proof)?'Anul·lació de curs':'Baixa')
+                ||(!PendingRefundReservedTransferProof::isCourseCancellation($proof)&&($display['origin']??null)==='Anul·lació de curs'
+                    &&Fac044NativeDisposition::receiptScope($display['original_tpv_scope']??null,$proof['origin'])))
             && ($display['destination_enrollment_id']??null)===$proof['destination']
             && ($display['transferred_cents']??null)===$total
             && $this->positiveCaseLots($proof['case_id'],$proof['origin'],$locked)===$remaining);
@@ -1378,11 +1403,15 @@ final class PendingRefundCases
             && ($retained===0 || $view['protected_cents']===$retained)
             && $view['available_cents']===0);
         $this->transactionRequired();
-        $changed=$this->query('UPDATE pending_refund_case SET version=version+1
+        // Native ordinary full-release children become visibly course
+        // cancellations; the original BAIXA origin and link remain immutable.
+        $nativeDisplay=$receiptScope!==null && $retention===null && $splitVersion===null && $registrations===[]
+            && $originalReservation!==null && ($row['state']??null)==='DECISION_REQUIRED';
+        $changed=$this->query('UPDATE pending_refund_case SET version=version+1'.($nativeDisplay?',display_json=?':'').'
             WHERE case_id=? AND version=? AND state=? AND requested_cents=? AND authorized_cents=?
             AND confirmed_cents=? AND reserved_cents=?',
-            [$id,$reuse['version'],$row['state'],$row['requested_cents'],$row['authorized_cents'],
-                $row['confirmed_cents'],$row['reserved_cents']]);
+            array_merge($nativeDisplay?[json_encode($display,JSON_THROW_ON_ERROR)]:[],[$id,$reuse['version'],$row['state'],$row['requested_cents'],$row['authorized_cents'],
+                $row['confirmed_cents'],$row['reserved_cents']]));
         self::requireValid($changed->rowCount()===1);
         $this->event($id,$reuse['version']+1,$actor,$name,'note','Vinculació a anul·lació de curs (expedient existent)',$proof);
         $this->transactionRequired();
@@ -3035,6 +3064,31 @@ final class PendingRefundCases
         }
     }
 
+    /** The authenticated operator's agreement and the real fiscal net are
+     * sufficient for a direct ordinary receipt. No new ownership assertion,
+     * protection certificate or external signature is created. */
+    public function transitionWithNativeRetention(PDO $web,string $actor,string $name,string $id,int $version,
+        string $action,string $reason,array $selected,\Closure $check):void
+    {
+        $this->transactionRequired();
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($this->db,$web);
+        $guard=function(array $scope,array $before,array $after)use($web,$id,$check):void {
+            $row=$this->query('SELECT display_json FROM pending_refund_case WHERE case_id=? FOR UPDATE',[$id])->fetchColumn();
+            $display=json_decode((string)$row,true,16,JSON_THROW_ON_ERROR);
+            $receipt=$display['original_tpv_scope']??null;
+            self::requireValid(Fac044NativeDisposition::receiptScope($receipt,$scope['enrollment_id'])
+                &&in_array($display['origin']??null,['Baixa','Anul·lació de curs'],true));
+            $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$scope['enrollment_id']);
+            $check($source,$receipt);
+            $fiscal=Fac044NativeDisposition::fiscal($this->db,$receipt);
+            $snapshot=Fac044NativeDisposition::snapshot($this->db,$source,$receipt,$fiscal);
+            $held=$this->reservations($scope['enrollment_id']);ksort($held,SORT_STRING);
+            self::requireValid($held===$before);
+            self::assertProtectedRetention($snapshot,$before,$after,$snapshot['original_tpv_scope']);
+        };
+        $this->transitionInternal($actor,$name,$id,$version,$action,$reason,$selected,$guard,null,true);
+    }
+
     /** Extra decision binding; the shared commercial adapter still validates
      * the authoritative WEB identity, approved flag, state and protected amount.
      */
@@ -3055,7 +3109,7 @@ final class PendingRefundCases
      * must exhaust the reconciled ledger. No foreign holds, free remainder,
      * inferred ownership, or partial ledger provenance accepted.
      */
-    public static function assertProtectedRetention(array $snapshot,array $before,array $after):void
+    public static function assertProtectedRetention(array $snapshot,array $before,array $after,?array $directScope=null):void
     {
         self::requireValid($before!==[] && array_diff_key($after,$before)===[] && array_diff_key($before,$after)===[]);
         $total=0;$remaining=0;
@@ -3072,13 +3126,14 @@ final class PendingRefundCases
             && ($snapshot['ledger_cents']??null)===$total
             && ($snapshot['web_cents']??null)===$total
             && ($snapshot['protected_cents']??null)===$release
-            && ($snapshot['receipts_verified']??null)===true && ($snapshot['owner_verified']??null)===true);
+            && ($snapshot['receipts_verified']??null)===true && (($snapshot['owner_verified']??null)===true
+                ||($directScope!==null&&Fac044OriginalTpvReturn::matches($snapshot,$directScope))));
         ksort($gross,SORT_STRING);ksort($before,SORT_STRING);
         self::requireValid($gross===$before);
         // Existing shared availability policy evaluates the proposed final
         // hold, not the temporarily overlapping pre-release hold/protection.
         $remainingLots=array_filter($after,static fn(int $n):bool=>$n>0);
-        $view=self::availabilityForLots($snapshot,$remainingLots);
+        $view=self::availabilityForLots($snapshot,$remainingLots,$directScope);
         self::requireValid($view['status']==='CALCULATED' && $view['reserved_cents']===$remaining
             && $view['protected_cents']===$release && $view['available_cents']===0);
     }
@@ -3326,7 +3381,11 @@ final class PendingRefundCases
         }
         $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
         self::requireValid(($display['unallocated_receipt']??false)!==true && ($display['usoc_entity_account']??false)!==true && ($display['uc004_entity_account']??false)!==true);
-        if(isset($display['original_tpv_scope'])) self::requireValid(!in_array($action,['retain','split','change_pending'],true));
+        if(isset($display['original_tpv_scope'])) {
+            $native=Fac044NativeDisposition::receiptScope($display['original_tpv_scope'],$lockedIds[0]??0)&&count($lockedIds)===1;
+            if(in_array($action,['retain','split'],true)) self::requireValid($native&&$retentionGuard!==null);
+            if($action==='change_pending') self::requireValid($native);
+        }
         $courseCancellation=($display['origin']??null)==='Anul·lació de curs';
         $changePending=($display['resolution']??null)==='CHANGE_PENDING';
         if ($action==='change_pending') {
@@ -4329,7 +4388,9 @@ final class PendingRefundCases
     /** Candidate only, not title, consent, amount availability or fiscal approval. */
     public static function canPreviewWithdrawalTransfer(array $case):bool
     {
-        return !isset($case['original_tpv_scope']) && ($case['original_tpv_only']??false)!==true && ($case['origin']??null)==='Baixa' && ($case['state']??null)==='DECISION_REQUIRED'
+        return ((($case['original_tpv_only']??false)!==true && !isset($case['original_tpv_scope']) && ($case['origin']??null)==='Baixa')
+            || (($case['native_disposition_candidate']??false)===true && in_array($case['origin']??null,['Baixa','Anul·lació de curs'],true)))
+            && ($case['state']??null)==='DECISION_REQUIRED'
             && ($case['resolution']??'DECISION_PENDING')==='DECISION_PENDING'
             && !array_key_exists('change_discount_percent',$case)
             && (!array_key_exists('transferred_cents',$case) ? !array_key_exists('destination_enrollment_id',$case)
@@ -4472,6 +4533,8 @@ final class PendingRefundCases
                 $c['original_tpv_only']=true;
                 $c['direct_receipt_return']=true;
                 $c['original_tpv_available']=Fac044OriginalTpvReturn::tpvScope($c['original_tpv_scope']);
+                $c['native_disposition_candidate']=Fac044NativeDisposition::receiptScope($c['original_tpv_scope'],$c['enrollment_ids'][0]??0)
+                    &&in_array($c['origin']??null,['Baixa','Anul·lació de curs'],true);
                 unset($c['original_tpv_scope']);
             }
             foreach (['case_id','state'] as $key) $c[$key]=$r[$key];

@@ -565,6 +565,36 @@ final class IntranetCancellationCommand
             && ($action==='confirm'?is_string($ticket)&&preg_match('/^[a-f0-9]{64}$/D',$ticket):$ticket===null));
         $result=self::runInternal($user,$id,$row['DNI'],$action,$action==='confirm'?['ticket'=>$ticket]:[],$binding,$guard);
         $guard();
+        // The confirmed edition operation is the administrative decision. PAY
+        // still checks the frozen child, real receipt and executed fiscal facts.
+        // Never acquire the PAY lock while runInternal holds the WEB named lock.
+        if($action==='resume' && ($result['phase']??null)==='REVIEW'
+            && getenv('INTRA_CANCELLATION_2008_PAID')==='1' && ($result['review_stored']??false)===true
+            && ($result['review']['pay_clear']??false)===true
+            && ($result['draft']['paid']??0)>0 && is_string($result['ticket']??null)) {
+            $roots=array_values(array_filter($result['review']['documents']??[],static fn(array $d):bool=>($d['role']??null)==='ROOT'));
+            if(count($roots)===1&&!in_array($roots[0]['scope']??null,['member','unattributed'],true)) {
+                $client=SifInternalApiClient::forCourseStatus();
+                // Refresh the still-undecided SIF snapshot after an actual
+                // fiscal correction. The stable request never changes.
+                $fresh=$client->manageEnrollmentCancellation($actor,$roles,
+                    ['action'=>'preview','request_id'=>$binding['baixa_request'],'id_insc'=>$id,'reason_code'=>'ADMIN_CANCELLATION']);
+                self::ensure(($fresh['_http_status']??null)===200&&($fresh['ok']??null)===true
+                    &&($fresh['request_id']??null)===$binding['baixa_request']&&($fresh['state']??null)==='DECISION_REQUIRED');
+                $guard();
+                $reply=$client->manageEnrollmentCancellation($actor,$roles,
+                    ['action'=>'apply_operator_course','request_id'=>$binding['baixa_request'],'id_insc'=>$id,'ticket'=>$result['ticket']]);
+                // A missing fiscal correction remains a real review, not a
+                // fabricated approval. Unknown responses resume the original.
+                if(($reply['_http_status']??null)===200&&($reply['ok']??null)===true
+                    &&($reply['request_id']??null)===$binding['baixa_request']&&($reply['enrollment_id']??null)===$id
+                    &&($reply['state']??null)==='ECONOMIC_FISCAL_APPLIED') {
+                    $guard();
+                    $result=self::runInternal($user,$id,$row['DNI'],'resume',[],$binding,$guard);
+                }
+            }
+        }
+        $guard();
         return $result+['baixa_request'=>$binding['baixa_request'],'child_key'=>$binding['child_key']];
     }
 
@@ -911,7 +941,7 @@ final class IntranetCancellationCommand
                         && ($case['state']??null)==='DECISION_REQUIRED' && is_array($case['snapshot']??null)) {
                         $snapshot=$case['snapshot'];
                         $response['review']=self::review($row,$snapshot,$intent);
-                        if ($batch===null && $finalTicket===null) {
+                        if ($finalTicket===null) {
                             $response['review']=self::checkReviewLink($response['review'],
                                 new SifPaymentLinkAdminService($clientForOperation()),$user,$id,$idpag,
                                 self::automatic($row,$snapshot,$intent));

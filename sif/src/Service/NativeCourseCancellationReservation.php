@@ -106,7 +106,9 @@ final class NativeCourseCancellationReservation
         }
         $display=json_decode((string)($row['display_json']??''),true,16,JSON_THROW_ON_ERROR);
         self::require(is_array($display) && ($display['reference']??null)===$case['REQUEST_ID']
-            && ($display['origin']??null)==='Baixa' && ($display['enrollment_ids']??null)===[$enrollment]);
+            && (($display['origin']??null)==='Baixa' || ($link!==null&&($display['origin']??null)==='Anul·lació de curs'
+                &&($display['cancelled_edition']??null)===$edition&&isset($display['original_tpv_scope'])))
+            && ($display['enrollment_ids']??null)===[$enrollment]);
         $display['reason']=$decision['administrative_reason'];
         $display['origin']='Anul·lació de curs';$display['cancelled_edition']=$edition;
         $display['cancellation_date']=$m[1];$display['fiscal_status']='NOT_REQUIRED';

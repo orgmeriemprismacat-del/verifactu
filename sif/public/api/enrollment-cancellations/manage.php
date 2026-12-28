@@ -308,7 +308,7 @@ try {
     };
 
     // Apply only an already published, independently signed individual decision.
-    if (in_array($action,['apply_signed','apply_operator'],true)) {
+    if (in_array($action,['apply_signed','apply_operator','apply_operator_course'],true)) {
         if (($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
             || getenv('SIF_CANCELLATION_2008_PAID')!=='1' || ($action==='apply_signed' && getenv('SIF_CANCELLATION_2008_SIGNED_APPROVAL')!=='1')
             || in_array('PAYMENT_CHANNEL',(array)($actor['roles']??[]),true))
@@ -332,11 +332,13 @@ try {
         if ($intra===$db || $intra===$web) throw SifException::forbidden('Separate authority connection required');
         $authority=new \Prisma\Sif\Service\EnrollmentCancellationRouteAuthority($intra);
         $ticket=$payload['ticket'];
-        if($action==='apply_operator'){
+        if(in_array($action,['apply_operator','apply_operator_course'],true)){
+            $courseCancellation=$action==='apply_operator_course';
+            if($courseCancellation) (new \Prisma\Sif\Service\PaymentLinkIntranetAcl())->assertCourseStateAllowed($intra,$operator);
             $producer=\Prisma\Sif\Service\EnrollmentCancellationApprovalProducer::class;
             $name=$authority->actorName($operator);
             $applied=$makeExecutor()->applyTransitional($request,$operator,$name,$web,$id,
-                static fn(PDO $s,string $r,int $i,string $a):array=>$producer::operatorPlan($s,$web,$r,$i,$a,$ticket,$authority,$cases,$snapshots),
+                static fn(PDO $s,string $r,int $i,string $a):array=>$producer::operatorPlan($s,$web,$r,$i,$a,$ticket,$authority,$cases,$snapshots,$courseCancellation),
                 static fn(PDO $s,PDO $w,array $source):array=>$producer::operatorQuote($source,$request),
                 static fn():array=>[]);
             JsonResponse::send(['ok'=>true,'request_id'=>$request,'enrollment_id'=>$id,'state'=>$applied['state']]);

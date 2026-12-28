@@ -42,13 +42,13 @@ final class PendingRefundRuntimeOwner
 
     /** List-time capability only, not a financial approval. Do not remove
      * the safe read/preview UI if the optional owner is absent. */
-    public static function retentionAvailable(array $base):bool
+    public static function retentionAvailable(array $base,bool $native=false):bool
     {
         if (getenv('SIF_PENDING_REFUNDS_RETENTION_DEV')!=='1'
             || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1') return false;
         try {
             $owner=self::load($base);
-            return $owner!==null && $owner->fence instanceof PendingRefundRetentionEvidenceProvider;
+            return $owner!==null && ($native||$owner->fence instanceof PendingRefundRetentionEvidenceProvider);
         } catch (\RuntimeException|\LogicException) {
             return false;
         }
@@ -912,7 +912,10 @@ final class PendingRefundRuntimeOwner
         [$preview,$case,$version,$origin,$destination,$name,$digest,$selection]=self::withdrawalTransferCommand($cmd);
         $actor=$identity['actor_id']??null;
         if (!CourseReceiptOwnershipJournal::actor($actor)) throw new \DomainException('FAC044 actor unavailable');
-        $config=self::withdrawalOwnerConfiguration();
+        // Legacy specialist approval is resolved only if the locked case
+        // is not an ordinary direct receipt. No custody file for native cases.
+        $config=null;
+        $legacy=static function()use(&$config):array{return $config??=self::withdrawalOwnerConfiguration();};
         self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
         $attempted=false;
         try {
@@ -932,13 +935,15 @@ final class PendingRefundRuntimeOwner
                 new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator()),
                 new EnrollmentFundTransferPayloadBuilder());
             $result=(new PendingRefundCases($sif))->transferReservedWithdrawal($web,$case,$origin,$version,$actor,$name,
-                $destination,$context,CourseTermsFundEvidence::commercialEvidence($web,$config['providers']),$this->fence,
-                static function(PDO $s,PDO $w,array $scope)use($config,$digest):array {
-                    $approval=ReservedWithdrawalApproval::read($s,$w,$scope,$config['approval_directory'],$config['approval_public_key']);
+                $destination,$context,static function(PDO $s,int $id,array $roots,?int $dest=null)use($web,$legacy):array {
+                    $config=$legacy();return CourseTermsFundEvidence::commercialEvidence($web,$config['providers'])($s,$id,$roots,$dest);
+                },$this->fence,
+                static function(PDO $s,PDO $w,array $scope)use($legacy,$digest):array {
+                    $config=$legacy();$approval=ReservedWithdrawalApproval::read($s,$w,$scope,$config['approval_directory'],$config['approval_public_key']);
                     if ($digest!==null && $digest!==ReservedWithdrawalApproval::token($scope,$approval))
                         throw new \DomainException('FAC044 preview changed');
                     return $approval;
-                },$writer,$audit,$preview,$selection);
+                },$writer,$audit,$preview,$selection,$digest);
             if ($preview) return ['ok'=>true]+$result; // finally rolls back the read-only preview.
             if (!$sif->inTransaction()||!$sif->commit()||$sif->inTransaction())
                 throw new \RuntimeException('FAC044 transfer commit uncertain; recover original case');
@@ -1331,8 +1336,7 @@ final class PendingRefundRuntimeOwner
         if (getenv('SIF_ENV')!=='development' || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
             || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
             || getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1'
-            || getenv('SIF_PENDING_REFUNDS_RETENTION_DEV')!=='1'
-            || !$this->fence instanceof PendingRefundRetentionEvidenceProvider) {
+            || getenv('SIF_PENDING_REFUNDS_RETENTION_DEV')!=='1') {
             throw new \DomainException('FAC044 protected retention unavailable');
         }
         [$id,$version,$name,$reason,$action,$selected]=self::protectedDispositionCommand($cmd);
@@ -1355,6 +1359,26 @@ final class PendingRefundRuntimeOwner
                 || !$sif->inTransaction() || !$web->inTransaction())
                 throw new \RuntimeException('FAC044 retention transaction unavailable');
             $queue=new PendingRefundCases($sif);
+            $q=$sif->prepare('SELECT display_json FROM pending_refund_case WHERE case_id=?');$q->execute([$id]);
+            $display=json_decode((string)$q->fetchColumn(),true,16,JSON_THROW_ON_ERROR);
+            $native=Fac044NativeDisposition::receiptScope($display['original_tpv_scope']??null,$display['enrollment_ids'][0]??0);
+            if($native){
+                $receipt=null;
+                $queue->transitionWithNativeRetention($web,$actor,$name,$id,$version,$action,$reason,$selected,
+                    function(array $row,array $scope)use($sif,$web,&$attempted,&$baseline,&$source,&$proof,&$receipt,$held):void {
+                        $source=$row;$receipt=$scope;
+                        $baseline=[$row['enrollment_id']=>['idpag'=>$row['idpag'],'before_cents'=>$row['payment_cents']]];
+                        if(!$this->acquire($sif,$web,$baseline,$attempted))throw new \DomainException('FAC044 all-channel fence unavailable');
+                        $held();$proof=Fac044NativeDisposition::fiscal($sif,$receipt);
+                    });
+                if(!$attempted)return ['ok'=>true,'status'=>'REUSED'];
+                $held();
+                if(TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$source['enrollment_id'])!==$source
+                    ||Fac044NativeDisposition::fiscal($sif,$receipt)!==$proof||!$sif->commit()||$sif->inTransaction())
+                    throw new \RuntimeException('FAC044 native retention result uncertain');
+                $held();return ['ok'=>true,'status'=>$action==='split'?'SPLIT':'RETAINED'];
+            }
+            if(!$this->fence instanceof PendingRefundRetentionEvidenceProvider)throw new \DomainException('FAC044 retention requires review');
             $queue->transitionWithProtectedRetention($web,$actor,$name,$id,$version,$action,$reason,$selected,
                 function(PDO $s,PDO $w,array $row,array $scope)use($sif,$web,&$attempted,&$baseline,&$decision,&$source,&$proof,$held):array {
                     if ($s!==$sif || $w!==$web || !$s->inTransaction() || !$w->inTransaction()

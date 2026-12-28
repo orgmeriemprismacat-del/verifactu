@@ -136,6 +136,18 @@ final class CourseCancellationPendingDecision
                 ?PendingRefundBankReceiptEvidence::read($s,$w,$lot,$root,$row,$proof):[];
         };
         $commercial=new TransitionalEnrollmentCommercialEvidence($web,$protection,$ownership);
+        if(self::nativeDirectHandoff($committed,$approved)) {
+            // readCommittedChild already verified the UC006 monetary/fiscal
+            // trace. The receiver re-reads the exact original charge and lots.
+            $fiscal=Fac044NativeDisposition::fiscal($this->db,$approved['display']['original_tpv_scope']);
+            if($fiscal['net_cents']!==0||$fiscal['rectification']!==$committed['decision']['uuid_rectifying_invoice'])
+                throw new \DomainException('CUR010 native fiscal disposition changed');
+            $commercial=static function(PDO $db,int $id,array $roots)use($source,$approved):array {
+                if($id!==$source['enrollment_id']||$source['payment_cents']!==$approved['released_cents'])
+                    throw new \DomainException('CUR010 native reservation baseline changed');
+                return ['web_cents'=>$source['payment_cents'],'protected_cents'=>0,'verified_lots'=>[]];
+            };
+        }
         if (!isset($committed['decision']['mode'])) {
             // The ordinary zero-payment UC006 path has no V5 reservation.
             // Recheck actual current funds and fiscal documents under the
@@ -150,7 +162,7 @@ final class CourseCancellationPendingDecision
         }
         $id=(new PendingRefundCases($this->db))->reserveCourseCancellation($enrollment,$edition,$actor,$name,
             static fn()=>$approved,$commercial,$refundConfig);
-        if ($readHandoff($this->db,$web,$eventId,$edition,$enrollment)!==$handoff
+        if (TransitionalCourseChangeEventBinding::digest($readHandoff($this->db,$web,$eventId,$edition,$enrollment))!==TransitionalCourseChangeEventBinding::digest($handoff)
             || $fenceCurrent($this->db,$web,$scope)!==true)
             throw new \DomainException('CUR010 handoff or continuous fence changed');
         CourseReceiptOwnershipJournal::assertEvidenceConnections($this->db,$web);
@@ -159,6 +171,20 @@ final class CourseCancellationPendingDecision
         (new \Prisma\Sif\Repository\EditionCancellationManifestRepository())
             ->recordChildAck($this->db,$root,$committed,$id,$approved['released_cents']);
         return $id;
+    }
+
+    /** Exact ordinary full-release reservation already committed by UC006.
+     * No ownership attestation is created and no second reserve is allowed. */
+    public static function nativeDirectHandoff(array $committed,array $approval):bool
+    {
+        $d=$committed['decision']??[];$r=$approval['reuse']??[];$scope=$approval['display']['original_tpv_scope']??null;
+        return Fac044NativeDisposition::receiptScope($scope,$approval['enrollment_id']??0)
+            &&($d['economic_action']??null)==='REVIEW'&&($d['fiscal_action']??null)==='RECTIFICATION_COMPLETED'
+            &&($d['keep']??null)===0&&($d['refund']??null)===0&&($d['hold']??null)===($d['paid']??null)
+            &&($d['protected_cents']??0)===0&&($approval['released_cents']??null)===$d['paid']
+            &&isset($r['original_reservation'])&&!isset($r['settlements'])&&!isset($r['retention'])&&!isset($r['split_version'])
+            &&($scope['enrollment_id']??null)===($approval['enrollment_id']??null)
+            &&($scope['uuid_factura']??null)===($d['uuid_original']??null);
     }
 
     /** Restore the exact serialization used by the existing UC006 paid

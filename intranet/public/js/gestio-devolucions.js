@@ -233,7 +233,7 @@ function receiptBlockReason(c) {
 function workflowAccessNotice(c) {
     if(c.unallocated_receipt===true || c.usoc_entity_account===true) return '';
     if(c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING' && (!editable || c.decide!==true)){
-        const options=(c.original_tpv_only!==true&&['Baixa','Anul·lació de curs'].includes(c.origin)?'Conservar els diners · ':'')+'Autoritzar el retorn pendent'+(c.original_tpv_only!==true&&c.origin==='Anul·lació de curs'?' · Marcar canvi de curs pendent':'');
+        const options=((c.original_tpv_only!==true||c.native_disposition_candidate===true)&&['Baixa','Anul·lació de curs'].includes(c.origin)?'Conservar els diners · ':'')+'Autoritzar el retorn pendent'+((c.original_tpv_only!==true||c.native_disposition_candidate===true)&&c.origin==='Anul·lació de curs'?' · Marcar canvi de curs pendent':'');
         return '<div class="hint" role="status">Decisions no disponibles: '+(!editable?'la sessió només té accés de consulta.':'l’expedient no té permís de decisió.')+
             '<small>'+options+'</small></div>';
     }
@@ -609,7 +609,7 @@ function bindWorkflow(c) {
     const commands=[];
     const changeLink=pendingCourseChangeLink(c);
     if(changeLink) commands.push(['open_course_change','Tramitar canvi de curs']);
-    const protectedRetention=c.original_tpv_only!==true && canDecide(c) && c.retention_preview_only===false && ['Baixa','Anul·lació de curs'].includes(c.origin)
+    const protectedRetention=(c.original_tpv_only!==true||c.native_disposition_candidate===true) && canDecide(c) && c.retention_preview_only===false && ['Baixa','Anul·lació de curs'].includes(c.origin)
         && Array.isArray(c.enrollment_ids) && c.enrollment_ids.length===1 && Number.isSafeInteger(c.enrollment_ids[0])
         && c.enrollment_ids[0]>0 && Number.isSafeInteger(c.reserved_cents) && c.reserved_cents>0
         && c.authorized_cents===c.confirmed_cents && c.requested_cents-c.confirmed_cents-(c.transferred_cents||0)===c.reserved_cents;
@@ -627,7 +627,7 @@ function bindWorkflow(c) {
         // owner; absent evidence leaves the real reserve unchanged.
         if(protectedRetention) commands.push(['retain','Conservar els diners']);
         commands.push(['authorize','Autoritzar el retorn pendent']);
-        if(c.original_tpv_only!==true && c.origin==='Anul·lació de curs') commands.push(['change_pending','Marcar canvi de curs pendent']);
+        if((c.original_tpv_only!==true||c.native_disposition_candidate===true) && c.origin==='Anul·lació de curs') commands.push(['change_pending','Marcar canvi de curs pendent']);
     }
     if(c.decide===true && c.state==='DECISION_REQUIRED' && c.origin==='Anul·lació de curs' &&
         c.resolution==='CHANGE_PENDING' && (c.confirmed_cents===0||c.projection_status==='ACKNOWLEDGED'))
@@ -698,7 +698,7 @@ function bindWorkflow(c) {
                 incident:'Es manté la reserva. Es deixaran pendents els avisos a secretaria@prisma.cat, gestio@prisma.cat i suport.informatic@prisma.cat.',
                 cancel_return:'Confirma que el retorn pendent encara no s’ha efectuat. Tornarà a Pendent de decidir amb la reserva intacta. Es conservaran la factura rectificativa ja emesa i els retorns acreditats. No es farà cap moviment de diners.',
                 resolve:'La reserva continua vigent. Comprova que el retorn no s’hagi fet abans de tornar-lo a tramitar.',
-                retain:'La reserva només es reduirà si es verifica una protecció econòmica independent per tota la resta i l’acord acreditat. Els diners continuaran vinculats a la inscripció d’origen. No es farà cap moviment bancari.',
+                retain:'La reserva només es reduirà si la cobertura fiscal vigent correspon als diners que es conserven i es registra l’acord. Els diners continuaran vinculats a la inscripció d’origen. No es farà cap moviment bancari.',
                 authorize:'S’autoritzarà el retorn de '+eur(c.reserved_cents)+'. No es farà cap moviment bancari.',
                 split_protected:'S’autoritzarà només la part seleccionada i es conservarà la resta a la matrícula original si l’acord i la protecció es verifiquen. No es farà cap moviment bancari.',
                 authorize_partial:'Només s’autoritzarà l’import indicat. La resta seguirà reservada i pendent de decidir en aquest expedient. No es farà cap moviment bancari. Quan s’acrediti el retorn autoritzat, es podrà decidir sobre la resta.',
@@ -709,7 +709,7 @@ function bindWorkflow(c) {
             };
             const needsAgreement=['Anul·lació de curs','Baixa'].includes(c.origin)&&['retain','split_protected'].includes(action);
             panel.innerHTML='<div class="hint">'+messages[action]+'</div>'+
-                (needsAgreement?'<label>Referència de l’acord acreditat<input id="agreement" maxlength="160" required></label>':'')+
+                (needsAgreement?'<label>Referència o acord amb l’alumne<input id="agreement" maxlength="160" required></label>':'')+
                 (action==='change_pending'?'<label>Tipus de canvi acordat<select id="changeDiscount" required>'+
                     '<option value="">Selecciona l’opció</option><option value="0">Canvi de curs normal</option>'+
                     '<option value="25">Canvi de curs amb oferta exclusiva (25%)</option></select></label>'+
@@ -742,7 +742,7 @@ function bindWorkflow(c) {
                 let reason=action==='start'?'':$('reason').value.trim();
                 if(needsAgreement){
                     const agreement=$('agreement').value.trim();
-                    if(!agreement||!reason){feedback.textContent='Cal acreditar l’acord i justificar la decisió.';return;}
+                    if(!agreement||!reason){feedback.textContent='Cal indicar l’acord i justificar la decisió.';return;}
                     reason='Acord acreditat: '+agreement+' · Justificació: '+reason;
                     if(reason.length>850){feedback.textContent='Redueix el text de l’acord i la justificació.';return;}
                 }
