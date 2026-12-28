@@ -289,7 +289,7 @@
             CUR010_EDITION_BUSY:'Una altra operació està bloquejant aquesta edició.',
             CUR010_DATABASE_ERROR:'Error de base de dades.',
             CUR010_ORIGINAL_RECOVERY_REQUIRED:'Ja existeix una anul·lació original. Conserva la referència i comunica-la a Developer.',
-            CUR010_ADMISSION_UNQUALIFIED:'Falta la qualificació PHP de concurrència dels escriptors WEB/PAY DEV. L’anul·lació està bloquejada.',
+            CUR010_ADMISSION_UNQUALIFIED:'No s’han pogut verificar les condicions tècniques d’admissió de l’anul·lació a WEB/PAY DEV.',
             CUR010_ADMISSION_SCHEMA_REQUIRED:'L’esquema auxiliar d’admissió de WEB DEV no és compatible. Cal revisar les taules i els índexs de la migració PHP.',
             CUR010_PAY_SCHEMA_UNAVAILABLE:'Falten elements de l’esquema econòmic a PAY DEV. Cal comprovar les migracions.',
             CUR010_ADMISSION_BUSY:'Hi ha una anul·lació pendent de conciliació per a aquesta edició.',

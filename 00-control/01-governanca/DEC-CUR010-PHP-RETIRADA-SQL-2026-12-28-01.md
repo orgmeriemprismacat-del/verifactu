@@ -1,5 +1,7 @@
 # DEC-CUR010-PHP-RETIRADA-SQL-2026-12-28-01 · Readiness PHP i retirada SQL
 
+**SUPERADA PARCIALMENT (28/12/2026)** per [DEC-CUR010-AJORNAMENT-ACREDITACIO-DEV-2026-12-28-01](DEC-CUR010-AJORNAMENT-ACREDITACIO-DEV-2026-12-28-01.md): la prova privada de concurrència dels escriptors s’ajorna com a requisit d’admissió de l’anul·lació DEV. La resta de proteccions, la revisió futura i els límits d’entorn es mantenen. El text següent documenta la decisió original.
+
 **Abast acordat per Meriem, 28/12/2026:** adaptar escriptors externs, portals i crons als serveis PHP centralitzats i retirar triggers/rutines CUR010. Main, mode transitori, cap flag activat, cap nou compte/GRANT ni simulació operativa. Es manté DEC-CUR010-COMPTE-COMPARTIT-2026-12-27-01: el compte compartit no és una frontera de privilegis.
 
 ## Implementació

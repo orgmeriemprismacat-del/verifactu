@@ -2,11 +2,11 @@
 declare(strict_types=1);
 require_once __DIR__.'/../../sif/src/autoload.php';
 require_once __DIR__.'/../app/CourseCancellationWebAdmissionFence.php';
-// Isolate marker state-machine checks from deployed qualification evidence.
-final class AdmissionQualificationFixture {
-    public static function qualified(PDO $db):bool {return $db->ready&&$db->giftReady&&$db->payerReady;}
+// Isolate marker state-machine checks from the independent schema validator.
+final class AdmissionRuntimeFixture {
+    public static function runtimeReady(PDO $db):bool {return $db->ready&&$db->giftReady&&$db->payerReady;}
 }
-class_alias(AdmissionQualificationFixture::class,'Prisma\Sif\Service\Cur010PhpAdmissionReadiness');
+class_alias(AdmissionRuntimeFixture::class,'Prisma\Sif\Service\Cur010PhpAdmissionReadiness');
 
 final class AdmissionStmt extends PDOStatement {
     private array $rows=[];private int $changed=0;
@@ -62,13 +62,13 @@ $lease=static function()use(&$live):bool{return $live;};
 $make=static fn()=>new CourseCancellationWebAdmissionFence($s,$w,$scope,$lease);
 $w->ready=false;
 try{$make()->run(fn()=>[],false);throw new LogicException('expected rejection');}
-catch(DomainException $e){verify($e->getCode()===503&&$w->writes===0,'missing qualified WEB owners denies before marker');}
+catch(DomainException $e){verify($e->getCode()===503&&$w->writes===0,'incompatible WEB schema denies before marker');}
 $w->ready=true;$w->giftReady=false;
 try{$make()->run(fn()=>[],false);throw new LogicException('expected rejection');}
-catch(DomainException $e){verify($e->getCode()===503&&$w->writes===0,'missing linked gift owner evidence denies before marker');}
+catch(DomainException $e){verify($e->getCode()===503&&$w->writes===0,'incompatible gift schema denies before marker');}
 $w->giftReady=true;$w->payerReady=false;
 try{$make()->run(fn()=>[],false);throw new LogicException('expected rejection');}
-catch(DomainException $e){verify($e->getCode()===503&&$w->writes===0,'missing group payer owner evidence denies before marker');}
+catch(DomainException $e){verify($e->getCode()===503&&$w->writes===0,'incompatible group schema denies before marker');}
 $w->payerReady=true;
 $guard=$make();
 $result=$guard->run(function()use($guard,$w,$scope){

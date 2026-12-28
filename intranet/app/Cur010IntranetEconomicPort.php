@@ -31,34 +31,25 @@ final class Cur010IntranetEconomicPort
         }
         return $r['result']['ready'];
     }
-    /** Advisory only, with the same HMAC ACL. Older/partial PAY releases
-     * cannot accidentally qualify a destructive cancellation. */
+    /** Advisory only, with the same HMAC ACL. The new ready response must
+     * be explicit; older/partial PAY releases still fail closed. */
     public static function cancellationReadiness(PDO $web,SifInternalApiClient $client,string $actor,array $roles):bool
-    {return self::cancellationStatus($web,$client,$actor,$roles)['qualified'];}
+    {return self::cancellationStatus($web,$client,$actor,$roles)['ready'];}
     public static function cancellationStatus(PDO $web,SifInternalApiClient $client,string $actor,array $roles):array
     {
-        $fallback=['qualified'=>false,'diagnostic'=>'No s’ha pogut consultar la qualificació a PAY DEV.'];
+        $fallback=['ready'=>false,'diagnostic'=>'No s’ha pogut consultar la disponibilitat de l’admissió a PAY DEV.'];
         try {
             $uuid=$web->query('SELECT @@server_uuid')->fetchColumn();
             if (!is_string($uuid)||$uuid==='') return $fallback;
             $r=$client->courseStatusEconomics($actor,$roles,['action'=>'cancellation_readiness','server'=>$uuid]);
-            if (($r['_http_status']??null)!==200||($r['ok']??null)!==true||!is_bool($r['result']['qualified']??null)) return $fallback;
-            $status=['qualified'=>$r['result']['qualified']];
+            if (($r['_http_status']??null)!==200||($r['ok']??null)!==true||!is_bool($r['result']['ready']??null)) return $fallback;
+            $status=['ready'=>$r['result']['ready']];
             if ($actor==='meriem_developer') {
-                $diagnostic=match($r['result']['diagnostic']??null) {
-                    'QUALIFIED'=>'Acreditació PHP vigent.',
+                $status['diagnostic']=match($r['result']['diagnostic']??null) {
+                    'RUNTIME_READY'=>'Admissió tècnica PHP disponible. Acreditació operativa ajornada.',
                     'SCHEMA_INVALID'=>'L’esquema WEB DEV o els índexs requerits no coincideixen.',
-                    'PROOF_MISSING'=>'No hi ha una acreditació privada PHP llegible a PAY DEV.',
-                    'PROOF_INVALID'=>'L’acreditació PHP ha caducat, és invàlida o no correspon a la versió i l’esquema instal·lats.',
-                    'INVENTORY_INVALID'=>'Falten inventaris revisats dels escriptors o han canviat.',
-                    'WRITER_CASES_INVALID'=>'Falten els resultats revisats de les proves reals dels escriptors o han canviat.',
                     'SERVER_MISMATCH'=>'WEB i PAY no comparteixen el mateix servidor MySQL.',
                     default=>'PAY DEV no ha retornat un diagnòstic detallat.',
-                };
-                $status['diagnostic']=$diagnostic.match($r['result']['concurrency']??null) {
-                    'VERIFIED'=>' Locks PHP: exclusió i adquisició després d’alliberar verificades amb dues connexions reals.',
-                    'UNVERIFIED'=>' Locks PHP: no s’ha pogut acreditar l’exclusió entre connexions.',
-                    default=>'',
                 };
             }
             return $status;
@@ -235,31 +226,31 @@ final class Cur010IntranetEconomicPort
         }
     }
 
-    /** Cancellation always needs the physical marker and all reviewed guards.
+    /** Cancellation always needs the compatible physical marker and real leases.
      * Check before any root, marker, economic action or academic mutation. */
     public function assertCancellationAdmission():void
     {
         $this->assertAdmissionTable();
         try {
             if ((string)$this->scalar("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='curs' AND COLUMN_NAME='CUR010_ADMISSION_REQUEST'")!=='0')
-                throw new RuntimeException('CUR010_ADMISSION_UNQUALIFIED',503);
-            $ready=($this->call('admission_readiness')['qualified']??false);
+                throw new RuntimeException('CUR010_ADMISSION_SCHEMA_REQUIRED',503);
+            $ready=($this->call('admission_readiness')['ready']??false);
         } catch (PDOException $e) {
             if (in_array((int)($e->errorInfo[1]??0),[1054,1146,1305],true))
                 throw new RuntimeException('CUR010_ADMISSION_SCHEMA_REQUIRED',503,$e);
             throw $e;
         }
-        if ($ready!==true) throw new RuntimeException('CUR010_ADMISSION_UNQUALIFIED',503);
+        if ($ready!==true) throw new RuntimeException('CUR010_ADMISSION_SCHEMA_REQUIRED',503);
     }
     public function admitted():bool
     {
         try {return $this->held()&&$this->marker()===$this->scope['request_id']
-            &&($this->call('admission_readiness')['qualified']??false)===true;}
+            &&($this->call('admission_readiness')['ready']??false)===true;}
         catch (Throwable) {return false;}
     }
     public function cancellation(Closure $run,bool $resume):array
     {
-        if (!$this->held()||$this->web->inTransaction()) throw new DomainException('CUR010_ADMISSION_UNQUALIFIED',503);
+        if (!$this->held()||$this->web->inTransaction()) throw new DomainException('CUR010_LEASE_LOST',409);
         $this->assertCancellationAdmission();
         if ($resume && $this->actor!=='meriem_developer') throw new RuntimeException('CUR010_RECOVERY_DEVELOPER_ONLY',403);
         $root=$this->call('lookup')['root'];

@@ -1,5 +1,7 @@
 # DEC-CUR010-PARITAT-D-RECUPERACIO-2026-12-28-01
 
+**SUPERADA PARCIALMENT (28/12/2026)** per [DEC-CUR010-AJORNAMENT-ACREDITACIO-DEV-2026-12-28-01](DEC-CUR010-AJORNAMENT-ACREDITACIO-DEV-2026-12-28-01.md): la prova privada de concurrència dels escriptors s’ajorna com a requisit d’admissió de l’anul·lació DEV. La resta de proteccions, la revisió futura i els límits d’entorn es mantenen. El text següent documenta la decisió original.
+
 **Aprovació expressa de Meriem, 28/12/2026.** CUR-010, Estat dels cursos, DEV transitori. Cap flag ni DDL.
 
 - Paritat original: el cens de matrícules usa `INSC CURS IN ('0','1')` (original `cnsNumInsc`, `cnsNumPag`, `buscarNumEdicio`, `buscarNumInscEntitats`). Excloure també D abans de la lectura d'impacte i de la construcció del fingerprint, sense modificar matrícules o titularitat de rebuts compartits.

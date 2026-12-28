@@ -1,0 +1,11 @@
+# DEC-CUR010-AJORNAMENT-ACREDITACIO-DEV-2026-12-28-01 · Ajornar l'acreditació per provar DEV
+
+**Estat ACORDADA · Aprovació expressa de Meriem, 28/12/2026:** «TREU EL BLOQUEIG PER ACREDITACIÓ DE LA CONCURRENCIA. JA L'APLICAREM MES ENDAVANT». Únicament CUR-010, DEV transitori, cap flag activat.
+
+- L'acreditació operativa dels escriptors desplegats (prova privada, inventaris, evidències de competició, caducitat, hash de release i prova genèrica de dos PDO) deixa de ser un prerequisit de l'anul·lació DEV. No generar ni falsificar aquestes evidències. El mètode de certificació i el preflight es conserven per a la revisió posterior.
+- `runtimeReady` comprova l'esquema real WEB DEV: taules InnoDB, claus i índexs d'admissió. INTRA i PAY comparteixen API HMAC `ready`, explícitament no certificació; el resultat només es concedeix si el servidor coincideix i, en la mutació, hi ha els leases originals de l'edició i la petició. Es conserva el marcador exacte i durable, ACL/CSRF, transaccions, idempotència, root, verificació de roster, ACK i els propietaris econòmics. Els especialistes PACK/GRUP/USOC/REGAL i l'adaptador co-localitzat utilitzen la mateixa verificació tècnica sense prova documental.
+- El diagnòstic de Developer distingeix esquema o servidor incorrectes, i l'acreditació consta com a ajornada. Cap cron, DDL, flag, permís ni canvi PRE/PROD. Una versió parcial INTRA/PAY no pot interpretar l'antiga clau `qualified` com a `ready`.
+- Alternativa descartada: retornar acreditació fictícia, suprimir els locks/proteccions reals o estendre el canvi a PRE/PROD.
+- Risc acceptat només per provar DEV: un escriptor exterior que ignori el protocol de locks amb el compte compartit pot saltar-se l'exclusió. No es declara certificada la cobertura real dels escriptors ni autoritzada la retirada SQL en entorns no revisats. No tocar fluxos fiscals ni dades. Les proves físiques i la decisió posterior de reactivar l'acreditació continuen pendents.
+- **SUPERA PARCIALMENT** DEC-CUR010-PHP-RETIRADA-SQL-2026-12-28-01 i DEC-CUR010-PARITAT-D-RECUPERACIO-2026-12-28-01 en la condició de prova privada obligatòria per a anul·lacions DEV; la resta de les regles roman vigent.
+- Estat de lliurament: implementació i proves de contracte locals; desplegament, acceptació HTTP/MySQL DEV i acreditació operativa no verificats.
