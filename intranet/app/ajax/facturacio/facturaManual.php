@@ -11,6 +11,7 @@ header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 $root=dirname(__DIR__,3);
 $db=null;
 $dispatchStarted=false;
+$externalPayReference=null;
 $stage='AJAX_DEPENDENCIES';
 try {
     $diagnostic=$root.'/app/ManualInvoicePageDiagnostic.php';
@@ -174,7 +175,14 @@ try {
             $r=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($rectActor,$roles,$request);
             if(($r['_http_status']??null)!==200||($r['ok']??null)!==true){
                 $http=(int)($r['_http_status']??0);
-                throw new RuntimeException('El SIF no ha pogut acreditar aquesta operació TPV.',in_array($http,[401,403,409,422],true)?$http:503);
+                $externalPayReference=is_string($r['reference']??null)&&preg_match('/^[a-f0-9]{16}$/D',$r['reference'])?$r['reference']:null;
+                $message=match($http){
+                    401,403=>'No tens permís per registrar aquest cobrament.',
+                    409=>'El cobrament ja consta, està reservat o no coincideix amb l’operació seleccionada. Revisa la compra i el resultat original.',
+                    422=>'Revisa la referència, la data, l’import i la destinació fiscal del cobrament.',
+                    default=>'El SIF no ha pogut acreditar aquesta operació TPV.'
+                };
+                throw new RuntimeException($message,in_array($http,[401,403,409,422],true)?$http:503);
             }
             if($step==='APPLY'&&session_status()===PHP_SESSION_NONE&&!session_start())throw new RuntimeException('Sessió no recuperable.',503);
             if($step==='PREVIEW'){
@@ -1527,6 +1535,9 @@ try {
     if(in_array($stage,['AJAX_LINKED_SETTLEMENT','AJAX_COURSE_INVITATION'],true)&&$error instanceof ManualLinkedSettlementUnavailable){
         $unavailable.=' Referència PAY: '.$error->payReference.' ('.$error->phase.').';
     }
+    $externalDiagnostic=$stage==='AJAX_EXTERNAL_TPV_WORKSPACE'
+        ?($externalPayReference!==null?' Referència PAY: '.$externalPayReference.'.':'').($reference!==null?' Referència: '.$reference:'')
+        :'';
     echo json_encode([
         'ok'=>false,
         'status'=>$dispatchStarted?'ISSUE_OUTCOME_UNCERTAIN':'REQUEST_REJECTED',
@@ -1534,9 +1545,11 @@ try {
         'payment_registered'=>$dispatchStarted?null:false,
         'reconciliation_required'=>$dispatchStarted,
         'can_repeat_issue'=>false,
-        'message'=>$dispatchStarted
+        'message'=>$stage==='AJAX_EXTERNAL_TPV_WORKSPACE'
+            ?($dispatchStarted?'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.':($code>=500?$unavailable:$error->getMessage())).$externalDiagnostic
+            :($dispatchStarted
             ? 'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.'
-            : ($code>=500?$unavailable.($reference!==null?' Referència: '.$reference:''):$error->getMessage().(in_array(($action??null),['PREVIEW_SIF','PREVIEW_LINKED_SETTLEMENT','INDEPENDENT_TRANSFER_PREVIEW','INDEPENDENT_TRANSFER_RECOVER'],true)&&$reference!==null?' Referència: '.$reference:''))
+            : ($code>=500?$unavailable.($reference!==null?' Referència: '.$reference:''):$error->getMessage().(in_array(($action??null),['PREVIEW_SIF','PREVIEW_LINKED_SETTLEMENT','INDEPENDENT_TRANSFER_PREVIEW','INDEPENDENT_TRANSFER_RECOVER'],true)&&$reference!==null?' Referència: '.$reference:'')))
     ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 } finally {
     if($db instanceof ConnexioIntranet){

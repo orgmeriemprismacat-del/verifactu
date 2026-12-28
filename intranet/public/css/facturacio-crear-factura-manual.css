@@ -472,3 +472,7 @@
 @media(min-width:1200px){.manual-invoice .manual-payment-primary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.manual-invoice .manual-enrollment-totals{grid-template-columns:1fr}.manual-invoice .manual-selected-purchase h5{font-size:17px}}
 .manual-invoice #manual-service-date-field{max-width:320px;margin:6px 0 12px}
+
+/* Keep the verified TPV registration within the full invoice editor width. */
+.manual-invoice .manual-independent-report{grid-column:1/-1;min-width:0}
+.manual-invoice .manual-tpv-handoff .manual-button{margin-top:8px}

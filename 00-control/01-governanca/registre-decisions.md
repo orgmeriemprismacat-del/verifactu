@@ -5993,3 +5993,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-FACTURES-UC080-DIAGNOSTIC-2026-12-28-01
 
 [Consulta factures · visor i diagnòstic UC080](DEC-INTRA-CONSULTA-FACTURES-UC080-DIAGNOSTIC-2026-12-28-01.md): estats humans, total documental FULL, diagnòstics de preflight i metadata, errors HTTP sense JSON. Proves locals PASS, DEV físic NV, flags i ACL intactes.
+
+### 28/12/2026 · DEC-INTRA-FAC036-REVISIO-DEV-2026-12-28-01
+
+[Revisió prèvia DEV de factura manual](DEC-INTRA-FAC036-REVISIO-DEV-2026-12-28-01.md): entrada directa TPV amb CSV custodiat, context persistent i desvinculació explícita, recuperació per ACK original, resultat fiscal/PDF/correu de lectura i diagnòstics; mode transitori i cap flag. Proves sense BD; DEV pendent.

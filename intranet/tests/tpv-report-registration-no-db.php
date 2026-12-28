@@ -74,3 +74,23 @@ foreach(['REPORT_FIRST'=>'PROJECTED','REPORT_INVOICE'=>'PROJECTED','REPORT_INDEP
 }
 echo "PASS shared and independent report proof, payer separation, global alias and session recovery
 ";
+
+foreach(['PREVIEW','STATUS','APPLY'] as $step){
+    foreach([false,true] as $ack){
+        $r=W::reportStatus($step,['status'=>'REGISTERED','uuid_payment'=>'original','projection_complete'=>$ack]);
+        ok($r['status']===($step==='STATUS'&&$ack?'PROJECTED':'REGISTERED'),'only durable projection acknowledgement completes read-only status');
+    }
+}
+ok(W::reportStatus('STATUS',['status'=>'REGISTERED','projection_complete'=>true])['status']==='REGISTERED','missing original payment cannot complete status');
+echo "PASS read-only report recovery requires original projection ACK\n";
+
+foreach(['REPORT_FIRST'=>'PROJECTED','REPORT_INVOICE'=>'PROJECTED','REPORT_INDEPENDENT_EXISTING'=>'RECONCILED'] as $mode=>$status){
+    $s=[];$proof=['ds_order'=>'00001234','native'=>['invoice_uuid'=>'original-invoice']];
+    $t=ManualExternalTpvWorkspaceSession::record($s,'operator',$mode,$proof,['status'=>'ELIGIBLE','execution_available'=>true,'fingerprint'=>str_repeat('c',64)]);
+    ManualExternalTpvWorkspaceSession::reserve($s,'operator',$t,true);
+    ManualExternalTpvWorkspaceSession::complete($s,'operator',$t,['status'=>$status,'uuid_payment'=>'original','uuid_factura'=>'original-invoice']);
+    ok(ManualExternalTpvWorkspaceSession::reserve($s,'operator',$t,false)['proof']===$proof,'read-only refresh of original receipt');
+    rejects(fn()=>ManualExternalTpvWorkspaceSession::reserve($s,'operator',$t,true),'completed token dispatched again');
+    rejects(fn()=>ManualExternalTpvWorkspaceSession::reserve($s,'other',$t,false),'unauthorized completed token read');
+}
+echo "PASS completed report token permits only original read-only refresh\n";

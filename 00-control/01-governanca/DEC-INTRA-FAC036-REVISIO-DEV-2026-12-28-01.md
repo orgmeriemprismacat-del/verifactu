@@ -1,0 +1,22 @@
+# DEC-INTRA-FAC036-REVISIO-DEV-2026-12-28-01
+
+Data 28/12/2026. Aprovació de Meriem: revisar i corregir els bloquejos funcionals i estètics imprescindibles abans de les proves DEV del 29/12, integrar amb main, mantenir el mode transitori, no activar flags ni simular operacions. Continuen vigents DEC-INTRA-FAC036-TPV-ANALITZADOR-SIMPLIFICAT-2026-12-28-01, DEC-INTRA-FAC036-TPV-ANALITZADOR-FAMILIES-2026-12-28-01 i DEC-INTRA-FAC036-DEV-FUNDS-CORREU-2026-12-28-01.
+
+## Implementació i motivació
+
+- FAC-001/FAC-036: conservar el context del rebut en cerques successives (DNI, nom, factura o operació diferent) i permetre desvincular-lo explícitament. L'alternativa, esborrar-lo automàticament, impedia identificar compres amb pagador diferent. Ni la cerca ni la desvinculació registren diners.
+- FAC-036: entrada directa a la mateixa acreditació TPV de CURS, PACK, GRUP, USOC, REGAL i independent, també des del cobrament sobre F1 independent existent. DS_ORDER, data i import, coincidència exacta amb l'evidència original de la sessió de l'Analitzador, confirmació explícita i ACL de BD existents; no es crea una notificació bancària ni una autorització manual fictícia. La font original ha de ser recent i única. Es manté el circuit de rebuts natius i el de revisió excepcional.
+- Confirmació immutable: deshabilitar camps de repartiment i rebut en començar el registre, evitar un segon cobrament concurrent des del diàleg i mostrar la recuperació exacta en cas d'incertesa.
+- Recuperació de resposta perduda: STATUS només esdevé PROJECTED quan el propietari comprova la custòdia original i l'ACK durable de projecció (CURS: journal; especialistes: PROJECTED_AT). La consulta no reemet, no projecta i no envia correu. El token completat de l'última operació especialista/independent existent permet únicament actualitzar la lectura durant 30 minuts, vinculat a l'actor. Cap nova escriptura amb aquest token.
+- FAC-004/FAC-036: resultat ordinari amb número visible, import de la factura, cobrament, AEAT, PDF i estat real de correu principal/còpia per a les factures noves del rebut. Només s'afegeixen dades de factures vinculades al pagament verificat; si no es poden llegir, es manté el resultat econòmic i el vincle al visor. PDF subjecte a la mateixa ACL de descàrrega. La consulta no confirma l'enviament si encara és a la cua.
+- Errors: text català per als estats habituals del terminal TPV, referència PAY validada i referència INTRA incloses també en errors de recuperació; sense publicar el missatge SQL intern.
+
+## Desplegament DEV i límits
+
+- INTRA: app/ajax/facturacio/facturaManual.php, app/ManualExternalTpvWorkspaceSession.php, public/js/facturacio-crear-factura-manual.js, public/css/facturacio-crear-factura-manual.css.
+- PAY: src/Service/ManualExternalTpvWorkspace.php, ManualExternalTpvInvoiceReceipt.php, ManualExternalTpvReceipt.php.
+- Cap DDL nou. Comprovar les migracions de custòdia i projecció ja descrites en les decisions anteriors; en particular, per al 1271 de SIF_FUNDS, sif/database/migrations/2026_12_28_999004_repair_historical_fiscal_view_collations.sql. Verificar les definicions, no només l'existència de les vistes. Deploy coherent de PAY i INTRA des del main vigent; revisar workers de PDF i correu, emmagatzematge privat, configuració/ACL del visor i servei OTP; no activar flags en aquesta PR.
+- Proves: 10 suites Node, 7 scripts PHP sense BD; lint PHP/JS dels fitxers tocats. Les proves de contracte no són execució funcional en DEV ni certificació de conciliació real. Pendent validar en DEV amb CSV original i els circuits reals de cobrament/transferència, parcial/fraccionat, F1 i rectificativa, PDF, correu i OTP. Cap DML econòmic ni enviament real durant aquesta tasca.
+- Ajornats: múltiples destinataris fiscals o expedients incompatibles, regularitzacions de fons consumits i repartiments excepcionals; no es relaxen ni s'estenen els propietaris econòmics. Cap canvi del criteri fiscal, cap GO de release.
+
+Estat: IMPLEMENTAT i PROVAT sense BD; pendent verificació i desplegament DEV.

@@ -168,7 +168,11 @@ final class ManualExternalTpvReceipt
                 if($old){
                     self::need($old['DS_ORDER']===$p['ds_order']&&hash_equals($old['PROOF_SHA256'],self::hash($p)));
                     $proof=self::projectionProof($tx,$old['UUID_AUTHORIZATION']);
-                    return ['status'=>'REGISTERED','uuid_payment'=>$old['UUID_PAYMENT'],'proof'=>$proof,'execution_available'=>self::enabled($config)];
+                    $operation=hash('sha256',json_encode(['EXTERNAL_TPV_CHARGE',[$proof['row']['UUID_MOVEMENT']]],JSON_THROW_ON_ERROR));
+                    $state=(new TransitionalEnrollmentPaymentProjection())->load($tx,$operation);
+                    $projected=$state!==null&&($state['acknowledged']??false)===true
+                        &&($state['plan']['external_tpv_id']??null)===$proof['row']['UUID_AUTHORIZATION'];
+                    return ['status'=>'REGISTERED','uuid_payment'=>$old['UUID_PAYMENT'],'proof'=>$proof,'projection_complete'=>$projected,'execution_available'=>self::enabled($config)];
                 }
                 self::aliases($tx,$history,$p);self::assertNotReserved($tx,$p['ds_order'],$p['bank_reference'],$p['commercial_hash']);
                 $a=self::baseline($tx,$web,$p);$fingerprint=self::hash([$p,$a]);

@@ -45,6 +45,10 @@ final class ManualExternalTpvWorkspaceSession
             if(!hash_equals($p['token'],$token))throw new RuntimeException('Recupera primer l’operació enviada.',409);
             return $p;
         }
+        if(!$apply){
+            $completed=$v['completed']??null;
+            if($completed!==null&&$completed['expires']>=time()&&hash_equals($completed['token'],$token))return $completed;
+        }
         $p=$v['draft'];
         if(!$apply||$p===null||$p['expires']<time()||!hash_equals($p['token'],$token))
             throw new RuntimeException('La comprovació ha caducat. Torna a previsualitzar.',409);
@@ -59,6 +63,11 @@ final class ManualExternalTpvWorkspaceSession
             ||($p['mode']==='CORRECT'&&($r['status']??null)==='CORRECTION_COMMITTED'&&is_string($r['uuid_payment']??null))
             ||($p['mode']==='REPORT_INDEPENDENT'&&in_array($r['status']??null,['AUTHORIZED','CONSUMED'],true))
             ||($p['mode']==='REPORT_INDEPENDENT_EXISTING'&&($r['status']??null)==='RECONCILED'&&is_string($r['uuid_factura']??null)&&$r['uuid_factura']===($p['proof']['native']['invoice_uuid']??null))
-            ||(!in_array($p['mode'],['ASSIGN','CORRECT'],true)&&($r['status']??null)==='PROJECTED'&&is_string($r['uuid_payment']??null)))$v['pending']=null;
+            ||(!in_array($p['mode'],['ASSIGN','CORRECT'],true)&&($r['status']??null)==='PROJECTED'&&is_string($r['uuid_payment']??null))){
+            if(in_array($p['mode'],['REPORT_FIRST','REPORT_INVOICE','REPORT_INDEPENDENT_EXISTING'],true)){
+                $p['expires']=time()+1800;$v['completed']=$p;
+            }
+            $v['pending']=null;
+        }
     }
 }

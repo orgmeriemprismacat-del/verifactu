@@ -164,7 +164,7 @@ final class ManualExternalTpvInvoiceReceipt
             if($old!==null){
                 $data=(new TransactionRunner($db))->run(fn(PDO $tx)=>self::verified($tx,$old['UUID_PAYMENT']));
                 self::need(hash_equals($data['row']['PROOF_SHA256'],self::hash($p)));
-                return $apply?self::project($db,$web,$data,$config):['status'=>'REGISTERED','uuid_payment'=>$old['UUID_PAYMENT'],'execution_available'=>self::enabled($config)];
+                return $apply?self::project($db,$web,$data,$config):['status'=>'REGISTERED','uuid_payment'=>$old['UUID_PAYMENT'],'uuid_factura'=>$data['row']['UUID_FACTURA'],'invoices'=>array_column($data['plan']['allocations'],'uuid_factura'),'projection_complete'=>$data['row']['PROJECTED_AT']!==null,'execution_available'=>self::enabled($config)];
             }
             self::need(self::$scopeOwner===null);self::$scopeOwner=$db;
             try{$data=(new InvoicePaymentLinkService())->underScope($db,$web,$p['invoice_uuid'],function(array $scope,callable $checkpoint)use($db,$web,$history,$config,$actor,$p,$apply,$fingerprint):array{
@@ -324,7 +324,7 @@ final class ManualExternalTpvInvoiceReceipt
         self::need(is_array($d['plan']['first_issue']??null)&&hash_equals(self::hash($d['plan']['first_issue']),self::hash($owner->identity())));
         $invoices=array_column($d['plan']['allocations'],'uuid_factura');
         $new=$d['plan']['new_invoices']??$invoices;
-        if(!$apply)return ['status'=>'REGISTERED','uuid_payment'=>$r['UUID_PAYMENT'],'uuid_factura'=>$r['UUID_FACTURA'],'invoices'=>$invoices,'new_invoices'=>$new,'execution_available'=>$owner->enabled()];
+        if(!$apply)return ['status'=>'REGISTERED','uuid_payment'=>$r['UUID_PAYMENT'],'uuid_factura'=>$r['UUID_FACTURA'],'invoices'=>$invoices,'new_invoices'=>$new,'projection_complete'=>$d['row']['PROJECTED_AT']!==null,'execution_available'=>$owner->enabled()];
         $mail=ManualWorkspaceInvoiceMail::continueExternalTpv($db,$d);
         try{$result=self::project($db,$web,$d,$config);}
         catch(\Throwable $e){
