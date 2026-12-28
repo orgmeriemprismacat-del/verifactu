@@ -25,6 +25,7 @@ jobs:
             intranet/app
             intranet/public/js
             intranet/tests
+            intranet/templates/secretaria/baixa-curs
             sif/src
             sif/public/api/enrollment-cancellations
       - uses: shivammathur/setup-php@v2
