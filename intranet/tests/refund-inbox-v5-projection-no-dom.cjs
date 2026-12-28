@@ -65,13 +65,13 @@ assert.ok(!dom.rows.innerHTML.includes(cases[0].course_code+' · '+cases[0].cour
 cases[0].course=originalCourse;
 draw();
 dom.q.value='12/2026';draw();
-assert.equal(dom.count.textContent,'10 de 10');
+assert.equal(dom.count.textContent,'10 de 10 expedients');
 dom.q.value='02/2025';draw();
-assert.equal(dom.count.textContent,'0 de 10');
+assert.equal(dom.count.textContent,'0 de 10 expedients');
 for (const term of ['12345678z','2026CUR-10112','Alumna','Curs','F-2026/001','TPV-91']) {
- dom.q.value=term;draw();assert.equal(dom.count.textContent,'10 de 10',term);
+ dom.q.value=term;draw();assert.equal(dom.count.textContent,'10 de 10 expedients',term);
 }
-dom.q.value='DEV-002';draw();assert.equal(dom.count.textContent,'1 de 10');
+dom.q.value='DEV-002';draw();assert.equal(dom.count.textContent,'1 de 10 expedients');
 dom.q.value='';draw();
 assert.ok(cases[0].search.includes('122026'));
 assert.equal(courseEdition({course_code:'2025CUR-10102'}),'02/2025');

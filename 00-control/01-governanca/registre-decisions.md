@@ -5891,3 +5891,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-DEMO-2026-12-29-01
 
 [Recorreguts imprescindibles de Factura manual](DEC-INTRA-FAC036-DEMO-2026-12-29-01.md): proposta pendent dins l’assistent, previsualització DEV read-only autoritzada, imports i diagnòstics correlacionats; terminals i flags intactes. 29 Node i 74 PHP locals sense errors; MySQL/HTTP/Redsys/SMTP DEV NV i NO GO operatiu. Cap migració nova; multifiscal excepcional i fons consumits ajornats.
+
+### 28/12/2026 · DEC-INTRA-FAC044-PARITAT-V53-2026-12-28
+
+[Paritat V5.3 i controls de tramitació](DEC-INTRA-FAC044-PARITAT-V53-2026-12-28.md): cerca a tota amplada, peu del modal, formulari complet, consulta contextual de factura i accés al propietari de traspàs. Proves de codi locals; prova visual Chromium i DEV pendents; mode transitori sense flags ni moviments.
