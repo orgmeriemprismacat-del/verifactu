@@ -78,18 +78,30 @@ try {
 
         assertUc007InvoiceSearchResponse($matches);
         $matchStatus = $matches['_http_status'];
-        if ($matchStatus < 400 && ($matches['has_more'] ?? false) === true) {
-            http_response_code(422);
-            echo json_encode([
-                'ok' => false,
-                'error' => 'Massa factures coincideixen amb aquesta inscripció; cal revisar-ne les relacions',
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            return;
+        // Preserve the established full-page MULTIPLE envelope, reading
+        // all visible pages instead of treating the 21st invoice as an error.
+        $all=$matches['results']??[];
+        $seen=[];
+        foreach ($all as $row) $seen[$row['uuid_factura']]=true;
+        while ($matchStatus===200 && $matches['has_more']===true) {
+            if (!$matches['results'] || count($all)>=10000)
+                throw new RuntimeException('Consulta massa extensa; utilitza la consulta paginada de la matrícula.',422);
+            $matches=$client->searchInvoices($actorId,$roles,[
+                'source_type'=>'INSCRIPCIO','source_ids'=>[$idInsc],'enrollment_offset'=>count($all),
+            ],20);
+            assertUc007InvoiceSearchResponse($matches);
+            $matchStatus=$matches['_http_status'];
+            if ($matchStatus!==200) break;
+            foreach ($matches['results'] as $row) {
+                if (isset($seen[$row['uuid_factura']])) throw new RuntimeException('Paginació SIF no acreditada.',502);
+                $seen[$row['uuid_factura']]=true;
+                $all[]=$row;
+            }
         }
         if ($matchStatus >= 400) {
             $response = $matches;
         } else {
-            $results = is_array($matches['results'] ?? null) ? $matches['results'] : [];
+            $results = $all;
 
             if (count($results) === 0) {
                 $response = [

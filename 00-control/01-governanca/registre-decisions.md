@@ -5656,6 +5656,10 @@ Meriem demana recuperar el disseny pactat del correu de factura, revisar els cas
 
 [Decisió i evidència](DEC-UC004-MULTILINIA-COMPENSACIO-NATIVA-2026-12-28-01.md): crèdit i compensació natius, reserva del lot aplicat amb orígens acreditats, lectura fiscal superposada de membres tancats; arrels actives superposades i propietaris no acreditats encara REVIEW. Cap flag ni GO; proves físiques NV.
 
+### 28/12/2026 · DEC-INTRA-CONSULTA-FACTURES-UC007-2026-12-28-01
+
+[Consulta contextual UC007](DEC-INTRA-CONSULTA-FACTURES-UC007-2026-12-28-01.md): lectura independent de UC042, vinculació WEB exacta, ACL Factures i paginació de resultats visibles, PDF UC080 i cancel·lació del visor. Codi transitori; DEV/PRE/PROD i HTTP físic NV, sense canviar flags ni propietaris.
+
 ### 28/12/2026 · DEC-INTRA-MANUAL-PARITAT-2026-12-28-01
 
 [Revisió funcional i visual de factura manual](DEC-INTRA-MANUAL-PARITAT-2026-12-28-01.md) segons la instrucció de Meriem: cerca exacta de F1 independent i saldo verificat abans del TPV, recuperació original, cerca històrica explícita, revisió/correu separats i resultat fiscal acreditat. Codi candidat, proves focals PASS; no es declara disponible la UI de transferència posterior independent ni validat el hosting, cap flag, DDL ni ACL nou.

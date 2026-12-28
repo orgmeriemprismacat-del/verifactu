@@ -371,7 +371,7 @@ final class InvoiceReadRepository
         $sql = 'SELECT f.*
                 FROM factura f
                 WHERE ' . implode(' AND ', $where) . '
-                ORDER BY f.ANY_FACT DESC, f.TIPUS_SERIE ASC, f.NUM_SEQ DESC
+                ORDER BY f.ANY_FACT DESC, f.TIPUS_SERIE ASC, f.NUM_SEQ DESC, f.UUID_FACTURA ASC
                 LIMIT ' . $limit . ' OFFSET ' . $offset;
 
         $stmt = $db->prepare($sql);

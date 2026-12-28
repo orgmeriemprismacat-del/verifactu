@@ -1196,7 +1196,7 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-retry-profile:focus-v
 /* Contextual invoice viewer: keep the common modal and corporate palette. */
 #prisma-modal-academic-enrollment .v12-invoice-list { list-style:none; padding:0; }
 #prisma-modal-academic-enrollment .v12-invoice-list li { padding:.65rem; border:1px solid #dce5f0; border-radius:.4rem; margin:.4rem 0; }
-#prisma-modal-academic-enrollment .v12-invoice-secondary { background:#f0f8ff; color:#486aa9; border-color:#486aa9; }
+#prisma-modal-academic-enrollment .v12-invoice-secondary { background:#f0f8ff; color:#38558d; border-color:#486aa9; }
 #prisma-modal-academic-enrollment .v12-invoice-secondary:hover { color:#fff; background:#486aa9; }
 #prisma-modal-academic-enrollment .v12-invoice-preview { margin-top:1rem; border:1px solid #dce5f0; padding:.75rem; border-radius:.4rem; }
 #prisma-modal-academic-enrollment .v12-invoice-preview h4 { color:#486aa9; }
@@ -1331,3 +1331,6 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-panel {
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-panel > .card-header {
     min-height:48px;box-sizing:border-box;
 }
+
+#prisma-modal-academic-enrollment .v12-invoice-secondary:focus-visible { outline:2px solid #486aa9; outline-offset:2px; }
+#prisma-modal-academic-enrollment .v12-invoice-list button { margin-top:.4rem; }
