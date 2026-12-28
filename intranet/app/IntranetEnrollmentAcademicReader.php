@@ -470,7 +470,7 @@ final class IntranetEnrollmentAcademicReader
 
     private static function renderMoodleLinks(array $campus): string
     {
-        $html='<div class="d-flex flex-wrap justify-content-center gap-2">';
+        $html='<div data-info-campus-links="1" class="d-flex flex-wrap justify-content-center gap-2">';
         foreach (array_slice(IntranetEnrollmentCourseNavigation::links($campus),0,4) as $link)
             $html.=self::renderCourseLink($link);
         $html.='</div>';
@@ -487,7 +487,7 @@ final class IntranetEnrollmentAcademicReader
         } elseif (($campus['status']??'')!=='ready') {
             $html.='<p class="small text-muted mb-0">Curs no localitzat al Moodle actual.</p>';
         }
-        return $html;
+        return $html.'<!--info-campus-end-->';
     }
 
     private static function section(string $id, string $title, array $fields, string $extraHtml = '', array $fieldIds = []): string
