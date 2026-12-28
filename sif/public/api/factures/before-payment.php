@@ -196,6 +196,16 @@ try {
         }
         unset($preview['payload']);
         $preview['contract_version']=$contractVersion;
+        // An HTTP 200 draft can be rejected by an older browser contract. Log
+        // only its version, counts and readiness, never source IDs or amounts.
+        $schema=$preview['context']['line_schema']??'NONE';
+        if (!in_array($schema,['UC004_GROUPED_COURSE_V1','UC004_MULTILINE_V1'],true)) $schema='NONE';
+        error_log('SIF_UC004_PREVIEW_REPLY ref='.($preview['preview_reference']??$diagnosticRef)
+            .' contract='.$contractVersion.' schema='.$schema
+            .' selection_count='.count($preview['selection']['ids']??[])
+            .' line_count='.count($preview['lines']??[])
+            .' ready='.(($preview['issuance_ready']??false)===true?'1':'0')
+            .' owner='.(($preview['initial_issue_owner']??null)==='QUALIFIED_V7'?'QUALIFIED_V7':'NONE'));
         JsonResponse::send($preview);
         return;
     }

@@ -96,6 +96,19 @@ final class InvoiceBeforePaymentCommandService
             'economic_draft' => $economicDraft,
             'initial_issue_owner' => $economicDraft!==null&&$confirmationError===null&&$issueError===null?'QUALIFIED_V7':null,
             'issuance_error' => $issueError,
+            // Correlate a browser-side contract rejection with the signed PAY
+            // request without disclosing its identifier or fiscal data.
+            'preview_reference' => substr(hash('sha256', (string) ($context['request_id'] ?? '')), 0, 16),
+        ] + self::previewPayloadFields($prepared);
+    }
+
+    /** Serialize the exact prepared fiscal draft, independently of readiness.
+     * Kept pure so browser/PAY wire compatibility can be tested without BD,
+     * payment, issuance, mail or authorization side effects.
+     */
+    public static function previewPayloadFields(array $prepared): array
+    {
+        return [
             'ok' => true,
             'action' => 'preview',
             'emesa_abans_cobrament' => 1,

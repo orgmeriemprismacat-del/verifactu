@@ -33,8 +33,7 @@
 }
 #uc004-workspace select {padding-right:28px}
 #uc004-workspace textarea{resize:vertical;min-height:62px}
-#uc004-workspace input:disabled,#uc004-workspace textarea[readonly],#uc004-workspace output{background:#edf1f7;color:#52637c}
-#uc004-workspace output{font-size:18px;font-weight:700}
+#uc004-workspace input:disabled,#uc004-workspace input[readonly],#uc004-workspace textarea[readonly]{background:#f1f1f1;color:#505050}
 #uc004-workspace .uc004-button {
     display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;
     padding:9px 24px;border:1px solid var(--uc004-primary);border-radius:7px;
@@ -119,7 +118,6 @@
 #uc004-workspace #modalLoading{position:fixed;right:24px;bottom:20px;z-index:1050;max-width:calc(100vw - 48px);margin:0;box-shadow:0 2px 10px #223a5c26}
 @media(max-width:600px){#uc004-workspace #modalLoading{right:12px;bottom:12px;max-width:calc(100vw - 24px)}}
 
-#uc004-workspace .uc004-invoice-fields #concepte1{font-size:14px;font-weight:500;overflow-wrap:anywhere;white-space:normal}
 #uc004-workspace .uc004-lines th:nth-last-child(-n+3),#uc004-workspace .uc004-lines td:nth-last-child(-n+3){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 
 /* UC004 fiscal recipient and single grouped invoice line, shared shell tokens. */
@@ -132,43 +130,32 @@
 #uc004-workspace #uc004-entity-name{font-size:18px}
 #uc004-workspace #uc004-fiscal-source:empty{display:none}
 #uc004-workspace #uc004-contact-panel{border:0;margin:0;padding:0}
-#uc004-workspace .uc004-line-editor{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) minmax(72px,.48fr) minmax(108px,.75fr) minmax(108px,.75fr);gap:0;border:1px solid var(--uc004-border);border-radius:8px;background:#fff;overflow:hidden}
-#uc004-workspace .uc004-line-cell{padding:0 12px 14px;gap:8px;align-self:stretch}
-#uc004-workspace .uc004-line-cell>label:first-child{background:#edf3fb;padding:10px 12px;margin:0 -12px 3px;border-bottom:1px solid var(--uc004-border);color:#36548e}
-#uc004-workspace .uc004-line-cell output{white-space:normal;overflow-wrap:anywhere;min-height:42px;font-size:14px;font-weight:500;line-height:1.5}
-#uc004-workspace .uc004-line-number output{text-align:right;font-variant-numeric:tabular-nums}
 #uc004-workspace .uc004-line-bottom{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
 #uc004-workspace .uc004-total-field{margin-left:auto;min-width:180px}
-#uc004-workspace .uc004-total-field output{text-align:right;font-size:20px;font-weight:700;color:#36548e}
 #uc004-workspace .uc004-preview-status{min-height:22px;color:#36548e;overflow-wrap:anywhere}
-@media(max-width:1050px){#uc004-workspace .uc004-line-editor{grid-template-columns:repeat(3,minmax(0,1fr))}#uc004-workspace .uc004-line-cell:nth-child(-n+2){grid-column:1/-1}}
 @media(max-width:900px){#uc004-workspace .uc004-form-layout{grid-template-columns:1fr}}
-@media(max-width:480px){#uc004-workspace .uc004-line-editor,#uc004-workspace .uc004-entity-summary{grid-template-columns:1fr}}
+@media(max-width:480px){#uc004-workspace .uc004-entity-summary{grid-template-columns:1fr}}
 
-#uc004-workspace .uc004-line-card{border:1px solid var(--uc004-border);border-radius:8px;overflow:hidden;background:#fff}
-#uc004-workspace .uc004-line-card h4{margin:0;padding:12px 14px;font-size:15px;color:#324d7c}
-#uc004-workspace .uc004-line-card .uc004-line-editor{border:0;border-top:1px solid var(--uc004-border);border-radius:0;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) minmax(70px,.45fr) repeat(3,minmax(110px,.75fr))}
+/* Same line-card rhythm as Factura manual: header, full-width concept and
+   details, then the amount controls, with a separate computed subtotal.
+   No table header or per-column label backgrounds in the editor. */
+#uc004-steps{grid-template-columns:repeat(5,minmax(0,1fr))}
+#uc004-workspace .uc004-concept-card{display:block;min-width:0;border:1px solid #bdceda;border-radius:7px;background:#f8fafc;overflow:hidden}
+#uc004-workspace .uc004-concept-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#e5eff6;border-bottom:1px solid #bdceda;padding:10px 12px}
+#uc004-workspace .uc004-concept-heading h4{margin:0;color:#36548e;font-size:14px;font-weight:600;line-height:1.4}
+#uc004-workspace .uc004-concept-heading .uc004-button{min-height:32px;padding:5px 12px}
+#uc004-workspace .uc004-concept-body{display:flex;flex-direction:column;gap:14px;padding:14px}
+#uc004-workspace .uc004-concept-body>.uc004-field{width:100%}
+#uc004-workspace .uc004-concept-body .uc004-field>label{padding:0;margin:0;background:none;color:#41536d}
+#uc004-workspace .uc004-concept-amounts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px}
+#uc004-workspace .uc004-computed{display:block;min-width:0;min-height:42px;width:100%;padding:10px 12px;background:#ededed;color:#424242;border:1px solid #dedede;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;font-weight:500;line-height:1.5;cursor:default}
+#uc004-workspace .uc004-amount .uc004-computed,#uc004-workspace .uc004-amount input{text-align:right;font-variant-numeric:tabular-nums}
+#uc004-workspace .uc004-total-field .uc004-computed{text-align:right;font-size:20px;font-weight:700;color:#424242;font-variant-numeric:tabular-nums}
 #uc004-workspace #uc004-free-lines{display:grid;gap:12px}
 #uc004-workspace #uc004-free-lines:empty{display:none}
-#uc004-workspace .uc004-free-line-heading{display:flex;align-items:center;justify-content:space-between;padding-right:12px;background:#edf3fb;border-bottom:1px solid var(--uc004-border)}
-#uc004-workspace .uc004-free-line-heading .uc004-button{min-height:34px;padding:5px 12px}
-#uc004-workspace .uc004-free-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) repeat(4,minmax(100px,.8fr));gap:12px;padding:14px;align-items:start}
-@media(max-width:1100px){#uc004-workspace .uc004-line-card .uc004-line-editor,#uc004-workspace .uc004-free-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#uc004-workspace .uc004-free-grid>.uc004-field:nth-child(-n+2){grid-column:1/-1}}
-@media(max-width:600px){#uc004-workspace .uc004-line-card .uc004-line-editor,#uc004-workspace .uc004-free-grid{grid-template-columns:1fr}}
-
-
-
-/* UC004: same vertical form rhythm as manual invoice; computed values are text. */
-#uc004-steps{grid-template-columns:repeat(5,minmax(0,1fr))}
-#uc004-workspace .uc004-line-card .uc004-line-editor,
-#uc004-workspace .uc004-free-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:18px}
-#uc004-workspace .uc004-line-cell{padding:0;gap:6px}
-#uc004-workspace .uc004-line-cell>label:first-child{background:none;border:0;margin:0;padding:0;color:#334a68}
-#uc004-workspace .uc004-line-number output{text-align:left}
-#uc004-workspace .uc004-readonly,
-#uc004-workspace .uc004-free-grid output{display:block;background:#f1f5f9;border:0;border-left:3px solid #c2d1e5;color:#2d4767;padding:10px 12px;border-radius:4px;box-sizing:border-box;cursor:default}
-#uc004-workspace .uc004-line-card input,#uc004-workspace .uc004-line-card textarea,#uc004-workspace .uc004-line-card select{max-width:100%}
-#uc004-workspace .uc004-line-number input{max-width:210px}
+#uc004-workspace .uc004-concept-body input,#uc004-workspace .uc004-concept-body textarea,#uc004-workspace .uc004-concept-body select{max-width:100%}
+@media(max-width:850px){#uc004-workspace .uc004-concept-amounts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#uc004-workspace .uc004-concept-amounts{grid-template-columns:1fr}}
 #uc004-workspace .uc004-invoice-paper{max-width:920px;margin:18px auto 28px;padding:34px;background:#fff;border:1px solid #d5dfe9;box-shadow:0 3px 14px #253c5915;border-radius:2px;color:#24374a}
 #uc004-workspace .uc004-paper-brand{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #496baa;padding-bottom:18px;margin-bottom:18px;gap:18px}
 #uc004-workspace .uc004-paper-brand>strong{font-size:30px;color:#496baa;font-weight:800}

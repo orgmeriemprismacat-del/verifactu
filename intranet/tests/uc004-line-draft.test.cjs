@@ -58,12 +58,16 @@ test('editable group and independent lines calculate integer-cent totals with VA
     assert.equal(ctx.uc004ContractVersion({multiline:{}}),'UC004-V7');
     assert.equal(ctx.uc004ContractVersion({}),'UC004-V5');
 });
-test('a modified or unexpectedly issuable multiline preview is rejected',()=>{
+test('matching data can be reviewed while an unqualified multiline issuer stays blocked',()=>{
     const draft={course_discount:'20.00',free_lines:[{concept:'Material',detail:'Detall',amount:'50.00',discount:'10.00',tax:'IVA_21'}]};
     const response={issuance_ready:false,context:{multiline:draft,multiline_ownership:{members:[],entity_lines:[{}]}},
         lines:[{discount_amount:'20.00'},{concept:'Material',detail:'Detall',unit_price:'50.00',discount_amount:'10.00',iva_regim:'TAXABLE',iva_pct:'21.00'}]};
     assert.equal(ctx.uc004MultilinePreviewMatches(response,draft),true);
-    assert.equal(ctx.uc004MultilinePreviewMatches({...response,issuance_ready:true},draft),false);
+    assert.equal(ctx.uc004MultilinePreviewMatches({...response,issuance_ready:true},draft),true);
+    const prospective={...response,fiscal_confirmation_ready:true,issuance_ready:true,context:{...response.context,line_schema:'UC004_MULTILINE_V1'}};
+    assert.equal(ctx.uc004PreviewCanIssue(prospective),false);
+    assert.equal(ctx.uc004PreviewCanIssue({...prospective,initial_issue_owner:'QUALIFIED_V7'}),true);
+    assert.equal(ctx.uc004PreviewCanIssue({...prospective,initial_issue_owner:'QUALIFIED_V7',fiscal_confirmation_ready:false}),false);
     assert.equal(ctx.uc004MultilinePreviewMatches({...response,issuance_ready:true,initial_issue_owner:'QUALIFIED_V7'},draft),true);
     assert.equal(ctx.uc004MultilinePreviewMatches({...response,issuance_ready:true,initial_issue_owner:'QUALIFIED_V7'}, {...draft,course_discount:'1.00'}),false);
     assert.equal(ctx.uc004MultilinePreviewMatches({...response,lines:[response.lines[0],{...response.lines[1],discount_amount:'0.00'}]},draft),false);
@@ -126,4 +130,18 @@ test('review is a separate step, and confirmation cannot occur from editing',()=
     assert.match(src,/uc004SetStep\(4\);\s*refreshUc004Preview\(false\)/);
     assert.match(src,/uc004Step !== 4 \|\| uc004IssuedUuid/);
     assert.match(src,/uc004SetStep\(5\)/);
+});
+
+test('linked and free concepts use the manual line card rhythm, not the old horizontal header',()=>{
+    const css=fs.readFileSync(path.join(__dirname,'../public/css/alumnes-genera-factura-abans-pagar.css'),'utf8');
+    const manual=fs.readFileSync(path.join(__dirname,'../public/css/facturacio-crear-factura-manual.css'),'utf8');
+    assert.match(manual,/\.manual-line-heading[^{]*\{[^}]*background:#e5eff6/);
+    assert.match(css,/\.uc004-concept-heading\{[^}]*background:#e5eff6/);
+    assert.match(css,/\.uc004-concept-body\{[^}]*flex-direction:column/);
+    assert.match(css,/\.uc004-computed\{[^}]*background:#ededed;color:#424242/);
+    assert.doesNotMatch(css,/\.uc004-line-editor|\.uc004-line-cell|\.uc004-free-grid/);
+    const linked=view.slice(view.indexOf("id='uc004-linked-line-title'"),view.indexOf("id='uc004-free-lines'"));
+    assert.match(linked,/id='concepte1'[\s\S]*id='uc004-participant-detail'[\s\S]*id='uc004-additional-detail'[\s\S]*class='uc004-concept-amounts'/);
+    assert.match(linked,/<output class='uc004-computed' id='uc004-line-unit-price'/);
+    assert.match(src,/uc004-concept-card uc004-free-line/);
 });
