@@ -269,12 +269,18 @@ final class IntranetEnrollmentAcademicReader
                 }
                 if (count($courses) === 1) $e['course'] = $courses[0];
                 $e['more'] = self::rows($web, self::OTHER_ACTIVE_SQL, 'iss', [$id,$e['MOODLE_USERNAME'],$dni]) !== [];
-                if ($actor) {
+            } catch (Throwable $error) {
+                $e['previewIncomplete'] = true;
+                error_log('INTRA_CANCELLATION_PREVIEW_UNAVAILABLE '.get_class($error));
+            }
+            // A WEB lookup failure must not be reported as a missing INTRA identity.
+            if ($actor) {
+                try {
                     require_once __DIR__.'/IntranetCancellationOperator.php';
                     $e = array_replace($e, IntranetCancellationOperator::individual($actor));
+                } catch (Throwable $error) {
+                    error_log('INTRA_CANCELLATION_PREVIEW_PROFILE '.get_class($error));
                 }
-            } catch (Throwable $error) {
-                error_log('INTRA_CANCELLATION_PREVIEW_UNAVAILABLE '.get_class($error));
             }
             return self::renderCancellationContext($id, $e, $paymentHtml, $link);
         } finally {

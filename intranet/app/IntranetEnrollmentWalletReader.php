@@ -146,6 +146,39 @@ final class IntranetEnrollmentWalletReader
         return array_intersect_key($result,array_flip(['ok','requests','next_cursor','status','preview','review_token','case_id']))+['id'=>$id];
     }
 
+    /**
+     * A confirmed SIF transfer has already committed. Complete its WEB projection
+     * once, only for this reference. Never replay a money or fiscal command.
+     */
+    public static function projectConfirmedTransfer(array $cmd,array $receipt,callable $recover):array
+    {
+        $action=match($cmd['action']??null){
+            'confirm_wallet_transfer'=>'recover_wallet_transfer',
+            'confirm_wallet_multi_origin'=>'recover_wallet_multi_origin',
+            default=>null,
+        };
+        if ($action===null || ($receipt['ok']??null)!==true || ($receipt['status']??null)!=='PROJECTION_PENDING'
+            || !is_string($cmd['request_id']??null) || ($receipt['request_id']??null)!==$cmd['request_id'])
+            return $receipt;
+        $query=['action'=>$action,'selected'=>$cmd['selected'],'request_id'=>$cmd['request_id']];
+        if ($action==='recover_wallet_transfer') {
+            $query+=['counterpart'=>$cmd['counterpart'],'direction'=>$cmd['direction']];
+        } else {
+            $query['origins']=$cmd['origins'];
+        }
+        try {
+            $reply=$recover($query);
+            if (($reply['ok']??null)===true && ($reply['request_id']??null)===$cmd['request_id']
+                && ($reply['status']??null)==='ACKNOWLEDGED') {
+                $receipt['status']='ACKNOWLEDGED';
+            }
+        } catch (RuntimeException $error) {
+            // The original commit remains authoritative even if WEB is unreachable.
+            error_log('INTRA_WALLET_PROJECTION_UNCONFIRMED action='.$action.' code='.(int)$error->getCode());
+        }
+        return $receipt;
+    }
+
     /** Free transfer uses a selected signed request, not a case or typed
      * amount. The SIF owner revalidates both enrollments and their payer. */
     public static function transfer(Usuari $user,int $id,string $dni,int $counterpart,string $action,array $input):array
@@ -173,11 +206,17 @@ final class IntranetEnrollmentWalletReader
             'selected'=>['id'=>$id,'dni'=>$dni],'counterpart'=>$counterpart,'direction'=>$input['direction'],'request_id'=>$input['request_id']];
         if ($action==='wallet_transfer_confirm') $cmd['review_token']=$input['review_token'];
         if ($action==='wallet_transfer_draft'||($action==='wallet_transfer_confirm'&&isset($input['amount_cents']))) $cmd['amount_cents']=$input['amount_cents'];
-        $result=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),$cmd);
+        $grants=array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE'])));
+        $result=PendingRefundInbox::dispatch($actor,$grants,$cmd);
         foreach ([$id,$counterpart] as $n) IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
         if (($result['ok']??null)!==true||($result['request_id']??null)!==$input['request_id']
             ||!in_array($result['status']??null,['READY_FOR_REVIEW','FISCAL_REVIEW','FISCAL_READY','FISCAL_PENDING','PROJECTION_PENDING','ACKNOWLEDGED','UNSIGNED_REQUEST'],true))
             throw new RuntimeException('Traspàs no acreditat.',409);
+        if ($result['status']==='PROJECTION_PENDING' && $action==='wallet_transfer_confirm') {
+            $result=self::projectConfirmedTransfer($cmd,$result,
+                static fn(array $query):array=>PendingRefundInbox::dispatch($actor,$grants,$query));
+            foreach ([$id,$counterpart] as $n) IntranetEnrollmentEconomicHistory::assertEnrollment($n,$dni);
+        }
         $out=['ok'=>true,'id'=>$id,'request_id'=>$result['request_id'],'status'=>$result['status']];
         if ($result['status']==='UNSIGNED_REQUEST') {
             $draft=$result['draft']??null;
@@ -319,7 +358,8 @@ final class IntranetEnrollmentWalletReader
             default=>throw new RuntimeException('Traspàs invàlid.',422)},
             'selected'=>['id'=>$id,'dni'=>$dni],'request_id'=>$input['request_id'],'origins'=>array_values($origins)];
         if($confirm)$cmd['review_token']=$input['review_token'];
-        $r=PendingRefundInbox::dispatch($actor,array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE']))),$cmd);
+        $grants=array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE'])));
+        $r=PendingRefundInbox::dispatch($actor,$grants,$cmd);
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
         foreach($origins as $n=>$row)IntranetEnrollmentEconomicHistory::assertEnrollment($n,$row['dni']);
         $valid=static function(bool $ok):void{if(!$ok)throw new RuntimeException('Traspàs conjunt no acreditat.',409);};
@@ -327,6 +367,12 @@ final class IntranetEnrollmentWalletReader
             &&in_array($r['status']??null,['UNSIGNED_REQUEST','READY_FOR_REVIEW','FISCAL_REVIEW','FISCAL_PENDING','FISCAL_READY','PROJECTION_PENDING','ACKNOWLEDGED'],true));
         if($r['status']==='FISCAL_PENDING')$valid($action==='wallet_multi_origin_recover');
         if($r['status']==='FISCAL_READY')$valid($confirm||$action==='wallet_multi_origin_recover');
+        if ($r['status']==='PROJECTION_PENDING' && $confirm) {
+            $r=self::projectConfirmedTransfer($cmd,$r,
+                static fn(array $query):array=>PendingRefundInbox::dispatch($actor,$grants,$query));
+            IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
+            foreach($origins as $n=>$row)IntranetEnrollmentEconomicHistory::assertEnrollment($n,$row['dni']);
+        }
         $out=['ok'=>true,'id'=>$id,'request_id'=>$r['request_id'],'status'=>$r['status']];
         if($r['status']==='UNSIGNED_REQUEST'){
             $d=$r['draft']??null;

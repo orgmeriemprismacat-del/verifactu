@@ -75,3 +75,9 @@ assert.match(legacy,/public static function preview\(array \$row\)/);
 assert.match(client,/sandbox="" referrerpolicy="no-referrer"/);
 assert.match(client,/signature!==['"]%PDF-['"]/);
 console.log('WEB sandboxed preview, separate download and PDF signature PASS');
+
+const css=fs.readFileSync(path.join(__dirname,'../public/css/alumnes-mostrar-alumne.css'),'utf8');
+assert.match(css,/modal-content:has\(\.v12-invoice-panel\) > \.modal-header\s*\{\s*background:#486aa9!important/);
+assert.match(css,/modal-content:has\(\.v12-invoice-panel\) \.v12-invoice-secondary\s*\{\s*background:#f0f8ff!important/);
+assert.match(client,/v12-invoice-preview-head/);
+console.log('Scoped invoice palette overrides common modal without altering other views PASS');

@@ -1722,9 +1722,9 @@
                             status.text('Carregant el PDF autoritzat…');
                             var controller = new window.AbortController();
                             enrollmentInvoicePdfRequest = controller;
-                            // Allow the signed read recheck (10s) and UC080 transfer (20s).
+                            // Allow both signed scope reads (10s each) and UC080 transfer (20s).
                             var failure = 'No s’ha pogut obtenir el PDF autoritzat.';
-                            var timer = window.setTimeout(function () { failure='El servei PDF no ha respost dins del termini.'; controller.abort(); }, 40000);
+                            var timer = window.setTimeout(function () { failure='El servei PDF no ha respost dins del termini.'; controller.abort(); }, 60000);
                             window.fetch('/ajax/alumnes/sifDocument.php', {
                                 signal: controller.signal,
                                 method: 'POST', credentials: 'same-origin',
@@ -1738,18 +1738,29 @@
                                     var reasons={401:'Sessió no vàlida. Torna a entrar a la intranet.',403:'Accés al PDF denegat. Revisa els permisos o la vinculació documental.',404:'Document no localitzat al SIF.',409:'Document o context en conflicte. Actualitza les factures o revisa la integritat.',503:'Servei PDF UC080 no disponible.'};
                                     if (Object.prototype.hasOwnProperty.call(reasons,response.status)) failure=reasons[response.status];
                                     else if (response.ok) failure='El servei no ha retornat un PDF vàlid.';
+                                    var reference=response.headers.get('X-Intra-Invoice-Reference');
+                                    if (typeof reference==='string' && /^[a-f0-9]{16}$/.test(reference)) failure+=' Referència: '+reference;
                                     throw new Error('PDF unavailable');
                                 }
-                                return response.blob();
+                                return response.blob().then(function(blob){
+                                    if (blob.size>20971520) { failure='El PDF autoritzat supera el límit de mida.'; throw new Error('PDF too large'); }
+                                    return Promise.all([blob.slice(0,5).text(),blob.slice(-128).text()]).then(function(parts){
+                                        if (parts[0]!=='%PDF-' || !/%%EOF[ \t\r\n]*$/.test(parts[1])) {
+                                            failure='El servei no ha retornat un PDF complet i vàlid.';throw new Error('Invalid PDF');
+                                        }
+                                        return blob;
+                                    });
+                                });
                             }).then(function (blob) {
-                                if (!current() || epoch !== pdfEpoch || controller.signal.aborted) return;
+                                if (!current() || epoch !== pdfEpoch || controller.signal.aborted || enrollmentInvoicePdfRequest!==controller) return;
                                 var url = window.URL.createObjectURL(blob);
                                 if (preview) {
                                     enrollmentInvoicePreviewUrl = url;
                                     enrollmentInvoicePreview = $('<section class="v12-invoice-preview"></section>').appendTo(content);
-                                    enrollmentInvoicePreview.append($('<h4 class="h6"></h4>').text(text(row.reference)));
-                                    enrollmentInvoicePreview.append($('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Tanca el visor</button>')
-                                        .on('click', function () { releaseEnrollmentInvoicePreview(); }));
+                                    var head=$('<div class="v12-invoice-preview-head"></div>').appendTo(enrollmentInvoicePreview);
+                                    head.append($('<h4 class="h6"></h4>').text(text(row.reference)));
+                                    head.append($('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Tanca el visor</button>')
+                                        .on('click', function () { releaseEnrollmentInvoicePreview(); if (pdfButton[0] && typeof pdfButton[0].focus==='function') pdfButton[0].focus(); }));
                                     enrollmentInvoicePreview.append($('<iframe title="Visor de factura PDF" class="v12-invoice-frame"></iframe>').attr('src',url));
                                     status.text('PDF autoritzat de la factura seleccionada.');
                                 } else {
@@ -1760,7 +1771,7 @@
                                     status.text('PDF autoritzat disponible per descarregar.');
                                 }
                             }).catch(function () {
-                                if (current() && epoch === pdfEpoch) status.text(failure);
+                                if (current() && epoch === pdfEpoch && enrollmentInvoicePdfRequest===controller) status.text(failure);
                             }).finally(function () {
                                 window.clearTimeout(timer);
                                 if (enrollmentInvoicePdfRequest === controller) enrollmentInvoicePdfRequest = null;
@@ -2127,7 +2138,7 @@
             $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Referència de l’autorització acreditada'),request),
             $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Import parcial o total (€)'),amount),
             $('<div class="v12-money-choice-grid"></div>').append(draft,review),status,preview);
-        var busy=false, fixed=false;
+        var busy=false, fixed=false, completed=false;
         var feedback=$('<p class="small v12-wallet-remainder" role="status"></p>');
         var full=$('<button type="button" class="btn btn-outline-primary btn-sm">Utilitza tot l’import disponible</button>');
         amount.closest('label').after(full,feedback);
@@ -2166,28 +2177,33 @@
         var uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
         function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected&&view[0].isConnected;}
         function call(action,data,done,mutate){
-            if(!current()||busy||mutationBusy())return;
+            if(!current()||busy||completed||mutationBusy())return;
             busy=true;if(mutate){fixed=true;box.attr('data-preserve-request','1');}box.find('button,input,select').prop('disabled',true);
             var req=mutate?trackModalMutation(write(action,data)):read(action,data);
             req.done(function(r){
                 if(!current())return;
-                if(!r||r.ok!==true||r.id!==Number(id)||r.request_id!==data.request_id||!done(r))
+                if(!r||r.ok!==true||r.id!==Number(id)||r.request_id!==data.request_id||!done(r)){
                     status.text('Resposta no acreditada. Revisa la mateixa referència abans de repetir.');
+                    if(mutate)recoveryButton(data);
+                }
             }).fail(function(){
                 if(!current())return;
                 status.text(mutate?'Resultat incert. Recupera o revisa la mateixa referència; no iniciïs un altre traspàs.':'No hi ha una proposta acreditada disponible per a aquesta selecció.');
                 if(mutate) recoveryButton(data);
-            }).always(function(){busy=false;if(current()){box.find('button,input,select').prop('disabled',false);if(fixed)counterpart.add(request).add(amount).add(draft).add(full).prop('disabled',true);}});
+            }).always(function(){busy=false;if(current()){box.find('button,input,select').prop('disabled',false);if(fixed)counterpart.add(request).add(amount).add(draft).add(full).prop('disabled',true);
+                if(completed)review.prop('disabled',true);}});
         }
         function recoveryButton(data){
-            preview.empty().append($('<button type="button" class="btn btn-outline-primary btn-sm">Recupera el traspàs original</button>').on('click',function(){
+            box.attr('data-preserve-request','1');
+            preview.empty().append($('<p class="small text-break"></p>').text('Referència · '+data.request_id));
+            preview.append($('<button type="button" class="btn btn-outline-primary btn-sm">Recupera el traspàs original</button>').on('click',function(){
                 var cmd=Object.assign({},data);delete cmd.review_token;delete cmd.amount_cents;
                 call('wallet_transfer_recover',cmd,function(r){return showResult(r,cmd);},true);
             }));
         }
         function showResult(r,data){
             if(r.status==='FISCAL_READY'||r.status==='FISCAL_PENDING'){
-                fixed=true;preview.empty();
+                fixed=true;box.attr('data-preserve-request','1');preview.empty();
                 status.text(r.status==='FISCAL_READY'?'Documents fiscals emesos i acreditats. Revisa aquesta mateixa referència i confirma el moviment de diners.':'Preparació fiscal pendent de conciliació. Revisa aquesta mateixa referència per reprendre-la; no iniciïs un altre traspàs.');
                 return true;
             }
@@ -2198,7 +2214,8 @@
             }
             if(r.status==='ACKNOWLEDGED'){
                 box.removeAttr('data-preserve-request');
-                fixed=true;preview.empty();status.text('Traspàs conciliat i projecció WEB confirmada.');
+                fixed=true;completed=true;preview.empty();
+                status.addClass('text-break').text('Traspàs conciliat i projecció WEB confirmada. Referència · '+data.request_id);
                 refreshWalletAfterEffect(view);return true;
             }
             return false;
@@ -2357,7 +2374,7 @@
         var recover=$('<button type="button" class="btn btn-outline-primary btn-sm">Recupera el traspàs original</button>');
         var status=$('<p class="small mt-2" role="status" aria-live="polite"></p>');
         var output=$('<div class="mt-2"></div>');
-        var fixed=false;
+        var fixed=false,completed=false;
         function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected&&view[0].isConnected;}
         var sumLabel=$('<p role="status" class="small fw-bold"></p>').appendTo(box);
         function originCents(raw){
@@ -2414,11 +2431,14 @@
         }
         function disable(){
             box.find('button,input').prop('disabled',busy);updateOrigins();
+            if(completed)review.add(recover).prop('disabled',true);
             if(fixed)rows.find('button,input').add(ref).add(add).add(draft).prop('disabled',true);
         }
         function call(action,data,done,mutate){
-            if(!current()||busy||mutationBusy())return;
-            busy=true;if(mutate)fixed=true;disable();
+            if(!current()||busy||completed||mutationBusy())return;
+            busy=true;
+            if(mutate){fixed=true;output.empty();}
+            disable();
             (mutate?trackModalMutation(write(action,data)):read(action,data)).done(function(r){
                 if(!current())return;
                 if(!r||r.ok!==true||r.id!==Number(id)||r.request_id!==data.request_id||!done(r))
@@ -2437,7 +2457,14 @@
                 fixed=true;output.empty();status.text('Tots els moviments registrats al SIF. Recupera la projecció WEB conjunta.');refreshWalletAfterEffect(view);return true;
             }
             if(r.status==='ACKNOWLEDGED'){
-                fixed=true;output.empty();status.text('Traspàs conjunt conciliat.');refreshWalletAfterEffect(view);return true;
+                fixed=true;completed=true;output.empty();
+                status.addClass('text-break').text('Traspàs conjunt conciliat. Referència · '+r.request_id);
+                $('<button type="button" class="btn btn-outline-primary btn-sm">Nou traspàs conjunt</button>').appendTo(output).on('click',function(){
+                    if(!current()||busy||mutationBusy()||!completed)return;
+                    completed=false;fixed=false;rows.empty();ref.val('');output.empty();status.empty();
+                    row();row();disable();rows.find('input').first().trigger('focus');
+                });
+                refreshWalletAfterEffect(view);return true;
             }
             return false;
         }

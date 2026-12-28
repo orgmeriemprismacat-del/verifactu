@@ -102,6 +102,27 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await amount.fill('25');
   await transfer.getByText('Revisa l’autorització').click();
   assert.equal(await transfer.getByText('Confirma l’emissió fiscal').count(),1);
+  // Local browser contract only. Never call a payment endpoint from this test.
+  await page.evaluate(()=>{
+    window.read=(action,data)=>$.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'PROJECTION_PENDING'});
+    window.refreshWalletAfterEffect=()=>{};
+    window.trackModalMutation=req=>req;
+    window.recoveries=[];
+    window.write=(action,data)=>{
+      recoveries.push({action,data});
+      return $.Deferred().resolve({ok:true,id:42,request_id:data.request_id,status:'ACKNOWLEDGED'});
+    };
+  });
+  await transfer.getByText('Revisa l’autorització').click();
+  assert.match(await transfer.innerText(),/Projecció WEB pendent/);
+  assert.match(await transfer.innerText(),/11111111-2222-4333-8444-555555555555/);
+  await card.locator('[data-wallet-action=IN]').click();
+  assert.equal(await amount.inputValue(),'25');
+  await transfer.getByText('Recupera el traspàs original').click();
+  assert.match(await transfer.innerText(),/projecció WEB confirmada/);
+  assert.ok(await transfer.getByText('Revisa l’autorització').isDisabled());
+  assert.deepEqual(await page.evaluate(()=>recoveries.map(r=>[r.action,r.data.request_id,r.data.direction])),[
+    ['wallet_transfer_recover','11111111-2222-4333-8444-555555555555','OUT']]);
   await card.locator('[data-wallet-action=IN]').click();
   assert.equal(await transfer.count(),1);
   assert.equal(await transfer.locator('input[inputmode=decimal]').inputValue(),'');
@@ -164,6 +185,15 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   assert.equal(await confirm.count(),1);
   await origins.nth(1).locator('[inputmode=decimal]').fill('10.00');
   assert.equal(await confirm.count(),0);
+  await multi.getByText('Recupera el traspàs original').click();
+  assert.match(await multi.innerText(),/Traspàs conjunt conciliat/);
+  assert.ok(await multi.getByText('Recupera el traspàs original').isDisabled());
+  assert.equal(await page.evaluate(()=>recoveries[1].action),'wallet_multi_origin_recover');
+  await multi.getByText('Nou traspàs conjunt').click();
+  assert.equal(await multi.locator('[maxlength="36"]').inputValue(),'');
+  assert.equal(await origins.count(),2);
+  assert.equal(await origins.first().locator('[inputmode=decimal]').inputValue(),'');
+  assert.ok(await review.isEnabled());
   await page.addScriptTag({content:part('mountWalletDecision','mountWalletIntake')+part('mountWalletIntake','moneyView')});
   await page.evaluate(()=>{
     $('head').append('<meta name="prisma-wallet-case" content="1">');

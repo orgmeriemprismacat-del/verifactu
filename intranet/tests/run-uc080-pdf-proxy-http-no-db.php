@@ -81,7 +81,7 @@ final class IntranetEnrollmentEconomicHistory {
     public static function read($user,int $id,string $dni,bool $only): array {
         self::assertEnrollment($id,$dni);
         if (!$only) throw new RuntimeException('Wrong coverage',403);
-        return ['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_DOCUMENTS','documents'=>[['pdf_ids'=>[1]]]];
+        return ['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_DOCUMENTS','documents'=>[['pdf_ids'=>!empty($GLOBALS['fixture_scope_changed'])?[]:[1]]]];
     }
 }
 PHP,
@@ -91,7 +91,7 @@ final class IntranetEnrollmentInvoiceQuery {
     public static function read($user,int $id,string $dni,int $offset): array {
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
         return ['ok'=>true,'id'=>$id,'offset'=>$offset,'coverage'=>'SELECTED_DOCUMENTS',
-            'documents'=>[['pdf_ids'=>$offset===0?[1]:[16]]]];
+            'documents'=>[['pdf_ids'=>!empty($GLOBALS['fixture_scope_changed'])?[]:($offset===0?[1]:[16])]]];
     }
 }
 PHP,
@@ -103,6 +103,7 @@ final class SifInternalDocumentClient {
         if ($actor !== 'synthetic-facturacio' || $roles !== ['FACTURACIO']) {
             throw new RuntimeException('Untrusted actor', 403);
         }
+        if (($_SERVER['HTTP_X_FIXTURE_CHANGE']??'')==='scope') $GLOBALS['fixture_scope_changed']=true;
         $headers = [
             'content-type' => 'application/pdf',
             'x-sif-document-type' => 'PDF',
@@ -165,13 +166,14 @@ $check = static function (bool $ok, string $name) use (&$passed): void {
     ++$passed;
     echo '[PASS] ' . $name . PHP_EOL;
 };
-$request = static function (string $method, string $body, bool $csrf=false) use ($port): array {
+$request = static function (string $method, string $body, bool $csrf=false, string $change='') use ($port): array {
     $conn = @stream_socket_client('tcp://127.0.0.1:' . $port, $code, $err, 2);
     if (!is_resource($conn)) throw new RuntimeException('Loopback connect failed');
     stream_set_timeout($conn, 5);
     $wire = "{$method} /ajax/alumnes/sifDocument.php HTTP/1.1\r\n"
         . "Host: localhost\r\nConnection: close\r\nContent-Type: application/json\r\n"
         . ($csrf ? "X-Requested-With: XMLHttpRequest\r\nX-CSRF-Token: fixture\r\n" : "")
+        . ($change!=='' ? "X-Fixture-Change: ".$change."\r\n" : "")
         . "Content-Length: " . strlen($body) . "\r\n\r\n" . $body;
     for ($i = 0; $i < strlen($wire); ) {
         $n = fwrite($conn, substr($wire, $i));
@@ -239,8 +241,8 @@ try {
             && !str_contains($body, 'internal backend'), "error {$id} stays safe");
     }
     $selected=['id'=>'42','dni'=>'FIXTURE','channel'=>'UC007','offset'=>0];
-    $requestPdf=static fn(int $id,array $ctx,bool $csrf=true):array=>$request('POST',
-        json_encode(['document_id'=>$id,'enrollment_context'=>$ctx]),$csrf);
+    $requestPdf=static fn(int $id,array $ctx,bool $csrf=true, string $change=''):array=>$request('POST',
+        json_encode(['document_id'=>$id,'enrollment_context'=>$ctx]),$csrf,$change);
     [$status,,$body]=$requestPdf(1,$selected);
     $check($status===200 && str_starts_with($body,'%PDF-'),'Contextual PDF with exact UC007 selection');
     [$status,,$body]=$requestPdf(16,$selected);
@@ -253,6 +255,12 @@ try {
     $check($status===409 && !str_starts_with($body,'%PDF-'),'WEB identity mismatch denies bytes');
     [$status,,$body]=$requestPdf(1,$selected,false);
     $check($status===403 && !str_starts_with($body,'%PDF-'),'Missing consultation authentication/CSRF denies PDF');
+    foreach (['UC007','UC042'] as $channel) {
+        [$status,$headers,$body]=$requestPdf(1,['channel'=>$channel]+$selected,true,'scope');
+        $check($status===403 && !str_starts_with($body,'%PDF-')
+            && preg_match('/x-intra-invoice-reference: [a-f0-9]{16}/',$headers)===1,
+            'Removed relation during download denies bytes and offers correlation '.$channel);
+    }
     echo "UC-080 recipient PDF proxy HTTP: {$passed} PASS / 0 FAIL\n";
 } finally {
     proc_terminate($process);
