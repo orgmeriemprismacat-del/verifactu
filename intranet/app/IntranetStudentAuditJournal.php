@@ -6,6 +6,8 @@ require_once __DIR__.'/InvoiceReadDatabaseConnection.php';
  * The dedicated account may only read/insert/update this journal. */
 final class IntranetStudentAuditJournal extends InvoiceReadDatabaseConnection
 {
+    private string $readinessStage='CONNECTION';
+
     protected function configurationPrefix(): string {return 'INTRA_STUDENT_AUDIT_DB';}
     protected function developmentDatabase(): string {return 'intra_dev';}
     protected function testDatabase(): string {return 'sif_test_uc001_identity_intra';}
@@ -15,29 +17,43 @@ final class IntranetStudentAuditJournal extends InvoiceReadDatabaseConnection
         IntranetRuntimeEnvironment::load();
         if (getenv('SIF_ENV')!=='development') throw new RuntimeException('Auditoria no disponible',503);
         $user=(string)getenv('INTRA_STUDENT_AUDIT_DB_USER');$pw=(string)getenv('INTRA_STUDENT_AUDIT_DB_PASSWORD');
-        if (trim($user)===''||$pw==='') throw new RuntimeException('Credencial d’auditoria no configurada',503);
+        if (trim($user)===''||$pw===''||trim((string)getenv('INTRA_STUDENT_AUDIT_DB_DSN'))==='') {
+            error_log('INTRA_STUDENT_AUDIT_READY stage=CONFIG_MISSING');
+            throw new RuntimeException('Credencial d’auditoria no configurada',503);
+        }
         foreach (['SIF_LEGACY_INTRANET_DB','SIF_LEGACY_DB','SIF_DB','INTRA_LEGACY_WEB_DB'] as $prefix) {
             if (strcasecmp($user,(string)getenv($prefix.'_USER'))===0
-                || hash_equals($pw,(string)getenv($prefix.'_PASSWORD'))) throw new RuntimeException('Credencial d’auditoria no independent',503);
+                || hash_equals($pw,(string)getenv($prefix.'_PASSWORD'))) {
+                error_log('INTRA_STUDENT_AUDIT_READY stage=CONFIG_NOT_INDEPENDENT');
+                throw new RuntimeException('Credencial d’auditoria no independent',503);
+            }
         }
         $db=new self();
         try {$db->connectarBD();return $db;}
-        catch(Throwable $e){$db->desconectarBD();throw $e;}
+        catch(Throwable $e){
+            error_log('INTRA_STUDENT_AUDIT_READY stage='.$db->readinessStage.' class='.get_class($e)
+                .($e instanceof mysqli_sql_exception?' mysql_errno='.(int)$e->getCode().' sqlstate='.$e->getSqlState():''));
+            $db->desconectarBD();throw $e;
+        }
     }
 
     protected function initializeReadConnection(mysqli $conn,string $database): void
     {
+        $this->readinessStage='SESSION';
         if ($database!=='intra_dev' || !$conn->autocommit(true)) throw new RuntimeException('Auditoria no disponible',503);
         $r=$conn->query('SELECT DATABASE()');
         try {if (!$r || $r->fetch_row()!==['intra_dev']) throw new RuntimeException('Auditoria fora d’entorn',503);}
         finally {if ($r) $r->free();}
+        $this->readinessStage='TABLE_ENGINE';
         $r=$conn->query("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_student_edit_audit'");
         try {if (!$r || $r->num_rows!==1 || $r->fetch_row()!==['InnoDB']) throw new RuntimeException('Auditoria no disponible',503);}
         finally {if ($r) $r->free();}
         // Verify the exact consolidated schema before even offering the editor.
+        $this->readinessStage='SCHEMA_SELECT';
         $stmt=$conn->prepare('SELECT audit_kind,request_key,actor,enrollment_id,scope,fields_json,nonce_hex,encrypted_change,change_digest,outcome,created_at,finished_at FROM intra_student_edit_audit LIMIT 0');
         if (!$stmt) throw new RuntimeException('Auditoria no disponible',503);
         $stmt->close();
+        $this->readinessStage='READY';
     }
 
     private function run(string $sql,string $types,array $params): mysqli_stmt

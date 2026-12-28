@@ -51,3 +51,7 @@ denied(fn()=>Payment::validatedPartialBalance(array_replace($balance,['rows'=>[[
 denied(fn()=>Payment::validatedPartialBalance(array_replace($balance,['rows'=>[['id'=>$id,'status'=>'REVIEW','total_cents'=>null,'paid_cents'=>null,'pending_cents'=>null]]]),$id));
 denied(fn()=>Payment::assertPartialBalanceMatches($proved,array_replace($row,['PAGAMENT'=>'1.00'])));
 echo "OK independently authorized exact balance and amount revalidation\n";
+
+check(Payment::modalFailureStatus(503,['status'=>500,'reference'=>'21c3eba442dd4c29'])===503,'correlated older PAY service failure');
+check(Payment::modalFailureStatus(503,['status'=>500,'reference'=>''])===403,'uncorrelated legacy failure not accepted');
+check(Payment::modalFailureStatus(403,['status'=>403,'reference'=>'21c3eba442dd4c29'])===403,'explicit denial cannot fall back');

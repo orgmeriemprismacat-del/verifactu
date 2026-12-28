@@ -69,7 +69,19 @@ if (IntranetConsultaInformacioEdit::enabled()) {
     });
     consultaInfoProbe('EDITOR_INTRA_AUDIT_SCHEMA',static function():void {
         require_once __DIR__.'/../app/IntranetStudentAuditJournal.php';
-        $db=IntranetStudentAuditJournal::open();$db->desconectarBD();
+        $db=IntranetStudentAuditJournal::open();
+        try {
+            // Preparation only, checks effective privileges and schema without
+            // inserting an intent or updating any real audit row.
+            foreach ([
+                "INSERT INTO intra_student_edit_audit (audit_kind,request_key,actor,enrollment_id,scope,fields_json,nonce_hex,encrypted_change,change_digest,outcome) VALUES (?,?,?,?,?,?,?,?,?,'UNKNOWN')",
+                "UPDATE intra_student_edit_audit SET outcome=?,finished_at=CURRENT_TIMESTAMP WHERE audit_kind=? AND request_key=? AND outcome='UNKNOWN'",
+            ] as $sql) {
+                $stmt=$db->connexio->prepare($sql);
+                if(!$stmt) throw new RuntimeException('audit writer preparation');
+                $stmt->close();
+            }
+        } finally {$db->desconectarBD();}
     });
     consultaInfoProbe('EDITOR_WEB_SCHEMA',static function():void {
         require_once __DIR__.'/../app/LegacyConnexioWeb.php';
