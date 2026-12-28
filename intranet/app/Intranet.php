@@ -7622,11 +7622,7 @@ class Intranet
 			$stmt->bind_param("s", $tipus);
 
 			$tipus = 'autentificacioSecretaria';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioSecretaria = explode('|',$valor);
+			$autentificacioSecretaria = $this->__getAuthSMTP('autentificacioSecretaria');
 			$usernameSecre = $autentificacioSecretaria[0];
 			$passwordSecre = $autentificacioSecretaria[1];
 			$nameUserSecre = $autentificacioSecretaria[2];
@@ -8706,21 +8702,13 @@ class Intranet
 			$stmt->fetch();
 
 			$tipus = 'autentificacioConsultes';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioConsultes = explode('|',$valor);
+			$autentificacioConsultes = $this->__getAuthSMTP('autentificacioConsultes');
 			$usernameCons = $autentificacioConsultes[0];
 			$passwordCons = $autentificacioConsultes[1];
 			$nameUserCons = $autentificacioConsultes[2];
 
 			$tipus = 'autentificacioSecretaria';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioSecretaria = explode('|',$valor);
+			$autentificacioSecretaria = $this->__getAuthSMTP('autentificacioSecretaria');
 			$usernameSecre = $autentificacioSecretaria[0];
 			$passwordSecre = $autentificacioSecretaria[1];
 			$nameUserSecre = $autentificacioSecretaria[2];
@@ -9709,21 +9697,13 @@ class Intranet
 			$stmt->bind_param("s", $tipus);
 
 			$tipus = 'autentificacioConsultes';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioConsultes = explode('|',$valor);
+			$autentificacioConsultes = $this->__getAuthSMTP('autentificacioConsultes');
 			$usernameCons = $autentificacioConsultes[0];
 			$passwordCons = $autentificacioConsultes[1];
 			$nameUserCons = $autentificacioConsultes[2];
 
 			$tipus = 'autentificacioSecretaria';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioSecretaria = explode('|',$valor);
+			$autentificacioSecretaria = $this->__getAuthSMTP('autentificacioSecretaria');
 			$usernameSecre = $autentificacioSecretaria[0];
 			$passwordSecre = $autentificacioSecretaria[1];
 			$nameUserSecre = $autentificacioSecretaria[2];
@@ -12056,11 +12036,7 @@ class Intranet
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
 				$stmt->bind_param("s", $tipusParam);
 				$tipusParam = 'autentificacioPagament';
-				$stmt->execute();
-				$stmt->bind_result($valor);
-				$stmt->fetch();
-
-				$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 				$username = $autentificacioInscripcio[0];
 				$password = $autentificacioInscripcio[1];
 				$nameUser = $autentificacioInscripcio[2];
@@ -12322,11 +12298,7 @@ class Intranet
 
 			/* ########## Buscar el username i el password d'autentificació de prisma ########## */
 			$tipusParam = 'autentificacioPagament';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 			$username = $autentificacioInscripcio[0];
 			$password = $autentificacioInscripcio[1];
 			$nameUser = $autentificacioInscripcio[2];
@@ -12694,11 +12666,7 @@ class Intranet
 
 			/* ########## Buscar el username i el password d'autentificació de prisma ########## */
 			$tipusParam = 'autentificacioPagament';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 			$username = $autentificacioInscripcio[0];
 			$password = $autentificacioInscripcio[1];
 			$nameUser = $autentificacioInscripcio[2];
@@ -13076,11 +13044,7 @@ class Intranet
 
 			/* ########## Buscar el username i el password d'autentificació de prisma ########## */
 			$tipusParam = 'autentificacioPagament';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 			$username = $autentificacioInscripcio[0];
 			$password = $autentificacioInscripcio[1];
 			$nameUser = $autentificacioInscripcio[2];
@@ -13564,11 +13528,7 @@ class Intranet
 
 			/* ########## Buscar el username i el password d'autentificació de prisma ########## */
 			$tipusParam = 'autentificacioPagament';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 			$username = $autentificacioInscripcio[0];
 			$password = $autentificacioInscripcio[1];
 			$nameUser = $autentificacioInscripcio[2];
@@ -17396,11 +17356,7 @@ class Intranet
 			$stmt->bind_param("s", $tipus);
 
 			$tipus = 'autentificacioSecretaria';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioSecretaria = explode('|',$valor);
+			$autentificacioSecretaria = $this->__getAuthSMTP('autentificacioSecretaria');
 			$usernameSecre = $autentificacioSecretaria[0];
 			$passwordSecre = $autentificacioSecretaria[1];
 			$nameUserSecre = $autentificacioSecretaria[2];
@@ -33995,21 +33951,13 @@ class Intranet
 			$stmt->bind_param("s", $tipus);
 
 			$tipus = 'autentificacioConsultes';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioConsultes = explode('|',$valor);
+			$autentificacioConsultes = $this->__getAuthSMTP('autentificacioConsultes');
 			$usernameCons = $autentificacioConsultes[0];
 			$passwordCons = $autentificacioConsultes[1];
 			$nameUserCons = $autentificacioConsultes[2];
 
 			$tipus = 'autentificacioGestio';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioGestio = explode('|',$valor);
+			$autentificacioGestio = $this->__getAuthSMTP('autentificacioGestio');
 			$usernameGestio = $autentificacioGestio[0];
 			$passwordGestio = $autentificacioGestio[1];
 			$nameUserGestio = $autentificacioGestio[2];
@@ -39354,36 +39302,9 @@ class Intranet
    */
 	private function __getAuthSMTP( $tipus ) {
 		require_once __DIR__ . '/MailConfig.php';
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-		try {
-			$stmt = $conWeb->prepare($this->consultesBD_Web["buscarParam"]);
-			if (!$stmt) throw new Exception('', 4375);
-			try {
-				if (!$stmt->bind_param("s", $tipus) || !$stmt->execute() ||
-					!$stmt->bind_result($valor) || $stmt->fetch() !== true) {
-					throw new Exception('', 4375);
-				}
-				$parts = explode('|', (string) $valor, 3);
-				if ($stmt->fetch() !== null || count($parts) !== 3) {
-					throw new Exception('', 4375);
-				}
-				$user = trim($parts[0]);
-				$name = trim($parts[2]);
-				$domain = MailConfig::domain($user);
-				if ($name === '' || !in_array($domain, array('prisma.cat', 'formacio.prisma.cat'), true)) {
-					throw new Exception('', 4375);
-				}
-				if ($domain === 'formacio.prisma.cat' && $parts[1] === '') {
-					throw new Exception('', 4375);
-				}
-				return array($user, $domain === 'prisma.cat' ? '' : $parts[1], $name);
-			} finally {
-				$conWeb->closeStmt();
-			}
-		} finally {
-			$conWeb->desconectarBD();
-		}
+		$profile=MailConfig::readSmtpProfile($tipus);
+		if ($profile===null) throw new Exception('',4375);
+		return $profile;
 	}
 
 
