@@ -67,7 +67,7 @@ assert(!diagnostic.includes('getTrace') && !diagnostic.includes('error_log('));
 const log=gateway.slice(gateway.indexOf("error_log('INTRA_DEV_STUDENT_CONSULTATION_FAIL"));
 assert(log.includes('. $courseChangeDiagnostic') && !log.slice(0,log.indexOf('$fail(')).includes('getMessage()'));
 assert(gateway.includes("$status >= 500 ? 'Consulta d’alumne temporalment no disponible. Referència: '"));
-assert(source.includes("button(review,'Confirma el canvi · Pendent de validació',null,true).disabled=true"));
+assert(source.includes("button(reviewActions,'Confirma el canvi · Pendent de validació',null,true).disabled=true"));
 assert(gateway.includes("'course_change_command'"));
 assert(gateway.includes('IntranetCourseChangeCommand::canConfirmEvidence($result)'));
 assert(gateway.includes('if (!$linkedCase)'));
@@ -94,7 +94,7 @@ class Control extends Element {
     set textContent(value){this.label=value;this.children=[];}
     get textContent(){return this.label;}
     append(...items){items.forEach(item=>{item.parentElement=this;this.children.push(item);});}
-    prepend(item){this.children.unshift(item);}
+    prepend(item){item.parentElement=this;this.children.unshift(item);}
     setAttribute(k,v){this[k]=v;}
     add(option){this.options.push(option);}
     focus(){}
@@ -143,6 +143,20 @@ pending.shift()();
 assert.match(body.text,/Canvi de convocatòria/);
 select(kind,'0');
 assert(!go.disabled);
+// A separate mail preview uses the same server review, never the command.
+// Editing during the request invalidates its response.
+const previewMail=()=>body.all().find(el=>el.label==='Previsualitza els correus');
+previewMail().onclick();
+assert(go.disabled);
+const reasonInput=body.all().find(el=>el.tag==='input'&&el.value==='Canvi de curs');
+reasonInput.value='Canvi revisat';reasonInput.oninput({target:reasonInput});
+pending.shift()();
+assert(!go.disabled&&previewMail());
+previewMail().onclick();
+pending.shift()();
+assert(!go.disabled&&commands.length===0);
+assert.match(body.querySelector('.cc-draft-mails').text,/No hi ha correus previsualitzables/);
+assert.match(body.querySelector('.cc-figures').text,/Total de destí.*Ja pagat.*Pendent/);
 go.onclick();
 assert(go.disabled);
 pending.shift()();
