@@ -232,16 +232,17 @@ final class IntranetTransitionalCourseChangeReader
             }
             [$targetYear, $targetMonth, $targetCourse] = $requested;
             $markStage('COURSE_CHANGE_TARGET');
-            $stmt = self::prepare($db, self::TARGET_SQL);
+            $lock=$transaction===null?'':' FOR SHARE';
+            $stmt = self::prepare($db, self::TARGET_SQL.$lock);
             try {
                 if (!$stmt->bind_param('iss', $targetYear, $targetMonth, $targetCourse)
                     || !$stmt->execute() || !$stmt->store_result()) {
                     throw new RuntimeException('Consulta de destí no disponible', 503);
                 }
-                $event=$stmt->num_rows===0 && $transaction===null;
+                $event=$stmt->num_rows===0;
                 if ($event) {
                     $courseStmt=$stmt;
-                    $stmt=self::prepare($db,self::EVENT);
+                    $stmt=self::prepare($db,self::EVENT.$lock);
                     $courseStmt->close();
                     if (!$stmt->bind_param('iss',$targetYear,$targetMonth,$targetCourse)
                         || !$stmt->execute() || !$stmt->store_result()) {
@@ -278,7 +279,9 @@ final class IntranetTransitionalCourseChangeReader
                 $stmt->close();
             }
             if ($event) {
+                require_once __DIR__.'/IntranetCourseChangeNoticeData.php';
                 $result['target']['event']=true;
+                $result['target']['event_scope']=IntranetCourseChangeNoticeData::eventScope($result['target']);
                 $result['target']['tutor_status']='UNAVAILABLE';
             } elseif ($transaction === null) {
                 try {

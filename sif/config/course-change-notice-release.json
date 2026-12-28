@@ -4,7 +4,7 @@
     "app/CanviCursMail.php": "7650a538cf6153e4b35c9eed71587a28d1f1e6c0967b17f31306fc455c62ddee",
     "app/IntranetCourseChangeFeeHistory.php": "98aa2f341fcbacbda05250e9bfc934b53e94792f6627def26bb3064832d9fc26",
     "app/IntranetCourseChangeNotice.php": "71e334286b8bfe6a62af2c99e8dd1663de8489897c716ffb8a74df2923a9b3fe",
-    "app/IntranetCourseChangeNoticeData.php": "af33133810c4ba7515a1e44dec5079557705dd2182244d00e57fd49ca525bf31",
+    "app/IntranetCourseChangeNoticeData.php": "1273ec65fbc1bc911cae4da4bda07c17d37b5ac82f3229f25da979a8543d49e5",
     "app/IntranetCourseChangePreview.php": "768453eef613a5736d17805c21e82708d6aa31d45ce277f2a00f5e9f73370a13",
     "app/IntranetCourseChangeSmtp.php": "1985ba289ba53ac87a297fdcaea1481ce0265a3d4d02bd5b5a4cf5dd0b70855a",
     "app/IntranetPrivateTemplatePath.php": "f2b521b4c67408c187e2672846a3a7bb374618c4f469a722f3ac9811dc8efbd1",

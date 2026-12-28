@@ -99,7 +99,11 @@ final class IntranetEqualPriceCourseChange
             ||$draft['kind']!==$kind||$draft['reason']!==$reason||$draft['notes']!==$notes
             ||$input['target']!==['year'=>(int)$target['year'],'month'=>$target['month'],'course'=>$target['course']])
             throw new RuntimeException('La sol·licitud no coincideix',409);
-        $d=$draft;unset($d['version']);
+        if (($draft['event_scope']??null)!==($target['event_scope']??null)
+            || (isset($draft['event_scope'])&&(($target['event']??null)!==true
+                ||$draft['price']!==$context['commercial_preview']['target_price_cents'])))
+            throw new RuntimeException('La identitat o la tarifa de la jornada ha canviat',409);
+        $d=$draft;unset($d['version'],$d['event_scope']);
         $amounts=IntranetCourseChangePreview::amounts($context['commercial_preview'],$d);
         $saved=json_decode((string)($intent['reviewed_amounts']??''),true,16,JSON_THROW_ON_ERROR);
         ksort($amounts,SORT_STRING);

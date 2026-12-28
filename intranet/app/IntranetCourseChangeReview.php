@@ -39,6 +39,12 @@ final class IntranetCourseChangeReview
             // The link is preparation only. Confirmation requires the existing
             // economic owner and its verified, locked reservation handoff.
             if ($preview) throw new RuntimeException('Cal verificar i autoritzar el traspàs de la reserva',409);
+        } elseif ($result['source']['state']==='X') {
+            require_once __DIR__.'/IntranetEnrollmentRefundSummary.php';
+            try {
+                $view=IntranetEnrollmentRefundSummary::read($user,$actor,$dni);
+                $cases=IntranetCourseChangeRefunds::project($view,$id);
+            } catch (Throwable) { $cases=null; }
         } else {
             $cases = IntranetCourseChangeRefunds::read($user,$actor,$dni,$id);
         }
@@ -47,6 +53,9 @@ final class IntranetCourseChangeReview
         // X is never an ordinary change source. Allow only an indicative tariff
         // comparison; #2181 must attest origin, authorization and exact lots.
         if ($result['source']['state']==='X') {
+            if ($target===null&&$cases!==null&&isset($view)) {
+                $result['withdrawal_source']=IntranetCourseChangeRefunds::transferSource($view,$result['source'],$refundCaseId);
+            }
             $result['source']['withdrawn_quote']=IntranetCourseChangeRefunds::withdrawnQuote($result['source'],$cases);
             if ($preview) throw new RuntimeException('Cal autoritzar el traspàs de la baixa des de Gestió de devolucions',409);
             if (isset($result['commercial_preview'])) {
@@ -75,7 +84,7 @@ final class IntranetCourseChangeReview
             require_once __DIR__ . '/IntranetCourseChangePreview.php';
             $result['review'] = IntranetCourseChangePreview::make($result, $draft, $dni);
         }
-        if ($target !== null && empty($result['target']['event'])) {
+        if ($target !== null && !$linkedCase && $result['source']['state']!=='X') {
             $markStage('COURSE_CHANGE_PAY_PREFLIGHT');
             require_once __DIR__ . '/IntranetEqualPriceCourseChange.php';
             $result['equal_price_review'] = IntranetEqualPriceCourseChange::inspect($user, $result, $dni);

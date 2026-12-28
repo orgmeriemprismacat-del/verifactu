@@ -91,6 +91,21 @@ final class IntranetCourseChangeNoticeData
         return [$fresh,$input];
     }
 
+    /** Bind the exact WEB jornada across review, locked execution and notices. */
+    public static function eventScope(array $row):string
+    {
+        $scope=[];
+        foreach (['year','month','course','title','start','end','hours','price_reference'] as $key) {
+            $value=$row[$key]??null;
+            self::check((is_string($value)||is_int($value))&&trim((string)$value)!=='');
+            $scope[]=(string)$value;
+        }
+        $start=self::date(substr($scope[4],0,10),'Y-m-d');
+        $end=self::date(substr($scope[5],0,10),'Y-m-d');
+        self::check($end>=$start);
+        return hash('sha256',json_encode(['UC071_JORNADA_V1',$scope],JSON_THROW_ON_ERROR));
+    }
+
     private static function edition(array $row):array
     {
         return [(int)$row['ANY'],(string)$row['MES'],(string)$row['CURS']];
@@ -144,7 +159,15 @@ final class IntranetCourseChangeNoticeData
         $d=$input['draft'];
         $course='SELECT NOM_CURS AS title,DATAI AS start,DATAF AS end,CURS AS course,MES AS month
             FROM curs WHERE ANY=? AND MES=? AND CURS=? LIMIT 2';
-        $source=self::one($db,$course,self::edition($o));$target=self::one($db,$course,self::targetEdition($input));
+        $source=self::one($db,$course,self::edition($o));
+        $edition=self::targetEdition($input);
+        if (array_key_exists('event_scope',$d)) {
+            self::check(is_string($d['event_scope'])&&self::rows($db,$course,$edition)===[]);
+            $target=self::one($db,'SELECT ANY AS `year`,MES AS `month`,CODI_CURS AS course,TITOL AS title,
+                DATAI AS start,DATAF AS end,HORES AS hours,ID_PREU AS price_reference
+                FROM jornades WHERE ANY=? AND MES=? AND CODI_CURS=? LIMIT 2',$edition);
+            self::check(hash_equals($d['event_scope'],self::eventScope($target)));
+        } else $target=self::one($db,$course,$edition);
         self::check(trim((string)$source['title'])!==''&&trim((string)$target['title'])!=='');
         $end=self::date(substr((string)$source['end'],0,10),'Y-m-d');
         $at=self::date((string)$fresh['created_at'],'Y-m-d H:i:s');

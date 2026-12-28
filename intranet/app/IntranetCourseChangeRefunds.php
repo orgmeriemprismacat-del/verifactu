@@ -34,6 +34,31 @@ final class IntranetCourseChangeRefunds
         return $rows;
     }
 
+    /** Expose a single versioned FAC044 action only for a closed withdrawal.
+     * FAC044 still selects receipts, checks ownership and executes the transfer. */
+    public static function transferSource(array $view,array $source,?string $linked):?array
+    {
+        if (($source['state']??null)!=='X'||($source['kind']??null)!=='I'
+            ||($source['shared_idpag']??null)!==false||($source['gift_relation']??null)!==false
+            ||!array_key_exists('change_progress',$source)
+            ||!in_array($source['change_progress'],[null,'CANCELLED'],true)
+            ||($view['enabled']??false)!==true||!is_array($view['items']??null)||!array_is_list($view['items'])) return null;
+        $matches=[];
+        foreach ($view['items'] as $item) {
+            if (($item['id']??null)!==($source['id']??null)||($item['open']??null)===false) continue;
+            $matches[]=$item;
+        }
+        if (count($matches)!==1) return null;
+        $item=$matches[0];
+        if (($item['open']??null)!==true||!is_string($item['case_id']??null)
+            ||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$item['case_id'])
+            ||($linked!==null&&$item['case_id']!==$linked)
+            ||!is_int($item['withdrawal_transfer_version']??null)||$item['withdrawal_transfer_version']<1
+            ||!is_int($item['reserved']??null)||$item['reserved']<=0
+            ||($item['authorized']??null)!==0||($item['confirmed']??null)!==0) return null;
+        return array_intersect_key($item,array_flip(['id','case_id','reserved','withdrawal_transfer_version']));
+    }
+
     /** Exact ACL-filtered pending case, not an authorization to use its funds. */
     public static function pendingCase(array $view, int $id, string $caseId): ?array
     {

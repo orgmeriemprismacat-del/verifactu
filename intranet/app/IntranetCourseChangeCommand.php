@@ -78,6 +78,11 @@ final class IntranetCourseChangeCommand
             &&!preg_match('/[\x00-\x1f\x7f]/',$t['month'].$t['course']));
         self::check(is_string($d['version']??null)&&preg_match('/^[a-f0-9]{64}$/D',$d['version'])===1);
         $fields=['version','kind','reason','notes','skip','price','fee','why','choice','partial','expected','paid'];
+        if (array_key_exists('event_scope',$d)) {
+            self::check(is_string($d['event_scope'])&&preg_match('/^[a-f0-9]{64}$/D',$d['event_scope'])===1
+                &&($d['fee']??null)===0&&($d['paid']??null)===0);
+            $fields[]='event_scope';
+        }
         self::check(count($d)===count($fields)&&!array_diff($fields,array_keys($d)));
         foreach (['reason'=>500,'notes'=>1500,'why'=>180] as $k=>$max) {
             self::check(is_string($d[$k])&&mb_strlen($d[$k],'UTF-8')<=$max
@@ -367,7 +372,11 @@ final class IntranetCourseChangeCommand
                     'Ja existeix una altra sol·licitud per aquesta matrícula.');
             } elseif ($input!==null) {
                 // Fresh server-side review; no posted computed partition is trusted.
-                $review=IntranetCourseChangeReview::read($sessionUser,$actor,$id,$dni,$input['target'],$input['draft']);
+                $draft=$input['draft'];
+                unset($draft['event_scope']);
+                $review=IntranetCourseChangeReview::read($sessionUser,$actor,$id,$dni,$input['target'],$draft);
+                self::check(($input['draft']['event_scope']??null)===($review['target']['event_scope']??null),
+                    'La jornada ha canviat. Torna a consultar el destí.');
                 self::check(self::confirmationBlock($review)===null,'Cal revisar el destí, els imports o el tractament de l’excés.');
                 $a=$review['review'];$s=$review['source'];
                 self::check($s['id']===$id&&in_array($s['state'],['0','1'],true)
@@ -465,7 +474,7 @@ final class IntranetCourseChangeCommand
     public static function confirmationBlock(array $review):?string
     {
         $s=$review['source']??[];
-        if (!empty($review['target']['event'])) return 'EVENT_QUOTE';
+        if (!empty($review['target']['event'])&&!self::unpaidEvent($review)) return 'EVENT_QUOTE';
         if (isset($s['pending_refund_case'])||($s['state']??null)==='X') return 'REFUND_HANDOFF';
         if (isset($s['change_progress'])) return 'PROGRESS_UNVERIFIED';
         if (isset($s['state'])&&!in_array($s['state'],['0','1'],true)) return 'SOURCE_STATE';
@@ -492,9 +501,21 @@ final class IntranetCourseChangeCommand
                     ||(($a['treatment']??null)==='devolucio-total'&&($a['refund']??null)===$surplus)));
     }
 
+    private static function unpaidEvent(array $review):bool
+    {
+        $scope=$review['target']['event_scope']??null;
+        $a=$review['review']??[];$source=$review['source']??[];
+        $e=$source['economic_evidence']??[];
+        return is_string($scope)&&preg_match('/^[a-f0-9]{64}$/D',$scope)===1
+            &&($a['paid']??null)===0&&($a['fee']??null)===0&&($a['adjustment']??null)===0
+            &&($e['status']??null)==='NO_DOCUMENTS'&&($e['rows']??null)===[]&&($e['incomplete']??null)===false
+            &&($source['charge_check']??null)==='NO_DIRECT_MATCH'&&($source['payment_attribution']??null)==='NO_MATCH'
+            &&($review['equal_price_review']??null)==='PAY_OPEN';
+    }
+
     public static function canConfirmEvidence(array $review):bool
     {
-        if (!empty($review['target']['event'])) return false;
+        if (!empty($review['target']['event'])&&!self::unpaidEvent($review)) return false;
         $s=$review['source']??[];$e=$s['economic_evidence']??[];$a=$review['review']??[];
         require_once __DIR__.'/IntranetCourseChangeRefunds.php';
         $refunds=$s['refunds']??null;
@@ -564,6 +585,9 @@ final class IntranetCourseChangeCommand
                     $a=$read();
                     return ($a['paid_cents']??null)===0&&($a['fiscal_plan']??null)==='MANUAL_UNPAID_REPLACEMENT';
                 });
+        }
+        if (isset($d['event_scope'])) {
+            self::check(!$unpaidFiscal&&$amounts['paid']===0&&$amounts['fee']===0&&$amounts['adjustment']===0);
         }
         if (($amounts['paid']??null)===0&&!$unpaidFiscal) {
             if ($job===null) {
