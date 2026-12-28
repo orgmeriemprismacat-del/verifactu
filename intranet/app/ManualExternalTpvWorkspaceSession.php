@@ -25,7 +25,7 @@ final class ManualExternalTpvWorkspaceSession
         if($v['pending']!==null)throw new RuntimeException('Recupera primer el cobrament enviat.',409);
         $v['draft']=null;
         $registered=($result['status']??null)==='REGISTERED';
-        if($mode==='REVIEW'||($result['execution_available']??false)!==true)return null;
+        if(in_array($result['status']??null,['CONSUMED','AUTHORIZED','RECONCILED'],true)||$mode==='REVIEW'||($result['execution_available']??false)!==true)return null;
         if($mode==='ASSIGN'){
             if(!is_array($result['candidate']??null)||!is_string($result['uuid_payment']??null))return null;
             $confirmation=['candidate'=>$result['candidate'],'uuid_payment'=>$result['uuid_payment']];
@@ -57,6 +57,8 @@ final class ManualExternalTpvWorkspaceSession
         if($p===null||!hash_equals($p['token'],$token))return;
         if(($p['mode']==='ASSIGN'&&($r['status']??null)==='HISTORICAL_RECEIPT_COMMITTED'&&($r['uuid_payment']??null)===$p['confirmation']['uuid_payment'])
             ||($p['mode']==='CORRECT'&&($r['status']??null)==='CORRECTION_COMMITTED'&&is_string($r['uuid_payment']??null))
+            ||($p['mode']==='REPORT_INDEPENDENT'&&in_array($r['status']??null,['AUTHORIZED','CONSUMED'],true))
+            ||($p['mode']==='REPORT_INDEPENDENT_EXISTING'&&($r['status']??null)==='RECONCILED'&&is_string($r['uuid_factura']??null)&&$r['uuid_factura']===($p['proof']['native']['invoice_uuid']??null))
             ||(!in_array($p['mode'],['ASSIGN','CORRECT'],true)&&($r['status']??null)==='PROJECTED'&&is_string($r['uuid_payment']??null)))$v['pending']=null;
     }
 }

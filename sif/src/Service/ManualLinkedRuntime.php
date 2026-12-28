@@ -164,6 +164,18 @@ final class ManualLinkedRuntime
         finally{self::$scope=null;self::$write=false;self::$devOperator=null;}
     }
 
+    /** Signed, analyzer-backed ordinary workspace; same native scope and
+     * economic release gates, independent of the private panel feature. */
+    public static function reportFirstIssue(array $config,PDO $db,array $actor,string $scope,callable $run):array
+    {
+        ManualExternalTpvWorkspace::authorizeReport($db,$config,$actor);
+        if(!in_array($scope,['SPECIALIST','SHARED_FISCAL'],true)||getenv('SIF_ENV')!=='development')
+            throw SifException::forbidden('Report first issue scope unavailable');
+        self::begin($config,$db,$actor,$scope,true);
+        try{return $run();}
+        finally{self::$scope=null;self::$write=false;self::$devOperator=null;}
+    }
+
     /** Private recovery reuses the already gated append-only historical
      * owner, including current user/route ACL and existing write flags.
      * It never authorizes a rewrite or a debit against an old receipt. */

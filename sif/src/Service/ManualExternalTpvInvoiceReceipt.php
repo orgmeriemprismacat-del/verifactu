@@ -135,6 +135,24 @@ final class ManualExternalTpvInvoiceReceipt
     public static function register(PDO $db,PDO $web,PDO $history,array $config,array $actor,array $p,bool $apply,?string $fingerprint=null):array
     {
         PrivatePaymentRecoveryAccess::assertAllowed($actor);
+        return self::registerOwned($db,$web,$history,$config,$actor,$p,$apply,$fingerprint);
+    }
+    public static function registerReport(PDO $db,PDO $web,PDO $history,array $config,array $actor,array $p,bool $apply,?string $fingerprint=null):array
+    {
+        ManualExternalTpvWorkspace::authorizeReport($db,$config,$actor);
+        return self::registerOwned($db,$web,$history,$config,$actor,$p,$apply,$fingerprint);
+    }
+    /** Use the real native locked scope, without creating a checkout. */
+    public static function reportScope(PDO $db,PDO $web,array $config,array $actor,string $invoice):array
+    {
+        ManualExternalTpvWorkspace::authorizeReport($db,$config,$actor);
+        self::need(self::$scopeOwner===null);
+        self::$scopeOwner=$db;
+        try{return (new InvoicePaymentLinkService())->underScope($db,$web,$invoice,static fn(array $scope)=>$scope);}
+        finally{self::$scopeOwner=null;}
+    }
+    private static function registerOwned(PDO $db,PDO $web,PDO $history,array $config,array $actor,array $p,bool $apply,?string $fingerprint=null):array
+    {
         TransitionalBusinessRuntime::assertDatabase($db,'sif');TransitionalBusinessRuntime::assertDatabase($web,'web');self::validate($p);
         if(!self::present($db)||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()||$db->inTransaction()||$web->inTransaction()||strlen($actor['actor_id'])>80)
             throw SifException::unavailable('External specialist receipt unavailable');
@@ -485,6 +503,6 @@ final class ManualExternalTpvInvoiceReceipt
                 if($d['row']['PROJECTED_AT']===null)InvoicePaymentLinkService::execute($tx,'UPDATE '.self::TABLE.' SET PROJECTED_AT=CURRENT_TIMESTAMP WHERE UUID_AUTHORIZATION=? AND PROJECTED_AT IS NULL',[$r['UUID_AUTHORIZATION']],1);
             });}finally{self::$projecting=null;}
         }
-        return ['status'=>'PROJECTED','uuid_payment'=>$r['UUID_PAYMENT'],'kind'=>$s['kind']];
+        return ['status'=>'PROJECTED','uuid_payment'=>$r['UUID_PAYMENT'],'kind'=>$s['kind'],'uuid_factura'=>$r['UUID_FACTURA'],'invoices'=>array_column($data['plan']['allocations'],'uuid_factura')];
     }
 }

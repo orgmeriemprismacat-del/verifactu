@@ -95,8 +95,19 @@ try {
                     ||(ManualInvoiceIssueSessionJournal::current($_SESSION,$rectActor)['state']??null)==='DISPATCHED')
                     throw new RuntimeException('Recupera primer l’operació enviada.',409);
                 if(array_keys($input)!==['action','context','mode','proof']||!is_array($input['context'])||!is_array($input['proof'])
-                    ||!in_array($input['mode'],['FIRST','LINKED','REPORT_LINKED','ASSIGN','REVIEW','CORRECT','INVOICE'],true))throw new InvalidArgumentException('Petició no vàlida.',422);
+                    ||!in_array($input['mode'],['FIRST','LINKED','REPORT_LINKED','REPORT_FIRST','REPORT_INVOICE','REPORT_INDEPENDENT','REPORT_INDEPENDENT_EXISTING','ASSIGN','REVIEW','CORRECT','INVOICE'],true))throw new InvalidArgumentException('Petició no vàlida.',422);
                 $c=$input['context'];$mode=$input['mode'];$proof=$input['proof'];
+                $reportModes=['REPORT_FIRST','REPORT_INVOICE','REPORT_INDEPENDENT','REPORT_INDEPENDENT_EXISTING'];
+                $ordinaryReport=in_array($mode,$reportModes,true);
+                if($ordinaryReport){
+                    require_once $root.'/app/IntranetSectionAccess.php';
+                    require_once $root.'/app/IntranetTpvManualHandoff.php';
+                    IntranetSectionAccess::authorize(true,'/facturacio/analitzador-tpv/');
+                    if(array_keys($proof)!==['ds_order','date','amount','confirmed','choice']||!is_array($proof['choice']))
+                        throw new InvalidArgumentException('Confirma les dades i la destinació del cobrament.',422);
+                    $choice=$proof['choice'];unset($proof['choice']);
+                    $proof=IntranetTpvManualHandoff::evidence($_SESSION,$rectActor,$proof);
+                }
                 if(array_keys($c)===['search_id','scope_key']&&is_string($c['search_id'])&&is_string($c['scope_key'])){
                     require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
                     $scope=ManualInvoiceEnrollmentSelection::resolve($_SESSION,$rectActor,$c['search_id'],$c['scope_key']);
@@ -116,6 +127,11 @@ try {
                         IntranetSectionAccess::authorize(true,'/facturacio/analitzador-tpv/');
                         $proof=IntranetTpvManualHandoff::evidence($_SESSION,$rectActor,$proof)+['anchor'=>$anchor];
                     }
+                    if($ordinaryReport){
+                        if(!in_array($mode,['REPORT_FIRST','REPORT_INVOICE'],true)||!in_array($kind,['PACK','GRUP'],true))
+                            throw new InvalidArgumentException('Selecciona el PACK o GRUP corresponent.',422);
+                        $proof['selection']=['kind'=>$kind,'anchor'=>$anchor,'choice'=>$choice];
+                    }
                     if($mode==='LINKED'){
                         if($kind!=='CURS')throw new InvalidArgumentException('La matrícula seleccionada no coincideix amb el rebut.',422);
                         $proof['inscription_id']=$anchor;
@@ -130,10 +146,17 @@ try {
                     }
                 }elseif(array_keys($c)===['search_id','kind','id']&&is_string($c['search_id'])&&is_int($c['id'])&&in_array($c['kind'],['USOC','REGAL'],true)){
                     ManualWorkspaceSpecialistSession::resolve($_SESSION,$rectActor,$c['search_id'],$c['kind'],$c['id']);
-                    if($mode==='INVOICE')$proof['selection']=['kind'=>$c['kind'],'anchor'=>$c['id']];
+                    if($ordinaryReport){
+                        if(!in_array($mode,['REPORT_FIRST','REPORT_INVOICE'],true))throw new InvalidArgumentException('Modalitat no vàlida.',422);
+                        $proof['selection']=['kind'=>$c['kind'],'anchor'=>$c['id'],'choice'=>$choice];
+                    }elseif($mode==='INVOICE')$proof['selection']=['kind'=>$c['kind'],'anchor'=>$c['id']];
                     elseif($mode!=='REVIEW'&&($mode!=='FIRST'||($proof['anchor']??null)!==$c['id']
                         ||!in_array($proof['kind']??null,$c['kind']==='REGAL'?['REGAL']:['USOC_STUDENT','USOC_ENTITY'],true)))
                         throw new InvalidArgumentException('La modalitat seleccionada no coincideix.',422);
+                }elseif($mode==='REPORT_INDEPENDENT'&&array_keys($c)===['entity_id']&&is_int($c['entity_id'])&&$c['entity_id']>0){
+                    $proof['selection']=['entity_id'=>$c['entity_id'],'choice'=>$choice];
+                }elseif($mode==='REPORT_INDEPENDENT_EXISTING'&&$c===[]){
+                    $proof['selection']=['choice'=>$choice];
                 }else throw new InvalidArgumentException('Torna a seleccionar l’operació.',422);
                 $confirmation=null;
             }else{
@@ -142,7 +165,7 @@ try {
                 $mode=$saved['mode'];$proof=$saved['proof'];$confirmation=$saved['confirmation'];
             }
             $roles=(array)$identity['roles'];
-            $launch=$mode==='REPORT_LINKED'?[]:(new SifPanelLaunchToken('https://pay-dev.prisma.cat/sif/recuperacio-pagaments/','/sif/recuperacio-pagaments/'))->create($rectActor,$roles)['fields'];
+            $launch=str_starts_with($mode,'REPORT_')?[]:(new SifPanelLaunchToken('https://pay-dev.prisma.cat/sif/recuperacio-pagaments/','/sif/recuperacio-pagaments/'))->create($rectActor,$roles)['fields'];
             $request=['action'=>'EXTERNAL_TPV_WORKSPACE','launch'=>$launch,'mode'=>$mode,'step'=>$step,'proof'=>$proof,'confirmation'=>$confirmation];
             if($step==='APPLY'){
                 if(!session_write_close())throw new RuntimeException('No es pot reservar el cobrament.',503);
@@ -154,9 +177,15 @@ try {
                 throw new RuntimeException('El SIF no ha pogut acreditar aquesta operació TPV.',in_array($http,[401,403,409,422],true)?$http:503);
             }
             if($step==='APPLY'&&session_status()===PHP_SESSION_NONE&&!session_start())throw new RuntimeException('Sessió no recuperable.',503);
-            if($step==='PREVIEW')$r['token']=ManualExternalTpvWorkspaceSession::record($_SESSION,$rectActor,$mode,$proof,$r);
+            if($step==='PREVIEW'){
+                if(in_array($mode,['REPORT_FIRST','REPORT_INVOICE','REPORT_INDEPENDENT','REPORT_INDEPENDENT_EXISTING'],true)){
+                    if(!is_array($r['_report_native']??null))throw new RuntimeException('Prova del cobrament no confirmada.',503);
+                    $proof['native']=$r['_report_native'];
+                }
+                $r['token']=ManualExternalTpvWorkspaceSession::record($_SESSION,$rectActor,$mode,$proof,$r);
+            }
             else ManualExternalTpvWorkspaceSession::complete($_SESSION,$rectActor,$input['token'],$r);
-            unset($r['_http_status'],$r['candidate'],$r['fingerprint'],$r['proof']);
+            unset($r['_http_status'],$r['candidate'],$r['fingerprint'],$r['proof'],$r['_report_native']);
             $response=$r;
             $response['pending']=ManualExternalTpvWorkspaceSession::current($_SESSION,$rectActor);
         }

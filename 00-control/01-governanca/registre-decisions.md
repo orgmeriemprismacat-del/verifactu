@@ -5965,3 +5965,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-TPV-ANALITZADOR-SIMPLIFICAT-2026-12-28-01
 
 [Registre ordinari de TPV efectuats des del CSV real de Redsys](DEC-INTRA-FAC036-TPV-ANALITZADOR-SIMPLIFICAT-2026-12-28-01.md). Acord explícit de Meriem: FAC-001/FAC-036, context de sessió i ACL ordinària, registre CURS idempotent i continuació fiscal, sense flags nous o activats; terminals especialistes conservats. QA física DEV pendent.
+
+### 28/12/2026 · DEC-INTRA-FAC036-TPV-ANALITZADOR-FAMILIES-2026-12-28-01
+
+[Registre simplificat de TPV des de l'Analitzador per a famílies especialistes i factura independent](DEC-INTRA-FAC036-TPV-ANALITZADOR-FAMILIES-2026-12-28-01.md). Acord explícit de Meriem. Mateixa custòdia CSV, ACL ordinària, emissió o conciliació pels propietaris originals, autorització independent i reintent congelat; cap flag ni DDL. QA física DEV pendent.
