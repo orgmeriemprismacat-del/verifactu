@@ -30,6 +30,15 @@ final class EnrollmentFamilyHistoryEvidenceReader
         } finally { $stmt->closeCursor(); }
     }
 
+    /** Same exact contact equivalence as INTRA; conflicting values fail closed. */
+    public static function uniqueResponsible(array $contacts): array
+    {
+        if ($contacts===[] || count($contacts)>500) throw new \DomainException('Group responsible changed');
+        $first=$contacts[0];
+        foreach ($contacts as $row) if ($row!==$first) throw new \DomainException('Group responsible changed');
+        return $first;
+    }
+
     private static function id(mixed $raw): int
     {
         if ((!is_int($raw) && !is_string($raw)) || preg_match('/^[1-9][0-9]{0,9}$/D', (string)$raw) !== 1
@@ -315,10 +324,10 @@ final class EnrollmentFamilyHistoryEvidenceReader
         }
         $contactFingerprint=null;
         if ($kind==='G') {
-            $contact=self::rows($web,'SELECT NOM,COGNOMS,DNI,CORREU FROM respGrups WHERE IDPAG=? LIMIT 2',[$idpag]);
-            if (count($contact)!==1 || $contact[0]['DNI']!==$responsibleDni)
+            $contact=self::uniqueResponsible(self::rows($web,'SELECT NOM,COGNOMS,DNI,CORREU FROM respGrups WHERE IDPAG=? ORDER BY ID LIMIT 501',[$idpag]));
+            if ($contact['DNI']!==$responsibleDni)
                 throw new \DomainException('Group responsible changed');
-            $contactFingerprint=hash('sha256',json_encode(array_values($contact[0]),JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+            $contactFingerprint=hash('sha256',json_encode(array_values($contact),JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
         } else {
             // A conflicting PACK marker must not be overridden by a matching
             // IDPAG or a valid change event.

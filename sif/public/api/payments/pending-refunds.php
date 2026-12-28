@@ -89,13 +89,16 @@ try {
         // A missing gate, incompatible historical evidence or unavailable
         // cross-channel owner never translates to an available balance of zero.
         $walletStage='OWNER';
+        $loadingOwner=false;
         try {
             if (getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1') {
                 $result=StudentWalletSummary::review($id,'OWNER_DISABLED');
             } elseif (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()) {
                 $result=StudentWalletSummary::review($id,'FENCE_DISABLED');
             } else {
+                $loadingOwner=true;
                 $owner=PendingRefundRuntimeOwner::load($base);
+                $loadingOwner=false;
                 $result=$owner===null?StudentWalletSummary::review($id,'OWNER_DISABLED')
                     :$owner->walletSummary($db,$identity,$id,$cmd['dni']);
                 if (($result['status']??null)==='REVIEW') $result['reason']='EVIDENCE_UNRECONCILED';
@@ -103,16 +106,21 @@ try {
         } catch (DomainException $e) {
             $result=StudentWalletSummary::review($id,'EVIDENCE_UNRECONCILED');
         } catch (Throwable $e) {
-            // Keep the actual service failure as HTTP 503; never return a zero
-            // balance or publish a private owner path / raw database error.
-            error_log('SIF_STUDENT_WALLET_READ_FAIL stage=OWNER reason='.
-                ($e instanceof SifException && $e->getMessage()==='Cross-channel fence not qualified; retry original operation'
-                    ?'FENCE_NOT_QUALIFIED':match($e->getMessage()) {
-                        'FAC044 shared owner not provisioned','FAC044 shared fence contract missing'=>'SHARED_OWNER_CONFIG',
-                        'FAC044 withdrawal owner not provisioned','FAC044 independent transfer evidence unavailable','FAC044 wallet protection unavailable'=>'SOURCE_EVIDENCE_CONFIG',
-                        default=>'OWNER_CONFIGURATION_OR_RUNTIME',
-                    }).' class='.get_class($e).' ref='.$walletRef);
-            throw $e;
+            // Deployment readiness is distinct from a financial conclusion.
+            // Unknown runtime failures still return 503; nothing returns zero.
+            $configReview=$loadingOwner?StudentWalletSummary::ownerConfigurationReview($e):null;
+            if ($configReview!==null) {
+                $result=StudentWalletSummary::review($id,$configReview);
+            } else {
+                error_log('SIF_STUDENT_WALLET_READ_FAIL stage=OWNER reason='.
+                    ($e instanceof SifException && $e->getMessage()==='Cross-channel fence not qualified; retry original operation'
+                        ?'FENCE_NOT_QUALIFIED':match($e->getMessage()) {
+                            'FAC044 shared owner not provisioned','FAC044 shared fence contract missing'=>'SHARED_OWNER_CONFIG',
+                            'FAC044 withdrawal owner not provisioned','FAC044 independent transfer evidence unavailable','FAC044 wallet protection unavailable'=>'SOURCE_EVIDENCE_CONFIG',
+                            default=>'OWNER_CONFIGURATION_OR_RUNTIME',
+                        }).' class='.get_class($e).' ref='.$walletRef);
+                throw $e;
+            }
         }
         if (($result['status']??null)==='REVIEW') {
             error_log('SIF_STUDENT_WALLET_READ_REVIEW reason='.$result['reason'].' ref='.$walletRef);

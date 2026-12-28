@@ -6250,3 +6250,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-FAC044-MOODLE-AVISOS-2026-12-28-01
 
 [Revisió final de FAC044, Moodle i avisos](DEC-CUR010-FAC044-MOODLE-AVISOS-2026-12-28-01.md): reserva històrica completa amb traça i arrel original, retirada Moodle verificada en ambdós campus, pla d'avisos canònic entre PAY/INTRA, perfil de Secretaria i dades opcionals, preflight QA i recuperació del mateix ACK sense reenviar SMTP. 19 comprovacions noves en 2 suites, 21 regressions PHP, Node i lint PASS locals; DEV/FTP/HTTP/MySQL/Moodle/SMTP NV. Sense flags ni DDL.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-QUATRE-PENDENTS-2026-12-28-01
+
+[Acord i diagnòstic DEV](DEC-INTRA-CONSULTA-ALUMNE-QUATRE-PENDENTS-2026-12-28-01.md): quatre pendents; journal amb etapa i preflight exactes, contacte GRUP byte-idèntic, Pagament 409 separat amb prova FULL independent, owner PAY absent confirmat i REVIEW sense imports. Sense flags ni canvis de criteri fiscal. Proves locals PASS; DEV candidata NV, fitxer privat d'owner absent.

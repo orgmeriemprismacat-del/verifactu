@@ -13,8 +13,22 @@ final class StudentWalletSummary
     {
         $out=['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_ENROLLMENT_WALLET','status'=>'REVIEW',
             'read_only'=>true,'metrics'=>array_fill_keys(self::METRICS,null)];
-        if (in_array($reason,['OWNER_DISABLED','FENCE_DISABLED','EVIDENCE_UNRECONCILED'],true)) $out['reason']=$reason;
+        if (in_array($reason,['OWNER_DISABLED','FENCE_DISABLED','EVIDENCE_UNRECONCILED','OWNER_NOT_PROVISIONED','OWNER_PERMISSIONS_UNSAFE','OWNER_CONTRACT_INVALID'],true)) $out['reason']=$reason;
         return $out;
+    }
+
+    /** Only explicit deployment failures are a read-only REVIEW. Never
+     * swallow an unknown exception, denial, database error or cleanup failure. */
+    public static function ownerConfigurationReview(\Throwable $error): ?string
+    {
+        if (get_class($error)!==\RuntimeException::class && get_class($error)!==\LogicException::class) return null;
+        return match($error->getMessage()) {
+            'FAC044 shared owner file missing','FAC044 shared owner not provisioned'=>'OWNER_NOT_PROVISIONED',
+            'FAC044 shared owner permissions unsafe'=>'OWNER_PERMISSIONS_UNSAFE',
+            'FAC044 shared fence contract missing','Shared projection owner configuration incomplete',
+            'Shared projection writer not provisioned'=>'OWNER_CONTRACT_INVALID',
+            default=>null,
+        };
     }
 
     public static function giftEntitlement(int $id):array
