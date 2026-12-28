@@ -231,12 +231,17 @@ final class EnrollmentCancellationApprovalProducer
         $funds=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,static fn()=>[
             'web_cents'=>$paid,'protected_cents'=>null,'verified_lots'=>[]]);
         $scope=Fac044OriginalTpvReturn::candidateForSnapshot($sif,$id,$funds);
-        self::guard($scope!==null&&($funds['ledger_cents']??null)===$paid
-            &&array_sum($funds['eligible_lots']??[])===$paid);
+        if($courseCancellation&&!Fac044NativeDisposition::receiptScope($scope,$id))$scope=null;
+        self::guard(($funds['ledger_cents']??null)===$paid&&array_sum($funds['eligible_lots']??[])===$paid);
         $root=$snapshot['fiscal_roots'][0]??[];
-        $original=$scope['uuid_factura'];
-        self::guard(($root['uuid_factura']??null)===$original
+        $original=$root['uuid_factura']??null;
+        self::guard(CourseReceiptOwnershipJournal::uuid($original)
             &&($root['enrollment_attribution']??null)==='EXCLUSIVE_OR_SINGLE_ENROLLMENT');
+        $historical=null;
+        if($scope===null){
+            self::guard($courseCancellation&&$draft['intent']['choice']==='REVIEW');
+            $historical=Cur010HistoricalReceiptEvidence::plan($sif,$web,$source,$funds,$original);
+        }else self::guard($scope['uuid_factura']===$original);
         $invoices=new \Prisma\Sif\Repository\InvoiceReadRepository();
         $rel=$root['rectifications']??[];
         $intent=$draft['intent'];$keep=$intent['keep'];$want=$intent['refund']+$intent['hold'];
@@ -261,13 +266,15 @@ final class EnrollmentCancellationApprovalProducer
         }
         $fiscal=['request_id'=>$request,'fiscal_action'=>$action,'uuid_original'=>$original,
             'uuid_rectifying_invoice'=>$rectifying,'classification_event_uuid'=>self::classificationEvent($sif,$original,$rectifying,$doc??null)];
-        $charge=Fac044OriginalTpvReturn::lockedReceipt($sif,$scope['uuid_payment']);
-        $candidates=[];$parts=[];$left=$want;
-        foreach($scope['lots'] as $lot){
-            $remaining=$funds['eligible_lots'][$lot];
-            $candidates[$lot]=['uuid_payment'=>$scope['uuid_payment'],'confirmed_charge_cents'=>$scope['confirmed_charge_cents'],
-                'remaining_cents'=>$remaining,'receipt_reference'=>$scope['ds_order']??$charge['REFERENCIA_BANCARIA']];
-            $take=min($left,$remaining);if($take>0){$parts[$lot]=$take;$left-=$take;}
+        $candidates=$historical['candidates']??[];$parts=[];$left=$want;
+        if($scope!==null){
+            $charge=Fac044OriginalTpvReturn::lockedReceipt($sif,$scope['uuid_payment']);
+            foreach($scope['lots'] as $lot)$candidates[$lot]=['uuid_payment'=>$scope['uuid_payment'],
+                'confirmed_charge_cents'=>$scope['confirmed_charge_cents'],'remaining_cents'=>$funds['eligible_lots'][$lot],
+                'receipt_reference'=>$scope['ds_order']??$charge['REFERENCIA_BANCARIA']];
+        }
+        foreach($candidates as $lot=>$candidate){
+            $take=min($left,$candidate['remaining_cents']);if($take>0){$parts[$lot]=$take;$left-=$take;}
         }
         self::guard($left===0);
         $packet=EnrollmentCancellationApprovalContext::packet($request,$actor,$id,$draft,$snapshot,$hash,$candidates,[],$scope);
@@ -282,9 +289,11 @@ final class EnrollmentCancellationApprovalProducer
             $release['rectification_amounts_hash']=hash('sha256',json_encode($fiscal['rectification_amounts'],JSON_THROW_ON_ERROR));
         }
         $plan=['approved'=>true,'actor_id'=>$actor,'accredited_by'=>$actor,'idpag'=>$source['idpag'],
-            'state'=>$source['state'],'price_cents'=>$price,'owner_key'=>null,'decision'=>$packet['draft_decision'],
+            'state'=>$source['state'],'price_cents'=>$price,'owner_key'=>$historical['owner_key']??null,'decision'=>$packet['draft_decision'],
             'fiscal'=>$fiscal,'release'=>$release,'parts'=>$parts,'grants'=>$want>0?$authority->refundGrants($actor,$courseCancellation):[],
-            'direct_receipt_scope'=>$scope,'display'=>$want>0?self::display($sif,$web,$draft,$snapshot,$packet):[]];
+            'display'=>$want>0?self::display($sif,$web,$draft,$snapshot,$packet):[]];
+        if($scope!==null)$plan['direct_receipt_scope']=$scope;
+        if($historical!==null)$plan['historical_receipts']=true;
         self::guard($authority($plan));
         self::guard(EnrollmentCancellationWebApproval::approvedProtection($source,self::operatorQuote($source,$request),
             $release,$release,$action)===$protected);

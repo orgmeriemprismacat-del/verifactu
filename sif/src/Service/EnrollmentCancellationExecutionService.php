@@ -190,6 +190,11 @@ final class EnrollmentCancellationExecutionService
             ];
             // Keep the actual signed accreditation identity in the durable
             // decision; never change the original request/operator identity.
+            if (($approval['historical_receipts']??false)===true) {
+                if($input['choice']!=='REVIEW'||$input['paid']<=0||$input['hold']!==$input['paid']
+                    ||isset($approval['direct_receipt_scope']))throw SifException::conflict('Invalid historical cancellation hold');
+                $decision['historical_receipts']=true;
+            }
             if (array_key_exists('accredited_by',$approval)) {
                 if (!EnrollmentCancellationRouteAuthority::validActor($approval['accredited_by']))
                     throw SifException::conflict('Invalid cancellation accreditor');
@@ -471,17 +476,17 @@ final class EnrollmentCancellationExecutionService
         if (count($docs)!==$docCount||$allocated!==$paid || !in_array($documented,[$paid,$price],true))
             throw SifException::conflict('Cancellation document totals require reconciliation');
         $directEvidence = static function (\PDO $db, int $enrollment, array $roots, ?int $destination)
-            use ($commercialEvidence, $id, $totals): array {
+            use ($commercialEvidence, $id, $totals,$approval): array {
             if ($destination !== null || $enrollment !== $id || !$roots) {
                 throw SifException::conflict('Missing direct cancellation receipt evidence');
             }
             $actual=array_fill_keys(array_keys($totals),0);
             foreach ($roots as $lot => $receipt) {
-                $invoice=$receipt['uuid_factura']??'';
+                $historical=($approval['historical_receipts']??false)===true;
+                $invoice=$historical?Cur010HistoricalReceiptEvidence::currentInvoice($lot,$receipt,$id,true):($receipt['uuid_factura']??'');
                 $amount=$receipt['remaining_cents']??null;
-                if (($receipt['root_enrollment_id'] ?? null) !== $id
-                    || !array_key_exists($invoice,$actual) || !is_int($amount) || $amount<=0
-                    || ($receipt['root_movement_uuid'] ?? null) !== $lot) {
+                if ($invoice===null||!array_key_exists($invoice,$actual) || !is_int($amount) || $amount<=0
+                    ||(!$historical&&(($receipt['root_enrollment_id']??null)!==$id||($receipt['root_movement_uuid']??null)!==$lot))) {
                     throw SifException::conflict('Cancellation receipt belongs to a different source');
                 }
                 $actual[$invoice]+=$amount;

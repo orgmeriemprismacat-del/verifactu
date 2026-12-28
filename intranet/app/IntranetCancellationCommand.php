@@ -583,6 +583,19 @@ final class IntranetCancellationCommand
         // The confirmed edition operation is the administrative decision. PAY
         // still checks the frozen child, real receipt and executed fiscal facts.
         // Never acquire the PAY lock while runInternal holds the WEB named lock.
+        if($action==='resume'&&($result['phase']??null)==='REVIEW'
+            &&($result['review_stored']??false)===true){
+            // A historical reconciliation may have added the fiscal document
+            // or real lots since the original preview. Refresh before deciding
+            // whether the root is eligible; keep the original child request.
+            $client=SifInternalApiClient::forCourseStatus();
+            $fresh=$client->manageEnrollmentCancellation($actor,$roles,
+                ['action'=>'preview','request_id'=>$binding['baixa_request'],'id_insc'=>$id,'reason_code'=>'ADMIN_CANCELLATION']);
+            self::ensure(($fresh['_http_status']??null)===200&&($fresh['ok']??null)===true
+                &&($fresh['request_id']??null)===$binding['baixa_request']&&($fresh['state']??null)==='DECISION_REQUIRED');
+            $guard();
+            $result=self::runInternal($user,$id,$row['DNI'],'resume',[],$binding,$guard);
+        }
         if($action==='resume' && ($result['phase']??null)==='REVIEW'
             && getenv('INTRA_CANCELLATION_2008_PAID')==='1' && ($result['review_stored']??false)===true
             && ($result['review']['pay_clear']??false)===true
@@ -590,12 +603,6 @@ final class IntranetCancellationCommand
             $roots=array_values(array_filter($result['review']['documents']??[],static fn(array $d):bool=>($d['role']??null)==='ROOT'));
             if(count($roots)===1&&!in_array($roots[0]['scope']??null,['member','unattributed'],true)) {
                 $client=SifInternalApiClient::forCourseStatus();
-                // Refresh the still-undecided SIF snapshot after an actual
-                // fiscal correction. The stable request never changes.
-                $fresh=$client->manageEnrollmentCancellation($actor,$roles,
-                    ['action'=>'preview','request_id'=>$binding['baixa_request'],'id_insc'=>$id,'reason_code'=>'ADMIN_CANCELLATION']);
-                self::ensure(($fresh['_http_status']??null)===200&&($fresh['ok']??null)===true
-                    &&($fresh['request_id']??null)===$binding['baixa_request']&&($fresh['state']??null)==='DECISION_REQUIRED');
                 $guard();
                 $reply=$client->manageEnrollmentCancellation($actor,$roles,
                     ['action'=>'apply_operator_course','request_id'=>$binding['baixa_request'],'id_insc'=>$id,'ticket'=>$result['ticket']]);
@@ -611,10 +618,17 @@ final class IntranetCancellationCommand
                     $status=$reply['_http_status']??0;
                     if ($status!==409) throw new DomainException('CUR010_UC006_ECONOMIC_API_UNAVAILABLE',409);
                     error_log('CUR010_UC006_REVIEW request='.$binding['operation_id'].' child='.$id.' http=409');
-                    Cur010CommandDiagnostics::log(new DomainException('CUR010_UC006_ECONOMIC_REVIEW',409),
+                    $reason=($reply['error']??null)==='CUR010_HISTORICAL_RECEIPT_REVIEW'
+                        ?'CUR010_HISTORICAL_RECEIPT_REVIEW':'CUR010_UC006_ECONOMIC_REVIEW';
+                    Cur010CommandDiagnostics::log(new DomainException($reason,409),
                         $binding['operation_id'],'UC006_FISCAL_REVIEW',409);
                 }
             }
+        }
+        if($action==='resume'&&($result['phase']??null)==='REVIEW'&&($result['draft']['paid']??0)>0
+            &&in_array('PAID_WITHOUT_INVOICE',$result['review']['issues']??[],true)){
+            Cur010CommandDiagnostics::log(new DomainException('CUR010_HISTORICAL_INVOICE_MISSING',409),
+                $binding['operation_id'],'UC006_FISCAL_REVIEW',409);
         }
         $guard();
         return $result+['baixa_request'=>$binding['baixa_request'],'child_key'=>$binding['child_key']];
@@ -815,8 +829,14 @@ final class IntranetCancellationCommand
             if ($row['state']!=='X') {
                 self::ensure(in_array((string)$row['DATA_BAIXA'],['','0000-00-00','0000-00-00 00:00:00'],true));
             }
-            $reconciled=$job && $job['phase']==='REVIEW' && $batch===null && $finalTicket===null
+            $reconciled=$job && $job['phase']==='REVIEW' && $finalTicket===null
+                && ($batch===null || ($paid===$savedIntent['paid']&&$paid>0))
                 && $hash!==$job['source_hash'] && self::reconciledSource($row,$savedIntent['paid'],$job['source_hash']);
+            if($reconciled&&$batch!==null&&$action==='resume'){
+                // Only a first invoice reference on an otherwise identical
+                // source. The original amount/roster/intent are immutable.
+                $action='prepare';$payload=[];
+            }
             if ($reconciled && $action!=='prepare') {
                 self::ensure(false,'El cobrament o la factura ha canviat. Torna a obrir la matrícula, revisa els imports i prem «Desa i comprova la baixa».');
             }
@@ -869,6 +889,7 @@ final class IntranetCancellationCommand
                 } else {
                     $request=$job['request_id'];
                     if ($reconciled) {
+                        if($batch!==null)self::ensure($digest===$job['input_hash'],'La decisió original del lot ha canviat.');
                         $status=$clientForOperation()->manageEnrollmentCancellation($actor,$roles,
                             ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
                         $case=$status['case']??[];
@@ -1106,7 +1127,9 @@ final class IntranetCancellationCommand
                     self::phase($db,$request,$phase);
                 }
                 return ['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'draft'=>self::publicDraft($intent),'review'=>$review,'invoices'=>$snapshot['related_invoice_count']??null,
-                    'prior_invoice'=>$snapshot['invoice_before_payment_detected']??null] + self::tracking($request,$intent);
+                    'prior_invoice'=>$snapshot['invoice_before_payment_detected']??null]
+                    +($batch!==null&&$reconciled&&$phase==='REVIEW'?['review_stored'=>true]:[])
+                    + self::tracking($request,$intent);
             }
             self::ensure($action==='confirm' && array_keys($payload)===['ticket'] && $payload['ticket']===$ticket
                 && (($approved && ($phase==='APPROVED' || $recovery))

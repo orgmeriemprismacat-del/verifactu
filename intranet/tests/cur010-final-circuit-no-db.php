@@ -31,3 +31,11 @@ check(str_contains($owner,'->courseCancellationPaymentMethods(')&&!str_contains(
 check(Cur010CommandDiagnostics::classify(new DomainException('CUR010_UC006_ECONOMIC_REVIEW',409))==='CUR010_UC006_ECONOMIC_REVIEW','business review distinguishable in logs');
 $cmd=file_get_contents(__DIR__.'/../app/IntranetCancellationCommand.php');
 check(str_contains($cmd,"\$response['phase']='READY'")&&str_contains($cmd,"self::phase(\$db,\$request,'READY')"),'old zero review can recover as READY under current checks');
+$before=['ID'=>124976,'PAGAMENT'=>'172.00','A_PAGAR'=>'172.00','FACTURA_RELACIONADA'=>null,'state'=>'0'];
+$after=array_replace($before,['FACTURA_RELACIONADA'=>'64118']);
+$oldHash=hash('sha256',json_encode($before,JSON_THROW_ON_ERROR));
+check(IntranetCancellationCommand::reconciledSource($after,17200,$oldHash),'first historical invoice reference retains original source');
+check(!IntranetCancellationCommand::reconciledSource(array_replace($after,['PAGAMENT'=>'160.00']),17200,$oldHash),'changed batch money not a first-reference reconciliation');
+check(!IntranetCancellationCommand::reconciledSource(array_replace($after,['state'=>'X']),17200,$oldHash),'changed academic state cannot be rebound');
+check(Cur010CommandDiagnostics::classify(new DomainException('CUR010_HISTORICAL_RECEIPT_REVIEW',409))==='CUR010_HISTORICAL_RECEIPT_REVIEW','historical receipt diagnostic distinct from transport');
+check(Cur010CommandDiagnostics::classify(new DomainException('CUR010_HISTORICAL_INVOICE_MISSING',409))==='CUR010_HISTORICAL_INVOICE_MISSING','missing fiscal invoice diagnostic distinct from transport');

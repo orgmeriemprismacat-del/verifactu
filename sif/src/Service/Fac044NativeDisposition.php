@@ -35,7 +35,13 @@ final class Fac044NativeDisposition
     public static function fiscal(PDO $db,array $scope):array
     {
         self::need($db->inTransaction()&&self::receiptScope($scope,$scope['enrollment_id']??0));
-        $uuid=$scope['uuid_factura'];$id=$scope['enrollment_id'];
+        return self::fiscalForEnrollment($db,$scope['uuid_factura'],$scope['enrollment_id']);
+    }
+
+    /** Fiscal scope only; callers independently validate physical money. */
+    public static function fiscalForEnrollment(PDO $db,string $uuid,int $id):array
+    {
+        self::need($db->inTransaction()&&CourseReceiptOwnershipJournal::uuid($uuid)&&$id>0);
         $reader=new InvoiceReadRepository();
         $docs=self::rows($db,'SELECT * FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
         $doc=count($docs)===1?$docs[0]:null;

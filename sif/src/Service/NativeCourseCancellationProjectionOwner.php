@@ -30,6 +30,7 @@ class NativeCourseCancellationProjectionOwner extends SharedTransitionalProjecti
         } elseif (isset($committed['decision']['mode'])) {
             $handoff=NativeCourseCancellationReservation::read($sif,$committed,$event,$edition,$enrollment,$actor);
             if (!CourseCancellationPendingDecision::nativeDirectHandoff($committed,$handoff['approval'])
+                && !CourseCancellationPendingDecision::historicalFullHold($committed,$handoff['approval'])
                 && ($this->protection===null || $this->receiptApproval===null))
                 throw new \DomainException('CUR010 current commercial evidence unavailable');
         } else {
