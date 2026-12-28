@@ -39,10 +39,19 @@ test('all seven runtime notice consumers target INTRA; terminal uses same transa
  assert.ok(sender.indexOf("$stored[$id]='IN_FLIGHT'")<sender.indexOf('$receipt=$send('));
  assert.match(sender,/revision=\?/);
 });
-test('terms endpoint and worker use an exact dedicated writer, no fallback to general reader',()=>{
+test('terms endpoint and worker reuse qualified existing connections without a second writer',()=>{
  const storage=read('sif/src/Service/CourseTermsStorage.php');
- assert.match(storage,/assertIndependent\(\$writer\['user'\],\$writer\['password'\],'COURSE_TERMS'\)/);
- assert.match(storage,/assertPdo\(\$db,'COURSE_TERMS'\)/);
+ const factory=read('sif/src/Database/ConnectionFactory.php');
+ assert.match(storage,/ConnectionFactory::makeCourseTermsSessions/);
+ assert.match(storage,/assertTopology\(\$web,\$intra\)/);
+ assert.match(storage,/@@server_uuid/);
+ assert.match(factory,/makeSharedDevSession\(\$config,'legacy_db','web_dev'\)/);
+ assert.match(factory,/makeSharedDevSession\(\$config,'legacy_intranet_db','intra_dev'\)/);
+ assert.match(factory,/requireStudentReadOnlySession\(\$intra\)/);
+ assert.doesNotMatch(storage,/assertIndependent|assertDedicatedWebWriter/);
+ const ini=read('sif/config/environments/development.runtime-secrets.example.ini');
+ assert.doesNotMatch(ini,/SIF_COURSE_TERMS_WEB_WRITE_(?:USER|PASSWORD)/);
+ for(const f of ['sif/src/Service/TransitionalCourseTerms.php','sif/src/Service/CourseTermsMailWorker.php']) assert.match(read(f),/CourseTermsStorage::assertStatement\(\$sql\)/);
  assert.match(storage,/SIF_COURSE_TERMS_DEV/);
  assert.match(storage,/table_schema='web_dev' AND table_name='intra_course_terms'/);
  assert.match(storage,/CROSS JOIN intra_dev\.intra_course_terms/);

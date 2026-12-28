@@ -13,6 +13,7 @@ final class CourseTermsMailWorker
 
     private static function run(PDO $db,string $sql,array $args): \PDOStatement
     {
+        CourseTermsStorage::assertStatement($sql);
         $stmt=$db->prepare($sql);
         if (!$stmt || !$stmt->execute($args)) throw new \RuntimeException('Mail queue unavailable');
         return $stmt;

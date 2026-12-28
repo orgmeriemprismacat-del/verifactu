@@ -8,6 +8,7 @@ if (PHP_SAPI!=='cli' || getenv('SIF_ENV')!=='development' || getenv('SIF_COURSE_
     || getenv('SIF_COURSE_TERMS_DEV')!=='1') exit(1);
 require dirname(__DIR__).'/src/autoload.php';
 try {
+    $sifSharedDevOwner='COURSE_TERMS'; // Server-selected DEV owner; no request or flag value.
     $config=require dirname(__DIR__).'/config/sif.php';
     if ($config['env']!=='development') exit(1);
     $terms=require dirname(__DIR__).'/config/course-terms.php';
