@@ -5895,3 +5895,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC044-PARITAT-V53-2026-12-28
 
 [Paritat V5.3 i controls de tramitació](DEC-INTRA-FAC044-PARITAT-V53-2026-12-28.md): cerca a tota amplada, peu del modal, formulari complet, consulta contextual de factura i accés al propietari de traspàs. Proves de codi locals; prova visual Chromium i DEV pendents; mode transitori sense flags ni moviments.
+
+### 28/12/2026 · DEC-CUR010-PHP-RETIRADA-SQL-2026-12-28-01
+
+[Readiness PHP i retirada SQL CUR010](DEC-CUR010-PHP-RETIRADA-SQL-2026-12-28-01.md): acord d'abast Meriem; HMAC amb prova privada real, checks de schema PHP, WEB/checkout shared writer, pares UC107/TALLER i GRUP; candidats de taules sense rutines i retirada exacta de 17 objectes. Sense flags ni DDL/desplegament; no GO operatiu amb SQL extern/portals/crons no qualificats. Cap evidència operativa fabricada.

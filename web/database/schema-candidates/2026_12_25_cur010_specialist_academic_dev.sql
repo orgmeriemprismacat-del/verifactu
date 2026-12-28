@@ -1,3 +1,4 @@
+-- HISTORICAL SQL-GUARD CANDIDATE. For the PHP-only release see 2026_12_28_cur010_php_tables_dev.sql and the qualified retirement runbook. Do not install these routines for the new path.
 -- DEV ONLY; manually applied with writers stopped and no in-flight CUR010 root.
 -- Requires 2026_12_25_cur010_admission_fence_dev.sql first.
 -- Audit trigger definer and existing trigger body before replacement.

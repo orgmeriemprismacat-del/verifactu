@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/inc/TransitionalLegacyWriterGuard.php';
+require_once __DIR__ . '/inc/Cur010WebSharedWriter.php';
 require_once __DIR__ . '/inc/TransitionalDedicatedWebWriter.php';
 require_once __DIR__ . '/PrismaWebLayout.php';
 
@@ -107,6 +108,8 @@ class ConnexioBBDDSTMT {
       } else {
          TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
          TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
+         $policy=Cur010WebSharedWriter::policy($sentenciaSQL);
+         if ($policy!==null) return $this->sentencia=new Cur010ScopedLegacyStatement($this->connexio,$sentenciaSQL,$policy);
       }
       $this->sentencia =$this->connexio->prepare($sentenciaSQL);
       return $this->sentencia;

@@ -169,7 +169,7 @@ try {
 	// UC107: possession of the original random capability is required for replay.
 	$uc107Attempted = true;
 	$uc107Identity = ['dni' => $textDocumentacio->obtenirText(), 'curs' => $codiTaller, 'any' => $any, 'mes' => $mes];
-	$uc107Store = new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student);
+	$uc107Store = new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student, [], false, true);
 	$uc107Scope = Uc107EnrollmentWriteScope::acquire($uc107Store, $uc107Identity);
 	$uc107Scope->assertOwned();
 	$uc107Attempt = new Uc107EnrollmentReceipt(

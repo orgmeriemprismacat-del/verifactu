@@ -1,0 +1,122 @@
+<?php
+declare(strict_types=1);
+namespace Prisma\Sif\Service;
+
+use PDO;
+
+/** PHP-only admission qualification. A schema and cooperative mutex alone
+ * cannot establish that an independently deployed shared-account writer
+ * participates. The private evidence is an operational attestation, not a flag
+ * or a substitute for testing all actual writers. */
+final class Cur010PhpAdmissionReadiness
+{
+    private const TABLES=['curs','inscripcions','intra_course_cancellation_2008','intra_cur010_edition_admission','intra_cur010_specialist_academic','regal','respGrups'];
+    private const CHANNELS=['ALUMNE','CRONS','EXTERNAL_SQL','INTRANET','PAY','TUTOR','WEB'];
+    private static function sha(mixed $v):bool
+    {return is_string($v)&&preg_match('/^[a-f0-9]{64}$/D',$v)===1;}
+    private static function rows(PDO $db,string $sql):array
+    {return $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);}
+    public static function schemaDigest(PDO $db):string
+    {
+        if ($db->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            throw new \RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE');
+        $tables="'".implode("','",self::TABLES)."'";
+        $engines=self::rows($db,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($tables) ORDER BY BINARY TABLE_NAME");
+        $actual=array_column($engines,'ENGINE','TABLE_NAME');
+        foreach (self::TABLES as $t) if (($actual[$t]??null)!=='InnoDB') throw new \RuntimeException('CUR010_WEB_ENGINE');
+        $columns=self::rows($db,"SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,COLLATION_NAME,IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($tables) ORDER BY BINARY TABLE_NAME,ORDINAL_POSITION");
+        $by=[];foreach ($columns as $c) $by[$c['TABLE_NAME']][$c['COLUMN_NAME']]=$c;
+        $marker=$by['intra_cur010_edition_admission']??[];
+        foreach (['ANY','MES','CURS'] as $key) {
+            $c=$by['curs'][$key]??null;$a=$marker[$key]??null;
+            if (!$c||!$a||$c['COLUMN_TYPE']!==$a['COLUMN_TYPE']||$c['COLLATION_NAME']!==$a['COLLATION_NAME']||$a['IS_NULLABLE']!=='NO')
+                throw new \RuntimeException('CUR010_WEB_MARKER_KEY');
+        }
+        $r=$marker['REQUEST_ID']??[];
+        if (isset($by['curs']['CUR010_ADMISSION_REQUEST'])||($r['COLUMN_TYPE']??null)!=='char(32)'||($r['COLLATION_NAME']??null)!=='ascii_bin'||($r['IS_NULLABLE']??null)!=='NO')
+            throw new \RuntimeException('CUR010_WEB_MARKER_SCHEMA');
+        $indexes=self::rows($db,"SELECT TABLE_NAME,INDEX_NAME,NON_UNIQUE,SEQ_IN_INDEX,COLUMN_NAME,SUB_PART FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($tables) ORDER BY BINARY TABLE_NAME,BINARY INDEX_NAME,SEQ_IN_INDEX");
+        $groups=[];foreach ($indexes as $ix) $groups[$ix['TABLE_NAME']][$ix['INDEX_NAME']][]=$ix;
+        $exact=static function(array $parts,array $keys,bool $ordered):bool {
+            if (count($parts)!==count($keys)) return false;
+            foreach ($parts as $p) if ((int)$p['NON_UNIQUE']!==0||$p['SUB_PART']!==null) return false;
+            $actual=array_column($parts,'COLUMN_NAME');
+            if (!$ordered) {sort($actual);sort($keys);}
+            return $actual===$keys;
+        };
+        if (!$exact($groups['intra_cur010_edition_admission']['PRIMARY']??[],['ANY','MES','CURS'],true)) throw new \RuntimeException('CUR010_WEB_MARKER_PK');
+        $unique=false;foreach ($groups['curs']??[] as $parts) if ($exact($parts,['ANY','MES','CURS'],false)) $unique=true;
+        $idpag=false;foreach ($groups['inscripcions']??[] as $parts) if (($parts[0]['COLUMN_NAME']??null)==='IDPAG'&&$parts[0]['SUB_PART']===null) $idpag=true;
+        if (!$unique||!$idpag) throw new \RuntimeException('CUR010_WEB_INDEX');
+        return hash('sha256',json_encode([$engines,$columns,$indexes],JSON_THROW_ON_ERROR));
+    }
+    /** The actual installed PAY files, not a git label or a simulated release. */
+    public static function releaseDigest():string
+    {
+        static $digest=null;
+        if ($digest!==null) return $digest;
+        $root=dirname(__DIR__,2);
+        $paths=['config/pay-domain-deployment.json'];
+        foreach (['src/Service','src/Repository','public/api','scripts/cron'] as $dir) {
+            $it=new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/'.$dir,\FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $file) if ($file->isFile()&&$file->getExtension()==='php') $paths[]=substr($file->getPathname(),strlen($root)+1);
+        }
+        sort($paths,SORT_STRING);$hashes=[];
+        foreach ($paths as $p) {
+            if (!is_file($root.'/'.$p)||is_link($root.'/'.$p)||($hash=hash_file('sha256',$root.'/'.$p))===false)
+                throw new \RuntimeException('CUR010_RELEASE_EVIDENCE');
+            $hashes[$p]=$hash;
+        }
+        return $digest=hash('sha256',json_encode($hashes,JSON_THROW_ON_ERROR));
+    }
+    public static function validate(array $p,string $server,string $schema,string $release,int $now):bool
+    {
+        if (($p['version']??null)!==1||($p['database']??null)!=='web_dev'||$server===''||($p['server_uuid']??null)!==$server
+            ||!self::sha($schema)||!self::sha($release)||($p['schema_sha256']??null)!==$schema||($p['pay_release_sha256']??null)!==$release
+            ||!is_int($p['reviewed_at']??null)||!is_int($p['expires_at']??null)||$p['reviewed_at']>$now||$p['expires_at']<=$now
+            ||$p['expires_at']-$p['reviewed_at']>7*86400||!is_string($p['reviewer']??null)||trim($p['reviewer'])==='') return false;
+        $channels=$p['channels']??null;
+        if (!is_array($channels)) return false;
+        $names=array_keys($channels);sort($names);if ($names!==self::CHANNELS) return false;
+        foreach ($channels as $name=>$c) {
+            if (!is_array($c)||!in_array($c['status']??null,['CENTRALIZED','READ_ONLY','DISABLED'],true)||!self::sha($c['inventory_sha256']??null)) return false;
+            if (in_array($name,['WEB','PAY','INTRANET'],true)&&$c['status']!=='CENTRALIZED') return false;
+            if ($name==='EXTERNAL_SQL'&&$c['status']!=='DISABLED') return false;
+        }
+        // Actual competing owner tests, including independently deployed writers.
+        $probe=$p['concurrency']??[];
+        return ($p['external_direct_sql_excluded']??null)===true
+            &&($probe['server_uuid']??null)===$server
+            &&is_int($probe['first_session']??null)&&$probe['first_session']>0
+            &&is_int($probe['second_session']??null)&&$probe['second_session']>0&&$probe['first_session']!==$probe['second_session']
+            &&($probe['contender_blocked']??null)===true&&($probe['contender_after_release']??null)===true
+            &&self::sha($probe['actual_writer_cases_sha256']??null);
+    }
+    private static function privateFile(string $file,int $max):?string
+    {
+        if (!is_file($file)||is_link($file)) return null;
+        $mode=fileperms($file);$size=filesize($file);
+        if ($mode===false||$size===false||($mode&0077)!==0||$size<1||$size>$max) return null;
+        $bytes=file_get_contents($file);
+        return is_string($bytes)&&$bytes!==''?$bytes:null;
+    }
+    public static function qualified(PDO $web):bool
+    {
+        try {
+            if (getenv('SIF_ENV')!=='development') return false;
+            $dir=dirname(__DIR__,2).'/private/config';
+            $raw=self::privateFile($dir.'/cur010-php-admission-proof.json',65536);
+            if ($raw===null) return false;
+            $p=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+            if (!is_array($p)||!self::validate($p,(string)$web->query('SELECT @@server_uuid')->fetchColumn(),self::schemaDigest($web),self::releaseDigest(),time())) return false;
+            // Require the reviewed inventory and test artifacts themselves,
+            // not just an assertion or a syntactically valid hash.
+            foreach (self::CHANNELS as $channel) {
+                $bytes=self::privateFile($dir.'/cur010-php-admission-'.strtolower($channel).'.json',2097152);
+                if ($bytes===null||!hash_equals($p['channels'][$channel]['inventory_sha256'],hash('sha256',$bytes))) return false;
+            }
+            $cases=self::privateFile($dir.'/cur010-php-admission-writer-cases.ndjson',2097152);
+            return $cases!==null&&hash_equals($p['concurrency']['actual_writer_cases_sha256'],hash('sha256',$cases));
+        } catch (\Throwable) {return false;}
+    }
+}

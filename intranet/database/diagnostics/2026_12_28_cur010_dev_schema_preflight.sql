@@ -86,7 +86,8 @@ CASE WHEN EXISTS (
     WHERE TABLE_SCHEMA='web_dev' AND TABLE_NAME='inscripcions' AND COLUMN_NAME='IDPAG' AND SEQ_IN_INDEX=1 AND SUB_PART IS NULL
 ) THEN 'PRESENT' ELSE 'ABSENT O NO VISIBLE' END AS idpag_index;
 
--- All 11 expected guard triggers, not just those already installed.
+-- Historical guard inventory for the manual retirement; NOT PHP readiness.
+-- Absence is expected after retirement only when an authorized admin verifies visibility.
 WITH expected AS (
     SELECT 'cur010_admission_insert' AS trigger_name,'inscripcions' AS table_name,'INSERT' AS event_name
     UNION ALL SELECT 'cur010_admission_update','inscripcions','UPDATE'
@@ -101,7 +102,7 @@ WITH expected AS (
     UNION ALL SELECT 'cur010_group_payer_admission_delete','respGrups','DELETE'
 )
 SELECT e.trigger_name, e.table_name,
-       CASE WHEN t.TRIGGER_NAME IS NULL THEN 'ABSENT O NO VISIBLE'
+       CASE WHEN t.TRIGGER_NAME IS NULL THEN 'ABSENT O NO VISIBLE (inventari retirada)'
             WHEN t.EVENT_OBJECT_TABLE<>e.table_name OR t.EVENT_MANIPULATION<>e.event_name OR t.ACTION_TIMING<>'BEFORE' THEN 'REVISAR DEFINICIO'
             WHEN e.trigger_name IN ('cur010_admission_insert','cur010_admission_update','cur010_admission_delete','cur010_admission_edition_update','cur010_admission_edition_delete')
                  AND t.ACTION_STATEMENT NOT LIKE '%intra_cur010_edition_admission%' THEN 'VERSIO ANTERIOR'
@@ -122,7 +123,7 @@ WITH expected AS (
     UNION ALL SELECT 'cur010_guard_group_payer','PROCEDURE'
 )
 SELECT e.routine_name,e.routine_type,
-       CASE WHEN r.ROUTINE_NAME IS NULL THEN 'ABSENT O NO VISIBLE'
+       CASE WHEN r.ROUTINE_NAME IS NULL THEN 'ABSENT O NO VISIBLE (inventari retirada)'
             WHEN r.SECURITY_TYPE<>'DEFINER' THEN 'REVISAR SEGURETAT'
             WHEN e.routine_type='PROCEDURE' AND (r.ROUTINE_DEFINITION IS NULL OR r.ROUTINE_DEFINITION NOT LIKE '%intra_cur010_edition_admission%') THEN 'VERSIO ANTERIOR O NO VISIBLE'
             ELSE 'PRESENT (revisar cos/definer)' END AS resultat

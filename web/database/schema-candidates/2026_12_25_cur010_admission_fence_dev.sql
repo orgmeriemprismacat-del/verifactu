@@ -1,3 +1,4 @@
+-- HISTORICAL SQL-GUARD CANDIDATE. For the PHP-only release see 2026_12_28_cur010_php_tables_dev.sql and the qualified retirement runbook. Do not install these routines for the new path.
 -- DEV ONLY. Manual candidate; do not execute as part of a code release.
 -- Requires MySQL 8, InnoDB curs/inscripcions, exact unique edition key,
 -- intra_course_cancellation_2008 journal, and reviewed trigger definer/grants.

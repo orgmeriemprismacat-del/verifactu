@@ -53,7 +53,7 @@ final class Cur010HmacEconomics
     private function marker(array $s):bool
     {
         return self::query($this->web,'SELECT a.REQUEST_ID FROM curs c JOIN intra_cur010_edition_admission a ON a.`ANY`=c.`ANY` AND a.MES=c.MES AND a.CURS=c.CURS WHERE c.`ANY`=? AND c.MES=? AND c.CURS=?',explode(':',$s['edition_id'],3))->fetchAll(PDO::FETCH_COLUMN)===[$s['request_id']]
-            && (string)$this->web->query('SELECT (cur010_aux_admission_guard_ready() AND cur010_aux_gift_admission_guard_ready() AND cur010_aux_group_payer_admission_guard_ready())')->fetchColumn()==='1';
+            && Cur010PhpAdmissionReadiness::qualified($this->web);
     }
     private function roster(array $m):void
     {
@@ -216,6 +216,12 @@ final class Cur010HmacEconomics
             &&preg_match('/^[1-9][0-9]*$/D',$lease['connection']));
         $held=fn():bool=>$this->lock($s,$lease);
         self::need($held(),'CUR010_LEASE_LOST');
+        if ($action==='admission_readiness') {
+            self::need($args===[]);
+            $qualified=Cur010PhpAdmissionReadiness::qualified($this->web);
+            self::need($held(),'CUR010_LEASE_LOST');
+            return ['qualified'=>$qualified];
+        }
         if ($action==='ingress') {
             try {
                 $this->roots->assertIngressAvailable($this->sif,$s['edition_id'],$held);

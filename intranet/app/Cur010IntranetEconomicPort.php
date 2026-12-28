@@ -210,18 +210,18 @@ final class Cur010IntranetEconomicPort
         try {
             if ((string)$this->scalar("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='curs' AND COLUMN_NAME='CUR010_ADMISSION_REQUEST'")!=='0')
                 throw new RuntimeException('CUR010_ADMISSION_UNQUALIFIED',503);
-            $ready=$this->scalar('SELECT (cur010_aux_admission_guard_ready() AND cur010_aux_gift_admission_guard_ready() AND cur010_aux_group_payer_admission_guard_ready())');
+            $ready=($this->call('admission_readiness')['qualified']??false);
         } catch (PDOException $e) {
             if (in_array((int)($e->errorInfo[1]??0),[1054,1146,1305],true))
                 throw new RuntimeException('CUR010_ADMISSION_SCHEMA_REQUIRED',503,$e);
             throw $e;
         }
-        if ((string)$ready!=='1') throw new RuntimeException('CUR010_ADMISSION_UNQUALIFIED',503);
+        if ($ready!==true) throw new RuntimeException('CUR010_ADMISSION_UNQUALIFIED',503);
     }
     public function admitted():bool
     {
         try {return $this->held()&&$this->marker()===$this->scope['request_id']
-            &&(string)$this->scalar('SELECT (cur010_aux_admission_guard_ready() AND cur010_aux_gift_admission_guard_ready() AND cur010_aux_group_payer_admission_guard_ready())')==='1';}
+            &&($this->call('admission_readiness')['qualified']??false)===true;}
         catch (Throwable) {return false;}
     }
     public function cancellation(Closure $run,bool $resume):array

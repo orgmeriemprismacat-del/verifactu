@@ -1,0 +1,34 @@
+<?php
+declare(strict_types=1);
+// Pure validation of the envelope. No approval file, DB or operational probe.
+require __DIR__.'/../src/autoload.php';
+use Prisma\Sif\Service\Cur010PhpAdmissionReadiness as R;
+function check(bool $v,string $why):void {if (!$v) throw new RuntimeException($why);echo "PASS $why\n";}
+$now=1234567;$sha=str_repeat('a',64);$server='unit-test-server';
+$p=['version'=>1,'database'=>'web_dev','server_uuid'=>$server,'schema_sha256'=>$sha,'pay_release_sha256'=>$sha,
+    'reviewed_at'=>$now-1,'expires_at'=>$now+3600,'reviewer'=>'UNIT TEST ONLY','channels'=>[],
+    'external_direct_sql_excluded'=>true,'concurrency'=>['server_uuid'=>$server,'first_session'=>1,'second_session'=>2,
+        'contender_blocked'=>true,'contender_after_release'=>true,'actual_writer_cases_sha256'=>$sha]];
+foreach (['WEB','PAY','INTRANET','ALUMNE','TUTOR','CRONS','EXTERNAL_SQL'] as $name)
+    $p['channels'][$name]=['status'=>$name==='EXTERNAL_SQL'?'DISABLED':'CENTRALIZED','inventory_sha256'=>$sha];
+check(R::validate($p,$server,$sha,$sha,$now),'valid envelope shape only, no operational approval');
+foreach (['server','schema','release','expiry','future','channel','unknown','raw_sql','probe','session','inventory','case_hash'] as $bad) {
+    $q=$p;$s=$server;$schema=$release=$sha;
+    switch($bad){
+        case 'server':$s='different';break;
+        case 'schema':$schema=str_repeat('b',64);break;
+        case 'release':$release=str_repeat('b',64);break;
+        case 'expiry':$q['expires_at']=$now;break;
+        case 'future':$q['reviewed_at']=$now+1;break;
+        case 'channel':unset($q['channels']['TUTOR']);break;
+        case 'unknown':$q['channels']['CRONS']['status']='UNKNOWN';break;
+        case 'raw_sql':$q['channels']['EXTERNAL_SQL']['status']='CENTRALIZED';break;
+        case 'probe':$q['concurrency']['contender_after_release']=false;break;
+        case 'session':$q['concurrency']['second_session']=1;break;
+        case 'inventory':$q['channels']['WEB']['inventory_sha256']='';break;
+        case 'case_hash':unset($q['concurrency']['actual_writer_cases_sha256']);break;
+    }
+    check(!R::validate($q,$s,$schema,$release,$now),'reject '.$bad);
+}
+check(!R::validate(['qualified'=>true],$server,$sha,$sha,$now),'boolean cannot qualify');
+echo "CUR010 PHP readiness contract PASS\n";
