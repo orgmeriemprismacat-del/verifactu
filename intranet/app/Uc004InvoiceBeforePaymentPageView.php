@@ -101,7 +101,7 @@ final class Uc004InvoiceBeforePaymentPageView
         <div class='uc004-footer uc004-footer-actions'><button id='back-pas-3' type='button' class='uc004-button uc004-outline'>Enrere</button><button id='uc004-confirm-issue' type='button' class='uc004-button' disabled>Genera factura</button></div>
     </section>
     <section id='genera-factura-pas-5' class='uc004-panel' hidden>
-        <header class='uc004-panel-heading'><h2>Factura emesa</h2></header>
+        <header class='uc004-panel-heading'><h2>Resultat</h2></header>
         <div class='uc004-body'></div>
         <div class='uc004-footer'></div>
     </section>

@@ -52,6 +52,8 @@ if ($rawBody === false) {
 }
 
 try {
+    // Same physical DEV connections as the UC004 issuer; no new roles or credentials.
+    $sifSharedDevOwner='UC004';
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $db = ConnectionFactory::make($config);
 
@@ -72,6 +74,9 @@ try {
         )
     );
 
+    $config['invoice_before_payment']['write_roles'] = \Prisma\Sif\Service\ManualWorkspaceSectionAcl::roles(
+        $config, $db, $actor, \Prisma\Sif\Service\ManualWorkspaceSectionAcl::UC004
+    );
     $writeConfig = $config['invoice_before_payment'] ?? [];
     $actor = (new InternalInvoiceBeforePaymentScopeResolver(
         (array) ($writeConfig['write_roles'] ?? [])
@@ -127,7 +132,7 @@ try {
                 'next_attempt_at' => $pdfJob['NEXT_ATTEMPT_AT'] ?? null,
                 'finished_at' => $pdfJob['FINISHED_AT'] ?? null,
             ],
-        ]);
+        ] + (new \Prisma\Sif\Service\Uc004IssuedResultStatus())->read($db, $invoice));
         return;
     }
 

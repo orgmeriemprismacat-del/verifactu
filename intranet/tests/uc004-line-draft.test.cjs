@@ -133,7 +133,7 @@ test('GRUP original pricing is separate from additional discount; invalid quote 
 });
 test('review is a separate step, and confirmation cannot occur from editing',()=>{
     assert.match(view,/id='genera-factura-pas-4'[\s\S]*?<h2>Previsualització<\/h2>/);
-    assert.match(view,/id='genera-factura-pas-5'[\s\S]*?<h2>Factura emesa<\/h2>/);
+    assert.match(view,/id='genera-factura-pas-5'[\s\S]*?<h2>Resultat<\/h2>/);
     assert.match(src,/uc004SetStep\(4\);\s*refreshUc004Preview\(false\)/);
     assert.match(src,/uc004Step !== 4 \|\| uc004IssuedUuid/);
     assert.match(src,/uc004SetStep\(5\)/);
