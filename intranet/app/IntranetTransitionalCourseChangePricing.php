@@ -62,7 +62,7 @@ final class IntranetTransitionalCourseChangePricing
         return self::feeForHours(trim((string)$hours));
     }
 
-    private static function feeForHours(string $raw): int
+    private static function feeForHours(string $raw,?string &$formatIssue=null): int
     {
         if (!preg_match('/^[0-9]{1,6}(?:[.,][0-9]{1,8})?$/D',$raw) || (float)str_replace(',','.',$raw)<=0) {
             throw new RuntimeException('Hores d’origen no verificades', 409);
@@ -86,12 +86,28 @@ final class IntranetTransitionalCourseChangePricing
                 return self::managementFeeCents($value);
             } catch (RuntimeException $error) {
                 // Diagnose the owner's data without exposing values, student IDs or credentials.
-                error_log('INTRA_UC071_FEE reason=INVALID_AMOUNT source=INTRA_PARAMS');
+                $formatIssue=self::managementFeeIssue($value);
+                error_log('INTRA_UC071_FEE reason=INVALID_AMOUNT source=INTRA_PARAMS format='.$formatIssue);
                 throw $error;
             }
         } finally {
             $intra->desconectarBD();
         }
+    }
+
+    /** Fixed diagnostic vocabulary, not a second parser or a pricing fallback. */
+    private static function managementFeeIssue(mixed $value): string
+    {
+        if (!is_string($value)&&!is_int($value)&&!is_float($value)) return 'NON_SCALAR';
+        $s=trim((string)$value);
+        if ($s==='') return 'EMPTY';
+        if (str_contains($s,'%')) return 'PERCENTAGE';
+        if (preg_match('/(?:€|EUR)/iu',$s)) return 'CURRENCY_MARKER';
+        if (str_starts_with($s,'-')) return 'NEGATIVE';
+        if (substr_count($s,'.')+substr_count($s,',')>1) return 'AMBIGUOUS_SEPARATOR';
+        if (preg_match('/^[0-9]{9,}(?:[.,][0-9]+)?$/D',$s)) return 'OUT_OF_RANGE';
+        if (preg_match('/^[0-9]+[.,][0-9]{2}[0-9]*[1-9][0-9]*$/D',$s)) return 'SUBCENT';
+        return 'NON_DECIMAL';
     }
 
     private static function feeError(Throwable $error): string
@@ -114,10 +130,13 @@ final class IntranetTransitionalCourseChangePricing
     {
         if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development')
             throw new RuntimeException('DEV CLI only',403);
+        $formatIssue=null;
         try {
-            return ['status'=>'VERIFIED','cents'=>self::feeForHours($hours)];
+            return ['status'=>'VERIFIED','cents'=>self::feeForHours($hours,$formatIssue)];
         } catch (Throwable $error) {
-            return ['status'=>self::feeError($error),'cents'=>null];
+            $result=['status'=>self::feeError($error),'cents'=>null];
+            if ($formatIssue!==null) $result['format_issue']=$formatIssue;
+            return $result;
         }
     }
 

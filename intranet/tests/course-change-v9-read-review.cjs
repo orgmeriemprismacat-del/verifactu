@@ -75,8 +75,8 @@ assert(diagnostic.includes("php_kind='.$kind.' php_site='.$safeFile.':'.$error->
 assert(diagnostic.includes('&& $error instanceof Error'));
 assert(!diagnostic.includes('getTrace') && !diagnostic.includes('error_log('));
 const log=gateway.slice(gateway.indexOf("error_log('INTRA_DEV_STUDENT_CONSULTATION_FAIL"));
-assert(log.includes('. $courseChangeDiagnostic') && !log.slice(0,log.indexOf('$fail(')).includes('getMessage()'));
-assert(gateway.includes("$status >= 500 ? 'Consulta d’alumne temporalment no disponible. Referència: '"));
+assert(log.includes('. $courseChangeDiagnostic') && !log.slice(0,log.indexOf(';')).includes('getMessage()'));
+assert(gateway.includes("$status>=500?'Consulta d’alumne temporalment no disponible. Referència: '"));
 assert(source.includes("button(reviewActions,'Confirma el canvi · Pendent de validació',null,true).disabled=true"));
 assert(gateway.includes("'course_change_command'"));
 assert(gateway.includes('IntranetCourseChangeCommand::canConfirmEvidence($result)'));
@@ -130,7 +130,7 @@ const body=new Control('main'), pending=[];
 const frameTitle=new Control('h2');
 body.closest=q=>q==='#prisma-modal-academic-enrollment'?{querySelector:q=>q==='#prisma-academic-title'?frameTitle:null}:null;
 const initial={id:1,state:'1',kind:'I',course:'A',year:2026,month:'12',original_context:{title:'Origen',generated:0,history_status:'NO_VERIFIED_RELATION',journal_count:0},
-    academic_review:{},refunds:[],legacy_projection:{a_pagar:'100',pagament:'60',split:false}};
+    academic_review:{},refunds:[],terms_history:Array.from({length:50},(_,i)=>'Gestió '+(i+1)),terms_history_limited:true,terms_history_review:true,legacy_projection:{a_pagar:'100',pagament:'60',split:false}};
 const catalog=[initial,...['10','02'].map(month=>({year:2027,month,course:'A',title:'Destí'}))];
 scope.window.PrismaCourseChange.mount(body,{source:initial,catalog},()=>true,(target,draft)=>({
     done(fn){
@@ -157,6 +157,8 @@ for(const [name,label] of [['BookOpen','Inscripció d’origen'],['Calendar','No
 }
 assert.doesNotMatch(body.text,/Mode transitori · Revisió sense desar ni enviar/);
 assert.doesNotMatch(body.text,/Sense baixa de curs prevista/);
+assert.match(body.text,/Últimes gestions de pagament · 50.*Gestió 1.*Gestió 50.*Consulta limitada als 50 registres més recents.*identitat pendent de verificar/);
+assert.doesNotMatch(body.text,/Sense gestions de pagament registrades/);
 
 select(year,'2027');
 assert.equal(month.options[1].value,'02');
@@ -601,7 +603,7 @@ const economics=read('app/IntranetCourseChangeEconomicEvidence.php');
 const transport=read('app/SifInternalApiClient.php');
 const endpoint=read('../sif/public/api/students/economics.php');
 const direct=endpoint.slice(endpoint.indexOf('$uc071Direct ='),endpoint.indexOf("if (in_array($payload['action'] ?? null,['payment_method_search'"));
-assert(economics.includes('viewStudentEconomics($actor, $roles, $id, null, true)'));
+assert(economics.includes('viewStudentEconomics($actor,$roles,$id,null,true,false,true)'));
 assert(economics.includes("($data['projection'] ?? null) !== 'FULL'"));
 assert(economics.includes('readCourseChangeDirectCharge($actor,$roles,$id)'));
 assert(transport.includes('directChargeRows($actorId,$roles,$enrollmentIds,false)'));
@@ -621,8 +623,8 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.21-uc071'));
-console.log('PASS UC071 DEV 9.21 source contracts for SIF, WEB, history and writer (no PHP/network)');
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.22-uc071'));
+console.log('PASS UC071 DEV 9.22 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");
 const batchEnd=endpoint.indexOf("if (in_array($payload['action'] ?? null,['payment_method_search'",batchStart);
@@ -643,8 +645,31 @@ assert(economics.includes("'pdf' => $exclusive ?"));
 const pricing=read('app/IntranetTransitionalCourseChangePricing.php');
 assert(pricing.includes("TIPUS IN (?,?,?)"));
 assert(pricing.includes("$feeIssue=self::feeError($error)"));
-assert(pricing.includes("return ['status'=>'VERIFIED','cents'=>self::feeForHours($hours)]"));
+assert(pricing.includes("return ['status'=>'VERIFIED','cents'=>self::feeForHours($hours,$formatIssue)]"));
 const audit=read('scripts/audit-course-change-dev.php');
 assert(audit.includes("PHP_SAPI!=='cli'")&&audit.includes("getenv('SIF_ENV')!=='development'"));
 assert(audit.includes("IntranetCourseChangeCommand::auditWriter()")&&audit.includes("IntranetTransitionalCourseChangePricing::auditFee($hour)"));
 console.log('PASS UC071 scoped payment batch, exact line attribution, fee diagnostic and CLI scope contracts (source only)');
+
+// The additional evidence is generated solely for the signed, authorized UC071
+// summary and cannot leak a line to the minimal projection or another consumer.
+assert(endpoint.includes("($result['projection']??null)==='FULL'"));
+assert(endpoint.indexOf('$authenticator->authenticate(')<endpoint.indexOf("array_key_exists('uc071',$payload)"));
+assert(endpoint.indexOf('$gateway->view(')<endpoint.indexOf('CourseChangeInvoiceReadEvidence::project'));
+assert(economics.includes("UC071_COURSE_ONLY_DISCOUNT_LINES_V1"));
+assert(economics.includes("count($proofLines)+1!==count($view['lines']??[])"));
+assert(economics.includes("[400,422],true"));
+const discountOwner=read('../sif/src/Service/CourseChangeInvoiceReadEvidence.php');
+assert(discountOwner.includes('TransitionalCourseChangeFiscalResolution::assertCourseOnlyLine'));
+assert(discountOwner.includes("($data['projection']??null)!=='FULL'"));
+const terms=read('app/IntranetCourseChangeTerms.php'), termsOwner=read('app/IntranetCourseTermsHistory.php');
+assert(terms.includes('IntranetCourseTermsHistory::readItems('));
+assert(termsOwner.includes('self::assertCutover($web)')&&termsOwner.includes('new ConnexioIntranet()'));
+assert(termsOwner.includes('self::anchor($web,$id,$dni)!==$anchor'));
+assert(termsOwner.includes('LIMIT 51'));
+assert(terms.includes('terms_history_review')&&terms.includes('terms_history_limited'));
+assert(source.includes("heading('ReceiptText','Facturació i cobraments')"));
+assert(source.includes("No hi ha cap factura vinculada a l’històric WEB anterior."));
+assert(source.includes('Consulta limitada als 50 registres més recents.'));
+assert(pricing.includes("format_issue")&&pricing.includes("INTRA_PARAMS format="));
+console.log('PASS UC071 V9 discount owner, typed history, tariff diagnosis (source contracts)');

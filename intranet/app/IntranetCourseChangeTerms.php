@@ -49,15 +49,21 @@ final class IntranetCourseChangeTerms
             $web=new ConnexioWeb();
             $web->connectarBD();
             try {
-                $source['terms_history']=self::items(IntranetCourseTermsHistory::read($web,$id,$dni));
+                $history=IntranetCourseTermsHistory::readItems($web,$id,$dni);
+                $source['terms_history']=$history['items'];
+                $source['terms_history_limited']=$history['limited'];
+                $source['terms_history_review']=$history['unmatched'];
             } finally { $web->desconectarBD(); }
-        } catch (Throwable) { $source['terms_history']=null; }
+        } catch (Throwable $e) {
+            error_log('INTRA_UC071_TERMS '.get_class($e).($e instanceof mysqli_sql_exception?' mysql_errno='.(int)$e->getCode():''));
+            $source['terms_history']=null;
+        }
     }
 
     public static function items(string $html): ?array
     {
         if ($html==='') return [];
-        if (!preg_match_all('~<li>([^<>]+)</li>~u',$html,$matches) || count($matches[1])>5
+        if (!preg_match_all('~<li>([^<>]+)</li>~u',$html,$matches) || count($matches[1])>50
             || count($matches[1])!==substr_count($html,'<li>')) return null;
         return array_map(static fn(string $item):string=>html_entity_decode($item,ENT_QUOTES|ENT_HTML5,'UTF-8'),$matches[1]);
     }

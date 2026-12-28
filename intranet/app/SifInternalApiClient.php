@@ -904,7 +904,7 @@ class SifInternalApiClient
         array $roles,
         int $idInsc,
         ?string $correlationId = null,
-        bool $fromStudentConsultation = false, bool $withdrawal = false
+        bool $fromStudentConsultation = false, bool $withdrawal = false, bool $courseChange = false
     ): array {
         if ($this->studentEconomicsUrl === '') {
             throw new RuntimeException('SIF student economic API is not configured');
@@ -919,6 +919,9 @@ class SifInternalApiClient
         if ($fromStudentConsultation) {
             $this->assertDevStudentEconomicsTransport();
             $payload['action'] = 'student_consultation_summary';
+            if ($courseChange) $payload['uc071'] = true;
+        } elseif ($courseChange) {
+            throw new InvalidArgumentException('UC071 requires student consultation scope');
         }
         $correlationId = trim((string) $correlationId);
         if ($correlationId !== '') {
