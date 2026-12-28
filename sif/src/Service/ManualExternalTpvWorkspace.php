@@ -74,7 +74,9 @@ final class ManualExternalTpvWorkspace
             return ['ok'=>true]+ManualExternalTpvFirstIssue::reviewExisting($db,$cfg,$actor,$p['order']);
         }
         if($mode==='CORRECT'){
-            $fn=static fn()=>ManualMigratedAllocationCorrection::run($db,ConnectionFactory::makeLegacy($cfg),$cfg,$actor,$p['anchor'],$p['order'],$apply,$confirmation['fingerprint']??null);
+            $fn=static fn()=>ManualComplexMigratedAllocationCorrection::candidate($db,$p['order'])
+                ?ManualComplexMigratedAllocationCorrection::run($db,ConnectionFactory::makeLegacy($cfg),$cfg,$actor,$p['anchor'],$p['order'],$apply,$confirmation['fingerprint']??null)
+                :ManualMigratedAllocationCorrection::run($db,ConnectionFactory::makeLegacy($cfg),$cfg,$actor,$p['anchor'],$p['order'],$apply,$confirmation['fingerprint']??null);
             return $apply?ManualLinkedRuntime::privateHistoricalAssignment($cfg,$db,$actor,$fn):$fn();
         }
         if($mode==='ASSIGN'){

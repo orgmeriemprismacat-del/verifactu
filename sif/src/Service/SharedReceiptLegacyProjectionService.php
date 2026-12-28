@@ -100,6 +100,19 @@ final class SharedReceiptLegacyProjectionService
         return $this->syncVerified($sifDb,$legacyDb,$op,$uuid,$type,$idpag,$date,null);
     }
 
+    /** Whole custody is validated under SIF locks before projecting a local
+     * family. Existing projection remains the sole WEB writer. */
+    public function syncCrossFamily(\PDO $sif,\PDO $web,string $payment,string $operation,int $idpag,string $type):array
+    {
+        $data=(new \Prisma\Sif\Database\TransactionRunner($sif))->run(function(\PDO $tx)use($payment,$operation,$idpag,$type):array{
+            $p=InvoicePaymentLinkService::one($tx,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$payment]);
+            $f=$p?ManualExternalTpvInvoiceReceipt::verifiedSharedHistorical($tx,$p,$operation,$idpag,$type):null;
+            if(($f['cross_family']??false)!==true)throw SifException::conflict('No verified mixed receipt family');
+            return $p;
+        });
+        return $this->syncVerified($sif,$web,$operation,$payment,$type,$idpag,$data['DATA_MOVIMENT'],null);
+    }
+
     private function syncVerified(\PDO $sifDb,\PDO $legacyDb,string $uuidOperation,string $uuidPayment,string $type,int $idpag,string $movementDate,?array $selectedIds):array
     {
         $operationStmt = $sifDb->prepare(
@@ -549,7 +562,7 @@ final class SharedReceiptLegacyProjectionService
         $invoiceAssignments = $sifDb->prepare(
             "SELECT pa.UUID_PAYMENT, pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT AS AMOUNT,
                     pt.IMPORT AS RECEIPT_AMOUNT, pt.ESTAT AS PAYMENT_STATUS,
-                    pt.TIPUS_MOVIMENT AS PAYMENT_TYPE,
+                    pt.TIPUS_MOVIMENT AS PAYMENT_TYPE, pt.IDPAG AS PAYMENT_IDPAG, pt.IDEMPOTENCY_KEY AS PAYMENT_KEY,
                     (SELECT COALESCE(SUM(pa2.IMPORT_ASSIGNAT), 0)
                      FROM payment_allocation pa2
                      WHERE pa2.UUID_PAYMENT = pa.UUID_PAYMENT) AS GLOBAL_ALLOCATED
@@ -565,9 +578,23 @@ final class SharedReceiptLegacyProjectionService
              ORDER BY pa.UUID_PAYMENT, pa.UUID_FACTURA, pa.ID"
         );
         $invoiceAssignments->execute([$uuidOperation]);
-        $allocations = [];
+        $allocations = []; $crossReceipts=[];
         foreach ($invoiceAssignments->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             if($onlyInvoices!==null&&!isset($onlyInvoices[$row['UUID_FACTURA']]))continue;
+            $pay=$row['UUID_PAYMENT'];
+            if(!array_key_exists($pay,$crossReceipts)){
+                $crossReceipts[$pay]=null;
+                if(getenv('SIF_ENV')==='development'&&$row['PAYMENT_IDPAG']===null&&str_starts_with((string)$row['PAYMENT_KEY'],ManualExternalTpvInvoiceReceipt::PREFIX)){
+                    $payment=InvoicePaymentLinkService::one($sifDb,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$pay]);
+                    $op=InvoicePaymentLinkService::one($sifDb,'SELECT SOURCE_ID FROM commercial_operation WHERE UUID_OPERATION=?',[$uuidOperation]);
+                    if(!preg_match('/^IDPAG:([1-9][0-9]*)/D',$op['SOURCE_ID']??'',$m))throw SifException::conflict('Cross-family commercial IDPAG missing');
+                    $proof=ManualExternalTpvInvoiceReceipt::verifiedSharedHistorical($sifDb,$payment,$uuidOperation,(int)$m[1],$type);
+                    if(($proof['cross_family']??false)!==true)throw SifException::conflict('Cross-family projection missing custody');
+                    $crossReceipts[$pay]=$proof;
+                }
+            }
+            if($crossReceipts[$pay]!==null){$proof=$crossReceipts[$pay];if(!in_array($row['UUID_FACTURA'],array_column($proof['allocations'],'uuid_factura'),true))throw SifException::conflict('Cross-family projection includes foreign allocation');
+                $row['RECEIPT_AMOUNT']=$row['GLOBAL_ALLOCATED']=$proof['native']['route']['receipt_amount'];}
             $allocations[] = [
                 'uuid_payment' => (string) $row['UUID_PAYMENT'],
                 'uuid_factura' => (string) $row['UUID_FACTURA'],
