@@ -77,6 +77,17 @@ try {
             \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sif,$actor,$route[0],true);
         }
     }
+    // An ordinary preview needs only the already authorized WEB/INTRA
+    // observation session. In DEV, do not make a read depend on writer
+    // cutover/fence readiness. All confirmations keep their original writer
+    // connections and the explicit admission above.
+    $observeLegacy=static function(string $kind)use($dev,$config,$actor):PDO{
+        if($dev)return ConnectionFactory::makeManualWorkspaceObservationReader($config,$kind,$actor);
+        return match($kind){
+            'web'=>ConnectionFactory::makeLegacy($config),
+            'intranet'=>ConnectionFactory::makeLegacyIntranet($config),
+        };
+    };
     if($action==='EXTERNAL_TPV_WORKSPACE'){
         if(!$dev)throw SifException::unavailable('Private receipt workspace requires DEV');
         JsonResponse::send(\Prisma\Sif\Service\ManualExternalTpvWorkspace::run($sif,$config,$actor,$payload));
@@ -118,12 +129,11 @@ try {
         }
         if(!in_array($payload['kind']??null,['REGAL','USOC'],true)||!is_int($payload['id']??null)||$payload['id']<1)
             throw SifException::validation('Invalid specialist scope');
-        $web=ConnectionFactory::makeLegacy($config);
         if($action==='SPECIALIST_WORKSPACE_ORDER'&&array_keys($payload)===['action','kind','id','order']&&is_string($payload['order'])){
-            JsonResponse::send($service->order($sif,$web,$config,$actor,$payload['kind'],$payload['id'],$payload['order']));return;
+            JsonResponse::send($service->order($sif,$observeLegacy('web'),$config,$actor,$payload['kind'],$payload['id'],$payload['order']));return;
         }
         if($action==='SPECIALIST_WORKSPACE_ORDER_ENQUEUE'&&array_keys($payload)===['action','kind','id','order','fingerprint']&&is_string($payload['order'])&&is_string($payload['fingerprint'])){
-            JsonResponse::send($service->enqueueOrder($sif,$web,$config,$actor,$payload['kind'],$payload['id'],$payload['order'],$payload['fingerprint']));return;
+            JsonResponse::send($service->enqueueOrder($sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload['kind'],$payload['id'],$payload['order'],$payload['fingerprint']));return;
         }
         $keys=['action','kind','id','operation','billing','collection'];
         if($action==='CONFIRM_SPECIALIST_WORKSPACE')$keys=array_merge($keys,['command_id','fingerprint','delivery','confirmed']);
@@ -131,8 +141,9 @@ try {
             ||!is_array($payload['billing']??null)||!is_array($payload['collection']??null)
             ||($action==='CONFIRM_SPECIALIST_WORKSPACE'&&(!is_string($payload['command_id'])||!is_string($payload['fingerprint']))))
             throw SifException::validation('Invalid specialist command');
-        $result=$action==='CONFIRM_SPECIALIST_WORKSPACE'?$service->execute($sif,$web,$config,$actor,$payload):
-            $service->preview($sif,$web,$config,$actor,$payload);
+        $result=$action==='CONFIRM_SPECIALIST_WORKSPACE'
+            ?$service->execute($sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload)
+            :$service->preview($sif,$observeLegacy('web'),$config,$actor,$payload);
         if($action==='SPECIALIST_WORKSPACE_PREVIEW'&&$payload['operation']==='ISSUE')
             $result+=\Prisma\Sif\Service\ManualWorkspaceDraftPdf::fields($config,$result);
         JsonResponse::send($withFiscalResult($result));return;
@@ -168,7 +179,7 @@ try {
         &&array_keys($payload)===['action','anchor','collection','billing']
         &&is_int($payload['anchor'])&&is_array($payload['collection'])&&is_array($payload['billing'])) {
         JsonResponse::send($withMailDraft((new \Prisma\Sif\Service\ManualWorkspaceHistoricalFiscalCommand())->preview(
-            $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),
+            $sif,$observeLegacy('web'),$observeLegacy('intranet'),
             $config,$actor,$payload['anchor'],$payload['collection'],$payload['billing'])),200);
         return;
     }
@@ -189,7 +200,7 @@ try {
     if (($payload['action']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW'
         &&array_keys($payload)===['action','anchor','reference']&&is_int($payload['anchor'])&&is_string($payload['reference'])) {
         JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceHistoricalReceiptCommand())->preview(
-            $sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload['anchor'],$payload['reference']),200);
+            $sif,$observeLegacy('web'),$config,$actor,$payload['anchor'],$payload['reference']),200);
         return;
     }
     if (($payload['action']??null)==='CONFIRM_HISTORICAL_RECEIPT_ASSIGNMENT') {
@@ -225,7 +236,7 @@ try {
         &&(!array_key_exists('payer_document',$payload)||is_string($payload['payer_document']))
         &&is_int($payload['anchor'])&&is_array($payload['collection'])&&is_array($payload['billing'])) {
         JsonResponse::send($withMailDraft((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalDraft())->preview(
-            $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),
+            $sif,$observeLegacy('web'),$observeLegacy('intranet'),
             $config,$actor,$payload['anchor'],$payload['collection'],$payload['billing'],$payload['payer_document']??null)),200);
         return;
     }
@@ -233,7 +244,7 @@ try {
         &&array_keys($payload)===['action','anchor','collection','payer_document']
         &&is_int($payload['anchor'])&&is_array($payload['collection'])&&is_string($payload['payer_document'])) {
         JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceSharedCollection())->preview(
-            $sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload['anchor'],$payload['collection'],$payload['payer_document']),200);
+            $sif,$observeLegacy('web'),$config,$actor,$payload['anchor'],$payload['collection'],$payload['payer_document']),200);
         return;
     }
     if (($payload['action']??null)==='CONFIRM_SHARED_WORKSPACE_COLLECTION') {
@@ -298,8 +309,8 @@ try {
     if (in_array($payload['action']??null,['UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW'],true)
         && array_keys($payload)===['action','anchor','collection','billing']
         && is_int($payload['anchor'])&&is_array($payload['collection'])&&is_array($payload['billing'])) {
-        $web=ConnectionFactory::makeLegacy($config);
-        $intra=ConnectionFactory::makeLegacyIntranet($config);
+        $web=$observeLegacy('web');
+        $intra=$observeLegacy('intranet');
         $collection=\Prisma\Sif\Service\ManualLinkedSettlementPolicy::request($payload['collection']);
         if($payload['action']==='UC004_WORKSPACE_PREVIEW'){
             if($collection!==['mode'=>'NONE'])throw SifException::validation('UC004 does not accept a collection');
@@ -316,7 +327,7 @@ try {
         && array_keys($payload)===['action','anchor','collection','billing']
         && is_int($payload['anchor'])&&is_array($payload['collection'])&&is_array($payload['billing'])) {
         JsonResponse::send($withMailDraft((new \Prisma\Sif\Service\ManualWorkspaceUc023Command())->preview(
-            $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),
+            $sif,$observeLegacy('web'),$observeLegacy('intranet'),
             $config,$actor,$payload['anchor'],$payload['collection'],$payload['billing'])),200);
         return;
     }
@@ -348,7 +359,8 @@ try {
     // Recovery and delivery use the immutable SIF record; an unavailable
     // INTRA entity reader must not prevent reconciling an uncertain issue.
     $intra=ManualWorkspaceIndependentIssueService::requiresEntityConnection($payload)
-        ? ConnectionFactory::makeLegacyIntranet($config) : null;
+        ? (in_array($action,['PREVIEW','LOOKUP_RECEIPT'],true)
+            ? $observeLegacy('intranet') : ConnectionFactory::makeLegacyIntranet($config)) : null;
     $native=\Prisma\Sif\Service\ManualIndependentTpvService::class;
     $normal=fn()=>(new ManualWorkspaceIndependentIssueService())->handle($sif,$intra,$config,$actor,$payload);
     $mode=$payload['draft']['receipt']['mode']??null;
@@ -378,12 +390,27 @@ try {
     }else $result=$normal();
     JsonResponse::send($result,200);
 } catch (SifException $error) {
-    error_log('SIF_MANUAL_WORKSPACE_FAILURE action='.(is_string($action??null)&&preg_match('/^[A-Z_]{1,60}$/D',$action)?$action:'ADMISSION').' http='.(int)$error->getCode().' type='.get_class($error));
-    JsonResponse::fromThrowable($error);
+    $reference=bin2hex(random_bytes(8));
+    $status=(int)$error->getCode();
+    if($status<400||$status>599)$status=500;
+    $cause=$error;
+    while(!$cause instanceof \PDOException&&$cause->getPrevious()!==null)$cause=$cause->getPrevious();
+    $source=basename($cause->getFile());
+    $errno=$cause instanceof \PDOException?(int)($cause->errorInfo[1]??0):0;
+    error_log(sprintf('SIF_MANUAL_WORKSPACE_FAILURE ref=%s action=%s http=%d type=%s mysql_errno=%d source=%s:%d',
+        $reference,is_string($action??null)&&preg_match('/^[A-Z_]{1,60}$/D',$action)?$action:'ADMISSION',
+        $status,get_class($cause),$errno,$source,$cause->getLine()));
+    JsonResponse::send(['ok'=>false,'error'=>$status>=500?'Manual invoice service unavailable':$error->getMessage(),
+        'reference'=>$reference],$status);
 } catch (\Throwable $error) {
-    // Never expose DB/table names, credentials, private paths or native
-    // exception messages from a financial API, even to signed callers.
-    error_log('SIF_MANUAL_WORKSPACE_ERROR action='.(is_string($action??null)&&preg_match('/^[A-Z_]{1,60}$/D',$action)?$action:'ADMISSION').' ' . get_class($error).' mysql_errno='.(int)($error instanceof \PDOException?($error->errorInfo[1]??0):0));
-    JsonResponse::send(['ok'=>false,'error'=>'Manual invoice service unavailable'],500);
+    // No DB/table names, credentials, paths or native exception messages.
+    $reference=bin2hex(random_bytes(8));
+    $cause=$error;
+    while(!$cause instanceof \PDOException&&$cause->getPrevious()!==null)$cause=$cause->getPrevious();
+    $status=$cause instanceof \PDOException?503:500;
+    $errno=$cause instanceof \PDOException?(int)($cause->errorInfo[1]??0):0;
+    error_log(sprintf('SIF_MANUAL_WORKSPACE_ERROR ref=%s action=%s http=%d type=%s mysql_errno=%d source=%s:%d',
+        $reference,is_string($action??null)&&preg_match('/^[A-Z_]{1,60}$/D',$action)?$action:'ADMISSION',
+        $status,get_class($cause),$errno,basename($cause->getFile()),$cause->getLine()));
+    JsonResponse::send(['ok'=>false,'error'=>'Manual invoice service unavailable','reference'=>$reference],$status);
 }
-

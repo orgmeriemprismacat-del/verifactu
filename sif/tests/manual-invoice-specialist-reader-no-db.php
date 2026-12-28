@@ -1,9 +1,6 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../src/Repository/ManualInvoiceSpecialistReader.php';
-require_once __DIR__.'/../src/Domain/DecimalAmount.php';
-require_once __DIR__.'/../src/Service/ConfirmedInvoicePaymentBalanceReader.php';
-require_once __DIR__.'/../src/Exception/SifException.php';
+require_once __DIR__.'/../src/autoload.php';
 use Prisma\Sif\Repository\ManualInvoiceSpecialistReader;
 function check(bool $ok):void{if(!$ok)throw new RuntimeException('check failed');}
 $web=new PDO('sqlite::memory:');$db=new PDO('sqlite::memory:');
@@ -15,8 +12,9 @@ INSERT INTO inscripcions VALUES(21,101,'Alumne','Prova',4,1,'ENTITY_FINANCING','
 CREATE TABLE curs(ID_CURS TEXT,NOM_CURS TEXT);INSERT INTO curs VALUES('2026121','Formació prova')");
 $db->exec("CREATE TABLE factura(UUID_FACTURA TEXT,TOTAL TEXT,ESTAT_FACTURA TEXT,TIPUS_FACTURA TEXT);
 CREATE TABLE fact_rels(ID INT,UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID INT,RELATION_TYPE TEXT);
-CREATE TABLE commercial_operation(SOURCE_TYPE TEXT,SOURCE_ID TEXT,OPERATION_TYPE TEXT,STATUS TEXT,NET_AMOUNT TEXT,UUID_FACTURA TEXT,UUID_PAYMENT TEXT,UUID_INTENT TEXT);
-INSERT INTO commercial_operation VALUES('REGAL','35','GIFT_PURCHASE','READY_FOR_PAYMENT','100.00',NULL,NULL,NULL);
+CREATE TABLE commercial_operation(UUID_OPERATION TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,OPERATION_TYPE TEXT,STATUS TEXT,NET_AMOUNT TEXT,UUID_FACTURA TEXT,UUID_PAYMENT TEXT,UUID_INTENT TEXT);
+INSERT INTO commercial_operation VALUES('gift-original','REGAL','35','GIFT_PURCHASE','READY_FOR_PAYMENT','100.00',NULL,NULL,NULL);
+CREATE TABLE redsys_payment_intent(SOURCE_TYPE TEXT,SOURCE_ID TEXT,DS_ORDER TEXT);
 CREATE TABLE usoc_financing_case(ID_INSC INT,IDPAG INT,ENTITY_AMOUNT TEXT,UUID_ENTITY_INVOICE TEXT,ENTITY_PAYMENT_STATUS TEXT,STUDENT_PAYMENT_STATUS TEXT,STATUS TEXT);
 INSERT INTO usoc_financing_case VALUES(21,101,'110.00',NULL,'PENDING','PAID','PENDING_ENTITY_INVOICE');
 CREATE TABLE payment_allocation(ID INT,UUID_FACTURA TEXT,UUID_PAYMENT TEXT,IMPORT_ASSIGNAT TEXT);

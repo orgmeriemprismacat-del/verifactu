@@ -1,10 +1,7 @@
 <?php
 declare(strict_types=1);
-foreach (['Exception/SifException','Service/ManualLinkedSettlementPolicy','Service/ConfirmedReceiptInvoiceRoutingPolicy',
-    'Service/ManualUncoveredInstallmentPreflight','Service/CourseInstallmentDiscountAllocator',
-    'Service/CourseInstallmentDiscountComponentsAllocator','Service/ManualFirstFractionFiscalDraftBuilder',
-    'Service/ManualWorkspaceInvoiceMail','Service/ManualWorkspaceUc004Command','Service/ManualWorkspaceLaterInstallmentPreview',
-    'Service/InvoiceDiscountLineSplitter','Service/InvoiceBeforePaymentPayloadBuilder'] as $file) require __DIR__.'/../src/'.$file.'.php';
+require __DIR__.'/../src/autoload.php';
+
 use Prisma\Sif\Service\ManualLinkedSettlementPolicy as P;
 use Prisma\Sif\Service\ManualWorkspaceUc004Command as U4;
 use Prisma\Sif\Service\ManualWorkspaceLaterInstallmentPreview as Later;

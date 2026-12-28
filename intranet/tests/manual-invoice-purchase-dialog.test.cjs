@@ -21,7 +21,12 @@ assert.match(js,/collectionInvoice\.readOnly/);
 assert.match(js,/TPV_COLLECTION_START/);
 assert.match(js,/TPV_COLLECTION_STATUS/);
 assert.match(js,/\['TPV_NEW','Cobrar ara amb targeta'\]/);
-assert.match(js,/if\(!\['TRANSFER','EXISTING','TPV'\]\.includes\(m\)\)return/);
+// NONE is a read-only proposal for an unpaid purchase; it is not a receipt.
+assert.match(js,/if\(!\['NONE','TRANSFER','EXISTING','TPV'\]\.includes\(m\)\)return;const collection=\{mode:m\}/);
+assert.match(js,/if\(m!=='NONE'\)collection.reference=reference.value.trim\(\)/);
+assert.match(js,/confirm.hidden=m==='TPV_NEW'/);
+assert.match(js,/confirm.textContent=m==='NONE'\?'Preparar factura pendent'/);
+assert.match(js,/date.required=m==='TRANSFER';amount.required=m==='TRANSFER'/);
 assert.match(js,/callApi\('COURSE_PAYMENT_INVITATION'/);
 assert.doesNotMatch(js,/\/enllac-pagament-curs\.php\?idInsc=/);
 assert.match(endpoint,/CoursePaymentContinuationLink::nativeUrl/);
