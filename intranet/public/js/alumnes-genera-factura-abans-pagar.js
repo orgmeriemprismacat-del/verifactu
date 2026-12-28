@@ -45,6 +45,7 @@ const UC004_DOCUMENT_POLL_DELAY_MS = 10000;
 let tePermisEdicio = false;
 let uc004Requests = 0;
 let uc004SearchPending = false;
+let uc004LookupPending = false;
 function mostrarModalLoading() { $('#modalLoading').prop('hidden', false); }
 function amagarLoadingModal() { $('#modalLoading').prop('hidden', true); }
 function uc004Dialog(id) {
@@ -112,10 +113,11 @@ $(function() {
         loadUc004FiscalProfile();
     });
 
+    $('#uc004-result-lookup').on('submit',lookupUc004Result);
     $('#dni').on('keydown', function(event) { if (event.key === 'Enter') { event.preventDefault(); $('#cercar-alumne').trigger('click'); } });
 
     $('#cercar-alumne').on('click', function() {
-        if (!tePermisEdicio || uc004SearchPending) return;
+        if (!tePermisEdicio || uc004SearchPending || uc004LookupPending) return;
         var dni = $('#dni').val().trim().toUpperCase();
 
         if (dni === '') {
@@ -785,7 +787,7 @@ function initializeSecureUc004() {
         populateUc004Entities(entities.entities);
         uc004CsrfToken = String(token.csrf_token);
         tePermisEdicio = true;
-        $('#cercar-alumne, #continue-pas-2').prop('disabled', false);
+        $('#cercar-alumne, #continue-pas-2, #uc004-result-number-input, #uc004-result-lookup-button').prop('disabled', false);
         $('#uc004-init-status').prop('hidden', true);
     }).fail(function(xhr, textStatus) {
         const endpoint = xhr === tokenRequest ? 'Protecció CSRF' : 'Entitats autoritzades';
@@ -1325,7 +1327,7 @@ function uc004ResultState(kind, value) {
     const states = {
         payment:{PAID:['Pagada','success'],PARTIAL:['Cobrada parcialment','pending'],PENDING:['Pendent de cobrament','pending'],UNPAID:['Pendent de cobrament','pending']},
         invoice:{ISSUED:['Emesa','success'],RECTIFIED:['Rectificada','neutral'],CANCELLED:['Anul·lada','neutral']},
-        pdf:{READY:['Preparat','success'],PENDING:['Pendent de generar','pending'],QUEUED:['A la cua','pending'],PROCESSING:['En preparació','pending'],RUNNING:['En preparació','pending'],RETRY:['Pendent de reintent','pending'],CREATED:['Pendent de preparar','pending'],FAILED:['Incidència de generació','error'],ERROR:['Incidència de generació','error'],CANCELLED:['Generació cancel·lada','error'],NOT_ENQUEUED:['No consta cap document','error'],COMPLETED:['PDF no acreditat','error']},
+        pdf:{READY:['Preparat','success'],PENDING:['Pendent de generar','pending'],QUEUED:['A la cua','pending'],PROCESSING:['En preparació','pending'],RUNNING:['En preparació','pending'],RETRY:['Pendent de reintent','pending'],CREATED:['Pendent de preparar','pending'],FAILED:['Incidència de generació','error'],ERROR:['Incidència de generació','error'],CANCELLED:['Generació cancel·lada','error'],NOT_ENQUEUED:['No consta cap document','error'],REVIEW_REQUIRED:['Cal revisar l’accés al PDF','error'],COMPLETED:['PDF no acreditat','error']},
         mail:{PENDING:['A la cua del SIF','pending'],SENDING:['Enviament en curs o pendent de conciliació','pending'],SENT:['Acceptat pel servidor de correu','success'],FAILED:['Incidència · cal revisar','error'],CANCELLED:['Enviament cancel·lat','neutral'],NOT_REQUESTED:['No sol·licitat','neutral'],REVIEW_REQUIRED:['Cal revisar el correu','error'],QUEUED:['Reservat · enviament no acreditat','pending']},
         link:{ACTIVE:['Enllaç publicat','success'],PENDING:['Pendent de conciliació','pending'],SETTLED:['Liquidat','success'],REVOKED:['Revocat','neutral'],EXPIRED:['Caducat','neutral'],NOT_CREATED:['No consta publicat','neutral'],REVIEW_REQUIRED:['Cal revisar la publicació','error']},
         projection:{ACKNOWLEDGED:['Actualització inicial confirmada','success'],REVIEW:['Pendent de conciliació','error']},
@@ -1346,20 +1348,27 @@ function uc004ResultWaiting(response) {
     const waiting=value=>['PENDING','QUEUED','PROCESSING','RUNNING','RETRY','CREATED','SENDING'].includes(String(value||'').toUpperCase());
     return waiting(response.document_status) ||
         waiting(uc004ResultMailState(response.mail_delivery,'primary')) ||
-        waiting(uc004ResultMailState(response.mail_delivery,'copy'));
+        waiting(uc004ResultMailState(response.mail_delivery,'copy')) ||
+        waiting(response.invoice_payment_link?.state);
 }
 function uc004RenderResultStatuses(response, initial=false) {
     if(initial || typeof response.payment_status==='string') uc004StatusBadge('uc004-result-payment','payment',response.payment_status);
-    if(initial || typeof response.invoice_status==='string') uc004StatusBadge('uc004-result-fiscal','invoice',response.invoice_status || (initial?'ISSUED':''));
+    if(initial || typeof response.invoice_status==='string') {
+        const status=response.invoice_status || (initial&&!response.recovered_result?'ISSUED':'');
+        uc004StatusBadge('uc004-result-fiscal','invoice',status);
+        const issued=status==='ISSUED';
+        $('#uc004-result-check').toggleClass('uc004-result-check-neutral',!issued).text(issued?'✓':'i');
+        if(!issued) $('#uc004-result-heading').text('Resultat de la factura');
+    }
     if(initial || typeof response.document_status==='string') uc004StatusBadge('uc004-document-status','pdf',response.document_status);
     if(initial || response.mail_delivery) {
         uc004StatusBadge('uc004-result-mail','mail',uc004ResultMailState(response.mail_delivery,'primary'));
         uc004StatusBadge('uc004-result-archive','mail',uc004ResultMailState(response.mail_delivery,'copy'));
     }
     if(initial || response.invoice_payment_link) uc004StatusBadge('uc004-result-link','link',response.invoice_payment_link?.state);
-    if(initial) uc004StatusBadge('uc004-result-web','projection',response.projection_status);
+    if(initial || typeof response.projection_status==='string') uc004StatusBadge('uc004-result-web','projection',response.projection_status);
     if(initial || response.aeat_transmission_enabled===false) uc004StatusBadge('uc004-result-aeat','aeat',response.aeat_transmission_enabled===false?'PAUSED':'');
-    const total=response.total || (initial ? uc004Preview?.totals?.total : null);
+    const total=response.total || (initial && !response.recovered_result ? uc004Preview?.totals?.total : null);
     if(typeof total==='string' && /^\d{1,12}\.\d{2}$/.test(total)) {
         $('#uc004-result-total').text(Number(total).toLocaleString('ca-ES',{style:'currency',currency:'EUR'})).prop('hidden',false);
     }
@@ -1368,8 +1377,8 @@ function renderUc004IssuedInvoice(response) {
     const body=$('#genera-factura-pas-5 .uc004-body').empty();
     const footer=$('#genera-factura-pas-5 .uc004-footer').empty().show();
     const hero=$('<div>').addClass('uc004-result-hero').append(
-        $('<span>').addClass('uc004-result-check').attr('aria-hidden','true').text('✓'),
-        $('<h3>').attr({id:'uc004-result-heading',tabindex:'-1'}).text(response.idempotency_reused?'Factura existent recuperada':'Factura emesa correctament'),
+        $('<span>').addClass('uc004-result-check').attr({id:'uc004-result-check','aria-hidden':'true'}).text('✓'),
+        $('<h3>').attr({id:'uc004-result-heading',tabindex:'-1'}).text(response.recovered_result || response.idempotency_reused?'Resultat de la factura emesa':'Factura emesa correctament'),
         $('<p>').addClass('uc004-result-number').text(response.num_visible),
         $('<strong>').attr('id','uc004-result-total').addClass('uc004-result-total').prop('hidden',true),
         $('<span>').attr('id','uc004-result-payment')
@@ -1386,7 +1395,7 @@ function renderUc004IssuedInvoice(response) {
     const list=$('<dl>').addClass('uc004-issued-grid');
     appendUc004Definition(list,'Receptor fiscal',response.billing?String(response.billing.name||'')+' · '+String(response.billing.nif||''):'');
     appendUc004Definition(list,'Inscripcions',response.selection?.ids?.join(', '));
-    appendUc004Definition(list,'Factura electrònica',response.e_fact===1?'Sí':'No');
+    appendUc004Definition(list,'Factura electrònica',response.e_fact===1?'Sí':response.e_fact===0?'No':undefined);
     body.append(list);
     const actions=$('<div>').addClass('uc004-result-actions');
     const button=(label,id,fn)=>$('<button>').attr({type:'button',id}).addClass('uc004-button uc004-outline').text(label).on('click',fn);
@@ -1401,13 +1410,58 @@ function renderUc004IssuedInvoice(response) {
     body.append(actions,$('<p>').attr({id:'uc004-result-refresh-note',role:'status'}).addClass('uc004-result-refresh-note'));
     if(uc004Developer()) body.append($('<details>').addClass('uc004-developer-detail').append(
         $('<summary>').text('Referència tècnica'),
-        $('<p>').text('UUID: '+response.uuid_factura+' · Reutilitzada: '+(response.idempotency_reused?'Sí':'No'))
+        $('<p>').text('UUID: '+response.uuid_factura+(response.recovered_result?' · Consulta sense emissió':' · Reutilitzada: '+(response.idempotency_reused?'Sí':'No')))
     ));
     footer.addClass('uc004-footer-actions').append(
         $('<a>').addClass('uc004-button uc004-outline').attr('href','/alumnes/factura/').text('Consultar factures'),
         $('<a>').addClass('uc004-button').attr('href',urlPagina).text('Preparar una altra factura')
     );
     uc004RenderResultStatuses(response,true);
+}
+
+// Recover the committed result by exact fiscal number, never by confirmation.
+function lookupUc004Result(event) {
+    event.preventDefault();
+    if(!tePermisEdicio || uc004Step!==1 || uc004LookupPending || uc004SearchPending) return;
+    if(selectedInscriptionIds().length) {
+        $('#uc004-result-lookup-status').text('Treu les inscripcions seleccionades abans de consultar una factura emesa.');
+        return;
+    }
+    const number=String($('#uc004-result-number-input').val()||'').trim().toUpperCase();
+    if(!/^A[0-9]{4}\/[0-9]{1,12}$/.test(number)) {
+        $('#uc004-result-lookup-status').text('Introdueix el número complet de la factura (per exemple, A2026/1234).');
+        return;
+    }
+    uc004LookupPending=true;
+    $('#uc004-result-number-input, #uc004-result-lookup-button, #cercar-alumne, #continue-pas-2').prop('disabled',true);
+    $('#resultats-cerca').prop('inert',true);
+    $('#uc004-result-lookup-status').text('Consultant el resultat…');
+    $.ajax({
+        url:path+'alumnes/sifFacturaAbansPagarDocument.php',method:'POST',
+        contentType:'application/json; charset=utf-8',dataType:'json',timeout:30000,
+        headers:{'X-CSRF-Token':uc004CsrfToken},
+        data:JSON.stringify({action:'lookup',num_visible:number})
+    }).done(function(response){
+        if(!response || response.ok!==true || response.recovered_result!==true || response.num_visible!==number
+            || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(String(response.uuid_factura||''))) {
+            $('#uc004-result-lookup-status').text('No s’ha pogut acreditar la resposta de la factura.');
+            return;
+        }
+        if(uc004Step!==1 || selectedInscriptionIds().length) return;
+        renderUc004IssuedInvoice(response);
+        uc004SetStep(5);
+        startUc004DocumentTracking(response.uuid_factura,response.num_visible);
+        $('#uc004-result-heading').trigger('focus');
+    }).fail(function(xhr,status){
+        $('#uc004-result-lookup-status').text(xhr.status===404
+            ? 'No s’ha trobat una factura emesa amb aquest circuit i aquest número.'
+            : uc004RequestFailure(xhr,status));
+    }).always(function(){
+        uc004LookupPending=false;
+        $('#resultats-cerca').prop('inert',false);
+        if(uc004Step===1 && tePermisEdicio)
+            $('#uc004-result-number-input, #uc004-result-lookup-button, #cercar-alumne, #continue-pas-2').prop('disabled',false);
+    });
 }
 
 function startUc004DocumentTracking(uuidFactura, number) {
@@ -2120,7 +2174,7 @@ function setUc004FieldValue(selector, value) {
 function disableUc004Mutation(message) {
     tePermisEdicio = false;
     uc004CsrfToken = '';
-    $('#cercar-alumne, #continue-pas-2, #continue-pas-3, #continue-pas-4, #uc004-confirm-issue').prop('disabled', true);
+    $('#cercar-alumne, #continue-pas-2, #continue-pas-3, #continue-pas-4, #uc004-confirm-issue, #uc004-result-number-input, #uc004-result-lookup-button').prop('disabled', true);
     $('#uc004-init-status').removeClass('alert-info').addClass('alert-danger').attr('role','alert').text(message).prop('hidden', false)
         .append(' ', $('<a>').attr('href', urlPagina).text('Recarrega'));
 }

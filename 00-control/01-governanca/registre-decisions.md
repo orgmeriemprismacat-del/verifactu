@@ -6266,3 +6266,7 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 29/12/2026 · DEC-CUR010-AVIS-INDIVIDUAL-SUPRIMIT-2026-12-29-01
 
 [Recuperació del fill amb avís individual suprimit](DEC-CUR010-AVIS-INDIVIDUAL-SUPRIMIT-2026-12-29-01.md): diagnòstic DEV a765aca7806e80dc, validació sameMailContext; estabilitat del digest amb metadades de presentació canviants, identitat, edició, dia i tipus acreditats; quatre punts de recuperació; baixa individual i segell compartit intactes. 48 checks PHP focals, regressions i Node PASS locals, DEV nou/FTP NV, sense flags/SQL.
+
+### 29/12/2026 · DEC-UC004-RESULTAT-RECUPERACIO-2026-12-29-01
+
+[Revisió del resultat i accés sense reemissió](DEC-UC004-RESULTAT-RECUPERACIO-2026-12-29-01.md): recuperació exacta de F1 directa pel mateix actor, amb ACL/gates i proves de procedència existents; PDF en revisió sense ocultar altres estats, polling link pendent i lectura d'ACK WEB inicial acreditat. DEV carrega el workspace i assets de la revisió anterior; QA final nova, HTTP/MySQL, SMTP/TPV i FTP NV. 37 Node + 15 lookup + 10 resultat + set scripts PHP de regressió PASS locals; lint PASS. Cap flag, DDL, secrets ni operació econòmica.

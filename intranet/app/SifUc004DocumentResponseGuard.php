@@ -42,6 +42,15 @@ final class SifUc004DocumentResponseGuard
         }
     }
 
+    public static function assertLookupPayload(array $payload, array $headers, string $number): void
+    {
+        if (($payload['num_visible'] ?? null) !== $number || ($payload['recovered_result'] ?? null) !== true
+            || !is_string($payload['uuid_factura'] ?? null)) {
+            throw new RuntimeException('SIF UC004 fiscal number mismatch', 409);
+        }
+        self::assertStatusPayload($payload, $headers, $payload['uuid_factura']);
+    }
+
     public static function assertPdf(array $headers, string $bytes, string $requestedUuid): void
     {
         self::assertInvoiceUuid($headers['x-sif-invoice-uuid'] ?? null, $requestedUuid);

@@ -294,3 +294,8 @@
 #uc004-workspace #genera-factura-pas-5 .uc004-footer-actions{flex-wrap:wrap}
 @media(max-width:850px){#uc004-workspace .uc004-result-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){#uc004-workspace .uc004-result-status-grid{grid-template-columns:1fr}#uc004-workspace .uc004-result-actions>*{width:100%}}
+
+#uc004-workspace .uc004-recover-result{border-top:1px solid var(--uc004-border);padding-top:14px;margin-top:12px}
+#uc004-workspace .uc004-recover-result summary{color:var(--uc004-primary);font-weight:600;cursor:pointer}
+#uc004-workspace .uc004-recover-result .uc004-search{max-width:540px;margin:14px 0 4px}
+#uc004-workspace .uc004-result-check-neutral{background:#edf1f5;color:#516477;font-size:26px}
