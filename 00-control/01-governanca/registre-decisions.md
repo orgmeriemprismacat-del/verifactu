@@ -5961,3 +5961,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-PARITAT-COMPLETA-2026-12-28-01
 
 [Revisió completa de llistat i modals amb les quatre maquetes](DEC-INTRA-CONSULTA-ALUMNE-PARITAT-COMPLETA-2026-12-28-01.md). Paritat de presentació, sis posicions mini, compositor inline acotat, capçalera comuna i imports acreditats prioritzats a Gestió de diners; CSS escriptori recuperat del bloc mòbil. Conserva shell/cerca acordats i controls reals. 30 Node PASS (certificat 92 contractes), lint PHP PASS; navegador i HTTP DEV NV. Mode transitori, cap flag ni DDL.
+
+### 28/12/2026 · DEC-INTRA-FAC036-TPV-ANALITZADOR-SIMPLIFICAT-2026-12-28-01
+
+[Registre ordinari de TPV efectuats des del CSV real de Redsys](DEC-INTRA-FAC036-TPV-ANALITZADOR-SIMPLIFICAT-2026-12-28-01.md). Acord explícit de Meriem: FAC-001/FAC-036, context de sessió i ACL ordinària, registre CURS idempotent i continuació fiscal, sense flags nous o activats; terminals especialistes conservats. QA física DEV pendent.

@@ -13,8 +13,8 @@ use Prisma\Sif\Repository\ManualLinkedSettlementReader;
 use Prisma\Sif\Repository\PaymentRepository;
 
 /** Reviewed external bank capture, not a notification, intent or fiscal command.
- * Only private PAY recovery can originate a CHARGE with an unattributed fiscal
- * root. The existing historical fiscal owner assigns it afterwards. */
+ * Private PAY recovery or the signed analyzer/manual workspace can originate a
+ * CHARGE with an unattributed fiscal root. The historical fiscal owner assigns it afterwards. */
 final class ManualExternalTpvReceipt
 {
     private const TABLE='manual_external_tpv_receipt';
@@ -133,6 +133,27 @@ final class ManualExternalTpvReceipt
     public static function register(PDO $db,PDO $web,PDO $history,array $config,array $actor,array $p,bool $apply,?string $expected=null):array
     {
         PrivatePaymentRecoveryAccess::assertAllowed($actor);
+        return self::registerOwned($db,$web,$history,$config,$actor,$p,$apply,$expected);
+    }
+
+    /** Separate, narrowly scoped normal-workspace entry. It accepts only the
+     * server-held report row, not private arbitrary proof fields. Both
+     * current database ACLs are verified again, including on recovery. */
+    public static function registerReport(PDO $db,PDO $web,PDO $history,array $config,array $actor,array $report,bool $apply,?string $expected=null):array
+    {
+        ManualWorkspaceSectionAcl::roles($config,$db,$actor,ManualWorkspaceSectionAcl::MANUAL);
+        ManualWorkspaceSectionAcl::roles($config,$db,$actor,ManualWorkspaceSectionAcl::TPV_ANALYZER,false);
+        self::need(is_int($report['anchor']??null)&&$report['anchor']>0);
+        $merchant=trim((string)(getenv('SIF_REDSYS_MERCHANT_CODE')?:getenv('REDSYS_MERCHANT_CODE')));
+        if(!preg_match('/^\d{1,20}$/D',$merchant))throw SifException::unavailable('Redsys merchant configuration unavailable');
+        $rows=InvoicePaymentLinkService::rows($web,'SELECT ID,IDPAG,DNI,TIPUS_INSC FROM inscripcions WHERE ID=?',[$report['anchor']]);
+        self::need(count($rows)===1);
+        $p=ManualExternalTpvWorkspace::linkedReportProof($report,$rows[0],$merchant);
+        return self::registerOwned($db,$web,$history,$config,$actor,$p,$apply,$expected);
+    }
+
+    private static function registerOwned(PDO $db,PDO $web,PDO $history,array $config,array $actor,array $p,bool $apply,?string $expected):array
+    {
         TransitionalBusinessRuntime::assertDatabase($db,'sif');TransitionalBusinessRuntime::assertDatabase($web,'web');
         self::validate($p);
         if(!self::present($db)||!ManualLinkedRuntime::fenceEnabled()||$db->inTransaction()||$web->inTransaction()||strlen($actor['actor_id'])>80)

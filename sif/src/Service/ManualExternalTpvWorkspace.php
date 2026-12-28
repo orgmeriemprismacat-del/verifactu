@@ -47,12 +47,53 @@ final class ManualExternalTpvWorkspace
         return $p;
     }
 
+    /** Adapt the real, actor-bound analyzer row to the existing linked owner.
+     * The CSV hash is a custody digest, not a Redsys signature. The operator
+     * explicitly verifies the merchant, liquidation, absence of refunds and
+     * purchase; the owner still rechecks all economic aliases and balances. */
+    public static function linkedReportProof(array $p,array $row,string $merchant):array
+    {
+        self::need(array_keys($p)===['ds_order','date','amount','holder','concept','report_hash','record','time','terminal','verified_at','confirmed','anchor']
+            &&($p['confirmed']??null)===true&&is_int($p['anchor'])&&$p['anchor']>0
+            &&is_int($p['record'])&&$p['record']>0&&is_string($p['holder'])&&is_string($p['concept'])&&strlen($p['concept'])<=1000
+            &&is_string($p['ds_order'])&&is_string($p['date'])&&preg_match('/^\d{4}-\d{2}-\d{2}$/D',$p['date'])
+            &&is_string($p['amount'])&&is_string($p['time'])&&preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$/D',$p['time'])
+            &&is_string($p['terminal'])&&is_string($p['report_hash'])&&is_string($p['verified_at'])
+            &&is_string($row['DNI']??null)&&(int)($row['ID']??0)===$p['anchor']
+            &&($row['TIPUS_INSC']??null)==='I'&&(int)($row['IDPAG']??0)>0);
+        // This simple path is for an identified individual payer. Different
+        // payers/recipients must retain the specialist evidence procedure.
+        $normalize=static fn(string $v):string=>strtoupper((string)preg_replace('/[ .\/-]/','',trim($v)));
+        self::need($normalize($row['DNI'])!==''&&$normalize($row['DNI'])===$normalize($p['holder']));
+        $commercial=hash('sha256',json_encode(['source'=>'REDSYS_ANALYZER_CSV','anchor'=>$p['anchor'],'idpag'=>(int)$row['IDPAG'],
+            'dni'=>$row['DNI'],'order'=>$p['ds_order'],'date'=>$p['date'],'time'=>$p['time'],'amount'=>$p['amount'],
+            'holder'=>$p['holder'],'concept'=>$p['concept'],'terminal'=>$p['terminal'],'record'=>$p['record'],
+            'report_hash'=>$p['report_hash'],'merchant'=>$merchant],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+        $proof=['ds_order'=>$p['ds_order'],'recipient_nif'=>$row['DNI'],'operation_reference'=>'CURS:'.(int)$row['IDPAG'],
+            'amount'=>$p['amount'],'movement_date'=>$p['date'].' '.$p['time'],'merchant_code'=>$merchant,'terminal'=>$p['terminal'],
+            'bank_reference'=>'REDSYS-CSV:'.$merchant.':'.ManualIndependentHistoricalAuthorization::orderKey($p['ds_order']),
+            'bank_hash'=>$p['report_hash'],'commercial_hash'=>$commercial,'verified_at'=>$p['verified_at'],
+            'bank_settled'=>true,'commercial_confirmed'=>true,'inscription_id'=>$p['anchor'],'idpag'=>(int)$row['IDPAG']];
+        return self::proof('LINKED',$proof);
+    }
+
     public static function run(PDO $db,array $cfg,array $internal,array $payload):array
     {
         self::need(array_keys($payload)===['action','launch','mode','step','proof','confirmation']
             &&is_array($payload['launch'])&&is_string($payload['mode'])&&is_string($payload['step'])&&is_array($payload['proof']));
-        $actor=self::actor($db,$cfg,$internal,$payload['launch']);
         $mode=$payload['mode'];$step=$payload['step'];$p=$payload['proof'];$confirmation=$payload['confirmation'];
+        if($mode==='REPORT_LINKED'){
+            // No private panel launch or private owner flag for the narrowly
+            // authorized report workflow. Native financial gates remain.
+            self::need($payload['launch']===[]&&in_array($step,['PREVIEW','APPLY','STATUS'],true)
+                &&($step==='PREVIEW'?$confirmation===null:is_array($confirmation)));
+            $apply=$step==='APPLY';
+            $fingerprint=$confirmation['fingerprint']??null;
+            if($apply)self::need(($confirmation['registered']??false)===true||(is_string($fingerprint)&&preg_match('/^[a-f0-9]{64}$/D',$fingerprint)===1));
+            $web=$apply?ConnectionFactory::makeRedsysProjectionWriter($cfg):ConnectionFactory::makeLegacy($cfg);
+            return ['ok'=>true]+ManualExternalTpvReceipt::registerReport($db,$web,ConnectionFactory::makeLegacyHistory($cfg),$cfg,$internal,$p,$apply,$fingerprint);
+        }
+        $actor=self::actor($db,$cfg,$internal,$payload['launch']);
         if($mode==='FIRST'&&($p['billing']['mode']??null)==='MULTIFISCAL'&&($p['billing']['uuid_operation']??null)===''
             &&is_string($p['kind']??null)&&is_int($p['idpag']??null))
             $p['billing']['uuid_operation']=ManualExternalTpvMultifiscalReceipt::discoverOperation($db,$p['kind'],$p['idpag']);

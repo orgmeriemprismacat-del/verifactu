@@ -13,12 +13,14 @@ final class ManualWorkspaceSectionAcl
 {
     public const MANUAL = '/facturacio/factures/crear-factura-manual/';
     public const UC004 = '/alumnes/genera-factura-abans-pagar/';
+    public const TPV_ANALYZER = '/facturacio/analitzador-tpv/';
 
-    public static function roles(array $config, PDO $sif, array $actor, string $route): array
+    public static function roles(array $config, PDO $sif, array $actor, string $route, bool $requireEdit=true): array
     {
         if (getenv('SIF_ENV') !== 'development' || ($config['env'] ?? null) !== 'development'
             || !TransitionalBusinessRuntime::payRequest($_SERVER)
-            || !in_array($route, [self::MANUAL, self::UC004], true)) {
+            || !in_array($route, [self::MANUAL, self::UC004, self::TPV_ANALYZER], true)
+            || ($route===self::TPV_ANALYZER ? $requireEdit : !$requireEdit)) {
             throw SifException::unavailable('Workspace ACL requires PAY DEV');
         }
         TransitionalBusinessRuntime::assertDatabase($sif, 'sif');
@@ -40,7 +42,7 @@ final class ManualWorkspaceSectionAcl
             throw SifException::forbidden('Workspace operator or ACL unavailable');
         }
         return self::matchRoles((array)($actor['roles'] ?? []), (string)$users[0],
-            (string)$acl[0]['ROLS_VISUALITZAR'], (string)$acl[0]['ROLS_EDITAR']);
+            (string)$acl[0]['ROLS_VISUALITZAR'], (string)$acl[0][$requireEdit?'ROLS_EDITAR':'ROLS_VISUALITZAR']);
     }
 
     /** The AJAX workspaces already require edit for these operations.
