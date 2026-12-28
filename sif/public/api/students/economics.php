@@ -42,7 +42,7 @@ try {
     if (is_array($candidate)&&in_array($candidate['action']??null,['manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists','manual_invoice_original_pricing','manual_linked_settlement_preview','manual_course_payment_invitation'],true))
         $sifSharedDevOwner='MANUAL_WORKSPACE';
     $panelRead = in_array($_SERVER['HTTP_HOST'] ?? '', ['pay-dev.prisma.cat','pay-dev.prisma.cat:443'],true)
-        && is_array($candidate) && (in_array($candidate['action'] ?? null,['novice_promotion_summary','student_consultation_summary','student_consultation_payment_method_search'],true)
+        && is_array($candidate) && (in_array($candidate['action'] ?? null,['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_payment_method_search'],true)
             || (!array_key_exists('action',$candidate) && isset($candidate['id_insc'])));
     unset($candidate);
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
@@ -431,7 +431,8 @@ try {
         return;
     }
 
-    $documentsOnly=($payload['action']??null)==='selected_enrollment_documents';
+    $consultationDocuments=($payload['action']??null)==='student_consultation_documents';
+    $documentsOnly=$consultationDocuments||($payload['action']??null)==='selected_enrollment_documents';
     if ($documentsOnly && (($config['env']??null)!=='development'
         || array_diff(array_keys($payload),['action','id_insc','correlation_id'])!==[]
         || !is_int($payload['id_insc']??null)||$payload['id_insc']<1||$payload['id_insc']>2147483647
@@ -469,19 +470,21 @@ try {
     // READ ACL, not a second runtime role list. Other signed consumers keep
     // their established scope. No write operation uses this resolver.
     $panelStage = 'ECONOMIC_AUTHORIZATION';
-    $scopeResolver = $consultationSummary
+    $scopeResolver = $consultationDocuments
+        ? StudentConsultationSectionAcl::readResolver($config,$sifDb,$actor,StudentConsultationSectionAcl::INVOICE_ROUTE)
+        : ($consultationSummary
         ? StudentConsultationSectionAcl::readResolver($config,$sifDb,$actor)
         : new InternalStudentEconomicScopeResolver(
             (array) ($queryConfig['full_read_roles'] ?? []),
             (array) ($queryConfig['minimal_read_roles'] ?? [])
-        );
+        ));
     if ($documentsOnly) {
         $scopeResolver->resolveFull($actor);
     } else {
         $scopeResolver->resolve($actor);
     }
     $panelStage = 'WEB_CONNECTION';
-    $legacyDb = $consultationSummary
+    $legacyDb = $consultationSummary || $consultationDocuments
         ? ConnectionFactory::makeStudentConsultationReader($config,'web',$actor)
         : ConnectionFactory::makeLegacy($config);
     $uuidGenerator = new UuidGenerator();

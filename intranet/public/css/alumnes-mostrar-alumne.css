@@ -1382,3 +1382,13 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-row-case {
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-case-transfer {
     background:#e6f1ff!important; color:#19589d!important;
 }
+
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-case-return {
+    background:#fce7ed!important; color:#a51b42!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-case-decision {
+    background:#fff0d6!important; color:#845000!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-case-review {
+    background:#fce7ed!important; color:#a51b42!important;
+}

@@ -645,6 +645,24 @@
         if (reply.status!=='CALCULATED' || !Number.isSafeInteger(metrics.available)) return null;
         return metrics.available;
     }
+    function rowWalletReviewReason(reply,id) {
+        if (!reply || reply.ok!==true || reply.id!==Number(id) || reply.read_only!==true ||
+            reply.coverage!=='SELECTED_ENROLLMENT_WALLET' || reply.status!=='REVIEW' || !reply.metrics ||
+            Object.keys(reply.metrics).length!==6 ||
+            !['original','returned','retained','available','committed','undecided'].every(function(key){
+                return reply.metrics[key]===null;
+            })) return null;
+        return ['OWNER_DISABLED','FENCE_DISABLED','EVIDENCE_UNRECONCILED'].indexOf(reply.reason)!==-1 ? reply.reason : null;
+    }
+    function rowWalletReviewText(reason) {
+        switch(reason) {
+            case 'OWNER_DISABLED': return 'Disponibilitat no acreditada · propietari econòmic no habilitat';
+            case 'FENCE_DISABLED': return 'Disponibilitat no acreditada · conciliació compartida no habilitada';
+            case 'EVIDENCE_UNRECONCILED': return 'Disponibilitat no acreditada · revisió de procedència pendent';
+            case 'ACCESS_DENIED': return 'Disponibilitat no acreditada · sense permís de consulta';
+            default: return 'Disponibilitat no acreditada';
+        }
+    }
     function invalidateRowWallets() {
         rowWalletGeneration += 1;
         var requests=rowWalletRequests;
@@ -666,15 +684,15 @@
         });
         var ids=Object.keys(rows), cursor=0, inflight=0;
         function current(){return generation===rowWalletGeneration && version===navigationVersion && student && currentDni===student;}
-        function render(id,value,pending){
+        function render(id,value,pending,reason){
             if (!current()) return;
             rows[id].forEach(function(cell){
                 if (!cell[0] || !cell[0].isConnected) return;
                 cell.find('.v12-wallet-availability').remove();
                 // V12 only marks a positive amount; zero is distinct from unknown.
                 if (value===0 || value==='GIFT') return;
-                var text=pending?'Consultant disponibilitat…':value===null?'Disponibilitat no acreditada':
-                    new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'}).format(value/100)+' disponibles';
+                var text=pending?'Consultant disponibilitat…':value===null?rowWalletReviewText(reason):
+                    new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'}).format(value/100)+' disponibles · traspàs a validar';
                 $('<span class="v12-wallet-availability"></span>')
                     .toggleClass('v12-wallet-available',typeof value==='number' && value>0)
                     .toggleClass('v12-wallet-unknown',value===null && !pending)
@@ -698,8 +716,22 @@
             inflight++;
             var req=read('wallet_summary',{id:id,dni:student},true);
             rowWalletRequests.push(req);
-            req.done(function(reply){render(id,rowWalletAvailability(reply,id),false);})
-                .fail(function(_,reason){if(reason!=='abort') render(id,null,false);})
+            req.done(function(reply){
+                    if (!current()) return;
+                    var reason=rowWalletReviewReason(reply,id);
+                    render(id,rowWalletAvailability(reply,id),false,reason);
+                    // Only a verified deployment-wide owner/fence result can
+                    // stop the queue. An individual reconciliation problem cannot.
+                    if (reason==='OWNER_DISABLED' || reason==='FENCE_DISABLED') {
+                        while(cursor<ids.length) render(ids[cursor++],null,false,reason);
+                    }
+                })
+                .fail(function(xhr,reason){
+                    if(reason==='abort' || !current()) return;
+                    var denied=xhr && xhr.status===403;
+                    render(id,null,false,denied?'ACCESS_DENIED':null);
+                    if (denied) while(cursor<ids.length) render(ids[cursor++],null,false,'ACCESS_DENIED');
+                })
                 .always(function(){
                     rowWalletRequests=rowWalletRequests.filter(function(item){return item!==req;});
                     inflight--;
@@ -736,6 +768,24 @@
             || !/^CANCEL-[a-f0-9]{32}$/.test(reply.withdrawal_reference)) return null;
         return reply.withdrawal_reference;
     }
+    // Only the canonical individually attributed case fields may be formatted
+    // as money. Shared cases, closed cases and malformed amounts never yield totals.
+    function rowRefundBadges(item) {
+        if (!item || item.open!==true || typeof item.label!=='string') return [];
+        var badges=[], label=item.label;
+        var valid=function(n){return Number.isSafeInteger(n) && n>0 && n<=999999999999;};
+        var format=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
+        var amount=function(value,text,tone){badges.push({text:format.format(value/100)+' '+text,tone:tone});};
+        if (!(label==='Pendent de retornar' && valid(item.pending_return)) &&
+            !(label==='Pendent de decidir' && valid(item.pending_decision)) &&
+            !(label==='Pendent d’autorització' && valid(item.pending_decision))) {
+            badges.push({text:label,tone:label==='Incidència'?'v12-case-review':''});
+        }
+        if (valid(item.pending_return)) amount(item.pending_return,'pendents de retornar','v12-case-return');
+        if (valid(item.pending_decision)) amount(item.pending_decision,
+            label==='Pendent d’autorització'?'pendents d’autoritzar':'pendents de decidir','v12-case-decision');
+        return badges;
+    }
     function renderRefunds() {
         var root = $('#resultats-cerca');
         root.find('.v3-refund-badge').remove();
@@ -752,16 +802,18 @@
         if (Array.isArray(items)) {
             root.find('.cns-academic-enrollment').each(function () {
                 var id = this.id;
-                var open = items.filter(function (item) { return item.open && id === 'info-academic-' + item.id; });
+                var open = items.filter(function (item) { return item && item.open===true && id === 'info-academic-' + item.id; });
                 if (!open.length) return;
                 var wallet = $(this).siblings('.v3-wallet');
                 var titleCell=$(this).closest('tr').children('td').eq(5);
                 var badges=$('<div class="v3-refund-badge v12-row-case-badges"></div>').appendTo(titleCell);
                 var format=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
                 open.forEach(function(item){
-                    $('<button type="button" class="btn v12-row-case"></button>')
-                        .text(item.label).attr('title','Consulta l’expedient a Gestió de diners')
-                        .on('click',function(){wallet.trigger('click');}).appendTo(badges);
+                    rowRefundBadges(item).forEach(function(badge){
+                        $('<button type="button" class="btn v12-row-case"></button>')
+                            .addClass(badge.tone).text(badge.text).attr('title','Consulta l’expedient a Gestió de diners')
+                            .on('click',function(){wallet.trigger('click');}).appendTo(badges);
+                    });
                     // Case reservation amounts are separate from the free monetary
                     // limit: never add these together or infer availability.
                     if (withdrawalSourceEligible(item)) {

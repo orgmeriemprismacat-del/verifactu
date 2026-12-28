@@ -9,10 +9,12 @@ final class StudentWalletSummary
 {
     private const METRICS=['original','returned','retained','available','committed','undecided'];
 
-    public static function review(int $id):array
+    public static function review(int $id,?string $reason=null):array
     {
-        return ['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_ENROLLMENT_WALLET','status'=>'REVIEW',
+        $out=['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_ENROLLMENT_WALLET','status'=>'REVIEW',
             'read_only'=>true,'metrics'=>array_fill_keys(self::METRICS,null)];
+        if (in_array($reason,['OWNER_DISABLED','FENCE_DISABLED','EVIDENCE_UNRECONCILED'],true)) $out['reason']=$reason;
+        return $out;
     }
 
     public static function giftEntitlement(int $id):array

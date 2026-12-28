@@ -39,7 +39,8 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(/src="\/js\/alumnes-mostrar-alumne\.js\?ver=qa-[^"]+outline-row-wallet"/.test(source.page), 'Page uses new cache-busted JS');
+check(/src="\/js\/alumnes-mostrar-alumne\.js\?ver=qa-[^"]+outline-row-wallet-acl-20261228"/.test(source.page), 'Page uses new cache-busted JS');
+check(/href="\/css\/alumnes-mostrar-alumne\.css\?ver=qa-[^"]+outline-row-wallet-acl-20261228"/.test(source.page), 'Page uses matched cache-busted CSS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');

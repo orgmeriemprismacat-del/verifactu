@@ -418,7 +418,10 @@ final class IntranetEnrollmentWalletReader
                 throw new UnexpectedValueException('Invalid SIF wallet amount');
             $metrics[$key]=$value;
         }
-        return ['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_ENROLLMENT_WALLET','status'=>$response['status'],
+        $out=['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_ENROLLMENT_WALLET','status'=>$response['status'],
             'read_only'=>true,'metrics'=>$metrics];
+        if ($response['status']==='REVIEW' && in_array($response['reason']??null,
+            ['OWNER_DISABLED','FENCE_DISABLED','EVIDENCE_UNRECONCILED'],true)) $out['reason']=$response['reason'];
+        return $out;
     }
 }
