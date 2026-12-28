@@ -190,7 +190,7 @@ try {
 		<link rel="stylesheet" href="/css/alerts.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<script src="/js/general_v5.js?ver=qa-20261225-shell"></script>
-		<link rel="stylesheet" href="/css/baixa-curs.css?v=20261228-v4-palette">
+		<link rel="stylesheet" href="/css/baixa-curs.css?v=20261228-v4-close">
         <script src="/js/baixa-curs.js?v=2008-9-v18"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=20261228-v9-context"/>
         <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery-panels-profile-notes-dev-visual-badges-panel-status-outline-row-wallet-acl-20261228-balances-campus-fragment-wallet-scope-read-info-identity-invoice-context-pdf-20261228-wallet-v3-flow-cert-viewer-20261228-info-v3-design-info-edit-tab-mini-acl-20261228-compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228"/>
