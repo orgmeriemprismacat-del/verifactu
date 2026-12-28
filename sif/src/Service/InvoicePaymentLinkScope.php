@@ -162,7 +162,7 @@ final class InvoicePaymentLinkScope
     {
         if ($id < 1 || (string)($web['ID']??'') !== (string)$id
             || !array_key_exists('TIPUS_INSC',$web) || !array_key_exists('DATA_BAIXA',$web)
-            || !in_array($web['TIPUS_INSC']??null,[null,''],true)
+            || !in_array($web['TIPUS_INSC']??null,[null,'','I'],true)
             || !in_array($web['DATA_BAIXA']??null,[null,'','0000-00-00','0000-00-00 00:00:00'],true)
             || !array_key_exists('TIPUS_DESC',$web) || !array_key_exists('USOC_PAYMENT_MODEL',$web)) {
             throw SifException::conflict('Original link requires specialist enrollment scope');
@@ -250,3 +250,4 @@ final class InvoicePaymentLinkScope
         } finally { $stmt->closeCursor(); }
     }
 }
+

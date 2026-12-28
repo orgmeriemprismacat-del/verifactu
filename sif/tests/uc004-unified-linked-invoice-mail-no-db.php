@@ -24,7 +24,12 @@ check(!str_contains($base['html'],'#ip1.'),'reserved identity has no bearer');
 $url='https://pay-dev.prisma.cat/factura/#ip1.'.str_repeat('b',32).'.1.'.str_repeat('c',64);
 $scope=['uuid_factura'=>$uuid,'fiscal_document'=>$uuid,'state'=>'ACTIVE','eligible'=>true,'shared_invoice_count'=>0,'pending_cents'=>20000,'url'=>$url];
 check(Mail::verifiedLinkPresentation($scope,$uuid,45000)===['ready'=>true,'pending'=>'200.00','url'=>$url],'canonical scope determines exact pending amount');
-foreach([['state'=>'PENDING'],['state'=>'REVOKED'],['eligible'=>false],['review_required'=>true],['fiscal_document'=>'different'],['shared_invoice_count'=>2],['pending_cents'=>0],['pending_cents'=>45001],['url'=>null]] as $bad)
+foreach(['PACK','GRUP'] as $kind){
+    $single=array_replace($scope,['shared_invoice_count'=>1,'kind'=>$kind]);
+    check(Mail::verifiedLinkPresentation($single,$uuid,45000)===['ready'=>true,'pending'=>'200.00','url'=>$url],'single shared fiscal document may carry its own verified link');
+    check(Mail::verifiedLinkPresentation(array_replace($single,['partial_coverage'=>true]),$uuid,45000)===null,'uncovered family cannot carry a single-document invitation');
+}
+foreach([['shared_invoice_count'=>1],['state'=>'PENDING'],['state'=>'REVOKED'],['eligible'=>false],['review_required'=>true],['fiscal_document'=>'different'],['shared_invoice_count'=>2],['pending_cents'=>0],['pending_cents'=>45001],['url'=>null]] as $bad)
     check(Mail::verifiedLinkPresentation(array_replace($scope,$bad),$uuid,45000)===null,'untrusted or mismatched scope cannot supply invitation');
 $live=Mail::deliveryRender($f,$base,'200.00',$url);
 check($live['subject']==='Factura A2026/125 · PrisMa'&&str_contains($live['html'],'href="'.$url.'"')&&str_contains($live['text'],'200,00 €'),'same invoice mail PDF and authorised link');
@@ -46,3 +51,4 @@ check(str_contains($rect['subject'],'Factura rectificativa')&&str_contains($rect
 $multi=Template::formation($p,'A2026/125, A2026/126','200.00',$url,false,'factura.pdf','Factures de formació','Factures',true,['Factura_A2026_125.pdf','Factura_A2026_126.pdf']);
 check(str_contains($multi['html'],'Factura_A2026_125.pdf')&&str_contains($multi['html'],'Factura_A2026_126.pdf')&&str_contains($multi['html'],'href="'.$url.'"'),'shared invitation displays exact multiple PDF names');
 echo "PASS UC004 integrated payment presentation, old choices, linked drafts, paid/partial/corrective/archive and shared attachment policies\n";
+

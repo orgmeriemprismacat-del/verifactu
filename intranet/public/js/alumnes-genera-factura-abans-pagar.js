@@ -100,7 +100,7 @@ $(function() {
         $('#uc069-billing-document').val('');
         uc004EntityId = parseInt($(this).val(), 10) || 0;
         invalidateUc004Preview();
-        loadUc004Contact();
+        resetUc004Contact();
         loadUc004FiscalProfile();
     });
 
@@ -532,33 +532,35 @@ function loadUc004FiscalProfile() {
         uc004ProfileReady = true;
         $('#uc004-fiscal-fields input, #uc004-fiscal-fields select').prop('disabled', false);
         updateUc004ContactControls();
+        loadUc004Contact();
     }).fail(function() {
         if (generation === uc004ProfileGeneration) $('#uc004-fiscal-source').text('No s’ha pogut carregar la fitxa fiscal. Torna a seleccionar l’entitat.');
     });
 }
-function loadUc004Contact(){
+function resetUc004Contact(){
+    uc004ContactGeneration++;
     uc004ContactRevision=''; uc004ContactEntity=0; uc004ContactOriginal=null; uc004ContactDirty=false;
-    const entity=uc004EntityId, generation=++uc004ContactGeneration;
     for (const key of ['name','surname','email']) $('#uc004-contact-'+key).val('');
-    if(!entity){updateUc004ContactControls();return;}
-    uc004ContactBusy=true; updateUc004ContactControls();
-    $('#uc004-contact-status').text('Carregant la fitxa de l’entitat…');
-    secureUc004Request({action:'contact_detail',entity_id:entity}).done(function(response){
-        if(generation!==uc004ContactGeneration||entity!==uc004EntityId)return;
+    updateUc004ContactControls();
+    $('#uc004-contact-status').text(uc004EntityId?'Carregant la fitxa de l’entitat…':'Selecciona una entitat.');
+}
+function loadUc004Contact(){
+    const entity=uc004EntityId, generation=++uc004ContactGeneration;
+    if(!entity)return;
+    // This optional maintenance ACL must not block reading the authoritative
+    // fiscal profile or editing the contact solely for this invoice.
+    secureUc004Request({action:'contact_detail',entity_id:entity},true).done(function(response){
+        if(generation!==uc004ContactGeneration||entity!==uc004EntityId||uc004Step!==2||uc004ContactDirty)return;
         try{
             if(response.ok!==true||response.status!=='CONTACT_DETAIL')throw new Error('Resposta no vàlida');
             applyUc004Contact(response);
             $('#uc004-contact-status').text('Pots modificar el contacte només per aquesta factura o desar-lo a la fitxa per a futures factures.');
         }catch(error){$('#uc004-contact-status').text(error.message);}
     }).fail(function(jqXHR){
-        if(generation!==uc004ContactGeneration)return;
-        $('#uc004-contact-status').text(jqXHR.status===403||jqXHR.status===503
+        if(generation!==uc004ContactGeneration||entity!==uc004EntityId||uc004Step!==2||uc004ContactDirty)return;
+        $('#uc004-contact-status').text(uc004ContactOriginal!==null || jqXHR.status===403||jqXHR.status===503
             ? 'El desament permanent no està disponible. Pots editar el contacte només per aquesta factura.'
             : String(jqXHR.responseJSON?.error||'No s’ha pogut carregar la fitxa. Revisa el responsable abans d’emetre.'));
-    }).always(function(){
-        if(generation!==uc004ContactGeneration)return;
-        uc004ContactBusy=false; updateUc004ContactControls();
-        if (uc004ContactOriginal !== null && uc004ProfileReady) updateUc004ContactControls();
     });
 }
 function recoverUc004Contact(){
@@ -1452,7 +1454,7 @@ function appendUc004Definition(list, label, value) {
     list.append($('<div>').append($('<dt>').text(label), $('<dd>').text(String(value))));
 }
 
-function secureUc004Request(payload) {
+function secureUc004Request(payload, backgroundRead = false) {
     if (!/^[a-f0-9]{64}$/.test(uc004CsrfToken)) {
         return $.Deferred()
             .reject({
@@ -1470,7 +1472,8 @@ function secureUc004Request(payload) {
         headers: {
             'X-CSRF-Token': uc004CsrfToken
         },
-        data: JSON.stringify(payload)
+        data: JSON.stringify(payload),
+        ...(backgroundRead ? {global:false,timeout:10000} : {})
     });
 }
 
@@ -1491,7 +1494,7 @@ function invalidateUc004Preview() {
 // Informational draft from the authenticated search, never an issuance payload.
 function uc004ReadRow(row, id) {
     const data = {id};
-    for (const field of ['any','mes','curs','titol','nom','cognoms','apagar']) {
+    for (const field of ['any','mes','curs','titol','nom','cognoms','apagar','kind']) {
         data[field] = row.find('[id="' + field + '-' + id + '"]').text().trim();
     }
     return data;
@@ -1527,7 +1530,11 @@ function uc004MultilineFields() {
             rows.push({concept:read('concept'),detail:read('detail'),amount:uc004WireMoney(read('amount')),discount:uc004WireMoney(read('discount')),tax:read('tax')});
         }
     }
-    return discount==='0.00' && rows.length===0 ? null : {course_discount:discount,free_lines:rows};
+    return discount==='0.00' && rows.length===0 && !uc004RequiresSpecialist(uc004SelectedRows()) ? null : {course_discount:discount,free_lines:rows};
+}
+// A zero additional discount still needs the specialist's immutable owner.
+function uc004RequiresSpecialist(rows) {
+    return rows.some(row => ['PACK','GRUP','USOC'].includes(row.kind));
 }
 function uc004DraftTotals(draft, multiline) {
     if (!multiline) return {line:draft,total:draft.total};
@@ -1609,6 +1616,7 @@ function uc004BuildDraftLine(rows) {
     const ids = new Set(), people = [];
     let context = '', total = 0;
     for (const row of ordered) {
+        if (row.kind === 'REVIEW') throw new Error('Aquesta inscripció necessita una revisió del tipus de compra.');
         if (!Number.isSafeInteger(row.id) || row.id <= 0 || ids.has(row.id)) throw new Error('La selecció conté inscripcions no vàlides.');
         ids.add(row.id);
         const year = String(row.any).trim(), month = String(row.mes).trim(), course = String(row.curs).trim().toUpperCase();
