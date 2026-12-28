@@ -16,6 +16,11 @@ final class InvoiceBeforePaymentSelectionRepository
                 'SELECT
                     i.ID,
                     i.IDPAG,
+                    i.TIPUS_INSC,
+                    i.TIPUS_DESC,
+                    i.VALID_DESC,
+                    i.USOC_PAYMENT_MODEL,
+                    i.DATA_BAIXA,
                     i.`ANY`,
                     i.MES,
                     i.CURS,

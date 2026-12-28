@@ -68,3 +68,29 @@ test('a modified or unexpectedly issuable multiline preview is rejected',()=>{
     assert.equal(ctx.uc004MultilinePreviewMatches({...response,issuance_ready:true,initial_issue_owner:'QUALIFIED_V7'}, {...draft,course_discount:'1.00'}),false);
     assert.equal(ctx.uc004MultilinePreviewMatches({...response,lines:[response.lines[0],{...response.lines[1],discount_amount:'0.00'}]},draft),false);
 });
+
+test('specialist purchases use the V7 owner even without additional lines or discounts',()=>{
+    for(const kind of ['PACK','GRUP','USOC']){
+        assert.equal(ctx.uc004RequiresSpecialist([row(7,'A','B','10.00',{kind})]),true);
+    }
+    assert.equal(ctx.uc004RequiresSpecialist([row(7,'A','B','10.00',{kind:'CURS'})]),false);
+    assert.throws(()=>ctx.uc004BuildDraftLine([row(7,'A','B','10.00',{kind:'REVIEW'})]));
+});
+test('fiscal profile is mandatory; permanent-contact ACL is a nonblocking, generation-bound background read',()=>{
+    const profile=src.slice(src.indexOf('function loadUc004FiscalProfile()'),src.indexOf('function resetUc004Contact()'));
+    const optional=src.slice(src.indexOf('function loadUc004Contact()'),src.indexOf('function recoverUc004Contact()'));
+    assert.match(profile,/uc004ProfileReady = true;[\s\S]*loadUc004Contact\(\);/);
+    assert.match(optional,/secureUc004Request\(\{action:'contact_detail',entity_id:entity\},true\)/);
+    assert.match(optional,/uc004Step!==2\|\|uc004ContactDirty/);
+    assert.doesNotMatch(optional,/uc004ContactBusy\s*=\s*true/);
+    assert.match(src,/backgroundRead \? \{global:false,timeout:10000\}/);
+});
+test('search and selected table carry the commercial type; only positive unpaid rows offered',()=>{
+    const search=fs.readFileSync(path.join(__dirname,'../app/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php'),'utf8');
+    const renderer=fs.readFileSync(path.join(__dirname,'../app/SifUc004InscriptionSearchHtml.php'),'utf8');
+    assert.match(search,/i\.A_PAGAR > 0 AND COALESCE\(i\.PAGAMENT, 0\) = 0/);
+    assert.match(search,/i\.DATA_BAIXA/);
+    assert.match(search,/i\.TIPUS_INSC, i\.TIPUS_DESC, i\.VALID_DESC, i\.USOC_PAYMENT_MODEL/);
+    assert.match(renderer,/self::cell\(\$row, 'kind', \$id\)/);
+    assert.match(src,/'apagar','kind'/);
+});

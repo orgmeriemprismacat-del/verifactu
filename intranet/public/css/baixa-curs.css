@@ -101,3 +101,7 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-baixa
     .pr-baixa .pr-recorded dd:not(:last-child) {margin-bottom:8px}
     #prisma-modal-academic-enrollment .pr-withdraw-actions [data-bs-dismiss].btn-primary {grid-column:1/-1}
 }
+/* Avoid a pale-on-pale frame when the secondary cancel action becomes primary. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-withdraw-actions [data-bs-dismiss].btn-primary {
+    transition:none!important;background:#486aa9!important;color:#fff!important;opacity:1;
+}

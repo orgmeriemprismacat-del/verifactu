@@ -449,6 +449,8 @@
                     + (Number.isInteger(reply.invoices) ? ' Factures relacionades al SIF · '+reply.invoices : '');
                 if (done) {
                     const lines=recordedSummary(reply);
+                    const preflight=body?.querySelector("[data-baixa-preflight]");
+                    if (preflight) preflight.hidden=true;
                     const draftCard=get('.pr-draft');
                     if (draftCard) draftCard.hidden=true;
                     if (lines) {

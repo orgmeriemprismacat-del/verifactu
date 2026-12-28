@@ -29,6 +29,7 @@ final class InvoiceBeforePaymentLegacyPreparationService
         $electronicFlag = InvoiceBeforePaymentPayloadBuilder::electronicFlag($context);
         $recipient = InvoiceBeforePaymentRecipientInput::normalize($context);
         $selection = $this->selection->loadByIds($legacyWebDb, $inscriptionIds);
+        self::assertSpecialistContract($selection,$context);
         $billing = $this->billing->loadByEntityId(
             $legacyIntranetDb, $entityId,
             array_key_exists('billing_document', $recipient)
@@ -115,4 +116,24 @@ final class InvoiceBeforePaymentLegacyPreparationService
             ],
         ];
     }
+    /** A zero-value additional discount is still V7 for specialist purchases.
+     * Do not silently issue the old grouped CURS contract: it has no PACK/GRUP
+     * materialization or financed-student quota ownership. */
+    public static function assertSpecialistContract(array $selection,array $context):void
+    {
+        foreach($selection as $row){
+            $type=$row['TIPUS_INSC']??null;$model=(string)($row['USOC_PAYMENT_MODEL']??'');
+            if(!in_array($row['DATA_BAIXA']??null,[null,'','0000-00-00','0000-00-00 00:00:00'],true))
+                throw \Prisma\Sif\Exception\SifException::conflict('UC004 cancelled enrollment cannot be invoiced');
+            if(!in_array($type,[null,'','I','P','G'],true)
+                ||($model!==''&&!in_array($model,[UsocCheckoutModelPolicy::AFFILIATE_DISCOUNT,UsocCheckoutModelPolicy::ENTITY_FINANCING],true))
+                ||($model!==''&&((int)($row['TIPUS_DESC']??0)!==4||(string)($row['VALID_DESC']??'')!=='1'))
+                ||((int)($row['TIPUS_DESC']??0)===4&&$model===''))
+                throw \Prisma\Sif\Exception\SifException::conflict('UC004 inscription needs an authoritative commercial type');
+            if((in_array($type,['P','G'],true)||$model===UsocCheckoutModelPolicy::ENTITY_FINANCING)
+                &&!array_key_exists('multiline',$context))
+                throw \Prisma\Sif\Exception\SifException::conflict('UC004 specialist requires V7; reload the selection and preview');
+        }
+    }
+
 }

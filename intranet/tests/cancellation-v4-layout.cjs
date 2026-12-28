@@ -74,6 +74,8 @@ const styles=['assets/vendor/bootstrap.min.css','assets/css/general.min.css','as
         assert.equal(await recorded.locator('intern').count(),0);
         assert.equal(await page.locator('.pr-withdraw-actions button:visible').count(),1);
         assert(await page.locator('.pr-draft').isHidden());
+        assert(await page.locator("[data-baixa-preflight]").isHidden());
+        assert.equal(await page.locator(".pr-withdraw-actions [data-bs-dismiss]").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(72, 106, 169)");
         for (const width of [320,1280]) {
             await page.setViewportSize({width,height:960});
             assert(await page.locator('.modal-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
