@@ -1994,8 +1994,32 @@ final class PendingRefundCases
         if (!$fiscalOnly) {
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($this->db,array_keys($byEnrollment));
         }
+        $reservationOwnership=[];
         foreach ($byEnrollment as $enrollment => $parts) {
-            if (!$fiscalOnly) $this->assertAvailableDebit($enrollment,$parts,$snapshot);
+            if (!$fiscalOnly) $this->assertAvailableDebit($enrollment,$parts,
+                function(PDO $db,int $id)use($snapshot,$parts,&$reservationOwnership):array{
+                    $source=$snapshot($db,$id);
+                    if(isset($source['reservation_owner_keys'])){
+                        foreach($parts as $lot=>$cents){
+                            $key=$source['reservation_owner_keys'][$lot]??null;
+                            $root=$source['receipt_attributions_by_lot'][$lot]??null;
+                            self::requireValid(CourseReceiptOwnershipJournal::sha($key)&&is_array($root));
+                            $reservationOwnership[$lot]=['owner_key'=>$key,'cents'=>$cents,
+                                'mixed_ancestry'=>($root['mixed_credit_ownership']??false)===true,
+                                'credit_approvals'=>$root['credit_owner_approvals']??[]];
+                        }
+                    }
+                    return $source;
+                });
+        }
+        if($reservationOwnership!==[]){
+            ksort($reservationOwnership,SORT_STRING);
+            // Reserve the selected amounts, not an inferred money split or
+            // automatic beneficiary. Keep the original request hash for replay.
+            if(count(array_unique(array_column($reservationOwnership,'owner_key')))>1
+                ||in_array(true,array_column($reservationOwnership,'mixed_ancestry'),true)){
+                $decision=true;$state='DECISION_REQUIRED';$authorized=0;
+            }
         }
         self::requireValid($this->db->inTransaction());
         $this->query('INSERT INTO pending_refund_case
@@ -2011,6 +2035,7 @@ final class PendingRefundCases
                 [$id,$grant['actor_id'],(int)($grant['manage']===true),(int)($grant['decide']===true)]);
         }
         $eventEvidence=$directEvidence??[];
+        if($reservationOwnership!==[])$eventEvidence['reservation_ownership']=$reservationOwnership;
         if ($directAttestation!==null) $eventEvidence['source_attestation']=$directAttestation;
         $this->event($id,1,$actor,$name,$entitlementOnly?'entitlement_review':($fiscalOnly?'fiscal_review':($decision?'decision':'authorized')),
             $directEvidence!==null?$display['reason']:'',$eventEvidence);

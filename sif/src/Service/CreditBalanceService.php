@@ -329,6 +329,7 @@ final class CreditBalanceService
             $native=Uc004MultilineCreditOwner::locked($db,$invoice['UUID_FACTURA']);
             $this->assertCreditCanBeApplied($db, $credit, $invoice, $payload['amount'],$native);
             if($native!==null)Uc004MultilineCreditOwner::application($db,$native,$credit,$payload);
+            else Uc004MultilineCreditOwner::ordinaryDestination($db,$credit,$invoice,$payload);
             if (isset($payload['target_enrollment_id'])) {
                 $this->funds->findInvoiceLineForInscription($db, $uuidFactura, $payload['target_enrollment_id']);
             }
@@ -376,6 +377,7 @@ final class CreditBalanceService
             $invoice['ESTAT_FACTURA'], $invoice['TIPUS_SERIE'], $invoice['TIPUS_FACTURA'],
             $this->credits->invoiceOutstandingAmount($db, (string) $invoice['UUID_FACTURA']),
             ...(($native=Uc004MultilineCreditOwner::locked($db,$invoice['UUID_FACTURA']))===null?[]:[$native['hash'],$native['events'],$target]),
+            ...(($ordinary=Uc004MultilineCreditOwner::ordinaryDestination($db,$credit,$invoice,['target_enrollment_id'=>$target]))===null?[]:[$ordinary]),
         ], JSON_THROW_ON_ERROR));
     }
 
@@ -457,7 +459,12 @@ final class CreditBalanceService
             return Uc004MultilinePaymentOwner::compensate($db,$native,$credit,$payload,$existing,
                 fn()=> $this->applyLocked($db,$credit,$invoice,$payload,$input,$native));
         }
-        return $this->applyLocked($db,$credit,$invoice,$payload,$input,null);
+        $existing=$this->payments->findByIdempotencyKey($db,$payload['idempotency_key'],true);
+        $ordinary=Uc004MultilineCreditOwner::ordinaryDestination($db,$credit,$invoice,$payload,$existing!==null);
+        if($ordinary!==null&&$existing===null&&!isset($input['expected_context_hash']))
+            throw SifException::conflict('UC004 ordinary compensation requires a reviewed preview');
+        $result=$this->applyLocked($db,$credit,$invoice,$payload,$input,null);
+        return $ordinary===null?$result:$result+['uc004_ordinary_projection_required'=>true];
     }
 
     private function applyLocked(\PDO $db,array $credit,array $invoice,array $payload,array $input,?array $native):array
@@ -592,9 +599,6 @@ final class CreditBalanceService
         }
 
         $this->assertCreditHolderMatchesInvoice($db, $credit, $invoice);
-        if(is_string($credit['UUID_FACTURA_ORIGEN']??null)&&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$credit['UUID_FACTURA_ORIGEN'])!==null
-            &&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice['UUID_FACTURA'])===null)
-            throw SifException::conflict('UC004 native credit to non-native invoice requires its member projection owner');
 
 
         $payload = $this->paymentValidator->validate(

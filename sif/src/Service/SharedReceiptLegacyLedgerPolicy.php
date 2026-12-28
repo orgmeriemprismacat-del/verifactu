@@ -23,7 +23,7 @@ final class SharedReceiptLegacyLedgerPolicy
      */
     public function verify(
         string $uuidOperation,
-        string $requiredUuidPayment,
+        ?string $requiredUuidPayment,
         string $sourceType,
         array $allocations,
         array $lots,
@@ -31,11 +31,11 @@ final class SharedReceiptLegacyLedgerPolicy
         array $verifiedNativeCharges = []
     ): array {
         $operation = $this->uuid($uuidOperation);
-        $required = $this->uuid($requiredUuidPayment);
+        $required = $requiredUuidPayment===null?null:$this->uuid($requiredUuidPayment);
         if (!in_array($sourceType, ['PACK', 'GRUP'], true)) {
             throw SifException::validation('Unsupported shared source type for legacy fund projection');
         }
-        if ($enrollments === [] || ($verifiedNativeCharges === [] && ($allocations === [] || $lots === []))) {
+        if ($enrollments === [] || ($required!==null && $verifiedNativeCharges === [] && ($allocations === [] || $lots === []))) {
             throw SifException::conflict('Shared legacy projection has incomplete SIF economic evidence');
         }
 
@@ -126,7 +126,7 @@ final class SharedReceiptLegacyLedgerPolicy
             throw SifException::conflict('Shared fiscal fragments do not conserve original money');
         ksort($actual, SORT_STRING);
         ksort($expected, SORT_STRING);
-        if ((!isset($receipts[$required]) && !isset($verifiedNativeCharges[$required])) || $actual !== $expected) {
+        if (($required!==null&&!isset($receipts[$required]) && !isset($verifiedNativeCharges[$required])) || $actual !== $expected) {
             throw SifException::conflict(
                 'SIF CHARGE/payment_allocation amounts differ from verified enrollment fund lots'
             );

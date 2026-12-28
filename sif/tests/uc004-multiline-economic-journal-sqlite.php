@@ -199,6 +199,28 @@ check(isset(\Prisma\Sif\Service\Uc004MultilineCommercialBinding::assertLinked($d
 $db->exec("UPDATE operation_line_invoice_link SET LINKED_AMOUNT='19.99'");
 reject(fn()=>\Prisma\Sif\Service\Uc004MultilineCommercialBinding::assertLinked($db,$j->account($db,$other),'shared-op','GRUP',199),'commercial link cannot change one accepted cent');
 $db->exec("UPDATE operation_line_invoice_link SET LINKED_AMOUNT='20.00'");
+// An existing active historical F1 is a second fiscal slice, not a second
+// commercial obligation. Only a complete materialized partition is admitted.
+$historic='00000000-0000-0000-0000-000000000097';
+$db->prepare("INSERT INTO factura VALUES(?,'historic',NULL,'F1','A',0,'ISSUED','15.00')")->execute([$historic]);
+$db->prepare("INSERT INTO factura_registres VALUES(?,'ALTA','{}')")->execute([$historic]);
+$db->prepare("INSERT INTO factura_linia(ID,UUID_FACTURA,ORDRE,SOURCE_TYPE,SOURCE_ID,TOTAL) VALUES(97,?,1,'INSCRIPCIO',99,'15.00')")->execute([$historic]);
+$db->exec("UPDATE commercial_operation_line SET NET_AMOUNT='35.00'");
+$db->exec("UPDATE commercial_operation SET NET_AMOUNT='35.00'");
+$db->exec("INSERT INTO operation_line_invoice_link VALUES('shared-line',97,'MATERIALISED_AS','15.00')");
+$partition=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::existingPartition($db,'shared-line',99,3500);
+check($partition[$other]['effective']===2000&&$partition[$historic]['effective']===1500,'active PACK/GRUP partition preserves native and historical slices');
+check(isset(\Prisma\Sif\Service\Uc004MultilineCommercialBinding::assertLinked($db,$j->account($db,$other),'shared-op','GRUP',199)[99]),'materialized overlapping active family accepted');
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineCommercialBinding::existingPartition($db,'shared-line',99,3499),'overlapping roots cannot exceed one commercial cent');
+$db->exec("UPDATE factura_linia SET SOURCE_ID=98 WHERE ID=97");
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineCommercialBinding::existingPartition($db,'shared-line',99,3500),'historical fiscal slice of another member rejected');
+$db->exec("DELETE FROM operation_line_invoice_link WHERE FACTURA_LINE_ID=97");
+$db->exec("DELETE FROM factura_linia WHERE ID=97");
+$db->exec("DELETE FROM factura_registres WHERE UUID_FACTURA='$historic'");
+$db->exec("DELETE FROM factura WHERE UUID_FACTURA='$historic'");
+$db->exec("UPDATE commercial_operation_line SET NET_AMOUNT='20.00'");
+$db->exec("UPDATE commercial_operation SET NET_AMOUNT='20.00'");
+
 
 $db->prepare("UPDATE payment_allocation SET IMPORT_ASSIGNAT='19.99' WHERE UUID_PAYMENT=? AND UUID_FACTURA=?")->execute([$mixed,$other]);
 reject(fn()=>$j->read($db,$invoice),'mixed receipt must conserve full native charge');
@@ -229,6 +251,29 @@ foreach([[$invoice,$member,1000],[$other,'M:99',2000]] as [$origin,$target,$cent
 }
 $db->exec("UPDATE factura_linia SET TOTAL='-24.21' WHERE ID=22");
 reject(fn()=>$j->read($db,$invoice),'tampered native rectification amount fails closed');
+// A pre-native UC029 approval is authoritative only with the original
+// signed proposal, accounting actor, consent and exact physical receipt set.
+$oldCredit=['UUID_CREDIT'=>'00000000-0000-0000-0000-000000000083','UUID_FACTURA_ORIGEN'=>$historic,
+    'UUID_FACTURA_RECTIFICATIVA'=>'00000000-0000-0000-0000-000000000084','HOLDER_TYPE'=>'PERSON',
+    'HOLDER_NIF_CIF'=>'TEST-OWNER','HOLDER_NOM_RAO'=>'Fixture owner','IMPORT_ORIGINAL'=>'15.00',
+    'IDEMPOTENCY_KEY'=>'UC029|RIGHT|'.str_repeat('a',64)];
+$approvalCase=['case_id'=>str_repeat('a',64),'actor_id'=>'fixture','state'=>'PREVIEWED',
+    'input'=>['uuid_factura_origen'=>$historic,'uuid_factura_rectificativa'=>$oldCredit['UUID_FACTURA_RECTIFICATIVA'],
+        'holder_type'=>'PERSON','holder_nif_cif'=>'TEST-OWNER','holder_name'=>'Fixture owner','amount'=>'15.00',
+        'ownership_confirmed'=>true,'consent_confirmed'=>true,'ownership_basis'=>'DIRECT',
+        'ownership_evidence_ref'=>'OWN:1','consent_evidence_ref'=>'CONSENT:1'],
+    'ownership_approval'=>['evidence_source'=>'ACCOUNTING_APPROVED','verified_by'=>'fixture',
+        'source_payment_uuids'=>[$mixed],'evidence_ref'=>'OWN:1','consent_ref'=>'CONSENT:1']];
+$approvalCase['preview_hash']=(new PayloadIdempotencyValidator())->calculateHash($approvalCase);
+$approvalCase['state']='COMPLETED';$approvalCase['completed_by']='fixture';$approvalCase['result']=['uuid_credit'=>$oldCredit['UUID_CREDIT']];
+$db->prepare("INSERT INTO sif_audit_event(RESOURCE_TYPE,RESOURCE_ID,ACTION,RESULT,CHANGESET_JSON) VALUES('CREDIT_CREATION_CASE',?,'CREDIT_CREATION_COMPLETED','SUCCEEDED',?)")
+    ->execute([$approvalCase['case_id'],json_encode(['case'=>$approvalCase])]);
+check(\Prisma\Sif\Service\Uc004MultilineCreditOwner::approvedCreditOwner($db,$oldCredit,[$mixed])!==null,
+    'historical UC029 approved credit accepted without a native projection marker');
+check(\Prisma\Sif\Service\Uc004MultilineCreditOwner::approvedCreditOwner($db,$oldCredit,[$mixed,$historic])===null,
+    'historical credit cannot acquire an unapproved physical receipt');
+check(\Prisma\Sif\Service\Uc004MultilineCreditOwner::approvedCreditOwner($db,array_replace($oldCredit,['HOLDER_NIF_CIF'=>'OTHER']),[$mixed])===null,
+    'historical credit cannot change the approved holder');
 $db->rollBack();
 check((int)$db->query('SELECT COUNT(*) FROM uc004_multiline_economic_event')->fetchColumn()===0,'journal rolls back with native transaction');
 reject(fn()=>$j->read($db,$invoice),'journal cannot read changing scope outside transaction');

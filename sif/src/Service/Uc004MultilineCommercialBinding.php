@@ -37,14 +37,22 @@ final class Uc004MultilineCommercialBinding
         ksort($roots,SORT_STRING);
         foreach(array_keys($roots) as $uuid){
             $account=(new Journal())->account($db,$uuid);
-            $plan=self::plan($account,$family,$idpag);
+            $plan=self::plan($account,$family,$idpag,true);
             foreach($plan as $id=>$line){
                 $claim=InvoicePaymentLinkService::one($db,"SELECT UUID_FACTURA FROM invoice_before_payment_coverage
                     WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? FOR UPDATE",[$id]);
                 if(($claim['UUID_FACTURA']??null)!==$uuid)throw SifException::conflict('UC004 specialist coverage changed');
                 $existing=InvoicePaymentLinkService::rows($db,'SELECT FACTURA_LINE_ID,LINK_TYPE,LINKED_AMOUNT FROM operation_line_invoice_link WHERE UUID_LINE=? FOR UPDATE',[$line['UUID_LINE']]);
+                if(count($existing)>1){
+                    $parts=self::existingPartition($db,$line['UUID_LINE'],$id,Uc004MultilineEconomicPlan::cents($line['NET_AMOUNT']));
+                    if(($parts[$uuid]['line']??null)!==$account['course_line_id'])
+                        throw SifException::conflict('UC004 staged root not already materialized');
+                    continue;
+                }
                 foreach($existing as $link)if((int)$link['FACTURA_LINE_ID']!==$account['course_line_id'])
                     throw SifException::conflict('UC004 commercial product already materialized in another invoice');
+                if(!self::matchesPrice($account['targets']['M:'.$id],Uc004MultilineEconomicPlan::cents($line['NET_AMOUNT'])))
+                    throw SifException::conflict('UC004 new materialization requires complete price');
                 (new OperationLineInvoiceLinkRepository())->link($db,$line['UUID_LINE'],$account['course_line_id'],GroupedUc004Coverage::money($account['targets']['M:'.$id]['total']),$line['NET_AMOUNT']);
             }
             (new CommercialOperationRepository())->linkOrVerifyFiscalInvoice($db,$operation,$uuid);
@@ -75,7 +83,7 @@ final class Uc004MultilineCommercialBinding
 
     /** The existing commercial owner may not silently take over a free
      * fiscal line or change a previously accepted commercial price. */
-    private static function plan(array $a,array $family,int $idpag):array
+    private static function plan(array $a,array $family,int $idpag,bool $existing=false):array
     {
         $result=[];
         foreach($a['targets'] as $key=>$target){
@@ -86,7 +94,7 @@ final class Uc004MultilineCommercialBinding
             if($target['kind']!=='MEMBER'||$target['idpag']!==$idpag||$line===null
                 ||strtoupper((string)$line['PRODUCT_CODE'])!==strtoupper((string)$ctx['course_code'])
                 ||$line['PRODUCT_EDITION']!==$ctx['course_year'].'/'.str_pad((string)$ctx['course_month'],2,'0',STR_PAD_LEFT)
-                ||!self::matchesPrice($target,Uc004MultilineEconomicPlan::cents($line['NET_AMOUNT'])))
+                ||(!$existing&&!self::matchesPrice($target,Uc004MultilineEconomicPlan::cents($line['NET_AMOUNT']))))
                 throw SifException::conflict('UC004 specialist product differs from signed course, edition or price');
             $result[$id]=$line;
         }
@@ -102,6 +110,56 @@ final class Uc004MultilineCommercialBinding
             ||($target['gross']===$commercialNet&&$target['total']<$commercialNet));
     }
 
+    /** Reconcile already materialised fiscal slices, not new links. */
+    public static function existingPartition(PDO $db,string $product,int $id,int $cap):array
+    {
+        $rows=InvoicePaymentLinkService::rows($db,"SELECT l.FACTURA_LINE_ID,l.LINK_TYPE,l.LINKED_AMOUNT,
+            f.UUID_FACTURA,f.SOURCE_TYPE,f.SOURCE_ID,f.TOTAL
+            FROM operation_line_invoice_link l JOIN factura_linia f ON f.ID=l.FACTURA_LINE_ID
+            WHERE l.UUID_LINE=? ORDER BY f.UUID_FACTURA FOR UPDATE",[$product]);
+        if(count($rows)<2||count($rows)>50)throw SifException::conflict('UC004 commercial partition unavailable');
+        $parts=[];$native=false;
+        foreach($rows as $r){
+            $uuid=$r['UUID_FACTURA'];$line=(int)$r['FACTURA_LINE_ID'];$net=Uc004MultilineEconomicPlan::cents($r['LINKED_AMOUNT']);
+            if($line<=0||$net<=0||isset($parts[$uuid])||$r['LINK_TYPE']!=='MATERIALISED_AS')
+                throw SifException::conflict('UC004 ambiguous fiscal partition');
+            if(Journal::discover($db,$uuid)!==null){
+                $a=Journal::snapshot($db,$uuid);$key='M:'.$id;$t=$a['targets'][$key]??null;
+                if(!$t||$a['course_line_id']!==$line||$t['total']!==$net)
+                    throw SifException::conflict('UC004 partition differs from signed member');
+                $gross=$t['gross'];$effective=$a['state']['balances'][$key]['total'];$paid=$a['state']['paid'][$key];$native=true;
+            }else{
+                $header=InvoicePaymentLinkService::one($db,'SELECT ESTAT_FACTURA,TIPUS_FACTURA,TIPUS_SERIE FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
+                if(($header['ESTAT_FACTURA']??null)!=='ISSUED'||$header['TIPUS_FACTURA']!=='F1'||$header['TIPUS_SERIE']!=='A'
+                    ||$r['SOURCE_TYPE']!=='INSCRIPCIO'||(string)$r['SOURCE_ID']!==(string)$id
+                    ||Uc004MultilineEconomicPlan::cents($r['TOTAL'])!==$net
+                    ||count(InvoicePaymentLinkService::rows($db,"SELECT UUID_FACTURA FROM factura_registres WHERE UUID_FACTURA=? AND TIPUS_REGISTRE='ALTA' FOR UPDATE",[$uuid]))!==1
+                    ||InvoicePaymentLinkService::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? FOR UPDATE',[$uuid])!==[])
+                    throw SifException::conflict('UC004 historic fiscal slice requires independent reconciliation');
+                $gross=$effective=$net;$paid=null;
+            }
+            $parts[$uuid]=['line'=>$line,'net'=>$net,'gross'=>$gross,'effective'=>$effective,'paid'=>$paid];
+        }
+        if(!$native)throw SifException::conflict('UC004 partition has no native root');
+        return self::conservePartition($parts,$cap);
+    }
+
+    /** Pure cent-exact conservation, net or signed gross (additional native discount). */
+    public static function conservePartition(array $parts,int $cap):array
+    {
+        $net=0;$gross=0;
+        foreach($parts as $p){
+            if($p['net']<=0||$p['gross']<$p['net']||$p['effective']<0||$p['effective']>$p['net']
+                ||($p['paid']!==null&&($p['paid']<0||$p['paid']>$p['effective'])))
+                throw SifException::conflict('UC004 fiscal partition has unassigned excess');
+            $net+=$p['net'];$gross+=$p['gross'];
+        }
+        if(count($parts)<2||$cap<=0||($net!==$cap&&$gross!==$cap))
+            throw SifException::conflict('UC004 fiscal partition does not conserve its original price');
+        foreach($parts as &$p)$p['basis']=$net===$cap?$p['net']:$p['gross'];
+        unset($p);ksort($parts,SORT_STRING);return $parts;
+    }
+
     /** Effective obligation for a fully materialised product. Original
      * commercial rows and links remain immutable. A corrected zero balance
      * is retained only as a closed, fully settled product (no new sale). */
@@ -114,6 +172,14 @@ final class Uc004MultilineCommercialBinding
             ||!is_int($balance)||!is_int($paid)||$balance<0||$paid<0||$balance>$linked||$paid>$balance)
             throw SifException::conflict('UC004 commercial remainder requires settled member price and no excess');
         return $balance;
+    }
+
+    /** Discovery only; exact partition validation follows inside FLOW. */
+    public static function hasPartition(PDO $db,string $operation):bool
+    {
+        return InvoicePaymentLinkService::rows($db,"SELECT c.UUID_LINE FROM commercial_operation_line c
+            JOIN operation_line_invoice_link l ON l.UUID_LINE=c.UUID_LINE
+            WHERE c.UUID_OPERATION=? GROUP BY c.UUID_LINE HAVING COUNT(*)>1 LIMIT 1",[$operation])!==[];
     }
 
     /** Obtain the specialist identity only from durable fiscal links. */
@@ -142,12 +208,19 @@ final class Uc004MultilineCommercialBinding
      * infer a commercial operation from IDPAG or a matching amount alone. */
     public static function assertLinked(PDO $db,array $a,string $operation,string $kind,int $idpag):array
     {
-        $plan=self::plan($a,self::family($db,$operation,$kind,$idpag),$idpag);
+        $plan=self::plan($a,self::family($db,$operation,$kind,$idpag),$idpag,true);
         $expected=[];
         foreach($plan as $id=>$line){
             $links=InvoicePaymentLinkService::rows($db,'SELECT FACTURA_LINE_ID,LINK_TYPE,LINKED_AMOUNT FROM operation_line_invoice_link WHERE UUID_LINE=? FOR UPDATE',[$line['UUID_LINE']]);
-            if(count($links)!==1||(int)$links[0]['FACTURA_LINE_ID']!==$a['course_line_id'])
-                throw SifException::conflict('UC004 specialist product has extra fiscal materialization');
+            if(count($links)===1){
+                if((int)$links[0]['FACTURA_LINE_ID']!==$a['course_line_id']
+                    ||!self::matchesPrice($a['targets']['M:'.$id],Uc004MultilineEconomicPlan::cents($line['NET_AMOUNT'])))
+                    throw SifException::conflict('UC004 specialist product has extra fiscal materialization');
+            }else{
+                $partition=self::existingPartition($db,$line['UUID_LINE'],$id,Uc004MultilineEconomicPlan::cents($line['NET_AMOUNT']));
+                if(!isset($partition[$a['uuid']])||$partition[$a['uuid']]['line']!==$a['course_line_id'])
+                    throw SifException::conflict('UC004 specialist member is outside its commercial partition');
+            }
             $expected[$line['UUID_LINE']]=$a['targets']['M:'.$id]['total'];
         }
         $actual=[];

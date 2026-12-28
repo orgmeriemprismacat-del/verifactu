@@ -127,6 +127,14 @@ final class SharedRecipientScopeRepository
             JOIN factura_linia fl ON fl.ID=l.FACTURA_LINE_ID WHERE c.UUID_OPERATION=?
             ORDER BY fl.UUID_FACTURA, fl.ORDRE, fl.ID FOR UPDATE', [$uuidOperation]);
         $invoiceMap = []; $fiscalLineMap = []; $nativeLineMap=[]; $native=[]; $covered = []; $discounts = [];
+        $partitions=[];$linkCounts=array_count_values(array_column($links,'UUID_LINE'));
+        foreach($links as $link){
+            $product=$link['UUID_LINE'];
+            if(($linkCounts[$product]??0)<2||isset($partitions[$product])||Uc004MultilineEconomicJournal::discover($db,$link['UUID_FACTURA'])===null)continue;
+            $item=$lines[$byUuid[$product]];
+            $parts=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::existingPartition($db,$product,$item['id_insc'],$this->cents($item['net_amount']));
+            $partitions[$product]=$parts;
+        }
         foreach ($links as $link) {
             $uuid = $link['UUID_LINE']; $invoice = $link['UUID_FACTURA']; $lineId = (int) $link['FACTURA_LINE_ID'];
             $index = $byUuid[$uuid] ?? null;
@@ -138,16 +146,20 @@ final class SharedRecipientScopeRepository
                 if($index===null)throw SifException::conflict('UC004 scoped receipt has unrelated commercial line');
                 $id=$lines[$index]['id_insc'];$member=$a['targets']['M:'.$id]??null;$memberKey=$lineId.':'.$id;
                 if(!$member||$lineId!==$a['course_line_id']||$amount!==$member['total']
-                    ||isset($covered[$uuid])||isset($nativeLineMap[$memberKey])
+                    ||(!isset($partitions[$uuid])&&isset($covered[$uuid]))||isset($nativeLineMap[$memberKey])
                     ||($link['LINK_TYPE']??null)!=='MATERIALISED_AS')
                     throw SifException::conflict('UC004 scoped fiscal member coverage differs');
                 $originalNet=$this->cents($lines[$index]['net_amount']);
-                $amount=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::effective($a,$id,$originalNet,$amount);
-                $netTotal-=$originalNet-$amount;
-                $lines[$index]['net_amount']=$lines[$index]['commercial_net_amount']=$lines[$index]['pending_amount']=$this->money($amount);
-                $lines[$index]['discount_amount']=$this->money($this->cents($lines[$index]['gross_amount'])-$amount);
+                if(isset($partitions[$uuid]))$amount=$partitions[$uuid][$invoice]['effective'];
+                else{
+                    $amount=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::effective($a,$id,$originalNet,$amount);
+                    $netTotal-=$originalNet-$amount;
+                    $lines[$index]['net_amount']=$lines[$index]['commercial_net_amount']=$lines[$index]['pending_amount']=$this->money($amount);
+                    $lines[$index]['discount_amount']=$this->money($this->cents($lines[$index]['gross_amount'])-$amount);
+                }
                 $nativeLineMap[$memberKey]=['uuid_line'=>$uuid,'uuid_factura'=>$invoice,'id_insc'=>$id];
-                $covered[$uuid]=$amount;$discounts[$uuid]=$this->cents($lines[$index]['discount_amount']);
+                $covered[$uuid]=($covered[$uuid]??0)+$amount;
+                if(!isset($partitions[$uuid]))$discounts[$uuid]=$this->cents($lines[$index]['discount_amount']);
                 $invoiceMap[$invoice]['links'][]=['uuid_line'=>$uuid,'id_insc'=>$id,'invoice_line_id'=>$lineId,'linked_amount'=>$this->money($amount),'paid_before'=>'0.00'];
                 $invoiceMap[$invoice]['covered']=($invoiceMap[$invoice]['covered']??0)+$amount;
                 continue;
@@ -166,6 +178,14 @@ final class SharedRecipientScopeRepository
                 'invoice_line_id' => $lineId, 'linked_amount' => $this->money($amount), 'paid_before' => '0.00'];
             $invoiceMap[$invoice]['covered'] = ($invoiceMap[$invoice]['covered'] ?? 0) + $amount;
             $invoiceMap[$invoice]['negative_discount'] = ($invoiceMap[$invoice]['negative_discount'] ?? 0) + $fiscalTotal - $amount;
+        }
+        foreach($partitions as $uuid=>$parts){
+            $index=$byUuid[$uuid];$effective=array_sum(array_column($parts,'effective'));
+            if(($covered[$uuid]??null)!==$effective)throw SifException::conflict('UC004 recipient partition coverage changed');
+            $netTotal-=$this->cents($lines[$index]['net_amount'])-$effective;
+            $lines[$index]['net_amount']=$lines[$index]['commercial_net_amount']=$lines[$index]['pending_amount']=$this->money($effective);
+            $discounts[$uuid]=$this->cents($lines[$index]['gross_amount'])-$effective;
+            $lines[$index]['discount_amount']=$this->money($discounts[$uuid]);
         }
         // The line ledger is authoritative only if no historical invoice is
         // hiding outside it under the same source or enrollment identities.

@@ -68,7 +68,7 @@ final class TransitionalEnrollmentFundSnapshot
                 throw new \DomainException('REVIEW: UC090 frozen receipt');
             }
             $roots[$id]['remaining_cents'] = $amount;
-            $roots[$id]['current_invoice_uuid'] = self::currentInvoiceScope($view['credit_rows'][$id]);
+            $roots[$id]['current_invoice_uuid'] = isset($roots[$id]['compensation_receipt_uuid'])?$roots[$id]['uuid_factura']:self::currentInvoiceScope($view['credit_rows'][$id]);
         }
         $proof = $commercialEvidence($db, $enrollment, array_intersect_key($roots, $lots), $destination);
         if (!$db->inTransaction() || !is_array($proof) || !is_int($proof['web_cents'] ?? null)
@@ -97,6 +97,15 @@ final class TransitionalEnrollmentFundSnapshot
             // Reconciled ledger categories, not fiscal coverage or bank evidence.
             'movement_diagnostic'=>$view['movement_diagnostic'],
         ];
+        if(array_key_exists('reservation_owner_keys',$proof)){
+            $owners=$proof['reservation_owner_keys'];
+            if($destination!==null||!$commercialEvidence instanceof TransitionalEnrollmentCommercialEvidence||!$ownerVerified
+                ||!is_array($owners)||array_diff_key($lots,$owners)!==[]||array_diff_key($owners,$lots)!==[])
+                throw new \DomainException('REVIEW: invalid reservation ownership partition');
+            foreach($owners as $key)if(!CourseReceiptOwnershipJournal::sha($key))
+                throw new \DomainException('REVIEW: invalid reservation owner key');
+            $result['reservation_owner_keys']=$owners;
+        }
         if (array_key_exists('fiscal_owners_by_lot',$proof)) {
             $owners=$proof['fiscal_owners_by_lot'];
             if ($expectedPolicy!=='CONSENT_BOUND'||$destination===null||!$ownerVerified||!is_array($owners)
@@ -545,16 +554,26 @@ final class TransitionalEnrollmentFundSnapshot
      * by several receipts. Keep all physical origins, never choose the first. */
     public static function compensationRoot(PDO $db,array $row):array
     {
+        $row=HistoricalCompensationFiscalAttribution::contextual($db,$row);
         $invoice=$row['UUID_FACTURA']??null;$member=(int)($row['ID_INSC_DESTI']??0);$lot=$row['UUID_MOVEMENT']??null;
-        if(!self::uuid($lot)||!self::uuid($invoice)||$member<1||$row['MOVEMENT_TYPE']!=='COMPENSATION_ALLOCATION'
-            ||\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice)===null)
-            throw new \DomainException('REVIEW: native compensation scope unavailable');
-        $a=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($db,$invoice);
-        $event=array_column($a['events'],null,'uuid')[$row['UUID_PAYMENT']]??null;
-        if(($event['kind']??null)!=='COMPENSATION'||$event['credit_uuid']!==$row['UUID_CREDIT']
-            ||($event['allocations']['M:'.$member]??null)!==self::cents($row['IMPORT'])
-            ||(int)$row['ID_FACTURA_LINIA']!==$a['course_line_id'])
-            throw new \DomainException('REVIEW: native compensation event differs');
+        if(!self::uuid($lot)||!self::uuid($invoice)||$member<1||$row['MOVEMENT_TYPE']!=='COMPENSATION_ALLOCATION')
+            throw new \DomainException('REVIEW: compensation scope unavailable');
+        $line=(int)$row['ID_FACTURA_LINIA'];
+        if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice)!==null){
+            $a=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($db,$invoice);
+            $event=array_column($a['events'],null,'uuid')[$row['UUID_PAYMENT']]??null;
+            if(($event['kind']??null)!=='COMPENSATION'||$event['credit_uuid']!==$row['UUID_CREDIT']
+                ||($event['allocations']['M:'.$member]??null)!==self::cents($row['IMPORT'])
+                ||$line!==$a['course_line_id'])
+                throw new \DomainException('REVIEW: native compensation event differs');
+        }else{
+            // Historical attribution must name an exact member line. Do not
+            // promote a guessed target or a free line into a monetary lot.
+            $fiscal=InvoicePaymentLinkService::one($db,'SELECT SOURCE_TYPE,SOURCE_ID,UUID_FACTURA FROM factura_linia WHERE ID=? FOR UPDATE',[$line]);
+            if(($fiscal['UUID_FACTURA']??null)!==$invoice||($fiscal['SOURCE_TYPE']??null)!=='INSCRIPCIO'
+                ||(string)$fiscal['SOURCE_ID']!==(string)$member)
+                throw new \DomainException('REVIEW: historical compensation has no exact member anchor');
+        }
         $graph=RefundRegistrationMonetaryLineage::inspectHistoricalAllocation($db,$row);
         $receipts=[];$owners=[];
         foreach($graph['movements'] as $m)if($m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'){
@@ -567,15 +586,44 @@ final class TransitionalEnrollmentFundSnapshot
         }
         foreach($graph['credits'] as $entry){
             $credit=$entry['credit'];$proof=RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$credit);
-            $key=Uc004MultilineCreditOwner::approvedCreditOwner($db,$credit,$proof['original_receipts']);
-            if($key===null)throw new \DomainException('REVIEW: compensation source ownership not approved by native UC029');
-            $owners[$key]=true;
+            $approval=Uc004MultilineCreditOwner::approvedCreditOwnership($db,$credit,$proof['original_receipts']);
+            if($approval===null)throw new \DomainException('REVIEW: compensation source ownership not approved by UC029');
+            $owners[$credit['UUID_CREDIT']]=$approval;
+            $ancestors[$credit['UUID_CREDIT']]=array_keys($proof['credits']);
         }
-        if($receipts===[]||count($owners)!==1)throw new \DomainException('REVIEW: compensation has multiple unassigned owners');
+        $immediate=$owners[$row['UUID_CREDIT']]??null;
+        if($receipts===[]||$immediate===null)throw new \DomainException('REVIEW: compensation owner unavailable');
+        foreach($ancestors as $credit=>$parents)foreach($parents as $parent){
+            if(!isset($owners[$parent])||($owners[$parent]['owner_key']!==$owners[$credit]['owner_key']
+                &&$owners[$credit]['basis']!=='ASSIGNMENT'))
+                throw new \DomainException('REVIEW: historic credit ownership transfer not assigned');
+        }
+        $partition=self::compensationOwnerPartition($owners,$row['UUID_CREDIT']);
         ksort($receipts,SORT_STRING);
-        return ['uuid_payment'=>$row['UUID_PAYMENT'],'uuid_factura'=>$invoice,'line_id'=>$a['course_line_id'],
+        return ['uuid_payment'=>$row['UUID_PAYMENT'],'uuid_factura'=>$invoice,'line_id'=>$line,
             'root_movement_uuid'=>$lot,'root_enrollment_id'=>$member,'compensation_receipt_uuid'=>$row['UUID_PAYMENT'],
-            'physical_roots'=>$receipts,'credit_owner_key'=>array_key_first($owners)];
+            'physical_roots'=>$receipts,'credit_owner_key'=>$immediate['owner_key'],
+            'credit_owner_approvals'=>$partition['approvals'],'mixed_credit_ownership'=>$partition['mixed']];
+    }
+
+    /** Do not divide a single credit into hypothetical owner amounts.
+     * Each historic credit retains its approval; changing holder requires
+     * an explicit assignment on the credit actually applied. Reservation
+     * only, never a beneficiary or UC028 authorization. */
+    public static function compensationOwnerPartition(array $owners,string $immediate):array
+    {
+        $keys=[];
+        foreach($owners as $credit=>$proof){
+            if(!self::uuid($credit)||!CourseReceiptOwnershipJournal::sha($proof['owner_key']??null)
+                ||!CourseReceiptOwnershipJournal::sha($proof['approval_hash']??null)
+                ||!in_array($proof['basis']??null,['DIRECT','THIRD_PARTY','ASSIGNMENT'],true))
+                throw new \DomainException('REVIEW: invalid compensation owner approval');
+            $keys[$proof['owner_key']]=true;
+        }
+        if(!isset($owners[$immediate])||(count($keys)>1&&$owners[$immediate]['basis']!=='ASSIGNMENT'))
+            throw new \DomainException('REVIEW: compensation has multiple unassigned owners');
+        ksort($owners,SORT_STRING);
+        return ['approvals'=>$owners,'mixed'=>count($keys)>1];
     }
 
     private function traceRoot(PDO $db, EnrollmentFundMovementRepository $repo, array $row,

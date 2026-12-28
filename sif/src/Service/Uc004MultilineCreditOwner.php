@@ -33,7 +33,12 @@ final class Uc004MultilineCreditOwner
         if($targets===null&&$source===null)return;
         if(!$db->inTransaction()||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled())
             throw SifException::conflict('UC004 compensation transitional scope unavailable');
-        $ids=array_unique(array_merge(Uc004MultilinePaymentOwner::memberIds($targets??[]),Uc004MultilinePaymentOwner::memberIds($source??[])));
+        $ids=array_merge(Uc004MultilinePaymentOwner::memberIds($targets??[]),Uc004MultilinePaymentOwner::memberIds($source??[]));
+        if($targets===null){
+            foreach(InvoicePaymentLinkService::rows($db,"SELECT SOURCE_ID FROM factura_linia WHERE UUID_FACTURA=? AND SOURCE_TYPE='INSCRIPCIO'",[$destination]) as $line)
+                if(ctype_digit((string)$line['SOURCE_ID'])&&(int)$line['SOURCE_ID']>0)$ids[]=(int)$line['SOURCE_ID'];
+        }
+        $ids=array_unique($ids);
         sort($ids,SORT_NUMERIC);SensitiveDiscountPaymentFence::lockAndAssertIds($db,array_values($ids));
     }
 
@@ -131,6 +136,11 @@ final class Uc004MultilineCreditOwner
      * independent UC028 owner still decides beneficiary and cash return. */
     public static function approvedCreditOwner(PDO $db,array $credit,array $physicalPayments):?string
     {
+        return self::approvedCreditOwnership($db,$credit,$physicalPayments)['owner_key']??null;
+    }
+
+    public static function approvedCreditOwnership(PDO $db,array $credit,array $physicalPayments):?array
+    {
         $key=$credit['IDEMPOTENCY_KEY']??'';
         if(!is_string($key)||!preg_match('/^UC029\|RIGHT\|([a-f0-9]{64})$/D',$key,$m))return null;
         $rows=InvoicePaymentLinkService::rows($db,"SELECT CHANGESET_JSON FROM sif_audit_event
@@ -140,7 +150,8 @@ final class Uc004MultilineCreditOwner
         $input=$case['input']??[];$approval=$case['ownership_approval']??[];
         if(($case['case_id']??null)!==$m[1]||($case['state']??null)!=='COMPLETED'
             ||($case['result']['uuid_credit']??null)!==$credit['UUID_CREDIT']
-            ||($case['result']['uc004_projection_required']??null)!==true
+            ||(!in_array($credit['HOLDER_TYPE']??null,['PERSON','ENTITY'],true))
+            ||empty($credit['HOLDER_NIF_CIF'])
             ||($case['completed_by']??null)!==($case['actor_id']??null)||empty($case['completed_by'])
             ||($input['uuid_factura_origen']??null)!==$credit['UUID_FACTURA_ORIGEN']
             ||($input['uuid_factura_rectificativa']??null)!==$credit['UUID_FACTURA_RECTIFICATIVA']
@@ -149,13 +160,81 @@ final class Uc004MultilineCreditOwner
             ||($input['holder_name']??null)!==$credit['HOLDER_NOM_RAO']
             ||Uc004MultilineEconomicPlan::cents($input['amount']??null)!==Uc004MultilineEconomicPlan::cents($credit['IMPORT_ORIGINAL'])
             ||($input['ownership_confirmed']??null)!==true||($input['consent_confirmed']??null)!==true
-            ||($approval['evidence_source']??null)!=='ACCOUNTING_APPROVED'||empty($approval['source_payment_uuids']))return null;
+            ||($approval['evidence_source']??null)!=='ACCOUNTING_APPROVED'||empty($approval['source_payment_uuids'])
+            ||($approval['verified_by']??null)!==$case['actor_id']
+            ||empty($input['ownership_evidence_ref'])||empty($input['consent_evidence_ref'])
+            ||($approval['evidence_ref']??null)!==$input['ownership_evidence_ref']
+            ||($approval['consent_ref']??null)!==$input['consent_evidence_ref'])return null;
         $approved=$approval['source_payment_uuids'];sort($approved,SORT_STRING);sort($physicalPayments,SORT_STRING);
         if($approved!==$physicalPayments)return null;
         $snapshot=$case;unset($snapshot['preview_hash'],$snapshot['result'],$snapshot['completed_by']);$snapshot['state']='PREVIEWED';
         // Same canonical hash as the UC029 case loader.
         if(!is_string($case['preview_hash']??null)||!hash_equals($case['preview_hash'],(new PayloadIdempotencyValidator())->calculateHash($snapshot)))return null;
-        return hash('sha256',$credit['HOLDER_TYPE'].'|'.$credit['HOLDER_NIF_CIF']);
+        return ['owner_key'=>hash('sha256',$credit['HOLDER_TYPE'].'|'.$credit['HOLDER_NIF_CIF']),
+            'basis'=>$input['ownership_basis']??null,'approval_hash'=>$case['preview_hash']];
+    }
+
+    /** Native credit -> an ordinary, exactly attributed F1. No generic
+     * destination, commercial specialist or free fiscal line is inferred.
+     * The owner checks the same immutable ledger in preview and confirmation. */
+    public static function ordinaryDestination(PDO $db,array $credit,array $invoice,array $payload,bool $replay=false):?array
+    {
+        $origin=$credit['UUID_FACTURA_ORIGEN']??null;
+        $uuid=$invoice['UUID_FACTURA'];
+        if(!is_string($origin)||Journal::discover($db,$origin)===null||Journal::discover($db,$uuid)!==null)return null;
+        $a=self::locked($db,$origin);
+        $id=$payload['target_enrollment_id']??null;
+        if(!is_int($id)||$id<1||empty($credit['HOLDER_NIF_CIF'])||!empty($payload['uuid_operation'])
+            ||($invoice['TIPUS_FACTURA']??null)!=='F1'||($invoice['TIPUS_SERIE']??null)!=='A'
+            ||($invoice['ESTAT_FACTURA']??null)!=='ISSUED')
+            throw SifException::conflict('UC004 compensation requires an ordinary issued member invoice');
+        $lines=InvoicePaymentLinkService::rows($db,'SELECT ID,ORDRE,SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
+        if(count($lines)!==1||$lines[0]['SOURCE_TYPE']!=='INSCRIPCIO'||(string)$lines[0]['SOURCE_ID']!==(string)$id
+            ||Uc004MultilineEconomicPlan::cents($lines[0]['TOTAL'])!==Uc004MultilineEconomicPlan::cents($invoice['TOTAL']))
+            throw SifException::conflict('UC004 ordinary destination has ambiguous fiscal coverage');
+        $line=(int)$lines[0]['ID'];
+        if(InvoicePaymentLinkService::rows($db,'SELECT UUID_LINE FROM operation_line_invoice_link WHERE FACTURA_LINE_ID=? FOR UPDATE',[$line])!==[])
+            throw SifException::conflict('UC004 destination requires its commercial specialist');
+        foreach(InvoicePaymentLinkService::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]) as $r)
+            if(!in_array($r['SOURCE_TYPE'],['INSCRIPCIO','CURS','COURSE'],true)
+                ||($r['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$r['SOURCE_ID']!==(string)$id))
+                throw SifException::conflict('UC004 ordinary destination has foreign relation');
+        foreach(InvoicePaymentLinkService::rows($db,"SELECT DISTINCT f.UUID_FACTURA FROM factura f
+            WHERE f.UUID_FACTURA<>? AND f.ESTAT_FACTURA IN ('ISSUED','RECTIFIED')
+            AND (EXISTS (SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?)
+            OR EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=?))",[$uuid,$id,$id]) as $other)
+            throw SifException::conflict('UC004 ordinary destination has overlapping fiscal roots');
+        // Validate every incoming lot against the complete confirmed receipt
+        // ledger. An unattributed, foreign or already adjusted fund is REVIEW.
+        $expected=[];$actual=[];
+        foreach(InvoicePaymentLinkService::rows($db,"SELECT p.UUID_PAYMENT,p.TIPUS_MOVIMENT,p.ESTAT,p.IMPORT AS RECEIPT_AMOUNT,a.IMPORT_ASSIGNAT
+            FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE a.UUID_FACTURA=? FOR UPDATE",[$uuid]) as $r){
+            $pay=$r['UUID_PAYMENT'];$n=Uc004MultilineEconomicPlan::cents($r['IMPORT_ASSIGNAT']);
+            if(isset($expected[$pay])||$r['ESTAT']!=='CONFIRMED'||!in_array($r['TIPUS_MOVIMENT'],['CHARGE','COMPENSATION'],true)
+                ||$n<=0||$n!==Uc004MultilineEconomicPlan::cents($r['RECEIPT_AMOUNT']))
+                throw SifException::conflict('UC004 ordinary destination receipt requires reconciliation');
+            $expected[$pay]=[$r['TIPUS_MOVIMENT'],$n];
+        }
+        foreach(InvoicePaymentLinkService::rows($db,'SELECT * FROM enrollment_fund_movement WHERE ID_INSC_DESTI=? OR ID_INSC_ORIGEN=? OR UUID_FACTURA=? FOR UPDATE',[$id,$id,$uuid]) as $m){
+            $pay=$m['UUID_PAYMENT'];$kind=match($m['MOVEMENT_TYPE']){'EXTERNAL_ALLOCATION'=>'CHARGE','COMPENSATION_ALLOCATION'=>'COMPENSATION',default=>null};
+            if($kind===null||$m['UUID_FACTURA']!==$uuid||(int)$m['ID_FACTURA_LINIA']!==$line||(int)$m['ID_INSC_DESTI']!==$id
+                ||$m['CURRENCY']!=='EUR'||isset($actual[$pay]))
+                throw SifException::conflict('UC004 ordinary destination has foreign or adjusted funds');
+            $actual[$pay]=[$kind,Uc004MultilineEconomicPlan::cents($m['IMPORT'])];
+            if($kind==='COMPENSATION')RefundRegistrationMonetaryLineage::inspectHistoricalAllocation($db,$m);
+            else (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$pay);
+        }
+        ksort($expected);ksort($actual);
+        if($expected!==$actual)throw SifException::conflict('UC004 ordinary destination lacks exact fund attribution');
+        $proof=RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$credit);
+        $owner=self::approvedCreditOwner($db,$credit,$proof['original_receipts']);
+        if($owner===null)throw SifException::conflict('UC004 native credit holder approval unavailable');
+        if(!$replay){
+            Uc004MultilineWebProjection::assertSharedAcknowledged($db,$a);
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$id]);
+        }
+        return ['enrollment'=>$id,'line'=>$line,'owner'=>$owner,'receipts'=>$proof['original_receipts'],
+            'source_hash'=>$a['hash'],'source_events'=>$a['events'],'destination_receipts'=>$expected];
     }
 
     /** A single enrollment-scoped application in existing UC086. No
