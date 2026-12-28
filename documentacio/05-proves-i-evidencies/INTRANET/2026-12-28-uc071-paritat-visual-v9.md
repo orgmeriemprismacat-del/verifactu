@@ -1,0 +1,18 @@
+# UC071 9.20 — paritat del modal i consulta de baixes
+
+28/12/2026 · AL-010/AL-011 · [Decisió](../../../00-control/01-governanca/DEC-INTRA-CANVI-V9-PARITAT-2026-12-28-01.md). Base main reconciliada, sense modificar altres modalitats ni els seus assets; a la pàgina compartida només es renoven les dues versions UC071.
+
+## Disseny i comportament
+
+- Contrast amb Canvi-de-curs-v9.html: quatre títols i pictogrames BookOpen/Calendar/ClipboardList/CreditCard, historial History, fletxa, botó d'ajust Pencil i icones de Moodle, tutoria, PAY i correu. Capçalera i creu encapsulades amb cc9-modal (blue #486aa9, secundaris #f0f8ff); flex row sense salt i botó de 36 px fix a dreta. Nom del curs només al selector; dates, codi, durada i tutor a les dades del destí.
+- Panell de tarifa, controls en flux normal (aria-expanded i amagar/mostrar), cinc imports al grid, justificació, recuperació i vista fiscal conservades, responsiu. Text rutinari de mode transitori retirat, no els controls. Moodle expressa l'estat WEB i la necessitat de comprovar l'accés; previsualització separa l'efecte futur.
+- Reintentar lectura no disponible de mètodes SIF, cobraments, devolucions X i catàleg. El lot UC071 de #2640 segueix sent l'única consulta de formes de pagament. Si PAY encara serveix contracte antic, l'error real no es converteix en absència.
+- La comparació de tarifes de X no és una previsualització executiva, no mostra deute o excés, ni confirma un canvi. Reutilitza el lector de tarifa canònic; només si la tarifa és ESTIMATE_ONLY es presenta la comparació d'origen/destí. En CANCELLED s'utilitza el handoff natiu FAC044 verificat fins i tot si hi ha casos tancats; els conflictes actius i compres vinculades romanen bloquejats. Sense cas, mostrar motiu concret i selector informatiu, sense reserva mostrada com disponible. La ruta de traspàs existent a matrícula pendent continua al seu propietari FAC044, sense crear o repetir la baixa. No s'elimina cap governança, ACL, guard fiscal o barrera de confirmació.
+
+## Proves i evidència
+
+- Node --check de l'actiu UC071 i suites course-change-v9-read-review.cjs, course-change-v9-partition.cjs i course-change-notice-release-no-db.cjs: PASS locals. Regresió de DOM aïllat de capçaleres i icones, absència del text redundant, selector sense camp duplicat, ajust accessible i X amb NO_CASE/UNAVAILABLE/REVIEW sense comandament; proves anteriors de càlcul, devolució, factures, jornades, idempotència del client i contractes propietaris.
+- PHP course-change-refunds-no-db.php ampliat per cas CANCELLED, reserva versionada i casos històrics tancats, ambigüitat, reserva no concordant, comparació individual i exclusió vinculada. PHP CLI no disponible, NO EXECUTAT. Binari Chromium local absent (wrapper sense executable), sense verificació de render en navegador d'aquesta versió. Els fixtures no són una implementació simulada de l'aplicació ni una prova HTTP/MySQL.
+- DEV observat autenticat abans de la correcció: JS 9.17-uc071 i CSS 20261228-v9-context. Capçalera #145680 i creu al costat del títol, missatges obsolets i falta d'icones. No es presenta 9.20 com verificat: no desplegat, no s'ha realitzat cap confirmació. Continuen pendents validació dels mètodes via PAY 9.19, tarifa real de gestió i perfil dedicat WEB/diaris (WRITER_PROFILE_MISSING). Referència: [diagnòstic 9.19](2026-12-28-uc071-propietaris-i-auditoria-dev.md).
+
+**PARCIAL / NO GO operatiu:** promoure només amb autorització conjuntament INTRA 9.20 i la dependència PAY #2640/#2637; verificar paleta, X amb i sense expedient, matrícula activa/pendent, previsualització, imports i execució real QA WEB/SIF/PAY/Moodle/avisos. Flags, migracions i dades intactes.

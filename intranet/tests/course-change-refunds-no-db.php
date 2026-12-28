@@ -64,3 +64,18 @@ verifyRefund2007(IntranetCourseChangeRefunds::pendingCase($linkedView,8,$caseId)
 verifyRefund2007(IntranetCourseChangeRefunds::pendingCase($linkedView,7,'other')===null);
 verifyRefund2007(IntranetCourseChangeRefunds::pendingCase(['enabled'=>false]+$linkedView,7,$caseId)===null);
 verifyRefund2007(IntranetCourseChangeRefunds::pendingCase(['enabled'=>true,'items'=>[$linked,$linked]],7,$caseId)===null);
+
+// Completed withdrawal plus canonical FAC044 owner handoff: catalogue quote
+// only, including a historical closed row. No authorization or available funds.
+$withdrawnSource=['id'=>7,'kind'=>'I','shared_idpag'=>false,'gift_relation'=>false,'change_progress'=>'CANCELLED']+$withdrawn;
+$ownerQuote=IntranetCourseChangeRefunds::withdrawnQuote($withdrawnSource,[$closed,$decision],$handoff);
+verifyRefund2007($ownerQuote!==null && $ownerQuote['status']==='RESERVED_REVIEW' && $ownerQuote['transferable_cents']===null);
+verifyRefund2007(IntranetCourseChangeRefunds::withdrawnQuote($withdrawnSource,[$decision],['id'=>8]+$handoff)===null);
+verifyRefund2007(IntranetCourseChangeRefunds::withdrawnQuote($withdrawnSource,[$decision],['reserved'=>499]+$handoff)===null);
+verifyRefund2007(IntranetCourseChangeRefunds::withdrawnQuote($withdrawnSource,[$decision,$decision],$handoff)===null);
+verifyRefund2007(IntranetCourseChangeRefunds::withdrawnComparison($withdrawnSource,null)===['status'=>'TARIFF_ONLY','reason'=>'UNAVAILABLE']);
+verifyRefund2007(IntranetCourseChangeRefunds::withdrawnComparison($withdrawnSource,[])===['status'=>'TARIFF_ONLY','reason'=>'NO_CASE']);
+verifyRefund2007(IntranetCourseChangeRefunds::withdrawnComparison($withdrawnSource,[$decision])===['status'=>'TARIFF_ONLY','reason'=>'REVIEW']);
+foreach (['state'=>'M','kind'=>'P','shared_idpag'=>true,'gift_relation'=>null,'change_progress'=>'PAY_PENDING','pending_refund_case'=>$metadata] as $key=>$value) {
+    verifyRefund2007(IntranetCourseChangeRefunds::withdrawnComparison([$key=>$value]+$withdrawnSource,[])===null);
+}

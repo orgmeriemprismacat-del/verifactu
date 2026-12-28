@@ -40,7 +40,7 @@ origin(panel,{state:'1',course:'TEST',month:'01',year:2027,group:'A',kind:'I',
     academic_review:{course_access:'CHECK_MOODLE',open_classroom:true},
     original_context:{title:'Curs de prova',certificate_present:null},
     legacy_projection:{a_pagar:'80.00',pagament:'100.00',split:true,discount_type:'4',discount_status:'1'}});
-assert.match(panel.text,/Inscripció d’origen.*Codi.*Mes i any.*Moodle.*Cal verificar l’accés al curs.*Aula oberta registrada/);
+assert.match(panel.text,/Inscripció d’origen.*Codi.*Mes i any.*Moodle.*Aula oberta segons WEB.*Grup A.*Accés a Moodle pendent de comprovar/);
 assert.match(panel.text,/Certificat No verificat/);
 assert.match(panel.text,/Tarifa aplicada USOC · validat/);
 assert.equal(originTariff({discount_type:'1',discount_status:'1'}),'Alumne PrisMa · validat');
@@ -148,6 +148,15 @@ const [year,month,course,kind]=body.all().filter(el=>el.tag==='select');
 const go=body.querySelector('.cc-submit');
 function select(el,value){el.value=value;el.onchange({target:el});}
 assert.equal(year.options.length,2);
+for(const [name,label] of [['BookOpen','Inscripció d’origen'],['Calendar','Nova inscripció'],
+    ['ClipboardList','Dades del canvi'],['CreditCard','Import de la nova inscripció'],['History','Sense canvis registrats']]){
+    const glyph=body.querySelector('.cc-icon-'+name);
+    assert(glyph&&glyph.innerHTML.includes('<svg')&&glyph.innerHTML.includes('aria-hidden="true"'),name);
+    assert(glyph.parentElement.text.includes(label),label);
+}
+assert.doesNotMatch(body.text,/Mode transitori · Revisió sense desar ni enviar/);
+assert.doesNotMatch(body.text,/Sense baixa de curs prevista/);
+
 select(year,'2027');
 assert.equal(month.options[1].value,'02');
 for(const m of ['02','10']){select(month,m);select(course,'A');}
@@ -187,6 +196,13 @@ assert.match(editor.text,/Sense canvis registrats al diari.*factura vinculada/);
 reviewPanel.all().find(el=>el.label==='Tornar a editar').onclick();
 assert(reviewPanel.hidden&&!editor.hidden&&!go.disabled&&month.value==='10');
 assert.equal(frameTitle.textContent,'Canvi de curs');
+assert.doesNotMatch(body.querySelector('.cc-to').text,/Curs Destí/);
+const adjustButton=body.querySelector('.cc-adjust-toggle');
+const adjustPanel=body.querySelector('.cc-adjust');
+assert(adjustButton&&!adjustButton.hidden);
+assert(adjustPanel.hidden);
+adjustButton.onclick();assert(!adjustPanel.hidden&&adjustButton['aria-expanded']==='true');
+adjustButton.onclick();assert(adjustPanel.hidden&&adjustButton['aria-expanded']==='false');
 console.log('PASS V9 controller: stale selection, preview and edit');
 
 eventTarget=true;
@@ -226,6 +242,33 @@ assert(!withdrawnBody.querySelector('.cc-to').hidden);
 assert.match(withdrawnBody.text,/Preu amb l’oferta.*67,50/);
 assert(withdrawnBody.querySelector('.cc-submit').hidden);
 assert(!withdrawnBody.all().some(el=>el.label==='Confirma el canvi'));
+// A closed individual source with no open case (or unavailable FAC044) can
+// compare catalogue tariffs, but even a fabricated client click cannot write.
+for(const reason of ['NO_CASE','UNAVAILABLE','REVIEW']) {
+    const quoteBody=new Control('main');
+    const quoteSource={...initial,state:'X',kind:'I',change_progress:'CANCELLED',shared_idpag:false,gift_relation:false,
+        withdrawn_quote:{status:'TARIFF_ONLY',reason}};
+    scope.window.PrismaCourseChange.mount(quoteBody,{source:quoteSource,catalog},()=>true,
+        (target,draft)=>({done(fn){
+            assert.equal(draft,null);
+            fn({source:quoteSource,target,review_version:'abc',status:'NOT_AUTHORIZED',
+                commercial_preview:{status:'WITHDRAWN_QUOTE_ONLY',target_price_cents:8000,origin_price_cents:10000,price_difference_cents:-2000}});
+            return this;
+        },fail(){}}),()=>{},()=>assert.fail('withdrawn catalogue comparison must not write'));
+    const [y,m,c]=quoteBody.all().filter(el=>el.tag==='select');
+    select(y,'2027');select(m,'02');select(c,'A');
+    assert(!quoteBody.querySelector('.cc-to').hidden);
+    assert.match(quoteBody.text,/Preu origen.*100,00.*Preu destí.*80,00/);
+    assert.doesNotMatch(quoteBody.querySelector('.cc-amounts').text,/Import reservat|Import traspassable|Ja pagat|Pendent/);
+    assert(quoteBody.querySelector('.cc-submit').hidden&&quoteBody.querySelector('.cc-submit').disabled);
+    assert(quoteBody.querySelector('.cc-adjust-toggle').hidden);
+}
+const ordinaryClosed=new Control('main');
+scope.window.PrismaCourseChange.mount(ordinaryClosed,{source:{...initial,state:'X',change_progress:'REVIEW'},catalog},()=>true,
+    ()=>assert.fail('unresolved in-flight change must not read target'),()=>{},()=>assert.fail('must not write'));
+assert(ordinaryClosed.querySelector('.cc-to').hidden);
+assert(ordinaryClosed.querySelector('.cc-submit').hidden);
+
 assert(gateway.includes('IntranetCourseChangeCommand::confirmationBlock($result)'));
 assert(commandOwner.indexOf('self::confirmationBlock($review)===null')>0);
 assert(commandOwner.indexOf('self::confirmationBlock($review)===null')<commandOwner.indexOf("INSERT INTO '.self::TABLE"));
@@ -478,9 +521,9 @@ for(const [selector,background] of [
     assert(pos>=0,prefix);
     assert(scopedCss.slice(pos,scopedCss.indexOf('}',pos)).includes('background:'+background+'!important'),prefix);
 }
-assert(scopedCss.includes('margin-left:auto!important'));
+assert(scopedCss.includes('margin:0 0 0 auto!important'));
 assert(scopedCss.includes('justify-content:space-between!important'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.css?ver=20261228-v9-corporate'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.css?ver=20261228-v9-parity'));
 console.log('PASS scoped corporate palette and partial-invoice explanation (source/DOM fixtures)');
 
 // Exercise the actual scoped callback, with transport fixtures only. No
@@ -543,8 +586,8 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.19-uc071'));
-console.log('PASS UC071 DEV 9.19 source contracts for SIF, WEB, history and writer (no PHP/network)');
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.20-uc071'));
+console.log('PASS UC071 DEV 9.20 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");
 const batchEnd=endpoint.indexOf("if (in_array($payload['action'] ?? null,['payment_method_search'",batchStart);

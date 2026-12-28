@@ -6041,3 +6041,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-FACTURES-DISPONIBILITAT-2026-12-28-01
 
 [Consulta factures · disponibilitat exacta per matrícula](DEC-INTRA-CONSULTA-FACTURES-DISPONIBILITAT-2026-12-28-01.md): referència WEB original o prova SIF positiva, indicador deshabilitat en absència, diagnòstic històric WEB separat. Node PASS; PHP i DEV NV, cap flag ni ACL nou.
+
+### 28/12/2026 · DEC-INTRA-CANVI-V9-PARITAT-2026-12-28-01
+
+[Paritat V9 i consulta de baixes](DEC-INTRA-CANVI-V9-PARITAT-2026-12-28-01.md): mandat de Meriem per corregir disseny i incidències UC071, sense modificar el mode transitori. Imatges/iconografia V9, tarifa, distinció WEB/Moodle, relectura de formes de pagament, X amb comparació de tarifes sense autoritzar moviments. Node/DOM PASS; PHP i DEV 9.20 NV; NO GO operatiu i flags intactes.

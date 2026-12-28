@@ -53,10 +53,11 @@ final class IntranetCourseChangeReview
         // X is never an ordinary change source. Allow only an indicative tariff
         // comparison; #2181 must attest origin, authorization and exact lots.
         if ($result['source']['state']==='X') {
-            if ($target===null&&$cases!==null&&isset($view)) {
-                $result['withdrawal_source']=IntranetCourseChangeRefunds::transferSource($view,$result['source'],$refundCaseId);
-            }
-            $result['source']['withdrawn_quote']=IntranetCourseChangeRefunds::withdrawnQuote($result['source'],$cases);
+            $handoff=$cases!==null&&isset($view)
+                ? IntranetCourseChangeRefunds::transferSource($view,$result['source'],$refundCaseId) : null;
+            if ($target===null) $result['withdrawal_source']=$handoff;
+            $result['source']['withdrawn_quote']=IntranetCourseChangeRefunds::withdrawnQuote($result['source'],$cases,$handoff)
+                ?? IntranetCourseChangeRefunds::withdrawnComparison($result['source'],$cases);
             if ($preview) throw new RuntimeException('Cal autoritzar el traspàs de la baixa des de Gestió de devolucions',409);
             if (isset($result['commercial_preview'])) {
                 $p=$result['commercial_preview'];

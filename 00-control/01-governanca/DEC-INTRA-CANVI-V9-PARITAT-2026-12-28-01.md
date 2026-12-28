@@ -1,0 +1,12 @@
+# DEC-INTRA-CANVI-V9-PARITAT-2026-12-28-01
+
+**Acordada 28/12/2026 per Meriem:** esmenar específicament la capçalera blava i la creu, icones de les quatre seccions i historial, eliminar Curs duplicat a la nova inscripció i la banda genèrica de mode transitori, aclarir Moodle, ajustar el panell d'imports i corregir els bloquejos de consulta de pagaments i d'inscripcions donades de baixa. Integrar les correccions a main sense canviar altres apartats, ni flags ni desplegaments.
+
+Complement de DEC-INTRA-CANVI-V9-20261213 i DEC-INTRA-SHELL-COMU-2026-12-25-01. Abast UC071 / AL-010 i AL-011. HTML propi Canvi-de-curs-v9.html, modal de Consulta alumne i els propietaris actuals.
+
+- Capçalera #486aa9, tancament a la dreta, secundaris #f0f8ff, pictogrames V9 fixos, panell de tarifa i ajustos en flux normal. No duplicar el nom del curs seleccionat. Eliminar només el text rutinari, mantenir advertiments reals i mode transitori.
+- Mostrar grup/aula/estat **segons WEB**, no afegir al grup una previsió de retirada de Moodle. Distingir la situació actual de l'efecte previst del canvi. No certificar la pertinença a Moodle per una dada WEB.
+- Manté el lector de mètodes 9.19 i els propietaris WEB, GESTIO_DEV i SIF; quan la verificació falla, oferir una relectura i mantenir l'avís material. No inventar mitjà de pagament ni encobrir la incidència.
+- Baixa X: una única reserva vigent amb handoff versionat FAC044 i cancel·lació completada pot comparar tarifes encara que hi hagi casos històrics tancats; no significa autorització de traspassar. Com a correcció de la consulta, quan no consta expedient o la seva lectura requereix revisió, la matrícula individual, no compartida, sense regal ni operació incompatible pot accedir a **només comparació de tarifes** si WEB i la tarifa canònica ho permeten. No es calcula pendent, excés, traspassable ni cap nou dret; no es reactiva ni es crea una nova inscripció. El POST executiu X continua retornant 409 i el propietari de la reserva continua FAC044. Sense relaxar la política del traspàs, la versionació, els controls d'autorització ni la titularitat.
+
+Alternatives descartades: duplicar l'escriptor, tornar al modal/executor legacy, ocultar dubtes econòmics, deduir diners de PAGAMENT, confondre grup WEB amb matrícula Moodle o alliberar reserves per resoldre el missatge. No hi ha nova regla fiscal ni activació. Vegeu [evidència 9.20](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-28-uc071-paritat-visual-v9.md).
