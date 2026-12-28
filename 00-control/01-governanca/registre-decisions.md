@@ -1,3 +1,7 @@
+## 2026-12-28 · DEC-SIF-FAC001-RECTIFICADES-INCIDENCIES-2026-12-28-01
+
+**ACORDADA per Meriem:** segona fase de recuperació dels cobraments TPV de factures rectificades inequívocs (sostre 335 / 28.562 EUR), correcció d'incidències, main transitori i cap flag. Només CHARGE original verificat, cap devolució inferida; manifest/autorització separats, mateixa idempotència; SMTP QA no relaxat. [Decisió i evidència](./DEC-SIF-FAC001-RECTIFICADES-INCIDENCIES-2026-12-28-01.md). PHP WASM proves pures PASS, hosting/MySQL/SMTP NV.
+
 ## 2026-12-27 · DEC-INTRA-LOGIN-RETRY-2026-12-27-01 — Correctiva de reintents i sessió DEV
 
 **ACORDADA per objectiu per Meriem:** corregir login i autenticació general, integrar main en mode transitori, cap flag. Cinc denegacions/900 s preservades, no carregar pressupost en errors tècnics, preservar principal durant 503 sense autoritzar request; fase exacta i 401/503 de Consulta alumne. [Decisió, evidència i FTP pendent](./DEC-INTRA-LOGIN-RETRY-2026-12-27-01.md). PHP WASM 28 checks PASS; hosting NV. No canvi de credencial, allowlist, ACL ni bootstrap pinat.
