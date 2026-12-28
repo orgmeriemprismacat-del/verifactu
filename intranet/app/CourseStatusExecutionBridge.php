@@ -78,17 +78,22 @@ final class CourseStatusExecutionBridge
         if ($actual!==$actor) throw new DomainException('CUR010 actor differs',403);
         if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
         Cur010CommandDiagnostics::stage('RUNTIME_COMPOSITION');
-        require_once __DIR__.'/Intranet.php';
         $web=IntranetDevOwnerConnection::open('WEB');$client=SifInternalApiClient::forCourseStatus();
-        $intranet=new Intranet(serialize($user));
+        // The legacy Intranet object is a communication dependency, not an
+        // academic writer. Neither transition loads it until a notice needs it.
+        $intranet=static function()use($user):object {
+            static $instance=null;
+            require_once __DIR__.'/Intranet.php';
+            return $instance??=new Intranet(serialize($user));
+        };
         $scope=['edition_id'=>implode(':',$p['edition']),'request_id'=>$p['request_id'],'actor'=>$actor];
         Cur010CommandDiagnostics::stage('LEASE');
         $pay=new Cur010IntranetEconomicPort($web,$client,$actor,$roles,$scope);
         return $pay->run(static function()use($web,$client,$user,$intranet,$scope,$pay,$actor,$p):array {
             $cancellation=null;
-            Cur010CommandDiagnostics::stage('WEB_SCHEMA');
-            $pay->assertAdmissionColumn();
             if ($p['to']==='ANUL·LAT') {
+                Cur010CommandDiagnostics::stage('WEB_SCHEMA');
+                $pay->assertCancellationAdmission();
                 Cur010CommandDiagnostics::stage('CANCELLATION_COMPOSITION');
                 require_once __DIR__.'/Cur010IntranetBatchOwner.php';
                 $owner=new Cur010IntranetBatchOwner($web,$pay,$intranet,$user,$client,$p['action']==='resume_cancellation');
@@ -97,8 +102,7 @@ final class CourseStatusExecutionBridge
                 // Refuse a new ordinary transition while the canonical SIF
                 // cancellation root remains unresolved. Same original lock.
                 Cur010CommandDiagnostics::stage('ORDINARY_ADMISSION');
-                $pay->call('ingress');
-                if (!$pay->ordinaryAvailable()) throw new DomainException('CUR010_ADMISSION_BUSY',409);
+                if (!$pay->ordinaryAvailable($p['from'],$p['to'])) throw new DomainException('CUR010_ADMISSION_BUSY',409);
             }
             $ready=static fn(PDO $db,array $command):bool=>$db===$web&&$pay->held()
                 &&($command['request_id']??null)===$scope['request_id']&&($command['actor']??null)===$scope['actor']

@@ -214,7 +214,17 @@ final class Cur010HmacEconomics
         $held=fn():bool=>$this->lock($s,$lease);
         self::need($held(),'CUR010_LEASE_LOST');
         if ($action==='ingress') {
-            $this->roots->assertIngressAvailable($this->sif,$s['edition_id'],$held);
+            try {
+                $this->roots->assertIngressAvailable($this->sif,$s['edition_id'],$held);
+            } catch (\DomainException $e) {
+                // A durable unresolved cancellation is a conflict, not a
+                // generic infrastructure outage; preserve the original root.
+                if ($e->getMessage()==='CUR010 edition cancellation pending')
+                    throw new \DomainException('CUR010_ADMISSION_BUSY',409,$e);
+                if ($e->getMessage()==='CUR010 ingress lock not owned')
+                    throw new \DomainException('CUR010_LEASE_LOST',409,$e);
+                throw $e;
+            }
             return ['available'=>true];
         }
         if ($action==='lookup') return ['root'=>$this->root($s)];

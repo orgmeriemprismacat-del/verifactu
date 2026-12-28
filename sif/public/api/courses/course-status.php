@@ -14,7 +14,7 @@ header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 
-$stage='REQUEST';
+$stage='REQUEST';$payload=[];
 try {
     if (($_SERVER['REQUEST_METHOD']??'')!=='POST'||!in_array($_SERVER['HTTP_HOST']??'',['pay-dev.prisma.cat','pay-dev.prisma.cat:443'],true))
         throw new RuntimeException('CUR010_PAY_REQUEST',403);
@@ -44,10 +44,20 @@ try {
 } catch (Throwable $e) {
     $code=$e instanceof JsonException?422:(int)$e->getCode();
     $status=in_array($code,[401,403,409,413,422,503],true)?$code:503;
-    $special=in_array($e->getMessage(),['CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE','CUR010_LEASE_LOST','CUR010_ADMISSION_LOST','CUR010_ROSTER_CHANGED','CUR010_ECONOMIC_SCOPE','CUR010_SPECIALIST_LEASE_LOST'],true);
+    $special=in_array($e->getMessage(),['CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE','CUR010_LEASE_LOST','CUR010_ADMISSION_LOST','CUR010_ADMISSION_BUSY','CUR010_ROSTER_CHANGED','CUR010_ECONOMIC_SCOPE','CUR010_SPECIALIST_LEASE_LOST'],true);
     $safe=$special?$e->getMessage():match($stage) {
         'GATE'=>'CUR010_PAY_GATE','ACL'=>'CUR010_PAY_ACL','CONNECTION'=>'CUR010_PAY_CONNECTION',
         'RELEASE'=>'CUR010_PAY_RELEASE','REQUEST'=>'CUR010_PAY_REQUEST',default=>'CUR010_PAY_UNAVAILABLE'};
-    error_log('CUR010_PAY_FAIL stage='.$stage.' http='.$status.' class='.get_class($e));
+    $errno=$e instanceof PDOException?(int)($e->errorInfo[1]??0):0;
+    $sqlstate=$e instanceof PDOException?(string)($e->errorInfo[0]??$e->getCode()):'';
+    $sqlstate=preg_match('/^[A-Z0-9]{5}$/D',$sqlstate)?$sqlstate:'-';
+    if ($stage==='ECONOMIC'&&in_array($errno,[1054,1146,1305],true)) $safe='CUR010_PAY_SCHEMA_UNAVAILABLE';
+    $request=$payload['scope']['request_id']??null;
+    $request=is_string($request)&&preg_match('/^[a-f0-9]{32}$/D',$request)?$request:'-';
+    $action=$payload['action']??null;
+    $action=is_string($action)&&preg_match('/^[a-z_]{1,48}$/D',$action)?$action:'-';
+    error_log('CUR010_PAY_FAIL stage='.$stage.' http='.$status.' class='.get_class($e)
+        .' request='.$request.' action='.$action.' source='.basename($e->getFile()).':'.$e->getLine()
+        .' sqlstate='.$sqlstate.' mysql_errno='.$errno);
     JsonResponse::send(['ok'=>false,'code'=>$safe],$status);
 }

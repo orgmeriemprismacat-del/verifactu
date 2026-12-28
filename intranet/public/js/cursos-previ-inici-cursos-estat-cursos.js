@@ -224,6 +224,8 @@
             CUR010_EDITION_BUSY:'Una altra operació està bloquejant aquesta edició.',
             CUR010_DATABASE_ERROR:'Error de base de dades.',
             CUR010_ADMISSION_UNQUALIFIED:'La protecció acadèmica de l’anul·lació no està disponible.',
+            CUR010_ADMISSION_SCHEMA_REQUIRED:'Falten funcions d’admissió de l’anul·lació a WEB DEV. Cal completar la migració.',
+            CUR010_PAY_SCHEMA_UNAVAILABLE:'Falten elements de l’esquema econòmic a PAY DEV. Cal comprovar les migracions.',
             CUR010_ADMISSION_BUSY:'Hi ha una anul·lació pendent de conciliació per a aquesta edició.',
             CUR010_ORIGINAL_ROOT_MISSING:'No hi ha una arrel d’anul·lació amb aquesta referència.',
             SESSION_REQUIRED:'La sessió ha caducat. Torna a iniciar sessió.',
