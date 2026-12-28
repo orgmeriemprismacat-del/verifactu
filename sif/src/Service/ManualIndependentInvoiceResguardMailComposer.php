@@ -19,7 +19,7 @@ final class ManualIndependentInvoiceResguardMailComposer
         $isOptional = ($row['TEMPLATE_CODE'] ?? null) === ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE;
         $code = $isOptional ? ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE : ManualIndependentInvoiceNotice::TEMPLATE;
         if (($row['TEMPLATE_CODE'] ?? null) !== $code
-            || !in_array($row['TEMPLATE_VERSION']??null,$isOptional?[ManualIndependentInvoiceNotice::VERSION,ManualIndependentInvoiceNotice::OPTIONAL_VERSION]:[ManualIndependentInvoiceNotice::VERSION],true)
+            || !in_array($row['TEMPLATE_VERSION']??null,$isOptional?[ManualIndependentInvoiceNotice::VERSION,ManualIndependentInvoiceNotice::LEGACY_OPTIONAL_VERSION,ManualIndependentInvoiceNotice::OPTIONAL_VERSION]:[ManualIndependentInvoiceNotice::VERSION],true)
             || !in_array($row['RECIPIENT_TYPE'] ?? null,
                 $isOptional ? ['FISCAL_CONTACT', 'GESTIO'] : ['GESTIO_RESGUARD'], true)
             || !in_array($row['STATUS'] ?? null, ['PENDING', 'SENDING'], true)) {
@@ -192,7 +192,7 @@ final class ManualIndependentInvoiceResguardMailComposer
         $amount = (string)$invoice['TOTAL'];
         $message=self::message($number,$reason,$amount,$pending,$isOptional,$bank,$bankRef);
         $filename='factura-' . $invoiceId . '.pdf';
-        if($isOptional&&$row['TEMPLATE_VERSION']===ManualIndependentInvoiceNotice::OPTIONAL_VERSION){
+        if($isOptional&&in_array($row['TEMPLATE_VERSION'],[ManualIndependentInvoiceNotice::LEGACY_OPTIONAL_VERSION,ManualIndependentInvoiceNotice::OPTIONAL_VERSION],true)){
             $f=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($sif,$invoiceId);
             if(($f['payload']['totals']['total']??null)!==$amount)throw SifException::conflict('Independent invoice mail total differs');
             $pendingAmount=null;
@@ -205,7 +205,7 @@ final class ManualIndependentInvoiceResguardMailComposer
             }
             $filename='Factura_'.preg_replace('/[^A-Za-z0-9._-]/','_',$number).'.pdf';
             $url=$pendingAmount!==null?ManualIndependentTpvService::publicInvoiceUrl($sif,$invoiceId):null;
-            $message=BeforePaymentInvoiceMailTemplate::formation($f['payload'],$number,$pendingAmount,$url,false,$filename,self::title($f['payload']));
+            $message=BeforePaymentInvoiceMailTemplate::formation($f['payload'],$number,$pendingAmount,$url,false,$filename,self::title($f['payload']),'Factura',false,[],false,false,$row['TEMPLATE_VERSION']===ManualIndependentInvoiceNotice::OPTIONAL_VERSION,($invoice['ESTAT_COBRAMENT']??null)==='PAID');
         }
         return [
             'ready'=>true, 'to'=>$email,
@@ -219,7 +219,7 @@ final class ManualIndependentInvoiceResguardMailComposer
      * No mail, PDF attachment, fiscal number or outbox reservation is created. */
     public static function draftPreviews(array $payload,string $reason,bool $pending):array
     {
-        $message=BeforePaymentInvoiceMailTemplate::formation($payload,'Pendent d’emissió',$pending?(string)$payload['totals']['total']:null,null,true,'Factura.pdf',self::title($payload));
+        $message=BeforePaymentInvoiceMailTemplate::formation($payload,'Pendent d’emissió',$pending?(string)$payload['totals']['total']:null,null,true,'Factura.pdf',self::title($payload),'Factura',false,[],false,false,true);
         $out=['GESTIO'=>['to'=>'gestio@prisma.cat']+$message,'copy'=>'resguard.gestio@formacio.prisma.cat'];
         $email=(string)($payload['billing']['email']??'');
         if(filter_var($email,FILTER_VALIDATE_EMAIL)!==false&&strtolower($email)!=='gestio@prisma.cat'

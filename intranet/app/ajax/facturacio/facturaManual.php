@@ -1163,6 +1163,8 @@ try {
                     $original=['state'=>'REVIEW'];
                 }
                 $scope=ManualInvoiceOriginalPricingProjection::apply($scope,$original);
+                try{$scope['original_billing']=$reader->originalBilling($selection);}
+                catch(Throwable $error){$scope['original_billing']=null;error_log('INTRA_MANUAL_ORIGINAL_BILLING_READ '.get_class($error));}
                 // Recheck the selection after external fiscal reads. This is
                 // still a read projection, not a transactional fiscal snapshot.
                 $reader->select($selection);

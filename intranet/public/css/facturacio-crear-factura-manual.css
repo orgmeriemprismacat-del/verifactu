@@ -477,3 +477,63 @@
 /* Keep the verified TPV registration within the full invoice editor width. */
 .manual-invoice .manual-independent-report{grid-column:1/-1;min-width:0}
 .manual-invoice .manual-tpv-handoff .manual-button{margin-top:8px}
+
+/* FAC-036 · Detall B, comprovació híbrida, editor comú i resultat A. */
+.manual-invoice .manual-purchase-overview{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(240px,1fr);gap:20px;align-items:stretch;border:1px solid #d6dfe8;background:#fff;border-radius:9px;padding:18px;margin:0 0 16px}
+.manual-invoice .manual-purchase-overview-info{min-width:0}
+.manual-invoice .manual-purchase-overview .manual-selected-purchase{gap:10px;align-items:flex-start}
+.manual-invoice .manual-purchase-overview .manual-purchase-detail{padding:0;margin:12px 0 0;border:0;background:transparent}
+.manual-invoice .manual-purchase-overview .manual-purchase-member{padding:9px 0;border:0;margin:0;background:transparent;border-top:1px solid #e1e7eb;border-radius:0}
+.manual-invoice .manual-purchase-overview .manual-member-header:has(>div:empty){justify-content:flex-end}
+.manual-invoice .manual-purchase-overview .manual-member-header>div:empty{display:none}
+.manual-invoice .manual-purchase-overview .manual-member-student{margin:0 0 7px}
+.manual-invoice .manual-purchase-side-totals{display:flex;flex-direction:column;margin:0;background:#f3f6f9;padding:14px;border:1px solid #e0e6eb;border-radius:8px;gap:4px;justify-content:center}
+.manual-invoice .manual-purchase-side-totals>div{display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;border-radius:0;padding:8px 0}
+.manual-invoice .manual-purchase-side-totals>div>strong{font-size:17px}
+.manual-invoice .manual-purchase-side-totals>div.pending,.manual-invoice .manual-purchase-side-totals>div.paid{border-top:1px solid #d6dfe8;margin-top:3px;padding-top:13px;flex-direction:column;align-items:flex-start}
+.manual-invoice .manual-purchase-side-totals>div.pending strong{font-size:27px;color:#a33b40}
+.manual-invoice .manual-purchase-side-totals>div.paid strong{font-size:27px;color:#28764c}
+.manual-invoice .manual-settlement-summary{border:1px solid #d6dfe8;background:white;border-radius:9px;padding:16px;margin:12px 0 15px}
+.manual-invoice .manual-settlement-heading{display:flex;gap:11px;align-items:center;color:#314761;background:#f4f6f8;border-radius:7px;padding:12px;margin-bottom:12px}
+.manual-invoice .manual-settlement-heading p{margin:3px 0 0;font-size:13px}
+.manual-invoice .manual-settlement-heading.manual-settlement-ready{background:#e8f4ec;color:#246548}
+.manual-invoice .manual-settlement-heading.manual-settlement-review{background:#fff5e3;color:#875b15}
+.manual-invoice .manual-settlement-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px}
+.manual-invoice .manual-settlement-tiles>div{padding:12px;border:1px solid #dce5eb;background:#f2f6fa;border-radius:7px;display:flex;flex-direction:column;gap:6px}
+.manual-invoice .manual-settlement-tiles>div span{font-size:12px;color:#526b80}
+.manual-invoice .manual-settlement-tiles>div strong{color:#36548e;font-size:20px}
+.manual-invoice .manual-settlement-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px 16px;margin:15px 0;padding-top:12px;border-top:1px solid #dce5eb;overflow-wrap:anywhere}
+.manual-invoice .manual-settlement-facts dt{color:#536b80;font-size:13px}
+.manual-invoice .manual-settlement-facts dd{margin:0;text-align:right;font-weight:600}
+.manual-invoice #manual-enrollment-detail.manual-invoice-editing>:not(.manual-linked-collection){display:none!important}
+.manual-invoice #manual-enrollment-detail.manual-invoice-editing{margin:0;padding:0;border:0}
+.manual-invoice .manual-linked-collection.manual-linked-invoice-stage{margin:0;padding:0;border:0;background:transparent}
+.manual-invoice .manual-linked-collection.manual-linked-invoice-stage>.manual-subsection{padding:0;margin:0;border:0}
+.manual-invoice .manual-linked-fiscal-stage{padding:0;border:0;background:transparent}
+.manual-invoice .manual-linked-editor{align-items:start;gap:16px}
+.manual-invoice .manual-linked-editor .manual-actions{grid-column:1/-1;justify-content:flex-end}
+.manual-invoice .manual-linked-editor .manual-billing-card>label:first-of-type{margin-bottom:14px}
+.manual-invoice .manual-linked-editor input[readonly]{background:#f8fafc;color:#314761}
+.manual-invoice .manual-linked-editor .manual-search{margin:0 0 14px}
+.manual-invoice .manual-linked-concept{background:#edf3f7;border:1px solid #d5e0e7;border-radius:7px;padding:12px;margin-bottom:10px;display:grid;gap:5px}
+.manual-invoice .manual-linked-concept>.manual-kind-badge{justify-self:start}
+.manual-invoice .manual-linked-concept p{margin:0}
+.manual-invoice .manual-result-hero,.manual-invoice .manual-fiscal-result-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;padding:22px;border:0;background:white;justify-content:center}
+.manual-invoice .manual-result-hero h4,.manual-invoice .manual-fiscal-result-hero h5{font-size:19px;color:#294a69;margin:0}
+.manual-invoice .manual-result-hero .manual-result-check,.manual-invoice .manual-fiscal-result-hero .manual-result-check{font-size:46px;color:#2d8155;line-height:1}
+.manual-invoice #manual-issued-number,.manual-invoice .manual-fiscal-result-number{color:#496baa;font-weight:700;font-size:29px;margin:0}
+.manual-invoice .manual-result-total{font-size:25px;font-weight:700;color:#253b53}
+.manual-invoice .manual-result-hero .manual-state-badge{font-size:13px;padding:5px 12px}
+.manual-invoice .manual-fiscal-result-summary{border:1px solid #d6dfe8;background:white;margin:12px 0;padding:18px}
+.manual-invoice .manual-fiscal-result-summary>.manual-button{display:block;width:max-content;margin:14px auto 0}
+.manual-invoice #manual-result-grid{display:flex;flex-direction:column;gap:0;max-width:760px;margin:10px auto}
+.manual-invoice #manual-result-grid>div{padding:12px 0;flex-direction:row;justify-content:space-between;align-items:center;border:0;border-bottom:1px solid #e0e6eb;border-radius:0;background:white}
+.manual-invoice #manual-issued-actions{justify-content:center;margin:15px 0}
+.manual-invoice #manual-view-issued{background:#496baa;color:white;border-color:#496baa}
+.manual-invoice [data-step="6"]:has(#manual-invoice-issued-result:not([hidden]))>#manual-sif-availability.manual-success{display:none}
+.manual-invoice .manual-mail-frame{background:#fff;padding:6px}
+@media(max-width:720px){.manual-invoice .manual-purchase-overview,.manual-invoice .manual-linked-editor{grid-template-columns:1fr}.manual-invoice .manual-purchase-side-totals{margin-top:0}.manual-invoice .manual-settlement-facts{grid-template-columns:1fr}.manual-invoice .manual-settlement-facts dd{text-align:left}.manual-invoice #manual-result-grid>div{align-items:flex-start;gap:8px;flex-wrap:wrap}}
+
+#manual-invoice-workspace .manual-confirm-card {max-width:760px;margin:18px auto;padding:18px;border:1px solid #d5dfe8;border-radius:8px;background:#fff;}
+#manual-invoice-workspace .manual-confirm-card h4 {text-align:center;margin:0 0 12px;color:#294a77;}
+#manual-invoice-workspace .manual-confirm-card .manual-button {display:block;margin:14px auto 0;}

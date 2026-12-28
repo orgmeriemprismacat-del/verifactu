@@ -54,7 +54,7 @@ final class BeforePaymentInvoiceMailTemplate
     }
     /** Shared branded formation mail. Only an authorized, already published
      * invitation may be clickable; preview never contains a bearer token. */
-    public static function formation(array $payload,string $number,?string $pending,?string $url=null,bool $draft=false,string $filename='factura.pdf',string $title='Factura de formació',string $type='Factura',bool $linked=false,array $filenames=[],bool $modern=false,bool $minimal=false):array
+    public static function formation(array $payload,string $number,?string $pending,?string $url=null,bool $draft=false,string $filename='factura.pdf',string $title='Factura de formació',string $type='Factura',bool $linked=false,array $filenames=[],bool $modern=false,bool $minimal=false,bool $detailed=false,bool $paid=false):array
     {
         $e=static fn(string $v):string=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
         $money=static fn(string $v):string=>str_replace('.',',',$v).' €';
@@ -65,10 +65,14 @@ final class BeforePaymentInvoiceMailTemplate
         if($type==='Factura rectificativa')$intro=$draft?'T’adjuntarem la factura rectificativa corresponent.':'T’adjuntem la factura rectificativa corresponent.';
         if($linked&&$type==='Factura'&&$title==='Factura')$intro=$draft?'T’adjuntarem la factura corresponent.':'T’adjuntem la factura corresponent.';
         if($minimal)$intro='T’adjuntem la factura corresponent a la formació que has sol·licitat.';
+        if($detailed){
+            $subject=$type.' '.($draft?'[número de factura]':$number).' · PrisMa';
+            $intro=$type==='Factura rectificativa'?'T’adjuntem la factura rectificativa corresponent.':($title==='Factura'?'T’adjuntem la factura corresponent.':'T’adjuntem la factura corresponent a la formació que has sol·licitat.');
+        }
         $text="Bon dia,\n\n".$intro."\n\nDades de la factura\nNúmero de factura: ".$number."\n";
-        $html='<div lang="ca" style="background:#edf1f5;padding:16px 8px;font:14px/1.6 Arial,Helvetica,sans-serif;color:#293747">'
+        $html='<div lang="ca" style="'.($detailed?'background:#ffffff;padding:16px 8px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#293747':'background:#edf1f5;padding:16px 8px;font:14px/1.6 Arial,Helvetica,sans-serif;color:#293747').'">'
             .'<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:auto;background:#fff;border:1px solid #e0e6ec;border-radius:8px">'
-            .($minimal?'':'<tr><td style="padding:18px;color:#496baa;font-size:21px;font-weight:bold">PrisMa</td></tr>'
+            .(($minimal||$detailed)?'':'<tr><td style="padding:18px;color:#496baa;font-size:21px;font-weight:bold">PrisMa</td></tr>'
             .'<tr><td style="background:#496baa;color:#fff;text-align:center;padding:12px;font-weight:bold">'.$e($title).'</td></tr>')
             .'<tr><td style="padding:16px"><p>Bon dia,</p><p>'.$e($intro).'</p>'
             .'<div style="background:#f1f6fa;border:1px solid #dce5eb;border-radius:7px;padding:15px">'
@@ -79,7 +83,7 @@ final class BeforePaymentInvoiceMailTemplate
             $concept=(string)($line['concept']??'');
             $html.='<div style="font-size:12px;color:#687584;margin-top:12px">Concepte</div><div>'.$e($concept).'</div>';
             $text.="Concepte: ".$concept."\n";
-            if($linked&&!$modern&&isset($line['total'])){
+            if(($linked||$detailed)&&!$modern&&isset($line['total'])){
                 $html.='<div style="font-size:12px;color:#687584">'.$e($money((string)$line['total'])).'</div>';
                 $text.='Import de la línia: '.$money((string)$line['total'])."\n";
             }
@@ -105,12 +109,20 @@ final class BeforePaymentInvoiceMailTemplate
             }
         }
         $total=(string)($payload['totals']['total']??'');
+        if($detailed&&$pending!==null){
+            $html.='<table role="presentation" width="100%" style="margin-top:14px"><tr><td>Import total de la factura</td><td align="right" style="font-weight:bold">'.$e($money($total)).'</td></tr></table>';
+            $text.='Import total de la factura: '.$money($total)."\n";
+        }
         $label=$pending!==null?'Import pendent de pagament':'Import total de la factura';
         $amount=$pending??$total;
         $text.=$label.': '.$money($amount)."\n";
         $html.='<table role="presentation" width="100%" style="border-top:1px solid #dce5eb;margin-top:14px;padding-top:12px"><tr><td>'.$e($label).'</td><td align="right" style="font-size:20px;color:#496baa;font-weight:bold">'.$e($money($amount)).'</td></tr></table></div>';
+        if($detailed&&$paid&&$pending===null){
+            $html.='<p style="color:#23643d;font-weight:bold">Factura cobrada</p>';
+            $text.="Factura cobrada\n";
+        }
         foreach($filenames?:[$filename] as $attached){
-            $html.='<div style="background:#f1f6fa;margin:12px 0;padding:12px;border-radius:6px;color:#496baa"><strong>▤ '.$e($attached).'</strong><div style="font-size:12px;color:#687584">'.($draft?'PDF definitiu després de l’emissió':'Document adjunt').'</div></div>';
+            $html.='<div style="'.($detailed?'background:#fff;border:1px solid #dce5eb;':'background:#f1f6fa;').'margin:12px 0;padding:12px;border-radius:6px;color:#496baa"><strong>▤ '.$e($attached).'</strong><div style="font-size:12px;color:#687584">'.($draft?'PDF definitiu després de l’emissió':'Document adjunt').'</div></div>';
         $text.=($draft?"PDF definitiu després de l’emissió: ":"Adjunt: ").$attached."\n";
         }
         if($modern&&$pending!==null&&$pending!=='0.00'){
@@ -150,14 +162,14 @@ final class BeforePaymentInvoiceMailTemplate
             $transfer='Indica clarament el concepte «'.($type==='Factures'?'Factures':'Factura').' '.$number.'» i verifica que l’import continua pendent abans de pagar. Si ja has iniciat un altre pagament o has fet una transferència, espera la confirmació de PrisMa.';
             $html.='<p>'.$e($transfer).'</p>';$text.="Transferència o ingrés bancari: ".$transfer."\n";
             foreach(self::BANKS as [$name,$iban,$beneficiary]){
-                $html.='<p style="text-align:left;background:#f1f6fa;padding:12px;border-radius:5px"><strong>'.$e($name).'<br>'.$e($iban).'</strong><br>'.$e($beneficiary).'</p>';
+                $html.='<p style="text-align:left;background:'.($detailed?'#fff':'#f1f6fa').';padding:12px;border-radius:5px"><strong>'.$e($name).'<br>'.$e($iban).'</strong><br>'.$e($beneficiary).'</p>';
                 $text.=$name."\n".$iban."\n".$beneficiary."\n";
             }
             $html.='</div></div>';
         }
         $signature=OriginalPaymentMailTemplate::corporateSignatureHtml();
         $signatureText=OriginalPaymentMailTemplate::corporateSignatureText();
-        if($modern){
+        if($modern||$detailed){
             // Intranet invoice dispatch is Gestió, not a WEB course notice.
             $signature=str_replace('Departament de Formació','Departament de Gestió',$signature);
             $signatureText=str_replace('Departament de Formació','Departament de Gestió',$signatureText);
