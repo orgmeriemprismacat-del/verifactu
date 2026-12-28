@@ -5653,6 +5653,10 @@ es mantenen. [Evidència i límits #2221](../../documentacio/05-proves-i-evidenc
 **Seguiment tècnic UC071 · 27/12:** conciliació #2221 amb productor i handoff fiscal multiàmbit natius de main; es manté el contracte de despeses separat i s'evita el prebloqueig del diari anterior al CAS. [Revisió i límits](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-uc071-reconciliacio-main.md). Sense nova decisió fiscal ni activació.
 
 
+### 28/12/2026 · Gestió de diners · Confirmació i projecció WEB
+
+Seguiment de la petició de Meriem de completar els traspassos a Consulta alumne. La confirmació directa i multiorigen deixava la projecció WEB per a una segona acció manual. Ara, només davant PROJECTION_PENDING acreditat pel SIF sobre la referència confirmada, la intranet demana una vegada la projecció al mateix propietari FAC044 amb el mateix actor i matrícules. No reenvia imports ni el testimoni de confirmació. Sense ACK exacte es manté la recuperació manual. Les consultes i fases fiscals no activen aquest pas. Sense canvis de flags. Proves de contracte PHP i de pantalla locals, DEV autenticat pendent.
+
 ### 28/12/2026 · Gestió de diners · Petició de devolució i decisió ajornada
 
 Seguiment de la petició de Meriem sobre les accions V3. Consulta alumne passa matrícula WEB, referència, motiu, import i intenció a la ruta d’operador FAC044. El SIF distingeix RETURN_REQUESTED de DECIDE_LATER i conserva el valor anterior quan manca la intenció. Comprovació prèvia i confirmació separades, sense autorització de retorn ni acció bancària. La conservació continua exigint la reserva protegida. No es crea cap saldo nou. Proves locals Chromium i PHP. Cap flag activat. DEV autenticat pendent.
