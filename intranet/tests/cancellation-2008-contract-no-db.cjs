@@ -81,10 +81,11 @@ const signed = context.window.PrismaBaixa.signedApplication;
 const pending = {ok:true,phase:'REVIEW',approval_enabled:true,ticket:'a'.repeat(64),
     withdrawal_reference:'CANCEL-'+'b'.repeat(32),
     draft:{choice:'REFUND_PARTIAL',paid:9000,refund:3000,keep:6000,hold:0},
-    review:{issues:['APPROVAL'],documents:[{role:'ROOT'}]}};
+    review:{pay_clear:true,issues:['APPROVAL'],documents:[{role:'ROOT'}]}};
 assert.deepEqual({...signed(pending)},{ticket:pending.ticket});
 for (const patch of [{phase:'APPROVED'},{approval_enabled:false},{ticket:'bad'},
     {draft:{...pending.draft,keep:0}},{review:{...pending.review,documents:[]}},
-    ...['EXCESS','PAID_WITHOUT_INVOICE','PAY_LINK'].map(issue=>({review:{...pending.review,issues:[issue]}}))])
+    ...[undefined,false,null,1,'true'].map(pay_clear=>({review:{...pending.review,pay_clear}})),
+    ...['EXCESS','PAID_WITHOUT_INVOICE','PAY_LINK','PAY_BLOCKED'].map(issue=>({review:{...pending.review,issues:[issue]}}))])
     assert.equal(signed({...pending,...patch}),null);
 console.log('PASS signed application ticket and review exclusions');
