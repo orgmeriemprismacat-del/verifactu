@@ -4159,16 +4159,18 @@
                         ? body.message : fallback);
                 });
             }
-            return response.blob();
-        }).then(function (blob) {
-            if (!blob || blob.size < 5 || blob.size > 5 * 1024 * 1024
-                || String(blob.type).toLowerCase().split(';')[0].trim() !== 'application/pdf') {
+            // Read the binary response once. A proxy may append MIME
+            // parameters; validate the real bytes and use canonical PDF MIME.
+            return response.arrayBuffer();
+        }).then(function (bytes) {
+            if (!bytes || bytes.byteLength < 5 || bytes.byteLength > 5 * 1024 * 1024) {
                 throw new Error('La resposta no és un document PDF.');
             }
-            return blob.slice(0,5).text().then(function (magic) {
-                if (magic !== '%PDF-') throw new Error('El PDF rebut és invàlid.');
-                return blob;
-            });
+            var magic = new Uint8Array(bytes,0,5);
+            if (magic[0]!==37 || magic[1]!==80 || magic[2]!==68 || magic[3]!==70 || magic[4]!==45) {
+                throw new Error('El PDF rebut és invàlid.');
+            }
+            return new Blob([bytes],{type:'application/pdf'});
         }).then(function (blob) {
             if (version !== certificateInstanceVersion || certificate !== context ||
                 formatVersion !== certificatePreviewVersion || context.dni !== currentDni || context.navigation !== navigationVersion) return;

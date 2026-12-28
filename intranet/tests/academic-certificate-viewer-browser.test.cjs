@@ -82,15 +82,15 @@ const harness = String.raw`
         const nativeClick=HTMLAnchorElement.prototype.click;
         HTMLAnchorElement.prototype.click=function(){ if(this.download){++clicked; return;} return nativeClick.call(this); };
         q('.download-certificat').click();
-        await new Promise(resolve=>setTimeout(resolve,80));
-        check(posts===1 && clicked===1,'download POST and automatic click');
+        for(let i=0;i<100 && certificateDownloadInFlight;i++) await new Promise(resolve=>setTimeout(resolve,10));
+        check(posts===1 && clicked===1,'download POST and automatic click (posts='+posts+', clicks='+clicked+', pending='+certificateDownloadInFlight+', status='+q('#prisma-certificate-status').textContent+')');
         const ready=q('.prisma-certificate-pdf-ready');
         check(!ready.hidden && ready.href.startsWith('blob:') && ready.download==='certificat-42-inscrit.pdf','clickable fallback for blocked automatic download');
         ready.click();
         check(clicked===2 && posts===1,'fallback never sends duplicate journal POST');
         fail=true;
         q('.download-certificat').click();
-        await new Promise(resolve=>setTimeout(resolve,80));
+        for(let i=0;i<100 && certificateDownloadInFlight;i++) await new Promise(resolve=>setTimeout(resolve,10));
         check(posts===2 && !certificate.ready && q('.download-certificat').disabled && ready.hidden,'server failure disables stale retry');
         check(q('#prisma-certificate-status').textContent.includes('compte dedicat'),'specific server failure shown');
         HTMLAnchorElement.prototype.click=nativeClick;
