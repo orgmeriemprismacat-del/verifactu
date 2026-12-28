@@ -93,6 +93,14 @@ class SifUc004DocumentClient
         );
     }
 
+    public function lookupBeforePayment(string $actorId, array $roles, string $number): array
+    {
+        if (preg_match('~^A[0-9]{4}/[0-9]{1,12}$~D', $number) !== 1) {
+            throw new InvalidArgumentException('Invalid UC004 fiscal number', 422);
+        }
+        return $this->requestPayload($actorId, $roles, ['action'=>'lookup','num_visible'=>$number], 'application/json');
+    }
+
     public function downloadBeforePayment(
         string $actorId,
         array $roles,

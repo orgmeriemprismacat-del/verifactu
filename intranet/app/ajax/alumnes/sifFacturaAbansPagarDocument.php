@@ -68,7 +68,7 @@ try {
     $uuidFactura = is_string($payload['uuid_factura'] ?? null)
         ? strtolower(trim($payload['uuid_factura']))
         : '';
-    if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $uuidFactura) !== 1) {
+    if ($action !== 'lookup' && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $uuidFactura) !== 1) {
         http_response_code(422);
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['ok' => false, 'error' => 'Invalid invoice UUID']);
@@ -77,8 +77,11 @@ try {
 
     $client = uc004DocumentClient();
 
-    if ($action === 'status') {
-        $response = $client->beforePaymentStatus(
+    if ($action === 'status' || $action === 'lookup') {
+        $number = is_string($payload['num_visible'] ?? null) ? trim($payload['num_visible']) : '';
+        $response = $action === 'lookup'
+            ? $client->lookupBeforePayment($actor['actor_id'], $actor['roles'], $number)
+            : $client->beforePaymentStatus(
             $actor['actor_id'],
             $actor['roles'],
             $uuidFactura
@@ -99,7 +102,9 @@ try {
         }
 
         if ($status === 200) {
-            SifUc004DocumentResponseGuard::assertStatusPayload(
+            if ($action === 'lookup') {
+                SifUc004DocumentResponseGuard::assertLookupPayload($decoded, $response['headers'] ?? [], $number);
+            } else SifUc004DocumentResponseGuard::assertStatusPayload(
                 $decoded,
                 is_array($response['headers'] ?? null) ? $response['headers'] : [],
                 $uuidFactura

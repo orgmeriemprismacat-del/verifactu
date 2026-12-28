@@ -26,6 +26,7 @@ test('explicit no-mail, reserved mail and independent archive status are not con
 test('continue polling mail even after PDF ready, stop on terminal states',()=>{
     assert.equal(ctx.uc004ResultWaiting({document_status:'READY',mail_delivery:{status:'QUEUED',primary_status:'SENT',copy_status:'PENDING'}}),true);
     assert.equal(ctx.uc004ResultWaiting({document_status:'PENDING'}),true);
+    assert.equal(ctx.uc004ResultWaiting({document_status:'READY',invoice_payment_link:{state:'PENDING'}}),true);
     assert.equal(ctx.uc004ResultWaiting({document_status:'READY',mail_delivery:{status:'QUEUED',primary_status:'SENT',copy_status:'FAILED'}}),false);
     assert.equal(ctx.uc004ResultWaiting({document_status:'READY',mail_delivery:{status:'NOT_REQUESTED',destination:'NONE'}}),false);
 });
@@ -47,6 +48,22 @@ test('PAY document status shares direct UC004 route ACL without opening any othe
     assert.match(route,/ManualWorkspaceSectionAcl::roles\([\s\S]*?ManualWorkspaceSectionAcl::UC004/);
     assert.match(route,/\$sifSharedDevOwner='UC004'/);
     assert.match(route,/EMESA_ABANS_COBRAMENT/);
-    assert.match(route,/Uc004IssuedResultStatus\(\)\)->read\(\$db, \$invoice\)/);
+    assert.match(route,/\$resultService->read\(\$db, \$invoice\)/);
     assert.match(route,/assertCurrentDownload/);
+});
+
+test('read-only exact-number lookup preserves the scope and never confirms',()=>{
+    const lookup=src.slice(src.indexOf('function lookupUc004Result('),src.indexOf('function startUc004DocumentTracking('));
+    assert.match(lookup,/action:'lookup',num_visible:number/);
+    assert.match(lookup,/response.num_visible!==number/);
+    assert.match(lookup,/response.recovered_result!==true/);
+    assert.match(lookup,/uc004SetStep\(5\)/);
+    assert.match(lookup,/selectedInscriptionIds\(\).length/);
+    assert.doesNotMatch(lookup,/action:\s*['"]confirm/);
+    assert.equal(ctx.uc004ResultState('pdf','REVIEW_REQUIRED')[1],'error');
+    const proxy=fs.readFileSync(path.join(__dirname,'../app/ajax/alumnes/sifFacturaAbansPagarDocument.php'),'utf8');
+    assert.match(proxy,/devUser\(true\)[\s\S]*assertCsrf[\s\S]*lookupBeforePayment/);
+    assert.match(proxy,/assertLookupPayload/);
+    const route=fs.readFileSync(path.join(__dirname,'../../sif/public/api/factures/before-payment-document.php'),'utf8');
+    assert.match(route,/document_status'=>'REVIEW_REQUIRED','download_available'=>false,'document_id'=>null/);
 });

@@ -26,6 +26,14 @@ final class Uc004InvoiceBeforePaymentPageView
             </div>
             <div id='resultats-cerca' class='uc004-table-wrap uc004-results' tabindex='0' aria-label='Resultats de la cerca' aria-busy='false'></div>
             <div id='uc004-search-status' class='uc004-search-status' role='status' aria-live='polite'></div>
+            <details class='uc004-recover-result'>
+                <summary>Consulta el resultat d’una factura que has emès</summary>
+                <form id='uc004-result-lookup' class='uc004-search'>
+                    <div class='uc004-field'><label for='uc004-result-number-input'>Número de factura</label><input id='uc004-result-number-input' class='form-control' type='text' placeholder='A2026/1234' maxlength='18' autocomplete='off' spellcheck='false' required disabled></div>
+                    <button id='uc004-result-lookup-button' type='submit' class='uc004-button uc004-outline' disabled>Consulta el resultat</button>
+                </form>
+                <p id='uc004-result-lookup-status' class='uc004-note' role='status' aria-live='polite'></p>
+            </details>
         </div>
         <div class='uc004-footer uc004-selection'>
             <h3>Inscripcions relacionades amb la factura</h3>
