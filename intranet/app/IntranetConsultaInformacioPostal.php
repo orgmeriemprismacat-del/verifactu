@@ -48,7 +48,7 @@ final class IntranetConsultaInformacioPostal
 
     /** All three values are validated together; write only explicitly edited fields,
      * retain NULL/empty and original bytes of untouched siblings. */
-    public static function plan(array $current,array $changes): array
+    public static function plan(array $current,array $changes,bool $allowUnchanged=false): array
     {
         $next=$current;
         foreach ($changes as $key=>$change) {
@@ -76,7 +76,7 @@ final class IntranetConsultaInformacioPostal
             }
             $where[]='(BINARY CONVERT(i.`'.$column.'` USING utf8mb4) <=> BINARY ?)';$old[]=$current[$key];
         }
-        if (!$sets) throw new RuntimeException('No hi ha canvis de domicili per desar',422);
+        if (!$sets && !$allowUnchanged) throw new RuntimeException('No hi ha canvis de domicili per desar',422);
         return ['sets'=>$sets,'new'=>$new,'where'=>$where,'old'=>$old];
     }
 }

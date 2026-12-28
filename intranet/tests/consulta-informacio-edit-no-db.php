@@ -74,3 +74,15 @@ check(!IntranetConsultaInformacioEdit::matchesPersonalSnapshot($duplicate,$verif
 $readonly=$editable;$readonly['fields'][0]=['key'=>'nom','editable'=>false,'value'=>null];
 check(IntranetConsultaInformacioEdit::matchesPersonalSnapshot($readonly,$verified),'read-only historical values never become editable');
 echo "OK Consulta informació exact snapshot policy\n";
+
+$unchangedName=['nom'=>['old'=>'Nom','value'=>'Nom ']];
+$changedNote=['observacions_humanes'=>['old'=>null,'value'=>'Nota nova']];
+$unchangedAddress=['poblacio'=>['old'=>'Ottawa','value'=>'Ottawa']];
+$combined=IntranetConsultaInformacioEdit::plan($id,$dni,$unchangedName+$unchangedAddress+$changedNote,$row,$postal);
+check($combined['fields']===['observacions_humanes'] && $combined['changes']===$changedNote,'only effective changes audited');
+check(array_keys($combined['effects'])===['observacions_humanes'],'only changed note recorded');
+check(substr_count($combined['sql'],'?')===count($combined['params']) && strlen($combined['types'])===count($combined['params']),'mixed no-op bindings');
+rejects(fn()=>IntranetConsultaInformacioEdit::plan($id,$dni,$unchangedName+$unchangedAddress,$row,$postal),422);
+rejects(fn()=>IntranetConsultaInformacioEdit::plan($id,$dni,['nom'=>['old'=>'Nom','value'=>'']]+$changedNote,$row,$postal),422);
+rejects(fn()=>IntranetConsultaInformacioEdit::plan($id,$dni,['poblacio'=>['old'=>'Altra','value'=>'Ottawa']]+$changedNote,$row,$postal),409);
+echo "OK Consulta informació mixed normalized changes\n";

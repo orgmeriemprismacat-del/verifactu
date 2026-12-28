@@ -291,13 +291,22 @@ final class IntranetConsultaInformacioEdit
         if ($postal!==null) {
             $postalChanges=array_intersect_key($base,IntranetConsultaInformacioPostal::COLUMNS);
             if ($postalChanges!==[]) {
-                $address=IntranetConsultaInformacioPostal::plan($postal,$postalChanges);
+                $address=IntranetConsultaInformacioPostal::plan($postal,$postalChanges,true);
                 $sets=$address['sets'];$new=$address['new'];$where=$address['where'];$old=$address['old'];
                 $base=array_diff_key($base,IntranetConsultaInformacioPostal::COLUMNS);
             }
         }
+        $p=null;
         if ($base!==[]) {
-            $p=IntranetStudentPersonalEditor::plan('enrollment',$id,$dni,$base);
+            try {
+                $p=IntranetStudentPersonalEditor::plan('enrollment',$id,$dni,$base);
+            } catch (RuntimeException $error) {
+                // A validated, unchanged personal block must not discard a note or address.
+                // The shared planner exposes no distinct exception type for this case.
+                if ($error->getCode()!==422 || $error->getMessage()!=='No hi ha canvis per desar') throw $error;
+            }
+        }
+        if ($p!==null) {
             $prefix='UPDATE inscripcions i SET ';
             $parts=explode(' WHERE ',substr($p['sql'],strlen($prefix)),2);
             $pos=isset($parts[1])?strpos($parts[1],' AND (BINARY CONVERT('):false;
@@ -330,10 +339,12 @@ final class IntranetConsultaInformacioEdit
             $where[]='(BINARY CONVERT(i.`'.$col.'` USING utf8mb4) <=> BINARY ?)';
             $old[]=$row[$i+1]===null?null:(string)$row[$i+1];
         }
+        $effects=self::effects($sets,$new,$changes);
+        $changes=array_intersect_key($changes,$effects);
         return ['sql'=>'UPDATE inscripcions i SET '.implode(', ',$sets).' WHERE i.ID=? AND BINARY i.DNI=BINARY ? AND '.implode(' AND ',$where),
             'types'=>str_repeat('s',count($new)).'is'.str_repeat('s',count($old)),
             'params'=>array_merge($new,[$id,$dni],$old),'fields'=>array_keys($changes),'changes'=>$changes,
-            'effects'=>self::effects($sets,$new,$changes)];
+            'effects'=>$effects];
     }
 
     public static function save(string $actor,int $id,string $dni,array $changes,string $token): void
