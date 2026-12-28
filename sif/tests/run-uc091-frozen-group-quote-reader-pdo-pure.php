@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../web/app/inc/Uc091GroupTierQuoteSeal.php';
 require_once __DIR__ . '/../../web/app/inc/Uc091GroupQuoteAcceptance.php';
 require_once __DIR__ . '/../src/Service/Uc091FrozenGroupQuoteContract.php';
 require_once __DIR__ . '/../src/Repository/Uc091FrozenGroupQuoteReader.php';
+require_once __DIR__ . '/../src/Exception/SifException.php';
 
 use Prisma\Sif\Repository\Uc091FrozenGroupQuoteReader;
 final class QuoteFakeStmt extends PDOStatement {
@@ -20,9 +21,17 @@ final class QuoteFakeStmt extends PDOStatement {
         return $this->rows[$this->pos++] ?? false;
     }
     public function errorCode(): ?string {return $this->sqlState;}
+    public function closeCursor(): bool {return true;}
 }
 final class QuoteFakeDb extends PDO {
     public bool $active=true;
+    public string $database='web_dev';
+    public string $session='123';
+    public string $engine='InnoDB';
+    public bool $persistent=false;
+    public bool $denySnapshot=false;
+    public bool $denyQuote=false;
+    public int $rollbacks=0;
     public bool $instrumented=true;
     public string $isolation='REPEATABLE READ';
     public array $sql=[];
@@ -34,13 +43,39 @@ final class QuoteFakeDb extends PDO {
     public ?int $memberReadFailsAfter=null;
     public function __construct() {}
     public function inTransaction(): bool {return $this->active;}
+    public function getAttribute(int $attribute): mixed {
+        return match($attribute) {PDO::ATTR_DRIVER_NAME=>'mysql',PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_PERSISTENT=>$this->persistent, default=>throw new RuntimeException('Unexpected attribute')};
+    }
+    public function exec(string $statement): int|false {
+        $this->sql[]=$statement;
+        if ($statement!=='SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY') throw new RuntimeException('Unexpected transaction SQL');
+        if ($this->denySnapshot) {
+            $e=new PDOException('private SQL error');$e->errorInfo=['42000',1142,'private'];
+            throw $e;
+        }
+        return 0;
+    }
+    public function beginTransaction(): bool {if($this->active)return false;$this->active=true;return true;}
+    public function rollBack(): bool {$this->rollbacks++;$this->active=false;return true;}
+    public function query(string $query, ?int $fetchMode=null, mixed ...$fetchModeArgs): PDOStatement|false {
+        $this->sql[]=$query;
+        if(str_contains($query,'CONNECTION_ID()')) return new QuoteFakeStmt([['DB_NAME'=>$this->database,'SESSION_ID'=>$this->session]]);
+        if(str_contains($query,'information_schema.TABLES')) return new QuoteFakeStmt(array_map(
+            fn($name)=>['TABLE_NAME'=>$name,'ENGINE'=>$this->engine],
+            ['inscripcions','curs','uc091_group_quote_snapshot','group_enrollment_attempts']));
+        throw new RuntimeException('Unexpected SQL in snapshot');
+    }
     public function prepare(string $query, array $options=[]): PDOStatement|false {
         $this->sql[]=$query;
         if ($this->failPrepare) return false;
         if (str_contains($query,'events_transactions_current')) return new QuoteFakeStmt(
             $this->instrumented ? [['STATE'=>$this->active?'ACTIVE':'COMMITTED',
                 'ISOLATION_LEVEL'=>$this->isolation]] : [], $this->evidenceReadFailsAfter);
-        if (str_contains($query,'uc091_group_quote_snapshot')) return new QuoteFakeStmt($this->quoteRows, $this->quoteReadFailsAfter);
+        if (str_contains($query,'uc091_group_quote_snapshot')) {
+            if ($this->denyQuote) {$e=new PDOException('private quote SQL');$e->errorInfo=['42000',1142,'private'];throw $e;}
+            return new QuoteFakeStmt($this->quoteRows, $this->quoteReadFailsAfter);
+        }
         if (str_contains($query,'FROM inscripcions')) return new QuoteFakeStmt($this->members, $this->memberReadFailsAfter);
         throw new RuntimeException('Unexpected SQL in reader');
     }
@@ -121,5 +156,42 @@ foreach([
 ]as$name=>$mut){$test('reject-'.$name,static function()use($mut,$read,$reject){$db=makeFixture();$mut($db);$reject(static fn()=>$read($db));});}
 $test('reject-stale-installment',static fn()=>$reject(static fn()=>$read(makeFixture(),'100.00','75.00','IDPAG:77|PAID_BEFORE:0')));
 $test('reject-overcharge',static fn()=>$reject(static fn()=>$read(makeFixture(),'300.01')));
+// Offline regression: exercise PHP ownership and SQL shape, never a business transaction.
+putenv('SIF_ENV=development');
+$snapshot=static fn(QuoteFakeDb $db)=>Uc091FrozenGroupQuoteReader::withUc004Snapshot($db,
+    static fn(Uc091FrozenGroupQuoteReader $r)=>$r->readUc004Snapshot($db,77));
+$test('UC004 snapshot works without privileged instrumentation and does not lock WEB rows',static function()use($snapshot):void{
+    $db=makeFixture();$db->active=false;$db->instrumented=false;
+    $result=$snapshot($db);
+    if($result['scope']['commercial_total']!=='300.00'||$db->active||$db->rollbacks!==1
+        ||str_contains(implode(' ',$db->sql),'performance_schema')||str_contains(implode(' ',$db->sql),'FOR SHARE')
+        ||!in_array('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY',$db->sql,true))
+        throw new RuntimeException('UC004 snapshot violated ownership, evidence or SQL boundary');
+});
+$test('UC004 rejects ambient transaction without rolling it back',static function()use($snapshot,$reject):void{
+    $db=makeFixture();$reject(fn()=>$snapshot($db));if(!$db->active||$db->rollbacks!==0)throw new RuntimeException('Foreign transaction modified');
+});
+foreach(['database'=>'wrong_db','engine'=>'MyISAM','persistent'=>true] as $property=>$value) {
+    $test('UC004 rejects '.$property,static function()use($snapshot,$reject,$property,$value):void{
+        $db=makeFixture();$db->active=false;$db->$property=$value;$reject(fn()=>$snapshot($db));
+        if($db->active)throw new RuntimeException('Snapshot left open');
+    });
+}
+$test('UC004 rejects escaped reader and changed session',static function()use($reject):void{
+    $db=makeFixture();$db->active=false;
+    $owner=Uc091FrozenGroupQuoteReader::withUc004Snapshot($db,fn($r)=>$r);
+    $reject(fn()=>$owner->readUc004Snapshot($db,77));
+    $reject(fn()=>Uc091FrozenGroupQuoteReader::withUc004Snapshot($db,function($r)use($db){$db->session='456';return $r->readUc004Snapshot($db,77);}));
+    if($db->active)throw new RuntimeException('Snapshot left open');
+});
+foreach(['denySnapshot'=>'WEB_SNAPSHOT','denyQuote'=>'WEB_GROUP_QUOTE'] as $property=>$phase) {
+    $test('UC004 retains PDO cause and SQL phase '.$phase,static function()use($snapshot,$property,$phase):void{
+        $db=makeFixture();$db->active=false;$db->$property=true;
+        try{$snapshot($db);}catch(Prisma\Sif\Exception\SifException $e){
+            if($e->getMessage()==='UC004_SQL_'.$phase&&$e->getPrevious() instanceof PDOException&&!$db->active)return;
+        }
+        throw new RuntimeException('Missing diagnostic or rollback');
+    });
+}
 echo json_encode(['scope'=>'UC091_AUTH_WEB_QUOTE_READER_PDO_OFFLINE','passed'=>$passed,'failed'=>count($errors),'errors'=>$errors,'mysql'=>'NOT_EXECUTED'],JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),PHP_EOL;
 exit($errors===[]?0:1);
