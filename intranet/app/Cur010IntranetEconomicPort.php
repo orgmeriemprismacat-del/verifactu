@@ -31,6 +31,18 @@ final class Cur010IntranetEconomicPort
         }
         return $r['result']['ready'];
     }
+    /** Advisory only, with the same HMAC ACL. Older/partial PAY releases
+     * cannot accidentally qualify a destructive cancellation. */
+    public static function cancellationReadiness(PDO $web,SifInternalApiClient $client,string $actor,array $roles):bool
+    {
+        try {
+            $uuid=$web->query('SELECT @@server_uuid')->fetchColumn();
+            if (!is_string($uuid)||$uuid==='') return false;
+            $r=$client->courseStatusEconomics($actor,$roles,['action'=>'cancellation_readiness','server'=>$uuid]);
+            return ($r['_http_status']??null)===200&&($r['ok']??null)===true
+                &&($r['result']['qualified']??null)===true;
+        } catch (Throwable) {return false;}
+    }
     private function scalar(string $sql,array $args=[]):mixed
     {$q=$this->web->prepare($sql);if (!$q||!$q->execute($args)) throw new RuntimeException('CUR010_WEB_LEASE_UNAVAILABLE',503);return $q->fetchColumn();}
     public static function editionLock(string $e):string

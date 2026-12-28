@@ -9,6 +9,7 @@ $gateway=file_get_contents($root.'/app/ajax/cursos/desarCanvisEstatEnviarMsg.php
 checkPreviewBridge(str_contains($bridge,'IntranetCourseStateCommand::authorize($server)'));
 checkPreviewBridge(str_contains($bridge,"if (\$input['action']!=='preview_cancellation')"));
 checkPreviewBridge(!str_contains($bridge,'$manager->confirm('));
+checkPreviewBridge(str_contains($bridge,"IntranetDevOwnerConnection::bundle('WEB')") && !str_contains($bridge,"IntranetDevOwnerConnection::open('WEB')"));
 checkPreviewBridge(str_contains($bridge,'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY'));
 checkPreviewBridge(str_contains($bridge,'CourseCancellationPreview::build($source)'));
 checkPreviewBridge(str_contains($bridge,'renderCourseCancellationPreview($plan)'));

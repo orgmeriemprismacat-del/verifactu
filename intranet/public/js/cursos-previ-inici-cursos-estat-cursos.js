@@ -19,11 +19,71 @@
     const uncertain = new Map(); // No automatic repeat after ambiguous results.
     const saveButton = () => root.querySelector('#guardar-canvis-envia');
     const canConfirm = () => saveButton()?.dataset.courseStatusConfirmReady === '1';
+    const canCancel = () => canConfirm() && saveButton()?.dataset.courseStatusCancellationReady === '1';
+    const hasPreview = () => /^[a-f0-9]{64}$/.test(root.querySelector('#course-status-preview-csrf')?.value ?? '');
     const operationKey = code => edition + ':' + code;
+    const referenceKey = original => JSON.stringify([original.edition.any,original.edition.mes])+':'+original.edition.curs;
+    const pendingReferences = new Map();
+    const recoveryNamespace = () => {
+        const scope=root.querySelector('#course-status-preview-csrf')?.dataset.courseRecoveryScope;
+        return /^[a-f0-9]{64}$/.test(scope??'')?'cur010-pending:'+scope:null;
+    };
+    // Persist only operation identifiers and non-personal course scope in
+    // this browser tab/session. Never persist CSRF, mail, money or responses.
+    // The local record prevents an accidental repeat; the server alone owns
+    // the root and decides whether its original request can be recovered.
+    const normalizeReference = value => {
+        const e=value?.edition;
+        if (!e || !/^20[0-9]{2}$/.test(e.any??'') || !/^(0[1-9]|1[0-2])$/.test(e.mes??'') ||
+            !/^[A-Za-z0-9_-]{1,50}$/.test(e.curs??'') || !/^[a-f0-9]{32}$/.test(value.request_id??'') ||
+            !['ACTIU','PENDENT','ANUL·LAT'].includes(value.from) || !['ACTIU','PENDENT','ANUL·LAT'].includes(value.to) ||
+            value.from===value.to || !['UNCERTAIN','QA_STAGED'].includes(value.state) ||
+            (value.state==='QA_STAGED' && value.to!=='ANUL·LAT')) return null;
+        return {action:'confirm',edition:{any:String(e.any),mes:String(e.mes),curs:String(e.curs)},
+            from:value.from,to:value.to,reason:'',request_id:value.request_id,fingerprint:null,confirmed:true,state:value.state};
+    };
+    const persistReferences = () => {
+        try {
+            const key=recoveryNamespace();
+            if (key) sessionStorage.setItem(key,JSON.stringify([...pendingReferences.values()]));
+        } catch { /* the original in-memory reference remains visible */ }
+    };
+    const rememberReference = (key, original, state='UNCERTAIN') => {
+        const record=normalizeReference({...original,state});
+        if (!record || referenceKey(record)!==key) throw new Error('Invalid original reference');
+        uncertain.set(key,record.request_id);
+        pendingReferences.set(key,record);
+        persistReferences();
+    };
+    const forgetReference = key => {
+        uncertain.delete(key); pendingReferences.delete(key); persistReferences();
+    };
+    const readReferences = () => {
+        try {
+            const key=recoveryNamespace(), data=key?JSON.parse(sessionStorage.getItem(key)??'[]'):[];
+            if (!Array.isArray(data)) return;
+            for (const raw of data) {
+                const r=normalizeReference(raw);
+                if (!r) continue;
+                const id=referenceKey(r);
+                if (pendingReferences.has(id)) continue;
+                uncertain.set(id,r.request_id); pendingReferences.set(id,r);
+            }
+        } catch { /* unavailable session storage cannot grant any write */ }
+    };
+    const markCancellationBlocked = result => {
+        if (!['CUR010_ADMISSION_UNQUALIFIED','CUR010_ADMISSION_SCHEMA_REQUIRED','CUR010_ADMISSION_TABLE_REQUIRED'].includes(result?.status)) return;
+        const button=saveButton();
+        if (button) delete button.dataset.courseStatusCancellationReady;
+        const warning=root.querySelector('#course-status-cancellation-message');
+        if (warning) warning.hidden=false;
+        for (const control of root.querySelectorAll('#course-status-recover button, button[data-course-recover]')) control.disabled=true;
+    };
+    const proposalBlocked = () => [...proposals].some(([code,change])=>
+        uncertain.has(operationKey(code)) || (change.to==='0' && !canCancel()));
     const updateSaveButton = () => {
         const button = saveButton();
-        if (button) button.disabled = !canConfirm() || saving || reading || proposals.size === 0 || !edition
-            || [...proposals.keys()].some(code => uncertain.has(operationKey(code)));
+        if (button) button.disabled = !canConfirm() || saving || reading || proposals.size === 0 || !edition || proposalBlocked();
     };
     const count = v => Number.isSafeInteger(v) && v >= 0;
     const validSummary = (summary, original) => {
@@ -126,9 +186,9 @@
         if (testDelivered) body.append(element('p','course-summary-warning','Correus enviats a l’adreça de test; no equivalen a l’acceptació dels destinataris reals. Conserva la referència de l’operació; el test no allibera el circuit d’ACK real.'));
         if (status==='OWNER_RESULT_UNKNOWN') body.append(element('p','course-summary-warning','El darrer pas té un resultat incert; conserva la referència original. El resum mostra els darrers rebuts verificats.'));
         const actions=element('div','course-summary-actions');
-        if (retry && canConfirm()) {
+        if (retry && canCancel()) {
             const button=element('button','course-status-button','Recuperar anul·lació original');
-            button.type='button';button.addEventListener('click',()=>retry(button));actions.append(button);
+            button.type='button';button.dataset.courseRecover='1';button.addEventListener('click',()=>retry(button));actions.append(button);
         }
         const close=element('button','course-summary-action','Tancar resum');
         close.type='button';close.addEventListener('click',()=>{
@@ -154,13 +214,14 @@
             if(existing) {existing.replaceWith(row);return;}
         } else {
             row.className='course-status-operation-card';
-            row.append(element('strong','',code),element('p','',text));
+            row.append(element('strong','',original?code+' · '+original.edition.mes+'/'+original.edition.any:code),element('p','',text));
             if (original) row.dataset.operationId=original.request_id;
-            if (retry && canConfirm()) {
+            if (retry && canCancel()) {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'course-status-button course-status-button-secondary';
                 button.textContent = 'Recuperar anul·lació original';
+                button.dataset.courseRecover='1';
                 button.addEventListener('click', () => retry(button));
                 row.append(' ',button);
             }
@@ -187,7 +248,7 @@
             result.children_verified===result.children_total && result.notice_counts &&
             count(result.notice_counts.qa) && result.notice_counts.qa>0 &&
             ['accepted','pending','review'].every(k=>result.notice_counts[k]===0))
-            return {done:true,text:'Anul·lació desada. Comunicats enviats exclusivament a test; no equival a ACK real.'};
+            return {done:true,testOnly:true,text:'Anul·lació desada. Comunicats enviats exclusivament a test; no equival a ACK real.'};
         if (change.to === '0' && result?.status === 'ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE' &&
             result.academic === 'COMMITTED' && result.economic === 'SEPARATE_DECISIONS' &&
             result.communications === 'ACKNOWLEDGED' && result.request_id === requestId)
@@ -225,8 +286,8 @@
             CUR010_ECONOMIC_API_UNAVAILABLE:'L’API econòmica de PAY DEV no està disponible.',
             CUR010_EDITION_BUSY:'Una altra operació està bloquejant aquesta edició.',
             CUR010_DATABASE_ERROR:'Error de base de dades.',
-            CUR010_ADMISSION_UNQUALIFIED:'La protecció acadèmica de l’anul·lació no està disponible.',
-            CUR010_ADMISSION_SCHEMA_REQUIRED:'Falten funcions d’admissió de l’anul·lació a WEB DEV. Cal completar la migració.',
+            CUR010_ADMISSION_UNQUALIFIED:'Falta la qualificació PHP de concurrència dels escriptors WEB/PAY DEV. L’anul·lació està bloquejada.',
+            CUR010_ADMISSION_SCHEMA_REQUIRED:'L’esquema auxiliar d’admissió de WEB DEV no és compatible. Cal revisar les taules i els índexs de la migració PHP.',
             CUR010_PAY_SCHEMA_UNAVAILABLE:'Falten elements de l’esquema econòmic a PAY DEV. Cal comprovar les migracions.',
             CUR010_ADMISSION_BUSY:'Hi ha una anul·lació pendent de conciliació per a aquesta edició.',
             CUR010_ORIGINAL_ROOT_MISSING:'No hi ha una arrel d’anul·lació amb aquesta referència.',
@@ -259,34 +320,42 @@
         });
     };
     const recoverCancellation = async (original, change, key, button, manual=false) => {
-        if (!canConfirm() || saving || (!manual && uncertain.get(key)!==original.request_id) ||
+        if (!canCancel() || saving || reading || (!manual && uncertain.get(key)!==original.request_id) ||
             (manual && uncertain.has(key) && uncertain.get(key)!==original.request_id)) return;
         if (!await askConfirmation('Recuperar l’anul·lació original','No es crearà cap anul·lació nova.',
             [original.edition.curs+' · Referència '+original.request_id],'Recupera')) return;
-        if (!canConfirm() || saving || (!manual && uncertain.get(key)!==original.request_id)) return;
+        if (!canCancel() || saving || reading || (!manual && uncertain.get(key)!==original.request_id) ||
+            (manual && uncertain.has(key) && uncertain.get(key)!==original.request_id)) return;
         const csrf=root.querySelector('#course-status-preview-csrf')?.value;
         if (!/^[a-f0-9]{64}$/.test(csrf??'')) return;
-        uncertain.set(key,original.request_id);
+        rememberReference(key,original);
         saving=true; button.disabled=true; updateSaveButton();
         const code=original.edition.curs;
         try {
             const response=await fetch('/ajax/cursos/desarCanvisEstatEnviarMsg.php',{
                 method:'POST',credentials:'same-origin',cache:'no-store',
                 headers:{'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
-                body:JSON.stringify({...original,action:'resume_cancellation',fingerprint:null})
+                body:JSON.stringify({action:'resume_cancellation',edition:original.edition,from:original.from,to:'ANUL·LAT',reason:'',request_id:original.request_id,fingerprint:null,confirmed:true})
             });
             if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('unverified');
             const result=await response.json();
+            markCancellationBlocked(result);
             const description=describeResult(result,change,original.request_id);
-            operationResult(code,description.text+' Referència: '+original.request_id, (response.ok && description.done)||(response.status===409 && result.status==='CUR010_ORIGINAL_ROOT_MISSING')?null:b=>recoverCancellation(original,change,key,b),result,original);
-            if ((response.ok && description.done) || (response.status===409 && result.status==='CUR010_ORIGINAL_ROOT_MISSING')) {
-                uncertain.delete(key);
+            const terminal=(response.ok&&description.done&&!description.testOnly)
+                || (response.status===409&&result.status==='CUR010_ORIGINAL_ROOT_MISSING');
+            operationResult(code,description.text+' Referència: '+original.request_id, terminal?null:b=>recoverCancellation(original,change,key,b),result,original);
+            if (response.ok&&description.testOnly) {
+                rememberReference(key,original,'QA_STAGED');
+                if (operationKey(code)===key) proposals.delete(code);
+                button.disabled=!canCancel();
+            } else if (terminal) {
+                forgetReference(key);
                 if (operationKey(code)===key && description.done) proposals.delete(code);
-                if (manual) button.disabled=false; else button.remove();
-            } else button.disabled=false;
+                if (manual) button.disabled=!canCancel(); else button.remove();
+            } else button.disabled=!canCancel();
         } catch {
-            operationResult(code,'Resultat incert. Conserva la referència original: '+original.request_id);
-            button.disabled=false;
+            operationResult(code,'Resultat incert. Conserva la referència original: '+original.request_id,b=>recoverCancellation(original,change,key,b),null,original);
+            button.disabled=!canCancel();
         } finally {
             saving=false;updateSaveButton();await search();
         }
@@ -294,7 +363,7 @@
     const confirmProposals = async () => {
         // Server-rendered readiness is advisory only. Every POST still
         // reauthorizes and checks the private execution bridge.
-        if (!canConfirm() || saving || saveButton()?.disabled || !edition || !proposals.size) return;
+        if (!canConfirm() || saving || reading || saveButton()?.disabled || !edition || !proposals.size || proposalBlocked()) return;
         const csrf = root.querySelector('#course-status-preview-csrf')?.value;
         const [any,mes] = JSON.parse(edition);
         if (!/^[a-f0-9]{64}$/.test(csrf??'') || !/^20[0-9]{2}$/.test(any) ||
@@ -306,7 +375,7 @@
         if (!await askConfirmation('Desar canvis i enviar', batch.length === 1 ?
             'Es desarà aquest canvi real a DEV.' : 'Es desaran aquests '+batch.length+' canvis reals a DEV, un per un.',
             batch.map(([code,change])=>code+' · '+labels[change.from]+' → '+labels[change.to]),'Desa canvis i envia')) return;
-        if (saving || edition!==selectedEdition || batch.length!==proposals.size ||
+        if (saving || reading || proposalBlocked() || edition!==selectedEdition || batch.length!==proposals.size ||
             batch.some(([code,change])=>proposals.get(code)!==change || uncertain.has(operationKey(code)))) return;
         saving = true; updateSaveButton();
         const button = saveButton();
@@ -327,9 +396,9 @@
                 const frozenImpact = frozenImpacts.get(code);
                 const fingerprint = change.to === '0' && frozenImpact?.code===code &&
                     frozenImpact.edition===edition && frozenImpact.from===change.from ? frozenImpact.fingerprint : null;
-                uncertain.set(key,requestId);
                 const original={action:'confirm',edition:{any,mes,curs:code},from:labels[change.from],
                     to:labels[change.to],reason:'',request_id:requestId,fingerprint,confirmed:true};
+                rememberReference(key,original);
                 const retry=change.to==='0'?button=>recoverCancellation(original,change,key,button):null;
                 try {
                     const response = await fetch('/ajax/cursos/desarCanvisEstatEnviarMsg.php',{
@@ -339,18 +408,21 @@
                     });
                     if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('unverified');
                     const result=await response.json();
+                    markCancellationBlocked(result);
                     const description=describeResult(result,change,requestId);
                     const blockedBeforeRoot=response.status===409 && ['SPECIALIST_EXECUTOR_UNAVAILABLE','CHILD_OWNER_UNAVAILABLE'].includes(result.status);
                     const notStarted=result.not_started===true;
-                    operationResult(code,description.text+' Referència: '+requestId,notStarted || blockedBeforeRoot || (response.ok && description.done)?null:retry,result,original);
+                    operationResult(code,description.text+' Referència: '+requestId,notStarted || blockedBeforeRoot || (response.ok && description.done && !description.testOnly)?null:retry,result,original);
                     // No new root or enrollment effects: don't show a false
                     // recovery button. Keep the operation reference for inspection.
-                    if (notStarted || blockedBeforeRoot) {uncertain.delete(key); break;}
+                    if (notStarted || blockedBeforeRoot) {forgetReference(key); break;}
                     if (!response.ok || !description.done) {
                         proposals.delete(code); // uncertain reference remains locked, independent selections remain available
                         break;
                     }
-                    uncertain.delete(key); proposals.delete(code);
+                    if (description.testOnly) rememberReference(key,original,'QA_STAGED');
+                    else forgetReference(key);
+                    proposals.delete(code);
                 } catch {
                     operationResult(code,'Resultat incert. No repetir; referència: '+requestId,retry,null,original);
                     proposals.delete(code);
@@ -362,6 +434,7 @@
                 operationResult(code,'No executat: el lot s’ha aturat en el canvi anterior. No s’ha enviat cap ordre per a aquest curs.');
             }
             controls.forEach((el,i)=>{el.disabled=states[i];});
+            if (!canCancel()) for (const control of root.querySelectorAll('#course-status-recover button, button[data-course-recover]')) control.disabled=true;
             saving=false; button?.removeAttribute('aria-busy'); updateSaveButton();
             // Always reload authoritative state, never paint proposed results.
             await search();
@@ -376,14 +449,16 @@
         if (body) body.replaceChildren();
         if (message) message.textContent = '';
     };
-    const previewCancellation = async code => {
-        const change = proposals.get(code);
+    const previewCancellation = async (code, consultOnly=false) => {
+        const change = consultOnly ? {from:rows.get(code)?.from,to:'0'} : proposals.get(code);
+        const selectedEdition=edition;
+        const stillCurrent=()=>edition===selectedEdition && (consultOnly?rows.get(code)?.from===change.from:proposals.get(code)===change);
         const csrf = root.querySelector('#course-status-preview-csrf')?.value;
         const panel = root.querySelector('#course-status-impact');
         const message = root.querySelector('#course-status-impact-message');
         const body = root.querySelector('#course-status-impact-body');
         if (!change || change.to !== '0' || !['1','P'].includes(change.from) ||
-            !edition || !/^[a-f0-9]{64}$/.test(csrf ?? '') || !panel || !message || !body) return;
+            !edition || !/^[a-f0-9]{64}$/.test(csrf ?? '') || !panel || typeof panel.showModal!=='function' || !message || !body) return;
         const [any,mes] = JSON.parse(edition);
         // Match the exact intersection of the manager and impact reader identity contracts.
         if (!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes) || !/^[A-Za-z0-9_-]{1,50}$/.test(code)) {
@@ -399,15 +474,18 @@
                 headers: {'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
                 body: JSON.stringify({action:'preview_cancellation', edition:{any,mes,curs:code}, from:labels[change.from]})
             });
-            if (impactRequest !== controller || proposals.get(code) !== change) return;
+            if (impactRequest !== controller || !stillCurrent()) return;
             if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+                const detail=await response.json().catch(()=>null);
+                const ref=/^[a-f0-9]{16}$/.test(detail?.reference??'')?' Referència: '+detail.reference+'.':'';
                 const error = response.status === 401 || response.status === 403 ? 'Sessió, permís d’edició o token no vàlid.'
                     : response.status === 409 ? 'L’edició ha canviat o no és inequívoca. Torna a fer la cerca.'
+                    : detail?.status==='CUR010_WEB_SCHEMA_UNAVAILABLE'?'Falten elements de l’esquema acadèmic WEB DEV.'
                     : 'Previsualització no disponible.';
-                throw new Error(error);
+                throw new Error(error+ref);
             }
             const result = await response.json();
-            if (impactRequest !== controller || proposals.get(code) !== change) return;
+            if (impactRequest !== controller || !stillCurrent()) return;
             if (result.status !== 'PREVIEW_ONLY' || result.execution_allowed !== false ||
                 !/^[a-f0-9]{64}$/.test(result.fingerprint ?? '') || typeof result.html !== 'string')
                 throw new Error('Resposta d’impacte no acreditada.');
@@ -416,8 +494,8 @@
             // Keep the entire fragment inert even if the owner view changes later.
             for (const control of body.querySelectorAll('button,input,select,textarea,fieldset')) control.disabled = true;
             for (const link of body.querySelectorAll('a[href]')) link.removeAttribute('href');
-            impacts.set(code,{code, edition, from:change.from, fingerprint:result.fingerprint});
-            message.textContent = 'Curs '+code+' · Consulta d’impacte abans de desar.' + (canConfirm() ? '' : ' Desament bloquejat.');
+            if (!consultOnly) impacts.set(code,{code, edition, from:change.from, fingerprint:result.fingerprint});
+            message.textContent = 'Curs '+code+' · Consulta d’impacte abans de desar.' + (canCancel() ? '' : ' Desament bloquejat.');
         } catch (error) {
             if (impactRequest !== controller || error.name === 'AbortError') return;
             impacts.delete(code); body.replaceChildren();
@@ -452,6 +530,7 @@
                 button.dataset.courseImpactCode = code; button.textContent = 'Consultar impacte';
                 button.disabled = !root.querySelector('#course-status-preview-csrf');
                 action.append(button);
+                if (!canCancel()) action.append(element('small','course-status-cancel-note','Desament bloquejat'));
             } else {
                 action.textContent = change.from === '0'
                     ? 'Reactivació acadèmica'
@@ -460,12 +539,16 @@
             tr.append(action); tbody.append(tr);
         }
         count.textContent = proposals.size === 1 ? '1 canvi pendent de desar' : proposals.size+' canvis pendents de desar';
+        const cancellationBlocked=[...proposals.values()].some(p=>p.to==='0'&&!canCancel());
+        if (cancellationBlocked) count.append(element('span','course-status-cancel-note',' · Treu les anul·lacions bloquejades per desar els canvis ordinaris.'));
         selection.hidden = proposals.size === 0;
         preview.hidden = proposals.size === 0;
         updateSaveButton();
     };
     const paintStates = () => {
         const enabled = canConfirm();
+        const focused=document.activeElement?.dataset?.courseStateCode;
+        let restoreFocus=null;
         for (const [code, row] of rows) {
             const change = proposals.get(code);
             const state = change?.to ?? row.from;
@@ -482,9 +565,14 @@
                 tag.textContent = 'Abans: ' + labels[row.from];
                 row.cell.closest('tr')?.classList.add('course-status-row-changed');
                 row.cell.replaceChildren(node, tag);
-            } else { row.cell.closest('tr')?.classList.remove('course-status-row-changed'); row.cell.replaceChildren(node); }
+            } else {
+                row.cell.closest('tr')?.classList.remove('course-status-row-changed'); row.cell.replaceChildren(node);
+                if (uncertain.has(operationKey(code))) row.cell.append(element('small','course-status-original course-status-cancel-note','Operació pendent de revisar'));
+            }
+            if (focused===code && node.tagName==='BUTTON') restoreFocus=node;
         }
         showPreview();
+        restoreFocus?.focus({preventScroll:true});
     };
     const bindRows = result => {
         const next = new Map();
@@ -494,7 +582,7 @@
             const code = tr.cells[0].textContent.trim();
             const state = tr.cells[5].textContent.trim();
             const from = Object.keys(labels).find(key => labels[key] === state);
-            if (!code || !from) continue;
+            if (!/^[A-Za-z0-9_-]{1,50}$/.test(code) || !from) continue;
             if (next.has(code)) duplicates.add(code);
             else next.set(code, {from, cell: tr.cells[5],title:tr.cells[1].textContent.trim()});
         }
@@ -521,7 +609,8 @@
         });
         if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) {
             const detail = await response.json().catch(() => null);
-            const ref = typeof detail?.reference === 'string' && /^[a-f0-9]{16}$/.test(detail.reference) ? detail.reference : '';
+            const candidate=detail?.reference ?? response.headers.get('X-Course-Status-Reference');
+            const ref = typeof candidate === 'string' && /^[a-f0-9]{16}$/.test(candidate) ? candidate : '';
             const error = new Error(response.status === 401 ? 'La sessió ha caducat. Torna a iniciar sessió.' :
                 response.status === 403 ? 'No tens autorització per consultar aquesta informació.' :
                 response.status === 422 ? 'Revisa l’any i el mes seleccionats.' :
@@ -548,7 +637,7 @@
             heading.querySelector('h2').textContent = any && mes ? 'Resultats de la cerca ' + mes + '/' + any : 'Resultats de la cerca';
         }
         const actions = root.querySelector('#course-status-actions');
-        if (actions) actions.hidden = !root.querySelector('#course-status-operation-rows')?.children.length;
+        if (actions) actions.hidden = !canConfirm() && !root.querySelector('#course-status-operation-rows')?.children.length;
     };
     const search = async () => {
         const form = root.querySelector('#course-status-search');
@@ -611,6 +700,15 @@
                 info.replaceWith(link);
             }
             bindRows(result);
+            if (hasPreview() && !canCancel()) for (const [code,row] of rows) {
+                if (!['1','P'].includes(row.from)) continue;
+                const target=row.cell.closest('tr')?.cells[6];
+                if (!target) continue;
+                const preview=element('button','course-status-row-impact','Impacte');
+                preview.type='button';preview.dataset.courseImpactRead=code;
+                preview.setAttribute('aria-label','Consultar impacte d’anul·lar '+code);
+                target.append(preview);
+            }
             if (panel) panel.hidden = false;
             root.querySelector('#course-status-fallback-heading').hidden = true;
             const actions = root.querySelector('#course-status-actions');
@@ -629,7 +727,7 @@
     root.addEventListener('submit', event => {
         if (event.target.id === 'course-status-recover') {
             event.preventDefault();
-            if (!canConfirm() || saving || !event.target.reportValidity()) return;
+            if (!canCancel() || saving || reading || !event.target.reportValidity()) return;
             const data=new FormData(event.target);
             const [any,mes,curs,from,request_id]=['any','mes','curs','from','request_id'].map(k=>String(data.get(k)));
             if (!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes) || !/^[A-Za-z0-9_-]{1,50}$/.test(curs) ||
@@ -647,6 +745,8 @@
         if (close) { close.closest('dialog')?.close('cancel'); return; }
         if (saving) return;
         if (event.target.closest('#guardar-canvis-envia')) { confirmProposals(); return; }
+        const consultButton=event.target.closest('button[data-course-impact-read]');
+        if (consultButton) {previewCancellation(consultButton.dataset.courseImpactRead,true);return;}
         const impactButton = event.target.closest('button[data-course-impact-code]');
         if (impactButton) { previewCancellation(impactButton.dataset.courseImpactCode); return; }
         if (event.target.closest('#course-status-reset')) {
@@ -693,16 +793,24 @@
             const form = root.querySelector('#course-status-search');
             if (!form) throw new Error('COURSE_STATUS_INVALID_VIEW');
             // Detect partial FTP releases, stale/intercepted CSS or an absent stylesheet.
-            if (getComputedStyle(root).getPropertyValue('--cs-ui-revision').trim() !== '20261228-2') {
+            if (getComputedStyle(root).getPropertyValue('--cs-ui-revision').trim() !== '20261228-3') {
                 const warning = element('p','course-status-asset-warning','L’estil d’aquest apartat no està actualitzat. Revisa el CSS de la versió desplegada i recarrega la pàgina.');
                 warning.setAttribute('role','status'); root.prepend(warning);
             }
             root.querySelector('#course-status-impact')?.addEventListener('close', event => {
                 if (!event.target.open) { impactRequest?.abort(); impactRequest=null; }
             });
+            readReferences();
+            for (const [key,original] of pendingReferences) {
+                const change={from:Object.keys(labels).find(k=>labels[k]===original.from),to:Object.keys(labels).find(k=>labels[k]===original.to)};
+                operationResult(original.edition.curs,
+                    (original.state==='QA_STAGED'?'Anul·lació acadèmica confirmada; ACK natural pendent.':'Resultat pendent de verificar; no repetir.')+' Referència: '+original.request_id,
+                    original.to==='ANUL·LAT'?button=>recoverCancellation(original,change,key,button):null,null,original);
+            }
+            if (pendingReferences.size) root.querySelector('#course-status-actions').hidden=false;
             if (form.elements.any.value && form.elements.mes.value) search();
-        } catch {
-            root.replaceChildren(element('p','course-status-init-error','No s’ha pogut carregar l’apartat. Recarrega la pàgina o comprova els permisos.'));
+        } catch (error) {
+            root.replaceChildren(element('p','course-status-init-error',(error.publicMessage || 'No s’ha pogut carregar l’apartat. Recarrega la pàgina o comprova els permisos.')+(error.reference?' Referència: '+error.reference+'.':'')));
         } finally {
             root.removeAttribute('aria-busy');
         }

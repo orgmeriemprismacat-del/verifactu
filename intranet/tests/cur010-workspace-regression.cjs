@@ -4,7 +4,7 @@ const src=fs.readFileSync(path.join(__dirname,'../public/js/cursos-previ-inici-c
 // Execute actual pure response validators, not the AJAX or write endpoints.
 const section=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b));
 const {validSummary,describeResult}=vm.runInNewContext(section('    const count =','    const element =')+
-    "const labels={'1':'ACTIU','P':'PENDENT','0':'ANUL·LAT'};"+section('    const describeResult =','    const recoverCancellation =')+
+    "const labels={'1':'ACTIU','P':'PENDENT','0':'ANUL·LAT'};"+section('    const describeResult =','    // Native dialogs')+
     '\n({validSummary,describeResult})');
 const original={to:'ANUL·LAT',request_id:'a'.repeat(32),edition:{any:'2027',mes:'01',curs:'ACO'}};
 const summary={version:1,request_id:original.request_id,edition_id:'2027:01:ACO',
@@ -18,6 +18,24 @@ const result={status:'ACADEMIC_COMPLETED_TEST_NOTICES',request_id:original.reque
 assert.equal(describeResult(result,{to:'0'},original.request_id).done,true);
 assert.equal(describeResult({...result,notice_counts:{...result.notice_counts,pending:1}},{to:'0'},original.request_id).done,false);
 assert.equal(describeResult({...result,request_id:'wrong'},{to:'0'},original.request_id).done,false);
-assert.match(src,/if \(blockedBeforeRoot\) \{uncertain.delete\(key\)/);
+assert.match(src,/if \(notStarted \|\| blockedBeforeRoot\) \{forgetReference\(key\)/);
 assert.doesNotMatch(src,/course-status-simulation/);
-console.log('CUR010 workspace regression: 8 checks PASS');
+assert.equal(describeResult(result,{to:'0'},original.request_id).testOnly,true);
+const storage=new Map();
+const scope='f'.repeat(64);
+const ctx={sessionStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)},root:{querySelector:()=>({dataset:{courseRecoveryScope:scope}})}};
+const refs=()=>vm.runInNewContext("const edition=JSON.stringify(['2027','01']);const uncertain=new Map();const proposals=new Map();const canCancel=()=>false;"+section('    const operationKey =','    const markCancellationBlocked =')+section('    const proposalBlocked =','    const updateSaveButton =')+'\n({normalizeReference,referenceKey,rememberReference,forgetReference,readReferences,pendingReferences,uncertain,proposalBlocked,proposals})',{...ctx});
+const request={...original,from:'ACTIU',state:'UNCERTAIN',csrf:'must not persist',money:42,reason:'must not persist'};
+const a=refs(),key=a.referenceKey(request);
+assert.equal(a.normalizeReference({...request,request_id:'invalid'}),null);
+assert.equal(a.normalizeReference({...request,edition:{...request.edition,mes:'13'}}),null);
+assert.equal(a.normalizeReference({...request,state:'QA_STAGED',to:'PENDENT'}),null);
+a.rememberReference(key,request,'QA_STAGED');
+const stored=storage.get('cur010-pending:'+scope);
+assert.ok(stored.includes(request.request_id));assert.ok(!stored.includes('must not persist')&&!stored.includes('money'));
+const b=refs();b.readReferences();
+assert.equal(b.pendingReferences.get(key).state,'QA_STAGED');assert.equal(b.uncertain.get(key),request.request_id);
+b.proposals.set('ACO',{from:'1',to:'P'});assert.equal(b.proposalBlocked(),true);
+b.forgetReference(key);assert.equal(b.proposalBlocked(),false);
+b.proposals.set('ACO',{from:'1',to:'0'});assert.equal(b.proposalBlocked(),true);
+console.log('CUR010 workspace response, recovery, qualification checks PASS');
