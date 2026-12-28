@@ -5,8 +5,7 @@ use Prisma\Sif\Repository\EditionCancellationManifestRepository as Roots;
 require_once __DIR__.'/Cur010WebEditionAdmission.php';
 
 /** WEB exclusion marker, NOT a new root or financial/academic journal.
- * The canonical SIF root remains the authority for release. The manually
- * qualified WEB triggers serialize native writers on the actual curs row.
+ * The canonical SIF root remains the authority for release. Qualified PHP owners hold the same edition lease.
  * Only the private CUR010 owner is granted INSERT/DELETE of the auxiliary marker. */
 final class CourseCancellationWebAdmissionFence
 {
@@ -48,9 +47,8 @@ final class CourseCancellationWebAdmissionFence
         return Cur010WebEditionAdmission::marker($this->web,$this->scope['edition_id'],$lock?'UPDATE':null);
     }
 
-    /** Marker comes BEFORE the SIF root/census. Any native transaction that
-     * passed the trigger first commits before this row can be exclusively
-     * acquired; any later native transaction sees the committed exclusion. */
+    /** Marker comes BEFORE the SIF root/census. Any qualified participating writer owns the same lease until its commit;
+     * later writers cannot obtain it until the marker/root is reconciled. */
     private function change(bool $claim):void
     {
         if (!$this->leaseHeld() || $this->web->inTransaction() || !$this->web->beginTransaction())
@@ -76,7 +74,7 @@ final class CourseCancellationWebAdmissionFence
     private function qualified():bool
     {
         try {
-            return (string)$this->web->query('SELECT (cur010_aux_admission_guard_ready() AND cur010_aux_gift_admission_guard_ready() AND cur010_aux_group_payer_admission_guard_ready())')->fetchColumn()==='1';
+            return \Prisma\Sif\Service\Cur010PhpAdmissionReadiness::qualified($this->web);
         } catch (Throwable) {return false;}
     }
 
@@ -96,10 +94,9 @@ final class CourseCancellationWebAdmissionFence
             || $this->sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
             || $this->web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
             throw new DomainException('CUR010 WEB admission unavailable',503);
-        // A marker without the qualified trigger set is not a fence. The
-        // definer's read-only probe avoids granting TRIGGER to the PHP owner.
+        // A marker is not a fence without the independently reviewed PHP owners.
         if (!$this->qualified())
-            throw new DomainException('CUR010 WEB admission triggers unavailable',503);
+            throw new DomainException('CUR010_ADMISSION_UNQUALIFIED',503);
         $exists=$this->rootExists();
         if (!$exists) {
             if ($resumeOnly) {

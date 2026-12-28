@@ -19,7 +19,6 @@ final class Cur010LeaseStatement extends PDOStatement {
     public function __construct(private Cur010LeaseDb $db,private string $sql){}
     public function execute(?array $params=null):bool {return true;}
     public function fetchColumn(int $column=0):mixed {
-        if(str_contains($this->sql,'cur010_aux_admission_guard_ready()'))return (int)$this->db->qualified;
         if(str_contains($this->sql,'@@server_uuid'))return $this->db->server;
         if(str_contains($this->sql,'DATABASE()'))return $this->db->schema;
         if(str_contains($this->sql,'= CONNECTION_ID()'))return '0';
@@ -47,9 +46,11 @@ try {
     $admission=(new ReflectionClass(Cur010HmacEconomics::class))->getMethod('marker');
     ok(!$admission->invoke($owner,$scope),'PAY rejects absent auxiliary marker');
     $web->marker=str_repeat('b',32);ok(!$admission->invoke($owner,$scope),'PAY rejects foreign auxiliary marker');
-    $web->marker=$scope['request_id'];ok($admission->invoke($owner,$scope),'PAY accepts exact auxiliary marker and new guards');
+    $web->marker=$scope['request_id'];ok(!$admission->invoke($owner,$scope),'PAY rejects exact marker without actual PHP evidence');
     $web->qualified=false;ok(!$admission->invoke($owner,$scope),'PAY rejects unqualified auxiliary marker');
     $web->qualified=true;$web->marker=null;
+    $check=['action'=>'admission_readiness','scope'=>$scope,'lease'=>['server'=>'server-A','connection'=>'42'],'args'=>[]];
+    ok($owner->run($check)===['qualified'=>false],'read-only qualification denies missing evidence before marker');
     $p=['action'=>'ingress','scope'=>$scope,'lease'=>['server'=>'server-A','connection'=>'42'],'args'=>[]];
     ok($owner->run($p)===['available'=>true],'actual external edition and request locks may authorize economic read');
     $m=['operation_id'=>str_repeat('b',32),'event_uuid'=>'12345678-1234-1234-1234-123456789abc','actor'=>'secretaria',

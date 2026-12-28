@@ -7,7 +7,7 @@
     },
     {
       "path": "DescompteGrup.php",
-      "sha256": "a005312b37b2afdb7ae7074eae33d533a1c09bc3b1338ca9870ad4c1f1c7219d"
+      "sha256": "2a0787fad06a34c616280133ce0524a1c414d543175e08c7d5109b52bfba963b"
     },
     {
       "path": "PagamentCursAutomatic.php",
@@ -59,7 +59,7 @@
     },
     {
       "path": "ajax/enviarInscripcioTaller.php",
-      "sha256": "fa280efc734997418865b19e361431038e531b5f7a239bb5be288b0a9775fc17"
+      "sha256": "19b91b7603ca6ef4fb05dcf6ff1ca1095e642a961006dd6307899ce2311289a5"
     },
     {
       "path": "ajax/mostrarErrorEfectuarPagamentAutomatic.php",
@@ -643,11 +643,11 @@
     },
     {
       "path": "ConnexioBBDD.php",
-      "sha256": "55e1072e6a398d974b2c0f4d1e20bed69a93b12beafad0a12439dcd94b27b72b"
+      "sha256": "b6f1dee019a1820a720bc3feddba8ae7e70f836509808744289f9cf2de3b4075"
     },
     {
       "path": "ConnexioBBDD_PreparedStatment.php",
-      "sha256": "096abed89f1b71aab61d3f286048d57d654d9410450c92c9554e18a5f1f8c81c"
+      "sha256": "2df7d482b9b87c932142f9f870ee922649fddca3fe81ded95eb2b825705a3e24"
     },
     {
       "path": "CourseCheckoutPostGuard.php",
@@ -1703,7 +1703,7 @@
     },
     {
       "path": "inc/Uc107MysqliEnrollmentMutexStore.php",
-      "sha256": "58954e860eee15c5d7b4fd4dd959809dfe54baaec8ecb5962ca828608a7c5b7c"
+      "sha256": "93e42417f0b8e5cb6f0eacef75ea683348687914ae7663ebf6d84dddef54cdad"
     },
     {
       "path": "inc/Uc107RecoveryPrivateClient.php",
@@ -3944,6 +3944,22 @@
     {
       "path": "inc/Cur010PdoEditionLease.php",
       "sha256": "48613430db1fae4b8e27f08a8464b24b4129755138d15f424bf794e2e343e31f"
+    },
+    {
+      "path": "inc/Cur010LegacyAdmissionSession.php",
+      "sha256": "b74d371ce08f3da324da851a2a71bf9f43626f6681d965deb73d848d653b1638"
+    },
+    {
+      "path": "inc/Cur010ScopedLegacyStatement.php",
+      "sha256": "b66fd96f6a2aaabf4b92965477e15081f2b1a2d43909b0fc8fc0874624ef39f9"
+    },
+    {
+      "path": "inc/Cur010WebEditionAdmission.php",
+      "sha256": "6b481cf2b080e8f0087f7cbe5fb8c55c11c9235fccfc54d87fc0c5d2dd9737bd"
+    },
+    {
+      "path": "inc/Cur010WebSharedWriter.php",
+      "sha256": "1e6eaa449a694bfcf7189731617f901aa8316a94063e6f370a0c8b8cd491def7"
     }
   ]
 }

@@ -2340,6 +2340,8 @@ class DescompteGrup {
 				$requestStmt->close();
 			}
 			$groupSqlStage = 'INSERT_RESPONSIBLE';
+			// Revalidate all participant edition leases on the native payer owner.
+			$uc107GroupBatch->assertOwned();
 			$insertRespGrup = "INSERT INTO respGrups (NOM, COGNOMS, DNI,
                          TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT,
                          TELEFON, CORREU, ADRECA, CODI_POSTAL, POBLACIO, IDPAG)

@@ -12,10 +12,10 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
      * an edition. Never borrow a named lock from another owner. */
     private array $editionByAcademic=[];
     private array $editionRefs=[];
+    private array $editionProofs=[];
 
     /** Establish the CUR010 lease on the same mysqli session before a new
-     * enrollment/receipt can be published. Non-course products have no curs
-     * parent; their existing native rules are unchanged. */
+     * enrollment/receipt can be published. Only the explicitly native TALLER owner may use its own parent. */
     public function acquireCourseEdition(string $academic,array $identity):void
     {
         if (getenv('SIF_ENV')!=='development'||getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')!=='1') return;
@@ -23,8 +23,12 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
             throw new RuntimeException('CUR010_WEB_LEASE_UNAVAILABLE',503);
         $year=(string)$identity['any'];$month=(string)$identity['mes'];$course=(string)$identity['curs'];
         $parent=$this->editionRow($year,$month,$course);
-        if ($parent===null) return;
-        [$year,$month,$course,$state]=$parent;
+        $taller=$parent===null;
+        if ($taller) {
+            if (!$this->tallerOnly||!$this->tallerParent($year,$month,$course))
+                throw new RuntimeException('CUR010_EDITION_PARENT_MISSING',409);
+            $state='1';
+        } else [$year,$month,$course,$state]=$parent;
         $edition=sprintf('%s:%02d:%s',$year,(int)$month,$course);
         if (!preg_match('/^20[0-9]{2}:(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/D',$edition)
             || isset($this->editionByAcademic[$academic])) throw new RuntimeException('CUR010_EDITION',409);
@@ -34,11 +38,23 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
         } elseif (!$this->acquire($name,0)) throw new RuntimeException('CUR010_EDITION_BUSY',409);
         $this->editionRefs[$name]=($this->editionRefs[$name]??0)+1;
         $this->editionByAcademic[$academic]=$name;
+        $this->editionProofs[$academic]=[$year,$month,$course,$parent,$taller];
         // Hold both leases until the native writer confirms its COMMIT.
-        if ($this->editionRow($year,$month,$course)!==$parent||$state==='0')
+        if ($this->editionRow($year,$month,$course)!==$parent||$state==='0'||($taller&&!$this->tallerParent($year,$month,$course)))
             throw new RuntimeException('CUR010_EDITION_EXCLUDED',409);
         $this->assertMarkerClear($year,$month,$course);
         $this->assertOwned($academic);
+    }
+
+    private function tallerParent(string $year,string $month,string $course):bool
+    {
+        $q=$this->db->prepare('SELECT CODI_CURS FROM info_taller WHERE `ANY`=? AND MES=? AND CODI_CURS=? AND ESTAT=1 AND DATAI>=CURRENT_DATE FOR SHARE');
+        if (!$q) throw new RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE',503);
+        try {
+            if (!$q->bind_param('sss',$year,$month,$course)||!$q->execute()||!$q->store_result())
+                throw new RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE',503);
+            return $q->num_rows===1;
+        } finally {$q->close();}
     }
 
     private function editionRow(string $year,string $month,string $course):?array
@@ -92,7 +108,7 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
      * @param array{type:string,country:string,number:string}|null $student
      * @param array<string,array{type:string,country:string,number:string}> $studentsByDocument GRUP only; same legacy keys.
      */
-    public function __construct(private mysqli $db, private ?array $student = null, private array $studentsByDocument = [], private bool $bufferCourseProofs = false)
+    public function __construct(private mysqli $db, private ?array $student = null, private array $studentsByDocument = [], private bool $bufferCourseProofs = false, private bool $tallerOnly = false)
     {
         if ($student !== null) {
             foreach (['type', 'country', 'number'] as $field) {
@@ -193,6 +209,12 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
     {
         if (!$this->isOwnedBySession($lockName)|| (isset($this->editionByAcademic[$lockName])&&!$this->isOwnedBySession($this->editionByAcademic[$lockName]))) {
             throw new RuntimeException('UC107_LOCK_OWNERSHIP_LOST');
+        }
+        if (isset($this->editionProofs[$lockName])) {
+            [$y,$m,$c,$parent,$taller]=$this->editionProofs[$lockName];
+            if ($this->editionRow($y,$m,$c)!==$parent||($taller&&!$this->tallerParent($y,$m,$c)))
+                throw new RuntimeException('CUR010_EDITION_EXCLUDED',409);
+            $this->assertMarkerClear($y,$m,$c);
         }
     }
 
@@ -328,7 +350,7 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
         $failure=null;
         try {$this->releaseLock($lockName);} catch (Throwable $e) {$failure=$e;}
         if ($edition!==null) {
-            unset($this->editionByAcademic[$lockName]);
+            unset($this->editionByAcademic[$lockName],$this->editionProofs[$lockName]);
             if (--$this->editionRefs[$edition]===0) {
                 unset($this->editionRefs[$edition]);
                 try {$this->releaseLock($edition);}

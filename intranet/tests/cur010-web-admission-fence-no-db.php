@@ -2,6 +2,11 @@
 declare(strict_types=1);
 require_once __DIR__.'/../../sif/src/autoload.php';
 require_once __DIR__.'/../app/CourseCancellationWebAdmissionFence.php';
+// Isolate marker state-machine checks from deployed qualification evidence.
+final class AdmissionQualificationFixture {
+    public static function qualified(PDO $db):bool {return $db->ready&&$db->giftReady&&$db->payerReady;}
+}
+class_alias(AdmissionQualificationFixture::class,'Prisma\Sif\Service\Cur010PhpAdmissionReadiness');
 
 final class AdmissionStmt extends PDOStatement {
     private array $rows=[];private int $changed=0;
@@ -23,7 +28,7 @@ final class AdmissionDb extends PDO {
     public function commit():bool {$this->tx=false;return true;}
     public function rollBack():bool {$this->marker=$this->before;$this->tx=false;return true;}
     public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false {
-        $s=new AdmissionStmt(fn()=>[[[$query==='SELECT (cur010_aux_admission_guard_ready() AND cur010_aux_gift_admission_guard_ready() AND cur010_aux_group_payer_admission_guard_ready())'?(int)($this->ready&&$this->giftReady&&$this->payerReady):$this->schema]],0]);$s->execute();return $s;
+        $s=new AdmissionStmt(fn()=>[[[$this->schema]],0]);$s->execute();return $s;
     }
     public function prepare(string $query,array $options=[]):PDOStatement|false {
         return new AdmissionStmt(function(array $args)use($query):array {
@@ -57,13 +62,13 @@ $lease=static function()use(&$live):bool{return $live;};
 $make=static fn()=>new CourseCancellationWebAdmissionFence($s,$w,$scope,$lease);
 $w->ready=false;
 try{$make()->run(fn()=>[],false);throw new LogicException('expected rejection');}
-catch(DomainException $e){verify($e->getCode()===503&&$w->writes===0,'missing qualified WEB trigger set denies before marker');}
+catch(DomainException $e){verify($e->getCode()===503&&$w->writes===0,'missing qualified WEB owners denies before marker');}
 $w->ready=true;$w->giftReady=false;
 try{$make()->run(fn()=>[],false);throw new LogicException('expected rejection');}
-catch(DomainException $e){verify($e->getCode()===503&&$w->writes===0,'missing linked gift trigger set denies before marker');}
+catch(DomainException $e){verify($e->getCode()===503&&$w->writes===0,'missing linked gift owner evidence denies before marker');}
 $w->giftReady=true;$w->payerReady=false;
 try{$make()->run(fn()=>[],false);throw new LogicException('expected rejection');}
-catch(DomainException $e){verify($e->getCode()===503&&$w->writes===0,'missing group payer trigger set denies before marker');}
+catch(DomainException $e){verify($e->getCode()===503&&$w->writes===0,'missing group payer owner evidence denies before marker');}
 $w->payerReady=true;
 $guard=$make();
 $result=$guard->run(function()use($guard,$w,$scope){

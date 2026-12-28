@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Unit test of the mysqli adapter/lease lifecycle, not a MySQL concurrency test.
 if (extension_loaded('mysqli')) {echo "SKIP: native mysqli; qualify against MySQL separately\n";exit(0);}
-final class LeaseState {public array $locks=[];public ?array $parent=['2027','01','ACO','1'];public ?string $marker=null;public int $legacy=0;}
+final class LeaseState {public array $locks=[];public ?array $parent=['2027','01','ACO','1'];public ?string $marker=null;public int $legacy=0;public bool $taller=false;}
 class mysqli_result {
     public function __construct(private int $value){}
     public function fetch_row():array{return [$this->value];}
@@ -30,6 +30,7 @@ class mysqli_stmt {
             str_contains($sql,'GET_LOCK')=>[[isset($s->locks[$n])?0:(($s->locks[$n]=$id)>0?1:0)]],
             str_contains($sql,'RELEASE_LOCK')=>[[$this->unlock($n)]],
             str_contains($sql,'FROM curs')=>$s->parent===null?[]:[$s->parent],
+            str_contains($sql,'FROM info_taller')=>$s->taller?[['ACO']]:[],
             str_contains($sql,'FROM intra_cur010_edition_admission')=>$s->marker===null?[]:[[$s->marker]],
             str_contains($sql,'FROM inscripcions')=>[],
             default=>throw new LogicException($sql),
@@ -61,8 +62,14 @@ catch(RuntimeException $e){check($e->getMessage()==='CUR010_EDITION_EXCLUDED'&&$
 $state->marker=null;$state->parent[3]='0';
 try{Uc107EnrollmentWriteScope::acquire($b,$identity('E'),0,null,false);throw new LogicException('cancelled edition bypass');}
 catch(RuntimeException $e){check($e->getMessage()==='CUR010_EDITION_EXCLUDED'&&$state->locks===[],'cancelled edition stops registration');}
-$state->parent=null;$scope=Uc107EnrollmentWriteScope::acquire($b,$identity('TALLER'),0,null,false);
-check(count($state->locks)===1,'non-course product retains native mutex');$scope->release();
+$state->parent=null;
+try{Uc107EnrollmentWriteScope::acquire($b,$identity('MISSING'),0,null,false);throw new LogicException('missing course parent accepted');}
+catch(RuntimeException $e){check($e->getMessage()==='CUR010_EDITION_PARENT_MISSING'&&$state->locks===[],'missing course parent fails closed');}
+$taller=new Uc107MysqliEnrollmentMutexStore(new mysqli($state,3),null,[],false,true);
+try{Uc107EnrollmentWriteScope::acquire($taller,$identity('TALLER'),0,null,false);throw new LogicException('missing taller parent accepted');}
+catch(RuntimeException $e){check($e->getMessage()==='CUR010_EDITION_PARENT_MISSING'&&$state->locks===[],'missing taller parent fails closed');}
+$state->taller=true;$scope=Uc107EnrollmentWriteScope::acquire($taller,$identity('TALLER'),0,null,false);
+check(count($state->locks)===2,'explicit native taller parent retains both leases');$scope->release();
 putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');$state->parent=['2027','01','ACO','1'];$state->marker=str_repeat('b',32);
 $scope=Uc107EnrollmentWriteScope::acquire($b,$identity('F'),0,null,false);
 check(count($state->locks)===1,'existing OFF behavior unchanged');$scope->release();

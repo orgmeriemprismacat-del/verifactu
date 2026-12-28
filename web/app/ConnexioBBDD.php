@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/inc/TransitionalLegacyWriterGuard.php';
+require_once __DIR__ . '/inc/Cur010WebSharedWriter.php';
 require_once __DIR__ . '/PrismaWebLayout.php';
 
 /**
@@ -67,6 +68,7 @@ class ConnexioBBDD {
 	{
       TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
       TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
+      Cur010WebSharedWriter::assertRaw($sentenciaSQL);
     $this->consulta=mysqli_query($this->connexio,$sentenciaSQL);
 		$this->numRows = $this->consulta->num_rows;
   }
@@ -108,6 +110,7 @@ class ConnexioBBDD {
 	{
       TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
       TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
+      Cur010WebSharedWriter::assertRaw($sentenciaSQL);
     if(!mysqli_query($this->connexio,$sentenciaSQL)) {
     	throw new Exception("Problema al actualitzar el registre: " . mysqli_error($this->connexio));
     }

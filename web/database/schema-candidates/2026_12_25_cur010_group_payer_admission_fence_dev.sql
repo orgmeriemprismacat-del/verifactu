@@ -1,3 +1,4 @@
+-- HISTORICAL SQL-GUARD CANDIDATE. For the PHP-only release see 2026_12_28_cur010_php_tables_dev.sql and the qualified retirement runbook. Do not install these routines for the new path.
 -- DEV only; install manually after the base and linked gift fence.
 -- Existing native group payer owner still owns economic authorization.
 -- Physical exclusion of legacy respGrups mutations for EVERY linked edition.

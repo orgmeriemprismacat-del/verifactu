@@ -1,3 +1,4 @@
+-- HISTORICAL SQL-GUARD CANDIDATE. For the PHP-only release see 2026_12_28_cur010_php_tables_dev.sql and the qualified retirement runbook. Do not install these routines for the new path.
 -- DEV only, manually installed after the base CUR010 candidate and grant review.
 -- No data migration. Existing unbound gift purchases are unaffected.
 DELIMITER $$
