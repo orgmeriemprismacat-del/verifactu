@@ -14,7 +14,7 @@ const context={
         return {text(){return this},on(k,fn){openFull=fn;return this}};
     },
     window:{location:{assign:url=>calls.push(['route',url])},bootstrap:{Modal:{getOrCreateInstance:()=>({show(){calls.push('show')}})}}},
-    academicModal:()=>modal,invalidateAcademicDetail:()=>calls.push('invalidate'),
+    academicModal:()=>modal,setEnrollmentModalContext:()=>{},invalidateAcademicDetail:()=>calls.push('invalidate'),
     notice:()=>calls.push('blocked'),economicHistoryPanel:(b,only,query)=>({load(){assert.equal(b,body);assert.equal(only,true);calls.push(query?'read-uc007':'read-selected-documents')}})
 };
 vm.createContext(context);vm.runInContext(source,context);
@@ -42,3 +42,11 @@ context.currentDni='';
 context.openEnrollmentInvoices('43');
 assert.deepEqual(calls,[]);
 console.log('V12 invoice route: existing gates, exact enrollment, selected document fallback PASS');
+
+assert(client.includes("data-v12-invoice-linked"));
+assert(client.includes("!invoiceEnabled || !linked"));
+assert(client.includes("function verifyVisibleInvoiceLinks()"));
+assert(client.includes("active<2"));
+assert(client.includes("result.coverage==='SELECTED_DOCUMENTS'"));
+assert(client.includes("$(this).prop('disabled') || $(this).attr('data-v12-invoice-linked')!=='1'"));
+console.log('V12 invoice row evidence: static gate PASS');

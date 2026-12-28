@@ -567,8 +567,8 @@
                             if (Number(enrollmentId) <= 2147483647 && navigationAllowed()) openAcademicDetail(enrollmentId, false, 'money');
                         });
                 }
-                // The old icon was disabled by a missing WEB invoice reference.
-                // The canonical UC007 reader can also resolve SIF-only documents.
+                // Preserve WEB's original per-enrollment reference. A SIF-only
+                // invoice may enable the action only after positive scoped evidence.
                 var invoice = actions.find('.cns-factura, .cns-factura-hide').first();
                 var scopedId = /^scope-info-([1-9][0-9]{0,9})$/.exec(info.attr('id') || '');
                 var invoiceId = invoice.attr('id') || '';
@@ -576,9 +576,12 @@
                     Number(scopedId[1]) <= 2147483647) invoiceId = 'factura-' + scopedId[1];
                 if (/^factura-[1-9][0-9]{0,9}$/.test(invoiceId) && Number(invoiceId.slice(8)) <= 2147483647) {
                     var invoiceEnabled = $('meta[name="prisma-uc007-query"], meta[name="prisma-uc007-invoice-entry"], meta[name="prisma-enrollment-invoices"]').length > 0;
+                    var rowLinked = $(this).attr('data-v12-invoice-linked');
+                    var linked = rowLinked === '1' || (rowLinked === undefined && invoice.length && invoice.hasClass('cns-factura') && !invoice.hasClass('no-disponible'));
                     var invoiceButton = $('<button type="button" class="btn p-0 cns-factura material-icons">receipt_long</button>')
-                        .attr({id:invoiceId, title:invoiceEnabled ? 'Consulta factures de la matrícula' : 'Consulta de factures no habilitada',
-                            'aria-label':'Consulta factures de la matrícula'}).prop('disabled', !invoiceEnabled);
+                        .attr({id:invoiceId, 'data-v12-invoice-linked':linked?'1':'0',
+                            title:!invoiceEnabled?'Consulta de factures no habilitada':linked?'Consulta factures de la matrícula':'La factura de la inscripció no està disponible',
+                            'aria-label':'Consulta factures de la matrícula'}).prop('disabled', !invoiceEnabled || !linked);
                     if (invoice.length) invoice.replaceWith(invoiceButton); else actions.append(invoiceButton);
                 }
                 // The certificate used an <i> as a mouse-only control.
@@ -645,6 +648,62 @@
                 });
             });
         });
+        // Recovery profile has its own table, outside .regCursos.
+        root.find('.v12-recovery-enrollment-table .v12-scoped-info').each(function(){
+            var info=$(this), id=String(info.attr('data-enrollment-id')||'');
+            if (!/^[1-9][0-9]{0,9}$/.test(id)||Number(id)>2147483647) return;
+            var linked=info.closest('tr').attr('data-v12-invoice-linked')==='1';
+            var enabled=$('meta[name="prisma-uc007-query"], meta[name="prisma-uc007-invoice-entry"], meta[name="prisma-enrollment-invoices"]').length>0;
+            var label=linked?'Consulta factures de la matrícula':'La factura de la inscripció no està disponible';
+            var btn=$('<button type="button" class="btn p-0 cns-factura material-icons">receipt_long</button>')
+                .attr({id:'factura-'+id,'data-v12-invoice-linked':linked?'1':'0',title:label,'aria-label':label}).prop('disabled',!enabled||!linked);
+            setV12OutlineIcon(btn,'ReceiptText');btn.insertAfter(info);
+        });
+        verifyVisibleInvoiceLinks();
+    }
+
+    var invoiceLinkObserver = null;
+    // Only on-screen rows without a WEB reference; no whole-profile N+1 burst.
+    // Reuse existing authenticated contextual read; no new query, rights or flag.
+    function verifyVisibleInvoiceLinks() {
+        if (invoiceLinkObserver) invoiceLinkObserver.disconnect();
+        var query = $('meta[name="prisma-uc007-query"]').attr('content') === '1';
+        if (!query && $('meta[name="prisma-enrollment-invoices"]').attr('content') !== '1') return;
+        var student=currentDni, version=navigationVersion, seen=new Set(), queue=[], active=0;
+        var controls=$('#resultats-cerca .cns-factura[data-v12-invoice-linked="0"]');
+        function current(){return student===currentDni && version===navigationVersion;}
+        function setResult(id,linked,title){
+            if (!current()) return;
+            controls.filter(function(){return this.id==='factura-'+id;}).attr('title',title).attr('aria-label',title)
+                .attr('data-v12-invoice-linked',linked?'1':'0').prop('disabled',!linked);
+        }
+        function pump(){
+            while(current() && active<2 && queue.length){
+                (function(id){
+                    active++;
+                    var input={id:id,dni:student};if(query) input.offset=0;
+                    read(query?'enrollment_invoice_query':'enrollment_invoices',input,true).done(function(result){
+                        if (!current()) return;
+                        var valid=result && result.ok===true && result.id===Number(id) &&
+                            result.coverage==='SELECTED_DOCUMENTS' && Array.isArray(result.documents);
+                        var linked=!!(valid && result.documents.length && result.documents.every(function(row){return row && typeof row.reference==='string' && row.reference.length>0;}));
+                        setResult(id,linked,linked?'Consulta factures de la matrícula':valid?'La factura de la inscripció no està disponible':'Vinculació SIF no verificada');
+                    }).fail(function(){setResult(id,false,'Vinculació SIF no verificada');}).always(function(){active--;pump();});
+                })(queue.shift());
+            }
+        }
+        function enqueue(control){
+            var match=/^factura-([1-9][0-9]{0,9})$/.exec(control.id);
+            if (!current() || !match || Number(match[1])>2147483647 || seen.has(match[1])) return;
+            seen.add(match[1]);queue.push(match[1]);pump();
+        }
+        if (typeof window.IntersectionObserver==='function') {
+            invoiceLinkObserver=new window.IntersectionObserver(function(entries,observer){
+                if (!current()){observer.disconnect();return;}
+                entries.forEach(function(entry){if(entry.isIntersecting){observer.unobserve(entry.target);enqueue(entry.target);}});
+            });
+            controls.each(function(){invoiceLinkObserver.observe(this);});
+        } else controls.filter(':visible').each(function(){enqueue(this);});
     }
 
     function toggleEnrollmentGroups() {
@@ -1372,7 +1431,10 @@
         if (!entry.length) return;
         if ($('meta[name="prisma-uc007-query"]').attr('content') !== '1' && !$('meta[name="prisma-uc007-invoice-entry"]').length && $('meta[name="prisma-enrollment-invoices"]').attr('content') !== '1') return;
         var id=String(academicEnrollmentId), student=currentDni, version=academicDetailVersion;
-        entry.empty().append($('<button type="button" class="btn btn-outline-primary">Consulta factures de la matrícula</button>').on('click',function(){
+        var linked=$('#resultats-cerca .cns-factura').filter(function(){return this.id==='factura-'+id && $(this).attr('data-v12-invoice-linked')==='1';}).length>0;
+        entry.empty();
+        if (!linked) return;
+        entry.append($('<button type="button" class="btn btn-outline-primary">Consulta factures de la matrícula</button>').on('click',function(){
             if (academicDetailActive && version===academicDetailVersion && currentDni===student &&
                 String(academicEnrollmentId)===id && navigationAllowed()) openEnrollmentInvoices(id);
         }));
@@ -1537,9 +1599,20 @@
                 }
                 docs.append(item);
             });
-            if (!result.documents.length) docs.append('<li>No consten factures vinculades accessibles en aquesta consulta.</li>');
+            if (!result.documents.length) {
+                docs.append('<li>No consten factures vinculades accessibles al SIF en aquesta consulta.</li>');
+                if (invoicesOnly && result.legacy_reference && result.legacy_reference.status==='LINKED' && Array.isArray(result.legacy_reference.references)) {
+                    var legacy=$('<div class="v12-invoice-diagnostic" role="status"></div>').appendTo(content);
+                    legacy.append($('<strong></strong>').text('Referència històrica WEB vinculada a la matrícula'));
+                    legacy.append($('<p></p>').text('El SIF encara no acredita la vinculació documental. No es pot obrir ni descarregar el PDF des d’aquest visor.'));
+                    result.legacy_reference.references.forEach(function(row){
+                        if (row && typeof row.reference==='string') legacy.append($('<div></div>').text([row.reference,invoiceDate(row.date),row.generated===true?'Generada a WEB':'No consta generada'].filter(Boolean).join(' · ')));
+                    });
+                } else if (invoicesOnly && result.legacy_reference && result.legacy_reference.status==='UNAVAILABLE')
+                    content.append($('<p class="v12-invoice-diagnostic" role="status"></p>').text('No s’ha pogut comprovar la referència històrica WEB.'));
+            }
             if (invoicesOnly) {
-                status.text(result.documents.length ? (queryOnly ? 'Factures ' + (offset+1) + '–' + result.next_offset : result.documents.length + (result.documents.length===1 ? ' factura vinculada' : ' factures vinculades')) : 'Cap factura accessible.');
+                status.text(result.documents.length ? (queryOnly ? 'Factures ' + (offset+1) + '–' + result.next_offset : result.documents.length + (result.documents.length===1 ? ' factura vinculada' : ' factures vinculades')) : 'Cap factura accessible al SIF.');
                 if (queryOnly && (previousOffsets.length || result.has_more)) {
                     var nav = $('<div class="d-flex flex-wrap gap-2 mt-2"></div>').appendTo(content);
                     if (previousOffsets.length) nav.append($('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Anteriors</button>').on('click',function () {
@@ -3969,6 +4042,7 @@
         }
     }
     function clearStudentView() {
+        if (invoiceLinkObserver) { invoiceLinkObserver.disconnect(); invoiceLinkObserver=null; }
         cancelPending(refundRequest);
         refundRequest = null;
         refundSummary = null;
@@ -4755,7 +4829,7 @@
         });
         $('.mainpanel').on('click', '#resultats-cerca .cns-factura', function () {
             if (!navigationAllowed()) return;
-            if ($(this).hasClass('no-disponible') || $(this).hasClass('cns-factura-hide')) return;
+            if ($(this).prop('disabled') || $(this).attr('data-v12-invoice-linked')!=='1' || $(this).hasClass('no-disponible') || $(this).hasClass('cns-factura-hide')) return;
             // The legacy row id contains the enrollment ID, not a fiscal number.
             // UC007 already supports this fragment and enforces its own ACL/POST.
             var match = /^factura-([1-9][0-9]{0,9})$/.exec(String($(this).attr('id') || ''));

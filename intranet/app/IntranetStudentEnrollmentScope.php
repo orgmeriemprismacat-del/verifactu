@@ -14,7 +14,7 @@ final class IntranetStudentEnrollmentScope
     // Preserve the original non-duplicate visibility and debtor predicate,
     // evaluated under WEB's existing column collation. Only DNI is compared
     // byte-for-byte, as in the other native student readers.
-    public const SQL='SELECT ID,DNI,ANY,MES,CURS,Grup,TIPUS_INSC,`INSC CURS` AS INSCRIT,
+    public const SQL='SELECT ID,DNI,ANY,MES,CURS,Grup,TIPUS_INSC,FACTURA_RELACIONADA,`INSC CURS` AS INSCRIT,
         CASE WHEN `INSC CURS`!=\'D\' THEN 1 ELSE 0 END AS VISIBLE_ORIGINAL,
         CASE WHEN `INSC CURS`=\'M\' AND ENTITAT!=\'\' AND ENTITAT IS NOT NULL THEN 1 ELSE 0 END AS DEUTOR
         FROM inscripcions WHERE DNI=? AND BINARY DNI=BINARY ?
@@ -34,6 +34,12 @@ final class IntranetStudentEnrollmentScope
     {
         $id=(string)$value;
         return preg_match('/^[1-9][0-9]{0,9}$/D',$id)===1 && (int)$id<=2147483647?$id:null;
+    }
+
+    /** Original WEB reference, not inferred from payment, course or person. */
+    public static function hasInvoiceReference(mixed $value): bool
+    {
+        return self::id($value)!==null;
     }
 
     private static function element(DOMDocument $dom,string $tag,string $text='',array $attrs=[]): DOMElement
@@ -58,7 +64,7 @@ final class IntranetStudentEnrollmentScope
         $kind=(string)($row['TIPUS_INSC']??'');
         $types=['I'=>['Individual','lightBlue'],'R'=>['REGAL','lightGreen'],'P'=>['PACK','lightPurple'],'G'=>['GRUP','lightOrange']];
         [$label,$style]=$types[$kind]??[$kind!==''?$kind:'No consta',''];
-        $tr=self::element($dom,'tr','',['data-v12-incomplete'=>'1']);
+        $tr=self::element($dom,'tr','',['data-v12-incomplete'=>'1','data-v12-invoice-linked'=>self::hasInvoiceReference($row['FACTURA_RELACIONADA']??null)?'1':'0']);
         $cell=self::element($dom,'td');
         $cell->appendChild(self::element($dom,'span',$label,['class'=>'v12-scope-kind '.$style]));
         $tr->appendChild($cell);
@@ -133,6 +139,7 @@ final class IntranetStudentEnrollmentScope
                         $tr->parentNode?->removeChild($tr);
                         continue;
                     }
+                    $tr->setAttribute('data-v12-invoice-linked',self::hasInvoiceReference($expected[$id]['FACTURA_RELACIONADA']??null)?'1':'0');
                     if (isset($groupRows[$name][$id])) {
                         if ($dom->saveHTML($groupRows[$name][$id])!==$dom->saveHTML($tr)) $ambiguous[$id]=true;
                         $tr->parentNode?->removeChild($tr);

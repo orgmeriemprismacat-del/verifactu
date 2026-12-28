@@ -21,6 +21,7 @@ final class IntranetEnrollmentInvoiceQuery
             'enrollment_offset'=>$offset,'enrollment_documents'=>true,
         ],20);
         $result=self::project($response,$id,$offset);
+        if ($offset===0 && !$result['documents']) $result['legacy_reference']=IntranetEnrollmentEconomicHistory::legacyInvoiceReference($id,$dni);
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
         return $result;
     }
