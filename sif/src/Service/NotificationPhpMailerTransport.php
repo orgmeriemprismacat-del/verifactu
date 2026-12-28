@@ -13,26 +13,12 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
 {
     public function __construct(private array $config)
     {
-        // Only the explicit Google Workspace IP relay may omit SMTP AUTH.
-        // Existing generic authenticated configurations remain unchanged.
-        $relay = ($config['host'] ?? '') === 'smtp-relay.gmail.com';
-        if ($relay || ($config['smtp_auth'] ?? true) === false) {
-            if (!$relay || ($config['smtp_auth'] ?? false) !== false ||
-                (int)($config['port'] ?? 587)!==587 ||
-                strtolower((string)($config['security'] ?? 'tls'))!=='tls' ||
-                !filter_var($config['from_email'] ?? '',FILTER_VALIDATE_EMAIL) ||
-                strtolower(substr(strrchr($config['from_email'],'@'),1))!=='prisma.cat' ||
-                trim((string)($config['username'] ?? ''))!=='' ||
-                (string)($config['password'] ?? '')!=='') {
-                throw new \RuntimeException('Invalid Workspace relay configuration');
-            }
+        if (!self::smtpConfigurationValid($config)) {
+            throw new \RuntimeException('SIF SMTP settings incomplete or invalid');
+        }
+        if (($config['host'] ?? '')==='smtp-relay.gmail.com') {
             $this->config['smtp_auth']=false;
             $this->config['username']=$this->config['password']='';
-        }
-        foreach ($relay ? ['host','from_email'] : ['host','username','password','from_email'] as $name) {
-            if (trim((string) ($config[$name] ?? '')) === '') {
-                throw new \RuntimeException('SIF SMTP settings incomplete: ' . $name);
-            }
         }
         if (!in_array((string) ($config['env'] ?? ''), ['development', 'preproduction', 'production'], true)) {
             throw new \RuntimeException('Real SMTP prohibited outside explicit PAY environments');
@@ -59,6 +45,35 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         foreach (['Exception.php', 'SMTP.php', 'PHPMailer.php'] as $file) {
             require_once $src . DIRECTORY_SEPARATOR . $file;
         }
+    }
+
+    /** Readiness only: validates explicit settings without connecting or sending. */
+    public static function smtpConfigurationValid(array $config): bool
+    {
+        $host=trim((string)($config['host']??''));
+        $from=(string)($config['from_email']??'');
+        $port=(int)($config['port']??587);
+        $security=strtolower((string)($config['security']??'tls'));
+        if ($host==='' || !filter_var($from,FILTER_VALIDATE_EMAIL) ||
+            $port<1 || $port>65535 || !in_array($security,['tls','ssl'],true)) return false;
+        if ($host==='smtp-relay.gmail.com') {
+            return ($config['smtp_auth']??false)===false && $port===587 && $security==='tls'
+                && strtolower(substr(strrchr($from,'@'),1))==='prisma.cat'
+                && trim((string)($config['username']??''))===''
+                && (string)($config['password']??'')==='';
+        }
+        return ($config['smtp_auth']??true)===true
+            && trim((string)($config['username']??''))!==''
+            && trim((string)($config['password']??''))!=='';
+    }
+
+    public static function runtimeSmtpConfigurationValid(): bool
+    {
+        return self::smtpConfigurationValid([
+            'host'=>getenv('SIF_SMTP_HOST')?:'', 'from_email'=>getenv('SIF_SMTP_FROM_EMAIL')?:'',
+            'port'=>getenv('SIF_SMTP_PORT')?:587, 'security'=>getenv('SIF_SMTP_ENCRYPTION')?:'tls',
+            'username'=>getenv('SIF_SMTP_USERNAME')?:'', 'password'=>getenv('SIF_SMTP_PASSWORD')?:'',
+        ]);
     }
 
     /**
