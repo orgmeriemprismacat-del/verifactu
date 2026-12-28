@@ -29,7 +29,16 @@ assert.ok(source.includes("['prisma:payment-otp:'.$id, 'sif:uc014:course:'.$id]"
 assert.ok(source.includes('findRequestedNoticeForCase')&&source.includes('idempotency_key'));
 assert.ok(source.includes('prepareNotice($actor,$context)'));
 assert.ok(source.includes('SHARED_SCOPE_REVIEW')&&source.includes('EXTENSION_UNVERIFIED'));
-assert.ok(api.indexOf('http_response_code(503)')<api.indexOf('require dirname'));
+const admission=api.slice(0,api.indexOf("$phase='SIF_CONNECTION'"));
+assert.ok(admission.includes("getenv('SIF_ENV')!=='development'")&&admission.includes('TransitionalBusinessRuntime::payRequest'));
+assert.ok(admission.includes("['preview_defaulter','prepare_defaulter']")&&admission.includes("($payload['stage']??null)==='DEFAULTER'"));
+assert.ok(admission.includes("['aeat']['send_enabled']")&&admission.includes("['documents']['fiscal_qr_enabled']"));
+assert.ok(admission.includes("['ok'=>false,'status'=>'UNAVAILABLE'],503"));
+assert.ok(api.indexOf('->authenticate(')<api.indexOf('new DebtClaimDefaulterSource'));
+assert.ok(!api.includes("$claimConfig['enabled']")&&api.includes('assertReminderDeliveryAccess($actor)'));
+assert.ok(ajax.includes('SifInternalApiClient::forDefaulterClaims()'));
+assert.ok(api.includes("if ($payload['mode']!=='reconcile')")&&api.includes('$sifFac028ReadOnlyProviders=true'));
+assert.ok(api.includes("getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'"));
 assert.ok(payment.indexOf('http_response_code(503)')<payment.indexOf('require dirname'));
 assert.ok(payment.includes("str_ends_with($claimCaseId, ':DEFAULTER')"));
 assert.ok(payment.indexOf('$existing !== null')<payment.indexOf('if ($reconcileOnly) throw'));
