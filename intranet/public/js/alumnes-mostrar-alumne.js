@@ -3264,6 +3264,14 @@
             }).fail(function (xhr, status) {
                 if (status === 'abort' || !personalContextCurrent(context)) return;
                 personalStatus(errorMessage(xhr, 'No s’han pogut carregar les dades per editar.'), true);
+                if (scope === 'enrollment' && xhr && [502,503,504].indexOf(xhr.status)!==-1) {
+                    $('<button type="button" class="btn btn-outline-primary btn-sm ms-2"></button>')
+                        .text('Torna a carregar les dades per editar').one('click',function(){
+                            if (!personalContextCurrent(context) || mutationBusy() || personalSaveInFlight) return;
+                            clearPersonalEditor();
+                            startPersonalEdit('enrollment');
+                        }).appendTo(section.find('#prisma-personal-editor-actions'));
+                }
             });
     }
     function savePersonalEdit() {
