@@ -502,7 +502,21 @@ final class IntranetPaidCourseChangePreparation
             throw new DomainException('REVIEW: shared, gift or duplicate destination');
         $target=self::one($db,'SELECT ANY,MES,CURS,ID_PREU,ESTAT,DATAI,DATAF FROM curs
             WHERE ANY=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',$scope['target_edition']);
-        if ($target===null||$target['ESTAT']===null||(string)$target['ESTAT']==='0')
+        $request=self::one($db,'SELECT reviewed_input,operation_key FROM intra_course_change_request_2007
+            WHERE source_id=? FOR UPDATE',[$id]);
+        $input=json_decode((string)($request['reviewed_input']??'null'),true,16,JSON_THROW_ON_ERROR);
+        $marker=$input['draft']['event_scope']??null;
+        if ($marker!==null) {
+            require_once __DIR__.'/IntranetCourseChangeNoticeData.php';
+            if ($target!==null||!is_string($marker)||$scope['paid_cents']<=0
+                ||$request['operation_key']!==$scope['operation_key'])
+                throw new DomainException('REVIEW: jornada scope changed');
+            $target=self::one($db,'SELECT ANY AS `year`,MES AS `month`,CODI_CURS AS course,TITOL AS title,
+                DATAI AS start,DATAF AS `end`,HORES AS hours,ID_PREU AS price_reference
+                FROM jornades WHERE ANY=? AND MES=? AND CODI_CURS=? LIMIT 2 FOR UPDATE',$scope['target_edition']);
+            if (!$target||!hash_equals($marker,IntranetCourseChangeNoticeData::eventScope($target)))
+                throw new DomainException('REVIEW: jornada changed');
+        } elseif ($target===null||$target['ESTAT']===null||(string)$target['ESTAT']==='0')
             throw new DomainException('REVIEW: target edition unavailable');
         // Same manual-enrollment plan as the unpaid executor. No Moodle
         // writes here. Bind the exact original plan and academic row into

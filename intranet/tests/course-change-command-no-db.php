@@ -51,6 +51,10 @@ $review=['source'=>['economic_evidence'=>['status'=>'NO_DOCUMENTS','incomplete'=
 $feeQuote=['price'=>8000,'paid'=>11000,'fee'=>1500,'due'=>-1500,'destination_paid'=>9500,
     'reserved_at_origin'=>1500,'treatment'=>'devolucio-total','refund'=>1500];
 $check(Command::confirmationBlock(['review'=>$feeQuote])===null);
+$held=['treatment'=>'parcial-pendent','refund'=>500]+$feeQuote;
+$check(Command::confirmationBlock(['review'=>$held])===null);
+foreach (['reserved_at_origin'=>500,'refund'=>1500,'destination_paid'=>10500] as $field=>$value)
+    $check(Command::confirmationBlock(['review'=>[$field=>$value]+$held])==='FEE_EXCESS');
 $check(Command::confirmationBlock(['review'=>['treatment'=>'decisio-pendent','refund'=>0]+$feeQuote])===null);
 foreach ([0,500,1499] as $reserved) {
     $q=['destination_paid'=>11000-$reserved,'reserved_at_origin'=>$reserved,'refund'=>$reserved,
@@ -77,7 +81,11 @@ $bad=$e;$bad['source']['economic_evidence']['status']='DOCUMENTS_ONLY';$check(!C
 $bad=$e;$bad['equal_price_review']='REVIEW';$check(!Command::canConfirmEvidence($bad));
 $eventInput=$input;$eventInput['draft']['paid']=0;$eventInput['draft']['event_scope']=$scope;
 $check(Command::input($eventInput)['draft']['event_scope']===$scope);
-$eventInput['draft']['paid']=1;$reject(fn()=>Command::input($eventInput));
+$eventInput['draft']['paid']=1;$check(Command::input($eventInput)['draft']['paid']===1);
+$paidEvent=$e;$paidEvent['review']['paid']=3000;$paidEvent['source']['payment_attribution']='MATCH';
+$check(Command::canConfirmEvidence($paidEvent)&&Command::confirmationBlock($paidEvent)===null);
+$paidEvent['source']['payment_attribution']='NO_MATCH';$check(!Command::canConfirmEvidence($paidEvent));
+$eventInput['draft']['fee']=100;$reject(fn()=>Command::input($eventInput));
 foreach ([null,[['open'=>true,'reserved'=>1000,'authorized'=>0,'confirmed'=>0]],
     [['open'=>false,'reserved'=>null,'authorized'=>0,'confirmed'=>0]],['bad']] as $rows) {
     $b=$review;$b['source']['refunds']=$rows;

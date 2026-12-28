@@ -32,10 +32,11 @@
     function partition(paid,total,choice,partial) {
         if (![paid,total].every(Number.isSafeInteger)||paid<0||total<0) return null;
         const due=total-paid, excess=Math.max(0,-due);
-        const refund=excess>0?(choice==='REFUND_ALL'?excess:choice==='REFUND_PART'?partial:0):0;
-        const reserved=excess>0&&choice==='DECIDE_LATER'?excess:refund;
+        const partialChoice=choice==='REFUND_PART'||choice==='REFUND_PART_HOLD';
+        const refund=excess>0?(choice==='REFUND_ALL'?excess:partialChoice?partial:0):0;
+        const reserved=excess>0&&['DECIDE_LATER','REFUND_PART_HOLD'].includes(choice)?excess:refund;
         if(!Number.isSafeInteger(reserved)||reserved<0||reserved>excess||
-            (choice==='REFUND_PART'&&excess>0&&!(refund>0&&refund<excess))) return null;
+            (partialChoice&&excess>0&&!(Number.isSafeInteger(refund)&&refund>0&&refund<excess))) return null;
         return {paid,due,excess,refund,destination_paid:paid-reserved,
             reserved_at_origin:reserved,kept_at_destination:excess-reserved,pending:Math.max(0,due)};
     }
@@ -627,19 +628,21 @@
             if(edits.feeChanged)row(figures,'Ajust de noves despeses · '+why.value.trim(),money(cost-defaults.fee));
             if(due<0 && !Array.isArray(s.refunds)) figures.append(E('p','alert alert-warning','No s’han pogut contrastar les devolucions. Excés orientatiu, pendent de conciliació.'));
             const limited=cost>0&&due<0;
-            const quoteOnly=limited&&['KEEP','REFUND_PART'].includes(choice.value);
+            const quoteOnly=limited&&choice.value==='KEEP';
             const part=choice.value==='REFUND_PART';
             excess.hidden=due>=0; partial.parentElement.hidden=!part;
             const n=part&&due<0?cents(partial.value):0;
             const validPartial=!part||due>=0||(n>0&&n< -due);
-            const split=partition(paid,total,choice.value,n);
+            const disposition=limited&&part?'REFUND_PART_HOLD':choice.value;
+            const split=partition(paid,total,disposition,n);
             extraText.textContent=due>=0?'':!split?'Revisa l’import de la devolució parcial.':({
                 KEEP:'Es mantindrà l’excés de '+money(split.kept_at_destination)+' vinculat a la nova inscripció.',
                 REFUND_ALL:'Es proposarà tramitar '+money(split.refund)+' a Gestió de devolucions.',
+                REFUND_PART_HOLD:'Es reservaran '+money(split.reserved_at_origin)+' a l’origen. Es proposarà retornar '+money(split.refund)+' i quedaran '+money(split.reserved_at_origin-split.refund)+' pendents de decisió a Gestió de devolucions.',
                 REFUND_PART:'Es proposarà retornar '+money(split.refund)+' i conservar '+money(split.kept_at_destination)+' a la nova inscripció.',
                 DECIDE_LATER:'Quedaran '+money(split.reserved_at_origin)+' reservats a l’origen per decidir-ne el tractament.'
-            })[choice.value]||'Tria el tractament de l’excés.';
-            if(quoteOnly)extraText.textContent+=' Només previsualització. Amb despeses, el circuit actual permet confirmar la devolució total o deixar la decisió pendent.';
+            })[disposition]||'Tria el tractament de l’excés.';
+            if(quoteOnly)extraText.textContent+=' Només previsualització. Amb despeses, el circuit actual permet confirmar la devolució total, proposar una devolució parcial amb la resta pendent a l’origen o deixar la decisió pendent.';
             if(split&&cost>0&&due>0) {
                 const coverage=courseFirst(value,cost,split.destination_paid);
                 if(coverage) {
@@ -652,7 +655,7 @@
                 if(split.reserved_at_origin>0) row(figures,'Import que quedaria a l’origen',money(split.reserved_at_origin));
             }
             const draft={version:snapshot,kind:Number(kind.value),reason:reason.value.trim(),notes:notes.value.trim(),skip:skip.checked,
-                price:value,fee:cost,why:edits.required?why.value.trim():'',choice:choice.value,partial:n,
+                price:value,fee:cost,why:edits.required?why.value.trim():'',choice:disposition,partial:n,
                 expected:[auto,defaults.fee,p.origin_price_cents],paid};
             documents(bills,s,t,p,draft,{price:value,...parts,paid,due,adjustment:auto-value},preflight);
             effects.append(E('h3','','Efectes del canvi'));
@@ -694,7 +697,7 @@
                 const expected=a&&partition(a.paid,a.price+a.fee,d.choice,d.partial);
                 const prior=p.origin_accumulated_fee_cents??0;
                 const feeParts=feePlan(prior,d.fee-prior);
-                if(!expected||!feeParts||a.paid!==d.paid||a.price!==d.price||a.fee!==d.fee||
+                if(!expected||!feeParts||(d.choice==='REFUND_PART_HOLD'&&a.treatment!=='parcial-pendent')||a.paid!==d.paid||a.price!==d.price||a.fee!==d.fee||
                     (a.fee>0&&(a.fee_prior!==feeParts.fee_prior||a.fee_increment!==feeParts.fee_increment))||
                     Object.keys(expected).some(k=>a[k]!==expected[k])) {
                     calculate();
@@ -758,9 +761,9 @@
                 if(a.fee>0&&a.kept_at_destination>0) {
                     review.append(E('p','alert alert-warning','Només previsualització. El circuit fiscal no admet conservar part de l’excés al destí amb despeses. Torna a editar per revisar el tractament.'));
                 } else if(t.event&&!(command&&confirmation?.enabled===true&&confirmation.status==='NONE'
-                    &&confirmation.can_confirm===true&&a.paid===0&&a.fee===0&&a.adjustment===0
+                    &&confirmation.can_confirm===true&&Number.isInteger(a.paid)&&a.paid>=0&&a.fee===0&&a.adjustment===0
                     &&/^[a-f0-9]{64}$/.test(t.event_scope||''))) {
-                    review.append(E('p','alert alert-warning','Jornada · Només previsualització. Cal una matrícula individual sense pagaments, factura, ajustos ni despeses, amb PAY i la confirmació habilitats.'));
+                    review.append(E('p','alert alert-warning','Jornada · Només previsualització. Cal una matrícula individual sense ajustos ni despeses, amb els pagaments verificats i la confirmació habilitada.'));
                 } else if(command&&confirmation?.enabled===true&&confirmation.status==='NONE'&&confirmation.can_confirm===true) {
                     const feedback=E('p','cc-status');feedback.setAttribute('role','status');
                     const target={year:String(t.year),month:t.month,course:t.course};
