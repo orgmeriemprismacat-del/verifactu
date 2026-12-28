@@ -31,6 +31,8 @@ $portal = $_GET['portal'] ?? '';
 $body = '<main id="csp-fixture">Synthetic shell body</main>';
 if ($portal === 'access') IntranetDevAccess::renderAccessManagerPortal($body);
 if ($portal === 'payment') IntranetDevAccess::renderPaymentLinkAdminPortal($body);
+if ($portal === 'manual') IntranetDevAccess::renderManualInvoicePortal($body);
+if ($portal === 'uc004') IntranetDevAccess::renderUc004Portal($body);
 if ($portal !== 'discount') { http_response_code(404); exit; }
 IntranetDevAccess::renderDiscountPortal($body, [
     'actor_scope' => str_repeat('a', 64),
@@ -106,6 +108,26 @@ PHP;
             $check(str_contains($response['html'], '/js/notificacions.js?v=') === (bool) $notices, $name . ':NOTIFICATION_ASSET_PRESERVED');
             $results[$name] = $response['policies'];
         }
+    }
+    foreach (['manual' => ['blob:'], 'uc004' => ["'self'", 'blob:']] as $portal => $expectedFrames) {
+        foreach ([0, 1] as $notices) {
+            $name = $portal . '-notices-' . $notices;
+            $response = $read(['portal' => $portal, 'notices' => $notices]);
+            $directives = $response['directives'];
+            $check(str_contains($response['status'], ' 200 '), $name . ':HTTP_200');
+            $check(count($response['policies']) === 1, $name . ':SINGLE_EFFECTIVE_CSP');
+            $check(($directives['frame-src'] ?? []) === $expectedFrames, $name . ':EXACT_PRIVATE_PDF_FRAME_POLICY');
+            $check(($directives['default-src'] ?? []) === ["'none'"], $name . ':DEFAULT_DENY');
+            $check(($directives['object-src'] ?? []) === ["'none'"], $name . ':OBJECT_DENY');
+            $check(($directives['frame-ancestors'] ?? []) === ["'none'"], $name . ':EMBEDDING_DENY');
+            $check(($directives['connect-src'] ?? []) === ["'self'"], $name . ':API_SAME_ORIGIN');
+            $check(($directives['script-src'] ?? []) === ["'self'"], $name . ':SCRIPTS_SAME_ORIGIN');
+            $check(str_contains($response['html'], '/js/notificacions.js?v=') === (bool) $notices, $name . ':NOTIFICATION_ASSET_PRESERVED');
+            $asset = $portal === 'manual' ? 'facturacio-crear-factura-manual.js' : 'alumnes-genera-factura-abans-pagar.js';
+            $check(str_contains($response['html'], '/js/' . $asset . '?v='), $name . ':WORKSPACE_ASSET_PRESERVED');
+            $results[$name] = $response['policies'];
+        }
+        $check($results[$portal . '-notices-0'] === $results[$portal . '-notices-1'], $portal . ':POLICY_UNCHANGED_WITH_NOTIFICATIONS');
     }
     foreach (['access', 'payment'] as $portal) {
         foreach ([0, 1] as $notices) {

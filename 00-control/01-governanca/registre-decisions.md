@@ -1,3 +1,7 @@
+## 2026-12-28 · DEC-INTRA-CSP-DOCUMENTS-NOTIFICACIONS-2026-12-28-01 — CSP documental amb notificacions
+
+**ACORDADA per Meriem:** corregir el bloqueig real de marc blob de factura manual i UC004 preservant les CSP específiques quan es carreguen notificacions. [Decisió](DEC-INTRA-CSP-DOCUMENTS-NOTIFICACIONS-2026-12-28-01.md). PHP WASM reprodueix l'error i 10 casos ON/OFF PASS; no canvia ACL/CSRF/gates/flags. HTTP/visual/PDF DEV i FTP NV.
+
 ## 2026-12-28 · DEC-INTRA-PAGADOR-V2-ENTRADA-2026-12-28-01
 
 **ACORDADA per Meriem:** davant del bloqueig DEV i la petició «soluciona'l» després d'identificar la dependència del botó de Gestió del pagador de la tarifa opcional, autoritza la correcció acotada del punt d'entrada en el lector de Pagament. [Decisió](DEC-INTRA-PAGADOR-V2-ENTRADA-2026-12-28-01.md) · [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-28-pagador-entrada-independent-tarifa.md). Únic predicat WEB compartit amb el servei AL-021; no es canvia l'estat Inscrit [1], IDPAG, CURS individual, evidència econòmica completa, ACL/OTP, gates ni titularitat. Si la tarifa falla però l'abast és acreditat, es manté el botó; si l'abast falla, avís i cap acció V2. Altres gestions i PAY intactes. Node 18 blocs (13 del pagador + 5 de Consulta informació) i SQLite 11 comprovacions PASS; PHP/DEV NV, sense activació ni desplegament.
