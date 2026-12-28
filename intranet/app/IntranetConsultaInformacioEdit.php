@@ -131,16 +131,21 @@ final class IntranetConsultaInformacioEdit
 
     private static function connect(): LegacyConnexioWeb
     {
-        self::secret();
-        require_once __DIR__.'/LegacyConnexioWeb.php';
-        $db=new LegacyConnexioWeb();
+        $db=null;$stage='AUDIT_SECRET';
         try {
+            self::secret();
+            $stage='WRITER_CONFIG';
+            require_once __DIR__.'/LegacyConnexioWeb.php';
+            $db=new LegacyConnexioWeb();
+            $stage='WRITER_CONNECTION';
             $db->connectarBD();
+            $stage='WRITER_SESSION';
             $conn=$db->connexio;
             if ($db->nomBD!=='web_dev' || !$conn->set_charset('utf8mb4') || !$conn->autocommit(true)
                 || !$conn->query("SET SESSION sql_mode=CONCAT_WS(',',NULLIF(@@SESSION.sql_mode,''),'STRICT_ALL_TABLES')")) {
                 throw new RuntimeException('Edició de matrícula no disponible',503);
             }
+            $stage='AUDIT_JOURNAL';
             $r=$conn->query("SELECT ENGINE FROM information_schema.TABLES
                 WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_consulta_info_edit_audit'");
             if (!$r || $r->num_rows!==1 || ($r->fetch_row()[0]??null)!=='InnoDB') {
@@ -150,7 +155,9 @@ final class IntranetConsultaInformacioEdit
             $r->free();
             return $db;
         } catch(Throwable $e) {
-            if ($db->connexio instanceof mysqli) $db->desconectarBD();
+            error_log('INTRA_CONSULTA_INFO_EDIT_CONNECT stage='.$stage.' class='.get_class($e)
+                .($e instanceof mysqli_sql_exception?' mysql_errno='.(int)$e->getCode().' sqlstate='.$e->getSqlState():''));
+            if ($db!==null && $db->connexio instanceof mysqli) $db->desconectarBD();
             throw $e;
         }
     }
@@ -168,8 +175,15 @@ final class IntranetConsultaInformacioEdit
 
     private static function hasHumanNotes(mysqli $db): bool
     {
+        return self::hasOptionalColumn($db,'OBSERVACIONS_HUMANES');
+    }
+
+    private static function hasOptionalColumn(mysqli $db,string $column): bool
+    {
+        if (!in_array($column,['OBSERVACIONS_HUMANES','correu_curs_superat'],true))
+            throw new LogicException('Columna no admesa');
         $stmt=self::execute($db,"SELECT COLUMN_NAME FROM information_schema.COLUMNS
-            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions' AND COLUMN_NAME=?",'s',['OBSERVACIONS_HUMANES']);
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions' AND COLUMN_NAME=?",'s',[$column]);
         try {
             if (!$stmt->store_result() || $stmt->num_rows>1)
                 throw new RuntimeException('Esquema de matrícula no disponible',503);
@@ -178,16 +192,16 @@ final class IntranetConsultaInformacioEdit
     }
 
     /** Column absence is not a blank note. Only the optional column is excluded. */
-    public static function exactSql(bool $humanNotesAvailable): string
+    public static function exactSql(bool $humanNotesAvailable,bool $certificateMailAvailable=true): string
     {
         return 'SELECT ID,ANY,MES,CURS,Grup,`INSC CURS`,GENERAT,USUARI,CERTIFICAT,`OBS CERT`,
-            correu_curs_superat,'.($humanNotesAvailable?'OBSERVACIONS_HUMANES':'NULL AS OBSERVACIONS_HUMANES')
+            '.($certificateMailAvailable?'correu_curs_superat':'NULL AS correu_curs_superat').','.($humanNotesAvailable?'OBSERVACIONS_HUMANES':'NULL AS OBSERVACIONS_HUMANES')
             .' FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2';
     }
 
-    private static function exact(mysqli $db,int $id,string $dni,bool $humanNotesAvailable): array
+    private static function exact(mysqli $db,int $id,string $dni,bool $humanNotesAvailable,bool $certificateMailAvailable=true): array
     {
-        $stmt=self::execute($db,self::exactSql($humanNotesAvailable),'is',[$id,$dni]);
+        $stmt=self::execute($db,self::exactSql($humanNotesAvailable,$certificateMailAvailable),'is',[$id,$dni]);
         try {
             if (!$stmt->store_result() || $stmt->num_rows!==1) throw new RuntimeException('La matrícula ha canviat',409);
             $row=array_fill(0,12,null);
@@ -231,10 +245,10 @@ final class IntranetConsultaInformacioEdit
         return count($seen)===count($values);
     }
 
-    private static function anchor(array $row,string $dni,string $actor,?array $postal,array $personal,bool $humanNotesAvailable): string
+    private static function anchor(array $row,string $dni,string $actor,?array $postal,array $personal,bool $humanNotesAvailable,bool $certificateMailAvailable): string
     {
         // Note, certification, address and personal field changes invalidate the prior editor.
-        return hash_hmac('sha256',json_encode([$actor,$dni,$row,$postal,$personal,$humanNotesAvailable],JSON_THROW_ON_ERROR),self::secret());
+        return hash_hmac('sha256',json_encode([$actor,$dni,$row,$postal,$personal,$humanNotesAvailable,$certificateMailAvailable],JSON_THROW_ON_ERROR),self::secret());
     }
 
     private static function text(mixed $value,bool $old=false): ?string
@@ -258,7 +272,8 @@ final class IntranetConsultaInformacioEdit
         try {
             $db=self::connect();
             $stage='OPTIONAL_SCHEMA';$humanNotesAvailable=self::hasHumanNotes($db->connexio);
-            $stage='EXACT_ROW';$row=self::exact($db->connexio,$id,$dni,$humanNotesAvailable);
+            $certificateMailAvailable=self::hasOptionalColumn($db->connexio,'correu_curs_superat');
+            $stage='EXACT_ROW';$row=self::exact($db->connexio,$id,$dni,$humanNotesAvailable,$certificateMailAvailable);
             $stage='PERSONAL_ROW';$personal=self::personalValues($db->connexio,$id,$dni);
             $stage='POSTAL';$postal=IntranetConsultaInformacioPostal::read($db->connexio,$id,$dni);
             $stage='PERSONAL_SNAPSHOT';$data=IntranetStudentPersonalEditor::snapshot('enrollment',$id,$dni);
@@ -267,13 +282,21 @@ final class IntranetConsultaInformacioEdit
             // Legacy observations can be machine-readable. Keep original bytes read-only.
             $data['fields']=array_values(array_filter($data['fields'],static fn(array $f):bool=>
                 $f['key']!=='observacions' && !($f['key']==='comentaris' && self::technical($f['value']??null))));
+            if (!$certificateMailAvailable) {
+                // Missing certificate evidence cannot disable ordinary edits.
+                // Keep all certificate changes unavailable until the schema is present.
+                foreach ($data['fields'] as &$field) {
+                    if ($field['key']==='obs_cert') {$field['editable']=false;$field['value']=null;}
+                }
+                unset($field);
+            }
             $note=$row[11]===null?null:(string)$row[11];
             $editable=true;try {self::text($note,true);} catch(RuntimeException $e){$editable=false;}
             if ($humanNotesAvailable) $data['fields'][]=['key'=>self::NOTE_FIELD,'label'=>'Observacions humanes','value'=>$editable?$note:null,
                 'editable'=>$editable,'multiline'=>true,'required'=>false,'max'=>4000,'append_only'=>false];
             // Optional, explicitly requested certification correction is an independent action.
             try {
-                $proof=IntranetConsultaInformacioCertificate::proposal($db->connexio,$id,$dni,$row);
+                $proof=$certificateMailAvailable?IntranetConsultaInformacioCertificate::proposal($db->connexio,$id,$dni,$row):null;
                 if ($proof!==null) $data['fields'][]=[
                     'key'=>IntranetConsultaInformacioCertificate::FIELD,'label'=>'Corregeix resultat acadèmic acreditat',
                     'value'=>$row[8],'editable'=>true,'multiline'=>false,'required'=>false,'max'=>20,
@@ -288,11 +311,12 @@ final class IntranetConsultaInformacioEdit
             }
             $stage='REVALIDATION';
             if ($humanNotesAvailable!==self::hasHumanNotes($db->connexio)
-                || $row!==self::exact($db->connexio,$id,$dni,$humanNotesAvailable)
+                || $certificateMailAvailable!==self::hasOptionalColumn($db->connexio,'correu_curs_superat')
+                || $row!==self::exact($db->connexio,$id,$dni,$humanNotesAvailable,$certificateMailAvailable)
                 || $personal!==self::personalValues($db->connexio,$id,$dni)
                 || $postal!==IntranetConsultaInformacioPostal::read($db->connexio,$id,$dni))
                 throw new RuntimeException('La matrícula ha canviat durant l’edició.',409);
-            $data['edit_token']=self::anchor($row,$dni,$actor,$postal,$personal,$humanNotesAvailable);
+            $data['edit_token']=self::anchor($row,$dni,$actor,$postal,$personal,$humanNotesAvailable,$certificateMailAvailable);
             return $data;
         } catch(Throwable $error) {
             error_log('INTRA_CONSULTA_INFO_EDIT_SNAPSHOT stage='.$stage.' class='.get_class($error)
@@ -304,10 +328,13 @@ final class IntranetConsultaInformacioEdit
     /** The only SQL plan admitted for this gate. Reuse existing validation for personal fields
      * and certificate-note append, never the identity or economic fields.
      */
-    public static function plan(int $id,string $dni,array $changes,array $row,?array $postal=null,bool $humanNotesAvailable=true): array
+    public static function plan(int $id,string $dni,array $changes,array $row,?array $postal=null,bool $humanNotesAvailable=true,bool $certificateMailAvailable=true): array
     {
         if ($id<1 || $dni==='' || $changes===[] || array_is_list($changes) || count($changes)>12 || count($row)!==12 || (string)$row[0]!== (string)$id)
             throw new RuntimeException('Canvis invàlids',422);
+        if (!$certificateMailAvailable && (array_key_exists('obs_cert',$changes)
+            || array_key_exists(IntranetConsultaInformacioCertificate::FIELD,$changes)))
+            throw new RuntimeException('Camps del certificat no disponibles en l’esquema actual',422);
         ksort($changes);
         $base=$changes;$note=$base[self::NOTE_FIELD]??null;unset($base[self::NOTE_FIELD]);
         if (array_key_exists('observacions',$base)) throw new RuntimeException('Observacions originals protegides',422);
@@ -364,6 +391,7 @@ final class IntranetConsultaInformacioEdit
         $anchor=['ANY','MES','CURS','Grup','INSC CURS','GENERAT','USUARI','CERTIFICAT','OBS CERT','correu_curs_superat','OBSERVACIONS_HUMANES'];
         foreach ($anchor as $i=>$col) {
             if ($col==='OBSERVACIONS_HUMANES' && !$humanNotesAvailable) continue;
+            if ($col==='correu_curs_superat' && !$certificateMailAvailable) continue;
             $where[]='(BINARY CONVERT(i.`'.$col.'` USING utf8mb4) <=> BINARY ?)';
             $old[]=$row[$i+1]===null?null:(string)$row[$i+1];
         }
@@ -395,14 +423,16 @@ final class IntranetConsultaInformacioEdit
                 if($stmt->num_rows!==0) throw new RuntimeException('Hi ha una edició anterior sense confirmar. Cal revisar l’auditoria abans de continuar.',409);
             } finally {$stmt->close();}
             $humanNotesAvailable=self::hasHumanNotes($conn);
-            $row=self::exact($conn,$id,$dni,$humanNotesAvailable);
+            $certificateMailAvailable=self::hasOptionalColumn($conn,'correu_curs_superat');
+            $row=self::exact($conn,$id,$dni,$humanNotesAvailable,$certificateMailAvailable);
             $postal=IntranetConsultaInformacioPostal::read($conn,$id,$dni);
             $personal=self::personalValues($conn,$id,$dni);
-            if (!preg_match('/^[a-f0-9]{64}$/D',$token)||!hash_equals(self::anchor($row,$dni,$actor,$postal,$personal,$humanNotesAvailable),$token))
+            if (!preg_match('/^[a-f0-9]{64}$/D',$token)||!hash_equals(self::anchor($row,$dni,$actor,$postal,$personal,$humanNotesAvailable,$certificateMailAvailable),$token))
                 throw new RuntimeException('La matrícula ha canviat. Torna a obrir l’edició.',409);
             $certificate=array_key_exists(IntranetConsultaInformacioCertificate::FIELD,$changes);
             $writer=null;
             if ($certificate) {
+                if (!$certificateMailAvailable) throw new RuntimeException('Resultat acadèmic no acreditat',409);
                 $change=$changes[IntranetConsultaInformacioCertificate::FIELD];
                 if(count($changes)!==1 || !is_array($change) || count($change)!==2 || !array_key_exists('old',$change)
                     || $change['old']!==$row[8] || ($change['value']??null)!=='correct')
@@ -412,7 +442,7 @@ final class IntranetConsultaInformacioEdit
                 $plan=IntranetConsultaInformacioCertificate::plan($id,$dni,$row,$proof);
                 $writer=IntranetConsultaInformacioCertificate::writer($conn,(string)$db->nomUsuari);
             } else {
-                $plan=self::plan($id,$dni,$changes,$row,$postal,$humanNotesAvailable);
+                $plan=self::plan($id,$dni,$changes,$row,$postal,$humanNotesAvailable,$certificateMailAvailable);
             }
             $request=bin2hex(random_bytes(16));
             [$fields,$nonce,$cipher]=self::envelope($secret,$request,$actor,$id,$dni,$plan);
