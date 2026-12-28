@@ -1213,9 +1213,12 @@ function uc004IssueReadinessMessage(error) {
     let message = 'No es pot verificar que el servei pugui emetre la factura. Reintenta la previsualització.';
     if (code === 'UC004_ISSUE_MULTILINE_SETTLEMENT_BLOCKED') message = 'Previsualització validada. L’emissió amb descompte addicional o línies lliures encara no està habilitada per a aquesta selecció: revisa la cobertura, el tipus de matrícula i el circuit de cobrament.';
     if (code === 'UC004_ISSUE_GROUP_QUOTE_BLOCKED') message = 'No consta una tarifa original UC091 acceptada i completa per al grup. Cal acreditar-la a WEB abans d’emetre.';
-    if (code === 'UC004_ISSUE_GROUP_TRANSACTION_UNAVAILABLE') message = 'PAY no pot acreditar la transacció REPEATABLE READ a WEB. Revisa els permisos i la instrumentació performance_schema.';
+    if (code === 'UC004_ISSUE_GROUP_TRANSACTION_UNAVAILABLE') message = 'PAY no pot obrir o acreditar la transacció de lectura REPEATABLE READ a WEB. Revisa la connexió i les taules del circuit.';
     if (code === 'UC004_ISSUE_GROUP_EVIDENCE_BLOCKED') message = 'Les dades del grup no coincideixen amb la tarifa acceptada UC091. Revisa la procedència comercial abans d’emetre.';
     if (code === 'UC004_ISSUE_MULTILINE_SETTLEMENT_UNAVAILABLE') message = 'No s’ha pogut consultar la cobertura comercial i econòmica del circuit V7 a WEB/PAY. Revisa el registre de PAY.';
+    if (code === 'UC004_ISSUE_DATABASE_PERMISSION_UNAVAILABLE') message = 'PAY no té els permisos necessaris per consultar les dades a la base de dades. Revisa el registre de PAY.';
+    if (code === 'UC004_ISSUE_DATABASE_SQL_UNAVAILABLE') message = 'PAY ha detectat una consulta SQL incompatible amb la base de dades. Revisa el registre de PAY.';
+    if (code === 'UC004_ISSUE_DATABASE_SCHEMA_UNAVAILABLE') message = 'Falten taules o columnes del circuit de facturació. Revisa l’esquema de DEV i el registre de PAY.';
     if (code === 'UC004_ISSUE_PAYLOAD_UNAVAILABLE') message = 'PAY no ha pogut completar la validació del payload fiscal. Revisa el registre de PAY.';
     if (code === 'UC004_ISSUE_DISCOUNT_REVIEW_UNAVAILABLE') message = 'No s’ha pogut verificar la revisió de descomptes a PAY.';
     if (code === 'UC004_ISSUE_EXISTING_INVOICE_UNAVAILABLE') message = 'No s’han pogut consultar les factures existents a PAY.';
@@ -1227,6 +1230,8 @@ function uc004IssueReadinessMessage(error) {
     if (code === 'UC004_ISSUE_REDSYS_INTENT_BLOCKED') message = 'Hi ha una operació Redsys pendent de conciliar per a alguna matrícula.';
     if (code === 'UC004_ISSUE_DISCOUNT_REVIEW_BLOCKED') message = 'Hi ha una revisió documental o de preu pendent per a alguna matrícula.';
     if (/^SIF_[A-Z_]+$/.test(String(error.setting || ''))) message += ' Configuració: ' + error.setting + '.';
+    if (/^(?:WEB|SIF)_[A-Z_]{1,34}$/.test(String(error.phase || ''))) message += ' Fase: ' + error.phase + '.';
+    if (Number.isSafeInteger(error.mysql_errno) && error.mysql_errno > 0 && error.mysql_errno < 100000) message += ' MySQL: ' + error.mysql_errno + '.';
     if (/^[a-f0-9]{16}$/.test(String(error.reference || ''))) message += ' Referència: ' + error.reference + '.';
     return message;
 }
