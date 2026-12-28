@@ -1,0 +1,16 @@
+# DEC-INTRA-CONSULTA-ALUMNE-V12-COMPACT-BADGES-2026-12-28-01 — Indicadors compactes de la maqueta
+
+**Data:** 28/12/2026. **Acord Meriem:** nova captura DEV i petició explícita de revisar la maqueta perquè «Disponibilitat no acreditada» a cada fila, «Incidència» i els sufixos «WEB · rebuts» són molestos. Referència recuperada: `Consulta-alumne-DEV-v3 (1)(2).html`, funcions `badges(x)` i `draw()`, CSS final `main .pill`.
+
+**SUPERADA PARCIALMENT** DEC-INTRA-CONSULTA-ALUMNE-V12-ROW-WALLET-2026-12-28-01: només la presentació visible d'errors/revisió genèrics a cada fila, NO l'estat econòmic intern ni l'autoritat SIF. Es manté DEC-INTRA-CONSULTA-ALUMNE-V12-MINI-ACL-2026-12-28-01 en mides, icones, ACL, controls i permisos.
+
+- Una única línia sota el títol, que s'ajusta a l'espai disponible: pastilles 11 px, padding 3×7 px, radi 6 px, paleta de la maqueta i controls d'expedient operatius.
+- Saldo positivament acreditat i operatiu: «X € disponibles»; històric acreditat però no operatiu amb import positiu: «X € pendents de conciliació» (mai disponible). Zero, REGAL, càrrega, absència d'evidència, errors i denegacions no generen pastilles. L'estat real es conserva a l'ajuda accessible de Gestió de diners i al seu detall; 401/403/409 es diferencien al detall.
+- Pendent positiu: «X € pendents de pagar» sense sufix de procedència. La font original roman al title i al detall Pagament; WEB_ONLY conserva color d'avís. Incoherència, denegació i desconeixement no generen imports ni pastilles falses; l'ajuda de la icona Informació i el detall mantenen l'estat.
+- «Diners en altres inscripcions» exclusivament quan existeix un origen positiu independent acreditat, sense sumar ni duplicar IDPAG i sense suggerir una autorització de traspassar. La resta d'orígens no acreditats no produeixen un segon avís.
+- Un expedient incident amb import de retorn/decisió identificat mostra només les pastilles monetàries, amb to de revisió i motiu a l'ajuda; si no té import atribuïble, un únic «Revisa l’expedient» obre el mateix detall. Els estats i imports complets continuen a Gestió de diners/devolucions. Una reserva igual al pendent de decidir no dupliqua la pastilla; reserva diferent conserva un indicador explícit «X € reservats» i ajuda de traspàs a revisar. Cap import compartit assumit.
+- La còpia de títols als selectors de matrícula exclou l'agrupació econòmica. Es conserva l'ACL, CSRF, generacions, validació, concurrència, fonts, registres, gates, operacions i aritmètica. No modifica flags ni dades.
+
+**Alternativa rebutjada:** convertir l'absència d'evidència en zero, eliminar diagnòstics del detall, ocultar un conflicte amb xifra positiva o sumar reserves; afegir un panell redundant a la fitxa. El canvi és presentació de la maqueta, no una decisió fiscal.
+
+**Estat:** DOCUMENTAT + IMPLEMENTAT. PROVAT: Node lint, contractes V12 HTML, mini icones, wallet amb càrrega/zero/REGAL/error/403/mismatch/IDPAG/fonts/incidència/reserves/estils i 19 proves d'informació PASS; sintaxi PHP WASM PASS. VERIFICACIÓ visual/HTTP/MySQL DEV NV (binari Chromium absent); no desplegat. Pendent publicar només pàgina PHP/CSS/JS a Intranet DEV i comprovar la fitxa amb les dades reals. No es requereix migració ni nou desplegament PAY per aquest canvi visual.
