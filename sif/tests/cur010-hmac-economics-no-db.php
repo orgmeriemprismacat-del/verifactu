@@ -43,7 +43,11 @@ try {
     $web->server='server-B';
     ok($owner->run(['action'=>'readiness','server'=>'server-A'])===['ready'=>false],'different MySQL server blocked');
     ok($owner->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['qualified'=>false],'advisory rejects different server');
+    $developer=new Cur010HmacEconomics($sif,$web,'meriem_developer');
+    ok($developer->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['qualified'=>false,'diagnostic'=>'SERVER_MISMATCH','concurrency'=>'UNVERIFIED'],'developer diagnostic fails closed on different server');
     $web->server='server-A';
+    $devResult=$developer->run(['action'=>'cancellation_readiness','server'=>'server-A']);
+    ok($devResult===['qualified'=>false,'diagnostic'=>'SCHEMA_INVALID','concurrency'=>'UNVERIFIED'],'developer diagnostic cannot qualify missing schema or unverified mutex');
     $scope=['edition_id'=>'2027:01:ACO','request_id'=>str_repeat('a',32),'actor'=>'secretaria'];
     $admission=(new ReflectionClass(Cur010HmacEconomics::class))->getMethod('marker');
     ok(!$admission->invoke($owner,$scope),'PAY rejects absent auxiliary marker');

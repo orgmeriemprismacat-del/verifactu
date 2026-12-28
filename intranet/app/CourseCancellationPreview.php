@@ -30,6 +30,8 @@ final class CourseCancellationPreview
         }
         $rows = [];
         foreach ($source['enrollments'] as $row) {
+            // Legacy deleted/discarded enrollment: no census, money hints or fingerprint.
+            if (is_array($row) && is_string($row['state']??null) && strtoupper($row['state'])==='D') continue;
             if (!is_array($row) || !is_int($row['id'] ?? null) || $row['id'] < 1
                 || isset($rows[$row['id']]) || !is_string($row['state'] ?? null)
                 || !is_int($row['web_paid_cents'] ?? null) || $row['web_paid_cents'] < 0

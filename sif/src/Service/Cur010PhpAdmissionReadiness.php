@@ -101,22 +101,29 @@ final class Cur010PhpAdmissionReadiness
         return is_string($bytes)&&$bytes!==''?$bytes:null;
     }
     public static function qualified(PDO $web):bool
+    {return self::diagnostic($web,false)==='QUALIFIED';}
+
+    /** Safe status for developer diagnostics. No proof is created here. */
+    public static function diagnostic(PDO $web,bool $inspectSchema=true):string
     {
+        if (getenv('SIF_ENV')!=='development') return 'PROOF_INVALID';
+        $dir=dirname(__DIR__,2).'/private/config';
+        $schema=null;
+        if ($inspectSchema) {
+            try {$schema=self::schemaDigest($web);}
+            catch (\Throwable) {return 'SCHEMA_INVALID';}
+        }
         try {
-            if (getenv('SIF_ENV')!=='development') return false;
-            $dir=dirname(__DIR__,2).'/private/config';
             $raw=self::privateFile($dir.'/cur010-php-admission-proof.json',65536);
-            if ($raw===null) return false;
+            if ($raw===null) return 'PROOF_MISSING';
             $p=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
-            if (!is_array($p)||!self::validate($p,(string)$web->query('SELECT @@server_uuid')->fetchColumn(),self::schemaDigest($web),self::releaseDigest(),time())) return false;
-            // Require the reviewed inventory and test artifacts themselves,
-            // not just an assertion or a syntactically valid hash.
+            if (!is_array($p)||!self::validate($p,(string)$web->query('SELECT @@server_uuid')->fetchColumn(),$schema??self::schemaDigest($web),self::releaseDigest(),time())) return 'PROOF_INVALID';
             foreach (self::CHANNELS as $channel) {
                 $bytes=self::privateFile($dir.'/cur010-php-admission-'.strtolower($channel).'.json',2097152);
-                if ($bytes===null||!hash_equals($p['channels'][$channel]['inventory_sha256'],hash('sha256',$bytes))) return false;
+                if ($bytes===null||!hash_equals($p['channels'][$channel]['inventory_sha256'],hash('sha256',$bytes))) return 'INVENTORY_INVALID';
             }
             $cases=self::privateFile($dir.'/cur010-php-admission-writer-cases.ndjson',2097152);
-            return $cases!==null&&hash_equals($p['concurrency']['actual_writer_cases_sha256'],hash('sha256',$cases));
-        } catch (\Throwable) {return false;}
+            return $cases!==null&&hash_equals($p['concurrency']['actual_writer_cases_sha256'],hash('sha256',$cases))?'QUALIFIED':'WRITER_CASES_INVALID';
+        } catch (\Throwable) {return 'PROOF_INVALID';}
     }
 }

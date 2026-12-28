@@ -12,6 +12,8 @@ final class CourseStatusExecutionBridge
     private static ?string $renderIssue=null;
     private static bool $renderCancellationReady=false;
     private static bool $renderEditAuthorized=false;
+    private static bool $renderRecoveryAuthorized=false;
+    private static ?string $renderCancellationDiagnostic=null;
     private const REQUIRED = [
         'SIF_ENV'=>'development',
         'INTRA_COURSE_STATUS_EXECUTION_DEV'=>'1',
@@ -36,9 +38,11 @@ final class CourseStatusExecutionBridge
     public static function renderIssue():?string {return self::$renderIssue;}
     public static function renderCancellationReady():bool {return self::$renderCancellationReady;}
     public static function renderEditAuthorized():bool {return self::$renderEditAuthorized;}
+    public static function renderRecoveryAuthorized():bool {return self::$renderRecoveryAuthorized;}
+    public static function renderCancellationDiagnostic():?string {return self::$renderCancellationDiagnostic;}
     public static function canRender(Usuari $user):bool
     {
-        self::$renderIssue=null;self::$renderCancellationReady=false;self::$renderEditAuthorized=false;
+        self::$renderIssue=null;self::$renderCancellationReady=false;self::$renderEditAuthorized=false;self::$renderRecoveryAuthorized=false;self::$renderCancellationDiagnostic=null;
         require_once __DIR__.'/IntranetCourseStateCommand.php';
         try {IntranetCourseStateCommand::assertCanEdit($user);self::$renderEditAuthorized=true;}
         catch (Throwable $e) {
@@ -55,10 +59,13 @@ final class CourseStatusExecutionBridge
         }
         try {
             [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+            self::$renderRecoveryAuthorized=IntranetCourseStateCommand::isRecoveryActor($actor);
             $web=IntranetDevOwnerConnection::open('WEB');
             $client=SifInternalApiClient::forCourseStatus();
             if (Cur010IntranetEconomicPort::readiness($web,$client,$actor,$roles)) {
-                self::$renderCancellationReady=Cur010IntranetEconomicPort::cancellationReadiness($web,$client,$actor,$roles);
+                $status=Cur010IntranetEconomicPort::cancellationStatus($web,$client,$actor,$roles);
+                self::$renderCancellationReady=$status['qualified'];
+                if (self::$renderRecoveryAuthorized) self::$renderCancellationDiagnostic=$status['diagnostic']??null;
                 return true; // cancellation qualification never blocks ordinary transitions
             }
             self::$renderIssue='No es pot acreditar el bloqueig compartit entre WEB DEV i SIF DEV (mateix servidor MySQL).';
@@ -79,6 +86,7 @@ final class CourseStatusExecutionBridge
         Cur010CommandDiagnostics::stage('AUTHORIZATION');
         $actor=IntranetCourseStateCommand::authorize($server);
         $p=IntranetCourseStateCommand::parse($body);
+        if ($p['action']==='resume_cancellation') IntranetCourseStateCommand::assertRecoveryActor($actor);
         if ($p['action']==='preview_cancellation') throw new RuntimeException('COURSE_STATUS_PREVIEW_ONLY_ROUTE',422);
         if (!self::configured()) throw new RuntimeException('COURSE_STATUS_EXECUTION_BLOCKED',503);
         $user=SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari']??null);

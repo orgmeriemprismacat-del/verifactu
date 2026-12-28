@@ -20,12 +20,13 @@ final class CourseStatusView
         return $html.'</select></label>';
     }
     /** The server computes readiness; the POST independently checks authorization. */
-    public static function render(array $options, ?string $previewCsrf = null, bool $confirmationAuthorized = false, ?bool $cancellationQualified = null): string {
+    public static function render(array $options, ?string $previewCsrf = null, bool $confirmationAuthorized = false, ?bool $cancellationQualified = null, bool $recoveryAuthorized = false, ?string $cancellationDiagnostic = null): string {
         $default=$options['proxima_edicio']??[];
         $previewReady=is_string($previewCsrf) && preg_match('/^[a-f0-9]{64}$/D',$previewCsrf)===1;
         $confirmReady=$confirmationAuthorized && $previewReady && getenv('SIF_ENV')==='development';
         $cancelReady=$confirmReady && ($cancellationQualified ??
             (class_exists('CourseStatusExecutionBridge',false) && method_exists('CourseStatusExecutionBridge','renderCancellationReady') && CourseStatusExecutionBridge::renderCancellationReady()));
+        $recoveryReady=$confirmReady && $recoveryAuthorized;
         // Opaque local tab namespace tied to the authenticated session, not
         // a credential and not an authority to resume operations.
         $recoveryScope=$previewReady && session_id()!=='' ? hash('sha256','cur010-recovery:'.session_id()) : null;
@@ -50,7 +51,7 @@ final class CourseStatusView
             .'</section>'
             .'<dialog id="course-status-impact" class="course-status-dialog course-status-impact-dialog" aria-labelledby="course-status-impact-title"><header class="course-status-dialog-header"><h3 id="course-status-impact-title">Impacte de l’anul·lació</h3><button type="button" class="course-status-dialog-close" data-course-close aria-label="Tancar impacte"><i class="material-icons" aria-hidden="true">close</i></button></header><div class="course-status-dialog-body"><p id="course-status-impact-message" role="status" aria-live="polite"></p><div id="course-status-impact-body"></div></div><footer class="course-status-dialog-footer"><button type="button" class="course-status-button course-status-button-secondary" data-course-close>Tancar</button></footer></dialog>'
             .'<dialog id="course-status-confirm-dialog" class="course-status-dialog" aria-labelledby="course-status-confirm-title"><header class="course-status-dialog-header"><h3 id="course-status-confirm-title">Confirmar els canvis</h3><button type="button" data-course-close class="course-status-dialog-close" aria-label="Tancar"><i class="material-icons" aria-hidden="true">close</i></button></header><div class="course-status-dialog-body"><p id="course-status-confirm-message"></p><ul id="course-status-confirm-list"></ul><p class="course-status-confirm-note">Els correus només es podran enviar a l’adreça de test configurada. No es repetirà cap resultat incert.</p></div><footer class="course-status-dialog-footer"><button type="button" class="course-status-button course-status-button-secondary" data-course-close autofocus>Cancel·la</button><button type="button" id="course-status-confirm-accept" class="course-status-button">Desa canvis i envia</button></footer></dialog>'
-            .($confirmReady?'<details class="course-status-recovery"><summary>Recuperar una anul·lació original</summary>'
+            .($recoveryReady?'<details class="course-status-recovery"><summary>Recuperar una anul·lació original</summary>'
                 .'<form id="course-status-recover"><p>Introdueix la referència de l’operació i les dades originals. No es crearà una nova anul·lació.</p>'
                 .'<label>Any <input name="any" required pattern="20[0-9]{2}" maxlength="4" inputmode="numeric"></label> '
                 .'<label>Mes <input name="mes" required pattern="0[1-9]|1[0-2]" maxlength="2" inputmode="numeric"></label> '
@@ -60,8 +61,9 @@ final class CourseStatusView
                 .'<button type="submit" class="course-status-button"'.($cancelReady?'':' disabled').'>Recuperar</button></form></details>':'')
             .'<section id="course-status-operation-results" hidden aria-live="polite"><h3>Resultat de l’operació</h3><ul id="course-status-operation-rows"></ul></section>'
             .($confirmReady?'':'<p class="course-status-note" role="status">Desament no disponible: '.self::e($issue).' La consulta continua disponible.</p>')
-            .($confirmReady?'<p id="course-status-cancellation-message" class="course-status-note course-status-cancellation-blocked" role="status"'.($cancelReady?' hidden':'').'>Anul·lacions no disponibles: falta la qualificació PHP de concurrència i dels escriptors a WEB/PAY DEV. Pots consultar l’impacte o desar canvis ordinaris ACTIU/PENDENT.</p>':'')
+            .($confirmReady?'<p id="course-status-cancellation-message" class="course-status-note course-status-cancellation-blocked" role="status"'.($cancelReady?' hidden':'').'>Anul·lacions no disponibles. Pots consultar l’impacte al resum dels canvis seleccionats o desar canvis ordinaris ACTIU/PENDENT.</p>':'')
+            .($recoveryReady && !$cancelReady && $cancellationDiagnostic!==null?'<p class="course-status-note">Developer: '.self::e($cancellationDiagnostic).'</p>':'')
             .($confirmReady?'<p class="course-status-note">'.($qaConfigured?'Els correus es redirigiran exclusivament a l’adreça de test configurada.':'Transport de correu de test no habilitat o no configurat; no s’enviaran correus.').'</p>':'')
-            .'<div class="course-status-submit"><button id="guardar-canvis-envia" type="button" class="course-status-button" disabled'.($confirmReady?' data-course-status-confirm-ready="1"':'').($cancelReady?' data-course-status-cancellation-ready="1"':'').'>Desa canvis i envia <i class="material-icons" aria-hidden="true">save</i></button></div></div></section>';
+            .'<div class="course-status-submit"><button id="guardar-canvis-envia" type="button" class="course-status-button" disabled'.($confirmReady?' data-course-status-confirm-ready="1"':'').($cancelReady?' data-course-status-cancellation-ready="1"':'').($recoveryReady?' data-course-status-recovery-ready="1"':'').'>Desa canvis i envia <i class="material-icons" aria-hidden="true">save</i></button></div></div></section>';
     }
 }

@@ -38,4 +38,8 @@ assert.equal(b.pendingReferences.get(key).state,'QA_STAGED');assert.equal(b.unce
 b.proposals.set('ACO',{from:'1',to:'P'});assert.equal(b.proposalBlocked(),true);
 b.forgetReference(key);assert.equal(b.proposalBlocked(),false);
 b.proposals.set('ACO',{from:'1',to:'0'});assert.equal(b.proposalBlocked(),true);
+assert.doesNotMatch(src,/course-status-row-impact|courseImpactRead|consultOnly/);
+assert.match(src,/const canRecover = \(\) => canCancel\(\) && saveButton\(\)\?\.dataset\.courseStatusRecoveryReady === '1'/);
+assert.match(src,/const change = proposals\.get\(code\);/);
+assert.match(src,/if \(retry && canRecover\(\)\)/);
 console.log('CUR010 workspace response, recovery, qualification checks PASS');
