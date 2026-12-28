@@ -10,9 +10,10 @@ final class IntranetCourseChangeEconomicEvidence
         try {
             require_once __DIR__.'/SifInternalApiClient.php';
             [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
-            $rows=(SifInternalApiClient::forStudentConsultation())->readEnrollmentDirectChargeMethods($actor,$roles,[$id]);
+            $rows=(SifInternalApiClient::forStudentConsultation())->readCourseChangeDirectCharge($actor,$roles,$id);
             return $rows===[] ? 'NO_DIRECT_MATCH' : 'DIRECT_CHARGE';
-        } catch (Throwable) {
+        } catch (Throwable $error) {
+            error_log('INTRA_UC071_DIRECT code='.(int)$error->getCode());
             return 'UNAVAILABLE';
         }
     }
@@ -22,10 +23,16 @@ final class IntranetCourseChangeEconomicEvidence
         try {
             require_once __DIR__ . '/SifInternalApiClient.php';
             [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
-            $result = (SifInternalApiClient::forStudentConsultation())->viewStudentEconomics($actor, $roles, $id);
-            if (($result['_http_status'] ?? null) !== 200) return ['status' => 'UNAVAILABLE'];
+            $result = (SifInternalApiClient::forStudentConsultation())->viewStudentEconomics($actor, $roles, $id, null, true);
+            if (($result['_http_status'] ?? null) !== 200) {
+                $ref=$result['_student_read_reference']??'';
+                error_log('INTRA_UC071_ECONOMICS http='.(int)($result['_http_status']??0)
+                    .' ref='.(is_string($ref)&&preg_match('/^[a-f0-9]{16}$/D',$ref)?$ref:'-'));
+                return ['status' => 'UNAVAILABLE'];
+            }
             return self::project($result, $id, $dni);
-        } catch (Throwable) {
+        } catch (Throwable $error) {
+            error_log('INTRA_UC071_ECONOMICS code='.(int)$error->getCode());
             // WEB preparation remains available even without economic access.
             return ['status' => 'UNAVAILABLE'];
         }

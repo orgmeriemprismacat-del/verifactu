@@ -42,7 +42,7 @@ try {
     if (is_array($candidate)&&in_array($candidate['action']??null,['manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists','manual_invoice_original_pricing','manual_linked_settlement_preview','manual_course_payment_invitation'],true))
         $sifSharedDevOwner='MANUAL_WORKSPACE';
     $panelRead = in_array($_SERVER['HTTP_HOST'] ?? '', ['pay-dev.prisma.cat','pay-dev.prisma.cat:443'],true)
-        && is_array($candidate) && (in_array($candidate['action'] ?? null,['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_balances','student_consultation_payment_method_search'],true)
+        && is_array($candidate) && (in_array($candidate['action'] ?? null,['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_balances','student_consultation_payment_method_search','uc071_consultation_direct_charge'],true)
             || (!array_key_exists('action',$candidate) && isset($candidate['id_insc'])));
     unset($candidate);
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
@@ -152,20 +152,25 @@ try {
     // #2005: a deliberately narrow, DEV-only batch of positive evidence.
     // Reuse the same signed path, replay protection and server-side economic
     // role resolver. MINIMAL projections must not disclose payment methods.
-    if (($payload['action'] ?? null) === 'direct_charge_methods') {
+    $uc071Direct = ($payload['action'] ?? null) === 'uc071_consultation_direct_charge';
+    if ($uc071Direct || ($payload['action'] ?? null) === 'direct_charge_methods') {
         if (($config['env'] ?? null) !== 'development') {
             throw SifException::forbidden('Student charge method batch is DEV only');
         }
         $queryConfig = $config['student_economics'] ?? [];
-        $resolved = (new InternalStudentEconomicScopeResolver(
-            (array) ($queryConfig['full_read_roles'] ?? []),
-            (array) ($queryConfig['minimal_read_roles'] ?? [])
-        ))->resolve($actor);
+        $panelStage = 'DIRECT_CHARGE_AUTHORIZATION';
+        $resolver = $uc071Direct
+            ? StudentConsultationSectionAcl::readResolver($config,$sifDb,$actor)
+            : new InternalStudentEconomicScopeResolver(
+                (array) ($queryConfig['full_read_roles'] ?? []),
+                (array) ($queryConfig['minimal_read_roles'] ?? [])
+            );
+        $resolved = $resolver->resolve($actor);
         if (($resolved['student_economic_scope']['projection'] ?? null) !== 'FULL') {
             throw SifException::forbidden('Full student economic read scope required');
         }
         if (count($payload) !== 2 || !is_array($payload['enrollment_ids'] ?? null)
-            || $payload['enrollment_ids'] === []) {
+            || $payload['enrollment_ids'] === [] || ($uc071Direct && count($payload['enrollment_ids'])!==1)) {
             throw SifException::validation('Invalid enrollment batch');
         }
         try {

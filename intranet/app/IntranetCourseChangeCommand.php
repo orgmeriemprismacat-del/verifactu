@@ -31,19 +31,38 @@ final class IntranetCourseChangeCommand
         if (!$ok) throw new RuntimeException($message,409);
     }
 
-    private static function connect():LegacyConnexioWeb
+    private static function connect(?string &$stage=null):LegacyConnexioWeb
     {
         mysqli_report(MYSQLI_REPORT_ERROR|MYSQLI_REPORT_STRICT);
+        // Diagnostic only. The dedicated writer still enforces the full
+        // profile, independence, server session and exact grants.
+        $stage=match(true) {
+            !TransitionalDedicatedWebWriter::requested()=>'WRITER_FENCE_UNAVAILABLE',
+            getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'
+                ||getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')!=='1'
+                ||getenv('SIF_AEAT_ENABLED')!=='0'||getenv('SIF_FISCAL_QR_ENABLED')!=='0'=>'WRITER_TRANSITION_UNVERIFIED',
+            trim((string)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER'))===''
+                ||(string)getenv('SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD')===''=>'WRITER_PROFILE_MISSING',
+            default=>'WRITER_PROFILE_UNAVAILABLE',
+        };
         $web=new LegacyConnexioWeb('COURSE_CHANGE_INTRA');
         if ($web->nomBD!=='web_dev') throw new LogicException('WEB DEV required');
+        $stage='WRITER_SESSION_UNAVAILABLE';
         $web->connectarBD();
         try {
             $db=$web->connexio;$db->set_charset('utf8mb4');
-            $schema=self::one($db,"SELECT COUNT(*) AS n FROM information_schema.tables
-                WHERE table_schema=DATABASE() AND DATABASE()='web_dev' AND ENGINE='InnoDB'
+            $stage='JOURNAL_READ_UNAVAILABLE';
+            $rows=$db->query("SELECT TABLE_NAME,ENGINE FROM information_schema.tables
+                WHERE table_schema=DATABASE() AND DATABASE()='web_dev'
                 AND table_name IN ('inscripcions','intra_course_change_2007','intra_course_change_request_2007',
-                    'intra_course_cancellation_2008')",[]);
-            self::check((int)($schema['n']??0)===4,'Diari del canvi no disponible.');
+                    'intra_course_cancellation_2008')")->fetch_all(MYSQLI_ASSOC);
+            $engines=array_column($rows,'ENGINE','TABLE_NAME');
+            foreach (['inscripcions'=>'ENROLLMENT_STORAGE','intra_course_change_2007'=>'CHANGE_JOURNAL',
+                'intra_course_change_request_2007'=>'REQUEST_JOURNAL','intra_course_cancellation_2008'=>'CANCELLATION_JOURNAL'] as $table=>$code) {
+                $stage=$code;
+                self::check(($engines[$table]??null)==='InnoDB','Diari del canvi no disponible.');
+            }
+            $stage='WRITER_SQL_MODE';
             $strict=self::one($db,"SELECT (FIND_IN_SET('STRICT_ALL_TABLES',@@SESSION.sql_mode)
                 OR FIND_IN_SET('STRICT_TRANS_TABLES',@@SESSION.sql_mode)) AS ok",[]);
             self::check((int)($strict['ok']??0)===1);
@@ -375,8 +394,12 @@ final class IntranetCourseChangeCommand
         $off=['enabled'=>false,'status'=>'UNAVAILABLE','can_resume'=>false];
         if (getenv('SIF_ENV')!=='development') return $off+['availability_code'=>'ENVIRONMENT_NOT_SUPPORTED'];
         if (!self::enabled()) return $off+['availability_code'=>'CONFIRMATION_DISABLED'];
-        try { $web=self::connect(); }
-        catch (Throwable) { return $off+['availability_code'=>'WRITER_OR_JOURNAL_UNAVAILABLE']; }
+        $stage='WRITER_OR_JOURNAL_UNAVAILABLE';
+        try { $web=self::connect($stage); }
+        catch (Throwable $error) {
+            error_log('INTRA_UC071_CONFIRM stage='.$stage.' code='.(int)$error->getCode());
+            return $off+['availability_code'=>$stage];
+        }
         try {
             $db=$web->connexio;
             return self::publicState($db,self::source($db,$id,$dni),self::existing($db,$id),$actor)

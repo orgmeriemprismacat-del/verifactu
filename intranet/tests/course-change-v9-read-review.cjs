@@ -78,7 +78,9 @@ assert(source.includes("confirmation?.enabled===true&&confirmation.status==='NON
 assert(source.includes('confirmation=r.confirmation||null'));
 assert(read('app/IntranetRuntimeEnvironment.php').includes("'INTRA_COURSE_CHANGE_2007_DEV'"));
 const commandOwner=read('app/IntranetCourseChangeCommand.php');
-for(const code of ['ENVIRONMENT_NOT_SUPPORTED','CONFIRMATION_DISABLED','WRITER_OR_JOURNAL_UNAVAILABLE','REQUEST_STATE_UNAVAILABLE']){
+for(const code of ['ENVIRONMENT_NOT_SUPPORTED','CONFIRMATION_DISABLED','WRITER_OR_JOURNAL_UNAVAILABLE','REQUEST_STATE_UNAVAILABLE',
+    'WRITER_FENCE_UNAVAILABLE','WRITER_TRANSITION_UNVERIFIED','WRITER_PROFILE_MISSING','WRITER_PROFILE_UNAVAILABLE','WRITER_SESSION_UNAVAILABLE','JOURNAL_READ_UNAVAILABLE',
+    'ENROLLMENT_STORAGE','CHANGE_JOURNAL','REQUEST_JOURNAL','CANCELLATION_JOURNAL','WRITER_SQL_MODE']){
     assert(commandOwner.includes("'"+code+"'"));
     assert(source.includes(code+':'));
 }
@@ -117,7 +119,9 @@ assert(commandOwner.includes("if (!empty($review['target']['event'])&&!self::eli
 let eventTarget=false;
 const commands=[];
 const body=new Control('main'), pending=[];
-const initial={id:1,state:'1',kind:'I',course:'A',year:2026,month:'12',original_context:{title:'Origen',generated:0},
+const frameTitle=new Control('h2');
+body.closest=q=>q==='#prisma-modal-academic-enrollment'?{querySelector:q=>q==='#prisma-academic-title'?frameTitle:null}:null;
+const initial={id:1,state:'1',kind:'I',course:'A',year:2026,month:'12',original_context:{title:'Origen',generated:0,history_status:'NO_VERIFIED_RELATION',journal_count:0},
     academic_review:{},refunds:[],legacy_projection:{a_pagar:'100',pagament:'60',split:false}};
 const catalog=[initial,...['10','02'].map(month=>({year:2027,month,course:'A',title:'Destí'}))];
 scope.window.PrismaCourseChange.mount(body,{source:initial,catalog},()=>true,(target,draft)=>({
@@ -125,7 +129,7 @@ scope.window.PrismaCourseChange.mount(body,{source:initial,catalog},()=>true,(ta
         pending.push(()=>fn({source:initial,target:{...target,title:'Destí',event:eventTarget},status:'NOT_AUTHORIZED',
             edition_relation:'SAME_COURSE_CODE_OTHER_EDITION',review_version:'abc',
             commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,
-                origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:3000},
+                origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:3000,origin_management_fee_cents:null,fee_issue:'MISSING'},
             confirmation:draft&&{enabled:true,status:'NONE',can_confirm:true},review:draft&&{...draft,adjustment:0,due:3000,refund:0,excess:0,destination_paid:6000,reserved_at_origin:0,kept_at_destination:0,pending:3000,mail:[],notice:[]}}));
         return this;
     },fail(){}
@@ -145,6 +149,9 @@ assert(go.disabled);
 pending.shift()();
 assert.match(body.text,/Canvi de convocatòria/);
 assert.match(body.text,/Generats 0/);
+select(kind,'4');
+assert(go.disabled);
+assert.match(body.text,/No hi ha cap tarifa de gestió vigent/);
 select(kind,'0');
 assert(!go.disabled);
 // A separate mail preview uses the same server review, never the command.
@@ -166,9 +173,13 @@ assert(go.disabled);
 pending.shift()();
 const [editor,reviewPanel]=body.children;
 assert(editor.hidden&&!reviewPanel.hidden);
-assert.match(reviewPanel.text,/Revisió del canvi.*Efectes del canvi.*Previsualització dels correus/);
+assert.equal(frameTitle.textContent,'Revisió del canvi');
+assert.doesNotMatch(reviewPanel.text,/Revisió del canvi/);
+assert.match(reviewPanel.text,/Efectes del canvi.*Previsualització dels correus/);
+assert.match(editor.text,/Sense canvis registrats al diari.*factura vinculada/);
 reviewPanel.all().find(el=>el.label==='Tornar a editar').onclick();
 assert(reviewPanel.hidden&&!editor.hidden&&!go.disabled&&month.value==='10');
+assert.equal(frameTitle.textContent,'Canvi de curs');
 console.log('PASS V9 controller: stale selection, preview and edit');
 
 eventTarget=true;
@@ -471,3 +482,31 @@ assert.match(noPdf.text,/PDF no disponible en aquest canal/);
     gate=false;context.downloadCourseChangePdf(3,button,status);assert.equal(fetches,3);
     console.log('PASS exclusive PDF action, contextual UC080 scope, MIME and stale-view guard (no network)');
 })().catch(err=>{console.error(err);process.exitCode=1;});
+
+// Scope boundaries for DEV 9.17. These are source checks, not a live SIF call.
+const economics=read('app/IntranetCourseChangeEconomicEvidence.php');
+const transport=read('app/SifInternalApiClient.php');
+const endpoint=read('../sif/public/api/students/economics.php');
+const direct=endpoint.slice(endpoint.indexOf('$uc071Direct ='),endpoint.indexOf("if (in_array($payload['action'] ?? null,['payment_method_search'"));
+assert(economics.includes('viewStudentEconomics($actor, $roles, $id, null, true)'));
+assert(economics.includes("($data['projection'] ?? null) !== 'FULL'"));
+assert(economics.includes('readCourseChangeDirectCharge($actor,$roles,$id)'));
+assert(transport.includes('directChargeRows($actorId,$roles,$enrollmentIds,false)'));
+assert(transport.includes('directChargeRows($actorId,$roles,[$id],true)'));
+assert(transport.includes("$courseChange ? 'uc071_consultation_direct_charge' : 'direct_charge_methods'"));
+for(const token of ['uc071_consultation_direct_charge','StudentConsultationSectionAcl::readResolver',
+    'new InternalStudentEconomicScopeResolver',"!== 'FULL'","count($payload['enrollment_ids'])!==1",
+    'EnrollmentDirectChargeMethodReader::plan','DIRECT_CONFIRMED_ONLY'])assert(direct.includes(token),token);
+assert(endpoint.indexOf('$authenticator->authenticate(')<endpoint.indexOf('$uc071Direct ='));
+const mailOwner=read('app/IntranetCourseChangePreview.php');
+assert(mailOwner.includes('new ConnexioWeb()')&&!mailOwner.includes('new LegacyConnexioWeb('));
+assert(mailOwner.includes("prepareIndependent('SELECT NOM,COGNOMS,CORREU,TELEFON FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2')"));
+assert(mailOwner.includes("CanviCursMail::preparar('preview'"));
+assert(read('app/IntranetCourseChangeTerms.php').includes('new ConnexioWeb()'));
+assert(commandOwner.includes("new LegacyConnexioWeb('COURSE_CHANGE_INTRA')"));
+assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwner.includes('STRICT_TRANS_TABLES'));
+const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
+assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
+assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.17-uc071'));
+console.log('PASS UC071 DEV 9.17 source contracts for SIF, WEB, history and writer (no PHP/network)');

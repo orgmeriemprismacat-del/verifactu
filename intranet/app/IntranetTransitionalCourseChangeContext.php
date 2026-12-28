@@ -104,6 +104,18 @@ final class IntranetTransitionalCourseChangeContext
 
         unset($info['year'],$info['month'],$info['course'],$info['price_reference']);
 
+        $origins=null;
+        if ($db instanceof ConnexioWeb) {
+            try {
+                require_once __DIR__.'/IntranetCourseChangeFeeHistory.php';
+                $origins=IntranetCourseChangeFeeHistory::predecessors($db->connexio,$source['id'],$dni,
+                    $source['legacy_projection']['a_pagar']);
+            } catch (Throwable $error) {
+                error_log('INTRA_UC071_HISTORY code='.(int)$error->getCode());
+            }
+        }
+        $ids=$origins??[];
+        $linked=$origins?' OR (i.ID IN ('.implode(',',array_fill(0,count($origins),'?')).') AND i.`INSC CURS`=\'C\')':'';
         // Match the original same-course/same-related-invoice history; for
         // pre-2015 rows it used the presence of a payment date. A missing
         // relation must not join unrelated empty invoice references.
@@ -111,19 +123,18 @@ final class IntranetTransitionalCourseChangeContext
         $join=$event
             ? 'jornades c ON c.ANY=i.ANY AND c.CODI_CURS=i.CURS AND c.MES=i.MES'
             : 'curs c ON c.ANY=i.ANY AND c.CURS=i.CURS AND c.MES=i.MES';
-        $stmt = self::prepare($db, "SELECT i.ID, i.DNI, i.ANY, i.MES, i.DATA_INSC, i.PAGAMENT,
+        $stmt = self::prepare($db, "SELECT i.ID, i.DNI, i.CURS, i.ANY, i.MES, i.DATA_INSC, i.PAGAMENT,
             i.OBSERVACIONS, i.`DATA PAG`, i.MOTIU_BAIXA, c.DATAI,
             DATEDIFF(i.DATA_BAIXA,i.DATA_INSC), DATEDIFF(i.DATA_BAIXA,c.DATAI)
             FROM inscripcions i INNER JOIN $join
-            WHERE BINARY i.DNI=BINARY ? AND BINARY i.CURS=BINARY ? AND i.ID!=?
-              AND UPPER(i.`INSC CURS`)!='D'
-              AND ((i.ANY>=2015 AND ? IS NOT NULL AND ?!='' AND BINARY i.FACTURA_RELACIONADA=BINARY ?)
-                OR (i.ANY<2015 AND i.`DATA PAG` IS NOT NULL))
+            WHERE BINARY i.DNI=BINARY ? AND i.ID!=? AND UPPER(i.`INSC CURS`)!='D'
+              AND ((BINARY i.CURS=BINARY ? AND ((i.ANY>=2015 AND ? IS NOT NULL AND ?!='' AND BINARY i.FACTURA_RELACIONADA=BINARY ?)
+                OR (i.ANY<2015 AND i.`DATA PAG` IS NOT NULL))) $linked)
             ORDER BY i.ANY DESC, i.MES DESC, i.ID DESC LIMIT 101");
         try {
-            if (!$stmt->bind_param('ssisss', $dni, $source['course'], $source['id'], $invoice, $invoice, $invoice)
+            if (!$stmt->bind_param('sissss'.str_repeat('i',count($ids)), $dni, $source['id'], $source['course'], $invoice, $invoice, $invoice, ...$ids)
                 || !$stmt->execute() || !$stmt->store_result()
-                || !$stmt->bind_result($id, $foundDni, $year, $month, $enrolled, $paid,
+                || !$stmt->bind_result($id, $foundDni, $historyCourse, $year, $month, $enrolled, $paid,
                     $notes, $paymentDate, $reason, $start, $daysFromEnrollment, $daysFromStart)) {
                 throw new RuntimeException('Històric de canvi no disponible', 503);
             }
@@ -144,6 +155,7 @@ final class IntranetTransitionalCourseChangeContext
                         : ($daysFromStart === null ? null : max(0, (int) $daysFromStart));
                 }
                 $rows[] = [
+                    'course'=>(string)$historyCourse,
                     'year' => (string) $year,
                     'month' => (string) $month,
                     'enrolled_at' => $enrolled === null ? null : (string) $enrolled,
@@ -160,6 +172,7 @@ final class IntranetTransitionalCourseChangeContext
             }
             return $info + [
                 'days_elapsed' => $days,
+                'journal_count'=>$origins!==null && !array_diff($origins,array_keys($seen)) ? count($origins) : null,
                 'history_status' => $event || $invoice === null || trim($invoice) === '' || $invoice === '0'
                     ? 'NO_VERIFIED_RELATION' : 'LEGACY_MATCH_ONLY',
                 'history' => $rows,

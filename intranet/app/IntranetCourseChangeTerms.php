@@ -17,7 +17,15 @@ final class IntranetCourseChangeTerms
                 static fn(string $method):array=>$client->searchEnrollmentPaymentMethods($actor,$roles,$method,0,[$id],true));
             if (($e['review']??null)!==[] || !is_array($e['matched']??null)) return 'REVIEW';
             return $e['matched']===[]?'NO_MATCH':'MATCH';
-        } catch (Throwable) { return 'UNAVAILABLE'; }
+        } catch (Throwable $error) {
+            // The shared client stores the last scoped method lookup only.
+            $failure=isset($client)&&method_exists($client,'cancellationLookupFailure')
+                ?$client->cancellationLookupFailure():null;
+            $ref=$failure['reference']??'';
+            error_log('INTRA_UC071_METHODS code='.(int)$error->getCode().' http='.(int)($failure['status']??0)
+                .' ref='.(is_string($ref)&&preg_match('/^[a-f0-9]{16}$/D',$ref)?$ref:'-'));
+            return 'UNAVAILABLE';
+        }
     }
 
     public static function attach(Usuari $user,array &$source,string $dni): void
@@ -32,7 +40,8 @@ final class IntranetCourseChangeTerms
         try {
             IntranetStudentConsultationAccess::requireEditPermission($user);
             require_once __DIR__.'/IntranetCourseTermsHistory.php';
-            $web=new LegacyConnexioWeb();
+            require_once __DIR__.'/ConnexioWeb.php';
+            $web=new ConnexioWeb();
             $web->connectarBD();
             try {
                 $source['terms_history']=self::items(IntranetCourseTermsHistory::read($web,$id,$dni));

@@ -136,7 +136,8 @@ final class IntranetEqualPriceCourseChange
             $client = new SifInternalApiClient();
             $input=self::previewInput($context);
             self::verifySif($client->previewCourseChange($actor, $roles, $input), $id,$input);
-            $web = new LegacyConnexioWeb();
+            require_once __DIR__.'/ConnexioWeb.php';
+            $web = new ConnexioWeb();
             $web->connectarBD();
             try {
                 if (IntranetCourseChangeProgress::cancellation($web->connexio,$id)!==null) return 'REVIEW';

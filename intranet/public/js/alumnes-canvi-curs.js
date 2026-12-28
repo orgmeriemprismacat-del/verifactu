@@ -173,23 +173,30 @@
     }
     function history(parent,c) {
         const entries=c.history||[];
-        const verified=c.history_status==='LEGACY_MATCH_ONLY';
-        if(verified&&!entries.length) {
-            parent.append(E('p','cc-history-empty','No consten canvis o baixes anteriors amb les dades WEB consultades.'));
+        const legacy=c.history_status==='LEGACY_MATCH_ONLY';
+        const journal=Number.isInteger(c.journal_count)&&c.journal_count>=0;
+        if(!entries.length&&journal&&c.journal_count===0) {
+            const note=legacy?'Sense canvis ni baixes anteriors vinculats.':
+                'Sense canvis registrats al diari. No hi ha cap factura vinculada per contrastar l’històric anterior.';
+            parent.append(E('p','cc-history-empty',note));
             return;
         }
-        const card=fold(parent,'Històric de canvis i baixes'+(verified?' · '+entries.length:' · Pendent de verificar'),entries.length>0);
-        if(!verified) card.append(E('p','','Històric incomplet o sense vinculació verificada.'));
+        const count=entries.length===1?'1 registre vinculat':entries.length+' registres vinculats';
+        const card=fold(parent,'Històric de canvis i baixes · '+(entries.length?count:'Pendent de verificar'),entries.length>0);
+        if(!journal) card.append(E('p','','No s’ha pogut verificar el diari de canvis de la matrícula.'));
+        if(!legacy) card.append(E('p','',c.history_status==='NO_VERIFIED_RELATION'
+            ? 'Sense factura vinculada per contrastar l’històric anterior.'
+            : 'No s’ha pogut verificar l’històric anterior.'));
         if(!entries.length)return;
         const wrap=block(card,'cc-history-scroll'),table=E('table','cc-history-table');
         const head=E('thead'),headers=E('tr'),body=E('tbody');
-        ['Any','Mes','Data insc.','Dies','Pagat','Data pagament','Observacions','Motiu'].forEach(label=>{
+        ['Any','Mes','Data insc.','Dies','Pagat','Data pagament','Observacions','Motiu de canvi o baixa'].forEach(label=>{
             const th=E('th','',label);th.scope='col';headers.append(th);
         });
         head.append(headers);table.append(head,body);wrap.append(table);
         entries.forEach(e=>{
             const tr=E('tr');
-            [e.year,months[Number(e.month)-1]||e.month,date(e.enrolled_at),e.days,money(cents(e.paid_projection)),
+            [e.course&&e.course!==c.course?e.year+' · '+e.course:e.year,months[Number(e.month)-1]||e.month,date(e.enrolled_at),e.days,money(cents(e.paid_projection)),
                 date(e.payment_date),e.observations,e.reason].forEach(value=>tr.append(E('td','',value==null||value===''?'—':String(value))));
             body.append(tr);
         });
@@ -334,7 +341,12 @@
             && x.month===data.source.month && x.course===data.source.course));
         let s=data.source, t=null, p=null, preflight=null, version=0, preparing=false;
         const editor=block(body,'cc9'), review=block(body,'cc9');
-        review.hidden=true;
+        const modalTitle=body.closest?.('#prisma-modal-academic-enrollment')?.querySelector('#prisma-academic-title');
+        function showEditor() {
+            review.hidden=true; editor.hidden=false; review.textContent='';
+            if(modalTitle)modalTitle.textContent='Canvi de curs';
+        }
+        showEditor();
         const from=block(editor,'');
         editor.append(E('div','cc-arrow','⇅'));
         const destination=block(editor,'cc-to');
@@ -367,7 +379,7 @@
                     feedback.textContent='Resultat sense verificar. Reobre el canvi per recuperar la sol·licitud abans de continuar.';return;
                 }
                 confirmation=r;
-                review.hidden=true; editor.hidden=false; review.textContent='';
+                showEditor();
                 refreshSource(s,false); calculate(); body.scrollTop=0;
             }).fail(()=>{
                 commanding=false;
@@ -525,7 +537,7 @@
             destination.hidden=locked;
             editor.querySelector('.cc-arrow').hidden=locked;
             editor.querySelectorAll('.cc-decision,.cc-submit').forEach(el=>{el.hidden=locked;});
-            history(historyBox,s.original_context);
+            history(historyBox,{...s.original_context,course:s.course});
             if(s.terms_history===null) historyBox.append(E('small','','Historial de gestions de pagament no disponible.'));
             if(s.terms_history?.length) {
                 const terms=fold(historyBox,'Últimes gestions de pagament · '+s.terms_history.length);
@@ -696,7 +708,15 @@
             const defaults=feePlan(previousFee,defaultIncrement);
             tariff.textContent=(rules[p.rule]||'Tarifa de destí')+' · '+money(auto);
             if(!kind.value||!defaults||previousFee>p.origin_price_cents) {
-                msg.textContent=kind.value?'Despeses pendents de verificació.':'Tria el tipus de canvi.'; return;
+                const feeIssues={
+                    HOURS:'No s’ha pogut verificar la durada del curs d’origen.',
+                    MISSING:'No hi ha cap tarifa de gestió vigent per a la durada del curs d’origen.',
+                    AMBIGUOUS:'Hi ha més d’una tarifa de gestió vigent per a la mateixa durada.',
+                    INVALID:'L’import de la tarifa de gestió no és vàlid.'
+                };
+                msg.textContent=!kind.value?'Tria el tipus de canvi.':
+                    (kind.value==='4'&&feeIssues[p.fee_issue])||'Despeses pendents de verificació.';
+                return;
             }
             adjust.hidden=false;
             price.placeholder=money(auto); fee.placeholder=money(defaultIncrement);
@@ -832,9 +852,10 @@
                 confirmation=r.confirmation||null; refreshSource(r.source); p=r.commercial_preview; t=r.target; preflight=r.equal_price_review;
                 if(!calculate())return;
                 review.textContent='';
-                const heading=E('h3','','Revisió del canvi');
+                const heading=modalTitle||E('h3','');
+                heading.textContent='Revisió del canvi';
                 heading.tabIndex=-1;
-                review.append(heading);
+                if(!modalTitle)review.append(heading);
                 const c=s.original_context;
                 const table=block(review,'cc-compare');
                 function compare(k,l,v) {table.append(E('b','',k),E('span','',l),E('span','',v));}
@@ -875,7 +896,7 @@
                 renderMails(block(review,'cc-paper'),d,a);
                 review.append(E('p','alert alert-info','Revisió transitòria. No s’ha modificat cap inscripció, factura o cobrament ni s’ha enviat cap correu.'));
                 const reviewActions=E('div','cc-actions');
-                const backToEdit=button(reviewActions,'Tornar a editar',()=>{if(commanding||backToEdit.disabled)return;review.textContent='';review.hidden=true;editor.hidden=false;body.scrollTop=0;reason.focus();});
+                const backToEdit=button(reviewActions,'Tornar a editar',()=>{if(!current()||commanding||backToEdit.disabled)return;showEditor();body.scrollTop=0;reason.focus();});
                 if(s.original_context.event&&!(sourceEventReady(s)&&command&&confirmation?.enabled===true
                     &&confirmation.status==='NONE'&&confirmation.can_confirm===true&&a.fee===0&&a.adjustment===0)) {
                     review.append(E('p','alert alert-warning','Jornada d’origen · Només previsualització. Cal acreditar una matrícula individual pendent d’alta, sense aula oberta, amb edició i imports verificats i sense despeses ni ajustos.'));
@@ -886,7 +907,7 @@
                             if(!current()||commanding||preparing||review.hidden||!review.contains(link))return;
                             link.disabled=true;
                             choice.value='LINK_HOLD'; partial.value='';
-                            review.textContent=''; review.hidden=true; editor.hidden=false;
+                            showEditor();
                             preview();
                         });
                     }
@@ -921,6 +942,17 @@
                         FEE_EXCESS:'Cal reservar tot l’excés a l’origen quan hi ha despeses de gestió.',
                         ENVIRONMENT_NOT_SUPPORTED:'La confirmació transitòria només està disponible en l’entorn DEV.',
                         CONFIRMATION_DISABLED:'La confirmació transitòria no està habilitada en aquest entorn.',
+                        WRITER_FENCE_UNAVAILABLE:'La protecció d’escriptura de WEB no està habilitada per al canvi de curs.',
+                        WRITER_TRANSITION_UNVERIFIED:'No s’han pogut validar les condicions del mode transitori per al canvi de curs.',
+                        WRITER_PROFILE_MISSING:'Falta configurar el perfil d’escriptura de Canvi de curs a WEB.',
+                        WRITER_PROFILE_UNAVAILABLE:'No s’ha pogut validar la configuració del perfil d’escriptura de Canvi de curs.',
+                        WRITER_SESSION_UNAVAILABLE:'No s’ha pogut validar la connexió de WEB o els permisos del perfil de Canvi de curs.',
+                        JOURNAL_READ_UNAVAILABLE:'No s’han pogut consultar les taules del diari de WEB.',
+                        ENROLLMENT_STORAGE:'Cal verificar que la taula de matrícules estigui disponible i utilitzi InnoDB.',
+                        CHANGE_JOURNAL:'Cal verificar la disponibilitat i el motor InnoDB del diari de canvis.',
+                        REQUEST_JOURNAL:'Cal verificar la disponibilitat i el motor InnoDB del registre de sol·licituds.',
+                        CANCELLATION_JOURNAL:'Cal verificar la disponibilitat i el motor InnoDB del diari de baixes.',
+                        WRITER_SQL_MODE:'No s’ha pogut verificar el mode SQL estricte de la connexió de WEB.',
                         WRITER_OR_JOURNAL_UNAVAILABLE:'No es pot verificar la connexió autoritzada o el diari del canvi. Consulta el suport abans de repetir-ho.',
                         REQUEST_STATE_UNAVAILABLE:'No es pot verificar l’estat de la sol·licitud original. Reobre el modal abans de continuar.'
                     };

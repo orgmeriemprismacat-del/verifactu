@@ -271,7 +271,7 @@ class SifInternalApiClient
             || ($this->devScope==='UC004' && !in_array($payload['action']??null,['preview','confirm'],true))
             || ($this->devScope==='STUDENT_READ' &&
                 !(array_key_exists('action',$payload)
-                    ? in_array($payload['action'],['payment_method_search','direct_charge_methods','enrollment_family_history','gift_redemption_evidence','selected_enrollment_documents','student_consultation_documents','student_consultation_balances','novice_promotion_summary','student_consultation_summary','student_consultation_payment_method_search'],true)
+                    ? in_array($payload['action'],['payment_method_search','direct_charge_methods','uc071_consultation_direct_charge','enrollment_family_history','gift_redemption_evidence','selected_enrollment_documents','student_consultation_documents','student_consultation_balances','novice_promotion_summary','student_consultation_summary','student_consultation_payment_method_search'],true)
                     : isset($payload['id_insc']) && array_diff(array_keys($payload),['id_insc','correlation_id'])===[]))) {
             throw new RuntimeException('Operació fora de l’àmbit de consulta',403);
         }
@@ -961,6 +961,20 @@ class SifInternalApiClient
     public function readEnrollmentDirectChargeMethods(
         string $actorId, array $roles, array $enrollmentIds
     ): array {
+        return $this->directChargeRows($actorId,$roles,$enrollmentIds,false);
+    }
+
+    /** Single UC071 source only, via the signed DEV student consultation ACL. */
+    public function readCourseChangeDirectCharge(string $actorId,array $roles,int $id):array
+    {
+        if ($this->devScope!=='STUDENT_READ' || $id<1 || $id>2147483647) {
+            throw new InvalidArgumentException('Invalid course change enrollment',422);
+        }
+        return $this->directChargeRows($actorId,$roles,[$id],true);
+    }
+
+    private function directChargeRows(string $actorId,array $roles,array $enrollmentIds,bool $courseChange):array
+    {
         if (!array_is_list($enrollmentIds) || $enrollmentIds === []
             || count($enrollmentIds) > 500) {
             throw new InvalidArgumentException('Invalid enrollment batch', 422);
@@ -983,11 +997,16 @@ class SifInternalApiClient
         $ids = array_values(array_unique($enrollmentIds, SORT_REGULAR));
         $response = $this->requestTo(
             $this->studentEconomicsUrl, $this->studentEconomicsSignedPath,
-            $actorId, $roles, ['action' => 'direct_charge_methods', 'enrollment_ids' => $ids]
+            $actorId, $roles, ['action' => $courseChange ? 'uc071_consultation_direct_charge' : 'direct_charge_methods', 'enrollment_ids' => $ids]
         );
         if (($response['_http_status'] ?? null) !== 200 || ($response['ok'] ?? null) !== true
             || ($response['coverage'] ?? null) !== 'DIRECT_CONFIRMED_ONLY'
             || !is_array($response['rows'] ?? null) || !array_is_list($response['rows'])) {
+            if ($courseChange) {
+                $ref=$response['_student_read_reference']??'';
+                error_log('INTRA_UC071_DIRECT http='.(int)($response['_http_status']??0)
+                    .' ref='.(is_string($ref)&&preg_match('/^[a-f0-9]{16}$/D',$ref)?$ref:'-'));
+            }
             throw new RuntimeException('SIF charge method evidence unavailable', 503);
         }
         $allowed = array_fill_keys($ids, true);
@@ -2269,7 +2288,7 @@ class SifInternalApiClient
         $ref = '';
         $studentPanel = $url === 'https://pay-dev.prisma.cat/api/students/economics.php'
             && $signedPath === '/api/students/economics.php'
-            && (in_array($payload['action'] ?? null, ['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_balances','student_consultation_payment_method_search'], true)
+            && (in_array($payload['action'] ?? null, ['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_balances','student_consultation_payment_method_search','uc071_consultation_direct_charge'], true)
                 || (!array_key_exists('action',$payload) && isset($payload['id_insc'])));
         if ($uc004 || $studentPanel) {
             foreach ($headers as $header) {

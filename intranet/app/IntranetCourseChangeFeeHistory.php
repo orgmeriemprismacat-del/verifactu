@@ -109,9 +109,18 @@ final class IntranetCourseChangeFeeHistory
         return ['cents'=>$sum,'digest'=>hash('sha256',json_encode(array_reverse($steps),JSON_THROW_ON_ERROR))];
     }
 
+    /** Return only IDs from a fully validated chain. Null means missing
+     * journals. Never infer a completed change from a matching DNI alone. */
+    public static function predecessors(mysqli $db,int $id,string $dni,mixed $price):?array
+    {
+        $ids=null;
+        self::read($db,$id,$dni,self::cents($price),false,$ids);
+        return $ids;
+    }
+
     /** Read the precise WEB DEV journal; missing ledger is not evidence that
      * a legacy marked fee was zero. In other environments never query DEV. */
-    public static function read(mysqli $db,int $id,string $dni,int $expectedTotal,bool $lock=false):array
+    public static function read(mysqli $db,int $id,string $dni,int $expectedTotal,bool $lock=false,?array &$predecessors=null):array
     {
         $suffix=$lock?' FOR UPDATE':'';
         $rows=$db->execute_query('SELECT IDPAG,A_PAGAR,OBSERVACIONS FROM inscripcions
@@ -128,9 +137,10 @@ final class IntranetCourseChangeFeeHistory
             self::check(!$lock&&!self::hasLegacyFee($source['OBSERVACIONS']));
             return ['cents'=>0,'digest'=>hash('sha256','[]')];
         }
-        return self::chain($id,$idpag,$expectedTotal,$source['OBSERVACIONS'],
-            static function(int $target)use($db,$dni,$suffix):array {
-                return $db->execute_query('SELECT j.source_id,j.target_id,j.old_idpag,j.new_idpag,j.phase,j.actor,
+        $ids=[];
+        $result=self::chain($id,$idpag,$expectedTotal,$source['OBSERVACIONS'],
+            static function(int $target)use($db,$dni,$suffix,&$ids):array {
+                $rows=$db->execute_query('SELECT j.source_id,j.target_id,j.old_idpag,j.new_idpag,j.phase,j.actor,
                     r.actor AS request_actor,r.source_idpag,r.input_hash,r.reviewed_input,r.reviewed_amounts,
                     BINARY s.DNI=BINARY ? AND s.IDPAG=j.old_idpag AS source_ok,
                     BINARY t.DNI=BINARY ? AND t.IDPAG=j.new_idpag AS target_ok,
@@ -141,6 +151,10 @@ final class IntranetCourseChangeFeeHistory
                     LEFT JOIN inscripcions s ON s.ID=j.source_id
                     LEFT JOIN inscripcions t ON t.ID=j.target_id
                     WHERE j.target_id=? LIMIT 2'.$suffix,[$dni,$dni,$target])->fetch_all(MYSQLI_ASSOC);
+                if (count($rows)===1) $ids[]=(int)$rows[0]['source_id'];
+                return $rows;
             });
+        $predecessors=$ids;
+        return $result;
     }
 }
