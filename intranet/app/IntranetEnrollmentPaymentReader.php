@@ -108,8 +108,21 @@ final class IntranetEnrollmentPaymentReader
                         }
                     }
                     $stage = 'RENDER';
-                    $html = self::render($row, $evidence, $id, $invoiceEntry,
-                        $onProjection === null && (!$informationModal || $complete) && self::canOpenPayerManagement($row, $user), $onProjection === null ? ($history ?? '') : '');
+                    $payerEntry=$onProjection===null && (!$informationModal || $complete) && self::canOpenPayerManagement($row,$user);
+                    // AL-021 only: the optional course tariff is not payer eligibility.
+                    // Keep the complete economic read, current ACL and existing gates.
+                    if ($payerEntry && $complete && getenv('INTRA_PAYER_V2_DEV')==='1' && getenv('SIF_ENV')==='development') {
+                        try {
+                            require_once __DIR__.'/IntranetPayerEnrollmentScope.php';
+                            $row['PAYER_V2_SCOPE']=IntranetPayerEnrollmentScope::entry($web,$id,$dni,$row['IDPAG']);
+                            if ($row['PAYER_V2_SCOPE']==='UNAVAILABLE')
+                                error_log('INTRA_PAYER_V2_FAIL stage=ENTRY_SCOPE status=409');
+                        } catch (Throwable $error) {
+                            $row['PAYER_V2_SCOPE']='UNAVAILABLE';
+                            error_log('INTRA_PAYER_V2_FAIL stage=ENTRY_SCOPE class='.get_class($error).' code='.(int)$error->getCode());
+                        }
+                    }
+                    $html = self::render($row,$evidence,$id,$invoiceEntry,$payerEntry,$onProjection===null?($history??''):'');
                     // #2008: only a complete scoped read may populate the draft.
                     $stage = 'PROJECTION';
                     if ($onProjection !== null && $complete && $evidence['review'] === [] && $html !== self::unavailable()) {
@@ -397,11 +410,17 @@ final class IntranetEnrollmentPaymentReader
             $html .= '<div class="v12-payment-invoice-entry"><p class="small text-muted">Consulta directa de factures no habilitada.</p></div>';
         }
         if ($payerEntry && $unavailable===[] && ($row['TIPUS_INSC'] ?? null) === 'I') {
-            if ($review===[] && getenv('INTRA_PAYER_V2_DEV')==='1' && getenv('SIF_ENV')==='development'
-                && ($source['active']??false)===true) {
-                $html.='<div class="w-100 mb-2 d-flex align-items-center justify-content-between flex-wrap gap-2">'
-                    .'<div class="payer-v2-summary small" aria-live="polite"></div>'
-                    .'<button type="button" class="btn btn-primary payer-v2-open">Gestionar pagador</button></div>';
+            if ($review===[] && getenv('INTRA_PAYER_V2_DEV')==='1' && getenv('SIF_ENV')==='development') {
+                $payerScope=$row['PAYER_V2_SCOPE']??'UNAVAILABLE';
+                if ($payerScope==='ELIGIBLE') {
+                    $html.='<div class="w-100 mb-2 d-flex align-items-center justify-content-between flex-wrap gap-2">'
+                        .'<div class="payer-v2-summary small" aria-live="polite"></div>'
+                        .'<button type="button" class="btn btn-primary payer-v2-open">Gestionar pagador</button></div>';
+                } else {
+                    $html.='<p class="small text-muted" role="status">'.($payerScope==='INELIGIBLE'
+                        ? 'El gestor del pagador requereix una matrícula individual inscrita amb una ordre de pagament única.'
+                        : 'No s’ha pogut acreditar l’accés al gestor del pagador. Torna a consultar la matrícula.').'</p>';
+                }
             }
             // Prefill only; the destination checks its own permission, OTP
             // policy, signed request and CSRF before any contact mutation.
