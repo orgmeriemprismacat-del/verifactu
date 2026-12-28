@@ -94,6 +94,31 @@ s=scenario();s.reqs[0].respond({...context,link_available:false});
 assert.equal(s.findText('Consulta l’enllaç PAY vigent'),undefined);
 assert.equal(s.reqs.length,1);
 console.log('Consulta alumne: versioned PAY link validation, disclosure, retry and stale responses PASS');
+// Actual payer card with the new UC007 page. Changing page never reopens
+// or confirms a payer; stale enrollment/version and unavailable results fail closed.
+const doc={reference:'Visible',rectificative:false,rectified_original:false,historical:false,classification_known:false};
+const pg={state:'VISIBLE_RELATIONS',source:'UC007',offset:0,has_more:true,next_offset:20,items:Array(20).fill(doc)};
+const invoiceContext={...context,enrollment_id:42,fiscal_documents:pg};
+const later={...pg,offset:20,next_offset:21,has_more:false,items:[{...doc,reference:'Second page'}]};
+s=scenario();s.reqs[0].respond(invoiceContext);
+assert.ok(s.findText('Document fiscal'));
+let next=s.findText('Més factures');
+assert.ok(next);
+next.handlers.click();next.handlers.click();
+assert.deepEqual(s.reqs[1].command,{op:'fiscal_page',version:context.version,offset:20});
+assert.equal(s.reqs.length,2);
+s.reqs[1].respond({ok:true,enrollment_id:42,version:context.version,fiscal_documents:later});
+assert.ok(s.findText('Second page'));
+assert.equal(s.findText('Més factures'),undefined);
+s.findText('Anteriors').handlers.click();
+assert.deepEqual(s.reqs[2].command,{op:'fiscal_page',version:context.version,offset:0});
+s.reqs[2].respond({ok:true,enrollment_id:999,version:context.version,fiscal_documents:pg});
+assert.ok(s.findText('Second page'),'wrong enrollment never replaces the page');
+s.findText('Anteriors').handlers.click();s.setActive(false);
+s.reqs[3].respond({ok:true,enrollment_id:42,version:context.version,fiscal_documents:pg});
+assert.equal(s.findText('Més factures'),undefined,'late response never replaces the page');
+console.log('PASS payer UC007 contextual pagination, duplicate click and stale response guards');
+
 
 const handler=read('sif/public/api/payment-access/current-invitation.php');
 assert(handler.includes("resolveFull($actor)")&&handler.includes("CurrentCoursePayerInvitationReader::read"));

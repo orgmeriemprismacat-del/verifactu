@@ -48,4 +48,22 @@ $guard->invoke($transport,'https://pay-dev.prisma.cat'.$path,$path,['action'=>'R
 denied(fn()=>$guard->invoke($transport,'https://pay-dev.prisma.cat'.$path,$path,['action'=>'SET']));
 denied(fn()=>$guard->invoke($transport,'https://pay.example.org'.$path,$path,['action'=>'READ_LINK']));
 denied(fn()=>$guard->invoke($transport,'https://pay-dev.prisma.cat/api/factures/query.php','/api/factures/query.php',['action'=>'search']));
+// New canonical UC007 page: MINIMAL flags are not negative evidence.
+$ucRow=['reference'=>'R-1','state'=>'RECTIFIED','rectificative'=>true,'rectified_original'=>false,
+    'historical'=>false,'pdf_ids'=>[5],'billing'=>['nif'=>'PRIVATE'],'pending'=>99];
+$ucPage=['ok'=>true,'id'=>8,'coverage'=>'SELECTED_DOCUMENTS','documents'=>[$ucRow],
+    'offset'=>20,'has_more'=>false,'next_offset'=>21];
+$result=IntranetPayerFiscalContext::projectUc007($ucPage,8,20);
+check($result['source']==='UC007'&&$result['offset']===20&&$result['next_offset']===21,'UC007 page scope');
+check($result['items'][0]['rectificative']===true&&$result['items'][0]['classification_known']===false,'Positive classification only');
+check(!isset($result['items'][0]['pdf_ids'])&&!isset($result['items'][0]['billing'])&&$result['items'][0]['pending']===null,'No private data or debt');
+$ordinary=$ucPage;
+$ordinary['documents'][0]['rectificative']=false;
+check(IntranetPayerFiscalContext::projectUc007($ordinary,8,20)['items'][0]['classification_known']===false,'Do not infer ordinary from negatives');
+denied(fn()=>IntranetPayerFiscalContext::projectUc007($ucPage,9,20));
+denied(fn()=>IntranetPayerFiscalContext::projectUc007($ucPage,8,0));
+denied(fn()=>IntranetPayerFiscalContext::projectUc007(['has_more'=>true]+$ucPage,8,20));
+denied(fn()=>IntranetPayerFiscalContext::projectUc007(['next_offset'=>20]+$ucPage,8,20));
+$invalid=$ucPage;unset($invalid['documents'][0]['historical']);
+denied(fn()=>IntranetPayerFiscalContext::projectUc007($invalid,8,20));
 echo "PASS selected fiscal context and strict PAYER transport\n";
