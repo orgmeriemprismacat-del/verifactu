@@ -172,7 +172,7 @@ final class Cur010ActivationNoticeSnapshot
     }
 
     /** Original sender, names and operator signature, without credentials in the plan. */
-    public static function mailProfile(object $intranet, object $operator): array
+    public static function mailProfile(object $intranet, object $operator,bool $batchCancellation=false): array
     {
         $auth=$intranet->getAuthSMTP_Secretaria();
         if (!is_array($auth) || !is_string($auth[0]??null)
@@ -184,6 +184,12 @@ final class Cur010ActivationNoticeSnapshot
         $surname=self::signatureText($operator->getCognom());
         $name=trim($given.' '.$surname);
         $department=self::signatureText($operator->getDepart());
+        if ($batchCancellation&&($name===''||$department==='')) {
+            // The batch is sent by the configured Secretariat account, not
+            // an invented individual. The operation retains its real actor.
+            $name=$auth[2];
+            $department='Secretaria';
+        }
         if ($name==='' || $department==='') {
             throw new DomainException('CUR010_MAIL_PROFILE_REVIEW');
         }

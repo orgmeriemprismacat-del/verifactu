@@ -6246,3 +6246,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-FACTURES-PALETA-REVALIDACIO-2026-12-28-01
 
 [Consulta factures · paleta i revalidació](DEC-INTRA-CONSULTA-FACTURES-PALETA-REVALIDACIO-2026-12-28-01.md): recupera blau corporatiu contextual i reautoritza selecció després de transport UC080, ref segura i PDF complet; proves Node/PHP WASM PASS, DEV real NV. Flags intactes.
+
+### 28/12/2026 · DEC-CUR010-FAC044-MOODLE-AVISOS-2026-12-28-01
+
+[Revisió final de FAC044, Moodle i avisos](DEC-CUR010-FAC044-MOODLE-AVISOS-2026-12-28-01.md): reserva històrica completa amb traça i arrel original, retirada Moodle verificada en ambdós campus, pla d'avisos canònic entre PAY/INTRA, perfil de Secretaria i dades opcionals, preflight QA i recuperació del mateix ACK sense reenviar SMTP. 19 comprovacions noves en 2 suites, 21 regressions PHP, Node i lint PASS locals; DEV/FTP/HTTP/MySQL/Moodle/SMTP NV. Sense flags ni DDL.

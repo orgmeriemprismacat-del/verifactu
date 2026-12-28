@@ -76,7 +76,7 @@ final class CourseCancellationNoticeOutbox
         foreach ($children as $roles) if (count($roles)!==2) throw new \DomainException('CUR010 incomplete student notices');
         foreach ($tutors as $id=>$roles) {
             $required=['ARCHIVE','SUPPORT','IT','TUTOR_CORPORATE'];
-            if ($contacts[$id]['corporate_hash']!==$contacts[$id]['personal_hash']) $required[]='TUTOR_PERSONAL';
+            if ($contacts[$id]['personal_hash']!==hash('sha256','') && $contacts[$id]['corporate_hash']!==$contacts[$id]['personal_hash']) $required[]='TUTOR_PERSONAL';
             if (array_diff($required,array_keys($roles)) || count($roles)!==count($required))
                 throw new \DomainException('CUR010 incomplete tutor notices');
         }

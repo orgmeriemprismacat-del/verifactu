@@ -101,32 +101,42 @@ class MailSMTPComvive {
     * Never call with natural recipients, never retry uncertain SMTP.
     */
    public static function sendQaEnvelope(array $message, object $intranet): string {
+      $send=self::prepareQaTransport($message,$intranet);
+      return $send===null?'not_sent':$send();
+   }
+
+   /** Finish all local validation/configuration before reserving an outbox
+    * attempt. Constructing the mailer does not connect to SMTP. Only the
+    * returned closure may send, after the caller has claimed the intent. */
+   public static function prepareQaTransport(array $message, object $intranet): ?Closure {
       if (getenv('SIF_ENV')!=='development' || getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1')
-         return 'not_sent';
-      $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
-      if (!filter_var($qa,FILTER_VALIDATE_EMAIL)) return 'not_sent';
+         return null;
+      require_once __DIR__.'/MailConfig.php';
+      $qa=MailConfig::tpvIncidentQaRecipient();
+      if ($qa===null || !filter_var($qa,FILTER_VALIDATE_EMAIL)) return null;
       $envelope=self::qaEnvelope($message,$qa);
       $auth=$intranet->getAuthSMTP_Secretaria();
       if (!is_array($auth) || !is_string($auth[0]??null) || !is_string($auth[1]??null)
           || !is_string($auth[2]??null) || !filter_var($auth[0],FILTER_VALIDATE_EMAIL)
           || strcasecmp($auth[0],(string)($message['from']??''))!==0
-          || $auth[2]!==($message['from_name']??null)) return 'not_sent';
-      require_once __DIR__.'/MailConfig.php';
+          || $auth[2]!==($message['from_name']??null)) return null;
       require_once __DIR__ . '/IntranetPrivateDependencies.php';
       try { $mailer=IntranetPrivateDependencies::newMailer(); }
-      catch (RuntimeException) { return 'review'; }
+      catch (RuntimeException) { return null; }
       $mailer->CharSet='UTF-8';
-      if (!MailConfig::configureCur010Qa($mailer,$auth[0],$auth[1],$qa)) return 'not_sent';
+      if (!MailConfig::configureCur010Qa($mailer,$auth[0],$auth[1],$qa)) return null;
       if (!$mailer->setFrom($auth[0],$auth[2])
           || !$mailer->addReplyTo($envelope['reply_to'],$envelope['reply_to_name'])
           || !$mailer->addAddress($envelope['recipient'],$envelope['recipient_name']))
-         return 'not_sent';
+         return null;
       $mailer->Subject=$envelope['subject'];
       $mailer->msgHTML($envelope['html']);
-      if (getenv('SIF_ENV')!=='development' || getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
-          || trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'))!==$qa) return 'not_sent';
-      $result=MailConfig::sendCur010Qa($mailer,$qa);
-      return $result==='sent'?'qa':($result==='blocked'?'not_sent':'review');
+      if (!MailConfig::validateCur010Qa($mailer,$qa)) return null;
+      return static function()use($mailer,$qa):string {
+         if (MailConfig::tpvIncidentQaRecipient()!==$qa) return 'not_sent';
+         $result=MailConfig::sendCur010Qa($mailer,$qa);
+         return $result==='sent'?'qa':($result==='blocked'?'not_sent':'review');
+      };
    }
 
    // Shared by delivery and preview. Never construct a mailer to preview.
