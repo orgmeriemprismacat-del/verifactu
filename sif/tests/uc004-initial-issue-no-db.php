@@ -109,3 +109,12 @@ $pricedNative=$native;$pricedNative['lines'][0]+=['import_base'=>'120.00','disco
 check(Initial::qualifyFamily($groupAccount,$groupScope,'GRUP',50,$group,$pricedNative,null,true)['family_ids']===[2,10],'initial owner compares exact original gross and discount');
 $wrong=$pricedNative;$wrong['lines'][0]['import_base']='125.00';
 blocked(fn()=>Initial::qualifyFamily($groupAccount,$groupScope,'GRUP',50,$group,$wrong,null,true),'modified original gross blocked by native owner');
+
+// Correlation metadata for the live PAY preflight; no raw SQL or PII.
+$diagnosticError=new PDOException('private SQL detail');
+$diagnosticError->errorInfo=['42000',1142,'private SQL'];
+$diagnostic=\Prisma\Sif\Service\InvoiceBeforePaymentIssueReadiness::databaseDiagnostic(new SifException('UC004_SQL_WEB_GROUP_QUOTE',503,$diagnosticError));
+check($diagnostic===['code'=>'UC004_ISSUE_DATABASE_PERMISSION_UNAVAILABLE','sqlstate'=>'42000','mysql_errno'=>1142,'phase'=>'WEB_GROUP_QUOTE'],'SQL permission rejection is correlated without raw SQL');
+$diagnosticError->errorInfo=['42000',1064,'private SQL'];
+$diagnostic=\Prisma\Sif\Service\InvoiceBeforePaymentIssueReadiness::databaseDiagnostic(new SifException('UC004_SQL_secret',503,$diagnosticError));
+check($diagnostic['code']==='UC004_ISSUE_DATABASE_SQL_UNAVAILABLE'&&$diagnostic['phase']===null,'SQL syntax failure differs from permission and unknown phase does not leak');

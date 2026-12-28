@@ -80,15 +80,15 @@ final class InvoiceBeforePaymentIssueReadiness
             }
             // No fiscal ID, address, SQL, mail address or raw exception text.
             $ref = substr(hash('sha256', (string) ($context['request_id'] ?? '')), 0, 16);
-            $sqlState = 'NONE';
-            for ($cause = $error; $cause !== null; $cause = $cause->getPrevious()) {
-                if ($cause instanceof \PDOException && preg_match('/^[A-Z0-9]{5}$/D', (string) $cause->getCode())) {
-                    $sqlState = (string) $cause->getCode();
-                    break;
-                }
-            }
-            error_log('SIF_UC004_ISSUE_PREFLIGHT ref='.$ref.' code='.$code.' http='.$status.' kind='.get_class($error).' sqlstate='.$sqlState);
+            $diagnostic = self::databaseDiagnostic($error);
+            if ($diagnostic['code'] !== null) $code = $diagnostic['code'];
+            error_log('SIF_UC004_ISSUE_PREFLIGHT ref='.$ref.' code='.$code.' http='.$status
+                .' kind='.get_class($error).' sqlstate='.$diagnostic['sqlstate']
+                .' mysql_errno='.($diagnostic['mysql_errno'] ?? 'NONE')
+                .' phase='.($diagnostic['phase'] ?? $stage));
             $result = ['code' => $code, 'reference' => $ref];
+            if ($diagnostic['phase'] !== null) $result['phase'] = $diagnostic['phase'];
+            if ($diagnostic['mysql_errno'] !== null) $result['mysql_errno'] = $diagnostic['mysql_errno'];
             // Only allowlisted setting names, never the configured values.
             if ($stage === 'ISSUER_IDENTITY' && preg_match('/\b(SIF_(?:ISSUER|AEAT_SYSTEM|AEAT_INSTALLATION)_[A-Z_]+)\b/', $error->getMessage(), $match)) {
                 $result['setting'] = $match[1];
@@ -96,4 +96,35 @@ final class InvoiceBeforePaymentIssueReadiness
             return $result;
         }
     }
+    /** Safe diagnostics only; never expose SQL, credentials, or raw exception messages. */
+    public static function databaseDiagnostic(\Throwable $error): array
+    {
+        $result = ['code'=>null, 'sqlstate'=>'NONE', 'mysql_errno'=>null, 'phase'=>null];
+        $phases = ['RUNTIME','SIF_TRANSACTION','WEB_SNAPSHOT','WEB_ENROLLMENT_ENGINE',
+            'WEB_ENROLLMENT_SCOPE','WEB_USOC_QUOTE','SIF_REDSYS_ATTEMPTS','WEB_COMMERCIAL_FAMILY',
+            'SIF_COMMERCIAL_HISTORY','WEB_GROUP_SNAPSHOT','WEB_GROUP_QUOTE','WEB_GROUP_MEMBERS',
+            'SIF_RECEIPT_HISTORY','WEB_IDPAG_SCOPE','SIF_EXISTING_COVERAGE'];
+        for ($cause = $error; $cause !== null; $cause = $cause->getPrevious()) {
+            if ($cause instanceof SifException && str_starts_with($cause->getMessage(), 'UC004_SQL_')) {
+                $phase = substr($cause->getMessage(), strlen('UC004_SQL_'));
+                if (in_array($phase, $phases, true)) $result['phase'] = $phase;
+            }
+            if (!$cause instanceof \PDOException) continue;
+            $state = (string)($cause->errorInfo[0] ?? $cause->getCode());
+            if (preg_match('/^[A-Z0-9]{5}$/D', $state)) $result['sqlstate'] = $state;
+            $errno = (string)($cause->errorInfo[1] ?? '');
+            if (preg_match('/^[1-9][0-9]{0,4}$/D', $errno)) {
+                $result['mysql_errno'] = (int)$errno;
+                $result['code'] = match (true) {
+                    in_array((int)$errno, [1044,1045,1142,1143,1227,1370], true) => 'UC004_ISSUE_DATABASE_PERMISSION_UNAVAILABLE',
+                    in_array((int)$errno, [1064,1149], true) => 'UC004_ISSUE_DATABASE_SQL_UNAVAILABLE',
+                    in_array((int)$errno, [1054,1146], true) => 'UC004_ISSUE_DATABASE_SCHEMA_UNAVAILABLE',
+                    default => null,
+                };
+            }
+            break;
+        }
+        return $result;
+    }
+
 }
