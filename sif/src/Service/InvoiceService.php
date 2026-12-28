@@ -664,7 +664,7 @@ final class InvoiceService
 
     /** One dedicated specialist transfer; the caller owns the audited SIF transaction.
      * All commercial, fiscal, payment and fund roots roll back together. */
-    public function issueManualUsocStudentInTransaction(\PDO $db,\PDO $web,array $config,int $id,array $expected,array $billing,array $transfer,string $actor,string $command):array
+    public function issueManualUsocStudentInTransaction(\PDO $db,\PDO $web,array $config,int $id,array $expected,array $billing,array $transfer,string $actor,string $command,?ManualExternalTpvFirstIssue $external=null):array
     {
         if(!ManualLinkedRuntime::active('SPECIALIST',true)||!ManualLinkedRuntime::devWriteEnabled('SPECIALIST',$config)
             ||!$db->inTransaction()||$db===$web||$web->inTransaction())
@@ -681,7 +681,7 @@ final class InvoiceService
             throw SifException::conflict('USOC student preview changed under FLOW lock');
         $before=\Prisma\Sif\Domain\DecimalAmount::cents($current['ledger']['paid']);
         $snapshot=$current['snapshot'];
-        $payload=(new LegacyUsocInvoicePayloadBuilder())->buildManualStudentInstallment($snapshot,$billing,$transfer,$before,$actor);
+        $payload=(new LegacyUsocInvoicePayloadBuilder())->buildManualStudentInstallment($snapshot,$billing,$transfer,$before,$actor,$external);
         if($payload!==$expected['payload']||$this->invoices->findByIdempotencyKey($db,$payload['idempotency_key'],true)!==null)
             throw SifException::conflict('Recover original USOC student command');
         if($this->payments===null||$this->paymentValidator===null||$this->payments->findByExternalReceipt($db,$payload['payment'],true)!==null)
@@ -1257,6 +1257,8 @@ final class InvoiceService
             $this->buildInitialPaymentPayload($payload, $uuidFactura)
         );
 
+        if(ManualExternalTpvFirstIssue::ownsInitialIssue($payload))
+            return ManualExternalTpvFirstIssue::initialPayment($db,$payload,$paymentPayload,$uuidFactura,$this->payments);
         if(($payload['payment']['source_channel']??null)==='RECONCILIATION'&&ManualIndependentHistoricalTpvService::ownsInitialIssue($payload))
             return ManualIndependentHistoricalTpvService::initialPayment($db,$payload,$paymentPayload,$uuidFactura,$this->payments);
         return $this->payments->createPayment($db, $paymentPayload);

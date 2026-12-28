@@ -46,7 +46,7 @@ final class LegacyUsocInvoicePayloadBuilder
     }
 
     /** One real student receipt, never the entity share or the entire quote. */
-    public function buildManualStudentInstallment(array $snapshot,array $billing,array $transfer,int $before,string $actor):array
+    public function buildManualStudentInstallment(array $snapshot,array $billing,array $transfer,int $before,string $actor,?ManualExternalTpvFirstIssue $external=null):array
     {
         $snapshot['confirmed_billing']=$billing;
         $payload=$this->buildStudentPayload($snapshot);
@@ -54,10 +54,10 @@ final class LegacyUsocInvoicePayloadBuilder
         $cap=$this->moneyCents($snapshot['usoc']['student_amount']);
         if($before<0||$before+$this->moneyCents($amount)>$cap
             ||strtoupper(trim($billing['nif']??''))!==strtoupper(trim($snapshot['inscription']['DNI']??''))
-            ||($transfer['method']??null)!=='TRANSFERENCIA'||!in_array($transfer['bank']??null,['BBVA','CAIXA'],true)
+            ||($external===null?(($transfer['method']??null)!=='TRANSFERENCIA'||!in_array($transfer['bank']??null,['BBVA','CAIXA'],true)):($before!==0||$transfer!==$external->paymentInput()))
             ||trim((string)($transfer['reference']??''))==='')
             throw SifException::conflict('Invalid student installment or payer');
-        $key=ManualUsocStudentInstallment::issueKey((int)$snapshot['payment']['idpag'],$before,$transfer['reference']);
+        $key=$external===null?ManualUsocStudentInstallment::issueKey((int)$snapshot['payment']['idpag'],$before,$transfer['reference']):$external->invoiceKey('INTRANET|USOC_STUDENT_PART|EXTERNAL_TPV|');
         $payload['idempotency_key']=$key;
         $payload['source_channel']='INTRANET';
         $payload['created_by']=$actor;
@@ -68,7 +68,7 @@ final class LegacyUsocInvoicePayloadBuilder
         $payload['lines']=[$this->studentLine($snapshot['inscription'],$snapshot['course'],(int)$snapshot['inscription']['ID'],['import_base'=>$amount,'discount_amount'=>'0.00'],$amount)];
         unset($payload['relations'][0]['factura_relacionada']);
         $payload['relations'][0]['relation_type']='ORIGIN';
-        $payload['payment']=$transfer+['idempotency_key'=>'USOC_STUDENT_TRANSFER|'.hash('sha256',$key),'source_channel'=>'INTRANET','idpag'=>$snapshot['payment']['idpag'],'allocation_type'=>'INVOICE_PAYMENT'];
+        $payload['payment']=$external===null?$transfer+['idempotency_key'=>'USOC_STUDENT_TRANSFER|'.hash('sha256',$key),'source_channel'=>'INTRANET','idpag'=>$snapshot['payment']['idpag'],'allocation_type'=>'INVOICE_PAYMENT']:$external->paymentBlock((int)$snapshot['payment']['idpag']);
         $payload['usoc']['student_installment_before']=$before;
         return $payload;
     }

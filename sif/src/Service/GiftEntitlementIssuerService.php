@@ -37,7 +37,7 @@ final class GiftEntitlementIssuerService
         bool $externalCompletion = false
     ): array {
         if($externalCompletion&&(!$inInvoiceTransaction||!$manualInstallmentCompletion||$invoiceLinkCompletion||$sourceChannel!=='RECONCILIATION'
-            ||!ManualExternalTpvInvoiceReceipt::activeGift($db,(string)($invoiceResult['uuid_factura']??''),$dsOrder)))
+            ||(!ManualExternalTpvInvoiceReceipt::activeGift($db,(string)($invoiceResult['uuid_factura']??''),$dsOrder)&&!ManualExternalTpvFirstIssue::activeGift($db,(string)($invoiceResult['uuid_factura']??''),$dsOrder))))
             throw SifException::conflict('Gift external completion requires its private bank owner');
         if ($invoiceLinkCompletion && (!$inInvoiceTransaction || !$manualInstallmentCompletion || $sourceChannel!=='REDSYS'
             || getenv('SIF_ENV')!=='development' || !ManualLinkedRuntime::fenceEnabled()

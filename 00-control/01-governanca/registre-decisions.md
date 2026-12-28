@@ -5787,3 +5787,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-MULTILINIA-RESERVES-CONJUNTES-2026-12-28-01
 
 [Fusió de reserves signades de diferents expedients de matrícula](DEC-UC004-MULTILINIA-RESERVES-CONJUNTES-2026-12-28-01.md): acord explícit de Meriem; mateix REFUND/registre i PREPARE, liquidació per expedient amb autorització i lots propis, selectors signats i importadors HTTP/CLI compartits. Migració 999010 pendent d'aplicar. Proves locals parcials; MySQL/HTTP/TPV i signatura real pendents. Mode transitori, cap flag activat, cap desplegament.
+
+### 28/12/2026 · DEC-INTRA-FAC036-TPV-EXTERN-PRIMERA-EMISSIO-2026-12-28-01
+
+[Primera emissió de TPV extern especialitzat](DEC-INTRA-FAC036-TPV-EXTERN-PRIMERA-EMISSIO-2026-12-28-01.md): propietaris natius PACK/GRUP/USOC/REGAL, quota alumne separada, prova i custòdia 000098; diagnòstic de rebuts multifiscals i incompatibles, sense executor multifiscal. Mode transitori, cap flag ni migració nova, QA MySQL/HTTP DEV pendent.

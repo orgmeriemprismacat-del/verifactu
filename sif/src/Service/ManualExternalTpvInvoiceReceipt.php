@@ -181,6 +181,43 @@ final class ManualExternalTpvInvoiceReceipt
             return !$apply?$data:self::project($db,$web,$data,$config);
         }finally{RedsysOrderCriticalSection::release($db,$lock);}}finally{RedsysOrderCriticalSection::release($db,$alias);}
     }
+    /** First fiscal issuance uses the same durable receipt custody and global
+     * aliases as the existing-invoice terminal. Only the private first-issue
+     * owner can enter; its fiscal transaction must already have created F1. */
+    public static function firstReceipt(PDO $db,ManualExternalTpvFirstIssue $owner,string $invoice,array $plan,callable $settle):array
+    {
+        $owner->assertOwner($db);
+        $p=$owner->invoiceProof($invoice);
+        self::validate($p);
+        self::need(self::$active===null&&self::present($db)&&self::row($db,$p['ds_order'])===null);
+        $f=InvoicePaymentLinkService::one($db,'SELECT BILLING_NIF_CIF,TIPUS_FACTURA,ESTAT_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
+        self::need($f!==null&&$f['BILLING_NIF_CIF']===$p['recipient_nif']&&$f['TIPUS_FACTURA']==='F1'&&$f['ESTAT_FACTURA']==='ISSUED');
+        $plan['first_issue']=$owner->identity();
+        $id=(new UuidGenerator())->generate();$payload=self::payload($p,$plan);
+        InvoicePaymentLinkService::execute($db,'INSERT INTO '.self::TABLE.' (UUID_AUTHORIZATION,DS_ORDER,ORDER_KEY,BANK_REFERENCE,COMMERCIAL_EVIDENCE_SHA256,UUID_FACTURA,PROOF_JSON,PROOF_SHA256,PLAN_JSON,PLAN_SHA256,AUTHORIZED_BY) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+            [$id,$p['ds_order'],ManualIndependentHistoricalAuthorization::orderKey($p['ds_order']),$p['bank_reference'],$p['commercial_hash'],$invoice,InvoicePaymentLinkService::json($p),self::hash($p),InvoicePaymentLinkService::json($plan),self::hash($plan),$owner->actorId()],1);
+        self::$active=['db'=>$db,'key'=>$payload['idempotency_key'],'order'=>$p['ds_order'],'id'=>$id,'plan'=>$plan];
+        try{
+            $result=$settle($payload);
+            self::need(($result['idempotency_reused']??null)===false&&is_string($result['uuid_payment']??null));
+            InvoicePaymentLinkService::execute($db,'UPDATE '.self::TABLE.' SET UUID_PAYMENT=? WHERE UUID_AUTHORIZATION=? AND UUID_PAYMENT IS NULL',[$result['uuid_payment'],$id],1);
+            self::verified($db,$result['uuid_payment']);
+            return $result;
+        }finally{self::$active=null;}
+    }
+
+    /** Exact proof-bound replay, including projection after a lost response. */
+    public static function resumeFirst(PDO $db,PDO $web,array $config,ManualExternalTpvFirstIssue $owner,bool $apply):?array
+    {
+        if(!self::present($db))throw SifException::unavailable('External receipt custody migration missing');
+        $r=self::row($db,$owner->order());
+        if($r===null)return null;
+        $d=(new TransactionRunner($db))->run(fn(PDO $tx)=>self::verified($tx,$r['UUID_PAYMENT']));
+        self::need(is_array($d['plan']['first_issue']??null)&&hash_equals(self::hash($d['plan']['first_issue']),self::hash($owner->identity())));
+        if(!$apply)return ['status'=>'REGISTERED','uuid_payment'=>$r['UUID_PAYMENT'],'uuid_factura'=>$r['UUID_FACTURA'],'execution_available'=>$owner->enabled()];
+        return self::project($db,$web,$d,$config)+['uuid_factura'=>$r['UUID_FACTURA']];
+    }
+
     /** Called only by the native shared owner while this exact receipt commits. */
     public static function activeShared(PDO $db,string $order,array $route,array $coverage,array $attributions,array $payer,?string $operation):bool
     {return self::$active!==null&&self::$active['db']===$db&&self::$active['order']===$order&&(self::$active['plan']['native']??null)===['route'=>$route,'coverage'=>$coverage,'attributions'=>$attributions,'payer'=>$payer]&&self::$active['plan']['scope']['uuid_operation']===$operation;}
@@ -229,6 +266,12 @@ final class ManualExternalTpvInvoiceReceipt
                     $writer=\Prisma\Sif\Database\Uc047LegacyWebWriterConnection::open($config,$web);
                     return (new LegacySummaryRecoveryService(new LegacySyncPostCommitVerifier(new \Prisma\Sif\Repository\LegacySyncRepository())))->refresh($db,$writer,$p['invoice_uuid'],$r['UUID_PAYMENT']);
                 });self::need(($ack['status']??null)==='VERIFIED');
+            }elseif($s['kind']==='USOC_STUDENT'){
+                if(getenv('SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED')!=='1')return ['status'=>'REGISTERED_PENDING_PROJECTION','uuid_payment'=>$r['UUID_PAYMENT'],'kind'=>$s['kind']];
+                $m=$s['members'][0];
+                $writer=\Prisma\Sif\Database\ConnectionFactory::makeLegacy(Uc002WebPaymentProjectionRuntime::writerConfig($config));
+                $ledger=ManualUsocStudentInstallment::project($db,$writer,$m['id_insc'],$m['idpag'],$s['student_cap'],$p['invoice_uuid'],$r['UUID_PAYMENT']);
+                self::need(in_array($r['UUID_PAYMENT'],$ledger['payments'],true));
             }elseif($s['kind']===Uc004MultilineInvoiceLinkScope::KIND){
                 $ack=(new Uc004MultilineWebProjection())->sync($db,$web,$p['invoice_uuid'],array_column($s['members'],'idpag','id_insc'));self::need(($ack['ok']??null)===true);
             }

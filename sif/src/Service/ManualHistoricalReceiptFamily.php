@@ -662,6 +662,15 @@ final class ManualHistoricalReceiptFamily
         $externalTpv=null;
         foreach($payments as $paymentId=>$payment){
             $external=ManualExternalTpvReceipt::fiscalEvidence($db,$payment,$scope);
+            if($external===null&&str_starts_with((string)($payment['IDEMPOTENCY_KEY']??''),ManualExternalTpvInvoiceReceipt::PREFIX)){
+                $d=ManualExternalTpvInvoiceReceipt::verified($db,$paymentId);$s=$d['plan']['scope'];
+                $members=array_column($s['members'],'id_insc');sort($members,SORT_NUMERIC);
+                if(($s['kind']??null)!==$scope['kind']||($s['shared_idpag']??null)!==$scope['idpag']||$members!==$scope['member_ids']
+                    ||$d['row']['PROJECTED_AT']===null||!empty($family['unlinked'][$paymentId])
+                    ||array_sum($family['allocated'][$paymentId]??[])!==Money::cents($payment['IMPORT']))
+                    throw SifException::conflict('Original specialist external receipt requires its own fiscal reconciliation');
+                $external=['recipient_nif'=>$d['proof']['recipient_nif'],'proof_sha256'=>$d['row']['PROOF_SHA256'],'authorization'=>$d['row']['UUID_AUTHORIZATION']];
+            }
             if($external===null)continue;
             foreach($allocations[$paymentId]??[] as $allocation){
                 $header=$q($db,'SELECT BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA=?'.$suffix,[$allocation['UUID_FACTURA']],1)[0]??null;
