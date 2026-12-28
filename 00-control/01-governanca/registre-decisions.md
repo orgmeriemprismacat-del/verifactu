@@ -6242,3 +6242,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-FACTURES-PALETA-REVALIDACIO-2026-12-28-01
 
 [Consulta factures · paleta i revalidació](DEC-INTRA-CONSULTA-FACTURES-PALETA-REVALIDACIO-2026-12-28-01.md): recupera blau corporatiu contextual i reautoritza selecció després de transport UC080, ref segura i PDF complet; proves Node/PHP WASM PASS, DEV real NV. Flags intactes.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-QUATRE-PENDENTS-2026-12-28-01
+
+[Acord i diagnòstic DEV](DEC-INTRA-CONSULTA-ALUMNE-QUATRE-PENDENTS-2026-12-28-01.md): quatre pendents; journal amb etapa i preflight exactes, contacte GRUP byte-idèntic, Pagament 409 separat amb prova FULL independent, owner PAY absent confirmat i REVIEW sense imports. Sense flags ni canvis de criteri fiscal. Proves locals PASS; DEV candidata NV, fitxer privat d'owner absent.

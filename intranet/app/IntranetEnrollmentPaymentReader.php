@@ -69,7 +69,9 @@ final class IntranetEnrollmentPaymentReader
                             $partialBalance=self::validatedPartialBalance(
                                 $client->viewEnrollmentBalances($actor,$roles,[$id],$dni),$id);
                         }
-                    } : null);
+                    } : null,$informationModal ? static fn():array=>
+                        $client->viewEnrollmentBalances($actor,$roles,[$id],$dni) : null);
+            $partialBalance=$evidence['partial_balance']??$partialBalance;
             $complete=$evidence['review']===[] && ($evidence['unavailable']??[])===[];
             $stage = $informationModal ? 'INVOICE_ENTRY' : 'WEB_DETAIL';
             $invoiceEntry=false;
@@ -269,7 +271,7 @@ final class IntranetEnrollmentPaymentReader
     }
 
     /** Bounded to four canonical selectors for one selected enrollment. */
-    public static function methodEvidence(int $id, callable $search, bool $allowPartial = false, ?callable $authorizePartial = null): array
+    public static function methodEvidence(int $id, callable $search, bool $allowPartial = false, ?callable $authorizePartial = null, ?callable $authorizeReview = null): array
     {
         if ($id < 1 || $id > 2147483647) throw new InvalidArgumentException('Invalid enrollment');
         $matched = [];
@@ -301,11 +303,21 @@ final class IntranetEnrollmentPaymentReader
             // An empty/failed selector set never authorizes WEB fields itself.
             // Only independent validated FULL history can authorize read-only
             // projection when every selector is genuinely unavailable.
-            if (!$allowPartial || $authorizePartial===null || count($unavailable)!==4)
-                throw new RuntimeException('Payment method evidence unavailable');
-            $authorizePartial();
+            if (!$allowPartial) throw new RuntimeException('Payment method evidence unavailable');
+            if ($review!==[]) {
+                // A 409 remains a review, not a transport outage. Its only
+                // alternate authorization is a successful independent exact
+                // balance read, which the caller revalidates against WEB.
+                if ($authorizeReview===null) throw new RuntimeException('Payment method evidence needs review',409);
+                $partialBalance=self::validatedPartialBalance($authorizeReview(),$id);
+            } else {
+                if ($authorizePartial===null || count($unavailable)!==4)
+                    throw new RuntimeException('Payment method evidence unavailable');
+                $authorizePartial();
+            }
         }
-        return ['matched' => $matched, 'review' => $review]+($allowPartial?['unavailable'=>$unavailable]:[]);
+        return ['matched' => $matched, 'review' => $review]+($allowPartial?['unavailable'=>$unavailable]:[])
+            +(isset($partialBalance)?['partial_balance'=>$partialBalance]:[]);
     }
 
     /** Only a successful PAY response with positive FULL selected-enrollment
@@ -391,7 +403,7 @@ final class IntranetEnrollmentPaymentReader
                 . '" data-tariff="' . self::escape($source['tariff']) . '"></span>'
             : '';
         $html = '<section id="prisma-academic-payment" class="v12-native-panel"'
-            .($unavailable!==[]?' data-info-payment-unavailable="1"':'').'>'
+            .(($unavailable!==[]||$review!==[])?' data-info-payment-unavailable="1"':'').'>'
             . '<p class="titol-apartat">Dades pagament</p>'
             . $preview
             . ($complete ? '<button type="button" class="btn btn-outline-primary prisma-edit-payment mb-2" style="display:none">Edita observacions i reclamacions</button>' : '')
@@ -457,7 +469,7 @@ final class IntranetEnrollmentPaymentReader
         } else {
             $html .= '<div class="v12-payment-invoice-entry"><p class="small text-muted">Consulta directa de factures no habilitada.</p></div>';
         }
-        if ($payerEntry && $unavailable===[] && ($row['TIPUS_INSC'] ?? null) === 'I') {
+        if ($payerEntry && $complete && ($row['TIPUS_INSC'] ?? null) === 'I') {
             if ($review===[] && getenv('INTRA_PAYER_V2_DEV')==='1' && getenv('SIF_ENV')==='development') {
                 $payerScope=$row['PAYER_V2_SCOPE']??'UNAVAILABLE';
                 if ($payerScope==='ELIGIBLE') {

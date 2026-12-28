@@ -13,12 +13,15 @@ final class IntranetConsultaInfoEditUnavailable extends RuntimeException
     public function __construct(string $stage,Throwable $previous)
     {
         $this->stage=in_array($stage,['AUDIT_SECRET','WRITER_CONFIG','WRITER_CONNECTION','WRITER_SESSION','AUDIT_JOURNAL',
-            'AUDIT_CONNECTION','OPTIONAL_SCHEMA','EXACT_ROW','PERSONAL_ROW','POSTAL','PERSONAL_SNAPSHOT','REVALIDATION'],true)?$stage:'UNKNOWN';
+            'AUDIT_JOURNAL_ENVIRONMENT','AUDIT_JOURNAL_CONFIG_MISSING','AUDIT_JOURNAL_CONFIG_NOT_INDEPENDENT',
+            'AUDIT_JOURNAL_CONNECTION','AUDIT_JOURNAL_SESSION','AUDIT_JOURNAL_TABLE_ENGINE','AUDIT_JOURNAL_SCHEMA_SELECT',
+            'AUDIT_JOURNAL_SCHEMA_INSERT','AUDIT_JOURNAL_SCHEMA_UPDATE','AUDIT_CONNECTION','OPTIONAL_SCHEMA','EXACT_ROW','PERSONAL_ROW','POSTAL','PERSONAL_SNAPSHOT','REVALIDATION'],true)?$stage:'UNKNOWN';
         parent::__construct('Edició de matrícula no disponible',503,$previous);
     }
     public static function wrap(string $stage,Throwable $error):Throwable
     {
         if ($error instanceof self || (!($error instanceof mysqli_sql_exception) && in_array($error->getCode(),[401,403,404,409,422],true))) return $error;
+        if ($error instanceof IntranetStudentAuditJournalUnavailable) $stage='AUDIT_JOURNAL_'.$error->stage;
         return new self($stage,$error);
     }
 }

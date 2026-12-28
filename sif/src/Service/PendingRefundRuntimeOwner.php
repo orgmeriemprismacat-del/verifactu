@@ -22,9 +22,12 @@ final class PendingRefundRuntimeOwner
             throw new \LogicException('Shared projection fence disabled');
         $directory=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__,2).'/private/config');
         $path=$directory.'/fac044-projection-owner.php';
-        if (!is_file($path) || is_link($path) || (fileperms($path)&0022)!==0
+        clearstatcache(true,$path);
+        clearstatcache(true,$directory);
+        if (!is_file($path)) throw new \RuntimeException('FAC044 shared owner file missing');
+        if (is_link($path) || (fileperms($path)&0022)!==0
             || is_writable($directory) || is_writable($path)) {
-            throw new \RuntimeException('FAC044 shared owner not provisioned');
+            throw new \RuntimeException('FAC044 shared owner permissions unsafe');
         }
         // This is trusted deployment PHP, not evidence data. The directory
         // and file must be kept read-only to the application runtime account.

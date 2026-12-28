@@ -18,7 +18,7 @@ final class IntranetEnrollmentKindReader
         ORDER BY m.ID LIMIT 501';
     public const RESPONSIBLE_SQL = 'SELECT r.NOM, r.COGNOMS, r.DNI, r.CORREU
         FROM inscripcions i INNER JOIN respGrups r ON r.IDPAG = i.IDPAG
-        WHERE i.ID = ? AND BINARY i.DNI = BINARY ? AND i.IDPAG = ? AND i.TIPUS_INSC = \'G\' AND i.IDPAG > 0 LIMIT 2';
+        WHERE i.ID = ? AND BINARY i.DNI = BINARY ? AND i.IDPAG = ? AND i.TIPUS_INSC = \'G\' AND i.IDPAG > 0 ORDER BY r.ID LIMIT 501';
     public const GIFT_SQL = 'SELECT r.ID AS GIFT_ID, r.ORIGEN, r.DESTI, r.NOM_CURS, r.CCURS,
         CASE WHEN CHAR_LENGTH(r.CODI) >= 8 THEN RIGHT(r.CODI, 4) ELSE NULL END AS CODE_SUFFIX,
         SHA2(CAST(r.CODI AS BINARY), 256) AS CODE_SNAPSHOT
@@ -73,6 +73,16 @@ final class IntranetEnrollmentKindReader
     {
         error_log('INTRA_STUDENT_ENROLLMENT_KIND_REVIEW stage='.$reason);
         throw new RuntimeException('La relació de les inscripcions necessita revisió. No es poden mostrar altres participants o cursos amb seguretat.', 409);
+    }
+
+    /** Identical historical rows describe one responsible person. Never
+     * collapse differing spelling/contact bytes or an unbounded result. */
+    public static function uniqueResponsible(array $contacts): array
+    {
+        if ($contacts===[] || count($contacts)>self::MAX_MEMBERS) self::conflict('RESPONSIBLE_CARDINALITY');
+        $first=$contacts[0];
+        foreach ($contacts as $row) if ($row!==$first) self::conflict('RESPONSIBLE_CONFLICT');
+        return $first;
     }
 
     /** Validate all rows, not just the convenient active subset of an IDPAG. */
@@ -267,8 +277,7 @@ final class IntranetEnrollmentKindReader
             $responsible = [];
             if ($kind === 'G') {
                 $contacts = self::rows($db, self::RESPONSIBLE_SQL, 'isi', [$id, $dni, $idpag]);
-                if (count($contacts) !== 1) self::conflict('RESPONSIBLE_CARDINALITY');
-                $responsible = $contacts[0];
+                $responsible = self::uniqueResponsible($contacts);
                 if ($evidence!==[]) {
                     $contactFingerprint=hash('sha256',json_encode(array_values($responsible),JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
                     if (!is_string($evidence['contact_fingerprint']??null)
@@ -282,7 +291,7 @@ final class IntranetEnrollmentKindReader
             if ($membersAgain !== $members) self::conflict('MEMBERS_REVALIDATION');
             if ($kind === 'G') {
                 $contactsAgain = self::rows($db, self::RESPONSIBLE_SQL, 'isi', [$id, $dni, $idpag]);
-                if ($contactsAgain !== [$responsible]) self::conflict('RESPONSIBLE_REVALIDATION');
+                if ($contactsAgain !== $contacts) self::conflict('RESPONSIBLE_REVALIDATION');
             }
             $rootsAgain = self::rows($db, self::ROOT_SQL, 'is', [$id, $dni]);
             if ($rootsAgain !== [$root]) self::conflict('ROOT_REVALIDATION');

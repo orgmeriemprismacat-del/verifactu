@@ -55,3 +55,14 @@ echo "OK independently authorized exact balance and amount revalidation\n";
 check(Payment::modalFailureStatus(503,['status'=>500,'reference'=>'21c3eba442dd4c29'])===503,'correlated older PAY service failure');
 check(Payment::modalFailureStatus(503,['status'=>500,'reference'=>''])===403,'uncorrelated legacy failure not accepted');
 check(Payment::modalFailureStatus(403,['status'=>403,'reference'=>'21c3eba442dd4c29'])===403,'explicit denial cannot fall back');
+
+$reviewOnly=static fn()=>throw new RuntimeException('Review',409);
+$reviewResult=Payment::methodEvidence($id,$reviewOnly,true,null,static fn()=>$balance);
+check(count($reviewResult['review'])===4 && $reviewResult['unavailable']===[] && $reviewResult['partial_balance']===$proved,'all 409 remain review, exact independent balance proof');
+$html=Payment::render($row,$reviewResult,$id,true,true,'SHOULD NOT RENDER');
+check(str_contains($html,'80.00') && str_contains($html,'data-info-payment-unavailable="1"') && !str_contains($html,'prisma-edit-payment')&&!str_contains($html,'Gestionar pagador')&&!str_contains($html,'SHOULD NOT RENDER'),'review-only read stays non-mutating');
+denied(fn()=>Payment::methodEvidence($id,$reviewOnly,true,null,static fn()=>array_replace($balance,['_http_status'=>403])));
+denied(fn()=>Payment::methodEvidence($id,$reviewOnly,true,null,static fn()=>[]));
+$mix=Payment::methodEvidence($id,static fn($m)=>throw new RuntimeException('Incomplete',$m==='TPV'?409:503),true,null,static fn()=>$balance);
+check($mix['review']===['TPV'] && count($mix['unavailable'])===3 && $mix['partial_balance']===$proved,'mixed review and outage keeps distinct states');
+echo "OK review-only payment modal requires separate exact balance proof\n";
