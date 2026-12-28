@@ -17,7 +17,7 @@ use Throwable;
 /** Shared private owner for the CLI and the one-shot HTTPS maintenance trigger. */
 final class HistoricalTpvRecoveryRunner
 {
-    public static function run(?string $apply,int $batch,bool $list,callable $out,?HistoricalTpvRecoveryManifestStore $store=null):int
+    public static function run(?string $apply,int $batch,bool $list,callable $out,?HistoricalTpvRecoveryManifestStore $store=null,bool $rectified=false):int
     {
         if ($batch<1 || $batch>1519 || ($apply!==null && !preg_match('/^[a-f0-9]{64}$/D',$apply))) throw new RuntimeException('INVALID_RECOVERY_ARGUMENTS');
         $db=null; $history=null; $locked=false; $created=0; $amount=0; $current=null; $exit=0;
@@ -42,16 +42,16 @@ final class HistoricalTpvRecoveryRunner
             // in the native transaction below, even when the snapshot is cached.
             $m=$apply!==null&&$store!==null?$store->load($apply):null;
             $origin=$m!==null?'PRIVATE_MANIFEST':'DATABASE_BOOTSTRAP';
-            if ($m===null) $m=HistoricalTpvRecoveryPlan::manifest(HistoricalTpvRecoveryPlan::candidates($db,$history));
+            if ($m===null) $m=HistoricalTpvRecoveryPlan::manifest(HistoricalTpvRecoveryPlan::candidates($db,$history,null,$rectified,$rectified&&$apply===null?$out:null),$rectified);
             if ($apply!==null&&!hash_equals($m['sha256'],$apply)) throw new RuntimeException('MANIFEST_CHANGED_PREVIEW_AGAIN');
             if ($store!==null) $store->save($m['items']);
             $out(['mode'=>$apply===null?'PREVIEW':'APPLY','candidate_count'=>$m['count'],
-                 'amount_cents'=>$m['amount_cents'],'sha256'=>$m['sha256'],'batch'=>$batch,'manifest_origin'=>$origin]);
+                 'amount_cents'=>$m['amount_cents'],'sha256'=>$m['sha256'],'batch'=>$batch,'manifest_origin'=>$origin,'scope'=>$rectified?'RECTIFIED_ORIGINAL_CHARGE_ONLY':'ORDINARY']);
             if ($list) {
                 foreach ($m['items'] as $id=>$item) {
                     $p=$item['payload'];
                     $out(['legacy_id'=>$id,'ds_order'=>$p['ds_order'],'amount'=>$p['amount'],
-                        'movement_date'=>$p['movement_date'],'uuid_factura'=>$p['allocations'][0]['uuid_factura']]);
+                        'movement_date'=>$p['movement_date'],'uuid_factura'=>$p['allocations'][0]['uuid_factura']]+($rectified?['rectification'=>$item['rectification'],'refund'=>'NOT_INFERRED_REVIEW_SEPARATELY']:[]));
                 }
             }
             if ($apply!==null) {
@@ -63,14 +63,22 @@ final class HistoricalTpvRecoveryRunner
                 foreach (array_slice($m['items'],0,$batch,true) as $id=>$item) {
                     $current=$id; $p=$item['payload']; $uuid=$p['allocations'][0]['uuid_factura'];
                     $ctx=$audit->build($config,['request_id'=>(new UuidGenerator())->generate(),'actor_id'=>'FAC001_HISTORICAL_MIGRATION','roles'=>['SYSTEM']],$p,'CREATE','MIGRATION','FAC001_HISTORICAL_TPV_RECOVERY');
-                    $ctx['changeset']=['legacy_table'=>'gestio_dev.factures','legacy_id'=>$id,'invoice_uuid'=>$uuid,'manifest_sha256'=>$m['sha256']];
-                    $r=$gateway->run($ctx,function(PDO $db)use($service,$history,$id,$item,$p,$uuid):array{
+                    $ctx['changeset']=['legacy_table'=>'gestio_dev.factures','legacy_id'=>$id,'invoice_uuid'=>$uuid,'manifest_sha256'=>$m['sha256']]+($rectified?['rectification'=>$item['rectification']]:[]);
+                    $r=$gateway->run($ctx,function(PDO $db)use($service,$history,$id,$item,$p,$uuid,$rectified):array{
                         $q=$db->prepare('SELECT UUID_FACTURA FROM sif_dev.factura WHERE UUID_FACTURA=? FOR UPDATE');
                         $q->execute([$uuid]);
                         if ($q->fetchColumn()!==$uuid) throw new RuntimeException('INVOICE_CHANGED');
+                        if ($rectified) {
+                            $q=$db->prepare('SELECT UUID_FACTURA FROM sif_dev.factura WHERE UUID_FACTURA=? FOR UPDATE');
+                            $q->execute([$item['rectification']['rectification_uuid']]);
+                            if ($q->fetchColumn()!==$item['rectification']['rectification_uuid']) throw new RuntimeException('RECTIFICATION_CHANGED');
+                            $q=$db->prepare('SELECT UUID_FACTURA_RECTIFICATIVA FROM sif_dev.factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? FOR UPDATE');
+                            $q->execute([$uuid]);
+                            if ($q->fetchAll(PDO::FETCH_COLUMN)!==[$item['rectification']['rectification_uuid']]) throw new RuntimeException('RECTIFICATION_CHANGED');
+                        }
                         // Separate read-only GESTIO session, no cross-schema grants.
                         // Maintenance exclusion is mandatory; no distributed transaction.
-                        $fresh=HistoricalTpvRecoveryPlan::manifest(HistoricalTpvRecoveryPlan::candidates($db,$history,$id));
+                        $fresh=HistoricalTpvRecoveryPlan::manifest(HistoricalTpvRecoveryPlan::candidates($db,$history,$id,$rectified),$rectified);
                         if (($fresh['items'][$id]??null)!==$item) throw new RuntimeException('CANDIDATE_CHANGED');
                         $r=$service->registerPaymentInTransaction($db,$p);
                         if (($r['idempotency_reused']??true)!==false || !is_string($r['uuid_payment']??null))
@@ -95,6 +103,8 @@ final class HistoricalTpvRecoveryRunner
                             ||($item['original_payment_date']!==null&&$f['DATA_PAGAMENT']!==$item['original_payment_date']))
                             throw new RuntimeException('INVOICE_POSTFLIGHT');
                         HistoricalTpvRecoveryPlan::assertSourceUnchanged($history,$id,$p);
+                        if ($rectified && HistoricalTpvRecoveryPlan::rectificationSource($history,$item['rectification']+['movement_date'=>$p['movement_date']])!==$item['rectification']['rectification_source_date'])
+                            throw new RuntimeException('RECTIFICATION_SOURCE_CHANGED');
                         $r['payment_idempotency_key']=$p['idempotency_key'];
                         $r['payment_audit_after_hash']=$hash;
                         return $r;
