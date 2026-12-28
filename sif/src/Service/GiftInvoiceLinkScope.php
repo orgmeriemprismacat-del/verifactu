@@ -66,7 +66,8 @@ final class GiftInvoiceLinkScope
         if(!$f||(!ManualExternalTpvInvoiceReceipt::ownsScope($db)&&$f['ESTAT_COBRAMENT']!=='PARTIAL')||!in_array($f['ESTAT_COBRAMENT'],['PENDING','PARTIAL'],true))throw SifException::conflict('Gift invoice is not partially paid');
         $b=$owner['balance'];
         foreach($b['receipt_ids'] as $receipt){
-            if(InvoicePaymentLinkService::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 1 FOR UPDATE',[$receipt]))
+            $joint=ManualExternalTpvInvoiceReceipt::entityScope($db,$receipt,$invoice,self::KIND);
+            if(InvoicePaymentLinkService::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=?'.($joint!==null?' AND UUID_FACTURA=?':'').' LIMIT 1 FOR UPDATE',$joint!==null?[$receipt,$invoice]:[$receipt]))
                 throw SifException::conflict('Gift receipt must not fund an enrollment');
         }
         $scope=['uuid_factura'=>$invoice,'kind'=>self::KIND,'gift_id'=>$id,'uuid_operation'=>$owner['uuid'],

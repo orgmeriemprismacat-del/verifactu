@@ -5861,3 +5861,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-ESCRIPTORS-INDEPENDENTS-2026-12-28-01
 
 [UC047, REGAL i escriptors independents sota lease PHP](DEC-CUR010-ESCRIPTORS-INDEPENDENTS-2026-12-28-01.md): abast Meriem; resum versionat i recuperacions, dret consumit UC018, pagament directe REGAL, marcatge FINAL i reclamació, manifest PAY. Proves locals PASS; QA física NV i NO GO per retirar triggers/rutines, sense flags ni desplegament.
+
+### 28/12/2026 · DEC-INTRA-FAC036-TPV-EXTERN-V7-CONJUNT-2026-12-28-01
+
+[Custòdia TPV externa conjunta V7 i preservació de parts consumides](DEC-INTRA-FAC036-TPV-EXTERN-V7-CONJUNT-2026-12-28-01.md): una CHARGE, PACK/GRUP, membres V7 CURS/USOC, F1 especialistes REGAL/USOC entitat existents i correcció de les parts lliures d'un rebut amb parts consumides intactes. Parcial per a primera emissió especialista conjunta o canvi de destí consumit; QA física pendent, cap flag ni DDL.

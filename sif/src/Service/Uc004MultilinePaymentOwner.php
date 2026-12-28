@@ -291,6 +291,63 @@ final class Uc004MultilinePaymentOwner
         }finally{self::$active=null;}
     }
 
+    /** Joint external receipt is authorized only by the in-transaction
+     * custody plan. Sum all local family/member slices before writing one
+     * event per fiscal root. No specialist may create its own CHARGE. */
+    public static function registerJointExternalCharge(PDO $db,PaymentService $payments,array $payload,array $families,callable $persist):array
+    {
+        if(!$db->inTransaction()||self::$active!==null||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()
+            ||($payload['movement_type']??null)!=='CHARGE'||($payload['method']??null)!=='REDSYS'||($payload['source_channel']??null)!=='RECONCILIATION'
+            ||($payload['idpag']??null)!==null||!ManualExternalTpvInvoiceReceipt::activeJoint($db,$payload,$families))
+            throw SifException::conflict('UC004 joint external custody unavailable');
+        $roots=self::lockRoots($db,self::roots($db,$payload));$direct=[];$splits=[];
+        foreach($families as $part){
+            if(isset($part['entity_direct']))continue;
+            $scope=$part['scope'];
+            if(isset($part['native_direct'])){
+                $d=$part['native_direct'];$u=$d['root'];$a=$roots[$u]['before']??null;
+                if(!$a||$a['hash']!==$d['snapshot_hash']||$a['course_line_id']!==$d['line'])
+                    throw SifException::conflict('UC004 direct member root changed');
+                $owners=Uc004MultilineCommercialBinding::memberFamilies($db,$a);
+                foreach($d['split'] as $key=>$n){$id=$a['targets'][$key]['id_insc']??null;
+                    if(!is_int($id)||isset($owners[$id])||isset($splits[$u][$key])||($a['targets'][$key]['idpag']??null)!==$scope['shared_idpag'])
+                        throw SifException::conflict('UC004 direct receipt conflicts with specialist ownership');
+                    $splits[$u][$key]=$n;$direct[]=['root'=>$u,'id'=>$id,'line'=>$d['line'],'amount'=>$n];
+                }
+                continue;
+            }
+            foreach($part['native']['attributions'] as $r){
+                $u=$r['uuid_factura'];if(!isset($roots[$u]))continue;$a=$roots[$u]['before'];$id=$r['id_insc'];$key='M:'.$id;
+                $members=Uc004MultilineCommercialBinding::assertLinked($db,$a,$scope['uuid_operation'],$scope['kind'],$scope['shared_idpag']);
+                if(!isset($members[$id])||isset($splits[$u][$key])||($a['targets'][$key]['idpag']??null)!==$scope['shared_idpag']||$a['course_line_id']!==$r['invoice_line_id'])
+                    throw SifException::conflict('UC004 joint specialist member attribution changed');
+                $splits[$u][$key]=Uc004MultilineEconomicPlan::cents($r['amount']);
+            }
+        }
+        foreach($roots as $u=>&$root){
+            $a=$root['before'];
+            Uc004MultilineWebProjection::assertSharedAcknowledged($db,$a);
+            $root['split']=Uc004MultilineEconomicPlan::charge($a['targets'],$a['state']['balances'],$a['state']['paid'],$root['amount'],$splits[$u]??[]);
+            foreach($root['split'] as $key=>$n)Uc004MultilineWebProjection::assertNativeFunds($db,$a,$a['targets'][$key]['id_insc']);
+        }
+        unset($root);
+        self::$active=['db'=>$db,'roots'=>$roots,'kind'=>'JOINT_EXTERNAL'];
+        try{return $payments->registerPaymentInTransaction($db,$payload,static function(PDO $tx,array $command,array $created)use($roots,$direct,$persist):void{
+            if(($created['idempotency_reused']??true)!==false)throw SifException::conflict('UC004 joint external receipt already exists');
+            $persist($tx,$command,$created);
+            $payment=$created['uuid_payment'];$funds=new EnrollmentFundMovementRepository(new UuidGenerator());$journal=new Journal();
+            $q=$tx->prepare('SELECT COALESCE(MAX(ORDRE),0) FROM enrollment_fund_movement WHERE UUID_PAYMENT=?');$q->execute([$payment]);$ordinal=(int)$q->fetchColumn();
+            foreach($direct as $d)$funds->insertOrReuseExternalAllocation($tx,[
+                'idempotency_key'=>'UC004|MULTILINE|'.$payment.'|'.$d['id'],'order'=>++$ordinal,'uuid_payment'=>$payment,'uuid_factura'=>$d['root'],
+                'invoice_line_id'=>$d['line'],'id_insc'=>$d['id'],'amount'=>GroupedUc004Coverage::money($d['amount']),'correlation_id'=>$payment]);
+            foreach($roots as $uuid=>$root){
+                self::refreshStatus($tx,$uuid,$journal->append($tx,$uuid,['kind'=>'CHARGE','uuid'=>$payment,'amount'=>$root['amount'],'allocations'=>$root['split']])['state']);
+                unset(self::$active['roots'][$uuid]['before']);
+            }
+            (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($tx,$payment);
+        });}finally{self::$active=null;}
+    }
+
     /** Called after all specialist lots and ownership rows exist, just before
      * the standard complete-charge integrity guard. No intermediate commit. */
     public static function appendSharedCharge(PDO $db,string $payment):void

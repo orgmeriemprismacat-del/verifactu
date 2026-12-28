@@ -28,6 +28,14 @@ final class ManualExternalTpvFirstIssue
     public function identity():array{return ['kind'=>$this->request['kind'],'anchor'=>$this->request['anchor'],'idpag'=>$this->request['idpag'],'request_sha256'=>self::hash($this->request)];}
     public function enabled():bool
     {
+        if(ManualExternalTpvCrossFamilyReceipt::requested($this->request)){
+            $roles=array_map(static fn($v)=>strtoupper(trim((string)$v)),(array)($this->actor['roles']??[]));
+            foreach($this->request['billing']['families'] as $family){
+                if(!in_array($family['kind'],['USOC_STUDENT','USOC_ENTITY','REGAL'],true))continue;
+                $allowed=$family['kind']==='REGAL'?($this->config['invoice_issue']['write_roles']??[]):($this->config['usoc']['manage_roles']??[]);
+                if(!ManualLinkedRuntime::devWriteEnabled('SPECIALIST',$this->config)||!array_intersect($roles,array_map(static fn($v)=>strtoupper(trim((string)$v)),(array)$allowed)))return false;
+            }
+        }
         return getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()
             &&ManualLinkedRuntime::devWriteEnabled('HISTORICAL_RECEIPT',$this->config)
             &&ManualLinkedRuntime::devWriteEnabled('HISTORICAL_FISCAL',$this->config)
@@ -65,7 +73,7 @@ final class ManualExternalTpvFirstIssue
         $proof=array_diff_key($p,array_flip(['kind','anchor','idpag','billing','delivery']))+['invoice_uuid'=>'00000000-0000-0000-0000-000000000000'];
         ManualExternalTpvInvoiceReceipt::validate($proof);
         if(!in_array($p['kind'],['PACK','GRUP'],true))self::need($p['split']===[]);
-        foreach($p['split'] as $k=>$v)self::need(preg_match('/^M:[1-9][0-9]{0,9}$/D',$k)===1);
+        foreach($p['split'] as $k=>$v)self::need(preg_match(ManualExternalTpvCrossFamilyReceipt::requested($p)?'/^[MGU]:[1-9][0-9]{0,9}$/D':'/^M:[1-9][0-9]{0,9}$/D',$k)===1);
         ManualExternalTpvMultifiscalReceipt::validate($p);
         ManualExternalTpvCrossFamilyReceipt::validate($p);
     }

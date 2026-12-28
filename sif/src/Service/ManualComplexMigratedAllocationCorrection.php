@@ -71,6 +71,12 @@ final class ManualComplexMigratedAllocationCorrection
     {return self::rows($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID LIMIT 501'.($lock?' FOR UPDATE':''),[$u]);}
     private static function rowsForPayment(PDO $db,string $u):array
     {return self::rows($db,'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY ID LIMIT 501 FOR UPDATE',[$u]);}
+    public static function assertPreservedLeg(string $invoice,array $vector,array $rows):void
+    {
+        $n=$vector['after'][$invoice]??0;
+        self::need($n>0&&($vector['before'][$invoice]??0)===$n&&count($rows)===1
+            &&($rows[0]['UUID_FACTURA']??null)===$invoice&&self::cents($rows[0]['IMPORT_ASSIGNAT']??null)===$n);
+    }
     private static function status(array $header,int $n,array $p):array
     {
         $calc=new PaymentStatusCalculator();$state=$calc->calculate($header['TOTAL'],ManualLinkedSettlementPolicy::money($n),'0.00');
@@ -104,31 +110,53 @@ final class ManualComplexMigratedAllocationCorrection
                     $claim=self::rows($tx,"SELECT UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_TYPE='DS_ORDER' AND RECEIPT_VALUE=? FOR UPDATE",[$p['DS_ORDER']]);self::need($claim===[['UUID_PAYMENT'=>$u]]);
                     $found=(new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator()))->findByExternalReceipt($tx,array_filter(['ds_order'=>$p['DS_ORDER'],'provider_ref'=>$p['PROVIDER_REF'],'reference'=>$p['REFERENCIA_BANCARIA']],static fn($x)=>is_string($x)&&$x!==''),true);
                     self::need($found!==null&&$found['UUID_PAYMENT']===$u);ManualExternalTpvReceipt::assertNoLateBankEvidence($tx,$p['DS_ORDER']);ManualExternalTpvReceipt::assertNotReserved($tx,$p['DS_ORDER'],is_string($p['REFERENCIA_BANCARIA'])&&$p['REFERENCIA_BANCARIA']!==''?$p['REFERENCIA_BANCARIA']:null);
-                    // No native or consumed/encumbered root is reclassified here.
-                    foreach($ids as $id){$all=self::rows($tx,'SELECT UUID_MOVEMENT,UUID_PAYMENT FROM enrollment_fund_movement WHERE ID_INSC_DESTI=? OR ID_INSC_ORIGEN=? FOR UPDATE',[$id,$id]);
-                        self::need($all!==[]&&array_unique(array_column($all,'UUID_PAYMENT'))===[$u]&&self::cents($w[$id]['PAID'])===$v['members'][$id]&&self::cents($w[$id]['NET'])>=$v['members'][$id]);}
-                    foreach($lots as $lot){$m=$lot['UUID_MOVEMENT'];self::need(self::rows($tx,'SELECT ID FROM enrollment_fund_movement_provenance WHERE UUID_MOVEMENT=? OR UUID_SOURCE_MOVEMENT=? LIMIT 1 FOR UPDATE',[$m,$m])===[]
-                        &&self::rows($tx,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$m])===[]&&!LateDiscountFamilyReservedLotFence::isReserved($tx,$m));
+                    // A receipt can contain both consumed and untouched legs.
+                    // Preserve the entire original allocation row, its fiscal
+                    // status and every descendant of a consumed member. Only
+                    // independently unused legs may be repaired.
+                    $protected=[];$history=[];
+                    foreach($ids as $id){$all=self::rows($tx,'SELECT * FROM enrollment_fund_movement WHERE ID_INSC_DESTI=? OR ID_INSC_ORIGEN=? ORDER BY ID FOR UPDATE',[$id,$id]);
+                        self::need($all!==[]);$history['member:'.$id]=$all;
+                        if(array_unique(array_column($all,'UUID_PAYMENT'))!==[$u])$protected[$id]=true;
+                    }
+                    foreach($lots as $lot){$m=$lot['UUID_MOVEMENT'];$id=(int)$lot['ID_INSC_DESTI'];
+                        $edges=self::rows($tx,'SELECT * FROM enrollment_fund_movement_provenance WHERE UUID_MOVEMENT=? OR UUID_SOURCE_MOVEMENT=? ORDER BY ID FOR UPDATE',[$m,$m]);
+                        $reverse=self::rows($tx,'SELECT * FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? ORDER BY ID FOR UPDATE',[$m]);
+                        $history['edges:'.$m]=$edges;$history['reverse:'.$m]=$reverse;
+                        if($edges!==[]||$reverse!==[])$protected[$id]=true;
+                        self::need(!LateDiscountFamilyReservedLotFence::isReserved($tx,$m));
                         $meta=$tx->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='pending_refund_lot'");self::need($meta!==false);
                         if((int)$meta->fetchColumn()===1)self::need(self::rows($tx,'SELECT case_id FROM pending_refund_lot WHERE lot_uuid=? AND reserved_cents>0 LIMIT 1 FOR UPDATE',[$m])===[]);}
+                    foreach($ids as $id)if(!isset($protected[$id]))self::need(self::cents($w[$id]['PAID'])===$v['members'][$id]&&self::cents($w[$id]['NET'])>=$v['members'][$id]);
+                    $preserved=[];
                     $docs=array_values(array_unique(array_merge(array_keys($v['before']),array_keys($v['after']))));sort($docs);$headers=[];$frozen=[];$relations=[];
                     foreach($docs as $f){InvoicePaymentReservationGuard::assertAvailable($tx,$f);self::need(Uc004MultilineEconomicJournal::discover($tx,$f)===null);
                         $h=InvoicePaymentLinkService::one($tx,'SELECT UUID_FACTURA,TOTAL,TIPUS_FACTURA,TIPUS_SERIE,ESTAT_FACTURA,BILLING_NIF_CIF,DATA_PAGAMENT,ESTAT_COBRAMENT,SOURCE_CHANNEL FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$f]);
-                        self::need($h!==null&&$h['TIPUS_FACTURA']==='F1'&&$h['TIPUS_SERIE']==='A'&&$h['ESTAT_FACTURA']==='ISSUED'&&$h['SOURCE_CHANNEL']==='MIGRACIO'&&self::cents($h['TOTAL'])>=max($v['before'][$f]??0,$v['after'][$f]??0));
+                        self::need($h!==null&&$h['TIPUS_FACTURA']==='F1'&&$h['TIPUS_SERIE']==='A'&&in_array($h['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)&&$h['SOURCE_CHANNEL']==='MIGRACIO'&&self::cents($h['TOTAL'])>=max($v['before'][$f]??0,$v['after'][$f]??0));
                         $rel=self::rows($tx,'SELECT SOURCE_TYPE,SOURCE_ID,IDPAG,RELATION_TYPE,FACTURA_RELACIONADA,DS_ORDER FROM fact_rels WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$f]);
                         $members=array_values(array_filter($rel,static fn($r)=>$r['SOURCE_TYPE']==='INSCRIPCIO'));self::need(count($members)===1);$id=(int)$members[0]['SOURCE_ID'];self::need(isset($w[$id])&&(int)$members[0]['IDPAG']===(int)$w[$id]['IDPAG']);
                         foreach($rel as $rr)self::need(($rr['IDPAG']===null||(int)$rr['IDPAG']===(int)$w[$id]['IDPAG'])&&($rr['DS_ORDER']===null||$rr['DS_ORDER']===''||isset($v['after'][$f])&&$rr['DS_ORDER']===$p['DS_ORDER']));
                         $doc=(new InvoiceDocumentSnapshotRepository())->loadFrozen($tx,$f);self::need(FiscalRecipientIdentificationBoundary::toAeatIdentifier($doc['payload']['billing'])===['NIF'=>$w[$id]['DNI']]&&$h['BILLING_NIF_CIF']===$w[$id]['DNI']);
                         if(isset($v['after'][$f])&&(int)$w[$id]['FACTURA_RELACIONADA']>0)self::need(in_array((string)$w[$id]['FACTURA_RELACIONADA'],array_map('strval',array_column($rel,'FACTURA_RELACIONADA')),true));
-                        self::need(self::rows($tx,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1 FOR UPDATE',[$f,$f])===[]&&self::rows($tx,'SELECT UUID_CREDIT FROM credit_balance WHERE UUID_FACTURA_ORIGEN=? OR UUID_FACTURA_RECTIFICATIVA=? LIMIT 1 FOR UPDATE',[$f,$f])===[]&&self::rows($tx,'SELECT UUID_OPERATION FROM commercial_operation WHERE UUID_FACTURA=? OR UUID_PAYMENT=? LIMIT 1 FOR UPDATE',[$f,$u])===[]);
-                        $all=self::rows($tx,'SELECT * FROM payment_allocation WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$f]);self::need($all===array_values(array_filter($a,static fn($r)=>$r['UUID_FACTURA']===$f)));
-                        self::need([$h['ESTAT_COBRAMENT'],$h['DATA_PAGAMENT']]===self::status($h,$v['before'][$f]??0,$p));$headers[$f]=$h;$frozen[$f]=$doc['record']['hash'];$relations[$f]=$id;
+                        $rect=self::rows($tx,'SELECT * FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=? FOR UPDATE',[$f,$f]);
+                        $credits=self::rows($tx,'SELECT * FROM credit_balance WHERE UUID_FACTURA_ORIGEN=? OR UUID_FACTURA_RECTIFICATIVA=? FOR UPDATE',[$f,$f]);
+                        $commercial=self::rows($tx,'SELECT * FROM commercial_operation WHERE UUID_FACTURA=? OR UUID_PAYMENT=? FOR UPDATE',[$f,$u]);
+                        $all=self::rows($tx,'SELECT * FROM payment_allocation WHERE UUID_FACTURA=? ORDER BY ID FOR UPDATE',[$f]);
+                        $own=array_values(array_filter($a,static fn($r)=>$r['UUID_FACTURA']===$f));
+                        $history['fiscal:'.$f]=[$rect,$credits,$commercial,$all];
+                        if(isset($protected[$id])||$rect!==[]||$credits!==[]||$commercial!==[]||$all!==$own){
+                            // Never reinterpret a spent or encumbered slice.
+                            self::assertPreservedLeg($f,$v,$own);$preserved[$f]=true;
+                        }else{
+                            self::need($h['ESTAT_FACTURA']==='ISSUED'&&[$h['ESTAT_COBRAMENT'],$h['DATA_PAGAMENT']]===self::status($h,$v['before'][$f]??0,$p));
+                        }
+                        $headers[$f]=$h;$frozen[$f]=$doc['record']['hash'];$relations[$f]=$id;
                     }
                     foreach($lots as $lot){$line=(int)$lot['ID_FACTURA_LINIA'];$f=$lot['UUID_FACTURA'];$id=(int)$lot['ID_INSC_DESTI'];$l=InvoicePaymentLinkService::one($tx,'SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia WHERE ID=? FOR UPDATE',[$line]);self::need($l!==null&&$relations[$f]===$id&&$l['UUID_FACTURA']===$f&&$l['SOURCE_TYPE']==='INSCRIPCIO'&&(int)$l['SOURCE_ID']===$id&&self::cents($l['TOTAL'])>=$v['lineTotals'][$line]);}
-                    $hash=self::hash([$p,$a,$lots,$w,$headers,$frozen,$v]);$view=[];foreach($docs as $f)$view[]=['uuid_factura'=>$f,'before'=>ManualLinkedSettlementPolicy::money($v['before'][$f]??0),'amount'=>ManualLinkedSettlementPolicy::money($v['after'][$f]??0)];
+                    $hash=self::hash([$p,$a,$lots,$w,$headers,$frozen,$v,$history,$preserved]);$view=[];foreach($docs as $f)$view[]=['uuid_factura'=>$f,'before'=>ManualLinkedSettlementPolicy::money($v['before'][$f]??0),'amount'=>ManualLinkedSettlementPolicy::money($v['after'][$f]??0),'preserved'=>isset($preserved[$f])];
                     if(!$apply)return ['ok'=>true,'status'=>'CORRECTION_PREVIEW','execution_available'=>ManualWorkspaceHistoricalReceiptCommand::enabled($cfg),'fingerprint'=>$hash,'uuid_payment'=>$u,'amount'=>$p['IMPORT'],'allocations'=>$view];
                     self::need(is_string($fingerprint)&&hash_equals($hash,$fingerprint));$id=(new UuidGenerator())->generate();$audit=new SifAuditEventRepository();$base=['request_id'=>$id,'correlation_id'=>$id,'action'=>'CORRECT_VECTOR','resource_type'=>self::RESOURCE,'resource_id'=>$u,'source_environment'=>'DEV','source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$actor['actor_id'],'reason_code'=>'MIGRATED_VECTOR_DIFFERS_FROM_ORIGINAL_LOTS'];
-                    $audit->append($tx,$base+['result'=>'REQUESTED','before_snapshot'=>$a,'changeset'=>['fingerprint'=>$hash,'payment_hash'=>$p['PAYLOAD_HASH'],'original_lots'=>$lots,'prior_headers'=>$headers,'fiscal_hashes'=>$frozen,'plan'=>$v,'before_rows'=>$a]]);
+                    $audit->append($tx,$base+['result'=>'REQUESTED','before_snapshot'=>$a,'changeset'=>['fingerprint'=>$hash,'payment_hash'=>$p['PAYLOAD_HASH'],'original_lots'=>$lots,'prior_headers'=>$headers,'fiscal_hashes'=>$frozen,'plan'=>$v,'protected_invoices'=>array_keys($preserved),'history_sha256'=>self::hash($history),'before_rows'=>$a]]);
                     // Reuse row IDs where possible. Any redundant projection row
                     // is archived above before removal; cash and lots are untouched.
                     $keep=[];$spare=[];foreach($a as $r){$f=$r['UUID_FACTURA'];if(isset($v['after'][$f])&&!isset($keep[$f]))$keep[$f]=$r;else $spare[]=$r;}
@@ -136,7 +164,7 @@ final class ManualComplexMigratedAllocationCorrection
                         if($row===null)InvoicePaymentLinkService::execute($tx,"INSERT INTO payment_allocation (UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO) VALUES (?,?,?,'INVOICE_PAYMENT')",[$u,$f,$money],1);
                         elseif($row['UUID_FACTURA']!==$f||$row['IMPORT_ASSIGNAT']!==$money)InvoicePaymentLinkService::execute($tx,'UPDATE payment_allocation SET UUID_FACTURA=?,IMPORT_ASSIGNAT=? WHERE ID=? AND UUID_PAYMENT=?',[$f,$money,$row['ID'],$u],1);}
                     foreach($spare as $row)InvoicePaymentLinkService::execute($tx,'DELETE FROM payment_allocation WHERE ID=? AND UUID_PAYMENT=?',[$row['ID'],$u],1);
-                    foreach($headers as $f=>$h){[$state,$date]=self::status($h,$v['after'][$f]??0,$p);if([$state,$date]!==[$h['ESTAT_COBRAMENT'],$h['DATA_PAGAMENT']])InvoicePaymentLinkService::execute($tx,'UPDATE factura SET ESTAT_COBRAMENT=?,DATA_PAGAMENT=? WHERE UUID_FACTURA=?',[$state,$date,$f],1);}
+                    foreach($headers as $f=>$h){if(isset($preserved[$f]))continue;[$state,$date]=self::status($h,$v['after'][$f]??0,$p);if([$state,$date]!==[$h['ESTAT_COBRAMENT'],$h['DATA_PAGAMENT']])InvoicePaymentLinkService::execute($tx,'UPDATE factura SET ESTAT_COBRAMENT=?,DATA_PAGAMENT=? WHERE UUID_FACTURA=?',[$state,$date,$f],1);}
                     $after=self::rowsForPayment($tx,$u);$again=self::vector($p,$after,$lots,$anchor);self::need($again['before']===$v['after']&&self::find($tx,$order,true)===$p&&self::lots($tx,$u,true)===$lots&&self::web($web,$ids)===$w);
                     (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($tx,$u);
                     $audit->append($tx,$base+['result'=>'SUCCEEDED','after_snapshot'=>$after,'changeset'=>['fingerprint'=>$hash,'payment_hash'=>$p['PAYLOAD_HASH'],'lots_hash'=>self::hash($lots),'before_rows'=>$a,'after_rows'=>$after,'invoices'=>$docs]]);

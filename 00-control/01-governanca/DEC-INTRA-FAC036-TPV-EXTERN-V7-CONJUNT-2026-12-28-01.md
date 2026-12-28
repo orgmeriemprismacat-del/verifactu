@@ -1,0 +1,9 @@
+# DEC-INTRA-FAC036-TPV-EXTERN-V7-CONJUNT-2026-12-28-01
+
+Data: 28/12/2026. Abast sol·licitat per Meriem: factura manual, TPV extern conjunt de famílies heterogènies, regularització de diners històrics. Candidat DEV en mode transitori, sense nous flags ni activacions.
+
+- Un únic rebut acreditat, una CHARGE i un vector fiscal agregat per UUID físic. Cada PACK/GRUP preserva UC088, la titularitat i els lots propis. Si comparteixen una arrel V7, el diari rep un únic esdeveniment CHARGE amb el repartiment complet. CURS i quota d'alumne USOC requereixen cobertura V7 existent i prova comercial i fiscal per membre.
+- REGAL i quota d'entitat USOC només sobre F1 original ja existent i cobrable pel seu propietari: particions explícites G:ID_REGAL i U:IDPAG, sense crear lots de matrícula. Es conserven les condicions comercials, drets del regal, conciliació de cas USOC i permisos preexistents. La quota d'entitat pressuposa que la de l'alumne ja està pagada.
+- Correcció de vector històric migrat: es poden preservar parts ja consumides, l'assignació exacta original, el seu estat fiscal i els moviments descendents; només es corregeixen parts lliures i acreditades. Empremta de les observacions de procedència, auditories abans/després i bloquejos de reserva. No es canvien imports, crèdits, compensacions, devolucions, hash fiscal ni arrels consumides.
+- Es manté PACK/GRUP com a àncora de primera emissió conjunta; no s'autoritza primera emissió conjunta CURS/USOC/REGAL sense cobertura, particions fiscals sobreposades, alumne i entitat USOC del mateix IDPAG en el mateix cobrament ni el canvi de destinació d'una part ja consumida. Aquests casos requereixen contracte complet de materialització/regularització econòmica.
+- Cap DDL nou, flag, canvi de permisos BD, notificació sintètica ni desplegament a DEV. Proves de sintaxi PHP/JS i tres scripts de política sense BD executats; QA física MySQL, concurrència, HTTP, PDF, correu i projecció WEB pendents. No GO operatiu.

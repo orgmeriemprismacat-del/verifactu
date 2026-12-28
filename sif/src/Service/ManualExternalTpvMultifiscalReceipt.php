@@ -250,7 +250,7 @@ final class ManualExternalTpvMultifiscalReceipt
                     $previews[]=['action'=>'SETTLE_EXISTING','uuid_factura'=>$uuid,'recipient'=>$key,'total'=>ManualLinkedSettlementPolicy::money($oldAmounts[$uuid]),
                         'billing'=>$doc['payload']['billing'],'lines'=>[],'mail_to'=>null,'fiscal_hash'=>$doc['record']['hash']];
                 }
-                return compact('p','scope','operation','members','planned','primary','newParts','payloads','previews','oldRecipients','oldAmounts');
+                return compact('p','scope','operation','members','planned','primary','newParts','payloads','previews','oldRecipients','oldAmounts','cross');
     }
 
     public static function materializePartition(PDO $tx,array $config,ManualExternalTpvFirstIssue $owner,array $prepared):array
@@ -274,7 +274,7 @@ final class ManualExternalTpvMultifiscalReceipt
                 // Read ALL prior fiscal rows, including fully paid invoices:
                 // commercial priority uses their actual prior fund balances.
                 $targets=[];foreach($paid as $uuid=>$previous)$targets[]=['uuid_factura'=>$uuid,'amount'=>ManualLinkedSettlementPolicy::money($amounts[$uuid]??0)];
-                $coverage=(new SharedReceiptFundCoverageRepository())->lockForSettlement($tx,$operation,$targets,$paid)['rows'];
+                $coverage=(new SharedReceiptFundCoverageRepository())->lockForSettlement($tx,$operation,$targets,$paid,$cross)['rows'];
                 $expected=[];foreach($planned['existing'] as $r)$expected[$r['uuid_factura'].'/'.$r['invoice_line_id'].'/'.$r['id_insc']]=$r['amount'];
                 $payer=['type'=>$p['payer_type'],'ref'=>'DOC-SHA256:'.$p['payer_hash']];$attributions=[];$actualSplit=[];
                 foreach($coverage as $r){

@@ -24,7 +24,7 @@ final class SharedReceiptFundCoverageRepository
         \PDO $db,
         string $uuidOperation,
         array $targetInvoices,
-        array $paidBeforeByInvoice
+        array $paidBeforeByInvoice, bool $jointNative=false
     ): array {
         if (!$db->inTransaction() || $targetInvoices === []) {
             throw SifException::conflict('Shared fund coverage requires transaction and invoice routing');
@@ -75,17 +75,18 @@ final class SharedReceiptFundCoverageRepository
 
             if(Uc004MultilineEconomicJournal::discover($db,$invoice)!==null){
                 $account=Uc004MultilineEconomicJournal::snapshot($db,$invoice);
-                $family=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::linkedFamily($db,$account);
+                $family=$jointNative?(\Prisma\Sif\Service\Uc004MultilineCommercialBinding::linkedFamilies($db,$account)[$uuidOperation]??null):
+                    \Prisma\Sif\Service\Uc004MultilineCommercialBinding::linkedFamily($db,$account);
                 if(($family['operation']??null)!==$uuidOperation)
                     throw SifException::conflict('UC004 specialist fiscal binding missing');
                 $products=[];$seen=[];$sumPaid=0;
-                $lineTotal=0;foreach($account['targets'] as $key=>$t)if($t['kind']==='MEMBER')$lineTotal+=$account['state']['balances'][$key]['total'];
+                $lineTotal=0;foreach($account['targets'] as $key=>$t)if($t['kind']==='MEMBER'&&(!$jointNative||in_array($t['id_insc'],$family['ids'],true)))$lineTotal+=$account['state']['balances'][$key]['total'];
                 foreach($materializations as $i=>$link){
                     $frozen=json_decode((string)$link['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
                     $id=(int)($frozen['source_id']??0);$key='M:'.$id;
                     $target=$account['targets'][$key]??null;
                     $net=$this->cents($link['LINKED_AMOUNT']);$paid=$account['state']['paid'][$key]??null;
-                    if(($frozen['source_type']??null)!=='INSCRIPCIO'||isset($seen[$key])||!$target||$paid===null
+                    if(($frozen['source_type']??null)!=='INSCRIPCIO'||isset($seen[$key])||!$target||($jointNative&&!in_array($id,$family['ids'],true))||$paid===null
                         ||(int)$link['ID']!==$account['course_line_id']||$net!==$target['total']
                         ||$account['state']['balances'][$key]['total']<0||$paid>$account['state']['balances'][$key]['total'])
                         throw SifException::conflict('UC004 specialist fiscal member is not fully proven');
@@ -103,7 +104,7 @@ final class SharedReceiptFundCoverageRepository
                     $rows[]=['uuid_factura'=>$invoice,'invoice_line_id'=>$lineId,'id_insc'=>$id,'total'=>$this->money($net),
                         'line_total'=>$this->money($lineTotal),'paid_before'=>$this->money($paid)]+($net===0?['native_closed'=>true]:[]);
                 }
-                if(count($seen)!==count($account['members'])||$sumPaid!==$this->cents($paidBeforeByInvoice[$invoice]??null))
+                if(count($seen)!==($jointNative?count($family['ids']):count($account['members']))||$sumPaid!==$this->cents($paidBeforeByInvoice[$invoice]??null))
                     throw SifException::conflict('UC004 specialist commercial scope incomplete');
                 $byInvoice[$invoice]=$products;continue;
             }
