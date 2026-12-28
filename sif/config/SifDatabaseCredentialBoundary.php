@@ -36,7 +36,8 @@ final class SifDatabaseCredentialBoundary
      * This is not a proof of least privilege or an all-channel fence. */
     public static function sharedDevOwner(array $config):bool
     {
-        return in_array($config['shared_dev_owner']??null,['UC006','FAC044','MANUAL_WORKSPACE','UC004','CUR010'],true)
+        return in_array($config['shared_dev_owner']??null,['UC006','FAC044','MANUAL_WORKSPACE','UC004','CUR010','COURSE_TERMS'],true)
+            && (($config['shared_dev_owner']??null)!=='COURSE_TERMS'||getenv('SIF_COURSE_TERMS_DEV')==='1')
             && ($config['env']??null)==='development' && getenv('SIF_ENV')==='development'
             && getenv('SIF_AEAT_ENABLED')==='0' && getenv('SIF_FISCAL_QR_ENABLED')==='0';
     }

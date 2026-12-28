@@ -85,7 +85,7 @@ denied(static fn()=>TransitionalDedicatedWebWriter::assertPrepared("UPDATE intra
 TransitionalDedicatedWebWriter::assertPrepared("UPDATE intra_dev.intra_course_change_notice_2007 SET progress=? WHERE event_id=?", 'COURSE_CHANGE_SIF');
 denied(static fn()=>TransitionalDedicatedWebWriter::assertPrepared("UPDATE intra_course_change_notice_2007 SET progress=? WHERE event_id=?", 'COURSE_CHANGE_SIF'),'unqualified notice');
 putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');
-TransitionalDedicatedWebWriter::assertIndependent('new-terms-account','new-terms-secret','COURSE_TERMS');
+denied(static fn()=>TransitionalDedicatedWebWriter::assertIndependent('new-terms-account','new-terms-secret','COURSE_TERMS'),'terms dedicated credentials retired');
 putenv('SIF_COURSE_TERMS_DEV=0');
 denied(static fn()=>TransitionalDedicatedWebWriter::assertIndependent('new-terms-account','new-terms-secret','COURSE_TERMS'),'terms own gate kept');
 echo "PASS: environment-scoped profiles, negative grants, mirrors, gate and credentials\n";

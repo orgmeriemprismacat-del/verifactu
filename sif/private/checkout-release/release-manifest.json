@@ -3935,7 +3935,7 @@
     },
     {
       "path": "inc/TransitionalDedicatedWebWriter.php",
-      "sha256": "b641a327d1064e978acac0cddc24fe4fe151421c6f039af4a59166fc71825ab7"
+      "sha256": "ff206ce3206949513380dd00b1c1a634310f2a5be92ddd1d9de9e78774d58219"
     },
     {
       "path": "inc/TransitionalLegacyWriterGuard.php",

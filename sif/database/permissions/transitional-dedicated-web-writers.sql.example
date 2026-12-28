@@ -205,8 +205,9 @@
 -- GRANT UPDATE (`progress`, `revision`) ON `intra_dev`.`intra_course_change_notice_2007` TO '<DEV_COURSE_CHANGE_SIF>'@'<host>';
 -- GRANT UPDATE (`data_baixa`, `fraccionat`, `insc curs`, `motiu_baixa`, `perenne`, `qui_baixa`) ON `web_dev`.`inscripcions` TO '<DEV_COURSE_CHANGE_SIF>'@'<host>';
 
--- DEV only, independent PAY terms writer. No broad INTRA or WEB writes.
--- Reuse the WEB DSN, never its reader credential.
+-- DEV only: optional least-privilege reference for the EXISTING WEB account.
+-- Replace <DEV_COURSE_TERMS> with the current SIF_LEGACY_DB_USER if grants are missing.
+-- No new account, no broad grants; do not apply or revoke other existing permissions automatically.
 -- GRANT SELECT ON `web\_dev`.* TO '<DEV_COURSE_TERMS>'@'<host>';
 -- GRANT UPDATE (`a_pagar`, `fraccionat`) ON `web_dev`.`inscripcions` TO '<DEV_COURSE_TERMS>'@'<host>';
 -- GRANT SELECT ON `intra_dev`.`intra_course_terms` TO '<DEV_COURSE_TERMS>'@'<host>';

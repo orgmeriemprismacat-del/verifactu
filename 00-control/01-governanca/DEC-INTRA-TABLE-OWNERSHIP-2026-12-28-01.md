@@ -2,6 +2,8 @@
 
 **Acord exprés de Meriem, 28/12/2026:** revisar les altres taules `intra_*` a WEB i corregir la propietat sense activar flags, en mode transitori. Continuació de [DEC-INTRA-STUDENT-JOURNAL-OWNER-2026-12-28-01](DEC-INTRA-STUDENT-JOURNAL-OWNER-2026-12-28-01.md). **SUPERADA PARCIALMENT** la ubicació WEB de l'outbox UC071 (DDL 18/12 i 19/12) i l'ús del lector WEB genèric per a l'escriptura de condicions. No canvia cap decisió fiscal, estat de negoci, ACL, clau de petició, aprovació, import, ni cap flag.
 
+**SUPERADA PARCIALMENT PER** [DEC-INTRA-COURSE-TERMS-REUSE-2026-12-28-01](DEC-INTRA-COURSE-TERMS-REUSE-2026-12-28-01.md): l'exigència de compte i secrets exclusius del punt 5. Resta vigent el tall físic, propietat INTRA i la mateixa transacció.
+
 ## Inventari de propietat (main immutable 46ae70132691cdd9cbb546cf8e6921e488fcca83)
 
 Revisió de les 402 SQL sota database/ de WEB, INTRA i SIF, i lectors/escriptors relacionats dels canals i miralls privats PAY. No és un cens físic de les BDs del hosting; pot existir DDL privat o antic no versionat. El [diagnòstic només lectura](../../intranet/database/diagnostics/2026_12_28_intra_table_ownership_dev_readonly.sql) mostra explícitament taules no classificades, origen antic o propietat incorrecta.

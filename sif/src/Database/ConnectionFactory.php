@@ -298,6 +298,22 @@ final class ConnectionFactory
         return $db;
     }
 
+    /** Reuse the two pre-existing DEV bundles only for the terms owner.
+     * The INTRA session is an identity/read probe, never a second writer.
+     * CourseTermsStorage qualifies the shared physical server and WEB session.
+     */
+    public static function makeCourseTermsSessions(array $config):array
+    {
+        if (($config['shared_dev_owner']??null)!=='COURSE_TERMS' || !self::sharedDevOwner($config)
+            || getenv('SIF_COURSE_TERMS_DEV')!=='1')
+            throw new \RuntimeException('Course terms owner unavailable');
+        \Prisma\Sif\Service\ManualLinkedRuntime::assertCoherentFence();
+        $web=self::makeSharedDevSession($config,'legacy_db','web_dev');
+        $intra=self::makeSharedDevSession($config,'legacy_intranet_db','intra_dev');
+        self::requireStudentReadOnlySession($intra);
+        return [$web,$intra];
+    }
+
     private static function sharedDevOwner(array $config):bool
     {
         if (!isset($config['shared_dev_owner'])) return false;

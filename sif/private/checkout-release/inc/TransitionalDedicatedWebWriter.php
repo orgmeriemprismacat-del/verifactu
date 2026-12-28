@@ -103,7 +103,7 @@ final class TransitionalDedicatedWebWriter
     { return match(self::suffix()){'DEV'=>'web_dev','PRE'=>'web_pre','PROD'=>'gestio',default=>''}; }
     public static function settings(string $profile,array $base): array
     {
-        if($profile==='COURSE_TERMS')self::deny(); // PAY factory only
+        if($profile==='COURSE_TERMS')self::deny(); // central PAY owner, not a dedicated credential
         if(!self::requested()){if(self::courseChange($profile))self::deny();return $base;}
         self::qualify($profile);
         if($profile==='LEGACY_SHARED')self::deny(); // not a dedicated writer credential
@@ -119,14 +119,15 @@ final class TransitionalDedicatedWebWriter
     }
     public static function assertIndependent(string $user,string $password,string $profile): void
     {
-        if(!self::requested()&&$profile!=='COURSE_TERMS'){if(self::courseChange($profile))self::deny();return;}
+        if($profile==='COURSE_TERMS')self::deny(); // never provision a dedicated terms account
+        if(!self::requested()){if(self::courseChange($profile))self::deny();return;}
         self::qualify($profile);
         if(trim($user)===''||$password==='')self::deny();
         $prefixes=['WEB_DB','SIF_DB','SIF_LEGACY_DB','SIF_LEGACY_INTRANET_DB','SIF_LEGACY_HISTORY_DB','INTRA_STUDENT_AUDIT_DB','SIF_UC002_WEB_WRITER',
             'SIF_CLAIM_WEB_WRITER','SIF_REDSYS_WEB_WRITER','SIF_UC047_WEB_WRITE'];
         $existing=['DISCOUNT_DOCUMENTARY'=>'SIF_UC116_WEB_WRITE','DISCOUNT_NOVICE'=>'SIF_NOVICE_WEB_WRITE',
             'CANCELLATION'=>'SIF_ENROLLMENT_CANCELLATION_WEB','DISCOUNT_SENSITIVE'=>'SIF_UC020B_WEB_WRITE',
-            'COURSE_CHANGE_SIF'=>'SIF_UC071_WEB_WRITE','COURSE_TERMS'=>'SIF_COURSE_TERMS_WEB_WRITE'];
+            'COURSE_CHANGE_SIF'=>'SIF_UC071_WEB_WRITE'];
         foreach($existing as $other=>$prefix)if($other!==$profile)$prefixes[]=$prefix;
         foreach(array_keys(self::PROFILES) as $other) {
             if($other!==$profile)$prefixes[]='SIF_TRANSITIONAL_'.$other.'_'.self::suffix();
@@ -140,7 +141,7 @@ final class TransitionalDedicatedWebWriter
     }
     public static function assertMysqli(mysqli $db,string $profile): void
     {
-        if($profile==='COURSE_TERMS')self::deny(); // PDO only
+        if($profile==='COURSE_TERMS')self::deny(); // central PAY owner
         if(!self::requested()){if(self::courseChange($profile))self::deny();return;}
         self::qualify($profile);
         try {

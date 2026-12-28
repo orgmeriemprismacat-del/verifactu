@@ -6193,3 +6193,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-TRANSFER-TPV-DENEGAT-2026-12-28-01
 
 [Transferència amb notificació TPV denegada autenticada](DEC-INTRA-FAC036-TRANSFER-TPV-DENEGAT-2026-12-28-01.md): correcció del bloqueig indiscriminat de qualsevol notificació (SUPERADA PARCIALMENT la regla de #2684). Admissió exclusiva d’ERROR autenticat i coherent amb la intenció, journal compatible si existeix; locks, claims, cues, identitat i no duplicació intactes. 4 proves PHP WASM i lint PASS; verificació del codi de resposta concret i DEV HTTP/MySQL/FTP NV. Cap flag ni DDL.
+
+### 28/12/2026 · DEC-INTRA-COURSE-TERMS-REUSE-2026-12-28-01
+
+[Reutilització de credencials WEB i INTRA de condicions](DEC-INTRA-COURSE-TERMS-REUSE-2026-12-28-01.md): acord Meriem. SUPERADA PARCIALMENT la necessitat de compte i secrets dedicats de #2686. Owner DEV intern, mateix PDO WEB i prova INTRA read-only del servidor físic, SQL fix i EXPLAIN sense mutació; no canvia cap flag, autoritat ni import. Proves locals PASS; MySQL/HTTP/grants/FTP NV.

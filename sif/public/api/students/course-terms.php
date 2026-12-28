@@ -15,6 +15,7 @@ if (($_SERVER['REQUEST_METHOD']??'')!=='POST' || getenv('SIF_ENV')!=='developmen
     return;
 }
 try {
+    $sifSharedDevOwner='COURSE_TERMS'; // Server-selected DEV owner; no request or flag value.
     $config=require dirname(__DIR__,3).'/config/sif.php';
     $raw=file_get_contents('php://input',false,null,0,16385);
     if (!$raw || strlen($raw)>16384 || ($config['env']??null)!=='development') {

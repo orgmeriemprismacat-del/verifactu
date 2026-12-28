@@ -58,6 +58,7 @@ final class TransitionalCourseTerms
 
     private static function query(PDO $db, string $sql, array $args): \PDOStatement
     {
+        CourseTermsStorage::assertStatement($sql);
         $stmt=$db->prepare($sql);
         if (!$stmt || !$stmt->execute($args)) throw new \RuntimeException('Terms query failed');
         return $stmt;
