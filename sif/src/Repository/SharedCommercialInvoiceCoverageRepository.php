@@ -202,9 +202,9 @@ final class SharedCommercialInvoiceCoverageRepository
                 $a=$multiline[$uuid];$allocated=0;$memberTotal=0;
                 if(!preg_match('/^IDPAG:([1-9][0-9]*)(?:\|PACK:[1-9][0-9]*)?$/D',$operation['SOURCE_ID'],$m))
                     throw SifException::conflict('UC004 commercial operation source changed');
-                \Prisma\Sif\Service\Uc004MultilineCommercialBinding::assertLinked($db,$a,$uuidOperation,
+                $members=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::assertLinked($db,$a,$uuidOperation,
                     $operation['SOURCE_TYPE']==='PACK_PAYMENT'?'PACK':'GRUP',(int)$m[1]);
-                foreach($a['targets'] as $target=>$member)if($member['kind']==='MEMBER'){
+                foreach($a['targets'] as $target=>$member)if($member['kind']==='MEMBER'&&isset($members[$member['id_insc']])){
                     if(!isset($seenFiscalLineIds[$a['course_line_id'].':'.$member['id_insc']]))
                         throw SifException::conflict('UC004 commercial materialization incomplete');
                     $memberTotal+=$a['state']['balances'][$target]['total'];$allocated+=$a['state']['paid'][$target];

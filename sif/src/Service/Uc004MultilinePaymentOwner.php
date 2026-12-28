@@ -108,8 +108,8 @@ final class Uc004MultilinePaymentOwner
                 if($web===null)Uc004MultilineWebProjection::assertAcknowledged($db,$account,$direct['id_insc'],$direct['idpag'],$direct['net'],$direct['paid'],$payload['ds_order'],$direct['usoc']??null);
             }
             if($web!==null){
-                $family=Uc004MultilineCommercialBinding::linkedFamily($db,$account);
-                if($family!==null){
+                $families=Uc004MultilineCommercialBinding::linkedFamilies($db,$account);
+                if($families!==[]){
                     if($direct!==null||($payload['method']??null)!=='TRANSFERENCIA'||($payload['source_channel']??null)!=='INTRANET')
                         throw SifException::conflict('UC004 specialist receipt must use its member owner');
                     Uc004MultilineWebProjection::assertEntityRemainder($db,$web,$account);
@@ -208,7 +208,7 @@ final class Uc004MultilinePaymentOwner
                     throw SifException::conflict('UC004 bank replay lacks exact native attribution');
                 $root['event']=$event;
             }else{
-                if(Uc004MultilineCommercialBinding::linkedFamily($db,$a)!==null)
+                if(Uc004MultilineCommercialBinding::linkedFamilies($db,$a)!==[])
                     Uc004MultilineWebProjection::assertEntityRemainder($db,$web,$a);
                 else Uc004MultilineWebProjection::assertCurrent($db,$web,$a);
                 $root['split']=Uc004MultilineEconomicPlan::charge($a['targets'],$a['state']['balances'],$a['state']['paid'],$root['amount']);
@@ -251,8 +251,6 @@ final class Uc004MultilinePaymentOwner
     {
         $roots=self::roots($db,$payload);
         if($roots===[]){
-            if($entitySlices!==[])throw SifException::conflict('UC004 entity receipt lacks native owner');
-            if($specialistAmounts!==[])self::assertSpecialistScope($db,$payload,$parts,$specialistAmounts);
             return $payments->registerPaymentInTransaction($db,$payload,$persist);
         }
         if(!$db->inTransaction()||self::$active!==null||getenv('SIF_ENV')!=='development'
@@ -267,12 +265,13 @@ final class Uc004MultilinePaymentOwner
             throw SifException::conflict('UC004 shared commercial ownership changed');
         foreach($roots as $uuid=>&$root){
             $a=$root['before'];$split=[];
-            Uc004MultilineCommercialBinding::assertLinked($db,$a,$operation,$kind,$idpag);
+            $members=Uc004MultilineCommercialBinding::assertLinked($db,$a,$operation,$kind,$idpag);
+            Uc004MultilineCommercialBinding::linkedFamilies($db,$a);
             Uc004MultilineWebProjection::assertSharedAcknowledged($db,$a);
             foreach($attributions as $r){
                 if(($r['uuid_factura']??null)!==$uuid)continue;
                 $id=$r['id_insc'];$key='M:'.$id;
-                if(isset($split[$key])||($a['targets'][$key]['idpag']??null)!==$idpag
+                if(isset($split[$key])||!isset($members[$id])||($a['targets'][$key]['idpag']??null)!==$idpag
                     ||(int)$r['invoice_line_id']!==$a['course_line_id'])
                     throw SifException::conflict('UC004 specialist attribution does not match member');
                 $split[$key]=Uc004MultilineEconomicPlan::cents($r['amount']);

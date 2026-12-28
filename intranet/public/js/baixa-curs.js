@@ -107,7 +107,7 @@
         let pendingApplication = null;
         const registeredDraft=get('[data-registered-draft]');
         const retryLabels={
-            BLOCKING_PAY:'Continua el bloqueig de PAY',
+            BLOCKING_PAY:'Continua la mateixa baixa · Bloqueig de PAY',
             APPLYING:'Comprova la decisió econòmica i continua',
             ACADEMIC:'Continua la baixa acadèmica',
             MOODLE_REVIEW:'Reintenta la retirada de Moodle',
