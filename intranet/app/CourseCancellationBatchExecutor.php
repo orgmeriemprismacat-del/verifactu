@@ -211,14 +211,14 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
      * Developer needs the correlated failure even if the last facts are empty. */
     private static function uncertain(array $m,array $facts,Throwable $error,string $stage,array $pending=[]):array
     {
-        $ref=Cur010CommandDiagnostics::log($error,$m['operation_id'],$stage,409);
+        $action=$pending[0]['action']??null;$child=$pending[0]['enrollment_id']??null;
+        $ref=Cur010CommandDiagnostics::log($error,$m['operation_id'],$stage,409,is_int($child)?$child:null,is_string($action)?$action:null);
         $reply=self::progress($m,$facts,'OWNER_RESULT_UNKNOWN',$pending);
         if (($m['actor']??null)==='meriem_developer') {
             $diagnostic=['reference'=>$ref,'stage'=>$stage,'reason'=>Cur010CommandDiagnostics::classify($error)];
-            $source=basename($error->getFile());
-            if (preg_match('/^[A-Za-z0-9_.-]{1,100}$/D',$source))
-                $diagnostic['source']=$source.':'.$error->getLine();
-            $action=$pending[0]['action']??null;
+            $source=Cur010CommandDiagnostics::source($error);
+            if ($source!==null) $diagnostic['source']=$source;
+            if (is_int($child)&&$child>0) $diagnostic['enrollment_id']=$child;
             if (is_string($action)&&preg_match('/^[A-Z_]{1,64}$/D',$action)) $diagnostic['action']=$action;
             $reply['developer_diagnostic']=$diagnostic;
         }

@@ -12,25 +12,8 @@ final class Cur010CommandDiagnostics
         if (!self::$developer) return [];
         $d=['reference'=>$reference,'stage'=>self::$stage,'reason'=>self::classify($e)];
         $source=self::source($e);
-        if ($source!=='-') $d['source']=$source;
+        if ($source!==null) $d['source']=$source;
         return ['developer_diagnostic'=>$d];
-    }
-    /** UC006's shared ensure() throws at one line for every guard. Report
-     * only its verified immediate call site, never arguments or raw messages. */
-    private static function source(Throwable $error):string
-    {
-        $file=$error->getFile();$line=$error->getLine();
-        if ($error instanceof IntranetCancellationValidation) {
-            $frame=$error->getTrace()[0]??[];
-            if (($frame['class']??null)==='IntranetCancellationCommand'
-                && ($frame['function']??null)==='ensure'
-                && ($frame['file']??null)===$file
-                && is_int($frame['line']??null)&&$frame['line']>0) {
-                $line=$frame['line'];
-            }
-        }
-        $name=basename($file);
-        return preg_match('/^[A-Za-z0-9_.-]{1,100}$/D',$name)&&$line>0?$name.':'.$line:'-';
     }
     public static function stage(string $stage):void
     {
@@ -56,11 +39,26 @@ final class Cur010CommandDiagnostics
                 'CUR010_OWNER_PAY_SPECIALIST_SCHEMA',
                 'CUR010_OWNER_WEB_CHILD_SCHEMA'],true)?$code:null;
     }
+    /** The shared UC006 ensure helper captures its actual caller, with
+     * DEBUG_BACKTRACE_IGNORE_ARGS. Never disclose paths or raw exceptions. */
+    public static function source(Throwable $error):?string
+    {
+        $source=$error instanceof IntranetCancellationValidation&&$error->validationSource!==null
+            ?$error->validationSource:basename($error->getFile()).':'.$error->getLine();
+        return preg_match('/^[A-Za-z0-9_.-]{1,100}:[0-9]+$/D',$source)?$source:null;
+    }
     public static function classify(Throwable $error):string
     {
         if (($reason=self::childOwnerReason($error))!==null) return $reason;
-        if ($error instanceof IntranetCancellationValidation && $error->getMessage()==='Pagament no verificat.')
-            return 'CUR010_UC006_PAYMENT_UNVERIFIED';
+        if ($error instanceof IntranetCancellationValidation) {
+            if ($error->getMessage()==='Pagament no verificat.') return 'CUR010_UC006_PAYMENT_UNVERIFIED';
+            $reasons=['CUR010_UC006_MAIL_EDITION_UNVERIFIED','CUR010_UC006_OPERATOR_PROFILE_UNVERIFIED',
+                'CUR010_UC006_NOTICE_SCOPE_UNVERIFIED','CUR010_UC006_NOTICE_IDENTITY_UNVERIFIED',
+                'CUR010_UC006_PREVIOUS_WITHDRAWAL_DATE','CUR010_UC006_PREVIEW_BINDING_UNVERIFIED',
+                'CUR010_UC006_CHILD_FENCE_UNVERIFIED','CUR010_UC006_WEB_LOCK_BUSY',
+                'CUR010_UC006_COMMERCIAL_OWNER_UNVERIFIED','CUR010_UC006_SOURCE_SCOPE_UNVERIFIED'];
+            return in_array($error->validationReason,$reasons,true)?$error->validationReason:'CUR010_UC006_VALIDATION_FAILED';
+        }
 
         $safe=['CUR010_ZERO_PAYMENT_METHOD_UNAVAILABLE','CUR010_ZERO_PAYMENT_EVIDENCE_CONFLICT','CUR010_CHILD_BINDING_UNVERIFIED','CUR010_ADMISSION_UNQUALIFIED','CUR010_ADMISSION_SCHEMA_REQUIRED','CUR010_ADMISSION_BUSY','CUR010_EDITION_IDENTITY_UNVERIFIED','CUR010_ROOT_IDENTITY_UNVERIFIED','CUR010_ROOT_PREVIOUS_STATE_MISMATCH','CUR010_ECONOMIC_SCOPE','CUR010_ORIGINAL_ROOT_MISSING','CUR010_WEB_SCHEMA_UNAVAILABLE','CUR010_ADMISSION_TABLE_REQUIRED',
             'CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION','CUR010_PAY_SCHEMA_UNAVAILABLE','CUR010_ECONOMIC_API_UNAVAILABLE','CUR010_EDITION_BUSY',
@@ -77,7 +75,7 @@ final class Cur010CommandDiagnostics
         }
         return $error instanceof Error?'CUR010_RUNTIME_ERROR':'PREVIEW_UNAVAILABLE_OR_EXECUTION_BLOCKED';
     }
-    public static function log(Throwable $error,?string $requestId=null,?string $stage=null,int $http=503):string
+    public static function log(Throwable $error,?string $requestId=null,?string $stage=null,int $http=503,?int $child=null,?string $action=null):string
     {
         $reference=bin2hex(random_bytes(8));
         $original=$error;
@@ -93,7 +91,10 @@ final class Cur010CommandDiagnostics
         elseif ($error instanceof Error && preg_match('/^Call to undefined (?:method|function) ([A-Za-z_][A-Za-z0-9_\\\\:]*)\(\)$/D',$error->getMessage(),$m)) $symbol=$m[1];
         error_log('CUR010_COMMAND_FAILED code='.$http.' class='.get_class($original).' reference='.$reference
             .' request='.$request.' stage='.$safeStage.' reason='.self::classify($original)
-            .' symbol='.$symbol.' source='.self::source($error).' sqlstate='.$sqlstate.' mysql_errno='.$errno);
+            .' symbol='.$symbol.' source='.(self::source($original instanceof IntranetCancellationValidation?$original:$error)??'-')
+            .' child='.(is_int($child)&&$child>0?$child:'-')
+            .' action='.(is_string($action)&&preg_match('/^[A-Z_]{1,64}$/D',$action)?$action:'-')
+            .' sqlstate='.$sqlstate.' mysql_errno='.$errno);
         return $reference;
     }
 }
