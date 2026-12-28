@@ -43,6 +43,16 @@ final class IntranetTransitionalCourseChangePricing
         return (int) $parts[1] * 100 + (int) str_pad($parts[2] ?? '', 2, '0');
     }
 
+    /** INTRA stores a textual tariff. Accept exact cents in either decimal notation, never round. */
+    private static function managementFeeCents(mixed $value): int
+    {
+        if (is_string($value)) {
+            $value=trim($value);
+            if (preg_match('/^[0-9]{1,8},[0-9]{1,2}0*$/D',$value)) $value=str_replace(',','.',$value);
+        }
+        return self::cents($value);
+    }
+
     private static function fee(ConnexioWeb|LegacyConnexioWeb $web, array $source): int
     {
         $hours = self::one($web, ($source['original_context']['event']??false)===true
@@ -64,11 +74,13 @@ final class IntranetTransitionalCourseChangePricing
                 AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2',
                 'sss', 'despeses-gestio', $raw, $key);
             if ($value===null) throw new RuntimeException('Falta el paràmetre vigent de despeses',409);
-            if (is_string($value)) {
-                $value=trim($value);
-                if (preg_match('/^[0-9]+,[0-9]{1,2}$/D',$value)) $value=str_replace(',','.',$value);
+            try {
+                return self::managementFeeCents($value);
+            } catch (RuntimeException $error) {
+                // Diagnose the owner's data without exposing values, student IDs or credentials.
+                error_log('INTRA_UC071_FEE reason=INVALID_AMOUNT source=INTRA_PARAMS');
+                throw $error;
             }
-            return self::cents($value);
         } finally {
             $intra->desconectarBD();
         }

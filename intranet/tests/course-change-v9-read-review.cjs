@@ -447,6 +447,34 @@ const noPdf=new Control('main');
 documents(noPdf,{economic_evidence:docs},{title:'Destí'},{origin_price_cents:10000},{},{price:10000,fee:0,paid:6000},'REVIEW');
 assert(!noPdf.all().some(el=>el.label==='Descarregar PDF'));
 assert.match(noPdf.text,/PDF no disponible en aquest canal/);
+assert.match(noPdf.text,/Factura del SIF localitzada/);
+assert.match(noPdf.text,/Cal verificar l’atribució íntegra/);
+assert.doesNotMatch(noPdf.text,/Document complet/);
+const partialInvoice=new Control('main');
+documents(partialInvoice,{economic_evidence:{status:'DOCUMENTS_ONLY',incomplete:false,rows:[
+    {number:'FIXTURE',total:'180.00',direct:true,exclusive:false,lines:[{label:'Curs',amount:'200.00'}],allocations:[],pdf:[]}
+]}},{title:'Destí'},{origin_price_cents:18000},{},{price:6000,fee:0,paid:18000},'REVIEW');
+assert.match(partialInvoice.text,/Total factura 180,00/);
+assert.match(partialInvoice.text,/Total de les línies vinculades 200,00/);
+assert.match(partialInvoice.text,/Factura del SIF localitzada/);
+
+const corporateCss=read('public/css/alumnes-canvi-curs.css');
+const scopedCss=corporateCss.slice(corporateCss.indexOf('/* UC071 owns the V9 palette'));
+for(const [selector,background] of [
+    ['.modal-content .modal-header','#486aa9'],
+    ['.modal-content .btn-close','#f0f8ff'],
+    [':is(.btn-primary,.btn-info)','#486aa9'],
+    [':is(.btn-outline-primary,.btn-outline-secondary)','#f0f8ff']
+]) {
+    const prefix='body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal '+selector;
+    const pos=scopedCss.indexOf(prefix+' {');
+    assert(pos>=0,prefix);
+    assert(scopedCss.slice(pos,scopedCss.indexOf('}',pos)).includes('background:'+background+'!important'),prefix);
+}
+assert(scopedCss.includes('margin-left:auto!important'));
+assert(scopedCss.includes('justify-content:space-between!important'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.css?ver=20261228-v9-corporate'));
+console.log('PASS scoped corporate palette and partial-invoice explanation (source/DOM fixtures)');
 
 // Exercise the actual scoped callback, with transport fixtures only. No
 // browser, real credentials or external document requests in this test.
@@ -508,5 +536,5 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.17-uc071'));
-console.log('PASS UC071 DEV 9.17 source contracts for SIF, WEB, history and writer (no PHP/network)');
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.18-uc071'));
+console.log('PASS UC071 DEV 9.18 source contracts for SIF, WEB, history and writer (no PHP/network)');
