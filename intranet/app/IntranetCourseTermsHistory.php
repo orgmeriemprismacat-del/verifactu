@@ -42,6 +42,22 @@ final class IntranetCourseTermsHistory
 
     public static function read(LegacyConnexioWeb|ConnexioWeb $web,int $id,string $dni): string
     {
+        try {
+            $history=self::readItems($web,$id,$dni);
+            $items=implode('',array_map(static fn(string $item):string=>'<li>'.
+                htmlspecialchars($item,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</li>',$history['items']));
+            return $items===''?'':'<details class="w-100 text-start mb-2"><summary>Historial de condicions de pagament i recordatoris</summary><ol>'
+                .$items.'</ol>'.($history['limited']?'<p class="small">Consulta limitada als 50 registres més recents.</p>':'').'</details>';
+        } catch(Throwable $e) {
+            error_log('INTRA_TERMS_HISTORY '.get_class($e).($e instanceof mysqli_sql_exception?' mysql_errno='.(int)$e->getCode():''));
+            // This history is optional; missing schema must not block payment data.
+            return '<p class="small">Historial de gestions temporalment no disponible.</p>';
+        }
+    }
+
+    /** Same owner, cutover and before/after anchor checks; typed data for UC071. */
+    public static function readItems(LegacyConnexioWeb|ConnexioWeb $web,int $id,string $dni): array
+    {
         $intra=null;
         try {
             if (getenv('SIF_ENV')==='development') self::assertCutover($web);
@@ -55,27 +71,30 @@ final class IntranetCourseTermsHistory
             try {
                 if (!$stmt->bind_param('ii',$id,$idpag)||!$stmt->execute()
                     ||!$stmt->bind_result($date,$command,$result,$mail,$actor)) throw new RuntimeException();
-                $items='';$rows=0;$limited=false;
+                $items=[];$rows=0;$limited=false;$unmatched=false;
                 while (($next=$stmt->fetch())===true) {
                     if (++$rows>50) {$limited=true;continue;}
-                    $items.=self::item($date,json_decode($command,true,8,JSON_THROW_ON_ERROR),
+                    $item=self::itemText($date,json_decode($command,true,8,JSON_THROW_ON_ERROR),
                         json_decode($result,true,8,JSON_THROW_ON_ERROR),$mail,$identity,(string)$actor);
+                    if ($item===null) $unmatched=true;
+                    else $items[]=$item;
                 }
                 if ($next!==null || self::anchor($web,$id,$dni)!==$anchor) throw new RuntimeException();
                 if (getenv('SIF_ENV')==='development') self::assertCutover($web);
-                return $items===''?'':'<details class="w-100 text-start mb-2"><summary>Historial de condicions de pagament i recordatoris</summary><ol>'
-                    .$items.'</ol>'.($limited?'<p class="small">Consulta limitada als 50 registres més recents.</p>':'').'</details>';
+                return ['items'=>$items,'limited'=>$limited,'unmatched'=>$unmatched];
             } finally {$stmt->close();}
-        } catch(Throwable $e) {
-            error_log('INTRA_TERMS_HISTORY '.get_class($e).($e instanceof mysqli_sql_exception?' mysql_errno='.(int)$e->getCode():''));
-            // This history is optional; missing schema must not block payment data.
-            return '<p class="small">Historial de gestions temporalment no disponible.</p>';
         } finally {if ($intra!==null) $intra->desconectarBD();}
     }
 
     public static function item(string $date,array $cmd,array $result,string $mail,string $identity,string $actor=''): string
     {
-        if (($result['identity']??null)!==$identity) return '';
+        $item=self::itemText($date,$cmd,$result,$mail,$identity,$actor);
+        return $item===null?'':'<li>'.htmlspecialchars($item,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</li>';
+    }
+
+    private static function itemText(string $date,array $cmd,array $result,string $mail,string $identity,string $actor): ?string
+    {
+        if (($result['identity']??null)!==$identity) return null;
         if (!isset(self::MAIL[$mail]) || !is_int($cmd['old_price']??null) || !is_int($result['price']??null)
             || $cmd['old_price']<0 || $result['price']<0
             || !is_bool($cmd['old_partial']??null) || !is_bool($result['partial']??null)
@@ -93,7 +112,7 @@ final class IntranetCourseTermsHistory
         elseif (($cmd['send']??false)===true) $parts[]='Enviament de correu';
         if (trim($actor)!=='') $parts[]='Gestor · '.$actor;
         $parts[]=self::MAIL[$mail];
-        return '<li>'.htmlspecialchars(implode(' · ',$parts),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</li>';
+        return implode(' · ',$parts);
     }
 }
 

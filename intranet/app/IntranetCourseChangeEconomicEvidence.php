@@ -23,7 +23,12 @@ final class IntranetCourseChangeEconomicEvidence
         try {
             require_once __DIR__ . '/SifInternalApiClient.php';
             [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
-            $result = (SifInternalApiClient::forStudentConsultation())->viewStudentEconomics($actor, $roles, $id, null, true);
+            $client=SifInternalApiClient::forStudentConsultation();
+            $result=$client->viewStudentEconomics($actor,$roles,$id,null,true,false,true);
+            // During a staggered deployment, old PAY rejects the extra key.
+            // Reuse only the same authorized read, and never retry denial/outage.
+            if (in_array($result['_http_status']??null,[400,422],true))
+                $result=$client->viewStudentEconomics($actor,$roles,$id,null,true);
             if (($result['_http_status'] ?? null) !== 200) {
                 $ref=$result['_student_read_reference']??'';
                 error_log('INTRA_UC071_ECONOMICS http='.(int)($result['_http_status']??0)
@@ -82,6 +87,28 @@ final class IntranetCourseChangeEconomicEvidence
             ? $value : null;
     }
 
+    /** Accept only an invoice+line-bound proof from the signed SIF FULL response. */
+    private static function verifiedDiscountLines(array $data,int $id): array
+    {
+        $scope=$data['uc071_line_scope']??null;
+        if (!is_array($scope)||($scope['schema']??null)!=='UC071_COURSE_ONLY_DISCOUNT_LINES_V1'
+            ||($scope['id_insc']??null)!==$id||!is_array($scope['invoices']??null)
+            ||!array_is_list($scope['invoices'])) return [];
+        $verified=[];
+        foreach ($scope['invoices'] as $r) {
+            if (!is_array($r)||!is_string($r['uuid_factura']??null)||$r['uuid_factura']===''
+                ||isset($verified[$r['uuid_factura']])||!is_array($r['line_ids']??null)
+                ||!array_is_list($r['line_ids'])||count($r['line_ids'])<1||count($r['line_ids'])>20) return [];
+            $ids=[];
+            foreach ($r['line_ids'] as $value) {
+                if (($line=self::lineId($value))===null||isset($ids[$line])) return [];
+                $ids[$line]=true;
+            }
+            $verified[$r['uuid_factura']]=$ids;
+        }
+        return $verified;
+    }
+
     public static function project(array $data, int $id, string $dni): array
     {
         $unknown = ['status' => 'REVIEW'];
@@ -103,6 +130,7 @@ final class IntranetCourseChangeEconomicEvidence
         }
         if ($anchors !== 1) return $unknown;
 
+        $discounts=self::verifiedDiscountLines($data,$id);
         $direct = [];
         $visible = $details = $foreign = $lineRelations = [];
         foreach ($data['fact_rels'] as $relation) {
@@ -126,6 +154,23 @@ final class IntranetCourseChangeEconomicEvidence
                     $details[$key]['pdf'][]=(int)$doc['ID'];
                 }
             }
+            $proofLines=$discounts[$key]??[];
+            if ($proofLines!==[]) {
+                $positive=0;$proofValid=!isset($foreign[$key])&&($invoice['tipus_factura']??null)==='F1';
+                foreach ($view['lines']??[] as $l) {
+                    if (!is_array($l)||($lid=self::lineId($l['ID']??null))===null) { $proofValid=false;break; }
+                    if (isset($proofLines[$lid])) {
+                        if (trim((string)($l['SOURCE_TYPE']??''))!==''
+                            ||!array_key_exists('SOURCE_ID',$l)||$l['SOURCE_ID']!==null
+                            ||self::amount($l['TOTAL']??null)===null||self::exactCents($l['TOTAL'])>=0) $proofValid=false;
+                    } elseif (self::matches($l,$id)&&self::amount($l['TOTAL']??null)!==null&&self::exactCents($l['TOTAL'])>0) {
+                        ++$positive;
+                    } else $proofValid=false;
+                }
+                if (!$proofValid||$positive!==1||count($proofLines)+1!==count($view['lines']??[])) {
+                    $foreign[$key]=true;$proofLines=[];
+                }
+            }
             $seenLines=[];
             foreach ($view['lines'] ?? [] as $line) {
                 if (!is_array($line)) return $unknown;
@@ -135,7 +180,17 @@ final class IntranetCourseChangeEconomicEvidence
                 if ($lineId===null||isset($seenLines[$lineId])||($line['UUID_FACTURA']??null)!==$key) return $unknown;
                 $seenLines[$lineId]=true;
                 if (self::matches($line,$id)) $direct[$key]=true;
-                if (!self::lineMatches($line,$lineRelations[$key][$lineId]??[],$id)) {
+                $owned=self::lineMatches($line,$lineRelations[$key][$lineId]??[],$id);
+                $proof=isset($proofLines[$lineId]);
+                // A proof is only for canonical negative, otherwise unlinked
+                // lines. It cannot repair foreign relations or positive lines.
+                $discount=$proof&&($invoice['tipus_factura']??null)==='F1'
+                    &&trim((string)($line['SOURCE_TYPE']??''))===''
+                    &&array_key_exists('SOURCE_ID',$line)&&$line['SOURCE_ID']===null
+                    &&self::amount($line['TOTAL']??null)!==null&&self::exactCents($line['TOTAL'])<0
+                    &&!isset($foreign[$key]);
+                if ($proof&&!$discount) $foreign[$key]=true;
+                if (!$owned&&!$discount) {
                     $foreign[$key]=true;
                     continue;
                 }
@@ -144,7 +199,8 @@ final class IntranetCourseChangeEconomicEvidence
                 else $foreign[$key]=true;
             }
             // A dangling participant link cannot confer document exclusivity.
-            if (array_diff_key($lineRelations[$key]??[],$seenLines)) $foreign[$key]=true;
+            if (array_diff_key($lineRelations[$key]??[],$seenLines)
+                ||array_diff_key($discounts[$key]??[],$seenLines)) $foreign[$key]=true;
         }
         // Only immediate visible neighbours. Never expand via another enrollment or payment.
         $selected = array_intersect_key($direct, $visible);

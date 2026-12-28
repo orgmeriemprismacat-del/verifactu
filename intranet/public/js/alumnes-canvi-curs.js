@@ -59,6 +59,7 @@
         "BookOpen": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/></svg>",
         "Calendar": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/></svg>",
         "ClipboardList": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/></svg>",
+        "ReceiptText": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13 16H8\"/><path d=\"M14 8H8\"/><path d=\"M16 12H8\"/><path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\"/></svg>",
         "CreditCard": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\"/><line x1=\"2\" x2=\"22\" y1=\"10\" y2=\"10\"/></svg>",
         "History": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/></svg>",
         "ArrowLeftRight": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3 4 7l4 4\"/><path d=\"M4 7h16\"/><path d=\"m16 21 4-4-4-4\"/><path d=\"M20 17H4\"/></svg>",
@@ -87,9 +88,11 @@
         parent.append(el);
         return el;
     }
-    function fold(parent,label,open=false) {
+    function fold(parent,label,open=false,glyph=null) {
         const el=E('details'); el.open=open;
-        el.append(E('summary','',label)); parent.append(el); return el;
+        const summary=E('summary','',label);
+        if(glyph) iconLabel(summary,glyph,label);
+        el.append(summary); parent.append(el); return el;
     }
     function field(parent,label,tag='input',type='text') {
         const control=E(tag,tag==='select'?'form-select':'form-control');
@@ -223,7 +226,7 @@
         const journal=Number.isInteger(c.journal_count)&&c.journal_count>=0;
         if(!entries.length&&journal&&c.journal_count===0) {
             const note=legacy?'Sense canvis ni baixes anteriors vinculats.':
-                'Sense canvis registrats al diari. No hi ha cap factura vinculada per contrastar l’històric anterior.';
+                'Sense canvis registrats al diari. No hi ha cap factura vinculada a l’històric WEB anterior.';
             parent.append(iconLabel(E('p','cc-history-empty cc-icon-label'),'History',note));
             return;
         }
@@ -231,7 +234,7 @@
         const card=fold(parent,'Històric de canvis i baixes · '+(entries.length?count:'Pendent de verificar'),entries.length>0);
         if(!journal) card.append(E('p','','No s’ha pogut verificar el diari de canvis de la matrícula.'));
         if(!legacy) card.append(E('p','',c.history_status==='NO_VERIFIED_RELATION'
-            ? 'Sense factura vinculada per contrastar l’històric anterior.'
+            ? 'Sense factura vinculada a l’històric WEB anterior.'
             : 'No s’ha pogut verificar l’històric anterior.'));
         if(!entries.length)return;
         const wrap=block(card,'cc-history-scroll'),table=E('table','cc-history-table');
@@ -331,7 +334,8 @@
     }
     function documents(parent,s,t,p,d,a,preflight,pdf,open=false) {
         const ev=s.economic_evidence;
-        const box=block(parent,'cc-paper cc-fiscal','Facturació i cobraments');
+        const box=block(parent,'cc-paper cc-fiscal');
+        box.append(heading('ReceiptText','Facturació i cobraments'));
         const plan=fiscalPlan(ev,p,a,preflight);
         row(box,'Cobrament',a.paid?money(a.paid)+' ja pagats · WEB':'Sense pagament registrat a WEB');
         row(box,'Factura',plan.text);
@@ -617,10 +621,16 @@
             editor.querySelector('.cc-arrow').hidden=locked;
             editor.querySelectorAll('.cc-decision,.cc-submit').forEach(el=>{el.hidden=locked;});
             history(historyBox,{...s.original_context,course:s.course});
-            if(s.terms_history===null) historyBox.append(E('small','','Historial de gestions de pagament no disponible.'));
-            if(s.terms_history?.length) {
-                const terms=fold(historyBox,'Últimes gestions de pagament · '+s.terms_history.length);
-                s.terms_history.forEach(item=>terms.append(E('p','',item)));
+            if(s.terms_history===null) historyBox.append(iconLabel(E('small','cc-icon-label'),'History','Historial de gestions de pagament no disponible.'));
+            if(Array.isArray(s.terms_history)) {
+                if(s.terms_history.length) {
+                    const terms=fold(historyBox,'Últimes gestions de pagament · '+s.terms_history.length,false,'History');
+                    s.terms_history.forEach(item=>terms.append(E('p','',item)));
+                } else if(!s.terms_history_review&&!s.terms_history_limited) {
+                    historyBox.append(iconLabel(E('small','cc-icon-label'),'History','Sense gestions de pagament registrades.'));
+                }
+                if(s.terms_history_limited) historyBox.append(E('small','','Consulta limitada als 50 registres més recents.'));
+                if(s.terms_history_review) historyBox.append(E('small','','Hi ha registres de pagament amb identitat pendent de verificar.'));
             }
             refundCases();
             legacy(evidenceBody,s);

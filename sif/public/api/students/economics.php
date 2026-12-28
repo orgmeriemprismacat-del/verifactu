@@ -75,6 +75,9 @@ try {
     if (!is_array($payload)) {
         throw SifException::validation('Invalid JSON');
     }
+    $courseChange = array_key_exists('uc071',$payload);
+    if ($courseChange && (($payload['action']??null)!=='student_consultation_summary' || $payload['uc071'] !== true))
+        throw SifException::validation('Invalid UC071 scope');
 
     if (($config['env']??null)==='development' && in_array($payload['action']??null,[
         'manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists',
@@ -574,7 +577,7 @@ try {
     }
     $consultationSummary = ($payload['action'] ?? null) === 'student_consultation_summary';
     if ($consultationSummary && (($config['env']??null)!=='development'
-        || array_diff(array_keys($payload),['action','id_insc','correlation_id'])!==[]
+        || array_diff(array_keys($payload),['action','id_insc','correlation_id','uc071'])!==[]
         || !is_int($payload['id_insc']??null) || $payload['id_insc']<1 || $payload['id_insc']>2147483647)) {
         throw SifException::validation('Invalid student consultation summary request');
     }
@@ -641,14 +644,16 @@ try {
     );
 
     $panelStage = 'ECONOMIC_READ';
-    JsonResponse::send(
-        $gateway->view(
-            $actor,
-            (int) $idInsc,
-            $correlationId === '' ? null : $correlationId,
-            $documentsOnly
-        )
+    $result = $gateway->view(
+        $actor,
+        (int) $idInsc,
+        $correlationId === '' ? null : $correlationId,
+        $documentsOnly
     );
+    if ($courseChange && ($result['projection']??null)==='FULL') {
+        $result['uc071_line_scope'] = \Prisma\Sif\Service\CourseChangeInvoiceReadEvidence::project($result,(int)$idInsc);
+    }
+    JsonResponse::send($result);
 } catch (\Throwable $exception) {
     if ($panelRead) {
         $requestId = $_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '';
