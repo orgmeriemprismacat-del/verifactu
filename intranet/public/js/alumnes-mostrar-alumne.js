@@ -847,12 +847,16 @@
                             status.text('Carregant el PDF autoritzat…');
                             var controller = new window.AbortController();
                             enrollmentInvoicePdfRequest = controller;
-                            var timer = window.setTimeout(function () { controller.abort(); }, 15000);
+                            // Allow the signed read recheck (10s) and UC080 transfer (20s).
+                            var timer = window.setTimeout(function () { controller.abort(); }, 40000);
                             window.fetch('/ajax/alumnes/sifDocument.php', {
                                 signal: controller.signal,
                                 method: 'POST', credentials: 'same-origin',
-                                headers: {'Content-Type': 'application/json; charset=utf-8'},
-                                body: JSON.stringify({document_id:pdf})
+                                headers: {'Content-Type': 'application/json; charset=utf-8',
+                                    'X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
+                                body: JSON.stringify({document_id:pdf,enrollment_context:{
+                                    id:String(id),dni:student,channel:queryOnly?'UC007':'UC042',offset:queryOnly?offset:0
+                                }})
                             }).then(function (response) {
                                 if (!response.ok || !/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type') || ''))
                                     throw new Error('PDF no disponible o sense permís de descàrrega.');

@@ -90,7 +90,7 @@ $disabled = ['ok' => true, 'resolution' => 'FEATURE_DISABLED', 'results' => [],
 $generic = ['ok' => false, 'error' => 'SIF invoice query failed'];
 $unavailable = ['ok' => false, 'error' => 'SIF internal service unavailable'];
 $searchCall = static fn (int $id): array => uc007FixtureCall('search',
-    ['source_ids' => [$id], 'source_type' => 'INSCRIPCIO'], 20);
+    ['source_ids' => [$id], 'source_type' => 'INSCRIPCIO', 'enrollment_offset' => 0], 20);
 
 foreach (['GET', 'PUT', 'HEAD'] as $method) {
     $add($method . ' is rejected before authentication/client', $viewPayload, [], 405, [],

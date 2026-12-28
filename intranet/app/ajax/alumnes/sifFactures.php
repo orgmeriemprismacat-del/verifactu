@@ -72,7 +72,7 @@ try {
         $matches = $client->searchInvoices(
             $actorId,
             $roles,
-            ['source_ids' => [$idInsc], 'source_type' => 'INSCRIPCIO'],
+            ['source_ids' => [$idInsc], 'source_type' => 'INSCRIPCIO', 'enrollment_offset' => 0],
             20
         );
 

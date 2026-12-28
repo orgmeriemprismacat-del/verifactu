@@ -57,6 +57,11 @@ final class Uc007InvoiceEntryPageTag
         try {
             require_once __DIR__ . '/Uc001ReadChannelGate.php';
             Uc001ReadChannelGate::assertReady('SIF_UC080_DOCUMENT_ENABLED');
+            $path=(string)(getenv('SIF_INTERNAL_DOCUMENT_SIGNED_PATH') ?: '/api/documents/download.php');
+            if ($path!=='/api/documents/download.php'
+                || !is_file(__DIR__.'/ajax/alumnes/sifDocument.php')
+                || !is_file(dirname(__DIR__).'/public/ajax/alumnes/sifDocument.php')) return false;
+            Uc001ReadChannelGate::assertSifTarget((string)getenv('SIF_INTERNAL_DOCUMENT_API_URL'),$path);
             return true;
         } catch (Throwable $error) {
             return false;
