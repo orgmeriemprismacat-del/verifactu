@@ -160,7 +160,7 @@ final class IntranetCancellationModal
             $out .= '<div hidden data-registered-draft>';
         }
         $out .= '<div class="pr-draft"><fieldset'.($active?'':' disabled').'><legend>Dades baixa</legend>
-            <label for="prisma-cancellation-reason">Motiu baixa *</label>
+            <label for="prisma-cancellation-reason">MOTIU BAIXA *</label>
             <textarea required maxlength="80" placeholder="Indica el motiu de la baixa" id="prisma-cancellation-reason" class="form-control" rows="2"></textarea>';
         if ($paid) {
             $out .= '<fieldset><legend>Tractament econòmic</legend><div class="pr-options">';

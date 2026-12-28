@@ -71,3 +71,19 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-baixa
     #prisma-modal-academic-enrollment .pr-withdraw-actions .btn {flex:1 1 auto}
 }
 @media(max-width:410px){.pr-baixa .pr-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Override the common footer's uppercase, fixed padding and minimum widths only here. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-withdraw-actions .btn {
+    text-transform:none!important;letter-spacing:normal!important;min-width:0!important;
+    padding:8px 12px!important;font-size:14px!important;line-height:1.35;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-baixa > .pr-draft > fieldset,
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-baixa .pr-draft fieldset fieldset {
+    margin:0;padding:0;
+}
+@media(max-width:720px){
+    body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-footer:has(.pr-withdraw-actions) {padding:8px 12px!important}
+    #prisma-modal-academic-enrollment .pr-withdraw-actions {display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px}
+    #prisma-modal-academic-enrollment .pr-withdraw-actions [data-resume] {grid-column:1/-1}
+    body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-withdraw-actions .btn {padding:6px 8px!important;margin:0!important;font-size:13px!important}
+    .pr-withdraw-actions [data-confirm]:not([hidden]) {grid-column:1/-1}
+}

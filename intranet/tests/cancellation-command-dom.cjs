@@ -27,6 +27,10 @@ get('[data-prepare]').click();
 const result=get('[data-result]');
 assert(get('[data-confirm]').hidden);
 assert(!result.querySelector('img'));
+assert.match(get('[data-documents]').textContent,/Factura F-1.*90,00.*Emesa abans del cobrament/);
+assert.match(get('[data-documents]').textContent,/Rectificativa R-<img src=x>.*-30,00/);
+assert(!get('[data-documents]').querySelector('img'));
+assert(!get('[data-tax]').hidden && get('[data-tax]').textContent.includes('rectificatives'));
 for (const [issue,route] of [['EXCESS','money'],['PAID_WITHOUT_INVOICE','invoice']]) {
     const saved=review.review.issues;
     review.review.issues=[issue];

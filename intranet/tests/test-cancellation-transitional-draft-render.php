@@ -17,6 +17,11 @@ if (in_array($argv[1]??'', ['--commands','--registered','--visual'],true)) {
     putenv('SIF_ENV=development');
     putenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED=1');
     putenv('INTRA_CANCELLATION_2008_DEV=1');
+    if ($argv[1]==='--visual') {
+        $fixture['course']['TITOL']='Estratègies per fomentar la lectura a l’aula';
+        $fixture['OBSERVACIONS']='';
+        $fixture+=['ANY'=>'2026','MES'=>'Gener','CURS'=>'LECT','CORREU'=>'alumne@example.org'];
+    }
     if ($argv[1]==='--registered') {
         $fixture['INSCRIT']='X';
         $fixture['MOTIU_BAIXA']='Motiu <registrat>';

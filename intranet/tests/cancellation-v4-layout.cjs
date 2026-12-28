@@ -30,6 +30,8 @@ const styles=['assets/vendor/bootstrap.min.css','assets/css/general.min.css','as
         await page.locator('[value="REFUND_PARTIAL"]').check();
         await page.locator('#prisma-cancellation-partial').fill('30,00');
         assert.match(await page.locator('[data-info]').textContent(),/30,00.*60,00/);
+        await page.locator('#prisma-cancellation-reason').fill('Sol·licitud de l’alumne');
+        await page.locator('#prisma-cancellation-observations').fill('Acord de devolució parcial.');
         for (const width of [1280,740,390,320]) {
             await page.setViewportSize({width,height:960});
             const sizes=await page.evaluate(()=>{
@@ -38,6 +40,7 @@ const styles=['assets/vendor/bootstrap.min.css','assets/css/general.min.css','as
                 const columns=s=>style(s).gridTemplateColumns.split(' ').length;
                 find('.modal-body').scrollTop=0;
                 return {
+                    footerHeight:find('.modal-footer').getBoundingClientRect().height,
                     width:find('.modal-dialog').getBoundingClientRect().width,
                     metrics:columns('.pr-metrics'),choices:columns('.pr-options'),
                     overflow:['.modal-body','.pr-baixa','.pr-draft','.modal-footer','.pr-withdraw-actions']
@@ -49,6 +52,7 @@ const styles=['assets/vendor/bootstrap.min.css','assets/css/general.min.css','as
             console.log(width,JSON.stringify(sizes));
             await page.screenshot({path:'baixa-v4-'+width+'.png'});
             assert(Math.abs(sizes.width-Math.min(980,width*.96))<2);
+            assert(sizes.footerHeight<120);
             assert.equal(sizes.metrics,width<=410?2:width<=740?3:6);
             assert.equal(sizes.choices,width<=720?1:2);
             assert.deepEqual(sizes.overflow,[]);

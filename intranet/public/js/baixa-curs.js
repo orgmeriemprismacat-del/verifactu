@@ -134,10 +134,11 @@
         // Keep the existing controls and callbacks in the common modal footer.
         const body=root.closest('.modal-body');
         const footer=body?.closest('#prisma-modal-academic-enrollment')?.querySelector('.modal-footer');
+        let leave;
         if (footer) {
             const actions=document.createElement('div');
             actions.className='pr-withdraw-actions';
-            const leave=document.createElement('button');
+            leave=document.createElement('button');
             leave.type='button';
             leave.className='btn btn-outline-secondary';
             leave.dataset.bsDismiss='modal';
@@ -399,6 +400,8 @@
                     confirm.textContent = retry ? retryLabels[reply.phase] : 'Confirma la baixa';
                 }
                 fiscalReview(reply);
+                if (leave) leave.textContent =
+                    done || retry || reply.phase==='APPROVED' ? 'Tanca' : 'Cancel·lar';
                 const messages = {
                     APPROVED:economic ? 'Decisió econòmica validada pel SIF. '+economic+' Confirmar tramitarà la baixa acadèmica i el bloqueig de PAY.' : 'Decisió econòmica incompleta o incoherent. Recupera la preparació abans de confirmar.',
                     READY:'Sense cobrament ni factura al SIF. Comprova que no hi hagi cap deute exigible ni operació en curs. Confirmar bloquejarà l’enllaç PAY i tramitarà la baixa.',
@@ -557,7 +560,7 @@
             if (partial || key === 'REFUND_TOTAL') {
                 info = warning || 'Proposta de devolució de '+euro(value)+' a Gestió de devolucions, pendent d’aprovació i retorn. '
                     +(partial ? 'Es conservaran '+euro(paid-value)+' a la inscripció original. ' : '')
-                    +'PAGAMENT no es reduirà fins que el retorn sigui efectiu.';
+                    +'L’import pagat no es reduirà fins que el retorn sigui efectiu.';
             }
             if (root.dataset.specialist === '1' && paid) {
                 info = 'Cal verificar els titulars i els cobraments de la família de pagament. La baixa individual només permet deixar la decisió pendent. No autoritza cap devolució.';
