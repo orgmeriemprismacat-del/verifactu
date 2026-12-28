@@ -88,3 +88,41 @@ test('Academic read is bounded and independent Moodle reads do not block WEB det
     assert.match(js,/read\('enrollment_campus',\{id:id,dni:dni,fingerprint:campus.attr\('data-campus-fingerprint'\)\},true\)/);
     assert.match(js,/global: !background/);
 });
+
+test('The reference layout keeps the exact selected enrollment identity and Web status in the header',()=>{
+    const context=js.slice(js.indexOf('function decorateInfoContext('),js.indexOf('function arrangeInfoPayment('));
+    for (const id of ['nom','cognoms','codi_curs','inscrit']) assert.ok(context.includes('#prisma-academic-field-'+id));
+    assert.ok(php.includes("'CODI CURS'=>'codi_curs'") && php.includes("'INSCRIPCIÓ'=>'inscrit'"));
+    assert.match(context,/\$\('#prisma-academic-context'\)\.text\(context\)/);
+    assert.ok(context.includes('Matrícula seleccionada'));
+    assert.doesNotMatch(context,/\.html\(|\bread\(|\bwrite\(/);
+});
+test('Curs and Pagament reuse existing authorized controls, not mock commands',()=>{
+    const campus=php.slice(php.indexOf('private static function renderCampus'),php.indexOf('private static function renderCourseLink'));
+    assert.ok(campus.includes('info-course-access-list') && campus.includes('self::renderMoodleLinks($campus)') && campus.includes('self::renderCourseLink($edition)'));
+    const layout=js.slice(js.indexOf('function arrangeInfoPayment('),js.indexOf('function academicTabs('));
+    assert.ok(layout.includes("amountGroup.find('.field-wrap').length === 2"));
+    assert.ok(layout.includes("payment.children('.prisma-edit-payment')") && layout.includes("append(entries,links)"));
+    assert.doesNotMatch(layout,/append\(topActions\)|append\(.*v3-wallet/);
+    assert.doesNotMatch(layout,/\.clone\(|\.remove\(|\bread\(|\bwrite\(|\.attr\('href'/);
+    assert.match(js,/mountReminder\(payment\);\s*arrangeInfoPayment\(payment\);/);
+});
+test('Only the information tabs receive the V3 design: company colors, four-column groups and responsive actions',()=>{
+    const css=read('public/css/alumnes-mostrar-alumne.css');
+    const info=css.slice(css.indexOf('/* Consulta informació · only this enrollment modal */'),css.indexOf('/* Verified WEB membership'));
+    assert.match(info,/\.info-enrollment-tabs button\[aria-pressed=true\]\{background:#e5effc;color:#486aa9;box-shadow:inset 0 -3px #486aa9\}/);
+    assert.match(info,/\.info-enrollment-tabs button\{color:#486aa9;background:#f0f8ff/);
+    assert.ok(info.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
+    assert.ok(info.includes('grid-template-columns:repeat(2,minmax(0,1fr))') && info.includes('@media(max-width:420px)'));
+    assert.ok(info.includes('.info-payment .info-payment-amount-source {display:none!important}') && info.includes('.info-payment > .v3-wallet'));
+    assert.ok(info.includes('.info-course-access-list') && info.includes('border-top:1px solid #dbe5e9'));
+});
+
+test('Modificar preu reuses only the existing PAY terms editor and keeps the wallet entry direct',()=>{
+    const layout=js.slice(js.indexOf('function arrangeInfoPayment('),js.indexOf('function academicTabs('));
+    assert.match(layout,/termsAvailable = canEdit && edit.length === 1/);
+    assert.ok(layout.includes('[data-terms="1"]') && layout.includes("startPersonalEdit('payment', true)"));
+    assert.ok(js.includes("if (focusTerms) context.section.find('.v3-proposal details').first().find('input').first().trigger('focus')"));
+    assert.match(js,/payment.children\('\.titol-apartat'\)\.after\(opener\)/);
+    assert.doesNotMatch(layout,/\.clone\(|\bread\(|\bwrite\(/);
+});
