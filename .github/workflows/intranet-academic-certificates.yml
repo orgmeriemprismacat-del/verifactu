@@ -1,0 +1,73 @@
+name: Intranet academic certificates
+on:
+  pull_request:
+    paths:
+      - "intranet/app/Intranet.php"
+      - "intranet/app/IntranetAcademicCertificateService.php"
+      - "intranet/app/IntranetStudentConsultationAccess.php"
+      - "intranet/app/ajax/alumnes/certificat.php"
+      - "intranet/app/ajax/alumnes/consulta.php"
+      - "intranet/app/pages/alumnes-mostrar-alumne.php"
+      - "intranet/public/js/alumnes-mostrar-alumne.js"
+      - "intranet/public/css/alumnes-mostrar-alumne.css"
+      - "intranet/tests/*certificate*"
+      - "web/database/bootstrap/web_dev_2026-10-10.sql"
+      - ".github/workflows/intranet-academic-certificates.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  certificate-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: certificate-ci-root
+          MYSQL_ROOT_HOST: "%"
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      SIF_ENV: test
+      CERTIFICATE_TEST_MYSQL_PORT: "${{ job.services.mysql.ports[3306] }}"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mysqli, dom, mbstring, gd
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Lint scoped PHP and JS
+        run: |
+          php -l intranet/app/Intranet.php
+          php -l intranet/app/IntranetAcademicCertificateService.php
+          php -l intranet/app/IntranetStudentConsultationAccess.php
+          php -l intranet/app/ajax/alumnes/certificat.php
+          php -l intranet/app/ajax/alumnes/consulta.php
+          php -l intranet/tests/test-academic-certificate-mysql.php
+          node --check intranet/public/js/alumnes-mostrar-alumne.js
+      - name: Static and navigation regressions
+        run: |
+          node intranet/tests/academic-certificate-dev-static.test.cjs
+          node intranet/tests/consulta-alumne-async-race.test.cjs
+      - name: PHP documentary contracts and rendering runtime
+        run: |
+          php intranet/tests/test-academic-certificate-eligibility.php
+          php intranet/tests/test-academic-certificate-document-digest.php
+          php intranet/tests/test-academic-certificate-html-sanitization.php
+          php intranet/tests/test-certificate-observation-append.php
+          php intranet/tests/test-student-certificate-preview-context-no-db.php
+          php intranet/tests/test-academic-certificate-runtime.php
+      - name: Real isolated MySQL, original templates, PDF and journal
+        run: php intranet/tests/test-academic-certificate-mysql.php --disposable-ci

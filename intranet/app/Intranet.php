@@ -10640,8 +10640,7 @@ class Intranet
 					$dataLlargaInici = $objDataI->getDataLlarga();
 					$objDataF = new Date($dataf);
 					$dataLlargaFi = $objDataF->getDataLlarga();
-					$objDataRes = new Date($dataRes);
-					$dataLlargaRes = $objDataRes->getDataLlarga();
+
 
 					/* Construim nom del curs en majúscules */
 					$objNomCurs = new Text($nomCurs);
@@ -10730,8 +10729,18 @@ class Intranet
 						$textCertGTAF = "";
 						// $textCertFISS = "";
 
-						if ( $gtaf != null && $gtaf != '' ) {
-							$vectCursEscolar = explode('/', $cursEscolar);
+						if ( $gtaf != null && $gtaf != '' && $tipus != 'APROFITAMENT' ) {
+							// The resolution is optional for non-GTAF activities (including
+							// jornadas with FISS only). Never construct a Date from NULL,
+							// nor certify a real recognition with incomplete metadata.
+							$resolution = is_string($dataRes) ? DateTimeImmutable::createFromFormat('!Y-m-d', $dataRes) : false;
+							$vectCursEscolar = explode('/', (string)$cursEscolar);
+							if (!$resolution || $resolution->format('Y-m-d') !== $dataRes
+								|| count($vectCursEscolar) !== 2 || trim($vectCursEscolar[0]) === '' || trim($vectCursEscolar[1]) === '') {
+								throw new RuntimeException('Reconeixement GTAF sense dades documentals completes', 503);
+							}
+							$objDataRes = new Date($dataRes);
+							$dataLlargaRes = $objDataRes->getDataLlarga();
 							$cursEsc = $vectCursEscolar[0]."-".$vectCursEscolar[1];
 
 							$textCertGTAF = "<p style='font-weight:bold; margin-top: 15px'>
