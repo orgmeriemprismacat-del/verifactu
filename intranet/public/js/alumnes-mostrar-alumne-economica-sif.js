@@ -87,11 +87,16 @@
             render(response);
         }).fail(function (jqXHR, reason) {
             if (requestVersion !== version || reason === 'abort') return;
+            var failure = jqXHR.responseJSON || {};
+            var reference = typeof failure.reference === 'string' && /^[a-f0-9]{16}$/.test(failure.reference)
+                ? ' Referència: ' + failure.reference : '';
             if (jqXHR.status === 401 || jqXHR.status === 403) {
-                renderUnavailable('No tens autorització per consultar la situació econòmica SIF.');
+                renderUnavailable((failure.error === 'SIF_ROLE_DENIED'
+                    ? 'El teu rol no està autoritzat a consultar la situació econòmica del SIF.'
+                    : 'No tens autorització per consultar la situació econòmica SIF.') + reference);
                 return;
             }
-            retry('La situació econòmica SIF no està disponible.');
+            retry('La situació econòmica SIF no està disponible.' + reference);
         });
     }
 

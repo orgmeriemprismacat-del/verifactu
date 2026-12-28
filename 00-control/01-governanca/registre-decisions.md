@@ -5633,3 +5633,7 @@ Abast demanat per Meriem, completar Gestió de diners en mode transitori. Increm
 ### 28/12/2026 · DEC-INTRA-MANUAL-CORREU-TPV-2026-12-28-01
 
 Meriem demana recuperar el disseny pactat del correu de factura, revisar els casos TPV, corregir la previsualització i el resultat i utilitzar la URL de factura segura PAY. [Decisió i evidència](DEC-INTRA-MANUAL-CORREU-TPV-2026-12-28-01.md). Nova plantilla versionada, comparació fiscal normalitzada amb declaració explícita de província absent, enllaç curt amb fragment signat per evitar logs, TPV independent sobre comanda o F1 existent i confirmació de saldo al SIF. Flags, ACL i esquema intactes; proves pures PASS, comprovació visual, DEV real i desplegament NV.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-DEV-VISUAL-2026-12-28-01
+
+[Decisió i evidència real DEV](DEC-INTRA-CONSULTA-ALUMNE-DEV-VISUAL-2026-12-28-01.md): cercador, shell, fitxa i 11 registres verificats; notes llegides i editor cancel·lat; correcció del filtre avançat i estils; diagnòstic correlacionat UC111/UC042 (403/502 encara pendents de causa real). 21 suites Node, lint PHP WASM i prova de transport PASS; nova versió DEV NV. Mode transitori, cap flag ni ACL canviats.

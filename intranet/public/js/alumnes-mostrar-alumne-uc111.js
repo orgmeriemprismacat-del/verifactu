@@ -192,12 +192,17 @@
             body.html(html);
         }).fail(function (xhr, status) {
             if (status === 'abort' || version !== generation) return;
+            var failure = xhr.responseJSON || {};
+            var reference = typeof failure.reference === 'string' && /^[a-f0-9]{16}$/.test(failure.reference)
+                ? ' Referència: ' + failure.reference : '';
             if (xhr.status === 401 || xhr.status === 403) {
-                unavailable('No tens autorització per consultar la promoció docent novell al SIF.', false);
+                unavailable((failure.error === 'SIF_ROLE_DENIED'
+                    ? 'La consulta de promoció docent novell requereix el permís econòmic complet del SIF.'
+                    : 'No tens autorització per consultar la promoció docent novell al SIF.') + reference, false);
             } else if (xhr.status === 409) {
-                unavailable('No s’ha pogut verificar la correspondència entre la inscripció WEB i la identitat promocional.', false);
+                unavailable('No s’ha pogut verificar la correspondència entre la inscripció WEB i la identitat promocional.' + reference, false);
             } else {
-                unavailable('El SIF no està disponible per a aquesta consulta.', true);
+                unavailable('El SIF no està disponible per a aquesta consulta.' + reference, true);
             }
         });
     }

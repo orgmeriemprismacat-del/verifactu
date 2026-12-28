@@ -3349,6 +3349,7 @@
             // Normal search has phone; advanced has name in the same slot.
             // A placeholder preserves the original advanced layout on collapse.
             if (phone.length && name.length && !form.find('.v12-name-origin').length) {
+                name.closest('.v12-filter-row').addClass('v12-advanced-profile');
                 name.before($('<span class="v12-name-origin" hidden></span>'));
                 phone.after(name);
                 phone.prop('hidden',true);
@@ -3361,6 +3362,7 @@
             var form = $('#mostrar-alumne');
             var origin = form.find('.v12-name-origin');
             if (origin.length) {
+                origin.closest('.v12-filter-row').removeClass('v12-advanced-profile');
                 origin.replaceWith(form.find('#nom').closest('.field-wrap'));
                 form.find('#tel').closest('.field-wrap').prop('hidden',false);
             }
