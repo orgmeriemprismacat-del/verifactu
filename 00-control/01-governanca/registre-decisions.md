@@ -6181,3 +6181,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-FAC044-BAIXA-OPERADOR-FACTURA-CONTEXTUAL-2026-12-28-09
 
 [Correcció de la baixa i la factura contextual](DEC-FAC044-BAIXA-OPERADOR-FACTURA-CONTEXTUAL-2026-12-28-09.md): abast acordat per Meriem després de retest físic; dades de signatura opcionals, identitat/ACL vigents; PAY retorna tipus fiscal real i detalls només de la matrícula directa. Suite completa baixa, contracte FAC044 i SQLite PAY→INTRA PASS. Quatre QA només consulta; alta real i visor postdesplegament NV. Cap flag, SQL, cron ni moviment.
+
+### 28/12/2026 · DEC-CUR010-PREPARACIO-EDICIO-DIAGNOSTIC-2026-12-28-01
+
+[Preparació de l'edició i diagnòstic CUR010](DEC-CUR010-PREPARACIO-EDICIO-DIAGNOSTIC-2026-12-28-01.md): consulta DEV de LOGO descarta falta d'aula; sis fills intactes sense journal WEB, causa genèrica anterior no acreditada. Snapshot de lot vinculat a l'edició original i perfil privat sense signatura inventada; diagnòstic de condició/fill/pas només Developer, controls i flags existents intactes. Preserva #2689/#2690. 12 suites PHP, Node i lint PASS locals; DEV final, FTP, PRE/PROD NV.

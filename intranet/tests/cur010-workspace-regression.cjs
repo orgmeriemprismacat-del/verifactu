@@ -47,12 +47,12 @@ assert.match(src,/if \(retry && canRecover\(\)\)/);
 assert.match(src,/if\(conflicting && rootProven\) rememberReference\(key,original\)/);
 assert.match(src,/if\(uncertain.get\(key\)===original.request_id\) forgetReference\(key\)/);
 assert.doesNotMatch(src,/manual && uncertain.has\(key\) && uncertain.get\(key\)!==original.request_id\)\) return/);
-const diagnostic={reference:'a'.repeat(16),stage:'OWNER_STEP',reason:'CUR010_UC006_PAYMENT_UNVERIFIED',action:'OWNER_PREPARE_CANONICAL_HANDOFF',source:'IntranetCancellationCommand.php:773'};
+const diagnostic={reference:'a'.repeat(16),stage:'OWNER_STEP',reason:'CUR010_UC006_PAYMENT_UNVERIFIED',action:'OWNER_PREPARE_CANONICAL_HANDOFF',source:'IntranetCancellationCommand.php:773',enrollment_id:101};
 const rendered=[];
 const diagnosticFn=vm.runInNewContext(section('    const appendDeveloperDiagnostic =','    const operationResult =')+'\nappendDeveloperDiagnostic',{
     canRecover:()=>true,element:(tag,css,text)=>text});
 diagnosticFn({append:x=>rendered.push(x)},{developer_diagnostic:diagnostic});
-assert.equal(rendered.length,1);assert.match(rendered[0],/CUR010_UC006_PAYMENT_UNVERIFIED/);
+assert.equal(rendered.length,1);assert.match(rendered[0],/CUR010_UC006_PAYMENT_UNVERIFIED/);assert.match(rendered[0],/Matrícula: 101/);
 diagnosticFn({append:x=>rendered.push(x)},{developer_diagnostic:{...diagnostic,reason:'raw SQL or private data'}});
 assert.equal(rendered.length,1);
 const ordinaryFn=vm.runInNewContext(section('    const appendDeveloperDiagnostic =','    const operationResult =')+'\nappendDeveloperDiagnostic',{canRecover:()=>false});
