@@ -525,6 +525,14 @@ final class RefundRegistrationMonetaryLineage
                     throw SifException::conflict('Historical compensation receipt differs');
                 $lots=self::rows($this->db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID FOR UPDATE',[$pay]);
                 $alloc=self::rows($this->db,'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID FOR UPDATE',[$pay]);
+                if($lots===[]){
+                    $independent=IndependentInvoiceCompensationOwner::verifyApplication($this->db,$p,$c,$alloc);
+                    if($independent!==null){
+                        $applied+=$gross;
+                        $apps[$pay]=['payment'=>$p,'allocations'=>$alloc,'movements'=>[],'independent_application'=>$independent];
+                        continue;
+                    }
+                }
                 if($this->recoverCompensation!==null&&$this->part['owner_type']==='HISTORICAL_OBSERVATION')
                     $alloc=HistoricalCompensationFiscalAttribution::allocationRecovery($this->db,$p,$lots,$alloc,$this->recoverCompensation)['rows'];
                 if($lots===[]||$alloc===[]||count($lots)>500||count($alloc)>500)

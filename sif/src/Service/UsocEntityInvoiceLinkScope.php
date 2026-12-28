@@ -59,7 +59,11 @@ final class UsocEntityInvoiceLinkScope
         foreach(InvoicePaymentLinkService::rows($db,'SELECT p.UUID_PAYMENT,p.IDPAG,p.IMPORT AS PAYMENT_TOTAL,p.ESTAT,p.TIPUS_MOVIMENT,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,
             (SELECT COUNT(*) FROM payment_allocation b WHERE b.UUID_PAYMENT=p.UUID_PAYMENT) AS PAYMENT_ALLOCATION_COUNT
             FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE a.UUID_FACTURA=? FOR UPDATE',[$invoice]) as $p){
-            self::assertEntityPriorReceipt($p);
+            if($p['TIPUS_MOVIMENT']==='COMPENSATION'){
+                $proof=IndependentInvoiceCompensationOwner::prior($db,$p['UUID_PAYMENT']);
+                if($proof['kind']!==self::KIND||$proof['invoice']!==$invoice||$proof['case']!==$case['UUID_CASE']
+                    ||$proof['cents']!==self::cents($p['IMPORT_ASSIGNAT']))throw SifException::conflict('USOC entity compensation ownership differs');
+            }else self::assertEntityPriorReceipt($p);
             if(InvoicePaymentLinkService::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 1 FOR UPDATE',[$p['UUID_PAYMENT']]))
                 throw SifException::conflict('USOC entity receipt has student fund allocation');
             $paid+=self::cents($p['IMPORT_ASSIGNAT']);

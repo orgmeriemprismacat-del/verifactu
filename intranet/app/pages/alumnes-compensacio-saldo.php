@@ -38,7 +38,8 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-sr
 <label>Import (€) <input name="amount" required inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" autocomplete="off"></label>
 <label>Data del moviment <input name="movement_date" type="date" value="<?= $today ?>" max="<?= $today ?>" required></label>
 <label>Matrícula beneficiària <input name="target_enrollment_id" inputmode="numeric" pattern="[1-9][0-9]*" autocomplete="off"></label>
-<p>Indica la matrícula per atribuir-hi l’import. Per a diverses matrícules, prepara una ordre per cada import i destí.</p>
+<label>Línia fiscal independent (ID) <input name="target_invoice_line_id" inputmode="numeric" pattern="[1-9][0-9]*" autocomplete="off"></label>
+<p>Indica una matrícula o una línia fiscal lliure, no totes dues. Per a la quota USOC de l’entitat deixa la matrícula en blanc.</p>
 <label>Observacions <textarea name="notes" maxlength="4000"></textarea></label>
 <button type="submit">Revisar compensació</button>
 </fieldset></form>

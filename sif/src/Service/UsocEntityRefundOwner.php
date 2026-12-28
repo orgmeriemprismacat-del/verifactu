@@ -109,9 +109,20 @@ final class UsocEntityRefundOwner
             (SELECT COUNT(*) FROM enrollment_fund_movement m WHERE m.UUID_PAYMENT=p.UUID_PAYMENT) AS FUND_COUNT
             FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
             WHERE a.UUID_FACTURA=? ORDER BY a.ID FOR UPDATE",[$invoice]);
+        $cash=[];$compensated=0;
+        foreach($entries as $entry){
+            if($entry['TIPUS_MOVIMENT']==='COMPENSATION'){
+                $proof=IndependentInvoiceCompensationOwner::prior($db,$entry['UUID_PAYMENT']);
+                self::need($proof['kind']==='USOC_ENTITY'&&$proof['case']===$case['UUID_CASE']&&$proof['invoice']===$invoice
+                    &&$proof['cents']===DecimalAmount::cents($entry['IMPORT_ASSIGNAT']));
+                $compensated+=$proof['cents'];
+            }else $cash[]=$entry;
+        }
+        $available=self::available(DecimalAmount::cents($header['TOTAL']),$cash);
+        self::need($available+$compensated<=DecimalAmount::cents($header['TOTAL']));
         return ['enrollment_id'=>$id,'idpag'=>(int)$case['IDPAG'],'financing_case'=>$case['UUID_CASE'],
             'invoice_uuid'=>$invoice,'invoice_hash'=>$frozen['record']['hash'],'total_cents'=>DecimalAmount::cents($header['TOTAL']),
-            'available_cents'=>self::available(DecimalAmount::cents($header['TOTAL']),$entries),
+            'available_cents'=>$available,'compensated_cents'=>$compensated,'paid_cents'=>$available+$compensated,
             'entries'=>$entries,'document'=>$frozen];
     }
 

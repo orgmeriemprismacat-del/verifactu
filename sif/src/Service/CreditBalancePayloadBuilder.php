@@ -158,6 +158,13 @@ final class CreditBalancePayloadBuilder
             $payload['target_enrollment_id'] = (int) $targetEnrollmentId;
         }
 
+        if (isset($input['target_invoice_line_id']) && $input['target_invoice_line_id'] !== '') {
+            $line=filter_var($input['target_invoice_line_id'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+            if((!is_string($input['target_invoice_line_id'])&&!is_int($input['target_invoice_line_id']))||!preg_match('/^[1-9][0-9]*$/D',(string)$input['target_invoice_line_id'])||$line===false||isset($payload['target_enrollment_id']))
+                throw SifException::validation('Invalid independent compensation line');
+            $payload['target_invoice_line_id']=$line;
+        }
+
         foreach ([
             'correlation_id' => ['correlation_id'],
             'uuid_operation' => ['uuid_operation'],
