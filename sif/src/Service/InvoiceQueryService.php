@@ -78,6 +78,7 @@ final class InvoiceQueryService
             'uuid_factura'=>$uuid,'num_visible'=>$invoice['NUM_VISIBLE']??null,
             'data_emissio'=>$invoice['DATA_EMISSIO']??null,'estat_factura'=>$invoice['ESTAT_FACTURA']??null,
             'estat_cobrament'=>$invoice['ESTAT_COBRAMENT']??null,
+            'totals'=>['total'=>$invoice['TOTAL']??null],
             'is_rectificative'=>$series==='R'||str_starts_with($type,'R'),
             'is_rectified_original'=>$status==='RECTIFIED',
             'is_historical'=>$status==='HISTORICAL'||strtoupper((string)($invoice['ESTAT_AEAT']??''))==='NO_VERIFACTU'

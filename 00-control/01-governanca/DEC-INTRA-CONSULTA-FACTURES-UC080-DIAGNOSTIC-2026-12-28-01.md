@@ -1,0 +1,9 @@
+# Consulta alumne · Visor i diagnòstic UC080 (28/12/2026)
+
+Acord de Meriem: corregir la presentació i identificar per què la factura associada no s'obre, explicitar flags per entorn. La captura DEV mostra una factura vinculada (lectura UC042), sense PDF; no acredita la causa. Complementa DEC-INTRA-CONSULTA-FACTURES-UC007-2026-12-28-02. Cap canvi de fiscalitat, escriptura, gates, permisos o configuració efectiva.
+
+- Modal: data DD/MM/AAAA, estats traduïts, total del document (no saldo/deute de matrícula), accions «Veure factura» i «Descarregar PDF», sense capçaleres redundants. CSS encapsulat. El total decimal prové de factura.TOTAL sota projecció FULL; MINIMAL no el rep. UC042 només afegeix camps a la vista documental, no a l'historial econòmic.
+- Diagnòstics fixos després dels permisos: DISABLED, FILES_MISSING, READ_GATE, TARGET_CONFIG, READY; evidència del PDF a cada fila READY/NOT_READY/NO_RECORD/LIMITED. NO_RECORD significa que el SIF no retorna registre PDF accessible, no prova que no existeixi al disc. HTTP 401/403/404/409/503 diferenciats; cap excepció, secret, ruta privada o JSON cru al navegador. No s'obre cap ruta directa ni es genera automàticament un document. Els mateixos controls de UC080 es mantenen al servidor.
+- Proves: panell Node amb proves de render, errors, diagnòstic, imports, cancel·lació i permisos; PHP WASM lint, 20 comprovacions de gate/markup, projeccions UC007 i UC042, SQLite amb repositori SIF real PASS. La prova UC042 mostra un avís deprecació incidental de PHP 8.5 en el lector econòmic preexistent (fora d'abast). DEV HTTP/visual, dades i permisos físics no verificats; no GO operatiu fins a prova de PDF real.
+- [Guia de diagnòstic i configuració DEV](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONSULTA-FACTURES-PDF-2026-12-28.md). No activar flags aquí.
+

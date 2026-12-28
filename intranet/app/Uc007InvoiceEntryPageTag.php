@@ -53,18 +53,28 @@ final class Uc007InvoiceEntryPageTag
     /** Independent PDF capability (does not authorize the invoice page). */
     public static function documentReady(): bool
     {
-        if (getenv('SIF_UC080_DOCUMENT_ENABLED') !== '1') return false;
+        return self::documentReadiness() === 'READY';
+    }
+
+    /** Fixed diagnostic codes only; never expose paths, credentials or exception text. */
+    public static function documentReadiness(): string
+    {
+        if (getenv('SIF_UC080_DOCUMENT_ENABLED') !== '1') return 'DISABLED';
+        if (!is_file(__DIR__.'/ajax/alumnes/sifDocument.php')
+            || !is_file(dirname(__DIR__).'/public/ajax/alumnes/sifDocument.php')) return 'FILES_MISSING';
         try {
             require_once __DIR__ . '/Uc001ReadChannelGate.php';
             Uc001ReadChannelGate::assertReady('SIF_UC080_DOCUMENT_ENABLED');
+        } catch (Throwable) {
+            return 'READ_GATE';
+        }
+        try {
             $path=(string)(getenv('SIF_INTERNAL_DOCUMENT_SIGNED_PATH') ?: '/api/documents/download.php');
-            if ($path!=='/api/documents/download.php'
-                || !is_file(__DIR__.'/ajax/alumnes/sifDocument.php')
-                || !is_file(dirname(__DIR__).'/public/ajax/alumnes/sifDocument.php')) return false;
+            if ($path!=='/api/documents/download.php') return 'TARGET_CONFIG';
             Uc001ReadChannelGate::assertSifTarget((string)getenv('SIF_INTERNAL_DOCUMENT_API_URL'),$path);
-            return true;
-        } catch (Throwable $error) {
-            return false;
+            return 'READY';
+        } catch (Throwable) {
+            return 'TARGET_CONFIG';
         }
     }
 

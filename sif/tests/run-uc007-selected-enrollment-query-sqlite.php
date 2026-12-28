@@ -32,6 +32,10 @@ $db->prepare("INSERT INTO factura_rectificacio VALUES (?,?)")->execute([$uuids[3
 $db->prepare("INSERT INTO factura_linia VALUES (4,?,1,'INSCRIPCIO',99)")->execute([$uuids[4]]);
 $query=new InvoiceQueryService($db,new InvoiceReadRepository(),new ResolvedInvoiceVisibilityPolicy());
 $actor=['actor_id'=>'fixture','invoice_scope'=>['invoices'=>[$uuids[1]=>'FULL',$uuids[3]=>'FULL',$uuids[4]=>'FULL']]];
+$db->prepare('UPDATE factura SET TOTAL=? WHERE UUID_FACTURA=?')->execute(['-19.90',$uuids[3]]);
+$selected=$query->viewEnrollmentDocuments($actor,$uuids[3],42);
+if (($selected['invoice']['totals']['total']??null)!=='-19.90' || array_column($selected['documents'],'ID')!==[3])
+    throw new RuntimeException('Selected fiscal total or PDF not retained');
 $criteria=['source_type'=>'INSCRIPCIO','source_ids'=>[42],'enrollment_documents'=>true];
 $first=$query->search($actor,$criteria+['enrollment_offset'=>0],1);
 $next=$query->search($actor,$criteria+['enrollment_offset'=>1],1);

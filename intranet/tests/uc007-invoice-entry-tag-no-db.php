@@ -11,6 +11,8 @@ $check = static function (bool $condition, string $name) use (&$passed): void {
     ++$passed;
     echo '[PASS] ', $name, PHP_EOL;
 };
+putenv('SIF_UC080_DOCUMENT_ENABLED=0');
+$check(Uc007InvoiceEntryPageTag::documentReadiness()==='DISABLED' && !Uc007InvoiceEntryPageTag::documentReady(), 'Disabled document read diagnostic');
 $query = 'SIF_UC007_QUERY_ENABLED';
 $page = 'SIF_UC001_INVOICE_PAGE_ENABLED';
 $check(Uc007InvoiceEntryPageTag::render([]) === '', 'Missing flags render no entry');

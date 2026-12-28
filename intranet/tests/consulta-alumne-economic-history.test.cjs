@@ -6,11 +6,11 @@ const source=read('public/js/alumnes-mostrar-alumne.js');
 const slice=source.slice(source.indexOf('    function economicHistoryPanel('),source.indexOf('    // One Bootstrap shell, two views.'));
 assert(slice.length>100);
 const made=[], requests=[];
-let flag=true;
+let flag=true, pdfChannel='READY';
 const downloads=[], revoked=[], fetches=[];
 function node(key) {
     const n={key,value:'',length:1,0:{isConnected:true},children:[],handlers:{},disabled:false,
-        appendTo(parent){parent.append(this);return this;},insertAfter(parent){parent.append(this);return this;},
+        appendTo(parent){parent.append(this);return this;},insertAfter(parent){parent.append(this);return this;},insertBefore(parent){parent.append(this);return this;},
         append(...items){items.forEach(i=>this.children.push(i));return this;},
         empty(){this.children=[];this.value='';return this;},
         text(v){if(v===undefined)return this.value;this.value=v;return this;},
@@ -19,7 +19,7 @@ function node(key) {
     made.push(n);return n;
 }
 function $(key='') {
-    if(key===''||key.startsWith('meta')) return {length:key&&flag?1:0};
+    if(key===''||key.startsWith('meta')) return {length:key&&flag?1:0,attr(){return pdfChannel;}};
     return node(key);
 }
 const c=vm.createContext({$,academicEnrollmentId:'42',currentDni:'TEST',academicDetailVersion:1,academicDetailActive:true,
@@ -74,14 +74,19 @@ invoicePanel.load();
 assert.equal(requests.length,6);
 assert.equal(requests[5].action,'enrollment_invoices');
 requests[5].resolve({...valid,coverage:'SELECTED_DOCUMENTS',documents:[
-    {...valid.documents[0],historical:true,pdf_ids:[]},
-    {reference:'R-1',rectificative:true,pdf_ids:[]},
+    {...valid.documents[0],historical:true,pdf_ids:[],pdf_diagnostic:'NO_RECORD'},
+    {reference:'R-1',rectificative:true,pdf_ids:[],pdf_diagnostic:'NOT_READY',invoice_total:'-1234.56',date:'2026-11-19 09:43:01',state:'ISSUED',payment_state:'PAID'},
     {reference:'F-1',rectified_original:true,pdf_ids:[]}
 ],payments:[],movements:[],actions:[]});
 const invoiceContent=made.filter(n=>n.key.includes('v3-history-content')).at(-1);
 assert.match(flatten(invoiceContent),/DOC <img> · Històrica/);
 assert.match(flatten(invoiceContent),/R-1 · Rectificativa/);
 assert.match(flatten(invoiceContent),/F-1 · Original rectificada/);
+assert.match(flatten(invoiceContent),/19\/11\/2026 · Emesa/);
+assert.match(flatten(invoiceContent),/Total factura: -1\.234,56 €/);
+assert.match(flatten(invoiceContent),/Pagada/);
+assert.match(flatten(invoiceContent),/no retorna cap registre PDF accessible/);
+assert.match(flatten(invoiceContent),/encara no és apte/);
 assert(!flatten(invoiceContent).includes('Pagaments i devolucions relacionats'));
 // An operation can finish while the old history request is in flight.
 const refreshed=c.economicHistoryPanel(node('money'));
@@ -108,7 +113,7 @@ assert.equal((server.match(/self::assertEnrollment\(\$id,\$dni\);/g)||[]).length
 assert(!/\b(?:INSERT INTO|UPDATE |DELETE FROM|fund_balances|credit_balances|active_credit|invoice_outstanding_total)/.test(server));
 assert(source.includes('payment.append(history.panel)')&&source.includes('history.load()'));
 // The independent UC007 reader pages through visible invoices without the UC042 flag.
-flag=false;c.academicDetailVersion++;
+flag=false;pdfChannel='DISABLED';c.academicDetailVersion++;
 const paged=c.economicHistoryPanel(node('uc007-context'),true,true);
 paged.load();
 assert.equal(requests.at(-1).action,'enrollment_invoice_query');
@@ -116,13 +121,14 @@ assert.equal(requests.at(-1).data.offset,0);
 const firstPage={...valid,coverage:'SELECTED_DOCUMENTS',documents:[{reference:'A'}],
     payments:[],movements:[],actions:[],offset:0,next_offset:1,has_more:true};
 requests.at(-1).resolve(firstPage);
+assert.match(flatten(made.filter(n=>n.key.includes('v3-history-content')).at(-1)),/UC080 desactivat/);
 made.filter(n=>n.key.includes('>Següents<')).at(-1).handlers.click();
 assert.equal(requests.at(-1).data.offset,1);
 requests.at(-1).resolve({...firstPage,documents:[{reference:'B'}],offset:1,next_offset:2,has_more:false});
 made.filter(n=>n.key.includes('>Anteriors<')).at(-1).handlers.click();
 assert.equal(requests.at(-1).data.offset,0);
 requests.at(-1).resolve(firstPage);
-flag=true;
+flag=true;pdfChannel='READY';
 async function testPdfViewer(){
     c.academicDetailVersion++;
     const p=c.economicHistoryPanel(node('pdf-panel'),true);
@@ -130,15 +136,16 @@ async function testPdfViewer(){
     const response={...valid,coverage:'SELECTED_DOCUMENTS',documents:[{reference:'R-2',rectificative:true,pdf_ids:[17]}],
         payments:[],movements:[],actions:[]};
     requests.at(-1).resolve(response);
-    let view=made.filter(n=>n.key.includes('>Veure PDF<')).at(-1);
+    let view=made.filter(n=>n.key.includes('>Veure factura<')).at(-1);
     view.handlers.click();
     assert.equal(fetches[0].url,'/ajax/alumnes/sifDocument.php');
     assert.equal(fetches[0].opts.method,'POST');
     assert.deepEqual(JSON.parse(fetches[0].opts.body),{document_id:17,enrollment_context:{id:'42',dni:'TEST',channel:'UC042',offset:0}});
     assert.equal(fetches[0].opts.headers['X-CSRF-Token'],'test-csrf');
-    fetches[0].resolve({ok:false,headers:{get:()=> 'application/json'}});
+    fetches[0].resolve({ok:false,status:403,headers:{get:()=> 'application/json'}});
     await new Promise(resolve=>setImmediate(resolve));
     assert.equal(downloads.length,0,'JSON error never becomes a PDF');
+    assert.match(made.filter(n=>n.key.includes('role="status"')&&n.key.includes('<p')).at(-1).value,/Accés al PDF denegat/);
     assert.equal(view.disabled,false);
     view.handlers.click();
     const refresh=made.filter(n=>n.key.includes('>Consulta factures<')).at(-1);
@@ -148,7 +155,7 @@ async function testPdfViewer(){
     await new Promise(resolve=>setImmediate(resolve));
     assert.equal(downloads.length,0,'stale PDF cannot enter refreshed viewer');
     requests.at(-1).resolve(response);
-    view=made.filter(n=>n.key.includes('>Veure PDF<')).at(-1);
+    view=made.filter(n=>n.key.includes('>Veure factura<')).at(-1);
     view.handlers.click();
     fetches[2].resolve({ok:true,headers:{get:()=> 'application/pdf'},blob:()=>Promise.resolve({})});
     await new Promise(resolve=>setImmediate(resolve));

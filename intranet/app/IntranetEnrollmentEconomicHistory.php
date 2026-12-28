@@ -139,15 +139,16 @@ final class IntranetEnrollmentEconomicHistory
             // Only already-returned PDF metadata from this exact linked
             // document. Delivery still requires UC080's independent ACL,
             // integrity and read-channel checks; no XML, QR or storage path.
-            $pdfIds=[];
+            $pdfIds=[]; $hasPdfMetadata=false;
             foreach (is_array($view['documents']??null)?$view['documents']:[] as $document) {
                 if (!is_array($document)) continue;
                 $documentInvoice=$document['UUID_FACTURA']??$document['uuid_factura']??null;
                 if ($documentInvoice!==null && self::uuid($documentInvoice)!==$uuid) continue;
                 $type=$document['TIPUS']??$document['tipus']??null;
                 $state=$document['ESTAT']??$document['estat']??null;
-                if (!is_string($type)||strtoupper($type)!=='PDF'
-                    ||!is_string($state)||!in_array(strtoupper($state),['READY','ARCHIVED'],true)) continue;
+                if (!is_string($type)||strtoupper($type)!=='PDF') continue;
+                $hasPdfMetadata=true;
+                if (!is_string($state)||!in_array(strtoupper($state),['READY','ARCHIVED'],true)) continue;
                 $pdfId=self::id($document['ID']??$document['id']??null);
                 if ($pdfId!==null) $pdfIds[$pdfId]=$pdfId;
             }
@@ -163,6 +164,11 @@ final class IntranetEnrollmentEconomicHistory
                 'scope'=>$only&&$ordinary?'document':'no_attribution',
                 'pending'=>null,
             ];
+            if ($invoicesOnly) {
+                $total=$invoice['totals']['total']??null;
+                $documents[$uuid]['invoice_total']=is_string($total)&&preg_match('/^-?[0-9]{1,12}(?:\\.[0-9]{1,2})?$/D',$total)?$total:null;
+                $documents[$uuid]['pdf_diagnostic']=$pdfIds?'READY':($hasPdfMetadata?'NOT_READY':'NO_RECORD');
+            }
         }
         if ($invoicesOnly) return ['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_DOCUMENTS',
             'documents'=>array_values($documents),'movements'=>[],'payments'=>[],'actions'=>[]];

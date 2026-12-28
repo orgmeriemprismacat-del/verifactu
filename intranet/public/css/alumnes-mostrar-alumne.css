@@ -1860,3 +1860,9 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money .form-control:is(:disabled,[readonly]) {
     background-color:#f1f5f9!important;
 }
+
+/* Consulta factures: fiscal document total (never an enrollment debt), status and actionable diagnostics. */
+#prisma-modal-academic-enrollment .v12-invoice-panel .v12-invoice-total { font-weight:600; color:#486aa9; margin-top:5px; }
+#prisma-modal-academic-enrollment .v12-invoice-panel .v12-invoice-badge { display:inline-block; margin-top:5px; padding:3px 9px; border-radius:12px; font-size:12px; font-weight:600; color:#486aa9; background:#edf3f7; }
+#prisma-modal-academic-enrollment .v12-invoice-panel .v12-invoice-paid { background:#e1f3eb; color:#16643c; }
+#prisma-modal-academic-enrollment .v12-invoice-panel .v12-invoice-diagnostic { flex:0 1 420px; color:#795315; background:#fff6e3; border:1px solid #ead8af; padding:8px 10px; border-radius:6px; overflow-wrap:anywhere; }
