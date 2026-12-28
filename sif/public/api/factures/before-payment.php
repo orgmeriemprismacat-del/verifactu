@@ -263,12 +263,9 @@ try {
     $status=is_int($status)&&$status>=400&&$status<=599?$status:500;
     if ($status>=500 || $status===401) {
         $code='UC004_'.$stage.'_UNAVAILABLE';
-        $sqlState='NONE';
-        for ($cause=$exception; $cause!==null; $cause=$cause->getPrevious()) {
-            if ($cause instanceof \PDOException && preg_match('/^[A-Z0-9]{5}$/D',(string)$cause->getCode())===1) {
-                $sqlState=(string)$cause->getCode();
-                break;
-            }
+        $diagnostic=['sqlstate'=>'NONE','mysql_errno'=>null,'phase'=>null];
+        if (class_exists(InvoiceBeforePaymentIssueReadiness::class)) {
+            $diagnostic=InvoiceBeforePaymentIssueReadiness::databaseDiagnostic($exception);
         }
         if ($stage === 'AUTHORIZATION' && $exception instanceof SifException
             && str_starts_with($exception->getMessage(), 'UC004 write roles not configured:')) {
@@ -281,7 +278,8 @@ try {
         } elseif ($exception instanceof SifException && str_starts_with($exception->getMessage(),'UC004 legacy inscription selection')) {
             $code='UC004_WEB_SELECTION_UNAVAILABLE';
         }
-        error_log('SIF_UC004_FAIL ref='.$diagnosticRef.' stage='.$stage.' http='.$status.' code='.$code.' kind='.get_class($exception).' sqlstate='.$sqlState);
+        error_log('SIF_UC004_FAIL ref='.$diagnosticRef.' stage='.$stage.' http='.$status.' code='.$code.' kind='.get_class($exception).' sqlstate='.$diagnostic['sqlstate']
+            .' mysql_errno='.($diagnostic['mysql_errno']??'NONE').' phase='.($diagnostic['phase']??$stage));
         JsonResponse::send(['ok'=>false,'code'=>$code,'reference'=>$diagnosticRef,'error'=>'UC004 service unavailable'],$status);
     } else {
         JsonResponse::fromThrowable($exception);
