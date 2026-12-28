@@ -122,6 +122,15 @@ assert.equal(ctx.rowBalanceBatch(batch([balance(20,'SIF_VERIFIED',1,0)]),['20'])
 assert.equal(ctx.rowPaymentBalance({...balance(20,'WEB_ONLY',1,0),pending_cents:3},20,false),null);
 assert.equal(ctx.combineBalance(balance(20,'SIF_VERIFIED',1000,0),balance(20,'WEB_ONLY',900,0)).status,'CONFLICT');
 ctx.invalidateRowWallets();
+records=[row(30),row(31)];
+ctx.loadRowWallets();
+let conflictingBatch=balanceRequests.at(-1), conflictingWallets=requests.slice(-2);
+conflictingBatch.resolve(batch([balance(30,'WEB_ONLY',8000,2000),balance(31,'WEB_ONLY',8000,8000)]));
+conflictingWallets[0].resolve(reply(30,{payment_balance:balance(30,'SIF_VERIFIED',8000,4000)}));
+assert.match(badge(records[0],'v12-payment-balance').value,/no acreditat.*discrepància WEB\/SIF/);
+assert(!badge(records[0],'v12-other-money'));
+conflictingWallets[1].resolve(reply(31));
+ctx.invalidateRowWallets();
 enabled=false;const count=requests.length;ctx.loadRowWallets();
 assert.equal(requests.length,count);assert.match(records[0].c.badges[0].value,/no acreditada/);
 assert(!page.includes('/js/alumnes-mostrar-alumne-economica-sif.js'));
@@ -130,4 +139,45 @@ assert(js.includes('withdrawalSourceEligible(item)') && js.includes('reservats �
 assert(js.includes("read('wallet_summary',{id:id,dni:student},true)"));
 for(const name of ['User','Gift','Boxes','Users','Info','ArrowLeftRight','CircleX','ReceiptText','Award','Wallet'])
     assert(js.includes(name+': "<svg viewBox='));
+// Modal balance generations: compare concurrent reads, not historical snapshots.
+vm.runInContext(js.slice(js.indexOf('function refreshPaymentBalance('),js.indexOf('// Server-projected history.')),ctx);
+let modalData=new Map(), modalText={}, connected={isConnected:true};
+const modal={0:connected,data(k,v){if(arguments.length===1)return modalData.get(k);modalData.set(k,v);return this;},
+    removeData(k){modalData.delete(k);return this;},find(selector){return {text(v){modalText[selector]=v;}};}};
+ctx.academicDetailActive=true;ctx.academicDetailVersion=1;ctx.academicEnrollmentId='20';enabled=true;
+let first=ctx.refreshPaymentBalance(modal), firstRequest=balanceRequests.at(-1);
+ctx.updatePaymentSummary(modal,balance(20,'SIF_VERIFIED',8000,2000),first);
+assert.match(modalText['.v3-pending-value'],/60,00/);
+firstRequest.resolve(batch([balance(20,'WEB_ONLY',8000,1000)]));
+assert.equal(modalData.get('v12-payment-proof').status,'CONFLICT');
+assert.match(modalText['.v3-pending-source'],/Discrepància/);
+// A refresh after the movement reads the new WEB and SIF facts; the old
+// conflict must neither suppress the new number nor race with older replies.
+let second=ctx.refreshPaymentBalance(modal), secondRequest=balanceRequests.at(-1);
+assert.equal(modalText['.v3-pending-value'],'No acreditat');
+let third=ctx.refreshPaymentBalance(modal),thirdRequest=balanceRequests.at(-1);
+ctx.updatePaymentSummary(modal,balance(20,'SIF_VERIFIED',8000,8000),third);
+thirdRequest.resolve(batch([balance(20,'RECEIPTS_MATCHED',8000,8000)]));
+assert.equal(modalData.get('v12-payment-proof').status,'SIF_VERIFIED');
+assert.match(modalText['.v3-pending-value'],/0,00/);
+secondRequest.resolve(batch([balance(20,'WEB_ONLY',8000,2000)]));
+ctx.updatePaymentSummary(modal,balance(20,'SIF_VERIFIED',8000,1000),second);
+assert.equal(modalData.get('v12-payment-proof').pending_cents,0);
+ctx.refreshPaymentBalance(modal);let oldModal=balanceRequests.at(-1);
+ctx.academicDetailVersion++;ctx.academicEnrollmentId='21';
+oldModal.resolve(batch([balance(20,'WEB_ONLY',8000,8000)]));
+assert.equal(modalText['.v3-pending-value'],'No acreditat');
+enabled=false;let beforeDisabled=balanceRequests.length;
+ctx.refreshPaymentBalance(modal);
+assert.equal(balanceRequests.length,beforeDisabled);
+assert.equal(modalText['.v3-pending-value'],'No acreditat');
+// After a confirmed effect (including projection pending) re-read all
+// views, without invoking any mutation or discarding the operation reference.
+vm.runInContext(js.slice(js.indexOf('function refreshWalletAfterEffect('),js.indexOf('function mountWalletSummary(')),ctx);
+let refreshed=[],inFlight={abort(){refreshed.push('abort');}};
+ctx.walletRequest=inFlight;ctx.reloadRefunds=()=>refreshed.push('rows');
+ctx.refreshWalletAfterEffect({find(s){assert.equal(s,'.v12-wallet-refresh');return {trigger(e){assert.equal(e,'click');refreshed.push('wallet');}};},
+    trigger(e){assert.equal(e,'wallet:history-refresh');refreshed.push('history');}});
+assert.deepEqual(refreshed,['rows','abort','wallet','history']);
+assert.equal(ctx.walletRequest,null);
 console.log('V12 row wallets: scope, amounts, gift, two concurrent requests, deduplication, stale/cancel, errors, no bottom panel and SVG contracts PASS');
