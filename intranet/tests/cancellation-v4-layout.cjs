@@ -25,6 +25,8 @@ const styles=['assets/vendor/bootstrap.min.css','assets/css/general.min.css','as
         await page.evaluate(html=>{
             const body=document.querySelector('.modal-body');
             body.innerHTML=html;
+            body.querySelector('.pr-baixa').insertAdjacentHTML('afterend',
+                '<details class="pr-baixa-cases"><summary>Gestió de devolucions</summary></details>');
             window.PrismaBaixa.init(body,action=>{
                 if (action!=='resume') throw Error('Layout test must not submit');
                 return {
@@ -36,7 +38,16 @@ const styles=['assets/vendor/bootstrap.min.css','assets/css/general.min.css','as
             });
         },markup);
         await page.locator('[value="REFUND_PARTIAL"]').check();
+        await page.locator('[data-student] summary').click();
+        assert(await page.locator('[data-preview-warning]').isVisible());
+        assert(await page.locator('[data-preview-content]').isHidden());
         await page.locator('#prisma-cancellation-partial').fill('30,00');
+        assert(await page.locator('[data-preview-content]').isVisible());
+        assert(await page.locator('[data-preview-warning]').isHidden());
+        await page.locator('[data-student] summary').click();
+        await page.locator('[data-show-refunds]').click();
+        assert(await page.locator('.pr-baixa-cases').evaluate(el=>el.open));
+        assert.equal(await page.locator('#prisma-cancellation-partial').inputValue(),'30,00');
         assert.match(await page.locator('[data-info]').textContent(),/30,00.*60,00/);
         await page.locator('#prisma-cancellation-reason').fill('Sol·licitud de l’alumne');
         await page.locator('#prisma-cancellation-observations').fill('Acord de devolució parcial.');

@@ -602,6 +602,15 @@
         const paid = root.dataset.paid === '' ? null : Number(root.dataset.paid);
         const input = find('#prisma-cancellation-partial');
         const student = find('[data-student]');
+        const refunds = root.nextElementSibling?.matches('details.pr-baixa-cases') ? root.nextElementSibling : null;
+        const showRefunds = find('[data-show-refunds]');
+        if (refunds && showRefunds) showRefunds.addEventListener('click', () => {
+            if (!refunds.isConnected || root.nextElementSibling !== refunds) return;
+            refunds.open = true;
+            const summary = refunds.querySelector('summary');
+            summary?.focus();
+            summary?.scrollIntoView?.({block:'center'});
+        });
         function update() {
             const key = paid ? find('input[name=prisma-baixa]:checked')?.value : 'NO_PAYMENT';
             if (!key) return;
@@ -628,7 +637,7 @@
                 limit.hidden = !partial;
                 limit.textContent = partial ? 'Import inferior a '+euro(paid) : '';
             }
-            let info = paid === 0 ? 'No hi ha cap pagament per gestionar.' : '';
+            let info = '';
             let reserve='';
             if (key === 'KEEP') info = 'Es proposa conservar '+euro(paid)+' a la inscripció original. Cal documentar l’acord abans de tramitar la baixa.';
             if (key === 'REVIEW') {
@@ -654,8 +663,16 @@
             } else {
                 find('[data-info]').textContent=locked?'':[info,reserve].filter(Boolean).join(' ');
             }
+            if (showRefunds) showRefunds.hidden = !refunds || locked || !['REFUND_TOTAL','REFUND_PARTIAL','REVIEW'].includes(key);
             if (!student) return;
-            student.hidden = invalid;
+            const preview = student.querySelector('[data-preview-content]');
+            const hint = student.querySelector('[data-preview-warning]');
+            student.hidden = invalid && !(preview && hint);
+            if (preview && hint) {
+                preview.hidden = invalid;
+                hint.hidden = !invalid;
+                hint.textContent = invalid ? 'Introdueix un import superior a 0 € i inferior a '+euro(paid)+' per veure el correu.' : '';
+            }
             const label = student.querySelector('summary');
             if (label) label.textContent = find('#prisma-cancellation-notify').checked
                 ? 'Correu a l’alumne/a desactivat · Veure esborrany' : 'Previsualitza el correu a l’alumne/a';
