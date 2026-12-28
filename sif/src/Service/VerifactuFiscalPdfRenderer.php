@@ -118,7 +118,8 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         // regenerated later with the issuance flag disabled.
         $recipientIdentifier = $this->immutableRecipientIdentifier($invoiceType, $billing, $payload);
         $operationDate = $this->operationDateMetadata($invoice, $payload);
-        $lines = is_array($payload['lines'] ?? null) ? $payload['lines'] : [];
+        $uc004=Uc004InvoicePresentation::from($payload);
+        $lines = $uc004['lines']??(is_array($payload['lines'] ?? null) ? $payload['lines'] : []);
         $rows = '';
         foreach ($lines as $line) {
             if (!is_array($line)) {
@@ -131,7 +132,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             // Only independent manual invoices have the approved separate
             // operator-entered detail contract. Other invoice families keep
             // their current immutable rendering semantics.
-            if (str_starts_with((string)($payload['idempotency_key']??''),'INTRANET|INDEPENDENT|')) {
+            if ($uc004!==null || str_starts_with((string)($payload['idempotency_key']??''),'INTRANET|INDEPENDENT|')) {
                 $detail=trim((string)($line['detail']??''));
                 if($detail!=='' && $detail!==$concept) $concept.="\n".$detail;
             }

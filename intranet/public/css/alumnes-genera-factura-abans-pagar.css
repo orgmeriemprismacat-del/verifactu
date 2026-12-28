@@ -214,3 +214,35 @@
 #uc004-workspace .uc004-paper-brand img{width:128px;max-width:40%;height:auto;object-fit:contain}
 #uc004-workspace .uc004-draft-pdf{max-width:960px;margin:12px auto 28px}
 #uc004-workspace .uc004-draft-pdf iframe{display:block;width:100%;height:72vh;min-height:420px;border:1px solid #d5dfe9;border-radius:4px;background:#f1f5f9;margin:12px 0}
+
+/* UC004: same stacked line form as manual invoices; derived money is neutral grey. */
+#uc004-workspace .uc004-concept-card{background:#fff;border-color:#d9dce0}
+#uc004-workspace .uc004-concept-heading{background:#f5f5f5;border-color:#d9dce0}
+#uc004-workspace .uc004-concept-body .uc004-field>textarea+textarea{margin-top:8px}
+#uc004-workspace .uc004-discount-line{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px}
+#uc004-workspace .uc004-discount-line output,#uc004-workspace .uc004-discount-line input{max-width:180px;text-align:right}
+#uc004-workspace .uc004-totals-box{margin-left:auto;min-width:290px;max-width:100%;border:1px solid #d5d5d5;border-radius:7px;background:#f5f5f5;padding:12px 16px}
+#uc004-workspace .uc004-totals-box>div{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:7px 0}
+#uc004-workspace .uc004-totals-box output{font-weight:600;color:#3f3f3f;font-variant-numeric:tabular-nums}
+#uc004-workspace .uc004-total-final{border-top:1px solid #bdbdbd;font-size:18px;font-weight:700}
+#uc004-workspace .uc004-electronic-choice{border:0;min-width:0;padding:0;margin:0}
+#uc004-workspace .uc004-electronic-choice legend{font-weight:600;font-size:14px;color:#41536d}
+#uc004-workspace .uc004-electronic-choice label{display:inline-flex;margin-right:22px}
+#uc004-workspace .uc004-invoice-paper{max-width:960px;margin:12px auto}
+#uc004-workspace .uc004-preview-detail{margin-top:5px;white-space:pre-wrap}
+#uc004-workspace .uc004-invoice-paper .uc004-lines th:not(:first-child),#uc004-workspace .uc004-invoice-paper .uc004-lines td:not(:first-child){text-align:right;white-space:nowrap}
+#uc004-workspace .uc004-draft-pdf{margin:12px auto;max-width:960px}
+@media(max-width:480px){#uc004-workspace .uc004-totals-box{min-width:0;width:100%}}
+
+#uc004-workspace .uc004-mail-html .uc004-mail-style-33{width:100%;max-width:640px;border:1px solid #e0e6ec;border-radius:10px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#293747}
+#uc004-workspace .uc004-mail-html .uc004-mail-style-34{padding:22px 22px 18px;text-align:center}
+#uc004-workspace .uc004-mail-html .uc004-mail-style-35{margin:0 0 10px;font-size:16px;font-weight:bold;color:#24394b}
+#uc004-workspace .uc004-mail-html .uc004-mail-style-36{margin:0 0 16px;font-size:14px;line-height:1.6}
+#uc004-workspace .uc004-mail-html .uc004-mail-style-37{margin:12px 0 0;font-size:12px;line-height:1.5;color:#667585}
+#uc004-workspace .uc004-mail-html .uc004-mail-style-38{padding:22px;border-top:1px solid #e0e6ec;text-align:center}
+#uc004-workspace .uc004-mail-html .uc004-mail-style-39{background:#eff6fb;border-radius:6px}
+#uc004-workspace .uc004-mail-html .uc004-mail-style-40{padding:14px 16px;border-bottom:1px solid #d0e4ef;line-height:1.6;text-align:center}
+#uc004-workspace .uc004-mail-html .uc004-mail-style-41{padding:14px 16px;line-height:1.6;text-align:center}
+#uc004-workspace .uc004-mail-html .uc004-mail-style-42{margin:14px 0 0;font-size:12px;line-height:1.6;color:#667585}
+#uc004-workspace .uc004-mail-html .uc004-mail-style-43{line-height:1.6}
+#uc004-workspace .uc004-mail-html .uc004-mail-style-44{display:inline-block;background-color:#285691;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:13px 50px;border-radius:6px;text-align:center}

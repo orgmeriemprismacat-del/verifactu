@@ -235,7 +235,7 @@ final class SifUc004IssueRequestValidator
 
     public static function normalizeMultiline(mixed $raw): array
     {
-        if (!is_array($raw) || count($raw)!==2 || !array_key_exists('course_discount',$raw)
+        if (!is_array($raw) || array_diff(array_keys($raw),['course_discount','free_lines','course_text'])!==[] || !array_key_exists('course_discount',$raw)
             || !is_array($raw['free_lines']??null) || !array_is_list($raw['free_lines'])
             || count($raw['free_lines'])>29) {
             throw new InvalidArgumentException('Invalid UC004 multiline declaration', 422);
@@ -259,7 +259,23 @@ final class SifUc004IssueRequestValidator
             $lines[]=['concept'=>$concept,'detail'=>$detail,'amount'=>self::money($amount),
                 'discount'=>self::money($reduction),'tax'=>$tax];
         }
-        return ['course_discount'=>$discount,'free_lines'=>$lines];
+        $result=['course_discount'=>$discount,'free_lines'=>$lines];
+        if(array_key_exists('course_text',$raw)){
+            $text=$raw['course_text'];
+            if(!is_array($text)||count($text)!==2||array_diff(array_keys($text),['concept','detail'])!==[])
+                throw new InvalidArgumentException('Invalid UC004 course text', 422);
+            $result['course_text']=['concept'=>self::text($text['concept']??null,180,false),
+                'detail'=>self::courseDetail($text['detail']??null)];
+        }
+        return $result;
+    }
+
+    private static function courseDetail(mixed $value):string
+    {
+        if(!is_string($value)||strlen($value)>64000||preg_match('//u',$value)!==1
+            ||preg_match('/[\x00-\x09\x0b-\x1f\x7f<>]|\p{Cf}/u',$value)===1)
+            throw new InvalidArgumentException('Invalid UC004 course text', 422);
+        return trim($value);
     }
 
     private static function text(mixed $value,int $max,bool $detail):string

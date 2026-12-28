@@ -289,7 +289,8 @@ try {
             $code='UC004_WEB_SELECTION_UNAVAILABLE';
         }
         error_log('SIF_UC004_FAIL ref='.$diagnosticRef.' stage='.$stage.' http='.$status.' code='.$code.' kind='.get_class($exception).' sqlstate='.$diagnostic['sqlstate']
-            .' mysql_errno='.($diagnostic['mysql_errno']??'NONE').' phase='.($diagnostic['phase']??$stage));
+            .' mysql_errno='.($diagnostic['mysql_errno']??'NONE').' phase='.($diagnostic['phase']??$stage)
+            .' denied_command='.($diagnostic['denied_command']??'NONE').' denied_table='.($diagnostic['denied_table']??'NONE'));
         JsonResponse::send(['ok'=>false,'code'=>$code,'reference'=>$diagnosticRef,'error'=>'UC004 service unavailable'],$status);
     } else {
         JsonResponse::fromThrowable($exception);

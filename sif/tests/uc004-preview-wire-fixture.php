@@ -27,8 +27,8 @@ $group=['course_discount'=>'0.00','free_lines'=>[]];
 $original=[['id_insc'=>11,'base'=>'90.00','discount'=>'13.00','net'=>'77.00'],
     ['id_insc'=>22,'base'=>'90.00','discount'=>'13.00','net'=>'77.00']];
 $results=[];
-foreach(['CURS','PACK','GRUP','GRUP_WITHOUT_QUOTE','USOC','GRUP_EXTRA'] as $name){
-    $kind=str_starts_with($name,'GRUP')?'GRUP':$name;
+foreach(['CURS','PACK','GRUP','GRUP_WITHOUT_QUOTE','USOC','GRUP_EXTRA','GRUP_EDITED','CURS_EDITED'] as $name){
+    $kind=str_starts_with($name,'GRUP')?'GRUP':(str_starts_with($name,'CURS')?'CURS':$name);
     $selection=$rows;
     $context=['additional_detail'=>'','observations'=>'Factura abans de realitzar pagament','billing_province'=>'Barcelona','fiscal_year'=>2027];
     $requestRecipient=$recipient;
@@ -44,9 +44,13 @@ foreach(['CURS','PACK','GRUP','GRUP_WITHOUT_QUOTE','USOC','GRUP_EXTRA'] as $name
         $contact=['name'=>'Responsable','surname'=>'Unitari','email'=>'contact@example.invalid'];
         $requestRecipient['responsible_contact']=$contact;$party['email']=$contact['email'];$party['responsible']=$contact;
     }
+    if(str_ends_with($name,'_EDITED')){
+        $context['multiline']=$requestRecipient['multiline']=$group+['course_text'=>[
+            'concept'=>'Curs de prova editat','detail'=>'Realitzat per: Participant A i Participant B.']];
+    }
     $prepared=$assemble->invoke($prep,$selection,$party,$context,$recipient,0,$contact);
     $response=Command::previewPayloadFields($prepared);unset($response['payload']);
-    $response['contract_version']=$kind==='CURS'?'UC004-V5':'UC004-V7';
+    $response['contract_version']=isset($context['multiline'])?'UC004-V7':'UC004-V5';
     // No issue test here: a draft that is not authorized to issue remains a readable draft.
     $response['fiscal_confirmation_ready']=true;$response['issuance_ready']=false;
     $results[$name]=['response'=>$response,'expected'=>[

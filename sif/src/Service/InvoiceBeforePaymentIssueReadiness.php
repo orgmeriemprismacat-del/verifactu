@@ -99,11 +99,11 @@ final class InvoiceBeforePaymentIssueReadiness
     /** Safe diagnostics only; never expose SQL, credentials, or raw exception messages. */
     public static function databaseDiagnostic(\Throwable $error): array
     {
-        $result = ['code'=>null, 'sqlstate'=>'NONE', 'mysql_errno'=>null, 'phase'=>null];
+        $result = ['code'=>null, 'sqlstate'=>'NONE', 'mysql_errno'=>null, 'phase'=>null,'denied_command'=>null,'denied_table'=>null];
         $phases = ['RUNTIME','SIF_TRANSACTION','WEB_SNAPSHOT','WEB_ENROLLMENT_ENGINE',
             'WEB_ENROLLMENT_SCOPE','WEB_USOC_QUOTE','SIF_REDSYS_ATTEMPTS','WEB_COMMERCIAL_FAMILY',
             'SIF_COMMERCIAL_HISTORY','WEB_GROUP_SNAPSHOT','WEB_GROUP_QUOTE','WEB_GROUP_MEMBERS',
-            'SIF_RECEIPT_HISTORY','WEB_IDPAG_SCOPE','SIF_EXISTING_COVERAGE'];
+            'SIF_RECEIPT_HISTORY','WEB_IDPAG_SCOPE','SIF_EXISTING_COVERAGE','WEB_LIFECYCLE_ADMISSION'];
         for ($cause = $error; $cause !== null; $cause = $cause->getPrevious()) {
             if ($cause instanceof SifException && str_starts_with($cause->getMessage(), 'UC004_SQL_')) {
                 $phase = substr($cause->getMessage(), strlen('UC004_SQL_'));
@@ -121,6 +121,12 @@ final class InvoiceBeforePaymentIssueReadiness
                     in_array((int)$errno, [1054,1146], true) => 'UC004_ISSUE_DATABASE_SCHEMA_UNAVAILABLE',
                     default => null,
                 };
+            }
+            if ($result['mysql_errno']===1142 && preg_match(
+                "/\b(SELECT|INSERT|UPDATE|DELETE|REFERENCES|ALTER|LOCK TABLES) command denied .*? for table '([A-Za-z0-9_]{1,64})'/i",
+                (string)($cause->errorInfo[2]??''),$denied)) {
+                $result['denied_command']=strtoupper($denied[1]);
+                $result['denied_table']=$denied[2];
             }
             break;
         }
