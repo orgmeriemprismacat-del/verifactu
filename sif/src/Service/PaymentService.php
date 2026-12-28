@@ -73,6 +73,13 @@ final class PaymentService
         }
     }
 
+    /** Private bank-reviewed TPV: no generic unallocated CHARGE endpoint. */
+    public function registerExternalTpvInTransaction(\PDO $db,ManualExternalTpvReceipt $owner):string
+    {
+        if(!$db->inTransaction())throw new \LogicException('Owning receipt transaction required');
+        return $owner->create($db,$this->payments);
+    }
+
     public function registerPaymentInTransaction(
         \PDO $db,
         array $payload,
@@ -280,6 +287,8 @@ final class PaymentService
     /** A custody claim may never be reused by an invoice/WEB post-persist callback. */
     public static function assertNotCustodyKey(string $key):void
     {
+        if(str_starts_with(strtoupper($key),ManualExternalTpvReceipt::PREFIX))
+            throw \Prisma\Sif\Exception\SifException::conflict('Payment is owned by external TPV reconciliation');
         if (str_starts_with(strtoupper($key),'FAC044|CUSTODY_BALANCE|')
             || str_starts_with(strtoupper($key),'FAC044|CUSTODY_RETURN|'))
             throw \Prisma\Sif\Exception\SifException::conflict('Payment is owned by FAC044 custody reconciliation');

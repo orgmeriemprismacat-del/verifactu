@@ -2531,7 +2531,7 @@
         }
         if(m==='TPV'&&data.tpv?.status==='TPV_WORKSPACE_STATUS'){
           const t=data.tpv;
-          const states={NOT_VERIFIED:'No hem trobat una confirmació bancària verificable per a aquesta comanda. Si el TPV es va cobrar fora del web, cal acreditar el rebut amb una font autoritzada; no el registris com una transferència.',
+          const states={NOT_VERIFIED:'No hem trobat una confirmació bancària verificable per a aquesta comanda. Si el TPV es va cobrar fora del web, demana que s’acrediti el rebut al panell privat del SIF (Recuperació de pagaments → Registrar un TPV extern). Després, torna a cercar la inscripció i introdueix la mateixa comanda. No el registris com una transferència.',
             REVIEW_REQUIRED:'La notificació requereix revisió.',SIGNED_WITHOUT_JOB:'Notificació signada sense tasca de processament.',
             QUEUED:'Cobrament a la cua Redsys.',PROCESSING:'Redsys està processant el cobrament.',
             RETRY:'La cua Redsys té un reintent programat.',PROCESSED:'Redsys ha processat el cobrament. Consulta les factures relacionades.',

@@ -10,6 +10,7 @@ use Prisma\Sif\Http\PrivatePaymentRecoveryAccess;
 use Prisma\Sif\Service\PrivatePaymentRecoveryService;
 use Prisma\Sif\Service\ManualIndependentHistoricalTpvService;
 use Prisma\Sif\Service\ManualIndependentHistoricalAuthorization;
+use Prisma\Sif\Service\ManualExternalTpvReceipt;
 use Prisma\Sif\Service\CourseIntentDiagnosticReason;
 
 header('Cache-Control: private, no-store, max-age=0');
@@ -80,6 +81,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $_SESSION['sif_private_payment_recovery_preview'] = $preview;
                 $message = 'Comprovacions SIF correctes amb la prova bancària declarada. No s’ha modificat cap registre.';
             }
+        } elseif ($action === 'linked_external_preview') {
+            unset($_SESSION['sif_private_payment_recovery_preview']);
+            $proof=[];
+            foreach(['ds_order','recipient_nif','operation_reference','amount','movement_date','merchant_code','terminal','bank_reference','bank_hash','commercial_hash','verified_at'] as $field)
+                $proof[$field]=is_string($_POST[$field]??null)?trim($_POST[$field]):'';
+            foreach(['inscription_id','idpag'] as $field){
+                $raw=is_string($_POST[$field]??null)?$_POST[$field]:'';
+                if(!preg_match('/^[1-9][0-9]{0,9}$/D',$raw))throw SifException::validation('Invalid original enrollment');
+                $proof[$field]=(int)$raw;
+            }
+            $proof['bank_settled']=($_POST['bank_settled']??null)==='1';
+            $proof['commercial_confirmed']=($_POST['commercial_confirmed']??null)==='1';
+            $result=ManualExternalTpvReceipt::register($db,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyHistory($config),$config,$actor,$proof,false);
+            if($result['status']==='ELIGIBLE'&&!$result['execution_available']){
+                $message='Rebut elegible. El registre econòmic no està habilitat en aquest entorn.';
+            }else{
+                $preview=['order'=>$proof['ds_order'],'token'=>bin2hex(random_bytes(32)),'expires'=>time()+300,
+                    'actor'=>$actor['actor_id'],'mode'=>'linked_external','proof'=>$proof,'result'=>$result];
+                $_SESSION['sif_private_payment_recovery_preview']=$preview;
+                $message=$result['status']==='REGISTERED'?'El cobrament ja existeix. Només es recuperarà la projecció pendent, si n’hi ha.':'Rebut elegible. Encara no s’ha registrat cap cobrament.';
+            }
         } elseif ($action === 'historical_preview') {
             unset($_SESSION['sif_private_payment_recovery_preview']);
             $proof=[];
@@ -119,13 +141,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $ok = match ($saved['mode'] ?? null) {
                 'signed' => $service->recover($order, false),
                 'external' => $service->recoverExternallyVerified($order, $saved['proof'] ?? [], false),
+                'linked_external' => ManualExternalTpvReceipt::register($db,ConnectionFactory::makeRedsysProjectionWriter($config),ConnectionFactory::makeLegacyHistory($config),$config,$actor,$saved['proof']??[],true,$saved['result']['fingerprint']??null)['status']==='PROJECTED',
                 'historical_authorization' => in_array((new ManualIndependentHistoricalAuthorization())->authorize($db,ConnectionFactory::makeLegacyIntranet($config),ConnectionFactory::makeLegacyHistory($config),$actor,$saved['proof']??[],true)['status'],['AUTHORIZED','CONSUMED'],true),
                 'historical' => (new ManualIndependentHistoricalTpvService())->reconcile($db,$actor,$saved['proof']??[],true)['status']==='RECONCILED',
                 default => false,
             };
             if (!$ok) throw SifException::conflict('Selected refused bank order changed');
-            $message = ($saved['mode']??null)==='historical_authorization'?'Autorització custodiada. Continua a Factura manual amb el DS_ORDER exacte. No s’ha creat cap factura ni cobrament.':(($saved['mode']??null)==='historical'?(($saved['result']['will_issue']??false)?'Cobrament conciliat i factura emesa a partir de la proposta fiscal original.':'Cobrament conciliat amb la factura independent. No s’ha emès una factura nova.'):'Intent retirat. Es conserva l’evidència. Es pot preparar una nova comanda subjecta a les validacions del circuit original.');
-            if(($saved['mode']??null)!=='historical_authorization')$rows = $service->search('order', $order);
+            $message = ($saved['mode']??null)==='linked_external'?'Cobrament registrat i projectat. Torna a Factura manual, cerca de nou la inscripció i selecciona Registrar un TPV amb el DS_ORDER exacte. No s’ha fet cap càrrec nou ni emès cap factura.':(($saved['mode']??null)==='historical_authorization'?'Autorització custodiada. Continua a Factura manual amb el DS_ORDER exacte. No s’ha creat cap factura ni cobrament.':(($saved['mode']??null)==='historical'?(($saved['result']['will_issue']??false)?'Cobrament conciliat i factura emesa a partir de la proposta fiscal original.':'Cobrament conciliat amb la factura independent. No s’ha emès una factura nova.'):'Intent retirat. Es conserva l’evidència. Es pot preparar una nova comanda subjecta a les validacions del circuit original.'));
+            if(!in_array($saved['mode']??null,['historical_authorization','linked_external'],true))$rows = $service->search('order', $order);
         } else {
             throw SifException::validation('Unknown recovery action');
         }
@@ -180,6 +203,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 <label><input type="checkbox" name="bank_closed" value="1" required> He verificat que l’ordre està definitivament tancada i no pot cobrar-se.</label>
 <button type="submit" class="button">Verificar abans de retirar</button></form></section>
 <?php endif; ?>
+<section class="panel"><h2>Registrar un TPV extern d’una inscripció</h2>
+<p>Per a un curs ordinari cobrat fora del web sense notificació original a PAY. Verifica el rebut liquidat i la seva vinculació amb la matrícula. Custodia les proves fora del formulari; no hi introdueixis dades de targeta.</p>
+<form method="post" class="action-card">
+<input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="linked_external_preview">
+<label>DS_ORDER <input name="ds_order" required maxlength="12"></label>
+<label>ID de la inscripció <input name="inscription_id" inputmode="numeric" required pattern="[1-9][0-9]{0,9}"></label>
+<label>IDPAG <input name="idpag" inputmode="numeric" required pattern="[1-9][0-9]{0,9}"></label>
+<label>NIF fiscal del destinatari <input name="recipient_nif" required maxlength="20"></label>
+<label>Referència acreditada de l’operació (la de la factura, si existeix) <input name="operation_reference" required maxlength="80"></label>
+<label>Import EUR <input name="amount" required pattern="[0-9]{1,9}[.][0-9]{2}" placeholder="100.00"></label>
+<label>Data i hora del cobrament (hora local) <input name="movement_date" required maxlength="19" placeholder="AAAA-MM-DD HH:MM:SS"></label>
+<label>Codi de comerç Redsys <input name="merchant_code" required maxlength="20"></label>
+<label>Terminal <input name="terminal" required maxlength="20"></label>
+<label>Referència bancària única del rebut <input name="bank_reference" required maxlength="120"></label>
+<label>SHA-256 de la prova bancària <input name="bank_hash" required pattern="[a-f0-9]{64}" maxlength="64"></label>
+<label>SHA-256 de la prova comercial <input name="commercial_hash" required pattern="[a-f0-9]{64}" maxlength="64"></label>
+<label>Data i hora de verificació (UTC) <input name="verified_at" required maxlength="19" placeholder="AAAA-MM-DD HH:MM:SS"></label>
+<label><input name="bank_settled" type="checkbox" value="1" required> He verificat el cobrament liquidat al compte de PrisMa, sense devolució, amb l’import, la data, el comerç i el terminal indicats.</label>
+<label><input name="commercial_confirmed" type="checkbox" value="1" required> La prova comercial vincula aquest rebut a aquesta matrícula i al seu titular fiscal exacte; no té cap altra assignació.</label>
+<button type="submit" class="button">Comprovar el rebut i la inscripció</button></form></section>
 <section class="panel"><h2>Conciliar cobrament TPV històric independent</h2>
 <p>Per a una factura independent emesa abans de cobrar, una proposta fiscal original reservada, o un cobrament sense factura ni proposta original que necessita una nova factura. Rebut real, verificat al banc i als documents de l’operació comercial. Sense matrícules ni altres titularitats. Custodia les proves fora del formulari.</p>
 <form method="post" class="action-card">
@@ -204,12 +247,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 <label>Data acreditada del servei (buida si és una bestreta) <input type="date" name="service_date"></label>
 </fieldset><button type="submit" class="button">Verificar cobrament històric</button>
 </form></section>
-<?php if ($preview !== null): $historical=($preview['mode']??null)==='historical'; $authorization=($preview['mode']??null)==='historical_authorization'; ?>
-<section class="panel"><h2><?= $authorization?'Autoritzar nova proposta fiscal':($historical?'Confirmar conciliació':'Confirmar retirada de l’intent') ?> <?= $e($preview['order']) ?></h2>
-<?php if($authorization): ?><p><?= $e($preview['proof']['recipient_nif']) ?> · <?= $e($preview['proof']['operation_reference']) ?> · <?= $e($preview['proof']['amount']) ?> EUR · <?= $e($preview['proof']['movement_date']) ?>. <?= $preview['proof']['service_completed']?'Servei prestat: '.$e($preview['proof']['service_date']):'Bestreta.' ?> Es custodia l’autorització; la factura es prepararà i confirmarà a Factura manual. No es registrarà cap moviment ara.</p>
+<?php if ($preview !== null): $historical=($preview['mode']??null)==='historical'; $authorization=($preview['mode']??null)==='historical_authorization'; $linked=($preview['mode']??null)==='linked_external'; ?>
+<section class="panel"><h2><?= $linked?'Confirmar registre del TPV extern':($authorization?'Autoritzar nova proposta fiscal':($historical?'Confirmar conciliació':'Confirmar retirada de l’intent')) ?> <?= $e($preview['order']) ?></h2>
+<?php if($linked): ?><p>Inscripció <?= $e($preview['proof']['inscription_id']) ?> · IDPAG <?= $e($preview['proof']['idpag']) ?> · <?= $e($preview['proof']['amount']) ?> EUR. Es registrarà o reutilitzarà el rebut acreditat; no es farà cap càrrec ni s’emetrà cap factura en aquest pas.</p>
+<?php elseif($authorization): ?><p><?= $e($preview['proof']['recipient_nif']) ?> · <?= $e($preview['proof']['operation_reference']) ?> · <?= $e($preview['proof']['amount']) ?> EUR · <?= $e($preview['proof']['movement_date']) ?>. <?= $preview['proof']['service_completed']?'Servei prestat: '.$e($preview['proof']['service_date']):'Bestreta.' ?> Es custodia l’autorització; la factura es prepararà i confirmarà a Factura manual. No es registrarà cap moviment ara.</p>
 <?php elseif($historical): ?><p><?= ($preview['result']['will_issue']??false)?'Comanda fiscal original':'Factura' ?> <?= $e($preview['proof']['invoice_uuid']) ?> · <?= $e($preview['proof']['amount']) ?> EUR. <?= $preview['result']['existing_payment']?'Es reutilitzarà el cobrament existent.':'Es registrarà el cobrament històric verificat.' ?> <?= ($preview['result']['will_issue']??false)?'S’emetrà la factura de la proposta original amb aquest rebut.':'No s’emetrà una nova factura.' ?></p>
 <?php else: ?><p>Es revalidarà tot sota els bloquejos del SIF. No es crearà cap cobrament, factura ni DS_ORDER nou. La notificació bancària es conserva.</p><?php endif; ?>
 <form method="post" class="action-card"><input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="apply"><input type="hidden" name="order" value="<?= $e($preview['order']) ?>"><input type="hidden" name="token" value="<?= $e($preview['token']) ?>">
-<label><input type="checkbox" name="confirm" value="1" required> <?= $authorization?'Confirmo l’autorització del rebut acreditat per a una nova proposta fiscal, sense emetre ni cobrar ara.':($historical?'Confirmo la conciliació del rebut amb la factura o proposta fiscal original indicada.':'Confirmo la retirada d’aquest intent, no un nou cobrament.') ?></label>
-<button type="submit" class="button primary"><?= $authorization?'Autoritzar cobrament':($historical?'Conciliar cobrament':'Desbloquejar pagament') ?></button></form></section><?php endif; ?>
+<label><input type="checkbox" name="confirm" value="1" required> <?= $linked?'Confirmo l’evidència bancària i comercial del cobrament de la matrícula indicada.':($authorization?'Confirmo l’autorització del rebut acreditat per a una nova proposta fiscal, sense emetre ni cobrar ara.':($historical?'Confirmo la conciliació del rebut amb la factura o proposta fiscal original indicada.':'Confirmo la retirada d’aquest intent, no un nou cobrament.')) ?></label>
+<button type="submit" class="button primary"><?= $linked?'Registrar o recuperar el cobrament':($authorization?'Autoritzar cobrament':($historical?'Conciliar cobrament':'Desbloquejar pagament')) ?></button></form></section><?php endif; ?>
 </main></body></html>

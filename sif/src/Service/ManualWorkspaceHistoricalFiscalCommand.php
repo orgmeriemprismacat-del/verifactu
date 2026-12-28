@@ -173,6 +173,8 @@ final class ManualWorkspaceHistoricalFiscalCommand
         if(isset($payload['payment'])||$payload['totals']['total']!==$ev['new_amount'])
             throw SifException::conflict('Historical fiscal amount must equal original CHARGE');
         $payload=(new InvoicePayloadValidator())->validate($payload);
+        if(isset($ev['external_tpv'])&&($payload['billing']['nif']??null)!==$ev['external_tpv']['recipient_nif'])
+            throw SifException::conflict('Authorized external TPV fiscal recipient differs');
         if($handoff!==null&&SharedCoverage::billingIdentity($payload['billing'])!==$handoff['recipient_identity'])
             throw SifException::conflict('Original TPV fiscal recipient differs');
         foreach(array_unique(array_merge(array_column($ev['existing_allocations'],'UUID_FACTURA'),array_keys($ev['route']['prior_delta']))) as $f)if($ev['invoices'][$f]['recipient']!==SharedCoverage::billingIdentity($payload['billing']))

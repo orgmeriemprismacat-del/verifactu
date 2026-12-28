@@ -433,3 +433,5 @@ titularitat, l'autorització, el journal i els gates. Sense canvis de flags,
 dades, fitxes comercials, moviments ni comportament UC-090 ordinari.
 Pendent desplegament dels tres PHP PAY, rerun real del cron i conciliació
 dels dos selectors restants. Consulteu DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28.
+
+**Seguiment FAC-036 (28/12/2026):** [registre acreditat de TPV extern d'un CURS ordinari](../01-governanca/DEC-INTRA-FAC036-TPV-EXTERN-2026-12-28-01.md), reutilització fiscal històrica i projecció WEB recuperable, migració additiva; QA física DEV pendent, sense activació. El circuit independent existent es conserva.

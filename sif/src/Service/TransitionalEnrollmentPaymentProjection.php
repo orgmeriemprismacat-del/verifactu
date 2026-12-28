@@ -20,19 +20,19 @@ final class TransitionalEnrollmentPaymentProjection
 
     public static function plan(string $kind,array $effects,array $baseline,?string $refundCaseId=null):array
     {
-        if (!in_array($kind,['TRANSFER','REFUND','CUSTODY_CHARGE'],true)||$effects===[]||count($effects)>256
+        if (!in_array($kind,['TRANSFER','REFUND','CUSTODY_CHARGE','EXTERNAL_TPV_CHARGE'],true)||$effects===[]||count($effects)>256
             ||$baseline===[]||count($baseline)>200) throw new \DomainException('REVIEW: invalid projection scope');
         if (($kind==='REFUND'&&(!is_string($refundCaseId)||preg_match('/^[a-f0-9]{64}$/D',$refundCaseId)!==1))
             ||($kind==='TRANSFER'&&$refundCaseId!==null)
-            ||($kind==='CUSTODY_CHARGE'&&(!self::uuid($refundCaseId)||count($effects)!==1||count($baseline)!==1))) throw new \DomainException('REVIEW: missing refund registration identity');
+            ||(in_array($kind,['CUSTODY_CHARGE','EXTERNAL_TPV_CHARGE'],true)&&(!self::uuid($refundCaseId)||count($effects)!==1||count($baseline)!==1))) throw new \DomainException('REVIEW: missing refund registration identity');
         $seen=[];$deltas=[];
         foreach ($effects as $e) {
             $uuid=$e['movement_uuid']??null;$o=$e['origin']??null;
             $d=$e['destination']??null;$n=$e['cents']??null;
-            if (!self::uuid($uuid)||isset($seen[$uuid])||($kind==='CUSTODY_CHARGE'?$o!==null:!self::id($o))||!is_int($n)
+            if (!self::uuid($uuid)||isset($seen[$uuid])||(in_array($kind,['CUSTODY_CHARGE','EXTERNAL_TPV_CHARGE'],true)?$o!==null:!self::id($o))||!is_int($n)
                 ||$n<=0||$n>999999999999
                 ||($kind==='TRANSFER'&&(!self::id($d)||$o===$d))
-                ||($kind==='REFUND'&&$d!==null)||($kind==='CUSTODY_CHARGE'&&!self::id($d))) throw new \DomainException('REVIEW: invalid projection movement');
+                ||($kind==='REFUND'&&$d!==null)||(in_array($kind,['CUSTODY_CHARGE','EXTERNAL_TPV_CHARGE'],true)&&!self::id($d))) throw new \DomainException('REVIEW: invalid projection movement');
             $seen[$uuid]=true;
             if ($o!==null) $deltas[$o]=($deltas[$o]??0)-$n;
             if ($d!==null) $deltas[$d]=($deltas[$d]??0)+$n;
@@ -87,8 +87,9 @@ final class TransitionalEnrollmentPaymentProjection
     {
         $body=['schema'=>'FUND1986_WEB_V1','kind'=>$kind,
             'operation'=>hash('sha256',json_encode([$kind,$moves],JSON_THROW_ON_ERROR)),
-            'movements'=>$moves,'rows'=>$rows,'refund_case_id'=>$kind==='CUSTODY_CHARGE'?null:$refundCaseId];
+            'movements'=>$moves,'rows'=>$rows,'refund_case_id'=>in_array($kind,['CUSTODY_CHARGE','EXTERNAL_TPV_CHARGE'],true)?null:$refundCaseId];
         if($kind==='CUSTODY_CHARGE')$body['custody_case_id']=$refundCaseId;
+        if($kind==='EXTERNAL_TPV_CHARGE')$body['external_tpv_id']=$refundCaseId;
         return $body+['sha256'=>hash('sha256',json_encode($body,JSON_THROW_ON_ERROR))];
     }
 
@@ -96,7 +97,7 @@ final class TransitionalEnrollmentPaymentProjection
     public static function normalizeStored(array $p):array
     {
         $kind=$p['kind']??null;$moves=$p['movements']??null;$rows=$p['rows']??null;
-        if (($p['schema']??null)!=='FUND1986_WEB_V1'||!in_array($kind,['TRANSFER','REFUND','CUSTODY_CHARGE'],true)
+        if (($p['schema']??null)!=='FUND1986_WEB_V1'||!in_array($kind,['TRANSFER','REFUND','CUSTODY_CHARGE','EXTERNAL_TPV_CHARGE'],true)
             ||!is_array($moves)||!array_is_list($moves)||$moves===[]||count($moves)>256
             ||!is_array($rows)||!array_is_list($rows)||$rows===[]||count($rows)>200)
             throw new \DomainException('REVIEW: malformed projection journal');
@@ -110,7 +111,7 @@ final class TransitionalEnrollmentPaymentProjection
             $before=$row['before_cents']??null;$after=$row['after_cents']??null;
             if (!self::id($id)||$id<=$last||!self::id($idpag)
                 ||!self::moneyInt($before)||!self::moneyInt($after)||$before===$after
-                ||($kind==='REFUND'&&$after>$before)||($kind==='CUSTODY_CHARGE'&&$after<=$before)) throw new \DomainException('REVIEW: invalid journal row');
+                ||($kind==='REFUND'&&$after>$before)||(in_array($kind,['CUSTODY_CHARGE','EXTERNAL_TPV_CHARGE'],true)&&$after<=$before)) throw new \DomainException('REVIEW: invalid journal row');
             $last=$id;$net+=$after-$before;
             $normalized[]=['enrollment_id'=>$id,'idpag'=>$idpag,'before_cents'=>$before,'after_cents'=>$after];
             if(isset($row['shared_family'])){
@@ -118,14 +119,17 @@ final class TransitionalEnrollmentPaymentProjection
                 $normalized[array_key_last($normalized)]['shared_family']=RefundRegistrationSharedFamily::normalize($row['shared_family'],$id);
             }
         }
-        if (($kind==='TRANSFER'&&$net!==0)||($kind==='REFUND'&&$net>=0)||($kind==='CUSTODY_CHARGE'&&($net<=0||count($rows)!==1||count($moves)!==1)))
+        if (($kind==='TRANSFER'&&$net!==0)||($kind==='REFUND'&&$net>=0)||(in_array($kind,['CUSTODY_CHARGE','EXTERNAL_TPV_CHARGE'],true)&&($net<=0||count($rows)!==1||count($moves)!==1)))
             throw new \DomainException('REVIEW: journal conservation failed');
         $refundCaseId=$p['refund_case_id']??null;
-        if ($kind==='CUSTODY_CHARGE') {
-            if ($refundCaseId!==null||!self::uuid($p['custody_case_id']??null))
-                throw new \DomainException('REVIEW: invalid custody case identity');
-            $refundCaseId=$p['custody_case_id'];
-        } elseif(array_key_exists('custody_case_id',$p)) throw new \DomainException('REVIEW: unexpected custody identity');
+        if (in_array($kind,['CUSTODY_CHARGE','EXTERNAL_TPV_CHARGE'],true)) {
+            $key=$kind==='CUSTODY_CHARGE'?'custody_case_id':'external_tpv_id';
+            $other=$kind==='CUSTODY_CHARGE'?'external_tpv_id':'custody_case_id';
+            if ($refundCaseId!==null||!self::uuid($p[$key]??null)||array_key_exists($other,$p))
+                throw new \DomainException('REVIEW: invalid charge proof identity');
+            $refundCaseId=$p[$key];
+        } elseif(array_key_exists('custody_case_id',$p)||array_key_exists('external_tpv_id',$p))
+            throw new \DomainException('REVIEW: unexpected charge identity');
         if (($kind==='REFUND'&&(!is_string($refundCaseId)||preg_match('/^[a-f0-9]{64}$/D',$refundCaseId)!==1))
             ||($kind==='TRANSFER'&&$refundCaseId!==null)) throw new \DomainException('REVIEW: invalid refund registration identity');
         self::assertFamilyRows($normalized,in_array($kind,['TRANSFER','REFUND'],true));
@@ -344,6 +348,15 @@ final class TransitionalEnrollmentPaymentProjection
         return $this->prepare($db,'TRANSFER',$p['projection']['movements'],$p['baseline'],$audit,null,false,$p);
     }
 
+    public function prepareExternalTpvCharge(PDO $db,string $id):array
+    {
+        $proof=ManualExternalTpvReceipt::projectionProof($db,$id);
+        $a=$proof['baseline'];$r=$proof['row'];
+        return $this->prepare($db,'EXTERNAL_TPV_CHARGE',[$r['UUID_MOVEMENT']],
+            [$a['id']=>['idpag'=>$a['idpag'],'before_cents'=>$a['paid_cents']]],
+            ManualExternalTpvReceipt::audit($r),$proof+['case_id'=>$id],false);
+    }
+
     public function prepareCustodyCharge(PDO $db,string $case):array
     {
         $proof=RedsysCustodyEnrollmentAssignment::projectionProof($db,$case);
@@ -501,6 +514,16 @@ final class TransitionalEnrollmentPaymentProjection
                 WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT) FOR UPDATE",[$uuid]);
             if (count($rows)!==1) throw new \DomainException('REVIEW: missing or reversed movement');
             $m=$rows[0];$o=(int)$m['ID_INSC_ORIGEN'];$n=self::cents($m['IMPORT']);
+            if($kind==='EXTERNAL_TPV_CHARGE'){
+                $a=$refund['baseline']??null;$r=$refund['row']??null;$proof=$refund['proof']??null;
+                if(count($moves)!==1||!is_array($a)||!is_array($r)||!is_array($proof)||$r['UUID_MOVEMENT']!==$uuid
+                    ||$m['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||$m['ID_INSC_ORIGEN']!==null||$m['UUID_CREDIT']!==null
+                    ||$m['UUID_FACTURA']!==null||$m['ID_FACTURA_LINIA']!==null||$m['CURRENCY']!=='EUR'
+                    ||$m['UUID_PAYMENT']!==$r['UUID_PAYMENT']||(int)$m['ID_INSC_DESTI']!==$a['id']||$n!==self::cents($proof['amount']))
+                    throw new \DomainException('REVIEW: external TPV root differs');
+                $out[]=['movement_uuid'=>$uuid,'origin'=>null,'destination'=>$a['id'],'cents'=>$n];
+                continue;
+            }
             if($kind==='CUSTODY_CHARGE'){
                 $e=$refund['event']??null;$a=$e['account']??null;
                 if(count($moves)!==1||!is_array($a)||($e['root_uuid']??null)!==$uuid
@@ -815,6 +838,13 @@ final class TransitionalEnrollmentPaymentProjection
                 if ($verifiedIds!==$p['movements'])
                     throw new \DomainException('REVIEW: settled movement set changed');
             }
+            if($p['kind']==='EXTERNAL_TPV_CHARGE'){
+                $proof=ManualExternalTpvReceipt::projectionProof($sif,$p['external_tpv_id']);
+                $a=$proof['baseline'];
+                if($p['movements']!==[$proof['row']['UUID_MOVEMENT']]||$base!==[$a['id']=>['idpag'=>$a['idpag'],'before_cents'=>$a['paid_cents']]])
+                    throw new \DomainException('REVIEW: original external TPV projection scope differs');
+                ManualExternalTpvReceipt::assertRecoveryWeb($web,$proof);
+            }
             if($p['kind']==='CUSTODY_CHARGE'){
                 $proof=RedsysCustodyEnrollmentAssignment::projectionProof($sif,$p['custody_case_id']);
                 $event=$proof['event'];$a=$event['account'];
@@ -823,7 +853,7 @@ final class TransitionalEnrollmentPaymentProjection
                 RedsysCustodyEnrollmentAssignment::assertRecoveryWeb($web,$proof,$p);
             }
             if (self::plan($p['kind'],$this->effects($sif,$p['kind'],$p['movements'],$proof,null,true),
-                $base,$p['custody_case_id']??$p['refund_case_id'])!==$p)
+                $base,$p['external_tpv_id']??$p['custody_case_id']??$p['refund_case_id'])!==$p)
                 throw new \DomainException('REVIEW: persisted monetary effect changed');
             if ($p['kind']==='TRANSFER') StudentWalletDirectTransfer::assertSharedProjection($sif,$p);
             $this->assertLedger($sif,$p);
@@ -845,7 +875,12 @@ final class TransitionalEnrollmentPaymentProjection
             foreach ($p['rows'] as $row) {
                 $id=$row['enrollment_id'];
                 if ($action==='APPLY') {
-                    if($p['kind']==='CUSTODY_CHARGE'){
+                    if($p['kind']==='EXTERNAL_TPV_CHARGE'){
+                        $full=$proof['baseline']['contract_cents']===$row['after_cents'];
+                        $q=$web->prepare("UPDATE inscripcions SET PAGAMENT=?,`DATA PAG`=CASE WHEN ?=1 AND (`DATA PAG` IS NULL OR `DATA PAG`='') THEN ? ELSE `DATA PAG` END,
+                            `INSC CURS`=CASE WHEN ?=1 AND `INSC CURS`='M' THEN '1' ELSE `INSC CURS` END WHERE ID=? AND IDPAG=? AND PAGAMENT=?");
+                        $args=[self::money($row['after_cents']),$full?1:0,$proof['proof']['movement_date'],$full?1:0,$id,$row['idpag'],self::money($row['before_cents'])];
+                    }elseif($p['kind']==='CUSTODY_CHARGE'){
                         $full=$proof['event']['account']['contract_cents']===$row['after_cents'];
                         $q=$web->prepare("UPDATE inscripcions SET PAGAMENT=?,`DATA PAG`=CASE WHEN ?=1 THEN ? ELSE `DATA PAG` END,
                             `INSC CURS`=CASE WHEN ?=1 AND `INSC CURS`='M' THEN '1' ELSE `INSC CURS` END
@@ -865,8 +900,9 @@ final class TransitionalEnrollmentPaymentProjection
                 $id=$row['enrollment_id'];
                 $actual=$this->webRow($web,$row);
                 if($p['kind']==='CUSTODY_CHARGE')RedsysCustodyEnrollmentAssignment::assertRecoveryWeb($web,$proof,$p);
+                if($p['kind']==='EXTERNAL_TPV_CHARGE')ManualExternalTpvReceipt::assertRecoveryWeb($web,$proof);
                 if (self::cents($actual['PAGAMENT'])!==$row['after_cents']
-                    ||($p['kind']!=='CUSTODY_CHARGE'&&($actual['INSC CURS']!==$current[$id]['INSC CURS']
+                    ||(!in_array($p['kind'],['CUSTODY_CHARGE','EXTERNAL_TPV_CHARGE'],true)&&($actual['INSC CURS']!==$current[$id]['INSC CURS']
                     ||$actual['DATA PAG']!==$current[$id]['DATA PAG']))
                     ||$actual['A_PAGAR']!==$current[$id]['A_PAGAR']
                     ||$actual['TIPUS_INSC']!==$current[$id]['TIPUS_INSC'])
