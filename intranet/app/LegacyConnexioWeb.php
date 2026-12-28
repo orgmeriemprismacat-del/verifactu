@@ -3,6 +3,8 @@ require_once __DIR__ . '/IntranetLegacyDatabaseConfig.php';
 require_once __DIR__ . '/IntranetMysqliConnection.php';
 require_once __DIR__ . '/TransitionalLegacyWriterGuard.php';
 require_once __DIR__ . '/TransitionalDedicatedWebWriter.php';
+require_once __DIR__ . '/Cur010LegacySqlCatalogue.php';
+require_once __DIR__ . '/Cur010LegacyAdmissionSession.php';
 /**
 * @class LegacyConnexioWeb
 * @brief Contó tota la informació relacionada amb la connexió a la base de dades Intranet
@@ -93,7 +95,7 @@ class LegacyConnexioWeb {
          TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
          TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
       }
-      $this->sentencia =$this->connexio->prepare($sentenciaSQL);
+      $this->sentencia = $this->prepareCur010($sentenciaSQL);
       return $this->sentencia;
    }
 
@@ -112,8 +114,57 @@ class LegacyConnexioWeb {
          TransitionalLegacyWriterGuard::assertWebSession($this->connexio);
          TransitionalLegacyWriterGuard::assertSql($sentenciaSQL);
       }
-      $this->sentencia = $this->connexio->prepare($sentenciaSQL);
+      $this->sentencia = $this->prepareCur010($sentenciaSQL);
       return $this->sentencia;
+   }
+
+   private function prepareCur010(string $sql): mysqli_stmt|false
+   {
+      if ($this->writerProfile===null && Cur010LegacyAdmissionSession::requested()
+          && Cur010LegacySqlCatalogue::protectedMutation($sql)) {
+         $policy=Cur010LegacySqlCatalogue::policy($sql);
+         if ($policy===null||in_array($policy[1],['OWNER','OWNER_EXACT_EDITION'],true))
+            throw new DomainException('CUR010_LEGACY_REQUIRES_CANONICAL_OWNER',409);
+         require_once __DIR__.'/Cur010ScopedLegacyStatement.php';
+         return new Cur010ScopedLegacyStatement($this->connexio,$sql,$policy);
+      }
+      return $this->connexio->prepare($sql);
+   }
+
+   public function assertCur010CourseAvailable(mixed $id):void
+   {
+      Cur010LegacyAdmissionSession::forCourseId($this->connexio,$id);
+   }
+
+   /** The existing metadata workflow updates cursos and its current parent.
+    * The parent lease precedes BOTH writes. Exact classroom-prefix matching
+    * avoids the old wildcard affecting another edition. */
+   public function updateCur010CoursePair(string $id,string $oldSql,string $newSql,string $types,array $values):string
+   {
+      if (!Cur010LegacyAdmissionSession::requested()) throw new LogicException('CUR010 legacy course pair not requested');
+      $this->connectarBD();
+      $transaction=false;
+      try {
+         $this->assertCur010CourseAvailable($id);
+         if (!$this->connexio->begin_transaction()) throw new RuntimeException('COURSE_METADATA_TRANSACTION_FAILED',503);
+         $transaction=true;
+         $values[]=$id;
+         foreach ([$oldSql,$newSql] as $sql) {
+            $stmt=$this->prepare($sql);
+            if (!$stmt||!$stmt->bind_param($types,...$values)||!$stmt->execute())
+               throw new RuntimeException('COURSE_METADATA_UPDATE_FAILED',503);
+            $this->closeStmt();
+         }
+         if (!$this->connexio->commit()) throw new RuntimeException('COURSE_METADATA_COMMIT_FAILED',503);
+         $transaction=false;
+         return 'OK';
+      } finally {
+         try { if ($this->sentencia) $this->closeStmt(); }
+         finally {
+            try { if ($transaction) $this->connexio->rollback(); }
+            finally { $this->desconectarBD(); }
+         }
+      }
    }
 
    /*
