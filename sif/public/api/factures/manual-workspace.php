@@ -331,6 +331,12 @@ try {
         $resolved=(new \Prisma\Sif\Service\InternalInvoiceIssueScopeResolver($config['invoice_issue']['write_roles']))->resolve($actor);
         JsonResponse::send(\Prisma\Sif\Service\ManualIndependentTpvService::retryIssue($sif,strtolower($payload['command_id']),$resolved['actor_id']),200);return;
     }
+    if($dev && $action==='CLOSE_ISSUE'){
+        if(array_keys($payload)!==['action','command_id'] || !is_string($payload['command_id']))
+            throw SifException::validation('Invalid independent issue closure command');
+        $resolved=(new \Prisma\Sif\Service\InternalInvoiceIssueScopeResolver($config['invoice_issue']['write_roles']))->resolve($actor);
+        JsonResponse::send(\Prisma\Sif\Service\ManualIndependentIssueClosure::close($sif,$config,$resolved,strtolower($payload['command_id'])),200);return;
+    }
     // Entity-dependent actions still need the authorized DEV source.
     // Recovery and delivery use the immutable SIF record; an unavailable
     // INTRA entity reader must not prevent reconciling an uncertain issue.
@@ -343,6 +349,11 @@ try {
     if($dev && is_string($command) && in_array($action,['PREVIEW','ISSUE','STATUS'],true)){
         $resolved=(new \Prisma\Sif\Service\InternalInvoiceIssueScopeResolver($config['invoice_issue']['write_roles']))->resolve($actor);
         $run=function()use($sif,$intra,$config,$resolved,$payload,$native,$normal,$mode,$command,$action):array{
+            $closed=\Prisma\Sif\Service\ManualIndependentIssueClosure::closed($sif,strtolower($command),$resolved['actor_id']);
+            if($closed!==null){
+                if($action==='STATUS')return $closed;
+                throw SifException::conflict('Independent invoice command is permanently closed');
+            }
             if($action==='STATUS'){
                 $status=$native::issueStatus($sif,strtolower($command),$resolved['actor_id']);
                 if($status!==null&&$status['status']!=='TPV_SETTLED')return $status;
@@ -356,7 +367,7 @@ try {
             if($action==='ISSUE'&&$native::hasIssueIntent($sif,strtolower($command)))throw SifException::conflict('Original TPV command already reserved');
             return $normal();
         };
-        $result=$action==='ISSUE'?$native::withCommand($sif,strtolower($command),$run):$run();
+        $result=in_array($action,['ISSUE','STATUS'],true)?$native::withCommand($sif,strtolower($command),$run):$run();
     }else $result=$normal();
     JsonResponse::send($result,200);
 } catch (SifException $error) {

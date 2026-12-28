@@ -26,6 +26,9 @@ final class ManualInvoiceIssueSessionJournal
             && ($previous['actor']??null)===$actor) {
             throw new RuntimeException('Hi ha una emissió enviada; comprova primer el resultat de la comanda original',409);
         }
+        if(is_array($previous)&&($previous['actor']??null)===$actor
+            &&($previous['command_id']??null)===$commandId&&($previous['state']??null)==='CLOSED')
+            throw new RuntimeException('La comanda anterior està tancada definitivament',409);
         $session[self::KEY]=[
             'actor'=>$actor,'command_id'=>$commandId,'draft_hash'=>$draftHash,
             'fingerprint'=>$fingerprint,'at'=>time(),'state'=>'PREVIEWED',
@@ -90,7 +93,8 @@ final class ManualInvoiceIssueSessionJournal
     /**
      * A confirmed SIF F1 may be followed by a NEW manual invoice in the
      * same Intranet session. Only SIF ISSUED acknowledgement may retire the
-     * original DISPATCHED reservation; an unknown result never does.
+     * original DISPATCHED reservation as completed; an unknown result never does.
+     * A separate durable SIF closure can mark an unexecuted command CLOSED.
      */
     public static function markCompleted(array &$session,string $actor,string $commandId): void
     {
@@ -104,12 +108,26 @@ final class ManualInvoiceIssueSessionJournal
         $session[self::KEY]['at']=time();
     }
 
+    public static function assertClosable(array $session,string $actor,string $commandId):void
+    {
+        self::statusAllowed($session,$actor,$commandId);
+        if(!in_array($session[self::KEY]['state']??null,['DISPATCHED','CLOSED'],true))
+            throw new RuntimeException('Només es pot tancar una comanda enviada de resultat incert',409);
+    }
+
+    public static function markClosed(array &$session,string $actor,string $commandId):void
+    {
+        self::assertClosable($session,$actor,$commandId);
+        $session[self::KEY]['state']='CLOSED';
+        $session[self::KEY]['at']=time();
+    }
+
     public static function statusAllowed(array $session,string $actor,string $commandId): void
     {
         $entry=$session[self::KEY]??null;
         if(!is_array($entry) || ($entry['actor']??null)!==$actor
             || ($entry['command_id']??null)!==$commandId
-            || !in_array($entry['state']??null,['DISPATCHED','PREVIEWED','COMPLETED'],true)) {
+            || !in_array($entry['state']??null,['DISPATCHED','PREVIEWED','COMPLETED','CLOSED'],true)) {
             throw new RuntimeException('No es pot consultar una comanda d’una altra sessió',403);
         }
     }
