@@ -5693,6 +5693,10 @@ provisionament i proves reals pendents; no GO operatiu.
 
 [Decisió i evidència](DEC-UC004-MULTILINIA-COMPENSACIO-NATIVA-2026-12-28-01.md): crèdit i compensació natius, reserva del lot aplicat amb orígens acreditats, lectura fiscal superposada de membres tancats; arrels actives superposades i propietaris no acreditats encara REVIEW. Cap flag ni GO; proves físiques NV.
 
+### 28/12/2026 · DEC-INTRA-CONSULTA-FACTURES-UC007-2026-12-28-02
+
+[Continuació de #2497: frontera PDF i relacions fiscals](DEC-INTRA-CONSULTA-FACTURES-UC007-2026-12-28-02.md). Revalidació documental de la matrícula abans de UC080 i després del transport, relacions per línia rectificada i paginació de resultats visibles. Proves focals, SQLite i fixtures CLI PASS; HTTP/DEV/PRE/PROD NV. Cap flag ni canvi d'ACL.
+
 ### 28/12/2026 · DEC-INTRA-CONSULTA-FACTURES-UC007-2026-12-28-01
 
 [Consulta contextual UC007](DEC-INTRA-CONSULTA-FACTURES-UC007-2026-12-28-01.md): lectura independent de UC042, vinculació WEB exacta, ACL Factures i paginació de resultats visibles, PDF UC080 i cancel·lació del visor. Codi transitori; DEV/PRE/PROD i HTTP físic NV, sense canviar flags ni propietaris.

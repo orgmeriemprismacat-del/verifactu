@@ -302,7 +302,7 @@ final class InvoiceReadRepository
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
-    public function search(\PDO $db, array $criteria, int $limit = 50, int $offset = 0): array
+    public function search(\PDO $db, array $criteria, int $limit = 50, int $offset = 0, bool $selectedEnrollment = false): array
     {
         $allowed = [
             'uuid_factura' => 'f.UUID_FACTURA = ?',
@@ -331,7 +331,9 @@ final class InvoiceReadRepository
                 throw SifException::validation('Source type and source ids are required together');
             }
 
-            $familyUuids = $this->invoiceFamilyUuidsForSource($db, $sourceType, $sourceIds);
+            $familyUuids = $selectedEnrollment
+                ? $this->invoiceFamilyUuidsForSelectedEnrollment($db,$sourceType,$sourceIds)
+                : $this->invoiceFamilyUuidsForSource($db, $sourceType, $sourceIds);
             if ($familyUuids === []) {
                 $where[] = '1 = 0';
             } else {
@@ -396,6 +398,32 @@ final class InvoiceReadRepository
         $stmt->execute($params);
 
         return $this->expandFiscalFamilyUuids($db, $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    /** Evidence inherited from exactly a rectified origin line, never a sibling. */
+    public function findInheritedEnrollmentSourceLines(\PDO $db,string $uuid,int $id): array
+    {
+        $ancestors=$this->rectifiedAncestorUuids($db,$uuid);
+        if ($ancestors===[]) return [];
+        $slots=implode(',',array_fill(0,count($ancestors),'?'));
+        $stmt=$db->prepare("SELECT SOURCE_TYPE,SOURCE_ID FROM factura_linia
+            WHERE UUID_FACTURA IN ($slots) AND SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND SOURCE_ID=?");
+        $stmt->execute(array_merge($ancestors,[$id]));
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    /** Exact contextual source evidence, including migrated/line-only invoices. */
+    private function invoiceFamilyUuidsForSelectedEnrollment(\PDO $db,string $sourceType,array $sourceIds): array
+    {
+        if ($sourceType!=='INSCRIPCIO' || count($sourceIds)!==1)
+            throw SifException::validation('Invalid selected enrollment search');
+        $id=(int)$sourceIds[0];
+        $stmt=$db->prepare("SELECT UUID_FACTURA FROM fact_rels
+            WHERE SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND SOURCE_ID=?
+            UNION SELECT UUID_FACTURA FROM factura_linia
+            WHERE SOURCE_TYPE IN ('INSCRIPCIO','ENROLLMENT') AND SOURCE_ID=?");
+        $stmt->execute([$id,$id]);
+        return $this->expandFiscalFamilyUuids($db,$stmt->fetchAll(\PDO::FETCH_COLUMN));
     }
 
     private function invoiceFamilyUuidsForLegacyRelation(\PDO $db, int $legacyInvoiceId): array

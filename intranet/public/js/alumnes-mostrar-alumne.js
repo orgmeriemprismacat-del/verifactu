@@ -1179,7 +1179,7 @@
     function mountInvoiceEntry(payment) {
         var entry=payment.find('.v12-payment-invoice-entry').first();
         if (!entry.length) return;
-        if (!$('meta[name="prisma-uc007-query"]').length && !$('meta[name="prisma-uc007-invoice-entry"]').length && $('meta[name="prisma-enrollment-invoices"]').attr('content') !== '1') return;
+        if ($('meta[name="prisma-uc007-query"]').attr('content') !== '1' && !$('meta[name="prisma-uc007-invoice-entry"]').length && $('meta[name="prisma-enrollment-invoices"]').attr('content') !== '1') return;
         var id=String(academicEnrollmentId), student=currentDni, version=academicDetailVersion;
         entry.empty().append($('<button type="button" class="btn btn-outline-primary">Consulta factures de la matrícula</button>').on('click',function(){
             if (academicDetailActive && version===academicDetailVersion && currentDni===student &&
@@ -1193,8 +1193,9 @@
         var title = $('<h3 class="h6 mb-1"></h3>').text(invoicesOnly ? 'Factures de la matrícula' : 'Pagaments i historial de gestions SIF').appendTo(panel);
         var status = $('<p class="small mb-2" role="status"></p>').appendTo(panel);
         var content = $('<div class="v3-history-content"></div>').appendTo(panel);
-        var button = $(invoicesOnly ? '<button type="button" class="btn btn-outline-primary btn-sm">Consulta factures</button>' :
+        var button = $(invoicesOnly ? '<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Consulta factures</button>' :
             '<button type="button" class="btn btn-outline-primary btn-sm">Consulta les gestions SIF</button>').insertAfter(title);
+        if (invoicesOnly) panel.addClass('v12-invoice-panel');
         var loaded = false, busy = false, refreshQueued = false, pdfEpoch = 0, offset = 0, previousOffsets = [];
         function current() {
             return academicDetailActive && version === academicDetailVersion && academicEnrollmentId === id &&
@@ -1236,8 +1237,13 @@
                 var kind = [row.historical === true ? 'Històrica' : '',
                     row.rectificative === true ? 'Rectificativa' : '',
                     row.rectified_original === true ? 'Original rectificada' : ''].filter(Boolean).join(' · ');
-                var item = $('<li></li>').text([text(row.date),text(row.reference),kind,text(row.state),
-                    text(row.payment_state),invoicesOnly ? '' : state].filter(Boolean).join(' · '));
+                var item = $('<li></li>');
+                if (invoicesOnly) {
+                    var detail = $('<div class="v12-invoice-detail"></div>').appendTo(item);
+                    detail.append($('<strong class="v12-invoice-reference"></strong>').text([text(row.reference),kind].filter(Boolean).join(' · ')));
+                    detail.append($('<div class="v12-invoice-meta"></div>').text([text(row.date),text(row.state),text(row.payment_state)].filter(Boolean).join(' · ')));
+                } else item.text([text(row.date),text(row.reference),kind,text(row.state),
+                    text(row.payment_state),state].filter(Boolean).join(' · '));
                 if (invoicesOnly && $('meta[name="prisma-uc080-fiscal-pdf"]').length &&
                     Array.isArray(row.pdf_ids)) {
                     row.pdf_ids.filter(function (pdf) {
@@ -1254,12 +1260,16 @@
                             status.text('Carregant el PDF autoritzat…');
                             var controller = new window.AbortController();
                             enrollmentInvoicePdfRequest = controller;
-                            var timer = window.setTimeout(function () { controller.abort(); }, 15000);
+                            // Allow the signed read recheck (10s) and UC080 transfer (20s).
+                            var timer = window.setTimeout(function () { controller.abort(); }, 40000);
                             window.fetch('/ajax/alumnes/sifDocument.php', {
                                 signal: controller.signal,
                                 method: 'POST', credentials: 'same-origin',
-                                headers: {'Content-Type': 'application/json; charset=utf-8'},
-                                body: JSON.stringify({document_id:pdf})
+                                headers: {'Content-Type': 'application/json; charset=utf-8',
+                                    'X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
+                                body: JSON.stringify({document_id:pdf,enrollment_context:{
+                                    id:String(id),dni:student,channel:queryOnly?'UC007':'UC042',offset:queryOnly?offset:0
+                                }})
                             }).then(function (response) {
                                 if (!response.ok || !/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type') || ''))
                                     throw new Error('PDF no disponible o sense permís de descàrrega.');
@@ -1295,10 +1305,10 @@
                         }
                         pdfButton.on('click', function () { fetchPdf(true); });
                         downloadButton.on('click', function () { fetchPdf(false); });
-                        item.append(pdfButton, downloadButton);
+                        item.append($('<div class="v12-invoice-actions"></div>').append(pdfButton, downloadButton));
                     });
                 }
-                if (invoicesOnly && (!Array.isArray(row.pdf_ids) || !row.pdf_ids.length ||
+                if (invoicesOnly && (!Array.isArray(row.pdf_ids) || !row.pdf_ids.some(function (pdf) { return Number.isInteger(pdf) && pdf > 0 && pdf <= 2147483647; }) ||
                     !$('meta[name="prisma-uc080-fiscal-pdf"]').length)) {
                     item.append($('<small class="d-block text-muted"></small>').text('PDF no disponible en aquest canal.'));
                 }

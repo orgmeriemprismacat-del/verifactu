@@ -23,7 +23,7 @@ function $(key='') {
     return node(key);
 }
 const c=vm.createContext({$,academicEnrollmentId:'42',currentDni:'TEST',academicDetailVersion:1,academicDetailActive:true,
-    economicRequest:null,
+    economicRequest:null,csrf:'test-csrf',
     window:{AbortController, setTimeout, clearTimeout, fetch(url,opts){return new Promise(resolve=>fetches.push({url,opts,resolve}));},
         URL:{createObjectURL(){downloads.push('blob:fixture');return 'blob:fixture';},revokeObjectURL(url){revoked.push(url);}}},
     read(action,data){
@@ -134,7 +134,8 @@ async function testPdfViewer(){
     view.handlers.click();
     assert.equal(fetches[0].url,'/ajax/alumnes/sifDocument.php');
     assert.equal(fetches[0].opts.method,'POST');
-    assert.deepEqual(JSON.parse(fetches[0].opts.body),{document_id:17});
+    assert.deepEqual(JSON.parse(fetches[0].opts.body),{document_id:17,enrollment_context:{id:'42',dni:'TEST',channel:'UC042',offset:0}});
+    assert.equal(fetches[0].opts.headers['X-CSRF-Token'],'test-csrf');
     fetches[0].resolve({ok:false,headers:{get:()=> 'application/json'}});
     await new Promise(resolve=>setImmediate(resolve));
     assert.equal(downloads.length,0,'JSON error never becomes a PDF');

@@ -31,11 +31,13 @@ require_once $root . '/app/SifInternalDocumentClient.php';
 try {
     Uc001ReadChannelGate::assertReady('SIF_UC080_DOCUMENT_ENABLED');
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
-    [$actorId, $roles] = SifInvoiceReadContext::authenticate();
-
     $rawBody = file_get_contents('php://input', false, null, 0, 131073);
     if (is_string($rawBody) && strlen($rawBody) > 131072) throw new RuntimeException('Request body too large', 413);
     $payload = json_decode($rawBody === false ? '' : $rawBody, true);
+    // Ordinary Factures consumers retain their original ACL. A contextual
+    // request must instead prove Consulta READ, CSRF and exact WEB membership.
+    $contextual = is_array($payload) && array_key_exists('enrollment_context', $payload);
+    if (!$contextual) [$actorId, $roles] = SifInvoiceReadContext::authenticate();
     if (!is_array($payload)) {
         http_response_code(400);
         header('Content-Type: application/json; charset=utf-8');
@@ -52,6 +54,12 @@ try {
         return;
     }
     $documentId = (int) $id;
+    $context = null;
+    if ($contextual) {
+        require_once $root . '/app/IntranetEnrollmentInvoicePdfContext.php';
+        $context = IntranetEnrollmentInvoicePdfContext::authorize($payload, $documentId);
+        [$actorId, $roles] = $context['actor'];
+    }
 
     $response = (new SifInternalDocumentClient())->download(
         $actorId,
@@ -131,6 +139,10 @@ try {
         }
     }
 
+    if ($context !== null) {
+        // A WEB identity change during the signed download must not release bytes.
+        IntranetEnrollmentEconomicHistory::assertEnrollment($context['id'], $context['dni']);
+    }
     http_response_code(200);
     header('Content-Type: ' . $contentType);
     header('Content-Length: ' . strlen($bytes));

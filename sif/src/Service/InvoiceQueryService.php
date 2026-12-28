@@ -60,7 +60,10 @@ final class InvoiceQueryService
         $lines=$this->invoices->findLines($this->db,$uuid);
         $linked=static fn(array $r):bool=>in_array(strtoupper((string)($r['SOURCE_TYPE']??'')),['INSCRIPCIO','ENROLLMENT'],true)
             && (string)($r['SOURCE_ID']??'')===(string)$id;
-        if (!array_filter(array_merge($lines,$relations,$resolved),$linked)) return null;
+        if (!array_filter(array_merge($lines,$relations,$resolved),$linked)) {
+            $resolved=array_merge($resolved,$this->invoices->findInheritedEnrollmentSourceLines($this->db,$uuid,$id));
+            if (!array_filter($resolved,$linked)) return null;
+        }
         $sources=static fn(array $rows):array=>array_map(
             static fn(array $r):array=>['SOURCE_TYPE'=>$r['SOURCE_TYPE']??null,'SOURCE_ID'=>$r['SOURCE_ID']??null],$rows);
         $status=strtoupper((string)($invoice['ESTAT_FACTURA']??''));
@@ -108,7 +111,7 @@ final class InvoiceQueryService
         $batchSize = min(101, max(25, $limit + 1));
 
         do {
-            $rows = $this->invoices->search($this->db, $criteria, $batchSize, $offset);
+            $rows = $this->invoices->search($this->db, $criteria, $batchSize, $offset, $scoped);
             $rowCount = count($rows);
 
             foreach ($rows as $invoice) {
@@ -139,7 +142,7 @@ final class InvoiceQueryService
                     // Query projection is authoritative. MINIMAL never acquires
                     // PDF identifiers or the protected relation evidence.
                     $item['enrollment_documents'] = [];
-                    if (array_key_exists('is_historical', $item)) {
+                    if (count($results) < $limit && is_bool($item['is_historical']??null)) {
                         $view = $this->viewEnrollmentDocuments($actor, $uuid, (int) $criteria['source_ids'][0]);
                         if ($view !== null) {
                             $item['enrollment_documents'] = $view['documents'];

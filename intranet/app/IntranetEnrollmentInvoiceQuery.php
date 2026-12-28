@@ -39,11 +39,11 @@ final class IntranetEnrollmentInvoiceQuery
         foreach ($rows as $row) {
             $uuid=$row['uuid_factura']??null;
             if (!is_array($row) || !is_string($uuid) || !preg_match('/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iD',$uuid)
-                || isset($seen[strtolower($uuid)]) || !is_array($row['enrollment_documents']??null))
+                || isset($seen[strtolower($uuid)]) || !is_array($row['enrollment_documents']??null) || !array_is_list($row['enrollment_documents']))
                 throw new RuntimeException('Resposta UC007 invàlida.',502);
             $seen[strtolower($uuid)]=true;
             $pdfs=[];
-            foreach ($row['enrollment_documents'] as $doc) {
+            foreach (is_bool($row['is_historical']??null)?$row['enrollment_documents']:[] as $doc) {
                 if (!is_array($doc) || ($doc['UUID_FACTURA']??null)!==$uuid
                     || !is_string($doc['TIPUS']??null) || strtoupper($doc['TIPUS'])!=='PDF'
                     || !is_string($doc['ESTAT']??null) || !in_array(strtoupper($doc['ESTAT']),['READY','ARCHIVED'],true)) continue;
