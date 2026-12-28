@@ -45,13 +45,23 @@ final class IndependentInvoiceRefundLedger
         self::assertReceiptMethod($evidence);
         if($evidence['method']!=='REDSYS')return;
         $origin=$evidence['redsys_origin'];$uuid=$origin['uuid_payment'];$order=$origin['ds_order'];
+        $p=self::lockedOriginalCharge($db,$uuid,$order);
+        self::need(DecimalAmount::cents($p['IMPORT'])>=RefundRegistrationSourceResolver::cents($evidence['amount'])
+            &&$p['DATA_MOVIMENT']<=$evidence['settled_at']
+            &&($evidence['external_refund_id']??null)!==$order);
+    }
+
+    /** Original WEB or native manual checkout capture, independent of the
+     * identity of the cardholder. A historical/manual entry alone is not capture. */
+    public static function lockedOriginalCharge(PDO $db,string $uuid,string $order):array
+    {
+        self::need($db->inTransaction()
+            &&CourseReceiptOwnershipJournal::uuid($uuid)&&preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$order)===1);
         $p=InvoicePaymentLinkService::one($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
         self::need(is_array($p)&&$p['TIPUS_MOVIMENT']==='CHARGE'&&$p['ESTAT']==='CONFIRMED'&&$p['METODE']==='REDSYS'
             &&$p['SOURCE_CHANNEL']==='REDSYS'&&$p['DS_ORDER']===$order
             &&preg_match('/^[a-f0-9]{64}$/D',(string)$p['PAYLOAD_HASH'])===1
-            &&DecimalAmount::cents($p['IMPORT'])>=RefundRegistrationSourceResolver::cents($evidence['amount'])
-            &&$p['DATA_MOVIMENT']<=$evidence['settled_at']
-            &&($evidence['external_refund_id']??null)!==$order);
+            &&DecimalAmount::cents($p['IMPORT'])>0);
         $signed=InvoicePaymentLinkService::rows($db,'SELECT DS_ORDER,PAYLOAD_HASH,IMPORT,STATUS,RESPONSE_CODE FROM redsys_signed_callback_evidence WHERE DS_ORDER=? FOR UPDATE',[$order]);
         self::need(count($signed)===1&&$signed[0]['DS_ORDER']===$order&&$signed[0]['STATUS']==='CAPTURED'
             &&ctype_digit((string)$signed[0]['RESPONSE_CODE'])&&(int)$signed[0]['RESPONSE_CODE']<=99
@@ -64,7 +74,8 @@ final class IndependentInvoiceRefundLedger
             &&DecimalAmount::cents($notes[0]['IMPORT'])===DecimalAmount::cents($p['IMPORT']));
         $claims=InvoicePaymentLinkService::rows($db,'SELECT RECEIPT_KEY,UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_KEY IN (?,?) FOR UPDATE',['DS_ORDER|'.$order,'PROVIDER_REF|'.$order]);
         self::need(in_array('DS_ORDER|'.$order,array_column($claims,'RECEIPT_KEY'),true)
-            &&array_unique(array_column($claims,'UUID_PAYMENT'))===[$uuid]);
+            &&array_values(array_unique(array_column($claims,'UUID_PAYMENT')))===[$uuid]);
+        return $p;
     }
 
     /** Each source owner and intermediate credit must attest the same right

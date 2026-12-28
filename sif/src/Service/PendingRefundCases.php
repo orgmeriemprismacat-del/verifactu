@@ -160,7 +160,7 @@ final class PendingRefundCases
         return self::availabilityForLots($source,$held);
     }
 
-    public static function availabilityForLots(array $source,array $held): array
+    public static function availabilityForLots(array $source,array $held,?array $originalTpv=null): array
     {
         if (!class_exists(Availability::class)) throw new \LogicException('Missing #2182 availability policy');
         foreach (['ledger_cents','web_cents'] as $field) {
@@ -171,7 +171,8 @@ final class PendingRefundCases
         }
         $view=Availability::calculate($source['ledger_cents'],$source['web_cents'],
             $source['protected_cents']??null,array_sum($held),
-            ($source['receipts_verified']??null)===true,($source['owner_verified']??null)===true);
+            ($source['receipts_verified']??null)===true,($source['owner_verified']??null)===true
+                ||($originalTpv!==null && Fac044OriginalTpvReturn::matches($source,$originalTpv)));
         if ($view['status']!=='CALCULATED') return $view+['available_by_lot'=>[]];
         $gross=$source['eligible_lots']??null;
         $free=[];
@@ -194,9 +195,16 @@ final class PendingRefundCases
     }
 
     /** Validate the exact debit, including combined limits across several lots. */
-    public function assertAvailableDebit(int $enrollment,array $parts,callable $snapshot): void
+    public function assertAvailableDebit(int $enrollment,array $parts,callable $snapshot,?array $originalTpv=null): void
     {
-        $view=$this->lockedAvailability($enrollment,$snapshot);
+        if($originalTpv===null) $view=$this->lockedAvailability($enrollment,$snapshot);
+        else {
+            $held=$this->reservations($enrollment);
+            $source=$snapshot($this->db,$enrollment);
+            $this->transactionRequired();
+            self::requireValid(Fac044OriginalTpvReturn::matches($source,$originalTpv));
+            $view=self::availabilityForLots($source,$held,$originalTpv);
+        }
         self::requireValid($parts!==[] && $view['status']==='CALCULATED');
         foreach ($parts as $lot=>$amount) {
             self::requireValid(is_int($amount) && $amount>0 && $amount<=($view['available_by_lot'][$lot]??0));
@@ -1710,6 +1718,8 @@ final class PendingRefundCases
             && is_int($approved['enrollment_id']??null) && is_string($approved['uuid_payment']??null));
         $enrollment=$approved['enrollment_id'];$payment=$approved['uuid_payment'];
         $request=PendingRefundDirectRequest::normalize($approved,$enrollment,$payment,$actor);
+        $originalTpv=$intake?->originalTpvScope();
+        self::requireValid(($request['evidence']['original_tpv_scope']??null)===$originalTpv);
         (new Locks())->lockInscription($this->db,$enrollment);
         $rows=(new EnrollmentFundMovementRepository(new UuidGenerator()))
             ->findLogicalExternalAllocationsForPayment($this->db,$payment,true);
@@ -1775,12 +1785,16 @@ final class PendingRefundCases
                 && CourseReceiptOwnershipJournal::sha($attestation['ownership_sha256']??null));
         }
         $reader=new TransitionalEnrollmentFundSnapshot();
-        $snapshot=function(PDO $db,int $id) use($reader,$evidence,$request,$enrollment,$payment,$checkpoint):array {
+        $snapshot=function(PDO $db,int $id) use($reader,$evidence,$request,$enrollment,$payment,$checkpoint,$originalTpv):array {
             self::requireValid($id===$enrollment);
             try {
                 $source=$reader->read($db,$id,$evidence);
+                if($originalTpv!==null){
+                    self::requireValid(Fac044OriginalTpvReturn::read($db,$id,$source,$payment)===$originalTpv);
+                    $source['original_tpv_scope']=$originalTpv;
+                }
                 $inventory=$request['evidence']['kind']==='DUPLICATE'?$reader->inspectInvoiceReceipts($db,$id):[];
-                PendingRefundDirectRequest::assertSources($request,$source,$inventory);
+                PendingRefundDirectRequest::assertSources($request,$source,$inventory,$originalTpv);
                 // Review any prior case on this receipt, including closed
                 // cases or a different original lot of the same CHARGE.
                 // This executes only for a new origin, not for exact replay.
@@ -1800,7 +1814,7 @@ final class PendingRefundCases
         // Same immutable origin irrespective of how #2006 invoked it
         // (contextual consultation or verified payment request).
         $id=$this->reserveInternal($request['case_id'],$request['origin_key'],$actor,$name,
-            $request['display'],$request['lots'],$request['grants'],true,$snapshot,null,$request['evidence'],$attestation);
+            $request['display'],$request['lots'],$request['grants'],true,$snapshot,null,$request['evidence'],$attestation,false,$originalTpv);
         $checkpoint();
         return $id;
     }
@@ -1919,7 +1933,7 @@ final class PendingRefundCases
     }
 
     private function reserveInternal(string $id,string $originKey,string $actor,string $name,
-        array $display,array $lots,array $grants,bool $decision,callable $snapshot,?int $fiscalEnrollment,?array $directEvidence,?array $directAttestation=null,bool $entitlementOnly=false):string
+        array $display,array $lots,array $grants,bool $decision,callable $snapshot,?int $fiscalEnrollment,?array $directEvidence,?array $directAttestation=null,bool $entitlementOnly=false,?array $originalTpv=null):string
     {
         $this->transactionRequired();
         self::requireValid(str_starts_with($originKey,'DIRECT_REFUND:')===($directEvidence!==null));
@@ -1967,6 +1981,11 @@ final class PendingRefundCases
         }
         if ($fiscalOnly) $byEnrollment[$fiscalEnrollment]=[];
         $display['enrollment_ids']=array_keys($byEnrollment);
+        if($originalTpv!==null){
+            self::requireValid(!$fiscalOnly && $directEvidence!==null && count($byEnrollment)===1
+                && $display['enrollment_ids']===[$originalTpv['enrollment_id']] && array_diff(array_keys($lots),$originalTpv['lots'])===[]);
+            $display['original_tpv_scope']=$originalTpv;
+        }
         $state = $entitlementOnly?'ENTITLEMENT_REVIEW':($fiscalOnly ? 'FISCAL_REVIEW' : ($decision ? 'DECISION_REQUIRED' : 'AUTHORIZED'));
         $authorized = $decision ? 0 : $amount;
         Policy::totals([['case_id'=>$id,'state'=>$state,'requested_cents'=>$amount,
@@ -2022,7 +2041,7 @@ final class PendingRefundCases
                         }
                     }
                     return $source;
-                });
+                },$originalTpv);
         }
         if($reservationOwnership!==[]){
             ksort($reservationOwnership,SORT_STRING);
@@ -2048,6 +2067,7 @@ final class PendingRefundCases
         }
         $eventEvidence=$directEvidence??[];
         if($reservationOwnership!==[])$eventEvidence['reservation_ownership']=$reservationOwnership;
+        if($originalTpv!==null)$eventEvidence['original_tpv_scope']=$originalTpv;
         if ($directAttestation!==null) $eventEvidence['source_attestation']=$directAttestation;
         $this->event($id,1,$actor,$name,$entitlementOnly?'entitlement_review':($fiscalOnly?'fiscal_review':($decision?'decision':'authorized')),
             $directEvidence!==null?$display['reason']:'',$eventEvidence);
@@ -3240,6 +3260,7 @@ final class PendingRefundCases
         }
         $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
         self::requireValid(($display['unallocated_receipt']??false)!==true && ($display['usoc_entity_account']??false)!==true && ($display['uc004_entity_account']??false)!==true);
+        if(isset($display['original_tpv_scope'])) self::requireValid(!in_array($action,['retain','split','change_pending'],true));
         $courseCancellation=($display['origin']??null)==='Anul·lació de curs';
         $changePending=($display['resolution']??null)==='CHANGE_PENDING';
         if ($action==='change_pending') {
@@ -4136,10 +4157,13 @@ final class PendingRefundCases
             [$id,$actor])->fetchAll(PDO::FETCH_COLUMN);
         self::requireValid($ids!==[]);
         foreach ($ids as $enrollment) (new Locks())->lockInscription($this->db,(int)$enrollment);
-        $row=$this->query('SELECT c.version,c.state,c.reserved_cents,c.authorized_cents,c.confirmed_cents FROM pending_refund_case c
+        $row=$this->query('SELECT c.version,c.state,c.reserved_cents,c.authorized_cents,c.confirmed_cents,c.display_json FROM pending_refund_case c
             JOIN pending_refund_access a ON a.case_id=c.case_id
             WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE',[$id,$actor])->fetch(PDO::FETCH_ASSOC);
         self::requireValid((bool)$row);
+        $display=json_decode($row['display_json'],true,16,JSON_THROW_ON_ERROR);
+        if(isset($display['original_tpv_scope'])) self::requireValid($cmd['method']==='REDSYS');
+        unset($row['display_json']);
         if ($requireOpen) {
             self::assertOpenReceiptContext($row,$cmd);
             $this->assertPriorSettlementAcknowledged($id,$row);
@@ -4238,7 +4262,7 @@ final class PendingRefundCases
     /** Candidate only, not title, consent, amount availability or fiscal approval. */
     public static function canPreviewWithdrawalTransfer(array $case):bool
     {
-        return ($case['origin']??null)==='Baixa' && ($case['state']??null)==='DECISION_REQUIRED'
+        return !isset($case['original_tpv_scope']) && ($case['original_tpv_only']??false)!==true && ($case['origin']??null)==='Baixa' && ($case['state']??null)==='DECISION_REQUIRED'
             && ($case['resolution']??'DECISION_PENDING')==='DECISION_PENDING'
             && !array_key_exists('change_discount_percent',$case)
             && (!array_key_exists('transferred_cents',$case) ? !array_key_exists('destination_enrollment_id',$case)
@@ -4375,6 +4399,10 @@ final class PendingRefundCases
         $labels = self::EVENTS + ['PARTIAL'=>'Retorn parcial registrat','COMPLETED'=>'Retorn complet registrat','decision'=>'Decisió pendent','authorized'=>'Retorn autoritzat'];
         foreach ($rows as $r) {
             $c=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
+            if(isset($c['original_tpv_scope'])){
+                $c['original_tpv_only']=true;
+                unset($c['original_tpv_scope']);
+            }
             foreach (['case_id','state'] as $key) $c[$key]=$r[$key];
             foreach (['version','age_days','requested_cents','authorized_cents','confirmed_cents','reserved_cents'] as $key) $c[$key]=(int)$r[$key];
             // The persisted economic state is independent of WEB acknowledgement.

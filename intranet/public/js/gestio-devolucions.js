@@ -233,7 +233,7 @@ function receiptBlockReason(c) {
 function workflowAccessNotice(c) {
     if(c.unallocated_receipt===true || c.usoc_entity_account===true) return '';
     if(c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING' && (!editable || c.decide!==true)){
-        const options=(['Baixa','Anul·lació de curs'].includes(c.origin)?'Conservar els diners · ':'')+'Autoritzar el retorn pendent'+(c.origin==='Anul·lació de curs'?' · Marcar canvi de curs pendent':'');
+        const options=(c.original_tpv_only!==true&&['Baixa','Anul·lació de curs'].includes(c.origin)?'Conservar els diners · ':'')+'Autoritzar el retorn pendent'+(c.original_tpv_only!==true&&c.origin==='Anul·lació de curs'?' · Marcar canvi de curs pendent':'');
         return '<div class="hint" role="status">Decisions no disponibles: '+(!editable?'la sessió només té accés de consulta.':'l’expedient no té permís de decisió.')+
             '<small>'+options+'</small></div>';
     }
@@ -291,6 +291,7 @@ function bindReceipt(c) {
         const method=$('bank').getAttribute('aria-pressed')==='true'?'TRANSFERENCIA':'REDSYS';
         if(!date||!$('returnDay').validity.valid||date>madridDay()||!reference||reference.length>120
             || !Number.isSafeInteger(cents)||cents<1||($('value').readOnly?cents!==c.due:cents>=c.due)
+            ||(method==='TRANSFERENCIA'&&c.original_tpv_only===true)
             ||(method==='REDSYS'&&($('redsys').disabled||!c.charges.some(isRedsysCharge)))) return null;
         return {cents,reference,date,method};
     }
@@ -417,6 +418,7 @@ function bindPayment(c) {
         balance();
     }
     function method(i) {
+        if(i===1&&c.original_tpv_only===true) return;
         select(['redsys','bank'],i);
         $('method').innerHTML=(i?'<small>Transferència: cal identificar el beneficiari real i verificar-lo amb la prova bancària independent. No introdueixis l’IBAN complet.</small>':
             '<small>TPV: retorn ja efectuat a la comanda original de Redsys. No equival a identificar el titular dels diners.</small><div class="original-reference">'+c.charges.filter(isRedsysCharge).map(p=>esc(p.reference)).join(', ')+'</div>')+
@@ -429,6 +431,7 @@ function bindPayment(c) {
     $('redsys').onclick=()=>method(0);
     value.oninput=balance;
     $('redsys').disabled=!c.charges.some(isRedsysCharge);
+    $('bank').disabled=c.original_tpv_only===true;
     amount(0);
     method($('redsys').disabled?1:0);
 }
@@ -471,7 +474,7 @@ function facts(c){
         ['Edició anul·lada',c.cancelled_edition],['Data de baixa',c.cancellation_date],
         ['Resolució econòmica',c.resolution==='TRANSFER_PROJECTION_PENDING'?(c.transferAmountValid?'Traspàs de '+eur(c.transferred_cents):'Import del traspàs pendent de revisió')+' · '+projectionLabels[c.transfer_projection_status]:c.resolution==='TRANSFERRED'?(c.transferAmountValid?'Traspàs de '+eur(c.transferred_cents):'Import del traspàs pendent de revisió')+' · '+projectionLabels[c.transfer_projection_status]:c.state==='COMPLETED'?(c.g===4?'Retorn autoritzat completat i conciliat':'Retorn autoritzat acreditat; confirmació WEB pendent'):c.state==='PARTIAL'?'Retorn parcial acreditat; resta pendent':c.state==='DECISION_REQUIRED'&&c.confirmed_cents>0?'Retorn autoritzat acreditat; resta pendent de decidir':c.state==='ENTITLEMENT_REVIEW'?'Dret consumit pendent de decidir (sense retorn ni reactivació automàtics)':c.state==='FISCAL_REVIEW'?'Sense import a retornar':({CHANGE_PENDING:'Canvi pendent de confirmar i conciliar',RETAINED:'Diners conservats',PARTIAL_REFUND_AUTHORIZED:'Devolució parcial autoritzada',REFUND_AUTHORIZED:'Devolució autoritzada'})[c.resolution]||(c.state==='DECISION_REQUIRED'?'Pendent de decidir':null)],
         ['Tipus de canvi pendent',c.resolution==='CHANGE_PENDING'?changeOptionLabel(c):null],
-        ['Titularitat',c.specialist_role],['Estat fiscal',({PENDING_REVIEW:'Pendent de revisió fiscal',RECTIFIED:'Rectificativa emesa',NOT_REQUIRED:'Sense revisió necessària segons la font acreditada',ENTITLEMENT_PENDING:'Dret REGAL pendent de decidir'})[c.fiscal_status]],
+        ['Destinació del retorn',c.original_tpv_only===true?'Només TPV original · no cal acreditar el titular de la targeta':null],['Titularitat',c.specialist_role],['Estat fiscal',({PENDING_REVIEW:'Pendent de revisió fiscal',RECTIFIED:'Rectificativa emesa',NOT_REQUIRED:'Sense revisió necessària segons la font acreditada',ENTITLEMENT_PENDING:'Dret REGAL pendent de decidir'})[c.fiscal_status]],
         ['Convocatòria',c.session_label],['Sol·licitat per',c.requester||who('decision')],
         ['Autoritzat per',c.history.find(h=>['usoc_entity_decision','authorize','authorize_partial','authorized','split'].includes(h.action))?.actor],
         ['Registrat per',who('usoc_entity_return')||who('COMPLETED')||who('PARTIAL')],
@@ -606,7 +609,7 @@ function bindWorkflow(c) {
     const commands=[];
     const changeLink=pendingCourseChangeLink(c);
     if(changeLink) commands.push(['open_course_change','Tramitar canvi de curs']);
-    const protectedRetention=canDecide(c) && c.retention_preview_only===false && ['Baixa','Anul·lació de curs'].includes(c.origin)
+    const protectedRetention=c.original_tpv_only!==true && canDecide(c) && c.retention_preview_only===false && ['Baixa','Anul·lació de curs'].includes(c.origin)
         && Array.isArray(c.enrollment_ids) && c.enrollment_ids.length===1 && Number.isSafeInteger(c.enrollment_ids[0])
         && c.enrollment_ids[0]>0 && Number.isSafeInteger(c.reserved_cents) && c.reserved_cents>0
         && c.authorized_cents===c.confirmed_cents && c.requested_cents-c.confirmed_cents-(c.transferred_cents||0)===c.reserved_cents;
@@ -624,7 +627,7 @@ function bindWorkflow(c) {
         // owner; absent evidence leaves the real reserve unchanged.
         if(protectedRetention) commands.push(['retain','Conservar els diners']);
         commands.push(['authorize','Autoritzar el retorn pendent']);
-        if(c.origin==='Anul·lació de curs') commands.push(['change_pending','Marcar canvi de curs pendent']);
+        if(c.original_tpv_only!==true && c.origin==='Anul·lació de curs') commands.push(['change_pending','Marcar canvi de curs pendent']);
     }
     if(c.decide===true && c.state==='DECISION_REQUIRED' && c.origin==='Anul·lació de curs' &&
         c.resolution==='CHANGE_PENDING' && (c.confirmed_cents===0||c.projection_status==='ACKNOWLEDGED'))

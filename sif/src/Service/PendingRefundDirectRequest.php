@@ -87,6 +87,14 @@ final class PendingRefundDirectRequest
             'uuid_factura'=>$invoice,'line_id'=>$line,'duplicate_of'=>$other,
             'eligible_cents'=>$eligible,'requested_cents'=>$requested];
         if ($type==='PRICE_REDUCTION') $evidence['reduction_ref']=$a['reduction_ref'];
+        if(isset($a['original_tpv_scope'])){
+            $scope=$a['original_tpv_scope'];
+            self::requireValid(is_array($scope)&&($scope['schema']??null)===Fac044OriginalTpvReturn::SCHEMA
+                &&($scope['uuid_payment']??null)===$payment&&($scope['enrollment_id']??null)===$enrollment
+                &&($scope['uuid_factura']??null)===$invoice&&($scope['line_id']??null)===$line
+                &&is_array($scope['lots']??null)&&array_diff(array_keys($lots),$scope['lots'])===[]);
+            $evidence['original_tpv_scope']=$scope;
+        }
         return ['origin_key'=>self::originKey($enrollment,$payment),'case_id'=>$a['case_id'],
             'display'=>$display,'lots'=>$lots,'grants'=>array_values($grants),'evidence'=>$evidence];
     }
@@ -121,12 +129,13 @@ final class PendingRefundDirectRequest
      * independently attributed to this same invoice line by the shared reader.
      * Same invoice line does not itself establish a duplicate obligation.
      */
-    public static function assertSources(array $request,array $snapshot,array $inventory):void
+    public static function assertSources(array $request,array $snapshot,array $inventory,?array $originalTpv=null):void
     {
         $e=$request['evidence'];
         $roots=$snapshot['receipt_attributions_by_lot']??null;
         self::requireValid(is_array($roots) && ($snapshot['receipts_verified']??null)===true
-            && ($snapshot['owner_verified']??null)===true);
+            && (($snapshot['owner_verified']??null)===true
+                ||($originalTpv!==null && ($e['original_tpv_scope']??null)===$originalTpv && Fac044OriginalTpvReturn::matches($snapshot,$originalTpv))));
         foreach ($request['lots'] as $lot=>$part) {
             $root=$roots[$lot]??[];
             self::requireValid(($root['uuid_payment']??null)===$e['uuid_payment']

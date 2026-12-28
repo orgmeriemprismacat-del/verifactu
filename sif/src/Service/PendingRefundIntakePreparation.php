@@ -109,9 +109,9 @@ final class PendingRefundIntakePreparation
 
     /** Only an unambiguous single original CHARGE/line may be auto-selected.
      * Multiple payers, transfers, other holds or partial attribution require their owners. */
-    public static function nativeReductionLots(array $snapshot,array $held,array $protection,string $payment):array
+    public static function nativeReductionLots(array $snapshot,array $held,array $protection,string $payment,?array $originalTpv=null):array
     {
-        $view=PendingRefundCases::availabilityForLots($snapshot,$held);
+        $view=PendingRefundCases::availabilityForLots($snapshot,$held,$originalTpv);
         $roots=$snapshot['receipt_attributions_by_lot']??[];
         $r=$protection['reduction']??[];
         self::requireValid($held===[] && $view['status']==='CALCULATED' && $roots!==[]
@@ -185,7 +185,7 @@ final class PendingRefundIntakePreparation
         $display['course']=$courses[0]['NOM_CURS'];
         $display['course_code']=$code;
         $display['enrollment_ids']=[$id];
-        $display['charges']=[['reference'=>$reference,'owner'=>'Titular econòmic acreditat',
+        $display['charges']=[['reference'=>$reference,'owner'=>isset($snapshot['original_tpv_scope'])?'Retorn al TPV original':'Titular econòmic acreditat',
             'method'=>$charge['METODE'],'cents'=>$gross,'date'=>$charge['DATA_MOVIMENT']]];
         $display['invoices']=[['number'=>$invoice['NUM_VISIBLE'],'type'=>$invoice['TIPUS_FACTURA'],'related'=>null,
             'cents'=>\Prisma\Sif\Domain\DecimalAmount::cents($invoice['TOTAL'])]];
@@ -229,7 +229,16 @@ final class PendingRefundIntakePreparation
             // as other FAC044 evidence, before independent signing. It is not
             // accepted as a final approval or made available to a writer.
             $bank=AccountingReceiptOwnership::readPrivateCurrent($s,$w,$lot,$root,$source);
-            if ($bank===null) return $redsys($s,$w,$lot,$root,$source);
+            if ($bank===null) {
+                try{return $redsys($s,$w,$lot,$root,$source);}
+                catch(\Prisma\Sif\Exception\SifException $e){
+                    // An unavailable personal-owner service cannot itself
+                    // authorize a debit. Only the subsequent exact capture
+                    // read may admit an original-TPV-only request.
+                    if($e->getCode()===503)return [];
+                    throw $e;
+                }
+            }
             if ($bank===[] || !is_string($bank['owner_key']??null) || !is_string($bank['evidence_ref']??null)) return [];
             // FAC044 uses its stricter claim/reference and physical allocation
             // contract. A migrated record without bank attribution stays REVIEW.
@@ -241,15 +250,26 @@ final class PendingRefundIntakePreparation
             static fn(PDO $s,PDO $w,array $actual):array=>$actual===$row?$protection:[], $ownership);
         $reader=new TransitionalEnrollmentFundSnapshot();
         $snapshot=$reader->read($sif,$id,$commercial);
+        $originalTpv=null;
+        if(($snapshot['owner_verified']??null)!==true){
+            $originalTpv=Fac044OriginalTpvReturn::candidate($sif,$id,$snapshot,$decision['uuid_payment']);
+            if($originalTpv!==null){
+                $snapshot['original_tpv_scope']=$originalTpv;
+                $scopes=[];
+                foreach($originalTpv['lots'] as $lot)$scopes[$lot]=[
+                    'uuid_payment'=>$originalTpv['uuid_payment'],'receipt_reference'=>$originalTpv['ds_order'],
+                    'confirmed_charge_cents'=>$originalTpv['confirmed_charge_cents']];
+            }
+        }
         $held=(new PendingRefundCases($sif))->reservations($id);
         $inventory=($decision['kind']??null)==='DUPLICATE'?$reader->inspectInvoiceReceipts($sif,$id):[];
         if ($native) {
-            $decision['lots']=self::nativeReductionLots($snapshot,$held,$protection,$decision['uuid_payment']);
+            $decision['lots']=self::nativeReductionLots($snapshot,$held,$protection,$decision['uuid_payment'],$originalTpv);
         }
         $decision['display']=self::liveDisplay($sif,$web,$decision,$snapshot,$scopes,$native);
         CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
         PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
-        return self::documents($decision,$row,$protection,$snapshot,$held,$inventory,$scopes,$issued);
+        return self::documents($decision,$row,$protection,$snapshot,$held,$inventory,$scopes,$issued,$originalTpv);
     }
 
     /** Pure calculation over canonical reads. Derive invoice/line and actual
@@ -257,7 +277,7 @@ final class PendingRefundIntakePreparation
      * exact selected original lots and independently protected obligation.
      * The returned document is intentionally unsigned. */
     public static function documents(array $decision,array $row,array $protection,array $snapshot,
-        array $held,array $inventory,array $scopes,int $now):array
+        array $held,array $inventory,array $scopes,int $now,?array $originalTpv=null):array
     {
         $keys=['request_id','case_id','kind','intent','enrollment_id','uuid_payment','duplicate_of','lots','display','grants'];
         self::requireValid(count($decision)===count($keys) && array_diff($keys,array_keys($decision))===[]
@@ -283,11 +303,12 @@ final class PendingRefundIntakePreparation
                 foreach ($fields as $field) self::requireValid(is_string($entry[$field]??null));
             }
         }
-        $view=PendingRefundCases::availabilityForLots($snapshot,$held);
+        $view=PendingRefundCases::availabilityForLots($snapshot,$held,$originalTpv);
         self::requireValid($view['status']==='CALCULATED');
         $roots=$snapshot['receipt_attributions_by_lot']??[];
         self::requireValid(is_array($roots) && array_diff_key($roots,$scopes)===[] && array_diff_key($scopes,$roots)===[]);
-        foreach ($roots as $lot=>$root) {
+        if($originalTpv!==null) self::requireValid(Fac044OriginalTpvReturn::matches($snapshot,$originalTpv));
+        else foreach ($roots as $lot=>$root) {
             self::requireValid(is_array($scopes[$lot])
                 && TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$row,null,$scopes[$lot])!==null);
         }
@@ -331,6 +352,7 @@ final class PendingRefundIntakePreparation
         ksort($parts,SORT_STRING);ksort($scopes,SORT_STRING);
         $approval=$decision;
         $approval['lots']=$parts;
+        if($originalTpv!==null) $approval['original_tpv_scope']=$originalTpv;
         $approval+=['request_verified'=>true,'uuid_factura'=>$invoice,'line_id'=>$line,
             'eligible_cents'=>$eligible,'requested_cents'=>$requested];
         if ($decision['kind']==='PRICE_REDUCTION') {
@@ -346,12 +368,12 @@ final class PendingRefundIntakePreparation
         self::requireValid(is_string($actor) && $actor!=='');
         $normalized=PendingRefundDirectRequest::normalize($approval+['actor_id'=>$actor],$decision['enrollment_id'],
             $decision['uuid_payment'],$actor);
-        PendingRefundDirectRequest::assertSources($normalized,$snapshot,$inventory);
-        $request=json_encode(['schema'=>'FAC044_DIRECT_SOURCE_V2','issued'=>$now,'expires'=>$now+900,
+        PendingRefundDirectRequest::assertSources($normalized,$snapshot,$inventory,$originalTpv);
+        $request=json_encode(['schema'=>$originalTpv!==null?'FAC044_DIRECT_SOURCE_V3':'FAC044_DIRECT_SOURCE_V2','issued'=>$now,'expires'=>$now+900,
             'approval'=>$approval,'source'=>$row,'protection'=>$protection],JSON_THROW_ON_ERROR);
         $ownership=json_encode(['issued'=>$now,'expires'=>$now+900,'request_sha256'=>hash('sha256',$request),
-            'receipts'=>$scopes],JSON_THROW_ON_ERROR);
+            'receipts'=>$originalTpv!==null?[]:$scopes],JSON_THROW_ON_ERROR);
         return ['status'=>'UNSIGNED_FOR_INDEPENDENT_REVIEW','request_id'=>$decision['request_id'],
-            'pair'=>['request'=>$request,'ownership'=>$ownership,'request_signature'=>null,'ownership_signature'=>null]];
+            'pair'=>['request'=>$request,'ownership'=>$ownership,'request_signature'=>null,'ownership_signature'=>$originalTpv!==null?'':null]];
     }
 }

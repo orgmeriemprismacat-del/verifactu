@@ -27,7 +27,7 @@ final class PendingRefundIntakeSourceIssuer
         $a=$r['approval']??null;$p=$r['protection']??null;
         $issued=$r['issued']??null;
         self::guard(is_array($a) && is_array($p) && is_array($o)
-            && ($r['schema']??null)==='FAC044_DIRECT_SOURCE_V2'
+            && in_array($r['schema']??null,['FAC044_DIRECT_SOURCE_V2','FAC044_DIRECT_SOURCE_V3'],true)
             && is_int($issued) && $issued<=time() && $issued>time()-900
             && ($r['expires']??null)===$issued+900 && ($o['issued']??null)===$issued && ($o['expires']??null)===$issued+900
             && ($o['request_sha256']??null)===hash('sha256',$pair['request']));
@@ -70,11 +70,20 @@ final class PendingRefundIntakeSourceIssuer
         foreach (['request','ownership'] as $field)
             self::guard(is_string($expected[$field]??null) && hash_equals($expected[$field],$pair[$field]));
         [$requestKey,$r]=self::publicKey('REQUEST');
-        [$ownerKey,$o]=self::publicKey('OWNERSHIP');
+        $request=json_decode($pair['request'],true,16,JSON_THROW_ON_ERROR);
+        $originalTpv=($request['schema']??null)==='FAC044_DIRECT_SOURCE_V3';
+        if($originalTpv){
+            self::guard($purpose==='REQUEST'&&$pair['ownership_signature']===''&&$expected['ownership_signature']==='');
+            $keys=['REQUEST'=>$requestKey];$o=null;
+        }else{
+            [$ownerKey,$o]=self::publicKey('OWNERSHIP');
+            self::guard($r!==$o);
+            $keys=['REQUEST'=>$requestKey,'OWNERSHIP'=>$ownerKey];
+        }
         $details=openssl_pkey_get_details($private);
-        self::guard($r!==$o && is_array($details) && $details['type']===OPENSSL_KEYTYPE_RSA
+        self::guard(is_array($details) && $details['type']===OPENSSL_KEYTYPE_RSA
             && $details['rsa']['n']===($purpose==='REQUEST'?$r:$o));
-        foreach (['REQUEST'=>$requestKey,'OWNERSHIP'=>$ownerKey] as $source=>$public) {
+        foreach ($keys as $source=>$public) {
             $field=strtolower($source);$sig=$pair[$field.'_signature'];
             if ($sig!==null) {
                 $bytes=is_string($sig)?base64_decode($sig,true):false;

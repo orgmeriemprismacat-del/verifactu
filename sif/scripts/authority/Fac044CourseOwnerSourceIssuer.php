@@ -89,9 +89,17 @@ final class Fac044CourseOwnerSourceIssuer
         return $keys;
     }
 
-    public static function assertKey(string $purpose,\OpenSSLAsymmetricKey $private):void
+    public static function assertKey(string $purpose,\OpenSSLAsymmetricKey $private,bool $requestOnly=false):void
     {
-        $keys=self::publicKeys();
+        if($purpose==='REQUEST'&&$requestOnly){
+            $encoded=getenv('SIF_FAC044_DIRECT_REQUEST_PUBLIC_KEY_B64');
+            $pem=is_string($encoded)?base64_decode($encoded,true):false;
+            $key=is_string($pem)?openssl_pkey_get_public($pem):false;
+            self::need($key instanceof \OpenSSLAsymmetricKey);
+            $details=openssl_pkey_get_details($key);
+            self::need(is_array($details)&&$details['type']===OPENSSL_KEYTYPE_RSA&&$details['bits']>=2048);
+            $keys=['REQUEST'=>$key];
+        }else $keys=self::publicKeys();
         self::need(isset($keys[$purpose]));
         $d=openssl_pkey_get_details($private);$public=openssl_pkey_get_details($keys[$purpose]);
         self::need(is_array($d)&&is_array($public)&&$d['type']===OPENSSL_KEYTYPE_RSA

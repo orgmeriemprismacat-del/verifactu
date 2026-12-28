@@ -106,7 +106,9 @@ final class RefundRegistrationEvidenceVerifier
         if (!is_array($payload['beneficiary'])) throw SifException::validation('Refund beneficiary is required');
         $beneficiary = $payload['beneficiary'];
         self::keys($beneficiary, ['type', 'ref', 'name', 'destination_sha256']);
-        self::identity($beneficiary['type'], $beneficiary['ref']);
+        $originalTpv=$beneficiary['type']===Fac044OriginalTpvReturn::BENEFICIARY;
+        if($originalTpv) self::uuid($beneficiary['ref']);
+        else self::identity($beneficiary['type'], $beneficiary['ref']);
         self::text($beneficiary['name'], 180);
         self::hash($beneficiary['destination_sha256']);
         if (!is_array($payload['allocations']) || !array_is_list($payload['allocations'])
@@ -114,6 +116,10 @@ final class RefundRegistrationEvidenceVerifier
             throw SifException::validation('Refund evidence requires one to fifty source allocations');
         }
         if(array_key_exists('redsys_origin',$payload))IndependentInvoiceRefundLedger::assertReceiptMethod($payload);
+        if($originalTpv){
+            try{Fac044OriginalTpvReturn::assertEvidence($payload);}
+            catch(\DomainException $e){throw SifException::conflict('Original TPV destination requires the exact verified original order');}
+        }
         $sum = 0;
         $seen = [];
         $creditBindingCount = 0;
@@ -155,7 +161,8 @@ final class RefundRegistrationEvidenceVerifier
             if (count(array_unique($part['origin_payment_uuids'])) !== count($part['origin_payment_uuids'])) {
                 throw SifException::validation('Refund origin receipt is duplicated');
             }
-            self::identity($part['owner_type'], $part['owner_ref']);
+            if($originalTpv&&$part['owner_type']===Fac044OriginalTpvReturn::BENEFICIARY) self::uuid($part['owner_ref']);
+            else self::identity($part['owner_type'], $part['owner_ref']);
             self::text($part['ownership_evidence_ref'], 160);
             $sameOwner = $part['owner_type'] === $beneficiary['type'] && $part['owner_ref'] === $beneficiary['ref'];
             if (!in_array($part['ownership_basis'], ['DIRECT', 'THIRD_PARTY', 'ASSIGNMENT'], true)

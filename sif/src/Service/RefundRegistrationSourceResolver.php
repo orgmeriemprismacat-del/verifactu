@@ -143,6 +143,10 @@ final class RefundRegistrationSourceResolver
 
     public function plan(array $evidence): array
     {
+        if(($evidence['beneficiary']['type']??null)===Fac044OriginalTpvReturn::BENEFICIARY){
+            try{Fac044OriginalTpvReturn::assertEvidence($evidence);}
+            catch(\DomainException $e){throw SifException::conflict('Original TPV destination requires the exact original charge');}
+        }
         if (($evidence['version'] ?? null) !== 'UC028-EXTERNAL-REFUND-v1'
             || ($evidence['status'] ?? null) !== 'SETTLED' || ($evidence['currency'] ?? null) !== 'EUR'
             || !in_array($evidence['method'] ?? null, ['REDSYS', 'TRANSFERENCIA', 'MANUAL'], true)

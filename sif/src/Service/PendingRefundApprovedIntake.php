@@ -15,7 +15,7 @@ use PDO;
 final class PendingRefundApprovedIntake
 {
     private function __construct(private array $request,private array $source,private array $protection,
-        private array $receipts,private int $expires) {}
+        private array $receipts,private int $expires,private ?array $originalTpv=null) {}
 
     private static function guard(bool $ok):void
     {
@@ -67,20 +67,32 @@ final class PendingRefundApprovedIntake
         foreach (['request','request_signature','ownership','ownership_signature'] as $field)
             self::guard(is_string($pair[$field]??null));
         [$commercial,$n]=self::key('REQUEST');
-        [$owners,$other]=self::key('OWNERSHIP');
-        self::guard($n!==$other);
         $request=self::verify('REQUEST',$commercial,$pair['request'],$pair['request_signature']);
-        $ownership=self::verify('OWNERSHIP',$owners,$pair['ownership'],$pair['ownership_signature']);
+        $originalTpv=($request['schema']??null)==='FAC044_DIRECT_SOURCE_V3';
+        if($originalTpv){
+            // The independently signed REQUEST binds the restricted destination;
+            // receipt provenance is re-read from PAY at admission, not certified.
+            self::guard($pair['ownership_signature']==='');
+            $ownership=json_decode($pair['ownership'],true,16,JSON_THROW_ON_ERROR);
+            self::guard(is_array($ownership)&&count($ownership)===4
+                &&($ownership['issued']??null)===$request['issued']&&($ownership['expires']??null)===$request['expires']
+                &&($ownership['receipts']??null)===[]);
+        }else{
+            [$owners,$other]=self::key('OWNERSHIP');
+            self::guard($n!==$other);
+            $ownership=self::verify('OWNERSHIP',$owners,$pair['ownership'],$pair['ownership_signature']);
+        }
         $a=$request['approval']??null;$source=$request['source']??null;
         $proof=$request['protection']??null;$receipts=$ownership['receipts']??null;
         self::guard(is_array($a) && is_array($source) && is_array($proof) && is_array($receipts)
-            && count($receipts)>0 && count($receipts)<=200
+            && ($originalTpv?count($receipts)===0:count($receipts)>0) && count($receipts)<=200
             && ($a['request_id']??null)===$id
             && ($ownership['request_sha256']??null)===hash('sha256',$pair['request'])
             && is_int($a['enrollment_id']??null) && is_string($a['uuid_payment']??null));
         $schema=$request['schema']??'FAC044_DIRECT_SOURCE_V1';
-        self::guard(in_array($schema,['FAC044_DIRECT_SOURCE_V1','FAC044_DIRECT_SOURCE_V2'],true));
-        if ($schema==='FAC044_DIRECT_SOURCE_V2') {
+        self::guard(in_array($schema,['FAC044_DIRECT_SOURCE_V1','FAC044_DIRECT_SOURCE_V2','FAC044_DIRECT_SOURCE_V3'],true));
+        self::guard($originalTpv===isset($a['original_tpv_scope']));
+        if ($schema==='FAC044_DIRECT_SOURCE_V2'||$originalTpv) {
             // The evidence owner attests the facts and finite economic grant
             // set. The sole human operator is selected by the current signed
             // route identity, never from the browser or a preassigned signer.
@@ -115,12 +127,12 @@ final class PendingRefundApprovedIntake
         }
         // Every requested lot must already have an actual attestation; other
         // live lots can be required by the shared commercial snapshot too.
-        self::guard(array_diff_key($a['lots'],$receipts)===[]);
+        if(!$originalTpv) self::guard(array_diff_key($a['lots'],$receipts)===[]);
         // Stable audit reference to the original signed documents. It is
         // assigned here, never taken from the publisher's approval object.
         $a['_source_attestation']=['request_sha256'=>hash('sha256',$pair['request']),
             'ownership_sha256'=>hash('sha256',$pair['ownership'])];
-        return new self($a,$source,$proof,$receipts,min($request['expires'],$ownership['expires']));
+        return new self($a,$source,$proof,$receipts,min($request['expires'],$ownership['expires']),$originalTpv?$a['original_tpv_scope']:null);
     }
 
     /**
@@ -210,6 +222,8 @@ final class PendingRefundApprovedIntake
     public function assertCurrent():void { self::guard(time()<$this->expires); }
 
     public function request():array { $this->assertCurrent(); return $this->request; }
+
+    public function originalTpvScope():?array { $this->assertCurrent(); return $this->originalTpv; }
 
     /** Compare typed values irrespective of JSON object key order. */
     private static function canonical(array $value):array
