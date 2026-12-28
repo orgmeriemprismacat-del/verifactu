@@ -147,6 +147,13 @@ final class InvoiceBeforePaymentIssueReadiness
     {
         $message=$error->getMessage();
         foreach ([
+            'Group commercial scoped owner '=>'SCOPED_OWNER',
+            'Group commercial scoped operation identity '=>'SCOPED_OPERATION_IDENTITY',
+            'Group commercial scoped price snapshot '=>'SCOPED_PRICE_SNAPSHOT',
+            'Group commercial scoped member scope '=>'SCOPED_MEMBER_SCOPE',
+            'Group commercial scoped participant '=>'SCOPED_PARTICIPANT',
+            'Group commercial scoped line '=>'SCOPED_PRODUCT_LINE',
+            'Group commercial scoped fiscal recipient '=>'SCOPED_FISCAL_RECIPIENT',
             'Group commercial operation identity '=>'OPERATION_IDENTITY',
             'Group commercial operation net '=>'NET_AMOUNT',
             'Group commercial operation price snapshot '=>'PRICE_SNAPSHOT',

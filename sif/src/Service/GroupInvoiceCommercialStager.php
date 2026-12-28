@@ -42,7 +42,8 @@ final class GroupInvoiceCommercialStager
         array $invoicePayload,
         int $idpag,
         bool $allowSharedPartialCoverage = false,
-        string $sourceChannel = 'REDSYS'
+        string $sourceChannel = 'REDSYS',
+        ?array $fiscalScope = null
     ): array {
         if ($idpag <= 0 || !in_array($sourceChannel, ['REDSYS','INTRANET'], true)) {
             throw SifException::validation('Invalid group IDPAG');
@@ -130,40 +131,48 @@ final class GroupInvoiceCommercialStager
             throw new \RuntimeException('Group commercial operation could not be staged');
         }
 
-        $netOnly = $this->assertOperationMatches(
-            $operation, $sourceId, $gross, $discount, $net, $priceSnapshot,
-            $snapshot, $invoiceLines, $idpag, $allowSharedPartialCoverage
-        );
-        if ($netOnly) {
-            // Validate every pre-existing member and payer before binding any
-            // fiscal coverage. This is a read of the original commercial
-            // representation, never an update to historical price evidence.
-            $this->assertExistingMembers($db, $operation, $snapshot, $invoicePayload, $idpag, true);
-        }
         $uuidOperation = (string) $operation['UUID_OPERATION'];
-
-        $this->ensureResponsible($db, $uuidOperation, $responsible, $invoicePayload, $idpag, $snapshot);
-
-        $lineUuids = [];
-        foreach ($invoiceLines as $index => $invoiceLine) {
-            if (!is_array($invoiceLine)) {
-                throw SifException::validation('Invalid group invoice line');
+        if (($operation['CLASSIFICATION_REASON'] ?? null) === 'RECIPIENT_SCOPED_EDUCATIONAL_OBLIGATION') {
+            $byId = $this->assertScopedGroup($db,$operation,$snapshot,$invoicePayload,$idpag,$allowSharedPartialCoverage,$fiscalScope);
+            $lineUuids = [];
+            foreach ($invoiceLines as $index=>$line) {
+                $id=$this->positiveInt($line['source_id'] ?? null,'group invoice line source_id');
+                $lineUuids[$index]=$byId[$id] ?? throw SifException::conflict('Group commercial scoped line is missing');
             }
-            $sourceInscriptionId = $this->positiveInt(
-                $invoiceLine['source_id'] ?? null,
-                'group invoice line source_id'
+        } else {
+            $netOnly = $this->assertOperationMatches(
+                $operation, $sourceId, $gross, $discount, $net, $priceSnapshot,
+                $snapshot, $invoiceLines, $idpag, $allowSharedPartialCoverage
             );
-            $item = $this->itemForInscription($items, $sourceInscriptionId);
-            $lineUuids[$index] = $this->ensureParticipantAndLine(
-                $db,
-                $uuidOperation,
-                $index + 1,
-                $item,
-                $invoiceLine,
-                $sourceInscriptionId,
-                false,
-                $netOnly
-            );
+            if ($netOnly) {
+                // Validate every pre-existing member and payer before binding any
+                // fiscal coverage. This is a read of the original commercial
+                // representation, never an update to historical price evidence.
+                $this->assertExistingMembers($db, $operation, $snapshot, $invoicePayload, $idpag, true);
+            }
+            $this->ensureResponsible($db, $uuidOperation, $responsible, $invoicePayload, $idpag, $snapshot);
+
+            $lineUuids = [];
+            foreach ($invoiceLines as $index => $invoiceLine) {
+                if (!is_array($invoiceLine)) {
+                    throw SifException::validation('Invalid group invoice line');
+                }
+                $sourceInscriptionId = $this->positiveInt(
+                    $invoiceLine['source_id'] ?? null,
+                    'group invoice line source_id'
+                );
+                $item = $this->itemForInscription($items, $sourceInscriptionId);
+                $lineUuids[$index] = $this->ensureParticipantAndLine(
+                    $db,
+                    $uuidOperation,
+                    $index + 1,
+                    $item,
+                    $invoiceLine,
+                    $sourceInscriptionId,
+                    false,
+                    $netOnly
+                );
+            }
         }
 
         $invoicePayload['uuid_operation'] = $uuidOperation;
@@ -201,7 +210,7 @@ final class GroupInvoiceCommercialStager
     /** Same commercial admission as staging, but without creating a row,
      * claiming a participant, reserving a number or modifying old evidence. */
     public function assertExistingSnapshot(
-        \PDO $db, array $snapshot, array $invoicePayload, int $idpag
+        \PDO $db, array $snapshot, array $invoicePayload, int $idpag, ?array $fiscalScope = null
     ): void {
         if (!$db->inTransaction()) {
             throw SifException::conflict('Group commercial preflight requires transaction');
@@ -216,6 +225,10 @@ final class GroupInvoiceCommercialStager
             || $bySource[0]['UUID_OPERATION'] !== $operation['UUID_OPERATION']) {
             throw SifException::conflict('Group commercial operation identity conflicts with authoritative snapshot');
         }
+        if (($operation['CLASSIFICATION_REASON'] ?? null) === 'RECIPIENT_SCOPED_EDUCATIONAL_OBLIGATION') {
+            $this->assertScopedGroup($db,$operation,$snapshot,$invoicePayload,$idpag,true,$fiscalScope);
+            return;
+        }
         $lines = $this->requiredArray($invoicePayload, 'lines');
         $totals = $this->requiredArray($invoicePayload, 'totals');
         $gross = $this->money($totals['import_base'] ?? null, 'group gross amount');
@@ -227,6 +240,57 @@ final class GroupInvoiceCommercialStager
             $snapshot, $lines, $idpag, true
         );
         $this->assertExistingMembers($db, $operation, $snapshot, $invoicePayload, $idpag, $netOnly);
+    }
+
+    /** UC088 staged the educational family on WEB without making an
+     * immutable payer part of the commercial line. Reuse its original line
+     * keys under its own provenance rules rather than translating them into
+     * UC016 legacy payer/participant records. */
+    private function assertScopedGroup(
+        \PDO $db,array $op,array $snapshot,array $payload,int $idpag,bool $allowShared,
+        ?array $fiscalScope
+    ): array {
+        if (!$allowShared || getenv('SIF_ENV')!=='development' || !ManualLinkedRuntime::fenceEnabled()) {
+            throw SifException::conflict('Group commercial scoped owner is not qualified');
+        }
+        $lines=$this->requiredArray($payload,'lines');
+        $totals=$this->requiredArray($payload,'totals');
+        $gross=$this->money($totals['import_base'] ?? null,'group gross amount');
+        $discount=$this->money($totals['discount'] ?? '0.00','group discount amount');
+        $net=$this->positiveMoney($totals['total'] ?? null,'group net amount');
+        if (!$this->moneyEquals($op['NET_AMOUNT'] ?? null,$net)) {
+            throw SifException::conflict('Group commercial operation net conflicts with authoritative snapshot');
+        }
+        $same=$this->moneyEquals($op['GROSS_AMOUNT'] ?? null,$gross)
+            && $this->moneyEquals($op['DISCOUNT_AMOUNT'] ?? null,$discount);
+        $netOnly=!$same && !$this->moneyEquals($discount,'0.00')
+            && $this->moneyEquals($op['GROSS_AMOUNT'] ?? null,$net)
+            && $this->moneyEquals($op['DISCOUNT_AMOUNT'] ?? null,'0.00')
+            && $this->acceptedOriginalPrices($snapshot,$lines,$gross,$discount,$net);
+        if (!$same && !$netOnly) {
+            throw SifException::conflict('Group commercial operation gross/discount conflicts with authoritative snapshot');
+        }
+        $scope=$fiscalScope ?? ['billing'=>$payload['billing'] ?? null,'ids'=>array_map(
+            fn(array $line):int=>$this->positiveInt($line['source_id'] ?? null,'group invoice line source_id'),$lines)];
+        if (!is_array($scope['billing'] ?? null) || !is_array($scope['ids'] ?? null) || !array_is_list($scope['ids'])) {
+            throw SifException::conflict('Group commercial scoped fiscal recipient scope is invalid');
+        }
+        $byId=(new SharedRecipientCommercialStager())->assertExistingGroup($db,$op,$snapshot,$idpag,$netOnly,$scope['ids'],$scope['billing']);
+        // Check a bijection against the native fiscal builder, even if a
+        // receipt call did not supply an explicit UC004 selection.
+        $expected=array_column((new LegacyGroupInvoicePayloadBuilder())->build($snapshot)['lines'],null,'source_id');
+        $seen=[];
+        foreach ($lines as $line) {
+            $id=$this->positiveInt($line['source_id'] ?? null,'group invoice line source_id');
+            if (isset($seen[$id]) || !isset($byId[$id],$expected[$id])) throw SifException::conflict('Group commercial scoped member scope differs from invoice');
+            foreach (['import_base','discount_amount','total'] as $field) {
+                if (!$this->moneyEquals($line[$field] ?? null,$expected[$id][$field] ?? null))
+                    throw SifException::conflict('Group commercial scoped line differs from authoritative invoice amounts');
+            }
+            $seen[$id]=true;
+        }
+        if (count($seen)!==count($byId)) throw SifException::conflict('Group commercial scoped member scope differs from invoice');
+        return $byId;
     }
 
     private function assertExistingMembers(
