@@ -5845,3 +5845,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-TPV-EXTERN-ENTRE-EXPEDIENTS-2026-12-28-01
 
 [Repartiment TPV extern entre expedients i regularització vectorial](DEC-INTRA-FAC036-TPV-EXTERN-ENTRE-EXPEDIENTS-2026-12-28-01.md): PACK/GRUP amb UC088 acreditat, una CHARGE, cobertura fiscal i projecció per família; regularització de lots directes migrats ordinaris acreditats amb auditoria. Parcial: CURS/USOC/REGAL/V7 mixtos i arrels consumides pendents; QA MySQL/HTTP i desplegament NV. Cap DDL, flag ni canvi de configuració.
+
+### 28/12/2026 · DEC-CUR010-PROJECCIONS-EDICIO-2026-12-28-01
+
+[Mutex d’edició als projectors PAY](DEC-CUR010-PROJECCIONS-EDICIO-2026-12-28-01.md): continuació de l’acord Meriem; frontera comuna de projecció/settlement, UC023 i confirmació de condicions econòmiques sota el mateix lease CUR010. Identitat física i roster revalidats; proves pures PASS, QA física NV. No flags, DDL, simulacions o desplegament. Readiness físic conservat.

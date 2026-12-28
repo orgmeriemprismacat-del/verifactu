@@ -77,6 +77,15 @@ final class TransitionalCourseTerms
             || trim($actor)==='' || trim($dni)==='' || $id<1  || !preg_match('/^[a-f0-9]{32}$/D',$key)) {
             throw new \LogicException('Course terms disabled or invalid context');
         }
+        if (!$preview) {
+            return Cur010ProjectionScope::run($sif,$web,[$id],
+                fn(callable $editionCheckpoint):array=>$this->applyOwned($sif,$web,$actor,$id,$dni,$cmd,$ticket,$key,$idpag,$preview,$editionCheckpoint),false);
+        }
+        return $this->applyOwned($sif,$web,$actor,$id,$dni,$cmd,$ticket,$key,$idpag,$preview,static function():void {});
+    }
+
+    private function applyOwned(PDO $sif,PDO $web,string $actor,int $id,string $dni,array $cmd,?string $ticket,string $key,int $idpag,bool $preview,callable $editionCheckpoint):array
+    {
         ksort($cmd);
 
         $name='sif:uc014:course:'.$id;
@@ -136,6 +145,7 @@ final class TransitionalCourseTerms
                     'message'=>$message['text']??null];
             }
             $this->tickets->verify($ticket,$snapshot,time());
+            $editionCheckpoint();
             if ($plan['changed']) {
                 $amount=sprintf('%d.%02d',intdiv($plan['price'],100),$plan['price']%100);
                 if (self::query($web,'UPDATE inscripcions SET A_PAGAR=?,FRACCIONAT=? WHERE ID=? AND IDPAG=? AND DNI=?',
@@ -151,7 +161,9 @@ final class TransitionalCourseTerms
                 VALUES (?,?,?,?,?,?,?,?,?)',[$key,$digest,$actor,$id,$idpag,json_encode($cmd,JSON_THROW_ON_ERROR),
                 json_encode($result+['message_hash'=>$message===null?null:hash('sha256',$message['text']),'identity'=>hash('sha256',json_encode([$row['DNI'],$ctx['course']['NOM_CURS'],
                     (string)$ctx['inscription']['ANY'],(string)$ctx['inscription']['MES'],(string)$ctx['inscription']['CURS']],JSON_THROW_ON_ERROR))],JSON_THROW_ON_ERROR),$mail,$mail===null?'NONE':'PENDING']);
+            $editionCheckpoint();
             if (!$sif->inTransaction() || !$web->commit()) throw new \RuntimeException('Outcome uncertain');
+            $editionCheckpoint();
             return $result;
         } finally {
             try {
