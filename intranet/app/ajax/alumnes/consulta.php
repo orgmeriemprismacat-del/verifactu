@@ -460,6 +460,8 @@ try {
                 // SQL, credentials, personal identifiers or source paths.
                 $reference=bin2hex(random_bytes(8));
                 $status=(int)$failure->getCode();
+                $previewFailure=$failure instanceof IntranetCancellationPreviewFailure ? $failure : null;
+                if ($previewFailure) $failure=$previewFailure->getPrevious();
                 $sqlState='';
                 $driverCode='';
                 if ($failure instanceof PDOException && is_array($failure->errorInfo??null)) {
@@ -474,9 +476,11 @@ try {
                 if (preg_match('/^[A-Za-z0-9_.-]{1,100}$/D',$file)!==1) $file='unknown';
                 error_log('INTRA_CANCELLATION_COMMAND '.get_class($failure).' '.$status
                     .' action='.$input['action'].' file='.$file.' line='.$failure->getLine()
+                    .($previewFailure?' stage='.$previewFailure->stage:'')
                     .$sqlState.$driverCode.' reference='.$reference);
                 $renderJson(['ok'=>false,'reference'=>$reference,
-                    'message'=>'No s’ha pogut completar l’operació. Recupera la preparació i revisa la matrícula abans de reintentar. Referència: '.$reference],
+                    'message'=>($previewFailure?->getMessage() ?? 'No s’ha pogut completar l’operació.')
+                        .' Recupera la preparació i revisa la matrícula abans de reintentar. Referència: '.$reference],
                     in_array($status,[403,409,422],true)?$status:503);
             }
             return;

@@ -286,3 +286,27 @@ assert(!signedGet('[data-prepare]').hidden && !signedGet('fieldset').disabled);
 assert(signedGet('[data-confirm]').hidden);
 assert.deepEqual(sent,['resume','apply_signed','resume','resume']);
 console.log('OK recovery after unconfirmed signed application');
+
+const preparing=originalPanel.cloneNode(true);
+delete preparing.dataset.ready;
+const draftHost=w.document.createElement('div');draftHost.append(preparing);w.document.body.append(draftHost);
+let availability='unverified';
+w.PrismaBaixa.init(draftHost,action=>({
+    done(cb){
+        assert.equal(action,'resume');
+        cb({ok:true,phase:'PREPARING',draft:recoveryDraft,sif_status:availability});
+        return this;
+    },fail(){return this;},always(cb){cb();}
+}));
+const draftResult=preparing.querySelector('[data-result]');
+preparing.querySelector('[data-resume]').click();
+assert.match(draftResult.textContent,/No s’ha pogut verificar l’expedient/);
+assert(draftResult.classList.contains('alert-danger'));
+assert(preparing.querySelector('[data-confirm]').hidden);
+assert(preparing.querySelector('#prisma-cancellation-notify').checked);
+availability='absent';
+preparing.querySelector('[data-resume]').click();
+assert.match(draftResult.textContent,/Encara no hi ha expedient/);
+assert(!draftResult.classList.contains('alert-danger'));
+assert(preparing.querySelector('[data-confirm]').hidden);
+console.log('OK WEB draft and independent SIF status recovery');
