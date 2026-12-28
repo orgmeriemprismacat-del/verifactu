@@ -1,5 +1,5 @@
 /* Baixa de curs V4. The parent shell also sizes other academic dialogs. */
-body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment:has(.pr-baixa) .modal-dialog {
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.modal:has(.pr-baixa) .modal-dialog {
     width:min(980px,96vw); max-width:min(980px,96vw); margin-inline:auto;
 }
 #prisma-modal-academic-enrollment:has(.pr-baixa) .modal-body { overflow-wrap:anywhere; }
@@ -104,4 +104,21 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-baixa
 /* Avoid a pale-on-pale frame when the secondary cancel action becomes primary. */
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-withdraw-actions [data-bs-dismiss].btn-primary {
     transition:none!important;background:#486aa9!important;color:#fff!important;opacity:1;
+}
+
+/* The shared academic stylesheet loads last. Only override it during a withdrawal. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment:has(.pr-baixa) .modal-content .modal-header {
+    background:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-body .pr-baixa :is(legend,h3,summary) {
+    color:#486aa9;
+}
+#prisma-modal-academic-enrollment .modal-body .pr-baixa input:is([type=radio],[type=checkbox]) {
+    accent-color:#486aa9;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment:has(.pr-baixa) .pr-withdraw-actions .btn-primary:not(:hover) {
+    background:#486aa9!important;border-color:#486aa9!important;color:white!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment:has(.pr-baixa) .pr-withdraw-actions .btn-outline-secondary:not(:hover) {
+    background:#f0f8ff!important;color:#486aa9!important;
 }
