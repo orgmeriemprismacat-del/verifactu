@@ -328,31 +328,51 @@ try {
             ||!is_int($payload['idpag'])||$payload['idpag']<1)
             throw SifException::validation('Invalid course invitation scope');
         $id=$payload['id_insc'];$idpag=$payload['idpag'];
-        \Prisma\Sif\Service\PaymentAccessOtpService::assertEnabled();
-        $reader=ConnectionFactory::makeManualWorkspaceObservationReader($config,'web',$actor);
-        $q=$reader->prepare("SELECT ID,IDPAG,TIPUS_INSC, `INSC CURS` AS ACTIVE,A_PAGAR,PAGAMENT,TIPUS_DESC,VALID_DESC
-            FROM inscripcions WHERE IDPAG=? LIMIT 2");
-        $q->execute([$idpag]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);
-        $row=$rows[0]??null;
-        if(count($rows)!==1||(int)$row['ID']!==$id||(int)$row['IDPAG']!==$idpag||$row['TIPUS_INSC']!=='I'
-            ||!in_array((string)$row['ACTIVE'],['0','1','M'],true)
-            ||(string)$row['TIPUS_DESC']==='4'
-            ||\Prisma\Sif\Service\ManualLinkedSettlementPolicy::cents((string)$row['A_PAGAR'])
-                <=\Prisma\Sif\Service\ManualLinkedSettlementPolicy::cents((string)$row['PAGAMENT']))
-            throw SifException::conflict('Original course is not payable');
-        // The current WEB projection is not a fiscal authorization.
-        // Verify the exact unbilled first-payment scope before offering a
-        // new invitation. A prior invoice or ambiguous balance belongs to
-        // its original payment owner, not to this initial invitation.
-        $observed=(new \Prisma\Sif\Repository\ManualLinkedSettlementReader())->read($reader,$sifDb,$id,['mode'=>'NONE']);
-        if(($observed['scope']['member_ids']??null)!==[$id]
-            ||($observed['scope']['idpag']??null)!==$idpag
-            ||($observed['plan']['action']??null)!=='PREINVOICE_CANDIDATE')
-            throw SifException::conflict('Original course payment requires existing coverage owner');
-        (new \Prisma\Sif\Service\PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($sifDb,$id,$idpag);
-        if(\Prisma\Sif\Service\CoursePayerEvents::latest($sifDb,$idpag,'LINK')!==null)
-            throw SifException::conflict('Current designated payer invitation must be retrieved in its owner');
-        $url=\Prisma\Sif\Service\CoursePaymentContinuationLink::nativeUrl($idpag,'development');
+        $invitationStage='OTP_CONFIGURATION';
+        try {
+            \Prisma\Sif\Service\PaymentAccessOtpService::assertEnabled();
+            $invitationStage='WEB_CONNECTION';
+            $reader=ConnectionFactory::makeManualWorkspaceObservationReader($config,'web',$actor);
+            $q=$reader->prepare("SELECT ID,IDPAG,TIPUS_INSC, `INSC CURS` AS ACTIVE,A_PAGAR,PAGAMENT,TIPUS_DESC,VALID_DESC
+                FROM inscripcions WHERE IDPAG=? LIMIT 2");
+            $q->execute([$idpag]);$rows=$q->fetchAll(\PDO::FETCH_ASSOC);
+            $row=$rows[0]??null;
+            if(count($rows)!==1||(int)$row['ID']!==$id||(int)$row['IDPAG']!==$idpag||$row['TIPUS_INSC']!=='I'
+                ||!in_array((string)$row['ACTIVE'],['0','1','M'],true)
+                ||(string)$row['TIPUS_DESC']==='4'
+                ||\Prisma\Sif\Service\ManualLinkedSettlementPolicy::cents((string)$row['A_PAGAR'])
+                    <=\Prisma\Sif\Service\ManualLinkedSettlementPolicy::cents((string)$row['PAGAMENT']))
+                throw SifException::conflict('Original course is not payable');
+            // The current WEB projection is not a fiscal authorization.
+            // Verify the exact unbilled first-payment scope before offering a
+            // new invitation. A prior invoice or ambiguous balance belongs to
+            // its original payment owner, not to this initial invitation.
+            $invitationStage='SIF_COVERAGE';
+            $settlementReader=new \Prisma\Sif\Repository\ManualLinkedSettlementReader();
+            $observed=$settlementReader->read($reader,$sifDb,$id,['mode'=>'NONE']);
+            if(($observed['scope']['member_ids']??null)!==[$id]
+                ||($observed['scope']['idpag']??null)!==$idpag
+                ||($observed['plan']['action']??null)!=='PREINVOICE_CANDIDATE')
+                throw SifException::conflict('Original course payment requires existing coverage owner');
+            $invitationStage='LINK_OWNER';
+            (new \Prisma\Sif\Service\PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($sifDb,$id,$idpag);
+            if(\Prisma\Sif\Service\CoursePayerEvents::latest($sifDb,$idpag,'LINK')!==null)
+                throw SifException::conflict('Current designated payer invitation must be retrieved in its owner');
+            $invitationStage='INVITATION_CODEC';
+            $url=\Prisma\Sif\Service\CoursePaymentContinuationLink::nativeUrl($idpag,'development');
+        } catch (\Throwable $error) {
+            $http=$error instanceof \DomainException?409:($error instanceof SifException
+                &&in_array($error->getCode(),[401,403,409,422,503],true)?$error->getCode():503);
+            if($invitationStage==='SIF_COVERAGE'&&isset($settlementReader))$invitationStage=$settlementReader->diagnosticPhase();
+            $reason=in_array($error->getMessage(),['PAYMENT_OTP_FEATURE_DISABLED','PAYMENT_OTP_SECRET_MISSING','COURSE_INVITATION_UNAVAILABLE','PAY_INVITATION_CODEC_INVALID','PAY_INVITATION_CODEC_UNAVAILABLE'],true)?$error->getMessage():'-';
+            $ref=bin2hex(random_bytes(8));
+            $cause=$error;
+            while(!$cause instanceof \PDOException&&$cause->getPrevious()!==null)$cause=$cause->getPrevious();
+            error_log(sprintf('SIF_MANUAL_COURSE_INVITATION ref=%s stage=%s http=%d reason=%s mysql_errno=%d source=%s:%d',
+                $ref,$invitationStage,$http,$reason,$cause instanceof \PDOException?(int)($cause->errorInfo[1]??0):0,basename($cause->getFile()),$cause->getLine()));
+            JsonResponse::send(['ok'=>false,'code'=>'COURSE_INVITATION_UNAVAILABLE','reference'=>$ref,'stage'=>$invitationStage,'reason'=>$reason],$http);
+            return;
+        }
         JsonResponse::send(['ok'=>true,'id_insc'=>$id,'idpag'=>$idpag,'url'=>$url,'otp_required'=>true]);
         return;
     }
@@ -372,7 +392,10 @@ try {
         try {
             $collection=\Prisma\Sif\Service\ManualLinkedSettlementPolicy::request($payload['collection']);
         } catch (\DomainException $error) {
-            throw SifException::validation('Invalid linked collection fields');
+            $ref=bin2hex(random_bytes(8));
+            error_log('SIF_MANUAL_LINKED_SETTLEMENT ref='.$ref.' stage=INPUT http=422 reason=INVALID_COLLECTION');
+            JsonResponse::send(['ok'=>false,'code'=>'LINKED_SETTLEMENT_INVALID','reference'=>$ref,'reason'=>'INVALID_COLLECTION','stage'=>'INPUT'],422);
+            return;
         }
         $settlementStage='WEB_CONNECTION';
         $settlementReader=new \Prisma\Sif\Repository\ManualLinkedSettlementReader();
@@ -395,6 +418,7 @@ try {
             $reason=$error instanceof \DomainException?match($error->getMessage()){
                 'Receipt requires reconciliation','Receipt ownership not verified'=>'RECEIPT_SCOPE_REVIEW',
                 'Declared amount differs from existing receipt'=>'RECEIPT_AMOUNT_MISMATCH',
+                'Declared date differs from existing receipt'=>'RECEIPT_DATE_MISMATCH',
                 'Purchase changed during observation','Anchor changed'=>'PURCHASE_CHANGED',
                 default=>'REVIEW',
             }:'-';

@@ -31,7 +31,8 @@ final class ManualLinkedSettlementPolicy
         $mode=$value['mode'];
         $keys=match($mode){
             'NONE'=>['mode'],
-            'EXISTING','TPV'=>['mode','reference'],
+            'EXISTING'=>['mode','reference'],
+            'TPV'=>(array_key_exists('date',$value)||array_key_exists('amount',$value))?['mode','reference','date','amount']:['mode','reference'],
             'TRANSFER'=>['mode','reference','bank','date','amount'],
             default=>throw new DomainException('Unknown linked collection situation')
         };
@@ -43,11 +44,11 @@ final class ManualLinkedSettlementPolicy
             throw new DomainException('Invalid receipt reference');
         if($mode==='TPV'&&!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$ref))
             throw new DomainException('Invalid Redsys order');
-        if($mode==='TRANSFER'){
+        if($mode==='TRANSFER'||($mode==='TPV'&&array_key_exists('date',$value))){
             $date=$value['date']??null;
             $tz=new \DateTimeZone('Europe/Madrid');
             $day=is_string($date)?\DateTimeImmutable::createFromFormat('!Y-m-d',$date,$tz):false;
-            if(!in_array($value['bank']??null,['BBVA','CAIXA'],true)||!$day||$day->format('Y-m-d')!==$date
+            if(($mode==='TRANSFER'&&!in_array($value['bank']??null,['BBVA','CAIXA'],true))||!$day||$day->format('Y-m-d')!==$date
                 ||$day>new \DateTimeImmutable('today',$tz)||self::cents($value['amount'])<=0)
                 throw new DomainException('Invalid declared transfer');
             $value['amount']=self::money(self::cents($value['amount']));

@@ -107,10 +107,10 @@ try {
             if(!$f||$f['UUID_FACTURA']!==$uuid||$f['NUM_VISIBLE']!==$result['num_visible'])return $result;
             $result['aeat_status']=$f['ESTAT_AEAT'];
             $result['aeat_transmission_enabled']=getenv('SIF_AEAT_ENABLED')==='0'?false:(getenv('SIF_AEAT_ENABLED')==='1'?true:null);
-            if(!isset($result['document_status'])){
+            {
                 $docs=\Prisma\Sif\Service\InvoicePaymentLinkService::rows($sif,
                     "SELECT ID,UUID_FACTURA,TIPUS,ESTAT FROM factura_documents WHERE UUID_FACTURA=? AND TIPUS='PDF' ORDER BY ID DESC LIMIT 1",[$uuid]);
-                $result+=\Prisma\Sif\Service\ManualLinkedInvoiceResultReadModel::document($docs[0]??null,$uuid);
+                $result=array_replace($result,\Prisma\Sif\Service\ManualLinkedInvoiceResultReadModel::document($docs[0]??null,$uuid));
             }
         }catch(\Throwable){/* Metadata not available: retain original durable result. */}
         return $result;

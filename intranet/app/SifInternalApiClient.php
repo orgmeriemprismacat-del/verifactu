@@ -1148,6 +1148,17 @@ class SifInternalApiClient
             $actorId,$roles,['action'=>'manual_course_payment_invitation','id_insc'=>$anchor,'idpag'=>$idpag]);
         if(($reply['_http_status']??null)===409)
             throw new RuntimeException('Consulta el pagador autoritzat de la matrícula o la factura original abans de cobrar.',409);
+        if(($reply['_http_status']??null)!==200){
+            $ref=$reply['reference']??null;
+            $phase=$reply['stage']??null;
+            $reason=$reply['reason']??null;
+            $ref=is_string($ref)&&preg_match('/^[a-f0-9]{16}$/D',$ref)?$ref:'-';
+            $phase=is_string($phase)&&preg_match('/^[A-Z_]{1,40}$/D',$phase)?$phase:'UNKNOWN';
+            $reason=in_array($reason,['PAYMENT_OTP_FEATURE_DISABLED','PAYMENT_OTP_SECRET_MISSING','COURSE_INVITATION_UNAVAILABLE','PAY_INVITATION_CODEC_INVALID','PAY_INVITATION_CODEC_UNAVAILABLE'],true)?$reason:'-';
+            error_log(sprintf('INTRA_MANUAL_COURSE_INVITATION http=%d pay_ref=%s stage=%s reason=%s',(int)($reply['_http_status']??0),$ref,$phase,$reason));
+            if($ref!=='-'&&($reply['_http_status']??null)===503)throw new ManualLinkedSettlementUnavailable($ref,$reason==='-'?$phase:$reason);
+            if(in_array($reply['_http_status']??null,[401,403,422],true))throw new RuntimeException('No s’ha autoritzat l’enllaç de pagament per a aquesta matrícula.',(int)$reply['_http_status']);
+        }
         $url=$reply['url']??null;
         if(($reply['_http_status']??null)!==200||($reply['ok']??null)!==true||($reply['otp_required']??null)!==true
             ||($reply['id_insc']??null)!==$anchor||($reply['idpag']??null)!==$idpag
@@ -1183,6 +1194,7 @@ class SifInternalApiClient
                 409=>[match($reply['reason']??null){
                     'RECEIPT_SCOPE_REVIEW'=>'El SIF ha localitzat una referència de cobrament que no pot atribuir inequívocament a aquesta compra. Revisa-la; no registris el cobrament de nou.',
                     'RECEIPT_AMOUNT_MISMATCH'=>'L’import declarat no coincideix amb el cobrament que ja consta al SIF.',
+                    'RECEIPT_DATE_MISMATCH'=>'La data declarada no coincideix amb el cobrament que ja consta al SIF.',
                     'PURCHASE_CHANGED'=>'La compra ha canviat durant la comprovació. Torna a cercar-la.',
                     default=>'El SIF ha detectat que cal revisar la conciliació del cobrament abans de continuar.',
                 },409],

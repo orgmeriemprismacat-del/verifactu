@@ -394,8 +394,10 @@ final class ManualLinkedSettlementReader
             ||($request['mode']==='TRANSFER'&&$p['METODE']!=='TRANSFERENCIA'))
             throw new DomainException('Receipt requires reconciliation');
         $total=Policy::cents($p['IMPORT']);$assigned=0;$byInvoice=[];$corrections=null;
-        if($request['mode']==='TRANSFER'&&Policy::cents($request['amount'])!==$total)
+        if(isset($request['amount'])&&Policy::cents($request['amount'])!==$total)
             throw new DomainException('Declared amount differs from existing receipt');
+        if($request['mode']==='TPV'&&isset($request['date'])&&substr((string)$p['DATA_MOVIMENT'],0,10)!==$request['date'])
+            throw new DomainException('Declared date differs from existing receipt');
         $alloc=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT FROM payment_allocation WHERE UUID_PAYMENT=? LIMIT 501',[$uuid],500);
         foreach($alloc as $a){
             $f=self::uuid($a['UUID_FACTURA']);

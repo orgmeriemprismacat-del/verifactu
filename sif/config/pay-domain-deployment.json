@@ -1769,6 +1769,7 @@
     "database/migrations/2026_12_24_999001_historical_fund_fiscal_link.sql",
     "database/migrations/2026_12_24_999002_historical_fund_fiscal_slice.sql",
     "database/migrations/2026_12_24_999003_historical_fiscal_lot_provenance.sql",
+    "database/migrations/2026_12_28_999004_repair_historical_fiscal_view_collations.sql",
     "database/migrations/2026_12_27_999004_historical_consumption_fiscal_scope.sql",
     "database/migrations/2026_12_27_999005_historical_compensation_fiscal_binding.sql",
     "database/migrations/2026_12_27_999006_uc004_multiline_economic.sql",

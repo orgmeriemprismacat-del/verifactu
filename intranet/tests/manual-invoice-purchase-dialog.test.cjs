@@ -26,7 +26,8 @@ assert.match(js,/if\(!\['NONE','TRANSFER','EXISTING','TPV'\]\.includes\(m\)\)ret
 assert.match(js,/if\(m!=='NONE'\)collection.reference=reference.value.trim\(\)/);
 assert.match(js,/confirm.hidden=m==='TPV_NEW'/);
 assert.match(js,/confirm.textContent=m==='NONE'\?'Preparar factura pendent'/);
-assert.match(js,/date.required=m==='TRANSFER';amount.required=m==='TRANSFER'/);
+assert.match(js,/date.required=amount.required=\['TRANSFER','TPV'\].includes\(m\)/);
+assert.match(js,/referenceKindBox.hidden=!hasBoth/);
 assert.match(js,/callApi\('COURSE_PAYMENT_INVITATION'/);
 assert.doesNotMatch(js,/\/enllac-pagament-curs\.php\?idInsc=/);
 assert.match(endpoint,/CoursePaymentContinuationLink::nativeUrl/);

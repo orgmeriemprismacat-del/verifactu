@@ -175,7 +175,6 @@ try {
       <button type="button" class="manual-button" id="manual-linked-recover">Recuperar operació</button>
       <div id="manual-linked-history" aria-live="polite"></div>
     </section>
-    <p class="manual-note">Els imports són la projecció WEB del mode transitori. La selecció no autoritza una factura ni el registre de diners; cal contrastar la cobertura fiscal i el cobrament amb el SIF.</p>
   </section>
   <form id="manual-invoice-form" novalidate hidden>
     <div data-step="2" hidden>
@@ -213,7 +212,6 @@ try {
           <div id="manual-receipt-result" class="manual-receipt-result" role="status" aria-live="polite"></div>
         </div></div></div>
         <label id="manual-historical-operation-field" hidden>Referència acreditada de l’operació <input name="historical_operation_reference" maxlength="80"></label>
-        <details id="manual-reference-help"><summary>On trobo la referència?</summary><p class="manual-note">Consulta l’identificador del moviment al justificant bancari o al registre SIF. No utilitzis un número inventat.</p></details>
         <label id="manual-receipt-notes-field">Observacions del cobrament (opcional)
           <textarea name="receipt_notes" rows="3" maxlength="500" placeholder="Anotació interna del moviment"></textarea>
         </label>
@@ -320,25 +318,17 @@ try {
       <p id="manual-confirm-intro" class="manual-note">Confirma les dades i genera la factura. El SIF processarà el PDF i el registre AEAT, cadascun amb el seu estat.</p>
       <details class="manual-issue-sample" id="manual-independent-issue-sample"><summary>Veure de nou la mostra de la factura</summary><div id="manual-issue-preview" class="manual-paper manual-issue-preview"></div></details>
       <p id="manual-sif-availability" class="manual-alert"><strong>Emissió condicionada:</strong> el SIF ha de confirmar l’entitat, el cobrament i l’absència de duplicats. CURS, PACK i GRUP conserven el seu circuit fiscal especialitzat.</p>
+      <p id="manual-aeat-confirmation" class="manual-note">Registre AEAT: pendent de confirmar al SIF.</p><p id="manual-mail-confirmation" class="manual-note">Destinatari de la factura pendent de confirmar.</p>
+      <div class="manual-review-confirmations">
+        <label class="manual-check"><input id="manual-confirm-sif" type="checkbox"> <span id="manual-confirm-sif-text">Confirmo les dades, els imports i el destinatari del correu.</span></label>
+      </div>
+      <section id="manual-invoice-issued-result" class="manual-subsection" hidden aria-live="polite">
+        <div class="manual-result-hero"><div><span>Número de factura</span><p id="manual-issued-number"></p></div><p id="manual-economic-status"></p></div>
       <div class="manual-final-grid" id="manual-result-grid" hidden>
         <div><strong>Factura i PDF</strong><span id="manual-pdf-status">No generats</span></div>
         <div><strong>Registre AEAT</strong><span id="manual-aeat-status">Pendent de confirmar</span></div>
         <div><strong>Correu de resguard</strong><span id="manual-resguard-status">No enviat</span></div>
       </div>
-      <p id="manual-aeat-confirmation" class="manual-note">Registre AEAT: pendent de confirmar al SIF.</p><p id="manual-mail-confirmation" class="manual-note">Destinatari de la factura pendent de confirmar.</p>
-      <div class="manual-review-confirmations">
-        <label class="manual-check"><input id="manual-confirm-sif" type="checkbox"> <span id="manual-confirm-sif-text">Confirmo les dades, els imports i el destinatari del correu.</span></label>
-      </div>
-      <div class="manual-inline">
-        <button type="button" id="manual-issue" class="manual-button" disabled>Emetre factura amb el SIF</button>
-        <button type="button" id="manual-reconcile" class="manual-button manual-outline" hidden>Comprovar resultat de l’emissió</button>
-        <button type="button" id="manual-close-unissued" class="manual-button manual-outline" hidden>Tancar intent sense emissió</button>
-      </div>
-      <div id="manual-tpv-issue-result" aria-live="polite"></div>
-      <button type="button" id="manual-new-invoice" class="manual-button manual-outline" hidden>Preparar una altra factura</button>
-      <section id="manual-invoice-issued-result" class="manual-subsection" hidden aria-live="polite">
-        <h4>Factura emesa pel SIF</h4>
-        <p id="manual-issued-number"></p>
         <details class="manual-technical"><summary>Referència tècnica</summary><p id="manual-issued-identity"></p></details>
         <div class="manual-inline" id="manual-issued-actions">
           <a id="manual-view-issued" class="manual-button manual-outline" hidden>Veure factura</a>
@@ -347,10 +337,8 @@ try {
           <a href="/alumnes/factura/" class="manual-button manual-outline">Consultar factures</a>
         </div>
         <p id="manual-document-result" class="manual-note" role="status"></p>
-        <p id="manual-economic-status" class="manual-note"></p>
         <div id="manual-issued-payment-link" hidden></div>
         <p id="manual-primary-mail-status" class="manual-note" hidden></p>
-        <p>Consulta la factura i el PDF immutable a «Consulta de factures». El PDF, l’AEAT i el correu tenen estats independents que actualitzen els workers corresponents.</p>
         <p id="manual-optional-mail-pending" class="manual-note" hidden>Quan el PDF estigui preparat, podràs decidir si vols enviar una còpia addicional. Actualitza l'estat amb el botó de comprovació.</p>
         <section id="manual-optional-mail" class="manual-subsection" hidden>
           <h4>Vols enviar una còpia de la factura?</h4>
@@ -368,6 +356,13 @@ try {
           <p id="manual-optional-result" class="manual-note" role="status"></p>
         </section>
       </section>
+      <div class="manual-inline">
+        <button type="button" id="manual-issue" class="manual-button" disabled>Emetre factura amb el SIF</button>
+        <button type="button" id="manual-reconcile" class="manual-button manual-outline" hidden>Comprovar resultat de l’emissió</button>
+        <button type="button" id="manual-close-unissued" class="manual-button manual-outline" hidden>Tancar intent sense emissió</button>
+        <button type="button" id="manual-new-invoice" class="manual-button manual-outline" hidden>Preparar una altra factura</button>
+      </div>
+      <div id="manual-tpv-issue-result" aria-live="polite"></div>
       
     </section>
 
