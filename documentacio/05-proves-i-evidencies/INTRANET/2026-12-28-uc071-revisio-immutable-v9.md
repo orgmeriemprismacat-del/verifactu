@@ -23,3 +23,24 @@
 En sessió autenticada de la intranet DEV, amb recàrrega, s'ha observat JS **9.17-uc071** i CSS **20261228-v9-context**; capçalera computada #145680; creu desplaçada; icona d'origen absent; text antic de mode transitori i avís antic de formes de pagament encara visibles. Aquesta observació no és una prova de 9.20/9.21. En evidència 9.17 anterior constava WRITER_PROFILE_MISSING al perfil dedicat de WEB. El nou codi no relaxa els controls.
 
 **NO GO per tancar UC071 operativament** fins a verificar la revisió desplegada, revalidar el perfil dedicat i permisos WEB, tarifes de gestió, mètodes/atribució SIF i PAY, Moodle, historial, FAC044 i correus, i acreditar efectes del circuit autoritzats en DEV. No s'ha realitzat cap desplegament, migració, flag, confirmació real ni mutació d'una matrícula.
+
+## Smoke DEV real 9.21 posterior a la fusió
+
+**28/12/2026.** PR #2650 integrada a main. Recàrrega d'una sessió autenticada DEV: JS `9.21-uc071`, CSS `20261228-v9-review`. La revisió substitueix, només per les comprovacions següents, l'observació anterior de 9.17. No es publiquen dades d'identitat, matriculació ni adreces electròniques.
+
+| Comprovació real | Resultat |
+|---|---|
+| Capçalera i creu | PASS: fons computat #486aa9, botó #f0f8ff, creu a 24 px del marge dret. |
+| Icones i textos | PASS: icones SVG origen/historial, no apareix la banda antiga ni l'avís genèric de formes de pagament; Moodle distingeix grup WEB d'accés no comprovat. |
+| Catàleg | PASS: selector any 2027, mesos gener–agost, cursos d'abril i dades de durada/dates. |
+| Matrícula individual impagada, curs més econòmic | PASS: 80 → 60 €, pagat 0 €, pendent 60 €, sense despeses. |
+| Correu | PASS: esborrany real al servidor, recipient i assumpte presents, iframe previsualitzat; Continuar habilitat. Sense enviament. |
+| Revisió | PASS: comparativa amb tarifes origen/destí, efectes i botó Tornar a editar. |
+| Matrícula individual pagada | PASS lectura: TPV acreditat, 180 € WEB i cobrament SIF de 180 €. |
+| Devolució parcial | PASS previsualització: destí 60 €, excés 120 €, proposta de retorn 40 €, 140 € de traspàs previst dels quals 80 € d'excés vinculat al destí. Sense executar ni reservar diners. |
+| Factura | PARCIAL: document SIF trobat i cobrament visible, però línies vinculades 200 € vs total document 180 €; no acreditada atribució íntegra i PDF no disponible. No es genera cap rectificativa ni nova factura. |
+| Despeses de gestió 40 h | BLOQUEJAT: valor de tarifa invàlid a Intranet; Continuar desactivat. |
+| Històric | PARCIAL: diari sense registres; relació anterior no verificada i historial de gestions de pagament no disponible. |
+| Confirmació | BLOQUEJAT en ambdós casos: falta configurar el perfil d'escriptura de Canvi de curs a WEB (WRITER_PROFILE_MISSING); botó de confirmació desactivat. |
+
+**NO GO operatiu**: queda pendent configurar/verificar el perfil WEB, corregir la tarifa de gestió vigent, acreditar tota l'atribució SIF (incloent descompte, línies i PDF), contrastar historial i accessos efectius Moodle/PAY, verificar altres casos (baixa individual X sense expedient, fraccions, jornades, devolució FAC044 i correus a tutoria) i provar l'execució autoritzada de principi a fi. Cap confirmació, cobrament, traspàs, devolució, canvi acadèmic, enviament, configuració ni desplegament fet durant el smoke. L'evidència procedeix de la UI DEV, no de fixtures.
