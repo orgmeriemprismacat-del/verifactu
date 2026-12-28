@@ -29,3 +29,11 @@ No hi ha cap canvi del càlcul, titularitat, factura, executor o flags.
   `php intranet/scripts/audit-course-change-dev.php 40` al hosting DEV,
   qualificar l'escriptor i els propietaris; validar casos reals amb dades
   QA, sense activar cap flag ni desplegar des d'aquest PR.
+
+## Revalidació autenticada DEV posterior a #2715
+
+- Accés recuperat i asset observat **9.21-uc071**, no 9.24 ni prova d'execució del PHP integrat a #2715. Cap desplegament fet.
+- Modal real: capçalera RGB(72,106,169), creu de tancament, secundaris RGB(240,248,255), quatre títols amb icona, historial amb icona, camp de curs de destí únic i panell econòmic amb ajust. Moodle mostra accés pendent de comprovació, no retirada deduïda. Sense banda genèrica al formulari.
+- Matrícula individual de 40 h sense cobrament: any 2027, abril, catàleg real de 15 cursos, selecció de destí i dates PASS, tarifa d'alumne 80,00 €, ordinària 90,00 €, total i pendent 80,00 €. Tipus 4: missatge `L’import de la tarifa de gestió no és vàlid. Cal revisar el valor del paràmetre vigent a Intranet.` Tipus 0: Continuar habilitat, revisió origen/destí, efectes PAY/Moodle, previsualització de correu amb enviament desactivat. Botó final desactivat: `Falta configurar el perfil d’escriptura de Canvi de curs a WEB.`
+- Matrícula de QA amb pagament TPV 80,00 € i expedient FAC044 en incidència; reservat/autoritzat 80,00 €, retornat zero. Previsualització del destí: `Revisa l’expedient de devolució abans de traspassar imports.` Continuar desactivat. No s'ha convertit una reserva en diners traspassables.
+- Tancades les revisions sense confirmar, sense desar canvis ni enviar correus. No s'ha provat cap execució, cobrament, traspàs, rectificativa ni canvi Moodle real. No s'ha acreditat disponibilitat d'historial complet. **NO GO** operatiu: revisar la tarifa real i el perfil dedicat amb l'auditoria CLI i desplegar el codi revisat quan s'autoritzi.
