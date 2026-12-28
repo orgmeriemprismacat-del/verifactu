@@ -31,6 +31,19 @@ if (in_array($argv[1]??'', ['--commands','--registered','--visual'],true)) {
     echo IntranetEnrollmentAcademicReader::renderCancellationContext(123,$fixture,'','');
     return;
 }
+$unsigned=IntranetCancellationModal::render(true,['author'=>' ']+$fixture);
+check(str_contains($unsigned,'signatura de l’operador') && !str_contains($unsigned,'data-student')
+    && !str_contains($unsigned,'Hola Anna,') && str_contains($unsigned,'REFUND_PARTIAL'),'No unsigned previews');
+$incomplete=IntranetCancellationModal::render(true,['previewIncomplete'=>true]+$fixture);
+check(str_contains($incomplete,'altres inscripcions') && !str_contains($incomplete,'data-student')
+    && !str_contains($incomplete,'signatura de l’operador'),'Do not guess other active courses');
+require_once __DIR__.'/../app/Usuari.php';
+require_once __DIR__.'/../app/IntranetCancellationOperator.php';
+$sessionOperator=new Usuari();
+$sessionOperator->replaceProfile('Núria','Serra',null);
+$verified=IntranetCancellationOperator::individual($sessionOperator);
+check(substr_count(IntranetCancellationModal::render(true,$verified+$fixture),'Núria Serra')===2,
+    'Authenticated session profile signs both previews without a department');
 foreach (['KEEP', 'REFUND_TOTAL', 'REFUND_PARTIAL', 'REVIEW'] as $option) {
     check(str_contains($html, 'value="' . $option . '"'), 'Missing draft option ' . $option);
 }

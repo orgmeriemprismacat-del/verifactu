@@ -93,6 +93,12 @@ final class IntranetCancellationModal
 
     private static function previews(array $e, ?int $paid, array $choices): string
     {
+        if (!empty($e['previewIncomplete'])) {
+            return '<p class="alert alert-warning" role="status">No s’han pogut comprovar les dades del curs o les altres inscripcions. Torna a obrir la baixa per veure els correus.</p>';
+        }
+        if (trim((string)($e['author']??''))==='') {
+            return '<p class="alert alert-warning" role="status">No s’ha pogut verificar la signatura de l’operador. Revisa el perfil de la intranet i torna a obrir la baixa per veure els correus.</p>';
+        }
         [$fields,$signature]=self::mailFields($e,$paid);
         $out = '';
         if ($paid !== null) {
