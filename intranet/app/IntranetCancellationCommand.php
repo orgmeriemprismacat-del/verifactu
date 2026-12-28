@@ -869,6 +869,9 @@ final class IntranetCancellationCommand
             self::ensure(!$job || $job['actor']===$actor,'Un altre operador ja està gestionant la baixa.');
             self::ensure($batch===null || $finalTicket===null,'La baixa pertany a un altre circuit.');
             self::assertBatchJob($job,$batch);
+            if ($batch===null && $finalTicket===null) {
+                $clientForOperation=static fn():SifInternalApiClient=>SifInternalApiClient::forIndividualCancellation();
+            }
             if ($batch!==null) {
                 if ($job===null) {
                     $hint=self::one($db,'SELECT OBSERVACIONS FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ?',[$id,$dni]);

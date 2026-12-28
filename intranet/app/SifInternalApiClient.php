@@ -392,6 +392,15 @@ class SifInternalApiClient
             ?? getenv('SIF_INTERNAL_ENROLLMENT_CANCELLATION_SIGNED_PATH')
             ?: '/api/enrollment-cancellations/manage.php'
         ));
+        // The default DEV URL is the invoice query, not the UC006 endpoint.
+        // Match the exact pinned origin and signed path used by PAY DEV.
+        if ($cancellationUrl===null && trim((string)getenv('SIF_ENROLLMENT_CANCELLATION_API_URL'))===''
+            && getenv('SIF_ENV')==='development'
+            && $this->url==='https://pay-dev.prisma.cat/api/factures/query.php'
+            && $this->signedPath==='/api/factures/query.php'
+            && $this->cancellationSignedPath==='/api/enrollment-cancellations/manage.php') {
+            $this->cancellationUrl=$this->urlWithPath($this->url,$this->cancellationSignedPath,$this->signedPath);
+        }
         $this->paymentSignedPath = trim((string) (
             $paymentSignedPath
             ?? getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH')
@@ -2039,6 +2048,17 @@ class SifInternalApiClient
         );
     }
 
+    private bool $individualCancellation=false;
+
+    /** Private server-side context. Never accepted from the AJAX body. */
+    public static function forIndividualCancellation():self
+    {
+        $client=new self();
+        if (getenv('SIF_ENV')!=='development') throw new RuntimeException('Individual cancellation outside DEV',503);
+        $client->individualCancellation=true;
+        return $client;
+    }
+
     public function manageEnrollmentCancellation(
         string $actorId,
         array $roles,
@@ -2048,6 +2068,9 @@ class SifInternalApiClient
             throw new RuntimeException('SIF enrollment cancellation API is not configured');
         }
 
+        if ($this->individualCancellation && in_array($payload['action']??null,['status','preview'],true)) {
+            $payload['individual_preparation']=true;
+        }
         if ($this->cur010CommandContext!==null) {
             if ($this->devScope!=='CUR010'||array_key_exists('cur010_context',$payload))
                 throw new RuntimeException('CUR010_CHILD_BINDING_UNVERIFIED',409);
