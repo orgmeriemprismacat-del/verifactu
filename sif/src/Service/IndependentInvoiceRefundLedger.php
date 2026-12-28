@@ -102,7 +102,8 @@ final class IndependentInvoiceRefundLedger
         self::need(is_array($binding));
         self::assertRights($part,$binding,$evidence['beneficiary']??[]);
         $matches=array_values(array_filter($applications,static fn($a)=>$a['credit']===($binding['uuid_credit']??null)
-            &&$a['invoice']===($part['uuid_factura']??null)));
+            &&$a['invoice']===($part['uuid_factura']??null)
+            &&(!isset($part['uuid_application'])||$a['payment']===$part['uuid_application'])));
         self::need(count($matches)===1);
         $app=$matches[0];
         $roots=$part['origin_payment_uuids']??null;
@@ -158,6 +159,104 @@ final class IndependentInvoiceRefundLedger
         return $records;
     }
 
+    /** V3 records the specialist subset of the full physical receipt.
+     * Each application gets a distinct signed slice, even in one case.
+     * Direct USOC slices carry no application, and never consume a wallet. */
+    public static function appendMixed(PDO $db,string $payment,array $slices,array $evidence):array
+    {
+        self::need($db->inTransaction()&&UsocEntityRefundOwner::selected()&&ManualLinkedRuntime::fenceEnabled()&&$slices!==[]);
+        $records=[];
+        foreach($slices as $s){
+            $records[]=['payment'=>$payment,'application'=>$s['application'],'cents'=>$s['cents'],'case'=>$s['case'],
+                'evidence_id'=>$evidence['evidence_id'],'digest'=>$evidence['source_evidence_sha256'],
+                'external_refund_id'=>$evidence['external_refund_id'],'reference'=>$evidence['reference'],'bank'=>$evidence['bank'],'settled_at'=>$evidence['settled_at'],
+                'method'=>$evidence['method'],'beneficiary'=>$evidence['beneficiary'],'part'=>$s['part'],'redsys_origin'=>$evidence['redsys_origin']??null];
+        }
+        $receipt=array_intersect_key($evidence,array_flip(['version','environment','status','currency','method','beneficiary','amount',
+            'allocations','evidence_id','source_evidence_sha256','external_refund_id','reference','bank','settled_at','redsys_origin']));
+        $data=['version'=>3,'receipt'=>$receipt,'returns'=>$records];
+        self::verifyMixedRecords($db,$payment,$data);
+        (new SifAuditEventRepository())->append($db,['request_id'=>$payment,'correlation_id'=>$payment,
+            'action'=>self::ACTION,'result'=>'SUCCEEDED','resource_type'=>self::RESOURCE,'resource_id'=>$payment,
+            'source_environment'=>TransitionalBusinessRuntime::auditEnvironment(),'source_channel'=>'INTRANET','actor_type'=>'SYSTEM',
+            'after_hash'=>self::hash($data),'changeset'=>$data]);
+        self::need(self::hash(self::readAll($db,$payment))===self::hash($records));
+        return $records;
+    }
+
+    /** Validate the whole payment, not just the specialist subset. Only member
+     * portions may have enrollment fund movements. The UC028 journal verifies
+     * those movements and the native journal independently. */
+    private static function verifyMixedRecords(PDO $db,string $payment,array $data):array
+    {
+        $e=$data['receipt'];$records=$data['returns'];
+        $plan=(new RefundRegistrationSourceResolver())->receiptPlan($e);
+        self::need(is_array($records)&&array_is_list($records)&&count($records)>0&&count($records)<=50);
+        self::assertTpvOrigin($db,$e);
+        $expected=array_map([self::class,'hash'],RefundRegistrationSourceResolver::specialist($e)['allocations']);
+        $actual=[];$apps=[];$roots=[];$caseScopes=[];
+        foreach($records as $r){
+            $part=$r['part'];$kind=RefundRegistrationSourceResolver::kind($part);$app=$r['application'];$root=$part['uuid_factura'];
+            self::need(in_array($kind,['FREE','USOC'],true)&&$r['payment']===$payment&&CourseReceiptOwnershipJournal::uuid($r['case'])
+                &&is_int($r['cents'])&&$r['cents']>0&&$r['cents']===RefundRegistrationSourceResolver::cents($part['amount'])
+                &&$r['evidence_id']===$e['evidence_id']&&$r['digest']===$e['source_evidence_sha256']
+                &&$r['method']===$e['method']&&$r['beneficiary']===$e['beneficiary']&&$r['redsys_origin']===($e['redsys_origin']??null));
+            foreach(['external_refund_id','reference','bank','settled_at'] as $f)self::need($r[$f]===$e[$f]);
+            $target=$root.'|'.($kind==='FREE'?'E:'.$part['uc004_entity_line']:'USOC:'.$part['source_enrollment_id']);
+            if(isset($caseScopes[$r['case']]))self::need($caseScopes[$r['case']]===$target);
+            $caseScopes[$r['case']]=$target;
+            if($app!==null){
+                self::need(is_array($app)&&!isset($apps[$app['payment']])
+                    &&($app['kind']??null)===($kind==='FREE'?'FREE_LINE':'USOC_ENTITY')
+                    &&self::hash(IndependentInvoiceCompensationOwner::prior($db,$app['payment']))===self::hash($app));
+                $apps[$app['payment']]=true;
+                self::need(self::hash(self::select([$app],[],$part,$e))===self::hash($app));
+                $credit=InvoicePaymentLinkService::one($db,'SELECT HOLDER_TYPE,HOLDER_NIF_CIF FROM credit_balance WHERE UUID_CREDIT=? FOR UPDATE',[$app['credit']]);
+                self::need(is_array($credit)&&$credit['HOLDER_TYPE']===$part['owner_type']
+                    &&'NIF:'.strtoupper(trim((string)$credit['HOLDER_NIF_CIF']))===$part['owner_ref']);
+            }else{
+                self::need($kind==='USOC'&&!isset($part['credit_ownership_bindings']));
+                self::assertOwnerRight($part,$e['beneficiary']);
+                // Direct USOC funds have exactly the original invoice scope.
+                $sourceTotal=0;
+                foreach($part['origin_payment_uuids'] as $origin){
+                    $source=InvoicePaymentLinkService::one($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$origin]);
+                    $a=InvoicePaymentLinkService::rows($db,'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$origin]);
+                    self::need(is_array($source)&&$source['TIPUS_MOVIMENT']==='CHARGE'&&$source['ESTAT']==='CONFIRMED'&&$source['IDPAG']===null
+                        &&count($a)===1&&$a[0]['UUID_FACTURA']===$root&&$a[0]['TIPUS_ASSIGNACIO']==='INVOICE_PAYMENT'
+                        &&DecimalAmount::cents($a[0]['IMPORT_ASSIGNAT'])===DecimalAmount::cents($source['IMPORT'])
+                        &&InvoicePaymentLinkService::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? FOR UPDATE',[$origin])===[]);
+                    $sourceTotal+=DecimalAmount::cents($source['IMPORT']);
+                }
+                self::need($sourceTotal>=$r['cents']);
+            }
+            $actual[]=self::hash($part);$roots[$root]=true;
+        }
+        sort($expected,SORT_STRING);sort($actual,SORT_STRING);self::need($expected===$actual);
+        $p=InvoicePaymentLinkService::one($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$payment]);
+        $rows=InvoicePaymentLinkService::rows($db,'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA FOR UPDATE',[$payment]);
+        $actual=array_map(static fn($r)=>['uuid_factura'=>$r['UUID_FACTURA'],'amount'=>$r['IMPORT_ASSIGNAT'],'allocation_type'=>$r['TIPUS_ASSIGNACIO']],$rows);
+        self::need(is_array($p)&&$p['TIPUS_MOVIMENT']==='REFUND'&&$p['ESTAT']==='CONFIRMED'&&$p['IDPAG']===null&&empty($p['DS_ORDER'])
+            &&$p['METODE']===$e['method']&&$p['PROVIDER_REF']===$e['external_refund_id']&&$p['REFERENCIA_BANCARIA']===$e['reference']
+            &&$p['BANK_NAME']===$e['bank']&&$p['DATA_MOVIMENT']===$e['settled_at']
+            &&DecimalAmount::cents($p['IMPORT'])===RefundRegistrationSourceResolver::cents($e['amount'])
+            &&$actual===$plan['allocations']&&RefundRegistrationReceiptClaim::imported($db,'DEVELOPMENT',$e['source_evidence_sha256'])===$e['evidence_id']);
+        foreach(array_keys($roots) as $root)self::need(InvoicePaymentLinkService::rows($db,
+            'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND UUID_FACTURA=? FOR UPDATE',[$payment,$root])===[]);
+        foreach ([['PROVIDER_REF|'.$e['external_refund_id']],['BANK_REFERENCE|'.$e['reference'],'BANK_REF|'.$e['reference']]] as $keys) {
+            $claims=InvoicePaymentLinkService::rows($db,'SELECT UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_KEY IN ('.implode(',',array_fill(0,count($keys),'?')).') FOR UPDATE',$keys);
+            self::need($claims!==[]);
+            foreach($claims as $claim)self::need($claim['UUID_PAYMENT']===$payment);
+        }
+        return $records;
+    }
+
+    public static function forInvoice(PDO $db,string $payment,string $root):array
+    {
+        return array_values(array_filter(self::readAll($db,$payment),static fn($r)=>
+            ($r['part']['uuid_factura']??$r['application']['invoice']??null)===$root));
+    }
+
     /** Single-case consumers (USOC) must never accidentally consume a batch. */
     public static function read(PDO $db,string $payment):?array
     {
@@ -176,6 +275,10 @@ final class IndependentInvoiceRefundLedger
         self::need(count($rows)===1);
         $data=json_decode($rows[0]['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
         $v=$data['version']??null;
+        if($v===3){
+            self::need(hash_equals((string)$rows[0]['AFTER_HASH'],self::hash($data)));
+            return self::verifyMixedRecords($db,$payment,$data);
+        }
         $records=$v===1?[$data['return']??null]:($data['returns']??null);
         self::need(in_array($v,[1,2],true)&&is_array($records)&&array_is_list($records)&&count($records)>=1&&count($records)<=50
             &&hash_equals((string)$rows[0]['AFTER_HASH'],self::hash($v===1?$records[0]:$records)));

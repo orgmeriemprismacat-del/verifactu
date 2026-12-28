@@ -19,7 +19,6 @@ final class IndependentInvoicePendingRefund
     private const SCHEMA='FAC044_INDEPENDENT_COMPENSATION_RETURN_V1';
     private const REVIEW='uc004_independent_review';
     private const RETURNED='uc004_independent_return';
-    private static ?array $active=null;
     private static function need(bool $ok):void
     {if(!$ok)throw SifException::conflict('Independent free-line return requires exact fiscal history and authorized monetary application');}
     private static function hash(array $v):string{return (new PayloadIdempotencyValidator())->calculateHash($v);}
@@ -50,8 +49,7 @@ final class IndependentInvoicePendingRefund
                 $applications[$a['payment']]=$a;$paid[$a['line']]+=$a['cents'];
             }elseif($p['TIPUS_MOVIMENT']==='REFUND'){
                 $total=0;
-                foreach(IndependentInvoiceRefundLedger::readAll($db,$p['UUID_PAYMENT']) as $r){
-                    if($r['application']['invoice']!==$root)continue;
+                foreach(IndependentInvoiceRefundLedger::forInvoice($db,$p['UUID_PAYMENT'],$root) as $r){
                     self::need($r['application']['kind']==='FREE_LINE'&&isset($paid[$r['application']['line']]));
                     $key=$r['application']['payment'];$returned[$key]=($returned[$key]??0)+$r['cents'];
                     $paid[$r['application']['line']]-=$r['cents'];$total+=$r['cents'];
@@ -157,20 +155,22 @@ final class IndependentInvoicePendingRefund
             self::move($db,$c,$actor,$name,'uc004_independent_authorized',$cmd['reason'],['schema'=>self::SCHEMA,'cents'=>$requested],'AUTHORIZED',$requested,0);
             return ['ok'=>true,'status'=>'AUTHORIZED'];
         }
-        self::need(is_array($evidence));
-        $plan=(new RefundRegistrationSourceResolver())->receiptPlan($evidence);
-        RefundRegistrationTransitionalScope::assertPlan($evidence,$plan);
-        IndependentInvoiceRefundLedger::assertTpvOrigin($db,$evidence);
-        $parts=$plan['parts'];$byRoot=[];$accounts=[];$items=[];$used=[];$anchorFound=false;
-        foreach($parts as $part){
-            self::need(isset($part['uc004_entity_line'],$part['credit_ownership_bindings'])&&$part['source_enrollment_id']===null);
-            $byRoot[$part['uuid_factura']][]=$part;
-        }
+        throw SifException::conflict('Independent receipts require the unified specialist owner');
+    }
+
+    /** Resolve all signed applications before writing. A case may span many
+     * independent credits, but a specific application appears only once. */
+    public static function prepareBatch(PDO $db,array $evidence,string $actor):array
+    {
+        $parts=RefundRegistrationSourceResolver::selectKind($evidence,'FREE')['allocations'];
+        $byRoot=[];$accounts=[];$items=[];$used=[];
+        foreach($parts as $part)$byRoot[$part['uuid_factura']][]=$part;
         ksort($byRoot,SORT_STRING);
         foreach($byRoot as $root=>$rootParts)$accounts[$root]=self::account($db,$root);
         foreach($byRoot as $root=>$rootParts){
             $a=$accounts[$root];
-            usort($rootParts,static fn($x,$y)=>$x['uc004_entity_line']<=>$y['uc004_entity_line']);
+            usort($rootParts,static fn($x,$y)=>[$x['uc004_entity_line'],RefundRegistrationSourceResolver::applicationIdentity($x)]
+                <=>[$y['uc004_entity_line'],RefundRegistrationSourceResolver::applicationIdentity($y)]);
             foreach($rootParts as $part){
                 $ordinal=$part['uc004_entity_line'];
                 $rows=self::rows($db,"SELECT c.case_id,c.version FROM pending_refund_case c
@@ -182,8 +182,6 @@ final class IndependentInvoicePendingRefund
                     [$actor,self::REVIEW,$root,(string)$ordinal]);
                 self::need(count($rows)===1);
                 $id=$rows[0]['case_id'];$version=(int)$rows[0]['version'];
-                if($id===$case){self::need($version===$cmd['version']);$anchorFound=true;}
-                self::need(!isset($items[$id]));
                 [$c,$proof,$a,$t]=self::scope($db,$id,$actor,$version,$a);
                 $auth=(int)$c['authorized_cents'];$confirmed=(int)$c['confirmed_cents'];
                 self::need($auth===(int)$c['requested_cents']&&$auth>$confirmed&&(int)$c['reserved_cents']===$auth-$confirmed
@@ -195,46 +193,32 @@ final class IndependentInvoicePendingRefund
                 $app=IndependentInvoiceRefundLedger::select($apps,$a['returned'],$part,$evidence);
                 self::need(!isset($used[$app['payment']]));$used[$app['payment']]=true;
                 IndependentInvoiceRefundLedger::assertBacking($db,$app,$part);
-                $amount=RefundRegistrationSourceResolver::cents($part['amount']);$remaining=$auth-$confirmed-$amount;
-                self::need($remaining>=0&&$amount<=$t['excess']);
-                $items[$id]=['case'=>$c,'proof'=>$proof,'before'=>$t['excess'],'application'=>$app,'cents'=>$amount,'remaining'=>$remaining,'part'=>$part];
+                $amount=RefundRegistrationSourceResolver::cents($part['amount']);
+                $items[$id]??=['case'=>$c,'proof'=>$proof,'before'=>$t['excess'],'cents'=>0,'remaining'=>$auth-$confirmed,'slices'=>[]];
+                $items[$id]['cents']+=$amount;$items[$id]['remaining']-=$amount;
+                self::need($items[$id]['remaining']>=0&&$items[$id]['cents']<=$t['excess']);
+                $items[$id]['slices'][]=['case'=>$id,'application'=>$app,'cents'=>$amount,'part'=>$part];
             }
         }
-        self::need($anchorFound&&array_sum(array_column($items,'cents'))===RefundRegistrationSourceResolver::cents($evidence['amount']));
-        ksort($items,SORT_STRING);
-        $summary=[];$slices=[];
+        ksort($items,SORT_STRING);return $items;
+    }
+
+    public static function completeBatch(PDO $db,array $items,array $records,string $actor,string $name):array
+    {
+        $after=[];$proofs=[];
         foreach($items as $id=>$item){
-            $display=json_decode($item['case']['display_json'],true,16,JSON_THROW_ON_ERROR);
-            $summary[]=['case_id'=>$id,'version'=>(int)$item['case']['version'],'root'=>$item['proof']['root'],
-                'target'=>'E:'.$item['proof']['ordinal'],'reference'=>$display['reference'],'cents'=>$item['cents'],'remaining'=>$item['remaining']];
-            $slices[]=['case'=>$id,'application'=>$item['application'],'cents'=>$item['cents'],'part'=>$item['part']];
-        }
-        $hash=self::hash([$case,$actor,$evidence['evidence_id'],$evidence['source_evidence_sha256'],$summary,$slices]);
-        $amount=RefundRegistrationSourceResolver::cents($plan['amount']);$remaining=array_sum(array_column($items,'remaining'));
-        if($cmd['action']==='multiline_entity_preview_receipt')return ['ok'=>true,'status'=>'PREVIEW','preview_hash'=>$hash,
-            'cents'=>$amount,'remaining'=>$remaining,'cases'=>$summary,'beneficiary'=>$evidence['beneficiary']['name'],'reference'=>$evidence['reference'],'date'=>$evidence['settled_at']];
-        self::need($cmd['action']==='multiline_entity_confirm_receipt'&&is_string($cmd['preview_hash']??null)&&hash_equals($hash,$cmd['preview_hash'])&&self::$active===null);
-        $writer=new PaymentService(new TransactionRunner($db),new PaymentPayloadValidator(),new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator()));
-        self::$active=[$db,array_keys($byRoot),$plan['allocations']];
-        try{
-            $result=$writer->registerPaymentInTransaction($db,[
-                'idempotency_key'=>'FAC044|FREE|'.hash('sha256',$evidence['evidence_id']),
-                'movement_type'=>'REFUND','method'=>$evidence['method'],'source_channel'=>'INTRANET','amount'=>$evidence['amount'],
-                'movement_date'=>$evidence['settled_at'],'provider_ref'=>$evidence['external_refund_id'],'reference'=>$evidence['reference'],'bank'=>$evidence['bank'],
-                'allocations'=>$plan['allocations'],'notes'=>'FAC044 independent free-line verified external refund']);
-        }finally{self::$active=null;}
-        self::need(($result['ok']??false)===true&&!($result['idempotency_reused']??true));
-        $records=IndependentInvoiceRefundLedger::appendBatch($db,$result['uuid_payment'],$slices,$evidence);
-        $after=[];foreach(array_keys($byRoot) as $root)$after[$root]=self::account($db,$root);
-        $states=[];
-        foreach($records as $record){
-            $item=$items[$record['case']];$c=$item['case'];$proof=$item['proof'];
-            self::need($after[$proof['root']]['targets'][$proof['ordinal']]['excess']===$item['before']-$item['cents']);
-            $state=$item['remaining']===0?'COMPLETED':'PARTIAL';$states[$record['case']]=$state;
-            self::move($db,$c,$actor,$name,self::RETURNED,'Retorn extern acreditat',['schema'=>self::SCHEMA,'return'=>$record],
+            $c=$item['case'];$proof=$item['proof'];$root=$proof['root'];
+            $a=$after[$root]??=self::account($db,$root);
+            self::need($a['targets'][$proof['ordinal']]['excess']===$item['before']-$item['cents']);
+            $returns=array_values(array_filter($records,static fn($r)=>$r['case']===$id));
+            self::need(count($returns)===count($item['slices'])&&array_sum(array_column($returns,'cents'))===$item['cents']);
+            $state=$item['remaining']===0?'COMPLETED':'PARTIAL';
+            $event=['schema'=>self::SCHEMA,'returns'=>$returns];
+            self::move($db,$c,$actor,$name,self::RETURNED,'Retorn extern acreditat conjunt',$event,
                 $state,(int)$c['authorized_cents'],(int)$c['confirmed_cents']+$item['cents']);
+            $proofs[$id]=['version'=>(int)$c['version']+1,'action'=>self::RETURNED,'event'=>$event];
         }
-        return ['ok'=>true,'status'=>$states[$case],'cases'=>$summary];
+        return $proofs;
     }
 
     public static function assertRoute(PDO $db,array $payload):void
@@ -244,8 +228,7 @@ final class IndependentInvoicePendingRefund
             $root=$part['uuid_factura']??null;if(!is_string($root)||$root==='')continue;
             if(self::rows($db,"SELECT case_id FROM pending_refund_event WHERE version=1 AND action_name=?
                 AND JSON_UNQUOTE(JSON_EXTRACT(allocation_json,'$.root'))=? LIMIT 1 FOR UPDATE",[self::REVIEW,$root])!==[])
-                self::need(self::$active!==null&&self::$active[0]===$db&&in_array($root,self::$active[1],true)
-                    &&self::$active[2]===$payload['allocations']&&!array_key_exists('source_enrollment_id',$payload));
+                self::need(Fac044SpecialistReceipt::owns($db,$root,$payload));
         }
     }
 
@@ -257,11 +240,17 @@ final class IndependentInvoicePendingRefund
             self::need(($proof['schema']??null)===self::SCHEMA);
             $sum=0;$seen=[];
             foreach(self::rows($db,"SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND action_name=? AND version<=? ORDER BY version",[$case,self::RETURNED,$version]) as $row){
-                $e=json_decode($row['allocation_json'],true,32,JSON_THROW_ON_ERROR);$r=$e['return'];
-                self::need($e['schema']===self::SCHEMA&&$r['case']===$case&&$r['application']['invoice']===$proof['root']&&$r['application']['line']===$proof['line']
-                    &&$r['application']['hash']===$proof['snapshot']&&!isset($seen[$r['payment']])
-                    &&count(array_filter(IndependentInvoiceRefundLedger::readAll($db,$r['payment']),static fn($record)=>self::hash($record)===self::hash($r)))===1);
-                $seen[$r['payment']]=true;$sum+=$r['cents'];
+                $e=json_decode($row['allocation_json'],true,32,JSON_THROW_ON_ERROR);
+                $returns=$e['returns']??[$e['return']];$payment=$returns[0]['payment'];
+                self::need($e['schema']===self::SCHEMA&&$returns!==[]&&!isset($seen[$payment]));
+                $actual=array_values(array_filter(IndependentInvoiceRefundLedger::readAll($db,$payment),static fn($r)=>$r['case']===$case));
+                self::need(self::hash($actual)===self::hash($returns));
+                foreach($returns as $r){
+                    self::need($r['payment']===$payment&&$r['case']===$case&&$r['application']['invoice']===$proof['root']
+                        &&$r['application']['line']===$proof['line']&&$r['application']['hash']===$proof['snapshot']);
+                    $sum+=$r['cents'];
+                }
+                $seen[$payment]=true;
             }
             return $sum===$confirmed&&$sum>0?'ACKNOWLEDGED':'REVIEW';
         }catch(\Throwable){return 'REVIEW';}

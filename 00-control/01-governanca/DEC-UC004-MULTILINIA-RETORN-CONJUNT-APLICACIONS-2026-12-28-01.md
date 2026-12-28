@@ -1,0 +1,15 @@
+# DEC-UC004-MULTILINIA-RETORN-CONJUNT-APLICACIONS-2026-12-28-01
+
+Data: 28/12/2026. Abast: FAC-002, FAC-009, FAC-016, FAC-036, FAC-037, FAC-044. Continuació de la PR #2534, aprovada explícitament per Meriem. Mode transitori, cap activació de flags.
+
+## Contracte monetari
+
+- Un rebut físic extern acreditat i signat pot contenir una quota USOC d'entitat, línies lliures positives no natives, línies natives i matrícules. Un sol REFUND, deduplicació del rebut, totes les assignacions fiscals exactes en cèntims i reserves separades per expedient. L'abast signat i els expedients/versions s'han de revalidar dins la mateixa transacció. Les de matrícula mantenen el circuit FAC044 de lots, reserva i ACK WEB; les d'entitat mai creen fons d'alumne. Conservar les autoritzacions fiscals i monetàries individuals, els titulars i el consentiment acreditat; no ordenar cap devolució a TPV.
+- L'evidència UC028-EXTERNAL-REFUND-v1 admet la marca signada `usoc_entity_account: true` (amb matrícula finançada i factura d'entitat exactes) i `uuid_application` per seleccionar el pagament COMPENSATION concret de cada aplicació de crèdit. Cada aplicació té una part signada pròpia, encara que sigui del mateix crèdit, línia i expedient. No es pot duplicar l'aplicació ni sobrepassar el saldo. Si hi ha ambigüitat, el selector és obligatori; rebutjar selecció inferida.
+- El journal independent v3 conserva el rebut complet i les parts d'especialistes, amb lectura dels formats v1 i v2. Les devolucions parcials es comptabilitzen per import, aplicació i expedient; l'esdeveniment de l'expedient conté totes les aplicacions retornades. La reproducció comprova el journal, l'abast inicial i l'esdeveniment efectiu de cada expedient. El propietari USOC separa efectiu i compensació, i no atribueix les assignacions d'altres factures a la quota.
+- A Gestió de devolucions es mostren els expedients que liquida el rebut. Si inclou matrícules, cal iniciar des del seu expedient FAC044 amb reserva de lots; si només inclou especialistes, des de l'expedient de quota o línia, amb el mateix terminal. La projecció WEB existent conserva únicament la part de matrícula.
+
+## Límits i acceptació
+
+- No es fusionen automàticament reserves de diversos expedients de matrícula independents: cal el lot FAC044 autoritzat que cobreixi totes les parts de matrícula. Els productors/importadors d'evidència externa han de proporcionar els camps signats descrits quan siguin necessaris. Les atribucions històriques sense prova inequívoca, els propietaris sense autorització i els rebuts que no quadrin queden en revisió. No es creen dades inferides.
+- Sense canvis d'esquema, flags, configuració ni desplegaments. Les proves locals usen fixtures PHP-WASM/SQLite (51 comprovacions de journal independent i mixt), contractes de devolució independent (28), USOC (20), projecció (17), evidència dividida (28), journal natiu i cadena històrica. La suite general UC028 no-db manté 18 PASS / 22 FAIL idèntics a la base; no és acceptació de DEV. Pendents MySQL8 real, signatura Sodium, HTTP DEV i proves integrals després de migració.

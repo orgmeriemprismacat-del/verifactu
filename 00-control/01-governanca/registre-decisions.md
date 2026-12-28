@@ -5771,3 +5771,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · Seguiment de DEC-INTRA-CONSULTA-ALUMNE-V12-ROW-WALLET-2026-12-28-01 i DEC-INTRA-CONSULTA-ALUMNE-DEV-READ-DB-2026-12-28-01
 
 [Auditoria conjunta Consulta alumne](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-28-consulta-alumne-v12-revisio-conjunta.md): aplicació dels acords vigents; doble ACL real per al context de factures i disponibilitat individual FAC044, imports pendents de retorn/decisió, diagnòstic acotat i versió coordinada dels assets. Cap nova decisió fiscal ni ampliació de permisos, flags, migracions o escriptures. Codi candidat, proves locals PASS; DEV sessió caducada, HTTP i visual NV; deute individual i acreditació dels lots pendents de font/prova transversal.
+
+### 28/12/2026 · DEC-UC004-MULTILINIA-RETORN-CONJUNT-APLICACIONS-2026-12-28-01
+
+[Retorn conjunt USOC, matrícula, línies lliures i aplicacions múltiples](DEC-UC004-MULTILINIA-RETORN-CONJUNT-APLICACIONS-2026-12-28-01.md): coordinació FAC044 d'un rebut físic amb titularitats i reserves separades; journal v3, selectors d'aplicació signats, reconciliació per expedient i continuïtat WEB. Sense migració, desplegament ni flags. Acceptació MySQL/HTTP/TPV pendent.

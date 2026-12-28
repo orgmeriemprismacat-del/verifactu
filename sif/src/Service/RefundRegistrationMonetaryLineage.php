@@ -83,8 +83,11 @@ final class RefundRegistrationMonetaryLineage
     private static function historicalRefundScope(array $case):array
     {
         $parts=[];
-        foreach((new RefundRegistrationSourceResolver())->receiptPlan($case['evidence'])['parts'] as $p)
-            $parts[]=array_intersect_key($p,array_flip(['uuid_factura','source_enrollment_id','amount','uuid_credit','uc004_entity_line']));
+        foreach((new RefundRegistrationSourceResolver())->receiptPlan($case['evidence'])['parts'] as $p){
+            $part=array_intersect_key($p,array_flip(['uuid_factura','source_enrollment_id','amount','uuid_credit','uc004_entity_line','usoc_entity_account','uuid_application']));
+            if(RefundRegistrationSourceResolver::kind($p)==='FREE')$part['independent_free']=true;
+            $parts[]=$part;
+        }
         return ['case_id'=>$case['case_id'],'evidence_hash'=>$case['evidence_hash'],
             'uuid_payment'=>$case['result']['uuid_payment'],'parts'=>$parts];
     }
@@ -94,7 +97,7 @@ final class RefundRegistrationMonetaryLineage
     public static function needsReceiptPartition(array $scope):bool
     {
         return count($scope['parts']??[])>1
-            ||isset($scope['parts'][0]['uc004_entity_line']);
+            ||isset($scope['parts'][0]['uc004_entity_line'])||isset($scope['parts'][0]['usoc_entity_account']);
     }
 
     /** Each cash debit must identify its complete committed UC028 receipt,
