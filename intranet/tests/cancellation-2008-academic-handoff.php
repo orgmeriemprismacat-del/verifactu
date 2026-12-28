@@ -86,3 +86,24 @@ checkAcademic2008($calls===['status','communicate']);
 $calls=[];
 checkAcademic2008($complete()['state']==='COMPLETED' && $calls===['status']);
 echo "OK academic confirmation handoff and recovery\n";
+
+$source=['ID'=>37,'IDPAG'=>52,'PAGAMENT'=>'110.50','A_PAGAR'=>'90.00','FACTURA_RELACIONADA'=>null,
+    'state'=>'1','CURS'=>'TEST','Grup'=>'A','paid_at'=>'2026-10-10'];
+$matches=static function(array $before,array $after): bool {
+    return IntranetCancellationCommand::reconciledSource($after,
+        IntranetCancellationModal::cents($before['PAGAMENT']),
+        hash('sha256',json_encode($before,JSON_THROW_ON_ERROR)));
+};
+$settled=['PAGAMENT'=>'90.00']+$source;
+$invoiced=['FACTURA_RELACIONADA'=>95]+$settled;
+checkAcademic2008($matches($source,$settled));
+checkAcademic2008($matches($source,$invoiced));
+checkAcademic2008($matches($settled,$invoiced));
+checkAcademic2008(!$matches($invoiced,['FACTURA_RELACIONADA'=>96]+$invoiced));
+checkAcademic2008(!$matches($settled,$settled));
+foreach (['ID'=>38,'IDPAG'=>53,'PAGAMENT'=>'89.99','A_PAGAR'=>'90.01','state'=>'0',
+          'CURS'=>'ALT','Grup'=>'B','paid_at'=>'2026-11-20'] as $field=>$changed) {
+    checkAcademic2008(!$matches($source,[$field=>$changed]+$invoiced));
+}
+checkAcademic2008(!$matches(['PAGAMENT'=>'80.00']+$source,$invoiced));
+echo "OK reconciliation of first invoice reference and excess settlement scope\n";
