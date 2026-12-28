@@ -23,6 +23,9 @@ test('readiness errors show actionable, safe status without raw exceptions',()=>
     assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_GROUP_QUOTE_BLOCKED'}),/UC091/);
     assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_GROUP_TRANSACTION_UNAVAILABLE'}),/REPEATABLE READ/);
     assert.doesNotMatch(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_PAYLOAD_UNAVAILABLE',setting:'<script>',reference:'password'}),/script|password/);
+    assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_DATABASE_PERMISSION_UNAVAILABLE',phase:'WEB_GROUP_QUOTE',mysql_errno:1142}),/permisos.*WEB_GROUP_QUOTE.*1142/);
+    assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_DATABASE_SQL_UNAVAILABLE',mysql_errno:1064}),/consulta SQL incompatible.*1064/);
+    assert.doesNotMatch(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_DATABASE_SQL_UNAVAILABLE',phase:'<script>',mysql_errno:'password'}),/script|password/);
     assert.match(src,/prop\('disabled', fiscalPreviewIncomplete \|\| response\.issuance_ready === false\)/);
     assert.match(src,/if \(uc004Preview\.issuance_ready === false\) \{\s*refreshUc004Preview\(true\);/);
 });
