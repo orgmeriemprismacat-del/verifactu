@@ -97,6 +97,8 @@ final class ManualRectificationService
                 }
                 if(isset($payload[Uc004MultilineRectificationOwner::PROOF]))
                     Uc004MultilineRectificationOwner::append($db,(string)$invoice['UUID_FACTURA'],$payload,$issued);
+                if(isset($payload['specialist_line_correction'])&&($issued['idempotency_reused']??false)!==true)
+                    IndependentInvoicePendingRefund::publish($db,$lockedOriginal,$payload,$issued['uuid_factura']);
                 if(isset($payload['grouped_uc004_correction']))
                     GroupedUc004Coverage::refreshEconomicProjection($db,(string)$invoice['UUID_FACTURA']);
             }

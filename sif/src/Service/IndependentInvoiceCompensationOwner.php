@@ -56,7 +56,7 @@ final class IndependentInvoiceCompensationOwner
     /** Compare every materialized line with its immutable ordinal and amount.
      * Unknown lines/discount ownership and orphan commercial anchors are not
      * derived from an invoice header or from the payer's NIF. */
-    private static function topology(PDO $db,string $uuid):array
+    public static function topology(PDO $db,string $uuid):array
     {
         $invoice=InvoicePaymentLinkService::one($db,'SELECT * FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
         self::need(is_array($invoice)&&$invoice['TIPUS_FACTURA']==='F1'&&$invoice['TIPUS_SERIE']==='A');

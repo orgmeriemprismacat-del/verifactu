@@ -517,6 +517,28 @@ final class RefundRegistrationEvidenceTest
         Assert::throws(SifException::class,fn()=>$verifier->verify($this->sign($bad,$secret),$proof),409);
     }
 
+    public function testIndependentNonNativeLineRequiresSignedCreditAndExactOriginalReceipts(): void
+    {
+        [$config,$doc,$proof,$secret]=$this->fixture();
+        $config['env']=$doc['environment']=$config['refund_registration']['evidence_keys']['test-key']['environment']='development';
+        $line=$doc['allocations'][0];
+        $line['source_enrollment_id']=null;$line['uc004_entity_line']=1;$line['amount']='40.00';
+        $binding=$this->creditBinding();$binding['owner_type']=$line['owner_type'];$binding['owner_ref']=$line['owner_ref'];
+        $binding['ownership_basis']='DIRECT';$binding['consent_evidence_ref']=null;
+        $line['credit_ownership_bindings']=[$binding];
+        $doc['allocations']=[$line];$verifier=new Verifier($config);
+        $verified=$verifier->verify($this->sign($doc,$secret),$proof);
+        $plan=(new \Prisma\Sif\Service\RefundRegistrationSourceResolver())->receiptPlan($verified);
+        Assert::same('40.00',$plan['amount']);
+        Assert::same(0,\Prisma\Sif\Service\RefundRegistrationSourceResolver::memberCents($verified));
+        $bad=$doc;unset($bad['allocations'][0]['credit_ownership_bindings']);
+        Assert::throws(SifException::class,fn()=>$verifier->verify($this->sign($bad,$secret),$proof),422);
+        $bad=$doc;$bad['allocations'][0]['credit_ownership_bindings'][0]['owner_ref']='FOREIGN';
+        Assert::throws(SifException::class,fn()=>$verifier->verify($this->sign($bad,$secret),$proof),409);
+        $bad=$doc;$bad['allocations'][0]['credit_ownership_bindings'][]=$binding;
+        Assert::throws(SifException::class,fn()=>$verifier->verify($this->sign($bad,$secret),$proof),422);
+    }
+
     private function fixture(): array
     {
         $pair = sodium_crypto_sign_keypair(); $secret = sodium_crypto_sign_secretkey($pair);

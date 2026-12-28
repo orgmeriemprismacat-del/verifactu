@@ -5730,3 +5730,8 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-MANUAL-COBRAMENT-UX-2026-12-28-01
 
 [UX, condicions de cobrament i invitació OTP](DEC-INTRA-MANUAL-COBRAMENT-UX-2026-12-28-01.md): quatre opcions principals coherents; detall de matrícula sense imports duplicats; import positiu i quadratura de la transferència independent; invitació OTP original PAY per CURS elegible; registre TPV amb evidència original i anti-duplicació. Lectura DEV separada dels writers i ref PAY visible; causa exacta de 503 pendent de log PAY i prova MySQL/HTTP. Cap flag ni migració canviat.
+
+
+### 28/12/2026 · DEC-UC004-MULTILINIA-RETORNS-INDIRECTES-2026-12-28-01
+
+[Retorns indirectes, rectificatives i reserves](DEC-UC004-MULTILINIA-RETORNS-INDIRECTES-2026-12-28-01.md): propietari separat de la caixa i de les aplicacions de crèdit USOC; expedient de retorn per línia lliure no nativa després de correcció signada; debit històric CREDIT_CREATE agrupat acreditat i verificació reforçada de reserva mixta nativa. 19 contractes i 22 proves SQLite independents PASS; límits multiorigen i ajustos sense prova documentats; MySQL/HTTP/Sodium NV, cap flag activat.

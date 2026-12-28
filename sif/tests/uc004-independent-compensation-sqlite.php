@@ -118,5 +118,42 @@ $in=['amount'=>'20.00','movement_date'=>'2025-01-01','target_invoice_line_id'=>'
 $builder=new CreditBalancePayloadBuilder();
 same($builder->forCompensation($creditId,$uuid,$in,['NUM_VISIBLE'=>'A2026/1'])['target_invoice_line_id'],1,'explicit line carried to canonical payment');
 reject(fn()=>$builder->forCompensation($creditId,$uuid,$in+['target_enrollment_id'=>11],['NUM_VISIBLE'=>'A2026/1']),'cannot select member and independent line');
+// Verify the durable indirect return against the actual independent
+// application, immutable receipt import and global bank claims.
+foreach(['REFERENCIA_BANCARIA TEXT','BANK_NAME TEXT','DATA_MOVIMENT TEXT'] as $col)$db->exec('ALTER TABLE payment_transaction ADD COLUMN '.$col);
+$db->exec('ALTER TABLE sif_audit_event ADD COLUMN SOURCE_ENVIRONMENT TEXT');
+$db->sqliteCreateFunction('JSON_UNQUOTE',static fn($v)=>$v,1);
+$db->exec('CREATE TABLE payment_external_receipt_claim(RECEIPT_KEY TEXT,UUID_PAYMENT TEXT)');
+$returnPay='00000000-0000-4000-8000-000000000105';$evidenceId=str_repeat('e',64);$digest=str_repeat('d',64);
+$db->prepare("INSERT INTO payment_transaction(UUID_PAYMENT,IDEMPOTENCY_KEY,TIPUS_MOVIMENT,METODE,ESTAT,IMPORT,PROVIDER_REF,REFERENCIA_BANCARIA,BANK_NAME,DATA_MOVIMENT)
+    VALUES(?,'refund','REFUND','TRANSFERENCIA','CONFIRMED','5.00','external-return','bank-reference','bank','2026-12-28 12:00:00')")->execute([$returnPay]);
+$db->prepare("INSERT INTO payment_allocation VALUES(?,?,'5.00','INVOICE_REFUND')")->execute([$returnPay,$uuid]);
+$db->prepare("INSERT INTO sif_audit_event(RESOURCE_TYPE,RESOURCE_ID,ACTION,RESULT,CHANGESET_JSON,SOURCE_ENVIRONMENT)
+    VALUES('REFUND_EVIDENCE',?,'REFUND_EVIDENCE_IMPORTED','SUCCEEDED',?,'DEVELOPMENT')")->execute([$evidenceId,json_encode(['source_sha256'=>$digest])]);
+foreach(['PROVIDER_REF|external-return','BANK_REFERENCE|bank-reference'] as $claim)$db->prepare('INSERT INTO payment_external_receipt_claim VALUES(?,?)')->execute([$claim,$returnPay]);
+$record=['payment'=>$returnPay,'application'=>$proof,'cents'=>500,'case'=>'fac044','evidence_id'=>$evidenceId,'digest'=>$digest,
+    'external_refund_id'=>'external-return','reference'=>'bank-reference','bank'=>'bank','settled_at'=>'2026-12-28 12:00:00'];
+$store=function(array $r)use($db,$returnPay){
+    $db->exec("DELETE FROM sif_audit_event WHERE RESOURCE_TYPE='INDEPENDENT_COMPENSATION_RETURN'");
+    $db->prepare("INSERT INTO sif_audit_event(RESOURCE_TYPE,RESOURCE_ID,ACTION,RESULT,AFTER_HASH,CHANGESET_JSON)
+        VALUES('INDEPENDENT_COMPENSATION_RETURN',?,'INDEPENDENT_COMPENSATION_RETURNED','SUCCEEDED',?,?)")
+        ->execute([$returnPay,(new Hash())->calculateHash($r),json_encode(['version'=>1,'return'=>$r])]);
+};
+$store($record);
+$reader=\Prisma\Sif\Service\IndependentInvoiceRefundLedger::class;
+same($reader::read($db,$returnPay),$record,'indirect return reconciles bank claim, fiscal allocation and applied credit');
+$db->exec("UPDATE payment_external_receipt_claim SET UUID_PAYMENT='foreign' WHERE RECEIPT_KEY='BANK_REFERENCE|bank-reference'");
+reject(fn()=>$reader::read($db,$returnPay),'foreign bank receipt claim refused');
+$db->prepare("UPDATE payment_external_receipt_claim SET UUID_PAYMENT=? WHERE RECEIPT_KEY='BANK_REFERENCE|bank-reference'")->execute([$returnPay]);
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='6.00' WHERE UUID_PAYMENT='$returnPay'");
+reject(fn()=>$reader::read($db,$returnPay),'changed return fiscal allocation refused');
+$db->exec("UPDATE payment_allocation SET IMPORT_ASSIGNAT='5.00' WHERE UUID_PAYMENT='$returnPay'");
+$db->exec("INSERT INTO enrollment_fund_movement VALUES('fake-return','$returnPay')");
+reject(fn()=>$reader::read($db,$returnPay),'independent return cannot create student fund exit');
+$db->exec("DELETE FROM enrollment_fund_movement WHERE UUID_PAYMENT='$returnPay'");
+$bad=$record;$bad['application']['line']=2;$store($bad);
+reject(fn()=>$reader::read($db,$returnPay),'return cannot change original applied line');
+$store($record);$db->exec("UPDATE sif_audit_event SET AFTER_HASH='bad' WHERE RESOURCE_TYPE='INDEPENDENT_COMPENSATION_RETURN'");
+reject(fn()=>$reader::read($db,$returnPay),'altered independent return journal rejected');
 $db->rollBack();
-echo "Independent compensation owner: 16 PASS / 0 FAIL\n";
+echo "Independent compensation and return owner: 22 PASS / 0 FAIL\n";

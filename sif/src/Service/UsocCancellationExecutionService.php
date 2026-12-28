@@ -237,7 +237,7 @@ final class UsocCancellationExecutionService
             $payer=$this->payerPlan($plan,'entity');
             (new \Prisma\Sif\Database\TransactionRunner($db))->run(static function(\PDO $tx)use($idInsc,$idpag,$payer):void{
                 $account=UsocEntityRefundOwner::lockedAccount($tx,$idInsc,(string)$payer['invoice_uuid']);
-                if($account['idpag']!==$idpag||$account['available_cents']!==\Prisma\Sif\Domain\DecimalAmount::cents($payer['max_refundable']))
+                if($account['idpag']!==$idpag||$account['paid_cents']!==\Prisma\Sif\Domain\DecimalAmount::cents($payer['max_refundable']))
                     throw SifException::conflict('USOC deferred entity account differs from its plan');
             });
         }

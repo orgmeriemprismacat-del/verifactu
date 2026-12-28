@@ -86,6 +86,7 @@ final class PaymentService
 
         Uc004MultilinePaymentOwner::assertRoute($db,$payload);
         UsocEntityRefundOwner::assertRoute($db,$payload);
+        IndependentInvoicePendingRefund::assertRoute($db,$payload);
         PaymentSingleRecipientGuard::assertSupportedRequest($payload);
         $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
         self::assertNotCustodyKey($idempotencyKey);
