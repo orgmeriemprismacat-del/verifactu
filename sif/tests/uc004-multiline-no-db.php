@@ -186,3 +186,17 @@ $invalid=$compensationEvent;$invalid['allocations']=['E:2'=>2000];
 reject(fn()=>Economic::replay($t,[$events[0],$events[1],$creditEvent,$invalid]),'compensation cannot invent free line ownership');
 $diagnostic=\Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot::movementDiagnostic([$credit=>1200,$compensation=>800],[],[$credit=>'EXTERNAL_ALLOCATION',$compensation=>'COMPENSATION_ALLOCATION'],2000);
 check($diagnostic['direct_allocation_cents']===1200&&$diagnostic['compensation_allocation_cents']===800,'reservation diagnostic counts applied credit once');
+
+// Historical ownership partition retains the approved immediate owner and
+// every ancestor; a change without explicit assignment is never inferred.
+$creditOne='00000000-0000-0000-0000-000000000081';
+$creditTwo='00000000-0000-0000-0000-000000000082';
+$owners=[$creditOne=>['owner_key'=>str_repeat('a',64),'basis'=>'DIRECT','approval_hash'=>str_repeat('b',64)],
+    $creditTwo=>['owner_key'=>str_repeat('c',64),'basis'=>'ASSIGNMENT','approval_hash'=>str_repeat('d',64)]];
+$proof=\Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot::compensationOwnerPartition($owners,$creditTwo);
+check($proof['mixed']&&count($proof['approvals'])===2,'assigned historic mixed ownership retains all credit approvals');
+$owners[$creditTwo]['basis']='DIRECT';
+try{\Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot::compensationOwnerPartition($owners,$creditTwo);check(false,'unassigned owners reject');}
+catch(\DomainException $e){check(true,'unassigned historic mixed ownership remains review');}
+$owners[$creditTwo]['owner_key']=$owners[$creditOne]['owner_key'];
+check(!\Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot::compensationOwnerPartition($owners,$creditTwo)['mixed'],'same holder historic credit chain remains valid');

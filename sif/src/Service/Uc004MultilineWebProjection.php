@@ -40,6 +40,22 @@ final class Uc004MultilineWebProjection
         return $ack;
     }
 
+    /** Used by the common specialist projector, under its full family lease. */
+    public static function ackImages(PDO $sif,array $account):array
+    {
+        if(!$sif->inTransaction())throw SifException::conflict('UC004 partition requires locked account');
+        $before=self::ack($sif,$account)??self::initial($account);$out=[];
+        foreach(self::desired($account) as $id=>$target)$out[$id]=['before'=>$before[$id],'desired'=>$target];
+        return $out;
+    }
+
+    public static function ackPartitioned(PDO $sif,array $account):void
+    {
+        if(!$sif->inTransaction())throw SifException::conflict('UC004 partition ACK requires transaction');
+        $sif->prepare('INSERT INTO uc004_multiline_web_ack (UUID_FACTURA,SNAPSHOT_HASH,MEMBER_JSON) VALUES (?,?,?) ON DUPLICATE KEY UPDATE MEMBER_JSON=VALUES(MEMBER_JSON)')
+            ->execute([$account['uuid'],$account['hash'],json_encode(self::desired($account),JSON_THROW_ON_ERROR)]);
+    }
+
     private static function row(PDO $web,int $id,bool $lock,?string $kind=null,bool $closed=false):array
     {
         $row=InvoicePaymentLinkService::one($web,'SELECT ID,IDPAG,TIPUS_INSC,TIPUS_DESC,VALID_DESC,USOC_PAYMENT_MODEL,DATA_BAIXA,A_PAGAR,PAGAMENT,`INSC CURS`,`DATA PAG` FROM inscripcions WHERE ID=?'.($lock?' FOR UPDATE':''),[$id]);
@@ -167,9 +183,9 @@ final class Uc004MultilineWebProjection
         return ['line_id'=>(int)$m['ID'],'events'=>$events];
     }
 
-    public static function assertNativeFunds(PDO $sif,array $account,int $id):void
+    public static function assertNativeFunds(PDO $sif,array $account,int $id,?array $partitioned=null):void
     {
-        $rows=InvoicePaymentLinkService::rows($sif,'SELECT UUID_PAYMENT,UUID_CREDIT,UUID_FACTURA,MOVEMENT_TYPE,ID_FACTURA_LINIA FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? FOR UPDATE',[$id,$id]);
+        $rows=InvoicePaymentLinkService::rows($sif,'SELECT UUID_PAYMENT,UUID_CREDIT,UUID_FACTURA,MOVEMENT_TYPE,ID_FACTURA_LINIA,UUID_OPERATION FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? FOR UPDATE',[$id,$id]);
         $known=array_column($account['events'],null,'uuid');$closed=[];
         $kinds=['EXTERNAL_ALLOCATION'=>'CHARGE','COMPENSATION_ALLOCATION'=>'COMPENSATION','CREDIT_CREATE'=>'CREDIT_CREATE','REFUND_EXIT'=>'REFUND'];
         foreach($rows as $r){
@@ -179,8 +195,24 @@ final class Uc004MultilineWebProjection
             if($root!==$account['uuid']){
                 if(!is_string($root)||$kind===null)throw SifException::conflict('UC004 member has unrelated economic history');
                 if(!array_key_exists($root,$closed))$closed[$root]=self::closedMemberRoot($sif,$root,$id);
-                if($closed[$root]===null)throw SifException::conflict('UC004 overlapping active fiscal roots need reconciliation');
-                $line=$closed[$root]['line_id'];$events=$closed[$root]['events'];
+                if($closed[$root]===null){
+                    if($partitioned===null){
+                        $family=Uc004MultilineCommercialBinding::linkedFamily($sif,$account);
+                        if($family!==null&&Uc004MultilineCommercialBinding::hasPartition($sif,$family['operation']))
+                            $partitioned=(new SharedReceiptLegacyProjectionService())->partitionedFamily($sif,$family);
+                    }
+                    $part=$partitioned['partitions'][$id][$root]??null;
+                    if(!$part)throw SifException::conflict('UC004 overlapping active fiscal roots need reconciliation');
+                    $line=$part['line'];
+                    if(isset($partitioned['accounts'][$root]))$events=array_column($partitioned['accounts'][$root]['events'],null,'uuid');
+                    else{
+                        // Legacy slice was reconciled in the common ledger
+                        // policy; accept only the exact commercial CHARGE.
+                        if($kind!=='CHARGE'||(int)$r['ID_FACTURA_LINIA']!==$line||$r['UUID_OPERATION']!==($partitioned['operation']??null))
+                            throw SifException::conflict('UC004 historical partition fund changed');
+                        continue;
+                    }
+                }else{$line=$closed[$root]['line_id'];$events=$closed[$root]['events'];}
             }
             if($kind===null||($events[$eventId]['kind']??null)!==$kind
                 ||($r['ID_FACTURA_LINIA']!==null&&(int)$r['ID_FACTURA_LINIA']!==$line))
@@ -198,6 +230,20 @@ final class Uc004MultilineWebProjection
         $targets=Journal::discover($sif,$invoice);
         if($targets===null)throw SifException::conflict('UC004 origin unavailable');
         $ids=Uc004MultilinePaymentOwner::memberIds($targets);
+        // Routing discovery is revalidated by the common full-family lease.
+        if(!$sif->beginTransaction())throw SifException::unavailable('UC004 routing snapshot unavailable');
+        try{
+            $account=(new Journal())->account($sif,$invoice);
+            $family=Uc004MultilineCommercialBinding::linkedFamily($sif,$account);
+            $split=$family!==null&&Uc004MultilineCommercialBinding::hasPartition($sif,$family['operation'])
+                ?(new SharedReceiptLegacyProjectionService())->partitionedFamily($sif,$family):null;
+            $sif->commit();
+        }finally{if($sif->inTransaction())$sif->rollBack();}
+        if($split!==null){
+            foreach($expectedIdpags as $id=>$idpag)if(!in_array($id,$ids,true)||$idpag!==$family['idpag'])
+                throw SifException::conflict('UC004 partition IDPAG changed');
+            return (new SharedReceiptLegacyProjectionService())->syncPartitioned($sif,$web,$family['operation'],$family['kind'],$family['idpag'],null,$ids)+['uuid_factura'=>$invoice];
+        }
         return TransitionalProjectionIngress::runOrdinaryScope($sif,$web,$ids,function(callable $checkpoint)use($sif,$web,$invoice,$ids,$targets,$expectedIdpags):array{
             try{
                 if(!$web->beginTransaction())throw SifException::unavailable('WEB transaction unavailable');

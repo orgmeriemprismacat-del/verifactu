@@ -158,6 +158,13 @@ final class SharedInstallmentCommercialCoverageRepository
         $discounts = [];
         $linkedFiscalIdsByInvoice = [];
         $grossDeltaByInvoice = []; $native=[];$nativeClosed=[]; $commercialByUuid=array_column($rows,null,'UUID_LINE');
+        $partitions=[];$linkCounts=array_count_values(array_column($priorLinks,'UUID_LINE'));
+        foreach($priorLinks as $link){
+            $product=$link['UUID_LINE'];
+            if(($linkCounts[$product]??0)<2||isset($partitions[$product])||Uc004MultilineEconomicJournal::discover($db,$link['UUID_FACTURA'])===null)continue;
+            $commercial=$commercialByUuid[$product];$snap=json_decode($commercial['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+            $partitions[$product]=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::existingPartition($db,$product,(int)$snap['source_id'],$this->cents($commercial['NET_AMOUNT']));
+        }
         foreach ($priorLinks as $link) {
             $uuid = strtolower((string) ($link['UUID_LINE'] ?? ''));
             $invoice = strtolower((string) ($link['UUID_FACTURA'] ?? ''));
@@ -171,11 +178,16 @@ final class SharedInstallmentCommercialCoverageRepository
                 $snap=json_decode((string)($product['SNAPSHOT_JSON']??''),true);
                 $member=$a['targets']['M:'.($snap['source_id']??'')]??null;
                 if(!$member||$lineId!==$a['course_line_id']||$net!==$member['total']
-                    ||isset($covered[$uuid]))
+                    ||(!isset($partitions[$uuid])&&isset($covered[$uuid])))
                     throw SifException::conflict('UC004 installment commercial member coverage differs');
                 $id=(int)$snap['source_id'];
-                $effective=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::effective($a,$id,$this->cents($product['NET_AMOUNT']),$net);
-                $covered[$uuid]=$effective;
+                $effective=isset($partitions[$uuid])?$partitions[$uuid][$invoice]['effective']:
+                    \Prisma\Sif\Service\Uc004MultilineCommercialBinding::effective($a,$id,$this->cents($product['NET_AMOUNT']),$net);
+                $covered[$uuid]=($covered[$uuid]??0)+$effective;
+                if(isset($partitions[$uuid])){
+                    $linkedFiscalIdsByInvoice[$invoice][$lineId]=true;
+                    continue;
+                }
                 if($effective===0)$nativeClosed[$uuid]=true;
                 // Fully materialised price: internal planning only. Do not
                 // present a rectification as a new sale or a new discount.
@@ -199,6 +211,18 @@ final class SharedInstallmentCommercialCoverageRepository
             $linkedFiscalIdsByInvoice[$invoice][$lineId] = true;
             $grossDeltaByInvoice[$invoice] = ($grossDeltaByInvoice[$invoice] ?? 0)
                 + ($grossFiscal - $net);
+        }
+
+        foreach($partitions as $uuid=>$parts){
+            $effective=array_sum(array_column($parts,'effective'));
+            if(($covered[$uuid]??null)!==$effective)throw SifException::conflict('UC004 installment partition coverage changed');
+            $discounts[$uuid]=$this->cents($commercialByUuid[$uuid]['GROSS_AMOUNT'])-$effective;
+            if($effective===0)$nativeClosed[$uuid]=true;
+            foreach($rows as &$effectiveRow)if($effectiveRow['UUID_LINE']===$uuid){
+                $effectiveRow['NET_AMOUNT']=$this->money($effective);
+                $effectiveRow['DISCOUNT_AMOUNT']=$this->money($discounts[$uuid]);
+            }
+            unset($effectiveRow);
         }
 
         // All fiscal price rows for this operation must have a materialized

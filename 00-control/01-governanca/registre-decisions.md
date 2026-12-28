@@ -5653,3 +5653,7 @@ Meriem demana recuperar el disseny pactat del correu de factura, revisar els cas
 ### 28/12/2026 · DEC-INTRA-MANUAL-PARITAT-2026-12-28-01
 
 [Revisió funcional i visual de factura manual](DEC-INTRA-MANUAL-PARITAT-2026-12-28-01.md) segons la instrucció de Meriem: cerca exacta de F1 independent i saldo verificat abans del TPV, recuperació original, cerca històrica explícita, revisió/correu separats i resultat fiscal acreditat. Codi candidat, proves focals PASS; no es declara disponible la UI de transferència posterior independent ni validat el hosting, cap flag, DDL ni ACL nou.
+
+### 28/12/2026 · DEC-UC004-MULTILINIA-ARRELS-ACTIVES-2026-12-28-01
+
+[Decisió i evidència](DEC-UC004-MULTILINIA-ARRELS-ACTIVES-2026-12-28-01.md): conciliació de porcions actives PACK/GRUP amb materialització completa, projecció agregada, UC086 a F1 ordinària i reserves històriques amb cessió explícita; ambigüitats en REVIEW, devolucions subjectes a UC028. Sense flags ni GO.

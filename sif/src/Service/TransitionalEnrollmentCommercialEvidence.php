@@ -49,7 +49,7 @@ final class TransitionalEnrollmentCommercialEvidence
         $review=$this->reviewScope!==null;
         if ($review && ($target===null || ($this->reviewScope)($sif,$this->web,$source,$target)!==true))
             throw new \DomainException('REVIEW: invalid read-only ownership scope');
-        $verified=[];$ownerKeys=[];
+        $verified=[];$ownerKeys=[];$reservationOwners=[];
         foreach ($roots as $lot=>$root) {
             if(isset($root['compensation_receipt_uuid'])){
                 // Reservation only: re-read durable accounting ownership and
@@ -59,7 +59,7 @@ final class TransitionalEnrollmentCommercialEvidence
                 $expected=$root;unset($expected['current_invoice_uuid'],$expected['remaining_cents']);
                 $owner=$destination===null&&$verifiedRoot===$expected&&$root['root_enrollment_id']===$enrollment?$root['credit_owner_key']:null;
                 $verified[$lot]=$owner!==null;
-                if($owner!==null)$ownerKeys[$owner]=true;
+                if($owner!==null){$ownerKeys[$owner]=true;$reservationOwners[$lot]=$owner;}
                 continue;
             }
             $proof=($this->ownershipEvidence)($sif,$this->web,$lot,$root,$source,$target);
@@ -86,6 +86,10 @@ final class TransitionalEnrollmentCommercialEvidence
         $operationProtected=self::operationProtectedAmount($protected,$source,$target,$decision,$this->courseChangeContext);
         $result = ['web_cents'=>$source['payment_cents'],'protected_cents'=>$operationProtected,
             'verified_lots'=>$verified,'verified_destination_enrollment_id'=>$destination];
+        if($destination===null&&array_filter($roots,static fn($r)=>isset($r['compensation_receipt_uuid']))!==[]){
+            ksort($reservationOwners,SORT_STRING);
+            $result['reservation_owner_keys']=$reservationOwners;
+        }
         // Additive internal attestation, not a new authorization source.
         // Never expose the raw provider decision or ownership proof.
         if ($review) {
