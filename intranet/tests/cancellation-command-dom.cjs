@@ -43,7 +43,23 @@ get('[data-prepare]').click();
 for (const part of ['factura prèvia','F-1','R-<img src=x>','-30,00','60,00','factura compartida','Ja hi ha rectificatives']) {
     assert(result.textContent.includes(part),part);
 }
+review.review.documents=[
+    {number:'F-1',total:'30.00',role:'ROOT',scope:'member'},
+    {number:'F-2',total:'140.00',role:'ROOT',scope:'unattributed'}
+];
+review.review.issues=['MULTIPLE','SHARED','INSTALMENTS'];
+get('[data-prepare]').click();
+for (const el of [result,get('[data-documents]')]) {
+    assert.match(el.textContent,/Part de la matrícula.*30,00/);
+    assert.match(el.textContent,/sense atribució individual.*140,00/);
+    assert(!el.textContent.includes('Emesa abans del cobrament'));
+}
+assert.match(result.textContent,/factura prèvia/);
+assert.match(result.textContent,/fraccions/);
+assert(get('[data-tax]').classList.contains('pr-pending'));
 edit(get('#prisma-cancellation-reason'),'Motiu nou');
+assert.equal(get('[data-documents]').childElementCount,0);
+assert(get('[data-tax]').hidden);
 assert(!result.querySelector('li'));
 review=null;
 get('[data-prepare]').click();

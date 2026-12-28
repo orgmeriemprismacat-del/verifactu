@@ -49,10 +49,10 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-baixa
 #prisma-modal-academic-enrollment .pr-baixa #prisma-cancellation-partial {width:145px;max-width:100%}
 .pr-baixa :is(.pr-document,.pr-copies,[data-refund-limit]) {font-size:13px;color:#516b81}
 .pr-baixa [data-info] {color:#205678}
-.pr-baixa [data-info]:empty {display:none}
-.pr-baixa [data-info].pr-reserve {background:#f0f6fa;padding:8px 10px;border-radius:4px}
+.pr-baixa [data-guidance]:empty {display:none}
+.pr-baixa .pr-reserve {background:#f0f6fa;padding:8px 10px;border-radius:4px}
 .pr-baixa :is(.pr-tax,.pr-debt) {background:#edf5fc;border-left:3px solid #4086b1;padding:7px 10px;border-radius:3px}
-.pr-baixa .pr-debt {background:#fff6e3;border-color:#ca902d;color:#784f12}
+.pr-baixa :is(.pr-debt,.pr-tax.pr-pending) {background:#fff6e3;border-color:#ca902d;color:#784f12}
 .pr-baixa label[for=prisma-cancellation-observations] {margin-top:12px!important}
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-baixa details {
     margin:9px 0 0;padding:8px 0 0;background:transparent;border:0;border-top:1px solid #dce7ef;overflow-wrap:anywhere;

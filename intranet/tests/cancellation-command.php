@@ -110,6 +110,12 @@ $over=IntranetCancellationCommand::review(['A_PAGAR'=>'80.00']+$row,$live,$parti
 verify2008(in_array('EXCESS',$over['issues'],true) && !in_array('APPROVAL',$over['issues'],true));
 $unbilled=IntranetCancellationCommand::review(['A_PAGAR'=>'90.00']+$row,$snapshot,$partial);
 verify2008(in_array('PAID_WITHOUT_INVOICE',$unbilled['issues'],true) && !in_array('APPROVAL',$unbilled['issues'],true));
+verify2008($bad['documents'][0]['scope']==='unattributed');
+$member=['enrollment_attribution'=>'GROUPED_UC004_MEMBER','document_total'=>'250.00','total'=>'30.00']+$invoice;
+$scoped=IntranetCancellationCommand::review(['FRACCIONAT'=>1]+$row,
+    ['invoices'=>[$member,$credit]]+$live,$partial);
+verify2008($scoped['documents'][0]===['role'=>'ROOT','number'=>'F-1','total'=>'30.00','scope'=>'member']);
+verify2008(in_array('INSTALMENTS',$scoped['issues'],true) && !str_contains(json_encode($scoped),'250.00'));
 echo "OK limited invoice and economic projection\n";
 
 putenv('INTRA_CANCELLATION_2008_PAID=1');
