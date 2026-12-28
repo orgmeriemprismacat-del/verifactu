@@ -52,8 +52,8 @@ final class Cur010HmacEconomics
     }
     private function marker(array $s):bool
     {
-        return self::query($this->web,'SELECT CUR010_ADMISSION_REQUEST FROM curs WHERE `ANY`=? AND MES=? AND CURS=?',explode(':',$s['edition_id'],3))->fetchAll(PDO::FETCH_COLUMN)===[$s['request_id']]
-            && (string)$this->web->query('SELECT (cur010_admission_guard_ready() AND cur010_gift_admission_guard_ready() AND cur010_group_payer_admission_guard_ready())')->fetchColumn()==='1';
+        return self::query($this->web,'SELECT a.REQUEST_ID FROM curs c JOIN intra_cur010_edition_admission a ON a.`ANY`=c.`ANY` AND a.MES=c.MES AND a.CURS=c.CURS WHERE c.`ANY`=? AND c.MES=? AND c.CURS=?',explode(':',$s['edition_id'],3))->fetchAll(PDO::FETCH_COLUMN)===[$s['request_id']]
+            && (string)$this->web->query('SELECT (cur010_aux_admission_guard_ready() AND cur010_aux_gift_admission_guard_ready() AND cur010_aux_group_payer_admission_guard_ready())')->fetchColumn()==='1';
     }
     private function roster(array $m):void
     {
