@@ -214,6 +214,12 @@ final class FiscalSnapshotFactory
         (new FiscalMapper())->assertQualifiedRuntimeIdentity($this->runtimeIdentity());
     }
 
+    /** Public invoice identity only; no runtime system identity/credentials. */
+    public function previewIssuer(): array
+    {
+        return $this->runtimeIdentity()['issuer'];
+    }
+
     private function runtimeIdentity(): array
     {
         $environment = strtoupper(trim((string) (getenv('SIF_ENV') ?: 'LOCAL')));

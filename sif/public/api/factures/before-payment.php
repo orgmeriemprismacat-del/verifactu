@@ -183,7 +183,7 @@ try {
     $coverage = new InvoiceBeforePaymentCoverageRepository();
     $documentGeneratorVersion = (string) ($config['documents']['generator_version'] ?? 'uc004-fiscal-pdf-v1');
 
-    // Preview has no fiscal issuer, sequence, or PDF generator dependency.
+    // Preview never loads the fiscal issuer/sequence. The shared request-scoped PDF sample is optional and has no fiscal side effects.
     if (($validated['action']??null)==='preview') {
         $stage='PREVIEW';
         $commands = new InvoiceBeforePaymentCommandService(
@@ -191,6 +191,9 @@ try {
             new InvoiceBeforePaymentIssueReadiness($documentGeneratorVersion)
         );
         $preview=$commands->preview($inscriptionIds,$entityId,(string)$actor['actor_id'],$context);
+        if (($context['mail_review']??null)===true && ($preview['fiscal_confirmation_ready']??false)===true) {
+            $preview += \Prisma\Sif\Service\ManualWorkspaceDraftPdf::fields($config,$preview['payload']);
+        }
         unset($preview['payload']);
         $preview['contract_version']=$contractVersion;
         JsonResponse::send($preview);

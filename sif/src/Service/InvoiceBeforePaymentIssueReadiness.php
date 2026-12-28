@@ -69,6 +69,15 @@ final class InvoiceBeforePaymentIssueReadiness
         } catch (\Throwable $error) {
             $status = $error instanceof SifException ? $error->getCode() : 503;
             $code = 'UC004_ISSUE_' . $stage . ($status >= 500 ? '_UNAVAILABLE' : '_BLOCKED');
+            if ($stage === 'MULTILINE_SETTLEMENT') {
+                $detail = $error->getMessage();
+                if (str_starts_with($detail, 'UC091 WEB transaction') || str_starts_with($detail, 'UC091 requires a WEB transaction'))
+                    $code = 'UC004_ISSUE_GROUP_TRANSACTION_UNAVAILABLE';
+                elseif (str_starts_with($detail, 'UC091 accepted quote is absent') || str_starts_with($detail, 'UC004 original group pricing unavailable'))
+                    $code = 'UC004_ISSUE_GROUP_QUOTE_BLOCKED';
+                elseif (str_starts_with($detail, 'UC091 ') || str_starts_with($detail, 'UC004 original group pricing differs'))
+                    $code = 'UC004_ISSUE_GROUP_EVIDENCE_BLOCKED';
+            }
             // No fiscal ID, address, SQL, mail address or raw exception text.
             $ref = substr(hash('sha256', (string) ($context['request_id'] ?? '')), 0, 16);
             $sqlState = 'NONE';

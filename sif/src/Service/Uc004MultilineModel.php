@@ -147,7 +147,9 @@ final class Uc004MultilineModel
         unset($relation);
         $courseGross=array_sum($gross);
         $course=$base['lines'][0];
-        $line=self::lineAmounts($course,$courseGross,self::cents($draft['course_discount']),0,'Descompte grup');
+        $original = self::originalGroupDiscount($ctx, $gross);
+        $line=self::lineAmounts($course,$courseGross+$original,self::cents($draft['course_discount'])+$original,0,
+            $original>0 && self::cents($draft['course_discount'])>0 ? 'Descompte grup i addicional' : 'Descompte grup');
         $lines=[$line];$entity=[];
         foreach($draft['free_lines'] as $i=>$free) {
             $f=self::lineAmounts(['concept'=>$free['concept'],'detail'=>$free['detail']],
@@ -181,6 +183,28 @@ final class Uc004MultilineModel
                 static fn($r)=>self::cents($r['total']),$entity))),
         ];
         return $base;
+    }
+
+    /** The commercial net remains the economic gross for additional discounts. */
+    public static function originalGroupDiscount(array $ctx, array $gross): int
+    {
+        if (!array_key_exists('group_original_pricing', $ctx)) return 0;
+        $rows = $ctx['group_original_pricing'];
+        if (!is_array($rows) || !array_is_list($rows) || count($rows)!==count($gross))
+            throw SifException::conflict('UC004 original group price coverage incomplete');
+        $seen=[]; $sum=0; $baseSum=0;
+        foreach ($rows as $r) {
+            $id=$r['id_insc']??null;
+            if (!is_int($id) || !isset($gross[$id]) || isset($seen[$id]) || count($r)!==4)
+                throw SifException::conflict('UC004 original group member differs');
+            $base=self::cents($r['base']??null); $discount=self::cents($r['discount']??null);
+            $net=self::cents($r['net']??null);
+            if ($net!==$gross[$id] || $base-$discount!==$net)
+                throw SifException::conflict('UC004 original group money differs');
+            $seen[$id]=true; $sum+=$discount; $baseSum+=$base;
+            if ($baseSum>self::MAX_CENTS) throw SifException::validation('UC004 original group gross exceeds range');
+        }
+        return $sum;
     }
 
     private static function lineAmounts(array $line,int $gross,int $discount,int $rate,string $label):array

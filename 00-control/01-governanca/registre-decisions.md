@@ -5925,6 +5925,15 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 [Acord Meriem i correcció FAC-036/FAC-004](DEC-INTRA-FAC036-DEV-FUNDS-CORREU-2026-12-28-01.md): errno 1271 a les vistes SIF, unificació visual del TPV, mostra del correu canònic inert, resultat i PDF, diagnòstic OTP correlacionat. Migració 999004 només vistes. Mode transitori, cap flag ni dada econòmica modificats, validació física DEV pendent.
 
 
+### 28/12/2026 · DEC-UC004-UX-GRUP-PREVISUALITZACIO-2026-12-28-01
+
+[Acord Meriem, formulari vertical, preu GRUP original i revisió separada](DEC-UC004-UX-GRUP-PREVISUALITZACIO-2026-12-28-01.md): PDF de mostra compartit amb factura manual, missatge canònic inert amb CSS local, tarifa original UC091 verificada i import net invariant; diagnòstic de preflight sense relaxar gates. 20 Node i 33 comprovacions PHP V7 PASS; lint i contracte PDF PASS; DEV/visual/SMTP/TPV NV. Sense flags ni DDL.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-V12-COMPACT-BADGES-2026-12-28-01
+
+[Indicadors econòmics compactes, com a la maqueta](DEC-INTRA-CONSULTA-ALUMNE-V12-COMPACT-BADGES-2026-12-28-01.md): acord Meriem; SUPERA PARCIALMENT DEC-INTRA-CONSULTA-ALUMNE-V12-ROW-WALLET-2026-12-28-01 en la presentació d'avisos genèrics. Una línia, imports positius, fonts/motius als detalls i ajudes accessibles; incidència no duplicada, reserves diferenciades, origen independent acreditat. Cap canvi d'autoritat, càlcul, flag ni permís. Proves Node/PHP lint PASS; visual i DEV NV.
+
+
 ### 28/12/2026 · DEC-FAC044-TPV-ORIGINAL-SENSE-TITULARITAT-2026-12-28-01
 
 **Acord exprés Meriem:** retorn al rebut original WEB o factura manual TPV nativa sense acreditar el titular nominal. [Decisió, límits i operació](./DEC-FAC044-TPV-ORIGINAL-SENSE-TITULARITAT-2026-12-28-01.md). SUPERADA PARCIALMENT la regla anterior de reserva amb titularitat per aquest cas. V3 REQUEST independent, abast original verificat PAY, liquidació UC028 al mateix instrument, no transferència ni lliure disposició; no crear falsos certificats. 10 comprovacions Node i dos checks JS, PHP/MySQL/DEV NV; cap flag, cap DDL, cap moviment. Pendents els motius reals dels 15 i els circuits fora d'abast.

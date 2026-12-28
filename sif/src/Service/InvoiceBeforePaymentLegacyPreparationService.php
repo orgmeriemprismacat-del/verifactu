@@ -61,6 +61,12 @@ final class InvoiceBeforePaymentLegacyPreparationService
             $billing['responsible'] = $contact;
             $billing['email'] = $contact['email'];
         }
+        // The signed browser declaration cannot supply original commercial prices.
+        unset($context['group_original_pricing']);
+        if (isset($context['multiline']) && $selection !== []
+            && count(array_filter($selection, static fn(array $r): bool => ($r['TIPUS_INSC'] ?? null) === 'G')) === count($selection)) {
+            $context['group_original_pricing'] = self::groupOriginalPricing($legacyWebDb, $selection);
+        }
         $input = $this->assembler->buildInput($selection, $billing, $context);
         if (isset($contact)) {
             $input['uc004_context']['responsible_contact'] = $contact;
@@ -116,6 +122,47 @@ final class InvoiceBeforePaymentLegacyPreparationService
             ],
         ];
     }
+    /** Accepted UC091 originals, never the current tariff or a guessed gross.
+     * A missing historical quote remains an explicit issuance blocker.
+     */
+    private static function groupOriginalPricing(\PDO $web, array $selection): array
+    {
+        $byGroup = [];
+        foreach ($selection as $row) $byGroup[(int)$row['IDPAG']][(int)$row['ID']] = (string)$row['A_PAGAR'];
+        $own = !$web->inTransaction();
+        try {
+            if ($own && ($web->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ') === false || !$web->beginTransaction()))
+                throw new \DomainException('UC091 WEB transaction evidence unavailable');
+            $result = [];
+            foreach ($byGroup as $idpag => $members) {
+                // Start a real InnoDB read before the server-side RR evidence probe.
+                $anchor = $web->prepare('SELECT ID FROM inscripcions WHERE ID=? FOR SHARE');
+                if (!$anchor || !$anchor->execute([array_key_first($members)]) || !$anchor->fetchColumn())
+                    throw new \DomainException('UC091 selected member missing');
+                $anchor->closeCursor();
+                $read = (new \Prisma\Sif\Repository\Uc091FrozenGroupQuoteReader())->readCommercial($web, $idpag);
+                foreach ($read['items'] as $item) {
+                    $i = $item['inscription']; $id = (int)$i['ID'];
+                    if (!array_key_exists($id, $members)) continue;
+                    $net = Uc004MultilineModel::cents($i['TOTAL']);
+                    if ($net !== Uc004MultilineModel::cents($members[$id]))
+                        throw new \DomainException('UC091 selected member price changed');
+                    $result[$id] = ['id_insc'=>$id, 'base'=>$i['IMPORT_BASE'], 'discount'=>$i['DESC_IMPORT'], 'net'=>$i['TOTAL']];
+                    unset($members[$id]);
+                }
+                if ($members !== []) throw new \DomainException('UC091 selected member missing');
+            }
+            ksort($result, SORT_NUMERIC);
+            return array_values($result);
+        } catch (\DomainException|\PDOException $error) {
+            // Keep the readable net draft, never certify an invented original.
+            // InitialIssue independently requires authoritative UC091 evidence.
+            return [];
+        } finally {
+            if ($own && $web->inTransaction()) $web->rollBack();
+        }
+    }
+
     /** A zero-value additional discount is still V7 for specialist purchases.
      * Do not silently issue the old grouped CURS contract: it has no PACK/GRUP
      * materialization or financed-student quota ownership. */

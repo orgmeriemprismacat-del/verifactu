@@ -230,6 +230,9 @@ final class InvoiceBeforePaymentServerPayloadAssembler
             ] + ($grouped ? ['line_schema'=>GroupedUc004Coverage::SCHEMA, 'additional_detail'=>$additional,
                 'participant_detail'=>$detail] : []),
         ];
+        if (!empty($context['group_original_pricing'])) {
+            $input['uc004_context']['group_original_pricing'] = $context['group_original_pricing'];
+        }
         return array_key_exists('multiline',$context) ? Uc004MultilineModel::apply($input,$context['multiline']) : $input;
     }
 
