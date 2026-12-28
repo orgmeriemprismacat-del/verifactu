@@ -21,6 +21,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout: |
+            intranet/app
+            intranet/public/js
+            intranet/tests
+            sif/src
+            sif/public/api/enrollment-cancellations
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
@@ -35,6 +41,7 @@ jobs:
           php intranet/tests/cancellation-2008-mode.php
           node intranet/tests/cancellation-2008-contract-no-db.cjs
       - name: Formulari i recuperació del modal
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           npm install --prefix "$RUNNER_TEMP/baixa" --ignore-scripts --no-audit --no-fund jsdom@24.1.3
