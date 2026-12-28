@@ -40,9 +40,9 @@ try {
     $ownerReason=Cur010CommandDiagnostics::childOwnerReason($e);
     $reference=Cur010CommandDiagnostics::log($e,$input['request_id']??null,null,$status);
     echo json_encode(['status'=>$specialistUnavailable?'SPECIALIST_EXECUTOR_UNAVAILABLE':(($childUnavailable||$ownerReason!==null)?'CHILD_OWNER_UNAVAILABLE':match($status) {
-        401=>'SESSION_REQUIRED',403=>'ACCESS_DENIED',409=>in_array(Cur010CommandDiagnostics::classify($e),['CUR010_ADMISSION_BUSY','CUR010_ORIGINAL_ROOT_MISSING','CUR010_EDITION_BUSY','CUR010_ORIGINAL_RECOVERY_REQUIRED'],true)?Cur010CommandDiagnostics::classify($e):'STALE_OR_UNAVAILABLE_EDITION',
+        401=>'SESSION_REQUIRED',403=>'ACCESS_DENIED',409=>in_array(Cur010CommandDiagnostics::classify($e),['CUR010_ADMISSION_BUSY','CUR010_ORIGINAL_ROOT_MISSING','CUR010_EDITION_BUSY','CUR010_ORIGINAL_RECOVERY_REQUIRED','CUR010_EDITION_IDENTITY_UNVERIFIED','CUR010_ROOT_IDENTITY_UNVERIFIED','CUR010_ROOT_PREVIOUS_STATE_MISMATCH','CUR010_ECONOMIC_SCOPE','CUR010_ECONOMIC_API_UNAVAILABLE'],true)?Cur010CommandDiagnostics::classify($e):'STALE_OR_UNAVAILABLE_EDITION',
         405=>'METHOD_NOT_ALLOWED',413=>'BODY_TOO_LARGE',415=>'JSON_REQUIRED',
         422=>'INVALID_REQUEST',default=>Cur010CommandDiagnostics::classify($e),
     }),'execution_allowed'=>false,'reference'=>$reference,'owner_reason'=>$ownerReason,
-        'not_started'=>($input['action']??null)==='confirm' && Cur010CommandDiagnostics::beforeEffects()],JSON_THROW_ON_ERROR);
+        'not_started'=>($input['action']??null)==='confirm' && Cur010CommandDiagnostics::beforeEffects()]+Cur010CommandDiagnostics::developerDiagnostic($e,$reference),JSON_THROW_ON_ERROR);
 }

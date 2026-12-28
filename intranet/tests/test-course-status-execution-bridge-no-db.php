@@ -2,6 +2,7 @@
 declare(strict_types=1);
 // No database or live HTTP: this verifies the browser bridge contract only.
 require __DIR__.'/../app/CourseStatusExecutionBridge.php';
+require __DIR__.'/../app/IntranetCourseStateManager.php';
 function check(bool $ok,string $label):void {if(!$ok)throw new RuntimeException($label);}
 $settings=['SIF_ENV'=>'development','SIF_AEAT_ENABLED'=>'0','SIF_FISCAL_QR_ENABLED'=>'0',
     'SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'=>'1','INTRA_COURSE_STATUS_EXECUTION_DEV'=>'0',
@@ -30,6 +31,23 @@ try {
     check(str_contains($src,'IntranetCourseStateManager::withSignedPaymentClient')&&str_contains($src,'Cur010IntranetBatchOwner'),'academic coordinator remains INTRA');
     check(!str_contains($src,'courseStatusRemote')&&!str_contains($src,"'action'=>'execute'"),'no whole remote browser command');
     check(str_contains($src,'SifInternalApiClient::forCourseStatus()'),'CUR010 scoped client');
+    check(strpos($src,'::canonicalEdition($web')<strpos($src,'$scope=[\'edition_id\''),'canonical WEB edition before any lock');
+    $input=['any'=>'2027','mes'=>'01','curs'=>'aco'];$actual=['ANY'=>2027,'MES'=>'01','CURS'=>'ACO'];
+    check(IntranetCourseStateManager::canonicalEditionRow($input,[$actual])===['any'=>'2027','mes'=>'01','curs'=>'ACO'],'original DB spelling recovered');
+    check(IntranetCourseStateManager::canonicalEditionRow($input,[array_replace($actual,['CURS'=>'Aco'])])['curs']==='Aco','never rewrite stored spelling');
+    foreach ([[],[$actual,$actual],[array_replace($actual,['CURS'=>'XYZ'])],[array_replace($actual,['MES'=>'02'])]] as $rows) {
+        try {IntranetCourseStateManager::canonicalEditionRow($input,$rows);throw new LogicException('ambiguous edition accepted');}
+        catch(RuntimeException $e){check($e->getMessage()==='CUR010_EDITION_IDENTITY_UNVERIFIED','unknown/ambiguous edition refused');}
+    }
+    Cur010CommandDiagnostics::actor('operator');
+    check(Cur010CommandDiagnostics::developerDiagnostic(new DomainException('CUR010_ROOT_IDENTITY_UNVERIFIED',409),str_repeat('a',16))===[],'ordinary operator never receives Developer diagnostic');
+    Cur010CommandDiagnostics::actor('meriem_developer');
+    $d=Cur010CommandDiagnostics::developerDiagnostic(new DomainException('CUR010_ROOT_IDENTITY_UNVERIFIED',409),str_repeat('a',16));
+    check($d['developer_diagnostic']['reason']==='CUR010_ROOT_IDENTITY_UNVERIFIED','Developer sees safe outer exception reason');
+    $port=file_get_contents(__DIR__.'/../app/Cur010IntranetEconomicPort.php');
+    check(str_contains($port,"stage('ROOT_INGRESS')")&&str_contains($port,"'CUR010_ORIGINAL_ROOT_MISSING',409,$"."e"),'reject foreign root reference before mutation');
+    check(!str_contains(substr($port,strpos($port,'public function admitted()'),strpos($port,'public function cancellation(')-strpos($port,'public function admitted()')),"$"."this->call("),'local transaction guard does not send HMAC');
+
     // No network: inspect the actual scope and validate its private envelope boundary.
     $badKeys=['SIF_INTERNAL_API_URL','SIF_PAYMENT_API_URL','SIF_RECTIFICATION_API_URL','SIF_ENROLLMENT_CANCELLATION_API_URL','SIF_STUDENT_ECONOMIC_API_URL'];
     foreach($badKeys as $k){$old[$k]=getenv($k);putenv($k.'=http://unrelated.invalid/wrong');}
@@ -46,12 +64,16 @@ try {
         ['/api/enrollment-cancellations/manage.php',['action'=>'course_cancellation_child']],
         ['/api/enrollment-cancellations/manage.php',['action'=>'execute']],
         ['/api/students/economics.php',['action'=>'payment_method_search','enrollment_ids'=>[1]]],
+        ['/api/students/economics.php',['action'=>'payment_method_search','context'=>'CUR010','method'=>'AL012_ALL','after'=>0,'enrollment_ids'=>[1]]],
         ['/api/redsys/payment-link/block.php',['action'=>'block_original_course_link','source_type'=>'CURS','reason_code'=>'WITHDRAWAL']],
     ] as [$path,$payload]) $scope->invoke($client,'https://pay-dev.prisma.cat'.$path,$path,$payload);
     foreach ([
         ['/api/factures/query.php',['action'=>'query'],'https://pay-dev.prisma.cat'],
         ['/api/courses/course-status.php',['action'=>'execute'],'https://pay-dev.prisma.cat'],
         ['/api/students/economics.php',['action'=>'payment_method_search','enrollment_ids'=>[1,2]],'https://pay-dev.prisma.cat'],
+        ['/api/students/economics.php',['action'=>'payment_method_search','context'=>'CUR010','method'=>'AL012_ALL','after'=>0,'enrollment_ids'=>[1,2]],'https://pay-dev.prisma.cat'],
+        ['/api/students/economics.php',['action'=>'payment_method_search','context'=>'AL-012','method'=>'AL012_ALL','after'=>0,'enrollment_ids'=>[1]],'https://pay-dev.prisma.cat'],
+        ['/api/students/economics.php',['action'=>'payment_method_search','context'=>'CUR010','method'=>'TPV','after'=>0,'enrollment_ids'=>[1]],'https://pay-dev.prisma.cat'],
         ['/api/enrollment-cancellations/manage.php',['action'=>'specialist_preview'],'https://pay-dev.prisma.cat'],
         ['/api/courses/course-status.php',['action'=>'readiness'],'https://pay.prisma.cat'],
         ['/api/courses/course-status.php',['action'=>'cancellation_readiness'],'https://pay.prisma.cat'],

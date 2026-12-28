@@ -206,7 +206,11 @@ class SifInternalApiClient
                 ],true),
                 '/api/students/course-activation-notice.php'=>true, // typed read-only owner validates the request
                 '/api/students/economics.php'=>$action==='payment_method_search'
-                    && is_array($payload['enrollment_ids']??null) && count($payload['enrollment_ids'])===1,
+                    && is_array($payload['enrollment_ids']??null) && count($payload['enrollment_ids'])===1
+                    && (!array_key_exists('context',$payload) || ($payload['context']==='CUR010'
+                        && count($payload)===5 && ($payload['method']??null)==='AL012_ALL'
+                        && ($payload['after']??null)===0 && is_int($payload['enrollment_ids'][0]??null)
+                        && $payload['enrollment_ids'][0]>0 && $payload['enrollment_ids'][0]<=2147483647)),
                 '/api/enrollment-cancellations/manage.php'=>in_array($action,['course_cancellation_child','status','preview','execute','academic','communicate','apply_operator_course'],true),
                 '/api/redsys/payment-link/block.php'=>($payload['source_type']??null)==='CURS'
                     && (($action==='preview_original_course_link')||($action==='block_original_course_link'&&($payload['reason_code']??null)==='WITHDRAWAL')),
@@ -1075,6 +1079,19 @@ class SifInternalApiClient
             $ordered[$method]=$methods[$method];
         }
         return $ordered;
+    }
+
+    /** The canonical four-method withdrawal reader, bounded to one UC006
+     * child. Never enter the separate Consulta alumne action or render UI. */
+    public function courseCancellationPaymentMethods(string $actor,array $roles,int $id):array
+    {
+        if ($this->devScope!=='CUR010'||$id<1||$id>2147483647)
+            throw new InvalidArgumentException('Invalid course cancellation payment scope',422);
+        $this->assertDevStudentEconomicsTransport();
+        $response=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
+            $actor,$roles,['action'=>'payment_method_search','context'=>'CUR010',
+                'method'=>'AL012_ALL','after'=>0,'enrollment_ids'=>[$id]]);
+        return self::withdrawalMethodProjection($response,$id);
     }
 
     public function withdrawalPaymentMethods(string $actor,array $roles,int $id):array

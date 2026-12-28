@@ -9,7 +9,7 @@ use Prisma\Sif\Repository\EditionCancellationManifestRepository;
 function ok(bool $v,string $why):void {if(!$v)throw new RuntimeException($why);echo "PASS $why\n";}
 function denied(Closure $f,string $why):void {try {$f();} catch (Throwable) {ok(true,$why);return;}throw new RuntimeException($why);}
 final class Cur010LeaseDb extends PDO {
-    public string $server='server-A';public string $schema;public string $owner='42';public array $roots=[];public ?string $marker=null;public bool $schemaReady=false;
+    public string $server='server-A';public string $schema;public string $owner='42';public array $roots=[];public array $canonical=['ACO'];public ?string $marker=null;public bool $schemaReady=false;
     public bool $childTables=false;public bool $specialApproval=false;public bool $legacyCourseKey=true;public bool $courseKey=true;public bool $idpagIndex=false;public bool $markerKey=true;public bool $duplicateEdition=false;public array $missing=[];
     public function __construct(string $schema){$this->schema=$schema;}
     public function inTransaction():bool {return false;}
@@ -19,7 +19,8 @@ final class Cur010LeaseDb extends PDO {
 }
 final class Cur010LeaseStatement extends PDOStatement {
     public function __construct(private Cur010LeaseDb $db,private string $sql){}
-    public function execute(?array $params=null):bool {return true;}
+    private array $params=[];
+    public function execute(?array $params=null):bool {$this->params=$params??[];return true;}
     public function fetchColumn(int $column=0):mixed {
         if(str_contains($this->sql,'SELECT ENGINE FROM information_schema.TABLES')) return ($this->db->schema==='sif_dev'?$this->db->specialApproval:$this->db->childTables)?'InnoDB':false;
         if(str_contains($this->sql,'@@server_uuid'))return $this->db->server;
@@ -58,7 +59,9 @@ final class Cur010LeaseStatement extends PDOStatement {
             return $r;
         }
         if(str_contains($this->sql,'SELECT a.REQUEST_ID FROM curs c JOIN intra_cur010_edition_admission'))return $this->db->marker===null?[]:($this->db->duplicateEdition?[$this->db->marker,$this->db->marker]:[$this->db->marker]);
-        if(str_contains($this->sql,'edition_lifecycle_event'))return str_contains($this->sql,'PRODUCT_EDITION=?')?$this->db->roots:[];
+        if(str_contains($this->sql,'SELECT CURS FROM curs WHERE')) return $this->db->canonical;
+        if(str_contains($this->sql,'edition_lifecycle_event'))return str_contains($this->sql,'PRODUCT_EDITION=?')?$this->db->roots:
+            (str_contains($this->sql,"ACTION='CUR010_CANCEL_PREPARE' AND CORRELATION_ID=?")?array_values(array_filter($this->db->roots,fn($r)=>$r['CORRELATION_ID']===($this->params[0]??null))):[]);
         throw new LogicException('unexpected query '.$this->sql);
     }
 }
@@ -144,6 +147,15 @@ try {
         'STATUS_BEFORE'=>'ACTIU','STATUS_AFTER'=>'ACTIU','SNAPSHOT_AFTER_HASH'=>$m['digest'],'SNAPSHOT_BEFORE_HASH'=>str_repeat('c',64),'AFFECTED_OPERATION_COUNT'=>0]];
     try {$owner->run($p);throw new LogicException('Unresolved root admitted');}
     catch (DomainException $e) {ok($e->getCode()===409&&$e->getMessage()==='CUR010_ADMISSION_BUSY','unresolved durable root remains blocked as conflict');}
+    $lookup=$p;$lookup['action']='lookup';$lookup['scope']['request_id']=$m['operation_id'];
+    ok($owner->run($lookup)['root']['manifest']===$m,'exact original lookup works under real canonical spelling');
+    $alias=$lookup;$alias['scope']['edition_id']='2027:01:aco';
+    $expect(fn()=>$owner->run($alias),'CUR010_EDITION_IDENTITY_UNVERIFIED');
+    $web->canonical=['ACO','aco'];$expect(fn()=>$owner->run($lookup),'CUR010_EDITION_IDENTITY_UNVERIFIED');$web->canonical=['ACO'];
+    $badRoot=$lookup;$badRoot['scope']['edition_id']='2027:01:OTHER';$web->canonical=['OTHER'];
+    $expect(fn()=>$owner->run($badRoot),'CUR010_ROOT_IDENTITY_UNVERIFIED');$web->canonical=['ACO'];
+    $missing=$lookup;$missing['scope']['request_id']=str_repeat('d',32);
+    ok($owner->run($missing)===['root'=>null],'a different reference cannot claim the existing root');
     $sif->roots=[];
     $sif->owner='7';denied(fn()=>$owner->run($p),'lost lock refused');$sif->owner='42';
     $bad=$p;$bad['scope']['actor']='other';denied(fn()=>$owner->run($bad),'actor forgery refused');

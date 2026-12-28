@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/SifInternalApiClient.php';
 require_once __DIR__.'/IntranetDevOwnerConnection.php';
 require_once __DIR__.'/Cur010WebEditionAdmission.php';
+require_once __DIR__.'/Cur010CommandDiagnostics.php';
 
 /** The INTRA request holds the exact existing MySQL edition and request
  * locks on its disposable WEB connection. No SIF PDO, private path or PAY
@@ -12,6 +13,7 @@ final class Cur010IntranetEconomicPort
     private array $lease;
     private array $names=[];
     private bool $active=false;
+    private bool $admissionVerified=false;
     public function __construct(private PDO $web,private SifInternalApiClient $client,private string $actor,private array $roles,private array $scope)
     {
         $row=$web->query('SELECT DATABASE(),@@server_uuid,CONNECTION_ID()')->fetch(PDO::FETCH_NUM);
@@ -141,9 +143,10 @@ final class Cur010IntranetEconomicPort
             $code=$r['code']??null;
             $safe=in_array($code,['CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE','CUR010_OWNER_PAY_FAC044_ACL',
                 'CUR010_OWNER_PAY_FAC044_DISABLED','CUR010_OWNER_PAY_SPECIALIST_SCHEMA','CUR010_OWNER_WEB_CHILD_SCHEMA','CUR010_LEASE_LOST',
-                'CUR010_ADMISSION_LOST','CUR010_ADMISSION_BUSY','CUR010_ROSTER_CHANGED','CUR010_SPECIALIST_LEASE_LOST','CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION','CUR010_PAY_SCHEMA_UNAVAILABLE','CUR010_ORIGINAL_RECOVERY_REQUIRED','CUR010_RECOVERY_DEVELOPER_ONLY'],true)
+                'CUR010_ADMISSION_LOST','CUR010_ADMISSION_BUSY','CUR010_EDITION_IDENTITY_UNVERIFIED','CUR010_ROOT_IDENTITY_UNVERIFIED','CUR010_ROOT_PREVIOUS_STATE_MISMATCH','CUR010_ORIGINAL_ROOT_MISSING','CUR010_ECONOMIC_SCOPE','CUR010_ROSTER_CHANGED','CUR010_SPECIALIST_LEASE_LOST','CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION','CUR010_PAY_SCHEMA_UNAVAILABLE','CUR010_ORIGINAL_RECOVERY_REQUIRED','CUR010_RECOVERY_DEVELOPER_ONLY'],true)
                 ?$code:'CUR010_ECONOMIC_API_UNAVAILABLE';
             $status=$r['_http_status']??null;
+            error_log('CUR010_PAY_REPLY action='.$action.' request='.$this->scope['request_id'].' http='.(int)$status.' reason='.$safe);
             if ($status===409) throw new DomainException($safe,409);
             throw new RuntimeException($safe,in_array($status,[401,403],true)?403:503);
         }
@@ -167,6 +170,7 @@ final class Cur010IntranetEconomicPort
             return $run();
         } finally {
             $this->active=false;
+            $this->admissionVerified=false;
             if ($this->web->inTransaction()) $this->web->rollBack();
             foreach (array_reverse($this->names) as $n) {
                 try {
@@ -283,6 +287,8 @@ final class Cur010IntranetEconomicPort
      * Check before any root, marker, economic action or academic mutation. */
     public function assertCancellationAdmission():void
     {
+        if (!$this->held()) throw new DomainException('CUR010_LEASE_LOST',409);
+        if ($this->admissionVerified) return;
         $this->assertAdmissionTable();
         try {
             if ((string)$this->scalar("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='curs' AND COLUMN_NAME='CUR010_ADMISSION_REQUEST'")!=='0')
@@ -296,11 +302,14 @@ final class Cur010IntranetEconomicPort
             throw $e;
         }
         if ($ready!==true) throw new RuntimeException('CUR010_ADMISSION_SCHEMA_REQUIRED',503);
+        $this->admissionVerified=true;
     }
     public function admitted():bool
     {
-        try {return $this->held()&&$this->marker()===$this->scope['request_id']
-            &&($this->call('admission_readiness')['ready']??false)===true;}
+        // Same lease and real marker on the WEB owner PDO. PAY independently
+        // checks physical readiness on each scoped economic action; do not
+        // issue HMAC reads from inside a locked WEB write transaction.
+        try {return $this->admissionVerified&&$this->held()&&$this->marker()===$this->scope['request_id'];}
         catch (Throwable) {return false;}
     }
     public function cancellation(Closure $run,bool $resume):array
@@ -311,11 +320,21 @@ final class Cur010IntranetEconomicPort
         $root=$this->call('lookup')['root'];
         if ($root!==null && !$resume) throw new DomainException('CUR010_ORIGINAL_RECOVERY_REQUIRED',409);
         if ($root===null) {
-            $this->call('ingress');
+            // An exact lookup proved there is no root for THIS reference.
+            // A second reference rejected by ingress must not be presented
+            // as recoverable nor override the original edition marker.
+            Cur010CommandDiagnostics::stage('ROOT_INGRESS');
+            try {$this->call('ingress');}
+            catch (DomainException $e) {
+                if ($resume && $e->getMessage()==='CUR010_ADMISSION_BUSY')
+                    throw new DomainException('CUR010_ORIGINAL_ROOT_MISSING',409,$e);
+                throw $e;
+            }
             if ($resume) {
                 if ($this->marker()===$this->scope['request_id']) $this->change(false);
                 throw new DomainException('CUR010_ORIGINAL_ROOT_MISSING',409);
             }
+            Cur010CommandDiagnostics::stage('CANCELLATION_EXECUTION');
         }
         $this->change(true);
         try {if (!$this->admitted()) throw new DomainException('CUR010_ADMISSION',409);return $run($root);}

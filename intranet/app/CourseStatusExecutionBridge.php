@@ -85,6 +85,7 @@ final class CourseStatusExecutionBridge
         require_once __DIR__.'/IntranetCourseStateCommand.php';
         Cur010CommandDiagnostics::stage('AUTHORIZATION');
         $actor=IntranetCourseStateCommand::authorize($server);
+        Cur010CommandDiagnostics::actor($actor);
         $p=IntranetCourseStateCommand::parse($body);
         if ($p['action']==='resume_cancellation') IntranetCourseStateCommand::assertRecoveryActor($actor);
         if ($p['action']==='preview_cancellation') throw new RuntimeException('COURSE_STATUS_PREVIEW_ONLY_ROUTE',422);
@@ -95,6 +96,7 @@ final class CourseStatusExecutionBridge
         if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
         Cur010CommandDiagnostics::stage('RUNTIME_COMPOSITION');
         $web=IntranetDevOwnerConnection::open('WEB');$client=SifInternalApiClient::forCourseStatus();
+        $p['edition']=IntranetCourseStateManager::canonicalEdition($web,$p['edition']);
         // The legacy Intranet object is a communication dependency, not an
         // academic writer. Neither transition loads it until a notice needs it.
         $intranet=static function()use($user):object {

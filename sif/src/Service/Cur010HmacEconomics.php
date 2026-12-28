@@ -29,10 +29,10 @@ final class Cur010HmacEconomics
     private function root(array $s):?array
     {
         $rows=self::query($this->sif,"SELECT * FROM edition_lifecycle_event WHERE ACTION='CUR010_CANCEL_PREPARE' AND CORRELATION_ID=?",[$s['request_id']])->fetchAll(PDO::FETCH_ASSOC);
-        self::need(count($rows)<=1);
+        self::need(count($rows)<=1,'CUR010_ROOT_IDENTITY_UNVERIFIED');
         if ($rows===[]) return null;
         $r=Roots::decode($rows[0]);$m=$r['manifest'];
-        self::need($m['edition_id']===$s['edition_id']&&$m['actor']===$this->actor);
+        self::need($m['edition_id']===$s['edition_id']&&$m['actor']===$this->actor,'CUR010_ROOT_IDENTITY_UNVERIFIED');
         return $r;
     }
     private function sameServer(string $uuid):bool
@@ -244,6 +244,13 @@ final class Cur010HmacEconomics
             &&preg_match('/^[1-9][0-9]*$/D',$lease['connection']));
         $held=fn():bool=>$this->lock($s,$lease);
         self::need($held(),'CUR010_LEASE_LOST');
+        // A caller holding a lock for a differently cased alias must not
+        // access the real edition. Verify the actual unique WEB parent.
+        self::need(preg_match('/^20[0-9]{2}:(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/D',$s['edition_id'])===1,
+            'CUR010_EDITION_IDENTITY_UNVERIFIED');
+        $parts=explode(':',$s['edition_id'],3);
+        $canonical=self::query($this->web,'SELECT CURS FROM curs WHERE `ANY`=? AND MES=? AND UPPER(CURS)=UPPER(?) LIMIT 2',$parts)->fetchAll(PDO::FETCH_COLUMN);
+        self::need($canonical===[$parts[2]],'CUR010_EDITION_IDENTITY_UNVERIFIED');
         if ($action==='admission_readiness') {
             self::need($args===[]);
             $ready=Cur010PhpAdmissionReadiness::runtimeReady($this->web);
@@ -279,6 +286,8 @@ final class Cur010HmacEconomics
             self::need(is_string($previous)&&is_string($fp)&&is_bool($args['resume']??null));
             if ($args['resume'] && $this->actor!=='meriem_developer') throw new \RuntimeException('CUR010_RECOVERY_DEVELOPER_ONLY',403);
             $existing=$this->root($s);
+            if ($existing!==null) self::need($existing['manifest']['previous_state']===$previous,'CUR010_ROOT_PREVIOUS_STATE_MISMATCH');
+            if ($existing===null && $args['resume']) throw new \DomainException('CUR010_ORIGINAL_ROOT_MISSING',409);
             if ($existing!==null && !$args['resume']) throw new \DomainException('CUR010_ORIGINAL_RECOVERY_REQUIRED',409);
             if ($existing===null) {
                 self::need(is_array($candidate)&&is_array($candidate['manifest']??null));

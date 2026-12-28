@@ -5,12 +5,22 @@ declare(strict_types=1);
 final class Cur010CommandDiagnostics
 {
     private static string $stage='REQUEST';
+    private static bool $developer=false;
+    public static function actor(string $actor):void {self::$developer=$actor==='meriem_developer';}
+    public static function developerDiagnostic(Throwable $e,string $reference):array
+    {
+        if (!self::$developer) return [];
+        $d=['reference'=>$reference,'stage'=>self::$stage,'reason'=>self::classify($e)];
+        $source=basename($e->getFile());
+        if (preg_match('/^[A-Za-z0-9_.-]{1,100}$/D',$source)) $d['source']=$source.':'.$e->getLine();
+        return ['developer_diagnostic'=>$d];
+    }
     public static function stage(string $stage):void
     {
         if (preg_match('/^[A-Z_]{1,48}$/D',$stage)) self::$stage=$stage;
     }
     public static function beforeEffects():bool
-    { return in_array(self::$stage,['AUTHORIZATION','RUNTIME_COMPOSITION','LEASE','WEB_SCHEMA','CANCELLATION_COMPOSITION','ORDINARY_ADMISSION'],true); }
+    { return in_array(self::$stage,['AUTHORIZATION','RUNTIME_COMPOSITION','LEASE','WEB_SCHEMA','CANCELLATION_COMPOSITION','ORDINARY_ADMISSION','ROOT_INGRESS'],true); }
     /** Exact allowlist of pre-root child failures; never expose raw SQL or personal data. */
     public static function childOwnerReason(Throwable $error):?string
     {
@@ -35,7 +45,7 @@ final class Cur010CommandDiagnostics
         if ($error instanceof IntranetCancellationValidation && $error->getMessage()==='Pagament no verificat.')
             return 'CUR010_UC006_PAYMENT_UNVERIFIED';
 
-        $safe=['CUR010_ADMISSION_UNQUALIFIED','CUR010_ADMISSION_SCHEMA_REQUIRED','CUR010_ADMISSION_BUSY','CUR010_ORIGINAL_ROOT_MISSING','CUR010_WEB_SCHEMA_UNAVAILABLE','CUR010_ADMISSION_TABLE_REQUIRED',
+        $safe=['CUR010_ADMISSION_UNQUALIFIED','CUR010_ADMISSION_SCHEMA_REQUIRED','CUR010_ADMISSION_BUSY','CUR010_EDITION_IDENTITY_UNVERIFIED','CUR010_ROOT_IDENTITY_UNVERIFIED','CUR010_ROOT_PREVIOUS_STATE_MISMATCH','CUR010_ECONOMIC_SCOPE','CUR010_ORIGINAL_ROOT_MISSING','CUR010_WEB_SCHEMA_UNAVAILABLE','CUR010_ADMISSION_TABLE_REQUIRED',
             'CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION','CUR010_PAY_SCHEMA_UNAVAILABLE','CUR010_ECONOMIC_API_UNAVAILABLE','CUR010_EDITION_BUSY',
             'CUR010_LEASE_LOST','CUR010_ADMISSION_LOST','CUR010_ROSTER_CHANGED','CUR010_ORIGINAL_RECOVERY_REQUIRED','CUR010_RECOVERY_DEVELOPER_ONLY'];
         if (in_array($error->getMessage(),$safe,true)) return $error->getMessage();
