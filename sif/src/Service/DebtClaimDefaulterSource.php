@@ -164,7 +164,14 @@ final class DebtClaimDefaulterSource
             $identityMatches=($reason==='DEFAULTER_ENTITY')===($payerType==='ENTITY')
                 && ($case===null || ($case['PAYER_TYPE']===$payerType && hash_equals((string)$case['PAYER_KEY_HASH'],$payerHash)));
             $contactVerified=false; $evidence=null;
-            if ($single && $extensionsKnown) {
+            $legacyMode=DebtClaimTransitionalInvitation::legacyMode($shared??'CURS');
+            if ($legacyMode && $extensionsKnown && ($single||$shared!==null)) {
+                try {
+                    if ($entity!=='') DebtClaimDefaulterSharedScope::openEntityMandate($intra,$this->openIntra);
+                    $historical=DebtClaimTransitionalInvitation::evidence($this->db,$this->web,$r,$intra);
+                    $evidence=$historical['scope_hash']; $contactVerified=true;
+                } catch (\DomainException|\RuntimeException) { $contactVerified=false; }
+            } elseif ($single && $extensionsKnown) {
                 // Outbox does not include raw addresses. Verify responsibility for a
                 // sole entity before reserving; the future #2219 DEFAULTER delivery
                 // must independently re-read current contact/OTP and fund evidence.
@@ -181,10 +188,10 @@ final class DebtClaimDefaulterSource
                         && strtoupper(trim((string)($assigned['entity']??'')))===strtoupper($entity);
                 }
             }
-            if ($single && $contactVerified) {
+            if (!$legacyMode && $single && $contactVerified) {
                 try { $evidence=self::singleEvidence($this->db,$r); }
                 catch (\DomainException) { $contactVerified=false; }
-            } elseif ($shared!==null && $extensionsKnown) {
+            } elseif (!$legacyMode && $shared!==null && $extensionsKnown) {
                 try {
                     if ($entity!=='') DebtClaimDefaulterSharedScope::openEntityMandate($intra,$this->openIntra);
                     $scope=DebtClaimDefaulterSharedScope::read($this->db,$this->web,$id,$order,$shared,$intra);
