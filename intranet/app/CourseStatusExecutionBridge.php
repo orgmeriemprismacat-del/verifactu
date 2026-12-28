@@ -115,7 +115,7 @@ final class CourseStatusExecutionBridge
                 Cur010CommandDiagnostics::stage('CANCELLATION_COMPOSITION');
                 require_once __DIR__.'/Cur010IntranetBatchOwner.php';
                 $owner=new Cur010IntranetBatchOwner($web,$pay,$intranet,$user,$client,$p['action']==='resume_cancellation');
-                $cancellation=CourseCancellationBatchExecutor::withCanonicalChildren($owner,$user,$owner->readOrdinaryChild(...),$owner->childFence(...),$owner->readOrdinaryPaymentMethods(...));
+                $cancellation=CourseCancellationBatchExecutor::withCanonicalChildren($owner,$user,$owner->readOrdinaryChild(...),$owner->childFence(...),$owner->readOrdinaryPaymentMethods(...),$owner->ordinaryCommandContext(...));
             } else {
                 // Refuse a new ordinary transition while the canonical SIF
                 // cancellation root remains unresolved. Same original lock.

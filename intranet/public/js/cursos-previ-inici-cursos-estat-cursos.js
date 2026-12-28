@@ -218,6 +218,7 @@
         const fields=[d.stage,d.reason];
         if(/^[A-Z_]{1,64}$/.test(d.action??'')) fields.push(d.action);
         if(Number.isSafeInteger(d.enrollment_id) && d.enrollment_id>0) fields.push('Matrícula: '+d.enrollment_id);
+        if(/^[a-z_]{1,48}$/.test(d.pay_action??'')) fields.push('PAY: '+d.pay_action+(Number.isInteger(d.pay_http)?' (HTTP '+d.pay_http+')':''));
         if(/^[A-Za-z0-9_.-]{1,100}:[0-9]+$/.test(d.source??'')) fields.push(d.source);
         fields.push('Referència del diagnòstic: '+d.reference);
         parent.append(element('p','course-summary-warning','Developer: '+fields.join(' · ')));

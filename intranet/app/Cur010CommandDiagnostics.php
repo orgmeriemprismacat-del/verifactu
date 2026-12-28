@@ -43,6 +43,7 @@ final class Cur010CommandDiagnostics
      * DEBUG_BACKTRACE_IGNORE_ARGS. Never disclose paths or raw exceptions. */
     public static function source(Throwable $error):?string
     {
+        if ($error instanceof Cur010Uc006PayFailure && $error->paySource!==null) return $error->paySource;
         $source=$error instanceof IntranetCancellationValidation&&$error->validationSource!==null
             ?$error->validationSource:basename($error->getFile()).':'.$error->getLine();
         return preg_match('/^[A-Za-z0-9_.-]{1,100}:[0-9]+$/D',$source)?$source:null;
@@ -50,6 +51,7 @@ final class Cur010CommandDiagnostics
     public static function classify(Throwable $error):string
     {
         if (($reason=self::childOwnerReason($error))!==null) return $reason;
+        if ($error instanceof Cur010Uc006PayFailure) return $error->getMessage();
         if ($error instanceof IntranetCancellationValidation) {
             if ($error->getMessage()==='Pagament no verificat.') return 'CUR010_UC006_PAYMENT_UNVERIFIED';
             $reasons=['CUR010_UC006_MAIL_EDITION_UNVERIFIED','CUR010_UC006_OPERATOR_PROFILE_UNVERIFIED',

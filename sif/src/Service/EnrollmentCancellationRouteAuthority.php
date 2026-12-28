@@ -14,9 +14,10 @@ use DomainException;
 final class EnrollmentCancellationRouteAuthority
 {
     private const CANCEL='/alumnes/mostrar-alumne/';
+    private const COURSE='/cursos/previ-inici-cursos/estat-cursos/';
     private const REFUNDS='/gestio/devolucions/';
 
-    public function __construct(private PDO $intra)
+    public function __construct(private PDO $intra,private bool $courseScoped=false)
     {
         if (getenv('SIF_ENV')!=='development' || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')
             || $intra->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
@@ -77,9 +78,12 @@ final class EnrollmentCancellationRouteAuthority
     /** Display identity from the same authoritative INTRA user, not CLI input. */
     public function actorName(string $actor): string
     {
-        $this->assertRoute($actor,self::CANCEL,$this->catalog());
+        $this->assertRoute($actor,$this->courseScoped?self::COURSE:self::CANCEL,$this->catalog());
         $row=$this->one('SELECT NOM,COGNOMS FROM usuaris WHERE BINARY USUARI=BINARY ? LIMIT 2',$actor);
         $name=trim((string)$row['NOM'].' '.(string)$row['COGNOMS']);
+        // Course-state uses the real authenticated actor as private audit
+        // identity when an optional legacy display name is not populated.
+        if ($this->courseScoped&&$name==='') $name=$actor;
         if ($name==='' || strlen($name)>160 || preg_match('/[\\x00-\\x1f\\x7f]/',$name))
             throw new DomainException('Cancellation operator name unavailable');
         return $name;
@@ -109,7 +113,7 @@ final class EnrollmentCancellationRouteAuthority
     /** Preview/context is not an approval and must not invent an accreditor. */
     public function canPrepare(string $actor): bool
     {
-        $this->assertRoute($actor,self::CANCEL,$this->catalog());
+        $this->assertRoute($actor,$this->courseScoped?self::COURSE:self::CANCEL,$this->catalog());
         return true;
     }
 
@@ -120,15 +124,16 @@ final class EnrollmentCancellationRouteAuthority
      * The case actor and any FAC044 grantees remain independently authorized.
      * Pure route calculation, not an authorization or grant.
      */
-    public static function requiredRoutes(array $plan): ?array
+    public static function requiredRoutes(array $plan,bool $courseScoped=false): ?array
     {
         $actor=$plan['actor_id']??null;
         $accreditor=$plan['accredited_by']??null;
         $grants=$plan['grants']??null;
         if (!self::validActor($actor) || !self::validActor($accreditor)
             || !is_array($grants) || !array_is_list($grants) || count($grants)>200) return null;
-        $routes=[[$actor,self::CANCEL]];
-        if ($actor!==$accreditor) $routes[]=[$accreditor,self::CANCEL];
+        $route=$courseScoped?self::COURSE:self::CANCEL;
+        $routes=[[$actor,$route]];
+        if ($actor!==$accreditor) $routes[]=[$accreditor,$route];
         $seen=[];
         foreach ($grants as $grant) {
             if (!is_array($grant)) return null;
@@ -143,7 +148,7 @@ final class EnrollmentCancellationRouteAuthority
 
     public function __invoke(array $plan): bool
     {
-        $routes=self::requiredRoutes($plan);
+        $routes=self::requiredRoutes($plan,$this->courseScoped);
         if ($routes===null) return false;
         $catalog=$this->catalog();
         foreach ($routes as [$actor,$route]) $this->assertRoute($actor,$route,$catalog);

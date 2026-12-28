@@ -145,6 +145,11 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
                 'edition_id'=>$m['edition_id'],'child_key'=>$c['child_key'],'baixa_request'=>$this->root['baixa_requests'][$id]];
         return false;
     }
+    public function ordinaryCommandContext():array
+    {
+        $this->need($this->guard()&&$this->root!==null);
+        return $this->pay->ordinaryCommandContext();
+    }
     public function readOrdinaryPaymentMethods(int $id,string $actor):array
     {
         $h=$this->readOrdinaryChild($id,$actor);

@@ -170,7 +170,8 @@ final class SifPaymentLinkAdminService
         }
         require_once __DIR__ . '/IntranetPaymentLinkAuthorization.php';
         [$actorId] = SifAuthenticatedActor::fromUser($authenticatedUser);
-        $roles = IntranetPaymentLinkAuthorization::signedRolesFor($authenticatedUser);
+        $roles = $this->client?->hasCourseCancellationContext() ? SifAuthenticatedActor::fromUser($authenticatedUser)[1]
+            : IntranetPaymentLinkAuthorization::signedRolesFor($authenticatedUser);
         $result = ($this->client ?? new SifInternalApiClient())
             ->previewOriginalCoursePaymentLink($actorId, $roles, $idInsc, $idpag);
         if (($result['ok'] ?? false) !== true
@@ -200,7 +201,8 @@ final class SifPaymentLinkAdminService
     ): array {
         require_once __DIR__ . '/IntranetPaymentLinkAuthorization.php';
         [$actorId] = SifAuthenticatedActor::fromUser($authenticatedUser);
-        $normalized = IntranetPaymentLinkAuthorization::signedRolesFor($authenticatedUser);
+        $normalized = $this->client?->hasCourseCancellationContext() ? SifAuthenticatedActor::fromUser($authenticatedUser)[1]
+            : IntranetPaymentLinkAuthorization::signedRolesFor($authenticatedUser);
         if ($reasonCode === 'PAYER_TRANSFER') {
             throw new RuntimeException(
                 'El canvi de pagador a escola requereix operació atòmica de grup', 409
