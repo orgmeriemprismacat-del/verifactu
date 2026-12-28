@@ -351,7 +351,22 @@ final class PendingRefundRuntimeOwner
                     return StudentWalletSummary::project($id,$native['snapshot'],$native['view'],$decisions);
                 }
             }
-            $config=self::withdrawalOwnerConfiguration(true);
+            try {
+                $config=self::withdrawalOwnerConfiguration(true);
+            } catch (\LogicException $error) {
+                // Missing optional independent custody is not an available
+                // balance. Keep a safe consultation response, but never
+                // swallow unexpected SQL, ACL or cleanup errors.
+                if (get_class($error)!==\LogicException::class || !in_array($error->getMessage(),[
+                    'FAC044 withdrawal owner not provisioned',
+                    'FAC044 independent transfer evidence unavailable',
+                    'FAC044 wallet protection unavailable',
+                ],true)) throw $error;
+                error_log('SIF_STUDENT_WALLET_READ_REVIEW reason=INDEPENDENT_TRANSFER_EVIDENCE');
+                if (!$this->fence->held($sif,$web,$baseline))
+                    throw new \DomainException('FAC044 read fence changed');
+                return StudentWalletSummary::review($id,'EVIDENCE_UNRECONCILED');
+            }
             // Use one live ownership path for direct and incoming lots.
             // In particular a direct family receipt can have a current
             // accounting certificate, not only a native Redsys certificate.

@@ -17,6 +17,13 @@ final class FenceSession extends PDO {
         PDO::ATTR_DRIVER_NAME=>'mysql',PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_PERSISTENT=>false,
         default=>throw new RuntimeException('Unexpected attribute')
     };}
+    // The existing external-TPV barrier also checks its optional table.
+    // This lock-only fixture contains no external TPV receipts.
+    public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false {
+        $statement=$this->prepare($query);
+        $statement->execute();
+        return $statement;
+    }
     public function prepare(string $sql,array $options=[]):PDOStatement|false {
         return new FenceStatement($this,$sql);
     }
@@ -29,6 +36,7 @@ final class FenceStatement extends PDOStatement {
         $this->value=match($this->sql) {
             'SELECT DATABASE()'=>$this->db->schema,
             'SELECT CONNECTION_ID()'=>$id,
+            "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='manual_external_tpv_invoice_receipt'"=>0,
             'SELECT IS_USED_LOCK(?)'=>$server->owners[$key]??null,
             'SELECT GET_LOCK(?,0)'=>$this->get($server,$key,$id),
             'SELECT RELEASE_LOCK(?)'=>$this->release($server,$key,$id),

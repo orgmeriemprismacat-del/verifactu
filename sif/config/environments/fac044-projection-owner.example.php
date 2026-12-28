@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 
-// EXAMPLE ONLY. Deploying/activating this file is not part of code integration.
+// Optional custom deployment contract. The versioned native DEV file is now
+// private/config/fac044-projection-owner.php; use this example only if the
+// independent custodian supplies a different, fully accredited provider.
 // Target: sif/private/config/fac044-projection-owner.php (read-only to PAY).
 // The shared #1986 owner must provision the independently verified coverage
 // implementation in the SAME private directory. No default/true callback.
