@@ -1843,6 +1843,16 @@ final class PendingRefundCases
                 && CourseReceiptOwnershipJournal::uuid($root['root_movement_uuid']??null)
                 && is_int($root['root_enrollment_id']??null) && $root['root_enrollment_id']>0
                 && is_int($root['remaining_cents']??null) && $root['remaining_cents']>=$part);
+            if(isset($root['compensation_receipt_uuid'])){
+                self::requireValid($root['compensation_receipt_uuid']===$root['uuid_payment']
+                    &&$root['root_movement_uuid']===$lot&&$root['root_enrollment_id']===$enrollment
+                    &&is_array($root['physical_roots']??null)&&$root['physical_roots']!==[]);
+                foreach($root['physical_roots'] as $physical){
+                    self::requireValid(CourseReceiptOwnershipJournal::uuid($physical['uuid_payment']??null));
+                    if(($physical['root_enrollment_id']??null)===$enrollment)$byPayment[$physical['uuid_payment']]=true;
+                }
+                $byPayment[$root['uuid_payment']]=true;continue;
+            }
             if (isset($root['incoming_transfer_uuid'])) {
                 self::requireValid($root['incoming_transfer_uuid']===$lot
                     && $root['root_movement_uuid']!==$lot);
@@ -1984,8 +1994,32 @@ final class PendingRefundCases
         if (!$fiscalOnly) {
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($this->db,array_keys($byEnrollment));
         }
+        $reservationOwnership=[];
         foreach ($byEnrollment as $enrollment => $parts) {
-            if (!$fiscalOnly) $this->assertAvailableDebit($enrollment,$parts,$snapshot);
+            if (!$fiscalOnly) $this->assertAvailableDebit($enrollment,$parts,
+                function(PDO $db,int $id)use($snapshot,$parts,&$reservationOwnership):array{
+                    $source=$snapshot($db,$id);
+                    if(isset($source['reservation_owner_keys'])){
+                        foreach($parts as $lot=>$cents){
+                            $key=$source['reservation_owner_keys'][$lot]??null;
+                            $root=$source['receipt_attributions_by_lot'][$lot]??null;
+                            self::requireValid(CourseReceiptOwnershipJournal::sha($key)&&is_array($root));
+                            $reservationOwnership[$lot]=['owner_key'=>$key,'cents'=>$cents,
+                                'mixed_ancestry'=>($root['mixed_credit_ownership']??false)===true,
+                                'credit_approvals'=>$root['credit_owner_approvals']??[]];
+                        }
+                    }
+                    return $source;
+                });
+        }
+        if($reservationOwnership!==[]){
+            ksort($reservationOwnership,SORT_STRING);
+            // Reserve the selected amounts, not an inferred money split or
+            // automatic beneficiary. Keep the original request hash for replay.
+            if(count(array_unique(array_column($reservationOwnership,'owner_key')))>1
+                ||in_array(true,array_column($reservationOwnership,'mixed_ancestry'),true)){
+                $decision=true;$state='DECISION_REQUIRED';$authorized=0;
+            }
         }
         self::requireValid($this->db->inTransaction());
         $this->query('INSERT INTO pending_refund_case
@@ -2001,6 +2035,7 @@ final class PendingRefundCases
                 [$id,$grant['actor_id'],(int)($grant['manage']===true),(int)($grant['decide']===true)]);
         }
         $eventEvidence=$directEvidence??[];
+        if($reservationOwnership!==[])$eventEvidence['reservation_ownership']=$reservationOwnership;
         if ($directAttestation!==null) $eventEvidence['source_attestation']=$directAttestation;
         $this->event($id,1,$actor,$name,$entitlementOnly?'entitlement_review':($fiscalOnly?'fiscal_review':($decision?'decision':'authorized')),
             $directEvidence!==null?$display['reason']:'',$eventEvidence);
@@ -3910,7 +3945,7 @@ final class PendingRefundCases
             && ($case['reservation_proof']['case_id']??null)===$caseId
             && is_int($version) && $version>0 && is_string($payment)
             && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$payment)===1);
-        $cents=RefundRegistrationSourceResolver::cents($case['evidence']['amount']??null);
+        $cents=RefundRegistrationSourceResolver::memberCents($case['evidence']);
         $projected=0;
         foreach ($plan['rows'] as $entry) $projected+=$entry['before_cents']-$entry['after_cents'];
         self::requireValid($projected===$cents);
@@ -4059,7 +4094,7 @@ final class PendingRefundCases
             && $evidence['method']===$cmd['method']
             && $evidence['reference']===$cmd['reference']
             && substr($evidence['settled_at'],0,10)===$cmd['date']
-            && RefundRegistrationSourceResolver::cents($evidence['amount'])===$cmd['cents']);
+            && RefundRegistrationSourceResolver::memberCents($evidence)===$cmd['cents']);
     }
 
     /** Fetch only the attested source of this precise settlement, never a caller-supplied path. */

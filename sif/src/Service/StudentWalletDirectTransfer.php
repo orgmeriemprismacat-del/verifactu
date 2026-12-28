@@ -369,7 +369,7 @@ final class StudentWalletDirectTransfer
         return $scope;
     }
 
-    public static function freshPlan(PDO $db,PDO $web,array $a,array $baseline,callable $evidence):array
+    public static function freshPlan(PDO $db,PDO $web,array $a,array $baseline,callable $evidence,?array $parent=null):array
     {
         $origin=$a['origin'];$target=$a['destination'];
         [$source,$held,$terms]=self::lockedCandidate($db,$web,$origin,$target,$baseline,$evidence);
@@ -387,7 +387,7 @@ final class StudentWalletDirectTransfer
         self::need($isFiscal||(!isset($scope['fiscal_owners_by_lot'])&&($baseline[$origin]['shared_family']['owner']??null)!=='USOC'));
         self::assertSourceDocuments($db,$origin,$scope['attributions'],$a['parts'],$isFiscal);
         if(!$isFiscal)foreach($scope['attributions'] as $root) StudentWalletFiscalProducer::assertReservation($db,$root['current_invoice_uuid'],null);
-        $fiscal=$isFiscal?StudentWalletFiscalHandoff::facts($db,$a,$scope):null;
+        $fiscal=$isFiscal?StudentWalletFiscalHandoff::facts($db,$a,$scope,$parent):null;
         $perInvoice=[];
         foreach ($a['parts'] as $lot=>$n) {
             $invoice=$a['destinations'][$lot];
@@ -464,9 +464,10 @@ final class StudentWalletDirectTransfer
 
     /** The batch owner supplies a separate durable parent event and one
      * combined projection. Individual children cannot be recovered alone. */
-    public static function commitChild(PDO $db,array $a,array $fresh,array $audit,?string $batch=null):array
+    public static function commitChild(PDO $db,array $a,array $fresh,array $audit,?string $batch=null,?array $parent=null):array
     {
-        self::need($db->inTransaction()&&($batch===null||CourseReceiptOwnershipJournal::uuid($batch)));
+        self::need($db->inTransaction()&&($batch===null||CourseReceiptOwnershipJournal::uuid($batch))
+            &&($parent===null||($batch!==null&&$parent['request_id']===$batch)));
         $request=$a['request_id'];$plan=$fresh['plan'];
         self::need(self::record($db,$request)===null
             &&self::rows($db,'SELECT ID FROM enrollment_fund_movement WHERE IDEMPOTENCY_KEY=? OR IDEMPOTENCY_KEY LIKE ? LIMIT 1 FOR UPDATE',
@@ -477,7 +478,7 @@ final class StudentWalletDirectTransfer
         if($batch!==null)$body['batch_request']=$batch;
         if(($a['schema']??null)===StudentWalletFiscalHandoff::APPROVAL){
             self::need(is_array($fresh['fiscal_facts']??null)
-                &&StudentWalletFiscalHandoff::facts($db,$a,$fresh['scope'])===$fresh['fiscal_facts']);
+                &&StudentWalletFiscalHandoff::facts($db,$a,$fresh['scope'],$parent)===$fresh['fiscal_facts']);
             $body['fiscal_facts']=$fresh['fiscal_facts'];
         }else self::need(!isset($fresh['fiscal_facts']));
         self::need(strlen($body['manifest_json'])<=524288);

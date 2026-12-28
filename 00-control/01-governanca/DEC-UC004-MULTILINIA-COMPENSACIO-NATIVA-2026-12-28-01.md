@@ -1,0 +1,12 @@
+# DEC-UC004-MULTILINIA-COMPENSACIO-NATIVA-2026-12-28-01
+
+**Abast autoritzat:** Meriem, 28/12/2026. FAC-002/FAC-009/FAC-037/FAC-044; codi candidat en mode transitori DEV. Cap GO, cap configuració, flag, ACL, migració o desplegament modificat.
+
+- UC029 i UC086 reutilitzen els propietaris de crèdit i el diari UC004: CREDIT_CREATE consumeix els lots exactes de la matrícula corregida; COMPENSATION aplica un crèdit monetari a la matrícula seleccionada. No es crea un CHARGE ni es canvien imports fiscals emesos. El diari verifica identitats, imports, atribució, correcció, provenance i idempotència.
+- Conservació a cèntims i capacitat neta després de descomptes i rectificacions; no es gasten lots reservats per FAC044/UC090. El recalcul d'estat separa sortides a crèdit de devolucions de caixa. La projecció WEB és postcommit i necessita ACK o recuperació.
+- Reserves de compensacions amb diversos rebuts físics: el lot reservat és el de l'aplicació, mai els seus avantpassats; DAG complet, aprovació comptable UC029 nativa, tots els orígens i un titular acreditat. No habilita una devolució directa de wallet, un traspàs multiorigen ni una devolució bancària sense UC028 i les atribucions signades. No es canvien els ingressos a caixa.
+- Històrics superposats: lectura de llinatge amb línia agrupada i quota lliure verificada pel diari; el read model WEB admet arrels anteriors exclusivament si la matrícula té deute i fons exactament zero i correcció confirmada. No fusiona obligacions actives ni duplica ingressos.
+
+**Límits:** no s'autoritza cap compensació sobre línia lliure ni crèdit promocional; els crèdits natius no s'apliquen a una destinació no nativa sense propietari de projecció de matrícula. Les reserves d'ascendència no acreditada, propietaris diferents o antigues compensacions sense aprovació nativa queden en REVIEW. Les materialitzacions PACK/GRUP superposades actives, incloses repartides entre múltiples documents, requereixen reconciliació del propietari comercial; no es dona per tancat aquest supòsit.
+
+**Evidència:** suite focal UC004 sense BD i SQLite (inclosa en la segona) 121 PASS; cadena històrica FAC044 SQLite PASS; lint PHP dels fitxers modificats i git diff --check. Suites UC029/UC006 amb BD no executades (infraestructura TEST requerida); fixture cancellation-2008-reservation falla també amb el propietari de reserves original (conflicte d'evidència a la fixture). MySQL 8 real, concurrència, proves HMAC/HTTP, projecció WEB efectiva, DEV/PRE/PROD i Redsys no verificats. No activar res fins acceptació i desplegament autoritzats.

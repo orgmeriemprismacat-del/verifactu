@@ -87,7 +87,7 @@ final class SharedReceiptFundCoverageRepository
                     $net=$this->cents($link['LINKED_AMOUNT']);$paid=$account['state']['paid'][$key]??null;
                     if(($frozen['source_type']??null)!=='INSCRIPCIO'||isset($seen[$key])||!$target||$paid===null
                         ||(int)$link['ID']!==$account['course_line_id']||$net!==$target['total']
-                        ||$account['state']['balances'][$key]['total']<=0||$paid>$account['state']['balances'][$key]['total'])
+                        ||$account['state']['balances'][$key]['total']<0||$paid>$account['state']['balances'][$key]['total'])
                         throw SifException::conflict('UC004 specialist fiscal member is not fully proven');
                     $net=$account['state']['balances'][$key]['total'];
                     // Prior funds need the actual specialist ownership rows,
@@ -99,9 +99,9 @@ final class SharedReceiptFundCoverageRepository
                     if($q->fetchColumn()!==false)throw SifException::conflict('UC004 preceding member receipt requires specialist ownership review');
                     $seen[$key]=true;$sumPaid+=$paid;$lineId=$account['course_line_id'];
                     $products[]=['uuid_line'=>strtolower($link['UUID_LINE']),'ordinal'=>$i+1,'net_amount'=>$this->money($net),
-                        'covered_before'=>$this->money($paid),'invoice_line_id'=>$lineId,'id_insc'=>$id];
+                        'covered_before'=>$this->money($paid),'invoice_line_id'=>$lineId,'id_insc'=>$id]+($net===0?['native_closed'=>true]:[]);
                     $rows[]=['uuid_factura'=>$invoice,'invoice_line_id'=>$lineId,'id_insc'=>$id,'total'=>$this->money($net),
-                        'line_total'=>$this->money($lineTotal),'paid_before'=>$this->money($paid)];
+                        'line_total'=>$this->money($lineTotal),'paid_before'=>$this->money($paid)]+($net===0?['native_closed'=>true]:[]);
                 }
                 if(count($seen)!==count($account['members'])||$sumPaid!==$this->cents($paidBeforeByInvoice[$invoice]??null))
                     throw SifException::conflict('UC004 specialist commercial scope incomplete');

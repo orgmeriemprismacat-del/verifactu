@@ -3,7 +3,7 @@ $color = $this->colors_destacats['msgDestacatCorreu1'];
 $contacte = "Si el vols fer més endavant, pots enviar-nos un correu a
     <strong style='color:$color'>secretaria@prisma.cat</strong> a través del teu correu electrònic
     <strong style='color:$color'>[CORREU_ALUMNE]</strong>";
-$traspas = "<p>$contacte per traspassar l’import de <strong style='color:$color'>[CONSERVAT]</strong> a una nova edició.</p>";
+$traspas = "<p>$contacte per consultar les condicions per traspassar l’import de <strong style='color:$color'>[CONSERVAT]</strong> a una nova edició.</p>";
 $textPag = match ($tractament) {
     'NO_PAYMENT' => "<p>$contacte o bé realitzar un altre cop la inscripció.</p>",
     'KEEP' => $traspas,

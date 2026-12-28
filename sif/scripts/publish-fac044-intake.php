@@ -97,6 +97,44 @@ try {
         exit(0);
     }
     $publisher=new \Prisma\Sif\Service\PendingRefundIntakePublisher(dirname(__DIR__).'/private/fac044-intake');
+    if (($argv[1]??null)==='--cron' && $argc===2) {
+        // Transport only: the commercial request and ownership pair must
+        // already be signed by the independent owners. The INTRA sync then
+        // uses the ordinary route/role/gates and live reservation transaction.
+        $dir=\Prisma\Sif\Service\RefundRegistrationEvidenceSource::assertPrivateDirectory(
+            dirname(__DIR__).'/private/fac044-intake/incoming');
+        if ((fileperms($dir)&0077)!==0) throw new RuntimeException('Invalid intake custody');
+        $files=[];
+        foreach (new FilesystemIterator($dir,FilesystemIterator::SKIP_DOTS) as $entry) {
+            if (!preg_match('/^([a-f0-9-]{36})\.json$/D',$entry->getFilename(),$m)
+                ||!\Prisma\Sif\Service\CourseReceiptOwnershipJournal::uuid($m[1])) continue;
+            $files[$m[1]]=$entry->getPathname();
+            if (count($files)>100) throw new RuntimeException('Intake batch limit');
+        }
+        ksort($files,SORT_STRING);
+        $counts=['published'=>0,'reused'=>0,'review'=>0];
+        foreach ($files as $id=>$path) {
+            $claimPath=$dir.'/'.$id.'.processing';
+            $mask=umask(0077);
+            try {$claim=@fopen($claimPath,'x+b');}
+            finally {umask($mask);}
+            if ($claim===false) {++$counts['review'];continue;}
+            fclose($claim);
+            try {
+                $envelope=json_decode(\Prisma\Sif\Service\RefundRegistrationEvidenceSource::readPrivateFile($path,3200000),true,8,JSON_THROW_ON_ERROR);
+                if (!is_array($envelope)||count($envelope)!==3||!array_key_exists('actor',$envelope)
+                    ||!array_key_exists('previous_sha256',$envelope)||!is_string($envelope['pair']??null)
+                    ||($envelope['actor']!==null&&!is_string($envelope['actor']))
+                    ||($envelope['previous_sha256']!==null&&!\Prisma\Sif\Service\CourseReceiptOwnershipJournal::sha($envelope['previous_sha256'])))
+                    throw new DomainException('Invalid signed intake envelope');
+                $result=$publisher->publish($id,$envelope['actor'],$envelope['pair'],$envelope['previous_sha256']);
+                ++$counts[$result['reused']?'reused':'published'];
+                if (!rename($path,$dir.'/'.$id.'.'.bin2hex(random_bytes(8)).'.done')||!unlink($claimPath))
+                    throw new RuntimeException('Intake custody ACK uncertain');
+            } catch (DomainException|JsonException) {++$counts['review'];}
+        }
+        echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";exit($counts['review']>0?1:0);
+    }
     if (($argv[1]??null)==='publish' && in_array($argc,[4,5],true)) {
         $bytes=stream_get_contents(STDIN,3145729);
         if (!is_string($bytes)||strlen($bytes)>3145728) throw new RuntimeException('Invalid input');

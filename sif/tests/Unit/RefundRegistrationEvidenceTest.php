@@ -508,7 +508,12 @@ final class RefundRegistrationEvidenceTest
         Assert::same(2,count($verifier->verify($this->sign($doc,$secret),$proof)['allocations']));
         $bad=$doc;$bad['allocations'][1]['uc004_entity_line']=2;
         Assert::throws(SifException::class,fn()=>$verifier->verify($this->sign($bad,$secret),$proof),409);
-        $bad=$doc;unset($bad['allocations'][1]['uc004_entity_line']);$bad['allocations'][1]['source_enrollment_id']=28;
+        $mixed=$doc;unset($mixed['allocations'][1]['uc004_entity_line']);$mixed['allocations'][1]['source_enrollment_id']=28;
+        $actual=$verifier->verify($this->sign($mixed,$secret),$proof);
+        $plan=(new \Prisma\Sif\Service\RefundRegistrationSourceResolver())->receiptPlan($actual);
+        Assert::same('40.00',$plan['amount']);
+        Assert::same(2500,\Prisma\Sif\Service\RefundRegistrationSourceResolver::memberCents($actual));
+        $bad=$mixed;$bad['allocations'][0]['owner_ref']='NIF:OTHER';
         Assert::throws(SifException::class,fn()=>$verifier->verify($this->sign($bad,$secret),$proof),409);
     }
 

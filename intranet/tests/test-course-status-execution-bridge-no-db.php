@@ -25,7 +25,39 @@ try {
     }
     $src=file_get_contents(__DIR__.'/../app/CourseStatusExecutionBridge.php');
     check(!str_contains($src,'CourseStatusCentralConnection')&&!str_contains($src,'SIF_ROOT')&&!str_contains($src,'new PDO'),'no old owner');
-    check(strpos($src,'IntranetCourseStateCommand::authorize')<strpos($src,"'action'=>'execute'"),'browser ACL/CSRF before command');
-    check(str_contains($src,"'action'=>'readiness'")&&str_contains($src,'session_write_close()'),'remote readiness and session release');
-    echo "CUR010 HMAC browser bridge contract PASS (no DB or HTTP)\n";
+    check(strpos($src,'IntranetCourseStateCommand::authorize')<strpos($src,'$pay->run'),'browser ACL/CSRF before command');
+    check(str_contains($src,'Cur010IntranetEconomicPort::readiness')&&str_contains($src,'session_write_close()'),'economic readiness and session release');
+    check(str_contains($src,'IntranetCourseStateManager::withSignedPaymentClient')&&str_contains($src,'Cur010IntranetBatchOwner'),'academic coordinator remains INTRA');
+    check(!str_contains($src,'courseStatusRemote')&&!str_contains($src,"'action'=>'execute'"),'no whole remote browser command');
+    check(str_contains($src,'SifInternalApiClient::forCourseStatus()'),'CUR010 scoped client');
+    // No network: inspect the actual scope and validate its private envelope boundary.
+    $badKeys=['SIF_INTERNAL_API_URL','SIF_PAYMENT_API_URL','SIF_RECTIFICATION_API_URL','SIF_ENROLLMENT_CANCELLATION_API_URL','SIF_STUDENT_ECONOMIC_API_URL'];
+    foreach($badKeys as $k){$old[$k]=getenv($k);putenv($k.'=http://unrelated.invalid/wrong');}
+    $client=SifInternalApiClient::forCourseStatus();$ref=new ReflectionClass($client);
+    $get=static fn(string $p)=>$ref->getProperty($p)->getValue($client);
+    check($get('cancellationUrl')==='https://pay-dev.prisma.cat/api/enrollment-cancellations/manage.php','UC006 canonical URL, not query fallback');
+    check($get('studentEconomicsUrl')==='https://pay-dev.prisma.cat/api/students/economics.php','scoped read URL');
+    $scope=$ref->getMethod('assertScopedRequest');
+    foreach ([
+        ['/api/courses/course-status.php',['action'=>'readiness']],
+        ['/api/courses/course-status.php',['action'=>'edition_ack']],
+        ['/api/enrollment-cancellations/manage.php',['action'=>'course_cancellation_child']],
+        ['/api/enrollment-cancellations/manage.php',['action'=>'execute']],
+        ['/api/students/economics.php',['action'=>'payment_method_search','enrollment_ids'=>[1]]],
+        ['/api/redsys/payment-link/block.php',['action'=>'block_original_course_link','source_type'=>'CURS','reason_code'=>'WITHDRAWAL']],
+    ] as [$path,$payload]) $scope->invoke($client,'https://pay-dev.prisma.cat'.$path,$path,$payload);
+    foreach ([
+        ['/api/factures/query.php',['action'=>'query'],'https://pay-dev.prisma.cat'],
+        ['/api/courses/course-status.php',['action'=>'execute'],'https://pay-dev.prisma.cat'],
+        ['/api/students/economics.php',['action'=>'payment_method_search','enrollment_ids'=>[1,2]],'https://pay-dev.prisma.cat'],
+        ['/api/enrollment-cancellations/manage.php',['action'=>'specialist_preview'],'https://pay-dev.prisma.cat'],
+        ['/api/courses/course-status.php',['action'=>'readiness'],'https://pay.prisma.cat'],
+    ] as [$path,$payload,$origin]) {
+        $blocked=false;try {$scope->invoke($client,$origin.$path,$path,$payload);}catch(RuntimeException $e){$blocked=$e->getCode()===403;}
+        check($blocked,'out-of-scope operation rejected');
+    }
+    putenv('SIF_ENV=production');$blocked=false;
+    try{SifInternalApiClient::forCourseStatus();}catch(RuntimeException){$blocked=true;}
+    check($blocked,'production construction rejected');putenv('SIF_ENV=development');
+    echo "CUR010 HMAC browser bridge and scoped transport contract PASS (no DB or HTTP)\n";
 } finally {foreach($old as $k=>$v)putenv($v===false?$k:$k.'='.$v);}

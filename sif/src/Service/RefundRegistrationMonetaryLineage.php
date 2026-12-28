@@ -83,8 +83,8 @@ final class RefundRegistrationMonetaryLineage
     private static function historicalRefundScope(array $case):array
     {
         $parts=[];
-        foreach((new RefundRegistrationSourceResolver())->plan($case['evidence'])['parts'] as $p)
-            $parts[]=array_intersect_key($p,array_flip(['uuid_factura','source_enrollment_id','amount','uuid_credit']));
+        foreach((new RefundRegistrationSourceResolver())->receiptPlan($case['evidence'])['parts'] as $p)
+            $parts[]=array_intersect_key($p,array_flip(['uuid_factura','source_enrollment_id','amount','uuid_credit','uc004_entity_line']));
         return ['case_id'=>$case['case_id'],'evidence_hash'=>$case['evidence_hash'],
             'uuid_payment'=>$case['result']['uuid_payment'],'parts'=>$parts];
     }
@@ -108,7 +108,7 @@ final class RefundRegistrationMonetaryLineage
             $case=$this->historicalCashCases[$id];
             if($case===null||($case['result']['uuid_payment']??null)!==$pay)throw SifException::conflict('Historical credit cash redemption lacks completed native approval');
             $part=null;
-            foreach((new RefundRegistrationSourceResolver())->plan($case['evidence'])['parts'] as $p)
+            foreach((new RefundRegistrationSourceResolver())->plan(RefundRegistrationSourceResolver::subset($case['evidence'],false))['parts'] as $p)
                 if($p['uuid_credit']===$uuid)$part=$p;
             if(!$part)throw SifException::conflict('Historical credit cash redemption absent from approved plan');
             foreach(['uuid_credit','uuid_factura','source_enrollment_id','amount','owner_type','owner_ref'] as $field)
@@ -262,7 +262,7 @@ final class RefundRegistrationMonetaryLineage
         }
         if(count($all)>500||$all!==$coverage['lots']||count($coverage['allocations'])>500)
             throw SifException::conflict('Foreign historical receipt has unclassified movements');
-        $lm=[];$am=[];
+        $lm=[];$am=[];$nativeRoots=[];
         foreach($all as $m){
             $f=$m['UUID_FACTURA'];$amount=RefundRegistrationSourceResolver::cents($m['IMPORT']);
             $line=self::one($db,'SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE ID=? FOR UPDATE',[$m['ID_FACTURA_LINIA']]);
@@ -270,18 +270,25 @@ final class RefundRegistrationMonetaryLineage
             if($amount<=0||$m['MOVEMENT_TYPE']!==$type||$m['ID_INSC_ORIGEN']!==null||(int)$m['ID_INSC_DESTI']<1
                 ||$m['SOURCE_UUID_FACTURA']!==null||$m['DESTINATION_UUID_FACTURA']!==null||$m['REVERSES_UUID_MOVEMENT']!==null
                 ||($type==='EXTERNAL_ALLOCATION'&&$m['UUID_CREDIT']!==null)
-                ||!$line||$line['UUID_FACTURA']!==$f||!in_array($line['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)
-                ||(string)$line['SOURCE_ID']!==(string)$m['ID_INSC_DESTI']
+                ||!$line||$line['UUID_FACTURA']!==$f||!self::nativeReceiptLineMatches($db,$line,$m)
                 ||!$invoice||$invoice['TIPUS_FACTURA']!=='F1'||!in_array($invoice['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true)
                 ||self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$m['UUID_MOVEMENT']])!==[]
                 ||self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$m['UUID_MOVEMENT']])!==[])
                 throw SifException::conflict('Foreign historical receipt lot lacks native fiscal scope');
             $lm[$f]=($lm[$f]??0)+$amount;
+            if($line['SOURCE_TYPE']==='CURS'&&$line['SOURCE_ID']===null)$nativeRoots[$f]=true;
         }
         foreach($coverage['allocations'] as $a){
             $n=RefundRegistrationSourceResolver::cents($a['IMPORT_ASSIGNAT']);
             if($n<=0)throw SifException::conflict('Foreign historical receipt has invalid allocation');
             $f=$a['UUID_FACTURA'];$am[$f]=($am[$f]??0)+$n;
+            if(isset($nativeRoots[$f])){
+                $account=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($db,$f);
+                $event=array_column($account['events'],null,'uuid')[$pay]??null;
+                if(($event['kind']??null)!==($type==='EXTERNAL_ALLOCATION'?'CHARGE':'COMPENSATION')||$event['amount']!==$n)
+                    throw SifException::conflict('Foreign native receipt attribution differs');
+                foreach($event['allocations'] as $target=>$cents)if(str_starts_with($target,'E:'))$lm[$f]=($lm[$f]??0)+$cents;
+            }
         }
         ksort($lm);ksort($am);
         if($lm!==$am||array_sum($lm)!==RefundRegistrationSourceResolver::cents($receipt['IMPORT']))
@@ -472,6 +479,21 @@ final class RefundRegistrationMonetaryLineage
     /** Validate every credit on the backward chain, not just its aggregate
      * balance. Existing compensation receipts must conserve their full
      * allocation and exact native lots. Never authorize a new credit spend. */
+    private static function nativeReceiptLineMatches(PDO $db,array $line,array $m):bool
+    {
+        if(in_array($line['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true))
+            return (string)$line['SOURCE_ID']===(string)$m['ID_INSC_DESTI'];
+        if($line['SOURCE_TYPE']!=='CURS'||$line['SOURCE_ID']!==null)return false;
+        $uuid=$m['UUID_FACTURA'];
+        if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)===null)return false;
+        $a=Uc004MultilinePaymentOwner::previousAccount($db,$uuid)??\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($db,$uuid);
+        $target='M:'.$m['ID_INSC_DESTI'];
+        foreach($a['events'] as $event)if($event['kind']===($m['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION'?'COMPENSATION':'CHARGE')&&$event['uuid']===$m['UUID_PAYMENT'])
+            return ($event['credit_uuid']??null)===$m['UUID_CREDIT']&&($event['allocations'][$target]??null)===RefundRegistrationSourceResolver::cents($m['IMPORT'])
+                &&(int)$m['ID_FACTURA_LINIA']===$a['course_line_id'];
+        return false;
+    }
+
     private function assertHistoricalCreditApplications():array
     {
         $result=[];
@@ -504,8 +526,7 @@ final class RefundRegistrationMonetaryLineage
                         ||self::rows($this->db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$u])!==[])
                         throw SifException::conflict('Historical compensation lot differs');
                     $line=self::one($this->db,'SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE ID=? FOR UPDATE',[$m['ID_FACTURA_LINIA']]);
-                    if(!$line||$line['UUID_FACTURA']!==$f||!in_array($line['SOURCE_TYPE'],['INSCRIPCIO','ENROLLMENT'],true)
-                        ||(string)$line['SOURCE_ID']!==(string)$m['ID_INSC_DESTI'])
+                    if(!$line||$line['UUID_FACTURA']!==$f||!self::nativeReceiptLineMatches($this->db,$line,$m))
                         throw SifException::conflict('Historical compensation invoice scope differs');
                     $n=RefundRegistrationSourceResolver::cents($m['IMPORT']);
                     if($n<=0)throw SifException::conflict('Invalid compensation lot amount');

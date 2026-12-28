@@ -95,7 +95,17 @@ final class SharedCommercialInvoiceCoverageRepository
         $seenLinks = [];
         $seenFiscalLineIds = [];
         $inscriptionByCommercialLine = [];
-        $coveredTotal = 0;$multiline=[];$effectivePrices=[];
+        $coveredTotal = 0;$multiline=[];$effectivePrices=[];$partitions=[];$linkCounts=array_count_values(array_column($linkRows,'UUID_LINE'));
+        // Reduce each commercial cap exactly once, not once per fiscal root.
+        foreach($linkRows as $link){
+            $product=$link['UUID_LINE'];$uuid=$link['UUID_FACTURA'];
+            if(($linkCounts[$product]??0)<2||isset($partitions[$product])||Uc004MultilineEconomicJournal::discover($db,$uuid)===null)continue;
+            $snap=json_decode($link['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+            $parts=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::existingPartition($db,$product,(int)$snap['source_id'],$caps[$product]['cap']);
+            $effective=array_sum(array_column($parts,'effective'));
+            $contract-=$caps[$product]['cap']-$effective;$caps[$product]['cap']=$effective;
+            $effectivePrices[$product]=$this->money($effective);$partitions[$product]=$parts;
+        }
         foreach ($linkRows as $link) {
             $uuidLine = strtolower((string) $link['UUID_LINE']);
             $invoiceUuid = strtolower((string) ($link['UUID_FACTURA'] ?? ''));
@@ -114,10 +124,16 @@ final class SharedCommercialInvoiceCoverageRepository
                     throw SifException::conflict('UC004 commercial link has no exact frozen member price');
                 // A shared physical fiscal line is not a shared commercial member.
                 $sourceType='INSCRIPCIO';$lineKey=$lineId.':'.$idInsc;
-                if($caps[$uuidLine]['linked']!==0)throw SifException::conflict('UC004 commercial member already linked');
-                $effective=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::effective($account,$idInsc,$caps[$uuidLine]['cap'],$amount);
-                $contract-=$caps[$uuidLine]['cap']-$effective;
-                $caps[$uuidLine]['cap']=$effective;$amount=$effective;$effectivePrices[$uuidLine]=$this->money($effective);
+                if(isset($partitions[$uuidLine])){
+                    $part=$partitions[$uuidLine][$invoiceUuid]??null;
+                    if(!$part||$part['net']!==$amount)throw SifException::conflict('UC004 commercial partition changed');
+                    $amount=$part['effective'];
+                }else{
+                    if($caps[$uuidLine]['linked']!==0)throw SifException::conflict('UC004 commercial member already linked');
+                    $effective=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::effective($account,$idInsc,$caps[$uuidLine]['cap'],$amount);
+                    $contract-=$caps[$uuidLine]['cap']-$effective;
+                    $caps[$uuidLine]['cap']=$effective;$amount=$effective;$effectivePrices[$uuidLine]=$this->money($effective);
+                }
             }
 
             if (!isset($caps[$uuidLine]) || $lineId <= 0 || isset($seenLinks[$key])
@@ -128,7 +144,7 @@ final class SharedCommercialInvoiceCoverageRepository
                     && $inscriptionByCommercialLine[$uuidLine] !== $idInsc)
                 || (string) ($link['LINK_TYPE'] ?? '') !== 'MATERIALISED_AS'
                 || preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $invoiceUuid) !== 1
-                || $amount <= 0 || $amount > $this->cents($link['FISCAL_LINE_TOTAL'] ?? null)) {
+                || ($amount <= 0 && $account===null) || $amount > $this->cents($link['FISCAL_LINE_TOTAL'] ?? null)) {
                 throw SifException::conflict('Shared commercial invoice link is not trustworthy');
             }
             $seenLinks[$key] = true;

@@ -12,7 +12,7 @@ $check(str_contains($html,'&lt;script&gt;')&&!str_contains($html,'<script>'));
 $check(str_contains($html,'BAD&#039; onclick=&#039;x')&&!str_contains($html,"id='BAD'"));
 $check(str_contains($html,'id="th-cog" class="sorting asc"'));
 $check(strpos(IntranetStudentListReader::render($rows,'cog',0),'TEST-2')<strpos(IntranetStudentListReader::render($rows,'cog',0),'TEST-1'));
-$p=['NOM'=>'<img src=x onerror=x>','DNI'=>'TEST-1','PROVINCIA'=>'Barcelona'];
+$p=['ID'=>44,'NOM'=>'<img src=x onerror=x>','DNI'=>'TEST-1','PROVINCIA'=>'Barcelona'];
 $raw=[
     ['ID'=>'44','DNI'=>'TEST-1','VISIBLE_ORIGINAL'=>0,'INSCRIT'=>'D'],
     ['ID'=>'43','DNI'=>'TEST-1','VISIBLE_ORIGINAL'=>'0','INSCRIT'=>null],
@@ -23,6 +23,8 @@ $e=IntranetStudentProfileRecovery::visibleEnrollments($raw,'TEST-1',44);
 $check(array_column($e,'ID')===['42','41']);
 $h=IntranetStudentProfileRecovery::render($p,$e,'<script> B');
 $check(str_contains($h,'Fitxa parcial')&&str_contains($h,'&lt;img')&&!str_contains($h,'<img'));
+$check(str_contains($h,'data-v12-anchor-id="44"')&&str_contains($h,'id="v12-recovered-dni">TEST-1'));
+$check(str_contains($h,'id="observacions-generals"')&&str_contains($h,'data-v12-notes-readonly="1"')&&str_contains($h,'data-v12-notes-state="unavailable"')&&str_contains($h,'v12-retry-notes'));
 $check(str_contains($h,'v12-retry-profile')&&str_contains($h,'Torna a consultar la fitxa'));
 
 $check(str_contains($h,'id="scope-info-42"')&&substr_count($h,'class="material-icons btn p-0 border-0 v12-scoped-info"')===2);

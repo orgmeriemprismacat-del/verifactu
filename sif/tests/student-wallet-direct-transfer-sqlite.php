@@ -67,6 +67,15 @@ reject(fn()=>Family::transferFamilies([42=>['owner'=>'REGAL','enrollment_id'=>42
 $memberBase=$baseline;$memberBase[42]['shared_family']=$pack;
 ck(Fence::enrollmentIds($memberBase)===[42,43,45]);
 ck(Binding::digest(Free::scope($id,$actor,42,43,$memberBase,$source,$held,$parts,$terms))!==Binding::digest($scope));
+$financed=['owner'=>'USOC','enrollment_id'=>43,'idpag'=>74,'gift_id'=>null,
+    'members'=>[43=>['id'=>43,'idpag'=>74,'edition'=>'2027:03:TEST','usoc_model'=>'ENTITY_FINANCING']]];
+ck(Family::historicalUsocBaseline($financed,43)===['idpag'=>74,'shared_family'=>$usoc]);
+$affiliate=$financed;$affiliate['members'][43]['usoc_model']='AFFILIATE_DISCOUNT';
+ck(Family::historicalUsocBaseline($affiliate,43)===[]);
+foreach([null,$packScope,$groupScope,array_replace($financed,['gift_id'=>3]),array_replace($financed,['idpag'=>75]),
+    array_replace($financed,['enrollment_id'=>44]),array_replace_recursive($financed,['members'=>[43=>['usoc_model'=>'UNKNOWN']]]),
+    array_replace_recursive($financed,['members'=>[44=>['id'=>44]]])] as $bad)
+    reject(fn()=>Family::historicalUsocBaseline($bad,43));
 if (!in_array('sqlite',PDO::getAvailableDrivers(),true)) exit(77);
 final class FreeFixture extends PDO {
     public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false {
@@ -208,6 +217,30 @@ if ($dependencies!==[]) {
 }
 $db->prepare('UPDATE enrollment_fund_movement SET DESTINATION_UUID_FACTURA=? WHERE UUID_MOVEMENT=?')->execute([u(99),$projection['movements'][0]]);
 reject(fn()=>Free::status($db,$id,$actor,42,43));
+if($familySet===[]){
+    // Journal only: two debited members share one exact commercial family.
+    // The unaffected sibling depends on the whole multi-origin ACK set.
+    $f=['owner'=>'PACK','members'=>[142=>'2027:01:TEST',144=>'2027:02:TEST',145=>'2027:03:TEST']];
+    $mp=Projection::plan('TRANSFER',[
+        ['movement_uuid'=>u(201),'origin'=>142,'destination'=>143,'cents'=>1000],
+        ['movement_uuid'=>u(202),'origin'=>144,'destination'=>143,'cents'=>1200]],
+        [142=>['idpag'=>170,'before_cents'=>2000,'shared_family'=>$f],
+         143=>['idpag'=>171,'before_cents'=>500],144=>['idpag'=>170,'before_cents'=>2400,'shared_family'=>$f]]);
+    $persist->invoke($projector,$db,$mp,['request_id'=>$id,'correlation_id'=>$id,'source_environment'=>'DEV',
+        'source_channel'=>'INTRANET','actor_type'=>'USER','actor_id'=>$actor,'actor_role'=>'FAC044_WRITE']);
+    $ms=$projector->load($db,$mp['operation']);
+    ck($ms['plan']===$mp&&!$ms['acknowledged']&&count($ms['events'])===3);
+    ck(Projection::familyDependencies($mp)===[145=>142]);
+    foreach([142,143,144,145] as $member)reject(fn()=>$projector->assertNoPending($db,[$member]));
+    foreach($mp['rows'] as $row){
+        $addAudit(u($i++),['resource_type'=>'TRANSITIONAL_FUND_PROJECTION','resource_id'=>$row['enrollment_id'],
+            'correlation_id'=>$mp['operation'],'action'=>'FUND_PROJECTION_ACK','result'=>'APPLIED','before_hash'=>null,
+            'causation_id'=>$ms['events'][$row['enrollment_id']],'after_hash'=>$mp['sha256'],'changeset'=>$mp]);
+        if($row['enrollment_id']!==144)reject(fn()=>$projector->assertNoPending($db,[145]));
+    }
+    ck($projector->load($db,$mp['operation'])['acknowledged']);
+    foreach([142,143,144,145] as $member){$projector->assertNoPending($db,[$member]);ck(true);}
+}
 $db->rollBack();
 }
 // A real historical root can have several immutable fiscal slices. An

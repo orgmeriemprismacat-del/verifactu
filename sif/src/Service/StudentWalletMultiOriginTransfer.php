@@ -87,12 +87,23 @@ final class StudentWalletMultiOriginTransfer
         $p=[$origin=>$baseline[$origin],$target=>$baseline[$target]];ksort($p,SORT_NUMERIC);return $p;
     }
 
+    /** A common issued invoice may cover separate direct member lines.
+     * Fiscal V2/V3, grouped lines and incoming compensations must not share
+     * an origin document without a coordinated fiscal owner. */
+    private static function sameSourceFamily(array $baseline,int $first,int $other):bool
+    {
+        $a=$baseline[$first];$b=$baseline[$other];
+        return isset($a['shared_family'],$b['shared_family'])
+            &&in_array($a['shared_family']['owner'],['PACK','GRUP'],true)
+            &&$a['idpag']===$b['idpag']&&$a['shared_family']===$b['shared_family'];
+    }
+
     /** Both the fiscal capacity by invoice and the commercial obligation
      * must cover ALL sources, not merely each source in isolation. */
     public static function aggregate(array $fresh,array $baseline,int $target):array
     {
         self::need(count($fresh)>=2&&count($fresh)<=10&&count($baseline)===count($fresh)+1&&isset($baseline[$target]));
-        $total=0;$roots=[];$sourceDocs=[];$dest=[];$destFiscal=[];$capacity=null;$price=null;$retained=[];$lots=0;$children=0;
+        $total=0;$roots=[];$selectedLots=[];$sourceDocs=[];$sourceLines=[];$dest=[];$destFiscal=[];$capacity=null;$price=null;$retained=[];$lots=0;$children=0;
         foreach($fresh as $origin=>$f){
             $scope=$f['scope'];$p=$scope['parts'];$terms=$scope['terms'];
             $payload=$f['plan']['manifest']['payload'];
@@ -104,22 +115,52 @@ final class StudentWalletMultiOriginTransfer
             self::need($terms['destination']['payment_cents']===$baseline[$target]['before_cents']);
             $n=array_sum($p);self::need($n>0&&$n<=999999999999-$total&&$n<=$baseline[$origin]['before_cents']);
             $total+=$n;$retained[$origin]=$baseline[$origin]['before_cents']-$n;$lots+=count($p);
+            self::need(array_diff_key($p,$scope['attributions'])===[]&&array_diff_key($scope['attributions'],$p)===[]);
             foreach($scope['attributions'] as $lot=>$r){
                 $root=$r['root_movement_uuid'];$doc=$r['current_invoice_uuid'];
-                self::need((!isset($roots[$root])||$roots[$root]===$origin)&&(!isset($sourceDocs[$doc])||$sourceDocs[$doc]===$origin));
-                $roots[$root]=$origin;$sourceDocs[$doc]=$origin;
+                // A historical branch is a different residual lot of the same
+                // physical receipt, not a second receipt. freshPlan has already
+                // reconciled its locked ancestry, ownership and consent.
+                self::need(!isset($selectedLots[$lot])&&is_int($p[$lot])&&$p[$lot]>0
+                    &&$p[$lot]<=($r['remaining_cents']??0));
+                $identity=[$r['uuid_payment'],$r['uuid_factura'],$r['line_id'],$r['root_enrollment_id']];
+                self::need($lot===$root
+                    ? !isset($r['incoming_transfer_uuid'])&&$r['root_enrollment_id']===$origin&&$r['uuid_factura']===$doc
+                    : ($r['incoming_transfer_uuid']??null)===$lot);
+                self::need(!isset($roots[$root])||$roots[$root]===$identity);
+                $plain=!isset($f['fiscal_facts'])&&$lot===$root;
+                $first=$sourceDocs[$doc]??null;
+                if($first!==null&&$first['origin']!==$origin){
+                    self::need($plain&&$first['plain']&&self::sameSourceFamily($baseline,$first['origin'],$origin)
+                        &&(!isset($sourceLines[$doc][$r['line_id']])||$sourceLines[$doc][$r['line_id']]===$origin));
+                    $sourceDocs[$doc]['shared']=true;
+                }elseif($first!==null){
+                    self::need($plain||!($first['shared']??false));
+                    $sourceDocs[$doc]['plain']=$first['plain']&&$plain;
+                }else $sourceDocs[$doc]=['origin'=>$origin,'plain'=>$plain];
+                $sourceLines[$doc][$r['line_id']]=$origin;
+                $roots[$root]=$identity;$selectedLots[$lot]=true;
             }
-            $planned=0;
+            $planned=0;$plannedLots=[];
             foreach(TransitionalEnrollmentMultiInvoiceScopePlan::contracts($f['plan']) as $contract)$children+=count($contract['children']);
             foreach($f['plan']['manifest']['groups'] as $g){
                 $m=$g['proposal']['manifest'];$doc=$m['destination_invoice'];
                 self::need((!isset($destFiscal[$doc])||$destFiscal[$doc]===$origin)
                     &&(!isset($f['fiscal_facts'])||!isset($dest[$doc])||($destFiscal[$doc]??null)===$origin));
+                foreach($m['lots'] as $lot=>$l){
+                    $r=$scope['attributions'][$lot]??null;
+                    self::need(!isset($plannedLots[$lot])&&is_array($r)&&$l['transfer_cents']===$p[$lot]
+                        &&$l['root_movement_uuid']===$r['root_movement_uuid']&&$l['current_invoice_uuid']===$r['current_invoice_uuid']
+                        &&$l['remaining_cents']===$r['remaining_cents']&&$l['uuid_payment']===$r['uuid_payment']
+                        &&$l['original_invoice_uuid']===$r['uuid_factura']&&$l['original_line_id']===$r['line_id']
+                        &&$l['root_enrollment_id']===$r['root_enrollment_id']);
+                    $plannedLots[$lot]=true;
+                }
                 $planned+=$m['amount_cents'];
                 $dest[$doc]=($dest[$doc]??0)+$m['amount_cents'];
                 if(isset($f['fiscal_facts']))$destFiscal[$doc]=$origin;
             }
-            self::need($planned===$n);
+            self::need($planned===$n&&count($plannedLots)===count($p));
         }
         self::need($children<=256&&$lots<=256&&$total<=$price-$baseline[$target]['before_cents']);
         foreach($dest as $doc=>$n)self::need(!isset($sourceDocs[$doc])&&$n<=($capacity[$doc]??0));
@@ -130,17 +171,58 @@ final class StudentWalletMultiOriginTransfer
 
     public static function draft(PDO $sif,PDO $web,string $request,string $actor,array $amounts,int $target,array $baseline,array $cfg):array
     {
-        $drafts=[];$total=0;
+        $drafts=[];$total=0;$lots=[];$documents=[];
         foreach($amounts as $id=>$amount){
             $pair=self::pair($baseline,$id,$target);
             $e=StudentWalletFamilyEvidence::transferEvidence($web,$cfg['providers'],$pair,true);
             $drafts[$id]=StudentWalletDirectTransfer::draft($sif,$web,self::childRequest($request,$id),$actor,$id,$target,$amount,$pair,$e);
+            foreach($drafts[$id]['source_invoices_by_lot'] as $lot=>$doc){
+                $free=$drafts[$id]['schema']==='FAC044_FREE_SCOPED_REQUEST_V1';
+                $first=$documents[$doc]??null;
+                self::need(!isset($lots[$lot])&&($first===null||$first['origin']===$id
+                    ||($free&&$first['free']&&self::sameSourceFamily($baseline,$first['origin'],$id))));
+                $lots[$lot]=true;
+                if($first===null)$documents[$doc]=['origin'=>$id,'free'=>$free];
+            }
             $total+=$amount;
         }
+        self::need(count($lots)<=256);
         $row=StudentWalletFamilyEvidence::lockedMember($web,$target,$baseline[$target]);
         self::need($total<=$row['price_cents']-$row['payment_cents']);
         return ['schema'=>'FAC044_MULTI_ORIGIN_REQUEST_V1','request_id'=>$request,'actor_id'=>$actor,'destination'=>$target,
             'children'=>$drafts,'amount_cents'=>$total,'executable'=>false];
+    }
+
+    /** Only the signed parent can establish the complete set of dedicated
+     * replacement F1s of a PACK/GRUP destination. Each child retains exclusive
+     * ownership of its documents. Mixed V1/V2 keeps the original checks. */
+    public static function fiscalDestinationSet(array $parent,array $child,array $baseline):array
+    {
+        $target=$parent['destination'];
+        $id=$child['origin'];
+        self::need(($parent['children'][$id]??null)===$child&&$child['destination']===$target
+            &&count($parent['children'])>=2&&count($parent['children'])<=10);
+        $own=array_values(array_unique($child['destinations']));
+        if(!in_array($baseline['shared_family']['owner']??null,['PACK','GRUP'],true))return $own;
+        $docs=[];$claims=[];
+        foreach($parent['children'] as $origin=>$a){
+            if($a['schema']!==StudentWalletFiscalHandoff::APPROVAL)return $own;
+            self::need($a['origin']===$origin&&$a['destination']===$target
+                &&$a['request_id']===self::childRequest($parent['request_id'],$origin)
+                &&$a['actor_id']===$parent['actor_id']&&$a['destinations']!==[]);
+            foreach(array_unique($a['destinations']) as $doc){
+                self::need(CourseReceiptOwnershipJournal::uuid($doc)&&!isset($docs[$doc]));
+                $docs[$doc]=true;
+            }
+            foreach($a['fiscal_documents']['corrections'] as $o=>$c){
+                foreach([$o,$c['rectification_invoice_uuid'],$c['classification_event_uuid']] as $claim){
+                    self::need(CourseReceiptOwnershipJournal::uuid($claim)&&!isset($claims[$claim]));
+                    $claims[$claim]=true;
+                }
+            }
+        }
+        self::need(count($docs)<=64&&array_intersect_key($docs,$claims)===[]);
+        ksort($docs,SORT_STRING);return array_keys($docs);
     }
 
     public static function inspect(PDO $sif,PDO $web,array $a,array $baseline,array $cfg):array
@@ -150,7 +232,7 @@ final class StudentWalletMultiOriginTransfer
             StudentWalletFiscalProducer::assertNoPreparation($sif,$child['request_id']);
             $pair=self::pair($baseline,$id,$target);
             $e=StudentWalletFamilyEvidence::transferEvidence($web,$cfg['providers'],$pair,$child['schema']===StudentWalletFiscalHandoff::APPROVAL);
-            $fresh[$id]=StudentWalletDirectTransfer::freshPlan($sif,$web,$child,$pair,$e);
+            $fresh[$id]=StudentWalletDirectTransfer::freshPlan($sif,$web,$child,$pair,$e,$a);
         }
         return ['fresh'=>$fresh,'preview'=>self::aggregate($fresh,$baseline,$target),
             'review_token'=>self::sha(['approval'=>self::sha($a),'fresh'=>$fresh,'baseline'=>$baseline])];
@@ -178,7 +260,7 @@ final class StudentWalletMultiOriginTransfer
             &&$row['AFTER_HASH']===self::sha($b)&&CourseReceiptOwnershipJournal::sha($b['approval_sha256']??null)
             &&is_array($b['children']??null)&&count($b['children'])>=2&&count($b['children'])<=10
             &&is_array($b['baseline']??null)&&count($b['baseline'])===count($b['children'])+1&&is_int($b['destination']??null));
-        $target=$b['destination'];$effects=[];$children=[];$byRequest=[];$ids=[];
+        $target=$b['destination'];$effects=[];$children=[];$byRequest=[];$ids=[];$consumedLots=[];
         foreach($b['children'] as $origin=>$ref){
             self::need(is_int($origin)&&$origin!==$target&&is_array($ref)&&($ref['request']??null)===self::childRequest($request,$origin));
             $v=StudentWalletDirectTransfer::batchChild($db,$ref['request'],$request,$actor,$origin,$target);
@@ -191,6 +273,9 @@ final class StudentWalletMultiOriginTransfer
             self::need(self::sha($observed)===self::sha($pair));
             foreach($v['children'] as $move=>$child){
                 self::need(!isset($children[$move]));$children[$move]=$child;
+                foreach($child['parts'] as $lot=>$_){
+                    self::need(!isset($consumedLots[$lot]));$consumedLots[$lot]=true;
+                }
                 $effects[]=['movement_uuid'=>$move,'origin'=>$origin,'destination'=>$target,'cents'=>array_sum($child['parts'])];
             }
             $byRequest[$ref['request']]=true;$ids[]=$origin;
@@ -216,7 +301,7 @@ final class StudentWalletMultiOriginTransfer
         $refs=[];$effects=[];$moves=[];
         foreach($a['children'] as $id=>$child){
             $f=$inspection['fresh'][$id];
-            $m=StudentWalletDirectTransfer::commitChild($db,$child,$f,$audit,$request);
+            $m=StudentWalletDirectTransfer::commitChild($db,$child,$f,$audit,$request,$a);
             $v=StudentWalletDirectTransfer::batchChild($db,$child['request_id'],$request,$actor,$id,$target);
             sort($m,SORT_STRING);self::need($m===$v['projection']['movements']);
             $refs[$id]=['request'=>$child['request_id'],'approval_sha256'=>$v['approval_sha256'],'projection_sha256'=>$v['projection']['sha256']];

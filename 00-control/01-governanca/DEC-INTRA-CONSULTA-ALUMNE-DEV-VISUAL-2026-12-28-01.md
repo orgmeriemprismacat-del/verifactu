@@ -1,0 +1,13 @@
+# DEC-INTRA-CONSULTA-ALUMNE-DEV-VISUAL-2026-12-28-01
+
+**Aprovació i abast:** 28/12/2026, Meriem demana verificar la pantalla principal de Consulta alumne a DEV contra l'original i V12, corregir pendents i integrar amb main en mode transitori, sense activar cap flag. Autoritza consultar la seva fitxa sense modificar-la. No inclou interiors dels modals ni escriptors externs.
+
+**Evidència real inicial:** DEV amb els assets de #2480 (main 53404710396a). Sessió autenticada; shell i menú comú operatius; cercar sense filtres i cerca fictícia sense coincidències funcionen. Consulta autoritzada retorna 11 inscripcions (9 pendents, 1 activa, 1 altra); alternança agrupat/tots 11; càrrega de dades personals i observacions; obrir i cancel·lar editor sense desar. Cerca avançada mostra Telèfon i Nom a causa de la cascada CSS. Dos panells no carreguen: UC111 HTTP 403; UC042 HTTP 502, també en reintent econòmic. Sense escriptures de negoci.
+
+**Canvi implementat:** regla de visibilitat específica coherent amb el grid original; la cerca avançada substitueix Telèfon per Nom i recompacta tres camps restants; valors personals i editor d'observacions dins targeta, estils dels panells alineats. Cache bust. Diagnòstic correlacionat només dels lectors principals DEV: INTRA_STUDENT_PANEL_READ_FAIL i SIF_STUDENT_PANEL_READ_FAIL, referència curta del request ID HMAC (no l'identificador cru), fase, codi i classe, errno i fitxer/línia segurs a PAY. Respostes d'error filtrades; no exposar SQL, URL, dades personals, credencials o missatges arbitraris. Permís FULL UC111 preservat; UC042 FULL/MINIMAL preservats. No canviar HMAC, CSRF, permisos, flags, transport ni connexions. No inventar imports o drets.
+
+**Alternativa descartada:** suprimir els errors, fer fallback econòmic WEB, canviar rols o activar flags sense evidència. Ni 403 ni 502 identifiquen per si sols el bloqueig concret; la referència permet diagnosticar-lo.
+
+**Provat localment:** 21 suites Node PASS (inclosa regressió de referències segures, errors i races); lint PHP WASM i test-student-scoped-transport-no-db PASS. Fixture Chromium ampliat però NV perquè l'executable local no està disponible. La versió corregida encara no s'ha desplegat/verificat a DEV, PRE o PROD. No es declara paritat funcional/visual completa.
+
+**Següent pas:** desplegar fitxers afectats INTRANET i PAY-DEV de la mateixa revisió; refrescar la cerca i comprovar la correcció visual; si persisteixen 403/502, correlacionar el log de cada costat per la referència mostrada. Confirmar rols econòmics només si el log indica denegació de rol, no canviar-los automàticament. Mantenir els gates existents. No GO per a escriptors.

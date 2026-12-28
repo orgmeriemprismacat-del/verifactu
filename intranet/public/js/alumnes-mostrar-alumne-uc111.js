@@ -22,8 +22,9 @@
 	}
 
 	function formatEuro(value) {
+		if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+(?:\.\d{1,2})?$/.test(value))) return '—';
 		var number = Number(value);
-		if (!Number.isFinite(number)) return escapeHtml(String(value || '0.00')) + ' €';
+		if (!Number.isFinite(number) || number < 0) return '—';
 		return number.toLocaleString('ca-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 	}
 
@@ -71,8 +72,8 @@
 		html += "<div class='d-flex justify-content-between align-items-start flex-wrap'>";
 		html += "<div><h5 class='mb-1'>Dret promocional docent novell</h5>";
 		html += "<div class='text-muted small'>Origen: " +
-			escapeHtml((origin.product_code || 'JASOM') + ' ' + (origin.product_edition || '')) +
-			" · Inscripció #" + escapeHtml(origin.enrollment_id || '') + "</div></div>";
+			escapeHtml((origin.product_code || '—') + ' ' + (origin.product_edition || '')) +
+			" · Inscripció #" + escapeHtml(origin.enrollment_id || '—') + "</div></div>";
 		html += "<span class='badge badge-secondary'>" + escapeHtml(entitlementLabel(right.display_status)) + "</span></div>";
 
 		html += "<div class='row mt-3'>" +
@@ -84,10 +85,10 @@
 
 		html += "<div class='small mt-2'><strong>Concessió:</strong> " + formatDate(right.issued_at) +
 			" · <strong>Caducitat:</strong> " + formatDate(right.expires_at) +
-			" · <strong>Lliurament:</strong> " + escapeHtml(right.delivery_status || 'pendent') + "</div>";
+			" · <strong>Lliurament:</strong> " + escapeHtml(right.delivery_status || 'No consta') + "</div>";
 
 		html += "<div class='mt-3'><strong>Historial d’ús</strong>";
-		if (!right.applications || right.applications.length === 0) {
+		if (right.applications.length === 0) {
 			html += "<div class='text-muted mt-1'>Encara no s'ha utilitzat aquest dret.</div>";
 		} else {
 			html += "<div class='table-responsive mt-2'><table class='table table-sm'><thead><tr>" +
@@ -111,49 +112,100 @@
 		return String($('meta[name="csrf-token-alumnes-lifecycle"]').attr('content') || '');
 	}
 
-	function loadPromotion(dniUser) {
-		if (!dniUser || !$('#resultats-cerca').is(':visible')) return;
-		invalidate();
-		var version = generation;
+	function record(value) {
+        return value !== null && typeof value === 'object' && !Array.isArray(value);
+    }
 
-		$('#promocio-docent-novell').remove();
-		$('#resultats-cerca').append(
-			"<section id='promocio-docent-novell' class='card mt-4 mb-4'>" +
-			"<div class='card-header'><strong>Promoció docent novell</strong></div>" +
-			"<div class='card-body'><div class='text-muted'>Carregant informació del SIF...</div></div></section>"
-		);
+    function validResponse(res, id) {
+        return record(res) && res.ok === true && res.read_only === true &&
+            res.anchor_enrollment_id === id && Array.isArray(res.rights) &&
+            res.rights.every(function (right) {
+                return record(right) && record(right.origin) &&
+                    Array.isArray(right.applications) && right.applications.every(record);
+            });
+    }
 
-		pending = $.ajax({
-			url: '/ajax/alumnes/mostrarPromocioDocentNovell.php',
-			method: 'POST',
-			data: { dni: dniUser, csrfToken: csrfToken() },
-			dataType: 'json',
-			global: false,
-			timeout: 15000
-		}).done(function (res) {
-			if (version !== generation) return;
-			if (!res || res.ok !== true) {
-				$('#promocio-docent-novell .card-body').html(
-					"<div class='alert alert-warning mb-0'>No s'ha pogut carregar la informació promocional del SIF.</div>"
-				);
-				return;
-			}
-			if (!res.rights || res.rights.length === 0) {
-				$('#promocio-docent-novell .card-body').html(
-					"<div class='text-muted'>Aquesta persona no té cap dret de promoció docent novell registrat.</div>"
-				);
-				return;
-			}
-			var html = '';
-			res.rights.forEach(function (right, index) { html += renderRight(right, index); });
-			$('#promocio-docent-novell .card-body').html(html);
-		}).fail(function (_xhr, status) {
-			if (status === 'abort' || version !== generation) return;
-			$('#promocio-docent-novell .card-body').html(
-				"<div class='alert alert-warning mb-0'>El SIF no està disponible per a aquesta consulta.</div>"
-			);
-		});
-	}
+    function firstEnrollmentId() {
+        var id = 0;
+        $('#resultats-cerca .cns-academic-enrollment').each(function () {
+            var match = /^info-academic-([1-9][0-9]{0,9})$/.exec(String(this.id || ''));
+            if (match && Number(match[1]) <= 2147483647) {
+                id = Number(match[1]);
+                return false;
+            }
+        });
+        return id;
+    }
+
+    function mountPanel() {
+        var panel = $("<section id='promocio-docent-novell' class='card v12-reader-panel'>" +
+            "<div class='card-header'><strong>Promoció docent novell</strong></div>" +
+            "<div class='card-body' aria-live='polite'></div></section>");
+        var economy = $('#uc042-sif-economic-panel');
+        if (economy.length) panel.insertBefore(economy);
+        else $('#resultats-cerca').append(panel);
+    }
+
+    function loadPromotion(dniUser) {
+        if (!dniUser || !$('#resultats-cerca').is(':visible')) return;
+        invalidate();
+        var version = generation;
+        var id = firstEnrollmentId();
+        mountPanel();
+        var body = $('#promocio-docent-novell .card-body');
+        function unavailable(message, retry) {
+            if (version !== generation) return;
+            body.html("<div class='v12-reader-status' role='status'>" + escapeHtml(message) + "</div>");
+            if (retry) {
+                body.append($("<button type='button' class='btn btn-sm btn-outline-primary v12-reader-retry'>Torna a consultar</button>")
+                    .on('click', function () {
+                        if (version === generation && firstEnrollmentId() === id) loadPromotion(dniUser);
+                    }));
+            }
+        }
+
+        if (!id) {
+            unavailable('No s’ha pogut verificar una inscripció d’ancoratge per consultar la promoció.', false);
+            return;
+        }
+        body.html("<div class='v12-reader-status' role='status'>Carregant informació del SIF…</div>");
+
+        pending = $.ajax({
+            url: '/ajax/alumnes/mostrarPromocioDocentNovell.php',
+            method: 'POST',
+            data: { dni: dniUser, id_insc: id, csrfToken: csrfToken() },
+            dataType: 'json',
+            global: false,
+            timeout: 15000
+        }).done(function (res) {
+            if (version !== generation) return;
+            if (!validResponse(res, id)) {
+                unavailable('No s’ha pogut acreditar la informació promocional del SIF.', true);
+                return;
+            }
+            if (res.rights.length === 0) {
+                body.html("<div class='v12-reader-status'>Aquesta persona no té cap dret de promoció docent novell registrat al SIF.</div>");
+                return;
+            }
+            var html = '';
+            res.rights.forEach(function (right, index) { html += renderRight(right, index); });
+            body.html(html);
+        }).fail(function (xhr, status) {
+            if (status === 'abort' || version !== generation) return;
+            var failure = xhr.responseJSON || {};
+            var reference = typeof failure.reference === 'string' && /^[a-f0-9]{16}$/.test(failure.reference)
+                ? ' Referència: ' + failure.reference : '';
+            if (xhr.status === 401 || xhr.status === 403) {
+                unavailable((failure.error === 'SIF_ROLE_DENIED'
+                    ? 'La consulta de promoció docent novell requereix el permís econòmic complet del SIF.'
+                    : 'No tens autorització per consultar la promoció docent novell al SIF.') + reference, false);
+            } else if (xhr.status === 409) {
+                unavailable('No s’ha pogut verificar la correspondència entre la inscripció WEB i la identitat promocional.' + reference, false);
+            } else {
+                unavailable('El SIF no està disponible per a aquesta consulta.' + reference, true);
+            }
+        });
+    }
 
 	$(document).off('.uc111')
 		.on('prisma:alumne:invalidated.uc111', invalidate)

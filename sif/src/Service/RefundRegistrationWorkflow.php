@@ -74,17 +74,27 @@ final class RefundRegistrationWorkflow
         }
         $evidence = $case['evidence'];
         $this->assertEvidence($case, $evidence);
-        RefundRegistrationTransitionalScope::assertPlan($evidence, $this->sources->plan($evidence));
+        RefundRegistrationTransitionalScope::assertPlan($evidence, $this->sources->receiptPlan($evidence));
         $uuid = $case['result']['uuid_payment'];
         $payment = $this->verifyPayment($evidence, $uuid, true);
-        $effects = $this->sources->verifyRecorded($this->db, $evidence, $uuid, $caseId);
+        $effects = $this->sources->verifyRecorded($this->db, RefundRegistrationSourceResolver::subset($evidence,false), $uuid, $caseId);
+        Uc004MultilinePendingRefund::verifyMixed($this->db,$evidence,$uuid,$case['mixed_entity_proof']??[]);
         $this->assertCommittedReservation($case, $effects);
         if ($effects['credit_consumptions'] !== [] || count($effects['provenance']) !== count($effects['funds'])) {
             throw SifException::conflict('Refund projection requires complete non-credit provenance');
         }
-        RefundRegistrationTransitionalScope::assertSources([
-            'lineage' => array_map(static fn (array $proof): array => ['lineage' => $proof], $effects['provenance']),
-        ]);
+        $lineage=[];
+        foreach($effects['provenance'] as $proof){
+            $identity=null;
+            foreach($effects['funds'] as $fund){
+                if(!isset($proof['provenance'][$fund['UUID_MOVEMENT']]))continue;
+                if($identity!==null)throw SifException::conflict('Refund projection lineage maps to multiple exits');
+                $identity=$fund['UUID_FACTURA'].'|'.$fund['ID_INSC_ORIGEN'];
+            }
+            if($identity===null||isset($lineage[$identity]))throw SifException::conflict('Refund projection lineage identity missing');
+            $lineage[$identity]=['lineage'=>$proof];
+        }
+        RefundRegistrationTransitionalScope::assertSources(['lineage'=>$lineage],$evidence);
         $byEnrollment = []; $seen = []; $total = 0;
         foreach ($effects['funds'] as $row) {
             $id = (int) $row['ID_INSC_ORIGEN'];
@@ -101,7 +111,7 @@ final class RefundRegistrationWorkflow
             $byEnrollment[$id]['movement_uuids'][] = $movement;
             $total += $cents;
         }
-        if ($total < 1 || $total !== RefundRegistrationSourceResolver::cents($payment['IMPORT'])) {
+        if ($total < 1 || $total !== RefundRegistrationSourceResolver::memberCents($evidence)) {
             throw SifException::conflict('Refund projection does not cover the confirmed payment');
         }
         ksort($byEnrollment, SORT_NUMERIC);
@@ -174,7 +184,7 @@ final class RefundRegistrationWorkflow
         if (!is_array($stored)) {
             throw SifException::conflict('Refund lacks durable pre-return WEB baseline; review without projecting');
         }
-        $plan = $this->sources->plan($case['evidence']);
+        $plan = $this->sources->plan(RefundRegistrationSourceResolver::subset($case['evidence'],false));
         $rows = RefundRegistrationProjectionBaseline::normalize($stored, $plan['parts']);
         if(array_filter($rows,static fn(array $r):bool=>isset($r['shared_family'])))RefundRegistrationSharedFamily::assertStored($this->db,$plan['parts'],$rows);
         $expected = [];
@@ -216,7 +226,7 @@ final class RefundRegistrationWorkflow
             || !is_array($case['projection_baseline'] ?? null)) {
             throw SifException::conflict('Refund projection requires original committed baseline and audit environment');
         }
-        $scope = RefundRegistrationProjectionBaseline::normalize($case['projection_baseline'], $this->sources->plan($case['evidence'])['parts']);
+        $scope = RefundRegistrationProjectionBaseline::normalize($case['projection_baseline'], $this->sources->plan(RefundRegistrationSourceResolver::subset($case['evidence'],false))['parts']);
         SensitiveDiscountPaymentFence::lockAndAssertIds($this->db, array_keys($scope));
         $baseline = $this->verifiedSettledTransitionalProjectionBaseline($caseId);
         if ($scope !== $baseline) throw SifException::conflict('Refund projection baseline changed');
@@ -390,7 +400,7 @@ final class RefundRegistrationWorkflow
             || strtoupper($evidence['environment']) !== $context['source_environment']) {
             throw SifException::conflict('Refund evidence identity or environment does not match');
         }
-        $this->sources->plan($evidence);
+        $this->sources->receiptPlan($evidence);
         return $evidence;
     }
 
@@ -447,7 +457,8 @@ final class RefundRegistrationWorkflow
         if ($case['expires_at'] < time()) throw SifException::conflict('Refund proposal expired; preview it again');
         $source = $this->sourceSnapshot($evidence, $case['case_id'], $case['input']['decision_ref'], $context['actor_id']);
         if (!hash_equals($case['source_hash'], $this->journal->hash($source))) throw SifException::conflict('Refund sources changed; preview the complete plan again');
-        $plan = $this->sources->plan($evidence);
+        $memberEvidence=RefundRegistrationSourceResolver::subset($evidence,false);
+        $plan = $this->sources->plan($memberEvidence);
         // A new FAC044 return must be projectable from its pre-effect state.
         // Missing server wiring is a hard stop, not permission to record money
         // without an immutable baseline. Completed replays return above.
@@ -462,7 +473,7 @@ final class RefundRegistrationWorkflow
         $payload = $this->payload($evidence, $case['case_id']);
         $bindingHashes = null;
         $result = Uc004MultilinePaymentOwner::registerMemberRefund($this->db,$this->paymentService,$payload,$plan['parts'],
-            function (PDO $db, array $actualPayload, array $payment) use ($case, $evidence, $plan, $context, $source, &$bindingHashes): void {
+            function (PDO $db, array $actualPayload, array $payment) use ($case, $evidence, $memberEvidence, $plan, $context, $source, &$bindingHashes): void {
                 $this->verifyPayment($evidence, $payment['uuid_payment'], true);
                 foreach ($plan['parts'] as $index => $part) {
                     if ($part['uuid_credit'] !== null) {
@@ -481,15 +492,20 @@ final class RefundRegistrationWorkflow
                     }
                 }
                 // Repository reuse/repair must not leave partial provenance or an extra unapproved source.
-                $effects = $this->sources->verifyRecorded($db, $evidence, $payment['uuid_payment'], $case['case_id']);
+                $effects = $this->sources->verifyRecorded($db, $memberEvidence, $payment['uuid_payment'], $case['case_id']);
                 if (isset($source['reservation'])) {
                     RefundRegistrationPendingReservation::assertRecorded($source['reservation'], $source['reserved_selection'], $effects);
                 }
                 $bindingHashes = $effects['source_binding_hashes'];
-            });
+            },$source['mixed_entity']['parts']??[]);
         if (!is_array($bindingHashes)) throw SifException::unavailable('Refund origin binding verification did not complete');
         $payment = $this->verifyPayment($evidence, $result['uuid_payment'], true);
         $case['state'] = 'COMPLETED';
+        if(isset($source['mixed_entity'])){
+            $case['mixed_entity_proof']=Uc004MultilinePendingRefund::completeMixed($this->db,$source['mixed_entity'],$evidence,$context['actor_id'],$result['uuid_payment']);
+            $case['member_refund_cents']=RefundRegistrationSourceResolver::memberCents($evidence);
+            Uc004MultilinePendingRefund::verifyMixed($this->db,$evidence,$result['uuid_payment'],$case['mixed_entity_proof']);
+        }
         $case['source_binding_hashes'] = $bindingHashes;
         if (isset($source['reservation'])) {
             // Freeze the exact consumed lots, not the mutable remaining reserve.
@@ -502,8 +518,8 @@ final class RefundRegistrationWorkflow
         $case['completed_by'] = $context['actor_id'];
         $case['completed_at'] = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s');
         $case['result'] = $result + ['payment_idempotency_key' => $payment['IDEMPOTENCY_KEY'],
-            'registration_idempotency_key' => $payload['idempotency_key'], 'allocation_count' => count($plan['parts']),
-            'invoice_count' => count($plan['allocations'])];
+            'registration_idempotency_key' => $payload['idempotency_key'], 'allocation_count' => count($evidence['allocations']),
+            'invoice_count' => count($payload['allocations'])];
         $case['notification'] = RefundRegistrationNotificationService::internalOnly($this->config, $case)
             ? RefundRegistrationNotificationService::internalHandoff()
             : ['status' => 'PENDING', 'state' => 'PENDING', 'recovery_action' => 'queue_refund_notice'];
@@ -555,7 +571,7 @@ final class RefundRegistrationWorkflow
         if (isset($source['reservation'])) {
             // Shared replay can repair provenance; re-check the final persisted
             // effects after it, not just the first write.
-            $finalEffects = $this->sources->verifyRecorded($this->db, $evidence, $result['uuid_payment'], $case['case_id']);
+            $finalEffects = $this->sources->verifyRecorded($this->db, $memberEvidence, $result['uuid_payment'], $case['case_id']);
             RefundRegistrationPendingReservation::assertRecorded($source['reservation'], $source['reserved_selection'], $finalEffects);
         }
         return $this->view($case, (bool) $result['idempotency_reused'], 'VERIFIED');
@@ -567,10 +583,19 @@ final class RefundRegistrationWorkflow
         if (!$transitional && str_starts_with($decision, 'FAC044:')) {
             throw SifException::forbidden('FAC044 requires the transitional refund boundary');
         }
-        $reservation = null;
+        $reservation = null;$mixed=[];
+        $memberEvidence=RefundRegistrationSourceResolver::subset($evidence,false);
+        $entityEvidence=RefundRegistrationSourceResolver::subset($evidence,true);
+        if($memberEvidence['allocations']===[]||(!$transitional&&$entityEvidence['allocations']!==[]))
+            throw SifException::conflict('UC004 free-line receipt requires its authorized FAC044 owner');
         if ($transitional) {
-            $plan = $this->sources->plan($evidence);
-            RefundRegistrationTransitionalScope::assertPlan($evidence, $plan);
+            $plan = $this->sources->plan($memberEvidence);
+            RefundRegistrationTransitionalScope::assertPlan($evidence, $this->sources->receiptPlan($evidence));
+            if($entityEvidence['allocations']!==[]){
+                // Acquire the complete native/member FLOW union before any
+                // case or fiscal locks, including all lots reserved by FAC044.
+                Uc004MultilinePendingRefund::lockMixedFlow($this->db,$evidence,$decision,$actor);
+            }
             // Both the contextual and direct entry points must prove a committed
             // intake; recheck at confirm in case the receipt became ambiguous.
             if (!hash_equals($evidence['evidence_id'], $this->uniqueImportedEvidence(
@@ -578,6 +603,7 @@ final class RefundRegistrationWorkflow
                 throw SifException::conflict('Private receipt does not match the imported attestation');
             }
             $reservation = RefundRegistrationPendingReservation::lock($this->db, $decision, $actor, $plan);
+            $mixed=Uc004MultilinePendingRefund::mixedScope($this->db,$this->config,$evidence,$actor);
         }
         $payload = $this->payload($evidence, $caseId);
         $existing = $this->payments->findByExternalReceipt($this->db, $payload, true);
@@ -591,18 +617,19 @@ final class RefundRegistrationWorkflow
             return ['mode' => 'EXISTING', 'payment' => $this->verifyPayment($evidence, $existing['UUID_PAYMENT']),
                 'effects' => $this->sources->verifyRecorded($this->db, $evidence, $existing['UUID_PAYMENT'], $caseId)];
         }
-        $sources = $this->sources->resolve($this->db, $evidence, $reservation['caps'] ?? null);
+        $sources = $this->sources->resolve($this->db, $memberEvidence, $reservation['caps'] ?? null);
         if ($transitional) {
-            RefundRegistrationTransitionalScope::assertSources($sources);
+            RefundRegistrationTransitionalScope::assertSources($sources,$memberEvidence);
             $selection = RefundRegistrationPendingReservation::assertSelection($reservation, $plan, $sources);
-            return ['mode' => 'NEW', 'sources' => $sources, 'reservation' => $reservation, 'reserved_selection' => $selection];
+            return ['mode' => 'NEW', 'sources' => $sources, 'reservation' => $reservation, 'reserved_selection' => $selection]
+                +($mixed===[]?[]:['mixed_entity'=>$mixed]);
         }
         return ['mode' => 'NEW', 'sources' => $sources];
     }
 
     private function payload(array $evidence, string $caseId): array
     {
-        $plan = $this->sources->plan($evidence);
+        $plan = $this->sources->receiptPlan($evidence);
         return ['idempotency_key' => $this->paymentKey($caseId), 'movement_type' => 'REFUND',
             'method' => $evidence['method'], 'source_channel' => 'INTRANET', 'amount' => $evidence['amount'],
             'movement_date' => $evidence['settled_at'], 'provider_ref' => $evidence['external_refund_id'],
@@ -623,7 +650,7 @@ final class RefundRegistrationWorkflow
         }
         $rows = RefundRegistrationSql::rows($this->db, 'SELECT UUID_FACTURA, IMPORT_ASSIGNAT, TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA, ID FOR UPDATE', [$uuid]);
         $actual = array_map(static fn ($r) => ['uuid_factura' => $r['UUID_FACTURA'], 'amount' => $r['IMPORT_ASSIGNAT'], 'allocation_type' => $r['TIPUS_ASSIGNACIO']], $rows);
-        if ($actual !== $this->sources->plan($evidence)['allocations']) throw SifException::conflict('Recorded refund invoice allocations differ from the complete approved plan');
+        if ($actual !== $this->sources->receiptPlan($evidence)['allocations']) throw SifException::conflict('Recorded refund invoice allocations differ from the complete approved plan');
         if ($requireClaims) {
             // Shared writers may run under PDO silent mode. Prove the receipt claims before committing this workflow.
             foreach ([['PROVIDER_REF|' . $evidence['external_refund_id']],
@@ -675,7 +702,8 @@ final class RefundRegistrationWorkflow
     private function verifyResult(array $case): array
     {
         $this->verifyPayment($case['evidence'], $case['result']['uuid_payment'], true);
-        $effects = $this->sources->verifyRecorded($this->db, $case['evidence'], $case['result']['uuid_payment'], $case['case_id']);
+        $effects = $this->sources->verifyRecorded($this->db, RefundRegistrationSourceResolver::subset($case['evidence'],false), $case['result']['uuid_payment'], $case['case_id']);
+        Uc004MultilinePendingRefund::verifyMixed($this->db,$case['evidence'],$case['result']['uuid_payment'],$case['mixed_entity_proof']??[]);
         $this->assertCommittedReservation($case, $effects);
         $states = []; $review = false;
         foreach ($effects['credit_consumptions'] as $credit) {
@@ -741,7 +769,7 @@ final class RefundRegistrationWorkflow
     private function view(array $case, bool $reused, string $externalState): array
     {
         $evidence = $case['evidence'];
-        $plan = $this->sources->plan($evidence);
+        $plan = $this->sources->receiptPlan($evidence);
         $response = ['ok' => true, 'case_id' => $case['case_id'], 'state' => $case['state'],
             'preview_hash' => $case['preview_hash'], 'expires_at' => $case['expires_at'], 'idempotency_reused' => $reused,
             'external_evidence_state' => $externalState,
@@ -749,7 +777,7 @@ final class RefundRegistrationWorkflow
                 'bank' => $evidence['bank'], 'settled_at' => $evidence['settled_at'], 'reference_masked' => $this->mask($evidence['reference']),
                 'beneficiary' => ['type' => $evidence['beneficiary']['type'], 'name' => $evidence['beneficiary']['name'],
                     'ref_masked' => $this->mask($evidence['beneficiary']['ref']), 'destination_verified' => $externalState === 'VERIFIED'],
-                'allocations' => array_map(static fn ($p) => array_intersect_key($p, array_flip(['uuid_factura', 'source_enrollment_id', 'amount', 'uuid_credit'])), $plan['parts']),
+                'allocations' => array_map(static fn ($p) => array_intersect_key($p, array_flip(['uuid_factura', 'source_enrollment_id', 'amount', 'uuid_credit','uc004_entity_line'])), $plan['parts']),
                 'reason_code' => $case['input']['reason_code'], 'reason' => $case['input']['reason'], 'decision_ref' => $case['input']['decision_ref']],
             'notification' => $case['state'] === 'COMPLETED' && RefundRegistrationNotificationService::internalOnly($this->config, $case)
                 ? RefundRegistrationNotificationService::internalHandoff() : $case['notification'],

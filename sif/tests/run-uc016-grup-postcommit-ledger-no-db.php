@@ -44,7 +44,7 @@ foreach ($intervals as $i => [$before, $after]) {
             'uuid_payment' => $payments[$i], 'uuid_factura' => $invoice,
             'amount' => $row['amount'], 'id_insc' => $id,
             'invoice_line_id' => $id - 690, 'movement_type' => 'EXTERNAL_ALLOCATION',
-            'owner_evidence' => 'fixed-test-owner-proof-' . $id,
+            'owner_evidence' => 'fixed-test-owner-proof-' . $i . '-' . $id,
             'owner_source_type' => 'GRUP', 'fiscal_source_type' => 'INSCRIPCIO',
             'fiscal_source_id' => $id, 'line_operation' => $operation,
             'link_type' => 'MATERIALISED_AS',
@@ -88,6 +88,13 @@ $tests = [
         $f['lots'] = [$f['lots'][0]];
         $f['required'] = $f['allocations'][0]['uuid_payment'];
         uc016LedgerSame([701 => 8000, 702 => 0, 703 => 0], $verify($f)['paid_by_enrollment']);
+    },
+    'distinct installment lots may not reuse one original ownership UUID' => static function () use ($verify, $fixture): void {
+        $f=$fixture;$f['lots'][1]['owner_evidence']=$f['lots'][0]['owner_evidence'];
+        uc016LedgerReject(static fn () => $verify($f));
+    },
+    'partition initialization without a receipt contains zero paid amounts' => static function () use ($guard,$operation,$caps): void {
+        uc016LedgerSame([701=>0,702=>0,703=>0],$guard->verify($operation,null,'GRUP',[],[],$caps)['paid_by_enrollment']);
     },
     'missing final member lot blocks WEB projection' => static function () use ($verify, $fixture): void {
         $f = $fixture; array_pop($f['lots']);

@@ -36,6 +36,20 @@ $snapshot=['enrollment_id'=>5,'invoice_count'=>0,'related_invoice_count'=>0,'fis
  'fund_source'=>'SIF_PAYMENT_ALLOCATION_FALLBACK','fund_attribution_review_required'=>false,
  'invoice_before_payment_detected'=>false,'available_funds'=>'0.00','net_paid_allocated'=>'0.00'];
 verify2008(IntranetCancellationCommand::automatic($row,$snapshot,$zero));
+$partial=IntranetCancellationCommand::normalize(['choice'=>'REFUND_PARTIAL','partial'=>'30']+$base,9000);
+$initialJob=['phase'=>'PREPARING','request_id'=>'CANCEL-lost','enrollment_id'=>5];
+$previewCase=['snapshot'=>$snapshot,'request_id'=>'CANCEL-lost','enrollment_id'=>5,'state'=>'DECISION_REQUIRED'];
+$recoverIndividual=static fn(array $case, bool $pay, array $draft): string =>
+    IntranetCancellationCommand::recoveredPreparationPhase(
+        ['_http_status'=>200,'ok'=>true,'case'=>$case],$initialJob,['state'=>'1']+$row,$draft,$pay,true);
+verify2008($recoverIndividual($previewCase,true,$zero)==='READY');
+verify2008($recoverIndividual($previewCase,false,$zero)==='REVIEW');
+verify2008($recoverIndividual($previewCase,true,$partial)==='REVIEW');
+foreach ([['request_id'=>'CANCEL-other'],['enrollment_id'=>7],['state'=>'COMPLETED'],
+          ['snapshot'=>['enrollment_id'=>7]+$snapshot],['decision'=>['mode'=>'INTRA_2008']]] as $badPreview) {
+    try { $recoverIndividual($badPreview+$previewCase,true,$zero); verify2008(false); }
+    catch (DomainException $expected) {}
+}
 foreach (array_keys($snapshot) as $key) {
     $changed=$snapshot; unset($changed[$key]);
     verify2008(!IntranetCancellationCommand::automatic($row,$changed,$zero));
@@ -77,7 +91,6 @@ foreach (['missing','unique','duplicate'] as $case) {
 }
 echo "OK tutor eligibility and identity\n";
 
-$partial=IntranetCancellationCommand::normalize(['choice'=>'REFUND_PARTIAL','partial'=>'30']+$base,9000);
 $invoice=['fiscal_role'=>'ROOT','num_visible'=>'F-1','total'=>'90.00','billing_nif'=>'PRIVATE',
     'billing_name'=>'Private name','uuid_factura'=>'PrivateUUID','enrollment_attribution'=>'EXCLUSIVE_OR_SINGLE_ENROLLMENT'];
 $credit=['fiscal_role'=>'RECTIFICATIVE','num_visible'=>'R-1','total'=>'-30.00']+$invoice;
@@ -93,6 +106,10 @@ verify2008($before['issues']===['CLASSIFY']);
 $bad=IntranetCancellationCommand::review($row,['invoices'=>[['enrollment_attribution'=>'REVIEW_REQUIRED']+$invoice],
     'available_funds'=>'40.00','fund_attribution_review_required'=>true]+$live,$partial);
 verify2008(!array_diff(['INCOMPLETE','BALANCE','SHARED','OWNER'],$bad['issues']));
+$over=IntranetCancellationCommand::review(['A_PAGAR'=>'80.00']+$row,$live,$partial);
+verify2008(in_array('EXCESS',$over['issues'],true) && !in_array('APPROVAL',$over['issues'],true));
+$unbilled=IntranetCancellationCommand::review(['A_PAGAR'=>'90.00']+$row,$snapshot,$partial);
+verify2008(in_array('PAID_WITHOUT_INVOICE',$unbilled['issues'],true) && !in_array('APPROVAL',$unbilled['issues'],true));
 echo "OK limited invoice and economic projection\n";
 
 putenv('INTRA_CANCELLATION_2008_PAID=1');

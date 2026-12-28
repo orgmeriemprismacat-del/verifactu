@@ -34,3 +34,16 @@ Els perfils anteriors també tenen variant DEV (`web_dev`) i credencials `SIF_TR
 ### UC047: resum versionat
 
 El perfil `invoice_summary` de `TransitionalWebGrantBoundary` conserva SELECT i UPDATE dels camps legacy ja autoritzats. Per al journal WEB versionat necessita també INSERT per columna a `sif_legacy_summary_history` i `sif_legacy_summary_state`, i UPDATE només de VERSION_NO, NUM_VISIBLE, ESTAT_COBRAMENT, SNAPSHOT_HASH, PROJECTION_KEY, UPDATED_AT a `sif_legacy_summary_state`. No UPDATE ni DELETE de la història, ni DML a `FACT_REL`/`USAT`. Vegeu `transitional-pre-prod.sql.example` (DEV/PRE/PROD, exemples comentats). DDL i permisos efectius a verificar a la migració; cap instrucció d'execució automàtica.
+
+### UC071 canvi de curs (només DEV)
+
+S'apliquen dos perfils propis quan la tríada DEV i AEAT/QR=0 estan verificats. Sense la frontera no hi ha retorn al compte genèric. No s'autoritza cap variant PRE/PROD.
+
+| Perfil | Propietari | Escriptura |
+|---|---|---|
+| COURSE_CHANGE_INTRA | Secretaria, preparació i confirmació, alta destí amb PAGAMENT inicial zero, Moodle i avisos impagats | INSERT request/diari/matrícula filtrada; UPDATE checkpoints propis, tancament acadèmic; registre d'avisos. L'allocator segueix separat. |
+| COURSE_CHANGE_SIF | SIF UC071 i avisos pagats | UPDATE marker/checkpoints, tancament i fraccionat, registre d'avisos; sense INSERT matrícula ni UPDATE econòmic de matrícula. |
+
+El perfil INTRA usa SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER/PASSWORD; el perfil SIF conserva SIF_UC071_WEB_WRITE_DSN/USER/PASSWORD, amb el mateix DSN WEB DEV i credencials independents del lector. Cada PDO o mysqli es qualifica amb SHOW GRANTS. Les dues vies no poden actualitzar PAGAMENT, A_PAGAR, IDPAG ni FACTURA_RELACIONADA. El PAGAMENT inicial zero en un INSERT no és una projecció de cobrament; la projecció posterior continua amb el seu compte i lease #1986. No hi ha ni saldo ni moneder.
+
+La plantilla comentada no és una concessió real; cal aplicar-la i acreditar-la separadament a DEV després de validar l'esquema. No s'han activat flags, permisos ni migracions.

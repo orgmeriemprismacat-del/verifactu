@@ -52,3 +52,25 @@ Comprovar cobrament, assignació, reserva DS_ORDER, auditoria, import i data ori
 Mateixos controls i propietari; en CLI cal nova previsualització per a cada lot.
 
 
+
+## Segona fase: factures rectificades (28/12/2026)
+
+La primera fase ha acabat segons la verificació aportada per Meriem (1.519 / 130.148,52 EUR / 0 pendents). **SUPERADA PARCIALMENT** la frase dels 339 casos: els 4 repetits continuen exclosos; dels 335 rectificats, només són aptes els originals acreditats i d'una relació directa negativa inequívoca. No pressuposem que la rectificativa equivalgui a devolució TPV. El report privat llista les files acceptades i, per a les fonts TPV candidates que no superen els controls, REVIEW_ONLY i motiu genèric; no és un inventari de tot l'històric.
+
+Actualitzar per FTP els serveis HistoricalTpvRecoveryPlan, Runner, Cron, ManifestStore i public/maintenance/historical-tpv-recovery.php. El fitxer PHP físic copiat de la plantilla no canvia. Mateixa carpeta privada i URL de fase anterior, token secret nou si s'havia retirat, no reutilitzar autoritzacions consumides. Manteniment i còpia de seguretat obligatoris abans de preview/apply. Exemple de request.json (hora UTC, ID únic i token substituïts):
+
+```json
+{"job_id":"preview-rect-001","token":"TOKEN_HEX_64","action":"PREVIEW_RECTIFIED","expires_at":"AAAA-MM-DDTHH:MM:SSZ"}
+```
+
+Llegir l'informe preview-rect-001.jsonl (ok=true, FINISHED exit_code 0, scope RECTIFIED_ORIGINAL_CHARGE_ONLY), comprovar recompte, import, rectificatives i REVIEW_ONLY. Només si acceptat, pujar nou request:
+
+```json
+{"job_id":"apply-rect-001","token":"TOKEN_HEX_64","action":"APPLY_RECTIFIED","expires_at":"AAAA-MM-DDTHH:MM:SSZ","manifest_sha256":"HASH_SHA256_REAL","maintenance_confirmed":true,"batch":25,"continue_batches":true}
+```
+
+Fitxers manifest-rectified-HASH.json independents; els lots continuen amb el mateix action i caducitat, només suffix aprovat. Quan l'últim informe té remaining_in_manifest=0 i FINISHED exit_code 0, verificar l'original i rectificativa existents, CHARGE MIGRATION, assignació original, cap REFUND fabricat, cap nova factura. Si hi ha error o cas exclòs, no forçar SQL; revisar separadament. La CLI original conserva només la fase ordinària; aquesta fase s'autoritza mitjançant el cron privat HTTPS. Retirar token/cron després de l'operació.
+
+### Incidències FAC-001 DEV
+
+Actualitzar els fitxers INTRA afectats. La bústia ha de ser una sola adreça interna vàlida, no 1, a **intranet/private/config/runtime-secrets.ini** (fitxer efectiu, no PAY). SIF_NOTIFICATION_SMTP_ENABLED conserva l'estat actual; cap canvi de flag. Si encara falla, obtenir el nou codi de diagnòstic i referència, sense compartir credencials. SMTP_QA_RECIPIENT_MISSING: clau absent/buida; SMTP_QA_RECIPIENT_INVALID: domini o format no admès. SMTP_PROFILE/TRANSPORT/LIBRARY/POLICY/UNCERTAIN mantenen els controls. Prova real pendent.

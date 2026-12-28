@@ -14,7 +14,7 @@ final class IntranetEnrollmentPaymentReader
         FACTURA_RELACIONADA, data_reclamacio AS DATA_RECLAMACIO, reclamat AS RECLAMAT, TIPUS_INSC
         FROM inscripcions WHERE ID = ? AND BINARY DNI = BINARY ? LIMIT 2';
 
-    public static function read(int $id, string $dni, Usuari $user, ?callable $onProjection = null): string
+    public static function read(int $id, string $dni, Usuari $user, ?callable $onProjection = null, ?SifInternalApiClient $scopedClient = null): string
     {
         try {
             $scope=new ConnexioWeb();
@@ -30,7 +30,7 @@ final class IntranetEnrollmentPaymentReader
             // checks instead of duplicating them or inferring from invoices.
             require_once __DIR__ . '/SifInternalApiClient.php';
             [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
-            $client = SifInternalApiClient::forStudentConsultation();
+            $client = $scopedClient ?? SifInternalApiClient::forStudentConsultation();
             $evidence = self::methodEvidence($id,
                 static fn (string $method): array =>
                     $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id]));

@@ -18,6 +18,7 @@ final class ManualIndependentInvoiceNotice
 {
     public const TEMPLATE = 'MANUAL_INDEPENDENT_F1_RESGUARD';
     public const VERSION = 'v1';
+    public const OPTIONAL_VERSION = 'v2';
     public const OPTIONAL_TEMPLATE = 'MANUAL_INDEPENDENT_F1_OPTIONAL';
     private const PREFIX = 'MANUAL_INDEPENDENT_RESGUARD|';
 
@@ -57,7 +58,7 @@ final class ManualIndependentInvoiceNotice
     /** Caller derives the recipient from frozen SIF fiscal identity, not HTTP. */
     public static function optionalMessage(
         array $issued, string $commandId, string $reason,
-        string $destination, string $email
+        string $destination, string $email, string $version=self::OPTIONAL_VERSION
     ): array {
         if (!in_array($destination, ['CONTACT', 'GESTIO'], true)
             || filter_var($email, FILTER_VALIDATE_EMAIL) === false
@@ -72,6 +73,8 @@ final class ManualIndependentInvoiceNotice
         $notice['idempotency_key'] = $key;
         $notice['correlation_id'] = $key;
         $notice['template_code'] = self::OPTIONAL_TEMPLATE;
+        if(!in_array($version,[self::VERSION,self::OPTIONAL_VERSION],true))throw new \InvalidArgumentException('Unknown optional notice version');
+        $notice['template_version']=$version;
         $notice['recipient_type'] = $destination === 'CONTACT' ? 'FISCAL_CONTACT' : 'GESTIO';
         $notice['recipient_hash'] = hash('sha256', $email);
         $notice['payload']['destination'] = $destination;

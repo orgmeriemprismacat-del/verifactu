@@ -39,37 +39,48 @@ final class TransitionalEnrollmentPaymentProjection
         }
         if (array_diff_key($baseline,$deltas)!==[]||array_diff_key($deltas,$baseline)!==[])
             throw new \DomainException('REVIEW: baseline scope differs');
-        ksort($deltas,SORT_NUMERIC);$rows=[];$idpags=[];
+        ksort($deltas,SORT_NUMERIC);$rows=[];
         foreach ($deltas as $id=>$delta) {
             $before=$baseline[$id]['before_cents']??null;$idpag=$baseline[$id]['idpag']??null;
-            if (!self::moneyInt($before)||!self::id($idpag)||isset($idpags[$idpag])
+            if (!self::moneyInt($before)||!self::id($idpag)
                 ||$delta===0||!self::moneyInt($before+$delta))
                 throw new \DomainException('REVIEW: invalid or shared WEB baseline');
-            $idpags[$idpag]=true;
             $rows[]=['enrollment_id'=>$id,'idpag'=>$idpag,'before_cents'=>$before,'after_cents'=>$before+$delta];
             if(isset($baseline[$id]['shared_family'])){
                 if(!in_array($kind,['REFUND','TRANSFER'],true))throw new \DomainException('REVIEW: unsupported shared projection');
                 $rows[array_key_last($rows)]['shared_family']=RefundRegistrationSharedFamily::normalize($baseline[$id]['shared_family'],$id);
             }
         }
-        self::assertDisjointTransferFamilies($kind,$rows);
+        self::assertFamilyRows($rows,in_array($kind,['TRANSFER','REFUND'],true));
         $moves=array_keys($seen);sort($moves,SORT_STRING);
         return self::canonical($kind,$moves,$rows,$refundCaseId);
     }
 
-    private static function assertDisjointTransferFamilies(string $kind,array $rows):void
+    /** Duplicate IDPAG is permitted only for independently selected debit
+     * members of one exact PACK/GRUP family. A credit endpoint cannot share
+     * that family; unrelated or partially declared membership always fails.
+     * Baseline callers opt in only at the multi-origin owner. */
+    public static function assertFamilyRows(array $rows,bool $allowSharedOrigins):void
     {
-        if ($kind!=='TRANSFER') return;
-        $seen=[];
+        $byPayment=[];$memberOwners=[];
         foreach ($rows as $row) {
-            $id=$row['enrollment_id'];
-            $members=isset($row['shared_family'])?array_keys($row['shared_family']['members']):[$id];
+            $id=$row['enrollment_id'];$pay=$row['idpag'];
+            $family=isset($row['shared_family'])?RefundRegistrationSharedFamily::normalize($row['shared_family'],$id):null;
+            $members=$family===null?[$id]:array_keys($family['members']);
+            $origin=!isset($row['after_cents'])||$row['after_cents']<$row['before_cents'];
+            if (isset($byPayment[$pay])) {
+                $prior=$byPayment[$pay];
+                if (!$allowSharedOrigins||!$origin||!$prior['origin']||$family===null
+                    ||!in_array($family['owner'],['PACK','GRUP'],true)||$prior['family']!==$family)
+                    throw new \DomainException('REVIEW: shared WEB payment identity');
+            } else $byPayment[$pay]=['family'=>$family,'origin'=>$origin];
             foreach ($members as $member) {
-                if (isset($seen[$member])) throw new \DomainException('REVIEW: overlapping transfer families');
-                $seen[$member]=true;
+                if (isset($memberOwners[$member])&&$memberOwners[$member]!==$pay)
+                    throw new \DomainException('REVIEW: overlapping transfer families');
+                $memberOwners[$member]=$pay;
             }
         }
-        if (count($seen)>200) throw new \DomainException('REVIEW: oversized transfer family');
+        if (count($memberOwners)>200) throw new \DomainException('REVIEW: oversized transfer family');
     }
 
     private static function canonical(string $kind,array $moves,array $rows,?string $refundCaseId):array
@@ -93,14 +104,14 @@ final class TransitionalEnrollmentPaymentProjection
         $sorted=$moves;sort($sorted,SORT_STRING);
         if ($sorted!==$moves||count(array_unique($moves))!==count($moves))
             throw new \DomainException('REVIEW: invalid movement set');
-        $last=0;$idpags=[];$net=0;$normalized=[];
+        $last=0;$net=0;$normalized=[];
         foreach ($rows as $row) {
             $id=$row['enrollment_id']??null;$idpag=$row['idpag']??null;
             $before=$row['before_cents']??null;$after=$row['after_cents']??null;
-            if (!self::id($id)||$id<=$last||!self::id($idpag)||isset($idpags[$idpag])
+            if (!self::id($id)||$id<=$last||!self::id($idpag)
                 ||!self::moneyInt($before)||!self::moneyInt($after)||$before===$after
                 ||($kind==='REFUND'&&$after>$before)||($kind==='CUSTODY_CHARGE'&&$after<=$before)) throw new \DomainException('REVIEW: invalid journal row');
-            $last=$id;$idpags[$idpag]=true;$net+=$after-$before;
+            $last=$id;$net+=$after-$before;
             $normalized[]=['enrollment_id'=>$id,'idpag'=>$idpag,'before_cents'=>$before,'after_cents'=>$after];
             if(isset($row['shared_family'])){
                 if(!in_array($kind,['REFUND','TRANSFER'],true))throw new \DomainException('REVIEW: unsupported shared projection');
@@ -117,7 +128,7 @@ final class TransitionalEnrollmentPaymentProjection
         } elseif(array_key_exists('custody_case_id',$p)) throw new \DomainException('REVIEW: unexpected custody identity');
         if (($kind==='REFUND'&&(!is_string($refundCaseId)||preg_match('/^[a-f0-9]{64}$/D',$refundCaseId)!==1))
             ||($kind==='TRANSFER'&&$refundCaseId!==null)) throw new \DomainException('REVIEW: invalid refund registration identity');
-        self::assertDisjointTransferFamilies($kind,$normalized);
+        self::assertFamilyRows($normalized,in_array($kind,['TRANSFER','REFUND'],true));
         $expected=self::canonical($kind,$moves,$normalized,$refundCaseId);
         if (($p['operation']??null)!==$expected['operation']||($p['sha256']??null)!==$expected['sha256'])
             throw new \DomainException('REVIEW: journal digest changed');
@@ -390,16 +401,16 @@ final class TransitionalEnrollmentPaymentProjection
         $normalize=static function(array $rows):array {
             if ($rows===[]||count($rows)>50)
                 throw new \DomainException('REVIEW: missing refund baseline');
-            $out=[];$orders=[];
+            $out=[];$identityRows=[];
             foreach ($rows as $id=>$row) {
                 if (!self::id($id)||!is_array($row)||count($row)!==(isset($row['shared_family'])?3:2)
-                    ||!self::id($row['idpag']??null)||!self::moneyInt($row['before_cents']??null)
-                    ||isset($orders[$row['idpag']]))
+                    ||!self::id($row['idpag']??null)||!self::moneyInt($row['before_cents']??null))
                     throw new \DomainException('REVIEW: invalid refund baseline identity');
-                $orders[$row['idpag']]=true;
                 $out[$id]=['idpag'=>$row['idpag'],'before_cents'=>$row['before_cents']];
                 if(isset($row['shared_family']))$out[$id]['shared_family']=RefundRegistrationSharedFamily::normalize($row['shared_family'],$id);
+                $identityRows[]=['enrollment_id'=>$id]+$out[$id];
             }
+            self::assertFamilyRows($identityRows,true);
             ksort($out,SORT_NUMERIC);
             return $out;
         };
@@ -482,7 +493,7 @@ final class TransitionalEnrollmentPaymentProjection
     private function effects(PDO $db,string $kind,array $moves,?array $refund,?array $scoped=null,bool $recoverScope=false):array
     {
         if ($moves===[]||count($moves)>256) throw new \DomainException('REVIEW: invalid movement set');
-        $out=[];$scopeChildren=null;$scopedCount=0;
+        $out=[];$scopeChildren=null;$scopedCount=0;$uc071Scope=null;$uc071Checked=false;
         foreach ($moves as $uuid) {
             if (!self::uuid($uuid)) throw new \DomainException('REVIEW: invalid movement UUID');
             $rows=self::rows($db,"SELECT m.* FROM enrollment_fund_movement m WHERE m.UUID_MOVEMENT=?
@@ -516,6 +527,18 @@ final class TransitionalEnrollmentPaymentProjection
                     $scopeChildren=TransitionalCourseChangeScopedTransfer::children($db,$m['UUID_OPERATION'],$moves);
                     if ($scopeChildren===null) $scopeChildren=StudentWalletDirectTransfer::children($db,$m['UUID_OPERATION'],$moves);
                 }
+                if ($scoped===null&&!$uc071Checked&&$scopeChildren===null) {
+                    $uc071Checked=true;
+                    $uc071Scope=TransitionalCourseChangeFunds::verifiedProjectionScope($db,$moves);
+                }
+                if ($uc071Scope!==null) {
+                    if ($m['SOURCE_UUID_FACTURA']===null||$m['DESTINATION_UUID_FACTURA']===null
+                        ||!in_array($uuid,$uc071Scope,true))
+                        throw new \DomainException('REVIEW: mixed UC071 projection');
+                    ++$scopedCount;
+                    $out[]=['movement_uuid'=>$uuid,'origin'=>$o,'destination'=>(int)$m['ID_INSC_DESTI'],'cents'=>$n];
+                    continue;
+                }
                 if ($scopeChildren===null) {
                     if ($scoped===null && $recoverScope) {
                         $rows=self::rows($db,"SELECT case_id,version,allocation_json FROM pending_refund_event
@@ -542,12 +565,14 @@ final class TransitionalEnrollmentPaymentProjection
                     $consumed[$lot]=self::cents($edge['IMPORT']);
                 }
                 TransitionalEnrollmentInvoiceScopePlan::assertPersistedChild($child,$m,$consumed);++$scopedCount;
-            } elseif ($kind==='TRANSFER' && ($scoped!==null||$scopeChildren!==null)) {
+            } elseif ($kind==='TRANSFER' && ($scoped!==null||$scopeChildren!==null||$uc071Scope!==null)) {
                 throw new \DomainException('REVIEW: mixed scoped and unscoped projection');
             }
             $out[]=['movement_uuid'=>$uuid,'origin'=>$o,'destination'=>$kind==='TRANSFER'?(int)$m['ID_INSC_DESTI']:null,'cents'=>$n];
         }
         if ($scopeChildren!==null && (count($scopeChildren)!==count($out)||$scopedCount!==count($out))) throw new \DomainException('REVIEW: incomplete scoped projection');
+        if ($uc071Scope!==null&&(count($uc071Scope)!==count($out)||$scopedCount!==count($out)))
+            throw new \DomainException('REVIEW: incomplete UC071 scoped projection');
         if ($kind==='REFUND') self::assertRefundEffectScope($refund??[],$out);
         return $out;
     }
@@ -634,11 +659,11 @@ final class TransitionalEnrollmentPaymentProjection
     public static function familyDependencies(array $plan):array
     {
         if ($plan['kind']!=='TRANSFER') return [];
-        $out=[];
+        $out=[];$selected=array_fill_keys(array_column($plan['rows'],'enrollment_id'),true);
         foreach ($plan['rows'] as $row) {
             $id=$row['enrollment_id'];
             foreach (array_keys($row['shared_family']['members']??[]) as $member)
-                if ($member!==$id) $out[$member]=$id;
+                if (!isset($selected[$member])) $out[$member]=min($id,$out[$member]??$id);
         }
         ksort($out,SORT_NUMERIC);return $out;
     }
@@ -1052,7 +1077,7 @@ final class TransitionalEnrollmentPaymentProjection
      * This is a read/validation helper, not a durable refund intent or fence
      * for writers that have not adopted the shared locks.
      */
-    public function capturePreEffectBaseline(PDO $sif,PDO $web,array $ids,array $families=[]):array
+    public function capturePreEffectBaseline(PDO $sif,PDO $web,array $ids,array $families=[],bool $allowSharedOrigins=false):array
     {
         self::transaction($sif);
         self::transaction($web);
@@ -1068,7 +1093,7 @@ final class TransitionalEnrollmentPaymentProjection
             throw new \RuntimeException('Transactional WEB required for baseline');
         if(array_diff_key($families,array_fill_keys($ids,true))!==[])throw new \DomainException('REVIEW: unexpected family scope');
         $this->assertNoPending($sif,$ids);
-        $baseline=[];$idpags=[];
+        $baseline=[];$identityRows=[];
         foreach ($ids as $id) {
             if(isset($families[$id])){
                 $r=self::rows($web,'SELECT IDPAG FROM inscripcions WHERE ID=? FOR UPDATE',[$id]);
@@ -1078,12 +1103,11 @@ final class TransitionalEnrollmentPaymentProjection
                 $this->assertNoPending($sif,array_keys($scope['members']));
                 $row=['idpag'=>$scope['idpag'],'payment_cents'=>$scope['members'][$id]['payment_cents']];
             }else $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
-            if (isset($idpags[$row['idpag']]))
-                throw new \DomainException('REVIEW: shared baseline payment identity');
-            $idpags[$row['idpag']]=true;
             $baseline[$id]=['idpag'=>$row['idpag'],'before_cents'=>$row['payment_cents']];
             if(isset($families[$id]))$baseline[$id]['shared_family']=RefundRegistrationSharedFamily::normalize($families[$id],$id);
+            $identityRows[]=['enrollment_id'=>$id]+$baseline[$id];
         }
+        self::assertFamilyRows($identityRows,$allowSharedOrigins);
         $this->assertBaselineLedger($sif,$baseline);
         return $baseline;
     }

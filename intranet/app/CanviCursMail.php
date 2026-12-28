@@ -35,9 +35,11 @@ final class CanviCursMail
     public static function preparar(
         string $canvi, array $d, string $estat, DateTimeImmutable $fi, DateTimeImmutable $ara,
         bool $enviarAlumne, int $tipus, int $preu, int $despeses, int $pagat,
-        string $tractament, int $retorn, ?callable $pay, ?int $pagatDesti = null
+        string $tractament, int $retorn, ?callable $pay, ?int $pagatDesti = null, int $despesesAnteriors = 0
     ): array {
-        if (trim($canvi)==='' || min($preu,$despeses,$pagat,$retorn)<0) throw new InvalidArgumentException('Dades');
+        if (trim($canvi)==='' || min($preu,$despeses,$pagat,$retorn,$despesesAnteriors)<0
+            ||$despesesAnteriors>$despeses) throw new InvalidArgumentException('Dades');
+        $novesDespeses=$despeses-$despesesAnteriors;
         $total = $preu + $despeses;
         $pendent = $total - $pagat;
         // Preview keeps the historical estimate. A confirmed ordinary change
@@ -63,12 +65,17 @@ final class CanviCursMail
         }
         if (!$enviarAlumne) return $jobs;
         if (!filter_var($d['CORREU'] ?? '', FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('CORREU');
-        foreach (['TOTAL'=>$total,'PAGAT'=>$displayPaid,'DESPESES'=>$despeses,'PENDENT'=>$pendent,
+        foreach (['TOTAL'=>$total,'PAGAT'=>$displayPaid,'DESPESES'=>$novesDespeses,'PENDENT'=>$pendent,
                   'EXCES'=>-$pendent,'RETORN'=>$retorn,'RESTA'=>-$pendent-$retorn] as $k=>$n) {
             $d[$k] = intdiv($n,100).','.sprintf('%02d',abs($n%100)).' €';
         }
-        $terms = $despeses ? self::omplir($templates->getTemplate_Secretaria_CanviCurs_Condicions('despeses'),$d) :
+        $terms = $novesDespeses ? self::omplir($templates->getTemplate_Secretaria_CanviCurs_Condicions('despeses'),$d) :
             (($pagat || !$preu) && in_array($tipus,[1,2,3],true) ? self::omplir($templates->getTemplate_Secretaria_CanviCurs_Condicions($tipus===1?'primer-canvi':'darrer-canvi'),$d) : '');
+        if ($despesesAnteriors>0) {
+            // Previous fees are included in TOTAL, not an additional charge.
+            $terms.='<p>El total inclou '.intdiv($despesesAnteriors,100).','.sprintf('%02d',$despesesAnteriors%100).
+                ' € de despeses de gestió de canvis anteriors.</p>';
+        }
         $payment = $pagat && $pendent ? self::omplir($templates->getTemplate_Secretaria_CanviCurs_Pagament('resum-pagat'),$d) : '';
         $url = null;
         if ($pendent > 0) {
@@ -158,13 +165,15 @@ final class CanviCursMail
                 throw new DomainException('REVIEW: missing approved recipient');
         }
         return self::preparar($context['event'],$v['fields'],$context['source_state'],$end,$at,$v['send_student'],
-            $v['kind'],$a['price'],$a['fee'],$a['paid'],$a['treatment'],$a['refund'],$pay,$a['destination_paid']);
+            $v['kind'],$a['price'],$a['fee'],$a['paid'],$a['treatment'],$a['refund'],$pay,$a['destination_paid'],$a['fee_prior']??0);
     }
 
     /** Validate the non-PII handoff without inferring authorization from it. */
     public static function confirmedAmounts(array $c):array
     {
-        if (($c['schema']??null)!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1'
+        $unpaid=($c['schema']??null)==='UC071_UNPAID_NOTICE_CONTEXT_V1';
+        $unpaidFiscal=($c['schema']??null)==='UC071_UNPAID_FISCAL_NOTICE_CONTEXT_V1';
+        if ((!$unpaid&&!$unpaidFiscal&&($c['schema']??null)!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1')
             ||!is_string($c['event']??null)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$c['event'])
             ||!in_array($c['source_state']??null,['0','1'],true))
             throw new DomainException('REVIEW: ordinary notice context required');
@@ -185,7 +194,21 @@ final class CanviCursMail
         }
         $price=$c['price_cents'];$fee=$c['fee_cents'];$paid=$c['original_paid_cents'];
         $destination_paid=$c['destination_paid_cents'];$reserved=$c['reserved_at_origin_cents'];
-        $refund=$c['refund_cents'];$treatment=$c['treatment']??null;$surplus=$paid-$price;
+        $refund=$c['refund_cents'];$treatment=$c['treatment']??null;$surplus=$paid-$price-$fee;
+        $prior=$c['fee_prior_cents']??0;$increment=$c['fee_increment_cents']??0;
+        $feesValid=$fee===0
+            ?!array_key_exists('fee_prior_cents',$c)&&!array_key_exists('fee_increment_cents',$c)
+                &&!array_key_exists('fee_transfer_cents',$c)&&!array_key_exists('fee_course_first',$c)
+            :(!$unpaid&&is_int($prior)&&$prior>=0&&is_int($increment)&&$increment>=0
+                &&$prior+$increment===$fee
+                &&$destination_paid===min($paid,$price+$fee)&&$reserved===max(0,$surplus)
+                &&($unpaidFiscal
+                    ?$paid===0&&!array_key_exists('fee_transfer_cents',$c)&&!array_key_exists('fee_course_first',$c)
+                    :($surplus<0
+                    ?(array_key_exists('fee_course_first',$c)
+                        ?$c['fee_course_first']===true&&($c['fee_transfer_cents']??null)===max(0,$paid-$price)
+                        :$paid>=$fee&&($c['fee_transfer_cents']??null)===$fee)
+                    :!array_key_exists('fee_transfer_cents',$c)&&!array_key_exists('fee_course_first',$c))));
         $valid=match($treatment) {
             ''=>$surplus<=0&&$refund===0&&$reserved===0,
             'reserva'=>$surplus>0&&$refund===0&&$reserved===0,
@@ -195,11 +218,11 @@ final class CanviCursMail
             default=>false,
         };
         $case=$c['surplus_case_id']??null;
-        if (!$valid||$fee!==0||$price<=0||$paid<=0||$destination_paid<=0
+        if (!$valid||!$feesValid||$price<=0||(($unpaid||$unpaidFiscal)?($paid!==0||$destination_paid!==0||$reserved!==0||$refund!==0||$treatment!==''):($paid<=0||$destination_paid<=0))
             ||$destination_paid+$reserved!==$paid||!array_key_exists('surplus_case_id',$c)
             ||($reserved===0?$case!==null:(!is_string($case)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$case))))
             throw new DomainException('REVIEW: notice payment partition differs');
-        return compact('price','fee','paid','destination_paid','treatment','refund');
+        return compact('price','fee','paid','destination_paid','treatment','refund')+($fee===0?[]:['fee_prior'=>$prior]);
     }
 
     public static function encuar(array $jobs, callable $queue): void

@@ -51,7 +51,7 @@ final class RefundRegistrationPendingReservation
                 JOIN pending_refund_event pe ON pe.case_id=s.case_id AND pe.version=s.version
                 WHERE s.registration_id=e.RESOURCE_ID AND s.case_id=?
                 AND s.uuid_payment=JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.case.result.uuid_payment'))
-                AND s.cents=CAST(JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.case.evidence.amount')) AS DECIMAL(12,2))*100
+                AND s.cents=COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.case.member_refund_cents')) AS UNSIGNED),CAST(JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.case.evidence.amount')) AS DECIMAL(12,2))*100)
                 AND pe.action_name IN ('PARTIAL','COMPLETED')
                 AND s.version>COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.case.reservation_proof.version')) AS UNSIGNED),0))
             LIMIT 1 FOR UPDATE", [$decision, $id]);

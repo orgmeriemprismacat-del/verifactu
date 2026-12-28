@@ -27,12 +27,8 @@ final class CourseReceiptOwnershipProducer
             throw new \DomainException('Invalid certificate source');
         return $this->run($db,function()use($db,$request,$actor,$enrollment,$payment,$proofReference):array {
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$enrollment);
-            $receipt=(new LateDiscountVerifiedReceiptPayerReader())->receiptScope($db,$payment,$enrollment);
-            $route=$receipt['route'];$global=$receipt['global'];$order=$route['receipt_reference'];
-            $scope=['uuid_payment'=>$payment,'receipt_reference'=>$order,'uuid_operation'=>$route['uuid_operation'],
-                'idpag'=>$route['idpag'],'enrollment_id'=>$enrollment,
-                'confirmed_charge_cents'=>$global['confirmed_charge_cents'],
-                'coverage_fingerprint'=>$global['snapshot_fingerprint']];
+            $scope=self::receiptScopeLocked($db,$enrollment,$payment);
+            $order=$scope['receipt_reference'];
             $context=['action'=>'ISSUE','request_id'=>$request,'scope'=>$scope,'proof_reference'=>$proofReference];
             $this->grant($db,$actor,'ISSUE',$context);
             $proof=$this->readProof($db,$actor,$context);
@@ -74,6 +70,18 @@ final class CourseReceiptOwnershipProducer
         });
     }
 
+    /** Exact unsigned source draft. Caller owns FLOW and strict DEV transaction. */
+    public static function receiptScopeLocked(PDO $db,int $enrollment,string $payment):array
+    {
+        CourseReceiptOwnershipJournal::assertEvidenceSifConnection($db);
+        $receipt=(new LateDiscountVerifiedReceiptPayerReader())->receiptScope($db,$payment,$enrollment);
+        $route=$receipt['route'];$global=$receipt['global'];
+        return ['uuid_payment'=>$payment,'receipt_reference'=>$route['receipt_reference'],
+            'uuid_operation'=>$route['uuid_operation'],'idpag'=>$route['idpag'],'enrollment_id'=>$enrollment,
+            'confirmed_charge_cents'=>$global['confirmed_charge_cents'],
+            'coverage_fingerprint'=>$global['snapshot_fingerprint']];
+    }
+
     /** Revocation must remain possible after expiry or reversal of the CHARGE.
      * It never revokes the underlying receipt, invoice or payment itself.
      */
@@ -91,6 +99,9 @@ final class CourseReceiptOwnershipProducer
                 ||!hash_equals($expectedFingerprint,CourseReceiptOwnershipJournal::fingerprint($row)))
                 throw new \DomainException('REVIEW: exact managed certificate unavailable');
             $history=CourseReceiptOwnershipJournal::load($db,$row);
+            if (str_starts_with($revocationProofReference,'fac044-owner-source-v1:')
+                &&!hash_equals($history['proof']['proof_reference_hash'],hash('sha256',$revocationProofReference)))
+                throw new \DomainException('REVIEW: revocation source is not the original certificate source');
             $context=['action'=>'REVOKE','request_id'=>$request,'enrollment_id'=>$enrollment,'receipt_reference'=>$order,
                 'certificate_fingerprint'=>$expectedFingerprint,'issue_event'=>$history['issue_event'],
                 'proof_reference'=>$revocationProofReference];

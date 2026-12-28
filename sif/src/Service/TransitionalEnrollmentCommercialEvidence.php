@@ -49,8 +49,19 @@ final class TransitionalEnrollmentCommercialEvidence
         $review=$this->reviewScope!==null;
         if ($review && ($target===null || ($this->reviewScope)($sif,$this->web,$source,$target)!==true))
             throw new \DomainException('REVIEW: invalid read-only ownership scope');
-        $verified=[];$ownerKeys=[];
+        $verified=[];$ownerKeys=[];$reservationOwners=[];
         foreach ($roots as $lot=>$root) {
+            if(isset($root['compensation_receipt_uuid'])){
+                // Reservation only: re-read durable accounting ownership and
+                // the complete monetary DAG rather than accepting a caller key.
+                $rows=InvoicePaymentLinkService::rows($sif,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE',[$lot]);
+                $verifiedRoot=count($rows)===1?TransitionalEnrollmentFundSnapshot::compensationRoot($sif,$rows[0]):null;
+                $expected=$root;unset($expected['current_invoice_uuid'],$expected['remaining_cents']);
+                $owner=$destination===null&&$verifiedRoot===$expected&&$root['root_enrollment_id']===$enrollment?$root['credit_owner_key']:null;
+                $verified[$lot]=$owner!==null;
+                if($owner!==null){$ownerKeys[$owner]=true;$reservationOwners[$lot]=$owner;}
+                continue;
+            }
             $proof=($this->ownershipEvidence)($sif,$this->web,$lot,$root,$source,$target);
             $proof=is_array($proof)?$proof:[];
             $owner=($courseChange || $review)
@@ -67,8 +78,18 @@ final class TransitionalEnrollmentCommercialEvidence
         if ($destination!==null&&count($ownerKeys)>1) {
             $verified=array_fill_keys(array_keys($roots),false);
         }
-        $result = ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,
+        // The original active obligation is still independently proven.
+        // Only the owner of the verified replacing event can earmark its
+        // paid cents for this exact transfer/reservation within its locks.
+        // This is NOT a general release or a balance, and read-only review,
+        // unrelated transfers and cancellation retention keep protection.
+        $operationProtected=self::operationProtectedAmount($protected,$source,$target,$decision,$this->courseChangeContext);
+        $result = ['web_cents'=>$source['payment_cents'],'protected_cents'=>$operationProtected,
             'verified_lots'=>$verified,'verified_destination_enrollment_id'=>$destination];
+        if($destination===null&&array_filter($roots,static fn($r)=>isset($r['compensation_receipt_uuid']))!==[]){
+            ksort($reservationOwners,SORT_STRING);
+            $result['reservation_owner_keys']=$reservationOwners;
+        }
         // Additive internal attestation, not a new authorization source.
         // Never expose the raw provider decision or ownership proof.
         if ($review) {
@@ -90,6 +111,20 @@ final class TransitionalEnrollmentCommercialEvidence
             ];
         }
         return $result;
+    }
+
+    /** Narrow replacement contract used only by the owner after the original
+     * event, PAY block, independent obligation and exact stage all passed.
+     * Without every typed condition, retain the original protection. */
+    public static function operationProtectedAmount(?int $protected,array $source,?array $target,mixed $decision,mixed $expected):?int
+    {
+        if (!self::matchesCourseChangeAuthorization($source,$target,$decision)
+            ||!self::matchesCourseChangeEvent($expected,$decision)||($decision['replace_original_obligation']??null)!==true
+            ||($expected['replace_original_obligation']??null)!==true
+            ||!in_array($source['state']??null,['0','1'],true)||($target['state']??null)!=='0'
+            ||($target['payment_cents']??null)!==0||!is_int($source['price_cents']??null)||$source['price_cents']<=0
+            ||$protected!==$source['price_cents']) return $protected;
+        return 0;
     }
 
     /** The expected identities must come from the private operation owner. */
@@ -205,7 +240,7 @@ final class TransitionalEnrollmentCommercialEvidence
     public static function cancellationProtection(array $row,array $quote,array $release,array $context):?int
     {
         $price=self::protectedAmount($row,$quote);
-        if ($price===null || !in_array($row['state']??null,['0','1'],true)
+        if ($price===null || !in_array($row['state']??null,['0','1','M'],true)
             || !self::positiveId($row['enrollment_id']??null) || !self::positiveId($row['idpag']??null)
             || !self::amount($row['payment_cents']??null) || $row['payment_cents']===0
             || ($release['basis']??null)!=='APPROVED_CANCELLATION_RELEASE'

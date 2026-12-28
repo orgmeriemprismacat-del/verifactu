@@ -418,6 +418,18 @@ final class ManualHistoricalConsumptionGraph
         foreach($scope['parts'] as $part){
             $f=$part['uuid_factura']??null;$member=$part['source_enrollment_id']??null;$credit=$part['uuid_credit']??null;
             $n=Money::cents($part['amount']??null);
+            if(array_key_exists('uc004_entity_line',$part)){
+                // Complete UC028 receipt proof was verified by its native
+                // owner before reading this scope. Entity pieces belong to
+                // the fiscal root, never to an enrollment cash exit.
+                $line=$part['uc004_entity_line'];
+                if(!Links::uuid($f)||$member!==null||$credit!==null||!is_int($line)||$line<2||$n<=0)
+                    throw SifException::conflict('Invalid native entity refund receipt part');
+                // Several original receipts may contribute to this target.
+                $gross+=$n;$byInvoice[$f]=($byInvoice[$f]??0)+$n;
+                if(isset($invoices[$f]))$local=true;else $foreign=true;
+                continue;
+            }
             if(!Links::uuid($f)||!is_int($member)||$member<1||$n<=0||($credit!==null&&!Links::uuid($credit)))
                 throw SifException::conflict('Invalid native refund receipt part');
             $identity=$f.'|'.$member.'|'.($credit??'DIRECT');

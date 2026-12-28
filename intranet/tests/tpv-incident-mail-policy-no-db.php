@@ -29,7 +29,18 @@ foreach (['to'=>[['external@example.com','']], 'cc'=>[['other@prisma.cat','']], 
     check(MailConfig::sendTpvIncidentQa($m,'qa@prisma.cat')==='blocked'&&$m->sends===0,$field);
 }
 putenv('SIF_DEV_SMTP_TEST_RECIPIENT=external@example.com');
-check(IntranetTpvIncident::deliver([])['code']==='SMTP_QA_RECIPIENT','invalid destination');
+check(IntranetTpvIncident::deliver([])['code']==='SMTP_QA_RECIPIENT_INVALID','invalid destination');
+putenv('SIF_DEV_SMTP_TEST_RECIPIENT=');
+check(IntranetTpvIncident::deliver([])['code']==='SMTP_QA_RECIPIENT_MISSING','missing destination');
+// An explicit private QA mailbox survives an empty process placeholder.
+require __DIR__.'/../app/IntranetRuntimeEnvironment.php';
+$private=tempnam(sys_get_temp_dir(),'tpv-qa-');
+try {
+    file_put_contents($private,"SIF_ENV=development\nSIF_DEV_SMTP_TEST_RECIPIENT=\"qa@prisma.cat\"\nSIF_NOTIFICATION_SMTP_ENABLED=0\n");
+    check(IntranetRuntimeEnvironment::load($private),'private runtime load');
+    check(MailConfig::tpvIncidentQaRecipient()==='qa@prisma.cat','private QA mailbox survives empty placeholder');
+    check(getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1','process SMTP enable precedence preserved');
+} finally {unlink($private);}
 putenv('SIF_ENV=production');
 check(MailConfig::tpvIncidentQaRecipient()===null,'PROD blocked');
 echo "PASS scoped incident SMTP runtime policy; generic send remains OFF; no real SMTP\n";

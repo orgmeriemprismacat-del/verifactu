@@ -1247,3 +1247,87 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2
     #prisma-modal-academic-enrollment .payer-v2 .v3-tabs {display:grid;grid-template-columns:1fr}
     #prisma-modal-academic-enrollment .payer-v2-form aside {width:100%}
 }
+
+
+/* V12 main-screen read cards: stable header while loading, on empty or on error. */
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-panel > .card-body {
+    text-align:left!important; padding:16px 20px!important;
+    color:#294458; font-size:14px; min-width:0;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-panel > .card-header {
+    display:flex!important; align-items:center!important; justify-content:space-between!important;
+    flex-wrap:wrap; gap:8px; text-align:left!important; font-size:15px!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-status {
+    line-height:1.55; overflow-wrap:anywhere; color:#52697a;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-retry {
+    margin-top:10px; min-height:36px; font-size:14px; font-weight:600;
+    color:#486aa9!important; background:#f0f8ff!important; border:1px solid #cddced!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-scope {
+    font-size:12px; color:#546e7f; font-weight:500;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-panel .table { font-size:14px; }
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-panel .table-responsive { overflow-x:auto; }
+
+/* The exact notes reader and the partial profile share the V12 card. */
+body[data-consulta-alumne-shell="1"] #resultats-cerca #observacions-generals .v12-notes-status {
+    color:#354c5d; font-size:14px; margin:0 0 12px; line-height:1.55;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #observacions-generals .v12-retry-notes {
+    color:#486aa9; background:#f0f8ff; border:1px solid #d6e0e9; font-weight:600;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #observacions-generals .v12-retry-notes:hover:not(:disabled) {
+    background:#e2ebf9; border-color:#486aa9;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #observacions-generals.v12-recovered-notes .v3-profile-content {
+    padding:16px 20px;
+}
+
+/* DEV visual acceptance: hidden modes must win the legacy !important layout.
+   The same four slots are used in normal and advanced search. */
+body[data-consulta-alumne-shell="1"] #mostrar-alumne .card-body .v12-filter-row > .v12-native-field[hidden],
+body[data-consulta-alumne-shell="1"] #mostrar-alumne .card-body .v12-filter-row > .v12-name-origin[hidden] {
+    display:none!important;
+}
+@media(min-width:901px) {
+    body[data-consulta-alumne-shell="1"] #mostrar-alumne .v12-filter-row.v12-advanced-profile {
+        grid-template-columns:repeat(3,minmax(0,1fr));
+    }
+}
+/* Preserve the complete address/email text; remove the inherited 90% value width. */
+body[data-consulta-alumne-shell="1"] #resultats-cerca #dades-personals .v12-native-profile .field-wrap > .form-control.no-edit {
+    width:100%!important; max-width:100%!important; flex:none!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #observacions-generals {
+    min-width:0;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #observacions-generals :is(.afegir-observacio,.amagar-observacio,#consulta-alumne-note-cancel) {
+    background:#f0f8ff!important;color:#486aa9!important;border:1px solid #cddced!important;
+    min-height:36px;font-size:14px!important;font-weight:600;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #consulta-alumne-note-editor {
+    box-sizing:border-box; width:calc(100% - 40px)!important;
+    padding:16px!important;margin:0 20px 16px!important;
+    background:#f7fafc;border:1px solid #d6e0e9!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #consulta-alumne-note-editor label {
+    position:static!important;transform:none!important;color:#354c5d!important;
+    font-size:14px!important;font-weight:600;margin:0 0 8px;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #consulta-alumne-note-editor textarea {
+    width:100%!important;min-height:84px;resize:vertical;box-sizing:border-box;
+    background:white!important;border:1px solid #cdd7de!important;border-radius:6px!important;
+    padding:10px!important;font-size:15px!important;line-height:1.55;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca #consulta-alumne-note-editor #consulta-alumne-note-save {
+    background:#486aa9!important;border-color:#486aa9!important;color:white!important;
+    min-height:36px;font-size:14px!important;font-weight:600;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-panel {
+    padding:0!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-panel > .card-header {
+    min-height:48px;box-sizing:border-box;
+}

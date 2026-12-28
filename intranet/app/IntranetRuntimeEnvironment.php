@@ -142,6 +142,11 @@ final class IntranetRuntimeEnvironment
             'INTRANET_LEGACY_RECOVERY_EXPECTED_HOST',
             'INTRANET_LEGACY_RECOVERY_PREVIEW_ENABLED',
             'INTRA_COURSE_TERMS_DEV',
+            'INTRA_COURSE_CHANGE_2007_DEV',
+            'INTRA_COURSE_CHANGE_PREPARATION_PUBLIC_KEY',
+            'SIF_TRANSITIONAL_COURSE_CHANGE_API_URL',
+            'SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_USER',
+            'SIF_TRANSITIONAL_COURSE_CHANGE_INTRA_DEV_PASSWORD',
             'PRISMA_UC130_ENABLED',
             'PRISMA_UC130_WEB_UC107_URL',
             'SIF_BLOCK_LEGACY_INVOICE_MUTATIONS',
@@ -596,7 +601,12 @@ final class IntranetRuntimeEnvironment
         $installed = [];
         try {
             foreach ($values as $name => $value) {
-                if (getenv($name) !== false) continue;
+                // FastCGI may export an empty placeholder for the QA mailbox.
+                // An explicitly configured private value is usable only for this
+                // address; the SMTP enable flag and nonempty process overrides
+                // retain their precedence. No default recipient is installed.
+                $existing = getenv($name);
+                if ($existing !== false && !($name==='SIF_DEV_SMTP_TEST_RECIPIENT' && trim($existing)==='')) continue;
                 if (!putenv($name . '=' . $value)) throw new RuntimeException('INTRA_RUNTIME_EXPORT_FAILED', 503);
                 $installed[] = $name;
             }

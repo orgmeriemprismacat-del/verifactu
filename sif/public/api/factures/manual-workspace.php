@@ -77,14 +77,36 @@ try {
             \Prisma\Sif\Service\ManualLinkedRuntime::begin($config,$sif,$actor,$route[0],true);
         }
     }
+    // Metadata only after the canonical owner returned a confirmed command
+    // and exact original fiscal identity. Failure to read PDF/AEAT does not
+    // invalidate a committed invoice or permit another emission.
+    $withFiscalResult=static function(array $result)use($sif):array{
+        if(($result['can_repeat']??null)!==false
+            ||!in_array($result['status']??null,['UC004_COMMITTED','UC023_COMMITTED','SHARED_FISCAL_COMMITTED','HISTORICAL_FISCAL_COMMITTED','SPECIALIST_COMMITTED','COLLECTION_COMMITTED'],true)
+            ||!is_string($result['uuid_factura']??null)||!is_string($result['num_visible']??null))return $result;
+        try{
+            $uuid=$result['uuid_factura'];
+            $f=\Prisma\Sif\Service\InvoicePaymentLinkService::one($sif,
+                'SELECT UUID_FACTURA,NUM_VISIBLE,ESTAT_AEAT FROM factura WHERE UUID_FACTURA=?',[$uuid]);
+            if(!$f||$f['UUID_FACTURA']!==$uuid||$f['NUM_VISIBLE']!==$result['num_visible'])return $result;
+            $result['aeat_status']=$f['ESTAT_AEAT'];
+            $result['aeat_transmission_enabled']=getenv('SIF_AEAT_ENABLED')==='0'?false:(getenv('SIF_AEAT_ENABLED')==='1'?true:null);
+            if(!isset($result['document_status'])){
+                $docs=\Prisma\Sif\Service\InvoicePaymentLinkService::rows($sif,
+                    "SELECT ID,UUID_FACTURA,TIPUS,ESTAT FROM factura_documents WHERE UUID_FACTURA=? AND TIPUS='PDF' ORDER BY ID DESC LIMIT 1",[$uuid]);
+                $result+=\Prisma\Sif\Service\ManualLinkedInvoiceResultReadModel::document($docs[0]??null,$uuid);
+            }
+        }catch(\Throwable){/* Metadata not available: retain original durable result. */}
+        return $result;
+    };
     if(in_array($action,['SPECIALIST_WORKSPACE_PREVIEW','CONFIRM_SPECIALIST_WORKSPACE','SPECIALIST_WORKSPACE_ORDER','SPECIALIST_WORKSPACE_ORDER_ENQUEUE','SPECIALIST_WORKSPACE_STATUS','SPECIALIST_WORKSPACE_RECENT','SPECIALIST_WORKSPACE_RECOVER_PROJECTION'],true)){
         if(!$dev)throw SifException::unavailable('Specialist workspace not released outside DEV');
         $service=new \Prisma\Sif\Service\ManualWorkspaceSpecialistCommand();
         if($action==='SPECIALIST_WORKSPACE_STATUS'&&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])){
-            JsonResponse::send($service->status($sif,$config,$actor,$payload['command_id']));return;
+            JsonResponse::send($withFiscalResult($service->status($sif,$config,$actor,$payload['command_id'])));return;
         }
         if($action==='SPECIALIST_WORKSPACE_RECOVER_PROJECTION'&&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])){
-            JsonResponse::send($service->recoverGiftSummary($sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload['command_id']));return;
+            JsonResponse::send($withFiscalResult($service->recoverGiftSummary($sif,ConnectionFactory::makeLegacy($config),$config,$actor,$payload['command_id'])));return;
         }
         if($action==='SPECIALIST_WORKSPACE_RECENT'&&array_keys($payload)===['action']){
             JsonResponse::send(['ok'=>true,'status'=>$action,'commands'=>$service->recent($sif,$config,$actor)]);return;
@@ -108,11 +130,11 @@ try {
             $service->preview($sif,$web,$config,$actor,$payload);
         if($action==='SPECIALIST_WORKSPACE_PREVIEW'&&$payload['operation']==='ISSUE')
             $result+=\Prisma\Sif\Service\ManualWorkspaceDraftPdf::fields($config,$result);
-        JsonResponse::send($result);return;
+        JsonResponse::send($withFiscalResult($result));return;
     }
-    $withMailDraft=static function(array $result)use($config):array{
+    $withMailDraft=static function(array $result,string $version='v6')use($config):array{
         return $result+\Prisma\Sif\Service\ManualWorkspaceDraftPdf::fields($config,$result)+['mail_previews'=>\Prisma\Sif\Service\ManualWorkspaceInvoiceMail::draftPreviews(
-            $result['billing'],$result['lines'],$result['total'])];
+            $result['billing'],$result['lines'],$result['total'],'Factura',$version)];
     };
     if(in_array($payload['action']??null,['LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE'],true)){
         $queue=$payload['action']==='LINKED_INVOICE_MAIL_QUEUE';
@@ -144,8 +166,8 @@ try {
         return;
     }
     if (($payload['action']??null)==='CONFIRM_HISTORICAL_FISCAL') {
-        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceHistoricalFiscalCommand())->execute(
-            $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),$config,$actor,$payload),200);
+        JsonResponse::send($withFiscalResult((new \Prisma\Sif\Service\ManualWorkspaceHistoricalFiscalCommand())->execute(
+            $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),$config,$actor,$payload)),200);
         return;
     }
     if (($payload['action']??null)==='HISTORICAL_FISCAL_RECENT'&&array_keys($payload)===['action']) {
@@ -154,7 +176,7 @@ try {
     }
     if (($payload['action']??null)==='HISTORICAL_FISCAL_STATUS'
         &&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])) {
-        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceHistoricalFiscalCommand())->status($sif,$config,$actor,$payload['command_id']),200);
+        JsonResponse::send($withFiscalResult((new \Prisma\Sif\Service\ManualWorkspaceHistoricalFiscalCommand())->status($sif,$config,$actor,$payload['command_id'])),200);
         return;
     }
     if (($payload['action']??null)==='HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW'
@@ -178,13 +200,13 @@ try {
         return;
     }
     if (($payload['action']??null)==='CONFIRM_SHARED_WORKSPACE_FISCAL') {
-        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalCommand())->execute(
-            $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),$config,$actor,$payload),200);
+        JsonResponse::send($withFiscalResult((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalCommand())->execute(
+            $sif,ConnectionFactory::makeLegacy($config),ConnectionFactory::makeLegacyIntranet($config),$config,$actor,$payload)),200);
         return;
     }
     if (($payload['action']??null)==='SHARED_WORKSPACE_FISCAL_STATUS'
         &&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])) {
-        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalCommand())->status($sif,$config,$actor,$payload['command_id']),200);
+        JsonResponse::send($withFiscalResult((new \Prisma\Sif\Service\ManualWorkspaceSharedFiscalCommand())->status($sif,$config,$actor,$payload['command_id'])),200);
         return;
     }
     if (($payload['action']??null)==='SHARED_WORKSPACE_FISCAL_RECENT'&&array_keys($payload)===['action']) {
@@ -230,7 +252,7 @@ try {
             try{$status=(new \Prisma\Sif\Service\ManualWorkspaceSharedCollection())->status($sif,$config,$actor,$payload['command_id']);}
             catch(SifException $e){if($e->getCode()!==403)throw $e;}
         }
-        JsonResponse::send(['ok'=>true]+$status,200);
+        JsonResponse::send($withFiscalResult(['ok'=>true]+$status),200);
         return;
     }
     if (array_keys($payload)===['action']&&$payload['action']==='LINKED_COLLECTION_RECENT') {
@@ -246,7 +268,7 @@ try {
     }
     if (($payload['action']??null)==='UC004_WORKSPACE_STATUS'
         &&array_keys($payload)===['action','command_id']&&is_string($payload['command_id'])) {
-        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceUc004Command())->status($sif,$config,$actor,$payload['command_id']),200);
+        JsonResponse::send($withFiscalResult((new \Prisma\Sif\Service\ManualWorkspaceUc004Command())->status($sif,$config,$actor,$payload['command_id'])),200);
         return;
     }
     if (array_keys($payload)===['action']&&$payload['action']==='UC023_WORKSPACE_RECENT') {
@@ -256,14 +278,14 @@ try {
     }
     if (($payload['action']??null)==='UC023_WORKSPACE_STATUS'
         && array_keys($payload)===['action','command_id'] && is_string($payload['command_id'])) {
-        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceUc023Command())
-            ->status($sif,$config,$actor,$payload['command_id']),200);
+        JsonResponse::send($withFiscalResult((new \Prisma\Sif\Service\ManualWorkspaceUc023Command())
+            ->status($sif,$config,$actor,$payload['command_id'])),200);
         return;
     }
     if (($payload['action']??null)==='UC023_WORKSPACE_POSTCOMMIT_RECOVERY'
         && array_keys($payload)===['action','command_id'] && is_string($payload['command_id'])) {
-        JsonResponse::send((new \Prisma\Sif\Service\ManualWorkspaceUc023Command())
-            ->recoverPostcommit($sif,$config,$actor,$payload['command_id']),200);
+        JsonResponse::send($withFiscalResult((new \Prisma\Sif\Service\ManualWorkspaceUc023Command())
+            ->recoverPostcommit($sif,$config,$actor,$payload['command_id'])),200);
         return;
     }
     if (in_array($payload['action']??null,['UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW'],true)
@@ -280,7 +302,7 @@ try {
             $result=(new \Prisma\Sif\Service\ManualWorkspaceLaterInstallmentPreview())->preview(
                 $sif,$web,$intra,$config,$actor,$payload['anchor'],$collection,$payload['billing']);
         }
-        JsonResponse::send($withMailDraft($result),200);
+        JsonResponse::send($withMailDraft($result,$payload['action']==='UC004_WORKSPACE_PREVIEW'?'v5':'v6'),200);
         return;
     }
     if (($payload['action']??null)==='UC023_WORKSPACE_PREVIEW'
@@ -296,8 +318,8 @@ try {
         JsonResponse::send((new ManualWorkspaceIndependentIssueService())->checkBankReference($sif,$config,$actor,$payload),200);
         return;
     }
-    if ($dev && in_array($action,['TPV_COLLECTION_START','TPV_COLLECTION_STATUS'],true)) {
-        $keys=$action==='TPV_COLLECTION_START'?['action','invoice_uuid','command_id','amount','confirmed']:['action','invoice_uuid','command_id'];
+    if ($dev && in_array($action,['TPV_COLLECTION_START','TPV_COLLECTION_STATUS','TPV_COLLECTION_LOOKUP'],true)) {
+        $keys=match($action){'TPV_COLLECTION_START'=>['action','invoice_uuid','command_id','amount','confirmed'],'TPV_COLLECTION_LOOKUP'=>['action','invoice_number'],default=>['action','invoice_uuid','command_id']};
         if(array_keys($payload)!==$keys)throw SifException::validation('Invalid independent TPV collection command');
         $actor=(new \Prisma\Sif\Service\InternalInvoiceIssueScopeResolver($config['invoice_issue']['write_roles']))->resolve($actor);
         JsonResponse::send(\Prisma\Sif\Service\ManualIndependentTpvService::collection($sif,$actor,$payload),200);return;

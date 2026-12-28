@@ -55,7 +55,7 @@ $partial['projection']['PAGAMENT']='30.00';
 $partialHtml=IntranetEnrollmentAcademicReader::renderCancellationContext(123,$partial,'','');
 check(str_contains($partialHtml,'Pendent segons WEB: 60,00 €'),'WEB difference displayed without asserting debt');
 check(str_contains($partialHtml,'verificar el deute exigible') && str_contains($partialHtml,'no extingeix deutes acreditats'),'Debt requires independent evidence');
-check(!str_contains($partialHtml,'Autoritzar devolució') && str_contains($partialHtml,'Sol·licitar devolució total') && str_contains($partialHtml,'Sol·licitar devolució parcial'),'Draft is not economic authorization');
+check(!str_contains($partialHtml,'Autoritzar devolució') && str_contains($partialHtml,'Devolució total') && str_contains($partialHtml,'Devolució parcial'),'Draft is not economic authorization');
 check(str_contains($partialHtml,'permisos de l’apartat'),'No department-based authorization claim');
 check(str_contains($partialHtml,'data-refund-limit'),'Partial amount guidance');
 foreach (['0.00',null,'invalid'] as $amount) {
@@ -69,6 +69,13 @@ foreach (['1','2'] as $generated) {
     $locked=IntranetEnrollmentAcademicReader::renderCancellationContext(123,$fixture+['GENERAT'=>$generated],'','');
     check(str_contains($locked,'<fieldset disabled>'),'Generated blocks actions');
 }
+$debtor=['INSCRIT'=>'M']+$fixture;
+$future=IntranetEnrollmentAcademicReader::renderCancellationContext(123,$debtor,'','');
+check(!str_contains($future,'data-prepare') && !str_contains($future,'name="prisma-baixa"'),'M requires a finished course');
+$debtor['course']['DATAF']='2026-01-15';
+$finished=IntranetEnrollmentAcademicReader::renderCancellationContext(123,$debtor,'','');
+check(str_contains($finished,'<fieldset>') && str_contains($finished,'morositat') && !str_contains($finished,'Hola Anna,'),'M finished without tutor');
+check(str_contains(IntranetEnrollmentAcademicReader::renderCancellationContext(123,['GENERAT'=>'1']+$debtor,'',''),'<fieldset disabled>'),'M certificate protected');
 foreach (['X', 'C', '', 'UNKNOWN'] as $state) {
     $fixture['INSCRIT'] = $state;
     $closed = IntranetEnrollmentAcademicReader::renderCancellationContext(123, $fixture, '', '');

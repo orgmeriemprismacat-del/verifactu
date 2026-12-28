@@ -52,7 +52,8 @@ final class IndividualSpecialistCancellationPreview
             `INSC CURS` AS state,DATA_BAIXA FROM inscripcions WHERE ID=?";
         $rows=self::rows($web,$sql,[$id]);$person=$rows[0]??[];
         $owner=self::owner($person);
-        if(count($rows)!==1||$owner===null||!in_array($person['state']??null,['0','1'],true)
+        if (($person['state']??null)==='M') EnrollmentCancellationWebApproval::assertFinishedCourse($web,$id);
+        if(count($rows)!==1||$owner===null||!in_array($person['state']??null,['0','1','M'],true)
             ||!in_array((string)($person['DATA_BAIXA']??''),['','0000-00-00','0000-00-00 00:00:00'],true))
             throw SifException::conflict('No unambiguous active specialist enrollment');
         $edition=sprintf('%s:%02d:%s',$person['ANY'],(int)$person['MES'],$person['CURS']);

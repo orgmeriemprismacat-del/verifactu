@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__.'/Cur010RemoteProtocol.php';
+require_once __DIR__.'/Cur010IntranetEconomicPort.php';
 require_once __DIR__.'/SifInternalApiClient.php';
 
-/** Browser owner: the real CUR010 coordinator and edition lease live at PAY.
- * No PAY source, private INI or SIF PDO is opened from this vhost. */
+/** INTRA owns the CUR010 command and all academic effects. PAY owns only
+ * its economic operations and linked durable evidence via HMAC. */
 final class CourseStatusExecutionBridge
 {
     private static ?string $renderIssue=null;
@@ -50,18 +50,19 @@ final class CourseStatusExecutionBridge
         }
         try {
             [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
-            $reply=(new SifInternalApiClient())->courseStatusRemote($actor,$roles,['action'=>'readiness']);
-            if (($reply['_http_status']??null)===200 && ($reply['ok']??null)===true && ($reply['ready']??null)===true)
-                return true;
-            self::$renderIssue='PAY DEV no autoritza el circuit transitori ('.self::diagnostic($reply).').';
-        } catch (Throwable) {self::$renderIssue='No es pot contactar amb l’API interna CUR010 de PAY DEV.';}
+            $web=IntranetDevOwnerConnection::open('WEB');
+            if (Cur010IntranetEconomicPort::readiness($web,SifInternalApiClient::forCourseStatus(),$actor,$roles)) return true;
+            self::$renderIssue='No es pot acreditar el bloqueig compartit entre WEB DEV i SIF DEV (mateix servidor MySQL).';
+        } catch (Throwable $e) {
+            self::$renderIssue=match($e->getMessage()) {
+                'CUR010_PAY_GATE'=>'PAY DEV no té els requisits transitoris de CUR-010.',
+                'CUR010_PAY_ACL'=>'PAY DEV no ha acreditat el permís CUR-010 o la signatura HMAC.',
+                'CUR010_PAY_CONNECTION'=>'PAY DEV no ha acreditat les connexions centralitzades.',
+                'INTRA_DEV_OWNER_CONNECTION_INVALID'=>'La connexió centralitzada WEB DEV no està disponible.',
+                default=>'No es pot contactar amb l’API interna CUR010 de PAY DEV.',
+            };
+        }
         return false;
-    }
-    private static function diagnostic(array $reply):string
-    {
-        $code=$reply['code']??null;
-        $safe=['CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION','CUR010_PAY_RELEASE','CUR010_PAY_REQUEST','CUR010_PAY_UNAVAILABLE'];
-        return in_array($code,$safe,true)?$code:'HTTP '.(int)($reply['_http_status']??0);
     }
     public static function run(array $server,string $body):array
     {
@@ -74,14 +75,28 @@ final class CourseStatusExecutionBridge
         [$actual,$roles]=SifAuthenticatedActor::fromUser($user);
         if ($actual!==$actor) throw new DomainException('CUR010 actor differs',403);
         if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
-        // One call, never retry an uncertain transition. Original request_id
-        // is preserved for the existing explicit recovery path.
-        $reply=(new SifInternalApiClient(timeout:120))->courseStatusRemote($actor,$roles,['action'=>'execute','command'=>$p]);
-        $status=$reply['_http_status']??0;
-        if (in_array($status,[200,409],true) && ($reply['ok']??false)===true && is_array($reply['result']??null))
-            return $reply['result'];
-        if ($status===409 && in_array($reply['code']??null,['CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE'],true))
-            throw new DomainException($reply['code'],409);
-        throw new RuntimeException('CUR010_REMOTE_COMMAND_UNAVAILABLE',in_array($status,[401,403,409,413,422,503],true)?$status:503);
+        require_once __DIR__.'/Intranet.php';
+        require_once __DIR__.'/Cur010IntranetBatchOwner.php';
+        $web=IntranetDevOwnerConnection::open('WEB');$client=SifInternalApiClient::forCourseStatus();
+        $intranet=new Intranet(serialize($user));
+        $scope=['edition_id'=>implode(':',$p['edition']),'request_id'=>$p['request_id'],'actor'=>$actor];
+        $pay=new Cur010IntranetEconomicPort($web,$client,$actor,$roles,$scope);
+        return $pay->run(static function()use($web,$client,$user,$intranet,$scope,$pay,$actor,$p):array {
+            $cancellation=null;
+            if ($p['to']==='ANUL·LAT') {
+                $owner=new Cur010IntranetBatchOwner($web,$pay,$intranet,$user,$client,$p['action']==='resume_cancellation');
+                $cancellation=CourseCancellationBatchExecutor::withCanonicalChildren($owner,$user,$client,$owner->childFence(...));
+            } else {
+                // Refuse a new ordinary transition while the canonical SIF
+                // cancellation root remains unresolved. Same original lock.
+                $pay->call('ingress');
+                if (!$pay->ordinaryAvailable()) throw new DomainException('CUR010_ADMISSION_BUSY',409);
+            }
+            $ready=static fn(PDO $db,array $command):bool=>$db===$web&&$pay->held()
+                &&($command['request_id']??null)===$scope['request_id']&&($command['actor']??null)===$scope['actor']
+                &&implode(':',$command['edition'])===$scope['edition_id'];
+            $manager=IntranetCourseStateManager::withSignedPaymentClient($web,$intranet,$user,$client,$ready,$cancellation);
+            return $manager->confirm($actor,$p['edition'],$p['from'],$p['to'],$p['reason'],$p['request_id'],$p['fingerprint']);
+        });
     }
 }

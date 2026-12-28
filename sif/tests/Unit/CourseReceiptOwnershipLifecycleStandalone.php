@@ -19,7 +19,7 @@ namespace {
     $src=__DIR__.'/../../src/';
     foreach (['Domain/UuidGenerator','Exception/SifException','Repository/SifAuditEventRepository',
         'Repository/EnrollmentPaymentFlowLockRepository','Service/ManualFirstFractionRuntimeDatabaseGuard','Service/CourseReceiptOwnershipJournal',
-        'Service/CourseReceiptOwnershipProducer','Service/SharedReceiptVerifiedOwnerResolver'] as $name)
+        'Service/CourseReceiptOwnershipProducer','Service/CourseReceiptOwnershipSource','Service/SharedReceiptVerifiedOwnerResolver'] as $name)
         require_once $src.$name.'.php';
 
     final class OwnerLifecycleDb extends PDO {

@@ -23,6 +23,63 @@ final class RefundRegistrationSourceResolver
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
+    /** A derived view of the signed receipt, never another evidence document.
+     * FAC044 reserves and projects only enrollment money; free lines have
+     * independent authorized cases and never produce enrollment movements. */
+    public static function subset(array $evidence,bool $entity):array
+    {
+        $parts=array_values(array_filter($evidence['allocations']??[],static fn($p)=>is_array($p)&&array_key_exists('uc004_entity_line',$p)===$entity));
+        if(!$entity&&$parts===($evidence['allocations']??null))return $evidence;
+        $evidence['allocations']=$parts;
+        $evidence['amount']=self::amount(array_sum(array_map(static fn($p)=>self::cents($p['amount']??null),$parts)));
+        return $evidence;
+    }
+
+    /** Full receipt allocation is verified independently of the member lot
+     * plan. Only call with verified evidence (or the immutable journal copy). */
+    public function receiptPlan(array $evidence):array
+    {
+        $entity=self::subset($evidence,true);
+        if($entity['allocations']===[])return $this->plan($evidence);
+        if(($evidence['version']??null)!=='UC028-EXTERNAL-REFUND-v1'||($evidence['status']??null)!=='SETTLED'
+            ||($evidence['currency']??null)!=='EUR'||!is_array($evidence['allocations']??null)
+            ||!array_is_list($evidence['allocations']))throw SifException::conflict('Invalid UC004 settled receipt header');
+        $member=self::subset($evidence,false);
+        $plan=$member['allocations']===[]?['parts'=>[],'allocations'=>[],'amount'=>'0.00']:$this->plan($member);
+        if(($evidence['environment']??null)!=='development'||($evidence['beneficiary']['type']??null)!=='ENTITY'
+            ||!in_array($evidence['method']??null,['TRANSFERENCIA','REDSYS'],true)
+            ||count($entity['allocations'])+count($member['allocations'])!==count($evidence['allocations'])
+            ||count($evidence['allocations'])>50)throw SifException::conflict('Invalid UC004 receipt scope');
+        $totals=[];
+        foreach($plan['allocations'] as $a)$totals[$a['uuid_factura']]=self::cents($a['amount']);
+        $seen=[];
+        foreach($entity['allocations'] as $p){
+            self::uuid($p['uuid_factura']??null);
+            $origins=$p['origin_payment_uuids']??null;
+            if(($p['source_enrollment_id']??null)!==null||!is_int($p['uc004_entity_line'])||$p['uc004_entity_line']<2
+                ||($p['owner_type']??null)!=='ENTITY'||($p['owner_ref']??null)!==$evidence['beneficiary']['ref']
+                ||($p['ownership_basis']??null)!=='DIRECT'||($p['uuid_credit']??null)!==null
+                ||isset($p['credit_ownership_bindings'])||!is_array($origins)||!array_is_list($origins)||count($origins)!==1
+                ||self::cents($p['amount']??null)<1)
+                throw SifException::conflict('Invalid UC004 entity receipt part');
+            self::uuid($origins[0]);
+            $key=$p['uuid_factura'].'|'.$p['uc004_entity_line'].'|'.$origins[0];
+            if(isset($seen[$key]))throw SifException::conflict('Duplicated UC004 entity receipt part');
+            $seen[$key]=true;$totals[$p['uuid_factura']]=($totals[$p['uuid_factura']]??0)+self::cents($p['amount']);
+            $plan['parts'][]=$p;
+        }
+        if(array_sum($totals)!==self::cents($evidence['amount']??null))throw SifException::conflict('UC004 receipt does not conserve its total');
+        ksort($totals,SORT_STRING);$plan['allocations']=[];
+        foreach($totals as $uuid=>$cents)$plan['allocations'][]=['uuid_factura'=>$uuid,'amount'=>self::amount($cents),'allocation_type'=>'INVOICE_REFUND'];
+        $plan['amount']=self::amount(array_sum($totals));
+        return $plan;
+    }
+
+    public static function memberCents(array $evidence):int
+    {
+        return self::subset($evidence,true)['allocations']===[]?self::cents($evidence['amount']??null):self::cents(self::subset($evidence,false)['amount']);
+    }
+
     public function plan(array $evidence): array
     {
         if (($evidence['version'] ?? null) !== 'UC028-EXTERNAL-REFUND-v1'

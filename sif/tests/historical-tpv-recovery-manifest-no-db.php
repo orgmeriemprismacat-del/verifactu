@@ -26,5 +26,12 @@ try {
   $raw=json_encode($bad,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
   reject(fn()=>S::decode($raw,hash('sha256',$raw))); // hash alone is insufficient
   reject(fn()=>$s->load('../outside'));
+  $r=$a+['rectification_uuid'=>'12345678-aaaa-bbbb-cccc-123456789099','rectification_legacy_id'=>'999',
+    'rectification_amount'=>'-60.00','rectification_source_date'=>'2022-04-29 13:56:39','rectification_payment_date'=>null];
+  $rm=P::manifest([$r],true);$rs=new S($dir,true);
+  ensure($rs->save($rm['items'])===$rm['sha256']&&$rs->load($rm['sha256'])===$rm);
+  ensure($s->load($rm['sha256'])===null&&$rs->load($m['sha256'])===null);
+  $raw=json_encode($rm['items'],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+  reject(fn()=>S::decode($raw,$rm['sha256']));
 } finally {foreach(glob($dir.'/*') as $f)unlink($f);rmdir($dir);}
 echo "PASS private canonical manifest cache, suffix hash, tamper rejection and no overwrite\n";

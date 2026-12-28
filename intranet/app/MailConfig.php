@@ -167,8 +167,20 @@ final class MailConfig {
      */
     public static function tpvIncidentQaRecipient(): ?string {
         if (getenv('SIF_ENV') !== 'development' || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1') return null;
-        $qa = trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+        $qa = self::tpvIncidentQaValue();
         return in_array(self::domain($qa), ['prisma.cat','formacio.prisma.cat'], true) ? $qa : null;
+    }
+
+    private static function tpvIncidentQaValue(): string {
+        $value=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+        // In FastCGI getenv() may still give the empty SAPI placeholder
+        // even after putenv() loaded the private INTRA runtime file.
+        return $value!==''?$value:trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT',true));
+    }
+
+    /** Distinguish configuration absence from rejection without revealing values. */
+    public static function tpvIncidentQaDiagnostic(): string {
+        return self::tpvIncidentQaValue()===''?'SMTP_QA_RECIPIENT_MISSING':'SMTP_QA_RECIPIENT_INVALID';
     }
 
     /** Single QA recipient, only Comvive authenticated TLS, no attachments,

@@ -12,7 +12,7 @@ w.confirm=()=>{throw new Error('Legacy confirmation must not be used');};
 w.PrismaBaixa.init(w.document,(action,payload)=>{
     calls.push({action,payload});
     return {
-        done(cb){cb(review || (action==='confirm'?{phase:'COMPLETE'}:{phase:'READY',ticket:'session-ticket',draft:{reason:payload.reason,notes:payload.notes,skip:payload.skip,paid:0,choice:'NO_PAYMENT',refund:0}}));return this;},
+        done(cb){cb(review || (action==='confirm'?{ok:true,phase:'COMPLETE'}:{ok:true,phase:'READY',ticket:'1'.repeat(64),draft:{reason:payload.reason,notes:payload.notes,skip:payload.skip,paid:0,choice:'NO_PAYMENT',refund:0,keep:0,hold:0}}));return this;},
         fail(){return this;},always(cb){cb();}
     };
 });
@@ -20,13 +20,22 @@ get('[data-prepare]').click();
 assert.equal(calls.length,0);
 const edit=(el,value)=>{el.value=value;el.dispatchEvent(new w.Event('input',{bubbles:true}));};
 edit(get('#prisma-cancellation-reason'),'Baixa de prova');
-review={phase:'REVIEW',prior_invoice:true,invoices:2,review:{
+review={ok:true,phase:'REVIEW',prior_invoice:true,invoices:2,review:{
     documents:[{number:'F-1',total:'90.00',role:'ROOT'},{number:'R-<img src=x>',total:'-30.00',role:'RECTIFICATIVE'}],
     issues:['RECTIFIED','SHARED'],refund:3000,keep:6000,hold:0}};
 get('[data-prepare]').click();
 const result=get('[data-result]');
 assert(get('[data-confirm]').hidden);
 assert(!result.querySelector('img'));
+for (const [issue,route] of [['EXCESS','money'],['PAID_WITHOUT_INVOICE','invoice']]) {
+    const saved=review.review.issues;
+    review.review.issues=[issue];
+    get('[data-prepare]').click();
+    assert.equal(result.querySelector('[data-baixa-review]').dataset.baixaReview,route);
+    assert(get('[data-confirm]').hidden);
+    review.review.issues=saved;
+}
+get('[data-prepare]').click();
 for (const part of ['factura prèvia','F-1','R-<img src=x>','-30,00','60,00','factura compartida','Ja hi ha rectificatives']) {
     assert(result.textContent.includes(part),part);
 }
@@ -45,7 +54,7 @@ assert(get('[aria-label="Confirmació de baixa"]').textContent.includes('Motiu n
 assert(get('[aria-label="Confirmació de baixa"]').textContent.includes('Observacions'));
 assert.equal(calls.at(-1).action,'prepare');
 get('[data-accept-context]').click();
-assert.equal(calls.at(-1).payload.ticket,'session-ticket');
+assert.equal(calls.at(-1).payload.ticket,'1'.repeat(64));
 assert.equal(calls.at(-1).action,'confirm');
 assert(get('[data-confirm]').hidden);
 assert(get('fieldset').disabled);
@@ -62,14 +71,14 @@ panel.querySelector('fieldset').insertAdjacentHTML('beforeend','<input checked n
 let confirmed=false;
 w.PrismaBaixa.init(box,(action,payload)=>({
     done(cb){
-        if (action==='resume') cb({phase:'APPROVED',ticket:'bound',draft:{
-            reason:'Baixa',notes:'',skip:false,paid:9000,choice:'REFUND_PARTIAL',refund:3000}});
+        if (action==='resume') cb({ok:true,phase:'APPROVED',ticket:'2'.repeat(64),draft:{
+            reason:'Baixa',notes:'',skip:false,paid:9000,choice:'REFUND_PARTIAL',refund:3000,keep:6000,hold:0}});
         else {
             assert.equal(action,'confirm');
             assert.deepEqual(Object.keys(payload),['ticket']);
-            assert.equal(payload.ticket,'bound');
+            assert.equal(payload.ticket,'2'.repeat(64));
             confirmed=true;
-            cb({phase:'COMPLETE'});
+            cb({ok:true,phase:'COMPLETE'});
         }
         return this;
     },fail(){return this;},always(cb){cb();}
@@ -110,8 +119,8 @@ for (const [choice,refund,expected] of [
     let confirmations=0;
     w.PrismaBaixa.init(host,(action,payload)=>({
         done(cb){
-            if (action==='confirm') { confirmations++; cb({phase:'COMPLETE'}); }
-            else cb({phase:'APPROVED',ticket:'bound',draft:{reason:'Baixa',notes:'Acord',skip:false,paid:9000,choice,refund}});
+            if (action==='confirm') { confirmations++; cb({ok:true,phase:'COMPLETE'}); }
+            else cb({ok:true,phase:'APPROVED',ticket:'2'.repeat(64),draft:{reason:'Baixa',notes:'Acord',skip:false,paid:9000,choice,refund,keep:choice==='REVIEW'?0:9000-refund,hold:choice==='REVIEW'?9000:0}});
             return this;
         },fail(){return this;},always(cb){cb();}
     }));
@@ -143,11 +152,11 @@ const failed=originalPanel.cloneNode(true);
 delete failed.dataset.ready;
 const recoveryHost=w.document.createElement('div'); recoveryHost.append(failed); w.document.body.append(recoveryHost);
 const recoveryCalls=[];
-const recoveryDraft={reason:'Motiu',notes:'',skip:true,paid:0,refund:0,choice:'NO_PAYMENT'};
+const recoveryDraft={reason:'Motiu',notes:'',skip:true,paid:0,refund:0,keep:0,hold:0,choice:'NO_PAYMENT'};
 w.PrismaBaixa.init(recoveryHost,(action,payload)=>{
     recoveryCalls.push({action,payload});
-    const response=action==='prepare'?{phase:'READY',ticket:'same',draft:recoveryDraft}
-        : {phase:'BLOCKING_PAY',ticket:'same',draft:recoveryDraft};
+    const response=action==='prepare'?{ok:true,phase:'READY',ticket:'3'.repeat(64),draft:recoveryDraft}
+        : {ok:true,phase:'BLOCKING_PAY',ticket:'3'.repeat(64),draft:recoveryDraft};
     return {done(cb){if(action!=='confirm') cb(response); return this;},
         fail(cb){if(action==='confirm') cb({});return this;},always(cb){cb();}};
 });
@@ -172,7 +181,7 @@ const finishHost=w.document.createElement('div'); finishHost.append(finish); w.d
 const finishCalls=[];
 w.PrismaBaixa.init(finishHost,(action,payload)=>{
     finishCalls.push({action,payload});
-    return {done(cb){cb(action==='resume'?{phase:'FINALIZING',ticket:'notify-only'}:{phase:'COMPLETE'});return this;},
+    return {done(cb){cb(action==='resume'?{ok:true,phase:'FINALIZING',ticket:'4'.repeat(64)}:{ok:true,phase:'COMPLETE'});return this;},
         fail(){return this;},always(cb){cb();}};
 });
 finish.querySelector('[data-resume]').click();
@@ -182,7 +191,7 @@ finish.querySelector('[data-confirm]').click();
 assert.match(finish.querySelector('[aria-label="Confirmació de baixa"]').textContent,/Només es completarà el registre dels avisos/);
 finish.querySelector('[data-accept-context]').click();
 assert.equal(finishCalls.at(-1).action,'confirm');
-assert.equal(finishCalls.at(-1).payload.ticket,'notify-only');
+assert.equal(finishCalls.at(-1).payload.ticket,'4'.repeat(64));
 assert.match(finish.querySelector('[data-result]').textContent,/Baixa acadèmica registrada/);
 console.log('OK notification-only recovery DOM');
 
@@ -194,7 +203,7 @@ const storedHost=w.document.createElement('div'); storedHost.append(stored); w.d
 w.PrismaBaixa.init(storedHost,(action,payload)=>({
     done(cb){
         assert.equal(action,'resume');
-        cb({phase:'REVIEW',ticket:'not-confirmable',draft:recoveryDraft,review_stored:true,
+        cb({ok:true,phase:'REVIEW',ticket:'not-confirmable',draft:recoveryDraft,review_stored:true,
             prior_invoice:true,invoices:1,review:{documents:[{role:'ROOT',number:'F-1',total:'90.00'}],
                 issues:['CLASSIFY'],refund:0,keep:0,hold:0}});
         return this;

@@ -55,7 +55,7 @@ try {
         'PREVIEW'=>'AJAX_DRAFT_PREVIEW','PREVIEW_SIF'=>'AJAX_SIF_PREVIEW','SEARCH_RECTIFICATION_ORIGINALS'=>'AJAX_RECTIFICATION_SEARCH','CHECK_BANK_REFERENCE','LOOKUP_RECEIPT'=>'AJAX_RECEIPT_LOOKUP',default=>'AJAX_OPERATION'
     };
     if(getenv('SIF_ENV')!=='development') {
-        if(in_array($action,['TPV_ISSUE_RETRY','TPV_COLLECTION_START','TPV_COLLECTION_STATUS','ISSUE','CURRENT_ISSUE','ISSUE_STATUS','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CHECK_BANK_REFERENCE','CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
+        if(in_array($action,['TPV_ISSUE_RETRY','TPV_COLLECTION_START','TPV_COLLECTION_STATUS','TPV_COLLECTION_LOOKUP','ISSUE','CURRENT_ISSUE','ISSUE_STATUS','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CHECK_BANK_REFERENCE','CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
         $scope=match($action){'EXECUTE_UC004_WORKSPACE'=>'UC004','EXECUTE_SHARED_WORKSPACE_FISCAL'=>'SHARED_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT'=>'HISTORICAL_RECEIPT','EXECUTE_HISTORICAL_FISCAL'=>'HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE'=>'TPV','LINKED_INVOICE_MAIL_QUEUE'=>'MAIL','UC023_WORKSPACE_POSTCOMMIT_RECOVERY','SHARED_WORKSPACE_RECOVER_PROJECTION'=>'RECOVERY','RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_GROUPED','RECTIFICATION_WORKSPACE_APPROVE'=>'RECTIFICATION',default=>null};
         if($scope!==null)ManualLinkedRuntime::assertWrite($scope);
     }
@@ -819,6 +819,7 @@ try {
                 if(!is_array($input['collection']??null))throw new InvalidArgumentException('Dades de cobrament no vàlides',422);
                 // A server-side preview only; a candidate is reserved separately.
                 $scope=$reader->select($selection);
+                $stage='AJAX_LINKED_SETTLEMENT';
                 $result=SifInternalApiClient::forManualInvoiceWorkspace()->previewManualLinkedSettlement(
                     $actor,(array)$identity['roles'],$scope['root_id'],$input['collection']);
                 if(isset($selection['invoice_lookup_uuid']))
@@ -844,7 +845,9 @@ try {
                     ||($observed['kind']??null)!==$scope['kind']||($observed['net']??null)!==$scope['net']
                     ||($observed['paid']??null)!==$scope['paid'])
                     throw new RuntimeException('La compra ha canviat durant la consulta',409);
+                $stage='AJAX_SEARCH_WEB';
                 $reader->select($selection);
+                $stage='AJAX_LINKED_SETTLEMENT';
                 // Strip fiscal UUIDs from this projection. UC007 remains
                 // responsible for document visibility and links.
                 $plan=$result['plan'];
@@ -1057,13 +1060,19 @@ try {
             throw new RuntimeException('No s’ha pogut consultar el cobrament de manera segura',409);
         }
         $response=['ok'=>true,'status'=>'RECEIPT_LOOKUP','receipt'=>$result['receipt']];
-    } elseif (in_array($action,['TPV_COLLECTION_START','TPV_COLLECTION_STATUS'],true)) {
-        $keys=$action==='TPV_COLLECTION_START'?['action','invoice_uuid','command_id','amount','confirmed']:['action','invoice_uuid','command_id'];
+    } elseif (in_array($action,['TPV_COLLECTION_START','TPV_COLLECTION_STATUS','TPV_COLLECTION_LOOKUP'],true)) {
+        $keys=match($action){'TPV_COLLECTION_START'=>['action','invoice_uuid','command_id','amount','confirmed'],'TPV_COLLECTION_LOOKUP'=>['action','invoice_number'],default=>['action','invoice_uuid','command_id']};
         if(array_keys($input)!==$keys)throw new InvalidArgumentException('Comanda TPV no vàlida',422);
         require_once $root.'/app/SifInternalApiClient.php';
         if($action==='TPV_COLLECTION_START')$dispatchStarted=true;
         $r=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace((string)$identity['actor_id'],(array)$identity['roles'],$input);
-        if(($r['_http_status']??null)!==200||($r['ok']??null)!==true)throw new RuntimeException('No es pot autoritzar o recuperar el cobrament TPV al SIF',409);
+        if(($r['_http_status']??null)!==200||($r['ok']??null)!==true){
+            $http=(int)($r['_http_status']??0);
+            $message=$action==='TPV_COLLECTION_LOOKUP'&&in_array($http,[404,409],true)
+                ?'No s’ha localitzat una factura independent original apta per a aquest cobrament.'
+                :'No es pot autoritzar o recuperar el cobrament TPV al SIF';
+            throw new RuntimeException($message,in_array($http,[401,403,404,409,422],true)?$http:503);
+        }
         unset($r['_http_status']);$response=$r;
     } elseif ($action==='PREVIEW_SIF') {
         if(array_keys($input)!==['action','command_id','draft']
@@ -1097,7 +1106,8 @@ try {
             error_log('INTRA_MANUAL_SIF_REPLY action=PREVIEW http='.(int)($result['_http_status']??0));
             $reason=match($result['error']??null){
                 'Save the entity in Intranet before issuing its invoice'=>'Cal seleccionar i desar l’entitat fiscal abans de validar amb el SIF.',
-                'Invoice fiscal identity differs from confirmed saved entity'=>'Les dades fiscals no coincideixen amb la fitxa desada.',
+                'Invoice fiscal identity differs from confirmed saved entity'=>'Les dades fiscals no coincideixen amb la fitxa desada. Revisa la raó social, NIF, adreça, CP, població i província desada.',
+                'UC069 fiscal province is not valid'=>'Revisa i confirma la província fiscal de la fitxa.',
                 'Unpaid independent F1 requires completed service date and no payment declaration'=>'L’esborrany és vàlid, però el circuit fiscal independent pendent requereix confirmar la data real del servei abans d’emetre.',
                 'Invoice contact changed since confirmed preview','Invoice contact not saved for selected entity'=>'Selecciona un responsable desat d’aquesta entitat i torna a previsualitzar.',
                 'Additional saved contact is unavailable'=>'No es pot llegir el responsable complementari al SIF; comprova migració i permís SELECT.',
@@ -1212,6 +1222,7 @@ try {
             'receipt_mode'=>$result['receipt_mode'],
             'payment_status'=>$result['payment_status']??null,
             'economic_position'=>$result['economic_position']??null,
+            'payment_url'=>is_string($result['payment_url']??null)?$result['payment_url']:null,
             'num_visible'=>$result['num_visible'],
             'document_status'=>$result['document_status']??'PENDING',
             'pdf_document_id'=>$result['pdf_document_id']??null,
@@ -1260,6 +1271,7 @@ try {
             'receipt_mode'=>$result['receipt_mode']??null,
             'payment_status'=>$result['payment_status']??null,
             'economic_position'=>$result['economic_position']??null,
+            'payment_url'=>is_string($result['payment_url']??null)?$result['payment_url']:null,
             'aeat_status'=>$result['fiscal_status']??null,
             'aeat_transmission_enabled'=>is_bool($result['aeat_transmission_enabled']??null)?$result['aeat_transmission_enabled']:null];
     } elseif ($action==='SEND_OPTIONAL') {
@@ -1315,6 +1327,7 @@ try {
         'AJAX_RECTIFICATION_SEARCH','AJAX_SIF_INVOICE_SEARCH'=>'No es pot consultar la factura original al SIF.',
         'AJAX_SIF_PREVIEW'=>'No es pot validar la previsualització fiscal al SIF.',
         'AJAX_SEARCH_WEB'=>'No es pot completar la consulta d’inscripcions WEB.',
+        'AJAX_LINKED_SETTLEMENT'=>'No es pot completar la comprovació del cobrament al SIF.',
         'AJAX_SIF_DISCOVERY'=>'No es pot comprovar el permís econòmic amb el SIF.',
         'AJAX_SIF_HISTORY'=>'No es poden recuperar les operacions del SIF.',
         'AJAX_DRAFT_PREVIEW'=>'No es pot preparar la previsualització.',
@@ -1329,7 +1342,7 @@ try {
         'can_repeat_issue'=>false,
         'message'=>$dispatchStarted
             ? 'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.'
-            : ($code>=500?$unavailable.($reference!==null?' Referència: '.$reference:''):$error->getMessage().(($action??null)==='PREVIEW_SIF'&&$reference!==null?' Referència: '.$reference:''))
+            : ($code>=500?$unavailable.($reference!==null?' Referència: '.$reference:''):$error->getMessage().(in_array(($action??null),['PREVIEW_SIF','PREVIEW_LINKED_SETTLEMENT'],true)&&$reference!==null?' Referència: '.$reference:''))
     ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 } finally {
     if($db instanceof ConnexioIntranet){

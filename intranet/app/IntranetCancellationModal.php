@@ -28,6 +28,12 @@ final class IntranetCancellationModal
         return $day && $day->format('Y-m-d') === substr($raw,0,10) && $day->format('Y') !== '0000' ? $day : null;
     }
 
+    public static function finished(string $end): bool
+    {
+        $day=self::day($end);
+        return $day!==null && $day<=new DateTimeImmutable('today',new DateTimeZone('Europe/Madrid'));
+    }
+
     public static function tutorDue(string $state, string $end, DateTimeImmutable $now): bool
     {
         $date = self::day($end);
@@ -137,6 +143,9 @@ final class IntranetCancellationModal
         }
         if (empty($p['FACTURA_RELACIONADA'])) {
             $out .= '<p class="small">Sense referència de factura a WEB. Cal comprovar la facturació al SIF.</p>';
+        }
+        if (($e['INSCRIT']??null)==='M') {
+            $out .= '<p class="alert alert-warning">Curs acabat · Matrícula en estat de morositat. La baixa no cancel·la el deute acreditat.</p>';
         }
         if ($due) $out .= '<p>Pendent segons WEB: '.self::money($due).'. Cal verificar el deute exigible, les fraccions i els enllaços de pagament. La baixa no extingeix deutes acreditats.</p>';
         if ($paid !== null && $price !== null && $paid > $price) {

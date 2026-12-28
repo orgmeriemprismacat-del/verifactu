@@ -134,7 +134,7 @@ final class EnrollmentCancellationWebApproval
         $protected=$release['protected_cents']??null;
         $released=$release['released_cents']??null;
         $ref=$release['evidence_ref']??null;
-        if ($price===null || !in_array($source['state']??null,['0','1'],true)
+        if ($price===null || !in_array($source['state']??null,['0','1','M'],true)
             || !is_int($source['payment_cents']??null) || $source['payment_cents']<=0 || $source['payment_cents']>$price
             || ($release['basis']??null)!=='APPROVED_CANCELLATION_RETENTION'
             || ($release['approved']??null)!==true || !is_string($ref) || trim($ref)==='' || strlen($ref)>160
@@ -158,6 +158,17 @@ final class EnrollmentCancellationWebApproval
         return $protected;
     }
 
+    public static function assertFinishedCourse(PDO $web,int $id):void
+    {
+        $q=$web->prepare("SELECT c.DATAF FROM inscripcions i
+            JOIN curs c ON c.`ANY`=i.`ANY` AND c.MES=i.MES AND c.CURS=i.CURS
+            JOIN aula a ON a.ID_AULA=c.ID_AULA AND a.AULA=i.Grup
+            WHERE i.ID=? AND i.`INSC CURS`='M' AND COALESCE(i.GENERAT,'') NOT IN ('1','2')
+            AND c.DATAF>='1000-01-01' AND c.DATAF<=CURRENT_DATE LIMIT 2 FOR SHARE");
+        $q->execute([$id]);
+        if (count($q->fetchAll(PDO::FETCH_COLUMN))!==1) throw new DomainException('Finished course not verified');
+    }
+
     /** Read the exact persisted intention; not an economic approval. Shared
      * by the independent evidence intake and the actual execution. */
     public static function lockedIntent(PDO $web,string $request,int $id,string $actor): array
@@ -167,7 +178,7 @@ final class EnrollmentCancellationWebApproval
         $stmt=$web->prepare("SELECT j.actor,j.request_id,j.input_hash,j.source_hash,j.decision_json,i.`ANY` AS edition_year,i.MES AS edition_month,i.CURS AS edition_course
             FROM intra_course_cancellation_2008 j JOIN inscripcions i ON i.ID=j.enrollment_id
             WHERE j.enrollment_id=? AND j.request_id=? AND j.phase='REVIEW'
-            AND i.TIPUS_INSC='I' AND i.`INSC CURS` IN ('0','1')
+            AND i.TIPUS_INSC='I' AND i.`INSC CURS` IN ('0','1','M')
             AND COALESCE(i.GENERAT,'') NOT IN ('1','2')
             AND COALESCE(CAST(i.DATA_BAIXA AS CHAR),'') IN ('','0000-00-00','0000-00-00 00:00:00') AND i.TIPUS_DESC<>4
             AND COALESCE(i.USOC_PAYMENT_MODEL,'')='' AND NOT EXISTS (SELECT 1 FROM regal g WHERE g.USAT=i.ID)
@@ -184,6 +195,7 @@ final class EnrollmentCancellationWebApproval
         // FRACCIONAT/FRACCIO are covered by source_hash, not fiscal evidence.
         // A reconciled partial payment must not be excluded on those flags alone.
         $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+        if (($source['state']??null)==='M') self::assertFinishedCourse($web,$id);
         $intent=json_decode($row['decision_json'],true,16,JSON_THROW_ON_ERROR);
         if (!is_array($intent) || !self::matchesIntentDigest($intent,$row['input_hash'])) {
             throw new DomainException('Cancellation intent does not match the persisted digest');

@@ -89,7 +89,8 @@
             method: 'GET',
             data: $.extend({ action: action }, data || {}),
             dataType: action === 'search' ? 'json' : 'html',
-            cache: false
+            cache: false,
+            timeout: action === 'page' ? 25000 : 0
         });
     }
     function read(action, data) {
@@ -101,6 +102,7 @@
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
             dataType: ['usoc_entity_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
+            timeout: ['search','list','student','notes'].includes(action) ? 25000 : 0,
             data: JSON.stringify(data)
         });
     }
@@ -592,6 +594,11 @@
             renderWithdrawalTransfer(card,item,destination);
         });
     }
+    function withdrawalCaseReference(reply) {
+        if (reply?.ok !== true || reply.expects_case !== true || typeof reply.withdrawal_reference !== 'string'
+            || !/^CANCEL-[a-f0-9]{32}$/.test(reply.withdrawal_reference)) return null;
+        return reply.withdrawal_reference;
+    }
     function renderRefunds() {
         var root = $('#resultats-cerca');
         root.find('.v3-refund-badge').remove();
@@ -629,6 +636,10 @@
             else related.forEach(function (item) {
                 var card = $('<article class="v12-refund-case v12-related-case"></article>').appendTo(panel);
                 card.attr('data-case-open', item.open === true ? '1' : '0');
+                if (panel.attr('data-baixa-id') && item.reference && item.reference === panel.attr('data-baixa-reference')) {
+                    panel.children('strong').first().after(card);
+                    $('<strong class="d-block"></strong>').text('Expedient d’aquesta baixa').appendTo(card);
+                }
                 var heading = $('<p class="mb-1"></p>').appendTo(card);
                 heading.append($('<strong></strong>').text(item.reference), document.createTextNode(' · ' + item.label));
                 if (item.reserved === null) {
@@ -1896,7 +1907,7 @@
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('.prisma-course-change-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('.prisma-cancellation-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
-        $('#observacions-generals .afegir-observacio, #observacions-generals .amagar-observacio').toggle(canEdit);
+        $('#observacions-generals .afegir-observacio, #observacions-generals .amagar-observacio').toggle(canEdit && !noteReadOnly && !noteReadFailed);
         // A legacy enrollment editor could modify DATA_BAIXA and payment
         // fields, even if its button looked like an innocuous profile editor.
         $('#modalConsultaInformacio #dades-inscripcio .editar-apartat, '
@@ -1911,6 +1922,7 @@
     var noteMutationInFlight = false;
     var noteReadPending = false;
     var noteReadFailed = false;
+    var noteReadOnly = false;
     var noteUncertain = false;
     var academicDetailVersion = 0;
     var academicDetailRequest = null;
@@ -2604,6 +2616,14 @@
                     renderRefunds();
                     if (!refundRequest) loadRefunds();
                 }
+                if (cancellationOnly) {
+                    $body.find('.pr-baixa').on('click', '[data-baixa-review]', function () {
+                        if (!academicDetailActive || version !== academicDetailVersion || navigation !== navigationVersion
+                            || currentDni !== dni || !canEdit || !navigationAllowed()) return;
+                        if (this.dataset.baixaReview === 'money') openAcademicDetail(id,false,'money');
+                        if (this.dataset.baixaReview === 'invoice') openEnrollmentInvoices(id);
+                    });
+                }
                 if (cancellationOnly && window.PrismaBaixa) window.PrismaBaixa.init($body[0], function (action, payload) {
                     if (!academicDetailActive || version !== academicDetailVersion || navigation !== navigationVersion ||
                         currentDni !== dni || !canEdit || personalSaveInFlight) return null;
@@ -2611,7 +2631,15 @@
                     var cmd = trackModalMutation(write('cancellation_command', {id:String(id), dni:dni, action:action, payload:payload}));
                     cmd.done(function (reply) {
                         if (academicDetailActive && version === academicDetailVersion && navigation === navigationVersion &&
-                            currentDni === dni && reply && ['COMPLETE','MOODLE_REVIEW','APPROVED','REVIEW','READY','BLOCKING_PAY','APPLYING','ACADEMIC'].indexOf(reply.phase) !== -1) {
+                            currentDni === dni && reply && reply.ok === true &&
+                            ['COMPLETE','MOODLE_REVIEW','APPROVED','REVIEW','READY','BLOCKING_PAY','APPLYING','ACADEMIC','FINALIZING'].includes(reply.phase)) {
+                            const panel = $body.find('.pr-baixa-cases [data-baixa-id]');
+                            panel.removeAttr('data-baixa-reference');
+                            const reference = withdrawalCaseReference(reply);
+                            if (reference) {
+                                panel.attr('data-baixa-reference', reference);
+                                if (reply.phase !== 'REVIEW') panel.closest('details').prop('open',true);
+                            }
                             refreshOnClose = true;
                             reloadRefunds();
                         }
@@ -2799,7 +2827,12 @@
                         if (draft) payload.draft = draft;
                         academicDetailRequest = read(draft ? 'course_change_preview' : 'course_change_target', payload);
                         return academicDetailRequest;
-                    }, function (node, source) { showSource($(node), source); });
+                    }, function (node, source) { showSource($(node), source); }, function(action,payload) {
+                        return write('course_change_command',{id:id,dni:dni,action:action,payload:payload});
+                    }, function() {
+                        window.bootstrap.Modal.getOrCreateInstance($modal[0]).hide();
+                        showStudent(dni,undefined,'Canvi de curs completat.');
+                    });
                     return;
                 }
                 // Do not fall back to the old client-side financial estimate.
@@ -2825,7 +2858,7 @@
         cancelPending(viewRequest);
         cancelPending(notesRequest);
         notesRequest = null;
-        noteReadPending = noteReadFailed = noteUncertain = false;
+        noteReadPending = noteReadFailed = noteUncertain = noteReadOnly = false;
         return navigationVersion;
     }
     function clearSelectedHash() {
@@ -2876,6 +2909,54 @@
         var allowed = new Set(requested);
         return actual.every(function (id) { return selectableIdentity(id) && allowed.has(id); });
     }
+    // Inspect an inert fragment before making any student data or controls live.
+    function parseReadHtml(html) {
+        if (typeof html !== 'string' || !html.trim()) return null;
+        var template = document.createElement('template');
+        template.innerHTML = html;
+        var fragment = template.content;
+        return fragment && !fragment.querySelector('script,iframe,object,embed,form') ? fragment : null;
+    }
+    function noteState(scope) {
+        if (!scope) return null;
+        var lists = scope.querySelectorAll('.v12-note-list');
+        if (lists.length !== 1) return null;
+        var state = lists[0].getAttribute('data-v12-notes-state');
+        return ['ready','limit','unavailable'].includes(state) ? state : null;
+    }
+    function profilePayload(html, dni) {
+        var fragment = parseReadHtml(html);
+        if (!fragment) return null;
+        var primary = fragment.querySelectorAll('#dades-personals');
+        var recovery = fragment.querySelectorAll('#prisma-recovered-profile');
+        if (primary.length + recovery.length !== 1) return null;
+        var readOnly = recovery.length === 1;
+        var panel = readOnly ? recovery[0] : primary[0];
+        var identity = panel.querySelectorAll(readOnly ? '#v12-recovered-dni' : '#dni-cercat');
+        var anchors = panel.querySelectorAll('#id-cercat');
+        var anchor = readOnly ? panel.getAttribute('data-v12-anchor-id') : (anchors.length === 1 ? anchors[0].textContent : '');
+        if (identity.length !== 1 || identity[0].textContent !== dni ||
+            !/^[1-9][0-9]{0,9}$/.test(anchor || '') || Number(anchor) > 2147483647) return null;
+        var notes = fragment.querySelectorAll('#observacions-generals');
+        return {readOnly:readOnly, notesState:notes.length === 1 ? noteState(notes[0]) : null};
+    }
+    function initializeProfileNotes(context) {
+        noteReadOnly = context.readOnly;
+        noteReadFailed = context.notesState !== 'ready';
+        var section = $('#resultats-cerca #observacions-generals');
+        if (context.notesState === null) {
+            // Do not display a less restrictive legacy read as a verified journal.
+            if (section.length !== 1) {
+                section.remove();
+                section = $('<section id="observacions-generals"></section>').appendTo($('#resultats-cerca'));
+            }
+            section.html('<p class="titol-apartat d-flex">Observacions generals</p>' +
+                '<div class="v12-note-list w-100" data-v12-notes-state="unavailable">' +
+                '<p class="v12-notes-status" role="status">No s’han pogut consultar les observacions.</p>' +
+                '<button type="button" class="btn btn-outline-primary btn-sm v12-retry-notes">Torna a consultar</button></div>');
+        }
+        if (noteReadOnly || noteReadFailed) section.find('.afegir-observacio,.amagar-observacio').remove();
+    }
     function showStudent(dni, expectedVersion, successMessage, resume) {
         var selectedDni = String(dni || '').trim();
         if (!selectedDni) return;
@@ -2902,7 +2983,14 @@
         viewRequest = read('student', { dni: selectedDni, cercaPer: searchLabel })
             .done(function (html) {
                 if (version !== navigationVersion || currentDni !== selectedDni) return;
+                var context = profilePayload(html, selectedDni);
+                if (!context) {
+                    pendingCourseChange = null;
+                    viewReadFailed('student', 'No s’ha pogut verificar que la fitxa correspongui a l’alumne seleccionat. Torna a consultar-la.');
+                    return;
+                }
                 $('#resultats-cerca').html(html).show();
+                initializeProfileNotes(context);
                 decorateStudent();
                 backToResults($('#resultats-cerca'));
                 loadRefunds();
@@ -2917,6 +3005,7 @@
                 // Avoid repeating it as a second status line above the card.
                 notice(successMessage || '', false);
                 enableVisibleEditors();
+                syncNoteControls();
                 $(document).trigger('prisma:alumne:loaded', [selectedDni]);
                 if (successMessage && resume && $('#resultats-cerca').find('.cns-academic-enrollment').filter(function () {
                     return this.id === 'info-academic-' + resume.id;
@@ -3020,7 +3109,7 @@
             });
     }
     function noteActionsBlocked() {
-        return noteMutationInFlight || noteReadPending || noteReadFailed || noteUncertain;
+        return noteReadOnly || noteMutationInFlight || noteReadPending || noteReadFailed || noteUncertain;
     }
     function syncNoteControls() {
         var blocked=noteActionsBlocked();
@@ -3044,6 +3133,7 @@
         if (!dni || noteReadPending) return;
         var version = navigationVersion;
         noteReadPending=true;
+        $('#observacions-generals').attr('aria-busy','true');
         syncNoteControls();
         var request=read('notes', { dni: dni });
         notesRequest=request;
@@ -3051,18 +3141,21 @@
             noteReadFailed=true;
             // Keep the draft and previous journal visible; neither is new proof.
             var section=$('#observacions-generals');
-            section.find('.v12-note-recovery').remove();
+            section.find('.v12-note-recovery,.v12-retry-notes').remove();
             section.append($('<div class="v12-note-recovery alert alert-warning w-100" role="status"></div>')
                 .text(message).append(' ', $('<button type="button" class="btn btn-outline-primary btn-sm v12-retry-notes"></button>').text('Torna-ho a provar')));
         }
         request.done(function (html) {
             if (version !== navigationVersion || currentDni !== dni || notesRequest!==request) return;
-            if (typeof html!=='string' || !html.includes('class="v12-note-list w-100"') || (noteUncertain && html.includes('Històric massa extens.'))) {
+            var state = noteState(parseReadHtml(html));
+            if ((state !== 'ready' && state !== 'limit') || (noteUncertain && state !== 'ready')) {
                 readFailed('No s’ha pogut verificar l’històric complet de les observacions.');
                 return;
             }
-            noteReadFailed=noteUncertain=false;
-            $('#observacions-generals').html(html);
+            noteReadFailed = state !== 'ready';
+            noteUncertain = false;
+            var section = $('#observacions-generals').html(html);
+            if (noteReadOnly || noteReadFailed) section.find('.afegir-observacio,.amagar-observacio').remove();
             decorateProfileSections();
             enableVisibleEditors();
         }).fail(function (xhr, status) {
@@ -3072,6 +3165,7 @@
             if(notesRequest!==request || version!==navigationVersion || currentDni!==dni)return;
             notesRequest=null;
             noteReadPending=false;
+            $('#observacions-generals').removeAttr('aria-busy');
             syncNoteControls();
         });
     }
@@ -3287,6 +3381,7 @@
             // Normal search has phone; advanced has name in the same slot.
             // A placeholder preserves the original advanced layout on collapse.
             if (phone.length && name.length && !form.find('.v12-name-origin').length) {
+                name.closest('.v12-filter-row').addClass('v12-advanced-profile');
                 name.before($('<span class="v12-name-origin" hidden></span>'));
                 phone.after(name);
                 phone.prop('hidden',true);
@@ -3299,6 +3394,7 @@
             var form = $('#mostrar-alumne');
             var origin = form.find('.v12-name-origin');
             if (origin.length) {
+                origin.closest('.v12-filter-row').removeClass('v12-advanced-profile');
                 origin.replaceWith(form.find('#nom').closest('.field-wrap'));
                 form.find('#tel').closest('.field-wrap').prop('hidden',false);
             }

@@ -134,7 +134,7 @@ final class PendingRefundDirectRequest
                 && ($root['current_invoice_uuid']??null)===$e['uuid_factura']
                 && ($root['root_movement_uuid']??null)===$lot
                 && ($root['root_enrollment_id']??null)===$e['enrollment_id']
-                && ($root['line_id']??null)===$e['line_id'] && !isset($root['incoming_transfer_uuid'])
+                && ($root['line_id']??null)===$e['line_id'] && !isset($root['incoming_transfer_uuid']) && !isset($root['compensation_receipt_uuid'])
                 && is_int($root['remaining_cents']??null) && $root['remaining_cents']>=$part['cents']);
         }
         if ($e['kind']==='DUPLICATE') {

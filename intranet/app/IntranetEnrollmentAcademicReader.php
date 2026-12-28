@@ -263,6 +263,10 @@ final class IntranetEnrollmentAcademicReader
     public static function renderCancellationContext(int $id, array $e, string $paymentHtml, string $link): string
     {
         $status = (string) ($e['INSCRIT'] ?? '');
+        require_once __DIR__.'/IntranetCancellationModal.php';
+        if ($status==='M' && !IntranetCancellationModal::finished((string)($e['course']['DATAF']??''))) {
+            return '<p class="alert alert-warning" role="status">Matrícula en estat de morositat. Cal acreditar que el curs ha acabat abans de tramitar la baixa.</p>';
+        }
         $active = in_array($status, ['0', '1', 'M'], true)
             && !in_array((string) ($e['GENERAT'] ?? ''), ['1','2'], true);
         $title = $status === 'X' ? 'Baixa registrada a WEB' :
@@ -285,7 +289,6 @@ final class IntranetEnrollmentAcademicReader
             $html .= '<p class="alert alert-warning">No es pot iniciar una nova baixa des d’aquest estat. '
                 . 'Una baixa WEB no acredita que el SIF, PAY o Moodle estiguin conciliats.</p>';
         }
-        require_once __DIR__.'/IntranetCancellationModal.php';
         $modal = IntranetCancellationModal::render($active, $e);
         $commands = str_contains($modal, 'data-commands');
         return $modal

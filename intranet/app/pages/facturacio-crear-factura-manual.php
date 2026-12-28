@@ -76,18 +76,29 @@ try {
     </label>
     <div class="manual-recovery" id="manual-recovery-notice" hidden><strong>Tens una operació pendent de confirmar</strong><p>Consulta el resultat abans de tornar a emetre o registrar el cobrament.</p><button type="button" class="manual-button" id="manual-recover-current" hidden>Recuperar operació</button></div>
   </section>
-  <details id="manual-tpv-collection" class="manual-subsection" <?=getenv('SIF_ENV')==='development'?'':'hidden'?>>
-    <summary>Cobrar una factura independent existent amb TPV</summary>
+  <dialog id="manual-tpv-collection" class="manual-dialog" aria-labelledby="manual-tpv-collection-title">
+    <div class="manual-dialog-heading">
+      <h3 id="manual-tpv-collection-title">Cobrar factura independent</h3>
+      <button type="button" class="manual-dialog-close" id="manual-tpv-collection-close" aria-label="Tancar el cobrament">×</button>
+    </div>
+    <p class="manual-note">Consulta el saldo de la factura emesa i prepara un cobrament per TPV sense crear una altra factura.</p>
     <div class="manual-grid">
-      <label>Identificador SIF de la factura <input id="manual-tpv-invoice" maxlength="36" autocomplete="off"></label>
-      <label>Import a cobrar (€) <input id="manual-tpv-amount" inputmode="decimal" autocomplete="off"></label>
+      <label>Número de factura <input id="manual-tpv-invoice" maxlength="30" autocomplete="off" placeholder="Ex. A2026/125"></label>
+      <label>Import a cobrar (€) <input id="manual-tpv-amount" inputmode="decimal" autocomplete="off" disabled></label>
     </div>
     <div class="manual-inline">
       <button type="button" class="manual-button manual-outline" id="manual-tpv-collection-status">Consultar saldo / comanda</button>
-      <button type="button" class="manual-button" id="manual-tpv-collection-start">Preparar cobrament TPV</button>
+      <button type="button" class="manual-button" id="manual-tpv-collection-start" disabled>Preparar cobrament TPV</button>
     </div>
     <div id="manual-tpv-collection-result" aria-live="polite"></div>
-  </details>
+  </dialog>
+  <dialog id="manual-enrollment-info-dialog" class="manual-dialog manual-dialog-wide" aria-labelledby="manual-enrollment-info-title">
+    <div class="manual-dialog-heading">
+      <h3 id="manual-enrollment-info-title">Detall de la compra</h3>
+      <button type="button" class="manual-dialog-close" id="manual-enrollment-info-close" aria-label="Tancar el detall">×</button>
+    </div>
+    <div id="manual-enrollment-info-body" aria-live="polite"></div>
+  </dialog>
   <section class="manual-panel" id="manual-rectification-entry" hidden>
     <h3>Cercar la factura original</h3>
     <p>Selecciona la factura que cal rectificar. Consulta de factures aplicarà el permís i les comprovacions del circuit de rectificació existent.</p>
@@ -132,12 +143,21 @@ try {
         </label>
         <button type="submit" class="manual-button" id="manual-enrollment-search-btn">Cercar</button>
       </div>
+      <div class="manual-historical-search">
+        <button type="submit" class="manual-button manual-outline" id="manual-enrollment-historical-btn">Cercar només cobraments existents</button>
+      </div>
     </form>
     <p id="manual-enrollment-status" class="manual-note" role="status" aria-live="polite"></p>
     <h4 id="manual-enrollment-results-heading" hidden>Operacions pendents de pagar</h4>
     <div id="manual-enrollment-results" aria-labelledby="manual-enrollment-results-heading"></div>
     <section id="manual-enrollment-detail" class="manual-subsection" hidden aria-live="polite"></section>
-    <div class="manual-independent-access"><div><strong>Factura independent</strong><p>Per a conceptes no vinculats a cap inscripció.</p></div><button type="button" class="manual-button manual-outline" id="manual-independent-entry" disabled>+ Crear factura independent</button></div>
+    <div class="manual-independent-access">
+      <div><strong>Factura independent</strong><p>Per a conceptes no vinculats a cap inscripció.</p></div>
+      <div class="manual-independent-actions">
+        <button type="button" class="manual-button manual-outline" id="manual-independent-entry" disabled>+ Crear factura independent</button>
+        <button type="button" class="manual-button manual-outline" id="manual-tpv-collection-open" <?=getenv('SIF_ENV')==='development'?'':'hidden'?>>Cobrar factura existent</button>
+      </div>
+    </div>
     <section class="manual-recovery" id="manual-linked-recovery-panel" hidden>
       <strong>Operacions pendents de confirmar</strong>
       <button type="button" class="manual-button" id="manual-linked-recover">Recuperar operació</button>
@@ -156,7 +176,7 @@ try {
           <input name="operation_date" type="date">
         </label>
       </div>
-      <label id="manual-service-completed-field" hidden><input name="service_completed" type="checkbox"> Confirmo que el servei ja s’ha prestat</label>
+      <label class="manual-check manual-service-check" id="manual-service-completed-field" hidden><input name="service_completed" type="checkbox"> <span>Confirmo que el servei ja s’ha prestat</span></label>
       <div class="manual-subsection">
         <div class="manual-grid">
           <label id="manual-receipt-mode-label">Estat del cobrament
@@ -281,12 +301,13 @@ try {
       </label>
       <p class="manual-note">Còpia interna obligatòria: <strong>resguard.gestio@formacio.prisma.cat</strong>. S'envia per separat.</p>
       </div><div id="manual-mail-preview" class="manual-email-preview" hidden aria-label="Previsualització del correu"></div></div>
+      <div id="manual-mail-retry-wrap" hidden><button type="button" class="manual-button manual-outline" id="manual-mail-retry">Reintentar previsualització</button></div>
       <p class="manual-note">El número i el PDF definitius s’incorporaran després de l’emissió. Els enviaments només es processen quan el PDF fiscal està preparat.</p>
     </section>
 
     <section class="manual-panel" data-step="6" hidden>
       <h3 id="manual-confirm-title">Confirmar factura</h3>
-      <p class="manual-note">Confirma les dades i genera la factura. El SIF processarà el PDF i el registre AEAT, cadascun amb el seu estat.</p>
+      <p id="manual-confirm-intro" class="manual-note">Confirma les dades i genera la factura. El SIF processarà el PDF i el registre AEAT, cadascun amb el seu estat.</p>
       <details class="manual-issue-sample"><summary>Veure de nou la mostra de la factura</summary><div id="manual-issue-preview" class="manual-paper manual-issue-preview"></div></details>
       <p id="manual-sif-availability" class="manual-alert"><strong>Emissió condicionada:</strong> el SIF ha de confirmar l’entitat, el cobrament i l’absència de duplicats. CURS, PACK i GRUP conserven el seu circuit fiscal especialitzat.</p>
       <div class="manual-final-grid" id="manual-result-grid" hidden>
@@ -307,14 +328,16 @@ try {
       <section id="manual-invoice-issued-result" class="manual-subsection" hidden aria-live="polite">
         <h4>Factura emesa pel SIF</h4>
         <p id="manual-issued-number"></p>
-        <p id="manual-issued-identity"></p>
+        <details class="manual-technical"><summary>Referència tècnica</summary><p id="manual-issued-identity"></p></details>
         <div class="manual-inline" id="manual-issued-actions">
           <a id="manual-view-issued" class="manual-button manual-outline" hidden>Veure factura</a>
           <button type="button" id="manual-download-pdf" class="manual-button manual-outline" disabled>Descarregar PDF</button>
+          <button type="button" class="manual-button manual-outline" id="manual-tpv-collection-from-result" hidden>Cobrar aquesta factura amb TPV</button>
           <a href="/alumnes/factura/" class="manual-button manual-outline">Consultar factures</a>
         </div>
         <p id="manual-document-result" class="manual-note" role="status"></p>
         <p id="manual-economic-status" class="manual-note"></p>
+        <div id="manual-issued-payment-link" hidden></div>
         <p id="manual-primary-mail-status" class="manual-note" hidden></p>
         <p>Consulta la factura i el PDF immutable a «Consulta de factures». El PDF, l’AEAT i el correu tenen estats independents que actualitzen els workers corresponents.</p>
         <p id="manual-optional-mail-pending" class="manual-note" hidden>Quan el PDF estigui preparat, podràs decidir si vols enviar una còpia addicional. Actualitza l'estat amb el botó de comprovació.</p>
@@ -334,7 +357,7 @@ try {
           <p id="manual-optional-result" class="manual-note" role="status"></p>
         </section>
       </section>
-      <p><a href="/alumnes/factura/">Consultar factures existents</a></p>
+      
     </section>
 
     <div class="manual-actions">

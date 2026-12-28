@@ -13,13 +13,16 @@ final class CourseReceiptCoveragePlanner
 {
     public function selectReceiptPlan(\PDO $db, int $idInsc, int $idpag, string $dsOrder, int $amountCents, int $contractCents, int $confirmedCents, ?array $confirmedBilling = null): array
     {
+        $courseChange = TransitionalCourseChangeCollectionEvidence::forCollection($db, $idInsc, $idpag);
         $stmt = $db->prepare(
             "SELECT DISTINCT f.UUID_FACTURA, f.NUM_VISIBLE, f.TOTAL, f.TIPUS_SERIE,
-                    f.TIPUS_FACTURA, f.ESTAT_FACTURA,
+                    f.TIPUS_FACTURA, f.ESTAT_FACTURA, f.EMESA_ABANS_COBRAMENT, f.BILLING_NIF_CIF,
                     (SELECT MIN(fr.FISCAL_ORDER) FROM factura_registres fr
                      WHERE fr.UUID_FACTURA = f.UUID_FACTURA) AS ISSUE_ORDER,
                     EXISTS(SELECT 1 FROM factura_rectificacio x
                            WHERE x.UUID_FACTURA_RECTIFICADA = f.UUID_FACTURA) AS HAS_RECTIFICATION,
+                    EXISTS(SELECT 1 FROM factura_rectificacio x
+                           WHERE x.UUID_FACTURA_RECTIFICATIVA = f.UUID_FACTURA) AS IS_RECTIFICATION,
                     EXISTS (
                         SELECT 1 FROM fact_rels other_rel
                         WHERE other_rel.UUID_FACTURA = f.UUID_FACTURA
@@ -45,6 +48,9 @@ final class CourseReceiptCoveragePlanner
             if ((string) $row['TIPUS_SERIE'] !== 'A'
                 || (string) $row['TIPUS_FACTURA'] !== 'F1'
                 || (!in_array($row['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true))
+                || ($courseChange !== null && ((string) $row['ESTAT_FACTURA'] !== 'ISSUED'
+                    || (int) $row['HAS_RECTIFICATION'] !== 0 || (int) $row['HAS_OTHER_RELATIONS'] !== 0
+                    || (int) $row['IS_RECTIFICATION'] !== 0))
             ) {
                 throw SifException::conflict('Course invoice has a fiscal status requiring manual reconciliation');
             }
@@ -71,7 +77,7 @@ final class CourseReceiptCoveragePlanner
             // multiple negative discount rows (PR #622). It is NOT a group
             // invoice merely because it has more than one factura_linia.
             $lineStmt = $db->prepare(
-                'SELECT TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID
+                'SELECT ID, CONCEPTE, TOTAL, DESC_IMPORT, SOURCE_TYPE, SOURCE_ID, IMPORT_BASE
                  FROM factura_linia WHERE UUID_FACTURA = ? ORDER BY ORDRE FOR UPDATE'
             );
             $lineStmt->execute([$row['UUID_FACTURA']]);
@@ -79,28 +85,34 @@ final class CourseReceiptCoveragePlanner
             if ($lines === [] || count($lines) > 21) {
                 throw SifException::conflict('Missing or ambiguous course invoice lines');
             }
-            $productCount = 0;
-            $totalLines = 0;
-            foreach ($lines as $invoiceLine) {
-                $lineAmount = $this->signedCents($invoiceLine['TOTAL']);
-                $sourceType = trim((string) ($invoiceLine['SOURCE_TYPE'] ?? ''));
-                $sourceId = trim((string) ($invoiceLine['SOURCE_ID'] ?? ''));
-                if ($sourceType === 'INSCRIPCIO' && $sourceId === (string) $idInsc) {
-                    if ($lineAmount <= 0 || ++$productCount !== 1) {
-                        throw SifException::conflict('Course invoice has multiple enrolment product lines');
+            $feeAnchor=TransitionalCourseChangeCollectionEvidence::collectibleFeeLine(
+                $courseChange,(string)$row['UUID_FACTURA'],$idInsc,$this->cents($row['TOTAL']),$lines);
+            if ($feeAnchor!==null) {
+                TransitionalCourseChangeCollectionEvidence::assertFeeExistingReceipts($db,$courseChange);
+            } else {
+                $productCount = 0;
+                $totalLines = 0;
+                foreach ($lines as $invoiceLine) {
+                    $lineAmount = $this->signedCents($invoiceLine['TOTAL']);
+                    $sourceType = trim((string) ($invoiceLine['SOURCE_TYPE'] ?? ''));
+                    $sourceId = trim((string) ($invoiceLine['SOURCE_ID'] ?? ''));
+                    if ($sourceType === 'INSCRIPCIO' && $sourceId === (string) $idInsc) {
+                        if ($lineAmount <= 0 || ++$productCount !== 1) {
+                            throw SifException::conflict('Course invoice has multiple enrolment product lines');
+                        }
+                    } else {
+                        // Discounts carry no separate commercial source and must
+                        // deduct exactly the value of their explicit adjustment.
+                        if ($lineAmount >= 0 || $sourceType !== '' || $sourceId !== ''
+                            || $this->cents($invoiceLine['DESC_IMPORT'] ?? null) !== -$lineAmount) {
+                            throw SifException::conflict('Shared invoice or non-reconciled discount line');
+                        }
                     }
-                } else {
-                    // Discounts carry no separate commercial source and must
-                    // deduct exactly the value of their explicit adjustment.
-                    if ($lineAmount >= 0 || $sourceType !== '' || $sourceId !== ''
-                        || $this->cents($invoiceLine['DESC_IMPORT'] ?? null) !== -$lineAmount) {
-                        throw SifException::conflict('Shared invoice or non-reconciled discount line');
-                    }
+                    $totalLines += $lineAmount;
                 }
-                $totalLines += $lineAmount;
-            }
-            if ($productCount !== 1 || $totalLines !== $this->cents($row['TOTAL'])) {
-                throw SifException::conflict('Course invoice lines do not match invoice net total');
+                if ($productCount !== 1 || $totalLines !== $this->cents($row['TOTAL'])) {
+                    throw SifException::conflict('Course invoice lines do not match invoice net total');
+                }
             }
 
             $balanceStmt = $db->prepare(
@@ -113,7 +125,10 @@ final class CourseReceiptCoveragePlanner
                  WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED'"
             );
             $balanceStmt->execute([$row['UUID_FACTURA']]);
-            $paid = $this->cents($balanceStmt->fetchColumn());
+            $paid = TransitionalCourseChangeCollectionEvidence::invoicePaid(
+                $courseChange, (string) $row['UUID_FACTURA'],
+                $this->cents($balanceStmt->fetchColumn()), $this->cents($row['TOTAL'])
+            );
             $coverage[] = [
                 'uuid_factura' => (string) $row['UUID_FACTURA'],
                 'issue_order' => (int) $row['ISSUE_ORDER'],
@@ -123,10 +138,20 @@ final class CourseReceiptCoveragePlanner
             $invoiceByUuid[(string) $row['UUID_FACTURA']] = $row;
         }
 
+        if ($courseChange !== null && !isset($invoiceByUuid[$courseChange['invoice_uuid']])) {
+            throw SifException::conflict('UC071 transferred receipt has no eligible destination invoice.');
+        }
         $plan = (new ConfirmedReceiptInvoiceRoutingPolicy())->plan(
             $this->money($contractCents), $this->money($confirmedCents),
             $this->money($amountCents), $coverage, $idpag, $dsOrder
         );
+        if (isset($courseChange['fee_collection'])&&($plan['new_invoice_amount']!==null
+            ||count($plan['invoice_allocations']??[])!==1
+            ||($plan['invoice_allocations'][0]['uuid_factura']??null)!==$courseChange['invoice_uuid']))
+            throw SifException::conflict('UC071 fee collection must use the existing full-obligation invoice');
+        if ($courseChange !== null && $plan['new_invoice_amount'] !== null) {
+            TransitionalCourseChangeCollectionEvidence::assertFractionHistory($db, $courseChange, $invoiceByUuid);
+        }
         // PAY preflight and the worker must agree BEFORE any new bank order
         // is accepted. A paid old F1 is not allocated by this DS_ORDER, so it
         // cannot force its recipient onto a separately invoiced fraction.

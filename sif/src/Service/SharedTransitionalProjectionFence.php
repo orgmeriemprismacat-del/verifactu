@@ -105,15 +105,16 @@ class SharedTransitionalProjectionFence implements PendingRefundRuntimeFence
                 ?RefundRegistrationSharedFamily::lockIds($scope['rows'],true):array_column($scope['rows'],'enrollment_id');
         }
         if ($scope===[] || count($scope)>200) throw new \DomainException('Missing projection baseline');
-        $idpags=[];$ids=[];
+        $rows=[];$ids=[];
         foreach ($scope as $id=>$row) {
             TransitionalProjectionIngress::lockName(is_int($id)?$id:0);
             if (!is_array($row) || count($row)!==(isset($row['shared_family'])?3:2) || !is_int($row['idpag']??null)
-                || $row['idpag']<1 || $row['idpag']>2147483647 || isset($idpags[$row['idpag']])
+                || $row['idpag']<1 || $row['idpag']>2147483647
                 || !is_int($row['before_cents']??null) || $row['before_cents']<0 || $row['before_cents']>999999999999)
                 throw new \DomainException('Invalid projection baseline');
-            $idpags[$row['idpag']]=true;$ids[]=$id;
+            $rows[]=['enrollment_id'=>$id]+$row;$ids[]=$id;
         }
+        TransitionalEnrollmentPaymentProjection::assertFamilyRows($rows,true);
         sort($ids,SORT_NUMERIC);
         return array_filter($scope,static fn(array $r):bool=>isset($r['shared_family']))
             ?RefundRegistrationSharedFamily::lockIds($scope):$ids;

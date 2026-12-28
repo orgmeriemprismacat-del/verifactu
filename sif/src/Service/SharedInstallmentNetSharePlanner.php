@@ -44,7 +44,7 @@ final class SharedInstallmentNetSharePlanner
             }
             $net = $this->cents($line['net_amount'] ?? null);
             $covered = $this->cents($line['covered_before'] ?? null);
-            if ($net <= 0 || $covered > $net) {
+            if (($net<=0&&($line['native_closed']??false)!==true) || $covered > $net) {
                 throw SifException::conflict('Commercial line has invalid previous fiscal coverage');
             }
             $available = $net - $covered;

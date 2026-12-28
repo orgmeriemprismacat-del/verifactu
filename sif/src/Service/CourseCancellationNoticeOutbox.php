@@ -128,6 +128,20 @@ final class CourseCancellationNoticeOutbox
                 $child=$repo->child($db,$m['event_uuid'],$m['edition_id'],$id,$m['actor']);
                 $ack=$repo->childAck($db,$child);
                 if ($ack===null) throw new \DomainException('CUR010 missing committed child ACK');
+                if (isset($ack['proof']['specialist_owner'])) {
+                    $q=$db->prepare("SELECT METADATA_JSON FROM academic_economic_state_event WHERE UUID_EVENT=? AND ENROLLMENT_KEY=?
+                        AND ACTION='CANCELLATION_APPLIED' AND RESULT='SUCCEEDED' AND ACTOR_ID=? AND CORRELATION_ID=? FOR UPDATE");
+                    $q->execute([$ack['proof']['uuid_academic_event'],(string)$id,$m['actor'],'CANCELLATION|'.$request]);
+                    $rows=$q->fetchAll(PDO::FETCH_COLUMN);$meta=count($rows)===1?json_decode($rows[0],true,64,JSON_THROW_ON_ERROR):null;
+                    $academic=$meta['academic']??null;
+                    if (($meta['binding']['child_key']??null)!==$child['child_key']
+                        ||($meta['binding']['manifest_digest']??null)!==$m['digest']
+                        ||($meta['decision_hash']??null)!==$ack['proof']['baixa_decision_hash']
+                        ||!self::sha($academic['recipient_hash']??null)
+                        ||(new NotificationOutboxRepository(new UuidGenerator()))->findByIdempotencyKey(
+                            $db,'NOTIFY|ENROLLMENT_CANCELLATION|'.$request)!==null)
+                        throw new \DomainException('CUR010 native student recipient not verified');
+                } else {
                 $q=$db->prepare('SELECT ENROLLMENT_ID,ACTOR_ID,STATE,RESULT_JSON FROM enrollment_cancellation_case WHERE REQUEST_ID=? FOR UPDATE');
                 $q->execute([$request]);$cases=$q->fetchAll(PDO::FETCH_ASSOC);
                 if (count($cases)!==1 || (int)$cases[0]['ENROLLMENT_ID']!==$id || $cases[0]['ACTOR_ID']!==$m['actor']
@@ -137,6 +151,7 @@ final class CourseCancellationNoticeOutbox
                 if (($academic['uuid_academic_event']??null)!==$ack['proof']['uuid_academic_event']
                     || ($result['communication']['status']??null)!=='SUPPRESSED' || !self::sha($academic['recipient_hash']??null))
                     throw new \DomainException('CUR010 original student recipient not verified');
+                }
                 foreach ($plan as $i) if ($i['child_key']===$child['child_key'] && $i['role']==='STUDENT'
                     && $i['recipient_hash']!==$academic['recipient_hash']) throw new \DomainException('CUR010 student mailbox differs');
             }
