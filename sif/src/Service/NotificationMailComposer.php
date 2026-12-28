@@ -16,7 +16,7 @@ final class NotificationMailComposer
     public function prepare(\PDO $sif, \PDO $legacy, array $row, string $documentRoot, bool $allowGiftRender = false): array
     {
         $code = (string) ($row['TEMPLATE_CODE'] ?? '');
-        if($code===InvoicePaymentLinkMail::CODE)return (new InvoicePaymentLinkMail())->prepare($sif,$legacy,$row);
+        if($code===InvoicePaymentLinkMail::CODE)return (new InvoicePaymentLinkMail())->prepare($sif,$legacy,$row,$documentRoot);
         if ($code === GiftPaymentResguard::CODE) {
             return (new GiftPaymentResguard())->prepare($sif, $row);
         }

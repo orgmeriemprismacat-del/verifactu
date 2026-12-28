@@ -383,3 +383,17 @@
 .manual-invoice .manual-dialog .manual-inline{margin-top:14px}
 .manual-invoice .manual-linked-collection .manual-route-card .manual-button{margin:4px 8px 4px 0}
 @media(max-width:600px){.manual-invoice .manual-independent-actions{justify-content:flex-start}.manual-invoice .manual-dialog{padding:12px}.manual-invoice .manual-dialog-heading{margin:-12px -12px 12px;padding:10px 12px}}
+
+/* Manual invoice: real email sample and distinct fiscal/TPV results. */
+.manual-invoice .manual-check input[type=checkbox]{width:auto!important;min-width:16px;flex:0 0 16px;margin:3px 0 0!important;align-self:flex-start}
+.manual-invoice .manual-service-check{margin:8px 0 15px;align-items:center}
+.manual-invoice .manual-service-check[hidden]{display:none!important}
+.manual-invoice .manual-mail-frame{display:block;width:100%;height:clamp(580px,78vh,1000px);border:0;background:#edf1f5;border-radius:6px;margin-top:12px}
+.manual-invoice #manual-mail-retry-wrap{margin:14px 0}
+.manual-invoice #manual-issued-number{font-size:23px;font-weight:700;color:#36548e;margin:10px 0}
+.manual-invoice .manual-technical{font-size:12px;color:#667795;margin:8px 0}
+.manual-invoice .manual-success{background:#e8f4ec;border-color:#badbc6;color:#225c3c}
+.manual-invoice #manual-tpv-issue-result:not(:empty){border:1px solid #d6dfe8;background:#f4f7fb;padding:17px;border-radius:8px;margin:12px 0}
+.manual-invoice #manual-sif-availability button{margin-top:12px}
+.manual-invoice .manual-tpv-share{background:white;border:1px solid #d6dfe8;padding:14px;border-radius:8px;margin:12px 0}.manual-invoice .manual-tpv-share .manual-button{margin-right:8px}
+.manual-invoice .manual-validated{background:#edf5fb;color:#285d89;border-color:#c3dbea}.manual-invoice .manual-awaiting{background:#fff8e9;color:#79571a;border-color:#e8d1a0}

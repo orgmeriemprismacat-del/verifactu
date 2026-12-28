@@ -14,6 +14,7 @@ final class InvoicePaymentLinkService
 {
     public const SOURCE='INVOICE_COLLECTION';
     public const PATH='/api/invoice-payment/checkout.php';
+    public const PUBLIC_PATH='/factura/';
     public static function money(int $c):string {return GroupedUc004Coverage::money($c);}
     public static function expectedAmount(array $snapshot):string
     {
@@ -155,7 +156,17 @@ final class InvoicePaymentLinkService
             $shared=SharedInvoicePaymentLinkScope::isShared($scope);
             $numbers=self::payableNumbers($db,$scope,$f['NUM_VISIBLE']);
             $result=['invoice_number'=>implode(', ',$numbers),'invoice_numbers'=>$numbers,'amount'=>$amount,'payer_required'=>$shared,'gift_installments'=>$gift];
-            if(!$start)return $result;
+            if(!$start){
+                if(count($numbers)===1&&!$shared&&!$gift){
+                    $frozen=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db,$scope['fiscal_document']??$invoice);
+                    $result['billing_name']=(string)($frozen['payload']['billing']['name']??'');
+                    $result['formation_lines']=array_map(static fn(array $line):array=>[
+                        'concept'=>(string)($line['concept']??''),
+                        'detail'=>str_starts_with((string)($line['detail']??''),'Realitzat per: ')?explode("\n",(string)$line['detail'],2)[0]:''
+                    ],$frozen['payload']['lines']??[]);
+                }
+                return $result;
+            }
             $merchant=InvoicePaymentLinkRuntime::merchant();
             $order=(new RedsysDsOrderGenerator())->generate();
             $snap=['invoice_collection'=>self::canonical($scope),'link_version'=>(int)$row['VERSION_NO'],'public_id'=>$row['PUBLIC_ID']];
@@ -259,7 +270,7 @@ final class InvoicePaymentLinkService
             $uncovered=0;foreach($snapshot['members']??[] as $m){$residual=PartialInvoiceLinkRemainder::amounts($snapshot,$m['id_insc']??0,$m['idpag']??0);$uncovered+=$residual['remainder']??0;}
             if($uncovered>0)$result+=['partial_coverage'=>true,'uncovered_cents'=>$uncovered];
         }
-        if($url&&$row){$result['url']='https://pay-dev.prisma.cat'.self::PATH.'#'.InvoicePaymentLinkToken::sign($row['PUBLIC_ID'],(int)$row['VERSION_NO'],InvoicePaymentLinkRuntime::key());}
+        if($url&&$row){$result['url']='https://pay-dev.prisma.cat'.self::PUBLIC_PATH.'#'.InvoicePaymentLinkToken::sign($row['PUBLIC_ID'],(int)$row['VERSION_NO'],InvoicePaymentLinkRuntime::key());}
         return $result;
     }
     /** A substitution is a different display document, not a second

@@ -1100,7 +1100,8 @@ try {
             error_log('INTRA_MANUAL_SIF_REPLY action=PREVIEW http='.(int)($result['_http_status']??0));
             $reason=match($result['error']??null){
                 'Save the entity in Intranet before issuing its invoice'=>'Cal seleccionar i desar l’entitat fiscal abans de validar amb el SIF.',
-                'Invoice fiscal identity differs from confirmed saved entity'=>'Les dades fiscals no coincideixen amb la fitxa desada.',
+                'Invoice fiscal identity differs from confirmed saved entity'=>'Les dades fiscals no coincideixen amb la fitxa desada. Revisa la raó social, NIF, adreça, CP, població i província desada.',
+                'UC069 fiscal province is not valid'=>'Revisa i confirma la província fiscal de la fitxa.',
                 'Unpaid independent F1 requires completed service date and no payment declaration'=>'L’esborrany és vàlid, però el circuit fiscal independent pendent requereix confirmar la data real del servei abans d’emetre.',
                 'Invoice contact changed since confirmed preview','Invoice contact not saved for selected entity'=>'Selecciona un responsable desat d’aquesta entitat i torna a previsualitzar.',
                 'Additional saved contact is unavailable'=>'No es pot llegir el responsable complementari al SIF; comprova migració i permís SELECT.',
@@ -1215,6 +1216,7 @@ try {
             'receipt_mode'=>$result['receipt_mode'],
             'payment_status'=>$result['payment_status']??null,
             'economic_position'=>$result['economic_position']??null,
+            'payment_url'=>is_string($result['payment_url']??null)?$result['payment_url']:null,
             'num_visible'=>$result['num_visible'],
             'document_status'=>$result['document_status']??'PENDING',
             'pdf_document_id'=>$result['pdf_document_id']??null,
@@ -1263,6 +1265,7 @@ try {
             'receipt_mode'=>$result['receipt_mode']??null,
             'payment_status'=>$result['payment_status']??null,
             'economic_position'=>$result['economic_position']??null,
+            'payment_url'=>is_string($result['payment_url']??null)?$result['payment_url']:null,
             'aeat_status'=>$result['fiscal_status']??null,
             'aeat_transmission_enabled'=>is_bool($result['aeat_transmission_enabled']??null)?$result['aeat_transmission_enabled']:null];
     } elseif ($action==='SEND_OPTIONAL') {

@@ -5625,3 +5625,7 @@ Abast demanat per Meriem, completar Gestió de diners en mode transitori. Increm
 ### 28/12/2026 · DEC-UC004-MULTILINIA-RETORN-MIXT-2026-12-28-01
 
 [Decisió i evidència](DEC-UC004-MULTILINIA-RETORN-MIXT-2026-12-28-01.md): retorn conjunt M/E, compensació indirecta aplicada i reservada, i PACK/GRUP històric/V7 de membres disjunts amb cens exacte. Proves focals PASS; no GO emissió ni compensació nativa V7; MySQL/HTTP/hosting NV, flags intactes.
+
+### 28/12/2026 · DEC-INTRA-MANUAL-CORREU-TPV-2026-12-28-01
+
+Meriem demana recuperar el disseny pactat del correu de factura, revisar els casos TPV, corregir la previsualització i el resultat i utilitzar la URL de factura segura PAY. [Decisió i evidència](DEC-INTRA-MANUAL-CORREU-TPV-2026-12-28-01.md). Nova plantilla versionada, comparació fiscal normalitzada amb declaració explícita de província absent, enllaç curt amb fragment signat per evitar logs, TPV independent sobre comanda o F1 existent i confirmació de saldo al SIF. Flags, ACL i esquema intactes; proves pures PASS, comprovació visual, DEV real i desplegament NV.
