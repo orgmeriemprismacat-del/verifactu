@@ -129,37 +129,30 @@ final class InvoiceBeforePaymentLegacyPreparationService
     {
         $byGroup = [];
         foreach ($selection as $row) $byGroup[(int)$row['IDPAG']][(int)$row['ID']] = (string)$row['A_PAGAR'];
-        $own = !$web->inTransaction();
         try {
-            if ($own && ($web->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ') === false || !$web->beginTransaction()))
-                throw new \DomainException('UC091 WEB transaction evidence unavailable');
-            $result = [];
-            foreach ($byGroup as $idpag => $members) {
-                // Start a real InnoDB read before the server-side RR evidence probe.
-                $anchor = $web->prepare('SELECT ID FROM inscripcions WHERE ID=? FOR SHARE');
-                if (!$anchor || !$anchor->execute([array_key_first($members)]) || !$anchor->fetchColumn())
-                    throw new \DomainException('UC091 selected member missing');
-                $anchor->closeCursor();
-                $read = (new \Prisma\Sif\Repository\Uc091FrozenGroupQuoteReader())->readCommercial($web, $idpag);
-                foreach ($read['items'] as $item) {
-                    $i = $item['inscription']; $id = (int)$i['ID'];
-                    if (!array_key_exists($id, $members)) continue;
-                    $net = Uc004MultilineModel::cents($i['TOTAL']);
-                    if ($net !== Uc004MultilineModel::cents($members[$id]))
-                        throw new \DomainException('UC091 selected member price changed');
-                    $result[$id] = ['id_insc'=>$id, 'base'=>$i['IMPORT_BASE'], 'discount'=>$i['DESC_IMPORT'], 'net'=>$i['TOTAL']];
-                    unset($members[$id]);
-                }
-                if ($members !== []) throw new \DomainException('UC091 selected member missing');
-            }
-            ksort($result, SORT_NUMERIC);
-            return array_values($result);
-        } catch (\DomainException|\PDOException $error) {
+            return \Prisma\Sif\Repository\Uc091FrozenGroupQuoteReader::withUc004Snapshot($web,
+                static function (\Prisma\Sif\Repository\Uc091FrozenGroupQuoteReader $reader) use ($web, $byGroup): array {
+                    $result = [];
+                    foreach ($byGroup as $idpag => $members) {
+                        $read = $reader->readUc004Snapshot($web, $idpag);
+                        foreach ($read['items'] as $item) {
+                            $i = $item['inscription']; $id = (int)$i['ID'];
+                            if (!array_key_exists($id, $members)) continue;
+                            $net = Uc004MultilineModel::cents($i['TOTAL']);
+                            if ($net !== Uc004MultilineModel::cents($members[$id]))
+                                throw new \DomainException('UC091 selected member price changed');
+                            $result[$id] = ['id_insc'=>$id, 'base'=>$i['IMPORT_BASE'], 'discount'=>$i['DESC_IMPORT'], 'net'=>$i['TOTAL']];
+                            unset($members[$id]);
+                        }
+                        if ($members !== []) throw new \DomainException('UC091 selected member missing');
+                    }
+                    ksort($result, SORT_NUMERIC);
+                    return array_values($result);
+                });
+        } catch (\DomainException|\PDOException|\Prisma\Sif\Exception\SifException $error) {
             // Keep the readable net draft, never certify an invented original.
             // InitialIssue independently requires authoritative UC091 evidence.
             return [];
-        } finally {
-            if ($own && $web->inTransaction()) $web->rollBack();
         }
     }
 
