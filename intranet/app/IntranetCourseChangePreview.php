@@ -53,24 +53,26 @@ final class IntranetCourseChangePreview
         if ($price!==$auto) self::check(is_int($p['standard_cents']??null)
             && $price<=$p['standard_cents']);
         $due=$price+$fee-$paid;
-        self::check(in_array($d['choice'],['KEEP','REFUND_ALL','REFUND_PART','DECIDE_LATER','NONE'],true));
+        self::check(in_array($d['choice'],['KEEP','REFUND_ALL','REFUND_PART','REFUND_PART_HOLD','DECIDE_LATER','NONE'],true));
         $choice=$due<0 ? $d['choice'] : 'NONE';
-        self::check($choice==='REFUND_PART' || $d['partial']===0);
+        $partialChoice=in_array($choice,['REFUND_PART','REFUND_PART_HOLD'],true);
+        self::check($choice!=='REFUND_PART_HOLD'||$fee>0);
+        self::check($partialChoice || $d['partial']===0);
         $treatment=match($choice) {
             'NONE'=>'','KEEP'=>'reserva','REFUND_ALL'=>'devolucio-total','REFUND_PART'=>'devolucio-parcial',
-            'DECIDE_LATER'=>'decisio-pendent',default=>throw new RuntimeException('Tractament invàlid',422)
+            'REFUND_PART_HOLD'=>'parcial-pendent','DECIDE_LATER'=>'decisio-pendent',default=>throw new RuntimeException('Tractament invàlid',422)
         };
         self::check($due>=0 || $choice!=='NONE');
         // Consent is informational in a course change preview; keeping a remainder
         // does not transfer its ownership. Execution must validate funds separately.
-        $refund=$choice==='REFUND_ALL'?-$due:($choice==='REFUND_PART'?$d['partial']:0);
-        if ($choice==='REFUND_PART') self::check($refund>0 && $refund<-$due);
+        $refund=$choice==='REFUND_ALL'?-$due:($partialChoice?$d['partial']:0);
+        if ($partialChoice) self::check($refund>0 && $refund<-$due);
         // Match FAC044's partition semantics for presentation only. The
         // origin retains the requested or undecided return; anything expressly
         // kept follows the receipt to the destination. Never a wallet.
         // None of these estimates proves an allocation or opens a case.
         $excess=max(0,-$due);
-        $reserved_at_origin=$choice==='DECIDE_LATER'?$excess:$refund;
+        $reserved_at_origin=in_array($choice,['DECIDE_LATER','REFUND_PART_HOLD'],true)?$excess:$refund;
         $destination_paid=$paid-$reserved_at_origin;
         $kept_at_destination=$excess-$reserved_at_origin;
         $pending=max(0,$due);

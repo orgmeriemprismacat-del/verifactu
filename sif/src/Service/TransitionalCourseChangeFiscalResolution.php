@@ -81,6 +81,8 @@ final class TransitionalCourseChangeFiscalResolution
         self::check($held===$surplus&&($surplus===0
             ?(($n['refund']??null)===0&&($n['treatment']??null)==='')
             :((($n['treatment']??null)==='decisio-pendent'&&($n['refund']??null)===0)
+                ||(($n['treatment']??null)==='parcial-pendent'&&is_int($n['refund']??null)
+                    &&$n['refund']>0&&$n['refund']<$surplus)
                 ||(($n['treatment']??null)==='devolucio-total'&&($n['refund']??null)===$surplus))));
         return ['price'=>$price,'prior'=>$prior,'increment'=>$increment,'total'=>$price+$fee];
     }
