@@ -88,4 +88,9 @@ $check($rows['DOC-1']['invoice_total']==='1234.56' && $rows['DOC-1']['pdf_diagno
 $check($rows['DOC-2']['invoice_total']==='-1.20' && $rows['DOC-2']['pdf_diagnostic']==='NOT_READY' && $rows['DOC-2']['pdf_ids']===[],'non-ready PDF');
 $check($rows['DOC-3']['invoice_total']===null && $rows['DOC-3']['pdf_diagnostic']==='NO_RECORD','missing PDF and invalid total');
 $check(!array_key_exists('invoice_total',$byRef['DOC-8']),'economic history projection unchanged');
+$legacy=IntranetEnrollmentEconomicHistory::projectLegacyReference([
+    ['LEGACY_GROUP'=>'123','REFERENCE'=>'A2023/10','ISSUED_DATE'=>'2023-10-01','GENERATED'=>'2023-10-01']]);
+$check($legacy['status']==='LINKED' && $legacy['references'][0]['reference']==='A2023/10','Original group is reference evidence only');
+$check(IntranetEnrollmentEconomicHistory::projectLegacyReference([['LEGACY_GROUP'=>'0']])['status']==='NONE','Zero is not a group');
+$check(IntranetEnrollmentEconomicHistory::projectLegacyReference([['LEGACY_GROUP'=>'123'],['LEGACY_GROUP'=>'456']])['status']==='UNAVAILABLE','Mixed group rejected');
 echo "Consulta alumne selected economic history: PASS\n";

@@ -28,8 +28,45 @@ final class IntranetEnrollmentEconomicHistory
         if ($invoicesOnly && ($response['coverage']??null)!=='SELECTED_DOCUMENTS')
             throw new RuntimeException('Canal documental SIF pendent de desplegament coordinat.',503);
         $projection=self::project($response,$id,$dni,$invoicesOnly);
+        if ($invoicesOnly && !$projection['documents']) $projection['legacy_reference']=self::legacyInvoiceReference($id,$dni);
         self::assertEnrollment($id,$dni);
         return $projection;
+    }
+
+    /** Evidence from the exact original WEB group, not a SIF fiscal association.
+     * Only after the authorized SIF query succeeded with no results. Never
+     * regenerate a fiscal document or authorize PDF by the group reference. */
+    public static function legacyInvoiceReference(int $id,string $dni): array
+    {
+        require_once __DIR__.'/ConnexioWeb.php';
+        require_once __DIR__.'/IntranetStudentIdentityEditor.php';
+        $web=new ConnexioWeb();
+        try {
+            $web->connectarBD();
+            $rows=IntranetStudentIdentityEditor::rows($web->connexio,
+                'SELECT i.FACTURA_RELACIONADA AS LEGACY_GROUP,f.num AS REFERENCE,f.data AS ISSUED_DATE,f.generada AS GENERATED
+                 FROM inscripcions i LEFT JOIN factures f ON f.factura_relacionada=i.FACTURA_RELACIONADA AND i.FACTURA_RELACIONADA>0
+                 WHERE i.ID=? AND BINARY i.DNI=BINARY ? ORDER BY f.id LIMIT 51','is',[$id,$dni]);
+            return self::projectLegacyReference($rows);
+        } catch (Throwable $e) {
+            error_log('INTRA_CONTEXTUAL_LEGACY_INVOICE_REFERENCE_UNAVAILABLE class='.get_class($e));
+            return ['status'=>'UNAVAILABLE','references'=>[]];
+        } finally { if ($web->connexio instanceof mysqli) $web->desconectarBD(); }
+    }
+
+    public static function projectLegacyReference(array $rows): array
+    {
+        if (!$rows || count($rows)>50) return ['status'=>'UNAVAILABLE','references'=>[]];
+        $group=self::id($rows[0]['LEGACY_GROUP']??null);
+        if ($group===null) return ['status'=>'NONE','references'=>[]];
+        $references=[];
+        foreach ($rows as $row) {
+            if (self::id($row['LEGACY_GROUP']??null)!==$group) return ['status'=>'UNAVAILABLE','references'=>[]];
+            $ref=self::text($row['REFERENCE']??null);
+            if ($ref!==null && $ref!=='') $references[]=['reference'=>$ref,'date'=>self::text($row['ISSUED_DATE']??null),
+                'generated'=>($row['GENERATED']??null)!==null];
+        }
+        return ['status'=>'LINKED','references'=>$references];
     }
 
     public static function assertEnrollment(int $id,string $dni): void

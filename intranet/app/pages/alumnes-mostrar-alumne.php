@@ -207,7 +207,7 @@ try {
         <script src="/js/alumnes-canvi-curs.js?ver=9.19-uc071"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261227-v12-native-payer-fiscal"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery-baixa-v4b-profile-notes-dev-visual-info-refresh-cert-edition-modes-20261228-badges-uc071-info-web-retry-outline-row-wallet-acl-20261228-balances-baixa-expedient-wallet-refresh-proof-wallet-scope-read-info-read-recovery-invoice-context-pdf-20261228-wallet-v3-flow-retention-fields-cert-viewer-20261228-info-v3-design-info-edit-tab-uc071-retry-pdf-mini-acl-20261228-compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228-invoice-pdf-diagnostics-20261228"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery-baixa-v4b-profile-notes-dev-visual-info-refresh-cert-edition-modes-20261228-badges-uc071-info-web-retry-outline-row-wallet-acl-20261228-balances-baixa-expedient-wallet-refresh-proof-wallet-scope-read-info-read-recovery-invoice-context-pdf-20261228-wallet-v3-flow-retention-fields-cert-viewer-20261228-info-v3-design-info-edit-tab-uc071-retry-pdf-mini-acl-20261228-compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228-invoice-pdf-diagnostics-20261228-invoice-row-scope-20261228"></script>
 
 <!-- V12: la disponibilitat de cada matrícula és al llistat; el detall SIF es consulta a Pagament/Gestió de diners. -->
 <!-- La revisió del canvi de curs no activa cap escriptura. -->

@@ -5,6 +5,7 @@ require_once __DIR__.'/IntranetStudentIdentityEditor.php';
 require_once __DIR__.'/IntranetStudentProvince.php';
 require_once __DIR__.'/IntranetStudentProfileDetails.php';
 require_once __DIR__.'/IntranetStudentNotesReader.php';
+require_once __DIR__.'/IntranetStudentEnrollmentScope.php';
 
 /** Recovery view for the already authorized Consulta alumne READ action.
  * The legacy HTML is never returned unsanitized. Only exact, fresh WEB rows
@@ -15,7 +16,7 @@ final class IntranetStudentProfileRecovery
         FROM inscripcions WHERE DNI=? AND BINARY DNI=BINARY ? ORDER BY DATA_INSC DESC,ID DESC LIMIT 1';
     // Keep recovery independent of the debtor and edition queries. Apply the
     // same original visibility predicate, without reading economic fields.
-    public const ENROLLMENTS_SQL='SELECT ID,DNI,ANY,MES,CURS,Grup,TIPUS_INSC,`INSC CURS` AS INSCRIT,
+    public const ENROLLMENTS_SQL='SELECT ID,DNI,ANY,MES,CURS,Grup,TIPUS_INSC,FACTURA_RELACIONADA,`INSC CURS` AS INSCRIT,
         CASE WHEN `INSC CURS`!=\'D\' THEN 1 ELSE 0 END AS VISIBLE_ORIGINAL
         FROM inscripcions WHERE DNI=? AND BINARY DNI=BINARY ? ORDER BY DATA_INSC DESC,ID DESC LIMIT 2001';
 
@@ -107,7 +108,7 @@ final class IntranetStudentProfileRecovery
             $kind=(string)($r['TIPUS_INSC']??'');$state=(string)($r['INSCRIT']??'');
             [$kindLabel,$kindClass]=$types[$kind]??[$kind!==''?$kind:'No consta',''];
             [$stateLabel,$stateClass]=$states[$state]??[$state!==''?$state:'No consta','grey'];
-            $html.='<tr data-v12-incomplete="1"><td><span class="v12-scope-kind '.$kindClass.'">'.$esc($kindLabel).'</span></td>'
+            $html.='<tr data-v12-incomplete="1" data-v12-invoice-linked="'.(IntranetStudentEnrollmentScope::hasInvoiceReference($r['FACTURA_RELACIONADA']??null)?'1':'0').'"><td><span class="v12-scope-kind '.$kindClass.'">'.$esc($kindLabel).'</span></td>'
                 .'<td>'.$esc($r['ANY']??'').'</td><td>'.$esc($r['MES']??'').'</td><td>'.$esc($r['CURS']??'').'</td>'
                 .'<td><span class="v3-state v3-'.$stateClass.'">'.$esc($stateLabel).'</span></td><td>'.$esc($r['Grup']??'').'</td><td>';
             if (preg_match('/^[1-9][0-9]{0,9}$/D',$id)===1 && (int)$id<=2147483647) {
