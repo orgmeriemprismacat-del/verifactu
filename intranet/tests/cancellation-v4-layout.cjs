@@ -53,6 +53,8 @@ const styles=['assets/vendor/bootstrap.min.css','assets/css/general.min.css','as
                     metrics:columns('.pr-metrics'),choices:columns('.pr-options'),
                     overflow:['.modal-body','.pr-baixa','.pr-draft','.modal-footer','.pr-withdraw-actions']
                         .filter(s=>find(s).scrollWidth>find(s).clientWidth+1),
+                    header:style('.modal-header').backgroundColor,
+                    choice:style('.pr-baixa input[type=radio]').accentColor,
                     primary:style('[data-prepare]').backgroundColor,
                     secondary:style('.pr-withdraw-actions [data-bs-dismiss]').backgroundColor
                 };
@@ -64,6 +66,8 @@ const styles=['assets/vendor/bootstrap.min.css','assets/css/general.min.css','as
             assert.equal(sizes.metrics,width<=410?2:width<=740?3:6);
             assert.equal(sizes.choices,width<=720?1:2);
             assert.deepEqual(sizes.overflow,[]);
+            assert.equal(sizes.header,'rgb(72, 106, 169)');
+            assert.equal(sizes.choice,'rgb(72, 106, 169)');
             assert.equal(sizes.primary,'rgb(72, 106, 169)');
             assert.equal(sizes.secondary,'rgb(240, 248, 255)');
         }
