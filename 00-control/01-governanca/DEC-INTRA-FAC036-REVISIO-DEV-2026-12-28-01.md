@@ -20,3 +20,11 @@ Data 28/12/2026. Aprovació de Meriem: revisar i corregir els bloquejos funciona
 - Ajornats: múltiples destinataris fiscals o expedients incompatibles, regularitzacions de fons consumits i repartiments excepcionals; no es relaxen ni s'estenen els propietaris econòmics. Cap canvi del criteri fiscal, cap GO de release.
 
 Estat: IMPLEMENTAT i PROVAT sense BD; pendent verificació i desplegament DEV.
+
+## Correcció urgent de la càrrega inicial (28/12/2026)
+
+Meriem informa que després de #2623 només apareixen les pestanyes i els passos. Causa reproduïda executant el bootstrap real de cobrament independent: `updateCollectionControls()` llegia `linkedDispatching` abans de la declaració `let` (ReferenceError), interrompent l'assistent abans de `syncOrigin()`. Els panells HTML inicialment ocults romanien ocults.
+
+Hotfix: inicialitzar l'exclusió mútua compartida abans de la primera crida, preservar tots els controls i gates previs, mostrar missatge de càrrega i diagnòstic visible si falla la inicialització, bloquejar controls parcialment inicialitzats en aquest cas. Fitxers DEV INTRA: `public/js/facturacio-crear-factura-manual.js`, `app/pages/facturacio-crear-factura-manual.php`. Sense DDL, PAY, flags, canvis fiscals ni enviaments. No revertir el registre TPV de #2623.
+
+Evidència: la nova prova `intranet/tests/manual-invoice-startup.test.cjs` falla sobre el bootstrap anterior amb la mateixa excepció, passa amb el corregit; executa també les transicions d'origen i bloqueig de cobrament i comprova el diagnòstic d'error. 11 suites Node i lint PHP/JS PASS. L'instal·lació Chromium de l'entorn no disposa del binari executable; validació visual en navegador DEV pendent després del desplegament.

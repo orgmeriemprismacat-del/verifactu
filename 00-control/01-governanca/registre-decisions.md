@@ -6005,3 +6005,5 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-CONTRACTE-HMAC-ADMISSIO-2026-12-28-01
 
 [Correcció i traçabilitat](DEC-CUR010-CONTRACTE-HMAC-ADMISSIO-2026-12-28-01.md): incorporar les dues accions d’admissió al client HMAC CUR010 DEV existent que les rebutjava localment; diagnòstic segur, sense flags, cron ni DDL. QA DEV NV.
+
+**Correcció FAC-036 · 28/12/2026 (després de #2623):** [DEC-INTRA-FAC036-REVISIO-DEV-2026-12-28-01](DEC-INTRA-FAC036-REVISIO-DEV-2026-12-28-01.md#correcció-urgent-de-la-càrrega-inicial-28122026). Eliminat ReferenceError d'inicialització de l'assistent; diagnòstic visible i bloqueig de controls en cas de fallada. Reproducció i prova JS d'arrencada PASS; desplegament DEV pendent.

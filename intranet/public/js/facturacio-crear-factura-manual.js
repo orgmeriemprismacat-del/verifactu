@@ -2,6 +2,8 @@
 (function () {
   const root = document.getElementById('manual-invoice-workspace');
   if (!root) return;
+  const startupStatus=document.getElementById('manual-startup-status');
+  try {
   const form = document.getElementById('manual-invoice-form');
   // Referència orientativa de l’analitzador: mai acredita un cobrament.
   const tpvMatch = /^#tpv=([A-Za-z0-9]{1,32})$/.exec(window.location.hash);
@@ -39,6 +41,9 @@
   let recoveringEntity = false;
   let preview = null, independentReportKey=null;
   let busy = false;
+  // Shared by the independent PENDING collection and the linked terminal.
+  // Initialize before the first synchronous updateCollectionControls().
+  let linkedDispatching=false;
   let receiptLookupGeneration = 0;
   let issueCommand = null;
   let sifPreview = null;
@@ -2137,7 +2142,6 @@
   const linkedHistory=document.getElementById('manual-linked-history');
   const linkedRecover=document.getElementById('manual-linked-recover');
   let linkedHistoryGeneration=0;
-  let linkedDispatching=false;
   function validLinkedCommand(id){return typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id);}
   // A verified command status provides metadata, not permission to read bytes.
   // Download uses the same UC080 endpoint and independent ACL as the invoice tab.
@@ -3790,6 +3794,7 @@
   syncServiceDate();
   showStep(1);
   syncOrigin();
+  if(startupStatus)startupStatus.hidden=true;
   restoreCurrentManualInvoice().then(()=>{
     if(!tpvHandoffToken)return;
     if(issueRecoveryPending||issueDispatched){alertMessage('Recupera primer l’operació anterior. Després torna a obrir l’enllaç del TPV.');return;}
@@ -3798,6 +3803,17 @@
   recoverEntityFromAudit();
   if(root.dataset.environment==='development')loadLinkedHistory();
   else document.getElementById('manual-linked-recovery-panel').hidden=false;
+  }catch(error){
+    // If initialization fails, do not leave a blank page or a partially
+    // wired economic action. This does not alter any server-side gate.
+    for(const control of root.querySelectorAll('button,input,select,textarea'))control.disabled=true;
+    const message=startupStatus||document.getElementById('manual-status');
+    if(message){
+      message.hidden=false;message.setAttribute('role','alert');
+      message.textContent='No s’ha pogut inicialitzar l’assistent de factura manual. Recarrega la pàgina. Si el problema persisteix, comunica la incidència a informàtica.';
+    }
+    console.error('Manual invoice startup failed',error);
+  }
 })();
 
 

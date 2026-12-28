@@ -76,6 +76,7 @@ try {
     </label>
     <div class="manual-recovery" id="manual-recovery-notice" hidden><strong>Tens una operació pendent de confirmar</strong><p>Consulta el resultat abans de tornar a emetre o registrar el cobrament.</p><button type="button" class="manual-button" id="manual-recover-current" hidden>Recuperar operació</button></div>
   </section>
+  <p id="manual-startup-status" class="manual-note" role="status">Carregant l’assistent de factura manual. Si no apareix la cerca, recarrega la pàgina.</p>
   <dialog id="manual-tpv-collection" class="manual-dialog" aria-labelledby="manual-tpv-collection-title">
     <div class="manual-dialog-heading">
       <h3 id="manual-tpv-collection-title">Cobrar factura independent</h3>
