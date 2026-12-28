@@ -655,4 +655,4 @@ Els canvis de l'àrea USOC i devolucions estan reagrupats a **PR #608** (branca 
 
 ### CUR-010 · admissió PHP sense rutines SQL
 
-[Decisió i runbook DEV](../../00-control/01-governanca/DEC-CUR010-PHP-RETIRADA-SQL-2026-12-28-01.md). Els consumidors PHP ja no consulten les funcions SQL del 25/12. Els candidats històrics no són prerequisit de la nova ruta; calen les taules auxiliars i la qualificació d'escriptors efectius. No executar els DROP automàticament ni prendre l'absència de triggers com a garantia de concurrència.
+[Decisió i runbook DEV](../../00-control/01-governanca/DEC-CUR010-PHP-RETIRADA-SQL-2026-12-28-01.md). Els consumidors PHP ja no consulten les funcions SQL del 25/12. Els candidats històrics no són prerequisit de la nova ruta; calen les taules auxiliars. [Acord posterior DEV](../../00-control/01-governanca/DEC-CUR010-AJORNAMENT-ACREDITACIO-DEV-2026-12-28-01.md): s’ajorna l’acreditació d'escriptors com a requisit de l'anul·lació DEV, sense retirar els leases ni markers. La qualificació operativa es manté com a revisió futura. No executar els DROP automàticament ni prendre l'absència de triggers com a garantia de concurrència.

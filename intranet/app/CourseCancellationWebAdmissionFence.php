@@ -5,7 +5,7 @@ use Prisma\Sif\Repository\EditionCancellationManifestRepository as Roots;
 require_once __DIR__.'/Cur010WebEditionAdmission.php';
 
 /** WEB exclusion marker, NOT a new root or financial/academic journal.
- * The canonical SIF root remains the authority for release. Qualified PHP owners hold the same edition lease.
+ * The canonical SIF root remains the authority for release. Participating PHP owners hold the same edition lease.
  * Only the private CUR010 owner is granted INSERT/DELETE of the auxiliary marker. */
 final class CourseCancellationWebAdmissionFence
 {
@@ -47,7 +47,7 @@ final class CourseCancellationWebAdmissionFence
         return Cur010WebEditionAdmission::marker($this->web,$this->scope['edition_id'],$lock?'UPDATE':null);
     }
 
-    /** Marker comes BEFORE the SIF root/census. Any qualified participating writer owns the same lease until its commit;
+    /** Marker comes BEFORE the SIF root/census. Any participating writer owns the same lease until its commit;
      * later writers cannot obtain it until the marker/root is reconciled. */
     private function change(bool $claim):void
     {
@@ -71,10 +71,10 @@ final class CourseCancellationWebAdmissionFence
         }
     }
 
-    private function qualified():bool
+    private function runtimeReady():bool
     {
         try {
-            return \Prisma\Sif\Service\Cur010PhpAdmissionReadiness::qualified($this->web);
+            return \Prisma\Sif\Service\Cur010PhpAdmissionReadiness::runtimeReady($this->web);
         } catch (Throwable) {return false;}
     }
 
@@ -82,7 +82,7 @@ final class CourseCancellationWebAdmissionFence
     {
         try {
             return $this->active && $this->leaseHeld()
-                && $this->qualified()
+                && $this->runtimeReady()
                 && $this->marker(false)===$this->scope['request_id'];
         } catch (Throwable) {return false;}
     }
@@ -94,9 +94,9 @@ final class CourseCancellationWebAdmissionFence
             || $this->sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
             || $this->web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
             throw new DomainException('CUR010 WEB admission unavailable',503);
-        // A marker is not a fence without the independently reviewed PHP owners.
-        if (!$this->qualified())
-            throw new DomainException('CUR010_ADMISSION_UNQUALIFIED',503);
+        // The DEV runtime requires a compatible physical schema and the actual lease.
+        if (!$this->runtimeReady())
+            throw new DomainException('CUR010_ADMISSION_SCHEMA_REQUIRED',503);
         $exists=$this->rootExists();
         if (!$exists) {
             if ($resumeOnly) {

@@ -64,9 +64,9 @@ final class CourseStatusExecutionBridge
             $client=SifInternalApiClient::forCourseStatus();
             if (Cur010IntranetEconomicPort::readiness($web,$client,$actor,$roles)) {
                 $status=Cur010IntranetEconomicPort::cancellationStatus($web,$client,$actor,$roles);
-                self::$renderCancellationReady=$status['qualified'];
+                self::$renderCancellationReady=$status['ready'];
                 if (self::$renderRecoveryAuthorized) self::$renderCancellationDiagnostic=$status['diagnostic']??null;
-                return true; // cancellation qualification never blocks ordinary transitions
+                return true; // cancellation admission never blocks ordinary transitions
             }
             self::$renderIssue='No es pot acreditar el bloqueig compartit entre WEB DEV i SIF DEV (mateix servidor MySQL).';
         } catch (Throwable $e) {

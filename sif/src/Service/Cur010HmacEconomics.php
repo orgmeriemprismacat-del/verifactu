@@ -40,28 +40,6 @@ final class Cur010HmacEconomics
         return $uuid!==''&&$this->sif->query('SELECT @@server_uuid')->fetchColumn()===$uuid
             &&$this->web->query('SELECT @@server_uuid')->fetchColumn()===$uuid;
     }
-    /** Two real sessions, ephemeral lock, no academic or fiscal effects.
-     * This tests MySQL exclusion only; it is not writer qualification. */
-    private function probeMutex(string $server):bool
-    {
-        $name='cur010:probe:'.bin2hex(random_bytes(16));
-        try {
-            if (!$this->sameServer($server)||$this->web->inTransaction()||$this->sif->inTransaction()) return false;
-            $first=(string)$this->web->query('SELECT CONNECTION_ID()')->fetchColumn();
-            $second=(string)$this->sif->query('SELECT CONNECTION_ID()')->fetchColumn();
-            if ($first===$second||!preg_match('/^[1-9][0-9]*$/D',$first)||!preg_match('/^[1-9][0-9]*$/D',$second)) return false;
-            if ((string)self::query($this->web,'SELECT GET_LOCK(?,0)',[$name])->fetchColumn()!=='1') return false;
-            if ((string)self::query($this->sif,'SELECT GET_LOCK(?,0)',[$name])->fetchColumn()!=='0') return false;
-            if ((string)self::query($this->web,'SELECT RELEASE_LOCK(?)',[$name])->fetchColumn()!=='1') return false;
-            return (string)self::query($this->sif,'SELECT GET_LOCK(?,0)',[$name])->fetchColumn()==='1';
-        } catch (\Throwable) {return false;}
-        finally {
-            foreach ([$this->web,$this->sif] as $db) {
-                try {self::query($db,'SELECT RELEASE_LOCK(?)',[$name]);}
-                catch (\Throwable) {error_log('CUR010 diagnostic lock cleanup uncertain');}
-            }
-        }
-    }
     private function lock(array $s,array $lease,?string $edition=null):bool
     {
         try {
@@ -75,7 +53,7 @@ final class Cur010HmacEconomics
     private function marker(array $s):bool
     {
         return self::query($this->web,'SELECT a.REQUEST_ID FROM curs c JOIN intra_cur010_edition_admission a ON a.`ANY`=c.`ANY` AND a.MES=c.MES AND a.CURS=c.CURS WHERE c.`ANY`=? AND c.MES=? AND c.CURS=?',explode(':',$s['edition_id'],3))->fetchAll(PDO::FETCH_COLUMN)===[$s['request_id']]
-            && Cur010PhpAdmissionReadiness::qualified($this->web);
+            && Cur010PhpAdmissionReadiness::runtimeReady($this->web);
     }
     private function roster(array $m):void
     {
@@ -230,16 +208,14 @@ final class Cur010HmacEconomics
         $action=$p['action']??null;
         if ($action==='readiness'&&count($p)===2&&is_string($p['server']??null))
             return ['ready'=>$this->sameServer($p['server'])];
-        // Read-only UI advisory. It never grants admission or claims a
-        // marker; the scoped admission_readiness action still checks leases.
+        // Read-only DEV UI advisory: this is runtime readiness, not accreditation.
+        // The scoped action below still requires real edition and request leases.
         if ($action==='cancellation_readiness'&&count($p)===2&&is_string($p['server']??null)) {
             $same=$this->sameServer($p['server']);
-            if ($this->actor!=='meriem_developer')
-                return ['qualified'=>$same&&Cur010PhpAdmissionReadiness::qualified($this->web)];
-            $diagnostic=$same?Cur010PhpAdmissionReadiness::diagnostic($this->web):'SERVER_MISMATCH';
-            $mutex=$same&&$this->probeMutex($p['server']);
-            return ['qualified'=>$diagnostic==='QUALIFIED'&&$mutex,'diagnostic'=>$diagnostic,
-                'concurrency'=>$mutex?'VERIFIED':'UNVERIFIED'];
+            $ready=$same&&Cur010PhpAdmissionReadiness::runtimeReady($this->web);
+            if ($this->actor!=='meriem_developer') return ['ready'=>$ready];
+            return ['ready'=>$ready,'diagnostic'=>!$same?'SERVER_MISMATCH':($ready?'RUNTIME_READY':'SCHEMA_INVALID'),
+                'accreditation'=>'DEFERRED'];
         }
         $s=$p['scope']??null;$lease=$p['lease']??null;$args=$p['args']??null;
         self::need(count($p)===4&&is_string($action)&&is_array($s)&&array_keys($s)===['edition_id','request_id','actor']
@@ -251,9 +227,9 @@ final class Cur010HmacEconomics
         self::need($held(),'CUR010_LEASE_LOST');
         if ($action==='admission_readiness') {
             self::need($args===[]);
-            $qualified=Cur010PhpAdmissionReadiness::qualified($this->web);
+            $ready=Cur010PhpAdmissionReadiness::runtimeReady($this->web);
             self::need($held(),'CUR010_LEASE_LOST');
-            return ['qualified'=>$qualified];
+            return ['ready'=>$ready];
         }
         if ($action==='ingress') {
             try {

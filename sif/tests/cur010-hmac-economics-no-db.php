@@ -8,7 +8,7 @@ use Prisma\Sif\Repository\EditionCancellationManifestRepository;
 function ok(bool $v,string $why):void {if(!$v)throw new RuntimeException($why);echo "PASS $why\n";}
 function denied(Closure $f,string $why):void {try {$f();} catch (Throwable) {ok(true,$why);return;}throw new RuntimeException($why);}
 final class Cur010LeaseDb extends PDO {
-    public string $server='server-A';public string $schema;public string $owner='42';public array $roots=[];public ?string $marker=null;public bool $qualified=true;
+    public string $server='server-A';public string $schema;public string $owner='42';public array $roots=[];public ?string $marker=null;public bool $schemaReady=false;
     public function __construct(string $schema){$this->schema=$schema;}
     public function inTransaction():bool {return false;}
     public function getAttribute(int $attr):mixed {return $attr===PDO::ATTR_ERRMODE?PDO::ERRMODE_EXCEPTION:null;}
@@ -26,6 +26,28 @@ final class Cur010LeaseStatement extends PDOStatement {
         throw new LogicException('unexpected query '.$this->sql);
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {
+        // Metadata shape only: exercise the real schema validator without a host or proof file.
+        if(str_contains($this->sql,'information_schema.TABLES')) {
+            if (!$this->db->schemaReady) return [];
+            return array_map(static fn($t)=>['TABLE_NAME'=>$t,'ENGINE'=>'InnoDB'],
+                ['curs','inscripcions','intra_course_cancellation_2008','intra_cur010_edition_admission','intra_cur010_specialist_academic','regal','respGrups']);
+        }
+        if(str_contains($this->sql,'information_schema.COLUMNS')) {
+            $r=[];
+            foreach (['curs','intra_cur010_edition_admission'] as $table)
+                foreach (['ANY'=>'int','MES'=>'char(2)','CURS'=>'varchar(50)'] as $name=>$type)
+                    $r[]=['TABLE_NAME'=>$table,'COLUMN_NAME'=>$name,'COLUMN_TYPE'=>$type,'COLLATION_NAME'=>$name==='ANY'?null:'utf8mb4_bin','IS_NULLABLE'=>'NO'];
+            $r[]=['TABLE_NAME'=>'intra_cur010_edition_admission','COLUMN_NAME'=>'REQUEST_ID','COLUMN_TYPE'=>'char(32)','COLLATION_NAME'=>'ascii_bin','IS_NULLABLE'=>'NO'];
+            return $r;
+        }
+        if(str_contains($this->sql,'information_schema.STATISTICS')) {
+            $r=[];
+            foreach (['curs','intra_cur010_edition_admission'] as $table)
+                foreach (['ANY','MES','CURS'] as $i=>$name)
+                    $r[]=['TABLE_NAME'=>$table,'INDEX_NAME'=>'PRIMARY','NON_UNIQUE'=>0,'SEQ_IN_INDEX'=>$i+1,'COLUMN_NAME'=>$name,'SUB_PART'=>null];
+            $r[]=['TABLE_NAME'=>'inscripcions','INDEX_NAME'=>'idx_idpag','NON_UNIQUE'=>1,'SEQ_IN_INDEX'=>1,'COLUMN_NAME'=>'IDPAG','SUB_PART'=>null];
+            return $r;
+        }
         if(str_contains($this->sql,'SELECT a.REQUEST_ID FROM curs c JOIN intra_cur010_edition_admission'))return $this->db->marker===null?[]:[$this->db->marker];
         if(str_contains($this->sql,'edition_lifecycle_event'))return str_contains($this->sql,'PRODUCT_EDITION=?')?$this->db->roots:[];
         throw new LogicException('unexpected query '.$this->sql);
@@ -39,24 +61,30 @@ try {
     $sif=new Cur010LeaseDb('sif_dev');$web=new Cur010LeaseDb('web_dev');
     $owner=new Cur010HmacEconomics($sif,$web,'secretaria');
     ok($owner->run(['action'=>'readiness','server'=>'server-A'])===['ready'=>true],'same MySQL server required');
-    ok($owner->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['qualified'=>false],'advisory never qualifies absent evidence');
+    ok($owner->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['ready'=>false],'advisory rejects missing physical schema');
     $web->server='server-B';
     ok($owner->run(['action'=>'readiness','server'=>'server-A'])===['ready'=>false],'different MySQL server blocked');
-    ok($owner->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['qualified'=>false],'advisory rejects different server');
+    ok($owner->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['ready'=>false],'advisory rejects different server');
     $developer=new Cur010HmacEconomics($sif,$web,'meriem_developer');
-    ok($developer->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['qualified'=>false,'diagnostic'=>'SERVER_MISMATCH','concurrency'=>'UNVERIFIED'],'developer diagnostic fails closed on different server');
+    ok($developer->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['ready'=>false,'diagnostic'=>'SERVER_MISMATCH','accreditation'=>'DEFERRED'],'developer diagnostic fails closed on different server');
     $web->server='server-A';
     $devResult=$developer->run(['action'=>'cancellation_readiness','server'=>'server-A']);
-    ok($devResult===['qualified'=>false,'diagnostic'=>'SCHEMA_INVALID','concurrency'=>'UNVERIFIED'],'developer diagnostic cannot qualify missing schema or unverified mutex');
+    ok($devResult===['ready'=>false,'diagnostic'=>'SCHEMA_INVALID','accreditation'=>'DEFERRED'],'developer diagnostic denies missing schema');
+    $web->schemaReady=true;
+    ok($owner->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['ready'=>true],'runtime advisory accepts schema without requiring private proof');
+    ok($developer->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['ready'=>true,'diagnostic'=>'RUNTIME_READY','accreditation'=>'DEFERRED'],'developer readiness is not an accreditation');
     $scope=['edition_id'=>'2027:01:ACO','request_id'=>str_repeat('a',32),'actor'=>'secretaria'];
     $admission=(new ReflectionClass(Cur010HmacEconomics::class))->getMethod('marker');
     ok(!$admission->invoke($owner,$scope),'PAY rejects absent auxiliary marker');
     $web->marker=str_repeat('b',32);ok(!$admission->invoke($owner,$scope),'PAY rejects foreign auxiliary marker');
-    $web->marker=$scope['request_id'];ok(!$admission->invoke($owner,$scope),'PAY rejects exact marker without actual PHP evidence');
-    $web->qualified=false;ok(!$admission->invoke($owner,$scope),'PAY rejects unqualified auxiliary marker');
-    $web->qualified=true;$web->marker=null;
+    $web->marker=$scope['request_id'];ok($admission->invoke($owner,$scope),'PAY accepts exact marker with compatible physical schema without private proof');
+    $web->schemaReady=false;ok(!$admission->invoke($owner,$scope),'PAY rejects incompatible physical schema');
+    $web->marker=null;
     $check=['action'=>'admission_readiness','scope'=>$scope,'lease'=>['server'=>'server-A','connection'=>'42'],'args'=>[]];
-    ok($owner->run($check)===['qualified'=>false],'read-only qualification denies missing evidence before marker');
+    ok($owner->run($check)===['ready'=>false],'admission denies incompatible physical schema before marker');
+    $web->schemaReady=true;
+    ok($owner->run($check)===['ready'=>true],'scoped admission accepts compatible schema without evidence');
+    $sif->owner='7';denied(fn()=>$owner->run($check),'admission still denies lost lease');$sif->owner='42';
     $p=['action'=>'ingress','scope'=>$scope,'lease'=>['server'=>'server-A','connection'=>'42'],'args'=>[]];
     ok($owner->run($p)===['available'=>true],'actual external edition and request locks may authorize economic read');
     $m=['operation_id'=>str_repeat('b',32),'event_uuid'=>'12345678-1234-1234-1234-123456789abc','actor'=>'secretaria',
@@ -80,6 +108,7 @@ try {
     ok(EditionCancellationManifestRepository::editionLock($scope['edition_id'])==='cur010:'.substr(hash('sha256','edition:'.$scope['edition_id']),0,56),'same lock namespace');
     $src=file_get_contents(__DIR__.'/../src/Service/Cur010HmacEconomics.php');
     $native=file_get_contents(__DIR__.'/../src/Service/Cur010NativeEconomics.php');
+    ok(!str_contains($src,'Cur010PhpAdmissionReadiness::qualified(')&&!str_contains($native,'Cur010PhpAdmissionReadiness::qualified('),'no proof-dependent gate in HMAC or specialist owner');
     ok(!str_contains($src,'IntranetCourseStateManager')&&!str_contains($src,'curl_init')&&!str_contains($native,'UPDATE inscripcions')
         &&!str_contains($native,'EnrollmentCancellationRuntime::withdrawal'),'PAY has no academic writer or reverse transport');
     $local=file_get_contents(__DIR__.'/../../intranet/app/Cur010NativeAcademicWriter.php');

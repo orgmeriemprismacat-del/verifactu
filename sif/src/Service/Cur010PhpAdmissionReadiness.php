@@ -100,6 +100,18 @@ final class Cur010PhpAdmissionReadiness
         $bytes=file_get_contents($file);
         return is_string($bytes)&&$bytes!==''?$bytes:null;
     }
+    /** DEV transitional admission: validate actual schema only. Runtime owners
+     * must independently hold and verify the edition/request leases and marker.
+     * Operational writer accreditation remains separate and can be reapplied
+     * after the responsible party reviews the deployed channels. */
+    public static function runtimeReady(PDO $web):bool
+    {
+        if (getenv('SIF_ENV')!=='development') return false;
+        try {self::schemaDigest($web);return true;}
+        catch (\Throwable) {return false;}
+    }
+
+    /** Evidence-only certification. Never equate runtimeReady with qualification. */
     public static function qualified(PDO $web):bool
     {return self::diagnostic($web,false)==='QUALIFIED';}
 

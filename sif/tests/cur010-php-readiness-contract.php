@@ -31,4 +31,9 @@ foreach (['server','schema','release','expiry','future','channel','unknown','raw
     check(!R::validate($q,$s,$schema,$release,$now),'reject '.$bad);
 }
 check(!R::validate(['qualified'=>true],$server,$sha,$sha,$now),'boolean cannot qualify');
+$runtimeSource=file_get_contents(__DIR__.'/../src/Service/Cur010PhpAdmissionReadiness.php');
+$runtimeMethod=substr($runtimeSource,strpos($runtimeSource,'public static function runtimeReady('),
+    strpos($runtimeSource,'public static function qualified(')-strpos($runtimeSource,'public static function runtimeReady('));
+check(str_contains($runtimeMethod,'self::schemaDigest($web)')&&!str_contains($runtimeMethod,'privateFile(')
+    &&!str_contains($runtimeMethod,'diagnostic(')&&!str_contains($runtimeMethod,'qualified('),'transitional admission never reads proof; actual schema required');
 echo "CUR010 PHP readiness contract PASS\n";
