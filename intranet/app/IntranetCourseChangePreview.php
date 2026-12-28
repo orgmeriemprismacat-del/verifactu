@@ -53,14 +53,14 @@ final class IntranetCourseChangePreview
         if ($price!==$auto) self::check(is_int($p['standard_cents']??null)
             && $price<=$p['standard_cents']);
         $due=$price+$fee-$paid;
-        self::check(in_array($d['choice'],['KEEP','REFUND_ALL','REFUND_PART','REFUND_PART_HOLD','DECIDE_LATER','NONE'],true));
+        self::check(in_array($d['choice'],['KEEP','REFUND_ALL','REFUND_PART','REFUND_PART_HOLD','LINK_HOLD','DECIDE_LATER','NONE'],true));
         $choice=$due<0 ? $d['choice'] : 'NONE';
         $partialChoice=in_array($choice,['REFUND_PART','REFUND_PART_HOLD'],true);
-        self::check($choice!=='REFUND_PART_HOLD'||$fee>0);
+        self::check(!in_array($choice,['REFUND_PART_HOLD','LINK_HOLD'],true)||$fee>0);
         self::check($partialChoice || $d['partial']===0);
         $treatment=match($choice) {
             'NONE'=>'','KEEP'=>'reserva','REFUND_ALL'=>'devolucio-total','REFUND_PART'=>'devolucio-parcial',
-            'REFUND_PART_HOLD'=>'parcial-pendent','DECIDE_LATER'=>'decisio-pendent',default=>throw new RuntimeException('Tractament invàlid',422)
+            'LINK_HOLD'=>'reserva-vinculada','REFUND_PART_HOLD'=>'parcial-pendent','DECIDE_LATER'=>'decisio-pendent',default=>throw new RuntimeException('Tractament invàlid',422)
         };
         self::check($due>=0 || $choice!=='NONE');
         // Consent is informational in a course change preview; keeping a remainder
@@ -72,7 +72,7 @@ final class IntranetCourseChangePreview
         // kept follows the receipt to the destination. Never a wallet.
         // None of these estimates proves an allocation or opens a case.
         $excess=max(0,-$due);
-        $reserved_at_origin=in_array($choice,['DECIDE_LATER','REFUND_PART_HOLD'],true)?$excess:$refund;
+        $reserved_at_origin=in_array($choice,['DECIDE_LATER','REFUND_PART_HOLD','LINK_HOLD'],true)?$excess:$refund;
         $destination_paid=$paid-$reserved_at_origin;
         $kept_at_destination=$excess-$reserved_at_origin;
         $pending=max(0,$due);

@@ -204,6 +204,7 @@ scope.window.PrismaCourseChange.mount(feeBody,{source:feeSource,catalog},()=>tru
             confirmation:{enabled:true,status:'NONE',can_confirm:true},
             review:draft&&{...draft,adjustment:0,fee_prior:0,fee_increment:1500,due:-1500,refund:0,excess:1500,
                 destination_paid:12000,reserved_at_origin:0,kept_at_destination:1500,pending:0,mail:[],notice:[],
+                ...(draft.choice==='LINK_HOLD'?{destination_paid:10500,reserved_at_origin:1500,kept_at_destination:0,treatment:'reserva-vinculada'}:{}),
                 ...(draft.choice==='REFUND_PART_HOLD'?{destination_paid:10500,reserved_at_origin:1500,
                     kept_at_destination:0,refund:600,treatment:'parcial-pendent'}:{})}});
         return this;
@@ -216,6 +217,12 @@ assert(!feeBody.children[1].hidden);
 assert.match(feeBody.children[1].text,/circuit fiscal no admet/);
 assert(!feeBody.all().some(el=>el.label==='Confirma el canvi'));
 assert.equal(feeCommands.length,0);
+feeBody.all().find(el=>el.label==='Tornar a editar').onclick();
+select(disposition,'LINK_HOLD');
+disposition.selectedOptions=[{textContent:'Vincular la reserva'}];
+feeBody.querySelector('.cc-submit').onclick();
+assert.match(feeBody.children[1].text,/Reserva vinculada al destí.*15,00/);
+assert(feeBody.all().some(el=>el.label==='Confirma el canvi'));
 feeBody.all().find(el=>el.label==='Tornar a editar').onclick();
 select(disposition,'REFUND_PART');
 disposition.selectedOptions=[{textContent:'Sol·licitar devolució parcial'}];
