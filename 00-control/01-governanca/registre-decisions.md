@@ -6065,3 +6065,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-FACTURES-COPIA-WEB-2026-12-28-01
 
 [Acord Consulta alumne · còpia històrica WEB](DEC-INTRA-CONSULTA-FACTURES-COPIA-WEB-2026-12-28-01.md): recupera grup original exacte i còpia de files ja generades independent de SIF, amb ACL/CSRF i sense escriptura; proves locals Node/PHP, DEV real NV. Flags intactes.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-AUDITORIA-DEV-2026-12-28-01
+
+[Auditoria autenticada DEV de Consulta alumne](DEC-INTRA-CONSULTA-ALUMNE-AUDITORIA-DEV-2026-12-28-01.md): acord Meriem de comparar amb maqueta i corregir en mode transitori; versió DEV anterior a main, correcció de capçalera, euros WEB, camps, accessos, estats i panells buits verificats; diagnòstic correlacionat de wallet i família. Node/lint PASS, Chromium local indisponible, acceptació de la candidata al hosting i 503 pendents; cap flag activat.

@@ -469,11 +469,19 @@ final class IntranetEnrollmentAcademicReader
     private static function renderCourseLink(array $link): string
     {
         $label=self::escape($link['label']);
+        $short=self::escape(match($link['label']) {
+            'Usuaris inscrits al Moodle'=>'Inscrits',
+            'Qualificacions de l’alumne'=>'Qualificacions',
+            'Participacions de l’alumne'=>'Participacions',
+            'Accés al curs del Moodle'=>'Curs Moodle',
+            'Dades del curs a la intranet'=>'Dades del curs',
+            default=>$link['label'],
+        });
         if ($link['url']===null) return '<button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true"'
-            .' title="'.$label.' no disponible"><i class="'.$link['icon'].'" aria-hidden="true"></i> '.$label.'</button>';
+            .' aria-label="'.$label.'" title="'.$label.' no disponible"><i class="'.$link['icon'].'" aria-hidden="true"></i> '.$short.'</button>';
         return '<a class="btn btn-outline-primary" href="'.self::escape($link['url']).'"'
-            .' target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">'
-            .'<i class="'.$link['icon'].'" aria-hidden="true"></i> '.$label.'</a>';
+            .' aria-label="'.$label.'" title="'.$label.'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">'
+            .'<i class="'.$link['icon'].'" aria-hidden="true"></i> '.$short.'</a>';
     }
 
     private static function renderMoodleLinks(array $campus): string

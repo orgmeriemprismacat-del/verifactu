@@ -1908,3 +1908,33 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-he
     padding-bottom:10px;
 }
 #prisma-modal-academic-enrollment .v3-money .v12-wallet-origin > * {min-width:0;padding:0}
+
+/* DEV visual audit: the common shell's .no-edit rule resets min-height and
+   padding with !important; restore the reference fields only in Pagament. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content .modal-header {
+    justify-content:space-between!important;gap:12px;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content .modal-header > .btn-close {
+    margin-inline-start:auto!important;flex-shrink:0;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .info-payment .apartat .field-wrap > :is(#prisma-payment-field-pag_observacions,#prisma-payment-field-reclamat,#prisma-payment-field-data_reclamacio,#prisma-payment-field-fraccionat).no-edit {
+    min-height:36px!important;padding:9px 12px!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .info-payment .apartat .field-wrap > :is(#prisma-payment-field-pag_observacions,#prisma-payment-field-reclamat).no-edit {
+    min-height:66px!important;
+}
+#prisma-modal-academic-enrollment .info-payment .info-refund-empty:not(:empty) {
+    background:transparent!important;border:0!important;padding:0!important;margin:4px 0!important;
+}
+#prisma-modal-academic-enrollment .info-payment .info-refund-empty > details {margin:0}
+#prisma-modal-academic-enrollment .info-course .info-course-access-list {align-items:center;gap:8px}
+#prisma-modal-academic-enrollment .info-course :is(.info-campus-region,.info-edition-access) {display:contents}
+#prisma-modal-academic-enrollment .info-course .info-campus-region > [data-info-campus-links] {display:contents!important}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .info-course .info-course-access-list :is(a,button) {
+    font-size:14px!important;padding:7px 10px!important;min-height:38px;max-width:100%;margin-bottom:0;
+}
+#prisma-modal-academic-enrollment .info-course .info-course-access-list :is(.info-campus-region,.info-edition-access) > p {order:1;flex:0 0 100%;font-size:12px}
+#prisma-modal-academic-enrollment .info-course .info-campus-region > button {order:2}
+@media(min-width:1000px) {
+    #resultats-cerca #dades-personals .v12-native-profile .field-wrap:has(#email-cercat) {grid-column:span 2}
+}

@@ -65,7 +65,7 @@ test('desktop payment badges are not trapped in a mobile media block; shared mod
     // Zero depth before the contextual styles proves they apply on desktop too.
     assert.equal((prefix.match(/\{/g)||[]).length,(prefix.match(/\}/g)||[]).length);
     assert.match(css,/#prisma-modal-academic-enrollment \.modal-content \.modal-header\s*\{\s*background:#145680!important/);
-    assert.match(css,/#modalConsultaCertificat \.modal-header \{background:#145680!important/);
+    assert.match(css,/#modalConsultaCertificat \.modal-header\s*\{\s*background:#486aa9!important/);
     assert(css.includes('#prisma-modal-academic-enrollment:not(.cc9-modal) .modal-dialog'));
 });
 
