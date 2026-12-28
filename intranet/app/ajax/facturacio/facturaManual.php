@@ -71,7 +71,35 @@ try {
     $moneyActions=['TPV_ISSUE_RETRY','TPV_COLLECTION_START','INDEPENDENT_TRANSFER_CONFIRM','ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE','EXECUTE_SHARED_WORKSPACE_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT','EXECUTE_HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE','RECTIFICATION_WORKSPACE_CONFIRM'];
     if(in_array($action,$moneyActions,true)&&ManualWorkspaceSpecialistSession::pending($_SESSION,$rectActor)!==null)
         throw new RuntimeException('Recupera primer la comanda especialista enviada.',409);
-    if(in_array($action,$specialistActions,true)){
+    if($action==='EXTERNAL_TPV_RECOVERY_LAUNCH'){
+        // Signed panel handoff, not a financial authorization. Existing
+        // manual-workspace ACL/CSRF above and PAY private owner gate both apply.
+        if(getenv('SIF_ENV')!=='development')throw new RuntimeException('Revisió privada no disponible',503);
+        if(ManualWorkspaceRectificationSession::pending($_SESSION,$rectActor)!==null||ManualWorkspaceSpecialistSession::pending($_SESSION,$rectActor)!==null)
+            throw new RuntimeException('Recupera primer l’operació enviada.',409);
+        require_once $root.'/app/ManualLinkedCollectionSession.php';
+        require_once $root.'/app/ManualWorkspaceUc023Session.php';
+        if(ManualLinkedCollectionSession::pending($_SESSION,$rectActor)!==null||ManualWorkspaceUc023Session::pending($_SESSION,$rectActor)!==null
+            ||(ManualInvoiceIssueSessionJournal::current($_SESSION,$rectActor)['state']??null)==='DISPATCHED')
+            throw new RuntimeException('Recupera primer l’operació econòmica enviada.',409);
+        $order=$input['order']??null;
+        if(!is_string($order)||preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$order)!==1)
+            throw new InvalidArgumentException('Indica el DS_ORDER original.',422);
+        if(array_keys($input)===['action','search_id','scope_key','order']){
+            require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
+            $scope=ManualInvoiceEnrollmentSelection::resolve($_SESSION,$rectActor,$input['search_id'],$input['scope_key']);
+            $kind=explode(':',$scope['key'],2)[0];$anchor=$scope['root_id'];
+            $hintKind=match($kind){'P','PACK'=>'PACK','G','GRUP'=>'GRUP',default=>'CURS'};
+            $hintPag=$hintKind==='CURS'?0:(int)explode(':',$scope['key'],2)[1];
+        }elseif(array_keys($input)===['action','search_id','kind','id','order']&&in_array($input['kind'],['USOC','REGAL'],true)&&is_int($input['id'])){
+            ManualWorkspaceSpecialistSession::resolve($_SESSION,$rectActor,$input['search_id'],$input['kind'],$input['id']);
+            $hintKind=$input['kind'];$anchor=$input['id'];$hintPag=0;
+        }else throw new InvalidArgumentException('Selecció no vàlida.',422);
+        require_once $root.'/app/SifPanelLaunchToken.php';
+        $launch=(new SifPanelLaunchToken('https://pay-dev.prisma.cat/sif/recuperacio-pagaments/','/sif/recuperacio-pagaments/'))->create($rectActor,(array)$identity['roles']);
+        $launch['fields']+=['hint_order'=>$order,'hint_kind'=>$hintKind,'hint_anchor'=>(string)$anchor,'hint_idpag'=>(string)$hintPag];
+        $response=['ok'=>true,'status'=>'EXTERNAL_TPV_RECOVERY_LAUNCH']+$launch;
+    }elseif(in_array($action,$specialistActions,true)){
         if(getenv('SIF_ENV')!=='development')throw new RuntimeException('Terminal especialista no disponible',503);
         require_once $root.'/app/SifInternalApiClient.php';
         $client=SifInternalApiClient::forManualInvoiceWorkspace();$roles=(array)$identity['roles'];

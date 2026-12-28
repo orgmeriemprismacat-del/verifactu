@@ -342,6 +342,41 @@
     }
     return data;
   }
+  // Prepare an HTTPS POST to the private SIF panel. The transfer contains
+  // only an authenticated launch and orientation hints, never receipt proof.
+  function externalRecoveryControl(context,order,current){
+    const box=node('div',null,'manual-route-card');
+    const start=node('button','Revisar i acreditar TPV extern','manual-button manual-outline');start.type='button';
+    const outcome=node('div');outcome.setAttribute('aria-live','polite');
+    box.append(node('p','Si el pagament es va fer fora de la web o l’assignació no és correcta, revisa el rebut original al SIF. No es farà cap càrrec nou.','manual-note'),start,outcome);
+    start.addEventListener('click',async()=>{
+      if(!current()||start.disabled)return;
+      const ds=order.value.trim();
+      if(!/^[0-9]{4}[A-Za-z0-9]{0,8}$/.test(ds)){outcome.textContent='Indica el DS_ORDER original.';order.focus();return;}
+      start.disabled=true;outcome.replaceChildren();
+      try{
+        const r=await callApi('EXTERNAL_TPV_RECOVERY_LAUNCH',{...context,order:ds});
+        if(!current()||order.value.trim()!==ds)return;
+        if(r.status!=='EXTERNAL_TPV_RECOVERY_LAUNCH'||r.url!=='https://pay-dev.prisma.cat/sif/recuperacio-pagaments/'||!r.fields)
+          throw new Error('No s’ha confirmat l’accés privat al SIF.');
+        const launch=document.createElement('form');launch.method='post';launch.action=r.url;launch.target='_blank';launch.rel='noopener noreferrer';
+        for(const key of ['key_id','timestamp','request_id','actor_id','roles','signature','hint_order','hint_kind','hint_anchor','hint_idpag']){
+          if(typeof r.fields[key]!=='string')throw new Error('Accés privat incomplet.');
+          const f=document.createElement('input');f.type='hidden';f.name=key;f.value=r.fields[key];launch.append(f);
+        }
+        // Attach outside the wizard's form (nested HTML forms are invalid).
+        const open=node('button','Obrir revisió privada al SIF','manual-button');open.type='button';
+        open.addEventListener('click',()=>{
+          if(!current()||order.value.trim()!==ds){outcome.textContent='Torna a preparar l’accés.';return;}
+          document.body.append(launch);launch.submit();launch.remove();outcome.textContent='Revisa el resultat al SIF i actualitza la cerca abans de continuar.';
+        },{once:true});
+        outcome.replaceChildren(open);
+      }catch(e){if(current())outcome.textContent=e.message;}
+      finally{start.disabled=false;}
+    });
+    order.addEventListener('input',()=>outcome.replaceChildren());
+    return box;
+  }
   function setForm(name, supplied) {
     const el = field(name);
     if (el) el.value = supplied === null || supplied === undefined ? '' : String(supplied);
@@ -2349,6 +2384,9 @@
     const before=node('div',null,'manual-route-card');before.append(node('strong','Factura abans de pagar'),node('p','Si encara no s’ha rebut el pagament, utilitza el circuit de factura abans de pagar.'));const route=node('a','Generar factura abans de pagar →','manual-button');route.href='/alumnes/genera-factura-abans-pagar/';before.append(route);controls.append(before);
     const tpvHelp=node('p','Indica la comanda del pagament que ja s’ha fet. Comprovarem si consta el cobrament i si té factura; no es farà cap càrrec nou. Si falta el registre, només es podrà completar amb una confirmació bancària acreditada.','manual-note');
     controls.append(tpvHelp);
+    const externalSearchId=enrollmentSearchId;
+    const externalTpv=externalRecoveryControl({search_id:externalSearchId,scope_key:scope.key},reference,()=>enrollmentSearchId===externalSearchId&&selectedScopeKey===scope.key&&!linked.hidden&&panel.isConnected&&select.value==='TPV'&&!linkedDispatching&&!issueDispatched&&!issueRecoveryPending);
+    controls.append(externalTpv);
     const newTpv=node('div',null,'manual-route-card');
     newTpv.append(node('strong','Nou cobrament per targeta'));
     const payable=prior.filter(inv=>validFiscalUuid(inv.uuid_factura));
@@ -2399,7 +2437,7 @@
     function sync(){
       reset();const m=select.value;choices.sync();
       const needsReference=!['NONE','TPV_NEW'].includes(m);
-      details.hidden=!needsReference;before.hidden=m!=='NONE';newTpv.hidden=m!=='TPV_NEW';tpvHelp.hidden=m!=='TPV';confirm.hidden=!needsReference;
+      details.hidden=!needsReference;before.hidden=m!=='NONE';newTpv.hidden=m!=='TPV_NEW';tpvHelp.hidden=m!=='TPV';externalTpv.hidden=m!=='TPV'||root.dataset.environment!=='development';confirm.hidden=!needsReference;
       newTpv.querySelector('.manual-receipt-result')?.replaceChildren();
       reference.required=needsReference;reference.disabled=!needsReference;reference.value='';
       reference.maxLength=m==='TPV'?12:120;
@@ -2681,6 +2719,7 @@
     const orderBox=node('div',null,'manual-subsection'),order=input(orderBox,'Número de comanda TPV','text',tpvHandoff?.order||'');
     const orderButton=node('button','Consultar comanda original','manual-button manual-outline'),orderResult=node('div');
     orderButton.type='button';orderBox.append(orderButton,orderResult);details.append(orderBox);
+    if(root.dataset.environment==='development')orderBox.append(externalRecoveryControl(context,order,()=>current()&&!linkedDispatching&&!issueDispatched&&!issueRecoveryPending));
     orderButton.addEventListener('click',async()=>{
       if(!current())return;orderButton.disabled=true;orderResult.replaceChildren();
       try{
