@@ -5,6 +5,7 @@ require_once __DIR__ . '/../PrismaWebLayout.php';
 require_once PrismaWebLayout::path('inc/Uc107ConfirmationTokenV2.php');
 require_once PrismaWebLayout::path('inc/CourseRegistrationPriceGuard.php');
 require_once PrismaWebLayout::path('inc/Uc116ReissuedReceiptGate.php');
+if (!class_exists('Cur010PdoEditionLease', false)) require_once __DIR__.'/Cur010PdoEditionLease.php';
 
 /**
  * WEB owns the replacement price after an explicit, authenticated UC107
@@ -102,8 +103,9 @@ final class Uc116DocumentaryAcceptanceService
             }
             $checkpoint=$this->checkpointKey($preEnrollment,$preProjection);
         }
-        $web->beginTransaction();
+        $editionLease=$action==='accept'?Cur010PdoEditionLease::forEnrollment($web,$id):null;
         try {
+            $web->beginTransaction();
             $receipts=[];
             if ($isReissued) {
                 $rechecked=Uc116ReissuedReceiptGate::authorize($web,$id,$receiptToken);
@@ -167,6 +169,7 @@ final class Uc116DocumentaryAcceptanceService
                     !== CourseRegistrationPriceGuard::cents($quote['target_amount'])) {
                 throw new RuntimeException('UC116_OFFER_CHANGED_RECONFIRM',409);
             }
+            $editionLease?->assertClear();
             $q=$web->prepare('INSERT INTO discount_documentary_acceptance '
                 .'(ID_INSC,IDPAG,REQUEST_ID,REVIEW_REQUEST_ID,UUID_VALIDATION,RECEIPT_REQUEST_HASH,'
                 .'ORIGINAL_TYPE,TARGET_TYPE,ORIGINAL_AMOUNT,TARGET_AMOUNT,CAPABILITY_KIND) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
@@ -185,7 +188,7 @@ final class Uc116DocumentaryAcceptanceService
         } catch(Throwable $error) {
             if ($web->inTransaction()) $web->rollBack();
             throw $error;
-        }
+        } finally { $editionLease?->release(); }
     }
 
     private function checkpointKey(array $row,array $projection):string

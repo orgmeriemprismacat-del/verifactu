@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+if (!class_exists('Cur010PdoEditionLease', false)) require_once __DIR__.'/Cur010PdoEditionLease.php';
 
 /** Durable SIF->WEB projection. No charges, invoices, mails or uploaded bytes. */
 final class DiscountEvidenceCommercialProjectionService
@@ -11,6 +12,7 @@ final class DiscountEvidenceCommercialProjectionService
     {
         if ($sif->inTransaction() || $web->inTransaction()) throw new \LogicException('UC116 projection owns its DB transactions.');
         if (!preg_match('/^[A-Za-z0-9._:-]{8,120}$/D',$request)) throw SifException::validation('Invalid UC116 review work.');
+        $editionLease=null;
         $sif->beginTransaction();
         try {
             $job=$this->single($sif, 'SELECT w.REQUEST_ID,w.STATUS AS WORK_STATUS,w.UUID_VALIDATION,w.UUID_EVIDENCE,w.PAYLOAD_JSON,w.PAYLOAD_HASH,'
@@ -62,6 +64,7 @@ final class DiscountEvidenceCommercialProjectionService
             ] as [$sql,$params]) {
                 if ($this->many($sif,$sql,$params)!==[]) throw SifException::conflict('UC116 invoice/payment requires separate reconciliation.');
             }
+            $editionLease=$apply?\Cur010PdoEditionLease::forEnrollment($web,$id):null;
             $web->beginTransaction();
             try {
                 $enrollment=$this->single($web,'SELECT ID,IDPAG,TIPUS_DESC,VALID_DESC,DNI,CURS,`ANY`,MES,`INSC CURS`,'
@@ -73,7 +76,10 @@ final class DiscountEvidenceCommercialProjectionService
                 $saved=$this->many($web,'SELECT * FROM discount_documentary_projection WHERE ID_INSC=? LIMIT 2 FOR UPDATE',[$id]);
                 $plan=$saved===[] ? $this->freshPlan($web,$enrollment,$binding) : $this->validateReplay($saved,$enrollment,$request,$validation,$binding);
                 if ($apply) {
-                    if ($saved===[]) $this->writeWeb($web,$request,$validation,$enrollment,$plan);
+                    if ($saved===[]) {
+                        $editionLease?->assertClear();
+                        $this->writeWeb($web,$request,$validation,$enrollment,$plan);
+                    }
                     $web->commit(); // WEB-first. Retry resumes from the idempotent WEB journal.
                     $stmt=$sif->prepare("UPDATE discount_evidence_work SET STATUS=?,COMPLETED_AT=UTC_TIMESTAMP() WHERE REQUEST_ID=? AND WORK_KIND='REVIEW' AND STATUS='PENDING_PROJECTION'");
                     $stmt->execute([$plan['state']==='APPLIED'?'PROJECTED':'AWAITING_RECONFIRMATION',$request]);
@@ -84,6 +90,7 @@ final class DiscountEvidenceCommercialProjectionService
                     'target_amount'=>$plan['target_amount'],'applied'=>$apply];
             } catch(\Throwable $error) {if ($web->inTransaction())$web->rollBack();throw $error;}
         } catch (\Throwable $error) {if ($sif->inTransaction())$sif->rollBack();throw $error;}
+        finally { $editionLease?->release(); }
     }
 
     private function freshPlan(\PDO $web,array $enrollment,array $binding): array

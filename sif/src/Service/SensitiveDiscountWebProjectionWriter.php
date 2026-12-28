@@ -7,6 +7,7 @@ namespace Prisma\Sif\Service;
 require_once __DIR__ . '/SensitiveDiscountEconomicEffectGuard.php';
 
 require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
+if (!class_exists('Cur010PdoEditionLease', false)) require_once __DIR__.'/Cur010PdoEditionLease.php';
 
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
@@ -70,6 +71,7 @@ final class SensitiveDiscountWebProjectionWriter
         $webCommitted = false;
         $commitAmbiguous = false;
         $webStarted = false;
+        $editionLease=null;
         if ($sifDb->beginTransaction() !== true) {
             throw SifException::unavailable('UC020b cannot begin SIF writer transaction.');
         }
@@ -169,6 +171,7 @@ final class SensitiveDiscountWebProjectionWriter
                 throw SifException::unavailable('UC020b all-channel payment fence is not proven.');
             }
 
+            $editionLease=\Cur010PdoEditionLease::forEnrollment($webDb,(int)$proposal['id_insc']);
             if ($webDb->beginTransaction() !== true) {
                 throw SifException::unavailable('UC020b cannot begin WEB writer transaction.');
             }
@@ -218,6 +221,7 @@ final class SensitiveDiscountWebProjectionWriter
                     || DecimalAmount::cents($web['A_PAGAR']) !== $frozen) {
                     throw SifException::conflict('UC020b WEB cannot claim this preexisting enrollment.');
                 }
+                $editionLease?->assertClear();
                 $update = $webDb->prepare(
                     'UPDATE inscripcions SET TIPUS_DESC=?, VALID_DESC=?, A_PAGAR=?
                      WHERE ID=? AND TIPUS_DESC=? AND VALID_DESC=0 AND A_PAGAR=? AND CURS=? AND MES=?'
@@ -302,7 +306,7 @@ final class SensitiveDiscountWebProjectionWriter
                 throw SifException::conflict('UC020b WEB commit outcome requires durable receipt reconciliation.');
             }
             throw $error;
-        }
+        } finally { $editionLease?->release(); }
     }
 
     /** Verify both tables in the designated WEB schema use InnoDB. */

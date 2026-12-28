@@ -1783,7 +1783,7 @@
     },
     {
       "path": "inc/Uc116DocumentaryAcceptanceService.php",
-      "sha256": "b9416c503599e3e16606dd4d66ee0aa6c7d33adea91744e4b88431b61df50435"
+      "sha256": "799cdc9b36ba94ad51a4f5ccd4174da3463bed65010fe5568b87819491e2a4b2"
     },
     {
       "path": "inc/Uc116ReissuedReceiptGate.php",
@@ -3523,7 +3523,7 @@
     },
     {
       "path": "inc/UC020bPendingEnrollmentWriter.php",
-      "sha256": "8e60b21841782ed42092e38b1852700894ea2c935215efbc1cb3acb3f7ca58f7"
+      "sha256": "506ea3885f0b8f91094743bb15e7b264bb132144635b5c71948ae8818158469f"
     },
     {
       "path": "inc/UC020bPendingSchemaReadiness.php",
@@ -3940,6 +3940,10 @@
     {
       "path": "inc/TransitionalLegacyWriterGuard.php",
       "sha256": "cbf884ac434a79e5606c0653358f8275b8f342abda09316afce8c324f9f91d36"
+    },
+    {
+      "path": "inc/Cur010PdoEditionLease.php",
+      "sha256": "48613430db1fae4b8e27f08a8464b24b4129755138d15f424bf794e2e343e31f"
     }
   ]
 }
