@@ -59,6 +59,8 @@ final class Uc029aCompensationWorkflow
             || ($preview['notes'] ?? null) !== trim((string) ($payment['notes'] ?? ''))
             || preg_match('/^[0-9]{1,10}\.[0-9]{2}$/D', $preview['amount']) !== 1
             || ($preview['target_enrollment_id'] ?? null) !== ($payment['target_enrollment_id'] ?? null)
+            || ($preview['target_invoice_line_id'] ?? null) !== ($payment['target_invoice_line_id'] ?? null)
+            || (isset($payment['target_invoice_line_id']) && ($preview['independent_target']['line']??null)!==$payment['target_invoice_line_id'])
         ) {
             throw new RuntimeException('El SIF no ha validat el saldo, la factura i el destí. Reviseu-ne les dades.', 422);
         }
@@ -99,6 +101,7 @@ final class Uc029aCompensationWorkflow
                 $this->state['uuid_credit'], $this->state['uuid_factura'], $this->state['payment']);
             if (($response['uuid_credit'] ?? null) !== $this->state['uuid_credit']
                 || ($response['payment_idempotency_key'] ?? null) !== $this->state['payment']['idempotency_key']
+                || ($response['independent_target']??null)!==($this->state['preview']['independent_target']??null)
             ) throw new RuntimeException('Resposta d’una altra ordre');
             return $response;
         }, null, true, $this->state['uuid_factura']);

@@ -72,7 +72,8 @@ try {
         new TransactionRunner($db), new CreditBalanceRepository(new UuidGenerator()),
         new ManualPaymentInvoiceRepository(), new CreditBalancePayloadBuilder(),
         new PaymentPayloadValidator(), new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator()),
-        null, new EnrollmentFundMovementRepository(new UuidGenerator())
+        null, new EnrollmentFundMovementRepository(new UuidGenerator()),
+        static fn()=>ConnectionFactory::makeLegacy($config)
     );
     if (is_array($payload) && ($payload['action'] ?? null) === 'preview_credit') {
         if ($allowedRoles === []) throw new RuntimeException('Payment write roles are not configured');
@@ -139,6 +140,7 @@ try {
         $result['payment_audit_changeset'] = [
             'operation' => 'CREDIT_COMPENSATION', 'uuid_credit' => $uuidCredit,
             'uuid_factura' => $uuidFactura, 'target_enrollment_id' => $input['target_enrollment_id'] ?? null,
+            'target_invoice_line_id' => $input['target_invoice_line_id'] ?? null,
             'credit_review_confirmed' => $input['credit_review_confirmed'] ?? false,
         ];
         return $result;

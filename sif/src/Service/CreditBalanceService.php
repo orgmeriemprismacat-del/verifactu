@@ -21,7 +21,8 @@ final class CreditBalanceService
         private PaymentPayloadValidator $paymentValidator,
         private PaymentRepository $payments,
         private ?PayloadIdempotencyValidatorInterface $idempotency = null,
-        private ?EnrollmentFundMovementRepository $funds = null
+        private ?EnrollmentFundMovementRepository $funds = null,
+        private ?\Closure $independentWeb = null
     ) {
         $this->idempotency ??= new PayloadIdempotencyValidator();
         $this->funds ??= new EnrollmentFundMovementRepository(new UuidGenerator());
@@ -325,12 +326,13 @@ final class CreditBalanceService
     public function previewCompensation(string $uuidCredit, string $uuidFactura, array $input): array
     {
         return $this->transactions->run(function (\PDO $db) use ($uuidCredit, $uuidFactura, $input): array {
-            [$credit, $invoice, $payload] = $this->lockedCompensationContext($db, $uuidCredit, 'uuid', $uuidFactura, $input);
+            [$credit, $invoice, $payload, $candidate] = $this->lockedCompensationContext($db, $uuidCredit, 'uuid', $uuidFactura, $input);
             $native=Uc004MultilineCreditOwner::locked($db,$invoice['UUID_FACTURA']);
             $ordinary=null;
+            $independent=$candidate===null?null:$this->independent($db,$invoice,$credit,$payload,$candidate,false);
             if($native!==null)Uc004MultilineCreditOwner::application($db,$native,$credit,$payload);
-            else $ordinary=Uc004MultilineCreditOwner::ordinaryDestination($db,$credit,$invoice,$payload);
-            $this->assertCreditCanBeApplied($db,$credit,$invoice,$payload['amount'],$native,$ordinary);
+            else if($independent===null)$ordinary=Uc004MultilineCreditOwner::ordinaryDestination($db,$credit,$invoice,$payload);
+            $this->assertCreditCanBeApplied($db,$credit,$invoice,$payload['amount'],$native,$ordinary,$independent);
             if (isset($payload['target_enrollment_id'])) {
                 if(isset($ordinary))$this->funds->findNetInvoiceLineForInscription($db, $uuidFactura, $payload['target_enrollment_id']);
                 else $this->funds->findInvoiceLineForInscription($db, $uuidFactura, $payload['target_enrollment_id']);
@@ -345,11 +347,13 @@ final class CreditBalanceService
                 'source_type' => $credit['SOURCE_TYPE'],
                 'uuid_factura_origen' => $credit['UUID_FACTURA_ORIGEN'] ?? null,
                 'import_disponible' => $credit['IMPORT_DISPONIBLE'],
-                'invoice_outstanding' => $this->outstanding($db,$invoice,$native,$ordinary),
+                'invoice_outstanding' => $this->outstanding($db,$invoice,$native,$ordinary,$independent),
                 'review_after' => $credit['REVIEW_AFTER'] ?? null,
                 'review_required' => $this->creditReviewRequired($credit),
-                'context_hash' => $this->compensationContextHash($db, $credit, $invoice,$payload['target_enrollment_id']??null,$payload['amount']),
+                'context_hash' => $this->compensationContextHash($db, $credit, $invoice,$payload['target_enrollment_id']??null,$payload['amount'],$independent),
                 'target_enrollment_id' => $payload['target_enrollment_id'] ?? null,
+                'target_invoice_line_id' => $payload['target_invoice_line_id'] ?? null,
+                ...($independent===null?[]:['independent_target'=>['kind'=>$independent['kind'],'line'=>$independent['line'],'case'=>$independent['case']]]),
                 ...(!isset($ordinary)?[]:['member_outstanding'=>GroupedUc004Coverage::money($ordinary['member_pending'])]),
             ];
         });
@@ -370,7 +374,7 @@ final class CreditBalanceService
         }
     }
 
-    private function compensationContextHash(\PDO $db, array $credit, array $invoice,?int $target=null,?string $amount=null): string
+    private function compensationContextHash(\PDO $db, array $credit, array $invoice,?int $target=null,?string $amount=null,?array $independent=null): string
     {
         return hash('sha256', json_encode([
             $credit['UUID_CREDIT'], $credit['HOLDER_NIF_CIF'] ?? null, $credit['HOLDER_NOM_RAO'],
@@ -380,14 +384,14 @@ final class CreditBalanceService
             $invoice['ESTAT_FACTURA'], $invoice['TIPUS_SERIE'], $invoice['TIPUS_FACTURA'],
             $this->credits->invoiceOutstandingAmount($db, (string) $invoice['UUID_FACTURA']),
             ...(($native=Uc004MultilineCreditOwner::locked($db,$invoice['UUID_FACTURA']))===null?[]:[$native['hash'],$native['events'],$target]),
-            ...(($ordinary=Uc004MultilineCreditOwner::ordinaryDestination($db,$credit,$invoice,['target_enrollment_id'=>$target]))===null?[]:[$ordinary,$amount]),
+            ...($independent!==null?[$independent,$amount]:(($ordinary=Uc004MultilineCreditOwner::ordinaryDestination($db,$credit,$invoice,['target_enrollment_id'=>$target]))===null?[]:[$ordinary,$amount])),
         ], JSON_THROW_ON_ERROR));
     }
 
-    private function assertCompensationContext(\PDO $db, array $credit, array $invoice, array $input,?int $target=null,?string $amount=null): void
+    private function assertCompensationContext(\PDO $db, array $credit, array $invoice, array $input,?int $target=null,?string $amount=null,?array $independent=null): void
     {
         if (isset($input['expected_context_hash']) && (!is_string($input['expected_context_hash'])
-            || !hash_equals($this->compensationContextHash($db, $credit, $invoice,$target,$amount), $input['expected_context_hash']))) {
+            || !hash_equals($this->compensationContextHash($db, $credit, $invoice,$target,$amount,$independent), $input['expected_context_hash']))) {
             throw SifException::conflict('Credit or invoice changed after operator review');
         }
     }
@@ -448,7 +452,7 @@ final class CreditBalanceService
             );
         }
 
-        [$credit, $invoice, $payload] = $this->lockedCompensationContext(
+        [$credit, $invoice, $payload, $candidate] = $this->lockedCompensationContext(
             $db,
             $uuidCredit,
             $invoiceSelectorType,
@@ -463,6 +467,12 @@ final class CreditBalanceService
                 fn()=> $this->applyLocked($db,$credit,$invoice,$payload,$input,$native));
         }
         $existing=$this->payments->findByIdempotencyKey($db,$payload['idempotency_key'],true);
+        if($candidate!==null){
+            if($existing===null&&!isset($input['expected_context_hash']))throw SifException::conflict('Independent compensation requires a reviewed preview');
+            $independent=$this->independent($db,$invoice,$credit,$payload,$candidate,$existing!==null);
+            return IndependentInvoiceCompensationOwner::withApplication($db,$independent,$payload,$credit,
+                fn()=> $this->applyLocked($db,$credit,$invoice,$payload,$input,null,null,$independent));
+        }
         $ordinary=Uc004MultilineCreditOwner::ordinaryDestination($db,$credit,$invoice,$payload,$existing!==null);
         if($ordinary!==null&&$existing===null&&!isset($input['expected_context_hash']))
             throw SifException::conflict('UC004 ordinary compensation requires a reviewed preview');
@@ -470,7 +480,13 @@ final class CreditBalanceService
         return $ordinary===null?$result:$result+($ordinary['family']===null?['uc004_ordinary_projection_required'=>true]:['uc004_specialist_projection_required'=>true]);
     }
 
-    private function applyLocked(\PDO $db,array $credit,array $invoice,array $payload,array $input,?array $native,?array $ordinary=null):array
+    private function independent(\PDO $db,array $invoice,array $credit,array $payload,array $candidate,bool $replay):array
+    {
+        $web=(!$replay&&$candidate['kind']==='USOC_ENTITY'&&$this->independentWeb!==null)?($this->independentWeb)():null;
+        return IndependentInvoiceCompensationOwner::prepare($db,$invoice,$credit,$payload,$candidate,$web,$replay);
+    }
+
+    private function applyLocked(\PDO $db,array $credit,array $invoice,array $payload,array $input,?array $native,?array $ordinary=null,?array $independent=null):array
     {
         $existing = $this->payments->findByIdempotencyKey(
             $db,
@@ -496,10 +512,10 @@ final class CreditBalanceService
             $db,
             $credit,
             $invoice,
-            $payload['amount'],$native,$ordinary
+            $payload['amount'],$native,$ordinary,$independent
         );
         $this->assertCreditReviewed($credit, $input);
-        $this->assertCompensationContext($db, $credit, $invoice, $input,$payload['target_enrollment_id']??null,$payload['amount']);
+        $this->assertCompensationContext($db, $credit, $invoice, $input,$payload['target_enrollment_id']??null,$payload['amount'],$independent);
 
         try {
             $payment = $this->payments->createPayment($db, $payload);
@@ -588,7 +604,7 @@ final class CreditBalanceService
         // Acquire the complete native FLOW scope before credit/invoice row locks.
         $candidate=$invoiceSelectorType==='uuid'?$this->invoices->findByUuid($db,trim($invoiceSelector)):
             $this->invoices->findByNumVisible($db,trim($invoiceSelector));
-        if($candidate!==null)Uc004MultilineCreditOwner::lockApplicationScope($db,$candidate['UUID_FACTURA'],trim($uuidCredit));
+        $independent=$candidate===null?null:Uc004MultilineCreditOwner::lockApplicationScope($db,$candidate['UUID_FACTURA'],trim($uuidCredit),$input);
         $credit = $this->credits->findByUuid($db, trim($uuidCredit), true);
         if ($credit === null) {
             throw SifException::validation('Credit balance not found');
@@ -608,7 +624,7 @@ final class CreditBalanceService
 
 
         $source=$credit['UUID_FACTURA_ORIGEN']??null;
-        if(is_string($source)&&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$source)!==null
+        if($independent===null&&is_string($source)&&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$source)!==null
             &&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice['UUID_FACTURA'])===null){
             $family=Uc004NonNativeCompensationLedger::family($db,$invoice['UUID_FACTURA'],true);
             if($family!==null){
@@ -630,7 +646,7 @@ final class CreditBalanceService
             $payload['provider_ref'] = (string) $credit['UUID_CREDIT'];
         }
 
-        return [$credit, $invoice, $payload];
+        return [$credit, $invoice, $payload, $independent];
     }
 
     private function ensureCompensationFundAllocation(
@@ -682,7 +698,7 @@ final class CreditBalanceService
         );
     }
 
-    private function assertCreditCanBeApplied(\PDO $db, array $credit, array $invoice, string $amount, ?array $native=null,?array $ordinary=null): void
+    private function assertCreditCanBeApplied(\PDO $db, array $credit, array $invoice, string $amount, ?array $native=null,?array $ordinary=null,?array $independent=null): void
     {
         if ((!in_array($invoice['ESTAT_FACTURA']??'', ($native===null&&!($ordinary['destination_ledger']['corrected']??false))?['ISSUED']:['ISSUED','RECTIFIED'],true))
             || ($invoice['TIPUS_SERIE'] ?? '') === 'R'
@@ -699,14 +715,15 @@ final class CreditBalanceService
             throw SifException::validation('Compensation amount exceeds available credit');
         }
 
-        $outstanding = $this->outstanding($db,$invoice,$native,$ordinary);
+        $outstanding = $this->outstanding($db,$invoice,$native,$ordinary,$independent);
         if ($amountCents > $this->cents($outstanding)) {
             throw SifException::validation('Compensation amount exceeds invoice outstanding amount');
         }
     }
 
-    private function outstanding(\PDO $db,array $invoice,?array $native,?array $ordinary):string
+    private function outstanding(\PDO $db,array $invoice,?array $native,?array $ordinary,?array $independent=null):string
     {
+        if($independent!==null)return GroupedUc004Coverage::money($independent['pending']);
         if($native!==null)return GroupedUc004Coverage::money(array_sum($native['state']['pending']));
         if($ordinary!==null)return GroupedUc004Coverage::money(Uc004NonNativeCompensationLedger::pending($ordinary['destination_ledger']));
         return $this->credits->invoiceOutstandingAmount($db,(string)$invoice['UUID_FACTURA']);

@@ -27,6 +27,13 @@ final class Uc002CreditApplicationInput
             'correlation_id' => $commandId,
         ];
 
+        if (isset($input['target_invoice_line_id']) && $input['target_invoice_line_id'] !== '') {
+            $raw=$input['target_invoice_line_id'];
+            $line=filter_var($raw,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+            if((!is_string($raw)&&!is_int($raw))||!preg_match('/^[1-9][0-9]*$/D',(string)$raw)||$line===false||!empty($input['target_enrollment_id']))
+                throw new InvalidArgumentException('Indica una única línia fiscal o matrícula de compensació',422);
+            $payload['target_invoice_line_id']=$line;
+        }
         if (!array_key_exists('target_enrollment_id', $input) || $input['target_enrollment_id'] === '') {
             return $payload;
         }
