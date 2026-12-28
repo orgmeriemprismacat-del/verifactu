@@ -49,7 +49,7 @@ test('modal tab boundary and canonical same-origin detail route',()=>{
 test('original academic follow-up is attributable to course and username only',()=>{
   assert.match(fields,/SELECT s\.seguiment FROM suspesos s/);
   assert.match(fields,/BINARY s\.codicurs=BINARY \? AND s\.usuari=\?/);
-  assert.match(fields,/NOT \(BINARY i\.DNI <=> BINARY \?\)/);
+  assert.match(fields,/NOT \(BINARY DNI <=> BINARY \?\)/);
   assert.match(mainRead,/fields::FOLLOWUP_SQL/);
   assert.match(reader,/SEGUIMENT ACADÈMIC \(CURS I USUARI\)/);
 });
@@ -59,7 +59,7 @@ test('dedicated candidate edits have a DEV gate and protect original technical o
   assert.match(edit,/getenv\('INTRA_CONSULTA_INFO_EDIT_DEV'\)==='1'/);
   assert.match(edit,/Observacions originals protegides/);
   assert.match(edit,/sodium_crypto_aead_xchacha20poly1305_ietf_encrypt/);
-  assert.match(edit,/INSERT INTO intra_consulta_info_edit_audit/);
+  assert.match(edit,/journal->insert/);
   assert.match(edit,/UNKNOWN/);
   assert.match(edit,/BINARY i\.DNI=BINARY \?/);
   assert.match(edit,/'INSC CURS','GENERAT','USUARI','CERTIFICAT','OBS CERT'/);
@@ -105,10 +105,12 @@ test('UNKNOWN journal blocks repeat and certificate proof is revalidated at save
   const edit=readFileSync(join(app,'IntranetConsultaInformacioEdit.php'),'utf8');
   const save=edit.slice(edit.indexOf('public static function save('));
   assert.match(save,/SELECT GET_LOCK/);
-  assert.match(save,/WHERE enrollment_id=\? AND outcome='UNKNOWN'/);
+  const journal=readFileSync(join(app,'IntranetStudentAuditJournal.php'),'utf8');
+  assert.match(journal,/WHERE enrollment_id=\? AND outcome='UNKNOWN'/);
+  assert.match(save,/journal->lock\(\$id\)/);
   assert.match(save,/IntranetConsultaInformacioCertificate::proposal\(\$conn,\$id,\$dni,\$row\)/);
   assert.match(save,/count\(\$changes\)!==1/);
-  assert.ok(save.indexOf("INSERT INTO intra_consulta_info_edit_audit") < save.indexOf("$query->execute"));
+  assert.ok(save.indexOf("journal->insert") < save.indexOf("$query->execute"));
   assert.match(save,/SELECT RELEASE_LOCK/);
 });
 test('postal #2063 policy mirror matches canonical source and only enrolled modal exposes the country',()=>{

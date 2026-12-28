@@ -10,7 +10,7 @@ use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 /**
  * Internal DEV command, never accept proof or actor from HTTP.
  * The caller must enforce WRITE and construct a trusted #1986/#2178 gate.
- * WEB is the sole commit point. SIF only holds coordination locks.
+ * One MySQL transaction commits WEB terms and the INTRA journal. SIF only holds coordination locks.
  */
 final class TransitionalCourseTerms
 {
@@ -104,7 +104,7 @@ final class TransitionalCourseTerms
                 if ($idpag<1) throw new \DomainException('REVIEW');
             }
             $digest=hash('sha256',json_encode([$actor,$id,$idpag,$dni,$cmd,$ticket],JSON_THROW_ON_ERROR));
-            $prior=self::query($web,'SELECT digest, result_json, mail_state FROM intra_course_terms WHERE request_key=? FOR UPDATE',[$key])->fetch(PDO::FETCH_ASSOC);
+            $prior=self::query($web,'SELECT digest, result_json, mail_state FROM intra_dev.intra_course_terms WHERE request_key=? FOR UPDATE',[$key])->fetch(PDO::FETCH_ASSOC);
             if ($prior) {
                 if ($preview || !hash_equals($prior['digest'],$digest)) throw new \DomainException('Key conflict');
                 $result=json_decode($prior['result_json'],true,8,JSON_THROW_ON_ERROR);
@@ -131,7 +131,7 @@ final class TransitionalCourseTerms
                 $mail=CourseTermsReminder::digest($id,$proof['recipient'],$proof['agreement'],$plan['pending'],$cmd['reminder']);
             }
             if ($mail!==null) {
-                if (self::query($web,'SELECT request_key FROM intra_course_terms WHERE mail_digest=? FOR UPDATE',
+                if (self::query($web,'SELECT request_key FROM intra_dev.intra_course_terms WHERE mail_digest=? FOR UPDATE',
                     [$mail])->fetchColumn()!==false) throw new \DomainException('Duplicate reminder');
                 $message=CourseTermsReminder::message(['enrollment_id'=>$id,'mail_state'=>'PENDING',
                     'command_json'=>json_encode($cmd,JSON_THROW_ON_ERROR),'mail_digest'=>$mail],
@@ -156,7 +156,7 @@ final class TransitionalCourseTerms
             }
             $result=['request'=>$key,'price'=>$plan['price'],'partial'=>$plan['partial'],'queued'=>$mail!==null,
                 'mail_state'=>$mail===null?'NONE':'PENDING'];
-            self::query($web,'INSERT INTO intra_course_terms
+            self::query($web,'INSERT INTO intra_dev.intra_course_terms
                 (request_key,digest,actor,enrollment_id,idpag,command_json,result_json,mail_digest,mail_state)
                 VALUES (?,?,?,?,?,?,?,?,?)',[$key,$digest,$actor,$id,$idpag,json_encode($cmd,JSON_THROW_ON_ERROR),
                 json_encode($result+['message_hash'=>$message===null?null:hash('sha256',$message['text']),'identity'=>hash('sha256',json_encode([$row['DNI'],$ctx['course']['NOM_CURS'],

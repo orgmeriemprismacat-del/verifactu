@@ -303,7 +303,7 @@ try {
             $page ??= (new \Prisma\Sif\Repository\EnrollmentPaymentMethodSearch())->read(
                 $sifDb,$paymentMethodWeb,$payload['method'],
                 $payload['after'],$payload['enrollment_ids'],
-                $withdrawal ? static fn() => ConnectionFactory::makeLegacyHistory($config) : null);
+                static fn() => ConnectionFactory::makeLegacyHistory($config));
         } catch (\InvalidArgumentException $error) {
             throw SifException::validation('Invalid payment method search page');
         } catch (\DomainException $error) {
@@ -656,6 +656,8 @@ try {
             ? substr(hash('sha256',$requestId),0,16) : bin2hex(random_bytes(8));
         $code = $exception->getCode();
         $status = is_int($code) && $code >= 400 && $code <= 599 ? $code : 500;
+        // A database/service error after the FULL ACL is not a permission denial.
+        if ($status===500 && $panelStage==='PAYMENT_METHOD_READ') $status=503;
         $roleDenied = $status === 403 && in_array($exception->getMessage(),
             ['Student economic read role is not authorized','Full student economic read scope required','Student consultation read permission denied'],true);
         // Fixed diagnostic vocabulary only: never print SQL, names, credentials

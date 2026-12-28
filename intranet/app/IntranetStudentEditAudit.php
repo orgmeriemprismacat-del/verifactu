@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/IntranetStudentPersonalEditor.php';
+require_once __DIR__.'/IntranetStudentAuditJournal.php';
 
 /**
  * Durable audit for administrative edits. Legacy WEB may be MyISAM: commit an
@@ -59,7 +60,7 @@ final class IntranetStudentEditAudit
         return getenv('SIF_ENV')==='development' && getenv('INTRA_CONSULTA_INFO_EDIT_DEV')==='1';
     }
 
-    /** Same WEB connection for the durable intent, exact CAS and result. */
+    /** Durable intent and result in INTRA; exact CAS in WEB. */
     public static function save(string $actor,string $scope,int $id,string $dni,array $changes): array
     {
         if (!self::enabled() || $scope!=='general') throw new RuntimeException('Auditoria no disponible',503);
@@ -68,30 +69,15 @@ final class IntranetStudentEditAudit
         $request=bin2hex(random_bytes(16));
         $record=self::envelope((string)getenv('INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET'),$request,$actor,$id,$scope,$dni,$plan['audit']);
         require_once __DIR__.'/LegacyConnexioWeb.php';
-        $db=new LegacyConnexioWeb();
+        $journal=IntranetStudentAuditJournal::open();$db=null;
         try {
-            $db->connectarBD();
+            $journal->lock($id);$db=new LegacyConnexioWeb();$db->connectarBD();
             $conn=$db->connexio;
             if ($db->nomBD!=='web_dev' || !$conn->set_charset('utf8mb4') || !$conn->autocommit(true)
                 || !$conn->query("SET SESSION sql_mode=CONCAT_WS(',',NULLIF(@@SESSION.sql_mode,''),'STRICT_ALL_TABLES')")) {
                 throw new RuntimeException('Auditoria no disponible',503);
             }
-            $engine=$conn->query("SELECT ENGINE FROM information_schema.tables
-                WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_student_edit_audit'");
-            if (!$engine) throw new RuntimeException('Auditoria no disponible',503);
-            try {
-                if ($engine->num_rows!==1 || ($engine->fetch_row()[0]??null)!=='InnoDB') {
-                    throw new RuntimeException('Auditoria no disponible',503);
-                }
-            } finally { $engine->free(); }
-            $stmt=$db->prepare("INSERT INTO intra_student_edit_audit
-                (request_key,actor,enrollment_id,scope,fields_json,nonce_hex,encrypted_change,outcome)
-                VALUES (?,?,?,?,?,?,?,'UNKNOWN')");
-            if (!$stmt) throw new RuntimeException('Auditoria no disponible',503);
-            try {
-                if (!$stmt->bind_param('ssissss',$request,$actor,$id,$scope,$record['fields'],$record['nonce'],$record['ciphertext'])
-                    || !$stmt->execute() || $stmt->affected_rows!==1) throw new RuntimeException('Auditoria no disponible',503);
-            } finally { $stmt->close(); }
+            $journal->insert('GENERAL_V1',$request,$actor,$id,$scope,$record['fields'],$record['nonce'],$record['ciphertext'],null);
             // If interrupted from now until finalization, leave UNKNOWN; do
             // not automatically reapply. CAS checks exact old values.
             $stmt=$db->prepare($plan['sql']);
@@ -105,18 +91,11 @@ final class IntranetStudentEditAudit
                 if ($affected>1 || $affected<0) throw new RuntimeException('Resultat d’edició no verificat',503);
                 $outcome=$affected===1?'APPLIED':'CONFLICT';
             } finally { $stmt->close(); }
-            $stmt=$db->prepare("UPDATE intra_student_edit_audit SET outcome=?,finished_at=CURRENT_TIMESTAMP
-                WHERE request_key=? AND outcome='UNKNOWN'");
-            if (!$stmt) throw new RuntimeException('Resultat d’auditoria no verificat',503);
-            try {
-                if (!$stmt->bind_param('ss',$outcome,$request) || !$stmt->execute() || $stmt->affected_rows!==1) {
-                    throw new RuntimeException('Resultat d’auditoria no verificat',503);
-                }
-            } finally { $stmt->close(); }
+            $journal->finish('GENERAL_V1',$request,$outcome);
             if ($outcome==='CONFLICT') throw new RuntimeException('Les dades han canviat o la matrícula necessita una revisió específica. Torna a obrir l’edició.',409);
             return ['request_key'=>$request];
         } finally {
-            if ($db->connexio instanceof mysqli) $db->desconectarBD();
+            try {if ($db!==null && $db->connexio instanceof mysqli) $db->desconectarBD();} finally {$journal->desconectarBD();}
         }
     }
 }

@@ -1,0 +1,106 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/InvoiceReadDatabaseConnection.php';
+
+/** One durable INTRA journal. WEB is never the audit owner.
+ * The dedicated account may only read/insert/update this journal. */
+final class IntranetStudentAuditJournal extends InvoiceReadDatabaseConnection
+{
+    protected function configurationPrefix(): string {return 'INTRA_STUDENT_AUDIT_DB';}
+    protected function developmentDatabase(): string {return 'intra_dev';}
+    protected function testDatabase(): string {return 'sif_test_uc001_identity_intra';}
+
+    public static function open(): self
+    {
+        IntranetRuntimeEnvironment::load();
+        if (getenv('SIF_ENV')!=='development') throw new RuntimeException('Auditoria no disponible',503);
+        $user=(string)getenv('INTRA_STUDENT_AUDIT_DB_USER');$pw=(string)getenv('INTRA_STUDENT_AUDIT_DB_PASSWORD');
+        if (trim($user)===''||$pw==='') throw new RuntimeException('Credencial d’auditoria no configurada',503);
+        foreach (['SIF_LEGACY_INTRANET_DB','SIF_LEGACY_DB','SIF_DB','INTRA_LEGACY_WEB_DB'] as $prefix) {
+            if (strcasecmp($user,(string)getenv($prefix.'_USER'))===0
+                || hash_equals($pw,(string)getenv($prefix.'_PASSWORD'))) throw new RuntimeException('Credencial d’auditoria no independent',503);
+        }
+        $db=new self();
+        try {$db->connectarBD();return $db;}
+        catch(Throwable $e){$db->desconectarBD();throw $e;}
+    }
+
+    protected function initializeReadConnection(mysqli $conn,string $database): void
+    {
+        if ($database!=='intra_dev' || !$conn->autocommit(true)) throw new RuntimeException('Auditoria no disponible',503);
+        $r=$conn->query('SELECT DATABASE()');
+        try {if (!$r || $r->fetch_row()!==['intra_dev']) throw new RuntimeException('Auditoria fora d’entorn',503);}
+        finally {if ($r) $r->free();}
+        $r=$conn->query("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_student_edit_audit'");
+        try {if (!$r || $r->num_rows!==1 || $r->fetch_row()!==['InnoDB']) throw new RuntimeException('Auditoria no disponible',503);}
+        finally {if ($r) $r->free();}
+        // Verify the exact consolidated schema before even offering the editor.
+        $stmt=$conn->prepare('SELECT audit_kind,request_key,actor,enrollment_id,scope,fields_json,nonce_hex,encrypted_change,change_digest,outcome,created_at,finished_at FROM intra_student_edit_audit LIMIT 0');
+        if (!$stmt) throw new RuntimeException('Auditoria no disponible',503);
+        $stmt->close();
+    }
+
+    private function run(string $sql,string $types,array $params): mysqli_stmt
+    {
+        $s=$this->connexio->prepare($sql);
+        if (!$s) throw new RuntimeException('Auditoria no disponible',503);
+        try {if (!$s->bind_param($types,...$params) || !$s->execute()) throw new RuntimeException('Auditoria no disponible',503);return $s;}
+        catch(Throwable $e){$s->close();throw $e;}
+    }
+
+    /** Serialize all our journaled writers per selected enrollment on the INTRA
+     * session. Close releases the lock, even on a failed WEB write. UNKNOWN is
+     * durable across sessions and blocks a new write until reviewed. */
+    public function lock(int $id): void
+    {
+        if ($id<1) throw new InvalidArgumentException('Matrícula invàlida');
+        $s=$this->run('SELECT GET_LOCK(?,3)','s',['intra_student_edit:'.$id]);
+        try {if (!$s->bind_result($locked)||$s->fetch()!==true||(int)$locked!==1) throw new RuntimeException('Edició en curs',409);}
+        finally {$s->close();}
+        $s=$this->run("SELECT request_key FROM intra_student_edit_audit WHERE enrollment_id=? AND outcome='UNKNOWN' LIMIT 1",'i',[$id]);
+        try {if (!$s->store_result()) throw new RuntimeException('Auditoria no disponible',503);
+            if ($s->num_rows!==0) throw new RuntimeException('Hi ha una edició anterior sense confirmar. Cal revisar l’auditoria abans de continuar.',409);}
+        finally {$s->close();}
+    }
+
+    public static function validKind(string $kind,string $scope): bool
+    {
+        return match($kind) {'GENERAL_V1'=>$scope==='general','MODAL_V1'=>$scope==='enrollment','PAYMENT_NOTE_V1'=>$scope==='payment',default=>false};
+    }
+
+    public function insert(string $kind,string $request,string $actor,int $id,string $scope,string $fields,?string $nonce,?string $cipher,?string $digest): void
+    {
+        if (!self::validKind($kind,$scope) || !preg_match('/^[a-f0-9]{32}$/D',$request) || trim($actor)==='' || strlen($actor)>255 || $id<1)
+            throw new RuntimeException('Auditoria no disponible',503);
+        if ($kind==='PAYMENT_NOTE_V1') {
+            if ($nonce!==null || $cipher!==null || !is_string($digest) || !preg_match('/^[a-f0-9]{64}$/D',$digest)) throw new RuntimeException('Auditoria no disponible',503);
+        } elseif ($digest!==null || !is_string($nonce) || !preg_match('/^[a-f0-9]{48}$/D',$nonce) || !is_string($cipher) || base64_decode($cipher,true)===false) {
+            throw new RuntimeException('Auditoria no disponible',503);
+        }
+        $s=$this->run("INSERT INTO intra_student_edit_audit (audit_kind,request_key,actor,enrollment_id,scope,fields_json,nonce_hex,encrypted_change,change_digest,outcome) VALUES (?,?,?,?,?,?,?,?,?,'UNKNOWN')",
+            'sssisssss',[$kind,$request,$actor,$id,$scope,$fields,$nonce,$cipher,$digest]);
+        try {if ($s->affected_rows!==1) throw new RuntimeException('Auditoria no disponible',503);}
+        finally {$s->close();}
+    }
+
+    public function finish(string $kind,string $request,string $outcome): void
+    {
+        if (!in_array($kind,['GENERAL_V1','MODAL_V1','PAYMENT_NOTE_V1'],true)||!in_array($outcome,['APPLIED','CONFLICT'],true))
+            throw new LogicException('Resultat d’auditoria invàlid');
+        $s=$this->run("UPDATE intra_student_edit_audit SET outcome=?,finished_at=CURRENT_TIMESTAMP WHERE audit_kind=? AND request_key=? AND outcome='UNKNOWN'",
+            'sss',[$outcome,$kind,$request]);
+        try {if ($s->affected_rows!==1) throw new RuntimeException('Resultat d’auditoria no verificat',503);}
+        finally {$s->close();}
+    }
+
+    public function readModal(string $request): array
+    {
+        if (PHP_SAPI!=='cli') throw new RuntimeException('Operació no admesa',403);
+        $s=$this->run("SELECT actor,enrollment_id,fields_json,nonce_hex,encrypted_change,outcome FROM intra_student_edit_audit WHERE audit_kind='MODAL_V1' AND request_key=? LIMIT 2",'s',[$request]);
+        try {
+            if (!$s->store_result()||$s->num_rows!==1||!$s->bind_result($actor,$id,$fields,$nonce,$cipher,$outcome)||$s->fetch()!==true)
+                throw new RuntimeException('Auditoria no disponible',503);
+            return [$actor,(int)$id,$fields,$nonce,$cipher,$outcome];
+        } finally {$s->close();}
+    }
+}
