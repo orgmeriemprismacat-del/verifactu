@@ -37,7 +37,8 @@ final class InvoicePaymentReservationGuard
                 EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=i.SOURCE_ID AND r.SOURCE_TYPE='INSCRIPCIO' AND r.RELATION_TYPE IN ('ORIGIN','USOC_ENTITY') AND r.SOURCE_ID=?)
                 OR (JSON_CONTAINS_PATH(i.SNAPSHOT_JSON,'one','$.invoice_collection.shared_invoices')=1
                     AND JSON_CONTAINS(JSON_EXTRACT(i.SNAPSHOT_JSON,'$.invoice_collection.members'),JSON_OBJECT('id_insc',CAST(? AS UNSIGNED)))=1))
-            AND (JSON_CONTAINS_PATH(i.SNAPSHOT_JSON,'one','$.invoice_collection.shared_invoices')=1
+            AND (JSON_CONTAINS_PATH(i.SNAPSHOT_JSON,'one','$.invoice_charge_cents')=1
+                OR JSON_CONTAINS_PATH(i.SNAPSHOT_JSON,'one','$.invoice_collection.shared_invoices')=1
                 OR (JSON_CONTAINS_PATH(i.SNAPSHOT_JSON,'one','$.invoice_collection.kind','$.invoice_collection.fiscal_document')=0
                     AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(i.SNAPSHOT_JSON,'$.invoice_collection.partial_coverage')),'false')='false'
                     AND JSON_LENGTH(JSON_EXTRACT(i.SNAPSHOT_JSON,'$.invoice_collection.members'))>1)
@@ -46,7 +47,7 @@ final class InvoicePaymentReservationGuard
                 AND a.UUID_FACTURA=i.SOURCE_ID AND a.IMPORT_ASSIGNAT=p.IMPORT)) FOR UPDATE");
         if(!$q||!$q->execute([(string)$id,$id]))throw SifException::unavailable('Enrollment invoice reservation unavailable');
         try{$rows=$q->fetchAll(PDO::FETCH_ASSOC);}finally{$q->closeCursor();}
-        foreach($rows as $row){if($row['STATUS']==='CANCELLED'){InvoicePaymentLinkRecovery::assertRetired($db,$row);continue;}if(self::settledMulti($db,$row)||self::settledOrdinaryMulti($db,$row))continue;if(self::$settling!==[$db,$row['SOURCE_ID'],$row['DS_ORDER']])throw SifException::conflict('Enrollment has an unresolved invoice card authorization');}
+        foreach($rows as $row){if($row['STATUS']==='CANCELLED'){InvoicePaymentLinkRecovery::assertRetired($db,$row);continue;}if(InvoiceCollectionSettledVersion::hasMarker($row)?InvoiceCollectionSettledVersion::proof($db,$row)!==null:(self::settledMulti($db,$row)||self::settledOrdinaryMulti($db,$row)))continue;if(self::$settling!==[$db,$row['SOURCE_ID'],$row['DS_ORDER']])throw SifException::conflict('Enrollment has an unresolved invoice card authorization');}
     }
     public static function assertAvailable(PDO $db,string $invoice,?string $order=null):void
     {
@@ -60,7 +61,8 @@ final class InvoicePaymentReservationGuard
         ManualExternalTpvInvoiceReceipt::assertPendingInvoice($db,$invoice);
         ManualIndependentTpvService::assertAvailable($db,$invoice,$order);
         $q=$db->prepare("SELECT i.* FROM redsys_payment_intent i WHERE i.SOURCE_TYPE='INVOICE_COLLECTION' AND (i.SOURCE_ID=? OR JSON_CONTAINS(JSON_EXTRACT(i.SNAPSHOT_JSON,'$.invoice_collection.shared_invoices'),JSON_OBJECT('uuid_factura',?))=1)
-            AND (JSON_CONTAINS_PATH(i.SNAPSHOT_JSON,'one','$.invoice_collection.shared_invoices')=1
+            AND (JSON_CONTAINS_PATH(i.SNAPSHOT_JSON,'one','$.invoice_charge_cents')=1
+                OR JSON_CONTAINS_PATH(i.SNAPSHOT_JSON,'one','$.invoice_collection.shared_invoices')=1
                 OR (JSON_CONTAINS_PATH(i.SNAPSHOT_JSON,'one','$.invoice_collection.kind','$.invoice_collection.fiscal_document')=0
                     AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(i.SNAPSHOT_JSON,'$.invoice_collection.partial_coverage')),'false')='false'
                     AND JSON_LENGTH(JSON_EXTRACT(i.SNAPSHOT_JSON,'$.invoice_collection.members'))>1)
@@ -69,7 +71,7 @@ final class InvoicePaymentReservationGuard
                 AND p.IMPORT=i.EXPECTED_AMOUNT AND a.UUID_FACTURA=i.SOURCE_ID AND a.IMPORT_ASSIGNAT=p.IMPORT)) FOR UPDATE");
         if(!$q||!$q->execute([$invoice,$invoice]))throw SifException::unavailable('Invoice reservation lookup unavailable');
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);$q->closeCursor();
-        $orders=[];foreach($rows as $row){if($row['STATUS']==='CANCELLED'){InvoicePaymentLinkRecovery::assertRetired($db,$row);continue;}if(self::settledMulti($db,$row)||self::settledOrdinaryMulti($db,$row))continue;$orders[]=$row;}
+        $orders=[];foreach($rows as $row){if($row['STATUS']==='CANCELLED'){InvoicePaymentLinkRecovery::assertRetired($db,$row);continue;}if(InvoiceCollectionSettledVersion::hasMarker($row)?InvoiceCollectionSettledVersion::proof($db,$row)!==null:(self::settledMulti($db,$row)||self::settledOrdinaryMulti($db,$row)))continue;$orders[]=$row;}
         if(count($orders)===0)return;
         if(count($orders)===1&&is_string($order)&&$orders[0]['DS_ORDER']===$order&&self::$settling===[$db,$orders[0]['SOURCE_ID'],$order])return;
         throw SifException::conflict('Invoice has an unresolved card authorization; reconcile before another movement');
@@ -127,3 +129,4 @@ final class InvoicePaymentReservationGuard
         return $expected!==[]&&$expected===$actual;
     }
 }
+

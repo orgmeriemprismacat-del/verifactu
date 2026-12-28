@@ -16,7 +16,7 @@ final class SifUc004InscriptionSearchHtml
             . '<table class="uc004-inscription-table">'
             . '<thead><tr>'
             . '<th>ANY</th><th>MES</th><th>CURS</th><th>INSCRIT</th>'
-            . '<th>NOM</th><th>COGNOMS</th><th>DNI</th><th>A PAGAR</th>'
+            . '<th>NOM</th><th>COGNOMS</th><th>DNI</th><th class="uc004-money">A PAGAR</th>'
             . '<th>IDPAG</th><th>TIPUS</th><th>ACCIONS</th>'
             . '</tr></thead><tbody>';
 
@@ -62,7 +62,7 @@ final class SifUc004InscriptionSearchHtml
     private static function cell(array $row, string $field, int $id, bool $hidden = false): string
     {
         return '<td id="' . $field . '-' . $id . '"'
-            . ($hidden ? ' class="hide"' : '')
+            . ($hidden ? ' class="hide"' : ($field === 'apagar' ? ' class="uc004-money"' : ''))
             . '>' . self::escape($row[$field] ?? '') . '</td>';
     }
 

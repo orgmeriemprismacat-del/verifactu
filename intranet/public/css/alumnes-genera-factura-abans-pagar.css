@@ -52,7 +52,7 @@
 #uc004-workspace .uc004-inscription-table{width:100%;min-width:800px;border-collapse:separate;border-spacing:0;font-size:14px;text-align:center;border:1px solid var(--uc004-border);border-radius:8px}
 #uc004-workspace .uc004-inscription-table th,#uc004-workspace .uc004-inscription-table td{padding:10px 12px;vertical-align:middle;border-bottom:1px solid #e6ebf2;text-align:center;line-height:1.4}
 #uc004-workspace .uc004-inscription-table th{position:sticky;top:0;z-index:1;background:#eef3fa;color:#36548e;font-size:13px;font-weight:700;white-space:nowrap}
-#uc004-workspace .uc004-inscription-table td:nth-last-child(3),#uc004-workspace .uc004-inscription-table th:nth-last-child(3){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#uc004-workspace .uc004-inscription-table .uc004-money{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #uc004-workspace .uc004-inscription-table td:last-child,#uc004-workspace .uc004-inscription-table th:last-child{text-align:center}
 #uc004-workspace .uc004-inscription-table tr:nth-child(even) td{background:#f8fafd}
 #uc004-workspace .uc004-inscription-table tbody tr:hover td{background:#edf3fc}
@@ -155,3 +155,4 @@
 #uc004-workspace .uc004-free-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) repeat(4,minmax(100px,.8fr));gap:12px;padding:14px;align-items:start}
 @media(max-width:1100px){#uc004-workspace .uc004-line-card .uc004-line-editor,#uc004-workspace .uc004-free-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#uc004-workspace .uc004-free-grid>.uc004-field:nth-child(-n+2){grid-column:1/-1}}
 @media(max-width:600px){#uc004-workspace .uc004-line-card .uc004-line-editor,#uc004-workspace .uc004-free-grid{grid-template-columns:1fr}}
+

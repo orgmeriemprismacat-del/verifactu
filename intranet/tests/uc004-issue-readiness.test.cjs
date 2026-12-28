@@ -37,3 +37,17 @@ test('PDF is owned by central fiscal transaction and exact retry precedes mutabl
     assert.doesNotMatch(preview,/new InvoiceService|new FiscalSequenceRepository/);
     assert.match(preview,/new InvoiceBeforePaymentIssueReadiness/);
 });
+
+
+test('consultation uses remaining balance only after SIF authorization and accepts canonical checkout URL',()=>{
+    const detail=fs.readFileSync(path.join(__dirname,'../public/js/alumnes-factura.js'),'utf8');
+    assert.match(detail,/r\.state === 'SETTLED' && r\.eligible && \(gift \|\| \(Number\.isSafeInteger\(r\.remaining_pending_cents\) && r\.remaining_pending_cents > 0\)\)/);
+    assert.match(detail,/request\('ROTATE'\)/);
+    const matcher=detail.match(/(\/\^https:[^\n]+?\$\/)\.test\(r\.url\)/);
+    assert.ok(matcher);
+    const regex=new RegExp(matcher[1].slice(1,-1));
+    const token='ip1.'+'a'.repeat(32)+'.2.'+'b'.repeat(64);
+    assert.ok(regex.test('https://pay-dev.prisma.cat/factura/#'+token));
+    assert.ok(!regex.test('https://example.com/factura/#'+token));
+    assert.ok(!regex.test('https://pay-dev.prisma.cat/factura/#ip1.test'));
+});

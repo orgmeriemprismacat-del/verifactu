@@ -774,6 +774,8 @@ function addSelectedInscription(button) {
                 || element.attr('id').split('-')[0] === 'hores'
             ) {
                 td += "class='hide' ";
+            } else if (element.attr('id').split('-')[0] === 'apagar') {
+                td += "class='uc004-money' ";
             }
             td += "id='" + element.attr('id') + "'>";
         }
@@ -1708,4 +1710,5 @@ function showUc004Error(message) {
     afegirTextModalError(String(message));
     mostrarModalError();
 }
+
 

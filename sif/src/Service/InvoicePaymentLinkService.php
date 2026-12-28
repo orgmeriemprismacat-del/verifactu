@@ -19,6 +19,7 @@ final class InvoicePaymentLinkService
     public static function expectedAmount(array $snapshot):string
     {
         $scope=$snapshot['invoice_collection']??[];
+        if(array_key_exists(InvoiceCollectionInstallmentPolicy::KEY,$snapshot))return self::money(InvoiceCollectionInstallmentPolicy::cents($snapshot));
         if(($scope['kind']??null)===GiftInvoiceLinkScope::KIND)return GiftInvoiceLinkScope::chargePlan($snapshot)[0]['amount'];
         if(array_key_exists('gift_charge_cents',$snapshot)||!is_int($scope['pending_cents']??null)||$scope['pending_cents']<=0)
             throw SifException::conflict('Invalid invoice authorization amount');
@@ -37,7 +38,7 @@ final class InvoicePaymentLinkService
         if($action==='READ'){
             $row=self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=?',[$invoice]);
             // No bearer token returned without revalidating the coverage and state.
-            if($row&&($row['STATE']==='PENDING'||($row['STATE']==='SETTLED'&&self::view($row,$invoice,false)['kind']!==GiftInvoiceLinkScope::KIND))){
+            if($row&&($row['STATE']==='PENDING'||($row['STATE']==='SETTLED'&&self::view($row,$invoice,false)['kind']!==GiftInvoiceLinkScope::KIND&&!InvoiceCollectionSettledVersion::isInstallmentLink($db,$row)))){
                 $status=$row['STATE']==='PENDING'?self::one($db,'SELECT STATUS,RESPONSE_CODE,SIGNATURE_VALID FROM redsys_notifications WHERE DS_ORDER=?',[$row['DS_ORDER']]):null;
                 $intent=$row['STATE']==='PENDING'?self::one($db,'SELECT EXPIRES_AT FROM redsys_payment_intent WHERE DS_ORDER=?',[$row['DS_ORDER']]):null;
                 return self::view($row,$invoice,false)+['eligible'=>false,'expired_without_response'=>$intent!==null&&$status===null&&!InvoicePaymentLinkRecovery::beforeDeadline($intent['EXPIRES_AT']),'denial_candidate'=>$status&&$status['STATUS']==='ERROR'&&(int)$status['SIGNATURE_VALID']===1&&CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry((string)$status['RESPONSE_CODE'])];
@@ -48,7 +49,7 @@ final class InvoicePaymentLinkService
         try{return $this->underScope($db,$web,$invoice,function(array $scope,callable $checkpoint)use($db,$invoice,$action,$expectedVersion,$actor,$command):array{
             $row=self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
             if($action==='READ') {
-                if($row&&$row['STATE']==='SETTLED'&&($scope['kind']??null)===GiftInvoiceLinkScope::KIND)GiftInvoiceLinkScope::assertRotatable($db,$row,$scope);
+                if($row&&$row['STATE']==='SETTLED')self::assertRotatable($db,$row,$scope);
                 $usable=$row&&$row['STATE']==='ACTIVE'&&self::current($row)&&$scope['replacement_preflight_ready'];
                 if($usable){
                     try{self::assertOriginalBlocks($db,$scope);self::assertScope($row,$scope);}
@@ -58,14 +59,14 @@ final class InvoicePaymentLinkService
                         return array_replace(self::view($row,$invoice,false),['eligible'=>true,'review_required'=>true,'fiscal_document'=>$scope['fiscal_document']??$invoice]);
                     }
                 }
-                return array_replace(self::view($row,$invoice,(bool)$usable),['eligible'=>(bool)$scope['replacement_preflight_ready'],'pending_cents'=>$usable?$scope['pending_cents']:null,'kind'=>$scope['kind']??'ORDINARY','shared_invoice_count'=>count($scope['shared_invoices']??[]),'gift_pending_cents'=>($scope['kind']??null)===GiftInvoiceLinkScope::KIND?$scope['pending_cents']:null,'partial_coverage'=>$scope['partial_coverage']??false,'uncovered_cents'=>$scope['uncovered_cents']??0,'fiscal_document'=>$scope['fiscal_document']??$invoice]);
+                return array_replace(self::view($row,$invoice,(bool)$usable),['eligible'=>(bool)$scope['replacement_preflight_ready'],'pending_cents'=>$usable?$scope['pending_cents']:null,'remaining_pending_cents'=>$row&&$row['STATE']==='SETTLED'&&($scope['kind']??null)!==GiftInvoiceLinkScope::KIND?$scope['pending_cents']:null,'kind'=>$scope['kind']??'ORDINARY','shared_invoice_count'=>count($scope['shared_invoices']??[]),'gift_pending_cents'=>($scope['kind']??null)===GiftInvoiceLinkScope::KIND?$scope['pending_cents']:null,'partial_coverage'=>$scope['partial_coverage']??false,'uncovered_cents'=>$scope['uncovered_cents']??0,'fiscal_document'=>$scope['fiscal_document']??$invoice]);
             }
             $version=(int)($row['VERSION_NO']??0);
             if($version!==$expectedVersion)throw SifException::conflict('Payment link changed; reload');
             if($row&&$row['STATE']==='PENDING')throw SifException::conflict('An existing bank authorization must be reconciled');
             if($row&&$row['STATE']==='SETTLED'){
-                if($action!=='ROTATE')throw SifException::conflict('Settled link may only rotate for a remaining gift balance');
-                GiftInvoiceLinkScope::assertRotatable($db,$row,$scope);
+                if($action!=='ROTATE')throw SifException::conflict('Settled link may only rotate for a proven remaining balance');
+                self::assertRotatable($db,$row,$scope);
             }
             InvoicePaymentReservationGuard::assertAvailable($db,$invoice);
             if($action==='RESEND'){
@@ -101,10 +102,16 @@ final class InvoicePaymentLinkService
             return self::view(self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=?',[$invoice]),$invoice,true);
         });}catch(SifException $e){if($action==='READ'&&$e->getCode()===409){
             $view=self::view($row??null,$invoice,false);
-            $paid=($view['state']==='SETTLED'&&($view['kind']??null)===GiftInvoiceLinkScope::KIND)
+            $paid=($view['state']==='SETTLED')
                 ?self::one($db,'SELECT ESTAT_COBRAMENT FROM factura WHERE UUID_FACTURA=?',[$invoice]):null;
             return $view+['review_required'=>($paid['ESTAT_COBRAMENT']??null)!=='PAID','eligible'=>false];
         }throw $e;}
+    }
+
+    private static function assertRotatable(PDO $db,array $row,array $scope):void
+    {
+        if(($scope['kind']??null)===GiftInvoiceLinkScope::KIND)GiftInvoiceLinkScope::assertRotatable($db,$row,$scope);
+        else InvoiceCollectionSettledVersion::assertRotatable($db,$row,$scope);
     }
 
     private function revoke(PDO $db,string $invoice,int $version,string $actor):array
@@ -138,15 +145,15 @@ final class InvoicePaymentLinkService
         unset($result['url']);return $result;
     }
 
-    public function checkout(PDO $db,PDO $web,string $token,bool $start,?string $payerDocument=null,?string $giftAmount=null):array
+    public function checkout(PDO $db,PDO $web,string $token,bool $start,?string $payerDocument=null,?string $giftAmount=null,?string $invoiceAmount=null):array
     {
         InvoicePaymentLinkRuntime::assertAdmission($db,$web);
         $identity=InvoicePaymentLinkToken::verify($token,InvoicePaymentLinkRuntime::key());
         $initial=self::one($db,'SELECT UUID_FACTURA,STATE FROM invoice_payment_link WHERE PUBLIC_ID=?',[$identity['public_id']]);
         if(!$initial)throw SifException::notFound('Invoice link unavailable');
         $invoice=$initial['UUID_FACTURA'];
-        if($initial['STATE']==='PENDING')return InvoicePaymentLinkRecovery::resume($db,$invoice,$identity,$start,$giftAmount);
-        return $this->underScope($db,$web,$invoice,function(array $scope,callable $checkpoint)use($db,$invoice,$identity,$start,$payerDocument,$giftAmount):array{
+        if($initial['STATE']==='PENDING')return InvoicePaymentLinkRecovery::resume($db,$invoice,$identity,$start,$giftAmount,$invoiceAmount);
+        return $this->underScope($db,$web,$invoice,function(array $scope,callable $checkpoint)use($db,$invoice,$identity,$start,$payerDocument,$giftAmount,$invoiceAmount):array{
             $row=self::one($db,'SELECT * FROM invoice_payment_link WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
             if(!$row||$row['PUBLIC_ID']!==$identity['public_id']||(int)$row['VERSION_NO']!==$identity['version']||$row['STATE']!=='ACTIVE'||!self::current($row))
                 throw SifException::conflict('Invoice link no longer active');
@@ -157,11 +164,14 @@ final class InvoicePaymentLinkService
             if(!$f)throw SifException::conflict('Fiscal document unavailable');
             $gift=($scope['kind']??null)===GiftInvoiceLinkScope::KIND;
             if($giftAmount!==null&&!$gift)throw SifException::validation('Partial checkout is not enabled for this invoice');
-            $charge=$gift&&$start?GiftInvoiceLinkScope::requestedCents($scope,$giftAmount):$scope['pending_cents'];
+            $canonical=self::canonical($scope);
+            $installments=empty($scope['installment_excluded'])&&InvoiceCollectionInstallmentPolicy::supported($canonical);
+            if($invoiceAmount!==null&&($gift||!$start||!$installments))throw SifException::validation('Invoice installment unavailable');
+            $charge=$gift&&$start?GiftInvoiceLinkScope::requestedCents($scope,$giftAmount):InvoiceCollectionInstallmentPolicy::requestedCents($canonical,$invoiceAmount);
             $amount=self::money($charge);
             $shared=SharedInvoicePaymentLinkScope::isShared($scope);
             $numbers=self::payableNumbers($db,$scope,$f['NUM_VISIBLE']);
-            $result=['invoice_number'=>implode(', ',$numbers),'invoice_numbers'=>$numbers,'amount'=>$amount,'payer_required'=>$shared,'gift_installments'=>$gift];
+            $result=['invoice_number'=>implode(', ',$numbers),'invoice_numbers'=>$numbers,'amount'=>$amount,'payer_required'=>$shared,'gift_installments'=>$gift,'invoice_installments'=>$installments];
             if(!$start){
                 if(count($numbers)===1&&!$shared&&!$gift){
                     $frozen=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db,$scope['fiscal_document']??$invoice);
@@ -177,6 +187,7 @@ final class InvoicePaymentLinkService
             $order=(new RedsysDsOrderGenerator())->generate();
             $snap=['invoice_collection'=>self::canonical($scope),'link_version'=>(int)$row['VERSION_NO'],'public_id'=>$row['PUBLIC_ID']];
             if($gift)$snap['gift_charge_cents']=$charge;
+            if($installments&&$charge<$scope['pending_cents'])$snap[InvoiceCollectionInstallmentPolicy::KEY]=$charge;
             if($shared)$snap['shared_declared_payer']=SharedDeclaredPayerIdentityPolicy::classify($payerDocument??'');
             // Only this owner is allowed to insert this source. Generic intent
             // endpoints reject the source; all member locks are already held.
@@ -345,3 +356,4 @@ final class InvoicePaymentLinkService
     public static function json(array $v):string{return json_encode($v,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);}
     private static function uuid(string $id):void{if(!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$id))throw SifException::validation('Invalid invoice UUID');}
 }
+
