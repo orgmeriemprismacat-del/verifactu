@@ -387,23 +387,23 @@ final class IntranetEnrollmentAcademicReader
     /** Original sections, with read-only Moodle navigation and no edit controls. */
     public static function render(array $e, array $course, array $profiles, mixed $count, array $campus = [], ?string $paymentHtml = null): string
     {
-        $title = $course['TITOL'] ?? 'Informació del curs no disponible';
+        $title = trim((string)($course['TITOL'] ?? '')) !== '' ? (string)$course['TITOL'] : 'Informació del curs no disponible';
         $code = ($e['ANY'] ?? '') . ($e['CURS'] ?? '') . ($e['MES'] ?? '') . ($e['Grup'] ?? '');
         $profile = implode(' | ', array_map(static fn (array $p): string => (string) ($p['NCURT'] ?? ''), $profiles));
         $gtaf = implode(' · ', array_filter([(string) ($course['GTAF'] ?? ''),
             (string) ($course['CURS_ESCOLAR'] ?? ''), $profile], static fn ($v) => $v !== ''));
-        $html = self::section('prisma-academic-course', 'Dades del curs «' . $title . '»', [
+        $html = self::section('prisma-academic-course', $title, [
             'CODI CURS' => $code, 'HORES' => $course['HORES'] ?? '',
             'DATES' => IntranetConsultaInformacioFields::dateLabel($course['DATAI'] ?? null) . ' - ' . IntranetConsultaInformacioFields::dateLabel($course['DATAF'] ?? null),
             'GTAF' => $gtaf, 'TUTOR' => $course['TUTORS'] ?? trim(($course['TUTOR_NOM'] ?? '') . ' ' . ($course['TUTOR_COG'] ?? '')),
-            'AULA' => $e['Grup'] ?? '',
-            'ESTAT DE L’EDICIÓ (WEB)' => IntranetConsultaInformacioFields::label('ESTAT',$course['ESTAT']??null),
-            'TIPUS D’INSCRIPCIÓ (WEB)' => IntranetConsultaInformacioFields::label('TIPUS_INSC',$e['TIPUS_INSC']??null),
             'INSCRIPCIONS' => $count ?? 'Recompte no disponible',
             'ESTAT TEMPORAL DEL CURS' => IntranetEnrollmentCourseNavigation::timing($course['DATAI'] ?? null, $course['DATAF'] ?? null),
+            'TIPUS D’INSCRIPCIÓ (WEB)' => IntranetConsultaInformacioFields::label('TIPUS_INSC',$e['TIPUS_INSC']??null),
+            'AULA' => $e['Grup'] ?? '',
+            'ESTAT DE L’EDICIÓ (WEB)' => IntranetConsultaInformacioFields::label('ESTAT',$course['ESTAT']??null),
         ], self::renderCampus($campus, IntranetConsultaInformacioFields::editionUrl($e,$course))
             . (($course['SOURCE']??null)==='curs' && ($course['ROOM']??null)===null
-                ? '<p role="status">Aula de la matrícula no localitzada en aquesta edició. Tutor i GTAF de l’aula no acreditats.</p>' : ''));
+                ? '<p role="status">Aula de la matrícula no localitzada en aquesta edició. Tutor i GTAF de l’aula no acreditats.</p>' : ''), ['CODI CURS'=>'codi_curs']);
         // Candidate only; SIF separately verifies the consumed right, its
         // recipient, exact course change, signed approval and current link.
         if(($e['TIPUS_INSC']??null)==='R'||($e['INSCRIT']??null)==='R'
@@ -434,7 +434,7 @@ final class IntranetEnrollmentAcademicReader
             '<button type="button" class="btn btn-outline-primary prisma-edit-enrollment" style="display:none">'
             . '<i class="material-icons" aria-hidden="true">edit</i> Edita les dades personals</button>'
             . '<p class="small text-muted">DNI, correu i document: referències de la matrícula WEB. Si hi ha una correcció acadèmica, consulta el registre separat.</p>', [
-                'NOM' => 'nom', 'COGNOMS' => 'cognoms', 'TELÈFON' => 'telefon',
+                'NOM' => 'nom', 'COGNOMS' => 'cognoms', 'INSCRIPCIÓ'=>'inscrit', 'TELÈFON' => 'telefon',
                 'ADREÇA' => 'adreca', 'CODI POSTAL' => 'cp', 'POBLACIÓ' => 'poblacio', 'PAÍS DEL DOMICILI'=>'pais_domicili',
                 'TREBALLA A' => 'perfil', 'TITULACIÓ' => 'titulacio',
                 'OBSERVACIONS' => 'observacions', 'COMENTARIS' => 'comentaris', 'OBS. CERTIFICAT' => 'obs_cert',
@@ -448,14 +448,14 @@ final class IntranetEnrollmentAcademicReader
     {
         $pending=($campus['status']??'')==='pending';
         $marker=$pending?' data-campus-fingerprint="'.self::escape($campus['fingerprint']).'"':'';
-        $html='<div class="w-100 d-flex flex-column align-items-center gap-2 my-2">'
-            .'<p class="small text-muted mb-0">Accessos al curs</p>'
-            .'<div class="w-100 text-center"'.$marker.'>'.self::renderMoodleLinks($campus).'</div>';
+        $html='<div class="info-course-accesses">'
+            .'<h3>Accessos al curs</h3><div class="info-course-access-list">'
+            .'<div class="info-campus-region"'.$marker.'>'.self::renderMoodleLinks($campus).'</div>';
         $edition=IntranetEnrollmentCourseNavigation::links([])[4];
         $edition['url']=$editionUrl;
-        return $html.self::renderCourseLink($edition)
+        return $html.'<div class="info-edition-access">'.self::renderCourseLink($edition)
             .($editionUrl===null?'<p class="small text-muted mb-0">Accés a les dades de l’edició no verificat per a aquesta matrícula.</p>'
-            :'<p class="small text-muted mb-0">Dades de l’edició i aules. L’accés requereix permís de lectura del gestor de cursos.</p>').'</div>';
+            :'<p class="small text-muted mb-0">Dades de l’edició i aules. L’accés requereix permís de lectura del gestor de cursos.</p>').'</div></div></div>';
     }
 
     private static function renderCourseLink(array $link): string

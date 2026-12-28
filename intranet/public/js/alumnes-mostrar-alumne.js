@@ -2255,6 +2255,49 @@
         });
         target.addClass('v12-grouped-fields v12-grouped-payment');
     }
+    // Presentation only. Keep the original field IDs and independently authorized actions.
+    function decorateInfoContext(course, enrollment, payment) {
+        var title = course.children('.titol-apartat').first().text().trim();
+        var name = [enrollment.find('#prisma-academic-field-nom').text().trim(),
+            enrollment.find('#prisma-academic-field-cognoms').text().trim()].filter(Boolean).join(' ');
+        var code = course.find('#prisma-academic-field-codi_curs').text().trim();
+        var state = enrollment.find('#prisma-academic-field-inscrit').text().trim();
+        if (name || code || state) {
+            var context = [name, code, state, 'Matrícula ' + academicEnrollmentId].filter(Boolean).join(' · ');
+            $('#prisma-academic-context').text(context);
+        }
+        if (state) $('<span class="info-enrollment-state"></span>').text(state)
+            .insertAfter(course.children('.titol-apartat').first());
+        if (title || code) $('<p class="info-enrollment-caption"></p>')
+            .text([title, code, 'Matrícula seleccionada'].filter(Boolean).join(' · '))
+            .insertBefore(enrollment.children('.apartat').first());
+        if (title && payment.is('#prisma-academic-payment')) payment.children('.titol-apartat').first().text(title);
+    }
+    function arrangeInfoPayment(payment) {
+        // The summary already contains the two values. Keep their source nodes
+        // for independent owner reads and prevent a duplicate visual row.
+        var amountGroup = payment.find('#prisma-payment-field-a_pagar').closest('.v12-field-group');
+        if (payment.find('.v3-summary strong').length === 3 && amountGroup.length === 1 &&
+            amountGroup.find('#prisma-payment-field-pagament').length === 1 &&
+            amountGroup.find('.field-wrap').length === 2) amountGroup.addClass('info-payment-amount-source');
+        // Keep the wallet and editor buttons as direct children: the PAY
+        // terms owner opens Gestió de diners with section.children('.v3-wallet').
+        var edit = payment.children('.prisma-edit-payment');
+        var termsAvailable = canEdit && edit.length === 1 &&
+            payment.find('.v3-preview-source[data-terms="1"]').length === 1 && window.PrismaPaymentPreview;
+        if (termsAvailable) edit.text('Edita pagament');
+        var dataGroup = payment.find('#prisma-payment-field-data_pag').closest('.v12-field-group');
+        if (dataGroup.length !== 1) return;
+        var entries = payment.find('.v12-payment-invoice-entry').filter(function () { return $(this).find('button,a').length; });
+        var links = payment.find('a[href^="/alumnes/factura/#/enrollment/"], a[href^="/alumnes-autoritzar-pagador.php?id_insc="]').closest('p');
+        if (termsAvailable || entries.length || links.length) {
+            var shortcuts = $('<nav class="info-payment-shortcuts" aria-label="Accessos de pagament"></nav>').insertAfter(dataGroup);
+            if (termsAvailable) $('<button type="button" class="btn btn-outline-primary info-payment-price"></button>')
+                .text('Modificar preu').on('click', function () { startPersonalEdit('payment', true); }).appendTo(shortcuts);
+            shortcuts.append(entries,links);
+        }
+    }
+
     function academicTabs(body, initial) {
         var course = body.find('#prisma-academic-course');
         var enrollment = body.find('#prisma-academic-enrollment');
@@ -2334,6 +2377,7 @@
         }
         payment.addClass('info-payment');
         course.addClass('info-course');
+        decorateInfoContext(course, enrollment, payment);
         function select(index) {
             // Both personal tabs share one bounded editor. Keep the same inputs alive.
             if (personalEditor && ((personalEditor.scope === 'enrollment' && personalEditor.identityPreview && index !== 1) ||
@@ -2347,7 +2391,7 @@
             course.toggleClass('v3-off', index !== 0);
             enrollment.toggleClass('v3-off', index !== 1 && index !== 2);
             payment.toggleClass('v3-off', index !== 3);
-            enrollment.children('.titol-apartat').text(index === 2 ? 'Inscripció' : 'Dades personals');
+            enrollment.children('.titol-apartat').text(index === 2 ? 'Dades de la inscripció' : 'Dades personals');
             editLabel.text(index === 2 ? 'Edita les dades d’inscripció' : 'Edita les dades personals');
             if (!nativeGroups.length) fields.each(function (i) { $(this).toggleClass('v3-off', index === 1 ? i >= split : i < split); });
             groups.forEach(function (group) { group.toggleClass('v3-off', String(index) !== group.attr('data-tab')); });
@@ -2374,6 +2418,7 @@
         moneyView(body, nav, payment, initial === 'money');
         mountPayer(body, payment);
         mountReminder(payment);
+        arrangeInfoPayment(payment);
     }
 
     function mountReminder(payment) {
@@ -2827,7 +2872,7 @@
                 });
             }).fail(function(xhr,state){if(state!=='abort')report(errorMessage(xhr,'No es pot consultar la identitat.'));});
     }
-    function startPersonalEdit(scope) {
+    function startPersonalEdit(scope, focusTerms) {
         if (mutationBusy()) return;
         if (scope !== 'payment' && (noteMutationInFlight || String($('#consulta-alumne-note-text').val() || '').trim())) {
             notice('Acaba l’observació general abans de modificar la fitxa.', true);
@@ -2916,6 +2961,7 @@
                 });
                 if (scope === 'payment' && context.fields.length && window.PrismaPaymentPreview) {
                     window.PrismaPaymentPreview.mount($, context.section, function (fields) { mountTerms(context, fields); });
+                    if (focusTerms) context.section.find('.v3-proposal details').first().find('input').first().trigger('focus');
                 }
                 $('#prisma-personal-save').prop('disabled', !context.fields.length);
                 personalStatus(unavailable ? 'Alguns valors històrics necessiten una revisió específica i es mantenen en consulta.' : '', false);
