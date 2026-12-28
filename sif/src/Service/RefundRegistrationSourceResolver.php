@@ -46,7 +46,7 @@ final class RefundRegistrationSourceResolver
             ||!array_is_list($evidence['allocations']))throw SifException::conflict('Invalid UC004 settled receipt header');
         $member=self::subset($evidence,false);
         $plan=$member['allocations']===[]?['parts'=>[],'allocations'=>[],'amount'=>'0.00']:$this->plan($member);
-        if(($evidence['environment']??null)!=='development'||($evidence['beneficiary']['type']??null)!=='ENTITY'
+        if(($evidence['environment']??null)!=='development'||!in_array($evidence['beneficiary']['type']??null,['PERSON','ENTITY'],true)
             ||!in_array($evidence['method']??null,['TRANSFERENCIA','REDSYS'],true)
             ||count($entity['allocations'])+count($member['allocations'])!==count($evidence['allocations'])
             ||count($evidence['allocations'])>50)throw SifException::conflict('Invalid UC004 receipt scope');
@@ -56,14 +56,27 @@ final class RefundRegistrationSourceResolver
         foreach($entity['allocations'] as $p){
             self::uuid($p['uuid_factura']??null);
             $origins=$p['origin_payment_uuids']??null;
-            if(($p['source_enrollment_id']??null)!==null||!is_int($p['uc004_entity_line'])||$p['uc004_entity_line']<2
-                ||($p['owner_type']??null)!=='ENTITY'||($p['owner_ref']??null)!==$evidence['beneficiary']['ref']
+            $indirect=isset($p['credit_ownership_bindings']);
+            if(($p['source_enrollment_id']??null)!==null||!is_int($p['uc004_entity_line'])||$p['uc004_entity_line']<($indirect?1:2)
+                ||!in_array($p['owner_type']??null,$indirect?['PERSON','ENTITY']:['ENTITY'],true)
+                ||$p['owner_type']!==$evidence['beneficiary']['type']||($p['owner_ref']??null)!==$evidence['beneficiary']['ref']
                 ||($p['ownership_basis']??null)!=='DIRECT'||($p['uuid_credit']??null)!==null
-                ||isset($p['credit_ownership_bindings'])||!is_array($origins)||!array_is_list($origins)||count($origins)!==1
+                ||!is_array($origins)||!array_is_list($origins)||$origins===[]||count($origins)>100
+                ||count(array_unique($origins))!==count($origins)
+                ||($indirect?($evidence['method']!=='TRANSFERENCIA'||!is_array($p['credit_ownership_bindings'])||!array_is_list($p['credit_ownership_bindings'])||count($p['credit_ownership_bindings'])!==1):count($origins)!==1)
                 ||self::cents($p['amount']??null)<1)
                 throw SifException::conflict('Invalid UC004 entity receipt part');
-            self::uuid($origins[0]);
-            $key=$p['uuid_factura'].'|'.$p['uc004_entity_line'].'|'.$origins[0];
+            foreach($origins as $origin)self::uuid($origin);
+            $identity=$origins[0];
+            if($indirect){
+                $binding=$p['credit_ownership_bindings'][0];
+                self::uuid($binding['uuid_credit']??null);
+                if(($binding['owner_type']??null)!==$p['owner_type']||($binding['owner_ref']??null)!==$p['owner_ref']
+                    ||($binding['ownership_basis']??null)!=='DIRECT'||empty($binding['ownership_evidence_ref']))
+                    throw SifException::conflict('Invalid UC004 independent credit receipt binding');
+                $identity=$binding['uuid_credit'];
+            }
+            $key=$p['uuid_factura'].'|'.$p['uc004_entity_line'].'|'.$identity;
             if(isset($seen[$key]))throw SifException::conflict('Duplicated UC004 entity receipt part');
             $seen[$key]=true;$totals[$p['uuid_factura']]=($totals[$p['uuid_factura']]??0)+self::cents($p['amount']);
             $plan['parts'][]=$p;

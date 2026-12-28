@@ -117,7 +117,7 @@ final class Uc004MultilinePendingRefund
             $root=$part['uuid_factura'];$target='E:'.($part['uc004_entity_line']??'');
             self::need($part['source_enrollment_id']===null&&$part['owner_type']==='ENTITY'
                 &&$part['owner_ref']===$evidence['beneficiary']['ref']&&$part['ownership_basis']==='DIRECT'
-                &&$part['uuid_credit']===null&&count($part['origin_payment_uuids'])===1);
+                &&$part['uuid_credit']===null&&!isset($part['credit_ownership_bindings'])&&count($part['origin_payment_uuids'])===1);
             $parts[$root][]=['target'=>$target,'charge_uuid'=>$part['origin_payment_uuids'][0],
                 'amount'=>Uc004MultilineEconomicPlan::cents($part['amount'])];
         }
@@ -148,7 +148,12 @@ final class Uc004MultilinePendingRefund
                 self::need($proof['root']===$root&&$proof['target']===$target
                     &&'NIF:'.strtoupper(trim($account['billing']['nif']))===$evidence['beneficiary']['ref']);
                 $authorized=(int)$c['authorized_cents'];$confirmed=(int)$c['confirmed_cents'];
-                $due=$authorized-$confirmed;$amount=array_sum(array_column($targetSlices,'amount'));
+                $due=$authorized-$confirmed;
+                self::need($due>0&&(int)$c['reserved_cents']===$due);
+                $approval=self::one($db,"SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND version=2 AND action_name='uc004_entity_authorized' FOR UPDATE",[$id]);
+                $authorization=json_decode($approval['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+                self::need(($authorization['schema']??null)===self::SCHEMA&&($authorization['cents']??null)===$authorized);
+                $amount=array_sum(array_column($targetSlices,'amount'));
                 self::need($authorized===(int)$c['requested_cents']&&$amount>0&&$amount<=$due);
                 $accounts[$root]=$account;
                 $cases[$id]=['case'=>$c,'root'=>$root,'target'=>$target,'parts'=>$targetSlices,'cents'=>$amount,'remaining'=>$due-$amount];
@@ -200,6 +205,8 @@ final class Uc004MultilinePendingRefund
         $proof=[];
         foreach($scope['cases']??[] as $id=>$item){
             $c=$item['case'];$remain=$item['remaining'];
+            self::need((int)$c['reserved_cents']===(int)$c['authorized_cents']-(int)$c['confirmed_cents']
+                &&$remain===(int)$c['reserved_cents']-$item['cents']&&$remain>=0);
             $refunds=array_values(array_filter($scope['parts'][$item['root']],static fn($r)=>$r['target']===$item['target']));
             $event=['schema'=>self::SCHEMA,'uuid_payment'=>$payment,'target'=>$item['target'],'refunds'=>$refunds,
                 'cents'=>$item['cents'],'evidence_id'=>$evidence['evidence_id'],'digest'=>$evidence['source_evidence_sha256']];
@@ -263,6 +270,8 @@ final class Uc004MultilinePendingRefund
                 self::need($evidence['source_evidence_sha256']===$digest);
             }
             return (new TransactionRunner($db))->run(function(PDO $tx)use($cmd,$actor,$case,$version,$action,$evidence):array{
+                if(IndependentInvoicePendingRefund::ownsCase($tx,$case))
+                    return IndependentInvoicePendingRefund::handleLocked($tx,$cmd,$actor,$evidence);
                 if($action==='multiline_entity_authorize'){
                     [$c,$proof,$account]=self::scope($tx,$case,$actor,$version);
                     $authorized=(int)$c['authorized_cents'];$confirmed=(int)$c['confirmed_cents'];$requested=(int)$c['requested_cents'];
@@ -310,6 +319,7 @@ final class Uc004MultilinePendingRefund
     public static function projectionStatus(PDO $db,string $case,int $version,int $confirmed):string
     {
         try{
+            if(IndependentInvoicePendingRefund::ownsCase($db,$case))return IndependentInvoicePendingRefund::projectionStatus($db,$case,$version,$confirmed);
             $p=self::one($db,"SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND version=1 AND action_name='uc004_entity_review'",[$case]);
             $proof=json_decode($p['allocation_json'],true,16,JSON_THROW_ON_ERROR);
             $events=InvoicePaymentLinkService::rows($db,"SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND action_name='uc004_entity_return' AND version<=? ORDER BY version",[$case,$version]);

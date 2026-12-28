@@ -302,7 +302,16 @@ final class GroupedUc004Coverage
             $alloc=array_values(array_filter($alloc,static fn($a)=>$a['UUID_PAYMENT']!==$excluded));
             $lots=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']!==$excluded));
         }
-        return self::reconcilePaid($members,RedsysOrdinaryInvoiceReceiptAssignment::canonicalAllocations($db,$uuid,$alloc,$locked),$lots);
+        $paid=self::reconcilePaid($members,RedsysOrdinaryInvoiceReceiptAssignment::canonicalAllocations($db,$uuid,$alloc,$locked),$lots);
+        $credits=UsocEntityRefundOwner::selected()&&ManualLinkedRuntime::fenceEnabled()?self::rows($db,"SELECT * FROM enrollment_fund_movement WHERE UUID_FACTURA=? AND MOVEMENT_TYPE='CREDIT_CREATE' ORDER BY ID".$suffix,[$uuid],20000):[];
+        if($credits!==[]){
+            if($original!==null)throw SifException::conflict('Grouped receipt recovery overlaps historical credit debit');
+            foreach(Uc004NonNativeCompensationLedger::historicalCreditDebits($db,$uuid,$members,$credits) as $debit){
+                $id=$debit['member'];$paid[$id]-=$debit['cents'];
+                if($paid[$id]<0)throw SifException::conflict('Grouped credit debit exceeds received amount');
+            }
+        }
+        return $paid;
     }
 
     public static function reconcilePaid(array $members,array $alloc,array $lots):array

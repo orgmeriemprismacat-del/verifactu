@@ -1170,7 +1170,7 @@ final class PendingRefundCases
         self::requireValid(is_string($invoice)&&CourseReceiptOwnershipJournal::uuid($invoice));
         $account=UsocEntityRefundOwner::lockedAccount($this->db,$id,$invoice);
         self::requireValid($account['idpag']===$idpag&&($payer['payer_role']??null)==='entity');
-        $amount=$deferredEconomy?$account['available_cents']:0;
+        $amount=$deferredEconomy?$account['paid_cents']:0;
         if($amount===0&&!$deferredFiscal)return null;
         $frozen=$account['document'];$billing=$frozen['payload']['billing'];
         $name=trim((string)($billing['name']??''));$dni=trim((string)($billing['nif']??$billing['document']??''));
@@ -1183,7 +1183,7 @@ final class PendingRefundCases
         self::requireValid($concepts!==[]);
         $charges=[];
         foreach($account['entries'] as $entry){
-            if($entry['TIPUS_MOVIMENT']!=='CHARGE')continue;
+            if(!in_array($entry['TIPUS_MOVIMENT'],['CHARGE','COMPENSATION'],true))continue;
             $r=$this->query("SELECT DS_ORDER,METODE,DATA_MOVIMENT FROM payment_transaction WHERE UUID_PAYMENT=? AND ESTAT='CONFIRMED' FOR UPDATE",
                 [$entry['UUID_PAYMENT']])->fetch(PDO::FETCH_ASSOC);
             self::requireValid(is_array($r)&&is_string($r['METODE']));
@@ -1200,7 +1200,7 @@ final class PendingRefundCases
             'charges'=>$charges];
         $proof=['schema'=>'FAC044_USOC_ENTITY_V1','request'=>$request,'enrollment_id'=>$id,'idpag'=>$idpag,
             'account'=>$account['financing_case'],'invoice_uuid'=>$invoice,'invoice_hash'=>$account['invoice_hash'],
-            'available_cents'=>$account['available_cents'],'deferred_economic'=>$deferredEconomy,'deferred_fiscal'=>$deferredFiscal];
+            'available_cents'=>$account['paid_cents'],'deferred_economic'=>$deferredEconomy,'deferred_fiscal'=>$deferredFiscal];
         $key=hash('sha256','UC013|ENTITY|'.$invoice,true);
         $hash=hash('sha256',json_encode($proof,JSON_THROW_ON_ERROR),true);
         $existing=$this->query('SELECT case_id,input_hash FROM pending_refund_case WHERE origin_key=? FOR UPDATE',[$key])->fetch(PDO::FETCH_ASSOC);

@@ -109,21 +109,30 @@ final class UsocEntityRefundOwner
             (SELECT COUNT(*) FROM enrollment_fund_movement m WHERE m.UUID_PAYMENT=p.UUID_PAYMENT) AS FUND_COUNT
             FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
             WHERE a.UUID_FACTURA=? ORDER BY a.ID FOR UPDATE",[$invoice]);
-        $cash=[];$compensated=0;
+        $cash=[];$compensated=0;$applications=[];$returned=[];
         foreach($entries as $entry){
             if($entry['TIPUS_MOVIMENT']==='COMPENSATION'){
                 $proof=IndependentInvoiceCompensationOwner::prior($db,$entry['UUID_PAYMENT']);
                 self::need($proof['kind']==='USOC_ENTITY'&&$proof['case']===$case['UUID_CASE']&&$proof['invoice']===$invoice
                     &&$proof['cents']===DecimalAmount::cents($entry['IMPORT_ASSIGNAT']));
-                $compensated+=$proof['cents'];
+                $compensated+=$proof['cents'];$applications[$proof['payment']]=$proof;
+            }elseif($entry['TIPUS_MOVIMENT']==='REFUND'&&($return=IndependentInvoiceRefundLedger::read($db,$entry['UUID_PAYMENT']))!==null){
+                $app=$return['application'];
+                self::need($app['invoice']===$invoice&&$app['kind']==='USOC_ENTITY'&&$app['case']===$case['UUID_CASE']
+                    &&$return['cents']===DecimalAmount::cents($entry['IMPORT_ASSIGNAT']));
+                $returned[$app['payment']]=($returned[$app['payment']]??0)+$return['cents'];
             }else $cash[]=$entry;
         }
+        foreach($returned as $pay=>$cents){
+            self::need(isset($applications[$pay])&&$cents<=$applications[$pay]['cents']);
+        }
+        $compensated-=array_sum($returned);
         $available=self::available(DecimalAmount::cents($header['TOTAL']),$cash);
         self::need($available+$compensated<=DecimalAmount::cents($header['TOTAL']));
         return ['enrollment_id'=>$id,'idpag'=>(int)$case['IDPAG'],'financing_case'=>$case['UUID_CASE'],
             'invoice_uuid'=>$invoice,'invoice_hash'=>$frozen['record']['hash'],'total_cents'=>DecimalAmount::cents($header['TOTAL']),
             'available_cents'=>$available,'compensated_cents'=>$compensated,'paid_cents'=>$available+$compensated,
-            'entries'=>$entries,'document'=>$frozen];
+            'entries'=>$entries,'document'=>$frozen,'applications'=>$applications,'indirect_returns'=>$returned];
     }
 
     /** Only the FAC044 invoice-account terminal may supply a verified receipt.
@@ -131,8 +140,10 @@ final class UsocEntityRefundOwner
     public static function registerVerified(PDO $db,int $id,string $invoice,array $evidence,string $caseId):array
     {
         $account=self::lockedAccount($db,$id,$invoice);
-        $amount=UsocEntityPendingRefund::receiptAmount($account,$evidence);
-        self::need(self::$active===null && $amount>0 && $amount<=$account['available_cents']);
+        $scope=UsocEntityPendingRefund::receiptScope($account,$evidence);
+        $amount=$scope['cents'];$app=$scope['application'];
+        self::need(self::$active===null && $amount>0 && $amount<=$account['paid_cents']);
+        if($app!==null)IndependentInvoiceRefundLedger::assertBacking($db,$app,$scope['part']);
         $writer=new PaymentService(new TransactionRunner($db),new PaymentPayloadValidator(),
             new \Prisma\Sif\Repository\PaymentRepository(new UuidGenerator(),new \Prisma\Sif\Domain\PaymentStatusCalculator()));
         self::$active=[$db,$invoice];
@@ -146,9 +157,13 @@ final class UsocEntityRefundOwner
                 'notes'=>'FAC044 USOC entity verified external refund',
             ]);
         } finally {self::$active=null;}
-        self::need(($result['ok']??false)===true&&!($result['idempotency_reused']??true)
-            &&self::lockedAvailable($db,$id,$invoice)===$account['available_cents']-$amount);
+        self::need(($result['ok']??false)===true&&!($result['idempotency_reused']??true));
         $uuid=$result['uuid_payment'];
+        if($app!==null)IndependentInvoiceRefundLedger::append($db,$uuid,$app,$amount,$evidence,$caseId);
+        $after=self::lockedAccount($db,$id,$invoice);
+        self::need($after['paid_cents']===$account['paid_cents']-$amount
+            &&$after['available_cents']===$account['available_cents']-($app===null?$amount:0)
+            &&$after['compensated_cents']===$account['compensated_cents']-($app!==null?$amount:0));
         $payment=InvoicePaymentLinkService::one($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
         self::need(is_array($payment)&&$payment['PROVIDER_REF']===$evidence['external_refund_id']
             &&$payment['REFERENCIA_BANCARIA']===$evidence['reference']&&$payment['BANK_NAME']===$evidence['bank']

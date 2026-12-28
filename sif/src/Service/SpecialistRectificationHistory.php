@@ -156,7 +156,8 @@ final class SpecialistRectificationHistory
     public static function state(PDO $db,array $invoice,array $frozen,array $aeat,bool $locked,?string $replayKey=null):array
     {
         $uuid=$invoice['UUID_FACTURA'];$root=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$uuid);
-        self::need(self::same($root['payload']['lines'],$frozen['lines'])&&$invoice['TIPUS_FACTURA']==='F1'
+        self::need(SpecialistRecipientRectificationLines::isSpecialist($frozen,$invoice)
+            &&self::same($root['payload']['lines'],$frozen['lines'])&&$invoice['TIPUS_FACTURA']==='F1'
             &&in_array($invoice['ESTAT_FACTURA'],['ISSUED','RECTIFIED'],true));
         $lines=SpecialistRecipientRectificationLines::copy($frozen,$aeat);
         $s=['original_lines'=>$lines,'lines'=>$lines,'history'=>[],'documents'=>[self::document($root,$invoice['TOTAL'])],'terminal'=>false];

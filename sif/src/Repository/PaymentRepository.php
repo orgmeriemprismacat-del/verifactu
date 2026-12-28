@@ -197,6 +197,7 @@ final class PaymentRepository
     public function createPayment(\PDO $db, array $payload): array
     {
         \Prisma\Sif\Service\IndependentInvoiceCompensationOwner::assertRoute($db,$payload);
+        \Prisma\Sif\Service\IndependentInvoicePendingRefund::assertRoute($db,$payload);
         \Prisma\Sif\Service\Uc004MultilinePaymentOwner::assertRoute($db,$payload);
         if(str_starts_with((string)($payload['idempotency_key']??''),'PAYMENT|RECONCILIATION|MANUAL:'))
             \Prisma\Sif\Service\ManualIndependentHistoricalTpvService::assertReceiptOwner($db,$payload);
