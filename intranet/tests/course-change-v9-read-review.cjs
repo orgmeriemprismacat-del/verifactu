@@ -114,7 +114,7 @@ assert(commandOwner.includes("if (!empty($review['target']['event'])&&!self::eli
 let eventTarget=false;
 const commands=[];
 const body=new Control('main'), pending=[];
-const initial={id:1,state:'1',kind:'I',course:'A',year:2026,month:'12',original_context:{title:'Origen'},
+const initial={id:1,state:'1',kind:'I',course:'A',year:2026,month:'12',original_context:{title:'Origen',generated:0},
     academic_review:{},refunds:[],legacy_projection:{a_pagar:'100',pagament:'60',split:false}};
 const catalog=[initial,...['10','02'].map(month=>({year:2027,month,course:'A',title:'Destí'}))];
 scope.window.PrismaCourseChange.mount(body,{source:initial,catalog},()=>true,(target,draft)=>({
@@ -141,6 +141,7 @@ pending.shift()();
 assert(go.disabled);
 pending.shift()();
 assert.match(body.text,/Canvi de convocatòria/);
+assert.match(body.text,/Generats 0/);
 select(kind,'0');
 assert(!go.disabled);
 // A separate mail preview uses the same server review, never the command.
@@ -299,3 +300,70 @@ for(const choice of ['LINK_HOLD','REFUND_PART_HOLD']){
     assert(terminal.querySelector('.cc-submit').hidden);
 }
 console.log('PASS terminal history separated from current FAC044 amounts');
+
+
+// Generated source restriction is visible in the actual controller, not only
+// in the result row. A jornada source is inspectable but never confirmable.
+for(const generated of [1,2]){
+    const box=new Control('main');
+    scope.window.PrismaCourseChange.mount(box,{source:{...initial,original_context:{...initial.original_context,generated}},catalog},
+        ()=>true,()=>assert.fail('Generated source must not start a change'),()=>{},()=>assert.fail('No command'));
+    assert(box.querySelector('.cc-to').hidden);
+    assert(box.querySelector('.cc-submit').hidden);
+    assert.match(box.text,/Certificat generat/);
+}
+const eventOrigin={...initial,original_context:{title:'Jornada anterior',event:true,generated:0,tutor_status:'UNAVAILABLE'}};
+const eventOriginBody=new Control('main');
+scope.window.PrismaCourseChange.mount(eventOriginBody,{source:eventOrigin,catalog},()=>true,
+    (target,draft)=>({done(fn){
+        fn({source:eventOrigin,target,status:'NOT_AUTHORIZED',review_version:'abc',
+            commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,origin_price_cents:10000,
+                target_price_cents:9000,projected_difference_without_fee_cents:3000},
+            confirmation:{enabled:true,status:'NONE',can_confirm:true},
+            review:draft&&{...draft,adjustment:0,due:3000,refund:0,excess:0,destination_paid:6000,reserved_at_origin:0,
+                kept_at_destination:0,pending:3000,mail:[{role:'alumne',subject:'Prova',recipient:'fixture@example.invalid',html:'<p>Text</p>'}],notice:[]}});
+        return this;
+    },fail(){}}),()=>{},()=>assert.fail('Jornada source cannot confirm'));
+const [oy,om,oc,ok]=eventOriginBody.all().filter(el=>el.tag==='select');
+select(oy,'2027');select(om,'02');select(oc,'A');select(ok,'1');
+eventOriginBody.querySelector('.cc-submit').onclick();
+assert.match(eventOriginBody.children[1].text,/Jornada d’origen · Només previsualització/);
+assert.match(eventOriginBody.children[1].text,/fixture@example.invalid/);
+assert(!eventOriginBody.children[1].all().some(el=>el.label==='Confirma el canvi'));
+assert(reader.includes('i.GENERAT')&&reader.includes("'generated' => match"));
+assert(read('app/IntranetTransitionalCourseChangeContext.php').includes('INNER JOIN jornades j'));
+assert(read('app/IntranetTransitionalCourseChangePricing.php').includes('SELECT HORES FROM jornades'));
+assert(commandOwner.includes("!in_array((string)$current['GENERAT'],['1','2'],true)"));
+assert(commandOwner.includes("return 'GENERATED_CERTIFICATE'")&&commandOwner.includes("return 'SOURCE_EVENT_QUOTE'"));
+console.log('PASS generated source guard and jornada origin quote with canonical mail recipient');
+
+// The LINK_HOLD choice must not leak as an empty/invalid treatment when
+// the operator modifies the amount from surplus to a pending payment.
+const editedBody=new Control('main'),editedSource={...initial,legacy_projection:{...initial.legacy_projection,pagament:'120'}};
+let submitted;
+scope.window.PrismaCourseChange.mount(editedBody,{source:editedSource,catalog},()=>true,
+    (target,draft)=>({done(fn){
+        if(draft) {
+            submitted=draft;
+            assert.equal(draft.choice,'NONE');
+            assert.equal(draft.partial,0);
+        }
+        fn({source:editedSource,target,status:'NOT_AUTHORIZED',review_version:'abc',
+            commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:14000,origin_price_cents:10000,
+                target_price_cents:9000,projected_difference_without_fee_cents:-3000,origin_management_fee_cents:1500},
+            confirmation:{enabled:true,status:'NONE',can_confirm:true},
+            review:draft&&{...draft,adjustment:9000-draft.price,fee_prior:0,fee_increment:1500,due:2500,refund:0,excess:0,
+                destination_paid:12000,reserved_at_origin:0,kept_at_destination:0,pending:2500,mail:[],notice:[]}});
+        return this;
+    },fail(){}}),()=>{},()=>assert.fail('Only preview'));
+const [ny,nm,nc,nk,nchoice]=editedBody.all().filter(el=>el.tag==='select');
+select(ny,'2027');select(nm,'02');select(nc,'A');select(nk,'4');select(nchoice,'LINK_HOLD');
+const edits=editedBody.querySelector('.cc-adjustments').all().filter(el=>el.tag==='input');
+edits[0].value='130';edits[0].oninput({target:edits[0]});
+edits[2].value='Ajust justificat';edits[2].oninput({target:edits[2]});
+assert.equal(nchoice.value,'');
+assert(!editedBody.querySelector('.cc-submit').disabled);
+editedBody.querySelector('.cc-submit').onclick();
+assert.equal(submitted.price,13000);
+assert.match(editedBody.children[1].text,/Pendent · 25,00/);
+console.log('PASS surplus to pending transition: canonical NONE treatment and review');

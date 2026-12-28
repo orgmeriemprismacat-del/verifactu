@@ -60,7 +60,7 @@ final class IntranetCourseChangeCommand
 
     private static function source(mysqli $db,int $id,string $dni,bool $lock=false):array
     {
-        $r=self::one($db,'SELECT ID,IDPAG,DNI,`INSC CURS` AS state FROM inscripcions
+        $r=self::one($db,'SELECT ID,IDPAG,DNI,GENERAT,`INSC CURS` AS state FROM inscripcions
             WHERE ID=? AND BINARY DNI=BINARY ?'.($lock?' FOR UPDATE':''),[$id,$dni]);
         self::check($r!==null&&$r['DNI']===$dni&&(int)$r['IDPAG']>0);
         return $r;
@@ -423,7 +423,7 @@ final class IntranetCourseChangeCommand
                 $amounts=self::recordAmounts($a);
                 $db->query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$db->begin_transaction();
                 $current=self::source($db,$id,$dni,true);
-                self::check($current===$source&&self::existing($db,$id,true)===null
+                self::check($current===$source&&!in_array((string)$current['GENERAT'],['1','2'],true)&&self::existing($db,$id,true)===null
                     &&IntranetCourseChangeProgress::cancellation($db,$id)===null
                     &&self::one($db,"SELECT source_id FROM intra_course_change_2007
                         WHERE source_id=? OR (target_id=? AND phase<>'COMPLETE') LIMIT 1 FOR UPDATE",[$id,$id])===null);
@@ -511,6 +511,12 @@ final class IntranetCourseChangeCommand
     public static function confirmationBlock(array $review):?string
     {
         $s=$review['source']??[];
+        // Restore the original generated-certificate restriction at the
+        // command boundary, not just the row action or later executor.
+        if (in_array($s['original_context']['generated']??null,[1,2],true)) return 'GENERATED_CERTIFICATE';
+        // Existing execution/notice owner proves a course source; a jornada
+        // source can be quoted but may not silently enter that owner.
+        if (($s['original_context']['event']??false)===true) return 'SOURCE_EVENT_QUOTE';
         if (!empty($review['target']['event'])&&!self::eligibleEvent($review)) return 'EVENT_QUOTE';
         if (isset($s['pending_refund_case'])||($s['state']??null)==='X') return 'REFUND_HANDOFF';
         if (isset($s['change_progress'])) return 'PROGRESS_UNVERIFIED';
@@ -563,6 +569,8 @@ final class IntranetCourseChangeCommand
     {
         if (!empty($review['target']['event'])&&!self::eligibleEvent($review)) return false;
         $s=$review['source']??[];$e=$s['economic_evidence']??[];$a=$review['review']??[];
+        if (in_array($s['original_context']['generated']??null,[1,2],true)
+            ||($s['original_context']['event']??false)===true) return false;
         require_once __DIR__.'/IntranetCourseChangeRefunds.php';
         $refunds=$s['refunds']??null;
         if (($e['incomplete']??null)!==false || ($s['refund_review']??true)!==false

@@ -45,7 +45,9 @@ final class IntranetTransitionalCourseChangePricing
 
     private static function fee(ConnexioWeb|LegacyConnexioWeb $web, array $source): int
     {
-        $hours = self::one($web, 'SELECT HORES FROM curs WHERE ANY = ? AND MES = ? AND CURS = ? LIMIT 2',
+        $hours = self::one($web, ($source['original_context']['event']??false)===true
+            ? 'SELECT HORES FROM jornades WHERE ANY = ? AND MES = ? AND CODI_CURS = ? LIMIT 2'
+            : 'SELECT HORES FROM curs WHERE ANY = ? AND MES = ? AND CURS = ? LIMIT 2',
             'iss', $source['year'], $source['month'], $source['course']);
         if ($hours === null || !is_numeric($hours) || (float) $hours <= 0) {
             throw new RuntimeException('Hores d’origen no verificades', 409);
