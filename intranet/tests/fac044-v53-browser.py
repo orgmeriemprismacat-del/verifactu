@@ -103,7 +103,8 @@ with sync_playwright() as pw:
     # Do not submit a request or claim that the file is a verified receipt.
     p.locator('#close').click()
     open_case('QA TEST DECISION WRITE')
-    for label in ['Conservar els diners','Sol·licitar devolució','Marcar canvi de curs pendent']:
+    assert p.locator('.decision-card-grid .decision-card').count()==3
+    for label in ['Conservar els diners','Sol·licitar una devolució','Marcar canvi de curs']:
         assert p.get_by_role('button',name=label).is_enabled(),label
     assert p.get_by_role('link',name='Utilitzar diners en una altra inscripció').get_attribute('href')=='/alumnes/mostrar-alumne/#/12345678Z'
     if os.environ.get('FAC044_ARTIFACT_DIR'):

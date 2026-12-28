@@ -6099,3 +6099,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-RECUPERACIO-IDENTITAT-2026-12-28-01
 
 [CUR-010 · Identitat d'edició i recuperació del lot](./DEC-CUR010-RECUPERACIO-IDENTITAT-2026-12-28-01.md): acord Meriem de corregir els bloquejos de codi i integrar en mode transitori. Identitat única WEB abans del lock, recuperació exclusiva de l'arrel original, exclusions UI sense distinció de grafia, lector UC006 sense render Consulta alumne i scope HMAC acotat; fence PAY i evidència econòmica intactes. Tests locals PASS, HTTP/MySQL DEV i desplegament NV, cap flag/SQL/cron.
+
+### 28/12/2026 · DEC-FAC044-DECISIO-TARGETES-2026-12-28-08
+
+[Paritat HTML i targetes de decisió](DEC-FAC044-DECISIO-TARGETES-2026-12-28-08.md): aprovació explícita de Meriem de mantenir l'opció A i afegir targetes explicatives als botons reals originals en Pendent de decidir. ACL i handlers intactes; accions de prova read-only deshabilitades amb el motiu; cap flag/SQL/cron. Sis suites Node PASS; visual i funcional DEV NV.
