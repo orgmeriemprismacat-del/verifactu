@@ -5957,3 +5957,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-FAC044-RETORN-DIRECTE-2026-12-28-02
 
 [Retorn directe de cobrament confirmat, també per transferència](DEC-FAC044-RETORN-DIRECTE-2026-12-28-02.md). Supera parcialment DEC-FAC044-TPV-ORIGINAL-SENSE-TITULARITAT-2026-12-28-01. Baixa, anul·lació, factura manual independent i TPV extern reconciliat: no certificat personal per al retorn directe inequívoc; justificació real del retorn efectiu, autorització, reserva, font, fiscalitat i traçabilitat intactes. Mode transitori, sense flags ni DDL. Codi i contractes locals; DEV pendent.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-PARITAT-COMPLETA-2026-12-28-01
+
+[Revisió completa de llistat i modals amb les quatre maquetes](DEC-INTRA-CONSULTA-ALUMNE-PARITAT-COMPLETA-2026-12-28-01.md). Paritat de presentació, sis posicions mini, compositor inline acotat, capçalera comuna i imports acreditats prioritzats a Gestió de diners; CSS escriptori recuperat del bloc mòbil. Conserva shell/cerca acordats i controls reals. 30 Node PASS (certificat 92 contractes), lint PHP PASS; navegador i HTTP DEV NV. Mode transitori, cap flag ni DDL.

@@ -216,7 +216,7 @@ assert.match(css,/\.v12-row-economic-badges \{\s*display:flex; flex-wrap:wrap; j
 assert.match(css,/\.v12-row-case-badges \{display:contents!important\}/);
 assert.match(css,/\.v12-row-economic-badges :is\(\.v12-wallet-availability,\.v12-payment-balance,\.v12-other-money,\.v12-row-case\) \{[^}]*font-size:11px!important/);
 assert.match(css,/\.v12-row-economic-badges \.(?:v12-case-review) \{[^}]*background:#ffe9e6!important/);
-assert(page.includes('compact-badges-cert-download-20261228-info-v3-parity-20261228"'));
+assert(page.includes('compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228"'));
 
 assert(js.includes("read('wallet_summary',{id:id,dni:student},true)"));
 for(const name of ['User','Gift','Boxes','Users','Info','ArrowLeftRight','CircleX','ReceiptText','Award','Wallet'])

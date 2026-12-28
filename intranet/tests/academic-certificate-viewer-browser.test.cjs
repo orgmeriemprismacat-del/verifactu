@@ -38,7 +38,7 @@ const harness = String.raw`
         const preview=q('#prisma-certificate-preview'), footer=q('#modalConsultaCertificat .modal-footer');
         const close=q('#modalConsultaCertificat .close'), size=q('.prisma-certificate-size');
         check(certificate.ready && !q('.download-certificat').disabled,'preview and PDF button ready');
-        check(color('#modalConsultaCertificat .modal-header')==='rgb(72, 106, 169)','corporate header');
+        check(color('#modalConsultaCertificat .modal-header')==='rgb(20, 86, 128)','consultation modal header');
         check(color('.boto-certificat.marcat')==='rgb(72, 106, 169)','selected format');
         check(color('.prisma-certificate-close')==='rgb(240, 248, 255)','secondary button');
         check(color('.download-certificat')==='rgb(72, 106, 169)','primary action');
