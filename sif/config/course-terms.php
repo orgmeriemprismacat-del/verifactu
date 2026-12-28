@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // Private server composition only. No fallback to a permissive provider.
 $path=dirname(__DIR__).'/private/course-terms-providers.php';
-if (getenv('SIF_ENV')!=='development' || getenv('SIF_COURSE_TERMS_DEV')!=='1' || !is_file($path)) {
+if (getenv('SIF_ENV')!=='development' || (getenv('SIF_COURSE_TERMS_DEV')!=='1' && ($sifFac028ReadOnlyProviders??false)!==true) || !is_file($path)) {
     throw new LogicException('Course terms unavailable');
 }
 $providers=require $path;
