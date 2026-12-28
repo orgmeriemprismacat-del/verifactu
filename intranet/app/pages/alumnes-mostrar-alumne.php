@@ -193,7 +193,7 @@ try {
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=20261227-v4-cases">
         <script src="/js/baixa-curs.js?v=2008-9-v14"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=20261227-v9-native"/>
-        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery-panels-profile-notes-dev-visual-badges-panel-status-outline-row-wallet-acl-20261228-balances-campus-fragment-wallet-scope-read"/>
+        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery-panels-profile-notes-dev-visual-badges-panel-status-outline-row-wallet-acl-20261228-balances-campus-fragment-wallet-scope-read-info-identity"/>
         <script src="/js/alumnes-canvi-curs.js?ver=9.11-uc071"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261227-v12-native-payer-fiscal"></script>
