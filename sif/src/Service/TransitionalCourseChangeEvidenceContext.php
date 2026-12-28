@@ -360,6 +360,18 @@ final class TransitionalCourseChangeEvidenceContext
             self::check($source['idpag']===(int)$request['source_idpag']&&in_array($source['state'],['0','1'],true)
                 &&$source['payment_cents']===$amounts['paid']
                 &&$source['price_cents']===$intent['input']['draft']['expected'][2]);
+            $sourceEvent=$intent['input']['draft']['source_event_scope']??null;
+            if ($sourceEvent!==null) {
+                $eventRow=self::one($web,'SELECT ANY,MES,CURS,PERENNE,GENERAT,CERTIFICAT FROM inscripcions
+                    WHERE ID=? FOR UPDATE',[$origin]);
+                self::check(is_string($sourceEvent)&&$eventRow!==null&&$source['state']==='0'
+                    &&(string)$eventRow['PERENNE']==='0'&&(string)$eventRow['GENERAT']==='0'
+                    &&in_array((string)$eventRow['CERTIFICAT'],['','0'],true)
+                    &&$source['payment_cents']>0&&$amounts['fee']===0&&($amounts['adjustment']??null)===0
+                    &&$amounts['price']===$intent['input']['draft']['expected'][0]);
+                CourseCancellationIngressFence::courseChangeSourceEvent($web,
+                    [(int)$eventRow['ANY'],(string)$eventRow['MES'],(string)$eventRow['CURS']],$sourceEvent);
+            }
             // Capture the real original/target editions and fraction history
             // only for the pre-staging approval. Never parse FRACCIO as money
             // or send the raw fraction history or student's identity to a signer.

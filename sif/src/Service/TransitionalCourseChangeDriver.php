@@ -229,6 +229,12 @@ final class TransitionalCourseChangeDriver
                 self::check(is_array($a)&&!array_key_exists('event',$a));
                 self::assertIntent($fresh,$job,$a);
                 $input=json_decode($fresh['reviewed_input'],true,16,JSON_THROW_ON_ERROR);
+                if (isset($input['draft']['source_event_scope'])) {
+                    self::check(is_string($input['draft']['source_event_scope'])&&$a['amounts']['fee']===0
+                        &&$input['draft']['price']===$input['draft']['expected'][0]
+                        &&($a['academic']['source_state']??null)==='0'&&($a['academic']['source_perenne']??null)==='0');
+                    CourseCancellationIngressFence::courseChangeSourceEvent($web,$a['source_edition'],$input['draft']['source_event_scope']);
+                }
                 if (isset($input['draft']['event_scope'])) {
                     self::check(is_string($input['draft']['event_scope'])&&$a['amounts']['fee']===0);
                     CourseCancellationIngressFence::courseChangeEvent($web,$a['target_edition'],$input['draft']['event_scope']);

@@ -306,7 +306,7 @@ console.log('PASS terminal history separated from current FAC044 amounts');
 
 
 // Generated source restriction is visible in the actual controller, not only
-// in the result row. A jornada source is inspectable but never confirmable.
+// in the result row. An unverified jornada source remains inspectable but not confirmable.
 for(const generated of [1,2]){
     const box=new Control('main');
     scope.window.PrismaCourseChange.mount(box,{source:{...initial,original_context:{...initial.original_context,generated}},catalog},
@@ -339,6 +339,35 @@ assert(read('app/IntranetTransitionalCourseChangePricing.php').includes('SELECT 
 assert(commandOwner.includes("!in_array((string)$current['GENERAT'],['1','2'],true)"));
 assert(commandOwner.includes("return 'GENERATED_CERTIFICATE'")&&commandOwner.includes("return 'SOURCE_EVENT_QUOTE'"));
 console.log('PASS generated source guard and jornada origin quote with canonical mail recipient');
+
+for (const paid of [0,6000]) for (const targetEvent of [false,true]) {
+    const box=new Control('main'),orders=[];
+    const pendingOrigin={...initial,state:'0',idpag_present:true,shared_idpag:false,gift_relation:false,
+        academic_review:{course_access:'NO_COURSE_WITHDRAWAL',open_classroom:false},
+        original_context:{...initial.original_context,event:true,event_scope:'a'.repeat(64),event_lockable:true,certificate_present:false,generated:0},
+        legacy_projection:{...initial.legacy_projection,pagament:String(paid/100)}};
+    scope.window.PrismaCourseChange.mount(box,{source:pendingOrigin,catalog},()=>true,
+        (target,draft)=>({done(fn){
+            fn({source:pendingOrigin,target:{...target,event:targetEvent,...(targetEvent?{event_scope:'b'.repeat(64)}:{})},
+                status:'NOT_AUTHORIZED',review_version:'abc',equal_price_review:'PAY_OPEN',
+                commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,origin_price_cents:10000,
+                    target_price_cents:9000,projected_difference_without_fee_cents:9000-paid},
+                confirmation:{enabled:true,status:'NONE',can_confirm:true},
+                review:draft&&{...draft,adjustment:0,due:9000-paid,refund:0,excess:0,destination_paid:paid,
+                    reserved_at_origin:0,kept_at_destination:0,pending:9000-paid,mail:[],notice:[]}});
+            return this;
+        },fail(){}}),()=>{},(action,payload)=>{orders.push({action,payload});return {done(){return this;},fail(){}};});
+    const [y,m,c,k]=box.all().filter(el=>el.tag==='select');
+    select(y,'2027');select(m,'02');select(c,'A');select(k,'1');
+    box.querySelector('.cc-submit').onclick();
+    const button=box.all().find(el=>el.label==='Confirma el canvi');
+    assert(button);button.onclick();button.onclick();
+    assert.equal(orders.length,1);assert.equal(orders[0].payload.draft.source_event_scope,'a'.repeat(64));
+    assert.equal(orders[0].payload.draft.event_scope,targetEvent?'b'.repeat(64):undefined);
+    assert.equal(orders[0].payload.draft.paid,paid);
+}
+console.log('PASS pending source jornada with distinct immutable source/destination markers in controller (fixtures only)');
+
 
 // The LINK_HOLD choice must not leak as an empty/invalid treatment when
 // the operator modifies the amount from surplus to a pending payment.

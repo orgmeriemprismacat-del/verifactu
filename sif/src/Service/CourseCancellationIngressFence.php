@@ -290,7 +290,7 @@ final class CourseCancellationIngressFence
         });
     }
 
-    /** UC071 destination only. No fallback for an existing or cancelled curs. */
+    /** Exact UC071 jornada catalogue identity. No fallback for an existing or cancelled curs. */
     public static function courseChangeEvent(PDO $web,array $edition,string $marker):array
     {
         $suffix=$web->inTransaction()?' FOR SHARE':'';
@@ -307,12 +307,61 @@ final class CourseCancellationIngressFence
         return $fields;
     }
 
-    private static function assertEditionNotCancelled(PDO $web,string $scope,?int $changeOrigin=null):void
+    /** Source-only extension under UC071; the general CUR010 admission
+     * fence and the destination fallback keep their original predicates. */
+    public static function courseChangeSourceEvent(PDO $web,array $edition,string $marker):array
+    {
+        if (preg_match('/^[a-f0-9]{64}$/D',$marker)!==1
+            ||(int)self::query($web,"SELECT COUNT(*) FROM information_schema.tables
+                WHERE table_schema=DATABASE() AND table_name IN ('curs','jornades') AND ENGINE='InnoDB'")->fetchColumn()!==2)
+            throw SifException::conflict('UC071 source jornada cannot be locked');
+        return self::courseChangeEvent($web,$edition,$marker);
+    }
+
+    private static function assertSourceEvent(PDO $web,array $edition,int $origin):void
+    {
+        if (getenv('SIF_ENV')!=='development') throw SifException::conflict('UC071 source jornada environment closed');
+        $suffix=$web->inTransaction()?' FOR SHARE':'';
+        $requests=self::query($web,'SELECT * FROM intra_course_change_request_2007 WHERE source_id=?'.$suffix,
+            [$origin])->fetchAll(PDO::FETCH_ASSOC);
+        if (count($requests)!==1) throw SifException::unavailable('UC071 source request missing');
+        $r=$requests[0];
+        $intent=TransitionalCourseChangeEvidenceContext::intent($r,$origin,(string)$r['operation_key'],
+            (string)$r['actor'],$r['sif_attempted_at']!==null);
+        $d=$intent['input']['draft'];$a=$intent['amounts'];
+        $marker=$d['source_event_scope']??null;
+        $rows=self::query($web,'SELECT ID,IDPAG,ANY,MES,CURS,PERENNE,GENERAT,CERTIFICAT,`INSC CURS` AS state
+            FROM inscripcions WHERE ID=?'.$suffix,[$origin])->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1||!is_string($marker)||$a['paid']<=0||$a['fee']!==0
+            ||($a['adjustment']??null)!==0||$d['price']!==$d['expected'][0])
+            throw SifException::conflict('UC071 source jornada not approved');
+        $row=$rows[0];
+        if ((int)$row['ID']!==$origin||(int)$row['IDPAG']!==(int)$r['source_idpag']
+            ||array_map('strval',$edition)!==[(string)$row['ANY'],(string)$row['MES'],(string)$row['CURS']]
+            ||(string)$row['GENERAT']!=='0'||!in_array((string)$row['CERTIFICAT'],['','0'],true))
+            throw SifException::conflict('UC071 source jornada identity changed');
+        if ($row['state']==='C') {
+            // Recovery may use the closed row only with the original empty
+            // Moodle plan and an actual staged, subsequently closed job.
+            $jobs=self::query($web,'SELECT phase,old_idpag,target_id,moodle_plan FROM intra_course_change_2007
+                WHERE source_id=?'.$suffix,[$origin])->fetchAll(PDO::FETCH_ASSOC);
+            if (count($jobs)!==1||(string)$row['PERENNE']!=='X'
+                ||(int)$jobs[0]['old_idpag']!==(int)$r['source_idpag']||(int)$jobs[0]['target_id']<1
+                ||!in_array($jobs[0]['phase'],['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true)
+                ||json_decode((string)$jobs[0]['moodle_plan'],true,16,JSON_THROW_ON_ERROR)!==[])
+                throw SifException::conflict('UC071 source jornada closure not verified');
+        } elseif ($row['state']!=='0'||(string)$row['PERENNE']!=='0')
+            throw SifException::conflict('UC071 source jornada academic access not verified');
+        self::courseChangeSourceEvent($web,$edition,$marker);
+    }
+
+    private static function assertEditionNotCancelled(PDO $web,string $scope,?int $changeOrigin=null,bool $sourceSide=false):void
     {
         [$year,$month,$course]=explode(':',$scope,3);
         $rows=self::query($web,'SELECT `ANY`, MES, CURS, ESTAT FROM curs WHERE `ANY`=? AND MES=? AND CURS=?'
             .($web->inTransaction()?' FOR SHARE':''),[$year,$month,$course])->fetchAll(PDO::FETCH_ASSOC);
         if ($rows===[]&&$changeOrigin!==null) {
+            if ($sourceSide) {self::assertSourceEvent($web,[(int)$year,$month,$course],$changeOrigin);return;}
             $requests=self::query($web,'SELECT reviewed_input FROM intra_course_change_request_2007 WHERE source_id=?',
                 [$changeOrigin])->fetchAll(PDO::FETCH_COLUMN);
             if (count($requests)!==1) throw SifException::unavailable('UC071 request missing');
@@ -362,7 +411,7 @@ final class CourseCancellationIngressFence
             $lease=ManualLinkedRuntime::fenceEnabled()?CrossChannelEnrollmentLease::acquire($web,array_keys($scope),array_keys($scope)):null;
             try {
                 if ($load()!==$scope) throw SifException::conflict('CUR010 staged course change scope changed');
-                self::assertEditionNotCancelled($web,$editions[0]);
+                self::assertEditionNotCancelled($web,$editions[0],array_key_first($scope),true);
                 self::assertEditionNotCancelled($web,$editions[1],array_key_first($scope));
                 $lease?->checkpoint();return $run($scope);
             } finally {self::releaseWeb($lease);}
@@ -392,7 +441,7 @@ final class CourseCancellationIngressFence
                 foreach([...$names,...array_map(static fn($e)=>Roots::editionLock($e),$editions)] as $name)
                     if((string)self::query($sif,'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0)',[$name])->fetchColumn()!=='1')
                         throw SifException::conflict('Course change preparation exclusion lost');
-                self::assertEditionNotCancelled($web,$editions[0]);
+                self::assertEditionNotCancelled($web,$editions[0],$id,true);
                 self::assertEditionNotCancelled($web,$editions[1],$id);
                 $r=self::query($web,"SELECT ID,IDPAG,ANY,MES,CURS,Grup,usuari FROM inscripcions WHERE ID=?",[$id])->fetch(PDO::FETCH_ASSOC);
                 if(!$r||(int)$r['IDPAG']!==$idpag||TransitionalCourseChangeAcademicClosure::sourceIdentity($r)!==$a['source_identity_sha256'])

@@ -58,7 +58,7 @@ final class IntranetCourseChangeNoticeData
         return $r;
     }
 
-    private const ENROLLMENT_SQL='SELECT ID,IDPAG,DNI,NOM,COGNOMS,CORREU,TELEFON,ANY,MES,CURS,Grup,`INSC CURS` AS state
+    private const ENROLLMENT_SQL='SELECT ID,IDPAG,DNI,NOM,COGNOMS,CORREU,TELEFON,ANY,MES,CURS,Grup,PERENNE,`INSC CURS` AS state
             FROM inscripcions WHERE ID=?';
 
     private static function dev(PDO $db):void
@@ -106,6 +106,35 @@ final class IntranetCourseChangeNoticeData
         return hash('sha256',json_encode(['UC071_JORNADA_V1',$scope],JSON_THROW_ON_ERROR));
     }
 
+    /** Source-only execution binding, on the WEB writer's transaction.
+     * A MyISAM or competing course row cannot establish a locked identity. */
+    public static function lockedSourceEvent(mysqli $db,array $edition,string $marker):void
+    {
+        self::check(preg_match('/^[a-f0-9]{64}$/D',$marker)===1);
+        $engines=$db->query("SELECT COUNT(*) FROM information_schema.tables
+            WHERE table_schema=DATABASE() AND table_name IN ('curs','jornades') AND ENGINE='InnoDB'")->fetch_row();
+        self::check((int)($engines[0]??0)===2);
+        self::check($db->execute_query('SELECT 1 FROM curs WHERE ANY=? AND MES=? AND CURS=? LIMIT 1 FOR SHARE',
+            $edition)->num_rows===0);
+        $rows=$db->execute_query('SELECT ANY AS `year`,MES AS `month`,CODI_CURS AS course,TITOL AS title,
+            DATAI AS start,DATAF AS `end`,HORES AS hours,ID_PREU AS price_reference
+            FROM jornades WHERE ANY=? AND MES=? AND CODI_CURS=? LIMIT 2 FOR SHARE',$edition)->fetch_all(MYSQLI_ASSOC);
+        self::check(count($rows)===1&&[(string)$rows[0]['year'],(string)$rows[0]['month'],(string)$rows[0]['course']]
+            ===array_map('strval',$edition)&&hash_equals($marker,self::eventScope($rows[0])));
+    }
+
+    private static function sourceEvent(PDO $db,array $edition,string $marker):array
+    {
+        self::check(preg_match('/^[a-f0-9]{64}$/D',$marker)===1
+            &&self::rows($db,'SELECT 1 FROM curs WHERE ANY=? AND MES=? AND CURS=? LIMIT 1',$edition)===[]);
+        $event=self::one($db,'SELECT ANY AS `year`,MES AS `month`,CODI_CURS AS course,TITOL AS title,
+            DATAI AS start,DATAF AS `end`,HORES AS hours,ID_PREU AS price_reference
+            FROM jornades WHERE ANY=? AND MES=? AND CODI_CURS=? LIMIT 2',$edition);
+        self::check([(string)$event['year'],(string)$event['month'],(string)$event['course']]
+            ===array_map('strval',$edition)&&hash_equals($marker,self::eventScope($event)));
+        return $event;
+    }
+
     private static function edition(array $row):array
     {
         return [(int)$row['ANY'],(string)$row['MES'],(string)$row['CURS']];
@@ -130,6 +159,7 @@ final class IntranetCourseChangeNoticeData
         $o=self::one($db,self::ENROLLMENT_SQL,[$origin]);
         self::check((int)$o['ID']===$origin&&(int)$o['IDPAG']===$idpag
             &&in_array($o['state'],['0','1'],true));
+        if (isset($input['draft']['source_event_scope'])) self::check($o['state']==='0'&&(string)$o['PERENNE']==='0');
         return CanviCursMail::authorizedDataDigest(self::facts($db,$fresh,$input,$o,$o['state']));
     }
 
@@ -145,6 +175,7 @@ final class IntranetCourseChangeNoticeData
         self::check($origin!==$destination&&$o['state']==='C'&&in_array($t['state'],['0','1'],true)
             &&(int)$o['IDPAG']===$context['origin_idpag']&&(int)$t['IDPAG']===$context['destination_idpag']
             &&$o['DNI']===$t['DNI']&&self::edition($t)===self::targetEdition($input));
+        if (isset($input['draft']['source_event_scope'])) self::check($context['source_state']==='0'&&(string)$o['PERENNE']==='X');
         foreach (['NOM','COGNOMS','CORREU','TELEFON'] as $k) self::check($o[$k]===$t[$k]);
         return array_intersect_key($context,array_flip(['event','approval_sha256','projection_sha256','origin','destination','origin_idpag','destination_idpag']))
             +self::facts($db,$fresh,$input,$o,$context['source_state']);
@@ -159,7 +190,11 @@ final class IntranetCourseChangeNoticeData
         $d=$input['draft'];
         $course='SELECT NOM_CURS AS title,DATAI AS start,DATAF AS end,CURS AS course,MES AS month
             FROM curs WHERE ANY=? AND MES=? AND CURS=? LIMIT 2';
-        $source=self::one($db,$course,self::edition($o));
+        if (isset($d['source_event_scope'])) {
+            self::check(is_string($d['source_event_scope'])&&$sourceState==='0'
+                &&($d['fee']??null)===0&&($d['price']??null)===($d['expected'][0]??null));
+            $source=self::sourceEvent($db,self::edition($o),$d['source_event_scope']);
+        } else $source=self::one($db,$course,self::edition($o));
         $edition=self::targetEdition($input);
         if (array_key_exists('event_scope',$d)) {
             self::check(is_string($d['event_scope'])&&self::rows($db,$course,$edition)===[]);
@@ -171,7 +206,7 @@ final class IntranetCourseChangeNoticeData
         self::check(trim((string)$source['title'])!==''&&trim((string)$target['title'])!=='');
         $end=self::date(substr((string)$source['end'],0,10),'Y-m-d');
         $at=self::date((string)$fresh['created_at'],'Y-m-d H:i:s');
-        $tutors=self::rows($db,"SELECT DISTINCT h.DNI_TUTOR,p.NOM,p.COGNOMS,p.MAIL_PRISMA
+        $tutors=isset($d['source_event_scope'])?[]:self::rows($db,"SELECT DISTINCT h.DNI_TUTOR,p.NOM,p.COGNOMS,p.MAIL_PRISMA
             FROM curs c JOIN aula a ON a.ID_AULA=c.ID_AULA
             JOIN rel_cuho r ON r.id_cuho=a.ID_CUHO JOIN honoraris h ON h.ID=r.id_hono
             LEFT JOIN personal p ON p.DNI=h.DNI_TUTOR
