@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict'), path = require('node:path');
 const js = fs.readFileSync(path.join(__dirname,'../public/js/alumnes-mostrar-alumne-economica-sif.js'),'utf8');
-const handlers = new Map(), pending = [], rendered = [], retries = [];
+const handlers = new Map(), pending = [], rendered = [], retries = [], classes = [];
 let id = 'info-academic-42';
 const doc = {addEventListener() {}};
 function $(selector) {
@@ -10,7 +10,7 @@ function $(selector) {
         on(event, fn) { if(event==='click') retries.push(fn); else handlers.set(event, fn); return this; },
         each(fn) { if (id) fn.call({id}); return this; },
         attr() { return this; },
-        addClass() { return this; },
+        addClass(value) { classes.push(value); return this; },
         text(value) { this.values.push(String(value)); return this; },
         append(child) {
             if (selector === '#resultats-cerca') rendered.push(child.values.join(' '));
@@ -79,8 +79,29 @@ id = 'info-academic-43';
 loaded();
 pending[6].failure({status:502,responseJSON:{reference:'0123456789abcdef'}},'error');
 assert.match(rendered.at(-1),/0123456789abcdef/);
+assert.match(classes.at(-2),/v12-reader-warning/);
 retries.at(-1)();
 pending[7].failure({status:403,responseJSON:{error:'SIF_ROLE_DENIED',reference:'<unsafe>'}},'error');
 assert.match(rendered.at(-1),/permís de lectura de Consulta alumne/);
 assert.doesNotMatch(rendered.at(-1),/unsafe/);
+loaded();
+let retryCount=retries.length;
+pending[8].failure({status:409,responseJSON:{reference:'0123456789abcdef'}},'error');
+assert.match(rendered.at(-1),/discrepància en les dades/);
+assert.equal(retries.length,retryCount);
+loaded();
+retryCount=retries.length;
+pending[9].failure({status:401},'error');
+assert.match(rendered.at(-1),/comprova la sessió/);
+assert.equal(retries.length,retryCount);
+loaded();
+retryCount=retries.length;
+pending[10].failure({status:503,responseJSON:{error:'FEATURE_NOT_READY'}},'error');
+assert.match(rendered.at(-1),/no està habilitada/);
+assert.equal(retries.length,retryCount);
+loaded();
+retryCount=retries.length;
+pending[11].failure({status:422},'error');
+assert.match(rendered.at(-1),/validar la sol·licitud/);
+assert.equal(retries.length,retryCount);
 console.log('Consulta alumne economic race: malformed data, timeout, retry, limited projection and stale response PASS');

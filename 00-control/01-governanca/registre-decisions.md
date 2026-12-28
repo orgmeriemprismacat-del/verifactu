@@ -5721,3 +5721,8 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-DEV-READ-DB-2026-12-28-01
 
 [Diagnòstic i correcció de lectura DEV](DEC-INTRA-CONSULTA-ALUMNE-DEV-READ-DB-2026-12-28-01.md): refs UC111/UC042 502 correlacionats amb 503 a PAY; deslligar només els lectors signats de la qualificació dels escriptors, sessió MySQL no persistent i només lectura verificades, ACL actual sense rols nous. Lint i contractes sense BD PASS; acceptació MySQL/HTTP DEV pendent. Cap flag ni canvi d'escriptors.
+
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-DEV-PANEL-STATUS-2026-12-28-01
+
+[Verificació visual posterior a #2519 i correcció dels estats de lectura](DEC-INTRA-CONSULTA-ALUMNE-DEV-PANEL-STATUS-2026-12-28-01.md): fitxa real autoritzada 11 registres, UC111/UC042 HTTP 502 reproduïts amb refs noves b9ec05fca9e28b9d/cfad6e120ea1ae6d; motiu PAY pendent log. UI advertència diferenciada, missatges específics 401/403/409/503 i reintent contextual només quan correspon. Cap canvi de permisos/flags. Proves de contracte PASS, nova candidata no desplegada.

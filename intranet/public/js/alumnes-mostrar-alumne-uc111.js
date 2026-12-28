@@ -155,7 +155,7 @@
         var body = $('#promocio-docent-novell .card-body');
         function unavailable(message, retry) {
             if (version !== generation) return;
-            body.html("<div class='v12-reader-status' role='status'>" + escapeHtml(message) + "</div>");
+            body.html("<div class='v12-reader-status v12-reader-warning' role='status'>" + escapeHtml(message) + "</div>");
             if (retry) {
                 body.append($("<button type='button' class='btn btn-sm btn-outline-primary v12-reader-retry'>Torna a consultar</button>")
                     .on('click', function () {
@@ -195,12 +195,18 @@
             var failure = xhr.responseJSON || {};
             var reference = typeof failure.reference === 'string' && /^[a-f0-9]{16}$/.test(failure.reference)
                 ? ' Referència: ' + failure.reference : '';
-            if (xhr.status === 401 || xhr.status === 403) {
+            if (xhr.status === 401) {
+                unavailable('La sessió o l’autorització de la consulta ja no és vàlida. Recarrega la pàgina i comprova la sessió.' + reference, false);
+            } else if (xhr.status === 403) {
                 unavailable((failure.error === 'SIF_ROLE_DENIED'
                     ? 'No tens permís de lectura de Consulta alumne a la intranet.'
                     : 'No tens autorització per consultar la promoció docent novell al SIF.') + reference, false);
             } else if (xhr.status === 409) {
                 unavailable('No s’ha pogut verificar la correspondència entre la inscripció WEB i la identitat promocional.' + reference, false);
+            } else if (xhr.status === 503 && failure.error === 'FEATURE_NOT_READY') {
+                unavailable('La consulta de promoció docent novell no està habilitada en aquest entorn.' + reference, false);
+            } else if ([400,404,405,413,415,422].indexOf(xhr.status) !== -1) {
+                unavailable('No s’ha pogut validar la sol·licitud de promoció docent novell. Comprova la fitxa.' + reference, false);
             } else {
                 unavailable('El SIF no està disponible per a aquesta consulta.' + reference, true);
             }
