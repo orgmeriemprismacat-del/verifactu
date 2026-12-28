@@ -297,3 +297,52 @@
 #refund-workspace .refund-operator-fields label{display:flex;flex-direction:column;gap:5px;font-weight:600}
 #refund-workspace .refund-operator-fields label[hidden],#refund-workspace #operatorCreate[hidden]{display:none}
 #refund-workspace .refund-operator-fields input,#refund-workspace .refund-operator-fields select,#refund-workspace .refund-operator-fields textarea{width:100%;box-sizing:border-box;font:inherit;padding:9px;border:1px solid #c9d6df;border-radius:5px;background:#fff;color:#243746}
+
+/* FAC044 · modal compact by content, with an independent scroll body and fixed actions. */
+#refund-workspace dialog#modal{height:auto;max-height:94dvh;width:min(1120px,96vw)}
+#refund-workspace #modal header{gap:16px;padding:17px 24px}
+#refund-workspace #modal header #title{font-size:clamp(17px,2vw,22px);line-height:1.28}
+#refund-workspace #modal #caseSubtitle{font-size:13px;font-weight:400;line-height:1.4;color:#edf4ff;margin:5px 0 0;overflow-wrap:anywhere}
+#refund-workspace #modal .case-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#536879;font-size:13px}
+#refund-workspace #modal .stats{margin:12px 0 16px}
+#refund-workspace #modal .stats div{padding:12px 16px}
+#refund-workspace #modal #inside{padding:18px 24px 22px;flex:1 1 auto}
+#refund-workspace #modal .case-facts{margin:12px 0 14px;padding:5px 14px 9px;border:1px solid #e0e8ef;border-radius:8px;background:#fcfdff}
+#refund-workspace #modal .case-facts:has(.pair:empty){display:none}
+#refund-workspace #modal .case-facts .pair{gap:0 24px}
+#refund-workspace #modal .case-facts .line{padding:8px 0;border-bottom:1px solid #e5ecf2}
+#refund-workspace #modal .case-facts .line:last-child{border-bottom:0}
+#refund-workspace #modal .case-access{padding:10px 13px;border:1px solid #d6e0e9;border-left:3px solid #7590af;border-radius:6px;background:#f4f7fb;color:#40566c;margin:12px 0;font-size:13px}
+#refund-workspace #modal .case-context{padding:13px 15px;border:1px solid #e0e8ef;border-radius:8px}
+#refund-workspace #modal #returnForm{align-items:start;gap:16px}
+#refund-workspace #modal #returnForm .panel{border:1px solid #dce5ed;border-radius:9px;padding:14px 16px;margin:0 0 12px;background:#fff}
+#refund-workspace #modal #returnForm .panel:last-child{margin-bottom:0}
+#refund-workspace #modal .hint:empty,#refund-workspace #modal #barNotice:empty,#refund-workspace #modal .case-command-panel:empty{display:none}
+#refund-workspace #modal #returnForm .drop{min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:13px}
+#refund-workspace #modal #returnForm .drop small{font-weight:400;letter-spacing:0;margin:0 0 5px}
+#refund-workspace #modal button:disabled{cursor:not-allowed;opacity:1;color:#758494;background:#f0f3f6;border-color:#dbe2e9}
+#refund-workspace #modal button:disabled[aria-pressed=true]{color:#637b96;background:#e8eff7;border-color:#b0c5d9}
+#refund-workspace #modal input:disabled,#refund-workspace #modal select:disabled{color:#637287;background:#f4f6f8}
+#refund-workspace #modal .decision-heading{margin:0 0 8px}
+#refund-workspace #modal #workflow .decision-actions{display:flex;align-items:stretch;gap:8px;margin:0 0 12px}
+#refund-workspace #modal .decision-actions button[data-command=authorize],#refund-workspace #modal .decision-actions button[data-command=retain],#refund-workspace #modal .decision-actions button[data-command=change_pending]{flex:1 1 190px;min-height:52px;font-weight:650;font-size:14px}
+#refund-workspace #modal .decision-actions button[data-command=authorize_partial],#refund-workspace #modal .decision-actions button[data-command=split_protected],#refund-workspace #modal .decision-actions button[data-command=note],#refund-workspace #modal .decision-actions .wallet-link{font-size:13px;min-height:38px}
+#refund-workspace #modal .case-command-panel:not(:empty){border:1px solid #d6e2ec;padding:14px;border-radius:8px;margin:10px 0}
+#refund-workspace #modal #bar{padding:12px 24px;border-top:1px solid #dce4ec;box-shadow:0 -4px 14px #253d5310}
+#refund-workspace #modal #barActions{flex:1 1 auto}
+#refund-workspace #modal #barActions .row{gap:7px;align-items:center}
+#refund-workspace #modal #barActions button[data-command=cancel_return]:not(:disabled){background:#fff5f5;border-color:#e6b9bc}
+#refund-workspace #modal #barActions button[data-command=incident]:not(:disabled){border-color:#e5c4c7}
+#refund-workspace #modal #bar #reviewReturn{min-height:40px}
+@media(max-width:760px){
+    #refund-workspace dialog#modal{width:calc(100vw - 16px);max-height:96dvh}
+    #refund-workspace #modal header,#refund-workspace #modal #inside,#refund-workspace #modal #bar{padding:12px}
+    #refund-workspace #modal .case-meta{gap:8px}
+    #refund-workspace #modal .stats{gap:6px;margin:10px 0 12px}
+    #refund-workspace #modal .stats div{padding:8px}
+    #refund-workspace #modal .case-facts .pair{display:block}
+    #refund-workspace #modal #returnForm .panel{padding:12px}
+    #refund-workspace #modal .decision-actions button[data-command=authorize],#refund-workspace #modal .decision-actions button[data-command=retain],#refund-workspace #modal .decision-actions button[data-command=change_pending]{flex:1 1 100%;min-height:44px}
+    #refund-workspace #modal #barActions{flex:1 1 100%}
+    #refund-workspace #modal #bar #reviewReturn{flex:1 1 100%;margin-left:0}
+}

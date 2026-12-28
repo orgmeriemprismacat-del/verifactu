@@ -1,3 +1,7 @@
+## 2026-12-28 · DEC-FAC044-MODALS-OPERATIUS-2026-12-28-07
+
+Correcció demanada per Meriem dels modals FAC044: nom real d'edició original des del snapshot/catàleg WEB, formulari visible i peu estable, decisions amb nom de negoci, canvi exclusiu d'anul·lació. [Decisió](DEC-FAC044-MODALS-OPERATIUS-2026-12-28-07.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-MODALS-OPERATIUS-DEV-2026-12-28.md). QA només consulta conserva els controls deshabilitats i sense handler; no s'afegeixen permisos/flags ni es reintrodueix autorització externa. Node (6 suites), 13 assercions PHP i lint PASS; Chromium no disponible i DEV físic NV.
+
 ## 2026-12-28 · DEC-FAC044-CONSULTA-CONTEXTUAL-2026-12-28-06
 
 Meriem demana resoldre el bloqueig verificat a DEV. [Decisió](DEC-FAC044-CONSULTA-CONTEXTUAL-2026-12-28-06.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-CONSULTA-CONTEXTUAL-DEV-2026-12-28.md). Consulta vinculada a matrícula única pel canal contextual UC042 existent, triple ACL READ, CSRF, WEB i relació fiscal SIF; UC007/UC080 independents, diagnòstics acotats. Cap flag, migració o cron; no converteix mostres QA en expedients operatius. 16 assercions PASS; DEV físic NV, 15 expedients no creats.
