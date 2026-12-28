@@ -35,6 +35,15 @@ checkBalance(Balance::fromWallet(42,$member,array_replace($source,['owner_verifi
 checkBalance(Balance::fromWallet(42,array_replace($member,['state'=>'X']),$source,$view)===null);
 $batch=['ok'=>true,'read_only'=>true,'coverage'=>'SELECTED_ENROLLMENT_BALANCES','rows'=>[$projection]];
 checkBalance(IntranetEnrollmentBalanceReader::project($batch,[42])===$batch);
+$scoped=IntranetEnrollmentBalanceReader::attachPaymentScopes($batch,[['ID'=>'42','IDPAG'=>'0']]);
+checkBalance($scoped['rows'][0]['payment_scope_id']===0);
+$scoped=IntranetEnrollmentBalanceReader::attachPaymentScopes($batch,[['ID'=>'42','IDPAG'=>'73']]);
+checkBalance($scoped['rows'][0]['payment_scope_id']===73);
+foreach ([null,-1,'abc',2147483648] as $invalidScope)
+    checkBalance(IntranetEnrollmentBalanceReader::attachPaymentScopes($batch,[['ID'=>42,'IDPAG'=>$invalidScope]])['rows'][0]['payment_scope_id']===null);
+try {IntranetEnrollmentBalanceReader::attachPaymentScopes($batch,[['ID'=>43,'IDPAG'=>73]]);checkBalance(false);}
+catch (UnexpectedValueException) {checkBalance(true);}
+
 foreach ([[$batch,[43]],[array_replace($batch,['rows'=>[$projection,$projection]]),[42,43]],
     [array_replace($batch,['rows'=>[$verified]]),[42]],
     [array_replace($batch,['rows'=>[array_replace($projection,['pending_cents'=>1])]]),[42]]] as [$bad,$ids]) {

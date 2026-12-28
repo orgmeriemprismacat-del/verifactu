@@ -1406,3 +1406,7 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-balance-unreconciled 
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-other-money {
     background:#e9f1fb; color:#486aa9!important;
 }
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-other-money.v12-balance-unreconciled {
+    background:#fff1d7; color:#855008!important;
+}
+

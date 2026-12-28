@@ -98,6 +98,29 @@ final class IntranetEnrollmentBalanceReader
         return ['ok'=>true,'read_only'=>true,'coverage'=>'SELECTED_ENROLLMENT_BALANCES','rows'=>$rows];
     }
 
+    /** The existing selected WEB anchor also establishes whether two
+     * visible enrollments share an IDPAG. This is informational only and
+     * never proves common ownership or eligibility. IDPAG=0 means no order;
+     * it is not a family. No additional member or personal data is exposed. */
+    public static function attachPaymentScopes(array $out,array $anchors):array
+    {
+        $scopes=[];
+        foreach ($anchors as $anchor) {
+            $id=(int)($anchor['ID']??0);
+            $raw=$anchor['IDPAG']??null;
+            $scope=(is_int($raw)||is_string($raw))&&preg_match('/^(0|[1-9][0-9]{0,9})$/D',(string)$raw)===1
+                &&(int)$raw<=2147483647?(int)$raw:null;
+            if ($id<1||array_key_exists($id,$scopes)) throw new UnexpectedValueException('Invalid payment scope anchors');
+            $scopes[$id]=$scope;
+        }
+        foreach ($out['rows'] as &$row) {
+            if (!array_key_exists($row['id'],$scopes)) throw new UnexpectedValueException('Missing payment scope anchor');
+            $row['payment_scope_id']=$scopes[$row['id']];
+        }
+        unset($row);
+        return $out;
+    }
+
     public static function read(Usuari $user,array $ids,string $dni):array
     {
         if (getenv('SIF_ENV')!=='development'||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'
@@ -133,6 +156,6 @@ final class IntranetEnrollmentBalanceReader
             throw new RuntimeException('Consulta dels imports no disponible.',in_array($status,[401,403,409],true)?$status:503);
         }
         if (self::webRows($ids,$dni)!==$before) throw new RuntimeException('Ha canviat la matrícula o l’alumne.',409);
-        return $out;
+        return self::attachPaymentScopes($out,$before);
     }
 }

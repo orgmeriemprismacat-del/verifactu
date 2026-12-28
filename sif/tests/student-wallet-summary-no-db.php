@@ -51,6 +51,10 @@ checkWallet($gift['status']==='GIFT_ENTITLEMENT' && $gift['metrics']===Wallet::r
 checkWallet(IntranetEnrollmentWalletReader::project($gift,42)===$gift);
 try {IntranetEnrollmentWalletReader::project(array_replace($gift,['metrics'=>array_replace($gift['metrics'],['available'=>0])]),42);checkWallet(false);} catch (UnexpectedValueException) {checkWallet(true);}
 $family=\Prisma\Sif\Service\StudentWalletFamilyEvidence::class;
+// The zero IDPAG is not a family; only the selected redemption can match it.
+$familyReader=file_get_contents(dirname(__DIR__).'/src/Service/StudentWalletFamilyEvidence.php');
+checkWallet(str_contains($familyReader,'WHERE i.ID=? OR (? > 0 AND i.IDPAG=?) LIMIT 2'));
+
 foreach ([['I',0,false,null],['P',0,false,'PACK'],['G',0,false,'GRUP'],['I','4',false,'USOC'],
     ['I',0,true,'REGAL'],['R',0,false,'REGAL']] as [$type,$discount,$link,$expected])
     checkWallet($family::classify($type,$discount,$link)===$expected);

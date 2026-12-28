@@ -672,6 +672,8 @@
     function rowPaymentBalance(row,id,native) {
         if (!row || row.id!==Number(id) ||
             (native?row.status!=='SIF_VERIFIED':['WEB_ONLY','RECEIPTS_MATCHED','REVIEW','NOT_APPLICABLE'].indexOf(row.status)===-1)) return null;
+        if (Object.prototype.hasOwnProperty.call(row,'payment_scope_id') &&
+            row.payment_scope_id!==null && (!Number.isSafeInteger(row.payment_scope_id)||row.payment_scope_id<0||row.payment_scope_id>2147483647)) return null;
         var unknown=row.status==='REVIEW'||row.status==='NOT_APPLICABLE';
         if (!['total_cents','paid_cents','pending_cents'].every(function(key){
             return unknown?row[key]===null:Number.isSafeInteger(row[key])&&row[key]>=0&&row[key]<=999999999999;
@@ -713,6 +715,22 @@
         if (previous.status==='SIF_VERIFIED') return previous;
         return next;
     }
+    // Count only individually verified, different payment scopes. A shared
+    // IDPAG cannot be offered as a direct source for its own sibling even
+    // when the sibling has a positive member wallet. Unknown is not zero.
+    function otherWalletSources(id,ids,available,scopes) {
+        var count=0,unknown=0;
+        ids.forEach(function(source){
+            if (source===id) return;
+            var value=available[source];
+            if (value===0||value==='GIFT') return;
+            if (Number.isSafeInteger(scopes[id])&&scopes[id]>0&&scopes[source]===scopes[id]) return;
+            if (!Number.isSafeInteger(value)||value<0 || !Number.isSafeInteger(scopes[id]) ||
+                !Number.isSafeInteger(scopes[source])||scopes[source]<=0) {unknown++;return;}
+            if (value>0) count++;
+        });
+        return {count:count,unknown:unknown};
+    }
     function invalidateRowWallets() {
         rowWalletGeneration += 1;
         var requests=rowWalletRequests;
@@ -722,7 +740,8 @@
     function loadRowWallets() {
         invalidateRowWallets();
         var generation=rowWalletGeneration, student=currentDni, version=navigationVersion;
-        var rows=Object.create(null), balanceRows=Object.create(null), balances=Object.create(null), available=Object.create(null), root=$('#resultats-cerca');
+        var rows=Object.create(null), balanceRows=Object.create(null), balances=Object.create(null), available=Object.create(null),
+            scopes=Object.create(null), balanceErrors=Object.create(null), root=$('#resultats-cerca');
         root.find('.v12-wallet-availability,.v12-payment-balance,.v12-other-money').remove();
         root.find('.v12-enrollment-table .cns-academic-enrollment').each(function(){
             var match=/^info-academic-([1-9][0-9]{0,9})$/.exec(this.id || '');
@@ -758,12 +777,18 @@
         function renderBalances() {
             if (!current()) return;
             Object.keys(balanceRows).forEach(function(id){
-                var row=balances[id], count=Object.keys(available).filter(function(source){
-                    return source!==id && Number.isSafeInteger(available[source]) && available[source]>0;
-                }).length;
+                var row=balances[id], error=balanceErrors[id], sources=otherWalletSources(id,ids,available,scopes);
                 balanceRows[id].forEach(function(cell){
                     if (!cell[0]||!cell[0].isConnected) return;
                     cell.find('.v12-payment-balance,.v12-other-money').remove();
+                    if (error && (error!=='READ_UNAVAILABLE'||!row||row.status!=='SIF_VERIFIED')) {
+                        $('<span class="v12-payment-balance"></span>').toggleClass('v12-balance-unreconciled',true)
+                            .text(error==='ACCESS_DENIED'?'Pendent no acreditat · sense permís de consulta':
+                                error==='SESSION_REQUIRED'?'Pendent no acreditat · sessió no disponible':
+                                error==='SCOPE_CHANGED'?'Pendent no acreditat · matrícula modificada; torna a consultar':
+                                'Pendent no acreditat · consulta no disponible').appendTo(cell);
+                        return;
+                    }
                     if (row && row.status==='CONFLICT') {
                         $('<span class="v12-payment-balance"></span>').toggleClass('v12-balance-unreconciled',true)
                             .attr('title',balanceSource(row)).text('Pendent de pagament no acreditat · discrepància WEB/SIF').appendTo(cell);
@@ -775,25 +800,51 @@
                         .text(balanceCurrency(row.pending_cents)+' pendents de pagar · '+balanceSource(row)).appendTo(cell);
                     // Count unique positive source enrollments, never add
                     // shared money or suggest an already approved transfer.
-                    if (count>0) $('<span class="v12-other-money"></span>')
+                    if (sources.count>0) $('<span class="v12-other-money"></span>')
                         .attr('title','Consulta Gestió de diners. Cal acreditar titularitat i compatibilitat de cada origen i destí.')
-                        .text('Diners en altres inscripcions ('+count+') · destí a validar').appendTo(cell);
+                        .text('Diners en altres inscripcions ('+sources.count+') · destí a validar'+
+                            (sources.unknown>0?' · altres orígens no acreditats':'')).appendTo(cell);
+                    else if (sources.unknown>0) $('<span class="v12-other-money"></span>')
+                        .toggleClass('v12-balance-unreconciled',true)
+                        .text('Diners en altres inscripcions · disponibilitat no acreditada').appendTo(cell);
                 });
             });
         }
-        var balanceIds=Object.keys(balanceRows), balanceCursor=0;
+        var balanceIds=Object.keys(balanceRows), batches=[];
+        for (var startAt=0;startAt<balanceIds.length;startAt+=10) batches.push(balanceIds.slice(startAt,startAt+10));
+        function balanceFailure(batch,reason) {
+            batch.forEach(function(id){balanceErrors[id]=reason;delete scopes[id];});
+            renderBalances();
+        }
         function readNextBalances() {
-            if (!current()||balanceCursor>=balanceIds.length) return;
-            var batch=balanceIds.slice(balanceCursor,balanceCursor+10);
-            balanceCursor+=batch.length;
+            if (!current()||!batches.length) return;
+            var batch=batches.shift();
             var req=read('payment_balances',{ids:batch.map(Number),dni:student},true);
             rowWalletRequests.push(req);
             req.done(function(reply){
                 if (!current()) return;
                 var result=rowBalanceBatch(reply,batch);
-                if (!result) return;
-                batch.forEach(function(id){balances[id]=combineBalance(balances[id],result[id]);});
+                if (!result) {balanceFailure(batch,'READ_UNAVAILABLE');return;}
+                batch.forEach(function(id){
+                    delete balanceErrors[id];
+                    scopes[id]=result[id].payment_scope_id;
+                    balances[id]=combineBalance(balances[id],result[id]);
+                });
                 renderBalances();
+            }).fail(function(xhr,reason){
+                if (reason==='abort'||!current()) return;
+                var status=xhr&&xhr.status;
+                if (status===409 && batch.length>1) {
+                    // Re-read smaller exact scopes; never reuse an old
+                    // amount from the rejected batch or bypass a denial.
+                    var middle=Math.ceil(batch.length/2);
+                    batches.unshift(batch.slice(0,middle),batch.slice(middle));
+                    return;
+                }
+                if (status===401||status===403) {
+                    balanceFailure(batch.concat.apply(batch,batches),status===401?'SESSION_REQUIRED':'ACCESS_DENIED');
+                    batches=[];
+                } else balanceFailure(batch,status===409?'SCOPE_CHANGED':'READ_UNAVAILABLE');
             }).always(function(){
                 rowWalletRequests=rowWalletRequests.filter(function(item){return item!==req;});
                 readNextBalances();
@@ -1049,21 +1100,35 @@
     // must not permanently invalidate new evidence. Old callbacks cannot win.
     function refreshPaymentBalance(body) {
         var generation={};
-        body.data('v12-payment-generation',generation).removeData('v12-payment-proof');
+        body.data('v12-payment-generation',generation).removeData('v12-payment-proof').removeData('v12-payment-error');
         body.find('.v3-pending-value').text('No acreditat');
         body.find('.v3-pending-source').text('Sense import verificat');
         var id=String(academicEnrollmentId), student=currentDni, version=academicDetailVersion;
         if (!$('meta[name="prisma-economic-history"]').length||!student||!/^([1-9][0-9]{0,9})$/.test(id)) return generation;
+        function current(){
+            return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&
+                currentDni===student&&body[0].isConnected&&body.data('v12-payment-generation')===generation;
+        }
+        function failure(status) {
+            if (!current()) return;
+            var blocked=[401,403,409].indexOf(status)!==-1;
+            var proof=body.data('v12-payment-proof');
+            if (!blocked&&proof&&proof.status==='SIF_VERIFIED') return;
+            if (blocked) body.data('v12-payment-error',true).removeData('v12-payment-proof');
+            body.find('.v3-pending-value').text('No acreditat');
+            body.find('.v3-pending-source').text(status===401?'Sessió no disponible':status===403?'Sense permís de consulta':
+                status===409?'Matrícula modificada · torna a consultar':'Consulta del pendent no disponible');
+        }
         read('payment_balances',{ids:[Number(id)],dni:student},true).done(function(reply){
-            if (!academicDetailActive||version!==academicDetailVersion||String(academicEnrollmentId)!==id||
-                currentDni!==student||!body[0].isConnected||body.data('v12-payment-generation')!==generation) return;
+            if (!current()) return;
             var batch=rowBalanceBatch(reply,[id]);
             if (batch) updatePaymentSummary(body,batch[id],generation);
-        });
+            else failure(0);
+        }).fail(function(xhr,reason){if(reason!=='abort')failure(xhr&&xhr.status);});
         return generation;
     }
     function updatePaymentSummary(body,row,generation) {
-        if (!row || body.data('v12-payment-generation')!==generation) return;
+        if (!row || body.data('v12-payment-generation')!==generation || body.data('v12-payment-error')) return;
         var previous=body.data('v12-payment-proof'), best=combineBalance(previous,row);
         body.data('v12-payment-proof',best);
         body.find('.v3-pending-value').text(Number.isSafeInteger(best.pending_cents)?balanceCurrency(best.pending_cents):
@@ -1392,10 +1457,13 @@
                 var historicalRestriction=result.transfer_restriction==='HISTORICAL_PROVENANCE_ONLY';
                 var proof=result.payment_balance&&rowPaymentBalance(result.payment_balance,id,true);
                 if (proof) updatePaymentSummary(body,proof,generation);
-                view.attr('data-wallet-kind','CALCULATED');
+                view.attr('data-wallet-kind','CALCULATED').attr('data-wallet-transfer-restricted',historicalRestriction?'1':'0');
                 view.find('[data-wallet-action="OUT"]').prop('disabled',historicalRestriction);
                 view.find('[data-wallet-action="IN"]').prop('disabled',false);
-                view.find('[data-wallet-action="MULTI"],[data-wallet-action="USOC"]').prop('disabled',historicalRestriction);
+                // The restriction belongs to this enrollment as a source.
+                // Multi-origin uses it as destination, and USOC has its own
+                // fiscal obligation/preview. Neither is authorized by this read.
+                view.find('[data-wallet-action="MULTI"],[data-wallet-action="USOC"]').prop('disabled',false);
                 var format=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
                 metrics.each(function(i){var n=this.getAttribute('data-wallet-metric')==='available'?transferAvailable:values[i];$(this).text(n===null?'No acreditat':format.format(n/100));});
                 status.text('SIF · Imports acreditats de la matrícula en el moment de la consulta, no certificació de tots els cobraments o retorns històrics. Conservat inclou l’import protegit. Disponible és un límit calculat per a la consulta, no un saldo acumulat ni una autorització. Els dos indicadors no se sumen.'+
@@ -1425,7 +1493,7 @@
             var m=/^info-academic-([1-9][0-9]{0,9})$/.exec(this.id||'');
             if(!m||Number(m[1])>2147483647||seen.has(m[1]))return;
             seen.add(m[1]);var title=$(this).closest('tr').children('td').eq(5).clone();
-            title.find('.v12-enrollment-note,.badge').remove();
+            title.find('.v12-enrollment-note,.badge,.v12-wallet-availability,.v12-payment-balance,.v12-other-money').remove();
             select.append($('<option></option>').val(m[1]).text(title.text().trim()+' · '+m[1]));
         });
         var status=$('<p class="small mt-2" role="status" aria-live="polite"></p>').text('Cal que la matrícula d’origen estigui tancada per canvi de curs i que el destí ja existeixi. No es mouen diners ni s’emeten factures.');
@@ -1545,7 +1613,7 @@
             if(!m||Number(m[1])>2147483647||seen.has(m[1]))return;
             seen.add(m[1]);
             var title=$(this).closest('tr').children('td').eq(5).clone();
-            title.find('.v12-enrollment-note,.badge').remove();
+            title.find('.v12-enrollment-note,.badge,.v12-wallet-availability,.v12-payment-balance,.v12-other-money').remove();
             counterpart.append($('<option></option>').val(m[1]).text(title.text().trim()+' · '+m[1]));
         });
         var request=$('<input type="text" class="form-control form-control-sm" maxlength="36" autocomplete="off" aria-label="Referència de l’autorització acreditada">');
@@ -1600,6 +1668,9 @@
         }
         counterpart.add(request).add(amount).on('change input',function(){preview.empty();status.text('Cal revisar aquesta selecció.');});
         draft.on('click',function(){
+            if(direction==='OUT'&&view.attr('data-wallet-transfer-restricted')==='1'){
+                status.text('Procedència acreditada, però el traspàs d’aquesta matrícula encara no està conciliat.');return;
+            }
             var other=counterpart.val(),ref=request.val().trim().toLowerCase();
             var m=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec(amount.val().trim());
             var cents=m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):0;
@@ -2042,7 +2113,7 @@
                 if (!match || Number(match[1]) > 2147483647 || seen.has(match[1])) return;
                 seen.add(match[1]);
                 var courseCell = $(this).closest('tr').children('td').eq(5).clone();
-                courseCell.find('.v12-enrollment-note, .badge').remove();
+                courseCell.find('.v12-enrollment-note, .badge,.v12-wallet-availability,.v12-payment-balance,.v12-other-money').remove();
                 var course = courseCell.text().trim();
                 var otherId = match[1];
                 var button = $('<button type="button" class="btn btn-outline-primary btn-sm"></button>')
