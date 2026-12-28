@@ -473,6 +473,17 @@ final class IntranetCancellationCommand
                 [$row['ID'],$row['usuari'],$row['DNI']])!==null];
     }
 
+    /** Batch mail is suppressed in UC006. A sibling's cancellation may
+     * change the live "more" flag, but not the original identity or digest. */
+    public static function sameMailContext(array $live,array $saved,bool $batch):bool
+    {
+        if ($batch) {
+            if (!is_bool($live['more']??null)||!is_bool($saved['more']??null)) return false;
+            unset($live['more'],$saved['more']);
+        }
+        return $batch?$live===$saved:$live==$saved;
+    }
+
     /** Snapshot for the private specialist owner. Same WEB tutoring, archive
      * and student suppression rules as the ordinary flow. */
     public static function specialistNoticeContext(PDO $db,array $person,Usuari $user):array
@@ -980,6 +991,11 @@ final class IntranetCancellationCommand
                         'El correu de l’alumne no és vàlid. Revisa les dades personals o marca «No enviar correu a l’alumne/a».');
                     $intent['notices']=self::notices($db,$row,$finalTicket!==null?($savedIntent['notices']??null):null);
                     $intent['mail']=self::mailContext($db,$row,$user,$intent['notices'],$batch);
+                    if ($batch!==null && $job) {
+                        self::ensure(is_array($savedIntent['mail']??null)
+                            && self::sameMailContext($intent['mail'],$savedIntent['mail'],true));
+                        $intent['mail']=$savedIntent['mail'];
+                    }
                 }
                 if ($finalTicket!==null) $intent['final_ticket']=$finalTicket;
                 if ($batch!==null) {
@@ -1085,7 +1101,7 @@ final class IntranetCancellationCommand
                         ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
                     if ($batchGuard!==null) $batchGuard();
                     self::ensure(self::notices($db,$row)===$intent['notices']
-                        && self::mailContext($db,$row,$user,$intent['notices'],$batch)==$intent['mail']);
+                        && self::sameMailContext(self::mailContext($db,$row,$user,$intent['notices'],$batch),$intent['mail'],$batch!==null));
                     $unblocked=false;
                     if (self::automatic($row,$status['case']['snapshot']??[],$intent))
                         $unblocked=((new SifPaymentLinkAdminService($client))->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===false;
@@ -1122,7 +1138,7 @@ final class IntranetCancellationCommand
                             && !isset($case['decision']['mode'])) {
                             $batchGuard();
                             self::ensure(self::notices($db,$row)===$intent['notices']
-                                && self::mailContext($db,$row,$user,$intent['notices'],$batch)==$intent['mail']);
+                                && self::sameMailContext(self::mailContext($db,$row,$user,$intent['notices'],$batch),$intent['mail'],$batch!==null));
                             self::phase($db,$request,'READY');
                             $response['phase']='READY';
                             unset($response['review'],$response['review_stored']);
@@ -1266,7 +1282,7 @@ final class IntranetCancellationCommand
             if ($row['state']!=='X') self::ensure(self::notices($db,$row,$finalTicket!==null?$intent['notices']:null)===$intent['notices']);
             if (!$recovery) {
                 $liveMail=self::mailContext($db,$row,$user,$intent['notices'],$batch);
-                self::ensure(isset($intent['mail']) && $liveMail==$intent['mail'],'Torna a preparar la baixa per verificar els correus.');
+                self::ensure(isset($intent['mail']) && self::sameMailContext($liveMail,$intent['mail'],$batch!==null),'Torna a preparar la baixa per verificar els correus.');
                 if (!$approved) {
                     $preview=$workflow->handle('preview',$id,$actor,$roles,[],$requests);
                     self::ensure(($preview['request_id']??null)===$request

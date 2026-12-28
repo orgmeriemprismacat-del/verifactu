@@ -43,7 +43,7 @@ final class Cur010CommandDiagnostics
      * DEBUG_BACKTRACE_IGNORE_ARGS. Never disclose paths or raw exceptions. */
     public static function source(Throwable $error):?string
     {
-        if ($error instanceof Cur010Uc006PayFailure && $error->paySource!==null) return $error->paySource;
+        if (($error instanceof Cur010Uc006PayFailure||$error instanceof Cur010RootPayFailure) && $error->paySource!==null) return $error->paySource;
         $source=$error instanceof IntranetCancellationValidation&&$error->validationSource!==null
             ?$error->validationSource:basename($error->getFile()).':'.$error->getLine();
         return preg_match('/^[A-Za-z0-9_.-]{1,100}:[0-9]+$/D',$source)?$source:null;
@@ -51,7 +51,7 @@ final class Cur010CommandDiagnostics
     public static function classify(Throwable $error):string
     {
         if (($reason=self::childOwnerReason($error))!==null) return $reason;
-        if ($error instanceof Cur010Uc006PayFailure) return $error->getMessage();
+        if ($error instanceof Cur010Uc006PayFailure||$error instanceof Cur010RootPayFailure) return $error->getMessage();
         if ($error instanceof IntranetCancellationValidation) {
             if ($error->getMessage()==='Pagament no verificat.') return 'CUR010_UC006_PAYMENT_UNVERIFIED';
             $reasons=['CUR010_UC006_MAIL_EDITION_UNVERIFIED','CUR010_UC006_OPERATOR_PROFILE_UNVERIFIED',
@@ -64,7 +64,7 @@ final class Cur010CommandDiagnostics
 
         $safe=['CUR010_ZERO_PAYMENT_METHOD_UNAVAILABLE','CUR010_ZERO_PAYMENT_EVIDENCE_CONFLICT','CUR010_CHILD_BINDING_UNVERIFIED','CUR010_ADMISSION_UNQUALIFIED','CUR010_ADMISSION_SCHEMA_REQUIRED','CUR010_ADMISSION_BUSY','CUR010_EDITION_IDENTITY_UNVERIFIED','CUR010_ROOT_IDENTITY_UNVERIFIED','CUR010_ROOT_PREVIOUS_STATE_MISMATCH','CUR010_ECONOMIC_SCOPE','CUR010_ORIGINAL_ROOT_MISSING','CUR010_WEB_SCHEMA_UNAVAILABLE','CUR010_ADMISSION_TABLE_REQUIRED',
             'CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION','CUR010_PAY_SCHEMA_UNAVAILABLE','CUR010_ECONOMIC_API_UNAVAILABLE','CUR010_EDITION_BUSY',
-            'CUR010_HISTORICAL_RECEIPT_REVIEW','CUR010_HISTORICAL_INVOICE_MISSING','CUR010_UC006_ECONOMIC_REVIEW','CUR010_UC006_ECONOMIC_API_UNAVAILABLE','CUR010_EDITION_CHILD_SNAPSHOT_REVIEW','CUR010_EDITION_SNAPSHOT_REVIEW','CUR010_MANIFEST_FINALIZATION_REVIEW','CUR010_STALE_OR_ALREADY_TARGET','CUR010_CLASSROOM_REVIEW','CUR010_SHARED_CLASSROOM_REVIEW','CUR010_LEGACY_CLASSROOM_REVIEW','CUR010_PENDING_ENROLLMENTS','CUR010_INNODB_REQUIRED','CUR010_LEASE_LOST','CUR010_ADMISSION_LOST','CUR010_ROSTER_CHANGED','CUR010_ORIGINAL_RECOVERY_REQUIRED','CUR010_RECOVERY_DEVELOPER_ONLY'];
+            'CUR010_FAC044_EVIDENCE_REVIEW','CUR010_FAC044_READ_UNAVAILABLE','CUR010_HISTORICAL_RECEIPT_REVIEW','CUR010_HISTORICAL_INVOICE_MISSING','CUR010_UC006_ECONOMIC_REVIEW','CUR010_UC006_ECONOMIC_API_UNAVAILABLE','CUR010_EDITION_CHILD_SNAPSHOT_REVIEW','CUR010_EDITION_SNAPSHOT_REVIEW','CUR010_MANIFEST_FINALIZATION_REVIEW','CUR010_STALE_OR_ALREADY_TARGET','CUR010_CLASSROOM_REVIEW','CUR010_SHARED_CLASSROOM_REVIEW','CUR010_LEGACY_CLASSROOM_REVIEW','CUR010_PENDING_ENROLLMENTS','CUR010_INNODB_REQUIRED','CUR010_LEASE_LOST','CUR010_ADMISSION_LOST','CUR010_ROSTER_CHANGED','CUR010_ORIGINAL_RECOVERY_REQUIRED','CUR010_RECOVERY_DEVELOPER_ONLY'];
         if (in_array($error->getMessage(),$safe,true)) return $error->getMessage();
         if ($error instanceof PDOException) {
             $errno=(int)($error->errorInfo[1]??0);

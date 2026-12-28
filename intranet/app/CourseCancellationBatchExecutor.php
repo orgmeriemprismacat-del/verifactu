@@ -47,7 +47,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
      * durable root/facts, approvals and notice/edition owners. No public
      * registration or control activation. */
     public static function withCanonicalChildren(CourseCancellationBatchOwner $owner,Usuari $user,
-        Closure $readChild,Closure $assertEditionFence,Closure $batchPaymentMethods,?Closure $batchCommandContext=null):self
+        Closure $readChild,Closure $assertEditionFence,Closure $batchPaymentMethods,?Closure $batchCommandContext=null,?Closure $batchFac044=null):self
     {
         require_once __DIR__.'/IntranetCancellationCommand.php';
         require_once __DIR__.'/PendingRefundInbox.php';
@@ -60,20 +60,22 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
         };
         $name=trim($display($user->getNom()).' '.$display($user->getCognom()));
         if ($batchCommandContext!==null&&$name==='') $name=$actor;
-        return new self($owner,static function(array $manifest,array $action,array $facts)use($user,$readChild,$actor,$roles,$name,$assertEditionFence,$batchPaymentMethods,$batchCommandContext):bool {
+        return new self($owner,static function(array $manifest,array $action,array $facts)use($user,$readChild,$actor,$roles,$name,$assertEditionFence,$batchPaymentMethods,$batchCommandContext,$batchFac044):bool {
             if (($manifest['actor']??null)!==$actor) throw new DomainException('CUR010 actor differs',403);
             $id=$action['enrollment_id']??null;
             return self::canonicalChildStep($manifest,$action,$facts,
                 static fn(string $phase,?string $ticket):array=>IntranetCancellationCommand::runCourseCancellationChild(
                     $user,$id,$phase,$ticket,$readChild,$assertEditionFence,$batchPaymentMethods,$batchCommandContext),
-                static function()use($actor,$roles,$name,$manifest,$id,$readChild,$assertEditionFence):array {
+                static function()use($actor,$roles,$name,$manifest,$id,$readChild,$assertEditionFence,$batchFac044,$batchCommandContext):array {
                     // Same exact SIF persisted child and current lease just
                     // before calling the canonical FAC044 inbox. Its native
                     // ACL/projection owner continues to enforce its own gate.
                     $binding=IntranetCancellationCommand::batchBinding($readChild($id,$actor),$id,$actor);
                     if ($assertEditionFence($binding,$id,$actor)!==true) throw new DomainException('CUR010 fence lost',409);
-                    $result=PendingRefundInbox::reconcileCourseCancellationChild($actor,$roles,$name,
-                        $manifest['event_uuid'],$manifest['edition_id'],$id);
+                    if ($batchCommandContext!==null&&$batchFac044===null) throw new DomainException('CUR010_CHILD_OWNER_UNAVAILABLE',409);
+                    $result=$batchFac044!==null?$batchFac044($id,$actor,$name)
+                        :PendingRefundInbox::reconcileCourseCancellationChild($actor,$roles,$name,
+                            $manifest['event_uuid'],$manifest['edition_id'],$id);
                     if ($assertEditionFence($binding,$id,$actor)!==true) throw new DomainException('CUR010 fence lost',409);
                     return $result;
                 });
@@ -220,7 +222,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             $source=Cur010CommandDiagnostics::source($error);
             if ($source!==null) $diagnostic['source']=$source;
             if (is_int($child)&&$child>0) $diagnostic['enrollment_id']=$child;
-            if ($error instanceof Cur010Uc006PayFailure) {
+            if ($error instanceof Cur010Uc006PayFailure||$error instanceof Cur010RootPayFailure) {
                 $diagnostic['pay_action']=$error->payAction;$diagnostic['pay_http']=$error->payHttp;
             }
             if (is_string($action)&&preg_match('/^[A-Z_]{1,64}$/D',$action)) $diagnostic['action']=$action;

@@ -5,6 +5,13 @@ require_once __DIR__.'/IntranetDevOwnerConnection.php';
 require_once __DIR__.'/Cur010WebEditionAdmission.php';
 require_once __DIR__.'/Cur010CommandDiagnostics.php';
 
+final class Cur010RootPayFailure extends DomainException
+{
+    public function __construct(string $reason,public readonly string $payAction,public readonly int $payHttp,
+        public readonly ?string $paySource=null)
+    {parent::__construct($reason,409);}
+}
+
 /** The INTRA request holds the exact existing MySQL edition and request
  * locks on its disposable WEB connection. No SIF PDO, private path or PAY
  * source is loaded. On separate MySQL servers the preflight fails closed. */
@@ -128,7 +135,7 @@ final class Cur010IntranetEconomicPort
     {
         if (!$this->held()) throw new DomainException('CUR010_LEASE_LOST',409);
         $roles=$this->roles;
-        if (str_starts_with($action,'specialist_')||$action==='child_ready'
+        if (str_starts_with($action,'specialist_')||in_array($action,['child_ready','ordinary_fac044_scope','ordinary_fac044'],true)
             ||($action==='open'&&($args['candidate']['manifest']['children']??[])!==[])) {
             require_once __DIR__.'/PendingRefundInbox.php';
             if (!PendingRefundInbox::writable($this->actor,$roles))
@@ -143,11 +150,16 @@ final class Cur010IntranetEconomicPort
             $code=$r['code']??null;
             $safe=in_array($code,['CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE','CUR010_OWNER_PAY_FAC044_ACL',
                 'CUR010_OWNER_PAY_FAC044_DISABLED','CUR010_OWNER_PAY_SPECIALIST_SCHEMA','CUR010_OWNER_WEB_CHILD_SCHEMA','CUR010_LEASE_LOST',
-                'CUR010_ADMISSION_LOST','CUR010_ADMISSION_BUSY','CUR010_EDITION_IDENTITY_UNVERIFIED','CUR010_ROOT_IDENTITY_UNVERIFIED','CUR010_ROOT_PREVIOUS_STATE_MISMATCH','CUR010_ORIGINAL_ROOT_MISSING','CUR010_ECONOMIC_SCOPE','CUR010_ROSTER_CHANGED','CUR010_SPECIALIST_LEASE_LOST','CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION','CUR010_PAY_SCHEMA_UNAVAILABLE','CUR010_ORIGINAL_RECOVERY_REQUIRED','CUR010_RECOVERY_DEVELOPER_ONLY'],true)
+                'CUR010_ADMISSION_LOST','CUR010_ADMISSION_BUSY','CUR010_EDITION_IDENTITY_UNVERIFIED','CUR010_ROOT_IDENTITY_UNVERIFIED','CUR010_ROOT_PREVIOUS_STATE_MISMATCH','CUR010_ORIGINAL_ROOT_MISSING','CUR010_ECONOMIC_SCOPE','CUR010_ROSTER_CHANGED','CUR010_SPECIALIST_LEASE_LOST','CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION','CUR010_PAY_SCHEMA_UNAVAILABLE','CUR010_FAC044_EVIDENCE_REVIEW','CUR010_FAC044_READ_UNAVAILABLE','CUR010_ORIGINAL_RECOVERY_REQUIRED','CUR010_RECOVERY_DEVELOPER_ONLY'],true)
                 ?$code:'CUR010_ECONOMIC_API_UNAVAILABLE';
             $status=$r['_http_status']??null;
             error_log('CUR010_PAY_REPLY action='.$action.' request='.$this->scope['request_id'].' http='.(int)$status.' reason='.$safe);
-            if ($status===409) throw new DomainException($safe,409);
+            if ($status===409) {
+                $source=$r['source']??null;
+                $source=$this->actor==='meriem_developer'&&is_string($source)
+                    &&preg_match('/^[A-Za-z0-9_.-]{1,100}:[0-9]+$/D',$source)?$source:null;
+                throw new Cur010RootPayFailure($safe,$action,409,$source);
+            }
             throw new RuntimeException($safe,in_array($status,[401,403],true)?403:503);
         }
         return $r['result'];

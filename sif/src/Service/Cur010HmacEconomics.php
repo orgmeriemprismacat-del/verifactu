@@ -93,7 +93,7 @@ final class Cur010HmacEconomics
             &&is_string($s['request_id'])&&preg_match('/^[a-f0-9]{32}$/D',$s['request_id'])
             &&$s['actor']===$this->actor&&is_string($lease['server'])&&is_string($lease['connection'])
             &&preg_match('/^[1-9][0-9]*$/D',$lease['connection'])&&is_int($id)&&$id>0
-            &&in_array($action,['status','preview','execute','apply_operator_course','academic','communicate','link_preview','link_block'],true),
+            &&in_array($action,['status','preview','execute','apply_operator_course','academic','communicate','link_preview','link_block','fac044'],true),
             'CUR010_CHILD_BINDING_UNVERIFIED');
         self::need($this->lock($s,$lease)&&$this->marker($s),'CUR010_LEASE_LOST');
         $root=$this->root($s);self::need($root!==null,'CUR010_ORIGINAL_ROOT_MISSING');
@@ -131,6 +131,7 @@ final class Cur010HmacEconomics
         if (!is_int($paid)||$paid<0||($draft['choice']??null)!==($paid===0?'NO_PAYMENT':'REVIEW')) return false;
         return match($action) {
             'status'=>true,
+            'fac044'=>$state==='X'&&$phase==='COMPLETE',
             'link_preview'=>($payload['source_type']??null)==='CURS'&&($payload['reason_code']??null)==='ADMIN_INVALIDATION',
             'link_block'=>$state==='X'&&in_array($phase,['BLOCKING_PAY','ACADEMIC','MOODLE_REVIEW'],true)
                 &&($payload['source_type']??null)==='CURS'&&($payload['reason_code']??null)==='WITHDRAWAL',
@@ -462,6 +463,28 @@ final class Cur010HmacEconomics
                 else $rows[$id]=$c+['specialist'=>$owner,'pay'=>'UNKNOWN','handoff'=>'UNKNOWN','academic'=>'UNKNOWN','reservation'=>'UNKNOWN'];
             }
             self::need($fence());return ['children'=>$rows];
+        }
+        if (in_array($action,['ordinary_fac044_scope','ordinary_fac044'],true)) {
+            $this->childGate(['ORDINARY']);
+            self::need(array_keys($args)===($action==='ordinary_fac044_scope'?['id']:['id','name']));
+            $child=$this->child($m,$args,'ORDINARY');$id=$child['enrollment_id'];
+            $payload=['action'=>'fac044','id_insc'=>$id,'request_id'=>$r['baixa_requests'][$id]];
+            $context=['scope'=>$s,'lease'=>$lease];
+            $this->authorizeOrdinaryCommand($context,$payload);
+            $original=CourseCancellationOrdinaryFac044::load($this->web,$m,$id);
+            if ($action==='ordinary_fac044_scope') return $original;
+            self::need(is_string($args['name']??null),'CUR010_FAC044_EVIDENCE_REVIEW');
+            $whole=function()use($fence,$s,$lease,$m,$id,$original,$context,$payload):bool {
+                if (!$fence()||!$this->commercialLocks($s,$lease,$original)) return false;
+                CourseCancellationSpecialistLease::assertMarkers($this->web,$original,$m['edition_id'],$m['operation_id']);
+                $this->authorizeOrdinaryCommand($context,$payload);
+                return CourseCancellationOrdinaryFac044::load($this->web,$m,$id)===$original;
+            };
+            self::need($whole(),'CUR010_SPECIALIST_LEASE_LOST');
+            foreach ($original['editions'] as $e) if ($e!==$m['edition_id'])
+                $this->roots->assertIngressAvailable($this->sif,$e,fn()=> $this->lock($s,$lease,$e));
+            $result=CourseCancellationOrdinaryFac044::execute($this->sif,$this->web,$m,$id,$args['name'],$original,$whole);
+            self::need($whole(),'CUR010_SPECIALIST_LEASE_LOST');return $result;
         }
         if ($action==='ordinary_payment_methods') self::need(array_keys($args)===['id']);
         if (str_starts_with($action,'specialist_')) return $this->specialist($m,$args,$s,$lease,$fence,$action);

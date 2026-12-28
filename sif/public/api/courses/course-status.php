@@ -44,7 +44,7 @@ try {
 } catch (Throwable $e) {
     $code=$e instanceof JsonException?422:(int)$e->getCode();
     $status=in_array($code,[401,403,409,413,422,503],true)?$code:503;
-    $special=in_array($e->getMessage(),['CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE','CUR010_OWNER_PAY_FAC044_ACL','CUR010_OWNER_PAY_FAC044_DISABLED','CUR010_OWNER_PAY_SPECIALIST_SCHEMA','CUR010_OWNER_WEB_CHILD_SCHEMA','CUR010_LEASE_LOST','CUR010_ADMISSION_LOST','CUR010_ADMISSION_BUSY','CUR010_EDITION_IDENTITY_UNVERIFIED','CUR010_ROOT_IDENTITY_UNVERIFIED','CUR010_ROOT_PREVIOUS_STATE_MISMATCH','CUR010_ORIGINAL_ROOT_MISSING','CUR010_ROSTER_CHANGED','CUR010_ECONOMIC_SCOPE','CUR010_SPECIALIST_LEASE_LOST','CUR010_RECOVERY_DEVELOPER_ONLY','CUR010_ORIGINAL_RECOVERY_REQUIRED'],true);
+    $special=in_array($e->getMessage(),['CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE','CUR010_OWNER_PAY_FAC044_ACL','CUR010_OWNER_PAY_FAC044_DISABLED','CUR010_OWNER_PAY_SPECIALIST_SCHEMA','CUR010_OWNER_WEB_CHILD_SCHEMA','CUR010_LEASE_LOST','CUR010_ADMISSION_LOST','CUR010_ADMISSION_BUSY','CUR010_EDITION_IDENTITY_UNVERIFIED','CUR010_ROOT_IDENTITY_UNVERIFIED','CUR010_ROOT_PREVIOUS_STATE_MISMATCH','CUR010_ORIGINAL_ROOT_MISSING','CUR010_ROSTER_CHANGED','CUR010_ECONOMIC_SCOPE','CUR010_FAC044_EVIDENCE_REVIEW','CUR010_FAC044_READ_UNAVAILABLE','CUR010_SPECIALIST_LEASE_LOST','CUR010_RECOVERY_DEVELOPER_ONLY','CUR010_ORIGINAL_RECOVERY_REQUIRED'],true);
     $safe=$special?$e->getMessage():match($stage) {
         'GATE'=>'CUR010_PAY_GATE','ACL'=>'CUR010_PAY_ACL','CONNECTION'=>'CUR010_PAY_CONNECTION',
         'RELEASE'=>'CUR010_PAY_RELEASE','REQUEST'=>'CUR010_PAY_REQUEST',default=>'CUR010_PAY_UNAVAILABLE'};
@@ -62,5 +62,12 @@ try {
     error_log('CUR010_PAY_FAIL stage='.$stage.' http='.$status.' class='.get_class($e)
         .' request='.$request.' action='.$action.' source='.basename($e->getFile()).':'.$e->getLine()
         .' reason='.$safe.' origin='.$caller.':'.(int)($origin['line']??0).' sqlstate='.$sqlstate.' mysql_errno='.$errno);
-    JsonResponse::send(['ok'=>false,'code'=>$safe],$status);
+    $failure=['ok'=>false,'code'=>$safe];
+    if (($actor??null)==='meriem_developer'&&$stage==='ECONOMIC') {
+        $cause=$e;
+        while ($cause->getPrevious()!==null) $cause=$cause->getPrevious();
+        $source=basename($cause->getFile()).':'.$cause->getLine();
+        if (preg_match('/^[A-Za-z0-9_.-]{1,100}:[0-9]+$/D',$source)) $failure['source']=$source;
+    }
+    JsonResponse::send($failure,$status);
 }

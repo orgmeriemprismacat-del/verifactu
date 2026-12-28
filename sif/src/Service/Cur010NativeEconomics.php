@@ -84,6 +84,19 @@ final class Cur010NativeEconomics
             && self::digest([substr((string)$r['OBSERVACIONS'],0,-strlen(' [SIF_CUR010_NATIVE:'.$a['decision_hash'].']'))])===$a['notes_hash']);
         return $j;
     }
+    /** MySQL JSON may reorder object keys. Compare exact values and types,
+     * then restore the original proof serialization order. */
+    public static function academicMetadata(array $m,array $b,array $a):?array
+    {
+        $academic=$m['academic']??null;
+        if (($m['decision_hash']??null)!==$a['decision_hash']||($m['approval_ref']??null)!==$a['approval_ref']
+            ||!is_array($m['binding']??null)||!EnrollmentCancellationPreviewService::sameSnapshot($m['binding'],$b)
+            ||!is_array($academic)||count($academic)!==3
+            ||!in_array($academic['legacy_status']??null,['CANCELLED','ALREADY_CANCELLED'],true)
+            ||!in_array($academic['moodle_status']??null,['REVOKED','NOT_ENROLLED','NOT_APPLICABLE'],true)
+            ||!is_string($academic['recipient_hash']??null)||!preg_match('/^[a-f0-9]{64}$/D',$academic['recipient_hash'])) return null;
+        return ['legacy_status'=>$academic['legacy_status'],'moodle_status'=>$academic['moodle_status'],'recipient_hash'=>$academic['recipient_hash']];
+    }
     private static function academic(PDO $sif,array $b,array $a):?array
     {
         $j=self::one($sif,"SELECT UUID_EVENT,ACTION,RESULT,ACTOR_ID,ENROLLMENT_KEY,ACADEMIC_STATE_AFTER,
@@ -92,13 +105,12 @@ final class Cur010NativeEconomics
             ['CANCELLATION|'.$b['baixa_request']]);
         if ($j===null) return null;
         $m=json_decode($j['METADATA_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $academic=self::academicMetadata($m,$b,$a);
         self::need($j['RESULT']==='SUCCEEDED' && $j['ACTOR_ID']===$b['actor'] && $j['ENROLLMENT_KEY']===(string)$b['enrollment_id']
             && $j['ACADEMIC_STATE_AFTER']==='CANCELLED' && in_array($j['ACCESS_STATE_AFTER'],['REVOKED','NOT_APPLICABLE'],true)
-            && $j['ECONOMIC_STATE_SNAPSHOT']==='CANCELLATION_RESOLVED' && ($m['decision_hash']??null)===$a['decision_hash']
-            && ($m['approval_ref']??null)===$a['approval_ref'] && ($m['binding']??null)===$b
-            && in_array($m['academic']['moodle_status']??null,['REVOKED','NOT_ENROLLED','NOT_APPLICABLE'],true)
+            && $j['ECONOMIC_STATE_SNAPSHOT']==='CANCELLATION_RESOLVED' && $academic!==null
             && (new NotificationOutboxRepository(new UuidGenerator()))->findByIdempotencyKey($sif,'NOTIFY|ENROLLMENT_CANCELLATION|'.$b['baixa_request'])===null);
-        return ['uuid_academic_event'=>$j['UUID_EVENT'],'academic'=>$m['academic']];
+        return ['uuid_academic_event'=>$j['UUID_EVENT'],'academic'=>$academic];
     }
     private static function root(PDO $sif,array $b):void
     {

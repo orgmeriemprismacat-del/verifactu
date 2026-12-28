@@ -39,3 +39,14 @@ check(!IntranetCancellationCommand::reconciledSource(array_replace($after,['PAGA
 check(!IntranetCancellationCommand::reconciledSource(array_replace($after,['state'=>'X']),17200,$oldHash),'changed academic state cannot be rebound');
 check(Cur010CommandDiagnostics::classify(new DomainException('CUR010_HISTORICAL_RECEIPT_REVIEW',409))==='CUR010_HISTORICAL_RECEIPT_REVIEW','historical receipt diagnostic distinct from transport');
 check(Cur010CommandDiagnostics::classify(new DomainException('CUR010_HISTORICAL_INVOICE_MISSING',409))==='CUR010_HISTORICAL_INVOICE_MISSING','missing fiscal invoice diagnostic distinct from transport');
+$mail=['student_hash'=>str_repeat('a',64),'author'=>'Operator','department'=>'Secretary','course'=>['TITOL'=>'Test','DATAI'=>'2027-01-11'],'more'=>true];
+$live=array_replace($mail,['more'=>false]);
+check(IntranetCancellationCommand::sameMailContext($live,$mail,true),'batch sibling cancellation does not invalidate suppressed individual mail');
+check(!IntranetCancellationCommand::sameMailContext($live,$mail,false),'individual mail still verifies more flag');
+check(!IntranetCancellationCommand::sameMailContext(array_replace($live,['student_hash'=>'changed']),$mail,true),'batch still verifies recipient identity');
+check(!IntranetCancellationCommand::sameMailContext(array_replace($live,['more'=>'0']),$mail,true),'mail snapshot types verified');
+$transport=file_get_contents(__DIR__.'/../app/SifInternalApiClient.php');
+check(str_contains($transport,"'ordinary_fac044_scope','ordinary_fac044'"),'root FAC044 actions allowed by scoped INTRA transport');
+$bridge=file_get_contents(__DIR__.'/../app/CourseStatusExecutionBridge.php');
+check(str_contains($bridge,'$owner->reconcileOrdinaryChild(...)'),'runtime bridge uses rooted FAC044 owner');
+check(Cur010CommandDiagnostics::source(new Cur010RootPayFailure('CUR010_FAC044_EVIDENCE_REVIEW','ordinary_fac044',409,'CourseCancellationOrdinaryFac044.php:74'))==='CourseCancellationOrdinaryFac044.php:74','developer can locate the real PAY owner failure');
