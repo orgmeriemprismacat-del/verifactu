@@ -1,0 +1,101 @@
+<?php
+declare(strict_types=1);
+// Private CLI only. No student row, no write, no new environment settings.
+if (PHP_SAPI!=='cli') {http_response_code(404);exit(2);}
+require_once __DIR__.'/../app/IntranetRuntimeEnvironment.php';
+IntranetRuntimeEnvironment::load();
+if (getenv('SIF_ENV')!=='development') {fwrite(STDERR,"DEV only\n");exit(2);}
+require_once __DIR__.'/../app/IntranetConsultaInformacioFields.php';
+require_once __DIR__.'/../app/IntranetStudentPersonalEditor.php';
+require_once __DIR__.'/../app/IntranetEnrollmentPaymentReader.php';
+require_once __DIR__.'/../app/IntranetConsultaInformacioEdit.php';
+$failures=0;
+function consultaInfoProbe(string $name,callable $test): void
+{
+    global $failures;
+    try {
+        $result=$test();
+        echo $name.' '.($result??'PASS').PHP_EOL;
+    } catch (Throwable $error) {
+        ++$failures;
+        echo $name.' FAIL class='.get_class($error)
+            .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():'').PHP_EOL;
+    }
+}
+// Prepare exact production queries; do not execute anything that reads a student.
+$web=null;
+consultaInfoProbe('WEB_READER',function() use (&$web):void {
+    $web=new ConnexioWeb();$web->connectarBD();
+});
+if ($web!==null && $web->connexio instanceof mysqli) {
+    try {
+        foreach ([
+            'WEB_FIELDS'=>IntranetConsultaInformacioFields::enrollmentSql([]),
+            'EDITOR_BASE'=>IntranetStudentPersonalEditor::snapshotSql('enrollment'),
+            'WEB_PAYMENT'=>IntranetEnrollmentPaymentReader::SQL,
+            'WEB_FOLLOWUP'=>IntranetConsultaInformacioFields::FOLLOWUP_SQL,
+        ] as $name=>$sql) {
+            consultaInfoProbe($name,static function()use($web,$sql):void{$web->prepareIndependent($sql)->close();});
+        }
+        consultaInfoProbe('WEB_HUMAN_NOTES_COLUMN',static function()use($web):string{
+            $stmt=$web->prepareIndependent(IntranetConsultaInformacioFields::OPTIONAL_COLUMNS_SQL);
+            try {
+                $table='inscripcions';
+                if(!$stmt->bind_param('s',$table)||!$stmt->execute()||!$stmt->store_result()||!$stmt->bind_result($name))
+                    throw new RuntimeException('schema');
+                $columns=[];while($stmt->fetch()===true) $columns[]=$name;
+                return in_array('OBSERVACIONS_HUMANES',$columns,true)?'PRESENT':'ABSENT_OR_NOT_VISIBLE (optional)';
+            }finally{$stmt->close();}
+        });
+    } finally {$web->desconectarBD();}
+}
+consultaInfoProbe('EDITOR_ICONV',static function():void {if(!function_exists('iconv')) throw new RuntimeException('iconv');});
+if (IntranetConsultaInformacioEdit::enabled()) {
+    consultaInfoProbe('EDITOR_AUDIT_REQUIREMENTS',static function():void{
+        if (strlen((string)getenv('INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET'))<32
+            || !function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt')) throw new RuntimeException('audit');
+    });
+    consultaInfoProbe('EDITOR_AUDIT_SCHEMA',static function():void {
+        require_once __DIR__.'/../app/LegacyConnexioWeb.php';
+        $db=new LegacyConnexioWeb();
+        try {
+            $db->connectarBD();
+            if ($db->nomBD!=='web_dev') throw new RuntimeException('database');
+            $r=$db->connexio->query("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_consulta_info_edit_audit'");
+            if (!$r) throw new RuntimeException('audit schema');
+            try {if ($r->num_rows!==1 || ($r->fetch_row()[0]??null)!=='InnoDB') throw new RuntimeException('audit schema');}
+            finally {$r->free();}
+            // SELECT preparation checks the exact row shape, no student data.
+            $stmt=$db->connexio->prepare(IntranetConsultaInformacioEdit::exactSql(false));
+            if (!$stmt) throw new RuntimeException('base fields');
+            $stmt->close();
+        } finally {if ($db->connexio instanceof mysqli) $db->desconectarBD();}
+    });
+} else echo "EDITOR_AUDITED_GATE OFF (legacy transitional path unchanged)\n";
+$campus=null;
+consultaInfoProbe('MOODLE_CONFIG',static function()use(&$campus):void{
+    require_once __DIR__.'/../app/ConnexioMoodle.php';$campus=new ConnexioMoodle();
+});
+if ($campus!==null) {
+    consultaInfoProbe('MOODLE_CONNECTION',static function()use($campus):void{$campus->connectarBD();});
+    if ($campus->connexio instanceof mysqli) {
+        try {
+            foreach (['COURSE'=>IntranetConsultaInformacioFields::MOODLE_COURSE_SQL,
+                'USER'=>IntranetConsultaInformacioFields::MOODLE_USER_SQL,
+                'MEMBERSHIP'=>IntranetConsultaInformacioFields::MOODLE_MEMBERSHIP_SQL] as $name=>$sql) {
+                consultaInfoProbe('MOODLE_'.$name,static function()use($campus,$sql):void{
+                    $stmt=$campus->connexio->prepare($sql);
+                    if (!$stmt) throw new RuntimeException('prepare');
+                    $stmt->close();
+                });
+            }
+        }finally{$campus->desconectarBD();}
+    }
+}
+// SIF readiness here is configuration only: never sign a request or impersonate an actor.
+consultaInfoProbe('PAY_TRANSPORT_CONFIGURATION',static function():void{
+    require_once __DIR__.'/../app/SifInternalApiClient.php';
+    SifInternalApiClient::forStudentConsultation()->assertDevStudentEconomicsTransport();
+});
+echo "HTTP, ACL, actual rows, write persistence and PAY responses: NV\n";
+exit($failures===0?0:1);
