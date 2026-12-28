@@ -938,6 +938,8 @@
     function syncModalOtherWallets(body) {
         syncPaymentOtherWalletPill(body);
         if(body[0]&&typeof body[0].querySelectorAll==='function')
+            body[0].querySelectorAll('.v3-money .v12-free-transfer').forEach(function(box){$(box).trigger('wallet:source-update');});
+        if(body[0]&&typeof body[0].querySelectorAll==='function')
             body[0].querySelectorAll('.v3-money [data-other-destination]').forEach(syncOtherWalletLinks);
     }
     function invalidateRowWallets() {
@@ -1948,31 +1950,46 @@
         var review=$('<button type="button" class="btn btn-outline-primary btn-sm">Revisa l’autorització</button>');
         var amount=$('<input type="text" inputmode="decimal" maxlength="13" class="form-control form-control-sm" aria-label="Import a traspassar en euros">');
         var draft=$('<button type="button" class="btn btn-outline-primary btn-sm">Prepara el traspàs</button>');
-        box.append($('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Altra inscripció'),counterpart),
+        box.append($('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text(direction==='OUT'?'Inscripció de destinació':'Inscripció d’origen'),counterpart),
             $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Referència de l’autorització acreditada'),request),
             $('<label class="d-block mb-2"></label>').append($('<span class="small"></span>').text('Import parcial o total (€)'),amount),
             $('<div class="v12-money-choice-grid"></div>').append(draft,review),status,preview);
         var busy=false, fixed=false;
-        if(direction==='OUT'){
-            var feedback=$('<p class="small" role="status"></p>');
-            var full=$('<button type="button" class="btn btn-outline-primary btn-sm">Utilitza tot l’import disponible</button>');
-            amount.closest('label').after(full,feedback);
-            full.on('click',function(){
-                var limit=Number(view.attr('data-wallet-free-cents'));
-                if(view.attr('data-wallet-kind')!=='CALCULATED'||!Number.isSafeInteger(limit)||limit<=0){
-                    feedback.text('No hi ha cap import lliure acreditat per a aquest traspàs.');return;
-                }
-                amount.val((limit/100).toFixed(2).replace('.',',')).trigger('input');
-            });
-            amount.on('input',function(){
-                var m=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec(amount.val().trim());
-                var limit=Number(view.attr('data-wallet-free-cents'));
-                var n=m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):0;
-                feedback.text(!n||view.attr('data-wallet-kind')!=='CALCULATED'?'':n>limit?
-                    'L’import supera el disponible.':'Romanent lliure previst: '+balanceCurrency(limit-n));
-            });
-            feedback.addClass('v12-wallet-remainder');
+        var feedback=$('<p class="small v12-wallet-remainder" role="status"></p>');
+        var full=$('<button type="button" class="btn btn-outline-primary btn-sm">Utilitza tot l’import disponible</button>');
+        amount.closest('label').after(full,feedback);
+        function sourceLimit(){
+            if(direction==='IN')return counterpart.val()?snapshotOtherWalletAmount(id,counterpart.val()):null;
+            return view.attr('data-wallet-kind')==='CALCULATED'?Number(view.attr('data-wallet-free-cents')):null;
         }
+        function enteredCents(){
+            var m=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec(amount.val().trim());
+            return m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):0;
+        }
+        function remainder(){
+            var limit=sourceLimit(), n=enteredCents();
+            if(direction==='IN'&&!counterpart.val()){feedback.empty();return;}
+            if(!Number.isSafeInteger(limit)||limit<0){
+                feedback.text('Import d’origen pendent de verificar.');return;
+            }
+            if(!limit){feedback.text('No hi ha cap import lliure acreditat per a aquest traspàs.');return;}
+            feedback.text(!n?'Disponible a l’origen: '+balanceCurrency(limit):n>limit?
+                'L’import supera el disponible.':'Romanent lliure previst: '+balanceCurrency(limit-n));
+        }
+        full.on('click',function(){
+            var limit=sourceLimit();
+            if(!Number.isSafeInteger(limit)||limit<=0){remainder();return;}
+            amount.val((limit/100).toFixed(2).replace('.',',')).trigger('input');
+        });
+        amount.on('input',remainder);
+        var previousOther='';
+        counterpart.on('change',function(){
+            if(!fixed){
+                if(previousOther && previousOther!==counterpart.val()){amount.val('');request.val('');}
+                previousOther=counterpart.val();remainder();
+            }
+        });
+        box.on('wallet:source-update',remainder);
         var uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
         function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected&&view[0].isConnected;}
         function call(action,data,done,mutate){
@@ -2018,7 +2035,7 @@
                 var fiscal=r.status==='FISCAL_REVIEW';
                 if((r.status!=='READY_FOR_REVIEW'&&!fiscal)||!p||!/^[a-f0-9]{64}$/.test(r.review_token||'')||
                     !['cents','retained_cents','target_after_cents','invoice_count','lot_count'].every(function(k){return Number.isSafeInteger(p[k])&&p[k]>=0&&p[k]<=999999999999;})||
-                    p.cents<=0||p.lot_count<=0||p.invoice_count<=0||p.target_after_cents<p.cents)return false;
+                    (data.amount_cents!==undefined&&p.cents!==data.amount_cents)||p.cents<=0||p.lot_count<=0||p.invoice_count<=0||p.target_after_cents<p.cents)return false;
                 var euro=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
                 status.text((fiscal?'Emissió fiscal autoritzada · ':data.amount_cents?'Saldo lliure disponible · ':'Proposta acreditada · ')+p.lot_count+' lots · '+p.invoice_count+' factures de destí');
                 preview.append($('<p class="small"></p>').text('Import: '+euro.format(p.cents/100)+' · Romanent a origen: '+euro.format(p.retained_cents/100)+' · Destí: '+euro.format(p.target_after_cents/100)),
@@ -2038,12 +2055,12 @@
                 status.text('Procedència acreditada, però el traspàs d’aquesta matrícula encara no està conciliat.');return;
             }
             var other=counterpart.val(),ref=request.val().trim().toLowerCase();
-            var m=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec(amount.val().trim());
-            var cents=m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):0;
+            var cents=enteredCents();
             if(!seen.has(other)||other===id||!Number.isSafeInteger(cents)||cents<=0||cents>999999999999){
                 status.text('Selecciona l’altra matrícula i un import vàlid.');return;
             }
-            if(direction==='OUT'&&cents>Number(view.attr('data-wallet-free-cents'))){
+            var limit=sourceLimit();
+            if(Number.isSafeInteger(limit)&&cents>limit){
                 status.text('L’import supera el disponible. Actualitza la consulta o redueix l’import.');return;
             }
             if(ref===''&&window.crypto&&typeof window.crypto.randomUUID==='function'){ref=window.crypto.randomUUID();request.val(ref);}
@@ -2165,23 +2182,36 @@
         var output=$('<div class="mt-2"></div>');
         var fixed=false;
         function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected&&view[0].isConnected;}
+        var sumLabel=$('<p role="status" class="small fw-bold"></p>').appendTo(box);
+        function updateOrigins(){
+            var count=rows.children().length,total=0;
+            rows.find('[data-origin-field="amount"]').each(function(){
+                var m=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec(this.value.trim());
+                var cents=m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):0;
+                total=cents>0?total+cents:NaN;
+            });
+            sumLabel.text(Number.isSafeInteger(total)&&total<=999999999999?'Total introduït: '+balanceCurrency(total):'');
+            rows.find('button').prop('disabled',busy||fixed||count<=2);
+            add.prop('disabled',busy||fixed||count>=10);
+        }
         function row(){
             if(rows.children().length>=10||fixed)return;
-            var r=$('<div class="row g-2 mb-2"></div>').appendTo(rows);
+            var r=$('<div class="v12-wallet-origin mb-2"></div>').appendTo(rows);
             [['Matrícula origen','id',10],['NIF/NIE origen','dni',32],['Import (€)','amount',13]].forEach(function(f){
                 var inp=$('<input type="text" class="form-control form-control-sm" autocomplete="off">').attr({'data-origin-field':f[1],maxlength:f[2]});
                 if(f[1]==='amount')inp.attr('inputmode','decimal');
                 $('<label class="col mb-0 small"></label>').text(f[0]).append(inp).appendTo(r);
             });
             $('<div class="col-auto align-self-end"></div>').append($('<button type="button" class="btn btn-outline-secondary btn-sm" aria-label="Elimina origen">×</button>').on('click',function(){
-                if(!fixed&&rows.children().length>2){r.remove();output.empty();}
+                if(!fixed&&rows.children().length>2){r.remove();output.empty();updateOrigins();status.text('Revisa la selecció.');}
             })).appendTo(r);
+            updateOrigins();
         }
         row();row();
         box.append(add,$('<label class="d-block mt-2 small">Referència conjunta</label>').append(ref),
             $('<div class="v12-money-choice-grid"></div>').append(draft,review,recover),status,output);
-        add.on('click',row);
-        box.on('input','input',function(){output.empty();status.text('Revisa la selecció.');});
+        add.on('click',function(){row();output.empty();status.text('Revisa la selecció.');});
+        box.on('input','input',function(){updateOrigins();output.empty();status.text('Revisa la selecció.');});
         var uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
         function command(withAmount){
             var request=ref.val().trim().toLowerCase(),origins=[],seen=new Set([id]),total=0,valid=true;
@@ -2204,7 +2234,7 @@
             return {id:id,dni:student,request_id:request,origins:origins};
         }
         function disable(){
-            box.find('button,input').prop('disabled',busy);
+            box.find('button,input').prop('disabled',busy);updateOrigins();
             if(fixed)rows.find('button,input').add(ref).add(add).add(draft).prop('disabled',true);
         }
         function call(action,data,done,mutate){
