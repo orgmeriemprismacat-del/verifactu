@@ -20,3 +20,20 @@ test('Both edit tabs keep one editor and payment has independent owner access',(
     assert.ok(js.includes("moneyView(body, nav, payment, initial === 'money')"));
     assert.ok(js.includes("Edita les dades d’inscripció"));
 });
+
+test('Stale Moodle identity requires rereading WEB instead of repeating an obsolete fingerprint',()=>{
+    const failure=js.slice(js.indexOf('if (_ && _.status === 409)',js.indexOf('function loadCampus()')));
+    assert.match(failure.slice(0,480),/offerReload\(campus, undefined, 'Actualitza la matrícula'\);\s+return;/);
+    assert.ok(js.includes('!current() || !region[0].isConnected || mutationBusy()'));
+});
+test('Payment retry only for partial reads, with no economic command',()=>{
+    assert.ok(js.includes("paymentContext.is('#prisma-academic-payment-pending')"));
+    assert.ok(js.includes("offerReload(paymentContext, 'payment'"));
+    const reload=js.slice(js.indexOf('function offerReload('),js.indexOf('var campus=$body.find'));
+    assert.match(reload,/openAcademicDetail\(id, false, tab\)/);
+    assert.doesNotMatch(reload,/write\(/);
+});
+test('Scope resume to the selected enrollment, independent of nested tab bars',()=>{
+    assert.ok(js.includes("context.section.attr('data-info-tab') === '2'"));
+    assert.ok(js.includes("buttons[next].attr('aria-pressed') === 'true'"));
+});

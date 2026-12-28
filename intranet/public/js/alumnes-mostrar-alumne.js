@@ -1756,6 +1756,17 @@
         }
         var nav = $('<nav class="v3-tabs" aria-label="Informació de la matrícula"></nav>');
         nav.addClass('info-enrollment-tabs');
+        // Keep the existing navigation buttons and pressed state for the shell.
+        nav.on('keydown', 'button', function (event) {
+            var index = buttons.findIndex(function (button) { return button[0] === event.currentTarget; });
+            if (index < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+            var next = {ArrowRight: (index + 1) % buttons.length, ArrowLeft: (index + buttons.length - 1) % buttons.length,
+                Home: 0, End: buttons.length - 1}[event.key];
+            if (!Number.isInteger(next)) return;
+            event.preventDefault();
+            select(next);
+            if (buttons[next].attr('aria-pressed') === 'true') buttons[next].trigger('focus');
+        });
         var buttons = [];
         var discount = $('<div class="info-discount"></div>');
         var registration = enrollment.find('.v12-field-group[data-tab="2"]').first();
@@ -2392,7 +2403,7 @@
                 }
                 var resume = context.scope === 'enrollment' ? {
                     id: context.id,
-                    tab: academicModal().find('.v3-tabs button').eq(2).attr('aria-pressed') === 'true'
+                    tab: context.section.attr('data-info-tab') === '2'
                         ? 'enrollment' : 'identity'
                 } : null;
                 clearPersonalEditor();
@@ -2522,6 +2533,17 @@
                         return academicDetailActive && version === academicDetailVersion &&
                             navigation === navigationVersion && currentDni === dni && String(academicEnrollmentId) === String(id);
                     };
+                    function offerReload(region, tab, label) {
+                        $('<button type="button" class="btn btn-outline-primary mt-2"></button>').text(label)
+                            .on('click', function () {
+                                if (!current() || !region[0].isConnected || mutationBusy()) return;
+                                if (personalEditor) {
+                                    personalStatus('Desa o cancel·la l’edició abans de tornar a carregar la matrícula.', true);
+                                    return;
+                                }
+                                openAcademicDetail(id, false, tab);
+                            }).appendTo(region);
+                    }
                     var campus=$body.find('[data-campus-fingerprint]');
                     if (campus.length===1) {
                         function loadCampus() {
@@ -2541,7 +2563,12 @@
                                 if (campus.find('[data-campus-retry]').length) retry();
                             }).fail(function (_, reason) {
                                 if (!current() || campusRequest!==req || reason==='abort') return;
-                                campus.find('[role="status"]').text('No s’han pogut verificar els accessos de Moodle. Les dades de la matrícula continuen disponibles.');
+                                if (_ && _.status === 409) {
+                                    campus.empty().append($('<p role="status"></p>').text('La matrícula ha canviat. Actualitza les dades abans de consultar Moodle.'));
+                                    offerReload(campus, undefined, 'Actualitza la matrícula');
+                                    return;
+                                }
+                                campus.empty().append($('<p role="status"></p>').text('No s’han pogut verificar els accessos de Moodle. Les dades de la matrícula continuen disponibles.'));
                                 retry();
                             }).always(function () {
                                 if (campusRequest===req) { campus.removeAttr('aria-busy'); campusRequest=null; }
@@ -2550,6 +2577,9 @@
                         loadCampus();
                     }
                     var paymentContext = $body.find('#prisma-academic-payment, #prisma-academic-payment-pending');
+                    if (paymentContext.length === 1 && paymentContext.is('#prisma-academic-payment-pending')) {
+                        offerReload(paymentContext, 'payment', 'Torna a consultar el pagament');
+                    }
                     var enrollmentContext = $body.find('#prisma-academic-enrollment .info-discount');
                     if (paymentContext.length === 1 && window.Uc002LegacyModalReadOnly &&
                         typeof window.Uc002LegacyModalReadOnly.mountContext === 'function') {
@@ -2558,6 +2588,8 @@
                     if (enrollmentContext.length === 1 && window.PrismaDiscountSummary &&
                         typeof window.PrismaDiscountSummary.mountContext === 'function') {
                         window.PrismaDiscountSummary.mountContext(enrollmentContext[0], id, current);
+                    } else if (enrollmentContext.length === 1 && $('meta[name="csrf-token-uc116-discount-summary"]').length) {
+                        enrollmentContext.attr('role','status').text('El servei de consulta del descompte no s’ha carregat. Torna a carregar la pàgina.');
                     }
                 }
                 showReceipt($body);
