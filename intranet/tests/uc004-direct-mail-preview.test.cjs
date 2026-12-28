@@ -21,22 +21,38 @@ function harness(){
         empty(){this.children=[];return this;}
         trigger(event){this.handlers[event]?.();return this;}
     }
-    const context=vm.createContext({$:value=>typeof value==='function'?undefined:new Element(value),window:{addEventListener(){}},document:{}});
+    // Minimal inert DOM fixture for the canonical review renderer. Actual
+    // browser rendering and CSP verification are separate DEV checks.
+    const element=(tag,attrs={},children=[])=>({nodeType:1,tagName:tag.toUpperCase(),attrs,childNodes:children,
+        getAttribute(k){return this.attrs[k]??null;},setAttribute(k,v){this.attrs[k]=v;},appendChild(n){this.childNodes.push(n);}});
+    const textNode=v=>({nodeType:3,textContent:v});
+    const document={createTextNode:textNode,createElement(tag){
+        const el=element(tag);
+        if(tag==='template')Object.defineProperty(el,'innerHTML',{set(html){el.content={childNodes:[
+            element('div',{style:'background:#edf1f5;padding:16px 8px;font:14px/1.6 Arial,Helvetica,sans-serif;color:#293747'},[textNode(html.includes('Mostra')?'Mostra del SIF':'Text')]),
+            element('script',{},[textNode('bad')]),element('a',{href:'https://example.invalid/',onclick:'bad',style:'position:fixed'},[textNode('Enllaç')])
+        ]};}});
+        return el;
+    }};
+    const context=vm.createContext({$:value=>typeof value==='function'?undefined:new Element(value),window:{addEventListener(){}},document});
     vm.runInContext(src,context);
     return {nodes,context,render(response){const wrapper=new Element('<div>');context.renderUc004MailPreview(response,wrapper);
         return nodes.find(x=>x.attrs.id==='uc004-mail-destination');},choice(){return JSON.parse(JSON.stringify(vm.runInContext('uc004MailChoice',context)));}};
 }
 const hash='a'.repeat(64), none={fingerprint:'b'.repeat(64)};
 const mail={fingerprint:hash,to:'contact@example.invalid',subject:'Factura',copy:'archive@example.invalid',html:'<p>Mostra del SIF</p>',text:'Mostra'};
-test('direct review renders canonical SIF HTML in an empty sandbox and binds the chosen fingerprint',()=>{
+test('direct review rebuilds inert styled canonical mail and binds the chosen fingerprint',()=>{
     const h=harness();const select=h.render({mail_delivery_available:true,mail_previews:{CONTACT:mail,NONE:none}});
     assert.equal(h.choice(),null);
     select.val('CONTACT').trigger('change');
     assert.deepEqual(h.choice(),{destination:'CONTACT',fingerprint:hash});
-    const frame=h.nodes.find(x=>x.markup==='<iframe>');
-    assert.equal(frame.attrs.sandbox,'');
-    assert.equal(frame.props.srcdoc,mail.html);
-    assert.equal(frame.attrs.src,undefined);
+    const frame=h.nodes.find(x=>x.markup?.className==='uc004-mail-frame uc004-mail-html').markup;
+    assert.match(frame.childNodes[0].className,/uc004-mail-style-/);
+    assert.equal(frame.childNodes[0].childNodes[0].textContent,'Mostra del SIF');
+    assert.deepEqual(frame.childNodes.map(n=>n.tagName),['DIV','SPAN']);
+    assert.equal(frame.childNodes[1].attrs.href,undefined);
+    assert.equal(frame.childNodes[1].attrs.onclick,undefined);
+    assert.equal(frame.childNodes[1].className,undefined);
     select.val('NONE').trigger('change');
     assert.deepEqual(h.choice(),{destination:'NONE',fingerprint:none.fingerprint});
     select.val('').trigger('change');assert.equal(h.choice(),null);
@@ -45,7 +61,7 @@ test('delivery disabled: no automatic opt-out and no actionable email destinatio
     const h=harness();const select=h.render({mail_delivery_available:false,mail_previews:{CONTACT:mail,NONE:none}});
     assert.equal(h.choice(),null);
     assert.deepEqual(select.children.map(x=>x.value),['','NONE']);
-    assert.equal(h.nodes.find(x=>x.markup==='<iframe>').props.srcdoc,mail.html);
+    assert.ok(h.nodes.find(x=>x.markup?.className==='uc004-mail-frame uc004-mail-html'));
     select.val('CONTACT').trigger('change');assert.equal(h.choice(),null);
     select.val('NONE').trigger('change');assert.equal(h.choice().destination,'NONE');
 });
@@ -69,3 +85,4 @@ test('postcommit feedback distinguishes reservation, explicit no-mail and unknow
     assert.match(c.uc004IssuedLinkStatus(undefined),/no acreditat/);
     assert.doesNotMatch(c.uc004IssuedLinkStatus({state:'ACTIVE',url:'https://example.invalid/#token'}),/token|https/);
 });
+
