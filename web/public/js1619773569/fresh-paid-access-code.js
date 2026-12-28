@@ -104,7 +104,11 @@
                     : 'Consulta el correu autoritzat i introdueix el codi.');
                 codeInput.focus();
             }).catch(function (error) {
-                status(errorStatus(error, 'request'));
+                // A disconnected browser can lose the response after SMTP
+                // accepted the code. Keep the existing challenge usable.
+                if (historical) step.hidden = false;
+                status(errorStatus(error, 'request') + (historical
+                    ? ' Si ja has rebut un codi, el pots introduir.' : ''));
             }).finally(function () {
                 working = false;
                 if (state.value !== '1') requested.disabled = false;
@@ -135,7 +139,16 @@
         post('/estatCodiPagament/').then(function (r) {
             if (r.verified === true) granted(r);
         }).catch(function () {}).finally(function () {
-            if (historical) { working = false; if (state.value !== '1') requested.disabled = false; }
+            if (historical) {
+                working = false;
+                if (state.value !== '1') {
+                    requested.disabled = false;
+                    // Identical UI for every unverified locator: no disclosure
+                    // of whether a challenge or authorized contact exists.
+                    step.hidden = false;
+                    if (!message.textContent) status('Si ja has rebut el codi, introdueix-lo. Si no, sol·licita’n un.');
+                }
+            }
         });
     };
 })(window);
