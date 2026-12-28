@@ -206,8 +206,26 @@ final class EnrollmentCancellationApprovalProducer
         self::guard(is_array($case)&&$case['ACTOR_ID']===$actor&&(int)$case['ENROLLMENT_ID']===$id
             &&in_array($case['STATE'],['DECISION_REQUIRED','ECONOMIC_FISCAL_APPLIED'],true)
             &&hash_equals($case['SNAPSHOT_HASH'],$hash)
-            &&is_int($price)&&$paid>0&&$paid<=$price
-            &&($snapshot['fund_source']??null)==='ENROLLMENT_FUND_LEDGER'
+            &&is_int($price)&&is_int($paid)&&$paid>=0&&$paid<=$price);
+        if ($paid===0&&$courseCancellation) {
+            $scope=Fac044MassCancellationRectification::unpaidFiscalRoot($sif,$web,$draft,$snapshot,$id);
+            $original=$scope['uuid_original'];$rectifying=$scope['uuid_rectifying_invoice'];
+            self::guard($rectifying!==null);
+            $invoices=new \Prisma\Sif\Repository\InvoiceReadRepository();
+            $doc=$invoices->findByUuid($sif,$rectifying);self::guard(is_array($doc));
+            $fiscal=['request_id'=>$request,'fiscal_action'=>'RECTIFICATION_COMPLETED','uuid_original'=>$original,
+                'uuid_rectifying_invoice'=>$rectifying,'classification_event_uuid'=>self::classificationEvent($sif,$original,$rectifying,$doc)];
+            $packet=EnrollmentCancellationApprovalContext::packet($request,$actor,$id,$draft,$snapshot,$hash,[],[]);
+            // Reference to the actual locked no-funds proof and authenticated
+            // original operator; no external receipt, balance or approval invented.
+            $ref='CUR010-NO-FUNDS:'.hash('sha256',json_encode([$request,$actor,$draft['source_hash'],$hash,$fiscal],JSON_THROW_ON_ERROR));
+            $plan=['approved'=>true,'actor_id'=>$actor,'accredited_by'=>$actor,'idpag'=>$source['idpag'],
+                'state'=>$source['state'],'price_cents'=>$price,'owner_key'=>null,'decision'=>$packet['draft_decision'],
+                'fiscal'=>$fiscal,'release'=>null,'parts'=>[],'grants'=>[],'no_funds_ref'=>$ref,'display'=>[]];
+            self::guard($authority($plan));
+            return $plan;
+        }
+        self::guard($paid>0&&($snapshot['fund_source']??null)==='ENROLLMENT_FUND_LEDGER'
             &&($snapshot['fund_attribution_review_required']??null)===false
             &&($snapshot['invoice_count']??null)===1);
         $funds=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,static fn()=>[
@@ -220,7 +238,6 @@ final class EnrollmentCancellationApprovalProducer
         self::guard(($root['uuid_factura']??null)===$original
             &&($root['enrollment_attribution']??null)==='EXCLUSIVE_OR_SINGLE_ENROLLMENT');
         $invoices=new \Prisma\Sif\Repository\InvoiceReadRepository();
-        $decisions=new \Prisma\Sif\Repository\FiscalCorrectionDecisionRepository();
         $rel=$root['rectifications']??[];
         $intent=$draft['intent'];$keep=$intent['keep'];$want=$intent['refund']+$intent['hold'];
         self::guard(is_int($keep)&&is_int($want)&&$keep>=0&&$want>=0&&$keep+$want===$paid);
@@ -242,28 +259,8 @@ final class EnrollmentCancellationApprovalProducer
             self::guard($keep>=min($paid,$protected));
             $action='RECTIFICATION_COMPLETED';
         }
-        // Select the real fiscal decision of the issued rectification, not a
-        // classification inferred from its type or a newly fabricated event.
-        $q=$sif->prepare("SELECT UUID_EVENT FROM sif_audit_event WHERE ACTION='FISCAL_CORRECTION_CLASSIFIED'
-            AND RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=? AND RESULT IN ('SUCCEEDED','REUSED')
-            ORDER BY ID DESC LIMIT 100");
-        $q->execute([$original]);$events=[];
-        foreach($q->fetchAll(PDO::FETCH_COLUMN) as $event){
-            $approved=$decisions->findApprovedByUuid($sif,$event);
-            try{
-                if($rectifying===null){
-                    (new CancellationNoFiscalEffectEvidenceGuard())->assertApproved($approved,$original);
-                }else{
-                    $execution=$invoices->findRectificationExecutionByDecisionEvent($sif,$event);
-                    if(($execution['RESOURCE_ID']??null)!==$rectifying)continue;
-                    (new CancellationRectificationEvidenceGuard())->assertApproved($approved,$original,$doc,'DIFERENCIES');
-                }
-                $events[]=$event;
-            }catch(\Prisma\Sif\Exception\SifException){}
-        }
-        self::guard(count($events)===1);
         $fiscal=['request_id'=>$request,'fiscal_action'=>$action,'uuid_original'=>$original,
-            'uuid_rectifying_invoice'=>$rectifying,'classification_event_uuid'=>$events[0]];
+            'uuid_rectifying_invoice'=>$rectifying,'classification_event_uuid'=>self::classificationEvent($sif,$original,$rectifying,$doc??null)];
         $charge=Fac044OriginalTpvReturn::lockedReceipt($sif,$scope['uuid_payment']);
         $candidates=[];$parts=[];$left=$want;
         foreach($scope['lots'] as $lot){
@@ -292,6 +289,33 @@ final class EnrollmentCancellationApprovalProducer
         self::guard(EnrollmentCancellationWebApproval::approvedProtection($source,self::operatorQuote($source,$request),
             $release,$release,$action)===$protected);
         return $plan;
+    }
+
+    private static function classificationEvent(PDO $sif,string $original,?string $rectifying,?array $doc):string
+    {
+        // Select the real fiscal decision of the issued rectification, not a
+        // classification inferred from its type or a newly fabricated event.
+        $invoices=new \Prisma\Sif\Repository\InvoiceReadRepository();
+        $decisions=new \Prisma\Sif\Repository\FiscalCorrectionDecisionRepository();
+        $q=$sif->prepare("SELECT UUID_EVENT FROM sif_audit_event WHERE ACTION='FISCAL_CORRECTION_CLASSIFIED'
+            AND RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=? AND RESULT IN ('SUCCEEDED','REUSED')
+            ORDER BY ID DESC LIMIT 100");
+        $q->execute([$original]);$events=[];
+        foreach($q->fetchAll(PDO::FETCH_COLUMN) as $event){
+            $approved=$decisions->findApprovedByUuid($sif,$event);
+            try{
+                if($rectifying===null){
+                    (new CancellationNoFiscalEffectEvidenceGuard())->assertApproved($approved,$original);
+                }else{
+                    $execution=$invoices->findRectificationExecutionByDecisionEvent($sif,$event);
+                    if(($execution['RESOURCE_ID']??null)!==$rectifying)continue;
+                    (new CancellationRectificationEvidenceGuard())->assertApproved($approved,$original,$doc,'DIFERENCIES');
+                }
+                $events[]=$event;
+            }catch(\Prisma\Sif\Exception\SifException){}
+        }
+        self::guard(count($events)===1);
+        return $events[0];
     }
 
     /** Verify the cited immutable UC-074 decisions prior to handing a plan

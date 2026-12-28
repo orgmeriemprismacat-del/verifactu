@@ -19,12 +19,15 @@ class NativeCourseCancellationProjectionOwner extends SharedTransitionalProjecti
     public function readCommittedCourseCancellation(PDO $sif,PDO $web,string $event,string $edition,
         int $enrollment,string $actor):array
     {
-        $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$enrollment);
+        $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$enrollment,true);
         $scope=[$enrollment=>['idpag'=>$source['idpag'],'before_cents'=>$source['payment_cents']]];
         if (!$this->held($sif,$web,$scope) || $source['state']!=='X')
             throw new \DomainException('CUR010 native handoff unavailable');
         $committed=(new CourseCancellationPendingDecision($sif))->readCommittedChild($event,$edition,$enrollment,$actor);
-        if (isset($committed['decision']['mode'])) {
+        if (isset($committed['decision']['mode'])&&($committed['decision']['economic_action']??null)==='NO_PAYMENT') {
+            CourseCancellationPendingDecision::assertUnpaidFiscalCurrent($sif,$web,$source,$committed);
+            $handoff=self::unpaidFiscalHandoff($committed,$event,$edition,$enrollment,$actor);
+        } elseif (isset($committed['decision']['mode'])) {
             $handoff=NativeCourseCancellationReservation::read($sif,$committed,$event,$edition,$enrollment,$actor);
             if (!CourseCancellationPendingDecision::nativeDirectHandoff($committed,$handoff['approval'])
                 && ($this->protection===null || $this->receiptApproval===null))
@@ -69,6 +72,28 @@ class NativeCourseCancellationProjectionOwner extends SharedTransitionalProjecti
         return $handoff;
     }
 
+    /** Already rectified, no money and no FAC044 reservation to reuse.
+     * The caller and receiver both prove the current fiscal state. */
+    public static function unpaidFiscalHandoff(array $committed,string $event,string $edition,int $enrollment,string $actor):array
+    {
+        $case=$committed['case'];$decision=$committed['decision'];$result=$committed['result'];
+        $date=$case['COMPLETED_AT']??null;
+        if (!CourseCancellationPendingDecision::unpaidFiscalDecision($decision,$result)
+            || ($committed['individual_notice_excluded']??null)!==true
+            || ($case['STATE']??null)!=='COMPLETED'||!CourseReceiptOwnershipJournal::uuid($case['UUID_CASE']??null)
+            || !is_string($date)||!preg_match('/^([0-9]{4}-[0-9]{2}-[0-9]{2}) [0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?$/D',$date,$m))
+            throw new \DomainException('CUR010 unpaid fiscal disposition unavailable');
+        CourseCancellationPendingDecision::childRequest($committed,$event,$edition,$enrollment,$actor);
+        $handoff=array_intersect_key($committed,array_flip(['manifest','child_key','baixa_request',
+            'baixa_decision_hash','uuid_academic_event']));
+        $handoff['approval']=['approved'=>true,'case_id'=>$case['UUID_CASE'],'enrollment_id'=>$enrollment,
+            'edition'=>$edition,'cancellation_event'=>$event,'cancellation_date'=>$m[1],
+            'released_cents'=>0,'lots'=>[],'grants'=>[],'fiscal_status'=>'NOT_REQUIRED',
+            'display'=>['reason'=>$decision['administrative_reason'],'invoices'=>[]]];
+        CourseCancellationPendingDecision::committedApproval($handoff,$case,$decision,$result,$enrollment,$actor);
+        return $handoff;
+    }
+
     // Only the independently provisioned current evidence readers attest money.
     public function courseCancellationProtection(PDO $sif,PDO $web,array $source,string $event,string $actor):array
     {
@@ -86,7 +111,7 @@ class NativeCourseCancellationProjectionOwner extends SharedTransitionalProjecti
         CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
         $id=$scope['current_enrollment_id']??null;
         if (!is_int($id) || $id<1) return false;
-        $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+        $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id,true);
         $lease=[$id=>['idpag'=>$row['idpag'],'before_cents'=>$row['payment_cents']]];
         if (($scope['current_idpag']??null)!==$row['idpag'] || !$this->held($sif,$web,$lease)) return false;
         $ok=($this->receiptApproval)($sif,$web,$scope,$event,$actor);
