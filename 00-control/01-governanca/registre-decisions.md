@@ -5795,3 +5795,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-MULTILINIA-EMISSOR-EXTERN-2026-12-28-01
 
 [Emissor independent de selectors signats UC028](DEC-UC004-MULTILINIA-EMISSOR-EXTERN-2026-12-28-01.md): acord explícit de Meriem, continuació #2538/#2541; productor CLI extern amb manifest revisat, selectors exactes, digest, signatura Ed25519 i custòdia privada, verificador compartit. Cap nova clau, migració, flag ni desplegament. Proves de format i Ed25519 natiu sobre missatge PHP; emissió real, Sodium/FS natius i autoritats externes pendents de QA.
+
+### 28/12/2026 · DEC-CUR010-CONCURRENCIA-PHP-2026-12-28-01
+
+[Concurrència PHP centralitzada CUR010](DEC-CUR010-CONCURRENCIA-PHP-2026-12-28-01.md): acord Meriem; barrera auxiliar reutilitzada per INTRA, UC107 i ingress PAY. Parcial: es conserva readiness físic fins a qualificar tots els escriptors concurrents, MySQL i recuperació. Cap DDL, flag, desplegament ni simulació operativa.

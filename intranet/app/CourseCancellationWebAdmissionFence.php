@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Prisma\Sif\Repository\EditionCancellationManifestRepository as Roots;
+require_once __DIR__.'/Cur010WebEditionAdmission.php';
 
 /** WEB exclusion marker, NOT a new root or financial/academic journal.
  * The canonical SIF root remains the authority for release. The manually
@@ -43,13 +44,8 @@ final class CourseCancellationWebAdmissionFence
 
     private function marker(bool $lock):?string
     {
-        $args=$this->edition();
-        $parent=$this->q($this->web,'SELECT ESTAT FROM curs WHERE `ANY`=? AND MES=? AND CURS=?'.($lock?' FOR UPDATE':''),$args)->fetchAll(PDO::FETCH_COLUMN);
-        if (count($parent)!==1) throw new DomainException('CUR010 WEB admission row missing or ambiguous',503);
-        $r=$this->q($this->web,'SELECT REQUEST_ID FROM intra_cur010_edition_admission WHERE `ANY`=? AND MES=? AND CURS=?'.($lock?' FOR UPDATE':''),$args)->fetchAll(PDO::FETCH_COLUMN);
-        if (count($r)>1 || ($r!==[] && (!is_string($r[0]) || !preg_match('/^[a-f0-9]{32}$/D',$r[0]))))
-            throw new DomainException('CUR010 WEB admission row ambiguous',503);
-        return $r[0]??null;
+        $this->edition();
+        return Cur010WebEditionAdmission::marker($this->web,$this->scope['edition_id'],$lock?'UPDATE':null);
     }
 
     /** Marker comes BEFORE the SIF root/census. Any native transaction that

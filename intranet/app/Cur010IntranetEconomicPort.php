@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/SifInternalApiClient.php';
 require_once __DIR__.'/IntranetDevOwnerConnection.php';
+require_once __DIR__.'/Cur010WebEditionAdmission.php';
 
 /** The INTRA request holds the exact existing MySQL edition and request
  * locks on its disposable WEB connection. No SIF PDO, private path or PAY
@@ -143,15 +144,7 @@ final class Cur010IntranetEconomicPort
     }
     private function marker(bool $lock=false):?string
     {
-        $args=explode(':',$this->scope['edition_id'],3);
-        // Lock the extant parent before touching the auxiliary row (including absence).
-        $q=$this->web->prepare('SELECT ESTAT FROM curs WHERE `ANY`=? AND MES=? AND CURS=?'.($lock?' FOR UPDATE':''));
-        $q->execute($args);
-        if (count($q->fetchAll(PDO::FETCH_COLUMN))!==1) throw new DomainException('CUR010_ADMISSION',409);
-        $q=$this->web->prepare('SELECT REQUEST_ID FROM intra_cur010_edition_admission WHERE `ANY`=? AND MES=? AND CURS=?'.($lock?' FOR UPDATE':''));
-        $q->execute($args);$r=$q->fetchAll(PDO::FETCH_COLUMN);
-        if (count($r)>1||($r!==[]&&(!is_string($r[0])||!preg_match('/^[a-f0-9]{32}$/D',$r[0])))) throw new DomainException('CUR010_ADMISSION',409);
-        return $r[0]??null;
+        return Cur010WebEditionAdmission::marker($this->web,$this->scope['edition_id'],$lock?'UPDATE':null);
     }
     private function change(bool $claim):void
     {

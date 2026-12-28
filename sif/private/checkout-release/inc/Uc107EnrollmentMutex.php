@@ -93,6 +93,7 @@ final class Uc107EnrollmentMutex
         }
         $primaryFailure = null;
         try {
+            if ($store instanceof Uc107MysqliEnrollmentMutexStore) $store->acquireCourseEdition($name,$identity);
             self::assertOwnedAndScope($store, $name, $scope);
             if ($store->hasMatchingEnrollment($lookup)) {
                 return [

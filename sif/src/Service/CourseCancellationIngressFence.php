@@ -25,6 +25,34 @@ final class CourseCancellationIngressFence
             throw SifException::unavailable('CUR010 ingress authority unavailable');
     }
 
+    /** The WEB marker is committed BEFORE SIF allocates its root. A crashed
+     * request can therefore have no ledger root yet. Check its exact edition
+     * on the same MySQL server as the acquired named lock, with the existing
+     * SIF connection. A denied/partial schema is not an absent marker.
+     * This is a PHP ingress guarantee for participating owners, not a proof
+     * that uncoordinated WEB SQL is excluded. */
+    private static function assertWebMarkerClear(PDO $sif,string $edition):void
+    {
+        if (getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()) return;
+        $key=explode(':',$edition,3);
+        if ((string)self::query($sif,'SELECT IS_USED_LOCK(?) = CONNECTION_ID()',[Roots::editionLock($edition)])->fetchColumn()!=='1')
+            throw SifException::unavailable('CUR010 ingress edition lock lost');
+        if ((string)self::query($sif,"SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='web_dev' AND TABLE_NAME='curs' AND COLUMN_NAME='CUR010_ADMISSION_REQUEST'")->fetchColumn()!=='0')
+            throw SifException::unavailable('CUR010 mixed admission schema requires reconciliation');
+        try {
+            $rows=self::query($sif,'SELECT REQUEST_ID FROM web_dev.intra_cur010_edition_admission WHERE `ANY`=? AND MES=? AND CURS=?',$key)->fetchAll(PDO::FETCH_COLUMN);
+        } catch (\PDOException $e) {
+            // Keep the existing pre-migration native path only for an
+            // independently confirmed missing table. Privilege errors or
+            // an incomplete installed table are not compatibility cases.
+            if ((int)($e->errorInfo[1]??0)!==1146
+                || (string)self::query($sif,"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='web_dev' AND TABLE_NAME='intra_cur010_edition_admission'")->fetchColumn()!=='0') throw $e;
+            self::query($sif,'SELECT 1 FROM web_dev.curs WHERE 1=0')->closeCursor();
+            return;
+        }
+        if ($rows!==[]) throw SifException::conflict('CUR010 WEB admission pending; reconcile original request');
+    }
+
     /** For a native admission with no enrollment yet, use server-derived
      * edition keys, retain the lock through its entire durable write.
      * Multiple editions are always acquired in sorted order, without waiting.
@@ -49,6 +77,7 @@ final class CourseCancellationIngressFence
                 if ((string)self::query($sif,'SELECT GET_LOCK(?, 0)',[$name])->fetchColumn()!=='1')
                     throw SifException::unavailable('CUR010 edition busy; reconcile original request');
                 $locks[]=$name;
+                self::assertWebMarkerClear($sif,$edition);
                 try {(new Roots())->assertIngressAvailable($sif,$edition);}
                 catch (\DomainException $e) {
                     if ($e->getMessage()==='CUR010 edition cancellation pending')
