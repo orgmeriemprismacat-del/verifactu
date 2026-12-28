@@ -304,6 +304,13 @@ final class Cur010IntranetEconomicPort
         if ($ready!==true) throw new RuntimeException('CUR010_ADMISSION_SCHEMA_REQUIRED',503);
         $this->admissionVerified=true;
     }
+    /** Private scoped UC006 request. PAY independently verifies both live
+     * named locks, the admission row, original root and frozen child. */
+    public function ordinaryCommandContext():array
+    {
+        if (!$this->admitted()) throw new DomainException('CUR010_LEASE_LOST',409);
+        return ['scope'=>$this->scope,'lease'=>$this->lease];
+    }
     public function admitted():bool
     {
         // Same lease and real marker on the WEB owner PDO. PAY independently

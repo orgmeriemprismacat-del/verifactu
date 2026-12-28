@@ -47,25 +47,14 @@ try {
             ?? '/api/redsys/payment-link/block.php')
     );
 
-    // The backoffice checked the actual intra_dev.apartats VIEW + EDIT ACL
-    // before signing this request. A PAYMENT_CHANNEL role cannot revoke.
     $roles = array_map('strtoupper', (array) ($actor['roles'] ?? []));
-    if (!in_array('INTRANET_PAYMENT_LINK_REVOCATION_GRANTED', $roles, true)
-        || in_array('PAYMENT_CHANNEL', $roles, true)
-    ) {
-        throw SifException::forbidden('Signed Intranet payment-link grant required');
-    }
-    // PAYMENT_CHANNEL is never sufficient authority to cancel an existing
-    // link, even when it can create an intent.
     $data = json_decode($rawBody, true);
-    if (!is_array($data)
-        || !in_array($data['action'] ?? null, [
-            'preview_original_course_link', 'block_original_course_link'
-        ], true)
-    ) {
+    if (!is_array($data)||!in_array($data['action']??null,['preview_original_course_link','block_original_course_link'],true))
         throw SifException::validation('Unknown payment link action');
-    }
-
+    $courseScoped=array_key_exists('cur010_context',$data);
+    if (in_array('PAYMENT_CHANNEL',$roles,true)
+        ||(!$courseScoped&&!in_array('INTRANET_PAYMENT_LINK_REVOCATION_GRANTED',$roles,true)))
+        throw SifException::forbidden('Signed Intranet payment-link grant required');
     $sourceType = $data['source_type'] ?? null;
     $sourceId = $data['source_id'] ?? null;
     $idpag = $data['idpag'] ?? null;
@@ -74,13 +63,20 @@ try {
     // it does not by itself prove that this actor currently has the right.
     // Independently re-read the canonical Intranet ACL before any mutation.
     $intranetDb = ConnectionFactory::makeLegacyIntranet($config);
-    (new PaymentLinkIntranetAcl())->assertAllowed(
-        $intranetDb, (string) $actor['actor_id']
-    );
-    $intranetDb = null;
-
-    // Actor is derived ONLY from the verified HMAC headers, never JSON.
     $legacyDb = ConnectionFactory::makeLegacy($config);
+    if ($courseScoped) {
+        (new PaymentLinkIntranetAcl())->assertCourseStateAllowed($intranetDb,(string)$actor['actor_id']);
+        if (!is_array($data['cur010_context'])||!is_string($sourceId)||!ctype_digit($sourceId)
+            ||(string)(int)$sourceId!==$sourceId)
+            throw SifException::forbidden('CUR010_CHILD_BINDING_UNVERIFIED');
+        (new \Prisma\Sif\Service\Cur010HmacEconomics($sifDb,$legacyDb,(string)$actor['actor_id'],$roles))
+            ->authorizeOrdinaryCommand($data['cur010_context'],[
+                'action'=>$data['action']==='preview_original_course_link'?'link_preview':'link_block',
+                'id_insc'=>(int)$sourceId,'idpag'=>$idpag,'reason_code'=>$reason,'source_type'=>$sourceType,
+            ]);
+    } else {
+        (new PaymentLinkIntranetAcl())->assertAllowed($intranetDb,(string)$actor['actor_id']);
+    }
     $service = new PaymentLinkSourceBlockService();
     $method = $data['action'] === 'preview_original_course_link' ? 'preview' : 'block';
     $result = $service->{$method}(
@@ -97,5 +93,12 @@ try {
 
     JsonResponse::send($result);
 } catch (\Throwable $error) {
-    JsonResponse::fromThrowable($error);
+    if ($courseScoped??false) {
+        $code=(int)$error->getCode();$http=in_array($code,[401,403,409,422,503],true)?$code:503;
+        $reason=in_array($error->getMessage(),['CUR010_CHILD_BINDING_UNVERIFIED','CUR010_LEASE_LOST'],true)
+            ?$error->getMessage():'CUR010_UC006_PAY_LINK';
+        $safe=\Prisma\Sif\Service\Cur010HmacEconomics::failureSource($error);
+        error_log('CUR010_UC006_PAY_LINK_FAIL reason='.$reason.' http='.$http.' source='.$safe);
+        JsonResponse::send(['ok'=>false,'error'=>$reason,'source'=>$safe],$http);
+    } else JsonResponse::fromThrowable($error);
 }

@@ -6197,3 +6197,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-COURSE-TERMS-REUSE-2026-12-28-01
 
 [Reutilització de credencials WEB i INTRA de condicions](DEC-INTRA-COURSE-TERMS-REUSE-2026-12-28-01.md): acord Meriem. SUPERADA PARCIALMENT la necessitat de compte i secrets dedicats de #2686. Owner DEV intern, mateix PDO WEB i prova INTRA read-only del servidor físic, SQL fix i EXPLAIN sense mutació; no canvia cap flag, autoritat ni import. Proves locals PASS; MySQL/HTTP/grants/FTP NV.
+
+### 28/12/2026 · DEC-CUR010-UC006-AUTORITAT-ARREL-2026-12-28-01
+
+[Autoritat original del fill UC006 i enllaç PAY](DEC-CUR010-UC006-AUTORITAT-ARREL-2026-12-28-01.md): log DEV 6f5d308484a4bb63, la línia 74 no identifica l'HTTP/causa exacta. Context HMAC original de CUR010 i ACL real, lease/admissió, child/digest/journal/IDPAG i fases verificats; revocació, baixa i avisos amb executors existents, zero vs pagat i FAC044 intactes. 27 contractes, 16 suites PHP, Node i lint PASS locals; DEV/FTP/CI completa NV, cap flag/SQL/cron.

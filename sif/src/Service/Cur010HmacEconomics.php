@@ -64,6 +64,90 @@ final class Cur010HmacEconomics
         self::need($state===[$m['previous_state']==='ACTIU'?'1':'P']);
     }
 
+    /** Report the actual failed guard, not its shared throw line. */
+    public static function failureSource(\Throwable $error):string
+    {
+        $file=$error->getFile();$line=$error->getLine();
+        $frame=$error->getTrace()[0]??[];
+        if (in_array($frame['function']??null,['need','guard'],true)
+            &&is_string($frame['class']??null)&&str_starts_with($frame['class'],__NAMESPACE__.'\\')
+            &&($frame['file']??null)===$file&&is_int($frame['line']??null)&&$frame['line']>0)
+            $line=$frame['line'];
+        $source=basename($file).':'.$line;
+        return preg_match('/^[A-Za-z0-9_.-]{1,100}:[0-9]+$/D',$source)?$source:'-';
+    }
+
+    /** Authorize the canonical UC006 command under the same admitted root
+     * used by ordinary facts. A HMAC caller cannot select a different child,
+     * commercial owner, actor, request, or non-zero generic execute. */
+    public function authorizeOrdinaryCommand(array $context,array $payload):void
+    {
+        self::gate();
+        self::need($this->sif->query('SELECT DATABASE()')->fetchColumn()==='sif_dev'
+            &&$this->web->query('SELECT DATABASE()')->fetchColumn()==='web_dev','CUR010_CHILD_BINDING_UNVERIFIED');
+        $s=$context['scope']??null;$lease=$context['lease']??null;
+        $id=$payload['id_insc']??null;$action=$payload['action']??null;
+        self::need(array_keys($context)===['scope','lease']&&is_array($s)&&is_array($lease)
+            &&array_keys($s)===['edition_id','request_id','actor']&&array_keys($lease)===['server','connection']
+            &&is_string($s['edition_id'])&&preg_match('/^20[0-9]{2}:(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/D',$s['edition_id'])
+            &&is_string($s['request_id'])&&preg_match('/^[a-f0-9]{32}$/D',$s['request_id'])
+            &&$s['actor']===$this->actor&&is_string($lease['server'])&&is_string($lease['connection'])
+            &&preg_match('/^[1-9][0-9]*$/D',$lease['connection'])&&is_int($id)&&$id>0
+            &&in_array($action,['status','preview','execute','apply_operator_course','academic','communicate','link_preview','link_block'],true),
+            'CUR010_CHILD_BINDING_UNVERIFIED');
+        self::need($this->lock($s,$lease)&&$this->marker($s),'CUR010_LEASE_LOST');
+        $root=$this->root($s);self::need($root!==null,'CUR010_ORIGINAL_ROOT_MISSING');
+        $m=$root['manifest'];$child=$this->child($m,['id'=>$id],'ORDINARY');
+        $request=$root['baixa_requests'][$id]??null;
+        $link=in_array($action,['link_preview','link_block'],true);
+        if ($link) $payload['request_id']=$request;
+        self::need(is_string($request)&&$request===($payload['request_id']??null),'CUR010_CHILD_BINDING_UNVERIFIED');
+        $rows=self::query($this->web,'SELECT j.request_id,j.actor,j.input_hash,j.decision_json,j.phase,i.IDPAG,i.`INSC CURS` AS state
+            FROM intra_course_cancellation_2008 j JOIN inscripcions i ON i.ID=j.enrollment_id
+            WHERE j.enrollment_id=? AND i.`ANY`=? AND i.MES=? AND BINARY i.CURS=BINARY ?',
+            [$id,$m['year'],$m['month'],$m['course_code']])->fetchAll(PDO::FETCH_ASSOC);
+        self::need(count($rows)===1,'CUR010_CHILD_BINDING_UNVERIFIED');
+        $r=$rows[0];$draft=json_decode((string)$r['decision_json'],true,32,JSON_THROW_ON_ERROR);
+        $binding=['operation_id'=>$m['operation_id'],'event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],
+            'edition_id'=>$m['edition_id'],'child_key'=>$child['child_key'],'baixa_request'=>$request];
+        self::need($r['request_id']===$request&&$r['actor']===$this->actor&&is_array($draft)
+            &&(!$link||(is_int($payload['idpag']??null)&&$payload['idpag']===(int)$r['IDPAG']))
+            &&EnrollmentCancellationWebApproval::matchesIntentDigest($draft,$r['input_hash'])
+            &&self::ordinaryCommandBinding($binding,$draft,$action,$payload,$r['phase'],$r['state']),
+            'CUR010_CHILD_BINDING_UNVERIFIED');
+        self::need($this->lock($s,$lease)&&$this->marker($s),'CUR010_LEASE_LOST');
+    }
+
+    /** Pure boundary policy, also exercised without DB. */
+    public static function ordinaryCommandBinding(array $binding,array $draft,string $action,array $payload,string $phase,string $state):bool
+    {
+        $actual=$draft['course_cancellation']??null;
+        if (!is_array($actual)||count($actual)!==count($binding)) return false;
+        foreach ($binding as $key=>$value) if (($actual[$key]??null)!==$value) return false;
+        if (($draft['reason']??null)!=='CURS ANUL·LAT'||($draft['skip']??null)!==true
+            ||!array_key_exists('tutor_hash',$draft['notices']??[])||$draft['notices']['tutor_hash']!==null
+            ||($payload['request_id']??null)!==$binding['baixa_request']||!in_array($state,['0','X'],true)) return false;
+        $paid=$draft['paid']??null;
+        if (!is_int($paid)||$paid<0||($draft['choice']??null)!==($paid===0?'NO_PAYMENT':'REVIEW')) return false;
+        return match($action) {
+            'status'=>true,
+            'link_preview'=>($payload['source_type']??null)==='CURS'&&($payload['reason_code']??null)==='ADMIN_INVALIDATION',
+            'link_block'=>$state==='X'&&in_array($phase,['BLOCKING_PAY','ACADEMIC','MOODLE_REVIEW'],true)
+                &&($payload['source_type']??null)==='CURS'&&($payload['reason_code']??null)==='WITHDRAWAL',
+            'preview'=>$state==='0'&&in_array($phase,['PREPARING','REVIEW','READY','APPLYING'],true)
+                &&($payload['reason_code']??null)==='ADMIN_CANCELLATION',
+            'execute'=>$state==='0'&&$phase==='APPLYING'&&$paid===0
+                &&($payload['decision']??null)===['economic_action'=>'NO_RETURN','economic_reason'=>'Sense pagament ni fons atribuïts',
+                    'fiscal_action'=>'NO_FISCAL_EFFECT','administrative_reason'=>'CURS ANUL·LAT'],
+            'apply_operator_course'=>$state==='0'&&$phase==='REVIEW',
+            'academic'=>$state==='X'&&in_array($phase,['ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true),
+            'communicate'=>$state==='X'&&in_array($phase,['ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true)
+                &&($payload['suppress_student_notification']??null)===true
+                &&($payload['intra_2008']??null)===['tutor_hash'=>null],
+            default=>false,
+        };
+    }
+
     /** Independent committed WEB readback, not a WEB writer. */
     private function editionSnapshot(array $m):array
     {

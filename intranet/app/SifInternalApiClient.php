@@ -36,6 +36,7 @@ class SifInternalApiClient
     private string $invoiceIssueSignedPath = '';
     private int $timeout;
     private ?string $devScope = null;
+    private ?Closure $cur010CommandContext = null;
 
     /** Isolate the canonical DEV consultation channels from unrelated writers.
      * Other environments retain the existing transport configuration contract. */
@@ -64,10 +65,15 @@ class SifInternalApiClient
 
     /** CUR010 only needs its fixed economic endpoints and canonical UC006 child.
      * Unrelated writers and optional invoice-query configuration cannot block it. */
-    public static function forCourseStatus(): self
+    public static function forCourseStatus(?Closure $commandContext=null): self
     {
-        return new self(timeout:30, devScope:'CUR010');
+        $client=new self(timeout:30, devScope:'CUR010');
+        $client->cur010CommandContext=$commandContext;
+        return $client;
     }
+
+    public function hasCourseCancellationContext():bool
+    {return $this->devScope==='CUR010'&&$this->cur010CommandContext!==null;}
 
     /** Narrow, independently configured read-only UC007 transport. */
     public static function forInvoiceQuery(): self
@@ -2017,13 +2023,25 @@ class SifInternalApiClient
             throw new RuntimeException('SIF enrollment cancellation API is not configured');
         }
 
-        return $this->requestTo(
-            $this->cancellationUrl,
-            $this->cancellationSignedPath,
-            $actorId,
-            $roles,
-            $payload
-        );
+        if ($this->cur010CommandContext!==null) {
+            if ($this->devScope!=='CUR010'||array_key_exists('cur010_context',$payload))
+                throw new RuntimeException('CUR010_CHILD_BINDING_UNVERIFIED',409);
+            $payload['cur010_context']=($this->cur010CommandContext)();
+        }
+        try {
+            $reply=$this->requestTo($this->cancellationUrl,$this->cancellationSignedPath,$actorId,$roles,$payload);
+        } catch (Throwable $e) {
+            if ($this->cur010CommandContext!==null) {
+                require_once __DIR__.'/EnrollmentCancellationWorkflow.php';
+                EnrollmentCancellationWorkflow::assertScopedPayReply($payload,['_http_status'=>0]);
+            }
+            throw $e;
+        }
+        if ($this->cur010CommandContext!==null) {
+            require_once __DIR__.'/EnrollmentCancellationWorkflow.php';
+            EnrollmentCancellationWorkflow::assertScopedPayReply($payload,$reply);
+        }
+        return $reply;
     }
 
     /** FAC-027: no browser-selected stage, endpoint, actor or financial data. */
@@ -2166,16 +2184,28 @@ class SifInternalApiClient
         ) {
             throw new RuntimeException('Payment link block URL must use the configured SIF endpoint');
         }
-        return $this->requestTo(
-            $url, $signedPath, $actorId, $roles,
-            [
-                'action' => $preview ? 'preview_original_course_link' : 'block_original_course_link',
-                'source_type' => $sourceType,
-                'source_id' => (string) $idInsc,
-                'idpag' => $idpag,
-                'reason_code' => $reasonCode,
-            ]
-        );
+        $payload=[
+            'action' => $preview ? 'preview_original_course_link' : 'block_original_course_link',
+            'source_type' => $sourceType,
+            'source_id' => (string) $idInsc,
+            'idpag' => $idpag,
+            'reason_code' => $reasonCode,
+        ];
+        if ($this->hasCourseCancellationContext()) $payload['cur010_context']=($this->cur010CommandContext)();
+        $diagnostic=['action'=>$preview?'link_preview':'link_block']+$payload;
+        try {$reply=$this->requestTo($url,$signedPath,$actorId,$roles,$payload);}
+        catch (Throwable $e) {
+            if ($this->hasCourseCancellationContext()) {
+                require_once __DIR__.'/EnrollmentCancellationWorkflow.php';
+                EnrollmentCancellationWorkflow::assertScopedPayReply($diagnostic,['_http_status'=>0]);
+            }
+            throw $e;
+        }
+        if ($this->hasCourseCancellationContext()) {
+            require_once __DIR__.'/EnrollmentCancellationWorkflow.php';
+            EnrollmentCancellationWorkflow::assertScopedPayReply($diagnostic,$reply);
+        }
+        return $reply;
     }
 
     /**
