@@ -140,5 +140,9 @@ check(controller.includes('ob_start();') && controller.includes('$discardOutput(
 check(js.includes('response.arrayBuffer()') && js.includes('new Uint8Array(bytes,0,5)') && js.includes('magic[4]!==45'), 'reject corrupt PDF despite MIME');
 check(js.includes('prisma-certificate-pdf-ready') && js.includes('discardCertificatePdf(context)') && js.includes('No second POST/journal entry'), 'manual browser fallback without duplicate write');
 check((page.match(/cert-download-20261228/g)||[]).length===2, 'download CSS and JS cache bust together');
+check((page.match(/cert-modal-polish-20261228/g)||[]).length===2, 'modal polish assets versioned together');
+check(!css.includes('#modalConsultaCertificat .modal-header {background:#145680') && css.includes('.prisma-certificate-format-options'), 'certificate-only corporate header and centered format group');
+check(js.includes("viewMode:'width'") && js.includes("certificate.viewMode === 'page'") && js.includes('sheet.offsetHeight'), 'independent width, page and actual-size modes');
+check(js.includes('$preview[0].scrollTop=0; $preview[0].scrollLeft=0;') && js.includes('Generant PDF…'), 'preview reset and accessible pending download');
 console.log('ACADEMIC CERTIFICATE STATIC: ' + passed + ' PASS / 0 FAIL (no HTTP/DB/actual PDF)');
 

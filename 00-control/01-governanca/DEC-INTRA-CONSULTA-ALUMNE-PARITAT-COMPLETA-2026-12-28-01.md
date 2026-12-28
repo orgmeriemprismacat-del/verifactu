@@ -21,3 +21,5 @@ Copiar literalment HTML/JS simulat o ocultar controls de seguretat i avisos real
 ## Evidència i operació
 
 Codi: intranet/public/js/alumnes-mostrar-alumne.js, intranet/public/css/alumnes-mostrar-alumne.css, intranet/app/pages/alumnes-mostrar-alumne.php (cache bust conjunta), tests de consulta i visor. 30 proves Node PASS (inclosa suite certificat 92 contractes interns), node --check i lint PHP WASM PASS. No execució de navegador: binari Chromium absent; no MySQL, HTTP DEV ni FTP. No s'han alterat DDL, dades, permisos, lògica econòmica, flags ni mode transitori. Acceptació amb captures DEV i els fluxos reals de cada modal pendent. Promoure conjuntament els tres fitxers de runtime indicats; els tests i aquesta decisió no són fitxers d'FTP.
+
+**SUPERADA PARCIALMENT PER [DEC-INTRA-CONSULTA-CERTIFICATS-VISOR-2026-12-28-01](DEC-INTRA-CONSULTA-CERTIFICATS-VISOR-2026-12-28-01.md) (28/12/2026):** exclusivament la capçalera i creu del modal Certificat adopten #486aa9 i creu blanca sense requadre, per petició expressa de Meriem; formats centrats i escala independent. La resta de modals, shell, regles i controls de la decisió es mantenen.
