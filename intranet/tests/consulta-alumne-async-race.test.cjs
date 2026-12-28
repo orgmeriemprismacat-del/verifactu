@@ -122,6 +122,11 @@ function $(key) {
         addClass() { return element; },
         removeClass() { return element; },
         removeAttr() { return element; },
+        data(key, value) {
+            if (value === undefined) return values.get(name + ':data:' + key);
+            values.set(name + ':data:' + key, value); return element;
+        },
+        removeData(key) { values.delete(name + ':data:' + key); return element; },
         append() { return element; },
         after() { return element; },
         insertAfter() { return element; },
