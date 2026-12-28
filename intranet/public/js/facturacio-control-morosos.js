@@ -13,6 +13,35 @@
     const summary = get('morosos-summary');
     const outcome = get('morosos-action-result');
     const notice = get('morosos-notice');
+    const actionDialog=get('morosos-action-dialog');
+    const actionTitle=get('morosos-action-title');
+    const actionMessage=get('morosos-action-message');
+    const actionCancel=get('morosos-action-cancel');
+    const actionConfirm=get('morosos-action-confirm');
+    let actionMode=null, actionResolve=null;
+    function openActionModal(mode,title,message,button='Confirma') {
+        actionMode=mode; actionTitle.textContent=title; actionMessage.textContent=message;
+        actionConfirm.hidden=mode!=='confirm'; actionConfirm.textContent=button;
+        actionCancel.hidden=mode==='progress'; actionCancel.textContent=mode==='result'?'Tanca':'Cancel·la';
+        if(!actionDialog.open) actionDialog.showModal();
+        if(mode==='confirm'||mode==='result') actionCancel.focus();
+    }
+    function confirmAction(title,message,button) {
+        if(actionDialog.open) return Promise.resolve(false);
+        return new Promise(resolve=>{
+            actionResolve=resolve;
+            openActionModal('confirm',title,message,button);
+        });
+    }
+    function closeActionModal(confirmed=false) {
+        if(actionMode==='progress') return;
+        const resolve=actionResolve; actionResolve=null; actionMode=null;
+        if(actionDialog.open) actionDialog.close();
+        resolve?.(confirmed);
+    }
+    actionCancel.addEventListener('click',()=>closeActionModal());
+    actionConfirm.addEventListener('click',()=>closeActionModal(true));
+    actionDialog.addEventListener('cancel',e=>{e.preventDefault();closeActionModal();});
     const batchApi=window.Uc012DefaulterBatch;
     const batches=new Map(sections.map(s=>[s,{selected:new Map(),excluded:new Set(),verified:[],prepared:[]}]));
     let noticeId = null;
@@ -92,9 +121,9 @@
         const panel=section.querySelector('.morosos-batch');
         if (!panel) return;
         const state=batches.get(section);
-        const checked=section.querySelectorAll('input.morosos-batch-row');
-        for (const input of checked) input.disabled=busy||loading||!batchApi;
-        panel.querySelector('.morosos-batch-select').disabled=busy||loading||!batchApi||![...checked].some(input=>input.dataset.due==='1');
+        const toggles=section.querySelectorAll('button.morosos-batch-row');
+        for (const toggle of toggles) toggle.disabled=busy||loading||!batchApi;
+        panel.querySelector('.morosos-batch-select').disabled=busy||loading||!batchApi||!toggles.length;
         panel.querySelector('.morosos-batch-clear').disabled=busy||loading||!state.selected.size;
         panel.querySelector('.morosos-batch-prepare').disabled=busy||loading||!batchApi||!state.selected.size;
         panel.querySelector('.morosos-batch-selection').textContent=state.selected.size+' seleccionades en aquesta pàgina.';
@@ -108,26 +137,31 @@
         section.querySelector('.morosos-batch-results')?.replaceChildren();
         batchControls(section);
     }
+    function updateToggle(button,selected) {
+        button.setAttribute('aria-pressed',String(selected));
+        button.className='morosos-batch-row morosos-chip morosos-'+(selected?'due':'no');
+        button.textContent=selected?'Sí':'No';
+    }
+    function setSelected(state,id,category,selected) {
+        if(selected) { state.selected.set(id,{id,category}); state.excluded.delete(id); }
+        else { state.selected.delete(id); state.excluded.add(id); }
+    }
     function invalidateBatch(section) {
         const state=batches.get(section);
         state.verified=[]; state.prepared=[];
-        for(const flag of section.querySelectorAll('.morosos-claim-control .morosos-chip')) {
-            const input=flag.parentElement.querySelector('input.morosos-batch-row');
-            flag.className='morosos-chip morosos-'+(input?(input.checked?'due':'no'):flag.dataset.kind);
-            flag.textContent=input?(input.checked?'Sí':'No'):flag.dataset.label;
+        for(const toggle of section.querySelectorAll('button.morosos-batch-row')) {
+            updateToggle(toggle,state.selected.has(toggle.closest('tr').dataset.inscription));
         }
         const summary=section.querySelector('.morosos-batch-summary');
         if (summary) summary.textContent='';
         section.querySelector('.morosos-batch-results')?.replaceChildren();
         batchControls(section);
     }
-    function mark(section,row,input) {
-        if (busy||loading) return;
+    function mark(section,row) {
+        if (busy||loading||!batchApi||row.claim_window?.state!=='DUE') return;
         const state=batches.get(section);
-        if (input.dataset.due!=='1') return;
         const id=String(row.id);
-        if (input.checked) { state.selected.set(id,{id,category:row.category}); state.excluded.delete(id); }
-        else { state.selected.delete(id); state.excluded.add(id); }
+        setSelected(state,id,row.category,!state.selected.has(id));
         invalidateBatch(section);
     }
     function appendBatchResult(section,phase,item,snap) {
@@ -146,7 +180,7 @@
             const qa=item.reason==='QA_ACCEPTED_PROJECTED';
             const good=phase==='Verificació'&&item.reason==='ELIGIBLE';
             const kind=queued||qa?'info':good?'due':'review';
-            flag.className='morosos-chip morosos-'+kind;
+            flag.className='morosos-batch-row morosos-chip morosos-'+kind;
             flag.textContent=queued?'Preparada (no enviada)':qa?'Acceptada a QA':good?'Verificada':'Cal revisar resultat';
         }
         section.querySelector('.morosos-batch-summary').textContent=phase+': '+snap.settled+'/'+snap.total+
@@ -160,12 +194,16 @@
         const state=batches.get(section);
         const isQa=phase==='Lliurament QA';
         if (!isQa&&(!state.selected.size||
-            !window.confirm('Comprovar i preparar '+state.selected.size+' reclamacions seleccionades en aquesta pàgina? No s’enviarà cap correu.'))) return;
+            !await confirmAction('Reclama deutes','Vols tramitar les '+state.selected.size+' reclamacions seleccionades?\nEn aquest entorn de proves no s’enviarà cap correu real.','Reclama'))) return;
         if (isQa&&(!state.prepared.some(row=>['QUEUED','EXISTING_PENDING'].includes(row.reason))||
-            !window.confirm('Enviar exclusivament a la bústia de proves interna (QA)? No s’enviarà als destinataris reals.'))) return;
+            !await confirmAction('Enviament de proves','Vols enviar els avisos a la bústia de proves interna? No s’enviaran als destinataris reals.','Envia a proves'))) return;
         closeDetail(); busy=true; syncBusy();
-        const report=(stage)=>(item,snap)=>appendBatchResult(section,stage,item,snap);
         const summary=section.querySelector('.morosos-batch-summary');
+        openActionModal('progress',isQa?'Enviament de proves':'Reclamacions','S’estan tramitant les reclamacions…');
+        const report=(stage)=>(item,snap)=>{
+            appendBatchResult(section,stage,item,snap);
+            actionMessage.textContent=summary.textContent;
+        };
         try {
             if (isQa) {
                 const prepared=state.prepared; state.prepared=[];
@@ -185,11 +223,14 @@
                 }
                 state.verified=[];
                 const queued=state.prepared.filter(row=>['QUEUED','EXISTING_PENDING'].includes(row.reason)).length;
-                summary.textContent=queued+' de '+chosen.length+' reclamacions preparades o ja pendents; '+(chosen.length-queued)+' no preparades. No s’ha enviat cap correu.'+
+                summary.textContent=queued+' de '+chosen.length+' reclamacions registrades o pendents d’enviament; '+(chosen.length-queued)+' no tramitades. No s’ha enviat cap correu.'+
                     (state.prepared.length===0&&verification.results.some(row=>row.reason==='SERVICE_UNAVAILABLE')?' El servei de reclamacions no està disponible.':queued===0?' Revisa els resultats abans de repetir.':'');
             }
         } catch(e) { summary.textContent=e.message+' Revisa els resultats per inscripció; no repeteixis automàticament.'; }
-        finally { busy=false; syncBusy(); }
+        finally {
+            busy=false; syncBusy();
+            openActionModal('result',isQa?'Resultat de l’enviament de proves':'Resultat de les reclamacions',summary.textContent);
+        }
     }
     function render(section, data) {
         const tbody = section.querySelector('tbody');
@@ -211,20 +252,20 @@
             cell(tr,row.payment_notes).className='morosos-note';
             const pick=cell(tr,''); pick.textContent='';
             const [kind,label]=claimLabel(row.claim_window);
-            const control=document.createElement('label'); control.className='morosos-claim-control';
+            const control=document.createElement('div'); control.className='morosos-claim-control';
             const selectable=canSelect&&row.claim_window?.state==='DUE';
-            let selected=false;
             if (selectable) {
-                const input=document.createElement('input'); input.type='checkbox'; input.className='morosos-batch-row';
-                input.dataset.due=row.claim_window?.state==='DUE'?'1':'0';
+                const toggle=document.createElement('button'); toggle.type='button';
                 const id=String(row.id);
-                input.checked=!state.excluded.has(id); selected=input.checked;
+                const selected=!state.excluded.has(id);
                 if(selected) state.selected.set(id,{id,category:row.category});
-                input.setAttribute('aria-label','Reclamar inscripció '+row.id);
-                input.addEventListener('change',()=>mark(section,row,input)); control.append(input);
+                updateToggle(toggle,selected);
+                toggle.setAttribute('aria-label','Reclamar inscripció '+row.id);
+                toggle.title='Clica per canviar entre Sí i No';
+                toggle.addEventListener('click',()=>mark(section,row)); control.append(toggle);
+            } else {
+                chip(control,kind,label);
             }
-            const indicator=chip(control,selectable?(selected?'due':'no'):kind,selectable?(selected?'Sí':'No'):label);
-            indicator.dataset.kind=kind; indicator.dataset.label=label;
             tr.dataset.inscription=String(row.id); pick.append(control);
             tbody.append(tr);
         }
@@ -232,7 +273,7 @@
         const number=document.createElement('strong'); number.className='morosos-count-badge'; number.textContent=String(data.total);
         count.append(document.createTextNode('S’han trobat '),number,document.createTextNode(' resultats.'));
         section.querySelector('.morosos-total').textContent='Pendent: '+money(data.total_pending);
-        section.querySelector('.morosos-page').textContent=data.total ? ((data.page-1)*50+1)+'–'+((data.page-1)*50+data.rows.length)+' de '+data.total : '';
+        section.querySelector('.morosos-page').textContent=data.total ? ((data.page-1)*data.page_size+1)+'–'+((data.page-1)*data.page_size+data.rows.length)+' de '+data.total : '';
         section.querySelector('.morosos-prev').disabled = data.page === 1;
         section.querySelector('.morosos-next').disabled = !data.has_more;
         batchControls(section);
@@ -366,7 +407,7 @@
         COPY_REVIEW_REQUIRED:'Còpia pendent de revisió.'
     })[value] || 'Estat no confirmat; cal revisar.';
     async function deliver(mode,uuid,target) {
-        if (busy||loading||!uuid||!window.confirm(['send_qa','copy_send_qa'].includes(mode)?'Confirmes el lliurament exclusiu a QA?':'Confirmes aquesta verificació sense enviar?')) return;
+        if (busy||loading||!uuid||!await confirmAction('Confirma l’operació',['send_qa','copy_send_qa'].includes(mode)?'Confirmes el lliurament exclusiu a la bústia de proves?':'Confirmes aquesta verificació sense enviar?','Confirma')) return;
         busy=true; syncBusy();
         try {
             const result=await request({action:'deliver',uuid_notification:uuid,mode,confirmed:true});
@@ -386,7 +427,7 @@
     get('morosos-copy-send')?.addEventListener('click',()=>deliver('copy_send_qa',get('morosos-notice-ref').value.trim(),get('morosos-reconcile-result')));
     get('morosos-reconcile')?.addEventListener('submit',async e=>{
         e.preventDefault();
-        if (busy || loading || !window.confirm('Confirma que el cobrament ja existeix i vols recuperar-lo, sense cap moviment nou.')) return;
+        if (busy || loading || !await confirmAction('Conciliació de cobrament','Confirma que el cobrament ja existeix i vols recuperar-lo, sense cap moviment nou.','Conciliar')) return;
         busy=true; syncBusy();
         const result=get('morosos-reconcile-result');
         try {
@@ -427,11 +468,9 @@
         const changeAll=checked=>{
             if(busy||loading)return;
             const state=batches.get(section);
-            for (const input of section.querySelectorAll('input.morosos-batch-row')) {
-                const id=input.closest('tr').dataset.inscription;
-                input.checked=checked&&input.dataset.due==='1';
-                if(input.checked) { state.excluded.delete(id); state.selected.set(id,{id,category:section.dataset.category}); }
-                else { state.excluded.add(id); state.selected.delete(id); }
+            for (const toggle of section.querySelectorAll('button.morosos-batch-row')) {
+                const id=toggle.closest('tr').dataset.inscription;
+                setSelected(state,id,section.dataset.category,checked);
             }
             invalidateBatch(section);
         };
@@ -440,7 +479,7 @@
         panel.querySelector('.morosos-batch-prepare').addEventListener('click',()=>batchAction(section,'Preparació'));
         panel.querySelector('.morosos-batch-deliver')?.addEventListener('click',()=>batchAction(section,'Lliurament QA'));
     }
-    prepare.addEventListener('click',()=>{if (!prepare.disabled && window.confirm('Preparar la reclamació a la cua SIF, sense enviar correu?')) mutate('prepare');});
+    prepare.addEventListener('click',async()=>{if (!prepare.disabled && await confirmAction('Reclama el deute','Vols tramitar aquesta reclamació? En aquest entorn de proves no s’enviarà cap correu real.','Reclama')) mutate('prepare');});
     form.addEventListener('submit',e=>{e.preventDefault(); if(form.hidden||!form.reportValidity()||!get('morosos-confirm').checked)return;
         mutate('register',{amount:get('morosos-amount').value.replace(',','.'),receipt:get('morosos-reference').value.trim(),movement_date:get('morosos-movement').value});
     });
