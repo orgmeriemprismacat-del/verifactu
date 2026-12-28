@@ -1131,6 +1131,9 @@ function uc004IssuedLinkStatus(link) {
     // Automatic publication intentionally does not expose a bearer URL.
     switch(link?.state){
         case 'ACTIVE': return 'Enllaç publicat. Consulta’l a la gestió d’enllaços de pagament.';
+        case 'PENDING': return 'Enllaç amb una operació de pagament pendent de conciliació.';
+        case 'SETTLED': return 'Enllaç liquidat segons el SIF.';
+        case 'REVOKED': return 'Enllaç revocat. No s’ha regenerat.';
         case 'REVIEW_REQUIRED': return 'Cal revisar la publicació de l’enllaç de pagament.';
         case 'NOT_CREATED': return 'Enllaç no creat.';
         default: return 'Estat de l’enllaç no acreditat en aquesta resposta.';

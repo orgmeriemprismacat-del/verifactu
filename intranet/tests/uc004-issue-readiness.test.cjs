@@ -27,6 +27,10 @@ test('readiness errors show actionable, safe status without raw exceptions',()=>
 test('PDF is owned by central fiscal transaction and exact retry precedes mutable reads',()=>{
     const route=fs.readFileSync(path.join(__dirname,'../../sif/public/api/factures/before-payment.php'),'utf8');
     assert.ok(route.indexOf("stage='RECOVERY'")<route.indexOf("stage='WEB_DB'"));
+    assert.equal((route.match(/InvoiceBeforePaymentCommandService::resumeRecoveredLink/g)||[]).length,2);
+    const recovery=route.slice(route.indexOf("stage='RECOVERY'"),route.indexOf("stage='WEB_DB'"));
+    assert.ok(recovery.indexOf('->find(')<recovery.indexOf('::resumeRecoveredLink('));
+    assert.match(recovery,/static fn\(\) => ConnectionFactory\.makeLegacy|static fn\(\) => ConnectionFactory::makeLegacy/);
     assert.doesNotMatch(route,/new InvoiceBeforePaymentDocumentQueueService/);
     assert.match(route,/documentGeneratorVersion: \$documentGeneratorVersion/);
     const preview=route.slice(route.indexOf("if ((\$validated['action']??null)==='preview')"),route.indexOf("$stage='ISSUER'"));

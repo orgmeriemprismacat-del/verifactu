@@ -229,4 +229,51 @@ final class InvoiceBeforePaymentCommandService
         }
         return $result;
     }
+
+    /**
+     * Resume the existing, idempotent postcommit owner only after the direct
+     * route has recovered exact immutable fiscal acceptance. Recovery itself
+     * remains read-only. WEB is loaded lazily so failure to read it cannot
+     * hide a committed fiscal document or cause another issuance.
+     */
+    public static function resumeRecoveredLink(\PDO $sif, array $result, string $actorId, callable $loadWeb): array
+    {
+        if (($result['ok'] ?? null) !== true || ($result['action'] ?? null) !== 'confirm'
+            || ($result['idempotency_reused'] ?? null) !== true
+            || ($result['fingerprint_verified'] ?? null) !== true
+            || ($result['payment_registered'] ?? null) !== false
+            || ($result['emesa_abans_cobrament'] ?? null) !== 1
+            || !is_string($result['fingerprint'] ?? null)
+            || !preg_match('/^[a-f0-9]{64}$/D', $result['fingerprint'])
+            || ($result['fiscal_confirmation_hash'] ?? null) !== $result['fingerprint']
+            || !is_string($result['uuid_factura'] ?? null)
+            || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $result['uuid_factura'])
+            || trim($actorId) === '' || $sif->inTransaction()) {
+            return $result;
+        }
+        // Never create a new invitation for a subsequently paid, partially
+        // paid or rectified invoice just because the original command replays.
+        if (($result['invoice_status'] ?? null) !== 'ISSUED'
+            || ($result['payment_status'] ?? null) !== 'PENDING'
+            || getenv('SIF_UC004_TRANSITIONAL_DEV_ENABLED') !== '1'
+            || !InvoicePaymentLinkRuntime::enabled()) {
+            return $result;
+        }
+        try {
+            // Existing publication is reused by its owner. New publication
+            // revalidates the live scope, coverage, admission and locks.
+            $link = (new InvoicePaymentLinkService())->publishAfterIssue(
+                $sif, $loadWeb(), $result['uuid_factura'], $actorId
+            );
+            $result['invoice_payment_link'] = ['state' => $link['state']];
+            if (isset($link['version'])) $result['invoice_payment_link']['version'] = $link['version'];
+        } catch (\Throwable $e) {
+            $result['invoice_payment_link'] = ['state'=>'REVIEW_REQUIRED'];
+            error_log('UC004 recovered invoice link review '.get_class($e));
+        }
+        // Do not initiate a receipt, regenerate an invitation or enqueue an
+        // extra email here. The original delivery decision is unchanged.
+        return $result;
+    }
+
 }
