@@ -1,0 +1,18 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../app/IntranetLegacyEnrollmentInvoices.php';
+function check($value,string $label): void { if (!$value) throw new RuntimeException($label); echo "PASS $label\n"; }
+$row=['id'=>1,'tipus'=>'R','num'=>'TEST/1','data'=>'2023-10-12','generada'=>'2023-10-12 11:00:00','rao'=>'<script>test</script>','cif'=>'TEST','adreca'=>'Carrer','cp'=>'00000','poblacio'=>'Test','concepte1'=>'Curs & materials','concepte2'=>'Segona línia','import'=>'-45.50'];
+$second=array_replace($row,['id'=>2,'tipus'=>'A','num'=>'TEST/2','import'=>'90.00']);
+$draft=array_replace($row,['id'=>3,'generada'=>null]);
+$rows=IntranetLegacyEnrollmentInvoices::project([$row,$second,$draft]);
+check(count($rows)===3 && $rows[0]['total']==='-45.50' && $rows[0]['rectificative']===true && $rows[1]['rectificative']===false && $rows[1]['copy_available']===true,'multiple documents and signed amounts');
+check($rows[2]['copy_available']===false,'draft cannot generate a copy');
+check(!IntranetLegacyEnrollmentInvoices::project([array_replace($row,['generada'=>'0000-00-00'])])[0]['copy_available'],'zero generated marker not issued');
+check(IntranetLegacyEnrollmentInvoices::project([])===[],'empty exact WEB group');
+$html=IntranetLegacyEnrollmentInvoices::html($row);
+check(str_contains($html,'ÉS CÒPIA') && str_contains($html,'12/10/2023') && str_contains($html,'-45.50 €'),'copy retains original number date and negative amount');
+check(str_contains($html,'&lt;script&gt;') && !str_contains($html,'<script>') && str_contains($html,'Curs &amp; materials'),'escaped original fields');
+try { IntranetLegacyEnrollmentInvoices::html($draft); throw new LogicException('draft accepted'); } catch (RuntimeException $e) {check($e->getCode()===409,'draft rejected by document renderer');}
+try { IntranetLegacyEnrollmentInvoices::project([$row,$row]); throw new LogicException('duplicate accepted'); } catch (RuntimeException $e) {check($e->getCode()===409,'duplicate ID refused');}
+try { IntranetLegacyEnrollmentInvoices::project(array_fill(0,51,$row)); throw new LogicException('limit accepted'); } catch (RuntimeException $e) {check($e->getCode()===409,'no silent truncation');}

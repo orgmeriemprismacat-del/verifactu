@@ -70,7 +70,7 @@ try {
     $postReadActions=array_merge($postReadActions,['wallet_multi_origin_draft','wallet_multi_origin_preview','usoc_entity_invoice_preview']);
     $postActions=array_merge($postActions,['wallet_multi_origin_confirm','wallet_multi_origin_recover','usoc_entity_invoice_confirm','usoc_entity_invoice_recover']);
     $postReadActions=array_merge($postReadActions,['gift_right_draft','gift_right_preview']);
-    $postReadActions=array_merge($postReadActions,['gift_course_draft','gift_course_preview','enrollment_invoice_query']);
+    $postReadActions=array_merge($postReadActions,['gift_course_draft','gift_course_preview','enrollment_invoice_query','legacy_enrollment_invoices','legacy_enrollment_invoice_pdf']);
     $postActions=array_merge($postActions,['gift_right_confirm','gift_right_recover']);
     $postActions=array_merge($postActions,['gift_course_confirm','gift_course_recover']);
     $postActions[]='course_change_command';
@@ -147,6 +147,24 @@ try {
         $renderJson($preview
             ? IntranetStudentIdentityEditor::preview($input['scope'],$id,$dni,$input['expected'],$input['proposed'],$input['reason'],$actor)
             : IntranetStudentIdentityEditor::snapshot($input['scope'],$id,$dni));
+        return;
+    }
+    if (in_array($action,['legacy_enrollment_invoices','legacy_enrollment_invoice_pdf'],true)) {
+        $input=$body(1000);
+        $pdf=$action==='legacy_enrollment_invoice_pdf';
+        if (!$hasExactFields($input,$pdf?['id','dni','document_id']:['id','dni']))
+            throw new RuntimeException('Consulta WEB invàlida',422);
+        require_once $root.'/app/IntranetLegacyEnrollmentInvoices.php';
+        $result=IntranetLegacyEnrollmentInvoices::read($user,$positiveId($input['id']),$studentId($input['dni']),
+            $pdf?$positiveId($input['document_id']):null);
+        if (!$pdf) { $renderJson($result); return; }
+        $bytes=IntranetLegacyEnrollmentInvoices::pdf($result);
+        // Recheck the authorized source after rendering; refuse stale copies.
+        if ($result!==IntranetLegacyEnrollmentInvoices::read($user,$positiveId($input['id']),$studentId($input['dni']),$positiveId($input['document_id'])))
+            throw new RuntimeException('Ha canviat el document WEB. Actualitza les factures.',409);
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="factura-historica.pdf"');
+        echo $bytes;
         return;
     }
     if ($action==='enrollment_invoice_query') {
@@ -760,3 +778,4 @@ try {
     // SQL errors may contain private values; expose only a correlation reference.
     $fail($status, $status >= 500 ? 'Consulta d’alumne temporalment no disponible. Referència: '.$reference : $error->getMessage());
 }
+

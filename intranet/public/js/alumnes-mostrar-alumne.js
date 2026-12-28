@@ -112,7 +112,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: ['wallet_retention_preview','usoc_entity_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'payment_balances', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
+            dataType: ['wallet_retention_preview','usoc_entity_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'payment_balances', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'legacy_enrollment_invoices', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
             timeout: background ? 18000 : (['search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_academic'].includes(action) ? 25000 : 0),
             global: !background,
             data: JSON.stringify(data)
@@ -575,7 +575,7 @@
                 if (!invoice.length && scopedId && info.attr('data-enrollment-id') === scopedId[1] &&
                     Number(scopedId[1]) <= 2147483647) invoiceId = 'factura-' + scopedId[1];
                 if (/^factura-[1-9][0-9]{0,9}$/.test(invoiceId) && Number(invoiceId.slice(8)) <= 2147483647) {
-                    var invoiceEnabled = $('meta[name="prisma-uc007-query"], meta[name="prisma-uc007-invoice-entry"], meta[name="prisma-enrollment-invoices"]').length > 0;
+                    var invoiceEnabled = $('meta[name="prisma-uc007-query"], meta[name="prisma-uc007-invoice-entry"], meta[name="prisma-enrollment-invoices"], meta[name="prisma-legacy-enrollment-invoices"]').length > 0;
                     var rowLinked = $(this).attr('data-v12-invoice-linked');
                     var linked = rowLinked === '1' || (rowLinked === undefined && invoice.length && invoice.hasClass('cns-factura') && !invoice.hasClass('no-disponible'));
                     var invoiceButton = $('<button type="button" class="btn p-0 cns-factura material-icons">receipt_long</button>')
@@ -653,7 +653,7 @@
             var info=$(this), id=String(info.attr('data-enrollment-id')||'');
             if (!/^[1-9][0-9]{0,9}$/.test(id)||Number(id)>2147483647) return;
             var linked=info.closest('tr').attr('data-v12-invoice-linked')==='1';
-            var enabled=$('meta[name="prisma-uc007-query"], meta[name="prisma-uc007-invoice-entry"], meta[name="prisma-enrollment-invoices"]').length>0;
+            var enabled=$('meta[name="prisma-uc007-query"], meta[name="prisma-uc007-invoice-entry"], meta[name="prisma-enrollment-invoices"], meta[name="prisma-legacy-enrollment-invoices"]').length>0;
             var label=linked?'Consulta factures de la matrícula':'La factura de la inscripció no està disponible';
             var btn=$('<button type="button" class="btn p-0 cns-factura material-icons">receipt_long</button>')
                 .attr({id:'factura-'+id,'data-v12-invoice-linked':linked?'1':'0',title:label,'aria-label':label}).prop('disabled',!enabled||!linked);
@@ -1395,7 +1395,9 @@
         if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id)>2147483647 || !currentDni) return;
         var fullPage = $('meta[name="prisma-uc007-invoice-entry"]').length;
         var queryReady = $('meta[name="prisma-uc007-query"]').attr('content') === '1';
-        if (!queryReady && $('meta[name="prisma-enrollment-invoices"]').attr('content') !== '1') {
+        var legacyReady = $('meta[name="prisma-legacy-enrollment-invoices"]').attr('content') === '1';
+        var sifReady = queryReady || $('meta[name="prisma-enrollment-invoices"]').attr('content') === '1';
+        if (!sifReady && !legacyReady) {
             if (fullPage) {
                 window.location.assign('/alumnes/factura/#/enrollment/' + id);
                 return;
@@ -1426,12 +1428,13 @@
                 }));
         }
         window.bootstrap.Modal.getOrCreateInstance(modal[0]).show();
-        economicHistoryPanel(body, true, queryReady).load();
+        if (sifReady) economicHistoryPanel(body, true, queryReady).load();
+        if (legacyReady) legacyInvoicePanel(body);
     }
     function mountInvoiceEntry(payment) {
         var entry=payment.find('.v12-payment-invoice-entry').first();
         if (!entry.length) return;
-        if ($('meta[name="prisma-uc007-query"]').attr('content') !== '1' && !$('meta[name="prisma-uc007-invoice-entry"]').length && $('meta[name="prisma-enrollment-invoices"]').attr('content') !== '1') return;
+        if ($('meta[name="prisma-uc007-query"]').attr('content') !== '1' && !$('meta[name="prisma-uc007-invoice-entry"]').length && $('meta[name="prisma-enrollment-invoices"]').attr('content') !== '1' && $('meta[name="prisma-legacy-enrollment-invoices"]').attr('content') !== '1') return;
         var id=String(academicEnrollmentId), student=currentDni, version=academicDetailVersion;
         var linked=$('#resultats-cerca .cns-factura').filter(function(){return this.id==='factura-'+id && $(this).attr('data-v12-invoice-linked')==='1';}).length>0;
         entry.empty();
@@ -1442,11 +1445,99 @@
         }));
     }
 
+    // WEB historic copies have their own ACL and exact enrollment scope.
+    // This is a separate source, never a fallback for an unsuccessful SIF read.
+    function legacyInvoicePanel(body) {
+        var id=String(academicEnrollmentId), student=currentDni, version=academicDetailVersion;
+        var panel=$('<section class="v3-economic-history v12-invoice-panel w-100 text-start my-3"></section>').appendTo(body);
+        panel.append($('<h3 class="h6 mb-2"></h3>').text('Factures històriques WEB'));
+        var refresh=$('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Actualitza l’històric WEB</button>').appendTo(panel);
+        var status=$('<p class="small mb-2" role="status"></p>').appendTo(panel);
+        var content=$('<div class="v3-history-content"></div>').appendTo(panel);
+        function current(){return academicDetailActive && String(academicEnrollmentId)===id &&
+            currentDni===student && academicDetailVersion===version && panel[0].isConnected;}
+        function date(value){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(value);return m?m[3]+'/'+m[2]+'/'+m[1]:value;}
+        function pdf(row, preview, button, download) {
+            if (!current() || button.prop('disabled')) return;
+            releaseEnrollmentInvoicePreview();
+            var controller=new window.AbortController();
+            enrollmentInvoicePdfRequest=controller;
+            button.prop('disabled',true);download.prop('disabled',true);
+            status.text('Carregant la còpia històrica WEB…');
+            var timeout=window.setTimeout(function(){controller.abort();},40000);
+            window.fetch(api+'?action=legacy_enrollment_invoice_pdf',{
+                method:'POST',credentials:'same-origin',signal:controller.signal,
+                headers:{'Content-Type':'application/json; charset=utf-8','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
+                body:JSON.stringify({id:id,dni:student,document_id:String(row.id)})
+            }).then(function(response){
+                if (!response.ok || !/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type')||'')) throw new Error('PDF unavailable');
+                return response.blob();
+            }).then(function(blob){
+                if (!current() || controller.signal.aborted || enrollmentInvoicePdfRequest!==controller) return;
+                var url=window.URL.createObjectURL(blob);
+                if (preview) {
+                    enrollmentInvoicePreviewUrl=url;
+                    enrollmentInvoicePreview=$('<section class="v12-invoice-preview"></section>').appendTo(content);
+                    enrollmentInvoicePreview.append($('<h4 class="h6"></h4>').text('Còpia WEB · '+row.reference));
+                    enrollmentInvoicePreview.append($('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Tanca el visor</button>').on('click',releaseEnrollmentInvoicePreview));
+                    enrollmentInvoicePreview.append($('<iframe title="Visor de còpia de factura històrica" class="v12-invoice-frame"></iframe>').attr('src',url));
+                } else {
+                    var link=document.createElement('a');link.href=url;link.download='factura-historica-'+row.id+'.pdf';
+                    document.body.appendChild(link);link.click();link.remove();
+                    window.setTimeout(function(){window.URL.revokeObjectURL(url);},15000);
+                }
+                status.text('Còpia de la factura original WEB, sense nova emissió.');
+            }).catch(function(){
+                if (current() && enrollmentInvoicePdfRequest===controller) status.text('No s’ha pogut obrir la còpia WEB. Comprova els permisos, el motor PDF i la vinculació de la matrícula.');
+            }).finally(function(){
+                window.clearTimeout(timeout);
+                if (enrollmentInvoicePdfRequest===controller) enrollmentInvoicePdfRequest=null;
+                if (current()) {button.prop('disabled',false);download.prop('disabled',false);}
+            });
+        }
+        function load(){
+            if (!current() || refresh.prop('disabled')) return;
+            refresh.prop('disabled',true);releaseEnrollmentInvoicePreview();content.empty();
+            status.text('Consultant la referència original WEB…');
+            read('legacy_enrollment_invoices',{id:id,dni:student},true).done(function(result){
+                if (!current()) return;
+                if (!result || result.ok!==true || result.id!==Number(id) || result.coverage!=='LEGACY_WEB_GROUP' ||
+                    !['NO_REFERENCE','MISSING_ROWS','LINKED'].includes(result.status) || !Array.isArray(result.documents) || !result.documents.every(function(row){return row &&
+                        Number.isInteger(row.id) && row.id>0 && row.id<=2147483647 && typeof row.reference==='string' &&
+                        typeof row.date==='string' && typeof row.total==='string' && typeof row.rectificative==='boolean' && typeof row.copy_available==='boolean';})) {
+                    status.text('Resposta WEB no acreditada.');return;
+                }
+                if (!result.documents.length) {
+                    status.text(result.status==='NO_REFERENCE'?'La matrícula no té FACTURA_RELACIONADA a WEB.':
+                        result.status==='MISSING_ROWS'?'Hi ha una referència de facturació WEB, però no hi ha documents a factures.':'No consten documents al grup original WEB.');
+                    return;
+                }
+                status.text(result.documents.length+' document'+(result.documents.length===1?'':'s')+' al grup original WEB. No acredita una vinculació fiscal SIF.');
+                var list=$('<ul class="v12-invoice-list"></ul>').appendTo(content);
+                result.documents.forEach(function(row){
+                    var item=$('<li></li>').appendTo(list), detail=$('<div class="v12-invoice-detail"></div>').appendTo(item);
+                    detail.append($('<strong class="v12-invoice-reference"></strong>').text((row.reference||'Sense número de factura')+(row.rectificative?' · Rectificativa':'')));
+                    detail.append($('<div class="v12-invoice-meta"></div>').text(date(row.date)+' · '+(row.copy_available?'Històrica WEB · Còpia':'No consta emesa o completa')));
+                    if (/^-?\d+(?:[.,]\d+)?$/.test(row.total)) detail.append($('<div class="v12-invoice-total"></div>').text('Total factura: '+row.total.replace('.',',')+' €'));
+                    if (row.copy_available) {
+                        var view=$('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Veure factura</button>');
+                        var download=$('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Descarregar PDF</button>');
+                        view.on('click',function(){pdf(row,true,view,download);});download.on('click',function(){pdf(row,false,view,download);});
+                        item.append($('<div class="v12-invoice-actions"></div>').append(view,download));
+                    }
+                });
+            }).fail(function(xhr,reason){if (current() && reason!=='abort') status.text(errorMessage(xhr,'No s’ha pogut consultar l’històric WEB.'));})
+                .always(function(){if(current())refresh.prop('disabled',false);});
+        }
+        refresh.on('click',load);load();
+    }
+
     function economicHistoryPanel(payment, invoicesOnly, queryOnly) {
         var id = academicEnrollmentId, student = currentDni, version = academicDetailVersion;
         var panel = $('<section class="v3-economic-history w-100 text-start my-3"></section>').appendTo(payment);
         var title = $('<h3 class="h6 mb-1"></h3>').text('Pagaments i historial de gestions SIF');
-        if (!invoicesOnly) title.appendTo(panel);
+        if (invoicesOnly) title.text('Factures SIF');
+        title.appendTo(panel);
         var status = $('<p class="small mb-2" role="status"></p>').appendTo(panel);
         var content = $('<div class="v3-history-content"></div>').appendTo(panel);
         var button = $(invoicesOnly ? '<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Consulta factures</button>' :
@@ -1603,15 +1694,7 @@
             });
             if (!result.documents.length) {
                 docs.append('<li>No consten factures vinculades accessibles al SIF en aquesta consulta.</li>');
-                if (invoicesOnly && result.legacy_reference && result.legacy_reference.status==='LINKED' && Array.isArray(result.legacy_reference.references)) {
-                    var legacy=$('<div class="v12-invoice-diagnostic" role="status"></div>').appendTo(content);
-                    legacy.append($('<strong></strong>').text('Referència històrica WEB vinculada a la matrícula'));
-                    legacy.append($('<p></p>').text('El SIF encara no acredita la vinculació documental. No es pot obrir ni descarregar el PDF des d’aquest visor.'));
-                    result.legacy_reference.references.forEach(function(row){
-                        if (row && typeof row.reference==='string') legacy.append($('<div></div>').text([row.reference,invoiceDate(row.date),row.generated===true?'Generada a WEB':'No consta generada'].filter(Boolean).join(' · ')));
-                    });
-                } else if (invoicesOnly && result.legacy_reference && result.legacy_reference.status==='UNAVAILABLE')
-                    content.append($('<p class="v12-invoice-diagnostic" role="status"></p>').text('No s’ha pogut comprovar la referència històrica WEB.'));
+
             }
             if (invoicesOnly) {
                 status.text(result.documents.length ? (queryOnly ? 'Factures ' + (offset+1) + '–' + result.next_offset : result.documents.length + (result.documents.length===1 ? ' factura vinculada' : ' factures vinculades')) : 'Cap factura accessible al SIF.');

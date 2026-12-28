@@ -15,7 +15,7 @@ const context={
     },
     window:{location:{assign:url=>calls.push(['route',url])},bootstrap:{Modal:{getOrCreateInstance:()=>({show(){calls.push('show')}})}}},
     academicModal:()=>modal,setEnrollmentModalContext:()=>{},invalidateAcademicDetail:()=>calls.push('invalidate'),
-    notice:()=>calls.push('blocked'),economicHistoryPanel:(b,only,query)=>({load(){assert.equal(b,body);assert.equal(only,true);calls.push(query?'read-uc007':'read-selected-documents')}})
+    notice:()=>calls.push('blocked'),legacyInvoicePanel:()=>calls.push('read-legacy-web'),economicHistoryPanel:(b,only,query)=>({load(){assert.equal(b,body);assert.equal(only,true);calls.push(query?'read-uc007':'read-selected-documents')}})
 };
 vm.createContext(context);vm.runInContext(source,context);
 context.openEnrollmentInvoices('42');
@@ -50,3 +50,21 @@ assert(client.includes("active<2"));
 assert(client.includes("result.coverage==='SELECTED_DOCUMENTS'"));
 assert(client.includes("$(this).prop('disabled') || $(this).attr('data-v12-invoice-linked')!=='1'"));
 console.log('V12 invoice row evidence: static gate PASS');
+
+
+context.currentDni='TEST';tags.clear();tags.add('prisma-legacy-enrollment-invoices');
+context.openEnrollmentInvoices('42');
+assert.deepEqual(calls.splice(0),['invalidate','show','read-legacy-web']);
+tags.add('prisma-uc007-query');
+context.openEnrollmentInvoices('42');
+assert.deepEqual(calls.splice(0),['invalidate','show','read-uc007','read-legacy-web']);
+const endpoint=fs.readFileSync(path.join(__dirname,'../app/ajax/alumnes/consulta.php'),'utf8');
+const legacy=fs.readFileSync(path.join(__dirname,'../app/IntranetLegacyEnrollmentInvoices.php'),'utf8');
+assert.match(endpoint,/legacy_enrollment_invoice_pdf/);
+assert.match(endpoint,/\$positiveId\(\$input\['document_id'\]\)/);
+assert.match(legacy,/i\.ID=\? AND BINARY i\.DNI=BINARY \?/);
+assert.match(legacy,/AND f\.id=\? LIMIT 2/);
+assert.match(legacy,/LegacyInvoiceReadAuthorization::assertCanView/);
+assert.doesNotMatch(legacy,/(?:UPDATE|INSERT|DELETE)\s+(?:INTO\s+|FROM\s+)?(?:factures|inscripcions)/i);
+assert.match(client,/response\.headers\.get\('Content-Type'\)/);
+console.log('Independent WEB historical entry and exact read-only document scope PASS');

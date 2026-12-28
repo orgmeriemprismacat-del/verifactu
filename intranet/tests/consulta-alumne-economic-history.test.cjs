@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const source=read('public/js/alumnes-mostrar-alumne.js');
-const slice=source.slice(source.indexOf('    function economicHistoryPanel('),source.indexOf('    // One Bootstrap shell, two views.'));
+const slice=source.slice(source.indexOf('    function legacyInvoicePanel('),source.indexOf('    // One Bootstrap shell, two views.'));
 assert(slice.length>100);
 const made=[], requests=[];
 let flag=true, pdfChannel='READY';
@@ -23,7 +23,7 @@ function $(key='') {
     return node(key);
 }
 const c=vm.createContext({$,academicEnrollmentId:'42',currentDni:'TEST',academicDetailVersion:1,academicDetailActive:true,
-    economicRequest:null,csrf:'test-csrf',
+    economicRequest:null,csrf:'test-csrf',api:'/ajax/alumnes/consulta.php',errorMessage:(_,fallback)=>fallback,
     window:{AbortController, setTimeout, clearTimeout, fetch(url,opts){return new Promise(resolve=>fetches.push({url,opts,resolve}));},
         URL:{createObjectURL(){downloads.push('blob:fixture');return 'blob:fixture';},revokeObjectURL(url){revoked.push(url);}}},
     read(action,data){
@@ -163,5 +163,38 @@ async function testPdfViewer(){
     made.filter(n=>n.key.includes('>Tanca el visor<')).at(-1).handlers.click();
     assert.deepEqual(revoked,['blob:fixture']);
 }
-testPdfViewer().then(()=>console.log('Consulta alumne economic history: UI race, retry, PDF error/selection and static boundary PASS'))
+async function testLegacyViewer(){
+    c.academicDetailVersion++;
+    c.legacyInvoicePanel(node('legacy-panel'));
+    assert.equal(requests.at(-1).action,'legacy_enrollment_invoices');
+    assert.deepEqual(JSON.parse(JSON.stringify(requests.at(-1).data)),{id:'42',dni:'TEST'});
+    const response={ok:true,id:42,coverage:'LEGACY_WEB_GROUP',status:'LINKED',documents:[
+        {id:101,reference:'LEGACY/A',date:'2023-10-12',total:'90.00',rectificative:false,copy_available:true},
+        {id:102,reference:'LEGACY/R',date:'2023-11-12',total:'-90.00',rectificative:true,copy_available:true},
+        {id:103,reference:'DRAFT',date:'2023-12-12',total:'90.00',rectificative:false,copy_available:false}]};
+    requests.at(-1).resolve(response);
+    const legacyContent=made.filter(n=>n.key.includes('v3-history-content')).at(-1);
+    assert.match(flatten(legacyContent),/LEGACY\/R · Rectificativa/);
+    assert.match(flatten(legacyContent),/No consta emesa o completa/);
+    const view=made.filter(n=>n.key.includes('>Veure factura<')).at(-1);
+    view.handlers.click();
+    assert.equal(fetches.at(-1).url,'/ajax/alumnes/consulta.php?action=legacy_enrollment_invoice_pdf');
+    assert.deepEqual(JSON.parse(fetches.at(-1).opts.body),{id:'42',dni:'TEST',document_id:'102'});
+    const before=downloads.length;
+    fetches.at(-1).resolve({ok:false,status:403,headers:{get:()=> 'application/json'}});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(downloads.length,before,'legacy JSON cannot open a viewer');
+    view.handlers.click();
+    fetches.at(-1).resolve({ok:true,headers:{get:()=> 'application/pdf'},blob:()=>Promise.resolve({})});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(made.filter(n=>n.key.includes('Visor de còpia de factura històrica')).at(-1).src,'blob:fixture');
+    made.filter(n=>n.key.includes('>Tanca el visor<')).at(-1).handlers.click();
+    const refresh=made.filter(n=>n.key.includes('Actualitza l’històric WEB')).at(-1);
+    refresh.handlers.click();
+    requests.at(-1).resolve({...response,status:'MISSING_ROWS',documents:[]});
+    assert.match(made.filter(n=>n.key.includes('role="status"')&&n.key.includes('<p')).at(-1).value,/no hi ha documents/);
+    refresh.handlers.click();c.academicDetailVersion++;requests.at(-1).resolve(response);
+    assert.equal(legacyContent.children.length,0,'legacy response stale after changing enrollment');
+}
+testPdfViewer().then(testLegacyViewer).then(()=>console.log('Consulta alumne economic history: UI race, retry, PDF error/selection and static boundary PASS'))
     .catch(error=>{console.error(error);process.exitCode=1;});

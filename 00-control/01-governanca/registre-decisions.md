@@ -6057,3 +6057,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-CANVI-HISTORIC-IDPAG-2026-12-28-01
 
 [Correcció tècnica de paritat](./DEC-CUR010-CANVI-HISTORIC-IDPAG-2026-12-28-01.md): canvi històric amb IDPAG conservat, un destí I i antecedents C a zero; relectura de la família exacta i verificació fiscal/monetària independent. CUR-010 DEV transitori, cap flag/SQL/cron. Unitats i contracte HMAC PASS, E2E i FTP NV.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-FACTURES-COPIA-WEB-2026-12-28-01
+
+[Acord Consulta alumne · còpia històrica WEB](DEC-INTRA-CONSULTA-FACTURES-COPIA-WEB-2026-12-28-01.md): recupera grup original exacte i còpia de files ja generades independent de SIF, amb ACL/CSRF i sense escriptura; proves locals Node/PHP, DEV real NV. Flags intactes.
