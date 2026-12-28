@@ -585,7 +585,25 @@ final class ManualHistoricalReceiptFamily
         $intents=$q($db,"SELECT * FROM redsys_payment_intent WHERE IDPAG=? OR (SOURCE_TYPE IN ('CURS','USOC_ALUMNE') AND SOURCE_ID IN ($marks))
             OR (SOURCE_TYPE='INVOICE_COLLECTION' AND JSON_CONTAINS(JSON_EXTRACT(SNAPSHOT_JSON,'$.invoice_collection.members'), JSON_OBJECT('idpag',CAST(? AS UNSIGNED)))=1)
             ORDER BY UUID_INTENT LIMIT 501".$suffix,[$idpag,...$ids,$idpag]);
+        $boundExternal=[];$externalOwners=[];
+        foreach($payments as $paymentId=>$payment){
+            $external=ManualExternalTpvReceipt::fiscalEvidence($db,$payment,$scope);
+            if($external!==null)$externalOwners[$paymentId]=$external;
+            if(isset($external['prior_intent'])){
+                $bound=$external['prior_intent'];
+                if(isset($boundExternal[$bound['uuid_intent']]))throw SifException::conflict('Duplicate external TPV intent owner');
+                $boundExternal[$bound['uuid_intent']]=['payment'=>$paymentId,'order'=>$bound['order']];
+            }
+        }
         $retirements=[];$handoff=null;$provenContext=array_fill_keys(array_keys($mixedCash),true);foreach($intents as $i){
+            // The authorized bank receipt already owns this exact intention;
+            // it does not need a fictional callback or a retirement proof.
+            if(isset($boundExternal[$i['UUID_INTENT']])){
+                $bound=$boundExternal[$i['UUID_INTENT']];
+                if($bound['order']!==$i['DS_ORDER'])throw SifException::conflict('External TPV intention changed');
+                if(isset($contextual[$bound['payment']]))$provenContext[$bound['payment']]=true;
+                continue;
+            }
             // An ACK-only recovery does not claim another attempt or mutate
             // any family money. Other orders remain independently fenced.
             if($ackOnly&&(string)$i['DS_ORDER']!==(string)$payments[$uuid]['DS_ORDER']&&!in_array($i['DS_ORDER'],$contextual,true))continue;
@@ -661,7 +679,7 @@ final class ManualHistoricalReceiptFamily
         }
         $externalTpv=null;
         foreach($payments as $paymentId=>$payment){
-            $external=ManualExternalTpvReceipt::fiscalEvidence($db,$payment,$scope);
+            $external=$externalOwners[$paymentId]??null;
             if($external===null&&str_starts_with((string)($payment['IDEMPOTENCY_KEY']??''),ManualExternalTpvInvoiceReceipt::PREFIX)){
                 $d=ManualExternalTpvInvoiceReceipt::verified($db,$paymentId);$s=$d['plan']['scope'];
                 $members=array_column($s['members'],'id_insc');sort($members,SORT_NUMERIC);

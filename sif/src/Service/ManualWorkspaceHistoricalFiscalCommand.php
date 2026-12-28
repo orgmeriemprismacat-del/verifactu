@@ -245,7 +245,7 @@ final class ManualWorkspaceHistoricalFiscalCommand
                 throw SifException::conflict('Historical fiscal approval changed under lock');
             return $p;
         };
-        $issued=ManualHistoricalTpvHandoff::withOrder($db,$ev['tpv_handoff'],fn()=>CourseCancellationIngressFence::withIdpag($db,$web,$scope['idpag'],function()use($db,$web,$config,$actor,$id,$uuid,$hash,$scope,$journal,$events,$audit,$read):array{
+        $issued=ManualHistoricalTpvHandoff::withOrder($db,$ev['tpv_handoff']??($ev['external_tpv']['prior_intent']??null),fn()=>CourseCancellationIngressFence::withIdpag($db,$web,$scope['idpag'],function()use($db,$web,$config,$actor,$id,$uuid,$hash,$scope,$journal,$events,$audit,$read):array{
             $runner=new TransactionRunner($db);
             if($db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')===false)throw SifException::unavailable('Historical fiscal dispatch isolation unavailable');
             $runner->run(function(PDO $tx)use($id,$uuid,$journal,$events,$audit,$read):void{
@@ -346,6 +346,8 @@ final class ManualWorkspaceHistoricalFiscalCommand
                     $done['tpv_result']=ManualHistoricalTpvHandoff::complete($tx,$config,$ev['tpv_handoff'],$completePlan,$result['uuid_factura'],$classification,$id,$actor);
                 }
                 $events->append($tx,$audit('COMPLETE','SUCCEEDED',$done));
+                if(isset($ev['external_tpv']['prior_intent']))
+                    ManualExternalTpvReceipt::completeIdleCallback($tx,$config,$actor+['request_id'=>$id],$scope,$ev['external_tpv']);
                 return $result;
             });
         },$scope['kind']==='CURS'?null:$initial['source']['snapshot']['items']));
