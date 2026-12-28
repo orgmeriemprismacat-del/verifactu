@@ -100,7 +100,7 @@ const read = f => fs.readFileSync(path.join(root,f),'utf8');
     Object.assign(rows[11],{status:'FUTURE_UNKNOWN'});
     Object.assign(rows[12],{status:'REGISTERED_EVIDENCE_PENDING',sif_status:'REGISTERED_EVIDENCE_PENDING',difference_code:'SIF_CHARGE_WITH_UNCONFIRMED_SOURCE'});
     elements['tpv-page-size'].value='25';
-    let calls=0, reports=0, available=true, delivery="blocked";
+    let calls=0, reports=0, available=true, archived=true, delivery="blocked";
     const context={document:{getElementById:id=>elements[id],createElement:()=>new Element(),createElementNS:()=>new Element()},
         FormData:FormDataDouble,window:{confirm:()=>true},
         fetch:async (url,options)=>{
@@ -116,11 +116,12 @@ const read = f => fs.readFileSync(path.join(root,f),'utf8');
             }
             calls++;
             assert.equal(action,'ANALYZE');
-            return {ok:true,json:async()=>({ok:true,result:{rows:available?rows:rows.map(r=>({...r,status:r.status==='REVIEW'?'REVIEW':'SIF_UNAVAILABLE',sif_status:'SIF_UNAVAILABLE',sif_movement_count:null})),sif_available:available,history_available:true,sif_diagnostic:available?null:{code:'TPV_PAY_QUERY',reference:'0123456789abcdef',http_status:503,pay_reference:'fedcba9876543210'}}})};
+            return {ok:true,json:async()=>({ok:true,csv_archived:archived,result:{rows:available?rows:rows.map(r=>({...r,status:r.status==='REVIEW'?'REVIEW':'SIF_UNAVAILABLE',sif_status:'SIF_UNAVAILABLE',sif_movement_count:null})),sif_available:available,history_available:true,sif_diagnostic:available?null:{code:'TPV_PAY_QUERY',reference:'0123456789abcdef',http_status:503,pay_reference:'fedcba9876543210'}}})};
         }};
     vm.runInNewContext(read('public/js/facturacio-analitzador-tpv.js'),context);
     await elements['tpv-form'].fire('submit');
     assert.equal(elements['tpv-results'].hidden,false);
+    assert.match(elements['tpv-message'].textContent,/Fitxer CSV desat a l’arxiu privat/);
     assert.equal(elements['tpv-reconcile'],undefined);
     const cards=elements['tpv-counts'].children;
     assert.equal(cards.length,7);
@@ -186,9 +187,11 @@ const read = f => fs.readFileSync(path.join(root,f),'utf8');
     elements['tpv-reset'].fire('click');
     assert.equal(elements['tpv-rows'].children.length,100);
     assert.equal(calls,1);
-    available=false;
+    available=false;archived=false;
     await elements['tpv-form'].fire('submit');
     assert.match(elements['tpv-message'].textContent,/No hem pogut completar/);
+    assert.match(elements['tpv-message'].textContent,/No s’ha pogut desar una còpia del CSV/);
+    assert.equal(elements['tpv-results'].hidden,false);
     assert.doesNotMatch(elements['tpv-message'].textContent,/SIF|TPV_PAY_QUERY/);
     assert.equal(elements['tpv-diagnostic'].hidden,false);
     assert.match(elements['tpv-diagnostic-text'].textContent,/TPV_PAY_QUERY · HTTP 503 · Ref. 0123456789abcdef · PAY fedcba9876543210/);
