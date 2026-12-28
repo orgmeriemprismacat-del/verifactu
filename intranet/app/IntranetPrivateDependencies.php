@@ -45,9 +45,51 @@ final class IntranetPrivateDependencies
         self::fail($code);
     }
 
+    /** Load the private PHPMailer source layout used by PAY/SIF. No Composer
+     * command, shared domain path, public fallback or legacy vendor replacement.
+     * A partial or unsafe installation must fail before any class is loaded. */
+    private static function privateMailerSource(): ?string
+    {
+        $root = self::root();
+        $classes = [
+            'Exception.php' => 'PHPMailer\\PHPMailer\\Exception',
+            'SMTP.php' => 'PHPMailer\\PHPMailer\\SMTP',
+            'PHPMailer.php' => 'PHPMailer\\PHPMailer\\PHPMailer',
+        ];
+        foreach (['phpmailer/src', 'phpmailer/phpmailer/src'] as $relative) {
+            $directory = $root . '/' . $relative;
+            if (!file_exists($directory) && !is_link($directory)) continue;
+            if (realpath($directory) !== $directory || !is_dir($directory)) {
+                self::fail('INTRA_PHPMAILER_SOURCE_UNSAFE');
+            }
+            foreach ($classes as $filename => $class) {
+                $file = $directory . '/' . $filename;
+                if (!file_exists($file) && !is_link($file)) self::fail('INTRA_PHPMAILER_SOURCE_INCOMPLETE');
+                if (realpath($file) !== $file || !is_file($file) || !is_readable($file)) {
+                    self::fail('INTRA_PHPMAILER_SOURCE_UNSAFE');
+                }
+                if (class_exists($class, false)) {
+                    $loaded = (new ReflectionClass($class))->getFileName();
+                    if ($loaded === false || realpath($loaded) !== $file) self::fail('INTRA_PHPMAILER_SOURCE_CONFLICT');
+                }
+            }
+            try {
+                foreach ($classes as $filename => $class) {
+                    if (!class_exists($class, false)) require_once $directory . '/' . $filename;
+                    if (!class_exists($class, false)) throw new RuntimeException('PHPMailer source invalid');
+                    $loaded = (new ReflectionClass($class))->getFileName();
+                    if ($loaded === false || realpath($loaded) !== $directory . '/' . $filename)
+                        throw new RuntimeException('PHPMailer class conflict');
+                }
+            } catch (Throwable) { self::fail('INTRA_PHPMAILER_SOURCE_LOAD_FAILED'); }
+            return $classes['PHPMailer.php'];
+        }
+        return null;
+    }
+
     public static function newMailer(): object
     {
-        $class = self::resolve(['autoload.php', 'PHPMailerAutoload.php'],
+        $class = self::privateMailerSource() ?? self::resolve(['autoload.php', 'PHPMailerAutoload.php'],
             ['PHPMailer\\PHPMailer\\PHPMailer', 'PHPMailer'], 'INTRA_PHPMAILER_UNAVAILABLE');
         try { return new $class(); }
         catch (Throwable) { self::fail('INTRA_PHPMAILER_INITIALIZATION_FAILED'); }

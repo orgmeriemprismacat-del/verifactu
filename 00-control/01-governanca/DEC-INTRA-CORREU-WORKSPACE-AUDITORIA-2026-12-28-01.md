@@ -13,3 +13,7 @@
 **Alternatives descartades:** forçar Comvive per a tots els remitents, reintroduir Gmail personal, activar constants globals/flags o donar per vàlida una prova de codi com a lliurament SMTP. Cap nova regla fiscal, canvi d'ACL, escriptura de configuració privada, migració SQL ni desplegament.
 
 **Proves:** lint PHP i regressions focals sense xarxa; els tests de perfils empren PDO sintètic. No acrediten permisos reals, configuració Google Admin/IP, connexions SMTP ni recepció DEV/PRE/PROD. Veure PR i evidència de proves.
+
+## Seguiment FAC-001 · error SMTP_LIBRARY
+
+Després de #2539, referència DEV 8144e1651b5c52e7. La càrrega de la llibreria és anterior al transport; no acredita connexió SMTP. El carregador privat admet la font PHPMailer ja versionada a PAY/SIF, instal·lada localment al domini INTRANET mitjançant FTP; preserva autoloaders privats i rebutja fitxers incomplets, symlinks i conflictes. [Guia exacta de desplegament](../../intranet/app/EXTERNAL_DEPENDENCIES_2026-11-04.md). Prova real de llibreria local i 14 regressions PASS; SMTP/FTP NV. Cap flag ni ACL modificats.
