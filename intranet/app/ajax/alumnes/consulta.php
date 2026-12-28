@@ -434,10 +434,30 @@ try {
                 // Only local, fixed validation messages may reach the operator.
                 $fail(409,$validation->getMessage());
             } catch (Throwable $failure) {
-                error_log('INTRA_CANCELLATION_COMMAND '.get_class($failure).' '.(int)$failure->getCode());
+                // A failed prepare may precede the first durable journal row.
+                // Keep the refusal and the recovery instruction; give support
+                // a correlation reference without exposing exception messages,
+                // SQL, credentials, personal identifiers or source paths.
+                $reference=bin2hex(random_bytes(8));
                 $status=(int)$failure->getCode();
-                $fail(in_array($status,[403,409,422],true)?$status:503,
-                    'No s’ha pogut completar l’operació. Recupera la preparació i revisa la matrícula abans de reintentar.');
+                $sqlState='';
+                $driverCode='';
+                if ($failure instanceof PDOException && is_array($failure->errorInfo??null)) {
+                    $candidate=$failure->errorInfo[0]??null;
+                    if (is_string($candidate) && preg_match('/^[A-Z0-9]{5}$/D',$candidate)===1)
+                        $sqlState=' sqlstate='.$candidate;
+                    $driver=$failure->errorInfo[1]??null;
+                    if (is_int($driver) || (is_string($driver)&&preg_match('/^[0-9]{1,9}$/D',$driver)===1))
+                        $driverCode=' driver='.(int)$driver;
+                }
+                $file=basename($failure->getFile());
+                if (preg_match('/^[A-Za-z0-9_.-]{1,100}$/D',$file)!==1) $file='unknown';
+                error_log('INTRA_CANCELLATION_COMMAND '.get_class($failure).' '.$status
+                    .' action='.$input['action'].' file='.$file.' line='.$failure->getLine()
+                    .$sqlState.$driverCode.' reference='.$reference);
+                $renderJson(['ok'=>false,'reference'=>$reference,
+                    'message'=>'No s’ha pogut completar l’operació. Recupera la preparació i revisa la matrícula abans de reintentar. Referència: '.$reference],
+                    in_array($status,[403,409,422],true)?$status:503);
             }
             return;
         }
