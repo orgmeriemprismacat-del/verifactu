@@ -56,7 +56,8 @@ if ($begin===false || $end===false
     || strpos($paySource,'$authenticator->authenticate(')>$begin
     || !str_contains($action,'StudentConsultationSectionAcl::readResolver($config,$sifDb,$actor)')
     || strpos($action,'resolveFull($actor)')===false
-    || strpos($action,'resolveFull($actor)')>strpos($action,'ConnectionFactory::makeLegacy')
+    || !str_contains($action,"ConnectionFactory::makeStudentConsultationReader(\$config,'web',\$actor)")
+    || strpos($action,'resolveFull($actor)')>strpos($action,'ConnectionFactory::makeStudentConsultationReader')
     || !str_contains($action,'$normalize($identities[0]) !== $identity')
     || !str_contains($action,'NovicePromotionStudentSummaryService())->byIdentity')
     || preg_match('/\b(INSERT|UPDATE|DELETE|issueInvoice|registerPayment|putenv)\b/',$action))
