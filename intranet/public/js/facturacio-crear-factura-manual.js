@@ -211,7 +211,7 @@
   }
   function markLinkedStage(target,stage){
     if(!linked.hidden&&target.closest('#manual-enrollment-detail'))setWorkflowStage(stage>=3?stage+1:stage);
-    else if(!originalEntry.hidden&&target.closest('#manual-original-results'))setWorkflowStage(stage>=3?stage+1:stage);
+    else if(!originalEntry.hidden&&target.closest('#manual-rectification-entry'))setWorkflowStage(stage>=3?stage+1:stage);
   }
   let receiptChoiceId=0;
   // The select remains the one value read by the established API client.
@@ -1813,8 +1813,16 @@
     share.append(node('strong','Enllaç segur de pagament'),node('p',url.includes('#mi1.')?'Comparteix aquest enllaç amb el pagador. És vàlid fins a la caducitat de la comanda original.':'Comparteix aquest enllaç amb el pagador. El SIF tornarà a comprovar el saldo de la factura abans de preparar el TPV.','manual-note'));
     const link=node('a','Obrir pàgina de pagament','manual-button manual-outline');link.href=url;link.target='_blank';link.rel='noopener noreferrer';
     const copy=node('button','Copiar enllaç','manual-button');copy.type='button';
-    copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(url);copy.textContent='Enllaç copiat';}catch(_){copy.textContent='Obre l’enllaç per copiar-lo';}});
-    share.append(link,copy);target.append(share);return true;
+    const manualCopy=node('div',null,'manual-subsection');manualCopy.hidden=true;
+    const originalLink=node('input');originalLink.type='text';originalLink.readOnly=true;
+    originalLink.value=url;originalLink.setAttribute('aria-label','Enllaç de pagament original complet');
+    originalLink.setAttribute('autocomplete','off');originalLink.setAttribute('spellcheck','false');
+    manualCopy.append(node('p','Copia l’enllaç complet seleccionat. No copiïs l’adreça que apareix després d’obrir-lo.','manual-note'),originalLink);
+    copy.addEventListener('click',async()=>{
+      try{await navigator.clipboard.writeText(url);copy.textContent='Enllaç copiat';manualCopy.hidden=true;}
+      catch(_){manualCopy.hidden=false;originalLink.focus();originalLink.select();copy.textContent='Seleccionar l’enllaç original';}
+    });
+    share.append(link,copy,manualCopy);target.append(share);return true;
   }
   // The signed form is constructed by PAY; only a fixed Redsys gateway is accepted.
   function renderTpvCheckout(result,target) {
@@ -1888,10 +1896,15 @@
   const transferReviewLabel=document.getElementById('manual-collection-review-label');
   const transferPreviewButton=document.getElementById('manual-collection-transfer-preview');
   const transferConfirmButton=document.getElementById('manual-collection-transfer-confirm');
-  function transferDraft(){
-    const raw=decimalText(collectionAmount.value);
+  // User input may omit cents or use a decimal comma. Canonical SIF
+  // responses remain subject to the strict two-decimal collectionMoney check.
+  function normalizeCollectionAmount(value){
+    const raw=decimalText(value);
     const match=/^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(raw);
-    const amount=match?Number(match[1])+'.'+(match[2]||'').padEnd(2,'0'):raw;
+    return match?Number(match[1])+'.'+(match[2]||'').padEnd(2,'0'):null;
+  }
+  function transferDraft(){
+    const amount=normalizeCollectionAmount(collectionAmount.value)??decimalText(collectionAmount.value);
     return {bank:transferBank.value,reference:transferReference.value.trim(),date:transferDate.value,amount};
   }
   function invalidateTransferPreview(){
@@ -1906,7 +1919,7 @@
     return /^\d{1,9}\.\d{2}$/.test(amount)?Number(amount.replace('.','')):null;
   }
   function updateCollectionControls(){
-    const amount=collectionMoney(collectionMethod.value==='TRANSFER'?transferDraft().amount:collectionAmount.value);
+    const amount=collectionMoney(normalizeCollectionAmount(collectionAmount.value));
     const selected=!linkedDispatching&&!collectionRecovery&&collectionSelected?.num_visible===collectionInvoice.value.trim();
     const available=selected&&collectionSelected?.execution_available===true;
     const transferAvailable=selected&&collectionSelected?.transfer_available===true;
@@ -1981,10 +1994,10 @@
     if(!collectionRecovery&&!/^[A-Za-z0-9._/-]{1,30}$/.test(invoiceNumber)){
       collectionResult.textContent='Indica el número exacte de la factura independent.';return;
     }
-    const amount=decimalText(collectionAmount.value);
+    const amount=normalizeCollectionAmount(collectionAmount.value);
     if(start){
       if(collectionRecovery||selected?.execution_available!==true||selected.num_visible!==invoiceNumber||
-        !validFiscalUuid(selected.invoice_uuid)||collectionMoney(amount)===null||collectionMoney(amount)<=0||
+        !validFiscalUuid(selected.invoice_uuid)||amount===null||collectionMoney(amount)===null||collectionMoney(amount)<=0||
         collectionMoney(amount)>collectionMoney(selected.outstanding))return;
       if(!window.confirm('Confirma que vols preparar el cobrament TPV de '+amount+' € per a la factura '+invoiceNumber+'.'))return;
       try{saveCollectionRecovery(selected.invoice_uuid,newCommandId());}
@@ -2558,7 +2571,7 @@
   function scheduleLinkedResultRefresh(target,data,action,render){
     const previous=linkedResultRefreshes.get(target);
     if(previous?.timer)clearTimeout(previous.timer);
-    if(!['LINKED_COLLECTION_STATUS','UC004_WORKSPACE_STATUS','UC023_WORKSPACE_STATUS','SHARED_WORKSPACE_FISCAL_STATUS','HISTORICAL_FISCAL_STATUS'].includes(action)
+    if(!['LINKED_COLLECTION_STATUS','UC004_WORKSPACE_STATUS','UC023_WORKSPACE_STATUS','SHARED_WORKSPACE_FISCAL_STATUS','RECTIFICATION_WORKSPACE_STATUS','HISTORICAL_FISCAL_STATUS'].includes(action)
       ||!validLinkedCommand(data?.command_id)||!validFiscalUuid(data.uuid_factura)||data.can_repeat!==false||!resultHasPending(data)){linkedResultRefreshes.delete(target);return;}
     const token=previous?.command===data.command_id?previous:{command:data.command_id,uuid:data.uuid_factura,until:Date.now()+RESULT_POLL_WINDOW_MS,timer:null};
     if(token.uuid!==data.uuid_factura)return;
@@ -4008,6 +4021,22 @@
       if(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(data.uuid_factura)){
         const link=node('a','Veure factura rectificativa');link.href=invoiceViewUrl(data.uuid_factura);
         link.target='_blank';link.rel='noopener noreferrer';target.append(link);appendLinkedDocument(target,{...data,payment_registered:false});appendLinkedInvoiceMail(target,'RECTIFICATION',data.command_id,data);
+      }
+      if(validLinkedCommand(data.command_id)&&validFiscalUuid(data.uuid_factura)&&data.can_repeat===false){
+        const apply=(box,fresh)=>{
+          if(!active()||!box.isConnected)return;
+          if(fresh.status!=='RECTIFICATION_COMMITTED'||fresh.command_id!==data.command_id
+              ||fresh.uuid_factura!==data.uuid_factura||fresh.can_repeat!==false)
+            throw new Error('El resultat no correspon a la rectificativa original.');
+          showManualRectificationResult(box,fresh,original,active);
+        };
+        const refresh=action('Actualitzar ara',async()=>{
+          const fresh=await callApi('RECTIFICATION_WORKSPACE_STATUS',{command_id:data.command_id});
+          if(target.contains(refresh))apply(target,fresh);
+        });
+        refresh.className='manual-button manual-outline manual-linked-refresh-button';
+        target.classList.add('manual-linked-result');
+        scheduleLinkedResultRefresh(target,data,'RECTIFICATION_WORKSPACE_STATUS',apply);
       }
       return;
     }

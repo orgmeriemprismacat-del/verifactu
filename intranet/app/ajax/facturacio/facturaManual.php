@@ -341,7 +341,7 @@ try {
         unset($response['_http_status']);
         if(getenv('INTRA_MANUAL_LINKED_INVOICE_MAIL_ENABLED')!=='1')$response['execution_available']=false;
     }else if(in_array($action,['RECTIFICATION_WORKSPACE_OPEN','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_GROUP_MEMBERS','RECTIFICATION_WORKSPACE_GROUPED','RECTIFICATION_WORKSPACE_APPROVE',
-        'RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECOVER'],true)){
+        'RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECOVER','RECTIFICATION_WORKSPACE_STATUS'],true)){
         require_once $root.'/app/SifInternalApiClient.php';
         require_once $root.'/app/ManualWorkspaceUc023Session.php';
         require_once $root.'/app/ManualLinkedCollectionSession.php';
@@ -364,16 +364,9 @@ try {
             if(($context['state']??null)!=='APPROVED'||!ManualWorkspaceRectificationSession::uuid($context['decision_event_uuid']??null))
                 throw new RuntimeException('Classificació fiscal no verificable',409);
             if(is_array($context['execution']??null)){
-                $x=$context['execution'];$issued=$x['uuid_factura_rectificativa']??null;
-                if(($x['decision_event_uuid']??null)!==$context['decision_event_uuid']
-                    ||!in_array($x['result']??null,['SUCCEEDED','REUSED'],true)||!ManualWorkspaceRectificationSession::uuid($issued))
-                    throw new RuntimeException('Resultat rectificatiu no verificable',409);
+                $result=ManualWorkspaceRectificationSession::committedResult($context);
+                ManualWorkspaceRectificationSession::rememberResult($_SESSION,$rectActor,$uuid,$result);
                 ManualWorkspaceRectificationSession::reconcile($_SESSION,$rectActor,$context);
-                $result=['ok'=>true,'status'=>'RECTIFICATION_COMMITTED','uuid_factura'=>$issued,'command_id'=>$context['decision_event_uuid'],'payment_registered'=>false];
-                $info=$context['workspace_result']??null;
-                if(is_array($info)&&($info['uuid_factura']??null)===$issued)
-                    foreach(['num_visible','total','document_status','pdf_document_id'] as $field)
-                        $result[$field]=$info[$field]??null;
                 return $result;
             }
             $preview=$call(['action'=>'preview','uuid_factura'=>$uuid,'correction'=>$context['correction'],
@@ -385,7 +378,14 @@ try {
                 'fiscal_effect'=>$preview['fiscal_effect']??null,'execution_command'=>$command,'mail_previews'=>$preview['mail_previews']??null,
                 'member_effect'=>$preview['grouped_uc004_correction']??null,'specialist_line_effect'=>$preview['specialist_line_correction']??null];
         };
-        if($action==='RECTIFICATION_WORKSPACE_RECOVER'){
+        if($action==='RECTIFICATION_WORKSPACE_STATUS'){
+            if(array_keys($input)!==['action','command_id'])throw new InvalidArgumentException('Consulta rectificativa no vàlida',422);
+            $scope=ManualWorkspaceRectificationSession::resultScope($_SESSION,$rectActor,$input['command_id']);
+            // Exact original + decision + emitted invoice, never reopen a
+            // proposal, reserve issuance, reconcile or reserve notification.
+            $context=$getContext($scope['original'],$scope['decision']);
+            $response=ManualWorkspaceRectificationSession::committedResult($context,$scope['decision'],$scope['issued']);
+        }elseif($action==='RECTIFICATION_WORKSPACE_RECOVER'){
             if(array_keys($input)!==['action'])throw new InvalidArgumentException('Recuperació rectificativa no vàlida',422);
             if($pending===null)$response=['ok'=>true,'status'=>'NONE'];
             else{
