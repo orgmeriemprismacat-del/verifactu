@@ -4429,17 +4429,22 @@
         var style = window.getComputedStyle(preview);
         var available = preview.clientWidth - (parseFloat(style.paddingLeft)||0) - (parseFloat(style.paddingRight)||0);
         if (!Number.isFinite(available) || available <= 0) return;
-        var narrow = available < naturalWidth;
-        var zoom = certificate.actualSize ? 1 : Math.min(1, available / naturalWidth);
+        var actualSize = certificate.viewMode === 'actual';
+        var zoom = actualSize ? 1 : Math.min(1, available / naturalWidth);
+        if (certificate.viewMode === 'page') {
+            var height = preview.clientHeight - (parseFloat(style.paddingTop)||0) - (parseFloat(style.paddingBottom)||0);
+            // offsetHeight is the unzoomed layout height of the actual original
+            // sheet, not a hard-coded portrait height (Sobre is landscape).
+            if (height > 0 && sheet.offsetHeight > 0) zoom = Math.min(zoom, height / sheet.offsetHeight);
+        }
         sheet.style.setProperty('--certificate-preview-zoom',String(zoom));
         // Fit against the actual box as well: inherited browser/layout zoom
         // and a late vertical scrollbar can change the visible width.
         var displayed = sheet.getBoundingClientRect().width;
-        if (!certificate.actualSize && displayed > available && displayed > 0) {
+        if (!actualSize && displayed > available && displayed > 0) {
             sheet.style.setProperty('--certificate-preview-zoom',String(Math.min(zoom,zoom * available / displayed)));
         }
-        size.prop('hidden',!narrow).attr('aria-pressed',certificate.actualSize?'true':'false')
-            .text(certificate.actualSize ? 'Ajusta a la finestra' : 'Mida real');
+        size.prop('hidden',false).val(certificate.viewMode);
     }
     function certificateFormat(type, successMessage) {
         if (!certificate || certificateDownloadInFlight) return;
@@ -4460,8 +4465,9 @@
         if (certificatePreviewRequest && certificatePreviewRequest.readyState !== 4) {
             certificatePreviewRequest.abort();
         }
-        certificateModal().find('#prisma-certificate-preview')
-            .attr({'data-certificate-format':type,'aria-busy':'true'}).empty();
+        var $preview = certificateModal().find('#prisma-certificate-preview');
+        $preview.attr({'data-certificate-format':type,'aria-busy':'true'}).empty();
+        if ($preview[0]) { $preview[0].scrollTop=0; $preview[0].scrollLeft=0; }
         certificateModal().find('.prisma-certificate-size').prop('hidden',true);
         certificateStatus('Preparant la previsualització del certificat…', false);
         certificatePreviewRequest = $.ajax({
@@ -4479,7 +4485,7 @@
             if (typeof html !== 'string' || !html.trim()) {
                 certificateStatus('No s’ha rebut una previsualització vàlida.',true); return;
             }
-            certificateModal().find('#prisma-certificate-preview').html(html);
+            $preview.html(html);
             var journal=certificateModal().find('.prisma-certificate-journal');
             var revision=journal.attr('data-academic-revision');
             var projectionContext=journal.attr('data-academic-context');
@@ -4490,9 +4496,10 @@
             certificate.projectionRevision=Number(revision);
             certificate.projectionContext=projectionContext;
             certificate.ready = true;
-            fitCertificatePreview();
-            syncCertificateDownload();
             certificateStatus(successMessage || '', false);
+            fitCertificatePreview();
+            if ($preview[0]) { $preview[0].scrollTop=0; $preview[0].scrollLeft=0; }
+            syncCertificateDownload();
         }).fail(function (xhr, state) {
             if (current !== certificatePreviewVersion || state === 'abort') return;
             certificateModal().find('#prisma-certificate-preview').attr('aria-busy','false');
@@ -4503,6 +4510,8 @@
         var enabled=!!certificate && certificate.ready && canEdit && !certificateDownloadInFlight;
         certificateModal().find('.download-certificat').toggle(canEdit)
             .toggleClass('disabled',!enabled).prop('disabled',!enabled).attr('aria-disabled',enabled?'false':'true');
+        certificateModal().find('.download-certificat').attr('aria-busy',certificateDownloadInFlight?'true':'false')
+            .find('.prisma-certificate-download-label').text(certificateDownloadInFlight?'Generant PDF…':'Descarrega PDF');
         certificateModal().find('.boto-certificat').prop('disabled',certificateDownloadInFlight);
         certificateModal().find('.prisma-certificate-close, .close').prop('disabled',certificateDownloadInFlight);
     }
@@ -4520,26 +4529,28 @@
         certificateInstanceVersion += 1;
         if (certificate && certificate.previewObserver) certificate.previewObserver.disconnect();
         discardCertificatePdf(certificate);
-        certificate = {id: id, type: '', kind: kind, dni:currentDni, navigation:navigationVersion, ready:false, actualSize:false};
+        certificate = {id: id, type: '', kind: kind, dni:currentDni, navigation:navigationVersion, ready:false, viewMode:'width'};
         $modal.find('.modal-title').attr('id','modalConsultaCertificatTitle').text(kind === 'INSCRIT' ? 'Certificat d’inscripció' : 'Certificat de finalització');
         $modal.find('.close').attr('aria-label','Tanca');
         // The legacy footer is an anchor; a native button supports keyboard and disabled state.
         $modal.find('.modal-footer').empty()
             .append($('<a class="btn prisma-certificate-pdf-ready" hidden>Desa el PDF rebut</a>'))
             .append($('<button type="button" class="btn prisma-certificate-close" data-bs-dismiss="modal">Tanca</button>'))
-            .append($('<button type="button" class="btn download-certificat">Descarrega PDF</button>'));
+            .append($('<button type="button" class="btn download-certificat"><svg class="prisma-certificate-download-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span class="prisma-certificate-download-label">Descarrega PDF</span></button>'));
         var options = kind === 'INSCRIT'
             ? [['INSCRIT', 'Inscripció']]
             : [['DIGITAL', 'Digital'], ['PAPER', 'Paper'], ['SOBRE', 'Sobre']];
         var $content = $('<div id="prisma-certificate-workspace" class="w-100"></div>');
-        var $header = $('<div class="prisma-certificate-formats d-flex flex-wrap justify-content-center gap-2" role="group" aria-label="Format del certificat"></div>');
-        $header.append($('<span class="prisma-certificate-format-label">Format:</span>'));
+        var $header = $('<div class="prisma-certificate-formats"></div>');
+        var $formats = $('<div class="prisma-certificate-format-options" role="group" aria-label="Format del certificat"></div>');
+        $formats.append($('<span class="prisma-certificate-format-label">Format:</span>'));
         $.each(options, function (_, entry) {
             var $btn = $('<button type="button" class="boto-certificat"></button>');
             $btn.attr({'data-tipus':entry[0],'aria-pressed':'false'}).text(entry[1]);
-            $header.append($btn);
+            $formats.append($btn);
         });
-        $header.append($('<button type="button" class="prisma-certificate-size ms-auto" aria-pressed="false" hidden>Mida real</button>'));
+        $header.append($formats);
+        $header.append($('<select class="prisma-certificate-size" aria-label="Mida de la previsualització" hidden><option value="width">Ajusta a l’amplada</option><option value="page">Ajusta a la finestra</option><option value="actual">Mida real</option></select>'));
         $content.append($header);
         $content.append('<p id="prisma-certificate-status" class="small text-center" role="status" aria-live="polite"></p>');
         $content.append('<div id="prisma-certificate-preview" role="region" tabindex="0" aria-label="Previsualització del certificat acadèmic" aria-busy="false"></div>');
@@ -4885,9 +4896,9 @@
         $('.mainpanel').on('click', '#modalConsultaCertificat .boto-certificat', function () {
             certificateFormat(String($(this).attr('data-tipus') || ''));
         });
-        $('.mainpanel').on('click', '#modalConsultaCertificat .prisma-certificate-size', function () {
-            if (!certificate || !certificate.ready) return;
-            certificate.actualSize = !certificate.actualSize;
+        $('.mainpanel').on('change', '#modalConsultaCertificat .prisma-certificate-size', function () {
+            if (!certificate || !certificate.ready || !['width','page','actual'].includes(this.value)) return;
+            certificate.viewMode = this.value;
             fitCertificatePreview();
         });
         $('.mainpanel').on('click', '#modalConsultaCertificat .download-certificat', function (event) {

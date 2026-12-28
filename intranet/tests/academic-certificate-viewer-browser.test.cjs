@@ -38,7 +38,13 @@ const harness = String.raw`
         const preview=q('#prisma-certificate-preview'), footer=q('#modalConsultaCertificat .modal-footer');
         const close=q('#modalConsultaCertificat .close'), size=q('.prisma-certificate-size');
         check(certificate.ready && !q('.download-certificat').disabled,'preview and PDF button ready');
-        check(color('#modalConsultaCertificat .modal-header')==='rgb(20, 86, 128)','consultation modal header');
+        check(color('#modalConsultaCertificat .modal-header')==='rgb(72, 106, 169)','corporate modal header (no later override)');
+        check(color('#modalConsultaCertificat .close')==='rgba(0, 0, 0, 0)' && getComputedStyle(close).color==='rgb(255, 255, 255)','white cross without box');
+        const toolbar=q('.prisma-certificate-formats'),group=q('.prisma-certificate-format-options');
+        const middle=el=>{const r=el.getBoundingClientRect();return (r.left+r.right)/2;};
+        check(Math.abs(middle(group)-middle(toolbar))<2,'format group centered independently of view control');
+        const formatButtons=Array.from(document.querySelectorAll('.boto-certificat'));
+        check(formatButtons.every(b=>Math.abs(b.getBoundingClientRect().width-formatButtons[0].getBoundingClientRect().width)<1 && Math.abs(b.getBoundingClientRect().height-formatButtons[0].getBoundingClientRect().height)<1),'equal final format buttons');
         check(color('.boto-certificat.marcat')==='rgb(72, 106, 169)','selected format');
         check(color('.prisma-certificate-close')==='rgb(240, 248, 255)','secondary button');
         check(color('.download-certificat')==='rgb(72, 106, 169)','primary action');
@@ -54,20 +60,31 @@ const harness = String.raw`
         fitCertificatePreview();
         let sheet=preview.querySelector(':scope > div');
         check(sheet.getBoundingClientRect().width<=preview.clientWidth+1,'full document fits viewport '+innerWidth+' / sheet='+sheet.getBoundingClientRect().width+' / preview='+preview.clientWidth+' / zoom='+getComputedStyle(sheet).zoom);
-        if(!size.hidden) {
-            size.click();
-            check(sheet.getBoundingClientRect().width>=708 && preview.scrollWidth>preview.clientWidth,'real size with horizontal scroll');
-            size.click();
-            check(sheet.getBoundingClientRect().width<=preview.clientWidth+1,'fit restored');
-        }
+        check(!size.hidden && size.value==='width','view control available on desktop and mobile');
+        const setSize=value=>{size.value=value;size.dispatchEvent(new Event('change',{bubbles:true}));};
+        setSize('page');
+        check(sheet.getBoundingClientRect().height<=preview.clientHeight+1,'complete portrait fits view');
+        setSize('actual');
+        check(Math.abs(sheet.getBoundingClientRect().width-709)<2,'real size independent of viewport');
+        if(innerWidth<709)check(preview.scrollWidth>preview.clientWidth,'real size horizontal scroll');
+        setSize('width');
+        check(sheet.getBoundingClientRect().width<=preview.clientWidth+1,'width fit restored');
+        preview.scrollTop=100;
         q('[data-tipus="PAPER"]').click();
-        check(certificate.ready && certificate.type==='PAPER','paper selected');
+        check(certificate.ready && certificate.type==='PAPER' && preview.scrollTop===0 && preview.scrollLeft===0,'paper selected from start');
+        preview.scrollTop=100;
         q('[data-tipus="SOBRE"]').click();
-        check(certificate.ready && certificate.type==='SOBRE','envelope selected');
+        check(certificate.ready && certificate.type==='SOBRE' && preview.scrollTop===0 && preview.scrollLeft===0,'envelope selected from start');
+        sheet=preview.querySelector(':scope > div');
+        setSize('page');
+        check(sheet.getBoundingClientRect().height<=preview.clientHeight+1 && sheet.getBoundingClientRect().width<=preview.clientWidth+1,'complete envelope fits view');
         check(formats.join(',')==='DIGITAL,PAPER,SOBRE','only original formats requested');
         openCertificate(42,'INSCRIT');
         check(q('.modal-title').textContent==='Certificat d’inscripció' && document.querySelectorAll('.boto-certificat').length===1 && certificate.type==='INSCRIT','single inscription format');
         check(q('.prisma-certificate-journal').hidden && getComputedStyle(q('.prisma-certificate-journal')).display==='none','empty observation hidden but preview remains authorized');
+        check(Math.abs(middle(q('.prisma-certificate-format-options'))-middle(q('.prisma-certificate-formats')))<2,'inscription format centered');
+        check(q('.prisma-certificate-size').value==='width' && q('#prisma-certificate-preview').scrollTop===0,'new modal resets preview');
+        check(q('.prisma-certificate-download-icon') && q('.prisma-certificate-download-label').textContent==='Descarrega PDF','visible download label and decorative icon');
         // Real application click and response processing. Only endpoint
         // response is simulated; capture the generated browser download link.
         let posts=0, clicked=0, fail=false;
@@ -82,7 +99,9 @@ const harness = String.raw`
         const nativeClick=HTMLAnchorElement.prototype.click;
         HTMLAnchorElement.prototype.click=function(){ if(this.download){++clicked; return;} return nativeClick.call(this); };
         q('.download-certificat').click();
+        check(q('.download-certificat').disabled && q('.download-certificat').getAttribute('aria-busy')==='true' && q('.prisma-certificate-download-label').textContent==='Generant PDF…','pending download state');
         for(let i=0;i<100 && certificateDownloadInFlight;i++) await new Promise(resolve=>setTimeout(resolve,10));
+        check(q('.prisma-certificate-download-label').textContent==='Descarrega PDF' && q('.download-certificat').getAttribute('aria-busy')==='false','download label restored');
         check(posts===1 && clicked===1,'download POST and automatic click (posts='+posts+', clicks='+clicked+', pending='+certificateDownloadInFlight+', status='+q('#prisma-certificate-status').textContent+')');
         const ready=q('.prisma-certificate-pdf-ready');
         check(!ready.hidden && ready.href.startsWith('blob:') && ready.download==='certificat-42-inscrit.pdf','clickable fallback for blocked automatic download');
@@ -111,7 +130,7 @@ try {
     const html = '<!doctype html><html lang="ca"><head><meta charset="UTF-8"><meta name="prisma-student-edit" content="1"><style>'+css+'</style></head><body data-consulta-alumne-shell="1"><div class="mainpanel">'+modal+'</div><pre id="certificate-test-result">PENDING</pre>'+script(read('public/assets/vendor/jquery-3.6.1.min.js'))+script(source.slice(0,init)+harness)+'</body></html>';
     const file=path.join(dir,'fixture.html');
     fs.writeFileSync(file,html);
-    for(const viewport of ['1280,900','500,820']){
+    for(const viewport of ['1280,900','500,820','360,740']){
         const run=spawnSync(chrome,['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--disable-gpu','--window-size='+viewport,'--virtual-time-budget=3000','--dump-dom','file://'+file],{encoding:'utf8',timeout:45000,maxBuffer:8*1024*1024});
         assert.ifError(run.error);
         assert.equal(run.status,0,run.stderr);
