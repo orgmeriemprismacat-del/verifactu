@@ -69,6 +69,8 @@ try {
     }
     $response=new ReflectionMethod(Cur010IntranetEconomicPort::class,'cancellationResponse');
     check($response->invoke(null,['ok'=>true,'_http_status'=>200,'result'=>['ready'=>true,'diagnostic'=>'RUNTIME_READY']],'meriem_developer')['ready']===true,'current PAY readiness accepted');
+    $markerMissing=$response->invoke(null,['ok'=>true,'_http_status'=>200,'result'=>['ready'=>false,'diagnostic'=>'CUR010_WEB_TABLE_MISSING_INTRA_CUR010_EDITION_ADMISSION']],'meriem_developer');
+    check($markerMissing['ready']===false&&str_contains($markerMissing['diagnostic'],'intra_cur010_edition_admission'),'specific physical blocker visible');
     $oldProtocol=$response->invoke(null,['ok'=>true,'_http_status'=>200,'result'=>['qualified'=>false]],'meriem_developer');
     check($oldProtocol['ready']===false&&str_contains($oldProtocol['diagnostic'],'contracte antic'),'old PAY contract explicitly identified');
     $denied=$response->invoke(null,['ok'=>false,'_http_status'=>403,'code'=>'CUR010_PAY_ACL','secret'=>'not for display'],'meriem_developer');
