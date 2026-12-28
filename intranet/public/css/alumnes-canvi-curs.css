@@ -215,3 +215,19 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal
     background:linear-gradient(45deg,transparent 45%,currentColor 45%,currentColor 55%,transparent 55%),
                linear-gradient(-45deg,transparent 45%,currentColor 45%,currentColor 55%,transparent 55%);
 }
+
+/* V9 comparison, decision and expandable preview cards. */
+.cc9 .cc-compare {grid-template-columns: minmax(0,19fr) minmax(0,40.5fr) minmax(0,40.5fr)}
+.cc9 .cc-compare > * {min-width:0;overflow-wrap:anywhere}
+.cc9 .cc-compare-amount {display:flex;flex-direction:column;gap:4px}
+.cc9 .cc-compare-amount > b {color:#486aa9}
+.cc9 .cc-compare-amount > small {font-size:12px;color:#516c81}
+.cc9 .cc-compare-amount .cc-manual-reason {white-space:pre-wrap}
+.cc9 .cc-review-decision {border:1px solid #dce7ee;border-radius:8px;background:#f8fafc;padding:12px;margin:12px 0}
+.cc9 .cc-review-decision .cc-line b {text-align:left;font-weight:500;white-space:pre-wrap;overflow-wrap:anywhere}
+.cc9 .cc-effects details,.cc9 .cc-draft-mails details {border-bottom:1px solid #dce7ee;padding:7px 0;margin:0}
+.cc9 .cc-effects details:last-child,.cc9 .cc-draft-mails details:last-child {border-bottom:0}
+.cc9 .cc-mail-subject {font-size:15px;font-weight:650;margin:10px 0;overflow-wrap:anywhere}
+@media(max-width:640px) {
+    .cc9 .cc-compare {grid-template-columns:minmax(0,24fr) minmax(0,38fr) minmax(0,38fr)}
+}

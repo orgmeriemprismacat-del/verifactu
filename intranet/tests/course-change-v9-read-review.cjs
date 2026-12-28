@@ -123,7 +123,8 @@ assert(reader.includes('$event=$stmt->num_rows===0;'));
 assert(reader.includes('self::EVENT.$lock'));
 assert(reader.includes("IntranetCourseChangeNoticeData::eventScope($result['target'])"));
 assert(commandOwner.includes("if (!empty($review['target']['event'])&&!self::eligibleEvent($review)) return false;"));
-let eventTarget=false;
+const canonicalTreatment=d=>({NONE:'',KEEP:'reserva',REFUND_ALL:'devolucio-total',REFUND_PART:'devolucio-parcial',LINK_HOLD:'reserva-vinculada',REFUND_PART_HOLD:'parcial-pendent',DECIDE_LATER:'decisio-pendent'})[d.choice];
+let eventTarget=false, reviewOverride={};
 const commands=[];
 const body=new Control('main'), pending=[];
 const frameTitle=new Control('h2');
@@ -137,7 +138,7 @@ scope.window.PrismaCourseChange.mount(body,{source:initial,catalog},()=>true,(ta
             edition_relation:'SAME_COURSE_CODE_OTHER_EDITION',review_version:'abc',
             commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,
                 origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:3000,origin_management_fee_cents:null,fee_issue:'MISSING'},
-            confirmation:draft&&{enabled:true,status:'NONE',can_confirm:true},review:draft&&{...draft,adjustment:0,due:3000,refund:0,excess:0,destination_paid:6000,reserved_at_origin:0,kept_at_destination:0,pending:3000,mail:[],notice:[]}}));
+            confirmation:draft&&{enabled:true,status:'NONE',can_confirm:true},review:draft&&{...draft,treatment:canonicalTreatment(draft),adjustment:0,due:3000,refund:0,excess:0,destination_paid:6000,reserved_at_origin:0,kept_at_destination:0,pending:3000,mail:[],notice:[],...reviewOverride}}));
         return this;
     },fail(){}
 }),()=>{},(action,payload)=>{
@@ -173,12 +174,35 @@ assert(!go.disabled);
 // A separate mail preview uses the same server review, never the command.
 // Editing during the request invalidates its response.
 const previewMail=()=>body.all().find(el=>el.label==='Previsualitza els correus');
+body.querySelector('.cc-fold-moodle').open=true;
+body.querySelector('.cc-fold-tutor').open=false;
+body.querySelector('.cc-fold-pay').open=true;
 previewMail().onclick();
 assert(go.disabled);
 const reasonInput=body.all().find(el=>el.tag==='input'&&el.value==='Canvi de curs');
 reasonInput.value='Canvi revisat';reasonInput.oninput({target:reasonInput});
 pending.shift()();
 assert(!go.disabled&&previewMail());
+assert(body.querySelector('.cc-fold-moodle').open);
+assert(!body.querySelector('.cc-fold-tutor').open);
+assert(body.querySelector('.cc-fold-pay').open);
+const recover=()=>body.all().find(el=>el.label==='Recuperar càlcul').onclick();
+previewMail().onclick();
+recover();
+pending.shift()();
+assert(!go.disabled&&previewMail());
+go.onclick();
+recover();
+pending.shift()();
+assert(!go.disabled&&!body.children[0].hidden&&body.children[1].hidden);
+reviewOverride={treatment:'reserva'};
+go.onclick();pending.shift()();
+assert(!go.disabled&&body.children[1].hidden);
+assert.match(body.text,/distribució prevista dels imports no coincideix/);
+reviewOverride={adjustment:1};
+go.onclick();pending.shift()();
+assert(body.children[1].hidden&&commands.length===0);
+reviewOverride={};
 previewMail().onclick();
 pending.shift()();
 assert(!go.disabled&&commands.length===0);
@@ -282,7 +306,7 @@ scope.window.PrismaCourseChange.mount(feeBody,{source:feeSource,catalog},()=>tru
             commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,
                 origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:-3000,origin_management_fee_cents:1500},
             confirmation:{enabled:true,status:'NONE',can_confirm:true},
-            review:draft&&{...draft,adjustment:0,fee_prior:0,fee_increment:1500,due:-1500,refund:0,excess:1500,
+            review:draft&&{...draft,treatment:canonicalTreatment(draft),adjustment:0,fee_prior:0,fee_increment:1500,due:-1500,refund:0,excess:1500,
                 destination_paid:12000,reserved_at_origin:0,kept_at_destination:1500,pending:0,mail:[],notice:[],
                 ...(draft.choice==='LINK_HOLD'?{destination_paid:10500,reserved_at_origin:1500,kept_at_destination:0,treatment:'reserva-vinculada'}:{}),
                 ...(draft.choice==='REFUND_PART_HOLD'?{destination_paid:10500,reserved_at_origin:1500,
@@ -325,7 +349,7 @@ scope.window.PrismaCourseChange.mount(eventBody,{source:unpaid,catalog},()=>true
             commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,
                 origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:9000-paid},
             confirmation:{enabled:true,status:'NONE',can_confirm:true},equal_price_review:'PAY_OPEN',
-            review:draft&&{...draft,adjustment:0,due:9000-paid,refund:0,excess:0,destination_paid:paid,
+            review:draft&&{...draft,treatment:canonicalTreatment(draft),adjustment:0,due:9000-paid,refund:0,excess:0,destination_paid:paid,
                 reserved_at_origin:0,kept_at_destination:0,pending:9000-paid,mail:[],notice:[]}});
         return this;
     },fail(){}}),()=>{},(action,payload)=>{
@@ -384,7 +408,7 @@ scope.window.PrismaCourseChange.mount(eventOriginBody,{source:eventOrigin,catalo
             commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,origin_price_cents:10000,
                 target_price_cents:9000,projected_difference_without_fee_cents:3000},
             confirmation:{enabled:true,status:'NONE',can_confirm:true},
-            review:draft&&{...draft,adjustment:0,due:3000,refund:0,excess:0,destination_paid:6000,reserved_at_origin:0,
+            review:draft&&{...draft,treatment:canonicalTreatment(draft),adjustment:0,due:3000,refund:0,excess:0,destination_paid:6000,reserved_at_origin:0,
                 kept_at_destination:0,pending:3000,mail:[{role:'alumne',subject:'Prova',recipient:'fixture@example.invalid',html:'<p>Text</p>'}],notice:[]}});
         return this;
     },fail(){}}),()=>{},()=>assert.fail('Jornada source cannot confirm'));
@@ -414,7 +438,7 @@ for (const paid of [0,6000]) for (const targetEvent of [false,true]) {
                 commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,origin_price_cents:10000,
                     target_price_cents:9000,projected_difference_without_fee_cents:9000-paid},
                 confirmation:{enabled:true,status:'NONE',can_confirm:true},
-                review:draft&&{...draft,adjustment:0,due:9000-paid,refund:0,excess:0,destination_paid:paid,
+                review:draft&&{...draft,treatment:canonicalTreatment(draft),adjustment:0,due:9000-paid,refund:0,excess:0,destination_paid:paid,
                     reserved_at_origin:0,kept_at_destination:0,pending:9000-paid,mail:[],notice:[]}});
             return this;
         },fail(){}}),()=>{},(action,payload)=>{orders.push({action,payload});return {done(){return this;},fail(){}};});
@@ -445,7 +469,7 @@ scope.window.PrismaCourseChange.mount(editedBody,{source:editedSource,catalog},(
             commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:14000,origin_price_cents:10000,
                 target_price_cents:9000,projected_difference_without_fee_cents:-3000,origin_management_fee_cents:1500},
             confirmation:{enabled:true,status:'NONE',can_confirm:true},
-            review:draft&&{...draft,adjustment:9000-draft.price,fee_prior:0,fee_increment:1500,due:2500,refund:0,excess:0,
+            review:draft&&{...draft,treatment:canonicalTreatment(draft),adjustment:9000-draft.price,fee_prior:0,fee_increment:1500,due:2500,refund:0,excess:0,
                 destination_paid:12000,reserved_at_origin:0,kept_at_destination:0,pending:2500,mail:[],notice:[]}});
         return this;
     },fail(){}}),()=>{},()=>assert.fail('Only preview'));
@@ -507,6 +531,17 @@ documents(partialInvoice,{economic_evidence:{status:'DOCUMENTS_ONLY',incomplete:
 assert.match(partialInvoice.text,/Total factura 180,00/);
 assert.match(partialInvoice.text,/Total de les línies vinculades 200,00/);
 assert.match(partialInvoice.text,/Factura del SIF localitzada/);
+for(const direct of [true,false]) {
+    const docPanel=new Control('main');
+    documents(docPanel,{economic_evidence:{status:'DOCUMENTS_ONLY',incomplete:false,rows:[
+        {number:'FIXTURE-DIRECT',total:'100.00',type:'F1',direct,exclusive:true,historical:false,before_payment:false,corrects:[],
+            lines:[{label:'Curs',amount:'100.00'}],allocations:[{type:'CHARGE',amount:'100.00'}],pdf:[]}
+    ]}},{title:'Destí'},{origin_price_cents:10000,target_price_cents:6000,standard_cents:6000,rule:'STANDARD'},
+        {},{price:6000,fee:0,paid:10000,adjustment:0,due:-4000},'REVIEW',undefined,true);
+    assert(docPanel.querySelector('.cc-fold-invoices').open);
+    assert.equal(docPanel.text.includes('Rectificativa orientativa'),direct);
+}
+
 
 const corporateCss=read('public/css/alumnes-canvi-curs.css');
 const scopedCss=corporateCss.slice(corporateCss.indexOf('/* UC071 owns the V9 palette'));
@@ -523,7 +558,7 @@ for(const [selector,background] of [
 }
 assert(scopedCss.includes('margin:0 0 0 auto!important'));
 assert(scopedCss.includes('justify-content:space-between!important'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.css?ver=20261228-v9-parity'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.css?ver=20261228-v9-review'));
 console.log('PASS scoped corporate palette and partial-invoice explanation (source/DOM fixtures)');
 
 // Exercise the actual scoped callback, with transport fixtures only. No
@@ -586,8 +621,8 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.20-uc071'));
-console.log('PASS UC071 DEV 9.20 source contracts for SIF, WEB, history and writer (no PHP/network)');
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.21-uc071'));
+console.log('PASS UC071 DEV 9.21 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");
 const batchEnd=endpoint.indexOf("if (in_array($payload['action'] ?? null,['payment_method_search'",batchStart);

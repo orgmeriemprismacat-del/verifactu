@@ -6048,7 +6048,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 
 ### 28/12/2026 · DEC-INTRA-CANVI-V9-PARITAT-2026-12-28-01
 
-[Paritat V9 i consulta de baixes](DEC-INTRA-CANVI-V9-PARITAT-2026-12-28-01.md): mandat de Meriem per corregir disseny i incidències UC071, sense modificar el mode transitori. Imatges/iconografia V9, tarifa, distinció WEB/Moodle, relectura de formes de pagament, X amb comparació de tarifes sense autoritzar moviments. Node/DOM PASS; PHP i DEV 9.20 NV; NO GO operatiu i flags intactes.
+[Paritat V9 i consulta de baixes](DEC-INTRA-CANVI-V9-PARITAT-2026-12-28-01.md): mandat de Meriem per corregir disseny i incidències UC071, sense modificar el mode transitori. Imatges/iconografia V9, tarifa, distinció WEB/Moodle, relectura de formes de pagament, X amb comparació de tarifes sense autoritzar moviments. Node/DOM PASS; PHP i DEV 9.20 NV; NO GO operatiu i flags intactes. Seguiment 9.21: [revisió i esborrany immutable](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-28-uc071-revisio-immutable-v9.md), Node PASS; DEV observat encara a 9.17, sense verificació 9.21.
 
 ### 28/12/2026 · DEC-INTRA-CONSULTA-CERTIFICATS-VISOR-2026-12-28-01
 
