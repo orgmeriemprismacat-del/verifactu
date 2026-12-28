@@ -455,3 +455,5 @@ svc-fac044-intake). Sense nous permisos, dades, claus, flags o simulacions.
 Pendent aprovar l'evidència real a fonts independents, provisió i executar
 DEV. [Decisió](../01-governanca/DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28.md)
 i [contracte FTP](../../documentacio/07-operacio-i-desplegaments/FAC044-DEV-TITULARITAT-OPERATIVA-2026-12-28.md).
+
+**Seguiment FAC-036 (28/12/2026):** [custòdia TPV externa conjunta V7 i preservació de parts consumides](../01-governanca/DEC-INTRA-FAC036-TPV-EXTERN-V7-CONJUNT-2026-12-28-01.md). Una CHARGE i repartiment verificat PACK/GRUP, membres CURS/USOC amb cobertura V7 i F1 REGAL/USOC entitat originals; regularització limitada a parts lliures amb parts consumides intactes. Primera emissió especialista conjunta sense cobertura, reatribució de fons consumits i QA física pendents. Sense flags ni DDL.

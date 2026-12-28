@@ -376,10 +376,12 @@ final class SharedRecipientScopeRepository
             $external=\Prisma\Sif\Service\ManualExternalTpvInvoiceReceipt::verifiedSharedHistorical($db,$payment,$uuidOperation,$idpag,$source);
             $multi=$external['multifiscal_recipients']??null;
             $cross=($external['cross_family']??false)===true;
-            if($cross){$local=array_fill_keys(array_column($external['allocations'],'uuid_factura'),true);$allocationRows=array_values(array_filter($allocationRows,static fn($r)=>isset($local[$r['UUID_FACTURA']])));}
+            if($cross){$local=[];$memberParts=[];foreach($external['allocations'] as $x)$local[$x['uuid_factura']]=$this->cents($x['amount']);
+                foreach($external['native']['attributions'] as $x)$memberParts[$x['uuid_factura']]['M:'.$x['id_insc']]=$this->cents($x['amount']);
+                $allocationRows=array_values(array_filter($allocationRows,static fn($r)=>isset($local[$r['UUID_FACTURA']])));}
 
             foreach ($allocationRows as $allocation) {
-                $invoice = $allocation['UUID_FACTURA']; $amount = $this->cents($allocation['IMPORT_ASSIGNAT'] ?? null);
+                $invoice = $allocation['UUID_FACTURA']; $physical = $this->cents($allocation['IMPORT_ASSIGNAT'] ?? null);$amount=$cross?($local[$invoice]??0):$physical;
                 if (!isset($invoiceMap[$invoice]) || $amount <= 0) throw SifException::conflict('Recipient payment has a foreign or empty fiscal allocation');
                 $key = $invoiceMap[$invoice]['recipient_key'];
                 if($multi!==null){
@@ -391,14 +393,21 @@ final class SharedRecipientScopeRepository
                 if(isset($native[$invoice])){
                     $event=null;
                     foreach($native[$invoice]['events'] as $candidate)if($candidate['uuid']===$uuidPayment)$event=$candidate;
-                    if(($event['kind']??null)!=='CHARGE'||$event['amount']!==$amount)
+                    if(($event['kind']??null)!=='CHARGE'||$event['amount']!==$physical)
                         throw SifException::conflict('Recipient CHARGE has no exact native fiscal attribution');
                     $memberAmount=0;
+                    $seenLocal=[];
                     foreach($event['allocations'] as $target=>$part)if(str_starts_with($target,'M:')){
                         $mapping=$nativeLineMap[$native[$invoice]['course_line_id'].':'.substr($target,2)]??null;
-                        if(!$mapping||$mapping['uuid_factura']!==$invoice)throw SifException::conflict('Recipient CHARGE contains a foreign member');
-                        $memberAmount+=$part;
+                        if($cross&&!isset($memberParts[$invoice][$target])){
+                            if($mapping&&$mapping['uuid_factura']===$invoice)throw SifException::conflict('Recipient CHARGE omitted a local member');
+                            continue;
+                        }
+                        if(!$mapping||$mapping['uuid_factura']!==$invoice||($cross&&$memberParts[$invoice][$target]!==$part))throw SifException::conflict('Recipient CHARGE contains a foreign member');
+                        $memberAmount+=$part;$seenLocal[$target]=$part;
                     }
+                    if($cross){$expectedLocal=$memberParts[$invoice]??[];ksort($expectedLocal);ksort($seenLocal);
+                        if($seenLocal!==$expectedLocal||$memberAmount!==$amount)throw SifException::conflict('Recipient joint native allocation differs from custody');}
                 }
                 if($memberAmount>0){
                     $commercialAllocated+=$memberAmount;
@@ -412,7 +421,7 @@ final class SharedRecipientScopeRepository
                 WHERE fm.UUID_PAYMENT=? ORDER BY fm.ID FOR UPDATE', [$uuidPayment]);
             $fundByInvoice = [];
             foreach ($funds as $fund) {
-                if($cross&&!isset($local[$fund['UUID_FACTURA']]))continue;
+                if($cross&&(!isset($local[$fund['UUID_FACTURA']])||($fund['UUID_OPERATION']??null)!==$uuidOperation))continue;
                 $invoice = $fund['UUID_FACTURA'] ?? null; $lineId = (int) ($fund['ID_FACTURA_LINIA'] ?? 0);
                 $memberKey=$lineId.':'.(int)($fund['ID_INSC_DESTI']??0);
                 $mapping = $nativeLineMap[$memberKey]??$fiscalLineMap[$lineId]??null; $amount = $this->cents($fund['IMPORT'] ?? null);

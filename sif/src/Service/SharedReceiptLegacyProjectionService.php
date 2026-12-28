@@ -341,6 +341,14 @@ final class SharedReceiptLegacyProjectionService
                     if($event['uuid']===$payment&&array_filter($keys,static fn($key)=>str_starts_with($key,'M:')&&in_array((int)substr($key,2),$family['ids'],true))!==[])$seenPayment=true;
                 }
             }
+            foreach($nativeCharges as $charge=>$n){
+                $receipt=InvoicePaymentLinkService::one($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$charge]);
+                if(!$receipt||$receipt['IDPAG']!==null||!str_starts_with((string)$receipt['IDEMPOTENCY_KEY'],ManualExternalTpvInvoiceReceipt::PREFIX))continue;
+                $local=ManualExternalTpvInvoiceReceipt::verifiedSharedHistorical($db,$receipt,$operation,$idpag,$type);
+                if(($local['cross_family']??false)!==true)throw SifException::conflict('UC004 joint native receipt missing family custody');
+                $n=0;foreach($local['allocations'] as $alloc)if(isset($accounts[$alloc['uuid_factura']]))$n+=$this->cents($alloc['amount']);
+                if($n===0)unset($nativeCharges[$charge]);else $nativeCharges[$charge]=$n;
+            }
             // No unbound member, no orphan operation receipt, and no
             // foreign allocations hidden behind an otherwise valid journal.
             $uncovered=[];
@@ -614,8 +622,8 @@ final class SharedReceiptLegacyProjectionService
                     $crossReceipts[$pay]=$proof;
                 }
             }
-            if($crossReceipts[$pay]!==null){$proof=$crossReceipts[$pay];if(!in_array($row['UUID_FACTURA'],array_column($proof['allocations'],'uuid_factura'),true))throw SifException::conflict('Cross-family projection includes foreign allocation');
-                $row['RECEIPT_AMOUNT']=$row['GLOBAL_ALLOCATED']=$proof['native']['route']['receipt_amount'];}
+            if($crossReceipts[$pay]!==null){$proof=$crossReceipts[$pay];$amounts=array_column($proof['allocations'],'amount','uuid_factura');if(!isset($amounts[$row['UUID_FACTURA']]))continue;
+                $row['AMOUNT']=$amounts[$row['UUID_FACTURA']];$row['RECEIPT_AMOUNT']=$row['GLOBAL_ALLOCATED']=$proof['native']['route']['receipt_amount'];}
             $allocations[] = [
                 'uuid_payment' => (string) $row['UUID_PAYMENT'],
                 'uuid_factura' => (string) $row['UUID_FACTURA'],

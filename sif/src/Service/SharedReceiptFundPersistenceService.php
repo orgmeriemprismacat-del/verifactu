@@ -230,7 +230,7 @@ final class SharedReceiptFundPersistenceService
             }
             $wanted[$uuid] = $this->cents($row['amount'] ?? null);
         }
-        if($cross)$actual=array_intersect_key($actual,$wanted);
+        if($cross){ManualExternalTpvInvoiceReceipt::assertActiveJointAllocations($db,$uuidPayment,$actual);return;}
         ksort($actual, SORT_STRING);
         ksort($wanted, SORT_STRING);
         if ($actual !== $wanted) {

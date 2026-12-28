@@ -422,12 +422,12 @@
         if(mode.value==='FIRST'){
           payerType=select(fields,'Pagador acreditat',[['PERSON','Persona'],['ENTITY','Entitat']]);payerHash=control(fields,'SHA-256 del document acreditat del pagador');
           if(group){
-            recipientMode=select(fields,'Destinataris fiscals',[['ORIGINAL','Un destinatari original'],['MULTIFISCAL','Diversos destinataris de la mateixa compra'],['CROSS_FAMILY','Un cobrament de diverses compres PACK/GRUP']]);
+            recipientMode=select(fields,'Destinataris fiscals',[['ORIGINAL','Un destinatari original'],['MULTIFISCAL','Diversos destinataris de la mateixa compra'],['CROSS_FAMILY','Un cobrament de diversos expedients i quotes']]);
             operationUuid=control(fields,'UUID de l’operació SIF (opcional, si hi ha diversos destinataris)');
             billingFields.province=control(fields,'Província fiscal original');
-            otherFamilies=control(fields,'Altres compres del rebut (PACK:IDPAG o GRUP:IDPAG, separades per comes)');
+            otherFamilies=control(fields,'Altres expedients (PACK, GRUP, CURS, USOC_STUDENT o USOC_ENTITY : IDPAG; REGAL : ID regal)');
             const toggle=()=>{otherFamilies.parentElement.hidden=recipientMode.value!=='CROSS_FAMILY';operationUuid.parentElement.hidden=recipientMode.value!=='MULTIFISCAL';billingFields.province.parentElement.hidden=recipientMode.value!=='ORIGINAL';};recipientMode.addEventListener('change',toggle);toggle();
-            splitInput=control(fields,'Repartiment acreditat: ID inscripció:import en euros, separat per comes','text','');
+            splitInput=control(fields,'Repartiment acreditat: ID inscripció:euros, G:ID regal:euros, U:IDPAG entitat USOC:euros','text','');
           }else{
             for(const [key,label] of Object.entries({name:'Nom o raó social',nif:'NIF',address:'Adreça',cp:'Codi postal',city:'Població',province:'Província',country:'País (ISO)',email:'Correu fiscal'}))
               billingFields[key]=control(fields,label,key==='email'?'email':'text',key==='country'?'ES':'');
@@ -457,15 +457,15 @@
           if(group){
             billing=recipientMode.value==='MULTIFISCAL'?{mode:'MULTIFISCAL',uuid_operation:operationUuid.value.trim()}:{mode:'ORIGINAL',province:billingFields.province.value.trim()};
             if(recipientMode.value==='CROSS_FAMILY'){
-              const families=[{kind:k,idpag:pag}],seen=new Set([pag]);
-              for(const token of otherFamilies.value.split(',')){const match=token.trim().toUpperCase().match(/^(PACK|GRUP):([1-9]\d{0,9})$/);if(!match||seen.has(Number(match[2])))throw new Error('Indica compres diferents. Exemple: PACK:123, GRUP:456');seen.add(Number(match[2]));families.push({kind:match[1],idpag:Number(match[2])});}
+              const families=[{kind:k,idpag:pag}],seen=new Set(['P:'+pag]);
+              for(const token of otherFamilies.value.split(',')){const match=token.trim().toUpperCase().match(/^(PACK|GRUP|CURS|USOC_STUDENT|USOC_ENTITY|REGAL):([1-9]\d{0,9})$/);if(!match||seen.has((match[1]==='REGAL'?'G:':'P:')+match[2]))throw new Error('Indica expedients diferents. Exemple: PACK:123, CURS:456');seen.add((match[1]==='REGAL'?'G:':'P:')+match[2]);families.push({kind:match[1],idpag:Number(match[2])});}
               billing={mode:'CROSS_FAMILY',families};
               p.operation_reference=families.map(f=>f.kind+':'+f.idpag).sort().join('|');if(p.operation_reference.length>80)throw new Error('La referència conjunta supera 80 caràcters. Cal revisar l’evidència comercial.');
             }
             if(splitInput.value.trim())for(const item of splitInput.value.split(',')){
-              const m=item.trim().match(/^(\d+):(\d+)(?:\.(\d{1,2}))?$/);if(!m||split['M:'+m[1]])throw new Error('Repartiment no vàlid. Exemple: 123:60.00, 124:40.00');
-              const cents=Number(m[2])*100+Number((m[3]||'').padEnd(2,'0'));if(!Number.isSafeInteger(cents)||cents<=0)throw new Error('Import de repartiment no vàlid.');
-              split['M:'+m[1]]=cents;
+              const m=item.trim().toUpperCase().match(/^(?:(M|G|U):)?(\d+):(\d+)(?:\.(\d{1,2}))?$/);const key=m?(m[1]||'M')+':'+m[2]:null;if(!m||split[key]||(m[1]&&m[1]!=='M'&&recipientMode.value!=='CROSS_FAMILY'))throw new Error('Repartiment no vàlid. Exemple: 123:60.00, G:124:40.00');
+              const cents=Number(m[3])*100+Number((m[4]||'').padEnd(2,'0'));if(!Number.isSafeInteger(cents)||cents<=0)throw new Error('Import de repartiment no vàlid.');
+              split[key]=cents;
             }
           }else billing=Object.fromEntries(Object.entries(billingFields).map(([k,f])=>[k,f.value.trim()]));
           return {kind:k,anchor,idpag:pag,billing,delivery:delivery.value,...p,payer_type:payerType.value,payer_hash:payerHash.value.trim(),split};

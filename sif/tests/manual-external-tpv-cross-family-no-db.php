@@ -37,4 +37,30 @@ check($v['before']===[$a=>3000]&&$v['after']===[$a=>1000,$b=>2000]&&$v['members'
 reject(fn()=>Correction::vector($pay,$old,$lots,99),'unrelated anchor');
 reject(fn()=>Correction::vector($pay,$old,[$lots[0],$lots[0]],1),'duplicate lot');
 $bad=$old;$bad[0]['IMPORT_ASSIGNAT']='30.01';reject(fn()=>Correction::vector($pay,$bad,$lots,1),'overallocated original');
+// Two commercial families and a direct CURS member may share one
+// physical V7 root. Dedicated entity shares remain distinct allocations.
+$c='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+$d='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+$e='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+$jointFamilies=[['kind'=>'PACK','idpag'=>23],['kind'=>'GRUP','idpag'=>90],['kind'=>'CURS','idpag'=>91],['kind'=>'USOC_STUDENT','idpag'=>92],['kind'=>'REGAL','idpag'=>23],['kind'=>'USOC_ENTITY','idpag'=>93]];
+$allSplit=['M:1'=>1000,'M:4'=>2000,'M:5'=>300,'M:6'=>400,'G:23'=>500,'U:93'=>600];
+[$m,$ent]=Cross::separateEntityShares($jointFamilies,$allSplit);
+check($m===['M:1'=>1000,'M:4'=>2000,'M:5'=>300,'M:6'=>400]&&$ent===['G:23'=>500,'U:93'=>600],'entity selectors preserve ledger separation');
+reject(fn()=>Cross::separateEntityShares($jointFamilies,array_diff_key($allSplit,['G:23'=>true])),'missing gift slice');
+$alloc=static fn($u,$amount)=>['uuid_factura'=>$u,'amount'=>$amount,'allocation_type'=>'INVOICE_PAYMENT'];
+$direct=static fn($kind,$pag,$id,$amount,$n)=>['scope'=>['kind'=>$kind,'shared_idpag'=>$pag,'uuid_factura'=>$a,'members'=>[['id_insc'=>$id]]],'allocations'=>[$alloc($a,$amount)],'multifiscal_recipients'=>$r1,'native_direct'=>['root'=>$a,'split'=>['M:'.$id=>$n]]];
+$entity=static fn($kind,$pag,$u,$key,$amount,$n,$members)=>['scope'=>['kind'=>$kind,'shared_idpag'=>$pag,'uuid_factura'=>$u,'members'=>$members],'allocations'=>[$alloc($u,$amount)],'multifiscal_recipients'=>[$u=>'12345678Z'],'entity_direct'=>['root'=>$u,'key'=>$key,'cents'=>$n]];
+$group=$family('GRUP',90,'op2',[4],$alloc($a,'20.00'),$r1,4);
+$parts=[$family('PACK',23,'op1',[1,2],$alloc($a,'10.00'),$r1,1),$group,$direct('CURS',91,5,'3.00',300),$direct('USOC_STUDENT',92,6,'4.00',400),
+    $entity(\Prisma\Sif\Service\GiftInvoiceLinkScope::KIND,23,$c,'G:23','5.00',500,[]),
+    $entity(\Prisma\Sif\Service\UsocEntityInvoiceLinkScope::KIND,93,$d,'U:93','6.00',600,[['id_insc'=>7]])];
+$joint=['scope'=>['kind'=>'MIXED_SHARED','members'=>array_map(static fn($id)=>['id_insc'=>$id],[1,2,4,5,6,7])],'idpag'=>null,
+    'allocations'=>Cross::aggregateAllocations(array_merge(...array_column($parts,'allocations'))),'multifiscal_recipients'=>$r1+[$c=>'12345678Z',$d=>'12345678Z'],'families'=>$parts];
+check($joint['allocations'][0]['amount']==='37.00'&&count($joint['allocations'])===3,'one consolidated allocation per physical root');
+Cross::assertPlan($joint,'48.00',$allSplit);
+$bad=$joint;$bad['families'][3]['native_direct']['split']=['M:5'=>400];reject(fn()=>Cross::assertPlan($bad,'48.00',$allSplit),'direct member mismatch');
+$bad=$joint;$bad['families'][4]['entity_direct']['cents']=499;reject(fn()=>Cross::assertPlan($bad,'48.00',$allSplit),'entity cent mismatch');
+Correction::assertPreservedLeg($a,['before'=>[$a=>3000],'after'=>[$a=>3000]],$old);
+reject(fn()=>Correction::assertPreservedLeg($a,$v,$old),'spent leg would move');
+reject(fn()=>Correction::assertPreservedLeg($a,['before'=>[$a=>3000],'after'=>[$a=>3000]],[$old[0],$old[0]]),'ambiguous protected row');
 echo "PASS cross-family receipt and allocation vector policies\n";
