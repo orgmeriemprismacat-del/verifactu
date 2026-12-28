@@ -1833,3 +1833,30 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money button[aria-pressed=true] {
     background:#486aa9!important;color:white!important;border-color:#486aa9!important;
 }
+
+/* Els camps editables de diners han de ser visibles també quan són buits. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money :is(input,textarea,select).form-control {
+    display:block;
+    width:100%;
+    margin-top:4px;
+    min-height:38px;
+    padding:7px 10px!important;
+    border:1px solid #879bb7!important;
+    border-radius:6px!important;
+    background-color:#fff!important;
+    color:#263e59!important;
+    font-size:16px;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money select.form-control {
+    appearance:auto!important;
+    background-image:none!important;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money .form-control:focus {
+    outline:2px solid #486aa9!important;
+    outline-offset:1px;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money .form-control:is(:disabled,[readonly]) {
+    background-color:#f1f5f9!important;
+}

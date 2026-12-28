@@ -5621,6 +5621,10 @@ es mantenen. [Evidència i límits #2221](../../documentacio/05-proves-i-evidenc
 **Seguiment tècnic UC071 · 27/12:** conciliació #2221 amb productor i handoff fiscal multiàmbit natius de main; es manté el contracte de despeses separat i s'evita el prebloqueig del diari anterior al CAS. [Revisió i límits](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-uc071-reconciliacio-main.md). Sense nova decisió fiscal ni activació.
 
 
+### 28/12/2026 · Gestió de diners · Revisió visual i casos ordinaris
+
+Per petició de Meriem, primer es comproven les accions ordinàries. En mòbil els camps buits de traspàs eren invisibles. Es delimiten els camps i el focus només a Gestió de diners, preservant el shell. Chromium local comprova import parcial, romanent, excés, total i canvi de sentit. La prova SQLite REGAL comprova les dues guardes FAC044 incloent walletMulti i usocInvoice, en lloc de pressuposar l’ordre antic. Sense canvis al motor ni als flags. DEV autenticat pendent.
+
 ### 28/12/2026 · Gestió de diners · Conservació protegida FAC044
 
 Seguiment de la petició de Meriem de recuperar Gestió de diners en mode transitori. «Conservar els diners» només navegava a l’expedient. Ara permet conservar la reserva individual de baixa o anul·lació, amb acord i justificació, o autoritzar explícitament un retorn parcial per lots i conservar la resta. Es reutilitza FAC044 amb permisos, versió i relectura WEB i SIF. Es descarten el saldo genèric i l’execució bancària des de Consulta alumne. Cap flag activat. Proves locals de contracte PHP i Chromium. Pendent de sessió i validació DEV.
