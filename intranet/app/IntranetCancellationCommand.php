@@ -365,13 +365,22 @@ final class IntranetCancellationCommand
         return ['tutor_hash'=>$tutor];
     }
 
-    /** Legacy authenticated sessions can contain Text objects or strings.
-     * Preserve the exact existing snapshot bytes for already stored intents. */
+    /** Profile metadata is not the authenticated actor or its permissions.
+     * Usuari legitimately retains null for an unset name part or department.
+     * Preserve bytes for already stored intents; never invent a signature. */
     private static function operatorText(mixed $value):string
     {
+        if ($value===null) return '';
         if (is_object($value)&&method_exists($value,'get')) $value=$value->get();
         self::ensure(is_string($value),'Dades de l’operador no verificades.');
         return $value;
+    }
+
+    private static function operatorSignature(Usuari $user):array
+    {
+        $author=trim(self::operatorText($user->getNom()).' '.self::operatorText($user->getCognom()));
+        self::ensure($author!=='','El nom de l’operador no està informat al perfil de la intranet.');
+        return ['author'=>$author,'department'=>self::operatorText($user->getDepart())];
     }
 
     /** Private WEB snapshot. Never include it in the SIF request or the resumed form. */
@@ -386,11 +395,11 @@ final class IntranetCancellationCommand
             $course['TUTOR_NOM']=$recipient['NOM'];
         }
         $student=self::one($db,'SELECT NOM,COGNOMS FROM inscripcions WHERE ID=? AND DNI=?',[$row['ID'],$row['DNI']]);
-        $author=trim(self::operatorText($user->getNom()).' '.self::operatorText($user->getCognom()));
-        self::ensure($student && $author!=='');
+        $signature=self::operatorSignature($user);
+        self::ensure((bool)$student);
         return ['student_hash'=>self::fingerprint([$student['NOM'],$student['COGNOMS'],$row['CORREU'],$row['Grup']]),
-            'author'=>$author,
-            'department'=>self::operatorText($user->getDepart()),
+            'author'=>$signature['author'],
+            'department'=>$signature['department'],
             'course'=>array_intersect_key($course,array_flip(['DATAI','TITOL','TUTOR_NOM'])),
             'more'=>self::one($db,IntranetEnrollmentAcademicReader::OTHER_ACTIVE_SQL,
                 [$row['ID'],$row['usuari'],$row['DNI']])!==null];

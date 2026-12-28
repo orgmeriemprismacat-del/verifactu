@@ -66,6 +66,13 @@ final class InvoiceQueryService
         }
         $sources=static fn(array $rows):array=>array_map(
             static fn(array $r):array=>['SOURCE_TYPE'=>$r['SOURCE_TYPE']??null,'SOURCE_ID'=>$r['SOURCE_ID']??null],$rows);
+        // Keep source evidence for scope/exclusivity but include display fields
+        // only for a line directly attributed to this exact selected enrollment.
+        // Inherited rectification links and other participants remain source-only.
+        $selectedLines=array_map(static function(array $r)use($linked):array {
+            $source=['SOURCE_TYPE'=>$r['SOURCE_TYPE']??null,'SOURCE_ID'=>$r['SOURCE_ID']??null];
+            return $linked($r)?$source+array_intersect_key($r,array_flip(['CONCEPTE','DETALL','TOTAL'])):$source;
+        },$lines);
         $status=strtoupper((string)($invoice['ESTAT_FACTURA']??''));
         $type=strtoupper((string)($invoice['TIPUS_FACTURA']??''));
         $series=strtoupper((string)($invoice['TIPUS_SERIE']??''));
@@ -76,6 +83,7 @@ final class InvoiceQueryService
         }
         $view=['ok'=>true,'invoice'=>[
             'uuid_factura'=>$uuid,'num_visible'=>$invoice['NUM_VISIBLE']??null,
+            'tipus_factura'=>$type,
             'data_emissio'=>$invoice['DATA_EMISSIO']??null,'estat_factura'=>$invoice['ESTAT_FACTURA']??null,
             'estat_cobrament'=>$invoice['ESTAT_COBRAMENT']??null,
             'totals'=>['total'=>$invoice['TOTAL']??null],
@@ -83,7 +91,7 @@ final class InvoiceQueryService
             'is_rectified_original'=>$status==='RECTIFIED',
             'is_historical'=>$status==='HISTORICAL'||strtoupper((string)($invoice['ESTAT_AEAT']??''))==='NO_VERIFACTU'
                 ||strtoupper((string)($invoice['SOURCE_CHANNEL']??''))==='MIGRACIO',
-            ],'lines'=>$sources($lines),'relations'=>$sources($relations),'resolved_relations'=>$sources($resolved),
+            ],'lines'=>$selectedLines,'relations'=>$sources($relations),'resolved_relations'=>$sources($resolved),
             'documents'=>$documents];
         $projected=$this->visibility->project($actor,$view);
         // MINIMAL and denied scopes do not carry relation evidence.

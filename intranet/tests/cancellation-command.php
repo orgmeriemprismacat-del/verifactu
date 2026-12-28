@@ -9,6 +9,26 @@ function reject2008(array $payload,int $paid=9000): void {
     catch (RuntimeException $error) { verify2008($error->getCode()===409); return; }
     throw new RuntimeException('Invalid request allowed');
 }
+// A real legacy Usuari may have no department, not a missing identity.
+require_once __DIR__.'/../app/Text.php';
+require_once __DIR__.'/../app/Usuari.php';
+require_once __DIR__.'/../app/SifAuthenticatedActor.php';
+$signature=new ReflectionMethod(IntranetCancellationCommand::class,'operatorSignature');
+$operator=new Usuari();$operator->setUsuari('operator');$operator->setRols('1');
+$operator->setNom('Nom');$operator->setCognoms('Cognoms');
+verify2008($operator->getDepart()===null);
+verify2008(SifAuthenticatedActor::fromUser($operator)===['operator',['1']]);
+verify2008($signature->invoke(null,$operator)===['author'=>'Nom Cognoms','department'=>'']);
+$operator->setDepartament('Departament');
+verify2008($signature->invoke(null,$operator)===['author'=>'Nom Cognoms','department'=>'Departament']);
+$withoutSurname=new Usuari();$withoutSurname->setNom('Nom');
+verify2008($signature->invoke(null,$withoutSurname)===['author'=>'Nom','department'=>'']);
+try {
+    $signature->invoke(null,new Usuari());
+    throw new LogicException('Missing operator display name accepted');
+} catch (IntranetCancellationValidation $error) {verify2008($error->getCode()===409);}
+echo "OK authenticated operator optional signature metadata\n";
+
 $base=['reason'=>'Motiu','notes'=>'Test','skip'=>true,'partial'=>'','choice'=>'NO_PAYMENT'];
 $zero=IntranetCancellationCommand::normalize($base,0);
 // The DEV preflight must explain the real field limit, not return a generic
