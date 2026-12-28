@@ -178,11 +178,39 @@ final class CourseCancellationIngressFence
         });
     }
 
-    private static function assertEditionNotCancelled(PDO $web,string $scope):void
+    /** UC071 destination only. No fallback for an existing or cancelled curs. */
+    public static function courseChangeEvent(PDO $web,array $edition,string $marker):array
+    {
+        $suffix=$web->inTransaction()?' FOR SHARE':'';
+        if (self::query($web,'SELECT 1 FROM curs WHERE ANY=? AND MES=? AND CURS=? LIMIT 1'.$suffix,
+            $edition)->fetchColumn()!==false) throw SifException::conflict('UC071 conflicting course edition');
+        $rows=self::query($web,'SELECT ANY,MES,CODI_CURS,TITOL,DATAI,DATAF,HORES,ID_PREU
+            FROM jornades WHERE ANY=? AND MES=? AND CODI_CURS=? LIMIT 2'.$suffix,$edition)->fetchAll(PDO::FETCH_NUM);
+        if (count($rows)!==1||in_array(null,$rows[0],true))
+            throw SifException::unavailable('UC071 jornada unavailable');
+        $fields=array_map('strval',$rows[0]);
+        if (array_slice($fields,0,3)!==array_map('strval',$edition)
+            ||!hash_equals($marker,hash('sha256',json_encode(['UC071_JORNADA_V1',$fields],JSON_THROW_ON_ERROR))))
+            throw SifException::conflict('UC071 jornada changed');
+        return $fields;
+    }
+
+    private static function assertEditionNotCancelled(PDO $web,string $scope,?int $changeOrigin=null):void
     {
         [$year,$month,$course]=explode(':',$scope,3);
         $rows=self::query($web,'SELECT `ANY`, MES, CURS, ESTAT FROM curs WHERE `ANY`=? AND MES=? AND CURS=?'
             .($web->inTransaction()?' FOR SHARE':''),[$year,$month,$course])->fetchAll(PDO::FETCH_ASSOC);
+        if ($rows===[]&&$changeOrigin!==null) {
+            $requests=self::query($web,'SELECT reviewed_input FROM intra_course_change_request_2007 WHERE source_id=?',
+                [$changeOrigin])->fetchAll(PDO::FETCH_COLUMN);
+            if (count($requests)!==1) throw SifException::unavailable('UC071 request missing');
+            $input=json_decode($requests[0],true,16,JSON_THROW_ON_ERROR);
+            $t=$input['target']??[];$marker=$input['draft']['event_scope']??null;
+            if (!is_string($marker)||[$t['year']??null,$t['month']??null,$t['course']??null]!==[(int)$year,$month,$course]
+                ||($input['draft']['paid']??0)<=0) throw SifException::conflict('UC071 jornada not approved');
+            self::courseChangeEvent($web,[$year,$month,$course],$marker);
+            return;
+        }
         if (count($rows)!==1 || !isset($rows[0]['ESTAT'])
             || [(string)$rows[0]['ANY'],(string)$rows[0]['MES'],(string)$rows[0]['CURS']]!==[$year,$month,$course])
             throw SifException::unavailable('CUR010 original edition state unavailable');
@@ -222,7 +250,8 @@ final class CourseCancellationIngressFence
             $lease=ManualLinkedRuntime::fenceEnabled()?CrossChannelEnrollmentLease::acquire($web,array_keys($scope),array_keys($scope)):null;
             try {
                 if ($load()!==$scope) throw SifException::conflict('CUR010 staged course change scope changed');
-                foreach(array_unique($editions) as $edition) self::assertEditionNotCancelled($web,$edition);
+                self::assertEditionNotCancelled($web,$editions[0]);
+                self::assertEditionNotCancelled($web,$editions[1],array_key_first($scope));
                 $lease?->checkpoint();return $run($scope);
             } finally {self::releaseWeb($lease);}
         });
@@ -251,7 +280,8 @@ final class CourseCancellationIngressFence
                 foreach([...$names,...array_map(static fn($e)=>Roots::editionLock($e),$editions)] as $name)
                     if((string)self::query($sif,'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0)',[$name])->fetchColumn()!=='1')
                         throw SifException::conflict('Course change preparation exclusion lost');
-                foreach($editions as $edition)self::assertEditionNotCancelled($web,$edition);
+                self::assertEditionNotCancelled($web,$editions[0]);
+                self::assertEditionNotCancelled($web,$editions[1],$id);
                 $r=self::query($web,"SELECT ID,IDPAG,ANY,MES,CURS,Grup,usuari FROM inscripcions WHERE ID=?",[$id])->fetch(PDO::FETCH_ASSOC);
                 if(!$r||(int)$r['IDPAG']!==$idpag||TransitionalCourseChangeAcademicClosure::sourceIdentity($r)!==$a['source_identity_sha256'])
                     throw SifException::conflict('Course change original enrollment changed');

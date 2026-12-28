@@ -228,6 +228,11 @@ final class TransitionalCourseChangeDriver
                 $a=$readOriginal($sif,$web,$k,$who);
                 self::check(is_array($a)&&!array_key_exists('event',$a));
                 self::assertIntent($fresh,$job,$a);
+                $input=json_decode($fresh['reviewed_input'],true,16,JSON_THROW_ON_ERROR);
+                if (isset($input['draft']['event_scope'])) {
+                    self::check(is_string($input['draft']['event_scope'])&&$a['amounts']['fee']===0);
+                    CourseCancellationIngressFence::courseChangeEvent($web,$a['target_edition'],$input['draft']['event_scope']);
+                }
                 if (array_key_exists('fiscal_issue_plan',$a)&&$fresh['sif_attempted_at']===null) {
                     self::check($job['phase']==='PAID_DESTINATION_STAGED'&&$request['sif_attempted_at']===null);
                     self::assertNativeAmounts(json_decode($fresh['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR),$a['parts']??[]);

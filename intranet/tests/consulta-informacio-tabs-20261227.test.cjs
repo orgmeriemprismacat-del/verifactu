@@ -37,3 +37,15 @@ test('Scope resume to the selected enrollment, independent of nested tab bars',(
     assert.ok(js.includes("context.section.attr('data-info-tab') === '2'"));
     assert.ok(js.includes("buttons[next].attr('aria-pressed') === 'true'"));
 });
+
+test('The payment owner fallback keeps its ID and receives the same scoped read retry',()=>{
+    assert.ok(php.includes('$paymentHtml===IntranetEnrollmentPaymentReader::unavailable()'));
+    assert.ok(php.includes('id="prisma-academic-payment" data-info-payment-unavailable="1"'));
+    assert.ok(js.includes("paymentContext.attr('data-info-payment-unavailable') === '1'"));
+    assert.equal(js.split("offerReload(paymentContext, 'payment'").length,2);
+});
+test('Duplicate Moodle courses and users are distinct from absent records',()=>{
+    assert.ok(php.includes("if (count($courses)>1) return ['status'=>'ambiguous']"));
+    assert.ok(php.includes("if (count($users)>1) $result['user_ambiguous']=true"));
+    assert.ok(php.includes('Hi ha més d’un curs') && php.includes('Hi ha més d’un usuari'));
+});

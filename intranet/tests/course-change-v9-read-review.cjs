@@ -109,7 +109,7 @@ assert(reader.includes('FROM jornades j')&&reader.includes('NOT EXISTS (SELECT 1
 assert(reader.includes('$event=$stmt->num_rows===0;'));
 assert(reader.includes('self::EVENT.$lock'));
 assert(reader.includes("IntranetCourseChangeNoticeData::eventScope($result['target'])"));
-assert(commandOwner.includes("if (!empty($review['target']['event'])&&!self::unpaidEvent($review)) return false;"));
+assert(commandOwner.includes("if (!empty($review['target']['event'])&&!self::eligibleEvent($review)) return false;"));
 let eventTarget=false;
 const commands=[];
 const body=new Control('main'), pending=[];
@@ -193,6 +193,7 @@ assert(gateway.includes('IntranetCourseChangeCommand::confirmationBlock($result)
 assert(commandOwner.indexOf('self::confirmationBlock($review)===null')>0);
 assert(commandOwner.indexOf('self::confirmationBlock($review)===null')<commandOwner.indexOf("INSERT INTO '.self::TABLE"));
 console.log('PASS linked FAC044 offer, quote only and pre-insert validation');
+const feeCommands=[];
 const feeBody=new Control('main');
 const feeSource={...initial,legacy_projection:{...initial.legacy_projection,pagament:'120'}};
 scope.window.PrismaCourseChange.mount(feeBody,{source:feeSource,catalog},()=>true,
@@ -202,9 +203,11 @@ scope.window.PrismaCourseChange.mount(feeBody,{source:feeSource,catalog},()=>tru
                 origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:-3000,origin_management_fee_cents:1500},
             confirmation:{enabled:true,status:'NONE',can_confirm:true},
             review:draft&&{...draft,adjustment:0,fee_prior:0,fee_increment:1500,due:-1500,refund:0,excess:1500,
-                destination_paid:12000,reserved_at_origin:0,kept_at_destination:1500,pending:0,mail:[],notice:[]}});
+                destination_paid:12000,reserved_at_origin:0,kept_at_destination:1500,pending:0,mail:[],notice:[],
+                ...(draft.choice==='REFUND_PART_HOLD'?{destination_paid:10500,reserved_at_origin:1500,
+                    kept_at_destination:0,refund:600,treatment:'parcial-pendent'}:{})}});
         return this;
-    },fail(){}}),()=>{},()=>assert.fail('unsupported fee split must not write'));
+    },fail(){}}),()=>{},(action,payload)=>{feeCommands.push(payload);return {done(){return this;},fail(){}};});
 const [fy,fm,fc,fk,disposition]=feeBody.all().filter(el=>el.tag==='select');
 select(fy,'2027');select(fm,'02');select(fc,'A');select(fk,'4');
 disposition.selectedOptions=[{textContent:'Conservar a la nova inscripció'}];
@@ -212,19 +215,31 @@ feeBody.querySelector('.cc-submit').onclick();
 assert(!feeBody.children[1].hidden);
 assert.match(feeBody.children[1].text,/circuit fiscal no admet/);
 assert(!feeBody.all().some(el=>el.label==='Confirma el canvi'));
-console.log('PASS fee surplus preview without unsupported submission');
+assert.equal(feeCommands.length,0);
+feeBody.all().find(el=>el.label==='Tornar a editar').onclick();
+select(disposition,'REFUND_PART');
+disposition.selectedOptions=[{textContent:'Sol·licitar devolució parcial'}];
+const partialInput=feeBody.querySelector('.cc-extra').all().find(el=>el.tag==='input');
+partialInput.value='6';partialInput.oninput({target:partialInput});
+feeBody.querySelector('.cc-submit').onclick();
+assert.match(feeBody.children[1].text,/Pendent de decisió a l’origen.*9,00/);
+feeBody.all().find(el=>el.label==='Confirma el canvi').onclick();
+assert.equal(feeCommands[0].draft.choice,'REFUND_PART_HOLD');
+assert.equal(feeCommands[0].draft.partial,600);
+console.log('PASS fee surplus preview and partial hold confirmation');
 
+for(const paid of [0,6000]){
 const eventBody=new Control('main'),eventOrders=[];
-const unpaid={...initial,legacy_projection:{...initial.legacy_projection,pagament:'0'}};
+const unpaid={...initial,legacy_projection:{...initial.legacy_projection,pagament:String(paid/100)}};
 const eventScope='a'.repeat(64);
 scope.window.PrismaCourseChange.mount(eventBody,{source:unpaid,catalog},()=>true,
     (target,draft)=>({done(fn){
         fn({source:unpaid,target:{...target,event:true,event_scope:eventScope},status:'NOT_AUTHORIZED',review_version:'abc',
             commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,
-                origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:9000},
+                origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:9000-paid},
             confirmation:{enabled:true,status:'NONE',can_confirm:true},equal_price_review:'PAY_OPEN',
-            review:draft&&{...draft,adjustment:0,due:9000,refund:0,excess:0,destination_paid:0,
-                reserved_at_origin:0,kept_at_destination:0,pending:9000,mail:[],notice:[]}});
+            review:draft&&{...draft,adjustment:0,due:9000-paid,refund:0,excess:0,destination_paid:paid,
+                reserved_at_origin:0,kept_at_destination:0,pending:9000-paid,mail:[],notice:[]}});
         return this;
     },fail(){}}),()=>{},(action,payload)=>{
         eventOrders.push({action,payload});return {done(){return this;},fail(){}};
@@ -236,10 +251,11 @@ const eventButton=eventBody.all().find(el=>el.label==='Confirma el canvi');
 eventButton.onclick();eventButton.onclick();
 assert.equal(eventOrders.length,1);
 assert.equal(eventOrders[0].payload.draft.event_scope,eventScope);
-assert.equal(eventOrders[0].payload.draft.paid,0);
+assert.equal(eventOrders[0].payload.draft.paid,paid);
+}
 const shell=read('public/js/alumnes-mostrar-alumne.js');
 assert(shell.includes('renderWithdrawalTransfer(transfer,item,null,{current:current'));
 assert(shell.includes('if (r.approval_ready)'));
 assert(shell.includes('r.version===item.withdrawal_transfer_version+1'));
 assert(shell.includes('String(item.id)===id'));
-console.log('PASS unpaid event command identity and FAC044 integration contract');
+console.log('PASS paid and unpaid event command identity and FAC044 integration contract');
