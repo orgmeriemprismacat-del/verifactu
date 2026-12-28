@@ -6558,11 +6558,7 @@ class IntranetProva
 			$stmt->bind_param("s", $tipus);
 
 			$tipus = 'autentificacioSecretaria';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioSecretaria = explode('|',$valor);
+			$autentificacioSecretaria = $this->__getAuthSMTP('autentificacioSecretaria');
 			$usernameSecre = $autentificacioSecretaria[0];
 			$passwordSecre = $autentificacioSecretaria[1];
 			$nameUserSecre = $autentificacioSecretaria[2];
@@ -7627,21 +7623,13 @@ class IntranetProva
 			$stmt->fetch();
 
 			$tipus = 'autentificacioConsultes';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioConsultes = explode('|',$valor);
+			$autentificacioConsultes = $this->__getAuthSMTP('autentificacioConsultes');
 			$usernameCons = $autentificacioConsultes[0];
 			$passwordCons = $autentificacioConsultes[1];
 			$nameUserCons = $autentificacioConsultes[2];
 
 			$tipus = 'autentificacioSecretaria';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioSecretaria = explode('|',$valor);
+			$autentificacioSecretaria = $this->__getAuthSMTP('autentificacioSecretaria');
 			$usernameSecre = $autentificacioSecretaria[0];
 			$passwordSecre = $autentificacioSecretaria[1];
 			$nameUserSecre = $autentificacioSecretaria[2];
@@ -8168,21 +8156,13 @@ class IntranetProva
 			$stmt->bind_param("s", $tipus);
 
 			$tipus = 'autentificacioConsultes';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioConsultes = explode('|',$valor);
+			$autentificacioConsultes = $this->__getAuthSMTP('autentificacioConsultes');
 			$usernameCons = $autentificacioConsultes[0];
 			$passwordCons = $autentificacioConsultes[1];
 			$nameUserCons = $autentificacioConsultes[2];
 
 			$tipus = 'autentificacioSecretaria';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioSecretaria = explode('|',$valor);
+			$autentificacioSecretaria = $this->__getAuthSMTP('autentificacioSecretaria');
 			$usernameSecre = $autentificacioSecretaria[0];
 			$passwordSecre = $autentificacioSecretaria[1];
 			$nameUserSecre = $autentificacioSecretaria[2];
@@ -10436,11 +10416,7 @@ class IntranetProva
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
 				$stmt->bind_param("s", $tipusParam);
 				$tipusParam = 'autentificacioPagament';
-				$stmt->execute();
-				$stmt->bind_result($valor);
-				$stmt->fetch();
-
-				$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 				$username = $autentificacioInscripcio[0];
 				$password = $autentificacioInscripcio[1];
 				$nameUser = $autentificacioInscripcio[2];
@@ -10692,11 +10668,7 @@ class IntranetProva
 
 			/* ########## Buscar el username i el password d'autentificació de prisma ########## */
 			$tipusParam = 'autentificacioPagament';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 			$username = $autentificacioInscripcio[0];
 			$password = $autentificacioInscripcio[1];
 			$nameUser = $autentificacioInscripcio[2];
@@ -11060,11 +11032,7 @@ class IntranetProva
 
 			/* ########## Buscar el username i el password d'autentificació de prisma ########## */
 			$tipusParam = 'autentificacioPagament';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 			$username = $autentificacioInscripcio[0];
 			$password = $autentificacioInscripcio[1];
 			$nameUser = $autentificacioInscripcio[2];
@@ -11434,11 +11402,7 @@ class IntranetProva
 
 			/* ########## Buscar el username i el password d'autentificació de prisma ########## */
 			$tipusParam = 'autentificacioPagament';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 			$username = $autentificacioInscripcio[0];
 			$password = $autentificacioInscripcio[1];
 			$nameUser = $autentificacioInscripcio[2];
@@ -11910,11 +11874,7 @@ class IntranetProva
 
 			/* ########## Buscar el username i el password d'autentificació de prisma ########## */
 			$tipusParam = 'autentificacioPagament';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 			$username = $autentificacioInscripcio[0];
 			$password = $autentificacioInscripcio[1];
 			$nameUser = $autentificacioInscripcio[2];
@@ -15647,11 +15607,7 @@ class IntranetProva
 			$stmt->bind_param("s", $tipus);
 
 			$tipus = 'autentificacioSecretaria';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioSecretaria = explode('|',$valor);
+			$autentificacioSecretaria = $this->__getAuthSMTP('autentificacioSecretaria');
 			$usernameSecre = $autentificacioSecretaria[0];
 			$passwordSecre = $autentificacioSecretaria[1];
 			$nameUserSecre = $autentificacioSecretaria[2];
@@ -32770,21 +32726,13 @@ class IntranetProva
 			$stmt->bind_param("s", $tipus);
 
 			$tipus = 'autentificacioConsultes';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioConsultes = explode('|',$valor);
+			$autentificacioConsultes = $this->__getAuthSMTP('autentificacioConsultes');
 			$usernameCons = $autentificacioConsultes[0];
 			$passwordCons = $autentificacioConsultes[1];
 			$nameUserCons = $autentificacioConsultes[2];
 
 			$tipus = 'autentificacioSecretaria';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioSecretaria = explode('|',$valor);
+			$autentificacioSecretaria = $this->__getAuthSMTP('autentificacioSecretaria');
 			$usernameSecre = $autentificacioSecretaria[0];
 			$passwordSecre = $autentificacioSecretaria[1];
 			$nameUserSecre = $autentificacioSecretaria[2];
@@ -38551,23 +38499,10 @@ class IntranetProva
    * @return Busca les dades d'autentificació del correu SMTP de secretaria
    */
 	private function __getAuthSMTP( $tipus ) {
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
- 	  if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
- 		  $stmt->bind_param("s", $tipus);
- 		  $stmt->execute();
- 		  $stmt->bind_result($valor);
- 		  $stmt->fetch();
-
- 		  $autentificacio = explode('|',$valor);
- 		  $conWeb->closeStmt();
- 	  }
- 	  else
- 		  throw new Exception('',4375);
-
-	  $conWeb->desconectarBD();
-	  return $autentificacio;
+		require_once __DIR__ . '/MailConfig.php';
+		$profile=MailConfig::readSmtpProfile($tipus);
+		if ($profile===null) throw new Exception('',4375);
+		return $profile;
 	}
 
 	/* ############################## COMPONENTS ############################## */
