@@ -1,113 +1,109 @@
 <?php
 declare(strict_types=1);
 
-/**
- * DEV-only, no-args Comvive manual invoice mail runner.
- * Reuses canonical UC058 outbox/claim/worker; exact manual F1 scope only.
- * No web entrypoint, no money, invoice or PDF creation.
- */
+/** Private recurring manual invoice SMTP runner. Existing lane gates and
+ * UC058 durable claims remain authoritative. No fiscal/PDF creation. */
 if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) {
     if (PHP_SAPI !== 'cli') http_response_code(404);
     else fwrite(STDERR,"MANUAL_INVOICE_MAIL_CLI_NO_ARGS_ONLY\n");
     exit(1);
 }
 $root=dirname(__DIR__);
-$recorder=null;$armed=false;
+$role='MANUAL_INVOICE_SMTP_QA';
+$recorder=null;$armed=false;$lock=null;$stage='MANUAL_SMTP_BOOTSTRAP_FAILED';
 try {
     require_once $root.'/src/Service/PostPaymentCronResultRecorder.php';
     $recorder=\Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
+    $stage='MANUAL_SMTP_RUNTIME_CONFIG_FAILED';
     $config=require $root.'/config/sif.php';
     require_once $root.'/src/autoload.php';
     $policy=\Prisma\Sif\Service\TransitionalCronEnvironment::class;
+    $diagnostic=\Prisma\Sif\Service\ManualInvoiceMailCronReport::class;
+    $stage='MANUAL_SMTP_ENVIRONMENT_MISMATCH';
     $env=$policy::environment($config);
-    if (!$policy::mailReady('MANUAL')) {
-        $recorder::blocked($root,'MANUAL_INVOICE_SMTP_QA','MANUAL_SMTP_DEV_DISABLED');
+    $stage='MANUAL_SMTP_LOCK_UNAVAILABLE';
+    $lock=$diagnostic::acquire($root);
+    if($lock===null){
+        // Keep the active run's STARTED/report undisturbed.
+        fwrite(STDERR,"MANUAL_SMTP_ALREADY_RUNNING\n");
         exit(0);
     }
-    require_once $root.'/src/autoload.php';
-    $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
-    if ($env==='development' && (!filter_var($qa,FILTER_VALIDATE_EMAIL)
-        || strpbrk($qa,"\r\n\0")!==false)) {
-        $recorder::blocked($root,'MANUAL_INVOICE_SMTP_QA','MANUAL_SMTP_QA_NOT_READY');
-        exit(1);
+    $stage='MANUAL_SMTP_POLICY_CHECK_FAILED';
+    $blocker=$policy::manualMailBlockReason();
+    if ($blocker!==null) {
+        $recorder::blocked($root,$role,$blocker);
+        fwrite(STDERR,$blocker.PHP_EOL);
+        exit($blocker==='MANUAL_SMTP_QA_NOT_READY'?1:0);
     }
-    if ($env!=='development') { $policy::assertTransitional($config); $policy::assertDatabases($config,true); }
+    $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+    if ($env!=='development') {
+        $stage='MANUAL_SMTP_TRANSITIONAL_REQUIRED';
+        $policy::assertTransitional($config);
+    }
+    // Probe the ACTUAL connections used by the worker, including DEV.
+    // Before any outbox claim or SMTP object construction.
+    $stage='MANUAL_SMTP_SIF_CONNECTION_FAILED';
+    $sif=\Prisma\Sif\Database\ConnectionFactory::make($config);
+    $stage='MANUAL_SMTP_WEB_CONNECTION_FAILED';
     $web=\Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
-    $smtp=(new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
-        ->resolve($web,$env,false,false,false,'MANUAL');
+    $stage='MANUAL_SMTP_DATABASE_MISMATCH';
+    $policy::assertConnectedDatabases($sif,$web);
+    $stage='MANUAL_SMTP_DOCUMENT_ROOT_INVALID';
+    $documentRoot=(string)($config['documents']['root']??'');
+    $diagnostic::assertDocumentRoot($documentRoot,$root);
+    $stage='MANUAL_SMTP_PROFILE_FAILED';
+    try {
+        $smtp=(new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
+            ->resolve($web,$env,false,false,false,'MANUAL');
+    }catch(\Throwable $e){
+        // Translate only exact code-owned messages; never print exception text.
+        $stage=match($e->getMessage()){
+            'Legacy course SMTP profile missing or overlapping'=>'MANUAL_SMTP_PROFILE_MISSING_OR_MULTIPLE',
+            'Legacy course SMTP profile malformed'=>'MANUAL_SMTP_PROFILE_FORMAT_INVALID',
+            'Legacy course SMTP profile credentials invalid'=>'MANUAL_SMTP_PROFILE_FIELDS_INVALID',
+            'Legacy course SMTP profile cannot be read'=>'MANUAL_SMTP_PROFILE_QUERY_FAILED',
+            'Legacy course SMTP WEB database target invalid'=>'MANUAL_SMTP_WEB_DATABASE_MISMATCH',
+            default=>$stage,
+        };
+        throw $e;
+    }
     $smtp['env']=$env;
     $smtp['dev_test_recipient']=$qa;
-    $transport=new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);
-    if (!$recorder::arm($root,'MANUAL_INVOICE_SMTP_QA')) {
-        throw new \RuntimeException('Manual mail private report failed');
+    $stage='MANUAL_SMTP_TRANSPORT_CONFIG_INVALID';
+    $transportClass=\Prisma\Sif\Service\NotificationPhpMailerTransport::class;
+    if(!$transportClass::smtpConfigurationValid($smtp))throw new \RuntimeException('Invalid manual SMTP profile');
+    $stage='MANUAL_SMTP_PHPMAILER_UNAVAILABLE';
+    foreach(['Exception.php','SMTP.php','PHPMailer.php'] as $file){
+        if(!is_readable($root.'/vendor/phpmailer/src/'.$file))throw new \RuntimeException('Private SMTP library unavailable');
     }
+    $stage='MANUAL_SMTP_TLS_UNAVAILABLE';
+    if(!in_array('tls',stream_get_transports(),true))throw new \RuntimeException('TLS unavailable');
+    $stage='MANUAL_SMTP_TRANSPORT_SETUP_FAILED';
+    $transport=new $transportClass($smtp);
+    $stage='MANUAL_SMTP_PRIVATE_REPORT_FAILED';
+    if (!$recorder::arm($root,$role))throw new \RuntimeException('Manual mail private report failed');
     $armed=true;
-    $sif=\Prisma\Sif\Database\ConnectionFactory::make($config);
-    $worker=new \Prisma\Sif\Service\PrivatePaymentNotificationWorker(
-        new \Prisma\Sif\Service\NotificationOutboxDeliveryService(
-            new \Prisma\Sif\Domain\UuidGenerator()
-        ),
+    $stage='MANUAL_SMTP_WORKER_SETUP_FAILED';
+    $workerClass=\Prisma\Sif\Service\PrivatePaymentNotificationWorker::class;
+    $worker=new $workerClass(
+        new \Prisma\Sif\Service\NotificationOutboxDeliveryService(new \Prisma\Sif\Domain\UuidGenerator()),
         new \Prisma\Sif\Service\NotificationMailComposer(),
-        $transport,
-        \Prisma\Sif\Service\PrivatePaymentNotificationWorker::MANUAL_INVOICE_CODES
+        $transport,$workerClass::MANUAL_INVOICE_CODES
     );
-    $results=$worker->runBatch(
-        $sif,$web,(string)($config['documents']['root']??''),20,true
-    );
-    $sent=0;$waiting=0;$review=0;
-    foreach($results as $result) {
-        $state=(string)($result['status']??'');
-        if ($state==='SENT' && ($result['sent']??null)===true) ++$sent;
-        elseif (in_array($state,['WAIT_DOCUMENT','NOT_DUE','WAIT_AEAT'],true)) ++$waiting;
-        else ++$review;
-    }
-    // Report also deferred/ambiguous backlog even if this batch saw no rows.
-    $codes=\Prisma\Sif\Service\PrivatePaymentNotificationWorker::MANUAL_INVOICE_CODES;
-    $sqlCodes=implode(', ',array_map(static fn(string $c):string=>"'".$c."'",$codes));
-    $q=$sif->prepare("SELECT STATUS,COUNT(*) AS TOTAL,
-                   SUM(CASE WHEN STATUS='PENDING' AND NEXT_ATTEMPT_AT>? THEN 1 ELSE 0 END) AS DEFERRED
-              FROM notification_outbox
-             WHERE TEMPLATE_CODE IN (".$sqlCodes.")
-               AND STATUS IN ('PENDING','SENDING','FAILED')
-             GROUP BY STATUS");
-    $now=(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')))
-        ->format('Y-m-d H:i:s.u');
-    if (!$q instanceof \PDOStatement || !$q->execute([$now])) {
-        throw new \RuntimeException('Manual invoice outbox backlog query failed');
-    }
-    $rows=$q->fetchAll(\PDO::FETCH_ASSOC);
-    if (!is_array($rows) || !in_array($q->errorCode(),['00000','02000'],true)) {
-        throw new \RuntimeException('Manual outbox backlog unreadable');
-    }
-    $pending=0;$deferred=0;$inflight=0;$failedExisting=0;
-    foreach($rows as $row) {
-        $n=(int)($row['TOTAL']??-1);
-        if ($n<0) throw new \RuntimeException('Manual mail backlog malformed');
-        switch($row['STATUS']??'') {
-            case 'PENDING':
-                $pending+=$n;$deferred+=(int)($row['DEFERRED']??0);break;
-            case 'SENDING':$inflight+=$n;break;
-            case 'FAILED':$failedExisting+=$n;break;
-        }
-    }
-    $review+=$inflight+$failedExisting;
-    $status=$review>0?'BATCH_REVIEW':($pending>0 && $sent===0?'BATCH_DEFERRED':'BATCH_COMPLETED');
-    echo json_encode([
-        'ok'=>$review===0,'status'=>$status,'selected'=>count($results),
-        'processed'=>$sent,'failed'=>$review,'not_sent'=>$waiting,
-        'pending'=>$pending,'deferred'=>$deferred,
-        'inflight'=>$inflight,'failed_existing'=>$failedExisting,
-    ],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES),PHP_EOL;
-    exit($review===0?0:1);
+    $stage='MANUAL_SMTP_WORKER_FAILED';
+    $results=$worker->runBatch($sif,$web,$documentRoot,20,true);
+    $stage='MANUAL_SMTP_BACKLOG_FAILED';
+    $codes=$workerClass::MANUAL_INVOICE_CODES;
+    $rows=$diagnostic::readBacklog($sif,$codes);
+    $summary=$diagnostic::summarize($results,$rows,$codes,$workerClass::manualInvoiceEligibleCodes());
+    echo json_encode($summary,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES),PHP_EOL;
+    exit($summary['ok']?0:1);
 } catch(\Throwable) {
-    if (!$armed && $recorder!==null) {
-        $recorder::blocked($root,'MANUAL_INVOICE_SMTP_QA','MANUAL_SMTP_SETUP_FAILED');
-    }
-    if ($armed) {
-        echo json_encode([
-            'ok'=>false,'status'=>'BATCH_REVIEW','error_stage'=>'MANUAL_INVOICE_MAIL_WORKER',
-        ],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES),PHP_EOL;
-    }
-    fwrite(STDERR,"MANUAL_INVOICE_SMTP_BLOCKED_OR_FAILED\n");
+    // Code-owned stages only: no exception strings, SMTP responses, addresses,
+    // paths or credentials in cron output/private report.
+    if (!$armed&&$recorder!==null)$recorder::blocked($root,$role,$stage);
+    if ($armed)echo json_encode(['ok'=>false,'status'=>'BATCH_REVIEW','error_stage'=>$stage,'reason'=>$stage],
+        JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES),PHP_EOL;
+    fwrite(STDERR,$stage.PHP_EOL);
     exit(1);
 }

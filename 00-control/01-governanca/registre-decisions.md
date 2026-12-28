@@ -6123,3 +6123,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-CONCILIACIO-COBRAMENTS-HISTORICS-2026-12-28-01
 
 [CUR-010 · Conciliació dels cobraments històrics](./DEC-CUR010-CONCILIACIO-COBRAMENTS-HISTORICS-2026-12-28-01.md): conciliació de CHARGE confirmat i íntegrament atribuït, lectura de titularitat independent a l'arrel física, reserva REVIEW i ACK FAC044 del mateix fill, refresc de la vista original i diagnòstic de domini. Mode transitori, cap flag/SQL/cron. PHP/Node locals PASS; DEV HTTP/MySQL/SMTP i FTP NV; casos sense evidència real segueixen REVIEW.
+
+### 28/12/2026 · DEC-SIF-CRON-MANUAL-CORREU-2026-12-28-01
+
+[Factura manual · consumidor SMTP recurrent](DEC-SIF-CRON-MANUAL-CORREU-2026-12-28-01.md): acord Meriem de corregir cron sense activar flags; selecció coherent amb gates, preflight DB/custòdia/SMTP, diagnòstic i ajornament preclaim, bloqueig de solapaments i report agregat. No reenviament ni reemissió; DEV SMTP real NV.
