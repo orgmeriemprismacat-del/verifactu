@@ -29,7 +29,7 @@ checkCourseStatusUi(preg_match_all("/method:\s*'POST'/",$js)===3);
 checkCourseStatusUi(str_contains($js,"action:'preview_cancellation'"));
 checkCourseStatusUi(str_contains($js,"action:'resume_cancellation'") && str_contains($js,'request_id:original.request_id,fingerprint:null')
     && str_contains($js,'uncertain.get(key)!==original.request_id')
-    && str_contains($js,'if (retry && canCancel())'));
+    && str_contains($js,'if (retry && canRecover())'));
 checkCourseStatusUi(str_contains($js,"action:'confirm'") && str_contains($js,'if (!canConfirm() || saving || reading || saveButton()?.disabled'));
 checkCourseStatusUi(!str_contains($html,'data-course-status-confirm-ready="1"'));
 checkCourseStatusUi(!str_contains($html,'id="course-status-preview-csrf"'));
@@ -46,7 +46,11 @@ $future=CourseStatusView::render(['anys'=>[2026],'mesos'=>['12']],str_repeat('a'
 checkCourseStatusUi(!str_contains($future,'data-course-status-cancellation-ready="1"') && str_contains($future,'Anul·lacions no disponibles'));
 $qualified=CourseStatusView::render(['anys'=>[2026],'mesos'=>['12']],str_repeat('a',64),true,true);
 checkCourseStatusUi(str_contains($qualified,'data-course-status-cancellation-ready="1"') && str_contains($qualified,'id="course-status-cancellation-message" class="course-status-note course-status-cancellation-blocked" role="status" hidden'));
-checkCourseStatusUi(str_contains($future,'id="course-status-recover"'));
+checkCourseStatusUi(!str_contains($future,'id="course-status-recover"') && !str_contains($qualified,'id="course-status-recover"'));
+$developer=CourseStatusView::render(['anys'=>[2026],'mesos'=>['12']],str_repeat('a',64),true,false,true,'Diagnòstic <privat>');
+checkCourseStatusUi(str_contains($developer,'id="course-status-recover"') && str_contains($developer,'data-course-status-recovery-ready="1"') && str_contains($developer,'Diagnòstic &lt;privat&gt;'));
+checkCourseStatusUi(!str_contains($future,'data-course-status-recovery-ready="1"') && !str_contains($future,'Developer:'));
+checkCourseStatusUi(!str_contains($js,'course-status-row-impact') && !str_contains($js,'course-impact-read') && str_contains($js,'button.dataset.courseImpactCode = code'));
 checkCourseStatusUi(str_contains($future,'disabled data-course-status-confirm-ready="1"'));
 putenv('SIF_NOTIFICATION_SMTP_ENABLED=1');
 putenv('SIF_DEV_SMTP_TEST_RECIPIENT=qa@example.invalid');
@@ -67,8 +71,12 @@ checkCourseStatusUi(str_contains($future,'<dialog id="course-status-impact"') &&
 checkCourseStatusUi(str_contains($js,'dialog.showModal()') && !str_contains($js,'window.confirm('));
 checkCourseStatusUi(!str_contains($css,'dashed currentColor') && str_contains($css,'course-status-row-changed'));
 checkCourseStatusUi(str_contains($js,'No executat: el lot') && str_contains($js,'not_started===true'));
-checkCourseStatusUi(str_contains($css,'--cs-ui-revision:20261228-3') && str_contains($js,"getPropertyValue('--cs-ui-revision').trim() !== '20261228-3'"));
+checkCourseStatusUi(str_contains($css,'--cs-ui-revision:20261228-4') && str_contains($js,"getPropertyValue('--cs-ui-revision').trim() !== '20261228-4'"));
 checkCourseStatusUi(str_contains($css,'.course-status-dialog{border:0;') && str_contains($css,'.course-status-change-course small{display:block}'));
 checkCourseStatusUi(str_contains($js,'No s’ha acreditat cap avís de PENDENT') && str_contains($js,'Lots de comunicació') && str_contains($js,'CUR010_ADMISSION_TABLE_REQUIRED'));
 checkCourseStatusUi(str_contains($js,'Avís exclusiu al resguard de Secretaria perquè no hi havia tutor elegible') && str_contains($js,'Cada lot complet correspon a dos correus: tutor i resguard de Secretaria'));
+$command=file_get_contents(dirname(__DIR__).'/app/IntranetCourseStateCommand.php');
+$bridge=file_get_contents(dirname(__DIR__).'/app/CourseStatusExecutionBridge.php');
+checkCourseStatusUi(str_contains($command,"return \$actor==='meriem_developer'") && str_contains($bridge,'IntranetCourseStateCommand::assertRecoveryActor($actor)'));
+checkCourseStatusUi(str_contains($bridge,'IntranetCourseStateCommand::isRecoveryActor($actor)'));
 echo "CUR-010 UI pure checks PASS (public readiness remains absent)\n";

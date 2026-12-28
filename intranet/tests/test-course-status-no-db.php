@@ -44,6 +44,17 @@ check(str_contains($entityHtml,"<td>1</td><td>1</td><td>1 D&#039;ENTITAT</td>"),
 check(!str_contains($entityHtml,'<th>USOC</th>'),'no USOC-specific column');
 check(!str_contains($giftHtml,'no implica liquidació completa ni conciliació SIF') && !str_contains($giftHtml,'course-status-source'),'unrequested projection text removed');
 $sql = CourseStatusReader::sql();
+check(str_contains($sql,"i.`INSC CURS` IN ('0','1')"),'original census ignores D and non-active enrollments');
+require_once dirname(__DIR__).'/app/CourseCancellationPreview.php';
+$source=['edition'=>['key'=>'2026:12:ACO','state'=>'1'],'rooms'=>[],'legacy_rooms'=>[],'tutors'=>[],'future_editions'=>[],'enrollments'=>[
+    ['id'=>1,'state'=>'0','web_paid_cents'=>5000,'web_due_cents'=>10000,'invoice_hint'=>true,'payment_link_hint'=>true],
+]];
+$before=CourseCancellationPreview::build($source);
+$source['enrollments'][]=['id'=>2,'state'=>'D','web_paid_cents'=>null]; // ignored before monetary evidence validation
+$after=CourseCancellationPreview::build($source);
+check($before===$after && $after['counts']['enrollments']===1,'D has no impact, counts or fingerprint');
+check(str_contains(file_get_contents(dirname(__DIR__).'/app/CourseCancellationImpactReader.php'),"UPPER(i.`INSC CURS`)<>"),'D filtered before monetary parsing at source');
+
 check(substr_count($sql,'?') === 4,'prepared period only');
 check(str_contains($sql,'PAGAMENT > 0 AND A_PAGAR > 0'),'legacy paid partial');
 check(str_contains($sql,'g.USAT=i.ID') && str_contains($sql,'g.FACT_REL <=> i.FACTURA_RELACIONADA'),'gift authority guard');

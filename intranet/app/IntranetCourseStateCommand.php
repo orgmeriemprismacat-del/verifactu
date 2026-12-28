@@ -78,6 +78,15 @@ final class IntranetCourseStateCommand
         return $actor;
     }
 
+    /** Recovery is a dedicated authenticated developer operation, not a general WRITE permission. */
+    public static function isRecoveryActor(string $actor):bool
+    {return $actor==='meriem_developer';}
+
+    public static function assertRecoveryActor(string $actor):void
+    {
+        if (!self::isRecoveryActor($actor)) throw new RuntimeException('CUR010_RECOVERY_DEVELOPER_ONLY',403);
+    }
+
     /** Exact WRITE policy shared by the read-only UI readiness and POST. */
     public static function assertCanEdit(Usuari $user): void
     {

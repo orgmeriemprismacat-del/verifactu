@@ -34,14 +34,35 @@ final class Cur010IntranetEconomicPort
     /** Advisory only, with the same HMAC ACL. Older/partial PAY releases
      * cannot accidentally qualify a destructive cancellation. */
     public static function cancellationReadiness(PDO $web,SifInternalApiClient $client,string $actor,array $roles):bool
+    {return self::cancellationStatus($web,$client,$actor,$roles)['qualified'];}
+    public static function cancellationStatus(PDO $web,SifInternalApiClient $client,string $actor,array $roles):array
     {
+        $fallback=['qualified'=>false,'diagnostic'=>'No s’ha pogut consultar la qualificació a PAY DEV.'];
         try {
             $uuid=$web->query('SELECT @@server_uuid')->fetchColumn();
-            if (!is_string($uuid)||$uuid==='') return false;
+            if (!is_string($uuid)||$uuid==='') return $fallback;
             $r=$client->courseStatusEconomics($actor,$roles,['action'=>'cancellation_readiness','server'=>$uuid]);
-            return ($r['_http_status']??null)===200&&($r['ok']??null)===true
-                &&($r['result']['qualified']??null)===true;
-        } catch (Throwable) {return false;}
+            if (($r['_http_status']??null)!==200||($r['ok']??null)!==true||!is_bool($r['result']['qualified']??null)) return $fallback;
+            $status=['qualified'=>$r['result']['qualified']];
+            if ($actor==='meriem_developer') {
+                $diagnostic=match($r['result']['diagnostic']??null) {
+                    'QUALIFIED'=>'Acreditació PHP vigent.',
+                    'SCHEMA_INVALID'=>'L’esquema WEB DEV o els índexs requerits no coincideixen.',
+                    'PROOF_MISSING'=>'No hi ha una acreditació privada PHP llegible a PAY DEV.',
+                    'PROOF_INVALID'=>'L’acreditació PHP ha caducat, és invàlida o no correspon a la versió i l’esquema instal·lats.',
+                    'INVENTORY_INVALID'=>'Falten inventaris revisats dels escriptors o han canviat.',
+                    'WRITER_CASES_INVALID'=>'Falten els resultats revisats de les proves reals dels escriptors o han canviat.',
+                    'SERVER_MISMATCH'=>'WEB i PAY no comparteixen el mateix servidor MySQL.',
+                    default=>'PAY DEV no ha retornat un diagnòstic detallat.',
+                };
+                $status['diagnostic']=$diagnostic.match($r['result']['concurrency']??null) {
+                    'VERIFIED'=>' Locks PHP: exclusió i adquisició després d’alliberar verificades amb dues connexions reals.',
+                    'UNVERIFIED'=>' Locks PHP: no s’ha pogut acreditar l’exclusió entre connexions.',
+                    default=>'',
+                };
+            }
+            return $status;
+        } catch (Throwable) {return $fallback;}
     }
     private function scalar(string $sql,array $args=[]):mixed
     {$q=$this->web->prepare($sql);if (!$q||!$q->execute($args)) throw new RuntimeException('CUR010_WEB_LEASE_UNAVAILABLE',503);return $q->fetchColumn();}
@@ -76,7 +97,7 @@ final class Cur010IntranetEconomicPort
         if (($r['_http_status']??null)!==200||($r['ok']??null)!==true||!is_array($r['result']??null)) {
             $code=$r['code']??null;
             $safe=in_array($code,['CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE','CUR010_LEASE_LOST',
-                'CUR010_ADMISSION_LOST','CUR010_ADMISSION_BUSY','CUR010_ROSTER_CHANGED','CUR010_SPECIALIST_LEASE_LOST','CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION','CUR010_PAY_SCHEMA_UNAVAILABLE'],true)
+                'CUR010_ADMISSION_LOST','CUR010_ADMISSION_BUSY','CUR010_ROSTER_CHANGED','CUR010_SPECIALIST_LEASE_LOST','CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION','CUR010_PAY_SCHEMA_UNAVAILABLE','CUR010_ORIGINAL_RECOVERY_REQUIRED','CUR010_RECOVERY_DEVELOPER_ONLY'],true)
                 ?$code:'CUR010_ECONOMIC_API_UNAVAILABLE';
             $status=$r['_http_status']??null;
             if ($status===409) throw new DomainException($safe,409);
@@ -240,7 +261,9 @@ final class Cur010IntranetEconomicPort
     {
         if (!$this->held()||$this->web->inTransaction()) throw new DomainException('CUR010_ADMISSION_UNQUALIFIED',503);
         $this->assertCancellationAdmission();
+        if ($resume && $this->actor!=='meriem_developer') throw new RuntimeException('CUR010_RECOVERY_DEVELOPER_ONLY',403);
         $root=$this->call('lookup')['root'];
+        if ($root!==null && !$resume) throw new DomainException('CUR010_ORIGINAL_RECOVERY_REQUIRED',409);
         if ($root===null) {
             $this->call('ingress');
             if ($resume) {

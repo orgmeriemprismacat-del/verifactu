@@ -20,6 +20,7 @@
     const saveButton = () => root.querySelector('#guardar-canvis-envia');
     const canConfirm = () => saveButton()?.dataset.courseStatusConfirmReady === '1';
     const canCancel = () => canConfirm() && saveButton()?.dataset.courseStatusCancellationReady === '1';
+    const canRecover = () => canCancel() && saveButton()?.dataset.courseStatusRecoveryReady === '1';
     const hasPreview = () => /^[a-f0-9]{64}$/.test(root.querySelector('#course-status-preview-csrf')?.value ?? '');
     const operationKey = code => edition + ':' + code;
     const referenceKey = original => JSON.stringify([original.edition.any,original.edition.mes])+':'+original.edition.curs;
@@ -186,10 +187,11 @@
         if (testDelivered) body.append(element('p','course-summary-warning','Correus enviats a l’adreça de test; no equivalen a l’acceptació dels destinataris reals. Conserva la referència de l’operació; el test no allibera el circuit d’ACK real.'));
         if (status==='OWNER_RESULT_UNKNOWN') body.append(element('p','course-summary-warning','El darrer pas té un resultat incert; conserva la referència original. El resum mostra els darrers rebuts verificats.'));
         const actions=element('div','course-summary-actions');
-        if (retry && canCancel()) {
+        if (retry && canRecover()) {
             const button=element('button','course-status-button','Recuperar anul·lació original');
             button.type='button';button.dataset.courseRecover='1';button.addEventListener('click',()=>retry(button));actions.append(button);
         }
+        if (retry && !canRecover()) body.append(element('p','course-summary-warning','Conserva la referència original i comunica-la a Developer.'));
         const close=element('button','course-summary-action','Tancar resum');
         close.type='button';close.addEventListener('click',()=>{
             const li=card.closest('li');
@@ -216,7 +218,7 @@
             row.className='course-status-operation-card';
             row.append(element('strong','',original?code+' · '+original.edition.mes+'/'+original.edition.any:code),element('p','',text));
             if (original) row.dataset.operationId=original.request_id;
-            if (retry && canCancel()) {
+            if (retry && canRecover()) {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'course-status-button course-status-button-secondary';
@@ -224,7 +226,7 @@
                 button.dataset.courseRecover='1';
                 button.addEventListener('click', () => retry(button));
                 row.append(' ',button);
-            }
+            } else if (retry) row.append(element('p','','Conserva la referència original i comunica-la a Developer.'));
         }
         const previous=original && [...list.children].find(r=>r.dataset.operationId===original.request_id);
         if (previous) previous.replaceWith(row); else list.append(row);
@@ -286,6 +288,7 @@
             CUR010_ECONOMIC_API_UNAVAILABLE:'L’API econòmica de PAY DEV no està disponible.',
             CUR010_EDITION_BUSY:'Una altra operació està bloquejant aquesta edició.',
             CUR010_DATABASE_ERROR:'Error de base de dades.',
+            CUR010_ORIGINAL_RECOVERY_REQUIRED:'Ja existeix una anul·lació original. Conserva la referència i comunica-la a Developer.',
             CUR010_ADMISSION_UNQUALIFIED:'Falta la qualificació PHP de concurrència dels escriptors WEB/PAY DEV. L’anul·lació està bloquejada.',
             CUR010_ADMISSION_SCHEMA_REQUIRED:'L’esquema auxiliar d’admissió de WEB DEV no és compatible. Cal revisar les taules i els índexs de la migració PHP.',
             CUR010_PAY_SCHEMA_UNAVAILABLE:'Falten elements de l’esquema econòmic a PAY DEV. Cal comprovar les migracions.',
@@ -320,11 +323,11 @@
         });
     };
     const recoverCancellation = async (original, change, key, button, manual=false) => {
-        if (!canCancel() || saving || reading || (!manual && uncertain.get(key)!==original.request_id) ||
+        if (!canRecover() || saving || reading || (!manual && uncertain.get(key)!==original.request_id) ||
             (manual && uncertain.has(key) && uncertain.get(key)!==original.request_id)) return;
         if (!await askConfirmation('Recuperar l’anul·lació original','No es crearà cap anul·lació nova.',
             [original.edition.curs+' · Referència '+original.request_id],'Recupera')) return;
-        if (!canCancel() || saving || reading || (!manual && uncertain.get(key)!==original.request_id) ||
+        if (!canRecover() || saving || reading || (!manual && uncertain.get(key)!==original.request_id) ||
             (manual && uncertain.has(key) && uncertain.get(key)!==original.request_id)) return;
         const csrf=root.querySelector('#course-status-preview-csrf')?.value;
         if (!/^[a-f0-9]{64}$/.test(csrf??'')) return;
@@ -347,15 +350,15 @@
             if (response.ok&&description.testOnly) {
                 rememberReference(key,original,'QA_STAGED');
                 if (operationKey(code)===key) proposals.delete(code);
-                button.disabled=!canCancel();
+                button.disabled=!canRecover();
             } else if (terminal) {
                 forgetReference(key);
                 if (operationKey(code)===key && description.done) proposals.delete(code);
-                if (manual) button.disabled=!canCancel(); else button.remove();
-            } else button.disabled=!canCancel();
+                if (manual) button.disabled=!canRecover(); else button.remove();
+            } else button.disabled=!canRecover();
         } catch {
             operationResult(code,'Resultat incert. Conserva la referència original: '+original.request_id,b=>recoverCancellation(original,change,key,b),null,original);
-            button.disabled=!canCancel();
+            button.disabled=!canRecover();
         } finally {
             saving=false;updateSaveButton();await search();
         }
@@ -434,7 +437,7 @@
                 operationResult(code,'No executat: el lot s’ha aturat en el canvi anterior. No s’ha enviat cap ordre per a aquest curs.');
             }
             controls.forEach((el,i)=>{el.disabled=states[i];});
-            if (!canCancel()) for (const control of root.querySelectorAll('#course-status-recover button, button[data-course-recover]')) control.disabled=true;
+            if (!canRecover()) for (const control of root.querySelectorAll('#course-status-recover button, button[data-course-recover]')) control.disabled=true;
             saving=false; button?.removeAttribute('aria-busy'); updateSaveButton();
             // Always reload authoritative state, never paint proposed results.
             await search();
@@ -449,10 +452,10 @@
         if (body) body.replaceChildren();
         if (message) message.textContent = '';
     };
-    const previewCancellation = async (code, consultOnly=false) => {
-        const change = consultOnly ? {from:rows.get(code)?.from,to:'0'} : proposals.get(code);
+    const previewCancellation = async (code) => {
+        const change = proposals.get(code);
         const selectedEdition=edition;
-        const stillCurrent=()=>edition===selectedEdition && (consultOnly?rows.get(code)?.from===change.from:proposals.get(code)===change);
+        const stillCurrent=()=>edition===selectedEdition && proposals.get(code)===change;
         const csrf = root.querySelector('#course-status-preview-csrf')?.value;
         const panel = root.querySelector('#course-status-impact');
         const message = root.querySelector('#course-status-impact-message');
@@ -494,7 +497,7 @@
             // Keep the entire fragment inert even if the owner view changes later.
             for (const control of body.querySelectorAll('button,input,select,textarea,fieldset')) control.disabled = true;
             for (const link of body.querySelectorAll('a[href]')) link.removeAttribute('href');
-            if (!consultOnly) impacts.set(code,{code, edition, from:change.from, fingerprint:result.fingerprint});
+            impacts.set(code,{code, edition, from:change.from, fingerprint:result.fingerprint});
             message.textContent = 'Curs '+code+' · Consulta d’impacte abans de desar.' + (canCancel() ? '' : ' Desament bloquejat.');
         } catch (error) {
             if (impactRequest !== controller || error.name === 'AbortError') return;
@@ -528,7 +531,7 @@
                 const button = document.createElement('button');
                 button.type = 'button'; button.className = 'course-status-button';
                 button.dataset.courseImpactCode = code; button.textContent = 'Consultar impacte';
-                button.disabled = !root.querySelector('#course-status-preview-csrf');
+                button.disabled = !hasPreview();
                 action.append(button);
                 if (!canCancel()) action.append(element('small','course-status-cancel-note','Desament bloquejat'));
             } else {
@@ -700,15 +703,6 @@
                 info.replaceWith(link);
             }
             bindRows(result);
-            if (hasPreview() && !canCancel()) for (const [code,row] of rows) {
-                if (!['1','P'].includes(row.from)) continue;
-                const target=row.cell.closest('tr')?.cells[6];
-                if (!target) continue;
-                const preview=element('button','course-status-row-impact','Impacte');
-                preview.type='button';preview.dataset.courseImpactRead=code;
-                preview.setAttribute('aria-label','Consultar impacte d’anul·lar '+code);
-                target.append(preview);
-            }
             if (panel) panel.hidden = false;
             root.querySelector('#course-status-fallback-heading').hidden = true;
             const actions = root.querySelector('#course-status-actions');
@@ -727,7 +721,7 @@
     root.addEventListener('submit', event => {
         if (event.target.id === 'course-status-recover') {
             event.preventDefault();
-            if (!canCancel() || saving || reading || !event.target.reportValidity()) return;
+            if (!canRecover() || saving || reading || !event.target.reportValidity()) return;
             const data=new FormData(event.target);
             const [any,mes,curs,from,request_id]=['any','mes','curs','from','request_id'].map(k=>String(data.get(k)));
             if (!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes) || !/^[A-Za-z0-9_-]{1,50}$/.test(curs) ||
@@ -745,8 +739,6 @@
         if (close) { close.closest('dialog')?.close('cancel'); return; }
         if (saving) return;
         if (event.target.closest('#guardar-canvis-envia')) { confirmProposals(); return; }
-        const consultButton=event.target.closest('button[data-course-impact-read]');
-        if (consultButton) {previewCancellation(consultButton.dataset.courseImpactRead,true);return;}
         const impactButton = event.target.closest('button[data-course-impact-code]');
         if (impactButton) { previewCancellation(impactButton.dataset.courseImpactCode); return; }
         if (event.target.closest('#course-status-reset')) {
@@ -793,7 +785,7 @@
             const form = root.querySelector('#course-status-search');
             if (!form) throw new Error('COURSE_STATUS_INVALID_VIEW');
             // Detect partial FTP releases, stale/intercepted CSS or an absent stylesheet.
-            if (getComputedStyle(root).getPropertyValue('--cs-ui-revision').trim() !== '20261228-3') {
+            if (getComputedStyle(root).getPropertyValue('--cs-ui-revision').trim() !== '20261228-4') {
                 const warning = element('p','course-status-asset-warning','L’estil d’aquest apartat no està actualitzat. Revisa el CSS de la versió desplegada i recarrega la pàgina.');
                 warning.setAttribute('role','status'); root.prepend(warning);
             }
