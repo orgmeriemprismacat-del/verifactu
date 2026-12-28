@@ -240,6 +240,7 @@
             confirm.hidden = true;
             resume.textContent = 'Recupera la preparació';
             fiscalReview({});
+            result.classList.remove('alert','alert-danger');
             result.textContent = 'Canvis sense desar. Torna a comprovar la baixa.';
         }
         root.addEventListener('input',invalidate);
@@ -320,6 +321,7 @@
             closeContext();
             context = null;
             busy = true;
+            result.classList.remove('alert','alert-danger');
             const previousPrepareDisabled = prepare?.disabled;
             if (prepare) prepare.disabled = true;
             resume.disabled = true;
@@ -446,13 +448,20 @@
                     READY:'Sense cobrament ni factura al SIF. Comprova que no hi hagi cap deute exigible ni operació en curs. Confirmar bloquejarà l’enllaç PAY i tramitarà la baixa.',
                     REVIEW:'Preparació desada. Cal revisar l’economia o la facturació. No s’ha tramitat la baixa ni reservat diners.',
                     COMPLETE:'Baixa acadèmica registrada. Això no confirma cap retorn ni traspàs. Consulta l’expedient econòmic i les factures relacionades, si escau, per comprovar-ne els estats independents.',
-                    PREPARING:'Esborrany recuperat. Torna a comprovar la baixa.',
+                    PREPARING:reply.sif_status==='unverified'
+                        ? 'Esborrany recuperat de WEB. No s’ha pogut verificar l’expedient al SIF. Torna a recuperar la preparació abans de modificar-la.'
+                        : reply.sif_status==='absent'
+                            ? 'Esborrany recuperat de WEB. Encara no hi ha expedient al SIF. Prem «Desa i comprova la baixa» per completar la comprovació.'
+                            : 'Esborrany recuperat. Torna a comprovar la baixa.',
                     FINALIZING:'Baixa acadèmica i accés confirmats. Continua només per completar el registre dels avisos; no es tornarà a gestionar cap import.',
                     BLOCKING_PAY:'Baixa registrada a WEB. Cal confirmar el bloqueig de l’enllaç de PAY abans de completar la retirada d’accés.',
                     APPLYING:'Cal comprovar la decisió econòmica al SIF abans de continuar amb la mateixa baixa.',
                     ACADEMIC:'Cal comprovar fins on ha arribat la baixa acadèmica i completar els passos pendents.',
                     MOODLE_REVIEW:ticket ? 'Baixa registrada a WEB. Queda pendent retirar l’accés a Moodle.' : 'Baixa registrada a WEB. Recupera la preparació per reintentar la retirada de Moodle.'
                 };
+                if (reply.phase==='PREPARING' && reply.sif_status==='unverified') {
+                    result.classList.add('alert','alert-danger');
+                }
                 const issues = Array.isArray(reply.review?.issues) ? reply.review.issues : [];
                 resume.textContent = reply.phase==='REVIEW' && reply.review?.pay_clear===false
                     ? 'Recupera la preparació i torna a comprovar PAY'
@@ -529,6 +538,7 @@
                 }
                 else if (reply.phase==='REVIEW' && action==='resume') result.append(' Torna a comprovar la baixa per actualitzar les dades del SIF.');
             }).fail(xhr => {
+                result.classList.add('alert','alert-danger');
                 // A failed confirmation may already have committed. Require recovery, not a new edit.
                 if (action === 'confirm' || action === 'apply_signed') {
                     fields.dataset.locked = '1';

@@ -47,3 +47,11 @@ El resum «Comprovacions pendents del mode transitori» permet comprovar ara si 
 Comprovar a INTRANET DEV els quatre PHP del flux individual de la mateixa revisió de main indicats al punt anterior. Revisar la ruta privada que serveix el lloc i la memòria cau PHP si els fitxers coincideixen però el comportament no. Per repetir, obrir la matrícula de prova, revisar la signatura al resum i a l’esborrany, recuperar primer i desar només si no existeix. No confirmar la baixa per comprovar el desament.
 
 Localment han passat les proves de signatura, comunicacions, operacions, recuperació i controls d’import. Amb 0,01 € l’opció parcial no es mostra i amb 0,02 € sí. La V4 s’ha comprovat en Chromium a quatre amplades. Pendent validar en servidor després de publicar.
+
+## 29/12 · AL-012 · Signatura verificada i esborrany pendent
+
+A DEV, abans d'aquest canvi, la matrícula de prova 125458 ja mostra la signatura verificada, amb nom i departament a l'esborrany. «Recupera la preparació» ha recuperat una preparació existent de 180,00 € en revisió, amb l'avís a l'alumne desactivat. Sense canviar les dades, «Desa i comprova» ha retornat la referència f9caf5dc7015183a. La recuperació posterior ha conservat la mateixa referència de baixa i ha indicat esborrany, no aprovació. No s'ha confirmat la baixa.
+
+Canvi local provat amb PHP 8.3, DOM i Chromium a 1280, 740, 390 i 320 px. Una resposta 404 només indica expedient absent si correspon al missatge específic del propietari SIF. En editar una preparació interrompuda, WEB conserva les dades anteriors si no es verifica l'absència o un expedient encara pendent i sense decisió. En fallar la previsualització individual, el controlador conserva la referència i distingeix validació acadèmica, consulta d'estat i previsualització econòmica. Els errors interns no es mostren.
+
+Pendent consultar INTRA_CANCELLATION_COMMAND amb la referència anterior al registre privat de DEV. Després de desplegar el canvi, recuperar abans de comprovar. No queda acreditada la causa de l'error anterior, ni l'aprovació, la baixa efectiva, Moodle, els enviaments o la reserva real. Sense canvis de flags.

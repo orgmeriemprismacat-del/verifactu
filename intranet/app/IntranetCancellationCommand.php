@@ -17,6 +17,20 @@ final class IntranetCancellationValidation extends RuntimeException
     {parent::__construct($message,$code,$previous);}
 }
 
+/** Only a fixed operator message may leave the individual preview boundary. */
+final class IntranetCancellationPreviewFailure extends RuntimeException
+{
+    public function __construct(public readonly string $stage,Throwable $cause)
+    {
+        $message=match($stage) {
+            'status'=>'No s’ha pogut verificar l’estat de l’expedient al SIF.',
+            'preview'=>'El SIF no ha confirmat la comprovació econòmica de la baixa.',
+            default=>'No s’ha pogut validar la matrícula a WEB.',
+        };
+        parent::__construct($message,in_array($cause->getCode(),[403,409,422],true)?$cause->getCode():503,$cause);
+    }
+}
+
 /** DEV adapter. SIF owns economic decisions, WEB owns the recoverable operator intent. */
 final class IntranetCancellationCommand
 {
@@ -625,6 +639,18 @@ final class IntranetCancellationCommand
         return ['row'=>$row+$marker,'job'=>$job,'intent'=>$intent,'source_current'=>self::fingerprint($row)===$job['source_hash']];
     }
 
+    /** A route-level 404 or a rejected status is not proof that the case is absent. */
+    private static function individualStatus(array $reply,string $request,int $id):string
+    {
+        if (($reply['_http_status']??null)===404 && ($reply['ok']??null)===false
+            && ($reply['error']??null)==='Cancellation case not found' && !isset($reply['case'])) return 'absent';
+        $case=$reply['case']??null;
+        if (($reply['_http_status']??null)===200 && ($reply['ok']??null)===true
+            && ($case['request_id']??null)===$request && ($case['enrollment_id']??null)===$id
+            && is_string($case['state']??null) && $case['state']!=='') return 'present';
+        return 'unverified';
+    }
+
     /** Recover the read-only preview outcome after a lost response. An
      * existing DECISION_REQUIRED case is not economic approval. */
     public static function recoveredPreparationPhase(array $status,array $job,array $row,array $intent,bool $linkUnblocked,bool $individual=false):string
@@ -1027,6 +1053,18 @@ final class IntranetCancellationCommand
                             'El SIF no confirma una baixa pendent sense decisió. Cal revisar l’expedient.');
                     } elseif ($digest!==$job['input_hash']) {
                         self::ensure($batch===null,'La preparació original del lot ha canviat. Cal conciliar-la.');
+                        // A lost preview may have left an economic case behind. Never
+                        // replace the recovered draft on an ambiguous or applied status.
+                        if ($finalTicket===null && $job['phase']==='PREPARING') {
+                            $existing=$clientForOperation()->manageEnrollmentCancellation($actor,$roles,
+                                ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
+                            $availability=self::individualStatus($existing,$request,$id);
+                            self::ensure($availability==='absent' || ($availability==='present'
+                                && ($existing['case']['state']??null)==='DECISION_REQUIRED'
+                                && array_key_exists('decision',$existing['case']) && $existing['case']['decision']===null
+                                && array_key_exists('result',$existing['case']) && $existing['case']['result']===null),
+                                'No es pot substituir l’esborrany sense verificar la decisió al SIF. Recupera la preparació.');
+                        }
                         if ($job['phase']==='REVIEW') {
                             $status=$clientForOperation()->manageEnrollmentCancellation($actor,$roles,
                                 ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
@@ -1094,6 +1132,13 @@ final class IntranetCancellationCommand
                     $status=$clientForOperation()->manageEnrollmentCancellation($actor,$roles,
                         ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
                 }
+                if ($individualPreview) {
+                    $availability=self::individualStatus($status,$request,$id);
+                    if ($availability!=='present') {
+                        return ['ok'=>true,'phase'=>'PREPARING','draft'=>self::publicDraft($intent),
+                            'sif_status'=>$availability]+self::tracking($request,$intent);
+                    }
+                }
                 if (($batch!==null && $phase==='PREPARING')
                     || ($individualPreview && ($status['case']['state']??null)==='DECISION_REQUIRED')) {
                     // Recover the existing preview, never re-execute an
@@ -1151,13 +1196,20 @@ final class IntranetCancellationCommand
             }
             $client=$clientForOperation();
             $links=new SifPaymentLinkAdminService($client);
+            $individualPrepare=$action==='prepare' && $batch===null && $finalTicket===null;
+            $previewStage='academic';
             $workflow=new EnrollmentCancellationWorkflow(
-                static function($a,$r,$p) use($client,$intent,$approved,$job,$row,$action,$request,$finalTicket,$id,$batchGuard) {
+                static function($a,$r,$p) use($client,$intent,$approved,$job,$row,$action,$request,$finalTicket,$id,$batchGuard,$individualPrepare,&$previewStage) {
+                    if ($individualPrepare) $previewStage=$p['action'];
                     if ($batchGuard!==null) $batchGuard();
                     if ($p['action']==='communicate') $p['intra_2008']=$intent['notices'];
                     $reply=$p['action']==='communicate' && $finalTicket!==null
                         ?$client->finalDebtClaimCommand($a,$r,$id,'queue_final_cancellation',$finalTicket,null,$request)
                         :$client->manageEnrollmentCancellation($a,$r,$p);
+                    if ($individualPrepare && $p['action']==='status'
+                        && self::individualStatus($reply,$request,$id)==='unverified') {
+                        throw new RuntimeException('Unverified cancellation status',(int)($reply['_http_status']??0));
+                    }
                     if ($p['action']==='status') {
                         $case=$reply['case']??[];
                         if ($approved) {
@@ -1211,7 +1263,12 @@ final class IntranetCancellationCommand
             $requests=[$id=>$request];
             if ($action==='prepare') {
                 self::ensure(in_array($phase,['PREPARING','REVIEW','READY'],true),'Recupera la baixa iniciada.');
-                $preview=$workflow->handle('preview',$id,$actor,$roles,[],$requests);
+                try {
+                    $preview=$workflow->handle('preview',$id,$actor,$roles,[],$requests);
+                } catch (Throwable $failure) {
+                    if (!$individualPrepare || $failure instanceof IntranetCancellationValidation) throw $failure;
+                    throw new IntranetCancellationPreviewFailure($previewStage,$failure);
+                }
                 self::ensure(($preview['decision']['mode']??null)!=='INTRA_2008',
                     'El SIF ja té una decisió. Recupera la preparació per verificar-la.');
                 $snapshot=$preview['snapshot']??[];
