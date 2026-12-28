@@ -47,6 +47,13 @@ assert.equal(originTariff({discount_type:'1',discount_status:'1'}),'Alumne PrisM
 assert.equal(originTariff({discount_type:'2',discount_status:'0'}),'Carnet Jove · pendent de validar');
 assert.equal(originTariff({discount_type:'99',discount_status:'0'}),'Descompte 99 · pendent de validar');
 assert.match(panel.text,/Pendent 0,00.*Excés segons WEB 20,00/);
+const methodsPanel=new Element('div');
+origin(methodsPanel,{state:'0',course:'TEST',month:'01',year:2027,kind:'I',
+    original_context:{title:'Curs de prova'},legacy_projection:{a_pagar:'80.00',pagament:'20.00',split:false,discount_type:'0'},
+    payment_methods:{TPV:'MATCH','Transferència':'UNAVAILABLE',Manual:'NO_MATCH','Compensació':'REVIEW'}});
+assert.match(methodsPanel.text,/Formes de pagament acreditades TPV/);
+assert.match(methodsPanel.text,/Pendents de contrastar Transferència, Compensació/);
+
 assert.doesNotMatch(panel.text,/Sense certificat/);
 assert.equal(failureReference({status:503,responseJSON:{message:'Error. Referència: 0123456789abcdef'}}),' Referència: 0123456789abcdef');
 assert.equal(failureReference({status:503,responseJSON:{message:'Referència: 0123456789abcdef <private>'}}),'');
@@ -536,5 +543,30 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.18-uc071'));
-console.log('PASS UC071 DEV 9.18 source contracts for SIF, WEB, history and writer (no PHP/network)');
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.19-uc071'));
+console.log('PASS UC071 DEV 9.19 source contracts for SIF, WEB, history and writer (no PHP/network)');
+
+const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");
+const batchEnd=endpoint.indexOf("if (in_array($payload['action'] ?? null,['payment_method_search'",batchStart);
+assert(batchStart>endpoint.indexOf('$authenticator->authenticate(')&&batchEnd>batchStart);
+const batch=endpoint.slice(batchStart,batchEnd);
+for(const token of ["count($payload)!==2","StudentConsultationSectionAcl::readResolver",
+    "->resolveFull($actor)","ConnectionFactory::makeStudentConsultationReader($config,'web',$actor)",
+    "EnrollmentPaymentMethodSearch()","->read($sifDb,$web,$method,0,[$id],$history)","UC071_ATTRIBUTED_AND_VERIFIED_LEGACY",
+    "'MATCH':'NO_MATCH'","='REVIEW'","='UNAVAILABLE'"]) assert(batch.includes(token),token);
+assert(transport.includes("'uc071_consultation_payment_methods','id_insc'=>$id"));
+assert(transport.includes("courseChangePaymentMethodProjection($response,$id)"));
+assert(batch.includes("ConnectionFactory::makeLegacyHistory($config)"));
+assert(batch.includes("$historyDb??=ConnectionFactory::makeLegacyHistory($config)"));
+assert(!batch.includes("'AL-012'"));
+assert(economics.includes("self::lineMatches($line,$lineRelations[$key][$lineId]??[],$id)"));
+assert(economics.includes("$sum===self::exactCents($total)"));
+assert(economics.includes("'pdf' => $exclusive ?"));
+const pricing=read('app/IntranetTransitionalCourseChangePricing.php');
+assert(pricing.includes("TIPUS IN (?,?,?)"));
+assert(pricing.includes("$feeIssue=self::feeError($error)"));
+assert(pricing.includes("return ['status'=>'VERIFIED','cents'=>self::feeForHours($hours)]"));
+const audit=read('scripts/audit-course-change-dev.php');
+assert(audit.includes("PHP_SAPI!=='cli'")&&audit.includes("getenv('SIF_ENV')!=='development'"));
+assert(audit.includes("IntranetCourseChangeCommand::auditWriter()")&&audit.includes("IntranetTransitionalCourseChangePricing::auditFee($hour)"));
+console.log('PASS UC071 scoped payment batch, exact line attribution, fee diagnostic and CLI scope contracts (source only)');

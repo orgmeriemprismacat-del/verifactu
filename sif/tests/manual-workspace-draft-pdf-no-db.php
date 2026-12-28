@@ -18,6 +18,7 @@ namespace Prisma\Sif\Service {
 namespace {
     use Prisma\Sif\Service\ManualWorkspaceDraftPdf as Draft;
     use Prisma\Sif\Service\PdfEngineFactory as Engine;
+    require __DIR__.'/../src/Service/Uc004InvoicePresentation.php';
     require __DIR__.'/../src/Service/ManualWorkspaceDraftPdf.php';
     function check(bool $ok,string $m):void{if(!$ok)throw new RuntimeException($m);}
     foreach(['ADDRESS'=>'Carrer de prova','POSTAL_CODE'=>'08001','CITY'=>'Barcelona','PROVINCE'=>'Barcelona','COUNTRY'=>'ES'] as $k=>$v)putenv('SIF_ISSUER_'.$k.'='.$v);
