@@ -192,8 +192,16 @@ final class IntranetCancellationCommand
                 continue;
             }
             if ($role==='ROOT') ++$roots;
-            if (!in_array($doc['enrollment_attribution']??null,['EXCLUSIVE_OR_SINGLE_ENROLLMENT','GROUPED_UC004_MEMBER'],true)) $issues[]='SHARED';
-            $documents[]=['role'=>$role,'number'=>$doc['num_visible'],'total'=>$total];
+            $scope=$doc['enrollment_attribution']??null;
+            $document=['role'=>$role,'number'=>$doc['num_visible'],'total'=>$total];
+            if ($scope==='GROUPED_UC004_MEMBER') {
+                // SIF already projects the member amount, including rectifications.
+                $document['scope']='member';
+            } elseif ($scope!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT') {
+                $document['scope']='unattributed';
+                $issues[]='SHARED';
+            }
+            $documents[]=$document;
         }
         if (($snapshot['related_invoice_count']??null)!==count($documents)
             || ($snapshot['invoice_count']??null)!==$roots || count($documents)>=100

@@ -35,6 +35,14 @@
         }
         return links;
     }
+    function documentLabel(doc) {
+        const cents=fiscalCents(doc?.total);
+        if (!['ROOT','RECTIFICATIVE'].includes(doc?.role) || typeof doc.number!=='string' || !doc.number.trim()) return null;
+        const scope=doc.scope==='member'?'Part de la matrícula · '
+            :doc.scope==='unattributed'?'Total del document sense atribució individual · ':'';
+        return (doc.role==='ROOT'?'Factura ':'Rectificativa ')+doc.number+' · '+scope
+            +(cents===null?'Import no acreditat':euro(cents));
+    }
     function showReview(result, review, approvalEnabled) {
         const labels = {
             OWNER:'Cal verificar el titular dels diners.',
@@ -68,9 +76,8 @@
             .map(([key,label]) => euro(review[key])+' '+label);
         if (split.length) add('Proposta · '+split.join(' · '));
         for (const doc of Array.isArray(review.documents)?review.documents:[]) {
-            if (!doc || typeof doc.number!=='string') continue;
-            const cents=fiscalCents(doc.total);
-            add((doc.role==='ROOT'?'Factura ':'Rectificativa ')+doc.number+' · '+(cents===null?'Import no acreditat':euro(cents)));
+            const label=documentLabel(doc);
+            if (label) add(label);
         }
         for (const issue of Array.isArray(review.issues)?review.issues:[]) {
             if (issue==='APPROVAL' && review.pay_clear===false) continue;
@@ -189,17 +196,22 @@
             tax.hidden=true;
             const review=reply.review;
             if (reply.phase!=='REVIEW' || !Array.isArray(review?.documents) || !Array.isArray(review.issues)) return;
+            // prior_invoice describes the whole SIF review, not each invoice.
+            const singleRoot=review.documents.filter(doc=>doc?.role==='ROOT').length===1
+                && !review.issues.some(issue=>['MULTIPLE','INCOMPLETE'].includes(issue));
             for (const doc of review.documents) {
-                if (!doc || typeof doc.number!=='string' || fiscalCents(doc.total)===null) continue;
+                const label=documentLabel(doc);
+                if (!label) continue;
                 const line=document.createElement('p');
                 line.className='pr-document';
-                line.textContent=(doc.role==='RECTIFICATIVE'?'Rectificativa ':'Factura ')+doc.number+' · '
-                    +euro(fiscalCents(doc.total))+(reply.prior_invoice && doc.role==='ROOT'?' · Emesa abans del cobrament':'')
+                line.textContent=label+(singleRoot && reply.prior_invoice===true && doc.role==='ROOT'?' · Emesa abans del cobrament':'')
                     +(reply.review_stored?' · Última comprovació desada':'');
                 documents.append(line);
             }
             if (!documents.childElementCount && !review.issues.includes('PAID_WITHOUT_INVOICE')) return;
             tax.hidden=false;
+            tax.classList.toggle('pr-pending',review.issues.some(issue=>
+                ['SHARED','INCOMPLETE','MULTIPLE','RECTIFIED','PAID_WITHOUT_INVOICE','CLASSIFY'].includes(issue)));
             tax.textContent=review.issues.includes('PAID_WITHOUT_INVOICE')
                 ? 'Cobrament sense factura emesa al SIF. Revisa la facturació abans de continuar.'
                 : review.issues.includes('RECTIFIED') ? 'Ja hi ha rectificatives. Revisa la cobertura abans de continuar.'
@@ -227,6 +239,7 @@
             ticket = null;
             confirm.hidden = true;
             resume.textContent = 'Recupera la preparació';
+            fiscalReview({});
             result.textContent = 'Canvis sense desar. Torna a comprovar la baixa.';
         }
         root.addEventListener('input',invalidate);
@@ -613,23 +626,34 @@
             const limit = find('[data-refund-limit]');
             if (limit) {
                 limit.hidden = !partial;
-                limit.textContent = partial ? 'Import superior a zero i inferior a '+euro(paid)+'.' : '';
+                limit.textContent = partial ? 'Import inferior a '+euro(paid) : '';
             }
             let info = paid === 0 ? 'No hi ha cap pagament per gestionar.' : '';
-            if (key === 'KEEP') info = 'Es proposa conservar '+euro(paid)+' a la inscripció original. Cal documentar l’acord i validar-lo abans de tramitar la baixa.';
-            if (key === 'REVIEW') info = 'Un cop aprovada la decisió econòmica, es podran bloquejar '+euro(paid)+' a Pendents de decidir i tramitar la baixa acadèmica. La preparació no bloqueja els diners.';
+            let reserve='';
+            if (key === 'KEEP') info = 'Es proposa conservar '+euro(paid)+' a la inscripció original. Cal documentar l’acord abans de tramitar la baixa.';
+            if (key === 'REVIEW') {
+                info='La preparació no bloqueja els diners. La decisió econòmica quedarà pendent de revisió.';
+                reserve='Import a reservar quan s’aprovi la decisió · '+euro(paid);
+            }
             if (partial || key === 'REFUND_TOTAL') {
-                info = warning || 'Proposta de devolució de '+euro(value)+' a Gestió de devolucions, pendent d’aprovació i retorn. '
-                    +(partial ? 'Es conservaran '+euro(paid-value)+' a la inscripció original. ' : '')
-                    +'L’import pagat no es reduirà fins que el retorn sigui efectiu.';
+                info = warning || 'L’import pagat no es reduirà fins que el retorn sigui efectiu.';
+                if (!invalid) reserve='Proposta de devolució de '+euro(value)+' a Gestió de devolucions, pendent d’aprovació i retorn.'
+                    +(partial ? ' Es conservaran '+euro(paid-value)+' a la inscripció original.' : '');
             }
             if (root.dataset.specialist === '1' && paid) {
                 info = 'Cal verificar els titulars i els cobraments de la família de pagament. La baixa individual només permet deixar la decisió pendent. No autoritza cap devolució.';
+                reserve='';
             }
-            // The coordinator's result replaces the draft once the decision is locked.
-            const infoNode=find('[data-info]');
-            infoNode.classList.toggle('pr-reserve',!invalid && ['REFUND_TOTAL','REFUND_PARTIAL','REVIEW'].includes(key));
-            infoNode.textContent = find('fieldset')?.dataset.locked === '1' ? '' : info;
+            const locked=find('fieldset')?.dataset.locked==='1';
+            const guidance=find('[data-guidance]');
+            const split=find('[data-reserve]');
+            if (guidance && split) {
+                guidance.textContent=locked?'':info;
+                split.textContent=locked?'':reserve;
+                split.hidden=locked || !reserve;
+            } else {
+                find('[data-info]').textContent=locked?'':[info,reserve].filter(Boolean).join(' ');
+            }
             if (!student) return;
             student.hidden = invalid;
             const label = student.querySelector('summary');

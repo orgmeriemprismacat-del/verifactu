@@ -168,11 +168,11 @@ final class IntranetCancellationModal
                 $out .= '<label><input type="radio" name="prisma-baixa" value="'.$key.'"'.($key===array_key_first($choices)?' checked':'').'> '.$label.'</label>';
             }
             $out .= '</div></fieldset><label hidden data-partial>Import a retornar (€)
-                <input type="text" placeholder="0,00" aria-describedby="pr-baixa-limit" id="prisma-cancellation-partial" inputmode="decimal" maxlength="13" class="form-control" disabled></label>';
+                <input type="text" placeholder="0,00" aria-describedby="pr-baixa-limit" id="prisma-cancellation-partial" inputmode="decimal" maxlength="13" class="form-control" disabled><span id="pr-baixa-limit" data-refund-limit class="small" hidden></span></label>';
         } else {
             $out .= $paid === 0 ? '<p>Sense pagament a WEB. No es prepara cap devolució.</p>' : '<p>Pagament no verificat. Tractament econòmic no disponible.</p>';
         }
-        $out .= '<p role="status" data-info></p><p id="pr-baixa-limit" data-refund-limit class="small" hidden></p>'
+        $out .= '<div role="status" data-info><p data-guidance></p><p class="pr-reserve" data-reserve hidden></p></div>'
             .$warnings.'<p class="pr-tax" data-tax hidden></p><label for="prisma-cancellation-observations">Observacions internes<span data-agreement-required hidden> *</span></label>
             <textarea id="prisma-cancellation-observations" class="form-control" rows="2" maxlength="1500" aria-describedby="prisma-cancellation-agreement"></textarea>
             <p id="prisma-cancellation-agreement" class="small" hidden>Si es conserven diners, indica l’acord, les condicions i la referència de l’evidència. Les observacions no substitueixen l’autorització econòmica segons els permisos de l’apartat ni la revisió fiscal.</p>
