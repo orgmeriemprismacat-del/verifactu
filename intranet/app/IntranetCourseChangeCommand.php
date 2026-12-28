@@ -181,15 +181,36 @@ final class IntranetCourseChangeCommand
         return self::one($db,'SELECT * FROM '.self::TABLE.' WHERE source_id=?'.($lock?' FOR UPDATE':''),[$id]);
     }
 
+    /** Classify only persisted checkpoints supported by the existing owners.
+     * A legacy terminal label is not an outstanding notice or permission to
+     * replay. A source which changed before preparation must be reconciled.
+     */
+    public static function checkpointProjection(?string $phase,bool $paid,bool $verified,bool $sourceEligible):array
+    {
+        if ($phase===null) return $sourceEligible
+            ? ['status'=>'AWAITING_EVIDENCE','resume_allowed'=>true]
+            : ['status'=>'REVIEW','resume_allowed'=>false,'resume_issue'=>'SOURCE_CHANGED'];
+        if ($phase==='COMPLETE') return $verified
+            ? ['status'=>'COMPLETE','resume_allowed'=>false]
+            : ['status'=>'REVIEW','resume_allowed'=>false,'resume_issue'=>'TERMINAL_RECEIPT_UNVERIFIED'];
+        $allowed=$paid
+            ? ['PAID_PREPARED','PAID_PAY_BLOCKED','PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED']
+            : ['PAY_PENDING','MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED'];
+        if (!in_array($phase,$allowed,true))
+            return ['status'=>'REVIEW','resume_allowed'=>false,'resume_issue'=>'CHECKPOINT_REVIEW_REQUIRED'];
+        return ['status'=>$phase==='UNPAID_MOODLE_ACKNOWLEDGED'?'UNPAID_NOTICE_PENDING':$phase,'resume_allowed'=>true];
+    }
+
     private static function publicState(mysqli $db,array $source,?array $request,string $actor):array
     {
         if ($request===null) return ['enabled'=>true,'status'=>'NONE','can_resume'=>false];
         self::check((int)$request['source_id']===(int)$source['ID']&&(int)$request['source_idpag']===(int)$source['IDPAG']);
         $job=self::one($db,'SELECT phase,target_id,actor,old_idpag,new_idpag,paid_preparation,paid_stage,paid_academic,paid_moodle,paid_notice_ack,request_hash,unpaid_notice_ack FROM intra_course_change_2007 WHERE source_id=?',
             [(int)$source['ID']]);
-        $phase='AWAITING_EVIDENCE';$target=null;$terminalReview=false;$manualFiscal=false;$fiscalWork=null;$paidFiscalWork=null;
-        if ($job===null&&(!in_array($source['state'],['0','1'],true)||IntranetCourseChangeProgress::cancellation($db,(int)$source['ID'])!==null))
-            $phase='REVIEW';
+        $target=null;$verified=false;$manualFiscal=false;$fiscalWork=null;$paidFiscalWork=null;
+        $sourceEligible=$job!==null||(in_array($source['state'],['0','1'],true)
+            &&!in_array((string)$source['GENERAT'],['1','2'],true)
+            &&IntranetCourseChangeProgress::cancellation($db,(int)$source['ID'])===null);
         if ($job!==null) {
             self::check($job['actor']===$request['actor']&&(int)$job['old_idpag']===(int)$request['source_idpag']);
             if ($job['paid_preparation']!==null) {
@@ -202,18 +223,14 @@ final class IntranetCourseChangeCommand
                     &&in_array($prep['scope']['fiscal_plan']??null,
                         ['MANUAL_REPLACEMENT','MANUAL_UNPAID_NEW','MANUAL_UNPAID_REPLACEMENT'],true)
                     &&array_key_exists('sif_attempted_at',$request)&&$request['sif_attempted_at']===null;
-                if ($phase==='COMPLETE') {
-                    $terminalReview=true;
-                    // A legacy COMPLETE label alone is not terminal evidence.
-                    $phase='REVIEW';
-                    if ($job['paid_notice_ack']!==null) {
-                        $ack=json_decode((string)$job['paid_notice_ack'],true,16,JSON_THROW_ON_ERROR);
-                        if (is_array($ack)&&is_string($ack['event']??null)) {
-                            $receipt=self::one($db,'SELECT event_id,scope_sha256,manifest,revision,progress
-                                FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=?',[$ack['event']]);
-                            if ($receipt!==null&&IntranetCourseChangePaidTerminal::verified($request,$job,$ack,$receipt))
-                                $phase='COMPLETE';
-                        }
+                if ($phase==='COMPLETE'&&$job['paid_notice_ack']!==null) {
+                    // Do not turn malformed historic evidence into a replay.
+                    try {$ack=json_decode((string)$job['paid_notice_ack'],true,16,JSON_THROW_ON_ERROR);}
+                    catch (JsonException) {$ack=null;}
+                    if (is_array($ack)&&is_string($ack['event']??null)) {
+                        $receipt=self::one($db,'SELECT event_id,scope_sha256,manifest,revision,progress
+                            FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=?',[$ack['event']]);
+                        $verified=$receipt!==null&&IntranetCourseChangePaidTerminal::verified($request,$job,$ack,$receipt);
                     }
                 }
             } else {
@@ -222,20 +239,21 @@ final class IntranetCourseChangeCommand
                 $expected=hash('sha256',json_encode([$request['actor'],(int)$request['source_id'],$source['DNI'],
                     $t,$d['kind'],$d['reason'],$d['notes']],JSON_THROW_ON_ERROR));
                 self::check(hash_equals($expected,$job['request_hash']));
-                // Older unpaid executor does not acknowledge communication. Never
-                // present that checkpoint as a fully completed new request.
-                $phase=in_array($job['phase'],['COMPLETE','UNPAID_MOODLE_ACKNOWLEDGED'],true)?'UNPAID_NOTICE_PENDING':$job['phase'];
+                // A legacy COMPLETE label without the canonical receipt is
+                // not an actionable UNPAID_NOTICE_PENDING checkpoint.
                 if ($job['phase']==='COMPLETE'&&$job['unpaid_notice_ack']!==null) {
-                    $ack=json_decode($job['unpaid_notice_ack'],true,16,JSON_THROW_ON_ERROR);
+                    try {$ack=json_decode((string)$job['unpaid_notice_ack'],true,16,JSON_THROW_ON_ERROR);}
+                    catch (JsonException) {$ack=null;}
                     $event=IntranetCourseChangeUnpaidCompletion::event($request['operation_key']);
-                    $receipt=self::one($db,'SELECT event_id,scope_sha256,manifest,revision,progress
-                        FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=?',[$event]);
-                    self::check(is_array($ack)&&($ack['event']??null)===$event&&$receipt!==null
-                        &&IntranetCourseChangeUnpaidCompletion::terminalProof($ack,$receipt));
-                    $phase='COMPLETE';
+                    if (is_array($ack)&&($ack['event']??null)===$event) {
+                        $receipt=self::one($db,'SELECT event_id,scope_sha256,manifest,revision,progress
+                            FROM intra_dev.intra_course_change_notice_2007 WHERE event_id=?',[$event]);
+                        $verified=$receipt!==null&&IntranetCourseChangeUnpaidCompletion::terminalProof($ack,$receipt);
+                    }
                 }
             }
             $target=$job['target_id']===null?null:(int)$job['target_id'];
+            if ($target===null) $verified=false;
             if ($target!==null) {
                 $destination=self::one($db,'SELECT ID,IDPAG,DNI FROM inscripcions WHERE ID=?',[$target]);
                 self::check($destination!==null&&$destination['DNI']===$source['DNI']
@@ -261,6 +279,8 @@ final class IntranetCourseChangeCommand
             if (in_array($job['phase'],['MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true))
                 self::check($source['state']==='C');
         }
+        $checkpoint=self::checkpointProjection($job['phase']??null,($job['paid_preparation']??null)!==null,$verified,$sourceEligible);
+        $phase=$checkpoint['status'];
         $result=null;
         if ($phase==='COMPLETE'&&$target!==null) {
             // One statement reads both current WEB projections. Do not reuse
@@ -285,8 +305,9 @@ final class IntranetCourseChangeCommand
                 }
             }
         }
-        return ['enabled'=>true,'status'=>$phase,'can_resume'=>$request['actor']===$actor&&$phase!=='COMPLETE'&&!$terminalReview,
-            'target_id'=>$target,'result'=>$result,'manual_fiscal_review'=>$manualFiscal,'unpaid_fiscal_work'=>$fiscalWork,'paid_fiscal_work'=>$paidFiscalWork];
+        return ['enabled'=>true,'status'=>$phase,'can_resume'=>$request['actor']===$actor&&$checkpoint['resume_allowed'],
+            'target_id'=>$target,'result'=>$result,'manual_fiscal_review'=>$manualFiscal,'unpaid_fiscal_work'=>$fiscalWork,'paid_fiscal_work'=>$paidFiscalWork]
+            +(isset($checkpoint['resume_issue'])?['resume_issue'=>$checkpoint['resume_issue']]:[]);
     }
 
     /** Specific instructions for the original controlled fiscal route.
@@ -515,6 +536,10 @@ final class IntranetCourseChangeCommand
             } elseif ($action==='resume') throw new RuntimeException('No hi ha cap sol·licitud confirmada.',409);
             if ($request!==null&&$action!=='status') {
                 try {
+                    // Apply the same persisted checkpoint gate to a direct
+                    // POST/idempotent confirmation, not only to the UI.
+                    $beforeAdvance=self::publicState($db,self::source($db,$id,$dni),$request,$actor);
+                    if ($beforeAdvance['can_resume']!==true) return ['ok'=>true]+$beforeAdvance;
                     // The outer command lock serializes the original intent.
                     // The specialized owner must acquire the cancellation lock.
                     self::releaseOwnedLock($db,$locks,'intra-cancel-2008:'.$id);
@@ -553,9 +578,17 @@ final class IntranetCourseChangeCommand
                     }
                 }
                 catch (Throwable $e) {
-                    // Preserve the request and original checkpoints on any uncertainty.
+                    // A failed call may already have committed a checkpoint
+                    // on another owner. Roll back only our open transaction,
+                    // then use a fresh qualified connection to read the
+                    // persisted request; never authorize blind repetition.
                     error_log('INTRA_COURSE_CHANGE_ADVANCE '.get_class($e));
-                    return ['ok'=>true,'status'=>'REVIEW','enabled'=>true,'can_resume'=>true];
+                    try {$db->rollback();} catch (Throwable) {}
+                    $fresh=self::projection($actor,$id,$dni);
+                    if ($fresh['enabled']===true&&!in_array($fresh['status'],['NONE','UNAVAILABLE'],true))
+                        return ['ok'=>true]+$fresh+($fresh['can_resume']===true?['resume_issue'=>'ADVANCE_REVIEW']:[]);
+                    return ['ok'=>true,'status'=>'REVIEW','enabled'=>true,'can_resume'=>false,
+                        'resume_issue'=>'REQUEST_STATE_UNAVAILABLE'];
                 }
             }
             return ['ok'=>true]+self::publicState($db,self::source($db,$id,$dni),$request,$actor);
