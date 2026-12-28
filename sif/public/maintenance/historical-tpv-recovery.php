@@ -25,8 +25,8 @@ try {
     // remains possible; the consumed request/report still fail closed.
     ignore_user_abort(true);
     $status=HistoricalTpvRecoveryCron::tick($dir,$token,
-        static fn(?string $hash,int $batch,bool $list,callable $out):int =>
-            HistoricalTpvRecoveryRunner::run($hash,$batch,$list,$out,new HistoricalTpvRecoveryManifestStore($dir)));
+        static fn(?string $hash,int $batch,bool $list,callable $out,bool $rectified=false):int =>
+            HistoricalTpvRecoveryRunner::run($hash,$batch,$list,$out,new HistoricalTpvRecoveryManifestStore($dir,$rectified),$rectified));
     // Never return identifiers, counts, errors or secret values to HTTP.
     http_response_code($status);
 } catch (Throwable) {http_response_code(500);}
