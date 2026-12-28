@@ -21,7 +21,7 @@ final class InvoiceBeforePaymentIssueReadiness
     {
     }
 
-    public function check(\PDO $db, array $prepared, array $context): ?array
+    public function check(\PDO $db, array $prepared, array $context, ?\PDO $web=null): ?array
     {
         $stage = 'PAYLOAD';
         try {
@@ -36,7 +36,9 @@ final class InvoiceBeforePaymentIssueReadiness
             (new FiscalMapper())->assertQualifiedInvoiceLines($validated['lines'], $validated['totals']);
             (new FiscalYearResolver())->resolveNewInvoiceYear($validated['year'] ?? null);
             $stage = 'MULTILINE_SETTLEMENT';
-            Uc004MultilineModel::assertIssueSupported($validated);
+            if(($validated['uc004_context']['line_schema']??null)===Uc004MultilineModel::SCHEMA&&$web!==null){
+                Uc004MultilineInitialIssue::inspect($db,$web,$validated);
+            }else Uc004MultilineModel::assertIssueSupported($validated);
 
             $stage = 'ISSUER_IDENTITY';
             (new FiscalSnapshotFactory())->assertRuntimeReady();

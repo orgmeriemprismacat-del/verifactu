@@ -14,7 +14,7 @@ final class InvoiceBeforePaymentService
     ) {
     }
 
-    public function issueBeforePayment(array $input, ?callable $beforeCommit = null): array
+    public function issueBeforePayment(array $input, ?callable $beforeCommit = null, ?Uc004MultilineInitialIssue $initialOwner=null): array
     {
         // Do not allow the historic payload-only CLI/API route to bypass
         // UC-069 in any runtime that might issue real fiscal records.
@@ -23,7 +23,7 @@ final class InvoiceBeforePaymentService
         );
 
         $payload = $this->payloadBuilder->build($input);
-        Uc004MultilineModel::assertIssueSupported($payload);
+        Uc004MultilineModel::assertIssueSupported($payload,$initialOwner);
 
         if ($beforeCommit !== null) {
             // A callback is not, by itself, proof of fiscal acceptance.
@@ -38,7 +38,7 @@ final class InvoiceBeforePaymentService
             };
         }
 
-        $result = $this->invoices->issueInvoice($payload, $beforeCommit);
+        $result = $this->invoices->issueInvoice($payload, $beforeCommit,$initialOwner);
 
         if ($this->documents === null || ($result['document_status'] ?? null) === 'READY'
             || is_array($result['document_job'] ?? null)) {
