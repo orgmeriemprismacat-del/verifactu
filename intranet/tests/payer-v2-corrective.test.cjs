@@ -8,11 +8,18 @@ const root={};
 const js=read('intranet/public/js/gestio-pagador-v2.js');
 new Function('window',js)(root);
 const {validContext,confirmed,uncertainResult}=root.PrismaPayerV2;
-const v={ok:true,course:'Curs',payer:'Centre',email:'p@example.org',version:'a'.repeat(64),paid:1000,pending:500};
+const v={ok:true,course:'Curs',payer:'Centre',email:'p@example.org',version:'a'.repeat(64),paid:1000,pending:500,price:1500,enrollment_id:8,idpag:123,debt_status:'ASSIGNED'};
 assert(validContext(v));
-assert(validContext({...v,pending:0,debt_status:'SETTLED'}));
-assert(validContext({...v,pending:0,debt_status:'UNASSIGNED'}));
+assert(validContext({...v,pending:0,price:1000,debt_status:'SETTLED'}));
+assert(validContext({...v,pending:0,price:1000,debt_status:'UNASSIGNED'}));
 assert(!validContext({...v,pending:0}));
+assert(!validContext({...v,idpag:0}));
+assert(!validContext({...v,enrollment_id:undefined}));
+assert(!validContext({...v,price:undefined}));
+assert(!validContext({...v,pending:400}));
+assert(!validContext({...v,debt_status:'SETTLED'}));
+assert(!validContext({...v,debt_status:'UNKNOWN'}));
+assert(validContext({...v,price:900,pending:0,debt_status:'SETTLED'}));
 assert(!validContext({...v,pending:-1,debt_status:'SETTLED'}));
 assert(confirmed({ok:true,saved:true,queued:false},false));
 assert(uncertainResult(true,409));
@@ -122,9 +129,9 @@ console.log('PASS payer UC007 page scope, negative classification and fallback b
 // A read-only preview must neither replace nor disclose the session's active
 // exact confirmation/withdrawal ticket. Only an eligible CONFIRM creates one.
 const preview=app.slice(app.indexOf("if ($op!=='preview'"));
-assert.equal((preview.match(/unset\(\$_SESSION\['payer_v2'\]\[\$id\]\)/g)||[]).length,1);
-assert(preview.includes("if ($mode==='CONFIRM') unset($_SESSION['payer_v2'][$id]);"));
-assert(preview.indexOf("$mode=$in['preview_mode']")<preview.indexOf("unset($_SESSION"));
+assert.equal((preview.match(/self::retireTicket\(\$_SESSION,\$id\)/g)||[]).length,1);
+assert(preview.includes("if ($mode==='CONFIRM') self::retireTicket($_SESSION,$id);"));
+assert(preview.indexOf("$mode=$in['preview_mode']")<preview.indexOf("self::retireTicket("));
 assert(preview.indexOf("$ticket=null;")<preview.indexOf("if ($mode==='CONFIRM' && $missing"));
 assert(preview.indexOf("if ($mode==='CONFIRM' && $missing")<preview.indexOf("random_bytes(16)"));
 assert(preview.includes("'ticket'=>$ticket,")&&!preview.includes("'ticket'=>$_SESSION"));
@@ -228,10 +235,39 @@ assert(entryScope.includes("(string)$orders[0]===(string)$projectedOrder?'ELIGIB
 assert(paymentReader.includes("$payerEntry=$onProjection===null && (!$informationModal || $complete) && self::canOpenPayerManagement($row,$user)"));
 assert(paymentReader.includes("if ($payerEntry && $complete && getenv('INTRA_PAYER_V2_DEV')==='1' && getenv('SIF_ENV')==='development')"));
 assert(paymentReader.includes("IntranetPayerEnrollmentScope::entry($web,$id,$dni,$row['IDPAG'])"));
-const payerRender=paymentReader.slice(paymentReader.indexOf('if ($payerEntry && $unavailable===[]'),paymentReader.indexOf('$termsEntry ='));
-assert(payerRender.includes("$review===[]")&&payerRender.includes("$payerScope==='ELIGIBLE'"));
+const payerRender=paymentReader.slice(paymentReader.indexOf("if ($payerEntry && $complete && ($row['TIPUS_INSC'] ?? null) === 'I')"),paymentReader.indexOf('$termsEntry ='));
+assert(payerRender.includes("$review===[]")&&payerRender.includes("$payerScope==='ELIGIBLE'")&&payerRender.includes("$payerEntry && $complete"));
 assert(!payerRender.includes("$source['active']")&&!payerRender.includes('PREVIEW'));
 assert(payerRender.includes('No s’ha pogut acreditar l’accés al gestor del pagador'));
 assert(paymentReader.includes("$preview = $complete && is_array($source) && $source['active']"));
 assert(app.indexOf("'action'=>'READ_RECEIPT'")<app.indexOf('IntranetPayerEnrollmentScope::SQL_SUFFIX'));
 console.log('PASS payer entry independent of optional tariff, exact shared eligibility, gates, recovery and no projection bypass (static)');
+
+// Superseded tickets retain only exact receipt recovery; absence is checked
+// before WEB/economic reads or any possible new write.
+const receiptBranch=app.slice(app.indexOf("if ($op==='confirm')"),app.indexOf("stage=WEB_SCOPE"));
+assert(receiptBranch.includes("self::resolveTicket($_SESSION,$id,$actor,$dni,$in['ticket']??null)"));
+assert(receiptBranch.indexOf("'action'=>'READ_RECEIPT'")<receiptBranch.indexOf("if (!$resolved['active'])"));
+assert(receiptBranch.indexOf("if (!$resolved['active'])")<receiptBranch.indexOf("IntranetPayerEnrollmentScope::SQL_SUFFIX"));
+assert(app.includes("array_slice($archive,-16,null,true)"));
+assert(app.includes("($old['attempted']??true)===false"));
+assert(app.indexOf("$_SESSION['payer_v2'][$id]['attempted']=true")<app.indexOf("return self::confirmedResult($saved,$send($saved['command']))"));
+assert(app.includes("($archived['id']??null)!==$id"));
+assert(app.includes("self::confirmationTicket($archived['saved']??null,$actor,$dni,$ticket)"));
+assert(app.slice(app.indexOf("if ($op==='withdraw_preview')"),app.indexOf("if ($pending===0) throw",app.indexOf("if ($op==='withdraw_preview')"))).includes('self::retireTicket($_SESSION,$id)'));
+const css=read('intranet/public/css/gestio-pagador-v2.css');
+assert(js.includes("css.href='/css/gestio-pagador-v2.css?v=20261229-1'"));
+assert(css.includes('background:#486aa9!important;color:#fff!important'));
+assert(css.includes('background:#f0f8ff!important;color:#486aa9!important'));
+assert(css.includes(':has(section.payer-v2) > .modal-header'));
+for(const selector of css.replace(/\/\*[\s\S]*?\*\//g,'').matchAll(/([^{}]+)\{/g)){
+    assert(selector[1].split(',\n').every(x=>x.includes('#prisma-modal-academic-enrollment')&&x.includes('payer-v2')));
+}
+const inserted=[];
+const fakeDocument={getElementById:id=>inserted.find(el=>el.id===id),createElement:tag=>({tag}),head:{appendChild:el=>inserted.push(el)}};
+const fakeWindow={document:fakeDocument};
+new Function('window',js)(fakeWindow);
+new Function('window',js)(fakeWindow);
+assert.equal(inserted.length,1);
+assert.deepEqual(inserted[0],{tag:'link',id:'prisma-payer-v2-style',rel:'stylesheet',href:'/css/gestio-pagador-v2.css?v=20261229-1'});
+console.log('PASS superseded-ticket read-only recovery, strict monetary context and isolated corporate palette (unit/static)');

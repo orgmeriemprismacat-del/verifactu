@@ -1,10 +1,24 @@
 /* #2179 · Only authenticated server projections. Never build a PAY URL here. */
 (function (root) {
     'use strict';
+    // Load the dedicated, same-origin payer palette once. No shared modal
+    // styles or inline CSS are changed; the stylesheet is scoped to payer UI.
+    if (root.document && !root.document.getElementById('prisma-payer-v2-style')) {
+        const css=root.document.createElement('link');
+        css.id='prisma-payer-v2-style'; css.rel='stylesheet';
+        css.href='/css/gestio-pagador-v2.css?v=20261229-1';
+        root.document.head.appendChild(css);
+    }
     function validContext(data) {
         return !!data && data.ok === true && typeof data.payer === 'string' && typeof data.email === 'string' &&
-            typeof data.course === 'string' && Number.isSafeInteger(data.paid) && data.paid >= 0 &&
-            Number.isSafeInteger(data.pending) && (data.pending > 0 || data.pending === 0 && ['UNASSIGNED','SETTLED','REVIEW'].includes(data.debt_status)) && typeof data.version === 'string' &&
+            typeof data.course === 'string' && Number.isSafeInteger(data.enrollment_id) && data.enrollment_id > 0 &&
+            Number.isSafeInteger(data.idpag) && data.idpag > 0 &&
+            Number.isSafeInteger(data.price) && data.price >= 0 &&
+            Number.isSafeInteger(data.paid) && data.paid >= 0 &&
+            Number.isSafeInteger(data.pending) && data.pending === Math.max(0,data.price-data.paid) &&
+            ['UNASSIGNED','ASSIGNED','SETTLED','REVIEW'].includes(data.debt_status) &&
+            (data.debt_status!=='ASSIGNED'||data.pending>0) && (data.debt_status!=='SETTLED'||data.pending===0) &&
+            typeof data.version === 'string' &&
             /^[a-f0-9]{64}$/.test(data.version);
     }
     function validInvitation(reply, context) {

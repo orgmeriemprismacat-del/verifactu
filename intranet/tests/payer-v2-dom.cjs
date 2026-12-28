@@ -68,7 +68,7 @@ PrismaPayerV2.mount($,restricted,restricted.find('article'),{
  current:()=>true,canOpen:()=>allowed,refresh:()=>refreshes++,
  post:x=>{const d=$.Deferred();requests.push({x,d});return d.promise();}
 });
-const projection={ok:true,payer:'Alumne',course:'Curs',paid:0,pending:100,email:'',version};
+const projection={ok:true,payer:'Alumne',course:'Curs',paid:0,pending:100,price:100,email:'',version,enrollment_id:8,idpag:123,debt_status:'UNASSIGNED'};
 requests.shift().d.resolve(projection);
 restricted.find('.payer-v2-open').click();
 allowed=false;
@@ -78,7 +78,7 @@ restricted.remove();
 // Confirmation concurrency and uncertain transport recovery.
 const concurrent=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
 let confirmationCalls=[], recoveryRefresh=0;
-const base={ok:true,payer:'Alumne',course:'Curs',paid:100,pending:900,email:'',version,enrollment_id:8,idpag:123};
+const base={ok:true,payer:'Alumne',course:'Curs',paid:100,pending:900,price:1000,email:'',version,enrollment_id:8,idpag:123,debt_status:'UNASSIGNED'};
 PrismaPayerV2.mount($,concurrent,concurrent.find('article'),{
  current:()=>true,canOpen:()=>true,refresh:()=>recoveryRefresh++,
  post:x=>{

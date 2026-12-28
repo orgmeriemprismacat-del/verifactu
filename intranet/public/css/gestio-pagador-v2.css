@@ -1,0 +1,38 @@
+/* AL-021 only: corporate palette agreed for Gestió del pagador.
+   Override the older shared V3 palette without modifying the shared shell. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(section.payer-v2) > .modal-header {
+    background:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(section.payer-v2) > .modal-header > .btn-close {
+    color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.payer-v2,.payer-v2-summary) h3 {
+    color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.payer-v2,.payer-v2-summary) :is(.btn-outline-primary,.btn-outline-secondary) {
+    background:#f0f8ff!important;color:#486aa9!important;border-color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.payer-v2,.payer-v2-summary) :is(.btn-outline-primary,.btn-outline-secondary):hover:not(:disabled) {
+    background:#e2edfb!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.payer-v2,.payer-v2-summary) .btn-primary,
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2-open.btn-primary {
+    background:#486aa9!important;color:#fff!important;border-color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.payer-v2,.payer-v2-summary) .btn-primary:hover:not(:disabled),
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2-open.btn-primary:hover:not(:disabled) {
+    background:#3a578e!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .v3-tabs button[aria-pressed=true] {
+    background:#486aa9!important;color:#fff!important;border-color:#486aa9!important;box-shadow:none;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 .v12-payer-context {
+    background:#f0f8ff!important;border-color:#cddced!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.payer-v2,.payer-v2-summary) :is(button,a,input,select,textarea):focus-visible,
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2-open:focus-visible {
+    outline:2px solid #486aa9!important;outline-offset:2px;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .payer-v2 input[type=checkbox] {
+    accent-color:#486aa9;
+}
