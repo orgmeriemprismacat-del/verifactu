@@ -87,7 +87,7 @@ console.log('manual invoice original pricing boundary checks: PASS');
     let suggested='I:12';
     const context={linked,issueRecoveryPending:false,issueDispatched:false,tpvHandoff:null,suggestedTpvOrder:null,tpvHandoffHint:null,
         enrollmentCriterion:new Element(),enrollmentTerm:new Element(),enrollmentStatus:new Element(),
-        enrollmentGeneration:0,enrollmentSearchButton:new Element(),enrollmentSearchId:null,enrollmentList:list,
+        enrollmentGeneration:0,enrollmentSearchButton:new Element(),enrollmentHistoricalButton:new Element(),enrollmentSearchId:null,enrollmentList:list,
         document:{getElementById:get},node:(tag,text)=>new Element(text),
         clearEnrollmentSearch:()=>{context.enrollmentGeneration++;list.children=[];},
         projectedTotals:()=>new Element(),

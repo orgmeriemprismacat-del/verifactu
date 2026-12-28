@@ -55,7 +55,7 @@ try {
         'PREVIEW'=>'AJAX_DRAFT_PREVIEW','PREVIEW_SIF'=>'AJAX_SIF_PREVIEW','SEARCH_RECTIFICATION_ORIGINALS'=>'AJAX_RECTIFICATION_SEARCH','CHECK_BANK_REFERENCE','LOOKUP_RECEIPT'=>'AJAX_RECEIPT_LOOKUP',default=>'AJAX_OPERATION'
     };
     if(getenv('SIF_ENV')!=='development') {
-        if(in_array($action,['TPV_ISSUE_RETRY','TPV_COLLECTION_START','TPV_COLLECTION_STATUS','ISSUE','CURRENT_ISSUE','ISSUE_STATUS','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CHECK_BANK_REFERENCE','CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
+        if(in_array($action,['TPV_ISSUE_RETRY','TPV_COLLECTION_START','TPV_COLLECTION_STATUS','TPV_COLLECTION_LOOKUP','ISSUE','CURRENT_ISSUE','ISSUE_STATUS','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CHECK_BANK_REFERENCE','CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
         $scope=match($action){'EXECUTE_UC004_WORKSPACE'=>'UC004','EXECUTE_SHARED_WORKSPACE_FISCAL'=>'SHARED_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT'=>'HISTORICAL_RECEIPT','EXECUTE_HISTORICAL_FISCAL'=>'HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE'=>'TPV','LINKED_INVOICE_MAIL_QUEUE'=>'MAIL','UC023_WORKSPACE_POSTCOMMIT_RECOVERY','SHARED_WORKSPACE_RECOVER_PROJECTION'=>'RECOVERY','RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_GROUPED','RECTIFICATION_WORKSPACE_APPROVE'=>'RECTIFICATION',default=>null};
         if($scope!==null)ManualLinkedRuntime::assertWrite($scope);
     }
@@ -1060,13 +1060,19 @@ try {
             throw new RuntimeException('No s’ha pogut consultar el cobrament de manera segura',409);
         }
         $response=['ok'=>true,'status'=>'RECEIPT_LOOKUP','receipt'=>$result['receipt']];
-    } elseif (in_array($action,['TPV_COLLECTION_START','TPV_COLLECTION_STATUS'],true)) {
-        $keys=$action==='TPV_COLLECTION_START'?['action','invoice_uuid','command_id','amount','confirmed']:['action','invoice_uuid','command_id'];
+    } elseif (in_array($action,['TPV_COLLECTION_START','TPV_COLLECTION_STATUS','TPV_COLLECTION_LOOKUP'],true)) {
+        $keys=match($action){'TPV_COLLECTION_START'=>['action','invoice_uuid','command_id','amount','confirmed'],'TPV_COLLECTION_LOOKUP'=>['action','invoice_number'],default=>['action','invoice_uuid','command_id']};
         if(array_keys($input)!==$keys)throw new InvalidArgumentException('Comanda TPV no vàlida',422);
         require_once $root.'/app/SifInternalApiClient.php';
         if($action==='TPV_COLLECTION_START')$dispatchStarted=true;
         $r=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace((string)$identity['actor_id'],(array)$identity['roles'],$input);
-        if(($r['_http_status']??null)!==200||($r['ok']??null)!==true)throw new RuntimeException('No es pot autoritzar o recuperar el cobrament TPV al SIF',409);
+        if(($r['_http_status']??null)!==200||($r['ok']??null)!==true){
+            $http=(int)($r['_http_status']??0);
+            $message=$action==='TPV_COLLECTION_LOOKUP'&&in_array($http,[404,409],true)
+                ?'No s’ha localitzat una factura independent original apta per a aquest cobrament.'
+                :'No es pot autoritzar o recuperar el cobrament TPV al SIF';
+            throw new RuntimeException($message,in_array($http,[401,403,404,409,422],true)?$http:503);
+        }
         unset($r['_http_status']);$response=$r;
     } elseif ($action==='PREVIEW_SIF') {
         if(array_keys($input)!==['action','command_id','draft']
