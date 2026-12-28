@@ -32,6 +32,62 @@ final class Cur010WebEditionAdmission
         return $rows[0]??null;
     }
 
+    /** Existing DEV fence only; no new flag. Read from the actual row, not
+     * request parameters. A malformed or unqualified edition cannot be
+     * treated as a clear marker. */
+    public static function requested():bool
+    {return getenv('SIF_ENV')==='development'&&getenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV')==='1';}
+
+    private static function editionForRow(array $row):string
+    {
+        $year=(string)($row['ANY']??'');$month=(string)($row['MES']??'');$course=(string)($row['CURS']??'');
+        if (!preg_match('/^20[0-9]{2}$/D',$year)||!preg_match('/^(0?[1-9]|1[0-2])$/D',$month)||!preg_match('/^[A-Za-z0-9_-]{1,50}$/D',$course))
+            throw new DomainException('CUR010_EDITION',409);
+        return sprintf('%s:%02d:%s',$year,(int)$month,$course);
+    }
+
+    /** Acquire before opening a row transaction. The caller must release
+     * only after its transaction has committed or rolled back. */
+    public static function acquireEnrollmentEdition(PDO $web,int $id):?string
+    {
+        if (!self::requested()) return null;
+        if ($web->inTransaction()||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            throw new RuntimeException('CUR010_WEB_LEASE_UNAVAILABLE',503);
+        $q=$web->prepare('SELECT `ANY`,MES,CURS FROM inscripcions WHERE ID=?');
+        if (!$q||!$q->execute([$id])) throw new RuntimeException('CUR010_WEB_LEASE_UNAVAILABLE',503);
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1) throw new DomainException('CUR010_EDITION',409);
+        $edition=self::editionForRow($rows[0]);
+        $name='cur010:'.substr(hash('sha256','edition:'.$edition),0,56);
+        if ((string)(self::q($web,'SELECT GET_LOCK(?,0)',[$name])[0]??'')!=='1')
+            throw new DomainException('CUR010_EDITION_BUSY',409);
+        return $name;
+    }
+
+    public static function assertEnrollmentWrite(PDO $web,array $row,?string $name):void
+    {
+        if (!self::requested()) return;
+        $edition=self::editionForRow($row);
+        if ($name!=='cur010:'.substr(hash('sha256','edition:'.$edition),0,56)
+            || (string)(self::q($web,'SELECT IS_USED_LOCK(?) = CONNECTION_ID()',[$name])[0]??'')!=='1')
+            throw new DomainException('CUR010_EDITION_BUSY',409);
+        self::assertClearForWrite($web,$edition);
+    }
+
+    /** The root itself is excluded by exactly our request; other editions
+     * of the commercial family must be clear even without a SIF ledger root.
+     * Caller owns every edition's named lock for the entire operation. */
+    public static function assertCommercialMarkers(PDO $web,array $editions,string $root,string $request,?string $lock=null):void
+    {
+        if (!array_is_list($editions)||!in_array($root,$editions,true)||!preg_match('/^[a-f0-9]{32}$/D',$request))
+            throw new DomainException('CUR010_COMMERCIAL_LEASE',409);
+        $editions=array_unique($editions);sort($editions,SORT_STRING);
+        foreach ($editions as $edition) {
+            if (!is_string($edition)||self::marker($web,$edition,$lock)!==($edition===$root?$request:null))
+                throw new DomainException('CUR010_ADMISSION_BUSY',409);
+        }
+    }
+
     public static function assertClearForWrite(PDO $web,string $edition):void
     {
         if (!$web->inTransaction()||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')

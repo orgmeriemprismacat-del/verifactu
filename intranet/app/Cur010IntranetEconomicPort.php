@@ -110,6 +110,7 @@ final class Cur010IntranetEconomicPort
         $base=count($this->names);
         try {
             foreach ($scope['editions'] as $e) if ($e!==$this->scope['edition_id']) $this->acquire(self::editionLock($e));
+            Cur010WebEditionAdmission::assertCommercialMarkers($this->web,$scope['editions'],$this->scope['edition_id'],$this->scope['request_id']);
             $ids=array_keys($scope['members']);sort($ids,SORT_NUMERIC);
             foreach ($ids as $id) {
                 if (!is_int($id)||$id<1) throw new DomainException('CUR010_COMMERCIAL_LEASE',409);
@@ -117,6 +118,7 @@ final class Cur010IntranetEconomicPort
             }
             if (!$this->held()) throw new DomainException('CUR010_COMMERCIAL_LEASE',409);
             $run();
+            Cur010WebEditionAdmission::assertCommercialMarkers($this->web,$scope['editions'],$this->scope['edition_id'],$this->scope['request_id']);
         } finally {
             if ($this->web->inTransaction()) $this->web->rollBack();
             foreach (array_reverse(array_slice($this->names,$base)) as $n)

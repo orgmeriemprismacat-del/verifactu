@@ -38,7 +38,7 @@ final class Cur010NativeEconomics
                 if (self::q($db,'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?',[$table])->fetchColumn()!=='InnoDB') return false;
             }
             return (string)self::q($web,'SELECT cur010_specialist_academic_ready()')->fetchColumn()==='1';
-        } catch (Throwable) {return false;}
+        } catch (\Throwable) {return false;}
     }
     private function guard(array $b,Closure $fence):void
     {

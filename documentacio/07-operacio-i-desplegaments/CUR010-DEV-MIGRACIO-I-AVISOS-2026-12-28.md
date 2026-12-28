@@ -6,6 +6,8 @@ Meriem confirma a phpMyAdmin de WEB DEV que `SHOW COLUMNS FROM web_dev.curs LIKE
 
 > **Actualització 28/12:** [DEC-CUR010-CONCURRENCIA-PHP](../../00-control/01-governanca/DEC-CUR010-CONCURRENCIA-PHP-2026-12-28-01.md). La responsable prefereix no instal·lar els triggers. Els serveis PHP ara comparteixen la barrera en els camins qualificats, però l'anul·lació sense readiness físic continua NO GO mentre existeixin escriptors no qualificats. El catàleg següent és l'alternativa física documentada anteriorment, no una ordre d'instal·lació; no executar DDL ni retirar comprovacions per superar el gate.
 
+> **Continuació:** [DEC-CUR010-CONCURRENCIA-FAMILIA](../../00-control/01-governanca/DEC-CUR010-CONCURRENCIA-FAMILIA-2026-12-28-01.md): marcadors d'edicions germanes verificats a INTRA/PAY i escriptor d'identitat directe qualificat a nivell de codi. La retirada de la barrera física continua pendent dels call sites legacy i acceptació MySQL. No executar els scripts de triggers com a instrucció nova.
+
 ## 1. Prerequisits físics: no repetir migracions existents
 
 Descarrega i executa en phpMyAdmin, només en DEV, el diagnòstic **SELECT-only** [2026_12_28_cur010_dev_schema_preflight.sql](../../intranet/database/diagnostics/2026_12_28_cur010_dev_schema_preflight.sql). Retorna taules, camps absents, índexs, els 11 triggers, 6 rutines i altres triggers de les taules afectades. Si el compte no pot veure metadata de l'altre esquema, consulta des del compte d'aquell esquema (no significa necessàriament que manqui). No detecta per si sol la correcció de tots els cossos, grants o concurrència.
