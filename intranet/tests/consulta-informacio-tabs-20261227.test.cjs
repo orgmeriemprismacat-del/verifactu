@@ -49,3 +49,15 @@ test('Duplicate Moodle courses and users are distinct from absent records',()=>{
     assert.ok(php.includes("if (count($users)>1) $result['user_ambiguous']=true"));
     assert.ok(php.includes('Hi ha més d’un curs') && php.includes('Hi ha més d’un usuari'));
 });
+
+test('Only complete Moodle fragments replace the course links',()=>{
+    const start=js.indexOf('function validCampusResponse(');
+    const valid=require('node:vm').runInNewContext('('+js.slice(start,js.indexOf('req.done(',start)).trim()+')');
+    const opening='<div data-info-campus-links="1"';
+    const end='<!--info-campus-end-->';
+    assert.ok(php.includes(opening) && php.includes(end));
+    for (const value of [null,undefined,'','<html>Login</html>',opening+'>',end])
+        assert.equal(valid(value),false);
+    assert.equal(valid(' '+opening+'></div>'+end+' '),true);
+    assert.match(js,/if \(!validCampusResponse\(links\)\) \{\s*campusFailure\(\);\s*return;\s*\}\s*campus\.html\(links\)/);
+});

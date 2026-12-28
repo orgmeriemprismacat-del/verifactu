@@ -2905,8 +2905,20 @@
                                 $('<button type="button" class="btn btn-outline-primary btn-sm v12-retry-campus mt-2">Torna a consultar Moodle</button>')
                                     .one('click',loadCampus).appendTo(campus);
                             }
+                            function campusFailure() {
+                                campus.empty().append($('<p role="status"></p>').text('No s’han pogut verificar els accessos de Moodle. Les dades de la matrícula continuen disponibles.'));
+                                retry();
+                            }
+                            function validCampusResponse(html) {
+                                return typeof html === 'string' && html.trim().startsWith('<div data-info-campus-links="1"') &&
+                                    html.trim().endsWith('<!--info-campus-end-->');
+                            }
                             req.done(function (links) {
                                 if (!current() || campusRequest!==req) return;
+                                if (!validCampusResponse(links)) {
+                                    campusFailure();
+                                    return;
+                                }
                                 campus.html(links);
                                 if (campus.find('[data-campus-retry]').length) retry();
                             }).fail(function (_, reason) {
@@ -2916,8 +2928,7 @@
                                     offerReload(campus, undefined, 'Actualitza la matrícula');
                                     return;
                                 }
-                                campus.empty().append($('<p role="status"></p>').text('No s’han pogut verificar els accessos de Moodle. Les dades de la matrícula continuen disponibles.'));
-                                retry();
+                                campusFailure();
                             }).always(function () {
                                 if (campusRequest===req) { campus.removeAttr('aria-busy'); campusRequest=null; }
                             });
