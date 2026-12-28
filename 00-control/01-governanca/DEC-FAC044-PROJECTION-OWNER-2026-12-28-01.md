@@ -24,3 +24,7 @@ Si manca el proveïdor independent opcional de titularitat/protecció de transfe
 - PHP WASM (sense BD): `tests/fac044-native-projection-owner-no-db.php` 18 comprovacions PASS, `tests/transitional-shared-projection-fence-no-db.php` PASS i `tests/student-wallet-summary-no-db.php` 164 comprovacions PASS; sintaxi dels PHP canviats PASS. Fixture existent actualitzada per reconèixer la consulta de metadades de la barrera TPV, no es modifica la barrera.
 - DEV real/FTP/MySQL/credencials i permissions físiques, qualificació d'escriptors, custòdia i imports reals: NV. L'error original està documentat per logs comunicats; no es declara resolució operativa sense desplegament i prova posterior.
 - Sense canvi de flags, DDL, secrets, criteris fiscals ni dades. Cap efecte econòmic executat.
+
+## Confirmació expressa de Meriem · 29/12/2026
+
+Resposta a la pregunta d'abast: **«Mantenir l'acreditació real per a operacions econòmiques; no simular-la»**. Queda confirmat el manteniment de la cobertura real de FAC044, també quan es reutilitza el compte central; no s'aplica l'ajornament de CUR010. La PR [#2718](https://github.com/orgmeriemprismacat-del/verifactu/pull/2718) ja és a main (merge `c9d2b41fc39e1c482cbe482967ea5c078aff0230`), preserva aquesta regla. En recarregar la consulta DEV s'ha observat HTTP 401 de sessió caducada (ref. `4db2ba09fed696ff`); la prova del candidat FTP i de la BD real resta NV.

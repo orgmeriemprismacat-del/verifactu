@@ -6258,3 +6258,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-FAC044-PROJECTION-OWNER-2026-12-28-01
 
 [Composició privada nativa PAY DEV](DEC-FAC044-PROJECTION-OWNER-2026-12-28-01.md): implementació autoritzada de fac044-projection-owner.php, comptes centrals existents i els mateixos mutexes, identitat i abast exacte dels membres. Acreditació independent FAC044 preservada; wallet REVIEW sense imports si falta custòdia. PHP WASM 18 + 164 comprovacions i regressió fence PASS; FTP/HTTP/MySQL i cobertura efectiva DEV NV. Cap flag, secret, DDL ni efecte econòmic.
+
+### 29/12/2026 · Confirmació DEC-FAC044-PROJECTION-OWNER-2026-12-28-01
+
+Meriem confirma expressament «Mantenir l'acreditació real per a operacions econòmiques; no simular-la». [Decisió](DEC-FAC044-PROJECTION-OWNER-2026-12-28-01.md). [#2718](https://github.com/orgmeriemprismacat-del/verifactu/pull/2718) fusionada; cap ajornament FAC044; DEV nou NV (401 en recarregar: sessió caducada). Cap canvi de runtime, flags ni dades.
