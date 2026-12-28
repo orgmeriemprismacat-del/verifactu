@@ -422,3 +422,14 @@ El recompte és de files agrupades de treball, **no** una mesura percentual de c
 
 
 > **28/12/2026 · FAC-002/009/016/019/020/036/037/039/041/044:** [Titulars independents UC086 i conciliació històrica](../01-governanca/DEC-UC004-MULTILINIA-TITULARS-INDEPENDENTS-2026-12-28-01.md). Codi candidat transitori amb quota USOC entitat i línies lliures positives no natives, titular aprovat, atribució conservada en journal, controls històrics de línia única; devolució indirecta i ajustos sense evidència pendents. QA MySQL8/HTTP/DEV NV, cap flag o desplegament.
+
+### FAC-044 · DEV · Abast del rebut CURS directe (28/12/2026)
+
+Resultat real aportat del cron: 13/15 cobertura fiscal/monetària completa
+sense PAYER/link, 2/15 CHARGE no validat. S'identifica l'abast individual
+DEV mitjançant l'intent immutable i l'operació comercial nativa quan
+ambdues col·leccions són buides; es mantenen la verificació independent de
+titularitat, l'autorització, el journal i els gates. Sense canvis de flags,
+dades, fitxes comercials, moviments ni comportament UC-090 ordinari.
+Pendent desplegament dels tres PHP PAY, rerun real del cron i conciliació
+dels dos selectors restants. Consulteu DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28.

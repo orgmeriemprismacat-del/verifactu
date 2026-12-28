@@ -28,3 +28,14 @@ Estat: codi candidat; proves estàtiques, pendent d'acreditacions independents,
 desplegament i proves reals a DEV.
 
 **Seguiment operatiu:** el cron Comvive de preparació conserva un estat privat d’execució independent del resultat, també davant errors de bootstrap, configuració, custòdia o BD. No canvia cap decisió de negoci ni el resultat del productor; pendent comprovació al hosting.
+
+**Aclariment del diagnòstic DEV (28/12/2026):** 13 de 15 selectors del cron
+tenen abast fiscal i monetari complet però cap PAYER ni payment_link; 2 no
+passen la verificació del CHARGE. El TPV directe de CURS no implica cap
+invitació de pagament. FAC-044 individual DEV pot identificar l'operació a
+partir de l'intent congelat, el CHARGE Redsys únic i la cobertura nativa
+CURS/CURS_PAYMENT, només quan les dues col·leccions comercials són buides.
+No s'aplica a línies contradictòries/parcials, rebuts compartits o USOC.
+Això delimita l'abast, no acredita el titular: no crea part comercial,
+enllaç, moviment, certificat ni expedient. UC-090 ordinari conserva el
+requisit anterior; la petició i prova independents segueixen obligatòries.

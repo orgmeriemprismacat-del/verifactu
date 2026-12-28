@@ -128,8 +128,10 @@ final class LateDiscountVerifiedReceiptPayerReader
             throw new \DomainException('UC090 verified payer does not own the selected enrollment.');
         }
         $commercialReader=new LateDiscountChargeDeclaredPayerSource();
-        $commercial=$diagnostics===null?$commercialReader->inspect($db,$uuidPayment)
-            :$commercialReader->inspect($db,$uuidPayment,$diagnostics);
+        $commercial=$includeFundOwner
+            ?$commercialReader->inspect($db,$uuidPayment,$diagnostics,$idInsc)
+            :($diagnostics===null?$commercialReader->inspect($db,$uuidPayment)
+                :$commercialReader->inspect($db,$uuidPayment,$diagnostics));
         $operation=self::uuid($commercial['uuid_operation']??null);
         if (($commercial['uuid_payment']??null)!==$uuidPayment
             || ($commercial['bank_payer_verified']??null)!==false) {

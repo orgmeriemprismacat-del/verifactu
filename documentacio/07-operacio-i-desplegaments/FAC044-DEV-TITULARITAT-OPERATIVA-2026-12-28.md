@@ -128,3 +128,24 @@ titularitat acreditada en la consulta facilitada: no es poden donar per
 operatius fins al pas 3. Es manté el mode transitori. Cap flag, cron, secret
 o moviment activat. Els cobraments compartits, migrats, bancaris o amb
 atribució incompleta necessiten el seu propietari especialista existent.
+
+## Seguiment del resultat privat (28/12/2026)
+
+El resultat de cron aportat per DEV indica `result_written=true`, 0 drafts,
+15 revisió: 13 `COMMERCIAL_PAYER_LINEAGE_REVIEW` amb PAYER/link absents i
+cobertura completa, 2 `CONFIRMED_CHARGE_REQUIRED`. El productor i consumidor
+individual FAC044 comparteixen ara l'abast del cobrament directe CURS
+congelat, amb operació nativa, CHARGE Redsys únic, matrícula i IDPAG
+coincidents, sense origen monetari contradictori. No es creen PAYER ni links
+sintètics. Els diagnòstics `DIRECT_CURS_CHARGE_REVIEW`,
+`DIRECT_CURS_OPERATION_REVIEW`, `DIRECT_CURS_FUND_ORIGIN_REVIEW` mantenen
+els casos no acreditats en revisió.
+
+Desplegar PAY `src/Service/LateDiscountChargeDeclaredPayerSource.php`,
+`src/Service/LateDiscountVerifiedReceiptPayerReader.php` i
+`scripts/process-fac044-course-owners.php`; repetir el mateix cron privat
+de preparació i recuperar el status. Els dos CHARGE no confirmats requereixen
+consulta de només lectura del rebut a sif_dev abans de corregir el roster.
+Un draft no és un certificat, cap baixa ni un expedient operatiu: s'han de
+lliurar encara les autoritzacions i acreditacions reals per completar-lo.
+Cap migració, flag nou o moviment econòmic.
