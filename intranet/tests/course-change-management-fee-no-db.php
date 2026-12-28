@@ -19,4 +19,9 @@ foreach ([null,'','15,001','15.001','15 €','1.200,00','-1','1e2',true] as $val
     }
     throw new RuntimeException('Invalid tariff accepted');
 }
+$classify=new ReflectionMethod(IntranetTransitionalCourseChangePricing::class,'managementFeeIssue');
+foreach ([['','EMPTY'],['15 €','CURRENCY_MARKER'],['15%','PERCENTAGE'],['1.200,00','AMBIGUOUS_SEPARATOR'],
+    ['-1','NEGATIVE'],['15,001','SUBCENT'],['123456789','OUT_OF_RANGE'],['foo','NON_DECIMAL']] as [$input,$expected]) {
+    if ($classify->invoke(null,$input)!==$expected) throw new RuntimeException('Unexpected tariff diagnosis');
+}
 echo "PASS exact management tariff formats and fail-closed invalid amounts (no DB)\n";

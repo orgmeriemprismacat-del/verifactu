@@ -36,6 +36,42 @@ check(project($duplicate)['status']==='REVIEW');
 $foreign=$data;$foreign['fact_rels'][]=array_replace($relation,['SOURCE_ID'=>'8','ID_FACTURA_LINIA'=>null]);
 check(!project($foreign)['rows'][0]['exclusive']&&project($foreign)['rows'][0]['pdf']===[]);
 
+// Signed SIF proof of the canonical unlinked discount (gross 200, net 180).
+$canonical=$data;
+$canonical['invoices'][0]['invoice']['totals']['total']='180.00';
+$canonical['invoices'][0]['lines'][0]['TOTAL']='200.00';
+$canonical['invoices'][0]['lines'][1]=array_replace($line2,['SOURCE_TYPE'=>null,'TOTAL'=>'-20.00']);
+$canonical['fact_rels']=[array_replace($relation,['ID_FACTURA_LINIA'=>null])];
+check(!project($canonical)['rows'][0]['exclusive']);
+$canonical['uc071_line_scope']=['schema'=>'UC071_COURSE_ONLY_DISCOUNT_LINES_V1','id_insc'=>7,
+    'invoices'=>[['uuid_factura'=>$key,'line_ids'=>['11']]]];
+$doc=project($canonical)['rows'][0];
+check($doc['exclusive']&&$doc['total']==='180.00'&&$doc['lines'][1]['amount']==='-20.00'&&$doc['pdf']===[3]);
+foreach ([
+    ['id_insc'=>8],['schema'=>'OTHER'],
+    ['invoices'=>[['uuid_factura'=>'other','line_ids'=>['11']]]],
+    ['invoices'=>[['uuid_factura'=>$key,'line_ids'=>['10']]]],
+    ['invoices'=>[['uuid_factura'=>$key,'line_ids'=>['11','12']]]],
+    ['invoices'=>[['uuid_factura'=>$key,'line_ids'=>['11','11']]]],
+] as $patch) {
+    $invalid=$canonical;$invalid['uc071_line_scope']=array_replace($canonical['uc071_line_scope'],$patch);
+    $doc=project($invalid)['rows'][0];
+    check(!$doc['exclusive']&&$doc['pdf']===[]&&count($doc['lines'])===1);
+}
+$invalid=$canonical;$invalid['fact_rels'][]=array_replace($relation,['SOURCE_ID'=>'8']);
+check(!project($invalid)['rows'][0]['exclusive']&&count(project($invalid)['rows'][0]['lines'])===1);
+$invalid=$canonical;$invalid['invoices'][0]['lines'][1]['TOTAL']='20.00';
+check(!project($invalid)['rows'][0]['exclusive']&&count(project($invalid)['rows'][0]['lines'])===1);
+$invalid=$canonical;$invalid['invoices'][0]['lines'][1]['SOURCE_ID']='8';
+check(!project($invalid)['rows'][0]['exclusive']&&count(project($invalid)['rows'][0]['lines'])===1);
+$invalid=$canonical;$invalid['invoices'][0]['invoice']['totals']['total']='181.00';
+check(!project($invalid)['rows'][0]['exclusive']&&project($invalid)['rows'][0]['pdf']===[]);
+// Compatibility helper must no longer confuse 6–50 records with an outage.
+$history='<ol>'.str_repeat('<li>Preu &amp; recordatori</li>',50).'</ol>';
+check(count(IntranetCourseChangeTerms::items($history))===50);
+check(IntranetCourseChangeTerms::items($history)[0]==='Preu & recordatori');
+check(IntranetCourseChangeTerms::items(str_replace('</ol>','<li>51</li></ol>',$history))===null);
+
 $methods=['TPV'=>'NO_MATCH','Transferència'=>'NO_MATCH','Manual'=>'NO_MATCH','Compensació'=>'NO_MATCH'];
 $r=['ok'=>true,'coverage'=>'UC071_ATTRIBUTED_AND_VERIFIED_LEGACY','id_insc'=>7,'methods'=>$methods];
 $projected=SifInternalApiClient::courseChangePaymentMethodProjection($r,7);
