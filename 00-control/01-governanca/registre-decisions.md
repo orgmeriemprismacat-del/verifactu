@@ -5621,6 +5621,10 @@ es mantenen. [Evidència i límits #2221](../../documentacio/05-proves-i-evidenc
 **Seguiment tècnic UC071 · 27/12:** conciliació #2221 amb productor i handoff fiscal multiàmbit natius de main; es manté el contracte de despeses separat i s'evita el prebloqueig del diari anterior al CAS. [Revisió i límits](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-27-uc071-reconciliacio-main.md). Sense nova decisió fiscal ni activació.
 
 
+### 28/12/2026 · Gestió de diners · Conservació protegida FAC044
+
+Seguiment de la petició de Meriem de recuperar Gestió de diners en mode transitori. «Conservar els diners» només navegava a l’expedient. Ara permet conservar la reserva individual de baixa o anul·lació, amb acord i justificació, o autoritzar explícitament un retorn parcial per lots i conservar la resta. Es reutilitza FAC044 amb permisos, versió i relectura WEB i SIF. Es descarten el saldo genèric i l’execució bancària des de Consulta alumne. Cap flag activat. Proves locals de contracte PHP i Chromium. Pendent de sessió i validació DEV.
+
 ### 28/12/2026 · Gestió de diners · DEC-INTRA-CONSULTA-ALUMNE-V12-ROW-WALLET-2026-12-28-01
 
 Implementació de l’encàrrec de Meriem sobre l’HTML Consulta-alumne-DEV-v3 (1).html. Es manté el shell de Consulta alumne. Targetes, columnes, dates, cinc accions principals i navegació a l’històric. El resum seleccionat de FAC044 serveix entrades i sortides brutes per traspàs del mateix diagnòstic conciliat. Queden sense acreditar si manquen. No es dedueixen del pagament WEB. Les altres inscripcions mostren només imports acreditats pel lector existent. El titular i el destí s’han de validar al servidor. El càlcul provisional del romanent lliure no substitueix ni l’aprovació ni el romanent fiscal. Es protegeix la referència de recuperació en canviar de sentit.

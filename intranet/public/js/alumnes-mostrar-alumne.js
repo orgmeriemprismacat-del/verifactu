@@ -112,7 +112,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: ['usoc_entity_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'payment_balances', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
+            dataType: ['wallet_retention_preview','usoc_entity_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'payment_balances', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
             timeout: background ? 18000 : (['search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_academic'].includes(action) ? 25000 : 0),
             global: !background,
             data: JSON.stringify(data)
@@ -2079,6 +2079,90 @@
 
     // Incorporate ONLY an independently accredited, currently authorized
     // request for this particular enrollment. No typed amount or bank action.
+    function mountWalletRetention(view,detail) {
+        var id=academicEnrollmentId, student=currentDni, version=academicDetailVersion;
+        var items=refundSummary && Array.isArray(refundSummary.items) ? refundSummary.items.filter(function(item){
+            return item && item.open===true && String(item.id)===String(id) && item.case_id &&
+                item.pending_decision>0 && item.reserved===item.pending_decision;
+        }):[];
+        if(!items.length)return;
+        var box=$('<section class="v12-money-intake v12-wallet-retention mt-3"><h3>Conservar els diners</h3></section>').prependTo(detail);
+        var picker=$('<label>Expedient<select class="form-control"></select></label>').appendTo(box).find('select');
+        items.forEach(function(item,i){
+            $('<option>').val(i).text(item.reference+' · '+balanceCurrency(item.reserved)).appendTo(picker);
+        });
+        var status=$('<p role="status"></p>').appendTo(box);
+        var fields=$('<div>').appendTo(box), serial=0;
+        $('<button type="button" class="btn btn-outline-primary">Cancel·la</button>').appendTo(box).on('click',function(){
+            if(!mutationBusy())box.remove();
+        });
+        function current(){
+            return academicDetailActive && version===academicDetailVersion && id===academicEnrollmentId &&
+                student===currentDni && view[0].isConnected && box[0].isConnected;
+        }
+        picker.on('change',function(){
+            var item=items[picker.val()], request=++serial;
+            var data={id:String(id),dni:student,case_id:item.case_id};
+            fields.off('.retention').empty();status.text('Comprovant la reserva…');
+            function unavailable(){
+                if(current() && request===serial)status.text('No es pot confirmar la conservació. Revisa l’expedient a Gestió de devolucions.');
+            }
+            read('wallet_retention_preview',data).fail(unavailable).done(function(r){
+                if(!current() || request!==serial)return;
+                if(!r || r.ok!==true || String(r.id)!==String(id) || r.case_id!==item.case_id ||
+                    r.reserved_cents!==item.reserved || !Number.isSafeInteger(r.version) || !Array.isArray(r.lots) || !r.review_token)return unavailable();
+                status.text('L’import conservat quedarà protegit a l’expedient. No es farà cap moviment bancari.');
+                var agreement=$('<label>Acord acreditat<input class="form-control" maxlength="160" required></label>').appendTo(fields).find('input');
+                var reason=$('<label>Justificació<input class="form-control" maxlength="600" required></label>').appendTo(fields).find('input');
+                var partial=$('<label><input type="checkbox"> Autoritzar un retorn parcial i conservar la resta</label>');
+                if(r.lots.length)partial.appendTo(fields);
+                var amounts=$('<div>').appendTo(fields);
+                var inputs=r.lots.map(function(lot){
+                    var label=$('<label>').text('Retorn en euros · lot '+lot.short+' · màxim '+balanceCurrency(lot.cents)).appendTo(amounts);
+                    return $('<input class="form-control" inputmode="decimal" value="0" maxlength="13">').appendTo(label);
+                });
+                var totals=$('<p role="status">').appendTo(fields);
+                var save=$('<button type="button" class="btn btn-primary mb-2">').appendTo(fields);
+                function calculate(){
+                    var split=partial.find('input').prop('checked');
+                    amounts.toggle(split);
+                    var selected=split?inputs.map(function(input,i){
+                        var m=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec(input.val().trim());
+                        var n=m?Number(m[1])*100+Number(((m[2]||'')+'00').slice(0,2)):NaN;
+                        return n<=r.lots[i].cents?n:NaN;
+                    }):[];
+                    var sum=selected.reduce(function(a,b){return a+b;},0);
+                    var valid=!split || (sum>0 && sum<item.reserved);
+                    totals.text(valid?'Conservar '+balanceCurrency(item.reserved-sum)+(split?' · Autoritzar el retorn de '+balanceCurrency(sum):''):
+                        'Revisa els imports de cada lot. Cal conservar una part de la reserva.');
+                    save.text(split?'Autoritza el retorn parcial i conserva la resta':'Confirma la conservació')
+                        .prop('disabled',!valid || !agreement.val().trim() || !reason.val().trim());
+                    return selected;
+                }
+                fields.on('input.retention change.retention',calculate);calculate();
+                save.on('click',function(){
+                    if(!current() || request!==serial || mutationBusy())return;
+                    var selected=calculate();
+                    if(save.prop('disabled') || !window.confirm(item.reference+' · '+totals.text()+'? No es farà cap moviment bancari.'))return;
+                    box.find(':input').prop('disabled',true);
+                    status.text('Registrant la decisió…');
+                    function finish(ok){
+                        if(!current())return;
+                        box.empty().append(status.text(ok?'Decisió registrada. '+totals.text():
+                            'No s’ha pogut verificar el resultat. Consulta l’expedient abans de repetir l’operació.'));
+                        refreshWalletAfterEffect(view);
+                    }
+                    trackModalMutation(write('wallet_retention_confirm',Object.assign({},data,{version:r.version,
+                        review_token:r.review_token,agreement:agreement.val().trim(),reason:reason.val().trim(),selected:selected})))
+                        .done(function(result){finish(result && result.ok===true && result.case_id===item.case_id &&
+                            String(result.id)===String(id) && [selected.length?'SPLIT':'RETAINED','REUSED'].includes(result.status));})
+                        .fail(function(){finish(false);});
+                });
+            });
+        }).trigger('change');
+        return box;
+    }
+
     function mountWalletIntake(view, detail) {
         if (!canEdit || !$('meta[name="prisma-wallet-intake"]').length) return;
         var id=academicEnrollmentId, student=currentDni, version=academicDetailVersion;
@@ -2256,7 +2340,10 @@
                     choiceStatus.empty();
                     linksToPanels.find('button').attr('aria-pressed','false');
                     $(this).attr('aria-pressed','true');
-                    if(spec[1]==='HISTORY') target=history.panel;
+                    detail.find('.v12-wallet-retention').remove();
+                    var retention=spec[1]==='KEEP' && canEdit && $('meta[name="prisma-wallet-retention"]').length && mountWalletRetention(view,detail);
+                    if(retention) target=retention;
+                    else if(spec[1]==='HISTORY') target=history.panel;
                     else if(spec[1]==='OUT' || spec[1]==='IN') {
                         var transfer=panel.find(spec[1]==='OUT'?'.v12-related-case .v12-withdrawal-transfer':'.v12-incoming-transfer').first();
                         if(transfer.length) target=transfer;

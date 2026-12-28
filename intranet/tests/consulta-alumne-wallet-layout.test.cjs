@@ -37,6 +37,37 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   await card.locator('[data-wallet-action=HISTORY]').click();
   assert.equal(await card.locator('[aria-pressed=true]').count(),1);
   assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('v3-economic-history')),true);
+  // DOM-only fixture. No HTTP, authenticated session or financial mutation.
+  await page.addScriptTag({content:part('mountWalletRetention','mountWalletIntake')+
+    src.match(/function balanceCurrency[^\n]+/)[0]});
+  await page.evaluate(()=>{
+    canEdit=true;
+    $('head').append('<meta name="prisma-wallet-retention" content="1">');
+    refundSummary={items:[{id:42,open:true,case_id:'fixture',reserved:500,pending_decision:500,reference:'Test'}]};
+    window.read=()=>$.Deferred().resolve({ok:true,id:42,case_id:'fixture',version:1,review_token:'test',
+        reserved_cents:500,lots:[{short:'aaaaaaaa',cents:300},{short:'bbbbbbbb',cents:200}]});
+  });
+  await card.locator('[data-wallet-action=KEEP]').click({timeout:2000});
+  const form=card.locator('.v12-wallet-retention');
+  assert.equal(await form.count(),1);
+  const fields=form.locator('input.form-control'),save=form.locator('.btn-primary');
+  assert.ok(await save.isDisabled());
+  await fields.nth(0).fill('Document');
+  await fields.nth(1).fill('Baixa');
+  assert.ok(await save.isEnabled());
+  await form.locator('[type=checkbox]').check();
+  assert.ok(await save.isDisabled());
+  await fields.nth(2).fill('3,01');
+  assert.ok(await save.isDisabled());
+  await fields.nth(2).fill('3');
+  await fields.nth(3).fill('2');
+  assert.ok(await save.isDisabled());
+  await fields.nth(3).fill('1,99');
+  assert.ok(await save.isEnabled());
+  assert.match(await form.innerText(),/0,01.*4,99/);
+  assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await form.locator('.btn-outline-primary').click();
+  assert.equal(await form.count(),0);
   assert.deepEqual(errors,[]);
   console.log('Wallet V3: desktop, tablet, mobile, colors, history focus PASS');
  }finally{await browser.close();}
