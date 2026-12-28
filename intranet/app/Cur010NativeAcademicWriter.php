@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/Cur010WebEditionAdmission.php';
 /** Canonical INTRA-only specialist academic writer. PAY supplies the original
  * immutable economic approval, never performs WEB or Moodle effects. */
 final class Cur010NativeAcademicWriter
@@ -45,6 +46,10 @@ final class Cur010NativeAcademicWriter
         $b=$a['binding'];self::need($a['scope']===$scope&&$guard()===true&& !$web->inTransaction()
             &&$web->query('SELECT DATABASE()')->fetchColumn()==='web_dev'&&$web->beginTransaction());
         try {
+            // Acquire parent rows before the enrollment: the same session
+            // owns the commercial leases, and cannot write for another root.
+            Cur010WebEditionAdmission::assertCommercialMarkers($web,$scope['editions'],$b['edition_id'],$b['operation_id'],'SHARE');
+            self::need((string)self::q($web,'SELECT IS_USED_LOCK(?) = CONNECTION_ID()',['intra-cancel-2008:'.$b['enrollment_id']])->fetchColumn()==='1');
             $r=self::source($web,$b);
             self::need((int)$r['IDPAG']===$scope['idpag']&&$b['enrollment_id']===(int)$r['ID']
                 &&$a['identity']===self::identity($r));

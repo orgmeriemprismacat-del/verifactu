@@ -5818,3 +5818,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-TPV-EXTERN-MULTIFISCAL-2026-12-28-01
 
 [Primera emissió multifiscal TPV extern i correu PACK/GRUP](DEC-INTRA-FAC036-TPV-EXTERN-MULTIFISCAL-2026-12-28-01.md): acord Meriem; excepció històrica privada amb graf acreditat, un CHARGE i diverses F1, cua de correus v6 i diagnòstic d’assignacions incompatibles. Correcció econòmica de moviments erronis i QA DEV pendents; cap flag, DDL ni desplegament.
+
+### 28/12/2026 · DEC-CUR010-CONCURRENCIA-FAMILIA-2026-12-28-01
+
+[Continuació de la concurrència PHP CUR010](DEC-CUR010-CONCURRENCIA-FAMILIA-2026-12-28-01.md): acord Meriem; marcadors de la família comercial i escriptor acadèmic especialista sota lease, identitat directa amb mutex canònic. Parcial: no retirar readiness físic fins a qualificar els call sites legacy i prova MySQL. Cap canvi de fiscalitat, flags, DDL, desplegament o simulació operativa.

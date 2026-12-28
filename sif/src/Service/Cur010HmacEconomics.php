@@ -166,8 +166,11 @@ final class Cur010HmacEconomics
         if ($action==='specialist_scope') return $original;
         // INTRA retains these named locks over the HMAC round trips and
         // actual WEB/Moodle invocation. No PAY worker waits for INTRA.
-        $whole=fn():bool=>$rootFence()&&$this->commercialLocks($scope,$lease,$original)
-            &&CourseCancellationSpecialistLease::load($this->web,$b)===$original;
+        $whole=function()use($rootFence,$scope,$lease,$original,$b):bool {
+            if (!$rootFence()||!$this->commercialLocks($scope,$lease,$original)) return false;
+            CourseCancellationSpecialistLease::assertMarkers($this->web,$original,$b['edition_id'],$b['operation_id']);
+            return CourseCancellationSpecialistLease::load($this->web,$b)===$original;
+        };
         self::need($whole(),'CUR010_SPECIALIST_LEASE_LOST');
         foreach ($original['editions'] as $e) if ($e!==$m['edition_id'])
             $this->roots->assertIngressAvailable($this->sif,$e,fn()=> $this->lock($scope,$lease,$e));
