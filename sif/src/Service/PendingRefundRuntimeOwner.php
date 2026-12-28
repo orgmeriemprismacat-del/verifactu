@@ -203,6 +203,42 @@ final class PendingRefundRuntimeOwner
         return $config;
     }
 
+    /** Private custody CLI only: build a stable unsigned draft for an
+     * independent accounting authority. This is not a wallet or writer API. */
+    public function accountingSharedDraft(PDO $sif,int $id,string $payment):array
+    {
+        if(PHP_SAPI!=='cli'||$id<1||$id>2147483647||!CourseReceiptOwnershipJournal::uuid($payment))
+            throw new \DomainException('Private accounting scope required');
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $q=$web->prepare('SELECT DNI FROM inscripcions WHERE ID=?');
+        if(!$q->execute([$id])||count($rows=$q->fetchAll(PDO::FETCH_COLUMN))!==1
+            ||!is_string($rows[0])||trim($rows[0])==='')throw new \DomainException('REVIEW: accounting member unavailable');
+        $dni=$rows[0];$scope=StudentWalletFamilyEvidence::discover($web,$id,$dni);
+        if(!in_array($scope['owner']??null,['PACK','GRUP'],true))
+            throw new \DomainException('REVIEW: shared accounting family unavailable');
+        $families=StudentWalletFamilyEvidence::baselineFamily($scope);
+        $ids=array_keys($scope['members']);sort($ids,SORT_NUMERIC);$attempted=false;
+        try{
+            if(!$sif->beginTransaction()||!$web->beginTransaction())throw new \RuntimeException('Accounting draft locks unavailable');
+            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+            foreach($ids as $member){
+                $lock=$web->prepare('SELECT ID FROM inscripcions WHERE ID=? FOR UPDATE');
+                if(!$lock->execute([$member])||(string)$lock->fetchColumn()!==(string)$member||$lock->fetchColumn()!==false)
+                    throw new \DomainException('REVIEW: accounting family changed');
+            }
+            if($scope!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
+                throw new \DomainException('REVIEW: accounting family changed');
+            $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,[$id],$families);
+            if(!$this->acquire($sif,$web,$baseline,$attempted))throw new \DomainException('REVIEW: accounting family fence unavailable');
+            $coverage=AccountingReceiptOwnership::prepareShared($sif,$web,$payment,
+                ['enrollment_id'=>$id,'idpag'=>$scope['idpag']],$families[$id]);
+            if(!$this->fence->held($sif,$web,$baseline)||$scope!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
+                throw new \DomainException('REVIEW: accounting draft scope changed');
+            return ['status'=>'UNSIGNED_SCOPE','coverage_sha256'=>hash('sha256',json_encode($coverage,JSON_THROW_ON_ERROR)),
+                'coverage'=>$coverage];
+        }finally{$this->finish($sif,$web,$attempted);}
+    }
+
     /** Read the same locked evidence used by withdrawal transfers. No
      * destination consent/approval is inferred and no effect is committed. */
     public function walletSummary(PDO $sif,array $identity,int $id,string $dni):array

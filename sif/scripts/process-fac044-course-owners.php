@@ -107,6 +107,17 @@ try {
         }
         return ['status'=>'UNSIGNED_SCOPE','proof_reference'=>$reference,'scope'=>$scope];
     };
+    // Private unsigned whole-receipt draft for the accounting custodian.
+    // The existing shared runtime owner/lease must already be configured.
+    if($mode==='--prepare-accounting-shared'&&$argc===4&&preg_match('/^[1-9][0-9]{0,9}$/D',$argv[2])===1){
+        $base=require dirname(__DIR__).'/config/sif.php';
+        $owner=\Prisma\Sif\Service\PendingRefundRuntimeOwner::load($base);
+        if($owner===null)throw new RuntimeException('Shared accounting draft owner disabled');
+        $db=ConnectionFactory::make($base);
+        $draft=$owner->accountingSharedDraft($db,(int)$argv[2],$argv[3]);
+        echo json_encode($draft,JSON_THROW_ON_ERROR)."\n";
+        exit(0);
+    }
     if ($mode==='--prepare'&&$argc===4&&preg_match('/^[1-9][0-9]{0,9}$/D',$argv[2])===1) {
         $db=ConnectionFactory::make(require dirname(__DIR__).'/config/sif.php');
         echo json_encode($prepare($db,(int)$argv[2],$argv[3]),JSON_THROW_ON_ERROR)."\n";

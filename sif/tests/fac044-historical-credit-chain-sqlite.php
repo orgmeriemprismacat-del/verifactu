@@ -64,6 +64,20 @@ assertSameValue(array_keys($out['graph']['credit_proof'][uuid(61)]['external_his
 // Transfer read: the same historical receipt remains attached to its original
 // fiscal root; the debit and credit use the actual movement/provenance.
 $db->beginTransaction();
+// The wallet must re-read the actual compensation row beneath the
+// CONSUMES projection, retain its credit identity, and use the destination
+// fiscal scope for the arrival rather than the original compensation invoice.
+$snapshot=\Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot::class;
+$readOnly=new \Prisma\Sif\Service\StudentWalletHistoricalReadEvidence(static fn()=>[]);
+$storedApp=$db->query("SELECT * FROM enrollment_fund_movement WHERE ID=3")->fetch(PDO::FETCH_ASSOC);
+assertSameValue($snapshot::compensationMovement($db,$storedApp+['CONSUMED_IMPORT'=>'10.00','ORIGINAL_UUID_MOVEMENT'=>uuid(3)]),$storedApp);
+assertSameValue($readOnly->scope($db,$storedApp),['source'=>null,'destination'=>uuid(22)]);
+assertSameValue($readOnly->scope($db,$transfer),['source'=>uuid(22),'destination'=>uuid(23)]);
+assertSameValue($readOnly->restricted(),true);
+try{$snapshot::compensationMovement($db,array_replace($storedApp,['UUID_CREDIT'=>uuid(99)]));throw new RuntimeException('Expected wallet compensation rejection');}
+catch(DomainException){}
+assertSameValue($db->query("SELECT * FROM enrollment_fund_movement WHERE ID=3")->fetch(PDO::FETCH_ASSOC),$storedApp);
+echo "Wallet: physical compensation context and indirect destination scope verified without writes: OK\n";
 foreach(['TIPUS_SERIE TEXT DEFAULT "A"','IDEMPOTENCY_KEY TEXT DEFAULT "legacy"'] as $col)$db->exec('ALTER TABLE factura ADD COLUMN '.$col);
 foreach(['ORDRE INT DEFAULT 1','TOTAL TEXT DEFAULT "50.00"'] as $col)$db->exec('ALTER TABLE factura_linia ADD COLUMN '.$col);
 $savedEnv=[];foreach(['SIF_ENV'=>'development','SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'=>'1','SIF_REDSYS_COURSE_CUTOVER_ENABLED'=>'1',
@@ -299,6 +313,12 @@ $db->exec("CREATE VIEW enrollment_fund_movement_fiscal AS SELECT m.ID,m.UUID_MOV
     LEFT JOIN historical_compensation_fiscal_binding c ON c.UUID_MOVEMENT=m.UUID_MOVEMENT");
 $before=$db->query('SELECT * FROM enrollment_fund_movement ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
 $db->beginTransaction();
+$unscopedApp=$db->query('SELECT * FROM enrollment_fund_movement WHERE ID=3')->fetch(PDO::FETCH_ASSOC);
+assertSameValue($unscopedApp['UUID_FACTURA'],null);
+$contextApp=$snapshot::compensationMovement($db,$unscopedApp+['CONSUMED_IMPORT'=>'10.00']);
+assertSameValue($contextApp['UUID_FACTURA'],uuid(22));
+assertSameValue((int)$contextApp['ID_FACTURA_LINIA'],202);
+assertSameValue($db->query('SELECT * FROM enrollment_fund_movement WHERE ID=3')->fetch(PDO::FETCH_ASSOC),$unscopedApp);
 rejects(fn()=>Comp::append($db,uuid(105),$ev,[array_replace($bindings[0],['amount_cents'=>1499])]));
 Comp::append($db,uuid(105),$ev,$bindings);
 assertSameValue(Comp::committed($db,uuid(105),$bindings),true);
