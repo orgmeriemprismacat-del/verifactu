@@ -863,6 +863,19 @@
             || !/^CANCEL-[a-f0-9]{32}$/.test(reply.withdrawal_reference)) return null;
         return reply.withdrawal_reference;
     }
+    // The enrollment can also have earlier refunds. Only a unique reference
+    // in the already scoped read model identifies this withdrawal.
+    function withdrawalCaseGroup(related,reference,phase) {
+        if (!Array.isArray(related) || typeof reference!=='string' || !/^CANCEL-[a-f0-9]{32}$/.test(reference)) return null;
+        const matches=related.filter(item=>item.reference===reference);
+        if (matches.length===1) return {current:matches[0],others:related.filter(item=>item!==matches[0]),notice:''};
+        const notice=matches.length>1
+            ? 'Hi ha més d’un expedient amb aquesta referència. Revisa la coincidència a Gestió de devolucions abans de continuar.'
+            : phase==='REVIEW'
+                ? 'La baixa està en revisió. La preparació no reserva diners ni confirma cap devolució.'
+                : 'No es veu l’expedient d’aquesta baixa. Prem «Actualitza» per tornar-lo a consultar. Si continua sense aparèixer, revisa la referència a Gestió de devolucions abans de repetir cap tràmit.';
+        return {current:null,others:related,notice};
+    }
     // Only the canonical individually attributed case fields may be formatted
     // as money. Shared cases, closed cases and malformed amounts never yield totals.
     function rowRefundBadges(item) {
@@ -924,15 +937,26 @@
             var panel = $(this);
             const enrollment = panel.attr('data-baixa-id') || academicEnrollmentId;
             var related = Array.isArray(items) ? items.filter(function (item) {
-                return String(item.id) === enrollment;
+                return item && String(item.id) === enrollment;
             }) : null;
             panel.append('<strong>Expedients de Gestió de devolucions</strong>');
-            if (related && !related.length) panel.append('<p>Cap expedient visible per a aquesta matrícula. Això no acredita disponibilitat de diners.</p>');
+            const group=panel.attr('data-baixa-id') && withdrawalCaseGroup(related,
+                panel.attr('data-baixa-reference'),panel.attr('data-baixa-phase'));
+            let history=panel;
+            if (group) {
+                if (group.notice) $('<p role="status" class="my-2"></p>').text(group.notice).appendTo(panel);
+                if (group.others.length) {
+                    history=$('<details class="mt-2"></details>').appendTo(panel);
+                    $('<summary></summary>').text((group.current?'Altres expedients de la matrícula':'Expedients visibles de la matrícula')
+                        +' ('+group.others.length+')').appendTo(history);
+                }
+            }
+            if (!group && related && !related.length) panel.append('<p>Cap expedient visible per a aquesta matrícula. Això no acredita disponibilitat de diners.</p>');
             if (!related) panel.append('<p>No s’han pogut consultar els expedients.</p>');
             else related.forEach(function (item) {
-                var card = $('<article class="v12-refund-case v12-related-case"></article>').appendTo(panel);
+                var card = $('<article class="v12-refund-case v12-related-case"></article>').appendTo(group && item!==group.current ? history : panel);
                 card.attr('data-case-open', item.open === true ? '1' : '0');
-                if (panel.attr('data-baixa-id') && item.reference && item.reference === panel.attr('data-baixa-reference')) {
+                if (group && item===group.current) {
                     panel.children('strong').first().after(card);
                     $('<strong class="d-block"></strong>').text('Expedient d’aquesta baixa').appendTo(card);
                 }
@@ -2994,10 +3018,10 @@
                             currentDni === dni && reply && reply.ok === true &&
                             ['COMPLETE','MOODLE_REVIEW','APPROVED','REVIEW','READY','BLOCKING_PAY','APPLYING','ACADEMIC','FINALIZING'].includes(reply.phase)) {
                             const panel = $body.find('.pr-baixa-cases [data-baixa-id]');
-                            panel.removeAttr('data-baixa-reference');
+                            panel.removeAttr('data-baixa-reference data-baixa-phase');
                             const reference = withdrawalCaseReference(reply);
                             if (reference) {
-                                panel.attr('data-baixa-reference', reference);
+                                panel.attr('data-baixa-reference', reference).attr('data-baixa-phase', reply.phase);
                                 if (reply.phase !== 'REVIEW') panel.closest('details').prop('open',true);
                             }
                             refreshOnClose = true;
