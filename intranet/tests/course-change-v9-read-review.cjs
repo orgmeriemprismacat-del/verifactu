@@ -675,7 +675,12 @@ assert(economics.includes("self::lineMatches($line,$lineRelations[$key][$lineId]
 assert(economics.includes("$sum===self::exactCents($total)"));
 assert(economics.includes("'pdf' => $exclusive ?"));
 const pricing=read('app/IntranetTransitionalCourseChangePricing.php');
-assert(pricing.includes("TIPUS IN (?,?,?)"));
+assert(pricing.includes("SELECT TIPUS,VALOR FROM params WHERE PARAM = ?"));
+assert(pricing.includes("DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 1001"));
+assert(pricing.includes("$stmt->num_rows>1000")&&pricing.includes("count($rows)!==(int)$stmt->num_rows"));
+assert(pricing.includes("self::durationKey($duration)!==$key"));
+assert(pricing.includes("if ($found) throw new RuntimeException('Tarifa o paràmetre ambigu',409)"));
+assert(pricing.includes("self::selectManagementFee($key,self::activeManagementFees($intra))"));
 assert(pricing.includes("$feeIssue=self::feeError($error)"));
 assert(pricing.includes("return ['status'=>'VERIFIED','cents'=>self::feeForHours($hours,$formatIssue)]"));
 const audit=read('scripts/audit-course-change-dev.php');
