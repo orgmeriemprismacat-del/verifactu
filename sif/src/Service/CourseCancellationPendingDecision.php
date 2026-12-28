@@ -96,7 +96,7 @@ final class CourseCancellationPendingDecision
         CourseReceiptOwnershipJournal::assertEvidenceConnections($this->db,$web);
         self::originKey($edition,$enrollment,$eventId);
         (new TransitionalEnrollmentPaymentProjection())->assertNoPending($this->db,[$enrollment]);
-        $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$enrollment);
+        $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$enrollment,true);
         $scope=[$enrollment=>['idpag'=>$source['idpag'],'before_cents'=>$source['payment_cents']]];
         if ($source['state']!=='X' || $fenceCurrent($this->db,$web,$scope)!==true)
             throw new \DomainException('CUR010 committed child or shared fence unavailable');
@@ -135,7 +135,7 @@ final class CourseCancellationPendingDecision
             return $receiptApproval($s,$w,$proof)===true
                 ?PendingRefundBankReceiptEvidence::read($s,$w,$lot,$root,$row,$proof):[];
         };
-        $commercial=new TransitionalEnrollmentCommercialEvidence($web,$protection,$ownership);
+        $commercial=new TransitionalEnrollmentCommercialEvidence($web,$protection,$ownership,allowHistoricalCourseChange:true);
         if(self::nativeDirectHandoff($committed,$approved)) {
             // readCommittedChild already verified the UC006 monetary/fiscal
             // trace. The receiver re-reads the exact original charge and lots.

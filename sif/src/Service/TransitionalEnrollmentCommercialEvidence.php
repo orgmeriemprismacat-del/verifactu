@@ -19,7 +19,8 @@ final class TransitionalEnrollmentCommercialEvidence
         private \Closure $ownershipEvidence,
         private ?\Closure $authorizedCourseChange = null,
         private ?array $courseChangeContext = null,
-        private ?\Closure $reviewScope = null) {
+        private ?\Closure $reviewScope = null,
+        private bool $allowHistoricalCourseChange = false) {
         if ($reviewScope!==null && ($authorizedCourseChange!==null || $courseChangeContext!==null))
             throw new \LogicException('Read-only evidence cannot carry execution authorization');
     }
@@ -35,7 +36,7 @@ final class TransitionalEnrollmentCommercialEvidence
         }
         $ids=[$enrollment];if ($destination!==null) $ids[]=$destination;
         sort($ids,SORT_NUMERIC);$rows=[];
-        foreach ($ids as $id) $rows[$id]=self::lockedIndividual($this->web,$id);
+        foreach ($ids as $id) $rows[$id]=self::lockedIndividual($this->web,$id,$destination===null&&$this->allowHistoricalCourseChange);
         $source=$rows[$enrollment];$target=$destination===null?null:$rows[$destination];
         $protection=($this->protectionEvidence)($sif,$this->web,$source);
         $protected=self::protectedAmount($source,is_array($protection)?$protection:[]);
@@ -279,7 +280,7 @@ final class TransitionalEnrollmentCommercialEvidence
     }
 
     /** Shared WEB scope. This read neither authorizes a debit nor releases a price. */
-    public static function lockedIndividual(PDO $web,int $id):array
+    public static function lockedIndividual(PDO $web,int $id,bool $allowHistoricalCourseChange=false):array
     {
         if (!$web->inTransaction() || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
             || !self::positiveId($id)) throw new \LogicException('Locked WEB transaction required');
@@ -299,7 +300,8 @@ final class TransitionalEnrollmentCommercialEvidence
         $q=$web->prepare('SELECT ID FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2 FOR UPDATE');
         if (!$q||!$q->execute([$idpag])) throw new \RuntimeException('WEB scope unavailable');
         $members=$q->fetchAll(PDO::FETCH_COLUMN);
-        if (count($members)!==1||(string)$members[0]!==(string)$id) {
+        if ((count($members)!==1||(string)$members[0]!==(string)$id)
+            && !($allowHistoricalCourseChange && count($members)>1 && LegacyCourseChangeIdentity::matches($web,$id,$idpag,true))) {
             throw new \DomainException('REVIEW: shared payment identity');
         }
         return ['enrollment_id'=>$id,'idpag'=>$idpag,'state'=>(string)$row['INSC CURS'],

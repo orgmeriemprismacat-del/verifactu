@@ -104,8 +104,9 @@ final class Cur010HmacEconomics
             [$id,$m['year'],$m['month'],$m['course_code']])->fetchAll(PDO::FETCH_ASSOC);
         self::need(count($web)===1&&(int)$web[0]['IDPAG']>0);
         // Never allow a specialist or a shared payer to enter the ordinary UC006 route.
-        $ordinary=self::query($this->web,"SELECT i.ID FROM inscripcions i WHERE i.ID=? AND i.TIPUS_INSC='I' AND i.TIPUS_DESC IS NOT NULL AND i.TIPUS_DESC<>4 AND COALESCE(TRIM(i.USOC_PAYMENT_MODEL),'')='' AND COALESCE(i.OBSERVACIONS,'') NOT LIKE '%CURS REGAL%' AND i.GENERAT NOT IN ('1','2') AND (SELECT COUNT(*) FROM inscripcions j WHERE j.IDPAG=i.IDPAG)=1 AND NOT EXISTS (SELECT 1 FROM regal g WHERE g.USAT=i.ID)",[$id])->fetchAll(PDO::FETCH_COLUMN);
-        self::need(count($ordinary)===1);
+        $ordinary=self::query($this->web,"SELECT (SELECT COUNT(*) FROM inscripcions j WHERE j.IDPAG=i.IDPAG) AS members FROM inscripcions i WHERE i.ID=? AND i.TIPUS_INSC='I' AND i.TIPUS_DESC IS NOT NULL AND i.TIPUS_DESC<>4 AND COALESCE(TRIM(i.USOC_PAYMENT_MODEL),'')='' AND COALESCE(i.OBSERVACIONS,'') NOT LIKE '%CURS REGAL%' AND i.GENERAT NOT IN ('1','2') AND NOT EXISTS (SELECT 1 FROM regal g WHERE g.USAT=i.ID)",[$id])->fetchAll(PDO::FETCH_COLUMN);
+        self::need(count($ordinary)===1 && ((int)$ordinary[0]===1 || ((int)$ordinary[0]>1
+            && LegacyCourseChangeIdentity::matches($this->web,$id,(int)$web[0]['IDPAG'],false,(int)$ordinary[0]))));
         $row=$web[0];$idpag=(int)$row['IDPAG'];
         self::need($fence()&&$this->sif->beginTransaction());
         try {

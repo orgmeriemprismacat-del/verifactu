@@ -7,6 +7,7 @@ require_once __DIR__.'/SifPaymentLinkAdminService.php';
 require_once __DIR__.'/IntranetEnrollmentPaymentReader.php';
 require_once __DIR__.'/IntranetCancellationModal.php';
 require_once __DIR__.'/IntranetEnrollmentAcademicReader.php';
+require_once __DIR__.'/CourseCancellationCommercialOwner.php';
 
 final class IntranetCancellationValidation extends RuntimeException {}
 
@@ -511,6 +512,8 @@ final class IntranetCancellationCommand
             self::ensure($row['state']==='0');
             $hint=self::one($web,'SELECT OBSERVACIONS FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ?',[$id,$identity['DNI']]);
             self::ensure($hint!==null);
+            self::ensure((int)$row['members']===1 || CourseCancellationCommercialOwner::historicalChange($web,$row),
+                'El rebut compartit requereix revisió.');
             return ['row'=>$row+$hint,'job'=>null,'intent'=>null,'source_current'=>true];
         }
         self::ensure($job['actor']===$actor && (int)$job['enrollment_id']===$id);
@@ -706,9 +709,8 @@ final class IntranetCancellationCommand
             self::assertBatchJob($job,$batch);
             if ($batch!==null) {
                 if ($job===null) {
-                    require_once __DIR__.'/CourseCancellationCommercialOwner.php';
                     $hint=self::one($db,'SELECT OBSERVACIONS FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ?',[$id,$dni]);
-                    self::ensure($hint!==null && CourseCancellationCommercialOwner::supported($row+$hint),
+                    self::ensure($hint!==null && CourseCancellationCommercialOwner::supported($row+$hint+['historical_change'=>CourseCancellationCommercialOwner::historicalChange($db,$row)]),
                         'La matrícula requereix un propietari especialitzat.');
                 }
                 self::ensure(sprintf('%s:%02d:%s',$row['ANY'],(int)$row['MES'],$row['CURS'])===$batch['edition_id']
@@ -771,7 +773,7 @@ final class IntranetCancellationCommand
                 && IntranetCancellationModal::cents($row['A_PAGAR'])!==null,'Pagament no verificat.');
             $idpag=(int)$row['IDPAG'];
             self::ensure($row['TIPUS_INSC']==='I' && $row['TIPUS_DESC']!==null && (int)$row['TIPUS_DESC']!==4
-                && trim((string)$row['USOC_PAYMENT_MODEL'])==='' && (int)$row['members']===1 && (int)$row['gifts']===0
+                && trim((string)$row['USOC_PAYMENT_MODEL'])==='' && ((int)$row['members']===1 || ($batch!==null && CourseCancellationCommercialOwner::historicalChange($db,$row))) && (int)$row['gifts']===0
                 && $idpag>0 && (string)$idpag===(string)$row['IDPAG']
                 && !in_array((string)$row['GENERAT'],['1','2'],true),'Cal el procediment específic de revisió.');
             $hash=self::fingerprint($row);
@@ -989,6 +991,7 @@ final class IntranetCancellationCommand
                             $locked=self::one($connection,self::SOURCE.' FOR UPDATE',[$id,$dni]);
                             if ($locked!==null) self::checkFinishedCourse($connection,$locked);
                             self::ensure($locked!==null && (string)$locked['IDPAG']===(string)$idpag
+                                && ($batchGuard===null || (int)$locked['members']===1 || CourseCancellationCommercialOwner::historicalChange($connection,$locked,true))
                                 && ($source['INSC CURS']==='X' || self::fingerprint($locked)===$job['source_hash']));
                             if ($finalTicket!==null) {
                                 $academic=self::one($connection,'SELECT CERTIFICAT,ENTITAT FROM inscripcions WHERE ID=? FOR UPDATE',[$id]);
