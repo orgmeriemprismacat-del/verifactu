@@ -45,7 +45,7 @@
     }
     function showReview(result, review, approvalEnabled) {
         const labels = {
-            OWNER:'Cal verificar el titular dels diners.',
+            OWNER:'Cal comprovar la procedència del cobrament. Un rebut directe confirmat no requereix un certificat personal.',
             BALANCE:'Els fons atribuïts pel SIF no coincideixen amb el pagament de WEB o no s’han pogut verificar.',
             LOTS:'Cal conciliar els cobraments amb els lots del SIF.',
             INSTALMENTS:'Cal revisar les fraccions i el deute pendent.',
@@ -55,7 +55,7 @@
             CLASSIFY:'Cal validar si correspon emetre una rectificativa.',
             RECTIFIED:'Ja hi ha rectificatives. Cal comprovar quins imports cobreixen abans de generar-ne cap altra.',
             EXCESS:'El pagament supera el preu del curs. Revisa l’excés a Gestió de diners i concilia els imports abans de continuar.',
-            PAID_WITHOUT_INVOICE:'Hi ha un cobrament sense factura emesa al SIF. Revisa la facturació abans de sol·licitar l’acreditació. La baixa no emet cap document automàticament.',
+            PAID_WITHOUT_INVOICE:'Hi ha un cobrament sense factura emesa al SIF. Revisa la facturació abans de tramitar la decisió. La baixa no emet cap document automàticament.',
             PAY_BLOCKED:'L’enllaç original de PAY ja està bloquejat. Revisa el motiu del bloqueig abans de continuar. La baixa no el desbloquejarà.',
             PAY_LINK:'No s’ha pogut comprovar l’enllaç original de PAY. Recupera la preparació per tornar-ho a provar.',
             APPROVAL:approvalEnabled === false
@@ -343,7 +343,7 @@
             fields.disabled = true;
             confirm.hidden = true;
             ticket = null;
-            result.textContent = action==='apply_signed' ? 'Verificant l’aprovació signada al SIF…' : 'Comprovant la baixa…';
+            result.textContent = action==='apply_signed' ? 'Comprovant i tramitant la decisió al SIF…' : 'Comprovant la baixa…';
             request.done(reply => {
                 if (reply?.ok!==true || !['PREPARING','READY','REVIEW','SPECIALIST_REVIEW','SPECIALIST_READY','APPROVED','BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW','FINALIZING','COMPLETE'].includes(reply.phase)) {
                     result.textContent='Resposta no confirmada. Recupera la preparació abans de repetir.';
@@ -512,9 +512,9 @@
                     if (application) {
                         const details=document.createElement('details');
                         const title=document.createElement('summary');
-                        title.textContent='Aplica l’aprovació signada del SIF';
+                        title.textContent='Tramita la decisió de baixa';
                         const hint=document.createElement('p');
-                        hint.textContent=decisionMessage(reply.draft)+' El SIF verificarà les signatures i aplicarà la decisió econòmica, inclosa la reserva si correspon. No s’executarà cap retorn ni es tramitarà la baixa acadèmica fins a la fase corresponent.';
+                        hint.textContent=decisionMessage(reply.draft)+' El SIF comprovarà el cobrament i els documents fiscals i aplicarà la decisió econòmica, inclosa la reserva si correspon. No s’executarà cap retorn ni es tramitarà la baixa acadèmica fins a la fase corresponent.';
                         const apply=document.createElement('button');
                         apply.type='button';
                         apply.className='btn btn-primary';
@@ -535,7 +535,7 @@
                     if (prepare) prepare.hidden = true;
                 }
                 if (action==='apply_signed') {
-                    result.textContent='Aplicació no confirmada. Recupera la preparació per comprovar l’estat del SIF abans de repetir. Si continua pendent, revisa les signatures i els permisos.';
+                    result.textContent='Aplicació no confirmada. Recupera la preparació per comprovar l’estat del SIF abans de repetir. Si continua pendent, revisa el cobrament, les factures i els permisos.';
                     return;
                 }
                 result.textContent = xhr.responseJSON?.message || 'Resposta no confirmada. Recupera la preparació abans de repetir.';

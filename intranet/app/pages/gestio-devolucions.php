@@ -156,6 +156,18 @@ try {
     }
     if ($post) {
         $cmd=json_decode(file_get_contents('php://input',false,null,0,8193),true,5,JSON_THROW_ON_ERROR);
+        if (in_array($cmd['action']??null,['preview_operator_request','create_operator_request'],true)) {
+            $keys=['action','enrollment_id','payment','kind','duplicate_of','cents','reason'];
+            if($cmd['action']==='create_operator_request')$keys[]='review_token';
+            if(count($cmd)!==count($keys)||array_diff($keys,array_keys($cmd))!==[])
+                throw new RuntimeException('Invalid operator command',409);
+            $cmd['name']=$name;
+            $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),$cmd);
+            header('Content-Type: application/json; charset=utf-8');
+            if(($result['ok']??null)!==true)http_response_code(409);
+            echo json_encode($result,JSON_THROW_ON_ERROR);
+            exit;
+        }
         if (in_array($cmd['action']??null,['entity_decide','entity_confirm_fiscal','multiline_entity_authorize'],true)) {
             if (!is_string($cmd['case_id']??null) || !is_int($cmd['version']??null))
                 throw new RuntimeException('Invalid entity command',409);
@@ -263,6 +275,23 @@ ob_start();
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.<?php if ($diagnostic !== ''): ?> Diagnòstic: <?= htmlspecialchars($diagnostic, ENT_QUOTES, 'UTF-8') ?><?php endif; ?></p>
 <div id="inbox" data-intake="<?= (int)$intake ?>" data-recovery="<?= (int)$recover ?>" data-transfer-recovery="<?= (int)$transferRecovery ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-invoice-query="<?= (int)$invoiceQuery ?>" data-invoice-document="<?= (int)$invoiceDocument ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="refund-summary" id="cards"></div>
+<?php if ($write): ?>
+<details class="refund-tool" id="refund-operator">
+<summary>Obrir expedient d’un cobrament</summary>
+<p>Per a excessos, cobraments duplicats o reduccions de preu ja registrades. Es verifica el cobrament i el saldo abans de reservar-lo.</p>
+<div class="refund-operator-fields">
+<label>Matrícula (ID) <input id="operatorEnrollment" type="number" min="1" step="1"></label>
+<label>Referència del cobrament <input id="operatorPayment" type="text" maxlength="128" placeholder="Comanda TPV, UUID o referència bancària"></label>
+<label>Motiu <select id="operatorKind"><option value="EXCESS">Excés de cobrament</option><option value="DUPLICATE">Cobrament duplicat</option><option value="PRICE_REDUCTION">Reducció de preu registrada</option></select></label>
+<label id="operatorDuplicateLabel" hidden>Referència de l’altre cobrament <input id="operatorDuplicate" type="text" maxlength="128"></label>
+<label>Import a reservar (€) <input id="operatorAmount" inputmode="decimal" type="text"></label>
+<label>Motiu de l’expedient <textarea id="operatorReason" maxlength="500" rows="2"></textarea></label>
+</div>
+<button type="button" id="operatorPreview">Comprovar cobrament</button>
+<button type="button" id="operatorCreate" hidden>Obrir expedient</button>
+<p id="operatorStatus" role="status"></p>
+</details>
+<?php endif; ?>
 <div class="refund-layout"><aside id="menu" aria-label="Estats"></aside>
 <article><section><h2 id="heading"></h2><small class="right" id="count" aria-live="polite"></small></section>
 <nav><input type="search" id="q" placeholder="DNI, codi de curs, alumne, curs, expedient o factura" aria-label="Cerca">
@@ -271,8 +300,9 @@ ob_start();
 <table><thead><tr><th>Alumne i curs</th><th>Estat</th><th>Antiguitat</th><th id="amount">Import</th></tr></thead><tbody id="rows"></tbody></table>
 <footer id="foot"></footer></article></div>
 <?php if ($write): ?>
+<?php if ($intakeStatus!==null): ?>
 <details class="refund-tool" id="refund-intake-health">
-<summary>Estat de la incorporació automàtica</summary>
+<summary>Incorporacions antigues (diagnòstic)</summary>
 <?php if ($intakeStatus===null): ?>
 <p class="hint">No hi ha cap resultat privat verificable de la incorporació automàtica en aquesta instal·lació.</p>
 <?php else:
@@ -289,6 +319,7 @@ Ja existents: <?= $intakeStatus['existing'] ?> · En revisió: <?= $intakeStatus
 <?php endif; ?>
 <p>És el resultat de l’última execució privada, no l’estat dels diners ni una nova aprovació.</p>
 </details>
+<?php endif; ?>
 <?php endif; ?>
 <details id="refund-advanced" hidden><summary>Gestió avançada</summary><div id="refund-advanced-tools"></div></details>
 </div>

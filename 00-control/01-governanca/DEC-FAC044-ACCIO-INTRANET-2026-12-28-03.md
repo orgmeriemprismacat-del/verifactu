@@ -1,0 +1,21 @@
+# DEC-FAC044-ACCIO-INTRANET-2026-12-28-03 · Decisió operativa de la INTRANET
+
+**ACORDADA expressament per Meriem, 28/12/2026:** «doncs implementa aquesta simplificació de gestió de devolucions utilitzant directament les accions de la intranet i elimina les autoritzacions externes i els crons innecessaris. integra-ho amb el main, en mode transitori, sense flags ni simulacions.»
+
+**SUPEREN PARCIALMENT** DEC-FAC044-SIMPLIFICACIO-CIRCUIT-2026-12-28-01, DEC-FAC044-RETORN-DIRECTE-2026-12-28-02 i DEC-INTRA-FAC044-AUTOMATIC-INTAKE-2026-12-26-01: no es requereix un artefacte REQUEST/OWNERSHIP o OBLIGATION/APPROVAL extern per la nova acció ordinària de la intranet. No és una importació manual de documents aprovats ni un canvi de titularitat.
+
+## Abast i responsabilitats
+
+- FAC044: l'editor actual d'Apartats i rols, amb sessió, CSRF, HMAC INTRA–PAY i ACL vigent de lectura i escriptura, selecciona matrícula, rebut confirmat, motiu, import i, si és duplicat, l'altre rebut. El servidor reconstrueix el saldo sota FLOW i el fence compartit; la revisió no reserva; la confirmació revalida el mateix context. Els editors vigents de la ruta tenen els permisos operatius del nou cas. No es concedeix un rol nou ni una titularitat personal.
+- EXCESS/DUPLICATE: el preu vigent real de WEB protegeix l'obligació. No es considera excés un cobrament íntegre ordinari. DUPLICATE exigeix una segona captura atribuïda a la mateixa matrícula i línia i no permet superar el saldo lliure global. PRICE_REDUCTION exigeix l'aprovació comercial UC090 efectiva ja registrada i el seu enllaç natiu; no s'inventa una reducció.
+- El rebut seleccionat ha de ser inequívoc, directe i íntegrament atribuït fiscalment i econòmicament, sense aportacions entrants, compensacions, crèdits ni múltiples propietaris. Quan hi ha diversos rebuts s'exigeix cobertura independent completa dels rebuts vigents en una mateixa línia fiscal. El marcador SELECTED_TPV/BANK restringeix la devolució al rebut i els lots exactes. No és un certificat de titularitat per a traspàs o crèdit.
+- AL012/UC006: en la baixa individual pagada, de rebut directe únic i factura exclusiva, la decisió desada a WEB i l'editor vigent de la ruta són la font comercial. Es comprova el ticket, l'import i la classificació fiscal efectiva; si hi ha rectificativa cal el seu esdeveniment UC074 de confirmació exacte i la relació fiscal existent, amb import coherent. Es reserva amb el propietari de baixa existent i es manté l'ACK acadèmic. Conservació i retorn parcial exigeixen acord registrat i imports coherents amb l'obligació/fiscalitat; no s'emet ni es duplica una rectificativa des d'aquest pas.
+- FAC001: l'Analitzador TPV permet obrir la pantalla FAC044 amb la comanda conciliada; l'ACL i la lectura de la matrícula continuen a FAC044. Les factures manuals independents i els especialistes mantenen els propietaris natius existents.
+
+## Alternativa descartada i límits
+
+No generar peticions, claus o certificats només perquè DEV conté cobraments; no relaxar límits monetaris ni inventar una baixa/motiu. La signatura de transport existent i la prova del retorn efectivament executat no són una doble aprovació administrativa i es mantenen. Conservar les cues/documents antics per recuperar peticions prèvies, no programar-les per obrir nous expedients ordinaris. No eliminar la conciliació UC028, els crons de projeccions/AEAT/notificacions, ni les fonts necessàries per a usos complexos.
+
+No es completa aquí l'anul·lació massiva pagada (manté el handoff CUR010/UC006), la baixa amb diverses arrels/documents o factura agrupada, la reclamació final, ni la conservació/traspàs de saldo sense el contracte del propietari econòmic. En aquests casos mantenir el circuit vigent i els controls, no presentar-los com a implementació nova. L'obertura de casos per reducció UC090 és una acció explícita FAC044, no un nou emissor fiscal ni una incorporació automàtica de tots els UC090.
+
+**Estat:** IMPLEMENTAT al codi candidat, proves de contracte locals sense BD, DEV/PRE/PROD i llista dels 15 cobraments NO VERIFICATS. Cap migració nova, cap flag activat, cap simulació operativa, cap mutació de cobrament/retorn ni execució en entorn físic. No hi ha canvi de criteri fiscal UC074. [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-ACCIO-INTRANET-DEV-2026-12-28.md).

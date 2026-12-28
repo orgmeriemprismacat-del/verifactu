@@ -85,6 +85,27 @@ final class EnrollmentCancellationRouteAuthority
         return $name;
     }
 
+    /** Existing route ACL is the authorization for an operator-origin case.
+     * Grant exactly current route editors, not service accounts or invented roles. */
+    public function refundGrants(string $actor,bool $requireActor=true):array
+    {
+        $catalog=$this->catalog();
+        $acl=$this->one('SELECT ROLS_VISUALITZAR,ROLS_EDITAR FROM apartats WHERE BINARY URL=BINARY ? LIMIT 2',self::REFUNDS);
+        $rows=$this->intra->query('SELECT USUARI,ROLS FROM usuaris')->fetchAll(PDO::FETCH_ASSOC);
+        $grants=[];
+        foreach($rows as $user){
+            $id=$user['USUARI']??null;
+            if(!self::validActor($id)||$id==='svc-fac044-intake')continue;
+            if(!self::allows((string)$user['ROLS'],(string)$acl['ROLS_VISUALITZAR'],(string)$acl['ROLS_EDITAR'],$catalog))continue;
+            if(isset($grants[$id]))throw new DomainException('Ambiguous refund editor');
+            $grants[$id]=['actor_id'=>$id,'manage'=>true,'decide'=>true];
+        }
+        if(($requireActor&&!isset($grants[$actor]))||$grants===[]||count($grants)>200)
+            throw new DomainException('Refund route permission unavailable');
+        ksort($grants,SORT_STRING);
+        return array_values($grants);
+    }
+
     /** Preview/context is not an approval and must not invent an accreditor. */
     public function canPrepare(string $actor): bool
     {

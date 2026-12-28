@@ -1,5 +1,7 @@
 # DEC-FAC044-RETORN-DIRECTE-2026-12-28-02 · Retorn directe de cobrament confirmat
 
+> **SUPERADA PARCIALMENT PER** [DEC-FAC044-ACCIO-INTRANET-2026-12-28-03](DEC-FAC044-ACCIO-INTRANET-2026-12-28-03.md): l'acció ordinària autenticada d'INTRANET substitueix els artefactes i crons d'aprovació/incorporació de les noves peticions directes i baixes individuals de rebut directe únic i factura exclusiva. Es conserven els circuits antics, abans aprovats, per a recuperació i abast no adaptat.
+
 **Data:** 28/12/2026. **Autorització funcional:** Meriem: «doncs acaba d'adaptar les baixes, anul·lacions de curs, factures manuals independents i TPV externs al circuit simplificat de gestió de devolucions. integra-ho amb el main, en mode transitori, sense activar cap flag i sense simulacions. amb transferencia tampoc hauria de fer falta verificar res».
 
 Supera parcialment DEC-FAC044-TPV-ORIGINAL-SENSE-TITULARITAT-2026-12-28-01: no s'exigeix una acreditació personal separada per retornar un cobrament confirmat inequívoc, també per transferència ja efectuada. No s'inventa una titularitat verificada, no s'edita un certificat de titularitat, no s'ordena una transferència ni s'executa un retorn de prova. No es confon el pagador amb el destinatari fiscal. Gestió registra el retorn efectuat sobre el cobrament; la font real del justificant privat i l'autorització operativa vigents es mantenen. El marcador neutral SETTLED_TRANSFER vincula l'evidència del moviment al pagament original, no certifica el nom ni l'IBAN del beneficiari.

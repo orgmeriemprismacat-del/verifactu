@@ -109,6 +109,7 @@ const iconPaths={
  user:'M20 21v-2a7 7 0 0 0-14 0v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
  info:'M12 11v5 M12 7h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
  invoice:'M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-7-7z M13 2v7h7 M12 12v6 M9 15h6',
+ refund:'M9 10l-5 5 5 5 M4 15h10a6 6 0 0 0 0-12h-2',
  flag:'M4 22V3 M4 4c6-5 10 5 16 0v12c-6 5-10-5-16 0'
 };
 function iconAction(label,icon,href,handler) {
@@ -247,6 +248,10 @@ function render() {
   const eligible=manualEligible(r);
   actions.append(iconAction(eligible?(r.manual_registration_available===true?'Registrar cobrament / Factura manual':'Revisar cobrament en Factura manual'):'Registrar cobrament / Factura manual: '+invoiceReason(r),'invoice',
     eligible?'/facturacio/factures/crear-factura-manual/#tpv-handoff='+encodeURIComponent(r.manual_handoff):null));
+  if(r.type==='AUTHORIZATION'&&r.status==='MATCHED'&&Number.isInteger(r.sif_movement_count)&&r.sif_movement_count>0&&typeof r.order==='string'&&r.order!==''){
+   actions.append(iconAction('Obrir expedient de devolució','refund',
+    '/gestio/devolucions/?payment='+encodeURIComponent(r.order)));
+  }
   const reportable=typeof r.incident_token==='string'&&/^[a-f0-9]{32}$/.test(r.incident_token);
   actions.append(iconAction('Comunicar incidència','flag',null,reportable?()=>showIncident(r):null));
   action.append(actions);

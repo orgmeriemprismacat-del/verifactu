@@ -1112,6 +1112,78 @@ final class PendingRefundRuntimeOwner
 
     /** Incorporate an already-approved direct request. The browser only
      * supplies its opaque ID. No new economic approval or money movement. */
+    /** Intranet's current route editor is the commercial source. A preview
+     * is not a reservation; confirmation rebuilds it under the same locks. */
+    public function operatorRequest(PDO $sif,array $identity,array $cmd):array
+    {
+        $identity=self::economicIdentity($identity);
+        $actor=$identity['actor_id']??null;
+        $create=($cmd['action']??null)==='create_operator_request';
+        $keys=['action','name','enrollment_id','payment','kind','duplicate_of','cents','reason'];
+        if($create)$keys[]='review_token';
+        if(count($cmd)!==count($keys)||array_diff($keys,array_keys($cmd))!==[]
+            ||!in_array($cmd['action']??null,['preview_operator_request','create_operator_request'],true)
+            ||!is_string($actor)||trim($actor)===''||in_array('PAYMENT_CHANNEL',$identity['roles'],true)
+            ||!is_int($cmd['enrollment_id'])||$cmd['enrollment_id']<1||$cmd['enrollment_id']>2147483647
+            ||!is_int($cmd['cents'])||$cmd['cents']<1||$cmd['cents']>2147483647
+            ||!is_string($cmd['reason'])||trim($cmd['reason'])===''||mb_strlen($cmd['reason'])>500
+            ||!is_string($cmd['name'])||trim($cmd['name'])===''||mb_strlen($cmd['name'])>200
+            ||!in_array($cmd['kind'],['EXCESS','DUPLICATE','PRICE_REDUCTION'],true)
+            ||($cmd['kind']!=='DUPLICATE'&&$cmd['duplicate_of']!==null)
+            ||($create&&!CourseReceiptOwnershipJournal::sha($cmd['review_token'])))
+            throw new \DomainException('Invalid FAC044 operator action');
+        $intra=ConnectionFactory::makeLegacyIntranet($this->base);
+        $authority=new EnrollmentCancellationRouteAuthority($intra);
+        $grants=$authority->refundGrants($actor);
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $session=PendingRefundRegistration::devSessionIdentity($sif,$web);
+        $attempted=false;
+        try {
+            if(!$web->beginTransaction()||!$sif->beginTransaction())throw new \RuntimeException('FAC044 transaction unavailable');
+            CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+            $id=$cmd['enrollment_id'];
+            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$id]);
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,[$id]);
+            $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+            $scope=[$id=>['idpag'=>$row['idpag'],'before_cents'=>$row['payment_cents']]];
+            if(!$this->acquire($sif,$web,$scope,$attempted))throw new \DomainException('FAC044_OPERATOR_FENCE_UNAVAILABLE');
+            $cmd['payment']=self::operatorPayment($sif,$cmd['payment']);
+            if($cmd['kind']==='DUPLICATE')$cmd['duplicate_of']=self::operatorPayment($sif,$cmd['duplicate_of']);
+            $cases=new PendingRefundCases($sif);
+            $prior=$cases->operatorReceiptCase($id,$cmd['payment'],$actor);
+            if($prior!==null)return ['ok'=>true,'status'=>'REVIEW_EXISTING','case_id'=>$prior];
+            $plan=PendingRefundIntakePreparation::operatorPlan($sif,$web,$cmd,$actor,$cmd['name'],$grants);
+            $token=hash('sha256',json_encode([$plan,$actor],JSON_THROW_ON_ERROR));
+            if(!$create)return ['ok'=>true,'status'=>'READY_FOR_REVIEW','review_token'=>$token,
+                'display'=>$plan['approval']['display'],'cents'=>$plan['approval']['requested_cents']];
+            if(!hash_equals($token,$cmd['review_token']))throw new \DomainException('FAC044_OPERATOR_PREVIEW_CHANGED');
+            $case=$cases->reserveApprovedDirectRequest($web,$id,$cmd['payment'],$actor,$cmd['name'],
+                static fn():array=>$plan['approval'],
+                static fn(PDO $s,PDO $w,array $actual):array=>$actual===$plan['source']?$plan['protection']:[],
+                static fn():bool=>false,null,$plan['scope']);
+            PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
+            if($authority->refundGrants($actor)!==$grants||!$this->fence->held($sif,$web,$scope)
+                ||!$sif->inTransaction()||!$web->inTransaction())throw new \RuntimeException('FAC044 authority or lease changed');
+            if(!$sif->commit()||$sif->inTransaction())throw new \RuntimeException('FAC044 commit uncertain');
+            if(!$web->inTransaction()||!$this->fence->held($sif,$web,$scope))
+                throw new \RuntimeException('FAC044 committed; review original receipt');
+            return ['ok'=>true,'status'=>'INCORPORATED','case_id'=>$case];
+        }finally{$this->finish($sif,$web,$attempted);}
+    }
+
+    private static function operatorPayment(PDO $db,mixed $reference):string
+    {
+        if(!is_string($reference)||trim($reference)!==$reference||$reference===''||strlen($reference)>128
+            ||preg_match('/[\\x00-\\x1f\\x7f]/',$reference))throw new \DomainException('Invalid receipt reference');
+        $q=$db->prepare("SELECT UUID_PAYMENT FROM payment_transaction WHERE TIPUS_MOVIMENT='CHARGE'
+            AND ESTAT='CONFIRMED' AND (BINARY UUID_PAYMENT=BINARY ? OR BINARY DS_ORDER=BINARY ?
+                OR BINARY REFERENCIA_BANCARIA=BINARY ?) LIMIT 2 FOR UPDATE");
+        $q->execute([$reference,$reference,$reference]);$rows=$q->fetchAll(PDO::FETCH_COLUMN);
+        if(count($rows)!==1||!CourseReceiptOwnershipJournal::uuid($rows[0]))
+            throw new \DomainException('FAC044_OPERATOR_RECEIPT_NOT_FOUND');
+        return $rows[0];
+    }
+
     public function directRequest(PDO $sif,array $identity,string $name,string $id,string $reviewToken,?array $selected=null):array
     {
         $identity=self::economicIdentity($identity);

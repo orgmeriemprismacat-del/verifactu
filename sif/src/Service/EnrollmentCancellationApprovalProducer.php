@@ -178,6 +178,120 @@ final class EnrollmentCancellationApprovalProducer
         return $pair+['approval'=>$approval];
     }
 
+    /** A current INTRANET cancellation action owns the ordinary commercial
+     * decision. The exact persisted intention, receipt and fiscal execution
+     * are read under UC006's WEB + FLOW locks, not supplied by the browser. */
+    public static function operatorQuote(array $source,string $request):array
+    {
+        return ['enrollment_id'=>$source['enrollment_id'],'idpag'=>$source['idpag'],'state'=>$source['state'],
+            'protected_cents'=>$source['price_cents'],'approved'=>true,'basis'=>'VERIFIED_ACTIVE_OBLIGATION',
+            'evidence_ref'=>'INTRA-BAIXA:'.$request];
+    }
+
+    public static function operatorPlan(PDO $sif,PDO $web,string $request,int $id,string $actor,string $ticket,
+        EnrollmentCancellationRouteAuthority $authority,\Prisma\Sif\Repository\EnrollmentCancellationCaseRepository $cases,
+        EnrollmentCancellationSnapshotService $snapshots):array
+    {
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
+        self::guard($authority->canPrepare($actor));
+        $draft=EnrollmentCancellationWebApproval::lockedIntent($web,$request,$id,$actor);
+        self::guard(!array_key_exists('final_ticket',$draft['intent'])&&!array_key_exists('course_cancellation',$draft['intent'])
+            &&hash_equals(hash('sha256',$request.$draft['input_hash'].$draft['source_hash']),$ticket));
+        $case=$cases->findByRequestId($sif,$request,true);
+        $source=$draft['source'];$paid=$source['payment_cents'];$price=$source['price_cents'];
+        $snapshot=$snapshots->resolve($id);
+        $hash=hash('sha256',json_encode($snapshot,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR));
+        self::guard(is_array($case)&&$case['ACTOR_ID']===$actor&&(int)$case['ENROLLMENT_ID']===$id
+            &&in_array($case['STATE'],['DECISION_REQUIRED','ECONOMIC_FISCAL_APPLIED'],true)
+            &&hash_equals($case['SNAPSHOT_HASH'],$hash)
+            &&is_int($price)&&$paid>0&&$paid<=$price
+            &&($snapshot['fund_source']??null)==='ENROLLMENT_FUND_LEDGER'
+            &&($snapshot['fund_attribution_review_required']??null)===false
+            &&($snapshot['invoice_count']??null)===1);
+        $funds=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,static fn()=>[
+            'web_cents'=>$paid,'protected_cents'=>null,'verified_lots'=>[]]);
+        $scope=Fac044OriginalTpvReturn::candidateForSnapshot($sif,$id,$funds);
+        self::guard($scope!==null&&($funds['ledger_cents']??null)===$paid
+            &&array_sum($funds['eligible_lots']??[])===$paid);
+        $root=$snapshot['fiscal_roots'][0]??[];
+        $original=$scope['uuid_factura'];
+        self::guard(($root['uuid_factura']??null)===$original
+            &&($root['enrollment_attribution']??null)==='EXCLUSIVE_OR_SINGLE_ENROLLMENT');
+        $invoices=new \Prisma\Sif\Repository\InvoiceReadRepository();
+        $decisions=new \Prisma\Sif\Repository\FiscalCorrectionDecisionRepository();
+        $rel=$root['rectifications']??[];
+        $intent=$draft['intent'];$keep=$intent['keep'];$want=$intent['refund']+$intent['hold'];
+        self::guard(is_int($keep)&&is_int($want)&&$keep>=0&&$want>=0&&$keep+$want===$paid);
+        $originalTotal=self::cents($root['total']);
+        $rectifying=null;$reduction=0;$protected=$price;
+        if($rel===[]){
+            self::guard($intent['choice']==='KEEP'&&$want===0);
+            $action='NO_FISCAL_EFFECT';
+        }else{
+            self::guard(count($rel)===1&&($rel[0]['MODE_RECTIFICACIO']??null)==='DIFERENCIES');
+            $rectifying=$rel[0]['UUID_FACTURA_RECTIFICATIVA'];
+            $doc=$invoices->findByUuid($sif,$rectifying);
+            self::guard(is_array($doc));
+            $reduction=-self::cents((string)$doc['TOTAL']);
+            self::guard($reduction>0&&$reduction<=$originalTotal&&in_array($originalTotal,[$paid,$price],true));
+            // The actually issued fiscal difference determines the remaining
+            // obligation; the operator can retain more, never return beyond it.
+            $protected=$originalTotal-$reduction;
+            self::guard($keep>=min($paid,$protected));
+            $action='RECTIFICATION_COMPLETED';
+        }
+        // Select the real fiscal decision of the issued rectification, not a
+        // classification inferred from its type or a newly fabricated event.
+        $q=$sif->prepare("SELECT UUID_EVENT FROM sif_audit_event WHERE ACTION='FISCAL_CORRECTION_CLASSIFIED'
+            AND RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=? AND RESULT IN ('SUCCEEDED','REUSED')
+            ORDER BY ID DESC LIMIT 100");
+        $q->execute([$original]);$events=[];
+        foreach($q->fetchAll(PDO::FETCH_COLUMN) as $event){
+            $approved=$decisions->findApprovedByUuid($sif,$event);
+            try{
+                if($rectifying===null){
+                    (new CancellationNoFiscalEffectEvidenceGuard())->assertApproved($approved,$original);
+                }else{
+                    $execution=$invoices->findRectificationExecutionByDecisionEvent($sif,$event);
+                    if(($execution['RESOURCE_ID']??null)!==$rectifying)continue;
+                    (new CancellationRectificationEvidenceGuard())->assertApproved($approved,$original,$doc,'DIFERENCIES');
+                }
+                $events[]=$event;
+            }catch(\Prisma\Sif\Exception\SifException){}
+        }
+        self::guard(count($events)===1);
+        $fiscal=['request_id'=>$request,'fiscal_action'=>$action,'uuid_original'=>$original,
+            'uuid_rectifying_invoice'=>$rectifying,'classification_event_uuid'=>$events[0]];
+        $charge=Fac044OriginalTpvReturn::lockedReceipt($sif,$scope['uuid_payment']);
+        $candidates=[];$parts=[];$left=$want;
+        foreach($scope['lots'] as $lot){
+            $remaining=$funds['eligible_lots'][$lot];
+            $candidates[$lot]=['uuid_payment'=>$scope['uuid_payment'],'confirmed_charge_cents'=>$scope['confirmed_charge_cents'],
+                'remaining_cents'=>$remaining,'receipt_reference'=>$scope['ds_order']??$charge['REFERENCIA_BANCARIA']];
+            $take=min($left,$remaining);if($take>0){$parts[$lot]=$take;$left-=$take;}
+        }
+        self::guard($left===0);
+        $packet=EnrollmentCancellationApprovalContext::packet($request,$actor,$id,$draft,$snapshot,$hash,$candidates,[],$scope);
+        $context=$packet['context'];
+        $release=['basis'=>$protected===0?'APPROVED_CANCELLATION_RELEASE':'APPROVED_CANCELLATION_RETENTION',
+            'evidence_ref'=>'INTRA-BAIXA-RELEASE:'.$request,'obligation_ref'=>'INTRA-BAIXA:'.$request,
+            'released_cents'=>$price-$protected,'protected_cents'=>$protected,'approved'=>true]+$source
+            +array_intersect_key($context,array_flip(['request_id','actor_id','input_hash','source_hash','snapshot_hash']))
+            +array_intersect_key($fiscal,array_flip(['uuid_original','uuid_rectifying_invoice','classification_event_uuid']));
+        if($rectifying!==null&&$reduction!==$originalTotal){
+            $fiscal['rectification_amounts']=[[$original,$reduction]];
+            $release['rectification_amounts_hash']=hash('sha256',json_encode($fiscal['rectification_amounts'],JSON_THROW_ON_ERROR));
+        }
+        $plan=['approved'=>true,'actor_id'=>$actor,'accredited_by'=>$actor,'idpag'=>$source['idpag'],
+            'state'=>$source['state'],'price_cents'=>$price,'owner_key'=>null,'decision'=>$packet['draft_decision'],
+            'fiscal'=>$fiscal,'release'=>$release,'parts'=>$parts,'grants'=>$want>0?$authority->refundGrants($actor,false):[],
+            'direct_receipt_scope'=>$scope,'display'=>$want>0?self::display($sif,$web,$draft,$snapshot,$packet):[]];
+        self::guard($authority($plan));
+        self::guard(EnrollmentCancellationWebApproval::approvedProtection($source,self::operatorQuote($source,$request),
+            $release,$release,$action)===$protected);
+        return $plan;
+    }
+
     /** Verify the cited immutable UC-074 decisions prior to handing a plan
      * to the signing authority, using the existing guards; the execution
      * owner repeats all fiscal and monetary checks before any reservation. */

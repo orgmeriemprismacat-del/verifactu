@@ -1062,6 +1062,68 @@ if(editable && $('inbox').dataset.intake==='1'){
         }finally{input.disabled=false;}
     };
 }
+if(editable && $('refund-operator')){
+    const box=$('refund-operator'), preview=$('operatorPreview'), create=$('operatorCreate'), status=$('operatorStatus');
+    let review=null, busy=false;
+    const select=$('operatorKind');
+    const inputs=Array.from(box.querySelectorAll('input,select,textarea'));
+    const clear=()=>{review=null;create.hidden=true;status.textContent='';
+        $('operatorDuplicateLabel').hidden=select.value!=='DUPLICATE';};
+    inputs.forEach(input=>input.addEventListener('input',clear));
+    const query=new URLSearchParams(location.search);
+    if(query.has('payment')){$('operatorPayment').value=query.get('payment');box.open=true;}
+    if(query.has('enrollment')&&/^\d+$/.test(query.get('enrollment'))){$('operatorEnrollment').value=query.get('enrollment');box.open=true;}
+    function command(){
+        const amount=$('operatorAmount').value.trim().replace(',','.');
+        if(!/^\d{1,8}(?:\.\d{1,2})?$/.test(amount))throw Error();
+        const [euros,dec='']=amount.split('.');
+        const cents=Number(euros)*100+Number(dec.padEnd(2,'0'));
+        const id=Number($('operatorEnrollment').value),payment=$('operatorPayment').value.trim(),reason=$('operatorReason').value.trim();
+        const duplicate=select.value==='DUPLICATE'?$('operatorDuplicate').value.trim():null;
+        if(!Number.isInteger(id)||id<1||id>2147483647||cents<1||cents>2147483647||!payment||!reason||duplicate==='')throw Error();
+        return {enrollment_id:id,payment,kind:select.value,duplicate_of:duplicate,cents,reason};
+    }
+    async function send(confirm){
+        if(busy)return;
+        let cmd;
+        try{cmd=command();}catch{status.textContent='Completa la matrícula, la referència, l’import i el motiu.';return;}
+        if(confirm&&(!review||review.command!==JSON.stringify(cmd))){clear();return;}
+        busy=true;inputs.forEach(input=>input.disabled=true);preview.disabled=create.disabled=true;
+        status.textContent=confirm?'Obrint l’expedient…':'Comprovant cobrament i saldo…';
+        try{
+            const body={action:confirm?'create_operator_request':'preview_operator_request',...cmd};
+            if(confirm)body.review_token=review.token;
+            const response=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
+                headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(body)});
+            const r=await response.json();
+            if(!response.ok){
+                const messages={
+                    FAC044_OPERATOR_RECEIPT_NOT_FOUND:'No s’ha trobat un únic cobrament confirmat amb aquesta referència.',
+                    FAC044_OPERATOR_RECEIPT_SCOPE:'El cobrament no té una atribució directa i completa a aquesta matrícula i factura.',
+                    FAC044_OPERATOR_BALANCE_REVIEW:'El saldo de WEB i PAY o les reserves requereixen conciliació.',
+                    FAC044_OPERATOR_AMOUNT_UNAVAILABLE:'L’import supera el saldo lliure del cobrament. Si és el pagament ordinari del curs, tramita una baixa o anul·lació.',
+                    FAC044_OPERATOR_PREVIEW_CHANGED:'Les dades han canviat. Torna a comprovar el cobrament.',
+                    FAC044_OPERATOR_FENCE_UNAVAILABLE:'La protecció transversal de WEB i PAY no està disponible.',
+                    FAC044_OPERATOR_REVIEW:'Aquest cobrament o motiu requereix revisió abans d’obrir l’expedient.'
+                };
+                if(response.status===409&&Object.hasOwn(messages,r.error_code)){review=null;create.hidden=true;status.textContent=messages[r.error_code];return;}
+                throw Error();
+            }
+            if(['INCORPORATED','REVIEW_EXISTING'].includes(r.status)&&/^[a-f0-9-]{36}$/.test(r.case_id)){
+                window.location.hash='cas/'+r.case_id;location.reload();return;
+            }
+            if(r.status!=='READY_FOR_REVIEW'||confirm||!r.display||!r.review_token)throw Error();
+            const d=r.display;
+            const invoices=(d.invoices||[]).map(i=>i.number).join(', ');
+            status.textContent=[d.student,d.course,d.session_label,invoices,(r.cents/100).toLocaleString('ca-ES',{style:'currency',currency:'EUR'}),'Pendent de decidir'].filter(Boolean).join(' · ');
+            review={command:JSON.stringify(cmd),token:r.review_token};create.hidden=false;
+        }catch{
+            review=null;create.hidden=true;
+            status.textContent=confirm?'Incorporació no confirmada. Comprova de nou el mateix cobrament abans de continuar.':'No es pot reservar aquest import. Revisa la matrícula, el cobrament, el saldo disponible o l’expedient existent.';
+        }finally{busy=false;inputs.forEach(input=>input.disabled=false);preview.disabled=create.disabled=false;}
+    }
+    preview.onclick=()=>send(false);create.onclick=()=>send(true);
+}
 $('inbox').hidden=false;
 // Only resolve cases returned by the authenticated inbox.
 function openLinkedCase(){

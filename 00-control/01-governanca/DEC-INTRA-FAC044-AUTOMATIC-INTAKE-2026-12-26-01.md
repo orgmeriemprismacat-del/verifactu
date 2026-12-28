@@ -1,5 +1,7 @@
 # DEC-INTRA-FAC044-AUTOMATIC-INTAKE-2026-12-26-01 · v1.0
 
+> **SUPERADA PARCIALMENT PER** [DEC-FAC044-ACCIO-INTRANET-2026-12-28-03](DEC-FAC044-ACCIO-INTRANET-2026-12-28-03.md): l'acció ordinària autenticada d'INTRANET substitueix els artefactes i crons d'aprovació/incorporació de les noves peticions directes i baixes individuals de rebut directe únic i factura exclusiva. Es conserven els circuits antics, abans aprovats, per a recuperació i abast no adaptat.
+
 **ACORDADA expressament per Meriem, 26/12/2026**: «revisa i connecta tots els productors automàtics de gestió de devolucions, elimina l'opció d'incorporar peticions manualment de la interfície i integra-ho amb el main, mantenint el mode transitori i sense activar cap flag».
 
 ## Abast i regla

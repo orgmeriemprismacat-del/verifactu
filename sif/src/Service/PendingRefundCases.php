@@ -159,7 +159,7 @@ final class PendingRefundCases
         $this->transactionRequired();
         if($receiptScope!==null){
             // A previously scoped case may have spent some of its original lots.
-            $current=Fac044OriginalTpvReturn::read($this->db,$enrollment,$source,$receiptScope['uuid_payment']);
+            $current=Fac044OriginalTpvReturn::read($this->db,$enrollment,$source,$receiptScope['uuid_payment'],Fac044OriginalTpvReturn::selectedScope($receiptScope));
             $expected=$receiptScope;$expected['lots']=$current['lots'];
             self::requireValid(Fac044OriginalTpvReturn::sameScope($expected,$current)
                 &&array_diff($current['lots'],$receiptScope['lots'])===[]);
@@ -199,6 +199,8 @@ final class PendingRefundCases
             $free[$lot]=min($amount-$reserved,$view['available_cents']);
         }
         if (array_sum($gross)>$source['ledger_cents']) return $review;
+        if($originalTpv!==null && Fac044OriginalTpvReturn::selectedScope($originalTpv))
+            $free=array_intersect_key($free,array_fill_keys($originalTpv['lots'],true));
         $view['available_cents']=min($view['available_cents'],array_sum($free));
         return $view+['available_by_lot'=>$free];
     }
@@ -1765,7 +1767,7 @@ final class PendingRefundCases
      */
     public function reserveApprovedDirectRequest(PDO $web,int $enrollment,string $payment,
         string $actor,string $name,\Closure $readApproved,\Closure $protection,
-        \Closure $receiptApproval,?PendingRefundApprovedIntake $intake=null):string
+        \Closure $receiptApproval,?PendingRefundApprovedIntake $intake=null,?array $operatorScope=null):string
     {
         $this->transactionRequired();
         self::requireValid(getenv('SIF_ENV')==='development'
@@ -1776,7 +1778,9 @@ final class PendingRefundCases
             && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$payment)===1
             && trim($actor)!=='' && trim($name)!=='');
         $owner=PendingRefundRegistration::devSessionIdentity($this->db,$web);
-        $evidence=$this->receiptCommercialEvidence($web,$protection,$receiptApproval,$intake);
+        self::requireValid($operatorScope===null||($intake===null&&Fac044OriginalTpvReturn::selectedScope($operatorScope)));
+        $evidence=$operatorScope===null?$this->receiptCommercialEvidence($web,$protection,$receiptApproval,$intake):
+            new TransitionalEnrollmentCommercialEvidence($web,$protection,static fn():array=>[]);
         $checkpoint=function() use($web,$owner):void {
             $this->transactionRequired();
             self::requireValid($web->inTransaction());
@@ -1792,7 +1796,8 @@ final class PendingRefundCases
         self::requireValid(is_array($approved));
         if ($intake!==null) self::requireValid($approved===$intake->request());
         $request=PendingRefundDirectRequest::normalize($approved,$enrollment,$payment,$actor);
-        $originalTpv=$intake?->originalTpvScope();
+        $originalTpv=$intake?->originalTpvScope()??$operatorScope;
+        if($operatorScope!==null)$request['evidence']['source_authority']='INTRANET_OPERATION';
         self::requireValid(($request['evidence']['original_tpv_scope']??null)===$originalTpv);
         // Optional audit-only binding from the trusted signed intake. Never
         // alter the canonical origin/input hash or issue a second reservation
@@ -1809,7 +1814,7 @@ final class PendingRefundCases
             try {
                 $source=$reader->read($db,$id,$evidence);
                 if($originalTpv!==null){
-                    self::requireValid(Fac044OriginalTpvReturn::read($db,$id,$source,$payment)===$originalTpv);
+                    self::requireValid(Fac044OriginalTpvReturn::read($db,$id,$source,$payment,Fac044OriginalTpvReturn::selectedScope($originalTpv))===$originalTpv);
                     $source['original_tpv_scope']=$originalTpv;
                 }
                 $inventory=$request['evidence']['kind']==='DUPLICATE'?$reader->inspectInvoiceReceipts($db,$id):[];
@@ -1835,6 +1840,28 @@ final class PendingRefundCases
         $id=$this->reserveInternal($request['case_id'],$request['origin_key'],$actor,$name,
             $request['display'],$request['lots'],$request['grants'],true,$snapshot,null,$request['evidence'],$attestation,false,$originalTpv);
         $checkpoint();
+        return $id;
+    }
+
+    /** Operator lookup before recalculating availability. Same physical
+     * receipt and ACL checks as the signed path; closed cases occupy origin. */
+    public function operatorReceiptCase(int $enrollment,string $payment,string $actor):?string
+    {
+        $this->transactionRequired();
+        (new Locks())->lockInscription($this->db,$enrollment);
+        $rows=(new EnrollmentFundMovementRepository(new UuidGenerator()))
+            ->findLogicalExternalAllocationsForPayment($this->db,$payment,true);
+        $roots=PendingRefundDirectRequest::originalLotIds(['evidence'=>['uuid_payment'=>$payment,
+            'enrollment_id'=>$enrollment],'lots'=>[]],$rows);
+        $prior=$this->originalReceiptCases($enrollment,$roots);
+        $occupied=$this->occupiedDirectReceipt($enrollment,$payment);
+        if($occupied!==null&&!in_array($occupied,$prior,true))$prior[]=$occupied;
+        self::requireValid(count($prior)<=1);
+        if($prior===[])return null;
+        $id=$prior[0];
+        $visible=$this->query('SELECT c.case_id FROM pending_refund_case c JOIN pending_refund_access a
+            ON a.case_id=c.case_id WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE',[$id,$actor])->fetchColumn();
+        self::requireValid($visible===$id);
         return $id;
     }
 
@@ -4202,7 +4229,7 @@ final class PendingRefundCases
         self::requireValid((bool)$row);
         $display=json_decode($row['display_json'],true,16,JSON_THROW_ON_ERROR);
         if(isset($display['original_tpv_scope'])&&$cmd['method']==='REDSYS')
-            self::requireValid(($display['original_tpv_scope']['schema']??null)===Fac044OriginalTpvReturn::SCHEMA);
+            self::requireValid(Fac044OriginalTpvReturn::tpvScope($display['original_tpv_scope']));
         unset($row['display_json']);
         if ($requireOpen) {
             self::assertOpenReceiptContext($row,$cmd);
@@ -4444,7 +4471,7 @@ final class PendingRefundCases
                 // credit/retention actions, but distinguish available refund rails.
                 $c['original_tpv_only']=true;
                 $c['direct_receipt_return']=true;
-                $c['original_tpv_available']=($c['original_tpv_scope']['schema']??null)===Fac044OriginalTpvReturn::SCHEMA;
+                $c['original_tpv_available']=Fac044OriginalTpvReturn::tpvScope($c['original_tpv_scope']);
                 unset($c['original_tpv_scope']);
             }
             foreach (['case_id','state'] as $key) $c[$key]=$r[$key];
