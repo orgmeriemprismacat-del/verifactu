@@ -99,6 +99,7 @@ final class RefundRegistrationEvidenceVerifier
             $usoc=array_key_exists('usoc_entity_account',$part);
             if($usoc)$partKeys[]='usoc_entity_account';
             if(array_key_exists('uuid_application',$part))$partKeys[]='uuid_application';
+            if(array_key_exists('pending_refund_reservations',$part))$partKeys[]='pending_refund_reservations';
             self::keys($part, $partKeys);
             self::uuid($part['uuid_factura']);
             if($entityLine){
@@ -147,6 +148,9 @@ final class RefundRegistrationEvidenceVerifier
             if (isset($seen[$identity])) throw SifException::conflict('Refund source allocation is duplicated');
             $seen[$identity] = true;
         }
+        $selectors=RefundRegistrationReservationScope::selectors($payload['allocations']);
+        if($selectors['cases']!==[]&&($environment!=='development'||!in_array($payload['method'],['TRANSFERENCIA','REDSYS'],true)))
+            throw SifException::conflict('Signed FAC044 reserve selectors are only available in transitional DEV');
         if ($sum !== $total) throw SifException::conflict('Refund source allocations do not equal the settled amount');
         if ($payload['notification'] !== null) {
             if (!is_array($payload['notification'])) throw SifException::validation('Invalid refund notification contact');

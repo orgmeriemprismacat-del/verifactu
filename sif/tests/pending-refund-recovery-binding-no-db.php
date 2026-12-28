@@ -13,7 +13,7 @@ $registration=str_repeat('a',64);
 $other='44444444-4444-4444-8444-444444444444';
 $case=['case_id'=>$registration,'state'=>'COMPLETED','input'=>['decision_ref'=>'FAC044:'.$caseId],
     'reservation_proof'=>['case_id'=>$caseId,'version'=>3],'result'=>['uuid_payment'=>$payment],
-    'evidence'=>['amount'=>'20.00']];
+    'evidence'=>['amount'=>'20.00','allocations'=>[['amount'=>'20.00','source_enrollment_id'=>12]]]];
 $row=['case_id'=>$caseId,'uuid_payment'=>$payment,'cents'=>'2000','version'=>'5','action_name'=>'PARTIAL'];
 $base=[12=>['idpag'=>20,'before_cents'=>5000]];
 $effects=[['movement_uuid'=>$movement,'origin'=>12,'destination'=>null,'cents'=>2000]];

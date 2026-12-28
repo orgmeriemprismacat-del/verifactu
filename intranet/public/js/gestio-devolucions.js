@@ -352,15 +352,18 @@ function bindReceipt(c) {
                 if(![review.registration,review.preview_hash].every(v=>/^[a-f0-9]{64}$/.test(v)))throw Error();
                 proposal={registration:review.registration,preview_hash:review.preview_hash};
             }
-            const joint=review.entity_refund_cents===undefined?'':(
-                Number.isSafeInteger(review.entity_refund_cents)&&review.entity_refund_cents>0
-                &&review.receipt_total_cents===cents+review.entity_refund_cents
-                ?' · Rebut conjunt: '+eur(review.receipt_total_cents)+' (altres expedients: '+eur(review.entity_refund_cents)+')'
+            const otherMembers=review.other_member_refund_cents??0;
+            const otherCents=(review.entity_refund_cents??0)+otherMembers;
+            const joint=review.receipt_total_cents===undefined?'':(
+                Number.isSafeInteger(review.entity_refund_cents)&&review.entity_refund_cents>=0
+                &&Number.isSafeInteger(otherMembers)&&otherMembers>=0&&otherCents>0
+                &&review.receipt_total_cents===cents+otherCents
+                ?' · Rebut conjunt: '+eur(review.receipt_total_cents)+' (altres expedients: '+eur(otherCents)+')'
                 :null);
             if(joint===null)throw Error();
             let specialistCases='';
             if(review.receipt_cases!==undefined){
-                if(!Array.isArray(review.receipt_cases)||review.receipt_cases.some(x=>!Number.isSafeInteger(x.cents)||!Number.isSafeInteger(x.remaining)||typeof x.reference!=='string')||review.receipt_cases.reduce((sum,x)=>sum+x.cents,0)!==review.entity_refund_cents)throw Error();
+                if(!Array.isArray(review.receipt_cases)||review.receipt_cases.some(x=>!Number.isSafeInteger(x.cents)||!Number.isSafeInteger(x.remaining)||typeof x.reference!=='string')||review.receipt_cases.reduce((sum,x)=>sum+x.cents,0)!==otherCents)throw Error();
                 specialistCases=' · Altres expedients: '+review.receipt_cases.map(x=>x.reference+' ('+x.target+', '+eur(x.cents)+', pendent '+eur(x.remaining)+')').join('; ');
             }
             approval=review.approval;issued=review.issued;

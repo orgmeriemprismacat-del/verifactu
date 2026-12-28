@@ -134,29 +134,34 @@ final class RefundRegistrationWorkflow
     {
         $plan = $this->verifiedTransitionalProjectionPlan($caseId);
         $case = $this->journal->load($this->db, $caseId);
-        $decision = $case['input']['decision_ref'] ?? '';
-        if (!is_string($decision) || !preg_match('/^FAC044:([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/D', $decision, $m)) {
-            throw SifException::conflict('Refund projection requires its authorized pending case');
-        }
-        $settlement = RefundRegistrationSql::one($this->db, 'SELECT s.case_id,s.uuid_payment,s.cents,s.version,e.action_name
-            FROM pending_refund_settlement s JOIN pending_refund_event e
-                ON e.case_id=s.case_id AND e.version=s.version
-            WHERE s.registration_id=? FOR UPDATE', [$caseId]);
-        RefundRegistrationSettlementProof::assertMatches($settlement, $m[1], $plan['uuid_payment'],
-            $plan['refund_cents'], $case['reservation_proof']['version'] ?? null);
-        return $plan + ['pending_case_id' => $m[1]];
+        $proofs=RefundRegistrationReservationScope::proofs($case);
+        $settlements=RefundRegistrationSql::rows($this->db,'SELECT s.case_id,s.uuid_payment,s.cents,s.version,e.action_name
+            FROM pending_refund_settlement s JOIN pending_refund_event e ON e.case_id=s.case_id AND e.version=s.version
+            WHERE s.registration_id=? ORDER BY s.case_id FOR UPDATE',[$caseId]);
+        if(isset($case['reservation_proof']['cases']))RefundRegistrationReservationScope::assertReceiptIdentity($this->db,$caseId,$plan['uuid_payment']);
+        RefundRegistrationReservationScope::assertSettlements($settlements,$proofs,$plan['uuid_payment']);
+        return $plan+['pending_case_id'=>$case['reservation_proof']['case_id']];
     }
 
     /** Internal read-only proof for FAC044 and the shared projection fence,
      * including the interval before settlement or a durable projection intent.
      * Caller holds shared FLOW locks; no recovery writes and no HTTP action.
      */
-    public function verifiedTransitionalSettlementHandoff(string $caseId): array
+    public function verifiedTransitionalSettlementHandoff(string $caseId,?string $pendingCase=null): array
     {
         $plan = $this->verifiedTransitionalProjectionPlan($caseId);
         $case = $this->journal->load($this->db, $caseId);
         $baseline = $this->projectionBaselineFromCase($case, $plan);
-        $reservation = $case['reservation_proof'];
+        $reservation=RefundRegistrationReservationScope::proof($case,$pendingCase??$case['reservation_proof']['case_id']);
+        if(isset($case['reservation_proof']['cases'])){
+            // Child settlement only: the canonical projector still sees the
+            // complete physical effect. A movement may finance several child
+            // slices, so do not claim independent movement identity here.
+            $plan['enrollments']=[];
+            foreach($reservation['selection'] as $id=>$lots)$plan['enrollments'][]=['enrollment_id'=>$id,'refund_cents'=>array_sum($lots)];
+            $plan['refund_cents']=$reservation['cents'];
+            $baseline=array_intersect_key($baseline,$reservation['selection']);
+        }
         return [
             'plan' => $plan,
             'pending_case_id' => $reservation['case_id'],
@@ -174,6 +179,12 @@ final class RefundRegistrationWorkflow
         $proof = $this->verifiedSettledTransitionalProjectionPlan($caseId);
         $case = $this->journal->load($this->db, $caseId);
         return $this->projectionBaselineFromCase($case, $proof);
+    }
+
+    public function verifiedUnlinkedTransitionalProjectionBaseline(string $caseId):array
+    {
+        $plan=$this->verifiedTransitionalProjectionPlan($caseId);
+        return $this->projectionBaselineFromCase($this->journal->load($this->db,$caseId),$plan);
     }
 
     private function projectionBaselineFromCase(array $case, array $proof): array
@@ -440,7 +451,9 @@ final class RefundRegistrationWorkflow
             'evidence_hash' => $this->journal->hash($evidence), 'source_hash' => $this->sourceHash($source),
             'source_mode' => $source['mode'], 'expires_at' => time() + $ttl,
             'notification' => ['status' => 'NOT_REQUESTED', 'state' => 'NOT_REQUESTED']];
-        if(isset($source['specialist']))$case['receipt_cases']=Fac044SpecialistReceipt::summary($source['specialist'],$source['mixed_entity']??[]);
+        $summary=Fac044SpecialistReceipt::summary($source['specialist']??[],$source['mixed_entity']??[]);
+        foreach($source['reservation']['summary']??[] as $entry)if($entry['case_id']!==$source['reservation']['case_id'])$summary[]=$entry;
+        if($summary!==[])$case['receipt_cases']=$summary;
         $case['preview_hash'] = $this->journal->hash($case);
         $this->journal->append($this->db, $case, 'PREVIEWED', $context);
         return $this->view($case, false, 'VERIFIED');
@@ -523,6 +536,7 @@ final class RefundRegistrationWorkflow
                 'version' => $source['reservation']['version'],
                 'selection' => $source['reserved_selection'],
             ];
+            if(isset($source['reservation']['cases']))$case['reservation_proof']['cases']=$source['reservation']['cases'];
         }
         $case['completed_by'] = $context['actor_id'];
         $case['completed_at'] = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s');
@@ -589,7 +603,7 @@ final class RefundRegistrationWorkflow
     private function sourceSnapshot(array $evidence, string $caseId, string $decision, string $actor,array $roles=[]): array
     {
         $transitional = ($this->config['refund_registration']['transitional_only'] ?? false) === true;
-        if (!$transitional && str_starts_with($decision, 'FAC044:')) {
+        if (!$transitional && (str_starts_with($decision, 'FAC044:')||RefundRegistrationReservationScope::selectors($evidence['allocations'])['cases']!==[])) {
             throw SifException::forbidden('FAC044 requires the transitional refund boundary');
         }
         $reservation = null;$mixed=[];$specialist=[];
@@ -600,7 +614,7 @@ final class RefundRegistrationWorkflow
         if ($transitional) {
             $plan = $this->sources->plan($memberEvidence);
             RefundRegistrationTransitionalScope::assertPlan($evidence, $this->sources->receiptPlan($evidence));
-            if($entityEvidence['allocations']!==[]){
+            if($entityEvidence['allocations']!==[]||RefundRegistrationReservationScope::selectors($plan['parts'])['cases']!==[]){
                 // Acquire the complete native/member FLOW union before any
                 // case or fiscal locks, including all lots reserved by FAC044.
                 Uc004MultilinePendingRefund::lockMixedFlow($this->db,$evidence,$decision,$actor);
@@ -630,7 +644,7 @@ final class RefundRegistrationWorkflow
         if($transitional&&$evidence['method']==='REDSYS'&&(isset($evidence['redsys_origin'])
             ||array_filter($evidence['allocations'],static fn($p)=>isset($p['credit_ownership_bindings']))!==[]))
             IndependentInvoiceRefundLedger::assertTpvOrigin($this->db,$evidence);
-        $sources = $this->sources->resolve($this->db, $memberEvidence, $reservation['caps'] ?? null);
+        $sources = $this->sources->resolve($this->db, $memberEvidence, $reservation['caps'] ?? null,$reservation['part_caps']??[]);
         if ($transitional) {
             RefundRegistrationTransitionalScope::assertSources($sources,$memberEvidence);
             $selection = RefundRegistrationPendingReservation::assertSelection($reservation, $plan, $sources);
@@ -740,28 +754,27 @@ final class RefundRegistrationWorkflow
     private function assertCommittedReservation(array $case, array $effects): void
     {
         if (!array_key_exists('reservation_proof', $case)) return;
-        $proof = $case['reservation_proof'];
-        if (!is_array($proof) || !is_string($proof['case_id'] ?? null)
-            || !preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $proof['case_id'])
-            || ($case['input']['decision_ref'] ?? null) !== 'FAC044:' . $proof['case_id']
-            || !is_int($proof['version'] ?? null) || $proof['version'] < 1 || $proof['version'] > 4294967295
-            || !is_array($proof['selection'] ?? null) || $proof['selection'] === []
-            || $effects['credit_consumptions'] !== []) {
-            throw SifException::conflict('Committed refund reservation proof is invalid');
-        }
-        foreach ($proof['selection'] as $id => $lots) {
-            if (!is_int($id) || $id < 1 || !is_array($lots) || $lots === []) {
-                throw SifException::conflict('Committed refund reservation scope is invalid');
+        $proofs=RefundRegistrationReservationScope::proofs($case);
+        if($effects['credit_consumptions']!==[])throw SifException::conflict('Invalid reserved refund credit consumption');
+        $merged=RefundRegistrationReservationScope::merge(array_column($proofs,'selection'));
+        RefundRegistrationPendingReservation::assertRecorded(['caps'=>$merged],$merged,$effects);
+        $scope=RefundRegistrationReservationScope::selectors($case['evidence']['allocations']??[]);
+        if($scope['parts']!==[]){
+            $actual=[];
+            foreach($effects['funds'] as $fund){
+                $key=$fund['UUID_FACTURA'].'|'.$fund['ID_INSC_ORIGEN'];
+                if(isset($actual[$key]))throw SifException::conflict('Duplicated reserved refund part');
+                $lots=[];
+                foreach($effects['provenance'] as $provenance)
+                    foreach($provenance['provenance'][$fund['UUID_MOVEMENT']]??[] as $edge){
+                        $lot=$edge['UUID_SOURCE_MOVEMENT'];
+                        $lots[$lot]=($lots[$lot]??0)+RefundRegistrationSourceResolver::cents($edge['IMPORT']);
+                    }
+                ksort($lots,SORT_STRING);$actual[$key]=$lots;
             }
-            foreach ($lots as $lot => $cents) {
-                if (!is_string($lot) || $lot === '' || !is_int($cents) || $cents < 1) {
-                    throw SifException::conflict('Committed refund reserved lot is invalid');
-                }
-            }
+            ksort($actual,SORT_STRING);
+            if($actual!==$scope['parts'])throw SifException::conflict('Committed refund differs from its signed per-part reserve selectors');
         }
-        RefundRegistrationPendingReservation::assertRecorded(
-            ['caps' => $proof['selection']], $proof['selection'], $effects
-        );
     }
 
     private function case(string $id, array $context): array

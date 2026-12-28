@@ -34,9 +34,9 @@ try {
     };
     if ($argv[1] === '--check') {
         [$document, $source] = $read();
-        $verified = (new RefundRegistrationEvidenceVerifier($config))->verify($document, $source);
+        $verified = (new RefundRegistrationEvidenceIntake($config))->inspect($document, $source);
         echo json_encode(['ok' => true, 'evidence_id' => $verified['evidence_id'], 'state' => 'VERIFIED_NOT_IMPORTED',
-            'creates_payment' => false], JSON_THROW_ON_ERROR), PHP_EOL;
+            'selectors'=>RefundRegistrationEvidenceIntake::selectorSummary($verified), 'creates_payment' => false], JSON_THROW_ON_ERROR), PHP_EOL;
         exit(0);
     }
     $policy = $config['refund_registration'];

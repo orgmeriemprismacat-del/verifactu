@@ -25,6 +25,32 @@ final class RefundRegistrationPendingReservation
 
     public static function lock(PDO $db, string $decision, string $actor, array $plan): array
     {
+        $scope=RefundRegistrationReservationScope::selectors($plan['parts']);
+        if($scope['cases']===[])return self::lockSingle($db,$decision,$actor,$plan);
+        $anchor=RefundRegistrationReservationScope::anchor($decision);
+        $ids=RefundRegistrationReservationScope::caseIds($decision,$plan['parts']);
+        if(count($ids)>1)RefundRegistrationReservationScope::assertSchema($db);
+        RefundRegistrationReservationScope::lockFlows($db,$ids,$actor);
+        $cases=[];$summary=[];
+        foreach($scope['cases'] as $id=>$selected){
+            $parts=[];
+            foreach($plan['parts'] as $part)if(isset($selected[$part['source_enrollment_id']]))$parts[]=$part;
+            $n=RefundRegistrationReservationScope::cents($selected);
+            $reservation=self::lockSingle($db,'FAC044:'.$id,$actor,['parts'=>$parts,'amount'=>RefundRegistrationSourceResolver::amount($n)],true);
+            self::assertCaps($reservation,$selected);
+            $cases[$id]=['case_id'=>$id,'version'=>$reservation['version'],'selection'=>$selected];
+            $row=$reservation['case'];
+            $display=json_decode($row['display_json'],true,16,JSON_THROW_ON_ERROR);
+            $summary[]=['case_id'=>$id,'version'=>$reservation['version'],'target'=>'Matrícules','reference'=>$display['reference'],
+                'cents'=>$n,'remaining'=>(int)$row['authorized_cents']-(int)$row['confirmed_cents']-$n];
+        }
+        $merged=RefundRegistrationReservationScope::merge($scope['cases']);
+        return ['case_id'=>$anchor,'version'=>$cases[$anchor]['version'],'caps'=>$merged,
+            'cases'=>$cases,'part_caps'=>$scope['parts'],'summary'=>$summary];
+    }
+
+    private static function lockSingle(PDO $db, string $decision, string $actor, array $plan,bool $explicit=false):array
+    {
         if (!$db->inTransaction()) throw new \LogicException('Reservation verification requires a transaction');
         self::require(preg_match('/^FAC044:([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/D', $decision, $m) === 1);
         $id = $m[1];
@@ -43,19 +69,8 @@ final class RefundRegistrationPendingReservation
         self::require($case !== null && in_array($case['state'], ['AUTHORIZED', 'IN_PROGRESS', 'PARTIAL'], true));
         // A registered but not yet reconciled return still owns its reserve.
         // Do not allow another external receipt to spend that same authorization.
-        $unlinked = RefundRegistrationSql::rows($db, "SELECT e.RESOURCE_ID FROM sif_audit_event e
-            WHERE e.RESOURCE_TYPE='REFUND_REGISTRATION_CASE' AND e.ACTION='REFUND_REGISTRATION_COMPLETED'
-            AND e.RESULT='SUCCEEDED'
-            AND JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.case.input.decision_ref'))=?
-            AND NOT EXISTS (SELECT 1 FROM pending_refund_settlement s
-                JOIN pending_refund_event pe ON pe.case_id=s.case_id AND pe.version=s.version
-                WHERE s.registration_id=e.RESOURCE_ID AND s.case_id=?
-                AND s.uuid_payment=JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.case.result.uuid_payment'))
-                AND s.cents=COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.case.member_refund_cents')) AS UNSIGNED),CAST(JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.case.evidence.amount')) AS DECIMAL(12,2))*100)
-                AND pe.action_name IN ('PARTIAL','COMPLETED')
-                AND s.version>COALESCE(CAST(JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.case.reservation_proof.version')) AS UNSIGNED),0))
-            LIMIT 1 FOR UPDATE", [$decision, $id]);
-        self::require($unlinked === []);
+        self::require((new PendingRefundCases($db))->unlinkedRegistrationCandidates($id,$actor)===[]);
+        (new PendingRefundCases($db))->assertPriorSettlementAcknowledged($id,$case);
         $authorized = self::integer($case['authorized_cents']);
         $confirmed = self::integer($case['confirmed_cents']);
         $reserved = self::integer($case['reserved_cents']);
@@ -80,7 +95,7 @@ final class RefundRegistrationPendingReservation
         } catch (\DomainException|\JsonException $e) {
             throw SifException::conflict('Refund requires the exact authorized pending refund and reserved lots');
         }
-        return ['case_id' => $id, 'version' => self::integer($case['version']), 'caps' => $caps];
+        return ['case_id' => $id, 'version' => self::integer($case['version']), 'caps' => $caps]+($explicit?['case'=>$case]:[]);
     }
 
     /** Verify the actual FIFO selection before the payment insert. */
@@ -91,15 +106,18 @@ final class RefundRegistrationPendingReservation
             $id = $part['source_enrollment_id'];
             $selection = $sources['lineage'][$part['uuid_factura'] . '|' . $id]['selection'] ?? null;
             self::require(is_array($selection) && $selection !== []);
-            $sum = 0;
+            $sum = 0;$partUsed=[];
             foreach ($selection as $edge) {
                 $cents = RefundRegistrationSourceResolver::cents($edge['amount']);
                 self::add($used, $id, $edge['uuid_source_movement'], $cents);
+                $partUsed[$edge['uuid_source_movement']]=($partUsed[$edge['uuid_source_movement']]??0)+$cents;
                 $sum += $cents;
             }
             self::require($sum === RefundRegistrationSourceResolver::cents($part['amount']));
+            if(isset($reservation['part_caps'])){ksort($partUsed,SORT_STRING);self::require($partUsed===($reservation['part_caps'][RefundRegistrationReservationScope::identity($part)]??null));}
         }
         self::assertCaps($reservation, $used);
+        if(isset($reservation['cases']))self::require(RefundRegistrationReservationScope::sorted($used)===$reservation['caps']);
         return $used;
     }
 
