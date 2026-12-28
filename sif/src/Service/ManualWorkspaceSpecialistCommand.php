@@ -180,7 +180,7 @@ final class ManualWorkspaceSpecialistCommand
             'uuid_factura'=>$frozen['invoice']['uuid_factura']??null,'execution_available'=>self::canWrite($cfg,$actor,$operation,$kind)&&(!$student||self::roles($actor,(array)($cfg['payments']['reconcile_roles']??[]))),
             'creates_invoice'=>false,'creates_payment'=>false];
         $preview['fingerprint']=hash('sha256',json_encode([$scope,$input,$payload,$frozen['record']['hash']??null,$kind==='REGAL'?hash('sha256',json_encode($snapshot,JSON_THROW_ON_ERROR)):null,...($giftCollection!==null?[$giftCollection]:[]),...($studentEvidence!==null?[$studentEvidence]:[])],JSON_THROW_ON_ERROR));
-        if($operation==='ISSUE')$preview['mail_previews']=ManualWorkspaceInvoiceMail::draftPreviews($preview['billing'],$preview['lines'],$preview['total']);
+        if($operation==='ISSUE')$preview['mail_previews']=ManualWorkspaceInvoiceMail::draftPreviews($preview['billing'],$preview['lines'],$preview['total'],'Factura',$preview['collection_amount']===null?'v5':'v6');
         return ['preview'=>$preview,'input'=>$input,'payload'=>$payload,'scope'=>$scope,'gift_snapshot'=>$kind==='REGAL'?$snapshot:null,'gift_collection'=>$giftCollection,'student_evidence'=>$studentEvidence];
     }
     public function preview(PDO $db,PDO $web,array $cfg,array $actor,array $r):array
@@ -375,7 +375,7 @@ final class ManualWorkspaceSpecialistCommand
             $x=$this->prepare($db,$web,$cfg,$actor,$kind,$anchor,$operation,$r['billing'],$r['collection']);
             $p=$x['preview'];$input=$x['input'];
             if(!hash_equals($p['fingerprint'],$r['fingerprint']))throw SifException::conflict('Specialist preview changed');
-            $delivery=$operation==='ISSUE'?ManualWorkspaceInvoiceMail::confirmSelection($p,$r['delivery']):null;
+            $delivery=$operation==='ISSUE'?ManualWorkspaceInvoiceMail::confirmSelection($p,$r['delivery'],'Factura',$p['collection_amount']===null?'before':'linked'):null;
             if($operation==='COLLECT'&&$r['delivery']!==null)throw SifException::validation('Payment is not invoice delivery');
             // Block another unresolved command for the same source, irrespective of operator.
             $prior=self::rows($db,"SELECT a.RESOURCE_ID FROM sif_audit_event a WHERE a.RESOURCE_TYPE=? AND a.ACTION='DISPATCH' AND a.RESULT='REQUESTED'

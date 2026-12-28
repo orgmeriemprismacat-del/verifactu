@@ -5637,3 +5637,7 @@ Meriem demana recuperar el disseny pactat del correu de factura, revisar els cas
 ### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-DEV-VISUAL-2026-12-28-01
 
 [Decisió i evidència real DEV](DEC-INTRA-CONSULTA-ALUMNE-DEV-VISUAL-2026-12-28-01.md): cercador, shell, fitxa i 11 registres verificats; notes llegides i editor cancel·lat; correcció del filtre avançat i estils; diagnòstic correlacionat UC111/UC042 (403/502 encara pendents de causa real). 21 suites Node, lint PHP WASM i prova de transport PASS; nova versió DEV NV. Mode transitori, cap flag ni ACL canviats.
+
+### 28/12/2026 · DEC-INTRA-UC004-CORREU-UNIC-2026-12-28-01
+
+**Acordada per Meriem:** [unificar correu fiscal UC004 i enllaç PAY; adaptar modalitats vinculades al disseny PrisMa](DEC-INTRA-UC004-CORREU-UNIC-2026-12-28-01.md). Supera parcialment la separació automàtica de la invitació i la plantilla v1 nova a DEC-INTRA-MANUAL-CORREU-TPV-2026-12-28-01. Versions antigues intactes, custòdia i saldo revalidats abans d'SMTP, còpia interna separada, cap flag, DDL ni canvi d'ACL. Proves locals PASS; MySQL/HTTP/SMTP/Redsys i DEV/PRE/PROD NV.

@@ -43,7 +43,7 @@ final class ManualWorkspaceInvoiceMail
     public static function directDrafts(array $prepared):array
     {
         $p=$prepared['payload'];
-        $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura','v4');
+        $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura','v5');
         $out=[];
         foreach (['CONTACT','GESTIO'] as $destination) {
             if(!isset($drafts[$destination]))continue;
@@ -75,7 +75,7 @@ final class ManualWorkspaceInvoiceMail
     private static function confirmDirectSelection(array $p,array $choice):array
     {
         $preview=['billing'=>$p['billing'],'lines'=>$p['lines'],'total'=>$p['totals']['total']];
-        foreach(['v4','v3','v2','v1'] as $version){
+        foreach(['v5','v4','v3','v2','v1'] as $version){
             $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura',$version);
             if(hash_equals($drafts[$choice['destination']]['fingerprint']??'', $choice['fingerprint']))
                 return self::confirmSelection($preview,$choice,'Factura',$version);
@@ -85,7 +85,7 @@ final class ManualWorkspaceInvoiceMail
 
     private static function directVersion(array $p,array $choice):string
     {
-        foreach(['v4','v3','v2','v1'] as $v){
+        foreach(['v5','v4','v3','v2','v1'] as $v){
             $drafts=self::draftPreviews($p['billing'],$p['lines'],$p['totals']['total'],'Factura',$v);
             if(hash_equals($drafts[$choice['destination']]['fingerprint']??'', $choice['fingerprint']))return $v;
         }
@@ -119,7 +119,7 @@ final class ManualWorkspaceInvoiceMail
                 ||($b['UUID_NOTIFICATION']??null)!==($prior['copy']??null)
                 ||($a['TEMPLATE_CODE']??null)!==self::DIRECT_PRIMARY||($b['TEMPLATE_CODE']??null)!==self::DIRECT_COPY)
                 throw SifException::conflict('Original UC004 delivery reservation missing');
-            return ['status'=>'QUEUED','destination'=>$destination,'primary_status'=>$a['STATUS'],'copy_status'=>$b['STATUS']];
+            return ['status'=>'QUEUED','destination'=>$destination,'primary_status'=>$a['STATUS'],'copy_status'=>$b['STATUS'],'template_version'=>$a['TEMPLATE_VERSION']];
         }
         if($rows!==[])throw SifException::conflict('Existing UC004 mail decision');
         $primary=null;$copy=null;
@@ -146,7 +146,7 @@ final class ManualWorkspaceInvoiceMail
             $audit->append($db,$base+['action'=>'MANUAL_LINKED_INVOICE_MAIL','reason_code'=>'PRIMARY_AND_ARCHIVE','changeset'=>$evidence]);
         }
         return $destination==='NONE'?['status'=>'NOT_REQUESTED','destination'=>'NONE']:
-            ['status'=>'QUEUED','destination'=>$destination,'primary_status'=>'PENDING','copy_status'=>'PENDING'];
+            ['status'=>'QUEUED','destination'=>$destination,'primary_status'=>'PENDING','copy_status'=>'PENDING','template_version'=>$version];
     }
 
     private static function uuid(mixed $v):bool
@@ -230,7 +230,7 @@ final class ManualWorkspaceInvoiceMail
 
     /** Preview the same template before a fiscal number exists. No notice
      * is reserved and no invented number can be sent by this method. */
-    public static function draftPreviews(array $billing,array $lines,string $total,string $type='Factura',string $version='v1'):array
+    public static function draftPreviews(array $billing,array $lines,string $total,string $type='Factura',string $version='v6'):array
     {
         if(!in_array($type,['Factura','Factura rectificativa'],true))throw SifException::validation('Invalid draft mail type');
         $p=['billing'=>$billing,'lines'=>$lines,'totals'=>['total'=>$total]];
@@ -245,17 +245,27 @@ final class ManualWorkspaceInvoiceMail
 
     /** Match the exact previously displayed template (including recipient and
      * dates). Only a destination enum and digest cross the browser boundary. */
-    public static function confirmSelection(array $preview,mixed $choice,string $type='Factura',string $version='v1'):array
+    public static function confirmSelection(array $preview,mixed $choice,string $type='Factura',string $version='linked'):array
     {
         if(!is_array($choice)||array_keys($choice)!==['destination','fingerprint']
             ||!in_array($choice['destination'],['GESTIO','CONTACT'],true)
             ||!is_string($choice['fingerprint'])||!preg_match('/^[a-f0-9]{64}$/D',$choice['fingerprint']))
             throw SifException::validation('Choose the invoice mail destination before issue');
-        $drafts=self::draftPreviews($preview['billing'],self::previewLines($preview['lines'],$preview['product']??[]),$preview['total'],$type,$version);
-        $selected=$drafts[$choice['destination']]??null;
-        if(!is_array($selected)||!hash_equals($selected['fingerprint'],$choice['fingerprint']))
-            throw SifException::conflict('Original invoice mail preview changed');
+        [$matched,$selected]=self::matchDraft($preview,$choice,$type,$version);
         return $choice+['recipient_hash'=>hash('sha256',$selected['to'])];
+    }
+
+    /** Existing confirmed hashes stay valid; only new drafts use the new versions.
+     * 'before' is selected exclusively by the original unpaid issue owner. */
+    private static function matchDraft(array $preview,array $choice,string $type,string $version):array
+    {
+        $versions=match($version){'linked'=>['v6','v1'],'before'=>['v5','v1'],'specialist'=>['v5','v6','v1'],default=>[$version]};
+        foreach($versions as $v){
+            $drafts=self::draftPreviews($preview['billing'],self::previewLines($preview['lines'],$preview['product']??[]),$preview['total'],$type,$v);
+            $selected=$drafts[$choice['destination']]??null;
+            if(is_array($selected)&&hash_equals($selected['fingerprint'],$choice['fingerprint']))return [$v,$selected];
+        }
+        throw SifException::conflict('Original invoice mail preview changed');
     }
 
     /** Do not silently use the previous recipient's mailbox after fiscal
@@ -319,15 +329,16 @@ final class ManualWorkspaceInvoiceMail
         return $choice;
     }
 
-    private static function assertPreference(array $frozen,?array $choice,string $destination):void
+    private static function preferenceVersion(array $frozen,?array $choice,string $destination,string $mode):string
     {
-        if($choice===null)return;
+        if($choice===null)return $mode==='UC004'?'v5':'v6';
         $p=$frozen['payload'];
-        $verified=self::confirmSelection(['billing'=>$p['billing'],'lines'=>$p['lines'],'total'=>$p['totals']['total']],
-            ['destination'=>$choice['destination'],'fingerprint'=>$choice['fingerprint']],
-            str_starts_with((string)$frozen['invoice']['type'],'R')?'Factura rectificativa':'Factura');
-        if($destination!==$choice['destination']||!hash_equals($choice['recipient_hash'],$verified['recipient_hash']))
+        $type=str_starts_with((string)$frozen['invoice']['type'],'R')?'Factura rectificativa':'Factura';
+        [$version,$selected]=self::matchDraft(['billing'=>$p['billing'],'lines'=>$p['lines'],'total'=>$p['totals']['total']],
+            $choice,$type,match($mode){'UC004'=>'before','SPECIALIST'=>'specialist',default=>'linked'});
+        if($destination!==$choice['destination']||!hash_equals($choice['recipient_hash'],hash('sha256',$selected['to'])))
             throw SifException::conflict('Already confirmed invoice delivery destination differs');
+        return $version;
     }
 
     /** Postcommit only. A failed outbox reservation cannot turn a committed
@@ -365,6 +376,16 @@ final class ManualWorkspaceInvoiceMail
                 $text.='Dates del curs: '.$format($period[1]).' – '.$format($period[2])."\n";
             }
         }
+        if(in_array($version,['v5','v6'],true)){
+            if($version==='v5'&&$type!=='Factura')throw SifException::conflict('Before-payment template requires ordinary invoice');
+            // No bearer in a preview or the immutable outbox identity. A copy
+            // is an archive of the fiscal document, not a payment invitation.
+            $pending=$version==='v5'&&$destination!=='COPY'?$total:null;
+            $name=$number==='Pendent d’emissió'?'factura.pdf':self::filename($number);
+            return ['to'=>$to,'contact_available'=>$contact,'contact_email'=>$contact?$email:null]
+                +BeforePaymentInvoiceMailTemplate::formation($payload,$number,$pending,null,$number==='Pendent d’emissió',$name,
+                    $type==='Factura rectificativa'?$type:'Factura de formació',$type,true);
+        }
         if($version==='v4'){
             if($type!=='Factura')throw SifException::conflict('Before-payment template requires ordinary invoice');
             return ['to'=>$to,'contact_available'=>$contact,'contact_email'=>$contact?$email:null]
@@ -398,13 +419,23 @@ final class ManualWorkspaceInvoiceMail
         $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$invoice);
         $preferred=self::preference($db,$actor,$mode,$command,false,$invoice);
         if($preferred!==null)$destination=$preferred['destination'];
-        self::assertPreference($f,$preferred,$destination);
-        $r=self::render($f,$destination);$repo=new NotificationOutboxRepository(new UuidGenerator());
+        $version=self::preferenceVersion($f,$preferred,$destination,$mode);
+        $repo=new NotificationOutboxRepository(new UuidGenerator());
         $p=$repo->findByIdempotencyKey($db,'MANUAL_LINKED_MAIL|'.$invoice.'|PRIMARY');
         $c=$repo->findByIdempotencyKey($db,'MANUAL_LINKED_MAIL|'.$invoice.'|COPY');
         $chosen=$p===null?($preferred['destination']??null):(json_decode($p['PAYLOAD_JSON'],true)['destination']??null);
-        return ['ok'=>true,'status'=>'LINKED_INVOICE_MAIL_PREVIEW','to'=>$r['to'],'copy'=>self::ARCHIVE,'subject'=>$r['subject'],'text'=>$r['text'],
-            'contact_email'=>$r['contact_email'],'destination'=>$destination,'selection_locked'=>$preferred!==null,'primary_status'=>$p['STATUS']??null,'copy_status'=>$c['STATUS']??null,'chosen_destination'=>$chosen,
+        if($p!==null){
+            $version=$p['TEMPLATE_VERSION'];
+            if($chosen!==null)$destination=$chosen;
+        }
+        $r=self::render($f,$destination,$version);
+        // Keep the reservation fingerprint stable, even if a customer pays
+        // after the draft. The staff preview never contains an active bearer.
+        $display=$version==='v5'&&($f['invoice']['payment_status']??null)!=='PENDING'
+            ?self::deliveryRender($f,$r,null,null):$r;
+        return ['ok'=>true,'status'=>'LINKED_INVOICE_MAIL_PREVIEW','to'=>$r['to'],'copy'=>self::ARCHIVE,'subject'=>$display['subject'],'text'=>$display['text'],'html'=>$display['html'],
+            'payment_options_verified_at_delivery'=>in_array($version,['v5','v6'],true),
+            'contact_email'=>$r['contact_email'],'destination'=>$destination,'selection_locked'=>$preferred!==null||$p!==null,'primary_status'=>$p['STATUS']??null,'copy_status'=>$c['STATUS']??null,'chosen_destination'=>$chosen,
             'execution_available'=>self::enabled()&&($chosen===null||$chosen===$destination),'fingerprint'=>self::messageHash($r)];
     }
     public function queue(PDO $db,array $cfg,array $actor,string $mode,string $command,string $invoice,string $destination,string $fingerprint):array
@@ -416,12 +447,15 @@ final class ManualWorkspaceInvoiceMail
         try{
             $q=$db->prepare('SELECT UUID_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE');$q->execute([$invoice]);
             if($q->fetchColumn()!==$invoice)throw SifException::conflict('Invoice disappeared');
-            $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$invoice);$r=self::render($f,$destination);
-            self::assertPreference($f,self::preference($db,$actor,$mode,$command,true,$invoice),$destination);
-            if(!hash_equals($fingerprint,self::messageHash($r)))throw SifException::conflict('Mail preview changed');
+            $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$invoice);
+            $version=self::preferenceVersion($f,self::preference($db,$actor,$mode,$command,true,$invoice),$destination,$mode);
             $repo=new NotificationOutboxRepository(new UuidGenerator());
-            $primary=$repo->enqueue($db,self::identity($f,$r,$destination,$command,$mode));
-            $copy=$repo->enqueue($db,self::identity($f,self::render($f,'COPY'),'COPY',$command,$mode));
+            $existing=$repo->findByIdempotencyKey($db,'MANUAL_LINKED_MAIL|'.$invoice.'|PRIMARY');
+            if($existing!==null)$version=$existing['TEMPLATE_VERSION'];
+            $r=self::render($f,$destination,$version);
+            if(!hash_equals($fingerprint,self::messageHash($r)))throw SifException::conflict('Mail preview changed');
+            $primary=$repo->enqueue($db,self::identity($f,$r,$destination,$command,$mode,$version));
+            $copy=$repo->enqueue($db,self::identity($f,self::render($f,'COPY',$version),'COPY',$command,$mode,$version));
             if(($primary['idempotency_reused']??null)===false){
                 (new SifAuditEventRepository())->append($db,['request_id'=>$actor['request_id'],'correlation_id'=>$command,
                     'action'=>'MANUAL_LINKED_INVOICE_MAIL','result'=>'SUCCEEDED','resource_type'=>'FACTURA','resource_id'=>$invoice,
@@ -435,11 +469,11 @@ final class ManualWorkspaceInvoiceMail
 
     /** Private worker: re-verify the frozen ALTA, intended mailbox and PDF.
      * Delivery worker re-runs this after its exclusive SMTP claim. */
-    public function prepare(PDO $db,array $row,string $root):array
+    public function prepare(PDO $db,array $row,string $root,?PDO $web=null,bool $allowPublish=false):array
     {
         $direct=in_array($row['TEMPLATE_CODE']??null,[self::DIRECT_PRIMARY,self::DIRECT_COPY],true);
         if(!($direct?self::directDeliveryEnabled():(ManualLinkedRuntime::suffix()!==null?TransitionalCronEnvironment::mailReady('MANUAL'):self::enabled()))||!in_array($row['TEMPLATE_CODE']??null,[self::PRIMARY,self::COPY,self::DIRECT_PRIMARY,self::DIRECT_COPY],true)
-            ||!in_array($row['TEMPLATE_VERSION']??null,$direct?['v1','v2','v3','v4']:['v1'],true)||!in_array($row['STATUS']??null,['PENDING','SENDING'],true))
+            ||!in_array($row['TEMPLATE_VERSION']??null,$direct?['v1','v2','v3','v4','v5']:['v1','v5','v6'],true)||!in_array($row['STATUS']??null,['PENDING','SENDING'],true))
             throw SifException::conflict('Linked invoice delivery is disabled or not trusted');
         $p=json_decode((string)($row['PAYLOAD_JSON']??''),true,32,JSON_THROW_ON_ERROR);
         if(!is_array($p)||!self::uuid($p['invoice_uuid']??null)||!self::uuid($p['command_id']??null))
@@ -457,18 +491,119 @@ final class ManualWorkspaceInvoiceMail
         $expected=$m['payload'];ksort($expected);ksort($p);
         if($expected!==$p)throw SifException::conflict('Linked invoice message changed');
         $field=$p['destination']==='COPY'?'copy':'primary';
-        $audit=$db->prepare("SELECT UUID_EVENT FROM sif_audit_event WHERE ACTION='MANUAL_LINKED_INVOICE_MAIL'
+        $audit=$db->prepare("SELECT ACTOR_ID FROM sif_audit_event WHERE ACTION='MANUAL_LINKED_INVOICE_MAIL'
             AND RESULT='SUCCEEDED' AND RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=? AND CORRELATION_ID=?
             AND SOURCE_ENVIRONMENT=? AND REASON_CODE='PRIMARY_AND_ARCHIVE'
             AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,?))=? LIMIT 1");
         $audit->execute([$p['invoice_uuid'],$p['command_id'],strtoupper((string)getenv('SIF_ENV')),'$.'.$field,$row['UUID_NOTIFICATION']]);
-        if($audit->fetchColumn()===false)throw SifException::conflict('Original linked delivery reservation unavailable');
+        $actor=$audit->fetchColumn();
+        if(!is_string($actor)||$actor==='')throw SifException::conflict('Original linked delivery reservation unavailable');
         $q=$db->prepare("SELECT STORAGE_REF,PATH_FITXER,HASH_FITXER FROM factura_documents WHERE UUID_FACTURA=? AND TIPUS='PDF' AND ESTAT IN ('READY','ARCHIVED') ORDER BY ID DESC LIMIT 1");
         $q->execute([$p['invoice_uuid']]);$doc=$q->fetch(PDO::FETCH_ASSOC);
         if(!is_array($doc))return ['ready'=>false,'reason'=>'WAIT_DOCUMENT'];
         $path=trim((string)($doc['STORAGE_REF']??''));if($path==='')$path=(string)$doc['PATH_FITXER'];
         $bytes=(new PrivateDocumentStore($root))->readVerified($path,(string)$doc['HASH_FITXER']);
+        $name='factura.pdf';
+        if(in_array($row['TEMPLATE_VERSION'],['v5','v6'],true)){
+            $name=self::filename($f['invoice']['num_visible']);
+            if($p['destination']!=='COPY'&&$f['invoice']['type']==='F1'
+                &&in_array($f['invoice']['payment_status'],['PENDING','PARTIAL'],true)){
+                $presentation=self::paymentPresentation($db,$web,$f,$p['mode'],$actor,$row['TEMPLATE_VERSION']==='v5',$allowPublish);
+                if(!$presentation['ready'])return $presentation;
+                $r=self::deliveryRender($f,$r,$presentation['pending'],$presentation['url']);
+            }elseif($row['TEMPLATE_VERSION']==='v5'&&$p['destination']!=='COPY'){
+                $r=self::deliveryRender($f,$r,null,null);
+            }
+        }
         return ['ready'=>true,'to'=>$r['to'],'subject'=>$r['subject'],'text'=>$r['text'],'html'=>$r['html'],
-            'attachments'=>[['name'=>'factura.pdf','bytes'=>$bytes]],'archive_payment_copy'=>false];
+            'attachments'=>[['name'=>$name,'bytes'=>$bytes]],'archive_payment_copy'=>false];
+    }
+
+    private static function filename(string $number):string
+    {return 'Factura_'.preg_replace('/[^A-Za-z0-9._-]/','_',$number).'.pdf';}
+
+    /** Stable reservation hash covers the frozen fiscal body; only the
+     * authorized, revalidated presentation is injected at dispatch. The
+     * worker compares the entire result again after its exclusive claim. */
+    public static function deliveryRender(array $f,array $base,?string $pending,?string $url):array
+    {
+        if(($f['invoice']['type']??null)!=='F1'||!in_array($f['invoice']['payment_status']??null,['PENDING','PARTIAL'],true)){
+            $pending=null;$url=null;
+        }
+        if($pending!==null&&ManualLinkedSettlementPolicy::cents($pending)<=0)$pending=null;
+        if($pending===null)$url=null;
+        return array_replace($base,BeforePaymentInvoiceMailTemplate::formation($f['payload'],$f['invoice']['num_visible'],
+            $pending,$url,false,self::filename($f['invoice']['num_visible']),'Factura de formació','Factura',true));
+    }
+
+    /** Reuse the native custody owner, never mint a token or a payment
+     * intention here. A real preclaim invocation can recover publication
+     * after the original fiscal commit; dry run and postclaim only read.
+     * No shared/mismatched fiscal document or uncertain amount is payable. */
+    private static function paymentPresentation(PDO $db,?PDO $web,array $f,string $mode,string $actor,bool $mayPublish,bool $allowPublish):array
+    {
+        $neutral=['ready'=>true,'pending'=>null,'url'=>null];
+        if(($f['invoice']['type']??null)!=='F1'||!in_array($f['invoice']['payment_status']??null,['PENDING','PARTIAL'],true))return $neutral;
+        if(!in_array($mode,['UC004','UC004_DIRECT','SPECIALIST','UC023','SHARED_FISCAL','HISTORICAL_FISCAL','COLLECTION'],true)
+            ||($mayPublish&&!in_array($mode,['UC004','UC004_DIRECT','SPECIALIST'],true)))throw SifException::conflict('Invalid integrated payment mail owner');
+        $invoice=$f['invoice']['uuid_factura'];
+        try{
+            // Exact confirmed balance, no inferred bank payments. Do not send
+            // collection instructions across later corrections or live orders.
+            if($db->inTransaction()||!$db->beginTransaction())throw SifException::unavailable('Invoice mail balance unavailable');
+            try{
+                InvoicePaymentReservationGuard::assertAvailable($db,$invoice);
+                $state=InvoicePaymentLinkService::one($db,'SELECT ESTAT_COBRAMENT FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
+                if(($state['ESTAT_COBRAMENT']??null)!==$f['invoice']['payment_status']||
+                    InvoicePaymentLinkService::one($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? LIMIT 1',[$invoice]))return $neutral;
+                $total=ManualLinkedSettlementPolicy::cents($f['payload']['totals']['total']);
+                $paid=ManualLinkedSettlementPolicy::cents((new ConfirmedInvoicePaymentBalanceReader())->totalForInvoice($db,$invoice));
+                $pending=$total-$paid;
+                // Direct allocations are enough for a bank-only presentation
+                // only when they reconcile with the fiscal payment state. The
+                // native link scope can represent richer multi-line economics.
+                $bank=$pending>0&&(($paid===0)===($state['ESTAT_COBRAMENT']==='PENDING'))
+                    ?['ready'=>true,'pending'=>ManualLinkedSettlementPolicy::money($pending),'url'=>null]:$neutral;
+            }finally{if($db->inTransaction())$db->rollBack();}
+            if(!InvoicePaymentLinkRuntime::enabled())return $bank;
+            if($web===null)throw SifException::unavailable('Payment link source unavailable');
+            $service=new InvoicePaymentLinkService();
+            $link=$service->manage($db,$web,$invoice,'READ',0,'MAIL_WORKER');
+            if($mayPublish&&($link['state']??null)==='NOT_CREATED'&&($link['eligible']??false)===true){
+                if(!$allowPublish)return ['ready'=>false,'reason'=>'WAIT_SETTLEMENT'];
+                // Use the immutable original human audit actor. PUBLISH is
+                // idempotent and fenced by the canonical commercial owner.
+                try{$service->publishAfterIssue($db,$web,$invoice,$actor);}catch(SifException $e){if($e->getCode()!==409)throw $e;}
+                $link=$service->manage($db,$web,$invoice,'READ',0,'MAIL_WORKER');
+                if(($link['state']??null)==='NOT_CREATED'&&($link['eligible']??false)===true)return ['ready'=>false,'reason'=>'WAIT_SETTLEMENT'];
+            }
+            $live=self::verifiedLinkPresentation($link,$invoice,$total);
+            if($live!==null)return $live;
+            // Ineligible, expired, revoked or ambiguous links do not get
+            // a clickable button. For uncertain custody, omit ALL payment
+            // instructions instead of asking the customer to pay twice.
+            if(($link['state']??null)==='NOT_CREATED'&&empty($link['review_required']))return $bank;
+            return $neutral;
+        }catch(SifException $e){
+            if(in_array($e->getCode(),[404,409],true))return $neutral;
+            // Payment options on ordinary settled/collection modalities
+            // are optional; a disabled or unavailable native link must not
+            // block delivery of their independently proven fiscal PDF.
+            if(!$mayPublish&&$e->getCode()===503)return $neutral;
+            throw $e;
+        }
+    }
+
+    /** Only the owner-verified exact single fiscal document is eligible for
+     * inclusion in its own PDF mail. Shared multi-invoice invitations need
+     * their dedicated explicit resend with all documents. */
+    public static function verifiedLinkPresentation(array $link,string $invoice,int $total):?array
+    {
+        $pending=$link['pending_cents']??null;
+        if(($link['state']??null)!=='ACTIVE'||($link['eligible']??null)!==true||!empty($link['review_required'])
+            ||($link['uuid_factura']??null)!==$invoice||($link['fiscal_document']??null)!==$invoice
+            ||($link['shared_invoice_count']??null)!==0||!is_int($pending)||$pending<=0||$pending>$total
+            ||!is_string($link['url']??null))return null;
+        return ['ready'=>true,'pending'=>ManualLinkedSettlementPolicy::money($pending),'url'=>$link['url']];
     }
 }

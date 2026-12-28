@@ -1461,7 +1461,8 @@
         select.value=destination;select.disabled=r.selection_locked===true;
         const label=node('label','Enviar factura a');label.append(select);
         result.replaceChildren(label,node('p','Per a: '+r.to),node('p','Còpia interna: '+r.copy),node('strong','Assumpte: '+r.subject),
-          node('pre',r.text,'manual-mail-sample'));
+          canonicalMailBody(r));
+        if(r.payment_options_verified_at_delivery===true)result.append(node('p','El saldo i l’enllaç segur es comproven de nou abans de l’enviament. La mostra no inclou cap enllaç actiu.','manual-note'));
         const labels={PENDING:'A la cua',SENDING:'En enviament / resultat incert',SENT:'Acceptat pel servidor de correu',FAILED:'Cal revisar',CANCELLED:'Cancel·lat'};
         if(r.primary_status||r.copy_status){
           result.append(node('p','Correu principal: '+(labels[r.primary_status]||'Pendent de verificar')+' · Còpia: '+(labels[r.copy_status]||'Pendent de verificar')));

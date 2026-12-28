@@ -40,8 +40,8 @@ check(Mail::withCoursePeriod('Original','2026-02-30','2026-03-01')==='Original')
 $lines=Mail::previewLines([['source_type'=>'INSCRIPCIO','total'=>'110.00'],['source_type'=>'DESCOMPTE','discount_text'=>'Promoció','total'=>'-15.00']],['concept'=>'Curs','detail'=>$detail]);
 $pv=['billing'=>['email'=>'contact@example.test'],'lines'=>$lines,'total'=>'95.00'];
 $d=Mail::draftPreviews($pv['billing'],$lines,'95.00');
-check(str_contains($d['CONTACT']['text'],'01/12/2026 – 02/01/2027'));
-check(str_contains($d['CONTACT']['text'],'Promoció · -15.00'));
+check(str_contains($d['CONTACT']['text'],'Del 01/12/2026 al 02/01/2027'));
+check(str_contains($d['CONTACT']['text'],'Concepte: Promoció')&&str_contains($d['CONTACT']['text'],'Import de la línia: -15,00 €'));
 $choice=['destination'=>'CONTACT','fingerprint'=>$d['CONTACT']['fingerprint']];
 check(Mail::confirmSelection($pv,$choice)['recipient_hash']===hash('sha256','contact@example.test'));
 $bad=$choice;$bad['fingerprint']=str_repeat('0',64);reject(fn()=>Mail::confirmSelection($pv,$bad));
