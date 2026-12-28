@@ -87,3 +87,21 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-baixa
     body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-withdraw-actions .btn {padding:6px 8px!important;margin:0!important;font-size:13px!important}
     .pr-withdraw-actions [data-confirm]:not([hidden]) {grid-column:1/-1}
 }
+.pr-baixa [data-result]:has(.pr-recorded) {
+    background:white;border:1px solid #d5e0e8;border-radius:8px;padding:12px 16px;
+}
+.pr-baixa .pr-recorded {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px 18px;
+    margin:10px 0;padding:12px;background:#eff4f7;border-radius:6px;
+}
+.pr-baixa .pr-recorded dt {color:#486aa9}
+.pr-baixa .pr-recorded dd {margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){
+    .pr-baixa .pr-recorded {grid-template-columns:minmax(0,1fr);gap:2px}
+    .pr-baixa .pr-recorded dd:not(:last-child) {margin-bottom:8px}
+    #prisma-modal-academic-enrollment .pr-withdraw-actions [data-bs-dismiss].btn-primary {grid-column:1/-1}
+}
+/* Avoid a pale-on-pale frame when the secondary cancel action becomes primary. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .pr-withdraw-actions [data-bs-dismiss].btn-primary {
+    transition:none!important;background:#486aa9!important;color:#fff!important;opacity:1;
+}

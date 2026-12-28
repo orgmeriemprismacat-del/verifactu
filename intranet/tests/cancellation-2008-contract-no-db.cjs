@@ -13,7 +13,7 @@ const context = {window:{}};
 const script = read('intranet/public/js/baixa-curs.js');
 assert(script.includes('window.PrismaBaixa = {init};'));
 // Test-only exposure of the pure helpers, not an additional browser API.
-vm.runInNewContext(script.replace('window.PrismaBaixa = {init};','window.PrismaBaixa = {init,amount,decisionMessage,signedApplication};'),context);
+vm.runInNewContext(script.replace('window.PrismaBaixa = {init};','window.PrismaBaixa = {init,amount,decisionMessage,signedApplication,recordedSummary};'),context);
 const {amount,decisionMessage}=context.window.PrismaBaixa;
 let count=0;
 for(const [raw,expected] of [['1',100],['30,00',3000],['0.01',1],['89.99',8999],['90',null],['0',null],['-1',null],['1e1',null],['12.345',null],['',null]]) {
@@ -109,3 +109,20 @@ assert.equal(ambiguous.current,null);
 assert.equal(ambiguous.others.length,2);
 assert.match(ambiguous.notice,/més d’un/);
 console.log('PASS current withdrawal, unrelated enrollment, history, missing and ambiguous references');
+
+const recorded=context.window.PrismaBaixa.recordedSummary;
+const receipt={...approved,phase:'COMPLETE',recorded_decision:{...pending.draft,reason:'Baixa',notes:'Acord',skip:true}};
+for (const [choice,paid,refund,keep,hold,expects_case,expected] of [
+    ['NO_PAYMENT',0,0,0,0,false,'Sense cobrament'],
+    ['KEEP',9000,0,9000,0,false,'Conservar'],
+    ['REFUND_TOTAL',9000,9000,0,0,true,'Devolució total'],
+    ['REFUND_PARTIAL',9000,3000,6000,0,true,'Devolució parcial'],
+    ['REVIEW',9000,0,0,9000,true,'Revisió econòmica']
+]) {
+    const lines=recorded({...receipt,expects_case,recorded_decision:{...receipt.recorded_decision,choice,paid,refund,keep,hold}});
+    assert(lines[1][1].includes(expected));
+}
+for(const patch of [{phase:'APPROVED'},{expects_case:false},{withdrawal_reference:''},
+    {recorded_decision:{...receipt.recorded_decision,refund:2000}},{recorded_decision:null}])
+    assert.equal(recorded({...receipt,...patch}),null);
+console.log('PASS recorded summary for all five outcomes and rejection of inconsistent decisions');

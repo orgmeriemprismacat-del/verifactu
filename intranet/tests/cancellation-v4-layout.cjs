@@ -25,7 +25,15 @@ const styles=['assets/vendor/bootstrap.min.css','assets/css/general.min.css','as
         await page.evaluate(html=>{
             const body=document.querySelector('.modal-body');
             body.innerHTML=html;
-            window.PrismaBaixa.init(body,()=>{throw Error('Layout test must not submit');});
+            window.PrismaBaixa.init(body,action=>{
+                if (action!=='resume') throw Error('Layout test must not submit');
+                return {
+                    done(cb){cb({ok:true,phase:'COMPLETE',expects_case:true,withdrawal_reference:'CANCEL-'+'a'.repeat(32),
+                        recorded_decision:{paid:9000,refund:3000,keep:6000,hold:0,choice:'REFUND_PARTIAL',
+                            reason:'Sol·licitud de l’alumne',notes:'Acord <intern>',skip:true}});return this;},
+                    fail(){return this;},always(cb){cb();}
+                };
+            });
         },markup);
         await page.locator('[value="REFUND_PARTIAL"]').check();
         await page.locator('#prisma-cancellation-partial').fill('30,00');
@@ -58,6 +66,20 @@ const styles=['assets/vendor/bootstrap.min.css','assets/css/general.min.css','as
             assert.deepEqual(sizes.overflow,[]);
             assert.equal(sizes.primary,'rgb(72, 106, 169)');
             assert.equal(sizes.secondary,'rgb(240, 248, 255)');
+        }
+        await page.locator('[data-resume]').click();
+        const recorded=page.locator('.pr-recorded');
+        assert(await recorded.isVisible());
+        assert.match(await recorded.textContent(),/30,00.*60,00.*Acord <intern>.*Desactivat/);
+        assert.equal(await recorded.locator('intern').count(),0);
+        assert.equal(await page.locator('.pr-withdraw-actions button:visible').count(),1);
+        assert(await page.locator('.pr-draft').isHidden());
+        assert(await page.locator("[data-baixa-preflight]").isHidden());
+        assert.equal(await page.locator(".pr-withdraw-actions [data-bs-dismiss]").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(72, 106, 169)");
+        for (const width of [320,1280]) {
+            await page.setViewportSize({width,height:960});
+            assert(await page.locator('.modal-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+            await page.screenshot({path:'baixa-v4-resum-'+width+'.png'});
         }
         await page.evaluate(()=>document.querySelector('.modal-body').replaceChildren());
         assert.equal(await page.locator('.pr-withdraw-actions').count(),0);

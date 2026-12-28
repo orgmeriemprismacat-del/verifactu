@@ -91,6 +91,32 @@
         if (choice === 'REFUND_PARTIAL' && Number.isSafeInteger(refund) && refund > 0 && refund < paid) return 'Devolució pendent de '+euro(refund)+'; romanent a origen: '+euro(paid-refund)+'.';
         return null;
     }
+    function recordedSummary(reply) {
+        const d=reply?.recorded_decision;
+        if (reply?.ok!==true || reply.phase!=='COMPLETE' || typeof reply.withdrawal_reference!=='string'
+            || !/^CANCEL-[a-f0-9]{32}$/.test(reply.withdrawal_reference) || !decisionMessage(d)
+            || typeof d.reason!=='string' || !d.reason.trim() || typeof d.notes!=='string' || typeof d.skip!=='boolean'
+            || reply.expects_case!==['REFUND_TOTAL','REFUND_PARTIAL','REVIEW'].includes(d.choice)) return null;
+        const lines=[
+            ['Motiu',d.reason],
+            ['Tractament econòmic',({
+                NO_PAYMENT:'Sense cobrament. La baixa no extingeix cap deute acreditat.',
+                KEEP:'Conservar els diners a la inscripció original',
+                REFUND_TOTAL:'Devolució total sol·licitada',
+                REFUND_PARTIAL:'Devolució parcial sol·licitada',
+                REVIEW:'Revisió econòmica sol·licitada'
+            })[d.choice]]
+        ];
+        if (d.paid) lines.push(['Pagat en el moment de la baixa',euro(d.paid)]);
+        if (d.refund) lines.push(['Import sol·licitat a retornar',euro(d.refund)]);
+        if (d.keep) lines.push(['Import a conservar',euro(d.keep)]);
+        if (d.hold) lines.push(['Import a revisar',euro(d.hold)]);
+        if (d.notes.trim()) lines.push(['Observacions internes',d.notes]);
+        lines.push(['Correu a l’alumne/a',d.skip?'Desactivat':'Sol·licitat'],
+            ['Avisos interns','Resguard i Inscripcions. Avís a tutoria quan correspongui.']);
+        return lines;
+    }
+
     function connect(root, send, update) {
         const get = selector => root.querySelector(selector);
         const result = get('[data-result]');
@@ -421,6 +447,37 @@
                 result.textContent = (messages[reply.phase] || 'Operació iniciada. Continua la mateixa baixa.')
                     + (reply.prior_invoice ? ' Hi ha factura prèvia al cobrament.' : '')
                     + (Number.isInteger(reply.invoices) ? ' Factures relacionades al SIF · '+reply.invoices : '');
+                if (done) {
+                    const lines=recordedSummary(reply);
+                    const preflight=body?.querySelector("[data-baixa-preflight]");
+                    if (preflight) preflight.hidden=true;
+                    const draftCard=get('.pr-draft');
+                    if (draftCard) draftCard.hidden=true;
+                    if (lines) {
+                        result.replaceChildren();
+                        const title=document.createElement('h3');
+                        title.textContent='Baixa acadèmica registrada';
+                        const list=document.createElement('dl');
+                        list.className='pr-recorded';
+                        for (const [label,value] of lines) {
+                            const term=document.createElement('dt');
+                            const detail=document.createElement('dd');
+                            term.textContent=label;
+                            detail.textContent=value;
+                            list.append(term,detail);
+                        }
+                        const status=document.createElement('p');
+                        status.textContent=reply.expects_case
+                            ? 'Consulta l’estat actual a Gestió de devolucions. Aquest resum no acredita un retorn efectiu ni el lliurament dels correus.'
+                            : 'Aquest resum recull la decisió registrada. No acredita cap traspàs ni el lliurament dels correus.';
+                        result.append(title,list,status);
+                    }
+                    if (leave) {
+                        resume.hidden=true;
+                        leave.className='btn btn-primary';
+                        leave.textContent='Tanca';
+                    }
+                }
                 if (typeof reply.withdrawal_reference === 'string' && /^CANCEL-[a-f0-9]{32}$/.test(reply.withdrawal_reference)) {
                     const reference = document.createElement('p');
                     reference.className = 'small mt-2 mb-1';
@@ -472,7 +529,11 @@
             }).always(() => {
                 busy = false;
                 if (prepare) prepare.disabled = previousPrepareDisabled;
-                if (footer && root.isConnected) result.focus();
+                if (footer && root.isConnected) {
+                    result.focus({preventScroll:true});
+                    if (leave.classList.contains('btn-primary')) body.scrollTop=0;
+                    else result.scrollIntoView({block:'nearest'});
+                }
                 resume.disabled = false;
                 fields.disabled = disabled || fields.dataset.locked === '1';
                 update();

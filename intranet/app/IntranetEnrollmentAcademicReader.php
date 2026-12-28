@@ -305,7 +305,7 @@ final class IntranetEnrollmentAcademicReader
             . '<section class="my-3 border rounded p-3 text-start"><p class="titol-apartat">Estat del vincle PAY original</p>'
             . '<p>' . self::escape($link) . '</p><p class="small mb-0">Lectura puntual, no revoca cap intent, '
             . 'no acredita absència de callbacks tardans, ni deute o saldo zero. Les fonts s’han de revalidar abans d’executar.</p></section>'
-            . '</details><details><summary>Comprovacions pendents del mode transitori</summary>'
+            . '</details><details data-baixa-preflight><summary>Comprovacions pendents del mode transitori</summary>'
              . '<div class="alert alert-info" role="status"><strong>Mode transitori</strong>'
             . '<p>Abans de confirmar una baixa cal verificar les factures i cobraments SIF, els imports pendents, '
             . 'les fraccions, la titularitat del pagament i els enllaços PAY. Cal conservar el deute exigible '

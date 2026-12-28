@@ -121,6 +121,15 @@ final class IntranetCancellationCommand
         return array_intersect_key($intent,array_flip(['reason','notes','skip','choice','paid','refund','keep','hold']));
     }
 
+    /** Historical choice, not a current refund balance or a delivery receipt. */
+    private static function completed(string $request,array $intent): array
+    {
+        $tracking=self::tracking($request,$intent);
+        $response=['ok'=>true,'phase'=>'COMPLETE']+$tracking;
+        if ($tracking!==[]) $response['recorded_decision']=self::publicDraft($intent);
+        return $response;
+    }
+
     public static function automatic(array $row,array $snapshot,array $intent): bool
     {
         return $intent['choice']==='NO_PAYMENT' && $intent['paid']===0
@@ -665,7 +674,7 @@ final class IntranetCancellationCommand
                     'La matrícula no pertany al cens original del lot.');
             }
             if ($job && $job['phase']==='COMPLETE' && $row['state']==='X') {
-                return ['ok'=>true,'phase'=>'COMPLETE'] + self::tracking($job['request_id'],$savedIntent);
+                return self::completed($job['request_id'],$savedIntent);
             }
             if ($action==='propose_rectification') self::ensure($batch===null && $job && $job['phase']==='REVIEW','Cal una revisió de baixa oberta.');
             $recovery=$job && in_array($job['phase'],['ACADEMIC','BLOCKING_PAY','MOODLE_REVIEW'],true);
@@ -702,7 +711,7 @@ final class IntranetCancellationCommand
                                 && ($reply['request_id']??null)===$job['request_id'] && ($reply['state']??null)==='COMPLETED');
                         }
                         self::phase($db,$job['request_id'],'COMPLETE');
-                        return ['ok'=>true,'phase'=>'COMPLETE'] + self::tracking($job['request_id'],$intent);
+                        return self::completed($job['request_id'],$intent);
                     }
                 }
             }
@@ -1063,6 +1072,7 @@ final class IntranetCancellationCommand
                 default=>throw new RuntimeException('Revisa la resposta de baixa',503)
             };
             self::phase($db,$request,$phase);
+            if ($phase==='COMPLETE') return self::completed($request,$intent);
             return ['ok'=>true,'phase'=>$phase] + self::tracking($request,$intent);
         } finally {
             $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$lock]);
