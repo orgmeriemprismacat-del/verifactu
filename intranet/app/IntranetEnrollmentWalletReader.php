@@ -150,6 +150,8 @@ final class IntranetEnrollmentWalletReader
                 if (!is_int($n)||$n<0||$n>999999999999) throw new RuntimeException('Proposta no acreditada.',409);
                 $preview[$field]=$n;
             }
+            if ($action==='wallet_transfer_draft' && $preview['cents']!==$input['amount_cents'])
+                throw new RuntimeException('L’import de la proposta ha canviat.',409);
             $out+=['preview'=>$preview,'review_token'=>$result['review_token']];
         }
         return $out;

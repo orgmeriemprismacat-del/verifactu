@@ -1899,3 +1899,12 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-he
     flex:1 1 0;min-width:0;overflow-wrap:anywhere;
 }
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-header .btn-close {flex:0 0 36px}
+#prisma-modal-academic-enrollment .v3-money .v12-wallet-origin {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));
+    gap:8px;
+    align-items:end;
+    border-bottom:1px solid #dce5ef;
+    padding-bottom:10px;
+}
+#prisma-modal-academic-enrollment .v3-money .v12-wallet-origin > * {min-width:0;padding:0}
