@@ -1,0 +1,15 @@
+# CUR-010 — Revisió de bloquejos DEV de desament (28/12/2026)
+
+Base: decisió [DEC-CUR010-INTRA-ECONOMIC-HMAC-2026-12-28-01](../../../00-control/01-governanca/DEC-CUR010-INTRA-ECONOMIC-HMAC-2026-12-28-01.md), PR #2476. Sol·licitud de Meriem: revisar i corregir bloquejos de codi sense activar flags ni simulacions. No canvia cap política de negoci ni la frontera PAY/INTRA.
+
+## Correccions
+- El client general podia fallar en construir-se per un endpoint aliè a CUR010, o fer servir la URL de consulta de factures per a UC006 amb una signatura de cancel·lació. La nova fàbrica `forCourseStatus()` reutilitza la clau HMAC existent i té únicament les rutes DEV tipades (economia CUR010, avís activació, consulta de mètodes d'una matrícula, UC006 i revocació del vincle CURS). No depèn dels endpoints generals de facturació. El client dels fills UC006 i el lector de projecció adopten aquest àmbit exclusivament quan es tracta del lot CUR010. Altres consumidors no canvien. No hi ha credencials noves ni accés entre directoris.
+- Quan WEB ja ha confirmat la baixa però manca el bloqueig del vincle de PAY, el lector econòmic permet revalidar el vincle original i continuar el cas existent, únicament amb estat econòmic aplicat i titularitat exacta, sense intents/cobraments pendents. No es considera X com a prova de finalització. Un altre expedient, una decisió no aplicada, un vincle aliè o una prova absent mantenen el bloqueig.
+- Si l'ACK de tancament d'edició es perd en el mateix request que ha observat el commit WEB, amb la lease original encara activa es reconsulta el rebut i, si manca, es repeteix només la confirmació idempotent del mateix rebut, no l'escriptor WEB. No es reinterpreta una edició objectiu com a ACK en una nova petició.
+- El preflight distingeix error HMAC/ACL, gate PAY, connexions i instància MySQL diferent. Els errors de pas es registren amb acció i motiu allowlist, sense dades personals, SQL ni secrets. Els 409 dels propietaris mantenen la classe de conflicte i el missatge admès.
+
+## Evidència
+PHP WASM: lint de 10 fitxers PHP PASS. Contractes focals PASS: bridge i transport acotat (incloses configuracions alienes invàlides, endpoint UC006 i denegació de PROD), HMAC/lease i recuperació del cas original, quatre productors natius, avanç del coordinador i rebuig de reexecució incerta, composició canònica UC006/FAC044 i recuperació de preparació existent (34 comprovacions). No són execucions de negoci. No s'ha operat contra DEV ni modificat cap matrícula o correu.
+
+## Límit operatiu
+El desplegament FTP (PAY primer, INTRA després), els gates vigents, les migracions ja previstes, l'ACL, les connexions centralitzades i la instància física MySQL compartida segueixen requerint validació física. Les aprovacions econòmiques que ja existien no s'ometen. QA SMTP no equival a ACK natural; una anul·lació no terminal no es reobre automàticament. Acceptació real postmigració pendent, NO GO per activació fiscal. No hi ha migració nova, flag nou o activat, ni simulació de runtime.

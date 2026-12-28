@@ -21,8 +21,14 @@ final class Cur010IntranetEconomicPort
     public static function readiness(PDO $web,SifInternalApiClient $client,string $actor,array $roles):bool
     {
         $uuid=$web->query('SELECT @@server_uuid')->fetchColumn();
+        if (!is_string($uuid)||$uuid==='') throw new RuntimeException('INTRA_DEV_OWNER_CONNECTION_INVALID',503);
         $r=$client->courseStatusEconomics($actor,$roles,['action'=>'readiness','server'=>$uuid]);
-        return ($r['_http_status']??null)===200&&($r['ok']??null)===true&&($r['result']['ready']??null)===true;
+        if (($r['_http_status']??null)!==200||($r['ok']??null)!==true||!is_bool($r['result']['ready']??null)) {
+            $code=$r['code']??null;
+            throw new RuntimeException(in_array($code,['CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION'],true)
+                ?$code:'CUR010_ECONOMIC_API_UNAVAILABLE',503);
+        }
+        return $r['result']['ready'];
     }
     private function scalar(string $sql,array $args=[]):mixed
     {$q=$this->web->prepare($sql);if (!$q||!$q->execute($args)) throw new RuntimeException('CUR010_WEB_LEASE_UNAVAILABLE',503);return $q->fetchColumn();}
@@ -48,13 +54,21 @@ final class Cur010IntranetEconomicPort
         $roles=$this->roles;
         if (str_starts_with($action,'specialist_')) {
             require_once __DIR__.'/PendingRefundInbox.php';
-            if (!PendingRefundInbox::writable($this->actor,$roles)) throw new DomainException('CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE',403);
+            if (!PendingRefundInbox::writable($this->actor,$roles)) throw new DomainException('CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE',409);
             $roles=array_values(array_unique(array_merge($roles,['FAC044_READ','FAC044_WRITE'])));
         }
         $r=$this->client->courseStatusEconomics($this->actor,$roles,
             ['action'=>$action,'scope'=>$this->scope,'lease'=>$this->lease,'args'=>$args]);
-        if (!$this->held()||($r['_http_status']??null)!==200||($r['ok']??null)!==true||!is_array($r['result']??null))
-            throw new RuntimeException(in_array($r['code']??null,['CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE','CUR010_LEASE_LOST','CUR010_ADMISSION_LOST','CUR010_ROSTER_CHANGED','CUR010_SPECIALIST_LEASE_LOST'],true)?$r['code']:'CUR010_ECONOMIC_API_UNAVAILABLE',($r['_http_status']??null)===409?409:503);
+        if (!$this->held()) throw new DomainException('CUR010_LEASE_LOST',409);
+        if (($r['_http_status']??null)!==200||($r['ok']??null)!==true||!is_array($r['result']??null)) {
+            $code=$r['code']??null;
+            $safe=in_array($code,['CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE','CUR010_LEASE_LOST',
+                'CUR010_ADMISSION_LOST','CUR010_ROSTER_CHANGED','CUR010_SPECIALIST_LEASE_LOST','CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION'],true)
+                ?$code:'CUR010_ECONOMIC_API_UNAVAILABLE';
+            $status=$r['_http_status']??null;
+            if ($status===409) throw new DomainException($safe,409);
+            throw new RuntimeException($safe,in_array($status,[401,403],true)?403:503);
+        }
         return $r['result'];
     }
     private function acquire(string $name):void

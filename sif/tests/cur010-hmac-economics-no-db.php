@@ -59,5 +59,15 @@ try {
     $local=file_get_contents(__DIR__.'/../../intranet/app/Cur010NativeAcademicWriter.php');
     ok(str_contains($local,'UPDATE inscripcions')&&str_contains($local,'EnrollmentCancellationRuntime::withdrawal')
         &&!str_contains($local,'cur010_specialist_approval')&&!str_contains($local,'SET PAGAMENT'),'INTRA owns academic writer only');
+    $canRead=(new ReflectionClass(Cur010HmacEconomics::class))->getMethod('ordinaryLinkCandidate');
+    $block=[['SOURCE_TYPE'=>'CURS','REASON_CODE'=>'WITHDRAWAL','ACTOR_ID'=>'secretaria']];
+    $applied=['STATE'=>'ECONOMIC_FISCAL_APPLIED'];
+    ok($canRead->invoke(null,'0',null,[],'secretaria'),'ordinary fresh preflight');
+    ok(!$canRead->invoke(null,'0',$applied,$block,'secretaria'),'active row with blocked link is not fresh');
+    ok($canRead->invoke(null,'X',$applied,[],'secretaria'),'WEB committed before PAY block can recover original case');
+    ok($canRead->invoke(null,'X',$applied,$block,'secretaria'),'existing exact block permits original readback');
+    ok(!$canRead->invoke(null,'X',null,[],'secretaria'),'X without durable case is not authority');
+    ok(!$canRead->invoke(null,'X',['STATE'=>'DECISION_REQUIRED'],[],'secretaria'),'X without economic approval is not authority');
+    ok(!$canRead->invoke(null,'X',$applied,$block,'other'),'different actor block denied');
     echo "CUR010 economic HMAC offline contract PASS\n";
 } finally {foreach($old as $k=>$v)putenv($v===false?$k:$k.'='.$v);}

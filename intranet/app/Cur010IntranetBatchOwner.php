@@ -175,7 +175,21 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
                 $this->need($this->guard()&&$this->web->commit());
             } catch (Throwable $e) {if ($this->web->inTransaction()) $this->web->rollBack();throw $e;}
             $this->need($this->guard()&&CourseCancellationAcademicEffects::committedSnapshot($this->web,$m)===$snapshot);
-            $this->pay->call('edition_ack',['prepare'=>$prepare['uuid'],'snapshot'=>$snapshot]);
+            $ack=['prepare'=>$prepare['uuid'],'snapshot'=>$snapshot];
+            try {$this->pay->call('edition_ack',$ack);}
+            catch (Throwable $failure) {
+                // Same live request observed WEB COMMIT and retained the lease.
+                // Re-read durable ACK; if missing, only repeat the idempotent
+                // receipt operation, never the WEB writer or an uncertain commit.
+                if (!$this->guard()||$this->web->inTransaction()
+                    ||CourseCancellationAcademicEffects::committedSnapshot($this->web,$m)!==$snapshot) throw $failure;
+                $actual=$this->pay->call('edition_facts');
+                if ($actual['edition_commit']==='COMMITTED') {
+                    $this->need($actual['web_snapshot']===$snapshot);
+                } elseif ($actual['edition_commit']==='UNKNOWN') {
+                    $this->pay->call('edition_ack',$ack);
+                } else throw $failure;
+            }
             break;
         case 'OWNER_STAGE_SHARED_NOTICES':
             $prepared=CourseCancellationNoticeHandoff::prepareFromWeb($this->web,$m,$facts,$this->intranet,$this->user,fn()=>$this->guard());

@@ -538,6 +538,7 @@ final class IntranetCancellationCommand
         if($action==='prepare'&&$finalTicket===null&&trim((string)($payload['reason']??''))==='Baixa no aprovat i no pagat')
             throw new RuntimeException('Prepara la baixa des de Reclamació final de pagament (UC012).',409);
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+        $clientForOperation=static fn():SifInternalApiClient=>$batch===null?new SifInternalApiClient():SifInternalApiClient::forCourseStatus();
         $db=EnrollmentCancellationRuntime::webForCancellation();
         // The private owner acquires all family locks itself, before the
         // ordinary owner's single-row WEB lock. Never borrow that lock.
@@ -559,7 +560,7 @@ final class IntranetCancellationCommand
                         'La matrícula o el pagament ha canviat.');
                     // SIF preview owns the entire family lease. Do not call it
                     // while the ordinary WEB named lock is held by this session.
-                    $reply=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+                    $reply=$clientForOperation()->manageEnrollmentCancellation($actor,$roles,
                         ['action'=>'specialist_preview','id_insc'=>$id]);
                     self::ensure(($reply['_http_status']??null)===200&&($reply['ok']??false)===true
                         &&($reply['read_only']??false)===true&&in_array($reply['owner']??null,['PACK','GRUP','USOC'],true)
@@ -618,7 +619,7 @@ final class IntranetCancellationCommand
                 self::ensure(is_array($saved));
                 $intent=self::restoreIntent($saved,$job['input_hash']);
                 if ($intent['paid']===0 || getenv('INTRA_CANCELLATION_2008_PAID')==='1') {
-                    $client=new SifInternalApiClient();
+                    $client=$clientForOperation();
                     $status=$client->manageEnrollmentCancellation($actor,$roles,
                         ['action'=>'status','request_id'=>$job['request_id'],'id_insc'=>$id]);
                     $case=$status['case']??[];
@@ -653,7 +654,7 @@ final class IntranetCancellationCommand
             $projection=null;
             IntranetEnrollmentPaymentReader::read($id,$dni,$user,static function(array $p) use (&$projection):void {
                 $projection=$p;
-            });
+            },$batch===null?null:$clientForOperation());
             $paid=IntranetCancellationModal::cents($projection['PAGAMENT']??null);
             self::ensure($paid!==null && $paid===IntranetCancellationModal::cents($row['PAGAMENT'])
                 && ($paid>0 || ($projection['direct_evidence']??true)===false)
@@ -718,7 +719,7 @@ final class IntranetCancellationCommand
                     if ($digest!==$job['input_hash']) {
                         self::ensure($batch===null,'La preparació original del lot ha canviat. Cal conciliar-la.');
                         if ($job['phase']==='REVIEW') {
-                            $status=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+                            $status=$clientForOperation()->manageEnrollmentCancellation($actor,$roles,
                                 ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
                             self::ensure(($status['_http_status']??null)===200 && ($status['ok']??false)===true && ($status['case']['request_id']??null)===$request
                                 && ($status['case']['state']??null)==='DECISION_REQUIRED','Recupera la decisió existent abans de continuar.');
@@ -746,7 +747,7 @@ final class IntranetCancellationCommand
                     && in_array($payload['type'],['R1','R3','R4'],true)
                     && is_string($payload['facts']) && mb_strlen(trim($payload['facts']))>=12 && mb_strlen($payload['facts'])<=4000,
                     'Completa les dades i el motiu fiscal de la proposta.');
-                $reply=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+                $reply=$clientForOperation()->manageEnrollmentCancellation($actor,$roles,
                     ['action'=>'propose_grouped_rectification','request_id'=>$job['request_id'],'id_insc'=>$id,
                      'preview_only'=>getenv('INTRA_MANUAL_RECTIFICATION_WORKSPACE_WRITE_ENABLED')!=='1']+$payload);
                 self::ensure(($reply['_http_status']??null)===200 && ($reply['ok']??null)===true
@@ -761,7 +762,7 @@ final class IntranetCancellationCommand
             $approved=false;
             if ($job && $action!=='prepare' && getenv('INTRA_CANCELLATION_2008_PAID')==='1'
                 && ($paid>0 || $job['phase']==='REVIEW' || $recovery)) {
-                $status=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+                $status=$clientForOperation()->manageEnrollmentCancellation($actor,$roles,
                     ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
                 $case=$status['case']??[];
                 if (($case['decision']['mode']??null)==='INTRA_2008') {
@@ -781,14 +782,14 @@ final class IntranetCancellationCommand
                 $individualPreview = $phase==='PREPARING' && $batch===null && $finalTicket===null
                     && isset($intent['notices'],$intent['mail']);
                 if ($individualPreview && !isset($status)) {
-                    $status=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+                    $status=$clientForOperation()->manageEnrollmentCancellation($actor,$roles,
                         ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
                 }
                 if (($batch!==null && $phase==='PREPARING')
                     || ($individualPreview && ($status['case']['state']??null)==='DECISION_REQUIRED')) {
                     // Recover the existing preview, never re-execute an
                     // economic decision or turn an unknown response into READY.
-                    $client=new SifInternalApiClient();
+                    $client=$clientForOperation();
                     if (!isset($status)) $status=$client->manageEnrollmentCancellation($actor,$roles,
                         ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
                     if ($batchGuard!==null) $batchGuard();
@@ -806,7 +807,7 @@ final class IntranetCancellationCommand
                     // Show the last persisted review, even on a newly opened
                     // modal. Status is read-only: do not refresh its revision,
                     // reserve funds or imply that the evidence is current.
-                    if (!isset($status)) $status=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+                    if (!isset($status)) $status=$clientForOperation()->manageEnrollmentCancellation($actor,$roles,
                         ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
                     $case=$status['case']??[];
                     if (($status['_http_status']??null)===200 && ($status['ok']??false)===true
@@ -821,7 +822,7 @@ final class IntranetCancellationCommand
                 }
                 return $response + self::tracking($request,$intent);
             }
-            $client=new SifInternalApiClient();
+            $client=$clientForOperation();
             $links=new SifPaymentLinkAdminService($client);
             $workflow=new EnrollmentCancellationWorkflow(
                 static function($a,$r,$p) use($client,$intent,$approved,$job,$row,$action,$request,$finalTicket,$id,$batchGuard) {
