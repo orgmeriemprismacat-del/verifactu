@@ -270,3 +270,12 @@
 #uc012-defaulters .morosos-entity-col-35 { width: 35%; }
 #uc012-defaulters .morosos-entity-col-13 { width: 13%; }
 #uc012-defaulters .morosos-entity-col-20 { width: 20%; }
+
+/* Clickable Yes/No chip: no duplicated visible checkbox, full keyboard access. */
+#uc012-defaulters .morosos-claim-control { cursor: default; }
+#uc012-defaulters button.morosos-batch-row { width: 100%; border: 0; min-height: 2rem; cursor: pointer; font-family: inherit; }
+#uc012-defaulters button.morosos-batch-row:hover:not(:disabled) { filter: brightness(.96); }
+#uc012-defaulters button.morosos-batch-row:disabled { cursor: not-allowed; }
+#uc012-defaulters .morosos-action-dialog { width: min(94vw, 520px); }
+#uc012-defaulters #morosos-action-message { margin: 0 0 1.1rem; text-align: left; white-space: pre-line; font-size: .95rem; line-height: 1.5; }
+#uc012-defaulters .morosos-action-footer { justify-content: flex-end; }
