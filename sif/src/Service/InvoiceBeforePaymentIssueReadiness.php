@@ -94,6 +94,10 @@ final class InvoiceBeforePaymentIssueReadiness
                 elseif (str_starts_with($detail, 'UC091 ') || str_starts_with($detail, 'UC004 original group pricing differs'))
                     $code = 'UC004_ISSUE_GROUP_EVIDENCE_BLOCKED';
             }
+            if ($status === 409 && self::conflictCode($error) === 'UC004_CONFLICT_COMMERCIAL_EVIDENCE'
+                && str_starts_with($error->getMessage(), 'Group commercial ')) {
+                $code = 'UC004_ISSUE_GROUP_EVIDENCE_BLOCKED';
+            }
             // No fiscal ID, address, SQL, mail address or raw exception text.
             $ref = substr(hash('sha256', (string) ($context['request_id'] ?? '')), 0, 16);
             $diagnostic = self::databaseDiagnostic($error);
@@ -101,7 +105,8 @@ final class InvoiceBeforePaymentIssueReadiness
             error_log('SIF_UC004_ISSUE_PREFLIGHT ref='.$ref.' code='.$code.' http='.$status
                 .' kind='.get_class($error).' sqlstate='.$diagnostic['sqlstate']
                 .' mysql_errno='.($diagnostic['mysql_errno'] ?? 'NONE')
-                .' phase='.($diagnostic['phase'] ?? $stage));
+                .' phase='.($diagnostic['phase'] ?? $stage)
+                .' group_reason='.self::groupConflictReason($error));
             $result = ['code' => $code, 'reference' => $ref];
             if ($status===409) $result['conflict_code']=self::conflictCode($error);
             if ($diagnostic['phase'] !== null) $result['phase'] = $diagnostic['phase'];
@@ -132,9 +137,33 @@ final class InvoiceBeforePaymentIssueReadiness
             return 'UC004_CONFLICT_ADMISSION';
         if (preg_match('/^(?:UC004 specialist coverage changed|UC004 commercial product already materialized|UC004 overlapping active fiscal roots|UC004 staged root not already materialized|UC004 existing family requires its verified fiscal recipient|One or more selected inscriptions are already claimed|One or more INSCRIPCIO origins are already claimed|Invoice-before-payment conflicts with an existing SIF invoice|UC004 existing invoice does not match the accepted command|UC004 original fiscal acceptance |UC004 original coverage differs|Idempotency key already exists with different payload)/D',$message))
             return 'UC004_CONFLICT_EXISTING_COVERAGE';
-        if (preg_match('/^(?:UC004 original group pricing |UC004 initial WEB evidence changed|UC004 initial WEB baseline changed|UC004 complete WEB family changed|UC004 accepted GRUP quote changed|UC004 specialist price or family differs|UC004 new materialization requires complete price|UC004 historical receipt attribution changed|UC091 )/D',$message))
+        if (preg_match('/^(?:Group commercial |Group responsible |Group participant |Frozen commercial participant document |UC004 original group pricing |UC004 initial WEB evidence changed|UC004 initial WEB baseline changed|UC004 complete WEB family changed|UC004 accepted GRUP quote changed|UC004 specialist price or family differs|UC004 new materialization requires complete price|UC004 historical receipt attribution changed|UC091 )/D',$message))
             return 'UC004_CONFLICT_COMMERCIAL_EVIDENCE';
         return 'UC004_CONFLICT_UNCLASSIFIED';
+    }
+
+    /** Fixed safe categories for DEV diagnosis, with no IDs or amounts. */
+    public static function groupConflictReason(\Throwable $error): string
+    {
+        $message=$error->getMessage();
+        foreach ([
+            'Group commercial operation identity '=>'OPERATION_IDENTITY',
+            'Group commercial operation net '=>'NET_AMOUNT',
+            'Group commercial operation price snapshot '=>'PRICE_SNAPSHOT',
+            'Group commercial operation gross/discount '=>'GROSS_DISCOUNT',
+            'Group commercial net-only family '=>'MEMBER_SCOPE',
+            'Group commercial net-only payer '=>'PAYER',
+            'Group commercial net-only participant '=>'PARTICIPANT',
+            'Group commercial net-only line '=>'LINE_PROVENANCE',
+            'Group commercial net-only product '=>'MISSING_PRODUCT',
+            'Group commercial line '=>'PRODUCT_LINE',
+            'Group responsible '=>'PAYER',
+            'Group participant '=>'PARTICIPANT',
+            'Frozen commercial participant document '=>'PARTICIPANT_DOCUMENT',
+        ] as $prefix=>$reason) {
+            if (str_starts_with($message,$prefix)) return $reason;
+        }
+        return 'NONE';
     }
 
     /** Safe diagnostics only; never expose SQL, credentials, or raw exception messages. */
@@ -143,7 +172,7 @@ final class InvoiceBeforePaymentIssueReadiness
         $result = ['code'=>null, 'sqlstate'=>'NONE', 'mysql_errno'=>null, 'phase'=>null,'denied_command'=>null,'denied_table'=>null];
         $phases = ['RUNTIME','SIF_TRANSACTION','WEB_SNAPSHOT','WEB_ENROLLMENT_ENGINE',
             'WEB_EDITION_ADMISSION','WEB_ENROLLMENT_SCOPE','WEB_USOC_QUOTE','SIF_REDSYS_ATTEMPTS','WEB_COMMERCIAL_FAMILY',
-            'SIF_COMMERCIAL_HISTORY','WEB_GROUP_SNAPSHOT','WEB_GROUP_QUOTE','WEB_GROUP_MEMBERS',
+            'SIF_COMMERCIAL_HISTORY','SIF_GROUP_COMMERCIAL_ADMISSION','WEB_GROUP_SNAPSHOT','WEB_GROUP_QUOTE','WEB_GROUP_MEMBERS',
             'SIF_RECEIPT_HISTORY','WEB_IDPAG_SCOPE','SIF_EXISTING_COVERAGE','WEB_LIFECYCLE_ADMISSION'];
         for ($cause = $error; $cause !== null; $cause = $cause->getPrevious()) {
             if ($cause instanceof SifException && str_starts_with($cause->getMessage(), 'UC004_SQL_')) {

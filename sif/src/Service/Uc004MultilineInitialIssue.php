@@ -120,6 +120,10 @@ final class Uc004MultilineInitialIssue
                     (new LegacyGroupInvoicePayloadBuilder())->build($snapshot);
                 $familyScope=array_filter($scope,static fn($r)=>$r['kind']===$kind&&$r['image']['idpag']===$idpag);
                 $family=self::qualifyFamily($account,$familyScope,$kind,$idpag,$raw,$native,$history,$kind==='GRUP');
+                if($kind==='GRUP'){
+                    $phase='SIF_GROUP_COMMERCIAL_ADMISSION';
+                    (new GroupInvoiceCommercialStager(new UuidGenerator()))->assertExistingSnapshot($sif,$snapshot,$native,$idpag);
+                }
                 $family['raw_snapshot']=$raw;$family['snapshot']=$snapshot;
                 if($history!==null){
                     $recipient=\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::billingIdentity($payload['billing'])['recipient_key'];

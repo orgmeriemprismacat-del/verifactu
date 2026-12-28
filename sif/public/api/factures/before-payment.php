@@ -298,7 +298,8 @@ try {
         $source=basename((string)($origin['file']??$exception->getFile()));
         if(!preg_match('/^[A-Za-z0-9_-]+\.php$/D',$source))$source='UNKNOWN';
         error_log('SIF_UC004_CONFLICT ref='.$diagnosticRef.' stage='.$stage.' code='.$code
-            .' kind='.get_class($exception).' source='.$source.':'.(int)($origin['line']??$exception->getLine()));
+            .' kind='.get_class($exception).' source='.$source.':'.(int)($origin['line']??$exception->getLine())
+            .' group_reason='.InvoiceBeforePaymentIssueReadiness::groupConflictReason($exception));
         JsonResponse::send(['ok'=>false,'code'=>$code,'reference'=>$diagnosticRef,'error'=>'UC004 conflict; review before confirming'],409);
     } else {
         JsonResponse::fromThrowable($exception);
