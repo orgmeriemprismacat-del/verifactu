@@ -248,8 +248,12 @@ try {
             $phase='FUND_EVIDENCE';
             // Read-only private evidence composition; never opens the public
             // course-terms writer or toggles its feature flag.
-            $sifFac028ReadOnlyProviders=true;
-            $providers=require dirname(__DIR__,3).'/config/course-terms.php';
+            // Resolve private fund providers only for canonical CURS
+            // delivery. An unrelated provider cannot block historical DEV.
+            $providers=static function():array {
+                $sifFac028ReadOnlyProviders=true;
+                return require dirname(__DIR__,3).'/config/course-terms.php';
+            };
         }
         $phase='WEB_CONNECTION';
         $web=ConnectionFactory::makeLegacy($config);

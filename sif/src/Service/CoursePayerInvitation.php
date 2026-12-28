@@ -62,7 +62,16 @@ final class CoursePayerInvitation
     /** Caller holds the OTP, CURS and WEB locks and has checked the actual recipient. */
     public static function issue(PDO $db,PDO $web,array $job,array $profile,array $providers, bool $defaulter = false): ?string
     {
-        if (!self::enabled()||$db===$web||$db->inTransaction()||!$web->inTransaction()) return null;
+        // Ordinary unrotated DEFAULTER contacts do not need Payer V2
+        // change/rotation activation when the real canonical checkout is
+        // already authorized. Retain every OTP/revocation/cutover gate.
+        $ordinaryDefaulter=$defaulter && ($profile['rotate']??null)===false
+            && ($job['authorization_uuid']??null)===null && getenv('SIF_ENV')==='development';
+        if (!self::enabled() && $ordinaryDefaulter) {
+            try { HistoricalPaymentAccess::assertCanonicalGates('CURS',true); }
+            catch (\RuntimeException) { return null; }
+        } elseif (!self::enabled()) return null;
+        if ($db===$web||$db->inTransaction()||!$web->inTransaction()) return null;
         $row=self::readEligible($db,$web,$job,$profile,false,$defaulter);
         if ($row===null||!$db->beginTransaction()) return null;
         try {
