@@ -116,7 +116,7 @@ class MailSMTPComvive {
       try { $mailer=IntranetPrivateDependencies::newMailer(); }
       catch (RuntimeException) { return 'review'; }
       $mailer->CharSet='UTF-8';
-      if (!MailConfig::configure($mailer,$auth[0],$auth[1],$auth[0])) return 'not_sent';
+      if (!MailConfig::configureCur010Qa($mailer,$auth[0],$auth[1],$qa)) return 'not_sent';
       if (!$mailer->setFrom($auth[0],$auth[2])
           || !$mailer->addReplyTo($envelope['reply_to'],$envelope['reply_to_name'])
           || !$mailer->addAddress($envelope['recipient'],$envelope['recipient_name']))
@@ -125,7 +125,8 @@ class MailSMTPComvive {
       $mailer->msgHTML($envelope['html']);
       if (getenv('SIF_ENV')!=='development' || getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
           || trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'))!==$qa) return 'not_sent';
-      return MailConfig::send($mailer)?'qa':'review';
+      $result=MailConfig::sendCur010Qa($mailer,$qa);
+      return $result==='sent'?'qa':($result==='blocked'?'not_sent':'review');
    }
 
    // Shared by delivery and preview. Never construct a mailer to preview.

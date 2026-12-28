@@ -5775,3 +5775,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-MULTILINIA-RETORN-CONJUNT-APLICACIONS-2026-12-28-01
 
 [Retorn conjunt USOC, matrícula, línies lliures i aplicacions múltiples](DEC-UC004-MULTILINIA-RETORN-CONJUNT-APLICACIONS-2026-12-28-01.md): coordinació FAC044 d'un rebut físic amb titularitats i reserves separades; journal v3, selectors d'aplicació signats, reconciliació per expedient i continuïtat WEB. Sense migració, desplegament ni flags. Acceptació MySQL/HTTP/TPV pendent.
+
+### 28/12/2026 · DEC-INTRA-CORREU-WORKSPACE-AUDITORIA-2026-12-28-01
+
+[Auditoria transversal SMTP INTRANET](./DEC-INTRA-CORREU-WORKSPACE-AUDITORIA-2026-12-28-01.md): acordada per Meriem, MailConfig i perfils PAY compatibles amb Workspace relay i Comvive, QA restringida dels propietaris UC071/CUR010, contingència de migració vençuda retirada. Cap flag, ACL, DDL ni desplegament; SMTP/recepció d'entorn NV.

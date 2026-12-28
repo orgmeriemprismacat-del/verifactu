@@ -66,10 +66,11 @@ try {
                 $present++;
             }
         }
-        if ($present > 0 && $present < count($keys)) {
+        $configured=\Prisma\Sif\Service\NotificationPhpMailerTransport::runtimeSmtpConfigurationValid();
+        if ($present > 0 && !$configured) {
             throw new \RuntimeException('WORKER_ALERT_SMTP_PROFILE_INCOMPLETE');
         }
-        if ($present === count($keys)) {
+        if ($configured) {
             $smtp = [
                 'host' => getenv('SIF_SMTP_HOST'),
                 'port' => getenv('SIF_SMTP_PORT') ?: '587',

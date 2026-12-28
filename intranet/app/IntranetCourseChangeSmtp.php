@@ -31,17 +31,16 @@ final class IntranetCourseChangeSmtp
         self::check($q->execute(['autentificacioSecretaria']));
         $rows=$q->fetchAll(PDO::FETCH_COLUMN);
         self::check(count($rows)===1&&is_string($rows[0])&&strlen($rows[0])<=1024&&strpbrk($rows[0],"\r\n\0")===false);
-        $p=explode('|',$rows[0]);self::check(count($p)===3);
+        require_once __DIR__.'/MailConfig.php';
+        $p=MailConfig::normalizeSmtpProfile($rows[0]);
+        self::check($p!==null && MailConfig::tpvIncidentQaRecipient()===$qa);
         [$username,$password,$name]=$p;
-        $username=trim($username);$name=trim($name);
-        self::check(filter_var($username,FILTER_VALIDATE_EMAIL)!==false&&trim($password)!==''&&$name!=='');
-        // Original private vendor and signature helper; no fallback to mail().
-        $autoload=dirname(__DIR__).'/private/vendor/PHPMailerAutoload.php';
-        self::check(is_file($autoload));
-        require_once $autoload;
+        require_once __DIR__.'/IntranetPrivateDependencies.php';
+        // Validate the private dependency before any durable claim.
+        $probe=IntranetPrivateDependencies::newMailer();
+        self::check(MailConfig::configureCourseChangeQa($probe,$username,$password,$qa));
         require_once __DIR__.'/Text.php';
         require_once __DIR__.'/MailSMTPComvive.php';
-        self::check(class_exists('PHPMailer'));
         $author=trim($user->getNom()->get().' '.$user->getCognom()->get());
         $department=trim($user->getDepart()->get());
         self::check($author!==''&&$department!=='');
@@ -175,8 +174,8 @@ final class IntranetCourseChangeSmtp
             $base=['key_sha256'=>hash('sha256',$key),'manifest'=>$manifest,'scope'=>$scope];
             // Persist a claim before SMTP. A crash here produces manual review,
             // not a second message, and never an invented success receipt.
-            $this->save($file,$base+['status'=>'IN_FLIGHT']);
             if ($this->canonicalTransport!==null) {
+                $this->save($file,$base+['status'=>'IN_FLIGHT']);
                 $ref=($this->canonicalTransport)($key,$manifest,$job,$natural,$this->signature);
                 self::check(is_string($ref)&&trim($ref)!==''&&strlen($ref)<=120&&strpbrk($ref,"\r\n\0")===false);
                 $receipt=hash('sha256','UC071_SIF_SMTP_ACCEPTED_V1:'.$ref.':'.$scope);
@@ -184,11 +183,10 @@ final class IntranetCourseChangeSmtp
                 return $receipt;
             }
             [$username,$password,$name]=$this->profile;
-            $mail=new PHPMailer(true);
-            $mail->isSMTP();$mail->CharSet='UTF-8';$mail->SMTPDebug=0;$mail->Host='prisma.cat';
-            $mail->Port=587;$mail->SMTPSecure='tls';$mail->SMTPAuth=true;
-            $mail->Username=$username;$mail->Password=$password;$mail->Timeout=20;
-            self::check($mail->setFrom($username,$name)&&$mail->addReplyTo($username,$name)
+            $mail=IntranetPrivateDependencies::newMailer();
+            self::check(MailConfig::configureCourseChangeQa($mail,$username,$password,$this->qa));
+            $mail->CharSet='UTF-8';$mail->Timeout=20;
+            self::check($mail->setFrom($username,$name)&&$mail->addReplyTo($this->qa,'QA DEV')
                 &&$mail->addAddress($this->qa,'QA DEV'));
             // The Message-ID is stable for manual SMTP reconciliation.
             $messageId='<uc071.'.hash('sha256',$key.':'.$manifest).'@prisma.cat>';
@@ -196,7 +194,8 @@ final class IntranetCourseChangeSmtp
             $banner='<p>Simulació DEV · destinatari previst: '.htmlspecialchars($natural,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>';
             $mail->Body=$banner.$job['html'].$this->signature;
             $mail->AltBody='Simulació DEV · destinatari previst: '.$natural."\n".$job['text'];
-            self::check($mail->send()===true);
+            $this->save($file,$base+['status'=>'IN_FLIGHT']);
+            self::check(MailConfig::sendCourseChangeQa($mail,$this->qa)==='sent');
             $receipt=hash('sha256','UC071_SMTP_ACCEPTED_V1:'.$messageId.':'.$scope);
             $this->save($file,$base+['status'=>'ACCEPTED','receipt'=>$receipt]);
             return $receipt;
