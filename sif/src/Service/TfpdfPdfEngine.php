@@ -176,9 +176,17 @@ final class TfpdfPdfEngine implements PdfEngineInterface
      *   htdocs/private/assets/fonts/Roboto-Regular.ttf
      *   htdocs/private/assets/fonts/Roboto-Bold.ttf
      */
-    private function registerPrivateRobotoFonts(\tFPDF $pdf): void
+    public function assertFiscalRuntimeReady(): void
     {
-        $private = dirname(__DIR__, 2) . '/private';
+        if (!class_exists(PrismaTfpdfCanvas::class) || !class_exists(PrismaBrandedTfpdfInvoiceLayout::class)) {
+            throw SifException::unavailable('Branded PDF layout runtime is not deployed');
+        }
+        self::privateRobotoDirectory(dirname(__DIR__, 2));
+    }
+
+    private static function privateRobotoDirectory(string $applicationRoot): string
+    {
+        $private = $applicationRoot . '/private';
         $assets = $private . '/assets';
         $directory = $assets . '/fonts';
         if (!is_dir($private) || is_link($private)
@@ -216,7 +224,14 @@ final class TfpdfPdfEngine implements PdfEngineInterface
             if (constant('_SYSTEM_TTFONTS') !== $prefix) {
                 throw SifException::conflict('Private font directory conflicts with PDF runtime');
             }
-        } else {
+        }
+        return $prefix;
+    }
+
+    private function registerPrivateRobotoFonts(\tFPDF $pdf): void
+    {
+        $prefix = self::privateRobotoDirectory(dirname(__DIR__, 2));
+        if (!defined('_SYSTEM_TTFONTS')) {
             define('_SYSTEM_TTFONTS', $prefix);
         }
         $pdf->AddFont('Roboto', '', 'Roboto-Regular.ttf', true);

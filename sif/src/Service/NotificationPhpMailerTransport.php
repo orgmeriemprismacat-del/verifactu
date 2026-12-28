@@ -32,7 +32,7 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         // Reuse the PAY/SIF-local, existing PHPMailer from current main.
         $src = dirname(__DIR__, 2) . '/vendor/phpmailer/src';
         foreach (['Exception.php', 'PHPMailer.php', 'SMTP.php'] as $file) {
-            if (!is_file($src . DIRECTORY_SEPARATOR . $file)) {
+            if (!is_file($src . DIRECTORY_SEPARATOR . $file) || !is_readable($src . DIRECTORY_SEPARATOR . $file)) {
                 throw new \RuntimeException('Private PHPMailer source is unavailable');
             }
         }
@@ -42,8 +42,18 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         if (!in_array(strtolower((string) ($config['security'] ?? 'tls')), ['tls', 'ssl'], true)) {
             throw new \RuntimeException('Notification SMTP TLS mode is invalid');
         }
+        // The OTP service constructs this transport before reserving the
+        // hourly challenge. Missing TLS must fail here, not after a claim.
+        if (!in_array('tls', stream_get_transports(), true)) {
+            throw new \RuntimeException('Private SMTP TLS unavailable');
+        }
         foreach (['Exception.php', 'SMTP.php', 'PHPMailer.php'] as $file) {
             require_once $src . DIRECTORY_SEPARATOR . $file;
+        }
+        foreach (['Exception', 'SMTP', 'PHPMailer'] as $class) {
+            if (!class_exists('PHPMailer\\PHPMailer\\' . $class, false)) {
+                throw new \RuntimeException('Private PHPMailer class unavailable');
+            }
         }
     }
 
@@ -202,7 +212,9 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         $mail->SMTPAutoTLS = true;
         $mail->Timeout = min(60, max(5, (int) ($this->config['timeout_seconds'] ?? 20)));
         $mail->CharSet = 'UTF-8';
-        $mail->setFrom((string) $this->config['from_email'], (string) ($this->config['from_name'] ?? 'PrisMa'));
+        if ($mail->setFrom((string) $this->config['from_email'], (string) ($this->config['from_name'] ?? 'PrisMa')) !== true) {
+            throw new \RuntimeException('Notification SMTP sender could not be prepared');
+        }
         $destination = ($this->config['env'] ?? '') === 'development'
             ? (string) $this->config['dev_test_recipient']
             : $recipient;
@@ -249,8 +261,8 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             throw new \RuntimeException('Invalid notification recipient name');
         }
         $addressAdded = $mail->addAddress($destination, ($this->config['env'] ?? '') === 'development' ? '' : $toName);
-        if ($giftFiscal && $addressAdded !== true) {
-            throw new \RuntimeException('REGAL fiscal SMTP recipient could not be prepared');
+        if ($addressAdded !== true) {
+            throw new \RuntimeException('Notification SMTP recipient could not be prepared');
         }
 
         // The exact same SMTP message (including its PDF attachments) is
@@ -299,9 +311,11 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             if (!filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
                 throw new \RuntimeException('Invalid SIF SMTP reply-to');
             }
-            $mail->addReplyTo(($this->config['env'] ?? '') === 'development'
+            if ($mail->addReplyTo(($this->config['env'] ?? '') === 'development'
                 ? $destination : $replyTo,
-                ($this->config['env'] ?? '') === 'development' ? '' : $replyName);
+                ($this->config['env'] ?? '') === 'development' ? '' : $replyName) !== true) {
+                throw new \RuntimeException('Notification SMTP reply-to could not be prepared');
+            }
         }
         $mail->Subject = (string) ($message['subject'] ?? '');
         $mail->Body = (string) ($message['html'] ?? '');
@@ -318,8 +332,8 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
                 \PHPMailer\PHPMailer\PHPMailer::ENCODING_BASE64,
                 'application/pdf'
             );
-            if ($giftFiscal && $attachmentAdded !== true) {
-                throw new \RuntimeException('REGAL fiscal SMTP attachment could not be prepared');
+            if ($attachmentAdded !== true) {
+                throw new \RuntimeException('Notification SMTP attachment could not be prepared');
             }
         }
         if ($giftFiscal) {

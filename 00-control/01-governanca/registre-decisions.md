@@ -1,3 +1,7 @@
+## 2026-12-28 · DEC-INTRA-FAC036-DOCUMENTS-OTP-MAIL-2026-12-28-01
+
+**Encàrrec de Meriem:** corregir els bloquejos de correu, OTP i PDF de Factura manual, main transitori, cap flag. OTP recuperable després de recàrrega/error; SMTP comprova TLS i construcció completa del missatge; worker PDF valida dependències privades i BD abans de reclamar; informe segur fins i tot en error de bootstrap. [Decisió](DEC-INTRA-FAC036-DOCUMENTS-OTP-MAIL-2026-12-28-01.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC036-DOCUMENTS-OTP-MAIL-DEV-2026-12-28.md). 3 Node, 6 PHP WASM i 11 lints PASS; sense DDL, secrets, activació o enviaments; DEV real NV.
+
 ## 2026-12-28 · DEC-INTRA-CSP-DOCUMENTS-NOTIFICACIONS-2026-12-28-01 — CSP documental amb notificacions
 
 **ACORDADA per Meriem:** corregir el bloqueig real de marc blob de factura manual i UC004 preservant les CSP específiques quan es carreguen notificacions. [Decisió](DEC-INTRA-CSP-DOCUMENTS-NOTIFICACIONS-2026-12-28-01.md). PHP WASM reprodueix l'error i 10 casos ON/OFF PASS; no canvia ACL/CSRF/gates/flags. HTTP/visual/PDF DEV i FTP NV.
