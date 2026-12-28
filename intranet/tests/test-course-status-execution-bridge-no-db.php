@@ -39,7 +39,9 @@ try {
     check($get('studentEconomicsUrl')==='https://pay-dev.prisma.cat/api/students/economics.php','scoped read URL');
     $scope=$ref->getMethod('assertScopedRequest');
     foreach ([
-        ['/api/courses/course-status.php',['action'=>'readiness']],
+        ['/api/courses/course-status.php',['action'=>'readiness','server'=>'test-server']],
+        ['/api/courses/course-status.php',['action'=>'cancellation_readiness','server'=>'test-server']],
+        ['/api/courses/course-status.php',['action'=>'admission_readiness','scope'=>['edition_id'=>'2027:01:ACO','request_id'=>str_repeat('a',32),'actor'=>'operator'],'lease'=>['server'=>'test-server','connection'=>'42'],'args'=>[]]],
         ['/api/courses/course-status.php',['action'=>'edition_ack']],
         ['/api/enrollment-cancellations/manage.php',['action'=>'course_cancellation_child']],
         ['/api/enrollment-cancellations/manage.php',['action'=>'execute']],
@@ -52,10 +54,25 @@ try {
         ['/api/students/economics.php',['action'=>'payment_method_search','enrollment_ids'=>[1,2]],'https://pay-dev.prisma.cat'],
         ['/api/enrollment-cancellations/manage.php',['action'=>'specialist_preview'],'https://pay-dev.prisma.cat'],
         ['/api/courses/course-status.php',['action'=>'readiness'],'https://pay.prisma.cat'],
+        ['/api/courses/course-status.php',['action'=>'cancellation_readiness'],'https://pay.prisma.cat'],
+        ['/api/courses/course-status.php',['action'=>'admission_readiness'],'https://pay.prisma.cat'],
     ] as [$path,$payload,$origin]) {
         $blocked=false;try {$scope->invoke($client,$origin.$path,$path,$payload);}catch(RuntimeException $e){$blocked=$e->getCode()===403;}
         check($blocked,'out-of-scope operation rejected');
     }
+    // Real client allowlist must also accept every literal action used by the INTRA port/owner.
+    foreach (['Cur010IntranetEconomicPort.php','Cur010IntranetBatchOwner.php'] as $file) {
+        $code=file_get_contents(__DIR__.'/../app/'.$file);
+        preg_match_all("/->call\\('([a-z_]+)'/",$code,$matches);
+        foreach (array_unique($matches[1]) as $action)
+            $scope->invoke($client,'https://pay-dev.prisma.cat/api/courses/course-status.php','/api/courses/course-status.php',['action'=>$action]);
+    }
+    $response=new ReflectionMethod(Cur010IntranetEconomicPort::class,'cancellationResponse');
+    check($response->invoke(null,['ok'=>true,'_http_status'=>200,'result'=>['ready'=>true,'diagnostic'=>'RUNTIME_READY']],'meriem_developer')['ready']===true,'current PAY readiness accepted');
+    $oldProtocol=$response->invoke(null,['ok'=>true,'_http_status'=>200,'result'=>['qualified'=>false]],'meriem_developer');
+    check($oldProtocol['ready']===false&&str_contains($oldProtocol['diagnostic'],'contracte antic'),'old PAY contract explicitly identified');
+    $denied=$response->invoke(null,['ok'=>false,'_http_status'=>403,'code'=>'CUR010_PAY_ACL','secret'=>'not for display'],'meriem_developer');
+    check($denied['ready']===false&&str_contains($denied['diagnostic'],'HTTP 403')&&!str_contains($denied['diagnostic'],'not for display'),'safe upstream reason');
     putenv('SIF_ENV=production');$blocked=false;
     try{SifInternalApiClient::forCourseStatus();}catch(RuntimeException){$blocked=true;}
     check($blocked,'production construction rejected');putenv('SIF_ENV=development');

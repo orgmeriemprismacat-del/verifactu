@@ -6001,3 +6001,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-MANUAL-PARITY-PREVIEW-WIRE-2026-12-28-01
 
 [Acord Meriem, targetes de conceptes i correcció de revisió](./DEC-UC004-MANUAL-PARITY-PREVIEW-WIRE-2026-12-28-01.md): camps calculats gris neutre, paritat estructural Factura manual, separació de preview fidel i admissió V7, diagnòstic segur. 24 Node (contracte PHP–JS), 35 V7, 45 lector i lint PASS; visual/MySQL/HTTP/FTP DEV NV. Sense flags ni DDL.
+
+### 28/12/2026 · DEC-CUR010-CONTRACTE-HMAC-ADMISSIO-2026-12-28-01
+
+[Correcció i traçabilitat](DEC-CUR010-CONTRACTE-HMAC-ADMISSIO-2026-12-28-01.md): incorporar les dues accions d’admissió al client HMAC CUR010 DEV existent que les rebutjava localment; diagnòstic segur, sense flags, cron ni DDL. QA DEV NV.
