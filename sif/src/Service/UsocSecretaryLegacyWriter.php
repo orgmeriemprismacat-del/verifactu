@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+if (!class_exists('Cur010PdoEditionLease', false)) require_once __DIR__.'/Cur010PdoEditionLease.php';
 
 /**
  * WEB owns membership and the denied replacement offer (ordinary/AP).
@@ -77,8 +78,9 @@ final class UsocSecretaryLegacyWriter
             throw SifException::conflict('Unexpected open WEB transaction for secretary decision');
         }
         $this->assertTransactionalWeb($webDb);
-        $webDb->beginTransaction();
+        $editionLease=\Cur010PdoEditionLease::forEnrollment($webDb,$idInsc);
         try {
+            $webDb->beginTransaction();
             $current = $this->read($webDb, $idInsc, true);
             $before = $current['valid_desc'];
             if ($before === 2 && $desiredValidDesc === 2) {
@@ -92,6 +94,7 @@ final class UsocSecretaryLegacyWriter
             if ($before !== 0) {
                 throw SifException::conflict('The WEB enrollment already has a different validation decision');
             }
+            $editionLease?->assertClear();
             $row = $this->sourceRow($webDb, $idInsc, true);
             $storedModel = $row['USOC_PAYMENT_MODEL'] ?? null;
             // Normalize only the explicit original route under the same row lock.
@@ -128,7 +131,7 @@ final class UsocSecretaryLegacyWriter
                 $webDb->rollBack();
             }
             throw $error;
-        }
+        } finally { $editionLease?->release(); }
     }
 
     private function read(\PDO $webDb, int $idInsc, bool $forUpdate): array

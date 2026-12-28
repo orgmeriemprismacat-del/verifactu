@@ -5,6 +5,7 @@ require_once __DIR__ . '/../PrismaWebLayout.php';
 
 
 require_once PrismaWebLayout::path('inc/Uc107EnrollmentMutex.php');
+if (!class_exists('Cur010PdoEditionLease', false)) require_once __DIR__.'/Cur010PdoEditionLease.php';
 require_once PrismaWebLayout::path('inc/CourseRegistrationPriceGuard.php');
 require_once PrismaWebLayout::path('inc/UC020bPendingSelectionGuard.php');
 require_once PrismaWebLayout::path('inc/Uc087EnrollmentDocumentInput.php');
@@ -143,7 +144,9 @@ final class UC020bPendingEnrollmentWriter
         $locked=$this->one('SELECT GET_LOCK(?,5) AS acquired',[$lock]);
         if ((int)($locked['acquired']??0)!==1)throw new RuntimeException('UC020B_ACADEMIC_LOCK_BUSY',409);
         $primary=null;
+        $editionLease=null;
         try {
+            $editionLease=Cur010PdoEditionLease::forEdition($this->db,['ANY'=>$year,'MES'=>$edition,'CURS'=>$course]);
             $this->assertNamedLock($lock);
             $this->assertTransactionalSchema();
             if ($this->db->beginTransaction()!==true)throw new RuntimeException('UC020B_WEB_BEGIN_UNAVAILABLE',503);
@@ -187,6 +190,7 @@ final class UC020bPendingEnrollmentWriter
                 // An unclassified request can recover only its original
                 // committed pending receipt, never create another enrollment.
                 if ($student===null)throw new RuntimeException('UC087_PENDING_DOCUMENT_FIELDS_REQUIRED',422);
+                $editionLease?->assertClear();
                 // The same academic lock is used by every normal UC-107 course writer.
                 $existing=$this->all("SELECT ID FROM inscripcions WHERE DNI=? AND CURS=? AND ANY=? AND MES=? "
                     ."AND (`INSC CURS`='0' OR `INSC CURS`='1') LIMIT 2 FOR UPDATE",
@@ -234,10 +238,12 @@ final class UC020bPendingEnrollmentWriter
             }
         }catch(Throwable $e){$primary=$e;throw $e;}
         finally {
+            try { $editionLease?->release(); } finally {
             try {$released=$this->one('SELECT RELEASE_LOCK(?) AS released',[$lock]);}
             catch(Throwable $releaseError){throw new RuntimeException('UC020B_ACADEMIC_LOCK_RELEASE_UNCERTAIN',409,$primary??$releaseError);}
             if ((int)($released['released']??0)!==1) {
                 throw new RuntimeException('UC020B_ACADEMIC_LOCK_RELEASE_UNCERTAIN',409,$primary);
+            }
             }
         }
     }
