@@ -8,7 +8,7 @@ use Prisma\Sif\Repository\EditionCancellationManifestRepository;
 function ok(bool $v,string $why):void {if(!$v)throw new RuntimeException($why);echo "PASS $why\n";}
 function denied(Closure $f,string $why):void {try {$f();} catch (Throwable) {ok(true,$why);return;}throw new RuntimeException($why);}
 final class Cur010LeaseDb extends PDO {
-    public string $server='server-A';public string $schema;public string $owner='42';
+    public string $server='server-A';public string $schema;public string $owner='42';public array $roots=[];
     public function __construct(string $schema){$this->schema=$schema;}
     public function inTransaction():bool {return false;}
     public function getAttribute(int $attr):mixed {return $attr===PDO::ATTR_ERRMODE?PDO::ERRMODE_EXCEPTION:null;}
@@ -26,7 +26,7 @@ final class Cur010LeaseStatement extends PDOStatement {
         throw new LogicException('unexpected query '.$this->sql);
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {
-        if(str_contains($this->sql,'edition_lifecycle_event'))return [];
+        if(str_contains($this->sql,'edition_lifecycle_event'))return str_contains($this->sql,'PRODUCT_EDITION=?')?$this->db->roots:[];
         throw new LogicException('unexpected query '.$this->sql);
     }
 }
@@ -44,6 +44,17 @@ try {
     $scope=['edition_id'=>'2027:01:ACO','request_id'=>str_repeat('a',32),'actor'=>'secretaria'];
     $p=['action'=>'ingress','scope'=>$scope,'lease'=>['server'=>'server-A','connection'=>'42'],'args'=>[]];
     ok($owner->run($p)===['available'=>true],'actual external edition and request locks may authorize economic read');
+    $m=['operation_id'=>str_repeat('b',32),'event_uuid'=>'12345678-1234-1234-1234-123456789abc','actor'=>'secretaria',
+        'edition_id'=>'2027:01:ACO','year'=>'2027','month'=>'01','course_code'=>'ACO','previous_state'=>'ACTIU',
+        'target_state'=>'ANUL·LAT','reason'=>'CURS ANUL·LAT','children'=>[]];
+    $m['digest']=hash('sha256',json_encode($m,JSON_THROW_ON_ERROR));
+    $sif->roots=[['METADATA_JSON'=>EditionCancellationManifestRepository::metadata($m),'ACTION'=>'CUR010_CANCEL_PREPARE',
+        'RESULT'=>'PREPARED','PRODUCT_TYPE'=>'CURS','PRODUCT_CODE'=>'ACO','PRODUCT_EDITION'=>$m['edition_id'],
+        'UUID_EDITION_EVENT'=>$m['event_uuid'],'CORRELATION_ID'=>$m['operation_id'],'ACTOR_ID'=>$m['actor'],
+        'STATUS_BEFORE'=>'ACTIU','STATUS_AFTER'=>'ACTIU','SNAPSHOT_AFTER_HASH'=>$m['digest'],'SNAPSHOT_BEFORE_HASH'=>str_repeat('c',64),'AFFECTED_OPERATION_COUNT'=>0]];
+    try {$owner->run($p);throw new LogicException('Unresolved root admitted');}
+    catch (DomainException $e) {ok($e->getCode()===409&&$e->getMessage()==='CUR010_ADMISSION_BUSY','unresolved durable root remains blocked as conflict');}
+    $sif->roots=[];
     $sif->owner='7';denied(fn()=>$owner->run($p),'lost lock refused');$sif->owner='42';
     $bad=$p;$bad['scope']['actor']='other';denied(fn()=>$owner->run($bad),'actor forgery refused');
     denied(fn()=>$owner->run(['action'=>'execute','command'=>[]]),'whole browser command refused');

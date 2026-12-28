@@ -52,7 +52,13 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
         require_once __DIR__.'/IntranetCancellationCommand.php';
         require_once __DIR__.'/PendingRefundInbox.php';
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
-        $name=trim($user->getNom()->get().' '.$user->getCognom()->get());
+        // Session values can be Text or the persisted legacy string. Resolve
+        // safely rather than throwing Error before the cancellation starts.
+        $display=static function(mixed $value):string {
+            if (is_object($value)&&method_exists($value,'get')) $value=$value->get();
+            return is_string($value)?trim($value):'';
+        };
+        $name=trim($display($user->getNom()).' '.$display($user->getCognom()));
         return new self($owner,static function(array $manifest,array $action,array $facts)use($user,$client,$actor,$roles,$name,$assertEditionFence):bool {
             if (($manifest['actor']??null)!==$actor) throw new DomainException('CUR010 actor differs',403);
             $id=$action['enrollment_id']??null;

@@ -40,6 +40,14 @@ final class IntranetCourseStateManager
         private ?IntranetCourseCancellationPort $cancellation = null
     ) {}
 
+    /** Factory is optional for existing callers; resolve only after commit. */
+    public static function communicationOwner(object $owner):object
+    {
+        $resolved=$owner instanceof Closure?$owner():$owner;
+        if (!is_object($resolved)||$resolved instanceof Closure) throw new RuntimeException('CUR010_COMMUNICATION_OWNER_UNAVAILABLE',503);
+        return $resolved;
+    }
+
     /**
      * Compose the existing producer and shared mailer for the current DEV
      * request. No registry. Without an already approved QA transport, DEV
@@ -60,7 +68,7 @@ final class IntranetCourseStateManager
                 return $qaTransport===null?'not_sent':$qaTransport($envelope);
             };
             return Cur010ActivationNoticeSnapshot::deliverAfterCommit($db,$command,$notices,
-                $intranet,$operator,'development',$readPayment,
+                self::communicationOwner($intranet),$operator,'development',$readPayment,
                 $resolvePaymentLink??static fn()=>throw new DomainException('CUR010_PAY_UNAVAILABLE'),
                 $prepare,$assertReady);
         };
@@ -99,7 +107,7 @@ final class IntranetCourseStateManager
         };
         return self::withPaymentOwner($web,$intranet,$operator,
             static fn(array $request):array=>$client->readCourseActivationNotice($actor,$roles,$request),
-            static fn(array $envelope):string=>MailSMTPComvive::sendQaEnvelope($envelope,$intranet),
+            static fn(array $envelope):string=>MailSMTPComvive::sendQaEnvelope($envelope,self::communicationOwner($intranet)),
             $ready,$cancellation);
     }
 

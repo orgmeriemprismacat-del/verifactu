@@ -192,22 +192,25 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
             }
             break;
         case 'OWNER_STAGE_SHARED_NOTICES':
-            $prepared=CourseCancellationNoticeHandoff::prepareFromWeb($this->web,$m,$facts,$this->intranet,$this->user,fn()=>$this->guard());
+            $communication=IntranetCourseStateManager::communicationOwner($this->intranet);
+            $prepared=CourseCancellationNoticeHandoff::prepareFromWeb($this->web,$m,$facts,$communication,$this->user,fn()=>$this->guard());
             $this->pay->call('notice_stage',['intents'=>CourseCancellationNoticeHandoff::outboxPlan($m,$prepared)]);
             break;
         case 'OWNER_RECOVER_NOTICES':
             if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'||!filter_var(getenv('SIF_DEV_SMTP_TEST_RECIPIENT'),FILTER_VALIDATE_EMAIL)) break;
             $next=$this->pay->call('notice_next')['pending'];
             if ($next===null) break;
+            $communication=IntranetCourseStateManager::communicationOwner($this->intranet);
+            require_once __DIR__.'/MailSMTPComvive.php';
             $pending=CourseCancellationNoticeHandoff::pendingEnvelope($this->web,$m,array_replace($facts,$next['facts']),$next['seal'],
-                $next['intent']['key'],$this->intranet,$this->user,fn()=>$this->guard());
+                $next['intent']['key'],$communication,$this->user,fn()=>$this->guard());
             $this->need($pending['intent']===$next['intent']);
             $i=$pending['intent'];$e=$pending['envelope'];
             MailSMTPComvive::qaEnvelope($e,trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT')));
             $a=array_intersect_key($i,array_flip(['key','recipient_hash','envelope_hash']));
             $claim=$this->pay->call('notice_claim',$a);
             if (($claim['should_send']??false)!==true) break;
-            $this->need($this->guard()&&MailSMTPComvive::sendQaEnvelope($e,$this->intranet)==='qa');
+            $this->need($this->guard()&&MailSMTPComvive::sendQaEnvelope($e,$communication)==='qa');
             $this->pay->call('notice_complete',$a+['attempt'=>$claim['uuid_delivery_attempt']]);
             break;
         case 'OWNER_LOOKUP_CHILD':
