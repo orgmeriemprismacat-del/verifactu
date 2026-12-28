@@ -150,6 +150,21 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
         $this->need($this->guard()&&$this->root!==null);
         return $this->pay->ordinaryCommandContext();
     }
+    /** Reconcile the original UC006 receipt on PAY's CUR010 owner, not the
+     * standalone FAC044 projection route with a second provisioned fence. */
+    public function reconcileOrdinaryChild(int $id,string $actor,string $name):array
+    {
+        $h=$this->readOrdinaryChild($id,$actor);
+        $scope=$this->pay->call('ordinary_fac044_scope',['id'=>$id]);
+        $this->need(($scope['enrollment_id']??null)===$id&&isset($scope['members'][$id]));
+        $result=null;
+        $this->pay->withCommercial($scope,function()use($id,$name,&$result):void {
+            $result=$this->pay->call('ordinary_fac044',['id'=>$id,'name'=>$name]);
+        });
+        $this->need(is_array($result)&&($result['recorded']??null)===true
+            &&$this->readOrdinaryChild($id,$actor)===$h);
+        return $result;
+    }
     public function readOrdinaryPaymentMethods(int $id,string $actor):array
     {
         $h=$this->readOrdinaryChild($id,$actor);

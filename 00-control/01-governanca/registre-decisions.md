@@ -6230,3 +6230,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ## 2026-12-28 · Consulta alumne: revisió DEV i paritat V3 final
 
 **ACORDADA per Meriem:** restaurar la paleta i neteja de la maqueta, imports parcials només amb la ruta independent acreditada, diagnòstics de journal i família sense relaxar ACL, proves locals i mode transitori. HTTP anterior observat; nou FTP/HTTP i activació de l’escriptor físic NV. [Decisió](DEC-INTRA-CONSULTA-ALUMNE-DEV-FINAL-2026-12-28-01.md).
+
+### 28/12/2026 · DEC-CUR010-FAC044-FI-CIRCUIT-2026-12-28-01
+
+[Continuïtat FAC044 i finalització CUR010](DEC-CUR010-FAC044-FI-CIRCUIT-2026-12-28-01.md): propietari de l'arrel HMAC per handoff ordinari COMPLETE/X, ACL i gates existents, leases familiars i validació independent de la reserva/ACK; ordre JSON especialista i estabilitat del snapshot privat d'avisos. 2 contractes finals, 10 suites PHP, Node i lint PASS locals; DEV/FTP/HTTP/MySQL/SMTP NV. Cap flag/DDL/cron.
