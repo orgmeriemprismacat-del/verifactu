@@ -151,6 +151,23 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             throw SifException::courseExcess($idInsc, $idpag, $amountCents, $confirmedCents, $contractCents);
         }
 
+        // A distinct late signed TPV receipt is not the bank transfer that
+        // consumed its original commercial event. Full overpayments already
+        // go through courseExcess above; a remaining partial balance requires
+        // a new reconciled commercial event, not reusing the transferred F1.
+        if($legacyPaidCents<$confirmedCents&&is_string($snapshot['operation']['uuid']??null)){
+            $q=$db->prepare("SELECT e.UUID_EVENT FROM sif_audit_event e JOIN commercial_operation o
+                ON BINARY o.UUID_OPERATION=BINARY JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.uuid_operation'))
+                WHERE e.RESOURCE_TYPE='UC023_WORKSPACE_COMMAND' AND e.ACTION='DISPATCH' AND e.RESULT='REQUESTED'
+                AND e.REASON_CODE='UC023_WORKSPACE_DISPATCH' AND o.UUID_FACTURA IS NOT NULL
+                AND o.UUID_OPERATION=? AND BINARY JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,
+                    '$.historical_addendum.price.pending_tpv_transfer.order'))=BINARY ? LIMIT 1");
+            if(!$q||!$q->execute([$snapshot['operation']['uuid'],$dsOrder]))
+                throw SifException::unavailable('UC023 prior transfer dispatch unavailable');
+            $consumed=$q->fetchColumn()!==false;$q->closeCursor();
+            if($consumed)throw SifException::conflict('Late TPV receipt after verified transfer requires separate allocation');
+        }
+
         $collectionGuard = new CourseBeforePaymentCollectionGuard();
         $claimedPriorInvoice = $collectionGuard->resolve(
             $db,

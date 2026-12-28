@@ -72,9 +72,11 @@ final class ManualWorkspaceUc023Guard
         if(!($staging&&$this->producer?->needsInsert()===true&&$ops===[])
             &&(count($ops)!==1||($ops[0]['UUID_OPERATION']??null)!==$this->operation))
             throw SifException::conflict('UC023 ambiguous commercial origin');
-        foreach(['UUID_FACTURA','UUID_PAYMENT','UUID_INTENT'] as $field)
+        foreach(['UUID_FACTURA','UUID_PAYMENT'] as $field)
             if(!in_array($ops[0][$field]??null,[null,''],true))
-                throw SifException::conflict('UC023 existing invoice, payment or TPV intent requires reconciliation');
+                throw SifException::conflict('UC023 existing invoice or payment requires reconciliation');
+        if((($ops[0]['UUID_INTENT']??null)?:null)!==($this->producer?->pendingIntent()))
+            throw SifException::conflict('UC023 existing TPV identity differs from verified pending intent');
         $repo=new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator());
         foreach(['reference','ds_order','provider_ref'] as $alias)
             if($repo->findByExternalReceipt($db,[$alias=>$this->collection['reference']],true)!==null)

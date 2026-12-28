@@ -174,12 +174,20 @@ final class ManualWorkspaceUc023Command
      * original UC023 terminal endpoint; no parallel HTTP writer. */
     public function execute(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,array $command):array
     {
-        if(!ManualLinkedRuntime::fenceEnabled())return $this->executeUnderLease($sif,$web,$intra,$config,$actor,$command,false);
         if(!is_int($command['anchor']??null))throw SifException::validation('Missing manual anchor');
-        $result=CourseCancellationIngressFence::withAnchor($sif,$web,$command['anchor'],
-            fn()=>$this->executeUnderLease($sif,$web,$intra,$config,$actor,$command,true));
-        if(($result['status']??null)==='UC023_COMMITTED')$result=array_replace($result,(new Uc023FirstManualSettlementDispatcher())->continueCommittedReceipt($sif,$config,$result['uuid_payment'],$result['uuid_factura'],$command['anchor']));
-        return $result;
+        self::authorize($sif,$config,$actor,true);
+        // Same lock order as signed callback/worker: ORDER before FLOW.
+        $order=Uc023PendingTpvTransfer::orderForAnchor($sif,$command['anchor']);
+        $orderLock=$order===null?null:RedsysOrderCriticalSection::acquire($sif,$order);
+        try{
+            if(!ManualLinkedRuntime::fenceEnabled())return $this->executeUnderLease($sif,$web,$intra,$config,$actor,$command,false);
+            $result=CourseCancellationIngressFence::withAnchor($sif,$web,$command['anchor'],
+                fn()=>$this->executeUnderLease($sif,$web,$intra,$config,$actor,$command,true));
+            if(($result['status']??null)==='UC023_COMMITTED')$result=array_replace($result,(new Uc023FirstManualSettlementDispatcher())->continueCommittedReceipt($sif,$config,$result['uuid_payment'],$result['uuid_factura'],$command['anchor']));
+            return $result;
+        }finally{
+            if($orderLock!==null)RedsysOrderCriticalSection::release($sif,$orderLock);
+        }
     }
     private function executeUnderLease(PDO $sif,PDO $web,PDO $intra,array $config,array $actor,array $command,bool $deferPostcommit):array
     {

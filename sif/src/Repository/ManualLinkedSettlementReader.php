@@ -159,7 +159,7 @@ final class ManualLinkedSettlementReader
             if($kind==='CURS'&&$scope['paid']==='0.00'&&$request['mode']==='TRANSFER'
                 &&($plan['owner']??null)==='UC023'&&($plan['action']??null)==='ISSUE_INVOICE_FOR_UNBILLED_RECEIPT'){
                 $this->diagnosticPhase='SIF_COVERAGE';
-                $review=\Prisma\Sif\Service\Uc023ManualCommercialSnapshotProducer::firstOperationReview($db,$ids[0],$idpag);
+                $review=\Prisma\Sif\Service\Uc023ManualCommercialSnapshotProducer::firstOperationReview($db,$ids[0],$idpag,$request['amount']);
                 if($review!==null)$plan['commercial_review']=$review;
             }
         }finally{

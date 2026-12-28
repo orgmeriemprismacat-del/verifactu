@@ -3374,7 +3374,7 @@
           COMPETING_OPERATIONS:'Hi ha més d’una operació comercial per a la inscripció. Cal conciliar-les abans de crear una factura.',
           PRIOR_INVOICE:'Ja consta una identitat fiscal anterior. Consulta la factura original; no n’emetis una altra.',
           PRIOR_PAYMENT:'Ja consta un pagament anterior. Recupera el cobrament original i comprova les assignacions.',
-          PRIOR_TPV_INTENT:'Aquesta compra té una comanda TPV anterior sense conciliar. Si ja s’ha cobrat, recupera el cobrament original. Si no, cal que el banc confirmi el tancament definitiu sense càrrec abans de registrar la transferència.'
+          PRIOR_TPV_INTENT:'La comanda TPV anterior no és compatible amb aquesta transferència o conté evidència de cobrament. Si s’ha cobrat, recupera el pagament original. Si no, revisa l’import i les dades de la compra.'
         };
         const summary=settlementSummary(ready?'Comprovació completada':commercialReview?.reason==='PRIOR_TPV_INTENT'?'TPV anterior pendent de resoldre':'Cal revisar l’operació',blocked?(reviewMessages[commercialReview.reason]||labels.REVIEW):labels[p.action]||labels.REVIEW,ready);
         const totals=node('div',null,'manual-settlement-tiles');
