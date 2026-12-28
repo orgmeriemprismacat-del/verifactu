@@ -70,26 +70,27 @@ final class Uc004InvoiceBeforePaymentPageView
                     <section class='uc004-concept-card uc004-wide' aria-labelledby='uc004-linked-line-title'>
                         <header class='uc004-concept-heading'><h4 id='uc004-linked-line-title'>Línia 1 · Curs</h4></header>
                         <div class='uc004-concept-body'>
-                            <div class='uc004-field'><label for='concepte1'>Concepte</label><output class='uc004-computed' id='concepte1'></output></div>
-                            <div class='uc004-field'><label for='uc004-participant-detail'>Detalls</label><output class='uc004-computed' id='uc004-participant-detail'></output></div>
-                            <div class='uc004-field'><label for='uc004-additional-detail'>Detalls addicionals (opcional)</label><textarea class='form-control' id='uc004-additional-detail' rows='2' maxlength='500'></textarea></div>
+                            <div class='uc004-field'><label for='concepte1'>Concepte</label><textarea class='form-control' id='concepte1' rows='2' maxlength='180'></textarea><textarea class='form-control' id='uc004-participant-detail' aria-label='Detalls del concepte' rows='2' maxlength='64000'></textarea></div>
                             <div class='uc004-concept-amounts'>
                                 <div class='uc004-field uc004-amount'><label for='uc004-line-quantity'>Quantitat</label><output class='uc004-computed' id='uc004-line-quantity'></output></div>
-                                <div class='uc004-field uc004-amount'><label for='uc004-line-unit-price'>Import inicial</label><output class='uc004-computed' id='uc004-line-unit-price'></output></div>
-                                <div class='uc004-field uc004-amount' id='uc004-group-discount-row' hidden><label for='uc004-group-discount'>Descompte de grup aplicat</label><output class='uc004-computed' id='uc004-group-discount'></output></div>
-                                <div class='uc004-field uc004-amount'><label for='uc004-course-discount'>Descompte addicional (€)</label><input id='uc004-course-discount' class='form-control' type='text' inputmode='decimal' value='0,00' maxlength='14'></div>
-                                <div class='uc004-field uc004-amount'><label for='uc004-line-total'>Import net</label><output class='uc004-computed' id='uc004-line-total'></output></div>
+                                <div class='uc004-field uc004-amount'><label for='uc004-line-unit-price'>Import unitari</label><output class='uc004-computed' id='uc004-line-unit-price'></output></div>
+                                <div class='uc004-field uc004-amount'><label for='uc004-line-total'>Import</label><output class='uc004-computed' id='uc004-line-total'></output></div>
                             </div>
                         </div>
                     </section>
+                    <section class='uc004-concept-card uc004-wide' id='uc004-group-discount-row' hidden>
+                        <header class='uc004-concept-heading'><h4>Línia 2</h4></header>
+                        <div class='uc004-discount-line'><label for='uc004-group-discount'>Descompte de grup aplicat</label><output class='uc004-computed' id='uc004-group-discount'></output></div>
+                    </section>
+                    <div class='uc004-discount-line uc004-wide'><label for='uc004-course-discount'>Descompte addicional (€)</label><input id='uc004-course-discount' class='form-control' type='text' inputmode='decimal' value='0,00' maxlength='14'></div>
                     <div id='uc004-free-lines' class='uc004-wide'></div>
                     <div class='uc004-wide'><button id='uc004-add-line' type='button' class='uc004-button uc004-outline'>+ Afegeix una línia</button></div>
                     <div class='uc004-line-bottom uc004-wide'>
                         <p id='uc004-line-state' class='uc004-note' role='status'></p>
-                        <div class='uc004-field uc004-total-field'><label for='preu'>Total de la factura</label><output class='uc004-computed' id='preu'></output></div>
+                        <div class='uc004-totals-box'><div><label for='uc004-tax-base'>Base imposable</label><output id='uc004-tax-base'>—</output></div><div><label for='uc004-tax-total' id='uc004-tax-label'>IVA (exempt E1)</label><output id='uc004-tax-total'>—</output></div><div class='uc004-total-final'><label for='preu'>TOTAL FACTURA</label><output id='preu'>—</output></div></div>
                     </div>
                     <label class='uc004-check'><input type='checkbox' checked disabled><span>Emesa abans de pagar</span></label>
-                    <label class='uc004-check' for='uc004-e-fact'><input id='uc004-e-fact' type='checkbox'><span>Factura electrònica</span></label>
+                    <fieldset class='uc004-electronic-choice'><legend>Es tracta d'una factura electrònica?</legend><label class='uc004-check'><input id='uc004-e-fact' name='uc004-electronic' type='radio' value='1'> Sí</label><label class='uc004-check'><input id='uc004-e-fact-no' name='uc004-electronic' type='radio' value='0' checked> No</label></fieldset>
                     <div class='apartat uc004-field uc004-wide'><label for='observacions'>Observacions</label><input type='text' class='form-control' id='observacions' name='observacions' value='Factura abans de realitzar pagament'/></div>
                 </section>
             <div id='uc004-preview-status' class='uc004-note uc004-preview-status' role='status' aria-live='polite'></div>
