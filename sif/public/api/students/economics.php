@@ -42,7 +42,7 @@ try {
     if (is_array($candidate)&&in_array($candidate['action']??null,['manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists','manual_invoice_original_pricing','manual_linked_settlement_preview'],true))
         $sifSharedDevOwner='MANUAL_WORKSPACE';
     $panelRead = in_array($_SERVER['HTTP_HOST'] ?? '', ['pay-dev.prisma.cat','pay-dev.prisma.cat:443'],true)
-        && is_array($candidate) && (in_array($candidate['action'] ?? null,['novice_promotion_summary','student_consultation_summary'],true)
+        && is_array($candidate) && (in_array($candidate['action'] ?? null,['novice_promotion_summary','student_consultation_summary','student_consultation_payment_method_search'],true)
             || (!array_key_exists('action',$candidate) && isset($candidate['id_insc'])));
     unset($candidate);
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
@@ -98,7 +98,7 @@ try {
         $panelStage = 'PROMOTION_AUTHORIZATION';
         StudentConsultationSectionAcl::readResolver($config,$sifDb,$actor)->resolveFull($actor);
         $panelStage = 'WEB_IDENTITY';
-        $legacy = ConnectionFactory::makeLegacy($config);
+        $legacy = ConnectionFactory::makeStudentConsultationReader($config,'web',$actor);
         $query = $legacy->prepare('SELECT DNI FROM inscripcions WHERE ID = ? LIMIT 2');
         $query->execute([$payload['id_insc']]);
         $identities = $query->fetchAll(PDO::FETCH_COLUMN);
@@ -178,7 +178,9 @@ try {
             throw SifException::forbidden('Payment method search is DEV only');
         }
         $queryConfig = $config['student_economics'] ?? [];
-        $resolver = $payload['action'] === 'student_consultation_payment_method_search'
+        $consultationPaymentMethod = $payload['action'] === 'student_consultation_payment_method_search';
+        $panelStage = 'PAYMENT_METHOD_AUTHORIZATION';
+        $resolver = $consultationPaymentMethod
             ? StudentConsultationSectionAcl::readResolver($config,$sifDb,$actor)
             : new InternalStudentEconomicScopeResolver(
                 (array) ($queryConfig['full_read_roles'] ?? []),
@@ -191,9 +193,14 @@ try {
             || ($payload['enrollment_ids'] !== null && !is_array($payload['enrollment_ids']))) {
             throw SifException::validation('Invalid payment method search page');
         }
+        $panelStage = 'PAYMENT_METHOD_WEB_CONNECTION';
         try {
+            $paymentMethodWeb = $consultationPaymentMethod
+                ? ConnectionFactory::makeStudentConsultationReader($config,'web',$actor)
+                : ConnectionFactory::makeLegacy($config);
+            $panelStage = 'PAYMENT_METHOD_READ';
             $page = (new \Prisma\Sif\Repository\EnrollmentPaymentMethodSearch())->read(
-                $sifDb,ConnectionFactory::makeLegacy($config),$payload['method'],
+                $sifDb,$paymentMethodWeb,$payload['method'],
                 $payload['after'],$payload['enrollment_ids']);
         } catch (\InvalidArgumentException $error) {
             throw SifException::validation('Invalid payment method search page');
@@ -202,6 +209,7 @@ try {
             JsonResponse::send(['ok'=>false,'error'=>'Payment method provenance requires reconciliation'],409);
             return;
         } catch (\Throwable $error) {
+            if ($consultationPaymentMethod) throw $error;
             error_log('SIF_PAYMENT_METHOD_SEARCH_FAIL class=' . get_class($error));
             JsonResponse::send(['ok'=>false,'error'=>'Payment method evidence unavailable'],503);
             return;
@@ -430,7 +438,9 @@ try {
         $scopeResolver->resolve($actor);
     }
     $panelStage = 'WEB_CONNECTION';
-    $legacyDb = ConnectionFactory::makeLegacy($config);
+    $legacyDb = $consultationSummary
+        ? ConnectionFactory::makeStudentConsultationReader($config,'web',$actor)
+        : ConnectionFactory::makeLegacy($config);
     $uuidGenerator = new UuidGenerator();
     $gateway = new StudentEconomicReadGateway(
         $scopeResolver,
@@ -469,11 +479,23 @@ try {
         $status = is_int($code) && $code >= 400 && $code <= 599 ? $code : 500;
         $roleDenied = $status === 403 && in_array($exception->getMessage(),
             ['Student economic read role is not authorized','Full student economic read scope required','Student consultation read permission denied'],true);
-        $errno = $exception instanceof PDOException ? (int) ($exception->errorInfo[1] ?? 0) : 0;
-        $source = basename($exception->getFile());
+        // Fixed diagnostic vocabulary only: never print SQL, names, credentials
+        // or the raw exception message. Retain the driver errno of wrapped errors.
+        $reason = in_array($exception->getMessage(), [
+            'STUDENT_READ_ENVIRONMENT','STUDENT_READ_PAY_REQUEST','STUDENT_READ_NORMALIZED_RBAC',
+            'STUDENT_READ_SIF_SCHEMA','STUDENT_READ_CONTEXT',
+            'STUDENT_READ_INTRA_CONFIG','STUDENT_READ_INTRA_CONNECTION','STUDENT_READ_INTRA_SCHEMA','STUDENT_READ_INTRA_READ_ONLY','STUDENT_READ_INTRA_ACL_QUERY',
+            'STUDENT_READ_WEB_CONFIG','STUDENT_READ_WEB_CONNECTION','STUDENT_READ_WEB_SCHEMA','STUDENT_READ_WEB_READ_ONLY',
+            'Student consultation ACL lookup failed','Student consultation read permission denied',
+            'Cross-channel fence not qualified; retry original operation','Transitional database privilege boundary not verified',
+        ],true) ? str_replace(' ','_',$exception->getMessage()) : 'UNCLASSIFIED';
+        $cause = $exception;
+        while (!$cause instanceof PDOException && $cause->getPrevious() !== null) $cause = $cause->getPrevious();
+        $errno = $cause instanceof PDOException ? (int) ($cause->errorInfo[1] ?? 0) : 0;
+        $source = basename($cause->getFile());
         if (preg_match('/^[A-Za-z0-9._-]{1,80}$/D',$source) !== 1) $source = '-';
-        error_log(sprintf('SIF_STUDENT_PANEL_READ_FAIL ref=%s stage=%s status=%d class=%s mysql_errno=%d source=%s:%d',
-            $ref,$panelStage,$status,get_class($exception),$errno,$source,$exception->getLine()));
+        error_log(sprintf('SIF_STUDENT_PANEL_READ_FAIL ref=%s stage=%s status=%d reason=%s class=%s mysql_errno=%d source=%s:%d',
+            $ref,$panelStage,$status,$reason,get_class($exception),$errno,$source,$cause->getLine()));
         JsonResponse::send(['ok'=>false,'error'=>$roleDenied?'SIF_ROLE_DENIED':'STUDENT_PANEL_READ_FAILED',
             'reference'=>$ref],$status);
         return;

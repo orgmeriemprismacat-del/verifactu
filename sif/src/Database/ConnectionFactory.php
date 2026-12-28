@@ -69,6 +69,75 @@ final class ConnectionFactory
         return $db;
     }
 
+    /**
+     * WEB/INTRA reads for the explicit signed Consulta alumne DEV actions.
+     * Independent from writer qualification: keep the configured credential
+     * boundary, verify the real schema and require a fresh read-only session.
+     * No shared-account exception, writer profile, PRE/PROD fallback or gate.
+     */
+    public static function makeStudentConsultationReader(array $config,string $kind,array $actor): \PDO
+    {
+        $targets=['intranet'=>'legacy_intranet_db','web'=>'legacy_db'];
+        if (!isset($targets[$kind]) || ($config['env']??null)!=='development'
+            || getenv('SIF_ENV')!=='development'
+            || !\Prisma\Sif\Service\TransitionalBusinessRuntime::payRequest($_SERVER)
+            || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')
+            || ($actor['source_channel']??null)!=='INTERNAL_API'
+            || !is_string($actor['request_id']??null)
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$actor['request_id'])!==1) {
+            throw \Prisma\Sif\Exception\SifException::unavailable('STUDENT_READ_CONTEXT');
+        }
+        $target=$targets[$kind];
+        $prefix=$kind==='intranet'?'STUDENT_READ_INTRA':'STUDENT_READ_WEB';
+        require_once dirname(__DIR__,2).'/config/SifDatabaseCredentialBoundary.php';
+        try {
+            \SifDatabaseCredentialBoundary::assertSafe($config);
+        } catch (\Throwable $error) {
+            throw new \Prisma\Sif\Exception\SifException($prefix.'_CONFIG',503,$error);
+        }
+        $bundle=$config[$target]??[];
+        foreach (['dsn','user','password'] as $key) {
+            if (!is_string($bundle[$key]??null) || $bundle[$key]==='')
+                throw \Prisma\Sif\Exception\SifException::unavailable($prefix.'_CONFIG');
+        }
+        try {
+            $db=self::makeFromConfig($bundle,'Student consultation reader',[
+                \PDO::ATTR_PERSISTENT=>false,\PDO::ATTR_EMULATE_PREPARES=>false]);
+        } catch (\Throwable $error) {
+            throw new \Prisma\Sif\Exception\SifException($prefix.'_CONNECTION',503,$error);
+        }
+        try {
+            \Prisma\Sif\Service\TransitionalBusinessRuntime::assertDatabase($db,$kind);
+        } catch (\Throwable $error) {
+            throw new \Prisma\Sif\Exception\SifException($prefix.'_SCHEMA',503,$error);
+        }
+        try {
+            self::requireStudentReadOnlySession($db);
+        } catch (\Throwable $error) {
+            throw new \Prisma\Sif\Exception\SifException($prefix.'_READ_ONLY',503,$error);
+        }
+        return $db;
+    }
+
+    private static function requireStudentReadOnlySession(\PDO $db):void
+    {
+        if ($db->inTransaction() || $db->getAttribute(\PDO::ATTR_DRIVER_NAME)!=='mysql'
+            || $db->getAttribute(\PDO::ATTR_ERRMODE)!==\PDO::ERRMODE_EXCEPTION
+            || !in_array($db->getAttribute(\PDO::ATTR_PERSISTENT),[false,0,'0'],true)
+            || $db->exec('SET SESSION TRANSACTION READ ONLY')===false)
+            throw new \RuntimeException('Student reader session could not be made read-only');
+        // MySQL 8 and older MySQL/MariaDB use different names. Do not ignore
+        // access or transport errors; only an unknown variable permits fallback.
+        try {
+            $state=$db->query('SELECT @@SESSION.transaction_read_only')->fetchColumn();
+        } catch (\PDOException $error) {
+            if ((int)($error->errorInfo[1]??0)!==1193) throw $error;
+            $state=$db->query('SELECT @@SESSION.tx_read_only')->fetchColumn();
+        }
+        if (!in_array($state,[1,'1'],true))
+            throw new \RuntimeException('Student reader session read-only state not verified');
+    }
+
     /** The manually authorized DEV workspace already uses central MySQL
      * credentials. Only the UC023 original postcommit owner may open this
      * new WEB session; never a generic reader promotion or PRE/PROD fallback. */
@@ -241,7 +310,7 @@ final class ConnectionFactory
         } catch (\Throwable) { throw new \RuntimeException('Central DEV database unavailable'); }
     }
 
-    private static function makeFromConfig(array $dbConfig, string $label): \PDO
+    private static function makeFromConfig(array $dbConfig, string $label, array $options=[]): \PDO
     {
         $dsn = (string) ($dbConfig['dsn'] ?? '');
         if ($dsn === '') {
@@ -252,7 +321,7 @@ final class ConnectionFactory
             $dsn,
             (string) ($dbConfig['user'] ?? ''),
             (string) ($dbConfig['password'] ?? ''),
-            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION] + $options
         );
         $db->exec('SET NAMES utf8mb4');
 

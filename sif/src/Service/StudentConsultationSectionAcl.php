@@ -15,14 +15,21 @@ final class StudentConsultationSectionAcl
 
     public static function readResolver(array $config, PDO $sif, array $actor): InternalStudentEconomicScopeResolver
     {
-        if (($config['env'] ?? null) !== 'development' || getenv('SIF_ENV') !== 'development'
-            || !TransitionalBusinessRuntime::payRequest($_SERVER)
-            || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) {
-            throw SifException::unavailable('Student consultation ACL outside transitional DEV');
+        if (($config['env'] ?? null) !== 'development' || getenv('SIF_ENV') !== 'development') {
+            throw SifException::unavailable('STUDENT_READ_ENVIRONMENT');
         }
-        TransitionalBusinessRuntime::assertDatabase($sif, 'sif');
-        $intranet = ConnectionFactory::makeLegacyIntranet($config);
-        TransitionalBusinessRuntime::assertDatabase($intranet, 'intranet');
+        if (!TransitionalBusinessRuntime::payRequest($_SERVER)) {
+            throw SifException::unavailable('STUDENT_READ_PAY_REQUEST');
+        }
+        if (getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) {
+            throw SifException::unavailable('STUDENT_READ_NORMALIZED_RBAC');
+        }
+        try {
+            TransitionalBusinessRuntime::assertDatabase($sif, 'sif');
+        } catch (\Throwable $error) {
+            throw new SifException('STUDENT_READ_SIF_SCHEMA',503,$error);
+        }
+        $intranet = ConnectionFactory::makeStudentConsultationReader($config,'intranet',$actor);
         return new InternalStudentEconomicScopeResolver(self::readRoles($intranet, $actor));
     }
 
@@ -36,14 +43,18 @@ final class StudentConsultationSectionAcl
             || preg_match('/[\x00-\x1f\x7f]/', $id) === 1 || !is_array($actor['roles'] ?? null)) {
             throw SifException::forbidden('Student consultation read permission denied');
         }
-        $users = $intranet->prepare(
-            "SELECT ROLS, CASE WHEN PASSWORD IS NOT NULL AND PASSWORD <> '' THEN 1 ELSE 0 END AS LOGIN_ENABLED "
-            . 'FROM usuaris WHERE BINARY USUARI = BINARY ? LIMIT 2');
-        if (!$users || !$users->execute([$id])) throw SifException::unavailable('Student consultation ACL lookup failed');
-        $accounts = $users->fetchAll(PDO::FETCH_ASSOC);
-        $routes = $intranet->prepare('SELECT ROLS_VISUALITZAR FROM apartats WHERE BINARY URL = BINARY ? LIMIT 2');
-        if (!$routes || !$routes->execute([self::ROUTE])) throw SifException::unavailable('Student consultation ACL lookup failed');
-        $policies = $routes->fetchAll(PDO::FETCH_ASSOC);
+        try {
+            $users = $intranet->prepare(
+                "SELECT ROLS, CASE WHEN PASSWORD IS NOT NULL AND PASSWORD <> '' THEN 1 ELSE 0 END AS LOGIN_ENABLED "
+                . 'FROM usuaris WHERE BINARY USUARI = BINARY ? LIMIT 2');
+            if (!$users || !$users->execute([$id])) throw SifException::unavailable('Student consultation ACL lookup failed');
+            $accounts = $users->fetchAll(PDO::FETCH_ASSOC);
+            $routes = $intranet->prepare('SELECT ROLS_VISUALITZAR FROM apartats WHERE BINARY URL = BINARY ? LIMIT 2');
+            if (!$routes || !$routes->execute([self::ROUTE])) throw SifException::unavailable('Student consultation ACL lookup failed');
+            $policies = $routes->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\PDOException $error) {
+            throw new SifException('STUDENT_READ_INTRA_ACL_QUERY',503,$error);
+        }
         if (count($accounts) !== 1 || count($policies) !== 1
             || !in_array($accounts[0]['LOGIN_ENABLED'] ?? null,[1,'1'],true)) {
             throw SifException::forbidden('Student consultation read permission denied');

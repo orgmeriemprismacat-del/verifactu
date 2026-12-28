@@ -5716,3 +5716,8 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-MULTILINIA-TITULARS-INDEPENDENTS-2026-12-28-01
 
 [Decisió i evidència](DEC-UC004-MULTILINIA-TITULARS-INDEPENDENTS-2026-12-28-01.md): propietari independent UC086 de la quota USOC de l'entitat i de línies lliures positives no natives, aprovació UC029 i journal d'atribució, conciliació de terminals històrics de línia única amb titularitat acreditada. Caixa vs compensació separades, devolució indirecta i ajustos sense prova encara pendents. Candidat DEV transitori, proves locals, QA real NV, cap flag activat.
+
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-DEV-READ-DB-2026-12-28-01
+
+[Diagnòstic i correcció de lectura DEV](DEC-INTRA-CONSULTA-ALUMNE-DEV-READ-DB-2026-12-28-01.md): refs UC111/UC042 502 correlacionats amb 503 a PAY; deslligar només els lectors signats de la qualificació dels escriptors, sessió MySQL no persistent i només lectura verificades, ACL actual sense rols nous. Lint i contractes sense BD PASS; acceptació MySQL/HTTP DEV pendent. Cap flag ni canvi d'escriptors.

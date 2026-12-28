@@ -79,7 +79,7 @@ catch (SifException $e) { check($e->getCode()===422,'Invalid encoding rejected')
 $source=file_get_contents(dirname(__DIR__).'/public/api/students/economics.php');
 $begin=strpos($source,'$documentsOnly=');
 $authorization=strpos($source,'$panelStage = \'ECONOMIC_AUTHORIZATION\'',$begin);
-$connection=strpos($source,'ConnectionFactory::makeLegacy($config)',$begin);
+$connection=strpos($source,"ConnectionFactory::makeStudentConsultationReader(\$config,'web',\$actor)",$begin);
 $read=strpos($source,'$gateway->view(',$begin);
 check($begin!==false && $authorization!==false && $connection!==false && $read!==false && $authorization<$connection && $connection<$read,'Economic role must be checked before opening WEB');
 $preflight=substr($source,$authorization,$connection-$authorization);
@@ -89,5 +89,62 @@ check(str_contains($preflight,'StudentConsultationSectionAcl::readResolver($conf
 $acl=file_get_contents(dirname(__DIR__).'/src/Service/StudentConsultationSectionAcl.php');
 check(!str_contains($acl,'SIF_STUDENT_ECONOMIC_FULL_READ_ROLES') && !str_contains($acl,'ROLS_EDITAR'),'No duplicate role configuration nor write grant');
 check(str_contains($acl,'SELECT ROLS_VISUALITZAR FROM apartats') && str_contains($acl,'/alumnes/mostrar-alumne/'),'Exact current VIEW route');
+
+$factory=file_get_contents(dirname(__DIR__).'/src/Database/ConnectionFactory.php');
+$reader=substr($factory,strpos($factory,'public static function makeStudentConsultationReader'),strpos($factory,'public static function sharedUc023Projection')-strpos($factory,'public static function makeStudentConsultationReader'));
+check(str_contains($acl,"ConnectionFactory::makeStudentConsultationReader(\$config,'intranet',\$actor)"),'ACL has its own read session');
+check(!str_contains($reader,'TransitionalWebGrantBoundary::assertSession') && !str_contains($reader,'assertCoherentFence'),'Read does not depend on writer qualification');
+foreach (['SifDatabaseCredentialBoundary::assertSafe','assertDatabase($db,$kind)','PDO::ATTR_PERSISTENT=>false','PDO::ATTR_EMULATE_PREPARES=>false','SET SESSION TRANSACTION READ ONLY','@@SESSION.transaction_read_only','@@SESSION.tx_read_only','STUDENT_READ_CONTEXT'] as $required)
+    check(str_contains($reader,$required),'Reader boundary missing: '.$required);
+check(str_contains($source,"? ConnectionFactory::makeStudentConsultationReader(\$config,'web',\$actor)"),'Scoped WEB reader selected');
+check(str_contains($source,'reason=%s') && str_contains($source,'getPrevious()'),'Safe stage and nested errno diagnostics');
+
+// No MySQL connection: exercise the exact enforcement routine with a PDO
+// contract double (does not claim server qualification).
+require_once dirname(__DIR__).'/src/Database/ConnectionFactory.php';
+final class StudentReaderStateStatement extends PDOStatement {
+    public function __construct(private mixed $value) {}
+    public function fetchColumn(int $column=0):mixed { return $this->value; }
+}
+final class StudentReaderSessionDouble extends PDO {
+    public array $calls=[];
+    public function __construct(private string $mode) {}
+    public function inTransaction():bool { return $this->mode==='already_open'; }
+    public function getAttribute(int $attribute):mixed {
+        return match($attribute) {
+            PDO::ATTR_DRIVER_NAME=>'mysql',
+            PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_PERSISTENT=>$this->mode==='persistent',
+            default=>throw new LogicException('Unexpected attribute'),
+        };
+    }
+    public function exec(string $statement):int|false {
+        $this->calls[]=$statement;
+        return $this->mode==='set_failed'?false:0;
+    }
+    public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false {
+        $this->calls[]=$query;
+        if ($query==='SELECT @@SESSION.transaction_read_only' && in_array($this->mode,['old_mysql','transport'],true)) {
+            $error=new PDOException('synthetic');
+            $error->errorInfo=['HY000',$this->mode==='old_mysql'?1193:2006,'synthetic'];
+            throw $error;
+        }
+        return new StudentReaderStateStatement($this->mode==='not_read_only'?'0':'1');
+    }
+}
+$enforce=new ReflectionMethod(\Prisma\Sif\Database\ConnectionFactory::class,'requireStudentReadOnlySession');
+foreach (['ok','old_mysql'] as $mode) {
+    $db=new StudentReaderSessionDouble($mode);
+    $enforce->invoke(null,$db);
+    check($db->calls[0]==='SET SESSION TRANSACTION READ ONLY','Server session is set before verifying');
+    check(count($db->calls)===($mode==='old_mysql'?3:2),'Fallback only on unknown variable');
+}
+foreach (['already_open','persistent','set_failed','not_read_only','transport'] as $mode) {
+    $db=new StudentReaderSessionDouble($mode);
+    $rejected=false;
+    try {$enforce->invoke(null,$db);}catch(RuntimeException $error){$rejected=true;}
+    check($rejected,'Unsafe read-only session accepted: '.$mode);
+    check(!in_array('SELECT @@SESSION.tx_read_only',$db->calls,true),'Fallback on unrelated error');
+}
 
 echo "STUDENT ECONOMIC PANEL ACL: numeric role/audit, FULL/MINIMAL denial and preflight ordering PASS\n";
