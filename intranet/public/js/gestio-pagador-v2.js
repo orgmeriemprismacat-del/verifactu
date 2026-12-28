@@ -45,6 +45,12 @@
     function uncertainResult(previous, status) {
         return previous || ![401,403,409,422].includes(status);
     }
+    function withdrawalGuard(node, state, canOpen) {
+        const locked=()=>{const {busy,ticket,uncertain}=state();return busy || !!ticket || uncertain;};
+        const sync=()=>node.toggleClass('payer-v2',locked());
+        node.on('payer:closing',e=>{if(locked()) e.preventDefault();});
+        return {locked,sync,permits:()=>node.hasClass('payer-v2') || canOpen()};
+    }
     function mount($, body, payment, api) {
         const open = payment.find('.payer-v2-open');
         if (open.length !== 1) return;
@@ -176,7 +182,14 @@
             const status=$('<div role="status" class="mt-2"></div>');
             const reason=$('<textarea class="form-control my-2" maxlength="255" aria-label="Motiu de la retirada"></textarea>');
             let ticket=null, busy=false, uncertain=false;
-            const current=()=>live() && context===data && box[0].isConnected && api.canOpen();
+            // Participate in the existing Consulta navigation/mutation guard,
+            // even though the withdrawal is displayed inside Pagament, not
+            // the full payer editor. The sentinel is never a visible panel.
+            const guard=$('<span class="d-none" aria-hidden="true"></span>').appendTo(box);
+            const {locked,sync:syncGuard,permits}=withdrawalGuard(guard,()=>({busy,ticket,uncertain}),()=>api.canOpen());
+            // The host's canOpen() intentionally rejects .payer-v2. An
+            // existing withdrawal owns this guard and must be able to recover.
+            const current=()=>live() && context===data && box[0].isConnected && permits();
             const start=button('Retirar l’accés OTP del pagador',()=>{
                 if (!current() || busy) return;
                 start.hide();
@@ -186,15 +199,15 @@
             const cancel=button('Cancel·lar',()=>{
                 if (busy||uncertain) return;
                 form.hide(); start.show(); reason.val(''); status.empty(); ticket=null;
-                check.show(); submit.hide(); reason.prop('disabled',false);
+                check.show(); submit.hide(); reason.prop('disabled',false); syncGuard();
             });
             const submit=button('Confirmar retirada de l’accés',()=>{
                 if (!current() || busy || !ticket) return;
-                busy=true; submit.prop('disabled',true); cancel.prop('disabled',true);
+                busy=true; syncGuard(); submit.prop('disabled',true); cancel.prop('disabled',true);
                 api.post({op:'confirm',ticket}).done(reply=>{
                     if (!current()) return;
                     if (!confirmed(reply,false)||reply.receipt!==ticket) return failed();
-                    ticket=null; api.refresh(false,false);
+                    ticket=null; uncertain=false; api.refresh(false,false);
                 }).fail(xhr=>{
                     if (!current()) return;
                     if (uncertainResult(uncertain,xhr && xhr.status)) failed();
@@ -203,6 +216,7 @@
                 }).always(()=>{
                     busy=false;
                     if (current()) { submit.prop('disabled',false); cancel.prop('disabled',uncertain); }
+                    syncGuard();
                 });
             },true).hide();
             const reconsult=button('Consulta novament sense reenviar',()=>{
@@ -217,7 +231,7 @@
             }
             const check=button('Revisar retirada',()=>{
                 if (!current() || busy || !reason.val().trim()) return status.text('Indica el motiu de la retirada.');
-                busy=true; check.prop('disabled',true); cancel.prop('disabled',true); reason.prop('disabled',true);
+                busy=true; syncGuard(); check.prop('disabled',true); cancel.prop('disabled',true); reason.prop('disabled',true);
                 api.post({op:'withdraw_preview',version:data.version,reason:reason.val().trim()}).done(reply=>{
                     if (!current()) return;
                     if (!validContext(reply)||reply.withdrawal_available!==true||reply.version!==data.version
@@ -227,12 +241,12 @@
                     status.text('Es retirarà l’accés OTP de '+data.payer+' ('+data.email+'). Es mantindran el deute, els cobraments i les factures. Si l’enllaç estava renovat, també quedarà revocat; no es generarà cap enllaç nou automàticament.');
                     check.hide(); submit.show();
                 }).fail(()=>{if(current()) status.text('No s’ha pogut preparar la retirada.');})
-                  .always(()=>{busy=false;if(current()){check.prop('disabled',false);cancel.prop('disabled',false);reason.prop('disabled',!!ticket);}});
+                  .always(()=>{busy=false;if(current()){check.prop('disabled',false);cancel.prop('disabled',false);reason.prop('disabled',!!ticket);}syncGuard();});
             });
             // Keep the main editor from overwriting the same session ticket.
             const form=$('<div class="border rounded p-2 mt-2"></div>').append(reason,check,submit,cancel,reconsult,status).hide();
             box.append(start,form);
-            return ()=>busy || !!ticket || uncertain;
+            return locked;
         }
 
         function load(show) {
@@ -673,6 +687,6 @@
             show(0);
         }
     }
-    root.PrismaPayerV2={mount,validContext,validInvitation,validFiscalPage,validPreview,confirmed,uncertainResult};
+    root.PrismaPayerV2={mount,validContext,validInvitation,validFiscalPage,validPreview,confirmed,uncertainResult,withdrawalGuard};
 }(window));
 

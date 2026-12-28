@@ -170,3 +170,34 @@ assert(!js.includes("123456")&&!js.includes("pgdemoPay")&&!js.includes("pgverify
 assert(js.includes("if(res.blocked)")&&js.includes("Pagament en revisió"));
 assert(js.includes("res.fiscal_coverage==='PRIOR'"));
 console.log('PASS payer HTML V2 preview layout, navigation and no fictitious PAY (static)');
+
+// Exercise the actual guard adapter with the host's .payer-v2 exclusion
+// rule. No DOM/browser or backend is claimed by this isolated unit test.
+let guardState={busy:false,ticket:null,uncertain:false},hasClass=false,otherEditor=false,closingHandler;
+const guardNode={
+    toggleClass:(name,active)=>{assert.equal(name,'payer-v2');hasClass=active;},
+    hasClass:name=>name==='payer-v2'&&hasClass,
+    on:(event,handler)=>{assert.equal(event,'payer:closing');closingHandler=handler;}
+};
+const guard=root.PrismaPayerV2.withdrawalGuard(guardNode,()=>guardState,()=>!hasClass&&!otherEditor);
+function prevented(){let blocked=false;closingHandler({preventDefault:()=>{blocked=true;}});return blocked;}
+assert(guard.permits()&&!prevented());
+otherEditor=true;assert(!guard.permits());otherEditor=false;
+for(const state of [
+    {busy:true,ticket:null,uncertain:false},
+    {busy:false,ticket:'receipt',uncertain:false},
+    {busy:true,ticket:'receipt',uncertain:false},
+    {busy:false,ticket:'receipt',uncertain:true},
+    {busy:true,ticket:'receipt',uncertain:true}
+]){
+    guardState=state;guard.sync();
+    assert(hasClass&&guard.locked()&&guard.permits()&&prevented());
+}
+guardState={busy:false,ticket:null,uncertain:false};guard.sync();
+assert(!hasClass&&!guard.locked()&&guard.permits()&&!prevented());
+const guardSource=js.slice(js.indexOf('function withdrawal(data)'),js.indexOf('function load(show)'));
+assert(guardSource.includes("withdrawalGuard(guard,()=>({busy,ticket,uncertain}),()=>api.canOpen())"));
+assert(guardSource.includes("box[0].isConnected && permits()"));
+assert(guardSource.includes("ticket=null; uncertain=false; api.refresh(false,false);"));
+assert(guardSource.includes("return locked;"));
+console.log('PASS inline withdrawal navigation and recovery contract (unit/static)');
