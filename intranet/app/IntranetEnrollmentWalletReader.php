@@ -248,7 +248,9 @@ final class IntranetEnrollmentWalletReader
         foreach($origins as $n=>$row)IntranetEnrollmentEconomicHistory::assertEnrollment($n,$row['dni']);
         $valid=static function(bool $ok):void{if(!$ok)throw new RuntimeException('Traspàs conjunt no acreditat.',409);};
         $valid(($r['ok']??null)===true&&($r['request_id']??null)===$input['request_id']
-            &&in_array($r['status']??null,['UNSIGNED_REQUEST','READY_FOR_REVIEW','PROJECTION_PENDING','ACKNOWLEDGED'],true));
+            &&in_array($r['status']??null,['UNSIGNED_REQUEST','READY_FOR_REVIEW','FISCAL_REVIEW','FISCAL_PENDING','FISCAL_READY','PROJECTION_PENDING','ACKNOWLEDGED'],true));
+        if($r['status']==='FISCAL_PENDING')$valid($action==='wallet_multi_origin_recover');
+        if($r['status']==='FISCAL_READY')$valid($confirm||$action==='wallet_multi_origin_recover');
         $out=['ok'=>true,'id'=>$id,'request_id'=>$r['request_id'],'status'=>$r['status']];
         if($r['status']==='UNSIGNED_REQUEST'){
             $d=$r['draft']??null;
@@ -272,7 +274,7 @@ final class IntranetEnrollmentWalletReader
                     'parts','source_invoices_by_lot','destination_candidates_cents','amount_cents','executable']));
             }
             $out['draft']=array_intersect_key($d,array_flip(['schema','request_id','actor_id','destination','amount_cents','executable']))+['children'=>$safe];
-        }elseif($r['status']==='READY_FOR_REVIEW'){
+        }elseif(in_array($r['status'],['READY_FOR_REVIEW','FISCAL_REVIEW'],true)){
             $p=$r['preview']??null;
             $valid($action==='wallet_multi_origin_preview'&&$sha($r['review_token']??null)&&is_array($p));
             $preview=[];

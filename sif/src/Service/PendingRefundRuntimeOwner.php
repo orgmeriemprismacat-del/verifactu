@@ -546,18 +546,71 @@ final class PendingRefundRuntimeOwner
                     if(!$this->fence->held($sif,$web,$baseline))throw new \DomainException('FAC044 fence changed');
                     return ['ok'=>true,'status'=>'UNSIGNED_REQUEST','request_id'=>$request,'draft'=>$draft];
                 }
-                if($action==='recover_wallet_multi_origin')throw new \DomainException('Original multi-origin transfer required');
                 $signed=StudentWalletMultiOriginTransfer::readApproval($sif,$web,$cfg,$request,$actor,$origins,$target);
-                $fresh=StudentWalletMultiOriginTransfer::inspect($sif,$web,$signed,$baseline,$cfg);
+                $guard=function()use($sif,$web,$cfg,$request,$actor,$origins,$target,$leases,$baseline,$signed):void{
+                    foreach($leases as $lease)StudentWalletDirectTransfer::assertRequest($sif,$lease);
+                    if(!$sif->inTransaction()||!$web->inTransaction()||!$this->fence->held($sif,$web,$baseline)
+                        ||StudentWalletMultiOriginTransfer::readApproval($sif,$web,$cfg,$request,$actor,$origins,$target)!==$signed)
+                        throw new \DomainException('FAC044 multi-origin authority changed');
+                };
+                $approval=$signed;
+                if(StudentWalletMultiOriginTransfer::native($signed)){
+                    $fiscalIdentity=self::economicIdentity($identity);
+                    $inspect=function(?array $documents=null)use($sif,$web,$signed,$baseline,$cfg,$fiscalIdentity,$guard):array{
+                        $guard();
+                        return StudentWalletMultiOriginTransfer::fiscalBatch($sif,$web,$signed,$baseline,$cfg,$this->base,$fiscalIdentity,$documents);
+                    };
+                    $state=$inspect();
+                    if($action==='recover_wallet_multi_origin'){
+                        if(!$state['journal'])throw new \DomainException('Original fiscal preparation required');
+                        return ['ok'=>true,'status'=>isset($state['money'])?'FISCAL_READY':'FISCAL_PENDING','request_id'=>$request];
+                    }
+                    if(!isset($state['money'])){
+                        if($action==='preview_wallet_multi_origin')return ['ok'=>true,'status'=>'FISCAL_REVIEW','request_id'=>$request,
+                            'preview'=>$state['preview'],'review_token'=>$state['review_token']];
+                        if(!hash_equals($state['review_token'],$token))throw new \DomainException('Fiscal review changed');
+                        StudentWalletFiscalProducer::prepareBatch($sif,$signed,$state,$audit);
+                        $guard();
+                        if(!$sif->commit()||$sif->inTransaction())throw new \RuntimeException('FAC044 batch PREPARE uncertain');
+                        // Retain WEB and all request leases across the native owners' commits.
+                        $relock=function()use($sif,$web,$lockIds,$history):void{
+                            if($sif->inTransaction()||!$web->inTransaction()||!$sif->beginTransaction())
+                                throw new \RuntimeException('FAC044 batch transaction unavailable');
+                            StudentWalletFamilyEvidence::lockHistory($sif,$web,$lockIds,$history);
+                        };
+                        $check=static function()use($sif,$relock,$inspect):void{
+                            $relock();
+                            try{
+                                $current=$inspect();
+                                if(!$current['journal']||isset($current['money']))throw new \DomainException('Fiscal batch changed');
+                            }finally{if($sif->inTransaction())$sif->rollBack();}
+                        };
+                        $documents=[];
+                        foreach($state['children'] as $id=>$a)
+                            $documents[$id]=StudentWalletFiscalProducer::execute($sif,$a,$this->base,$fiscalIdentity,$audit,$check);
+                        $relock();
+                        $verified=$inspect($documents);
+                        StudentWalletFiscalProducer::readyBatch($sif,$signed,$verified,$documents,$audit);
+                        $guard();
+                        if(!$sif->commit()||$sif->inTransaction())throw new \RuntimeException('FAC044 batch READY uncertain');
+                        return ['ok'=>true,'status'=>'FISCAL_READY','request_id'=>$request];
+                    }
+                    $approval=$state['resolved'];$fresh=$state['money'];
+                    $repeat=static fn():array=>$inspect()['money'];
+                }else{
+                    if($action==='recover_wallet_multi_origin')throw new \DomainException('Original multi-origin transfer required');
+                    $repeat=static fn():array=>StudentWalletMultiOriginTransfer::inspect($sif,$web,$signed,$baseline,$cfg);
+                    $fresh=$repeat();
+                }
                 if(!$this->fence->held($sif,$web,$baseline))throw new \DomainException('FAC044 fence changed');
                 if($action==='preview_wallet_multi_origin')return ['ok'=>true,'status'=>'READY_FOR_REVIEW','request_id'=>$request,
                     'preview'=>$fresh['preview'],'review_token'=>$fresh['review_token']];
                 if(!hash_equals($fresh['review_token'],$token)
                     ||StudentWalletMultiOriginTransfer::readApproval($sif,$web,$cfg,$request,$actor,$origins,$target)!==$signed
-                    ||StudentWalletMultiOriginTransfer::inspect($sif,$web,$signed,$baseline,$cfg)!==$fresh
+                    ||$repeat()!==$fresh
                     ||!$this->fence->held($sif,$web,$baseline))throw new \DomainException('FAC044 multi-origin preview changed');
                 foreach($leases as $lease)StudentWalletDirectTransfer::assertRequest($sif,$lease);
-                StudentWalletMultiOriginTransfer::commit($sif,$signed,$fresh,$baseline,$audit);
+                StudentWalletMultiOriginTransfer::commit($sif,$approval,$fresh,$baseline,$audit);
                 foreach($leases as $lease)StudentWalletDirectTransfer::assertRequest($sif,$lease);
                 if(StudentWalletMultiOriginTransfer::readApproval($sif,$web,$cfg,$request,$actor,$origins,$target)!==$signed
                     ||!$this->fence->held($sif,$web,$baseline)||!$sif->inTransaction()||!$sif->commit()||$sif->inTransaction())

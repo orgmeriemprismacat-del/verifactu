@@ -186,14 +186,14 @@ final class StudentWalletFiscalProducer
     }
     /** Entire case set and replacement payloads validated before the first
      * irreversible effect, and again before each independently committed one. */
-    public static function inspect(PDO $db,array $a,array $scope,array $cfg,array $identity):array
+    public static function inspect(PDO $db,array $a,array $scope,array $cfg,array $identity,array $siblings=[]):array
     {
         self::need($db->inTransaction());[$fiscal,$issuer]=self::actors($a,$cfg,$identity);
         $p=self::plan($a);$part=self::partition($a,$scope);$j=self::checkpoint($db,$a);$existing=self::existing($db,$a,$issuer);
         self::need(isset($j['FAC044_FISCAL_PREPARED'])||$existing===[]);
-        self::assertScope($a,$scope,$existing);
+        self::assertScope($a,self::withoutSiblings($scope,$siblings),$existing);
         // No new billing over an existing destination F1; another producer owns that case.
-        StudentWalletFiscalHandoff::assertDestinationSet($db,$a['destination'],$scope['baseline'][$a['destination']],array_values($existing));
+        StudentWalletFiscalHandoff::assertDestinationSet($db,$a['destination'],$scope['baseline'][$a['destination']],array_merge(array_values($existing),array_keys($siblings)));
         $executor=new FiscalCorrectionCaseExecutor($db,$cfg);$repo=new FiscalCorrectionCaseRepository($db);$scoped=[];
         foreach($p['corrections'] as $o=>$c){
             $doc=TransitionalCourseChangeFiscalHandoff::document($db,$o);
@@ -271,9 +271,9 @@ final class StudentWalletFiscalProducer
         }
         return ['documents'=>['corrections'=>$rects],'map'=>$map];
     }
-    public static function resolved(array $a,array $scope,array $body):array
+    public static function resolved(array $a,array $scope,array $body,array $siblings=[]):array
     {
-        $map=$body['map'];self::assertScope($a,$scope,$map);$plan=self::plan($a);
+        $map=$body['map'];self::assertScope($a,self::withoutSiblings($scope,$siblings),$map);$plan=self::plan($a);
         self::need(array_diff_key($plan['replacements'],$map)===[]&&count(array_unique($map))===count($plan['replacements']));
         $a['schema']=StudentWalletFiscalHandoff::APPROVAL;$a['fiscal_resolved']=true;$a['fiscal_documents']=$body['documents'];
         unset($a['fiscal_issue_plan']);foreach($a['destinations'] as &$slot)$slot=$map[$slot];unset($slot);
@@ -286,5 +286,54 @@ final class StudentWalletFiscalProducer
         StudentWalletFiscalHandoff::facts($db,$resolved,$scope);
         self::append($db,$a,'FAC044_FISCAL_READY',$body,$j['FAC044_FISCAL_PREPARED']['event'],$audit);
         return $resolved;
+    }
+
+    private static function withoutSiblings(array $scope,array $siblings):array
+    {
+        foreach($siblings as $doc=>$amount){
+            self::need(self::uuid($doc)&&is_int($amount)&&$amount>0
+                &&($scope['terms']['destination_capacity'][$doc]??null)===$amount);
+            unset($scope['terms']['destination_capacity'][$doc]);
+        }
+        return $scope;
+    }
+
+    /** Only invoices recovered by native idempotency key and payload hash
+     * can be excluded from a sibling's original signed capacity snapshot. */
+    public static function outputs(PDO $db,array $child,array $cfg,array $identity):array
+    {
+        [, $issuer]=self::actors($child,$cfg,$identity);
+        return self::existing($db,$child,$issuer);
+    }
+
+    private static function assertBatch(array $parent,array $state):void
+    {
+        $children=$parent['children'];$digest=self::sha($parent);
+        foreach($children as $id=>$a)$children[$id]['batch_sha256']=$digest;
+        self::need($children===$state['children']&&array_keys($children)===array_keys($state['checks']));
+    }
+
+    public static function prepareBatch(PDO $db,array $parent,array $state,array $audit):void
+    {
+        self::assertBatch($parent,$state);
+        self::need(self::checkpoint($db,$parent)===$state['journal']);
+        if($state['journal']!==[])return;
+        self::append($db,$parent,'FAC044_FISCAL_PREPARED',[],null,$audit);
+        foreach($state['children'] as $id=>$a)self::prepare($db,$a,$state['checks'][$id],$audit);
+    }
+
+    /** All facts have passed the same aggregate inspection as the monetary
+     * commit. Publish the entire set in the caller's single SIF transaction. */
+    public static function readyBatch(PDO $db,array $parent,array $state,array $documents,array $audit):void
+    {
+        self::assertBatch($parent,$state);
+        self::need(array_keys($documents)===array_keys($state['children'])
+            &&self::checkpoint($db,$parent)===$state['journal']);
+        foreach($state['children']+['parent'=>$parent] as $id=>$a){
+            $j=self::checkpoint($db,$a);
+            self::need(isset($j['FAC044_FISCAL_PREPARED'])&&!isset($j['FAC044_FISCAL_READY']));
+            self::append($db,$a,'FAC044_FISCAL_READY',$id==='parent'?[]:$documents[$id],
+                $j['FAC044_FISCAL_PREPARED']['event'],$audit);
+        }
     }
 }
