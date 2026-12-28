@@ -13,7 +13,7 @@ final class StudentWalletHistoricalReadEvidence
     private ?PDO $session=null;
     private array $legacyScopes=[];
 
-    public function __construct(private \Closure|TransitionalEnrollmentCommercialEvidence $direct,private array $shared=[]) {}
+    public function __construct(private \Closure|TransitionalEnrollmentCommercialEvidence $direct,private array $shared=[],private array $receiptMembers=[],private array $idpags=[],private array $creditConfig=[]) {}
 
     public function sharedBaseline(int $member):array
     {
@@ -22,6 +22,25 @@ final class StudentWalletHistoricalReadEvidence
         // of a historical PACK/GRUP root as a new independent transfer.
         if (in_array($baseline['shared_family']['owner']??null,['PACK','GRUP'],true)) $this->restricted=true;
         return $baseline;
+    }
+
+    public function crossMemberIdpags(string $payment,array $members):array
+    {
+        sort($members,SORT_NUMERIC);
+        if(($this->receiptMembers[$payment]??null)!==$members)
+            throw new \DomainException('REVIEW: receipt membership was not pre-locked');
+        $map=[];
+        foreach($members as $id){
+            if(!isset($this->idpags[$id]))throw new \DomainException('REVIEW: receipt member was not pre-locked');
+            $map[$id]=$this->idpags[$id];
+        }
+        return $map;
+    }
+
+    public function legacyCreditOwner(PDO $sif,array $credit,array $graph):?array
+    {
+        $this->restrict();
+        return HistoricalCreditOwnership::read($sif,$credit,$graph,$this->creditConfig);
     }
 
     public function restricted():bool { return $this->restricted; }
@@ -96,7 +115,7 @@ final class StudentWalletHistoricalReadEvidence
             // The identical canonical persisted scope and credit owner used
             // by the reservation adapter; a compensation is not fresh cash.
             $rows=InvoicePaymentLinkService::rows($sif,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE',[$lot]);
-            $verified=count($rows)===1?TransitionalEnrollmentFundSnapshot::compensationRoot($sif,$rows[0]):null;
+            $verified=count($rows)===1?TransitionalEnrollmentFundSnapshot::compensationRoot($sif,$rows[0],$this):null;
             $expected=$root;unset($expected['current_invoice_uuid'],$expected['remaining_cents']);
             $proof['verified_lots'][$lot]=$verified===$expected&&($root['root_enrollment_id']??null)===$id
                 &&CourseReceiptOwnershipJournal::sha($root['credit_owner_key']??null);

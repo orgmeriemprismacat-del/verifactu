@@ -109,14 +109,32 @@ try {
     };
     // Private unsigned whole-receipt draft for the accounting custodian.
     // The existing shared runtime owner/lease must already be configured.
-    if($mode==='--prepare-accounting-shared'&&$argc===4&&preg_match('/^[1-9][0-9]{0,9}$/D',$argv[2])===1){
+    if(in_array($mode,['--prepare-accounting-shared','--prepare-accounting-cross-idpag'],true)&&$argc===4&&preg_match('/^[1-9][0-9]{0,9}$/D',$argv[2])===1){
         $base=require dirname(__DIR__).'/config/sif.php';
         $owner=\Prisma\Sif\Service\PendingRefundRuntimeOwner::load($base);
         if($owner===null)throw new RuntimeException('Shared accounting draft owner disabled');
         $db=ConnectionFactory::make($base);
-        $draft=$owner->accountingSharedDraft($db,(int)$argv[2],$argv[3]);
+        $draft=$mode==='--prepare-accounting-shared'?$owner->accountingSharedDraft($db,(int)$argv[2],$argv[3]):$owner->accountingCrossDraft($db,(int)$argv[2],$argv[3]);
         echo json_encode($draft,JSON_THROW_ON_ERROR)."\n";
         exit(0);
+    }
+    if($mode==='--prepare-legacy-credit'&&$argc===3&&\Prisma\Sif\Service\CourseReceiptOwnershipJournal::uuid($argv[2])){
+        $db=ConnectionFactory::make(require dirname(__DIR__).'/config/sif.php');
+        $db->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
+        if(!$db->beginTransaction())throw new RuntimeException('Legacy credit draft locks unavailable');
+        try{
+            \Prisma\Sif\Service\CourseReceiptOwnershipJournal::assertEvidenceSifConnection($db);
+            if(!\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled())throw new RuntimeException('Existing fence unavailable');
+            $rows=\Prisma\Sif\Service\RefundRegistrationSql::rows($db,'SELECT * FROM credit_balance WHERE UUID_CREDIT=? LIMIT 2 FOR UPDATE',[$argv[2]]);
+            if(count($rows)!==1)throw new RuntimeException('Legacy credit unavailable');
+            $graph=\Prisma\Sif\Service\RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$rows[0]);
+            $coverage=\Prisma\Sif\Service\HistoricalCreditOwnership::coverage($rows[0],$graph);
+            $draft=['status'=>'UNSIGNED_SCOPE','coverage'=>$coverage,'coverage_sha256'=>hash('sha256',
+                \Prisma\Sif\Service\RefundRegistrationEvidenceVerifier::canonicalJson($coverage))];
+        }finally{
+            if(!$db->inTransaction()||!$db->rollBack()||$db->inTransaction())throw new RuntimeException('Legacy credit draft cleanup uncertain');
+        }
+        echo json_encode($draft,JSON_THROW_ON_ERROR)."\n";exit(0);
     }
     if ($mode==='--prepare'&&$argc===4&&preg_match('/^[1-9][0-9]{0,9}$/D',$argv[2])===1) {
         $db=ConnectionFactory::make(require dirname(__DIR__).'/config/sif.php');
