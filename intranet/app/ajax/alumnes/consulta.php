@@ -587,7 +587,9 @@ try {
             $stage='COURSE_CHANGE_CONFIRMATION';
             $result['confirmation']=IntranetCourseChangeCommand::projection($actor,$id,$dni);
             if ($preview && ($result['confirmation']['status']??null)==='NONE') {
-                $result['confirmation']['can_confirm']=IntranetCourseChangeCommand::canConfirmEvidence($result);
+                $block=IntranetCourseChangeCommand::confirmationBlock($result);
+                $result['confirmation']['can_confirm']=$block===null&&IntranetCourseChangeCommand::canConfirmEvidence($result);
+                if ($block!==null) $result['confirmation']['availability_code']=$block;
             }
         }
         $stage='COURSE_CHANGE_RESPONSE';

@@ -168,3 +168,46 @@ assert.equal(commands[0].payload.target.month,'10');
 assert.equal(commands[0].payload.draft.paid,6000);
 assert(reviewPanel.all().find(el=>el.label==='Tornar a editar').disabled);
 console.log('PASS V9 single confirmation with reviewed target and payment');
+
+const withdrawnBody=new Control('main');
+const withdrawnSource={...initial,state:'X',change_progress:'CANCELLED',
+    pending_refund_case:{reference:'F1',case_id:'case',reserved_cents:5000,discount_percent:25},
+    withdrawn_quote:{status:'RESERVED_REVIEW',reference:'F1',reserved_cents:5000}};
+scope.window.PrismaCourseChange.mount(withdrawnBody,{source:withdrawnSource,catalog},()=>true,
+    (target,draft)=>({done(fn){
+        assert.equal(draft,null);
+        fn({source:withdrawnSource,target,status:'NOT_AUTHORIZED',review_version:'abc',
+            commercial_preview:{status:'WITHDRAWN_QUOTE_ONLY',target_price_cents:8000,origin_price_cents:10000,price_difference_cents:-2000},
+            offer_quote:{base_cents:9000,discount_cents:2250,net_cents:6750}});
+        return this;
+    },fail(){}}),()=>{},()=>assert.fail('quote must never write'));
+const [wy,wm,wc]=withdrawnBody.all().filter(el=>el.tag==='select');
+select(wy,'2027');select(wm,'02');select(wc,'A');
+assert(!withdrawnBody.querySelector('.cc-to').hidden);
+assert.match(withdrawnBody.text,/Preu amb l’oferta.*67,50/);
+assert(withdrawnBody.querySelector('.cc-submit').hidden);
+assert(!withdrawnBody.all().some(el=>el.label==='Confirma el canvi'));
+assert(gateway.includes('IntranetCourseChangeCommand::confirmationBlock($result)'));
+assert(commandOwner.indexOf('self::confirmationBlock($review)===null')>0);
+assert(commandOwner.indexOf('self::confirmationBlock($review)===null')<commandOwner.indexOf("INSERT INTO '.self::TABLE"));
+console.log('PASS linked FAC044 offer, quote only and pre-insert validation');
+const feeBody=new Control('main');
+const feeSource={...initial,legacy_projection:{...initial.legacy_projection,pagament:'120'}};
+scope.window.PrismaCourseChange.mount(feeBody,{source:feeSource,catalog},()=>true,
+    (target,draft)=>({done(fn){
+        fn({source:feeSource,target,status:'NOT_AUTHORIZED',review_version:'abc',
+            commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,
+                origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:-3000,origin_management_fee_cents:1500},
+            confirmation:{enabled:true,status:'NONE',can_confirm:true},
+            review:draft&&{...draft,adjustment:0,fee_prior:0,fee_increment:1500,due:-1500,refund:0,excess:1500,
+                destination_paid:12000,reserved_at_origin:0,kept_at_destination:1500,pending:0,mail:[],notice:[]}});
+        return this;
+    },fail(){}}),()=>{},()=>assert.fail('unsupported fee split must not write'));
+const [fy,fm,fc,fk,disposition]=feeBody.all().filter(el=>el.tag==='select');
+select(fy,'2027');select(fm,'02');select(fc,'A');select(fk,'4');
+disposition.selectedOptions=[{textContent:'Conservar a la nova inscripció'}];
+feeBody.querySelector('.cc-submit').onclick();
+assert(!feeBody.children[1].hidden);
+assert.match(feeBody.children[1].text,/circuit fiscal no admet/);
+assert(!feeBody.all().some(el=>el.label==='Confirma el canvi'));
+console.log('PASS fee surplus preview without unsupported submission');

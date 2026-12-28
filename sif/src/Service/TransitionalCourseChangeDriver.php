@@ -108,8 +108,19 @@ final class TransitionalCourseChangeDriver
         return $rows[0]??null;
     }
 
-    /** The only public execution entry requires the private, current, signed
-     * original plan. No caller can substitute an unsigned approval closure. */
+    /** Private CLI starts only the independently approved request. Keep
+     * the journal lock, intent checks, lease and one-shot CAS in advance(). */
+    public function startApproved(PDO $journal,TransitionalCourseChangeApprovedRuntime $runtime,
+        \Closure $openSessions,array $audit,PendingRefundRuntimeFence $lease):array
+    {
+        self::check(PHP_SAPI==='cli');
+        $a=$runtime->approval();
+        self::check(is_string($a['operation_key']??null)&&$a['operation_key']!==''
+            &&is_int($a['origin']??null)&&($a['actor']??null)===($audit['actor_id']??null));
+        return $this->advance($journal,$a['origin'],$openSessions,$runtime->originalReader(),
+            $runtime->providers(),$audit,$runtime->channelReader(),null,null,[],$lease,$a['operation_key']);
+    }
+
     public function advanceSigned(PDO $journal,int $origin,\Closure $openSessions,
         array $audit,?\Closure $channelProof,\Closure $finishMoodle,
         \Closure $deliverNotice,array $payConfig=[],?PendingRefundRuntimeFence $lease=null):array
@@ -157,8 +168,9 @@ final class TransitionalCourseChangeDriver
      * its return never authorizes COMPLETE: owner verifies the receipt table.
      */
     private function advance(PDO $journal,int $origin,\Closure $openSessions,\Closure $readOriginal,
-        array $evidenceProviders,array $audit,?\Closure $channelProof,\Closure $finishMoodle,
-        \Closure $deliverNotice,array $payConfig=[],?PendingRefundRuntimeFence $lease=null):array
+        array $evidenceProviders,array $audit,?\Closure $channelProof,?\Closure $finishMoodle,
+        ?\Closure $deliverNotice,array $payConfig=[],?PendingRefundRuntimeFence $lease=null,
+        ?string $startKey=null):array
     {
         self::check(getenv('SIF_ENV')==='development'&&$origin>0&&!$journal->inTransaction()
             &&$journal->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
@@ -204,6 +216,11 @@ final class TransitionalCourseChangeDriver
             $pair=$open();
             $event=(new CourseChangeRepository(new UuidGenerator()))->findByIdempotencyKey($pair['sif'],$key);
             $mode=self::nextMode($request['sif_attempted_at']!==null,$event['STATUS']??null,$job['phase']);
+            if ($startKey!==null) {
+                self::check($mode==='NEW'&&hash_equals($startKey,$key));
+            } else {
+                self::check($finishMoodle!==null&&$deliverNotice!==null);
+            }
             $accepted=false;
             if ($mode==='NOTICE') {
                 // Transport has already accepted the batch. Do not replay financial

@@ -67,16 +67,32 @@ final class IntranetCourseChangeRefunds
      */
     public static function withdrawnQuote(array $source, ?array $rows): ?array
     {
+        $linked=$source['pending_refund_case']??null;
+        $phase=$source['change_progress']??null;
         if (($source['state']??null)!=='X'
-            || !in_array($source['change_progress']??null,[null,'UNAVAILABLE'],true)
+            || (!in_array($phase,[null,'UNAVAILABLE'],true)&&!($phase==='CANCELLED'&&is_array($linked)))
             || $rows===null || count($rows)!==1) return null;
         $r=$rows[0];
         if (($r['open']??null)!==true || !is_int($r['reserved']??null)
             || $r['reserved']<=0 || ($r['authorized']??null)!==0
             || ($r['confirmed']??null)!==0) return null;
+        if ($linked!==null && (!is_array($linked)||($linked['reference']??null)!==$r['reference']
+            ||($linked['reserved_cents']??null)!==$r['reserved']
+            ||!in_array($linked['discount_percent']??null,[0,25],true))) return null;
         return ['status'=>'RESERVED_REVIEW','reference'=>$r['reference'],
             'reserved_cents'=>$r['reserved'],'transferable_cents'=>null,
             'origin_verified'=>false,'fiscal_status'=>'REVIEW'];
+    }
+
+    /** Informational only. Compare against the ordinary tariff without
+     * compounding a prior promotion or changing a single reserved cent. */
+    public static function offerQuote(array $case,array $tariff):?array
+    {
+        $base=$tariff['standard_cents']??null;
+        if (($case['discount_percent']??null)!==25||($tariff['status']??null)!=='ESTIMATE_ONLY'
+            ||!is_int($base)||$base<=0||$base>9999999999) return null;
+        $net=intdiv(3*$base+2,4);
+        return ['base_cents'=>$base,'discount_cents'=>$base-$net,'net_cents'=>$net];
     }
 
     // Staleness check only. Never an authorization or a reusable confirmation token.

@@ -368,6 +368,7 @@ final class IntranetCourseChangeCommand
             } elseif ($input!==null) {
                 // Fresh server-side review; no posted computed partition is trusted.
                 $review=IntranetCourseChangeReview::read($sessionUser,$actor,$id,$dni,$input['target'],$input['draft']);
+                self::check(self::confirmationBlock($review)===null,'Cal revisar el destí, els imports o el tractament de l’excés.');
                 $a=$review['review'];$s=$review['source'];
                 self::check($s['id']===$id&&in_array($s['state'],['0','1'],true)
                     &&($s['change_progress']??null)===null&&!$s['refund_review']
@@ -458,6 +459,39 @@ final class IntranetCourseChangeCommand
 
     /** Confirmation records intent, not authorization for a monetary effect.
      * Missing/incomplete documents must never become a no-money conclusion. */
+    /** Reuse the same constraints before journalling and at execution.
+     * The current fee writer covers exactly the obligation. Any remainder
+     * must stay with FAC044, never be silently reallocated. */
+    public static function confirmationBlock(array $review):?string
+    {
+        $s=$review['source']??[];
+        if (!empty($review['target']['event'])) return 'EVENT_QUOTE';
+        if (isset($s['pending_refund_case'])||($s['state']??null)==='X') return 'REFUND_HANDOFF';
+        if (isset($s['change_progress'])) return 'PROGRESS_UNVERIFIED';
+        if (isset($s['state'])&&!in_array($s['state'],['0','1'],true)) return 'SOURCE_STATE';
+        if (!empty($s['shared_idpag'])||!empty($s['gift_relation'])||isset($s['kind'])&&$s['kind']!=='I')
+            return 'LINKED_PURCHASE';
+        $a=$review['review']??[];
+        if (!is_int($a['price']??null)||$a['price']<=0||!is_int($a['fee']??null)||$a['fee']<0
+            ||$a['price']+$a['fee']>9999999999||!is_int($a['paid']??null)||$a['paid']<0)
+            return 'INVALID_TOTAL';
+        if (!self::feeDispositionMatches($a)) return 'FEE_EXCESS';
+        return null;
+    }
+
+    private static function feeDispositionMatches(array $a):bool
+    {
+        if ($a['fee']===0) return true;
+        $total=$a['price']+$a['fee'];
+        $due=$total-$a['paid'];$surplus=max(0,-$due);
+        return ($a['due']??null)===$due&&($a['destination_paid']??null)===min($total,$a['paid'])
+            &&($a['reserved_at_origin']??null)===$surplus
+            &&($surplus===0
+                ? (($a['refund']??null)===0&&($a['treatment']??null)==='')
+                : ((($a['treatment']??null)==='decisio-pendent'&&($a['refund']??null)===0)
+                    ||(($a['treatment']??null)==='devolucio-total'&&($a['refund']??null)===$surplus)));
+    }
+
     public static function canConfirmEvidence(array $review):bool
     {
         if (!empty($review['target']['event'])) return false;
@@ -627,16 +661,8 @@ final class IntranetCourseChangeCommand
         // An outstanding total may include unpaid fees. The signed fiscal
         // owner certifies the separate lines and exact transferred amount.
         // An entire excess can stay at origin for the existing refund owner.
-        $fee=$amounts['fee'];$total=$amounts['price']+$fee;
-        $due=$total-$amounts['paid'];$surplus=max(0,-$due);
-        $dispositionMatches=$surplus===0
-            ?($amounts['refund']===0&&$amounts['treatment']==='')
-            :(($amounts['treatment']==='decisio-pendent'&&$amounts['refund']===0)
-                ||($amounts['treatment']==='devolucio-total'&&$amounts['refund']===$surplus));
         self::check(is_int($amounts['paid'])&&($amounts['paid']>0||$unpaidFiscal)&&$amounts['price']>0
-            &&($fee===0||($amounts['due']===$due
-                &&$amounts['destination_paid']===min($total,$amounts['paid'])&&$amounts['reserved_at_origin']===$surplus
-                &&$dispositionMatches)));
+            &&self::feeDispositionMatches($amounts));
         $edition=[$input['target']['year'],$input['target']['month'],$input['target']['course']];
         // An unpublished preparation is useful only with authentic evidence;
         // no provider may substitute for it.
