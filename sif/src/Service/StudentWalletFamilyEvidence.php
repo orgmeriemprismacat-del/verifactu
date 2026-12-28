@@ -294,6 +294,18 @@ final class StudentWalletFamilyEvidence
             }
         }
         if ($rootRow===null) throw new \DomainException('REVIEW: original receipt absent');
+        return self::originalHistoricalReceipt($sif,$web,$lot,$root,$source,$providers,$rootRow,$historicalRead);
+    }
+
+    /** Revalidate a physical allocation independently of the receiving lot.
+     * The mixed historical reader calls this once for each exact root share. */
+    private static function originalHistoricalReceipt(PDO $sif,PDO $web,string $lot,array $root,array $source,array $providers,array $rootRow,?StudentWalletHistoricalReadEvidence $historicalRead):array
+    {
+        $physical=$root['root_movement_uuid'];$original=$root['root_enrollment_id'];
+        if ($rootRow['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||(int)$rootRow['ID_INSC_DESTI']!==$original
+            ||$rootRow['UUID_PAYMENT']!==$root['uuid_payment']||$rootRow['UUID_FACTURA']!==$root['uuid_factura']
+            ||(int)$rootRow['ID_FACTURA_LINIA']!==$root['line_id']||$rootRow['CURRENCY']!=='EUR')
+            throw new \DomainException('REVIEW: original receipt differs');
         // Original commercial ownership must be revalidated independently.
         // Complex shared-root attribution needs its specialist proof; never
         // degrade a REGAL/USOC entity receipt to an individual certificate.
@@ -330,6 +342,28 @@ final class StudentWalletFamilyEvidence
         $proof['lot_uuid']=$lot;$proof['current_enrollment_id']=$source['enrollment_id'];
         $proof['current_idpag']=$source['idpag'];$proof['remaining_cents']=$root['remaining_cents'];
         return $proof;
+    }
+
+    /** Only the typed read adapter can consume the exact partition produced
+     * by traceRoot. No synthetic owner of an aggregate lot is returned. */
+    private static function verifyMixedHistoricalReceipt(PDO $sif,PDO $web,string $lot,array $root,array $source,array $providers,StudentWalletHistoricalReadEvidence $read):bool
+    {
+        $parts=$root['historical_receipt_parts'];
+        TransitionalEnrollmentFundSnapshot::assertHistoricalWholeLot($root['remaining_cents'],$parts);
+        if (($root['incoming_transfer_uuid']??null)!==$lot) throw new \DomainException('REVIEW: mixed lot identity differs');
+        $movement=self::logicalHistoryRow($sif,$lot);
+        if ($movement['MOVEMENT_TYPE']!=='INTERNAL_TRANSFER'||(int)$movement['ID_INSC_DESTI']!==$source['enrollment_id']
+            ||TransitionalEnrollmentFundSnapshot::currentInvoiceScope($movement)!==null
+            ||$read->scope($sif,$movement)['destination']!==$root['current_invoice_uuid']
+            ||self::cents($movement['IMPORT'])!==$root['remaining_cents'])
+            throw new \DomainException('REVIEW: mixed historical arrival differs');
+        foreach ($parts as $physical=>$part) {
+            $original=$part['root']+['remaining_cents'=>$part['cents']];
+            self::originalHistoricalReceipt($sif,$web,$lot,$original,$source,$providers,self::logicalHistoryRow($sif,$physical),$read);
+            // originalHistoricalReceipt throws unless the original independent
+            // approval is current and bound to the exact physical allocation.
+        }
+        return true;
     }
 
     /** Routing only. A financed student must pass the native receipt
@@ -453,6 +487,11 @@ final class StudentWalletFamilyEvidence
             $protected=TransitionalEnrollmentCommercialEvidence::protectedAmount($source,is_array($protection)?$protection:[]);
             $verified=[];$owners=[];$byLot=[];
             foreach ($roots as $lot=>$root) {
+                if (isset($root['historical_receipt_parts'])) {
+                    if ($historicalRead===null||$destination!==null) throw new \DomainException('REVIEW: mixed historical lot is read only');
+                    $verified[$lot]=self::verifyMixedHistoricalReceipt($sif,$web,$lot,$root,$source,$providers,$historicalRead);
+                    continue;
+                }
                 $proof=self::transferReceipt($sif,$web,$baseline[$id],$lot,$root,$source,$providers,$historicalRead);
                 $owner=TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$proof);
                 if ($owner!==null&&$target!==null) {
