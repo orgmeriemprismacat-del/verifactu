@@ -1,3 +1,7 @@
+## 2026-12-28 · DEC-INTRA-PAGADOR-V2-ENTRADA-2026-12-28-01
+
+**ACORDADA per Meriem:** davant del bloqueig DEV i la petició «soluciona'l» després d'identificar la dependència del botó de Gestió del pagador de la tarifa opcional, autoritza la correcció acotada del punt d'entrada en el lector de Pagament. [Decisió](DEC-INTRA-PAGADOR-V2-ENTRADA-2026-12-28-01.md) · [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-28-pagador-entrada-independent-tarifa.md). Únic predicat WEB compartit amb el servei AL-021; no es canvia l'estat Inscrit [1], IDPAG, CURS individual, evidència econòmica completa, ACL/OTP, gates ni titularitat. Si la tarifa falla però l'abast és acreditat, es manté el botó; si l'abast falla, avís i cap acció V2. Altres gestions i PAY intactes. Node 18 blocs (13 del pagador + 5 de Consulta informació) i SQLite 11 comprovacions PASS; PHP/DEV NV, sense activació ni desplegament.
+
 ## 2026-12-28 · DEC-INTRA-FAC036-VISOR-BC-2026-12-28-01 — Visor manual B+C
 
 **ACORDADA expressament per Meriem:** resum lateral i PDF verificat al costat de les dades, integrar main en mode transitori, cap flag. [Decisió](DEC-INTRA-FAC036-VISOR-BC-2026-12-28-01.md) · [PR #2665](https://github.com/orgmeriemprismacat-del/verifactu/pull/2665). Ajornar ampliació d'imports acreditats, rectificatives i històric integral. Node sintaxi/contracte/DOM fixture PASS; QA visual/HTTP/PDF físic DEV i FTP NV; no canvia cap contracte fiscal ni ACL.

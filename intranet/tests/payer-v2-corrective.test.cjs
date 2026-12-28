@@ -211,8 +211,27 @@ assert.match(openFailure({status:503,responseJSON:{message:'Consulta d’alumne 
 assert(!openFailure({status:503,responseJSON:{message:'Private SQL or DNI: 12345678X'}}).includes('12345678X'));
 assert(!/v3-pending-(?:value|source)|\.v3-money[^\n]*\.text\(/.test(js),'payer must not overwrite independently attributed money');
 assert(js.includes("line(summary,'Pendent de la matrícula segons WEB',eur(data.pending)"));
-assert(app.includes("AND i.`INSC CURS`='1'"),'existing active individual enrollment rule retained');
+const entryScope=read('intranet/app/IntranetPayerEnrollmentScope.php');
+const paymentReader=read('intranet/app/IntranetEnrollmentPaymentReader.php');
+assert(entryScope.includes("AND i.`INSC CURS`='1'"),'existing active individual enrollment rule retained');
+assert(app.includes('IntranetPayerEnrollmentScope::SQL_SUFFIX'),'entry and dispatcher share exact WEB scope');
 assert(app.includes("IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user)"),'FULL-scope access still mandatory');
 assert(app.includes("stage=ECONOMIC_EVIDENCE")&&app.includes("stage=CONTACT_TRANSPORT")&&app.includes("stage=CONTACT_RESPONSE")&&app.includes("stage=WEB_ELIGIBILITY"));
 assert(app.includes("return $action==='READ'&&is_int($status)"),'writes and receipt recovery retain uncertain HTTP result semantics');
 console.log('PASS payer diagnostics, safe references, independent money projection and unchanged eligibility (unit/static)');
+
+/* AL-021: a failed/ambiguous optional tariff is not the payer entry's scope. */
+assert(entryScope.includes("i.TIPUS_INSC='I'")&&entryScope.includes('BINARY i.DNI=BINARY ?'));
+assert(entryScope.includes('NOT EXISTS(SELECT 1 FROM inscripcions x WHERE x.IDPAG=i.IDPAG AND x.ID<>i.ID) LIMIT 2'));
+assert(!/JOIN preu|\.IMPORT|ID_PREU|\b(?:UPDATE|INSERT|DELETE)\b/i.test(entryScope));
+assert(entryScope.includes("(string)$orders[0]===(string)$projectedOrder?'ELIGIBLE':'UNAVAILABLE'"));
+assert(paymentReader.includes("$payerEntry=$onProjection===null && (!$informationModal || $complete) && self::canOpenPayerManagement($row,$user)"));
+assert(paymentReader.includes("if ($payerEntry && $complete && getenv('INTRA_PAYER_V2_DEV')==='1' && getenv('SIF_ENV')==='development')"));
+assert(paymentReader.includes("IntranetPayerEnrollmentScope::entry($web,$id,$dni,$row['IDPAG'])"));
+const payerRender=paymentReader.slice(paymentReader.indexOf('if ($payerEntry && $unavailable===[]'),paymentReader.indexOf('$termsEntry ='));
+assert(payerRender.includes("$review===[]")&&payerRender.includes("$payerScope==='ELIGIBLE'"));
+assert(!payerRender.includes("$source['active']")&&!payerRender.includes('PREVIEW'));
+assert(payerRender.includes('No s’ha pogut acreditar l’accés al gestor del pagador'));
+assert(paymentReader.includes("$preview = $complete && is_array($source) && $source['active']"));
+assert(app.indexOf("'action'=>'READ_RECEIPT'")<app.indexOf('IntranetPayerEnrollmentScope::SQL_SUFFIX'));
+console.log('PASS payer entry independent of optional tariff, exact shared eligibility, gates, recovery and no projection bypass (static)');

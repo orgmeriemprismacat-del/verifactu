@@ -246,10 +246,9 @@ final class IntranetPayerV2
             if (($result['found']??null)!==false) throw new RuntimeException('Falta el resguard.',503);
         }
         try {
-            $rows=self::rows(new ConnexioWeb(),"SELECT i.IDPAG,i.A_PAGAR,i.PAGAMENT,i.FACTURA_RELACIONADA,i.ANY,i.MES,i.CURS,c.NOM_CURS
-                FROM inscripcions i JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
-                WHERE i.ID=? AND BINARY i.DNI=BINARY ? AND i.TIPUS_INSC='I' AND i.`INSC CURS`='1'
-                AND NOT EXISTS(SELECT 1 FROM inscripcions x WHERE x.IDPAG=i.IDPAG AND x.ID<>i.ID) LIMIT 2",'is',[$id,$dni]);
+            require_once __DIR__.'/IntranetPayerEnrollmentScope.php';
+            $rows=self::rows(new ConnexioWeb(),'SELECT i.IDPAG,i.A_PAGAR,i.PAGAMENT,i.FACTURA_RELACIONADA,i.ANY,i.MES,i.CURS,c.NOM_CURS'
+                .IntranetPayerEnrollmentScope::SQL_SUFFIX,'is',[$id,$dni]);
         } catch (Throwable $e) {
             error_log('INTRA_PAYER_V2_FAIL stage=WEB_SCOPE class='.get_class($e).' code='.(int)$e->getCode());
             throw $e;
