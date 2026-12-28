@@ -135,7 +135,7 @@ final class IntranetCancellationCommand
     {
         return $intent['choice']==='NO_PAYMENT' && $intent['paid']===0
             && IntranetCancellationModal::cents($row['PAGAMENT'])===0
-            && trim((string)$row['FACTURA_RELACIONADA'])==='' && empty($row['FRACCIONAT'])
+            && in_array(trim((string)$row['FACTURA_RELACIONADA']),['','0'],true) && empty($row['FRACCIONAT'])
             && empty($row['FRACCIO']) && in_array((string)$row['paid_at'],['','0000-00-00','0000-00-00 00:00:00'],true)
             && ($snapshot['enrollment_id']??null)===(int)$row['ID']
             && ($snapshot['invoice_count']??null)===0 && ($snapshot['related_invoice_count']??null)===0
@@ -206,7 +206,7 @@ final class IntranetCancellationCommand
         }
         if (($snapshot['related_invoice_count']??null)!==count($documents)
             || ($snapshot['invoice_count']??null)!==$roots || count($documents)>=100
-            || (!$documents && trim((string)$row['FACTURA_RELACIONADA'])!=='')) $issues[]='INCOMPLETE';
+            || (!$documents && !in_array(trim((string)$row['FACTURA_RELACIONADA']),['','0'],true))) $issues[]='INCOMPLETE';
         if ($roots>1) $issues[]='MULTIPLE';
         if ($documents) $issues[]=count($documents)>$roots?'RECTIFIED':'CLASSIFY';
         $price=IntranetCancellationModal::cents($row['A_PAGAR']??null);
@@ -513,7 +513,7 @@ final class IntranetCancellationCommand
         self::ensure($identity!==null);
         $row=self::one($web,self::SOURCE,[$id,$identity['DNI']]);
         self::ensure($row!==null && (int)$row['ID']===$id
-            && [(string)$row['ANY'],(string)$row['MES'],(string)$row['CURS']]===explode(':',$binding['edition_id'],3)
+            && [(string)$row['ANY'],str_pad((string)$row['MES'],2,'0',STR_PAD_LEFT),(string)$row['CURS']]===explode(':',$binding['edition_id'],3)
             && in_array($row['state'],['0','X'],true));
         $job=self::one($web,'SELECT * FROM '.self::TABLE.' WHERE enrollment_id=?',[$id]);
         self::assertBatchJob($job,$binding);
@@ -583,7 +583,7 @@ final class IntranetCancellationCommand
         if($action==='resume' && ($result['phase']??null)==='REVIEW'
             && getenv('INTRA_CANCELLATION_2008_PAID')==='1' && ($result['review_stored']??false)===true
             && ($result['review']['pay_clear']??false)===true
-            && ($result['draft']['paid']??0)>0 && is_string($result['ticket']??null)) {
+            && is_int($result['draft']['paid']??null) && $result['draft']['paid']>=0 && is_string($result['ticket']??null)) {
             $roots=array_values(array_filter($result['review']['documents']??[],static fn(array $d):bool=>($d['role']??null)==='ROOT'));
             if(count($roots)===1&&!in_array($roots[0]['scope']??null,['member','unattributed'],true)) {
                 $client=SifInternalApiClient::forCourseStatus();
@@ -603,6 +603,13 @@ final class IntranetCancellationCommand
                     &&($reply['state']??null)==='ECONOMIC_FISCAL_APPLIED') {
                     $guard();
                     $result=self::runInternal($user,$id,$row['DNI'],'resume',[],$binding,$guard);
+                } else {
+                    // Preserve the original journal; distinguish a business review from an unknown response.
+                    $status=$reply['_http_status']??0;
+                    if ($status!==409) throw new DomainException('CUR010_UC006_ECONOMIC_API_UNAVAILABLE',409);
+                    error_log('CUR010_UC006_REVIEW request='.$binding['operation_id'].' child='.$id.' http=409');
+                    Cur010CommandDiagnostics::log(new DomainException('CUR010_UC006_ECONOMIC_REVIEW',409),
+                        $binding['operation_id'],'UC006_FISCAL_REVIEW',409);
                 }
             }
         }
@@ -976,6 +983,19 @@ final class IntranetCancellationCommand
                         $response['invoices']=$snapshot['related_invoice_count']??null;
                         $response['prior_invoice']=$snapshot['invoice_before_payment_detected']??null;
                         $response['review_stored']=true;
+                        // A prior release sent legacy FACTURA_RELACIONADA=0
+                        // to REVIEW. Recover that original no-invoice intent
+                        // only when the current SIF snapshot and PAY agree.
+                        if ($batch!==null && self::automatic($row,$snapshot,$intent)
+                            && ($response['review']['pay_clear']??false)===true
+                            && !isset($case['decision']['mode'])) {
+                            $batchGuard();
+                            self::ensure(self::notices($db,$row)===$intent['notices']
+                                && self::mailContext($db,$row,$user,$intent['notices'])==$intent['mail']);
+                            self::phase($db,$request,'READY');
+                            $response['phase']='READY';
+                            unset($response['review'],$response['review_stored']);
+                        }
                     }
                 }
                 return $response + self::tracking($request,$intent);

@@ -49,30 +49,32 @@
         if(!inv||inv.uuid_factura!==uuid)throw new Error('La factura recuperada no coincideix.');
         status.textContent='';history.replaceState(null,'',viewerBase+'#invoice='+uuid);
         const title=make('div',null,'manual-viewer-title');
-        const heading=make('div'),total=make('div',null,'manual-viewer-total');
-        heading.append(make('h2','Factura '+inv.num_visible));
-        total.append(make('span','Import total'),make('strong',money(inv.totals?.total)));
-        title.append(heading,total);
+        title.append(make('h2','Factura '+inv.num_visible));
         content.append(title);
-        const cols=make('div',null,'manual-grid manual-viewer-overview'), fiscal=make('section',null,'manual-viewer-card'), state=make('section',null,'manual-viewer-card');
+        const layout=make('div',null,'manual-viewer-layout');
+        const detail=make('div',null,'manual-viewer-detail');
+        const sidebar=make('aside',null,'manual-viewer-sidebar');sidebar.setAttribute('aria-label','Resum de la factura');
+        const fiscal=make('section',null,'manual-viewer-card'),state=make('section',null,'manual-viewer-card manual-viewer-summary');
+        const total=make('div',null,'manual-viewer-total');
+        total.append(make('span','Import total'),make('strong',money(inv.totals?.total)));
         fiscal.append(make('h4','Dades fiscals'));
         line(fiscal,'Destinatari',inv.billing?.name);line(fiscal,'NIF / CIF',inv.billing?.nif);
         line(fiscal,'Adreça',[inv.billing?.address,inv.billing?.postal_code,inv.billing?.city].filter(Boolean).join(' · ')||'—');
         line(fiscal,'Correu',inv.billing?.email);
-        state.append(make('h4','Estat de la factura'));
+        state.append(make('h4','Resum de la factura'),total);
         line(state,'Emissió',inv.data_emissio);
         const collectionState=inv.estat_cobrament;
         line(state,'Cobrament',({PAID:'Cobrada',PARTIAL:'Cobrada parcialment',PENDING:'Pendent de cobrament'})[collectionState]||collectionState);
         state.lastElementChild.lastElementChild.className='manual-state-badge '+(collectionState==='PAID'?'manual-state-confirmed':['PARTIAL','PENDING'].includes(collectionState)?'manual-state-pending':'manual-state-neutral');
         line(state,'Registre AEAT',inv.estat_aeat_registre||inv.estat_aeat_factura||inv.estat_aeat);
-        cols.append(fiscal,state);content.append(cols);
+        detail.append(fiscal);sidebar.append(state);
         const concepts=make('section',null,'manual-viewer-card manual-viewer-concepts');concepts.append(make('h4','Conceptes'));
         for(const l of data.lines||[]){line(concepts,l.CONCEPTE||'Concepte',money(l.TOTAL));if(l.DETALL)concepts.append(make('p',l.DETALL,'manual-note'));}
-        content.append(concepts);
+        detail.append(concepts);
         if((data.payments||[]).length){
           const paid=make('section',null,'manual-viewer-card manual-viewer-movements');paid.append(make('h4','Moviments econòmics'));
           for(const p of data.payments)line(paid,[p.DATA_MOVIMENT,p.METODE,p.ESTAT].filter(Boolean).join(' · '),money(p.IMPORT_ASSIGNAT??p.IMPORT));
-          content.append(paid);
+          detail.append(paid);
         }
         const docs=make('section',null,'manual-viewer-card manual-viewer-document');docs.append(make('h4','PDF de la factura'));
         const buttons=make('div',null,'manual-inline manual-viewer-document-actions'),docStatus=make('p',null,'manual-note');docStatus.setAttribute('role','status');
@@ -84,7 +86,13 @@
         if(available){
           const open=make('button','Obrir PDF','manual-button'),download=make('button','Descarregar PDF','manual-button manual-outline');
           open.type=download.type='button';
-          const frame=make('iframe',null,'manual-viewer-pdf');frame.title='PDF fiscal de la factura';frame.hidden=true;
+          const preview=make('section',null,'manual-viewer-card manual-viewer-preview');preview.id='manual-issued-preview';preview.hidden=true;
+          const previewHeading=make('div',null,'manual-viewer-preview-heading');
+          const close=make('button','Tancar PDF','manual-button manual-outline');close.type='button';
+          previewHeading.append(make('h4','PDF de la factura'),close);
+          const frame=make('iframe',null,'manual-viewer-pdf');frame.title='PDF fiscal de la factura';preview.append(previewHeading,frame);
+          open.setAttribute('aria-controls',preview.id);open.setAttribute('aria-expanded','false');
+          close.onclick=()=>{preview.hidden=true;frame.removeAttribute('src');clearPdf();layout.classList.remove('manual-viewer-pdf-open');open.setAttribute('aria-expanded','false');(open.disabled?refresh:open).focus();};
           async function getPdf(save){
             open.disabled=download.disabled=true;docStatus.textContent='Comprovant el PDF fiscal…';
             try{
@@ -93,15 +101,16 @@
               const blob=await response.blob();if(token!==generation)return;
               const url=URL.createObjectURL(blob);
               if(save){const a=make('a');a.href=url;a.download=(response.headers.get('Content-Disposition')||'').match(/filename="([A-Za-z0-9._-]+\.pdf)"/i)?.[1]||'factura-'+id+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}
-              else{clearPdf();objectUrl=url;frame.src=url;frame.hidden=false;}
+              else{clearPdf();objectUrl=url;frame.src=url;preview.hidden=false;layout.classList.add('manual-viewer-pdf-open');open.setAttribute('aria-expanded','true');close.focus();}
               docStatus.textContent=save?'Descàrrega sol·licitada.':'PDF fiscal verificat.';
             }catch(e){if(token===generation)docStatus.textContent=e.message;}
             finally{if(token===generation)open.disabled=download.disabled=false;}
           }
-          open.onclick=()=>getPdf(false);download.onclick=()=>getPdf(true);buttons.prepend(open,download);
-          docs.append(buttons,docStatus,frame);
-        }else docs.append(buttons,docStatus);
-        content.append(docs);
+          open.onclick=()=>{if(!preview.hidden){close.focus();return;}return getPdf(false);};download.onclick=()=>getPdf(true);buttons.prepend(open,download);
+          docs.append(buttons,docStatus);
+          layout.append(sidebar,detail,preview);
+        }else{docs.append(buttons,docStatus);layout.append(sidebar,detail);}
+        sidebar.append(docs);content.append(layout);
       }catch(e){if(token===generation)status.textContent=e.message;}
     }
     form.onsubmit=async e=>{

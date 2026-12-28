@@ -92,11 +92,18 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
     private function method(int $id):?string
     {
         [$actor,$roles]=SifAuthenticatedActor::fromUser($this->user);
-        try {$e=IntranetEnrollmentPaymentReader::methodEvidence($id,
-            fn(string $method):array=>$this->client->searchEnrollmentPaymentMethods($actor,$roles,$method,0,[$id]));}
+        try {$e=$this->client->courseCancellationPaymentMethods($actor,$roles,$id);}
         catch (RuntimeException) {return null;}
-        if ($e['review']!==[]||$e['matched']===[]||array_diff($e['matched'],['TPV','Transferència'])!==[]) return null;
-        return implode(' i ',array_map(static fn(string $v):string=>$v==='TPV'?'targeta de dèbit o crèdit':'transferència bancària',$e['matched']));
+        return self::noticeMethodLabel($e);
+    }
+    /** The same four verified methods used by UC006, not the student-search route. */
+    public static function noticeMethodLabel(array $e):?string
+    {
+        $labels=['TPV'=>'targeta de dèbit o crèdit','Transferència'=>'transferència bancària',
+            'Manual'=>'pagament manual','Compensació'=>'compensació'];
+        if (($e['review']??null)!==[]||!is_array($e['matched']??null)||$e['matched']===[]) return null;
+        foreach ($e['matched'] as $method) if (!is_string($method)||!isset($labels[$method])) return null;
+        return implode(' i ',array_map(static fn(string $method):string=>$labels[$method],$e['matched']));
     }
     private function ordinary(array $m,array $c,array $p,array $progress):array
     {
@@ -171,6 +178,12 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
             });
             break;
         case 'OWNER_FINALIZE_ACADEMIC_EDITION':
+            // Detect deterministic WEB failures before leaving a durable PAY PREPARE.
+            $this->need($this->guard()&&$this->web->beginTransaction());
+            try {
+                CourseCancellationAcademicEffects::stageFromManifest($this->web,$m,fn()=>$this->guard()?$facts:[],true);
+                $this->need($this->guard()&&$this->web->rollBack());
+            } catch (Throwable $e) {if ($this->web->inTransaction()) $this->web->rollBack();throw $e;}
             $prepare=$this->pay->call('edition_prepare');
             // No HTTP or remote writer while WEB rows are locked. The
             // fresh, durable child ACKs and original continuous lease are

@@ -148,7 +148,9 @@ final class CourseCancellationPendingDecision
                 return ['web_cents'=>$source['payment_cents'],'protected_cents'=>0,'verified_lots'=>[]];
             };
         }
-        if (!isset($committed['decision']['mode'])) {
+        if (self::unpaidFiscalDecision($committed['decision'],$committed['result'])) {
+            self::assertUnpaidFiscalCurrent($this->db,$web,$source,$committed);
+        } elseif (!isset($committed['decision']['mode'])) {
             // The ordinary zero-payment UC006 path has no V5 reservation.
             // Recheck actual current funds and fiscal documents under the
             // same lease; a late receipt or invoice must enter REVIEW.
@@ -171,6 +173,42 @@ final class CourseCancellationPendingDecision
         (new \Prisma\Sif\Repository\EditionCancellationManifestRepository())
             ->recordChildAck($this->db,$root,$committed,$id,$approved['released_cents']);
         return $id;
+    }
+
+    public static function unpaidFiscalDecision(array $d,array $r):bool
+    {
+        return ($d['mode']??null)==='INTRA_2008'&&($d['economic_action']??null)==='NO_PAYMENT'
+            &&($d['fiscal_action']??null)==='RECTIFICATION_COMPLETED'
+            &&($d['paid']??null)===0&&($d['keep']??null)===0&&($d['refund']??null)===0&&($d['hold']??null)===0
+            &&($d['obligation_disposition']??null)==='UNCHANGED'&&is_int($d['price_cents']??null)&&$d['price_cents']>0
+            &&CourseReceiptOwnershipJournal::uuid($d['uuid_original']??null)
+            &&CourseReceiptOwnershipJournal::uuid($d['uuid_rectifying_invoice']??null)&&$d['uuid_original']!==$d['uuid_rectifying_invoice']
+            &&CourseReceiptOwnershipJournal::uuid($d['classification_event_uuid']??null)
+            &&array_key_exists('reservation_id',$r)&&$r['reservation_id']===null&&($r['refund_confirmed']??null)===false;
+    }
+
+    /** Independent FAC044 readback of UC006's zero-money fiscal resolution.
+     * A late receipt, new document, hold, or changed price requires review. */
+    public static function assertUnpaidFiscalCurrent(PDO $db,PDO $web,array $source,array $committed):void
+    {
+        $d=$committed['decision'];$r=$committed['result'];$id=$source['enrollment_id'];
+        if (!$db->inTransaction()||!$web->inTransaction()||!self::unpaidFiscalDecision($d,$r)||$source['state']!=='X'
+            ||$source['payment_cents']!==0||$source['price_cents']!==$d['price_cents']
+            ||(new PendingRefundCases($db))->reservations($id)!==[])
+            throw new \DomainException('CUR010 unpaid fiscal disposition changed');
+        $prior=$web->prepare('SELECT `DATA PAG` FROM inscripcions WHERE ID=? FOR UPDATE');
+        $prior->execute([$id]);$dates=$prior->fetchAll(PDO::FETCH_COLUMN);
+        if (count($dates)!==1||!in_array((string)$dates[0],['','0000-00-00','0000-00-00 00:00:00'],true))
+            throw new \DomainException('CUR010 unpaid fiscal payment date changed');
+        (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$id]);
+        $live=(new EnrollmentCancellationSnapshotService($db,new \Prisma\Sif\Repository\InvoiceReadRepository(),
+            new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator())))->resolve($id);
+        if (($live['fiscal_roots'][0]['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT'
+            || !EnrollmentCancellationReservation::unpaidScope($db,$live,$id,$d,$d['price_cents']))
+            throw new \DomainException('CUR010 unpaid fiscal documents or funds changed');
+        $rect=array_column($live['invoices'],null,'uuid_factura')[$d['uuid_rectifying_invoice']]??[];
+        if (($rect['estat_factura']??null)!=='ISSUED') throw new \DomainException('CUR010 rectifying invoice no longer issued');
+        EnrollmentCancellationApprovalProducer::checkFiscal($db,$d);
     }
 
     /** Exact ordinary full-release reservation already committed by UC006.
@@ -420,6 +458,10 @@ final class CourseCancellationPendingDecision
                 throw new \DomainException('CUR010 original reservation approval differs');
         } elseif ($a['released_cents']!==0 || isset($a['reuse']) || ($decision['paid']??null)!==0) {
             throw new \DomainException('CUR010 cannot infer a new financial disposition');
+        } elseif (self::unpaidFiscalDecision($decision,$result)
+            && (($a['lots']??null)!==[]||($a['grants']??null)!==[]||($a['fiscal_status']??null)!=='NOT_REQUIRED'
+                ||!empty($a['display']['invoices']))) {
+            throw new \DomainException('CUR010 rectified unpaid child cannot create a refund or fiscal-review case');
         }
         return $a;
     }

@@ -144,7 +144,7 @@ final class IntranetCourseStateManager
         if (count($rows)!==1||!is_array($rows[0]??null))
             self::fail('CUR010_EDITION_IDENTITY_UNVERIFIED',409);
         $row=$rows[0];
-        $found=['any'=>(string)($row['ANY']??''),'mes'=>(string)($row['MES']??''),'curs'=>(string)($row['CURS']??'')];
+        $found=['any'=>(string)($row['ANY']??''),'mes'=>str_pad((string)($row['MES']??''),2,'0',STR_PAD_LEFT),'curs'=>(string)($row['CURS']??'')];
         if ($found['any']!==$input['any']||$found['mes']!==$input['mes']
             || !preg_match('/^[A-Za-z0-9_-]{1,50}$/D',$found['curs'])
             || strcasecmp($found['curs'],$input['curs'])!==0)

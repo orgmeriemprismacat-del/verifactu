@@ -1,3 +1,7 @@
+## 2026-12-28 · DEC-INTRA-FAC036-VISOR-BC-2026-12-28-01 — Visor manual B+C
+
+**ACORDADA expressament per Meriem:** resum lateral i PDF verificat al costat de les dades, integrar main en mode transitori, cap flag. [Decisió](DEC-INTRA-FAC036-VISOR-BC-2026-12-28-01.md) · [PR #2665](https://github.com/orgmeriemprismacat-del/verifactu/pull/2665). Ajornar ampliació d'imports acreditats, rectificatives i històric integral. Node sintaxi/contracte/DOM fixture PASS; QA visual/HTTP/PDF físic DEV i FTP NV; no canvia cap contracte fiscal ni ACL.
+
 ## 2026-12-28 · DEC-FAC044-MODALS-OPERATIUS-2026-12-28-07
 
 Correcció demanada per Meriem dels modals FAC044: nom real d'edició original des del snapshot/catàleg WEB, formulari visible i peu estable, decisions amb nom de negoci, canvi exclusiu d'anul·lació. [Decisió](DEC-FAC044-MODALS-OPERATIUS-2026-12-28-07.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/FAC044-MODALS-OPERATIUS-DEV-2026-12-28.md). QA només consulta conserva els controls deshabilitats i sense handler; no s'afegeixen permisos/flags ni es reintrodueix autorització externa. Node (6 suites), 13 assercions PHP i lint PASS; Chromium no disponible i DEV físic NV.
@@ -6103,3 +6107,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-FAC044-DECISIO-TARGETES-2026-12-28-08
 
 [Paritat HTML i targetes de decisió](DEC-FAC044-DECISIO-TARGETES-2026-12-28-08.md): aprovació explícita de Meriem de mantenir l'opció A i afegir targetes explicatives als botons reals originals en Pendent de decidir. ACL i handlers intactes; accions de prova read-only deshabilitades amb el motiu; cap flag/SQL/cron. Sis suites Node PASS; visual i funcional DEV NV.
+
+### 28/12/2026 · DEC-CUR010-FINALITZACIO-RECUPERACIO-2026-12-28-01
+
+[CUR-010 · Revisió del circuit fins al tancament](./DEC-CUR010-FINALITZACIO-RECUPERACIO-2026-12-28-01.md): sentinel de factura buit i recuperació del REVIEW original, rectificació íntegra de F1 exclusiva no cobrada via UC074/UC005 i ACK FAC044 sense expedient, cadena històrica en conciliació FAC044, avisos amb els quatre mètodes del scope CUR010 i preflight acadèmic abans del PREPARE. Tests PHP/Node i lint locals PASS; DEV HTTP/MySQL/SMTP i FTP NV, cap flag/SQL/cron. No inferir rebuts ni commit en cas d'incertesa.
