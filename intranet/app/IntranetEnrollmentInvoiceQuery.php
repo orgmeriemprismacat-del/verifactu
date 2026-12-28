@@ -42,16 +42,19 @@ final class IntranetEnrollmentInvoiceQuery
                 || isset($seen[strtolower($uuid)]) || !is_array($row['enrollment_documents']??null) || !array_is_list($row['enrollment_documents']))
                 throw new RuntimeException('Resposta UC007 invàlida.',502);
             $seen[strtolower($uuid)]=true;
-            $pdfs=[];
-            foreach (is_bool($row['is_historical']??null)?$row['enrollment_documents']:[] as $doc) {
+            $pdfs=[]; $hasPdfMetadata=false;
+            $full=is_bool($row['is_historical']??null);
+            foreach ($full?$row['enrollment_documents']:[] as $doc) {
                 if (!is_array($doc) || ($doc['UUID_FACTURA']??null)!==$uuid
-                    || !is_string($doc['TIPUS']??null) || strtoupper($doc['TIPUS'])!=='PDF'
-                    || !is_string($doc['ESTAT']??null) || !in_array(strtoupper($doc['ESTAT']),['READY','ARCHIVED'],true)) continue;
+                    || !is_string($doc['TIPUS']??null) || strtoupper($doc['TIPUS'])!=='PDF') continue;
+                $hasPdfMetadata=true;
+                if (!is_string($doc['ESTAT']??null) || !in_array(strtoupper($doc['ESTAT']),['READY','ARCHIVED'],true)) continue;
                 $pdf=filter_var($doc['ID']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>2147483647]]);
                 if ($pdf!==false) $pdfs[$pdf]=$pdf;
             }
             $type=is_string($row['tipus_factura']??null)?$row['tipus_factura']:'';
             $state=is_string($row['estat_factura']??null)?$row['estat_factura']:'';
+            $total=$full?($row['totals']['total']??null):null;
             $documents[]=[
                 'reference'=>is_string($row['num_visible']??null)?$row['num_visible']:'Factura SIF',
                 'date'=>is_string($row['data_emissio']??null)?$row['data_emissio']:'',
@@ -61,6 +64,8 @@ final class IntranetEnrollmentInvoiceQuery
                 'rectificative'=>($row['is_rectificative']??null)===true || str_starts_with($type,'R'),
                 'rectified_original'=>($row['is_rectified_original']??null)===true || $state==='RECTIFIED',
                 'pdf_ids'=>array_values($pdfs),
+                'invoice_total'=>is_string($total)&&preg_match('/^-?[0-9]{1,12}(?:\\.[0-9]{1,2})?$/D',$total)?$total:null,
+                'pdf_diagnostic'=>!$full?'LIMITED':($pdfs?'READY':($hasPdfMetadata?'NOT_READY':'NO_RECORD')),
             ];
         }
         return ['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_DOCUMENTS','documents'=>$documents,

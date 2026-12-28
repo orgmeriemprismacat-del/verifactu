@@ -73,4 +73,19 @@ $empty=$response;
 foreach (['invoices','invoice_outstanding','fund_movements','payments','payment_allocations'] as $key) $empty[$key]=[];
 $empty['pending_review']=['payment_actions'=>[],'reconciliation_items'=>[]];
 $check(IntranetEnrollmentEconomicHistory::project($empty,42,'TEST')['documents']===[],'empty read does not invent amounts');
+$selected=$response;
+$selected['coverage']='SELECTED_DOCUMENTS';
+$selected['person']['enrollment_ids']=[42];
+$selected['enrollments']=[['ID'=>42,'DNI'=>'TEST']];
+$selected['invoices']=[
+    $doc(1,[42],['totals'=>['total'=>'1234.56']])+['documents'=>[['UUID_FACTURA'=>$uuid(1),'TIPUS'=>'PDF','ESTAT'=>'READY','ID'=>17]]],
+    $doc(2,[42],['totals'=>['total'=>'-1.20']])+['documents'=>[['UUID_FACTURA'=>$uuid(2),'TIPUS'=>'PDF','ESTAT'=>'PENDING','ID'=>18]]],
+    $doc(3,[42],['totals'=>['total'=>'not-amount']]),
+];
+$selectedResult=IntranetEnrollmentEconomicHistory::project($selected,42,'TEST',true);
+$rows=array_column($selectedResult['documents'],null,'reference');
+$check($rows['DOC-1']['invoice_total']==='1234.56' && $rows['DOC-1']['pdf_diagnostic']==='READY' && $rows['DOC-1']['pdf_ids']===[17],'selected PDF and fiscal total');
+$check($rows['DOC-2']['invoice_total']==='-1.20' && $rows['DOC-2']['pdf_diagnostic']==='NOT_READY' && $rows['DOC-2']['pdf_ids']===[],'non-ready PDF');
+$check($rows['DOC-3']['invoice_total']===null && $rows['DOC-3']['pdf_diagnostic']==='NO_RECORD','missing PDF and invalid total');
+$check(!array_key_exists('invoice_total',$byRef['DOC-8']),'economic history projection unchanged');
 echo "Consulta alumne selected economic history: PASS\n";

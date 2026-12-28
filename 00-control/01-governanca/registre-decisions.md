@@ -5981,3 +5981,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC001-CSV-PRIVAT-2026-12-28-01
 
 [Custòdia privada del CSV original de FAC-001](DEC-INTRA-FAC001-CSV-PRIVAT-2026-12-28-01.md): acordada per Meriem, cada CSV analitzat es desa a private/analitzador-tpv i es consulta per FTP; sense UI, endpoints de lectura, índex, flag o DDL. Històric ajornat [#2616](https://github.com/orgmeriemprismacat-del/verifactu/issues/2616). PHP/Node PASS, FTP/HTTP real i desplegament NV.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-FACTURES-UC080-DIAGNOSTIC-2026-12-28-01
+
+[Consulta factures · visor i diagnòstic UC080](DEC-INTRA-CONSULTA-FACTURES-UC080-DIAGNOSTIC-2026-12-28-01.md): estats humans, total documental FULL, diagnòstics de preflight i metadata, errors HTTP sense JSON. Proves locals PASS, DEV físic NV, flags i ACL intactes.

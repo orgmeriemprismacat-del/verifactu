@@ -112,12 +112,14 @@ try {
     $invoiceHistoryReady = getenv('SIF_ENV')==='development' && getenv('SIF_UC042_ECONOMIC_UI_ENABLED')==='1' && getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')==='1';
     $invoiceQueryReady = Uc007InvoiceEntryPageTag::queryReady();
     $invoicePageReady = Uc007InvoiceEntryPageTag::pageReady() && $invoiceQueryReady;
-    $invoiceDocumentReady = Uc007InvoiceEntryPageTag::documentReady();
+    $invoiceDocumentStatus = Uc007InvoiceEntryPageTag::documentReadiness();
+    $invoiceDocumentReady = $invoiceDocumentStatus === 'READY';
     if ($invoiceHistoryReady || $invoiceQueryReady || $invoicePageReady || $invoiceDocumentReady) {
         try {
             LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/factura/');
         } catch (Throwable $error) {
             $invoiceHistoryReady = $invoiceQueryReady = $invoicePageReady = $invoiceDocumentReady = false;
+            $invoiceDocumentStatus = 'UNAVAILABLE';
         }
     }
 ?>
@@ -129,6 +131,9 @@ try {
 <?php endif; ?>
 <?php if ($invoicePageReady): ?>
         <meta name="prisma-uc007-invoice-entry" content="1">
+<?php endif; ?>
+<?php if ($invoiceHistoryReady || $invoiceQueryReady): ?>
+        <meta name="prisma-uc080-fiscal-pdf-status" content="<?php echo htmlspecialchars($invoiceDocumentStatus, ENT_QUOTES, 'UTF-8'); ?>">
 <?php endif; ?>
 <?php if ($invoiceDocumentReady): ?>
         <meta name="prisma-uc080-fiscal-pdf" content="1">
@@ -198,11 +203,11 @@ try {
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=20261228-v4-close">
         <script src="/js/baixa-curs.js?v=2008-9-v18"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=20261228-v9-context"/>
-        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery-panels-profile-notes-dev-visual-badges-panel-status-outline-row-wallet-acl-20261228-balances-campus-fragment-wallet-scope-read-info-identity-invoice-context-pdf-20261228-wallet-v3-flow-retention-fields-cert-viewer-20261228-info-v3-design-info-edit-tab-mini-acl-20261228-compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228"/>
+        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery-panels-profile-notes-dev-visual-badges-panel-status-outline-row-wallet-acl-20261228-balances-campus-fragment-wallet-scope-read-info-identity-invoice-context-pdf-20261228-wallet-v3-flow-retention-fields-cert-viewer-20261228-info-v3-design-info-edit-tab-mini-acl-20261228-compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228-invoice-pdf-diagnostics-20261228"/>
         <script src="/js/alumnes-canvi-curs.js?ver=9.16-uc071"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261227-v12-native-payer-fiscal"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery-baixa-v4b-profile-notes-dev-visual-info-refresh-cert-edition-modes-20261228-badges-uc071-info-web-retry-outline-row-wallet-acl-20261228-balances-baixa-expedient-wallet-refresh-proof-wallet-scope-read-info-read-recovery-invoice-context-pdf-20261228-wallet-v3-flow-retention-fields-cert-viewer-20261228-info-v3-design-info-edit-tab-uc071-retry-pdf-mini-acl-20261228-compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery-baixa-v4b-profile-notes-dev-visual-info-refresh-cert-edition-modes-20261228-badges-uc071-info-web-retry-outline-row-wallet-acl-20261228-balances-baixa-expedient-wallet-refresh-proof-wallet-scope-read-info-read-recovery-invoice-context-pdf-20261228-wallet-v3-flow-retention-fields-cert-viewer-20261228-info-v3-design-info-edit-tab-uc071-retry-pdf-mini-acl-20261228-compact-badges-cert-download-20261228-info-v3-parity-20261228-full-parity-20261228-invoice-pdf-diagnostics-20261228"></script>
 
 <!-- V12: la disponibilitat de cada matrícula és al llistat; el detall SIF es consulta a Pagament/Gestió de diners. -->
 <!-- La revisió del canvi de curs no activa cap escriptura. -->
