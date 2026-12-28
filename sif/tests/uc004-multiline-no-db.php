@@ -129,3 +129,44 @@ $closedLines=[['uuid_line'=>$root,'id_insc'=>11,'ordinal'=>1,'net_amount'=>'0.00
 $ordered=new \Prisma\Sif\Service\SharedEnrollmentOrderedNetSharePlanner();
 check($ordered->plan($closedLines,'10.00')[$root]==='0.00','closed member never receives a later commercial receipt');
 $bad=$closedLines;unset($bad[0]['native_closed']);reject(fn()=>$ordered->plan($bad,'10.00'),'unproven zero commercial row still rejected');
+
+// Receipt plan remains one actual fiscal allocation even when an E target
+// and several enrollment lots share its original invoice.
+$memberPart=['uuid_factura'=>$root,'source_enrollment_id'=>11,'amount'=>'30.00','origin_payment_uuids'=>[$rect],
+    'owner_type'=>'ENTITY','owner_ref'=>'NIF:EXAMPLE','ownership_basis'=>'DIRECT','ownership_evidence_ref'=>'test-proof','consent_evidence_ref'=>null,'uuid_credit'=>null];
+$entityPart=$memberPart;$entityPart['source_enrollment_id']=null;$entityPart['uc004_entity_line']=2;$entityPart['amount']='10.00';
+$evidence=['version'=>'UC028-EXTERNAL-REFUND-v1','status'=>'SETTLED','currency'=>'EUR','environment'=>'development','method'=>'TRANSFERENCIA','amount'=>'40.00','beneficiary'=>['type'=>'ENTITY','ref'=>'NIF:EXAMPLE'],
+    'allocations'=>[$entityPart,$memberPart]];
+$resolver=new \Prisma\Sif\Service\RefundRegistrationSourceResolver();
+$plan=$resolver->receiptPlan($evidence);
+check(count($plan['parts'])===2&&$plan['allocations']===[['uuid_factura'=>$root,'amount'=>'40.00','allocation_type'=>'INVOICE_REFUND']],
+    'mixed signed receipt retains one original fiscal allocation');
+check(\Prisma\Sif\Service\RefundRegistrationSourceResolver::memberCents($evidence)===3000,'FAC044 reserve and WEB debit excludes 10 EUR entity refund');
+$bad=$evidence;$bad['amount']='39.99';reject(fn()=>$resolver->receiptPlan($bad),'mixed receipt must conserve every cent');
+$bad=$evidence;$bad['allocations'][]=$entityPart;$bad['amount']='50.00';reject(fn()=>$resolver->receiptPlan($bad),'duplicate E line/source receipt refused');
+$bad=$evidence;$bad['allocations'][0]['owner_ref']='NIF:OTHER';reject(fn()=>$resolver->receiptPlan($bad),'mixed E receipt cannot change beneficiary');
+$entityOnly=$evidence;$entityOnly['allocations']=[$entityPart];$entityOnly['amount']='10.00';
+check($resolver->receiptPlan($entityOnly)['amount']==='10.00','entity-only attestation can be imported without fictitious enrollment');
+reject(fn()=>$resolver->plan($entityOnly),'entity-only receipt is still not an enrollment plan');
+
+// Test-local environment only; no runtime configuration or deployed flags.
+$testEnv=['SIF_ENV'=>'development','SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV'=>'1','SIF_REDSYS_COURSE_CUTOVER_ENABLED'=>'1',
+    'SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED'=>'1','SIF_AEAT_ENABLED'=>'0','SIF_FISCAL_QR_ENABLED'=>'0'];
+$saved=[];foreach($testEnv as $key=>$v){$saved[$key]=getenv($key);putenv($key.'='.$v);}
+try{
+    $credit='00000000-0000-0000-0000-000000000071';
+    $binding=['uuid_credit'=>$credit,'owner_type'=>'ENTITY','owner_ref'=>'NIF:EXAMPLE','ownership_basis'=>'DIRECT','ownership_evidence_ref'=>'test-credit-proof','consent_evidence_ref'=>null];
+    $indirect=$evidence;$indirect['allocations'][1]['credit_ownership_bindings']=[$binding];
+    $lineage=['credits'=>[$credit=>['credit'=>['UUID_CREDIT'=>$credit],'backing'=>[['UUID_CREDIT'=>$credit]],'applications'=>[['UUID_PAYMENT'=>$rect]]]],
+        'movements'=>[['MOVEMENT_TYPE'=>'COMPENSATION_ALLOCATION','UUID_CREDIT'=>$credit],['MOVEMENT_TYPE'=>'CREDIT_CREATE','UUID_CREDIT'=>$credit]]];
+    $sources=['lineage'=>[$root.'|11'=>['lineage'=>$lineage]]];
+    \Prisma\Sif\Service\RefundRegistrationTransitionalScope::assertPlan($indirect,$resolver->receiptPlan($indirect));
+    \Prisma\Sif\Service\RefundRegistrationTransitionalScope::assertSources($sources,$indirect);
+    check(true,'already applied compensation requires individually signed credit backing, not a second credit redemption');
+    reject(fn()=>\Prisma\Sif\Service\RefundRegistrationTransitionalScope::assertSources($sources,$evidence),'unattested intermediate compensation denied');
+    $bad=$sources;$bad['lineage'][$root.'|11']['lineage']['credits'][$credit]['backing']=[];
+    reject(fn()=>\Prisma\Sif\Service\RefundRegistrationTransitionalScope::assertSources($bad,$indirect),'compensation without monetary backing denied');
+    $bad=$sources;$bad['credits']=[$credit=>[]];reject(fn()=>\Prisma\Sif\Service\RefundRegistrationTransitionalScope::assertSources($bad,$indirect),'direct wallet redemption still closed');
+    putenv('SIF_TRANSITIONAL_PAYMENT_PROJECTION_FENCE_DEV=0');
+    reject(fn()=>\Prisma\Sif\Service\RefundRegistrationTransitionalScope::assertSources($sources,$indirect),'existing cross-channel fence remains mandatory');
+}finally{foreach($saved as $key=>$v)putenv($v===false?$key:$key.'='.$v);}

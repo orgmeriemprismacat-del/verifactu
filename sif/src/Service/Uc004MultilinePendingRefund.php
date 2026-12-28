@@ -109,9 +109,9 @@ final class Uc004MultilinePendingRefund
 
     /** Resolve every receipt slice to an existing authorized case of the
      * same debtor. Lock all members before reading any fiscal account. */
-    private static function batch(PDO $db,array $evidence,string $anchor,string $actor,int $version):array
+    private static function batch(PDO $db,array $evidence,?string $anchor,string $actor,?int $version):array
     {
-        $parts=[];$members=[];$accounts=[];$cases=[];$anchorFound=false;
+        $parts=[];$members=[];$accounts=[];$cases=[];$anchorFound=$anchor===null;
         self::need(($evidence['beneficiary']['type']??null)==='ENTITY'&&in_array($evidence['method'],['TRANSFERENCIA','REDSYS'],true));
         foreach($evidence['allocations'] as $part){
             $root=$part['uuid_factura'];$target='E:'.($part['uc004_entity_line']??'');
@@ -158,6 +158,90 @@ final class Uc004MultilinePendingRefund
         self::need($anchorFound&&array_sum(array_column($cases,'cents'))===Uc004MultilineEconomicPlan::cents($evidence['amount']));
         ksort($cases,SORT_STRING);
         return [$accounts,$parts,$cases];
+    }
+
+    /** Resolve the entity share of the very same signed receipt, not a
+     * second import or another external payment. The member owner already
+     * holds its own reservation. Preview hashes include these case versions. */
+    public static function lockMixedFlow(PDO $db,array $evidence,string $decision,string $actor):void
+    {
+        self::need(preg_match('/^FAC044:([0-9a-f-]{36})$/D',$decision,$m)===1);
+        $ids=[];
+        foreach(InvoicePaymentLinkService::rows($db,'SELECT DISTINCT l.enrollment_id FROM pending_refund_lot l
+            JOIN pending_refund_access a ON a.case_id=l.case_id WHERE l.case_id=? AND a.actor_id=? AND a.can_manage=1',[$m[1],$actor]) as $r)
+            $ids[(int)$r['enrollment_id']]=true;
+        self::need($ids!==[]);
+        foreach($evidence['allocations'] as $p){
+            $topology=Journal::discover($db,$p['uuid_factura']);
+            if($topology!==null)foreach(Uc004MultilinePaymentOwner::memberIds($topology) as $id)$ids[$id]=true;
+        }
+        ksort($ids,SORT_NUMERIC);
+        foreach(array_keys($ids) as $id)(new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
+    }
+
+    public static function mixedScope(PDO $db,array $config,array $evidence,string $actor):array
+    {
+        $entity=RefundRegistrationSourceResolver::subset($evidence,true);
+        if($entity['allocations']===[])return [];
+        self::need(self::available($config)&&getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')==='1'
+            &&getenv('SIF_PENDING_REFUNDS_REGISTER_DEV')==='1'
+            &&RefundRegistrationSourceResolver::memberCents($evidence)>0&&$actor!=='');
+        [, $parts,$cases]=self::batch($db,$entity,null,$actor,null);
+        $result=[];
+        foreach($cases as $id=>$item)$result[$id]=['case'=>$item['case'],'root'=>$item['root'],'target'=>$item['target'],
+            'parts'=>$item['parts'],'cents'=>$item['cents'],'remaining'=>$item['remaining']];
+        return ['parts'=>$parts,'cases'=>$result];
+    }
+
+    /** Called after both fiscal target journals have been persisted in the same
+     * still-open SIF transaction. There is only one real REFUND UUID. */
+    public static function completeMixed(PDO $db,array $scope,array $evidence,string $actor,string $payment):array
+    {
+        $proof=[];
+        foreach($scope['cases']??[] as $id=>$item){
+            $c=$item['case'];$remain=$item['remaining'];
+            $refunds=array_values(array_filter($scope['parts'][$item['root']],static fn($r)=>$r['target']===$item['target']));
+            $event=['schema'=>self::SCHEMA,'uuid_payment'=>$payment,'target'=>$item['target'],'refunds'=>$refunds,
+                'cents'=>$item['cents'],'evidence_id'=>$evidence['evidence_id'],'digest'=>$evidence['source_evidence_sha256']];
+            self::transition($db,$c,$actor,$actor,'uc004_entity_return','Retorn extern acreditat conjunt',
+                $event,$remain===0?'COMPLETED':'PARTIAL',(int)$c['authorized_cents'],(int)$c['confirmed_cents']+$item['cents'],$remain);
+            $proof[$id]=['root'=>$item['root'],'version'=>(int)$c['version']+1,'event'=>$event];
+        }
+        return $proof;
+    }
+
+    public static function verifyMixed(PDO $db,array $evidence,string $payment,array $proof):void
+    {
+        $entity=RefundRegistrationSourceResolver::subset($evidence,true);
+        if($entity['allocations']===[]){self::need($proof===[]);return;}
+        self::need($proof!==[]&&RefundRegistrationSourceResolver::memberCents($evidence)>0);
+        $actual=[];$expected=[];$roots=[];
+        foreach($entity['allocations'] as $part){
+            $key=$part['uuid_factura'].'|E:'.$part['uc004_entity_line'].'|'.$part['origin_payment_uuids'][0];
+            self::need(!isset($expected[$key]));
+            $expected[$key]=RefundRegistrationSourceResolver::cents($part['amount']);
+        }
+        foreach($proof as $case=>$item){
+            $r=self::one($db,"SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND version=? AND action_name='uc004_entity_return' FOR UPDATE",[$case,$item['version']]);
+            $event=json_decode($r['allocation_json'],true,32,JSON_THROW_ON_ERROR);
+            $hash=new RefundRegistrationJournal();
+            self::need(hash_equals($hash->hash($event),$hash->hash($item['event']))&&($event['schema']??null)===self::SCHEMA
+                &&$event['uuid_payment']===$payment&&$event['evidence_id']===$evidence['evidence_id']&&$event['digest']===$evidence['source_evidence_sha256']);
+            $origin=self::one($db,"SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND version=1 AND action_name='uc004_entity_review'",[$case]);
+            $original=json_decode($origin['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+            self::need($original['root']===$item['root']&&$original['target']===$event['target']);
+            $account=$roots[$item['root']]??=(new Journal())->account($db,$item['root']);
+            $journalEvent=null;
+            foreach($account['events'] as $e)if($e['kind']==='REFUND'&&$e['uuid']===$payment)$journalEvent=$e;
+            self::need(is_array($journalEvent));
+            $slices=array_values(array_filter($journalEvent['refunds'],static fn($r)=>$r['target']===$event['target']));
+            self::need(hash_equals($hash->hash($slices),$hash->hash($event['refunds']))&&array_sum(array_column($slices,'amount'))===$event['cents']);
+            foreach($slices as $slice){
+                $key=$item['root'].'|'.$slice['target'].'|'.$slice['charge_uuid'];
+                self::need(!isset($actual[$key]));$actual[$key]=$slice['amount'];
+            }
+        }
+        ksort($actual);ksort($expected);self::need($actual===$expected);
     }
 
     public static function handle(PDO $db,array $config,array $identity,array $cmd):array

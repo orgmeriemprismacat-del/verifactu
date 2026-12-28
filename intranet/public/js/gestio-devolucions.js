@@ -252,7 +252,7 @@ function payment(c) {
     const receiptEnabled=canLink(c);
     return `<div class="cols"><div><div class="panel"><h3>${glyph.Wallet}Import retornat</h3>
         <div class="choose"><button id="total" ${receiptEnabled?'':'disabled'}>Total pendent</button><button id="partial" ${receiptEnabled?'':'disabled'}>Parcial</button></div>
-        <div class="pair"><label>Import (€)<input id="value" inputmode="decimal" ${receiptEnabled?'':'disabled'}></label>
+        <div class="pair"><label>Import d’aquest expedient (€)<input id="value" inputmode="decimal" ${receiptEnabled?'':'disabled'}></label>
         <label>Data del retorn<input id="returnDay" type="date" max="${madridDay()}" ${receiptEnabled?'':'disabled'}></label></div><p id="balance" class="hint" role="status"></p></div>
         <div class="panel"><h3>${glyph.CreditCard}Com s’ha fet el retorn?</h3>
         <div class="choose"><button id="redsys">TPV (Redsys)</button><button id="bank">Transferència</button></div>
@@ -352,9 +352,15 @@ function bindReceipt(c) {
                 if(![review.registration,review.preview_hash].every(v=>/^[a-f0-9]{64}$/.test(v)))throw Error();
                 proposal={registration:review.registration,preview_hash:review.preview_hash};
             }
+            const joint=review.entity_refund_cents===undefined?'':(
+                Number.isSafeInteger(review.entity_refund_cents)&&review.entity_refund_cents>0
+                &&review.receipt_total_cents===cents+review.entity_refund_cents
+                ?' · Rebut conjunt: '+eur(review.receipt_total_cents)+' (línies lliures: '+eur(review.entity_refund_cents)+')'
+                :null);
+            if(joint===null)throw Error();
             approval=review.approval;issued=review.issued;
             msg.textContent='Retorn verificat · '+(method==='REDSYS'?'Redsys':'Transferència')+' · '+review.beneficiary+
-                ' · '+eur(cents)+' · '+date+' · '+reference+' · Justificant: '+file.name+
+                ' · '+eur(cents)+joint+' · '+date+' · '+reference+' · Justificant: '+file.name+
                 '. Quedaran pendents '+eur(review.remaining)+'. No es farà cap operació bancària.';
             submit.textContent=initial?'Confirmar el registre i vincular el retorn':'Confirmar la vinculació amb l’expedient';
         } catch {

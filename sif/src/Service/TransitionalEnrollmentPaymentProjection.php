@@ -51,7 +51,7 @@ final class TransitionalEnrollmentPaymentProjection
                 $rows[array_key_last($rows)]['shared_family']=RefundRegistrationSharedFamily::normalize($baseline[$id]['shared_family'],$id);
             }
         }
-        self::assertFamilyRows($rows,$kind==='TRANSFER');
+        self::assertFamilyRows($rows,in_array($kind,['TRANSFER','REFUND'],true));
         $moves=array_keys($seen);sort($moves,SORT_STRING);
         return self::canonical($kind,$moves,$rows,$refundCaseId);
     }
@@ -128,7 +128,7 @@ final class TransitionalEnrollmentPaymentProjection
         } elseif(array_key_exists('custody_case_id',$p)) throw new \DomainException('REVIEW: unexpected custody identity');
         if (($kind==='REFUND'&&(!is_string($refundCaseId)||preg_match('/^[a-f0-9]{64}$/D',$refundCaseId)!==1))
             ||($kind==='TRANSFER'&&$refundCaseId!==null)) throw new \DomainException('REVIEW: invalid refund registration identity');
-        self::assertFamilyRows($normalized,$kind==='TRANSFER');
+        self::assertFamilyRows($normalized,in_array($kind,['TRANSFER','REFUND'],true));
         $expected=self::canonical($kind,$moves,$normalized,$refundCaseId);
         if (($p['operation']??null)!==$expected['operation']||($p['sha256']??null)!==$expected['sha256'])
             throw new \DomainException('REVIEW: journal digest changed');
@@ -401,16 +401,16 @@ final class TransitionalEnrollmentPaymentProjection
         $normalize=static function(array $rows):array {
             if ($rows===[]||count($rows)>50)
                 throw new \DomainException('REVIEW: missing refund baseline');
-            $out=[];$orders=[];
+            $out=[];$identityRows=[];
             foreach ($rows as $id=>$row) {
                 if (!self::id($id)||!is_array($row)||count($row)!==(isset($row['shared_family'])?3:2)
-                    ||!self::id($row['idpag']??null)||!self::moneyInt($row['before_cents']??null)
-                    ||isset($orders[$row['idpag']]))
+                    ||!self::id($row['idpag']??null)||!self::moneyInt($row['before_cents']??null))
                     throw new \DomainException('REVIEW: invalid refund baseline identity');
-                $orders[$row['idpag']]=true;
                 $out[$id]=['idpag'=>$row['idpag'],'before_cents'=>$row['before_cents']];
                 if(isset($row['shared_family']))$out[$id]['shared_family']=RefundRegistrationSharedFamily::normalize($row['shared_family'],$id);
+                $identityRows[]=['enrollment_id'=>$id]+$out[$id];
             }
+            self::assertFamilyRows($identityRows,true);
             ksort($out,SORT_NUMERIC);
             return $out;
         };

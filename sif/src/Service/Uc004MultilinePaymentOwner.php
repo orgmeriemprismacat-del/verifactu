@@ -250,7 +250,10 @@ final class Uc004MultilinePaymentOwner
     public static function registerSharedCharge(PDO $db,PaymentService $payments,array $payload,array $attributions,string $kind,string $operation,callable $persist):array
     {
         $roots=self::roots($db,$payload);
-        if($roots===[])return $payments->registerPaymentInTransaction($db,$payload,$persist);
+        if($roots===[]){
+            if($entitySlices!==[])throw SifException::conflict('UC004 entity receipt lacks native owner');
+            return $payments->registerPaymentInTransaction($db,$payload,$persist);
+        }
         if(!$db->inTransaction()||self::$active!==null||getenv('SIF_ENV')!=='development'
             ||!ManualLinkedRuntime::fenceEnabled()||!in_array($kind,['PACK','GRUP'],true)||($payload['movement_type']??null)!=='CHARGE')
             throw SifException::conflict('UC004 shared receipt requires verified multiline origins');
@@ -308,10 +311,13 @@ final class Uc004MultilinePaymentOwner
 
     /** Native UC028/FAC044 confirmed refund: the original evidence and
      * reservation workflow owns the exit. Each V7 origin owns only its part. */
-    public static function registerMemberRefund(PDO $db,PaymentService $payments,array $payload,array $parts,callable $persist):array
+    public static function registerMemberRefund(PDO $db,PaymentService $payments,array $payload,array $parts,callable $persist,array $entitySlices=[]):array
     {
         $roots=self::roots($db,$payload);
-        if($roots===[])return $payments->registerPaymentInTransaction($db,$payload,$persist);
+        if($roots===[]){
+            if($entitySlices!==[])throw SifException::conflict('UC004 entity receipt lacks native owner');
+            return $payments->registerPaymentInTransaction($db,$payload,$persist);
+        }
         if(!$db->inTransaction()||self::$active!==null||getenv('SIF_ENV')!=='development'
             ||!ManualLinkedRuntime::fenceEnabled()||($payload['movement_type']??null)!=='REFUND')
             throw SifException::conflict('UC004 member return requires native fiscal origins');
@@ -331,6 +337,17 @@ final class Uc004MultilinePaymentOwner
                 throw SifException::conflict('UC004 refund exceeds this corrected member or has indirect ownership');
             $roots[$uuid]['parts'][$key]=$part;
         }
+        foreach($entitySlices as $uuid=>$slices){
+            if(!isset($roots[$uuid]))throw SifException::conflict('UC004 entity refund lacks native fiscal root');
+            $a=$roots[$uuid]['before'];
+            $slices=Uc004MultilineEconomicPlan::refundBatch($a,$slices);
+            foreach($slices as $slice){
+                if(($a['targets'][$slice['target']]['kind']??null)!=='ENTITY')
+                    throw SifException::conflict('UC004 entity refund cannot consume member funds');
+                $sums[$uuid]=($sums[$uuid]??0)+$slice['amount'];
+            }
+            $roots[$uuid]['entity_refunds']=$slices;
+        }
         $expected=[];
         foreach($payload['allocations'] as $r)$expected[$r['uuid_factura']]=Uc004MultilineEconomicPlan::cents($r['amount']);
         ksort($expected);ksort($sums);
@@ -345,7 +362,7 @@ final class Uc004MultilinePaymentOwner
                 $persist($tx,$command,$created);
                 $journal=new Journal();
                 foreach($roots as $uuid=>$root){
-                    $refunds=[];
+                    $refunds=$root['entity_refunds']??[];
                     foreach($root['parts']??[] as $target=>$part){
                         $rows=InvoicePaymentLinkService::rows($tx,"SELECT p.IMPORT,m.UUID_PAYMENT
                             FROM enrollment_fund_movement x JOIN enrollment_fund_movement_provenance p ON p.UUID_MOVEMENT=x.UUID_MOVEMENT
@@ -362,6 +379,7 @@ final class Uc004MultilinePaymentOwner
                         ksort($byCharge);
                         foreach($byCharge as $charge=>$amount)$refunds[]=['target'=>$target,'charge_uuid'=>$charge,'amount'=>$amount];
                     }
+                    $refunds=Uc004MultilineEconomicPlan::refundBatch($root['before'],$refunds);
                     self::refreshStatus($tx,$uuid,$journal->append($tx,$uuid,['kind'=>'REFUND','uuid'=>$created['uuid_payment'],'amount'=>$root['amount'],'refunds'=>$refunds])['state']);
                     unset(self::$active['roots'][$uuid]['before']);
                 }

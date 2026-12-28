@@ -5621,3 +5621,7 @@ Abast demanat per Meriem, completar Gestió de diners en mode transitori. Increm
 ### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-V12-CONTEXT-NOTES-2026-12-28-01
 
 **Abast demanat per Meriem:** revisió incremental de la pantalla principal V12/original (AL-001/002/005). [Decisió tècnica i límits](DEC-INTRA-CONSULTA-ALUMNE-V12-CONTEXT-NOTES-2026-12-28-01.md): validació abans de muntar la fitxa, reconsulta independent de notes, no disponible/límit diferenciats, recuperació només lectura, timeout de lectures principals. Sense flags nous/activats, migracions ni GO; proves físiques NV.
+
+### 28/12/2026 · DEC-UC004-MULTILINIA-RETORN-MIXT-2026-12-28-01
+
+[Decisió i evidència](DEC-UC004-MULTILINIA-RETORN-MIXT-2026-12-28-01.md): retorn conjunt M/E, compensació indirecta aplicada i reservada, i PACK/GRUP històric/V7 de membres disjunts amb cens exacte. Proves focals PASS; no GO emissió ni compensació nativa V7; MySQL/HTTP/hosting NV, flags intactes.

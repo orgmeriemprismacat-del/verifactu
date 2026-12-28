@@ -72,6 +72,39 @@ foreach([[1,'-143.33','0','0','-143.33'],[2,'-20.00','-4.20','21','-24.20']] as 
     $db->prepare('INSERT INTO factura_linia(ID,UUID_FACTURA,ORDRE,BASE_IMPOSABLE,IVA_IMPORT,IVA_PCT,TOTAL) VALUES(?,?,?,?,?,?,?)')
         ->execute([20+$order,$rect,$order,$base,$vat,$rate,$total]);
 check($j->append($db,$invoice,$events[1])['state']['excess']['E:2']===2420,'native rectification requires matching signed scope and VAT lines');
+// Isolated mixed receipt test: one actual payment allocation for the original
+// fiscal root, only the M part produces a fund exit, exact E case event.
+$db->exec('SAVEPOINT mixed_entity_return');
+$joint='00000000-0000-0000-0000-000000000057';
+$jointCase='00000000-0000-0000-0000-000000000058';
+$jointEvent=['kind'=>'REFUND','uuid'=>$joint,'amount'=>16753,'refunds'=>[
+    ['target'=>'E:2','charge_uuid'=>$root,'amount'=>2420],
+    ['target'=>'M:11','charge_uuid'=>$root,'amount'=>14333],
+]];
+$db->prepare("INSERT INTO payment_transaction VALUES(?,'REFUND','CONFIRMED','167.53')")->execute([$joint]);
+$db->prepare("INSERT INTO payment_allocation VALUES(?,?,'167.53','INVOICE_REFUND')")->execute([$joint,$invoice]);
+$db->prepare("INSERT INTO enrollment_fund_movement VALUES('joint-exit','REFUND_EXIT',?,?,NULL,11,NULL,'143.33')")->execute([$joint,$invoice]);
+$db->exec("INSERT INTO enrollment_fund_movement_provenance VALUES('joint-exit','lot1','CONSUMES','143.33')");
+check($j->append($db,$invoice,$jointEvent)['state']['paid']['M:11']===0,'one mixed receipt consumes the exact member lot');
+check($j->read($db,$invoice)['excess']['E:2']===0,'same mixed receipt closes only its E excess');
+$db->exec('CREATE TABLE pending_refund_event(case_id TEXT,version INTEGER,action_name TEXT,allocation_json TEXT)');
+$db->prepare("INSERT INTO pending_refund_event VALUES(?,1,'uc004_entity_review',?)")->execute([$jointCase,json_encode(['root'=>$invoice,'target'=>'E:2'])]);
+$jointEvidence=['environment'=>'development','evidence_id'=>str_repeat('a',64),'source_evidence_sha256'=>str_repeat('b',64),
+    'amount'=>'167.53','allocations'=>[
+        ['uuid_factura'=>$invoice,'source_enrollment_id'=>11,'amount'=>'143.33'],
+        ['uuid_factura'=>$invoice,'source_enrollment_id'=>null,'uc004_entity_line'=>2,'amount'=>'24.20','origin_payment_uuids'=>[$root]],
+    ]];
+$jointProof=['schema'=>'FAC044_UC004_ENTITY_LINE_V1','uuid_payment'=>$joint,'target'=>'E:2',
+    'refunds'=>[$jointEvent['refunds'][0]],'cents'=>2420,'evidence_id'=>$jointEvidence['evidence_id'],'digest'=>$jointEvidence['source_evidence_sha256']];
+$db->prepare("INSERT INTO pending_refund_event VALUES(?,3,'uc004_entity_return',?)")->execute([$jointCase,json_encode($jointProof)]);
+$jointRecorded=[$jointCase=>['root'=>$invoice,'version'=>3,'event'=>$jointProof]];
+\Prisma\Sif\Service\Uc004MultilinePendingRefund::verifyMixed($db,$jointEvidence,$joint,$jointRecorded);
+check(true,'mixed refund replay proves exact entity case and journal alongside the enrollment exit');
+$forged=$jointRecorded;$forged[$jointCase]['event']['cents']=2419;
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilinePendingRefund::verifyMixed($db,$jointEvidence,$joint,$forged),'mixed refund cannot replay against a modified E approval');
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilinePendingRefund::verifyMixed($db,$jointEvidence,$joint,[]),'mixed refund cannot omit the authorized entity case');
+$db->exec('ROLLBACK TO mixed_entity_return');
+$db->exec('RELEASE mixed_entity_return');
 $db->prepare("INSERT INTO payment_transaction VALUES(?,'REFUND','CONFIRMED','24.20')")->execute([$refund]);
 $db->prepare("INSERT INTO payment_allocation VALUES(?,?,'24.20','INVOICE_REFUND')")->execute([$refund,$invoice]);
 check($j->append($db,$invoice,$events[2])['state']['excess']['E:2']===0,'native entity refund leaves member lots untouched');

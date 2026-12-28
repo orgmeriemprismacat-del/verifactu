@@ -83,8 +83,8 @@ final class RefundRegistrationMonetaryLineage
     private static function historicalRefundScope(array $case):array
     {
         $parts=[];
-        foreach((new RefundRegistrationSourceResolver())->plan($case['evidence'])['parts'] as $p)
-            $parts[]=array_intersect_key($p,array_flip(['uuid_factura','source_enrollment_id','amount','uuid_credit']));
+        foreach((new RefundRegistrationSourceResolver())->receiptPlan($case['evidence'])['parts'] as $p)
+            $parts[]=array_intersect_key($p,array_flip(['uuid_factura','source_enrollment_id','amount','uuid_credit','uc004_entity_line']));
         return ['case_id'=>$case['case_id'],'evidence_hash'=>$case['evidence_hash'],
             'uuid_payment'=>$case['result']['uuid_payment'],'parts'=>$parts];
     }
@@ -108,7 +108,7 @@ final class RefundRegistrationMonetaryLineage
             $case=$this->historicalCashCases[$id];
             if($case===null||($case['result']['uuid_payment']??null)!==$pay)throw SifException::conflict('Historical credit cash redemption lacks completed native approval');
             $part=null;
-            foreach((new RefundRegistrationSourceResolver())->plan($case['evidence'])['parts'] as $p)
+            foreach((new RefundRegistrationSourceResolver())->plan(RefundRegistrationSourceResolver::subset($case['evidence'],false))['parts'] as $p)
                 if($p['uuid_credit']===$uuid)$part=$p;
             if(!$part)throw SifException::conflict('Historical credit cash redemption absent from approved plan');
             foreach(['uuid_credit','uuid_factura','source_enrollment_id','amount','owner_type','owner_ref'] as $field)

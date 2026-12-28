@@ -50,6 +50,14 @@ foreach(['PACK','GRUP'] as $type){
         'fiscal_slice_id'=>$lot['FISCAL_SLICE_ID'],'original_amount'=>$lot['ORIGINAL_AMOUNT']];
     $verify=static fn(array $rows)=>(new Ledger())->verify($op,$p,$type,$allocs,$rows,[7=>['cap'=>10000,'paid'=>0]]);
     $ok($verify($projection)['paid_by_enrollment']===[7=>8000],$type.' same original lot, no duplicated payment');
+    // A native fiscal root owns the other 50 euros of the very same receipt.
+    // The historical original lot must still be fully conserved (no inferred
+    // fiscal fragments or duplicated native receipts).
+    $legacy=$projection[0];$legacy['original_amount']=null;$legacy['fiscal_slice_id']=null;
+    $mixed=(new Ledger())->verify($op,$p,$type,[$allocs[0]],[$legacy],[7=>['cap'=>3000,'paid'=>0]],[$p=>5000]);
+    $ok($mixed['paid_by_enrollment']===[7=>3000],$type.' mixed historical and native receipt preserves exact legacy money');
+    $deny(fn()=>(new Ledger())->verify($op,$p,$type,[$allocs[0]],[$legacy],[7=>['cap'=>3000,'paid'=>0]],[$p=>4999]),$type.' missing native cent rejected');
+    $deny(fn()=>(new Ledger())->verify($op,$p,$type,[$allocs[0]],[$projection[0]],[7=>['cap'=>3000,'paid'=>0]],[$p=>5000]),$type.' cannot split original historical lot without complete proof');
     $bad=$projection;$bad[1]['original_amount']='81.00';
     $deny(fn()=>$verify($bad),$type.' inconsistent original amount');
     $bad=$projection;$bad[0]['fiscal_slice_id']=$m.':99';

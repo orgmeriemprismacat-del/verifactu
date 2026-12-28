@@ -3910,7 +3910,7 @@ final class PendingRefundCases
             && ($case['reservation_proof']['case_id']??null)===$caseId
             && is_int($version) && $version>0 && is_string($payment)
             && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$payment)===1);
-        $cents=RefundRegistrationSourceResolver::cents($case['evidence']['amount']??null);
+        $cents=RefundRegistrationSourceResolver::memberCents($case['evidence']);
         $projected=0;
         foreach ($plan['rows'] as $entry) $projected+=$entry['before_cents']-$entry['after_cents'];
         self::requireValid($projected===$cents);
@@ -4059,7 +4059,7 @@ final class PendingRefundCases
             && $evidence['method']===$cmd['method']
             && $evidence['reference']===$cmd['reference']
             && substr($evidence['settled_at'],0,10)===$cmd['date']
-            && RefundRegistrationSourceResolver::cents($evidence['amount'])===$cmd['cents']);
+            && RefundRegistrationSourceResolver::memberCents($evidence)===$cmd['cents']);
     }
 
     /** Fetch only the attested source of this precise settlement, never a caller-supplied path. */

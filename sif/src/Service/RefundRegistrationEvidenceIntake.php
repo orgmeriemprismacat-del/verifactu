@@ -62,7 +62,7 @@ final class RefundRegistrationEvidenceIntake
         }
         $source = RefundRegistrationEvidenceSource::readPrivateFile($stage . '/' . $id . '.source', 4 * 1024 * 1024);
         $verified = (new RefundRegistrationEvidenceVerifier($this->config))->verify($document, $source);
-        RefundRegistrationTransitionalScope::assertPlan($verified, (new RefundRegistrationSourceResolver())->plan($verified));
+        RefundRegistrationTransitionalScope::assertPlan($verified, (new RefundRegistrationSourceResolver())->receiptPlan($verified));
         return [$document, $source];
     }
 
@@ -85,7 +85,7 @@ final class RefundRegistrationEvidenceIntake
             $lock = RefundRegistrationReceiptClaim::acquire($db, $environment, $digest);
             $result = $gateway->runStarted($attempt, function (PDO $tx) use ($audit, $document, $source, $verified, $environment, $digest): array {
                 if (($this->config['refund_registration']['transitional_only'] ?? false) === true) {
-                    RefundRegistrationTransitionalScope::assertPlan($verified, (new RefundRegistrationSourceResolver())->plan($verified));
+                    RefundRegistrationTransitionalScope::assertPlan($verified, (new RefundRegistrationSourceResolver())->receiptPlan($verified));
                     $previous = RefundRegistrationReceiptClaim::imported($tx, $environment, $digest);
                     if ($previous !== null) {
                         if (!hash_equals($previous, $verified['evidence_id'])) {
