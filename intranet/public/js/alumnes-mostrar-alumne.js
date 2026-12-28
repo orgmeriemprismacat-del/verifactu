@@ -3645,6 +3645,7 @@
         certificatePreviewVersion += 1;
         cancelPending(certificatePreviewRequest);
         if (certificate && certificate.previewObserver) certificate.previewObserver.disconnect();
+        discardCertificatePdf(certificate);
         certificate = null;
         var certModal=certificateModal();
         if(certModal.length && window.bootstrap && window.bootstrap.Modal) window.bootstrap.Modal.getOrCreateInstance(certModal[0]).hide();
@@ -3959,6 +3960,13 @@
     function certificateModal() {
         return $('#modalConsultaCertificat');
     }
+    function discardCertificatePdf(context) {
+        if (!context || !context.pdfUrl) return;
+        var url = context.pdfUrl;
+        delete context.pdfUrl;
+        window.URL.revokeObjectURL(url);
+        certificateModal().find('.prisma-certificate-pdf-ready').removeAttr('href download').prop('hidden',true);
+    }
     function certificateStatus(message, error) {
         certificateModal().find('#prisma-certificate-status')
             .text(message || '').toggleClass('text-danger', !!error);
@@ -3973,11 +3981,17 @@
         if (!sheet) { size.prop('hidden',true); return; }
         var naturalWidth = certificate.type === 'SOBRE' ? 638 : 709;
         var style = window.getComputedStyle(preview);
-        var available = preview.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        var available = preview.clientWidth - (parseFloat(style.paddingLeft)||0) - (parseFloat(style.paddingRight)||0);
         if (!Number.isFinite(available) || available <= 0) return;
         var narrow = available < naturalWidth;
         var zoom = certificate.actualSize ? 1 : Math.min(1, available / naturalWidth);
         sheet.style.setProperty('--certificate-preview-zoom',String(zoom));
+        // Fit against the actual box as well: inherited browser/layout zoom
+        // and a late vertical scrollbar can change the visible width.
+        var displayed = sheet.getBoundingClientRect().width;
+        if (!certificate.actualSize && displayed > available && displayed > 0) {
+            sheet.style.setProperty('--certificate-preview-zoom',String(Math.min(zoom,zoom * available / displayed)));
+        }
         size.prop('hidden',!narrow).attr('aria-pressed',certificate.actualSize?'true':'false')
             .text(certificate.actualSize ? 'Ajusta a la finestra' : 'Mida real');
     }
@@ -3986,6 +4000,7 @@
         if (!['DIGITAL', 'PAPER', 'SOBRE', 'INSCRIT'].includes(type)) return;
         if (certificate.kind === 'INSCRIT' && type !== 'INSCRIT') return;
         if (certificate.kind !== 'INSCRIT' && type === 'INSCRIT') return;
+        if (!successMessage) discardCertificatePdf(certificate);
         certificate.type = type;
         certificate.ready = false;
         delete certificate.projectionRevision;
@@ -4035,7 +4050,7 @@
         }).fail(function (xhr, state) {
             if (current !== certificatePreviewVersion || state === 'abort') return;
             certificateModal().find('#prisma-certificate-preview').attr('aria-busy','false');
-            certificateStatus(errorMessage(xhr, 'No s’ha pogut previsualitzar aquest certificat.'), true);
+            certificateStatus((successMessage ? 'El PDF ja s’ha rebut. No s’han pogut actualitzar les observacions. ' : '') + errorMessage(xhr, 'No s’ha pogut previsualitzar aquest certificat.'), true);
         });
     }
     function syncCertificateDownload() {
@@ -4058,11 +4073,13 @@
         }
         certificateInstanceVersion += 1;
         if (certificate && certificate.previewObserver) certificate.previewObserver.disconnect();
+        discardCertificatePdf(certificate);
         certificate = {id: id, type: '', kind: kind, dni:currentDni, navigation:navigationVersion, ready:false, actualSize:false};
         $modal.find('.modal-title').attr('id','modalConsultaCertificatTitle').text(kind === 'INSCRIT' ? 'Certificat d’inscripció' : 'Certificat de finalització');
         $modal.find('.close').attr('aria-label','Tanca');
         // The legacy footer is an anchor; a native button supports keyboard and disabled state.
         $modal.find('.modal-footer').empty()
+            .append($('<a class="btn prisma-certificate-pdf-ready" hidden>Desa el PDF rebut</a>'))
             .append($('<button type="button" class="btn prisma-certificate-close" data-bs-dismiss="modal">Tanca</button>'))
             .append($('<button type="button" class="btn download-certificat">Descarrega PDF</button>'));
         var options = kind === 'INSCRIT'
@@ -4104,6 +4121,7 @@
         var id = context.id;
         var type = context.type;
         if (!type) return;
+        discardCertificatePdf(context);
         certificateDownloadInFlight = true;
         syncCertificateDownload();
         function updateCurrentCertificateStatus(message, error) {
@@ -4141,22 +4159,35 @@
                         ? body.message : fallback);
                 });
             }
-            return response.blob();
-        }).then(function (blob) {
-            if (!blob || blob.size < 5 || blob.size > 5 * 1024 * 1024 || blob.type !== 'application/pdf') {
+            // Read the binary response once. A proxy may append MIME
+            // parameters; validate the real bytes and use canonical PDF MIME.
+            return response.arrayBuffer();
+        }).then(function (bytes) {
+            if (!bytes || bytes.byteLength < 5 || bytes.byteLength > 5 * 1024 * 1024) {
                 throw new Error('La resposta no és un document PDF.');
             }
+            var magic = new Uint8Array(bytes,0,5);
+            if (magic[0]!==37 || magic[1]!==80 || magic[2]!==68 || magic[3]!==70 || magic[4]!==45) {
+                throw new Error('El PDF rebut és invàlid.');
+            }
+            return new Blob([bytes],{type:'application/pdf'});
+        }).then(function (blob) {
             if (version !== certificateInstanceVersion || certificate !== context ||
                 formatVersion !== certificatePreviewVersion || context.dni !== currentDni || context.navigation !== navigationVersion) return;
             var url = window.URL.createObjectURL(blob);
+            context.pdfUrl = url;
+            var filename = 'certificat-' + id + '-' + type.toLowerCase() + '.pdf';
+            // Keep a user-activated download available if the browser blocks
+            // an asynchronous automatic download. No second POST/journal entry.
+            var link = certificateModal().find('.prisma-certificate-pdf-ready');
+            link.attr({href:url,download:filename}).prop('hidden',false);
             var a = document.createElement('a');
             a.href = url;
-            a.download = 'certificat-' + id + '-' + type.toLowerCase() + '.pdf';
+            a.download = filename;
             document.body.appendChild(a);
-            a.click();
-            a.remove();
-            window.setTimeout(function () { window.URL.revokeObjectURL(url); }, 15000);
-            updateCurrentCertificateStatus('S’ha iniciat la descàrrega del certificat.', false);
+            try { a.click(); } catch (_) { /* user can activate the visible link */ }
+            finally { a.remove(); }
+            updateCurrentCertificateStatus('PDF rebut. Si no es desa automàticament, prem «Desa el PDF rebut».', false);
             context.refreshJournal = true;
         }).catch(function (error) {
             // A transport failure may happen after OBS CERT has been written.
@@ -4172,7 +4203,7 @@
             syncCertificateDownload();
             if (certificate===context && context.refreshJournal && context.dni===currentDni && context.navigation===navigationVersion) {
                 context.refreshJournal=false;
-                certificateFormat(type, 'S’ha iniciat la descàrrega del PDF.');
+                certificateFormat(type, 'PDF rebut. Si no es desa automàticament, prem «Desa el PDF rebut».');
             }
         });
     }
@@ -4423,6 +4454,7 @@
                 certificatePreviewRequest.abort();
             }
             if (certificate && certificate.previewObserver) certificate.previewObserver.disconnect();
+            discardCertificatePdf(certificate);
             certificate = null;
             $(this).find('.modal-body').empty();
         });
