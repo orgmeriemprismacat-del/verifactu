@@ -5973,3 +5973,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-TPV-ANALITZADOR-FAMILIES-2026-12-28-01
 
 [Registre simplificat de TPV des de l'Analitzador per a famílies especialistes i factura independent](DEC-INTRA-FAC036-TPV-ANALITZADOR-FAMILIES-2026-12-28-01.md). Acord explícit de Meriem. Mateixa custòdia CSV, ACL ordinària, emissió o conciliació pels propietaris originals, autorització independent i reintent congelat; cap flag ni DDL. QA física DEV pendent.
+
+### 28/12/2026 · DEC-INTRA-FAC001-CSV-PRIVAT-2026-12-28-01
+
+[Custòdia privada del CSV original de FAC-001](DEC-INTRA-FAC001-CSV-PRIVAT-2026-12-28-01.md): acordada per Meriem, cada CSV analitzat es desa a private/analitzador-tpv i es consulta per FTP; sense UI, endpoints de lectura, índex, flag o DDL. Històric ajornat [#2616](https://github.com/orgmeriemprismacat-del/verifactu/issues/2616). PHP/Node PASS, FTP/HTTP real i desplegament NV.
