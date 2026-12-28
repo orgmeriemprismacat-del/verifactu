@@ -25,12 +25,29 @@ final class IntranetAcademicCertificateService
     // and CUR-019. Apply it both to the read and to the final journal CAS.
     private const GIFT_GUARD = "AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))";
 
+    // The enrollment belongs to exactly one real WEB edition. Do not select
+    // an arbitrary row when course/jornada keys collide or are duplicated.
+    private const EDITION_JOIN = ' LEFT JOIN curs c ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS '
+        . 'LEFT JOIN jornades j ON i.ANY=j.ANY AND i.MES=j.MES AND i.CURS=j.CODI_CURS ';
+    private const EDITION_GUARD = ' AND ((SELECT COUNT(*) FROM curs cc WHERE cc.ANY=i.ANY AND cc.MES=i.MES AND cc.CURS=i.CURS)'
+        . '+(SELECT COUNT(*) FROM jornades jj WHERE jj.ANY=i.ANY AND jj.MES=i.MES AND jj.CODI_CURS=i.CURS))=1 ';
+    private const EDITION_KIND = "CASE WHEN c.ID_CURS IS NOT NULL THEN 'CURS' ELSE 'JORNADA' END";
+    private const ACADEMIC_STATE = "CASE WHEN c.ID_CURS IS NOT NULL THEN c.ESTAT ELSE CAST(j.ESTAT AS CHAR) END";
+    private const START_DATE = 'COALESCE(c.DATAI,j.DATAI)';
+    private const END_DATE = 'COALESCE(c.DATAF,j.DATAF)';
+    private const STATUS_FIELDS = 'i.DNI,i.`INSC CURS`,i.CERTIFICAT,i.A_PAGAR,i.PAGAMENT,'
+        . self::ACADEMIC_STATE . ',(' . self::START_DATE . ' > CURRENT_DATE),('
+        . self::START_DATE . ' <= CURRENT_DATE AND ' . self::END_DATE . ' >= CURRENT_DATE),('
+        . self::END_DATE . ' <= CURRENT_DATE)';
+
     // Exact server-side snapshot, including NULL distinctly, of the primary
     // academic identity, edition and eligibility fields used by the template.
     private const CONTEXT_SQL = "SHA2(CAST(JSON_ARRAY(HEX(i.DNI),HEX(i.NOM),HEX(i.COGNOMS),"
         . "HEX(i.ADRECA),HEX(i.Codi_Postal),HEX(i.Poblacio),i.ANY,i.MES,i.CURS,i.Grup,"
-        . "HEX(c.NOM_CURS),c.HORES,c.DATAI,c.DATAF,HEX(i.CERTIFICAT),i.GENERAT,"
-        . "i.A_PAGAR,i.PAGAMENT,i.`INSC CURS`,c.ESTAT) AS CHAR),256)";
+        . self::EDITION_KIND . ",c.ID_CURS,j.ID,HEX(c.NOM_CURS),HEX(j.TITOL),"
+        . "c.HORES,j.HORES,c.DATAI,c.DATAF,j.DATAI,j.DATAF,HEX(i.CERTIFICAT),i.GENERAT,"
+        . "c.GTAF,c.FISS,c.CURS_ESCOLAR,c.DATA_RESOL,j.GTAF,j.FISS,j.CURS_ESCOLAR,j.DATA_RESOL,"
+        . "i.A_PAGAR,i.PAGAMENT,i.`INSC CURS`,c.ESTAT,j.ESTAT) AS CHAR),256)";
 
     public static function id(mixed $value): int
     {
@@ -64,15 +81,10 @@ final class IntranetAcademicCertificateService
 
     private static function legacyEnrollment(ConnexioWeb|LegacyConnexioWeb $db, int $id, string $dni): array
     {
-        $sql = 'SELECT i.DNI, i.`INSC CURS`, i.CERTIFICAT, i.GENERAT, '
-            . 'i.A_PAGAR, i.PAGAMENT, i.`OBS CERT`, c.ESTAT, '
-            . '(c.DATAI > CURRENT_DATE) AS futur, '
-            . '(c.DATAI <= CURRENT_DATE AND c.DATAF >= CURRENT_DATE) AS actiu, '
-            . '(c.DATAF <= CURRENT_DATE) AS acabat, '
-            . self::CONTEXT_SQL . ' AS identity_snapshot '
-            . 'FROM inscripcions i INNER JOIN curs c '
-            . 'ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS '
-            . 'WHERE i.ID=? AND BINARY i.DNI=BINARY ? ' . self::GIFT_GUARD . ' LIMIT 2';
+        $sql = 'SELECT ' . self::STATUS_FIELDS . ',i.GENERAT,i.`OBS CERT`,'
+            . self::EDITION_KIND . ',' . self::CONTEXT_SQL . ' AS identity_snapshot '
+            . 'FROM inscripcions i' . self::EDITION_JOIN
+            . 'WHERE i.ID=? AND BINARY i.DNI=BINARY ? ' . self::EDITION_GUARD . self::GIFT_GUARD . ' LIMIT 2';
         $stmt = $db instanceof ConnexioWeb ? $db->prepareIndependent($sql) : $db->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Lectura acadèmica no disponible', 503);
         try {
@@ -80,12 +92,13 @@ final class IntranetAcademicCertificateService
                 throw new RuntimeException('Lectura acadèmica no disponible',503);
             }
             if ($stmt->num_rows!==1) throw new RuntimeException('Matrícula acadèmica no trobada o ambigua',$stmt->num_rows===0?404:409);
-            $stmt->bind_result($storedDni, $inscrit, $certificat, $generat, $apagar, $pagament,
-                $obsCert, $estat, $futur, $actiu, $acabat, $snapshot);
+            $stmt->bind_result($storedDni, $inscrit, $certificat, $apagar, $pagament,
+                $estat, $futur, $actiu, $acabat, $generat, $obsCert, $edition, $snapshot);
             if ($stmt->fetch() !== true || $storedDni !== $dni || !is_string($snapshot) || preg_match('/^[a-f0-9]{64}$/D',$snapshot)!==1) throw new RuntimeException('Lectura acadèmica incompleta', 503);
             return [
                 'dni' => (string) $storedDni,
                 'identity_snapshot' => (string) $snapshot,
+                'edition' => (string) $edition,
                 'inscrit' => (string) $inscrit,
                 'certificat' => trim((string) $certificat),
                 'generat' => (int) $generat,
@@ -125,6 +138,53 @@ final class IntranetAcademicCertificateService
             && $resultat !== '' && $resultat !== 'no aprovat'
             && (string) ($row['estat'] ?? '') !== 'P'
             && ($apagar <= $pagat);
+    }
+
+    /** UI hint only: the preview and download independently authorize and re-read. */
+    public static function availableModes(string $dni): array
+    {
+        $db = new ConnexioWeb();
+        $db->connectarBD();
+        try {
+            if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) throw new RuntimeException('Lectura acadèmica no disponible',503);
+            $sql = 'SELECT i.ID,' . self::STATUS_FIELDS . ' FROM inscripcions i' . self::EDITION_JOIN
+                . 'WHERE BINARY i.DNI=BINARY ? ' . self::EDITION_GUARD . self::GIFT_GUARD;
+            $stmt = $db->prepareIndependent($sql);
+            if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Lectura acadèmica no disponible',503);
+            try {
+                if (!$stmt->bind_param('s',$dni) || !$stmt->execute()
+                    || !$stmt->bind_result($id,$storedDni,$inscrit,$certificat,$apagar,$pagament,$estat,$futur,$actiu,$acabat)) {
+                    throw new RuntimeException('Lectura acadèmica no disponible',503);
+                }
+                $modes = [];
+                while (($fetched = $stmt->fetch()) === true) {
+                    $row = ['dni'=>$storedDni,'inscrit'=>$inscrit,'certificat'=>$certificat,
+                        'apagar'=>$apagar,'pagament'=>$pagament,'estat'=>$estat,
+                        'futur'=>(int)$futur===1,'actiu'=>(int)$actiu===1,'acabat'=>(int)$acabat===1];
+                    $modes[(int)$id] = self::availableMode($row);
+                }
+                if ($fetched === false) throw new RuntimeException('Lectura acadèmica no disponible',503);
+                return $modes;
+            } finally { $stmt->close(); }
+        } finally { if ($db->connexio instanceof mysqli) $db->desconectarBD(); }
+    }
+
+    public static function availableMode(array $row): ?string
+    {
+        // On the last day both original date ranges can overlap. Prefer the
+        // final certificate only if the real academic result allows it.
+        if (self::eligible($row,'DIGITAL')) return 'FINAL';
+        if (self::eligible($row,'INSCRIT')) return 'INSCRIT';
+        return null;
+    }
+
+    /** Same exact WEB source and gift guard as the eligibility read. */
+    public static function jornadaDocumentSql(): string
+    {
+        return 'SELECT j.TITOL,j.ANY,j.CODI_CURS,j.MES,i.Grup,j.HORES,j.GTAF,j.FISS,j.CURS_ESCOLAR,'
+            . 'j.DATAI,j.DATAF,j.DATA_RESOL,i.CERTIFICAT,i.NOM,i.COGNOMS,i.DNI,i.`OBS CERT` '
+            . 'FROM inscripcions i' . self::EDITION_JOIN . 'WHERE i.ID=? AND j.ID IS NOT NULL '
+            . self::EDITION_GUARD . self::GIFT_GUARD;
     }
 
     public static function assertEligible(int $id, string $type, string $dni): array
@@ -253,7 +313,7 @@ final class IntranetAcademicCertificateService
     {
         $expected = self::assertEligible($id, $type, $dni);
         // False preserves the legacy on-screen layout and causes no writes.
-        $html = $intranet->generaCertificat($id, $type, false);
+        $html = $intranet->generaCertificat($id, $type, false, false, $expected['edition']);
         if (!is_string($html) || trim($html) === '' || strlen($html) > 300000) {
             throw new RuntimeException('Previsualització del certificat no disponible', 503);
         }
@@ -423,7 +483,7 @@ final class IntranetAcademicCertificateService
         self::assertSameContext($expected, self::assertEligible($id, $type, $dni));
         // The optional fourth parameter preserves the original *print* HTML,
         // and expressly avoids the original UPDATE and file_put_contents.
-        $html = $intranet->generaCertificat($id, $type, true, true);
+        $html = $intranet->generaCertificat($id, $type, true, true, $expected['edition']);
         if (!is_string($html) || strlen($html) < 100 || strlen($html) > 300000) {
             throw new RuntimeException('Plantilla del certificat no disponible', 503);
         }
@@ -505,23 +565,22 @@ final class IntranetAcademicCertificateService
         // statuses. Both are rechecked atomically in the UPDATE statement.
         if ($type === 'INSCRIT') {
             $eligibilitySql = "i.`INSC CURS` IN ('0','1') "
-                . "AND (c.DATAI > CURRENT_DATE "
-                . "OR (c.DATAI <= CURRENT_DATE AND c.DATAF >= CURRENT_DATE)) "
-                . "AND (i.A_PAGAR <= COALESCE(i.PAGAMENT,0) OR COALESCE(i.PAGAMENT,0) > 0)";
+                . "AND (" . self::START_DATE . " > CURRENT_DATE "
+                . "OR (" . self::START_DATE . " <= CURRENT_DATE AND " . self::END_DATE . " >= CURRENT_DATE)) "
+                . "AND (i.A_PAGAR <= i.PAGAMENT OR i.PAGAMENT > 0)";
         } else {
             $eligibilitySql = "i.`INSC CURS` = '1' "
-                . "AND c.DATAF <= CURRENT_DATE "
+                . "AND " . self::END_DATE . " <= CURRENT_DATE "
                 . "AND TRIM(COALESCE(i.CERTIFICAT,'')) <> '' "
                 . "AND LOWER(TRIM(i.CERTIFICAT)) <> 'no aprovat' "
-                . "AND COALESCE(c.ESTAT,'') <> 'P' "
-                . "AND i.A_PAGAR <= COALESCE(i.PAGAMENT,0)";
+                . "AND COALESCE(" . self::ACADEMIC_STATE . ",'') <> 'P' "
+                . "AND i.A_PAGAR <= i.PAGAMENT";
         }
-        $updateSql = 'UPDATE inscripcions AS i INNER JOIN curs AS c '
-            . 'ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS '
+        $updateSql = 'UPDATE inscripcions AS i' . self::EDITION_JOIN
             . 'SET i.`OBS CERT` = ? '
             . 'WHERE i.ID = ? AND BINARY i.DNI=BINARY ? AND (BINARY CONVERT(i.`OBS CERT` USING utf8mb4) <=> BINARY ?) AND '
             . self::CONTEXT_SQL . '=? AND '
-            . $eligibilitySql . ' ' . self::GIFT_GUARD;
+            . 'i.PAGAMENT IS NOT NULL AND i.A_PAGAR IS NOT NULL AND ' . $eligibilitySql . self::EDITION_GUARD . self::GIFT_GUARD;
         if (isset($expected['projection_revision'])) {
             $updateSql .= ' AND COALESCE((SELECT MAX(p.REVISION) FROM academic_identity_projection_history p WHERE p.ENROLLMENT_ID=i.ID),0)=?';
         }

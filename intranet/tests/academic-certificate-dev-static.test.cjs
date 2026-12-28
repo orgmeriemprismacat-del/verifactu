@@ -46,10 +46,10 @@ check(controller.includes("array_is_list($data)") && controller.includes("array_
 check(!controller.includes('unlink(') && !controller.includes('file_put_contents('), 'no legacy temp writer');
 check(!service.includes('unlink(') && !service.includes('file_put_contents('), 'service never stores PDF');
 check(service.includes("self::eligible($row, $type)"), 'fresh academic eligibility');
-check(service.includes("FROM inscripcions i INNER JOIN curs c"), 'original academic source');
+check(service.includes("LEFT JOIN curs c") && service.includes("LEFT JOIN jornades j") && service.includes("j.CODI_CURS"), 'original academic source');
 check(!service.includes("INNER JOIN aula a"), 'do not silently exclude valid group enrollments from original certificate query');
 check(service.includes("OBS CERT") && service.includes("<=> BINARY ?"), "null-safe atomic academic audit compare-and-swap");
-check(service.includes('UPDATE inscripcions AS i INNER JOIN curs AS c'), 'eligibility rechecked in same atomic UPDATE');
+check(service.includes("'UPDATE inscripcions AS i' . self::EDITION_JOIN") && service.includes('self::EDITION_GUARD . self::GIFT_GUARD'), 'eligibility rechecked in same atomic UPDATE');
 check(service.includes('affected_rows === 1') && service.includes('$attempt <= 3'), 'three retries on competing journal update');
 check(!service.includes('begin_transaction()') && !service.includes('->rollback()'), 'MyISAM-compatible audit: no ineffective transaction');
 check(service.includes('appendJournal(?string $original, string $type, DateTimeImmutable $date)'), 'pure journal formatter');
@@ -66,7 +66,7 @@ check(service.includes("data:image/jpeg;base64,") && service.includes('base64_en
 check(service.includes('loadHTML(\'<?xml encoding="UTF-8"?>\' . $html') && service.includes('DOMProcessingInstruction'), 'Preserve UTF-8 Catalan text during PDF DOM sanitization');
 check(service.includes("setPaper([0, 0, 311.75, 623.51], 'landscape')"), 'original envelope paper');
 check(service.includes("setPaper('A4', 'portrait')"), 'original certificate paper');
-check(service.includes('generaCertificat($id, $type, true, true)'), 'shared original print HTML without writers');
+check(service.includes("generaCertificat($id, $type, true, true, $expected['edition'])"), 'shared original print HTML without writers');
 check(service.includes('private static function sanitizePdfHtml(') &&
     service.includes('$html = self::sanitizePdfHtml($html, $type, $trustedBackgroundUri)'), 'Pure sanitizer invoked by the PDF service');
 check(service.includes("html{margin:0;}body{margin:07mm;}") &&
@@ -81,7 +81,7 @@ const certHtml = oldGenerator.slice(certStart, certEnd);
 check(certStart !== -1 && certEnd > certStart
     && (certHtml.match(/__escapeHtmlValue\(/g) || []).length >= 11,
     'Legacy certificate and envelope escape academic identity, course and recognition fields');
-check(oldGenerator.includes('public function generaCertificat($idInsc, $tipus, $descarrega, $returnPrintHtmlOnly = false)'), 'backward-compatible renderer signature');
+check(oldGenerator.includes('public function generaCertificat($idInsc, $tipus, $descarrega, $returnPrintHtmlOnly = false, $certificateEdition = null)'), 'backward-compatible renderer signature');
 check((oldGenerator.match(/if \( \$returnPrintHtmlOnly === true \)/g) || []).length === 2, 'print HTML short circuit for both templates');
 check(access.includes("if ($view === 'certificate')"), 'safe certificate HTML preview');
 check(access.includes("$key === 'data-bs-dismiss' && $value === 'modal'"), 'sanitized certificate modal preserves safe close button');
@@ -112,10 +112,20 @@ check(js.includes("modalConsultaCertificat") && !js.includes("mostrarCertificat.
 check(page.includes('alumnes-mostrar-alumne.js?ver=qa-20261227-certificates') && page.includes('alumnes-mostrar-alumne.css?ver=qa-20261227-certificates'), 'cache-busted certificate JS and CSS');
 check(!controller.includes('SIF_INTERNAL') && !service.includes('SIF_INTERNAL'), 'academic only, no fiscal writes');
 new Function(js);
-check(service.includes('self::GIFT_GUARD') && (service.match(/self::GIFT_GUARD/g)||[]).length===2, 'Original REGAL predicate enforced for read and final journal CAS');
+check(service.includes('self::GIFT_GUARD') && (service.match(/self::GIFT_GUARD/g)||[]).length===4, 'Original REGAL predicate enforced for list, read, renderer and final journal CAS');
 check(service.includes('g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA') && oldGenerator.includes('g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA'), 'Actual REGAL entitlement, not an inferred inscription');
 check(service.includes('self::documentDigest($html, $type)') && service.includes('$expected,$documentDigest') && service.includes('self::assertPreviewContext($id, $type, $expected, $revision, $context, self::documentDigest'), 'Digest of original document content required before rendering');
 check(service.includes("$documents->length !== 1") && service.includes("$recipient->length !== 1"), 'Empty/ambiguous original render rejected');
 check(js.includes('aria-pressed') && js.includes('.prop(\'disabled\',!enabled)') && js.includes('button type="button" class="btn download-certificat"'), 'Native accessible format and download controls');
 check(css.includes('#modalConsultaCertificat .prisma-certificate-formats') && css.includes('background:#f0f8ff') && css.includes('background:#486aa9'), 'Scoped certificate visual palette');
+check(page.includes('cert-edition-modes-20261228'), 'certificate mode script cache bust');
+const consultation = read('app/ajax/alumnes/consulta.php');
+const jornadaSql = tableDefinition(webSchema, 'jornades');
+check(jornadaSql.includes('ENGINE=MyISAM') && ['CODI_CURS','TITOL','DATAI','DATAF','GTAF','FISS','DATA_RESOL'].every(field => jornadaSql.includes(field)), 'actual WEB jornada schema');
+check(service.includes('SELECT COUNT(*) FROM curs cc') && service.includes('SELECT COUNT(*) FROM jornades jj') && (service.match(/self::EDITION_GUARD/g)||[]).length===4, 'ambiguous education source blocked in list, read, renderer and CAS');
+check(service.includes('self::availableMode($row)') && service.includes("self::eligible($row,'DIGITAL')") && service.includes("self::eligible($row,'INSCRIT')"), 'list uses authoritative eligibility');
+check(consultation.includes('::availableModes($dni)') && consultation.includes("readOnlyHtml($html, 'student', $certificateModes)") && consultation.includes('$certificateModes = []'), 'student profile uses WEB certificate modes and fails certificate actions closed');
+check(access.includes('$certificateModes[(int)$match[1]]') && access.includes('cns-certificat-hide no-disponible'), 'list category cannot authorize certificate');
+check(oldGenerator.includes('::jornadaDocumentSql()') && oldGenerator.includes('if (!$isJornada)') && oldGenerator.includes("$activityName = 'jornada'") && oldGenerator.includes("$modality = '';"), 'jornada renders actual edition without course-only recognition lookup or unsupported virtual modality');
+check(js.includes("mode === 'cns-certificat-inscrit' && !canEdit"), 'READ users cannot open enrollment certificate');
 console.log('ACADEMIC CERTIFICATE STATIC: ' + passed + ' PASS / 0 FAIL (no HTTP/DB/actual PDF)');
