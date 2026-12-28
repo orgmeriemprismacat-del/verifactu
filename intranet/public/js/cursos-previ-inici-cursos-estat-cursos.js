@@ -214,7 +214,7 @@
         if (result?.status === 'STALE_EDITION' || result?.status === 'ALREADY_TARGET')
             return {done:false,text:'Estat obsolet o ja assolit; no acredita l’execució ni l’enviament. Revisa la lectura.'};
         const technical = {
-            CUR010_ADMISSION_COLUMN_REQUIRED:'Falta la columna CUR010_ADMISSION_REQUEST a la taula curs de WEB DEV. Cal completar la migració d’anul·lacions.',
+            CUR010_ADMISSION_TABLE_REQUIRED:'Falta la taula auxiliar intra_cur010_edition_admission de WEB DEV. Cal completar la migració d’anul·lacions.',
             CUR010_WEB_SCHEMA_UNAVAILABLE:'Falten elements de l’esquema acadèmic WEB DEV.',
             CUR010_DB_PERMISSION_DENIED:'La connexió no té els permisos necessaris.',
             CUR010_DB_LOCKED:'La base de dades està ocupada.',

@@ -23,7 +23,7 @@ final class AdmissionDb extends PDO {
     public function commit():bool {$this->tx=false;return true;}
     public function rollBack():bool {$this->marker=$this->before;$this->tx=false;return true;}
     public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false {
-        $s=new AdmissionStmt(fn()=>[[[$query==='SELECT (cur010_admission_guard_ready() AND cur010_gift_admission_guard_ready() AND cur010_group_payer_admission_guard_ready())'?(int)($this->ready&&$this->giftReady&&$this->payerReady):$this->schema]],0]);$s->execute();return $s;
+        $s=new AdmissionStmt(fn()=>[[[$query==='SELECT (cur010_aux_admission_guard_ready() AND cur010_aux_gift_admission_guard_ready() AND cur010_aux_group_payer_admission_guard_ready())'?(int)($this->ready&&$this->giftReady&&$this->payerReady):$this->schema]],0]);$s->execute();return $s;
     }
     public function prepare(string $query,array $options=[]):PDOStatement|false {
         return new AdmissionStmt(function(array $args)use($query):array {
@@ -32,10 +32,18 @@ final class AdmissionDb extends PDO {
                 $this->root===$args[0]?[['PRODUCT_EDITION'=>'2027:01:ACO','ACTOR_ID'=>'operator']]:[],0];
             if(str_contains($query,'SELECT * FROM edition_lifecycle_event'))
                 return [($this->root!==null||$this->otherRoot)?[['ACTION'=>'CORRUPT_PENDING_ROOT']]:[],0];
-            if(str_contains($query,'SELECT CUR010_ADMISSION_REQUEST'))return [[[$this->marker]],0];
-            if(str_contains($query,'UPDATE curs SET CUR010_ADMISSION_REQUEST')) {
-                if(!$this->tx||$args[4]!==$this->marker)throw new LogicException('unfenced write');
-                $this->marker=$args[0];$this->writes++;return [[],1];
+            if(str_contains($query,'SELECT ESTAT FROM curs')) {
+                if ($this->tx&&!str_contains($query,'FOR UPDATE')) throw new LogicException('parent not locked');
+                return [[['1']],0];
+            }
+            if(str_contains($query,'SELECT REQUEST_ID FROM intra_cur010_edition_admission'))return [$this->marker===null?[]:[[$this->marker]],0];
+            if(str_contains($query,'INSERT INTO intra_cur010_edition_admission')) {
+                if(!$this->tx||$this->marker!==null)throw new LogicException('unfenced claim');
+                $this->marker=$args[3];$this->writes++;return [[],1];
+            }
+            if(str_contains($query,'DELETE FROM intra_cur010_edition_admission')) {
+                if(!$this->tx||$args[3]!==$this->marker)throw new LogicException('unfenced release');
+                $this->marker=null;$this->writes++;return [[],1];
             }
             throw new LogicException('unexpected SQL '.$query);
         });

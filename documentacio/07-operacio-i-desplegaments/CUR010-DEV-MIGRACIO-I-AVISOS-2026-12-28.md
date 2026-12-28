@@ -2,7 +2,7 @@
 
 ## Evidència de la responsable
 
-Meriem confirma a phpMyAdmin de WEB DEV que `SHOW COLUMNS FROM web_dev.curs LIKE 'CUR010_ADMISSION_REQUEST'` no retorna files. El 503 del canvi LOGO és l'absència d'aquest camp, no una incidència HMAC ni SMTP. LING ACTIU→PENDENT ha quedat desat, amb zero lots de comunicació seleccionats. És evidència del cas concret, no de tot el circuit. La responsable demana completar la implementació i confirma que l'original també notificava internament.
+Meriem confirma a phpMyAdmin de WEB DEV que `SHOW COLUMNS FROM web_dev.curs LIKE 'CUR010_ADMISSION_REQUEST'` no retorna files. El 503 del canvi LOGO corresponia a la versió anterior, que exigia aquest camp. **SUPERADA** per la decisió de taula auxiliar de 28/12: no afegir-lo a curs. LING ACTIU→PENDENT ha quedat desat, amb zero lots de comunicació seleccionats. És evidència del cas concret, no de tot el circuit. La responsable demana completar la implementació i confirma que l'original també notificava internament.
 
 ## 1. Prerequisits físics: no repetir migracions existents
 
@@ -13,22 +13,24 @@ Abans de canviar DDL: còpia de seguretat DEV, aturar tots els escriptors WEB/PA
 En `web_dev`, aplicar **només els prerequisits que faltin**, després de contrastar les versions instal·lades:
 1. [USOC payment model](../../web/database/migrations/2026_10_15_usoc_payment_model.sql), si falta la columna USOC_PAYMENT_MODEL; aquest camp és referenciat pels triggers. No repetir si ja hi és.
 2. [Journal UC071](../../intranet/database/migrations/2026_12_12_002007_course_change_web_dev.sql) i [journal UC006](../../intranet/database/migrations/2026_12_13_002008_cancellation_web_dev.sql), si absents. Acreditar esquema i migracions complementàries de UC071/UC006 ja existents. Claus úniques d'edició i índex IDPAG revisats abans de DDL. Si manquen, revisar duplicats/definicions abans de crear cap índex.
-3. [Barrera base CUR010](../../web/database/schema-candidates/2026_12_25_cur010_admission_fence_dev.sql): crea exactament la columna absent, la funció de readiness i cinc triggers. No executar un ALTER aïllat perquè no protegiria el circuit.
+3. [Barrera base CUR010](../../web/database/schema-candidates/2026_12_25_cur010_admission_fence_dev.sql): crea la taula auxiliar buida `intra_cur010_edition_admission` amb els tipus/collations de la clau d’edició original, PK (ANY,MES,CURS), REQUEST_ID i CREATED_AT, la funció de readiness i cinc triggers. No modifica `curs`. No instal·lar el candidat antic de columna.
 4. [Barrera REGAL](../../web/database/schema-candidates/2026_12_25_cur010_gift_admission_fence_dev.sql).
 5. [Barrera pagador GRUP](../../web/database/schema-candidates/2026_12_25_cur010_group_payer_admission_fence_dev.sql).
 6. [Journal i escriptor acadèmic especialista](../../web/database/schema-candidates/2026_12_25_cur010_specialist_academic_dev.sql). Aquest script substitueix **només** el trigger base `cur010_admission_update` revisat al pas 3. Mantenir escriptors aturats durant la substitució.
 7. En `sif_dev`: acreditar `edition_lifecycle_event` i prerequisits UC006/FAC044 i, si absent, aplicar [aprovació CUR010 especialista](../../sif/database/schema-candidates/2026_12_25_cur010_specialist_approval_dev.sql).
 
-Els fitxers són candidats existents, no un paquet nou per executar a cegues. Si una instal·lació és parcial (columna, funció, trigger o journal existent), aturar-se i contrastar `SHOW CREATE` amb el candidat. MySQL DDL fa commit implícit; no confiar en rollback per desfer un DROP/CREATE parcial. Mantenir escriptors aturats. No reconstruir una taula amb dades ni esborrar una arrel. No executar scripts en PRE/PROD. Revisar els triggers amb la responsable, sense avançar la seva decisió global.
+Els fitxers són candidats existents, no un paquet nou per executar a cegues. Si una instal·lació és parcial (taula auxiliar, columna antiga, funció, trigger o journal existent), aturar-se i contrastar `SHOW CREATE` amb el candidat. MySQL DDL fa commit implícit; no confiar en rollback per desfer un DROP/CREATE parcial. Mantenir escriptors aturats. No reconstruir una taula amb dades ni esborrar una arrel. Si existeix la columna antiga, reconciliar marcadors amb arrels SIF i preparar el canvi controlat amb escriptors aturats; no eliminar la columna ni copiar marcadors automàticament. La comprovació de readiness rebutja aquesta versió mixta. No executar scripts en PRE/PROD. Revisar els triggers amb la responsable, sense avançar la seva decisió global.
 
 ## 2. Verificació posterior
+
+La clau auxiliar ha de coincidir exactament amb els tipus/collations de `curs` i existir una sola fila per edició protegida. L’absència de registre equival a admissió lliure només amb la resta de garanties. Verificar el bloqueig del pare i del marcador en dues sessions MySQL abans de l’acceptació física.
 
 Repetir el diagnòstic. Si les quatre funcions existeixen, executar a WEB DEV:
 
 ```sql
-SELECT cur010_admission_guard_ready() AS base,
-       cur010_gift_admission_guard_ready() AS regal,
-       cur010_group_payer_admission_guard_ready() AS grup,
+SELECT cur010_aux_admission_guard_ready() AS base,
+       cur010_aux_gift_admission_guard_ready() AS regal,
+       cur010_aux_group_payer_admission_guard_ready() AS grup,
        cur010_specialist_academic_ready() AS especialistes;
 ```
 

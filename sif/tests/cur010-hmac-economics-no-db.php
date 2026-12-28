@@ -8,7 +8,7 @@ use Prisma\Sif\Repository\EditionCancellationManifestRepository;
 function ok(bool $v,string $why):void {if(!$v)throw new RuntimeException($why);echo "PASS $why\n";}
 function denied(Closure $f,string $why):void {try {$f();} catch (Throwable) {ok(true,$why);return;}throw new RuntimeException($why);}
 final class Cur010LeaseDb extends PDO {
-    public string $server='server-A';public string $schema;public string $owner='42';public array $roots=[];
+    public string $server='server-A';public string $schema;public string $owner='42';public array $roots=[];public ?string $marker=null;public bool $qualified=true;
     public function __construct(string $schema){$this->schema=$schema;}
     public function inTransaction():bool {return false;}
     public function getAttribute(int $attr):mixed {return $attr===PDO::ATTR_ERRMODE?PDO::ERRMODE_EXCEPTION:null;}
@@ -19,6 +19,7 @@ final class Cur010LeaseStatement extends PDOStatement {
     public function __construct(private Cur010LeaseDb $db,private string $sql){}
     public function execute(?array $params=null):bool {return true;}
     public function fetchColumn(int $column=0):mixed {
+        if(str_contains($this->sql,'cur010_aux_admission_guard_ready()'))return (int)$this->db->qualified;
         if(str_contains($this->sql,'@@server_uuid'))return $this->db->server;
         if(str_contains($this->sql,'DATABASE()'))return $this->db->schema;
         if(str_contains($this->sql,'= CONNECTION_ID()'))return '0';
@@ -26,6 +27,7 @@ final class Cur010LeaseStatement extends PDOStatement {
         throw new LogicException('unexpected query '.$this->sql);
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {
+        if(str_contains($this->sql,'SELECT a.REQUEST_ID FROM curs c JOIN intra_cur010_edition_admission'))return $this->db->marker===null?[]:[$this->db->marker];
         if(str_contains($this->sql,'edition_lifecycle_event'))return str_contains($this->sql,'PRODUCT_EDITION=?')?$this->db->roots:[];
         throw new LogicException('unexpected query '.$this->sql);
     }
@@ -42,6 +44,12 @@ try {
     ok($owner->run(['action'=>'readiness','server'=>'server-A'])===['ready'=>false],'different MySQL server blocked');
     $web->server='server-A';
     $scope=['edition_id'=>'2027:01:ACO','request_id'=>str_repeat('a',32),'actor'=>'secretaria'];
+    $admission=(new ReflectionClass(Cur010HmacEconomics::class))->getMethod('marker');
+    ok(!$admission->invoke($owner,$scope),'PAY rejects absent auxiliary marker');
+    $web->marker=str_repeat('b',32);ok(!$admission->invoke($owner,$scope),'PAY rejects foreign auxiliary marker');
+    $web->marker=$scope['request_id'];ok($admission->invoke($owner,$scope),'PAY accepts exact auxiliary marker and new guards');
+    $web->qualified=false;ok(!$admission->invoke($owner,$scope),'PAY rejects unqualified auxiliary marker');
+    $web->qualified=true;$web->marker=null;
     $p=['action'=>'ingress','scope'=>$scope,'lease'=>['server'=>'server-A','connection'=>'42'],'args'=>[]];
     ok($owner->run($p)===['available'=>true],'actual external edition and request locks may authorize economic read');
     $m=['operation_id'=>str_repeat('b',32),'event_uuid'=>'12345678-1234-1234-1234-123456789abc','actor'=>'secretaria',
