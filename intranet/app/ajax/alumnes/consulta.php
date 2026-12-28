@@ -276,10 +276,12 @@ try {
         return;
     }
     if ($action === 'wallet_summary') {
+        $stage = 'WALLET_SUMMARY_INPUT';
         $input=$body(1000);
         if (!$hasExactFields($input,['id','dni'])) throw new RuntimeException('Consulta invàlida',422);
         require_once $root.'/app/IntranetEnrollmentWalletReader.php';
-        $renderJson(IntranetEnrollmentWalletReader::read($user,$positiveId($input['id']),$studentId($input['dni'])));
+        $renderJson(IntranetEnrollmentWalletReader::read($user,$positiveId($input['id']),$studentId($input['dni']),
+            static function (string $checkpoint) use (&$stage): void { $stage=$checkpoint; }));
         return;
     }
     if ($action === 'refund_summary') {
@@ -601,6 +603,7 @@ try {
         return;
     }
     if ($action === 'enrollment_kind') {
+        $stage = 'ENROLLMENT_KIND_INPUT';
         $input = $body(1000);
         if (!$hasExactFields($input, ['id', 'dni'])) {
             throw new RuntimeException('Camps de matrícula invàlids', 422);
@@ -608,14 +611,18 @@ try {
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetEnrollmentKindReader.php';
+        $stage = 'ENROLLMENT_KIND_WEB';
         echo IntranetEnrollmentKindReader::read($id, $dni, static function (int $enrollment, ?int $gift) use ($user, $root): string {
             require_once $root . '/app/SifInternalApiClient.php';
             [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
             return SifInternalApiClient::forStudentConsultation()->readGiftRedemptionEvidence($actorId, $roles, $enrollment, $gift);
-        }, static function (int $enrollment) use ($user, $root): array {
+        }, static function (int $enrollment) use ($user, $root, &$stage): array {
+            $stage = 'ENROLLMENT_KIND_FAMILY_EVIDENCE';
             require_once $root . '/app/SifInternalApiClient.php';
             [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
-            return SifInternalApiClient::forStudentConsultation()->readEnrollmentFamilyHistory($actorId,$roles,$enrollment);
+            $result=SifInternalApiClient::forStudentConsultation()->readEnrollmentFamilyHistory($actorId,$roles,$enrollment);
+            $stage = 'ENROLLMENT_KIND_WEB_REVALIDATION';
+            return $result;
         });
         return;
     }

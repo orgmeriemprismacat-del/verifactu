@@ -16,11 +16,13 @@ final class IntranetEnrollmentWalletReader
         LegacyInvoiceReadAuthorization::assertCanView($user,'/gestio/devolucions/');
     }
 
-    public static function read(Usuari $user,int $id,string $dni):array
+    public static function read(Usuari $user,int $id,string $dni,?callable $checkpoint=null):array
     {
+        if ($checkpoint!==null) $checkpoint('WALLET_SUMMARY_GATE');
         if (getenv('SIF_ENV')!=='development'||getenv('INTRA_PENDING_REFUNDS_DEV')!=='1'
             ||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1')
             throw new RuntimeException('Consulta de disponibilitat SIF no habilitada.',503);
+        if ($checkpoint!==null) $checkpoint('WALLET_SUMMARY_INTRANET_ACL');
         try {
             self::assertRefundAccess($user);
         } catch (RuntimeException $error) {
@@ -30,9 +32,11 @@ final class IntranetEnrollmentWalletReader
         require_once __DIR__.'/IntranetEnrollmentEconomicHistory.php';
         require_once __DIR__.'/SifAuthenticatedActor.php';
         require_once __DIR__.'/PendingRefundInbox.php';
+        if ($checkpoint!==null) $checkpoint('WALLET_SUMMARY_WEB_ANCHOR');
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
         $roles=array_values(array_unique(array_merge($roles,['FAC044_READ'])));
+        if ($checkpoint!==null) $checkpoint('WALLET_SUMMARY_PAY_READ');
         try {
             $response=PendingRefundInbox::dispatch($actor,$roles,
                 ['action'=>'wallet_summary','enrollment_id'=>$id,'dni'=>$dni]);
@@ -40,7 +44,9 @@ final class IntranetEnrollmentWalletReader
             if ($error->getCode()===403) error_log('INTRA_STUDENT_WALLET_READ_DENIED stage=PAY_ACL');
             throw $error;
         }
+        if ($checkpoint!==null) $checkpoint('WALLET_SUMMARY_PROJECTION');
         $result=self::project($response,$id);
+        if ($checkpoint!==null) $checkpoint('WALLET_SUMMARY_WEB_REVALIDATION');
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
         return $result;
     }

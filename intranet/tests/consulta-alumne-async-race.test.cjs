@@ -80,9 +80,9 @@ function $(key) {
     if (typeof key === 'function') { key(); return; }
     if (typeof key === 'object' && key !== document) {
         return {
-            attr(name) { return name === 'id' ? key.mockid : (name === 'data-tipus' ? key.dataTipus : ''); },
+            attr(name) { return name === 'id' ? key.mockid : (name === 'data-tipus' ? key.dataTipus : name === 'data-v12-invoice-linked' ? key.invoiceLinked : ''); },
             hasClass(name) { return (key.classes || []).includes(name); },
-            prop() { return this; },
+            prop(name) { return name === 'disabled' ? !!key.disabled : undefined; },
             closest() { return $(key); },
             text() { return ''; }
         };
@@ -542,13 +542,15 @@ values.set('#amaga-cerca-avancada:visible', false);
 
 // UC007 uses a fragment, not a GET query containing enrollment information.
 const invoiceSelector = '#resultats-cerca .cns-factura';
-click(invoiceSelector, 'factura-3000037');
+click(invoiceSelector, {mockid: 'factura-3000037', invoiceLinked: '1'});
 assert.deepEqual(navigations, ['/alumnes/factura/#/enrollment/3000037']);
-click(invoiceSelector, 'factura-2147483648');
-click(invoiceSelector, 'factura-1/2');
-click(invoiceSelector, {mockid: 'factura-123', classes: ['no-disponible']});
+click(invoiceSelector, {mockid:'factura-2147483648', invoiceLinked:'1'});
+click(invoiceSelector, {mockid:'factura-1/2', invoiceLinked:'1'});
+click(invoiceSelector, {mockid: 'factura-123', invoiceLinked:'1', classes: ['no-disponible']});
+click(invoiceSelector, {mockid: 'factura-123', invoiceLinked:'0'});
+click(invoiceSelector, {mockid: 'factura-123', invoiceLinked:'1', disabled:true});
 values.set('meta[name="prisma-uc007-invoice-entry"]:length', 0);
-click(invoiceSelector, 'factura-3000042');
+click(invoiceSelector, {mockid:'factura-3000042',invoiceLinked:'1'});
 assert.equal(navigations.length, 1, 'invalid IDs, disabled controls and disabled UC007 never navigate');
 values.delete('meta[name="prisma-uc007-invoice-entry"]:length');
 

@@ -1190,6 +1190,7 @@
         var root = $('#resultats-cerca');
         root.find('.v3-refund-badge').remove();
         var panels = $('.v3-refund-panel').empty();
+        panels.filter('.info-payment-refund').removeClass('info-refund-empty');
         if (!refundSummary) {
             panels.text($('meta[name="prisma-refund-summary"]').length ? 'Consultant els expedients de devolució…' : 'Consulta d’expedients de devolució no habilitada en aquest entorn.');
             return;
@@ -1233,6 +1234,21 @@
             var related = Array.isArray(items) ? items.filter(function (item) {
                 return item && String(item.id) === enrollment;
             }) : null;
+            var paymentPanel=panel.hasClass('info-payment-refund');
+            var collapsed=paymentPanel && Array.isArray(related) && related.length===0;
+            if (paymentPanel) {
+                panel.toggleClass('info-refund-empty',collapsed);
+                var payment=panel.closest('#prisma-academic-payment, #prisma-academic-payment-pending'), anchor=payment.children('.info-payment-pills');
+                if (!collapsed && anchor.length) panel.insertAfter(anchor);
+                else if (collapsed) panel.appendTo(payment);
+            }
+            if (collapsed) {
+                var details=$('<details class="info-proof-details"><summary>Expedients de devolució</summary></details>').appendTo(panel);
+                details.append('<p>Cap expedient visible per a aquesta matrícula. Això no acredita disponibilitat de diners.</p>',
+                    '<a href="/gestio/devolucions/" target="_blank" rel="noopener noreferrer">Obre Gestió de devolucions</a> ',
+                    $('<button type="button" class="btn btn-link btn-sm">Actualitza</button>').on('click',function(){if (!mutationBusy()) loadRefunds();}));
+                return;
+            }
             panel.append('<strong>Expedients de Gestió de devolucions</strong>');
             const group=panel.attr('data-baixa-id') && withdrawalCaseGroup(related,
                 panel.attr('data-baixa-reference'),panel.attr('data-baixa-phase'));
@@ -1310,11 +1326,19 @@
         loadRowWallets();
     }
 
+    // Presentation only; retain the raw server decimal for all owner inputs.
+    function webAmountLabel(value) {
+        var raw=String(value == null ? '' : value).trim();
+        var match=/^(-?)([0-9]{1,10})(?:[.,]([0-9]{1,2}))?$/.exec(raw);
+        if (!match) return raw || 'No consta';
+        var cents=Number(match[2])*100+Number(((match[3]||'')+'00').slice(0,2));
+        return balanceCurrency(match[1]==='-' && cents>0 ? -cents : cents);
+    }
     function paymentSummary(body) {
         var summary = $('<div class="v3-summary"></div>');
         [['A pagar', 'a_pagar'], ['Pagament WEB', 'pagament']].forEach(function (item) {
             var value = body.find('#prisma-payment-field-' + item[1]);
-            if (value.length) summary.append($('<div></div>').text(item[0]).append($('<strong></strong>').text(value.text())));
+            if (value.length) summary.append($('<div></div>').text(item[0]).append($('<strong></strong>').text(webAmountLabel(value.text()))));
         });
         if (summary.children().length === 2 || $('meta[name="prisma-economic-history"]').length) {
             summary.append($('<div class="v3-pending"></div>').text('Pendent')
@@ -1879,6 +1903,7 @@
                 if (xhr && xhr.status===403) status.text(rowWalletReviewText('ACCESS_DENIED'));
                 else if (xhr && xhr.status===401) status.text('Disponibilitat no acreditada · sessió no disponible');
                 else if (xhr && xhr.status===409) status.text('Disponibilitat no acreditada · matrícula modificada; torna a consultar');
+                else if (xhr && xhr.status===503) status.text('Disponibilitat no acreditada. '+errorMessage(xhr,'Consulta SIF no disponible temporalment.'));
                 else unavailable();
             }).always(function(){
                 if(walletRequest===req) walletRequest=null;
@@ -2581,7 +2606,9 @@
         var history = economicHistoryPanel(payment);
         var opener = $('<button type="button" class="btn btn-outline-success v3-wallet">Gestió de diners</button>');
         payment.children('.titol-apartat').after(opener);
-        payment.children('.titol-apartat').after('<div class="v3-refund-panel w-100 text-start small" role="status"></div>');
+        var refundPanel=$('<div class="v3-refund-panel info-payment-refund w-100 text-start small" role="status"></div>');
+        var summaryAnchor=payment.children('.info-payment-pills');
+        if (summaryAnchor.length) refundPanel.insertAfter(summaryAnchor); else refundPanel.appendTo(payment);
         renderRefunds();
         opener.on('click', function () {
             var editing = personalEditor && personalEditor.scope === 'payment' && !personalEditor.reminderOnly && !personalEditor.termsUncertain && personalContextCurrent(personalEditor);
@@ -2785,18 +2812,26 @@
         target.addClass('v12-grouped-fields v12-grouped-payment');
     }
     // Presentation only. Keep the original field IDs and independently authorized actions.
+    function enrollmentStateLabel(raw) {
+        // Unknown codes retain the original value; this is only presentation.
+        var text=String(raw||'').trim();
+        var known={'No inscrit [0]':'No inscrit','Inscrit [1]':'Inscrit','Baixa [X]':'Baixa',
+            'Canvi [C]':'Canvi','Duplicat [D]':'Duplicat','Morós [M]':'Morós'};
+        return Object.prototype.hasOwnProperty.call(known,text)?known[text]:text;
+    }
     function decorateInfoContext(course, enrollment, payment) {
         var title = course.children('.titol-apartat').first().text().trim();
         var name = [enrollment.find('#prisma-academic-field-nom').text().trim(),
             enrollment.find('#prisma-academic-field-cognoms').text().trim()].filter(Boolean).join(' ');
         var code = course.find('#prisma-academic-field-codi_curs').text().trim();
-        var state = enrollment.find('#prisma-academic-field-inscrit').text().trim();
+        var rawState = enrollment.find('#prisma-academic-field-inscrit').text().trim();
+        var state = enrollmentStateLabel(rawState);
         if (name || code || state) {
             var context = [name, [code,state].filter(Boolean).join(' · ')].filter(Boolean).join(' / ');
             $('#prisma-academic-context').text(context).attr('title','Matrícula '+academicEnrollmentId);
         }
-        if (state) $('<span class="info-enrollment-state"></span>').text(state)
-            .addClass(({INSCRIT:'v3-green',ACTIVA:'v3-green','NO INSCRIT':'v3-amber',BAIXA:'v3-red',CANVI:'v3-purple'})[state.toUpperCase()]||'')
+        if (state) $('<span class="info-enrollment-state"></span>').text(state).attr('title',rawState)
+            .addClass(({INSCRIT:'v3-green',ACTIVA:'v3-green','NO INSCRIT':'v3-amber',BAIXA:'v3-red',CANVI:'v3-purple',MORÓS:'v3-red',DUPLICAT:'v3-red'})[state.toUpperCase()]||'')
             .insertAfter(course.children('.titol-apartat').first());
         if (title || code) $('<p class="info-enrollment-caption"></p>')
             .text([title, code, 'Matrícula seleccionada'].filter(Boolean).join(' · '))

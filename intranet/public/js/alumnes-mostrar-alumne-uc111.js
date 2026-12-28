@@ -184,7 +184,9 @@
                 return;
             }
             if (res.rights.length === 0) {
-                body.html("<div class='v12-reader-status'>Aquesta persona no té cap dret de promoció docent novell registrat al SIF.</div>");
+                // A verified empty result has no right or action to display.
+                // Failed/incomplete reads remain visible with the retry.
+                body.closest('#promocio-docent-novell').remove();
                 return;
             }
             var html = '';
