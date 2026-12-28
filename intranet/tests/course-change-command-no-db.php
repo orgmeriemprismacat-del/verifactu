@@ -27,6 +27,26 @@ foreach ([null,'PAY_PENDING','MOODLE_PENDING'] as $phase)
 foreach ([[null,null],['UNPAID_MOODLE_ACKNOWLEDGED','UNPAID_MOODLE_ACKNOWLEDGED'],['PAID_PREPARED','PAID_PREPARED'],
     ['PAID_PAY_BLOCKED','PAID_DESTINATION_STAGED'],['PAID_PAY_BLOCKED','PAID_PREPARED'],
     ['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED']] as $pair) $check(!Command::nextPreparationPhase(...$pair));
+foreach ([false,true] as $paid) {
+    $check(Command::checkpointProjection('COMPLETE',$paid,false,false)===
+        ['status'=>'REVIEW','resume_allowed'=>false,'resume_issue'=>'TERMINAL_RECEIPT_UNVERIFIED']);
+    $check(Command::checkpointProjection('COMPLETE',$paid,true,false)===
+        ['status'=>'COMPLETE','resume_allowed'=>false]);
+    $check(Command::checkpointProjection(null,$paid,false,true)===
+        ['status'=>'AWAITING_EVIDENCE','resume_allowed'=>true]);
+    $check(Command::checkpointProjection(null,$paid,false,false)===
+        ['status'=>'REVIEW','resume_allowed'=>false,'resume_issue'=>'SOURCE_CHANGED']);
+    $check(Command::checkpointProjection('REVIEW',$paid,false,true)===
+        ['status'=>'REVIEW','resume_allowed'=>false,'resume_issue'=>'CHECKPOINT_REVIEW_REQUIRED']);
+}
+$check(Command::checkpointProjection('UNPAID_MOODLE_ACKNOWLEDGED',false,false,false)===
+    ['status'=>'UNPAID_NOTICE_PENDING','resume_allowed'=>true]);
+foreach (['PAY_PENDING','MOODLE_PENDING'] as $phase)
+    $check(Command::checkpointProjection($phase,false,false,false)===['status'=>$phase,'resume_allowed'=>true]);
+foreach (['PAID_PREPARED','PAID_PAY_BLOCKED','PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'] as $phase) {
+    $check(Command::checkpointProjection($phase,true,false,false)===['status'=>$phase,'resume_allowed'=>true]);
+    $check(Command::checkpointProjection($phase,false,false,true)['resume_allowed']===false);
+}
 $check(Command::hash($input,'other',11,101)!==$hash);
 $check(Command::hash($input,'secretaria',12,101)!==$hash);
 $check(Command::hash($input,'secretaria',11,102)!==$hash);
