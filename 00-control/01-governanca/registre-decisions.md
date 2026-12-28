@@ -5763,3 +5763,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-TPV-EXTERN-ESPECIALISTES-2026-12-28-01
 
 [Conciliació TPV extern especialitzada amb F1 existent](DEC-INTRA-FAC036-TPV-EXTERN-ESPECIALISTES-2026-12-28-01.md): propietari privat de rebut i repartiment acreditat per pagador; PACK/GRUP, USOC entitat, REGAL i UC004 natiu; reserva d'àlies i recuperació postcommit. Migració additiva 000098, cap flag activat. No GO: primera emissió especialitzada sense cobertura, quota alumne USOC fora d'UC004 natiu, grafs multireceptor i QA MySQL/HTTP DEV pendents.
+
+### 28/12/2026 · Seguiment de DEC-INTRA-CONSULTA-ALUMNE-V12-ROW-WALLET-2026-12-28-01 i DEC-INTRA-CONSULTA-ALUMNE-DEV-READ-DB-2026-12-28-01
+
+[Auditoria conjunta Consulta alumne](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-28-consulta-alumne-v12-revisio-conjunta.md): aplicació dels acords vigents; doble ACL real per al context de factures i disponibilitat individual FAC044, imports pendents de retorn/decisió, diagnòstic acotat i versió coordinada dels assets. Cap nova decisió fiscal ni ampliació de permisos, flags, migracions o escriptures. Codi candidat, proves locals PASS; DEV sessió caducada, HTTP i visual NV; deute individual i acreditació dels lots pendents de font/prova transversal.

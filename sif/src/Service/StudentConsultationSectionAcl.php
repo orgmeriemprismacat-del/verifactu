@@ -12,8 +12,20 @@ use Prisma\Sif\Exception\SifException;
 final class StudentConsultationSectionAcl
 {
     private const ROUTE = '/alumnes/mostrar-alumne/';
+    public const REFUNDS_ROUTE = '/gestio/devolucions/';
+    public const INVOICE_ROUTE = '/alumnes/factura/';
 
-    public static function readResolver(array $config, PDO $sif, array $actor): InternalStudentEconomicScopeResolver
+    /** FAC044_READ is a signed route assertion, not a numeric INTRA role. */
+    public static function walletReadActor(array $actor): array
+    {
+        if (!is_array($actor['roles'] ?? null) || !in_array('FAC044_READ',$actor['roles'],true)) {
+            throw SifException::forbidden('Student consultation read permission denied');
+        }
+        $actor['roles']=array_values(array_filter($actor['roles'],static fn($role)=>$role!=='FAC044_READ'));
+        return $actor;
+    }
+
+    public static function readResolver(array $config, PDO $sif, array $actor, ?string $additionalRoute=null): InternalStudentEconomicScopeResolver
     {
         if (($config['env'] ?? null) !== 'development' || getenv('SIF_ENV') !== 'development') {
             throw SifException::unavailable('STUDENT_READ_ENVIRONMENT');
@@ -30,13 +42,16 @@ final class StudentConsultationSectionAcl
             throw new SifException('STUDENT_READ_SIF_SCHEMA',503,$error);
         }
         $intranet = ConnectionFactory::makeStudentConsultationReader($config,'intranet',$actor);
-        return new InternalStudentEconomicScopeResolver(self::readRoles($intranet, $actor));
+        return new InternalStudentEconomicScopeResolver(self::readRoles($intranet, $actor, $additionalRoute));
     }
 
     /** Independent verification of current account and exact canonical route.
      * Never retrieve password bytes or trust a client-supplied ACL. */
-    public static function readRoles(PDO $intranet, array $actor): array
+    public static function readRoles(PDO $intranet, array $actor, ?string $additionalRoute=null): array
     {
+        if ($additionalRoute!==null && !in_array($additionalRoute,[self::REFUNDS_ROUTE,self::INVOICE_ROUTE],true)) {
+            throw SifException::forbidden('Student consultation read permission denied');
+        }
         $id = $actor['actor_id'] ?? null;
         if (($actor['source_channel'] ?? null) !== 'INTERNAL_API'
             || !is_string($id) || $id === '' || $id !== trim($id) || strlen($id) > 120
@@ -52,6 +67,11 @@ final class StudentConsultationSectionAcl
             $routes = $intranet->prepare('SELECT ROLS_VISUALITZAR FROM apartats WHERE BINARY URL = BINARY ? LIMIT 2');
             if (!$routes || !$routes->execute([self::ROUTE])) throw SifException::unavailable('Student consultation ACL lookup failed');
             $policies = $routes->fetchAll(PDO::FETCH_ASSOC);
+            $additionalPolicies=null;
+            if ($additionalRoute!==null) {
+                if (!$routes->execute([$additionalRoute])) throw SifException::unavailable('Student consultation ACL lookup failed');
+                $additionalPolicies=$routes->fetchAll(PDO::FETCH_ASSOC);
+            }
         } catch (\PDOException $error) {
             throw new SifException('STUDENT_READ_INTRA_ACL_QUERY',503,$error);
         }
@@ -59,7 +79,14 @@ final class StudentConsultationSectionAcl
             || !in_array($accounts[0]['LOGIN_ENABLED'] ?? null,[1,'1'],true)) {
             throw SifException::forbidden('Student consultation read permission denied');
         }
-        return self::matchReadRoles($actor['roles'], $accounts[0]['ROLS'] ?? null, $policies[0]['ROLS_VISUALITZAR'] ?? null);
+        $allowed=self::matchReadRoles($actor['roles'], $accounts[0]['ROLS'] ?? null, $policies[0]['ROLS_VISUALITZAR'] ?? null);
+        // Both independently granted routes must be visible to the same current
+        // account. The role granting one route need not be the role granting the other.
+        if ($additionalRoute!==null) {
+            if (count($additionalPolicies)!==1) throw SifException::forbidden('Student consultation read permission denied');
+            self::matchReadRoles($actor['roles'],$accounts[0]['ROLS']??null,$additionalPolicies[0]['ROLS_VISUALITZAR']??null);
+        }
+        return $allowed;
     }
 
     public static function matchReadRoles(array $signed, mixed $current, mixed $view): array

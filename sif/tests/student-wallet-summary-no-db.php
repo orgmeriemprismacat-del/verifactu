@@ -38,6 +38,14 @@ checkWallet(Owner::directSelection(['id'=>42,'dni'=>'TEST'])===['id'=>42,'dni'=>
 foreach ([null,['id'=>'42','dni'=>'TEST'],['id'=>0,'dni'=>'TEST'],['id'=>42,'dni'=>''],['id'=>42,'dni'=>'TEST','amount'=>1]] as $bad) {
     try {Owner::directSelection($bad);checkWallet(false);} catch (DomainException) {checkWallet(true);}
 }
+foreach (['OWNER_DISABLED','FENCE_DISABLED','EVIDENCE_UNRECONCILED'] as $reason) {
+    $review=Wallet::review(42,$reason);
+    checkWallet($review['reason']===$reason && IntranetEnrollmentWalletReader::project($review,42)===$review);
+    checkWallet(!array_filter($review['metrics'],static fn($value)=>$value!==null));
+}
+checkWallet(!isset(Wallet::review(42,'untrusted detail')['reason']));
+checkWallet(!isset(IntranetEnrollmentWalletReader::project(Wallet::review(42)+['reason'=>'untrusted detail'],42)['reason']));
+checkWallet(!isset(IntranetEnrollmentWalletReader::project($result+['reason'=>'OWNER_DISABLED'],42)['reason']));
 $gift=Wallet::giftEntitlement(42);
 checkWallet($gift['status']==='GIFT_ENTITLEMENT' && $gift['metrics']===Wallet::review(42)['metrics']);
 checkWallet(IntranetEnrollmentWalletReader::project($gift,42)===$gift);

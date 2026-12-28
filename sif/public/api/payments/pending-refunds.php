@@ -9,6 +9,10 @@ use Prisma\Sif\Service\PendingRefundCases;
 use Prisma\Sif\Service\RefundRegistrationWorkflow;
 use Prisma\Sif\Service\RefundRegistrationConfiguration;
 use Prisma\Sif\Service\PendingRefundRuntimeOwner;
+use Prisma\Sif\Service\StudentConsultationSectionAcl;
+use Prisma\Sif\Service\StudentWalletSummary;
+use Prisma\Sif\Service\SensitiveDiscountPaymentFence;
+use Prisma\Sif\Exception\SifException;
 
 require dirname(__DIR__,3).'/src/autoload.php';
 header('Cache-Control: no-store');
@@ -50,23 +54,47 @@ try {
             JsonResponse::send(['ok'=>false],403);
             return;
         }
-        $query=$base['student_economics']??[];
         try {
-            (new \Prisma\Sif\Service\InternalStudentEconomicScopeResolver(
-                (array)($query['full_read_roles']??[]),(array)($query['minimal_read_roles']??[])))->resolveFull($identity);
-        } catch (\Prisma\Sif\Exception\SifException) {
-            JsonResponse::send(['ok'=>false],403);
+            $readActor=StudentConsultationSectionAcl::walletReadActor($identity);
+            StudentConsultationSectionAcl::readResolver($base,$db,$readActor,StudentConsultationSectionAcl::REFUNDS_ROUTE)
+                ->resolveFull($readActor);
+        } catch (SifException $error) {
+            $status=$error->getCode()===403?403:503;
+            $reason=in_array($error->getMessage(),[
+                'STUDENT_READ_ENVIRONMENT','STUDENT_READ_PAY_REQUEST','STUDENT_READ_NORMALIZED_RBAC',
+                'STUDENT_READ_SIF_SCHEMA','STUDENT_READ_CONTEXT','STUDENT_READ_INTRA_CONFIG',
+                'STUDENT_READ_INTRA_CONNECTION','STUDENT_READ_INTRA_SCHEMA','STUDENT_READ_INTRA_READ_ONLY',
+                'STUDENT_READ_INTRA_ACL_QUERY'],true)?$error->getMessage():'ACL';
+            error_log('SIF_STUDENT_WALLET_READ_FAIL stage=AUTHORIZATION status='.$status.' reason='.$reason);
+            JsonResponse::send(['ok'=>false],$status);
             return;
         }
         $id=$cmd['enrollment_id'];
         // A missing gate, incompatible historical evidence or unavailable
         // cross-channel owner never translates to an available balance of zero.
         try {
-            $owner=PendingRefundRuntimeOwner::load($base);
-            $result=$owner===null?\Prisma\Sif\Service\StudentWalletSummary::review($id)
-                :$owner->walletSummary($db,$identity,$id,$cmd['dni']);
+            if (getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1') {
+                $result=StudentWalletSummary::review($id,'OWNER_DISABLED');
+            } elseif (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled()) {
+                $result=StudentWalletSummary::review($id,'FENCE_DISABLED');
+            } else {
+                $owner=PendingRefundRuntimeOwner::load($base);
+                $result=$owner===null?StudentWalletSummary::review($id,'OWNER_DISABLED')
+                    :$owner->walletSummary($db,$identity,$id,$cmd['dni']);
+                if (($result['status']??null)==='REVIEW') $result['reason']='EVIDENCE_UNRECONCILED';
+            }
         } catch (DomainException $e) {
-            $result=\Prisma\Sif\Service\StudentWalletSummary::review($id);
+            $result=StudentWalletSummary::review($id,'EVIDENCE_UNRECONCILED');
+        } catch (Throwable $e) {
+            // Keep the actual service failure as HTTP 503; never return a zero
+            // balance or publish a private owner path / raw database error.
+            error_log('SIF_STUDENT_WALLET_READ_FAIL stage=OWNER reason='.
+                ($e instanceof SifException && $e->getMessage()==='Cross-channel fence not qualified; retry original operation'
+                    ?'FENCE_NOT_QUALIFIED':'OWNER_CONFIGURATION_OR_RUNTIME').' class='.get_class($e));
+            throw $e;
+        }
+        if (($result['status']??null)==='REVIEW') {
+            error_log('SIF_STUDENT_WALLET_READ_REVIEW reason='.$result['reason']);
         }
         JsonResponse::send($result,200);
         return;

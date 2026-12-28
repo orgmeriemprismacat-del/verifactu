@@ -112,7 +112,10 @@ final class PendingRefundInbox
         if (($response['_http_status']??0)!==200 || ($response['ok']??null)!==true) {
             $status=$response['_http_status']??0;
             $code=is_int($status) && $status>=200 && $status<=599 ? 'FAC044_SIF_HTTP_'.$status : 'FAC044_SIF_RESPONSE';
-            throw new RuntimeException($code, $status===409 ? 409 : 503);
+            // This read-only operation can report the actual access denial.
+            // Keep the conservative historical error contract for mutations.
+            $http=($command['action']??null)==='wallet_summary' && $status===403?403:($status===409?409:503);
+            throw new RuntimeException($code,$http);
         }
         return $response;
     }
