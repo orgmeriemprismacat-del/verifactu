@@ -41,3 +41,12 @@ NO GO operatiu fins a desplegament autoritzat, auditoria real de
 `php intranet/scripts/audit-course-change-dev.php 40`, qualificació dels
 propietaris i prova executiva en DEV. Cap flag, permís, migració o secret
 modificat.
+
+## Revalidació autenticada DEV · 29/12/2026 després de #2721
+
+- Recàrrega real amb sessió iniciada: asset **9.24-uc071** (la nova 9.25 encara NV). No s'assumeix la versió dels PHP pel sol asset.
+- Modal real: capçalera RGB(72,106,169), secundaris RGB(240,248,255), quatre títols amb una icona i creu; el text d'historial està disponible. Moodle indica «Accés a Moodle pendent de comprovar · Grup A (WEB)», no dedueix la baixa ni afirma accés real.
+- Matrícula individual 40 h sense cobrament: any 2027, abril, 15 cursos, destí i tarifa d'alumne 80,00 €, ordinària 90,00 €, total i pendent 80,00 €. Tipus 4 encara mostra «L’import de la tarifa de gestió no és vàlid. Cal revisar el valor del paràmetre vigent a Intranet.» Continuar desactivat. Tipus 0, Continuar habilitat i revisió definitiva PASS; «Falta configurar el perfil d’escriptura de Canvi de curs a WEB.» Confirmació desactivada.
+- Previsualització del correu a l'alumne generada i panell desplegable amb document de previsualització; no s'ha enviat res. Tutors encara pendents d'assignar, cap prova d'entrega SMTP.
+- Dues consultes individuals addicionals: matrícula impagada 56,00 € i matrícula amb TPV pagat 80,00 €, reserva FAC044 en incidència, reservat i autoritzat 80,00 €, retornat zero. Ambdues mostren «Sense gestions de pagament registrades», no un error de lectura d'historial; no és prova d'historial poblat ni d'acreditació de fons traspassables.
+- Cap matrícula confirmada ni canvi a WEB, PAY, SIF, Moodle o correus. V9.25 i la represa física continuen NV; NO GO operatiu per tarifa, perfil WEB i cobertura real FAC044.
