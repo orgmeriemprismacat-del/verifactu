@@ -220,6 +220,7 @@ final class IntranetCourseStateManager
         // committed state or turn this result into a failed academic command.
         $communication=['selected'=>count($notices),'accepted'=>0,'qa'=>0,
             'review'=>0,'not_sent'=>count($notices)];
+        if (count($notices)===1 && $notices[0]['type']==='ARCHIVE_PENDING') $communication['archive_only']=true;
         if ($notices!==[] && $this->deliverNotices!==null) {
             try {
                 $report=($this->deliverNotices)($this->web,$command+['request_id'=>$requestId],$notices);

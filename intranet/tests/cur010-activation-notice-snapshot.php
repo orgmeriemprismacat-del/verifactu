@@ -131,5 +131,28 @@ eq($delivery,['accepted'=>0,'qa'=>1,'review'=>0,'not_sent'=>0],'one complete QA 
 eq($original,['ARCHIVE','TUTOR_CORPORATE'],'both original roles');
 eq(array_column($envelopes,'recipient'),['qa@example.invalid','qa@example.invalid'],'two redirected QA envelopes');
 eq(count($pendingDb->queries),6,'three fenced read-only snapshots, no ACK mutation');
-eq($s::deliverAfterCommit($pendingDb,$command,[],$intranet,$plainOperator,'development',null,fn()=>throw new RuntimeException('Unexpected PAY'),fn()=>throw new RuntimeException('Unexpected mail')),['accepted'=>0,'qa'=>0,'review'=>0,'not_sent'=>0],'no tutor no archive and no SMTP');
-echo "CUR010 scoped snapshot and pending dual-envelope contract OK\n";
+eq($s::deliverAfterCommit($pendingDb,$command,[],$intranet,$plainOperator,'development',null,fn()=>throw new RuntimeException('Unexpected PAY'),fn()=>throw new RuntimeException('Unexpected mail')),['accepted'=>0,'qa'=>0,'review'=>0,'not_sent'=>0],'empty delivery input cannot invent an intent');
+$archiveIntent=$c::noticePlan('evt-reopen','P',[],[])[0]+['year'=>2026,'month'=>'12','course'=>'ABC','previous_state'=>'0','target_state'=>'P','classroom_id'=>7];
+$archiveDb=new Cur010PendingMailReadDb($tutorEdition,[]);
+$archiveEnvelopes=[];
+$fallback=$s::deliverAfterCommit($archiveDb,$command,[$archiveIntent],$intranet,$plainOperator,'development',
+    fn()=>throw new RuntimeException('Unexpected PAY'),fn()=>throw new RuntimeException('Unexpected link'),
+    function(array $message)use(&$archiveEnvelopes,$archiveDb):string {
+        eq($archiveDb->inTransaction(),false,'internal SMTP after transaction');
+        eq($message['recipient_role'],'ARCHIVE','internal only');
+        eq($message['recipient'],'resguard.secretaria@formacio.prisma.cat','current archive');
+        eq($message['reply_to'],'secretaria@example.invalid','secretariat Reply-To without tutor');
+        eq($message['payment_link_scope'],null,'no payment');
+        eq(str_contains($message['html'],'no hi havia cap tutor actiu'),true,'truthful internal notice');
+        eq(str_contains($message['html'],'Els alumnes estan avisats'),false,'no false claim');
+        $archiveEnvelopes[]=MailSMTPComvive::qaEnvelope(MailSMTPComvive::prepareEnvelope($message),'qa@example.invalid');
+        return 'qa';
+    },fn()=>true);
+eq($fallback,['accepted'=>0,'qa'=>1,'review'=>0,'not_sent'=>0],'one complete internal QA lot');
+eq(array_column($archiveEnvelopes,'recipient'),['qa@example.invalid'],'one QA envelope, not two');
+eq(count($archiveDb->queries),2,'edition-only snapshots, no tutor/student writes');
+$staleArchive=new Cur010PendingMailReadDb(array_replace($tutorEdition,['ESTAT'=>'1']),[]);
+eq($s::deliverAfterCommit($staleArchive,$command,[$archiveIntent],$intranet,$plainOperator,'development',null,
+    fn()=>throw new RuntimeException('Unexpected PAY'),fn()=>throw new RuntimeException('Unexpected SMTP'),fn()=>true),
+    ['accepted'=>0,'qa'=>0,'review'=>1,'not_sent'=>0],'stale edition not sent');
+echo "CUR010 scoped snapshot and both pending recipient paths OK\n";

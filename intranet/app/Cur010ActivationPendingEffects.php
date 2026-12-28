@@ -51,6 +51,13 @@ final class Cur010ActivationPendingEffects
             $key = hash('sha256', json_encode([$eventId, $type, $id], JSON_THROW_ON_ERROR));
             $items[$key] = ['key' => $key, 'event_id' => $eventId, 'type' => $type, 'tutor_id' => $id];
         }
+        // Meriem 28/12: preserve the original tutor+archive lot when there
+        // is a tutor; otherwise notify the internal archive once per edition.
+        if ($to === 'P' && $items === []) {
+            $type = 'ARCHIVE_PENDING';
+            $key = hash('sha256', json_encode([$eventId, $type, 'ARCHIVE'], JSON_THROW_ON_ERROR));
+            $items[$key] = ['key' => $key, 'event_id' => $eventId, 'type' => $type];
+        }
         if ($to === '1') {
             foreach ($students as $row) {
                 if (!self::studentEligible($row)) {
@@ -161,7 +168,7 @@ final class Cur010ActivationPendingEffects
         }
         $type = $notice['type'] ?? null;
         $target = match ($type) {
-            'TUTOR_PENDING' => 'P',
+            'TUTOR_PENDING', 'ARCHIVE_PENDING' => 'P',
             'TUTOR_ACTIVATED', 'STUDENT_ACTIVATED' => '1',
             default => throw new InvalidArgumentException('CUR010_ACK_TYPE_INVALID'),
         };
@@ -185,7 +192,7 @@ final class Cur010ActivationPendingEffects
             || $assertCurrentRealAck($web, $notice) !== true || !$web->inTransaction()) {
             return 'REVIEW';
         }
-        if ($type === 'TUTOR_ACTIVATED') {
+        if (in_array($type, ['TUTOR_ACTIVATED','ARCHIVE_PENDING'], true)) {
             return 'NO_FLAG';
         }
         if ($type === 'STUDENT_ACTIVATED') {
@@ -244,15 +251,17 @@ final class Cur010ActivationPendingEffects
         $type = $notice['type'] ?? null;
         $from = $notice['previous_state'] ?? null;
         $to = match ($type) {
-            'TUTOR_PENDING' => 'P',
+            'TUTOR_PENDING', 'ARCHIVE_PENDING' => 'P',
             'TUTOR_ACTIVATED', 'STUDENT_ACTIVATED' => '1',
             default => throw new InvalidArgumentException('CUR010_INTENT_INVALID'),
         };
         $student = $type === 'STUDENT_ACTIVATED';
-        $id = $notice[$student ? 'enrollment_id' : 'tutor_id'] ?? null;
+        $archive = $type === 'ARCHIVE_PENDING';
+        $id = $archive ? 'ARCHIVE' : ($notice[$student ? 'enrollment_id' : 'tutor_id'] ?? null);
         if (!is_string($event) || !preg_match('/^[A-Za-z0-9._:-]{1,128}$/D', $event)
             || !is_string($from) || !in_array($from, ['0','1','P'], true) || $from === $to
             || ($notice['target_state'] ?? null) !== $to
+            || ($archive && array_intersect_key($notice, array_flip(['tutor_id','enrollment_id','payment_link_policy'])) !== [])
             || ($student ? (!is_int($id) || $id < 1
                 || ($notice['payment_link_policy'] ?? null) !== 'RESOLVE_AUTHORIZED_AT_SEND')
                 : (!is_string($id) || trim($id) === ''))

@@ -36,6 +36,8 @@ S'espera 1/1/1/1. Això és necessari però no suficient: encara cal acreditaci�
 
 ## 3. Comunicació PENDENT
 
+**Actualització posterior acordada per Meriem:** [DEC-CUR010-PENDENT-AVIS-SECRETARIA-2026-12-28-01](../../00-control/01-governanca/DEC-CUR010-PENDENT-AVIS-SECRETARIA-2026-12-28-01.md) supera només l'absència de còpia interna si no hi havia tutor: ara es prepara un únic avís a Secretaria en aquest cas. El paràgraf següent descriu el comportament anterior, no el vigent en aquest supòsit.
+
 Original `desarCanvisEstatEnviarMsg_PreviIniciCursos`: per cada tutor actiu de l'aula A, excloent NOM PENDENT, es preparaven dos correus: resguard Secretaria (original `resguard.secretaria@prisma.cat`, perfil actual CUR010 `resguard.secretaria@formacio.prisma.cat`) i correu corporatiu tutor. Ambdós dins del mateix condicional; zero tutors implica zero correus, inclòs el resguard. No enviar un avís intern independent sense una nova decisió funcional. Els alumnes es gestionen a Avís cursos pendents.
 
 Normalització de la signatura comuna per a ACTIU/PENDENT/ANUL·LAT: acceptar els formats Text i cadena dels camps de l'actor autenticat, i cognom absent; rebutjar dades no textuals o caràcters de control. Mateixa identitat, nom, departament i perfil SMTP originals, sense correus nous ni credencials duplicades. UI explicita ambdues còpies i que cada lot complet PENDENT són dos correus. No tornar a posar LING a ACTIU/PENDENT només per provocar un correu; la petició anterior ja ha fet efecte.
