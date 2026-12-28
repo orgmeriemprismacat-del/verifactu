@@ -142,7 +142,7 @@ final class PendingRefundInbox
             $command['view']??='summary';
             if (!in_array($command['view'],['summary','detail'],true)) throw new RuntimeException('Invalid view',409);
         }
-        $client=new RefundRegistrationClient();
+        $client=new RefundRegistrationClient(studentWalletOnly:($command['action']??null)==='wallet_summary');
         $response=self::request($client,$actor,$roles,$command);
         if (($command['action']??null)==='list') {
             $page=$response;
@@ -167,6 +167,11 @@ final class PendingRefundInbox
         $response=$client->pendingCases($actor,$roles,$command);
         if (($response['_http_status']??0)!==200 || ($response['ok']??null)!==true) {
             $status=$response['_http_status']??0;
+            if (($command['action']??null)==='wallet_summary') {
+                $reference=$response['_wallet_read_reference']??'';
+                error_log('INTRA_STUDENT_WALLET_PAY_FAIL http='.(int)$status
+                    .' pay_ref='.(is_string($reference)&&preg_match('/^[a-f0-9]{16}$/D',$reference)?$reference:'-'));
+            }
             if($status===409&&in_array($command['action']??null,['preview_operator_request','create_operator_request'],true)
                 &&in_array($response['error_code']??null,['FAC044_OPERATOR_RECEIPT_NOT_FOUND','FAC044_OPERATOR_RECEIPT_SCOPE',
                     'FAC044_OPERATOR_BALANCE_REVIEW','FAC044_OPERATOR_AMOUNT_UNAVAILABLE','FAC044_OPERATOR_PREVIEW_CHANGED',

@@ -335,7 +335,7 @@ final class IntranetEnrollmentAcademicReader
         $stage='CONFIGURATION';
         try {
             require_once __DIR__ . '/ConnexioMoodle.php';
-            $moodle = new ConnexioMoodle();
+            $moodle = new ConnexioMoodle(studentRead:true);
             try {
                 $stage='CONNECTION';$moodle->connectarBD();
                 $stage='COURSE_LOOKUP';

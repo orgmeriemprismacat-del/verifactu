@@ -6086,3 +6086,8 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-REVIEW-TABS-CONFLICT-2026-12-28-01
 
 [Opció B, descompte GRUP editable i conflictes UC004](./DEC-UC004-REVIEW-TABS-CONFLICT-2026-12-28-01.md). FAC-009/FAC-037: dues pestanyes, sense visor PDF incrustat, PDF real obrible/descarregable; una sola fila negativa GRUP amb mínim acreditat i repartiment per matrícula; mateixa admissió V7 en preflight i confirm, diagnòstic 409 correlacionat i sense reintent automàtic, v8 sense segon correu TPV. Node 30/30, PHP 23/23 i 36/36 PASS locals. Causa exacta 409 original no acreditada, DEV HTTP/MySQL/visual NV; cap flag ni desplegament.
+
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-LECTURES-503-2026-12-28-01
+
+[Consulta alumne · Correcció de lectures 503](./DEC-INTRA-CONSULTA-ALUMNE-LECTURES-503-2026-12-28-01.md): acord Meriem de corregir wallet, detall de família i Moodle; HMAC/ACL/FULL i família exacta, font acreditada i fence preservats, pin dbmood confirmat exclusiu de lectura de campus DEV amb sessió verificada, cap flag activat. 60 Node i 25 PHP sense BD PASS, lint 13 PHP; DEV coordinat i retest NV, causa concreta dels 503 PAY no acreditada sense logs PAY.

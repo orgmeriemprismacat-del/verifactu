@@ -12,7 +12,7 @@ final class IntranetLegacyDatabaseConfig
         'MOODLE_OLD' => ['INTRA_LEGACY_MOODLE_OLD_DB', 'parametres-connexio-moodle-antic.php'],
     ];
 
-    public static function read(string $profile): array
+    public static function read(string $profile, bool $studentCampusRead = false): array
     {
         if (!isset(self::PROFILES[$profile])) throw new InvalidArgumentException('INTRA_LEGACY_DB_PROFILE_INVALID');
         [$prefix, $filename] = self::PROFILES[$profile];
@@ -37,6 +37,8 @@ final class IntranetLegacyDatabaseConfig
         $settings['port'] = (int)$port;
 
         $mode = getenv('SIF_ENV');
+        if ($studentCampusRead && ($profile!=='MOODLE' || $mode!=='development'))
+            self::fail($prefix,'CAMPUS_READ_SCOPE');
         if ($profile === 'WEB') {
             $expected = match ($mode) {
                 'development' => 'web_dev', 'preproduction' => 'web_pre', 'production' => 'gestio',
@@ -68,10 +70,19 @@ final class IntranetLegacyDatabaseConfig
                 default => null,
             };
             $expected = $suffix === null ? false : getenv('INTRA_MOODLE_' . $campus . '_' . $suffix . '_DATABASE');
-            if (!is_string($expected) || $expected === '' || $settings['name'] !== $expected
-                || ($mode === 'development' && preg_match('/(?:^|_)dev(?:_|$)/i', $expected) !== 1)
+            if (!is_string($expected) || $expected === '') self::fail($prefix,'CAMPUS_PIN_MISSING');
+            if ($settings['name'] !== $expected) self::fail($prefix,'CAMPUS_PIN_MISMATCH');
+            // Meriem confirmed that the intended current-campus schema and
+            // the DEV pin are both dbmood. The exception is only for the
+            // scoped, verified read-only student connection; never a writer
+            // or old-campus/pre/prod fallback. Both explicit keys required.
+            $currentCampusReadPin=$studentCampusRead && $expected==='dbmood'
+                && getenv('INTRA_LEGACY_MOODLE_DB_NAME')==='dbmood';
+            if (($mode === 'development' && !$currentCampusReadPin
+                    && preg_match('/(?:^|_)dev(?:_|$)/i', $expected) !== 1)
                 || ($mode === 'test' && (!in_array($settings['host'], ['127.0.0.1','localhost','::1'], true)
-                    || preg_match('/(?:^|_)test(?:_|$)/i', $expected) !== 1))) self::fail($prefix, 'ENVIRONMENT');
+                    || preg_match('/(?:^|_)test(?:_|$)/i', $expected) !== 1))
+                || $suffix===null) self::fail($prefix, 'ENVIRONMENT');
             $otherPrefix = $profile === 'MOODLE' ? 'INTRA_LEGACY_MOODLE_OLD_DB' : 'INTRA_LEGACY_MOODLE_DB';
             $otherName = getenv($otherPrefix . '_NAME'); $otherHost = getenv($otherPrefix . '_HOST');
             if ($otherName === $expected && $otherHost === $settings['host']) self::fail($prefix, 'CAMPUS_AMBIGUOUS');

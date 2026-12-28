@@ -271,7 +271,7 @@ class SifInternalApiClient
             || ($this->devScope==='UC004' && !in_array($payload['action']??null,['preview','confirm'],true))
             || ($this->devScope==='STUDENT_READ' &&
                 !(array_key_exists('action',$payload)
-                    ? in_array($payload['action'],['payment_method_search','direct_charge_methods','uc071_consultation_direct_charge','uc071_consultation_payment_methods','enrollment_family_history','gift_redemption_evidence','selected_enrollment_documents','student_consultation_documents','student_consultation_balances','novice_promotion_summary','student_consultation_summary','student_consultation_payment_method_search'],true)
+                    ? in_array($payload['action'],['payment_method_search','direct_charge_methods','uc071_consultation_direct_charge','uc071_consultation_payment_methods','enrollment_family_history','student_consultation_family_history','gift_redemption_evidence','selected_enrollment_documents','student_consultation_documents','student_consultation_balances','novice_promotion_summary','student_consultation_summary','student_consultation_payment_method_search'],true)
                     : isset($payload['id_insc']) && array_diff(array_keys($payload),['id_insc','correlation_id'])===[]))) {
             throw new RuntimeException('Operació fora de l’àmbit de consulta',403);
         }
@@ -1183,10 +1183,24 @@ class SifInternalApiClient
             throw new RuntimeException('SIF family history transport unavailable',503);
         }
         $reply=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
-            $actorId,$roles,['action'=>$this->devScope==='MANUAL_WORKSPACE'?'manual_workspace_family_history':'enrollment_family_history','id_insc'=>$idInsc]);
+            $actorId,$roles,['action'=>match($this->devScope) {
+                'MANUAL_WORKSPACE'=>'manual_workspace_family_history',
+                'STUDENT_READ'=>'student_consultation_family_history',
+                default=>'enrollment_family_history',
+            },'id_insc'=>$idInsc]);
         if (($reply['_http_status']??null)!==200 || ($reply['ok']??null)!==true
             || ($reply['coverage']??null)!=='ENROLLMENT_FAMILY_HISTORY'
             || ($reply['id_insc']??null)!==$idInsc) {
+            if ($this->devScope==='STUDENT_READ') {
+                $reference=$reply['_student_read_reference']??'';
+                $status=(int)($reply['_http_status']??0);
+                error_log('INTRA_STUDENT_FAMILY_HISTORY_READ_FAIL http='.$status
+                    .' pay_ref='.(is_string($reference)&&preg_match('/^[a-f0-9]{16}$/D',$reference)?$reference:'-'));
+                // Authorization and changed scope are not transient failures.
+                if (in_array($status,[403,409],true)) {
+                    throw new RuntimeException($status===403?'No tens permís per consultar la família.':'La família ha canviat. Torna a consultar.', $status);
+                }
+            }
             throw new RuntimeException('SIF family history evidence unavailable',503);
         }
         if (($reply['state']??null)==='REVIEW') return ['state'=>'REVIEW'];
@@ -2365,7 +2379,7 @@ class SifInternalApiClient
         $ref = '';
         $studentPanel = $url === 'https://pay-dev.prisma.cat/api/students/economics.php'
             && $signedPath === '/api/students/economics.php'
-            && (in_array($payload['action'] ?? null, ['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_balances','student_consultation_payment_method_search','uc071_consultation_direct_charge','uc071_consultation_payment_methods'], true)
+            && (in_array($payload['action'] ?? null, ['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_balances','student_consultation_family_history','student_consultation_payment_method_search','uc071_consultation_direct_charge','uc071_consultation_payment_methods'], true)
                 || (!array_key_exists('action',$payload) && isset($payload['id_insc'])));
         if ($uc004 || $studentPanel) {
             foreach ($headers as $header) {
