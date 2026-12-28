@@ -145,11 +145,19 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
                 'edition_id'=>$m['edition_id'],'child_key'=>$c['child_key'],'baixa_request'=>$this->root['baixa_requests'][$id]];
         return false;
     }
+    public function readOrdinaryPaymentMethods(int $id,string $actor):array
+    {
+        $h=$this->readOrdinaryChild($id,$actor);
+        $binding=IntranetCancellationCommand::batchBinding($h,$id,$actor);
+        $r=$this->pay->call('ordinary_payment_methods',['id'=>$id]);
+        if (($r['binding']??null)!==$binding||!$this->childFence($binding,$id,$actor))
+            throw new DomainException('CUR010_CHILD_BINDING_UNVERIFIED',409);
+        return SifInternalApiClient::withdrawalMethodProjection($r+['_http_status'=>200],$id);
+    }
     private function method(int $id):?string
     {
-        [$actor,$roles]=SifAuthenticatedActor::fromUser($this->user);
-        try {$e=$this->client->courseCancellationPaymentMethods($actor,$roles,$id);}
-        catch (RuntimeException) {return null;}
+        try {$e=$this->readOrdinaryPaymentMethods($id,$this->manifest['actor']);}
+        catch (RuntimeException|DomainException) {return null;}
         return self::noticeMethodLabel($e);
     }
     /** The same four verified methods used by UC006, not the student-search route. */

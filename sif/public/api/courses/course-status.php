@@ -39,7 +39,7 @@ try {
     $stage='CONNECTION';$web=ConnectionFactory::makeLegacy($config);
     if ($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev') throw new RuntimeException('CUR010_PAY_CONNECTION',503);
     $stage='ECONOMIC';
-    $result=(new Cur010HmacEconomics($sif,$web,$actor,(array)$identity['roles']))->run($payload);
+    $result=(new Cur010HmacEconomics($sif,$web,$actor,(array)$identity['roles'],static fn()=>ConnectionFactory::makeLegacyHistory($config)))->run($payload);
     JsonResponse::send(['ok'=>true,'result'=>$result]);
 } catch (Throwable $e) {
     $code=$e instanceof JsonException?422:(int)$e->getCode();

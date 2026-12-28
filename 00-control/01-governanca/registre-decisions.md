@@ -6169,3 +6169,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-TABLE-OWNERSHIP-2026-12-28-01
 
 [Propietat de les altres taules intra_](./DEC-INTRA-TABLE-OWNERSHIP-2026-12-28-01.md): acord Meriem. Revisió 402 SQL; SUPERADA PARCIALMENT la ubicació WEB de l’avís UC071 i el lector genèric de condicions #2682. Trasllat de l’avís a INTRA, conservant mateixa transacció InnoDB i resguards CAS; cinc fences/journals transaccionals romanen a WEB. Perfil de condicions PAY dedicat i permisos exactes; tall amb arxiu de l’origen verificat, cap flag activat. Node/PHP/SQLite locals PASS; migració física, grants, MySQL/HTTP DEV i FTP NV, NO GO operatiu.
+
+### 28/12/2026 · DEC-CUR010-PREPARACIO-COBRAMENT-OBSERVAT-2026-12-28-01
+
+[Preparació UC006 i cobrament observat](DEC-CUR010-PREPARACIO-COBRAMENT-OBSERVAT-2026-12-28-01.md): diagnòstic DEV a33f8ae48968b646 en preparar el fill. Import positiu només REVIEW; conciliació PAY abans d'efectes, zero amb prova negativa, lector sota arrel HMAC i mètodes dels lots originals. 16 contractes nous i regressions locals PASS, cap flag/DDL/cron; DEV HTTP/MySQL/SMTP i FTP NV.

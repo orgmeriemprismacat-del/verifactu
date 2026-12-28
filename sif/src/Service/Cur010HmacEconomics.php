@@ -15,7 +15,7 @@ use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 final class Cur010HmacEconomics
 {
     private Roots $roots;
-    public function __construct(private PDO $sif,private PDO $web,private string $actor,private array $roles=[])
+    public function __construct(private PDO $sif,private PDO $web,private string $actor,private array $roles=[],private ?Closure $openHistory=null)
     {$this->roots=new Roots();}
     private static function need(bool $ok,string $code='CUR010_ECONOMIC_SCOPE'):void
     {if (!$ok) throw new \DomainException($code,409);}
@@ -145,6 +145,74 @@ final class Cur010HmacEconomics
                 ?CourseCancellationOperationSummary::decisionPending($this->sif,$m['actor'],$id,$ack['proof']['case_id']):null];
     }
 
+
+    /** Receipt methods for the original completed full hold. The immutable
+     * UC006 decision already binds the exact lots. Re-read their physical
+     * receipt lineage under FLOW, never infer a method from the invoice. */
+    private function committedMethods(array $m,int $id,int $paid,Closure $fence):?array
+    {
+        if ($paid<=0||!$fence()||!$this->sif->beginTransaction()) return null;
+        try {
+            $verified=(new CourseCancellationPendingDecision($this->sif))->readCommittedChild(
+                $m['event_uuid'],$m['edition_id'],$id,$m['actor']);
+            $d=$verified['decision'];$result=$verified['result'];
+            if (($verified['case']['STATE']??null)!=='COMPLETED'||!is_string($result['reservation_id']??null)
+                ||($d['mode']??null)!=='INTRA_2008'||($d['economic_action']??null)!=='REVIEW'
+                ||($d['paid']??null)!==$paid||($d['hold']??null)!==$paid
+                ||($d['keep']??null)!==0||($d['refund']??null)!==0) return null;
+            $funds=(new TransitionalEnrollmentFundSnapshot())->read($this->sif,$id,static fn()=>[
+                'web_cents'=>$paid,'protected_cents'=>null,'verified_lots'=>[]]);
+            $parts=$funds['eligible_lots']??[];ksort($parts,SORT_STRING);
+            $roots=$funds['receipt_attributions_by_lot']??[];
+            if (($funds['receipts_verified']??null)!==true||($funds['ledger_cents']??null)!==$paid
+                ||!self::originalReceiptParts($d,$parts,$roots)) return null;
+            $methods=array_fill_keys(['TPV','Transferència','Manual','Compensació'],false);
+            $names=['REDSYS'=>'TPV','TRANSFERENCIA'=>'Transferència','MANUAL'=>'Manual','COMPENSACIO'=>'Compensació'];
+            foreach ($roots as $lot=>$root) {
+                if (($root['remaining_cents']??null)!==$parts[$lot]
+                    ||Cur010HistoricalReceiptEvidence::currentInvoice($lot,$root,$id,true)!==($d['uuid_original']??null)
+                    ||isset($root['historical_receipt_parts'])||!CourseReceiptOwnershipJournal::uuid($root['uuid_payment']??null)) return null;
+                $p=self::query($this->sif,"SELECT METODE,TIPUS_MOVIMENT FROM payment_transaction
+                    WHERE UUID_PAYMENT=? AND ESTAT='CONFIRMED' AND IMPORT>0",[$root['uuid_payment']])->fetchAll(PDO::FETCH_ASSOC);
+                if (count($p)!==1||!isset($names[$p[0]['METODE']])||!in_array($p[0]['TIPUS_MOVIMENT'],['CHARGE','COMPENSATION'],true)) return null;
+                $methods[$names[$p[0]['METODE']]]=true;
+            }
+            return $fence()?$methods:null;
+        } catch (\DomainException|\RuntimeException $e) {
+            error_log('CUR010_COMMITTED_METHOD_REVIEW class='.get_class($e).' source='.basename($e->getFile()).':'.$e->getLine());
+            return null;
+        } finally {if ($this->sif->inTransaction()) $this->sif->rollBack();}
+    }
+    public static function originalReceiptParts(array $decision,array $parts,array $roots):bool
+    {
+        foreach ($parts as $lot=>$amount) if (!CourseReceiptOwnershipJournal::uuid($lot)||!is_int($amount)||$amount<=0) return false;
+        ksort($parts,SORT_STRING);
+        return $parts!==[]&&array_diff_key($parts,$roots)===[]&&array_diff_key($roots,$parts)===[]
+            &&is_int($decision['paid']??null)&&$decision['paid']>0&&array_sum($parts)===$decision['paid']
+            &&is_string($decision['parts_hash']??null)&&hash_equals($decision['parts_hash'],hash('sha256',json_encode($parts,JSON_THROW_ON_ERROR)));
+    }
+    /** The existing signed root owner has already enforced admission and ACL.
+     * No unrelated student consultation role, additional root or writer. */
+    private function ordinaryPaymentMethods(array $m,array $child,Closure $fence):array
+    {
+        $id=$child['enrollment_id'];$request=Roots::childRequests($m)[$id];
+        $sql="SELECT IDPAG,PAGAMENT,A_PAGAR,FACTURA_RELACIONADA,`INSC CURS` AS state
+            FROM inscripcions WHERE ID=? AND `ANY`=? AND MES=? AND CURS=?";
+        $args=[$id,$m['year'],$m['month'],$m['course_code']];
+        $before=self::query($this->web,$sql,$args)->fetchAll(PDO::FETCH_ASSOC);
+        self::need($fence()&&count($before)===1&&(int)$before[0]['IDPAG']>0
+            &&in_array($before[0]['state'],['0','X'],true));
+        $paid=\Prisma\Sif\Domain\DecimalAmount::cents($before[0]['PAGAMENT']);
+        $methods=$before[0]['state']==='X'&&$paid>0?$this->committedMethods($m,$id,$paid,$fence):null;
+        $stage='CUR010_WITHDRAWAL_METHODS';
+        if ($methods===null) {
+            $reader=$this->openHistory??static fn()=>throw new \RuntimeException('CUR010_HISTORY_UNAVAILABLE',503);
+            $reply=WithdrawalPaymentMethods::read($this->sif,$this->web,$id,$reader,$stage);
+        } else $reply=['ok'=>true,'coverage'=>'AL012_VERIFIED_METHODS','id_insc'=>$id,'methods'=>$methods];
+        self::need($fence()&&self::query($this->web,$sql,$args)->fetchAll(PDO::FETCH_ASSOC)===$before);
+        return $reply+['binding'=>['operation_id'=>$m['operation_id'],'event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],
+            'edition_id'=>$m['edition_id'],'child_key'=>$child['child_key'],'baixa_request'=>$request]];
+    }
 
     /** The child owner is a PAY authority. Do not require its release
      * switches in INTRA, or confuse an absent executor with classification. */
@@ -311,10 +379,12 @@ final class Cur010HmacEconomics
             }
             self::need($fence());return ['children'=>$rows];
         }
+        if ($action==='ordinary_payment_methods') self::need(array_keys($args)===['id']);
         if (str_starts_with($action,'specialist_')) return $this->specialist($m,$args,$s,$lease,$fence,$action);
         $edition=new CourseCancellationEditionCommit();$notices=new CourseCancellationNoticeOutbox();
         $result=match($action) {
             'ordinary'=>$this->ordinary($m,$this->child($m,$args,'ORDINARY'),$fence),
+            'ordinary_payment_methods'=>$this->ordinaryPaymentMethods($m,$this->child($m,$args,'ORDINARY'),$fence),
             'edition_facts'=>$edition->facts($this->sif,$m),
             'edition_prepare'=>$edition->prepareExternal($this->sif,$m,$fence),
             'edition_ack'=>$edition->acknowledgeExternal($this->sif,$m,$args['prepare'],$args['snapshot'],$fence,fn()=>$this->editionSnapshot($m)),

@@ -560,7 +560,7 @@ final class IntranetCancellationCommand
      * Paid proposals only request REVIEW/hold; signed approval and the
      * existing fiscal gates are still required before academic effects. */
     public static function runCourseCancellationChild(Usuari $user,int $id,string $action,?string $ticket,
-        Closure $readChild,Closure $assertEditionFence):array
+        Closure $readChild,Closure $assertEditionFence,?Closure $batchPaymentMethods=null):array
     {
         if (!self::enabled() || getenv('SIF_ENV')!=='development') throw new RuntimeException('Baixa DEV no habilitada',503);
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
@@ -578,7 +578,7 @@ final class IntranetCancellationCommand
         self::ensure(is_string($row['DNI']??null) && $row['DNI']!=='');
         self::ensure(in_array($action,['prepare','resume','confirm'],true)
             && ($action==='confirm'?is_string($ticket)&&preg_match('/^[a-f0-9]{64}$/D',$ticket):$ticket===null));
-        $result=self::runInternal($user,$id,$row['DNI'],$action,$action==='confirm'?['ticket'=>$ticket]:[],$binding,$guard);
+        $result=self::runInternal($user,$id,$row['DNI'],$action,$action==='confirm'?['ticket'=>$ticket]:[],$binding,$guard,null,$batchPaymentMethods);
         $guard();
         // The confirmed edition operation is the administrative decision. PAY
         // still checks the frozen child, real receipt and executed fiscal facts.
@@ -594,7 +594,7 @@ final class IntranetCancellationCommand
             self::ensure(($fresh['_http_status']??null)===200&&($fresh['ok']??null)===true
                 &&($fresh['request_id']??null)===$binding['baixa_request']&&($fresh['state']??null)==='DECISION_REQUIRED');
             $guard();
-            $result=self::runInternal($user,$id,$row['DNI'],'resume',[],$binding,$guard);
+            $result=self::runInternal($user,$id,$row['DNI'],'resume',[],$binding,$guard,null,$batchPaymentMethods);
         }
         if($action==='resume' && ($result['phase']??null)==='REVIEW'
             && getenv('INTRA_CANCELLATION_2008_PAID')==='1' && ($result['review_stored']??false)===true
@@ -612,7 +612,7 @@ final class IntranetCancellationCommand
                     &&($reply['request_id']??null)===$binding['baixa_request']&&($reply['enrollment_id']??null)===$id
                     &&($reply['state']??null)==='ECONOMIC_FISCAL_APPLIED') {
                     $guard();
-                    $result=self::runInternal($user,$id,$row['DNI'],'resume',[],$binding,$guard);
+                    $result=self::runInternal($user,$id,$row['DNI'],'resume',[],$binding,$guard,null,$batchPaymentMethods);
                 } else {
                     // Preserve the original journal; distinguish a business review from an unknown response.
                     $status=$reply['_http_status']??0;
@@ -675,8 +675,21 @@ final class IntranetCancellationCommand
         return self::runInternal($user,$id,$dni,$action,$payload,null,null,$finalTicket);
     }
 
+    /** Local locked observation. Positive amounts can only prepare REVIEW;
+     * no method is invented. Zero is accepted only with an explicit negative
+     * scoped method result, never with an unavailable lookup. */
+    public static function batchPaymentObservation(array $row,?array $actual,?array $methods):array
+    {
+        $paid=IntranetCancellationModal::cents($row['PAGAMENT']??null);
+        self::ensure($actual===$row&&$paid!==null&&IntranetCancellationModal::cents($row['A_PAGAR']??null)!==null
+            &&($paid>0||($methods!==null&&($methods['matched']??null)===[]&&($methods['review']??null)===[])),
+            'Pagament no verificat.');
+        return array_intersect_key($row,array_flip(['A_PAGAR','PAGAMENT','FACTURA_RELACIONADA']))
+            +['direct_evidence'=>$paid===0?false:null];
+    }
+
     private static function runInternal(Usuari $user,int $id,string $dni,string $action,array $payload,
-        ?array $batch,?Closure $batchGuard,?string $finalTicket=null): array
+        ?array $batch,?Closure $batchGuard,?string $finalTicket=null,?Closure $batchPaymentMethods=null): array
     {
         if (!self::enabled()) throw new RuntimeException('Baixa no habilitada',503);
         self::ensure(in_array($action,['prepare','resume','confirm','propose_rectification'],true)
@@ -802,19 +815,30 @@ final class IntranetCancellationCommand
                     $projection=$p;
                 });
             } else {
-                // Already under the exact UC006 enrollment lock and root
-                // guard. A backend batch must not depend on rendering the
-                // student consultation HTML or invoice-entry widget.
-                try {
-                    $e=$clientForOperation()->courseCancellationPaymentMethods($actor,$roles,$id);
-                    $actual=self::one($db,self::SOURCE,[$id,$dni]);
-                    self::ensure($actual===$row && $e['review']===[],'Pagament no verificat.');
-                    $projection=array_intersect_key($actual,array_flip(['A_PAGAR','PAGAMENT','FACTURA_RELACIONADA']))
-                        + ['direct_evidence'=>$e['matched']!==[]];
-                } catch (Throwable $e) {
-                    error_log('CUR010_UC006_PAYMENT_READ_FAIL class='.get_class($e).' code='.(int)$e->getCode());
-                    throw new IntranetCancellationValidation('Pagament no verificat.',409,$e);
+                // A positive WEB amount is an observed REVIEW intent, not
+                // proof of funds. Canonical PAY preview/approval reconciles
+                // the real receipt/ledger before any economic/academic effect.
+                // Requiring all four method selectors here deadlocks historical
+                // reconciliation. Zero remains different: prove no evidence.
+                $observed=IntranetCancellationModal::cents($row['PAGAMENT']??null);
+                self::ensure($observed!==null&&IntranetCancellationModal::cents($row['A_PAGAR']??null)!==null,
+                    'Pagament no verificat.');
+                $methods=null;
+                if ($observed===0) {
+                    try {
+                        self::ensure(!$db->inTransaction());
+                        $methods=$batchPaymentMethods!==null?$batchPaymentMethods($id,$actor)
+                            :$clientForOperation()->courseCancellationPaymentMethods($actor,$roles,$id);
+                    } catch (Throwable $e) {
+                        error_log('CUR010_UC006_ZERO_PAYMENT_READ_FAIL request='.$batch['operation_id'].' child='.$id
+                            .' class='.get_class($e).' code='.(int)$e->getCode().' source='.basename($e->getFile()).':'.$e->getLine());
+                        throw new DomainException('CUR010_ZERO_PAYMENT_METHOD_UNAVAILABLE',409,$e);
+                    }
                 }
+                $actual=self::one($db,self::SOURCE,[$id,$dni]);
+                if ($observed===0&&($methods['matched']??null)!==[])
+                    throw new DomainException('CUR010_ZERO_PAYMENT_EVIDENCE_CONFLICT',409);
+                $projection=self::batchPaymentObservation($row,$actual,$methods);
             }
             $paid=IntranetCancellationModal::cents($projection['PAGAMENT']??null);
             self::ensure($paid!==null && $paid===IntranetCancellationModal::cents($row['PAGAMENT'])
