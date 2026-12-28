@@ -50,6 +50,62 @@ final class PendingRefundInbox
                 'enrollment_id'=>$enrollment,'name'=>$name]);
     }
 
+    /** Read the last durable private automatic-intake receipt. This is a
+     * diagnostic only, never a case source, permission or approval. Caller
+     * must already have the authenticated FAC044 READ+WRITE route. */
+    public static function automaticIntakeStatus():?array
+    {
+        if (getenv('SIF_ENV')!=='development') return null;
+        $dir=dirname(__DIR__).'/private';
+        if (is_link($dir)||realpath($dir)!==$dir||!is_dir($dir)
+            ||(fileperms($dir)&0022)!==0) return null;
+        $path=$dir.'/fac044-intake-incorporation-status.json';
+        clearstatcache(true,$path);
+        $stat=@lstat($path);
+        if (!is_array($stat)||($stat['mode']&0170000)!==0100000
+            ||($stat['mode']&0077)!==0||$stat['nlink']!==1
+            ||$stat['size']<1||$stat['size']>16384) return null;
+        $f=@fopen($path,'rb');
+        if ($f===false) return null;
+        try {
+            $opened=fstat($f);
+            if (!is_array($opened)||$opened['dev']!==$stat['dev']||$opened['ino']!==$stat['ino']
+                ||$opened['mode']!==$stat['mode']||$opened['nlink']!==1) return null;
+            $bytes=stream_get_contents($f,16385);
+            if (!is_string($bytes)||strlen($bytes)!==$stat['size']) return null;
+            return self::projectAutomaticIntakeStatus(json_decode($bytes,true,8,JSON_THROW_ON_ERROR));
+        } catch (Throwable) {return null;}
+        finally {fclose($f);}
+    }
+
+    /** Only bounded aggregate fields may leave private cron custody. */
+    public static function projectAutomaticIntakeStatus(mixed $raw):?array
+    {
+        if (!is_array($raw)||($raw['schema']??null)!=='FAC044_INTRA_INTAKE_STATUS_V1'
+            ||!in_array($raw['status']??null,['RUNNING','DISABLED','EMPTY','COMPLETED','REVIEW_REQUIRED','ERROR'],true)
+            ||!is_string($raw['updated_at']??null)
+            ||preg_match('/^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\+00:00$/D',$raw['updated_at'])!==1)
+            return null;
+        $status=$raw['status'];
+        $out=['status'=>$status,'updated_at'=>$raw['updated_at']];
+        if (in_array($status,['EMPTY','COMPLETED','REVIEW_REQUIRED'],true)) {
+            $counts=$raw['details']??null;
+            if (($raw['stage']??null)!=='incorporation_result'
+                ||($raw['details_stage']??null)!=='incorporation_result'
+                ||!is_array($counts)||($counts['apply']??null)!==true) return null;
+            foreach (['eligible','incorporated','existing','review'] as $key) {
+                if (!is_int($counts[$key]??null)||$counts[$key]<0||$counts[$key]>2000) return null;
+                $out[$key]=$counts[$key];
+            }
+            if ($out['incorporated']>$out['eligible']||$out['review']>$out['eligible']
+                ||$out['incorporated']+$out['review']>$out['eligible']
+                ||($status==='EMPTY'&&($out['eligible']!==0||$out['existing']!==0))
+                ||($status==='REVIEW_REQUIRED')!==($out['review']>0)) return null;
+        }
+        // Never expose arbitrary stages, exception text, IDs or credentials.
+        return $out;
+    }
+
     public static function receipt(string $actor,array $roles,string $id,int $version): array
     {
         return self::assemble(static fn(int $offset)=>self::dispatch($actor,array_merge($roles,['FAC044_READ','FAC044_WRITE']),

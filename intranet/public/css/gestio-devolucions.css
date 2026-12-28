@@ -242,6 +242,9 @@
 #refund-workspace #rows .link{font-weight:600;white-space:normal;overflow-wrap:anywhere}
 #refund-workspace #refund-advanced{margin:16px 0 0;padding:0 16px;border:1px solid #d6e0e9;border-radius:9px;background:#fff}
 #refund-workspace #refund-advanced>summary{color:var(--blauPrisma,#496baa);padding:12px 0}
+#refund-workspace #refund-intake-health{margin:16px 0 0;padding:0 16px 12px;border:1px solid #d6e0e9;border-radius:9px;background:#fff}
+#refund-workspace #refund-intake-health>summary{color:var(--blauPrisma,#496baa);padding:12px 0}
+#refund-workspace #refund-intake-health:not([open]){padding-bottom:0}
 #refund-workspace .refund-tool{border-top:1px solid #e1eaec;padding:0 0 12px}
 #refund-workspace .refund-tool summary{color:#314761}
 #refund-workspace .refund-tool input[type=file]{max-width:100%}

@@ -418,8 +418,8 @@ function bindPayment(c) {
     }
     function method(i) {
         select(['redsys','bank'],i);
-        $('method').innerHTML=(i?'<small>Beneficiari verificat amb el justificant · No introdueixis l’IBAN complet</small>':
-            '<small>Comanda original de Redsys</small><div class="original-reference">'+c.charges.filter(isRedsysCharge).map(p=>esc(p.reference)).join(', ')+'</div>')+
+        $('method').innerHTML=(i?'<small>Transferència: cal identificar el beneficiari real i verificar-lo amb la prova bancària independent. No introdueixis l’IBAN complet.</small>':
+            '<small>TPV: retorn ja efectuat a la comanda original de Redsys. No equival a identificar el titular dels diners.</small><div class="original-reference">'+c.charges.filter(isRedsysCharge).map(p=>esc(p.reference)).join(', ')+'</div>')+
             '<label>'+(i?'Referència de la transferència':'Referència del retorn de Redsys')+
             '<input maxlength="120" id="returnRef" '+(canLink(c)?'':'disabled')+'></label>';
     }
