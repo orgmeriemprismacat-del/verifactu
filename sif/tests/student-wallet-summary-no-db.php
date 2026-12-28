@@ -64,4 +64,30 @@ checkWallet($family::baselineFamily($entity)===[42=>['owner'=>'USOC','members'=>
 $entity['members'][42]['usoc_model']='AFFILIATE_DISCOUNT';
 checkWallet($family::baselineFamily($entity)===[]);
 checkWallet($family::baselineFamily(['owner'=>'REGAL'])===[]);
+$restricted=Wallet::project(42,$source+['wallet_transfer_restricted'=>true],$view,$cases);
+checkWallet($restricted['status']==='CALCULATED'&&$restricted['metrics']['available']===2000
+    &&$restricted['transfer_available_cents']===0&&$restricted['transfer_restriction']==='HISTORICAL_PROVENANCE_ONLY');
+checkWallet(IntranetEnrollmentWalletReader::project($restricted,42)===$restricted);
+foreach ([array_replace($restricted,['transfer_available_cents'=>1]),array_replace($restricted,['transfer_restriction'=>'UNKNOWN']),
+    $result+['transfer_available_cents'=>0],Wallet::review(42)+['transfer_available_cents'=>0,'transfer_restriction'=>'HISTORICAL_PROVENANCE_ONLY']] as $bad) {
+    try {IntranetEnrollmentWalletReader::project($bad,42);checkWallet(false);} catch (UnexpectedValueException) {checkWallet(true);}
+}
+$historical=\Prisma\Sif\Service\StudentWalletHistoricalReadEvidence::class;
+$movement=['MOVEMENT_TYPE'=>'INTERNAL_TRANSFER','SOURCE_UUID_FACTURA'=>null,'DESTINATION_UUID_FACTURA'=>null,'ID_INSC_ORIGEN'=>17,'ID_INSC_DESTI'=>42];
+$binding=['source_invoice'=>'00000000-0000-0000-0000-000000000001','destination_invoice'=>'00000000-0000-0000-0000-000000000002',
+    'source_enrollment_id'=>17,'destination_enrollment_id'=>42,'binding_hash'=>str_repeat('a',64)];
+checkWallet($historical::validatedBinding($movement,$binding)===['source'=>$binding['source_invoice'],'destination'=>$binding['destination_invoice']]);
+foreach ([array_replace($binding,['source_enrollment_id'=>42]),array_replace($binding,['destination_enrollment_id'=>17]),
+    array_replace($binding,['binding_hash'=>'not-proof']),array_replace($binding,['source_invoice'=>null])] as $bad) {
+    try {$historical::validatedBinding($movement,$bad);checkWallet(false);} catch (DomainException) {checkWallet(true);}
+}
+checkWallet(\Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot::currentInvoiceScope($movement)===null);
+$commercial=\Prisma\Sif\Service\TransitionalEnrollmentCommercialEvidence::class;
+$roots=['direct'=>['uuid_payment'=>'direct-receipt'],'compensation'=>['compensation_receipt_uuid'=>'credit-receipt']];
+$owners=['direct'=>str_repeat('a',64),'compensation'=>str_repeat('b',64)];
+checkWallet($commercial::reservationOwnerPartition($roots,$owners,null)===['compensation'=>$owners['compensation'],'direct'=>$owners['direct']]);
+checkWallet($commercial::reservationOwnerPartition($roots,['compensation'=>$owners['compensation']],null)===null);
+checkWallet($commercial::reservationOwnerPartition($roots,$owners,42)===null);
+checkWallet($commercial::reservationOwnerPartition($roots,$owners+['foreign'=>str_repeat('c',64)],null)===null);
+checkWallet($commercial::reservationOwnerPartition($roots,array_replace($owners,['direct'=>'invalid']),null)===null);
 echo "Wallet: $n assertions PASS\n";
