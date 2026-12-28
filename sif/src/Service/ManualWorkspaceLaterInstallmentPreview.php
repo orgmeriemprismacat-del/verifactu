@@ -61,6 +61,12 @@ final class ManualWorkspaceLaterInstallmentPreview
         $frozen['paid_before']=$scope['paid'];
         $proposal=Uc023LaterCommercialSnapshotProducer::build($row,$frozen,$coverage,$collection,
             $uuid);
+        $pending=Uc023PendingTpvTransfer::observeLater($sif,$scope,$coverage,$proposal['operation'],$webContext);
+        if($pending!==[]){
+            $proposal['operation']=Uc023PendingTpvTransfer::independentOperation($proposal['operation'],$pending);
+            $proposal['snapshot_sha256']=Uc023ManualCommercialSnapshotProducer::immutableDigest($proposal['operation']);
+        }
+        $proposal['pending_tpv_transfer_set']=$pending;
         $draft=$proposal['draft'];
         if($observe()!==$obs)
             throw SifException::conflict('UC023 later receipt scope changed during preview');

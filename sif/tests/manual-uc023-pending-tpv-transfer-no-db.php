@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/../src/Exception/SifException.php';
+require_once __DIR__.'/../src/Service/ManualLinkedSettlementPolicy.php';
 require_once __DIR__.'/../src/Service/Uc023PendingTpvTransfer.php';
 use Prisma\Sif\Service\Uc023PendingTpvTransfer as Rule;
 use Prisma\Sif\Exception\SifException;
