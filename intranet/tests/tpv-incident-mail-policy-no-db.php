@@ -44,3 +44,41 @@ try {
 putenv('SIF_ENV=production');
 check(MailConfig::tpvIncidentQaRecipient()===null,'PROD blocked');
 echo "PASS scoped incident SMTP runtime policy; generic send remains OFF; no real SMTP\n";
+
+/** Exercise exact profile lookup outcomes without MySQL or sending mail. */
+final class TpvProfileReader {
+    private int $index=0;
+    private mixed $value;
+    public bool $closed=false;
+    public function __construct(private array $rows,private bool $queryOk=true){}
+    public function connectarBD():void{}
+    public function prepare(string $sql):self {
+        check(str_contains($sql,'WHERE TIPUS=?')&&str_contains($sql,'DATAI<=CURRENT_TIMESTAMP'),'original key and validity');
+        return $this;
+    }
+    public function bind_param(string $type,string &$key):bool{return $type==='s'&&$key==='autentificacioSecretaria';}
+    public function execute():bool{return $this->queryOk;}
+    public function bind_result(mixed &$value):bool{$this->value=&$value;return true;}
+    public function fetch():?bool{
+        if(!array_key_exists($this->index,$this->rows))return null;
+        $this->value=$this->rows[$this->index++];
+        return true;
+    }
+    public function desconectarBD():void{$this->closed=true;}
+}
+$lookup=new ReflectionMethod(IntranetTpvIncident::class,'readSecretariatProfile');
+foreach ([
+    [[],true,'SMTP_PROFILE_MISSING'],
+    [['secretaria@formacio.prisma.cat|test-only|Secretaria','secretaria@formacio.prisma.cat|test-only|Secretaria'],true,'SMTP_PROFILE_AMBIGUOUS'],
+    [['secretaria@prisma.cat|test-only|Secretaria'],true,'SMTP_PROFILE_INVALID'],
+    [['secretaria@formacio.prisma.cat||Secretaria'],true,'SMTP_PROFILE_INVALID'],
+    [['bad'],true,'SMTP_PROFILE_INVALID'],
+    [[],false,'SMTP_PROFILE_QUERY'],
+] as [$rows,$ok,$expected]) {
+    $reader=new TpvProfileReader($rows,$ok);
+    check($lookup->invoke(null,fn()=>$reader)===['code'=>$expected]&&$reader->closed,$expected);
+}
+$reader=new TpvProfileReader(['secretaria@formacio.prisma.cat|test-only|Secretaria']);
+check($lookup->invoke(null,fn()=>$reader)===['auth'=>['secretaria@formacio.prisma.cat','test-only','Secretaria']]&&$reader->closed,'unique authorized profile');
+check($lookup->invoke(null,fn()=>throw new RuntimeException('private connection error'))===['code'=>'SMTP_PROFILE_CONNECTION'],'connection diagnostic');
+echo "PASS SMTP Secretariat profile diagnostics; no secrets or SMTP transport used\n";
