@@ -61,3 +61,12 @@ test('Only complete Moodle fragments replace the course links',()=>{
     assert.equal(valid(' '+opening+'></div>'+end+' '),true);
     assert.match(js,/if \(!validCampusResponse\(links\)\) \{\s*campusFailure\(\);\s*return;\s*\}\s*campus\.html\(links\)/);
 });
+
+test('Enrollment identity actions stay in the personal group and tab changes preserve the edit icon',()=>{
+    assert.ok(js.includes(`var identityGroup = enrollment.find('.v12-field-group[data-tab="1"]').first()`));
+    assert.ok(js.includes('appendTo(identityGroup)'));
+    assert.ok(js.includes("section.find('.info-identity-actions').first()"));
+    assert.ok(js.includes("if (scope === 'enrollment') section.find('.info-identity-actions button').hide()"));
+    assert.ok(js.includes("editLabel.text(index === 2 ? 'Edita les dades d’inscripció'"));
+    assert.ok(!js.includes("enrollment.find('.prisma-edit-enrollment').text("));
+});

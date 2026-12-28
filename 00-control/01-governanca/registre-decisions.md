@@ -5841,3 +5841,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC044-COMP-ACCOUNTING-MEMBER-2026-12-28-01
 
 **Acordada (abast) per Meriem:** completar compensacions indirectes i acreditació comptable per membre, mode transitori sense flags. [Decisió i límits](DEC-INTRA-FAC044-COMP-ACCOUNTING-MEMBER-2026-12-28-01.md): lectura contextual amb cadena UC029 i destí exacte, cobertura comptable V2 PACK/GRUP per membre, draft privat, manifest PAY completat. PHP WASM i SQLite focal PASS; QA física NV; sense permisos, DDL, flags, desplegament ni dades reals canviades. REVIEW si falta evidència real.
+
+### 28/12/2026 · DEC-INTRA-FAC036-TPV-EXTERN-ENTRE-EXPEDIENTS-2026-12-28-01
+
+[Repartiment TPV extern entre expedients i regularització vectorial](DEC-INTRA-FAC036-TPV-EXTERN-ENTRE-EXPEDIENTS-2026-12-28-01.md): PACK/GRUP amb UC088 acreditat, una CHARGE, cobertura fiscal i projecció per família; regularització de lots directes migrats ordinaris acreditats amb auditoria. Parcial: CURS/USOC/REGAL/V7 mixtos i arrels consumides pendents; QA MySQL/HTTP i desplegament NV. Cap DDL, flag ni canvi de configuració.

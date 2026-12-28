@@ -2246,7 +2246,14 @@
         var registration = enrollment.find('.v12-field-group[data-tab="2"]').first();
         if (registration.length) registration.append(discount);
         else enrollment.append(discount);
-        enrollment.find('.prisma-edit-enrollment').insertAfter(enrollment.children('.titol-apartat').first());
+        var editButton = enrollment.find('.prisma-edit-enrollment').insertAfter(enrollment.children('.titol-apartat').first());
+        editButton.contents().filter(function () { return this.nodeType === 3; }).remove();
+        var editLabel = $('<span class="ms-1"></span>').appendTo(editButton);
+        var identityGroup = enrollment.find('.v12-field-group[data-tab="1"]').first();
+        if (identityGroup.length) {
+            var identityActions = $('<div class="info-identity-actions"></div>').appendTo(identityGroup);
+            enrollment.children('.prisma-identity-preview-open, .prisma-identity-projection-open').appendTo(identityActions);
+        }
         payment.addClass('info-payment');
         course.addClass('info-course');
         function select(index) {
@@ -2263,7 +2270,7 @@
             enrollment.toggleClass('v3-off', index !== 1 && index !== 2);
             payment.toggleClass('v3-off', index !== 3);
             enrollment.children('.titol-apartat').text(index === 2 ? 'Inscripció' : 'Dades personals');
-            enrollment.find('.prisma-edit-enrollment').text(index === 2 ? 'Edita les dades d’inscripció' : 'Edita les dades personals');
+            editLabel.text(index === 2 ? 'Edita les dades d’inscripció' : 'Edita les dades personals');
             if (!nativeGroups.length) fields.each(function (i) { $(this).toggleClass('v3-off', index === 1 ? i >= split : i < split); });
             groups.forEach(function (group) { group.toggleClass('v3-off', String(index) !== group.attr('data-tab')); });
             buttons.forEach(function (button, i) { button.attr('aria-pressed', String(i === index)); });
@@ -2367,7 +2374,7 @@
                 if (section.length && !section.find('.prisma-identity-preview-open, .prisma-identity-projection-open').length) {
                     var projectionRead=$('meta[name="prisma-identity-projection-read"]').length;
                     var enabled=projectionRead?$('meta[name="prisma-identity-projection"]').length:$('meta[name="prisma-identity-preview"]').length;
-                    var target = item[1] === 'general' ? section.find('.v12-profile-actions').first() : section;
+                    var target = item[1] === 'general' ? section.find('.v12-profile-actions').first() : section.find('.info-identity-actions').first();
                     if (!target.length) target = section;
                     target.append($('<button type="button" class="btn btn-outline-secondary btn-sm"></button>')
                         .addClass(projectionRead?'prisma-identity-projection-open':'prisma-identity-preview-open')
@@ -2761,6 +2768,7 @@
         var context = {scope: scope, id: id, dni: currentDni, navigation: navigationVersion,
             academicVersion: academicDetailVersion, section: section, fields: []};
         personalEditor = context;
+        if (scope === 'enrollment') section.find('.info-identity-actions button').hide();
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open').hide();
         section.append('<div id="prisma-personal-editor-actions" class="w-100 p-2 text-start">'
             + (scope === 'payment' ? '<p class="small text-muted mb-2">Edita les observacions i les dades de reclamació de la matrícula seleccionada. La modalitat de pagament i l’històric de fraccions estan protegits, igual que els imports, la data de pagament i les factures.</p>' : '<p class="small text-muted mb-2">Només es modifica aquesta matrícula. DNI i correu es mantenen en consulta; no es modifiquen factures ni pagaments.</p>')

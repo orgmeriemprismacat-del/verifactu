@@ -375,6 +375,8 @@ final class SharedRecipientScopeRepository
             $allocated = 0; $commercialAllocated=0; $allocatedByInvoice = []; $recipient = null;
             $external=\Prisma\Sif\Service\ManualExternalTpvInvoiceReceipt::verifiedSharedHistorical($db,$payment,$uuidOperation,$idpag,$source);
             $multi=$external['multifiscal_recipients']??null;
+            $cross=($external['cross_family']??false)===true;
+            if($cross){$local=array_fill_keys(array_column($external['allocations'],'uuid_factura'),true);$allocationRows=array_values(array_filter($allocationRows,static fn($r)=>isset($local[$r['UUID_FACTURA']])));}
 
             foreach ($allocationRows as $allocation) {
                 $invoice = $allocation['UUID_FACTURA']; $amount = $this->cents($allocation['IMPORT_ASSIGNAT'] ?? null);
@@ -404,12 +406,13 @@ final class SharedRecipientScopeRepository
                     $paidByInvoice[$invoice]=($paidByInvoice[$invoice]??0)+$memberAmount;
                 }
             }
-            if ($allocated !== $this->cents($payment['IMPORT'] ?? null) || $allocated <= 0) throw SifException::conflict('Recipient CHARGE invoice allocations are incomplete');
+            if ($allocated !== $this->cents($cross?$external['native']['route']['receipt_amount']:($payment['IMPORT'] ?? null)) || $allocated <= 0) throw SifException::conflict('Recipient CHARGE invoice allocations are incomplete');
             $funds = $this->all($db, 'SELECT fm.*, own.UUID_PAYMENT AS VERIFIED_PAYMENT, own.SOURCE_TYPE AS VERIFIED_SOURCE
                 FROM enrollment_fund_movement fm LEFT JOIN shared_receipt_fund_ownership own ON own.UUID_MOVEMENT=fm.UUID_MOVEMENT
                 WHERE fm.UUID_PAYMENT=? ORDER BY fm.ID FOR UPDATE', [$uuidPayment]);
             $fundByInvoice = [];
             foreach ($funds as $fund) {
+                if($cross&&!isset($local[$fund['UUID_FACTURA']]))continue;
                 $invoice = $fund['UUID_FACTURA'] ?? null; $lineId = (int) ($fund['ID_FACTURA_LINIA'] ?? 0);
                 $memberKey=$lineId.':'.(int)($fund['ID_INSC_DESTI']??0);
                 $mapping = $nativeLineMap[$memberKey]??$fiscalLineMap[$lineId]??null; $amount = $this->cents($fund['IMPORT'] ?? null);
@@ -430,7 +433,7 @@ final class SharedRecipientScopeRepository
                 if(!empty($payment['IDPAG']))throw SifException::conflict('Entity-only receipt cannot claim commercial IDPAG');
                 continue;
             }
-            if((int)($payment['IDPAG']??0)!==$idpag)throw SifException::conflict('Recipient CHARGE lacks its commercial IDPAG');
+            if(!$cross&&(int)($payment['IDPAG']??0)!==$idpag)throw SifException::conflict('Recipient CHARGE lacks its commercial IDPAG');
             if (($payment['METODE'] ?? null) === 'REDSYS') {
                 if (!is_string($order) || preg_match('/^[A-Za-z0-9]{4,40}$/D',$order)!==1 || isset($orders[$order])) throw SifException::conflict('Recipient CHARGE has repeated bank evidence');
                 $orders[$order] = true;

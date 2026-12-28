@@ -197,7 +197,7 @@ final class ManualExternalTpvInvoiceReceipt
             self::need($owner->multifiscal());
             self::assertRecipientMap($db,$plan,$p);
         }else self::need(!$owner->multifiscal());
-        if(in_array($plan['scope']['kind'],['PACK','GRUP'],true)){
+        if(in_array($plan['scope']['kind'],['PACK','GRUP','MIXED_SHARED'],true)){
             $plan['mail']=[];
             $mailIds=$plan['new_invoices']??array_column($plan['allocations'],'uuid_factura');
             self::need(is_array($mailIds)&&array_is_list($mailIds)&&count($mailIds)===count(array_unique($mailIds))
@@ -245,7 +245,7 @@ final class ManualExternalTpvInvoiceReceipt
     private static function assertRecipientMap(PDO $db,array $plan,array $proof):void
     {
         $map=$plan['multifiscal_recipients'];
-        self::need(is_array($map)&&count(array_unique($map))>=2&&($map[$proof['invoice_uuid']]??null)===$proof['recipient_nif']);
+        self::need(is_array($map)&&(isset($plan['families'])?count($map)>=2:count(array_unique($map))>=2)&&($map[$proof['invoice_uuid']]??null)===$proof['recipient_nif']);
         $ids=array_column($plan['allocations'],'uuid_factura');$keys=array_keys($map);sort($ids);sort($keys);
         self::need($ids===$keys&&count($ids)===count(array_unique($ids)));
         foreach($map as $uuid=>$nif){
@@ -263,7 +263,12 @@ final class ManualExternalTpvInvoiceReceipt
         if(!str_starts_with((string)($payment['IDEMPOTENCY_KEY']??''),self::PREFIX))return null;
         self::need($db->inTransaction());
         $d=self::verified($db,$payment['UUID_PAYMENT']);
-        $scope=$d['plan']['scope'];
+        $whole=$d['plan'];
+        if(isset($whole['families'])){
+            foreach($whole['families'] as $family){$s=$family['scope'];if($s['uuid_operation']===$operation&&$s['shared_idpag']===$idpag&&$s['kind']===$source)return $family+['cross_family'=>true];}
+            self::need(false);
+        }
+        $scope=$whole['scope'];
         self::need($scope['uuid_operation']===$operation&&($scope['shared_idpag']??null)===$idpag&&$scope['kind']===$source&&$d['plan']['native']!==null);
         return $d['plan'];
     }
@@ -293,7 +298,19 @@ final class ManualExternalTpvInvoiceReceipt
 
     /** Called only by the native shared owner while this exact receipt commits. */
     public static function activeShared(PDO $db,string $order,array $route,array $coverage,array $attributions,array $payer,?string $operation):bool
-    {return self::$active!==null&&self::$active['db']===$db&&self::$active['order']===$order&&(self::$active['plan']['native']??null)===['route'=>$route,'coverage'=>$coverage,'attributions'=>$attributions,'payer'=>$payer]&&self::$active['plan']['scope']['uuid_operation']===$operation;}
+    {
+        if(self::$active===null||self::$active['db']!==$db||self::$active['order']!==$order)return false;
+        $plan=self::$active['plan'];
+        foreach($plan['families']??[$plan] as $family)if(($family['scope']['uuid_operation']??null)===$operation&&($family['native']??null)===['route'=>$route,'coverage'=>$coverage,'attributions'=>$attributions,'payer'=>$payer])return true;
+        return false;
+    }
+    public static function activeCrossFamily(PDO $db,string $uuidPayment,string $operation,array $route,array $coverage,array $attributions,array $payer):bool
+    {
+        if(!isset(self::$active['plan']['families'])||!self::activeShared($db,$route['receipt_reference'],$route,$coverage,$attributions,$payer,$operation))return false;
+        $p=InvoicePaymentLinkService::one($db,'SELECT IDEMPOTENCY_KEY,IMPORT,IDPAG FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$uuidPayment]);
+        self::need($p!==null&&$p['IDEMPOTENCY_KEY']===self::$active['key']&&$p['IDPAG']===null&&$p['IMPORT']===self::$active['command']['amount']);
+        return true;
+    }
     public static function activeGift(PDO $db,string $invoice,string $order):bool
     {return self::$active!==null&&self::$active['db']===$db&&self::$active['order']===$order&&(self::$active['plan']['scope']['uuid_factura']??null)===$invoice&&(self::$active['plan']['scope']['kind']??null)===GiftInvoiceLinkScope::KIND;}
     public static function verified(PDO $db,string $uuid):array
@@ -319,7 +336,14 @@ final class ManualExternalTpvInvoiceReceipt
                 &&array_diff($plan['new_invoices'],array_column($plan['allocations'],'uuid_factura'))===[]
                 &&array_keys($plan['mail']??[])===$plan['new_invoices']);
         }
-        if($plan['native']!==null){
+        if(isset($plan['families'])){
+            ManualExternalTpvCrossFamilyReceipt::assertPlan($plan,$p['amount'],$p['split']);
+            (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuid);
+            $lots=InvoicePaymentLinkService::rows($db,"SELECT m.UUID_FACTURA,m.UUID_OPERATION,m.ID_FACTURA_LINIA,m.ID_INSC_DESTI,m.IMPORT,o.SOURCE_TYPE,o.PAYER_TYPE,o.PAYER_REF,o.FUND_OWNER_TYPE,o.FUND_OWNER_REF,o.EVIDENCE_REF FROM enrollment_fund_movement m JOIN shared_receipt_fund_ownership o ON o.UUID_MOVEMENT=m.UUID_MOVEMENT AND o.UUID_PAYMENT=m.UUID_PAYMENT WHERE m.UUID_PAYMENT=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'".($db->inTransaction()?' FOR UPDATE':''),[$uuid]);
+            $expected=[];foreach($plan['families'] as $f)foreach($f['native']['attributions'] as $a){$k=$a['uuid_factura'].'/'.$a['id_insc'];self::need(!isset($expected[$k]));$expected[$k]=[$f['scope']['uuid_operation'],$a['invoice_line_id'],$a['amount'],$f['scope']['kind'],$a['owner_type'],$a['owner_ref'],$a['owner_type'],$a['owner_ref'],$a['evidence_ref']];}
+            $actual=[];foreach($lots as $l){$k=$l['UUID_FACTURA'].'/'.$l['ID_INSC_DESTI'];self::need(!isset($actual[$k]));$actual[$k]=[$l['UUID_OPERATION'],(int)$l['ID_FACTURA_LINIA'],$l['IMPORT'],$l['SOURCE_TYPE'],$l['PAYER_TYPE'],$l['PAYER_REF'],$l['FUND_OWNER_TYPE'],$l['FUND_OWNER_REF'],$l['EVIDENCE_REF']];}
+            ksort($expected);ksort($actual);self::need($expected===$actual);
+        }elseif($plan['native']!==null){
             (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuid);
             $lots=InvoicePaymentLinkService::rows($db,"SELECT m.UUID_FACTURA,m.ID_FACTURA_LINIA,m.ID_INSC_DESTI,m.IMPORT,o.PAYER_TYPE,o.PAYER_REF,o.FUND_OWNER_TYPE,o.FUND_OWNER_REF,o.EVIDENCE_REF FROM enrollment_fund_movement m JOIN shared_receipt_fund_ownership o ON o.UUID_MOVEMENT=m.UUID_MOVEMENT AND o.UUID_PAYMENT=m.UUID_PAYMENT WHERE m.UUID_PAYMENT=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'".($db->inTransaction()?' FOR UPDATE':''),[$uuid]);
             $expected=[];foreach($plan['native']['attributions'] as $a)$expected[$a['uuid_factura'].'/'.$a['id_insc']]=[$a['invoice_line_id'],$a['amount'],$a['owner_type'],$a['owner_ref'],$a['owner_type'],$a['owner_ref'],$a['evidence_ref']];
@@ -337,7 +361,9 @@ final class ManualExternalTpvInvoiceReceipt
         $r=$data['row'];$p=$data['proof'];$s=$data['plan']['scope'];
         if($r['PROJECTED_AT']===null){
             self::need(self::$projecting===null);self::$projecting=[$db,$r['UUID_AUTHORIZATION']];
-            try{if(SharedInvoicePaymentLinkScope::isShared($s)){
+            try{if(isset($data['plan']['families'])){
+                foreach($data['plan']['families'] as $family){$scope=$family['scope'];$ack=(new SharedReceiptLegacyProjectionService())->syncCrossFamily($db,$web,$r['UUID_PAYMENT'],$scope['uuid_operation'],$scope['shared_idpag'],$scope['kind']);self::need(($ack['ok']??null)===true);}
+            }elseif(SharedInvoicePaymentLinkScope::isShared($s)){
                 $ack=(new SharedReceiptLegacyProjectionService())->sync($db,$web,['uuid_operation'=>$s['uuid_operation'],'source_type'=>$s['kind'],'idpag'=>$s['shared_idpag'],'ds_order'=>$p['ds_order'],'movement_date'=>$p['movement_date']]);
                 self::need(($ack['ok']??null)===true);
             }elseif($s['kind']===GiftInvoiceLinkScope::KIND){

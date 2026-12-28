@@ -33,7 +33,7 @@ final class ManualExternalTpvMultifiscalReceipt
     }
     /** The independent reviewed receipt split must match native numeric
      * enrollment priority across the entire obligation, not just one recipient. */
-    public static function partition(array $lines,array $split,string $amount):array
+    public static function partition(array $lines,array $split,string $amount,bool $requireMultipleRecipients=true):array
     {
         $byId=[];foreach($lines as $l){
             $id=$l['id_insc']??null;
@@ -51,7 +51,7 @@ final class ManualExternalTpvMultifiscalReceipt
             $out[$l['recipient_key']][]=['line'=>$l,'amount'=>ManualLinkedSettlementPolicy::money($n)];
         }
         ksort($expected,SORT_STRING);ksort($split,SORT_STRING);ksort($out,SORT_STRING);
-        self::need($remaining===0&&$expected===$split&&count($out)>=2);
+        self::need($remaining===0&&$expected===$split&&(!$requireMultipleRecipients||count($out)>=2));
         return $out;
     }
 
@@ -59,9 +59,9 @@ final class ManualExternalTpvMultifiscalReceipt
      * enrollment, then materializes only the remaining, unbilled share.
      * Each original link is reconciled to the complete commercial snapshot.
      * No previous allocation may move to another invoice or recipient. */
-    public static function coveragePlan(array $lines,array $invoices,array $split,string $amount):array
+    public static function coveragePlan(array $lines,array $invoices,array $split,string $amount,bool $requireMultipleRecipients=true):array
     {
-        $parts=self::partition($lines,$split,$amount);
+        $parts=self::partition($lines,$split,$amount,$requireMultipleRecipients);
         $byId=[];$available=[];$seen=[];$previous=[];
         foreach($lines as $l)$byId[$l['id_insc']]=$l;
         foreach($invoices as $inv){
@@ -149,6 +149,33 @@ final class ManualExternalTpvMultifiscalReceipt
 
                 }
                 $owner->assertUnclaimed($tx);
+                $prepared=self::preparePartition($tx,$config,$actor,$p,$snapshot,$ids,$members,false,true);
+                extract($prepared,EXTR_SKIP);
+                $hash=self::hash([$p,$scope['scope_sha256'],$snapshot,$planned,$payloads,$previews]);
+                if(!$apply)return ['status'=>'ELIGIBLE','execution_available'=>$owner->enabled(),'fingerprint'=>$hash,'kind'=>$p['kind'],'total'=>$p['amount'],'members'=>$p['split'],'partitions'=>$previews];
+                self::need(is_string($fingerprint)&&hash_equals($hash,$fingerprint));
+                $owner->assertOwner($tx);
+                $materialized=self::materializePartition($tx,$config,$owner,$prepared);
+                extract($materialized,EXTR_SKIP);
+                $pv=new PaymentPayloadValidator();$paymentRepo=new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator());$pr=$paymentRepo;
+                $payment=ManualExternalTpvInvoiceReceipt::firstReceipt($tx,$owner,$anchorInvoice,$plan,
+                    static function(array $command)use($tx,$pv,$pr,$p,$route,$coverage,$attributions,$payer,$operation):array{
+                        $service=new PaymentService(new TransactionRunner($tx),$pv,$pr);
+                        $persist=static function(PDO $connection,array $payload,array $saved)use($p,$route,$coverage,$attributions,$payer,$operation):void{
+                            (new SharedReceiptFundPersistenceService())->persist($connection,$saved['uuid_payment'],$p['ds_order'],$route,$coverage,$attributions,$payer,null,$operation);
+                        };
+                        foreach($command['allocations'] as $a)if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($tx,$a['uuid_factura'])!==null)
+                            return Uc004MultilinePaymentOwner::registerSharedCharge($tx,$service,$command,$attributions,$p['kind'],$operation,$persist);
+                        return $service->registerPaymentInTransaction($tx,$command,$persist);
+                    });
+                self::need(self::snapshot($web,$p)===$snapshot);
+                return ['uuid_payment'=>$payment['uuid_payment'],'invoices'=>$invoices];
+            });
+        },$snapshot['items']);
+    }
+    /** Same native scope, optionally part of an exact larger physical receipt. */
+    public static function preparePartition(PDO $tx,array $config,array $actor,array $p,array $snapshot,array $ids,array $members,bool $cross,bool $primaryFamily):array
+    {
                 $operation=$p['billing']['uuid_operation'];
                 $scope=(new SharedRecipientScopeRepository())->lockScope($tx,$operation,$p['idpag']);
                 self::need($scope['source_type']===$p['kind']);
@@ -164,11 +191,12 @@ final class ManualExternalTpvMultifiscalReceipt
                     self::need(ManualLinkedSettlementPolicy::cents((string)$w['A_PAGAR'])===ManualLinkedSettlementPolicy::cents($l['net_amount'])
                         &&ManualLinkedSettlementPolicy::cents((string)$w['PAGAMENT'])===ManualLinkedSettlementPolicy::cents($l['paid_before']));
                 }
-                $planned=self::coveragePlan($scope['lines'],$scope['invoice_coverage'],$p['split'],$p['amount']);
+                $planned=self::coveragePlan($scope['lines'],$scope['invoice_coverage'],$p['split'],$p['amount'],!$cross);
                 $parts=$planned['partitions'];
                 // Anchor is only the first recipient for legacy custody's
                 // single UUID/NIF fields; the complete map is recorded in PLAN_JSON.
                 $primary='NIF:'.$p['recipient_nif'];
+                if($cross&&!$primaryFamily){foreach($parts as $key=>$items)if(in_array($p['anchor'],array_column(array_column($items,'line'),'id_insc'),true))$primary=$key;}
                 self::need(isset($parts[$primary])&&in_array($p['anchor'],array_map(static fn($v)=>$v['line']['id_insc'],$parts[$primary]),true));
                 $parts=[$primary=>$parts[$primary]]+$parts;
                 $newParts=$planned['new'];if(isset($newParts[$primary]))$newParts=[$primary=>$newParts[$primary]]+$newParts;
@@ -196,7 +224,7 @@ final class ManualExternalTpvMultifiscalReceipt
                     $source=$p['kind']==='GRUP'?$p['idpag']:(int)($snapshot['pack']['ID_PACK']??0);self::need($source>0);
                     $rel=[['source_type'=>$p['kind'],'source_id'=>$source,'idpag'=>$p['idpag'],'visible_alumne'=>$p['kind']==='PACK'?1:0]];
                     foreach($built['net_line_links'] as $link)$rel[]=['source_type'=>'INSCRIPCIO','source_id'=>$link['id_insc'],'idpag'=>$p['idpag'],'visible_alumne'=>$p['kind']==='PACK'?1:0];
-                    $payload=['idempotency_key'=>'INTRANET|EXTERNAL_MULTIFISCAL|'.hash('sha256',ManualIndependentHistoricalAuthorization::orderKey($p['ds_order']).'|'.$key),
+                    $payload=['idempotency_key'=>'INTRANET|EXTERNAL_MULTIFISCAL|'.hash('sha256',ManualIndependentHistoricalAuthorization::orderKey($p['ds_order']).'|'.($cross?$operation.'|':'').$key),
                         'series'=>'A','type'=>'F1','source_channel'=>'INTRANET','source_type'=>$p['kind'],'created_by'=>$actor['actor_id'],'actor_type'=>'HUMAN',
                         'uuid_operation'=>$operation,'billing'=>$billing,'totals'=>$built['totals'],'lines'=>$built['lines'],
                         'shared_net_line_links'=>$built['net_line_links'],'relations'=>$rel];
@@ -222,10 +250,12 @@ final class ManualExternalTpvMultifiscalReceipt
                     $previews[]=['action'=>'SETTLE_EXISTING','uuid_factura'=>$uuid,'recipient'=>$key,'total'=>ManualLinkedSettlementPolicy::money($oldAmounts[$uuid]),
                         'billing'=>$doc['payload']['billing'],'lines'=>[],'mail_to'=>null,'fiscal_hash'=>$doc['record']['hash']];
                 }
-                $hash=self::hash([$p,$scope['scope_sha256'],$snapshot,$planned,$payloads,$previews]);
-                if(!$apply)return ['status'=>'ELIGIBLE','execution_available'=>$owner->enabled(),'fingerprint'=>$hash,'kind'=>$p['kind'],'total'=>$p['amount'],'members'=>$p['split'],'partitions'=>$previews];
-                self::need(is_string($fingerprint)&&hash_equals($hash,$fingerprint));
-                $owner->assertOwner($tx);
+                return compact('p','scope','operation','members','planned','primary','newParts','payloads','previews','oldRecipients','oldAmounts');
+    }
+
+    public static function materializePartition(PDO $tx,array $config,ManualExternalTpvFirstIssue $owner,array $prepared):array
+    {
+        extract($prepared,EXTR_SKIP);
                 $u=new UuidGenerator();$pr=new PaymentRepository($u,new PaymentStatusCalculator());$pv=new PaymentPayloadValidator();
                 $issuer=new InvoiceService(new TransactionRunner($tx),new InvoicePayloadValidator(),new FiscalSequenceRepository(),new InvoiceRepository($u,new HashCalculator()),$pv,$pr);
                 $invoices=[];$recipients=[];$amounts=$oldAmounts;$paid=$planned['paid_before'];$newIds=[];$newByMember=[];
@@ -238,7 +268,7 @@ final class ManualExternalTpvMultifiscalReceipt
                 }
                 $anchorInvoice=null;foreach($planned['existing'] as $r)if($r['id_insc']===$p['anchor']&&$r['recipient']===$primary){$anchorInvoice=$r['uuid_factura'];break;}
                 $anchorInvoice??=$newByMember[$p['anchor']]['uuid_factura']??null;
-                self::need(is_string($anchorInvoice)&&($recipients[$anchorInvoice]??null)===$p['recipient_nif']);
+                self::need(is_string($anchorInvoice)&&($recipients[$anchorInvoice]??null)===substr($primary,4));
                 ksort($amounts,SORT_STRING);$amounts=[$anchorInvoice=>$amounts[$anchorInvoice]]+$amounts;
                 $alloc=[];foreach($amounts as $uuid=>$cents)$alloc[]=['uuid_factura'=>$uuid,'amount'=>ManualLinkedSettlementPolicy::money($cents),'allocation_type'=>'INVOICE_PAYMENT'];
                 // Read ALL prior fiscal rows, including fully paid invoices:
@@ -271,19 +301,7 @@ final class ManualExternalTpvMultifiscalReceipt
                     'members'=>array_map(static fn($id)=>['id_insc'=>$id],$members)],'allocations'=>$alloc,'idpag'=>$p['idpag'],
                     'native'=>['route'=>$route,'coverage'=>$coverage,'attributions'=>$attributions,'payer'=>$payer],'targets'=>null,'payer'=>$payer,
                     'multifiscal_recipients'=>$recipients,'new_invoices'=>$newIds];
-                $payment=ManualExternalTpvInvoiceReceipt::firstReceipt($tx,$owner,$anchorInvoice,$plan,
-                    static function(array $command)use($tx,$pv,$pr,$p,$route,$coverage,$attributions,$payer,$operation):array{
-                        $service=new PaymentService(new TransactionRunner($tx),$pv,$pr);
-                        $persist=static function(PDO $connection,array $payload,array $saved)use($p,$route,$coverage,$attributions,$payer,$operation):void{
-                            (new SharedReceiptFundPersistenceService())->persist($connection,$saved['uuid_payment'],$p['ds_order'],$route,$coverage,$attributions,$payer,null,$operation);
-                        };
-                        foreach($command['allocations'] as $a)if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($tx,$a['uuid_factura'])!==null)
-                            return Uc004MultilinePaymentOwner::registerSharedCharge($tx,$service,$command,$attributions,$p['kind'],$operation,$persist);
-                        return $service->registerPaymentInTransaction($tx,$command,$persist);
-                    });
-                self::need(self::snapshot($web,$p)===$snapshot);
-                return ['uuid_payment'=>$payment['uuid_payment'],'invoices'=>$invoices];
-            });
-        },$snapshot['items']);
+                return compact('plan','anchorInvoice','invoices','alloc','newIds','recipients','route','coverage','attributions','payer','operation');
     }
+
 }
