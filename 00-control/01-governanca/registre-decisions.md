@@ -6201,3 +6201,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-RESULTAT-ESTATS-2026-12-28-01
 
 [Pantalla de resultat UC004 i seguiment](DEC-UC004-RESULTAT-ESTATS-2026-12-28-01.md): petició Meriem; paritat amb factura manual, cinc estats independents i lectura de seguiment del mateix UUID/número, ACL documental coherent amb emissió. Captura DEV d'emissió A2026/2964 facilitada; PDF, correu, enllaç, cobrament real i QA visual/HTTP NV. 36 Node i 10 PHP/SQLite PASS locals, lint PASS. Cap flag ni DDL ni desplegament.
+
+### 28/12/2026 · DEC-CUR010-UC006-AUTORITAT-ARREL-2026-12-28-01
+
+[Autoritat original del fill UC006 i enllaç PAY](DEC-CUR010-UC006-AUTORITAT-ARREL-2026-12-28-01.md): log DEV 6f5d308484a4bb63, la línia 74 no identifica l'HTTP/causa exacta. Context HMAC original de CUR010 i ACL real, lease/admissió, child/digest/journal/IDPAG i fases verificats; revocació, baixa i avisos amb executors existents, zero vs pagat i FAC044 intactes. 27 contractes, 16 suites PHP, Node i lint PASS locals; DEV/FTP/CI completa NV, cap flag/SQL/cron.

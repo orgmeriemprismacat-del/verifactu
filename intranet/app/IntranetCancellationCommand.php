@@ -627,7 +627,7 @@ final class IntranetCancellationCommand
      * Paid proposals only request REVIEW/hold; signed approval and the
      * existing fiscal gates are still required before academic effects. */
     public static function runCourseCancellationChild(Usuari $user,int $id,string $action,?string $ticket,
-        Closure $readChild,Closure $assertEditionFence,?Closure $batchPaymentMethods=null):array
+        Closure $readChild,Closure $assertEditionFence,?Closure $batchPaymentMethods=null,?Closure $batchCommandContext=null):array
     {
         if (!self::enabled() || getenv('SIF_ENV')!=='development') throw new RuntimeException('Baixa DEV no habilitada',503);
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
@@ -645,7 +645,7 @@ final class IntranetCancellationCommand
         self::ensure(is_string($row['DNI']??null) && $row['DNI']!=='');
         self::ensure(in_array($action,['prepare','resume','confirm'],true)
             && ($action==='confirm'?is_string($ticket)&&preg_match('/^[a-f0-9]{64}$/D',$ticket):$ticket===null));
-        $result=self::runInternal($user,$id,$row['DNI'],$action,$action==='confirm'?['ticket'=>$ticket]:[],$binding,$guard,null,$batchPaymentMethods);
+        $result=self::runInternal($user,$id,$row['DNI'],$action,$action==='confirm'?['ticket'=>$ticket]:[],$binding,$guard,null,$batchPaymentMethods,$batchCommandContext);
         $guard();
         // The confirmed edition operation is the administrative decision. PAY
         // still checks the frozen child, real receipt and executed fiscal facts.
@@ -655,13 +655,13 @@ final class IntranetCancellationCommand
             // A historical reconciliation may have added the fiscal document
             // or real lots since the original preview. Refresh before deciding
             // whether the root is eligible; keep the original child request.
-            $client=SifInternalApiClient::forCourseStatus();
+            $client=SifInternalApiClient::forCourseStatus($batchCommandContext);
             $fresh=$client->manageEnrollmentCancellation($actor,$roles,
                 ['action'=>'preview','request_id'=>$binding['baixa_request'],'id_insc'=>$id,'reason_code'=>'ADMIN_CANCELLATION']);
             self::ensure(($fresh['_http_status']??null)===200&&($fresh['ok']??null)===true
                 &&($fresh['request_id']??null)===$binding['baixa_request']&&($fresh['state']??null)==='DECISION_REQUIRED');
             $guard();
-            $result=self::runInternal($user,$id,$row['DNI'],'resume',[],$binding,$guard,null,$batchPaymentMethods);
+            $result=self::runInternal($user,$id,$row['DNI'],'resume',[],$binding,$guard,null,$batchPaymentMethods,$batchCommandContext);
         }
         if($action==='resume' && ($result['phase']??null)==='REVIEW'
             && getenv('INTRA_CANCELLATION_2008_PAID')==='1' && ($result['review_stored']??false)===true
@@ -669,7 +669,7 @@ final class IntranetCancellationCommand
             && is_int($result['draft']['paid']??null) && $result['draft']['paid']>=0 && is_string($result['ticket']??null)) {
             $roots=array_values(array_filter($result['review']['documents']??[],static fn(array $d):bool=>($d['role']??null)==='ROOT'));
             if(count($roots)===1&&!in_array($roots[0]['scope']??null,['member','unattributed'],true)) {
-                $client=SifInternalApiClient::forCourseStatus();
+                $client=SifInternalApiClient::forCourseStatus($batchCommandContext);
                 $guard();
                 $reply=$client->manageEnrollmentCancellation($actor,$roles,
                     ['action'=>'apply_operator_course','request_id'=>$binding['baixa_request'],'id_insc'=>$id,'ticket'=>$result['ticket']]);
@@ -679,7 +679,7 @@ final class IntranetCancellationCommand
                     &&($reply['request_id']??null)===$binding['baixa_request']&&($reply['enrollment_id']??null)===$id
                     &&($reply['state']??null)==='ECONOMIC_FISCAL_APPLIED') {
                     $guard();
-                    $result=self::runInternal($user,$id,$row['DNI'],'resume',[],$binding,$guard,null,$batchPaymentMethods);
+                    $result=self::runInternal($user,$id,$row['DNI'],'resume',[],$binding,$guard,null,$batchPaymentMethods,$batchCommandContext);
                 } else {
                     // Preserve the original journal; distinguish a business review from an unknown response.
                     $status=$reply['_http_status']??0;
@@ -756,7 +756,7 @@ final class IntranetCancellationCommand
     }
 
     private static function runInternal(Usuari $user,int $id,string $dni,string $action,array $payload,
-        ?array $batch,?Closure $batchGuard,?string $finalTicket=null,?Closure $batchPaymentMethods=null): array
+        ?array $batch,?Closure $batchGuard,?string $finalTicket=null,?Closure $batchPaymentMethods=null,?Closure $batchCommandContext=null): array
     {
         if (!self::enabled()) throw new RuntimeException('Baixa no habilitada',503);
         self::ensure(in_array($action,['prepare','resume','confirm','propose_rectification'],true)
@@ -764,7 +764,7 @@ final class IntranetCancellationCommand
         if($action==='prepare'&&$finalTicket===null&&trim((string)($payload['reason']??''))==='Baixa no aprovat i no pagat')
             throw new RuntimeException('Prepara la baixa des de Reclamació final de pagament (UC012).',409);
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
-        $clientForOperation=static fn():SifInternalApiClient=>$batch===null?new SifInternalApiClient():SifInternalApiClient::forCourseStatus();
+        $clientForOperation=static fn():SifInternalApiClient=>$batch===null?new SifInternalApiClient():SifInternalApiClient::forCourseStatus($batchCommandContext);
         $db=EnrollmentCancellationRuntime::webForCancellation();
         // The private owner acquires all family locks itself, before the
         // ordinary owner's single-row WEB lock. Never borrow that lock.

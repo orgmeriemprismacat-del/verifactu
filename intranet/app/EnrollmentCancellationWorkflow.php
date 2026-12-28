@@ -2,6 +2,13 @@
 
 declare(strict_types=1);
 
+final class Cur010Uc006PayFailure extends DomainException
+{
+    public function __construct(string $reason,public readonly string $payAction,public readonly int $payHttp,
+        public readonly ?string $paySource=null)
+    {parent::__construct($reason,409);}
+}
+
 /** Ordinary cancellation orchestration. SIF remains the economic authority. */
 final class EnrollmentCancellationWorkflow
 {
@@ -61,6 +68,28 @@ final class EnrollmentCancellationWorkflow
         }
         return $this->call($actor, $roles, $base + ['action' => 'communicate',
             'suppress_student_notification' => filter_var($input['suppress_student_notification'] ?? false, FILTER_VALIDATE_BOOL)]);
+    }
+
+    /** Signed, root-scoped PAY failures are never converted into the
+     * generic workflow line 74. No raw response text or SQL escapes. */
+    public static function assertScopedPayReply(array $payload,array $reply):void
+    {
+        $action=$payload['action']??'unknown';$http=$reply['_http_status']??0;
+        if ($http===200&&($reply['ok']??null)===true) return;
+        $reason=$reply['error']??null;
+        if ($action==='status'&&$http===404&&$reason==='CUR010_UC006_CASE_NOT_FOUND') return;
+        $safe=['CUR010_CHILD_BINDING_UNVERIFIED','CUR010_LEASE_LOST','CUR010_ORIGINAL_ROOT_MISSING','CUR010_PAY_GATE',
+            'CUR010_CHILD_SCOPE','CUR010_HISTORICAL_RECEIPT_REVIEW','CUR010_UC006_ECONOMIC_REVIEW','CUR010_UC006_PAY_SCHEMA','CUR010_UC006_PAY_GRANTS','CUR010_UC006_PAY_LOCK',
+            'CUR010_UC006_PAY_ACL','CUR010_UC006_PAY_PAID_DISABLED','CUR010_UC006_PAY_CONFLICT','CUR010_UC006_PAY_VALIDATION','CUR010_UC006_PAY_UNAVAILABLE','CUR010_UC006_PAY_LINK'];
+        if (!in_array($reason,$safe,true)) $reason=match($http) {
+            401,403=>'CUR010_UC006_PAY_ACL',409=>'CUR010_UC006_PAY_CONFLICT',422=>'CUR010_UC006_PAY_VALIDATION',
+            default=>'CUR010_UC006_PAY_UNAVAILABLE',
+        };
+        $source=$reply['source']??null;
+        if (!is_string($source)||!preg_match('/^[A-Za-z0-9_.-]{1,100}:[0-9]+$/D',$source)) $source=null;
+        if (!is_string($action)||!in_array($action,['status','preview','execute','apply_operator_course','academic','communicate','link_preview','link_block'],true)) $action='unknown';
+        error_log('CUR010_UC006_REPLY action='.$action.' http='.(int)$http.' reason='.$reason.' source='.($source??'-'));
+        throw new Cur010Uc006PayFailure($reason,$action,(int)$http,$source);
     }
 
     private function call(string $actor, array $roles, array $payload, bool $allowMissing = false): array

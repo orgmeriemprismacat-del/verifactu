@@ -85,6 +85,22 @@ try {
     }
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    // The bulk operation has its own live course-state ACL and continuous
+    // admission. Do not apply an unrelated individual UI role list to that
+    // exact child; all individual callers keep their original ACL.
+    $courseScoped=false;
+    $hasCur010Context=array_key_exists('cur010_context',$payload);
+    if ($hasCur010Context) {
+        $cur010Context=$payload['cur010_context'];unset($payload['cur010_context']);
+        if (!is_array($cur010Context)||in_array('PAYMENT_CHANNEL',(array)($actor['roles']??[]),true))
+            throw SifException::forbidden('CUR010_CHILD_BINDING_UNVERIFIED');
+        $intraScope=ConnectionFactory::makeLegacyIntranet($config);
+        (new \Prisma\Sif\Service\PaymentLinkIntranetAcl())->assertCourseStateAllowed($intraScope,(string)$actor['actor_id']);
+        $webScope=ConnectionFactory::makeLegacy($config);
+        (new \Prisma\Sif\Service\Cur010HmacEconomics(
+            $db,$webScope,(string)$actor['actor_id'],(array)$actor['roles']))->authorizeOrdinaryCommand($cur010Context,$payload);
+        $courseScoped=true;
+    }
     $cancellationConfig = $config['enrollment_cancellation'] ?? [];
     $previewRoles = (array) (
         $cancellationConfig['preview_roles'] ?? []
@@ -133,7 +149,7 @@ try {
     );
 
     if ($action === 'preview') {
-        assertCancellationRole(
+        if (!$courseScoped) assertCancellationRole(
             $actor,
             array_merge($previewRoles, $manageRoles),
             'preview'
@@ -163,7 +179,7 @@ try {
         return;
     }
 
-    if ($action !== 'execute') { assertCancellationRole($actor, $manageRoles, 'manage'); }
+    if ($action !== 'execute' && !$courseScoped) { assertCancellationRole($actor, $manageRoles, 'manage'); }
 
     if ($action==='specialist_preview') {
         // Existing signed manage role, no new actor permission or capability.
@@ -210,6 +226,10 @@ try {
             )
         );
         if ($case === null) {
+            if ($courseScoped) {
+                JsonResponse::send(['ok'=>false,'error'=>'CUR010_UC006_CASE_NOT_FOUND'],404);
+                return;
+            }
             throw SifException::notFound(
                 'Cancellation case not found'
             );
@@ -222,6 +242,8 @@ try {
             );
         }
 
+        if ($courseScoped && (int)$case['ENROLLMENT_ID']!==$payload['id_insc'])
+            throw SifException::conflict('CUR010_CHILD_BINDING_UNVERIFIED');
         $response=cancellationCaseResponse($case);
         if (($response['decision']['mode']??null)==='INTRA_2008' && getenv('SIF_ENV')==='development'
             && getenv('SIF_CANCELLATION_2008_PAID')==='1') {
@@ -309,6 +331,8 @@ try {
 
     // Apply only an already published, independently signed individual decision.
     if (in_array($action,['apply_signed','apply_operator','apply_operator_course'],true)) {
+        if ($courseScoped&&getenv('SIF_CANCELLATION_2008_PAID')!=='1')
+            throw SifException::forbidden('CUR010_UC006_PAY_PAID_DISABLED');
         if (($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
             || getenv('SIF_CANCELLATION_2008_PAID')!=='1' || ($action==='apply_signed' && getenv('SIF_CANCELLATION_2008_SIGNED_APPROVAL')!=='1')
             || in_array('PAYMENT_CHANNEL',(array)($actor['roles']??[]),true))
@@ -330,7 +354,7 @@ try {
         $web->exec("SET time_zone='+00:00'");
         $intra=ConnectionFactory::makeLegacyIntranet($config);
         if ($intra===$db || $intra===$web) throw SifException::forbidden('Separate authority connection required');
-        $authority=new \Prisma\Sif\Service\EnrollmentCancellationRouteAuthority($intra);
+        $authority=new \Prisma\Sif\Service\EnrollmentCancellationRouteAuthority($intra,$courseScoped);
         $ticket=$payload['ticket'];
         if(in_array($action,['apply_operator','apply_operator_course'],true)){
             $courseCancellation=$action==='apply_operator_course';
@@ -366,8 +390,8 @@ try {
         $context['changeset'] = ['scope' => 'ENROLLMENT_CANCELLATION_EXECUTION'];
         $result = (new CompositePaymentActionService(new PaymentActionGateway(
             $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
-        )))->run($context, function (\PDO $db) use ($payload, $actor, $manageRoles, $makeExecutor): array {
-            assertCancellationRole($actor, $manageRoles, 'manage');
+        )))->run($context, function (\PDO $db) use ($payload, $actor, $manageRoles, $makeExecutor,$courseScoped): array {
+            if (!$courseScoped) assertCancellationRole($actor, $manageRoles, 'manage');
             $decision = $payload['decision'] ?? null;
             if (!is_array($decision)) {
                 throw SifException::validation(
@@ -471,14 +495,34 @@ try {
         'Unknown enrollment cancellation action'
     );
 } catch (\Throwable $exception) {
-    if(($action??null)==='apply_operator_course'
+    if(($action??null)==='apply_operator_course' && (!($hasCur010Context??false)||($courseScoped??false))
         &&($exception instanceof \DomainException || ($exception instanceof SifException && $exception->getCode()===409))
         &&in_array($exception->getCode(),[0,409],true)){
         $reason=$exception->getMessage()==='CUR010_HISTORICAL_RECEIPT_REVIEW'
             ?'CUR010_HISTORICAL_RECEIPT_REVIEW':'CUR010_UC006_ECONOMIC_REVIEW';
-        error_log('CUR010_UC006_PAY_REVIEW request='.($request??'-').' reason='.$reason
-            .' source='.basename($exception->getFile()).':'.$exception->getLine());
-        JsonResponse::send(['ok'=>false,'error'=>$reason],409);
+        $source=\Prisma\Sif\Service\Cur010HmacEconomics::failureSource($exception);
+        error_log('CUR010_UC006_PAY_REVIEW request='.($request??'-').' reason='.$reason.' source='.$source);
+        JsonResponse::send(['ok'=>false,'error'=>$reason,'source'=>$source],409);
+    } elseif (($hasCur010Context??false)) {
+        $errno=$exception instanceof PDOException?(int)($exception->errorInfo[1]??0):0;
+        $code=(int)$exception->getCode();
+        $status=in_array($code,[401,403,404,409,422,503],true)?$code:503;
+        $reason=in_array($exception->getMessage(),['CUR010_CHILD_BINDING_UNVERIFIED','CUR010_LEASE_LOST',
+            'CUR010_ORIGINAL_ROOT_MISSING','CUR010_PAY_GATE','CUR010_CHILD_SCOPE','CUR010_UC006_PAY_PAID_DISABLED'],true)?$exception->getMessage():
+            match(true) {
+                in_array($errno,[1054,1146,1305],true)=>'CUR010_UC006_PAY_SCHEMA',
+                in_array($errno,[1044,1045,1142,1143,1227,1370],true)=>'CUR010_UC006_PAY_GRANTS',
+                in_array($errno,[1205,1213],true)=>'CUR010_UC006_PAY_LOCK',
+                in_array($status,[401,403],true)=>'CUR010_UC006_PAY_ACL',
+                $status===409=>'CUR010_UC006_PAY_CONFLICT',
+                $status===422=>'CUR010_UC006_PAY_VALIDATION',
+                default=>'CUR010_UC006_PAY_UNAVAILABLE',
+            };
+        $source=\Prisma\Sif\Service\Cur010HmacEconomics::failureSource($exception);
+        $safeAction=in_array($action??null,['status','preview','execute','apply_operator_course','academic','communicate'],true)?$action:'-';
+        $child=is_int($payload['id_insc']??null)?$payload['id_insc']:0;
+        error_log('CUR010_UC006_PAY_FAIL action='.$safeAction.' child='.$child.' http='.$status.' reason='.$reason.' source='.$source.' mysql_errno='.$errno);
+        JsonResponse::send(['ok'=>false,'error'=>$reason,'source'=>$source],$status);
     }else JsonResponse::fromThrowable($exception);
 }
 
