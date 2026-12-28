@@ -5759,3 +5759,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-MULTILINIA-TPV-RETORNS-TRANSFERENCIES-2026-12-28-01
 
 [Retorn TPV indirecte, titularitats i conciliació històrica](DEC-UC004-MULTILINIA-TPV-RETORNS-TRANSFERENCIES-2026-12-28-01.md): Retorn TPV indirecte amb origen Redsys acreditat, reserves de línies lliures de titularitats diferents amb dret provat, conciliació de dèbit/crèdit de transferències històriques i partició exacta PACK/GRUP. Terminals heterogenis i casos sense evidència inequívoca en revisió; MySQL/HTTP/TPV reals NV, cap flag.
+
+### 28/12/2026 · DEC-INTRA-FAC036-TPV-EXTERN-ESPECIALISTES-2026-12-28-01
+
+[Conciliació TPV extern especialitzada amb F1 existent](DEC-INTRA-FAC036-TPV-EXTERN-ESPECIALISTES-2026-12-28-01.md): propietari privat de rebut i repartiment acreditat per pagador; PACK/GRUP, USOC entitat, REGAL i UC004 natiu; reserva d'àlies i recuperació postcommit. Migració additiva 000098, cap flag activat. No GO: primera emissió especialitzada sense cobertura, quota alumne USOC fora d'UC004 natiu, grafs multireceptor i QA MySQL/HTTP DEV pendents.

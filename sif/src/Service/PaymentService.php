@@ -287,6 +287,8 @@ final class PaymentService
     /** A custody claim may never be reused by an invoice/WEB post-persist callback. */
     public static function assertNotCustodyKey(string $key):void
     {
+        if(str_starts_with(strtoupper($key),ManualExternalTpvInvoiceReceipt::PREFIX)&&!ManualExternalTpvInvoiceReceipt::activeKey($key))
+            throw \Prisma\Sif\Exception\SifException::conflict('Payment is owned by specialist external TPV reconciliation');
         if(str_starts_with(strtoupper($key),ManualExternalTpvReceipt::PREFIX))
             throw \Prisma\Sif\Exception\SifException::conflict('Payment is owned by external TPV reconciliation');
         if (str_starts_with(strtoupper($key),'FAC044|CUSTODY_BALANCE|')
