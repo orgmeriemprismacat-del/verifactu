@@ -5,6 +5,10 @@ require __DIR__.'/../app/IntranetTpvIncident.php';
 final class TpvTestMailer {
     public string $Host='formacio.prisma.cat', $SMTPSecure='tls', $Username='secretaria@formacio.prisma.cat', $From='secretaria@formacio.prisma.cat';
     public string $Subject='[DEV QA] Incidència Analitzador TPV · 0123456789abcdef';
+    public string $Password='test-only',$Sender='',$Helo='',$Debugoutput='',$AuthType='';
+    public int $SMTPDebug=0;
+    public array $SMTPOptions=[];
+    public function isSMTP():void{}
     public bool $SMTPAuth=true;
     public int $Port=587,$sends=0;
     public array $to=[['qa@prisma.cat','QA']],$cc=[],$bcc=[],$attachments=[];
@@ -28,6 +32,26 @@ foreach (['to'=>[['external@example.com','']], 'cc'=>[['other@prisma.cat','']], 
     $m=new TpvTestMailer;$m->$field=$value;
     check(MailConfig::sendTpvIncidentQa($m,'qa@prisma.cat')==='blocked'&&$m->sends===0,$field);
 }
+// Workspace relay is restricted to this manual DEV QA channel, never the generic mail path.
+$workspace=new TpvTestMailer;
+$workspace->From='secretaria@prisma.cat';
+check(!MailConfig::configure($workspace,$workspace->From,'',$workspace->From),'generic Workspace remains disabled');
+check(MailConfig::configureTpvIncidentQa($workspace,$workspace->From,'',$workspace->From,'qa@prisma.cat'),'Workspace QA configure');
+check($workspace->Host==='smtp-relay.gmail.com'&&$workspace->SMTPAuth===false&&$workspace->Password===''&&$workspace->Username===''&&$workspace->Port===587&&$workspace->SMTPSecure==='tls'&&$workspace->Sender===$workspace->From,'Workspace IP relay config');
+check(MailConfig::send($workspace)===false&&$workspace->sends===0,'global Workspace mail stays OFF');
+check(MailConfig::sendTpvIncidentQa($workspace,'qa@prisma.cat')==='sent'&&$workspace->sends===1,'scoped Workspace QA delivery');
+foreach (['Host'=>'formacio.prisma.cat','SMTPAuth'=>true,'Username'=>'secretaria@prisma.cat','Password'=>'wrong','Sender'=>'other@prisma.cat','Helo'=>'other.example','to'=>[['external@example.com','']],'cc'=>[['other@prisma.cat','']],'bcc'=>[['other@prisma.cat','']],'attachments'=>['a'],'Subject'=>'Other mail','SMTPSecure'=>''] as $field=>$value) {
+    $copy=clone $workspace;$copy->sends=0;$copy->$field=$value;
+    check(MailConfig::sendTpvIncidentQa($copy,'qa@prisma.cat')==='blocked'&&$copy->sends===0,'Workspace denial '.$field);
+}
+check(!MailConfig::configureTpvIncidentQa($workspace,'secretaria@prisma.cat','','other@prisma.cat','qa@prisma.cat'),'wrong sender');
+check(!MailConfig::configureTpvIncidentQa($workspace,'secretaria@prisma.cat','','secretaria@prisma.cat','other@prisma.cat'),'wrong QA');
+$comvive=new TpvTestMailer;
+check(MailConfig::configureTpvIncidentQa($comvive,$comvive->From,'test-only',$comvive->From,'qa@prisma.cat')&&$comvive->SMTPAuth===true&&$comvive->Host==='formacio.prisma.cat','Comvive QA configure');
+check(!MailConfig::configureTpvIncidentQa($comvive,$comvive->From,'',$comvive->From,'qa@prisma.cat'),'Comvive password required');
+putenv('SIF_NOTIFICATION_SMTP_ENABLED=0');
+check(!MailConfig::configureTpvIncidentQa($workspace,$workspace->From,'',$workspace->From,'qa@prisma.cat')&&MailConfig::sendTpvIncidentQa($workspace,'qa@prisma.cat')==='blocked','Workspace runtime off');
+putenv('SIF_NOTIFICATION_SMTP_ENABLED=1');
 putenv('SIF_DEV_SMTP_TEST_RECIPIENT=external@example.com');
 check(IntranetTpvIncident::deliver([])['code']==='SMTP_QA_RECIPIENT_INVALID','invalid destination');
 putenv('SIF_DEV_SMTP_TEST_RECIPIENT=');
@@ -70,7 +94,7 @@ $lookup=new ReflectionMethod(IntranetTpvIncident::class,'readSecretariatProfile'
 foreach ([
     [[],true,'SMTP_PROFILE_MISSING'],
     [['secretaria@formacio.prisma.cat|test-only|Secretaria','secretaria@formacio.prisma.cat|test-only|Secretaria'],true,'SMTP_PROFILE_AMBIGUOUS'],
-    [['secretaria@prisma.cat|test-only|Secretaria'],true,'SMTP_PROFILE_INVALID'],
+    [['secretaria@example.com|test-only|Secretaria'],true,'SMTP_PROFILE_INVALID'],
     [['secretaria@formacio.prisma.cat||Secretaria'],true,'SMTP_PROFILE_INVALID'],
     [['bad'],true,'SMTP_PROFILE_INVALID'],
     [[],false,'SMTP_PROFILE_QUERY'],
@@ -80,5 +104,9 @@ foreach ([
 }
 $reader=new TpvProfileReader(['secretaria@formacio.prisma.cat|test-only|Secretaria']);
 check($lookup->invoke(null,fn()=>$reader)===['auth'=>['secretaria@formacio.prisma.cat','test-only','Secretaria']]&&$reader->closed,'unique authorized profile');
+$reader=new TpvProfileReader(['secretaria@prisma.cat||Secretaria']);
+check($lookup->invoke(null,fn()=>$reader)===['auth'=>['secretaria@prisma.cat','','Secretaria']]&&$reader->closed,'migrated Workspace profile without password');
+$reader=new TpvProfileReader(['secretaria@prisma.cat|obsolete-not-used|Secretaria']);
+check($lookup->invoke(null,fn()=>$reader)===['auth'=>['secretaria@prisma.cat','','Secretaria']]&&$reader->closed,'never use legacy password for Workspace');
 check($lookup->invoke(null,fn()=>throw new RuntimeException('private connection error'))===['code'=>'SMTP_PROFILE_CONNECTION'],'connection diagnostic');
 echo "PASS SMTP Secretariat profile diagnostics; no secrets or SMTP transport used\n";
