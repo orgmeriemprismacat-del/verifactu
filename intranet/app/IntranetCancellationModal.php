@@ -96,14 +96,14 @@ final class IntranetCancellationModal
         [$fields,$signature]=self::mailFields($e,$paid);
         $out = '';
         if ($paid !== null) {
-            $out .= '<details data-student><summary>Previsualitza el correu a l’alumne/a</summary>';
+            $out .= '<details data-student><summary>Previsualitza el correu a l’alumne/a</summary><p data-preview-warning hidden></p><div data-preview-content>';
             foreach ($choices as $key=>$label) {
                 $mail=!empty($e['specialistWithdrawal'])
                     ? self::specialistMessage($e,false)
                     : self::message($e,$paid,$key,null,false);
                 $out .= '<article hidden data-mail="'.$key.'"><b>'.self::h($mail['subject']).'</b>'.$mail['body'].'</article>';
             }
-            $out .= $signature.'</details>';
+            $out .= $signature.'</div></details>';
         }
         $c=$e["course"]??[];
         $end = (string)($c['DATAF'] ?? '');
@@ -175,7 +175,7 @@ final class IntranetCancellationModal
         $out = '<section class="pr-baixa"'.($specialist?' data-specialist="1"':'').' data-paid="'.($paid ?? '').'"><div class="pr-baixa-course"><h3>'.self::h($e['course']['TITOL'] ?? $e['CURS'] ?? '').'</h3>'
             .'<p>'.self::h(trim(($e['NOM'] ?? '').' '.($e['COGNOMS'] ?? ''))).' · Aula '.self::h($e['Grup'] ?? '').'</p><div class="pr-metrics">';
         foreach ($metrics as $label=>$value) {
-            $out .= '<div><small>'.$label.'</small><b class="'.($label==='Pagat' && $paid?'text-danger':'').'">'.self::h($value).'</b></div>';
+            $out .= '<div><small>'.$label.'</small><b class="'.($label==='Pagat' && ($balance['paid_cents']??$paid)?'text-danger':'').'">'.self::h($value).'</b></div>';
         }
         $out .= '</div><p class="pr-document">'.(!empty($p['FACTURA_RELACIONADA'])
             ?'Referència WEB · '.self::h($p['FACTURA_RELACIONADA'])
@@ -216,11 +216,12 @@ final class IntranetCancellationModal
             $out .= $paid === 0 ? '<p>Sense pagament a WEB. No es prepara cap devolució.</p>' : '<p>Pagament no verificat. Tractament econòmic no disponible.</p>';
         }
         $out .= '<div role="status" data-info><p data-guidance></p><p class="pr-reserve" data-reserve hidden></p></div>'
+            .'<button type="button" class="btn btn-outline-secondary" data-show-refunds hidden>Consulta Gestió de devolucions</button>'
             .$warnings.'<p class="pr-tax" data-tax hidden></p><label for="prisma-cancellation-observations">Observacions internes<span data-agreement-required hidden> *</span></label>
             <textarea id="prisma-cancellation-observations" class="form-control" rows="2" maxlength="1500" aria-describedby="prisma-cancellation-agreement"></textarea>
             <p id="prisma-cancellation-agreement" class="small" hidden>Si es conserven diners, indica l’acord, les condicions i la referència de l’evidència. Les observacions no substitueixen l’autorització econòmica segons els permisos de l’apartat ni la revisió fiscal.</p>
             <label><input type="checkbox" id="prisma-cancellation-notify"> No enviar correu a l’alumne/a</label>
-            <p class="pr-copies">Es mantenen els avisos a Resguard i Inscripcions. L’avís a tutoria segueix les condicions habituals.</p></fieldset>';
+            <p class="pr-copies">Resguard i Inscripcions rebran l’avís intern encara que marquis la casella. L’avís al tutor manté les condicions habituals.</p></fieldset>';
         if ($active) {
             try { $out .= self::previews($e,$paid,$choices); }
             catch (Throwable $error) { $out .= '<p>Previsualització no disponible.</p>'; }
