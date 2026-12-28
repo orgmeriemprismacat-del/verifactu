@@ -17,8 +17,14 @@ function node(key) {
 let status=node('status'),tiles=names.map(n=>Object.assign(node(n),{getAttribute:()=>n}));
 const metrics={length:tiles.length,text(v){tiles.forEach(x=>x.text(v));return this;},each(fn){tiles.forEach((x,i)=>fn.call(x,i));}};
 const transferActions=node('transfer-actions'),specialistActions=node('specialist-actions'),specialistPanel=node('specialist-panel'),freeTransfer=node('free-transfer'),giftChoice=Object.assign(node('gift-choice'),{hidden:true}),attrs={};
-const view={0:{isConnected:true},attr(k,v){if(v===undefined)return attrs[k];attrs[k]=v;return this;},
-    find(q){if(q==='.v12-wallet-source')return status;if(q==='.v12-free-transfer')return freeTransfer;if(q==='.v12-gift-right-choice')return giftChoice;
+const incoming=node('incoming'),outgoing=node('outgoing'),note=node('note');
+const view={closest(){return this;},0:{isConnected:true},attr(k,v){if(v===undefined)return attrs[k];attrs[k]=v;return this;},
+    find(q){
+        if(q==='.v12-transfer-amount')return {text(v){incoming.text(v);outgoing.text(v);}};
+        if(q==='.v12-transfer-in')return incoming;
+        if(q==='.v12-transfer-out')return outgoing;
+        if(q.startsWith('.v12-reservation-note'))return note;
+        if(q==='.v12-wallet-source')return status;if(q==='.v12-free-transfer')return freeTransfer;if(q==='.v12-gift-right-choice')return giftChoice;
         if(q==='.v12-specialist-money')return specialistPanel;if(q.includes('MULTI'))return specialistActions;if(q.startsWith('[data-wallet-action='))return transferActions;return metrics;}};
 context.$=x=>{
     if(typeof x==='object')return x;
@@ -32,7 +38,9 @@ context.read=(action,data)=>{
     const r={done(fn){this.success=fn;return this;},fail(fn){this.failure=fn;return this;},always(fn){this.finish=fn;return this;}};
     requests.push(r);return r;
 };
+context.refreshPaymentBalance=()=>({});
 vm.createContext(context);
+vm.runInContext(src.slice(src.indexOf('    function rowWalletAvailability('),src.indexOf('    function rowWalletReviewText(')),context);
 vm.runInContext(src.slice(start,end),context);
 context.mountWalletSummary(view);
 assert.equal(requests.length,1);
@@ -41,10 +49,12 @@ assert(refresh.disabled);
 refresh.handlers.click();assert.equal(requests.length,1);
 const valid={ok:true,id:42,coverage:'SELECTED_ENROLLMENT_WALLET',read_only:true,status:'CALCULATED',
     metrics:{original:10000,returned:null,retained:5000,available:2500,committed:0,undecided:1200}};
-requests[0].success(valid);requests[0].finish();
+requests[0].success({...valid,transfers:{incoming_cents:0,outgoing_cents:1200}});requests[0].finish();
+assert.match(incoming.value,/0,00/);assert.match(outgoing.value,/12,00/);assert.match(note.value,/12,00/);
 assert.match(tiles[0].value,/100,00/);assert.equal(tiles[1].value,'No acreditat');
 assert.match(tiles[3].value,/25,00/);assert.match(tiles[4].value,/0,00/);
 refresh.handlers.click();assert(tiles.every(x=>x.value==='No acreditat'));
+assert.equal(incoming.value,'No acreditat');assert.equal(outgoing.value,'No acreditat');assert.equal(note.value,'');
 requests[1].success({...valid,id:43});requests[1].finish();assert(tiles.every(x=>x.value==='No acreditat'));
 refresh.handlers.click();
 requests[2].success({...valid,metrics:{...valid.metrics,available:'2500'}});requests[2].finish();

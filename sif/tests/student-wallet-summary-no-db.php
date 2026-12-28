@@ -14,6 +14,16 @@ $source=['ledger_cents'=>5000,'web_cents'=>5000,'protected_cents'=>1000,'receipt
 $cases=['reserved'=>2000,'confirmed'=>2000,'confirmed_verified'=>true,'committed'=>800,'undecided'=>1200];
 $view=Cases::availabilityForLots($source,['lot-a'=>2000]);
 $result=Wallet::project(42,$source,$view,$cases);
+$withTransfers=$source;
+$withTransfers['movement_diagnostic']+=['incoming_transfer_cents'=>1200,'outgoing_transfer_cents'=>1200];
+$gross=Wallet::project(42,$withTransfers,$view,$cases);
+checkWallet($gross['transfers']===['incoming_cents'=>1200,'outgoing_cents'=>1200]);
+checkWallet(IntranetEnrollmentWalletReader::project($gross,42)===$gross);
+checkWallet(!isset(Wallet::project(42,$withTransfers,$view,null)['transfers']));
+foreach ([null,[],['incoming_cents'=>0,'outgoing_cents'=>-1],['incoming_cents'=>'0','outgoing_cents'=>0]] as $badFlow) {
+    try {IntranetEnrollmentWalletReader::project(array_replace($gross,['transfers'=>$badFlow]),42);checkWallet(false);}
+    catch (UnexpectedValueException) {checkWallet(true);}
+}
 checkWallet($result['status']==='CALCULATED');
 checkWallet($result['metrics']===['original'=>7000,'returned'=>2000,'retained'=>3000,'available'=>2000,'committed'=>800,'undecided'=>1200]);
 checkWallet(IntranetEnrollmentWalletReader::project($result,42)===$result);
