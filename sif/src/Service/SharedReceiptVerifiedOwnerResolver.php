@@ -91,6 +91,11 @@ final class SharedReceiptVerifiedOwnerResolver
                     ||($route['coverage_fingerprint']??null)!==$managed['coverage_fingerprint']) {
                     throw SifException::conflict('Managed receipt certificate no longer current for this charge');
                 }
+                try {
+                    CourseReceiptOwnershipSource::assertCurrent($db,$row,$lifecycle);
+                } catch (\Throwable $e) {
+                    throw SifException::conflict('Managed receipt certificate independent source no longer current');
+                }
             }
             if ($payer !== null && ($payer['type'] !== $type || $payer['ref'] !== $ref)) {
                 throw SifException::conflict('One external Redsys CHARGE has conflicting real payers');

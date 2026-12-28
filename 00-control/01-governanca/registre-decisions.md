@@ -5641,3 +5641,7 @@ Meriem demana recuperar el disseny pactat del correu de factura, revisar els cas
 ### 28/12/2026 · DEC-INTRA-UC004-CORREU-UNIC-2026-12-28-01
 
 **Acordada per Meriem:** [unificar correu fiscal UC004 i enllaç PAY; adaptar modalitats vinculades al disseny PrisMa](DEC-INTRA-UC004-CORREU-UNIC-2026-12-28-01.md). Supera parcialment la separació automàtica de la invitació i la plantilla v1 nova a DEC-INTRA-MANUAL-CORREU-TPV-2026-12-28-01. Versions antigues intactes, custòdia i saldo revalidats abans d'SMTP, còpia interna separada, cap flag, DDL ni canvi d'ACL. Proves locals PASS; MySQL/HTTP/SMTP/Redsys i DEV/PRE/PROD NV.
+
+### 28/12/2026 · DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28
+
+[Decisió i operació](DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28.md): font independent de titularitat CURS a FAC-044, transport privat de peticions signades i revalidació. Sense activar flags ni certificar cobraments automàticament.
