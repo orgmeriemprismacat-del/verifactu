@@ -18,14 +18,28 @@ final class RefundRegistrationEvidenceVerifier
 
     public function verify(array $document, string $sourceBytes): array
     {
-        $keys = [
-            'version', 'key_id', 'environment', 'external_refund_id', 'provider',
-            'method', 'reference', 'bank', 'status', 'amount', 'currency', 'settled_at',
-            'source_evidence_sha256', 'verified_by', 'verified_at', 'beneficiary',
-            'allocations', 'notification', 'signature',
-        ];
-        if(array_key_exists('redsys_origin',$document))$keys[]='redsys_origin';
-        self::keys($document,$keys);
+        self::assertEnvelopeFields($document, true);
+        $publicKey = $this->authorizedPublicKey($document);
+        if (!function_exists('sodium_crypto_sign_verify_detached')) {
+            throw SifException::unavailable('Refund evidence signature verification is unavailable');
+        }
+        $signature = is_string($document['signature']) ? base64_decode($document['signature'], true) : false;
+        $payload = $document;
+        unset($payload['signature']);
+        if ($signature === false || strlen($signature) !== SODIUM_CRYPTO_SIGN_BYTES
+            || !sodium_crypto_sign_verify_detached($signature, self::signingMessage($payload), $publicKey)) {
+            throw SifException::conflict('Refund evidence signature is invalid');
+        }
+        self::validatePayload($payload, $sourceBytes);
+        $payload['evidence_id'] = self::documentId($document);
+        return $payload;
+    }
+
+    /** Public-key policy only. The independent issuer can pin exactly the
+     * same provider, method and environment before asking a signer to sign.
+     * This method never proves an attestation or authorizes a payment. */
+    public function authorizedPublicKey(array $document): string
+    {
         $policy = $this->config['refund_registration'] ?? [];
         if (($policy['evidence_configuration_error'] ?? false) === true) {
             throw SifException::unavailable('Refund verification key configuration is unavailable');
@@ -42,18 +56,33 @@ final class RefundRegistrationEvidenceVerifier
             || !in_array($document['provider'], (array) ($key['providers'] ?? []), true)) {
             throw SifException::conflict('Refund evidence source is not authorized for this environment and method');
         }
-        if (!function_exists('sodium_crypto_sign_verify_detached')) {
-            throw SifException::unavailable('Refund evidence signature verification is unavailable');
-        }
-        $signature = is_string($document['signature']) ? base64_decode($document['signature'], true) : false;
         $publicKey = hex2bin($key['public_key_hex']);
-        $payload = $document;
-        unset($payload['signature']);
-        if ($signature === false || strlen($signature) !== SODIUM_CRYPTO_SIGN_BYTES
-            || $publicKey === false
-            || !sodium_crypto_sign_verify_detached($signature, self::signingMessage($payload), $publicKey)) {
-            throw SifException::conflict('Refund evidence signature is invalid');
-        }
+        if ($publicKey === false) throw SifException::conflict('Refund evidence public key is invalid');
+        return $publicKey;
+    }
+
+    private static function assertEnvelopeFields(array $document, bool $signed): void
+    {
+        $keys = [
+            'version', 'key_id', 'environment', 'external_refund_id', 'provider',
+            'method', 'reference', 'bank', 'status', 'amount', 'currency', 'settled_at',
+            'source_evidence_sha256', 'verified_by', 'verified_at', 'beneficiary',
+            'allocations', 'notification',
+        ];
+        if($signed)$keys[]='signature';
+        if(array_key_exists('redsys_origin',$document))$keys[]='redsys_origin';
+        self::keys($document,$keys);
+    }
+
+    /** Structural and money-contract validation only, shared with the
+     * external issuer. Never accepts unsigned evidence into custody. */
+    public static function validatePayload(array $payload, string $sourceBytes): void
+    {
+        self::assertEnvelopeFields($payload, false);
+        $environment=$payload['environment'];
+        if($payload['version']!==self::VERSION||!is_string($environment)||self::environment($environment)!==$environment)
+            throw SifException::conflict('Invalid refund attestation version or environment');
+        self::text($payload['key_id'],80);
         if ($payload['status'] !== 'SETTLED' || $payload['currency'] !== 'EUR'
             || !in_array($payload['method'], ['REDSYS', 'TRANSFERENCIA', 'MANUAL'], true)) {
             throw SifException::conflict('Refund evidence does not attest a settled EUR return');
@@ -161,8 +190,6 @@ final class RefundRegistrationEvidenceVerifier
             }
             self::text($payload['notification']['evidence_ref'], 160);
         }
-        $payload['evidence_id'] = self::documentId($document);
-        return $payload;
     }
 
     /** Optional signed rights over exact intermediate credits; never a fiscal-owner alias. */
