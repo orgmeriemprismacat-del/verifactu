@@ -14,7 +14,7 @@ final class CourseCancellationAcademicEffects
      * The owner retains transaction and continuous lease, and supplies a
      * fresh durable facts reader. No committing or ACK generation here.
      */
-    public static function stageFromManifest(PDO $web,array $manifest,Closure $readFacts):array
+    public static function stageFromManifest(PDO $web,array $manifest,Closure $readFacts,bool $validateOnly=false):array
     {
         require_once __DIR__.'/CourseCancellationBatchPlan.php';
         if (getenv('SIF_ENV')!=='development' || !$web->inTransaction()
@@ -29,7 +29,16 @@ final class CourseCancellationAcademicEffects
         if (!$ready()) throw new DomainException('CUR010_MANIFEST_FINALIZATION_REVIEW');
         $state=['ACTIU'=>'1','PENDENT'=>'P'][$manifest['previous_state']??'']??'';
         return self::stage($web,$manifest['event_uuid'],(int)$manifest['year'],$manifest['month'],
-            $manifest['course_code'],$state,static fn(PDO $db,array $context):bool=>$db===$web && $ready());
+            $manifest['course_code'],$state,static function(PDO $db,array $context)use($web,$manifest,$ready):bool {
+                if ($db!==$web||!$ready()) return false;
+                foreach ($manifest['children'] as $c) {
+                    $r=self::rows($web,'SELECT ID,`INSC CURS` AS state,MOTIU_BAIXA FROM inscripcions WHERE ID=? AND `ANY`=? AND MES=? AND CURS=? FOR UPDATE',
+                        [$c['enrollment_id'],$manifest['year'],$manifest['month'],$manifest['course_code']]);
+                    if (count($r)!==1||(int)$r[0]['ID']!==$c['enrollment_id']||$r[0]['state']!=='X'||$r[0]['MOTIU_BAIXA']!==$manifest['reason'])
+                        throw new DomainException('CUR010_EDITION_CHILD_SNAPSHOT_REVIEW');
+                }
+                return true;
+            },$validateOnly);
     }
 
     /** Exact post-write readback, usable both inside the WEB transaction and
@@ -41,13 +50,13 @@ final class CourseCancellationAcademicEffects
             throw new DomainException('CUR010_EDITION_SNAPSHOT_REVIEW');
         $year=(int)$manifest['year'];$month=$manifest['month'];$course=$manifest['course_code'];$key=[$year,$month,$course];
         $ed=self::rows($web,'SELECT `ANY`, MES, CURS, ESTAT, ID_AULA FROM curs WHERE `ANY`=? AND MES=? AND CURS=?',$key);
-        if (count($ed)!==1 || [(string)$ed[0]['ANY'],(string)$ed[0]['MES'],(string)$ed[0]['CURS']]!==[(string)$year,$month,$course]
+        if (count($ed)!==1 || [(string)$ed[0]['ANY'],str_pad((string)$ed[0]['MES'],2,'0',STR_PAD_LEFT),(string)$ed[0]['CURS']]!==[(string)$year,$month,$course]
             || (string)$ed[0]['ESTAT']!=='0' || (int)$ed[0]['ID_AULA']<1) throw new DomainException('CUR010_EDITION_SNAPSHOT_REVIEW');
         $room=(int)$ed[0]['ID_AULA'];
         $owners=self::rows($web,'SELECT `ANY`, MES, CURS FROM curs WHERE ID_AULA=?',[$room]);
         $a=self::rows($web,"SELECT AULA, ID_CUHO FROM aula WHERE ID_AULA=? AND AULA='A'",[$room]);
         $l=self::rows($web,"SELECT AULA, DNI_TUTOR, ID_CUHO, codi_udg FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? AND AULA='A'",$key);
-        if (count($owners)!==1 || [(string)$owners[0]['ANY'],(string)$owners[0]['MES'],(string)$owners[0]['CURS']]!==[(string)$year,$month,$course]
+        if (count($owners)!==1 || [(string)$owners[0]['ANY'],str_pad((string)$owners[0]['MES'],2,'0',STR_PAD_LEFT),(string)$owners[0]['CURS']]!==[(string)$year,$month,$course]
             || count($a)!==1 || $a[0]['AULA']!=='A' || (string)$a[0]['ID_CUHO']!=='13'
             || count($l)!==1 || $l[0]['AULA']!=='A' || (string)$l[0]['DNI_TUTOR']!=='0'
             || (string)$l[0]['ID_CUHO']!=='13' || $l[0]['codi_udg']!=='')
@@ -87,7 +96,7 @@ final class CourseCancellationAcademicEffects
      * Missing or ambiguous evidence -> no effects. No browser data.
      */
     public static function stage(PDO $web, string $event, int $year, string $month,
-        string $course, string $expected, ?Closure $assertReady = null): array
+        string $course, string $expected, ?Closure $assertReady = null, bool $validateOnly=false): array
     {
         if (!$web->inTransaction() || $web->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql'
             || $web->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION || $assertReady === null) {
@@ -110,7 +119,7 @@ final class CourseCancellationAcademicEffects
         $key = [$year,$month,$course];
         $ed = self::rows($web, 'SELECT `ANY`, MES, CURS, ESTAT, ID_AULA FROM curs
             WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE', $key);
-        if (count($ed)!==1 || [(string)$ed[0]['ANY'],(string)$ed[0]['MES'],(string)$ed[0]['CURS']]!==[(string)$year,$month,$course]
+        if (count($ed)!==1 || [(string)$ed[0]['ANY'],str_pad((string)$ed[0]['MES'],2,'0',STR_PAD_LEFT),(string)$ed[0]['CURS']]!==[(string)$year,$month,$course]
             || (string)$ed[0]['ESTAT']!==$expected) {
             // Already target is not an ACK. Owner must recover the persisted event.
             throw new DomainException('CUR010_STALE_OR_ALREADY_TARGET');
@@ -118,7 +127,7 @@ final class CourseCancellationAcademicEffects
         $roomId = filter_var($ed[0]['ID_AULA'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
         if ($roomId === false) throw new DomainException('CUR010_CLASSROOM_REVIEW');
         $owners = self::rows($web, 'SELECT `ANY`, MES, CURS FROM curs WHERE ID_AULA=? FOR UPDATE', [$roomId]);
-        if (count($owners)!==1 || [(string)$owners[0]['ANY'],(string)$owners[0]['MES'],(string)$owners[0]['CURS']]!==[(string)$year,$month,$course]) {
+        if (count($owners)!==1 || [(string)$owners[0]['ANY'],str_pad((string)$owners[0]['MES'],2,'0',STR_PAD_LEFT),(string)$owners[0]['CURS']]!==[(string)$year,$month,$course]) {
             throw new DomainException('CUR010_SHARED_CLASSROOM_REVIEW');
         }
         $roomSql = "SELECT AULA, ID_CUHO FROM aula WHERE ID_AULA=? AND AULA='A' FOR UPDATE";
@@ -135,6 +144,7 @@ final class CourseCancellationAcademicEffects
         if ($assertReady($web,$context)!==true || !$web->inTransaction()) {
             throw new DomainException('CUR010_HANDOFF_UNVERIFIED');
         }
+        if ($validateOnly) return $context+['status'=>'ACADEMIC_PREFLIGHT','committed'=>false];
         // Exactly the original academic effects and AULA A scope. No writes
         // to enrollment, payment, invoice, or any unrelated room.
         self::write($web,"UPDATE aula SET ID_CUHO=13 WHERE ID_AULA=? AND AULA='A'",[$roomId]);

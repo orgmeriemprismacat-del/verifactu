@@ -6104,6 +6104,10 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 
 [Paritat HTML i targetes de decisió](DEC-FAC044-DECISIO-TARGETES-2026-12-28-08.md): aprovació explícita de Meriem de mantenir l'opció A i afegir targetes explicatives als botons reals originals en Pendent de decidir. ACL i handlers intactes; accions de prova read-only deshabilitades amb el motiu; cap flag/SQL/cron. Sis suites Node PASS; visual i funcional DEV NV.
 
+### 28/12/2026 · DEC-CUR010-FINALITZACIO-RECUPERACIO-2026-12-28-01
+
+[CUR-010 · Revisió del circuit fins al tancament](./DEC-CUR010-FINALITZACIO-RECUPERACIO-2026-12-28-01.md): sentinel de factura buit i recuperació del REVIEW original, rectificació íntegra de F1 exclusiva no cobrada via UC074/UC005 i ACK FAC044 sense expedient, cadena històrica en conciliació FAC044, avisos amb els quatre mètodes del scope CUR010 i preflight acadèmic abans del PREPARE. Tests PHP/Node i lint locals PASS; DEV HTTP/MySQL/SMTP i FTP NV, cap flag/SQL/cron. No inferir rebuts ni commit en cas d'incertesa.
+
 ### 28/12/2026 · DEC-INTRA-FAC036-PARITAT-RESULTAT-2026-12-28-01
 
 [Factura manual · paritat visual i resultat autorefrescable](DEC-INTRA-FAC036-PARITAT-RESULTAT-2026-12-28-01.md): acord Meriem; diagnòstic previ UC023 sense saltar la conciliació, targetes i línies comunes, resultat amb lectura periòdica i correu opcional independent v4; versions prèvies conservades. Flags intactes, DEV NV.
