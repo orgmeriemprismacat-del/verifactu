@@ -11,8 +11,27 @@ final class Cur010CommandDiagnostics
     }
     public static function beforeEffects():bool
     { return in_array(self::$stage,['AUTHORIZATION','RUNTIME_COMPOSITION','LEASE','WEB_SCHEMA','CANCELLATION_COMPOSITION','ORDINARY_ADMISSION'],true); }
+    /** Exact allowlist of pre-root child failures; never expose raw SQL or personal data. */
+    public static function childOwnerReason(Throwable $error):?string
+    {
+        $code=$error->getMessage();
+        return $error instanceof DomainException&&$error->getCode()===409
+            &&in_array($code,['CUR010_OWNER_AMBIGUOUS',
+                'CUR010_OWNER_SHARED_RECEIPT',
+                'CUR010_OWNER_CERTIFICATE',
+                'CUR010_OWNER_UNVERIFIED',
+                'CUR010_OWNER_UC006_DISABLED',
+                'CUR010_OWNER_UC006_PAID_DISABLED',
+                'CUR010_OWNER_INTRA_FAC044_DISABLED',
+                'CUR010_OWNER_INTRA_FAC044_ACL',
+                'CUR010_OWNER_PAY_FAC044_ACL',
+                'CUR010_OWNER_PAY_FAC044_DISABLED',
+                'CUR010_OWNER_PAY_SPECIALIST_SCHEMA',
+                'CUR010_OWNER_WEB_CHILD_SCHEMA'],true)?$code:null;
+    }
     public static function classify(Throwable $error):string
     {
+        if (($reason=self::childOwnerReason($error))!==null) return $reason;
         $safe=['CUR010_ADMISSION_UNQUALIFIED','CUR010_ADMISSION_SCHEMA_REQUIRED','CUR010_ADMISSION_BUSY','CUR010_ORIGINAL_ROOT_MISSING','CUR010_WEB_SCHEMA_UNAVAILABLE','CUR010_ADMISSION_TABLE_REQUIRED',
             'CUR010_PAY_GATE','CUR010_PAY_ACL','CUR010_PAY_CONNECTION','CUR010_PAY_SCHEMA_UNAVAILABLE','CUR010_ECONOMIC_API_UNAVAILABLE','CUR010_EDITION_BUSY',
             'CUR010_LEASE_LOST','CUR010_ADMISSION_LOST','CUR010_ROSTER_CHANGED','CUR010_ORIGINAL_RECOVERY_REQUIRED','CUR010_RECOVERY_DEVELOPER_ONLY'];
