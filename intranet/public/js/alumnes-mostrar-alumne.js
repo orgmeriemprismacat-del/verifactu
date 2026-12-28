@@ -433,7 +433,7 @@
         };
         if (!control.length || !Object.prototype.hasOwnProperty.call(icons,name)) return;
         // Only trusted static vectors; IDs, permissions, accessible names and handlers stay on the control.
-        control.removeClass('material-icons').empty().append($(icons[name]).attr('class','v12-outline-icon').attr('focusable','false'));
+        control.attr('data-v12-icon',name).removeClass('material-icons').empty().append($(icons[name]).attr('class','v12-outline-icon').attr('focusable','false'));
     }
     function decorateStudent() {
         decorateProfileSections();
@@ -892,7 +892,7 @@
                     render(id,null,false,denied?'ACCESS_DENIED':null);
                     delete available[id];
                     renderBalances();
-                    if (denied) while(cursor<ids.length) render(ids[cursor++],null,false,'ACCESS_DENIED');
+                    // A denial for one enrollment is not proof of denial for every other enrollment.
                 })
                 .always(function(){
                     rowWalletRequests=rowWalletRequests.filter(function(item){return item!==req;});
@@ -2383,11 +2383,6 @@
         var editButton = enrollment.find('.prisma-edit-enrollment').insertAfter(enrollment.children('.titol-apartat').first());
         editButton.contents().filter(function () { return this.nodeType === 3; }).remove();
         var editLabel = $('<span class="ms-1"></span>').appendTo(editButton);
-        var identityGroup = enrollment.find('.v12-field-group[data-tab="1"]').first();
-        if (identityGroup.length) {
-            var identityActions = $('<div class="info-identity-actions"></div>').appendTo(identityGroup);
-            enrollment.children('.prisma-identity-preview-open, .prisma-identity-projection-open').appendTo(identityActions);
-        }
         payment.addClass('info-payment');
         course.addClass('info-course');
         decorateInfoContext(course, enrollment, payment);
@@ -2502,23 +2497,8 @@
             mountReminder(body.find('#prisma-academic-payment'));
         }
         $('#dades-personals .editar-apartat').remove();
-        if (canEdit) {
-            [['#dades-personals','general'],['#prisma-academic-enrollment','enrollment']].forEach(function (item) {
-                var section=$(item[0]);
-                if (section.length && !section.find('.prisma-identity-preview-open, .prisma-identity-projection-open').length) {
-                    var projectionRead=$('meta[name="prisma-identity-projection-read"]').length;
-                    var enabled=projectionRead?$('meta[name="prisma-identity-projection"]').length:$('meta[name="prisma-identity-preview"]').length;
-                    var target = item[1] === 'general' ? section.find('.v12-profile-actions').first() : section.find('.info-identity-actions').first();
-                    if (!target.length) target = section;
-                    target.append($('<button type="button" class="btn btn-outline-secondary btn-sm"></button>')
-                        .addClass(projectionRead?'prisma-identity-projection-open':'prisma-identity-preview-open')
-                        .attr('data-scope',item[1]).prop('disabled',!enabled)
-                        .text(projectionRead?(enabled?'Corregeix identitat acadèmica (històric preservat)':'Correcció acadèmica no disponible'):
-                            (enabled?'Revisa DNI i correu acadèmic':'Edició de DNI i correu pendent de coordinació PAY')));
-                }
-            });
-        }
-        $('.prisma-identity-preview-open, .prisma-identity-projection-open').toggle(canEdit && !personalEditor && !personalSaveInFlight);
+        // Identity correction belongs to Editar, not to the read-only profile header.
+        $('.prisma-identity-preview-open, .prisma-identity-projection-open').remove();
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('.prisma-course-change-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('.prisma-cancellation-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
@@ -2912,7 +2892,6 @@
             }
         }
         personalEditor = context;
-        if (scope === 'enrollment') section.find('.info-identity-actions button').hide();
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment, .v3-reminder-open').hide();
         var saveAction = '<button id="prisma-personal-save" type="button" class="btn btn-primary me-2" disabled>Desa</button>';
         var cancelAction = '<button id="prisma-personal-cancel" type="button" class="btn btn-secondary">Cancel·la</button>';
@@ -2988,6 +2967,27 @@
                 if (scope === 'payment' && context.fields.length && window.PrismaPaymentPreview) {
                     window.PrismaPaymentPreview.mount($, context.section, function (fields) { mountTerms(context, fields); });
                     if (focusTerms) context.section.find('.v3-proposal details').first().find('input').first().trigger('focus');
+                }
+                // Keep the separately authorized identity operation inside the ordinary editor.
+                // Never discard pending form changes to enter this independent audited operation.
+                var projectionRead=$('meta[name="prisma-identity-projection-read"]').length;
+                var identityEnabled=projectionRead?$('meta[name="prisma-identity-projection"]').length:$('meta[name="prisma-identity-preview"]').length;
+                if (identityEnabled && (scope==='general' || (scope==='enrollment' && context.infoTab==='1'))) {
+                    $('<button type="button" class="btn btn-outline-secondary btn-sm ms-2"></button>')
+                        .text('Corregir DNI / correu')
+                        .attr('title','Correcció de la matrícula seleccionada sense alterar la facturació històrica')
+                        .on('click',function(){
+                            if (!personalContextCurrent(context) || mutationBusy() || personalSaveInFlight || context.conflict) return;
+                            var dirty=context.fields.some(function(field){
+                                var control=$('#prisma-personal-'+field.key);
+                                var previous=field.appendOnly || field.old===null ? '' : field.old;
+                                if (field.multiline) previous=previous.replace(/\r\n?/g,'\n');
+                                return control.length && String(control.val()||'')!==previous;
+                            });
+                            if (dirty) { personalStatus('Desa o cancel·la els canvis abans de corregir el DNI o el correu.',true); return; }
+                            clearPersonalEditor();
+                            startIdentityPreview(scope,!!projectionRead);
+                        }).appendTo(section.find('#prisma-personal-editor-actions'));
                 }
                 $('#prisma-personal-save').prop('disabled', !context.fields.length);
                 if (scope === 'enrollment' && !context.fields.length) {
@@ -4286,7 +4286,6 @@
         $(document).on('click', '.prisma-edit-enrollment', function () {
             startPersonalEdit('enrollment');
         });
-        $(document).on('click', '.prisma-identity-preview-open, .prisma-identity-projection-open', function () { startIdentityPreview(String($(this).attr('data-scope')||''), $(this).hasClass('prisma-identity-projection-open')); });
         $(document).on('click', '.prisma-edit-payment', function () {
             startPersonalEdit('payment');
         });

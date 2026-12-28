@@ -21,15 +21,25 @@ final class IntranetEnrollmentWalletReader
         if (getenv('SIF_ENV')!=='development'||getenv('INTRA_PENDING_REFUNDS_DEV')!=='1'
             ||getenv('SIF_UC042_ECONOMIC_UI_ENABLED')!=='1'||getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED')!=='1')
             throw new RuntimeException('Consulta de disponibilitat SIF no habilitada.',503);
-        self::assertRefundAccess($user);
+        try {
+            self::assertRefundAccess($user);
+        } catch (RuntimeException $error) {
+            if ($error->getCode()===403) error_log('INTRA_STUDENT_WALLET_READ_DENIED stage=INTRANET_ACL');
+            throw $error;
+        }
         require_once __DIR__.'/IntranetEnrollmentEconomicHistory.php';
         require_once __DIR__.'/SifAuthenticatedActor.php';
         require_once __DIR__.'/PendingRefundInbox.php';
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
         $roles=array_values(array_unique(array_merge($roles,['FAC044_READ'])));
-        $response=PendingRefundInbox::dispatch($actor,$roles,
-            ['action'=>'wallet_summary','enrollment_id'=>$id,'dni'=>$dni]);
+        try {
+            $response=PendingRefundInbox::dispatch($actor,$roles,
+                ['action'=>'wallet_summary','enrollment_id'=>$id,'dni'=>$dni]);
+        } catch (RuntimeException $error) {
+            if ($error->getCode()===403) error_log('INTRA_STUDENT_WALLET_READ_DENIED stage=PAY_ACL');
+            throw $error;
+        }
         $result=self::project($response,$id);
         IntranetEnrollmentEconomicHistory::assertEnrollment($id,$dni);
         return $result;

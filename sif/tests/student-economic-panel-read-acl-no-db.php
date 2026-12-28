@@ -36,7 +36,7 @@ final class StudentAclQueryDouble extends PDOStatement {
     private array $result=[];
     public function __construct(private array $data,private bool $account) {}
     public function execute(?array $params=null):bool {
-        $this->result=$this->account?$this->data:($this->data[$params[0]]??[]);
+        $this->result=$this->account?$this->data:array_merge(...array_map(fn($route)=>$this->data[$route]??[], $params));
         return true;
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {return $this->result;}
@@ -60,6 +60,15 @@ denied(fn()=>StudentConsultationSectionAcl::readRoles(new StudentAclDatabaseDoub
 denied(fn()=>StudentConsultationSectionAcl::readRoles(new StudentAclDatabaseDouble($routes),$actor,'/other/'));
 $missing=$routes;unset($missing[$refundRoute]);
 denied(fn()=>StudentConsultationSectionAcl::readRoles(new StudentAclDatabaseDouble($missing),$actor,$refundRoute));
+$currentRefundRoute='/facturacio/gestio-devolucions/';
+$current=$missing;$current[$currentRefundRoute]=[['ROLS_VISUALITZAR'=>'43|']];
+check(StudentConsultationSectionAcl::readRoles(new StudentAclDatabaseDouble($current),$actor,$refundRoute)===['42'],'Moved refund route grants the same independently verified VIEW permission');
+denied(fn()=>StudentConsultationSectionAcl::readRoles(new StudentAclDatabaseDouble($current),array_replace($actor,['roles'=>['42']]),$refundRoute));
+$ambiguous=$routes;$ambiguous[$currentRefundRoute]=$current[$currentRefundRoute];
+denied(fn()=>StudentConsultationSectionAcl::readRoles(new StudentAclDatabaseDouble($ambiguous),$actor,$refundRoute));
+$duplicateRefund=$current;$duplicateRefund[$currentRefundRoute][]=['ROLS_VISUALITZAR'=>'43|'];
+denied(fn()=>StudentConsultationSectionAcl::readRoles(new StudentAclDatabaseDouble($duplicateRefund),$actor,$refundRoute));
+
 $duplicate=$routes;$duplicate[$invoiceRoute][]=['ROLS_VISUALITZAR'=>'43|'];
 denied(fn()=>StudentConsultationSectionAcl::readRoles(new StudentAclDatabaseDouble($duplicate),$actor,$invoiceRoute));
 $zero=new InternalStudentEconomicScopeResolver($allowed);

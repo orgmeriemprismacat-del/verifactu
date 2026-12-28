@@ -169,6 +169,16 @@ balanceRequests.at(-1).reject(403);
 assert.equal(balanceRequests.length,deniedCount);
 assert.match(badge(records[11],'v12-payment-balance').value,/sense permís/);
 ctx.invalidateRowWallets();
+// A 403 for one exact enrollment cannot hide another independently verified balance.
+records=[row(81),row(82),row(83)];ctx.loadRowWallets();
+const initialWallets=requests.slice(-2);
+initialWallets[0].reject(403);
+assert.equal(requests.at(-1).data.id,'83');
+assert.match(badge(records[0],'v12-wallet-availability').value,/sense permís/);
+initialWallets[1].resolve(reply(82,{metrics:{...metrics,available:0}}));
+requests.at(-1).resolve(reply(83));
+assert.match(badge(records[2],'v12-wallet-availability').value,/35,00.*disponibles/);
+ctx.invalidateRowWallets();
 enabled=false;const count=requests.length;ctx.loadRowWallets();
 assert.equal(requests.length,count);assert.match(records[0].c.badges[0].value,/no acreditada/);
 assert(!page.includes('/js/alumnes-mostrar-alumne-economica-sif.js'));
