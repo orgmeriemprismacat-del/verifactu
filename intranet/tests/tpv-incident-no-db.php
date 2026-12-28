@@ -9,7 +9,7 @@ function denied(callable $f,int $code): void {
 $session=['dev_csrf'=>'fixture-login'];$rows=[];
 foreach (['HISTORICAL','MATCHED','IGNORED','REVIEW','MISSING_SOURCE','SIF_UNAVAILABLE','DUPLICATE','CONFLICT','INCOMPLETE','POSSIBLE_MATCH'] as $i=>$status)
     $rows[]=['record'=>$i+2,'status'=>$status,'holder'=>'TEST','order'=>'000000000001','concept'=>'<script>test</script>',
-        'type'=>'AUTHORIZATION','eur_cents'=>8000,'legacy_status'=>'ORDER_CANDIDATE','sif_status'=>'MISSING_SOURCE','reasons'=>['TEST']];
+        'type'=>'AUTHORIZATION','eur_cents'=>8000,'legacy_status'=>'ORDER_CANDIDATE','sif_status'=>'MISSING_SOURCE','reasons'=>['NO_SIF_MOVEMENT']];
 $result=['rows'=>$rows,'sif_available'=>false,'history_available'=>true,'sif_diagnostic'=>['code'=>'TPV_PAY_QUERY','reference'=>'0123456789abcdef','http_status'=>503]];
 IntranetTpvIncident::remember($session,'secretaria',$result,1000);
 $tokens=array_column($result['rows'],'incident_token');
@@ -21,6 +21,10 @@ $calls=0;$deliver=function(array $mail)use(&$calls):string{
     check(str_contains($mail['html'],'TPV_PAY_QUERY')&&str_contains($mail['html'],'80,00 €'),'diagnostics and amount');
     check(str_contains($mail['html'],'&lt;script&gt;')&&!str_contains($mail['html'],'<script>'),'escape CSV');
     check(str_contains($mail['html'],'&lt;b&gt;revisar&lt;/b&gt;'),'escape observations');
+    check(preg_match('/^Incidència Analitzador TPV · Només a GESTIÓ · [a-f0-9]{16}$/D',$mail['subject'])===1,'triage subject');
+    check(str_contains($mail['html'],'No hi ha moviment corresponent al SIF'),'readable reason');
+    check(strpos($mail['html'],'Observacions de Secretaria')<strpos($mail['html'],'Operació comunicada'),'observations first');
+    check(strpos($mail['html'],'Comprovacions')<strpos($mail['html'],'Informació tècnica per a suport'),'technical section last');
     return 'sent';
 };
 denied(fn()=>IntranetTpvIncident::report($session,'other',$tokens[0],'',$deliver,1001),409);

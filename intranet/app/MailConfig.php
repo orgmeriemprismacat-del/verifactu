@@ -221,7 +221,7 @@ final class MailConfig {
                 || $mailer->getCcAddresses()!==[] || $mailer->getBccAddresses()!==[]
                 || $mailer->getAttachments()!==[]
                 || $mailer->SMTPSecure!=='tls' || (int)$mailer->Port!==self::PORT
-                || !preg_match('/^\[DEV QA\] Incidència Analitzador TPV · [a-f0-9]{16}$/D',$mailer->Subject))
+                || !preg_match('/^\[DEV QA\] Incidència Analitzador TPV · (?:(?:Registrat al SIF|Evidència pendent|Només a GESTIÓ|Possible coincidència|No registrat|Pendent|Discrepància|Duplicat|No comprovat|Per revisar|Ignorat) · )?[a-f0-9]{16}$/D',$mailer->Subject))
                 return 'blocked';
             $domain=self::domain($mailer->From);
             if ($domain==='prisma.cat') {

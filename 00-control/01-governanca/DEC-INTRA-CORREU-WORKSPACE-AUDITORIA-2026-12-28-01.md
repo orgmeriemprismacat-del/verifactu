@@ -17,3 +17,7 @@
 ## Seguiment FAC-001 · error SMTP_LIBRARY
 
 Després de #2539, referència DEV 8144e1651b5c52e7. La càrrega de la llibreria és anterior al transport; no acredita connexió SMTP. El carregador privat admet la font PHPMailer ja versionada a PAY/SIF, instal·lada localment al domini INTRANET mitjançant FTP; preserva autoloaders privats i rebutja fitxers incomplets, symlinks i conflictes. [Guia exacta de desplegament](../../intranet/app/EXTERNAL_DEPENDENCIES_2026-11-04.md). Prova real de llibreria local i 14 regressions PASS; SMTP/FTP NV. Cap flag ni ACL modificats.
+
+## Seguiment FAC-001 · format de correu
+
+A petició de Meriem, millorar la llegibilitat de la incidència. Capçalera PrisMa, estat amb el color de l'analitzador, motiu redactat, observacions de Secretaria al principi, dades de l'operació i comprovacions agrupades; codis i referències tècniques conservats al final. Assumpte amb categoria fixa i referència, sense dades personals. MailConfig admet únicament les categories explícites del mateix flux i conserva l'assumpte antic, controls DEV QA i bloqueig genèric. No canvia cap destinatari, regla de classificació, enviament, persistència ni flag. Lint i proves focals PHP WASM PASS sense SMTP real; visualització en client de correu/desplegament NV.
