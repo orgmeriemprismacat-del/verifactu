@@ -43,6 +43,11 @@ check(!in_array('PENDING_STUDENTS_NOTIFIED', $pending['messages'][0]['requires']
 check($pending['delivery_enabled'] === false, 'Preview cannot deliver');
 check($pending === $p->preview($s), 'Deterministic replay');
 check(str_contains($pending['messages'][0]['html'], '&lt;prova&gt;'), 'Escaped HTML');
+$noTutor=$p->preview(array_replace($s,['tutors'=>[['name'=>'PENDENT']]]));
+check(count($noTutor['messages'])===1 && $noTutor['messages'][0]['recipient_role']==='ARCHIVE','single internal fallback');
+check($noTutor['messages'][0]['recipient']==='archive@example.invalid' && $noTutor['messages'][0]['reply_to']==='secretary@example.invalid','archive and internal reply');
+check($noTutor['messages'][0]['payment_link_scope']===null && !str_contains($noTutor['messages'][0]['html'],'Els alumnes estan avisats'),'truthful fallback without PAY or student message');
+check(count($p->preview(array_replace($s,['tutors'=>[]]))['messages'])===1,'empty tutor inventory same fallback');
 $s['previous_state'] = 'PENDENT';
 $s['target_state'] = 'ACTIU';
 $active = $p->preview($s);

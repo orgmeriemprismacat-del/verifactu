@@ -26,6 +26,16 @@ $students = [
 ];
 $p = $c::noticePlan('evt-1','P',$tutors,$students);
 check(count($p) === 1 && $p[0]['type'] === 'TUTOR_PENDING', 'pending tutor only');
+$fallback=$c::noticePlan('evt-1','P',[], $students);
+check(count($fallback)===1 && $fallback[0]['type']==='ARCHIVE_PENDING','one internal notice without tutor');
+check($fallback===$c::noticePlan('evt-1','P',[['DNI'=>'PLACEHOLDER','NOM'=>'PENDENT']],[]),'placeholder same fallback');
+check(!isset($fallback[0]['tutor_id'],$fallback[0]['enrollment_id']) && $fallback[0]['key']!==$p[0]['key'],'no fictitious recipient');
+check(count($c::noticePlan('evt-1','P',[['DNI'=>'T1','NOM'=>'Tutor'],['DNI'=>'T2','NOM'=>'Segon']],[]))===2,'two original tutor lots, no added archive');
+check($c::noticePlan('evt-1','1',[],[])===[],'activation unchanged');
+$intent=$fallback[0]+['target_state'=>'P','previous_state'=>'1'];
+$c::validateIntent($intent);
+check(rejected(fn()=>$c::validateIntent($intent+['tutor_id'=>'fake'])),'cannot add tutor to internal notice');
+check(rejected(fn()=>$c::validateIntent(array_replace($intent,['previous_state'=>'P']))),'no repeat pending notice');
 $a = $c::noticePlan('evt-2','1',$tutors,$students);
 check(count($a) === 3 && array_column(array_slice($a,1),'enrollment_id') === [1,2], 'only legacy eligible');
 check($a === $c::noticePlan('evt-2','1',$tutors,$students), 'stable replay keys');

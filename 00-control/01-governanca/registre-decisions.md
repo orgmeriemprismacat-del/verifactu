@@ -5735,3 +5735,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-MULTILINIA-RETORNS-INDIRECTES-2026-12-28-01
 
 [Retorns indirectes, rectificatives i reserves](DEC-UC004-MULTILINIA-RETORNS-INDIRECTES-2026-12-28-01.md): propietari separat de la caixa i de les aplicacions de crèdit USOC; expedient de retorn per línia lliure no nativa després de correcció signada; debit històric CREDIT_CREATE agrupat acreditat i verificació reforçada de reserva mixta nativa. 19 contractes i 22 proves SQLite independents PASS; límits multiorigen i ajustos sense prova documentats; MySQL/HTTP/Sodium NV, cap flag activat.
+
+### 28/12/2026 · DEC-CUR010-PENDENT-AVIS-SECRETARIA-2026-12-28-01
+
+**ACORDADA expressament per Meriem («1. FEM-HO»):** si no hi ha tutor elegible en passar realment a PENDENT, enviar només un avís al resguard de Secretaria; amb tutor es mantenen els dos sobres originals, no un tercer. [Decisió](./DEC-CUR010-PENDENT-AVIS-SECRETARIA-2026-12-28-01.md). SUPERADA PARCIALMENT la regla original de 15/12 només en aquest supòsit. Selecció en memòria, postcommit, DEV QA, cap ACK tutor ni avís alumne, cap flag. Contractes locals PASS, SMTP/MySQL/desplegament NV.

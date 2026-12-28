@@ -73,6 +73,14 @@ eq($result,['status'=>'ACADEMIC_APPLIED','state'=>'PENDENT','changed'=>true,'com
 eq($db->steps,[],'pending SQL consumed');eq(end($db->events),'NOTICES_DELIVERED','delivered after commit');
 eq($notices[0]['type'],'TUTOR_PENDING','notice type');eq($notices[0]['event_id'],$id,'notice correlation');
 
+$noTutorSteps=$pendingSteps;
+$noTutorSteps[4]=['JOIN rel_cuho',[7],[['DNI'=>'PLACEHOLDER','NOM'=>'PENDENT']]];
+$db=new CourseStateCompositionDb([...$noTutorSteps,$state('P')]);
+$m=new IntranetCourseStateManager($db,$notice,$ready);
+$result=$m->confirm('operator',$ed,'ACTIU','PENDENT','',$id,null);
+eq($result['communications'],['selected'=>1,'accepted'=>0,'qa'=>1,'review'=>0,'not_sent'=>0,'archive_only'=>true],'pending archive-only result');
+eq(array_column($notices,'type'),['ARCHIVE_PENDING'],'one internal intent after commit');
+eq($db->steps,[],'no other academic writes');
 $activeSteps=[$engines,$state('P'),$stage('P'),['SELECT codi_udg FROM cursos',$legacy,[['codi_udg'=>'#']]],$tutor,
     ['SELECT ID, ', $legacy,[['ID'=>9,'INSC CURS'=>'0','correu_pendent_inici'=>'1','correu_pendent_inici_gen'=>'0']]],
     ['UPDATE curs SET ESTAT=', ['1',...$legacy,'P'],[],1],

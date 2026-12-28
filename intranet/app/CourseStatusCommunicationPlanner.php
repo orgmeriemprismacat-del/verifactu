@@ -57,15 +57,17 @@ final class CourseStatusCommunicationPlanner
         $event = self::field($intent, 'event_id');
         $type = self::field($intent, 'type');
         $target = match ($type) {
-            'TUTOR_PENDING' => 'P',
+            'TUTOR_PENDING', 'ARCHIVE_PENDING' => 'P',
             'TUTOR_ACTIVATED', 'STUDENT_ACTIVATED' => '1',
             default => throw new InvalidArgumentException('Unsupported CUR010 intent'),
         };
         $student = $type === 'STUDENT_ACTIVATED';
-        $identity = $student ? ($intent['enrollment_id'] ?? null) : self::field($intent, 'tutor_id');
+        $archive = $type === 'ARCHIVE_PENDING';
+        $identity = $archive ? 'ARCHIVE' : ($student ? ($intent['enrollment_id'] ?? null) : self::field($intent, 'tutor_id'));
         if (($student && (!is_int($identity) || $identity < 1))
             || !preg_match('/^[A-Za-z0-9._:-]{1,128}$/D', $event)
             || ($intent['target_state'] ?? null) !== $target
+            || ($archive && array_intersect_key($intent, array_flip(['tutor_id','enrollment_id','payment_link_policy'])) !== [])
             || ($student && ($intent['payment_link_policy'] ?? null) !== 'RESOLVE_AUTHORIZED_AT_SEND')
             || ($intent['key'] ?? null) !== hash('sha256', json_encode([$event, $type, $identity], JSON_THROW_ON_ERROR))) {
             throw new InvalidArgumentException('Invalid CUR010 notice intent');
@@ -100,6 +102,14 @@ final class CourseStatusCommunicationPlanner
             || self::field($snapshot, 'edition_id') !== (string)$year . $course . $month
             || ($snapshot['classroom_id'] ?? null) !== $classroom) {
             throw new InvalidArgumentException('Notice and edition snapshot do not match');
+        }
+        if ($archive) {
+            if (($snapshot['tutors'] ?? null) !== [] || ($snapshot['students'] ?? null) !== [])
+                throw new InvalidArgumentException('Internal pending notice must have no personal recipients');
+            $plan = $this->preview($snapshot);
+            if (count($plan['messages']) !== 1 || $plan['messages'][0]['recipient_role'] !== 'ARCHIVE')
+                throw new InvalidArgumentException('Invalid internal pending notice');
+            return ['intent_key' => $intent['key']] + $plan;
         }
         $collection = $student ? 'students' : 'tutors';
         $rows = $snapshot[$collection] ?? null;
@@ -430,6 +440,14 @@ final class CourseStatusCommunicationPlanner
                 $personal = self::address($t, 'personal_email');
                 $append($kind, $id, 'TUTOR_PERSONAL', $personal, $secretary, $subject, $html, $requires, null, $tutorName, $secretaryName);
             }
+        }
+        if ($to === 'PENDENT' && $messages === []) {
+            // Fallback only with no eligible tutor. No claim that students
+            // have already been notified, and no fabricated personal Reply-To.
+            $html = "<p>El curs <strong style='color: #496baa'>$course</strong> de l’edició $monthText ($month/$year), amb inici $start, s’ha marcat com a pendent de començar.</p>"
+                . "<p>En el moment del canvi no hi havia cap tutor actiu elegible per a l’avís. Recordeu que els alumnes s’avisen des de l’apartat Avís cursos pendents.</p>";
+            $append('PENDENT_ARCHIVE','ARCHIVE','ARCHIVE',$archive,$secretary,$subject,$html,
+                ['TRANSITION_COMMITTED'],null,$secretaryName,$secretaryName);
         }
         if ($to !== 'PENDENT') {
             foreach ($s['students'] as $a) {

@@ -66,6 +66,6 @@ checkCourseStatusUi(!str_contains($css,'dashed currentColor') && str_contains($c
 checkCourseStatusUi(str_contains($js,'No executat: el lot') && str_contains($js,'not_started===true'));
 checkCourseStatusUi(str_contains($css,'--cs-ui-revision:20261228-2') && str_contains($js,"getPropertyValue('--cs-ui-revision').trim() !== '20261228-2'"));
 checkCourseStatusUi(str_contains($css,'.course-status-dialog{border:0;') && str_contains($css,'.course-status-change-course small{display:block}'));
-checkCourseStatusUi(str_contains($js,'Cap tutor actiu elegible') && str_contains($js,'Lots de comunicació') && str_contains($js,'CUR010_ADMISSION_COLUMN_REQUIRED'));
-checkCourseStatusUi(str_contains($js,'no s’ha generat cap correu al tutor ni al resguard de Secretaria') && str_contains($js,'Cada lot complet correspon a dos correus: tutor i resguard de Secretaria'));
+checkCourseStatusUi(str_contains($js,'No s’ha acreditat cap avís de PENDENT') && str_contains($js,'Lots de comunicació') && str_contains($js,'CUR010_ADMISSION_COLUMN_REQUIRED'));
+checkCourseStatusUi(str_contains($js,'Avís exclusiu al resguard de Secretaria perquè no hi havia tutor elegible') && str_contains($js,'Cada lot complet correspon a dos correus: tutor i resguard de Secretaria'));
 echo "CUR-010 UI pure checks PASS (public readiness remains absent)\n";
