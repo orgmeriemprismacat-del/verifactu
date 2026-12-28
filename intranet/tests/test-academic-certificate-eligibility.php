@@ -45,6 +45,15 @@ $check(IntranetAcademicCertificateService::eligible(array_replace($row, [
 $check(!IntranetAcademicCertificateService::eligible(array_replace($row, [
     'actiu'=>true, 'acabat'=>false, 'inscrit'=>'X',
 ]), 'INSCRIT'), 'cancelled active enrollment denied');
+$check(IntranetAcademicCertificateService::availableMode($row) === 'FINAL', 'all courses final');
+$check(IntranetAcademicCertificateService::availableMode(array_replace($row, ['futur'=>true,'acabat'=>false,'inscrit'=>'0','certificat'=>''])) === 'INSCRIT', 'all courses upcoming');
+$check(IntranetAcademicCertificateService::availableMode(array_replace($row, ['actiu'=>true,'acabat'=>false,'certificat'=>''])) === 'INSCRIT', 'all courses active');
+$check(IntranetAcademicCertificateService::availableMode(array_replace($row, ['actiu'=>true])) === 'FINAL', 'last day with approved result');
+$check(IntranetAcademicCertificateService::availableMode(array_replace($row, ['actiu'=>true,'certificat'=>''])) === 'INSCRIT', 'last day without academic result');
+$check(IntranetAcademicCertificateService::availableMode(array_replace($row, ['certificat'=>''])) === null, 'finished without academic result disabled');
+$check(IntranetAcademicCertificateService::availableMode(array_replace($row, ['pagament'=>null])) === null, 'unknown payment disabled');
+$check(IntranetAcademicCertificateService::availableMode(array_replace($row, ['inscrit'=>'C'])) === null, 'changed enrollment disabled');
+$check(IntranetAcademicCertificateService::availableMode(array_replace($row, ['edition'=>'JORNADA','estat'=>'1'])) === 'FINAL', 'real jornada result');
 $check(IntranetAcademicCertificateService::id('3000037') === 3000037, 'valid enrollment id');
 foreach (['', '0', '-1', '1 OR 1=1', '../1', '2147483648'] as $invalid) {
     try { IntranetAcademicCertificateService::id($invalid); throw new Exception('accepted'); }

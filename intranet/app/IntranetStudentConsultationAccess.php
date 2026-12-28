@@ -106,7 +106,7 @@ final class IntranetStudentConsultationAccess
      * HTML. Sanitize that HTML before injecting it into the live document.
      * Also strip unsupported course-change/cancellation and economic writes.
      */
-    public static function readOnlyHtml(string $html, string $view): string
+    public static function readOnlyHtml(string $html, string $view, ?array $certificateModes = null): string
     {
         if (strlen($html) > 2500000 || !class_exists(DOMDocument::class)) {
             throw new RuntimeException('Resposta de consulta no disponible', 503);
@@ -134,6 +134,20 @@ final class IntranetStudentConsultationAccess
             }
             foreach (iterator_to_array($xpath->query('//*[@class]')) as $node) {
                 $classes = preg_split('/\s+/', $node->getAttribute('class')) ?: [];
+                // The original list category is not an academic certificate status
+                // (all records and active jornadas can carry a final icon).
+                if ($view === 'student' && $certificateModes !== null && $node instanceof DOMElement
+                    && strtolower($node->tagName) === 'i'
+                    && array_intersect($classes, ['cns-certificat','cns-certificat-inscrit','cns-certificat-hide','cns-certificat-inscrit-hide'])
+                    && preg_match('/^certificat-([1-9][0-9]{0,9})$/D', $node->getAttribute('id'), $match) === 1) {
+                    $mode = $certificateModes[(int)$match[1]] ?? null;
+                    $class = $mode === 'INSCRIT' ? 'cns-certificat-inscrit'
+                        : ($mode === 'FINAL' ? 'cns-certificat' : 'cns-certificat-hide no-disponible');
+                    $label = $mode === 'INSCRIT' ? 'Consulta el certificat d’inscripció'
+                        : ($mode === 'FINAL' ? 'Consulta el certificat de finalització' : 'El certificat no està disponible');
+                    $node->setAttribute('class', 'fa-solid fa-file-signature ms-2 ' . $class);
+                    $node->setAttribute('title', $label);
+                }
                 // Replace, rather than enable, the legacy icon: other UC002
                 // and UC106 scripts must never see the original modal/control.
                 if ($view === 'student' && $node instanceof DOMElement

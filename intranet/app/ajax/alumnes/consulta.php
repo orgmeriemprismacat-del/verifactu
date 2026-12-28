@@ -486,7 +486,15 @@ try {
             $intranet=$legacyRenderer();
             $html = $intranet->mostrarInformacioUsuari_Alumnes($dni, $label);
             $stage = 'SANITIZE_STUDENT';
-            $html = IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
+            require_once $root.'/app/IntranetAcademicCertificateService.php';
+            try {
+                $certificateModes = IntranetAcademicCertificateService::availableModes($dni);
+            } catch (Throwable $certificateError) {
+                // Certificate unavailability must not block other student actions.
+                error_log('INTRA_ACADEMIC_CERTIFICATE_LIST_UNAVAILABLE class='.get_class($certificateError));
+                $certificateModes = [];
+            }
+            $html = IntranetStudentConsultationAccess::readOnlyHtml($html, 'student', $certificateModes);
             require_once $root.'/app/IntranetStudentProfileDetails.php';
             $html = IntranetStudentProfileDetails::enrich($html,$dni);
             $stage = 'WEB_STUDENT_ENROLLMENT_SCOPE';

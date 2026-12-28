@@ -525,6 +525,10 @@
                         icon.hasClass('cns-certificat-inscrit-hide');
                     var mode = icon.hasClass('cns-certificat-inscrit') ? 'cns-certificat-inscrit' : 'cns-certificat';
                     var label = icon.attr('title') || 'Consulta certificat';
+                    if (mode === 'cns-certificat-inscrit' && !canEdit) {
+                        unavailable = true;
+                        label = 'Cal permís d’edició per consultar el certificat d’inscripció';
+                    }
                     icon.replaceWith($('<button type="button" class="btn p-0 material-icons">workspace_premium</button>')
                         .addClass(mode).attr({id:icon.attr('id'),title:label,'aria-label':label}).prop('disabled',unavailable));
                 });

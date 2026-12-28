@@ -10512,7 +10512,8 @@ class Intranet
 	* Si $tipus = SOBRE, retorna un sobre amb les dades de l'alumne
 	* Si $descarrega = true, significa que s'ha de descarregar
 	*/
-	public function generaCertificat($idInsc, $tipus, $descarrega, $returnPrintHtmlOnly = false) {
+	public function generaCertificat($idInsc, $tipus, $descarrega, $returnPrintHtmlOnly = false, $certificateEdition = null) {
+		$isJornada = $certificateEdition === 'JORNADA';
 		$mostrar = "";
 		$objTipus = new Text($tipus);
 		$objTipus->setMaj();
@@ -10566,17 +10567,25 @@ class Intranet
 
 		if (  $tipus == 'DIGITAL' || $tipus == 'PAPER' || $tipus == 'APROFITAMENT' || $tipus == 'INSCRIT' ) {
 
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoCert"] ) ) {
+			// The authenticated adapter has already resolved the unique WEB edition.
+			// Legacy callers and the original course template are unchanged.
+			$documentSql = $this->consultesBD_Web["buscarInfoCert"];
+			if ($isJornada) {
+				require_once __DIR__.'/IntranetAcademicCertificateService.php';
+				$documentSql = IntranetAcademicCertificateService::jornadaDocumentSql();
+			}
+			if ( $stmt=$conWeb->prepare( $documentSql ) ) {
 				$stmt->bind_param("d", $idInsc);
 				$stmt->execute();
 				$stmt->store_result();
-				if ($stmt->num_rows() > 0) {
+				if ($stmt->num_rows() > 0 && (!$isJornada || $stmt->num_rows() === 1)) {
 					$stmt->bind_result($nomCurs, $any, $curs, $mes, $aula, $hores, $gtaf, $fiss, $cursEscolar,
 					$datai, $dataf, $dataRes, $certificat, $nom, $cognoms, $dni, $obsCert);
 					$stmt->fetch();
 
 					$tipusCurs = 'X';
 
+					if (!$isJornada) {
 					//busquem el tipus del curs
 					if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["cnsTipusCursnfo"] ) ) {
 						$stmt2->bind_param("s", $curs);
@@ -10622,6 +10631,8 @@ class Intranet
 						else {
 							throw new Exception('', 4131);
 						}
+					}
+
 					}
 
 					/* Construim les dates llargues */
@@ -10681,13 +10692,23 @@ class Intranet
 					}
 
 					$textDatesIniciFi = $this->__mostrarDatesIniciFi($datai, $dataf);
+					$activityName = 'curs';
+					$organised = 'organitzat';
+					$modality = ' virtualment';
+					if ($isJornada) {
+						$activityName = 'jornada';
+						$organised = 'organitzada';
+						$modality = ''; // WEB does not establish that the jornada is virtual.
+						$superat = $tipus === 'INSCRIT' ? "està inscrit a la" : "ha superat la";
+						if ($haRealitzat === 'realitzarà') $haRealitzat = 'es realitzarà';
+					}
 
 					$textSuperat = "<p style='margin-top: 15px;'>Que en/na <strong>
 					".$this->__escapeHtmlValue($nom)." ".$this->__escapeHtmlValue($cognoms)."</strong>, amb DNI <strong>".$this->__escapeHtmlValue($dni)."</strong>,
-					".$superat." curs <strong>".$this->__escapeHtmlValue($nomCurs)."</strong> de
+					". $superat." ".$activityName." <strong>".$this->__escapeHtmlValue($nomCurs)."</strong> de
 					<strong>".$this->__escapeHtmlValue($hores)." hores</strong> de durada".$apte.",
-					organitzat per l'<strong>Associació per al Desenvolupament Infantil i
-					Familiar PrisMa</strong>, que ".$haRealitzat." virtualment, ".$textDatesIniciFi.".</p>";
+					".$organised." per l'<strong>Associació per al Desenvolupament Infantil i
+					Familiar PrisMa</strong>, que ".$haRealitzat.$modality.", ".$textDatesIniciFi.".</p>";
 
 
 					/* Construim el text del certificat */
