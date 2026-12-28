@@ -2626,7 +2626,8 @@
                         loadCampus();
                     }
                     var paymentContext = $body.find('#prisma-academic-payment, #prisma-academic-payment-pending');
-                    if (paymentContext.length === 1 && paymentContext.is('#prisma-academic-payment-pending')) {
+                    if (paymentContext.length === 1 && (paymentContext.is('#prisma-academic-payment-pending') ||
+                        paymentContext.attr('data-info-payment-unavailable') === '1')) {
                         offerReload(paymentContext, 'payment', 'Torna a consultar el pagament');
                     }
                     var enrollmentContext = $body.find('#prisma-academic-enrollment .info-discount');

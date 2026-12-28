@@ -122,6 +122,12 @@ final class IntranetEnrollmentAcademicReader
             $identityVerified = self::campusIdentityVerified($web,$e,$dni);
             $campus = ['status'=>'pending','fingerprint'=>self::campusFingerprint($e)];
             $paymentHtml = $payment === null ? null : $optional('PAGAMENT',fn()=> $payment($id, $dni));
+            // The payment owner also reports unavailable reads as HTML. Preserve its
+            // original section ID and all independently authorized invoice controls.
+            if ($paymentHtml!==null && class_exists(IntranetEnrollmentPaymentReader::class,false)
+                && $paymentHtml===IntranetEnrollmentPaymentReader::unavailable()) {
+                $paymentHtml=str_replace('id="prisma-academic-payment"', 'id="prisma-academic-payment" data-info-payment-unavailable="1"', $paymentHtml);
+            }
             // Follow-up belongs to the COURSE+USER, not the latest profile or another enrollment.
             $followup='No consta seguiment acreditat per a aquest curs i usuari.';
             if (IntranetEnrollmentCourseNavigation::positiveId($e['MOODLE_USERNAME']??null)!==null
@@ -329,6 +335,7 @@ final class IntranetEnrollmentAcademicReader
                 $moodle->connectarBD();
                 $courses = self::rows($moodle,
                     IntranetConsultaInformacioFields::MOODLE_COURSE_SQL, 's', [$shortname]);
+                if (count($courses)>1) return ['status'=>'ambiguous'];
                 if (count($courses) !== 1) return ['status' => 'absent'];
                 $courseId = IntranetEnrollmentCourseNavigation::positiveId($courses[0]['id']);
                 if ($courseId === null) return ['status' => 'absent'];
@@ -338,6 +345,7 @@ final class IntranetEnrollmentAcademicReader
                     try {
                     $users = self::rows($moodle,
                         IntranetConsultaInformacioFields::MOODLE_USER_SQL, 's', [$username]);
+                    if (count($users)>1) $result['user_ambiguous']=true;
                     if (count($users) === 1) {
                         $userId = IntranetEnrollmentCourseNavigation::positiveId($users[0]['id']);
                         if ($userId !== null && count(self::rows($moodle, IntranetConsultaInformacioFields::MOODLE_MEMBERSHIP_SQL,
@@ -470,6 +478,10 @@ final class IntranetEnrollmentAcademicReader
             $html.='<p role="status" class="small text-muted mb-0">Carregant els accessos de Moodle…</p>';
         } elseif (($campus['status']??'')==='unavailable') {
             $html.='<p data-campus-retry="1" class="small text-muted mb-0">No s’ha pogut consultar el Moodle. Les dades de la matrícula continuen disponibles.</p>';
+        } elseif (($campus['status']??'')==='ambiguous') {
+            $html.='<p role="status">Hi ha més d’un curs amb aquest codi al Moodle. Cal revisar l’edició i el grup.</p>';
+        } elseif (($campus['status']??'')==='course' && !empty($campus['user_ambiguous'])) {
+            $html.='<p role="status">Hi ha més d’un usuari coincident al Moodle. Qualificacions i participacions no disponibles.</p>';
         } elseif (($campus['status']??'')==='course') {
             $html.='<p'.(($campus['user_lookup_unavailable']??false)?' data-campus-retry="1"':'').' class="small text-muted mb-0">'.(($campus['user_lookup_unavailable']??false)?'No s’ha pogut consultar la vinculació personal al Moodle.':'No s’ha acreditat la relació de l’usuari amb el curs de Moodle.').' Els accessos personals no estan disponibles.</p>';
         } elseif (($campus['status']??'')!=='ready') {
