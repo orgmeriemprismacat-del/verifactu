@@ -100,6 +100,74 @@ final class CourseCancellationIngressFence
         }
     }
 
+    /**
+     * Qualified postcommit projection variant. Borrow a lock only from the
+     * exact SIF session, track uncertain acquires, and never release an outer
+     * owner. The caller must close both of its transactions before cleanup.
+     */
+    public static function withProjectionEditions(PDO $sif,array $editions,callable $run,callable $canRelease):mixed
+    {
+        ManualLinkedRuntime::assertCoherentFence();
+        if (getenv('SIF_ENV')!=='development' || !ManualLinkedRuntime::fenceEnabled()
+            || $sif->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
+            || !in_array($sif->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
+            || $sif->inTransaction() || $editions===[] || !array_is_list($editions))
+            throw SifException::unavailable('CUR010 qualified projection required');
+        self::authority($sif,'sif_dev');
+        $session=(string)self::query($sif,'SELECT CONNECTION_ID()')->fetchColumn();
+        if (!preg_match('/^[1-9][0-9]*$/D',$session))
+            throw SifException::unavailable('CUR010 projection session unavailable');
+        $names=[];
+        foreach ($editions as $edition) $names[$edition]=Roots::editionLock($edition);
+        ksort($names,SORT_STRING);$owned=[];
+        try {
+            foreach ($names as $edition=>$name) {
+                $owner=self::query($sif,'SELECT IS_USED_LOCK(?)',[$name])->fetchColumn();
+                if ($owner===null) {
+                    $owned[$name]=false; // LOST reply may still have acquired it.
+                    $got=self::query($sif,'SELECT GET_LOCK(?,0)',[$name])->fetchColumn();
+                    if (in_array($got,[0,'0'],true)) {
+                        unset($owned[$name]);
+                        throw SifException::conflict('CUR010 projection edition busy');
+                    }
+                    if ((string)$got!=='1' || (string)self::query($sif,'SELECT IS_USED_LOCK(?)',[$name])->fetchColumn()!==$session)
+                        throw SifException::unavailable('CUR010 projection lease uncertain');
+                    $owned[$name]=true;
+                } elseif ((string)$owner!==$session) {
+                    throw SifException::conflict('CUR010 projection edition busy');
+                }
+                self::assertWebMarkerClear($sif,$edition);
+                try {(new Roots())->assertIngressAvailable($sif,$edition);}
+                catch (\DomainException $e) {
+                    if ($e->getMessage()==='CUR010 edition cancellation pending')
+                        throw SifException::conflict('CUR010 edition cancellation pending; recover original receipt');
+                    throw SifException::unavailable('CUR010 edition ledger cannot be verified');
+                }
+            }
+            return $run();
+        } finally {
+            if ($owned!==[]) {
+                if ($canRelease()!==true || $sif->inTransaction()
+                    || (string)self::query($sif,'SELECT CONNECTION_ID()')->fetchColumn()!==$session)
+                    throw SifException::unavailable('CUR010 projection cleanup uncertain; discard sessions and recover original receipt');
+                $failure=null;
+                foreach (array_reverse($owned,true) as $name=>$confirmed) {
+                    try {
+                        $held=self::query($sif,'SELECT IS_USED_LOCK(?)',[$name])->fetchColumn();
+                        if ((string)$held===$session) {
+                            if ((string)self::query($sif,'SELECT RELEASE_LOCK(?)',[$name])->fetchColumn()!=='1'
+                                || (string)self::query($sif,'SELECT IS_USED_LOCK(?)',[$name])->fetchColumn()===$session)
+                                throw SifException::unavailable('CUR010 projection lease release uncertain');
+                        } elseif ($confirmed || $held===false) {
+                            throw SifException::unavailable('CUR010 projection lease lost');
+                        }
+                    } catch (\Throwable $e) {$failure??=$e;}
+                }
+                if ($failure!==null) throw new \RuntimeException('CUR010 projection cleanup uncertain; recover original receipt',0,$failure);
+            }
+        }
+    }
+
     /** Do not disguise an already committed native receipt as a failed payment. */
     private static function releaseWeb(?CrossChannelEnrollmentLease $lease):void
     {
@@ -159,6 +227,21 @@ final class CourseCancellationIngressFence
                 $lease?->checkpoint();return $run();
             } finally {self::releaseWeb($lease);}
         });
+    }
+
+    /** Cross-family receipt owns the union of complete WEB rosters and their
+     * edition locks. No per-family lease acquisition after the global fence. */
+    public static function assertMixedSharedRoster(PDO $sif,PDO $web,array $rosters,array $items):void
+    {
+        self::authority($web,ManualLinkedRuntime::schema('web'));
+        foreach($rosters as $pag=>$ids){
+            $rows=self::query($web,'SELECT ID FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 257',[$pag])->fetchAll(PDO::FETCH_COLUMN);
+            if(array_map('intval',$rows)!==$ids)throw SifException::conflict('Cross-family original roster changed');
+            foreach($ids as $id){$i=$items[$id]['inscription'];$edition=$i['ANY'].':'.$i['MES'].':'.$i['CURS'];
+                if(self::membership($web,$id,$pag)!==$edition)throw SifException::conflict('Cross-family edition changed');
+                self::assertWebMarkerClear($sif,$edition);self::assertEditionNotCancelled($web,$edition);
+            }
+        }
     }
 
     /** A mixed bank receipt has independent ordinary IDPAGs. Acquire

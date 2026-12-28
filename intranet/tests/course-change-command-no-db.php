@@ -157,4 +157,16 @@ foreach ([0,1500] as $fee) foreach ([3000,8000,9500,12000] as $paid) {
         $reject(fn()=>Command::paidFiscalWork($scope,array_replace($money,[$k=>$v]),12));
     $reject(fn()=>Command::paidFiscalWork($scope,$money,11));
 }
+$historical=['price'=>9000,'fee'=>1500,'paid'=>12000,'due'=>-1500,'excess'=>1500,'refund'=>600,
+    'destination_paid'=>10500,'reserved_at_origin'=>1500,'kept_at_destination'=>0];
+$original=['target'=>['year'=>2027,'month'=>'01','course'=>'B'],'draft'=>array_replace($d,[
+    'price'=>9000,'fee'=>1500,'paid'=>12000,'partial'=>600,'choice'=>'REFUND_PART_HOLD'])];
+$record=['actor'=>'secretaria','source_id'=>11,'source_idpag'=>101,'reviewed_input'=>json_encode($original),
+    'input_hash'=>Command::hash($original,'secretaria',11,101)];
+$prepared=['target_edition'=>[2027,'01','B'],'paid_cents'=>12000,'destination_price_cents'=>10500];
+$check(Command::originalSurplus($record,$historical,$prepared)['original_surplus']===
+    ['choice'=>'REFUND_PART_HOLD','excess'=>1500,'reserved'=>1500,'refund_requested'=>600,'kept'=>0]);
+$check(Command::originalSurplus(['actor'=>'other']+$record,$historical,$prepared)===[]);
+$check(Command::originalSurplus($record,['refund'=>601]+$historical,$prepared)===[]);
+$check(Command::originalSurplus($record,$historical,['target_edition'=>[2027,'02','B']]+$prepared)===[]);
 echo "PASS $n command and preparation evidence assertions\n";

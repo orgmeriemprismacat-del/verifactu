@@ -20,7 +20,8 @@ let reviewed=0;
 for (const price of [5000,8000,11000]) for (const paid of [0,4000,8000]) for (const fee of [0,1500]) {
     const due=price+fee-paid, excess=Math.max(0,-due);
     const treatments=excess?[['reserva',0,0],['devolucio-total',excess,excess],
-        ['devolucio-parcial',Math.floor(excess/2),Math.floor(excess/2)],['decisio-pendent',0,excess]]:[['',0,0]];
+        ['devolucio-parcial',Math.floor(excess/2),Math.floor(excess/2)],['decisio-pendent',0,excess],['reserva-vinculada',0,excess],
+        ['parcial-pendent',Math.floor(excess/2),excess]]:[['',0,0]];
     for (const [treatment,refund,hold] of treatments) {
         const a=reviewAmounts({due,paid,refund,treatment});
         assert.equal(a.destinationPaid+hold,paid);
@@ -217,10 +218,10 @@ assert(!feeBody.children[1].hidden);
 assert.match(feeBody.children[1].text,/circuit fiscal no admet/);
 assert(!feeBody.all().some(el=>el.label==='Confirma el canvi'));
 assert.equal(feeCommands.length,0);
-feeBody.all().find(el=>el.label==='Tornar a editar').onclick();
-select(disposition,'LINK_HOLD');
-disposition.selectedOptions=[{textContent:'Vincular la reserva'}];
-feeBody.querySelector('.cc-submit').onclick();
+const reroute=feeBody.all().find(el=>el.label==='Previsualitza la reserva vinculada');
+reroute.onclick();reroute.onclick();
+assert.equal(disposition.value,'LINK_HOLD');
+assert.equal(feeCommands.length,0);
 assert.match(feeBody.children[1].text,/Reserva vinculada al destí.*15,00/);
 assert(feeBody.all().some(el=>el.label==='Confirma el canvi'));
 feeBody.all().find(el=>el.label==='Tornar a editar').onclick();
@@ -266,3 +267,21 @@ assert(shell.includes('if (r.approval_ready)'));
 assert(shell.includes('r.version===item.withdrawal_transfer_version+1'));
 assert(shell.includes('String(item.id)===id'));
 console.log('PASS paid and unpaid event command identity and FAC044 integration contract');
+
+scope.document.createTextNode=text=>{const el=new Control('span');el.textContent=text;return el;};
+for(const choice of ['LINK_HOLD','REFUND_PART_HOLD']){
+    const terminal=new Control('main');
+    const result={destination_id:12,destination_course:'B',destination_month:'02',destination_year:2027,
+        destination_state:'1',destination_price_cents:10500,destination_paid_cents:10500,
+        destination_pending_cents:0,destination_excess_cents:0,origin_paid_cents:900,
+        original_surplus:{choice,excess:1500,reserved:1500,refund_requested:choice==='LINK_HOLD'?0:600,kept:0}};
+    const source={...initial,state:'C',refunds:[{reference:'R-1',label:'En revisió',reserved:900,authorized:null,confirmed:600}]};
+    scope.window.PrismaCourseChange.mount(terminal,{source,catalog:[],confirmation:{enabled:true,status:'COMPLETE',target_id:12,result}},
+        ()=>true,()=>assert.fail('unexpected read'),()=>{},()=>assert.fail('unexpected write'));
+    assert.match(terminal.text,/Repartiment de l’excés.*15,00/);
+    assert.match(terminal.text,/Gestió de devolucions.*R-1.*Reservat.*9,00.*Sense atribuir.*Retornat.*6,00/);
+    if(choice==='LINK_HOLD')assert.match(terminal.text,/Reserva vinculada al destí/);
+    else assert.match(terminal.text,/Devolució sol·licitada.*6,00.*Pendent de decisió en confirmar.*9,00/);
+    assert(terminal.querySelector('.cc-submit').hidden);
+}
+console.log('PASS terminal history separated from current FAC044 amounts');

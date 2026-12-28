@@ -35,7 +35,7 @@ final class ManualExternalTpvFirstIssue
             &&($this->shared()?ManualWorkspaceSharedFiscalCommand::enabled($this->config):ManualLinkedRuntime::devWriteEnabled('SPECIALIST',$this->config));
     }
     private function shared():bool{return in_array($this->request['kind'],['PACK','GRUP'],true);}
-    public function multifiscal():bool{return ManualExternalTpvMultifiscalReceipt::requested($this->request);}
+    public function multifiscal():bool{return ManualExternalTpvMultifiscalReceipt::requested($this->request)||ManualExternalTpvCrossFamilyReceipt::requested($this->request);}
     public function delivery():string{return $this->request['delivery'];}
     public function assertUnclaimed(PDO $db):void
     {
@@ -46,8 +46,8 @@ final class ManualExternalTpvFirstIssue
     {
         $this->assertOwner($db);
         $p=$this->request;
-        self::need($this->multifiscal()&&$payload['uuid_operation']===$p['billing']['uuid_operation']
-            &&$payload['source_type']===$p['kind']&&$payload['source_channel']==='INTRANET'
+        self::need($this->multifiscal()&&(ManualExternalTpvCrossFamilyReceipt::requested($p)?ManualExternalTpvCrossFamilyReceipt::allowsInvoice($db,$p,$payload):
+            ($payload['uuid_operation']===$p['billing']['uuid_operation']&&$payload['source_type']===$p['kind']))&&$payload['source_channel']==='INTRANET'
             &&$payload['type']==='F1'&&!isset($payload['payment'])
             &&str_starts_with($payload['idempotency_key'],'INTRANET|EXTERNAL_MULTIFISCAL|'));
     }
@@ -61,12 +61,13 @@ final class ManualExternalTpvFirstIssue
             &&in_array($p['delivery'],['GESTIO','CONTACT'],true));
         // The evidence reference identifies the canonical commercial family,
         // not an invoice UUID which does not yet exist.
-        self::need($p['operation_reference']===$p['kind'].':'.(in_array($p['kind'],['PACK','GRUP'],true)?$p['idpag']:$p['anchor']));
+        if(!ManualExternalTpvCrossFamilyReceipt::requested($p))self::need($p['operation_reference']===$p['kind'].':'.(in_array($p['kind'],['PACK','GRUP'],true)?$p['idpag']:$p['anchor']));
         $proof=array_diff_key($p,array_flip(['kind','anchor','idpag','billing','delivery']))+['invoice_uuid'=>'00000000-0000-0000-0000-000000000000'];
         ManualExternalTpvInvoiceReceipt::validate($proof);
         if(!in_array($p['kind'],['PACK','GRUP'],true))self::need($p['split']===[]);
         foreach($p['split'] as $k=>$v)self::need(preg_match('/^M:[1-9][0-9]{0,9}$/D',$k)===1);
         ManualExternalTpvMultifiscalReceipt::validate($p);
+        ManualExternalTpvCrossFamilyReceipt::validate($p);
     }
     public function invoiceProof(string $invoice):array
     {return array_diff_key($this->request,array_flip(['kind','anchor','idpag','billing','delivery']))+['invoice_uuid'=>$invoice];}
@@ -138,7 +139,7 @@ final class ManualExternalTpvFirstIssue
             if($owner->multifiscal()){
                 self::need(self::$active===null);
                 if($apply)self::$active=$owner;
-                try{$multi=ManualExternalTpvMultifiscalReceipt::run($db,$web,$config,$actor,$p,$owner,$apply,$fingerprint);}
+                try{$multi=ManualExternalTpvCrossFamilyReceipt::requested($p)?ManualExternalTpvCrossFamilyReceipt::run($db,$web,$config,$actor,$p,$owner,$apply,$fingerprint):ManualExternalTpvMultifiscalReceipt::run($db,$web,$config,$actor,$p,$owner,$apply,$fingerprint);}
                 finally{self::$active=null;}
                 if(!$apply)return $multi;
                 $after=ManualExternalTpvInvoiceReceipt::resumeFirst($db,$web,$config,$owner,true);
