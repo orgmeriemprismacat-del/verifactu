@@ -320,7 +320,7 @@ try {
     <section class="manual-panel" data-step="6" hidden>
       <h3 id="manual-confirm-title">Confirmar factura</h3>
       <p id="manual-confirm-intro" class="manual-note">Confirma les dades i genera la factura. El SIF processarà el PDF i el registre AEAT, cadascun amb el seu estat.</p>
-      <details class="manual-issue-sample"><summary>Veure de nou la mostra de la factura</summary><div id="manual-issue-preview" class="manual-paper manual-issue-preview"></div></details>
+      <details class="manual-issue-sample" id="manual-independent-issue-sample"><summary>Veure de nou la mostra de la factura</summary><div id="manual-issue-preview" class="manual-paper manual-issue-preview"></div></details>
       <p id="manual-sif-availability" class="manual-alert"><strong>Emissió condicionada:</strong> el SIF ha de confirmar l’entitat, el cobrament i l’absència de duplicats. CURS, PACK i GRUP conserven el seu circuit fiscal especialitzat.</p>
       <div class="manual-final-grid" id="manual-result-grid" hidden>
         <div><strong>Factura i PDF</strong><span id="manual-pdf-status">No generats</span></div>
@@ -334,6 +334,7 @@ try {
       <div class="manual-inline">
         <button type="button" id="manual-issue" class="manual-button" disabled>Emetre factura amb el SIF</button>
         <button type="button" id="manual-reconcile" class="manual-button manual-outline" hidden>Comprovar resultat de l’emissió</button>
+        <button type="button" id="manual-close-unissued" class="manual-button manual-outline" hidden>Tancar intent sense emissió</button>
       </div>
       <div id="manual-tpv-issue-result" aria-live="polite"></div>
       <button type="button" id="manual-new-invoice" class="manual-button manual-outline" hidden>Preparar una altra factura</button>

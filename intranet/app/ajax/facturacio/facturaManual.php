@@ -53,10 +53,11 @@ try {
         'SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF','SELECT_ENROLLMENT_SCOPE'=>'AJAX_SEARCH_WEB',
         'LINKED_COLLECTION_RECENT','UC023_WORKSPACE_RECENT','UC004_WORKSPACE_RECENT','SHARED_WORKSPACE_FISCAL_RECENT','HISTORICAL_RECEIPT_ASSIGNMENT_RECENT','HISTORICAL_FISCAL_RECENT','SPECIALIST_WORKSPACE_RECENT'=>'AJAX_SIF_HISTORY',
         'PREVIEW'=>'AJAX_DRAFT_PREVIEW','PREVIEW_SIF'=>'AJAX_SIF_PREVIEW','SEARCH_RECTIFICATION_ORIGINALS'=>'AJAX_RECTIFICATION_SEARCH','CHECK_BANK_REFERENCE','LOOKUP_RECEIPT'=>'AJAX_RECEIPT_LOOKUP',
-        'INDEPENDENT_TRANSFER_PREVIEW','INDEPENDENT_TRANSFER_CONFIRM','INDEPENDENT_TRANSFER_RECOVER'=>'AJAX_INDEPENDENT_TRANSFER',default=>'AJAX_OPERATION'
+        'INDEPENDENT_TRANSFER_PREVIEW','INDEPENDENT_TRANSFER_CONFIRM','INDEPENDENT_TRANSFER_RECOVER'=>'AJAX_INDEPENDENT_TRANSFER',
+        'CLOSE_ISSUE'=>'AJAX_SIF_ISSUE_CLOSURE',default=>'AJAX_OPERATION'
     };
     if(getenv('SIF_ENV')!=='development') {
-        if(in_array($action,['TPV_ISSUE_RETRY','TPV_COLLECTION_START','TPV_COLLECTION_STATUS','TPV_COLLECTION_LOOKUP','INDEPENDENT_TRANSFER_PREVIEW','INDEPENDENT_TRANSFER_CONFIRM','INDEPENDENT_TRANSFER_RECOVER','ISSUE','CURRENT_ISSUE','ISSUE_STATUS','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CHECK_BANK_REFERENCE','CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
+        if(in_array($action,['TPV_ISSUE_RETRY','TPV_COLLECTION_START','TPV_COLLECTION_STATUS','TPV_COLLECTION_LOOKUP','INDEPENDENT_TRANSFER_PREVIEW','INDEPENDENT_TRANSFER_CONFIRM','INDEPENDENT_TRANSFER_RECOVER','ISSUE','CURRENT_ISSUE','ISSUE_STATUS','CLOSE_ISSUE','SEND_OPTIONAL','PREVIEW_SIF','LOOKUP_RECEIPT','CHECK_BANK_REFERENCE','CREATE_ENTITY','UPDATE_ENTITY','ADD_ENTITY_CONTACT','CURRENT_ENTITY','PREVIEW'],true)) throw new RuntimeException('Només terminal vinculat',503);
         $scope=match($action){'EXECUTE_UC004_WORKSPACE'=>'UC004','EXECUTE_SHARED_WORKSPACE_FISCAL'=>'SHARED_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT'=>'HISTORICAL_RECEIPT','EXECUTE_HISTORICAL_FISCAL'=>'HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE'=>'TPV','LINKED_INVOICE_MAIL_QUEUE'=>'MAIL','UC023_WORKSPACE_POSTCOMMIT_RECOVERY','SHARED_WORKSPACE_RECOVER_PROJECTION'=>'RECOVERY','RECTIFICATION_WORKSPACE_CONFIRM','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_GROUPED','RECTIFICATION_WORKSPACE_APPROVE'=>'RECTIFICATION',default=>null};
         if($scope!==null)ManualLinkedRuntime::assertWrite($scope);
     }
@@ -1254,7 +1255,7 @@ try {
             'command_id'=>$commandId
         ];
         }
-    } elseif (in_array($action,['ISSUE_STATUS','TPV_ISSUE_RETRY'],true)) {
+    } elseif (in_array($action,['ISSUE_STATUS','TPV_ISSUE_RETRY','CLOSE_ISSUE'],true)) {
         if(array_keys($input)!==['action','command_id']
             || !is_string($input['command_id'])) {
             throw new InvalidArgumentException('Comanda de consulta invàlida',422);
@@ -1263,16 +1264,27 @@ try {
         ManualInvoiceIssueSessionJournal::statusAllowed(
             $_SESSION,(string)$identity['actor_id'],$commandId
         );
+        if($action==='CLOSE_ISSUE')ManualInvoiceIssueSessionJournal::assertClosable($_SESSION,(string)$identity['actor_id'],$commandId);
         require_once $root.'/app/SifInternalApiClient.php';
         $result=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace(
             (string)$identity['actor_id'],(array)$identity['roles'],
-            ['action'=>$action==='TPV_ISSUE_RETRY'?'TPV_ISSUE_RETRY':'STATUS','command_id'=>$commandId]
+            ['action'=>match($action){'CLOSE_ISSUE'=>'CLOSE_ISSUE','TPV_ISSUE_RETRY'=>'TPV_ISSUE_RETRY',default=>'STATUS'},'command_id'=>$commandId]
         );
         if(($result['_http_status']??null)!==200
             || ($result['ok']??null)!==true
-            || !in_array($result['status']??null,['ISSUED','NOT_ISSUED','TPV_PENDING','TPV_REVIEW','TPV_RETIRED'],true)) {
-            throw new RuntimeException('No es pot conciliar la comanda SIF',503);
+            || !in_array($result['status']??null,['ISSUED','NOT_ISSUED','TPV_PENDING','TPV_REVIEW','TPV_RETIRED','ISSUE_CLOSED'],true)) {
+            throw new RuntimeException($action==='CLOSE_ISSUE'?'No es pot tancar la comanda; cal conciliar-ne el resultat original.':'No es pot conciliar la comanda SIF',503);
         }
+        if($action==='CLOSE_ISSUE' && $result['status']!=='ISSUE_CLOSED')
+            throw new RuntimeException('El SIF no acredita el tancament de la comanda',409);
+        if($result['status']==='ISSUE_CLOSED'){
+            if(($result['command_id']??null)!==$commandId || ($result['can_repeat_issue']??null)!==false
+                || ($result['no_fiscal_write']??null)!==true || ($result['no_money_write']??null)!==true)
+                throw new RuntimeException('Tancament de comanda no acreditat',409);
+            ManualInvoiceIssueSessionJournal::markClosed($_SESSION,(string)$identity['actor_id'],$commandId);
+            $response=['ok'=>true,'status'=>'ISSUE_CLOSED','command_id'=>$commandId,
+                'can_repeat_issue'=>false,'no_fiscal_write'=>true,'no_money_write'=>true];
+        } else {
         if($result['status']==='ISSUED') {
             ManualInvoiceIssueSessionJournal::markCompleted(
                 $_SESSION,(string)$identity['actor_id'],$commandId
@@ -1293,6 +1305,7 @@ try {
             'payment_url'=>is_string($result['payment_url']??null)?$result['payment_url']:null,
             'aeat_status'=>$result['fiscal_status']??null,
             'aeat_transmission_enabled'=>is_bool($result['aeat_transmission_enabled']??null)?$result['aeat_transmission_enabled']:null];
+        }
     } elseif ($action==='SEND_OPTIONAL') {
         if (array_keys($input)!==['action','command_id','destination']
             || !is_string($input['command_id'])

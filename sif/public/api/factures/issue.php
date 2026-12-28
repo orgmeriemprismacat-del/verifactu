@@ -73,6 +73,13 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    // This namespace belongs to the manual workspace command mutex,
+    // reviewed fiscal proposal and durable closure, never the generic API.
+    if (is_string($payload['idempotency_key']??null)
+        && str_starts_with(strtoupper(trim($payload['idempotency_key'])),'INTRANET|INDEPENDENT|')) {
+        throw SifException::conflict('Independent manual invoice requires the dedicated workspace');
+    }
+
     $payload = (new InternalInvoiceIssuePayloadPolicy())->prepare($payload, $actor);
 
     $service = new InvoiceService(

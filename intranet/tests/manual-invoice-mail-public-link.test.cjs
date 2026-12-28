@@ -7,7 +7,7 @@ const native=read('sif/src/Service/ManualIndependentTpvService.php');
 const checkout=read('sif/public/api/invoice-payment/checkout.php');
 const composer=read('sif/src/Service/ManualIndependentInvoiceResguardMailComposer.php');
 assert.match(js,/async function refreshPrimaryMail/);
-assert.match(js,/if\(!serverMailPreviews\?\.\[primaryDestination\.value\] \|\| !sifPreview\)/);
+assert.match(js,/if\(!hasReviewedIssueDraft\(\)\)/);
 assert.match(js,/frame\.setAttribute\('sandbox',''\)/);
 assert.match(js,/Proposta no validada/);
 assert.match(html,/manual-issued-payment-link/);

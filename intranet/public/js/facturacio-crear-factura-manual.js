@@ -42,6 +42,7 @@
   let receiptLookupGeneration = 0;
   let issueCommand = null;
   let sifPreview = null;
+  let reviewedMailDraft=null;
   let issueDispatched = false;
   let issueRecoveryPending = true;
 
@@ -663,7 +664,7 @@
   }
   let draftPdfUrl=null, serverMailPreviews=null;
   function renderPreview(p) {
-    serverMailPreviews=null;
+    serverMailPreviews=null;reviewedMailDraft=null;
     if(draftPdfUrl){URL.revokeObjectURL(draftPdfUrl);draftPdfUrl=null;}
     // Use the same visual hierarchy as the real PrismaBrandedTfpdfInvoiceLayout:
     // calm blue A4 header, QR position, issuer/recipient cards, detail, totals.
@@ -741,17 +742,18 @@
       if(!['CONTACT','GESTIO'].includes(document.getElementById('manual-mail-destination').value)){
         alertMessage('Selecciona el destinatari del correu.');return;
       }
-      if(!serverMailPreviews?.[primaryDestination.value] || !sifPreview){
+      if(!hasReviewedIssueDraft()){
         alertMessage('Cal recuperar i revisar la mostra del correu del SIF abans de continuar.');return;
       }
       showStep(6);
       await loadSifPreview();
     }
   });
-  back.addEventListener('click',()=>{if(!busy&&!issueDispatched) showStep(step-1);});
+  back.addEventListener('click',()=>{if(!busy&&!issueDispatched){showStep(step-1);if(step===5)renderPrimarySample();}});
 
   const issueButton=document.getElementById('manual-issue');
   const reconcileButton=document.getElementById('manual-reconcile');
+  const closeUnissuedButton=document.getElementById('manual-close-unissued');
   const availability=document.getElementById('manual-sif-availability');
   const issuedResult=document.getElementById('manual-invoice-issued-result');
   const optionalSection=document.getElementById('manual-optional-mail');
@@ -762,7 +764,7 @@
   let legacyOfferOptional=false;
   let primaryMailError='';
   primaryDestination.addEventListener('change',()=>{
-    issueCommand=null;sifPreview=null;serverMailPreviews=null;primaryMailError='';
+    issueCommand=null;sifPreview=null;serverMailPreviews=null;reviewedMailDraft=null;primaryMailError='';
     renderPrimarySample();
     if(primaryDestination.value)refreshPrimaryMail();
   });
@@ -773,13 +775,19 @@
     const retry=document.getElementById('manual-mail-retry');retry.disabled=true;
     const target=document.getElementById('manual-mail-preview');
     target.hidden=false;target.replaceChildren(node('p','Carregant la plantilla real del SIF…','manual-note'));
-    primaryMailError='';serverMailPreviews=null;sifPreview=null;
+    primaryMailError='';serverMailPreviews=null;sifPreview=null;reviewedMailDraft=null;
     try{
       if(!issueCommand)issueCommand=newCommandId();
-      const res=await callApi('PREVIEW_SIF',{command_id:issueCommand,draft:collectDraft()});
-      if(res.total!==preview.totals.total)throw new Error('El total local no coincideix amb el SIF.');
-      if(!res.mail_previews?.[primaryDestination.value]?.html)throw new Error('El SIF no ha retornat la mostra del destinatari seleccionat.');
-      sifPreview=res;serverMailPreviews=res.mail_previews;
+      const command=issueCommand,draft=collectDraft(),snapshot=JSON.stringify(draft),destination=primaryDestination.value;
+      const res=await callApi('PREVIEW_SIF',{command_id:command,draft});
+      if(res.total!==preview.totals.total||res.receipt_mode!==preview.receipt.mode
+          ||res.command_id!==command||!(/^[a-f0-9]{64}$/).test(res.fingerprint||''))
+        throw new Error('La proposta local no coincideix amb el SIF.');
+      const mail=res.mail_previews?.[destination];
+      if(!mail?.html||!mail.subject||!mail.to)throw new Error('El SIF no ha retornat la mostra del destinatari seleccionat.');
+      if(step!==5||issueCommand!==command||primaryDestination.value!==destination||JSON.stringify(collectDraft())!==snapshot)
+        throw new Error('Les dades han canviat. Torna a revisar la proposta.');
+      sifPreview=res;serverMailPreviews=res.mail_previews;reviewedMailDraft=snapshot;
     }catch(error){primaryMailError=error.message;}
     finally{busy=false;back.disabled=false;primaryDestination.disabled=false;retry.disabled=false;renderPrimarySample();}
   }
@@ -809,16 +817,25 @@
     }
     target.append(node('p','Per a: '+draft.to),node('p','Còpia interna: '+serverMailPreviews.copy),node('strong',draft.subject));
     target.append(canonicalMailBody(draft));
-    if(step===5)next.disabled=!sifPreview;
+    if(step===5)next.disabled=!hasReviewedIssueDraft();
 
   }
   let pdfReadyForMail=false;
   let lastIssuedResult=null;
   let restoringCommand=false;
-  function issueReady(allowed) { issueButton.disabled=(!allowed || issueDispatched); }
+  function hasReviewedIssueDraft(){
+    return !!sifPreview && !!reviewedMailDraft && sifPreview.command_id===issueCommand
+      && reviewedMailDraft===JSON.stringify(collectDraft())
+      && !!serverMailPreviews?.[primaryDestination.value]?.html;
+  }
+  function issueReady(allowed) { issueButton.disabled=(!allowed || issueDispatched || !document.getElementById('manual-confirm-sif').checked); }
+  document.getElementById('manual-confirm-sif').addEventListener('change',()=>{
+    issueReady(step===6&&hasReviewedIssueDraft()&&sifPreview.eligible_for_issue===true&&!sifPreview.already_issued);
+  });
 
   async function loadSifPreview() {
-    issueReady(false);sifPreview=null;
+    issueReady(false);closeUnissuedButton.hidden=true;reconcileButton.hidden=true;
+    document.getElementById('manual-independent-issue-sample').hidden=false;
     document.getElementById('manual-confirm-title').textContent='Confirmar operació';
     document.getElementById('manual-confirm-intro').hidden=false;
     availability.classList.remove('manual-success','manual-validated','manual-awaiting');
@@ -850,10 +867,10 @@
     if(busy)return;
     busy=true;
     try {
-      if(!issueCommand)issueCommand=newCommandId();
-      const res=await callApi('PREVIEW_SIF',{command_id:issueCommand,draft:collectDraft()});
-      if(res.total!==preview.totals.total)throw new Error('El total local no coincideix amb el SIF.');
-      sifPreview=res;
+      // The exact proposal shown in step 5 is the one reserved in the
+      // server journal. Never silently replace its fiscal fingerprint here.
+      if(!hasReviewedIssueDraft())throw new Error('Torna al correu i revisa la mateixa proposta fiscal.');
+      const res=sifPreview;
       document.getElementById('manual-aeat-confirmation').textContent=res.aeat_transmission_enabled===false?'Registre AEAT: tramesa no activa · Mode transitori':res.aeat_transmission_enabled===true?'Registre AEAT: tramesa segons configuració SIF':'Registre AEAT: estat pendent de confirmar';
       availability.textContent=res.eligible_for_issue
         ? (mode==='NONE'
@@ -864,13 +881,32 @@
       if(!res.eligible_for_issue&&Array.isArray(res.blocking_flags)&&res.blocking_flags.length){
         availability.append(node('p','Flags encara desactivats a PAY: '+res.blocking_flags.join(' · '),'manual-note'));
       }
+      const sample=document.getElementById('manual-issue-preview');
+      try{
+        if(res.draft_pdf_available!==true||typeof res.draft_pdf_base64!=='string'||res.draft_pdf_base64.length>6000000)
+          throw new Error('El PDF de mostra no està disponible.');
+        const raw=atob(res.draft_pdf_base64);
+        if(!raw.startsWith('%PDF-'))throw new Error('Document de mostra invàlid.');
+        const url=URL.createObjectURL(new Blob([Uint8Array.from(raw,c=>c.charCodeAt(0))],{type:'application/pdf'}));
+        if(draftPdfUrl)URL.revokeObjectURL(draftPdfUrl);
+        draftPdfUrl=url;
+        for(const id of ['manual-preview','manual-issue-preview']){
+          const frame=node('iframe');frame.title='Mostra A4 de la factura, no emesa';frame.src=draftPdfUrl;
+          const link=node('a','Obrir PDF de mostra en una pestanya nova','manual-button manual-outline');link.href=draftPdfUrl;link.target='_blank';link.rel='noopener noreferrer';
+          document.getElementById(id).replaceChildren(frame,link);
+        }
+        document.getElementById('manual-preview-status').textContent='Mostra A4 del renderitzador de factures SIF. No s’ha emès cap factura.';
+      }catch(error){
+        const paper=fiscalPaper(preview,'Factura',preview.totals.total);
+        sample.replaceChildren(node('p','Mostra HTML orientativa: '+error.message,'manual-note'),...paper.childNodes);
+      }
       document.getElementById('manual-confirm-sif').checked=false;
       document.getElementById('manual-confirm-sif-text').textContent=mode==='BANK_DECLARED'
         ? 'Confirmo les dades i els imports, el destinatari del correu i que he comprovat que la transferència indicada està rebuda per l’import i data declarats.'
         : mode==='TPV_HISTORICAL'?'Confirmo la nova proposta fiscal i la seva assignació al cobrament històric acreditat. No es farà cap nou càrrec.':'Confirmo les dades fiscals, els imports i el destinatari del correu.';
       document.getElementById('manual-mail-confirmation').textContent='Enviar factura a: '
-        +(primaryDestination.value==='CONTACT'?preview.contact.email:'gestio@prisma.cat')
-        +' · Còpia interna: resguard.gestio@formacio.prisma.cat';
+        +(serverMailPreviews[primaryDestination.value].to)
+        +' · Còpia interna: '+serverMailPreviews.copy;
       issueReady(res.eligible_for_issue && !res.already_issued);
       if(res.already_issued) {
         reconcileButton.hidden=false;
@@ -881,12 +917,13 @@
       document.querySelector('#manual-invoice-workspace .manual-review-confirmations').hidden=true;
       issueButton.hidden=true;
       availability.textContent='No s’ha pogut validar la proposta al SIF. '+error.message;
-      const fix=node('button','Tornar a les dades fiscals','manual-button manual-outline');fix.type='button';fix.addEventListener('click',()=>showStep(3));availability.append(document.createElement('br'),fix);
+      const fix=node('button','Tornar al correu','manual-button manual-outline');fix.type='button';fix.addEventListener('click',()=>{showStep(5);renderPrimarySample();refreshPrimaryMail();});availability.append(document.createElement('br'),fix);
       alertMessage('');
     }finally{busy=false;}
   }
   function showIssued(res) {
-    lastIssuedResult=res;
+    lastIssuedResult=res;closeUnissuedButton.hidden=true;
+    document.getElementById('manual-independent-issue-sample').hidden=!preview;
     document.getElementById('manual-tpv-issue-result').replaceChildren();
     const collectButton=document.getElementById('manual-tpv-collection-from-result');
     const canCollect=root.dataset.environment==='development'&&res.receipt_mode==='NONE'&&res.payment_status!=='PAID'&&validFiscalUuid(res.uuid_factura)&&Number(res.economic_position?.outstanding_amount||0)>0;
@@ -897,6 +934,7 @@
     document.getElementById('manual-confirm-intro').hidden=true;
     document.getElementById('manual-result-grid').hidden=false;
     document.getElementById('manual-aeat-confirmation').hidden=true;
+    document.getElementById('manual-mail-confirmation').hidden=true;
     document.querySelector('#manual-invoice-workspace .manual-review-confirmations').hidden=true;
     issueButton.hidden=true;
     document.getElementById('manual-new-invoice').hidden=false;
@@ -960,6 +998,7 @@
       CANCELLED:'Enviament cancel·lat',
     }[archiveState]||'Estat del resguard no acreditat';
     availability.textContent='Emissió registrada al SIF. No es tornarà a emetre.';
+    availability.classList.remove('manual-validated','manual-awaiting');
     availability.classList.add('manual-success');
     issueReady(false);
   }
@@ -1074,15 +1113,16 @@
     });target.append(button);
   }
   function showTpvPending(res) {
-    issueButton.hidden=true;reconcileButton.hidden=false;
-    document.getElementById('manual-confirm-title').textContent=res.status==='TPV_RETIRED'?'Comanda TPV retirada':res.status==='TPV_REVIEW'?'TPV pendent de conciliació':'Pagament TPV pendent';
+    issueButton.hidden=true;reconcileButton.hidden=false;closeUnissuedButton.hidden=true;
+    document.getElementById('manual-independent-issue-sample').hidden=!preview;
+    document.getElementById('manual-confirm-title').textContent=res.status==='TPV_SETTLED'?'Cobrament TPV confirmat':res.status==='TPV_RETIRED'?'Comanda TPV retirada':res.status==='TPV_REVIEW'?'TPV pendent de conciliació':'Pagament TPV pendent';
     document.getElementById('manual-confirm-intro').hidden=true;
     document.querySelector('#manual-invoice-workspace .manual-review-confirmations').hidden=true;
     document.getElementById('manual-aeat-confirmation').hidden=true;
     document.getElementById('manual-mail-confirmation').hidden=true;
     availability.classList.remove('manual-success','manual-validated','manual-awaiting');
-    availability.textContent='Encara no s’ha emès la factura. El retorn del banc no acredita el cobrament.';
-    reconcileButton.textContent='Actualitzar estat del cobrament TPV';
+    availability.textContent=res.status==='TPV_SETTLED'?'El cobrament consta confirmat al SIF. Recupera el resultat fiscal de la mateixa comanda; no tornis a cobrar.':'Encara no consta emissió confirmada. El retorn del banc no acredita el cobrament.';
+    reconcileButton.textContent=res.status==='TPV_SETTLED'?'Recuperar resultat de la factura':'Actualitzar estat del cobrament TPV';
     const target=document.getElementById('manual-tpv-issue-result');
     renderTpvCheckout(res,target);
     if(res.status==='TPV_RETIRED'){
@@ -1090,6 +1130,21 @@
       const retry=node('button','Preparar un nou TPV','manual-button');retry.type='button';target.append(retry);
       retry.addEventListener('click',async()=>{if(busy||!window.confirm('Preparar un nou TPV per la mateixa proposta fiscal?'))return;busy=true;retry.disabled=true;
         try{showTpvPending(await callApi('TPV_ISSUE_RETRY',{command_id:res.command_id}));}catch(error){alertMessage(error.message);retry.disabled=false;}finally{busy=false;}});
+    }
+  }
+  async function refreshIssuedAfterCollection(invoice){
+    if(lastIssuedResult?.uuid_factura!==invoice||!issueCommand)return;
+    const previous=lastIssuedResult;
+    try{
+      const data=await callApi('ISSUE_STATUS',{command_id:issueCommand});
+      if(data.status!=='ISSUED'||data.uuid_factura!==invoice||data.num_visible!==previous.num_visible)
+        throw new Error('Factura original no acreditada');
+      showIssued(data);
+    }catch(_){
+      document.getElementById('manual-economic-status').textContent='Cobrament confirmat. Actualitza l’estat de la factura per comprovar el saldo actual.';
+      document.getElementById('manual-issued-payment-link').hidden=true;
+      document.getElementById('manual-tpv-collection-from-result').hidden=true;
+      reconcileButton.hidden=false;
     }
   }
   const collectionPanel=document.getElementById('manual-tpv-collection');
@@ -1245,6 +1300,8 @@
         if(['TPV_SETTLED','TPV_RETIRED'].includes(data.status)){
           clearCollectionRecovery();
           collectionResult.append(node('p','Torna a consultar el saldo abans de preparar un altre cobrament.','manual-note'));
+          if(data.status==='TPV_SETTLED'&&lastIssuedResult?.uuid_factura===data.invoice_uuid)
+            await refreshIssuedAfterCollection(data.invoice_uuid);
         }else if(validFiscalUuid(data.command_id)){
           saveCollectionRecovery(data.invoice_uuid,data.command_id);
         }
@@ -1307,6 +1364,7 @@
           node('p','Import registrat: '+data.amount+' €'),node('p','Saldo després del registre: '+data.remaining+' €'),
           node('p','No s’ha creat cap altra factura. Torna a consultar el saldo abans d’un nou cobrament.','manual-note'));
         collectionResult.replaceChildren(summary);
+        if(lastIssuedResult?.uuid_factura===data.invoice_uuid)await refreshIssuedAfterCollection(data.invoice_uuid);
       }else if((confirming||recovery)&&data.status==='TRANSFER_CLOSED'){
         clearCollectionRecovery();transferPreview=null;collectionSelected=null;transferReviewed.checked=false;
         collectionResult.textContent='Intent tancat sense registrar cap cobrament. Torna a consultar la factura abans de continuar.';
@@ -1329,7 +1387,7 @@
   updateCollectionControls();
   issueButton.addEventListener('click',async()=>{
     if(busy||issueDispatched||issueRecoveryPending||entityPendingRequest||entityRecoveryPending
-        ||!sifPreview||sifPreview.eligible_for_issue!==true)return;
+        ||!hasReviewedIssueDraft()||sifPreview.eligible_for_issue!==true||sifPreview.already_issued)return;
     if(!document.getElementById('manual-confirm-sif').checked){
       alertMessage('Confirma les dades i, si escau, el cobrament indicat abans d’emetre.');return;
     }
@@ -1346,29 +1404,80 @@
       if(res.status!=='SIF_MANUAL_INVOICE_ISSUED')throw new Error('Confirmació fiscal diferent de l’esperada.');
       showIssued(res);alertMessage('');
     }catch(error){
+      showUnknownIssue(null);
       alertMessage('Resultat d’emissió incert. No repeteixis l’emissió: '
         +'utilitza «Comprovar resultat». '+error.message);
     }finally{busy=false;}
   });
+  function showUnknownIssue(res){
+    issueButton.hidden=true;issueReady(false);reconcileButton.hidden=false;
+    document.getElementById('manual-independent-issue-sample').hidden=!preview;
+    document.getElementById('manual-confirm-title').textContent='Resultat pendent de verificar';
+    document.getElementById('manual-tpv-issue-result').replaceChildren();
+    document.getElementById('manual-confirm-intro').hidden=true;
+    document.querySelector('#manual-invoice-workspace .manual-review-confirmations').hidden=true;
+    document.getElementById('manual-aeat-confirmation').hidden=true;
+    document.getElementById('manual-mail-confirmation').hidden=true;
+    availability.classList.remove('manual-success','manual-validated','manual-awaiting');
+    closeUnissuedButton.hidden=!(res?.status==='NOT_ISSUED'&&res.command_id===issueCommand);
+    availability.textContent=closeUnissuedButton.hidden
+      ?'No es coneix encara el resultat de la comanda original. Comprova’l al SIF abans de continuar.'
+      :'El SIF encara no localitza cap factura. Pots tancar l’intent només si el SIF confirma que no existeix cap emissió o reserva de cobrament. No repeteixis l’emissió.';
+    reconcileButton.textContent='Comprovar resultat de l’emissió';
+  }
+  function isClosedIssue(res){
+    return res?.status==='ISSUE_CLOSED'&&res.command_id===issueCommand&&res.can_repeat_issue===false
+      &&res.no_fiscal_write===true&&res.no_money_write===true;
+  }
+  function resolveIssueStatus(res){
+    if(res.command_id!==issueCommand)throw new Error('La resposta no correspon a la comanda original.');
+    if(lastIssuedResult && (res.status!=='ISSUED'||res.uuid_factura!==lastIssuedResult.uuid_factura||res.num_visible!==lastIssuedResult.num_visible)){
+      document.getElementById('manual-economic-status').textContent='No s’ha pogut actualitzar l’estat de la factura emesa. Verifica-la al SIF.';
+      document.getElementById('manual-issued-payment-link').hidden=true;
+      document.getElementById('manual-tpv-collection-from-result').hidden=true;
+      throw new Error('El resultat fiscal no coincideix amb la factura original.');
+    }
+    if(res.status==='ISSUED'){showIssued(res);alertMessage('');}
+    else if(['TPV_PENDING','TPV_REVIEW','TPV_RETIRED'].includes(res.status)){showTpvPending(res);alertMessage('');}
+    else if(isClosedIssue(res)){issueDispatched=false;issueRecoveryPending=false;resetManualInvoice();alertMessage('Intent anterior tancat sense emissió ni cobrament.');}
+    else showUnknownIssue(res);
+  }
   reconcileButton.addEventListener('click',async()=>{
     if(busy||!issueCommand)return;
-    busy=true;
+    busy=true;closeUnissuedButton.hidden=true;
     try{
       const res=await callApi('ISSUE_STATUS',{command_id:issueCommand});
-      if(res.status==='ISSUED'){showIssued(res);alertMessage('');}
-      else if(['TPV_PENDING','TPV_REVIEW','TPV_RETIRED'].includes(res.status)){showTpvPending(res);alertMessage('');}
-      else alertMessage('No consta encara emissió confirmada. Mantén bloquejada la comanda fins a conciliar-la.');
-    }catch(error){alertMessage('No es pot consultar el resultat del SIF: '+error.message);}
+      busy=false;resolveIssueStatus(res);
+    }catch(error){
+      if(!lastIssuedResult)showUnknownIssue(null);
+      alertMessage('No es pot consultar el resultat del SIF: '+error.message);
+    }finally{busy=false;}
+  });
+  closeUnissuedButton.addEventListener('click',async()=>{
+    if(busy||closeUnissuedButton.hidden||!issueDispatched||!issueCommand)return;
+    if(!window.confirm('Tancar definitivament aquest intent sense emetre ni cobrar? El SIF ho comprovarà i impedirà una emissió tardana.'))return;
+    busy=true;closeUnissuedButton.hidden=true;
+    try{
+      const res=await callApi('CLOSE_ISSUE',{command_id:issueCommand});
+      if(!isClosedIssue(res))throw new Error('Tancament no acreditat.');
+      busy=false;resolveIssueStatus(res);
+    }catch(error){showUnknownIssue(null);alertMessage('No s’ha pogut tancar l’intent. Comprova el resultat original. '+error.message);}
     finally{busy=false;}
   });
 
   document.getElementById('manual-new-invoice').addEventListener('click',()=>{
     if(busy || issuedResult.hidden || entityPendingRequest || entityRecoveryPending)return;
+    resetManualInvoice();
+  });
+  function resetManualInvoice(){
     form.reset();
     document.getElementById('manual-invoice-type').disabled=false;
     document.getElementById('manual-origin').disabled=false;
     selectedEntity=null;selectedRevision=null;entityCommand=null;
-    preview=null;sifPreview=null;issueCommand=null;issueDispatched=false;
+    preview=null;sifPreview=null;issueCommand=null;issueDispatched=false;reviewedMailDraft=null;serverMailPreviews=null;
+    if(draftPdfUrl){URL.revokeObjectURL(draftPdfUrl);draftPdfUrl=null;}
+    closeUnissuedButton.hidden=true;document.getElementById('manual-tpv-issue-result').replaceChildren();
+    document.getElementById('manual-result-grid').hidden=true;
     pdfReadyForMail=false;lastIssuedResult=null;legacyOfferOptional=false;optionalSection.hidden=true;issuedResult.hidden=true;
     document.getElementById('manual-download-pdf').disabled=true;
     document.getElementById('manual-document-result').textContent='';
@@ -1385,8 +1494,8 @@
     syncServiceDate();
     optionalDestination.value='';
     reconcileButton.textContent='Comprovar resultat de l’emissió';
-    reconcileButton.hidden=true;issueReady(false);showStep(1);
-  });
+    reconcileButton.hidden=true;issueReady(false);origin.value='LINKED';syncOrigin();showStep(1);
+  }
   async function recoverEntityFromAudit() {
     if (recoveringEntity || busy) return;
     recoveringEntity=true;
@@ -3029,11 +3138,9 @@
       reconcileButton.hidden=false;
       legacyOfferOptional=current.offer_optional_mail===true;
       invoiceType.value='POSITIVE';origin.value='INDEPENDENT';syncOrigin();
-      showStep(6);
+      showStep(6);showUnknownIssue(null);
       const r=await callApi('ISSUE_STATUS',{command_id:issueCommand});
-      if(r.status==='ISSUED')showIssued(r);
-      else if(['TPV_PENDING','TPV_REVIEW','TPV_RETIRED'].includes(r.status))showTpvPending(r);
-      else alertMessage('Hi ha una emissió prèvia de resultat incert. Concilia-la abans de començar una altra.');
+      resolveIssueStatus(r);
     } catch(error) {
       if(!issueDispatched){issueRecoveryPending=true;recoverCurrent.hidden=false;document.getElementById('manual-recovery-notice').hidden=false;}
       alertMessage('No s’ha pogut comprovar l’operació anterior: '+error.message);

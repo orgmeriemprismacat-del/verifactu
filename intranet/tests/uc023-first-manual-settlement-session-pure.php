@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // Pure PHP negative cases: no session_start, SMTP, SIF, F1 or MySQL.
-require dirname(__DIR__) . '/Uc023FirstManualSettlementSessionJournal.php';
+require dirname(__DIR__) . '/app/Uc023FirstManualSettlementSessionJournal.php';
 $review='22222222-2222-4222-8222-222222222222';
 $session=[];
 Uc023FirstManualSettlementSessionJournal::reserve($session,'secretaria-test',$review);

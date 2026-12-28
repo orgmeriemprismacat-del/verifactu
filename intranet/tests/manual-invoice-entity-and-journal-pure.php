@@ -88,5 +88,19 @@ expectReject(static fn()=>ManualInvoiceIssueSessionJournal::ready(
     $session,$actor,$id,$hash),'completed cannot be replayed');
 expectReject(static fn()=>ManualInvoiceIssueSessionJournal::statusAllowed(
     $session,'another',$id),'reject other actor status',[403]);
+// Only the explicit SIF closure ACK can retire an unsuccessful ISSUE.
+$second='22222222-2222-4222-8222-222222222222';
+ManualInvoiceIssueSessionJournal::preview($session,$actor,$second,$hash,$fingerprint);
+expectReject(fn()=>ManualInvoiceIssueSessionJournal::assertClosable($session,$actor,$second),'preview cannot be closed');
+ManualInvoiceIssueSessionJournal::reserve($session,$actor,$second,$hash);
+expectReject(fn()=>ManualInvoiceIssueSessionJournal::assertClosable($session,'another',$second),'foreign closure',[403]);
+ManualInvoiceIssueSessionJournal::markClosed($session,$actor,$second);
+ManualInvoiceIssueSessionJournal::markClosed($session,$actor,$second);
+assertManual(ManualInvoiceIssueSessionJournal::current($session,$actor)===null,'closed issue no longer blocks new commands');
+expectReject(fn()=>ManualInvoiceIssueSessionJournal::ready($session,$actor,$second,$hash),'closed cannot be reissued');
+expectReject(function()use(&$session,$actor,$second,$hash,$fingerprint){ManualInvoiceIssueSessionJournal::preview($session,$actor,$second,$hash,$fingerprint);},'closed cannot be rearmed');
+$third='33333333-3333-4333-8333-333333333333';
+ManualInvoiceIssueSessionJournal::preview($session,$actor,$third,$hash,$fingerprint);
+assertManual(ManualInvoiceIssueSessionJournal::ready($session,$actor,$third,$hash)===$fingerprint,'new command allowed after terminal closure');
 echo "Manual invoice entity and fiscal session journal: PASS\n";
 
