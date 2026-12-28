@@ -5928,3 +5928,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-UX-GRUP-PREVISUALITZACIO-2026-12-28-01
 
 [Acord Meriem, formulari vertical, preu GRUP original i revisió separada](DEC-UC004-UX-GRUP-PREVISUALITZACIO-2026-12-28-01.md): PDF de mostra compartit amb factura manual, missatge canònic inert amb CSS local, tarifa original UC091 verificada i import net invariant; diagnòstic de preflight sense relaxar gates. 20 Node i 33 comprovacions PHP V7 PASS; lint i contracte PDF PASS; DEV/visual/SMTP/TPV NV. Sense flags ni DDL.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-V12-COMPACT-BADGES-2026-12-28-01
+
+[Indicadors econòmics compactes, com a la maqueta](DEC-INTRA-CONSULTA-ALUMNE-V12-COMPACT-BADGES-2026-12-28-01.md): acord Meriem; SUPERA PARCIALMENT DEC-INTRA-CONSULTA-ALUMNE-V12-ROW-WALLET-2026-12-28-01 en la presentació d'avisos genèrics. Una línia, imports positius, fonts/motius als detalls i ajudes accessibles; incidència no duplicada, reserves diferenciades, origen independent acreditat. Cap canvi d'autoritat, càlcul, flag ni permís. Proves Node/PHP lint PASS; visual i DEV NV.
