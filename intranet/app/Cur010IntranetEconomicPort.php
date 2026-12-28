@@ -125,6 +125,20 @@ final class Cur010IntranetEconomicPort
         }
     }
 
+    /** Read-only preflight on the same connection. Never create or bypass the fence. */
+    public function assertAdmissionColumn():void
+    {
+        if (!$this->held()) throw new DomainException('CUR010_LEASE_LOST',409);
+        try {
+            $q=$this->web->query('SELECT CUR010_ADMISSION_REQUEST FROM curs WHERE 1=0');
+            if (!$q) throw new RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE',503);
+            $q->closeCursor();
+        } catch (PDOException $e) {
+            if (in_array((int)($e->errorInfo[1]??0),[1054,1146],true))
+                throw new RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE',503,$e);
+            throw $e;
+        }
+    }
     private function marker(bool $lock=false):?string
     {
         $q=$this->web->prepare('SELECT CUR010_ADMISSION_REQUEST FROM curs WHERE `ANY`=? AND MES=? AND CURS=?'.($lock?' FOR UPDATE':''));

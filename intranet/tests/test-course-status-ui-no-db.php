@@ -60,4 +60,8 @@ $css=file_get_contents(dirname(__DIR__).'/public/css/cursos-previ-inici-cursos-e
 checkCourseStatusUi(str_contains($css,'#course-status-content .course-status-button{') && str_contains($css,'color:#fff;font:inherit;font-weight:600'));
 checkCourseStatusUi(str_contains($css,'appearance:auto;-webkit-appearance:menulist;background-image:none') && str_contains($css,'linear-gradient(105deg,#496baa,#264987)'));
 checkCourseStatusUi(str_contains($css,'#course-status-content .course-status-feedback[data-tone="error"]'));
+checkCourseStatusUi(str_contains($future,'<dialog id="course-status-impact"') && str_contains($future,'<dialog id="course-status-confirm-dialog"'));
+checkCourseStatusUi(str_contains($js,'dialog.showModal()') && !str_contains($js,'window.confirm('));
+checkCourseStatusUi(!str_contains($css,'dashed currentColor') && str_contains($css,'course-status-row-changed'));
+checkCourseStatusUi(str_contains($js,'No executat: el lot') && str_contains($js,'not_started===true'));
 echo "CUR-010 UI pure checks PASS (public readiness remains absent)\n";

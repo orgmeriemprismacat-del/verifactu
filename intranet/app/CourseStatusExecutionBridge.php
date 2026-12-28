@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/Cur010IntranetEconomicPort.php';
+require_once __DIR__.'/Cur010CommandDiagnostics.php';
 require_once __DIR__.'/SifInternalApiClient.php';
 
 /** INTRA owns the CUR010 command and all academic effects. PAY owns only
@@ -67,6 +68,7 @@ final class CourseStatusExecutionBridge
     public static function run(array $server,string $body):array
     {
         require_once __DIR__.'/IntranetCourseStateCommand.php';
+        Cur010CommandDiagnostics::stage('AUTHORIZATION');
         $actor=IntranetCourseStateCommand::authorize($server);
         $p=IntranetCourseStateCommand::parse($body);
         if ($p['action']==='preview_cancellation') throw new RuntimeException('COURSE_STATUS_PREVIEW_ONLY_ROUTE',422);
@@ -75,20 +77,26 @@ final class CourseStatusExecutionBridge
         [$actual,$roles]=SifAuthenticatedActor::fromUser($user);
         if ($actual!==$actor) throw new DomainException('CUR010 actor differs',403);
         if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
+        Cur010CommandDiagnostics::stage('RUNTIME_COMPOSITION');
         require_once __DIR__.'/Intranet.php';
-        require_once __DIR__.'/Cur010IntranetBatchOwner.php';
         $web=IntranetDevOwnerConnection::open('WEB');$client=SifInternalApiClient::forCourseStatus();
         $intranet=new Intranet(serialize($user));
         $scope=['edition_id'=>implode(':',$p['edition']),'request_id'=>$p['request_id'],'actor'=>$actor];
+        Cur010CommandDiagnostics::stage('LEASE');
         $pay=new Cur010IntranetEconomicPort($web,$client,$actor,$roles,$scope);
         return $pay->run(static function()use($web,$client,$user,$intranet,$scope,$pay,$actor,$p):array {
             $cancellation=null;
+            Cur010CommandDiagnostics::stage('WEB_SCHEMA');
+            $pay->assertAdmissionColumn();
             if ($p['to']==='ANUL·LAT') {
+                Cur010CommandDiagnostics::stage('CANCELLATION_COMPOSITION');
+                require_once __DIR__.'/Cur010IntranetBatchOwner.php';
                 $owner=new Cur010IntranetBatchOwner($web,$pay,$intranet,$user,$client,$p['action']==='resume_cancellation');
                 $cancellation=CourseCancellationBatchExecutor::withCanonicalChildren($owner,$user,$client,$owner->childFence(...));
             } else {
                 // Refuse a new ordinary transition while the canonical SIF
                 // cancellation root remains unresolved. Same original lock.
+                Cur010CommandDiagnostics::stage('ORDINARY_ADMISSION');
                 $pay->call('ingress');
                 if (!$pay->ordinaryAvailable()) throw new DomainException('CUR010_ADMISSION_BUSY',409);
             }
@@ -96,6 +104,7 @@ final class CourseStatusExecutionBridge
                 &&($command['request_id']??null)===$scope['request_id']&&($command['actor']??null)===$scope['actor']
                 &&implode(':',$command['edition'])===$scope['edition_id'];
             $manager=IntranetCourseStateManager::withSignedPaymentClient($web,$intranet,$user,$client,$ready,$cancellation);
+            Cur010CommandDiagnostics::stage($p['to']==='ANUL·LAT'?'CANCELLATION_EXECUTION':'ORDINARY_ACADEMIC');
             return $manager->confirm($actor,$p['edition'],$p['from'],$p['to'],$p['reason'],$p['request_id'],$p['fingerprint']);
         });
     }

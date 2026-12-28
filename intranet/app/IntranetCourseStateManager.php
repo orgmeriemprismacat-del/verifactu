@@ -92,7 +92,7 @@ final class IntranetCourseStateManager
         ?IntranetCourseCancellationPort $cancellation=null):self
     {
         require_once __DIR__.'/SifAuthenticatedActor.php';
-        require_once __DIR__.'/MailSMTPComvive.php';
+        // MailSMTPComvive is loaded only inside the post-commit delivery callback.
         [$actor,$roles]=SifAuthenticatedActor::fromUser($operator);
         $ready=static function(PDO $db,array $command) use($actor,$assertReady):bool {
             return ($command['actor']??null)===$actor && $assertReady($db,$command)===true;

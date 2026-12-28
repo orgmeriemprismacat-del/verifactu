@@ -5683,3 +5683,8 @@ Meriem demana recuperar el disseny pactat del correu de factura, revisar els cas
 ### 28/12/2026 · DEC-UC004-MULTILINIA-DESTINS-HISTORICS-2026-12-28-01
 
 [Decisió i evidència](DEC-UC004-MULTILINIA-DESTINS-HISTORICS-2026-12-28-01.md): UC086 amb destí F1 no natiu de diverses matrícules, net directe i especialistes PACK/GRUP amb vinculació completa; ajust històric acreditat per rebut/lot i cas UC028. Límits explícits USOC, línies lliures, rectificacions i arrels pendents no conciliades. QA física NV i cap flag activat.
+
+
+### 28/12/2026 · DEC-CUR010-DIALEGS-I-DIAGNOSTIC-2026-12-28-01
+
+**ACORDADA per Meriem:** millor ressaltat sense contorn discontinu, conservar i millorar resum, impacte i confirmació de desament en modal. [Decisió i evidència](./DEC-CUR010-DIALEGS-I-DIAGNOSTIC-2026-12-28-01.md). Diagnòstic segur correlacionat, comprovació d'admissió existent abans d'efectes, càrrega diferida i diferenciació dels canvis no executats. Contractes locals PASS; causa concreta dels 503 i operació real encara NV, no flags ni simulació.
