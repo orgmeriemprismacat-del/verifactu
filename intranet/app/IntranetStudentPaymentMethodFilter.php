@@ -48,7 +48,7 @@ final class IntranetStudentPaymentMethodFilter
                 foreach (array_chunk($candidates,200) as $dniBatch) {
                     $rows = self::rows($db,'DNI',$dniBatch);
                     foreach (array_chunk(array_keys($rows),500) as $ids) {
-                        $page = $client->searchEnrollmentPaymentMethods($actor,$roles,$method,0,$ids);
+                        $page = $client->searchEnrollmentPaymentMethods($actor,$roles,$method,0,$ids,fromStudentConsultation:true);
                         foreach ($page['matches'] as $id) $result[$rows[$id]] = true;
                     }
                     if (count($result)>2000) throw new RuntimeException('Acota la cerca a menys de 2.000 alumnes',413);
@@ -59,7 +59,7 @@ final class IntranetStudentPaymentMethodFilter
             // rather than scanning every enrollment or capping before DNI dedup.
             $after = 0;
             do {
-                $page = $client->searchEnrollmentPaymentMethods($actor,$roles,$method,$after,null);
+                $page = $client->searchEnrollmentPaymentMethods($actor,$roles,$method,$after,null,fromStudentConsultation:true);
                 $rows = self::rows($db,'ID',$page['matches']);
                 if (count($rows)!==count($page['matches']))
                     throw new RuntimeException('Hi ha matrícules pendents de conciliar entre WEB i SIF.',409);

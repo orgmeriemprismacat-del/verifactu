@@ -554,7 +554,14 @@
                     actions.find(selector).first().appendTo(strip);
                 });
                 actions.find('.text-accio').each(function () {
-                    $(this).addClass('v12-enrollment-note').appendTo(cells.eq(5));
+                    // WEB creates empty certificate/action placeholders in
+                    // many rows. Do not turn them into tiny empty badges.
+                    var note = $(this);
+                    if (!note.text().trim() && !note.children().length) {
+                        note.remove();
+                        return;
+                    }
+                    note.addClass('v12-enrollment-note').appendTo(cells.eq(5));
                 });
                 actions.children('div').filter(function () {
                     return !$(this).find('button, i, a, input').length && !$(this).text().trim();

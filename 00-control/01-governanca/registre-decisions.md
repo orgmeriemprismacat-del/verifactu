@@ -5675,3 +5675,7 @@ Meriem demana recuperar el disseny pactat del correu de factura, revisar els cas
 ### 28/12/2026 · DEC-INTRA-MANUAL-TRANSFERENCIA-POSTERIOR-2026-12-28-01
 
 [Transferència posterior independent i prova de correu](DEC-INTRA-MANUAL-TRANSFERENCIA-POSTERIOR-2026-12-28-01.md): modal contextual amb transferència rebuda parcial/total, comprovació i confirmació humana, CHARGE/assignació sobre la F1 original i auditoria UC086 atòmica, recuperació i tancament durable; ACL i gates vigents sense canvis, cap DDL. 25 Node + 4 PHP no BD PASS, HTTP/MySQL/hosting NV, NO GO operatiu.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-DEV-ACL-2026-12-28-01
+
+**Acord exprés de Meriem:** [reutilitzar l'ACL real de Consulta alumne sense llistes de rols paralleles](DEC-INTRA-CONSULTA-ALUMNE-DEV-ACL-2026-12-28-01.md). Supera parcialment la font FULL dels panells V12: PAY revalida lectura actual a usuaris/apartats després d'HMAC; sense escriptura, flags o secrets nous. 403 reproduït; 502 encara pendent causa exacta de hosting. Altres consumidors SIF mantenen política; UI i proves locals corregides, desplegament nou NV.

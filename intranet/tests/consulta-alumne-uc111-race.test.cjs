@@ -77,7 +77,7 @@ assert.equal(requests.length,7);
 id = 'info-academic-42';
 loaded('TEST-F');
 requests[7].reject(403,{error:'SIF_ROLE_DENIED',reference:'0123456789abcdef'});
-assert.match(markup,/permís econòmic complet/);
+assert.match(markup,/permís de lectura de Consulta alumne/);
 assert.match(markup,/0123456789abcdef/);
 loaded('TEST-G');
 requests[8].reject(502,{reference:'<unsafe>'});

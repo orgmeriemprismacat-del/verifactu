@@ -39,7 +39,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery-baixa-v4b-profile-notes-dev-visual"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery-baixa-v4b-profile-notes-dev-visual-info-refresh-cert-edition-modes-20261228-badges"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -270,8 +270,9 @@ const invoiceClick=source.client.slice(source.client.indexOf("function openEnrol
     source.client.indexOf("function economicHistoryPanel("));
 check(invoiceClick.includes("var fullPage = $('meta[name=\"prisma-uc007-invoice-entry\"]').length") &&
     invoiceClick.includes("window.location.assign('/alumnes/factura/#/enrollment/' + id)") &&
-    invoiceClick.includes("if ($('meta[name=\"prisma-economic-history\"]').attr('content') !== '1')") &&
-    invoiceClick.includes("economicHistoryPanel(body, true).load()") &&
+    invoiceClick.includes("if (!queryReady && $('meta[name=\"prisma-enrollment-invoices\"]').attr('content') !== '1')") &&
+    invoiceClick.includes("var queryReady = $('meta[name=\"prisma-uc007-query\"]').attr('content') === '1'") &&
+    invoiceClick.includes("economicHistoryPanel(body, true, queryReady).load()") &&
     invoiceClick.includes("navigationAllowed()) openEnrollmentInvoices(id)") &&
     source.client.includes("openEnrollmentInvoices(match[1])") &&
     source.client.includes("read(invoicesOnly?'enrollment_invoices':'economic_history',{id:id,dni:student})") &&

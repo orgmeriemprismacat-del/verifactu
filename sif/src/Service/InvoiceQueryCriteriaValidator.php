@@ -137,7 +137,11 @@ final class InvoiceQueryCriteriaValidator
             return null;
         }
 
-        if (mb_strlen($value, 'UTF-8') > $maxLength) {
+        $length = preg_match_all('/./us', $value);
+        if ($length === false) {
+            throw SifException::validation('Invoice search criterion has invalid encoding: ' . $key);
+        }
+        if ($length > $maxLength) {
             throw SifException::validation('Invoice search criterion is too long: ' . $key);
         }
 

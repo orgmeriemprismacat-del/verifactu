@@ -25,10 +25,15 @@ final class StudentEconomicReadRepository
             throw SifException::notFound('Student enrollment not found');
         }
 
-        $document = mb_strtoupper(trim((string) ($anchor['DNI'] ?? '')), 'UTF-8');
-        $email = mb_strtolower(trim((string) ($anchor['CORREU'] ?? '')), 'UTF-8');
-        $name = mb_strtoupper(trim((string) ($anchor['NOM'] ?? '')), 'UTF-8');
-        $surname = mb_strtoupper(trim((string) ($anchor['COGNOMS'] ?? '')), 'UTF-8');
+        $document = self::identityCase((string) ($anchor['DNI'] ?? ''), true);
+        $email = $name = $surname = '';
+        if ($document === '') {
+            // Only the email/name fallback needs these fields. A verified
+            // document must not depend on unrelated Unicode name casing.
+            $email = self::identityCase((string) ($anchor['CORREU'] ?? ''), false);
+            $name = self::identityCase((string) ($anchor['NOM'] ?? ''), true);
+            $surname = self::identityCase((string) ($anchor['COGNOMS'] ?? ''), true);
+        }
 
         if ($document !== '') {
             $classified = $this->hasDocumentClassificationColumns($legacyDb);
@@ -37,7 +42,7 @@ final class StudentEconomicReadRepository
             if ($classified) {
                 $classifiedAnchor = $this->findEnrollment($legacyDb, $anchorEnrollmentId, $classificationSelect);
                 if ($classifiedAnchor === null
-                    || mb_strtoupper(trim((string) ($classifiedAnchor['DNI'] ?? '')), 'UTF-8') !== $document) {
+                    || self::identityCase((string) ($classifiedAnchor['DNI'] ?? ''), true) !== $document) {
                     throw SifException::conflict('Student enrollment changed during the identity read');
                 }
             }
@@ -432,7 +437,7 @@ final class StudentEconomicReadRepository
             $this->mergeByUuid($credits, $stmt->fetchAll(\PDO::FETCH_ASSOC), 'UUID_CREDIT');
         }
 
-        $document = mb_strtoupper(trim((string) $holderDocument), 'UTF-8');
+        $document = self::identityCase((string) $holderDocument, true);
         if ($document !== '') {
             $stmt = $db->prepare(
                 "SELECT UUID_CREDIT, HOLDER_TYPE, HOLDER_ID, HOLDER_NIF_CIF, HOLDER_NOM_RAO,
@@ -507,6 +512,23 @@ final class StudentEconomicReadRepository
         $stmt->execute($params);
 
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    /** Exact ASCII normalization is independent of PHP extensions and
+     * locale. For a non-ASCII identity preserve the existing Unicode mapping
+     * or fail closed; never broaden a match by transliterating a document. */
+    private static function identityCase(string $value, bool $upper): string
+    {
+        $value = trim($value);
+        if (preg_match('/^[\x00-\x7f]*$/D', $value) === 1) {
+            return $upper ? strtr($value,'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ')
+                : strtr($value,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz');
+        }
+        if (preg_match('//u', $value) !== 1
+            || !function_exists('mb_strtoupper') || !function_exists('mb_strtolower')) {
+            throw SifException::unavailable('Student identity Unicode normalization unavailable');
+        }
+        return $upper ? mb_strtoupper($value,'UTF-8') : mb_strtolower($value,'UTF-8');
     }
 
     private function findEnrollment(\PDO $legacyDb, int $id, string $classificationSelect = ''): ?array

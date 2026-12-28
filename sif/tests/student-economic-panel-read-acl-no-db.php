@@ -1,0 +1,93 @@
+<?php
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') exit(2);
+require_once dirname(__DIR__).'/src/Exception/SifException.php';
+require_once dirname(__DIR__).'/src/Service/InternalStudentEconomicScopeResolver.php';
+require_once dirname(__DIR__).'/src/Service/StudentConsultationSectionAcl.php';
+require_once dirname(__DIR__).'/src/Domain/UuidGenerator.php';
+require_once dirname(__DIR__).'/src/Repository/PaymentActionEventWriter.php';
+require_once dirname(__DIR__).'/src/Repository/PaymentActionEventRepository.php';
+require_once dirname(__DIR__).'/src/Repository/StudentEconomicReadRepository.php';
+require_once dirname(__DIR__).'/src/Service/InvoiceQueryCriteriaValidator.php';
+
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
+use Prisma\Sif\Service\InternalStudentEconomicScopeResolver;
+use Prisma\Sif\Service\StudentConsultationSectionAcl;
+
+function check(bool $value,string $message):void {
+    if (!$value) throw new LogicException($message);
+}
+function denied(callable $fn):void {
+    try { $fn(); } catch (SifException $e) { check($e->getCode()===403,'Wrong denial status'); return; }
+    throw new LogicException('Unauthorized economic role resolved');
+}
+// The current canonical apartado READ ACL is the only permission source
+// for the main screen. Role zero is an exact legitimate value, not a wildcard.
+$allowed=StudentConsultationSectionAcl::matchReadRoles([0,'42'],'0|42|','0|');
+check($allowed===['0'],'Role zero is preserved in current READ policy');
+$zero=new InternalStudentEconomicScopeResolver($allowed);
+check($zero->resolveFull(['actor_id'=>'SYNTHETIC_OPERATOR','roles'=>[0]])['student_economic_scope_role']==='0','Role zero has exact string audit identity');
+denied(fn()=>$zero->resolveFull(['actor_id'=>'SYNTHETIC_OPERATOR','roles'=>['99']]));
+check(StudentConsultationSectionAcl::matchReadRoles(['42','99'],'42|99','42|')===['42'],'Only current view roles granted; no edit requirement');
+denied(fn()=>StudentConsultationSectionAcl::matchReadRoles(['42'],'99','42'));
+denied(fn()=>StudentConsultationSectionAcl::matchReadRoles(['42','99'],'42','42'));
+denied(fn()=>StudentConsultationSectionAcl::matchReadRoles(['42'],'42','99'));
+denied(fn()=>StudentConsultationSectionAcl::matchReadRoles(['42'],'42',''));
+denied(fn()=>StudentConsultationSectionAcl::matchReadRoles(['42'],'42','42|*'));
+denied(fn()=>StudentConsultationSectionAcl::matchReadRoles(['42'],'42|no','42'));
+$actor=['actor_id'=>'SYNTHETIC_OPERATOR','roles'=>[' 42 ',42,'99'],'request_id'=>'TEST'];
+$scope=new InternalStudentEconomicScopeResolver(['42','ECONOMIC_FULL'],['99']);
+$full=$scope->resolveFull($actor);
+check($full['roles']===['42','99'],'Numeric roles must remain strings');
+check($full['student_economic_scope_role']==='42','FULL audit label numeric string');
+check($full['invoice_scope_role']==='42','Invoice audit label numeric string');
+check($full['student_scope']['write']===false,'Read grants no writes');
+$minimal=$scope->resolve(['actor_id'=>'SYNTHETIC_OPERATOR','roles'=>[99]]);
+check($minimal['student_economic_scope']['projection']==='MINIMAL','MINIMAL preserved');
+check($minimal['student_economic_scope_role']==='99','MINIMAL audit label numeric string');
+denied(fn()=>$scope->resolveFull(['actor_id'=>'SYNTHETIC_OPERATOR','roles'=>[99]]));
+denied(fn()=>$scope->resolve(['actor_id'=>'SYNTHETIC_OPERATOR','roles'=>['UNRELATED']]));
+denied(fn()=>(new InternalStudentEconomicScopeResolver([],[]))->resolve($actor));
+denied(fn()=>(new InternalStudentEconomicScopeResolver([],[]))->resolveFull($actor));
+$eventRepository=new PaymentActionEventRepository(new UuidGenerator());
+$validate=new ReflectionMethod($eventRepository,'validate');
+$event=$validate->invoke($eventRepository,[
+    'request_id'=>'SYNTHETIC-READ','correlation_id'=>'SYNTHETIC-READ','action'=>'SEARCH',
+    'result'=>'REQUESTED','is_terminal'=>false,'source_environment'=>'DEVELOPMENT',
+    'source_channel'=>'INTRANET','actor_type'=>'HUMAN','actor_id'=>$full['actor_id'],
+    'actor_role'=>$full['student_economic_scope_role'],'occurred_at'=>'2026-12-28 00:00:00',
+]);
+check($event['actor_role']==='42','Existing audit repository accepts actual numeric role');
+$case=new ReflectionMethod(\Prisma\Sif\Repository\StudentEconomicReadRepository::class,'identityCase');
+check($case->invoke(null,' aBc123z ',true)==='ABC123Z','Exact ASCII document casing');
+check($case->invoke(null,' EXAMPLE@EXAMPLE.ORG ',false)==='example@example.org','Exact ASCII fallback casing');
+if (!function_exists('mb_strtoupper') || !function_exists('mb_strtolower')) {
+    try { $case->invoke(null,'ÀBC',true); throw new LogicException('Unicode identity guessed without mbstring'); }
+    catch (SifException $e) { check($e->getCode()===503,'Unverified Unicode must fail closed'); }
+} else {
+    check($case->invoke(null,'àbc',true)==='ÀBC','Existing Unicode normalization preserved');
+}
+$validator=new \Prisma\Sif\Service\InvoiceQueryCriteriaValidator();
+check($validator->validate(['uuid_factura'=>'12345678-1234-4234-8234-123456789abc'])['uuid_factura']==='12345678-1234-4234-8234-123456789abc','Invoice reads do not need mbstring');
+check(isset($validator->validate(['num_visible'=>str_repeat('à',40)])['num_visible']),'UTF-8 length is characters, not bytes');
+try { $validator->validate(['num_visible'=>str_repeat('à',41)]); throw new LogicException('Overlong Unicode accepted'); }
+catch (SifException $e) { check($e->getCode()===422,'Long criterion rejected'); }
+try { $validator->validate(['num_visible'=>"\xff"]); throw new LogicException('Invalid UTF-8 accepted'); }
+catch (SifException $e) { check($e->getCode()===422,'Invalid encoding rejected'); }
+$source=file_get_contents(dirname(__DIR__).'/public/api/students/economics.php');
+$begin=strpos($source,'$documentsOnly=');
+$authorization=strpos($source,'$panelStage = \'ECONOMIC_AUTHORIZATION\'',$begin);
+$connection=strpos($source,'ConnectionFactory::makeLegacy($config)',$begin);
+$read=strpos($source,'$gateway->view(',$begin);
+check($begin!==false && $authorization!==false && $connection!==false && $read!==false && $authorization<$connection && $connection<$read,'Economic role must be checked before opening WEB');
+$preflight=substr($source,$authorization,$connection-$authorization);
+check(str_contains($preflight,'$scopeResolver->resolveFull($actor)') && str_contains($preflight,'$scopeResolver->resolve($actor)'),'FULL documents and FULL/MINIMAL aggregate preflight');
+check(strpos($source,'$authenticator->authenticate(')<$authorization,'Signed actor first');
+check(str_contains($preflight,'StudentConsultationSectionAcl::readResolver($config,$sifDb,$actor)'),'Explicit main-screen action uses canonical ACL');
+$acl=file_get_contents(dirname(__DIR__).'/src/Service/StudentConsultationSectionAcl.php');
+check(!str_contains($acl,'SIF_STUDENT_ECONOMIC_FULL_READ_ROLES') && !str_contains($acl,'ROLS_EDITAR'),'No duplicate role configuration nor write grant');
+check(str_contains($acl,'SELECT ROLS_VISUALITZAR FROM apartats') && str_contains($acl,'/alumnes/mostrar-alumne/'),'Exact current VIEW route');
+
+echo "STUDENT ECONOMIC PANEL ACL: numeric role/audit, FULL/MINIMAL denial and preflight ordering PASS\n";

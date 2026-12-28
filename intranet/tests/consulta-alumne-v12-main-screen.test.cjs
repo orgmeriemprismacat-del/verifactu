@@ -21,6 +21,9 @@ assert(js.includes("$('#consulta-alumne-status, #consulta-alumne-search-warning'
 assert(js.includes('v12-back-to-results')&&js.includes('showList(currentIds, listOrder, listAscending)'));
 assert(css.includes('.regCursos[hidden]')&&css.includes('.v12-native-field[hidden]'));
 assert(css.includes('.card-body .v12-filter-row > .v12-native-field[hidden]'), 'Hidden phone overrides scoped flex rule');
+assert(css.includes('.v12-enrollment-note:empty') && css.includes('.v12-enrollment-note.text-danger'));
+assert(js.includes("!note.text().trim() && !note.children().length"),'Do not render empty WEB certificate annotation');
+
 assert(css.includes('.v12-filter-row.v12-advanced-profile') && js.includes("addClass('v12-advanced-profile')") && js.includes("removeClass('v12-advanced-profile')"));
 
 assert(css.includes('font-size:23px!important')&&css.includes('font-size:15px!important'));
@@ -48,7 +51,7 @@ if (!process.env.PRISMA_JQUERY || !process.env.PRISMA_CHROMIUM) {
 } else {
     const {chromium}=require('playwright');
     const functions=js.slice(js.indexOf('function decorateStudent()'),js.indexOf('// One scoped summary per student.'));
-    const row=(id,type,state,flag='')=>'<tr class="'+flag+'"><td><button class="prisma-enrollment-kind '+type+'"><i>person</i></button></td><td>2026</td><td>12</td><td>EX</td><td><span>'+state+'</span></td><td>Curs de prova</td><td><button class="cns-academic-enrollment" id="info-academic-'+id+'">info</button><i class="canvi-curs-hide" title="Canvi no disponible"></i><i class="donar-baixa-hide" title="Baixa no disponible"></i><i class="cns-factura-hide" id="factura-'+id+'"></i><i class="cns-certificat-hide" id="certificat-'+id+'"></i></td><td class="d-none">I</td></tr>';
+    const row=(id,type,state,flag='')=>'<tr class="'+flag+'"><td><button class="prisma-enrollment-kind '+type+'"><i>person</i></button></td><td>2026</td><td>12</td><td>EX</td><td><span>'+state+'</span></td><td>Curs de prova</td><td><button class="cns-academic-enrollment" id="info-academic-'+id+'">info</button><span class="text-accio"></span>'+(id===43?'<span class="text-accio text-danger">REVISAR!</span>':'')+'<i class="canvi-curs-hide" title="Canvi no disponible"></i><i class="donar-baixa-hide" title="Baixa no disponible"></i><i class="cns-factura-hide" id="factura-'+id+'"></i><i class="cns-certificat-hide" id="certificat-'+id+'"></i></td><td class="d-none">I</td></tr>';
     const r1=row(41,'lightBlue','INSCRIT'),r2=row(42,'lightPurple','NO INSCRIT','text-danger'),r3=row(43,'lightOrange','BAIXA');
     const group=(id,title,rows)=>'<div id="'+id+'" class="regCursos d-flex">'+(rows?'<p class="titol-apartat">'+title+'</p><div><table><thead><tr>'+['Tipus','Any','Mes','Curs','Inscrit','Títol','Accions'].map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>':'')+'</div>';
     (async()=>{
@@ -78,6 +81,9 @@ if (!process.env.PRISMA_JQUERY || !process.env.PRISMA_CHROMIUM) {
             assert.equal(await page.locator('#nom').isVisible(),false);
             await page.evaluate(()=>{decorateStudent();$('#mostra-tots-registres').on('click',toggleEnrollmentGroups);});
             assert.equal(await page.locator('#cursos-altres tbody tr').count(),1);
+            assert.equal(await page.locator('#cursos-pendents .v12-enrollment-note').count(),0);
+            assert.equal(await page.locator('#cursos-altres .v12-enrollment-note').textContent(),'REVISAR!');
+
             assert.equal(await page.locator('#cursos-altres .v3-state').textContent(),'BAIXA');
             assert.equal(await page.locator('#cursos-actius .v3-green').count(),1);
             assert.equal(await page.locator('#cursos-pendents .v3-amber').count(),1);

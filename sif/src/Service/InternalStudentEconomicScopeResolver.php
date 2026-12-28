@@ -89,12 +89,16 @@ final class InternalStudentEconomicScopeResolver
     {
         $normalized = [];
         foreach ($roles as $role) {
+            if (!is_string($role) && !is_int($role)) continue;
             $value = strtoupper(trim((string) $role));
             if ($value !== '') {
-                $normalized[$value] = true;
+                // Role IDs in legacy INTRANET are numeric strings. PHP casts
+                // numeric array keys to int; the SIF audit actor_role requires
+                // a string. Preserve the actual role, not an invented alias.
+                $normalized[$value] = $value;
             }
         }
 
-        return array_keys($normalized);
+        return array_values($normalized);
     }
 }
