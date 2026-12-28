@@ -296,6 +296,10 @@ final class IntranetEnrollmentWalletReader
             $valid($preview['cents']>0&&$preview['origin_count']===count($origins)&&$preview['invoice_count']>0
                 &&$preview['lot_count']>0&&$preview['target_after_cents']>=$preview['cents']
                 &&is_array($p['retained_by_origin']??null)&&array_keys($p['retained_by_origin'])===array_keys($origins));
+            $valid(is_array($p['amount_by_origin']??null)&&array_keys($p['amount_by_origin'])===array_keys($origins));
+            foreach($p['amount_by_origin'] as $n)$valid($money($n)&&$n>0);
+            $valid(array_sum($p['amount_by_origin'])===$preview['cents']);
+            $preview['amount_by_origin']=$p['amount_by_origin'];
             foreach($p['retained_by_origin'] as $n)$valid($money($n));
             $out+=['preview'=>$preview+['retained_by_origin'=>$p['retained_by_origin']],'review_token'=>$r['review_token']];
         }
