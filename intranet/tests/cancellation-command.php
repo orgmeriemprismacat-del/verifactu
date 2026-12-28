@@ -296,3 +296,30 @@ foreach (['NOT_APPLICABLE','REVIEW'] as $status) {
     verify2008(IntranetCancellationModal::displayBalance(123,$balanceReply)===null);
 }
 echo "PASS withdrawal balance display, scope and command isolation\n";
+
+require_once __DIR__.'/../app/IntranetCancellationOperator.php';
+verify2008(IntranetCancellationOperator::individual($operator)===['author'=>'Nom Cognoms','department'=>'Departament']);
+verify2008(IntranetCancellationOperator::individual($withoutSurname)===['author'=>'Nom','department'=>'']);
+$minimal=new Usuari();
+$minimal->setUsuari('operator');
+$minimal->replaceRols('1');
+[$username]=SifAuthenticatedActor::fromUser($minimal);
+$before=serialize($minimal);
+$profileClass=new ReflectionClass(IntranetCancellationOperator::class);
+$profile=$profileClass->getMethod('verifiedProfile');
+$directory=new PDO('sqlite::memory:');
+$directory->exec("CREATE TABLE usuaris(USUARI TEXT COLLATE NOCASE,NOM,COGNOMS,DEPARTAMENT);
+    INSERT INTO usuaris VALUES('operator','Núria',NULL,'Secretaria'),('other','Altres','Dades',NULL)");
+$statement=$directory->prepare($profileClass->getConstant('SQL'));
+$statement->execute([$username]);
+$rows=$statement->fetchAll(PDO::FETCH_NUM);
+verify2008($profile->invoke(null,$username,$rows)===['author'=>'Núria','department'=>'Secretaria']);
+verify2008($before===serialize($minimal) && $minimal->getNom()===null);
+foreach ([[],array_merge($rows,$rows),[['Operator','Nom',null,null]],[['operator',null,' ',null]],
+    [['operator',[],null,null]],[['operator','Nom',null,"bad\nheader"]]] as $invalidRows) {
+    try {
+        $profile->invoke(null,$username,$invalidRows);
+        throw new LogicException('Invalid operator profile accepted');
+    } catch (UnexpectedValueException $expected) {}
+}
+echo "OK cancellation INTRA signature, exact principal and optional metadata\n";

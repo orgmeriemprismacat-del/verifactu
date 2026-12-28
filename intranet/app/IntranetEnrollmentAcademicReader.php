@@ -270,8 +270,8 @@ final class IntranetEnrollmentAcademicReader
                 if (count($courses) === 1) $e['course'] = $courses[0];
                 $e['more'] = self::rows($web, self::OTHER_ACTIVE_SQL, 'iss', [$id,$e['MOODLE_USERNAME'],$dni]) !== [];
                 if ($actor) {
-                    $e['author'] = trim($actor->getNom()->get().' '.$actor->getCognom()->get());
-                    $e['department'] = $actor->getDepart()->get();
+                    require_once __DIR__.'/IntranetCancellationOperator.php';
+                    $e = array_replace($e, IntranetCancellationOperator::individual($actor));
                 }
             } catch (Throwable $error) {
                 error_log('INTRA_CANCELLATION_PREVIEW_UNAVAILABLE '.get_class($error));

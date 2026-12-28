@@ -21,3 +21,11 @@ Pujar del mateix main `intranet/app/IntranetCancellationCommand.php` i `intranet
 ## Retest físic posterior i correcció de codi
 
 Després del desplegament dels modals: nom del curs, dues columnes, botons al peu, targetes de decisió i Veure factura visibles i correctes. Es mantenen quatre expedients QA només consulta. La preparació de 125458 retorna «Dades de l’operador no verificades»; la consulta del cas QA A2026/2947 retorna 409, sense alta o moviment. S'ha localitzat el contracte incompatible de signatura opcional i el tipus de factura absent en la projecció PAY. [Correcció i proves locals](../../../../00-control/01-governanca/DEC-FAC044-BAIXA-OPERADOR-FACTURA-CONTEXTUAL-2026-12-28-09.md). Retest postcorrecció pendent de FTP INTRA + PAY, no adjudicar causes físiques sense correlació del log.
+
+## AL-012 · Signatura individual amb sessió mínima
+
+A DEV, «Recupera la preparació» de 125458 ha indicat que no hi havia cap preparació desada. En prémer «Desa i comprova la baixa» amb revisió econòmica pendent i avís a l’alumne desmarcat mitjançant «No enviar correu», ha aparegut «Dades de l’operador no verificades». No s’ha confirmat la baixa.
+
+El flux de login DEV pot deixar tots tres camps de signatura a null. Admetre cognoms i departament opcionals encara deixa l’autor buit. La previsualització i la preparació individuals ara comparteixen la consulta del perfil a INTRA si falta l’autor. La consulta exigeix una única coincidència exacta amb l’usuari autenticat i un nom visible. Conserva els perfils complets i no modifica rols ni el tractament dels lots.
+
+Proves locals PHP 8.3, SQL de perfil amb SQLite, DOM i Chromium a 1280, 740, 390 i 320 px. Pendent publicar IntranetCancellationOperator.php juntament amb IntranetCancellationCommand.php i IntranetEnrollmentAcademicReader.php. Després cal recuperar primer la preparació, comprovar la signatura i repetir la prova si continua absent. Queden pendents la confirmació acadèmica, els efectes de Moodle i les comunicacions i la reserva efectiva a FAC-044.

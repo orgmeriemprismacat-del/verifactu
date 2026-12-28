@@ -453,7 +453,17 @@ final class IntranetCancellationCommand
             $course['TUTOR_NOM']=$recipient['NOM'];
         }
         $student=self::one($db,'SELECT NOM,COGNOMS FROM inscripcions WHERE ID=? AND DNI=?',[$row['ID'],$row['DNI']]);
-        $signature=self::operatorSignature($user,$batch!==null);
+        if ($batch!==null) {
+            $signature=self::operatorSignature($user,true);
+        } else {
+            require_once __DIR__.'/IntranetCancellationOperator.php';
+            try {
+                $signature=IntranetCancellationOperator::individual($user);
+            } catch (Throwable $error) {
+                error_log('INTRA_CANCELLATION_PROFILE '.get_class($error));
+                throw new IntranetCancellationValidation('No s’ha pogut verificar la signatura de l’operador. Revisa el nom i els cognoms del perfil de la intranet.',409,$error);
+            }
+        }
         self::ensure((bool)$student,'Cal verificar l’alumne i l’operador.','CUR010_UC006_NOTICE_IDENTITY_UNVERIFIED');
         return ['student_hash'=>self::fingerprint([$student['NOM'],$student['COGNOMS'],$row['CORREU'],$row['Grup']]),
             'author'=>$signature['author'],
