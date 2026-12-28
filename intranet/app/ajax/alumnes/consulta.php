@@ -696,7 +696,7 @@ try {
                 $html .= '<p role="status">No s’ha pogut verificar si hi ha una baixa pendent de recuperar.</p>';
             }
         }
-        echo $html;
+        echo $html . '<!--info-enrollment-' . $id . '-end-->';
         return;
     }
     if ($action === 'notes') {
