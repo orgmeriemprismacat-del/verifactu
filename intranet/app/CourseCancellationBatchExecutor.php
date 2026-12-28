@@ -163,8 +163,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
         for ($i=0;$i<128;$i++) {
             try {$facts=$this->owner->facts($manifest);$lastFacts=$facts;}
             catch (Throwable $e) {
-                Cur010CommandDiagnostics::log($e,$manifest['operation_id'],'OWNER_FACTS',409);
-                return self::progress($manifest,$lastFacts,'OWNER_RESULT_UNKNOWN');
+                return self::uncertain($manifest,$lastFacts,$e,'OWNER_FACTS');
             }
             $plan=CourseCancellationBatchPlan::next($manifest,$facts);
             if ($plan['action']==='ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE')
@@ -205,16 +204,32 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
                     'CUR010_SPECIALIST_LEASE_LOST','CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE'],true)
                     ?$e->getMessage():'OWNER_EXCEPTION';
                 error_log('CUR010 owner step failed action='.$candidate['action'].' reason='.$safe.' class='.get_class($e));
-                Cur010CommandDiagnostics::log($e,$manifest['operation_id'],'OWNER_STEP',409);
-                return self::progress($manifest,$facts,'OWNER_RESULT_UNKNOWN',[$candidate]);
+                return self::uncertain($manifest,$facts,$e,'OWNER_STEP',[$candidate]);
             }
         }
         try {return self::progress($manifest,$this->owner->facts($manifest),'OWNER_CONTINUATION_REQUIRED');}
         catch (Throwable $e) {
-            Cur010CommandDiagnostics::log($e,$manifest['operation_id'],'OWNER_CONTINUATION',409);
-            return self::progress($manifest,$lastFacts,'OWNER_RESULT_UNKNOWN');
+            return self::uncertain($manifest,$lastFacts,$e,'OWNER_CONTINUATION');
         }
     }
+    /** Never expose exception messages/SQL or change the recovery policy.
+     * Developer needs the correlated failure even if the last facts are empty. */
+    private static function uncertain(array $m,array $facts,Throwable $error,string $stage,array $pending=[]):array
+    {
+        $ref=Cur010CommandDiagnostics::log($error,$m['operation_id'],$stage,409);
+        $reply=self::progress($m,$facts,'OWNER_RESULT_UNKNOWN',$pending);
+        if (($m['actor']??null)==='meriem_developer') {
+            $diagnostic=['reference'=>$ref,'stage'=>$stage,'reason'=>Cur010CommandDiagnostics::classify($error)];
+            $source=basename($error->getFile());
+            if (preg_match('/^[A-Za-z0-9_.-]{1,100}$/D',$source))
+                $diagnostic['source']=$source.':'.$error->getLine();
+            $action=$pending[0]['action']??null;
+            if (is_string($action)&&preg_match('/^[A-Z_]{1,64}$/D',$action)) $diagnostic['action']=$action;
+            $reply['developer_diagnostic']=$diagnostic;
+        }
+        return $reply;
+    }
+
     public static function allTestDelivered(array $facts):bool
     {
         $messages=$facts['messages']??null;

@@ -60,6 +60,18 @@ try {
         $blocked=false;try {$scope->invoke($client,$origin.$path,$path,$payload);}catch(RuntimeException $e){$blocked=$e->getCode()===403;}
         check($blocked,'out-of-scope operation rejected');
     }
+    // The historical regression was rejected locally, before any HTTP request.
+    $blocked=false;
+    try {$client->searchEnrollmentPaymentMethods('operator',[],'TPV',0,[1],true);}
+    catch(RuntimeException $e){$blocked=$e->getCode()===403;}
+    check($blocked,'CUR010 rejects the Consulta alumne action at the real transport boundary');
+    $reader=file_get_contents(__DIR__.'/../app/IntranetEnrollmentPaymentReader.php');
+    check(str_contains($reader,'[$id], $scopedClient === null)'),'the one-enrollment caller chooses the supplied scope');
+    check(str_contains($reader,'$client->withdrawalPaymentMethods($actor,$roles,$id)'),'independent AL012 transport preserved');
+    $search=$ref->getMethod('searchEnrollmentPaymentMethods');
+    $lines=file($search->getFileName());
+    $method=implode('',array_slice($lines,$search->getStartLine()-1,$search->getEndLine()-$search->getStartLine()+1));
+    check(!str_contains($method,'$withdrawal'),'no undefined context variable in canonical search');
     // Real client allowlist must also accept every literal action used by the INTRA port/owner.
     foreach (['Cur010IntranetEconomicPort.php','Cur010IntranetBatchOwner.php'] as $file) {
         $code=file_get_contents(__DIR__.'/../app/'.$file);

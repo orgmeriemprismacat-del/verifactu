@@ -42,4 +42,14 @@ assert.doesNotMatch(src,/course-status-row-impact|courseImpactRead|consultOnly/)
 assert.match(src,/const canRecover = \(\) => canCancel\(\) && saveButton\(\)\?\.dataset\.courseStatusRecoveryReady === '1'/);
 assert.match(src,/const change = proposals\.get\(code\);/);
 assert.match(src,/if \(retry && canRecover\(\)\)/);
+const diagnostic={reference:'a'.repeat(16),stage:'OWNER_STEP',reason:'CUR010_UC006_PAYMENT_UNVERIFIED',action:'OWNER_PREPARE_CANONICAL_HANDOFF',source:'IntranetCancellationCommand.php:773'};
+const rendered=[];
+const diagnosticFn=vm.runInNewContext(section('    const appendDeveloperDiagnostic =','    const operationResult =')+'\nappendDeveloperDiagnostic',{
+    canRecover:()=>true,element:(tag,css,text)=>text});
+diagnosticFn({append:x=>rendered.push(x)},{developer_diagnostic:diagnostic});
+assert.equal(rendered.length,1);assert.match(rendered[0],/CUR010_UC006_PAYMENT_UNVERIFIED/);
+diagnosticFn({append:x=>rendered.push(x)},{developer_diagnostic:{...diagnostic,reason:'raw SQL or private data'}});
+assert.equal(rendered.length,1);
+const ordinaryFn=vm.runInNewContext(section('    const appendDeveloperDiagnostic =','    const operationResult =')+'\nappendDeveloperDiagnostic',{canRecover:()=>false});
+ordinaryFn({append:x=>rendered.push(x)},{developer_diagnostic:diagnostic});assert.equal(rendered.length,1);
 console.log('CUR010 workspace response, recovery, qualification checks PASS');

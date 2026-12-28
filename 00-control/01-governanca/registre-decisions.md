@@ -6078,3 +6078,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-AUDITORIA-DEV-2026-12-28-01
 
 [Auditoria autenticada DEV de Consulta alumne](DEC-INTRA-CONSULTA-ALUMNE-AUDITORIA-DEV-2026-12-28-01.md): acord Meriem de comparar amb maqueta i corregir en mode transitori; versió DEV anterior a main, correcció de capçalera, euros WEB, camps, accessos, estats i panells buits verificats; diagnòstic correlacionat de wallet i família. Node/lint PASS, Chromium local indisponible, acceptació de la candidata al hosting i 503 pendents; cap flag activat.
+
+### 28/12/2026 · DEC-CUR010-UC006-HMAC-LECTOR-2026-12-28-01
+
+[CUR-010 · Lector UC006 i diagnòstic de recuperació](./DEC-CUR010-UC006-HMAC-LECTOR-2026-12-28-01.md). Correcció de contracte local HTTP 403, cerca d'una matrícula sota scope CUR010 i AL012 independent preservat; només Developer rep diagnòstic normalitzat. Contracte HMAC, Node i lint PHP WASM PASS; no DB/HTTP DEV, desplegament NV, cap flag ni SQL.
