@@ -340,6 +340,41 @@ final class EnrollmentPaymentMethodSearch
         return self::rows($web, $sql, [...$methods,...$ids]);
     }
 
+    /** AL-012 DEV: WEB owns the enrollment, GESTIO owns original receipts.
+     * Never treat the current WEB fact_rels bridge as an old payment link.
+     */
+    private static function withdrawalReceipts(PDO $web, callable $history, array $methods, array $ids): array
+    {
+        if ($ids === []) return [];
+        if (count($ids) !== 1) throw new \InvalidArgumentException('Single withdrawal required');
+        $rows = self::rows($web, 'SELECT i.FACTURA_RELACIONADA AS group_id,
+            (SELECT COUNT(*) FROM inscripcions g WHERE g.FACTURA_RELACIONADA=i.FACTURA_RELACIONADA) AS enrollment_count
+            FROM inscripcions i WHERE i.ID=? LIMIT 2', $ids);
+        if (count($rows) !== 1 || !array_key_exists('group_id',$rows[0]))
+            throw new \RuntimeException('Withdrawal enrollment unavailable');
+        $group = $rows[0]['group_id'];
+        if ($group === null || $group === 0 || $group === '0') return [];
+        $group = self::positiveId($group);
+        $db = $history();
+        $receipts = self::rows($db, "SELECT id AS legacy_id, tipus AS series,
+            `any` AS invoice_year, ordre AS seq, num AS number, entitat AS entity,
+            factura_relacionada AS group_id FROM factures WHERE factura_relacionada=?
+            AND tipus='A' AND import>0 AND data_pagament>'1000-01-01'
+            AND forma_pagament IN (" . self::marks(count($methods)) . ')', [$group,...$methods]);
+        foreach ($receipts as &$receipt) {
+            // The DEV snapshot is required only to reconcile a real historic candidate.
+            $links = self::rows($db, "SELECT COUNT(*) AS links,
+                COUNT(CASE WHEN ESTAT IN ('generada','no_generada') THEN 1 END) AS old_links
+                FROM legacy_facts_rels_snapshot WHERE FACTURA_RELACIONADA=? AND TIPUS=?
+                AND `ANY`=? AND ORDRE=? AND ENTITAT=?",
+                [$group,$receipt['series'],$receipt['invoice_year'],$receipt['seq'],$receipt['entity']]);
+            if (count($links) !== 1) throw new \RuntimeException('Withdrawal links unavailable');
+            $receipt += $links[0] + ['enrollment_id'=>$ids[0],'group_enrollments'=>$rows[0]["enrollment_count"]];
+        }
+        unset($receipt);
+        return $receipts;
+    }
+
     /** Normalize only the documented AYYYY/sequence legacy identity. */
     public static function documentIdentity(array $row): array
     {
@@ -372,7 +407,7 @@ final class EnrollmentPaymentMethodSearch
     }
 
     /** @return array{matches:list<int>,next_after:?int} */
-    public function read(PDO $sif, PDO $web, string $value, int $after, ?array $scope): array
+    public function read(PDO $sif, PDO $web, string $value, int $after, ?array $scope, ?callable $withdrawalHistory = null): array
     {
         $selection = self::selection($value);
         if ($after < 0 || ($scope !== null && ($after !== 0 || !array_is_list($scope)
@@ -403,7 +438,9 @@ final class EnrollmentPaymentMethodSearch
         // No need to decide a legacy duplicate where the same selected
         // method already has confirmed destination-specific SIF evidence.
         $remaining = array_values(array_diff($ids,array_keys($matches)));
-        $legacy = self::legacyRows($web,$selection['legacy'],$remaining);
+        $legacy = $withdrawalHistory === null
+            ? self::legacyRows($web,$selection['legacy'],$remaining)
+            : self::withdrawalReceipts($web,$withdrawalHistory,$selection['legacy'],$remaining);
 
         // Query SIF by canonical document identity or durable historical
         // source claim in bounded batches. Missing direct payment evidence

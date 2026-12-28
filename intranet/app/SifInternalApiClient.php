@@ -1050,7 +1050,7 @@ class SifInternalApiClient
     /** #2005: exact DEV transport and bounded, strictly validated search page. */
     public function searchEnrollmentPaymentMethods(
         string $actorId,array $roles,string $method,int $after,?array $ids,
-        bool $fromStudentConsultation = false
+        bool $fromStudentConsultation = false, bool $withdrawal = false
     ): array {
         $this->cancellationLookup=null;
         if ($after<0 || $after>2147483647 || trim($method)==='' || strlen($method)>400
@@ -1062,7 +1062,8 @@ class SifInternalApiClient
         }
         $this->assertDevStudentEconomicsTransport();
         $response=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
-            $actorId,$roles,['action'=>$fromStudentConsultation?'student_consultation_payment_method_search':'payment_method_search','method'=>$method,'after'=>$after,'enrollment_ids'=>$ids]);
+            $actorId,$roles,['action'=>$fromStudentConsultation?'student_consultation_payment_method_search':'payment_method_search','method'=>$method,'after'=>$after,'enrollment_ids'=>$ids]
+                + ($withdrawal ? ['context'=>'AL-012'] : []));
         if ($fromStudentConsultation && ($response['_http_status']??null)!==200) {
             $ref=$response['_student_read_reference']??'';
             $this->cancellationLookup=[
