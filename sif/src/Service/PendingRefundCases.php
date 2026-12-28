@@ -1376,8 +1376,9 @@ final class PendingRefundCases
         $consumed=$this->verifiedReuseConsumption($row,$enrollment,$registrations,$actor,$refundConfig);
         $retained=$this->verifiedReuseRetention($row,$enrollment,$reuse['baixa_event'],$retention,$parts,$consumed);
         $splitRetained=$this->verifiedReuseSplit($row,$enrollment,$splitVersion,$parts,$consumed,$originalReservation!==null);
+        $verifiedOriginal=null;
         if ($originalReservation!==null)
-            $this->verifyNativeOriginalReservation($row,$enrollment,$actor,$originalReservation,$parts,$consumed,$splitRetained);
+            $verifiedOriginal=$this->verifyNativeOriginalReservation($row,$enrollment,$actor,$originalReservation,$parts,$consumed,$splitRetained);
         if ($splitRetained!==[]) $retained=array_sum($splitRetained);
         $own=self::validateCancellationReuse($row,$lots,$enrollment,$reuse['version'],$a['released_cents'],$parts,$display,$consumed,$retained,$splitRetained);
         // No ACL expansion. Every grant requested by the mass producer must
@@ -1405,7 +1406,16 @@ final class PendingRefundCases
         $this->transactionRequired();
         // Native ordinary full-release children become visibly course
         // cancellations; the original BAIXA origin and link remain immutable.
-        $nativeDisplay=$receiptScope!==null && $retention===null && $splitVersion===null && $registrations===[]
+        $historicalDisplay=$verifiedOriginal!==null
+            && CourseCancellationPendingDecision::historicalFullHold($verifiedOriginal,$a)
+            && ($verifiedOriginal['decision']['administrative_reason']??null)==='CURS ANUL·LAT'
+            && ($verifiedOriginal['result']['communication']['status']??null)==='SUPPRESSED';
+        if ($historicalDisplay) {
+            $root=(new \Prisma\Sif\Repository\EditionCancellationManifestRepository())
+                ->child($this->db,$event,$a['edition'],$enrollment,$actor);
+            self::requireValid($root['baixa_request']===$originalReservation['request_id']);
+        }
+        $nativeDisplay=($receiptScope!==null||$historicalDisplay) && $retention===null && $splitVersion===null && $registrations===[]
             && $originalReservation!==null && ($row['state']??null)==='DECISION_REQUIRED';
         $changed=$this->query('UPDATE pending_refund_case SET version=version+1'.($nativeDisplay?',display_json=?':'').'
             WHERE case_id=? AND version=? AND state=? AND requested_cents=? AND authorized_cents=?
@@ -1422,7 +1432,7 @@ final class PendingRefundCases
      * authorized lots. Reconstruct the original selection from the remaining
      * parts and independently checked UC028 settlements, then compare its hash. */
     private function verifyNativeOriginalReservation(array $row,int $enrollment,string $actor,
-        array $reference,array $parts,array $consumed,array $splitRetained=[]):void
+        array $reference,array $parts,array $consumed,array $splitRetained=[]):array
     {
         $repo=new \Prisma\Sif\Repository\EnrollmentCancellationCaseRepository(new UuidGenerator());
         $original=$repo->findByRequestId($this->db,$reference['request_id'],true);
@@ -1449,6 +1459,7 @@ final class PendingRefundCases
             && array_sum($selection)===($decision['refund']??-1)+($decision['hold']??-1)
             && hash_equals($decision['parts_hash'],hash('sha256',json_encode($selection,JSON_THROW_ON_ERROR))));
         $this->transactionRequired();
+        return ['case'=>$original,'decision'=>$decision,'result'=>$result];
     }
 
     /** Read the original UC028 effects and durable projection ACKs, not an

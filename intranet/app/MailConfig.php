@@ -259,14 +259,18 @@ final class MailConfig {
     public static function configureCur010Qa($mailer,string $username,string $password,string $qa): bool {
         return self::configureTpvIncidentQa($mailer,$username,$password,$username,$qa);
     }
+    public static function validateCur010Qa($mailer,string $qa): bool {
+        return preg_match('/^\[DEV QA CUR010\] [^\r\n]+$/D',$mailer->Subject)===1
+            && self::validRestrictedQa($mailer,$qa);
+    }
     public static function sendCur010Qa($mailer,string $qa): string {
-        if (!preg_match('/^\[DEV QA CUR010\] [^\r\n]+$/D',$mailer->Subject)) return 'blocked';
+        if (!self::validateCur010Qa($mailer,$qa)) return 'blocked';
         return self::sendRestrictedQa($mailer,$qa);
     }
 
-    private static function sendRestrictedQa($mailer,string $qa): string {
+    private static function validRestrictedQa($mailer,string $qa): bool {
         $current=self::tpvIncidentQaRecipient();
-        if ($current===null || !hash_equals($current,$qa)) return 'blocked';
+        if ($current===null || !hash_equals($current,$qa)) return false;
         try {
             $to=$mailer->getToAddresses();
             $reply=$mailer->getReplyToAddresses();
@@ -275,17 +279,22 @@ final class MailConfig {
                 count($reply)!==1 || strcasecmp($reply[0][0]??'', $qa)!==0 ||
                 $mailer->getCcAddresses()!==[] || $mailer->getBccAddresses()!==[] ||
                 $mailer->getAttachments()!==[] || $mailer->SMTPSecure!=='tls' ||
-                (int)$mailer->Port!==self::PORT) return 'blocked';
+                (int)$mailer->Port!==self::PORT) return false;
             $domain=self::domain($mailer->From);
             if ($domain==='prisma.cat') {
                 if ($mailer->Host!==self::WORKSPACE_HOST || $mailer->SMTPAuth!==false ||
                     $mailer->Username!=='' || $mailer->Password!=='' ||
-                    $mailer->Helo!=='prisma.cat' || strcasecmp($mailer->Sender,$mailer->From)!==0) return 'blocked';
+                    $mailer->Helo!=='prisma.cat' || strcasecmp($mailer->Sender,$mailer->From)!==0) return false;
             } elseif ($domain==='formacio.prisma.cat') {
                 if ($mailer->Host!==self::COMVIVE_HOST || $mailer->SMTPAuth!==true ||
-                    trim($mailer->Password)==='' || strcasecmp($mailer->From,$mailer->Username)!==0) return 'blocked';
-            } else return 'blocked';
-        } catch (Throwable $e) { return 'blocked'; }
+                    trim($mailer->Password)==='' || strcasecmp($mailer->From,$mailer->Username)!==0) return false;
+            } else return false;
+        } catch (Throwable $e) { return false; }
+        return true;
+    }
+
+    private static function sendRestrictedQa($mailer,string $qa): string {
+        if (!self::validRestrictedQa($mailer,$qa)) return 'blocked';
         try { return $mailer->send()===true?'sent':'review'; }
         catch (Throwable $e) { return 'review'; }
     }
@@ -310,4 +319,3 @@ final class MailConfig {
         }
     }
 }
-
