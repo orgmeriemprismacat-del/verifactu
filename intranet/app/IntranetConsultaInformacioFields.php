@@ -66,6 +66,21 @@ final class IntranetConsultaInformacioFields
             AND BINARY CONCAT(i.ANY,i.CURS,i.MES,i.Grup)=BINARY s.codicurs
             AND NOT (BINARY i.DNI <=> BINARY ?))
         LIMIT 101';
+    /** Exact selected edition/group provides proof of course existence only
+     * when the historical catalog table is missing. No alternative source
+     * for the actual follow-up: suspesos remains authoritative. */
+    public const FOLLOWUP_SELECTED_EDITION_SQL = 'SELECT s.seguiment FROM suspesos s
+        WHERE BINARY s.codicurs=BINARY ? AND s.usuari=?
+        AND NOT EXISTS (SELECT 1 FROM inscripcions i WHERE i.usuari=s.usuari
+            AND BINARY CONCAT(i.ANY,i.CURS,i.MES,i.Grup)=BINARY s.codicurs
+            AND NOT (BINARY i.DNI <=> BINARY ?))
+        LIMIT 101';
+    public static function canUseSelectedEditionFollowup(array $course,string $code,string $group): bool
+    {
+        return ($course['SOURCE']??null)==='curs'
+            && ($course['ID_CURS']??null)===$code
+            && ($course['ROOM']??null)===$group && $group!=='';
+    }
     public static function restrictCampus(array $campus,bool $identityVerified): array
     {
         if (!$identityVerified && ($campus['status']??null)==='ready') {
