@@ -20,6 +20,8 @@ use Prisma\Sif\Repository\Uc004MultilineEconomicJournal as Journal;
 final class Uc004MultilineInitialIssue
 {
     private bool $active=true;
+    private bool $scopeLocked=false;
+    private bool $graphAuthorized=false;
     private ?string $boundInvoice=null;
     private function __construct(private PDO $sif,private PDO $web,private string $hash,
         private array $plan,private \Closure $checkpoint) {}
@@ -243,20 +245,32 @@ final class Uc004MultilineInitialIssue
     public function lockInitialScope(PDO $db,array $payload):void
     {
         $this->assertPayload($payload);
-        if($db!==$this->sif||!$db->inTransaction())throw SifException::conflict('UC004 initial FLOW transaction missing');
+        if($db!==$this->sif||!$db->inTransaction()||$this->scopeLocked||$this->graphAuthorized)
+            throw SifException::conflict('UC004 initial FLOW transaction missing or already admitted');
         $ids=$this->plan['lease_ids'];
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
         foreach($ids as $id)TransitionalProjectionIngress::assertNoForeignOwner($db,$id);
         if(self::inspect($db,$this->web,$payload)!==$this->plan)
             throw SifException::conflict('UC004 initial commercial evidence changed under FLOW');
+        $this->scopeLocked=true;
+    }
 
+    /** One fiscal graph, in the same owning transaction after FLOW admission.
+     * This capability is never serialized into the accepted fiscal payload. */
+    public function authorizeGraphWrite(PDO $db,array $payload):void
+    {
+        if(!$this->active||$db!==$this->sif||!$db->inTransaction()||!$this->scopeLocked||$this->graphAuthorized)
+            throw SifException::conflict('UC004 fiscal graph owner missing or already used');
+        $this->assertPayload($payload);
+        $this->graphAuthorized=true;
     }
 
     /** Called after UC069 and ALTA, before the owning SIF transaction commits. */
     public function bind(PDO $db,array $invoice,array $payload,string $actor):void
     {
         $this->assertPayload($payload);
-        if($db!==$this->sif||!$db->inTransaction())throw SifException::conflict('UC004 initial owner needs fiscal transaction');
+        if($db!==$this->sif||!$db->inTransaction()||!$this->graphAuthorized||$this->boundInvoice!==null)
+            throw SifException::conflict('UC004 initial owner needs authorized fiscal graph');
         $account=(new Journal())->account($db,$invoice['uuid_factura']);
         if(!hash_equals($this->hash,$account['hash'])||$account['events']!==[])
             throw SifException::conflict('UC004 initial fiscal account changed');

@@ -91,3 +91,11 @@ test('409 is actionable, correlated, and never automatically retries',()=>{
     assert.equal(ctx.uc004DraftPdfAvailable({draft_pdf_available:true,draft_pdf_base64:'JVBERi0xLjQ='}),true);
     assert.equal(ctx.uc004DraftPdfAvailable({draft_pdf_available:true,draft_pdf_base64:'bad'}),false);
 });
+
+test('known graph owner conflict is explicit and preview fallback does not imply issuance',()=>{
+    assert.match(ctx.uc004ConflictMessage({code:'UC004_CONFLICT_ISSUE_OWNER',reference:'a'.repeat(16)}),/acreditar el circuit d’emissió/);
+    const preview=ctx.uc004ConflictMessage({code:'UC004_CONFLICT_UNCLASSIFIED',reference:'a'.repeat(16)},true);
+    assert.match(preview,/previsualització/);
+    assert.doesNotMatch(preview,/completar l’emissió/);
+    assert.match(src,/jqXHR\.status===409\?uc004ConflictMessage\(jqXHR\.responseJSON\|\|\{\},true\)/);
+});
