@@ -18,9 +18,10 @@ cur010Check(str_contains($view,'id="course-status-search"') && str_contains($vie
 cur010Check(str_contains($view,'id="guardar-canvis-envia" type="button" class="course-status-button" disabled'),'Mutation fence');
 $js=cur010File('public/js/cursos-previ-inici-cursos-estat-cursos.js');
 cur010Check(str_contains($js,'/ajax/mostrarMain.php') && str_contains($js,'/ajax/cursos/buscarCursos.php'),'Original AJAX circuit');
-cur010Check(str_contains($js,'preview_cancellation') && str_contains($js,"action:'confirm'") && str_contains($js,'if (!canConfirm() || saving || saveButton()?.disabled') && !str_contains($js,'https://intranet.prisma.cat'),'Guarded confirm only, no legacy mutation or production call');
+cur010Check(str_contains($js,'preview_cancellation') && str_contains($js,"action:'confirm'") && str_contains($js,'if (!canConfirm() || saving || reading || saveButton()?.disabled') && !str_contains($js,'https://intranet.prisma.cat'),'Guarded confirm only, no legacy mutation or production call');
 $main=cur010File('app/ajax/mostrarMain.php');
-cur010Check(str_contains($main,'Intranet::mostrarEstatCursosDev($previewCsrf, $confirmationAuthorized)') && str_contains($main,'LegacyInvoiceReadAuthorization::assertCanView'),'Allowlisted dispatcher');
+cur010Check(str_contains($main,'CourseStatusView::render(CourseStatusReader::options($web),$previewCsrf,$confirmationAuthorized)') && str_contains($main,'LegacyInvoiceReadAuthorization::assertCanView'),'Allowlisted dispatcher');
+cur010Check(str_contains($main,'X-Course-Status-Reference') && str_contains($main,'CourseStatusExecutionBridge::renderEditAuthorized()'),'Scoped view diagnostic and preview edit ACL');
 cur010Check(str_contains($main,'Uc001ReadChannelGate::assertReady'),'UC-001 gate preserved');
 $intranet=cur010File('app/Intranet.php');
 cur010Check(str_contains($intranet,'CourseStatusReader::options($web)') && str_contains($intranet,'CourseStatusReader::read($web, $year, $month, $order, $direction)'),'Both original methods delegate to canonical reader');

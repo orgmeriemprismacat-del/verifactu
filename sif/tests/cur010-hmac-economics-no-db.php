@@ -39,8 +39,10 @@ try {
     $sif=new Cur010LeaseDb('sif_dev');$web=new Cur010LeaseDb('web_dev');
     $owner=new Cur010HmacEconomics($sif,$web,'secretaria');
     ok($owner->run(['action'=>'readiness','server'=>'server-A'])===['ready'=>true],'same MySQL server required');
+    ok($owner->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['qualified'=>false],'advisory never qualifies absent evidence');
     $web->server='server-B';
     ok($owner->run(['action'=>'readiness','server'=>'server-A'])===['ready'=>false],'different MySQL server blocked');
+    ok($owner->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['qualified'=>false],'advisory rejects different server');
     $web->server='server-A';
     $scope=['edition_id'=>'2027:01:ACO','request_id'=>str_repeat('a',32),'actor'=>'secretaria'];
     $admission=(new ReflectionClass(Cur010HmacEconomics::class))->getMethod('marker');

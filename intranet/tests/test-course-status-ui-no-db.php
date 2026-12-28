@@ -27,10 +27,10 @@ checkCourseStatusUi(str_contains($js,'if (panel) panel.hidden = false'));
 checkCourseStatusUi(str_contains($js,'proposals.clear()'));
 checkCourseStatusUi(preg_match_all("/method:\s*'POST'/",$js)===3);
 checkCourseStatusUi(str_contains($js,"action:'preview_cancellation'"));
-checkCourseStatusUi(str_contains($js,"action:'resume_cancellation',fingerprint:null")
+checkCourseStatusUi(str_contains($js,"action:'resume_cancellation'") && str_contains($js,'request_id:original.request_id,fingerprint:null')
     && str_contains($js,'uncertain.get(key)!==original.request_id')
-    && str_contains($js,'if (retry && canConfirm())'));
-checkCourseStatusUi(str_contains($js,"action:'confirm'") && str_contains($js,'if (!canConfirm() || saving || saveButton()?.disabled'));
+    && str_contains($js,'if (retry && canCancel())'));
+checkCourseStatusUi(str_contains($js,"action:'confirm'") && str_contains($js,'if (!canConfirm() || saving || reading || saveButton()?.disabled'));
 checkCourseStatusUi(!str_contains($html,'data-course-status-confirm-ready="1"'));
 checkCourseStatusUi(!str_contains($html,'id="course-status-preview-csrf"'));
 $ready=CourseStatusView::render(['anys'=>[2026],'mesos'=>['12']],str_repeat('a',64));
@@ -42,7 +42,10 @@ checkCourseStatusUi(str_contains($js,'SPECIALIST_EXECUTOR_UNAVAILABLE'));
 checkCourseStatusUi(!str_contains($ready,'data-course-status-confirm-ready="1"'));
 checkCourseStatusUi(!str_contains($ready,'id="course-status-recover"'));
 putenv('SIF_ENV=development');
-$future=CourseStatusView::render(['anys'=>[2026],'mesos'=>['12']],str_repeat('a',64),true);
+$future=CourseStatusView::render(['anys'=>[2026],'mesos'=>['12']],str_repeat('a',64),true,false);
+checkCourseStatusUi(!str_contains($future,'data-course-status-cancellation-ready="1"') && str_contains($future,'Anul·lacions no disponibles'));
+$qualified=CourseStatusView::render(['anys'=>[2026],'mesos'=>['12']],str_repeat('a',64),true,true);
+checkCourseStatusUi(str_contains($qualified,'data-course-status-cancellation-ready="1"') && str_contains($qualified,'id="course-status-cancellation-message" class="course-status-note course-status-cancellation-blocked" role="status" hidden'));
 checkCourseStatusUi(str_contains($future,'id="course-status-recover"'));
 checkCourseStatusUi(str_contains($future,'disabled data-course-status-confirm-ready="1"'));
 putenv('SIF_NOTIFICATION_SMTP_ENABLED=1');
@@ -51,7 +54,7 @@ $qa=CourseStatusView::render(['anys'=>[2026],'mesos'=>['12']],str_repeat('a',64)
 checkCourseStatusUi(str_contains($qa,'Els correus es redirigiran exclusivament a l’adreça de test configurada.') && !str_contains($qa,'qa@example.invalid'));
 putenv('SIF_ENV=production');
 checkCourseStatusUi(!str_contains(CourseStatusView::render(['anys'=>[2026],'mesos'=>['12']],str_repeat('a',64),true),'data-course-status-confirm-ready="1"'));
-checkCourseStatusUi(str_contains($js,'uncertain.set(key,requestId)') && str_contains($js,'result.request_id === requestId'));
+checkCourseStatusUi(str_contains($js,'rememberReference(key,original)') && str_contains($js,'result.request_id === requestId'));
 checkCourseStatusUi(str_contains($js,'await search()') && str_contains($future,'course-status-operation-results'));
 checkCourseStatusUi(str_contains($html,'id="course-status-fallback-heading"') && str_contains($html,'id="course-status-feedback"'));
 checkCourseStatusUi(str_contains($js,'reading = true; updateSaveButton()') && str_contains($js,'error.reference'));
@@ -64,7 +67,7 @@ checkCourseStatusUi(str_contains($future,'<dialog id="course-status-impact"') &&
 checkCourseStatusUi(str_contains($js,'dialog.showModal()') && !str_contains($js,'window.confirm('));
 checkCourseStatusUi(!str_contains($css,'dashed currentColor') && str_contains($css,'course-status-row-changed'));
 checkCourseStatusUi(str_contains($js,'No executat: el lot') && str_contains($js,'not_started===true'));
-checkCourseStatusUi(str_contains($css,'--cs-ui-revision:20261228-2') && str_contains($js,"getPropertyValue('--cs-ui-revision').trim() !== '20261228-2'"));
+checkCourseStatusUi(str_contains($css,'--cs-ui-revision:20261228-3') && str_contains($js,"getPropertyValue('--cs-ui-revision').trim() !== '20261228-3'"));
 checkCourseStatusUi(str_contains($css,'.course-status-dialog{border:0;') && str_contains($css,'.course-status-change-course small{display:block}'));
 checkCourseStatusUi(str_contains($js,'No s’ha acreditat cap avís de PENDENT') && str_contains($js,'Lots de comunicació') && str_contains($js,'CUR010_ADMISSION_TABLE_REQUIRED'));
 checkCourseStatusUi(str_contains($js,'Avís exclusiu al resguard de Secretaria perquè no hi havia tutor elegible') && str_contains($js,'Cada lot complet correspon a dos correus: tutor i resguard de Secretaria'));

@@ -93,11 +93,15 @@ if (($_GET['url'] ?? null) === '/alumnes/genera-factura-abans-pagar/') {
     exit;
 }
 
-require_once $root . '/app/Uc001ReadChannelGate.php';
-require_once $root . '/app/Uc001InvoicePageView.php';
-require_once $root . '/app/SifInvoiceReadContext.php';
-require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/app/inc/missatgesError.php';
+// CUR-010 has its own authenticated read channel. A partial release of
+// the invoice or mail modules must not prevent consulting course states.
+if (($_GET['url']??null)!=='/cursos/previ-inici-cursos/estat-cursos/') {
+    require_once $root . '/app/Uc001ReadChannelGate.php';
+    require_once $root . '/app/Uc001InvoicePageView.php';
+    require_once $root . '/app/SifInvoiceReadContext.php';
+    require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+    require_once $root . '/app/inc/missatgesError.php';
+}
 
 try {
     // CUR-002: independent READ ACL, no generic legacy dispatch.
@@ -149,22 +153,42 @@ try {
         require_once $app . '/LegacyInvoiceReadAuthorization.php';
         $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
         LegacyInvoiceReadAuthorization::assertCanView($user, '/cursos/previ-inici-cursos/estat-cursos/');
-        require_once $app . '/CourseStatusPreviewBridge.php';
-        require_once $app . '/CourseStatusExecutionBridge.php';
-        $confirmationAuthorized = CourseStatusExecutionBridge::canRender($user);
+        $confirmationAuthorized = false;
         $previewCsrf = null;
-        if ($confirmationAuthorized || CourseStatusPreviewBridge::available()) {
-            require_once $app . '/IntranetMutationCsrf.php';
-            $previewCsrf = IntranetMutationCsrf::token('course_state');
+        try {
+            require_once $app . '/CourseStatusPreviewBridge.php';
+            require_once $app . '/CourseStatusExecutionBridge.php';
+            $confirmationAuthorized = CourseStatusExecutionBridge::canRender($user);
+            if (CourseStatusExecutionBridge::renderEditAuthorized() && ($confirmationAuthorized || CourseStatusPreviewBridge::available())) {
+                require_once $app . '/IntranetMutationCsrf.php';
+                $previewCsrf = IntranetMutationCsrf::token('course_state');
+            }
+        } catch (Throwable $dependencyError) {
+            // A missing mutation dependency never removes the read ACL or
+            // authorizes a write. Keep the independently authenticated view.
+            $confirmationAuthorized=false;
+            $previewCsrf=null;
+            error_log('INTRA_CUR010_INITIAL_MUTATION_DEPENDENCY class='.get_class($dependencyError));
         }
         session_write_close();
         // #2191 supplies the one canonical reader. Do not silently restore legacy SQL.
         if (!is_file($app . '/CourseStatusReader.php') || !is_file($app . '/ajax/cursos/buscarCursos.php')) {
             throw new RuntimeException('COURSE_STATUS_DEPENDENCY_REQUIRED', 503);
         }
-        require_once $app . '/Intranet.php';
+        // The read-only workspace does not bootstrap the historic Intranet
+        // object (Moodle, SMTP, other writers), including when a gate is off.
+        require_once $app . '/ConnexioWeb.php';
+        require_once $app . '/CourseStatusReader.php';
+        require_once $app . '/CourseStatusView.php';
+        $web = new ConnexioWeb();
+        try {
+            $web->connectarBD();
+            $html=CourseStatusView::render(CourseStatusReader::options($web),$previewCsrf,$confirmationAuthorized);
+        } finally {
+            if (isset($web->connexio) && $web->connexio instanceof mysqli) $web->desconectarBD();
+        }
         header('Content-Type: text/html; charset=utf-8');
-        echo Intranet::mostrarEstatCursosDev($previewCsrf, $confirmationAuthorized);
+        echo $html;
         exit;
     }
     Uc001ReadChannelGate::assertReady('SIF_UC001_INVOICE_PAGE_ENABLED');
@@ -189,5 +213,12 @@ try {
     $status = in_array($code, [401, 403, 405, 422, 503], true) ? $code : 503;
     http_response_code($status);
     header('Content-Type: text/html; charset=utf-8');
+    if (($_GET['url']??null)==='/cursos/previ-inici-cursos/estat-cursos/') {
+        $reference=bin2hex(random_bytes(8));
+        error_log('INTRA_CUR010_INITIAL_VIEW_FAIL ref='.$reference.' status='.$status.' class='.get_class($error));
+        header('X-Course-Status-Reference: '.$reference);
+        echo '<p role="alert">No s’ha pogut carregar Estat dels cursos. Referència: '.$reference.'</p>';
+        exit;
+    }
     missatgeError($status);
 }

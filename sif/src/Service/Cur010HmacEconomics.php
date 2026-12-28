@@ -208,6 +208,10 @@ final class Cur010HmacEconomics
         $action=$p['action']??null;
         if ($action==='readiness'&&count($p)===2&&is_string($p['server']??null))
             return ['ready'=>$this->sameServer($p['server'])];
+        // Read-only UI advisory. It never grants admission or claims a
+        // marker; the scoped admission_readiness action still checks leases.
+        if ($action==='cancellation_readiness'&&count($p)===2&&is_string($p['server']??null))
+            return ['qualified'=>$this->sameServer($p['server'])&&Cur010PhpAdmissionReadiness::qualified($this->web)];
         $s=$p['scope']??null;$lease=$p['lease']??null;$args=$p['args']??null;
         self::need(count($p)===4&&is_string($action)&&is_array($s)&&array_keys($s)===['edition_id','request_id','actor']
             &&is_array($lease)&&array_keys($lease)===['server','connection']&&is_array($args)

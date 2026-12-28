@@ -10,6 +10,8 @@ require_once __DIR__.'/SifInternalApiClient.php';
 final class CourseStatusExecutionBridge
 {
     private static ?string $renderIssue=null;
+    private static bool $renderCancellationReady=false;
+    private static bool $renderEditAuthorized=false;
     private const REQUIRED = [
         'SIF_ENV'=>'development',
         'INTRA_COURSE_STATUS_EXECUTION_DEV'=>'1',
@@ -32,11 +34,13 @@ final class CourseStatusExecutionBridge
             && trim((string)getenv('SIF_INTERNAL_API_SECRET'))!=='';
     }
     public static function renderIssue():?string {return self::$renderIssue;}
+    public static function renderCancellationReady():bool {return self::$renderCancellationReady;}
+    public static function renderEditAuthorized():bool {return self::$renderEditAuthorized;}
     public static function canRender(Usuari $user):bool
     {
-        self::$renderIssue=null;
+        self::$renderIssue=null;self::$renderCancellationReady=false;self::$renderEditAuthorized=false;
         require_once __DIR__.'/IntranetCourseStateCommand.php';
-        try {IntranetCourseStateCommand::assertCanEdit($user);}
+        try {IntranetCourseStateCommand::assertCanEdit($user);self::$renderEditAuthorized=true;}
         catch (Throwable $e) {
             self::$renderIssue=$e->getCode()===403?'El teu usuari no té permís d’edició d’Estat dels cursos.':'No es pot verificar el permís d’edició d’Estat dels cursos.';
             return false;
@@ -52,7 +56,11 @@ final class CourseStatusExecutionBridge
         try {
             [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
             $web=IntranetDevOwnerConnection::open('WEB');
-            if (Cur010IntranetEconomicPort::readiness($web,SifInternalApiClient::forCourseStatus(),$actor,$roles)) return true;
+            $client=SifInternalApiClient::forCourseStatus();
+            if (Cur010IntranetEconomicPort::readiness($web,$client,$actor,$roles)) {
+                self::$renderCancellationReady=Cur010IntranetEconomicPort::cancellationReadiness($web,$client,$actor,$roles);
+                return true; // cancellation qualification never blocks ordinary transitions
+            }
             self::$renderIssue='No es pot acreditar el bloqueig compartit entre WEB DEV i SIF DEV (mateix servidor MySQL).';
         } catch (Throwable $e) {
             self::$renderIssue=match($e->getMessage()) {

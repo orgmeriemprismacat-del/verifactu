@@ -7,7 +7,7 @@ final class CourseStatusPreviewBridge
     private const DEPENDENCIES = [
         'IntranetCourseStateCommand.php', 'IntranetCourseStateManager.php',
         'CourseCancellationImpactReader.php', 'CourseCancellationPreview.php',
-        'CourseCancellationPreviewView.php',
+        'CourseCancellationPreviewView.php', 'IntranetDevOwnerConnection.php',
     ];
 
     public static function available(): bool
@@ -21,33 +21,17 @@ final class CourseStatusPreviewBridge
     /** Reuse the private WEB read identity, never an academic writer credential. */
     private static function readConnection(): PDO
     {
-        if (getenv('SIF_ENV') !== 'development') throw new RuntimeException('DEV_REQUIRED',503);
-        $dsn = (string)(getenv('SIF_LEGACY_DB_DSN') ?: '');
-        if (!str_starts_with($dsn,'mysql:')) throw new RuntimeException('WEB_READ_UNAVAILABLE',503);
-        $parts=[];
-        foreach (explode(';',substr($dsn,6)) as $part) {
-            if ($part==='') continue;
-            if (!str_contains($part,'=')) throw new RuntimeException('WEB_READ_UNAVAILABLE',503);
-            [$key,$value]=array_map('trim',explode('=',$part,2));
-            if (!in_array($key,['host','port','dbname','charset'],true) || isset($parts[$key]))
-                throw new RuntimeException('WEB_READ_UNAVAILABLE',503);
-            $parts[$key]=$value;
-        }
-        $host=$parts['host']??'';
-        $port=$parts['port']??'3306';
-        $user=(string)(getenv('SIF_LEGACY_DB_USER')?:'');
-        $password=getenv('SIF_LEGACY_DB_PASSWORD');
-        if (($parts['dbname']??'')!=='web_dev' || $host==='' || str_contains($host,"\0")
-            || $user==='' || !is_string($password) || $password==='' || !ctype_digit($port) || (int)$port<1 || (int)$port>65535
-            || ($parts['charset']??'utf8mb4')!=='utf8mb4')
+        // Same centrally validated WEB bundle as the owners, but the
+        // consultation deliberately does not require the write fence/flags.
+        require_once __DIR__.'/IntranetDevOwnerConnection.php';
+        $config=IntranetDevOwnerConnection::bundle('WEB');
+        $db=new PDO($config['dsn'],$config['user'],$config['password'],[
+            PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_EMULATE_PREPARES=>false,
+            PDO::ATTR_PERSISTENT=>false,
+        ]);
+        if ($db->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
             throw new RuntimeException('WEB_READ_UNAVAILABLE',503);
-        $db = new PDO('mysql:host='.$host.';port='.$port.';dbname=web_dev;charset=utf8mb4',
-            $user,$password,[
-                PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_EMULATE_PREPARES=>false,
-                PDO::ATTR_PERSISTENT=>false,
-            ]);
-        if ($db->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') throw new RuntimeException('WEB_READ_UNAVAILABLE',503);
         return $db;
     }
 

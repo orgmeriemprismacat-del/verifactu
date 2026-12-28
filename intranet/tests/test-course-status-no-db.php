@@ -24,6 +24,7 @@ $body = CourseStatusReader::render($rows,2026,'01','estat',0);
 check(str_contains($body,'2 REGALS') && str_contains($body,'1 REGAL)'),'gift plural independent');
 check(substr_count($body,'infoCurs') === 3,'info icon both directions');
 check(str_contains($body,"<h2 class='course-status-result-title'>RESULTATS DE LA CERCA 01/2026</h2>"),'visible semantic heading');
+check(str_contains($body,'3 cursos'),'result count');
 check(str_contains($body,'course-status-table-scroll') && str_contains($body,'table-bordered'),'responsive table wrapper');
 check(substr_count($body,"class='sorting") === 3,'sortable original columns');
 check(!str_contains($body,'<script>') && str_contains($body,'&lt;script&gt;'),'escaping');
@@ -34,6 +35,7 @@ check(str_contains(CourseStatusReader::render([],2026,'01','codi',1),'No hi ha c
 $gift = $row('REGAL','Regal valid','1',0,1,0);
 $gift['inscrits'] = 1;
 $giftHtml = CourseStatusReader::render([$gift],2026,'01','codi',1);
+check(str_contains($giftHtml,'1 curs'),'singular count');
 check(str_contains($giftHtml,"<td>1</td><td>0 (+ 1 REGAL)</td><td>0</td>"),'valid gift overlap display');
 $entity = $row('USOC','Curs amb entitat','1',1,0,1);
 $entity['inscrits'] = 1;
