@@ -168,12 +168,22 @@ final class ManualUsocStudentInstallment
             $p=self::one($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=?'.$suffix,[$payment]);
             $a=self::one($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=?'.$suffix,[$payment]);
             $all=self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=?'.$suffix,[$uuid]);
-            if(!$p||$p['TIPUS_MOVIMENT']!=='CHARGE'||$p['ESTAT']!=='CONFIRMED'||$p['SOURCE_CHANNEL']!==$op['SOURCE_CHANNEL']
-                ||($card?($p['METODE']!=='REDSYS'||$p['DS_ORDER']!==$order||$p['IDEMPOTENCY_KEY']!=='PAYMENT|REDSYS|ORDER:'.$order
+            $external=($p['SOURCE_CHANNEL']??null)==='RECONCILIATION';
+            if($external){
+                if($card||$before!==0)self::conflict();
+                $proof=ManualExternalTpvInvoiceReceipt::verified($db,$payment);
+                $first=$proof['plan']['first_issue']??[];
+                if(($first['kind']??null)!=='USOC_STUDENT'||($first['anchor']??null)!==$id||($first['idpag']??null)!==$idpag
+                    ||($proof['plan']['scope']['uuid_operation']??null)!==$op['UUID_OPERATION']
+                    ||$proof['row']['UUID_FACTURA']!==$uuid||$proof['proof']['amount']!==$p['IMPORT']
+                    ||$f['IDEMPOTENCY_KEY']!=='INTRANET|USOC_STUDENT_PART|EXTERNAL_TPV|'.hash('sha256','USOC_STUDENT:'.$id.'|'.$p['DS_ORDER']))self::conflict();
+            }
+            if(!$p||$p['TIPUS_MOVIMENT']!=='CHARGE'||$p['ESTAT']!=='CONFIRMED'||(!$external&&$p['SOURCE_CHANNEL']!==$op['SOURCE_CHANNEL'])
+                ||(!$external&&($card?($p['METODE']!=='REDSYS'||$p['DS_ORDER']!==$order||$p['IDEMPOTENCY_KEY']!=='PAYMENT|REDSYS|ORDER:'.$order
                     ||$f['IDEMPOTENCY_KEY']!==self::cardKey($idpag,$before,$order)):
                     ($p['IDEMPOTENCY_KEY']!=='USOC_STUDENT_TRANSFER|'.hash('sha256',$f['IDEMPOTENCY_KEY'])
                     ||$p['METODE']!=='TRANSFERENCIA'||!in_array($p['BANK_NAME'],['BBVA','CAIXA'],true)
-                    ||!is_string($p['REFERENCIA_BANCARIA'])||$f['IDEMPOTENCY_KEY']!==self::issueKey($idpag,$before,$p['REFERENCIA_BANCARIA'])))
+                    ||!is_string($p['REFERENCIA_BANCARIA'])||$f['IDEMPOTENCY_KEY']!==self::issueKey($idpag,$before,$p['REFERENCIA_BANCARIA']))))
                 ||(int)$p['IDPAG']!==$idpag||self::cents($p['IMPORT'])!==$amount||!$a||$a['UUID_FACTURA']!==$uuid
                 ||self::cents($a['IMPORT_ASSIGNAT'])!==$amount||$a['TIPUS_ASSIGNACIO']!=='INVOICE_PAYMENT'||(!$refundRead&&array_column($all,'UUID_PAYMENT')!==[$payment]))self::conflict();
             if($card){
@@ -427,13 +437,13 @@ final class ManualUsocStudentInstallment
         });
     }
 
-    public static function prepare(PDO $db,PDO $web,int $id,array $billing,array $transfer,string $actor):array
+    public static function prepare(PDO $db,PDO $web,int $id,array $billing,array $transfer,string $actor,?ManualExternalTpvFirstIssue $external=null):array
     {
         $e=self::observe($db,$web,$id);
         $recipient=SharedInstallmentCommercialCoverageRepository::billingIdentity($billing);
         if(($e['ledger']['recipient']!==null&&$e['ledger']['recipient']!==$recipient)
             ||(isset($e['ledger']['retired_card'])&&$e['ledger']['retired_card']['recipient']!==$recipient))self::conflict();
-        $payload=(new LegacyUsocInvoicePayloadBuilder())->buildManualStudentInstallment($e['snapshot'],$billing,$transfer,self::cents($e['ledger']['paid']),$actor);
+        $payload=(new LegacyUsocInvoicePayloadBuilder())->buildManualStudentInstallment($e['snapshot'],$billing,$transfer,self::cents($e['ledger']['paid']),$actor,$external);
         return $e+['payload'=>$payload];
     }
 }

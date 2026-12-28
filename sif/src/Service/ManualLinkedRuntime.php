@@ -151,6 +151,19 @@ final class ManualLinkedRuntime
         return $roles;
     }
 
+    /** Private PAY recovery has its own authenticated, short-lived panel
+     * session and CSRF confirmation. Keep the same live DB ACL and existing
+     * transitional release gates as the native manual workspace. */
+    public static function privateFirstIssue(array $config,PDO $db,array $actor,string $scope,callable $run):array
+    {
+        \Prisma\Sif\Http\PrivatePaymentRecoveryAccess::assertAllowed($actor);
+        if(!in_array($scope,['SPECIALIST','SHARED_FISCAL'],true)||getenv('SIF_ENV')!=='development')
+            throw SifException::forbidden('Private first issue scope unavailable');
+        self::begin($config,$db,$actor,$scope,true);
+        try{return $run();}
+        finally{self::$scope=null;self::$write=false;self::$devOperator=null;}
+    }
+
     /** Must be called only after verification of the signed internal request. */
     public static function begin(array $config,PDO $sif,array $actor,string $scope,bool $write):void
     {

@@ -127,25 +127,29 @@ final class ManualWorkspaceSpecialistCommand
         if($c['mode']!=='TRANSFER')throw SifException::validation('Original bank transfer required');
         return ['amount'=>$c['amount'],'movement_date'=>$c['date'],'method'=>'TRANSFERENCIA','reference'=>$c['reference'],'bank'=>$c['bank']];
     }
-    private function prepare(PDO $db,PDO $web,array $cfg,array $actor,string $kind,int $id,string $operation,array $billing,array $collection):array
+    private function prepare(PDO $db,PDO $web,array $cfg,array $actor,string $kind,int $id,string $operation,array $billing,array $collection,?ManualExternalTpvFirstIssue $external=null):array
     {
         self::authorize($db,$cfg,$actor);
         $scope=self::scope($db,$web,$kind,$id);
         $student=$kind==='USOC'&&$scope['state']==='STUDENT_INSTALLMENT';
         $case=$kind==='USOC'&&!$student?self::case($db,$id):null;
+        if($external!==null){
+            if($operation!=='ISSUE'||$collection!==['mode'=>'NONE'])throw SifException::conflict('External first issue requires its private scope');
+            $external->specialistScope($kind,$id,$student,$kind==='REGAL'?null:($student?(int)(ManualUsocStudentInstallment::observe($db,$web,$id)['snapshot']['payment']['idpag']??0):(int)$case['IDPAG']));
+        }
         $input=[];$frozen=null;$giftCollection=null;$studentEvidence=null;
         if($operation==='ISSUE'){
             $billing=CourseBillingConfirmationPolicy::normalizeBilling($billing);
             if($kind==='REGAL'){
                 if($scope['state']!=='AWAITING_PAYMENT_EVIDENCE')throw SifException::conflict('Gift requires original payment evidence');
-                $input=self::transfer($collection)+['manual_billing_confirmation'=>['gift_id'=>$id,'billing'=>$billing],'created_by'=>$actor['actor_id']];
+                $input=($external===null?self::transfer($collection):$external->paymentInput())+['manual_billing_confirmation'=>['gift_id'=>$id,'billing'=>$billing],'created_by'=>$actor['actor_id']];
                 $snapshot=(new LegacyGiftSnapshotRepository())->loadById($web,$id,true);
                 $owner=self::giftOwner($db,$id,$scope['net']);
                 if($owner!==null)$snapshot['operation']=$owner;
-                $payload=(new ManualGiftInvoicePayloadBuilder())->buildFromSnapshot($snapshot,$input,true);
+                $payload=(new ManualGiftInvoicePayloadBuilder())->buildFromSnapshot($snapshot,$input,true,$external);
             }elseif($student){
-                $input=self::transfer($collection);
-                $studentEvidence=ManualUsocStudentInstallment::prepare($db,$web,$id,$billing,$input,$actor['actor_id']);
+                $input=$external===null?self::transfer($collection):$external->paymentInput();
+                $studentEvidence=ManualUsocStudentInstallment::prepare($db,$web,$id,$billing,$input,$actor['actor_id'],$external);
                 $payload=$studentEvidence['payload'];
             }else{
                 if($scope['state']!=='PENDING_ENTITY_INVOICE'||$collection!==['mode'=>'NONE']||($billing['country']??null)!=='ES'
@@ -176,16 +180,16 @@ final class ManualWorkspaceSpecialistCommand
         if(self::scope($db,$web,$kind,$id)!==$scope)throw SifException::conflict('Specialist scope changed');
         $preview=['ok'=>true,'status'=>'SPECIALIST_FISCAL_PREVIEW','kind'=>$kind,'id'=>$id,'operation'=>$operation,
             'billing'=>$payload['billing'],'lines'=>$payload['lines'],'total'=>$payload['totals']['total'],'totals'=>$payload['totals'],
-            'collection_amount'=>$operation==='COLLECT'||$kind==='REGAL'||$student?$input['amount']:null,
-            'uuid_factura'=>$frozen['invoice']['uuid_factura']??null,'execution_available'=>self::canWrite($cfg,$actor,$operation,$kind)&&(!$student||self::roles($actor,(array)($cfg['payments']['reconcile_roles']??[]))),
+            'collection_amount'=>$external!==null?$external->amount():($operation==='COLLECT'||$kind==='REGAL'||$student?$input['amount']:null),
+            'uuid_factura'=>$frozen['invoice']['uuid_factura']??null,'execution_available'=>self::canWrite($cfg,$actor,$operation,$kind)&&(!($student||$external!==null)||self::roles($actor,(array)($cfg['payments']['reconcile_roles']??[]))),
             'creates_invoice'=>false,'creates_payment'=>false];
         $preview['fingerprint']=hash('sha256',json_encode([$scope,$input,$payload,$frozen['record']['hash']??null,$kind==='REGAL'?hash('sha256',json_encode($snapshot,JSON_THROW_ON_ERROR)):null,...($giftCollection!==null?[$giftCollection]:[]),...($studentEvidence!==null?[$studentEvidence]:[])],JSON_THROW_ON_ERROR));
         if($operation==='ISSUE')$preview['mail_previews']=ManualWorkspaceInvoiceMail::draftPreviews($preview['billing'],$preview['lines'],$preview['total'],'Factura',$preview['collection_amount']===null?'v5':'v6');
         return ['preview'=>$preview,'input'=>$input,'payload'=>$payload,'scope'=>$scope,'gift_snapshot'=>$kind==='REGAL'?$snapshot:null,'gift_collection'=>$giftCollection,'student_evidence'=>$studentEvidence];
     }
-    public function preview(PDO $db,PDO $web,array $cfg,array $actor,array $r):array
+    public function preview(PDO $db,PDO $web,array $cfg,array $actor,array $r,?ManualExternalTpvFirstIssue $external=null):array
     {
-        return $this->prepare($db,$web,$cfg,$actor,$r['kind'],$r['id'],$r['operation'],$r['billing'],$r['collection'])['preview'];
+        return $this->prepare($db,$web,$cfg,$actor,$r['kind'],$r['id'],$r['operation'],$r['billing'],$r['collection'],$external)['preview'];
     }
     /** Read the original specialist intent and recover only a missing
      * canonical queue job. No manual fiscal reissue. */
@@ -358,7 +362,7 @@ final class ManualWorkspaceSpecialistCommand
             AND SOURCE_CHANNEL='INTRANET' AND SOURCE_ENVIRONMENT=? AND ACTION=? AND RESULT=? LIMIT 2",
             [self::RESOURCE,$id,$id,$actor['actor_id'],ManualLinkedRuntime::auditEnvironment(),$action,$result]);
     }
-    public function execute(PDO $db,PDO $web,array $cfg,array $actor,array $r):array
+    public function execute(PDO $db,PDO $web,array $cfg,array $actor,array $r,?ManualExternalTpvFirstIssue $external=null):array
     {
         self::authorize($db,$cfg,$actor);
         if(!in_array($r['kind'],['USOC','REGAL'],true)||!self::uuid($r['command_id'])||$r['confirmed']!==true||!self::canWrite($cfg,$actor,$r['operation'],$r['kind'])
@@ -372,7 +376,7 @@ final class ManualWorkspaceSpecialistCommand
         try{
             if($kind==='REGAL')$orderLocks=SignedDeniedGiftIntentRetirement::acquireOrders($db,$anchor);
             if(self::journal($db,$actor,$id,'DISPATCH','REQUESTED'))return $this->status($db,$cfg,$actor,$id);
-            $x=$this->prepare($db,$web,$cfg,$actor,$kind,$anchor,$operation,$r['billing'],$r['collection']);
+            $x=$this->prepare($db,$web,$cfg,$actor,$kind,$anchor,$operation,$r['billing'],$r['collection'],$external);
             $p=$x['preview'];$input=$x['input'];
             if(!hash_equals($p['fingerprint'],$r['fingerprint']))throw SifException::conflict('Specialist preview changed');
             $delivery=$operation==='ISSUE'?ManualWorkspaceInvoiceMail::confirmSelection($p,$r['delivery'],'Factura',$p['collection_amount']===null?'before':'linked'):null;
@@ -383,7 +387,7 @@ final class ManualWorkspaceSpecialistCommand
                 (SELECT 1 FROM sif_audit_event b WHERE b.RESOURCE_TYPE=a.RESOURCE_TYPE AND b.RESOURCE_ID=a.RESOURCE_ID AND b.ACTION='COMPLETE' AND b.RESULT='SUCCEEDED') LIMIT 1",
                 [self::RESOURCE,(string)$anchor,$kind]);
             if($prior!==[])throw SifException::conflict('Recover original specialist command');
-            if($x['student_evidence']!==null&&!self::roles($actor,(array)($cfg['payments']['reconcile_roles']??[])))
+            if(($x['student_evidence']!==null||$external!==null)&&!self::roles($actor,(array)($cfg['payments']['reconcile_roles']??[])))
                 throw SifException::forbidden('USOC installment requires payment reconciliation role');
             if($operation==='COLLECT'||$kind==='REGAL'||$x['student_evidence']!==null){
                 $repo=new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator());
@@ -407,7 +411,7 @@ final class ManualWorkspaceSpecialistCommand
                 });
                 $snapshot['operation']=$owner;
                 $x['gift_snapshot']=$snapshot;
-                $x['payload']=(new InvoicePayloadValidator())->validate((new ManualGiftInvoicePayloadBuilder())->buildFromSnapshot($snapshot,$input,true));
+                $x['payload']=(new InvoicePayloadValidator())->validate((new ManualGiftInvoicePayloadBuilder())->buildFromSnapshot($snapshot,$input,true,$external));
             }
             $journal=['anchor'=>$anchor,'kind'=>$kind,'operation'=>$operation,'delivery'=>$delivery,'invoice_key'=>$x['payload']['idempotency_key']??null,
                 'invoice'=>$p['uuid_factura'],'amount'=>$operation==='ISSUE'?$p['total']:$p['collection_amount']];
@@ -461,7 +465,7 @@ final class ManualWorkspaceSpecialistCommand
                 $payload['created_by']=$actor['actor_id'];
                 $invoices=new InvoiceService($runner,new InvoicePayloadValidator(),new FiscalSequenceRepository(),
                     new InvoiceRepository(new UuidGenerator(),new HashCalculator()),new PaymentPayloadValidator(),$payments);
-                $invoices->issueInvoice($payload,function(PDO $tx,array $created)use($web,$snapshot,$anchor,$p,$actor,$id,$events,$payload):void{
+                $invoices->issueInvoice($payload,function(PDO $tx,array $created)use($web,$snapshot,$anchor,$p,$actor,$id,$events,$payload,$external):void{
                     SignedDeniedGiftIntentRetirement::assertSourceLock($tx,$anchor);
                     $current=(new LegacyGiftSnapshotRepository())->loadById($web,$anchor,true);
                     if($current['gift']!==$snapshot['gift']||!empty($current['gift']['FACT_REL'])
@@ -485,8 +489,11 @@ final class ManualWorkspaceSpecialistCommand
                             'uuid_entitlement'=>null,'gift_balance'=>$owner['balance']]));
                         return;
                     }
+                    if($external!==null&&$op['STATUS']==='READY_FOR_PAYMENT'){
+                        InvoicePaymentLinkService::execute($tx,"UPDATE commercial_operation SET STATUS='INVOICED',UPDATED_AT=CURRENT_TIMESTAMP WHERE UUID_OPERATION=? AND UUID_FACTURA=? AND STATUS='READY_FOR_PAYMENT' AND UUID_PAYMENT IS NULL AND UUID_INTENT IS NULL",[$snapshot['operation']['uuid'],$created['uuid_factura']],1);
+                    }
                     $ent=(new GiftEntitlementIssuerService(new UuidGenerator(),new \Prisma\Sif\Repository\CommercialEntitlementRepository(new UuidGenerator())))
-                        ->issue($tx,$snapshot['gift'],$created,'MANUAL-'.hash('sha256',$payload['idempotency_key']),'INTRANET',$actor['actor_id'],true);
+                        ->issue($tx,$snapshot['gift'],$created,$external===null?'MANUAL-'.hash('sha256',$payload['idempotency_key']):$external->order(),$external===null?'INTRANET':'RECONCILIATION',$actor['actor_id'],true,$external!==null,false,$external!==null);
                     if($ent['uuid_operation']!==$snapshot['operation']['uuid']||!self::uuid($ent['uuid_entitlement']??null))
                         throw SifException::conflict('Gift entitlement not materialized against original owner');
                     $events->append($tx,self::audit($actor,$id,$p['fingerprint'],'COMPLETE','SUCCEEDED',[
@@ -495,7 +502,7 @@ final class ManualWorkspaceSpecialistCommand
                 });
                 $done=$this->status($db,$cfg,$actor,$id);
                 if($done['status']!=='SPECIALIST_COMMITTED')throw SifException::conflict('Gift outcome requires original command recovery');
-                if(self::giftSummaryEnabled($cfg,$actor))$done=$this->projectGiftSummary($db,$web,$cfg,$actor,$id,$done);
+                if($external===null&&self::giftSummaryEnabled($cfg,$actor))$done=$this->projectGiftSummary($db,$web,$cfg,$actor,$id,$done);
                 ManualWorkspaceInvoiceMail::continueCommitted($db,$cfg,$actor,'SPECIALIST',$id,$done['uuid_factura']);
                 return $done;
             }elseif($x['student_evidence']!==null){
@@ -504,13 +511,13 @@ final class ManualWorkspaceSpecialistCommand
                     new InvoiceRepository(new UuidGenerator(),new HashCalculator()),new PaymentPayloadValidator(),$payments);
                 $ctx=(new PaymentAuditContextFactory())->build($cfg,$actor,['idempotency_key'=>$e['payload']['payment']['idempotency_key'],'correlation_id'=>$id],'CREATE','INTRANET','UC019A_USOC_STUDENT_INSTALLMENT');
                 $gateway=new PaymentActionGateway($db,$runner,new PaymentActionEventRepository(new UuidGenerator()));
-                CourseCancellationIngressFence::withCurrentEnrollment($db,$web,$anchor,$idpag,function()use($db,$web,$cfg,$actor,$id,$anchor,$p,$input,$e,$issuer,$ctx,$gateway,$events):void{
+                CourseCancellationIngressFence::withCurrentEnrollment($db,$web,$anchor,$idpag,function()use($db,$web,$cfg,$actor,$id,$anchor,$p,$input,$e,$issuer,$ctx,$gateway,$events,$external):void{
                     $lock='sif:uc014:course:'.$anchor;
                     if((int)(self::one($db,'SELECT GET_LOCK(?,5) AS acquired',[$lock])['acquired']??0)!==1)
                         throw SifException::conflict('Original student checkout in progress');
                     try{
-                        $gateway->run($ctx,function(PDO $tx)use($web,$cfg,$actor,$id,$anchor,$p,$input,$e,$issuer,$events):array{
-                            $issued=$issuer->issueManualUsocStudentInTransaction($tx,$web,$cfg,$anchor,$e,$e['payload']['billing'],$input,$actor['actor_id'],$id);
+                        $gateway->run($ctx,function(PDO $tx)use($web,$cfg,$actor,$id,$anchor,$p,$input,$e,$issuer,$events,$external):array{
+                            $issued=$issuer->issueManualUsocStudentInTransaction($tx,$web,$cfg,$anchor,$e,$e['payload']['billing'],$input,$actor['actor_id'],$id,$external);
                             $events->append($tx,self::audit($actor,$id,$p['fingerprint'],'COMPLETE','SUCCEEDED',[
                                 'uuid_factura'=>$issued['uuid_factura'],'uuid_payment'=>$issued['uuid_payment'],'paid_after'=>$issued['student_ledger']['paid']]));
                             return $issued;
@@ -519,7 +526,7 @@ final class ManualWorkspaceSpecialistCommand
                 });
                 $done=$this->status($db,$cfg,$actor,$id);
                 if($done['status']!=='SPECIALIST_COMMITTED')throw SifException::conflict('USOC student outcome requires original command recovery');
-                if(self::studentProjectionEnabled($cfg,$actor))$done=$this->projectStudent($db,$cfg,$actor,$id,$done);
+                if($external===null&&self::studentProjectionEnabled($cfg,$actor))$done=$this->projectStudent($db,$cfg,$actor,$id,$done);
                 ManualWorkspaceInvoiceMail::continueCommitted($db,$cfg,$actor,'SPECIALIST',$id,$done['uuid_factura']);
                 return $done;
             }elseif($operation==='ISSUE'){
@@ -527,12 +534,13 @@ final class ManualWorkspaceSpecialistCommand
                     new InvoiceService($runner,new InvoicePayloadValidator(),new FiscalSequenceRepository(),new InvoiceRepository(new UuidGenerator(),new HashCalculator()),new PaymentPayloadValidator(),$payments),
                     new UsocStudentInvoiceLinkRepository(),$cases);
                 $result=$service->issueEntityFromExplicitInput($db,$web,$input+['created_by'=>$actor['actor_id'],'correlation_id'=>$id],
-                    function(PDO $tx,array $issued,array $case)use($events,$actor,$id,$p,$anchor):void{
+                    function(PDO $tx,array $issued,array $case)use($events,$actor,$id,$p,$anchor,$external):void{
                         if((int)$case['ID_INSC']!==$anchor||$case['UUID_ENTITY_INVOICE']!==$issued['uuid_factura']
                             ||($case['CORRELATION_ID']??null)!==$id||($issued['idempotency_reused']??null)!==false)
                             throw SifException::conflict('USOC entity invoice command binding changed');
+                        $payment=$external===null?null:$external->entityPayment($tx,$issued['uuid_factura'],$case)['uuid_payment'];
                         $events->append($tx,self::audit($actor,$id,$p['fingerprint'],'COMPLETE','SUCCEEDED',[
-                            'uuid_factura'=>$issued['uuid_factura'],'uuid_payment'=>null]));
+                            'uuid_factura'=>$issued['uuid_factura'],'uuid_payment'=>$payment]));
                     });
                 $done=['uuid_factura'=>$result['uuid_factura'],'uuid_payment'=>null];
             }else{
@@ -689,6 +697,14 @@ final class ManualWorkspaceSpecialistCommand
                 $proof=$project?json_decode($project['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR):null;
                 $projected=$project&&$project['AFTER_HASH']===$d['AFTER_HASH']&&($proof['uuid_factura']??null)===$done['uuid_factura']
                     &&($proof['uuid_payment']??null)===$done['uuid_payment']&&ManualLinkedSettlementPolicy::cents($proof['paid'])>=ManualLinkedSettlementPolicy::cents($done['paid_after']);
+                if(!$projected){
+                    $receipt=self::one($db,'SELECT IDEMPOTENCY_KEY FROM payment_transaction WHERE UUID_PAYMENT=?',[$done['uuid_payment']]);
+                    if(str_starts_with((string)($receipt['IDEMPOTENCY_KEY']??''),ManualExternalTpvInvoiceReceipt::PREFIX)){
+                        $ext=ManualExternalTpvInvoiceReceipt::verified($db,$done['uuid_payment']);$origin=$ext['plan']['first_issue']??[];
+                        $projected=$ext['row']['PROJECTED_AT']!==null&&($origin['kind']??null)==='USOC_STUDENT'
+                            &&($origin['anchor']??null)===$j['anchor']&&($origin['idpag']??null)===$s['idpag']&&$ext['row']['UUID_FACTURA']===$done['uuid_factura'];
+                    }
+                }
             }catch(\Throwable){return $unknown;}
         }elseif($kind==='USOC'){
             $case=self::case($db,$j['anchor']);

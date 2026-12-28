@@ -1781,6 +1781,7 @@
     "src/Service/ManualIndependentHistoricalAuthorization.php",
     "src/Service/ManualExternalTpvReceipt.php",
     "src/Service/ManualExternalTpvInvoiceReceipt.php",
+    "src/Service/ManualExternalTpvFirstIssue.php",
     "src/Service/ManualWorkspaceSectionAcl.php",
     "src/Service/ManualWorkspaceExistingReceiptReadModel.php",
     "src/Service/ManualIndependentInvoiceNotice.php",
