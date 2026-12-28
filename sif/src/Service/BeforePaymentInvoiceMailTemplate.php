@@ -54,7 +54,7 @@ final class BeforePaymentInvoiceMailTemplate
     }
     /** Shared branded formation mail. Only an authorized, already published
      * invitation may be clickable; preview never contains a bearer token. */
-    public static function formation(array $payload,string $number,?string $pending,?string $url=null,bool $draft=false,string $filename='factura.pdf',string $title='Factura de formació',string $type='Factura',bool $linked=false,array $filenames=[],bool $modern=false,bool $minimal=false,bool $detailed=false,bool $paid=false):array
+    public static function formation(array $payload,string $number,?string $pending,?string $url=null,bool $draft=false,string $filename='factura.pdf',string $title='Factura de formació',string $type='Factura',bool $linked=false,array $filenames=[],bool $modern=false,bool $minimal=false,bool $detailed=false,bool $paid=false,bool $independentV4=false):array
     {
         $e=static fn(string $v):string=>htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
         $money=static fn(string $v):string=>str_replace('.',',',$v).' €';
@@ -75,19 +75,24 @@ final class BeforePaymentInvoiceMailTemplate
             .(($minimal||$detailed)?'':'<tr><td style="padding:18px;color:#496baa;font-size:21px;font-weight:bold">PrisMa</td></tr>'
             .'<tr><td style="background:#496baa;color:#fff;text-align:center;padding:12px;font-weight:bold">'.$e($title).'</td></tr>')
             .'<tr><td style="padding:16px"><p>Bon dia,</p><p>'.$e($intro).'</p>'
-            .'<div style="background:#f1f6fa;border:1px solid #dce5eb;border-radius:7px;padding:15px">'
+            .'<div '.($independentV4?'data-prisma-section="invoice-data" ':'').'style="background:#f1f6fa;border:1px solid #dce5eb;border-radius:7px;padding:15px">'
             .'<h3 style="margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #dce5eb;color:#496baa">Dades de la factura</h3>'
             .'<div style="font-size:12px;color:#687584">Número de factura</div><div>'.$e($number).'</div>';
         $presentation=$modern?Uc004InvoicePresentation::from($payload):null;
         foreach($payload['lines']??[] as $index=>$line){
             $concept=(string)($line['concept']??'');
-            $html.='<div style="font-size:12px;color:#687584;margin-top:12px">Concepte</div><div>'.$e($concept).'</div>';
-            $text.="Concepte: ".$concept."\n";
+            $lineLabel=$independentV4&&str_starts_with((string)($line['total']??''),'-')?'Descompte':'Concepte';
+            $html.='<div style="font-size:12px;color:#687584;margin-top:12px">'.$lineLabel.'</div><div>'.$e($concept).'</div>';
+            $text.=$lineLabel.": ".$concept."\n";
             if(($linked||$detailed)&&!$modern&&isset($line['total'])){
                 $html.='<div style="font-size:12px;color:#687584">'.$e($money((string)$line['total'])).'</div>';
                 $text.='Import de la línia: '.$money((string)$line['total'])."\n";
             }
             $detail=(string)($line['detail']??'');
+            if($independentV4&&trim($detail)!==''&&!preg_match('/Període del curs:|Realitzat per:|Participant:/u',$detail)){
+                $html.='<div style="font-size:12px;color:#687584;margin-top:5px">Detall</div><div style="white-space:pre-line">'.$e($detail).'</div>';
+                $text.='Detall: '.$detail."\n";
+            }
             if(preg_match('/Període del curs: (\d{4}-\d{2}-\d{2}) a (\d{4}-\d{2}-\d{2})\./u',$detail,$m)){
                 $period='Del '.$date($m[1]).' al '.$date($m[2]);
                 $html.='<div style="font-size:12px;color:#687584;margin-top:8px">Període de formació</div><div>'.$e($period).'</div>';

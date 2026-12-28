@@ -154,6 +154,14 @@ final class ManualLinkedSettlementReader
                 $this->coverage($db,$ids,$invoiceIds,$scope,$paidByMember,$legacy,$packId);
             $this->diagnosticPhase='POLICY';
             $plan=Policy::decide($request,$scope,$coverage,$receipt);
+            // An economic proposal alone is not a first-commercial admission.
+            // Report the same barrier as UC023 before the fiscal editor opens.
+            if($kind==='CURS'&&$scope['paid']==='0.00'&&$request['mode']==='TRANSFER'
+                &&($plan['owner']??null)==='UC023'&&($plan['action']??null)==='ISSUE_INVOICE_FOR_UNBILLED_RECEIPT'){
+                $this->diagnosticPhase='SIF_COVERAGE';
+                $review=\Prisma\Sif\Service\Uc023ManualCommercialSnapshotProducer::firstOperationReview($db,$ids[0],$idpag);
+                if($review!==null)$plan['commercial_review']=$review;
+            }
         }finally{
             if(!$locked&&$db->inTransaction()&&!$db->rollBack())throw new DomainException('SIF read transaction not closed');
         }

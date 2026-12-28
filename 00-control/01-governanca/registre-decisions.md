@@ -6103,3 +6103,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-FAC044-DECISIO-TARGETES-2026-12-28-08
 
 [Paritat HTML i targetes de decisió](DEC-FAC044-DECISIO-TARGETES-2026-12-28-08.md): aprovació explícita de Meriem de mantenir l'opció A i afegir targetes explicatives als botons reals originals en Pendent de decidir. ACL i handlers intactes; accions de prova read-only deshabilitades amb el motiu; cap flag/SQL/cron. Sis suites Node PASS; visual i funcional DEV NV.
+
+### 28/12/2026 · DEC-INTRA-FAC036-PARITAT-RESULTAT-2026-12-28-01
+
+[Factura manual · paritat visual i resultat autorefrescable](DEC-INTRA-FAC036-PARITAT-RESULTAT-2026-12-28-01.md): acord Meriem; diagnòstic previ UC023 sense saltar la conciliació, targetes i línies comunes, resultat amb lectura periòdica i correu opcional independent v4; versions prèvies conservades. Flags intactes, DEV NV.

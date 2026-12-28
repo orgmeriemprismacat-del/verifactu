@@ -28,6 +28,48 @@ final class Uc023ManualCommercialSnapshotProducer
     public function needsInsert():bool { return $this->insert; }
     public function isHistorical():bool { return $this->historical!==null; }
 
+    /** Same identity lookup as the first writer. Read-only callers obtain
+     * only an actionable classification, never authorization or raw fiscal IDs. */
+    private static function firstOperationRows(PDO $sif,int $id,bool $locked):array
+    {
+        return self::rows($sif,"SELECT * FROM commercial_operation
+            WHERE (SOURCE_TYPE='CURS_PAYMENT' AND SOURCE_ID LIKE CONCAT('ID_INSC:',?,'|IDPAG:%'))
+              OR (SOURCE_TYPE='CURS' AND SOURCE_ID=?) LIMIT 2".($locked?' FOR UPDATE':''),
+            [(string)$id,(string)$id]);
+    }
+
+    public static function classifyFirstOperation(array $rows):?string
+    {
+        if(count($rows)>1)return 'COMPETING_OPERATIONS';
+        if($rows===[])return null;
+        foreach(['UUID_FACTURA'=>'PRIOR_INVOICE','UUID_PAYMENT'=>'PRIOR_PAYMENT','UUID_INTENT'=>'PRIOR_TPV_INTENT'] as $field=>$reason)
+            if(!in_array($rows[0][$field]??null,[null,''],true))return $reason;
+        return null;
+    }
+
+    public static function firstOperationReview(PDO $sif,int $id,int $idpag):?array
+    {
+        $rows=self::firstOperationRows($sif,$id,false);
+        $reason=self::classifyFirstOperation($rows);
+        if($reason===null)return null;
+        $review=['reason'=>$reason];
+        // Show only a matching order of this exact enrollment/payment scope.
+        // An arbitrary related intent must not become a selectable receipt.
+        if($reason==='PRIOR_TPV_INTENT'){
+            $intents=self::rows($sif,"SELECT DS_ORDER,STATUS FROM redsys_payment_intent
+                WHERE UUID_INTENT=? AND IDPAG=? AND SOURCE_TYPE='CURS' AND SOURCE_ID=? LIMIT 2",
+                [$rows[0]['UUID_INTENT'],$idpag,(string)$id]);
+            if(count($intents)===1&&is_string($intents[0]['DS_ORDER']??null)
+                &&preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$intents[0]['DS_ORDER']))
+            {
+                $review['order']=$intents[0]['DS_ORDER'];
+                if(in_array($intents[0]['STATUS']??null,['PENDING','PROCESSING','CONFIRMED','FAILED','CANCELLED','EXPIRED','PAID','REVIEW'],true))
+                    $review['status']=$intents[0]['STATUS'];
+            }
+        }
+        return $review;
+    }
+
     /** Existing snapshots stay immutable. Only an unclaimed source can receive
      * the first manually staged operation; no auto-retirement of TPV orders. */
     public static function observe(PDO $sif,PDO $web,array $scope,array $collection,?string $uuid=null):?self
@@ -35,16 +77,12 @@ final class Uc023ManualCommercialSnapshotProducer
         self::assertTarget($sif,$web);
         $id=$scope['member_ids'][0];$idpag=$scope['idpag'];
         $historical=null;
-        $existing=self::rows($sif,"SELECT * FROM commercial_operation
-            WHERE (SOURCE_TYPE='CURS_PAYMENT' AND SOURCE_ID LIKE CONCAT('ID_INSC:',?,'|IDPAG:%'))
-              OR (SOURCE_TYPE='CURS' AND SOURCE_ID=?) LIMIT 2".($sif->inTransaction()?' FOR UPDATE':''),
-            [(string)$id,(string)$id]);
-        if(count($existing)>1)throw SifException::conflict('UC023 competing commercial history');
+        $existing=self::firstOperationRows($sif,$id,$sif->inTransaction());
+        $review=self::classifyFirstOperation($existing);
+        if($review==='COMPETING_OPERATIONS')throw SifException::conflict('UC023 competing commercial history');
+        if($review!==null)throw SifException::conflict('UC023 prior fiscal/payment/TPV identity requires reconciliation');
         if($existing!==[]){
             $row=$existing[0];$price=json_decode((string)($row['PRICE_SNAPSHOT_JSON']??''),true);
-            foreach(['UUID_FACTURA','UUID_PAYMENT','UUID_INTENT'] as $field)
-                if(!in_array($row[$field]??null,[null,''],true))
-                    throw SifException::conflict('UC023 prior fiscal/payment/TPV identity requires reconciliation');
             // An exact UC014 legacy source can be supplemented without
             // changing any of its stored commercial JSON. Other old sources
             // retain the established independently approved route.
