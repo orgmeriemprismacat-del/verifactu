@@ -64,4 +64,7 @@ checkCourseStatusUi(str_contains($future,'<dialog id="course-status-impact"') &&
 checkCourseStatusUi(str_contains($js,'dialog.showModal()') && !str_contains($js,'window.confirm('));
 checkCourseStatusUi(!str_contains($css,'dashed currentColor') && str_contains($css,'course-status-row-changed'));
 checkCourseStatusUi(str_contains($js,'No executat: el lot') && str_contains($js,'not_started===true'));
+checkCourseStatusUi(str_contains($css,'--cs-ui-revision:20261228-2') && str_contains($js,"getPropertyValue('--cs-ui-revision').trim() !== '20261228-2'"));
+checkCourseStatusUi(str_contains($css,'.course-status-dialog{border:0;') && str_contains($css,'.course-status-change-course small{display:block}'));
+checkCourseStatusUi(str_contains($js,'Cap tutor actiu elegible') && str_contains($js,'Lots de comunicació') && str_contains($js,'CUR010_ADMISSION_COLUMN_REQUIRED'));
 echo "CUR-010 UI pure checks PASS (public readiness remains absent)\n";

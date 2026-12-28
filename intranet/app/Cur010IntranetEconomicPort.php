@@ -134,7 +134,9 @@ final class Cur010IntranetEconomicPort
             if (!$q) throw new RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE',503);
             $q->closeCursor();
         } catch (PDOException $e) {
-            if (in_array((int)($e->errorInfo[1]??0),[1054,1146],true))
+            if ((int)($e->errorInfo[1]??0)===1054)
+                throw new RuntimeException('CUR010_ADMISSION_COLUMN_REQUIRED',503,$e);
+            if ((int)($e->errorInfo[1]??0)===1146)
                 throw new RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE',503,$e);
             throw $e;
         }
