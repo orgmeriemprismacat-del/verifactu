@@ -123,14 +123,12 @@ final class IntranetTpvIncident
                 $first=$stmt->fetch();
                 if ($first===null) return ['code'=>'SMTP_PROFILE_MISSING'];
                 if ($first!==true) return ['code'=>$stage];
-                $auth=explode('|',(string)$raw,3);
+                $auth=MailConfig::normalizeSmtpProfile((string)$raw);
                 $next=$stmt->fetch();
                 if ($next===true) return ['code'=>'SMTP_PROFILE_AMBIGUOUS'];
                 if ($next!==null) return ['code'=>$stage];
-                if (count($auth)!==3||trim($auth[2])===''||$auth[1]===''
-                    ||MailConfig::domain(trim($auth[0]))!=='formacio.prisma.cat')
-                    return ['code'=>'SMTP_PROFILE_INVALID'];
-                return ['auth'=>[trim($auth[0]),$auth[1],trim($auth[2])]];
+                if ($auth===null) return ['code'=>'SMTP_PROFILE_INVALID'];
+                return ['auth'=>$auth];
             } finally { $db->desconectarBD(); }
         } catch (Throwable) {return ['code'=>$stage];}
     }
@@ -163,8 +161,7 @@ final class IntranetTpvIncident
             $mailer->CharSet='UTF-8';
             $mailer->Timeout=15;
             $from=trim($auth[0]); $name=trim($auth[2]);
-            if (MailConfig::domain($from)!=='formacio.prisma.cat'
-                ||!MailConfig::configure($mailer,$from,$auth[1],$from)
+            if (!MailConfig::configureTpvIncidentQa($mailer,$from,$auth[1],$from,$qa)
                 ||!$mailer->setFrom($from,$name)||!$mailer->addAddress($qa,'QA PrisMa'))
                 return $blocked('SMTP_TRANSPORT');
             $mailer->Subject='[DEV QA] '.$message['subject'];
