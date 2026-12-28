@@ -3369,6 +3369,58 @@
             return academicDetailActive && version === academicDetailVersion &&
                 navigation === navigationVersion && dni === currentDni && canEdit;
         }
+        function retryContext() {
+            if (current()) openCourseChangeContext(id, refundCaseId);
+        }
+        function contextFailure(message) {
+            var panel=$('<section class="cc9 cc-context-retry"></section>');
+            panel.append($('<p class="alert alert-warning" role="status"></p>').text(message));
+            panel.append($('<button type="button" class="btn btn-outline-primary">Torna a consultar les dades</button>')
+                .on('click', retryContext));
+            $body.empty().append(panel);
+        }
+        function downloadCourseChangePdf(pdf, control, status) {
+            // Reuse the current Consulta alumne scope and the existing UC080
+            // contextual authorizer. Nothing is downloaded by document ID alone.
+            var live=function(){return current() && $body[0].contains(control);};
+            if (!live() || control.disabled || !Number.isSafeInteger(pdf) || pdf<1 || pdf>2147483647 ||
+                !$('meta[name="prisma-uc080-fiscal-pdf"]').length || !csrf) return;
+            if(enrollmentInvoicePdfRequest) {
+                status.textContent='Ja hi ha una descàrrega en curs. Torna-ho a provar quan acabi.';
+                return;
+            }
+            releaseEnrollmentInvoicePreview();
+            control.disabled=true;
+            status.textContent='Carregant el PDF autoritzat…';
+            var controller=new window.AbortController();
+            enrollmentInvoicePdfRequest=controller;
+            var timer=window.setTimeout(function(){controller.abort();},40000);
+            window.fetch('/ajax/alumnes/sifDocument.php',{
+                signal:controller.signal,method:'POST',credentials:'same-origin',
+                headers:{'Content-Type':'application/json; charset=utf-8','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
+                body:JSON.stringify({document_id:pdf,enrollment_context:{id:String(id),dni:dni,channel:'UC042',offset:0}})
+            }).then(function(response){
+                if (!response.ok || !/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type')||''))
+                    throw new Error('PDF no disponible');
+                return response.blob();
+            }).then(function(blob){
+                if (!live() || controller.signal.aborted || enrollmentInvoicePdfRequest!==controller) return;
+                var url=window.URL.createObjectURL(blob);
+                try {
+                    var link=document.createElement('a');
+                    link.href=url;link.download='factura-'+pdf+'.pdf';
+                    document.body.appendChild(link);
+                    try {link.click();} finally {link.remove();}
+                    status.textContent='PDF autoritzat disponible per descarregar.';
+                } finally {window.setTimeout(function(){window.URL.revokeObjectURL(url);},15000);}
+            }).catch(function(){
+                if(live()&&enrollmentInvoicePdfRequest===controller) status.textContent='No s’ha pogut obtenir el PDF autoritzat.';
+            }).finally(function(){
+                window.clearTimeout(timer);
+                if(enrollmentInvoicePdfRequest===controller) enrollmentInvoicePdfRequest=null;
+                if(live()) control.disabled=false;
+            });
+        }
         function line($parent, label, value) {
             var $p = $('<p>', {'class': 'mb-1'});
             $p.append($('<strong>').text(label + ': '));
@@ -3465,6 +3517,7 @@
                     'Compra vinculada o no individual: cal revisar tota la família i els drets associats. No es calcula un canvi individual.'));
             }
         }
+        $modal.addClass('cc9-modal');
         $('#prisma-academic-context').text('Matrícula ' + id);
         $('#prisma-academic-title').text('Canvi de curs');
         $body.text('Carregant les dades del canvi…');
@@ -3478,7 +3531,7 @@
                 if (!data || data.status !== 'NOT_AUTHORIZED' || !data.source ||
                     String(data.source.id) !== id || !Array.isArray(data.catalog) ||
                     (refundCaseId && data.source.pending_refund_case?.case_id !== refundCaseId)) {
-                    $body.text('No s’ha pogut verificar el context del canvi.');
+                    contextFailure('No s’ha pogut verificar el context del canvi.');
                     return;
                 }
                 $body.empty();
@@ -3497,7 +3550,8 @@
                     }, function() {
                         window.bootstrap.Modal.getOrCreateInstance($modal[0]).hide();
                         showStudent(dni,undefined,'Canvi de curs completat.');
-                    });
+                    }, {retry:retryContext,pdf:$('meta[name="prisma-uc080-fiscal-pdf"]').length&&csrf
+                        ?downloadCourseChangePdf:null});
                     var item=data.withdrawal_source;
                     if (data.source.state==='X'&&withdrawalSourceEligible(item)&&String(item.id)===id&&
                         (!refundCaseId||refundCaseId===item.case_id)&&!data.source.context_unavailable&&
@@ -3521,7 +3575,7 @@
                     .text('El modal de canvi no està disponible. Torna a carregar la pàgina. No es pot preparar ni confirmar cap canvi.'));
             }).fail(function (xhr, status) {
                 if (status === 'abort' || !current()) return;
-                $body.text(errorMessage(xhr, 'No s’ha pogut recuperar el context del canvi.'));
+                contextFailure(errorMessage(xhr, 'No s’ha pogut recuperar el context del canvi.'));
             });
     }
     function cancelPending(pending) {

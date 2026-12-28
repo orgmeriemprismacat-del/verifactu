@@ -13,8 +13,8 @@ class Element {
     get text() { return [this.textContent,...this.children.map(c=>c.text)].join(' '); }
 }
 const scope={window:{},document:{createElement:tag=>new Element(tag)}};
-vm.runInNewContext(source.replace(anchor,'root.PrismaCourseChange={mount,origin,originTariff,reviewAmounts,failureReference};'),scope);
-const {origin,originTariff,reviewAmounts,failureReference}=scope.window.PrismaCourseChange;
+vm.runInNewContext(source.replace(anchor,'root.PrismaCourseChange={mount,origin,originTariff,reviewAmounts,failureReference,documents};'),scope);
+const {origin,originTariff,reviewAmounts,failureReference,documents}=scope.window.PrismaCourseChange;
 let reviewed=0;
 // 3 price directions × 3 payment states × fee/no fee, and every excess treatment.
 for (const price of [5000,8000,11000]) for (const paid of [0,4000,8000]) for (const fee of [0,1500]) {
@@ -42,7 +42,10 @@ origin(panel,{state:'1',course:'TEST',month:'01',year:2027,group:'A',kind:'I',
     legacy_projection:{a_pagar:'80.00',pagament:'100.00',split:true,discount_type:'4',discount_status:'1'}});
 assert.match(panel.text,/Inscripció d’origen.*Codi.*Mes i any.*Moodle.*Cal verificar l’accés al curs.*Aula oberta registrada/);
 assert.match(panel.text,/Certificat No verificat/);
-assert.match(panel.text,/Tarifa aplicada Descompte 4 · validat/);
+assert.match(panel.text,/Tarifa aplicada USOC · validat/);
+assert.equal(originTariff({discount_type:'1',discount_status:'1'}),'Alumne PrisMa · validat');
+assert.equal(originTariff({discount_type:'2',discount_status:'0'}),'Carnet Jove · pendent de validar');
+assert.equal(originTariff({discount_type:'99',discount_status:'0'}),'Descompte 99 · pendent de validar');
 assert.match(panel.text,/Pendent 0,00.*Excés segons WEB 20,00/);
 assert.doesNotMatch(panel.text,/Sense certificat/);
 assert.equal(failureReference({status:503,responseJSON:{message:'Error. Referència: 0123456789abcdef'}}),' Referència: 0123456789abcdef');
@@ -367,3 +370,75 @@ editedBody.querySelector('.cc-submit').onclick();
 assert.equal(submitted.price,13000);
 assert.match(editedBody.children[1].text,/Pendent · 25,00/);
 console.log('PASS surplus to pending transition: canonical NONE treatment and review');
+
+
+// Read-only recovery preserves the original context and never calls command.
+let retryCount=0, liveContext=true;
+for (const state of [{source:{...initial,catalog_unavailable:true},catalog:[]},
+    {source:initial,catalog:[],events_unavailable:true}]) {
+    const box=new Control('main');
+    scope.window.PrismaCourseChange.mount(box,state,()=>liveContext,
+        ()=>assert.fail('retry must reopen the initial context'),()=>{},()=>assert.fail('retry is not a command'),undefined,
+        {retry:()=>retryCount++});
+    const retry=box.all().find(el=>el.label==='Torna a consultar les dades');
+    assert(retry);
+    liveContext=true;retry.onclick();
+    liveContext=false;retry.onclick();
+    if(state.events_unavailable) assert.match(box.text,/jornades estan pendents de verificar/);
+}
+assert.equal(retryCount,2);
+assert(shell.includes('if (current()) openCourseChangeContext(id, refundCaseId);'));
+assert(shell.includes("contextFailure(errorMessage(xhr, 'No s’ha pogut recuperar el context del canvi.'));"));
+console.log('PASS contextual retry for unavailable source/catalog and jornada reads');
+
+// Only the source-exclusive SIF documents can reach the authorized PDF callback.
+const docs={status:'DOCUMENTS_ONLY',incomplete:false,rows:[
+    {number:'F-1',total:'100',direct:true,exclusive:true,lines:[],allocations:[],pdf:[3,3,0,-1,'4',2147483648]},
+    {number:'F-2',total:'100',direct:false,exclusive:false,lines:[],allocations:[],pdf:[5]}
+]};
+const panelPdf=new Control('main'),pdfCalls=[];
+documents(panelPdf,{economic_evidence:docs},{title:'Destí'},{origin_price_cents:10000},{},{price:10000,fee:0,paid:6000},'REVIEW',
+    (id,control,status)=>pdfCalls.push({id,control,status}));
+const downloads=panelPdf.all().filter(el=>el.label==='Descarregar PDF');
+assert.equal(downloads.length,1);downloads[0].onclick();
+assert.equal(pdfCalls[0].id,3);assert.equal(pdfCalls[0].control,downloads[0]);
+downloads[0].disabled=true;downloads[0].onclick();assert.equal(pdfCalls.length,1);
+const noPdf=new Control('main');
+documents(noPdf,{economic_evidence:docs},{title:'Destí'},{origin_price_cents:10000},{},{price:10000,fee:0,paid:6000},'REVIEW');
+assert(!noPdf.all().some(el=>el.label==='Descarregar PDF'));
+assert.match(noPdf.text,/PDF no disponible en aquest canal/);
+
+// Exercise the actual scoped callback, with transport fixtures only. No
+// browser, real credentials or external document requests in this test.
+(async()=>{
+    const start=shell.indexOf('        function downloadCourseChangePdf(');
+    const end=shell.indexOf('        function line($parent',start);
+    assert(start>=0&&end>start);
+    let attached=true,gate=true,clicks=0,fetches=0,request,finish;
+    const context={
+        current:()=>true,$body:[{contains:()=>attached}],id:'31',dni:'TEST',csrf:'fixture',
+        $:()=>({length:gate?1:0}),enrollmentInvoicePdfRequest:null,
+        releaseEnrollmentInvoicePreview(){},Number,Error,
+        document:{body:{appendChild(){}},createElement(){return {click(){clicks++;},remove(){}};}},
+        window:{AbortController,setTimeout:()=>1,clearTimeout(){},
+            URL:{createObjectURL:()=> 'blob:fixture',revokeObjectURL(){}},
+            fetch(url,args){fetches++;request={url,args};return new Promise(resolve=>{finish=resolve;});}}
+    };
+    vm.runInNewContext(shell.slice(start,end),context);
+    const button={disabled:false},status={textContent:''};
+    const response=type=>({ok:true,headers:{get:()=>type},blob:()=>Promise.resolve({})});
+    const flush=()=>new Promise(resolve=>setImmediate(resolve));
+    context.downloadCourseChangePdf(3,button,status);
+    assert(button.disabled);assert.equal(request.url,'/ajax/alumnes/sifDocument.php');
+    assert.deepEqual(JSON.parse(request.args.body),{document_id:3,enrollment_context:{id:'31',dni:'TEST',channel:'UC042',offset:0}});
+    assert.equal(request.args.headers['X-CSRF-Token'],'fixture');
+    finish(response('application/pdf'));await flush();assert.equal(clicks,1);assert(!button.disabled);
+    context.downloadCourseChangePdf(3,button,status);
+    attached=false;finish(response('application/pdf'));await flush();assert.equal(clicks,1);
+    attached=true;button.disabled=false;
+    context.downloadCourseChangePdf(3,button,status);
+    finish(response('text/html'));await flush();assert.equal(clicks,1);
+    assert.match(status.textContent,/No s’ha pogut obtenir/);
+    gate=false;context.downloadCourseChangePdf(3,button,status);assert.equal(fetches,3);
+    console.log('PASS exclusive PDF action, contextual UC080 scope, MIME and stale-view guard (no network)');
+})().catch(err=>{console.error(err);process.exitCode=1;});
