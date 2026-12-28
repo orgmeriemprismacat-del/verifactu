@@ -90,6 +90,18 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
   assert.match(await transfer.innerText(),/previst: 0,00/);
   if(process.env.WALLET_CAPTURE)await transfer.screenshot({path:'/tmp/wallet-transfer.png'});
   assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await transfer.locator('[maxlength="36"]').fill('11111111-2222-4333-8444-555555555555');
+  await page.evaluate(()=>{
+    window.read=(action,data)=>$.Deferred().resolve({ok:true,id:42,request_id:data.request_id,
+      status:'FISCAL_REVIEW',review_token:'a'.repeat(64),preview:{invoice_count:1,lot_count:1,
+      cents:2500,target_after_cents:2500,retained_cents:9845}});
+  });
+  await transfer.getByText('Revisa l’autorització').click();
+  assert.match(await transfer.innerText(),/L’import autoritzat és 25,00/);
+  assert.equal(await transfer.locator('.btn-primary').count(),0);
+  await amount.fill('25');
+  await transfer.getByText('Revisa l’autorització').click();
+  assert.equal(await transfer.getByText('Confirma l’emissió fiscal').count(),1);
   await card.locator('[data-wallet-action=IN]').click();
   assert.equal(await transfer.count(),1);
   assert.equal(await transfer.locator('input[inputmode=decimal]').inputValue(),'');
@@ -130,6 +142,28 @@ const part=(first,last)=>src.slice(src.indexOf('    function '+first+'('),src.in
     assert.ok(await origins.first().evaluate(el=>el.scrollWidth<=el.clientWidth+1&&
       Array.from(el.querySelectorAll('input')).every(input=>input.offsetWidth>=100)));
   }
+  // The same total with swapped allocations must never unlock confirmation.
+  for(const [i,id] of ['44','43'].entries()){
+    await origins.nth(i).locator('[data-origin-field=id]').fill(id);
+    await origins.nth(i).locator('[data-origin-field=dni]').fill('TEST'+id);
+  }
+  await multi.locator('[maxlength="36"]').fill('11111111-2222-4333-8444-555555555555');
+  await page.evaluate(()=>{
+    window.read=(action,data)=>$.Deferred().resolve({ok:true,id:42,request_id:data.request_id,
+      status:'READY_FOR_REVIEW',review_token:'a'.repeat(64),preview:{origin_count:2,invoice_count:2,lot_count:2,
+      cents:3003,target_after_cents:4003,amount_by_origin:{43:1001,44:2002},retained_by_origin:{43:0,44:25}}});
+  });
+  const review=multi.getByText('Revisa l’autorització'),confirm=multi.getByText('Confirma el traspàs conjunt');
+  await review.click();
+  assert.match(await multi.innerText(),/El repartiment no coincideix/);
+  assert.equal(await confirm.count(),0);
+  await origins.nth(0).locator('[inputmode=decimal]').fill('20,02');
+  await origins.nth(1).locator('[inputmode=decimal]').fill('10.01');
+  await review.click();
+  assert.match(await multi.innerText(),/Matrícula 44 · Import autoritzat 20,02.*Romanent 0,25/);
+  assert.equal(await confirm.count(),1);
+  await origins.nth(1).locator('[inputmode=decimal]').fill('10.00');
+  assert.equal(await confirm.count(),0);
   assert.deepEqual(errors,[]);
   console.log('Wallet V3: desktop, tablet, mobile, colors, history focus PASS');
  }finally{await browser.close();}

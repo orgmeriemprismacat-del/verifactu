@@ -2036,6 +2036,10 @@
                 if((r.status!=='READY_FOR_REVIEW'&&!fiscal)||!p||!/^[a-f0-9]{64}$/.test(r.review_token||'')||
                     !['cents','retained_cents','target_after_cents','invoice_count','lot_count'].every(function(k){return Number.isSafeInteger(p[k])&&p[k]>=0&&p[k]<=999999999999;})||
                     (data.amount_cents!==undefined&&p.cents!==data.amount_cents)||p.cents<=0||p.lot_count<=0||p.invoice_count<=0||p.target_after_cents<p.cents)return false;
+                if(amount.val().trim()!=='' && enteredCents()!==p.cents){
+                    status.text('L’import autoritzat és '+balanceCurrency(p.cents)+'. Revisa l’import introduït abans de continuar.');
+                    return true;
+                }
                 var euro=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
                 status.text((fiscal?'Emissió fiscal autoritzada · ':data.amount_cents?'Saldo lliure disponible · ':'Proposta acreditada · ')+p.lot_count+' lots · '+p.invoice_count+' factures de destí');
                 preview.append($('<p class="small"></p>').text('Import: '+euro.format(p.cents/100)+' · Romanent a origen: '+euro.format(p.retained_cents/100)+' · Destí: '+euro.format(p.target_after_cents/100)),
@@ -2183,11 +2187,14 @@
         var fixed=false;
         function current(){return academicDetailActive&&version===academicDetailVersion&&String(academicEnrollmentId)===id&&currentDni===student&&box[0].isConnected&&view[0].isConnected;}
         var sumLabel=$('<p role="status" class="small fw-bold"></p>').appendTo(box);
+        function originCents(raw){
+            var m=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec(raw.trim());
+            return m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):0;
+        }
         function updateOrigins(){
             var count=rows.children().length,total=0;
             rows.find('[data-origin-field="amount"]').each(function(){
-                var m=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec(this.value.trim());
-                var cents=m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):0;
+                var cents=originCents(this.value);
                 total=cents>0?total+cents:NaN;
             });
             sumLabel.text(Number.isSafeInteger(total)&&total<=999999999999?'Total introduït: '+balanceCurrency(total):'');
@@ -2223,8 +2230,7 @@
                 if(!/^[1-9][0-9]{0,9}$/.test(o)||Number(o)>2147483647||seen.has(o)||!/^[a-z0-9.\/ -]{1,32}$/i.test(dni)){valid=false;return;}
                 seen.add(o);
                 if(withAmount){
-                    var m=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec(r.find('[data-origin-field="amount"]').val().trim());
-                    var n=m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):0;
+                    var n=originCents(r.find('[data-origin-field="amount"]').val());
                     if(!Number.isSafeInteger(n)||n<=0||n>999999999999-total){valid=false;return;}
                     total+=n;a.amount_cents=n;
                 }
@@ -2283,7 +2289,24 @@
                 var euro=new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'});
                 status.text((fiscal?'Revisió fiscal · Sense moviment de diners · ':'')+p.origin_count+' orígens · '+p.lot_count+' lots · '+p.invoice_count+' factures');
                 output.append($('<p></p>').text('Import conjunt: '+euro.format(p.cents/100)+' · Destí: '+euro.format(p.target_after_cents/100)));
-                c.origins.forEach(function(o){output.append($('<p class="small mb-1"></p>').text('Romanent a '+o.id+': '+euro.format(p.retained_by_origin[o.id]/100)));});
+                var matches=true;
+                c.origins.forEach(function(o,i){
+                    var entered=rows.children().eq(i).find('[data-origin-field="amount"]').val().trim();
+                    var approved=p.amount_by_origin && p.amount_by_origin[o.id];
+                    var retained=p.retained_by_origin && p.retained_by_origin[o.id];
+                    if(!Number.isSafeInteger(approved)||approved<=0||!Number.isSafeInteger(retained)||retained<0){
+                        matches=false;return;
+                    }
+                    var different=entered!=='' && originCents(entered)!==approved;
+                    if(different)matches=false;
+                    $('<p class="small mb-1"></p>').toggleClass('text-danger',different)
+                        .text('Matrícula '+o.id+' · Import autoritzat '+balanceCurrency(approved)+' · Romanent '+balanceCurrency(retained))
+                        .appendTo(output);
+                });
+                if(!matches){
+                    status.text('El repartiment no coincideix amb els imports autoritzats. Revisa cada origen abans de continuar.');
+                    return true;
+                }
                 output.append($('<button type="button" class="btn btn-primary btn-sm"></button>').text(fiscal?'Confirma les rectificatives i les noves factures':'Confirma el traspàs conjunt').on('click',function(){
                     if(!current()||busy||mutationBusy()||!window.confirm(fiscal?'Confirma l’emissió fiscal conjunta per '+euro.format(p.cents/100)+' sense moure diners?':'Confirma el traspàs conjunt de '+euro.format(p.cents/100)+'?'))return;
                     output.empty();call('wallet_multi_origin_confirm',Object.assign({},c,{review_token:r.review_token}),result,true);

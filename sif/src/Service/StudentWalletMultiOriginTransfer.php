@@ -102,7 +102,7 @@ final class StudentWalletMultiOriginTransfer
     public static function aggregate(array $fresh,array $baseline,int $target):array
     {
         self::need(count($fresh)>=2&&count($fresh)<=10&&count($baseline)===count($fresh)+1&&isset($baseline[$target]));
-        $total=0;$roots=[];$selectedLots=[];$sourceDocs=[];$sourceLines=[];$dest=[];$destFiscal=[];$capacity=null;$price=null;$retained=[];$lots=0;$children=0;
+        $total=0;$roots=[];$selectedLots=[];$sourceDocs=[];$sourceLines=[];$dest=[];$destFiscal=[];$capacity=null;$price=null;$taken=$retained=[];$lots=0;$children=0;
         foreach($fresh as $origin=>$f){
             $scope=$f['scope'];$p=$scope['parts'];$terms=$scope['terms'];
             $payload=$f['plan']['manifest']['payload'];
@@ -113,7 +113,7 @@ final class StudentWalletMultiOriginTransfer
             if($capacity===null){$capacity=$cap;$price=$limit;}else self::need($cap===$capacity&&$limit===$price);
             self::need($terms['destination']['payment_cents']===$baseline[$target]['before_cents']);
             $n=array_sum($p);self::need($n>0&&$n<=999999999999-$total&&$n<=$baseline[$origin]['before_cents']);
-            $total+=$n;$retained[$origin]=$baseline[$origin]['before_cents']-$n;$lots+=count($p);
+            $total+=$n;$taken[$origin]=$n;$retained[$origin]=$baseline[$origin]['before_cents']-$n;$lots+=count($p);
             self::need(array_diff_key($p,$scope['attributions'])===[]&&array_diff_key($scope['attributions'],$p)===[]);
             foreach($scope['attributions'] as $lot=>$r){
                 $root=$r['root_movement_uuid'];$doc=$r['current_invoice_uuid'];
@@ -163,8 +163,8 @@ final class StudentWalletMultiOriginTransfer
         }
         self::need($children<=256&&$lots<=256&&$total<=$price-$baseline[$target]['before_cents']);
         foreach($dest as $doc=>$n)self::need(!isset($sourceDocs[$doc])&&$n<=($capacity[$doc]??0));
-        ksort($retained,SORT_NUMERIC);
-        return ['cents'=>$total,'retained_by_origin'=>$retained,'target_after_cents'=>$baseline[$target]['before_cents']+$total,
+        ksort($retained,SORT_NUMERIC);ksort($taken,SORT_NUMERIC);
+        return ['cents'=>$total,'amount_by_origin'=>$taken,'retained_by_origin'=>$retained,'target_after_cents'=>$baseline[$target]['before_cents']+$total,
             'invoice_count'=>count($dest),'lot_count'=>$lots,'origin_count'=>count($fresh)];
     }
 
@@ -254,7 +254,7 @@ final class StudentWalletMultiOriginTransfer
         $ready=isset($journal['FAC044_FISCAL_READY']);
         $target=$parent['destination'];$digest=self::sha($parent);
         $children=$parent['children'];$resolved=$parent;
-        $maps=$amounts=$scopes=$checks=$retained=[];$total=$lots=$invoices=0;
+        $maps=$amounts=$scopes=$checks=$taken=$retained=[];$total=$lots=$invoices=0;
         foreach($children as $id=>$child){
             // Bind the child journal to this exact signed set. A standalone
             // V3 request cannot adopt its PREPARED or READY events.
@@ -271,7 +271,7 @@ final class StudentWalletMultiOriginTransfer
                 $amounts[$doc]=$part['slots'][$slot];
             }
             $n=array_sum($child['parts']);$total+=$n;$lots+=count($child['parts']);$invoices+=count($part['slots']);
-            $retained[$id]=$baseline[$id]['before_cents']-$n;
+            $taken[$id]=$n;$retained[$id]=$baseline[$id]['before_cents']-$n;
             self::need($retained[$id]>=0);
         }
         $after=$baseline[$target]['before_cents']+$total;
@@ -290,7 +290,7 @@ final class StudentWalletMultiOriginTransfer
         }
         $state=compact('journal','children','checks');
         if($ready||$issued!==null)return $state+['resolved'=>$resolved,'money'=>self::inspectPlans($sif,$web,$resolved,$baseline,$cfg)];
-        return $state+['preview'=>['cents'=>$total,'retained_by_origin'=>$retained,'target_after_cents'=>$after,
+        return $state+['preview'=>['cents'=>$total,'amount_by_origin'=>$taken,'retained_by_origin'=>$retained,'target_after_cents'=>$after,
             'invoice_count'=>$invoices,'lot_count'=>$lots,'origin_count'=>count($children)],
             'review_token'=>self::sha(['phase'=>'MULTI_FISCAL','approval'=>$digest,'baseline'=>$baseline])];
     }

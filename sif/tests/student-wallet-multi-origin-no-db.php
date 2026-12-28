@@ -37,7 +37,7 @@ function fresh(int $id,int $n,array $baseline,int $root,int $doc,int $cap=2300,i
         'plan'=>Scope::prepare($p,$part,[u($lot)=>u(8)],$a)];
 }
 $f=[42=>fresh(42,1000,$baseline,3,5),44=>fresh(44,1200,$baseline,4,6)];
-ck(Batch::aggregate($f,$baseline,43)===['cents'=>2200,'retained_by_origin'=>[42=>1000,44=>1200],
+ck(Batch::aggregate($f,$baseline,43)===['cents'=>2200,'amount_by_origin'=>[42=>1000,44=>1200],'retained_by_origin'=>[42=>1000,44=>1200],
     'target_after_cents'=>2700,'invoice_count'=>1,'lot_count'=>2,'origin_count'=>2]);
 reject(fn()=>Batch::aggregate([42=>fresh(42,1000,$baseline,3,5,2100),44=>fresh(44,1200,$baseline,4,6,2100)],$baseline,43));
 reject(fn()=>Batch::aggregate([42=>fresh(42,1000,$baseline,3,5,2300,2600),44=>fresh(44,1200,$baseline,4,6,2300,2600)],$baseline,43));
