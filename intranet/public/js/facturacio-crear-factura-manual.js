@@ -342,39 +342,149 @@
     }
     return data;
   }
-  // Prepare an HTTPS POST to the private SIF panel. The transfer contains
-  // only an authenticated launch and orientation hints, never receipt proof.
-  function externalRecoveryControl(context,order,current){
-    const box=node('div',null,'manual-route-card');
-    const start=node('button','Revisar i acreditar TPV extern','manual-button manual-outline');start.type='button';
-    const outcome=node('div');outcome.setAttribute('aria-live','polite');
-    box.append(node('p','Si el pagament es va fer fora de la web o l’assignació no és correcta, revisa el rebut original al SIF. No es farà cap càrrec nou.','manual-note'),start,outcome);
-    start.addEventListener('click',async()=>{
-      if(!current()||start.disabled)return;
-      const ds=order.value.trim();
-      if(!/^[0-9]{4}[A-Za-z0-9]{0,8}$/.test(ds)){outcome.textContent='Indica el DS_ORDER original.';order.focus();return;}
-      start.disabled=true;outcome.replaceChildren();
+  // Private external receipt: evidence, preview, confirmation and exact
+  // recovery remain in the workspace, through its same-origin signed API.
+  function showExternalTpvResult(target,r){
+    target.replaceChildren();
+    const statuses={ELIGIBLE:'Proposta acreditada',REGISTERED:'Cobrament original acreditat',PROJECTED:'Operació completada',REGISTERED_PENDING_PROJECTION:'Cobrament registrat; projecció pendent',HISTORICAL_RECEIPT_ASSIGNMENT_PREVIEW:'Assignacions pendents acreditades',HISTORICAL_RECEIPT_COMMITTED:'Assignacions recuperades',CORRECTION_PREVIEW:'Regularització acreditada',CORRECTION_COMMITTED:'Assignació econòmica regularitzada',REVIEW_REQUIRED:'Requereix regularització',MULTIFISCAL_ASSIGNMENTS_VERIFIED:'Repartiment multifiscal acreditat',ASSIGNMENTS_VERIFIED:'Assignacions acreditades'};
+    target.append(node('h5',statuses[r.status]||'Resultat de la comprovació'));
+    if(r.total||r.amount)target.append(node('p','Import: '+euroText(r.total||r.amount)));
+    if(r.uuid_payment)target.append(node('p','Cobrament: '+r.uuid_payment,'manual-note'));
+    for(const part of r.partitions||[]){
+      const card=node('div',null,'manual-enrollment-member');
+      card.append(node('strong',part.action==='SETTLE_EXISTING'?'Assignar a factura existent':'Emetre factura nova'));
+      card.append(node('p',(part.billing?.name||part.recipient||'')+' · '+euroText(part.total)));
+      if(part.uuid_factura)card.append(node('p',part.uuid_factura,'manual-note'));
+      if(part.mail_to)card.append(node('p','Correu: '+part.mail_to,'manual-note'));
+      for(const line of part.lines||[])card.append(node('p',line.concept+' · '+euroText(line.total)));
+      target.append(card);
+    }
+    for(const line of r.lines||[])target.append(node('p',line.concept+' · '+euroText(line.total)));
+    for(const a of r.allocations||[])target.append(node('p',(a.invoice||a.uuid_factura||'Factura')+' · '+euroText(a.amount||((a.amount_cents||0)/100).toFixed(2))+(a.compatible===false?' · Assignació incompatible':'')));
+    for(const uuid of r.invoices||[]){if(!validFiscalUuid(uuid))continue;const link=node('a','Obrir factura '+uuid,'manual-button manual-outline');link.href='/alumnes/factura/#/uuid/'+encodeURIComponent(uuid);link.target='_blank';link.rel='noopener noreferrer';target.append(link);}
+    if(r.resolution==='RECTIFICATION_OR_ECONOMIC_CORRECTION_REQUIRED')target.append(node('p','Hi ha assignacions existents incompatibles. No s’han mogut diners ni rectificat cap document.','manual-alert'));
+    if(r.execution_available===false)target.append(node('p','Consulta disponible. El terminal d’escriptura no està habilitat.','manual-note'));
+    if(r.status==='PROJECTED'||r.status==='HISTORICAL_RECEIPT_COMMITTED'||r.status==='CORRECTION_COMMITTED')target.append(node('p','No s’ha fet cap càrrec nou. Actualitza la cerca per veure l’estat econòmic vigent.','manual-note'));
+  }
+  function externalTpvPending(target,pending,valid=()=>true){
+    const group=node('div',null,'manual-route-card');
+    group.append(node('strong','Cobrament TPV enviat: '+pending.order),node('p','Consulta o recupera exactament la mateixa operació. No preparis un altre cobrament.','manual-note'));
+    const output=node('div'),status=node('button','Comprovar resultat','manual-button manual-outline'),retry=node('button','Recuperar la mateixa operació','manual-button');
+    status.type=retry.type='button';group.append(status,retry,output);target.append(group);
+    async function run(action){
+      if(!valid()||status.disabled)return;status.disabled=retry.disabled=true;
       try{
-        const r=await callApi('EXTERNAL_TPV_RECOVERY_LAUNCH',{...context,order:ds});
-        if(!current()||order.value.trim()!==ds)return;
-        if(r.status!=='EXTERNAL_TPV_RECOVERY_LAUNCH'||r.url!=='https://pay-dev.prisma.cat/sif/recuperacio-pagaments/'||!r.fields)
-          throw new Error('No s’ha confirmat l’accés privat al SIF.');
-        const launch=document.createElement('form');launch.method='post';launch.action=r.url;launch.target='_blank';launch.rel='noopener noreferrer';
-        for(const key of ['key_id','timestamp','request_id','actor_id','roles','signature','hint_order','hint_kind','hint_anchor','hint_idpag']){
-          if(typeof r.fields[key]!=='string')throw new Error('Accés privat incomplet.');
-          const f=document.createElement('input');f.type='hidden';f.name=key;f.value=r.fields[key];launch.append(f);
-        }
-        // Attach outside the wizard's form (nested HTML forms are invalid).
-        const open=node('button','Obrir revisió privada al SIF','manual-button');open.type='button';
-        open.addEventListener('click',()=>{
-          if(!current()||order.value.trim()!==ds){outcome.textContent='Torna a preparar l’accés.';return;}
-          document.body.append(launch);launch.submit();launch.remove();outcome.textContent='Revisa el resultat al SIF i actualitza la cerca abans de continuar.';
-        },{once:true});
-        outcome.replaceChildren(open);
-      }catch(e){if(current())outcome.textContent=e.message;}
+        const r=await callApi(action,{token:pending.token});
+        if(!valid())return;showExternalTpvResult(output,r);
+        if(!r.pending){status.hidden=retry.hidden=true;loadLinkedHistory();}
+      }catch(e){if(valid())output.replaceChildren(node('p',e.message,'manual-alert'));}
+      finally{status.disabled=retry.disabled=false;}
+    }
+    status.addEventListener('click',()=>run('EXTERNAL_TPV_WORKSPACE_STATUS'));
+    retry.addEventListener('click',()=>run('EXTERNAL_TPV_WORKSPACE_APPLY'));
+  }
+  function externalRecoveryControl(context,order,current,selection){
+    const box=node('div',null,'manual-route-card'),start=node('button','Revisar i acreditar TPV extern','manual-button manual-outline');
+    start.type='button';const body=node('div');body.hidden=true;box.append(start,body);
+    function control(parent,caption,type='text',initial=''){
+      const label=node('label',caption),f=node('input');f.type=type;if(type!=='checkbox')f.value=String(initial??'');label.append(f);parent.append(label);return f;
+    }
+    function select(parent,caption,items){const l=node('label',caption),f=node('select');for(const [v,t] of items){const o=node('option',t);o.value=v;f.append(o);}l.append(f);parent.append(l);return f;}
+    start.addEventListener('click',async()=>{
+      if(!current())return;body.hidden=!body.hidden;if(body.hidden)return;
+      body.replaceChildren();start.disabled=true;
+      try{const r=await callApi('EXTERNAL_TPV_WORKSPACE_CURRENT',{});if(!current())return;if(r.pending){externalTpvPending(body,r.pending,current);return;}}
+      catch(e){if(current())body.replaceChildren(node('p',e.message,'manual-alert'));return;}
       finally{start.disabled=false;}
+      if(!current())return;
+      const group=['PACK','GRUP'].includes(selection.kind),special=!!context.kind,anchor=Number(special?context.id:0),defaults=Number(selection.idpag||0);
+      const opts=[['REVIEW','Consultar cobrament i assignacions'],...(special?[]:[['ASSIGN','Recuperar assignacions que falten']]),...(!special&&!group?[['CORRECT','Regularitzar una assignació migrada errònia']]:[]),...(group||special?[['INVOICE','Registrar el TPV sobre una factura existent']]:[]),[group||special?'FIRST':'LINKED',group||special?'Registrar el TPV i emetre la factura que falta':'Registrar un TPV extern ja cobrat']];
+      const mode=select(body,'Què vols fer?',opts);
+      const fields=node('div',null,'manual-enrollment-member'),preview=node('button','Comprovar i previsualitzar','manual-button'),result=node('div');preview.type='button';body.append(fields,preview,result);
+      let getProof,revision=0;
+      function rebuild(){
+        ++revision;fields.replaceChildren();result.replaceChildren();
+        const kind=mode.value==='FIRST'?(special&&context.kind==='USOC'?select(fields,'Cobrament USOC',[['USOC_STUDENT','Quota de l’alumne'],['USOC_ENTITY','Finançament de l’entitat']]):null):null;
+        const idpag=mode.value==='FIRST'||mode.value==='LINKED'?control(fields,'IDPAG','number',context.kind==='REGAL'?0:defaults||''):null;
+        if(idpag&&context.kind==='REGAL')idpag.readOnly=true;
+        const vals={};
+        if(['FIRST','LINKED','INVOICE'].includes(mode.value)){
+          for(const [key,label,val] of [['recipient_nif','NIF fiscal acreditat',''],['operation_reference','Referència comercial acreditada',''],['amount','Import cobrat (€)',selection.pending||selection.net||''],['movement_date','Data i hora del cobrament (AAAA-MM-DD HH:MM:SS)',''],['merchant_code','Codi de comerç Redsys',''],['terminal','Terminal',''],['bank_reference','Referència bancària única',''],['bank_hash','SHA-256 del justificant bancari',''],['commercial_hash','SHA-256 de la prova comercial',''],['verified_at','Data i hora de la verificació (UTC)','']])vals[key]=control(fields,label,'text',val);
+          vals.bank_settled=control(fields,'He verificat que el rebut està liquidat, sense devolució.','checkbox');
+          vals.commercial_confirmed=control(fields,'He verificat la vinculació del rebut, el pagador i tots els destinataris.','checkbox');
+        }
+        let payerType,payerHash,recipientMode,operationUuid,delivery,billingFields={},splitInput,invoiceUuid;
+        if(mode.value==='INVOICE'){
+          invoiceUuid=control(fields,'UUID de la factura existent');payerType=select(fields,'Pagador acreditat',[['PERSON','Persona'],['ENTITY','Entitat']]);payerHash=control(fields,'SHA-256 del document acreditat del pagador');
+          if(group)splitInput=control(fields,'Repartiment parcial (ID inscripció:import en euros, separat per comes)');
+        }
+        if(mode.value==='FIRST'){
+          payerType=select(fields,'Pagador acreditat',[['PERSON','Persona'],['ENTITY','Entitat']]);payerHash=control(fields,'SHA-256 del document acreditat del pagador');
+          if(group){
+            recipientMode=select(fields,'Destinataris fiscals',[['ORIGINAL','Un destinatari original'],['MULTIFISCAL','Diversos destinataris acreditats']]);
+            operationUuid=control(fields,'UUID de l’operació SIF (opcional, si hi ha diversos destinataris)');
+            billingFields.province=control(fields,'Província fiscal original');
+            splitInput=control(fields,'Repartiment acreditat: ID inscripció:import en euros, separat per comes','text','');
+          }else{
+            for(const [key,label] of Object.entries({name:'Nom o raó social',nif:'NIF',address:'Adreça',cp:'Codi postal',city:'Població',province:'Província',country:'País (ISO)',email:'Correu fiscal'}))
+              billingFields[key]=control(fields,label,key==='email'?'email':'text',key==='country'?'ES':'');
+          }
+          delivery=select(fields,'Enviar la factura a',[['CONTACT','Destinatari habitual'],['GESTIO','Gestió']]);
+        }
+        getProof=()=>{
+          const ds=order.value.trim();if(!/^[0-9]{4}[A-Za-z0-9]{0,8}$/.test(ds))throw new Error('Indica el DS_ORDER original.');
+          if(mode.value==='REVIEW')return {order:ds};
+          if(special&&(!Number.isInteger(anchor)||anchor<1))throw new Error('Torna a seleccionar l’operació.');
+          if(['ASSIGN','CORRECT'].includes(mode.value))return {order:ds,anchor};
+          const p={ds_order:ds};for(const [key,f] of Object.entries(vals))p[key]=f.type==='checkbox'?f.checked:f.value.trim();
+          p.amount=p.amount.replace(',','.');if(/^\d+$/.test(p.amount))p.amount+='.00';if(/^\d+\.\d$/.test(p.amount))p.amount+='0';
+          if(!p.bank_settled||!p.commercial_confirmed)throw new Error('Confirma la prova bancària i comercial.');
+          if(mode.value==='INVOICE'){
+            const uid=invoiceUuid.value.trim();if(!validFiscalUuid(uid))throw new Error('Indica la factura existent.');
+            const split={};if(splitInput?.value.trim())for(const item of splitInput.value.split(',')){
+              const m=item.trim().match(/^(\d+):(\d+)(?:\.(\d{1,2}))?$/);if(!m||split[uid+'/'+m[1]])throw new Error('Repartiment no vàlid.');
+              const n=Number(m[2])*100+Number((m[3]||'').padEnd(2,'0'));if(!Number.isSafeInteger(n)||n<=0)throw new Error('Import no vàlid.');
+              split[uid+'/'+m[1]]=n;
+            }
+            return {...p,invoice_uuid:uid,payer_type:payerType.value,payer_hash:payerHash.value.trim(),split};
+          }
+          const pag=Number(idpag.value);if(!Number.isInteger(pag)||pag<0||(context.kind!=='REGAL'&&pag===0))throw new Error('Indica l’IDPAG original.');
+          if(mode.value==='LINKED')return {...p,inscription_id:anchor,idpag:pag};
+          const k=kind?kind.value:selection.kind;let billing,split={};
+          if(group){
+            billing=recipientMode.value==='MULTIFISCAL'?{mode:'MULTIFISCAL',uuid_operation:operationUuid.value.trim()}:{mode:'ORIGINAL',province:billingFields.province.value.trim()};
+            if(splitInput.value.trim())for(const item of splitInput.value.split(',')){
+              const m=item.trim().match(/^(\d+):(\d+)(?:\.(\d{1,2}))?$/);if(!m||split['M:'+m[1]])throw new Error('Repartiment no vàlid. Exemple: 123:60.00, 124:40.00');
+              const cents=Number(m[2])*100+Number((m[3]||'').padEnd(2,'0'));if(!Number.isSafeInteger(cents)||cents<=0)throw new Error('Import de repartiment no vàlid.');
+              split['M:'+m[1]]=cents;
+            }
+          }else billing=Object.fromEntries(Object.entries(billingFields).map(([k,f])=>[k,f.value.trim()]));
+          return {kind:k,anchor,idpag:pag,billing,delivery:delivery.value,...p,payer_type:payerType.value,payer_hash:payerHash.value.trim(),split};
+        };
+      }
+      mode.addEventListener('change',rebuild);fields.addEventListener('input',()=>{revision++;result.replaceChildren();});
+      fields.addEventListener('change',()=>{revision++;result.replaceChildren();});order.addEventListener('input',()=>{revision++;result.replaceChildren();});
+      rebuild();
+      preview.addEventListener('click',async()=>{
+        if(!current()||preview.disabled)return;const gen=++revision;preview.disabled=true;result.replaceChildren();
+        try{
+          const proof=getProof(),r=await callApi('EXTERNAL_TPV_WORKSPACE_PREVIEW',{context,mode:mode.value,proof});
+          if(!current()||gen!==revision)return;showExternalTpvResult(result,r);
+          if(typeof r.token!=='string')return;
+          const confirm=control(result,'Confirmo la proposta acreditada i el registre del cobrament ja efectuat.','checkbox');
+          const apply=node('button',mode.value==='ASSIGN'?'Recuperar assignacions':mode.value==='CORRECT'?'Confirmar regularització':'Confirmar operació','manual-button');apply.type='button';apply.disabled=true;result.append(apply);
+          confirm.addEventListener('change',()=>{apply.disabled=!confirm.checked;});
+          apply.addEventListener('click',async()=>{
+            if(!current()||gen!==revision||!confirm.checked||apply.disabled)return;
+            apply.disabled=preview.disabled=true;mode.disabled=true;linkedDispatching=true;
+            try{const done=await callApi('EXTERNAL_TPV_WORKSPACE_APPLY',{token:r.token});showExternalTpvResult(result,done);if(done.pending)externalTpvPending(result,done.pending);}
+            catch(e){result.replaceChildren(node('p',e.message,'manual-alert'));externalTpvPending(result,{token:r.token,order:proof.ds_order||proof.order});}
+            finally{linkedDispatching=false;loadLinkedHistory();}
+          });
+        }catch(e){if(current()&&gen===revision)result.replaceChildren(node('p',e.message,'manual-alert'));}
+        finally{preview.disabled=false;}
+      });
     });
-    order.addEventListener('input',()=>outcome.replaceChildren());
     return box;
   }
   function setForm(name, supplied) {
@@ -2321,7 +2431,11 @@
         for(const entry of list.filter(c=>recoveryNeeded(c,specialist.value.pending_command))){const item=node('div',null,'manual-enrollment-member');showSpecialistResult(item,entry);linkedHistory.append(item);}
       }else if(specialist.status==='rejected')linkedHistory.append(node('p','Recuperació REGAL/USOC no disponible.','manual-note'));
       const responses=[ordinary,first,before,sharedFiscal,historical,historicalFiscal,specialist];
-      const hasPending=responses.some(r=>r.status==='fulfilled'&&(validLinkedCommand(r.value.pending_command)||(r.value.commands||[]).some(c=>recoveryNeeded(c,r.value.pending_command))));
+      let externalPending=false;
+      if(root.dataset.environment==='development'){
+        try{const x=await callApi('EXTERNAL_TPV_WORKSPACE_CURRENT',{});if(gen!==linkedHistoryGeneration)return;if(x.pending){externalPending=true;externalTpvPending(linkedHistory,x.pending,()=>gen===linkedHistoryGeneration);}}catch(e){if(gen!==linkedHistoryGeneration)return;externalPending=true;linkedHistory.append(node('p','No s’ha pogut comprovar la recuperació TPV externa.','manual-note'));}
+      }
+      const hasPending=externalPending||responses.some(r=>r.status==='fulfilled'&&(validLinkedCommand(r.value.pending_command)||(r.value.commands||[]).some(c=>recoveryNeeded(c,r.value.pending_command))));
       recoveryPanel.hidden=!hasPending&&validOrdinary&&responses.every(r=>r.status==='fulfilled'&&Array.isArray(r.value.commands));
       if(!hasPending&&responses.some(r=>r.status==='rejected'))recoveryPanel.querySelector('strong').textContent='No s’ha pogut comprovar si hi ha operacions pendents';
       if(!linkedHistory.childNodes.length)linkedHistory.append(node('p','No hi ha operacions enviades per recuperar.'));
@@ -2385,7 +2499,7 @@
     const tpvHelp=node('p','Indica la comanda del pagament que ja s’ha fet. Comprovarem si consta el cobrament i si té factura; no es farà cap càrrec nou. Si falta el registre, només es podrà completar amb una confirmació bancària acreditada.','manual-note');
     controls.append(tpvHelp);
     const externalSearchId=enrollmentSearchId;
-    const externalTpv=externalRecoveryControl({search_id:externalSearchId,scope_key:scope.key},reference,()=>enrollmentSearchId===externalSearchId&&selectedScopeKey===scope.key&&!linked.hidden&&panel.isConnected&&select.value==='TPV'&&!linkedDispatching&&!issueDispatched&&!issueRecoveryPending);
+    const externalTpv=externalRecoveryControl({search_id:externalSearchId,scope_key:scope.key},reference,()=>enrollmentSearchId===externalSearchId&&selectedScopeKey===scope.key&&!linked.hidden&&panel.isConnected&&select.value==='TPV'&&!linkedDispatching&&!issueDispatched&&!issueRecoveryPending,scope);
     controls.append(externalTpv);
     const newTpv=node('div',null,'manual-route-card');
     newTpv.append(node('strong','Nou cobrament per targeta'));
@@ -2719,7 +2833,7 @@
     const orderBox=node('div',null,'manual-subsection'),order=input(orderBox,'Número de comanda TPV','text',tpvHandoff?.order||'');
     const orderButton=node('button','Consultar comanda original','manual-button manual-outline'),orderResult=node('div');
     orderButton.type='button';orderBox.append(orderButton,orderResult);details.append(orderBox);
-    if(root.dataset.environment==='development')orderBox.append(externalRecoveryControl(context,order,()=>current()&&!linkedDispatching&&!issueDispatched&&!issueRecoveryPending));
+    if(root.dataset.environment==='development')orderBox.append(externalRecoveryControl(context,order,()=>current()&&!linkedDispatching&&!issueDispatched&&!issueRecoveryPending,item));
     orderButton.addEventListener('click',async()=>{
       if(!current())return;orderButton.disabled=true;orderResult.replaceChildren();
       try{

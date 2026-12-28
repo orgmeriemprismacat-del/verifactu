@@ -44,7 +44,7 @@ final class TransitionalEnrollmentFundSnapshot
         if ($historicalRead!==null && ($destination!==null||$expectedPolicy!=='CONSENT_BOUND'
             ||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()))
             throw new \DomainException('Historical wallet read scope unavailable');
-        $hasCompensation=false;
+        $hasCompensation=false;$hasMixedHistorical=false;
         SensitiveDiscountPaymentFence::lockAndAssertIds($db, [$enrollment]);
         $repo = new EnrollmentFundMovementRepository(new UuidGenerator());
         $view=$this->reconcileEnrollment($db,$repo,$enrollment);
@@ -65,13 +65,20 @@ final class TransitionalEnrollmentFundSnapshot
                 $roots[$id]=self::compensationRoot($db,$row);
             } else {
                 $visited=0;
-                $root=$this->traceRoot($db,$repo,$row,0,$visited,$verifiedAncestors,$historicalRead);
+                $root=$this->traceRoot($db,$repo,$row,0,$visited,$verifiedAncestors,$historicalRead,isset($lots[$id]));
                 $roots[$id]=$root+['incoming_transfer_uuid'=>$id];
             }
         }
         foreach ($lots as $id => $amount) {
             if (LateDiscountFamilyReservedLotFence::isReserved($db,(string)($view['credit_rows'][$id]['ORIGINAL_UUID_MOVEMENT']??$id))) {
                 throw new \DomainException('REVIEW: UC090 frozen receipt');
+            }
+            if (isset($roots[$id]['historical_receipt_parts'])) {
+                // A mixed historical lot has no unique physical root. Only its
+                // entire original amount has a proven partition; never assign
+                // a partially consumed residual by FIFO or proportional share.
+                self::assertHistoricalWholeLot($amount,$roots[$id]['historical_receipt_parts']);
+                $hasMixedHistorical=true;
             }
             $roots[$id]['remaining_cents'] = $amount;
             $roots[$id]['current_invoice_uuid'] = isset($roots[$id]['compensation_receipt_uuid'])?$roots[$id]['uuid_factura']:
@@ -97,14 +104,14 @@ final class TransitionalEnrollmentFundSnapshot
             'receipts_verified'=>true, 'owner_verified'=>$ownerVerified,
             'eligible_lots'=>$lots,
             'receipt_roots_by_lot'=>array_map(static fn(array $root): string => $root['root_movement_uuid'],
-                array_intersect_key($roots, $lots)),
+                array_filter(array_intersect_key($roots, $lots),static fn(array $root):bool=>isset($root['root_movement_uuid']))),
             // Explicit current scope and original fiscal/receipt identities.
             // Informational only: never authorizes fiscal reassignment.
             'receipt_attributions_by_lot'=>array_intersect_key($roots,$lots),
             // Reconciled ledger categories, not fiscal coverage or bank evidence.
             'movement_diagnostic'=>$view['movement_diagnostic'],
         ];
-        if ($historicalRead!==null&&($hasCompensation||$historicalRead->restricted())) $result['wallet_transfer_restricted']=true;
+        if ($historicalRead!==null&&($hasCompensation||$hasMixedHistorical||$historicalRead->restricted())) $result['wallet_transfer_restricted']=true;
         if(array_key_exists('reservation_owner_keys',$proof)){
             $owners=$proof['reservation_owner_keys'];
             if($destination!==null||!$commercialEvidence instanceof TransitionalEnrollmentCommercialEvidence||!$ownerVerified
@@ -635,7 +642,7 @@ final class TransitionalEnrollmentFundSnapshot
     }
 
     private function traceRoot(PDO $db, EnrollmentFundMovementRepository $repo, array $row,
-        int $depth, int &$visited, array &$verifiedAncestors, ?StudentWalletHistoricalReadEvidence $historicalRead=null): array
+        int $depth, int &$visited, array &$verifiedAncestors, ?StudentWalletHistoricalReadEvidence $historicalRead=null,bool $verifyHistoricalChild=false): array
     {
         if ($depth > 64 || ++$visited > 256) {
             throw new \DomainException('REVIEW: ancestry exceeds bounded verification');
@@ -710,10 +717,19 @@ final class TransitionalEnrollmentFundSnapshot
             if ($historicalRead===null) self::assertScopedParent($row,$parent);
             elseif ($scope['source']!==$historicalRead->scope($db,$parent)['destination'])
                 throw new \DomainException('REVIEW: historical parent fiscal scope differs');
-            $edges[$parentId] = ['cents'=>$part,
-                'root'=>$this->traceRoot($db, $repo, $parent, $depth+1, $visited, $verifiedAncestors,$historicalRead)];
+            $edges[$parentId] = ['cents'=>$part,'parent_cents'=>self::cents($parent['IMPORT']),
+                'root'=>$this->traceRoot($db, $repo, $parent, $depth+1, $visited, $verifiedAncestors,$historicalRead,$verifyHistoricalChild)];
         }
-        return self::singleReceiptRoot($amount, $edges);
+        if ($historicalRead===null) return self::singleReceiptRoot($amount,$edges);
+        $root=self::historicalReceiptPartition($amount,$edges);
+        if (self::currentInvoiceScope($row)!==null) {
+            // Scoped native children are sealed against exactly one physical
+            // root. Do not reinterpret a native plan as a legacy mixed lot.
+            if (isset($root['historical_receipt_parts']))
+                throw new \DomainException('REVIEW: mixed scoped transfer');
+            if ($verifyHistoricalChild) StudentWalletDirectTransfer::historicalChild($db,$row,$root['root_movement_uuid']);
+        }
+        return $root;
     }
 
     /**
@@ -773,6 +789,52 @@ final class TransitionalEnrollmentFundSnapshot
             throw new \DomainException('REVIEW: incomplete receipt ancestry');
         }
         return $root;
+    }
+
+    /** Exact read-only partition from persisted CONSUMES edges. An already
+     * mixed parent may only be consumed in full: its partial distribution is
+     * unknown unless the original producer recorded a finer partition. */
+    public static function historicalReceiptPartition(int $amount,array $edges):array
+    {
+        $parts=[];$total=0;
+        foreach ($edges as $edge) {
+            $cents=$edge['cents']??null;$gross=$edge['parent_cents']??null;$root=$edge['root']??null;
+            if (!is_int($cents)||!is_int($gross)||$cents<1||$cents>$gross||!is_array($root))
+                throw new \DomainException('REVIEW: invalid historical receipt share');
+            if (isset($root['historical_receipt_parts'])) {
+                if ($cents!==$gross) throw new \DomainException('REVIEW: partial mixed historical parent');
+                $incoming=$root['historical_receipt_parts'];
+                self::assertHistoricalWholeLot($gross,$incoming);
+            } else {
+                $id=$root['root_movement_uuid']??null;
+                if (!is_string($id)||!self::uuid($id)) throw new \DomainException('REVIEW: invalid historical physical root');
+                $incoming=[$id=>['root'=>$root,'cents'=>$cents]];
+            }
+            foreach ($incoming as $id=>$item) {
+                if (isset($parts[$id])&&$parts[$id]['root']!==$item['root'])
+                    throw new \DomainException('REVIEW: conflicting historical physical root');
+                $parts[$id]=['root'=>$item['root'],'cents'=>self::add($parts[$id]['cents']??0,$item['cents'])];
+            }
+            $total=self::add($total,$cents);
+        }
+        if ($amount<1||$total!==$amount||$parts===[]) throw new \DomainException('REVIEW: incomplete historical receipt partition');
+        if (count($parts)===1) return reset($parts)['root'];
+        ksort($parts,SORT_STRING);
+        self::assertHistoricalWholeLot($amount,$parts);
+        return ['historical_receipt_parts'=>$parts];
+    }
+
+    public static function assertHistoricalWholeLot(int $amount,array $parts):void
+    {
+        $total=0;
+        if (count($parts)<2||count($parts)>256) throw new \DomainException('REVIEW: invalid mixed historical partition');
+        foreach ($parts as $id=>$part) {
+            if (!is_string($id)||!self::uuid($id)||($part['root']['root_movement_uuid']??null)!==$id
+                ||isset($part['root']['historical_receipt_parts'])||!is_int($part['cents']??null)||$part['cents']<1)
+                throw new \DomainException('REVIEW: invalid historical root share');
+            $total=self::add($total,$part['cents']);
+        }
+        if ($amount<1||$total!==$amount) throw new \DomainException('REVIEW: ambiguous mixed historical residual');
     }
 
     /** Validate and propagate only the scoped internal attestation.

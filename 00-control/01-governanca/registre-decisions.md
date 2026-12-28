@@ -5829,6 +5829,8 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 
 [Qualificació del catàleg legacy INTRA](DEC-CUR010-CATALEG-LEGACY-INTRA-2026-12-28-01.md): acord Meriem; 48 sentències catalogades + una inline + una línia de depuració; 19 camins legacy amb mutex per edició i 30 reservats al propietari canònic; modificacions de metadades acotades i lease previ al parell de taules. Sense DDL, flag, simulació operativa o desplegament. Readiness físic no retirat: escriptors d'altres canals i prova real pendents.
 
+[TPV extern dins l’assistent i correcció migrada](DEC-INTRA-FAC036-TPV-EXTERN-ASSISTENT-REGULARITZACIO-2026-12-28-01.md): acord Meriem; doble autenticació i ACL/CSRF existents, proposta/confirmació/recuperació integrada, correcció acotada del punter materialitzat migrat amb abans/després auditat i lot immutable. Multifamília, consums i QA DEV pendents; cap flag/DDL ni desplegament.
+
 ### 28/12/2026 · DEC-CUR010-ESCRIPTORS-EXTERNS-PDO-2026-12-28-01
 
 [Concurrència PHP dels escriptors externs PDO](DEC-CUR010-ESCRIPTORS-EXTERNS-PDO-2026-12-28-01.md): acord Meriem; UC020b, UC116, validació USOC i dos projectors de descomptes sota lease d'edició DEV; miralls PAY i manifest. Lint/contracte pur PASS; cobertura externa i MySQL pendents; readiness físic mantingut. Cap flag, DDL, simulació ni desplegament.
