@@ -231,9 +231,9 @@ final class IntranetEnrollmentPaymentReader
             . '<p class="titol-apartat">Dades pagament</p>'
             . $preview
             . ($review === [] ? '<button type="button" class="btn btn-outline-primary prisma-edit-payment mb-2" style="display:none">Edita observacions i reclamacions</button>' : '')
-            . '<p class="small text-muted text-start w-100">Projecció WEB de la matrícula seleccionada. '
+            . '<details class="info-proof-details"><summary>Origen dels imports WEB</summary><p class="small text-muted text-start w-100">Projecció WEB de la matrícula seleccionada. '
             . 'Els imports, la data i la referència històrica no acrediten per si sols el saldo, '
-            . 'un cobrament confirmat ni una factura emesa al SIF.</p>'
+            . 'un cobrament confirmat ni una factura emesa al SIF.</p></details>'
             . '<div class="apartat v12-native-payment v12-grouped-payment">';
         $groups=['Imports registrats a WEB'=>['A_PAGAR','PAGAMENT'],
             'Dades del pagament'=>['DATA_PAG','IDPAG','FACTURA_RELACIONADA'],
@@ -252,22 +252,29 @@ final class IntranetEnrollmentPaymentReader
                     . '" class="form-control no-edit v12-field-value">'
                     . self::escape($value) . '</p>';
                 if ($field === 'FRACCIONAT') {
-                    $html .= '<p class="small text-muted mb-0">Modalitat registrada a WEB. '
-                        . 'Canviar-la afecta els imports que PAY pot acceptar; no és una dada administrativa.</p>';
+                    $html .= '<details class="info-proof-details"><summary>Condicions del fraccionament</summary><p class="small text-muted mb-0">Modalitat registrada a WEB. '
+                        . 'Canviar-la afecta els imports que PAY pot acceptar; no és una dada administrativa.</p></details>';
                 } elseif ($field === 'FRACCIO') {
-                    $html .= '<p class="small text-muted mb-0">Text històric conservat, no acredita cobraments ni defineix un calendari nou. '
-                        . 'Els moviments confirmats es consulten al SIF.</p>';
+                    $html .= '<details class="info-proof-details"><summary>Origen de l’històric</summary><p class="small text-muted mb-0">Text històric conservat, no acredita cobraments ni defineix un calendari nou. '
+                        . 'Els moviments confirmats es consulten al SIF.</p></details>';
                 }
                 $html .= '</div>';
             }
+            if ($heading === 'Dades del pagament') {
+                $html .= '<div class="field-wrap v12-native-value"><p class="v12-field-label">MÈTODE</p>'
+                    . '<p class="form-control no-edit v12-field-value">'
+                    . self::escape($names === [] ? 'No acreditat' : implode(' · ', $names))
+                    . '</p></div>';
+            }
             $html .= '</div></section>';
         }
-        $html .= '</div><div class="w-100 text-start mt-2"><p class="small text-muted mb-0">'
-            . 'MÈTODES AMB EVIDÈNCIA ATRIBUÏDA SIF O HISTÒRIC WEB VERIFICAT</p><p class="mb-1 text-break">'
+        $html .= '</div><div class="w-100 text-start mt-2"><details class="info-proof-details">'
+            . '<summary>Evidència dels mètodes de pagament</summary><p class="small text-muted mb-2">'
+            . 'MÈTODES AMB EVIDÈNCIA ATRIBUÏDA SIF O HISTÒRIC WEB VERIFICAT. '
             . self::escape($names === [] ? 'Sense coincidències acreditades en els mètodes consultats' : implode(' · ', $names))
-            . '</p><p class="small text-muted mb-2">La compensació no és un nou cobrament extern. '
+            . '. La compensació no és un nou cobrament extern. '
             . 'La transferència pot incloure l’històric Caixa/BBVA. Aquesta evidència no acredita el saldo, '
-            . 'la conciliació d’imports ni l’absència de cobraments.</p>';
+            . 'la conciliació d’imports ni l’absència de cobraments.</p></details>';
         if ($review !== []) {
             $html .= '<p class="alert alert-warning" role="status">Atribució pendent de conciliar: '
                 . self::escape(implode(' · ', $review)) . '. No es pot garantir el resultat d’aquests mètodes.</p>';
@@ -295,12 +302,12 @@ final class IntranetEnrollmentPaymentReader
                 . $id . '" target="_blank" rel="noopener noreferrer">Accés PAY · Gestionar OTP i pagador autoritzat</a></p>';
         }
         $termsEntry = $preview !== '' && getenv('INTRA_COURSE_TERMS_DEV') === '1' && ($row['TIPUS_INSC'] ?? null) === 'I';
-        $html .= '<p class="small mb-2">' . ($termsEntry
+        $html .= '<details class="info-proof-details"><summary>Disponibilitat de les gestions</summary><p class="small mb-2">' . ($termsEntry
             ? 'Les condicions de pagament i els recordatoris requereixen una previsualització i confirmació amb PAY.'
             : 'Revisió de condicions de pagament i recordatoris no habilitada per a aquesta matrícula.')
             . '</p><p class="small mb-0" role="status">Les entrades disponibles depenen dels permisos i del circuit transitori. '
             . 'No es pot registrar un cobrament, modificar la data de pagament ni generar un enllaç PAY nou des d’aquesta consulta. Es pot consultar una invitació versionada vigent si el servei ho autoritza.'
-            . '</p></div></section>';
+            . '</p></details></div></section>';
         return $html;
     }
 }

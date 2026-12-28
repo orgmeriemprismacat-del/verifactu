@@ -1,0 +1,9 @@
+# DEC-INTRA-CONSULTA-ALUMNE-PARITAT-MAQUETA-2026-12-28-01
+
+**Data:** 28/12/2026 · **Origen:** revisió de Meriem de les sis captures de la maqueta pròpia Consulta alumne / Info V3. **Estat:** implementació de presentació, acceptació DEV real pendent.
+
+Es recupera la jerarquia original del llistat: amplada màxima 1160 px, marges interiors, cos 13 px, capçaleres 10 px, estats compactes, mesos en català, text neutre i icones de 20 px amb els sis colors per acció ja acordats. Els indicadors econòmics només apareixen amb l'evidència existent, sense tornar a publicar avisos genèrics a cada fila. No es canvien els estats WEB ni la disponibilitat de les accions. Els avisos operatius específics es mantenen.
+
+A Consulta informació, modal de quatre pestanyes i capçalera blau petroli, controls compactes, grups oberts amb separadors, distribució de camps segons la maqueta, imports WEB i pendent en tres targetes, mètode provinent de l'evidència existent i informació tècnica plegable. El pendent i l'avís d'altres inscripcions comparteixen les comprovacions existents; no es dedueix disponibilitat de l'IDPAG, no s'ofereix cap traspàs no autoritzat i el resultat indisponible no passa a zero. Els accessos, les operacions, els editors i la seva ACL romanen vinculats al registre exacte; no s'incorporen accessos simulats o que no existeixin. Altres modals i shell comú conservats.
+
+**Mode transitori, cap flag activat, cap migració.** JS/PHP/CSS versionats, desplegament conjunt dels quatre fitxers operatius. Proves locals: 25/25 Node (pestanyes, densitat, icones, contractes d'imports, HTML, curses asíncrones), sintaxi JS i lint PHP dels dos fitxers. No s'ha verificat el renderitzat en navegador Chromium (binari no instal·lat) ni HTTP/MySQL DEV amb dades reals; acceptació visual explícitament pendent.

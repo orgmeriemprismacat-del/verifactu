@@ -141,6 +141,7 @@ function $(key) {
         filter() { return element; },
         prop() { return element; },
         attr(attribute) {
+            if (attribute === 'data-info-tab') return values.get(name+':'+attribute);
             if (attribute === 'data-v12-result-count') return values.get(name+':'+attribute);
             if (attribute === "data-gift-original-title") return "";
             if (attribute === 'data-academic-revision' || attribute === 'data-academic-context') return values.get(name+':'+attribute);
@@ -278,12 +279,13 @@ assert.deepEqual(JSON.parse(detail17.options.data), {id: '17', dni: 'DNI-C'});
 click('#resultats-cerca .cns-academic-enrollment', 'info-academic-18');
 const detail18 = pending.at(-1);
 assert.equal(detail17.aborted, true, 'opening another enrollment aborts older detail');
-detail18.resolve('<div>ACADEMIC 18</div>');
-detail17.resolve('<div>STALE ACADEMIC 17</div>');
+detail18.resolve('<div>ACADEMIC 18</div><!--info-enrollment-18-end-->');
+detail17.resolve('<div>STALE ACADEMIC 17</div><!--info-enrollment-17-end-->');
 const academicBody = '#prisma-modal-academic-enrollment .modal-body:html';
-assert.equal(values.get(academicBody), '<div>ACADEMIC 18</div>', 'late detail cannot replace current enrollment');
+assert.equal(values.get(academicBody), '<div>ACADEMIC 18</div><!--info-enrollment-18-end-->', 'late detail cannot replace current enrollment');
 const editEnrollment = handlers.get('document:click:.prisma-edit-enrollment');
 assert.equal(typeof editEnrollment, 'function');
+values.set('#prisma-academic-enrollment:data-info-tab','1');
 editEnrollment();
 const edit18 = pending.at(-1);
 assert.equal(edit18.name, 'personal_fields');
@@ -299,7 +301,7 @@ const hideAcademic = handlers.get('document:hide.bs.modal:#prisma-modal-academic
 assert.equal(typeof hideAcademic, 'function');
 hideAcademic.call('#prisma-modal-academic-enrollment', {preventDefault() {}});
 assert.equal(detail19.aborted, true, 'closing modal aborts detail');
-detail19.resolve('<div>CLOSED ACADEMIC 19</div>');
+detail19.resolve('<div>CLOSED ACADEMIC 19</div><!--info-enrollment-19-end-->');
 assert.equal(values.get(academicBody), '', 'closed modal never receives late data');
 click('#resultats-cerca .cns-academic-enrollment', 'info-academic-2147483648');
 assert.equal(pending.at(-1), detail19, 'invalid ID does not trigger read');

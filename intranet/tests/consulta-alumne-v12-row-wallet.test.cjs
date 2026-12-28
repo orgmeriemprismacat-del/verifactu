@@ -216,7 +216,7 @@ assert.match(css,/\.v12-row-economic-badges \{\s*display:flex; flex-wrap:wrap; j
 assert.match(css,/\.v12-row-case-badges \{display:contents!important\}/);
 assert.match(css,/\.v12-row-economic-badges :is\(\.v12-wallet-availability,\.v12-payment-balance,\.v12-other-money,\.v12-row-case\) \{[^}]*font-size:11px!important/);
 assert.match(css,/\.v12-row-economic-badges \.(?:v12-case-review) \{[^}]*background:#ffe9e6!important/);
-assert(page.includes('mini-acl-20261228-compact-badges"'));
+assert(page.includes('compact-badges-cert-download-20261228-info-v3-parity-20261228"'));
 
 assert(js.includes("read('wallet_summary',{id:id,dni:student},true)"));
 for(const name of ['User','Gift','Boxes','Users','Info','ArrowLeftRight','CircleX','ReceiptText','Award','Wallet'])
@@ -230,9 +230,11 @@ ctx.academicDetailActive=true;ctx.academicDetailVersion=1;ctx.academicEnrollment
 let first=ctx.refreshPaymentBalance(modal), firstRequest=balanceRequests.at(-1);
 ctx.updatePaymentSummary(modal,balance(20,'SIF_VERIFIED',8000,2000),first);
 assert.match(modalText['.v3-pending-value'],/60,00/);
+assert.match(modalText['.info-payment-pending-pill'],/60,00.*pendents de pagar/);
 firstRequest.resolve(batch([balance(20,'WEB_ONLY',8000,1000)]));
 assert.equal(modalData.get('v12-payment-proof').status,'CONFLICT');
 assert.match(modalText['.v3-pending-source'],/Discrepància/);
+assert.equal(modalText['.info-payment-pending-pill'],'');
 // A refresh after the movement reads the new WEB and SIF facts; the old
 // conflict must neither suppress the new number nor race with older replies.
 let second=ctx.refreshPaymentBalance(modal), secondRequest=balanceRequests.at(-1);
@@ -242,6 +244,7 @@ ctx.updatePaymentSummary(modal,balance(20,'SIF_VERIFIED',8000,8000),third);
 thirdRequest.resolve(batch([balance(20,'RECEIPTS_MATCHED',8000,8000)]));
 assert.equal(modalData.get('v12-payment-proof').status,'SIF_VERIFIED');
 assert.match(modalText['.v3-pending-value'],/0,00/);
+assert.equal(modalText['.info-payment-pending-pill'],'');
 secondRequest.resolve(batch([balance(20,'WEB_ONLY',8000,2000)]));
 ctx.updatePaymentSummary(modal,balance(20,'SIF_VERIFIED',8000,1000),second);
 assert.equal(modalData.get('v12-payment-proof').pending_cents,0);

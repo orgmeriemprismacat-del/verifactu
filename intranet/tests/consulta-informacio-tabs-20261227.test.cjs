@@ -69,7 +69,7 @@ test('Identity correction is inside the authorized personal editor, not on the r
     assert.ok(editor.includes("appendTo(section.find('#prisma-personal-editor-actions'))"));
     assert.ok(editor.includes('if (dirty)') && editor.includes('clearPersonalEditor();') && editor.includes('startIdentityPreview(scope,!!projectionRead)'));
     assert.ok(!js.includes('Corregeix identitat acadèmica (històric preservat)'));
-    assert.ok(js.includes("editLabel.text(index === 2 ? 'Edita les dades d’inscripció'"));
+    assert.ok(js.includes("editButton.attr('aria-label',index === 2 ? 'Edita les dades d’inscripció'"));
     assert.ok(!js.includes("enrollment.find('.prisma-edit-enrollment').text("));
 });
 
@@ -109,11 +109,11 @@ test('Curs and Pagament reuse existing authorized controls, not mock commands',(
     assert.doesNotMatch(layout,/\.clone\(|\.remove\(|\bread\(|\bwrite\(|\.attr\('href'/);
     assert.match(js,/mountReminder\(payment\);\s*arrangeInfoPayment\(payment\);/);
 });
-test('Only the information tabs receive the V3 design: company colors, four-column groups and responsive actions',()=>{
+test('Only the information tabs receive the V3 design: reference colors, four-column groups and responsive actions',()=>{
     const css=read('public/css/alumnes-mostrar-alumne.css');
     const info=css.slice(css.indexOf('/* Consulta informació · only this enrollment modal */'),css.indexOf('/* Verified WEB membership'));
-    assert.match(info,/\.info-enrollment-tabs button\[aria-pressed=true\]\{background:#e5effc;color:#486aa9;box-shadow:inset 0 -3px #486aa9\}/);
-    assert.match(info,/\.info-enrollment-tabs button\{color:#486aa9;background:#f0f8ff/);
+    assert.match(info,/\.info-enrollment-tabs button\[aria-pressed=true\]\{background:#e5f1fc;color:#195589;box-shadow:inset 0 -3px #267ab0\}/);
+    assert.match(info,/\.info-enrollment-tabs button\{color:#195589;background:white/);
     assert.ok(info.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
     assert.ok(info.includes('grid-template-columns:repeat(2,minmax(0,1fr))') && info.includes('@media(max-width:420px)'));
     assert.ok(info.includes('.info-payment .info-payment-amount-source {display:none!important}') && info.includes('.info-payment > .v3-wallet'));
@@ -168,4 +168,30 @@ test('The information editor footer follows the reference action order without c
     const start=css.indexOf('#prisma-modal-academic-enrollment :is(.v3-enrollment,.info-payment) #prisma-personal-editor-actions {');
     assert.notEqual(start,-1);
     assert.ok(css.slice(start, start+240).includes('justify-content:flex-end'));
+});
+
+test('The approved reference density is scoped and the tabs retain their real controls',()=>{
+    const css=read('public/css/alumnes-mostrar-alumne.css');
+    const list=css.slice(css.indexOf('/* V12 main screen:'),css.indexOf('/* Gestió de diners: only'));
+    assert.match(list,/max-width:1160px; margin-inline:auto/);
+    assert.match(list,/font-size:10px!important; padding:9px 6px!important/);
+    assert.match(list,/font-size:13px!important; line-height:1.45; padding:9px 6px!important/);
+    assert.doesNotMatch(list,/\.v12-row-danger\s*\{color:/);
+    assert.match(list,/font-size:11px!important; font-weight:600; line-height:1.35/);
+    assert.ok(css.includes('modal-content:has(.info-enrollment-tabs:not(.v3-off))'));
+    assert.ok(css.includes('background:#145680!important;padding:18px 28px!important'));
+    assert.ok(css.includes('data-info-columns="2"') && css.includes('data-info-columns="3"'));
+    assert.ok(js.includes("infoOutlineIcon(['Book','Contact','Clipboard','Card'][i])"));
+    assert.ok(js.includes("month.attr('data-v12-month-number',rawMonth)"));
+    assert.ok(js.includes('class="v12-action-unavailable" disabled'));
+});
+test('Payment metadata displays the actual attributed methods and preserves warnings and explanations',()=>{
+    const payment=read('app/IntranetEnrollmentPaymentReader.php');
+    assert.match(payment,/if \(\$heading === 'Dades del pagament'\)/);
+    assert.ok(payment.includes('v12-field-label">MÈTODE') && payment.includes("self::escape($names === [] ? 'No acreditat' : implode(' · ', $names))"));
+    assert.ok(payment.includes('Atribució pendent de conciliar:') && payment.includes('role="status"'));
+    assert.ok(payment.includes('Origen dels imports WEB') && payment.includes('Evidència dels mètodes de pagament'));
+    assert.ok(js.includes('Number.isSafeInteger(best.pending_cents)&&best.pending_cents>0'));
+    assert.ok(js.includes('row.pending_cents>0&&sources.count>0'));
+    assert.ok(read('public/css/alumnes-mostrar-alumne.css').includes('.info-payment-pending-pill:empty + .info-payment-other-pill'));
 });
