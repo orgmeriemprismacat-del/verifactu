@@ -82,3 +82,78 @@
 .cc9 .btn:enabled:hover {background:#365387;color:white}
 .cc9 .cc-select label,.cc9 .cc-select select {min-width:0;width:100%}
 .cc9 .cc-status {color:#364e72;font-weight:600}
+
+/* V9 — only the course-change modal, including the responsive review footer. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal .modal-dialog {
+    width:min(980px,96vw)!important; max-width:min(980px,96vw)!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal .modal-body {
+    padding:0 24px!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal .modal-content:has(.cc9:not([hidden]) > .cc-actions:not([hidden])) > .modal-footer {
+    display:none!important;
+}
+#prisma-modal-academic-enrollment.cc9-modal .cc9 {padding:16px 0 0}
+.cc9 .cc-course-title b {font-size:16px;color:#29486b}
+.cc9 .cc-observations .cc-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+.cc9 .cc-observations .wide {grid-column:auto}
+.cc9 .cc-history-empty {margin:12px 0;padding:9px 12px;border:1px solid #d5e4ef;border-radius:6px;background:#f8fafc;color:#516c81}
+.cc9 .cc-history-scroll {overflow:auto;max-width:100%;border:1px solid #d5e4ef;border-radius:6px}
+.cc9 .cc-history-table {width:100%;border-collapse:collapse;font-size:12px;text-align:left;background:#fff}
+.cc9 .cc-history-table th,.cc9 .cc-history-table td {padding:7px 9px;border-bottom:1px solid #d5e4ef;vertical-align:top}
+.cc9 .cc-history-table th {color:#355780;background:#eff5fb;font-weight:650;white-space:nowrap}
+.cc9 .cc-history-table :is(th,td):nth-child(-n+6) {white-space:nowrap}
+.cc9 .cc-history-table tr:last-child td {border-bottom:0}
+.cc9 .cc-section-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cc9 .cc-section-heading h3 {margin:0}
+.cc9 .cc-section-heading .btn {margin:0}
+.cc9 .cc-check {display:flex;align-items:center;gap:6px;font-weight:400;margin:0}
+.cc9 .cc-check input {flex:none;margin:0;accent-color:#486aa9}
+.cc9 .cc-decision .cc-two {grid-template-columns:repeat(2,minmax(0,1fr))}
+.cc9 .cc-decision small {display:block;margin-top:5px;font-weight:400;color:#516c81}
+.cc9 .cc-amount {position:relative}
+.cc9 .cc-amount > h3 {padding-right:150px;min-height:26px}
+.cc9 .cc-tariff {display:block;color:#365780;font-weight:600}
+.cc9 .cc-adjust {padding:0;margin:8px 0}
+.cc9 .cc-adjust > summary {
+    position:absolute;right:0;top:12px;display:list-item;padding:6px 12px;margin:0;
+    background:#f0f8ff;color:#486aa9;border:1px solid #cddced;border-radius:6px;font-size:13px;
+}
+.cc9 .cc-adjust[open] {border:1px solid #d5e4ef;background:#f8fafc;border-radius:6px;padding:8px 12px}
+.cc9 .cc-adjustments {display:grid;grid-template-columns:1fr 1fr 1.8fr;gap:10px}
+.cc9 .cc-figures {grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:12px 0 6px;border:1px solid #d5e4ef;border-radius:8px;background:#f8fafc}
+.cc9 .cc-figures > div {padding:11px 12px;border-right:1px solid #dce5eb}
+.cc9 .cc-figures > div:last-child {border-right:0}
+.cc9 .cc-figures b {font-size:19px!important;line-height:1.35;white-space:normal}
+.cc9 .cc-figures .cc-total {background:#e9f1fb;color:#365780}
+.cc9 .cc-figures .cc-surplus b {color:#a76b16}
+.cc9 .cc-variation {margin:5px 0;font-size:13px;color:#516c81}
+.cc9 .cc-amount-meta {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px}
+.cc9 .cc-fiscal > .cc-line,.cc9 .cc-effects details .cc-line {display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;padding:8px 12px;margin:4px 0;border-radius:5px;background:#f4f8fc}
+.cc9 .cc-fiscal > .cc-line b,.cc9 .cc-effects details .cc-line b {text-align:left;font-weight:500}
+.cc9 .cc-effects details .cc-line:last-child {background:#f1faf7}
+.cc9 .cc-effects details .cc-line span {font-weight:650}
+.cc9 .cc-actions {
+    position:sticky;bottom:0;z-index:2;margin:16px -24px 0;padding:12px 24px;
+    background:#f8fbff;border-top:1px solid #d5e4ef;align-items:center;
+}
+.cc9 :is(button,input,select,textarea,summary):focus-visible {outline:2px solid #486aa9;outline-offset:2px}
+.cc9 label :is(.form-control,.form-select) {min-height:36px;border-radius:6px;box-sizing:border-box}
+.cc9 .cc-draft-mails iframe {height:42vh}
+@media(max-width:740px) {
+    .cc9 .cc-decision .cc-two,.cc9 .cc-adjustments {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .cc9 .cc-adjustments > label:last-child {grid-column:span 2}
+    .cc9 .cc-figures {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .cc9 .cc-figures > div {border-bottom:1px solid #dce5eb}
+    .cc9 .cc-figures > div:nth-child(2n) {border-right:0}
+    .cc9 .cc-figures > div:last-child {grid-column:span 2;border-bottom:0}
+}
+@media(max-width:640px) {
+    body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal .modal-body {padding:0 12px!important}
+    .cc9 .cc-actions {margin-inline:-12px;padding:10px 12px}
+    .cc9 .cc-actions .btn {max-width:100%}
+    .cc9 .cc-section-heading {align-items:flex-start}
+    .cc9 .cc-amount > h3 {padding-right:116px}
+    .cc9 .cc-adjust > summary {font-size:12px;padding-inline:8px}
+    .cc9 .cc-fiscal > .cc-line,.cc9 .cc-effects details .cc-line {grid-template-columns:85px minmax(0,1fr);padding:7px}
+}
