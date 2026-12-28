@@ -20,6 +20,12 @@ final class CourseInstallmentFamilyWebProjection
             || $sif->inTransaction() || $web->inTransaction()) {
             throw SifException::conflict('UC023 projection needs fresh distinct SIF and WEB connections and enrollment ID');
         }
+        return Cur010ProjectionScope::run($sif,$web,[$inscriptionId],
+            fn(callable $editionCheckpoint):array=>$this->syncOwned($sif,$web,$inscriptionId,$expectedIdpag,$editionCheckpoint));
+    }
+
+    private function syncOwned(PDO $sif,PDO $web,int $inscriptionId,?int $expectedIdpag,callable $editionCheckpoint):array
+    {
         $engine = $web->prepare("SELECT ENGINE FROM information_schema.TABLES
             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'inscripcions'");
         $engine->execute();
@@ -36,6 +42,7 @@ final class CourseInstallmentFamilyWebProjection
         }
         try {
             $lease=TransitionalProjectionIngress::admitOrdinary($sif,[$inscriptionId]);
+            $editionCheckpoint();
             if (!$web->beginTransaction()) {
                 throw SifException::conflict('UC023 WEB projection transaction unavailable');
             }
@@ -104,10 +111,12 @@ final class CourseInstallmentFamilyWebProjection
                 throw SifException::conflict('UC023 WEB payment projection postcondition failed');
             }
             TransitionalProjectionIngress::assertStillOwned($sif,[$inscriptionId],$lease);
+            $editionCheckpoint();
             if (!$web->commit()) {
                 throw SifException::conflict('UC023 WEB commit acknowledgement unknown; reread SIF and WEB');
             }
             TransitionalProjectionIngress::assertStillOwned($sif,[$inscriptionId],$lease);
+            $editionCheckpoint();
             return ['ok' => true, 'inscription_id' => $inscriptionId, 'idpag' => $resolvedIdpag,
                 'projected_payment' => $plan['projected_payment'], 'status' => $plan['status'],
                 'invoice_uuids' => $plan['invoice_uuids'], 'payment_count' => $plan['payment_count']];
