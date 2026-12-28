@@ -112,6 +112,12 @@ final class Fac044MassCancellationRectification
                     }
                     self::need($choice['choice']==='REVIEW'&&$choice['hold']===$paid&&$choice['refund']===0&&$choice['keep']===0
                         &&$authority->refundGrants($operator,true)!==[]);
+                    if(($snap['fund_source']??null)==='SIF_PAYMENT_ALLOCATION_FALLBACK'){
+                        self::need(hash_equals($case['SNAPSHOT_HASH'],hash('sha256',json_encode($snap,
+                            JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR))));
+                        Cur010HistoricalReceiptEvidence::reconcileMissingLedger($sif,$web,$source,$snap,$request);
+                        return ['ledger_reconciled'=>true];
+                    }
                     self::need(($snap['fund_source']??null)==='ENROLLMENT_FUND_LEDGER'
                         &&($snap['fund_attribution_review_required']??null)===false&&($snap['invoice_count']??null)===1);
                     $root=$snap['fiscal_roots'][0]??[];
@@ -124,25 +130,37 @@ final class Fac044MassCancellationRectification
                     $raw=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,static fn()=>[
                         'web_cents'=>$paid,'protected_cents'=>null,'verified_lots'=>[]]);
                     $scope=Fac044OriginalTpvReturn::candidateForSnapshot($sif,$id,$raw);
-                    self::need(Fac044NativeDisposition::receiptScope($scope,$id)
-                        &&($root['uuid_factura']??null)===$scope['uuid_factura']
+                    if(!Fac044NativeDisposition::receiptScope($scope,$id))$scope=null;
+                    $uuid=$root['uuid_factura']??null;
+                    self::need(CourseReceiptOwnershipJournal::uuid($uuid)
                         &&($root['enrollment_attribution']??null)==='EXCLUSIVE_OR_SINGLE_ENROLLMENT'
                         &&$raw['ledger_cents']===$paid&&array_sum($raw['eligible_lots'])===$paid
+                        &&DecimalAmount::cents($root['net_paid'])===$paid
                         &&(new PendingRefundCases($sif))->reservations($id)===[]);
+                    if($scope===null){
+                        Cur010HistoricalReceiptEvidence::plan($sif,$web,$source,$raw,$uuid);
+                    }else self::need(Fac044NativeDisposition::receiptScope($scope,$id)&&$scope['uuid_factura']===$uuid);
                     (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,[$id]);
-                    $fiscal=Fac044NativeDisposition::fiscal($sif,$scope);
+                    $fiscal=Fac044NativeDisposition::fiscalForEnrollment($sif,$uuid,$id);
                     self::need($fiscal['rectification']===null&&in_array($fiscal['total_cents'],[$paid,$price],true));
                     $q=$sif->prepare('SELECT IVA_REGIM,IVA_PCT,IVA_IMPORT FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
-                    $q->execute([$scope['uuid_factura']]);$r=$q->fetch(PDO::FETCH_ASSOC);
+                    $q->execute([$uuid]);$r=$q->fetch(PDO::FETCH_ASSOC);
                     // The single exempt course line is unambiguous. Mixed,
                     // taxed, previously rectified or shared invoices review.
                     self::need(is_array($r)&&$r['IVA_REGIM']==='EXEMPT'
                         &&DecimalAmount::cents($r['IVA_PCT'])===0&&DecimalAmount::cents($r['IVA_IMPORT'])===0);
-                    return self::correctionRequest($request,$scope['uuid_factura'],$fiscal['total_cents']);
+                    return self::correctionRequest($request,$uuid,$fiscal['total_cents']);
                 });
             };
             $input=$inspect();
             if($input===null)return;
+            if(isset($input['ledger_reconciled'])){
+                $fresh=(new EnrollmentCancellationPreviewService($sif,$cases,$snapshots,$validator))
+                    ->preview($request,$id,'ADMIN_CANCELLATION',$operator,$actor['roles']);
+                self::need(($fresh['state']??null)==='DECISION_REQUIRED');
+                $input=$inspect();
+                self::need($input!==null&&!isset($input['ledger_reconciled']));
+            }
             if(isset($input['existing_rectification'])){
                 $fresh=(new EnrollmentCancellationPreviewService($sif,$cases,$snapshots,$validator))
                     ->preview($request,$id,'ADMIN_CANCELLATION',$operator,$actor['roles']);

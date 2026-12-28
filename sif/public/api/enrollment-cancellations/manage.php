@@ -342,7 +342,7 @@ try {
             $applied=$makeExecutor()->applyTransitional($request,$operator,$name,$web,$id,
                 static fn(PDO $s,string $r,int $i,string $a):array=>$producer::operatorPlan($s,$web,$r,$i,$a,$ticket,$authority,$cases,$snapshots,$courseCancellation),
                 static fn(PDO $s,PDO $w,array $source):array=>$producer::operatorQuote($source,$request),
-                static fn():array=>[]);
+                $courseCancellation?\Closure::fromCallable([\Prisma\Sif\Service\Cur010HistoricalReceiptEvidence::class,'ownership']):static fn():array=>[]);
             JsonResponse::send(['ok'=>true,'request_id'=>$request,'enrollment_id'=>$id,'state'=>$applied['state']]);
             return;
         }
@@ -471,7 +471,15 @@ try {
         'Unknown enrollment cancellation action'
     );
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    if(($action??null)==='apply_operator_course'
+        &&($exception instanceof \DomainException || ($exception instanceof SifException && $exception->getCode()===409))
+        &&in_array($exception->getCode(),[0,409],true)){
+        $reason=$exception->getMessage()==='CUR010_HISTORICAL_RECEIPT_REVIEW'
+            ?'CUR010_HISTORICAL_RECEIPT_REVIEW':'CUR010_UC006_ECONOMIC_REVIEW';
+        error_log('CUR010_UC006_PAY_REVIEW request='.($request??'-').' reason='.$reason
+            .' source='.basename($exception->getFile()).':'.$exception->getLine());
+        JsonResponse::send(['ok'=>false,'error'=>$reason],409);
+    }else JsonResponse::fromThrowable($exception);
 }
 
 function assertCancellationRole(

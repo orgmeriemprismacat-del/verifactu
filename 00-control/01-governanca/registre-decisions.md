@@ -6115,3 +6115,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-PARITAT-RESULTAT-2026-12-28-01
 
 [Factura manual · paritat visual i resultat autorefrescable](DEC-INTRA-FAC036-PARITAT-RESULTAT-2026-12-28-01.md): acord Meriem; diagnòstic previ UC023 sense saltar la conciliació, targetes i línies comunes, resultat amb lectura periòdica i correu opcional independent v4; versions prèvies conservades. Flags intactes, DEV NV.
+
+### 28/12/2026 · DEC-CUR010-CONCILIACIO-COBRAMENTS-HISTORICS-2026-12-28-01
+
+[CUR-010 · Conciliació dels cobraments històrics](./DEC-CUR010-CONCILIACIO-COBRAMENTS-HISTORICS-2026-12-28-01.md): conciliació de CHARGE confirmat i íntegrament atribuït, lectura de titularitat independent a l'arrel física, reserva REVIEW i ACK FAC044 del mateix fill, refresc de la vista original i diagnòstic de domini. Mode transitori, cap flag/SQL/cron. PHP/Node locals PASS; DEV HTTP/MySQL/SMTP i FTP NV; casos sense evidència real segueixen REVIEW.

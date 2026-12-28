@@ -148,6 +148,12 @@ final class CourseCancellationPendingDecision
                 return ['web_cents'=>$source['payment_cents'],'protected_cents'=>0,'verified_lots'=>[]];
             };
         }
+        elseif(self::historicalFullHold($committed,$approved)){
+            // The original UC006 authority hash binds this exact economic
+            // owner. Re-read all original evidence rather than requiring a
+            // second independently provisioned approval of the same hold.
+            $commercial=self::historicalCommercial($this->db,$web,$source,$committed,$approved);
+        }
         if (self::unpaidFiscalDecision($committed['decision'],$committed['result'])) {
             self::assertUnpaidFiscalCurrent($this->db,$web,$source,$committed);
         } elseif (!isset($committed['decision']['mode'])) {
@@ -211,6 +217,65 @@ final class CourseCancellationPendingDecision
         EnrollmentCancellationApprovalProducer::checkFiscal($db,$d);
     }
 
+    /** A possible historical full hold is not itself an approval. The
+     * independent evidence and original authority hash are rechecked below. */
+    public static function historicalFullHold(array $committed,array $approval):bool
+    {
+        $d=$committed['decision']??[];$r=$approval['reuse']??[];
+        return ($d['historical_receipts']??null)===true&&!isset($approval['display']['original_tpv_scope'])
+            &&($d['mode']??null)==='INTRA_2008'&&($d['economic_action']??null)==='REVIEW'
+            &&($d['fiscal_action']??null)==='RECTIFICATION_COMPLETED'
+            &&is_int($d['paid']??null)&&$d['paid']>0
+            &&($d['hold']??null)===$d['paid']&&($d['keep']??null)===0&&($d['refund']??null)===0
+            &&($d['protected_cents']??0)===0&&($approval['released_cents']??null)===$d['paid']
+            &&isset($r['original_reservation'])&&!isset($r['settlements'])&&!isset($r['retention'])&&!isset($r['split_version'])
+            &&CourseReceiptOwnershipJournal::uuid($d['uuid_original']??null)
+            &&CourseReceiptOwnershipJournal::uuid($d['uuid_rectifying_invoice']??null);
+    }
+
+    private static function historicalCommercial(PDO $db,PDO $web,array $source,array $committed,array $approval):\Closure
+    {
+        $d=$committed['decision'];$id=$source['enrollment_id'];$case=$committed['case'];
+        if($source['state']!=='X'||$source['payment_cents']!==$d['paid']||!is_int($source['price_cents'])
+            ||!self::historicalFullHold($committed,$approval))
+            throw new \DomainException('CUR010_HISTORICAL_RECEIPT_REVIEW');
+        $live=(new EnrollmentCancellationSnapshotService($db,new \Prisma\Sif\Repository\InvoiceReadRepository(),
+            new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator())))->resolve($id);
+        if(!hash_equals($case['SNAPSHOT_HASH'],hash('sha256',json_encode($live,JSON_UNESCAPED_UNICODE
+            |JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR))))
+            throw new \DomainException('CUR010_HISTORICAL_SNAPSHOT_CHANGED');
+        EnrollmentCancellationApprovalProducer::checkFiscal($db,$d);
+        $root=$live['fiscal_roots'][0]??[];
+        $rect=array_column($live['invoices'],null,'uuid_factura')[$d['uuid_rectifying_invoice']]??[];
+        if(($live['invoice_count']??null)!==1||($root['uuid_factura']??null)!==$d['uuid_original']
+            ||($root['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT'
+            ||($rect['estat_factura']??null)!=='ISSUED'||($rect['total']??null)!=='-'.$root['total'])
+            throw new \DomainException('CUR010_HISTORICAL_FISCAL_REVIEW');
+        $raw=(new TransitionalEnrollmentFundSnapshot())->read($db,$id,static fn()=>[
+            'web_cents'=>$source['payment_cents'],'protected_cents'=>0,'verified_lots'=>[]]);
+        $proof=Cur010HistoricalReceiptEvidence::plan($db,$web,$source,$raw,$d['uuid_original']);
+        $q=$db->prepare('SELECT actor_id,can_manage,can_decide FROM pending_refund_access WHERE case_id=? ORDER BY actor_id FOR UPDATE');
+        $q->execute([$approval['case_id']]);$grants=[];
+        foreach($q->fetchAll(PDO::FETCH_ASSOC) as $g)$grants[]=['actor_id'=>$g['actor_id'],'manage'=>(bool)$g['can_manage'],'decide'=>(bool)$g['can_decide']];
+        usort($grants,static fn(array $a,array $b):int=>strcmp($a['actor_id'],$b['actor_id']));
+        $hash=hash('sha256',json_encode([$proof['owner_key'],$source['idpag'],$source['price_cents'],'0',$grants],
+            JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR));
+        if(!hash_equals($d['authority_hash'],$hash))throw new \DomainException('CUR010_HISTORICAL_OWNER_CHANGED');
+        return static function(PDO $s,int $enrollment,array $roots,?int $destination=null)use($db,$web,$source,$id,$proof,$d):array{
+            if($s!==$db||$enrollment!==$id||$destination!==null||!$roots)
+                throw new \DomainException('CUR010_HISTORICAL_RECEIPT_REVIEW');
+            $verified=[];
+            foreach($roots as $lot=>$root){
+                $receipt=Cur010HistoricalReceiptEvidence::ownership($s,$web,$lot,$root,$source);
+                if(Cur010HistoricalReceiptEvidence::currentInvoice($lot,$root,$id,true)!==$d['uuid_original']
+                    ||TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$receipt)!==$proof['owner_key'])
+                    throw new \DomainException('CUR010_HISTORICAL_OWNER_CHANGED');
+                $verified[$lot]=true;
+            }
+            return ['web_cents'=>$source['payment_cents'],'protected_cents'=>0,'verified_lots'=>$verified];
+        };
+    }
+
     /** Exact ordinary full-release reservation already committed by UC006.
      * No ownership attestation is created and no second reserve is allowed. */
     public static function nativeDirectHandoff(array $committed,array $approval):bool
@@ -233,7 +298,7 @@ final class CourseCancellationPendingDecision
         $required=['release_hash','authority_hash','mode','administrative_reason','economic_action',
             'paid','refund','keep','hold','skip','tutor_hash','input_hash','source_hash','parts_hash',
             'fiscal_action','classification_event_uuid','uuid_original','uuid_rectifying_invoice'];
-        $optional=['accredited_by','fiscal_coverage','rectification_amounts',
+        $optional=['historical_receipts','accredited_by','fiscal_coverage','rectification_amounts',
             'obligation_disposition','price_cents','protected_cents'];
         $out=[];
         foreach ($required as $key) {
