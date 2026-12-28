@@ -182,13 +182,7 @@ try {
     <section class="manual-panel manual-editor-card manual-operation-card">
       <h3>Operació i cobrament</h3>
       <p class="manual-note">Factura independent, sense inscripció vinculada.</p>
-      <div class="manual-grid">
-        <input type="hidden" name="operation_kind" value="INDEPENDENT">
-        <label id="manual-service-date-field" hidden>Data en què s'ha prestat el servei
-          <input name="operation_date" type="date">
-        </label>
-      </div>
-      <label class="manual-check manual-service-check" id="manual-service-completed-field" hidden><input name="service_completed" type="checkbox"> <span>Confirmo que el servei ja s’ha prestat</span></label>
+      <input type="hidden" name="operation_kind" value="INDEPENDENT">
       <div class="manual-subsection">
         <div class="manual-grid">
           <label id="manual-receipt-mode-label">Estat del cobrament
@@ -201,7 +195,11 @@ try {
             </select>
           </label>
         </div>
-        <div id="manual-before-payment-route" class="manual-route-card" hidden><strong>Factura abans de pagar</strong><p>Si és una matrícula que encara no s’ha cobrat, probablement necessites generar una factura abans de pagar.</p><a class="manual-button" href="/alumnes/genera-factura-abans-pagar/">Generar factura abans de pagar →</a><p class="manual-note">Si es tracta d’un servei independent ja prestat, pots continuar sense registrar cap cobrament.</p></div>
+        <label class="manual-check manual-service-check" id="manual-service-completed-field" hidden><input name="service_completed" type="checkbox"> <span>Confirmo que el servei ja s’ha prestat</span></label>
+        <label id="manual-service-date-field" hidden>Data en què s'ha prestat el servei
+          <input name="operation_date" type="date">
+        </label>
+        <div id="manual-before-payment-route" class="manual-route-card" hidden><p>Si la factura correspon a una inscripció encara no cobrada, utilitza <a href="/alumnes/genera-factura-abans-pagar/">Generar factura abans de pagar</a>. Per a un servei independent ja prestat, continua aquí sense registrar cap moviment.</p></div>
         <div class="manual-grid manual-conditional-fields" id="manual-receipt-details">
           <label id="manual-amount-field">Import del cobrament (€) <input name="receipt_amount" inputmode="decimal" placeholder="Import real rebut"></label>
           <label id="manual-method-field" class="manual-redundant-method" hidden>Forma de pagament <input value="Transferència bancària" readonly></label>

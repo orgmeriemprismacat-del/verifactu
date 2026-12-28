@@ -440,3 +440,28 @@
 .manual-invoice .manual-original-conditions{padding:10px 0;color:#536b80;font-size:13px}
 @media(min-width:1200px){.manual-invoice .manual-payment-primary{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:640px){.manual-invoice .manual-payment-primary,.manual-invoice .manual-member-meta,.manual-invoice .manual-member-finance{grid-template-columns:1fr}}
+
+/* FAC-036: the selected purchase, current step and fiscal status use the same
+   compact hierarchy as the search results.  Never use colour alone for status. */
+.manual-invoice .manual-selected-purchase{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.manual-invoice .manual-selected-purchase h4{font-size:13px;font-weight:600;color:#526b80;margin:0 0 5px}
+.manual-invoice .manual-selected-purchase h5{font-size:19px;color:#20597e;margin:0 0 7px;overflow-wrap:anywhere}
+.manual-invoice .manual-selected-purchase .manual-purchase-meta{margin:0}
+.manual-invoice #manual-enrollment-detail{scroll-margin:20px}
+.manual-invoice .manual-related-invoice{padding:10px 12px;border:1px solid #d6e0e9;border-radius:7px;background:#fff;margin:8px 0}
+.manual-invoice .manual-related-invoice>a{font-weight:600}
+.manual-invoice .manual-related-invoice p{margin:6px 0 0}
+.manual-invoice .manual-invoice-state-row{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}
+.manual-invoice .manual-state-badge{display:inline-flex;font-size:12px;line-height:1.35;font-weight:600;padding:4px 8px;border-radius:5px;border:1px solid transparent}
+.manual-invoice .manual-state-confirmed{background:#e8f4ec;color:#225c3c;border-color:#badbc6}
+.manual-invoice .manual-state-pending{background:#fff4db;color:#79571a;border-color:#e8d1a0}
+.manual-invoice .manual-state-neutral{background:#edf2f6;color:#41576b;border-color:#d6e0e9}
+.manual-invoice .manual-recovery-diagnostics{margin-top:8px;font-size:13px;color:#71551c}
+.manual-invoice .manual-recovery-diagnostics summary{cursor:pointer;font-weight:600}
+.manual-invoice .manual-recovery-diagnostics li{margin:5px 0;overflow-wrap:anywhere}
+.manual-invoice .manual-operation-card .manual-service-check{margin:12px 0 4px;max-width:100%}
+.manual-invoice #manual-before-payment-route{margin-top:8px;padding:10px 14px}
+.manual-invoice #manual-before-payment-route p{margin:0}
+@media(min-width:1200px){.manual-invoice .manual-payment-primary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.manual-invoice .manual-enrollment-totals{grid-template-columns:1fr}.manual-invoice .manual-selected-purchase h5{font-size:17px}}
+.manual-invoice #manual-service-date-field{max-width:320px;margin:6px 0 12px}

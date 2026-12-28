@@ -5899,3 +5899,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-PHP-RETIRADA-SQL-2026-12-28-01
 
 [Readiness PHP i retirada SQL CUR010](DEC-CUR010-PHP-RETIRADA-SQL-2026-12-28-01.md): acord d'abast Meriem; HMAC amb prova privada real, checks de schema PHP, WEB/checkout shared writer, pares UC107/TALLER i GRUP; candidats de taules sense rutines i retirada exacta de 17 objectes. Sense flags ni DDL/desplegament; no GO operatiu amb SQL extern/portals/crons no qualificats. Cap evidència operativa fabricada.
+
+### 28/12/2026 · DEC-INTRA-FAC036-DEMO-UX-2026-12-28-01
+
+[Revisió final de l'assistent FAC-036](DEC-INTRA-FAC036-DEMO-UX-2026-12-28-01.md): tria del cobrament segons el context real, capçalera de compra, imports desconeguts no presentats com a zero, estats de factura en català, aclariment del circuit independent i recuperació agrupada amb diagnòstics. 29/29 Node i lint PHP WASM PASS; navegador i DEV NV. Sense flags ni DDL; conserva els terminals i les condicions d'autorització.

@@ -135,10 +135,27 @@ function verified(num='A2026/125',uuid=id,amount='60.00',available=true){
  assert(!reopened.storage.size);assert(!reopened.get('manual-tpv-invoice').readOnly);
  t.respond({status:'TRANSFER_CLOSED',invoice_uuid:id,command_id:command});await ts.events.click();
  assert.equal(t.calls.at(-1).action,'INDEPENDENT_TRANSFER_RECOVER');assert(!t.storage.size);assert(confirm.disabled);
- const totals=new Function('node','euroText',js.slice(js.indexOf('  function projectedTotals('),js.indexOf('  function refreshScopeHighlight('))+'return projectedTotals;')((tag,value,cls)=>Object.assign(new El(tag,value),{className:cls}),v=>String(v)+' €');
+ const totals=new Function('node','euroText',js.slice(js.indexOf('  function projectedMoney('),js.indexOf('  function refreshScopeHighlight('))+'return projectedTotals;')((tag,value,cls)=>Object.assign(new El(tag,value),{className:cls}),v=>String(v)+' €');
  assert.equal(totals({pending:'0.00'}).children[2].className,'paid');
  assert.equal(totals({pending:'10.00'}).children[2].className,'pending');
  assert.equal(totals({pending:null}).children[2].className,'unverified');
+ assert.equal(totals({paid:'',net:null,pending:'not-an-amount'}).children[0].className,'unverified');
+ assert.equal(totals({paid:'',net:null,pending:'not-an-amount'}).children[1].children[1].textContent,'Per confirmar');
+ const defaultMode=new Function(js.slice(js.indexOf('  function projectedMoney('),js.indexOf('  function projectedTotals('))+'return defaultLinkedCollectionMode;')();
+ const options=['NONE','TRANSFER','TPV','TPV_NEW','EXISTING'];
+ assert.equal(defaultMode(options,{pending:'60.00',paid:'0.00'},[]),'NONE');
+ assert.equal(defaultMode(options.slice(1),{pending:'20.00',paid:'40.00'},[{num_visible:'F1'}]),'TRANSFER');
+ assert.equal(defaultMode(options.slice(1),{pending:'0.00',paid:'60.00'},[]),'EXISTING');
+ assert.equal(defaultMode(['TPV','EXISTING'],{historical_search:true},[]),'EXISTING');
+ assert.equal(defaultMode(['TRANSFER','TPV_NEW'],{pending:'60.00'},[]),'TRANSFER');
+ const states=new Function('node',js.slice(js.indexOf('  function linkedPaymentStatus('),js.indexOf('  function separateFiscalReview('))+'return {invoiceTypeLabel,invoiceStateBadge,paymentStateBadge};')((tag,value,cls)=>Object.assign(new El(tag,value),{className:cls}));
+ assert.equal(states.invoiceTypeLabel('F1'),'Ordinària');
+ assert.equal(states.invoiceTypeLabel('R1'),'Rectificativa');
+ assert.equal(states.invoiceStateBadge('ISSUED').textContent,'Emesa');
+ assert.equal(states.paymentStateBadge('PARTIAL').textContent,'Pagada parcialment');
+ assert.match(states.paymentStateBadge('PAID').className,/manual-state-confirmed/);
+ assert.equal(states.paymentStateBadge(null).textContent,'Estat de cobrament pendent de verificar');
+
  const separate=new Function('node',js.slice(js.indexOf('  function separateFiscalReview('),js.indexOf('  function appendFiscalResultSummary('))+'return separateFiscalReview;')((tag,value,cls)=>Object.assign(new El(tag,value),{className:cls}));
  const target=new El(),mail=new El(),pdf=new El(),stages=[];target.append(pdf);
  separate(target,mail,()=>true,n=>stages.push(n));const review=target.children[0];
