@@ -397,3 +397,19 @@
 .manual-invoice #manual-sif-availability button{margin-top:12px}
 .manual-invoice .manual-tpv-share{background:white;border:1px solid #d6dfe8;padding:14px;border-radius:8px;margin:12px 0}.manual-invoice .manual-tpv-share .manual-button{margin-right:8px}
 .manual-invoice .manual-validated{background:#edf5fb;color:#285d89;border-color:#c3dbea}.manual-invoice .manual-awaiting{background:#fff8e9;color:#79571a;border-color:#e8d1a0}
+
+/* Manual invoice V10 / six-step parity: verified amounts and result cards. */
+.manual-invoice .manual-enrollment-totals div.paid{background:#e8f4ec;border-color:#badbc6;color:#225c3c}
+.manual-invoice .manual-enrollment-totals div.unverified{background:#fff8e9;border-color:#e8d1a0;color:#79571a}
+.manual-invoice .manual-historical-search{display:flex;justify-content:flex-end;margin:9px 0}
+.manual-invoice #manual-positive-steps{scroll-margin-top:16px}
+.manual-invoice .manual-fiscal-result-summary,.manual-invoice .manual-collection-summary{background:#f4f7fb;border:1px solid #d6dfe8;border-left:4px solid #496baa;border-radius:8px;padding:15px 17px;margin:12px 0}
+.manual-invoice .manual-fiscal-result-summary h5{font-size:15px;color:#314761;margin:0 0 8px}
+.manual-invoice .manual-fiscal-result-number{display:block;color:#36548e;font-size:21px;overflow-wrap:anywhere}
+.manual-invoice .manual-fiscal-result-summary dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;margin:12px 0 0}
+.manual-invoice .manual-fiscal-result-summary dd{margin:0;text-align:right;overflow-wrap:anywhere;font-weight:600}
+.manual-invoice #manual-tpv-collection-result:not(:empty){margin-top:14px}
+.manual-invoice #manual-tpv-amount:disabled{background:#edf1f5;color:#687a8e}
+.manual-invoice .manual-service-check{justify-content:flex-start;align-items:flex-start!important}
+.manual-invoice .manual-service-check span{flex:1}
+@media(max-width:600px){.manual-invoice .manual-historical-search{justify-content:flex-start}.manual-invoice .manual-fiscal-result-summary,.manual-invoice .manual-collection-summary{padding:10px 12px}}

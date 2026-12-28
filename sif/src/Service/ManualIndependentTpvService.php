@@ -196,35 +196,71 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
             return ['result'=>$i?self::status($tx,$i,$actor):null];
         })['result'];
     }
+    /** Exact visible F1 number, not a technical identifier or a partial match. */
+    public static function collectionInvoiceNumber(mixed $value):string {
+        if(!is_string($value)||!preg_match('/^[A-Za-z0-9._\/-]{1,30}$/D',$value))
+            throw SifException::validation('Invalid original invoice number');
+        return $value;
+    }
     public static function collection(PDO $db,array $actor,array $request):array {
         TransitionalBusinessRuntime::assertDatabase($db,'sif');
         if(getenv('SIF_ENV')!=='development'||!is_string($actor['actor_id']??null)||strlen($actor['actor_id'])>80)throw SifException::forbidden('Independent collection operator or environment differs');
-        $invoice=self::uuid($request['invoice_uuid']??null);
-        $command=self::uuid($request['command_id']??null);
-        return (new TransactionRunner($db))->run(function(PDO $tx)use($actor,$request,$invoice,$command):array{
+        $action=$request['action']??null;
+        if(!in_array($action,['TPV_COLLECTION_LOOKUP','TPV_COLLECTION_STATUS','TPV_COLLECTION_START'],true))
+            throw SifException::validation('Invalid independent collection action');
+        $lookup=$action==='TPV_COLLECTION_LOOKUP';
+        $identity=$lookup?self::collectionInvoiceNumber($request['invoice_number']??null):self::uuid($request['invoice_uuid']??null);
+        $command=$lookup?null:self::uuid($request['command_id']??null);
+        return (new TransactionRunner($db))->run(function(PDO $tx)use($actor,$request,$action,$lookup,$identity,$command):array{
+            if($lookup){
+                // Use the indexed visible number, then demand byte-exact identity.
+                $matches=InvoicePaymentLinkService::rows($tx,'SELECT UUID_FACTURA,NUM_VISIBLE FROM factura WHERE NUM_VISIBLE=? AND BINARY NUM_VISIBLE=BINARY ? LIMIT 2 FOR UPDATE',[$identity,$identity]);
+                if(count($matches)!==1||$matches[0]['NUM_VISIBLE']!==$identity)
+                    throw SifException::notFound('Original independent invoice not found');
+                $invoice=self::uuid($matches[0]['UUID_FACTURA']);
+            }else $invoice=$identity;
             $f=self::invoice($tx,$invoice);
+            $metadata=['invoice_uuid'=>$invoice,'num_visible'=>$f['NUM_VISIBLE'],'invoice_total'=>$f['TOTAL'],'execution_available'=>false];
             $rows=self::rows($tx,self::COLLECT,$invoice,true);
             foreach($rows as $i){$s=json_decode($i['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
-                if(($s['command_id']??null)===$command){
-                    if($request['action']==='TPV_COLLECTION_START'&&($request['amount']??null)!==$i['EXPECTED_AMOUNT'])throw SifException::conflict('Original TPV amount differs');
-                    return self::status($tx,$i,$actor['actor_id']);
+                if(!$lookup&&($s['command_id']??null)===$command){
+                    if($action==='TPV_COLLECTION_START'&&($request['amount']??null)!==$i['EXPECTED_AMOUNT'])throw SifException::conflict('Original TPV amount differs');
+                    return self::status($tx,$i,$actor['actor_id'])+$metadata;
                 }
             }
-            if($request['action']==='TPV_COLLECTION_STATUS'){
+            if($action!=='TPV_COLLECTION_START'){
+                $unresolved=[];
                 foreach($rows as $i){
                     if($i['STATUS']==='CANCELLED'){ManualIndependentTpvRetirement::assertRetired($tx,$i);continue;}
                     if(self::settled($tx,$i)!==null)continue;
-                    if($i['CREATED_BY']===$actor['actor_id'])return self::status($tx,$i,$actor['actor_id']);
-                    return ['ok'=>true,'status'=>'TPV_REVIEW','ds_order'=>$i['DS_ORDER'],'amount'=>$i['EXPECTED_AMOUNT']];
+                    $unresolved[]=$i;
                 }
-                return ['ok'=>true,'status'=>'NOT_RESERVED','outstanding'=>self::outstanding($tx,$f)];
+                if(count($unresolved)>1)return ['ok'=>true,'status'=>'TPV_REVIEW']+$metadata;
+                if(count($unresolved)===1){
+                    $i=$unresolved[0];
+                    if($i['CREATED_BY']===$actor['actor_id'])return self::status($tx,$i,$actor['actor_id'])+$metadata;
+                    return ['ok'=>true,'status'=>'TPV_REVIEW','ds_order'=>$i['DS_ORDER'],'amount'=>$i['EXPECTED_AMOUNT']]+$metadata;
+                }
+                $outstanding=self::outstanding($tx,$f);
+                if(StrictMoneyCents::parse($outstanding)>0&&self::enabled(self::COLLECT)){
+                    try{
+                        InvoicePaymentReservationGuard::assertAvailable($tx,$invoice);
+                        self::merchant();
+                        $metadata['execution_available']=true;
+                    }catch(SifException $e){
+                        // No reservation is created by a lookup. Existing fences
+                        // and the merchant gate are checked again on START.
+                        if(!in_array($e->getCode(),[409,503],true))throw $e;
+                    }
+                }
+                return ['ok'=>true,'status'=>'NOT_RESERVED','outstanding'=>$outstanding]+$metadata;
             }
             if(!self::enabled(self::COLLECT)||($request['confirmed']??null)!==true)throw SifException::conflict('Independent TPV collection disabled');
             InvoicePaymentReservationGuard::assertAvailable($tx,$invoice);
             $amount=$request['amount']??null;
             if(!is_string($amount)||!preg_match('/^[0-9]{1,9}\.\d{2}$/D',$amount)
                 ||StrictMoneyCents::parse($amount)<1||StrictMoneyCents::parse($amount)>StrictMoneyCents::parse(self::outstanding($tx,$f)))throw SifException::conflict('Invalid independent TPV amount');
-            return self::reserve($tx,self::COLLECT,$invoice,$actor['actor_id'],$amount,['command_id'=>$command,'invoice_uuid'=>$invoice]);
+            return self::reserve($tx,self::COLLECT,$invoice,$actor['actor_id'],$amount,['command_id'=>$command,'invoice_uuid'=>$invoice])+$metadata;
         });
     }
     private static function merchant():array {

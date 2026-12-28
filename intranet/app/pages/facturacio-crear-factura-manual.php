@@ -83,12 +83,12 @@ try {
     </div>
     <p class="manual-note">Consulta el saldo de la factura emesa i prepara un cobrament per TPV sense crear una altra factura.</p>
     <div class="manual-grid">
-      <label>Identificador SIF de la factura <input id="manual-tpv-invoice" maxlength="36" autocomplete="off"></label>
-      <label>Import a cobrar (€) <input id="manual-tpv-amount" inputmode="decimal" autocomplete="off"></label>
+      <label>Número de factura <input id="manual-tpv-invoice" maxlength="30" autocomplete="off" placeholder="Ex. A2026/125"></label>
+      <label>Import a cobrar (€) <input id="manual-tpv-amount" inputmode="decimal" autocomplete="off" disabled></label>
     </div>
     <div class="manual-inline">
       <button type="button" class="manual-button manual-outline" id="manual-tpv-collection-status">Consultar saldo / comanda</button>
-      <button type="button" class="manual-button" id="manual-tpv-collection-start">Preparar cobrament TPV</button>
+      <button type="button" class="manual-button" id="manual-tpv-collection-start" disabled>Preparar cobrament TPV</button>
     </div>
     <div id="manual-tpv-collection-result" aria-live="polite"></div>
   </dialog>
@@ -142,6 +142,9 @@ try {
           <input id="manual-enrollment-term" type="search" maxlength="80" placeholder="Nom de l’alumne" required>
         </label>
         <button type="submit" class="manual-button" id="manual-enrollment-search-btn">Cercar</button>
+      </div>
+      <div class="manual-historical-search">
+        <button type="submit" class="manual-button manual-outline" id="manual-enrollment-historical-btn">Cercar només cobraments existents</button>
       </div>
     </form>
     <p id="manual-enrollment-status" class="manual-note" role="status" aria-live="polite"></p>
