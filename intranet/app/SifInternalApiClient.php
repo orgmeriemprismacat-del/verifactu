@@ -1020,11 +1020,20 @@ class SifInternalApiClient
             $actorId,$roles,['action'=>'student_consultation_balances','ids'=>$ids,'dni'=>$dni]);
     }
 
+    /** Last scoped method lookup, for the cancellation reader's private diagnostics. */
+    private ?array $cancellationLookup = null;
+
+    public function cancellationLookupFailure(): ?array
+    {
+        return $this->cancellationLookup;
+    }
+
     /** #2005: exact DEV transport and bounded, strictly validated search page. */
     public function searchEnrollmentPaymentMethods(
         string $actorId,array $roles,string $method,int $after,?array $ids,
         bool $fromStudentConsultation = false
     ): array {
+        $this->cancellationLookup=null;
         if ($after<0 || $after>2147483647 || trim($method)==='' || strlen($method)>400
             || ($ids!==null && ($after!==0 || !array_is_list($ids) || $ids===[] || count($ids)>500))) {
             throw new InvalidArgumentException('Invalid payment search scope',422);
@@ -1035,6 +1044,13 @@ class SifInternalApiClient
         $this->assertDevStudentEconomicsTransport();
         $response=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
             $actorId,$roles,['action'=>$fromStudentConsultation?'student_consultation_payment_method_search':'payment_method_search','method'=>$method,'after'=>$after,'enrollment_ids'=>$ids]);
+        if ($fromStudentConsultation && ($response['_http_status']??null)!==200) {
+            $ref=$response['_student_read_reference']??'';
+            $this->cancellationLookup=[
+                'status'=>(int)($response['_http_status']??0),
+                'reference'=>is_string($ref)&&preg_match('/^[a-f0-9]{16}$/D',$ref)?$ref:'',
+            ];
+        }
         if (($response['_http_status']??null)===403) throw new RuntimeException('Sense permís de consulta econòmica',403);
         if (($response['_http_status']??null)===409) throw new RuntimeException('Hi ha pagaments pendents de conciliar. No es pot garantir el resultat del filtre.',409);
         if (($response['_http_status']??null)!==200 || ($response['ok']??null)!==true

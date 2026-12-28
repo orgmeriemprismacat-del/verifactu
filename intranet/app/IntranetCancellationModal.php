@@ -119,11 +119,49 @@ final class IntranetCancellationModal
         return $out;
     }
 
+    /** Balance evidence is for display, never a command projection. */
+    public static function paymentDetail(int $id,string $dni,Usuari $user,callable $project): string
+    {
+        $failure=null;
+        $reference='';
+        $html=IntranetEnrollmentPaymentReader::read($id,$dni,$user,$project,null,
+            static function(int $code,string $ref) use (&$failure,&$reference): void {
+                $failure=$code;
+                $reference=$ref;
+            });
+        if ($failure===null) return $html;
+        error_log('INTRA_CANCELLATION_METHODS status='.$failure.' ref='.$reference);
+        $trace=$reference===''?'':'<p class="small">Referència de consulta SIF · '.self::h($reference).'</p>';
+        if (in_array($failure,[401,403],true)) return '<p>Sense accés a la consulta econòmica de la matrícula.</p>'.$trace;
+        if ($failure===409) return '<p>Cal conciliar l’atribució dels pagaments de la matrícula.</p>'.$trace;
+        if (!in_array($failure,[0,500,502,503,504],true)) return $html.$trace;
+        try {
+            require_once __DIR__.'/IntranetEnrollmentBalanceReader.php';
+            $reply=IntranetEnrollmentBalanceReader::read($user,[$id],$dni);
+            $balance=self::displayBalance($id,$reply);
+            if ($balance!==null) {
+                $project(['display_balance'=>$balance]);
+                return '<p>No s’han pogut verificar els mètodes de pagament. Torna a obrir la baixa per repetir la comprovació.</p>'.$trace;
+            }
+        } catch (Throwable $error) {
+            error_log('INTRA_CANCELLATION_PAYMENT stage=BALANCE class='.get_class($error).' code='.(int)$error->getCode());
+        }
+        return $html.$trace;
+    }
+
+    public static function displayBalance(int $id,array $reply): ?array
+    {
+        require_once __DIR__.'/IntranetEnrollmentBalanceReader.php';
+        $row=IntranetEnrollmentBalanceReader::project($reply,[$id])['rows'][0];
+        return in_array($row['status'],['WEB_ONLY','RECEIPTS_MATCHED'],true) ? $row : null;
+    }
+
     public static function render(bool $active, array $e): string
     {
         $registered=($e['INSCRIT']??'')==='X';
         $p = $e['projection'] ?? [];
-        $paid = self::cents($p['PAGAMENT'] ?? null);
+        $balance=$p['display_balance']??null;
+        $paid = $balance===null ? self::cents($p['PAGAMENT'] ?? null) : null;
         $price = self::cents($p['A_PAGAR'] ?? null);
         $due = $paid === null || $price === null ? null : max(0,$price-$paid);
         $choices = $paid === null ? [] : ($paid === 0 ? ['NO_PAYMENT'=>'Sense pagament'] : [
@@ -132,7 +170,8 @@ final class IntranetCancellationModal
         $specialist = !empty($e['specialistWithdrawal']);
         if ($specialist && $paid) $choices = ['REVIEW'=>$choices['REVIEW']];
         $metrics = ['Any'=>$e['ANY'] ?? '', 'Mes'=>$e['MES'] ?? '', 'Curs'=>$e['CURS'] ?? '',
-            'A pagar'=>self::money($price),'Pagat'=>self::money($paid),'Pendent'=>self::money($due)];
+            'A pagar'=>self::money($balance['total_cents']??$price),'Pagat'=>self::money($balance['paid_cents']??$paid),
+            'Pendent'=>self::money($balance['pending_cents']??$due)];
         $out = '<section class="pr-baixa"'.($specialist?' data-specialist="1"':'').' data-paid="'.($paid ?? '').'"><div class="pr-baixa-course"><h3>'.self::h($e['course']['TITOL'] ?? $e['CURS'] ?? '').'</h3>'
             .'<p>'.self::h(trim(($e['NOM'] ?? '').' '.($e['COGNOMS'] ?? ''))).' · Aula '.self::h($e['Grup'] ?? '').'</p><div class="pr-metrics">';
         foreach ($metrics as $label=>$value) {
@@ -140,7 +179,11 @@ final class IntranetCancellationModal
         }
         $out .= '</div><p class="pr-document">'.(!empty($p['FACTURA_RELACIONADA'])
             ?'Referència WEB · '.self::h($p['FACTURA_RELACIONADA'])
-            :'Sense referència de factura a WEB').'</p><div data-documents></div>';
+            :(array_key_exists('FACTURA_RELACIONADA',$p)?'Sense referència de factura a WEB':'Referència de factura WEB no verificada')).'</p><div data-documents></div>';
+        if ($balance!==null) {
+            $source=$balance['status']==='RECEIPTS_MATCHED'?'Imports WEB amb rebuts contrastats al SIF':'Imports registrats a WEB';
+            $out.='<p class="pr-debt">'.$source.'. Només consulta. No acrediten diners disponibles per retornar.</p>';
+        }
         $warnings='';
         if (($e['INSCRIT']??null)==='M') {
             $out .= '<p class="alert alert-warning">Curs acabat · Matrícula en estat de morositat. La baixa no cancel·la el deute acreditat.</p>';

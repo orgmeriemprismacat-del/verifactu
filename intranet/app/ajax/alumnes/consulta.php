@@ -650,9 +650,11 @@ try {
         require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
         require_once $root . '/app/SifPaymentLinkAdminService.php';
         require_once $root.'/app/IntranetCancellationCommand.php';
+        $stage='CANCELLATION_CONTEXT';
+        if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
         echo IntranetEnrollmentAcademicReader::readCancellationContext($id, $dni,
             static function (int $enrollment, string $document, callable $projection) use ($user): string {
-                return IntranetEnrollmentPaymentReader::read($enrollment, $document, $user, $projection);
+                return IntranetCancellationModal::paymentDetail($enrollment,$document,$user,$projection);
             },
             static function (int $enrollment, int $idpag) use ($user): bool {
                 $result = (new SifPaymentLinkAdminService())->previewOriginalCourseLink($user, $enrollment, $idpag);

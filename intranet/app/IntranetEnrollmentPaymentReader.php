@@ -14,8 +14,9 @@ final class IntranetEnrollmentPaymentReader
         FACTURA_RELACIONADA, data_reclamacio AS DATA_RECLAMACIO, reclamat AS RECLAMAT, TIPUS_INSC
         FROM inscripcions WHERE ID = ? AND BINARY DNI = BINARY ? LIMIT 2';
 
-    public static function read(int $id, string $dni, Usuari $user, ?callable $onProjection = null, ?SifInternalApiClient $scopedClient = null): string
+    public static function read(int $id, string $dni, Usuari $user, ?callable $onProjection = null, ?SifInternalApiClient $scopedClient = null, ?callable $onMethodFailure = null): string
     {
+        $stage = 'WEB_SCOPE';
         try {
             $scope=new ConnexioWeb();
             try {
@@ -30,10 +31,13 @@ final class IntranetEnrollmentPaymentReader
             // checks instead of duplicating them or inferring from invoices.
             require_once __DIR__ . '/SifInternalApiClient.php';
             [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
+            $stage = 'TRANSPORT';
             $client = $scopedClient ?? SifInternalApiClient::forStudentConsultation();
+            $stage = 'SIF_METHODS';
             $evidence = self::methodEvidence($id,
                 static fn (string $method): array =>
                     $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id], true));
+            $stage = 'WEB_DETAIL';
             require_once __DIR__ . '/Uc007InvoiceEntryPageTag.php';
             $invoiceEntry = Uc007InvoiceEntryPageTag::pageReady();
 
@@ -74,9 +78,11 @@ final class IntranetEnrollmentPaymentReader
                             } catch (Throwable) { $history=''; }
                         }
                     }
+                    $stage = 'RENDER';
                     $html = self::render($row, $evidence, $id, $invoiceEntry,
                         $onProjection === null && self::canOpenPayerManagement($row, $user), $onProjection === null ? ($history ?? '') : '');
                     // #2008: only a complete scoped read may populate the draft.
+                    $stage = 'PROJECTION';
                     if ($onProjection !== null && $evidence['review'] === [] && $html !== self::unavailable()) {
                         $onProjection(array_intersect_key($row, array_flip(['A_PAGAR','PAGAMENT','FACTURA_RELACIONADA']))
                             + ['direct_evidence'=>$evidence['matched']!==[]]);
@@ -89,11 +95,48 @@ final class IntranetEnrollmentPaymentReader
                 if ($web->connexio instanceof mysqli) $web->desconectarBD();
             }
         } catch (Throwable $error) {
+            if ($onProjection !== null) {
+                error_log('INTRA_CANCELLATION_PAYMENT stage='.$stage.' class='.get_class($error).' code='.(int)$error->getCode());
+                if ($stage==='SIF_METHODS' && $onMethodFailure !== null) {
+                    $failure=isset($client)?$client->cancellationLookupFailure():null;
+                    $onMethodFailure($failure['status']??(int)$error->getCode(),$failure['reference']??'');
+                }
+                // Only the cancellation projection needs the three WEB columns.
+                // Keep the full SIF evidence requirement even if optional fields fail.
+                if ($stage==='WEB_DETAIL' && $evidence['review'] === []
+                    && !in_array((int)$error->getCode(),[401,403,404,409],true)) {
+                    try {
+                        $snapshot = self::withdrawalAmounts($id,$dni);
+                        $onProjection($snapshot + ['direct_evidence'=>$evidence['matched']!==[]]);
+                        return '<p>Imports de la matrícula verificats. El detall ampliat del pagament no està disponible.</p>';
+                    } catch (Throwable $failure) {
+                        error_log('INTRA_CANCELLATION_PAYMENT stage=WEB_AMOUNTS class='.get_class($failure).' code='.(int)$failure->getCode());
+                    }
+                }
+            }
             // Academic details remain available; no fallback to legacy
             // payment data, no exception messages, identifiers or links.
             error_log('INTRA_DEV_ENROLLMENT_PAYMENT_READ_UNAVAILABLE class=' . get_class($error));
             return self::unavailable();
         }
+    }
+
+    private static function withdrawalAmounts(int $id,string $dni): array
+    {
+        $web=new ConnexioWeb();
+        $web->connectarBD();
+        try {
+            $stmt=$web->prepareIndependent('SELECT A_PAGAR,PAGAMENT,FACTURA_RELACIONADA FROM inscripcions
+                WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2');
+            try {
+                if (!$stmt->bind_param('is',$id,$dni) || !$stmt->execute() || !$stmt->store_result()
+                    || $stmt->num_rows!==1 || !$stmt->bind_result($price,$paid,$invoice)
+                    || $stmt->fetch()!==true || $stmt->errno!==0) {
+                    throw new RuntimeException('Matrícula no verificada',409);
+                }
+                return ['A_PAGAR'=>$price,'PAGAMENT'=>$paid,'FACTURA_RELACIONADA'=>$invoice];
+            } finally { $stmt->close(); }
+        } finally { $web->desconectarBD(); }
     }
 
     /** Optional reference tariff. Missing or ambiguous data must not disable the existing editor. */

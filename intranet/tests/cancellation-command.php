@@ -234,3 +234,29 @@ foreach (['final_ticket','course_cancellation'] as $origin) {
     verify2008($completed->invoke(null,$ref,[$origin=>'bound']+$canonical)===['ok'=>true,'phase'=>'COMPLETE']);
 }
 echo "OK completed individual cancellation projection\n";
+
+// A balance is not the signed payment-method evidence needed by a command.
+$balanceReply=['ok'=>true,'read_only'=>true,'coverage'=>'SELECTED_ENROLLMENT_BALANCES',
+    'rows'=>[['id'=>123,'status'=>'WEB_ONLY','total_cents'=>9000,'paid_cents'=>3000,'pending_cents'=>6000]]];
+foreach (['WEB_ONLY','RECEIPTS_MATCHED'] as $status) {
+    $balanceReply['rows'][0]['status']=$status;
+    $projection=['display_balance'=>IntranetCancellationModal::displayBalance(123,$balanceReply)];
+    $html=IntranetCancellationModal::render(true,['INSCRIT'=>'1','projection'=>$projection]);
+    foreach (['90,00 €','30,00 €','60,00 €','Només consulta','data-paid=""','Referència de factura WEB no verificada'] as $value)
+        verify2008(str_contains($html,$value));
+    foreach (['data-prepare','name="prisma-baixa"','data-mail="NO_PAYMENT"','Sense referència de factura a WEB'] as $value)
+        verify2008(!str_contains($html,$value));
+}
+foreach ([['id'=>124],['pending_cents'=>5999],['paid_cents'=>null]] as $change) {
+    $bad=$balanceReply;
+    $bad['rows'][0]=$change+$bad['rows'][0];
+    try {
+        IntranetCancellationModal::displayBalance(123,$bad);
+        throw new RuntimeException('Invalid balance accepted');
+    } catch (UnexpectedValueException) {}
+}
+foreach (['NOT_APPLICABLE','REVIEW'] as $status) {
+    $balanceReply['rows']=[['id'=>123,'status'=>$status,'total_cents'=>null,'paid_cents'=>null,'pending_cents'=>null]];
+    verify2008(IntranetCancellationModal::displayBalance(123,$balanceReply)===null);
+}
+echo "PASS withdrawal balance display, scope and command isolation\n";
