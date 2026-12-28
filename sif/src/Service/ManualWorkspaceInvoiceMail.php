@@ -642,8 +642,11 @@ final class ManualWorkspaceInvoiceMail
         $pending=$link['pending_cents']??null;
         if(($link['state']??null)!=='ACTIVE'||($link['eligible']??null)!==true||!empty($link['review_required'])
             ||($link['uuid_factura']??null)!==$invoice||($link['fiscal_document']??null)!==$invoice
-            ||($link['shared_invoice_count']??null)!==0||!is_int($pending)||$pending<=0||$pending>$total
+            ||!in_array($link['shared_invoice_count']??null,[0,1],true)
+            ||(($link['shared_invoice_count']??null)===1&&!in_array($link['kind']??null,['PACK','GRUP'],true))
+            ||!empty($link['partial_coverage'])||!is_int($pending)||$pending<=0||$pending>$total
             ||!is_string($link['url']??null))return null;
         return ['ready'=>true,'pending'=>ManualLinkedSettlementPolicy::money($pending),'url'=>$link['url']];
     }
 }
+

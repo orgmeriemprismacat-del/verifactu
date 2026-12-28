@@ -11,6 +11,7 @@ $member=['ID'=>15,'IDPAG'=>701,'TOTAL'=>'50.00'];
 $web=['ID'=>11,'IDPAG'=>701,'TIPUS_INSC'=>null,'DATA_BAIXA'=>null,'TIPUS_DESC'=>0,'VALID_DESC'=>1,'USOC_PAYMENT_MODEL'=>null,'A_PAGAR'=>'50.00','PAGAMENT'=>'20.00'];
 $a=Scope::memberScope(11,$member,2000,$web);
 check($a===['id_insc'=>11,'idpag'=>701,'line_id'=>15,'pending_cents'=>3000]);
+check(Scope::memberScope(11,$member,2000,array_replace($web,['TIPUS_INSC'=>'I']))===$a);
 $b=Scope::memberScope(12,array_replace($member,['IDPAG'=>702,'TOTAL'=>'100.00']),0,array_replace($web,['ID'=>12,'IDPAG'=>702,'A_PAGAR'=>'100','PAGAMENT'=>0]));
 $plan=Scope::summarize($invoice,[$a+['bank_review_required'=>false],$b+['bank_review_required'=>false]]);
 check($plan['pending_cents']===13000&&$plan['replacement_preflight_ready']&&!$plan['replacement_authorized']);
@@ -32,3 +33,4 @@ $rels=[['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'11','RELATION_TYPE'=>'ORIGIN',
 $single=\Prisma\Sif\Service\GroupedUc004Coverage::bind($map,$claims,$rels,['ID'=>15,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>11],$key);
 check($single[11]['SHARED_UC004']===false&&$single[11]['TOTAL']==='50.00');
 echo "UC004 invoice collection preflight: PASS\n";
+

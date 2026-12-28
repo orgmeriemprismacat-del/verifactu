@@ -17,8 +17,8 @@ $intra=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCE
 $db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
 $db->sqliteCreateFunction('UTC_TIMESTAMP',static fn()=> '2026-12-27 00:00:00',0);
 $db->sqliteCreateFunction('JSON_UNQUOTE',static fn($v)=>$v,1);
-$web->exec('CREATE TABLE inscripcions(ID INTEGER,IDPAG INTEGER,"ANY" INTEGER,MES INTEGER,CURS TEXT,NOM TEXT,COGNOMS TEXT,DNI TEXT,CORREU TEXT,A_PAGAR TEXT,PAGAMENT TEXT,FACTURA_RELACIONADA TEXT,"INSC CURS" TEXT)');
-$web->exec("INSERT INTO inscripcions VALUES(11,101,2027,1,'TEL','Anna','Garcia','A','a@example.test','80.00','0.00',NULL,'0'),(22,102,2027,1,'TEL','Pol','Fernandez','B','b@example.test','70.00','0.00',NULL,'0')");
+$web->exec('CREATE TABLE inscripcions(ID INTEGER,IDPAG INTEGER,"ANY" INTEGER,MES INTEGER,CURS TEXT,NOM TEXT,COGNOMS TEXT,DNI TEXT,CORREU TEXT,A_PAGAR TEXT,PAGAMENT TEXT,FACTURA_RELACIONADA TEXT,"INSC CURS" TEXT,TIPUS_INSC TEXT,TIPUS_DESC INTEGER,VALID_DESC INTEGER,USOC_PAYMENT_MODEL TEXT,DATA_BAIXA TEXT)');
+$web->exec("INSERT INTO inscripcions VALUES(11,101,2027,1,'TEL','Anna','Garcia','A','a@example.test','80.00','0.00',NULL,'0','I',0,1,NULL,NULL),(22,102,2027,1,'TEL','Pol','Fernandez','B','b@example.test','70.00','0.00',NULL,'0','I',0,1,NULL,NULL)");
 $web->exec('CREATE TABLE curs("ANY" INTEGER,MES INTEGER,CURS TEXT,NOM_CURS TEXT,HORES TEXT,DATAI TEXT,DATAF TEXT)');
 $web->exec("INSERT INTO curs VALUES(2027,1,'TEL','Curs de prova','100','2027-01-01','2027-02-01')");
 $intra->exec('CREATE TABLE entitats(ID INTEGER,CIF TEXT,RAO TEXT,ADRECA TEXT,CP TEXT,POBLACIO TEXT,ID_RESP INTEGER)');
@@ -64,7 +64,8 @@ check($preview['economic_draft']===null,'V5/V6 preview contract has no new econo
 
 $changedMulti=$multiContext;$changedMulti['multiline']['course_discount']='19.00';
 check($commands->preview([11,22],7,'operator',$changedMulti)['fingerprint']!==$multi['fingerprint'],'editing discount invalidates actual fiscal fingerprint');
-reject(fn()=>$commands->confirm([11,22],7,'operator',$multi['fingerprint'],$multiContext+['confirmed_fiscal_snapshot'=>true]),409,'direct multi-line confirmation fails closed');
+reject(fn()=>$commands->confirm([11,22],7,'operator',$multi['fingerprint'],$multiContext+['confirmed_fiscal_snapshot'=>true]),503,'confirmation without configured fiscal issuer fails closed as unavailable');
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineModel::assertIssueSupported($multi['payload']),409,'multiline payload without qualified initial owner fails closed');
 check(!$db->inTransaction() && (int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn()===0,'multiline preview and refused confirm leave no fiscal writes');
 
 putenv('SIF_ISSUER_ADDRESS');
@@ -125,3 +126,4 @@ putenv('SIF_INTERNAL_UC004_URL');putenv('SIF_INTERNAL_UC004_DOCUMENT_API_URL=htt
 reject(fn()=>SifUc004DocumentClient::resolveDevEndpoint(),503,'document resolver rejects PRE override');
 putenv('SIF_INTERNAL_UC004_DOCUMENT_API_URL');putenv('SIF_INTERNAL_UC004_DOCUMENT_SIGNED_PATH=/api/factures/other.php');
 reject(fn()=>SifUc004DocumentClient::resolveDevEndpoint(),503,'document resolver rejects wrong HMAC path');
+

@@ -167,7 +167,7 @@ final class InvoiceBeforePaymentCommandService
         }
 
         if ($this->issuer === null) {
-            throw new \RuntimeException('Invoice-before-payment issuer is not configured');
+            throw SifException::unavailable('Invoice-before-payment issuer is not configured');
         }
 
         // UC-069: the SIF recomputes the same immutable preview and verifies

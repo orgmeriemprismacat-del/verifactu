@@ -17,7 +17,7 @@ final class SifUc004InscriptionSearchHtml
             . '<thead><tr>'
             . '<th>ANY</th><th>MES</th><th>CURS</th><th>INSCRIT</th>'
             . '<th>NOM</th><th>COGNOMS</th><th>DNI</th><th>A PAGAR</th>'
-            . '<th>IDPAG</th><th>ACCIONS</th>'
+            . '<th>IDPAG</th><th>TIPUS</th><th>ACCIONS</th>'
             . '</tr></thead><tbody>';
 
         foreach ($rows as $row) {
@@ -50,6 +50,7 @@ final class SifUc004InscriptionSearchHtml
             $output .= '<td>' . self::escape($row['dni'] ?? '') . '</td>'
                 . self::cell($row, 'apagar', $id)
                 . '<td>' . self::escape($row['idpag'] ?? '') . '</td>'
+                . self::cell($row, 'kind', $id)
                 . '<td><i id="add-insc-' . $id . '" '
                 . 'class="material-icons add-inscripcio" '
                 . 'role="button" tabindex="0" aria-label="Afegeix la inscripció">add_circle</i></td></tr>';
@@ -73,3 +74,4 @@ final class SifUc004InscriptionSearchHtml
         return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
+

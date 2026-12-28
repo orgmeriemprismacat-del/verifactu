@@ -1,3 +1,7 @@
+## 2026-12-28 · DEC-UC004-DEMO-2026-12-29-01 — Abast de demostració
+
+**Acord exprés de Meriem:** prioritzar UC004/FAC-009/FAC-037 ordinaris per separat per a la demo 29/12, conservar mateixa edició/curs, mode transitori i flags intactes. Tipus comercial i selecció revalidats, encaminament V7 PACK/GRUP/USOC finançat sense ajustos, responsable només factura sense bloqueig d'ACL de manteniment, link individual I i correu v5 amb un únic document PACK/GRUP acreditat. Emissor absent 503 explícit. 16 Node, 123 marcadors PHP pur, 30 SQLite i 11 PHP lint PASS locals; QA DEV/SMTP/PDF/TPV físics NV. Checkout TPV parcial públic pendent i PACK multiedició sense cobertura a revisar; els casos heterogenis i històrics complexos ajornats no es declaren validats. [Decisió](DEC-UC004-DEMO-2026-12-29-01.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/UC004-DEMO-DEV-2026-12-29.md). NO GO fins proves reals.
+
 ## 2026-12-28 · FAC-001 · Transport Workspace i Comvive del perfil migrat
 
 Correcció expressa de Meriem: Secretaria és Workspace, no Comvive; respectar la migració i MailConfig. SUPERADA PARCIALMENT la limitació Comvive-only a FAC-001 manual DEV QA; mateixa política de destinació, gate i transport central per domini, no canvis a constants/gates generals. Evidència SMTP_PROFILE_INVALID ref 75260356f61c808a. [Decisió i proves](./DEC-SIF-FAC001-RECTIFICADES-INCIDENCIES-2026-12-28-01.md#seguiment-real-dev-secretaria-migrada-a-google-workspace-28122026). PHP WASM/Node PASS, SMTP real NV.
