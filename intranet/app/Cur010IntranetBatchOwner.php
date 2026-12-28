@@ -14,6 +14,7 @@ require_once __DIR__.'/IntranetEnrollmentPaymentReader.php';
 final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
 {
     private ?array $manifest=null;
+    private ?array $root=null;
     public function __construct(private PDO $web,private Cur010IntranetEconomicPort $pay,private object $intranet,
         private Usuari $user,private SifInternalApiClient $client,private bool $resume) {}
     private function guard():bool {return $this->manifest!==null&&$this->pay->admitted();}
@@ -23,6 +24,57 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
     {$b=random_bytes(16);$b[6]=chr(ord($b[6])&15|64);$b[8]=chr(ord($b[8])&63|128);return vsprintf('%s%s-%s-%s-%s-%s%s%s',str_split(bin2hex($b),4));}
     private static function request(array $m,array $c):string
     {return 'CANCEL-'.substr(hash('sha256','CUR010:UC006:'.$m['event_uuid'].':'.$c['child_key']),0,32);}
+    /** The root is the committed PAY HMAC open result, never POST or a
+     * reconstruction from WEB. Its immutable bindings survive recovery. */
+    public static function validateOriginalRoot(array $root):void
+    {
+        $m=$root['manifest']??null;$requests=$root['baixa_requests']??null;
+        $valid=is_array($m)&&is_array($requests)&&is_array($m['children']??null)
+            &&array_is_list($m['children'])&&count($requests)===count($m['children'])
+            &&is_string($m['operation_id']??null)&&is_string($m['event_uuid']??null)
+            &&is_string($m['digest']??null);
+        if (!$valid) throw new DomainException('CUR010_CHILD_BINDING_UNVERIFIED',409);
+        $unsigned=$m;unset($unsigned['digest']);
+        if (!hash_equals($m['digest'],hash('sha256',json_encode($unsigned,JSON_THROW_ON_ERROR))))
+            throw new DomainException('CUR010_CHILD_BINDING_UNVERIFIED',409);
+        $last=0;
+        foreach ($m['children'] as $c) {
+            $id=$c['enrollment_id']??null;
+            if (!is_int($id)||$id<=$last||($c['original_state']??null)!=='0'
+                ||($c['child_key']??null)!==CourseCancellationPreview::childKey($m['operation_id'],$id)
+                ||($requests[$id]??null)!==self::request($m,$c))
+                throw new DomainException('CUR010_CHILD_BINDING_UNVERIFIED',409);
+            $last=$id;
+        }
+    }
+
+    /** Pure selection of the exact persisted ordinary child. A specialist
+     * cannot enter UC006 through this reader. No missing key is synthesized. */
+    public static function ordinaryChildHandoff(array $root,int $id,string $actor):array
+    {
+        $m=$root['manifest']??null;
+        if (is_array($m)&&($m['actor']??null)===$actor&&is_array($m['children']??null))
+            foreach ($m['children'] as $c) {
+                if (($c['enrollment_id']??null)!==$id||($c['commercial_owner']??'ORDINARY')!=='ORDINARY') continue;
+                $request=$root['baixa_requests'][$id]??null;
+                if (is_string($request)&&$request===self::request($m,$c))
+                    return ['manifest'=>$m,'child_key'=>$c['child_key'],'baixa_request'=>$request];
+            }
+        throw new DomainException('CUR010_CHILD_BINDING_UNVERIFIED',409);
+    }
+
+    /** Called only by the canonical child coordinator, after fresh PAY
+     * ordinary facts. No second HTTP read inside a locked WEB transaction. */
+    public function readOrdinaryChild(int $id,string $actor):array
+    {
+        if (!$this->guard()||$this->root===null||$this->root['manifest']!==$this->manifest)
+            throw new DomainException('CUR010_CHILD_BINDING_UNVERIFIED',409);
+        $handoff=self::ordinaryChildHandoff($this->root,$id,$actor);
+        if (!$this->childFence(IntranetCancellationCommand::batchBinding($handoff,$id,$actor),$id,$actor))
+            throw new DomainException('CUR010_CHILD_BINDING_UNVERIFIED',409);
+        return $handoff;
+    }
+
     public function previewSource(array $command):array
     {
         $e=IntranetCourseStateManager::edition($command['edition']);
@@ -70,23 +122,27 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
             $opened=$this->pay->call('open',['candidate'=>$candidate,'previous'=>$command['from'],
                 'fingerprint'=>$fingerprint,'resume'=>$this->resume]);
             if (isset($opened['status'])) return $opened; // original terminal ACK
-            $this->manifest=$opened['root']['manifest']??null;
             try {
-                $this->need(is_array($this->manifest)&&$this->guard());
+                $root=$opened['root']??null;
+                if (!is_array($root)) throw new DomainException('CUR010_CHILD_BINDING_UNVERIFIED',409);
+                self::validateOriginalRoot($root);
+                $this->root=$root;$this->manifest=$root['manifest'];
+                $this->need($this->guard());
                 $m=$this->manifest;$result=$run($m);
                 if (($result['status']??null)==='ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE')
                     return $this->pay->call('terminal',['proof'=>CourseCancellationBatchPlan::terminalEvidence($m,$this->facts($m))]);
                 return $result;
-            } finally {$this->manifest=null;}
+            } finally {$this->manifest=null;$this->root=null;}
         },$this->resume);
     }
     public function childFence(array $binding,int $id,string $actor):bool
     {
-        if (!$this->guard()||$this->manifest['actor']!==$actor) return false;
+        if (!$this->guard()||$this->root===null||$this->root['manifest']!==$this->manifest||$this->manifest['actor']!==$actor) return false;
         $m=$this->manifest;
-        foreach ($m['children'] as $c) if ($c['enrollment_id']===$id)
+        foreach ($m['children'] as $c) if ($c['enrollment_id']===$id&&($c['commercial_owner']??'ORDINARY')==='ORDINARY'
+            &&($this->root['baixa_requests'][$id]??null)===self::request($m,$c))
             return $binding===['operation_id'=>$m['operation_id'],'event_uuid'=>$m['event_uuid'],'manifest_digest'=>$m['digest'],
-                'edition_id'=>$m['edition_id'],'child_key'=>$c['child_key'],'baixa_request'=>self::request($m,$c)];
+                'edition_id'=>$m['edition_id'],'child_key'=>$c['child_key'],'baixa_request'=>$this->root['baixa_requests'][$id]];
         return false;
     }
     private function method(int $id):?string
@@ -107,7 +163,7 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
     }
     private function ordinary(array $m,array $c,array $p,array $progress):array
     {
-        $id=$c['enrollment_id'];$binding=['manifest'=>$m,'child_key'=>$c['child_key'],'baixa_request'=>self::request($m,$c)];
+        $id=$c['enrollment_id'];$binding=self::ordinaryChildHandoff($this->root,$id,$m['actor']);
         $this->need($this->guard()&&IntranetCancellationCommand::readBatchProgress($this->web,$binding,$id,$m['actor'])===$progress);
         $phase=$progress['job']['phase']??null;
         $this->need(($p['case_exists']??false)===false||$progress['job']!==null);
@@ -135,7 +191,7 @@ final class Cur010IntranetBatchOwner implements CourseCancellationBatchOwner
         foreach ($m['children'] as $c) {
             $id=$c['enrollment_id'];$owner=$c['commercial_owner']??'ORDINARY';
             if ($owner==='ORDINARY') {
-                $binding=['manifest'=>$m,'child_key'=>$c['child_key'],'baixa_request'=>self::request($m,$c)];
+                $binding=self::ordinaryChildHandoff($this->root,$id,$m['actor']);
                 $progress[$id]=IntranetCancellationCommand::readBatchProgress($this->web,$binding,$id,$m['actor']);
             } elseif (in_array($owner,['PACK','GRUP','USOC','REGAL'],true)) $special=true;
         }

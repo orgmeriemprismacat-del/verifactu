@@ -47,7 +47,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
      * durable root/facts, approvals and notice/edition owners. No public
      * registration or control activation. */
     public static function withCanonicalChildren(CourseCancellationBatchOwner $owner,Usuari $user,
-        SifInternalApiClient $client,Closure $assertEditionFence):self
+        Closure $readChild,Closure $assertEditionFence):self
     {
         require_once __DIR__.'/IntranetCancellationCommand.php';
         require_once __DIR__.'/PendingRefundInbox.php';
@@ -59,22 +59,17 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
             return is_string($value)?trim($value):'';
         };
         $name=trim($display($user->getNom()).' '.$display($user->getCognom()));
-        return new self($owner,static function(array $manifest,array $action,array $facts)use($user,$client,$actor,$roles,$name,$assertEditionFence):bool {
+        return new self($owner,static function(array $manifest,array $action,array $facts)use($user,$readChild,$actor,$roles,$name,$assertEditionFence):bool {
             if (($manifest['actor']??null)!==$actor) throw new DomainException('CUR010 actor differs',403);
             $id=$action['enrollment_id']??null;
             return self::canonicalChildStep($manifest,$action,$facts,
-                static fn(string $phase,?string $ticket):array=>IntranetCancellationCommand::runSignedCourseCancellationChild(
-                    $user,$id,$manifest['event_uuid'],$manifest['edition_id'],$phase,$ticket,$client,$assertEditionFence),
-                static function()use($actor,$roles,$name,$manifest,$id,$assertEditionFence):array {
+                static fn(string $phase,?string $ticket):array=>IntranetCancellationCommand::runCourseCancellationChild(
+                    $user,$id,$phase,$ticket,$readChild,$assertEditionFence),
+                static function()use($actor,$roles,$name,$manifest,$id,$readChild,$assertEditionFence):array {
                     // Same exact SIF persisted child and current lease just
                     // before calling the canonical FAC044 inbox. Its native
                     // ACL/projection owner continues to enforce its own gate.
-                    $child=null;
-                    foreach ($manifest['children'] as $entry) if ($entry['enrollment_id']===$id) $child=$entry;
-                    if ($child===null) throw new DomainException('CUR010 child absent',409);
-                    $binding=['operation_id'=>$manifest['operation_id'],'event_uuid'=>$manifest['event_uuid'],
-                        'manifest_digest'=>$manifest['digest'],'edition_id'=>$manifest['edition_id'],'child_key'=>$child['child_key'],
-                        'baixa_request'=>'CANCEL-'.substr(hash('sha256','CUR010:UC006:'.$manifest['event_uuid'].':'.$child['child_key']),0,32)];
+                    $binding=IntranetCancellationCommand::batchBinding($readChild($id,$actor),$id,$actor);
                     if ($assertEditionFence($binding,$id,$actor)!==true) throw new DomainException('CUR010 fence lost',409);
                     $result=PendingRefundInbox::reconcileCourseCancellationChild($actor,$roles,$name,
                         $manifest['event_uuid'],$manifest['edition_id'],$id);
@@ -201,7 +196,7 @@ final class CourseCancellationBatchExecutor implements IntranetCourseCancellatio
                 // re-enter through the root lookup, do not continue to mail.
                 $safe=in_array($e->getMessage(),['CUR010_ECONOMIC_API_UNAVAILABLE','CUR010_PAY_GATE','CUR010_PAY_ACL',
                     'CUR010_PAY_CONNECTION','CUR010_LEASE_LOST','CUR010_ADMISSION_LOST','CUR010_ROSTER_CHANGED',
-                    'CUR010_SPECIALIST_LEASE_LOST','CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE'],true)
+                    'CUR010_SPECIALIST_LEASE_LOST','CUR010_SPECIALIST_EXECUTOR_UNAVAILABLE','CUR010_CHILD_OWNER_UNAVAILABLE','CUR010_CHILD_BINDING_UNVERIFIED'],true)
                     ?$e->getMessage():'OWNER_EXCEPTION';
                 error_log('CUR010 owner step failed action='.$candidate['action'].' reason='.$safe.' class='.get_class($e));
                 return self::uncertain($manifest,$facts,$e,'OWNER_STEP',[$candidate]);
