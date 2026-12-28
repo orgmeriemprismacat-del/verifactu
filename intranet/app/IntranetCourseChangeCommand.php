@@ -102,6 +102,16 @@ final class IntranetCourseChangeCommand
         return $rows[0]??null;
     }
 
+    /** Do not hand off to another owner until WEB confirms release.
+     * Retain an uncertain lock in the cleanup list until disconnect. */
+    private static function releaseOwnedLock(mysqli $db,array &$locks,string $expected):void
+    {
+        self::check(end($locks)===$expected);
+        $released=self::one($db,'SELECT RELEASE_LOCK(?) AS ok',[$expected]);
+        self::check((int)($released['ok']??0)===1);
+        array_pop($locks);
+    }
+
     private static function source(mysqli $db,int $id,string $dni,bool $lock=false):array
     {
         $r=self::one($db,'SELECT ID,IDPAG,DNI,GENERAT,ANY,MES,CURS,PERENNE,CERTIFICAT,DATA_BAIXA,`INSC CURS` AS state FROM inscripcions
@@ -428,7 +438,7 @@ final class IntranetCourseChangeCommand
         try {
             $db=$web->connexio;
             return self::publicState($db,self::source($db,$id,$dni),self::existing($db,$id),$actor)
-                +['execution_provider_present'=>is_file(dirname(__DIR__).'/private/course-change-runtime.php')];
+                +['execution_provider_present'=>self::localProviderPresent()];
         } catch (Throwable) { return $off+['availability_code'=>'REQUEST_STATE_UNAVAILABLE']; }
         finally { $web->desconectarBD(); }
     }
@@ -503,12 +513,11 @@ final class IntranetCourseChangeCommand
                 $request=self::existing($db,$id);
                 self::check($request!==null&&$request['operation_key']===$key&&hash_equals($request['input_hash'],$hash));
             } elseif ($action==='resume') throw new RuntimeException('No hi ha cap sol·licitud confirmada.',409);
-            // The outer command lock serializes the original intent. Release the
-            // cancellation lock before the specialized owner acquires it.
-            $cancel=array_pop($locks);
-            $db->execute_query('SELECT RELEASE_LOCK(?)',[$cancel])->free();
             if ($request!==null&&$action!=='status') {
                 try {
+                    // The outer command lock serializes the original intent.
+                    // The specialized owner must acquire the cancellation lock.
+                    self::releaseOwnedLock($db,$locks,'intra-cancel-2008:'.$id);
                     // Advance the three original paid preparation checkpoints
                     // in the same confirmation when all real proofs exist.
                     // Stop on absent/unchanged proof or an unexpected phase;
@@ -529,9 +538,7 @@ final class IntranetCourseChangeCommand
                         &&getenv('SIF_TRANSITIONAL_COURSE_CHANGE_API_URL')) {
                         // SIF driver owns the same command lock on a dedicated
                         // WEB connection. Release before RPC; never hold across it.
-                        $commandLock=array_pop($locks);
-                        $released=self::one($db,'SELECT RELEASE_LOCK(?) AS ok',[$commandLock]);
-                        self::check((int)($released['ok']??0)===1);
+                        self::releaseOwnedLock($db,$locks,'intra-cc-command-2007:'.$id);
                         require_once __DIR__.'/SifInternalApiClient.php';
                         require_once __DIR__.'/IntranetPaymentLinkAuthorization.php';
                         $roles=IntranetPaymentLinkAuthorization::signedRolesFor($sessionUser);
@@ -680,6 +687,12 @@ final class IntranetCourseChangeCommand
             &&($prepared['scope']['paid_cents']??null)===0;
     }
 
+    private static function localProviderPresent():bool
+    {
+        $path=dirname(__DIR__).'/private/course-change-runtime.php';
+        return is_file($path)&&realpath($path)===$path&&!is_link($path)&&is_readable($path);
+    }
+
     /**
      * Fixed server-owned provider location; deliberately no sample provider
      * returning true. Absence of provider or evidence leaves the confirmed
@@ -691,7 +704,7 @@ final class IntranetCourseChangeCommand
         $path=dirname(__DIR__).'/private/course-change-runtime.php';
         $providers=[];
         if (file_exists($path)||is_link($path)) {
-            self::check(is_file($path)&&realpath($path)===$path&&!is_link($path));
+            self::check(self::localProviderPresent());
             $providers=require $path;
             self::check(is_array($providers));
         }

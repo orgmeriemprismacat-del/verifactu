@@ -87,11 +87,12 @@ assert(read('app/IntranetRuntimeEnvironment.php').includes("'INTRA_COURSE_CHANGE
 const commandOwner=read('app/IntranetCourseChangeCommand.php');
 for(const code of ['ENVIRONMENT_NOT_SUPPORTED','CONFIRMATION_DISABLED','WRITER_OR_JOURNAL_UNAVAILABLE','REQUEST_STATE_UNAVAILABLE',
     'WRITER_FENCE_UNAVAILABLE','WRITER_TRANSITION_UNVERIFIED','WRITER_PROFILE_MISSING','WRITER_PROFILE_UNAVAILABLE','WRITER_SESSION_UNAVAILABLE','JOURNAL_READ_UNAVAILABLE',
-    'ENROLLMENT_STORAGE','CHANGE_JOURNAL','REQUEST_JOURNAL','CANCELLATION_JOURNAL','WRITER_SQL_MODE']){
+    'ENROLLMENT_STORAGE','CHANGE_JOURNAL','REQUEST_JOURNAL','CANCELLATION_JOURNAL','NOTICE_JOURNAL','WRITER_SQL_MODE']){
     assert(commandOwner.includes("'"+code+"'"));
     assert(source.includes(code+':'));
 }
-assert(commandOwner.includes("'execution_provider_present'=>is_file("));
+assert(commandOwner.includes("'execution_provider_present'=>self::localProviderPresent()"));
+assert(commandOwner.includes("is_file($path)&&realpath($path)===$path&&!is_link($path)&&is_readable($path)"));
 assert(source.includes('confirmation.execution_provider_present===false'));
 assert(source.includes('Cal verificar les evidències econòmiques i de devolució abans de confirmar.'));
 console.log(`PASS ${reviewed} V9 review partitions, original fields, correlation reference and read/confirm diagnostics (no browser/DB)`);
@@ -124,7 +125,7 @@ assert(reader.includes('self::EVENT.$lock'));
 assert(reader.includes("IntranetCourseChangeNoticeData::eventScope($result['target'])"));
 assert(commandOwner.includes("if (!empty($review['target']['event'])&&!self::eligibleEvent($review)) return false;"));
 const canonicalTreatment=d=>({NONE:'',KEEP:'reserva',REFUND_ALL:'devolucio-total',REFUND_PART:'devolucio-parcial',LINK_HOLD:'reserva-vinculada',REFUND_PART_HOLD:'parcial-pendent',DECIDE_LATER:'decisio-pendent'})[d.choice];
-let eventTarget=false, reviewOverride={};
+let eventTarget=false, reviewOverride={}, sourceOverride={}, targetOverride={};
 const commands=[];
 const body=new Control('main'), pending=[];
 const frameTitle=new Control('h2');
@@ -134,7 +135,7 @@ const initial={id:1,state:'1',kind:'I',course:'A',year:2026,month:'12',original_
 const catalog=[initial,...['10','02'].map(month=>({year:2027,month,course:'A',title:'Destí'}))];
 scope.window.PrismaCourseChange.mount(body,{source:initial,catalog},()=>true,(target,draft)=>({
     done(fn){
-        pending.push(()=>fn({source:initial,target:{...target,title:'Destí',event:eventTarget},status:'NOT_AUTHORIZED',
+        pending.push(()=>fn({source:{...initial,...sourceOverride},target:{...target,title:'Destí',event:eventTarget,...targetOverride},status:'NOT_AUTHORIZED',
             edition_relation:'SAME_COURSE_CODE_OTHER_EDITION',review_version:'abc',
             commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,
                 origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:3000,origin_management_fee_cents:null,fee_issue:'MISSING'},
@@ -231,13 +232,30 @@ adjustButton.onclick();assert(!adjustPanel.hidden&&adjustButton['aria-expanded']
 adjustButton.onclick();assert(adjustPanel.hidden&&adjustButton['aria-expanded']==='false');
 console.log('PASS V9 controller: stale selection, preview and edit');
 
+// Identical tariffs/version cannot compensate for a different source or
+// destination identity, nor a course/jornada that changed since selection.
+for(const [sourcePatch,targetPatch] of [
+    [{course:'B'},{}],[{id:2},{}],[{year:2025},{}],
+    [{original_context:{...initial.original_context,event:true,event_scope:'a'.repeat(64)}},{}],
+    [{},{month:'02'}],[{},{event:true,event_scope:'a'.repeat(64)}]
+]) {
+    sourceOverride=sourcePatch;targetOverride=targetPatch;
+    go.onclick();pending.shift()();
+    assert(reviewPanel.hidden&&go.disabled&&commands.length===0);
+    assert.match(body.text,/Les dades han canviat/);
+    sourceOverride={};targetOverride={};
+    body.all().find(el=>el.label==='Torna a consultar').onclick();pending.shift()();
+    assert(!go.disabled);
+}
 eventTarget=true;
+body.all().find(el=>el.label==='Torna a consultar').onclick();pending.shift()();
 go.onclick();
 pending.shift()();
 assert.match(reviewPanel.text,/Jornada · Només previsualització/);
 assert(!reviewPanel.all().some(el=>el.label==='Confirma el canvi'));
 reviewPanel.all().find(el=>el.label==='Tornar a editar').onclick();
 eventTarget=false;
+body.all().find(el=>el.label==='Torna a consultar').onclick();pending.shift()();
 go.onclick();
 pending.shift()();
 const confirmButton=reviewPanel.all().find(el=>el.label==='Confirma el canvi');
@@ -623,7 +641,7 @@ assert(commandOwner.includes("($engines[$table]??null)==='InnoDB'")&&commandOwne
 const historyOwner=read('app/IntranetTransitionalCourseChangeContext.php');
 assert(historyOwner.includes('IntranetCourseChangeFeeHistory::predecessors('));
 assert(historyOwner.includes('!array_diff($origins,array_keys($seen))'));
-assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.22-uc071'));
+assert(read('app/pages/alumnes-mostrar-alumne.php').includes('alumnes-canvi-curs.js?ver=9.23-uc071'));
 console.log('PASS UC071 DEV 9.22 source contracts for SIF, WEB, history and writer (no PHP/network)');
 
 const batchStart=endpoint.indexOf("if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods')");
@@ -673,3 +691,41 @@ assert(source.includes("No hi ha cap factura vinculada a l’històric WEB anter
 assert(source.includes('Consulta limitada als 50 registres més recents.'));
 assert(pricing.includes("format_issue")&&pricing.includes("INTRA_PARAMS format="));
 console.log('PASS UC071 V9 discount owner, typed history, tariff diagnosis (source contracts)');
+
+const release=commandOwner.slice(commandOwner.indexOf('private static function releaseOwnedLock'),commandOwner.indexOf('private static function source('));
+assert(release.includes('end($locks)===$expected'));
+assert(release.indexOf('SELECT RELEASE_LOCK(?) AS ok')<release.indexOf('self::check((int)'));
+assert(release.indexOf('self::check((int)')<release.indexOf('array_pop($locks)'));
+const run=commandOwner.slice(commandOwner.indexOf('public static function run('),commandOwner.indexOf('public static function confirmationBlock('));
+assert(run.indexOf("self::releaseOwnedLock($db,$locks,'intra-cancel-2008:'.$id)")<run.indexOf('self::advance('));
+assert(run.indexOf("self::releaseOwnedLock($db,$locks,'intra-cc-command-2007:'.$id)")<run.indexOf('->advanceTransitionalCourseChange'));
+assert(run.includes('array_reverse($locks)')&&run.includes('finally {$web->desconectarBD();}'));
+console.log('PASS UC071 9.23 source/edition/event identity and WEB lock handoff (controller/source fixtures)');
+
+const fraction=(number,total)=>({number,total,type:'F1',direct:true,exclusive:true,historical:false,before_payment:false,corrects:[],
+    lines:[{label:'Curs',amount:total}],allocations:[{type:'CHARGE',amount:total}],pdf:[]});
+const fractions=[fraction('FIXTURE-1','60.00'),fraction('FIXTURE-2','40.00')];
+function fractionPanel(rows,price,paid=10000,fee=0,incomplete=false) {
+    const panel=new Control('main');
+    documents(panel,{economic_evidence:{status:'DOCUMENTS_ONLY',incomplete,rows}},{title:'Destí'},
+        {origin_price_cents:10000,target_price_cents:price,rule:'STANDARD'}, {},
+        {price,fee,paid,adjustment:0,due:price+fee-paid},'REVIEW');
+    return panel;
+}
+for(const [price,fee] of [[7000,0],[12000,0],[8000,1500]]) {
+    const panel=fractionPanel(fractions,price,10000,fee);
+    assert.match(panel.text,/2 factures cobrades/);
+    assert.match(panel.text,/Rectificativa orientativa · FIXTURE-1.*−?[-]?60,00.*Rectificativa orientativa · FIXTURE-2.*−?[-]?40,00/);
+    assert.match(panel.text,/Import de destí cobert \(orientatiu\)/);
+    assert.match(panel.text,/cada rebut, titular i fracció/);
+    assert.doesNotMatch(panel.text,/Nova factura de destí/);
+}
+assert.doesNotMatch(fractionPanel(fractions,10000).text,/Rectificativa orientativa/);
+assert.doesNotMatch(fractionPanel(fractions,8000,9000).text,/Rectificativa orientativa/);
+assert.doesNotMatch(fractionPanel(fractions,8000,10000,0,true).text,/Rectificativa orientativa/);
+for(const patch of [{number:'FIXTURE-1'},{exclusive:false},{historical:true},{before_payment:true},{direct:false},
+    {allocations:[{type:'CHARGE',amount:'30.00'}]},{allocations:[{type:'REFUND',amount:'40.00'}]},
+    {lines:[{label:'Curs',amount:'50.00'}]},{corrects:['FIXTURE-1']}]) {
+    assert.doesNotMatch(fractionPanel([fractions[0],{...fractions[1],...patch}],7000).text,/Rectificativa orientativa/);
+}
+console.log('PASS multi-invoice V9 preview and nonexclusive/ambiguous/incomplete evidence refusal (DOM fixtures)');
