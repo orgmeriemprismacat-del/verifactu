@@ -85,6 +85,9 @@ final class Uc004MultilineInitialIssue
             if(InvoicePaymentLinkService::rows($sif,$sql.($sif->inTransaction()?' FOR UPDATE':''),[$idpag])!==[])
                 throw SifException::conflict('UC004 unresolved shared or individual TPV attempt');
         }
+        $originalGroup = $account['context']['group_original_pricing'] ?? null;
+        if ($originalGroup !== null && count(array_filter($scope, static fn($r)=>$r['kind']==='GRUP'))!==count($scope))
+            throw SifException::conflict('UC004 original group prices require homogeneous GRUP scope');
         $commercial=[];$leaseIds=$ids;
         if($families!==[]){
             if(!(new SharedReceiptRuntimePolicy())->enabled())
@@ -112,6 +115,9 @@ final class Uc004MultilineInitialIssue
                 $leaseIds=array_merge($leaseIds,$family['family_ids']);
             }
         }
+        if ($originalGroup===null && $scope!==[] && count(array_filter($scope, static fn($r)=>$r['kind']==='GRUP'))===count($scope)
+            && count(array_filter($commercial, static fn($f)=>$f['history']!==null))===0)
+            throw SifException::conflict('UC004 original group pricing unavailable; rebuild preview');
         $leaseIds=array_values(array_unique($leaseIds));sort($leaseIds,SORT_NUMERIC);
         // A processed notification is not, by itself, fiscal coverage.
         // Every old receipt on this IDPAG must have a proven family owner.
@@ -154,11 +160,12 @@ final class Uc004MultilineInitialIssue
      * is retained from the specialist builder, not copied from the F1 entity. */
     public static function qualifyFamily(array $account,array $scope,string $kind,int $idpag,array $snapshot,array $native,?array $history=null,bool $frozenGroup=false):array
     {
-        $products=[];
+        $products=[];$nativePrices=[];
         foreach($native['lines'] as $line){
             $id=(int)$line['source_id'];
             if(isset($products[$id]))throw SifException::conflict('UC004 duplicate commercial product');
             $products[$id]=Uc004MultilineEconomicPlan::cents($line['total']);
+            $nativePrices[$id]=[$line['import_base']??null,$line['discount_amount']??null,$line['total']??null];
         }
         $expected=array_keys($scope);sort($expected,SORT_NUMERIC);ksort($products,SORT_NUMERIC);
         if(array_diff($expected,array_keys($products))!==[])throw SifException::conflict('UC004 selected member missing from complete commercial family');
@@ -178,8 +185,13 @@ final class Uc004MultilineInitialIssue
         }
         ksort($items,SORT_NUMERIC);
         if(array_keys($items)!==array_keys($products))throw SifException::conflict('UC004 native product scope changed');
+        $original=$account['context']['group_original_pricing']??null;
+        $declared=$original===null?[]:array_column($original,null,'id_insc');
         foreach($products as $id=>$net){
             if(!isset($scope[$id]))continue;
+            if ($original!==null && ($kind!=='GRUP'||!$frozenGroup||!isset($declared[$id])
+                ||[$declared[$id]['base'],$declared[$id]['discount'],$declared[$id]['net']]!==$nativePrices[$id]))
+                throw SifException::conflict('UC004 original group pricing differs from accepted quote');
             $t=$account['targets']['M:'.$id];
             if($scope[$id]['kind']!==$kind||$t['idpag']!==$idpag||$t['gross']!==$net
                 ||!Uc004MultilineCommercialBinding::matchesPrice($t,$net)
@@ -294,3 +306,4 @@ final class Uc004MultilineInitialIssue
         return $this->hash;
     }
 }
+
