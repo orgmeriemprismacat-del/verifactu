@@ -128,6 +128,7 @@ final class ManualWorkspaceIndependentIssueService
                     'document_status'=>$this->pdfStatus($sif,$existing['UUID_FACTURA']),
                     'pdf_document_id'=>$this->readyPdfDocumentId($sif,$existing['UUID_FACTURA']),
                     'resguard_status'=>$this->resguardStatus($sif,$commandId,$existing['UUID_FACTURA']),
+                    'mail_worker_configured'=>TransitionalCronEnvironment::mailReady('MANUAL'),
                     'primary_mail'=>$this->primaryMailStatus($sif,$commandId,$existing['UUID_FACTURA']),
                     'receipt_mode'=>(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1?'NONE':(ManualIndependentTpvService::hasIssueIntent($sif,$commandId)?'TPV_INTENT':($historical!==null?'TPV_HISTORICAL':'BANK_DECLARED')),
                     'payment_status'=>$existing['ESTAT_COBRAMENT']??null,

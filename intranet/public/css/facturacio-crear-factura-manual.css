@@ -550,6 +550,80 @@
 .manual-invoice .manual-viewer-pdf{border:1px solid #d5dfe6;width:100%;height:75vh;background:white;margin-top:.75rem}
 .manual-invoice .manual-viewer-body .manual-inline{align-items:flex-end}
 
+/* FAC-036 · visual parity of linked and independent flow. */
+.manual-invoice #manual-linked-enrollment.manual-linked-active>#manual-enrollment-detail{border:0;padding:0;margin:0}
+.manual-invoice .manual-purchase-overview{grid-template-columns:minmax(0,1.85fr) minmax(210px,1fr);gap:22px;padding:18px 20px;align-items:start}
+.manual-invoice .manual-purchase-overview .manual-selected-purchase{display:block}
+.manual-invoice .manual-purchase-overview .manual-selected-purchase h4{font-size:11px;letter-spacing:.045em;text-transform:uppercase;color:#526b80}
+.manual-invoice .manual-purchase-overview .manual-selected-purchase h5{font-size:21px;font-weight:650;margin:5px 0}
+.manual-invoice .manual-purchase-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.manual-invoice .manual-purchase-actions .manual-button{min-height:32px;padding:7px 12px;font-size:12px}
+.manual-invoice .manual-purchase-overview .manual-purchase-detail{margin:12px 0 0}
+.manual-invoice .manual-purchase-overview .manual-purchase-member{padding:10px 0 0}
+.manual-invoice .manual-purchase-overview .manual-member-meta{margin:0;border:0;padding:0;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px}
+.manual-invoice .manual-purchase-overview .manual-member-meta dt{font-size:12px;color:#526b80}
+.manual-invoice .manual-purchase-overview .manual-member-meta dd{font-weight:600;margin:0}
+.manual-invoice .manual-purchase-side-totals{background:transparent;padding:0;border:0;gap:7px;justify-content:start}
+.manual-invoice .manual-purchase-side-totals>div{background:#edf2f6;border:0;border-radius:7px;padding:10px 13px;gap:8px;min-height:43px}
+.manual-invoice .manual-purchase-side-totals>div>span{font-size:12px;font-weight:650;letter-spacing:.015em}
+.manual-invoice .manual-purchase-side-totals>div>strong{font-size:19px;color:#34465b}
+.manual-invoice .manual-purchase-side-totals>div.pending,.manual-invoice .manual-purchase-side-totals>div.paid{border:0;margin:0;padding:12px 13px;flex-direction:row;align-items:center}
+.manual-invoice .manual-purchase-side-totals>div.pending{background:#fff1df;color:#875b15}
+.manual-invoice .manual-purchase-side-totals>div.pending strong{color:#875b15;font-size:23px}
+.manual-invoice .manual-purchase-side-totals>div.paid{background:#e2f3eb;color:#21664b}
+.manual-invoice .manual-purchase-side-totals>div.paid strong{color:#21664b;font-size:23px}
+.manual-invoice .manual-settlement-tiles>div.manual-tile-receipt{background:#edf0f3;border-color:#e0e4e9}
+.manual-invoice .manual-settlement-tiles>div.manual-tile-receipt strong{color:#465362}
+.manual-invoice .manual-settlement-tiles>div.manual-tile-settled{background:#e2f3eb;border-color:#cfe7da}
+.manual-invoice .manual-settlement-tiles>div.manual-tile-settled :is(span,strong){color:#21664b}
+.manual-invoice .manual-settlement-tiles>div.manual-tile-pending{background:#fff1df;border-color:#eedec4}
+.manual-invoice .manual-settlement-tiles>div.manual-tile-pending :is(span,strong){color:#875b15}
+.manual-invoice .manual-linked-collection > form > button[type="submit"]{justify-self:end;grid-column:1/-1}
+.manual-invoice .manual-linked-fiscal-next{display:block;width:max-content;max-width:100%;margin:12px 0 0 auto}
+.manual-invoice #manual-receipt-result .manual-settlement-summary{margin:4px 0}
+.manual-invoice #manual-receipt-result .manual-settlement-facts{margin-bottom:0}
+.manual-invoice .manual-linked-line .manual-line-label{display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:#40576c}
+.manual-invoice .manual-linked-line .manual-line-value{background:#fff;border:1px solid #d5dfe8;border-radius:5px;padding:8px 10px;overflow-wrap:anywhere;min-height:35px}
+.manual-invoice .manual-linked-line .manual-line-subtotal{border-top:1px solid #dce5eb;padding-top:8px}
+.manual-invoice .manual-linked-line .manual-line-body{align-items:start}
+.manual-invoice .manual-linked-fiscal-stage>button{margin:0 0 12px}
+.manual-invoice .manual-confirm-hero{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:8px}
+.manual-invoice .manual-confirm-hero>.material-icons{color:#496baa;font-size:40px}
+.manual-invoice .manual-confirm-hero h4{font-size:18px}
+.manual-invoice [data-step="6"]>:is(#manual-confirm-intro,#manual-sif-availability,#manual-aeat-confirmation,#manual-mail-confirmation,.manual-review-confirmations,.manual-issue-sample){max-width:760px;margin:12px auto;width:calc(100% - 24px)}
+.manual-invoice [data-step="6"]>.manual-confirm-actions{justify-content:center;flex-wrap:wrap;margin:15px auto}
+.manual-invoice #manual-invoice-issued-result{border-top:0;padding-top:0;margin:0 auto;max-width:900px}
+.manual-invoice #manual-invoice-issued-result>.manual-technical{max-width:760px;margin:10px auto}
+.manual-invoice #manual-invoice-issued-result>:is(#manual-document-result,#manual-primary-mail-status,#manual-optional-mail-pending){text-align:center}
+.manual-invoice .manual-mail-frame{max-width:680px;margin:14px auto;background:#fff;color:#293747;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;border:0}
+.manual-invoice .manual-mail-frame p{font-size:inherit;line-height:inherit}
+.manual-invoice .manual-mail-frame strong{color:inherit}
+.manual-invoice .manual-mail-frame .manual-mail-invoice-data{background:#f1f6fa;border:1px solid #dce5eb;border-radius:7px;padding:15px}
+@media(max-width:720px){.manual-invoice .manual-purchase-overview{grid-template-columns:1fr;padding:14px;gap:12px}.manual-invoice .manual-purchase-overview .manual-selected-purchase h5{font-size:18px}.manual-invoice .manual-linked-line .manual-line-body{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Center the complete committed result, and distinguish refresh from a new invoice. */
+.manual-invoice .manual-purchase-overview .manual-selected-purchase{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px}
+.manual-invoice .manual-purchase-actions{margin-top:0;justify-content:flex-end}
+.manual-invoice #manual-invoice-issued-result{text-align:center}
+.manual-invoice #manual-result-grid{text-align:left}
+.manual-invoice #manual-invoice-issued-result .manual-technical{text-align:center}
+.manual-invoice #manual-mail-queue-note{max-width:640px;margin:12px auto;color:#526b80}
+.manual-invoice .manual-result-refresh-status{text-align:center;margin:14px auto 3px;color:#51667a;font-size:12px}
+.manual-invoice .manual-result-refresh-status:empty{display:none}
+.manual-invoice #manual-reconcile:has(.material-icons){display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#496baa;font-weight:600}
+.manual-invoice #manual-reconcile .material-icons{font-size:18px}
+.manual-invoice #manual-new-invoice{background:#294779;border-color:#294779;color:#fff;font-weight:700}
+.manual-invoice #manual-invoice-issued-result #manual-view-issued{color:#496baa;background:#fff;border-color:#b3c2d5}
+.manual-invoice:has(#manual-invoice-issued-result:not([hidden])) #manual-return-search{display:none!important}
+.manual-invoice .manual-linked-result{text-align:center}
+.manual-invoice .manual-linked-result .manual-fiscal-result-summary{max-width:760px;margin:12px auto}
+.manual-invoice .manual-linked-result .manual-fiscal-result-summary>dl{text-align:left}
+.manual-invoice .manual-linked-result .manual-fiscal-result-summary>.manual-button{background:#294779;border-color:#294779;color:#fff;font-weight:700}
+.manual-invoice .manual-linked-result>.manual-button,.manual-invoice .manual-linked-result>a{margin:6px}
+.manual-invoice .manual-linked-result .manual-subsection{text-align:left}
+@media(max-width:720px){.manual-invoice .manual-purchase-overview .manual-selected-purchase{grid-template-columns:1fr}.manual-invoice .manual-purchase-actions{justify-content:flex-start}}
+.manual-invoice .manual-linked-result .manual-linked-refresh-button{border:0;background:transparent;color:#496baa;font-weight:600}
+.manual-invoice .manual-linked-refresh-status{margin:8px auto;color:#51667a;text-align:center}
+
 
 /* Issued invoice only: approved B+C layout, existing shell and palette. */
 .manual-invoice .manual-issued-viewer.manual-panel{max-width:1260px;margin:0 auto 30px;padding:0;background:transparent;border:0;box-shadow:none}

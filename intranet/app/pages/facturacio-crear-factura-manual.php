@@ -330,6 +330,7 @@ try {
         <div><strong>Factura i PDF</strong><span id="manual-pdf-status">No generats</span></div>
         <div><strong>Registre AEAT</strong><span id="manual-aeat-status">Pendent de confirmar</span></div>
         <div><strong>Correu de resguard</strong><span id="manual-resguard-status">No enviat</span></div>
+        <div id="manual-primary-mail-row" hidden><strong id="manual-primary-mail-label">Correu al destinatari</strong><span id="manual-primary-mail-status" hidden></span></div>
       </div>
         <details class="manual-technical"><summary>Referència tècnica</summary><p id="manual-issued-identity"></p></details>
         <div class="manual-inline" id="manual-issued-actions">
@@ -340,7 +341,7 @@ try {
         </div>
         <p id="manual-document-result" class="manual-note" role="status"></p>
         <div id="manual-issued-payment-link" hidden></div>
-        <p id="manual-primary-mail-status" class="manual-note" hidden></p>
+        <p id="manual-mail-queue-note" class="manual-note" hidden></p>
         <p id="manual-optional-mail-pending" class="manual-note" hidden>Quan el PDF estigui preparat, podràs decidir si vols enviar una còpia addicional. Actualitza l'estat amb el botó de comprovació.</p>
         <section id="manual-optional-mail" class="manual-subsection" hidden>
           <h4>Vols enviar una còpia de la factura?</h4>
@@ -358,7 +359,8 @@ try {
           <p id="manual-optional-result" class="manual-note" role="status"></p>
         </section>
       </section>
-      <div class="manual-inline">
+      <p id="manual-result-refresh-status" class="manual-note manual-result-refresh-status" role="status"></p>
+      <div class="manual-inline manual-confirm-actions">
         <button type="button" id="manual-issue" class="manual-button" disabled>Emetre factura amb el SIF</button>
         <button type="button" id="manual-reconcile" class="manual-button manual-outline" hidden>Comprovar resultat de l’emissió</button>
         <button type="button" id="manual-close-unissued" class="manual-button manual-outline" hidden>Tancar intent sense emissió</button>
