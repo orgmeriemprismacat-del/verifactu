@@ -13,7 +13,23 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
 {
     public function __construct(private array $config)
     {
-        foreach (['host', 'username', 'password', 'from_email'] as $name) {
+        // Only the explicit Google Workspace IP relay may omit SMTP AUTH.
+        // Existing generic authenticated configurations remain unchanged.
+        $relay = ($config['host'] ?? '') === 'smtp-relay.gmail.com';
+        if ($relay || ($config['smtp_auth'] ?? true) === false) {
+            if (!$relay || ($config['smtp_auth'] ?? false) !== false ||
+                (int)($config['port'] ?? 587)!==587 ||
+                strtolower((string)($config['security'] ?? 'tls'))!=='tls' ||
+                !filter_var($config['from_email'] ?? '',FILTER_VALIDATE_EMAIL) ||
+                strtolower(substr(strrchr($config['from_email'],'@'),1))!=='prisma.cat' ||
+                trim((string)($config['username'] ?? ''))!=='' ||
+                (string)($config['password'] ?? '')!=='') {
+                throw new \RuntimeException('Invalid Workspace relay configuration');
+            }
+            $this->config['smtp_auth']=false;
+            $this->config['username']=$this->config['password']='';
+        }
+        foreach ($relay ? ['host','from_email'] : ['host','username','password','from_email'] as $name) {
             if (trim((string) ($config[$name] ?? '')) === '') {
                 throw new \RuntimeException('SIF SMTP settings incomplete: ' . $name);
             }
@@ -156,7 +172,13 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         if ($mail->Port < 1 || $mail->Port > 65535) {
             throw new \RuntimeException('Invalid notification SMTP port');
         }
-        $mail->SMTPAuth = true;
+        $mail->SMTPAuth = ($this->config['smtp_auth'] ?? true) !== false;
+        $mail->SMTPDebug=0;
+        $mail->SMTPOptions=['ssl'=>['verify_peer'=>true,'verify_peer_name'=>true,'allow_self_signed'=>false]];
+        if (!$mail->SMTPAuth) {
+            $mail->Helo='prisma.cat';
+            $mail->Sender=(string)$this->config['from_email'];
+        }
         $mail->Username = (string) $this->config['username'];
         $mail->Password = (string) $this->config['password'];
         $mail->SMTPSecure = strtolower((string) ($this->config['security'] ?? 'tls')) === 'ssl'
