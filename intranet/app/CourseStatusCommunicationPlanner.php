@@ -23,6 +23,13 @@ final class CourseStatusCommunicationPlanner
         return $data[$key];
     }
 
+    private static function optionalText(array $data,string $key):string
+    {
+        if (!array_key_exists($key,$data)||($data[$key]!==null&&!is_string($data[$key])))
+            throw new InvalidArgumentException('Malformed snapshot field: '.$key);
+        return (string)$data[$key];
+    }
+
     private static function address(array $data, string $key): string
     {
         $value = self::field($data, $key);
@@ -412,7 +419,7 @@ final class CourseStatusCommunicationPlanner
             }
             $id = self::field($t, 'id');
             $corporate = self::address($t, 'corporate_email');
-            $tutorName = $name . ' ' . self::field($t, 'surname');
+            $tutorName = trim($name . ' ' . ($to==='ANUL·LAT'?self::optionalText($t,'surname'):self::field($t,'surname')));
             $name = self::h($name);
             $html = "<p>Hola, $name,</p>";
             $requires = ['TRANSITION_COMMITTED'];
@@ -437,8 +444,12 @@ final class CourseStatusCommunicationPlanner
             }
             $append($kind, $id, 'TUTOR_CORPORATE', $corporate, $secretary, $subject, $html, $requires, null, $tutorName, $secretaryName);
             if ($to !== 'PENDENT') {
-                $personal = self::address($t, 'personal_email');
-                $append($kind, $id, 'TUTOR_PERSONAL', $personal, $secretary, $subject, $html, $requires, null, $tutorName, $secretaryName);
+                // An absent optional personal mailbox is not an invalid
+                // corporate address. Never synthesize a replacement.
+                if ($to!=='ANUL·LAT'||trim(self::optionalText($t,'personal_email'))!=='') {
+                    $personal = self::address($t, 'personal_email');
+                    $append($kind, $id, 'TUTOR_PERSONAL', $personal, $secretary, $subject, $html, $requires, null, $tutorName, $secretaryName);
+                }
             }
         }
         if ($to === 'PENDENT' && $messages === []) {
@@ -457,11 +468,12 @@ final class CourseStatusCommunicationPlanner
                 }
                 $id = self::field($a, 'id');
                 $email = self::address($a, 'email');
-                $studentName = self::field($a, 'name') . ' ' . self::field($a, 'surname');
+                $last=$to==='ANUL·LAT'?self::optionalText($a,'surname'):self::field($a,'surname');
+                $studentName = trim(self::field($a, 'name') . ' ' . $last);
                 $name = self::h(self::field($a, 'name'));
-                $surname = self::h(self::field($a, 'surname'));
+                $surname = self::h($last);
                 $dni = self::field($a, 'document');
-                $phone = self::h(self::field($a, 'phone'));
+                $phone = self::h($to==='ANUL·LAT'?self::optionalText($a,'phone'):self::field($a,'phone'));
                 // Mandatory attribution: never accept a payment snapshot without its own enrollment identity.
                 if (self::field($a, 'payment_enrollment_id') !== $id) {
                     throw new InvalidArgumentException('Payment snapshot belongs to another enrollment');

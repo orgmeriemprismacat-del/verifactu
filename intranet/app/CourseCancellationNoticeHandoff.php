@@ -128,11 +128,19 @@ final class CourseCancellationNoticeHandoff
                 if (!is_string($m[$field]??null) || $m[$field]==='') throw new DomainException('CUR010_NOTICE_PLAN_REVIEW');
                 $envelope[$field]=$m[$field];
             }
+            // PAY seals dependencies in lexical order, not enrollment order.
+            // Normalize at the transport boundary before the first stage AND recovery.
+            $deps=$m['student_ack_keys']??[];
+            if (!is_array($deps)||!array_is_list($deps)) throw new DomainException('CUR010_NOTICE_PLAN_REVIEW');
+            foreach ($deps as $dep) if (!is_string($dep)||!preg_match('/^[a-f0-9]{64}$/D',$dep))
+                throw new DomainException('CUR010_NOTICE_PLAN_REVIEW');
+            if (count(array_unique($deps))!==count($deps)) throw new DomainException('CUR010_NOTICE_PLAN_REVIEW');
+            sort($deps,SORT_STRING);
             $intents[$key]=['key'=>$key,'kind'=>$kind,'role'=>$role,
                 'recipient_hash'=>hash('sha256',strtolower(trim($m['recipient']))),
                 'envelope_hash'=>hash('sha256',json_encode($envelope,JSON_THROW_ON_ERROR)),
                 'child_key'=>$m['cancellation_child_key']??null,'tutor_hash'=>$m['cancellation_tutor_hash']??null,
-                'student_ack_keys'=>$m['student_ack_keys']??[]];
+                'student_ack_keys'=>$deps];
         }
         ksort($intents,SORT_STRING);
         return array_values($intents);
@@ -177,7 +185,7 @@ final class CourseCancellationNoticeHandoff
             'course_title'=>(string)$e['NOM_CURS'],'month_text'=>$month->getNomMesArticle(),
             'start_date_text'=>$d->getPronomEl().$d->getDataLlarga(),'start_date_label'=>$d->getDataLlarga(),
             'next_dates'=>$labels,'students'=>$students,'tutors'=>self::readFrozenTutors($web,$manifest,$assertFence),
-            'mail'=>Cur010ActivationNoticeSnapshot::mailProfile($intranet,$operator)];
+            'mail'=>Cur010ActivationNoticeSnapshot::mailProfile($intranet,$operator,true)];
         if ($assertFence($web,$manifest)!==true) throw new DomainException('CUR010_NOTICE_FENCE_REVIEW');
         return self::prepare($manifest,$facts,$snapshot);
     }
