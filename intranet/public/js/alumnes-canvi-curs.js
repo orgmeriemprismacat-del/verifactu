@@ -250,7 +250,7 @@
             body.append(tr);
         });
     }
-    // Forecast only when one invoice covers this enrollment alone and its payments reconcile.
+    // Forecast only from exclusive SIF documents with reconciled payments.
     function adjustmentFlags(price,auto,fee,defaultFee,why) {
         const priceChanged=price!==auto, feeChanged=fee!==defaultFee;
         const required=priceChanged||feeChanged;
@@ -281,8 +281,12 @@
             }
             if(billed!==paid||paid>old) return review;
             const summary=numbers.size+' factures cobrades per un total de '+money(billed)+'. ';
-            return {text:summary+(total===old?'Cal verificar que el concepte i l’edició facturats continuen sent aplicables.':
-                'Cal revisar les línies de cada fracció amb el SIF abans de rectificar.')};
+            if(total===old) return {text:summary+'Cal verificar que el concepte i l’edició facturats continuen sent aplicables.'};
+            // Each document is individually covered. Do not construct one new
+            // invoice across distinct receipts/holders: SIF owns that split.
+            return {text:summary+'Possible rectificació de cada fracció, pendent de revisió fiscal.',
+                rectifications:ev.rows.map(doc=>({number:doc.number,amount:cents(doc.total),lines:doc.lines})),
+                covered:Math.min(paid,total)};
         }
         const f=ev.rows[0], amount=cents(f.total);
         if(f.direct!==true||!f.exclusive||!f.number||!/^F[12]$/.test(f.type)||f.corrects.length||!(amount>0)||
@@ -371,6 +375,16 @@
                 card.append(feedback);
             } else card.append(E('small','','PDF no disponible en aquest canal.'));
         });
+        if(plan.rectifications) {
+            plan.rectifications.forEach(f=>sheet('cc-rect','Rectificativa orientativa · '+f.number,
+                f.lines.map(l=>({label:l.label,amount:-cents(l.amount)})),-f.amount));
+            const coverage=block(list,'cc-doc cc-to','Import de destí cobert (orientatiu)');
+            row(coverage,'Total cobert',money(plan.covered),'sum');
+            if(a.price+a.fee>plan.covered)row(coverage,'Pendent de cobrament',money(a.price+a.fee-plan.covered));
+            if(a.paid>plan.covered)row(coverage,'Excés segons WEB',money(a.paid-plan.covered));
+            coverage.append(E('small','','El SIF ha de verificar cada rebut, titular i fracció abans de determinar les noves factures. No es pressuposa una factura única.'));
+            return;
+        }
         if(!plan.amount) return;
         const f=ev.rows[0];
         sheet('cc-rect','Rectificativa orientativa · '+f.number,f.lines.map(l=>({label:l.label,amount:-cents(l.amount)})),-plan.amount);
@@ -397,9 +411,17 @@
         if(split) list.append(E('p','','Els '+money(a.due)+' pendents de cobrament · cal verificar la facturació.'+
             (a.fee?' Despeses de gestió totals: '+money(a.fee)+'; cal verificar-ne l’atribució a les fraccions.':'')));
     }
+    function sameEdition(a,b) {
+        return !!a&&!!b&&String(a.year)===String(b.year)&&a.month===b.month&&a.course===b.course;
+    }
+    function sameEventProof(a,b) {
+        // A course and a jornada may share the same edition keys after a
+        // catalogue correction. An immutable review must not switch owners.
+        return (a?.event===true)===(b?.event===true)&&
+            (a?.event!==true||a.event_scope===b?.event_scope);
+    }
     function mount(body,data,current,read,legacy,command,reload,services={}) {
-        const catalog=data.catalog.filter(x=>!(String(x.year)===String(data.source.year)
-            && x.month===data.source.month && x.course===data.source.course));
+        const catalog=data.catalog.filter(x=>!sameEdition(x,data.source));
         let s=data.source, t=null, p=null, preflight=null, version=0, preparing=false;
         const editor=block(body,'cc9'), review=block(body,'cc9');
         const opened={invoices:false,moodle:false,tutor:true,pay:false,mailStudent:false,mailTutor:false};
@@ -733,9 +755,10 @@
             }
             read(target,draft).done(r=>{
                 if(!live())return;
-                if(!r||!r.commercial_preview||typeof r.review_version!=='string'||!r.review_version||r.status!=='NOT_AUTHORIZED'||!r.source||r.source.id!==s.id||!r.target||
-                    String(r.target.year)!==target.year||r.target.month!==target.month||r.target.course!==target.course||
-                    (draft&&(!r.review||r.review_version!==draft.version||!Array.isArray(r.review.mail)||!Array.isArray(r.review.notice))))return fail();
+                if(!r||!r.commercial_preview||typeof r.review_version!=='string'||!r.review_version||r.status!=='NOT_AUTHORIZED'||!r.source||r.source.id!==data.source.id||
+                    !sameEdition(r.source,data.source)||!r.source.original_context||!sameEdition(r.target,target))return fail({status:409});
+                if(draft&&(!r.review||r.review_version!==draft.version||!Array.isArray(r.review.mail)||!Array.isArray(r.review.notice)||
+                    !sameEventProof(r.source.original_context,s.original_context)||!sameEventProof(r.target,t)))return fail({status:409});
                 preparing=false; retry.hidden=true; done(r);
             }).fail(fail);
         }
@@ -1075,7 +1098,7 @@
                     const feedback=E('p','cc-status');feedback.setAttribute('role','status');
                     const target={year:String(t.year),month:t.month,course:t.course};
                     review.append(E('p','','La confirmació desa la sol·licitud. Els efectes econòmics i acadèmics requereixen comprovacions del servidor.'));
-                    if(confirmation.execution_provider_present===false) review.append(E('p','alert alert-warning','El proveïdor d’execució encara no està configurat. Es desarà la sol·licitud, però el canvi no es podrà executar fins que estigui disponible.'));
+                    if(confirmation.execution_provider_present===false) review.append(E('p','alert alert-warning','No s’ha detectat el proveïdor local d’execució. Si la sol·licitud queda pendent, cal reprendre-la amb les evidències independents del circuit.'));
                     if(a.fee>0) review.append(E('p','alert alert-warning','Les despeses estan desglossades en la sol·licitud. L’execució queda pendent de validar-ne la cobertura fiscal.'));
                     const confirm=button(reviewActions,'Confirma el canvi',()=>{
                         if(commanding||confirm.disabled||!current())return;
@@ -1108,6 +1131,7 @@
                         CHANGE_JOURNAL:'Cal verificar la disponibilitat i el motor InnoDB del diari de canvis.',
                         REQUEST_JOURNAL:'Cal verificar la disponibilitat i el motor InnoDB del registre de sol·licituds.',
                         CANCELLATION_JOURNAL:'Cal verificar la disponibilitat i el motor InnoDB del diari de baixes.',
+                        NOTICE_JOURNAL:'Cal verificar la disponibilitat i els permisos del diari d’avisos a la intranet.',
                         WRITER_SQL_MODE:'No s’ha pogut verificar el mode SQL estricte de la connexió de WEB.',
                         WRITER_OR_JOURNAL_UNAVAILABLE:'No es pot verificar la connexió autoritzada o el diari del canvi. Consulta el suport abans de repetir-ho.',
                         REQUEST_STATE_UNAVAILABLE:'No es pot verificar l’estat de la sol·licitud original. Reobre el modal abans de continuar.'
