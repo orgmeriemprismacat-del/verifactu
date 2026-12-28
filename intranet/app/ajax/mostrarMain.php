@@ -183,7 +183,9 @@ try {
         $web = new ConnexioWeb();
         try {
             $web->connectarBD();
-            $html=CourseStatusView::render(CourseStatusReader::options($web),$previewCsrf,$confirmationAuthorized);
+            $html=CourseStatusView::render(CourseStatusReader::options($web),$previewCsrf,$confirmationAuthorized,null,
+                $confirmationAuthorized && CourseStatusExecutionBridge::renderRecoveryAuthorized(),
+                $confirmationAuthorized ? CourseStatusExecutionBridge::renderCancellationDiagnostic() : null);
         } finally {
             if (isset($web->connexio) && $web->connexio instanceof mysqli) $web->desconectarBD();
         }

@@ -39,7 +39,7 @@ try {
     $childUnavailable=$status===409 && $e instanceof DomainException && $e->getMessage()==='CUR010_CHILD_OWNER_UNAVAILABLE';
     $reference=Cur010CommandDiagnostics::log($e,$input['request_id']??null,null,$status);
     echo json_encode(['status'=>$specialistUnavailable?'SPECIALIST_EXECUTOR_UNAVAILABLE':($childUnavailable?'CHILD_OWNER_UNAVAILABLE':match($status) {
-        401=>'SESSION_REQUIRED',403=>'ACCESS_DENIED',409=>in_array(Cur010CommandDiagnostics::classify($e),['CUR010_ADMISSION_BUSY','CUR010_ORIGINAL_ROOT_MISSING','CUR010_EDITION_BUSY'],true)?Cur010CommandDiagnostics::classify($e):'STALE_OR_UNAVAILABLE_EDITION',
+        401=>'SESSION_REQUIRED',403=>'ACCESS_DENIED',409=>in_array(Cur010CommandDiagnostics::classify($e),['CUR010_ADMISSION_BUSY','CUR010_ORIGINAL_ROOT_MISSING','CUR010_EDITION_BUSY','CUR010_ORIGINAL_RECOVERY_REQUIRED'],true)?Cur010CommandDiagnostics::classify($e):'STALE_OR_UNAVAILABLE_EDITION',
         405=>'METHOD_NOT_ALLOWED',413=>'BODY_TOO_LARGE',415=>'JSON_REQUIRED',
         422=>'INVALID_REQUEST',default=>Cur010CommandDiagnostics::classify($e),
     }),'execution_allowed'=>false,'reference'=>$reference,
