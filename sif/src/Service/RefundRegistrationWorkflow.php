@@ -603,6 +603,8 @@ final class RefundRegistrationWorkflow
     private function sourceSnapshot(array $evidence, string $caseId, string $decision, string $actor,array $roles=[]): array
     {
         $transitional = ($this->config['refund_registration']['transitional_only'] ?? false) === true;
+        if(!$transitional&&($evidence['beneficiary']['type']??null)===Fac044OriginalTpvReturn::BENEFICIARY)
+            throw SifException::forbidden('Original TPV destination is limited to transitional FAC044');
         if (!$transitional && (str_starts_with($decision, 'FAC044:')||RefundRegistrationReservationScope::selectors($evidence['allocations'])['cases']!==[])) {
             throw SifException::forbidden('FAC044 requires the transitional refund boundary');
         }
@@ -625,7 +627,7 @@ final class RefundRegistrationWorkflow
                 strtoupper($evidence['environment']), $evidence['source_evidence_sha256']))) {
                 throw SifException::conflict('Private receipt does not match the imported attestation');
             }
-            $reservation = RefundRegistrationPendingReservation::lock($this->db, $decision, $actor, $plan);
+            $reservation = RefundRegistrationPendingReservation::lock($this->db, $decision, $actor, $plan,$evidence);
             $mixed=Uc004MultilinePendingRefund::mixedScope($this->db,$this->config,$evidence,$actor);
             $specialist=Fac044SpecialistReceipt::prepare($this->db,$this->config,['actor_id'=>$actor,'roles'=>$roles],$evidence);
         }
@@ -648,6 +650,8 @@ final class RefundRegistrationWorkflow
         if ($transitional) {
             RefundRegistrationTransitionalScope::assertSources($sources,$memberEvidence);
             $selection = RefundRegistrationPendingReservation::assertSelection($reservation, $plan, $sources);
+            try{Fac044OriginalTpvReturn::assertSelection($this->db,$evidence,$selection);}
+            catch(\DomainException $e){throw SifException::conflict('Original TPV return must use directly allocated original funds');}
             return ['mode' => 'NEW', 'sources' => $sources, 'reservation' => $reservation, 'reserved_selection' => $selection]
                 +($mixed===[]?[]:['mixed_entity'=>$mixed])+($specialist===[]?[]:['specialist'=>$specialist]);
         }

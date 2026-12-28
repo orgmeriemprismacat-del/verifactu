@@ -1,5 +1,7 @@
 # DEC-FAC044-SIMPLIFICACIO-CIRCUIT-2026-12-28-01 · Circuit ordinari i diagnòstic de fonts
 
+> **SUPERADA PARCIALMENT PER** [DEC-FAC044-TPV-ORIGINAL-SENSE-TITULARITAT-2026-12-28-01](DEC-FAC044-TPV-ORIGINAL-SENSE-TITULARITAT-2026-12-28-01.md): només reserva directa i liquidació a l'instrument TPV original acreditat dins l'abast definit; la resta de decisions i salvaguardes continuen vigents.
+
 **ACORDADA (abast):** Meriem, 28/12/2026, demana simplificar Gestió de devolucions segons els casos amb/sense titularitat, adaptar el circuit a WEB, PAY i INTRANET i integrar-lo al main en mode transitori, cap flag activat, cap simulació operativa. Complementa [DEC-FAC044-ESSENTIAL-DEMO-2026-12-29](DEC-FAC044-ESSENTIAL-DEMO-2026-12-29.md) i [DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28](DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28.md). Es conserva expressament [DEC-INTRA-FAC044-AUTOMATIC-INTAKE-2026-12-26-01](DEC-INTRA-FAC044-AUTOMATIC-INTAKE-2026-12-26-01.md): no tornar a incorporar peticions manualment des de la UI.
 
 ## Distinció i propietaris

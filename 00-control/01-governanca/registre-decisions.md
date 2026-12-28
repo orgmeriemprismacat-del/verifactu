@@ -5936,3 +5936,8 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-PARITAT-D-RECUPERACIO-2026-12-28-01
 
 [Aprovació de Meriem i implementació](./DEC-CUR010-PARITAT-D-RECUPERACIO-2026-12-28-01.md): excloure D de l'impacte segons cens original, impacte només al resum d'anul·lació, recuperació manual només Developer i diagnòstic PHP real sense cron. No es concedeix admissió sense acreditació ni es canvien flags. DEV real NV.
+
+
+### 28/12/2026 · DEC-FAC044-TPV-ORIGINAL-SENSE-TITULARITAT-2026-12-28-01
+
+**Acord exprés Meriem:** retorn al rebut original WEB o factura manual TPV nativa sense acreditar el titular nominal. [Decisió, límits i operació](./DEC-FAC044-TPV-ORIGINAL-SENSE-TITULARITAT-2026-12-28-01.md). SUPERADA PARCIALMENT la regla anterior de reserva amb titularitat per aquest cas. V3 REQUEST independent, abast original verificat PAY, liquidació UC028 al mateix instrument, no transferència ni lliure disposició; no crear falsos certificats. 10 comprovacions Node i dos checks JS, PHP/MySQL/DEV NV; cap flag, cap DDL, cap moviment. Pendents els motius reals dels 15 i els circuits fora d'abast.

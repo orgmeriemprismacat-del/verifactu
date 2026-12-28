@@ -133,8 +133,8 @@
     remember(result.case_id);
     acknowledgement.checked = false;
     summary.replaceChildren();
-    line('Titular acreditat', data.beneficiary.name + ' · ' + data.beneficiary.ref_masked);
-    line('Tipus de titular', data.beneficiary.type === 'PERSON' ? 'Persona' : data.beneficiary.type === 'ENTITY' ? 'Entitat' : data.beneficiary.type);
+    line(data.beneficiary.type === 'ORIGINAL_TPV' ? 'Destinació acreditada' : 'Titular acreditat', data.beneficiary.name + ' · ' + data.beneficiary.ref_masked);
+    line('Tipus de titular', data.beneficiary.type === 'PERSON' ? 'Persona' : data.beneficiary.type === 'ENTITY' ? 'Entitat' : data.beneficiary.type === 'ORIGINAL_TPV' ? 'TPV original' : data.beneficiary.type);
     line('Destinació', result.external_evidence_state === 'VERIFIED' ? 'Acreditada a la prova privada' : 'Pendent de revalidació de la prova privada');
     line('Import total retornat', data.amount + ' EUR');
     line('Canal i banc', data.method + ' · ' + data.bank);

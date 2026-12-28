@@ -23,10 +23,10 @@ final class RefundRegistrationPendingReservation
         return (int) $value;
     }
 
-    public static function lock(PDO $db, string $decision, string $actor, array $plan): array
+    public static function lock(PDO $db, string $decision, string $actor, array $plan,array $evidence=[]): array
     {
         $scope=RefundRegistrationReservationScope::selectors($plan['parts']);
-        if($scope['cases']===[])return self::lockSingle($db,$decision,$actor,$plan);
+        if($scope['cases']===[])return self::lockSingle($db,$decision,$actor,$plan,false,$evidence);
         $anchor=RefundRegistrationReservationScope::anchor($decision);
         $ids=RefundRegistrationReservationScope::caseIds($decision,$plan['parts']);
         if(count($ids)>1)RefundRegistrationReservationScope::assertSchema($db);
@@ -36,7 +36,7 @@ final class RefundRegistrationPendingReservation
             $parts=[];
             foreach($plan['parts'] as $part)if(isset($selected[$part['source_enrollment_id']]))$parts[]=$part;
             $n=RefundRegistrationReservationScope::cents($selected);
-            $reservation=self::lockSingle($db,'FAC044:'.$id,$actor,['parts'=>$parts,'amount'=>RefundRegistrationSourceResolver::amount($n)],true);
+            $reservation=self::lockSingle($db,'FAC044:'.$id,$actor,['parts'=>$parts,'amount'=>RefundRegistrationSourceResolver::amount($n)],true,$evidence);
             self::assertCaps($reservation,$selected);
             $cases[$id]=['case_id'=>$id,'version'=>$reservation['version'],'selection'=>$selected];
             $row=$reservation['case'];
@@ -49,7 +49,7 @@ final class RefundRegistrationPendingReservation
             'cases'=>$cases,'part_caps'=>$scope['parts'],'summary'=>$summary];
     }
 
-    private static function lockSingle(PDO $db, string $decision, string $actor, array $plan,bool $explicit=false):array
+    private static function lockSingle(PDO $db, string $decision, string $actor, array $plan,bool $explicit=false,array $evidence=[]):array
     {
         if (!$db->inTransaction()) throw new \LogicException('Reservation verification requires a transaction');
         self::require(preg_match('/^FAC044:([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/D', $decision, $m) === 1);
@@ -67,6 +67,8 @@ final class RefundRegistrationPendingReservation
         $case = RefundRegistrationSql::one($db, 'SELECT c.* FROM pending_refund_case c JOIN pending_refund_access a ON c.case_id=a.case_id
             WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE', [$id, $actor]);
         self::require($case !== null && in_array($case['state'], ['AUTHORIZED', 'IN_PROGRESS', 'PARTIAL'], true));
+        try{Fac044OriginalTpvReturn::assertCase($case,$evidence);}
+        catch(\DomainException $e){throw SifException::conflict('This reservation can only return to the original TPV order');}
         // A registered but not yet reconciled return still owns its reserve.
         // Do not allow another external receipt to spend that same authorization.
         self::require((new PendingRefundCases($db))->unlinkedRegistrationCandidates($id,$actor)===[]);

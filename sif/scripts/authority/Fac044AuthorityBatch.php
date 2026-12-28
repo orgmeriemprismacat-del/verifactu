@@ -70,7 +70,7 @@ final class Fac044AuthorityBatch
         if (!$ok) throw new \DomainException('FAC044 authority source input unavailable or changed');
     }
 
-    private function __construct(string $root,string $purpose,?\Closure $progress=null)
+    private function __construct(string $root,string $purpose,?\Closure $progress=null,bool $requestOnly=false)
     {
         self::need(PHP_SAPI==='cli'&&getenv('SIF_ENV')==='development'
             &&getenv('FAC044_SOURCE_ISSUER_DEV')==='1'&&in_array($purpose,['REQUEST','OWNERSHIP'],true));
@@ -89,7 +89,7 @@ final class Fac044AuthorityBatch
         $key=@openssl_pkey_get_private($this->read($this->root.'/'.strtolower($purpose).'.pem',32768));
         self::need($key instanceof \OpenSSLAsymmetricKey);
         if ($progress!==null) $progress('authority_pinned_key_match');
-        Fac044CourseOwnerSourceIssuer::assertKey($purpose,$key);
+        Fac044CourseOwnerSourceIssuer::assertKey($purpose,$key,$requestOnly);
         $this->key=$key;
     }
 
@@ -276,7 +276,7 @@ final class Fac044AuthorityBatch
             &&($approved['previous_sha256']===null||CourseReceiptOwnershipJournal::sha($approved['previous_sha256'])));
         $grants=$this->json($this->root.'/native-reduction-grants.json');
         $this->step='native_intake_live_scope_and_signature';
-        return self::transaction($sif,$web,function()use($id,$approved,$grants,$sif,$web):array {
+        $signed=self::transaction($sif,$web,function()use($id,$approved,$grants,$sif,$web):array {
             $issued=time();
             self::need($approved['valid_until']>=gmdate('Y-m-d H:i:s',$issued+900).'.000000');
             $fresh=PendingRefundIntakePreparation::prepareNativeReduction(
@@ -290,6 +290,7 @@ final class Fac044AuthorityBatch
             return PendingRefundIntakeSourceIssuer::signReviewed($pair,$fresh,'REQUEST',
                 hash('sha256',$pair['request']),$this->key);
         });
+        return $this->requestResult($signed,$id,$approved['previous_sha256']);
     }
 
     private function signIntake(string $id,string $path,PDO $sif,PDO $web):array
@@ -328,13 +329,22 @@ final class Fac044AuthorityBatch
             // of fiscal, receipt, protected amount or current ACL validation.
             return PendingRefundIntakeSourceIssuer::signReviewed($pair,$fresh,$this->purpose,$digest,$this->key);
         });
-        if ($this->purpose==='REQUEST') return $signed;
+        if ($this->purpose==='REQUEST') return $this->requestResult($signed,$id,$approved['previous_sha256']);
         $this->step='final_pair';
         PendingRefundApprovedIntake::forPublication($signed,$id,null);
         // Already signed pair, transport only. CAS digest is explicit for
         // renewal; publication will reject any stale/withdrawn request.
         return ['actor'=>null,'previous_sha256'=>$approved['previous_sha256'],
             'pair'=>json_encode($signed,JSON_THROW_ON_ERROR)];
+    }
+
+    /** V3 is a final transport envelope from REQUEST, not an owner certificate. */
+    private function requestResult(array $signed,string $id,?string $previous):array
+    {
+        $request=json_decode($signed['request'],true,16,JSON_THROW_ON_ERROR);
+        if(($request['schema']??null)!=='FAC044_DIRECT_SOURCE_V3')return $signed;
+        PendingRefundApprovedIntake::forPublication($signed,$id,null);
+        return ['actor'=>null,'previous_sha256'=>$previous,'pair'=>json_encode($signed,JSON_THROW_ON_ERROR)];
     }
 
     /**
@@ -387,7 +397,7 @@ final class Fac044AuthorityBatch
             $keyProgress=static function(string $step)use(&$state,$report):void {
                 $state['step']=$step;$report();
             };
-            $worker=new self($root,$purpose,$keyProgress);
+            $worker=new self($root,$purpose,$keyProgress,$stage!=='course-owner'&&$purpose==='REQUEST');
             $state['step']='source_scan';$report();
             $source=match($stage) {
                 'course-owner'=>$purpose==='REQUEST'?'course-owner-grants':'course-owner-requests',
