@@ -1,0 +1,14 @@
+# Gestió del pagador — reconciliació UC007 contextual (28/12/2026)
+
+Base auditada 08eab3e420c8bb7b11a61dad9aec2f348bc944bb; #2496 integrada i preservada. Meriem encarrega acabar la implementació i integrar a main exclusivament AL-021. Aplica la decisió vigent DEC-INTRA-CONSULTA-FACTURES-UC007-2026-12-28-01 al gestor, mantenint DEC-INTRA-PAGADOR-V2-TANCAMENT-2026-12-28-01 i DEC-INTRA-2179-DEUTE-SIMPLE-20261218. No s'aprova ni s'introdueix cap regla fiscal nova.
+
+- El gestor encara exigia UC042 + student economics per consultar factures vinculades. Ara, si UC007 està habilitat, reutilitza `IntranetEnrollmentInvoiceQuery::read`: permís independent de Factures, SELECT WEB exacte abans/després, HMAC i paginació canònics. La pàgina completa de factures és independent. Si UC007 denega, falla o no supera el preflight, es mostra no disponible; no es prova un altre canal. UC042 SELECTED_DOCUMENTS només és alternativa quan UC007 no habilitat, preservant validació dels flags booleans d'origen.
+- Paginació de fins a 20 documents (offset múltiple de 20 i màxim 1.000.000), el mateix actor/matrícula/IDPAG/versió de pagador; més/anteriors dins el gestor i resum de Pagament, sense confirmar ni crear/esborrar cap tiquet. També quan no hi ha pendent. Respostes alienes o obsoletes, duplicats i pàgines sense avanç no substitueixen una pàgina vàlida.
+- El projector contextual canònic de UC007 pot portar classificació parcial MINIMAL. Les classificacions positives visibles es preserven, i una fila amb flags negatius no es presenta com a factura ordinària acreditada: etiqueta neutra «Document fiscal». No traslladar dades de billing, PDF IDs ni imports com a deute. Documents/rectificació/descàrrega segueixen al propietari fiscal.
+- Cobertura prèvia, proposta fiscal i deute conserven els guards SIF existents; no relaxar permisos (inclòs el del gestor), OTP, titularitat ni estats. Cap canvi al motor de diners, PAY, codi original, fitxers generals de Consulta alumne, flags, DDL, secrets o desplegament.
+
+## Verificació
+
+PASS en l'entorn local: sintaxi JS del gestor i fixture DOM (no execució de navegador), `node intranet/tests/payer-v2-corrective.test.cjs` (5 blocs), `node intranet/tests/consulta-alumne-pay-invitation.test.cjs` (3 blocs, inclòs paginació i respostes obsoletes amb callbacks sintètics). Prova PHP `intranet/tests/payer-v2-fiscal.php` ampliada: offset/ID incorrectes, flags, no atribució, metadades privades i pàgina sense avanç. NV: PHP CLI/PDO, HTTP DEV, BD real, visibilitat FULL/MINIMAL/DENY amb usuari real i paritat visual; cap enviament ni cobrament. El desplegament autoritzat haurà d'invalidar la cache del JS.
+
+**Estat:** codi correctiu focal, AL-021 continua PARCIAL / NO GO operatiu fins a validació real. Es conserva el procediment REVIEW de #2496 i la limitació de l'ACK independent del transport SMTP.

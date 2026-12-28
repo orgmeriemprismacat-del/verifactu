@@ -294,6 +294,15 @@ final class IntranetPayerV2
             'contact_active'=>$version!=='','payer'=>$active[0]['PAYER_NAME']??'Alumne/a','email'=>$active[0]['PAYER_EMAIL']??'',
             'delivery'=>$current['delivery']??[],'profile'=>$current['payer_profile']??null,'version'=>$previewVersion];
         if ($op==='open') return $summary+['fiscal_documents'=>IntranetPayerFiscalContext::read($user,$id,$dni)];
+        if ($op==='fiscal_page') {
+            // Read only: keep the exact current actor/enrollment/IDPAG context
+            // and existing invoice ACL, including when there is no debt.
+            if (count($in)!==5||!is_string($in['version']??null)||!hash_equals($previewVersion,$in['version'])
+                ||!is_int($in['offset']??null)||$in['offset']<0||$in['offset']>1000000||$in['offset']%20!==0)
+                throw new RuntimeException('Pàgina documental no disponible. Reconsulta el pagador.',409);
+            return ['enrollment_id'=>$id,'version'=>$previewVersion,
+                'fiscal_documents'=>IntranetPayerFiscalContext::read($user,$id,$dni,$in['offset'])];
+        }
         if ($op==='withdraw_preview') {
             if (($in['version']??null)!==$previewVersion || !$summary['withdrawal_available']
                 || !is_string($in['reason']??null)) throw new RuntimeException('Torna a consultar el pagador.',409);

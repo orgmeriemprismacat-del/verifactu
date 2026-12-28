@@ -102,3 +102,19 @@ const recover=svc.slice(svc.indexOf('public static function reconcileDirectory')
 assert(!/\['(?:deliver|directory)'\]|::dispatch\(/.test(recover));
 assert(worker.includes('--reconcile-directory'));
 console.log('PASS saved-only invitation, persisted fiscal data, exact directory recovery and fail-closed classification (static)');
+
+// UC007 compatibility in the payer only; preserve UC042 fallback and
+// independent fiscal permissions, and reject stale/invalid page responses.
+const first={state:'VISIBLE_RELATIONS',source:'UC007',offset:0,items:Array(20).fill({}),has_more:true,next_offset:20};
+assert(root.PrismaPayerV2.validFiscalPage(first,0));
+assert(!root.PrismaPayerV2.validFiscalPage(first,20));
+assert(!root.PrismaPayerV2.validFiscalPage({...first,next_offset:19},0));
+assert(!root.PrismaPayerV2.validFiscalPage({...first,items:[]},0));
+assert(!root.PrismaPayerV2.validFiscalPage({...first,source:'UC042'},0));
+assert(root.PrismaPayerV2.validFiscalPage({...first,offset:20,items:[],has_more:false,next_offset:20},20));
+assert(fiscal.includes('IntranetEnrollmentInvoiceQuery::read($user,$id,$dni,$offset)'));
+assert(fiscal.includes("getenv('SIF_UC007_QUERY_ENABLED')") && fiscal.indexOf("getenv('SIF_UC007_QUERY_ENABLED')")<fiscal.indexOf("getenv('SIF_UC042_ECONOMIC_UI_ENABLED')"));
+assert(fiscal.includes("'classification_known'=>false"));
+assert(app.includes("if ($op==='fiscal_page')")&&app.indexOf("if ($op==='fiscal_page')")<app.indexOf("if ($op==='withdraw_preview')"));
+assert(js.includes("reply.enrollment_id!==data.enrollment_id||reply.version!==data.version"));
+console.log('PASS payer UC007 page scope, negative classification and fallback boundary (unit/static)');

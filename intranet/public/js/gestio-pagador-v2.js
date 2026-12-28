@@ -14,6 +14,13 @@
         const match = /^https:\/\/pay-dev[.]prisma[.]cat\/pagament\/#cp2[.]([1-9][0-9]*)[.]([a-f0-9]{64})$/.exec(reply.url);
         return !!match && match[0] === reply.url && match[1] === String(context.idpag);
     }
+    function validFiscalPage(page,offset) {
+        return !!page && page.state==='VISIBLE_RELATIONS' && page.source==='UC007' &&
+            Number.isSafeInteger(offset) && offset>=0 && offset<=1000000 && offset%20===0 &&
+            page.offset===offset && Array.isArray(page.items) && page.items.length<=20 &&
+            typeof page.has_more==='boolean' && (!page.has_more || page.items.length===20) &&
+            page.next_offset===offset+page.items.length;
+    }
     function confirmed(reply, expectedSend) {
         return !!reply && reply.ok === true && reply.saved === true &&
             typeof reply.queued === 'boolean' && reply.queued === expectedSend;
@@ -58,14 +65,53 @@
                 'No s’ha pogut acreditar la cobertura fiscal. No es pot confirmar un canvi de destinatari.';
             fiscal.append($('<p class="small"></p>').text(label));
             const docs=data.fiscal_documents||{};
-            if(docs.state==='VISIBLE_RELATIONS' && Array.isArray(docs.items)) {
-                if(!docs.items.length) fiscal.append($('<p class="small text-muted"></p>').text('Sense documents relacionats visibles en aquesta consulta.'));
-                docs.items.forEach(doc=>{
+            const list=$('<div></div>').appendTo(fiscal);
+            let pageBusy=false;
+            function renderPage(page) {
+                list.empty();
+                if(page.state!=='VISIBLE_RELATIONS'||!Array.isArray(page.items)) {
+                    list.append($('<p class="small text-muted"></p>').text('Consulta documental SIF no disponible o no autoritzada.'));
+                    return;
+                }
+                if(!page.items.length) list.append($('<p class="small text-muted"></p>').text('Sense documents relacionats visibles en aquesta consulta.'));
+                page.items.forEach(doc=>{
                     if(!doc||typeof doc.reference!=='string'||typeof doc.rectificative!=='boolean')return;
-                    const kind=(doc.rectificative?'Rectificativa':doc.rectified_original?'Factura rectificada':doc.before_payment?'Factura abans de pagar':'Factura')+(doc.historical===true?' · Històrica':'');
-                    line(fiscal,kind,doc.reference+[doc.date,doc.state,doc.payment_state].filter(v=>typeof v==='string'&&v).map(v=>' · '+v).join(''));
+                    const kind=(doc.rectificative?'Rectificativa':doc.rectified_original?'Factura rectificada':
+                        doc.before_payment?'Factura abans de pagar':doc.classification_known===true?'Factura':'Document fiscal')+
+                        (doc.historical===true?' · Històrica':'');
+                    line(list,kind,doc.reference+[doc.date,doc.state,doc.payment_state].filter(v=>typeof v==='string'&&v).map(v=>' · '+v).join(''));
                 });
-            } else fiscal.append($('<p class="small text-muted"></p>').text('Consulta documental SIF no disponible o no autoritzada.'));
+                if(page.source!=='UC007') return;
+                if(!validFiscalPage(page,page.offset)) {
+                    list.empty().append($('<p class="small text-muted"></p>').text('Pàgina documental no acreditada.'));
+                    return;
+                }
+                const navigation=$('<div class="d-flex flex-wrap gap-2 my-2"></div>').appendTo(list);
+                const status=$('<p class="small" role="status"></p>').appendTo(list);
+                const controls=[];
+                const current=()=>live() && context===data && fiscal[0].isConnected && list[0].isConnected;
+                const changePage=offset=>{
+                    if(pageBusy||!current()) return;
+                    pageBusy=true;
+                    controls.forEach(b=>b.prop('disabled',true));
+                    status.text('Consultant documents…');
+                    api.post({op:'fiscal_page',version:data.version,offset}).done(reply=>{
+                        if(!current())return;
+                        if(!reply||reply.ok!==true||reply.enrollment_id!==data.enrollment_id||reply.version!==data.version||
+                            !validFiscalPage(reply.fiscal_documents,offset)) {
+                            status.text('No s’ha pogut acreditar la pàgina. Torna a consultar el pagador.');
+                            return;
+                        }
+                        renderPage(reply.fiscal_documents);
+                    }).fail(()=>{if(current())status.text('Consulta documental no disponible. Torna-ho a provar.');})
+                      .always(()=>{pageBusy=false;if(current())controls.forEach(b=>b.prop('disabled',false));});
+                };
+                if(page.offset>0) controls.push(button('Anteriors',()=>changePage(Math.max(0,page.offset-20))));
+                if(page.has_more&&page.next_offset<=1000000) controls.push(button('Més factures',()=>changePage(page.next_offset)));
+                controls.forEach(b=>navigation.append(b));
+                if(page.has_more&&page.next_offset>1000000)status.text('Límit de consulta assolit. Revisa les factures al circuit fiscal.');
+            }
+            renderPage(docs);
             if(docs.invoice_entry===true && Number.isSafeInteger(data.enrollment_id) && data.enrollment_id>0) {
                 fiscal.append($('<a class="btn btn-outline-primary" target="_blank" rel="noopener noreferrer"></a>')
                     .attr('href','/alumnes/factura/#/enrollment/'+data.enrollment_id).text('Consultar factures i revisar rectificatives'));
@@ -540,6 +586,6 @@
             show(0);
         }
     }
-    root.PrismaPayerV2={mount,validContext,validInvitation,confirmed,uncertainResult};
+    root.PrismaPayerV2={mount,validContext,validInvitation,validFiscalPage,confirmed,uncertainResult};
 }(window));
 
