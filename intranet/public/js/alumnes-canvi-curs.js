@@ -757,8 +757,10 @@
                 const backToEdit=button(review,'Tornar a editar',()=>{if(commanding||backToEdit.disabled)return;review.textContent='';review.hidden=true;editor.hidden=false;body.scrollTop=0;reason.focus();});
                 if(a.fee>0&&a.kept_at_destination>0) {
                     review.append(E('p','alert alert-warning','Només previsualització. El circuit fiscal no admet conservar part de l’excés al destí amb despeses. Torna a editar per revisar el tractament.'));
-                } else if(t.event) {
-                    review.append(E('p','alert alert-warning','Jornada · Només previsualització. L’alta acadèmica de la jornada no està verificada.'));
+                } else if(t.event&&!(command&&confirmation?.enabled===true&&confirmation.status==='NONE'
+                    &&confirmation.can_confirm===true&&a.paid===0&&a.fee===0&&a.adjustment===0
+                    &&/^[a-f0-9]{64}$/.test(t.event_scope||''))) {
+                    review.append(E('p','alert alert-warning','Jornada · Només previsualització. Cal una matrícula individual sense pagaments, factura, ajustos ni despeses, amb PAY i la confirmació habilitats.'));
                 } else if(command&&confirmation?.enabled===true&&confirmation.status==='NONE'&&confirmation.can_confirm===true) {
                     const feedback=E('p','cc-status');feedback.setAttribute('role','status');
                     const target={year:String(t.year),month:t.month,course:t.course};
@@ -768,7 +770,7 @@
                     const confirm=button(review,'Confirma el canvi',()=>{
                         if(commanding||confirm.disabled||!current())return;
                         backToEdit.disabled=true;
-                        submitCommand('confirm',{target,draft:d},confirm,feedback);
+                        submitCommand('confirm',{target,draft:t.event?{...d,event_scope:t.event_scope}:d},confirm,feedback);
                     },true);
                     review.append(feedback);
                 } else {

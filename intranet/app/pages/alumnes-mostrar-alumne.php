@@ -194,10 +194,10 @@ try {
         <script src="/js/baixa-curs.js?v=2008-9-v13"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=20261227-v9-native"/>
         <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery-panels-profile-notes-dev-visual-badges"/>
-        <script src="/js/alumnes-canvi-curs.js?ver=9.8-uc071"></script>
+        <script src="/js/alumnes-canvi-curs.js?ver=9.9-uc071"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261227-v12-native-payer-fiscal"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery-baixa-v4b-profile-notes-dev-visual-info-refresh-cert-edition-modes-20261228-badges"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery-baixa-v4b-profile-notes-dev-visual-info-refresh-cert-edition-modes-20261228-badges-uc071"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261228-read-panels-intranet-acl"></script>

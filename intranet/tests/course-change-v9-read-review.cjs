@@ -106,8 +106,10 @@ class Control extends Element {
 scope.document.createElement=tag=>new Control(tag);
 scope.Option=class {constructor(label,value){this.label=label;this.value=value;}};
 assert(reader.includes('FROM jornades j')&&reader.includes('NOT EXISTS (SELECT 1 FROM curs'));
-assert(reader.includes('$event=$stmt->num_rows===0 && $transaction===null'));
-assert(commandOwner.includes("if (!empty($review['target']['event'])) return false;"));
+assert(reader.includes('$event=$stmt->num_rows===0;'));
+assert(reader.includes('self::EVENT.$lock'));
+assert(reader.includes("IntranetCourseChangeNoticeData::eventScope($result['target'])"));
+assert(commandOwner.includes("if (!empty($review['target']['event'])&&!self::unpaidEvent($review)) return false;"));
 let eventTarget=false;
 const commands=[];
 const body=new Control('main'), pending=[];
@@ -211,3 +213,33 @@ assert(!feeBody.children[1].hidden);
 assert.match(feeBody.children[1].text,/circuit fiscal no admet/);
 assert(!feeBody.all().some(el=>el.label==='Confirma el canvi'));
 console.log('PASS fee surplus preview without unsupported submission');
+
+const eventBody=new Control('main'),eventOrders=[];
+const unpaid={...initial,legacy_projection:{...initial.legacy_projection,pagament:'0'}};
+const eventScope='a'.repeat(64);
+scope.window.PrismaCourseChange.mount(eventBody,{source:unpaid,catalog},()=>true,
+    (target,draft)=>({done(fn){
+        fn({source:unpaid,target:{...target,event:true,event_scope:eventScope},status:'NOT_AUTHORIZED',review_version:'abc',
+            commercial_preview:{status:'ESTIMATE_ONLY',rule:'STANDARD',standard_cents:9000,
+                origin_price_cents:10000,target_price_cents:9000,projected_difference_without_fee_cents:9000},
+            confirmation:{enabled:true,status:'NONE',can_confirm:true},equal_price_review:'PAY_OPEN',
+            review:draft&&{...draft,adjustment:0,due:9000,refund:0,excess:0,destination_paid:0,
+                reserved_at_origin:0,kept_at_destination:0,pending:9000,mail:[],notice:[]}});
+        return this;
+    },fail(){}}),()=>{},(action,payload)=>{
+        eventOrders.push({action,payload});return {done(){return this;},fail(){}};
+    });
+const [ey,em,ec,ek]=eventBody.all().filter(el=>el.tag==='select');
+select(ey,'2027');select(em,'02');select(ec,'A');select(ek,'1');
+eventBody.querySelector('.cc-submit').onclick();
+const eventButton=eventBody.all().find(el=>el.label==='Confirma el canvi');
+eventButton.onclick();eventButton.onclick();
+assert.equal(eventOrders.length,1);
+assert.equal(eventOrders[0].payload.draft.event_scope,eventScope);
+assert.equal(eventOrders[0].payload.draft.paid,0);
+const shell=read('public/js/alumnes-mostrar-alumne.js');
+assert(shell.includes('renderWithdrawalTransfer(transfer,item,null,{current:current'));
+assert(shell.includes('if (r.approval_ready)'));
+assert(shell.includes('r.version===item.withdrawal_transfer_version+1'));
+assert(shell.includes('String(item.id)===id'));
+console.log('PASS unpaid event command identity and FAC044 integration contract');

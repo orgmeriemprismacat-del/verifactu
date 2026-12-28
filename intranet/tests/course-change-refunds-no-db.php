@@ -47,6 +47,16 @@ $promo=['discount_percent'=>25]+$metadata;
 verifyRefund2007(IntranetCourseChangeRefunds::offerQuote($promo,$tariff)===
     ['base_cents'=>10001,'discount_cents'=>2500,'net_cents'=>7501]);
 verifyRefund2007(IntranetCourseChangeRefunds::offerQuote($promo,['standard_cents'=>null]+$tariff)===null);
+$source=['id'=>7,'kind'=>'I','shared_idpag'=>false,'gift_relation'=>false]+$resolved;
+$fac=['id'=>7,'case_id'=>$caseId,'withdrawal_transfer_version'=>8]+$decision;
+$view=['enabled'=>true,'items'=>[$fac]];
+$handoff=IntranetCourseChangeRefunds::transferSource($view,$source,$caseId);
+verifyRefund2007($handoff['withdrawal_transfer_version']===8&&count($handoff)===4);
+foreach (['authorized'=>1,'confirmed'=>1,'withdrawal_transfer_version'=>null,'reserved'=>0,'id'=>8] as $k=>$v)
+    verifyRefund2007(IntranetCourseChangeRefunds::transferSource(['items'=>[[$k=>$v]+$fac]]+$view,$source,$caseId)===null);
+verifyRefund2007(IntranetCourseChangeRefunds::transferSource(['items'=>[$fac,$fac]]+$view,$source,$caseId)===null);
+verifyRefund2007(IntranetCourseChangeRefunds::transferSource($view,$source,'other')===null);
+verifyRefund2007(IntranetCourseChangeRefunds::transferSource($view,['change_progress'=>'CANCELLATION']+$source,null)===null);
 $linked=array_replace($one,['case_id'=>$caseId,'pending_change'=>$metadata]);
 $linkedView=['enabled'=>true,'items'=>[$linked]];
 verifyRefund2007(IntranetCourseChangeRefunds::pendingCase($linkedView,7,$caseId)===$metadata);

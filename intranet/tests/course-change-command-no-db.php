@@ -62,6 +62,22 @@ $check(Command::confirmationBlock(['source'=>['change_progress'=>'UNAVAILABLE'],
 $check(Command::confirmationBlock(['review'=>['paid'=>3000,'destination_paid'=>3000,'due'=>6500,
     'reserved_at_origin'=>0,'refund'=>0,'treatment'=>'']+$feeQuote])===null);
 $check(Command::canConfirmEvidence($review));
+require_once __DIR__.'/../app/IntranetCourseChangeNoticeData.php';
+$event=['year'=>2027,'month'=>'01','course'=>'B','title'=>'Jornada','start'=>'2027-01-05',
+    'end'=>'2027-01-05','hours'=>'6','price_reference'=>'18','event'=>true];
+$scope=IntranetCourseChangeNoticeData::eventScope($event);
+$check($scope!==IntranetCourseChangeNoticeData::eventScope(['price_reference'=>'19']+$event));
+$event['event_scope']=$scope;
+$e=['target'=>$event,'review'=>['price'=>6000,'paid'=>0,'fee'=>0,'adjustment'=>0]]+$review;
+$check(Command::canConfirmEvidence($e)&&Command::confirmationBlock($e)===null);
+foreach(['paid'=>1,'fee'=>1,'adjustment'=>1] as $k=>$v){
+    $bad=$e;$bad['review'][$k]=$v;$check(!Command::canConfirmEvidence($bad));
+}
+$bad=$e;$bad['source']['economic_evidence']['status']='DOCUMENTS_ONLY';$check(!Command::canConfirmEvidence($bad));
+$bad=$e;$bad['equal_price_review']='REVIEW';$check(!Command::canConfirmEvidence($bad));
+$eventInput=$input;$eventInput['draft']['paid']=0;$eventInput['draft']['event_scope']=$scope;
+$check(Command::input($eventInput)['draft']['event_scope']===$scope);
+$eventInput['draft']['paid']=1;$reject(fn()=>Command::input($eventInput));
 foreach ([null,[['open'=>true,'reserved'=>1000,'authorized'=>0,'confirmed'=>0]],
     [['open'=>false,'reserved'=>null,'authorized'=>0,'confirmed'=>0]],['bad']] as $rows) {
     $b=$review;$b['source']['refunds']=$rows;

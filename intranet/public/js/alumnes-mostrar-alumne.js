@@ -288,10 +288,10 @@
             Number.isSafeInteger(item.withdrawal_transfer_version) && item.withdrawal_transfer_version>0 &&
             Number.isSafeInteger(item.reserved) && item.reserved>0;
     }
-    function renderWithdrawalTransfer(card,item,fixedDestination) {
+    function renderWithdrawalTransfer(card,item,fixedDestination,courseChange) {
         if (!canEdit || !withdrawalSourceEligible(item)) return;
         var id=String(item.id), student=currentDni, version=academicDetailVersion, navVersion=navigationVersion;
-        var viewId=String(academicEnrollmentId);
+        var viewId=courseChange?id:String(academicEnrollmentId);
         if (fixedDestination ? fixedDestination!==viewId || fixedDestination===id : viewId!==id) return;
         var box=$('<section class="v12-withdrawal-transfer mt-2"></section>').appendTo(card);
         var open=$('<button type="button" class="btn btn-outline-primary btn-sm"></button>')
@@ -300,7 +300,7 @@
         var inputs=$('<div class="v12-transfer-controls"></div>').appendTo(box);
         var inFlight=false, review=null;
         function current() {
-            return academicDetailActive && currentDni===student && String(academicEnrollmentId)===viewId &&
+            return academicDetailActive && currentDni===student && (courseChange?courseChange.current():String(academicEnrollmentId)===viewId) &&
                 academicDetailVersion===version && navigationVersion===navVersion && box[0].isConnected;
         }
         function payload() {return {dni:student,id:id,case_id:item.case_id,version:item.withdrawal_transfer_version};}
@@ -388,6 +388,11 @@
                     trackModalMutation(write('withdrawal_transfer_confirm',command)).done(function(r){
                         if (!current()) return;
                         if (r&&r.ok===true&&r.status==='PROJECTION_PENDING'&&r.case_id===item.case_id&&r.version===item.withdrawal_transfer_version+1) {
+                            if (courseChange) {
+                                courseChange.finish();
+                                reloadRefunds();
+                                return;
+                            }
                             var view=box.closest('.v3-money');
                             $('<p role="status" class="alert alert-info"></p>').text('Traspàs registrat al SIF. Projecció WEB pendent; recupera l’expedient original a Gestió de devolucions.').prependTo(view);
                             reloadRefunds();
@@ -2877,6 +2882,20 @@
                         window.bootstrap.Modal.getOrCreateInstance($modal[0]).hide();
                         showStudent(dni,undefined,'Canvi de curs completat.');
                     });
+                    var item=data.withdrawal_source;
+                    if (data.source.state==='X'&&withdrawalSourceEligible(item)&&String(item.id)===id&&
+                        (!refundCaseId||refundCaseId===item.case_id)&&!data.source.context_unavailable&&
+                        (!data.confirmation||['NONE','UNAVAILABLE'].includes(data.confirmation.status))) {
+                        var transfer=$('<section class="cc9 cc-withdrawal"></section>').prependTo($body);
+                        $('<h3></h3>').text('Traspàs de la reserva a una matrícula existent').appendTo(transfer);
+                        $('<p></p>').text('Tria una matrícula pendent i revisa els imports. Aquesta operació no crea una inscripció ni modifica el preu del destí.').appendTo(transfer);
+                        renderWithdrawalTransfer(transfer,item,null,{current:current,finish:function(){
+                            if(!current())return;
+                            cancelPending(academicDetailRequest);
+                            $body.empty().append($('<p class="alert alert-info" role="status"></p>').text(
+                                'Traspàs registrat al SIF. Actualització WEB pendent. Consulta l’expedient original abans de fer cap altre traspàs.'));
+                        }});
+                    }
                     return;
                 }
                 // Do not fall back to the old client-side financial estimate.
