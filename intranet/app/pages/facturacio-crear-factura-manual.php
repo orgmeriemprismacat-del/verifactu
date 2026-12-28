@@ -81,14 +81,26 @@ try {
       <h3 id="manual-tpv-collection-title">Cobrar factura independent</h3>
       <button type="button" class="manual-dialog-close" id="manual-tpv-collection-close" aria-label="Tancar el cobrament">×</button>
     </div>
-    <p class="manual-note">Consulta el saldo de la factura emesa i prepara un cobrament per TPV sense crear una altra factura.</p>
+    <p class="manual-note">Consulta el saldo i registra un cobrament sobre la factura emesa, sense crear-ne una altra.</p>
     <div class="manual-grid">
       <label>Número de factura <input id="manual-tpv-invoice" maxlength="30" autocomplete="off" placeholder="Ex. A2026/125"></label>
       <label>Import a cobrar (€) <input id="manual-tpv-amount" inputmode="decimal" autocomplete="off" disabled></label>
+      <label>Forma de pagament <select id="manual-collection-method" disabled><option value="TPV">TPV (targeta)</option><option value="TRANSFER">Transferència rebuda</option></select></label>
+    </div>
+    <div id="manual-collection-transfer" class="manual-subsection" hidden>
+      <div class="manual-grid">
+        <label>Referència bancària <input id="manual-collection-reference" maxlength="120" autocomplete="off"></label>
+        <label>Banc <select id="manual-collection-bank"><option value="BBVA">BBVA</option><option value="CAIXA">CaixaBank</option></select></label>
+        <label>Data del cobrament <input id="manual-collection-date" type="date"></label>
+      </div>
+      <p class="manual-note">Comprova la transferència al compte bancari. Una referència no registrada al SIF no acredita que el banc hagi rebut els diners.</p>
+      <label class="manual-check manual-service-check" id="manual-collection-review-label" hidden><input type="checkbox" id="manual-collection-reviewed"> Confirmo que he comprovat el cobrament real al banc i que correspon a aquesta factura.</label>
     </div>
     <div class="manual-inline">
       <button type="button" class="manual-button manual-outline" id="manual-tpv-collection-status">Consultar saldo / comanda</button>
       <button type="button" class="manual-button" id="manual-tpv-collection-start" disabled>Preparar cobrament TPV</button>
+      <button type="button" class="manual-button manual-outline" id="manual-collection-transfer-preview" hidden disabled>Comprovar i previsualitzar</button>
+      <button type="button" class="manual-button" id="manual-collection-transfer-confirm" hidden disabled>Registrar transferència</button>
     </div>
     <div id="manual-tpv-collection-result" aria-live="polite"></div>
   </dialog>
@@ -332,7 +344,7 @@ try {
         <div class="manual-inline" id="manual-issued-actions">
           <a id="manual-view-issued" class="manual-button manual-outline" hidden>Veure factura</a>
           <button type="button" id="manual-download-pdf" class="manual-button manual-outline" disabled>Descarregar PDF</button>
-          <button type="button" class="manual-button manual-outline" id="manual-tpv-collection-from-result" hidden>Cobrar aquesta factura amb TPV</button>
+          <button type="button" class="manual-button manual-outline" id="manual-tpv-collection-from-result" hidden>Cobrar aquesta factura</button>
           <a href="/alumnes/factura/" class="manual-button manual-outline">Consultar factures</a>
         </div>
         <p id="manual-document-result" class="manual-note" role="status"></p>

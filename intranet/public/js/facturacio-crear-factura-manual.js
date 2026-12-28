@@ -1098,7 +1098,26 @@
   const collectionResult=document.getElementById('manual-tpv-collection-result');
   const collectionStart=document.getElementById('manual-tpv-collection-start');
   const collectionStatus=document.getElementById('manual-tpv-collection-status');
-  let collectionSelected=null,collectionRecovery=null;
+  let collectionSelected=null,collectionRecovery=null,transferPreview=null;
+  const collectionMethod=document.getElementById('manual-collection-method');
+  const transferPanel=document.getElementById('manual-collection-transfer');
+  const transferReference=document.getElementById('manual-collection-reference');
+  const transferBank=document.getElementById('manual-collection-bank');
+  const transferDate=document.getElementById('manual-collection-date');
+  const transferReviewed=document.getElementById('manual-collection-reviewed');
+  const transferReviewLabel=document.getElementById('manual-collection-review-label');
+  const transferPreviewButton=document.getElementById('manual-collection-transfer-preview');
+  const transferConfirmButton=document.getElementById('manual-collection-transfer-confirm');
+  function transferDraft(){
+    const raw=decimalText(collectionAmount.value);
+    const match=/^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(raw);
+    const amount=match?Number(match[1])+'.'+(match[2]||'').padEnd(2,'0'):raw;
+    return {bank:transferBank.value,reference:transferReference.value.trim(),date:transferDate.value,amount};
+  }
+  function invalidateTransferPreview(){
+    if(transferPreview){transferPreview=null;collectionResult.textContent='Les dades han canviat. Torna a comprovar la transferència.';}
+    transferReviewed.checked=false;
+  }
   const collectionStorage='prisma-manual-tpv-collection';
   const collectionOpen=document.getElementById('manual-tpv-collection-open');
   const collectionFromResult=document.getElementById('manual-tpv-collection-from-result');
@@ -1107,19 +1126,34 @@
     return /^\d{1,9}\.\d{2}$/.test(amount)?Number(amount.replace('.','')):null;
   }
   function updateCollectionControls(){
-    const amount=collectionMoney(collectionAmount.value);
-    const available=!collectionRecovery&&collectionSelected?.execution_available===true
-      &&collectionSelected.num_visible===collectionInvoice.value.trim();
-    collectionAmount.disabled=busy||!available;
-    collectionStart.disabled=busy||!available||amount===null||amount<=0||amount>collectionMoney(collectionSelected.outstanding);
+    const amount=collectionMoney(collectionMethod.value==='TRANSFER'?transferDraft().amount:collectionAmount.value);
+    const selected=!collectionRecovery&&collectionSelected?.num_visible===collectionInvoice.value.trim();
+    const available=selected&&collectionSelected?.execution_available===true;
+    const transferAvailable=selected&&collectionSelected?.transfer_available===true;
+    const transfer=collectionMethod.value==='TRANSFER';
+    const validAmount=amount!==null&&amount>0&&amount<=collectionMoney(collectionSelected?.outstanding||'');
+    collectionAmount.disabled=busy||!(transfer?transferAvailable:available);
+    collectionMethod.disabled=busy||(!available&&!transferAvailable);
+    collectionMethod.options[0].disabled=!available;
+    collectionMethod.options[1].disabled=!transferAvailable;
+    collectionStart.hidden=transfer||collectionRecovery?.method==='TRANSFER';
+    collectionStart.disabled=busy||!available||!validAmount||transfer;
+    transferPanel.hidden=!transfer;
+    for(const field of [transferReference,transferBank,transferDate])field.disabled=busy||!transferAvailable;
+    transferPreviewButton.hidden=!transfer||!!transferPreview||!!collectionRecovery;
+    transferPreviewButton.disabled=busy||!transferAvailable||!validAmount||!transferReference.value.trim()||!transferDate.value;
+    transferReviewLabel.hidden=!transfer||!transferPreview||!!collectionRecovery;
+    transferReviewed.disabled=busy||!transferPreview;
+    transferConfirmButton.hidden=!transfer||!transferPreview||!!collectionRecovery;
+    transferConfirmButton.disabled=busy||!transferAvailable||!transferPreview||!transferReviewed.checked;
     collectionStatus.disabled=busy;
     collectionInvoice.readOnly=busy||!!collectionRecovery;
-    collectionStatus.textContent=collectionRecovery?'Comprovar comanda original':'Consultar factura i saldo';
-    collectionOpen.textContent=collectionRecovery?'Recuperar cobrament TPV':'Cobrar factura existent';
+    collectionStatus.textContent=collectionRecovery?.method==='TRANSFER'?'Recuperar o tancar l’intent de transferència':collectionRecovery?'Comprovar comanda original':'Consultar factura i saldo';
+    collectionOpen.textContent=collectionRecovery?'Recuperar cobrament':'Cobrar factura existent';
     collectionFromResult.disabled=!!collectionRecovery&&collectionRecovery.invoice_uuid!==lastIssuedResult?.uuid_factura;
   }
   function clearCollectionSelection(){
-    collectionSelected=null;collectionAmount.value='';collectionResult.replaceChildren();updateCollectionControls();
+    invalidateTransferPreview();collectionSelected=null;collectionAmount.value='';transferReference.value='';transferDate.value='';collectionResult.replaceChildren();updateCollectionControls();
   }
   function openIndependentCollection(){
     if(root.dataset.environment!=='development'||busy||linkedDispatching||collectionPanel.open)return;
@@ -1141,15 +1175,16 @@
   try {
     const saved=JSON.parse(sessionStorage.getItem(collectionStorage)||'null');
     if(root.dataset.environment==='development'&&saved&&validFiscalUuid(saved.invoice_uuid)&&validFiscalUuid(saved.command_id)){
-      collectionRecovery={invoice_uuid:saved.invoice_uuid,command_id:saved.command_id};
+      collectionRecovery={invoice_uuid:saved.invoice_uuid,command_id:saved.command_id,...(saved.method==='TRANSFER'?{method:'TRANSFER'}:{})};
+      if(saved.method==='TRANSFER')collectionMethod.value='TRANSFER';
       collectionInvoice.placeholder='Factura original pendent de recuperar';
       collectionResult.textContent='Hi ha una comanda pendent de confirmar. Consulta la comanda original.';
     }
   }catch(_){}
-  function saveCollectionRecovery(invoice_uuid,command_id){
+  function saveCollectionRecovery(invoice_uuid,command_id,method='TPV'){
     // Persist only opaque identifiers before starting, never the number,
     // recipient, amount or bank credentials.
-    collectionRecovery={invoice_uuid,command_id};
+    collectionRecovery={invoice_uuid,command_id,...(method==='TRANSFER'?{method}:{})};
     sessionStorage.setItem(collectionStorage,JSON.stringify(collectionRecovery));
   }
   function clearCollectionRecovery(){
@@ -1158,6 +1193,8 @@
   }
   async function collectIndependentTpv(start) {
     if(busy||root.dataset.environment!=='development')return;
+    if(collectionRecovery?.method==='TRANSFER'){if(!start)await collectIndependentTransfer('RECOVER');return;}
+    invalidateTransferPreview();
     const invoiceNumber=collectionInvoice.value.trim();
     const selected=collectionSelected;
     if(!collectionRecovery&&!/^[A-Za-z0-9._/-]{1,30}$/.test(invoiceNumber)){
@@ -1179,7 +1216,7 @@
     try{
       const data=collectionRecovery
         ?await callApi(start?'TPV_COLLECTION_START':'TPV_COLLECTION_STATUS',
-          {...collectionRecovery,...(start?{amount,confirmed:true}:{})})
+          {invoice_uuid:collectionRecovery.invoice_uuid,command_id:collectionRecovery.command_id,...(start?{amount,confirmed:true}:{})})
         :await callApi('TPV_COLLECTION_LOOKUP',{invoice_number:invoiceNumber});
       if(!validFiscalUuid(data.invoice_uuid)||typeof data.num_visible!=='string'||
         (collectionRecovery?data.invoice_uuid!==collectionRecovery.invoice_uuid:data.num_visible!==invoiceNumber)||
@@ -1191,11 +1228,15 @@
         clearCollectionRecovery();
         collectionSelected=data;
         collectionAmount.value=data.outstanding;
+        if(data.execution_available!==true&&data.transfer_available===true)collectionMethod.value='TRANSFER';
+        else if(data.execution_available===true&&data.transfer_available!==true)collectionMethod.value='TPV';
         const summary=node('div',null,'manual-collection-summary');
         summary.append(node('strong','Factura '+data.num_visible),node('p','Import de la factura: '+data.invoice_total+' €'),
           node('p','Saldo pendent: '+data.outstanding+' €'));
         if(collectionMoney(data.outstanding)===0)summary.append(node('p','La factura ja està pagada. No cal preparar cap cobrament.','manual-note'));
-        else if(data.execution_available!==true)summary.append(node('p','El cobrament TPV no està disponible o hi ha una reserva pendent de conciliació al SIF.','manual-note'));
+        else if(data.execution_available!==true&&data.transfer_available!==true)summary.append(node('p','No hi ha cap forma de cobrament autoritzada o hi ha una reserva pendent de conciliació al SIF.','manual-note'));
+        else if(data.execution_available!==true)summary.append(node('p','TPV no disponible. Es pot registrar una transferència rebuda.','manual-note'));
+        else if(data.transfer_available!==true)summary.append(node('p','Transferència no disponible. Es pot preparar un cobrament TPV.','manual-note'));
         collectionResult.replaceChildren(summary);
       }else{
         renderTpvCheckout(data,collectionResult);
@@ -1213,6 +1254,74 @@
     }catch(error){collectionResult.textContent=(collectionRecovery?'Consulta la comanda original abans de repetir: ':'No s’ha pogut completar la consulta: ')+error.message;}
     finally{busy=false;updateCollectionControls();}
   }
+  async function collectIndependentTransfer(action){
+    if(busy||root.dataset.environment!=='development')return;
+    const recovery=action==='RECOVER';
+    const confirming=action==='CONFIRM';
+    if(recovery&&collectionRecovery?.method!=='TRANSFER')return;
+    if(!recovery&&(collectionRecovery||collectionMethod.value!=='TRANSFER'||collectionSelected?.transfer_available!==true
+        ||collectionSelected.num_visible!==collectionInvoice.value.trim()))return;
+    const draft=transferDraft();
+    let identity;
+    if(recovery){
+      if(!window.confirm('Comprova el registre original. Si no s’ha registrat, el SIF tancarà aquest intent i impedirà una confirmació tardana.'))return;
+      identity={invoice_uuid:collectionRecovery.invoice_uuid,command_id:collectionRecovery.command_id};
+    }else if(confirming){
+      if(!transferPreview||!transferReviewed.checked||JSON.stringify(draft)!==JSON.stringify(transferPreview.draft))return;
+      identity=transferPreview.identity;
+      try{saveCollectionRecovery(identity.invoice_uuid,identity.command_id,'TRANSFER');}
+      catch(_){collectionRecovery=null;collectionResult.textContent='No es pot custodiar la comanda. No s’ha enviat.';updateCollectionControls();return;}
+    }else{
+      const amount=collectionMoney(draft.amount);
+      if(!draft.reference||!draft.date||amount===null||amount<=0||amount>collectionMoney(collectionSelected.outstanding))return;
+      identity={invoice_uuid:collectionSelected.invoice_uuid,command_id:newCommandId()};
+      invalidateTransferPreview();
+    }
+    const fingerprint=transferPreview?.fingerprint;
+    busy=true;updateCollectionControls();
+    collectionResult.textContent=recovery?'Recuperant el cobrament original…':confirming?'Registrant la transferència…':'Comprovant referència i saldo…';
+    try{
+      const data=await callApi('INDEPENDENT_TRANSFER_'+action,{...identity,...(recovery?{}:{transfer:draft}),
+        ...(confirming?{fingerprint,bank_reviewed:true}:{})});
+      if(data.invoice_uuid!==identity.invoice_uuid||data.command_id!==identity.command_id)throw new Error('Identitat de la comanda no acreditada.');
+      if(!confirming&&!recovery&&data.status==='TRANSFER_PREVIEW'&&data.no_money_write===true
+          &&data.reference_status==='NOT_FOUND'&&/^[a-f0-9]{64}$/.test(data.fingerprint)
+          &&collectionMoney(data.amount)===collectionMoney(draft.amount)&&collectionMoney(data.remaining)!==null){
+        transferPreview={identity,draft,fingerprint:data.fingerprint};
+        const summary=node('div',null,'manual-collection-summary');
+        summary.append(node('strong','Factura '+data.num_visible),node('p','Referència: no registrada al SIF.'),
+          node('p','Saldo actual: '+data.outstanding+' €'),node('p','Transferència: '+data.amount+' €'),
+          node('p','Saldo després del cobrament: '+data.remaining+' €'));
+        collectionResult.replaceChildren(summary);
+      }else if(!confirming&&!recovery&&data.status==='TRANSFER_REFERENCE_CHECK'&&data.no_money_write===true
+          &&['FOUND','REVIEW_REQUIRED'].includes(data.reference_status)){
+        collectionResult.textContent=data.reference_status==='FOUND'
+          ?'Aquesta referència bancària ja consta al SIF. Cal conciliar el cobrament original; no es pot registrar de nou.'
+          :'La referència bancària requereix conciliació. No s’ha registrat cap cobrament.';
+      }else if((confirming||recovery)&&data.status==='TRANSFER_COMMITTED'&&validFiscalUuid(data.uuid_payment)
+          &&typeof data.num_visible==='string'&&collectionMoney(data.amount)>0&&collectionMoney(data.remaining)!==null){
+        clearCollectionRecovery();transferPreview=null;collectionSelected=null;collectionInvoice.value=data.num_visible;
+        collectionAmount.value='';transferReference.value='';transferDate.value='';transferReviewed.checked=false;
+        const summary=node('div',null,'manual-collection-summary');
+        summary.append(node('strong','Transferència registrada correctament'),node('p','Factura '+data.num_visible),
+          node('p','Import registrat: '+data.amount+' €'),node('p','Saldo després del registre: '+data.remaining+' €'),
+          node('p','No s’ha creat cap altra factura. Torna a consultar el saldo abans d’un nou cobrament.','manual-note'));
+        collectionResult.replaceChildren(summary);
+      }else if((confirming||recovery)&&data.status==='TRANSFER_CLOSED'){
+        clearCollectionRecovery();transferPreview=null;collectionSelected=null;transferReviewed.checked=false;
+        collectionResult.textContent='Intent tancat sense registrar cap cobrament. Torna a consultar la factura abans de continuar.';
+      }else throw new Error('Resposta del SIF no acreditada.');
+    }catch(error){
+      if(!collectionRecovery)invalidateTransferPreview();
+      collectionResult.textContent=(collectionRecovery?'Recupera o tanca l’intent original abans de repetir: ':'No s’ha pogut comprovar la transferència: ')+error.message;
+    }finally{busy=false;updateCollectionControls();}
+  }
+  for(const field of [collectionMethod,collectionAmount,transferReference,transferBank,transferDate]){
+    field.addEventListener('input',()=>{invalidateTransferPreview();updateCollectionControls();});
+  }
+  transferReviewed.addEventListener('change',updateCollectionControls);
+  transferPreviewButton.addEventListener('click',()=>collectIndependentTransfer('PREVIEW'));
+  transferConfirmButton.addEventListener('click',()=>collectIndependentTransfer('CONFIRM'));
   collectionInvoice.addEventListener('input',clearCollectionSelection);
   collectionAmount.addEventListener('input',updateCollectionControls);
   collectionStart.addEventListener('click',()=>collectIndependentTpv(true));

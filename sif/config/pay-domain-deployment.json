@@ -1773,6 +1773,7 @@
     "src/Service/ManualWorkspaceIndependentInvoiceBuilder.php",
     "src/Service/ManualWorkspaceIndependentIssueService.php",
     "src/Service/ManualIndependentTpvService.php",
+    "src/Service/ManualIndependentTransferService.php",
     "src/Service/ManualIndependentTpvRetirement.php",
     "src/Service/ManualIndependentHistoricalTpvService.php",
     "src/Service/ManualIndependentHistoricalAuthorization.php",

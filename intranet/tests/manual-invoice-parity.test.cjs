@@ -25,6 +25,20 @@ assert.match(php,/if\(count\(\$unresolved\)>1\)return \['ok'=>true,'status'=>'TP
 const readOnly=php.slice(php.indexOf("if($action!=='TPV_COLLECTION_START')"),php.indexOf("if(!self::enabled(self::COLLECT)||"));
 assert.doesNotMatch(readOnly,/self::reserve\(|->registerPayment\(|->issueInvoice\(/);
 assert.match(readOnly,/InvoicePaymentReservationGuard::assertAvailable/);
+const transfer=read('sif/src/Service/ManualIndependentTransferService.php');
+assert.match(transfer,/ManualIndependentTpvService::withCommand/);
+assert.match(transfer,/InvoicePaymentReservationGuard::assertAvailable/);
+assert.match(transfer,/->assertOrdinary/);
+assert.match(transfer,/->assertNoBypass/);
+assert.match(transfer,/->findByExternalReceipt\(\$db,\$payload,true\)/);
+assert.match(transfer,/->registerPaymentInTransaction/);
+assert.match(transfer,/PaymentActionGateway/);
+assert.match(transfer,/manual_workspace_acl_roles/);
+assert.match(transfer,/SIF_UC002_ORDINARY_CORE_ENABLED/);
+assert.match(transfer,/SIF_MANUAL_INVOICE_PENDING_SETTLEMENT_DEV_ENABLED/);
+assert.doesNotMatch(transfer,/issueInvoice\(|makeLegacy\(|INSERT INTO payment_transaction/);
+assert(transfer.indexOf("if(!$confirm)return ['status'=>'TRANSFER_PREVIEW'")<transfer.indexOf('->registerPaymentInTransaction'));
+assert(transfer.indexOf("'COMMITTED',[")<transfer.indexOf('->run($context,$operation)'));
 class El{
  constructor(tag='',value=''){this.tag=tag;this.textContent=value;this.value='';this.children=[];this.events={};this.hidden=false;this.disabled=false;this.readOnly=false;}
  get childNodes(){return this.children;}
@@ -38,7 +52,7 @@ class El{
 const id='11111111-1111-4111-8111-111111111111',command='22222222-2222-4222-8222-222222222222',other='33333333-3333-4333-8333-333333333333';
 function harness(saved=null){
  const ids={},storage=new Map(saved?[['prisma-manual-tpv-collection',JSON.stringify(saved)]]:[]),calls=[];
- const get=id=>ids[id]??(ids[id]=new El());
+ const get=id=>ids[id]??(ids[id]=id==='manual-collection-method'?Object.assign(new El(),{value:'TPV',options:[{},{}]}):new El());
  let response,confirmation='';
  const context={document:{getElementById:get},root:{dataset:{environment:'development'}},
   busy:false,linkedDispatching:false,lastIssuedResult:null,decimalText:x=>String(x).trim().replace(',','.'),newCommandId:()=>command,
@@ -88,6 +102,39 @@ function verified(num='A2026/125',uuid=id,amount='60.00',available=true){
  foreign.respond({status:'TPV_REVIEW',invoice_uuid:id,num_visible:'A2026/125'});
  await foreign.get('manual-tpv-collection-status').events.click();
  assert(foreign.get('manual-tpv-collection-start').disabled);assert(!foreign.storage.size);
+ // The same lookup can authorize transfer even when Redsys is unavailable.
+ const t=harness(),ti=t.get('manual-tpv-invoice'),ta=t.get('manual-tpv-amount'),ts=t.get('manual-tpv-collection-status');
+ const method=t.get('manual-collection-method'),ref=t.get('manual-collection-reference'),date=t.get('manual-collection-date');
+ const bank=t.get('manual-collection-bank'),bankReview=t.get('manual-collection-reviewed');
+ const preview=t.get('manual-collection-transfer-preview'),confirm=t.get('manual-collection-transfer-confirm');
+ ti.value='A2026/125';ti.events.input();t.respond({...verified('A2026/125',id,'60.00',false),transfer_available:true});
+ await ts.events.click();assert.equal(method.value,'TRANSFER');assert(!ta.disabled);
+ assert(t.get('manual-tpv-collection-start').disabled);assert(preview.disabled);
+ ta.value='25';ref.value='BANK-TEST-1';date.value='2026-01-02';bank.value='BBVA';ref.events.input();
+ assert(!preview.disabled);assert(confirm.disabled);
+ t.respond({status:'TRANSFER_REFERENCE_CHECK',invoice_uuid:id,command_id:command,reference_status:'FOUND',no_money_write:true});
+ await preview.events.click();assert(confirm.disabled);assert(!t.storage.size);
+ assert.match(t.get('manual-tpv-collection-result').textContent,/ja consta al SIF/);
+ const quote={status:'TRANSFER_PREVIEW',invoice_uuid:id,command_id:command,num_visible:'A2026/125',amount:'25.00',outstanding:'60.00',remaining:'35.00',fingerprint:'a'.repeat(64),reference_status:'NOT_FOUND',no_money_write:true};
+ t.respond(quote);await preview.events.click();
+ assert.equal(t.calls.at(-1).action,'INDEPENDENT_TRANSFER_PREVIEW');assert.equal(t.calls.at(-1).body.transfer.amount,'25.00');
+ assert(!t.storage.size);assert(confirm.disabled);
+ bankReview.checked=true;bankReview.events.change();assert(!confirm.disabled);
+ ref.value='BANK-TEST-2';ref.events.input();assert(confirm.disabled);assert(!bankReview.checked);
+ t.respond(quote);await preview.events.click();bankReview.checked=true;bankReview.events.change();
+ t.respond(new Error('timeout'));await confirm.events.click();
+ assert(ti.readOnly&&confirm.disabled);
+ assert.equal(t.calls.at(-1).action,'INDEPENDENT_TRANSFER_CONFIRM');assert.equal(t.calls.at(-1).body.bank_reviewed,true);
+ assert.deepEqual(JSON.parse(t.storage.get('prisma-manual-tpv-collection')),{invoice_uuid:id,command_id:command,method:'TRANSFER'});
+ assert(!JSON.stringify([...t.storage]).includes('BANK-TEST'));
+ const reopened=harness({invoice_uuid:id,command_id:command,method:'TRANSFER'});
+ reopened.respond({status:'TRANSFER_COMMITTED',invoice_uuid:id,command_id:command,uuid_payment:other,num_visible:'A2026/125',amount:'25.00',remaining:'35.00'});
+ await reopened.get('manual-tpv-collection-status').events.click();
+ assert.equal(reopened.calls[0].action,'INDEPENDENT_TRANSFER_RECOVER');
+ assert.deepEqual(JSON.parse(JSON.stringify(reopened.calls[0].body)),{invoice_uuid:id,command_id:command});
+ assert(!reopened.storage.size);assert(!reopened.get('manual-tpv-invoice').readOnly);
+ t.respond({status:'TRANSFER_CLOSED',invoice_uuid:id,command_id:command});await ts.events.click();
+ assert.equal(t.calls.at(-1).action,'INDEPENDENT_TRANSFER_RECOVER');assert(!t.storage.size);assert(confirm.disabled);
  const totals=new Function('node',js.slice(js.indexOf('  function projectedTotals('),js.indexOf('  function refreshScopeHighlight('))+'return projectedTotals;')((tag,value,cls)=>Object.assign(new El(tag,value),{className:cls}));
  assert.equal(totals({pending:'0.00'}).children[2].className,'paid');
  assert.equal(totals({pending:'10.00'}).children[2].className,'pending');
@@ -98,5 +145,5 @@ function verified(num='A2026/125',uuid=id,amount='60.00',available=true){
  assert(mail.hidden&&!review.hidden&&review.children[0]===pdf);
  review.children[1].events.click();assert(review.hidden&&!mail.hidden);assert.equal(stages.at(-1),4);
  mail.children[0].events.click();assert(!review.hidden&&mail.hidden);assert.equal(stages.at(-1),3);
- console.log('PASS exact independent TPV lookup, amount/flag/recovery controls, verified balances and separate fiscal review/mail');
+ console.log('PASS independent TPV and transfer lookup, amount, preview, review and recovery controls, verified balances and separate fiscal review/mail');
 })().catch(error=>{console.error(error);process.exitCode=1;});
