@@ -1,5 +1,11 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Pantalla directa: correu i resultat · 28/12/2026
+
+Correcció de paritat amb [DEC-INTRA-UC004-CORREU-UNIC-2026-12-28-01](../../../00-control/01-governanca/DEC-INTRA-UC004-CORREU-UNIC-2026-12-28-01.md) (#2486): PAY ja retorna `mail_previews` amb HTML i fingerprint; la pantalla directa només mostrava text pla. Ara mostra l'HTML canònic en un iframe sandbox sense permisos, no ofereix un destinatari si falta HTML o fingerprint vàlid, i exigeix triar explícitament el destinatari o `NONE` (també quan l'enviament està deshabilitat). El resultat separa reserva de correu, decisió sense correu, revisió i estat desconegut, i mostra l'estat de publicació de l'enllaç sense construir ni revelar cap URL bearer. No altera PAY, les reserves originals, les ACL, els flags ni la barrera V7.
+
+**PROVAT LOCALMENT:** `node --check intranet/public/js/alumnes-genera-factura-abans-pagar.js` i `node --test intranet/tests/uc004-direct-mail-preview.test.cjs intranet/tests/uc004-line-draft.test.cjs`, 10/10 PASS (VM, manipulació UI aïllada i contractes de línies; cap AJAX). **PENDENT:** visual i HTTP a DEV, SMTP, MySQL, Redsys i desplegament; no GO operatiu. FAC-009.
+
 ## Cerca parcial i càrrega estable · 25/12/2026
 
 [DEC-UC004-CERCA-PREFIX-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-CERCA-PREFIX-2026-12-25-01.md): prefix literal validat (3–32), SELECT preparat, mateix filtre de cobertura; indicador sota els resultats sense moure el bloc. Node 11/11, PHP WASM 12/12 i lint PASS; QA amb dades DEV pendent.
