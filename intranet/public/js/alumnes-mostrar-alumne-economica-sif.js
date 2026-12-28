@@ -92,7 +92,7 @@
                 ? ' Referència: ' + failure.reference : '';
             if (jqXHR.status === 401 || jqXHR.status === 403) {
                 renderUnavailable((failure.error === 'SIF_ROLE_DENIED'
-                    ? 'El teu rol no està autoritzat a consultar la situació econòmica del SIF.'
+                    ? 'No tens permís de lectura de Consulta alumne a la intranet.'
                     : 'No tens autorització per consultar la situació econòmica SIF.') + reference);
                 return;
             }

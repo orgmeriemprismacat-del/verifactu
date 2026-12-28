@@ -81,6 +81,6 @@ pending[6].failure({status:502,responseJSON:{reference:'0123456789abcdef'}},'err
 assert.match(rendered.at(-1),/0123456789abcdef/);
 retries.at(-1)();
 pending[7].failure({status:403,responseJSON:{error:'SIF_ROLE_DENIED',reference:'<unsafe>'}},'error');
-assert.match(rendered.at(-1),/rol no està autoritzat/);
+assert.match(rendered.at(-1),/permís de lectura de Consulta alumne/);
 assert.doesNotMatch(rendered.at(-1),/unsafe/);
 console.log('Consulta alumne economic race: malformed data, timeout, retry, limited projection and stale response PASS');

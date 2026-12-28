@@ -16,6 +16,7 @@ use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalStudentEconomicScopeResolver;
 use Prisma\Sif\Service\InvoiceQueryService;
 use Prisma\Sif\Service\ResolvedInvoiceVisibilityPolicy;
+use Prisma\Sif\Service\StudentConsultationSectionAcl;
 use Prisma\Sif\Service\StudentEconomicReadGateway;
 use Prisma\Sif\Service\StudentEconomicReadService;
 
@@ -41,7 +42,7 @@ try {
     if (is_array($candidate)&&in_array($candidate['action']??null,['manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists','manual_invoice_original_pricing','manual_linked_settlement_preview'],true))
         $sifSharedDevOwner='MANUAL_WORKSPACE';
     $panelRead = in_array($_SERVER['HTTP_HOST'] ?? '', ['pay-dev.prisma.cat','pay-dev.prisma.cat:443'],true)
-        && is_array($candidate) && (($candidate['action'] ?? null) === 'novice_promotion_summary'
+        && is_array($candidate) && (in_array($candidate['action'] ?? null,['novice_promotion_summary','student_consultation_summary'],true)
             || (!array_key_exists('action',$candidate) && isset($candidate['id_insc'])));
     unset($candidate);
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
@@ -95,11 +96,7 @@ try {
             throw SifException::validation('Invalid novice student summary request');
         }
         $panelStage = 'PROMOTION_AUTHORIZATION';
-        $queryConfig = $config['student_economics'] ?? [];
-        (new InternalStudentEconomicScopeResolver(
-            (array) ($queryConfig['full_read_roles'] ?? []),
-            (array) ($queryConfig['minimal_read_roles'] ?? [])
-        ))->resolveFull($actor);
+        StudentConsultationSectionAcl::readResolver($config,$sifDb,$actor)->resolveFull($actor);
         $panelStage = 'WEB_IDENTITY';
         $legacy = ConnectionFactory::makeLegacy($config);
         $query = $legacy->prepare('SELECT DNI FROM inscripcions WHERE ID = ? LIMIT 2');
@@ -176,15 +173,18 @@ try {
         return;
     }
 
-    if (($payload['action'] ?? null) === 'payment_method_search') {
+    if (in_array($payload['action'] ?? null,['payment_method_search','student_consultation_payment_method_search'],true)) {
         if (($config['env'] ?? null) !== 'development') {
             throw SifException::forbidden('Payment method search is DEV only');
         }
         $queryConfig = $config['student_economics'] ?? [];
-        (new InternalStudentEconomicScopeResolver(
-            (array) ($queryConfig['full_read_roles'] ?? []),
-            (array) ($queryConfig['minimal_read_roles'] ?? [])
-        ))->resolveFull($actor);
+        $resolver = $payload['action'] === 'student_consultation_payment_method_search'
+            ? StudentConsultationSectionAcl::readResolver($config,$sifDb,$actor)
+            : new InternalStudentEconomicScopeResolver(
+                (array) ($queryConfig['full_read_roles'] ?? []),
+                (array) ($queryConfig['minimal_read_roles'] ?? [])
+            );
+        $resolver->resolveFull($actor);
         if (count($payload) !== 4 || !is_string($payload['method'] ?? null)
             || !is_int($payload['after'] ?? null) || $payload['after'] < 0
             || $payload['after'] > 2147483647 || !array_key_exists('enrollment_ids',$payload)
@@ -387,25 +387,53 @@ try {
         || (isset($payload['correlation_id'])&&!is_string($payload['correlation_id'])))) {
         throw SifException::validation('Invalid selected enrollment documents request');
     }
-    $panelStage = 'WEB_CONNECTION';
-    $legacyDb = ConnectionFactory::makeLegacy($config);
+    $consultationSummary = ($payload['action'] ?? null) === 'student_consultation_summary';
+    if ($consultationSummary && (($config['env']??null)!=='development'
+        || array_diff(array_keys($payload),['action','id_insc','correlation_id'])!==[]
+        || !is_int($payload['id_insc']??null) || $payload['id_insc']<1 || $payload['id_insc']>2147483647)) {
+        throw SifException::validation('Invalid student consultation summary request');
+    }
     $idInsc = $payload['id_insc'] ?? null;
     if (!is_numeric($idInsc) || (int) $idInsc <= 0) {
         throw SifException::validation('Invalid enrollment id');
     }
 
-    $correlationId = trim((string) ($payload['correlation_id'] ?? ''));
-    if (mb_strlen($correlationId, 'UTF-8') > 120) {
+    $correlationValue = $payload['correlation_id'] ?? '';
+    if (!is_string($correlationValue)) {
+        throw SifException::validation('Invalid correlation ID');
+    }
+    $correlationId = trim($correlationValue);
+    // Correlation IDs are bounded UTF-8. Do not make a read depend on an
+    // optional PHP mbstring extension (including an empty correlation ID).
+    $correlationLength = preg_match_all('/./us', $correlationId);
+    if ($correlationLength === false) {
+        throw SifException::validation('Invalid correlation ID encoding');
+    }
+    if ($correlationLength > 120) {
         throw SifException::validation('Correlation ID is too long');
     }
 
     $queryConfig = $config['student_economics'] ?? [];
-    $uuidGenerator = new UuidGenerator();
-    $gateway = new StudentEconomicReadGateway(
-        new InternalStudentEconomicScopeResolver(
+    // Resolve the explicit main-screen operation against the current INTRA
+    // READ ACL, not a second runtime role list. Other signed consumers keep
+    // their established scope. No write operation uses this resolver.
+    $panelStage = 'ECONOMIC_AUTHORIZATION';
+    $scopeResolver = $consultationSummary
+        ? StudentConsultationSectionAcl::readResolver($config,$sifDb,$actor)
+        : new InternalStudentEconomicScopeResolver(
             (array) ($queryConfig['full_read_roles'] ?? []),
             (array) ($queryConfig['minimal_read_roles'] ?? [])
-        ),
+        );
+    if ($documentsOnly) {
+        $scopeResolver->resolveFull($actor);
+    } else {
+        $scopeResolver->resolve($actor);
+    }
+    $panelStage = 'WEB_CONNECTION';
+    $legacyDb = ConnectionFactory::makeLegacy($config);
+    $uuidGenerator = new UuidGenerator();
+    $gateway = new StudentEconomicReadGateway(
+        $scopeResolver,
         new StudentEconomicReadService(
             $legacyDb,
             $sifDb,
@@ -440,7 +468,7 @@ try {
         $code = $exception->getCode();
         $status = is_int($code) && $code >= 400 && $code <= 599 ? $code : 500;
         $roleDenied = $status === 403 && in_array($exception->getMessage(),
-            ['Student economic read role is not authorized','Full student economic read scope required'],true);
+            ['Student economic read role is not authorized','Full student economic read scope required','Student consultation read permission denied'],true);
         $errno = $exception instanceof PDOException ? (int) ($exception->errorInfo[1] ?? 0) : 0;
         $source = basename($exception->getFile());
         if (preg_match('/^[A-Za-z0-9._-]{1,80}$/D',$source) !== 1) $source = '-';

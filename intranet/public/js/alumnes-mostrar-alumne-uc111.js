@@ -197,7 +197,7 @@
                 ? ' Referència: ' + failure.reference : '';
             if (xhr.status === 401 || xhr.status === 403) {
                 unavailable((failure.error === 'SIF_ROLE_DENIED'
-                    ? 'La consulta de promoció docent novell requereix el permís econòmic complet del SIF.'
+                    ? 'No tens permís de lectura de Consulta alumne a la intranet.'
                     : 'No tens autorització per consultar la promoció docent novell al SIF.') + reference, false);
             } else if (xhr.status === 409) {
                 unavailable('No s’ha pogut verificar la correspondència entre la inscripció WEB i la identitat promocional.' + reference, false);
