@@ -27,17 +27,22 @@ final class SharedReceiptLegacyLedgerPolicy
         string $sourceType,
         array $allocations,
         array $lots,
-        array $enrollments
+        array $enrollments,
+        array $verifiedNativeCharges = []
     ): array {
         $operation = $this->uuid($uuidOperation);
         $required = $this->uuid($requiredUuidPayment);
         if (!in_array($sourceType, ['PACK', 'GRUP'], true)) {
             throw SifException::validation('Unsupported shared source type for legacy fund projection');
         }
-        if ($allocations === [] || $lots === [] || $enrollments === []) {
+        if ($enrollments === [] || ($verifiedNativeCharges === [] && ($allocations === [] || $lots === []))) {
             throw SifException::conflict('Shared legacy projection has incomplete SIF economic evidence');
         }
 
+        foreach($verifiedNativeCharges as $payment=>$amount){
+            if($this->uuid($payment)!==$payment||!is_int($amount)||$amount<=0)
+                throw SifException::conflict('Invalid verified native receipt contribution');
+        }
         $expected = [];
         $receipts = [];
         $global = [];
@@ -121,7 +126,7 @@ final class SharedReceiptLegacyLedgerPolicy
             throw SifException::conflict('Shared fiscal fragments do not conserve original money');
         ksort($actual, SORT_STRING);
         ksort($expected, SORT_STRING);
-        if (!isset($receipts[$required]) || $actual !== $expected) {
+        if ((!isset($receipts[$required]) && !isset($verifiedNativeCharges[$required])) || $actual !== $expected) {
             throw SifException::conflict(
                 'SIF CHARGE/payment_allocation amounts differ from verified enrollment fund lots'
             );
@@ -132,7 +137,7 @@ final class SharedReceiptLegacyLedgerPolicy
             $sumByPayment[$payment] = ($sumByPayment[$payment] ?? 0) + $amount;
         }
         foreach ($receipts as $payment => $receipt) {
-            if (($sumByPayment[$payment] ?? 0) !== $receipt) {
+            if (($sumByPayment[$payment] ?? 0) + ($verifiedNativeCharges[$payment] ?? 0) !== $receipt) {
                 // No cross-operation allocation may silently enter this
                 // enrollment projection: require explicit reconciliation.
                 throw SifException::conflict('Shared receipt has outside-family invoice allocations');

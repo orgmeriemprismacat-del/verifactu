@@ -37,8 +37,18 @@ reject(fn()=>P::plan('TRANSFER',[array_replace($effect,['destination'=>124])],
 $other=[123=>['idpag'=>456,'before_cents'=>7700]];
 $legacy=P::plan('REFUND',[$effect],$other,$case);
 check(!isset($legacy['rows'][0]['shared_family'])&&P::normalizeStored($legacy)===$legacy);
-reject(fn()=>B::normalize($baseline+[124=>['idpag'=>456,'before_cents'=>7700,'shared_family'=>$family]],
-    [$part,array_replace($part,['source_enrollment_id'=>124])]));
+$jointBase=$baseline+[124=>['idpag'=>456,'before_cents'=>7700,'shared_family'=>$family]];
+$jointParts=[$part,array_replace($part,['source_enrollment_id'=>124])];
+check(B::normalize($jointBase,$jointParts)===$jointBase);
+$jointEffect=array_replace($effect,['movement_uuid'=>'30000000-0000-4000-8000-000000000002','origin'=>124]);
+$jointPlan=P::plan('REFUND',[$effect,$jointEffect],$jointBase,$case);
+check(P::normalizeStored($jointPlan)===$jointPlan&&S::enrollmentIds($jointPlan)===[123,124,125]
+    &&P::requireOriginalRefundBaseline($jointBase,$jointBase)===$jointBase);
+$bad=$jointBase;unset($bad[124]['shared_family']['members'][125]);
+reject(fn()=>B::normalize($bad,$jointParts));
+reject(fn()=>P::plan('REFUND',[$effect,$jointEffect],$bad,$case));
+$bad=$jointBase;unset($bad[124]['shared_family']);
+reject(fn()=>B::normalize($bad,$jointParts));
 $usoc=['owner'=>'USOC','members'=>[123=>'2027:01:LING']];
 $u=[123=>['idpag'=>456,'before_cents'=>7700,'shared_family'=>$usoc]];
 $up=P::plan('REFUND',[$effect],$u,$case);
@@ -46,4 +56,4 @@ check(F::normalize($usoc,123)===$usoc&&B::normalize($u,[$part])===$u);
 check(S::enrollmentIds($up)===[123]&&P::normalizeStored($up)===$up);
 reject(fn()=>F::normalize(['owner'=>'USOC','members'=>$family['members']],123));
 reject(fn()=>F::normalize(['owner'=>'USOC_ALUMNE','members'=>$usoc['members']],123));
-echo "PASS shared refund: immutable full roster, member-only CAS amount, full fence, legacy digest and fail-closed cross-member request\n";
+echo "PASS shared refund: immutable full roster, member-only CAS amount, full fence, legacy digest and joint exact roster and fail-closed mismatched cross-member request\n";

@@ -392,10 +392,10 @@ final class PendingRefundRegistration
     public static function receiptResponse(array $result): array
     {
         if (($result['preview_only']??false)===true) {
-            return array_intersect_key($result,array_flip(['preview_only','remaining','beneficiary']));
+            return array_intersect_key($result,array_flip(['preview_only','remaining','beneficiary','receipt_total_cents','entity_refund_cents']));
         }
         return array_intersect_key($result,array_flip([
-            'registered','link_required','registration','preview_hash','remaining','beneficiary',
+            'registered','link_required','registration','preview_hash','remaining','beneficiary','receipt_total_cents','entity_refund_cents',
         ]));
     }
 
@@ -430,7 +430,7 @@ final class PendingRefundRegistration
     private function preflightFencedPreview(array $proof,\Closure $checkpoint):void
     {
         if ($this->projectionBaseline===null) return;
-        $plan=(new RefundRegistrationSourceResolver())->plan($proof);
+        $plan=(new RefundRegistrationSourceResolver())->plan(RefundRegistrationSourceResolver::subset($proof,false));
         RefundRegistrationProjectionBaseline::normalize(
             $this->projectionBaseline->capture($this->db,$plan['parts']),$plan['parts']);
         $checkpoint();
@@ -511,14 +511,17 @@ final class PendingRefundRegistration
         if ($preview) $this->preflightFencedPreview($proof,$checkpoint);
         self::commit($this->db);
         if ($preview) {
+            $total=RefundRegistrationSourceResolver::cents($proof['amount']);
+            $entity=$total-RefundRegistrationSourceResolver::memberCents($proof);
+            $mixed=$entity>0?['receipt_total_cents'=>$total,'entity_refund_cents'=>$entity]:[];
             // The public bridge lacks the shared owner. Preserve verification
             // and existing-receipt recovery without issuing a confirmation ticket.
             if ($this->projectionBaseline===null) {
                 return ['preview_only'=>true,'remaining'=>(int)$row['authorized_cents']-(int)$row['confirmed_cents']-$cmd['cents'],
-                    'beneficiary'=>$proof['beneficiary']['name']];
+                    'beneficiary'=>$proof['beneficiary']['name']]+$mixed;
             }
             return ['registration'=>$cmd['registration'],'preview_hash'=>$cmd['preview_hash'],
-                'remaining'=>(int)$row['authorized_cents']-(int)$row['confirmed_cents']-$cmd['cents'],'beneficiary'=>$proof['beneficiary']['name']];
+                'remaining'=>(int)$row['authorized_cents']-(int)$row['confirmed_cents']-$cmd['cents'],'beneficiary'=>$proof['beneficiary']['name']]+$mixed;
         }
         $checkpoint();
         $result=$workflow->run($identity,['action'=>'confirm_refund','case_id'=>$cmd['registration'],

@@ -28,8 +28,8 @@ final class RefundRegistrationSharedFamily
         return ['owner'=>$raw['owner'],'members'=>$members];
     }
 
-    /** Exact independent receipt scope. A bank-only family or an older
-     * receipt without frozen membership remains REVIEW, not an ordinary row. */
+    /** Exact independent receipt scope. A bank-only family is supported
+     * only with original owned lots and immutable commercial linkage. */
     public static function fromParts(PDO $sif,array $parts,int $id,int $idpag):array
     {
         self::need($sif->inTransaction());
@@ -44,6 +44,11 @@ final class RefundRegistrationSharedFamily
                 $r=RefundRegistrationSql::rows($sif,"SELECT i.SOURCE_TYPE,i.SOURCE_ID,i.IDPAG,i.SNAPSHOT_JSON
                     FROM redsys_payment_intent i JOIN payment_transaction p ON BINARY p.DS_ORDER=BINARY i.DS_ORDER
                     WHERE p.UUID_PAYMENT=? AND p.TIPUS_MOVIMENT='CHARGE' AND p.METODE='REDSYS' LIMIT 2 FOR UPDATE",[$uuid]);
+                if($r===[]){
+                    $scope=self::bankFamily($sif,$part,$uuid,$id,$idpag);
+                    self::need($approved===null||$approved===$scope);$approved=$scope;
+                    continue;
+                }
                 self::need(count($r)===1&&in_array($r[0]['SOURCE_TYPE'],['PACK','GRUP','USOC_ALUMNE'],true)
                     &&(string)$r[0]['IDPAG']===(string)$idpag);
                 RedsysUnallocatedReceiptOwner::specialistScope($r[0]);
@@ -68,6 +73,63 @@ final class RefundRegistrationSharedFamily
         }
         self::need($approved!==null);
         return $approved;
+    }
+
+    /** A bank receipt may supply PACK/GRUP membership only from its
+     * existing fiscal-attributed lot and independent commercial owner.
+     * The UC028 lineage still verifies money and signed beneficiary rights. */
+    private static function bankFamily(PDO $db,array $part,string $payment,int $id,int $idpag):array
+    {
+        self::need(getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled());
+        $fundSource=\Prisma\Sif\Repository\HistoricalFundFiscalLinkRepository::fiscalSource($db);
+        $lots=RefundRegistrationSql::rows($db,"SELECT m.UUID_OPERATION,m.ID_FACTURA_LINIA,o.SOURCE_TYPE,o.FUND_OWNER_TYPE,o.FUND_OWNER_REF
+            FROM ".$fundSource." m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
+            JOIN shared_receipt_fund_ownership o ON o.UUID_MOVEMENT=m.UUID_MOVEMENT AND o.UUID_PAYMENT=m.UUID_PAYMENT
+            WHERE m.UUID_PAYMENT=? AND m.UUID_FACTURA=? AND m.ID_INSC_DESTI=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'
+              AND p.TIPUS_MOVIMENT='CHARGE' AND p.ESTAT='CONFIRMED' AND p.METODE='TRANSFERENCIA' FOR UPDATE",
+            [$payment,$part['uuid_factura'],$id]);
+        self::need($lots!==[]);
+        $first=$lots[0];$op=$first['UUID_OPERATION'];$owner=$first['SOURCE_TYPE'];
+        self::need(CourseReceiptOwnershipJournal::uuid($op)&&in_array($owner,['PACK','GRUP'],true));
+        $native=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$part['uuid_factura']);
+        if($native!==null){
+            $a=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$part['uuid_factura']);
+            self::need(Uc004MultilineCommercialBinding::linkedFamily($db,$a)===['operation'=>$op,'kind'=>$owner,'idpag'=>$idpag]
+                &&isset($a['targets']['M:'.$id]));
+        }
+        foreach($lots as $lot){
+            self::need($lot['UUID_OPERATION']===$op&&$lot['SOURCE_TYPE']===$owner
+                &&$lot['FUND_OWNER_TYPE']===$part['owner_type']&&$lot['FUND_OWNER_REF']===$part['owner_ref']);
+            $links=RefundRegistrationSql::rows($db,"SELECT c.SNAPSHOT_JSON,f.UUID_FACTURA,f.SOURCE_TYPE,f.SOURCE_ID
+                FROM operation_line_invoice_link l JOIN commercial_operation_line c ON c.UUID_LINE=l.UUID_LINE
+                JOIN factura_linia f ON f.ID=l.FACTURA_LINE_ID
+                WHERE l.FACTURA_LINE_ID=? AND c.UUID_OPERATION=? AND l.LINK_TYPE='MATERIALISED_AS' FOR UPDATE",[$lot['ID_FACTURA_LINIA'],$op]);
+            $matches=0;
+            foreach($links as $link){
+                $snap=json_decode($link['SNAPSHOT_JSON'],true,16,JSON_THROW_ON_ERROR);
+                if(($snap['source_type']??null)!=='INSCRIPCIO'||(string)($snap['source_id']??'')!==(string)$id)continue;
+                self::need($link['UUID_FACTURA']===$part['uuid_factura']
+                    &&($native!==null?(int)$lot['ID_FACTURA_LINIA']===$a['course_line_id']:
+                        ($link['SOURCE_TYPE']==='INSCRIPCIO'&&(string)$link['SOURCE_ID']===(string)$id)));
+                ++$matches;
+            }
+            self::need($matches===1);
+        }
+        $r=RefundRegistrationSql::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,NET_AMOUNT FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',[$op]);
+        self::need(count($r)===1&&$r[0]['SOURCE_TYPE']===($owner==='PACK'?'PACK_PAYMENT':'GRUP_INVOICE')
+            &&($owner==='PACK'?preg_match('/^IDPAG:'.$idpag.'\|PACK:[1-9][0-9]*$/D',$r[0]['SOURCE_ID'])===1:$r[0]['SOURCE_ID']==='IDPAG:'.$idpag));
+        $members=[];$sum=0;
+        foreach(RefundRegistrationSql::rows($db,'SELECT SNAPSHOT_JSON,PRODUCT_CODE,PRODUCT_EDITION,NET_AMOUNT FROM commercial_operation_line WHERE UUID_OPERATION=? ORDER BY ORDRE FOR UPDATE',[$op]) as $line){
+            $snap=json_decode($line['SNAPSHOT_JSON'],true,16,JSON_THROW_ON_ERROR);
+            $member=$snap['source_id']??null;
+            self::need(($snap['source_type']??null)==='INSCRIPCIO'&&(string)($snap['idpag']??'')===(string)$idpag
+                &&preg_match('/^[1-9][0-9]{0,9}$/D',(string)$member)===1&&!isset($members[(int)$member])
+                &&preg_match('/^([0-9]{4})\/(0[1-9]|1[0-2])$/D',(string)$line['PRODUCT_EDITION'],$m)===1);
+            $members[(int)$member]=$m[1].':'.$m[2].':'.$line['PRODUCT_CODE'];
+            $sum+=RefundRegistrationSourceResolver::cents($line['NET_AMOUNT']);
+        }
+        self::need($sum===RefundRegistrationSourceResolver::cents($r[0]['NET_AMOUNT']));
+        return self::normalize(['owner'=>$owner,'members'=>$members],$id);
     }
 
     /** Mixed TPV/transfer or not yet fully paid student quota. Ownership
