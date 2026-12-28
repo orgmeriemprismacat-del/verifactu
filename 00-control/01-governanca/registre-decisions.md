@@ -5997,3 +5997,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC036-REVISIO-DEV-2026-12-28-01
 
 [Revisió prèvia DEV de factura manual](DEC-INTRA-FAC036-REVISIO-DEV-2026-12-28-01.md): entrada directa TPV amb CSV custodiat, context persistent i desvinculació explícita, recuperació per ACK original, resultat fiscal/PDF/correu de lectura i diagnòstics; mode transitori i cap flag. Proves sense BD; DEV pendent.
+
+### 28/12/2026 · DEC-UC004-MANUAL-PARITY-PREVIEW-WIRE-2026-12-28-01
+
+[Acord Meriem, targetes de conceptes i correcció de revisió](./DEC-UC004-MANUAL-PARITY-PREVIEW-WIRE-2026-12-28-01.md): camps calculats gris neutre, paritat estructural Factura manual, separació de preview fidel i admissió V7, diagnòstic segur. 24 Node (contracte PHP–JS), 35 V7, 45 lector i lint PASS; visual/MySQL/HTTP/FTP DEV NV. Sense flags ni DDL.
