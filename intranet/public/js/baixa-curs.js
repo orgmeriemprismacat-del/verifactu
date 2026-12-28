@@ -23,8 +23,8 @@
             || typeof reply.withdrawal_reference!=='string' || !/^CANCEL-[a-f0-9]{32}$/.test(reply.withdrawal_reference)
             || !Array.isArray(reply.review?.issues) || !decisionMessage(reply.draft)) return null;
         const {issues,documents}=reply.review;
-        if (!Array.isArray(documents) || !documents.some(doc=>doc?.role==='ROOT')
-            || issues.some(issue=>['EXCESS','PAID_WITHOUT_INVOICE','PAY_LINK'].includes(issue))) return null;
+        if (reply.review.pay_clear!==true || !Array.isArray(documents) || !documents.some(doc=>doc?.role==='ROOT')
+            || issues.some(issue=>['EXCESS','PAID_WITHOUT_INVOICE','PAY_LINK','PAY_BLOCKED'].includes(issue))) return null;
         return {ticket:reply.ticket};
     }
     function reviewLinks(issues) {
@@ -48,7 +48,8 @@
             RECTIFIED:'Ja hi ha rectificatives. Cal comprovar quins imports cobreixen abans de generar-ne cap altra.',
             EXCESS:'El pagament supera el preu del curs. Revisa l’excés a Gestió de diners i concilia els imports abans de continuar.',
             PAID_WITHOUT_INVOICE:'Hi ha un cobrament sense factura emesa al SIF. Revisa la facturació abans de sol·licitar l’acreditació. La baixa no emet cap document automàticament.',
-            PAY_LINK:'No s’ha pogut acreditar que l’enllaç de PAY estigui lliure de bloqueig. Revisa l’enllaç original.',
+            PAY_BLOCKED:'L’enllaç original de PAY ja està bloquejat. Revisa el motiu del bloqueig abans de continuar. La baixa no el desbloquejarà.',
+            PAY_LINK:'No s’ha pogut comprovar l’enllaç original de PAY. Recupera la preparació per tornar-ho a provar.',
             APPROVAL:approvalEnabled === false
                 ? 'Aquesta preparació no té habilitada la tramitació econòmica. Es conserva l’esborrany sense reservar diners.'
                 : 'Una persona de Gestió o Secretaria amb permís de visualització i edició pot acreditar la decisió. Quan el SIF disposi de les proves signades, podràs aplicar l’aprovació. Si ja s’ha aplicat, recupera la preparació.'
@@ -59,6 +60,9 @@
             item.textContent = text;
             list.append(item);
         };
+        if (review.pay_clear===true && review.issues?.length===0) {
+            add('PAY confirma que l’enllaç està lliure. Torna a comprovar la baixa per actualitzar les dades econòmiques abans de confirmar.');
+        }
         const split = [['refund','a retornar'],['keep','a conservar'],['hold','pendents de decisió']]
             .filter(([key]) => Number.isSafeInteger(review[key]) && review[key]>0)
             .map(([key,label]) => euro(review[key])+' '+label);
@@ -68,7 +72,10 @@
             const cents=fiscalCents(doc.total);
             add((doc.role==='ROOT'?'Factura ':'Rectificativa ')+doc.number+' · '+(cents===null?'Import no acreditat':euro(cents)));
         }
-        for (const issue of Array.isArray(review.issues)?review.issues:[]) if (Object.hasOwn(labels,issue)) add(labels[issue]);
+        for (const issue of Array.isArray(review.issues)?review.issues:[]) {
+            if (issue==='APPROVAL' && review.pay_clear===false) continue;
+            if (Object.hasOwn(labels,issue)) add(labels[issue]);
+        }
         if (list.childElementCount) result.append(list);
     }
     function decisionMessage(draft) {
@@ -325,7 +332,9 @@
                     MOODLE_REVIEW:'Baixa WEB registrada. Recupera la preparació per reintentar la retirada de Moodle.'
                 };
                 const issues = Array.isArray(reply.review?.issues) ? reply.review.issues : [];
-                resume.textContent = reply.phase==='REVIEW' && reply.approval_enabled === true && issues.includes('APPROVAL') ? 'Recupera la preparació i comprova l’aprovació' : 'Recupera la preparació';
+                resume.textContent = reply.phase==='REVIEW' && reply.review?.pay_clear===false
+                    ? 'Recupera la preparació i torna a comprovar PAY'
+                    : reply.phase==='REVIEW' && reply.approval_enabled === true && issues.includes('APPROVAL') ? 'Recupera la preparació i comprova l’aprovació' : 'Recupera la preparació';
                 result.textContent = (messages[reply.phase] || 'Operació iniciada. Continua la mateixa baixa.')
                     + (reply.prior_invoice ? ' Hi ha factura prèvia al cobrament.' : '')
                     + (Number.isInteger(reply.invoices) ? ' Factures relacionades al SIF · '+reply.invoices : '');

@@ -211,6 +211,24 @@ final class IntranetCancellationCommand
             'refund'=>$intent['refund'],'keep'=>$intent['keep'],'hold'=>$intent['hold']];
     }
 
+    /** PAY is live data. Never infer clearance from a stored fiscal snapshot. */
+    private static function checkReviewLink(array $review,SifPaymentLinkAdminService $links,
+        Usuari $user,int $id,int $idpag,bool $automatic): array
+    {
+        if (!$automatic && (getenv('INTRA_CANCELLATION_2008_PAID')!=='1'
+            || !in_array('ROOT',array_column($review['documents'],'role'),true)
+            || array_intersect(['EXCESS','PAID_WITHOUT_INVOICE'],$review['issues']))) return $review;
+        try {
+            $blocked=$links->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null;
+        } catch (RuntimeException $failure) {
+            // Keep the draft and fiscal diagnostics available during a PAY outage.
+            $blocked=null;
+        }
+        $review['pay_clear']=$blocked===false;
+        if ($blocked!==false) $review['issues'][]=$blocked===true?'PAY_BLOCKED':'PAY_LINK';
+        return $review;
+    }
+
     public static function approved(array $case,array $job,array $intent,bool $academicOnly=false): bool
     {
         $decision=$case['decision']??[];
@@ -534,6 +552,8 @@ final class IntranetCancellationCommand
             self::ensure(($saved['phase']??null)==='REVIEW' && ($saved['approval_enabled']??false)===true
                 && isset($saved['withdrawal_reference'],$saved['review']) && hash_equals($saved['ticket'],$payload['ticket']),
                 'Recupera la preparació vigent abans d’aplicar l’aprovació.');
+            self::ensure(($saved['review']['pay_clear']??false)===true,
+                'Cal verificar l’enllaç original de PAY abans d’aplicar l’aprovació.');
             [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
             $request=$saved['withdrawal_reference'];
             $reply=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
@@ -833,6 +853,11 @@ final class IntranetCancellationCommand
                         && ($case['state']??null)==='DECISION_REQUIRED' && is_array($case['snapshot']??null)) {
                         $snapshot=$case['snapshot'];
                         $response['review']=self::review($row,$snapshot,$intent);
+                        if ($batch===null && $finalTicket===null) {
+                            $response['review']=self::checkReviewLink($response['review'],
+                                new SifPaymentLinkAdminService($clientForOperation()),$user,$id,$idpag,
+                                self::automatic($row,$snapshot,$intent));
+                        }
                         $response['invoices']=$snapshot['related_invoice_count']??null;
                         $response['prior_invoice']=$snapshot['invoice_before_payment_detected']??null;
                         $response['review_stored']=true;
@@ -908,12 +933,19 @@ final class IntranetCancellationCommand
                 self::ensure(($preview['request_id']??null)===$request && ($snapshot['enrollment_id']??null)===$id);
                 $phase=self::automatic($row,$snapshot,$intent) && empty($preview['resume'])
                     && ($preview['state']??null)==='DECISION_REQUIRED' ? 'READY':'REVIEW';
-                if ($phase==='READY') {
-                    $link=$links->previewOriginalCourseLink($user,$id,$idpag);
-                    if (($link['link_blocked']??null)!==false) $phase='REVIEW';
+                if ($batch===null && $finalTicket===null) {
+                    $review=self::checkReviewLink(self::review($row,$snapshot,$intent),$links,$user,$id,$idpag,
+                        self::automatic($row,$snapshot,$intent));
+                    if ($phase==='READY' && ($review['pay_clear']??false)!==true) $phase='REVIEW';
+                    if ($phase==='READY') $review=null;
+                } else {
+                    if ($phase==='READY') {
+                        $link=$links->previewOriginalCourseLink($user,$id,$idpag);
+                        if (($link['link_blocked']??null)!==false) $phase='REVIEW';
+                    }
+                    $review=$phase==='REVIEW'?self::review($row,$snapshot,$intent):null;
+                    if ($review!==null && isset($link) && ($link['link_blocked']??null)!==false) $review['issues'][]='PAY_LINK';
                 }
-                $review=$phase==='REVIEW'?self::review($row,$snapshot,$intent):null;
-                if ($review!==null && isset($link) && ($link['link_blocked']??null)!==false) $review['issues'][]='PAY_LINK';
                 if ($finalTicket!==null) {
                     $binding=$client->finalDebtClaimCommand($actor,$roles,$id,'bind_final_cancellation',$finalTicket,null,$request);
                     self::ensure(($binding['_http_status']??null)===200 && ($binding['ok']??null)===true
