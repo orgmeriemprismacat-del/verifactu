@@ -26,8 +26,8 @@ test('readiness errors show actionable, safe status without raw exceptions',()=>
     assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_DATABASE_PERMISSION_UNAVAILABLE',phase:'WEB_GROUP_QUOTE',mysql_errno:1142}),/permisos.*WEB_GROUP_QUOTE.*1142/);
     assert.match(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_DATABASE_SQL_UNAVAILABLE',mysql_errno:1064}),/consulta SQL incompatible.*1064/);
     assert.doesNotMatch(ctx.uc004IssueReadinessMessage({code:'UC004_ISSUE_DATABASE_SQL_UNAVAILABLE',phase:'<script>',mysql_errno:'password'}),/script|password/);
-    assert.match(src,/prop\('disabled', fiscalPreviewIncomplete \|\| response\.issuance_ready === false\)/);
-    assert.match(src,/if \(uc004Preview\.issuance_ready === false\) \{\s*refreshUc004Preview\(true\);/);
+    assert.match(src,/prop\('disabled', fiscalPreviewIncomplete \|\| !uc004PreviewCanIssue\(response\)\)/);
+    assert.match(src,/if \(!uc004PreviewCanIssue\(uc004Preview\)\) \{\s*refreshUc004Preview\(true\);/);
 });
 test('PDF is owned by central fiscal transaction and exact retry precedes mutable reads',()=>{
     const route=fs.readFileSync(path.join(__dirname,'../../sif/public/api/factures/before-payment.php'),'utf8');
