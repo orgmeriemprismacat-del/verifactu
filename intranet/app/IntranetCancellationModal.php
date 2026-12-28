@@ -138,19 +138,16 @@ final class IntranetCancellationModal
         foreach ($metrics as $label=>$value) {
             $out .= '<div><small>'.$label.'</small><b class="'.($label==='Pagat' && $paid?'text-danger':'').'">'.self::h($value).'</b></div>';
         }
-        $out .= '</div><p class="small">Projecció WEB · Imports pendents de conciliació.</p>';
-        if (!empty($p['FACTURA_RELACIONADA'])) {
-            $out .= '<p>Referència WEB · '.self::h($p['FACTURA_RELACIONADA']).'. Cal verificar la cobertura al SIF. La preparació no emet cap rectificativa.</p>';
-        }
-        if (empty($p['FACTURA_RELACIONADA'])) {
-            $out .= '<p class="small">Sense referència de factura a WEB. Cal comprovar la facturació al SIF.</p>';
-        }
+        $out .= '</div><p class="pr-document">'.(!empty($p['FACTURA_RELACIONADA'])
+            ?'Referència WEB · '.self::h($p['FACTURA_RELACIONADA'])
+            :'Sense referència de factura a WEB').'</p><div data-documents></div>';
+        $warnings='';
         if (($e['INSCRIT']??null)==='M') {
             $out .= '<p class="alert alert-warning">Curs acabat · Matrícula en estat de morositat. La baixa no cancel·la el deute acreditat.</p>';
         }
-        if ($due) $out .= '<p>Pendent segons WEB: '.self::money($due).'. Cal verificar el deute exigible, les fraccions i els enllaços de pagament. La baixa no extingeix deutes acreditats.</p>';
+        if ($due) $warnings .= '<p class="pr-debt">Pendent segons WEB: '.self::money($due).'. Cal verificar el deute exigible, les fraccions i els enllaços de pagament. La baixa no extingeix deutes acreditats.</p>';
         if ($paid !== null && $price !== null && $paid > $price) {
-            $out .= '<p>Excés de pagament a WEB · '.self::money($paid-$price).'. Cal verificar les reserves al SIF.</p>';
+            $warnings .= '<p class="pr-debt">Excés de pagament a WEB · '.self::money($paid-$price).'. Cal verificar les reserves al SIF.</p>';
         }
         $out .= '</div>';
         if (!empty($e['OBSERVACIONS'])) $out .= '<details><summary>Observacions actuals</summary>'.self::h($e['OBSERVACIONS']).'</details>';
@@ -162,8 +159,8 @@ final class IntranetCancellationModal
             // Never present a default economic choice as the recorded decision.
             $out .= '<div hidden data-registered-draft>';
         }
-        $out .= '<fieldset'.($active?'':' disabled').'><legend>Dades de la baixa</legend>
-            <label for="prisma-cancellation-reason">Motiu de baixa *</label>
+        $out .= '<div class="pr-draft"><fieldset'.($active?'':' disabled').'><legend>Dades baixa</legend>
+            <label for="prisma-cancellation-reason">Motiu baixa *</label>
             <textarea required maxlength="80" placeholder="Indica el motiu de la baixa" id="prisma-cancellation-reason" class="form-control" rows="2"></textarea>';
         if ($paid) {
             $out .= '<fieldset><legend>Tractament econòmic</legend><div class="pr-options">';
@@ -175,22 +172,23 @@ final class IntranetCancellationModal
         } else {
             $out .= $paid === 0 ? '<p>Sense pagament a WEB. No es prepara cap devolució.</p>' : '<p>Pagament no verificat. Tractament econòmic no disponible.</p>';
         }
-        $out .= '<p role="status" data-info></p><p id="pr-baixa-limit" data-refund-limit class="small" hidden></p><label for="prisma-cancellation-observations">Observacions internes<span data-agreement-required hidden> *</span></label>
+        $out .= '<p role="status" data-info></p><p id="pr-baixa-limit" data-refund-limit class="small" hidden></p>'
+            .$warnings.'<p class="pr-tax" data-tax hidden></p><label for="prisma-cancellation-observations">Observacions internes<span data-agreement-required hidden> *</span></label>
             <textarea id="prisma-cancellation-observations" class="form-control" rows="2" maxlength="1500" aria-describedby="prisma-cancellation-agreement"></textarea>
             <p id="prisma-cancellation-agreement" class="small" hidden>Si es conserven diners, indica l’acord, les condicions i la referència de l’evidència. Les observacions no substitueixen l’autorització econòmica segons els permisos de l’apartat ni la revisió fiscal.</p>
             <label><input type="checkbox" id="prisma-cancellation-notify"> No enviar correu a l’alumne/a</label>
-            <p class="small">Es mantenen els avisos a Resguard i Inscripcions. L’avís a tutoria segueix les condicions habituals.</p></fieldset>';
-        if ($registered) $out .= '</div>';
+            <p class="pr-copies">Es mantenen els avisos a Resguard i Inscripcions. L’avís a tutoria segueix les condicions habituals.</p></fieldset>';
         if ($active) {
             try { $out .= self::previews($e,$paid,$choices); }
             catch (Throwable $error) { $out .= '<p>Previsualització no disponible.</p>'; }
         }
+        $out .= '</div>'.($registered?'</div>':'');
         if (class_exists(IntranetCancellationCommand::class,false) && IntranetCancellationCommand::enabled()
             && (($active && $paid !== null) || ($e['INSCRIT']??'')==='X')) {
             return $out.'<div data-commands class="mt-3">'
                 .($active?'<button type="button" class="btn btn-primary" data-prepare>Desa i comprova la baixa</button> ':'')
                 .'<button type="button" class="btn btn-outline-secondary" data-resume>'.($registered?'Recupera l’estat de la baixa':'Recupera la preparació').'</button>
-                <div data-result role="status" class="mt-2">'.($registered
+                <div data-result tabindex="-1" role="status" class="mt-2">'.($registered
                     ?'Comprova si queda algun pas pendent. Recuperar l’estat no inicia una nova baixa.'
                     :'Desar la preparació no tramita la baixa ni reserva diners.').'</div>
                 <button type="button" hidden class="btn btn-primary" data-confirm>Confirma la baixa</button></div></section>';

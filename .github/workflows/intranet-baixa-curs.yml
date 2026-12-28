@@ -5,6 +5,7 @@ on:
       - ".github/workflows/intranet-baixa-curs.yml"
       - "intranet/app/IntranetCancellation*.php"
       - "intranet/app/EnrollmentCancellation*.php"
+      - "intranet/public/css/baixa-curs.css"
       - "intranet/public/js/baixa-curs.js"
       - "intranet/tests/cancellation-*.php"
       - "intranet/tests/cancellation-*.cjs"
@@ -24,6 +25,9 @@ jobs:
           sparse-checkout: |
             intranet/app
             intranet/public/js
+            intranet/public/css
+            intranet/public/assets/vendor
+            intranet/public/assets/css
             intranet/tests
             intranet/templates/secretaria/baixa-curs
             sif/src
@@ -45,8 +49,18 @@ jobs:
         if: ${{ !cancelled() }}
         shell: bash
         run: |
-          npm install --prefix "$RUNNER_TEMP/baixa" --ignore-scripts --no-audit --no-fund jsdom@24.1.3
+          npm install --prefix "$RUNNER_TEMP/baixa" --ignore-scripts --no-audit --no-fund jsdom@24.1.3 playwright-core@1.52.0
           export NODE_PATH="$RUNNER_TEMP/baixa/node_modules"
           php intranet/tests/test-cancellation-transitional-draft-render.php --commands | node intranet/tests/cancellation-command-dom.cjs
           php intranet/tests/test-cancellation-transitional-draft-render.php --registered | node intranet/tests/cancellation-registered-dom.cjs
           php intranet/tests/test-cancellation-transitional-draft-render.php --html | node intranet/tests/cancellation-modal.cjs
+
+      - name: Baixa V4 a Chrome
+        if: ${{ !cancelled() }}
+        run: NODE_PATH="$RUNNER_TEMP/baixa/node_modules" node intranet/tests/cancellation-v4-layout.cjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: baixa-v4-layout
+          path: baixa-v4-*.png
+          retention-days: 7

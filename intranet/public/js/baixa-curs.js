@@ -131,6 +131,53 @@
         accept.dataset.acceptContext = '';
         panel.append(heading,summary,cancel,accept);
         confirm.after(panel);
+        // Keep the existing controls and callbacks in the common modal footer.
+        const body=root.closest('.modal-body');
+        const footer=body?.closest('#prisma-modal-academic-enrollment')?.querySelector('.modal-footer');
+        if (footer) {
+            const actions=document.createElement('div');
+            actions.className='pr-withdraw-actions';
+            const leave=document.createElement('button');
+            leave.type='button';
+            leave.className='btn btn-outline-secondary';
+            leave.dataset.bsDismiss='modal';
+            leave.textContent='Cancel·lar';
+            actions.append(resume,leave);
+            if (prepare) actions.append(prepare);
+            actions.append(confirm);
+            footer.append(actions);
+            const observer=new MutationObserver(()=>{
+                if (!body.contains(root)) {
+                    actions.remove();
+                    observer.disconnect();
+                }
+            });
+            observer.observe(body,{childList:true,subtree:true});
+        }
+        const documents=get('[data-documents]');
+        const tax=get('[data-tax]');
+        function fiscalReview(reply) {
+            if (!documents || !tax) return;
+            documents.replaceChildren();
+            tax.hidden=true;
+            const review=reply.review;
+            if (reply.phase!=='REVIEW' || !Array.isArray(review?.documents) || !Array.isArray(review.issues)) return;
+            for (const doc of review.documents) {
+                if (!doc || typeof doc.number!=='string' || fiscalCents(doc.total)===null) continue;
+                const line=document.createElement('p');
+                line.className='pr-document';
+                line.textContent=(doc.role==='RECTIFICATIVE'?'Rectificativa ':'Factura ')+doc.number+' · '
+                    +euro(fiscalCents(doc.total))+(reply.prior_invoice && doc.role==='ROOT'?' · Emesa abans del cobrament':'')
+                    +(reply.review_stored?' · Última comprovació desada':'');
+                documents.append(line);
+            }
+            if (!documents.childElementCount && !review.issues.includes('PAID_WITHOUT_INVOICE')) return;
+            tax.hidden=false;
+            tax.textContent=review.issues.includes('PAID_WITHOUT_INVOICE')
+                ? 'Cobrament sense factura emesa al SIF. Revisa la facturació abans de continuar.'
+                : review.issues.includes('RECTIFIED') ? 'Ja hi ha rectificatives. Revisa la cobertura abans de continuar.'
+                : 'Cal revisar la factura abans de decidir si correspon una rectificativa.';
+        }
         function closeContext(focus = false) {
             panel.hidden = true;
             if (focus && !confirm.hidden) confirm.focus();
@@ -246,6 +293,7 @@
                 result.textContent = 'No s’ha enviat la petició. Recupera la preparació abans de continuar.';
                 return;
             }
+            fiscalReview({});
             let disabled = fields.disabled;
             if (action==='apply_signed' && !disabled && prepare && !prepare.hidden) {
                 pendingApplication=payload.ticket;
@@ -350,6 +398,7 @@
                     confirm.hidden = false;
                     confirm.textContent = retry ? retryLabels[reply.phase] : 'Confirma la baixa';
                 }
+                fiscalReview(reply);
                 const messages = {
                     APPROVED:economic ? 'Decisió econòmica validada pel SIF. '+economic+' Confirmar tramitarà la baixa acadèmica i el bloqueig de PAY.' : 'Decisió econòmica incompleta o incoherent. Recupera la preparació abans de confirmar.',
                     READY:'Sense cobrament ni factura al SIF. Comprova que no hi hagi cap deute exigible ni operació en curs. Confirmar bloquejarà l’enllaç PAY i tramitarà la baixa.',
@@ -420,6 +469,7 @@
             }).always(() => {
                 busy = false;
                 if (prepare) prepare.disabled = previousPrepareDisabled;
+                if (footer && root.isConnected) result.focus();
                 resume.disabled = false;
                 fields.disabled = disabled || fields.dataset.locked === '1';
                 update();
@@ -513,7 +563,9 @@
                 info = 'Cal verificar els titulars i els cobraments de la família de pagament. La baixa individual només permet deixar la decisió pendent. No autoritza cap devolució.';
             }
             // The coordinator's result replaces the draft once the decision is locked.
-            find('[data-info]').textContent = find('fieldset')?.dataset.locked === '1' ? '' : info;
+            const infoNode=find('[data-info]');
+            infoNode.classList.toggle('pr-reserve',!invalid && ['REFUND_TOTAL','REFUND_PARTIAL','REVIEW'].includes(key));
+            infoNode.textContent = find('fieldset')?.dataset.locked === '1' ? '' : info;
             if (!student) return;
             student.hidden = invalid;
             const label = student.querySelector('summary');

@@ -12,7 +12,7 @@ $fixture += ['projection'=>['PAGAMENT'=>'90.00','A_PAGAR'=>'90.00'], 'course'=>[
     'TITOL'=>'Prova <b>', 'DATAI'=>'2026-01-08', 'DATAF'=>'2099-12-01', 'TUTOR_NOM'=>'Anna'],
     'author'=>'Nom de prova','department'=>'Secretaria','Grup'=>'A'];
 $html = IntranetEnrollmentAcademicReader::renderCancellationContext(123, $fixture, '<p>Pagament de prova</p>', 'No verificat');
-if (in_array($argv[1]??'', ['--commands','--registered'],true)) {
+if (in_array($argv[1]??'', ['--commands','--registered','--visual'],true)) {
     require_once __DIR__.'/../app/IntranetCancellationCommand.php';
     putenv('SIF_ENV=development');
     putenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED=1');
@@ -20,7 +20,7 @@ if (in_array($argv[1]??'', ['--commands','--registered'],true)) {
     if ($argv[1]==='--registered') {
         $fixture['INSCRIT']='X';
         $fixture['MOTIU_BAIXA']='Motiu <registrat>';
-    } else {
+    } elseif ($argv[1]==='--commands') {
         $fixture['projection']['PAGAMENT']='0.00';
     }
     echo IntranetEnrollmentAcademicReader::renderCancellationContext(123,$fixture,'','');
