@@ -3417,7 +3417,12 @@
       const scope=confirmedScope(data,key);
       selectedScopeKey=chosen?key:null;refreshScopeHighlight();showScopeDetail(scope,chosen);
       enrollmentStatus.textContent=suggested?'Candidat seleccionat per titular i curs. Comprova l’edició i la comanda original.':chosen?'':'Detall de la compra consultat.';
-      if(chosen)enrollmentDetail.scrollIntoView?.({block:'start'});
+      if(chosen){
+        // Search and detail are alternate steps, not a document to scroll down.
+        const heading=enrollmentDetail.querySelector('h4');
+        if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+        if(root.getBoundingClientRect().top<0)root.scrollIntoView?.({block:'start',behavior:'instant'});
+      }
     }catch(error){
       if(generation===enrollmentGeneration&&detailGeneration===enrollmentDetailGeneration&&!linked.hidden){
         enrollmentStatus.textContent=error.message;enrollmentDetail.hidden=true;

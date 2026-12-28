@@ -12,6 +12,7 @@ $root=dirname(__DIR__,3);
 $db=null;
 $dispatchStarted=false;
 $externalPayReference=null;
+$linkedFiscalPayReference=null;
 $stage='AJAX_DEPENDENCIES';
 try {
     $diagnostic=$root.'/app/ManualInvoicePageDiagnostic.php';
@@ -884,6 +885,26 @@ try {
                 if(!is_array($input['collection']??null)||!is_array($input['billing']??null))
                     throw new InvalidArgumentException('Dades UC023 no vàlides',422);
                 $scope=$reader->select($selection);
+                $assertFiscalReply=static function(array $reply)use(&$linkedFiscalPayReference):void{
+                    $ref=$reply['reference']??null;
+                    $linkedFiscalPayReference=is_string($ref)&&preg_match('/^[a-f0-9]{16}$/D',$ref)?$ref:null;
+                    $status=$reply['_http_status']??null;
+                    if($status===200)return;
+                    $message=match($reply['error']??null){
+                        'UC023 original price qualification missing','UC023 original base/discount evidence missing',
+                        'UC023 frozen promotion was not recovered','UC023 conflicting frozen promotion origin',
+                        'UC023 discount components incomplete','UC023 frozen discount does not reconcile',
+                        'UC023 discount decision not verified'=>'No s’ha pogut acreditar el preu o el descompte original de la inscripció. Cal revisar les condicions comercials abans d’emetre.',
+                        'UC023 documentary discount requires its specialist route','UC023 special discount requires its own commercial owner'=>'La inscripció té un descompte que requereix el seu circuit específic de validació.',
+                        'UC023 prior fiscal/payment/TPV identity requires reconciliation','UC023 commercial operation has an existing payment/TPV attempt','UC023 competing commercial history'=>'Hi ha una operació fiscal o de pagament anterior que cal conciliar abans d’emetre una factura nova.',
+                        'UC023 partial receipt is not authorized by the enrollment'=>'La inscripció no admet aquest cobrament parcial.',
+                        'UC023 ES fiscal receiver requires canonical NIF'=>'Comprova el NIF del destinatari fiscal.',
+                        'UC023 alternative fiscal party must be complete'=>'Completa les dades fiscals del destinatari.',
+                        default=>'El SIF no ha pogut validar la proposta de factura. Cal revisar el motiu amb la referència PAY.'
+                    };
+                    if(!in_array($status,[400,403,404,409,422],true))$status=503;
+                    throw new RuntimeException($message,$status);
+                };
                 if(($scope['historical_search']??false)===true&&($input['collection']['mode']??null)!=='EXISTING')throw new RuntimeException('La cerca històrica només permet un cobrament existent.',409);
                 if(in_array($action,['SHARED_WORKSPACE_FISCAL_PREVIEW','HISTORICAL_FISCAL_PREVIEW'],true)){
                     $historicalFiscal=$action==='HISTORICAL_FISCAL_PREVIEW';
@@ -895,7 +916,9 @@ try {
                             throw new InvalidArgumentException('Document de pagador no vàlid',422);
                         $request['payer_document']=$input['payer_document'];
                     }
+                    $stage='AJAX_LINKED_FISCAL_PREVIEW';
                     $result=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($actor,(array)$identity['roles'],$request);
+                    $assertFiscalReply($result);
                     $ids=array_column($scope['members'],'enrollment_id');sort($ids,SORT_NUMERIC);$observed=$result['scope']??[];
                     if(($result['_http_status']??null)!==200||($result['status']??null)!==$action
                         ||($result['simulation']??null)!==true||($result['creates_invoice']??null)!==false
@@ -924,15 +947,17 @@ try {
                     ||($later?($scope['paid']==='0.00'):($scope['paid']!=='0.00'))
                     ||($input['collection']['mode']??null)!==($noPayment?'NONE':'TRANSFER'))
                     throw new RuntimeException('La situació de cobrament no correspon a la inscripció seleccionada.',409);
+                $stage='AJAX_LINKED_FISCAL_PREVIEW';
                 $result=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($actor,(array)$identity['roles'],[
                     'action'=>$action,'anchor'=>$scope['root_id'],'collection'=>$input['collection'],'billing'=>$input['billing']]);
+                $assertFiscalReply($result);
                 $observed=$result['scope']??[];
                 if(($result['_http_status']??null)!==200||($result['ok']??null)!==true
                     ||($result['status']??null)!==$expectedStatus||($result['simulation']??null)!==true
                     ||($result['creates_invoice']??null)!==false||($result['creates_payment']??null)!==false
                     ||($observed['member_ids']??null)!==[$scope['root_id']]||($observed['idpag']??null)!==$scope['idpag']
                     ||($observed['net']??null)!==$scope['net']||($observed['paid']??null)!==$scope['paid'])
-                    throw new RuntimeException('No es pot preparar el destinatari fiscal UC023. Cal una operació comercial congelada i conciliada.',409);
+                    throw new RuntimeException('La proposta fiscal del SIF no coincideix amb la compra seleccionada. Torna a comprovar el cobrament.',409);
                 $reader->select($selection);
                 $command=ManualLinkedCollectionSession::pending($_SESSION,$actor)===null
                     ?ManualWorkspaceUc023Session::remember($_SESSION,$actor,$input['search_id'],$input['scope_key'],$result):null;
@@ -1522,6 +1547,7 @@ try {
         'AJAX_RECEIPT_LOOKUP'=>'No es pot consultar el cobrament al SIF.',
         'AJAX_RECTIFICATION_SEARCH','AJAX_SIF_INVOICE_SEARCH'=>'No es pot consultar la factura original al SIF.',
         'AJAX_SIF_PREVIEW'=>'No es pot validar la previsualització fiscal al SIF.',
+        'AJAX_LINKED_FISCAL_PREVIEW'=>'No es pot preparar la proposta fiscal vinculada al SIF.',
         'AJAX_SEARCH_WEB'=>'No es pot completar la consulta d’inscripcions WEB.',
         'AJAX_LINKED_SETTLEMENT'=>'No es pot completar la comprovació del cobrament al SIF.',
         'AJAX_COURSE_INVITATION'=>'No es pot obtenir l’enllaç segur de pagament.',
@@ -1535,6 +1561,9 @@ try {
     if(in_array($stage,['AJAX_LINKED_SETTLEMENT','AJAX_COURSE_INVITATION'],true)&&$error instanceof ManualLinkedSettlementUnavailable){
         $unavailable.=' Referència PAY: '.$error->payReference.' ('.$error->phase.').';
     }
+    $linkedFiscalDiagnostic=$stage==='AJAX_LINKED_FISCAL_PREVIEW'
+        ?($linkedFiscalPayReference!==null?' Referència PAY: '.$linkedFiscalPayReference.'.':'').($reference!==null?' Referència: '.$reference:'')
+        :'';
     $externalDiagnostic=$stage==='AJAX_EXTERNAL_TPV_WORKSPACE'
         ?($externalPayReference!==null?' Referència PAY: '.$externalPayReference.'.':'').($reference!==null?' Referència: '.$reference:'')
         :'';
@@ -1547,9 +1576,11 @@ try {
         'can_repeat_issue'=>false,
         'message'=>$stage==='AJAX_EXTERNAL_TPV_WORKSPACE'
             ?($dispatchStarted?'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.':($code>=500?$unavailable:$error->getMessage())).$externalDiagnostic
-            :($dispatchStarted
+            :($stage==='AJAX_LINKED_FISCAL_PREVIEW'
+                ?($code>=500?$unavailable:$error->getMessage()).$linkedFiscalDiagnostic
+                :($dispatchStarted
             ? 'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.'
-            : ($code>=500?$unavailable.($reference!==null?' Referència: '.$reference:''):$error->getMessage().(in_array(($action??null),['PREVIEW_SIF','PREVIEW_LINKED_SETTLEMENT','INDEPENDENT_TRANSFER_PREVIEW','INDEPENDENT_TRANSFER_RECOVER'],true)&&$reference!==null?' Referència: '.$reference:'')))
+            : ($code>=500?$unavailable.($reference!==null?' Referència: '.$reference:''):$error->getMessage().(in_array(($action??null),['PREVIEW_SIF','PREVIEW_LINKED_SETTLEMENT','INDEPENDENT_TRANSFER_PREVIEW','INDEPENDENT_TRANSFER_RECOVER'],true)&&$reference!==null?' Referència: '.$reference:''))))
     ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 } finally {
     if($db instanceof ConnexioIntranet){

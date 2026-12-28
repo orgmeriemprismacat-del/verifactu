@@ -397,9 +397,13 @@ try {
     while(!$cause instanceof \PDOException&&$cause->getPrevious()!==null)$cause=$cause->getPrevious();
     $source=basename($cause->getFile());
     $errno=$cause instanceof \PDOException?(int)($cause->errorInfo[1]??0):0;
-    error_log(sprintf('SIF_MANUAL_WORKSPACE_FAILURE ref=%s action=%s http=%d type=%s mysql_errno=%d source=%s:%d',
-        $reference,is_string($action??null)&&preg_match('/^[A-Z_]{1,60}$/D',$action)?$action:'ADMISSION',
-        $status,get_class($cause),$errno,$source,$cause->getLine()));
+    // SifException::conflict() reports its factory line; capture only the
+    // call-site basename/line as well, never the trace arguments or message.
+    $origin=$cause->getTrace()[0]??[];
+    error_log(sprintf('SIF_MANUAL_WORKSPACE_FAILURE ref=%s action=%s http=%d type=%s mysql_errno=%d source=%s:%d origin=%s:%d',
+        $reference,is_string($action??null)&&preg_match('/^[A-Z][A-Z0-9_]{0,59}$/D',$action)?$action:'ADMISSION',
+        $status,get_class($cause),$errno,$source,$cause->getLine(),
+        basename((string)($origin['file']??'-')),(int)($origin['line']??0)));
     JsonResponse::send(['ok'=>false,'error'=>$status>=500?'Manual invoice service unavailable':$error->getMessage(),
         'reference'=>$reference],$status);
 } catch (\Throwable $error) {
@@ -410,7 +414,7 @@ try {
     $status=$cause instanceof \PDOException?503:500;
     $errno=$cause instanceof \PDOException?(int)($cause->errorInfo[1]??0):0;
     error_log(sprintf('SIF_MANUAL_WORKSPACE_ERROR ref=%s action=%s http=%d type=%s mysql_errno=%d source=%s:%d',
-        $reference,is_string($action??null)&&preg_match('/^[A-Z_]{1,60}$/D',$action)?$action:'ADMISSION',
+        $reference,is_string($action??null)&&preg_match('/^[A-Z][A-Z0-9_]{0,59}$/D',$action)?$action:'ADMISSION',
         $status,get_class($cause),$errno,basename($cause->getFile()),$cause->getLine()));
     JsonResponse::send(['ok'=>false,'error'=>'Manual invoice service unavailable','reference'=>$reference],$status);
 }
