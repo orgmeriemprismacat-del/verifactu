@@ -1,0 +1,11 @@
+# DEC-UC004-FISCAL-GRAPH-OWNER-2026-12-28-01 · 28/12/2026
+
+**Àmbit:** UC004 / FAC-009 / FAC-037, correcció de bloqueig DEV en mode transitori, cap flag activat, cap SQL/DDL/grant nou.
+
+**Evidència real:** referència `ff3a57811af0c4c5`, PAY DEV 20:32:15, `SIF_UC004_CONFLICT stage=CONFIRM code=UC004_CONFLICT_UNCLASSIFIED source=Uc004MultilineModel.php:338`. El guard V7 a InvoiceService rep el propietari inicial, però la crida a InvoiceRepository::createInvoiceGraph no li traspassava. El repositori repetia assertIssueSupported només amb el payload i rebutjava qualsevol V7 encara que fos admès pel propietari. El guard es produïa abans de la inserció fiscal; TransactionRunner reverteix el recorregut (comprovar DB DEV abans de confirmar de nou).
+
+**Correcció:** passar l'objecte intern Uc004MultilineInitialIssue a la frontera final del graf, com a argument opcional, sense modificar el payload signat. L'objecte ha de ser actiu, sobre el PDO SIF propietari i dins de la transacció, amb FLOW prèviament admès i hash exactament coincident; una sola autorització de graf i vincle econòmic dins de la mateixa transacció. Les crides V7 sense propietari continuen bloquejades, així com les rutes alienes amb propietari. Els callers històrics no V7 mantenen el contracte. No es toca la numeració, l'ALTA, el PDF, la cua, la comprovació anti-duplicats, la projecció WEB o la reserva de correu. Es classifica el guard com UC004_CONFLICT_ISSUE_OWNER; el fallback de preview no es descriu com a emissió.
+
+**QA:** 43/43 asserts PHP propietari V7 i diagnòstic (inclosa execució negativa del repositori sense propietari i candidat sense FLOW, sense escriptura fiscal), 31/31 Node/PHP↔JS, sintaxi PHP/JS PASS. Proves de codi locals, no prova d'emissió o cobrament real. El 409 concret té causa de codi identificada i corregida, retest DEV HTTP/MySQL i comprovació d'una F1 única pendents. No es certifiquen altres circuits ni es modifica l'abast ajornat.
+
+**Desplegament:** mateix snapshot PAY InvoiceRepository.php, InvoiceService.php, Uc004MultilineInitialIssue.php i InvoiceBeforePaymentIssueReadiness.php; INTRANET JS de UC004. Cap canvi de runtime-secrets ni cron. Vegeu [runbook](../../documentacio/07-operacio-i-desplegaments/UC004-DEMO-DEV-2026-12-29.md).

@@ -71,6 +71,38 @@ blocked(fn()=>Projection::normalizeAck($bad,$desired),'string cents rejected');
 blocked(fn()=>Projection::normalizeAck([2=>$stored[2]],$desired),'missing member rejects ACK');
 blocked(fn()=>Model::assertIssueSupported(['uc004_context'=>['line_schema'=>Model::SCHEMA]]),'payload alone cannot authorize V7');
 
+$graphPayload=['uc004_context'=>['line_schema'=>Model::SCHEMA]];
+$graphMethod=new ReflectionMethod(\Prisma\Sif\Repository\InvoiceRepository::class,'createInvoiceGraph');
+check($graphMethod->getParameters()[5]->getName()==='initialOwner'&&$graphMethod->getParameters()[5]->allowsNull(),
+    'fiscal graph accepts the internal typed owner, old callers retain the optional argument');
+// No fiscal writes or synthetic successful owner: exercise the direct
+// repository guard before any SQL, and reject a candidate without FLOW.
+if(in_array('sqlite',PDO::getAvailableDrivers(),true)){
+    $db=new PDO('sqlite::memory:');$web=new PDO('sqlite::memory:');$db->beginTransaction();
+    $repo=(new ReflectionClass(\Prisma\Sif\Repository\InvoiceRepository::class))->newInstanceWithoutConstructor();
+    blocked(fn()=>$repo->createInvoiceGraph($db,$graphPayload,1,[]),'direct V7 graph without internal owner is rejected before SQL');
+    $ownerClass=new ReflectionClass(Initial::class);
+    $candidate=$ownerClass->newInstanceWithoutConstructor();
+    $constructor=$ownerClass->getConstructor();
+    $constructor->invoke($candidate,$db,$web,str_repeat('a',64),[],static fn()=>null);
+    blocked(fn()=>$repo->createInvoiceGraph($db,$graphPayload,1,[],false,$candidate),'V7 graph without FLOW admission remains blocked');
+    $db->rollBack();
+}
+$serviceCode=file_get_contents(__DIR__.'/../src/Service/InvoiceService.php');
+$repositoryCode=file_get_contents(__DIR__.'/../src/Repository/InvoiceRepository.php');
+$ownerCode=file_get_contents(__DIR__.'/../src/Service/Uc004MultilineInitialIssue.php');
+check(str_contains($serviceCode,'createInvoiceGraph($db, $payload, $seq, $chainState, $courseInstallment, $initialOwner)'),
+    'central fiscal transaction forwards the actual V7 owner to the graph repository');
+check(str_contains($repositoryCode,'$initialOwner->authorizeGraphWrite($db, $payload)') &&
+    strpos($repositoryCode,'$initialOwner->authorizeGraphWrite($db, $payload)')<strpos($repositoryCode,'$this->insertInvoice($db'),
+    'fiscal graph validates the capability before writing an immutable invoice');
+check(str_contains($ownerCode,'$this->scopeLocked=true;')&&str_contains($ownerCode,'!$this->scopeLocked||$this->graphAuthorized')&&
+    str_contains($ownerCode,'!$this->graphAuthorized||$this->boundInvoice!==null'),
+    'FLOW admission, one graph and atomic bind remain mandatory');
+check(\Prisma\Sif\Service\InvoiceBeforePaymentIssueReadiness::conflictCode(SifException::conflict(Model::ISSUE_BLOCK.': owner missing'))==='UC004_CONFLICT_ISSUE_OWNER',
+    'original 409 guard receives specific operator diagnostic');
+
+
 $root=static fn($hash,$members)=>['hash'=>$hash,'targets'=>array_combine(array_map(fn($id)=>'M:'.$id,array_keys($members)),array_map(fn($id)=>['kind'=>'MEMBER','id_insc'=>$id,'idpag'=>$members[$id]],array_keys($members))),
     'state'=>['balances'=>['M:3'=>['total'=>1000]],'paid'=>['M:3'=>300]]];
 $accounts=['a'=>$root('a',[1=>20,2=>30,3=>40]),'b'=>$root('b',[1=>20]),'c'=>$root('c',[2=>30])];

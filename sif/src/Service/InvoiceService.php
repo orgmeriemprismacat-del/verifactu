@@ -1101,7 +1101,7 @@ final class InvoiceService
             $year = (int) $payload['year'];
             $seq = $this->sequences->next($db, $payload['series'], $year);
             $chainState = $this->invoices->lockChainState($db);
-            $created = $this->invoices->createInvoiceGraph($db, $payload, $seq, $chainState, $courseInstallment);
+            $created = $this->invoices->createInvoiceGraph($db, $payload, $seq, $chainState, $courseInstallment, $initialOwner);
             if ($courseInstallment) {
                 $this->courseInvoiceCoverage->claim($db, $lockedCoverage, $created['uuid_factura']);
                 $this->commercialOperations->linkFirstInvoiceIfAbsent(

@@ -1074,7 +1074,7 @@ function refreshUc004Preview(requireReviewAgain) {
 
         const message = jqXHR.status === 401 || jqXHR.status === 403
             ? 'No tens autorització per preparar aquesta factura.'
-            : (jqXHR.status===409?uc004ConflictMessage(jqXHR.responseJSON||{}):(jqXHR.responseJSON?.error || 'No s’ha pogut preparar la previsualització. Torna-ho a provar.'));
+            : (jqXHR.status===409?uc004ConflictMessage(jqXHR.responseJSON||{},true):(jqXHR.responseJSON?.error || 'No s’ha pogut preparar la previsualització. Torna-ho a provar.'));
         $('#uc004-preview-status, #uc004-review-status').text(message);
     }).always(function() {
         if ((uc004Step === 3 || uc004Step === 4) && !uc004ConfirmPending && (requestGeneration === uc004PreviewGeneration)) {
@@ -1245,8 +1245,9 @@ function renderUc004Preview(response) {
     if(!sample&&response.context?.multiline?.presentation_version===2) $('#uc004-confirm-issue').text('Previsualitza de nou');
 }
 
-function uc004ConflictMessage(error) {
+function uc004ConflictMessage(error,preview=false) {
     const messages={
+        UC004_CONFLICT_ISSUE_OWNER:'El servei de facturació no ha pogut acreditar el circuit d’emissió. Contacta amb l’administrador abans de tornar a confirmar.',
         UC004_CONFLICT_PREVIEW_CHANGED:'Les dades fiscals o comercials han canviat. Torna a previsualitzar i revisa-les abans de confirmar.',
         UC004_CONFLICT_EXISTING_COVERAGE:'Alguna inscripció ja té cobertura fiscal. Consulta la factura existent abans de continuar.',
         UC004_CONFLICT_PAYMENT_IN_PROGRESS:'Hi ha un pagament pendent de conciliació. Revisa’l abans de generar la factura.',
@@ -1254,7 +1255,7 @@ function uc004ConflictMessage(error) {
         UC004_CONFLICT_MAIL_REVIEW:'La revisió del correu ja no coincideix. Torna a previsualitzar i selecciona el destinatari.',
         UC004_CONFLICT_COMMERCIAL_EVIDENCE:'La procedència o els imports comercials requereixen revisió. No s’ha d’emetre una factura amb dades no acreditades.'
     };
-    const message=messages[error.code]||'No s’ha pogut completar l’emissió per un conflicte. Consulta si ja hi ha una factura abans de continuar.';
+    const message=messages[error.code]||(preview?'No s’ha pogut preparar la previsualització per un conflicte. Revisa les dades i la referència abans de continuar.':'No s’ha pogut completar l’emissió per un conflicte. Consulta si ja hi ha una factura abans de continuar.');
     return message+(/^[a-f0-9]{16}$/.test(String(error.reference||''))?' Referència: '+error.reference+'.':'');
 }
 

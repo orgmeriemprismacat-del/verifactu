@@ -122,9 +122,18 @@ final class InvoiceRepository
         ];
     }
 
-    public function createInvoiceGraph(\PDO $db, array $payload, int $seq, array $chainState, bool $courseInstallment = false): array
+    public function createInvoiceGraph(\PDO $db, array $payload, int $seq, array $chainState, bool $courseInstallment = false,
+        ?\Prisma\Sif\Service\Uc004MultilineInitialIssue $initialOwner = null): array
     {
-        \Prisma\Sif\Service\Uc004MultilineModel::assertIssueSupported($payload);
+        // The V7 capability is minted by the initial owner under the real
+        // cross-channel lease. Never authorize V7 from a payload alone.
+        if ($initialOwner !== null) {
+            if ($courseInstallment || ($payload['uc004_context']['line_schema'] ?? null) !== \Prisma\Sif\Service\Uc004MultilineModel::SCHEMA)
+                throw SifException::conflict('UC004 fiscal graph owner does not match the issue route');
+            $initialOwner->authorizeGraphWrite($db, $payload);
+        } else {
+            \Prisma\Sif\Service\Uc004MultilineModel::assertIssueSupported($payload);
+        }
         $enrollmentOrigins=array_filter($payload['relations']??[],static fn($r)=>is_array($r)
             &&strtoupper((string)($r['source_type']??''))==='INSCRIPCIO'
             &&strtoupper((string)($r['relation_type']??'ORIGIN'))==='ORIGIN');

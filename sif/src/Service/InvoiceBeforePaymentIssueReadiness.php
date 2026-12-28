@@ -117,6 +117,11 @@ final class InvoiceBeforePaymentIssueReadiness
     public static function conflictCode(\Throwable $error): string
     {
         $message=$error->getMessage();
+        if (str_starts_with($message,Uc004MultilineModel::ISSUE_BLOCK)
+            || str_starts_with($message,'UC004 fiscal graph owner ')
+            || str_starts_with($message,'UC004 initial owner needs authorized fiscal graph')
+            || str_starts_with($message,'UC004 initial owner expired'))
+            return 'UC004_CONFLICT_ISSUE_OWNER';
         if (preg_match('/^(?:Invoice-before-payment preview changed before confirmation|UC004 preview changed inside initial lease|UC004 commercial scope changed before lease|UC004 initial commercial evidence changed under FLOW)/D',$message))
             return 'UC004_CONFLICT_PREVIEW_CHANGED';
         if (preg_match('/^(?:Original invoice mail preview changed|No-mail decision preview changed|UC004 frozen mail preview changed|Original direct invoice template not found|Original UC004 delivery decision differs|Original UC004 delivery reservation missing|UC004 original delivery choice |Existing UC004 mail decision|Existing fiscal delivery reservation)/D',$message))
