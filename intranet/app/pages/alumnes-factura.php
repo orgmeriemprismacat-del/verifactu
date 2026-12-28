@@ -189,7 +189,7 @@ header('Content-Type: text/html; charset=utf-8');
         ?>;
     </script>
     <script>window.sifInvoicePaymentLinkConfig = <?= json_encode($paymentLinkConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;</script>
-    <script src="/js/alumnes-factura.js?v=invoice-payment-link-20261225"></script>
+    <script src="/js/alumnes-factura.js?v=invoice-payment-link-20261228-partial"></script>
     <?php if ($invoiceMailConfig['enabled'] === true): ?>
     <script>
         window.sifUc049InvoiceMailConfig = <?php

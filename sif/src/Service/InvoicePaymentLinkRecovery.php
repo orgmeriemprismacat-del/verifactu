@@ -74,7 +74,7 @@ final class InvoicePaymentLinkRecovery
     /** Reopen the already reserved order, never create a second DS_ORDER.
      * A signed envelope (including error/review) closes this browser path.
      * There is no release for an expired order without verified bank proof. */
-    public static function resume(PDO $db,string $invoice,array $identity,bool $start,?string $giftAmount=null):array
+    public static function resume(PDO $db,string $invoice,array $identity,bool $start,?string $giftAmount=null,?string $invoiceAmount=null):array
     {
         $row=InvoicePaymentLinkService::one($db,'SELECT DS_ORDER FROM invoice_payment_link WHERE UUID_FACTURA=? AND STATE=\'PENDING\'',[$invoice]);
         $order=$row['DS_ORDER']??null;
@@ -100,6 +100,9 @@ final class InvoicePaymentLinkRecovery
                 if($giftAmount!==null&&(($frozen['kind']??null)!==GiftInvoiceLinkScope::KIND
                     ||InvoicePaymentLinkService::money(GiftInvoiceLinkScope::requestedCents($frozen,$giftAmount))!==$intent['EXPECTED_AMOUNT']))
                     throw SifException::conflict('Original reserved payment amount differs');
+                if($invoiceAmount!==null&&(!InvoiceCollectionInstallmentPolicy::supported($frozen)
+                    ||InvoicePaymentLinkService::money(InvoiceCollectionInstallmentPolicy::requestedCents($frozen,$invoiceAmount))!==$intent['EXPECTED_AMOUNT']))
+                    throw SifException::conflict('Original reserved invoice amount differs');
                 $document=InvoicePaymentLinkService::documentForScope($db,$frozen);
                 if($document!==$invoice){
                     $f=InvoicePaymentLinkService::one($db,'SELECT NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$document]);
@@ -183,3 +186,4 @@ final class InvoicePaymentLinkRecovery
         if(!hash_equals($p['BANK_EVIDENCE_SHA256'],$bank['bank_hash']))throw SifException::conflict('Retired bank evidence changed');
     }
 }
+

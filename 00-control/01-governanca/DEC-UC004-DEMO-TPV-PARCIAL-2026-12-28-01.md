@@ -1,0 +1,17 @@
+# DEC-UC004-DEMO-TPV-PARCIAL-2026-12-28-01
+
+**Aprovació d'abast:** petició expressa de Meriem del 28/12/2026, continuar i acabar la implementació de la demo UC004/FAC-009/FAC-037 (29/12) amb cobrament posterior parcial i mateix disseny; main transitori, cap flag activat, cap simulació operativa. Deriva de [DEC-UC004-DEMO-2026-12-29-01](DEC-UC004-DEMO-2026-12-29-01.md) i de les [decisions de fraccionament](DECISIONS-FRACCIONAMENT-2026-10-11.md). No canvia l'ordre de matrícula, els criteris de selecció, els titulars fiscals ni l'autoritat SIF.
+
+## Implementació
+
+- Checkout públic: camp d'import exacte en euros només per cobertura completa simple d'una arrel fiscal ordinària, PACK/GRUP homogeni d'una arrel i V7 amb dianes exclusivament MEMBER, inclosa quota alumne USOC acreditada pel propietari existent. El valor per defecte és el pendent complet. No admet import nul, fraccions de cèntim, excés de saldo, identificacions de membres enviades pel navegador ni camp en un altre terminal.
+- Quan es paga menys del saldo, congelar l'import a l'intent durable; repartir-lo pel mateix ordre ascendent de matrícula aprovat, amb límit de saldo acreditat de cada membre. L'import confirmat es llegeix de l'intent i el callback signat; una mateixa comanda no es torna a crear. Conservar exactament les rutes de cobrament complet i REGAL preexistents.
+- El worker imputa un CHARGE a la factura original, i les seves atribucions als membres, sense emetre F1 nova. L'enllaç queda SETTLED per aquella versió, no implica factura pagada íntegrament. No liberar la reserva per una versió parcial sense prova de rebut, assignació, lots, intent, notificació signada i esdeveniments START/SETTLE. Renovació i versions arxivades requereixen ACK PROCESSED. Si no queda saldo o hi ha divergència, no oferir un altre enllaç.
+- Consulta de factures: mostrar el pendent acreditat i el botó de regeneració només quan l'autoritat PAY hi dóna elegibilitat; després copiar o reenviar pel mecanisme actual de gestió. Validar l'URL canònica /factura/ i el token opac. No modificar ACL, CSRF, plantilla de correu o gates. El correu d'emissió continua amb un sol document i l'enllaç quan està acreditat; la renovació és una acció posterior explícita.
+- Mateix shell comú, paleta blau #496baa, pas, components i disseny aprovat. Alineació monetària semàntica tant als resultats com a la selecció, després d'afegir TIPUS. No es redissenya la pantalla.
+
+**Alternatives descartades:** cobrar un import arbitrari sense membre acreditat; reutilitzar el mateix token després d'una autorització consumida; crear una segona factura; donar per reconciliat un rebut pel sol estat de cua; forçar gates/ACL; canviar l'abast de la selecció de curs/edició.
+
+**Límits:** no s'amplien cobraments parcials de múltiples arrels, línies d'entitat V7, cobertures residuals, rectificacions, atribucions històriques ni quotes d'entitat USOC. El PACK que travessa diferents cursos/edicions continua subjecte al criteri explícit de selecció i no es pot garantir la invitació integral en una emissió d'una sola edició. No es dona aquest cas per resolt.
+
+**Evidència:** 18/18 proves Node, proves PHP pures de checkout parcial i preflight i lints PHP WASM. Renderització de la vista estàtica PHP amb quatre passos comprovada per HTML; no s'ha pogut obtenir captura Chromium (binari absent a l'entorn). MySQL, HTTP autenticat, Redsys, SMTP, PDF i visual real DEV no verificats. No es desplega ni s'activa cap flag. [Runbook DEV](../../documentacio/07-operacio-i-desplegaments/UC004-DEMO-DEV-2026-12-29.md).

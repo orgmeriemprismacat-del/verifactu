@@ -152,7 +152,7 @@ final class SharedInvoicePaymentLinkScope
         $allNative=true;foreach($issuedIds as $uuid)if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)===null)$allNative=false;
         if($allNative)$identity['shared_native']=true;
         if($multi||$allNative){$identity['shared_invoices']=$issued;$identity['shared_lines']=$coverage['rows'];}
-        return InvoicePaymentLinkScope::summarize($invoice,array_values($rows))+$identity+['recipient_key'=>$f['recipient_key'],'issue_order'=>$issued[0]['issue_order']];
+        return InvoicePaymentLinkScope::summarize($invoice,array_values($rows))+$identity+['installment_excluded'=>$corrections!==[],'recipient_key'=>$f['recipient_key'],'issue_order'=>$issued[0]['issue_order']];
     }
 
     /** Verify every existing native receipt and its original immutable owner.
@@ -217,7 +217,17 @@ final class SharedInvoicePaymentLinkScope
                 if($p['SOURCE_CHANNEL']==='RECONCILIATION'){
                     $external=ManualExternalTpvInvoiceReceipt::verified($db,$uuid);
                     self::assertExternalPrior($external,$identity,$order);
-                }else $orders[$order]=$uuid;
+                }else{
+                    $intent=InvoicePaymentLinkService::one($db,'SELECT * FROM redsys_payment_intent WHERE BINARY DS_ORDER=BINARY ? FOR UPDATE',[$order]);
+                    if($intent&&$intent['SOURCE_TYPE']===InvoicePaymentLinkService::SOURCE&&InvoiceCollectionSettledVersion::hasMarker($intent)){
+                        $proof=InvoiceCollectionSettledVersion::proof($db,$intent,true);
+                        $frozen=$proof['snapshot']['invoice_collection']??[];
+                        if(!$proof||$proof['uuid_payment']!==$uuid||($frozen['kind']??null)!==$identity['kind']
+                            ||($frozen['uuid_operation']??null)!==$op||($frozen['shared_idpag']??null)!==$idpag
+                            ||array_column($frozen['members'],'id_insc')!==$ids||$allocatedInvoices[$uuid]!==[$frozen['uuid_factura']])
+                            throw SifException::conflict('Shared invoice installment requires reconciled native evidence');
+                    }else $orders[$order]=$uuid;
+                }
             }elseif($p['SOURCE_CHANNEL']!=='INTRANET'||$p['DS_ORDER']!==null)
                 throw SifException::conflict('Shared original transfer requires native evidence');
         }
@@ -353,35 +363,38 @@ final class SharedInvoicePaymentLinkScope
 
     /** Rebuild native route and direct payer-owned money partitions from frozen
      * evidence; replay never infers a new owner or modifies original lots. */
-    public static function settlement(array $scope,mixed $payer,string $order):array
+    public static function settlement(array $scope,mixed $payer,string $order,?int $charge=null):array
     {
         if(!self::isShared($scope)||!is_array($payer)||!in_array($payer['type']??null,['PERSON','ENTITY'],true)
             ||!preg_match('/^DOC-SHA256:[a-f0-9]{64}$/D',(string)($payer['ref']??'')))
             throw SifException::conflict('Missing frozen shared receipt payer');
         RedsysInvoiceCollectionHandler::plan($scope);
-        $amount=InvoicePaymentLinkService::money($scope['pending_cents']);$paid=0;$invoice=$scope['uuid_factura'];$recipient=$scope['recipient_key'];
+        $parts=$charge===null?null:InvoiceCollectionInstallmentPolicy::members(['invoice_collection'=>$scope,InvoiceCollectionInstallmentPolicy::KEY=>$charge]);
+        $amount=InvoicePaymentLinkService::money($charge??$scope['pending_cents']);$paid=0;$invoice=$scope['uuid_factura'];$recipient=$scope['recipient_key'];
         if(isset($scope['shared_invoices'])){
             $participants=[];$attributions=[];$total=0;$paid=0;
             foreach($scope['members'] as $m)$participants[]=['id_insc'=>$m['id_insc'],'recipient_key'=>$recipient];
             foreach($scope['shared_invoices'] as $i){$total+=ManualLinkedSettlementPolicy::cents($i['covered_amount']);$paid+=ManualLinkedSettlementPolicy::cents($i['allocated_before']);}
             foreach($scope['shared_lines'] as $r){
                 $remaining=ManualLinkedSettlementPolicy::cents($r['total'])-ManualLinkedSettlementPolicy::cents($r['paid_before']);
+                if($parts!==null){$remaining=min($remaining,$parts[$r['id_insc']]??0);if($remaining>0)$parts[$r['id_insc']]-=$remaining;}
                 if($remaining===0)continue;
                 $attributions[]=['uuid_factura'=>$r['uuid_factura'],'invoice_line_id'=>$r['invoice_line_id'],'id_insc'=>$r['id_insc'],
                     'amount'=>InvoicePaymentLinkService::money($remaining),'owner_type'=>$payer['type'],'owner_ref'=>$payer['ref'],'ownership_basis'=>'DIRECT',
                     'evidence_ref'=>'PAY_CHECKOUT_DECLARED|SHA256:'.hash('sha256',$order.'|'.$payer['ref'])];
             }
+            if($parts!==null&&array_sum($parts)!==0)throw SifException::conflict('Shared installment does not conserve member allocation');
             $route=(new SharedReceiptDistributionCoordinator())->route($scope['kind'],$scope['shared_idpag'],$order,InvoicePaymentLinkService::money($total),InvoicePaymentLinkService::money($paid),$amount,$participants,$scope['shared_invoices'],'PREINVOICE_REQUIRED');
             if(($route['new_invoice_amount']??null)!==null)throw SifException::conflict('Shared payment cannot create a new F1');
             return ['route'=>$route,'coverage'=>$scope['shared_lines'],'attributions'=>$attributions,'payer'=>$payer];
         }
         $participants=[];$coverage=[];$attributions=[];
         foreach($scope['members'] as $m){
-            $money=InvoicePaymentLinkService::money($m['pending_cents']);$before=$m['shared_paid_before_cents']??0;$paid+=$before;$net=InvoicePaymentLinkService::money($before+$m['pending_cents']);
+            $money=InvoicePaymentLinkService::money($parts===null?$m['pending_cents']:($parts[$m['id_insc']]??0));$before=$m['shared_paid_before_cents']??0;$paid+=$before;$net=InvoicePaymentLinkService::money($before+$m['pending_cents']);
             $participants[]=['id_insc'=>$m['id_insc'],'recipient_key'=>$recipient];
             $row=['uuid_factura'=>$invoice,'invoice_line_id'=>$m['line_id'],'id_insc'=>$m['id_insc']];
             $coverage[]=$row+['total'=>$net,'line_total'=>$net,'paid_before'=>InvoicePaymentLinkService::money($before)];
-            if($m['pending_cents']===0)continue;
+            if($money==='0.00')continue;
             $attributions[]=$row+['amount'=>$money,'owner_type'=>$payer['type'],'owner_ref'=>$payer['ref'],'ownership_basis'=>'DIRECT',
                 'evidence_ref'=>'PAY_CHECKOUT_DECLARED|SHA256:'.hash('sha256',$order.'|'.$payer['ref'])];
         }
@@ -392,3 +405,4 @@ final class SharedInvoicePaymentLinkScope
         return ['route'=>$route,'coverage'=>$coverage,'attributions'=>$attributions,'payer'=>$payer];
     }
 }
+

@@ -94,3 +94,13 @@ test('search and selected table carry the commercial type; only positive unpaid 
     assert.match(renderer,/self::cell\(\$row, 'kind', \$id\)/);
     assert.match(src,/'apagar','kind'/);
 });
+
+
+test('amount column keeps semantic alignment after commercial type and selection',()=>{
+    const renderer=fs.readFileSync(path.join(__dirname,'../app/SifUc004InscriptionSearchHtml.php'),'utf8');
+    const css=fs.readFileSync(path.join(__dirname,'../public/css/alumnes-genera-factura-abans-pagar.css'),'utf8');
+    assert.match(renderer,/<th class="uc004-money">A PAGAR<\/th>/);
+    assert.match(renderer,/\$field === 'apagar' \? ' class="uc004-money"'/);
+    assert.match(src,/=== 'apagar'\) \{\s*td \+= "class='uc004-money'/);
+    assert.match(css,/\.uc004-inscription-table \.uc004-money\{text-align:right/);
+});

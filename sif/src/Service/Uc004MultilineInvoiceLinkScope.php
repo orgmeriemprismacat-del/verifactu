@@ -34,6 +34,8 @@ final class Uc004MultilineInvoiceLinkScope
         $scope['pending_cents']=array_sum($scope['target_allocations']);
         $scope['replacement_preflight_ready']=$scope['pending_cents']>0;
         $scope['fiscal_document']=self::document($account);
+        foreach($account['events'] as $event)if(in_array($event['kind'],['CORRECTION','REFUND','COMPENSATION'],true))$scope['installment_excluded']=true;
+        foreach($initial as $target)if($target['kind']!=='MEMBER')$scope['installment_excluded']=true;
         return $scope;
     }
 
@@ -75,3 +77,4 @@ final class Uc004MultilineInvoiceLinkScope
         return $targets;
     }
 }
+
