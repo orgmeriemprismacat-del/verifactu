@@ -603,8 +603,8 @@ final class RefundRegistrationWorkflow
     private function sourceSnapshot(array $evidence, string $caseId, string $decision, string $actor,array $roles=[]): array
     {
         $transitional = ($this->config['refund_registration']['transitional_only'] ?? false) === true;
-        if(!$transitional&&($evidence['beneficiary']['type']??null)===Fac044OriginalTpvReturn::BENEFICIARY)
-            throw SifException::forbidden('Original TPV destination is limited to transitional FAC044');
+        if(!$transitional&&Fac044OriginalTpvReturn::receiptDestination($evidence['beneficiary']['type']??null))
+            throw SifException::forbidden('Direct receipt return is limited to transitional FAC044');
         if (!$transitional && (str_starts_with($decision, 'FAC044:')||RefundRegistrationReservationScope::selectors($evidence['allocations'])['cases']!==[])) {
             throw SifException::forbidden('FAC044 requires the transitional refund boundary');
         }
@@ -651,7 +651,7 @@ final class RefundRegistrationWorkflow
             RefundRegistrationTransitionalScope::assertSources($sources,$memberEvidence);
             $selection = RefundRegistrationPendingReservation::assertSelection($reservation, $plan, $sources);
             try{Fac044OriginalTpvReturn::assertSelection($this->db,$evidence,$selection);}
-            catch(\DomainException $e){throw SifException::conflict('Original TPV return must use directly allocated original funds');}
+            catch(\DomainException $e){throw SifException::conflict('Direct receipt return must use directly allocated original funds');}
             return ['mode' => 'NEW', 'sources' => $sources, 'reservation' => $reservation, 'reserved_selection' => $selection]
                 +($mixed===[]?[]:['mixed_entity'=>$mixed])+($specialist===[]?[]:['specialist'=>$specialist]);
         }

@@ -179,7 +179,7 @@ final class EnrollmentCancellationExecutionService
             usort($grants,static fn(array $a,array $b):int=>strcmp($a['actor_id'],$b['actor_id']));
             $decision = [
                 'release_hash'=>$approval['release_hash'],
-                'authority_hash'=>$this->hash([$approval['owner_key'],$approval['idpag'],$approval['price_cents'],$approval['state'],$grants]),
+                'authority_hash'=>$this->hash([$approval['direct_receipt_scope']??$approval['owner_key'],$approval['idpag'],$approval['price_cents'],$approval['state'],$grants]),
                 'mode'=>'INTRA_2008','administrative_reason'=>$reason,'economic_action'=>$input['choice'],
                 'paid'=>$input['paid'],'refund'=>$input['refund'],'keep'=>$input['keep'],'hold'=>$input['hold'],
                 'skip'=>$input['skip'],'tutor_hash'=>$input['tutor_hash'] ?? null,
@@ -491,7 +491,7 @@ final class EnrollmentCancellationExecutionService
         };
         return (new EnrollmentCancellationReservation($this->db, $this->cases))->reserveApproved(
             $requestId, $actorId, $actorName, $decision, $approval['display'],
-            $approval['parts'], $approval['grants'], $directEvidence, $protected
+            $approval['parts'], $approval['grants'], $directEvidence, $protected,$approval['direct_receipt_scope']??null
         );
     }
 

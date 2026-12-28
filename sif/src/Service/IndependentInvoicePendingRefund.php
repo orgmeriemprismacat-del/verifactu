@@ -28,6 +28,21 @@ final class IndependentInvoicePendingRefund
     public static function ownsCase(PDO $db,string $case):bool
     {return self::rows($db,"SELECT case_id FROM pending_refund_event WHERE case_id=? AND version=1 AND action_name=? LIMIT 1",[$case,self::REVIEW])!==[];}
 
+    /** An exclusive cash receipt on a one-line independent invoice. No
+     * synthetic enrollment, personal certificate, credit or proportional split. */
+    public static function lockedDirect(PDO $db,string $root,string $payment):array
+    {
+        $top=IndependentInvoiceCompensationOwner::topology($db,$root);
+        self::need(SpecialistRecipientRectificationLines::isIndependentFree($top['frozen'],$top['invoice'])&&count($top['lines'])===1
+            &&self::rows($db,'SELECT SOURCE_ID FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$root])===[]
+            &&self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? OR UUID_FACTURA=? FOR UPDATE',[$payment,$root])===[]);
+        $p=Fac044OriginalTpvReturn::lockedReceipt($db,$payment);
+        $a=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$payment]);
+        self::need($p['IDPAG']===null&&count($a)===1&&$a[0]['UUID_FACTURA']===$root&&$a[0]['TIPUS_ASSIGNACIO']==='INVOICE_PAYMENT'
+            &&Money::cents($a[0]['IMPORT_ASSIGNAT'])===Money::cents($p['IMPORT'])&&Money::cents($p['IMPORT'])<=$top['total']);
+        return $p;
+    }
+
     /** All materialized invoice receipts must be assigned, including previous
      * independent refunds. A header payment cannot be guessed onto a line. */
     private static function account(PDO $db,string $root):array
@@ -39,7 +54,7 @@ final class IndependentInvoicePendingRefund
             &&self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_FACTURA=? FOR UPDATE',[$root])===[]);
         InvoicePaymentReservationGuard::assertAvailable($db,$root);
         $state=SpecialistRectificationHistory::state($db,$top['invoice'],$top['frozen'],$top['frozen']['aeat']??[],true);
-        $applications=[];$returned=[];$paid=array_fill_keys(array_keys($top['lines']),0);
+        $applications=[];$returned=[];$charges=[];$paid=array_fill_keys(array_keys($top['lines']),0);
         foreach(self::rows($db,"SELECT p.UUID_PAYMENT,p.TIPUS_MOVIMENT,a.IMPORT_ASSIGNAT FROM payment_allocation a
             JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE a.UUID_FACTURA=? ORDER BY a.ID FOR UPDATE",[$root]) as $p){
             if($p['TIPUS_MOVIMENT']==='COMPENSATION'){
@@ -47,24 +62,37 @@ final class IndependentInvoicePendingRefund
                 self::need($a['invoice']===$root&&$a['kind']==='FREE_LINE'&&isset($paid[$a['line']])
                     &&!isset($applications[$a['payment']])&&$a['cents']===Money::cents($p['IMPORT_ASSIGNAT']));
                 $applications[$a['payment']]=$a;$paid[$a['line']]+=$a['cents'];
+            }elseif($p['TIPUS_MOVIMENT']==='CHARGE'){
+                self::need(count($top['lines'])===1&&$charges===[]);
+                $charge=self::lockedDirect($db,$root,$p['UUID_PAYMENT']);
+                $line=array_key_first($top['lines']);$n=Money::cents($charge['IMPORT']);
+                self::need($n===Money::cents($p['IMPORT_ASSIGNAT']));$charges[$p['UUID_PAYMENT']]=$charge;$paid[$line]+=$n;
             }elseif($p['TIPUS_MOVIMENT']==='REFUND'){
                 $total=0;
                 foreach(IndependentInvoiceRefundLedger::forInvoice($db,$p['UUID_PAYMENT'],$root) as $r){
-                    self::need($r['application']['kind']==='FREE_LINE'&&isset($paid[$r['application']['line']]));
-                    $key=$r['application']['payment'];$returned[$key]=($returned[$key]??0)+$r['cents'];
-                    $paid[$r['application']['line']]-=$r['cents'];$total+=$r['cents'];
+                    if($r['application']===null){
+                        self::need(count($top['lines'])===1&&Fac044OriginalTpvReturn::independentPart($r['part']));
+                        $key=$r['part']['origin_payment_uuids'][0];$line=array_key_first($top['lines']);
+                    }else{
+                        self::need($r['application']['kind']==='FREE_LINE'&&isset($paid[$r['application']['line']]));
+                        $key=$r['application']['payment'];$line=$r['application']['line'];
+                    }
+                    $returned[$key]=($returned[$key]??0)+$r['cents'];
+                    $paid[$line]-=$r['cents'];$total+=$r['cents'];
                 }
                 self::need($total===Money::cents($p['IMPORT_ASSIGNAT']));
             }else self::need(false);
         }
-        foreach($returned as $pay=>$cents)self::need(isset($applications[$pay])&&$cents<=$applications[$pay]['cents']);
+        self::need($charges===[]||$applications===[]);
+        foreach($returned as $pay=>$cents)self::need(isset($applications[$pay])?$cents<=$applications[$pay]['cents']:
+            (isset($charges[$pay])&&$cents<=Money::cents($charges[$pay]['IMPORT'])));
         $targets=[];$ordinal=0;
         foreach($top['lines'] as $line=>$l){
             $current=Money::cents($state['lines'][$ordinal]['total']);
             self::need($current>=0&&$current<=$l['cents']&&$paid[$line]>=0&&$paid[$line]<=$l['cents']);
             $targets[++$ordinal]=['line'=>$line,'current'=>$current,'excess'=>max(0,$paid[$line]-$current)];
         }
-        return compact('top','state','applications','returned','targets');
+        return compact('top','state','applications','returned','targets','charges');
     }
 
     /** Called after the successful UC005 classification/confirmation audit in
@@ -75,8 +103,15 @@ final class IndependentInvoicePendingRefund
         $root=$invoice['UUID_FACTURA'];
         $f=(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($db,$root);
         if(!SpecialistRecipientRectificationLines::isIndependentFree($f['payload'],$invoice))return;
-        if(self::rows($db,"SELECT p.UUID_PAYMENT FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
-            WHERE a.UUID_FACTURA=? AND p.TIPUS_MOVIMENT='COMPENSATION' LIMIT 1 FOR UPDATE",[$root])===[])return;
+        $types=self::rows($db,"SELECT p.UUID_PAYMENT,p.TIPUS_MOVIMENT FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
+            WHERE a.UUID_FACTURA=? AND p.TIPUS_MOVIMENT IN ('COMPENSATION','CHARGE') FOR UPDATE",[$root]);
+        if($types===[])return;
+        $cash=array_values(array_filter($types,static fn($r)=>$r['TIPUS_MOVIMENT']==='CHARGE'));
+        // Preserve the existing compensation path. Only an exclusive native
+        // cash receipt qualifies for the new independent return contract.
+        if($cash!==[]&&count($cash)!==count($types))self::need(false); // Preserve mixed-credit review.
+        if($cash!==[]&&(count($types)!==1||count($f['payload']['lines'])!==1))return;
+        if($cash!==[]){try{self::lockedDirect($db,$root,$cash[0]['UUID_PAYMENT']);}catch(\DomainException|SifException){return;}}
         $a=self::account($db,$root);
         self::need(isset($a['state']['history'][$rectifying]));
         $actor=$payload['created_by']??null;
@@ -93,20 +128,27 @@ final class IndependentInvoicePendingRefund
             $key=hash('sha256','UC004|INDEPENDENT|'.$root.'|'.$t['line'].'|'.$rectifying,true);
             $proof=['schema'=>self::SCHEMA,'root'=>$root,'line'=>$t['line'],'ordinal'=>$ordinal,
                 'rectifying'=>$rectifying,'snapshot'=>$a['top']['hash'],'cents'=>$t['excess']];
+            if($a['charges']!==[])$proof['direct_receipt']=array_key_first($a['charges']);
             $case=(new UuidGenerator())->generate();$billing=$a['top']['frozen']['billing'];
             $display=['reference'=>$rect['NUM_VISIBLE'],'student'=>$billing['name'],'dni'=>$billing['nif'],
                 'course'=>$a['top']['frozen']['lines'][$ordinal-1]['concept'],'course_code'=>'UC004','origin'=>'Rectificació',
-                'enrollment_ids'=>[],'uc004_entity_account'=>true,'reason'=>'Retorn de compensació de línia lliure','fiscal_status'=>'RECTIFIED',
+                'enrollment_ids'=>[],'uc004_entity_account'=>true,'reason'=>$a['charges']!==[]?'Retorn de factura manual independent':'Retorn de compensació de línia lliure','fiscal_status'=>'RECTIFIED',
                 'invoices'=>[['number'=>$invoice['NUM_VISIBLE'],'type'=>$invoice['TIPUS_FACTURA'],'related'=>null,'cents'=>Money::cents($invoice['TOTAL'])],
                     ['number'=>$rect['NUM_VISIBLE'],'type'=>$rect['TIPUS_FACTURA'],'related'=>$invoice['NUM_VISIBLE'],'cents'=>Money::cents($rect['TOTAL'])]],'charges'=>[]];
             foreach($a['applications'] as $app)if($app['line']===$t['line']){
                 $p=self::one($db,'SELECT DATA_MOVIMENT FROM payment_transaction WHERE UUID_PAYMENT=?',[$app['payment']]);
                 $display['charges'][]=['reference'=>$app['payment'],'owner'=>'Titular del crèdit','method'=>'COMPENSACIO','cents'=>$app['cents'],'date'=>$p['DATA_MOVIMENT']];
             }
+            if($a['charges']!==[]){
+                foreach($a['charges'] as $uuid=>$p)$display['charges'][]=['reference'=>$p['DS_ORDER']?:$p['REFERENCIA_BANCARIA'],
+                    'owner'=>'Cobrament original identificat','method'=>$p['METODE'],'cents'=>Money::cents($p['IMPORT']),'date'=>$p['DATA_MOVIMENT']];
+                $display['direct_receipt_return']=true;
+                $display['original_tpv_available']=reset($a['charges'])['METODE']==='REDSYS';
+            }
             $db->prepare("INSERT INTO pending_refund_case(case_id,origin_key,input_hash,display_json,state,requested_cents,authorized_cents,confirmed_cents,reserved_cents) VALUES(?,?,?,?,'REVIEW',?,0,0,0)")
                 ->execute([$case,$key,hex2bin(self::hash($proof)),json_encode($display,JSON_THROW_ON_ERROR),$t['excess']]);
             $db->prepare('INSERT INTO pending_refund_access(case_id,actor_id,can_manage,can_decide) VALUES(?,?,0,0)')->execute([$case,$actor]);
-            self::event($db,$case,1,$actor,$actor,self::REVIEW,'Retorn de compensació pendent d’autorització',$proof);
+            self::event($db,$case,1,$actor,$actor,self::REVIEW,($a['charges']!==[]?'Retorn de factura manual pendent d’autorització':'Retorn de compensació pendent d’autorització'),$proof);
         }
     }
 
@@ -137,6 +179,7 @@ final class IndependentInvoicePendingRefund
             &&hash_equals($c['origin_key'],hash('sha256','UC004|INDEPENDENT|'.$proof['root'].'|'.$proof['line'].'|'.$proof['rectifying'],true))
             &&$proof['snapshot']===$a['top']['hash']&&isset($a['state']['history'][$proof['rectifying']])
             &&$requested===$proof['cents']&&is_array($t)&&$t['line']===$proof['line']&&$t['excess']===$requested-$confirmed
+            &&(isset($proof['direct_receipt'])?array_keys($a['charges'])===[$proof['direct_receipt']]:$a['charges']===[])
             &&self::rows($db,'SELECT lot_uuid FROM pending_refund_lot WHERE case_id=? FOR UPDATE',[$case])===[]);
         return [$c,$proof,$a,$t];
     }
@@ -185,14 +228,28 @@ final class IndependentInvoicePendingRefund
                 [$c,$proof,$a,$t]=self::scope($db,$id,$actor,$version,$a);
                 $auth=(int)$c['authorized_cents'];$confirmed=(int)$c['confirmed_cents'];
                 self::need($auth===(int)$c['requested_cents']&&$auth>$confirmed&&(int)$c['reserved_cents']===$auth-$confirmed
-                    &&$part['owner_ref']==='NIF:'.$a['top']['nif']&&$proof['ordinal']===$ordinal);
+                    &&$proof['ordinal']===$ordinal);
+                $direct=isset($proof['direct_receipt']);
+                self::need($direct?Fac044OriginalTpvReturn::independentPart($part)&&Fac044OriginalTpvReturn::receiptDestination($evidence['beneficiary']['type']??null)
+                    &&$part['origin_payment_uuids']===[$proof['direct_receipt']]&&isset($a['charges'][$proof['direct_receipt']]):
+                    $part['owner_ref']==='NIF:'.$a['top']['nif']&&!Fac044OriginalTpvReturn::independentPart($part));
                 $approval=self::one($db,"SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND version=2 AND action_name='uc004_independent_authorized' FOR UPDATE",[$id]);
                 $approved=json_decode($approval['allocation_json'],true,16,JSON_THROW_ON_ERROR);
                 self::need(($approved['schema']??null)===self::SCHEMA&&($approved['cents']??null)===$auth);
                 $apps=array_filter($a['applications'],static fn($app)=>$app['line']===$proof['line']);
-                $app=IndependentInvoiceRefundLedger::select($apps,$a['returned'],$part,$evidence);
-                self::need(!isset($used[$app['payment']]));$used[$app['payment']]=true;
-                IndependentInvoiceRefundLedger::assertBacking($db,$app,$part);
+                $app=null;
+                if(!$direct){
+                    $app=IndependentInvoiceRefundLedger::select($apps,$a['returned'],$part,$evidence);
+                    self::need(!isset($used[$app['payment']]));$used[$app['payment']]=true;
+                    IndependentInvoiceRefundLedger::assertBacking($db,$app,$part);
+                }else{
+                    Fac044OriginalTpvReturn::assertEvidence($evidence);
+                    $payment=$proof['direct_receipt'];
+                    $charge=self::lockedDirect($db,$root,$payment);
+                    self::need(!isset($used[$payment])&&$charge['DATA_MOVIMENT']<=$evidence['settled_at']
+                        &&Money::cents($charge['IMPORT'])-($a['returned'][$payment]??0)>=RefundRegistrationSourceResolver::cents($part['amount']));
+                    $used[$payment]=true;
+                }
                 $amount=RefundRegistrationSourceResolver::cents($part['amount']);
                 $items[$id]??=['case'=>$c,'proof'=>$proof,'before'=>$t['excess'],'cents'=>0,'remaining'=>$auth-$confirmed,'slices'=>[]];
                 $items[$id]['cents']+=$amount;$items[$id]['remaining']-=$amount;
@@ -246,8 +303,10 @@ final class IndependentInvoicePendingRefund
                 $actual=array_values(array_filter(IndependentInvoiceRefundLedger::readAll($db,$payment),static fn($r)=>$r['case']===$case));
                 self::need(self::hash($actual)===self::hash($returns));
                 foreach($returns as $r){
-                    self::need($r['payment']===$payment&&$r['case']===$case&&$r['application']['invoice']===$proof['root']
-                        &&$r['application']['line']===$proof['line']&&$r['application']['hash']===$proof['snapshot']);
+                    self::need($r['payment']===$payment&&$r['case']===$case&&(
+                        isset($proof['direct_receipt'])?($r['application']===null&&Fac044OriginalTpvReturn::independentPart($r['part'])
+                            &&$r['part']['uuid_factura']===$proof['root']&&$r['part']['origin_payment_uuids']===[$proof['direct_receipt']]):
+                        ($r['application']['invoice']===$proof['root']&&$r['application']['line']===$proof['line']&&$r['application']['hash']===$proof['snapshot'])));
                     $sum+=$r['cents'];
                 }
                 $seen[$payment]=true;

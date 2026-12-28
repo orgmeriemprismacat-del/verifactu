@@ -5,7 +5,8 @@ declare(strict_types=1);
  * Independent authority workstation/process only. NEVER install on PAY or
  * in a DocumentRoot. The custodian authenticates the actual accreditor and
  * explicitly confirms this exact request. No keys are generated here.
- * The existing PAY verifier independently verifies all three signatures and
+ * The existing PAY verifier verifies OBLIGATION and APPROVAL as well as
+ * OWNERSHIP when required (not for an exact direct receipt scope), and
  * live ACL/source/receipt/fiscal conditions before any effect.
  */
 if (PHP_SAPI!=='cli') {http_response_code(404);exit;}

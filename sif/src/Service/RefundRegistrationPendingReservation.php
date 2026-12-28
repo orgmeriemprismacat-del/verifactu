@@ -68,7 +68,7 @@ final class RefundRegistrationPendingReservation
             WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE', [$id, $actor]);
         self::require($case !== null && in_array($case['state'], ['AUTHORIZED', 'IN_PROGRESS', 'PARTIAL'], true));
         try{Fac044OriginalTpvReturn::assertCase($case,$evidence);}
-        catch(\DomainException $e){throw SifException::conflict('This reservation can only return to the original TPV order');}
+        catch(\DomainException $e){throw SifException::conflict('This reservation requires the exact directly allocated original receipt');}
         // A registered but not yet reconciled return still owns its reserve.
         // Do not allow another external receipt to spend that same authorization.
         self::require((new PendingRefundCases($db))->unlinkedRegistrationCandidates($id,$actor)===[]);

@@ -5953,3 +5953,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-PARITAT-MAQUETA-2026-12-28-01
 
 [Paritat visual de Consulta alumne i Consulta informació amb la maqueta de Meriem](DEC-INTRA-CONSULTA-ALUMNE-PARITAT-MAQUETA-2026-12-28-01.md): llistat compacte, quatre pestanyes, disseny i imports reals amb procedència; complementa DEC-INTRA-CONSULTA-ALUMNE-V12-COMPACT-BADGES-2026-12-28-01. Sense canviar la lògica econòmica, ACL, mode transitori o flags. Node 25/25 i lint PHP; acceptació visual i HTTP DEV pendents.
+
+### 28/12/2026 · DEC-FAC044-RETORN-DIRECTE-2026-12-28-02
+
+[Retorn directe de cobrament confirmat, també per transferència](DEC-FAC044-RETORN-DIRECTE-2026-12-28-02.md). Supera parcialment DEC-FAC044-TPV-ORIGINAL-SENSE-TITULARITAT-2026-12-28-01. Baixa, anul·lació, factura manual independent i TPV extern reconciliat: no certificat personal per al retorn directe inequívoc; justificació real del retorn efectiu, autorització, reserva, font, fiscalitat i traçabilitat intactes. Mode transitori, sense flags ni DDL. Codi i contractes locals; DEV pendent.

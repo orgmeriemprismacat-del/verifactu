@@ -204,7 +204,7 @@ final class EnrollmentCancellationReservation
      */
     public function reserveApproved(
         string $request, string $actor, string $actorName, array $approved,
-        array $display, array $parts, array $grants, callable $commercialEvidence, int $protectedCents=0
+        array $display, array $parts, array $grants, callable $commercialEvidence, int $protectedCents=0,?array $receiptScope=null
     ): ?string {
         if (getenv('SIF_ENV') !== 'development' || !$this->db->inTransaction()
             || !is_callable([PendingRefundCases::class, 'cancellationDecision'])
@@ -254,7 +254,7 @@ final class EnrollmentCancellationReservation
         }
         $reservation = $queue->reserveCancellation(
             $uuid, $id, $choice, $paid, $refund, $uuid, $actor, $actorName,
-            $display, $lots, $grants, $commercialEvidence
+            $display, $lots, $grants, $commercialEvidence,$receiptScope
         );
         if ($paid > 0) {
             // Validate the whole split under the same lock, including KEEP (no
@@ -262,7 +262,7 @@ final class EnrollmentCancellationReservation
             // about the remaining funds. The transaction owner rolls back on conflict.
             $reader = new TransitionalEnrollmentFundSnapshot();
             $view = $queue->lockedAvailability($id, static fn(PDO $db, int $enrollment): array =>
-                $reader->read($db, $enrollment, $commercialEvidence));
+                $reader->read($db, $enrollment, $commercialEvidence),$receiptScope);
             if ($view['status'] !== 'CALCULATED' || $view['held_cents'] !== $paid
                 || $view['protected_cents'] !== min($paid,$protectedCents)
                 || $view['reserved_cents'] !== $refund + $approved['hold']

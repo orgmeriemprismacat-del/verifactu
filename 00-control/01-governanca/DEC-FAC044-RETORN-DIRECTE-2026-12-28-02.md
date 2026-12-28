@@ -1,0 +1,23 @@
+# DEC-FAC044-RETORN-DIRECTE-2026-12-28-02 · Retorn directe de cobrament confirmat
+
+**Data:** 28/12/2026. **Autorització funcional:** Meriem: «doncs acaba d'adaptar les baixes, anul·lacions de curs, factures manuals independents i TPV externs al circuit simplificat de gestió de devolucions. integra-ho amb el main, en mode transitori, sense activar cap flag i sense simulacions. amb transferencia tampoc hauria de fer falta verificar res».
+
+Supera parcialment DEC-FAC044-TPV-ORIGINAL-SENSE-TITULARITAT-2026-12-28-01: no s'exigeix una acreditació personal separada per retornar un cobrament confirmat inequívoc, també per transferència ja efectuada. No s'inventa una titularitat verificada, no s'edita un certificat de titularitat, no s'ordena una transferència ni s'executa un retorn de prova. No es confon el pagador amb el destinatari fiscal. Gestió registra el retorn efectuat sobre el cobrament; la font real del justificant privat i l'autorització operativa vigents es mantenen. El marcador neutral SETTLED_TRANSFER vincula l'evidència del moviment al pagament original, no certifica el nom ni l'IBAN del beneficiari.
+
+## Àmbit
+
+- Matrícula ordinària: lot autònom, CHARGE CONFIRMED, atribució fiscal i econòmica exactes, font nativa validada o rebut extern manual reconciliat realment, sense aportacions entrants ni crèdit barrejat. Retorn total/parcial al TPV original o per transferència ja feta. Si el cobrament és una transferència nativa confirmada, amb referència única, evidència canònica i atribució completa, es permet la via bancària.
+- Baixa: conservar OBLIGATION i APPROVAL independents i la relectura actual sota bloqueig. En el pla directe signat, owners i owners_signature poden ser cadenes buides; no cal clau OWNERSHIP per aquest cas. No aplicar el canvi a baixes sense fons ni a plans complexos. La ruta anterior amb titularitat acreditada continua disponible. No canviar els gates existents.
+- Anul·lació d'edició: mateix criteri de font i cobertura, mateixa obligació comercial i validacions acadèmiques, no duplicar reserves; reaprofitar el cas de baixa si correspon i comprovar els lots residuals. Respectar la decisió CUR010 d'ajornar acreditació de concurrència DEV; no retirar els bloquejos PHP.
+- Factura independent: línia lliure única, cobrament únic, rectificació tipada amb cobertura fiscal real i excedent efectiu; publicar cas especialista sense matrícula artificial; journal propi, vincle exacte al rebut, límits i ACK existents. Les factures multilínia, fonts múltiples i casos no conciliats segueixen la ruta anterior o revisió.
+- TPV extern: només rebut confirmat i reconciliat en el circuit manual existent, amb evidència persistent, reclamació i ACK quan correspon. No crear un pagament, signatura ni conciliació ex novo per poder obrir un expedient.
+- La modalitat directa sense titularitat no habilita conservació, compensació, traspàs o canvi de destí dels diners. Manté la ruta acreditada per a aquestes decisions i els casos complexos.
+- Manté ACL, imports, fonts originals, rectificatives, reserva, idempotència, justificants i auditories. No canvien flags, secrets, configuració, DDL ni crons. No s'amplia PRE/PROD.
+
+## Desplegament i proves
+
+Desplegar els fitxers modificats de `sif/src/Service/` a PAY, `intranet/public/js/gestio-devolucions.js` a INTRANET i, si s'utilitza, la documentació del signador privat `intranet/scripts/sign-cancellation-2008-approval.php` al seu lloc autoritzat (no a document root). No executar migracions. Continuar el productor/peticions existents `sif/scripts/publish-fac044-intake.php --cron` i el cron INTRANET de sincronització/incorporació ja configurat; no generar certificats personals de prova. Per baixes directes, emissió de quote/signature i aprovació del pla exacte per les autoritats reals existents; no signar dades inventades. Per registrar devolució, importació real del justificant pel mecanisme UC028 vigent, no suposar SETTLED. No executar moviments bancaris des del modal.
+
+Proves locals: sintaxi PHP serveis i nou test (PHP WASM 8.5), sintaxi JS, sis suites Node, contractes purs FAC044 direct receipt (20), original TPV, disponibilitat, petició directa (58), context de baixa i reducció nativa. El procés CLI fill del test del productor de baixes no és executable en el runtime WASM; no comptar com a PASS integral. MySQL 8 real, serveis HTTP, crons DEV, conciliació, justificants importats i acceptació completa de redsys/transferència a DEV pendents; no afirmar que els 15 expedients existeixen ni que s'han verificat al servidor. Cap moviment ni simulació DEV.
+
+Ajornats: grafs complexos/històrics, diferents propietaris, fons consumits, atribució múltiple/mix no conciliada, compensacions indirectes i regularitzacions.

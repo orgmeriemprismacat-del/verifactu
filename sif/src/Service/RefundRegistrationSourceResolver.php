@@ -33,7 +33,7 @@ final class RefundRegistrationSourceResolver
             return 'USOC';
         }
         if(array_key_exists('uc004_entity_line',$p))
-            return isset($p['credit_ownership_bindings'])?'FREE':'NATIVE';
+            return (isset($p['credit_ownership_bindings'])||Fac044OriginalTpvReturn::independentPart($p))?'FREE':'NATIVE';
         return 'MEMBER';
     }
 
@@ -87,7 +87,13 @@ final class RefundRegistrationSourceResolver
             ||!array_is_list($evidence['allocations']))throw SifException::conflict('Invalid UC004 settled receipt header');
         $member=self::subset($evidence,false);
         $plan=$member['allocations']===[]?['parts'=>[],'allocations'=>[],'amount'=>'0.00']:$this->plan($member);
-        if(($evidence['environment']??null)!=='development'||!in_array($evidence['beneficiary']['type']??null,['PERSON','ENTITY'],true)
+        $directFree=Fac044OriginalTpvReturn::receiptDestination($evidence['beneficiary']['type']??null);
+        if($directFree){
+            Fac044OriginalTpvReturn::assertEvidence($evidence);
+            if(count($entity['allocations'])!==1||$member['allocations']!==[]||!Fac044OriginalTpvReturn::independentPart($entity['allocations'][0]))
+                throw SifException::conflict('A direct independent receipt cannot be mixed');
+        }
+        if(($evidence['environment']??null)!=='development'||(!$directFree&&!in_array($evidence['beneficiary']['type']??null,['PERSON','ENTITY'],true))
             ||!in_array($evidence['method']??null,['TRANSFERENCIA','REDSYS'],true)
             ||count($entity['allocations'])+count($member['allocations'])!==count($evidence['allocations'])
             ||count($evidence['allocations'])>50)throw SifException::conflict('Invalid UC004 receipt scope');
@@ -99,13 +105,13 @@ final class RefundRegistrationSourceResolver
             $kind=self::kind($p);$root=$p['uuid_factura'];$origins=$p['origin_payment_uuids']??null;
             $indirect=isset($p['credit_ownership_bindings']);
             if(($kind==='USOC'?(!is_int($p['source_enrollment_id']??null)||$p['source_enrollment_id']<1):
-                (($p['source_enrollment_id']??null)!==null||!is_int($p['uc004_entity_line'])||$p['uc004_entity_line']<($indirect?1:2)))
-                ||!in_array($p['owner_type']??null,$kind==='FREE'?['PERSON','ENTITY']:['ENTITY'],true)
+                (($p['source_enrollment_id']??null)!==null||!is_int($p['uc004_entity_line'])||$p['uc004_entity_line']<($indirect||$directFree?1:2)))
+                ||!in_array($p['owner_type']??null,$directFree?[Fac044OriginalTpvReturn::BENEFICIARY,Fac044OriginalTpvReturn::TRANSFER]:($kind==='FREE'?['PERSON','ENTITY']:['ENTITY']),true)
                 ||(($p['ownership_basis']??null)!=='DIRECT'&&$evidence['method']!=='TRANSFERENCIA')||($p['uuid_credit']??null)!==null
                 ||!is_array($origins)||!array_is_list($origins)||$origins===[]||count($origins)>100
                 ||count(array_unique($origins))!==count($origins)
                 ||($indirect?(!is_array($p['credit_ownership_bindings'])||!array_is_list($p['credit_ownership_bindings'])||count($p['credit_ownership_bindings'])!==1):
-                    ($kind==='NATIVE'&&count($origins)!==1))
+                    (($kind==='NATIVE'||$directFree)&&count($origins)!==1))
                 ||self::cents($p['amount']??null)<1)
                 throw SifException::conflict('Invalid UC004 independent receipt part');
             foreach($origins as $origin)self::uuid($origin);
@@ -143,9 +149,9 @@ final class RefundRegistrationSourceResolver
 
     public function plan(array $evidence): array
     {
-        if(($evidence['beneficiary']['type']??null)===Fac044OriginalTpvReturn::BENEFICIARY){
+        if(Fac044OriginalTpvReturn::receiptDestination($evidence['beneficiary']['type']??null)){
             try{Fac044OriginalTpvReturn::assertEvidence($evidence);}
-            catch(\DomainException $e){throw SifException::conflict('Original TPV destination requires the exact original charge');}
+            catch(\DomainException $e){throw SifException::conflict('Direct receipt return requires the exact original charge');}
         }
         if (($evidence['version'] ?? null) !== 'UC028-EXTERNAL-REFUND-v1'
             || ($evidence['status'] ?? null) !== 'SETTLED' || ($evidence['currency'] ?? null) !== 'EUR'

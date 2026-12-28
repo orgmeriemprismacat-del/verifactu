@@ -185,7 +185,7 @@ final class PendingRefundIntakePreparation
         $display['course']=$courses[0]['NOM_CURS'];
         $display['course_code']=$code;
         $display['enrollment_ids']=[$id];
-        $display['charges']=[['reference'=>$reference,'owner'=>isset($snapshot['original_tpv_scope'])?'Retorn al TPV original':'Titular econòmic acreditat',
+        $display['charges']=[['reference'=>$reference,'owner'=>isset($snapshot['original_tpv_scope'])?'Cobrament original identificat':'Titular econòmic acreditat',
             'method'=>$charge['METODE'],'cents'=>$gross,'date'=>$charge['DATA_MOVIMENT']]];
         $display['invoices']=[['number'=>$invoice['NUM_VISIBLE'],'type'=>$invoice['TIPUS_FACTURA'],'related'=>null,
             'cents'=>\Prisma\Sif\Domain\DecimalAmount::cents($invoice['TOTAL'])]];
@@ -249,18 +249,21 @@ final class PendingRefundIntakePreparation
         $commercial=new TransitionalEnrollmentCommercialEvidence($web,
             static fn(PDO $s,PDO $w,array $actual):array=>$actual===$row?$protection:[], $ownership);
         $reader=new TransitionalEnrollmentFundSnapshot();
-        $snapshot=$reader->read($sif,$id,$commercial);
-        $originalTpv=null;
-        if(($snapshot['owner_verified']??null)!==true){
-            $originalTpv=Fac044OriginalTpvReturn::candidate($sif,$id,$snapshot,$decision['uuid_payment']);
-            if($originalTpv!==null){
-                $snapshot['original_tpv_scope']=$originalTpv;
-                $scopes=[];
-                foreach($originalTpv['lots'] as $lot)$scopes[$lot]=[
-                    'uuid_payment'=>$originalTpv['uuid_payment'],'receipt_reference'=>$originalTpv['ds_order'],
-                    'confirmed_charge_cents'=>$originalTpv['confirmed_charge_cents']];
-            }
-        }
+        // Test the receipt-only contract before opening any optional personal
+        // owner certificate store. The protection still comes from its
+        // actual commercial source, never from a browser or a made-up value.
+        $receiptOnly=new TransitionalEnrollmentCommercialEvidence($web,
+            static fn(PDO $s,PDO $w,array $actual):array=>$actual===$row?$protection:[],
+            static fn():array=>[]);
+        $snapshot=$reader->read($sif,$id,$receiptOnly);
+        $originalTpv=Fac044OriginalTpvReturn::candidate($sif,$id,$snapshot,$decision['uuid_payment']);
+        if($originalTpv!==null){
+            $snapshot['original_tpv_scope']=$originalTpv;
+            $charge=Fac044OriginalTpvReturn::lockedReceipt($sif,$decision['uuid_payment']);
+            foreach($originalTpv['lots'] as $lot)$scopes[$lot]=[
+                'uuid_payment'=>$originalTpv['uuid_payment'],'receipt_reference'=>$originalTpv['ds_order']??$charge['REFERENCIA_BANCARIA'],
+                'confirmed_charge_cents'=>$originalTpv['confirmed_charge_cents']];
+        }else $snapshot=$reader->read($sif,$id,$commercial);
         $held=(new PendingRefundCases($sif))->reservations($id);
         $inventory=($decision['kind']??null)==='DUPLICATE'?$reader->inspectInvoiceReceipts($sif,$id):[];
         if ($native) {
