@@ -34,6 +34,7 @@ final class IntranetEnrollmentPaymentReader
             $stage = 'TRANSPORT';
             $client = $scopedClient ?? SifInternalApiClient::forStudentConsultation();
             $stage='SIF_METHODS';
+            $partialBalance=null;
             $evidence = $onProjection !== null && $scopedClient === null && getenv('SIF_ENV')==='development'
                 ? $client->withdrawalPaymentMethods($actor,$roles,$id)
                 : self::methodEvidence($id,
@@ -52,11 +53,22 @@ final class IntranetEnrollmentPaymentReader
                                 error_log('INTRA_CONSULTA_INFO_PAYMENT_SELECTOR status='.$status.' reference='.$reference);
                             throw new RuntimeException('Selector econòmic no disponible',$status,$error);
                         }
-                    },$informationModal,$informationModal ? static function () use ($user,$id,$dni): void {
-                        // Independent existing UC042 authorization. FULL, exact ID/DNI,
-                        // validated response, gates and ACL; no method or amount inferred.
+                    },$informationModal,$informationModal ? static function () use ($user,$id,$dni,$client,$actor,$roles,&$partialBalance): void {
+                        // Independent existing UC042 authorization. Do not make a
+                        // successful read of the complete fiscal history a prerequisite
+                        // for seeing the selected WEB fields when ALL selectors fail.
                         require_once __DIR__.'/IntranetEnrollmentEconomicHistory.php';
-                        IntranetEnrollmentEconomicHistory::read($user,$id,$dni);
+                        if (IntranetEnrollmentEconomicHistory::readiness()!=='READY')
+                            throw new RuntimeException('Consulta econòmica no disponible',503);
+                        try {
+                            IntranetEnrollmentEconomicHistory::read($user,$id,$dni);
+                        } catch (RuntimeException $error) {
+                            if (!in_array($error->getCode(),[502,503,504],true)) throw $error;
+                            // The separate signed balance route must itself succeed
+                            // with FULL and exact ID/DNI. Never use its local fallback.
+                            $partialBalance=self::validatedPartialBalance(
+                                $client->viewEnrollmentBalances($actor,$roles,[$id],$dni),$id);
+                        }
                     } : null);
             $complete=$evidence['review']===[] && ($evidence['unavailable']??[])===[];
             $stage = $informationModal ? 'INVOICE_ENTRY' : 'WEB_DETAIL';
@@ -97,6 +109,7 @@ final class IntranetEnrollmentPaymentReader
                     if (!$stmt->bind_result(...$bindings) || $stmt->fetch() !== true || $stmt->errno !== 0) {
                         throw new RuntimeException('WEB payment read incomplete');
                     }
+                    if ($partialBalance!==null) self::assertPartialBalanceMatches($partialBalance,$row);
                     if ($complete) {
                         $row['PREVIEW'] = self::previewSource($web, $id, $dni);
                         if (getenv('INTRA_COURSE_TERMS_DEV')==='1' && $row['TIPUS_INSC']==='I') {
@@ -287,6 +300,35 @@ final class IntranetEnrollmentPaymentReader
             $authorizePartial();
         }
         return ['matched' => $matched, 'review' => $review]+($allowPartial?['unavailable'=>$unavailable]:[]);
+    }
+
+    /** Only a successful PAY response with positive FULL selected-enrollment
+     * scope can replace an unavailable history read. Never use local fallback
+     * or assert monetary availability from a REVIEW/regal row. */
+    public static function validatedPartialBalance(array $reply,int $id): array
+    {
+        $status=$reply['_http_status']??null;
+        if ($status!==200)
+            throw new RuntimeException('Consulta econòmica no disponible',in_array($status,[401,403,409],true)?$status:503);
+        require_once __DIR__.'/IntranetEnrollmentBalanceReader.php';
+        $validated=IntranetEnrollmentBalanceReader::project($reply,[$id])['rows'][0];
+        if (!in_array($validated['status'],['WEB_ONLY','RECEIPTS_MATCHED'],true))
+            throw new RuntimeException('Imports de la matrícula no acreditats',409);
+        return $validated;
+    }
+
+    /** Recheck the independently read authoritative WEB amount tuple before
+     * displaying the modal. The alternate read grants no write permission. */
+    public static function assertPartialBalanceMatches(array $balance,array $row): void
+    {
+        $cents=static function(mixed $amount):?int {
+            if ((!is_string($amount)&&!is_int($amount))
+                || !preg_match('/^(0|[1-9][0-9]{0,9})(?:[.]([0-9]{1,2}))?$/D',(string)$amount,$m)) return null;
+            return (int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
+        };
+        if ($cents($row['A_PAGAR']??null)!==($balance['total_cents']??null)
+            || $cents($row['PAGAMENT']??null)!==($balance['paid_cents']??null))
+            throw new RuntimeException('Han canviat els imports de la matrícula',409);
     }
 
     private static function escape(mixed $value): string

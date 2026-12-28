@@ -101,7 +101,7 @@ test('The reference layout keeps the exact selected enrollment identity and Web 
 });
 test('Curs and Pagament reuse existing authorized controls, not mock commands',()=>{
     const campus=php.slice(php.indexOf('private static function renderCampus'),php.indexOf('private static function renderCourseLink'));
-    assert.ok(campus.includes('info-course-access-list') && campus.includes('self::renderMoodleLinks($campus)') && campus.includes('self::renderCourseLink($edition)'));
+    assert.ok(campus.includes('info-course-access-list') && campus.includes('self::renderMoodleLinks($campus,$technicalNotices)') && campus.includes('self::renderCourseLink($edition)'));
     const layout=js.slice(js.indexOf('function arrangeInfoPayment('),js.indexOf('function academicTabs('));
     assert.ok(layout.includes("amountGroup.find('.field-wrap').length === 2"));
     assert.ok(layout.includes("payment.children('.prisma-edit-payment')") && layout.includes("append(entries,links)"));

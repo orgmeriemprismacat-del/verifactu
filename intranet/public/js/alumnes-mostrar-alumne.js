@@ -6,6 +6,7 @@
     var api = '/ajax/alumnes/consulta.php';
     var csrf = $('meta[name="csrf-token-alumne-consulta"]').attr('content') || '';
     var permission = $('meta[name="prisma-student-edit"]').attr('content');
+    var technicalNotices = $('meta[name="prisma-student-technical"]').attr('content') === '1';
     var canEdit = permission === '1';
     var currentDni = '';
     var searchLabel = 'RESULTATS DE LA CERCA';
@@ -2912,7 +2913,7 @@
             [1,'Contacte',['E-MAIL','TELÈFON']],
             [1,'Adreça',['ADREÇA','CODI POSTAL','POBLACIÓ','PROVÍNCIA','PAÍS DEL DOMICILI']],
             [1,'Perfil professional',['TREBALLA A','TITULACIÓ']],
-            [2,'Inscripció',['DATA INSC','INSCRIPCIÓ','AULA OBERTA','INSC MAILING']],
+            [2,'Inscripció',['DATA INSC','INSCRIPCIÓ','AULA','AULA OBERTA','INSC MAILING']],
             [2,'Certificat',['CERTIFICAT','GENERAT','OBS. CERTIFICAT']],
             [2,'Seguiment',['OBSERVACIONS','COMENTARIS','SEGUIMENT ACADÈMIC (CURS I USUARI)','OBSERVACIONS HUMANES']],
             [2,'Baixa',['BAIXA [DATA]','BAIXA [MOTIU]','BAIXA [QUI]']]
@@ -2945,7 +2946,7 @@
         }
         groups.forEach(function(group){
             var heading=group.children('h3').first().text().trim();
-            var columns={'Contacte':2,'Perfil professional':2,'Certificat':3,'Seguiment':2,'Baixa':3}[heading];
+            var columns={'Contacte':2,'Perfil professional':2,'Inscripció':5,'Certificat':3,'Seguiment':2,'Baixa':3}[heading];
             if (columns) group.attr('data-info-columns',columns);
         });
         var nav = $('<nav class="v3-tabs" aria-label="Informació de la matrícula"></nav>');
@@ -3506,7 +3507,9 @@
         var saveAction = '<button id="prisma-personal-save" type="button" class="btn btn-primary me-2" disabled>Desa</button>';
         var cancelAction = '<button id="prisma-personal-cancel" type="button" class="btn btn-secondary">Cancel·la</button>';
         section.append('<div id="prisma-personal-editor-actions" class="w-100 p-2 text-start">'
-            + (scope === 'payment' ? '<p class="small text-muted mb-2">Edita les observacions i les dades de reclamació de la matrícula seleccionada. La modalitat de pagament i l’històric de fraccions estan protegits, igual que els imports, la data de pagament i les factures.</p>' : '<p class="small text-muted mb-2">Només es modifica aquesta matrícula. DNI i correu es mantenen en consulta; no es modifiquen factures ni pagaments.</p>')
+            + (scope === 'payment' ? '<p class="small text-muted mb-2">Edita les observacions i les dades de reclamació de la matrícula seleccionada.</p>'
+                : (scope === 'general' || technicalNotices
+                    ? '<p class="small mb-2'+(technicalNotices?' info-technical-notice':' text-muted')+'">Només es modifica aquesta matrícula. DNI i correu es mantenen en consulta; no es modifiquen factures ni pagaments.</p>' : ''))
             + '<p id="prisma-personal-editor-status" role="status" aria-live="polite" class="small mb-2"></p>'
             + (scope === 'general' ? saveAction + cancelAction : cancelAction + saveAction) + '</div>');
         personalStatus('Carregant les dades per editar…', false);

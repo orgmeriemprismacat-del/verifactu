@@ -46,6 +46,27 @@
             'Informació històrica del WEB. No acredita per si sola la custòdia documental SIF, una nova aprovació ni autoritza cap cobrament.'));
         return wrapper;
     }
+    // Compact disclosure for the Inscripció tab only. The existing direct
+    // consultation and validation lists keep their independent presentation.
+    function contextContent(entry) {
+        const grid = el('dl');
+        grid.className = 'info-discount-grid';
+        const values = [
+            ['Tipus', entry.discount_label],
+            ['Estat', entry.validation_label],
+            ['Preu WEB', entry.payable_recorded == null ? 'No disponible' : entry.payable_recorded + ' €']
+        ];
+        values.forEach(([label, value]) => {
+            const field = el('div');
+            field.append(el('dt', label), el('dd', value == null ? 'No disponible' : value));
+            grid.append(field);
+        });
+        const wrapper = el('div');
+        const note = el('small', 'Registre WEB · no acredita una nova aprovació ni autoritza cap cobrament.');
+        note.className = 'info-discount-source';
+        wrapper.append(grid,note);
+        return wrapper;
+    }
     const directForm = document.getElementById('uc116-discount-direct-form');
     const directResult = document.getElementById('uc116-discount-direct-result');
     const readOnlyDialog = document.getElementById('uc116-discount-readonly-dialog');
@@ -175,17 +196,31 @@
         if (!parent || !/^[1-9][0-9]{0,9}$/.test(id) || Number(id) > 2147483647 ||
             typeof isCurrent !== 'function' || !isCurrent()) return;
         const region = el('section');
-        region.className = 'v12-discount-context border rounded p-3 w-100 text-start';
+        region.className = 'v12-discount-context info-discount-section';
+        const header = el('div');
+        header.className = 'info-discount-header';
+        const title = el('h3', 'Descompte');
         const button = el('button', 'Consultar descompte');
         button.type = 'button';
-        button.className = 'btn btn-outline-primary btn-sm';
+        button.className = 'btn btn-outline-primary btn-sm info-discount-toggle';
+        button.setAttribute('aria-expanded', 'false');
         const output = el('div');
+        output.className = 'info-discount-output';
+        output.id = 'info-discount-result-' + id;
+        output.hidden = true;
         output.setAttribute('aria-live', 'polite');
-        region.append(button, output);
+        button.setAttribute('aria-controls', output.id);
+        header.append(title, button);
+        region.append(header, output);
         parent.append(region);
-        let busy = false;
+        let busy = false, expanded = false, loaded = false;
         button.addEventListener('click', async () => {
             if (busy || !isCurrent() || !region.isConnected) return;
+            expanded = !expanded;
+            output.hidden = !expanded;
+            button.setAttribute('aria-expanded', String(expanded));
+            button.textContent = expanded ? 'Amagar descompte' : 'Consultar descompte';
+            if (!expanded || loaded) return;
             busy = true;
             button.disabled = true;
             output.textContent = 'Consultant el descompte registrat…';
@@ -193,7 +228,8 @@
                 const result = await request('detail', {id_insc: id});
                 if (!isCurrent() || !region.isConnected) return;
                 if (String(result.entry?.id_insc) !== id) throw new Error('UC116_SCOPE');
-                output.replaceChildren(content(result.entry));
+                output.replaceChildren(contextContent(result.entry));
+                loaded = true;
             } catch (_) {
                 if (isCurrent() && region.isConnected) output.textContent = 'No es pot consultar ara el resum del descompte.';
             } finally { busy = false; button.disabled = false; }

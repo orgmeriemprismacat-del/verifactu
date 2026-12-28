@@ -40,3 +40,14 @@ check(Payment::modalFailureStatus(503,['status'=>503])===503,'genuine temporary 
 check(Payment::modalFailureStatus(409,['status'=>409])===409,'review stays review');
 $html=Payment::render($row,$allPartial,$id,true,true,'SHOULD NOT RENDER');
 check(str_contains($html,'80.00') && str_contains($html,'data-info-payment-unavailable="1"') && !str_contains($html,'prisma-edit-payment')&&!str_contains($html,'SHOULD NOT RENDER'),'degraded independently authorized WEB read only');
+
+$balance=['_http_status'=>200,'ok'=>true,'read_only'=>true,'coverage'=>'SELECTED_ENROLLMENT_BALANCES',
+    'rows'=>[['id'=>$id,'status'=>'WEB_ONLY','total_cents'=>8000,'paid_cents'=>0,'pending_cents'=>8000]]];
+$proved=Payment::validatedPartialBalance($balance,$id);
+Payment::assertPartialBalanceMatches($proved,$row);
+denied(fn()=>Payment::validatedPartialBalance(array_replace($balance,['_http_status'=>503]),$id));
+denied(fn()=>Payment::validatedPartialBalance(array_replace($balance,['_http_status'=>403]),$id));
+denied(fn()=>Payment::validatedPartialBalance(array_replace($balance,['rows'=>[['id'=>$id+1,'status'=>'WEB_ONLY','total_cents'=>8000,'paid_cents'=>0,'pending_cents'=>8000]]]),$id));
+denied(fn()=>Payment::validatedPartialBalance(array_replace($balance,['rows'=>[['id'=>$id,'status'=>'REVIEW','total_cents'=>null,'paid_cents'=>null,'pending_cents'=>null]]]),$id));
+denied(fn()=>Payment::assertPartialBalanceMatches($proved,array_replace($row,['PAGAMENT'=>'1.00'])));
+echo "OK independently authorized exact balance and amount revalidation\n";

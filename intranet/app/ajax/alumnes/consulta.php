@@ -725,7 +725,8 @@ try {
         // not hold the PHP session lock while other financial actions are used.
         if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
         require_once $root.'/app/IntranetEnrollmentAcademicReader.php';
-        echo IntranetEnrollmentAcademicReader::readCampusLinks($id,$dni,$input['fingerprint']);
+        echo IntranetEnrollmentAcademicReader::readCampusLinks($id,$dni,$input['fingerprint'],
+            IntranetStudentConsultationAccess::technicalNotices($actor));
         return;
     }
     if ($action === 'enrollment_academic') {
@@ -740,7 +741,7 @@ try {
             static function (int $enrollment, string $document) use ($root,$user): string {
                 require_once $root.'/app/IntranetEnrollmentPaymentReader.php';
                 return IntranetEnrollmentPaymentReader::read($enrollment, $document, $user, informationModal:true);
-            });
+            }, IntranetStudentConsultationAccess::technicalNotices($actor));
         if ($projectionReadable) {
             try { $loadProjection(); $html .= IntranetAcademicIdentityProjection::summary(IntranetAcademicIdentityProjection::enrollment($id,$dni)); }
             catch (Throwable $error) {
@@ -802,7 +803,14 @@ try {
         . ' reference=' . ($reference = bin2hex(random_bytes(8)))
         . $courseChangeDiagnostic
         . ($error instanceof mysqli_sql_exception ? ' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState() : ''));
-    // SQL errors may contain private values; expose only a correlation reference.
-    $fail($status, $status >= 500 ? 'Consulta d’alumne temporalment no disponible. Referència: '.$reference : $error->getMessage());
+    // SQL errors may contain private values. Only the authenticated operator
+    // sees the fixed editing stage, never arbitrary messages, SQL or values.
+    $message=$status>=500?'Consulta d’alumne temporalment no disponible. Referència: '.$reference:$error->getMessage();
+    if ($status===503 && ($action??null)==='personal_fields'
+        && isset($actor) && IntranetStudentConsultationAccess::technicalNotices($actor)
+        && $error instanceof IntranetConsultaInfoEditUnavailable) {
+        $message='Edició temporalment no disponible. Comprovació: '.$error->stage.'. Referència: '.$reference;
+    }
+    $fail($status,$message);
 }
 

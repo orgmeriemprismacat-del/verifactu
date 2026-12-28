@@ -106,3 +106,18 @@ check(substr_count($ordinary['sql'],'?')===count($ordinary['params']),'optional 
 rejects(fn()=>IntranetConsultaInformacioEdit::plan($id,$dni,['obs_cert'=>['old'=>null,'value'=>'Nota']],$row,null,false,false),422);
 rejects(fn()=>IntranetConsultaInformacioEdit::plan($id,$dni,[$cert::FIELD=>['old'=>'','value'=>'no aprovat']],$row,null,false,false),422);
 echo "OK Consulta informació optional certificate evidence\n";
+
+$keys=array_keys(IntranetStudentPersonalEditor::fields('enrollment'));
+$values=array_fill_keys($keys,null);
+$projection=IntranetStudentPersonalEditor::snapshotFromExactValues('enrollment',42,$values);
+check($projection['id']==='42' && IntranetConsultaInformacioEdit::matchesPersonalSnapshot($projection,$values),'exact pure field projection without unrelated connection');
+check(!in_array('discount',array_column($projection['fields'],'key'),true),'no monetary/discount writer in shared editor');
+try { IntranetStudentPersonalEditor::snapshotFromExactValues('enrollment',42,$values+['A_PAGAR'=>'100']);throw new LogicException('scope accepted'); }
+catch(RuntimeException $e){ check($e->getCode()===503,'unexpected monetary column rejected'); }
+$sentinel=new RuntimeException('private internal example',503);
+$wrapped=IntranetConsultaInfoEditUnavailable::wrap('AUDIT_JOURNAL',$sentinel);
+check($wrapped instanceof IntranetConsultaInfoEditUnavailable&&$wrapped->stage==='AUDIT_JOURNAL'&&$wrapped->getCode()===503&&!str_contains($wrapped->getMessage(),'private internal example'),'private stage safe');
+check(IntranetConsultaInfoEditUnavailable::wrap('EXACT_ROW',new RuntimeException('conflict',409))->getCode()===409,'conflict remains conflict');
+$unknown=IntranetConsultaInfoEditUnavailable::wrap('untrusted raw stage',$sentinel);
+check($unknown instanceof IntranetConsultaInfoEditUnavailable&&$unknown->stage==='UNKNOWN','unknown stage redacted');
+echo "OK exact editor projection and stage diagnostics\n";

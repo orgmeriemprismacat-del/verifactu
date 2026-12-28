@@ -19,6 +19,16 @@ final class IntranetEnrollmentCourseNavigation
         return $day !== false && $day->format('Y-m-d') === $raw ? $day : null;
     }
 
+    /** Modal summary is a state, not a countdown. Keep timing() for legacy consumers. */
+    public static function status(mixed $start, mixed $end, ?DateTimeImmutable $today = null): string
+    {
+        $i=self::day($start);$f=self::day($end);
+        if ($i===null || $f===null || $i>$f) return 'No disponible';
+        $now=$today===null ? new DateTimeImmutable('today',new DateTimeZone('Europe/Madrid'))
+            : $today->setTimezone(new DateTimeZone('Europe/Madrid'))->setTime(0,0);
+        return $now<$i?'Pendent de començar':($now>$f?'Acabat':'En curs');
+    }
+
     public static function timing(mixed $start, mixed $end, ?DateTimeImmutable $today = null): string
     {
         $i = self::day($start);

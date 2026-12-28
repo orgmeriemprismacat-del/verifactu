@@ -61,6 +61,13 @@ final class IntranetStudentConsultationAccess
         return [$user, $actor, $canEdit];
     }
 
+    /** Only the authenticated operator pinned in the existing DEV access configuration.
+     * This is display policy, not a grant of any READ/WRITE capability. */
+    public static function technicalNotices(string $actor): bool
+    {
+        return getenv('SIF_ENV')==='development' && hash_equals('meriem_developer',$actor);
+    }
+
     /**
      * Check the same current permission for academic INSCRIT previews,
      * which the original UI exposed only to editors. No CSRF is required
