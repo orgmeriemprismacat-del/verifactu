@@ -337,6 +337,8 @@ try {
             if($courseCancellation) (new \Prisma\Sif\Service\PaymentLinkIntranetAcl())->assertCourseStateAllowed($intra,$operator);
             $producer=\Prisma\Sif\Service\EnrollmentCancellationApprovalProducer::class;
             $name=$authority->actorName($operator);
+            if($courseCancellation) \Prisma\Sif\Service\Fac044MassCancellationRectification::run(
+                $db,$web,$config,$actor,$request,$id,$ticket,$authority,$cases,$snapshots,$validator);
             $applied=$makeExecutor()->applyTransitional($request,$operator,$name,$web,$id,
                 static fn(PDO $s,string $r,int $i,string $a):array=>$producer::operatorPlan($s,$web,$r,$i,$a,$ticket,$authority,$cases,$snapshots,$courseCancellation),
                 static fn(PDO $s,PDO $w,array $source):array=>$producer::operatorQuote($source,$request),

@@ -316,7 +316,6 @@ final class PendingRefundRuntimeOwner
                     throw new \DomainException('Gift association changed');
                 return $result;
             }
-            $config=self::withdrawalOwnerConfiguration();
             if ($activeHistory!==StudentWalletFamilyEvidence::historyIds($sif,[$id],true,true)
                 ||$receiptMembers!==StudentWalletFamilyEvidence::accountingReceiptMembers($sif,$activeHistory,true)
                 ||$historicalPlan!==StudentWalletFamilyEvidence::historicalReadPlan($web,$id,$dni,$planIds,$discovered))
@@ -330,6 +329,16 @@ final class PendingRefundRuntimeOwner
                 throw new \DomainException('FAC044 all-channel fence unavailable');
             $cases=new PendingRefundCases($sif);
             $held=$cases->reservations($id);
+            if($discovered===null){
+                $native=Fac044NativeDisposition::freeBalance($sif,$web,$id,$dni,$identity['actor_id']);
+                if($native!==null){
+                    $decisions=$cases->walletCaseAmounts($id,$identity['actor_id'],$dni,array_sum($held));
+                    if(!$this->fence->held($sif,$web,$baseline))
+                        throw new \DomainException('FAC044 read fence changed');
+                    return StudentWalletSummary::project($id,$native['snapshot'],$native['view'],$decisions);
+                }
+            }
+            $config=self::withdrawalOwnerConfiguration();
             // Use one live ownership path for direct and incoming lots.
             // In particular a direct family receipt can have a current
             // accounting certificate, not only a native Redsys certificate.
@@ -750,7 +759,7 @@ final class PendingRefundRuntimeOwner
             ||getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'||getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
             ||getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1')
             throw new \DomainException('FAC044 free transfer unavailable');
-        [$action,$request,$origin,$target,$dni,$token]=StudentWalletDirectTransfer::command($cmd);
+        [$action,$request,$origin,$target,$dni,$token,$amount]=StudentWalletDirectTransfer::command($cmd);
         $actor=$identity['actor_id']??null;
         if (!CourseReceiptOwnershipJournal::actor($actor)) throw new \DomainException('FAC044 actor unavailable');
         $identity['effective_role']='FAC044_WRITE';
@@ -779,9 +788,28 @@ final class PendingRefundRuntimeOwner
             if ($status!==null && $action!=='recover_wallet_transfer')
                 return ['ok'=>true,'status'=>$status['status'],'request_id'=>$request];
             if ($status===null) {
-                $config=self::withdrawalOwnerConfiguration();
                 $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$ids,$families);
                 if (!$this->acquire($sif,$web,$baseline,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
+                $native=$families===[]?Fac044NativeDisposition::freeBalance($sif,$web,$origin,$dni,$actor):null;
+                if($native!==null){
+                    if(!in_array($action,['draft_wallet_transfer','confirm_wallet_transfer'],true)||!is_int($amount)||$amount<=0)
+                        throw new \DomainException('FAC044: prepara el traspàs amb l’import desitjat');
+                    $plan=StudentWalletDirectTransfer::nativeFreePlan($sif,$web,$request,$actor,$origin,$target,$dni,$amount,$baseline,$native);
+                    $fresh=$plan['fresh'];$approval=$plan['approval'];
+                    $review=TransitionalCourseChangeEventBinding::digest($fresh);
+                    if(!$this->fence->held($sif,$web,$baseline))throw new \DomainException('FAC044 free transfer fence changed');
+                    if($action==='draft_wallet_transfer')
+                        return ['ok'=>true,'status'=>'READY_FOR_REVIEW','request_id'=>$request,'preview'=>$fresh['preview'],'review_token'=>$review];
+                    if(!hash_equals($review,$token))throw new \DomainException('FAC044 free transfer preview changed');
+                    StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
+                    StudentWalletDirectTransfer::commit($sif,$approval,$fresh,$audit);
+                    StudentWalletDirectTransfer::assertRequest($sif,$requestLease);
+                    if(!$this->fence->held($sif,$web,$baseline)||!$sif->commit()||$sif->inTransaction())
+                        throw new \RuntimeException('FAC044 free transfer commit uncertain; recover original request');
+                    return ['ok'=>true,'status'=>'PROJECTION_PENDING','request_id'=>$request];
+                }
+                if($action==='confirm_wallet_transfer'&&$amount!==null)throw new \DomainException('FAC044 native retention changed');
+                $config=self::withdrawalOwnerConfiguration();
                 $evidence=StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline,true);
                 if ($action==='draft_wallet_transfer') {
                     $draft=StudentWalletDirectTransfer::draft($sif,$web,$request,$actor,$origin,$target,$token,$baseline,

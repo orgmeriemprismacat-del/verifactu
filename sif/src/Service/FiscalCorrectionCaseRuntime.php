@@ -10,7 +10,7 @@ use Prisma\Sif\Repository\FiscalCorrectionCaseRepository;
 /** Composition of the common UC-074 service; no second classification endpoint. */
 final class FiscalCorrectionCaseRuntime
 {
-    public static function make(PDO $db, array $config): FiscalCorrectionCaseService
+    public static function make(PDO $db, array $config, bool $exclusiveCancellation=false): FiscalCorrectionCaseService
     {
         $cfg = $config['fiscal_correction'] ?? [];
         if (($cfg['enabled'] ?? false) !== true || ($cfg['workflow_enabled'] ?? false) !== true) {
@@ -22,7 +22,7 @@ final class FiscalCorrectionCaseRuntime
         return new FiscalCorrectionCaseService(
             new FiscalCorrectionCaseRepository($db),
             new FiscalCorrectionCaseSource($db, $config),
-            new FiscalCorrectionCaseExecutor($db, $config),
+            new FiscalCorrectionCaseExecutor($db, $config,$exclusiveCancellation),
             (string) ($config['env'] ?? ''), (string) ($cfg['policy_version'] ?? '')
         );
     }

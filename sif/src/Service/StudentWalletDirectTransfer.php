@@ -26,14 +26,14 @@ final class StudentWalletDirectTransfer
         $selected=PendingRefundRuntimeOwner::directSelection($cmd['selected']??null);
         $other=$cmd['counterpart']??null;
         self::need(in_array($action,['preview_wallet_transfer','confirm_wallet_transfer','recover_wallet_transfer','draft_wallet_transfer'],true)
-            && count($cmd)===(($confirm||$draft)?6:5) && $selected!==null
+            && count($cmd)===(($confirm||$draft)?6:5)+($confirm&&array_key_exists('amount_cents',$cmd)?1:0) && $selected!==null
             && is_int($other)&&$other>0&&$other<=2147483647&&$other!==$selected['id']
             && in_array($cmd['direction']??null,['OUT','IN'],true)
             &&CourseReceiptOwnershipJournal::uuid($cmd['request_id']??null)
             &&(!$confirm||CourseReceiptOwnershipJournal::sha($cmd['review_token']??null))
-            &&(!$draft||(is_int($cmd['amount_cents']??null)&&$cmd['amount_cents']>0&&$cmd['amount_cents']<=999999999999)));
+            &&(!($draft||array_key_exists('amount_cents',$cmd))||(($draft||$confirm)&&is_int($cmd['amount_cents']??null)&&$cmd['amount_cents']>0&&$cmd['amount_cents']<=999999999999)));
         $ids=$cmd['direction']==='OUT'?[$selected['id'],$other]:[$other,$selected['id']];
-        return [$action,$cmd['request_id'],$ids[0],$ids[1],$selected['dni'],$draft?$cmd['amount_cents']:($cmd['review_token']??null)];
+        return [$action,$cmd['request_id'],$ids[0],$ids[1],$selected['dni'],$draft?$cmd['amount_cents']:($cmd['review_token']??null),$cmd['amount_cents']??null];
     }
 
     private static function key(string $request):string {return 'FAC044|FREE|'.$request;}
@@ -280,7 +280,7 @@ final class StudentWalletDirectTransfer
         return self::memberCapacity($target,$lines,$alloc,$roots,$arrivals);
     }
 
-    private static function destinationCandidates(PDO $db,int $target,array $baseline):array
+    public static function destinationCandidates(PDO $db,int $target,array $baseline):array
     {
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());$out=[];
         $docs=self::rows($db,"SELECT f.UUID_FACTURA FROM factura f
@@ -367,6 +367,44 @@ final class StudentWalletDirectTransfer
         self::need(array_sum($a['parts'])<=$terms['destination']['price_cents']-$terms['destination']['payment_cents']);
         self::assertSourceDocuments($db,$a['origin'],$scope['attributions'],$a['parts'],true);
         return $scope;
+    }
+
+    /** A retained, fully rectified direct receipt can be applied to an
+     * existing exclusive invoice of the same student. The originating case
+     * and actual fiscal journal replace an independently signed selector.
+     * Both the preview and confirmation recalculate this under FLOW. */
+    public static function nativeFreePlan(PDO $db,PDO $web,string $request,string $actor,int $origin,int $target,
+        string $dni,int $amount,array $baseline,array $native):array
+    {
+        self::need($db->inTransaction()&&$web->inTransaction()&&$origin!==$target&&$amount>0
+            &&!isset($baseline[$origin]['shared_family'])&&!isset($baseline[$target]['shared_family'])
+            &&$native['source']['payment_cents']===$baseline[$origin]['before_cents']);
+        $targetRow=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$target);
+        Fac044NativeDisposition::assertStudent($web,$target,$dni,$native['fiscal']);
+        self::need(in_array($targetRow['state'],['0','1','M'],true)&&$targetRow['payment_cents']===0
+            &&$baseline[$target]['before_cents']===0&&is_int($targetRow['price_cents'])
+            &&$amount<=$targetRow['price_cents']&&(new PendingRefundCases($db))->reservations($target)===[]);
+        $parts=self::selectParts($native['view'],$amount);
+        $invoice=Fac044NativeDisposition::destination($db,$target,$baseline[$target],$native['fiscal'],$dni,$amount);
+        $destinations=array_fill_keys(array_keys($parts),$invoice);
+        StudentWalletFiscalProducer::assertReservation($db,$native['fiscal']['uuid'],null);
+        StudentWalletFiscalProducer::assertReservation($db,$invoice,null);
+        $input=['idempotency_key'=>self::key($request),'uuid_operation'=>self::operation($request),
+            'source_enrollment_id'=>$origin,'target_enrollment_id'=>$target,
+            'amount'=>RefundRegistrationSourceResolver::amount($amount)];
+        $payload=(new EnrollmentFundTransferPayloadBuilder())->build($input);
+        $plan=TransitionalEnrollmentMultiInvoiceScopePlan::prepare($payload,$parts,$destinations,
+            $native['snapshot']['receipt_attributions_by_lot']);
+        PendingRefundScopedTransfer::assertDestinationCoverage($db,$plan);
+        $scope=['baseline'=>$baseline,'case_id'=>$native['case_id'],'event_version'=>$native['event_version'],
+            'retention'=>$native['seal'],'source_fiscal'=>$native['fiscal'],'target'=>$targetRow,'parts'=>$parts,
+            'destinations'=>$destinations,'held'=>$native['held'],'available_cents'=>$native['view']['available_cents']];
+        $a=['schema'=>'FAC044_FREE_NATIVE_V1','request_id'=>$request,'actor_id'=>$actor,'origin'=>$origin,
+            'destination'=>$target,'scope_sha256'=>TransitionalCourseChangeEventBinding::digest($scope)];
+        return ['approval'=>$a,'fresh'=>['plan'=>$plan,'scope'=>$scope,
+            'approval_sha256'=>TransitionalCourseChangeEventBinding::digest($a),
+            'preview'=>['cents'=>$amount,'retained_cents'=>$baseline[$origin]['before_cents']-$amount,
+                'target_after_cents'=>$amount,'invoice_count'=>1,'lot_count'=>count($parts)]]];
     }
 
     public static function freshPlan(PDO $db,PDO $web,array $a,array $baseline,callable $evidence,?array $parent=null):array
@@ -476,6 +514,11 @@ final class StudentWalletDirectTransfer
             'approval_sha256'=>$fresh['approval_sha256'],'baseline'=>$fresh['scope']['baseline'],
             'manifest_json'=>json_encode($plan,JSON_THROW_ON_ERROR)];
         if($batch!==null)$body['batch_request']=$batch;
+        if(($a['schema']??null)==='FAC044_FREE_NATIVE_V1'){
+            self::need($batch===null&&$a['scope_sha256']===TransitionalCourseChangeEventBinding::digest($fresh['scope'])
+                &&$fresh['approval_sha256']===TransitionalCourseChangeEventBinding::digest($a));
+            $body['native_retention_scope']=$fresh['scope'];
+        }
         if(($a['schema']??null)===StudentWalletFiscalHandoff::APPROVAL){
             self::need(is_array($fresh['fiscal_facts']??null)
                 &&StudentWalletFiscalHandoff::facts($db,$a,$fresh['scope'],$parent)===$fresh['fiscal_facts']);
