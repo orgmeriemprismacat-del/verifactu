@@ -1,0 +1,25 @@
+# AL-021 · Contrast final de la interfície de Gestió del pagador (28/12/2026)
+
+Meriem demana acabar la implementació, assegurar el disseny i les funcionalitats de la maqueta i integrar a main exclusivament aquest apartat. Font exacta recuperada de la Library: `Consulta-alumne-Pagador-v2.html` (92.292 bytes, versió 0, 27/12/2026). Contrast del bloc `#pg`, `form()`, `summary()`, `side()`, `email()`, `pay()`, `pgreview()` i `render()`. Base auditada e07ac43b4dcbdd5fc6dbf8770801c5a7e8e350b7, reconciliada amb main 1ba592e10e660b6249a21582bba6609edea0c361; les millores UC007/UC080 de la resta de Consulta es preserven. Complementa DEC-INTRA-2179-PAGADOR-V2-20261214, DEC-INTRA-2179-DEUTE-SIMPLE-20261218, DEC-INTRA-PAGADOR-V2-PARITAT-2026-12-27-01 i DEC-INTRA-SHELL-COMU-2026-12-25-01. No introdueix regla funcional/fiscal nova.
+
+## Matriu de paritat
+
+| Maqueta acordada | Codi final / desviació justificada |
+|---|---|
+| Pagament: dues cel·les Pagador autoritzat · OTP / Facturació | Dues cel·les responsives amb perfil i contacte real. Sense inferir destinatari fiscal si no hi ha proposta d'entitat ni donar per autoritzat un contacte sense acreditació. Historial, resguards, enllaç autoritzat, retirada OTP i factures es mantenen. |
+| Entitat pagadora amb + Nova entitat al costat del títol; cerca i selector a la mateixa fila | Mateixa composició, dues columnes responsives. Cerca real nom/NIF explícita amb Cercar o Enter, no filtratge d'un directori fictici ni càrrega massiva. Alta buida i neteja de cerca. |
+| Responsable, Nom/Cognoms a dues meitats, correu a tota amplada; dades fiscals en files 2/3 i 1/3 | Mateixa jerarquia i amplades, amb selector real, informació acreditada, proposta i mecanisme de directori compartit vigent. Text diferenciat alta/actualització i avís de confirmació. |
+| Abast OTP, pendent, facturació, renovació, motiu | Opcions existents sense modificació de contracte. ASSIGN/REPLACE/RELEASE, motiu, retirada separada, bloqueig cobertura fiscal i historial. |
+| Resum matrícula, pagador actual, impacte, historial | Targetes a la dreta, import pendent destacat i cobrament preservat. S'afegeix lectura real de factures/rectificatives amb paginació i ACL independent; no s'incorpora el selector de simulació. |
+| Tres pestanyes i peu amb tornar/guardar/guardar i enviar | Títol contextual per cada vista, peu amb acció de retorn a l'esquerra i accions a la dreta, pestanya activa accessible, confirmació separada sense pestanyes; Botó Veure PAY a la vista de correu. Es preserven bloqueig de doble enviament, tiquet i recuperació. |
+| Carta centrada amb destinatari, assumpte, cos i CTA | Targeta de fins a 660 px amb text literal recuperat de Template.php, ruta QA explícita, marcador d'enllaç substituït **només visualment** per acció de previsualització PAY si hi ha un marcador únic. No resol, mostra ni fabrica cap URL/OTP. En confirmació es mostra el cos exacte amb marcador i avís. |
+| Vista PAY centrada i targeta contacte + curs/pendent + dades fiscals per separat | Capçalera de previsualització PrisMa, verificació explicada, informació del draft real del servidor, dades fiscals només si seleccionades, avís sense OTP ni cobrament. En bloqueig fiscal mostra Pagament en revisió, no simula continuació. Codi OTP de prova, botó de pagament i dades fictícies de la maqueta **no** es traslladen al runtime. |
+| Confirmació amb impacte, motiu, diners/factures preservats, enllaç i enviar/no enviar | Resum del draft canònic vinculat al tiquet (no còpia del formulari), avís de titularitat/cobraments i correu de previsualització separat; confirmació només si el servidor acredita tiquet i guards. |
+
+## Estil i abast
+
+Reutilitza les classes `v12-payer-card`, `v12-payer-context`, `v12-payer-figures`, `v3-tabs` i els botons ja encapsulats del shell (accent #486aa9, secundari #f0f8ff); disseny responsiu i missatges sense HTML introduït per dades. Cap CSS global, fitxer general de Consulta, motor de diners, PAY, propietari fiscal, backend de sessions, noves dependències, migració o flag modificats. Els circuits antics es mantenen com documentats al contrast original de #2461. La maqueta és de referència; no es publica ni s'executen les seves dades fictícies.
+
+## Evidència i límits
+
+PASS: sintaxi Node del component i fixture, `payer-v2-corrective.test.cjs` (7 blocs), `consulta-alumne-pay-invitation.test.cjs` (3 blocs). Fixture DOM ampliada amb títols, CTA de previsualització, carta, Vista PAY sense controls operatius, confirmació i draft canònic. No executada en navegador: Chromium sense binari funcional en aquest entorn. PHP CLI absent. No es declara paritat píxel a píxel ni funcionalitat E2E a DEV; contrast real del fitxer HTML i del CSS/codi, no captura del desplegament. Desplegament futur autoritzat ha d'invalidar caché JS (no es modifica la pàgina general). Es manté AL-021 PARCIAL/NO GO operatiu fins a verificació amb usuari, WEB/INTRA/PAY/SIF, OTP, SMTP, ACL/HTTP, MySQL i visual en DEV. No s'activa cap flag ni s'envia cap correu.
