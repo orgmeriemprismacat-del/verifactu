@@ -124,7 +124,7 @@
     // not a movement, a reservation already created or a fiscal authorization.
     function reviewAmounts(a) {
         const excess=Math.max(0,-a.due);
-        const held=a.treatment==='decisio-pendent'?excess:a.refund;
+        const held=['decisio-pendent','reserva-vinculada','parcial-pendent'].includes(a.treatment)?excess:a.refund;
         return {destinationPaid:a.paid-held, pending:Math.max(0,a.due),
             originPending:held, destinationExcess:excess-held};
     }
@@ -304,7 +304,7 @@
                 }
                 confirmation=r;
                 review.hidden=true; editor.hidden=false; review.textContent='';
-                refreshSource(s); calculate(); body.scrollTop=0;
+                refreshSource(s,false); calculate(); body.scrollTop=0;
             }).fail(()=>{
                 commanding=false;
                 if(!current()||!body.contains(editor))return;
@@ -312,7 +312,17 @@
                 feedback.textContent='No s’ha pogut verificar la resposta. Torna a provar la mateixa sol·licitud o reobre el modal; no n’iniciïs una de nova.';
             });
         }
-        function refreshSource(source) {
+        function refundCases() {
+            if(!Array.isArray(s.refunds)||!s.refunds.length)return;
+            const cases=fold(from,'Gestió de devolucions · '+s.refunds.length,s.refund_review);
+            const amount=v=>Number.isSafeInteger(v)&&v>=0?money(v):'Sense atribuir';
+            s.refunds.forEach(r=>{
+                row(cases,r.reference,r.label);
+                if(r.reserved===null) cases.append(E('small','','Expedient compartit · Imports sense atribuir'));
+                else grid(cases,[['Reservat',amount(r.reserved)],['Autoritzat',amount(r.authorized)],['Retornat',amount(r.confirmed)]]);
+            });
+        }
+        function refreshSource(source,fresh=true) {
             s=source;
             from.textContent=''; historyBox.textContent='';
             // Once the server verifies the terminal receipt the original
@@ -343,7 +353,20 @@
                         row(outcome,'Despeses de gestió acumulades',money(state.fee_prior_cents+state.fee_increment_cents));
                     }
                     if(state.destination_excess_cents>0)row(outcome,'Excés vinculat al destí',money(state.destination_excess_cents));
-                    if(state.origin_paid_cents>0)outcome.append(E('p','','Consulta Gestió de devolucions per verificar l’estat de qualsevol devolució vinculada a l’origen.'));
+                    const h=state.original_surplus;
+                    if(h&&[h.excess,h.reserved,h.refund_requested,h.kept].every(v=>Number.isSafeInteger(v)&&v>=0)
+                        &&h.excess>0&&h.reserved+h.kept===h.excess&&h.refund_requested<=h.reserved) {
+                        const original=block(from,'cc-paper','Repartiment de l’excés en confirmar el canvi');
+                        row(original,'Excés inicial',money(h.excess));
+                        if(h.kept)row(original,'Conservat a la nova inscripció',money(h.kept));
+                        if(h.reserved)row(original,h.choice==='LINK_HOLD'?'Reserva vinculada al destí · diners a l’origen':'Reserva inicial a l’origen',money(h.reserved));
+                        if(h.refund_requested)row(original,'Devolució sol·licitada',money(h.refund_requested));
+                        if(h.reserved>h.refund_requested&&h.choice!=='LINK_HOLD')
+                            row(original,'Pendent de decisió en confirmar',money(h.reserved-h.refund_requested));
+                    }
+                    if(fresh&&Array.isArray(s.refunds)&&s.refunds.length)refundCases();
+                    else if(state.origin_paid_cents>0||h?.reserved>0)
+                        from.append(E('p','','Actualitza Consulta alumne i consulta Gestió de devolucions per verificar l’estat actual de la reserva.'));
                 } else from.append(E('p','','No s’han pogut recuperar els imports WEB actuals. Actualitza Consulta alumne.'));
                 if(reload)button(from,'Actualitza Consulta alumne',reload);
                 destination.hidden=true;editor.querySelector('.cc-arrow').hidden=true;evidence.hidden=true;modeNote.hidden=true;
@@ -439,14 +462,7 @@
                 const terms=fold(historyBox,'Últimes gestions de pagament · '+s.terms_history.length);
                 s.terms_history.forEach(item=>terms.append(E('p','',item)));
             }
-            if (s.refunds && s.refunds.length) {
-                const cases=fold(from,'Gestió de devolucions · '+s.refunds.length,s.refund_review);
-                s.refunds.forEach(r=>{
-                    row(cases,r.reference,r.label);
-                    if(r.reserved===null) cases.append(E('small','','Expedient compartit · Imports sense atribuir'));
-                    else grid(cases,[['Reservat',money(r.reserved)],['Autoritzat',money(r.authorized)],['Retornat',money(r.confirmed)]]);
-                });
-            }
+            refundCases();
             legacy(evidenceBody,s);
         }
         const evidenceBody=block(evidence,'');
@@ -764,6 +780,15 @@
                 const backToEdit=button(review,'Tornar a editar',()=>{if(commanding||backToEdit.disabled)return;review.textContent='';review.hidden=true;editor.hidden=false;body.scrollTop=0;reason.focus();});
                 if(a.fee>0&&a.kept_at_destination>0) {
                     review.append(E('p','alert alert-warning','Només previsualització. El circuit fiscal no admet conservar part de l’excés al destí amb despeses. Torna a editar i tria «Vincular la reserva» per mantenir els diners al cobrament original.'));
+                    if(!t.event&&d.choice==='KEEP') {
+                        const link=button(review,'Previsualitza la reserva vinculada',()=>{
+                            if(!current()||commanding||preparing||review.hidden||!review.contains(link))return;
+                            link.disabled=true;
+                            choice.value='LINK_HOLD'; partial.value='';
+                            review.textContent=''; review.hidden=true; editor.hidden=false;
+                            preview();
+                        });
+                    }
                 } else if(t.event&&!(command&&confirmation?.enabled===true&&confirmation.status==='NONE'
                     &&confirmation.can_confirm===true&&Number.isInteger(a.paid)&&a.paid>=0&&a.fee===0&&a.adjustment===0
                     &&/^[a-f0-9]{64}$/.test(t.event_scope||''))) {

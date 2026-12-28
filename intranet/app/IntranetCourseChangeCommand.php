@@ -226,6 +226,7 @@ final class IntranetCourseChangeCommand
                     self::check(is_array($prep['scope']??null)&&hash_equals($job['request_hash'],
                         IntranetPaidCourseChangePreparation::digest($prep['scope'])));
                     $result+=self::completionFees($result,$stored,$prep['scope']);
+                    $result+=self::originalSurplus($request,$stored,$prep['scope']);
                 }
             }
         }
@@ -330,6 +331,42 @@ final class IntranetCourseChangeCommand
         if (($result['destination_price_cents']??null)!==$a['price']+$fee) return [];
         return ['course_price_cents'=>$a['price'],'fee_prior_cents'=>$a['fee_prior'],
             'fee_increment_cents'=>$a['fee_increment']];
+    }
+
+    /** Historical instructions only, never the current balance of an FAC044 case.
+     * Called after verified terminal receipt. Omit unbound legacy data. */
+    public static function originalSurplus(array $request,array $stored,array $scope):array
+    {
+        if (($stored['excess']??0)<=0) return [];
+        try {
+            $input=self::input(json_decode($request['reviewed_input'],true,16,JSON_THROW_ON_ERROR));
+            $draft=$input['draft'];$target=$input['target'];
+            if (!hash_equals($request['input_hash'],self::hash($input,$request['actor'],
+                (int)$request['source_id'],(int)$request['source_idpag']))
+                ||$scope['target_edition']!==[$target['year'],$target['month'],$target['course']]
+                ||$scope['paid_cents']!==$draft['paid']
+                ||$scope['destination_price_cents']!==$draft['price']+$draft['fee']) return [];
+            $excess=$draft['paid']-$scope['destination_price_cents'];
+            if ($excess<=0||$stored['excess']!==$excess) return [];
+            $choice=$draft['choice'];
+            $partial=in_array($choice,['REFUND_PART','REFUND_PART_HOLD'],true);
+            if ($partial?($draft['partial']<=0||$draft['partial']>=$excess):$draft['partial']!==0) return [];
+            $refund=$partial?$draft['partial']:($choice==='REFUND_ALL'?$excess:0);
+            $reserve=match($choice) {
+                'KEEP','REFUND_PART'=>$draft['fee']===0?$refund:null,
+                'LINK_HOLD','REFUND_PART_HOLD'=>$draft['fee']>0?$excess:null,
+                'REFUND_ALL','DECIDE_LATER'=>$excess,
+                default=>null,
+            };
+            if ($reserve===null||($stored['price']??null)!==$draft['price']
+                ||($stored['fee']??null)!==$draft['fee']||($stored['paid']??null)!==$draft['paid']
+                ||($stored['due']??null)!==-$excess||($stored['refund']??null)!==$refund
+                ||($stored['reserved_at_origin']??null)!==$reserve
+                ||($stored['destination_paid']??null)!==$draft['paid']-$reserve
+                ||($stored['kept_at_destination']??null)!==$excess-$reserve) return [];
+            return ['original_surplus'=>['choice'=>$choice,'excess'=>$excess,
+                'reserved'=>$reserve,'refund_requested'=>$refund,'kept'=>$excess-$reserve]];
+        } catch (Throwable) {return [];}
     }
 
     public static function projection(string $actor,int $id,string $dni):array
