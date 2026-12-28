@@ -276,7 +276,8 @@ final class RefundRegistrationMonetaryLineage
                 ||self::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement_provenance WHERE UUID_MOVEMENT=? LIMIT 1 FOR UPDATE',[$m['UUID_MOVEMENT']])!==[])
                 throw SifException::conflict('Foreign historical receipt lot lacks native fiscal scope');
             $lm[$f]=($lm[$f]??0)+$amount;
-            if($line['SOURCE_TYPE']==='CURS'&&$line['SOURCE_ID']===null)$nativeRoots[$f]=true;
+            if($line['SOURCE_TYPE']==='CURS'&&$line['SOURCE_ID']===null
+                &&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$f)!==null)$nativeRoots[$f]=true;
         }
         foreach($coverage['allocations'] as $a){
             $n=RefundRegistrationSourceResolver::cents($a['IMPORT_ASSIGNAT']);
@@ -485,7 +486,13 @@ final class RefundRegistrationMonetaryLineage
             return (string)$line['SOURCE_ID']===(string)$m['ID_INSC_DESTI'];
         if($line['SOURCE_TYPE']!=='CURS'||$line['SOURCE_ID']!==null)return false;
         $uuid=$m['UUID_FACTURA'];
-        if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)===null)return false;
+        if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$uuid)===null){
+            if(getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled())return false;
+            $members=GroupedUc004Coverage::readAll($db,$uuid,true,true);
+            $memb=$members[(int)$m['ID_INSC_DESTI']]??null;
+            return $memb!==null&&(int)$memb['ID']===(int)$m['ID_FACTURA_LINIA']
+                &&RefundRegistrationSourceResolver::cents($m['IMPORT'])<=RefundRegistrationSourceResolver::cents($memb['TOTAL']);
+        }
         $a=Uc004MultilinePaymentOwner::previousAccount($db,$uuid)??\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::snapshot($db,$uuid);
         $target='M:'.$m['ID_INSC_DESTI'];
         foreach($a['events'] as $event)if($event['kind']===($m['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION'?'COMPENSATION':'CHARGE')&&$event['uuid']===$m['UUID_PAYMENT'])

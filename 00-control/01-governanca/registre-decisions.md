@@ -5675,3 +5675,7 @@ Meriem demana recuperar el disseny pactat del correu de factura, revisar els cas
 ### 28/12/2026 · DEC-INTRA-MANUAL-TRANSFERENCIA-POSTERIOR-2026-12-28-01
 
 [Transferència posterior independent i prova de correu](DEC-INTRA-MANUAL-TRANSFERENCIA-POSTERIOR-2026-12-28-01.md): modal contextual amb transferència rebuda parcial/total, comprovació i confirmació humana, CHARGE/assignació sobre la F1 original i auditoria UC086 atòmica, recuperació i tancament durable; ACL i gates vigents sense canvis, cap DDL. 25 Node + 4 PHP no BD PASS, HTTP/MySQL/hosting NV, NO GO operatiu.
+
+### 28/12/2026 · DEC-UC004-MULTILINIA-DESTINS-HISTORICS-2026-12-28-01
+
+[Decisió i evidència](DEC-UC004-MULTILINIA-DESTINS-HISTORICS-2026-12-28-01.md): UC086 amb destí F1 no natiu de diverses matrícules, net directe i especialistes PACK/GRUP amb vinculació completa; ajust històric acreditat per rebut/lot i cas UC028. Límits explícits USOC, línies lliures, rectificacions i arrels pendents no conciliades. QA física NV i cap flag activat.

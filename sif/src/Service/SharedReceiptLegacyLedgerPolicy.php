@@ -28,7 +28,8 @@ final class SharedReceiptLegacyLedgerPolicy
         array $allocations,
         array $lots,
         array $enrollments,
-        array $verifiedNativeCharges = []
+        array $verifiedNativeCharges = [],
+        array $verifiedAdjustments = []
     ): array {
         $operation = $this->uuid($uuidOperation);
         $required = $requiredUuidPayment===null?null:$this->uuid($requiredUuidPayment);
@@ -46,13 +47,18 @@ final class SharedReceiptLegacyLedgerPolicy
         $expected = [];
         $receipts = [];
         $global = [];
+        $kinds=[];
         foreach ($allocations as $row) {
             if (!is_array($row) || ($row['status'] ?? null) !== 'CONFIRMED'
-                || ($row['movement_type'] ?? null) !== 'CHARGE') {
+                || !in_array($row['movement_type'] ?? null,['CHARGE','COMPENSATION','REFUND'],true)) {
                 throw SifException::conflict('Shared fiscal family contains unconfirmed or adjusted payment');
             }
             $payment = $this->uuid($row['uuid_payment'] ?? null);
             $invoice = $this->uuid($row['uuid_factura'] ?? null);
+            $kind=$row['movement_type'];
+            if(isset($kinds[$payment])&&$kinds[$payment]!==$kind)
+                throw SifException::conflict('Shared payment has inconsistent movement type');
+            $kinds[$payment]=$kind;
             $amount = $this->cents($row['amount'] ?? null);
             $receipt = $this->cents($row['receipt_amount'] ?? null);
             $allAllocated = $this->cents($row['global_allocated'] ?? null);
@@ -72,9 +78,11 @@ final class SharedReceiptLegacyLedgerPolicy
         $seenLots = [];
         $originalLots = [];
         foreach ($lots as $row) {
-            if (!is_array($row) || ($row['movement_type'] ?? null) !== 'EXTERNAL_ALLOCATION'
-                || !is_string($row['owner_evidence'] ?? null)
-                || trim($row['owner_evidence']) === ''
+            $type=$row['movement_type']??null;
+            $adjustment=$type!=='EXTERNAL_ALLOCATION';
+            $movement=$row['owner_evidence']??null;
+            if (!is_array($row) || !in_array($type,['EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION','REFUND_EXIT'],true)
+                || !is_string($movement) || trim($movement)===''
                 || ($row['owner_source_type'] ?? null) !== $sourceType
                 || ($row['fiscal_source_type'] ?? null) !== 'INSCRIPCIO'
                 || ($row['link_type'] ?? null) !== 'MATERIALISED_AS'
@@ -87,6 +95,11 @@ final class SharedReceiptLegacyLedgerPolicy
             $idInsc = $this->canonicalPositiveId($row['id_insc'] ?? null);
             $sourceId = $this->canonicalPositiveId($row['fiscal_source_id'] ?? null);
             $amount = $this->cents($row['amount'] ?? null);
+            $kind=match($type){'EXTERNAL_ALLOCATION'=>'CHARGE','COMPENSATION_ALLOCATION'=>'COMPENSATION','REFUND_EXIT'=>'REFUND'};
+            if(($kinds[$payment]??null)!==$kind
+                ||($adjustment&&($verifiedAdjustments[$movement]??null)!==[$payment,$invoice,$line,$idInsc,$amount,$type]))
+                throw SifException::conflict('Shared adjustment lacks exact verified owner evidence');
+            if($adjustment)unset($verifiedAdjustments[$movement]);
             $key = $payment . '|' . $invoice;
             $lotKey = $key . '|' . $line . '|' . $idInsc;
             if ($line === null || $idInsc === null || $sourceId === null || $sourceId !== $idInsc
@@ -116,12 +129,10 @@ final class SharedReceiptLegacyLedgerPolicy
             }
             $originalLots[$owner]=['identity'=>$identity,'sum'=>($originalLots[$owner]['sum']??0)+$amount];
             $actual[$key] = ($actual[$key] ?? 0) + $amount;
-            $paidByEnrollment[$idInsc] = ($paidByEnrollment[$idInsc] ?? 0) + $amount;
-            if ($paidByEnrollment[$idInsc] > $enrollments[$idInsc]['cap']) {
-                throw SifException::conflict('Shared enrollment exceeds its immutable contract amount');
-            }
+            $paidByEnrollment[$idInsc] = ($paidByEnrollment[$idInsc] ?? 0) + ($type==='REFUND_EXIT'?-$amount:$amount);
         }
 
+        if($verifiedAdjustments!==[])throw SifException::conflict('Unclassified shared adjustment proof');
         foreach($originalLots as $lot)if($lot['sum']!==$lot['identity'][2])
             throw SifException::conflict('Shared fiscal fragments do not conserve original money');
         ksort($actual, SORT_STRING);
@@ -147,7 +158,7 @@ final class SharedReceiptLegacyLedgerPolicy
         foreach ($enrollments as $id => $item) {
             $paidByEnrollment[$id] ??= 0;
             if (!is_int($item['cap'] ?? null) || $item['cap'] <= 0
-                || $paidByEnrollment[$id] > $item['cap']) {
+                || $paidByEnrollment[$id]<0 || $paidByEnrollment[$id] > $item['cap']) {
                 throw SifException::conflict('Shared enrollment cap differs from SIF money');
             }
         }

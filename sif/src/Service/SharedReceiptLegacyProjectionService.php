@@ -221,9 +221,38 @@ final class SharedReceiptLegacyProjectionService
         return $targets;
     }
 
+    /** Read-only commercial scope discovery before the common FLOW locks. */
+    public function compensationMemberIds(\PDO $db,string $op,string $kind,int $idpag):array
+    {
+        $operation=InvoicePaymentLinkService::one($db,'SELECT SOURCE_TYPE,SOURCE_ID,NET_AMOUNT FROM commercial_operation WHERE UUID_OPERATION=?',[$op]);
+        if(!$operation||($kind==='PACK'?($operation['SOURCE_TYPE']!=='PACK_PAYMENT'||!str_starts_with($operation['SOURCE_ID'],'IDPAG:'.$idpag.'|PACK:'))
+            :($kind!=='GRUP'||$operation['SOURCE_TYPE']!=='GRUP_INVOICE'||$operation['SOURCE_ID']!=='IDPAG:'.$idpag)))
+            throw SifException::conflict('UC004 compensation commercial owner mismatch');
+        $ids=array_keys($this->loadTargets($db,$op,$operation));sort($ids,SORT_NUMERIC);return $ids;
+    }
+
+    /** Postcommit only: the actual committed credit movement identifies the
+     * specialist. The same receipt can retry projection, never spend again. */
+    public function syncCompensation(\PDO $sif,\PDO $web,string $invoice,string $payment):array
+    {
+        if(getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()||$sif->inTransaction()||$web->inTransaction())
+            throw SifException::unavailable('UC004 specialist compensation projection unavailable');
+        $family=Uc004NonNativeCompensationLedger::family($sif,$invoice,false);
+        $receipt=InvoicePaymentLinkService::one($sif,"SELECT DATA_MOVIMENT FROM payment_transaction WHERE UUID_PAYMENT=? AND TIPUS_MOVIMENT='COMPENSATION' AND ESTAT='CONFIRMED'",[$payment]);
+        $rows=InvoicePaymentLinkService::rows($sif,"SELECT m.ID_INSC_DESTI,m.UUID_OPERATION,c.UUID_FACTURA_ORIGEN
+            FROM enrollment_fund_movement m JOIN credit_balance c ON c.UUID_CREDIT=m.UUID_CREDIT
+            WHERE m.UUID_PAYMENT=? AND m.UUID_FACTURA=? AND m.MOVEMENT_TYPE='COMPENSATION_ALLOCATION'",[$payment,$invoice]);
+        if(!$family||!$receipt||count($rows)!==1||$rows[0]['UUID_OPERATION']!==$family['operation']
+            ||!in_array((int)$rows[0]['ID_INSC_DESTI'],$family['ids'],true)
+            ||\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($sif,$rows[0]['UUID_FACTURA_ORIGEN'])===null)
+            throw SifException::conflict('UC004 specialist compensation receipt mismatch');
+        return $this->syncVerified($sif,$web,$family['operation'],$payment,$family['kind'],$family['idpag'],
+            substr((string)$receipt['DATA_MOVIMENT'],0,10),[(int)$rows[0]['ID_INSC_DESTI']]);
+    }
+
     /** Reuse the projection's exact family/lot verification for a read-only
      * consumer. Caller holds the enrollment FLOW and WEB scope locks. */
-    public function readDebtFamily(\PDO $sifDb,string $uuidOperation,string $uuidPayment,string $type,int $idpag): array
+    public function readDebtFamily(\PDO $sifDb,string $uuidOperation,?string $uuidPayment,string $type,int $idpag): array
     {
         if (!$sifDb->inTransaction() || !in_array($type,['GRUP','PACK'],true) || $idpag<=0)
             throw SifException::conflict('Shared read requires locked scope');
@@ -235,7 +264,8 @@ final class SharedReceiptLegacyProjectionService
             throw SifException::conflict('Shared debtor operation mismatch');
         $targets=$this->loadTargets($sifDb,$uuidOperation,$operation);
         $native=$this->nativeDebt($sifDb,$uuidOperation,$uuidPayment,$type,$idpag,$targets);
-        return $native===null?$this->verifiedTargets($sifDb,$uuidOperation,$uuidPayment,$type,$targets):$native['targets'];
+        $resolved=$native===null?$this->verifiedTargets($sifDb,$uuidOperation,$uuidPayment,$type,$targets):$native['targets'];
+        ksort($resolved,SORT_NUMERIC);return $resolved;
     }
 
     /** Native and historical roots may coexist for distinct commercial
@@ -463,6 +493,17 @@ final class SharedReceiptLegacyProjectionService
 
     private function verifiedTargets(\PDO $sifDb,string $uuidOperation,?string $uuidPayment,string $type,array $targets,?array $onlyInvoices=null,array $nativeCharges=[],array $partitions=[]): array
     {
+        $own=getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()&&!$sifDb->inTransaction();
+        if($own&&!$sifDb->beginTransaction())throw SifException::unavailable('Shared adjustment snapshot unavailable');
+        try{
+            $result=$this->verifiedTargetsSnapshot($sifDb,$uuidOperation,$uuidPayment,$type,$targets,$onlyInvoices,$nativeCharges,$partitions);
+            if($own&&!$sifDb->commit())throw SifException::unavailable('Shared adjustment snapshot acknowledgement unavailable');
+            return $result;
+        }finally{if($own&&$sifDb->inTransaction())$sifDb->rollBack();}
+    }
+
+    private function verifiedTargetsSnapshot(\PDO $sifDb,string $uuidOperation,?string $uuidPayment,string $type,array $targets,?array $onlyInvoices,array $nativeCharges,array $partitions):array
+    {
         // Reconcile ALL invoice allocations for this commercial obligation
         // against ALL original owner-verified enrollment fund lots. Merely
         // summing the lots is unsafe: a confirmed CHARGE may have no lots, or
@@ -507,8 +548,8 @@ final class SharedReceiptLegacyProjectionService
             ?'fm.FISCAL_SLICE_ID, fm.ORIGINAL_AMOUNT,'
             :'NULL AS FISCAL_SLICE_ID, NULL AS ORIGINAL_AMOUNT,';
         $lotStmt = $sifDb->prepare(
-            'SELECT fm.UUID_PAYMENT, fm.UUID_FACTURA, fm.ID_FACTURA_LINIA,
-                    fm.ID_INSC_DESTI, fm.IMPORT, fm.MOVEMENT_TYPE, '.$sliceColumns.'
+            'SELECT fm.UUID_MOVEMENT,fm.UUID_PAYMENT, fm.UUID_FACTURA, fm.ID_FACTURA_LINIA,
+                    CASE WHEN fm.MOVEMENT_TYPE=\'REFUND_EXIT\' THEN fm.ID_INSC_ORIGEN ELSE fm.ID_INSC_DESTI END AS ID_INSC_DESTI, fm.IMPORT, fm.MOVEMENT_TYPE, '.$sliceColumns.'
                     own.UUID_MOVEMENT AS OWNER_EVIDENCE,
                     own.SOURCE_TYPE AS OWNER_SOURCE_TYPE,
                     fl.SOURCE_TYPE AS FISCAL_SOURCE_TYPE,
@@ -527,7 +568,7 @@ final class SharedReceiptLegacyProjectionService
              ORDER BY fm.ID'
         );
         $lotStmt->execute([$uuidOperation]);
-        $lots = []; $nativeAccounts=[];$partitionPaid=[];
+        $lots = []; $nativeAccounts=[];$partitionPaid=[];$adjustmentProofs=[];
         foreach ($lotStmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             $invoice=(string)$row['UUID_FACTURA'];
             if($onlyInvoices!==null&&!isset($onlyInvoices[$invoice]))continue;
@@ -545,13 +586,27 @@ final class SharedReceiptLegacyProjectionService
                 $row['FISCAL_SOURCE_TYPE']='INSCRIPCIO';$row['FISCAL_SOURCE_ID']=$id;
             }
             $id=$this->canonicalPositiveId($row['ID_INSC_DESTI']);
+            $movement=$row['MOVEMENT_TYPE'];
+            if($movement!=='EXTERNAL_ALLOCATION'){
+                if(getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()||!$sifDb->inTransaction()
+                    ||!in_array($movement,['COMPENSATION_ALLOCATION','REFUND_EXIT'],true)||$id===null
+                    ||$row['FISCAL_SLICE_ID']!==null||$row['LINK_TYPE']!=='MATERIALISED_AS'||$row['LINE_OPERATION']!==$uuidOperation)
+                    throw SifException::conflict('Shared historical adjustment requires a verified specialist owner');
+                $m=InvoicePaymentLinkService::one($sifDb,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE',[$row['UUID_MOVEMENT']]);
+                $n=$this->cents($row['IMPORT']);$line=$this->canonicalPositiveId($row['ID_FACTURA_LINIA']);
+                if(!$m||$line===null||$m['UUID_OPERATION']!==$uuidOperation||$m['UUID_FACTURA']!==$invoice
+                    ||(int)$m['ID_FACTURA_LINIA']!==$line||$m['CURRENCY']!=='EUR'||$m['REVERSES_UUID_MOVEMENT']!==null
+                    ||isset($adjustmentProofs[$m['UUID_MOVEMENT']]))
+                    throw SifException::conflict('Shared historical adjustment differs from its original lot');
+                Uc004NonNativeCompensationLedger::adjustment($sifDb,$m,$invoice,$id,$uuidOperation);
+                $row['OWNER_EVIDENCE']=$m['UUID_MOVEMENT'];$row['OWNER_SOURCE_TYPE']=$type;
+                $adjustmentProofs[$m['UUID_MOVEMENT']]=[$m['UUID_PAYMENT'],$invoice,$line,$id,$n,$movement];
+            }
             if(isset($partitions[$id])){
                 $part=$partitions[$id][$invoice]??null;
                 if(!$part||(int)$row['ID_FACTURA_LINIA']!==$part['line'])
                     throw SifException::conflict('UC004 legacy lot outside its fiscal partition');
-                $partitionPaid[$invoice][$id]=($partitionPaid[$invoice][$id]??0)+$this->cents($row['IMPORT']);
-                if($partitionPaid[$invoice][$id]>$part['effective'])
-                    throw SifException::conflict('UC004 legacy fiscal slice is overpaid');
+                $partitionPaid[$invoice][$id]=($partitionPaid[$invoice][$id]??0)+($movement==='REFUND_EXIT'?-1:1)*$this->cents($row['IMPORT']);
             }
             $lots[] = [
                 'uuid_payment' => (string) $row['UUID_PAYMENT'],
@@ -572,29 +627,14 @@ final class SharedReceiptLegacyProjectionService
                 'link_type' => (string) ($row['LINK_TYPE'] ?? ''),
             ];
         }
+        foreach($partitionPaid as $root=>$paid)foreach($paid as $id=>$n)
+            if($n<0||$n>$partitions[$id][$root]['effective'])throw SifException::conflict('UC004 legacy fiscal slice is overpaid');
         $verified = (new SharedReceiptLegacyLedgerPolicy())->verify(
-             $uuidOperation, $uuidPayment, $type, $allocations, $lots, $targets, $nativeCharges
+             $uuidOperation, $uuidPayment, $type, $allocations, $lots, $targets, $nativeCharges,$adjustmentProofs
         );
         foreach ($verified['paid_by_enrollment'] as $idInsc => $paid) {
             $targets[$idInsc]['paid'] = $paid;
         }
-        // Refund/compensation means a different approved projection is required.
-        $adjustments = $sifDb->prepare(
-            "SELECT DISTINCT pa.UUID_FACTURA FROM payment_allocation pa
-             JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-             JOIN operation_line_invoice_link l ON l.FACTURA_LINE_ID IN (
-                SELECT ID FROM factura_linia WHERE UUID_FACTURA = pa.UUID_FACTURA
-             )
-             JOIN commercial_operation_line col ON col.UUID_LINE = l.UUID_LINE
-             WHERE col.UUID_OPERATION = ?
-               AND (pt.TIPUS_MOVIMENT <> 'CHARGE' OR pt.ESTAT <> 'CONFIRMED')"
-        );
-        $adjustments->execute([$uuidOperation]);
-        foreach($adjustments->fetchAll(\PDO::FETCH_COLUMN) as $invoice){
-            if($onlyInvoices===null||isset($onlyInvoices[$invoice]))
-                throw SifException::conflict('Shared legacy projection has unsupported historical adjustments');
-        }
-
         return $targets;
     }
 

@@ -144,9 +144,11 @@ try {
         return $result;
     });
 
-    if(($result['uc004_projection_required']??false)===true||($result['uc004_ordinary_projection_required']??false)===true){
+    if(($result['uc004_projection_required']??false)===true||($result['uc004_ordinary_projection_required']??false)===true||($result['uc004_specialist_projection_required']??false)===true){
         try{
-            (new \Prisma\Sif\Service\OrdinaryEnrollmentPaymentProjection())->sync($db,ConnectionFactory::makeLegacy($config),$result['uuid_factura']);
+            if(($result['uc004_specialist_projection_required']??false)===true)
+                (new \Prisma\Sif\Service\SharedReceiptLegacyProjectionService())->syncCompensation($db,ConnectionFactory::makeLegacy($config),$result['uuid_factura'],$result['uuid_payment']);
+            else (new \Prisma\Sif\Service\OrdinaryEnrollmentPaymentProjection())->sync($db,ConnectionFactory::makeLegacy($config),$result['uuid_factura']);
             $result['projection_status']='APPLIED';
         }catch(\Throwable $e){
             error_log('SIF_UC004_COMPENSATION_PROJECTION_PENDING');
