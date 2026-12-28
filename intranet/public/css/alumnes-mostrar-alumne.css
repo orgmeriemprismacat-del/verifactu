@@ -1261,6 +1261,11 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-panel > .card-
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-status {
     line-height:1.55; overflow-wrap:anywhere; color:#52697a;
 }
+/* An unavailable value is not a verified empty/zero result or a loading state. */
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-status.v12-reader-warning {
+    background:#fff4e5; color:#754700; border:1px solid #e8cfaa;
+    border-radius:6px; padding:12px 14px; font-size:14px;
+}
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-retry {
     margin-top:10px; min-height:36px; font-size:14px; font-weight:600;
     color:#486aa9!important; background:#f0f8ff!important; border:1px solid #cddced!important;
