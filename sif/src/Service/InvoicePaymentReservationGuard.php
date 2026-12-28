@@ -57,6 +57,7 @@ final class InvoicePaymentReservationGuard
         $f=$db->prepare('SELECT UUID_FACTURA FROM factura WHERE UUID_FACTURA=? FOR UPDATE');
         if(!$f||!$f->execute([$invoice]))throw SifException::unavailable('Invoice reservation lookup unavailable');
         $exists=$f->fetchColumn();$f->closeCursor();if($exists===false)return;
+        ManualExternalTpvInvoiceReceipt::assertPendingInvoice($db,$invoice);
         ManualIndependentTpvService::assertAvailable($db,$invoice,$order);
         $q=$db->prepare("SELECT i.* FROM redsys_payment_intent i WHERE i.SOURCE_TYPE='INVOICE_COLLECTION' AND (i.SOURCE_ID=? OR JSON_CONTAINS(JSON_EXTRACT(i.SNAPSHOT_JSON,'$.invoice_collection.shared_invoices'),JSON_OBJECT('uuid_factura',?))=1)
             AND (JSON_CONTAINS_PATH(i.SNAPSHOT_JSON,'one','$.invoice_collection.shared_invoices')=1

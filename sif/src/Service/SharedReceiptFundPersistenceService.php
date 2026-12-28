@@ -68,7 +68,7 @@ final class SharedReceiptFundPersistenceService
             throw SifException::validation('Invalid shared commercial operation UUID');
         }
 
-        $payment = $this->lockVerifiedPayment($db, $uuidPayment, $dsOrder, $route);
+        $payment = $this->lockVerifiedPayment($db, $uuidPayment, $dsOrder, $route, $frozenCoverage, $requestedAttributions, $verifiedPayer, $uuidOperation);
         $plan = $this->coordinator->verifyDistribution(
             $route,
             $frozenCoverage,
@@ -171,7 +171,7 @@ final class SharedReceiptFundPersistenceService
         \PDO $db,
         string $uuidPayment,
         string $dsOrder,
-        array $route
+        array $route, array $coverage, array $attributions, array $payer, ?string $operation
     ): array {
         $stmt = $db->prepare(
             'SELECT UUID_PAYMENT, IMPORT, TIPUS_MOVIMENT, ESTAT, METODE,
@@ -185,7 +185,8 @@ final class SharedReceiptFundPersistenceService
             || (string) $payment['TIPUS_MOVIMENT'] !== 'CHARGE'
             || (string) $payment['ESTAT'] !== 'CONFIRMED'
             || (string) $payment['METODE'] !== 'REDSYS'
-            || (string) $payment['SOURCE_CHANNEL'] !== 'REDSYS'
+            || ((string) $payment['SOURCE_CHANNEL'] !== 'REDSYS'
+                && !((string)$payment['SOURCE_CHANNEL']==='RECONCILIATION'&&ManualExternalTpvInvoiceReceipt::activeShared($db,$dsOrder,$route,$coverage,$attributions,$payer,$operation)))
             || (string) $payment['DS_ORDER'] !== $dsOrder
             || (string) $payment['PROVIDER_REF'] !== $dsOrder
             || (int) $payment['IDPAG'] !== $route['idpag']) {

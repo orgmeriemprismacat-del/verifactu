@@ -27,6 +27,7 @@ final class TransitionalProjectionIngress
         $owner=self::scalar($db,'SELECT IS_USED_LOCK(?)',[self::lockName($id)]);
         if ($owner!==null && (!self::validSession($owner)||(string)$owner!==$session))
             throw SifException::conflict('Enrollment projection is busy; retry original operation');
+        ManualExternalTpvInvoiceReceipt::assertPendingMember($db,$id);
     }
 
     /** Existing ordinary WEB projectors hold SIF.CURS across their WEB
@@ -42,6 +43,7 @@ final class TransitionalProjectionIngress
         try {
             if (!$sif->beginTransaction()) throw new \RuntimeException('Projection fence transaction unavailable');
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,$ids);
+            foreach($ids as $id)ManualExternalTpvInvoiceReceipt::assertPendingMember($sif,$id);
             self::assertStillOwned($sif,$ids,$session);
             if (!$sif->commit() || $sif->inTransaction()) throw new \RuntimeException('Projection fence commit uncertain');
             self::assertStillOwned($sif,$ids,$session);

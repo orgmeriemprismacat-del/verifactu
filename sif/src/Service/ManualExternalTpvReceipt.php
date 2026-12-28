@@ -50,6 +50,7 @@ final class ManualExternalTpvReceipt
     }
     public static function assertNotReserved(PDO $db,string $order,?string $bank=null,?string $commercial=null):void
     {
+        ManualExternalTpvInvoiceReceipt::assertNotReserved($db,$order,$bank,$commercial);
         if(!self::present($db))return;
         if(self::orderRow($db,$order))throw SifException::conflict('External linked TPV already registered');
         if($bank!==null&&InvoicePaymentLinkService::rows($db,'SELECT DS_ORDER FROM '.self::TABLE.' WHERE BANK_REFERENCE=? OR COMMERCIAL_EVIDENCE_SHA256=?'.($db->inTransaction()?' FOR UPDATE':''),[$bank,$commercial]))
@@ -59,7 +60,9 @@ final class ManualExternalTpvReceipt
      * unrelated economic writer, including a callback arriving late. */
     public static function assertPaymentOwner(PDO $db,array $p):void
     {
+        ManualExternalTpvInvoiceReceipt::assertPaymentOwner($db,$p);
         $key=$p['idempotency_key']??null;$order=$p['ds_order']??null;
+        if(is_string($key)&&str_starts_with(strtoupper($key),ManualExternalTpvInvoiceReceipt::PREFIX))return;
         $owned=self::$creating!==null&&self::$creating===[$db,$key,$order];
         if(is_string($key)&&str_starts_with(strtoupper($key),self::PREFIX)){self::need($owned);return;}
         if(($p['movement_type']??null)!=='CHARGE')return;
@@ -74,6 +77,8 @@ final class ManualExternalTpvReceipt
     {
         return RedsysOrderCriticalSection::acquire($db,'EXT'.substr(hash('sha256',ManualIndependentHistoricalAuthorization::orderKey($order)),0,36));
     }
+    public static function assertOriginalUnclaimed(PDO $db,PDO $history,array $p):void
+    {self::aliases($db,$history,$p);self::assertNotReserved($db,$p['ds_order'],$p['bank_reference'],$p['commercial_hash']);}
     private static function aliases(PDO $db,PDO $history,array $p):void
     {
         self::need($history->query('SELECT DATABASE()')->fetchColumn()==='gestio_dev');
@@ -233,7 +238,7 @@ final class ManualExternalTpvReceipt
         self::assertNoLateBankEvidence($db,$p['ds_order']);
         return ['row'=>$r,'proof'=>$p,'baseline'=>$a];
     }
-    private static function assertNoLateBankEvidence(PDO $db,string $order):void
+    public static function assertNoLateBankEvidence(PDO $db,string $order):void
     {
         $aliases=ManualIndependentHistoricalAuthorization::aliases($order);
         $args=ctype_digit($order)?$aliases:[strtoupper($order)];

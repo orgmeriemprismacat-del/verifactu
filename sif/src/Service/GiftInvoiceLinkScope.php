@@ -63,7 +63,7 @@ final class GiftInvoiceLinkScope
             if((string)($r['FACTURA_RELACIONADA']??'')!==$ref)throw SifException::conflict('Gift WEB fiscal reference differs');
         }
         $f=InvoicePaymentLinkService::one($db,'SELECT ESTAT_COBRAMENT FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
-        if(!$f||$f['ESTAT_COBRAMENT']!=='PARTIAL')throw SifException::conflict('Gift invoice is not partially paid');
+        if(!$f||(!ManualExternalTpvInvoiceReceipt::ownsScope($db)&&$f['ESTAT_COBRAMENT']!=='PARTIAL')||!in_array($f['ESTAT_COBRAMENT'],['PENDING','PARTIAL'],true))throw SifException::conflict('Gift invoice is not partially paid');
         $b=$owner['balance'];
         foreach($b['receipt_ids'] as $receipt){
             if(InvoicePaymentLinkService::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 1 FOR UPDATE',[$receipt]))
@@ -72,19 +72,19 @@ final class GiftInvoiceLinkScope
         $scope=['uuid_factura'=>$invoice,'kind'=>self::KIND,'gift_id'=>$id,'uuid_operation'=>$owner['uuid'],
             'gift_code_hash'=>hash('sha256',$gift['CODI']),'gift_total'=>$total,'gift_receipt_ids'=>$b['receipt_ids'],
             'pending_cents'=>ManualLinkedSettlementPolicy::cents($b['pending']),'members'=>[]];
-        self::plan($scope);
+        self::plan($scope,ManualExternalTpvInvoiceReceipt::ownsScope($db));
         return $scope+['replacement_preflight_ready'=>true,'partial_coverage'=>false,'uncovered_cents'=>0];
     }
 
-    public static function plan(array $s):array
+    public static function plan(array $s,bool $external=false):array
     {
         $id=$s['gift_id']??null;$invoice=$s['uuid_factura']??null;$op=$s['uuid_operation']??null;
         $total=ManualLinkedSettlementPolicy::cents($s['gift_total']??null);$pending=$s['pending_cents']??null;
         $uuid=static fn($u)=>is_string($u)&&preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$u);
         if(($s['kind']??null)!==self::KIND||($s['members']??null)!==[]||!is_int($id)||$id<1||$id>2147483647
             ||!$uuid($invoice)||!$uuid($op)||!preg_match('/^[a-f0-9]{64}$/D',(string)($s['gift_code_hash']??''))
-            ||!is_int($pending)||$pending<=0||$pending>=$total||!is_array($s['gift_receipt_ids']??null)
-            ||!array_is_list($s['gift_receipt_ids'])||!$s['gift_receipt_ids']||count($s['gift_receipt_ids'])>199)
+            ||!is_int($pending)||$pending<=0||($external?$pending>$total:$pending>=$total)||!is_array($s['gift_receipt_ids']??null)
+            ||!array_is_list($s['gift_receipt_ids'])||(!$external&&!$s['gift_receipt_ids'])||(($pending===$total)!==($s['gift_receipt_ids']===[]))||count($s['gift_receipt_ids'])>199)
             throw SifException::conflict('Gift residual coverage invalid');
         $last='';foreach($s['gift_receipt_ids'] as $r){
             if(!$uuid($r)||strcmp($r,$last)<=0)throw SifException::conflict('Gift previous receipts are ambiguous');
@@ -192,6 +192,26 @@ final class GiftInvoiceLinkScope
         $proof=self::signed($db,$i,$order,$invoice,$s,$link,$archived);
         if($proof['date']!==substr($row['DATA_MOVIMENT'],0,19)||$proof['amount']!==$row['IMPORT'])
             throw SifException::conflict('Gift card receipt date or amount differs');
+    }
+
+    public static function completeExternal(PDO $db,PDO $web,array $scope,string $payment,string $order,string $actor):void
+    {
+        $invoice=$scope['uuid_factura'];$id=$scope['gift_id'];
+        if(!ManualExternalTpvInvoiceReceipt::activeGift($db,$invoice,$order))throw SifException::conflict('Gift external owner unavailable');
+        SignedDeniedGiftIntentRetirement::assertSourceLock($db,$id);
+        $gift=self::gift($web,$id);
+        if(hash('sha256',$gift['CODI'])!==$scope['gift_code_hash']||$gift['IMPORT']!==$scope['gift_total'])
+            throw SifException::conflict('Gift external identity changed');
+        $balance=GiftValidityPolicy::manualInstallmentEvidence($db,$invoice,$scope['gift_total']);
+        if(!in_array($payment,$balance['receipt_ids'],true)||array_diff($scope['gift_receipt_ids'],$balance['receipt_ids'])||count($balance['receipt_ids'])!==count($scope['gift_receipt_ids'])+1)
+            throw SifException::conflict('Gift external receipt set differs');
+        if($balance['pending']==='0.00'){
+            $ent=(new GiftEntitlementIssuerService(new UuidGenerator(),new CommercialEntitlementRepository(new UuidGenerator())))
+                ->issue($db,$gift,['uuid_factura'=>$invoice,'uuid_payment'=>$payment],$order,'RECONCILIATION',$actor,true,true,false,true);
+            if($ent['uuid_operation']!==$scope['uuid_operation']||$ent['expires_at']!==$balance['expires_at'])
+                throw SifException::conflict('Gift external purchase right differs');
+        }
+        if(self::gift($web,$id)!==$gift)throw SifException::conflict('Gift WEB identity changed before commit');
     }
 
     public static function settle(PDO $db,PDO $web,PaymentService $payments,string $order,array $snapshot):array

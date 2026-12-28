@@ -435,3 +435,5 @@ Pendent desplegament dels tres PHP PAY, rerun real del cron i conciliació
 dels dos selectors restants. Consulteu DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28.
 
 **Seguiment FAC-036 (28/12/2026):** [registre acreditat de TPV extern d'un CURS ordinari](../01-governanca/DEC-INTRA-FAC036-TPV-EXTERN-2026-12-28-01.md), reutilització fiscal històrica i projecció WEB recuperable, migració additiva; QA física DEV pendent, sense activació. El circuit independent existent es conserva.
+
+**Seguiment FAC-036 (28/12/2026):** [Conciliació TPV extern especialitzada](../01-governanca/DEC-INTRA-FAC036-TPV-EXTERN-ESPECIALISTES-2026-12-28-01.md) amb cobertura F1 existent (PACK/GRUP, USOC entitat, REGAL, UC004 natiu), evidència de pagador i tall explícit, migració additiva 000098; primera emissió especialitzada sense cobertura i QA DEV pendents. Mode transitori, cap flag activat, NO GO operatiu.

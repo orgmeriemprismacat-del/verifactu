@@ -197,7 +197,7 @@ final class InvoicePaymentLinkService
         self::uuid($invoice);
         $gift=GiftInvoiceLinkScope::discover($db,$invoice);
         if($gift!==null)return GiftInvoiceLinkScope::locked($db,$gift,function()use($db,$web,$invoice,$run,$gift):array{
-            if(!InvoicePaymentLinkRuntime::enabled()||!$db->beginTransaction())throw SifException::unavailable('Gift invoice custody unavailable');
+            if((!InvoicePaymentLinkRuntime::enabled()&&!ManualExternalTpvInvoiceReceipt::ownsScope($db))||!$db->beginTransaction())throw SifException::unavailable('Gift invoice custody unavailable');
             try{
                 $scope=GiftInvoiceLinkScope::readLocked($db,$web,$invoice,$gift);
                 $checkpoint=static function()use($db,$gift):void{SignedDeniedGiftIntentRetirement::assertSourceLock($db,$gift);};
@@ -212,7 +212,7 @@ final class InvoicePaymentLinkService
         $members=$shared!==null?array_fill_keys($shared['ids'],[]):($multiline!==null?array_fill_keys(Uc004MultilinePaymentOwner::memberIds($multiline),[]):($case!==null?[(int)$case['ID_INSC']=>[]]:GroupedUc004Coverage::readAll($db,$invoice,false,false,true)));
         // The monetary root stays stable. readLocked verifies the effective document after locks.
         return TransitionalProjectionIngress::runOrdinaryScope($db,$web,array_keys($members),function(callable $checkpoint)use($db,$web,$invoice,$members,$run,$case,$shared):array{
-            if(!InvoicePaymentLinkRuntime::enabled()||!$db->beginTransaction())throw SifException::unavailable('Invoice custody unavailable');
+            if((!InvoicePaymentLinkRuntime::enabled()&&!ManualExternalTpvInvoiceReceipt::ownsScope($db))||!$db->beginTransaction())throw SifException::unavailable('Invoice custody unavailable');
             try{
                 $scope=(new InvoicePaymentLinkScope())->readLocked($db,$web,$invoice);
                 SensitiveDiscountPaymentFence::lockAndAssertIds($db,array_keys($members));
