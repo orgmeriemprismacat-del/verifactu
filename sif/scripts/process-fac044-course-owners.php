@@ -27,7 +27,64 @@ try {
     require_once dirname(__DIR__).'/config/load-runtime-secrets.php';
     $markDraftStage('verify_dev_environment');
     if (getenv('SIF_ENV')!=='development') throw new RuntimeException('DEV only');
-    $prepare=static function(PDO $db,int $id,string $payment,array $diagnostics=[])use($markDraftStage):array {
+    // Stable diagnostic vocabulary for reviewed domain failures. Never log
+    // raw driver errors or arbitrary exception messages and never treat an
+    // unknown failure as eligible.
+    $reviewReason=static function(DomainException $error):string {
+        return match($error->getMessage()) {
+            'UC090 requires one confirmed CHARGE payment.',
+            'UC090 requires one confirmed original charge.',
+            'UC090 payer source requires one confirmed original CHARGE.'=>'CONFIRMED_CHARGE_REQUIRED',
+            'UC090 CHARGE amount must be positive.',
+            'UC090 confirmed charge must be positive.'=>'POSITIVE_CHARGE_REQUIRED',
+            'UC090 invoice allocation payment mismatch.'=>'FISCAL_PAYMENT_MISMATCH',
+            'UC090 payment allocation type is malformed.'=>'FISCAL_ALLOCATION_TYPE_INVALID',
+            'UC090 invoice allocation must be positive.'=>'FISCAL_ALLOCATION_AMOUNT_INVALID',
+            'UC090 invoices exceed the confirmed CHARGE.'=>'FISCAL_OVERALLOCATION',
+            'UC090 fund attribution payment/currency mismatch.'=>'FUND_PAYMENT_CURRENCY_MISMATCH',
+            'UC090 fund attribution movement repeated.'=>'FUND_MOVEMENT_DUPLICATE',
+            'UC090 non-charge fund movement requires review.'=>'FUND_MOVEMENT_TYPE_REVIEW',
+            'UC090 enrollment attribution lacks invoice allocation.'=>'FUND_INVOICE_LINK_MISSING',
+            'UC090 fund attribution must be positive.'=>'FUND_AMOUNT_INVALID',
+            'UC090 enrollment attributions exceed confirmed CHARGE.',
+            'UC090 enrollment lines exceed the invoice allocation.'=>'FUND_OVERALLOCATION',
+            'UC090 reversal does not match one original attribution.'=>'REVERSAL_LINEAGE_REVIEW',
+            'UC090 payment scope contains inexact evidence.'=>'FUND_EVIDENCE_INEXACT',
+            'UC090 invalid UUID.',
+            'UC090 invalid receipt/operation identifier.',
+            'UC090 malformed payment/operation UUID.'=>'PAYMENT_OPERATION_UUID_INVALID',
+            'UC090 invalid enrollment/line identifier.',
+            'UC090 receipt identity is invalid.'=>'RECEIPT_SCOPE_ID_INVALID',
+            'UC090 monetary amount must be exact decimal EUR.',
+            'UC090 receipt amount must be an exact decimal.'=>'RECEIPT_AMOUNT_INEXACT',
+            'UC090 shared receipt has no complete frozen fund scope.'=>'FROZEN_FUND_SCOPE_REVIEW',
+            'UC090 shared payer enrollment allocation invalid.'=>'ENROLLMENT_ALLOCATION_INVALID',
+            'UC090 verified payer does not own the selected enrollment.'=>'SELECTED_ENROLLMENT_NOT_IN_SCOPE',
+            'UC090 payer commercial source is inconsistent.'=>'COMMERCIAL_SOURCE_INCONSISTENT',
+            'UC090 verified bank owner needs a confirmed online receipt.'=>'CONFIRMED_ONLINE_RECEIPT_REQUIRED',
+            'REVIEW: no individual frozen CURS intent.'=>'INDIVIDUAL_CURS_INTENT_REVIEW',
+            'REVIEW: individual receipt scope incomplete'=>'INDIVIDUAL_FUND_COVERAGE_REVIEW',
+            'UC090 provider/accounting verified payer lineage incomplete.'=>'VERIFIED_PAYER_LINEAGE_REVIEW',
+            'REVIEW: individual economic owner proof incomplete'=>'ECONOMIC_OWNER_REVIEW',
+            'UC090 malformed frozen checkout reference.',
+            'UC090 confirmed receipt reference is malformed.'=>'CHECKOUT_REFERENCE_INVALID',
+            'UC090 missing immutable receipt intent.'=>'IMMUTABLE_INTENT_MISSING',
+            'UC090 unparseable receipt intent.',
+            'UC090 malformed receipt snapshot.',
+            'UC090 frozen receipt snapshot is invalid.'=>'INTENT_SNAPSHOT_INVALID',
+            'UC090 manual CHARGE payer needs independent bank-owner review.'=>'MANUAL_BANK_OWNER_REVIEW',
+            'UC090 frozen receipt has no complete declared payer lineage.'=>'COMMERCIAL_PAYER_LINEAGE_REVIEW',
+            'UC090 payer source lookup ambiguous.',
+            'UC090 payer source is ambiguous or unbounded.'=>'PAYER_SOURCE_AMBIGUOUS',
+            'UC090 commercial operation is not trustworthy.'=>'COMMERCIAL_OPERATION_REVIEW',
+            'UC090 duplicate commercial payer party.'=>'COMMERCIAL_PAYER_DUPLICATE',
+            'UC090 frozen checkout fund coverage is inconsistent.',
+            'UC090 frozen checkout fund coverage is incomplete.'=>'CHECKOUT_FUND_COVERAGE_REVIEW',
+            'UC090 invalid frozen payer party key.'=>'PAYER_PARTY_KEY_INVALID',
+            default=>'OTHER_DOMAIN_REVIEW',
+        };
+    };
+    $prepare=static function(PDO $db,int $id,string $payment,array $diagnostics=[],?Closure $scopeDiagnostics=null)use($markDraftStage):array {
         $reference=Source::reference($payment,$id);
         $guard=new ManualFirstFractionRuntimeDatabaseGuard();
         $markDraftStage('scope_database_target',$diagnostics);
@@ -39,7 +96,7 @@ try {
             $markDraftStage('scope_flow_lock',$diagnostics);
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
             $markDraftStage('scope_receipt_read',$diagnostics);
-            $scope=Producer::receiptScopeLocked($db,$id,$payment);
+            $scope=Producer::receiptScopeLocked($db,$id,$payment,$scopeDiagnostics);
         } finally {
             if (!$db->inTransaction()||!$db->rollBack()||$db->inTransaction()) throw new RuntimeException('Scope cleanup uncertain');
         }
@@ -67,7 +124,7 @@ try {
         if (!is_array($roster)||!array_is_list($roster)||count($roster)>100) throw new RuntimeException('Invalid scope roster');
         $markDraftStage('database_connection',['candidates'=>count($roster)]);
         $db=ConnectionFactory::make(require dirname(__DIR__).'/config/sif.php');
-        $out=['drafts'=>[],'review'=>[]];$seen=[];
+        $out=['drafts'=>[],'review'=>[]];$seen=[];$reviewCases=[];$reviewReasons=[];
         foreach ($roster as $index=>$selector) {
             $markDraftStage('scope_selector',['selector_index'=>$index+1]);
             if (!is_array($selector)||count($selector)!==2||!is_int($selector['id_insc']??null)
@@ -76,8 +133,15 @@ try {
             if (isset($seen[$ref])) throw new RuntimeException('Duplicate scope selector');
             $seen[$ref]=true;
             $diagnostics=['selector_index'=>$index+1,'drafts'=>count($out['drafts']),'review'=>count($out['review'])];
-            try {$out['drafts'][]=$prepare($db,$selector['id_insc'],$selector['uuid_payment'],$diagnostics);}
-            catch (DomainException) {$out['review'][]=$ref;}
+            $scopeFacts=[];
+            $scopeDiagnostics=static function(string $stage,array $facts)use(&$scopeFacts):void {$scopeFacts[$stage]=$facts;};
+            try {$out['drafts'][]=$prepare($db,$selector['id_insc'],$selector['uuid_payment'],$diagnostics,$scopeDiagnostics);}
+            catch (DomainException $error) {
+                $out['review'][]=$ref;
+                $reason=$reviewReason($error);
+                $reviewCases[]=['selector_index'=>$index+1,'reason'=>$reason,'checks'=>$scopeFacts];
+                $reviewReasons[$reason]=($reviewReasons[$reason]??0)+1;
+            }
         }
         $markDraftStage('draft_result_write',['drafts'=>count($out['drafts']),'review'=>count($out['review'])]);
         $bytes=json_encode($out,JSON_THROW_ON_ERROR);
@@ -96,7 +160,7 @@ try {
         } finally {if (is_file($tmp)) @unlink($tmp);}
         $counts=['drafts'=>count($out['drafts']),'review'=>count($out['review'])];
         if ($draftReport!==null) $draftReport($counts['review']>0?'REVIEW_REQUIRED':'COMPLETED','draft_result_written',
-            $counts+['result_sha256'=>hash('sha256',$bytes)]);
+            $counts+['result_sha256'=>hash('sha256',$bytes),'review_reasons'=>$reviewReasons,'review_cases'=>$reviewCases]);
         echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";
         exit(count($out['review'])?1:0);
     }

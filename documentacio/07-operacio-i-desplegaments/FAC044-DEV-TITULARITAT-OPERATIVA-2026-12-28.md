@@ -37,6 +37,17 @@ DEV-QA de consulta com a autoritzacions. No canviar els gates pel desplegament.
    directori privat; una execució interrompuda abans del bootstrap no
    es pot registrar. No considerar un `draft-result.json` antic com
    l'èxit d'una execució nova. No es canvien flags ni permisos automàticament.
+   Si hi ha candidats REVIEW, l'estat incorpora `details.review_reasons`
+   (recompte per codi) i `details.review_cases` (índex 1-based del roster,
+   causa i comprovacions tècniques disponibles). Els checks procedeixen
+   de la mateixa transacció FE/FLOW: tipus d'assignació, cobertura fiscal,
+   reversions, presència de l'operació a la instantània, estat de la
+   procedència comercial i correspondència CURS. Només indicadors i
+   comptadors; no dades personals, UUID de cobrament, imports ni contingut
+   de la instantània. `OTHER_DOMAIN_REVIEW` continua bloquejat i requereix
+   més anàlisi, no autoritza una excepció. El format operatiu de
+   `draft-result.json` no canvia; no s'obtenen ni se signen proves amb
+   aquest diagnòstic.
 3. Reconciliar a la font real del proveïdor/banc o comptabilitat, i obtenir
    l'autorització de petició de l'actor real. Els dos propietaris independents
    signen els documents descrits a sota. Si falta prova, aturar i deixar REVIEW.

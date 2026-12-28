@@ -84,7 +84,7 @@ final class LateDiscountVerifiedReceiptPayerReader
      * This identifies the original CHARGE only, never certifies its owner.
      * The caller must own FLOW before any issuance/revocation write.
      */
-    public function receiptScope(\PDO $db,string $uuidPayment,int $idInsc,bool $includeFundOwner=true):array
+    public function receiptScope(\PDO $db,string $uuidPayment,int $idInsc,bool $includeFundOwner=true,?\Closure $diagnostics=null):array
     {
         if (!$db->inTransaction() || $idInsc<1) {
             throw new \LogicException('UC090 verified receipt payer requires SIF transaction.');
@@ -94,6 +94,19 @@ final class LateDiscountVerifiedReceiptPayerReader
         }
         $uuidPayment=self::uuid($uuidPayment);
         $global=(new LateDiscountPaymentScopeReader())->inspect($db,$uuidPayment);
+        // Optional private diagnostic of the actual checks, not a proof or
+        // alternative authority. No IDs, amounts or payer data are reported.
+        if ($diagnostics!==null) $diagnostics('fund_scope',[
+            'attribution_gaps'=>($global['has_attribution_gaps']??null)!==false,
+            'unreviewed_allocation_type'=>($global['has_unreviewed_allocation_type']??null)!==false,
+            'allocation_types_observed'=>$global['allocation_types_observed']??[],
+            'reversal_count'=>$global['reversal_count']??null,
+            'enrollment_count'=>is_array($global['by_enrollment_recorded']??null)?count($global['by_enrollment_recorded']):null,
+            'payment_group_present'=>is_int($global['idpag']??null)&&$global['idpag']>0,
+            'invoice_fully_allocated'=>($global['invoice_allocated_cents']??null)===($global['confirmed_charge_cents']??null),
+            'funds_fully_attributed'=>($global['enrollment_attributed_cents']??null)===($global['confirmed_charge_cents']??null),
+            'selected_enrollment_present'=>isset($global['by_enrollment_recorded'][$idInsc]),
+        ]);
         if (($global['uuid_payment']??null)!==$uuidPayment
             || ($global['has_attribution_gaps']??null)!==false
             || ($global['has_unreviewed_allocation_type']??null)!==false
@@ -114,7 +127,9 @@ final class LateDiscountVerifiedReceiptPayerReader
         if (!isset($ids[$idInsc]) || count($ids)>200) {
             throw new \DomainException('UC090 verified payer does not own the selected enrollment.');
         }
-        $commercial=(new LateDiscountChargeDeclaredPayerSource())->inspect($db,$uuidPayment);
+        $commercialReader=new LateDiscountChargeDeclaredPayerSource();
+        $commercial=$diagnostics===null?$commercialReader->inspect($db,$uuidPayment)
+            :$commercialReader->inspect($db,$uuidPayment,$diagnostics);
         $operation=self::uuid($commercial['uuid_operation']??null);
         if (($commercial['uuid_payment']??null)!==$uuidPayment
             || ($commercial['bank_payer_verified']??null)!==false) {
@@ -137,6 +152,13 @@ final class LateDiscountVerifiedReceiptPayerReader
         if ($includeFundOwner) {
             $intent=(new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())
                 ->findByDsOrder($db,$rows[0]['DS_ORDER'],true);
+            if ($diagnostics!==null) $diagnostics('individual_intent',[
+                'found'=>is_array($intent),
+                'receipt_matches'=>is_array($intent)&&($intent['DS_ORDER']??null)===$rows[0]['DS_ORDER'],
+                'is_curs'=>is_array($intent)&&($intent['SOURCE_TYPE']??null)==='CURS',
+                'enrollment_matches'=>is_array($intent)&&(string)($intent['SOURCE_ID']??'')===(string)$idInsc,
+                'payment_group_matches'=>is_array($intent)&&(string)($intent['IDPAG']??'')===(string)$global['idpag'],
+            ]);
             if (!is_array($intent)||($intent['DS_ORDER']??null)!==$rows[0]['DS_ORDER']
                 ||($intent['SOURCE_TYPE']??null)!=='CURS'
                 ||(string)($intent['SOURCE_ID']??'')!==(string)$idInsc
