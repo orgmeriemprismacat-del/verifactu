@@ -26,19 +26,30 @@ const context={
     fetch:async(url,params)=>{requests.push({url,params});return {status:409};},
 };
 const code='const $=id=>document.getElementById(id);'+
+	source.slice(source.indexOf('const glyph ='),source.indexOf('const $ ='))+
     source.slice(source.indexOf('const canDecide ='),source.indexOf('function choice('))+
     source.slice(source.indexOf('const changeOptionLabel ='),source.indexOf('const badge ='))+
     source.slice(source.indexOf('function pendingCourseChangeLink('),source.indexOf('function openCase('))+
     ';globalThis.run=bindWorkflow;globalThis.label=changeOptionLabel;';
 vm.runInNewContext(code,context);
-const allButtons=()=>nodes.workflow.children[0]?.children??[];
+const descendants=element=>[element,...(element.children??[]).flatMap(descendants)];
+const allButtons=()=>descendants(nodes.workflow).filter(b=>b.dataset?.command);
+const cards=()=>descendants(nodes.workflow).filter(b=>b.className?.startsWith('decision-card decision-card--'));
 const buttons=()=>allButtons().filter(b=>!b.disabled);
 const command=name=>buttons().find(b=>b.dataset.command===name);
 (async()=>{
  reset();context.run(item);
  assert.ok(command('authorize')&&command('change_pending'));
- assert.equal(command('authorize').textContent,'Sol·licitar devolució');
+ assert.equal(command('authorize').textContent,'Sol·licitar una devolució');
  assert.ok(allButtons().find(b=>b.dataset.command==='retain').disabled);
+ assert.deepEqual(cards().map(card=>card.children.find(b=>b.dataset.command)?.dataset.command),['authorize','retain','change_pending']);
+ assert.equal(command('change_pending').textContent,'Marcar canvi de curs');
+ for(const card of cards()){
+    assert.ok(card.children.some(el=>el.className==='decision-card-icon'));
+    assert.ok(card.children.some(el=>el.className==='decision-card-description'));
+ }
+ assert.ok(cards()[1].children.some(el=>el.className==='decision-card-unavailable'));
+ assert.equal(allButtons().filter(b=>b.dataset.command==='authorize').length,1);
  command('change_pending').onclick();
  assert.equal(nodes.submitCase.disabled,true);
  await nodes.submitCase.onclick();assert.equal(requests.length,0);
@@ -52,6 +63,7 @@ const command=name=>buttons().find(b=>b.dataset.command===name);
  const pending={...item,resolution:'CHANGE_PENDING',version:4,change_discount_percent:25};
  reset();context.run(pending);
  assert.deepEqual(buttons().map(b=>b.dataset.command),['change_pending','note']);
+ assert.equal(cards().length,0);
  assert.match(context.label(pending),/25%/);
  const linked={...pending,dni:'12345678Z',enrollment_ids:[42],requested_cents:6500};
  reset();context.run(linked);
@@ -79,6 +91,7 @@ const command=name=>buttons().find(b=>b.dataset.command===name);
  reset();context.run({...pending,decide:false});assert.equal(command('change_pending'),undefined);
  reset();context.run({...item,origin:'Baixa'});assert.equal(command('change_pending'),undefined);
  assert.ok(!allButtons().some(b=>b.dataset.command==='change_pending'));
+ assert.equal(cards().length,2);
  reset();context.run({...item,manage:false,decide:false});
  for(const name of ['authorize','retain','change_pending']){
      const disabled=allButtons().find(b=>b.dataset.command===name);

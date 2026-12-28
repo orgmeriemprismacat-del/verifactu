@@ -256,7 +256,7 @@ function payment(c) {
     if (!returnStage(c)) return '<div class="case-context">'+context+'</div>';
     const receiptEnabled=canLink(c);
     return `${receiptEnabled?'':'<p class="case-access" role="status">'+esc(receiptBlockReason(c))+'</p>'}
-        <div id="returnForm" class="cols"><div><div class="panel"><h3>${glyph.Wallet}Import del retorn</h3>
+        <div id="returnForm" class="cols"><div><div class="panel"><h3>${glyph.Wallet}Import retornat</h3>
         <div class="choose"><button id="total" ${receiptEnabled?'':'disabled aria-pressed="true"'}>Total pendent</button><button id="partial" ${receiptEnabled?'':'disabled'}>Parcial</button></div>
         <div class="pair"><label>Import d’aquest expedient (€)<input id="value" inputmode="decimal" ${receiptEnabled?'':'disabled value="'+(c.due/100).toFixed(2)+'"'}></label>
         <label>Data del retorn<input id="returnDay" type="date" max="${madridDay()}" ${receiptEnabled?'':'disabled'}></label></div><p id="balance" class="hint" role="status"></p></div>
@@ -626,8 +626,8 @@ function bindWorkflow(c) {
         // A conservation command is available only with the native protection
         // owner; absent evidence leaves the real reserve unchanged.
         if(protectedRetention) commands.push(['retain','Conservar els diners']);
-        commands.push(['authorize','Sol·licitar devolució']);
-        if((c.original_tpv_only!==true||c.native_disposition_candidate===true) && c.origin==='Anul·lació de curs') commands.push(['change_pending','Marcar canvi de curs pendent']);
+        commands.push(['authorize','Sol·licitar una devolució']);
+        if((c.original_tpv_only!==true||c.native_disposition_candidate===true) && c.origin==='Anul·lació de curs') commands.push(['change_pending','Marcar canvi de curs']);
     }
     if(c.decide===true && c.state==='DECISION_REQUIRED' && c.origin==='Anul·lació de curs' &&
         c.resolution==='CHANGE_PENDING' && (c.confirmed_cents===0||c.projection_status==='ACKNOWLEDGED'))
@@ -656,11 +656,11 @@ function bindWorkflow(c) {
         addUnavailable('cancel_return','Cancelar retorn','Cal permís de decisió i una reserva pendent compatible.');
         commands.sort((a,b)=>({incident:0,cancel_return:1}[a[0]]??2)-({incident:0,cancel_return:1}[b[0]]??2));
     } else if(c.state==='DECISION_REQUIRED'&&c.resolution!=='CHANGE_PENDING'){
-        addUnavailable('authorize','Sol·licitar devolució','Cal permís de decisió i una reserva conciliada.');
+        addUnavailable('authorize','Sol·licitar una devolució','Cal permís de decisió i una reserva conciliada.');
         addUnavailable('retain','Conservar els diners',['Baixa','Anul·lació de curs'].includes(c.origin)?
             'Cal un acord i una reserva compatible amb la protecció econòmica.':'Disponible per a baixes i anul·lacions de curs.');
         if(c.origin==='Anul·lació de curs')
-            addUnavailable('change_pending','Marcar canvi de curs pendent','Cal permís de decisió i una reserva compatible.');
+            addUnavailable('change_pending','Marcar canvi de curs','Cal permís de decisió i una reserva compatible.');
         commands.sort((a,b)=>({authorize:0,retain:1,change_pending:2}[a[0]]??3)-({authorize:0,retain:1,change_pending:2}[b[0]]??3));
     } else if(c.state==='REVIEW'&&!['TRANSFER_PROJECTION_PENDING','TRANSFERRED'].includes(c.resolution)){
         addUnavailable('resolve','Resoldre la incidència','Cal una incidència operativa i permís de gestió.');
@@ -675,6 +675,21 @@ function bindWorkflow(c) {
         footer.append(options);
         target.append(panel);
     } else target.append(options,panel);
+    // The three original decision buttons are kept inside explanatory cards.
+    // These are presentation only: commands, eligibility and handlers below
+    // are still the same, including visible disabled choices for read-only cases.
+    const decisionCards={
+        authorize:['ReceiptText','Deixar l’import pendent de retornar per tramitar-ne la devolució.'],
+        retain:['Wallet','Conservar els diners segons l’acord amb l’alumne i la situació fiscal.'],
+        change_pending:['ArrowLeftRight','Reservar els diners per tramitar un canvi de curs.']
+    };
+    const showCards=c.state==='DECISION_REQUIRED'&&c.resolution!=='CHANGE_PENDING'&&
+        commands.some(([action])=>Object.hasOwn(decisionCards,action));
+    const cardGrid=showCards?document.createElement('div'):null;
+    if(cardGrid){
+        cardGrid.className='decision-card-grid';
+        options.append(cardGrid);
+    }
     // Transfer remains owned by Consulta alumne, which verifies the exact
     // enrollment, reserve, destination and ACK. This link is navigation only.
     if(operational&&canDecide(c)&&['Baixa','Anul·lació de curs'].includes(c.origin)
@@ -710,7 +725,25 @@ function bindWorkflow(c) {
         button.dataset.command=action;
         if(['incident','cancel_return'].includes(action)) button.className='red';
         if(action==='authorize')button.className='primary';
-        options.append(button);
+        if(cardGrid&&Object.hasOwn(decisionCards,action)){
+            const [icon,description]=decisionCards[action];
+            const card=document.createElement('div');
+            card.className='decision-card decision-card--'+action;
+            const symbol=document.createElement('span');
+            symbol.className='decision-card-icon';
+            symbol.innerHTML=glyph[icon];
+            const detail=document.createElement('p');
+            detail.className='decision-card-description';
+            detail.textContent=description;
+            card.append(symbol,detail,button);
+            if(unavailable){
+                const explanation=document.createElement('small');
+                explanation.className='decision-card-unavailable';
+                explanation.textContent=unavailable;
+                card.append(explanation);
+            }
+            cardGrid.append(card);
+        } else options.append(button);
         if(unavailable){
             button.disabled=true;
             button.title=unavailable;
