@@ -266,6 +266,14 @@ try {
                 ? ConnectionFactory::makeStudentConsultationReader($config,'web',$actor)
                 : ConnectionFactory::makeLegacy($config);
             $panelStage = 'PAYMENT_METHOD_READ';
+            if ($withdrawal && $payload['method']==='AL012_ALL') {
+                if ($payload['after']!==0 || !is_int($payload['enrollment_ids'][0]??null))
+                    throw new \InvalidArgumentException('Invalid withdrawal scope');
+                JsonResponse::send(\Prisma\Sif\Service\WithdrawalPaymentMethods::read(
+                    $sifDb,$paymentMethodWeb,$payload['enrollment_ids'][0],
+                    static fn() => ConnectionFactory::makeLegacyHistory($config),$panelStage));
+                return;
+            }
             $page = null;
             if ($withdrawal && $payload['after']===0 && is_int($payload['enrollment_ids'][0]??null)
                 && in_array($payload['method'],['TPV','Transferència','Manual','Compensació'],true)) {
@@ -647,7 +655,13 @@ try {
         error_log(sprintf('SIF_STUDENT_PANEL_READ_FAIL ref=%s stage=%s status=%d reason=%s class=%s mysql_errno=%d source=%s:%d',
             $ref,$panelStage,$status,$reason,get_class($exception),$errno,$source,$cause->getLine()));
         JsonResponse::send(['ok'=>false,'error'=>$roleDenied?'SIF_ROLE_DENIED':'STUDENT_PANEL_READ_FAILED',
-            'reference'=>$ref],$status);
+            'reference'=>$ref]+(!empty($withdrawal) ? ['withdrawal_source'=>match($panelStage) {
+                'WITHDRAWAL_HISTORY'=>'HISTORY',
+                'PAYMENT_METHOD_WEB_CONNECTION'=>'WEB',
+                'WITHDRAWAL_DIRECT_RECEIPTS'=>'RECEIPTS',
+                'WITHDRAWAL_METHOD_SEARCH'=>'ATTRIBUTION',
+                default=>'SERVICE',
+            }] : []),$status);
         return;
     }
     JsonResponse::fromThrowable($exception);

@@ -1077,6 +1077,45 @@ class SifInternalApiClient
         return $ordered;
     }
 
+    public function withdrawalPaymentMethods(string $actor,array $roles,int $id):array
+    {
+        $this->cancellationLookup=null;
+        if ($this->devScope!=='STUDENT_READ' || $id<1 || $id>2147483647)
+            throw new InvalidArgumentException('Invalid withdrawal scope',422);
+        $this->assertDevStudentEconomicsTransport();
+        $response=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
+            $actor,$roles,['action'=>'student_consultation_payment_method_search','context'=>'AL-012',
+                'method'=>'AL012_ALL','after'=>0,'enrollment_ids'=>[$id]]);
+        try {
+            return self::withdrawalMethodProjection($response,$id);
+        } catch (RuntimeException $error) {
+            $ref=$response['_student_read_reference']??'';
+            $source=$response['withdrawal_source']??'';
+            $this->cancellationLookup=['status'=>$error->getCode(),
+                'reference'=>is_string($ref)&&preg_match('/^[a-f0-9]{16}$/D',$ref)?$ref:'',
+                'source'=>in_array($source,['HISTORY','WEB','RECEIPTS','ATTRIBUTION'],true)
+                    ? $source : (($response['_http_status']??0)===200?'VERSION':'SERVICE')];
+            throw $error;
+        }
+    }
+
+    public static function withdrawalMethodProjection(array $response,int $id):array
+    {
+        $status=$response['_http_status']??0;
+        $methods=$response['methods']??null;
+        $names=['TPV','Transferència','Manual','Compensació'];
+        if ($status!==200 || $id<1 || $id>2147483647 || ($response['ok']??null)!==true
+            || ($response['coverage']??null)!=='AL012_VERIFIED_METHODS' || ($response['id_insc']??null)!==$id
+            || !is_array($methods) || count($methods)!==count($names))
+            throw new RuntimeException('Withdrawal payment evidence unavailable',in_array($status,[401,403,409],true)?$status:503);
+        $matched=[];
+        foreach ($names as $name) {
+            if (!is_bool($methods[$name]??null)) throw new RuntimeException('Invalid withdrawal method',503);
+            if ($methods[$name]) $matched[]=$name;
+        }
+        return ['matched'=>$matched,'review'=>[]];
+    }
+
     /** Last scoped method lookup, for the cancellation reader's private diagnostics. */
     private ?array $cancellationLookup = null;
 
