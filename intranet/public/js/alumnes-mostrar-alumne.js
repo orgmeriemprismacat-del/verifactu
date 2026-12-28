@@ -1345,22 +1345,43 @@
         return balanceCurrency(match[1]==='-' && cents>0 ? -cents : cents);
     }
     function paymentSummary(body) {
+        var payment=body.find('#prisma-academic-payment, #prisma-academic-payment-pending');
+        if (payment.length!==1) return;
         var summary = $('<div class="v3-summary"></div>');
-        [['A pagar', 'a_pagar'], ['Pagament WEB', 'pagament']].forEach(function (item) {
-            var value = body.find('#prisma-payment-field-' + item[1]);
-            if (value.length) summary.append($('<div></div>').text(item[0]).append($('<strong></strong>').text(webAmountLabel(value.text()))));
+        var fields=[['A pagar','a_pagar'],['Pagament WEB','pagament']];
+        var hasAmounts=fields.every(function(item){return payment.find('#prisma-payment-field-'+item[1]).length===1;});
+        if (!hasAmounts && !$('meta[name="prisma-economic-history"]').length) return;
+        summary.attr('data-partial-balance',hasAmounts?'0':'1');
+        fields.forEach(function (item) {
+            var value=payment.find('#prisma-payment-field-'+item[1]);
+            summary.append($('<div></div>').text(item[0]).append(
+                $('<strong></strong>').addClass('v3-' + item[1] + '-value')
+                    .text(hasAmounts?webAmountLabel(value.text()):'—')));
         });
-        if (summary.children().length === 2 || $('meta[name="prisma-economic-history"]').length) {
-            summary.append($('<div class="v3-pending"></div>').text('Pendent')
-                .append($('<strong class="v3-pending-value"></strong>').text('No acreditat'),
-                    $('<small class="v3-pending-source"></small>').text('Sense import verificat')));
-            var payment=body.find('#prisma-academic-payment');
-            var heading=payment.children('.titol-apartat');
-            if (heading.length) heading.after(summary); else payment.prepend(summary);
-            $('<div class="info-payment-pills"><span class="info-payment-pending-pill"></span><span class="info-payment-other-pill" title="Consulta Gestió de diners. Cal validar la compatibilitat de cada origen i destí."></span></div>')
-                .attr('data-info-enrollment',String(academicEnrollmentId)).insertAfter(summary);
-            refreshPaymentBalance(body);
-        }
+        summary.append($('<div class="v3-pending"></div>').text('Pendent')
+            .append($('<strong class="v3-pending-value"></strong>').text('—'),
+                $('<small class="v3-pending-source"></small>')));
+        var heading=payment.children('.titol-apartat');
+        if (heading.length) heading.after(summary); else payment.prepend(summary);
+        $('<div class="info-payment-pills"><span class="info-payment-pending-pill"></span><span class="info-payment-other-pill" title="Consulta Gestió de diners. Cal validar la compatibilitat de cada origen i destí."></span></div>')
+            .attr('data-info-enrollment',String(academicEnrollmentId)).insertAfter(summary);
+        refreshPaymentBalance(body);
+    }
+    // Only the independently authorized selected-enrollment balance may fill
+    // missing WEB summary cards. Native SIF values are not labelled as WEB.
+    function partialWebAmounts(balance) {
+        if (!balance || ['WEB_ONLY','RECEIPTS_MATCHED'].indexOf(balance.status)===-1 ||
+            !Number.isSafeInteger(balance.total_cents)||!Number.isSafeInteger(balance.paid_cents)||
+            balance.total_cents<0||balance.paid_cents<0||
+            balance.total_cents>999999999999||balance.paid_cents>999999999999||
+            balance.pending_cents!==Math.max(0,balance.total_cents-balance.paid_cents)) return ['—','—'];
+        return [balanceCurrency(balance.total_cents),balanceCurrency(balance.paid_cents)];
+    }
+    function paintPartialWebAmounts(body,balance) {
+        var summary=body.find('.v3-summary[data-partial-balance="1"]');
+        var amounts=partialWebAmounts(balance);
+        summary.find('.v3-a_pagar-value').text(amounts[0]);
+        summary.find('.v3-pagament-value').text(amounts[1]);
     }
     // Each refresh compares the two independent reads from this cycle only.
     // A previous conflict or a legitimate change after a conciliat movement
@@ -1369,8 +1390,9 @@
         var generation={};
         body.data('v12-payment-generation',generation).removeData('v12-payment-proof').removeData('v12-payment-error');
         body.find('.info-payment-pending-pill, .info-payment-other-pill').text('');
-        body.find('.v3-pending-value').text('No acreditat');
-        body.find('.v3-pending-source').text('Sense import verificat');
+        paintPartialWebAmounts(body,null);
+        body.find('.v3-pending-value').text('—');
+        body.find('.v3-pending-source').text('');
         var id=String(academicEnrollmentId), student=currentDni, version=academicDetailVersion;
         if (!$('meta[name="prisma-economic-history"]').length||!student||!/^([1-9][0-9]{0,9})$/.test(id)) return generation;
         function current(){
@@ -1385,7 +1407,8 @@
             body.removeData('v12-payment-proof');
             if (blocked) body.data('v12-payment-error',true);
             body.find('.info-payment-pending-pill, .info-payment-other-pill').text('');
-            body.find('.v3-pending-value').text('No acreditat');
+            paintPartialWebAmounts(body,null);
+            body.find('.v3-pending-value').text('—');
             body.find('.v3-pending-source').text(status===401?'Sessió no disponible':status===403?'Sense permís de consulta':
                 status===409?'Matrícula modificada · torna a consultar':'Consulta del pendent no disponible');
             syncModalOtherWallets(body);
@@ -1402,9 +1425,14 @@
         if (!row || body.data('v12-payment-generation')!==generation || body.data('v12-payment-error')) return;
         var previous=body.data('v12-payment-proof'), best=combineBalance(previous,row);
         body.data('v12-payment-proof',best);
+        // If a canonical projection supersedes the WEB read, preserve the
+        // existing exact WEB tuple only when both agree; never relabel SIF as WEB.
+        var web=best.status==='SIF_VERIFIED' && row.status==='SIF_VERIFIED' ? previous : best;
+        if(best.status==='SIF_VERIFIED' && row.status!=='SIF_VERIFIED') web=row;
+        paintPartialWebAmounts(body,web);
         body.find('.v3-pending-value').text(Number.isSafeInteger(best.pending_cents)?balanceCurrency(best.pending_cents):
             best.status==='NOT_APPLICABLE'?'No aplicable':'No acreditat');
-        body.find('.v3-pending-source').text(balanceSource(best));
+        body.find('.v3-pending-source').text(best.status==='CONFLICT'?'Imports en revisió':best.status==='WEB_ONLY'?'Pendent de conciliació':'').attr('title',technicalNotices?balanceSource(best):'');
         body.find('.info-payment-pending-pill').text(Number.isSafeInteger(best.pending_cents)&&best.pending_cents>0?
             balanceCurrency(best.pending_cents)+' pendents de pagar':'');
         syncModalOtherWallets(body);
@@ -1869,8 +1897,8 @@
         }
         function load() {
             if (!current() || walletRequest) return;
-            metrics.text('No acreditat');
-            view.find('.v12-transfer-amount').text('No acreditat');
+            metrics.text('—');
+            view.find('.v12-transfer-amount').text('—');
             view.find('.v12-reservation-note,.v12-wallet-remainder').text('');
             view.attr('data-wallet-free-cents','');
             if(view.attr('data-wallet-kind')!=='GIFT_ENTITLEMENT')view.attr('data-wallet-kind','PENDING');
@@ -2737,8 +2765,8 @@
             var view = $('<section class="v3-money"></section>');
             var overview=payment.children('.v3-summary').clone().addClass('v12-wallet-overview');
             if(!overview.length)overview=$('<div class="v12-wallet-overview"></div>');
-            overview.append('<div>Rebut per traspàs<strong class="v12-transfer-amount v12-transfer-in">No acreditat</strong></div>',
-                '<div>Traspassat<strong class="v12-transfer-amount v12-transfer-out">No acreditat</strong></div>');
+            overview.append('<div>Rebut per traspàs<strong class="v12-transfer-amount v12-transfer-in">—</strong></div>',
+                '<div>Traspassat<strong class="v12-transfer-amount v12-transfer-out">—</strong></div>');
             view.on('wallet:history-refresh',function(){history.refresh();});
             var back = $('<button type="button" class="btn btn-outline-primary"></button>')
                 .text(direct ? 'Tornar a Consulta alumne' : 'Tornar a Pagament');
@@ -2754,7 +2782,7 @@
                 $('<div class="v12-wallet-metrics" aria-label="Situació dels fons"></div>').append(
                     [['Cobrat original','original'],['Retornat efectiu','returned'],['Conservat sense reserves','retained'],
                      ['Disponible per traspassar','available'],['Compromès en devolucions','committed'],['Pendent de decidir','undecided']].map(function(spec){
-                        return $('<div></div>').attr('data-wallet-card',spec[1]).append($('<small></small>').text(spec[0]),$('<strong></strong>').attr('data-wallet-metric',spec[1]).text('No acreditat'));
+                        return $('<div></div>').attr('data-wallet-card',spec[1]).append($('<small></small>').text(spec[0]),$('<strong></strong>').attr('data-wallet-metric',spec[1]).text('—'));
                      })),
                 overview,
                 $('<p class="v12-wallet-source small" role="status"></p>'),

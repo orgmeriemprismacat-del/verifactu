@@ -69,8 +69,9 @@ final class IntranetEnrollmentKindReader
         return [(string) ($row['ANY'] ?? ''), (string) ($row['MES'] ?? ''), (string) ($row['CURS'] ?? '')];
     }
 
-    private static function conflict(): never
+    private static function conflict(string $reason='SCOPE_CONFLICT'): never
     {
+        error_log('INTRA_STUDENT_ENROLLMENT_KIND_REVIEW stage='.$reason);
         throw new RuntimeException('La relació de les inscripcions necessita revisió. No es poden mostrar altres participants o cursos amb seguretat.', 409);
     }
 
@@ -110,7 +111,7 @@ final class IntranetEnrollmentKindReader
             } else {
                 // Same academic scope as the governed GRUP confirmation.
                 // Mixed historical editions are deliberately left for review.
-                if (self::edition($m) !== self::edition($root)) self::conflict();
+                if (self::edition($m) !== self::edition($root)) self::conflict('LEGACY_MIXED_EDITIONS');
             }
         }
         if (!$rootFound) self::conflict();
@@ -153,7 +154,7 @@ final class IntranetEnrollmentKindReader
             $map[$id]=$m;
         }
         $fingerprint=self::familyFingerprint($members);
-        if (!hash_equals($fingerprint,$evidence['fingerprint'])) self::conflict();
+        if (!hash_equals($fingerprint,$evidence['fingerprint'])) self::conflict('CANONICAL_FINGERPRINT');
         $selected=$map[(int)$root['ID']]??null;
         if ($selected===null || $selected['DNI']!==$root['DNI'] || $selected['TIPUS_INSC']!==$root['TIPUS_INSC']
             || self::edition($selected)!==self::edition($root) || $selected['Grup']!==$root['Grup']
@@ -256,7 +257,7 @@ final class IntranetEnrollmentKindReader
                 }
                 if (($evidence['state']??null)==='NO_CANONICAL') {
                     if (!is_string($evidence['fingerprint']??null)
-                        || !hash_equals(self::familyFingerprint($members),$evidence['fingerprint'])) self::conflict();
+                        || !hash_equals(self::familyFingerprint($members),$evidence['fingerprint'])) self::conflict('LEGACY_FINGERPRINT');
                     self::validateMembers($root,$members);
                     $evidence=[];
                 } else {
@@ -266,25 +267,25 @@ final class IntranetEnrollmentKindReader
             $responsible = [];
             if ($kind === 'G') {
                 $contacts = self::rows($db, self::RESPONSIBLE_SQL, 'isi', [$id, $dni, $idpag]);
-                if (count($contacts) !== 1) self::conflict();
+                if (count($contacts) !== 1) self::conflict('RESPONSIBLE_CARDINALITY');
                 $responsible = $contacts[0];
                 if ($evidence!==[]) {
                     $contactFingerprint=hash('sha256',json_encode(array_values($responsible),JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
                     if (!is_string($evidence['contact_fingerprint']??null)
-                        || !hash_equals($contactFingerprint,$evidence['contact_fingerprint'])) self::conflict();
+                        || !hash_equals($contactFingerprint,$evidence['contact_fingerprint'])) self::conflict('RESPONSIBLE_FINGERPRINT');
                 }
             }
             // Legacy WEB tables may be MyISAM: no transaction snapshot is assumed.
             // Revalidate the complete bounded scope and responsible before disclosure.
             // This detects observed changes, not an atomic snapshot or an ABA guarantee.
             $membersAgain = self::rows($db, self::MEMBERS_SQL, 'isis', [$id, $dni, $idpag, $kind]);
-            if ($membersAgain !== $members) self::conflict();
+            if ($membersAgain !== $members) self::conflict('MEMBERS_REVALIDATION');
             if ($kind === 'G') {
                 $contactsAgain = self::rows($db, self::RESPONSIBLE_SQL, 'isi', [$id, $dni, $idpag]);
-                if ($contactsAgain !== [$responsible]) self::conflict();
+                if ($contactsAgain !== [$responsible]) self::conflict('RESPONSIBLE_REVALIDATION');
             }
             $rootsAgain = self::rows($db, self::ROOT_SQL, 'is', [$id, $dni]);
-            if ($rootsAgain !== [$root]) self::conflict();
+            if ($rootsAgain !== [$root]) self::conflict('ROOT_REVALIDATION');
             return self::render($root, $members, $responsible, null, 'UNAVAILABLE', $evidence);
         } finally {
             if ($db->connexio instanceof mysqli) $db->desconectarBD();

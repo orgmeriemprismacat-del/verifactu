@@ -46,8 +46,8 @@ test('retry only reopens the read-only editor for transient modal failures',()=>
 });
 
 test('modal-only corrective palette, exact follow-up source and audited schema compatibility',()=>{
- const css=read('public/css/alumnes-mostrar-alumne.css').split('/* Consulta informació only: corporate palette').pop();
- assert.ok(css.includes('#486aa9!important') && css.includes('#f0f8ff!important'));
+ const css=read('public/css/alumnes-mostrar-alumne.css').split('/* Consulta informació only: approved mock-up palette').pop();
+ assert.ok(css.includes('#145680!important') && css.includes('#e3effa!important'));
  for (const selector of css.matchAll(/^body[^{}]+\{/gm)) assert.ok(selector[0].includes('#prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off))'));
  const edit=read('app/IntranetConsultaInformacioEdit.php');
  assert.ok(edit.includes('NULL AS correu_curs_superat') && edit.includes("if ($col==='correu_curs_superat' && !$certificateMailAvailable) continue"));

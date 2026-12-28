@@ -48,13 +48,17 @@
     }
     // Compact disclosure for the Inscripció tab only. The existing direct
     // consultation and validation lists keep their independent presentation.
+    function contextAmount(raw) {
+        if(raw == null || !/^[0-9]{1,10}(?:\.[0-9]{1,2})?$/.test(String(raw))) return 'No disponible';
+        return new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'}).format(Number(raw));
+    }
     function contextContent(entry) {
         const grid = el('dl');
         grid.className = 'info-discount-grid';
         const values = [
             ['Tipus', entry.discount_label],
             ['Estat', entry.validation_label],
-            ['Preu WEB', entry.payable_recorded == null ? 'No disponible' : entry.payable_recorded + ' €']
+            ['Preu WEB', contextAmount(entry.payable_recorded)]
         ];
         values.forEach(([label, value]) => {
             const field = el('div');
