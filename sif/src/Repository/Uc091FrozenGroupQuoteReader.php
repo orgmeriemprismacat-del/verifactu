@@ -32,7 +32,7 @@ final class Uc091FrozenGroupQuoteReader
      * stage. No paid-before, charge, DS_ORDER or fiscal event is authorized.
      * Must be called from the same authenticated WEB RR transaction as read().
      */
-    public function readCommercial(PDO $web, int $idpag): array
+    public function readCommercial(PDO $web, int $idpag, ?array $effective = null): array
     {
         if ($idpag < 1 || !$web->inTransaction()) {
             throw new DomainException('UC091 requires a WEB transaction and positive IDPAG');
@@ -103,7 +103,7 @@ final class Uc091FrozenGroupQuoteReader
             || !hash_equals($actualPayload, $acceptedPayload)) {
             throw new DomainException('UC091 accepted members payload differs from enrollment journal');
         }
-        $rows = $web->prepare('SELECT i.ID, i.IDPAG, i.CURS, i.`ANY`, i.MES, i.TIPUS_INSC, i.`INSC CURS`, i.A_PAGAR, c.ID_PREU '
+        $rows = $web->prepare('SELECT i.ID, i.IDPAG, i.CURS, i.`ANY`, i.MES, i.TIPUS_INSC, i.`INSC CURS`, i.A_PAGAR, i.PAGAMENT, c.ID_PREU '
             . 'FROM inscripcions AS i LEFT JOIN curs AS c '
             . 'ON c.CURS=i.CURS AND c.`ANY`=i.`ANY` AND c.MES=i.MES '
             . "WHERE i.IDPAG=? ORDER BY i.ID FOR SHARE");
@@ -116,10 +116,22 @@ final class Uc091FrozenGroupQuoteReader
                 throw new DomainException('UC091 invalid group member set');
             }
             $line = $quote['participant'] ?? null;
+            $id=(int)($member['ID']??0);
+            $original=$line['TOTAL']??null;
+            $actual=self::exactEnrollmentPrice($member['A_PAGAR']??null);
+            $expected=$original;
+            if($effective!==null){
+                $e=$effective[$id]??null;
+                if(!is_string($original)||!is_array($e)||!is_int($e['cap']??null)||!is_int($e['paid']??null)
+                    ||$e['paid']<0||$e['cap']<$e['paid']||$e['cap']>\Prisma\Sif\Domain\DecimalAmount::cents($original)
+                    ||self::exactEnrollmentPrice($member['PAGAMENT']??null)!==\Prisma\Sif\Domain\DecimalAmount::format($e['paid']))
+                    throw new DomainException('UC091 effective obligation differs from locked fiscal proof');
+                $expected=\Prisma\Sif\Domain\DecimalAmount::format($e['cap']);
+            }
             if (!is_array($line)
                 || ($member['TIPUS_INSC'] ?? null) !== 'G'
                 || !in_array((string) ($member['INSC CURS'] ?? ''), ['0','1','M'], true)
-                || self::exactEnrollmentPrice($member['A_PAGAR'] ?? null) !== ($line['TOTAL'] ?? null)) {
+                || $actual !== $expected) {
                 throw new DomainException('UC091 group enrollment amount, kind or state mismatches accepted quote');
             }
             $items[] = [
@@ -129,7 +141,7 @@ final class Uc091FrozenGroupQuoteReader
                     'MES' => $member['MES'] ?? null,
                     'IMPORT_BASE' => $line['IMPORT_BASE'] ?? null,
                     'DESC_IMPORT' => $line['DESC_IMPORT'] ?? null,
-                    'TOTAL' => self::exactEnrollmentPrice($member['A_PAGAR']),
+                    'TOTAL' => $original,
                 ],
                 'course' => ['ID_PREU' => $member['ID_PREU'] ?? null],
             ];
@@ -139,6 +151,7 @@ final class Uc091FrozenGroupQuoteReader
         if ($rows->errorCode() !== '00000') {
             throw new DomainException('UC091 current group member read ended with a database error');
         }
+        if($effective!==null&&count($effective)!==count($items))throw new DomainException('UC091 effective scope incomplete');
         $commercial = Uc091FrozenGroupQuoteContract::verifyCommercial(
             $quote, $items, $idpag
         );

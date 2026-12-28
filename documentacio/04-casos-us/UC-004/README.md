@@ -184,3 +184,7 @@ La #822 ja està fusionada; la UI i l'API documental específiques existeixen a 
 ### 28/12/2026 · Materialització inicial V7
 
 [DEC-UC004-MULTILINIA-ALTA-INICIAL-2026-12-28-01](../../../00-control/01-governanca/DEC-UC004-MULTILINIA-ALTA-INICIAL-2026-12-28-01.md): propietari inicial qualificat en DEV, materialització PACK/GRUP i quota USOC dins UC069/ALTA, ACK WEB recuperable. La barrera es conserva per als casos no qualificats (inclòs GRUP amb descompte addicional, famílies heterogènies o històric no conciliat). 12 PHP, 15 SQLite, 13 Node i lint PASS locals; QA real NV. Cap flag ni desplegament.
+
+### 28/12/2026 · Famílies i arrels V7
+
+[DEC-UC004-MULTILINIA-FAMILIES-2026-12-28-01](../../../00-control/01-governanca/DEC-UC004-MULTILINIA-FAMILIES-2026-12-28-01.md): materialització inicial de famílies disjuntes PACK/GRUP amb membres ordinaris, cobertura per membre, recuperació d'arrels acreditades i tarifa UC091 original separada del pendent efectiu V7. Es mantenen barreres USOC combinat, particions heterogènies sobreposades, històric no acreditat i contracte bancari opcional. Proves pures PASS; MySQL/HTTP/hosting NV, NO GO i cap flag.

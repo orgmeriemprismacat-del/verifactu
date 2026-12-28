@@ -61,6 +61,16 @@ final class Uc091FrozenGroupSnapshotEnricher
         int $idpag,
         string $requestedAmount
     ): array {
+        $payment=$legacySnapshot['payment']??null;
+        if(!is_array($payment)||self::amount($payment['amount']??null)!==self::amount($requestedAmount))
+            throw new DomainException('UC091 source payment amount changed');
+        return self::enrichOriginal($legacySnapshot,$trustedRead,$idpag);
+    }
+
+    /** Original tariff only. Effective prices must have been independently
+     * derived from locked SIF journals by the caller, never from POST. */
+    public static function enrichOriginal(array $legacySnapshot,array $trustedRead,int $idpag,?array $effective=null):array
+    {
         if ($idpag < 1 || !is_array($trustedRead['quote'] ?? null)
             || !is_array($trustedRead['scope'] ?? null)) {
             throw new DomainException('UC091 trusted WEB quote not available');
@@ -77,8 +87,7 @@ final class Uc091FrozenGroupSnapshotEnricher
         if (!is_array($items) || !array_is_list($items)
             || count($items) < 3 || count($items) > 2000
             || !is_array($payment)
-            || self::positiveId($payment['idpag'] ?? null) !== $idpag
-            || self::amount($payment['amount'] ?? null) !== self::amount($requestedAmount)) {
+            || self::positiveId($payment['idpag'] ?? null) !== $idpag) {
             throw new DomainException('UC091 source legacy group scope invalid');
         }
         $line = $quote['participant'] ?? null;
@@ -104,6 +113,12 @@ final class Uc091FrozenGroupSnapshotEnricher
             $inscription = $item['inscription'];
             $course = $item['course'];
             $inscriptionId = self::positiveId($inscription['ID'] ?? null);
+            if($effective!==null){
+                $e=$effective[$inscriptionId]??null;
+                if(!is_array($e)||!is_int($e['cap']??null)||!is_int($e['paid']??null)||$e['paid']<0
+                    ||$e['cap']<$e['paid']||$e['cap']>\Prisma\Sif\Domain\DecimalAmount::cents($unitNet))
+                    throw new DomainException('UC091 effective commercial proof is invalid');
+            }
             if (isset($ids[$inscriptionId])
                 || self::positiveId($inscription['IDPAG'] ?? null) !== $idpag
                 || ($inscription['TIPUS_INSC'] ?? null) !== 'G'
@@ -111,7 +126,10 @@ final class Uc091FrozenGroupSnapshotEnricher
                 || (string) ($inscription['CURS'] ?? '') !== ($edition['course_code'] ?? null)
                 || (string) ($inscription['ANY'] ?? '') !== (string) ($edition['year'] ?? '')
                 || (string) ($inscription['MES'] ?? '') !== ($edition['month'] ?? null)
-                || self::amount($inscription['A_PAGAR'] ?? null) !== $unitNet) {
+                || self::amount($inscription['A_PAGAR'] ?? null) !== ($effective===null?$unitNet:
+                    \Prisma\Sif\Domain\DecimalAmount::format($effective[$inscriptionId]['cap']??-1))
+                ||($effective!==null&&(!isset($effective[$inscriptionId])
+                    ||self::amount($inscription['PAGAMENT']??null)!==\Prisma\Sif\Domain\DecimalAmount::format($effective[$inscriptionId]['paid'])))) {
                 throw new DomainException('UC091 legacy participant differs from accepted tariff');
             }
             $ids[$inscriptionId] = true;
@@ -139,6 +157,7 @@ final class Uc091FrozenGroupSnapshotEnricher
             $items[$index]['inscription'] = $inscription;
             $items[$index]['course'] = $course;
         }
+        if($effective!==null&&count($effective)!==count($items))throw new DomainException('UC091 effective members changed');
         $candidate = $legacySnapshot;
         $candidate['items'] = $items;
         // A commercial-only read cannot carry forward an old bank authority.

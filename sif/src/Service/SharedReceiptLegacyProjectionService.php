@@ -135,9 +135,10 @@ final class SharedReceiptLegacyProjectionService
         $targets = $this->loadTargets($sifDb, $uuidOperation, $operation);
         $native=$this->nativeDebt($sifDb,$uuidOperation,$uuidPayment,$type,$idpag,$targets);
         if($native!==null){
+            if($native['partitions']!==[]&&$native['uncovered']!==[])throw SifException::conflict('UC004 partition includes unmaterialized products');
             if($native['partitions']!==[])return $this->syncPartitioned($sifDb,$legacyDb,$uuidOperation,$type,$idpag,$uuidPayment,$selectedIds);
-            $selected=$selectedIds??array_keys($native['targets']);$selected=array_fill_keys($selected,true);
-            $count=0;$fullyPaid=true;$roots=[];$legacySelected=[];
+            $selected=$selectedIds??array_keys(array_diff_key($native['targets'],$native['uncovered']));$selected=array_fill_keys($selected,true);
+            $count=0;$fullyPaid=$selectedIds!==null||$native['uncovered']===[];$roots=[];$legacySelected=[];
             foreach($native['roots'] as $invoice=>$members){
                 $matched=array_intersect_key($members,$selected);
                 if($matched===[])continue;
@@ -316,11 +317,13 @@ final class SharedReceiptLegacyProjectionService
             foreach($native as $uuid){
                 $a=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($db,$uuid);
                 $accounts[$uuid]=$a;
-                $family=Uc004MultilineCommercialBinding::linkedFamily($db,$a);
-                if($family!==['operation'=>$operation,'kind'=>$type,'idpag'=>$idpag])
+                if($partitions!==[])Uc004MultilineCommercialBinding::partitionFamily($db,$a);
+                $families=Uc004MultilineCommercialBinding::linkedFamilies($db,$a);
+                $family=$families[$operation]??null;
+                if(!$family||$family['kind']!==$type||$family['idpag']!==$idpag)
                     throw SifException::conflict('UC004 native commercial projection identity changed');
                 foreach($a['targets'] as $key=>$target){
-                    if($target['kind']==='ENTITY')continue;
+                    if($target['kind']==='ENTITY'||!in_array($target['id_insc'],$family['ids'],true))continue;
                     $id=$target['id_insc'];
                     if($target['kind']!=='MEMBER'||!isset($targets[$id])
                         ||(isset($partitions[$id])?!isset($partitions[$id][$uuid]):
@@ -335,12 +338,29 @@ final class SharedReceiptLegacyProjectionService
                     if(!in_array($event['kind'],['CHARGE','COMPENSATION','REFUND'],true))continue;
                     $nativeCharges[$event['uuid']]=($nativeCharges[$event['uuid']]??0)+$event['amount'];
                     $keys=$event['kind']==='REFUND'?array_column($event['refunds'],'target'):array_keys($event['allocations']);
-                    if($event['uuid']===$payment&&array_filter($keys,static fn($key)=>str_starts_with($key,'M:'))!==[])$seenPayment=true;
+                    if($event['uuid']===$payment&&array_filter($keys,static fn($key)=>str_starts_with($key,'M:')&&in_array((int)substr($key,2),$family['ids'],true))!==[])$seenPayment=true;
                 }
             }
             // No unbound member, no orphan operation receipt, and no
             // foreign allocations hidden behind an otherwise valid journal.
-            $legacyTargets=array_diff_key($targets,$resolved);
+            $uncovered=[];
+            $boundIds=[];
+            foreach($products as $p){
+                $snap=json_decode($p['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+                $id=$this->canonicalPositiveId($snap['source_id']??null);
+                if(!$id||!isset($targets[$id]))throw SifException::conflict('UC004 commercial product source invalid');
+                $boundIds[$id]=true;
+            }
+            foreach(array_diff_key($targets,$boundIds) as $id=>$t){
+                // An untouched product is not a historical root. It must not
+                // have monetary history or a claim that bypasses this graph.
+                if(InvoicePaymentLinkService::rows($db,"SELECT UUID_FACTURA FROM fact_rels WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? LIMIT 1 FOR UPDATE",[$id])!==[]
+                    ||InvoicePaymentLinkService::rows($db,"SELECT UUID_FACTURA FROM invoice_before_payment_coverage WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=? LIMIT 1 FOR UPDATE",[$id])!==[]
+                    ||InvoicePaymentLinkService::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE',[$id,$id])!==[])
+                    throw SifException::conflict('UC004 unmaterialized product contains fiscal or monetary history');
+                $uncovered[$id]=['cap'=>$t['cap'],'paid'=>0];
+            }
+            $legacyTargets=array_diff_key($targets,$resolved,$uncovered);
             foreach($partitions as $id=>$parts){
                 $legacyCap=0;
                 foreach($parts as $root=>$part)if(isset($legacy[$root]))$legacyCap+=$part['effective'];
@@ -404,9 +424,10 @@ final class SharedReceiptLegacyProjectionService
                 foreach($transfer['sides'] as $side)if(isset($legacy[$side['root']],$legacyTargets[$side['member']]))$found=true;
                 if(!$found)throw SifException::conflict('UC004 unrelated commercial transfer');
             }
+            $resolved+=$uncovered;
             ksort($resolved,SORT_NUMERIC);
             if($own)$db->commit();
-            return ['targets'=>$resolved,'roots'=>$roots,'legacy_targets'=>$legacyTargets,'accounts'=>$accounts,'partitions'=>$partitions,'operation'=>$operation,'legacy_roots'=>$legacy];
+            return ['targets'=>$resolved,'roots'=>$roots,'legacy_targets'=>$legacyTargets,'accounts'=>$accounts,'partitions'=>$partitions,'operation'=>$operation,'legacy_roots'=>$legacy,'uncovered'=>$uncovered];
         }finally{if($own&&$db->inTransaction())$db->rollBack();}
     }
 
