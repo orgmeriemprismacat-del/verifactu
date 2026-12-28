@@ -25,16 +25,16 @@
       return data;
     }
     root.replaceChildren();
-    const card=make('section',null,'manual-panel');
-    card.append(make('h3','Consultar factura'));
+    const card=make('section',null,'manual-panel manual-issued-viewer');
     const inside=make('div',null,'manual-viewer-body');
-    const nav=make('div',null,'manual-inline'),back=make('a','Crear una altra factura','manual-button manual-outline');
+    const nav=make('div',null,'manual-inline manual-viewer-nav'),back=make('a','Crear una altra factura','manual-button manual-outline');
     back.href=viewerBase;nav.append(back);
-    const form=make('form',null,'manual-inline'), label=make('label','Número de factura'), number=make('input');
+    const form=make('form',null,'manual-inline manual-viewer-search'), label=make('label','Número de factura'), number=make('input');
     number.maxLength=40;number.required=true;number.placeholder='A2026/125';label.append(number);
     const search=make('button','Cercar','manual-button');search.type='submit';form.append(label,search);
     const status=make('p',null,'manual-note');status.setAttribute('role','status');
-    const content=make('div');inside.append(nav,form,status,content);card.append(inside);root.append(card);
+    const toolbar=make('div',null,'manual-viewer-toolbar');toolbar.append(form,nav);
+    const content=make('div',null,'manual-viewer-content');inside.append(toolbar,status,content);card.append(inside);root.append(card);
     let generation=0,objectUrl=null;
     const clearPdf=()=>{if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}};
     window.addEventListener('pagehide',clearPdf);
@@ -49,28 +49,33 @@
         if(!inv||inv.uuid_factura!==uuid)throw new Error('La factura recuperada no coincideix.');
         status.textContent='';history.replaceState(null,'',viewerBase+'#invoice='+uuid);
         const title=make('div',null,'manual-viewer-title');
-        title.append(make('h2','Factura '+inv.num_visible),make('strong',money(inv.totals?.total)));
+        const heading=make('div'),total=make('div',null,'manual-viewer-total');
+        heading.append(make('h2','Factura '+inv.num_visible));
+        total.append(make('span','Import total'),make('strong',money(inv.totals?.total)));
+        title.append(heading,total);
         content.append(title);
-        const cols=make('div',null,'manual-grid'), fiscal=make('section',null,'manual-viewer-card'), state=make('section',null,'manual-viewer-card');
+        const cols=make('div',null,'manual-grid manual-viewer-overview'), fiscal=make('section',null,'manual-viewer-card'), state=make('section',null,'manual-viewer-card');
         fiscal.append(make('h4','Dades fiscals'));
         line(fiscal,'Destinatari',inv.billing?.name);line(fiscal,'NIF / CIF',inv.billing?.nif);
         line(fiscal,'Adreça',[inv.billing?.address,inv.billing?.postal_code,inv.billing?.city].filter(Boolean).join(' · ')||'—');
         line(fiscal,'Correu',inv.billing?.email);
         state.append(make('h4','Estat de la factura'));
         line(state,'Emissió',inv.data_emissio);
-        line(state,'Cobrament',({PAID:'Cobrada',PARTIAL:'Cobrada parcialment',PENDING:'Pendent de cobrament'})[inv.estat_cobrament]||inv.estat_cobrament);
+        const collectionState=inv.estat_cobrament;
+        line(state,'Cobrament',({PAID:'Cobrada',PARTIAL:'Cobrada parcialment',PENDING:'Pendent de cobrament'})[collectionState]||collectionState);
+        state.lastElementChild.lastElementChild.className='manual-state-badge '+(collectionState==='PAID'?'manual-state-confirmed':['PARTIAL','PENDING'].includes(collectionState)?'manual-state-pending':'manual-state-neutral');
         line(state,'Registre AEAT',inv.estat_aeat_registre||inv.estat_aeat_factura||inv.estat_aeat);
         cols.append(fiscal,state);content.append(cols);
-        const concepts=make('section',null,'manual-viewer-card');concepts.append(make('h4','Conceptes'));
+        const concepts=make('section',null,'manual-viewer-card manual-viewer-concepts');concepts.append(make('h4','Conceptes'));
         for(const l of data.lines||[]){line(concepts,l.CONCEPTE||'Concepte',money(l.TOTAL));if(l.DETALL)concepts.append(make('p',l.DETALL,'manual-note'));}
         content.append(concepts);
         if((data.payments||[]).length){
-          const paid=make('section',null,'manual-viewer-card');paid.append(make('h4','Moviments econòmics'));
+          const paid=make('section',null,'manual-viewer-card manual-viewer-movements');paid.append(make('h4','Moviments econòmics'));
           for(const p of data.payments)line(paid,[p.DATA_MOVIMENT,p.METODE,p.ESTAT].filter(Boolean).join(' · '),money(p.IMPORT_ASSIGNAT??p.IMPORT));
           content.append(paid);
         }
-        const docs=make('section',null,'manual-viewer-card');docs.append(make('h4','PDF de la factura'));
-        const buttons=make('div',null,'manual-inline'),docStatus=make('p',null,'manual-note');
+        const docs=make('section',null,'manual-viewer-card manual-viewer-document');docs.append(make('h4','PDF de la factura'));
+        const buttons=make('div',null,'manual-inline manual-viewer-document-actions'),docStatus=make('p',null,'manual-note');docStatus.setAttribute('role','status');
         const pdf=(data.documents||[]).filter(d=>d.TIPUS==='PDF').sort((a,b)=>Number(b.ID)-Number(a.ID))[0];
         const id=Number(pdf?.ID);const available=['READY','ARCHIVED'].includes(pdf?.ESTAT)&&Number.isSafeInteger(id)&&id>0&&id<=2147483647;
         docStatus.textContent=available?'PDF disponible.':'El PDF definitiu encara no està disponible. Actualitza l’estat quan s’hagi generat.';
@@ -106,7 +111,7 @@
         const results=Array.isArray(data.results)?data.results.filter(r=>invoiceUuidPattern.test(r.uuid_factura||'')):[];
         if(results.length===1){view(results[0].uuid_factura);return;}
         status.textContent=results.length?results.length+' factures trobades.':'No s’ha trobat cap factura.';
-        for(const r of results){const b=make('button',(r.num_visible||'Factura')+' · '+money(r.totals?.total),'manual-button manual-outline');b.type='button';b.onclick=()=>view(r.uuid_factura);content.append(b);}
+        for(const r of results){const b=make('button',(r.num_visible||'Factura')+' · '+money(r.totals?.total),'manual-button manual-outline');b.type='button';b.onclick=()=>view(r.uuid_factura);b.classList.add('manual-viewer-search-result');content.append(b);}
       }catch(e){if(token===generation)status.textContent=e.message;}
     };
     if(initialUuid)view(initialUuid);
