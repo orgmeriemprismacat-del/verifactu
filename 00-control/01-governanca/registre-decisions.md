@@ -6214,3 +6214,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-FAC044-PERFIL-SESSIO-2026-12-28-01
 
 [Perfil autenticat i pins UC080](DEC-INTRA-FAC044-PERFIL-SESSIO-2026-12-28-01.md): acord Meriem després de verificar factura contextual i nova denegació de baixa en DEV. Refresc NOM/COGNOMS/DEPARTAMENT de la fila acreditada després de credencial/rols; actor, ACL, gates i flags intactes. PHP WASM 22 comprovacions noves, suite baixa i 16 de factura PASS; #2698 preservada. Pins candidats exactes; HTTP/MySQL/PDF/FTP del canvi NV; no expedients ni moviments creats.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-FACTURES-VISOR-WEB-2026-12-28-01
+
+[Visor WEB independent del motor PDF](DEC-INTRA-CONSULTA-FACTURES-VISOR-WEB-2026-12-28-01.md): previsualització HTML aïllada i PDF separat, diagnòstics, ACL/gates i disseny corporatiu preservats. Node/PHP WASM PASS; DEV 401 i PDF real NV, cap flag activat.

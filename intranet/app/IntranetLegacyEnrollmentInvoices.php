@@ -32,7 +32,8 @@ final class IntranetLegacyEnrollmentInvoices
             $group=filter_var($rows[0]['LEGACY_GROUP']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
             $status=$group===false?'NO_REFERENCE':(($rows[0]['id']??null)===null?'MISSING_ROWS':'LINKED');
             return ['ok'=>true,'id'=>$id,'coverage'=>'LEGACY_WEB_GROUP','status'=>$status,
-                'documents'=>$status==='LINKED'?self::project($rows):[]];
+                'documents'=>$status==='LINKED'?self::project($rows):[],
+                'pdf_readiness'=>self::pdfReadiness()];
         } finally { if ($web->connexio instanceof mysqli) $web->desconectarBD(); }
     }
 
@@ -60,7 +61,7 @@ final class IntranetLegacyEnrollmentInvoices
 
     /** Faithful readable copy of the original persisted data and original issuer/template.
      * A blank or incomplete issued marker never turns a draft into an invoice. */
-    public static function html(array $row, string $logo = ''): string
+    public static function html(array $row, string $logo = '', bool $preview = false): string
     {
         if (!self::issued($row)) throw new RuntimeException('No consta una factura emesa.',409);
         $e=static fn($value): string => htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -68,8 +69,11 @@ final class IntranetLegacyEnrollmentInvoices
         $date=substr((string)$row['data'],0,10);
         $date=substr($date,8,2).'/'.substr($date,5,2).'/'.substr($date,0,4);
         $brand=$logo!==''?'<img style="max-width:210px" src="data:image/png;base64,'.$e($logo).'" alt="PrisMa">':'<strong>PrisMa</strong>';
-        return '<!DOCTYPE html><html lang="ca"><head><meta charset="UTF-8"><style>
-            @page{margin:20mm 13mm}body{font-family:DejaVu Sans,sans-serif;font-size:12px;color:#242424}
+        $previewStyle=$preview?'body{margin:20px auto;max-width:760px;padding:12px;box-sizing:border-box} @media print{body{margin:0;padding:0;max-width:none}}':'';
+        return '<!DOCTYPE html><html lang="ca"><head><meta charset="UTF-8">
+            <meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; img-src data:; style-src &apos;unsafe-inline&apos;; form-action &apos;none&apos;; base-uri &apos;none&apos;"><style>
+            @page{margin:20mm 13mm}body{font-family:DejaVu Sans,Arial,sans-serif;font-size:12px;color:#242424}
+            '.$previewStyle.'
             table{width:100%;border-collapse:collapse}td,th{padding:10px;vertical-align:top}
             .border,th{border:1px solid #486aa9}.copy{color:#486aa9;font-weight:bold}
             .concept{height:240px;white-space:pre-wrap}.footer{color:#486aa9;text-align:center;font-size:10px;margin-top:35px}
@@ -84,20 +88,44 @@ final class IntranetLegacyEnrollmentInvoices
             <p class="footer">Associació per al Desenvolupament Infantil i Familiar PrisMa<br>G17881988 · C. Sant Hipòlit, 16, bxs. 2a - 17003 GIRONA · 972 21 75 65 · www.prisma.cat</p></body></html>';
     }
 
+    /** A preflight, not a claim that the hosting renderer has been tested. */
+    public static function pdfReadiness(): string
+    {
+        if (!is_file(dirname(__DIR__).'/vendor/autoload.php')) return 'VENDOR_MISSING';
+        if (!is_file(__DIR__.'/assets/legacy-invoice-logo.png')) return 'LOGO_MISSING';
+        if (!extension_loaded('dom') || !extension_loaded('mbstring')) return 'PHP_EXTENSIONS_MISSING';
+        return 'READY';
+    }
+
+    /** For isolated HTML preview and PDF, use precisely the same original data/template. */
+    private static function logo(): string
+    {
+        $path=__DIR__.'/assets/legacy-invoice-logo.png';
+        if (!is_readable($path)) return '';
+        $bytes=file_get_contents($path);
+        return is_string($bytes) && $bytes!=='' ? base64_encode($bytes) : '';
+    }
+
+    public static function preview(array $row): string
+    {
+        return self::html($row,self::logo(),true);
+    }
+
     public static function pdf(array $row): string
     {
-        $root=dirname(__DIR__);
-        if (!is_file($root.'/vendor/autoload.php') || !is_file(__DIR__.'/assets/legacy-invoice-logo.png'))
+        if (self::pdfReadiness()!=='READY')
             throw new RuntimeException('Motor PDF històric WEB no disponible.',503);
-        require_once $root.'/vendor/autoload.php';
-        $logo=file_get_contents(__DIR__.'/assets/legacy-invoice-logo.png');
-        if ($logo===false || $logo==='') throw new RuntimeException('Marca de la còpia WEB no disponible.',503);
+        require_once dirname(__DIR__).'/vendor/autoload.php';
+        if (!class_exists(\Dompdf\Dompdf::class) || !class_exists(\Dompdf\Options::class))
+            throw new RuntimeException('Motor PDF històric WEB no disponible.',503);
+        $logo=self::logo();
+        if ($logo==='') throw new RuntimeException('Marca de la còpia WEB no disponible.',503);
         $options=new \Dompdf\Options();
         $options->setIsRemoteEnabled(false);
         $options->setIsPhpEnabled(false);
         $options->setIsJavascriptEnabled(false);
         $pdf=new \Dompdf\Dompdf($options);
-        $pdf->loadHtml(self::html($row,base64_encode($logo)),'UTF-8');
+        $pdf->loadHtml(self::html($row,$logo),'UTF-8');
         $pdf->setPaper('A4','portrait');
         $pdf->render();
         $bytes=$pdf->output();

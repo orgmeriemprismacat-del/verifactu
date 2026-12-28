@@ -7,9 +7,9 @@ const slice=source.slice(source.indexOf('    function legacyInvoicePanel('),sour
 assert(slice.length>100);
 const made=[], requests=[];
 let flag=true, pdfChannel='READY';
-const downloads=[], revoked=[], fetches=[];
+const downloads=[], revoked=[], fetches=[], saved=[];
 function node(key) {
-    const n={key,value:'',length:1,0:{isConnected:true},children:[],handlers:{},disabled:false,
+    const n={key,value:'',length:1,0:{isConnected:true,focus(){}},children:[],handlers:{},disabled:false,
         appendTo(parent){parent.append(this);return this;},insertAfter(parent){parent.append(this);return this;},insertBefore(parent){parent.append(this);return this;},
         append(...items){items.forEach(i=>this.children.push(i));return this;},
         empty(){this.children=[];this.value='';return this;},
@@ -24,7 +24,8 @@ function $(key='') {
 }
 const c=vm.createContext({$,academicEnrollmentId:'42',currentDni:'TEST',academicDetailVersion:1,academicDetailActive:true,
     economicRequest:null,csrf:'test-csrf',api:'/ajax/alumnes/consulta.php',errorMessage:(_,fallback)=>fallback,
-    window:{AbortController, setTimeout, clearTimeout, fetch(url,opts){return new Promise(resolve=>fetches.push({url,opts,resolve}));},
+    document:{createElement(){return {click(){saved.push(this.download)},remove(){}}},body:{appendChild(){}}},
+    window:{AbortController, setTimeout(fn,ms){const t=setTimeout(fn,ms);if(ms===15000)t.unref();return t;}, clearTimeout, fetch(url,opts){return new Promise(resolve=>fetches.push({url,opts,resolve}));},
         URL:{createObjectURL(){downloads.push('blob:fixture');return 'blob:fixture';},revokeObjectURL(url){revoked.push(url);}}},
     read(action,data){
         const r={action,data,done(f){this.success=f;return this;},fail(f){this.failure=f;return this;},always(f){this.final=f;return this;},
@@ -173,31 +174,53 @@ async function testLegacyViewer(){
     c.legacyInvoicePanel(node('legacy-panel'));
     assert.equal(requests.at(-1).action,'legacy_enrollment_invoices');
     assert.deepEqual(JSON.parse(JSON.stringify(requests.at(-1).data)),{id:'42',dni:'TEST'});
-    const response={ok:true,id:42,coverage:'LEGACY_WEB_GROUP',status:'LINKED',documents:[
+    const response={ok:true,id:42,coverage:'LEGACY_WEB_GROUP',status:'LINKED',pdf_readiness:'READY',documents:[
         {id:101,reference:'LEGACY/A',date:'2023-10-12',total:'90.00',rectificative:false,copy_available:true},
         {id:102,reference:'LEGACY/R',date:'2023-11-12',total:'-90.00',rectificative:true,copy_available:true},
         {id:103,reference:'DRAFT',date:'2023-12-12',total:'90.00',rectificative:false,copy_available:false}]};
     requests.at(-1).resolve(response);
     const legacyContent=made.filter(n=>n.key.includes('v3-history-content')).at(-1);
+    const legacyStatus=made.filter(n=>n.key.includes('class="small mb-2"')&&n.key.includes('role="status"')).at(-1);
     assert.match(flatten(legacyContent),/LEGACY\/R · Rectificativa/);
     assert.match(flatten(legacyContent),/No consta emesa o completa/);
     const view=made.filter(n=>n.key.includes('>Veure factura<')).at(-1);
     view.handlers.click();
-    assert.equal(fetches.at(-1).url,'/ajax/alumnes/consulta.php?action=legacy_enrollment_invoice_pdf');
+    assert.equal(fetches.at(-1).url,'/ajax/alumnes/consulta.php?action=legacy_enrollment_invoice_preview');
     assert.deepEqual(JSON.parse(fetches.at(-1).opts.body),{id:'42',dni:'TEST',document_id:'102'});
     const before=downloads.length;
     fetches.at(-1).resolve({ok:false,status:403,headers:{get:()=> 'application/json'}});
     await new Promise(resolve=>setImmediate(resolve));
     assert.equal(downloads.length,before,'legacy JSON cannot open a viewer');
+    const html='<!DOCTYPE html><html><meta http-equiv="Content-Security-Policy"><body>Factura TEST</body></html>';
     view.handlers.click();
-    fetches.at(-1).resolve({ok:true,headers:{get:()=> 'application/pdf'},blob:()=>Promise.resolve({})});
+    fetches.at(-1).resolve({ok:true,headers:{get:()=> 'text/html; charset=utf-8'},text:()=>Promise.resolve(html)});
     await new Promise(resolve=>setImmediate(resolve));
-    assert.equal(made.filter(n=>n.key.includes('Visor de còpia de factura històrica')).at(-1).src,'blob:fixture');
+    const frame=made.filter(n=>n.key.includes('Visor de còpia de factura històrica')).at(-1);
+    assert.equal(frame.srcdoc,html);assert.match(frame.key,/sandbox=""/);
     made.filter(n=>n.key.includes('>Tanca el visor<')).at(-1).handlers.click();
+    const download=made.filter(n=>n.key.includes('>Descarregar PDF<')).at(-1);
+    download.handlers.click();
+    assert.equal(fetches.at(-1).url,'/ajax/alumnes/consulta.php?action=legacy_enrollment_invoice_pdf');
+    fetches.at(-1).resolve({ok:true,headers:{get:()=> 'application/pdf'},blob:()=>Promise.resolve(new Blob(['not a PDF']))});
+    await new Promise(resolve=>setImmediate(resolve));assert.equal(saved.length,0);
+    download.handlers.click();
+    fetches.at(-1).resolve({ok:true,headers:{get:()=> 'application/pdf'},blob:()=>Promise.resolve(new Blob(['%PDF-1.4 fixture']))});
+    await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(saved,['factura-historica-102.pdf']);
     const refresh=made.filter(n=>n.key.includes('Actualitza l’històric WEB')).at(-1);
     refresh.handlers.click();
+    requests.at(-1).resolve({...response,pdf_readiness:'VENDOR_MISSING'});
+    assert.match(flatten(legacyContent),/Falta el motor PDF/);
+    const noPdfDownload=made.filter(n=>n.key.includes('>Descarregar PDF<')).at(-1);
+    const noPdfView=made.filter(n=>n.key.includes('>Veure factura<')).at(-1);
+    assert.equal(noPdfDownload.disabled,true);
+    noPdfView.handlers.click();
+    fetches.at(-1).resolve({ok:true,headers:{get:()=> 'text/html'},text:()=>Promise.resolve(html)});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(made.filter(n=>n.key.includes('Visor de còpia de factura històrica')).at(-1).srcdoc,html);
+    assert.equal(noPdfDownload.disabled,true,'preview never enables unavailable download');
+    refresh.handlers.click();
     requests.at(-1).resolve({...response,status:'MISSING_ROWS',documents:[]});
-    assert.match(made.filter(n=>n.key.includes('role="status"')&&n.key.includes('<p')).at(-1).value,/no hi ha documents/);
+    assert.match(legacyStatus.value,/no hi ha documents/);
     refresh.handlers.click();c.academicDetailVersion++;requests.at(-1).resolve(response);
     assert.equal(legacyContent.children.length,0,'legacy response stale after changing enrollment');
 }

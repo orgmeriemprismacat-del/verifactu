@@ -1432,10 +1432,6 @@
         var legacyReady = $('meta[name="prisma-legacy-enrollment-invoices"]').attr('content') === '1';
         var sifReady = queryReady || $('meta[name="prisma-enrollment-invoices"]').attr('content') === '1';
         if (!sifReady && !legacyReady) {
-            if (fullPage) {
-                window.location.assign('/alumnes/factura/#/enrollment/' + id);
-                return;
-            }
             notice('No hi ha cap canal de consulta de factures autoritzat en aquest entorn.', true);
             return;
         }
@@ -1491,42 +1487,66 @@
         function current(){return academicDetailActive && String(academicEnrollmentId)===id &&
             currentDni===student && academicDetailVersion===version && panel[0].isConnected;}
         function date(value){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(value);return m?m[3]+'/'+m[2]+'/'+m[1]:value;}
-        function pdf(row, preview, button, download) {
-            if (!current() || button.prop('disabled')) return;
+        function openCopy(row, preview, button, download, pdfReady) {
+            if (!current() || (preview?button:download).prop('disabled') || (!preview&&!pdfReady)) return;
             releaseEnrollmentInvoicePreview();
-            var controller=new window.AbortController();
+            var controller=new window.AbortController(), timedOut=false;
             enrollmentInvoicePdfRequest=controller;
             button.prop('disabled',true);download.prop('disabled',true);
-            status.text('Carregant la còpia històrica WEB…');
-            var timeout=window.setTimeout(function(){controller.abort();},40000);
-            window.fetch(api+'?action=legacy_enrollment_invoice_pdf',{
+            status.text(preview?'Carregant la còpia històrica WEB…':'Preparant el PDF històric WEB…');
+            var timeout=window.setTimeout(function(){timedOut=true;controller.abort();},40000);
+            var failure='No s’ha pogut obrir la còpia WEB. Torna-ho a provar.';
+            var action=preview?'legacy_enrollment_invoice_preview':'legacy_enrollment_invoice_pdf';
+            window.fetch(api+'?action='+action,{
                 method:'POST',credentials:'same-origin',signal:controller.signal,
                 headers:{'Content-Type':'application/json; charset=utf-8','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
                 body:JSON.stringify({id:id,dni:student,document_id:String(row.id)})
             }).then(function(response){
-                if (!response.ok || !/^application\/pdf(?:;|$)/i.test(response.headers.get('Content-Type')||'')) throw new Error('PDF unavailable');
-                return response.blob();
-            }).then(function(blob){
+                var expected=preview?/^text\/html(?:;|$)/i:/^application\/pdf(?:;|$)/i;
+                if (!response.ok || !expected.test(response.headers.get('Content-Type')||'')) {
+                    var reasons={401:'La sessió ha caducat. Torna a entrar a la intranet.',
+                        403:'Accés a la còpia WEB denegat. Comprova els permisos de lectura.',
+                        404:'La còpia WEB no està disponible per a aquesta matrícula.',
+                        409:'El document WEB ha canviat. Actualitza l’històric.',
+                        503:preview?'Consulta WEB temporalment no disponible.':'Motor PDF o consulta WEB temporalment no disponible.'};
+                    failure=reasons[response.status]||'El servei no ha retornat el document esperat.';
+                    throw new Error('Document unavailable');
+                }
+                if (preview) return response.text().then(function(html){
+                    if (typeof html!=='string' || !html.startsWith('<!DOCTYPE html>') || !html.includes('Content-Security-Policy'))
+                        throw new Error('Invalid HTML');
+                    return html;
+                });
+                return response.blob().then(function(blob){
+                    return blob.slice(0,5).text().then(function(signature){
+                        if (signature!=='%PDF-') throw new Error('Invalid PDF');
+                        return blob;
+                    });
+                });
+            }).then(function(documentData){
                 if (!current() || controller.signal.aborted || enrollmentInvoicePdfRequest!==controller) return;
-                var url=window.URL.createObjectURL(blob);
                 if (preview) {
-                    enrollmentInvoicePreviewUrl=url;
                     enrollmentInvoicePreview=$('<section class="v12-invoice-preview"></section>').appendTo(content);
-                    enrollmentInvoicePreview.append($('<h4 class="h6"></h4>').text('Còpia WEB · '+row.reference));
-                    enrollmentInvoicePreview.append($('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Tanca el visor</button>').on('click',releaseEnrollmentInvoicePreview));
-                    enrollmentInvoicePreview.append($('<iframe title="Visor de còpia de factura històrica" class="v12-invoice-frame"></iframe>').attr('src',url));
+                    var head=$('<div class="v12-invoice-preview-head"></div>').appendTo(enrollmentInvoicePreview);
+                    head.append($('<h4 class="h6"></h4>').text('Còpia WEB · '+row.reference));
+                    var close=$('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Tanca el visor</button>')
+                        .on('click',function(){releaseEnrollmentInvoicePreview();button[0].focus();});
+                    head.append(close);
+                    // Sandboxed HTML cannot access the parent, run script, submit or navigate.
+                    enrollmentInvoicePreview.append($('<iframe title="Visor de còpia de factura històrica" class="v12-invoice-frame" sandbox="" referrerpolicy="no-referrer"></iframe>').attr('srcdoc',documentData));
                 } else {
+                    var url=window.URL.createObjectURL(documentData);
                     var link=document.createElement('a');link.href=url;link.download='factura-historica-'+row.id+'.pdf';
                     document.body.appendChild(link);link.click();link.remove();
                     window.setTimeout(function(){window.URL.revokeObjectURL(url);},15000);
                 }
                 status.text('Còpia de la factura original WEB, sense nova emissió.');
             }).catch(function(){
-                if (current() && enrollmentInvoicePdfRequest===controller) status.text('No s’ha pogut obrir la còpia WEB. Comprova els permisos, el motor PDF i la vinculació de la matrícula.');
+                if (current() && enrollmentInvoicePdfRequest===controller) status.text(timedOut?'El servei WEB no ha respost dins del termini.':failure);
             }).finally(function(){
                 window.clearTimeout(timeout);
                 if (enrollmentInvoicePdfRequest===controller) enrollmentInvoicePdfRequest=null;
-                if (current()) {button.prop('disabled',false);download.prop('disabled',false);}
+                if (current()) {button.prop('disabled',false);download.prop('disabled',!pdfReady);}
             });
         }
         function load(){
@@ -1536,17 +1556,23 @@
             read('legacy_enrollment_invoices',{id:id,dni:student},true).done(function(result){
                 if (!current()) return;
                 if (!result || result.ok!==true || result.id!==Number(id) || result.coverage!=='LEGACY_WEB_GROUP' ||
-                    !['NO_REFERENCE','MISSING_ROWS','LINKED'].includes(result.status) || !Array.isArray(result.documents) || !result.documents.every(function(row){return row &&
+                    !['NO_REFERENCE','MISSING_ROWS','LINKED'].includes(result.status) ||
+                    !['READY','VENDOR_MISSING','LOGO_MISSING','PHP_EXTENSIONS_MISSING'].includes(result.pdf_readiness) || !Array.isArray(result.documents) || !result.documents.every(function(row){return row &&
                         Number.isInteger(row.id) && row.id>0 && row.id<=2147483647 && typeof row.reference==='string' &&
                         typeof row.date==='string' && typeof row.total==='string' && typeof row.rectificative==='boolean' && typeof row.copy_available==='boolean';})) {
                     status.text('Resposta WEB no acreditada.');return;
                 }
                 if (!result.documents.length) {
-                    status.text(result.status==='NO_REFERENCE'?'La matrícula no té FACTURA_RELACIONADA a WEB.':
+                    status.text(result.status==='NO_REFERENCE'?'No hi ha factures històriques vinculades a aquesta matrícula.':
                         result.status==='MISSING_ROWS'?'Hi ha una referència de facturació WEB, però no hi ha documents a factures.':'No consten documents al grup original WEB.');
                     return;
                 }
                 status.text(result.documents.length+' document'+(result.documents.length===1?'':'s')+' al grup original WEB. No acredita una vinculació fiscal SIF.');
+                var pdfReady=result.pdf_readiness==='READY';
+                if (!pdfReady && result.documents.some(function(row){return row.copy_available;})) {
+                    var diagnostics={VENDOR_MISSING:'Falta el motor PDF a la intranet.',LOGO_MISSING:'Falta el logotip original del document.',PHP_EXTENSIONS_MISSING:'Falten extensions PHP del motor PDF.'};
+                    content.append($('<p class="v12-invoice-diagnostic" role="status"></p>').text(diagnostics[result.pdf_readiness]+' Pots veure la còpia WEB, però no descarregar-la en PDF.'));
+                }
                 var list=$('<ul class="v12-invoice-list"></ul>').appendTo(content);
                 result.documents.forEach(function(row){
                     var item=$('<li></li>').appendTo(list), detail=$('<div class="v12-invoice-detail"></div>').appendTo(item);
@@ -1556,7 +1582,8 @@
                     if (row.copy_available) {
                         var view=$('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Veure factura</button>');
                         var download=$('<button type="button" class="btn btn-outline-primary btn-sm v12-invoice-secondary">Descarregar PDF</button>');
-                        view.on('click',function(){pdf(row,true,view,download);});download.on('click',function(){pdf(row,false,view,download);});
+                        view.on('click',function(){openCopy(row,true,view,download,pdfReady);});
+                        download.prop('disabled',!pdfReady).on('click',function(){openCopy(row,false,view,download,pdfReady);});
                         item.append($('<div class="v12-invoice-actions"></div>').append(view,download));
                     }
                 });

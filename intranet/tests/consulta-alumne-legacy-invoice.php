@@ -16,3 +16,6 @@ check(str_contains($html,'&lt;script&gt;') && !str_contains($html,'<script>') &&
 try { IntranetLegacyEnrollmentInvoices::html($draft); throw new LogicException('draft accepted'); } catch (RuntimeException $e) {check($e->getCode()===409,'draft rejected by document renderer');}
 try { IntranetLegacyEnrollmentInvoices::project([$row,$row]); throw new LogicException('duplicate accepted'); } catch (RuntimeException $e) {check($e->getCode()===409,'duplicate ID refused');}
 try { IntranetLegacyEnrollmentInvoices::project(array_fill(0,51,$row)); throw new LogicException('limit accepted'); } catch (RuntimeException $e) {check($e->getCode()===409,'no silent truncation');}
+
+check(str_contains(IntranetLegacyEnrollmentInvoices::preview($row),'Content-Security-Policy'),'HTML preview independent of PDF renderer with CSP');
+check(in_array(IntranetLegacyEnrollmentInvoices::pdfReadiness(),['READY','VENDOR_MISSING','LOGO_MISSING','PHP_EXTENSIONS_MISSING'],true),'fixed PDF readiness diagnostic');
