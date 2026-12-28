@@ -16,3 +16,5 @@
 
 ## Ajornats
 Famílies heterogènies complexes, particions fiscals sobreposades, conciliacions històriques excepcionals i devolucions/compensacions multiarrel complexes. Sense canvi d'abast.
+
+**Seguiment QA després de #2638:** 36/36 asserts PHP del propietari inicial V7 i contracte TPV parcial PASS; la prova aïllada de frontera PDF no carregava Uc004InvoicePresentation des del desglossament previ. Afegida dependència explícita de la fixture; contracte PDF PASS. És la prova de frontera existent, no el render tFPDF amb fonts, ni un visor HTTP real. QA DEV NV.
