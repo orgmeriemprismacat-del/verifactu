@@ -123,7 +123,7 @@ final class PendingRefundIntakePreparation
             self::requireValid(($root['uuid_payment']??null)===$payment
                 && ($root['uuid_factura']??null)===($r['invoice']??null)
                 && ($root['line_id']??null)===($r['line_id']??null)
-                && ($root['root_movement_uuid']??null)===$lot && !isset($root['incoming_transfer_uuid']));
+                && ($root['root_movement_uuid']??null)===$lot && !isset($root['incoming_transfer_uuid']) && !isset($root['compensation_receipt_uuid']));
             $take=min($left,$view['available_by_lot'][$lot]??0);
             if ($take>0) {$out[$lot]=$take;$left-=$take;}
         }
@@ -257,7 +257,7 @@ final class PendingRefundIntakePreparation
             self::requireValid(is_int($cents) && $cents>0
                 && $cents<=($view['available_by_lot'][$lot]??0)
                 && ($root['uuid_payment']??null)===$decision['uuid_payment']
-                && !isset($root['incoming_transfer_uuid'])
+                && !isset($root['incoming_transfer_uuid']) && !isset($root['compensation_receipt_uuid'])
                 && $cents<= $view['available_cents']-$requested);
             $invoice??=$root['uuid_factura'];$line??=$root['line_id'];
             self::requireValid($invoice===$root['uuid_factura'] && $line===$root['line_id']);
@@ -266,7 +266,7 @@ final class PendingRefundIntakePreparation
         }
         foreach ($roots as $lot=>$root) {
             if (($root['uuid_payment']??null)===$decision['uuid_payment'] && ($root['uuid_factura']??null)===$invoice
-                && ($root['line_id']??null)===$line && !isset($root['incoming_transfer_uuid']))
+                && ($root['line_id']??null)===$line && !isset($root['incoming_transfer_uuid']) && !isset($root['compensation_receipt_uuid']))
                 $eligible=min($view['available_cents'],$eligible+($view['available_by_lot'][$lot]??0));
         }
         // A duplicate must have another *currently held and verified* original
@@ -277,7 +277,7 @@ final class PendingRefundIntakePreparation
             $other=0;
             foreach ($roots as $lot=>$root) {
                 if (($root['uuid_payment']??null)===$decision['duplicate_of'] && ($root['uuid_factura']??null)===$invoice
-                    && ($root['line_id']??null)===$line && !isset($root['incoming_transfer_uuid'])) {
+                    && ($root['line_id']??null)===$line && !isset($root['incoming_transfer_uuid']) && !isset($root['compensation_receipt_uuid'])) {
                     $other+=max(0,($root['remaining_cents']??0)-($held[$lot]??0));
                 }
             }

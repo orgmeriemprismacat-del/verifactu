@@ -95,21 +95,28 @@ final class Uc004MultilineEconomicJournal
 
     private static function nativeReceipt(PDO $db,array $origin,array $event):void
     {
-        $uuid=$event['uuid'];$root=$origin['uuid'];$kind=$event['kind'];
+        $uuid=$event['uuid'];$root=$origin['uuid'];$kind=$event['kind'];$incoming=in_array($kind,['CHARGE','COMPENSATION'],true);
         $payment=self::one($db,'SELECT UUID_PAYMENT,TIPUS_MOVIMENT,ESTAT,IMPORT FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
         $allocations=self::rows($db,'SELECT UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
         $sum=0;$own=0;$invoiceParts=[];
         foreach($allocations as $allocation){
             $id=$allocation['UUID_FACTURA'];$amount=Plan::cents((string)$allocation['IMPORT_ASSIGNAT']);
-            if(isset($invoiceParts[$id])||$amount<=0||!in_array($allocation['TIPUS_ASSIGNACIO'],$kind==='CHARGE'?['INVOICE_PAYMENT','INSTALLMENT_PAYMENT']:['INVOICE_REFUND'],true))
+            if(isset($invoiceParts[$id])||$amount<=0||!in_array($allocation['TIPUS_ASSIGNACIO'],match($kind){'CHARGE'=>['INVOICE_PAYMENT','INSTALLMENT_PAYMENT'],'COMPENSATION'=>['CREDIT_COMPENSATION'],default=>['INVOICE_REFUND']},true))
                 throw SifException::conflict('UC004 ambiguous native receipt allocation');
             $invoiceParts[$id]=$amount;$sum+=$amount;if($id===$root)$own=$amount;
         }
         if($payment['TIPUS_MOVIMENT']!==$kind||$payment['ESTAT']!=='CONFIRMED'
             ||Plan::cents((string)$payment['IMPORT'])!==$sum||$own!==($event['amount']??null)||$own===0)
             throw SifException::conflict('UC004 native receipt does not conserve attributed amount');
+        if($kind==='COMPENSATION'){
+            $p=self::one($db,'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$uuid]);
+            $credit=self::one($db,'SELECT UUID_CREDIT,IMPORT_ORIGINAL FROM credit_balance WHERE UUID_CREDIT=? FOR UPDATE',[$event['credit_uuid']]);
+            if($p['METODE']!=='COMPENSACIO'||!\Prisma\Sif\Domain\CreditCompensationReceiptIdentity::matches($p,$credit['UUID_CREDIT'])
+                ||self::rows($db,"SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND (UUID_CREDIT IS NULL OR UUID_CREDIT<>?)",[$uuid,$credit['UUID_CREDIT']])!==[])
+                throw SifException::conflict('UC004 compensation backing identity differs');
+        }
         $expected=[]; $refundRoots=[];
-        if($kind==='CHARGE'){
+        if($incoming){
             foreach($event['allocations'] as $target=>$amount)
                 if(str_starts_with($target,'M:'))$expected[$target]=$amount;
         }else{
@@ -127,10 +134,10 @@ final class Uc004MultilineEconomicJournal
                 if(!isset($invoiceParts[$m['UUID_FACTURA']]))throw SifException::conflict('UC004 receipt has an orphan fund lot');
                 continue;
             }
-            $target='M:'.($kind==='CHARGE'?$m['ID_INSC_DESTI']:$m['ID_INSC_ORIGEN']);
-            if($m['MOVEMENT_TYPE']!==($kind==='CHARGE'?'EXTERNAL_ALLOCATION':'REFUND_EXIT')
+            $target='M:'.($incoming?$m['ID_INSC_DESTI']:$m['ID_INSC_ORIGEN']);
+            if($m['MOVEMENT_TYPE']!==(match($kind){'CHARGE'=>'EXTERNAL_ALLOCATION','COMPENSATION'=>'COMPENSATION_ALLOCATION',default=>'REFUND_EXIT'})
                 ||$m['UUID_FACTURA']!==$root
-                ||($kind==='CHARGE'&&(int)$m['ID_FACTURA_LINIA']!==$origin['course_line_id'])
+                ||($incoming&&(int)$m['ID_FACTURA_LINIA']!==$origin['course_line_id'])
                 ||($kind==='REFUND'&&$m['ID_FACTURA_LINIA']!==null&&(int)$m['ID_FACTURA_LINIA']!==$origin['course_line_id'])
                 ||!isset($expected[$target]))
                 throw SifException::conflict('UC004 receipt member lot does not belong to original fiscal line');
@@ -142,7 +149,7 @@ final class Uc004MultilineEconomicJournal
                     WHERE p.UUID_MOVEMENT=? AND p.RELATION_TYPE='CONSUMES' FOR UPDATE",[$m['UUID_MOVEMENT']]);
                 $sum=0;
                 foreach($sources as $source){
-                    if($source['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||$source['UUID_FACTURA']!==$root
+                    if(!in_array($source['MOVEMENT_TYPE'],['EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION'],true)||$source['UUID_FACTURA']!==$root
                         ||(int)$source['ID_FACTURA_LINIA']!==$origin['course_line_id']||'M:'.$source['ID_INSC_DESTI']!==$target)
                         throw SifException::conflict('UC004 non-native refund source requires specialized fund owner');
                     $key=$source['UUID_PAYMENT'].'|'.$target;$part=Plan::cents((string)$source['IMPORT']);
@@ -153,6 +160,37 @@ final class Uc004MultilineEconomicJournal
         }
         ksort($actual);ksort($expected);ksort($actualRoots);ksort($refundRoots);
         if($actual!==$expected||$actualRoots!==$refundRoots)throw SifException::conflict('UC004 native member lots do not match attribution');
+    }
+
+    private static function nativeCreditExit(PDO $db,array $origin,array $event):void
+    {
+        $uuid=$event['uuid'];$root=$origin['uuid'];
+        $credit=self::one($db,'SELECT * FROM credit_balance WHERE UUID_CREDIT=? FOR UPDATE',[$uuid]);
+        if(!$credit||$credit['UUID_FACTURA_ORIGEN']!==$root||$credit['SOURCE_TYPE']!=='RECTIFICATION'||$credit['UUID_FACTURA_RECTIFICATIVA']!==$event['rectification_uuid']
+            ||Plan::cents((string)$credit['IMPORT_ORIGINAL'])!==$event['amount'])
+            throw SifException::conflict('UC004 credit origin differs');
+        $exit=self::one($db,"SELECT * FROM enrollment_fund_movement WHERE UUID_CREDIT=? AND MOVEMENT_TYPE='CREDIT_CREATE' FOR UPDATE",[$uuid]);
+        $target='M:'.$exit['ID_INSC_ORIGEN'];
+        if(!$exit||$exit['UUID_FACTURA']!==$root||$exit['UUID_PAYMENT']!==null||$exit['ID_INSC_DESTI']!==null
+            ||Plan::cents((string)$exit['IMPORT'])!==$event['amount'])
+            throw SifException::conflict('UC004 credit exit differs');
+        $actual=[];
+        foreach(self::rows($db,"SELECT p.IMPORT,m.UUID_FACTURA,m.UUID_PAYMENT,m.MOVEMENT_TYPE,m.ID_FACTURA_LINIA,m.ID_INSC_DESTI
+            FROM enrollment_fund_movement_provenance p JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=p.UUID_SOURCE_MOVEMENT
+            WHERE p.UUID_MOVEMENT=? AND p.RELATION_TYPE='CONSUMES' FOR UPDATE",[$exit['UUID_MOVEMENT']]) as $part){
+            if($part['UUID_FACTURA']!==$root||!in_array($part['MOVEMENT_TYPE'],['EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION'],true)
+                ||(int)$part['ID_FACTURA_LINIA']!==$origin['course_line_id']||'M:'.$part['ID_INSC_DESTI']!==$target)
+                throw SifException::conflict('UC004 credit exit crosses its member scope');
+            $pay=$part['UUID_PAYMENT'];$actual[$pay]=($actual[$pay]??0)+Plan::cents((string)$part['IMPORT']);
+        }
+        $expected=[];
+        foreach($event['refunds'] as $slice){
+            if($slice['target']!==$target)throw SifException::conflict('UC004 credit member differs');
+            $expected[$slice['charge_uuid']]=$slice['amount'];
+        }
+        ksort($actual);ksort($expected);
+        if($actual!==$expected||array_sum($actual)!==$event['amount'])
+            throw SifException::conflict('UC004 credit exit lacks exact original lot provenance');
     }
 
     private static function nativeCorrection(PDO $db,array $origin,array $event,array $effect):void
@@ -196,12 +234,14 @@ final class Uc004MultilineEconomicJournal
         }
         if($candidate!==null&&!$reused)$events[]=$candidate;
         Plan::replay($origin['targets'],$events);
-        $ids=[];$docs=[];$prefix=[];
+        $ids=[];$docs=[];$credits=[];$prefix=[];
         foreach($events as $e){
             $prefix[]=$e;
             if($e['kind']==='CORRECTION'){
                 $state=Plan::replay($origin['targets'],$prefix);
                 self::nativeCorrection($db,$origin,$e,$state['last_correction']);$docs[]=$e['uuid'];
+            }elseif($e['kind']==='CREDIT_CREATE'){
+                self::nativeCreditExit($db,$origin,$e);$credits[]=$e['uuid'];
             }else{
                 self::nativeReceipt($db,$origin,$e);$ids[]=$e['uuid'];
             }
@@ -210,6 +250,9 @@ final class Uc004MultilineEconomicJournal
         // Reject unjournalled native operations rather than infer ownership.
         $native=array_column(self::rows($db,'SELECT UUID_PAYMENT FROM payment_allocation WHERE UUID_FACTURA=? FOR UPDATE',[$origin['uuid']]),'UUID_PAYMENT');
         $rects=array_column(self::rows($db,'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? FOR UPDATE',[$origin['uuid']]),'UUID_FACTURA_RECTIFICATIVA');
+        $nativeCredits=array_column(self::rows($db,"SELECT UUID_CREDIT FROM enrollment_fund_movement WHERE UUID_FACTURA=? AND MOVEMENT_TYPE='CREDIT_CREATE' FOR UPDATE",[$origin['uuid']]),'UUID_CREDIT');
+        sort($nativeCredits);sort($credits);
+        if($nativeCredits!==$credits)throw SifException::conflict('UC004 unjournalled credit exit');
         sort($native);sort($ids);sort($rects);sort($docs);
         if($native!==$ids||$rects!==$docs)throw SifException::conflict('UC004 unjournalled native economic operations');
         return ['state'=>$state,'reused'=>$reused,'events'=>$events];

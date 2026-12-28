@@ -1843,6 +1843,16 @@ final class PendingRefundCases
                 && CourseReceiptOwnershipJournal::uuid($root['root_movement_uuid']??null)
                 && is_int($root['root_enrollment_id']??null) && $root['root_enrollment_id']>0
                 && is_int($root['remaining_cents']??null) && $root['remaining_cents']>=$part);
+            if(isset($root['compensation_receipt_uuid'])){
+                self::requireValid($root['compensation_receipt_uuid']===$root['uuid_payment']
+                    &&$root['root_movement_uuid']===$lot&&$root['root_enrollment_id']===$enrollment
+                    &&is_array($root['physical_roots']??null)&&$root['physical_roots']!==[]);
+                foreach($root['physical_roots'] as $physical){
+                    self::requireValid(CourseReceiptOwnershipJournal::uuid($physical['uuid_payment']??null));
+                    if(($physical['root_enrollment_id']??null)===$enrollment)$byPayment[$physical['uuid_payment']]=true;
+                }
+                $byPayment[$root['uuid_payment']]=true;continue;
+            }
             if (isset($root['incoming_transfer_uuid'])) {
                 self::requireValid($root['incoming_transfer_uuid']===$lot
                     && $root['root_movement_uuid']!==$lot);

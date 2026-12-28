@@ -124,7 +124,14 @@ final class Uc004MultilineWebProjection
         $orders=[];
         foreach($receipts as $r){
             $event=$known[$r['UUID_PAYMENT']]??null;
-            if($event===null||($event['kind']==='CHARGE'&&!array_filter(array_keys($event['allocations']),static fn($key)=>str_starts_with($key,'M:')&&($account['targets'][$key]['idpag']??null)===$idpag)))
+            if($event===null){
+                $alloc=InvoicePaymentLinkService::rows($sif,'SELECT UUID_FACTURA FROM payment_allocation WHERE UUID_PAYMENT=? FOR UPDATE',[$r['UUID_PAYMENT']]);
+                if($alloc===[])throw SifException::conflict('UC004 original IDPAG requires receipt reconciliation');
+                foreach($alloc as $foreign){
+                    $proof=self::closedMemberRoot($sif,$foreign['UUID_FACTURA'],$id);
+                    if(!isset($proof['events'][$r['UUID_PAYMENT']]))throw SifException::conflict('UC004 original IDPAG requires receipt reconciliation');
+                }
+            }elseif(in_array($event['kind'],['CHARGE','COMPENSATION'],true)&&!array_filter(array_keys($event['allocations']),static fn($key)=>str_starts_with($key,'M:')&&($account['targets'][$key]['idpag']??null)===$idpag))
                 throw SifException::conflict('UC004 original IDPAG requires receipt reconciliation');
             if(is_string($r['DS_ORDER'])&&$r['DS_ORDER']!=='')$orders[$r['DS_ORDER']]=true;
         }
@@ -133,14 +140,52 @@ final class Uc004MultilineWebProjection
             throw SifException::conflict('UC004 existing original card authorization requires reconciliation');
     }
 
+    /** A second invoice identity is not a second balance. A previously
+     * attributed member root may coexist only if its signed corrections and
+     * verified monetary history close both debt and funds to exactly zero. */
+    public static function closedMemberRoot(PDO $db,string $uuid,int $id):?array
+    {
+        if(Journal::discover($db,$uuid)!==null){
+            $a=Journal::snapshot($db,$uuid);$key='M:'.$id;
+            if(($a['state']['balances'][$key]['total']??null)!==0||($a['state']['paid'][$key]??null)!==0)return null;
+            // Financial journal and confirmed correction must both prove the closure.
+            $history=Uc004MultilineMemberAccount::corrections($db,$a)['history'];
+            if($history===[])return null;
+            return ['line_id'=>$a['course_line_id'],'events'=>array_column($a['events'],null,'uuid')];
+        }
+        // Older grouped UC004 origins have their own validated fiscal snapshot,
+        // correction and member-lot reconciler; never infer from TOTAL alone.
+        if(!GroupedUc004Coverage::isShared($db,$uuid,true))return null;
+        $members=GroupedUc004Coverage::readAll($db,$uuid,true);
+        $m=$members[$id]??null;
+        if(!isset($m['ORIGINAL_TOTAL'])||Uc004MultilineEconomicPlan::cents($m['TOTAL'])!==0
+            ||(GroupedUc004Coverage::paidByMember($db,$uuid,$members,true)[$id]??null)!==0)return null;
+        $events=[];
+        foreach(InvoicePaymentLinkService::rows($db,"SELECT p.UUID_PAYMENT,p.TIPUS_MOVIMENT FROM payment_allocation a JOIN payment_transaction p
+            ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE a.UUID_FACTURA=? AND p.ESTAT='CONFIRMED' FOR UPDATE",[$uuid]) as $r)
+            $events[$r['UUID_PAYMENT']]=['kind'=>$r['TIPUS_MOVIMENT']];
+        return ['line_id'=>(int)$m['ID'],'events'=>$events];
+    }
+
     public static function assertNativeFunds(PDO $sif,array $account,int $id):void
     {
-        $rows=InvoicePaymentLinkService::rows($sif,'SELECT UUID_PAYMENT,UUID_FACTURA,MOVEMENT_TYPE,ID_FACTURA_LINIA FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? FOR UPDATE',[$id,$id]);
-        $known=array_column($account['events'],null,'uuid');
-        foreach($rows as $r)if($r['UUID_FACTURA']!==$account['uuid']||!isset($known[$r['UUID_PAYMENT']])
-            ||!in_array($r['MOVEMENT_TYPE'],['EXTERNAL_ALLOCATION','REFUND_EXIT'],true)
-            ||($r['ID_FACTURA_LINIA']!==null&&(int)$r['ID_FACTURA_LINIA']!==$account['course_line_id']))
-            throw SifException::conflict('UC004 member has unrelated economic history');
+        $rows=InvoicePaymentLinkService::rows($sif,'SELECT UUID_PAYMENT,UUID_CREDIT,UUID_FACTURA,MOVEMENT_TYPE,ID_FACTURA_LINIA FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? FOR UPDATE',[$id,$id]);
+        $known=array_column($account['events'],null,'uuid');$closed=[];
+        $kinds=['EXTERNAL_ALLOCATION'=>'CHARGE','COMPENSATION_ALLOCATION'=>'COMPENSATION','CREDIT_CREATE'=>'CREDIT_CREATE','REFUND_EXIT'=>'REFUND'];
+        foreach($rows as $r){
+            $root=$r['UUID_FACTURA'];$kind=$kinds[$r['MOVEMENT_TYPE']]??null;
+            $eventId=$kind==='CREDIT_CREATE'?$r['UUID_CREDIT']:$r['UUID_PAYMENT'];
+            $line=$account['course_line_id'];$events=$known;
+            if($root!==$account['uuid']){
+                if(!is_string($root)||$kind===null)throw SifException::conflict('UC004 member has unrelated economic history');
+                if(!array_key_exists($root,$closed))$closed[$root]=self::closedMemberRoot($sif,$root,$id);
+                if($closed[$root]===null)throw SifException::conflict('UC004 overlapping active fiscal roots need reconciliation');
+                $line=$closed[$root]['line_id'];$events=$closed[$root]['events'];
+            }
+            if($kind===null||($events[$eventId]['kind']??null)!==$kind
+                ||($r['ID_FACTURA_LINIA']!==null&&(int)$r['ID_FACTURA_LINIA']!==$line))
+                throw SifException::conflict('UC004 member has unrelated economic history');
+        }
     }
 
     public function sync(PDO $sif,PDO $web,string $invoice,array $expectedIdpags=[]):array
@@ -187,7 +232,7 @@ final class Uc004MultilineWebProjection
                     $paid=$target['due']>0&&$target['paid']>=$target['due'];
                     $date=null;
                     if($paid){
-                        $q=$sif->prepare("SELECT MAX(p.DATA_MOVIMENT) FROM enrollment_fund_movement m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT WHERE m.UUID_FACTURA=? AND m.ID_INSC_DESTI=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'");
+                        $q=$sif->prepare("SELECT MAX(p.DATA_MOVIMENT) FROM enrollment_fund_movement m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT WHERE m.UUID_FACTURA=? AND m.ID_INSC_DESTI=? AND m.MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION')");
                         $q->execute([$invoice,$id]);$date=$q->fetchColumn();
                         if(!is_string($date)||$date==='')throw SifException::conflict('UC004 paid member lacks receipt date');
                     }

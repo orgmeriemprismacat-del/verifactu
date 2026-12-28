@@ -31,6 +31,15 @@ try {
     if (!is_array($payload) || array_is_list($payload)) throw SifException::validation('Credit object required');
     $result = (new CreditCreationWorkflow($db, $config))->run($actor, $payload);
     unset($result['payment_audit_changeset']);
+    if(($result['uc004_projection_required']??false)===true){
+        try{
+            (new \Prisma\Sif\Service\Uc004MultilineWebProjection())->sync($db,ConnectionFactory::makeLegacy($config),$result['uuid_factura']);
+            $result['projection_status']='APPLIED';
+        }catch(\Throwable $e){
+            error_log('SIF_UC004_CREDIT_PROJECTION_PENDING');
+            $result['projection_status']='PENDING_RECOVERY';
+        }
+    }
     JsonResponse::send($result);
 } catch (\Throwable $e) {
     $code = (int) $e->getCode();

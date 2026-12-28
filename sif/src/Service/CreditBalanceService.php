@@ -65,6 +65,7 @@ final class CreditBalanceService
         }
 
         $payload = $this->builder->forCreditBalance($input);
+        Uc004MultilineCreditOwner::parts($db,$payload);
         $key = trim((string) ($payload['idempotency_key'] ?? ''));
         $sourceEnrollmentId = (int) ($payload['source_enrollment_id'] ?? 0);
 
@@ -154,6 +155,7 @@ final class CreditBalanceService
     private function createCreditWithoutIdempotency(array $payload): array
     {
         return $this->transactions->run(function (\PDO $db) use ($payload): array {
+            Uc004MultilineCreditOwner::parts($db,$payload);
             $created = $this->credits->createCredit($db, $payload);
             $this->ensureCreditFundExit(
                 $db,
@@ -174,6 +176,7 @@ final class CreditBalanceService
     private function createOrReuseCredit(array $payload): array
     {
         return $this->transactions->run(function (\PDO $db) use ($payload): array {
+            Uc004MultilineCreditOwner::parts($db,$payload);
             $existing = $this->credits->findByIdempotencyKey(
                 $db,
                 (string) $payload['idempotency_key'],
@@ -213,6 +216,7 @@ final class CreditBalanceService
     private function reuseCreditAfterDuplicateKey(array $payload): array
     {
         return $this->transactions->run(function (\PDO $db) use ($payload): array {
+            Uc004MultilineCreditOwner::parts($db,$payload);
             $existing = $this->credits->findByIdempotencyKey(
                 $db,
                 (string) $payload['idempotency_key'],
@@ -255,6 +259,7 @@ final class CreditBalanceService
         array $payload,
         string $uuidCredit
     ): void {
+        $exact=Uc004MultilineCreditOwner::parts($db,$payload);
         $idInsc = (int) ($payload['source_enrollment_id'] ?? 0);
         if ($idInsc <= 0) {
             return;
@@ -288,7 +293,7 @@ final class CreditBalanceService
                 'uuid_operation' => $payload['uuid_operation'] ?? null,
                 'correlation_id' => $correlationId,
                 'notes' => 'UC-006 enrollment funds converted to credit balance',
-            ]
+            ],$exact
         );
     }
 
@@ -321,7 +326,9 @@ final class CreditBalanceService
     {
         return $this->transactions->run(function (\PDO $db) use ($uuidCredit, $uuidFactura, $input): array {
             [$credit, $invoice, $payload] = $this->lockedCompensationContext($db, $uuidCredit, 'uuid', $uuidFactura, $input);
-            $this->assertCreditCanBeApplied($db, $credit, $invoice, $payload['amount']);
+            $native=Uc004MultilineCreditOwner::locked($db,$invoice['UUID_FACTURA']);
+            $this->assertCreditCanBeApplied($db, $credit, $invoice, $payload['amount'],$native);
+            if($native!==null)Uc004MultilineCreditOwner::application($db,$native,$credit,$payload);
             if (isset($payload['target_enrollment_id'])) {
                 $this->funds->findInvoiceLineForInscription($db, $uuidFactura, $payload['target_enrollment_id']);
             }
@@ -335,10 +342,10 @@ final class CreditBalanceService
                 'source_type' => $credit['SOURCE_TYPE'],
                 'uuid_factura_origen' => $credit['UUID_FACTURA_ORIGEN'] ?? null,
                 'import_disponible' => $credit['IMPORT_DISPONIBLE'],
-                'invoice_outstanding' => $this->credits->invoiceOutstandingAmount($db, $uuidFactura),
+                'invoice_outstanding' => $native===null?$this->credits->invoiceOutstandingAmount($db,$uuidFactura):GroupedUc004Coverage::money(array_sum($native['state']['pending'])),
                 'review_after' => $credit['REVIEW_AFTER'] ?? null,
                 'review_required' => $this->creditReviewRequired($credit),
-                'context_hash' => $this->compensationContextHash($db, $credit, $invoice),
+                'context_hash' => $this->compensationContextHash($db, $credit, $invoice,$payload['target_enrollment_id']??null),
                 'target_enrollment_id' => $payload['target_enrollment_id'] ?? null,
             ];
         });
@@ -359,7 +366,7 @@ final class CreditBalanceService
         }
     }
 
-    private function compensationContextHash(\PDO $db, array $credit, array $invoice): string
+    private function compensationContextHash(\PDO $db, array $credit, array $invoice,?int $target=null): string
     {
         return hash('sha256', json_encode([
             $credit['UUID_CREDIT'], $credit['HOLDER_NIF_CIF'] ?? null, $credit['HOLDER_NOM_RAO'],
@@ -368,13 +375,14 @@ final class CreditBalanceService
             $invoice['UUID_FACTURA'], $invoice['BILLING_NIF_CIF'] ?? null, $invoice['BILLING_NOM_RAO'] ?? null,
             $invoice['ESTAT_FACTURA'], $invoice['TIPUS_SERIE'], $invoice['TIPUS_FACTURA'],
             $this->credits->invoiceOutstandingAmount($db, (string) $invoice['UUID_FACTURA']),
+            ...(($native=Uc004MultilineCreditOwner::locked($db,$invoice['UUID_FACTURA']))===null?[]:[$native['hash'],$native['events'],$target]),
         ], JSON_THROW_ON_ERROR));
     }
 
-    private function assertCompensationContext(\PDO $db, array $credit, array $invoice, array $input): void
+    private function assertCompensationContext(\PDO $db, array $credit, array $invoice, array $input,?int $target=null): void
     {
         if (isset($input['expected_context_hash']) && (!is_string($input['expected_context_hash'])
-            || !hash_equals($this->compensationContextHash($db, $credit, $invoice), $input['expected_context_hash']))) {
+            || !hash_equals($this->compensationContextHash($db, $credit, $invoice,$target), $input['expected_context_hash']))) {
             throw SifException::conflict('Credit or invoice changed after operator review');
         }
     }
@@ -443,6 +451,17 @@ final class CreditBalanceService
             $input
         );
 
+        $native=Uc004MultilineCreditOwner::locked($db,$invoice['UUID_FACTURA']);
+        if($native!==null){
+            $existing=$this->payments->findByIdempotencyKey($db,$payload['idempotency_key'],true);
+            return Uc004MultilinePaymentOwner::compensate($db,$native,$credit,$payload,$existing,
+                fn()=> $this->applyLocked($db,$credit,$invoice,$payload,$input,$native));
+        }
+        return $this->applyLocked($db,$credit,$invoice,$payload,$input,null);
+    }
+
+    private function applyLocked(\PDO $db,array $credit,array $invoice,array $payload,array $input,?array $native):array
+    {
         $existing = $this->payments->findByIdempotencyKey(
             $db,
             $payload['idempotency_key'],
@@ -467,10 +486,10 @@ final class CreditBalanceService
             $db,
             $credit,
             $invoice,
-            $payload['amount']
+            $payload['amount'],$native
         );
         $this->assertCreditReviewed($credit, $input);
-        $this->assertCompensationContext($db, $credit, $invoice, $input);
+        $this->assertCompensationContext($db, $credit, $invoice, $input,$payload['target_enrollment_id']??null);
 
         try {
             $payment = $this->payments->createPayment($db, $payload);
@@ -530,47 +549,9 @@ final class CreditBalanceService
 
     private function applyCredit(string $uuidCredit, string $invoiceSelectorType, string $invoiceSelector, array $input): array
     {
-        return $this->transactions->run(function (\PDO $db) use ($uuidCredit, $invoiceSelectorType, $invoiceSelector, $input): array {
-            [$credit, $invoice, $payload] = $this->lockedCompensationContext($db, $uuidCredit, $invoiceSelectorType, $invoiceSelector, $input);
-            $existing = $this->payments->findByIdempotencyKey($db, $payload['idempotency_key'], true);
-
-            if ($existing !== null) {
-                $this->assertSamePaymentPayload($payload, $existing);
-                $this->ensureCompensationFundAllocation(
-                    $db,
-                    $payload,
-                    (string) $existing['UUID_PAYMENT'],
-                    $credit,
-                    $invoice
-                );
-
-                return $this->existingPaymentResult($existing, $credit, $invoice);
-            }
-
-            $this->assertCreditCanBeApplied($db, $credit, $invoice, $payload['amount']);
-            $this->assertCreditReviewed($credit, $input);
-            $this->assertCompensationContext($db, $credit, $invoice, $input);
-            $payment = $this->payments->createPayment($db, $payload);
-            $this->ensureCompensationFundAllocation(
-                $db,
-                $payload,
-                (string) $payment['uuid_payment'],
-                $credit,
-                $invoice
-            );
-            $updatedCredit = $this->consumeCredit($db, $credit, $payload['amount']);
-
-            return [
-                'ok' => true,
-                'idempotency_reused' => false,
-                'uuid_payment' => $payment['uuid_payment'],
-                'uuid_credit' => $updatedCredit['UUID_CREDIT'],
-                'uuid_factura' => $invoice['UUID_FACTURA'],
-                'num_visible' => $invoice['NUM_VISIBLE'],
-                'import_disponible' => $updatedCredit['IMPORT_DISPONIBLE'],
-                'credit_estat' => $updatedCredit['ESTAT'],
-            ];
-        });
+        $result=$this->transactions->run(fn(\PDO $db)=>$this->applyCreditInTransaction($db,$uuidCredit,$invoiceSelectorType,$invoiceSelector,$input));
+        if(!isset($result['uc004_projection_required']))unset($result['payment_idempotency_key']);
+        return $result;
     }
 
     private function reuseCompensationAfterDuplicateKey(
@@ -579,25 +560,9 @@ final class CreditBalanceService
         string $invoiceSelector,
         array $input
     ): array {
-        return $this->transactions->run(function (\PDO $db) use ($uuidCredit, $invoiceSelectorType, $invoiceSelector, $input): array {
-            [$credit, $invoice, $payload] = $this->lockedCompensationContext($db, $uuidCredit, $invoiceSelectorType, $invoiceSelector, $input);
-            $existing = $this->payments->findByIdempotencyKey($db, $payload['idempotency_key'], true);
-
-            if ($existing === null) {
-                throw new \RuntimeException('Duplicate key detected, but existing compensation could not be loaded.');
-            }
-
-            $this->assertSamePaymentPayload($payload, $existing);
-            $this->ensureCompensationFundAllocation(
-                $db,
-                $payload,
-                (string) $existing['UUID_PAYMENT'],
-                $credit,
-                $invoice
-            );
-
-            return $this->existingPaymentResult($existing, $credit, $invoice);
-        });
+        $result=$this->transactions->run(fn(\PDO $db)=>$this->applyCreditInTransaction($db,$uuidCredit,$invoiceSelectorType,$invoiceSelector,$input));
+        if(!isset($result['uc004_projection_required']))unset($result['payment_idempotency_key']);
+        return $result;
     }
 
     private function lockedCompensationContext(
@@ -607,6 +572,10 @@ final class CreditBalanceService
         string $invoiceSelector,
         array $input
     ): array {
+        // Acquire the complete native FLOW scope before credit/invoice row locks.
+        $candidate=$invoiceSelectorType==='uuid'?$this->invoices->findByUuid($db,trim($invoiceSelector)):
+            $this->invoices->findByNumVisible($db,trim($invoiceSelector));
+        if($candidate!==null)Uc004MultilineCreditOwner::lockApplicationScope($db,$candidate['UUID_FACTURA'],trim($uuidCredit));
         $credit = $this->credits->findByUuid($db, trim($uuidCredit), true);
         if ($credit === null) {
             throw SifException::validation('Credit balance not found');
@@ -623,6 +592,10 @@ final class CreditBalanceService
         }
 
         $this->assertCreditHolderMatchesInvoice($db, $credit, $invoice);
+        if(is_string($credit['UUID_FACTURA_ORIGEN']??null)&&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$credit['UUID_FACTURA_ORIGEN'])!==null
+            &&\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($db,$invoice['UUID_FACTURA'])===null)
+            throw SifException::conflict('UC004 native credit to non-native invoice requires its member projection owner');
+
 
         $payload = $this->paymentValidator->validate(
             $this->builder->forCompensation($credit['UUID_CREDIT'], $invoice['UUID_FACTURA'], $input, $invoice)
@@ -686,9 +659,9 @@ final class CreditBalanceService
         );
     }
 
-    private function assertCreditCanBeApplied(\PDO $db, array $credit, array $invoice, string $amount): void
+    private function assertCreditCanBeApplied(\PDO $db, array $credit, array $invoice, string $amount, ?array $native=null): void
     {
-        if (($invoice['ESTAT_FACTURA'] ?? '') !== 'ISSUED'
+        if ((!in_array($invoice['ESTAT_FACTURA']??'', $native===null?['ISSUED']:['ISSUED','RECTIFIED'],true))
             || ($invoice['TIPUS_SERIE'] ?? '') === 'R'
             || str_starts_with((string) ($invoice['TIPUS_FACTURA'] ?? ''), 'R')) {
             throw SifException::conflict('Credit compensation requires an active issued invoice');
@@ -703,7 +676,7 @@ final class CreditBalanceService
             throw SifException::validation('Compensation amount exceeds available credit');
         }
 
-        $outstanding = $this->credits->invoiceOutstandingAmount($db, (string) $invoice['UUID_FACTURA']);
+        $outstanding = $native===null?$this->credits->invoiceOutstandingAmount($db, (string) $invoice['UUID_FACTURA']):GroupedUc004Coverage::money(array_sum($native['state']['pending']));
         if ($amountCents > $this->cents($outstanding)) {
             throw SifException::validation('Compensation amount exceeds invoice outstanding amount');
         }
