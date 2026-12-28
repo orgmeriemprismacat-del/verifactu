@@ -102,3 +102,10 @@ Aplicació de l'acord de Meriem [DEC-INTRA-SHELL-COMU-2026-12-25-01](../../../00
 - La preparació no és enviament. L'enviament QA continua separat, explícit, darrere el flag existent; cap enviament a alumnes, empreses ni Gestió real. El gate 503 de `manage.php` es conserva; no es poden fer verificacions o preparacions live fins a resoldre el bloqueig transversal.
 - Resum visible per entitat de tot el filtre, CIF, raó social, pendent, nom i correu del responsable vigent si inequívoc. Es conserva una sola fila per CIF; manca o ambigüitat no implica autorització ni assumeix un contacte. Compte de resultats en distintiu blau i alineació compartida de capçaleres i dades.
 - No s'activen flags, no s'executen migracions, no es modifica el circuit econòmic o fiscal.
+
+
+## Ajust de selecció i modals — 28/12/2026
+- Recuperat el comportament del JS original: clicar la mateixa etiqueta Sí/No, sense casella duplicada; ara botó natiu amb aria-pressed, exclusió manual preservada i selecció només amb termini complert. Sense canvi dels permisos ni de la verificació canònica.
+- Paginació de 100 inscripcions per categoria, amb mida retornada pel servidor i límit coherent del coordinador de lot (100). No es modifica el tracker UC012 comú ni els altres apartats.
+- Acció principal «Reclama deutes», sense text tècnic permanent. Modals natius de confirmació, progrés i resultat; les confirmacions del detall i de la gestió avançada substitueixen també window.confirm. El context DEV es mostra a la confirmació i no es presenta una cua com a enviament. L'original enviava directament; aquí es conserva la validació i preparació segura amb QA segregat i el bloqueig 503.
+- PASS sintaxi JS, contracte FAC-028, 10/10 proves Node, inclosa una pàgina completa de 100 i rebuig de 101. PHP/MySQL/HTTP i comprovació visual DEV pendents. Cap flag, migració o correu real.

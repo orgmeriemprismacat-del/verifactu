@@ -8,7 +8,7 @@
     const categories=['DEFAULTER_ENTITY','DEFAULTER_STUDENT_NO_CERT','DEFAULTER_STUDENT_CERT'];
     const uuid=value=>typeof value==='string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
     function selection(rows) {
-        if (!Array.isArray(rows)||!rows.length||rows.length>50) throw Error('Selecciona entre 1 i 50 inscripcions de la pàgina.');
+        if (!Array.isArray(rows)||!rows.length||rows.length>100) throw Error('Selecciona entre 1 i 100 inscripcions de la pàgina.');
         const category=rows[0].category;
         if (!categories.includes(category)||rows.some(row=>row.category!==category)) throw Error('Casuística no vàlida');
         const ids=tracker.create(rows.map(row=>row.id)).snapshot().pending;

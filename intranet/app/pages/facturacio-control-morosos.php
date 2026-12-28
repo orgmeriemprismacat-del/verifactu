@@ -82,10 +82,9 @@ try {
                 <div class="morosos-actions">
                     <button class="morosos-button morosos-secondary morosos-batch-select" type="button" disabled>Selecciona terminis complerts</button>
                     <button class="morosos-button morosos-secondary morosos-batch-clear" type="button" disabled>Desmarca totes</button>
-                    <button class="morosos-button morosos-primary morosos-batch-prepare" type="button" disabled>Preparar reclamacions seleccionades</button>
+                    <button class="morosos-button morosos-primary morosos-batch-prepare" type="button" disabled>Reclama deutes</button>
                 </div>
                 <p class="morosos-batch-selection" aria-live="polite"></p>
-                <p class="morosos-batch-help">Les reclamacions es comproven abans de preparar-les. En el mode transitori no s’envien correus als alumnes ni a les empreses.</p>
                 <?php if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><details class="morosos-qa"><summary>Proves d’enviament intern</summary><button class="morosos-button morosos-secondary morosos-batch-deliver" type="button" disabled>Enviar a la bústia de proves (QA)</button></details><?php endif; ?>
                 <p class="morosos-batch-summary" role="status" aria-live="polite"></p>
                 <ul class="morosos-batch-results" aria-label="Resultats de reclamació per inscripció"></ul>
@@ -95,13 +94,23 @@ try {
             </div>
         </section>
         <?php endforeach; ?>
+        <dialog id="morosos-action-dialog" class="morosos-dialog morosos-action-dialog" aria-labelledby="morosos-action-title">
+            <header class="morosos-dialog-header"><h3 id="morosos-action-title">Reclamacions</h3></header>
+            <div class="morosos-dialog-body">
+                <p id="morosos-action-message" role="status" aria-live="polite"></p>
+                <div class="morosos-actions morosos-action-footer">
+                    <button type="button" id="morosos-action-cancel" class="morosos-button morosos-secondary">Cancel·la</button>
+                    <button type="button" id="morosos-action-confirm" class="morosos-button morosos-primary">Confirma</button>
+                </div>
+            </div>
+        </dialog>
         <dialog id="morosos-detail" class="morosos-dialog" aria-labelledby="morosos-detail-title">
             <header class="morosos-dialog-header"><h3 id="morosos-detail-title" tabindex="-1">Detall de la inscripció</h3><button type="button" id="morosos-close" class="morosos-dialog-close" aria-label="Tanca el detall" title="Tanca el detall">×</button></header>
             <div class="morosos-dialog-body">
             <dl id="morosos-row-detail" class="morosos-detail-grid"></dl>
             <button type="button" id="morosos-verify-one" class="morosos-button morosos-secondary">Verificar reclamació i pagaments</button>
             <p id="morosos-summary" role="status" aria-live="polite"></p>
-            <button type="button" id="morosos-prepare" class="morosos-button morosos-primary" disabled>Preparar reclamació (sense enviar)</button>
+            <button type="button" id="morosos-prepare" class="morosos-button morosos-primary" disabled>Reclama el deute</button>
             <div id="morosos-notice" hidden class="morosos-actions morosos-notice">
                 <button type="button" class="morosos-button morosos-secondary" id="morosos-dry-run">Verificar lliurament (sense enviar)</button>
                 <?php if ($canWrite && getenv('SIF_NOTIFICATION_SMTP_ENABLED')==='1'): ?><button type="button" class="morosos-button morosos-secondary" id="morosos-send-qa">Lliurar a bústia QA</button><?php endif; ?>

@@ -7,6 +7,7 @@ require_once __DIR__ . '/ConnexioIntranet.php';
 /** WEB commercial debt, not fiscal balance or proof of a new payment. */
 final class Uc012DefaulterReadModel
 {
+    public const PAGE_SIZE = 100;
     public const LABELS = [
         'DEFAULTER_ENTITY' => 'Entitats o empreses',
         'DEFAULTER_STUDENT_NO_CERT' => 'Alumnes aprovats sense certificat',
@@ -99,14 +100,14 @@ final class Uc012DefaulterReadModel
             }
             $totals = self::rows($web, 'SELECT COUNT(*) AS total, COALESCE(SUM(A_PAGAR-PAGAMENT),0) AS total_pending' . $base, $types, $params)[0];
             $total = (int) $totals['total'];
-            $page = min($page, max(1, (int) ceil($total / 50)));
+            $page = min($page, max(1, (int) ceil($total / self::PAGE_SIZE)));
             $rows = self::rows($web, 'SELECT ID AS id, `ANY` AS year, MES AS month, CURS AS course,
                 NOM AS name, COGNOMS AS surname, DNI AS dni, CORREU AS email, TIPUS_INSC AS enrollment_type,
                 IDPAG AS idpag, ENTITAT AS entity, CERTIFICAT AS certificate,
                 A_PAGAR AS due, PAGAMENT AS paid, A_PAGAR-PAGAMENT AS pending,
                 data_reclamacio AS last_notice, reclamat AS claim_notes, pag_observacions AS payment_notes'
-                . $base . " ORDER BY $order LIMIT 50 OFFSET ?", $types . 'i', [...$params,($page-1)*50]);
-            $more = $page * 50 < $total;
+                . $base . " ORDER BY $order LIMIT " . self::PAGE_SIZE . " OFFSET ?", $types . 'i', [...$params,($page-1)*self::PAGE_SIZE]);
+            $more = $page * self::PAGE_SIZE < $total;
             $entityCache = $groupCache = $companyCache = [];
             $now = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
             foreach ($rows as &$row) {
@@ -151,7 +152,7 @@ final class Uc012DefaulterReadModel
                 $item['responsible_status'] = count($matches) === 1 ? 'FOUND' : (count($matches) === 0 ? 'MISSING' : 'AMBIGUOUS');
             }
             unset($item);
-            return ['rows'=>$rows, 'has_more'=>$more, 'page'=>$page, 'total'=>$total,
+            return ['rows'=>$rows, 'has_more'=>$more, 'page'=>$page, 'page_size'=>self::PAGE_SIZE, 'total'=>$total,
                 'total_pending'=>(string)$totals['total_pending'], 'entities'=>$entities];
         } finally { $web->desconectarBD(); $intra->desconectarBD(); }
     }

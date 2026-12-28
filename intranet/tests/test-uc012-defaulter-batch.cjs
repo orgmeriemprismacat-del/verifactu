@@ -16,7 +16,8 @@ test('selection per page is frozen, normalized and capped; reject duplicates and
     assert.deepEqual(frozen.map(x=>x.id),['1','2']);
     assert.throws(()=>batch.selection([selection[0],{...selection[0],id:'1'}]));
     assert.throws(()=>batch.selection([selection[0],{...selection[1],category:'DEFAULTER_STUDENT_CERT'}]));
-    assert.throws(()=>batch.selection(Array.from({length:51},(_,i)=>({id:i+1,category}))));
+    assert.equal(batch.selection(Array.from({length:100},(_,i)=>({id:i+1,category}))).length,100);
+    assert.throws(()=>batch.selection(Array.from({length:101},(_,i)=>({id:i+1,category}))));
     for (const cat of [category,'DEFAULTER_STUDENT_NO_CERT','DEFAULTER_STUDENT_CERT']) assert.equal(batch.selection([{id:1,category:cat}])[0].category,cat);
 });
 test('verify uses read-only preview; veto and wrong identity are explicit',async()=>{
@@ -114,4 +115,16 @@ test('unavailable preview stops the remaining read requests and cannot authorize
     assert.deepEqual(result.results.map(row=>row.reason),['SERVICE_UNAVAILABLE','SERVICE_UNAVAILABLE','SERVICE_UNAVAILABLE']);
     assert.equal(result.summary.confirmed.length,0);
     await assert.rejects(()=>batch.prepare(result.results,async()=>{throw Error('must not dispatch')}));
+});
+
+test('a complete 100-record page verifies and prepares each selected ID without delivery',async()=>{
+    const full=Array.from({length:100},(_,i)=>({id:i+1,category}));
+    let previews=0,preparations=0;
+    const verified=await batch.verify(full,async req=>{
+        assert.equal(req.action,'preview');previews++;return preview(req);
+    });
+    const result=await batch.prepare(verified.results,async req=>{
+        assert.equal(req.action,'prepare');assert.equal(req.confirmed,true);preparations++;return queue(req);
+    });
+    assert.equal(previews,100);assert.equal(preparations,100);assert.equal(result.summary.confirmed.length,100);
 });
