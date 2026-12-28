@@ -37,23 +37,51 @@ final class Cur010IntranetEconomicPort
     {return self::cancellationStatus($web,$client,$actor,$roles)['ready'];}
     public static function cancellationStatus(PDO $web,SifInternalApiClient $client,string $actor,array $roles):array
     {
-        $fallback=['ready'=>false,'diagnostic'=>'No s’ha pogut consultar la disponibilitat de l’admissió a PAY DEV.'];
         try {
             $uuid=$web->query('SELECT @@server_uuid')->fetchColumn();
-            if (!is_string($uuid)||$uuid==='') return $fallback;
-            $r=$client->courseStatusEconomics($actor,$roles,['action'=>'cancellation_readiness','server'=>$uuid]);
-            if (($r['_http_status']??null)!==200||($r['ok']??null)!==true||!is_bool($r['result']['ready']??null)) return $fallback;
-            $status=['ready'=>$r['result']['ready']];
-            if ($actor==='meriem_developer') {
-                $status['diagnostic']=match($r['result']['diagnostic']??null) {
-                    'RUNTIME_READY'=>'Admissió tècnica PHP disponible. Acreditació operativa ajornada.',
-                    'SCHEMA_INVALID'=>'L’esquema WEB DEV o els índexs requerits no coincideixen.',
-                    'SERVER_MISMATCH'=>'WEB i PAY no comparteixen el mateix servidor MySQL.',
-                    default=>'PAY DEV no ha retornat un diagnòstic detallat.',
-                };
-            }
-            return $status;
-        } catch (Throwable) {return $fallback;}
+            if (!is_string($uuid)||$uuid==='') return ['ready'=>false,'diagnostic'=>'No s’ha pogut identificar el servidor WEB DEV.'];
+            return self::cancellationResponse($client->courseStatusEconomics($actor,$roles,
+                ['action'=>'cancellation_readiness','server'=>$uuid]),$actor);
+        } catch (Throwable $e) {
+            // Differentiate the local scoped client from a transport/JSON failure;
+            // do not display upstream exception messages, credentials or SQL.
+            $scopeDenied=$e instanceof RuntimeException && $e->getCode()===403;
+            error_log('CUR010_CANCELLATION_READINESS_FAILED cause='.($scopeDenied?'LOCAL_SCOPE':'TRANSPORT'));
+            return ['ready'=>false,'diagnostic'=>$scopeDenied
+                ?'El client HMAC d’INTRANET ha rebutjat la consulta abans d’enviar-la a PAY DEV. Revisa SifInternalApiClient.php.'
+                :'No s’ha pogut obtenir una resposta JSON de PAY DEV. Revisa el log de l’API interna.'];
+        }
+    }
+
+    private static function cancellationResponse(array $r,string $actor):array
+    {
+        $http=$r['_http_status']??null;
+        $result=$r['result']??null;
+        if ($http!==200||($r['ok']??null)!==true) {
+            $reason=match($r['code']??null) {
+                'CUR010_PAY_GATE'=>'Requisits del circuit PAY DEV no disponibles.',
+                'CUR010_PAY_ACL'=>'PAY DEV ha rebutjat el permís o la signatura HMAC.',
+                'CUR010_PAY_CONNECTION'=>'PAY DEV no ha verificat les connexions.',
+                'CUR010_PAY_SCHEMA_UNAVAILABLE'=>'Falta un element real de l’esquema a PAY DEV.',
+                default=>'PAY DEV ha rebutjat la consulta d’admissió.',
+            };
+            return ['ready'=>false,'diagnostic'=>$reason.(is_int($http)&&$http>=100&&$http<=599?' (HTTP '.$http.').':'')];
+        }
+        if (!is_array($result)||!is_bool($result['ready']??null)) {
+            return ['ready'=>false,'diagnostic'=>is_array($result)&&array_key_exists('qualified',$result)
+                ?'PAY DEV encara respon amb el contracte antic d’acreditació. Actualitza Cur010HmacEconomics.php i les dependències de la PR #2606.'
+                :'La resposta de PAY DEV no conté la disponibilitat d’admissió esperada.'];
+        }
+        $status=['ready'=>$result['ready']];
+        if ($actor==='meriem_developer') {
+            $status['diagnostic']=match($result['diagnostic']??null) {
+                'RUNTIME_READY'=>'Admissió tècnica PHP disponible. Acreditació operativa ajornada.',
+                'SCHEMA_INVALID'=>'L’esquema WEB DEV o els índexs requerits no coincideixen.',
+                'SERVER_MISMATCH'=>'WEB i PAY no comparteixen el mateix servidor MySQL.',
+                default=>'PAY DEV no ha retornat un diagnòstic detallat.',
+            };
+        }
+        return $status;
     }
     private function scalar(string $sql,array $args=[]):mixed
     {$q=$this->web->prepare($sql);if (!$q||!$q->execute($args)) throw new RuntimeException('CUR010_WEB_LEASE_UNAVAILABLE',503);return $q->fetchColumn();}
@@ -234,7 +262,9 @@ final class Cur010IntranetEconomicPort
         try {
             if ((string)$this->scalar("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='curs' AND COLUMN_NAME='CUR010_ADMISSION_REQUEST'")!=='0')
                 throw new RuntimeException('CUR010_ADMISSION_SCHEMA_REQUIRED',503);
-            $ready=($this->call('admission_readiness')['ready']??false);
+            $status=$this->call('admission_readiness');
+            if (!is_bool($status['ready']??null)) throw new RuntimeException('CUR010_ECONOMIC_API_UNAVAILABLE',503);
+            $ready=$status['ready'];
         } catch (PDOException $e) {
             if (in_array((int)($e->errorInfo[1]??0),[1054,1146,1305],true))
                 throw new RuntimeException('CUR010_ADMISSION_SCHEMA_REQUIRED',503,$e);
