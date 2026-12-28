@@ -39,8 +39,10 @@ final class CourseStatusPreviewBridge
     {
         if (!self::available()) throw new RuntimeException('COURSE_STATUS_DEPENDENCY_REQUIRED',503);
         require_once __DIR__.'/IntranetCourseStateCommand.php';
+        require_once __DIR__.'/Cur010CommandDiagnostics.php';
         // Same actor, exact READ + WRITE, origin and scoped CSRF as the owner.
         $actor=IntranetCourseStateCommand::authorize($server);
+        Cur010CommandDiagnostics::actor($actor);
         $input=IntranetCourseStateCommand::parse($body);
         // Deliberate hard fence. Even a forged or replayed confirm never reaches a writer.
         if ($input['action']!=='preview_cancellation')
@@ -49,6 +51,7 @@ final class CourseStatusPreviewBridge
         require_once __DIR__.'/CourseCancellationImpactReader.php';
         require_once __DIR__.'/CourseCancellationPreviewView.php';
         $web=self::readConnection();
+        $input['edition']=IntranetCourseStateManager::canonicalEdition($web,$input['edition']);
         $port=new class($web) implements IntranetCourseCancellationPort {
             public function __construct(private PDO $web) {}
             public function preview(array $command): array

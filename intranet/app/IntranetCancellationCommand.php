@@ -362,6 +362,15 @@ final class IntranetCancellationCommand
         return ['tutor_hash'=>$tutor];
     }
 
+    /** Legacy authenticated sessions can contain Text objects or strings.
+     * Preserve the exact existing snapshot bytes for already stored intents. */
+    private static function operatorText(mixed $value):string
+    {
+        if (is_object($value)&&method_exists($value,'get')) $value=$value->get();
+        self::ensure(is_string($value),'Dades de l’operador no verificades.');
+        return $value;
+    }
+
     /** Private WEB snapshot. Never include it in the SIF request or the resumed form. */
     private static function mailContext(PDO $db,array $row,Usuari $user,array $notices): array
     {
@@ -374,11 +383,11 @@ final class IntranetCancellationCommand
             $course['TUTOR_NOM']=$recipient['NOM'];
         }
         $student=self::one($db,'SELECT NOM,COGNOMS FROM inscripcions WHERE ID=? AND DNI=?',[$row['ID'],$row['DNI']]);
-        $author=trim($user->getNom()->get().' '.$user->getCognom()->get());
+        $author=trim(self::operatorText($user->getNom()).' '.self::operatorText($user->getCognom()));
         self::ensure($student && $author!=='');
         return ['student_hash'=>self::fingerprint([$student['NOM'],$student['COGNOMS'],$row['CORREU'],$row['Grup']]),
             'author'=>$author,
-            'department'=>$user->getDepart()->get(),
+            'department'=>self::operatorText($user->getDepart()),
             'course'=>array_intersect_key($course,array_flip(['DATAI','TITOL','TUTOR_NOM'])),
             'more'=>self::one($db,IntranetEnrollmentAcademicReader::OTHER_ACTIVE_SQL,
                 [$row['ID'],$row['usuari'],$row['DNI']])!==null];
@@ -764,9 +773,25 @@ final class IntranetCancellationCommand
                 self::checkFinishedCourse($db,$row);
             }
             $projection=null;
-            IntranetEnrollmentPaymentReader::read($id,$dni,$user,static function(array $p) use (&$projection):void {
-                $projection=$p;
-            },$batch===null?null:$clientForOperation());
+            if ($batch===null) {
+                IntranetEnrollmentPaymentReader::read($id,$dni,$user,static function(array $p) use (&$projection):void {
+                    $projection=$p;
+                });
+            } else {
+                // Already under the exact UC006 enrollment lock and root
+                // guard. A backend batch must not depend on rendering the
+                // student consultation HTML or invoice-entry widget.
+                try {
+                    $e=$clientForOperation()->courseCancellationPaymentMethods($actor,$roles,$id);
+                    $actual=self::one($db,self::SOURCE,[$id,$dni]);
+                    self::ensure($actual===$row && $e['review']===[],'Pagament no verificat.');
+                    $projection=array_intersect_key($actual,array_flip(['A_PAGAR','PAGAMENT','FACTURA_RELACIONADA']))
+                        + ['direct_evidence'=>$e['matched']!==[]];
+                } catch (Throwable $e) {
+                    error_log('CUR010_UC006_PAYMENT_READ_FAIL class='.get_class($e).' code='.(int)$e->getCode());
+                    throw new IntranetCancellationValidation('Pagament no verificat.',409,$e);
+                }
+            }
             $paid=IntranetCancellationModal::cents($projection['PAGAMENT']??null);
             self::ensure($paid!==null && $paid===IntranetCancellationModal::cents($row['PAGAMENT'])
                 && ($paid>0 || ($projection['direct_evidence']??true)===false)

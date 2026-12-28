@@ -22,8 +22,17 @@
     const canCancel = () => canConfirm() && saveButton()?.dataset.courseStatusCancellationReady === '1';
     const canRecover = () => canCancel() && saveButton()?.dataset.courseStatusRecoveryReady === '1';
     const hasPreview = () => /^[a-f0-9]{64}$/.test(root.querySelector('#course-status-preview-csrf')?.value ?? '');
-    const operationKey = code => edition + ':' + code;
-    const referenceKey = original => JSON.stringify([original.edition.any,original.edition.mes])+':'+original.edition.curs;
+    // The key only excludes repeated browser commands; the real stored
+    // spelling is resolved and verified independently by the WEB/PAY owners.
+    const courseCodeKey = code => String(code).toUpperCase();
+    const operationKey = code => edition + ':' + courseCodeKey(code);
+    const referenceKey = original => JSON.stringify([original.edition.any,original.edition.mes])+':'+courseCodeKey(original.edition.curs);
+    const sameEdition = (id,original) => {
+        if(typeof id!=='string') return false;
+        const parts=id.split(':');
+        return parts.length===3 && parts[0]===original.edition.any && parts[1]===original.edition.mes &&
+            /^[A-Za-z0-9_-]{1,50}$/.test(parts[2]) && courseCodeKey(parts[2])===courseCodeKey(original.edition.curs);
+    };
     const pendingReferences = new Map();
     const recoveryNamespace = () => {
         const scope=root.querySelector('#course-status-preview-csrf')?.dataset.courseRecoveryScope;
@@ -90,7 +99,7 @@
     const validSummary = (summary, original) => {
         if (!original || original.to!=='ANUL·LAT' || !summary || summary.version!==1 ||
             summary.request_id!==original.request_id ||
-            summary.edition_id!==[original.edition.any,original.edition.mes,original.edition.curs].join(':')) return false;
+            !sameEdition(summary.edition_id,original)) return false;
         const a=summary.academic, m=summary.money, c=summary.communications;
         if (!a || !m || !c || !['COMMITTED','NOT_STARTED','UNKNOWN'].includes(a.edition_commit) ||
             !count(a.enrollments_total) || !count(a.enrollments_withdrawn) || a.enrollments_withdrawn>a.enrollments_total ||
@@ -324,6 +333,10 @@
             CUR010_PAY_SCHEMA_UNAVAILABLE:'Falten elements de l’esquema econòmic a PAY DEV. Cal comprovar les migracions.',
             CUR010_ADMISSION_BUSY:'Hi ha una anul·lació pendent de conciliació per a aquesta edició.',
             CUR010_ORIGINAL_ROOT_MISSING:'No hi ha una arrel d’anul·lació amb aquesta referència.',
+            CUR010_EDITION_IDENTITY_UNVERIFIED:'No s’ha pogut identificar una única edició amb aquest codi.',
+            CUR010_ROOT_IDENTITY_UNVERIFIED:'La referència no correspon a aquesta edició o a l’operador original.',
+            CUR010_ROOT_PREVIOUS_STATE_MISMATCH:'L’estat original no coincideix amb l’arrel desada. Revisa ACTIU/PENDENT.',
+            CUR010_ECONOMIC_SCOPE:'PAY ha rebutjat l’àmbit de l’operació.',
             SESSION_REQUIRED:'La sessió ha caducat. Torna a iniciar sessió.',
             ACCESS_DENIED:'La sessió o el permís d’edició no són vàlids.'
         };
@@ -353,17 +366,19 @@
         });
     };
     const recoverCancellation = async (original, change, key, button, manual=false) => {
-        if (!canRecover() || saving || reading || (!manual && uncertain.get(key)!==original.request_id) ||
-            (manual && uncertain.has(key) && uncertain.get(key)!==original.request_id)) return;
+        if (!canRecover() || saving || reading || (!manual && uncertain.get(key)!==original.request_id)) return;
         if (!await askConfirmation('Recuperar l’anul·lació original','No es crearà cap anul·lació nova.',
             [original.edition.curs+' · Referència '+original.request_id],'Recupera')) return;
-        if (!canRecover() || saving || reading || (!manual && uncertain.get(key)!==original.request_id) ||
-            (manual && uncertain.has(key) && uncertain.get(key)!==original.request_id)) return;
+        if (!canRecover() || saving || reading || (!manual && uncertain.get(key)!==original.request_id)) return;
         const csrf=root.querySelector('#course-status-preview-csrf')?.value;
         if (!/^[a-f0-9]{64}$/.test(csrf??'')) return;
-        rememberReference(key,original);
+        // An explicitly entered Developer reference may repair stale browser
+        // state. Do not overwrite another reference until the server proves
+        // the requested root; a failed/unknown lookup must preserve it.
+        const conflicting=uncertain.has(key) && uncertain.get(key)!==original.request_id;
+        if(!conflicting) rememberReference(key,original);
         saving=true; button.disabled=true; updateSaveButton();
-        const code=original.edition.curs;
+        const code=courseCodeKey(original.edition.curs);
         try {
             const response=await fetch('/ajax/cursos/desarCanvisEstatEnviarMsg.php',{
                 method:'POST',credentials:'same-origin',cache:'no-store',
@@ -374,20 +389,23 @@
             const result=await response.json();
             markCancellationBlocked(result);
             const description=describeResult(result,change,original.request_id);
-            const terminal=(response.ok&&description.done&&!description.testOnly)
-                || (response.status===409&&result.status==='CUR010_ORIGINAL_ROOT_MISSING');
-            operationResult(code,description.text+' Referència: '+original.request_id, terminal?null:b=>recoverCancellation(original,change,key,b),result,original);
+            const rootProven=result.request_id===original.request_id && (validSummary(result.summary,original) ||
+                ['ACADEMIC_COMPLETED_TEST_NOTICES','ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE'].includes(result.status));
+            const missing=response.status===409&&result.status==='CUR010_ORIGINAL_ROOT_MISSING';
+            const terminal=(response.ok&&description.done&&!description.testOnly) || missing;
+            if(conflicting && rootProven) rememberReference(key,original);
+            operationResult(code,description.text+' Referència: '+original.request_id, terminal?null:b=>recoverCancellation(original,change,key,b,manual),result,original);
             if (response.ok&&description.testOnly) {
                 rememberReference(key,original,'QA_STAGED');
                 if (operationKey(code)===key) proposals.delete(code);
                 button.disabled=!canRecover();
             } else if (terminal) {
-                forgetReference(key);
+                if(uncertain.get(key)===original.request_id) forgetReference(key);
                 if (operationKey(code)===key && description.done) proposals.delete(code);
                 if (manual) button.disabled=!canRecover(); else button.remove();
             } else button.disabled=!canRecover();
         } catch {
-            operationResult(code,'Resultat incert. Conserva la referència original: '+original.request_id,b=>recoverCancellation(original,change,key,b),null,original);
+            operationResult(code,'Resultat incert. Conserva la referència original: '+original.request_id,b=>recoverCancellation(original,change,key,b,manual),null,original);
             button.disabled=!canRecover();
         } finally {
             saving=false;updateSaveButton();await search();
@@ -753,11 +771,13 @@
             event.preventDefault();
             if (!canRecover() || saving || reading || !event.target.reportValidity()) return;
             const data=new FormData(event.target);
-            const [any,mes,curs,from,request_id]=['any','mes','curs','from','request_id'].map(k=>String(data.get(k)));
+            const [any,mes,typedCourse,from,request_id]=['any','mes','curs','from','request_id'].map(k=>String(data.get(k)).trim());
+            const matching=edition===JSON.stringify([any,mes])?[...rows.keys()].filter(code=>courseCodeKey(code)===courseCodeKey(typedCourse)):[];
+            const curs=matching.length===1?matching[0]:typedCourse;
             if (!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes) || !/^[A-Za-z0-9_-]{1,50}$/.test(curs) ||
                 !['ACTIU','PENDENT'].includes(from) || !/^[a-f0-9]{32}$/.test(request_id)) return;
             const original={action:'resume_cancellation',edition:{any,mes,curs},from,to:'ANUL·LAT',reason:'',request_id,fingerprint:null,confirmed:true};
-            recoverCancellation(original,{from:from==='ACTIU'?'1':'P',to:'0'},JSON.stringify([any,mes])+':'+curs,event.target.querySelector('button'),true);
+            recoverCancellation(original,{from:from==='ACTIU'?'1':'P',to:'0'},referenceKey(original),event.target.querySelector('button'),true);
             return;
         }
         if (event.target.id !== 'course-status-search') return;

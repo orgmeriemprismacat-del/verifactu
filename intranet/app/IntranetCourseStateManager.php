@@ -124,6 +124,34 @@ final class IntranetCourseStateManager
         return ['any'=>$input['any'],'mes'=>$input['mes'],'curs'=>$input['curs']];
     }
 
+    /** Resolve the spelling from the real WEB parent before deriving any
+     * request/edition lock. Never uppercase a stored identity or choose one
+     * of several case-equivalent editions. */
+    public static function canonicalEdition(PDO $web,array $input):array
+    {
+        $edition=self::edition($input);
+        if ($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            self::fail('CUR010_WEB_SCHEMA_UNAVAILABLE',503);
+        $q=$web->prepare('SELECT `ANY`,MES,CURS FROM curs WHERE `ANY`=? AND MES=? AND UPPER(CURS)=UPPER(?) LIMIT 2');
+        if (!$q||!$q->execute(array_values($edition))) self::fail('CUR010_WEB_SCHEMA_UNAVAILABLE',503);
+        return self::canonicalEditionRow($edition,$q->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** Exact row identity, case-insensitive ASCII comparison only at input. */
+    public static function canonicalEditionRow(array $input,array $rows):array
+    {
+        $input=self::edition($input);
+        if (count($rows)!==1||!is_array($rows[0]??null))
+            self::fail('CUR010_EDITION_IDENTITY_UNVERIFIED',409);
+        $row=$rows[0];
+        $found=['any'=>(string)($row['ANY']??''),'mes'=>(string)($row['MES']??''),'curs'=>(string)($row['CURS']??'')];
+        if ($found['any']!==$input['any']||$found['mes']!==$input['mes']
+            || !preg_match('/^[A-Za-z0-9_-]{1,50}$/D',$found['curs'])
+            || strcasecmp($found['curs'],$input['curs'])!==0)
+            self::fail('CUR010_EDITION_IDENTITY_UNVERIFIED',409);
+        return $found;
+    }
+
     public static function transition(string $from,string $to): string
     {
         $pair=$from.'>'.$to;

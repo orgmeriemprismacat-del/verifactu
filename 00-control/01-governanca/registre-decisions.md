@@ -6091,3 +6091,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-LECTURES-503-2026-12-28-01
 
 [Consulta alumne · Correcció de lectures 503](./DEC-INTRA-CONSULTA-ALUMNE-LECTURES-503-2026-12-28-01.md): acord Meriem de corregir wallet, detall de família i Moodle; HMAC/ACL/FULL i família exacta, font acreditada i fence preservats, pin dbmood confirmat exclusiu de lectura de campus DEV amb sessió verificada, cap flag activat. 60 Node i 25 PHP sense BD PASS, lint 13 PHP; DEV coordinat i retest NV, causa concreta dels 503 PAY no acreditada sense logs PAY.
+
+### 28/12/2026 · DEC-CUR010-RECUPERACIO-IDENTITAT-2026-12-28-01
+
+[CUR-010 · Identitat d'edició i recuperació del lot](./DEC-CUR010-RECUPERACIO-IDENTITAT-2026-12-28-01.md): acord Meriem de corregir els bloquejos de codi i integrar en mode transitori. Identitat única WEB abans del lock, recuperació exclusiva de l'arrel original, exclusions UI sense distinció de grafia, lector UC006 sense render Consulta alumne i scope HMAC acotat; fence PAY i evidència econòmica intactes. Tests locals PASS, HTTP/MySQL DEV i desplegament NV, cap flag/SQL/cron.

@@ -251,7 +251,21 @@ try {
                 (array) ($queryConfig['minimal_read_roles'] ?? [])
             );
         $resolver->resolveFull($actor);
-        $withdrawal = $consultationPaymentMethod && ($payload['context'] ?? null) === 'AL-012';
+        $cur010Withdrawal = !$consultationPaymentMethod && ($payload['context'] ?? null) === 'CUR010';
+        if ($cur010Withdrawal) {
+            // Same FULL economic scope as the ordinary CUR010 search AND
+            // the actual course-state route ACL. No person-wide or write API.
+            if (!in_array($_SERVER['HTTP_HOST']??'',['pay-dev.prisma.cat','pay-dev.prisma.cat:443'],true)
+                || in_array('PAYMENT_CHANNEL',(array)($actor['roles']??[]),true))
+                throw SifException::forbidden('Course cancellation payment reader DEV only');
+            if (count($payload)!==5||($payload['method']??null)!=='AL012_ALL'||($payload['after']??null)!==0
+                || !is_array($payload['enrollment_ids']??null)||count($payload['enrollment_ids'])!==1
+                || !is_int($payload['enrollment_ids'][0]??null)||$payload['enrollment_ids'][0]<1||$payload['enrollment_ids'][0]>2147483647)
+                throw SifException::validation('Invalid course cancellation payment scope');
+            (new \Prisma\Sif\Service\PaymentLinkIntranetAcl())->assertCourseStateAllowed(
+                ConnectionFactory::makeLegacyIntranet($config),(string)$actor['actor_id']);
+        }
+        $withdrawal = $cur010Withdrawal || ($consultationPaymentMethod && ($payload['context'] ?? null) === 'AL-012');
         if (count($payload) !== ($withdrawal ? 5 : 4)
             || ($withdrawal && (!is_array($payload['enrollment_ids'] ?? null) || count($payload['enrollment_ids']) !== 1))
             || !is_string($payload['method'] ?? null)
