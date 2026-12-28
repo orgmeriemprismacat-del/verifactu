@@ -70,3 +70,21 @@ test('Enrollment identity actions stay in the personal group and tab changes pre
     assert.ok(js.includes("editLabel.text(index === 2 ? 'Edita les dades d’inscripció'"));
     assert.ok(!js.includes("enrollment.find('.prisma-edit-enrollment').text("));
 });
+
+test('The full academic response must end with the selected enrollment marker',()=>{
+    const start=js.indexOf('function validEnrollmentResponse(');
+    const valid=require('node:vm').runInNewContext('('+js.slice(start,js.indexOf('        if (noteMutationInFlight',start)).trim()+')');
+    const marker='<!--info-enrollment-17-end-->';
+    assert.equal(valid('<section>Complete</section>'+marker,17),true);
+    for(const html of [null,'','<html>Login</html>','<section>Partial', '<section>Other</section><!--info-enrollment-18-end-->',marker+'trailing'])
+        assert.equal(valid(html,17),false);
+    assert.match(js,/if \(!kindOnly && !cancellationOnly && !validEnrollmentResponse\(html,id\)\) \{\s*showReadFailure\(/);
+    const endpoint=read('app/ajax/alumnes/consulta.php');
+    const branch=endpoint.slice(endpoint.indexOf("if ($action === 'enrollment_academic')"),endpoint.indexOf("if ($action === 'notes')",endpoint.indexOf("if ($action === 'enrollment_academic')")));
+    assert.match(branch,/echo \$html \. '<!--info-enrollment-' \. \$id \. '-end-->'/);
+});
+test('Academic read is bounded and independent Moodle reads do not block WEB details',()=>{
+    assert.match(js,/timeout: background \? 18000 : \([^\n]*'enrollment_academic'\]\.includes\(action\) \? 25000 : 0/);
+    assert.match(js,/read\('enrollment_campus',\{id:id,dni:dni,fingerprint:campus.attr\('data-campus-fingerprint'\)\},true\)/);
+    assert.match(js,/global: !background/);
+});

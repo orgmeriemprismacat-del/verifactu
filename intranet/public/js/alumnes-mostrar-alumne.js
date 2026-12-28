@@ -113,7 +113,7 @@
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
             dataType: ['usoc_entity_invoice_preview','wallet_multi_origin_draft','wallet_multi_origin_preview','gift_course_draft','gift_course_preview','gift_right_draft','gift_right_preview','search', 'personal_fields', 'identity_fields', 'identity_preview', 'identity_projection_fields', 'identity_projection_preview', 'refund_summary', 'payment_balances', 'wallet_summary', 'wallet_intake_list', 'wallet_intake_preview', 'wallet_transfer_preview', 'wallet_transfer_draft', 'withdrawal_transfer_options', 'withdrawal_transfer_preview', 'economic_history', 'enrollment_invoices', 'enrollment_invoice_query', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
-            timeout: background ? 18000 : (['search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary'].includes(action) ? 25000 : 0),
+            timeout: background ? 18000 : (['search','list','student','notes','enrollment_invoice_query','enrollment_invoices','wallet_summary','enrollment_academic'].includes(action) ? 25000 : 0),
             global: !background,
             data: JSON.stringify(data)
         });
@@ -2960,6 +2960,21 @@
             $('<p role="status" class="alert"></p>').addClass(receipt.review ? 'alert-warning' : 'alert-success')
                 .text(receipt.text).prependTo(body);
         }
+        function showReadFailure(message) {
+            $body.text(message);
+            $body.append($('<button type="button" class="btn btn-outline-primary mt-3"></button>')
+                .text('Torna-ho a provar').on('click',function(){
+                    if(academicDetailActive && version===academicDetailVersion && navigation===navigationVersion && currentDni===dni)
+                        openAcademicDetail(id,kindOnly,initial,receipt,cancellationOnly);
+                }));
+            showKindNavigation($body);
+            showReceipt($body);
+        }
+        // A successful HTTP status alone does not establish a complete enrollment response.
+        function validEnrollmentResponse(html, enrollmentId) {
+            return typeof html === 'string' &&
+                html.trim().endsWith('<!--info-enrollment-' + String(enrollmentId) + '-end-->');
+        }
         if (noteMutationInFlight || String($('#consulta-alumne-note-text').val() || '').trim()) {
             notice('Desa o cancel·la l’observació general abans d’obrir la matrícula.', true);
             return;
@@ -3010,6 +3025,10 @@
             .done(function (html) {
                 if (!academicDetailActive || version !== academicDetailVersion ||
                     navigation !== navigationVersion || currentDni !== dni) return;
+                if (!kindOnly && !cancellationOnly && !validEnrollmentResponse(html,id)) {
+                    showReadFailure('No s’ha rebut la informació completa de la matrícula. Torna a provar-ho.');
+                    return;
+                }
                 $body.html(html);
                 showKindNavigation($body);
                 if (!kindOnly && !cancellationOnly) {
@@ -3035,7 +3054,7 @@
                             if (!current()) return;
                             campus.find('.v12-retry-campus').remove();
                             campus.attr('aria-busy','true');
-                            var req=read('enrollment_campus',{id:id,dni:dni,fingerprint:campus.attr('data-campus-fingerprint')});
+                            var req=read('enrollment_campus',{id:id,dni:dni,fingerprint:campus.attr('data-campus-fingerprint')},true);
                             campusRequest=req;
                             function retry() {
                                 if (!current() || campusRequest!==req) return;
@@ -3165,14 +3184,7 @@
             }).fail(function (xhr, status) {
                 if (status === 'abort' || !academicDetailActive || version !== academicDetailVersion ||
                     navigation !== navigationVersion || currentDni !== dni) return;
-                $body.text(errorMessage(xhr, 'No s’ha pogut carregar la informació de la matrícula.'));
-                $body.append($('<button type="button" class="btn btn-outline-primary mt-3"></button>')
-                    .text('Torna-ho a provar').on('click',function(){
-                        if(academicDetailActive && version===academicDetailVersion && navigation===navigationVersion && currentDni===dni)
-                            openAcademicDetail(id,kindOnly,initial,receipt,cancellationOnly);
-                    }));
-                showKindNavigation($body);
-                showReceipt($body);
+                showReadFailure(errorMessage(xhr, 'No s’ha pogut carregar la informació de la matrícula.'));
             });
     }
     // #2007: reuse the shared academic modal and its navigation/abort lifecycle.
