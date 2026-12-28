@@ -128,15 +128,32 @@ final class ManualIndependentHistoricalAuthorization
     public function authorize(PDO $db,PDO $intra,PDO $history,array $actor,array $p,bool $apply):array
     {
         PrivatePaymentRecoveryAccess::assertAllowed($actor);
+        return $this->authorizeOwned($db,$intra,$history,$actor,$p,$apply,false);
+    }
+    public function authorizeReport(PDO $db,PDO $intra,PDO $history,array $config,array $actor,array $p,bool $apply):array
+    {
+        ManualExternalTpvWorkspace::authorizeReport($db,$config,$actor);
+        $enabled=getenv('SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED')==='1'&&getenv('SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED')==='1';
+        if($apply&&!$enabled)throw SifException::unavailable('Historical authorization remains disabled');
+        return $this->authorizeOwned($db,$intra,$history,$actor,$p,$apply,true)+['execution_available'=>$enabled];
+    }
+    private function authorizeOwned(PDO $db,PDO $intra,PDO $history,array $actor,array $p,bool $apply,bool $report):array
+    {
         if(strlen($actor['actor_id'])>80)throw SifException::forbidden('Historical authorization actor exceeds audit storage');
         self::ready($db);self::validate($p);
         if($db->inTransaction())throw SifException::unavailable('Historical authorization requires its own transaction');
         $normalized=ManualExternalTpvReceipt::acquireAliasLock($db,$p['ds_order']);
         try{$lock=RedsysOrderCriticalSection::acquire($db,$p['ds_order']);
-        try{return (new TransactionRunner($db))->run(function(PDO $tx)use($intra,$history,$actor,$p,$apply):array{
+        try{return (new TransactionRunner($db))->run(function(PDO $tx)use($intra,$history,$actor,$p,$apply,$report):array{
             $row=self::row($tx,$p['ds_order']);
             if($row){
-                self::proof($row);
+                $frozen=self::proof($row);
+                // Re-analysis of the identical report may have a later
+                // verification clock; never replace the frozen custody proof.
+                if($report&&($row['AUTHORIZED_BY']??null)===$actor['actor_id']){
+                    $candidate=$p;$candidate['verified_at']=$frozen['verified_at'];
+                    if(hash_equals($row['PROOF_SHA256'],self::hash($candidate)))$p=$frozen;
+                }
                 if(!hash_equals($row['PROOF_SHA256'],self::hash($p)))throw SifException::conflict('Historical authorization already frozen with different evidence');
                 if($row['COMMAND_ID']!==null){self::issueProof($tx,$row['COMMAND_ID']);return ['status'=>'CONSUMED'];}
             }

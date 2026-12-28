@@ -39,7 +39,7 @@ const receipt=read('sif/src/Service/ManualExternalTpvReceipt.php');
 const acl=read('sif/src/Service/ManualWorkspaceSectionAcl.php');
 const upload=read('intranet/app/ajax/facturacio/analitzadorTPV.php');
 assert.match(upload,/hash_file\('sha256',\$file\['tmp_name'\]\)/);
-assert.match(reportUi,/proof:\{ds_order:collection.reference,date:collection.date,amount,confirmed:true\}/);
+assert.match(reportUi,/const proof=\{ds_order:collection.reference,date:collection.date,amount,confirmed:true\}/);
 assert.doesNotMatch(reportUi,/bank_hash|commercial_hash|merchant_code|inscription_id/);
 assert.match(reportUi,/Continuar amb la factura/);
 assert.match(ajax,/IntranetTpvManualHandoff::evidence\(\$_SESSION,\$rectActor,\$proof\)/);
@@ -50,3 +50,16 @@ assert.match(receipt,/return self::registerOwned/);
 assert.match(receipt,/if\(\$apply&&!self::enabled\(\$config\)\)/);
 assert.match(acl,/ROLS_VISUALITZAR.*ROLS_EDITAR/);
 console.log('PASS report-based workspace: exact source, ordinary ACL, native gated writer, no browser evidence hashes');
+
+for(const mode of ['REPORT_FIRST','REPORT_INVOICE','REPORT_INDEPENDENT','REPORT_INDEPENDENT_EXISTING']){
+  assert.ok(ajax.includes(mode));assert.ok(workspace.includes(mode));assert.ok(js.includes(mode));
+}
+assert.match(ajax,/\$proof\['native'\]=\$r\['_report_native'\]/);
+assert.match(ajax,/unset\([^;]+\$r\['_report_native'\]/);
+assert.match(workspace,/ManualExternalTpvFirstIssue::registerReport/);
+assert.match(workspace,/ManualExternalTpvInvoiceReceipt::registerReport/);
+assert.match(workspace,/->authorizeReport\(/);
+assert.match(workspace,/->reconcileReport\(/);
+assert.match(reportUi,/Destinació del cobrament/);
+assert.match(reportUi,/cada participant/);
+console.log('PASS report specialist and independent dispatch, frozen native proof and shared destinations');

@@ -125,6 +125,18 @@ final class ManualExternalTpvFirstIssue
     public static function register(PDO $db,PDO $web,PDO $intra,PDO $history,array $config,array $actor,array $p,bool $apply,?string $fingerprint=null):array
     {
         PrivatePaymentRecoveryAccess::assertAllowed($actor);
+        return self::registerOwned($db,$web,$intra,$history,$config,$actor,$p,$apply,$fingerprint,false);
+    }
+    /** The signed analyzer report uses the ordinary dual workspace ACL,
+     * but not the private panel's arbitrary technical proof entry. */
+    public static function registerReport(PDO $db,PDO $web,PDO $intra,PDO $history,array $config,array $actor,array $p,bool $apply,?string $fingerprint=null):array
+    {
+        ManualExternalTpvWorkspace::authorizeReport($db,$config,$actor);
+        self::need(($p['billing']['mode']??null)!=='MULTIFISCAL'&&($p['billing']['mode']??null)!=='CROSS_FAMILY');
+        return self::registerOwned($db,$web,$intra,$history,$config,$actor,$p,$apply,$fingerprint,true);
+    }
+    private static function registerOwned(PDO $db,PDO $web,PDO $intra,PDO $history,array $config,array $actor,array $p,bool $apply,?string $fingerprint,bool $report):array
+    {
         TransitionalBusinessRuntime::assertDatabase($db,'sif');TransitionalBusinessRuntime::assertDatabase($web,'web');
         self::validate($p);
         $roles=array_map(static fn($v)=>strtoupper(trim((string)$v)),(array)($actor['roles']??[]));
@@ -136,7 +148,7 @@ final class ManualExternalTpvFirstIssue
         if($apply&&!$owner->enabled())throw SifException::unavailable('External first receipt remains disabled');
         if($apply)\Prisma\Sif\Database\TransitionalWebGrantBoundary::assertSession($web,'web','redsys_projection');
         $run=static fn()=>self::runOwned($db,$web,$intra,$history,$config,$actor,$p,$apply,$fingerprint,$owner);
-        return $apply?ManualLinkedRuntime::privateFirstIssue($config,$db,$actor,$owner->shared()?'SHARED_FISCAL':'SPECIALIST',$run):$run();
+        return !$apply?$run():($report?ManualLinkedRuntime::reportFirstIssue($config,$db,$actor,$owner->shared()?'SHARED_FISCAL':'SPECIALIST',$run):ManualLinkedRuntime::privateFirstIssue($config,$db,$actor,$owner->shared()?'SHARED_FISCAL':'SPECIALIST',$run));
     }
     private static function runOwned(PDO $db,PDO $web,PDO $intra,PDO $history,array $config,array $actor,array $p,bool $apply,?string $fingerprint,self $owner):array
     {

@@ -60,6 +60,17 @@ final class ManualIndependentHistoricalTpvService
     public function reconcile(PDO $db,array $actor,array $p,bool $apply):array
     {
         PrivatePaymentRecoveryAccess::assertAllowed($actor);
+        return $this->reconcileOwned($db,$actor,$p,$apply,null);
+    }
+    public function reconcileReport(PDO $db,PDO $history,array $config,array $actor,array $p,bool $apply):array
+    {
+        ManualExternalTpvWorkspace::authorizeReport($db,$config,$actor);
+        // This ordinary path only registers an already existing independent F1,
+        // never takes over a frozen native Redsys issue/collection command.
+        return $this->reconcileOwned($db,$actor,$p,$apply,$history);
+    }
+    private function reconcileOwned(PDO $db,array $actor,array $p,bool $apply,?PDO $reportHistory):array
+    {
         TransitionalBusinessRuntime::assertDatabase($db,'sif');
         if($db->inTransaction())
             throw SifException::unavailable('Independent collection disabled');
@@ -71,6 +82,7 @@ final class ManualIndependentHistoricalTpvService
         try{$lock=RedsysOrderCriticalSection::acquire($db,$order);
         try{
             $intent=InvoicePaymentLinkService::one($db,'SELECT SOURCE_TYPE,SOURCE_ID FROM redsys_payment_intent WHERE DS_ORDER=?',[$order]);
+            if($reportHistory!==null&&$intent!==null)throw SifException::conflict('Original native Redsys order requires its own owner');
             if(($intent['SOURCE_TYPE']??null)===ManualIndependentTpvService::ISSUE){
                 if($intent['SOURCE_ID']!==$invoice||getenv('SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED')!=='1'||getenv('SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED')!=='1')
                     throw SifException::conflict('Historical original issue command or existing gate differs');
@@ -78,7 +90,7 @@ final class ManualIndependentHistoricalTpvService
             }
             if(getenv('SIF_MANUAL_INVOICE_PENDING_SETTLEMENT_DEV_ENABLED')!=='1')throw SifException::unavailable('Independent collection disabled');
             return InvoicePaymentReservationGuard::duringVerifiedSettlement($db,$invoice,$order,fn()=>(new TransactionRunner($db))->run(
-            fn(PDO $tx)=>$this->locked($tx,$actor,$p,$apply)
+            fn(PDO $tx)=>$this->locked($tx,$actor,$p,$apply,$reportHistory)
         ));}finally{RedsysOrderCriticalSection::release($db,$lock);}}finally{RedsysOrderCriticalSection::release($db,$normalized);}
     }
 
@@ -267,7 +279,7 @@ final class ManualIndependentHistoricalTpvService
             [$p['ds_order'],$invoice,$uuid,$intent,(new PayloadIdempotencyValidator())->calculateHash($p),$p['bank_hash'],$p['bank_reference'],$p['commercial_hash'],$p['operation_reference'],$p['merchant_code'],$p['terminal'],$p['amount'],$p['movement_date'],$p['verified_at'],$actor['actor_id']],1);
     }
 
-    private function locked(PDO $db,array $actor,array $p,bool $apply):array
+    private function locked(PDO $db,array $actor,array $p,bool $apply,?PDO $reportHistory=null):array
     {
         $order=$p['ds_order'];$invoice=$p['invoice_uuid'];
         ManualIndependentHistoricalAuthorization::assertNotReserved($db,$order);
@@ -280,6 +292,7 @@ final class ManualIndependentHistoricalTpvService
         // This terminal only handles legacy orders with no competing owner, or
         // the exact native collection order of this original F1.
         $old=InvoicePaymentLinkService::one($db,'SELECT * FROM manual_independent_tpv_reconciliation WHERE DS_ORDER=? FOR UPDATE',[$order]);
+        if($reportHistory!==null&&$old===null)ManualExternalTpvReceipt::assertOriginalUnclaimed($db,$reportHistory,$p);
         $i=InvoicePaymentLinkService::one($db,'SELECT * FROM redsys_payment_intent WHERE DS_ORDER=? FOR UPDATE',[$order]);
         if($i){
             $s=json_decode($i['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);

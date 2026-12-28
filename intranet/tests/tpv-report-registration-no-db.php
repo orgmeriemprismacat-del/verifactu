@@ -4,7 +4,7 @@ declare(strict_types=1);
 require __DIR__.'/../app/IntranetTpvManualHandoff.php';
 require __DIR__.'/../app/ManualExternalTpvWorkspaceSession.php';
 $src=__DIR__.'/../../sif/src/';
-foreach(['Exception/SifException','Domain/StrictMoneyCents','Service/ManualIndependentHistoricalAuthorization','Service/ManualIndependentHistoricalTpvService','Service/ManualExternalTpvReceipt','Service/ManualExternalTpvWorkspace'] as $name)require $src.$name.'.php';
+foreach(['Exception/SifException','Domain/StrictMoneyCents','Contract/PayloadIdempotencyValidatorInterface','Service/PayloadIdempotencyValidator','Service/SharedDeclaredPayerIdentityPolicy','Service/ManualIndependentHistoricalAuthorization','Service/ManualIndependentHistoricalTpvService','Service/ManualExternalTpvReceipt','Service/ManualExternalTpvWorkspace'] as $name)require $src.$name.'.php';
 use IntranetTpvManualHandoff as H;
 use Prisma\Sif\Service\ManualExternalTpvWorkspace as W;
 function ok(bool $v,string $why):void {if(!$v)throw new RuntimeException($why);}
@@ -49,3 +49,28 @@ ok(ManualExternalTpvWorkspaceSession::reserve($s,'operator',$t,true)===$cmd,'sam
 ManualExternalTpvWorkspaceSession::complete($s,'operator',$t,['status'=>'PROJECTED','uuid_payment'=>'original']);
 ok(ManualExternalTpvWorkspaceSession::pending($s,'operator')===null,'committed result clears recovery slot');
 echo "PASS analyzed TPV report custody, exact match, ownership, refusal and immutable retry\n";
+
+$report=array_diff_key($proof,['anchor'=>true])+['selection'=>['kind'=>'PACK','anchor'=>19,'choice'=>['family'=>'PACK']]];
+$native=W::reportBankProof($report,'A12345678','PACK:123','123456789');
+ok($native['recipient_nif']==='A12345678'&&$native['bank_hash']===$hash&&$native['amount']==='12.50','shared payer and fiscal recipient are distinct');
+ok($native===W::reportBankProof($report,'A12345678','PACK:123','123456789'),'stable native proof');
+$changed=$report;$changed['selection']['choice']['family']='GRUP';
+ok($native['commercial_hash']!==W::reportBankProof($changed,'A12345678','PACK:123','123456789')['commercial_hash'],'commercial selection bound');
+$single=$report;$single['selection']['kind']='REGAL';
+rejects(fn()=>W::reportBankProof($single,'A12345678','REGAL:19','123456789'),'unrelated specialist payer accepted');
+$single['selection']=['entity_id'=>7,'choice'=>['operation_reference'=>'Servei']];
+$i=W::reportBankProof($single,'12345678X','Servei','123456789');
+ok($i['bank_reference']===$native['bank_reference']&&$i['commercial_hash']!==$native['commercial_hash'],'same bank alias across modes');
+foreach(['REPORT_FIRST'=>'PROJECTED','REPORT_INVOICE'=>'PROJECTED','REPORT_INDEPENDENT'=>'AUTHORIZED','REPORT_INDEPENDENT_EXISTING'=>'RECONCILED'] as $mode=>$status){
+    $session=[];$frozen=$report+['native'=>$native+['invoice_uuid'=>'original-invoice']];
+    $result=['status'=>'ELIGIBLE','execution_available'=>true,'fingerprint'=>str_repeat('b',64)];
+    $token=ManualExternalTpvWorkspaceSession::record($session,'operator',$mode,$frozen,$result);
+    $reserved=ManualExternalTpvWorkspaceSession::reserve($session,'operator',$token,true);
+    ok($reserved['proof']===$frozen,'native proof frozen');
+    ManualExternalTpvWorkspaceSession::complete($session,'operator',$token,['status'=>'ELIGIBLE']);
+    ok(ManualExternalTpvWorkspaceSession::pending($session,'operator')!==null,'nonterminal retains pending');
+    ManualExternalTpvWorkspaceSession::complete($session,'operator',$token,['status'=>$status,'uuid_payment'=>'original','uuid_factura'=>'original-invoice']);
+    ok(ManualExternalTpvWorkspaceSession::pending($session,'operator')===null,'confirmed terminal clears recovery');
+}
+echo "PASS shared and independent report proof, payer separation, global alias and session recovery
+";
