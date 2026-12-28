@@ -14,7 +14,7 @@ final class IntranetEnrollmentPaymentReader
         FACTURA_RELACIONADA, data_reclamacio AS DATA_RECLAMACIO, reclamat AS RECLAMAT, TIPUS_INSC
         FROM inscripcions WHERE ID = ? AND BINARY DNI = BINARY ? LIMIT 2';
 
-    public static function read(int $id, string $dni, Usuari $user, ?callable $onProjection = null, ?SifInternalApiClient $scopedClient = null, ?callable $onMethodFailure = null): string
+    public static function read(int $id, string $dni, Usuari $user, ?callable $onProjection = null, ?SifInternalApiClient $scopedClient = null, ?callable $onMethodFailure = null, bool $informationModal = false): string
     {
         $stage = 'WEB_SCOPE';
         try {
@@ -33,16 +33,24 @@ final class IntranetEnrollmentPaymentReader
             [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
             $stage = 'TRANSPORT';
             $client = $scopedClient ?? SifInternalApiClient::forStudentConsultation();
-            $stage = 'SIF_METHODS';
+            $stage='SIF_METHODS';
             $evidence = self::methodEvidence($id,
                 static fn (string $method): array =>
-                    $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id], true));
-            $stage = 'WEB_DETAIL';
-            require_once __DIR__ . '/Uc007InvoiceEntryPageTag.php';
-            $invoiceEntry = Uc007InvoiceEntryPageTag::pageReady();
+                    $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id], true),$informationModal);
+            $complete=$evidence['review']===[] && ($evidence['unavailable']??[])===[];
+            $stage = $informationModal ? 'INVOICE_ENTRY' : 'WEB_DETAIL';
+            $invoiceEntry=false;
+            try {
+                require_once __DIR__ . '/Uc007InvoiceEntryPageTag.php';
+                $invoiceEntry = Uc007InvoiceEntryPageTag::pageReady();
+            } catch (Throwable $error) {
+                if (!$informationModal) throw $error;
+                error_log('INTRA_CONSULTA_INFO_INVOICE_ENTRY_UNAVAILABLE class='.get_class($error));
+            }
 
             // Revalidate the selected academic enrollment AFTER the SIF read;
             // never read the whole IDPAG family or use a client-supplied IDPAG.
+            $stage = $informationModal ? 'WEB_PAYMENT_FIELDS' : 'WEB_DETAIL';
             $web = new ConnexioWeb();
             $web->connectarBD();
             try {
@@ -68,7 +76,7 @@ final class IntranetEnrollmentPaymentReader
                     if (!$stmt->bind_result(...$bindings) || $stmt->fetch() !== true || $stmt->errno !== 0) {
                         throw new RuntimeException('WEB payment read incomplete');
                     }
-                    if ($evidence['review'] === []) {
+                    if ($complete) {
                         $row['PREVIEW'] = self::previewSource($web, $id, $dni);
                         if (getenv('INTRA_COURSE_TERMS_DEV')==='1' && $row['TIPUS_INSC']==='I') {
                             try {
@@ -80,10 +88,10 @@ final class IntranetEnrollmentPaymentReader
                     }
                     $stage = 'RENDER';
                     $html = self::render($row, $evidence, $id, $invoiceEntry,
-                        $onProjection === null && self::canOpenPayerManagement($row, $user), $onProjection === null ? ($history ?? '') : '');
+                        $onProjection === null && (!$informationModal || $complete) && self::canOpenPayerManagement($row, $user), $onProjection === null ? ($history ?? '') : '');
                     // #2008: only a complete scoped read may populate the draft.
                     $stage = 'PROJECTION';
-                    if ($onProjection !== null && $evidence['review'] === [] && $html !== self::unavailable()) {
+                    if ($onProjection !== null && $complete && $evidence['review'] === [] && $html !== self::unavailable()) {
                         $onProjection(array_intersect_key($row, array_flip(['A_PAGAR','PAGAMENT','FACTURA_RELACIONADA']))
                             + ['direct_evidence'=>$evidence['matched']!==[]]);
                     }
@@ -116,7 +124,9 @@ final class IntranetEnrollmentPaymentReader
             }
             // Academic details remain available; no fallback to legacy
             // payment data, no exception messages, identifiers or links.
-            error_log('INTRA_DEV_ENROLLMENT_PAYMENT_READ_UNAVAILABLE class=' . get_class($error));
+            error_log('INTRA_DEV_ENROLLMENT_PAYMENT_READ_UNAVAILABLE stage='.$stage.' class=' . get_class($error)
+                .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():'')
+                .' code='.(int)$error->getCode());
             return self::unavailable();
         }
     }
@@ -194,18 +204,23 @@ final class IntranetEnrollmentPaymentReader
     }
 
     /** Bounded to four canonical selectors for one selected enrollment. */
-    public static function methodEvidence(int $id, callable $search): array
+    public static function methodEvidence(int $id, callable $search, bool $allowPartial = false): array
     {
         if ($id < 1 || $id > 2147483647) throw new InvalidArgumentException('Invalid enrollment');
         $matched = [];
         $review = [];
+        $unavailable=[];
         $completed = 0;
         foreach (['TPV', 'Transferència', 'Manual', 'Compensació'] as $method) {
             try {
                 $page = $search($method);
             } catch (RuntimeException $error) {
-                if ($error->getCode() !== 409) throw $error;
-                $review[] = $method;
+                if ($error->getCode() === 409) { $review[] = $method; continue; }
+                // A technical failure in one selector must not erase a positive
+                // FULL-scope read of another, but denial and malformed evidence
+                // always fail closed. Only Consulta informació opts in.
+                if (!$allowPartial || !in_array($error->getCode(),[502,503,504],true)) throw $error;
+                $unavailable[]=$method;
                 continue;
             }
             if (!is_array($page) || !array_key_exists('next_after', $page)
@@ -218,7 +233,7 @@ final class IntranetEnrollmentPaymentReader
         }
         // Do not display WEB payment fields if no FULL-scope read succeeded.
         if ($completed === 0) throw new RuntimeException('Payment method evidence unavailable');
-        return ['matched' => $matched, 'review' => $review];
+        return ['matched' => $matched, 'review' => $review]+($allowPartial?['unavailable'=>$unavailable]:[]);
     }
 
     private static function escape(mixed $value): string
@@ -257,23 +272,28 @@ final class IntranetEnrollmentPaymentReader
         ];
         $names = $evidence['matched'] ?? null;
         $review = $evidence['review'] ?? null;
+        $unavailable = $evidence['unavailable'] ?? [];
         $allowed = ['TPV', 'Transferència', 'Manual', 'Compensació'];
         if (!is_array($names) || !is_array($review) || !array_is_list($names) || !array_is_list($review)
             || array_diff($names, $allowed) !== [] || array_diff($review, $allowed) !== []
+            || !is_array($unavailable) || !array_is_list($unavailable) || array_diff($unavailable,$allowed)!==[]
+            || array_intersect($names,$unavailable)!==[] || array_intersect($review,$unavailable)!==[]
             || array_intersect($names, $review) !== [] || $id < 1 || $id > 2147483647) {
             return self::unavailable();
         }
+        $complete=$review===[] && $unavailable===[];
         $source = $row['PREVIEW'] ?? null;
-        $preview = $review === [] && is_array($source) && $source['active']
+        $preview = $complete && is_array($source) && $source['active']
             ? '<span hidden class="v3-preview-source" data-active="1" data-terms="' . (
                 getenv('INTRA_COURSE_TERMS_DEV')==='1' && ($row['TIPUS_INSC']??null)==='I' ? '1' : '0'
             ) . '" data-course="' . self::escape($source['course'])
                 . '" data-tariff="' . self::escape($source['tariff']) . '"></span>'
             : '';
-        $html = '<section id="prisma-academic-payment" class="v12-native-panel">'
+        $html = '<section id="prisma-academic-payment" class="v12-native-panel"'
+            .($unavailable!==[]?' data-info-payment-unavailable="1"':'').'>'
             . '<p class="titol-apartat">Dades pagament</p>'
             . $preview
-            . ($review === [] ? '<button type="button" class="btn btn-outline-primary prisma-edit-payment mb-2" style="display:none">Edita observacions i reclamacions</button>' : '')
+            . ($complete ? '<button type="button" class="btn btn-outline-primary prisma-edit-payment mb-2" style="display:none">Edita observacions i reclamacions</button>' : '')
             . '<details class="info-proof-details"><summary>Origen dels imports WEB</summary><p class="small text-muted text-start w-100">Projecció WEB de la matrícula seleccionada. '
             . 'Els imports, la data i la referència històrica no acrediten per si sols el saldo, '
             . 'un cobrament confirmat ni una factura emesa al SIF.</p></details>'
@@ -322,7 +342,11 @@ final class IntranetEnrollmentPaymentReader
             $html .= '<p class="alert alert-warning" role="status">Atribució pendent de conciliar: '
                 . self::escape(implode(' · ', $review)) . '. No es pot garantir el resultat d’aquests mètodes.</p>';
         }
-        if ($review===[]) $html.=$history;
+        if ($unavailable!==[]) {
+            $html.='<p class="alert alert-warning" role="status">Consulta parcial de mètodes: '
+                .self::escape(implode(' · ',$unavailable)).'. No disponibles temporalment. No es pot confirmar el conjunt de pagaments.</p>';
+        }
+        if ($complete) $html.=$history;
         if ($invoiceEntry) {
             // Same canonical enrollment fragment as the existing row action.
             // The UC007 destination independently rechecks ACL and resolves
@@ -332,7 +356,7 @@ final class IntranetEnrollmentPaymentReader
         } else {
             $html .= '<div class="v12-payment-invoice-entry"><p class="small text-muted">Consulta directa de factures no habilitada.</p></div>';
         }
-        if ($payerEntry && ($row['TIPUS_INSC'] ?? null) === 'I') {
+        if ($payerEntry && $unavailable===[] && ($row['TIPUS_INSC'] ?? null) === 'I') {
             if ($review===[] && getenv('INTRA_PAYER_V2_DEV')==='1' && getenv('SIF_ENV')==='development'
                 && ($source['active']??false)===true) {
                 $html.='<div class="w-100 mb-2 d-flex align-items-center justify-content-between flex-wrap gap-2">'

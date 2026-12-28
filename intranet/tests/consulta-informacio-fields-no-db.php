@@ -67,3 +67,14 @@ $missing=IntranetEnrollmentAcademicReader::render($e,$c,[],null);
 $check(str_contains($zero,'>0</p>') && !str_contains($zero,'Recompte no disponible'),'Real zero preserved');
 $check(str_contains($missing,'Recompte no disponible'),'Unavailable count explicitly labelled');
 echo "CONSULTA_INFORMACIO_FIELDS: $count PASS (no DB)\n";
+
+$pack='PACK|10 PACK_ORDINAL|1 PACK_BASE|200.00 PACK_DISCOUNT|0.00 PACK_DISCOUNT_PCT|0.00 PACK_TOTAL|200.00 RID|test RH1|test';
+$check(Fields::isTechnicalPackObservation($pack),'recognized complete technical record');
+$check(!Fields::isTechnicalPackObservation($pack.' Nota humana'),'mixed historical text retained');
+$check(!Fields::isTechnicalPackObservation('Nota PACK|10'),'human text preserved');
+$packHtml=IntranetEnrollmentAcademicReader::render(array_replace($e,['OBSERVACIONS'=>$pack]),$c,[],2);
+$check(str_contains($packHtml,'Mostra el registre tècnic original') && str_contains($packHtml,$pack),'raw technical bytes remain visible on demand');
+$campusError=IntranetEnrollmentAcademicReader::render($e,$c,[],2,['status'=>'unavailable','stage'=>'CONNECTION','reference'=>'0123456789abcdef']);
+$check(str_contains($campusError,'No s’ha pogut connectar al campus.') && str_contains($campusError,'0123456789abcdef'),'safe campus stage and correlation');
+echo "CONSULTA_INFORMACIO_FIELDS: optional metadata tests PASS (no DB)
+";

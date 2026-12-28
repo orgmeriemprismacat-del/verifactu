@@ -134,7 +134,11 @@ final class IntranetEnrollmentAcademicReader
                 && is_string($e['Grup']) && $e['Grup']!=='') {
                 try { $followup=$fields::followup(self::rows($web,$fields::FOLLOWUP_SQL,'sss',
                     [$code.$e['Grup'],(string)$e['MOODLE_USERNAME'],$dni])); }
-                catch(Throwable $error) { $followup='Seguiment acadèmic no disponible.'; }
+                catch(Throwable $error) {
+                    error_log('INTRA_CONSULTA_INFO_FOLLOWUP_UNAVAILABLE class='.get_class($error)
+                        .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():''));
+                    $followup='Seguiment acadèmic no disponible.';
+                }
             }
             $fresh = self::rows($web, $enrollmentSql, 'is', [$id,$dni]);
             if (count($fresh)!==1 || !$fields::sameEnrollment($e,$fresh[0])) {
@@ -328,11 +332,13 @@ final class IntranetEnrollmentAcademicReader
         if ($shortname === '' || strlen($shortname) > 255) return ['status' => 'absent'];
         // ConnexioMoodle owns environment-specific runtime configuration.
         // An absent legacy config file must not veto an authorized runtime reader.
+        $stage='CONFIGURATION';
         try {
             require_once __DIR__ . '/ConnexioMoodle.php';
             $moodle = new ConnexioMoodle();
             try {
-                $moodle->connectarBD();
+                $stage='CONNECTION';$moodle->connectarBD();
+                $stage='COURSE_LOOKUP';
                 $courses = self::rows($moodle,
                     IntranetConsultaInformacioFields::MOODLE_COURSE_SQL, 's', [$shortname]);
                 if (count($courses)>1) return ['status'=>'ambiguous'];
@@ -365,9 +371,11 @@ final class IntranetEnrollmentAcademicReader
             }
         } catch (Throwable $error) {
             // Do not leak IDs, connection details, SQL or exception messages.
-            error_log('INTRA_DEV_ACADEMIC_CAMPUS_READ_UNAVAILABLE class='.get_class($error)
+            $reference=bin2hex(random_bytes(8));
+            // No host, schema, credentials, query, user ID or arbitrary exception message.
+            error_log('INTRA_DEV_ACADEMIC_CAMPUS_READ_UNAVAILABLE stage='.$stage.' reference='.$reference.' class='.get_class($error)
                 .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():''));
-            return ['status' => 'unavailable'];
+            return ['status'=>'unavailable','stage'=>$stage,'reference'=>$reference];
         }
     }
 
@@ -477,7 +485,16 @@ final class IntranetEnrollmentAcademicReader
         if (($campus['status']??'')==='pending') {
             $html.='<p role="status" class="small text-muted mb-0">Carregant els accessos de Moodle…</p>';
         } elseif (($campus['status']??'')==='unavailable') {
-            $html.='<p data-campus-retry="1" class="small text-muted mb-0">No s’ha pogut consultar el Moodle. Les dades de la matrícula continuen disponibles.</p>';
+            $reason=match($campus['stage']??null) {
+                'CONFIGURATION'=>'Configuració del campus no disponible.',
+                'CONNECTION'=>'No s’ha pogut connectar al campus.',
+                'COURSE_LOOKUP'=>'No s’ha pogut consultar el curs al campus.',
+                default=>'No s’ha pogut consultar el Moodle.',
+            };
+            $reference=$campus['reference']??null;
+            $html.='<p data-campus-retry="1" class="small text-muted mb-0">'.self::escape($reason)
+                .' Les dades de la matrícula continuen disponibles.'
+                .(is_string($reference)&&preg_match('/^[a-f0-9]{16}$/D',$reference)?' Referència: '.self::escape($reference):'').'</p>';
         } elseif (($campus['status']??'')==='ambiguous') {
             $html.='<p role="status">Hi ha més d’un curs amb aquest codi al Moodle. Cal revisar l’edició i el grup.</p>';
         } elseif (($campus['status']??'')==='course' && !empty($campus['user_ambiguous'])) {
@@ -515,9 +532,14 @@ final class IntranetEnrollmentAcademicReader
                 $seen[$label]=true;
                 $fieldId = isset($fieldIds[$label]) ? ' id="prisma-academic-field-' . self::escape($fieldIds[$label]) . '"' : '';
                 $wide=in_array($label,['OBS. CERTIFICAT','OBSERVACIONS','COMENTARIS','SEGUIMENT ACADÈMIC (CURS I USUARI)','OBSERVACIONS HUMANES','BAIXA [MOTIU]'],true);
+                $raw=$fields[$label];
+                $technical=$label==='OBSERVACIONS' && IntranetConsultaInformacioFields::isTechnicalPackObservation($raw);
                 $html .= '<div class="field-wrap v12-native-value'.($wide?' v12-field-wide':'').'"><p class="v12-field-label">'
                     . self::escape($label) . '</p><p' . $fieldId . ' class="form-control no-edit v12-field-value">'
-                    . self::escape($fields[$label]) . '</p></div>';
+                    . self::escape($technical?'Registre tècnic PACK (no és una observació humana).':$raw) . '</p>';
+                if ($technical) $html.='<details class="info-proof-details"><summary>Mostra el registre tècnic original</summary>'
+                    .'<p class="small text-muted text-break">'.self::escape($raw).'</p></details>';
+                $html.='</div>';
             }
             $html .= '</div></section>';
         }

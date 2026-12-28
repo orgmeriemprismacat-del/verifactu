@@ -86,3 +86,14 @@ rejects(fn()=>IntranetConsultaInformacioEdit::plan($id,$dni,$unchangedName+$unch
 rejects(fn()=>IntranetConsultaInformacioEdit::plan($id,$dni,['nom'=>['old'=>'Nom','value'=>'']]+$changedNote,$row,$postal),422);
 rejects(fn()=>IntranetConsultaInformacioEdit::plan($id,$dni,['poblacio'=>['old'=>'Altra','value'=>'Ottawa']]+$changedNote,$row,$postal),409);
 echo "OK Consulta informació mixed normalized changes\n";
+
+// A pre-migration WEB schema does not expose a writable human-note field.
+check(str_contains(IntranetConsultaInformacioEdit::exactSql(false),'NULL AS OBSERVACIONS_HUMANES'),'optional field has a stable positional read');
+check(!str_contains(IntranetConsultaInformacioEdit::exactSql(true),'NULL AS OBSERVACIONS_HUMANES'),'present field read exactly');
+$legacyPlan=IntranetConsultaInformacioEdit::plan($id,$dni,['nom'=>['old'=>'Nom','value'=>'Nou']],$row,null,false);
+check(!str_contains($legacyPlan['sql'],'OBSERVACIONS_HUMANES'),'no absent column in CAS');
+check(str_contains($legacyPlan['sql'],'i.`INSC CURS`') && str_contains($legacyPlan['sql'],'i.`GENERAT`'),'mandatory lifecycle CAS retained');
+check(substr_count($legacyPlan['sql'],'?')===count($legacyPlan['params']),'schema-specific bind count');
+rejects(fn()=>IntranetConsultaInformacioEdit::plan($id,$dni,$changedNote,$row,null,false),422);
+echo "OK Consulta informació optional schema
+";

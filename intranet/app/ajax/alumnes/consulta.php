@@ -564,6 +564,7 @@ try {
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetStudentPersonalEditor.php';
         if ($input['scope']==='enrollment') {
+            $stage='INFO_ENROLLMENT_EDITOR';
             require_once $root.'/app/IntranetConsultaInformacioEdit.php';
             if (IntranetConsultaInformacioEdit::enabled()) {
                 $renderJson(IntranetConsultaInformacioEdit::snapshot($actor,$id,$dni));
@@ -690,7 +691,7 @@ try {
         $html = IntranetEnrollmentAcademicReader::read($id, $dni,
             static function (int $enrollment, string $document) use ($root,$user): string {
                 require_once $root.'/app/IntranetEnrollmentPaymentReader.php';
-                return IntranetEnrollmentPaymentReader::read($enrollment, $document, $user);
+                return IntranetEnrollmentPaymentReader::read($enrollment, $document, $user, informationModal:true);
             });
         if ($projectionReadable) {
             try { $loadProjection(); $html .= IntranetAcademicIdentityProjection::summary(IntranetAcademicIdentityProjection::enrollment($id,$dni)); }
