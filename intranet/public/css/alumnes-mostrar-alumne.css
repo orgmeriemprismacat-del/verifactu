@@ -945,7 +945,7 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca #dades-personals .v12-nati
 /* V12 main screen: scoped to the search and results; dialog interiors and
    the authenticated shell retain their own styles. */
 body[data-consulta-alumne-shell="1"] #consulta-alumne-content {
-    width:100%; max-width:1280px; margin-inline:auto; min-width:0;
+    width:100%; max-width:1160px; margin-inline:auto; min-width:0;
 }
 body[data-consulta-alumne-shell="1"] #consulta-alumne-content #mostrar-alumne,
 body[data-consulta-alumne-shell="1"] #consulta-alumne-content #resultats-cerca {
@@ -980,10 +980,10 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-group > .titol-apartat
     width:100%!important; text-align:left!important;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-fold {
-    color:#486aa9!important; font-size:16px!important; font-weight:700;
+    color:#20597e!important; font-size:15px!important; font-weight:700;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-fold span {
-    font-size:13px;
+    font-size:12px;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-profile-subtitle {
     font-size:13px; white-space:nowrap;
@@ -1002,37 +1002,36 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-profile-actions .pris
     font-size:19px!important; vertical-align:middle; color:inherit!important;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-rows {
-    padding:0!important; max-width:100%;
+    padding:0 14px 6px!important; max-width:100%;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table {
-    table-layout:auto!important; width:100%; min-width:950px; font-size:15px!important; border:0;
+    table-layout:auto!important; width:100%; min-width:800px; font-size:13px!important; border:0;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table thead th {
-    font-size:12px!important; padding:12px 8px!important; letter-spacing:.45px;
+    font-size:10px!important; padding:9px 6px!important; letter-spacing:.7px;
     color:#536b7d!important; text-transform:uppercase; white-space:nowrap;
-    background:#f7fafc!important; border-bottom:1px solid #d6e0e9!important;
+    background:#fff!important; border-bottom:1px solid #d6e0e9!important; text-align:left!important;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table tbody td {
-    font-size:15px!important; line-height:1.45; padding:12px 8px!important;
+    font-size:13px!important; line-height:1.45; padding:9px 6px!important;
     color:#263e52!important; border-bottom:1px solid #e0e7eb;
     background:#fff!important; box-shadow:none!important;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table tbody tr:nth-child(even) td {
-    background:#f7f9fc!important;
+    background:#f7fafc!important;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table tbody tr:hover td {
-    background:#eef4fc!important;
+    background:#eff7fa!important;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table td:nth-child(6) {
     min-width:185px; text-align:left!important; font-weight:600; overflow-wrap:anywhere;
 }
-body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .v12-row-danger {color:#b4233b!important}
-body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .v12-row-warning {color:#8e560b!important}
-body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .v12-row-info {color:#265c96!important}
-body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .v12-row-success {color:#217245!important}
+/* Keep the native status classes for logic; the approved list uses neutral
+   titles/dates and reserves colour for state, actions and real economic pills. */
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table tbody tr:last-child td {border-bottom:0}
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .v3-state {
-    font-size:12px!important; font-weight:700; line-height:1.35;
-    padding:5px 8px; border-radius:14px; white-space:nowrap;
+    font-size:11px!important; font-weight:600; line-height:1.35;
+    padding:4px 7px; border-radius:6px; white-space:nowrap;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .v3-amber {
     background:#fff1d7!important; color:#855008!important;
@@ -1080,7 +1079,7 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca :is(.v12-action-strip [dat
     color:var(--v12-icon-fg)!important; stroke:var(--v12-icon-fg)!important; fill:none!important;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-action-strip button:disabled {
-    opacity:.28!important; cursor:not-allowed!important;
+    --v12-icon-fg:#697784!important; opacity:.28!important; cursor:not-allowed!important;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca :is(.v12-action-strip button,.prisma-enrollment-kind,.v3-fold,.v12-sort-column,.v12-back-to-results):focus-visible {
     outline:2px solid #486aa9!important; outline-offset:2px;
@@ -1137,8 +1136,8 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca > .card-body > .title {
 }
 /* Consulta informació · only this enrollment modal */
 #prisma-modal-academic-enrollment .modal-dialog:has(.info-enrollment-tabs:not(.v3-off)){max-width:min(980px,96vw)}
-#prisma-modal-academic-enrollment .info-enrollment-tabs button{color:#486aa9;background:#f0f8ff;min-height:44px}
-#prisma-modal-academic-enrollment .info-enrollment-tabs button[aria-pressed=true]{background:#e5effc;color:#486aa9;box-shadow:inset 0 -3px #486aa9}
+#prisma-modal-academic-enrollment .info-enrollment-tabs button{color:#195589;background:white;min-height:40px}
+#prisma-modal-academic-enrollment .info-enrollment-tabs button[aria-pressed=true]{background:#e5f1fc;color:#195589;box-shadow:inset 0 -3px #267ab0}
 #prisma-modal-academic-enrollment .info-enrollment-tabs button:focus-visible{outline:3px solid #253f70;outline-offset:-3px}
 #prisma-modal-academic-enrollment .v3-enrollment[data-info-tab="2"] > :is(.prisma-academic-identity-summary,.prisma-identity-preview-open,.prisma-identity-projection-open){display:none!important}
 #prisma-modal-academic-enrollment .info-discount:empty{display:none}
@@ -1156,8 +1155,8 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca > .card-body > .title {
 #prisma-modal-academic-enrollment :is(.v3-enrollment,.info-payment) #prisma-personal-save {margin:0!important}
 
 
-body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment) :is(.btn-outline-primary,.btn-outline-secondary,.btn-secondary,.btn-outline-success){background:#f0f8ff;color:#486aa9;border:1px solid #bbcee8;min-height:40px;padding:8px 14px}
-body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment) :is(.btn-outline-primary,.btn-outline-secondary,.btn-secondary,.btn-outline-success):hover:not(:disabled){background:#486aa9;color:white}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment) :is(.btn-outline-primary,.btn-outline-secondary,.btn-secondary,.btn-outline-success){background:white!important;color:#145680!important;border:1px solid #c9dce8!important;min-height:38px;padding:8px 12px}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment) :is(.btn-outline-primary,.btn-outline-secondary,.btn-secondary,.btn-outline-success):hover:not(:disabled){background:#eff7ff!important;color:#145680!important}
 #prisma-modal-academic-enrollment .info-payment .v3-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
 #prisma-modal-academic-enrollment .info-payment .v3-summary strong{font-variant-numeric:tabular-nums;color:inherit}
 
@@ -1166,10 +1165,10 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-bo
     padding-top:0!important;
 }
 #prisma-modal-academic-enrollment .info-enrollment-tabs {
-    gap:4px;padding:8px 24px;margin-bottom:12px;
+    gap:4px;padding:8px 24px;margin-bottom:16px;
 }
 #prisma-modal-academic-enrollment .info-enrollment-tabs button {
-    border:0;border-radius:6px;min-width:0;white-space:normal;
+    border:0;border-radius:6px;min-width:0;white-space:normal;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 6px;
 }
 #prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment){
     display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center!important;
@@ -1186,7 +1185,7 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-bo
 #prisma-modal-academic-enrollment .info-payment {grid-template-columns:minmax(0,1fr) auto auto}
 #prisma-modal-academic-enrollment .info-payment > .v3-wallet {grid-column:3;grid-row:1;justify-self:end;align-self:center;max-width:100%}
 #prisma-modal-academic-enrollment .info-enrollment-state {
-    background:#e5effc;color:#486aa9;border-radius:20px;padding:6px 12px;font-size:12px;font-weight:600;overflow-wrap:anywhere;
+    background:#e7effe;color:#255699;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:600;overflow-wrap:anywhere;
 }
 #prisma-modal-academic-enrollment .info-enrollment-caption {
     color:#546e7f;font-size:13px;margin:0 0 12px;overflow-wrap:anywhere;
@@ -1205,22 +1204,22 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-bo
     border-top:1px solid #dbe5e9;padding-top:14px;margin:8px 0 14px;
 }
 #prisma-modal-academic-enrollment .info-course-accesses h3 {
-    font-size:15px;font-weight:700;color:#486aa9;margin:0 0 10px;
+    font-size:15px;font-weight:700;color:#145680;margin:0 0 10px;
 }
 #prisma-modal-academic-enrollment .info-course-access-list {
     display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;
 }
 #prisma-modal-academic-enrollment .info-campus-region {
-    flex:1 1 540px;min-width:0;
+    flex:0 1 auto;min-width:0;
 }
 #prisma-modal-academic-enrollment .info-campus-region > [data-info-campus-links] {
-    display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px!important;
+    display:flex!important;flex-wrap:wrap;justify-content:flex-start!important;gap:8px!important;
 }
 #prisma-modal-academic-enrollment .info-edition-access {
-    flex:0 1 170px;min-width:0;
+    flex:0 1 auto;min-width:0;
 }
 #prisma-modal-academic-enrollment .info-edition-access > :is(a,button) {
-    display:block;width:100%;margin-bottom:4px;
+    display:inline-flex;align-items:center;gap:6px;margin-bottom:4px;
 }
 #prisma-modal-academic-enrollment .info-campus-region > [data-info-campus-links] > :is(a,button) {
     display:flex;align-items:center;justify-content:center;gap:5px;text-align:center;min-width:0;
@@ -1233,23 +1232,69 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-bo
 #prisma-modal-academic-enrollment .info-payment:has(#prisma-personal-editor-actions) .info-payment-price {display:none!important}
 #prisma-modal-academic-enrollment .info-payment-shortcuts > :is(p,.v12-payment-invoice-entry){margin:0}
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .info-payment > .v3-wallet {
-    background:#486aa9!important;color:white!important;border-color:#486aa9!important;
+    background:#145680!important;color:white!important;border-color:#145680!important;
 }
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .info-payment > .v3-wallet:hover:not(:disabled) {
-    background:#365689!important;
+    background:#10496c!important;
 }
 #prisma-modal-academic-enrollment .info-payment .info-payment-amount-source {display:none!important}
-#prisma-modal-academic-enrollment .info-payment > .apartat > .v12-field-group:has(#prisma-payment-field-fraccio) > .v12-field-grid,
+#prisma-modal-academic-enrollment .info-payment > .apartat > .v12-field-group:has(#prisma-payment-field-fraccionat) > .v12-field-grid,
 #prisma-modal-academic-enrollment .info-payment > .apartat > .v12-field-group:has(#prisma-payment-field-reclamat) > .v12-field-grid {
     grid-template-columns:repeat(2,minmax(0,1fr));
 }
 #prisma-modal-academic-enrollment .info-payment .field-wrap:has(#prisma-payment-field-fraccio),
 #prisma-modal-academic-enrollment .info-payment .field-wrap:has(#prisma-payment-field-pag_observacions),
 #prisma-modal-academic-enrollment .info-payment .field-wrap:has(#prisma-payment-field-reclamat){grid-column:auto}
+/* Match the supplied Info V3 mockup without restyling the other modal modes. */
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) {
+    border-radius:9px!important;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) .modal-header {
+    background:#145680!important;padding:18px 28px!important;min-height:86px;
+}
+#prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) #prisma-academic-context {
+    font-size:11px;font-weight:700;letter-spacing:.65px;text-transform:uppercase;
+}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) .btn-close {
+    filter:none;opacity:1;background:white!important;color:#145680!important;
+    display:grid;place-items:center;box-sizing:border-box;width:36px;height:36px;
+    border-radius:6px;padding:0!important;margin:0!important;
+}
+#prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) .btn-close::before {content:'×';font-size:22px;line-height:1;font-weight:600}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .modal-content:has(.info-enrollment-tabs:not(.v3-off)) .modal-footer:has(> button[data-bs-dismiss="modal"]:only-child) {
+    display:none!important;
+}
+#prisma-modal-academic-enrollment .info-enrollment-tabs svg,
+#prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment) .info-outline-icon {
+    width:17px;height:17px;flex:0 0 17px;vertical-align:middle;
+}
+#prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment) > .titol-apartat,
+#prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment) .v12-field-group h3 {color:#145680}
+#prisma-modal-academic-enrollment .info-enrollment-state.v3-green {background:#e0f3f0;color:#00655f}
+#prisma-modal-academic-enrollment .info-enrollment-state.v3-red {background:#fee9e6;color:#a52b32}
+#prisma-modal-academic-enrollment .info-enrollment-state.v3-purple {background:#f0eafa;color:#633b92}
+#prisma-modal-academic-enrollment .info-enrollment-state.v3-amber {background:#fff1d7;color:#855008}
+#prisma-modal-academic-enrollment .v3-enrollment > .apartat > .v12-field-group[data-info-columns="2"] > .v12-field-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+#prisma-modal-academic-enrollment .v3-enrollment > .apartat > .v12-field-group[data-info-columns="3"] > .v12-field-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+#prisma-modal-academic-enrollment .info-payment .v3-summary > div {font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+#prisma-modal-academic-enrollment .info-payment .v3-summary > div:nth-child(2) {background:#e3f5ed;color:#11684e}
+#prisma-modal-academic-enrollment .info-payment .v3-summary > .v3-pending {background:#fff3dd;color:#975300}
+#prisma-modal-academic-enrollment .info-payment .v3-summary strong {margin-top:5px;letter-spacing:0;text-transform:none}
+#prisma-modal-academic-enrollment .info-payment .v3-pending-source {font-size:11px;letter-spacing:0;text-transform:none}
+#prisma-modal-academic-enrollment .info-payment > .apartat > .v12-field-group:has(#prisma-payment-field-data_pag) > h3 {display:none}
+#prisma-modal-academic-enrollment .info-payment .field-wrap:has(#prisma-payment-field-pag_observacions) {grid-row:span 2}
+#prisma-modal-academic-enrollment .info-payment .field-wrap > :is(#prisma-payment-field-pag_observacions,#prisma-payment-field-reclamat,#prisma-payment-field-data_reclamacio,#prisma-payment-field-fraccionat).no-edit {
+    background:#f6f8fa!important;border:1px solid #e1e7eb!important;border-radius:6px;padding:9px 12px!important;min-height:36px;
+}
+#prisma-modal-academic-enrollment .info-payment .field-wrap > :is(#prisma-payment-field-pag_observacions,#prisma-payment-field-reclamat).no-edit {min-height:66px}
+#prisma-modal-academic-enrollment .info-payment .info-proof-details {font-size:12px;color:#52697d;margin:8px 0}
+#prisma-modal-academic-enrollment .info-payment .info-proof-details summary {cursor:pointer;color:#145680;font-weight:600}
 @media(max-width:720px){
     #prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment) > .apartat > .v12-field-group > .v12-field-grid,
     #prisma-modal-academic-enrollment .info-campus-region > [data-info-campus-links] {grid-template-columns:repeat(2,minmax(0,1fr))}
-    #prisma-modal-academic-enrollment .info-enrollment-tabs {padding:4px 12px}
+    #prisma-modal-academic-enrollment .v3-enrollment > .apartat > .v12-field-group[data-info-columns="3"] > .v12-field-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+    #prisma-modal-academic-enrollment .info-enrollment-tabs {padding:4px 12px;flex-wrap:wrap}
+    #prisma-modal-academic-enrollment .info-enrollment-tabs button {flex:1 1 45%}
     #prisma-modal-academic-enrollment .info-payment {grid-template-columns:repeat(2,minmax(0,1fr))}
     #prisma-modal-academic-enrollment .info-payment > .titol-apartat {grid-column:1/-1;grid-row:auto}
     #prisma-modal-academic-enrollment .info-payment > .prisma-edit-payment {grid-column:1;grid-row:2;justify-self:start}
@@ -1257,8 +1302,10 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .info-pay
 }
 @media(max-width:420px){
     #prisma-modal-academic-enrollment :is(.info-course,.v3-enrollment,.info-payment) > .apartat > .v12-field-group > .v12-field-grid,
-    #prisma-modal-academic-enrollment .info-payment > .apartat > .v12-field-group:has(#prisma-payment-field-fraccio) > .v12-field-grid,
+    #prisma-modal-academic-enrollment .info-payment > .apartat > .v12-field-group:has(#prisma-payment-field-fraccionat) > .v12-field-grid,
     #prisma-modal-academic-enrollment .info-payment > .apartat > .v12-field-group:has(#prisma-payment-field-reclamat) > .v12-field-grid {grid-template-columns:1fr}
+    #prisma-modal-academic-enrollment .v3-enrollment > .apartat > .v12-field-group:is([data-info-columns="2"],[data-info-columns="3"]) > .v12-field-grid {grid-template-columns:1fr}
+    #prisma-modal-academic-enrollment .info-payment .field-wrap:has(#prisma-payment-field-pag_observacions) {grid-row:auto}
     #prisma-modal-academic-enrollment .v3-enrollment > .titol-apartat,
     #prisma-modal-academic-enrollment .v3-enrollment > .prisma-edit-enrollment,
     #prisma-modal-academic-enrollment .info-course > .titol-apartat,
@@ -1660,3 +1707,22 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment .v3-money
     #prisma-modal-academic-enrollment .v3-money .v12-wallet-layout {grid-template-columns:1fr}
     #prisma-modal-academic-enrollment .v3-money .v12-wallet-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
     #prisma-modal-academic-enrollment .v3-money .v12-wallet-metrics strong {font-size:16px}
+
+/* Contextual indicators, identical size and palette to the enrollment list. */
+#prisma-modal-academic-enrollment .info-payment-pills {
+    display:flex;flex-wrap:wrap;gap:4px;margin:0 0 12px;
+}
+#prisma-modal-academic-enrollment .info-payment-pills > span {
+    display:inline-flex;align-items:center;font-size:11px;line-height:1.35;
+    font-weight:600;padding:4px 7px;border-radius:6px;background:#e7effe;color:#255699;
+}
+#prisma-modal-academic-enrollment .info-payment-pills .info-payment-other-pill {background:#e0f3f0;color:#00655f}
+#prisma-modal-academic-enrollment .info-payment-pills > span:empty,
+#prisma-modal-academic-enrollment .info-payment-pills:not(:has(.info-payment-pending-pill:not(:empty))),
+#prisma-modal-academic-enrollment .info-payment-pills .info-payment-pending-pill:empty + .info-payment-other-pill {display:none!important}
+#prisma-modal-academic-enrollment .v3-enrollment [data-info-columns="3"] .field-wrap.v12-field-wide {grid-column:auto}
+#prisma-modal-academic-enrollment .v3-enrollment [data-info-columns="2"] .field-wrap.v12-field-wide:nth-child(-n+2) {grid-column:auto}
+#prisma-modal-academic-enrollment .info-payment .info-proof-details p {margin:6px 0}
+#prisma-modal-academic-enrollment .info-payment .v3-summary {margin-bottom:10px}
+#prisma-modal-academic-enrollment .info-payment > .info-proof-details {grid-row:auto}
+#resultats-cerca .v12-enrollment-table th:nth-child(6),#resultats-cerca .v12-enrollment-table th:nth-child(7) {text-align:left!important}

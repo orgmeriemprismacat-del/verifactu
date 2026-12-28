@@ -5949,3 +5949,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-WEB-SNAPSHOT-42000-2026-12-28-01
 
 [Correcció UC004 de lectura WEB i diagnòstic 503](./DEC-UC004-WEB-SNAPSHOT-42000-2026-12-28-01.md): refs DEV 42000 reals, errno desconegut. Snapshot PHP RR READ ONLY en UC004 DEV, lector bancari i evidència intactes; diagnòstic de fase/errno sense dades personals. 45 PHP lector, 35 PHP V7, 20 Node i lint PASS; MySQL/HTTP/FTP DEV NV. Sense flags ni DDL.
+
+### 28/12/2026 · DEC-INTRA-CONSULTA-ALUMNE-PARITAT-MAQUETA-2026-12-28-01
+
+[Paritat visual de Consulta alumne i Consulta informació amb la maqueta de Meriem](DEC-INTRA-CONSULTA-ALUMNE-PARITAT-MAQUETA-2026-12-28-01.md): llistat compacte, quatre pestanyes, disseny i imports reals amb procedència; complementa DEC-INTRA-CONSULTA-ALUMNE-V12-COMPACT-BADGES-2026-12-28-01. Sense canviar la lògica econòmica, ACL, mode transitori o flags. Node 25/25 i lint PHP; acceptació visual i HTTP DEV pendents.

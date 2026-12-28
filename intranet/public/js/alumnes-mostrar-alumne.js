@@ -435,6 +435,22 @@
         // Only trusted static vectors; IDs, permissions, accessible names and handlers stay on the control.
         control.attr('data-v12-icon',name).removeClass('material-icons').empty().append($(icons[name]).attr('class','v12-outline-icon').attr('focusable','false'));
     }
+    // Inline, decorative vectors for labelled controls. Never replace the
+    // action itself, its accessible name, event handlers or permission checks.
+    function infoOutlineIcon(name) {
+        var paths = {
+            Book:'<path d="M12 7c-3-3-7-3-10-2v15c3-1 7-1 10 2 3-3 7-3 10-2V5c-3-1-7-1-10 2v15"/>',
+            Contact:'<rect x="3" y="4" width="18" height="17" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18v-1a5 5 0 0 1 10 0v1M8 4V2m8 2V2"/>',
+            Clipboard:'<rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 10h6m-6 4h6m-6 4h4"/>',
+            Card:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20"/>',
+            Pencil:'<path d="m15 5 4 4M4 20l5-1L21 7a2 2 0 0 0-4-4L5 15z"/>',
+            Link:'<path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2M14 11a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/>'
+        };
+        if (Object.prototype.hasOwnProperty.call(paths,name)) return $('<svg class="info-outline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+paths[name]+'</svg>');
+        var holder = $('<span></span>');
+        setV12OutlineIcon(holder,name);
+        return holder.children('svg').addClass('info-outline-icon');
+    }
     function decorateStudent() {
         decorateProfileSections();
         var root = $('#resultats-cerca').removeClass('card-blau');
@@ -516,6 +532,10 @@
                 var info = cells.find('.cns-academic-enrollment, .v12-scoped-info').first();
                 if (cells.length < 7 || !info.length) return;
                 var actions = info.closest('td');
+                var month = cells.eq(2), rawMonth = month.text().trim();
+                var months = ['Gener','Febrer','Març','Abril','Maig','Juny','Juliol','Agost','Setembre','Octubre','Novembre','Desembre'];
+                if (/^(?:0?[1-9]|1[0-2])$/.test(rawMonth) && !month.children().length)
+                    month.attr('data-v12-month-number',rawMonth).text(months[Number(rawMonth)-1]);
                 var state = cells.eq(4).children('span').first();
                 var colors = {'INSCRIT':'green','NO INSCRIT':'amber','BAIXA':'red','CANVI':'purple','DUPLICAT':'grey','MORÒS':'red'};
                 var key = state.text().trim().toUpperCase();
@@ -591,6 +611,14 @@
                     ['.cns-certificat, .cns-certificat-inscrit, .cns-certificat-hide, .cns-certificat-inscrit-hide','Award'],
                     ['.v3-wallet','Wallet']].forEach(function (entry) {
                     var control=actions.find(entry[0]).first();
+                    // A missing action occupies its original slot as a genuinely
+                    // disabled icon, never a new endpoint or an active control.
+                    if (!control.length) {
+                        var unavailable={Info:'Consulta informació',ArrowLeftRight:'Canvi de curs',
+                            CircleX:'Donar de baixa',ReceiptText:'Consulta factures',Award:'Consulta certificat',Wallet:'Gestió de diners'}[entry[1]]+' · no disponible';
+                        control=$('<button type="button" class="v12-action-unavailable" disabled></button>')
+                            .attr({title:unavailable,'aria-label':unavailable});
+                    }
                     setV12OutlineIcon(control,entry[1]);
                     control.appendTo(strip);
                 });
@@ -766,7 +794,7 @@
             scopes=Object.create(null), balanceErrors=Object.create(null), root=$('#resultats-cerca');
         root.find('.v12-wallet-availability,.v12-payment-balance,.v12-other-money').remove();
         var ownerDocument=root[0]&&root[0].ownerDocument;
-        if(ownerDocument)ownerDocument.querySelectorAll('#prisma-modal-academic-enrollment .v3-money [data-other-wallet]').forEach(function(label){label.textContent='';});
+        if(ownerDocument)ownerDocument.querySelectorAll('#prisma-modal-academic-enrollment .v3-money [data-other-wallet], #prisma-modal-academic-enrollment .info-payment-other-pill').forEach(function(label){label.textContent='';});
         root.find('.v12-enrollment-table .cns-academic-enrollment').each(function(){
             var match=/^info-academic-([1-9][0-9]{0,9})$/.exec(this.id || '');
             var tr=$(this).closest('tr');
@@ -810,6 +838,9 @@
             if (!current()) return;
             Object.keys(balanceRows).forEach(function(id){
                 var row=balances[id], error=balanceErrors[id], sources=otherWalletSources(id,ids,available,scopes);
+                var modalPill=ownerDocument&&ownerDocument.querySelector('#prisma-modal-academic-enrollment [data-info-enrollment="'+id+'"] .info-payment-other-pill');
+                if(modalPill) modalPill.textContent=!error&&row&&Number.isSafeInteger(row.pending_cents)&&row.pending_cents>0&&sources.count>0?
+                    'Diners en altres inscripcions':'';
                 balanceRows[id].forEach(function(cell){
                     if (!cell[0]||!cell[0].isConnected) return;
                     cell.find('.v12-payment-balance,.v12-other-money').remove();
@@ -1117,12 +1148,14 @@
             if (value.length) summary.append($('<div></div>').text(item[0]).append($('<strong></strong>').text(value.text())));
         });
         if (summary.children().length === 2 || $('meta[name="prisma-economic-history"]').length) {
-            summary.append($('<div class="v3-pending"></div>').text('Pendent de la matrícula')
+            summary.append($('<div class="v3-pending"></div>').text('Pendent')
                 .append($('<strong class="v3-pending-value"></strong>').text('No acreditat'),
                     $('<small class="v3-pending-source"></small>').text('Sense import verificat')));
             var payment=body.find('#prisma-academic-payment');
             var heading=payment.children('.titol-apartat');
             if (heading.length) heading.after(summary); else payment.prepend(summary);
+            $('<div class="info-payment-pills"><span class="info-payment-pending-pill"></span><span class="info-payment-other-pill" title="Consulta Gestió de diners. Cal validar la compatibilitat de cada origen i destí."></span></div>')
+                .attr('data-info-enrollment',String(academicEnrollmentId)).insertAfter(summary);
             refreshPaymentBalance(body);
         }
     }
@@ -1132,6 +1165,7 @@
     function refreshPaymentBalance(body) {
         var generation={};
         body.data('v12-payment-generation',generation).removeData('v12-payment-proof').removeData('v12-payment-error');
+        body.find('.info-payment-pending-pill').text('');
         body.find('.v3-pending-value').text('No acreditat');
         body.find('.v3-pending-source').text('Sense import verificat');
         var id=String(academicEnrollmentId), student=currentDni, version=academicDetailVersion;
@@ -1146,6 +1180,7 @@
             var proof=body.data('v12-payment-proof');
             if (!blocked&&proof&&proof.status==='SIF_VERIFIED') return;
             if (blocked) body.data('v12-payment-error',true).removeData('v12-payment-proof');
+            body.find('.info-payment-pending-pill').text('');
             body.find('.v3-pending-value').text('No acreditat');
             body.find('.v3-pending-source').text(status===401?'Sessió no disponible':status===403?'Sense permís de consulta':
                 status===409?'Matrícula modificada · torna a consultar':'Consulta del pendent no disponible');
@@ -1165,6 +1200,8 @@
         body.find('.v3-pending-value').text(Number.isSafeInteger(best.pending_cents)?balanceCurrency(best.pending_cents):
             best.status==='NOT_APPLICABLE'?'No aplicable':'No acreditat');
         body.find('.v3-pending-source').text(balanceSource(best));
+        body.find('.info-payment-pending-pill').text(Number.isSafeInteger(best.pending_cents)&&best.pending_cents>0?
+            balanceCurrency(best.pending_cents)+' pendents de pagar':'');
     }
 
     // Server-projected history. Never associate by IDPAG, sum payments or
@@ -2296,10 +2333,11 @@
         var code = course.find('#prisma-academic-field-codi_curs').text().trim();
         var state = enrollment.find('#prisma-academic-field-inscrit').text().trim();
         if (name || code || state) {
-            var context = [name, code, state, 'Matrícula ' + academicEnrollmentId].filter(Boolean).join(' · ');
-            $('#prisma-academic-context').text(context);
+            var context = [name, [code,state].filter(Boolean).join(' · ')].filter(Boolean).join(' / ');
+            $('#prisma-academic-context').text(context).attr('title','Matrícula '+academicEnrollmentId);
         }
         if (state) $('<span class="info-enrollment-state"></span>').text(state)
+            .addClass(({INSCRIT:'v3-green',ACTIVA:'v3-green','NO INSCRIT':'v3-amber',BAIXA:'v3-red',CANVI:'v3-purple'})[state.toUpperCase()]||'')
             .insertAfter(course.children('.titol-apartat').first());
         if (title || code) $('<p class="info-enrollment-caption"></p>')
             .text([title, code, 'Matrícula seleccionada'].filter(Boolean).join(' · '))
@@ -2318,7 +2356,17 @@
         var edit = payment.children('.prisma-edit-payment');
         var termsAvailable = canEdit && edit.length === 1 &&
             payment.find('.v3-preview-source[data-terms="1"]').length === 1 && window.PrismaPaymentPreview;
-        if (termsAvailable) edit.text('Edita pagament');
+        if (termsAvailable) edit.text('Editar pagament');
+        if (edit.length) edit.prepend(infoOutlineIcon('Pencil'),' ');
+        payment.children('.v3-wallet').prepend(infoOutlineIcon('Wallet'),' ');
+        var pills=payment.find('.info-payment-pills');
+        if (pills.length && /^[1-9][0-9]{0,9}$/.test(String(academicEnrollmentId))) {
+            var knownOther=$('#resultats-cerca .v12-enrollment-table [id="info-academic-'+academicEnrollmentId+'"]')
+                .closest('tr').find('.v12-other-money').first();
+            if (knownOther.length) pills.find('.info-payment-other-pill').text(knownOther.text())
+                .attr('title',knownOther.attr('title')||'Consulta Gestió de diners');
+        }
+        payment.children('details.info-proof-details').appendTo(payment);
         var dataGroup = payment.find('#prisma-payment-field-data_pag').closest('.v12-field-group');
         if (dataGroup.length !== 1) return;
         var entries = payment.find('.v12-payment-invoice-entry').filter(function () { return $(this).find('button,a').length; });
@@ -2326,8 +2374,12 @@
         if (termsAvailable || entries.length || links.length) {
             var shortcuts = $('<nav class="info-payment-shortcuts" aria-label="Accessos de pagament"></nav>').insertAfter(dataGroup);
             if (termsAvailable) $('<button type="button" class="btn btn-outline-primary info-payment-price"></button>')
-                .text('Modificar preu').on('click', function () { startPersonalEdit('payment', true); }).appendTo(shortcuts);
+                .text('Modificar preu').prepend(infoOutlineIcon('Pencil'),' ').on('click', function () { startPersonalEdit('payment', true); }).appendTo(shortcuts);
             shortcuts.append(entries,links);
+            shortcuts.find('.v12-payment-invoice-entry button, a[href^="/alumnes/factura/#/enrollment/"]').each(function(){
+                $(this).attr('aria-label','Consulta factures de la matrícula').text('Factures').prepend(infoOutlineIcon('ReceiptText'),' ');
+            });
+            shortcuts.find('a[href^="/alumnes-autoritzar-pagador.php?id_insc="]').prepend(infoOutlineIcon('Link'),' ');
         }
     }
 
@@ -2395,6 +2447,11 @@
             });
             target.addClass('v12-grouped-fields');
         }
+        groups.forEach(function(group){
+            var heading=group.children('h3').first().text().trim();
+            var columns={'Contacte':2,'Perfil professional':2,'Certificat':3,'Seguiment':2,'Baixa':3}[heading];
+            if (columns) group.attr('data-info-columns',columns);
+        });
         var nav = $('<nav class="v3-tabs" aria-label="Informació de la matrícula"></nav>');
         nav.addClass('info-enrollment-tabs');
         // Keep the existing navigation buttons and pressed state for the shell.
@@ -2415,7 +2472,9 @@
         else enrollment.append(discount);
         var editButton = enrollment.find('.prisma-edit-enrollment').insertAfter(enrollment.children('.titol-apartat').first());
         editButton.contents().filter(function () { return this.nodeType === 3; }).remove();
-        var editLabel = $('<span class="ms-1"></span>').appendTo(editButton);
+        editButton.children('i').remove();
+        editButton.prepend(infoOutlineIcon('Pencil'));
+        var editLabel = $('<span class="ms-1">Editar</span>').appendTo(editButton);
         payment.addClass('info-payment');
         course.addClass('info-course');
         decorateInfoContext(course, enrollment, payment);
@@ -2431,14 +2490,15 @@
             enrollment.toggleClass('v3-off', index !== 1 && index !== 2);
             payment.toggleClass('v3-off', index !== 3);
             enrollment.children('.titol-apartat').text(index === 2 ? 'Dades de la inscripció' : 'Dades personals');
-            editLabel.text(index === 2 ? 'Edita les dades d’inscripció' : 'Edita les dades personals');
+            editButton.attr('aria-label',index === 2 ? 'Edita les dades d’inscripció' : 'Edita les dades personals');
             if (!nativeGroups.length) fields.each(function (i) { $(this).toggleClass('v3-off', index === 1 ? i >= split : i < split); });
             groups.forEach(function (group) { group.toggleClass('v3-off', String(index) !== group.attr('data-tab')); });
             buttons.forEach(function (button, i) { button.attr('aria-pressed', String(i === index)); });
             body.scrollTop(0);
         }
         ['Curs', 'Dades personals', 'Inscripció', 'Pagament'].forEach(function (label, i) {
-            var button = $('<button type="button"></button>').text(label).on('click', function () { select(i); });
+            var button = $('<button type="button"></button>').text(label)
+                .prepend(infoOutlineIcon(['Book','Contact','Clipboard','Card'][i])).on('click', function () { select(i); });
             buttons.push(button);
             nav.append(button);
         });
@@ -2446,7 +2506,7 @@
         enrollment.find('.field-wrap').each(function () {
             var label = $(this).children('p').first().text().trim();
             if (label === 'GENERAT') {
-                $(this).append('<small class="text-muted">Els valors 1 i 2 restringeixen canvis i baixes a la intranet original.</small>');
+                $(this).attr('title','Els valors 1 i 2 restringeixen canvis i baixes a la intranet original.');
             }
         });
         body.prepend(nav);
@@ -3123,7 +3183,7 @@
         cancelPending(walletRequest);
         walletRequest = null;
         academicModal().removeClass('cc9-modal').find('.modal-body').empty();
-        $('#prisma-academic-context').text('');
+        $('#prisma-academic-context').text('').removeAttr('title');
     }
     function closeAcademicDetail() {
         invalidateAcademicDetail();
