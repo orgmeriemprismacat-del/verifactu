@@ -6173,3 +6173,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-PREPARACIO-COBRAMENT-OBSERVAT-2026-12-28-01
 
 [Preparació UC006 i cobrament observat](DEC-CUR010-PREPARACIO-COBRAMENT-OBSERVAT-2026-12-28-01.md): diagnòstic DEV a33f8ae48968b646 en preparar el fill. Import positiu només REVIEW; conciliació PAY abans d'efectes, zero amb prova negativa, lector sota arrel HMAC i mètodes dels lots originals. 16 contractes nous i regressions locals PASS, cap flag/DDL/cron; DEV HTTP/MySQL/SMTP i FTP NV.
+
+### 28/12/2026 · DEC-UC004-GRUP-PREU-NET-2026-12-28-01
+
+[Compatibilitat comercial net-only de GRUP](DEC-UC004-GRUP-PREU-NET-2026-12-28-01.md): log real fe23274491bd693a en stager; acceptar únicament equivalència neta exacta de família completa amb prova UC091 independent, conservar snapshots i UUIDs. Readiness prèvia de lectura, classificació de conflictes i diagnòstic fix. 83 asserts PHP i 31 Node, lint local PASS; dades concretes de DEV i emissió real NV. Sense DDL/flags.

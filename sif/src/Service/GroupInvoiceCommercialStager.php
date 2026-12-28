@@ -64,14 +64,7 @@ final class GroupInvoiceCommercialStager
 
         $sourceId = 'IDPAG:' . $idpag;
         $idempotencyKey = 'UC016|GROUP_INVOICE|' . $sourceId;
-        $priceSnapshot = $this->json([
-            'source' => 'legacy_group_authoritative_snapshot',
-            'idpag' => $idpag,
-            'gross_amount' => $gross,
-            'discount_amount' => $discount,
-            'net_amount' => $net,
-            'line_count' => count($invoiceLines),
-        ]);
+        $priceSnapshot = $this->priceSnapshot($idpag, $gross, $discount, $net, count($invoiceLines));
         $taxSnapshot = $this->json([
             'regime' => 'EXEMPT',
             'rate' => '0.00',
@@ -137,7 +130,16 @@ final class GroupInvoiceCommercialStager
             throw new \RuntimeException('Group commercial operation could not be staged');
         }
 
-        $this->assertOperationMatches($operation, $sourceId, $gross, $discount, $net, $priceSnapshot);
+        $netOnly = $this->assertOperationMatches(
+            $operation, $sourceId, $gross, $discount, $net, $priceSnapshot,
+            $snapshot, $invoiceLines, $idpag, $allowSharedPartialCoverage
+        );
+        if ($netOnly) {
+            // Validate every pre-existing member and payer before binding any
+            // fiscal coverage. This is a read of the original commercial
+            // representation, never an update to historical price evidence.
+            $this->assertExistingMembers($db, $operation, $snapshot, $invoicePayload, $idpag, true);
+        }
         $uuidOperation = (string) $operation['UUID_OPERATION'];
 
         $this->ensureResponsible($db, $uuidOperation, $responsible, $invoicePayload, $idpag, $snapshot);
@@ -158,7 +160,9 @@ final class GroupInvoiceCommercialStager
                 $index + 1,
                 $item,
                 $invoiceLine,
-                $sourceInscriptionId
+                $sourceInscriptionId,
+                false,
+                $netOnly
             );
         }
 
@@ -192,6 +196,87 @@ final class GroupInvoiceCommercialStager
         }
 
         return $invoicePayload;
+    }
+
+    /** Same commercial admission as staging, but without creating a row,
+     * claiming a participant, reserving a number or modifying old evidence. */
+    public function assertExistingSnapshot(
+        \PDO $db, array $snapshot, array $invoicePayload, int $idpag
+    ): void {
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Group commercial preflight requires transaction');
+        }
+        $sourceId = 'IDPAG:' . $idpag;
+        $operation = $this->operations->findByIdempotencyKey($db, 'UC016|GROUP_INVOICE|' . $sourceId, true);
+        $bySource = $this->operations->findBySource($db, 'GRUP_INVOICE', $sourceId, true);
+        if ($operation === null && $bySource === []) {
+            return;
+        }
+        if ($operation === null || count($bySource) !== 1
+            || $bySource[0]['UUID_OPERATION'] !== $operation['UUID_OPERATION']) {
+            throw SifException::conflict('Group commercial operation identity conflicts with authoritative snapshot');
+        }
+        $lines = $this->requiredArray($invoicePayload, 'lines');
+        $totals = $this->requiredArray($invoicePayload, 'totals');
+        $gross = $this->money($totals['import_base'] ?? null, 'group gross amount');
+        $discount = $this->money($totals['discount'] ?? '0.00', 'group discount amount');
+        $net = $this->positiveMoney($totals['total'] ?? null, 'group net amount');
+        $netOnly = $this->assertOperationMatches(
+            $operation, $sourceId, $gross, $discount, $net,
+            $this->priceSnapshot($idpag, $gross, $discount, $net, count($lines)),
+            $snapshot, $lines, $idpag, true
+        );
+        $this->assertExistingMembers($db, $operation, $snapshot, $invoicePayload, $idpag, $netOnly);
+    }
+
+    private function assertExistingMembers(
+        \PDO $db, array $operation, array $snapshot, array $payload, int $idpag, bool $netOnly
+    ): void {
+        $uuid = (string) $operation['UUID_OPERATION'];
+        $items = $this->requiredArray($snapshot, 'items');
+        $lines = $this->requiredArray($payload, 'lines');
+        if ($items === [] || count($items) !== count($lines)) {
+            throw SifException::conflict('Group commercial snapshot and invoice lines do not have the same cardinality');
+        }
+        if ($netOnly) {
+            // A net-only alias is permitted only for a complete, already
+            // staged family, not a way to repair or manufacture missing lots.
+            $stmt = \Prisma\Sif\Repository\CommercialPdoBoundary::run($db,
+                'SELECT UUID_LINE FROM commercial_operation_line WHERE UUID_OPERATION=? FOR UPDATE', [$uuid]);
+            $storedLines = \Prisma\Sif\Repository\CommercialPdoBoundary::all($stmt);
+            $parties = \Prisma\Sif\Repository\CommercialPdoBoundary::all(
+                \Prisma\Sif\Repository\CommercialPdoBoundary::run($db,
+                    "SELECT PARTY_ROLE FROM commercial_operation_party WHERE UUID_OPERATION=? AND PARTY_ROLE IN ('PARTICIPANT','PAYER') FOR UPDATE", [$uuid]));
+            $roles = array_count_values(array_column($parties, 'PARTY_ROLE'));
+            if (count($storedLines) !== count($items)
+                || ($roles['PARTICIPANT'] ?? 0) !== count($items)
+                || ($roles['PAYER'] ?? 0) !== 1) {
+                throw SifException::conflict('Group commercial net-only family completeness conflicts with authoritative snapshot');
+            }
+        }
+        $this->ensureResponsible($db, $uuid, $this->requiredArray($snapshot, 'responsible'),
+            $payload, $idpag, $snapshot, true, $netOnly);
+        $seen = [];
+        foreach ($lines as $index => $line) {
+            if (!is_array($line)) throw SifException::validation('Invalid group invoice line');
+            $id = $this->positiveInt($line['source_id'] ?? null, 'group invoice line source_id');
+            if (isset($seen[$id])) throw SifException::conflict('Group commercial duplicate member');
+            $seen[$id] = true;
+            $this->ensureParticipantAndLine($db, $uuid, $index + 1,
+                $this->itemForInscription($items, $id), $line, $id, true, $netOnly);
+        }
+    }
+
+    private function priceSnapshot(int $idpag, string $gross, string $discount, string $net, int $lineCount): string
+    {
+        return $this->json([
+            'source' => 'legacy_group_authoritative_snapshot',
+            'idpag' => $idpag,
+            'gross_amount' => $gross,
+            'discount_amount' => $discount,
+            'net_amount' => $net,
+            'line_count' => $lineCount,
+        ]);
     }
 
     /**
@@ -484,7 +569,9 @@ final class GroupInvoiceCommercialStager
         array $responsible,
         array $invoicePayload,
         int $idpag,
-        array $snapshot
+        array $snapshot,
+        bool $readOnly = false,
+        bool $netOnly = false
     ): void {
         $billing = $this->requiredArray($invoicePayload, 'billing');
         $fiscalName = trim((string) ($billing['name'] ?? ''));
@@ -528,8 +615,16 @@ final class GroupInvoiceCommercialStager
                     'Group responsible party conflicts with authoritative snapshot'
                 );
             }
+            if ($netOnly && (!$this->moneyEquals($existing['LINE_AMOUNT'] ?? null, $invoicePayload['totals']['total'] ?? null)
+                || ($existing['PRODUCT_CODE'] ?? null) !== 'GRUP-' . $idpag
+                || $this->canonicalJson((string) ($existing['SNAPSHOT_JSON'] ?? ''))
+                    !== $this->canonicalJson($this->json(['source' => 'legacy_respGrups','idpag' => $idpag])))) {
+                throw SifException::conflict('Group commercial net-only payer conflicts with authoritative snapshot');
+            }
             return;
         }
+        if ($netOnly) throw SifException::conflict('Group commercial net-only payer is missing');
+        if ($readOnly) return;
 
         $email = trim((string) ($responsible['CORREU'] ?? ''));
         $this->parties->insert($db, [
@@ -556,7 +651,9 @@ final class GroupInvoiceCommercialStager
         int $ordinal,
         array $item,
         array $invoiceLine,
-        int $inscriptionId
+        int $inscriptionId,
+        bool $readOnly = false,
+        bool $netOnly = false
     ): string {
         $inscription = $this->requiredArray($item, 'inscription');
         $course = $this->requiredArray($item, 'course');
@@ -595,20 +692,23 @@ final class GroupInvoiceCommercialStager
             true
         );
         if ($participant === null) {
-            $email = trim((string) ($inscription['CORREU'] ?? ''));
-            $this->parties->insert($db, [
-                'uuid_operation' => $uuidOperation,
-                'party_key' => $participantKey,
-                'party_role' => 'PARTICIPANT',
-                'legacy_person_id' => null,
-                'nif_cif' => $nif,
-                'nom_rao' => $name,
-                'email' => $email === '' ? null : $email,
-                'product_code' => $courseCode,
-                'product_edition' => $edition,
-                'line_amount' => $lineTotal,
-                'snapshot_json' => $this->json($participantSnapshot),
-            ]);
+            if ($netOnly) throw SifException::conflict('Group commercial net-only participant is missing');
+            if (!$readOnly) {
+                $email = trim((string) ($inscription['CORREU'] ?? ''));
+                $this->parties->insert($db, [
+                    'uuid_operation' => $uuidOperation,
+                    'party_key' => $participantKey,
+                    'party_role' => 'PARTICIPANT',
+                    'legacy_person_id' => null,
+                    'nif_cif' => $nif,
+                    'nom_rao' => $name,
+                    'email' => $email === '' ? null : $email,
+                    'product_code' => $courseCode,
+                    'product_edition' => $edition,
+                    'line_amount' => $lineTotal,
+                    'snapshot_json' => $this->json($participantSnapshot),
+                ]);
+            }
         } elseif ((string) $participant['NIF_CIF'] !== $nif
             || (string) $participant['NOM_RAO'] !== $name
             || (string) $participant['PRODUCT_CODE'] !== $courseCode
@@ -629,6 +729,12 @@ final class GroupInvoiceCommercialStager
         $gross = $this->money($invoiceLine['import_base'] ?? null, 'group line gross');
         $discount = $this->money($invoiceLine['discount_amount'] ?? '0.00', 'group line discount');
 
+        if ($netOnly) {
+            // The original ledger stored only A_PAGAR as its gross. The
+            // separately accepted quote owns today's documentary breakdown.
+            $gross = $lineTotal;
+            $discount = '0.00';
+        }
         if ($existing !== null) {
             if ((string) $existing['PRODUCT_CODE'] !== $courseCode
                 || (string) $existing['PRODUCT_EDITION'] !== $edition
@@ -643,8 +749,29 @@ final class GroupInvoiceCommercialStager
                 );
             }
 
+            if ($netOnly) {
+                $source = json_decode((string) ($existing['SNAPSHOT_JSON'] ?? ''), true);
+                if (!is_array($source) || ($source['source_type'] ?? null) !== 'INSCRIPCIO'
+                    || ($source['source_id'] ?? null) !== $inscriptionId
+                    || ($source['ordinal'] ?? null) !== $ordinal
+                    || ($source['idpag'] ?? null) !== (int) ($inscription['IDPAG'] ?? 0)
+                    || ($source['discount_origin'] ?? null) !== null || ($source['discount_text'] ?? null) !== null
+                    || ($existing['LINE_TYPE'] ?? null) !== 'PRODUCT'
+                    || ($existing['PRODUCT_TYPE'] ?? null) !== 'CURS'
+                    || ($existing['PARENT_UUID_LINE'] ?? null) !== null
+                    || !$this->moneyEquals($existing['QUANTITY'] ?? null, '1.00')
+                    || !$this->moneyEquals($existing['UNIT_PRICE'] ?? null, $lineTotal)
+                    || ($existing['TAX_REGIME'] ?? null) !== 'EXEMPT'
+                    || ($existing['EXEMPTION_OR_NON_SUBJECT_REASON'] ?? null) !== 'E1'
+                    || !$this->moneyEquals($existing['TAX_RATE'] ?? null, '0.00')
+                    || !$this->moneyEquals($existing['TAX_AMOUNT'] ?? null, '0.00')) {
+                    throw SifException::conflict('Group commercial net-only line provenance conflicts with authoritative snapshot');
+                }
+            }
             return (string) $existing['UUID_LINE'];
         }
+        if ($netOnly) throw SifException::conflict('Group commercial net-only product is missing');
+        if ($readOnly) return '';
 
         $uuidLine = $this->uuids->generate();
         $this->lines->insert($db, [
@@ -707,28 +834,101 @@ final class GroupInvoiceCommercialStager
         return $matches[0];
     }
 
+    /** True means a strictly proven historical net-only representation.
+     * Its snapshot and lines stay immutable; native invoice lines do not
+     * lose the originally accepted gross/discount breakdown. */
     private function assertOperationMatches(
         array $operation,
         string $sourceId,
         string $gross,
         string $discount,
         string $net,
-        string $priceSnapshot
-    ): void {
+        string $priceSnapshot,
+        array $snapshot,
+        array $lines,
+        int $idpag,
+        bool $allowSharedPartialCoverage
+    ): bool {
         if ((string) ($operation['SOURCE_TYPE'] ?? '') !== 'GRUP_INVOICE'
             || (string) ($operation['SOURCE_ID'] ?? '') !== $sourceId
             || (string) ($operation['PRODUCT_TYPE'] ?? '') !== 'GRUP'
-            || (string) ($operation['CURRENCY'] ?? '') !== 'EUR'
-            || !$this->moneyEquals($operation['GROSS_AMOUNT'] ?? null, $gross)
-            || !$this->moneyEquals($operation['DISCOUNT_AMOUNT'] ?? null, $discount)
-            || !$this->moneyEquals($operation['NET_AMOUNT'] ?? null, $net)
-            || $this->canonicalJson((string) ($operation['PRICE_SNAPSHOT_JSON'] ?? ''))
-                !== $this->canonicalJson($priceSnapshot)
-        ) {
-            throw SifException::conflict(
-                'Group commercial operation conflicts with authoritative snapshot'
-            );
+            || (string) ($operation['CURRENCY'] ?? '') !== 'EUR') {
+            throw SifException::conflict('Group commercial operation identity conflicts with authoritative snapshot');
         }
+        if (!$this->moneyEquals($operation['NET_AMOUNT'] ?? null, $net)) {
+            throw SifException::conflict('Group commercial operation net conflicts with authoritative snapshot');
+        }
+        $stored = $this->canonicalJson((string) ($operation['PRICE_SNAPSHOT_JSON'] ?? ''));
+        $grossMatches = $this->moneyEquals($operation['GROSS_AMOUNT'] ?? null, $gross)
+            && $this->moneyEquals($operation['DISCOUNT_AMOUNT'] ?? null, $discount);
+        if ($grossMatches && $stored === $this->canonicalJson($priceSnapshot)) {
+            return false;
+        }
+        // Only the existing transitional shared owner can use the accepted
+        // UC091 tariff. Other callers keep the original strict comparison.
+        if ($allowSharedPartialCoverage && getenv('SIF_ENV') === 'development'
+            && ManualLinkedRuntime::fenceEnabled()
+            && !$this->moneyEquals($discount, '0.00')
+            && ($operation['OPERATION_TYPE'] ?? null) === 'GROUP_INVOICE'
+            && ($operation['CLASSIFICATION'] ?? null) === 'BILLABLE'
+            && ($operation['CLASSIFICATION_REASON'] ?? null) === 'GROUP_OBLIGATION'
+            && ($operation['PRODUCT_CODE'] ?? null) === 'GRUP-' . $idpag
+            && ($operation['PRODUCT_EDITION'] ?? null) === null
+            && $this->canonicalJson((string) ($operation['TAX_SNAPSHOT_JSON'] ?? ''))
+                === $this->canonicalJson($this->json(['regime'=>'EXEMPT','rate'=>'0.00','tax_amount'=>'0.00','exemption_reason'=>'E1']))
+            && $this->moneyEquals($operation['GROSS_AMOUNT'] ?? null, $net)
+            && $this->moneyEquals($operation['DISCOUNT_AMOUNT'] ?? null, '0.00')
+            && $stored === $this->canonicalJson($this->priceSnapshot($idpag, $net, '0.00', $net, count($lines)))
+            && $this->acceptedOriginalPrices($snapshot, $lines, $gross, $discount, $net)) {
+            return true;
+        }
+        if ($grossMatches) {
+            throw SifException::conflict('Group commercial operation price snapshot conflicts with authoritative snapshot');
+        }
+        throw SifException::conflict('Group commercial operation gross/discount conflicts with authoritative snapshot');
+    }
+
+    /** Snapshot comes from the authenticated UC091 reader/enricher, never
+     * from the UI; the hashes alone do not authenticate the quote. Verify
+     * the exact member prices here before accepting a net-only alias. */
+    private function acceptedOriginalPrices(array $snapshot, array $lines, string $totalGross, string $totalDiscount, string $net): bool
+    {
+        foreach (['uc091_accepted_quote_sha256','uc091_group_payload_sha256',
+            'uc091_group_quoted_snapshot_sha256','uc091_acceptance_token_sha256'] as $key) {
+            if (!is_string($snapshot[$key] ?? null) || preg_match('/^[a-f0-9]{64}$/D', $snapshot[$key]) !== 1) return false;
+        }
+        $pricing = $snapshot['pricing'] ?? null;
+        if (!is_array($pricing) || ($pricing['source'] ?? null) !== 'descomptes_grup'
+            || ($pricing['participant_count'] ?? null) !== count($lines)
+            || count($lines) < 3
+            || !$this->moneyEquals($snapshot['uc091_commercial_total'] ?? null, $net)) return false;
+        $gross = $pricing['unit_base_amount'] ?? null;
+        $unitNet = $pricing['unit_group_amount'] ?? null;
+        if (!is_string($gross) || !is_string($unitNet)) return false;
+        try {
+            $grossCents = \Prisma\Sif\Domain\DecimalAmount::cents($gross);
+            $netCents = \Prisma\Sif\Domain\DecimalAmount::cents($unitNet);
+            if ($netCents <= 0 || $grossCents <= $netCents
+                || $netCents * count($lines) !== \Prisma\Sif\Domain\DecimalAmount::cents($net)
+                || $grossCents * count($lines) !== \Prisma\Sif\Domain\DecimalAmount::cents($totalGross)
+                || ($grossCents - $netCents) * count($lines) !== \Prisma\Sif\Domain\DecimalAmount::cents($totalDiscount)) return false;
+            $discount = \Prisma\Sif\Domain\DecimalAmount::format($grossCents - $netCents);
+        } catch (\InvalidArgumentException) { return false; }
+        $items = $this->requiredArray($snapshot, 'items');
+        if (count($items) !== count($lines)) return false;
+        $seen = [];
+        foreach ($lines as $line) {
+            $id = $this->positiveInt($line['source_id'] ?? null, 'group invoice line source_id');
+            if (isset($seen[$id])) return false;
+            $seen[$id] = true;
+            $item = $this->itemForInscription($items, $id)['inscription'];
+            foreach ([[$line['import_base'] ?? null,$gross],[$line['discount_amount'] ?? null,$discount],
+                [$line['total'] ?? null,$unitNet],[$item['IMPORT_BASE'] ?? null,$gross],
+                [$item['DESC_IMPORT'] ?? null,$discount],[$item['TOTAL'] ?? null,$unitNet]] as [$left,$right]) {
+                if (!$this->moneyEquals($left,$right)) return false;
+            }
+        }
+        return true;
     }
 
     private function requiredArray(array $data, string $key): array
