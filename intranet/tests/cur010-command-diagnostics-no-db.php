@@ -8,6 +8,7 @@ foreach ([1054=>'CUR010_WEB_SCHEMA_UNAVAILABLE',1146=>'CUR010_WEB_SCHEMA_UNAVAIL
     cur010DiagnosticCheck(Cur010CommandDiagnostics::classify($error)===$expected);
 }
 cur010DiagnosticCheck(Cur010CommandDiagnostics::classify(new Error('private data'))==='CUR010_RUNTIME_ERROR');
+cur010DiagnosticCheck(Cur010CommandDiagnostics::classify(new RuntimeException('CUR010_ADMISSION_COLUMN_REQUIRED',503))==='CUR010_ADMISSION_COLUMN_REQUIRED');
 Cur010CommandDiagnostics::stage('WEB_SCHEMA');
 cur010DiagnosticCheck(Cur010CommandDiagnostics::beforeEffects());
 Cur010CommandDiagnostics::stage('CANCELLATION_EXECUTION');

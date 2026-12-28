@@ -176,8 +176,9 @@
             if (c && Number.isSafeInteger(c.selected) && c.selected >= 0 &&
                 fields.every(k => Number.isSafeInteger(c[k]) && c[k] >= 0) &&
                 fields.reduce((n,k) => n+c[k],0) === c.selected)
-                return {done:true, text:'Acadèmic: canvi confirmat. Economia: sense canvi. Comunicacions: '+
-                    c.accepted+' acceptades, '+c.qa+' enviades al correu de test, '+c.not_sent+' no enviades, '+c.review+' en revisió.'};
+                return {done:true, text:'Canvi d’estat desat correctament. '+ (c.selected === 0
+                    ? (change.to === 'P' ? 'Cap tutor actiu elegible per a l’avís. Els avisos als alumnes es gestionen a Avís cursos pendents.' : 'No hi havia destinataris elegibles per als avisos d’inici.')
+                    : 'Lots de comunicació: '+c.accepted+' acceptats, '+c.qa+' enviats al correu de test, '+c.not_sent+' no enviats, '+c.review+' en revisió.')};
             return {done:false, text:'Acadèmic: canvi confirmat. Comunicacions: resultat incomplet; no repetir.'};
         }
         if (change.to === '0' && result?.status==='ACADEMIC_COMPLETED_TEST_NOTICES' &&
@@ -213,6 +214,7 @@
         if (result?.status === 'STALE_EDITION' || result?.status === 'ALREADY_TARGET')
             return {done:false,text:'Estat obsolet o ja assolit; no acredita l’execució ni l’enviament. Revisa la lectura.'};
         const technical = {
+            CUR010_ADMISSION_COLUMN_REQUIRED:'Falta la columna CUR010_ADMISSION_REQUEST a la taula curs de WEB DEV. Cal completar la migració d’anul·lacions.',
             CUR010_WEB_SCHEMA_UNAVAILABLE:'Falten elements de l’esquema acadèmic WEB DEV.',
             CUR010_DB_PERMISSION_DENIED:'La connexió no té els permisos necessaris.',
             CUR010_DB_LOCKED:'La base de dades està ocupada.',
@@ -472,7 +474,7 @@
             node.textContent = labels[state];
             if (node.tagName === 'BUTTON') {
                 node.type = 'button'; node.dataset.courseStateCode = code;
-                node.setAttribute('aria-label', code + ': ' + labels[state] + '. Canviar estat');
+                node.setAttribute('aria-label', code + ': ' + labels[state] + (change ? ', abans ' + labels[row.from] + ', canvi pendent de desar' : '') + '. Canviar estat');
             }
             if (change) {
                 const tag = document.createElement('small');
@@ -690,6 +692,11 @@
             root.innerHTML = await fetchHtml('/ajax/mostrarMain.php', {url: route});
             const form = root.querySelector('#course-status-search');
             if (!form) throw new Error('COURSE_STATUS_INVALID_VIEW');
+            // Detect partial FTP releases, stale/intercepted CSS or an absent stylesheet.
+            if (getComputedStyle(root).getPropertyValue('--cs-ui-revision').trim() !== '20261228-2') {
+                const warning = element('p','course-status-asset-warning','L’estil d’aquest apartat no està actualitzat. Revisa el CSS de la versió desplegada i recarrega la pàgina.');
+                warning.setAttribute('role','status'); root.prepend(warning);
+            }
             root.querySelector('#course-status-impact')?.addEventListener('close', event => {
                 if (!event.target.open) { impactRequest?.abort(); impactRequest=null; }
             });
