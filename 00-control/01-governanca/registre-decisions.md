@@ -6177,3 +6177,7 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-UC004-GRUP-PREU-NET-2026-12-28-01
 
 [Compatibilitat comercial net-only de GRUP](DEC-UC004-GRUP-PREU-NET-2026-12-28-01.md): log real fe23274491bd693a en stager; acceptar únicament equivalència neta exacta de família completa amb prova UC091 independent, conservar snapshots i UUIDs. Readiness prèvia de lectura, classificació de conflictes i diagnòstic fix. 83 asserts PHP i 31 Node, lint local PASS; dades concretes de DEV i emissió real NV. Sense DDL/flags.
+
+### 28/12/2026 · DEC-FAC044-BAIXA-OPERADOR-FACTURA-CONTEXTUAL-2026-12-28-09
+
+[Correcció de la baixa i la factura contextual](DEC-FAC044-BAIXA-OPERADOR-FACTURA-CONTEXTUAL-2026-12-28-09.md): abast acordat per Meriem després de retest físic; dades de signatura opcionals, identitat/ACL vigents; PAY retorna tipus fiscal real i detalls només de la matrícula directa. Suite completa baixa, contracte FAC044 i SQLite PAY→INTRA PASS. Quatre QA només consulta; alta real i visor postdesplegament NV. Cap flag, SQL, cron ni moviment.

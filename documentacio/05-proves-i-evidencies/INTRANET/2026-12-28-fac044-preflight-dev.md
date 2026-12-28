@@ -17,3 +17,7 @@
 ## Pas següent
 
 Pujar del mateix main `intranet/app/IntranetCancellationCommand.php` i `intranet/app/ajax/alumnes/consulta.php`, junt amb els fitxers del modal aprovats. Recarregar a DEV, obrir la mateixa 125458 i «Recupera la preparació» abans de tornar a desar; si no existeix, comprovar el mateix motiu i el mateix cobrament. Si persisteix l'error, correlacionar el log amb la referència de pantalla, no recrear l'operació amb SQL. No executar un moviment bancari ni afirmar que els 15 expedients han estat creats. La demostració funcional segueix bloquejada fins a completar almenys una alta nativa i comprovar els estats i la reserva.
+
+## Retest físic posterior i correcció de codi
+
+Després del desplegament dels modals: nom del curs, dues columnes, botons al peu, targetes de decisió i Veure factura visibles i correctes. Es mantenen quatre expedients QA només consulta. La preparació de 125458 retorna «Dades de l’operador no verificades»; la consulta del cas QA A2026/2947 retorna 409, sense alta o moviment. S'ha localitzat el contracte incompatible de signatura opcional i el tipus de factura absent en la projecció PAY. [Correcció i proves locals](../../../../00-control/01-governanca/DEC-FAC044-BAIXA-OPERADOR-FACTURA-CONTEXTUAL-2026-12-28-09.md). Retest postcorrecció pendent de FTP INTRA + PAY, no adjudicar causes físiques sense correlació del log.
