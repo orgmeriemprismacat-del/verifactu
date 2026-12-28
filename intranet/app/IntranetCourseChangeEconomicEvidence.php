@@ -44,6 +44,38 @@ final class IntranetCourseChangeEconomicEvidence
             && (string) ($row['SOURCE_ID'] ?? '') === (string) $id;
     }
 
+    private static function enrollmentSource(array $row): bool
+    {
+        return in_array(strtoupper((string)($row['SOURCE_TYPE']??'')),['INSCRIPCIO','ENROLLMENT'],true);
+    }
+
+    /** Canonical line-specific fact_rels alternative used by the SIF method reader.
+     * A document-level relation is never enough to assign a line. */
+    private static function lineMatches(array $line,array $relations,int $id): bool
+    {
+        $owned=self::matches($line,$id);
+        if (self::enrollmentSource($line)&&!$owned) return false;
+        foreach ($relations as $relation) {
+            if (!self::enrollmentSource($relation)) continue;
+            if (!self::matches($relation,$id)) return false;
+            $owned=true;
+        }
+        return $owned;
+    }
+
+    private static function lineId(mixed $value): ?string
+    {
+        return (is_int($value)||is_string($value))
+            && preg_match('/^[1-9][0-9]{0,14}$/D',(string)$value)?(string)$value:null;
+    }
+
+    private static function exactCents(string $value): int
+    {
+        $negative=$value[0]==='-';
+        $parts=explode('.',ltrim($value,'-'),2);
+        return ($negative?-1:1)*((int)$parts[0]*100+(int)str_pad($parts[1]??'',2,'0'));
+    }
+
     private static function amount(mixed $value): ?string
     {
         return is_string($value) && preg_match('/^-?[0-9]{1,16}(?:\.[0-9]{1,2})?$/D', $value)
@@ -72,10 +104,14 @@ final class IntranetCourseChangeEconomicEvidence
         if ($anchors !== 1) return $unknown;
 
         $direct = [];
-        $visible = $details = $foreign = [];
+        $visible = $details = $foreign = $lineRelations = [];
         foreach ($data['fact_rels'] as $relation) {
-            if (self::matches($relation, $id)) $direct[$relation['UUID_FACTURA']] = true;
-            else $foreign[$relation['UUID_FACTURA']??''] = true;
+            if (!is_array($relation)||!is_string($relation['UUID_FACTURA']??null)||$relation['UUID_FACTURA']==='') return $unknown;
+            $key=$relation['UUID_FACTURA'];
+            if (self::matches($relation, $id)) $direct[$key] = true;
+            else $foreign[$key] = true;
+            $lineId=self::lineId($relation['ID_FACTURA_LINIA']??null);
+            if ($lineId!==null) $lineRelations[$key][$lineId][]=$relation;
         }
         foreach ($data['invoices'] as $view) {
             $invoice = $view['invoice'] ?? [];
@@ -90,14 +126,25 @@ final class IntranetCourseChangeEconomicEvidence
                     $details[$key]['pdf'][]=(int)$doc['ID'];
                 }
             }
+            $seenLines=[];
             foreach ($view['lines'] ?? [] as $line) {
-                if (!self::matches($line,$id)) $foreign[$key]=true;
-                elseif (is_string($line['CONCEPTE']??null) && self::amount($line['TOTAL']??null)!==null) {
-                    $details[$key]['lines'][]=['label'=>$line['CONCEPTE'],'amount'=>$line['TOTAL']];
+                if (!is_array($line)) return $unknown;
+                $lineId=self::lineId($line['ID']??null);
+                // Reject duplicate or cross-document line identities. Canonical
+                // FULL views contain both ID and UUID_FACTURA for every line.
+                if ($lineId===null||isset($seenLines[$lineId])||($line['UUID_FACTURA']??null)!==$key) return $unknown;
+                $seenLines[$lineId]=true;
+                if (self::matches($line,$id)) $direct[$key]=true;
+                if (!self::lineMatches($line,$lineRelations[$key][$lineId]??[],$id)) {
+                    $foreign[$key]=true;
+                    continue;
                 }
+                if (is_string($line['CONCEPTE']??null)&&self::amount($line['TOTAL']??null)!==null)
+                    $details[$key]['lines'][]=['label'=>$line['CONCEPTE'],'amount'=>$line['TOTAL']];
                 else $foreign[$key]=true;
-                if (self::matches($line, $id)) $direct[$key] = true;
             }
+            // A dangling participant link cannot confer document exclusivity.
+            if (array_diff_key($lineRelations[$key]??[],$seenLines)) $foreign[$key]=true;
         }
         // Only immediate visible neighbours. Never expand via another enrollment or payment.
         $selected = array_intersect_key($direct, $visible);
@@ -149,10 +196,21 @@ final class IntranetCourseChangeEconomicEvidence
             $invoice = $visible[$key];
             $total = self::amount($invoice['totals']['total'] ?? null);
             if ($total === null) $incomplete = true;
+            $lines=isset($direct[$key])?$details[$key]['lines']:[];
+            // The invoice-wide total is not an entitlement to its PDF or an
+            // enrollment-specific allocation. Require an exact full line sum.
+            $sum=0;
+            foreach ($lines as $line) {
+                $value=self::exactCents($line['amount']);
+                if (!is_int($sum+$value)) { $foreign[$key]=true; break; }
+                $sum+=$value;
+            }
+            $exclusive=isset($direct[$key])&&!isset($foreign[$key])&&$lines!==[]
+                &&$total!==null&&$sum===self::exactCents($total);
             $rows[] = [
-                'exclusive' => isset($direct[$key]) && !isset($foreign[$key]) && !empty($details[$key]['lines']),
-                'lines' => isset($direct[$key]) ? $details[$key]['lines'] : [],
-                'pdf' => isset($direct[$key]) && !isset($foreign[$key]) ? $details[$key]['pdf'] : [],
+                'exclusive' => $exclusive,
+                'lines' => $lines,
+                'pdf' => $exclusive ? $details[$key]['pdf'] : [],
                 'number' => $invoice['num_visible'] ?? null,
                 'type' => $invoice['tipus_factura'] ?? null,
                 'historical' => $invoice['is_historical'] ?? null,

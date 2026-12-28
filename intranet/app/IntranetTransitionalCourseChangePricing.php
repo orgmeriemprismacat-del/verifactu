@@ -59,8 +59,12 @@ final class IntranetTransitionalCourseChangePricing
             ? 'SELECT HORES FROM jornades WHERE ANY = ? AND MES = ? AND CODI_CURS = ? LIMIT 2'
             : 'SELECT HORES FROM curs WHERE ANY = ? AND MES = ? AND CURS = ? LIMIT 2',
             'iss', $source['year'], $source['month'], $source['course']);
-        $raw=trim((string)$hours);
-        if (!preg_match('/^[0-9]+(?:[.,][0-9]+)?$/D',$raw) || (float)str_replace(',','.',$raw)<=0) {
+        return self::feeForHours(trim((string)$hours));
+    }
+
+    private static function feeForHours(string $raw): int
+    {
+        if (!preg_match('/^[0-9]{1,6}(?:[.,][0-9]{1,8})?$/D',$raw) || (float)str_replace(',','.',$raw)<=0) {
             throw new RuntimeException('Hores d’origen no verificades', 409);
         }
         require_once __DIR__ . '/ConnexioIntranet.php';
@@ -69,10 +73,14 @@ final class IntranetTransitionalCourseChangePricing
         try {
             // WEB can return a DECIMAL duration (30.00) for the INTRA key 30.
             // Keep the original key too and reject two active candidates.
-            $key=preg_replace('/^([0-9]+)[.,]0+$/D','$1',$raw);
-            $value=self::one($intra, 'SELECT VALOR FROM params WHERE PARAM = ? AND TIPUS IN (?,?)
+            $normalized=str_replace(',','.',$raw);
+            if (str_contains($normalized,'.')) $normalized=rtrim(rtrim($normalized,'0'),'.');
+            // Exact equivalent representations only; no range/nearest
+            // tariff selection. Any two live rows remain ambiguous.
+            $comma=str_replace('.',',',$normalized);
+            $value=self::one($intra, 'SELECT VALOR FROM params WHERE PARAM = ? AND TIPUS IN (?,?,?)
                 AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2',
-                'sss', 'despeses-gestio', $raw, $key);
+                'ssss', 'despeses-gestio', $raw, $normalized, $comma);
             if ($value===null) throw new RuntimeException('Falta el paràmetre vigent de despeses',409);
             try {
                 return self::managementFeeCents($value);
@@ -83,6 +91,33 @@ final class IntranetTransitionalCourseChangePricing
             }
         } finally {
             $intra->desconectarBD();
+        }
+    }
+
+    private static function feeError(Throwable $error): string
+    {
+        if ($error instanceof RuntimeException&&$error->getCode()===409) {
+            return match($error->getMessage()) {
+                'Hores d’origen no verificades'=>'HOURS',
+                'Falta el paràmetre vigent de despeses'=>'MISSING',
+                'Tarifa o paràmetre ambigu'=>'AMBIGUOUS',
+                'Import absent o invàlid'=>'INVALID',
+                default=>'UNAVAILABLE',
+            };
+        }
+        error_log('INTRA_UC071_FEE reason=READ_UNAVAILABLE class='.get_class($error));
+        return 'UNAVAILABLE';
+    }
+
+    /** Operational diagnostic uses the exact same tariff owner and parser. */
+    public static function auditFee(string $hours): array
+    {
+        if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development')
+            throw new RuntimeException('DEV CLI only',403);
+        try {
+            return ['status'=>'VERIFIED','cents'=>self::feeForHours($hours)];
+        } catch (Throwable $error) {
+            return ['status'=>self::feeError($error),'cents'=>null];
         }
     }
 
@@ -173,14 +208,10 @@ final class IntranetTransitionalCourseChangePricing
             $fee = null;
             try {
                 $fee = self::fee($db, $source);
-            } catch (RuntimeException $error) {
-                if ($error->getCode() !== 409) throw $error;
-                $feeIssue=match($error->getMessage()) {
-                    'Hores d’origen no verificades'=>'HOURS',
-                    'Falta el paràmetre vigent de despeses'=>'MISSING',
-                    'Tarifa o paràmetre ambigu'=>'AMBIGUOUS',
-                    default=>'INVALID',
-                };
+            } catch (Throwable $error) {
+                // Tariff outage does not erase the independently verified
+                // course price. Only changes requiring the tariff are blocked.
+                $feeIssue=self::feeError($error);
             }
             return [
                 'status' => 'ESTIMATE_ONLY',

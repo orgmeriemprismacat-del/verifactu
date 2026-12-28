@@ -4,26 +4,27 @@ declare(strict_types=1);
 /** Consume #2179 only when deployed. Never expose a raw HTML fragment or SIF response. */
 final class IntranetCourseChangeTerms
 {
-    public static function evidence(Usuari $user,int $id): ?string
+    /** Partial positive observations are displayable; absence needs all four selectors. */
+    public static function status(array $methods): string
     {
-        $reader=__DIR__.'/IntranetEnrollmentPaymentReader.php';
-        if (!is_file($reader)) return null;
+        if (array_keys($methods)!==['TPV','Transferència','Manual','Compensació']
+            || array_diff($methods,['MATCH','NO_MATCH','REVIEW','UNAVAILABLE'])) return 'UNAVAILABLE';
+        if (in_array('REVIEW',$methods,true)) return 'REVIEW';
+        if (in_array('UNAVAILABLE',$methods,true)) return 'UNAVAILABLE';
+        return in_array('MATCH',$methods,true)?'MATCH':'NO_MATCH';
+    }
+
+    public static function evidence(Usuari $user,int $id,?array &$methods=null): string
+    {
+        $methods=null;
         try {
-            require_once $reader;
             require_once __DIR__.'/SifInternalApiClient.php';
             [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
-            $client=SifInternalApiClient::forStudentConsultation();
-            $e=IntranetEnrollmentPaymentReader::methodEvidence($id,
-                static fn(string $method):array=>$client->searchEnrollmentPaymentMethods($actor,$roles,$method,0,[$id],true));
-            if (($e['review']??null)!==[] || !is_array($e['matched']??null)) return 'REVIEW';
-            return $e['matched']===[]?'NO_MATCH':'MATCH';
+            $methods=SifInternalApiClient::forStudentConsultation('STUDENT_READ',30)
+                ->readCourseChangePaymentMethods($actor,$roles,$id);
+            return self::status($methods);
         } catch (Throwable $error) {
-            // The shared client stores the last scoped method lookup only.
-            $failure=isset($client)&&method_exists($client,'cancellationLookupFailure')
-                ?$client->cancellationLookupFailure():null;
-            $ref=$failure['reference']??'';
-            error_log('INTRA_UC071_METHODS code='.(int)$error->getCode().' http='.(int)($failure['status']??0)
-                .' ref='.(is_string($ref)&&preg_match('/^[a-f0-9]{16}$/D',$ref)?$ref:'-'));
+            error_log('INTRA_UC071_METHODS code='.(int)$error->getCode());
             return 'UNAVAILABLE';
         }
     }
@@ -31,10 +32,14 @@ final class IntranetCourseChangeTerms
     public static function attach(Usuari $user,array &$source,string $dni): void
     {
         $id=$source['id'];
-        $status=self::evidence($user,$id);
-        if ($status===null) return;
+        $methods=null;
+        $status=self::evidence($user,$id,$methods);
         $source['payment_attribution']=$status;
-        if ($status==='MATCH' && isset($source['charge_check'])) $source['charge_check']='ATTRIBUTED_PAYMENT';
+        if ($methods!==null) $source['payment_methods']=$methods;
+        // A proven positive observed method remains positive even if another
+        // selector is unavailable. Never certify zero money from a partial response.
+        if (isset($source['charge_check'])&&($status==='MATCH'||in_array('MATCH',$methods??[],true)))
+            $source['charge_check']='ATTRIBUTED_PAYMENT';
         if (!in_array($status,['MATCH','NO_MATCH'],true) || $source['kind']!=='I'
             || getenv('INTRA_COURSE_TERMS_DEV')!=='1' || !is_file(__DIR__.'/IntranetCourseTermsHistory.php')) return;
         try {

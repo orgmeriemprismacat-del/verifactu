@@ -42,7 +42,7 @@ try {
     if (is_array($candidate)&&in_array($candidate['action']??null,['manual_invoice_discovery_access','manual_workspace_family_history','manual_invoice_specialists','manual_invoice_original_pricing','manual_linked_settlement_preview','manual_course_payment_invitation'],true))
         $sifSharedDevOwner='MANUAL_WORKSPACE';
     $panelRead = in_array($_SERVER['HTTP_HOST'] ?? '', ['pay-dev.prisma.cat','pay-dev.prisma.cat:443'],true)
-        && is_array($candidate) && (in_array($candidate['action'] ?? null,['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_balances','student_consultation_payment_method_search','uc071_consultation_direct_charge'],true)
+        && is_array($candidate) && (in_array($candidate['action'] ?? null,['novice_promotion_summary','student_consultation_summary','student_consultation_documents','student_consultation_balances','student_consultation_payment_method_search','uc071_consultation_direct_charge','uc071_consultation_payment_methods'],true)
             || (!array_key_exists('action',$candidate) && isset($candidate['id_insc'])));
     unset($candidate);
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
@@ -190,6 +190,50 @@ try {
             'coverage' => 'DIRECT_CONFIRMED_ONLY',
             'rows' => $rows,
         ]);
+        return;
+    }
+
+    // UC071 only: one exact source, one authorized read session and four
+    // canonical selectors. A partial response is never complete evidence of absence.
+    if (($payload['action'] ?? null) === 'uc071_consultation_payment_methods') {
+        if (count($payload)!==2 || !is_int($payload['id_insc']??null)
+            || $payload['id_insc']<1 || $payload['id_insc']>2147483647)
+            throw SifException::validation('Invalid course change payment scope');
+        $panelStage='UC071_METHODS_AUTHORIZATION';
+        StudentConsultationSectionAcl::readResolver($config,$sifDb,$actor)->resolveFull($actor);
+        $panelStage='UC071_METHODS_WEB_CONNECTION';
+        $web=ConnectionFactory::makeStudentConsultationReader($config,'web',$actor);
+        $panelStage='UC071_METHODS_READ';
+        $reader=new \Prisma\Sif\Repository\EnrollmentPaymentMethodSearch();
+        // WEB owns enrollments; GESTIO owns original receipts and their
+        // historical relation snapshot. Reuse the canonical one-enrollment
+        // reader introduced by AL-012, without routing UC071 as a withdrawal.
+        $historyDb=null;
+        $history=static function()use($config,&$historyDb):\PDO {
+            return $historyDb??=ConnectionFactory::makeLegacyHistory($config);
+        };
+        $id=$payload['id_insc'];
+        $methods=[];
+        foreach (['TPV','Transferència','Manual','Compensació'] as $method) {
+            try {
+                $page=$reader->read($sifDb,$web,$method,0,[$id],$history);
+                if (!array_key_exists('next_after',$page)||$page['next_after']!==null
+                    || !in_array($page['matches']??null,[[],[$id]],true))
+                    throw new \RuntimeException('Invalid scoped payment method page');
+                $methods[$method]=$page['matches']===[$id]?'MATCH':'NO_MATCH';
+            } catch (\DomainException $error) {
+                $methods[$method]='REVIEW';
+                error_log('SIF_UC071_METHODS method='.$method.' status=REVIEW');
+            } catch (\Throwable $error) {
+                $methods[$method]='UNAVAILABLE';
+                // SQLSTATE and exception class only; never raw SQL, values or identity.
+                $code=(string)$error->getCode();
+                error_log('SIF_UC071_METHODS method='.$method.' status=UNAVAILABLE class='.get_class($error)
+                    .' code='.(preg_match('/^[A-Z0-9]{1,8}$/D',$code)?$code:'-'));
+            }
+        }
+        JsonResponse::send(['ok'=>true,'coverage'=>'UC071_ATTRIBUTED_AND_VERIFIED_LEGACY',
+            'id_insc'=>$id,'methods'=>$methods]);
         return;
     }
 
