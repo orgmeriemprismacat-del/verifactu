@@ -62,4 +62,8 @@ $check(Fields::dateLabel('0000-00-00')==='No consta (data zero)','Zero date');
 $check(Fields::dateLabel('2026-02-29')==='Data original no vàlida [2026-02-29]','Impossible date not normalized');
 $check(Fields::dateLabel('2026-12-01 25:00:00')==='Data original no vàlida [2026-12-01 25:00:00]','Invalid time');
 $check(Fields::dateLabel('2024-02-29 12:01:02')==='29/02/2024 12:01:02','Valid leap date and time');
+$zero=IntranetEnrollmentAcademicReader::render($e,$c,[],0);
+$missing=IntranetEnrollmentAcademicReader::render($e,$c,[],null);
+$check(str_contains($zero,'>0</p>') && !str_contains($zero,'Recompte no disponible'),'Real zero preserved');
+$check(str_contains($missing,'Recompte no disponible'),'Unavailable count explicitly labelled');
 echo "CONSULTA_INFORMACIO_FIELDS: $count PASS (no DB)\n";

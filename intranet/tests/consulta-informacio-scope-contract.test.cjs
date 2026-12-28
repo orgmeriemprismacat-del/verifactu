@@ -168,3 +168,13 @@ test('only modal dates distinguish missing, zero and impossible historical value
   const render=reader.slice(reader.indexOf('public static function render(array'));
   assert.match(render,/IntranetConsultaInformacioFields::dateLabel/);
 });
+
+test('group totals keep legacy 0/1 and match exact enrollment codes',()=>{
+  const count=fields.slice(fields.indexOf('public const GROUP_COUNT_SQL'),fields.indexOf('public const COURSE_SQL'));
+  assert.ok(count.includes("INSC CURS` IN ('0','1')"));
+  for (const column of ['MES','CURS','Grup']) assert.ok(count.includes('BINARY '+column+'=BINARY ?'));
+  assert.equal(count.split('?').length-1,4);
+  assert.ok(mainRead.includes("$fields::GROUP_COUNT_SQL, 'isss'"));
+  assert.ok(reader.includes("$count ?? 'Recompte no disponible'"));
+  assert.ok(mainRead.includes('EDICIÓ AMBIGUA') && mainRead.includes('JORNADA AMBIGUA'));
+});

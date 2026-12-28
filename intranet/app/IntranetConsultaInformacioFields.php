@@ -27,6 +27,10 @@ final class IntranetConsultaInformacioFields
 
     // Do not require a tutor to retrieve an edition. A missing/mismatched
     // classroom must not turn a course into a jornada or attribute another tutor.
+    // Same exact group as the selected enrollment, retaining the original 0/1 population.
+    public const GROUP_COUNT_SQL = "SELECT COUNT(*) AS TOTAL FROM inscripcions
+        WHERE `INSC CURS` IN ('0','1') AND ANY=? AND BINARY MES=BINARY ?
+        AND BINARY CURS=BINARY ? AND BINARY Grup=BINARY ?";
     public const COURSE_SQL = 'SELECT c.ID_CURS,c.NOM_CURS AS TITOL,c.HORES,c.DATAI,c.DATAF,
         a.GTAF_AULA AS GTAF,c.CURS_ESCOLAR,c.ESTAT,a.AULA AS ROOM
         FROM curs c LEFT JOIN aula a ON a.ID_AULA=c.ID_AULA AND BINARY a.AULA=BINARY ?

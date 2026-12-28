@@ -111,11 +111,14 @@ final class IntranetEnrollmentAcademicReader
             } elseif ($courses === []) {
                 $journals = $optional('JORNADA',fn()=>self::rows($web, $fields::JOURNAL_SQL, 'iss', [(int)$e['ANY'],$e['MES'],$e['CURS']]))??[];
                 if (count($journals) === 1) $course = $journals[0] + ['SOURCE'=>'jornades'];
+                elseif (count($journals)>1) $warnings[]='JORNADA AMBIGUA';
+            } elseif (is_array($courses) && count($courses)>1) {
+                $warnings[]='EDICIÓ AMBIGUA';
             }
             $profiles = $course === [] || empty($course['GTAF']) || empty($course['CURS_ESCOLAR'])
                 ? [] : ($optional('PERFILS',fn()=> self::rows($web, self::PROFILE_SQL, 'sss', [$e['CURS'],$course['CURS_ESCOLAR'],$course['GTAF']]))??[]);
             // Keep the original 0/1 count, scoped to the selected group.
-            $counts = $optional('RECOMPTE',fn()=>self::rows($web, self::COUNT_SQL, 'isss', [(int)$e['ANY'],$e['MES'],$e['CURS'],$e['Grup']]))??[];
+            $counts = $optional('RECOMPTE',fn()=>self::rows($web, $fields::GROUP_COUNT_SQL, 'isss', [(int)$e['ANY'],$e['MES'],$e['CURS'],$e['Grup']]))??[];
             $identityVerified = self::campusIdentityVerified($web,$e,$dni);
             $campus = ['status'=>'pending','fingerprint'=>self::campusFingerprint($e)];
             $paymentHtml = $payment === null ? null : $optional('PAGAMENT',fn()=> $payment($id, $dni));
@@ -388,7 +391,7 @@ final class IntranetEnrollmentAcademicReader
             'AULA' => $e['Grup'] ?? '',
             'ESTAT DE L’EDICIÓ (WEB)' => IntranetConsultaInformacioFields::label('ESTAT',$course['ESTAT']??null),
             'TIPUS D’INSCRIPCIÓ (WEB)' => IntranetConsultaInformacioFields::label('TIPUS_INSC',$e['TIPUS_INSC']??null),
-            'INSCRIPCIONS' => $count,
+            'INSCRIPCIONS' => $count ?? 'Recompte no disponible',
             'ESTAT TEMPORAL DEL CURS' => IntranetEnrollmentCourseNavigation::timing($course['DATAI'] ?? null, $course['DATAF'] ?? null),
         ], self::renderCampus($campus, IntranetConsultaInformacioFields::editionUrl($e,$course))
             . (($course['SOURCE']??null)==='curs' && ($course['ROOM']??null)===null
