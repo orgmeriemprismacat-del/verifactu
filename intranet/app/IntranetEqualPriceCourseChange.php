@@ -103,7 +103,13 @@ final class IntranetEqualPriceCourseChange
             || (isset($draft['event_scope'])&&(($target['event']??null)!==true
                 ||$draft['price']!==$context['commercial_preview']['target_price_cents'])))
             throw new RuntimeException('La identitat o la tarifa de la jornada ha canviat',409);
-        $d=$draft;unset($d['version'],$d['event_scope']);
+        $source=$context['source']??[];$c=$source['original_context']??[];
+        if (($draft['source_event_scope']??null)!==($c['event_scope']??null)
+            ||(isset($draft['source_event_scope'])&&(($c['event']??null)!==true
+                ||$source['state']!=='0'||($source['academic_review']['open_classroom']??null)!==false
+                ||$draft['price']!==$context['commercial_preview']['target_price_cents'])))
+            throw new RuntimeException('La identitat o la tarifa de la jornada d’origen ha canviat',409);
+        $d=$draft;unset($d['version'],$d['event_scope'],$d['source_event_scope']);
         $amounts=IntranetCourseChangePreview::amounts($context['commercial_preview'],$d);
         $saved=json_decode((string)($intent['reviewed_amounts']??''),true,16,JSON_THROW_ON_ERROR);
         ksort($amounts,SORT_STRING);
@@ -343,6 +349,16 @@ final class IntranetEqualPriceCourseChange
                 if ($intent===null) throw new RuntimeException('Falta la sol·licitud original confirmada',409);
                 $confirmed=self::confirmedPrice($context,$intent,$actor,$id,$old,$kind,$reason,$notes);
                 $a=$confirmed['amounts'];
+                $sourceEvent=$confirmed['draft']['source_event_scope']??null;
+                if ($sourceEvent!==null) {
+                    if ($row['state']!=='0'||(string)$row['PERENNE']!=='0'
+                        ||!self::one($db,"SELECT ID FROM inscripcions WHERE ID=? AND GENERAT=0
+                            AND COALESCE(CERTIFICAT,'') IN ('','0') FOR UPDATE",[$id]))
+                        throw new RuntimeException('Accés de jornada d’origen no verificat',409);
+                    require_once __DIR__.'/IntranetCourseChangeNoticeData.php';
+                    IntranetCourseChangeNoticeData::lockedSourceEvent($db,
+                        [(int)$row['ANY'],(string)$row['MES'],(string)$row['CURS']],$sourceEvent);
+                }
                 $input = self::previewInput($context,$confirmed);
                 $decimal = $input['original_amount'];
                 $destinationDecimal=$input['proposed_target_amount'];
@@ -355,6 +371,7 @@ final class IntranetEqualPriceCourseChange
                 // prices. Bind manual adjustments to their original request.
                 if ($a['adjustment']!==0||$kind===4)
                     $snapshotBody[]=['input_hash'=>$intent['input_hash'],'price_cents'=>$a['price']];
+                if ($sourceEvent!==null) $snapshotBody[]=['source_event_scope'=>$sourceEvent];
                 $snapshot=hash('sha256',json_encode($snapshotBody,JSON_THROW_ON_ERROR));
                 if (!$job) {
                     $pay = $client->previewOriginalCoursePaymentLink($actor, $roles, $id, $old);

@@ -187,8 +187,12 @@ final class IntranetTransitionalCourseChangeReader
                 $source['original_context'] += ['history_status'=>'UNAVAILABLE','history'=>[]];
                 $source['context_unavailable']=true;
             }
-            if (($source['original_context']['event']??false)===true) {
-                // A jornada is not proof of Moodle enrolment or absence of it.
+            if (($source['original_context']['event']??false)===true
+                &&($source['state']!=='0'||$source['academic_review']['open_classroom']!==false
+                    ||!isset($source['original_context']['event_scope']))) {
+                // A jornada alone proves neither an active Moodle membership
+                // nor its absence. State 0 + PERENNE 0 uses the existing
+                // pending-enrolment empty-plan owner, not a jornada fallback.
                 $source['academic_review']['course_access']='REVIEW';
             }
             if ($transaction === null) {

@@ -60,7 +60,7 @@ final class IntranetCourseChangeCommand
 
     private static function source(mysqli $db,int $id,string $dni,bool $lock=false):array
     {
-        $r=self::one($db,'SELECT ID,IDPAG,DNI,GENERAT,`INSC CURS` AS state FROM inscripcions
+        $r=self::one($db,'SELECT ID,IDPAG,DNI,GENERAT,ANY,MES,CURS,PERENNE,CERTIFICAT,DATA_BAIXA,`INSC CURS` AS state FROM inscripcions
             WHERE ID=? AND BINARY DNI=BINARY ?'.($lock?' FOR UPDATE':''),[$id,$dni]);
         self::check($r!==null&&$r['DNI']===$dni&&(int)$r['IDPAG']>0);
         return $r;
@@ -78,10 +78,10 @@ final class IntranetCourseChangeCommand
             &&!preg_match('/[\x00-\x1f\x7f]/',$t['month'].$t['course']));
         self::check(is_string($d['version']??null)&&preg_match('/^[a-f0-9]{64}$/D',$d['version'])===1);
         $fields=['version','kind','reason','notes','skip','price','fee','why','choice','partial','expected','paid'];
-        if (array_key_exists('event_scope',$d)) {
-            self::check(is_string($d['event_scope'])&&preg_match('/^[a-f0-9]{64}$/D',$d['event_scope'])===1
+        foreach (['event_scope','source_event_scope'] as $field) if (array_key_exists($field,$d)) {
+            self::check(is_string($d[$field])&&preg_match('/^[a-f0-9]{64}$/D',$d[$field])===1
                 &&($d['fee']??null)===0);
-            $fields[]='event_scope';
+            $fields[]=$field;
         }
         self::check(count($d)===count($fields)&&!array_diff($fields,array_keys($d)));
         foreach (['reason'=>500,'notes'=>1500,'why'=>180] as $k=>$max) {
@@ -93,6 +93,7 @@ final class IntranetCourseChangeCommand
             &&array_is_list($d['expected'])&&count($d['expected'])===3);
         foreach ([$d['price'],$d['fee'],$d['partial'],$d['paid'],...$d['expected']] as $v)
             self::check(is_int($v)&&$v>=0&&$v<=9999999999);
+        if (isset($d['source_event_scope'])) self::check($d['price']===$d['expected'][0]);
         ksort($d,SORT_STRING);
         return ['target'=>['year'=>(int)$t['year'],'month'=>$t['month'],'course'=>$t['course']],'draft'=>$d];
     }
@@ -410,10 +411,12 @@ final class IntranetCourseChangeCommand
             } elseif ($input!==null) {
                 // Fresh server-side review; no posted computed partition is trusted.
                 $draft=$input['draft'];
-                unset($draft['event_scope']);
+                unset($draft['event_scope'],$draft['source_event_scope']);
                 $review=IntranetCourseChangeReview::read($sessionUser,$actor,$id,$dni,$input['target'],$draft);
                 self::check(($input['draft']['event_scope']??null)===($review['target']['event_scope']??null),
                     'La jornada ha canviat. Torna a consultar el destí.');
+                self::check(($input['draft']['source_event_scope']??null)===($review['source']['original_context']['event_scope']??null),
+                    'La jornada d’origen ha canviat. Torna a consultar la matrícula.');
                 self::check(self::confirmationBlock($review)===null,'Cal revisar el destí, els imports o el tractament de l’excés.');
                 $a=$review['review'];$s=$review['source'];
                 self::check($s['id']===$id&&in_array($s['state'],['0','1'],true)
@@ -427,6 +430,13 @@ final class IntranetCourseChangeCommand
                     &&IntranetCourseChangeProgress::cancellation($db,$id)===null
                     &&self::one($db,"SELECT source_id FROM intra_course_change_2007
                         WHERE source_id=? OR (target_id=? AND phase<>'COMPLETE') LIMIT 1 FOR UPDATE",[$id,$id])===null);
+                if (isset($input['draft']['source_event_scope'])) {
+                    self::check($current['state']==='0'&&(string)$current['PERENNE']==='0'&&(string)$current['GENERAT']==='0'
+                        &&in_array((string)$current['CERTIFICAT'],['','0'],true)&&$current['DATA_BAIXA']===null);
+                    require_once __DIR__.'/IntranetCourseChangeNoticeData.php';
+                    IntranetCourseChangeNoticeData::lockedSourceEvent($db,
+                        [(int)$current['ANY'],(string)$current['MES'],(string)$current['CURS']],$input['draft']['source_event_scope']);
+                }
                 // Re-read the completed fee chain under the original WEB lock.
                 // Neither a client subtotal nor the unlocked preview can replace it.
                 require_once __DIR__.'/IntranetCourseChangeFeeHistory.php';
@@ -514,9 +524,9 @@ final class IntranetCourseChangeCommand
         // Restore the original generated-certificate restriction at the
         // command boundary, not just the row action or later executor.
         if (in_array($s['original_context']['generated']??null,[1,2],true)) return 'GENERATED_CERTIFICATE';
-        // Existing execution/notice owner proves a course source; a jornada
-        // source can be quoted but may not silently enter that owner.
-        if (($s['original_context']['event']??false)===true) return 'SOURCE_EVENT_QUOTE';
+        // Pending event registrations use the same individual owner with an
+        // exact catalogue binding. Active or ambiguous academic access is quote-only.
+        if (($s['original_context']['event']??false)===true&&!self::eligibleSourceEvent($review)) return 'SOURCE_EVENT_QUOTE';
         if (!empty($review['target']['event'])&&!self::eligibleEvent($review)) return 'EVENT_QUOTE';
         if (isset($s['pending_refund_case'])||($s['state']??null)==='X') return 'REFUND_HANDOFF';
         if (isset($s['change_progress'])) return 'PROGRESS_UNVERIFIED';
@@ -548,7 +558,22 @@ final class IntranetCourseChangeCommand
 
     private static function eligibleEvent(array $review):bool
     {
-        $scope=$review['target']['event_scope']??null;
+        return self::eventEvidence($review,$review['target']['event_scope']??null);
+    }
+
+    private static function eligibleSourceEvent(array $review):bool
+    {
+        $s=$review['source']??[];$c=$s['original_context']??[];$access=$s['academic_review']??[];
+        return ($s['state']??null)==='0'&&($access['open_classroom']??null)===false
+            &&($access['course_access']??null)==='NO_COURSE_WITHDRAWAL'
+            &&($c['certificate_present']??null)===false&&($c['generated']??null)===0&&($c['event_lockable']??null)===true
+            &&($s['kind']??null)==='I'&&($s['idpag_present']??null)===true
+            &&($s['shared_idpag']??null)===false&&($s['gift_relation']??null)===false
+            &&self::eventEvidence($review,$c['event_scope']??null);
+    }
+
+    private static function eventEvidence(array $review,mixed $scope):bool
+    {
         $a=$review['review']??[];$source=$review['source']??[];
         $e=$source['economic_evidence']??[];
         if (is_int($a['paid']??null)&&$a['paid']>0) {
@@ -570,7 +595,7 @@ final class IntranetCourseChangeCommand
         if (!empty($review['target']['event'])&&!self::eligibleEvent($review)) return false;
         $s=$review['source']??[];$e=$s['economic_evidence']??[];$a=$review['review']??[];
         if (in_array($s['original_context']['generated']??null,[1,2],true)
-            ||($s['original_context']['event']??false)===true) return false;
+            ||(($s['original_context']['event']??false)===true&&!self::eligibleSourceEvent($review))) return false;
         require_once __DIR__.'/IntranetCourseChangeRefunds.php';
         $refunds=$s['refunds']??null;
         if (($e['incomplete']??null)!==false || ($s['refund_review']??true)!==false
@@ -640,7 +665,7 @@ final class IntranetCourseChangeCommand
                     return ($a['paid_cents']??null)===0&&($a['fiscal_plan']??null)==='MANUAL_UNPAID_REPLACEMENT';
                 });
         }
-        if (isset($d['event_scope'])) {
+        if (isset($d['event_scope'])||isset($d['source_event_scope'])) {
             self::check(!$unpaidFiscal&&$amounts['fee']===0&&$amounts['adjustment']===0);
         }
         if (($amounts['paid']??null)===0&&!$unpaidFiscal) {

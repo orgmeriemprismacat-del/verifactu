@@ -106,6 +106,13 @@
             '6':'Família nombrosa','7':'Família monoparental','8':'Víctima de violència de gènere'};
         return (labels[w.discount_type]||'Descompte '+w.discount_type)+' · '+status;
     }
+    function sourceEventReady(s) {
+        const c=s.original_context||{},access=s.academic_review||{};
+        return c.event===true&&c.event_lockable===true&&/^[a-f0-9]{64}$/.test(c.event_scope||'')
+            &&s.state==='0'&&access.open_classroom===false&&access.course_access==='NO_COURSE_WITHDRAWAL'
+            &&c.generated===0&&c.certificate_present===false&&s.kind==='I'&&s.idpag_present===true
+            &&s.shared_idpag===false&&s.gift_relation===false;
+    }
     function origin(parent,s) {
         const c=s.original_context, w=s.legacy_projection, price=cents(w.a_pagar), paid=cents(w.pagament);
         const box=block(parent,'cc-from');
@@ -115,7 +122,7 @@
             ['Inici i final',dates(c),'wide'],['Data d’inscripció',date(c.enrolled_at)],['Dies de curs',c.days_elapsed,'days'],
             ['Tutor/a',c.tutor||(c.tutor_status==='UNAVAILABLE'||s.context_unavailable?'No disponible':'Pendent d’assignar')]]);
         const access=s.academic_review||{};
-        let moodle=c.event?'Jornada · Accés no verificat':access.course_access==='CHECK_MOODLE'?'Cal verificar l’accés al curs':access.course_access==='NO_COURSE_WITHDRAWAL'?'Sense baixa de curs prevista':'No verificat';
+        let moodle=c.event?(sourceEventReady(s)?'Jornada pendent d’alta · Sense baixa prevista':'Jornada · Accés no verificat'):access.course_access==='CHECK_MOODLE'?'Cal verificar l’accés al curs':access.course_access==='NO_COURSE_WITHDRAWAL'?'Sense baixa de curs prevista':'No verificat';
         if(access.open_classroom===true) moodle+=' · Aula oberta registrada';
         const academic=block(box,'cc-subsection');
         grid(academic,[['Moodle',(s.group?'Grup WEB '+s.group+' · ':'')+moodle,'wide'],
@@ -130,7 +137,9 @@
         if(c.legacy_debtor_alert) box.append(E('p','alert alert-danger','Deute pendent. Cal regularitzar-lo abans del canvi.'));
         if([1,2].includes(c.generated))box.append(E('p','alert alert-warning','Certificat generat. La intranet original no permet iniciar un canvi amb aquest estat.'));
         else if(c.certificate_present) box.append(E('p','alert alert-warning','Revisa el certificat registrat.'));
-        if(c.event)box.append(E('p','alert alert-info','Jornada d’origen · Consulta i previsualització. L’execució necessita un propietari que verifiqui aquesta inscripció.'));
+        if(c.event)box.append(E('p','alert alert-info',sourceEventReady(s)
+            ?'Jornada d’origen · Pendent d’alta. El canvi requereix verificar els cobraments, la tarifa i l’edició.'
+            :'Jornada d’origen · Consulta i previsualització. Cal verificar l’edició i els accessos acadèmics abans de confirmar.'));
         if(s.shared_idpag||s.gift_relation||s.kind!=='I') box.append(E('p','alert alert-warning','Compra vinculada. Cal revisar el conjunt.'));
     }
     // Presentation only; these figures describe the requested treatment,
@@ -752,7 +761,7 @@
             const moodle=fold(effects,'Moodle'), tutor=fold(effects,'Tutoria',true),pay=fold(effects,'Accés a PAY');
             moodle.children[0].append(E('small','cc-fold-hint',access.course_access==='CHECK_MOODLE'?'Baixa pendent de verificar · Alta pendent':'Alta pendent al destí'));
             pay.children[0].append(E('small','cc-fold-hint',due>0?'Pendent de pagament · '+money(due):'Sense import pendent'));
-            row(moodle,'Origen',s.original_context.event?'Jornada · Accés no verificat':({CHECK_MOODLE:'Comprovar baixa del curs',NO_COURSE_WITHDRAWAL:'Sense baixa prevista'})[access.course_access]||'Per revisar');
+            row(moodle,'Origen',s.original_context.event?(sourceEventReady(s)?'Jornada pendent d’alta · Sense baixa prevista':'Jornada · Accés no verificat'):({CHECK_MOODLE:'Comprovar baixa del curs',NO_COURSE_WITHDRAWAL:'Sense baixa prevista'})[access.course_access]||'Per revisar');
             if(access.open_classroom!==false) row(moodle,'Aula oberta',access.open_classroom===true?'Comprovar accés':'No verificat');
             row(moodle,'Destí',t.event?'Jornada · Alta sense verificar':'Alta pendent · El canvi no dona accés automàtic a l’aula.');
             row(tutor,'Origen',s.original_context.tutor||(s.original_context.tutor_status==='UNAVAILABLE'?'No disponible':'Pendent d’assignar'));
@@ -867,8 +876,9 @@
                 review.append(E('p','alert alert-info','Revisió transitòria. No s’ha modificat cap inscripció, factura o cobrament ni s’ha enviat cap correu.'));
                 const reviewActions=E('div','cc-actions');
                 const backToEdit=button(reviewActions,'Tornar a editar',()=>{if(commanding||backToEdit.disabled)return;review.textContent='';review.hidden=true;editor.hidden=false;body.scrollTop=0;reason.focus();});
-                if(s.original_context.event) {
-                    review.append(E('p','alert alert-warning','Jornada d’origen · Només previsualització. Cal completar i verificar el propietari de l’execució abans de confirmar.'));
+                if(s.original_context.event&&!(sourceEventReady(s)&&command&&confirmation?.enabled===true
+                    &&confirmation.status==='NONE'&&confirmation.can_confirm===true&&a.fee===0&&a.adjustment===0)) {
+                    review.append(E('p','alert alert-warning','Jornada d’origen · Només previsualització. Cal acreditar una matrícula individual pendent d’alta, sense aula oberta, amb edició i imports verificats i sense despeses ni ajustos.'));
                 } else if(a.fee>0&&a.kept_at_destination>0) {
                     review.append(E('p','alert alert-warning','Només previsualització. El circuit fiscal no admet conservar part de l’excés al destí amb despeses. Torna a editar i tria «Vincular la reserva» per mantenir els diners al cobrament original.'));
                     if(!t.event&&d.choice==='KEEP') {
@@ -893,7 +903,10 @@
                     const confirm=button(reviewActions,'Confirma el canvi',()=>{
                         if(commanding||confirm.disabled||!current())return;
                         backToEdit.disabled=true;
-                        submitCommand('confirm',{target,draft:t.event?{...d,event_scope:t.event_scope}:d},confirm,feedback);
+                        const confirmed={...d,
+                            ...(t.event?{event_scope:t.event_scope}:{}),
+                            ...(s.original_context.event?{source_event_scope:s.original_context.event_scope}:{})};
+                        submitCommand('confirm',{target,draft:confirmed},confirm,feedback);
                     },true);
                     review.append(feedback);
                 } else {

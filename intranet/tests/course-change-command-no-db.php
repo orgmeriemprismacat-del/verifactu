@@ -94,6 +94,30 @@ $paidEvent=$e;$paidEvent['review']['paid']=3000;$paidEvent['source']['payment_at
 $check(Command::canConfirmEvidence($paidEvent)&&Command::confirmationBlock($paidEvent)===null);
 $paidEvent['source']['payment_attribution']='NO_MATCH';$check(!Command::canConfirmEvidence($paidEvent));
 $eventInput['draft']['fee']=100;$reject(fn()=>Command::input($eventInput));
+
+$sourceEvent=$e;$sourceEvent['target']=['event'=>false];
+$sourceEvent['source'] += ['state'=>'0','kind'=>'I','idpag_present'=>true,'shared_idpag'=>false,'gift_relation'=>false,
+    'academic_review'=>['course_access'=>'NO_COURSE_WITHDRAWAL','open_classroom'=>false],
+    'original_context'=>['event'=>true,'event_scope'=>$scope,'event_lockable'=>true,'certificate_present'=>false,'generated'=>0]];
+$check(Command::canConfirmEvidence($sourceEvent)&&Command::confirmationBlock($sourceEvent)===null);
+$paidSource=$sourceEvent;$paidSource['review']['paid']=3000;$paidSource['source']['payment_attribution']='MATCH';
+$check(Command::canConfirmEvidence($paidSource)&&Command::confirmationBlock($paidSource)===null);
+foreach (['event_scope'=>'bad','event_lockable'=>false,'certificate_present'=>true,'generated'=>1] as $k=>$v) {
+    $bad=$sourceEvent;$bad['source']['original_context'][$k]=$v;$check(!Command::canConfirmEvidence($bad));
+}
+foreach (['state'=>'1','kind'=>'P','idpag_present'=>false,'shared_idpag'=>true,'gift_relation'=>true] as $k=>$v) {
+    $bad=$sourceEvent;$bad['source'][$k]=$v;$check(!Command::canConfirmEvidence($bad));
+}
+$bad=$sourceEvent;$bad['source']['academic_review']['open_classroom']=true;$check(!Command::canConfirmEvidence($bad));
+foreach (['fee'=>1,'adjustment'=>1] as $k=>$v) {$bad=$sourceEvent;$bad['review'][$k]=$v;$check(!Command::canConfirmEvidence($bad));}
+$bad=$sourceEvent;$bad['source']['economic_evidence']['status']='DOCUMENTS_ONLY';$check(!Command::canConfirmEvidence($bad));
+$originInput=$input;$originInput['draft']['source_event_scope']=$scope;
+$check(Command::input($originInput)['draft']['source_event_scope']===$scope);
+$check(Command::hash($originInput,'secretaria',11,101)!==$hash);
+foreach (['fee'=>100,'price'=>5900,'source_event_scope'=>'bad'] as $k=>$v) {
+    $bad=$originInput;$bad['draft'][$k]=$v;$reject(fn()=>Command::input($bad));
+}
+
 foreach ([null,[['open'=>true,'reserved'=>1000,'authorized'=>0,'confirmed'=>0]],
     [['open'=>false,'reserved'=>null,'authorized'=>0,'confirmed'=>0]],['bad']] as $rows) {
     $b=$review;$b['source']['refunds']=$rows;

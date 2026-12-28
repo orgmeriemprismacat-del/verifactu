@@ -505,6 +505,16 @@ final class IntranetPaidCourseChangePreparation
         $request=self::one($db,'SELECT reviewed_input,operation_key FROM intra_course_change_request_2007
             WHERE source_id=? FOR UPDATE',[$id]);
         $input=json_decode((string)($request['reviewed_input']??'null'),true,16,JSON_THROW_ON_ERROR);
+        $sourceEvent=$input['draft']['source_event_scope']??null;
+        if ($sourceEvent!==null) {
+            require_once __DIR__.'/IntranetCourseChangeNoticeData.php';
+            if (!is_string($sourceEvent)||$request['operation_key']!==$scope['operation_key']
+                ||$scope['paid_cents']<=0||$row['state']!=='0'||(string)$row['PERENNE']!=='0'
+                ||(string)$row['GENERAT']!=='0'||($input['draft']['fee']??null)!==0
+                ||($input['draft']['price']??null)!==($input['draft']['expected'][0]??null))
+                throw new DomainException('REVIEW: source jornada not approved');
+            IntranetCourseChangeNoticeData::lockedSourceEvent($db,$scope['source_edition'],$sourceEvent);
+        }
         $marker=$input['draft']['event_scope']??null;
         if ($marker!==null) {
             require_once __DIR__.'/IntranetCourseChangeNoticeData.php';
@@ -531,7 +541,9 @@ final class IntranetPaidCourseChangePreparation
             if (self::one($db,$sql.' LIMIT 1 FOR UPDATE',$args))
                 throw new DomainException('REVIEW: another enrollment may need original Moodle access');
         }
-        return [hash('sha256',json_encode([$row,$target,$plan],JSON_THROW_ON_ERROR)),$plan];
+        $snapshot=[$row,$target,$plan];
+        if ($sourceEvent!==null) $snapshot[]=['source_event_scope'=>$sourceEvent];
+        return [hash('sha256',json_encode($snapshot,JSON_THROW_ON_ERROR)),$plan];
     }
 
     private static function assertStaged(mysqli $db,array $job,array $scope,string $snapshot):void
