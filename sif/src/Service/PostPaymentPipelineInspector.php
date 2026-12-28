@@ -357,15 +357,7 @@ final class PostPaymentPipelineInspector
                 unset($web);
             }
         } else {
-            $smtpConfigured = true;
-            foreach (['SIF_SMTP_HOST', 'SIF_SMTP_USERNAME',
-                'SIF_SMTP_PASSWORD', 'SIF_SMTP_FROM_EMAIL'] as $field) {
-                if (trim((string) getenv($field)) === '') {
-                    $smtpConfigured = false;
-                }
-            }
-            $smtpConfigured = $smtpConfigured
-                && filter_var(getenv('SIF_SMTP_FROM_EMAIL'), FILTER_VALIDATE_EMAIL) !== false;
+            $smtpConfigured = NotificationPhpMailerTransport::runtimeSmtpConfigurationValid();
         }
 
         // Constructors validate availability without rendering, writing
