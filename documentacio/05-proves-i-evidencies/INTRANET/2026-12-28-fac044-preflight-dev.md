@@ -1,0 +1,19 @@
+# FAC-044 / AL-012 · Prova física de DEV, 28/12/2026
+
+**Abast:** prova real amb sessió de la responsable i dades existents al hosting DEV, no dades injectades ni crons de mostra. Disseny de la PR #2664 integrat a main, no desplegament FTP executat des de l'assistent.
+
+## Resultat observat
+
+- Safata DEV: 4/4 expedients oberts, tots amb origen Prova DEV, 380 EUR pendents de retornar (incidència inclosa) i 72 EUR pendents de decidir. L'expedient de 180 EUR conserva el motiu QA manual només consulta i la UI antiga sense els controls operatius; no és prova d'un retorn real ni del disseny del nou main.
+- Consulta alumne: matrícula de prova 125458, edició 2027TEA01A, IDPAG 3000054, preu 180 EUR, pagament WEB 180 EUR, pendent 0 EUR, TPV, estat No inscrit. El detall de pagament mostra falta de referència WEB i l'observació SIF identifica A2026/2956 PAID. No s'infereix titularitat, disponibilitat, ni una rectificativa únicament a partir d'aquesta pantalla.
+- Execució **real** de «Desa i comprova la baixa» amb tractament «Deixar pendent de revisió econòmica» i correu de l'alumne desactivat. Primer intent del motiu de prova superava 80 caràcters i va rebre el missatge genèric de revisió; es va corregir el motiu al límit vàlid. Segon intent: «No s’ha pogut completar l’operació. Recupera la preparació i revisa la matrícula abans de reintentar.» Recuperar la mateixa preparació: «No hi ha cap preparació desada per a aquesta matrícula.» Cap baixa confirmada ni nou expedient acreditat. No s’ha executat cap devolució, fet cap rectificativa, concedit cap permís ni canviat cap flag.
+- Línia del log aportada per Meriem: `INTRA_TERMS_HISTORY mysqli_sql_exception; PHP message: INTRA_CANCELLATION_COMMAND Error 0`. L'error fatal és de classe PHP Error, sense fitxer/linia al log anterior. El lector de l'historial atrapa el seu propi error i retorna una advertència; no es pot concloure que el seu error SQL sigui la causa de la baixa.
+- Main conté des del commit 375b8497fb6d la compatibilitat de `operatorText` per al snapshot de l'operador (accepta l'objecte Text o la cadena de la sessió; refusa dades no verificades). Una versió anterior feia `->get()` directament. És un candidat concret previ al primer INSERT, no confirmació de la causa real exacta ni demostració que l'host executava aquesta variant. No revertir aquesta correcció ni els canvis CUR010 posteriors.
+
+## Correcció de diagnòstic
+
+`intranet/app/IntranetCancellationCommand.php`: avís específic de límits motiu/observacions i caràcters no admesos, mateixa validació i HTTP 409. `intranet/app/ajax/alumnes/consulta.php`: correlació aleatòria (referència a l'operador i log), acció, classe, codi i fitxer base/línia interns; SQLSTATE i errno només si és PDOException, formats acotats. No es registren missatge cru, consulta SQL, identificadors de la persona ni secrets. Cap reintent automàtic, mateixa resposta de recuperació, cap relaxació de propietari/ACL o canvi de criteri fiscal. Proves: PHP WASM lint dels dos PHP i test; mètode normalize extret literalment i prova local de 3 casos de validació i límit de 80; branca de diagnòstic provada aïlladament amb referència, HTTP 503 i no exposició de missatge cru. Suite integral no executada, MySQL i retest físic pendents.
+
+## Pas següent
+
+Pujar del mateix main `intranet/app/IntranetCancellationCommand.php` i `intranet/app/ajax/alumnes/consulta.php`, junt amb els fitxers del modal aprovats. Recarregar a DEV, obrir la mateixa 125458 i «Recupera la preparació» abans de tornar a desar; si no existeix, comprovar el mateix motiu i el mateix cobrament. Si persisteix l'error, correlacionar el log amb la referència de pantalla, no recrear l'operació amb SQL. No executar un moviment bancari ni afirmar que els 15 expedients han estat creats. La demostració funcional segueix bloquejada fins a completar almenys una alta nativa i comprovar els estats i la reserva.

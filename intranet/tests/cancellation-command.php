@@ -11,6 +11,22 @@ function reject2008(array $payload,int $paid=9000): void {
 }
 $base=['reason'=>'Motiu','notes'=>'Test','skip'=>true,'partial'=>'','choice'=>'NO_PAYMENT'];
 $zero=IntranetCancellationCommand::normalize($base,0);
+// The DEV preflight must explain the real field limit, not return a generic
+// "review enrollment" message for an overlong but otherwise valid draft.
+foreach ([
+    ['reason'=>str_repeat('à',81), 'expected'=>'El motiu de la baixa no pot superar 80 caràcters.'],
+    ['notes'=>str_repeat('à',1501), 'expected'=>'Les observacions internes no poden superar 1500 caràcters.'],
+    ['reason'=>'[SIF_TEST]', 'expected'=>'El motiu de la baixa conté caràcters no admesos.'],
+] as $entry) {
+    $expected=$entry['expected']; unset($entry['expected']);
+    try {
+        IntranetCancellationCommand::normalize($entry+$base,0);
+        throw new RuntimeException('Invalid input accepted');
+    } catch (IntranetCancellationValidation $error) {
+        verify2008($error->getCode()===409 && $error->getMessage()===$expected);
+    }
+}
+verify2008(IntranetCancellationCommand::normalize(['reason'=>str_repeat('à',80)]+$base,0)['reason']===str_repeat('à',80));
 reject2008($base);
 reject2008($base+['actor'=>'X'],0);
 foreach ([['reason'=>' '],['reason'=>str_repeat('à',81)],['skip'=>'false'],['notes'=>'[SIF_UC006:abc]'],['choice'=>'REFUND_TOTAL']] as $delta) {

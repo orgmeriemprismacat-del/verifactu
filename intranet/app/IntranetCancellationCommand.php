@@ -41,8 +41,11 @@ final class IntranetCancellationCommand
         self::ensure(count($data)===count($keys) && !array_diff($keys,array_keys($data))
             && is_bool($data['skip']) && is_string($data['partial']) && is_string($data['choice']));
         foreach (['reason'=>80,'notes'=>1500] as $key=>$limit) {
-            self::ensure(is_string($data[$key]) && mb_strlen($data[$key],'UTF-8')<=$limit
-                && !preg_match('/[<>\x00-\x08\x0b\x0c\x0e-\x1f]|\[SIF_/i',$data[$key]));
+            $field=$key==='reason'?'El motiu de la baixa':'Les observacions internes';
+            self::ensure(is_string($data[$key]) && mb_strlen($data[$key],'UTF-8')<=$limit,
+                $field.($key==='reason'?' no pot superar ':' no poden superar ').$limit.' caràcters.');
+            self::ensure(!preg_match('/[<>\x00-\x08\x0b\x0c\x0e-\x1f]|\[SIF_/i',$data[$key]),
+                $field.($key==='reason'?' conté':' contenen').' caràcters no admesos.');
             $data[$key]=trim($data[$key]);
         }
         self::ensure($data['reason']!=='','Indica el motiu de la baixa.');
