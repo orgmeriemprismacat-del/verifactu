@@ -226,6 +226,7 @@ class SifInternalApiClient
                 ],true),
                 '/api/factures/manual-workspace.php'=>in_array($action,[
                     'CHECK_BANK_REFERENCE','LOOKUP_RECEIPT','PREVIEW','ISSUE','STATUS','SEND_OPTIONAL',
+                    'EXTERNAL_TPV_WORKSPACE',
                     'SPECIALIST_WORKSPACE_PREVIEW','CONFIRM_SPECIALIST_WORKSPACE','SPECIALIST_WORKSPACE_ORDER',
                     'SPECIALIST_WORKSPACE_ORDER_ENQUEUE','SPECIALIST_WORKSPACE_STATUS','SPECIALIST_WORKSPACE_RECENT',
                     'SPECIALIST_WORKSPACE_RECOVER_PROJECTION','LINKED_INVOICE_MAIL_PREVIEW','LINKED_INVOICE_MAIL_QUEUE',
@@ -1670,6 +1671,7 @@ class SifInternalApiClient
         string $actorId, array $roles, array $request
     ): array {
         $path='/api/factures/manual-workspace.php';
+        if(($request['action']??null)==='EXTERNAL_TPV_WORKSPACE'&&getenv('SIF_ENV')!=='development')throw new RuntimeException('Revisió privada només disponible a DEV',503);
         if(getenv('SIF_ENV')==='development' && ($this->url!=='https://pay-dev.prisma.cat/api/factures/query.php'
             || $this->signedPath!=='/api/factures/query.php' || $this->keyId==='' || $this->secret==='')) {
             throw new RuntimeException('Transport de factura manual DEV no configurat',503);
