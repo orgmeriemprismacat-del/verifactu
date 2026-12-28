@@ -23,6 +23,7 @@ final class IntranetCancellationPreviewFailure extends RuntimeException
     public function __construct(public readonly string $stage,Throwable $cause)
     {
         $message=match($stage) {
+            'transport'=>'No s’ha pogut configurar la connexió autoritzada de baixa a PAY.',
             'status'=>'No s’ha pogut verificar l’estat de l’expedient al SIF.',
             'preview'=>'El SIF no ha confirmat la comprovació econòmica de la baixa.',
             default=>'No s’ha pogut validar la matrícula a WEB.',
@@ -815,7 +816,7 @@ final class IntranetCancellationCommand
             $native=($saved['draft']['paid']??0)>0&&count($roots)===1
                 &&!in_array($roots[0]['scope']??null,['member','unattributed'],true);
             $operation=$native?'apply_operator':'apply_signed';
-            $reply=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+            $reply=SifInternalApiClient::forIndividualCancellation()->manageEnrollmentCancellation($actor,$roles,
                 ['action'=>$operation,'request_id'=>$request,'id_insc'=>$id,'ticket'=>$payload['ticket']]);
             self::ensure(($reply['_http_status']??null)===200 && ($reply['ok']??null)===true
                 && ($reply['request_id']??null)===$request && ($reply['enrollment_id']??null)===$id
@@ -1234,9 +1235,14 @@ final class IntranetCancellationCommand
                 }
                 return $response + self::tracking($request,$intent);
             }
-            $client=$clientForOperation();
-            $links=new SifPaymentLinkAdminService($client);
             $individualPrepare=$action==='prepare' && $batch===null && $finalTicket===null;
+            try {
+                $client=$clientForOperation();
+                $links=new SifPaymentLinkAdminService($client);
+            } catch (Throwable $failure) {
+                if (!$individualPrepare) throw $failure;
+                throw new IntranetCancellationPreviewFailure('transport',$failure);
+            }
             $previewStage='academic';
             $workflow=new EnrollmentCancellationWorkflow(
                 static function($a,$r,$p) use($client,$intent,$approved,$job,$row,$action,$request,$finalTicket,$id,$batchGuard,$individualPrepare,&$previewStage) {

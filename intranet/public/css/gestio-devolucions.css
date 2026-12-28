@@ -166,6 +166,8 @@
 #refund-workspace #modal .invoice-result h3{margin-bottom:8px}
 #refund-workspace #modal .invoice-result a{display:inline-block;margin:8px 8px 0 0}
 #refund-workspace #modal .invoice-result .hint{margin-top:8px}
+#refund-workspace #modal #caseInvoicePreview{margin-top:10px}
+#refund-workspace #modal .case-invoice-pdf-frame{display:block;width:100%;height:55vh;max-height:55vh;border:1px solid #c9dce8;border-radius:6px;margin-top:8px;background:#f5fafd}
 #refund-workspace #modal h2,#refund-workspace #modal h3,#refund-workspace h2{color:#314761}
 #refund-workspace h2{font-size:18px}
 #refund-workspace #modal .primary{background:#186293;color:white}
