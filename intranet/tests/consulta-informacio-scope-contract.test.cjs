@@ -157,8 +157,8 @@ test('editor token binds exact personal snapshot and rechecks postal tuple befor
   assert.match(edit,/matchesPersonalSnapshot\(\$data,\$personal\)/);
   assert.match(edit,/\$personal!==self::personalValues/);
   assert.match(edit,/\$postal!==IntranetConsultaInformacioPostal::read/);
-  assert.match(edit,/json_encode\(\[\$actor,\$dni,\$row,\$postal,\$personal,\$humanNotesAvailable\]/);
-  assert.match(edit,/hash_equals\(self::anchor\(\$row,\$dni,\$actor,\$postal,\$personal,\$humanNotesAvailable\),\$token\)/);
+  assert.match(edit,/json_encode\(\[\$actor,\$dni,\$row,\$postal,\$personal,\$humanNotesAvailable,\$certificateMailAvailable\]/);
+  assert.match(edit,/hash_equals\(self::anchor\(\$row,\$dni,\$actor,\$postal,\$personal,\$humanNotesAvailable,\$certificateMailAvailable\),\$token\)/);
 });
 test('only modal dates distinguish missing, zero and impossible historical values',()=>{
   assert.match(fields,/No consta \(NULL\)/);
