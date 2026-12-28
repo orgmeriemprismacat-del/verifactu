@@ -1,3 +1,7 @@
+## 2026-12-28 · DEC-INTRA-FAC036-TPV-EXTERN-2026-12-28-01
+
+**Encàrrec de Meriem:** registre de TPV extern sense notificació original. Prova bancària i comercial revisada per l'operador privat PAY; un CURS ordinari inequívoc, CHARGE i arrel originals, ACK WEB, terminal fiscal històric sense duplicar cobraments; [decisió i proves pendents](./DEC-INTRA-FAC036-TPV-EXTERN-2026-12-28-01.md). Migració additiva, cap flag activat, QA física pendent, NO GO operatiu.
+
 ## 2026-12-28 · AL-021 · Aplicació de la consulta contextual UC007 al gestor del pagador
 
 **Encàrrec de Meriem:** acabar la implementació i integrar a main. Aplica la decisió vigent [DEC-INTRA-CONSULTA-FACTURES-UC007-2026-12-28-01](./DEC-INTRA-CONSULTA-FACTURES-UC007-2026-12-28-01.md) dins AL-021, conservant DEC-INTRA-PAGADOR-V2-TANCAMENT-2026-12-28-01: propietari UC007 contextual i paginació quan habilitat, alternativa UC042 només quan UC007 no habilitat, cap fallback per denegació; ACL, identitat, classificació no inferida, deute i titularitat intactes. No és una nova regla fiscal ni modifica cap permís. Alternativa descartada: fer dependre la lectura contextual del pagador de UC042 o del cutover de la pàgina completa. [Evidència](../../documentacio/05-proves-i-evidencies/INTRANET/2026-12-28-pagador-uc007-contextual.md). Node PASS (contractes/callbacks), PHP/DEV NV; NO GO operatiu i sense activació ni desplegament.
