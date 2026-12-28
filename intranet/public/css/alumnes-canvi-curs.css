@@ -111,15 +111,14 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal
 .cc9 .cc-check input {flex:none;margin:0;accent-color:#486aa9}
 .cc9 .cc-decision .cc-two {grid-template-columns:repeat(2,minmax(0,1fr))}
 .cc9 .cc-decision small {display:block;margin-top:5px;font-weight:400;color:#516c81}
-.cc9 .cc-amount {position:relative}
-.cc9 .cc-amount > h3 {padding-right:150px;min-height:26px}
-.cc9 .cc-tariff {display:block;color:#365780;font-weight:600}
-.cc9 .cc-adjust {padding:0;margin:8px 0}
-.cc9 .cc-adjust > summary {
-    position:absolute;right:0;top:12px;display:list-item;padding:6px 12px;margin:0;
-    background:#f0f8ff;color:#486aa9;border:1px solid #cddced;border-radius:6px;font-size:13px;
-}
-.cc9 .cc-adjust[open] {border:1px solid #d5e4ef;background:#f8fafc;border-radius:6px;padding:8px 12px}
+/* V9: normal-flow heading + toggle. No overlap when text wraps. */
+.cc9 .cc-amount {border:1px solid #d5e4ef;border-radius:8px;padding:16px;background:#fff;margin-top:16px}
+.cc9 .cc-tariff {display:block;color:#365780;font-weight:650;padding:9px 12px;margin:12px 0;background:#f0f8ff;border:1px solid #d5e4ef;border-radius:6px}
+.cc9 .cc-adjust {border:1px solid #d5e4ef;background:#f8fafc;border-radius:6px;padding:10px 12px;margin:8px 0}
+.cc9 .cc-adjust-toggle {display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px}
+.cc9 .cc-adjust-actions {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cc9 .cc-adjust-actions .btn {margin:0 0 0 auto}
+.cc9 .cc-adjust-actions small {color:#516c81}
 .cc9 .cc-adjustments {display:grid;grid-template-columns:1fr 1fr 1.8fr;gap:10px}
 .cc9 .cc-figures {grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:12px 0 6px;border:1px solid #d5e4ef;border-radius:8px;background:#f8fafc}
 .cc9 .cc-figures > div {padding:11px 12px;border-right:1px solid #dce5eb}
@@ -153,8 +152,8 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal
     .cc9 .cc-actions {margin-inline:-12px;padding:10px 12px}
     .cc9 .cc-actions .btn {max-width:100%}
     .cc9 .cc-section-heading {align-items:flex-start}
-    .cc9 .cc-amount > h3 {padding-right:116px}
-    .cc9 .cc-adjust > summary {font-size:12px;padding-inline:8px}
+    .cc9 .cc-amount {padding:12px}
+    .cc9 .cc-adjust-toggle {font-size:12px}
     .cc9 .cc-fiscal > .cc-line,.cc9 .cc-effects details .cc-line {grid-template-columns:85px minmax(0,1fr);padding:7px}
 }
 
@@ -168,14 +167,18 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal
 /* UC071 owns the V9 palette only while this shared modal is in course-change mode.
    The shared shell is loaded later and uses important declarations for other views. */
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal .modal-content .modal-header {
-    background:#486aa9!important;justify-content:space-between!important;align-items:center!important;
+    background:#486aa9!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:space-between!important;align-items:center!important;
     gap:12px;padding:16px 24px!important;min-height:66px;
 }
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal .modal-header .v12-dialog-title {
-    flex:1 1 0;min-width:0;text-align:left!important;
+    flex:1 1 0!important;min-width:0;width:auto!important;text-align:left!important;
 }
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal .modal-content .btn-close {
-    flex:0 0 36px;background:#f0f8ff!important;color:#486aa9!important;margin-left:auto!important;
+    flex:0 0 36px!important;display:grid!important;place-items:center!important;
+    width:36px!important;height:36px!important;min-width:36px;box-sizing:border-box;
+    background:#f0f8ff!important;background-image:none!important;color:#486aa9!important;
+    filter:none!important;opacity:1!important;margin:0 0 0 auto!important;padding:0!important;
+    border-radius:6px;border:1px solid #cddced;
 }
 body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal :is(.btn-primary,.btn-info) {
     background:#486aa9!important;border-color:#486aa9!important;color:white!important;
@@ -193,4 +196,22 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal
     body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal .modal-content .modal-header {
         padding:12px 14px!important;min-height:64px;
     }
+}
+
+/* Inline V9 symbols from the approved HTML, scoped entirely to UC071. */
+.cc9 .cc-icon {display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:19px;height:19px;vertical-align:-3px}
+.cc9 .cc-icon svg {display:block;width:100%;height:100%}
+.cc9 .cc-icon-label {display:flex;align-items:center;gap:8px}
+.cc9 .cc-icon-label > span:last-child {min-width:0}
+.cc9 .cc-arrow {display:grid;place-items:center}
+.cc9 .cc-arrow .cc-icon {transform:rotate(90deg)}
+.cc9 .cc-history-empty {gap:8px}
+.cc9 .cc-adjust-toggle .cc-icon {width:15px;height:15px}
+.cc9 details summary .cc-icon {margin:0 6px 0 3px;width:16px;height:16px}
+.cc9 .cc-figures {overflow:hidden}
+.cc9 .cc-figures > div {min-width:0}
+body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal .modal-content .btn-close::before {
+    content:''!important;width:18px;height:18px;
+    background:linear-gradient(45deg,transparent 45%,currentColor 45%,currentColor 55%,transparent 55%),
+               linear-gradient(-45deg,transparent 45%,currentColor 45%,currentColor 55%,transparent 55%);
 }

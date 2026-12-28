@@ -90,14 +90,25 @@ final class IntranetCourseChangeRefunds
     /** A reserved withdrawal is a quotation candidate, never a transfer authorization.
      * The #2179 summary does not attest cancellation origin, case version or lot ownership.
      */
-    public static function withdrawnQuote(array $source, ?array $rows): ?array
+    public static function withdrawnQuote(array $source, ?array $rows, ?array $handoff=null): ?array
     {
         $linked=$source['pending_refund_case']??null;
         $phase=$source['change_progress']??null;
+        // A versioned owner handoff is already restricted to the exact individual
+        // enrollment and one open case. A completed cancellation is not a new
+        // change in progress. Closed historical rows must not mask this case.
+        $ownerMatch=$handoff!==null && ($handoff['id']??null)===($source['id']??null)
+            && is_int($handoff['withdrawal_transfer_version']??null)
+            && $handoff['withdrawal_transfer_version']>0;
         if (($source['state']??null)!=='X'
-            || (!in_array($phase,[null,'UNAVAILABLE'],true)&&!($phase==='CANCELLED'&&is_array($linked)))
-            || $rows===null || count($rows)!==1) return null;
+            || (!in_array($phase,[null,'UNAVAILABLE'],true)&&!($phase==='CANCELLED'&&(is_array($linked)||$ownerMatch)))
+            || $rows===null) return null;
+        if ($ownerMatch) {
+            $rows=array_values(array_filter($rows,static fn($r)=>($r['open']??null)!==false));
+        }
+        if (count($rows)!==1) return null;
         $r=$rows[0];
+        if ($ownerMatch && ($r['reserved']??null)!==($handoff['reserved']??null)) return null;
         if (($r['open']??null)!==true || !is_int($r['reserved']??null)
             || $r['reserved']<=0 || ($r['authorized']??null)!==0
             || ($r['confirmed']??null)!==0) return null;
@@ -107,6 +118,27 @@ final class IntranetCourseChangeRefunds
         return ['status'=>'RESERVED_REVIEW','reference'=>$r['reference'],
             'reserved_cents'=>$r['reserved'],'transferable_cents'=>null,
             'origin_verified'=>false,'fiscal_status'=>'REVIEW'];
+    }
+
+    /** Catalogue-only comparison for a closed individual WEB registration.
+     * Neither lack of a case nor a failed read authorizes a transfer, new
+     * enrollment, refund or a financial review. Never project paid amounts.
+     */
+    public static function withdrawnComparison(array $source, ?array $rows): ?array
+    {
+        if (($source['state']??null)!=='X'||($source['kind']??null)!=='I'
+            ||($source['shared_idpag']??null)!==false||($source['gift_relation']??null)!==false
+            ||!array_key_exists('change_progress',$source)
+            ||!in_array($source['change_progress'],[null,'CANCELLED','UNAVAILABLE'],true)
+            ||isset($source['pending_refund_case'])) return null;
+        $reason=$rows===null?'UNAVAILABLE':'NO_CASE';
+        foreach ($rows??[] as $r) {
+            if (($r['open']??null)!==false || !is_int($r['reserved']??null) || $r['reserved']!==0) {
+                $reason='REVIEW';
+                break;
+            }
+        }
+        return ['status'=>'TARIFF_ONLY','reason'=>$reason];
     }
 
     /** Informational only. Compare against the ordinary tariff without
