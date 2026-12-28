@@ -27,17 +27,19 @@ final class Uc091GroupCommercialPreflight
         array $authoritativeLegacySnapshot,
         int $idpag,
         string $requestedAmount,
-        callable $buildInvoicePayload
+        callable $buildInvoicePayload, ?array $effective = null
     ): array {
         if ($idpag < 1 || !$authorizedWebDb->inTransaction()) {
             throw new DomainException('UC091 commercial stage requires WEB RR transaction');
         }
         $verifiedRead = (new Uc091FrozenGroupQuoteReader())->readCommercial(
-            $authorizedWebDb, $idpag
+            $authorizedWebDb, $idpag, $effective
         );
-        $commercial = Uc091FrozenGroupSnapshotEnricher::enrichCommercial(
+        if($effective!==null&&($authoritativeLegacySnapshot['payment']['amount']??null)!==$requestedAmount)
+            throw new DomainException('UC091 source payment amount changed');
+        $commercial = $effective===null?Uc091FrozenGroupSnapshotEnricher::enrichCommercial(
             $authoritativeLegacySnapshot, $verifiedRead, $idpag, $requestedAmount
-        );
+        ):Uc091FrozenGroupSnapshotEnricher::enrichOriginal($authoritativeLegacySnapshot,$verifiedRead,$idpag,$effective);
         $payload = $buildInvoicePayload($commercial);
         if (!is_array($payload) || ($payload['source_type'] ?? null) !== 'GRUP'
             || !is_array($payload['totals'] ?? null)

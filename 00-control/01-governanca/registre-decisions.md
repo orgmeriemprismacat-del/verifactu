@@ -5849,3 +5849,6 @@ Meriem demana corregir HTTP 503 sense flags ni simulacions. [Evidència i desple
 ### 28/12/2026 · DEC-CUR010-PROJECCIONS-EDICIO-2026-12-28-01
 
 [Mutex d’edició als projectors PAY](DEC-CUR010-PROJECCIONS-EDICIO-2026-12-28-01.md): continuació de l’acord Meriem; frontera comuna de projecció/settlement, UC023 i confirmació de condicions econòmiques sota el mateix lease CUR010. Identitat física i roster revalidats; proves pures PASS, QA física NV. No flags, DDL, simulacions o desplegament. Readiness físic conservat.
+
+### 28/12/2026 · DEC-UC004-MULTILINIA-FAMILIES-2026-12-28-01
+[Preus originals i arrels comercials V7](DEC-UC004-MULTILINIA-FAMILIES-2026-12-28-01.md): acord d'abast Meriem; vinculació per membre, arrels disjuntes acreditades, preu GRUP UC091 i pendent efectiu, comprovació de cobraments històrics. Particions heterogènies sobreposades, USOC combinat, quote/atribució absent i contracte bancari opcional pendents. Proves pures locals PASS, QA DEV NV; cap flag/DDL/desplegament.

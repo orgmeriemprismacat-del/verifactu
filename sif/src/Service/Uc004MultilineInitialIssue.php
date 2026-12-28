@@ -36,6 +36,20 @@ final class Uc004MultilineInitialIssue
     public static function inspect(PDO $sif,PDO $web,array $payload):array
     {
         self::runtime($sif,$web);
+        $own=!$sif->inTransaction();$ownWeb=!$web->inTransaction();
+        if($own&&!$sif->beginTransaction())throw SifException::unavailable('UC004 initial SIF read unavailable');
+        try{
+            if($ownWeb&&($web->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')===false||!$web->beginTransaction()))
+                throw SifException::unavailable('UC004 initial WEB read unavailable');
+            return self::inspectLocked($sif,$web,$payload);
+        }finally{
+            if($ownWeb&&$web->inTransaction())$web->rollBack();
+            if($own&&$sif->inTransaction())$sif->rollBack();
+        }
+    }
+
+    private static function inspectLocked(PDO $sif,PDO $web,array $payload):array
+    {
         $engine=InvoicePaymentLinkService::rows($web,"SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'",[]);
         if(count($engine)!==1||strtoupper((string)$engine[0]['ENGINE'])!=='INNODB')
             throw SifException::conflict('UC004 initial WEB table must be transactional');
@@ -62,23 +76,49 @@ final class Uc004MultilineInitialIssue
             $sql="SELECT i.UUID_INTENT FROM redsys_payment_intent i
                 LEFT JOIN redsys_notifications n ON n.DS_ORDER=i.DS_ORDER
                 WHERE i.IDPAG=? AND (n.ID IS NOT NULL OR i.EXPIRES_AT IS NULL OR i.EXPIRES_AT>=UTC_TIMESTAMP())
-                AND (n.STATUS IS NULL OR n.STATUS<>'ERROR') LIMIT 1";
+                AND (n.STATUS IS NULL OR n.STATUS<>'ERROR')
+                AND NOT (COALESCE(n.STATUS,'')='PROCESSED' AND EXISTS (
+                    SELECT 1 FROM payment_transaction p WHERE p.DS_ORDER=i.DS_ORDER AND p.IDPAG=i.IDPAG AND p.ESTAT='CONFIRMED' AND p.TIPUS_MOVIMENT='CHARGE')) LIMIT 1";
             if(InvoicePaymentLinkService::rows($sif,$sql.($sif->inTransaction()?' FOR UPDATE':''),[$idpag])!==[])
                 throw SifException::conflict('UC004 unresolved shared or individual TPV attempt');
         }
-        $commercial=null;$leaseIds=$ids;
+        $commercial=[];$leaseIds=$ids;
         if($families!==[]){
-            // The shared projection owns one complete commercial family;
-            // the signed F1 can cover a subset of its original products.
-            if(count($families)!==1||$quotes!==[]||!(new SharedReceiptRuntimePolicy())->enabled())
+            if(!(new SharedReceiptRuntimePolicy())->enabled())
                 throw SifException::conflict('UC004 initial commercial family unavailable');
-            [$kind,$idpag]=reset($families);
-            $snapshot=$kind==='PACK'?(new LegacyPackSnapshotRepository())->loadCommercialByIdpag($web,$idpag):
-                (new LegacyGroupSnapshotRepository())->loadCommercialByIdpag($web,$idpag);
-            $native=$kind==='PACK'?(new LegacyPackInvoicePayloadBuilder())->build($snapshot):
-                (new LegacyGroupInvoicePayloadBuilder())->build($snapshot);
-            $commercial=self::qualifyFamily($account,$scope,$kind,$idpag,$snapshot,$native);
-            $leaseIds=$commercial['family_ids'];
+            ksort($families,SORT_STRING);
+            foreach($families as [$kind,$idpag]){
+                $raw=$kind==='PACK'?(new LegacyPackSnapshotRepository())->loadCommercialByIdpag($web,$idpag):
+                    (new LegacyGroupSnapshotRepository())->loadCommercialByIdpag($web,$idpag);
+                $history=Uc004MultilineCommercialBinding::existingDebt($sif,$kind,$idpag,$kind==='PACK'?(int)$raw['pack']['ID_PACK']:null);
+                $snapshot=$raw;
+                if($kind==='GRUP'){
+                    $read=(new \Prisma\Sif\Repository\Uc091FrozenGroupQuoteReader())->readCommercial($web,$idpag,$history['debt']??null);
+                    $snapshot=Uc091FrozenGroupSnapshotEnricher::enrichOriginal($raw,$read,$idpag,$history['debt']??null);
+                }
+                $native=$kind==='PACK'?(new LegacyPackInvoicePayloadBuilder())->build($snapshot):
+                    (new LegacyGroupInvoicePayloadBuilder())->build($snapshot);
+                $familyScope=array_filter($scope,static fn($r)=>$r['kind']===$kind&&$r['image']['idpag']===$idpag);
+                $family=self::qualifyFamily($account,$familyScope,$kind,$idpag,$raw,$native,$history,$kind==='GRUP');
+                $family['raw_snapshot']=$raw;$family['snapshot']=$snapshot;
+                if($history!==null){
+                    $recipient=\Prisma\Sif\Repository\SharedInstallmentCommercialCoverageRepository::billingIdentity($payload['billing'])['recipient_key'];
+                    if($history['recipient']!==$recipient)throw SifException::conflict('UC004 existing family requires its verified fiscal recipient');
+                }
+                $commercial[$idpag]=$family;
+                $leaseIds=array_merge($leaseIds,$family['family_ids']);
+            }
+        }
+        $leaseIds=array_values(array_unique($leaseIds));sort($leaseIds,SORT_NUMERIC);
+        // A processed notification is not, by itself, fiscal coverage.
+        // Every old receipt on this IDPAG must have a proven family owner.
+        foreach($idpags as $idpag)foreach(InvoicePaymentLinkService::rows($sif,
+            'SELECT UUID_PAYMENT FROM payment_transaction WHERE IDPAG=? FOR UPDATE',[$idpag]) as $receipt){
+            $f=$commercial[$idpag]??null;
+            if($f===null||$f['history']===null)
+                throw SifException::conflict('UC004 existing IDPAG receipt requires owner reconciliation');
+            $verified=(new SharedReceiptLegacyProjectionService())->readDebtFamily($sif,$f['history']['operation'],$receipt['UUID_PAYMENT'],$f['kind'],$idpag);
+            if($verified!==$f['history']['debt'])throw SifException::conflict('UC004 historical receipt attribution changed');
         }
         // A legacy IDPAG is not a proof of ownership. No undisclosed active
         // enrollment may share the payer scope selected for the initial issue.
@@ -86,26 +126,30 @@ final class Uc004MultilineInitialIssue
             $rows=InvoicePaymentLinkService::rows($web,"SELECT ID FROM inscripcions WHERE IDPAG=? AND `INSC CURS` IN ('0','1','M') ORDER BY ID",[$idpag]);
             $actual=array_map(static fn(array $r):int=>(int)$r['ID'],$rows);
             $expected=[];foreach($scope as $id=>$row)if($row['image']['idpag']===$idpag)$expected[]=$id;
-            if($commercial!==null&&$commercial['idpag']===$idpag)$expected=$leaseIds;
+            if(isset($commercial[$idpag]))$expected=$commercial[$idpag]['family_ids'];
             sort($expected,SORT_NUMERIC);
             if($actual!==$expected)throw SifException::conflict('UC004 incomplete active IDPAG scope');
         }
         if(count($leaseIds)>256)throw SifException::conflict('UC004 initial commercial family exceeds lease limit');
-        if(!$sif->inTransaction()){
-            $relations=array_map(static fn(int $id):array=>['source_type'=>'INSCRIPCIO','source_id'=>$id],$leaseIds);
-            $guard=new \Prisma\Sif\Repository\InvoiceBeforePaymentRedsysGuardRepository();
-            $guard->assertNoExistingSifInvoices($sif,$relations);
-            $guard->assertNoBlockingCourseIntents($sif,$relations);
-            foreach(array_diff($leaseIds,$ids) as $id)
-                if(InvoicePaymentLinkService::rows($sif,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1',[$id,$id])!==[])
-                    throw SifException::conflict('UC004 uncovered family member has historical funds');
+        $relations=static fn(array $ids):array=>array_map(static fn(int $id):array=>['source_type'=>'INSCRIPCIO','source_id'=>$id],$ids);
+        $guard=new \Prisma\Sif\Repository\InvoiceBeforePaymentRedsysGuardRepository();
+        $guard->assertNoExistingSifInvoices($sif,$relations($ids),true);
+        $guard->assertNoBlockingCourseIntents($sif,$relations($ids),true);
+        $covered=[];
+        foreach($commercial as $f)foreach(array_keys($f['history']['bound']??[]) as $id)$covered[$id]=true;
+        foreach(array_diff($leaseIds,$ids) as $id){
+            if(isset($covered[$id]))continue;
+            $guard->assertNoExistingSifInvoices($sif,$relations([$id]),true);
+            $guard->assertNoBlockingCourseIntents($sif,$relations([$id]),true);
+            if(InvoicePaymentLinkService::rows($sif,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE',[$id,$id])!==[])
+                throw SifException::conflict('UC004 uncovered family member has historical funds');
         }
         return ['ids'=>$ids,'lease_ids'=>$leaseIds,'scope'=>$scope,'quotes'=>$quotes,'commercial'=>$commercial];
     }
 
     /** Complete real source family and exact product prices. The source payer
      * is retained from the specialist builder, not copied from the F1 entity. */
-    public static function qualifyFamily(array $account,array $scope,string $kind,int $idpag,array $snapshot,array $native):array
+    public static function qualifyFamily(array $account,array $scope,string $kind,int $idpag,array $snapshot,array $native,?array $history=null,bool $frozenGroup=false):array
     {
         $products=[];
         foreach($native['lines'] as $line){
@@ -118,11 +162,14 @@ final class Uc004MultilineInitialIssue
         $items=[];
         foreach($snapshot['items'] as $item){
             $i=$item['inscription'];$id=(int)$i['ID'];
+            $bound=isset($history['bound'][$id]);$debt=$history['debt'][$id]??null;
+            $due=$debt['cap']??($products[$id]??null);$paid=$debt['paid']??0;
             if(isset($items[$id])||($i['TIPUS_INSC']??null)!==($kind==='PACK'?'P':'G')||(int)$i['IDPAG']!==$idpag
                 ||!in_array($i['FACTURA_RELACIONADA']??null,[null,'',0,'0'],true)
-                ||Uc004MultilineEconomicPlan::cents((string)$i['PAGAMENT'])!==0
-                ||Uc004MultilineEconomicPlan::cents((string)$i['A_PAGAR'])!==($products[$id]??null))
-                throw SifException::conflict('UC004 commercial family member is not an initial unpaid product');
+                ||($bound&&isset($scope[$id]))||(!$bound&&($paid!==0||$due!==($products[$id]??null)))
+                ||Uc004MultilineEconomicPlan::cents((string)$i['PAGAMENT'])!==$paid
+                ||Uc004MultilineEconomicPlan::cents((string)$i['A_PAGAR'])!==$due)
+                throw SifException::conflict('UC004 commercial family member is not a verified original product');
             $items[$id]=true;
         }
         ksort($items,SORT_NUMERIC);
@@ -132,13 +179,11 @@ final class Uc004MultilineInitialIssue
             $t=$account['targets']['M:'.$id];
             if($scope[$id]['kind']!==$kind||$t['idpag']!==$idpag||$t['gross']!==$net
                 ||!Uc004MultilineCommercialBinding::matchesPrice($t,$net)
-                // GRUP's legacy price source is A_PAGAR. Until its native
-                // reader restores the frozen price, changing it would make
-                // future specialist collection fail.
-                ||($kind==='GRUP'&&$t['discount']!==0))
+                // GRUP needs independent accepted UC091 original pricing.
+                ||($kind==='GRUP'&&$t['discount']!==0&&!$frozenGroup))
                 throw SifException::conflict('UC004 specialist price or family differs from accepted draft');
         }
-        return ['kind'=>$kind,'idpag'=>$idpag,'snapshot'=>$snapshot,'native'=>$native,'family_ids'=>array_keys($products)];
+        return ['kind'=>$kind,'idpag'=>$idpag,'snapshot'=>$snapshot,'native'=>$native,'family_ids'=>array_keys($products),'history'=>$history];
     }
 
     public static function run(PDO $sif,PDO $web,array $payload,\Closure $issue):array
@@ -171,14 +216,9 @@ final class Uc004MultilineInitialIssue
         $ids=$this->plan['lease_ids'];
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
         foreach($ids as $id)TransitionalProjectionIngress::assertNoForeignOwner($db,$id);
-        $relations=array_map(static fn(int $id):array=>['source_type'=>'INSCRIPCIO','source_id'=>$id],$ids);
-        $guard=new \Prisma\Sif\Repository\InvoiceBeforePaymentRedsysGuardRepository();
-        $guard->assertNoExistingSifInvoices($db,$relations,true);
-        $guard->assertNoBlockingCourseIntents($db,$relations,true);
-        foreach(array_diff($ids,$this->plan['ids']) as $id){
-            if(InvoicePaymentLinkService::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN=? OR ID_INSC_DESTI=? LIMIT 1 FOR UPDATE',[$id,$id])!==[])
-                throw SifException::conflict('UC004 uncovered family member has historical funds');
-        }
+        if(self::inspect($db,$this->web,$payload)!==$this->plan)
+            throw SifException::conflict('UC004 initial commercial evidence changed under FLOW');
+
     }
 
     /** Called after UC069 and ALTA, before the owning SIF transaction commits. */
@@ -189,11 +229,28 @@ final class Uc004MultilineInitialIssue
         $account=(new Journal())->account($db,$invoice['uuid_factura']);
         if(!hash_equals($this->hash,$account['hash'])||$account['events']!==[])
             throw SifException::conflict('UC004 initial fiscal account changed');
-        $fresh=self::inspect($db,$this->web,$payload);
-        if($fresh!==$this->plan)throw SifException::conflict('UC004 initial commercial evidence changed');
+        $fresh=$this->plan;
+        if(Uc004MultilineWebProjection::initialScope($this->web,$account)!==$fresh['scope'])throw SifException::conflict('UC004 initial WEB evidence changed');
         foreach($fresh['ids'] as $id)Uc004MultilineWebProjection::assertNativeFunds($db,$account,$id);
-        $commercial=$fresh['commercial'];
-        if($commercial!==null){
+        // The freshly inserted claim would make a second full admission
+        // reject its own new invoice. Re-read all original WEB products and
+        // accepted prices instead, while the same cross-channel lease lives.
+        $ownWeb=!$this->web->inTransaction();
+        try{
+            if($ownWeb&&($this->web->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')===false||!$this->web->beginTransaction()))
+                throw SifException::unavailable('UC004 commercial bind WEB read unavailable');
+            foreach($fresh['commercial'] as $f){
+                $raw=$f['kind']==='PACK'?(new LegacyPackSnapshotRepository())->loadCommercialByIdpag($this->web,$f['idpag']):
+                    (new LegacyGroupSnapshotRepository())->loadCommercialByIdpag($this->web,$f['idpag']);
+                if($raw!==$f['raw_snapshot'])throw SifException::conflict('UC004 complete WEB family changed before ALTA');
+                if($f['kind']==='GRUP'){
+                    $read=(new \Prisma\Sif\Repository\Uc091FrozenGroupQuoteReader())->readCommercial($this->web,$f['idpag'],$f['history']['debt']??null);
+                    if(Uc091FrozenGroupSnapshotEnricher::enrichOriginal($raw,$read,$f['idpag'],$f['history']['debt']??null)!==$f['snapshot'])
+                        throw SifException::conflict('UC004 accepted GRUP quote changed before ALTA');
+                }
+            }
+        }finally{if($ownWeb&&$this->web->inTransaction())$this->web->rollBack();}
+        foreach($fresh['commercial'] as $commercial){
             $snapshot=$commercial['snapshot'];$native=$commercial['native'];$idpag=$commercial['idpag'];
             if($commercial['kind']==='PACK'){
                 $snapshot['billing']=$native['billing'];
@@ -203,7 +260,10 @@ final class Uc004MultilineInitialIssue
                 $op=(new GroupInvoiceCommercialStager(new UuidGenerator()))->stageAndEnrich($db,$snapshot,$native,$idpag,true,'INTRANET')['uuid_operation'];
             }
             Uc004MultilineCommercialBinding::assertLinked($db,$account,$op,$commercial['kind'],$idpag);
+            if($commercial['history']!==null&&$commercial['history']['operation']!==$op)throw SifException::conflict('UC004 existing operation changed');
         }
+        Uc004MultilineCommercialBinding::linkedFamilies($db,$account);
+        Uc004MultilineCommercialBinding::partitionFamily($db,$account);
         foreach($fresh['ids'] as $id){
             if(isset($fresh['quotes'][$id])){
                 $proof=Uc004MultilineUsocQuota::verify($db,$this->web,$account,$id,true);

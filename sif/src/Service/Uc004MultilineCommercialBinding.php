@@ -83,12 +83,16 @@ final class Uc004MultilineCommercialBinding
 
     /** The existing commercial owner may not silently take over a free
      * fiscal line or change a previously accepted commercial price. */
-    private static function plan(array $a,array $family,int $idpag,bool $existing=false):array
+    public static function plan(array $a,array $family,int $idpag,bool $existing=false):array
     {
         $result=[];
         foreach($a['targets'] as $key=>$target){
             if($target['kind']==='ENTITY')continue;
             $id=$target['id_insc'];
+            if($target['idpag']!==$idpag){
+                if(isset($family[$id]))throw SifException::conflict('UC004 specialist product IDPAG changed');
+                continue;
+            }
             $line=$family[$id]??null;
             $ctx=$a['context'];
             if($target['kind']!=='MEMBER'||$target['idpag']!==$idpag||$line===null
@@ -100,6 +104,39 @@ final class Uc004MultilineCommercialBinding
         }
         if($result===[])throw SifException::conflict('UC004 specialist invoice has no member');
         return $result;
+    }
+
+    /** Read actual existing coverage under a SIF transaction. Only durable
+     * commercial links/receipt lots qualify; a legacy amount never does. */
+    public static function existingDebt(PDO $db,string $kind,int $idpag,?int $packId=null):?array
+    {
+        if(!$db->inTransaction()||$idpag<=0||!in_array($kind,['PACK','GRUP'],true)||($kind==='PACK'&&($packId??0)<=0))throw SifException::conflict('UC004 existing debt requires verified SIF family transaction');
+        $source='IDPAG:'.$idpag.($kind==='PACK'?'|PACK:'.$packId:'');
+        $rows=InvoicePaymentLinkService::rows($db,'SELECT UUID_OPERATION FROM commercial_operation WHERE SOURCE_TYPE=? AND SOURCE_ID=? FOR UPDATE',
+            [$kind==='PACK'?'PACK_PAYMENT':'GRUP_INVOICE',$source]);
+        if($rows===[])return null;
+        if(count($rows)!==1)throw SifException::conflict('UC004 ambiguous original commercial operation');
+        $op=$rows[0]['UUID_OPERATION'];
+        $coverage=(new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())->lockCoverage($db,$op);
+        if($coverage['issued_coverage']===[])return null;
+        $debt=(new SharedReceiptLegacyProjectionService())->readDebtFamily($db,$op,null,$kind,$idpag);
+        if(array_sum(array_column($debt,'cap'))!==Uc004MultilineEconomicPlan::cents($coverage['contract_total'])
+            ||array_sum(array_column($debt,'paid'))!==Uc004MultilineEconomicPlan::cents($coverage['paid_before']))
+            throw SifException::conflict('UC004 existing family balances differ from fiscal allocation');
+        $family=self::family($db,$op,$kind,$idpag);
+        if(array_keys($debt)!==array_keys($family))throw SifException::conflict('UC004 existing product topology changed');
+        $bound=[];$verified=[];
+        foreach($family as $id=>$p){
+            $links=InvoicePaymentLinkService::rows($db,'SELECT f.UUID_FACTURA FROM operation_line_invoice_link l JOIN factura_linia f ON f.ID=l.FACTURA_LINE_ID WHERE l.UUID_LINE=? ORDER BY f.UUID_FACTURA FOR UPDATE',[$p['UUID_LINE']]);
+            if($links!==[])$bound[$id]=array_column($links,'UUID_FACTURA');
+            foreach($links as $link){
+                $uuid=$link['UUID_FACTURA'];
+                if(isset($verified[$uuid])||Journal::discover($db,$uuid)===null)continue;
+                Uc004MultilineWebProjection::assertSharedAcknowledged($db,Journal::snapshot($db,$uuid));
+                $verified[$uuid]=true;
+            }
+        }
+        return ['operation'=>$op,'debt'=>$debt,'bound'=>$bound,'recipient'=>$coverage['recipient_key']];
     }
 
     /** A signed additional discount may reduce the already accepted
@@ -183,26 +220,67 @@ final class Uc004MultilineCommercialBinding
             WHERE c.UUID_OPERATION=? GROUP BY c.UUID_LINE HAVING COUNT(*)>1 LIMIT 1",[$operation])!==[];
     }
 
-    /** Obtain the specialist identity only from durable fiscal links. */
-    public static function linkedFamily(PDO $db,array $account):?array
+    /** A physical course line can contain members of distinct immutable
+     * commercial families. Never attribute all of that line to one owner. */
+    public static function linkedFamilies(PDO $db,array $account):array
     {
         $rows=InvoicePaymentLinkService::rows($db,'SELECT DISTINCT c.UUID_OPERATION,o.SOURCE_TYPE,o.SOURCE_ID
             FROM operation_line_invoice_link l JOIN commercial_operation_line c ON c.UUID_LINE=l.UUID_LINE
-            JOIN commercial_operation o ON o.UUID_OPERATION=c.UUID_OPERATION WHERE l.FACTURA_LINE_ID=?',[$account['course_line_id']]);
-        if($rows===[])return null;
-        if(count($rows)!==1||!preg_match('/^IDPAG:([1-9][0-9]*)(?:\|PACK:[1-9][0-9]*)?$/D',$rows[0]['SOURCE_ID'],$m))
-            throw SifException::conflict('UC004 ambiguous specialist projection scope');
-        $kind=match($rows[0]['SOURCE_TYPE']){'PACK_PAYMENT'=>'PACK','GRUP_INVOICE'=>'GRUP',default=>throw SifException::conflict('UC004 unrelated commercial owner')};
-        $idpag=(int)$m[1];$op=$rows[0]['UUID_OPERATION'];
-        self::assertLinked($db,$account,$op,$kind,$idpag);
-        // All CHARGE lots must retain the actual specialist ownership.
-        foreach(InvoicePaymentLinkService::rows($db,"SELECT m.UUID_OPERATION,o.SOURCE_TYPE,o.UUID_MOVEMENT
+            JOIN commercial_operation o ON o.UUID_OPERATION=c.UUID_OPERATION WHERE l.FACTURA_LINE_ID=? ORDER BY c.UUID_OPERATION',[$account['course_line_id']]);
+        $families=[];$members=[];
+        foreach($rows as $row){
+            if(!preg_match('/^IDPAG:([1-9][0-9]*)(?:\|PACK:[1-9][0-9]*)?$/D',$row['SOURCE_ID'],$m))
+                throw SifException::conflict('UC004 ambiguous specialist projection scope');
+            $kind=match($row['SOURCE_TYPE']){'PACK_PAYMENT'=>'PACK','GRUP_INVOICE'=>'GRUP',default=>throw SifException::conflict('UC004 unrelated commercial owner')};
+            $idpag=(int)$m[1];$op=$row['UUID_OPERATION'];
+            $plan=self::assertLinked($db,$account,$op,$kind,$idpag);
+            $families[$op]=['operation'=>$op,'kind'=>$kind,'idpag'=>$idpag,'ids'=>array_keys($plan)];
+            foreach($plan as $id=>$line){
+                if(isset($members[$id]))throw SifException::conflict('UC004 duplicate specialist member owner');
+                $members[$id]=$families[$op];
+            }
+        }
+        if($families===[])return [];
+        foreach(InvoicePaymentLinkService::rows($db,"SELECT m.ID_INSC_DESTI,m.UUID_OPERATION,o.SOURCE_TYPE,o.UUID_MOVEMENT
             FROM enrollment_fund_movement m LEFT JOIN shared_receipt_fund_ownership o
             ON o.UUID_MOVEMENT=m.UUID_MOVEMENT AND o.UUID_PAYMENT=m.UUID_PAYMENT
-            WHERE m.UUID_FACTURA=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' FOR UPDATE",[$account['uuid']]) as $lot)
-            if($lot['UUID_OPERATION']!==$op||$lot['SOURCE_TYPE']!==$kind||empty($lot['UUID_MOVEMENT']))
-                throw SifException::conflict('UC004 specialist receipt ownership missing');
-        return ['operation'=>$op,'kind'=>$kind,'idpag'=>$idpag];
+            WHERE m.UUID_FACTURA=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' FOR UPDATE",[$account['uuid']]) as $lot){
+            $owner=$members[(int)$lot['ID_INSC_DESTI']]??null;
+            if($owner!==null?($lot['UUID_OPERATION']!==$owner['operation']||$lot['SOURCE_TYPE']!==$owner['kind']||empty($lot['UUID_MOVEMENT'])):
+                ($lot['UUID_OPERATION']!==null||$lot['UUID_MOVEMENT']!==null))
+                throw SifException::conflict('UC004 receipt ownership differs from its member');
+        }
+        return $families;
+    }
+
+    /** Legacy consumers of exactly one family must not silently accept a
+     * heterogeneous root. Adapt consumers explicitly to memberFamilies. */
+    public static function linkedFamily(PDO $db,array $account):?array
+    {
+        $families=self::linkedFamilies($db,$account);
+        if($families===[])return null;
+        if(count($families)!==1)throw SifException::conflict('UC004 heterogeneous specialist scope needs member owner');
+        $f=reset($families);unset($f['ids']);return $f;
+    }
+
+    public static function memberFamilies(PDO $db,array $account):array
+    {
+        $members=[];
+        foreach(self::linkedFamilies($db,$account) as $f)foreach($f['ids'] as $id)$members[$id]=$f;
+        return $members;
+    }
+
+    /** Partition projector owns complete roots. A partition crossing another
+     * family cannot be acknowledged by a single-family projector. */
+    public static function partitionFamily(PDO $db,array $account):?array
+    {
+        $families=self::linkedFamilies($db,$account);
+        foreach($families as $f)if(self::hasPartition($db,$f['operation'])){
+            if(count($families)!==1||count($f['ids'])!==count(Uc004MultilinePaymentOwner::memberIds($account['targets'])))
+                throw SifException::conflict('UC004 heterogeneous overlapping partition requires joint projection');
+            return $f;
+        }
+        return null;
     }
 
     /** Verify only existing links: used by projection and settlement, never
@@ -226,7 +304,8 @@ final class Uc004MultilineCommercialBinding
         }
         $actual=[];
         foreach(InvoicePaymentLinkService::rows($db,'SELECT l.UUID_LINE,l.LINK_TYPE,l.LINKED_AMOUNT,c.UUID_OPERATION FROM operation_line_invoice_link l JOIN commercial_operation_line c ON c.UUID_LINE=l.UUID_LINE WHERE l.FACTURA_LINE_ID=? FOR UPDATE',[$a['course_line_id']]) as $row){
-            if($row['UUID_OPERATION']!==$operation||$row['LINK_TYPE']!=='MATERIALISED_AS'||isset($actual[$row['UUID_LINE']]))
+            if($row['UUID_OPERATION']!==$operation)continue;
+            if($row['LINK_TYPE']!=='MATERIALISED_AS'||isset($actual[$row['UUID_LINE']]))
                 throw SifException::conflict('UC004 unrelated commercial link');
             $actual[$row['UUID_LINE']]=Uc004MultilineEconomicPlan::cents($row['LINKED_AMOUNT']);
         }
