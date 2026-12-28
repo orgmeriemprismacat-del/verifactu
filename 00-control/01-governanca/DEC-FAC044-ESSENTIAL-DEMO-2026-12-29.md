@@ -1,0 +1,11 @@
+# DEC-FAC044-ESSENTIAL-DEMO-2026-12-29 — Perímetre imprescindible de demostració
+
+**ACORDADA**, 28/12/2026, instrucció explícita de la responsable del projecte per a la demostració del 29/12/2026.
+
+- Prioritat: titularitat i peticions reals, consulta/baixa/anul·lació, rectificativa quan correspongui, retorn total/parcial TPV o transferència ja efectuat, decisió/retenció/traspàs simple, canvi de curs amb diferència, incidència/cancel·lació/represa i traçabilitat.
+- La font de moneder, factura, reserva i estats és SIF; WEB conserva la projecció acadèmica amb ACK. No deduir titular, concessió, baixa, devolució o autorització d'un import cobrat. Mantenir les dues fonts independents, signatures, caducitats, ACL, FLOW i idempotència.
+- El mode transitori i els flags queden intactes. L'error de previsualització 409 (sense escriptura) deixa el candidat en revisió i permet continuar. Qualsevol resultat incert d'escriptura atura el lot; no reinterpretar-lo com a rebuig segur ni reintentar-lo a cegues. En cua inconsistent no mostrar totals parcials ni habilitar accions.
+- Fora de perímetre: grafs monetaris històrics complexos, compensacions indirectes multi-expedient, devolucions conjuntes amb diferents propietaris, regularització de diners consumits. No eliminar ni relaxar els controls existents.
+- **IMPLEMENTAT:** diagnòstic de bootstrap/font/publicació/incorporació, recompte privat de signatures per consumidor, aïllament de conflictes de preview, dades de presentació canòniques del cobrament directe, controls de pantalla bloquejats amb motiu visible, manifest complet. Els recorreguts de negoci imprescindibles del main s'han revisat, no substituït.
+- **PROVAT:** sintaxi PHP 8.4 / JS, inventari runtime, matriu estàtica, contractes purs d'estats i imports. **NO VERIFICAT / NO DESPLEGAT A DEV:** fonts de prova originals, signatures, grants, permisos, crons físics, transaccions MySQL i navegació HTTP/visual/funcional. 15 abasts sense signar no són 15 devolucions.
+- [Procediment d'operació i acceptació](../../documentacio/07-operacio-i-desplegaments/FAC044-DEMO-ESSENCIAL-2026-12-29.md), complement de [DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28](DEC-FAC044-COURSE-OWNER-SOURCE-2026-12-28.md). Sense nova migració o autorització fiscal.

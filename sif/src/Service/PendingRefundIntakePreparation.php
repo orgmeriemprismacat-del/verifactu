@@ -131,25 +131,65 @@ final class PendingRefundIntakePreparation
         return $out;
     }
 
-    private static function nativeDisplay(PDO $sif,PDO $web,array $decision,array $protection,array $lots):array
+    /** Presentation is derived from the same locked individual, charge and
+     * selected fiscal root as the proposed authorization. A refund reserve is
+     * not the amount of the original receipt. Do not copy identity or fiscal
+     * numbers from the commercial input (reason and approval stay its own). */
+    private static function liveDisplay(PDO $sif,PDO $web,array $decision,array $snapshot,array $scopes,bool $native):array
     {
         $id=$decision['enrollment_id'];$p=$decision['uuid_payment'];
-        $q=$web->prepare('SELECT i.NOM,i.COGNOMS,i.DNI,i.CURS,i.`ANY`,i.MES,c.NOM_CURS
-            FROM inscripcions i JOIN curs c ON c.CURS=i.CURS AND c.`ANY`=i.`ANY` AND c.MES=i.MES WHERE i.ID=? LIMIT 2 FOR SHARE');
+        self::requireValid(is_array($decision['display']??null) && is_array($decision['lots']??null)
+            && $decision['lots']!==[]);
+        $q=$web->prepare('SELECT NOM,COGNOMS,DNI,CURS,`ANY`,MES,Grup FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE');
         $q->execute([$id]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);self::requireValid(count($rows)===1);$person=$rows[0];
-        $q=$sif->prepare("SELECT UUID_PAYMENT,DS_ORDER,METODE,DATA_MOVIMENT FROM payment_transaction
-            WHERE UUID_PAYMENT=? AND TIPUS_MOVIMENT='CHARGE' AND ESTAT='CONFIRMED' LIMIT 2 FOR UPDATE");
+        $code=$person['ANY'].$person['CURS'].$person['MES'];
+        // A unique edition can be identified without a classroom; when
+        // there are several rows retain the exact historical group discriminator.
+        $q=$web->prepare('SELECT NOM_CURS FROM curs WHERE ID_CURS=? LIMIT 2 FOR SHARE');
+        $q->execute([$code]);$courses=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($courses)>1) {
+            $q=$web->prepare('SELECT c.NOM_CURS FROM curs c JOIN aula a ON a.ID_AULA=c.ID_AULA
+                WHERE c.ID_CURS=? AND a.AULA=? LIMIT 2 FOR SHARE');
+            $q->execute([$code,$person['Grup']]);$courses=$q->fetchAll(PDO::FETCH_ASSOC);
+        }
+        self::requireValid(count($courses)===1);
+        $q=$sif->prepare("SELECT UUID_PAYMENT,DS_ORDER,METODE,DATA_MOVIMENT,IMPORT,REFERENCIA_BANCARIA
+            FROM payment_transaction WHERE UUID_PAYMENT=? AND TIPUS_MOVIMENT='CHARGE' AND ESTAT='CONFIRMED' LIMIT 2 FOR UPDATE");
         $q->execute([$p]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);self::requireValid(count($rows)===1);$charge=$rows[0];
-        $q=$sif->prepare('SELECT NUM_VISIBLE,TIPUS_FACTURA,TOTAL FROM factura WHERE UUID_FACTURA=? LIMIT 2 FOR UPDATE');
-        $q->execute([$protection['reduction']['invoice']]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        $gross=\Prisma\Sif\Domain\DecimalAmount::cents($charge['IMPORT']);
+        self::requireValid($gross>0);
+        $invoiceId=null;$reference=null;
+        foreach ($decision['lots'] as $lot=>$amount) {
+            $root=$snapshot['receipt_attributions_by_lot'][$lot]??[];
+            $scope=$scopes[$lot]??[];
+            self::requireValid(($root['uuid_payment']??null)===$p
+                && ($scope['uuid_payment']??null)===$p && ($scope['confirmed_charge_cents']??null)===$gross
+                && CourseReceiptOwnershipJournal::uuid($root['uuid_factura']??null));
+            $invoiceId??=$root['uuid_factura'];
+            self::requireValid($invoiceId===$root['uuid_factura']);
+            $receipt=$scope['receipt_reference']??($charge['REFERENCIA_BANCARIA']?:$p);
+            self::requireValid(is_string($receipt)&&trim($receipt)!=='');
+            $reference??=$receipt;
+            self::requireValid($reference===$receipt);
+        }
+        $q=$sif->prepare('SELECT NUM_VISIBLE,TIPUS_FACTURA,TOTAL FROM factura WHERE UUID_FACTURA=? LIMIT 2 FOR SHARE');
+        $q->execute([$invoiceId]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
         self::requireValid(count($rows)===1);$invoice=$rows[0];
-        return ['reference'=>$decision['request_id'],'student'=>trim($person['NOM'].' '.$person['COGNOMS']),
-            'dni'=>$person['DNI'],'course'=>$person['NOM_CURS'],'course_code'=>$person['CURS'],
-            'enrollment_ids'=>[$id],'reason'=>'Reducció de preu acreditada (UC090)',
-            'charges'=>[['reference'=>$charge['DS_ORDER']?:$p,'owner'=>'Titular acreditat','method'=>$charge['METODE'],
-                'cents'=>array_sum($lots),'date'=>$charge['DATA_MOVIMENT']]],
-            'invoices'=>[['number'=>$invoice['NUM_VISIBLE'],'type'=>$invoice['TIPUS_FACTURA'],'related'=>null,
-                'cents'=>\Prisma\Sif\Domain\DecimalAmount::cents($invoice['TOTAL'])]]];
+        $display=$decision['display'];
+        if ($native) {
+            $display['reference']=$decision['request_id'];
+            $display['reason']='Reducció de preu acreditada (UC090)';
+        }
+        $display['student']=trim($person['NOM'].' '.$person['COGNOMS']);
+        $display['dni']=$person['DNI'];
+        $display['course']=$courses[0]['NOM_CURS'];
+        $display['course_code']=$code;
+        $display['enrollment_ids']=[$id];
+        $display['charges']=[['reference'=>$reference,'owner'=>'Titular econòmic acreditat',
+            'method'=>$charge['METODE'],'cents'=>$gross,'date'=>$charge['DATA_MOVIMENT']]];
+        $display['invoices']=[['number'=>$invoice['NUM_VISIBLE'],'type'=>$invoice['TIPUS_FACTURA'],'related'=>null,
+            'cents'=>\Prisma\Sif\Domain\DecimalAmount::cents($invoice['TOTAL'])]];
+        return $display;
     }
 
     private static function prepareInternal(PDO $sif,PDO $web,array $decision,array $protection,?int $issued,bool $native):array
@@ -205,8 +245,8 @@ final class PendingRefundIntakePreparation
         $inventory=($decision['kind']??null)==='DUPLICATE'?$reader->inspectInvoiceReceipts($sif,$id):[];
         if ($native) {
             $decision['lots']=self::nativeReductionLots($snapshot,$held,$protection,$decision['uuid_payment']);
-            $decision['display']=self::nativeDisplay($sif,$web,$decision,$protection,$decision['lots']);
         }
+        $decision['display']=self::liveDisplay($sif,$web,$decision,$snapshot,$scopes,$native);
         CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
         PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
         return self::documents($decision,$row,$protection,$snapshot,$held,$inventory,$scopes,$issued);

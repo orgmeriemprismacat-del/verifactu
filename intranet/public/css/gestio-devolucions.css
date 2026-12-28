@@ -253,3 +253,7 @@
   #refund-workspace .refund-layout>article>section{padding:12px}
   #refund-workspace .refund-tool input[type=file]{width:100%}
 }
+
+/* FAC044: visible result count and explicit focus for keyboard operators. */
+#refund-workspace #count{font-size:13px;font-weight:600;color:#20597e;background:#edf5fc;border-radius:6px;padding:5px 9px}
+#refund-workspace button:focus-visible,#refund-workspace input:focus-visible,#refund-workspace select:focus-visible{outline:2px solid #185684;outline-offset:2px}

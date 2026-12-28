@@ -24,10 +24,13 @@ $markDraftStage=static function(string $stage,array $details=[])use($draftReport
 };
 try {
     $markDraftStage('autoload');
+    $ownerStatus?->report('RUNNING','autoload');
     require_once dirname(__DIR__).'/src/autoload.php';
     $markDraftStage('runtime_secrets');
+    $ownerStatus?->report('RUNNING','runtime_secrets');
     require_once dirname(__DIR__).'/config/load-runtime-secrets.php';
     $markDraftStage('verify_dev_environment');
+    $ownerStatus?->report('RUNNING','verify_dev_environment');
     if (getenv('SIF_ENV')!=='development') throw new RuntimeException('DEV only');
     // Stable diagnostic vocabulary for reviewed domain failures. Never log
     // raw driver errors or arbitrary exception messages and never treat an
@@ -217,19 +220,25 @@ try {
     $ownerStatus?->report('RUNNING','incoming_custody');
     $incoming=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__).'/private/fac044-course-owner/incoming');
     if ((fileperms($incoming)&0077)!==0) throw new RuntimeException('Private incoming permissions invalid');
-    $files=[];
+    $files=[];$claims=0;$ignored=0;$scanned=0;
     foreach (new FilesystemIterator($incoming,FilesystemIterator::SKIP_DOTS) as $entry) {
-        if (preg_match('/^([a-f0-9]{64})\.json$/D',$entry->getFilename(),$m)!==1) continue;
+        if (++$scanned>5000) throw new RuntimeException('Source scan limit');
+        if (preg_match('/^[a-f0-9]{64}\.processing$/D',$entry->getFilename())===1) {++$claims;continue;}
+        if (preg_match('/^([a-f0-9]{64})\.json$/D',$entry->getFilename(),$m)!==1) {
+            if (str_ends_with($entry->getFilename(),'.json')) ++$ignored;
+            continue;
+        }
         $files[$m[1]]=$entry->getPathname();
         if (count($files)>100) throw new RuntimeException('Batch limit');
     }
     ksort($files,SORT_STRING);
-    $counts=['issued'=>0,'revoked'=>0,'reused'=>0,'review'=>0];
+    $counts=['issued'=>0,'revoked'=>0,'reused'=>0,'review'=>0,'prior_claims'=>$claims,'unrecognized_json'=>$ignored];
     $ownerStatus?->report('RUNNING','source_scan',$counts+['candidates'=>count($files)]);
     if ($files===[]) {
-        $ownerStatus?->report('EMPTY','source_result',$counts+['candidates'=>0]);
-        echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";exit(0);
+        $ownerStatus?->report($claims||$ignored?'REVIEW_REQUIRED':'EMPTY','source_result',$counts+['candidates'=>0]);
+        echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";exit($claims||$ignored?1:0);
     }
+    $ownerStatus?->report('RUNNING','database_connection');
     $db=ConnectionFactory::make(require dirname(__DIR__).'/config/sif.php');
     foreach ($files as $id=>$path) {
         $processing=$incoming.'/'.$id.'.processing';
@@ -240,26 +249,30 @@ try {
         if ($claim===false) {++$counts['review'];$ownerStatus?->report('RUNNING','source_review',$counts+['candidates'=>count($files)]);continue;}
         fclose($claim);
         try {
+            $ownerStatus?->report('RUNNING','source_read',$counts);
             $bytes=RefundRegistrationEvidenceSource::readPrivateFile($path,131072);
             $reference='fac044-owner-source-v1:'.$id;
+            $ownerStatus?->report('RUNNING','source_verify_and_publish',$counts);
             Source::publish($reference,$bytes);
+            $ownerStatus?->report('RUNNING','source_apply',$counts);
             $result=Source::apply($db,$reference);
             ++$counts[$result['idempotency_reused']?'reused':strtolower($result['status'])];
             // ACK: move input to a distinct non-queue filename before releasing
             // claim; don't expose proof or identifiers in the cron log.
+            $ownerStatus?->report('RUNNING','source_custody_ack',$counts);
             $done=$incoming.'/'.$id.'.'.bin2hex(random_bytes(8)).'.done';
             if (!rename($path,$done)||!unlink($processing)) throw new RuntimeException('Custody ACK uncertain');
-        } catch (DomainException) {
+        } catch (DomainException|JsonException) {
             ++$counts['review']; // retained input and claim, explicit review
         }
         $ownerStatus?->report('RUNNING','source_processed',$counts+['candidates'=>count($files)]);
     }
-    $ownerStatus?->report($counts['review']>0?'REVIEW_REQUIRED':($files===[]?'EMPTY':'COMPLETED'),
+    $ownerStatus?->report($counts['review']>0||$claims||$ignored?'REVIEW_REQUIRED':($files===[]?'EMPTY':'COMPLETED'),
         'source_result',$counts+['candidates'=>count($files)]);
     echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";
-    exit($counts['review']>0?1:0);
+    exit($counts['review']>0||$claims||$ignored?1:0);
 } catch (Throwable $error) {
-    $ownerStatus?->report('ERROR','source_execution_failed');
+    $ownerStatus?->fail('SOURCE_EXECUTION_FAILED',['php_error'=>$error instanceof Error]);
     if ($draftReport!==null) {
         // Keep exception messages private: PDO/JSON errors may contain
         // connection details or fragments of the source document.
