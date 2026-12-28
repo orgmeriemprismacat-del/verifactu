@@ -1,3 +1,7 @@
+## 2026-12-28 · FAC-001 · Transport Workspace i Comvive del perfil migrat
+
+Correcció expressa de Meriem: Secretaria és Workspace, no Comvive; respectar la migració i MailConfig. SUPERADA PARCIALMENT la limitació Comvive-only a FAC-001 manual DEV QA; mateixa política de destinació, gate i transport central per domini, no canvis a constants/gates generals. Evidència SMTP_PROFILE_INVALID ref 75260356f61c808a. [Decisió i proves](./DEC-SIF-FAC001-RECTIFICADES-INCIDENCIES-2026-12-28-01.md#seguiment-real-dev-secretaria-migrada-a-google-workspace-28122026). PHP WASM/Node PASS, SMTP real NV.
+
 ## 2026-12-28 · FAC-001 · Correctiva de lectura del perfil SMTP
 
 Evidència real de Meriem: SMTP_PROFILE (referències 264e5afad785fcff i 27bed90e6e8acb4c) després de la correcció QA. Reutilitzar lector WEB existent per consultar el mateix paràmetre vigent de Secretaria, separar diagnòstics, mantenir SMTP QA i mode transitori; cap canvi de flags ni permisos. [Decisió i seguiment](./DEC-SIF-FAC001-RECTIFICADES-INCIDENCIES-2026-12-28-01.md#seguiment-real-dev-perfil-smtp-28122026). PHP WASM i Node PASS localment; BD/SMTP físics NV.
