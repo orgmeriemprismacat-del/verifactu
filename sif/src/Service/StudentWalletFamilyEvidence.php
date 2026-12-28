@@ -24,8 +24,8 @@ final class StudentWalletFamilyEvidence
             throw new \DomainException('Selected enrollment changed');
         $row=$rows[0];
         $q=$web->prepare('SELECT g.ID FROM regal g JOIN inscripcions i ON i.ID=g.USAT
-            WHERE i.IDPAG=? LIMIT 2'.$lock);
-        if (!$q->execute([$row['IDPAG']])) throw new \RuntimeException('Gift association unavailable');
+            WHERE i.ID=? OR (? > 0 AND i.IDPAG=?) LIMIT 2'.$lock);
+        if (!$q->execute([$id,$row['IDPAG'],$row['IDPAG']])) throw new \RuntimeException('Gift association unavailable');
         $linked=$q->fetchAll(PDO::FETCH_COLUMN)!==[];
         // A newly published REGAL destination can be awaiting the USAT CAS.
         // Never reinterpret its explicit original marker as ordinary cash.

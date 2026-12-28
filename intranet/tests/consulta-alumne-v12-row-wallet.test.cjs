@@ -27,7 +27,7 @@ function $(selector) {
 function request(action,data,background) {
     assert(['wallet_summary','payment_balances'].includes(action));assert.equal(background,true);
     const q={data,done(f){this.d=f;return this;},fail(f){this.f=f;return this;},always(f){this.a=f;return this;},
-        resolve(v){this.d(v);this.a?.();},reject(){this.f?.({},'error');this.a?.();},
+        resolve(v){this.d(v);this.a?.();},reject(status){this.f?.({status},'error');this.a?.();},
         abort(){this.aborted=true;this.f?.({},'abort');this.a?.();}};
     (action==='wallet_summary'?requests:balanceRequests).push(q);return q;
 }
@@ -101,7 +101,7 @@ assert.match(badges({open:true,label:'Pendent d’autorització',pending_decisio
 assert.deepEqual(badges({open:true,label:'Pendent de decidir',pending_decision:null}),['Pendent de decidir']);
 assert.deepEqual(badges({open:true,label:'Pendent de decidir',pending_decision:'1500'}),['Pendent de decidir']);
 assert.deepEqual(badges({open:false,label:'Pendent de retornar',pending_return:3500}),[]);
-const balance=(id,status,total,paid)=>({id,status,total_cents:total,paid_cents:paid,pending_cents:total===null?null:Math.max(0,total-paid)});
+const balance=(id,status,total,paid,scope=id)=>({id,status,total_cents:total,paid_cents:paid,pending_cents:total===null?null:Math.max(0,total-paid),payment_scope_id:scope});
 const batch=rows=>({ok:true,read_only:true,coverage:'SELECTED_ENROLLMENT_BALANCES',rows});
 const badge=(r,kind)=>r.c.badges.find(b=>b.kind===kind);
 records=[row(20),row(20),row(21),row(22),row(23,{noWallet:true})];
@@ -130,6 +130,44 @@ conflictingWallets[0].resolve(reply(30,{payment_balance:balance(30,'SIF_VERIFIED
 assert.match(badge(records[0],'v12-payment-balance').value,/no acreditat.*discrepància WEB\/SIF/);
 assert(!badge(records[0],'v12-other-money'));
 conflictingWallets[1].resolve(reply(31));
+ctx.invalidateRowWallets();
+// A sibling in the same positive IDPAG is not another applicable source.
+// A separate source is counted once even in both views; unknown is explicit.
+records=[row(40),row(41),row(42),row(42)];
+ctx.loadRowWallets();
+let siblings=balanceRequests.at(-1), wallets=requests.slice(-2);
+siblings.resolve(batch([balance(40,'WEB_ONLY',8000,2000,777),balance(41,'WEB_ONLY',5000,5000,777),balance(42,'WEB_ONLY',5000,5000,888)]));
+wallets[0].resolve(reply(40,{metrics:{...metrics,available:0}}));
+wallets[1].resolve(reply(41));
+assert.match(badge(records[0],'v12-other-money').value,/disponibilitat no acreditada/);
+requests.at(-1).resolve(reply(42));
+assert.match(badge(records[0],'v12-other-money').value,/\(1\)/);
+assert(!badge(records[1],'v12-other-money'));
+assert.equal(ctx.otherWalletSources('40',['40','41'],{'41':3500},{'40':777,'41':777}).count,0);
+assert.equal(ctx.otherWalletSources('40',['40','41'],{'41':3500},{'40':0,'41':777}).count,1);
+assert.equal(ctx.otherWalletSources('40',['40','41'],{'41':3500},{'40':777}).unknown,1);
+assert.equal(ctx.otherWalletSources('40',['40','41'],{'41':0},{'40':777}).unknown,0);
+assert.equal(ctx.rowPaymentBalance(balance(40,'WEB_ONLY',8000,2000,-1),40,false),null);
+ctx.invalidateRowWallets();
+// One stale row in a batch must not erase unrelated verified obligations.
+records=[row(50),row(51),row(52)];ctx.loadRowWallets();
+balanceRequests.at(-1).reject(409);
+assert.deepEqual(Array.from(balanceRequests.at(-1).data.ids),[50,51]);
+balanceRequests.at(-1).reject(409);
+assert.deepEqual(Array.from(balanceRequests.at(-1).data.ids),[50]);
+balanceRequests.at(-1).reject(409);
+assert.match(badge(records[0],'v12-payment-balance').value,/matrícula modificada/);
+balanceRequests.at(-1).resolve(batch([balance(51,'WEB_ONLY',8000,2000)]));
+assert.match(badge(records[1],'v12-payment-balance').value,/60,00/);
+balanceRequests.at(-1).resolve(batch([balance(52,'WEB_ONLY',8000,5000)]));
+assert.match(badge(records[2],'v12-payment-balance').value,/30,00/);
+ctx.invalidateRowWallets();
+// No fallback and no further batch after an explicit authorization denial.
+records=Array.from({length:12},(_,i)=>row(60+i));ctx.loadRowWallets();
+let deniedCount=balanceRequests.length;
+balanceRequests.at(-1).reject(403);
+assert.equal(balanceRequests.length,deniedCount);
+assert.match(badge(records[11],'v12-payment-balance').value,/sense permís/);
 ctx.invalidateRowWallets();
 enabled=false;const count=requests.length;ctx.loadRowWallets();
 assert.equal(requests.length,count);assert.match(records[0].c.badges[0].value,/no acreditada/);
@@ -167,6 +205,15 @@ ctx.refreshPaymentBalance(modal);let oldModal=balanceRequests.at(-1);
 ctx.academicDetailVersion++;ctx.academicEnrollmentId='21';
 oldModal.resolve(batch([balance(20,'WEB_ONLY',8000,8000)]));
 assert.equal(modalText['.v3-pending-value'],'No acreditat');
+// A current explicit denial may not be overwritten by a wallet response.
+ctx.academicEnrollmentId='20';
+let deniedGeneration=ctx.refreshPaymentBalance(modal);
+balanceRequests.at(-1).reject(403);
+ctx.updatePaymentSummary(modal,balance(20,'SIF_VERIFIED',8000,2000),deniedGeneration);
+assert.equal(modalText['.v3-pending-value'],'No acreditat');
+assert.match(modalText['.v3-pending-source'],/Sense permís/);
+assert.equal(modalData.get('v12-payment-proof'),undefined);
+assert(js.includes("view.attr('data-wallet-kind','CALCULATED').attr('data-wallet-transfer-restricted'"));
 enabled=false;let beforeDisabled=balanceRequests.length;
 ctx.refreshPaymentBalance(modal);
 assert.equal(balanceRequests.length,beforeDisabled);
