@@ -291,14 +291,11 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             'id_type'=>(string)($e['IDENT_TIPUS']??'NIF'),
             'id_country'=>(string)($e['IDENT_PAIS']??''),
         ];
-        // The final fiscal graph freezes BILLING_ADRECA into a
-        // VARCHAR(180) field. Do not discover an overlong legacy address
-        // after allocating the fiscal sequence or generating an AEAT record.
-        if ($expected['province']==='' || $expected['name']===''
-            || $expected['nif']==='' || strlen($expected['address'])>180
-            || $submitted!==$expected) {
-            throw SifException::conflict('Invoice fiscal identity differs from confirmed saved entity');
-        }
+        $expected=self::confirmedBilling($expected,$submitted);
+        // Keep the persisted fiscal identity and the independent ES/NIF scope.
+        // An absent province is not a mismatch: a legacy entity can declare it
+        // explicitly for this invoice (as UC069 does), without mutating entitats.
+        // The final acceptance is bound to the returned fiscal snapshot.
         $group=(int)$e['ID_RESP'];
         if($group<=0)throw SifException::conflict('Entity has no responsible contact group');
         $q=$db->prepare('SELECT NOM,COGNOMS,CORREU FROM entitats_resp '
@@ -311,6 +308,8 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             'name'=>(string)$c['NOM'],'surname'=>(string)$c['COGNOMS'],
             'email'=>strtolower((string)$c['CORREU'])
         ];
+        $trusted=self::canonicalContact($trusted);
+        $contact=self::canonicalContact($contact);
         if ($trusted!==$contact) {
             // Additional contacts belong to the exact entity, never to a shared legacy group.
             $email=$contact['email']??null;
@@ -326,6 +325,7 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             if(count($matches)!==1)throw SifException::conflict('Invoice contact not saved for selected entity');
             $row=$matches[0];
             $candidate=['name'=>(string)$row['NOM'],'surname'=>(string)$row['COGNOMS'],'email'=>(string)$row['CORREU']];
+            $candidate=self::canonicalContact($candidate);
             if($candidate!==$contact)throw SifException::conflict('Invoice contact changed since confirmed preview');
             $trusted=$candidate;
         }
@@ -341,6 +341,49 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             'country'=>$expected['country'],'id_type'=>'NIF',
             'email'=>$trusted['email']
         ];
+    }
+
+    /** The browser trims fields. Compare canonical values, never an edited
+     * name, address, CP, identity or persisted province. A legacy empty
+     * province may be explicitly confirmed, just as in UC069. */
+    public static function confirmedBilling(array $saved,array $submitted): array
+    {
+        if(array_diff_key($saved,$submitted)!==[]||array_diff_key($submitted,$saved)!==[])
+            throw SifException::conflict('Invoice fiscal identity differs from confirmed saved entity');
+        $canonical=static function(array $v):array {
+            foreach($v as $k=>$value){
+                if(!is_string($value))throw SifException::validation('Invalid fiscal identity field');
+                $v[$k]=trim($value);
+            }
+            foreach(['country','id_type','id_country'] as $k)$v[$k]=strtoupper($v[$k]);
+            if($v['id_type']==='NIF'&&$v['country']==='ES'&&$v['id_country']==='ES')$v['id_country']='';
+            return $v;
+        };
+        $saved=$canonical($saved);$submitted=$canonical($submitted);
+        if($saved['province']===''&&$saved['country']==='ES'&&$saved['id_type']==='NIF'){
+            // No inference from CP or another person. This is the operator's
+            // declared province in the proposal, not a persisted entity update.
+            $saved['province']=InvoiceBeforePaymentProvinceInput::normalize($submitted['province']);
+        }
+        foreach($saved as $k=>$value)if($submitted[$k]!==$value)
+            throw SifException::conflict('Invoice fiscal identity differs from confirmed saved entity');
+        if($saved['province']===''||$saved['name']===''||$saved['nif']===''||strlen($saved['address'])>180
+            ||$saved['country']!=='ES'||$saved['id_type']!=='NIF'||$saved['id_country']!=='')
+            throw SifException::conflict('Invoice fiscal identity differs from confirmed saved entity');
+        return $saved;
+    }
+
+    private static function canonicalContact(array $contact):array
+    {
+        if(count($contact)!==3||array_diff(['name','surname','email'],array_keys($contact))!==[])
+            throw SifException::validation('Invalid invoice contact');
+        $out=[];
+        foreach(['name','surname','email'] as $key){
+            if(!is_string($contact[$key]))throw SifException::validation('Invalid invoice contact');
+            $out[$key]=trim($contact[$key]);
+        }
+        $out['email']=strtolower($out['email']);
+        return $out;
     }
 
     private static function text(mixed $text,int $max): bool

@@ -131,6 +131,7 @@ final class ManualWorkspaceIndependentIssueService
                     'primary_mail'=>$this->primaryMailStatus($sif,$commandId,$existing['UUID_FACTURA']),
                     'receipt_mode'=>(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1?'NONE':(ManualIndependentTpvService::hasIssueIntent($sif,$commandId)?'TPV_INTENT':($historical!==null?'TPV_HISTORICAL':'BANK_DECLARED')),
                     'payment_status'=>$existing['ESTAT_COBRAMENT']??null,
+                    'payment_url'=>(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1?$this->pendingInvoiceUrl($sif,$existing['UUID_FACTURA']):null,
                     'economic_position'=>$this->economicPosition($sif,$existing)]+($historical!==null?['uuid_payment'=>$historical['UUID_PAYMENT']]:[]);
         }
         if (!is_array($request['draft']??null)) {
@@ -387,6 +388,7 @@ final class ManualWorkspaceIndependentIssueService
             'resguard_status'=>$this->resguardStatus($sif,$commandId,$result['uuid_factura']),
             'primary_mail'=>$this->primaryMailStatus($sif,$commandId,$result['uuid_factura']),
             'receipt_mode'=>'NONE',
+            'payment_url'=>$this->pendingInvoiceUrl($sif,$result['uuid_factura']),
             'payment_status'=>$result['status']['payment']??'PENDING',
             'economic_position'=>$this->economicPosition(
                 $sif,$this->findInvoice($sif,'INTRANET|INDEPENDENT|'.$commandId)
@@ -452,6 +454,14 @@ final class ManualWorkspaceIndependentIssueService
         ]) || $insert->rowCount()!==1) {
             throw SifException::unavailable('Pending manual F1 audit not committed');
         }
+    }
+
+    private function pendingInvoiceUrl(PDO $db,string $invoice):?string
+    {
+        // Postcommit convenience only: failure to build an invitation must
+        // never change the ACK of the already committed fiscal invoice.
+        try{return ManualIndependentTpvService::publicInvoiceUrl($db,$invoice);}
+        catch(\Throwable){error_log('MANUAL_INDEPENDENT_INVOICE_LINK_UNAVAILABLE');return null;}
     }
 
     /**
@@ -570,7 +580,7 @@ final class ManualWorkspaceIndependentIssueService
             throw SifException::conflict('Confirmed fiscal contact changed before enqueue');
         }
         $selection=$db->prepare(
-            'SELECT IDEMPOTENCY_KEY,UUID_FACTURA,TEMPLATE_CODE,RECIPIENT_TYPE'
+            'SELECT IDEMPOTENCY_KEY,UUID_FACTURA,TEMPLATE_CODE,RECIPIENT_TYPE,TEMPLATE_VERSION'
             . ' FROM notification_outbox WHERE UUID_FACTURA=?'
             . " AND TEMPLATE_CODE='MANUAL_INDEPENDENT_F1_OPTIONAL'"
             . ' LIMIT 2 FOR UPDATE'
@@ -588,7 +598,7 @@ final class ManualWorkspaceIndependentIssueService
         $message=ManualIndependentInvoiceNotice::optionalMessage(
             ['uuid_factura'=>$uuid,
              'uuid_payment'=>$unpaid?null:(string)$records[0]['UUID_PAYMENT']],
-            $commandId,(string)$records[0]['OPERATION_REASON'],$destination,$email
+            $commandId,(string)$records[0]['OPERATION_REASON'],$destination,$email,$rows[0]['TEMPLATE_VERSION']??ManualIndependentInvoiceNotice::OPTIONAL_VERSION
         );
         $queued=(new NotificationOutboxRepository(new UuidGenerator()))->enqueue($db,$message);
         $outcome=ManualIndependentInvoiceNotice::optionalDeliveryOutcome(
@@ -750,7 +760,7 @@ final class ManualWorkspaceIndependentIssueService
             && ($confirmation['snapshot']['billing']['email']??null)!==$email) {
             throw SifException::conflict('Invoice mail recipient differs from confirmed fiscal snapshot');
         }
-        $q=$tx->prepare('SELECT IDEMPOTENCY_KEY,UUID_FACTURA,TEMPLATE_CODE,RECIPIENT_TYPE'
+        $q=$tx->prepare('SELECT IDEMPOTENCY_KEY,UUID_FACTURA,TEMPLATE_CODE,RECIPIENT_TYPE,TEMPLATE_VERSION'
             . ' FROM notification_outbox WHERE UUID_FACTURA=? AND TEMPLATE_CODE=? LIMIT 2 FOR UPDATE');
         if (!$q->execute([$uuid,ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE])) {
             throw SifException::unavailable('Manual invoice mail choice cannot be locked');
@@ -759,7 +769,7 @@ final class ManualWorkspaceIndependentIssueService
         if (!is_array($rows)) throw SifException::unavailable('Manual invoice mail choice unavailable');
         ManualIndependentInvoiceNotice::assertSingleOptionalDestination($rows,$commandId,$destination,$uuid);
         (new NotificationOutboxRepository(new UuidGenerator()))->enqueue(
-            $tx,ManualIndependentInvoiceNotice::optionalMessage($issued,$commandId,$reason,$destination,$email)
+            $tx,ManualIndependentInvoiceNotice::optionalMessage($issued,$commandId,$reason,$destination,$email,$rows[0]['TEMPLATE_VERSION']??ManualIndependentInvoiceNotice::OPTIONAL_VERSION)
         );
     }
 

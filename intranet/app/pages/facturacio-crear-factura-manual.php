@@ -173,7 +173,7 @@ try {
           <input name="operation_date" type="date">
         </label>
       </div>
-      <label id="manual-service-completed-field" hidden><input name="service_completed" type="checkbox"> Confirmo que el servei ja s’ha prestat</label>
+      <label class="manual-check manual-service-check" id="manual-service-completed-field" hidden><input name="service_completed" type="checkbox"> <span>Confirmo que el servei ja s’ha prestat</span></label>
       <div class="manual-subsection">
         <div class="manual-grid">
           <label id="manual-receipt-mode-label">Estat del cobrament
@@ -298,12 +298,13 @@ try {
       </label>
       <p class="manual-note">Còpia interna obligatòria: <strong>resguard.gestio@formacio.prisma.cat</strong>. S'envia per separat.</p>
       </div><div id="manual-mail-preview" class="manual-email-preview" hidden aria-label="Previsualització del correu"></div></div>
+      <div id="manual-mail-retry-wrap" hidden><button type="button" class="manual-button manual-outline" id="manual-mail-retry">Reintentar previsualització</button></div>
       <p class="manual-note">El número i el PDF definitius s’incorporaran després de l’emissió. Els enviaments només es processen quan el PDF fiscal està preparat.</p>
     </section>
 
     <section class="manual-panel" data-step="6" hidden>
       <h3 id="manual-confirm-title">Confirmar factura</h3>
-      <p class="manual-note">Confirma les dades i genera la factura. El SIF processarà el PDF i el registre AEAT, cadascun amb el seu estat.</p>
+      <p id="manual-confirm-intro" class="manual-note">Confirma les dades i genera la factura. El SIF processarà el PDF i el registre AEAT, cadascun amb el seu estat.</p>
       <details class="manual-issue-sample"><summary>Veure de nou la mostra de la factura</summary><div id="manual-issue-preview" class="manual-paper manual-issue-preview"></div></details>
       <p id="manual-sif-availability" class="manual-alert"><strong>Emissió condicionada:</strong> el SIF ha de confirmar l’entitat, el cobrament i l’absència de duplicats. CURS, PACK i GRUP conserven el seu circuit fiscal especialitzat.</p>
       <div class="manual-final-grid" id="manual-result-grid" hidden>
@@ -324,7 +325,7 @@ try {
       <section id="manual-invoice-issued-result" class="manual-subsection" hidden aria-live="polite">
         <h4>Factura emesa pel SIF</h4>
         <p id="manual-issued-number"></p>
-        <p id="manual-issued-identity"></p>
+        <details class="manual-technical"><summary>Referència tècnica</summary><p id="manual-issued-identity"></p></details>
         <div class="manual-inline" id="manual-issued-actions">
           <a id="manual-view-issued" class="manual-button manual-outline" hidden>Veure factura</a>
           <button type="button" id="manual-download-pdf" class="manual-button manual-outline" disabled>Descarregar PDF</button>
@@ -333,6 +334,7 @@ try {
         </div>
         <p id="manual-document-result" class="manual-note" role="status"></p>
         <p id="manual-economic-status" class="manual-note"></p>
+        <div id="manual-issued-payment-link" hidden></div>
         <p id="manual-primary-mail-status" class="manual-note" hidden></p>
         <p>Consulta la factura i el PDF immutable a «Consulta de factures». El PDF, l’AEAT i el correu tenen estats independents que actualitzen els workers corresponents.</p>
         <p id="manual-optional-mail-pending" class="manual-note" hidden>Quan el PDF estigui preparat, podràs decidir si vols enviar una còpia addicional. Actualitza l'estat amb el botó de comprovació.</p>
@@ -352,7 +354,7 @@ try {
           <p id="manual-optional-result" class="manual-note" role="status"></p>
         </section>
       </section>
-      <p><a href="/alumnes/factura/">Consultar factures existents</a></p>
+      
     </section>
 
     <div class="manual-actions">

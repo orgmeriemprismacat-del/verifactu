@@ -19,13 +19,16 @@ final class InvoicePaymentLinkMail
         $to=ManualWorkspaceInvoiceMail::render($f,'CONTACT')['to'];
         self::assertSharedContact($db,$scope,$to);
         $key='UC004_LINK_MAIL|'.$invoice.'|'.$link['VERSION_NO'].'|'.$command;
-        return (new NotificationOutboxRepository(new UuidGenerator()))->enqueue($db,['idempotency_key'=>$key,'template_code'=>self::CODE,'template_version'=>'v1',
+        $repo=new NotificationOutboxRepository(new UuidGenerator());
+        $existing=$repo->findByIdempotencyKey($db,$key);
+        $version=$existing['TEMPLATE_VERSION']??(isset($scope['shared_invoices'])||($scope['kind']??'ORDINARY')!=='ORDINARY'||($f['invoice']['type']??null)!=='F1'?'v1':'v2');
+        return $repo->enqueue($db,['idempotency_key'=>$key,'template_code'=>self::CODE,'template_version'=>$version,
             'recipient_type'=>'FISCAL_CONTACT','recipient_hash'=>hash('sha256',$to),'payload'=>['invoice_uuid'=>$invoice,'version'=>(int)$link['VERSION_NO'],'command'=>$command,'fiscal_hash'=>$f['record']['hash']]+($document!==$invoice?['fiscal_document'=>$document]:[]),
             'uuid_factura'=>$invoice,'uuid_payment'=>null,'correlation_id'=>$key]);
     }
-    public function prepare(PDO $db,PDO $web,array $row):array
+    public function prepare(PDO $db,PDO $web,array $row,?string $documentRoot=null):array
     {
-        if(!self::enabled()||$row['TEMPLATE_CODE']!==self::CODE||$row['TEMPLATE_VERSION']!=='v1'||!in_array($row['STATUS'],['PENDING','SENDING'],true))throw SifException::conflict('Invoice payment mail unavailable');
+        if(!self::enabled()||$row['TEMPLATE_CODE']!==self::CODE||!in_array($row['TEMPLATE_VERSION'],['v1','v2'],true)||!in_array($row['STATUS'],['PENDING','SENDING'],true))throw SifException::conflict('Invoice payment mail unavailable');
         $p=json_decode($row['PAYLOAD_JSON'],true,32,JSON_THROW_ON_ERROR);
         if(!is_array($p)||!is_string($p['invoice_uuid']??null)||!is_int($p['version']??null)||!is_string($p['command']??null))throw SifException::conflict('Invalid invoice link mail identity');
         $invoice=$p['invoice_uuid'];$key='UC004_LINK_MAIL|'.$invoice.'|'.$p['version'].'|'.$p['command'];
@@ -40,6 +43,18 @@ final class InvoicePaymentLinkMail
         $scope=json_decode($custody['SCOPE_JSON'],true,32,JSON_THROW_ON_ERROR);
         self::assertSharedContact($db,$scope,$to);
         $numbers=InvoicePaymentLinkService::payableNumbers($db,$scope,$number);
+        if($row['TEMPLATE_VERSION']==='v2'){
+            if(($f['invoice']['type']??null)!=='F1'||count($numbers)!==1||isset($scope['shared_invoices'])||($scope['kind']??'ORDINARY')!=='ORDINARY'
+                ||!is_int($scope['pending_cents']??null)||$scope['pending_cents']<=0||$documentRoot===null)
+                throw SifException::conflict('Payment invoice mail requires exact single invoice coverage');
+            $pdf=InvoicePaymentLinkService::one($db,"SELECT STORAGE_REF,PATH_FITXER,HASH_FITXER FROM factura_documents WHERE UUID_FACTURA=? AND TIPUS='PDF' AND ESTAT IN ('READY','ARCHIVED') ORDER BY ID DESC LIMIT 1",[$document]);
+            if($pdf===null)return ['ready'=>false,'reason'=>'WAIT_DOCUMENT'];
+            $path=trim((string)($pdf['STORAGE_REF']??''));if($path==='')$path=(string)$pdf['PATH_FITXER'];
+            $bytes=(new PrivateDocumentStore($documentRoot))->readVerified($path,(string)$pdf['HASH_FITXER']);
+            $name='Factura_'.preg_replace('/[^A-Za-z0-9._-]/','_',$number).'.pdf';
+            $message=BeforePaymentInvoiceMailTemplate::formation($f['payload'],$number,InvoicePaymentLinkService::money($scope['pending_cents']),$url,false,$name);
+            return ['ready'=>true,'to'=>$to,'attachments'=>[['name'=>$name,'bytes'=>$bytes]],'archive_payment_copy'=>false]+$message;
+        }
         $number=implode(', ',$numbers);$label=count($numbers)>1?'les factures':'la factura';
         $text="Bon dia,\n\nPots pagar amb targeta l’import pendent de $label $number mitjançant aquest enllaç segur:\n$url\n\nSi ja has fet una transferència, contacta amb Gestió abans de pagar de nou.\n\n".OriginalPaymentMailTemplate::corporateSignatureText();
         $esc=static fn(string $s)=>htmlspecialchars($s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');

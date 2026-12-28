@@ -240,31 +240,31 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
     private static function merchantIdentity(array $m):string {
         return hash('sha256',InvoicePaymentLinkService::json([$m['merchant'],$m['terminal'],$m['gateway'],$m['callback']]));
     }
-    private static function bank(array $i):array {
+    private static function bank(array $i,bool $public=false):array {
         $m=self::merchant();$snapshot=json_decode($i['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
         if($i['TERMINAL']!==$m['terminal']||($snapshot['merchant_identity']??null)!==self::merchantIdentity($m))throw SifException::conflict('Reserved merchant identity changed');
         $api=new \RedsysAPI();
         foreach(['DS_MERCHANT_AMOUNT'=>StrictMoneyCents::parse($i['EXPECTED_AMOUNT']),'DS_MERCHANT_ORDER'=>$i['DS_ORDER'],
             'DS_MERCHANT_MERCHANTCODE'=>$m['merchant'],'DS_MERCHANT_CURRENCY'=>'978','DS_MERCHANT_TRANSACTIONTYPE'=>'0',
             'DS_MERCHANT_TERMINAL'=>$m['terminal'],'DS_MERCHANT_MERCHANTURL'=>$m['callback'],
-            'DS_MERCHANT_URLOK'=>'https://intranet-dev.prisma.cat/facturacio/factures/crear-factura-manual/',
-            'DS_MERCHANT_URLKO'=>'https://intranet-dev.prisma.cat/facturacio/factures/crear-factura-manual/',
+            'DS_MERCHANT_URLOK'=>$public?'https://pay-dev.prisma.cat'.InvoicePaymentLinkService::PUBLIC_PATH:'https://intranet-dev.prisma.cat/facturacio/factures/crear-factura-manual/',
+            'DS_MERCHANT_URLKO'=>$public?'https://pay-dev.prisma.cat'.InvoicePaymentLinkService::PUBLIC_PATH:'https://intranet-dev.prisma.cat/facturacio/factures/crear-factura-manual/',
             'DS_MERCHANT_PRODUCTDESCRIPTION'=>'Factura PrisMa','DS_MERCHANT_MERCHANTDATA'=>'MANUALINDEPENDENT'] as $k=>$v)$api->setParameter($k,$v);
         return ['gateway'=>$m['gateway'],'params'=>$api->createMerchantParametersV2(),'signature'=>$api->createMerchantSignatureV2($m['key'])];
     }
-    private static function reserve(PDO $db,string $source,string $id,string $actor,string $amount,array $snapshot):array {
+    private static function reserve(PDO $db,string $source,string $id,string $actor,string $amount,array $snapshot,bool $public=false):array {
         $m=self::merchant();$order=(new RedsysDsOrderGenerator())->generate();
         $snapshot['merchant_identity']=self::merchantIdentity($m);$snapshot['merchant_code']=$m['merchant'];
         $row=['UUID_INTENT'=>(new UuidGenerator())->generate(),'DS_ORDER'=>$order,'SOURCE_TYPE'=>$source,'SOURCE_ID'=>$id,
             'EXPECTED_AMOUNT'=>$amount,'TERMINAL'=>$m['terminal'],'CREATED_BY'=>$actor,'STATUS'=>'PENDING',
             'EXPIRES_AT'=>gmdate('Y-m-d H:i:s',time()+1800),'SNAPSHOT_JSON'=>InvoicePaymentLinkService::json($snapshot)];
-        $bank=self::bank($row);
+        $bank=self::bank($row,$public);
         (new RedsysPaymentIntentRepository())->insert($db,['uuid_intent'=>$row['UUID_INTENT'],'ds_order'=>$order,'idpag'=>null,
             'source_type'=>$source,'source_id'=>$id,'expected_amount'=>$amount,'currency'=>'EUR','terminal'=>$m['terminal'],
             'snapshot_json'=>InvoicePaymentLinkService::json($snapshot),'status'=>'PENDING','created_by'=>$actor,'expires_at'=>$row['EXPIRES_AT']]);
-        return ['ok'=>true,'status'=>'TPV_PENDING','ds_order'=>$order,'amount'=>$amount,'checkout'=>$bank,'command_id'=>$snapshot['command_id']];
+        return ['ok'=>true,'status'=>'TPV_PENDING','ds_order'=>$order,'amount'=>$amount,'checkout'=>$bank,'command_id'=>$snapshot['command_id'],'payment_url'=>$public?null:self::publicUrl($row)];
     }
-    private static function status(PDO $db,array $i,string $actor):array {
+    private static function status(PDO $db,array $i,string $actor,bool $public=false):array {
         if($i['CREATED_BY']!==$actor)throw SifException::forbidden('Independent TPV belongs to another operator');
         $done=self::settled($db,$i);$snapshot=json_decode($i['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
         $result=['ok'=>true,'ds_order'=>$i['DS_ORDER'],'amount'=>$i['EXPECTED_AMOUNT'],'command_id'=>$snapshot['command_id']];
@@ -274,8 +274,132 @@ final class ManualIndependentTpvService implements RedsysIntentHandler
         $archived=InvoicePaymentLinkService::rows($db,'SELECT STATUS FROM redsys_signed_callback_evidence WHERE BINARY DS_ORDER=BINARY ?',[$i['DS_ORDER']]);
         if(($note['STATUS']??null)==='VALIDATED' && $i['STATUS']==='PENDING')return $result+['status'=>'TPV_PENDING','checkout'=>null];
         if($note!==null||$archived!==[]||$i['STATUS']!=='PENDING'||strtotime($i['EXPIRES_AT'].' UTC')<=time())return $result+['status'=>'TPV_REVIEW'];
-        return $result+['status'=>'TPV_PENDING','checkout'=>self::enabled($i['SOURCE_TYPE'])?self::bank($i):null];
+        return $result+['status'=>'TPV_PENDING','checkout'=>self::enabled($i['SOURCE_TYPE'])?self::bank($i,$public):null]+($public?[]:['payment_url'=>self::publicUrl($i)]);
     }
+    /** Public invitation for an already operator-authorized native intent.
+     * Same existing signing key, separate token domain, no new flags,
+     * no new order, no amount, recipient or actor supplied by the browser. */
+    public static function publicAvailable():bool
+    {
+        if(!self::enabled(self::ISSUE)&&!self::enabled(self::COLLECT))return false;
+        try{InvoicePaymentLinkRuntime::key();return true;}catch(\Throwable){return false;}
+    }
+    private static function publicUrl(array $i):?string
+    {
+        if(!self::publicAvailable()||!self::enabled($i['SOURCE_TYPE']))return null;
+        $expires=strtotime($i['EXPIRES_AT'].' UTC');
+        if($expires===false||$expires<=time())return null;
+        $body='mi1.'.str_replace('-','',$i['UUID_INTENT']).'.'.$expires;
+        return 'https://pay-dev.prisma.cat'.InvoicePaymentLinkService::PUBLIC_PATH.'#'.$body.'.'
+            .hash_hmac('sha256',$body,InvoicePaymentLinkRuntime::key());
+    }
+    public static function verifyPublicToken(string $token,string $key,int $now):array
+    {
+        if(!preg_match('/^((?:mi1|mi2)\.([a-f0-9]{32})\.([1-9][0-9]{9}))\.([a-f0-9]{64})$/D',$token,$m)
+            ||!hash_equals(hash_hmac('sha256',$m[1],$key),$m[4])||(int)$m[3]<=$now)
+            throw SifException::forbidden('Independent payment invitation invalid or expired');
+        $hex=$m[2];
+        return ['kind'=>substr($m[1],0,3),'uuid'=>substr($hex,0,8).'-'.substr($hex,8,4).'-'.substr($hex,12,4).'-'.substr($hex,16,4).'-'.substr($hex,20),'expires'=>(int)$m[3]];
+    }
+    public static function publicCheckout(PDO $db,string $token,bool $start,?string $reviewedAmount=null):array
+    {
+        TransitionalBusinessRuntime::assertDatabase($db,'sif');
+        if(!self::publicAvailable())throw SifException::unavailable('Independent payment invitation unavailable');
+        $identity=self::verifyPublicToken($token,InvoicePaymentLinkRuntime::key(),time());
+        if($identity['kind']==='mi2')return self::publicInvoiceCheckout($db,$identity,$start,$reviewedAmount);
+        $original=InvoicePaymentLinkService::one($db,'SELECT SOURCE_TYPE,SOURCE_ID FROM redsys_payment_intent WHERE UUID_INTENT=?',[$identity['uuid']]);
+        if(!$original||!in_array($original['SOURCE_TYPE'],[self::ISSUE,self::COLLECT],true)
+            ||!self::enabled($original['SOURCE_TYPE']))throw SifException::forbidden('Independent payment invitation unavailable');
+        $run=fn()=>(new TransactionRunner($db))->run(function(PDO $tx)use($original,$identity,$start):array{
+            $source=$original['SOURCE_TYPE'];$id=$original['SOURCE_ID'];
+            $f=$source===self::COLLECT?self::invoice($tx,$id):null;
+            $rows=self::rows($tx,$source,$id,true);
+            $i=null;foreach($rows as $row)if($row['UUID_INTENT']===$identity['uuid'])$i=$row;
+            if(!$i||strtotime($i['EXPIRES_AT'].' UTC')!==$identity['expires']||$identity['expires']<=time()
+                ||!self::enabled($source))throw SifException::conflict('Independent payment invitation changed');
+            if($source===self::ISSUE)self::assertIssueAttempt($tx,$i);
+            elseif(StrictMoneyCents::parse(self::outstanding($tx,$f))<StrictMoneyCents::parse($i['EXPECTED_AMOUNT']))
+                throw SifException::conflict('Independent payment balance changed');
+            $status=self::status($tx,$i,$i['CREATED_BY'],true);
+            if($status['status']!=='TPV_PENDING'||!is_array($status['checkout']??null))
+                throw SifException::conflict('Independent payment already confirmed or under reconciliation');
+            $number=$f['NUM_VISIBLE']??'Pendent d’emissió';
+            $result=['invoice_number'=>$number,'invoice_numbers'=>$f?[$number]:[],'amount'=>$i['EXPECTED_AMOUNT'],'independent_issue'=>$source===self::ISSUE,'resumed'=>true];
+            if(!$start){
+                $payload=$source===self::ISSUE?json_decode($i['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR)['fiscal']
+                    :(new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($tx,$id)['payload'];
+                $result+=self::publicDescription($payload);
+            }
+            return $start?$result+['checkout'=>$status['checkout']]:$result;
+        });
+        return $original['SOURCE_TYPE']===self::ISSUE?self::withCommand($db,$original['SOURCE_ID'],$run):$run();
+    }
+
+    /** A pending issued F1 can be invited for 30 days from its original
+     * issue date. The signer is the owner, not the browser; this read does
+     * not reserve a TPV or write anything to SIF. */
+    public static function publicInvoiceUrl(PDO $db,string $invoice):?string
+    {
+        if(!self::enabled(self::COLLECT)||!self::publicAvailable())return null;
+        try{
+            $result=(new TransactionRunner($db))->run(function(PDO $tx)use($invoice):array{
+                $f=self::invoice($tx,$invoice);$expires=self::invoiceExpiry($f);
+                if($expires<=time()||StrictMoneyCents::parse(self::outstanding($tx,$f))<=0)return ['url'=>null];
+                InvoicePaymentReservationGuard::assertAvailable($tx,$invoice);
+                $body='mi2.'.str_replace('-','',$invoice).'.'.$expires;
+                return ['url'=>'https://pay-dev.prisma.cat'.InvoicePaymentLinkService::PUBLIC_PATH.'#'.$body.'.'
+                    .hash_hmac('sha256',$body,InvoicePaymentLinkRuntime::key())];
+            });
+            return $result['url'];
+        }catch(SifException $e){if($e->getCode()===409)return null;throw $e;}
+    }
+    private static function invoiceExpiry(array $f):int
+    {
+        $day=substr((string)($f['DATA_EMISSIO']??''),0,10);
+        $date=\DateTimeImmutable::createFromFormat('!Y-m-d',$day,new \DateTimeZone('Europe/Madrid'));
+        if(!$date||$date->format('Y-m-d')!==$day)throw SifException::conflict('Invalid independent invoice issue date');
+        return $date->modify('+30 days')->getTimestamp();
+    }
+    private static function publicInvoiceCheckout(PDO $db,array $identity,bool $start,?string $reviewedAmount):array
+    {
+        if(!self::enabled(self::COLLECT))throw SifException::unavailable('Independent collection invitation disabled');
+        return (new TransactionRunner($db))->run(function(PDO $tx)use($identity,$start,$reviewedAmount):array{
+            $invoice=$identity['uuid'];$f=self::invoice($tx,$invoice);
+            if(self::invoiceExpiry($f)!==$identity['expires']||$identity['expires']<=time()
+                ||!is_string($f['CREATED_BY']??null)||$f['CREATED_BY']==='')
+                throw SifException::conflict('Independent invoice invitation changed');
+            $balance=self::outstanding($tx,$f);
+            if($start&&$reviewedAmount!==$balance)throw SifException::conflict('Payment amount changed; open the invitation again');
+            if(StrictMoneyCents::parse($balance)<=0)throw SifException::conflict('Invoice has no outstanding amount');
+            // Stable command per signed invitation. A retired or uncertain
+            // attempt must be reconciled by staff, not replaced by a click.
+            $h=hash('sha256','MANUAL_INDEPENDENT_PUBLIC|'.$invoice.'|'.$identity['expires']);
+            $command=substr($h,0,8).'-'.substr($h,8,4).'-4'.substr($h,13,3).'-8'.substr($h,17,3).'-'.substr($h,20,12);
+            $result=['invoice_number'=>$f['NUM_VISIBLE'],'invoice_numbers'=>[$f['NUM_VISIBLE']],'amount'=>$balance];
+            if(!$start)$result+=self::publicDescription((new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($tx,$invoice)['payload']);
+            foreach(self::rows($tx,self::COLLECT,$invoice,true) as $i){
+                $snap=json_decode($i['SNAPSHOT_JSON'],true,32,JSON_THROW_ON_ERROR);
+                if(($snap['command_id']??null)!==$command)continue;
+                $status=self::status($tx,$i,$f['CREATED_BY'],true);
+                if($status['status']!=='TPV_PENDING'||!is_array($status['checkout']??null)||$i['EXPECTED_AMOUNT']!==$balance)
+                    throw SifException::conflict('Original public payment must be reconciled');
+                return $result+['resumed'=>true]+($start?['checkout'=>$status['checkout']]:[]);
+            }
+            InvoicePaymentReservationGuard::assertAvailable($tx,$invoice);
+            if(!$start)return $result;
+            $reserved=self::reserve($tx,self::COLLECT,$invoice,$f['CREATED_BY'],$balance,['command_id'=>$command,'invoice_uuid'=>$invoice],true);
+            return $result+['checkout'=>$reserved['checkout']];
+        });
+    }
+
+    private static function publicDescription(array $payload):array
+    {
+        return ['billing_name'=>(string)($payload['billing']['name']??''),
+            'formation_lines'=>array_map(static fn(array $line):array=>['concept'=>(string)($line['concept']??''),
+                'detail'=>str_starts_with((string)($line['detail']??''),'Realitzat per: ')?explode("\n",(string)$line['detail'],2)[0]:''],
+                $payload['lines']??[])];
+    }
+
     public function issueFromIntentSnapshot(PDO $db,string $order,array $snapshot):array {
         TransitionalBusinessRuntime::assertDatabase($db,'sif');
         if(getenv('SIF_ENV')!=='development')throw SifException::unavailable('Independent TPV DEV only');
