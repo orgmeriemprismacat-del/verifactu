@@ -197,7 +197,7 @@ final class Uc004MultilineCreditOwner
         $ledger=Uc004NonNativeCompensationLedger::read($db,$invoice,$family);
         $target=$ledger['targets'][$id]??null;
         if($target===null)throw SifException::conflict('UC004 compensation member is not on the destination invoice');
-        $pending=$target['due']-$target['paid'];
+        $pending=max(0,$target['due']-$target['paid']);
         if(!$replay&&isset($payload['amount'])){
             $amount=Uc004MultilineEconomicPlan::cents($payload['amount']);
             if($amount<=0||$amount>$pending)throw SifException::conflict('UC004 compensation exceeds selected member outstanding amount');
@@ -224,7 +224,8 @@ final class Uc004MultilineCreditOwner
         Uc004MultilineWebProjection::assertSharedAcknowledged($db,$a);
         Uc004MultilineWebProjection::assertNativeFunds($db,$a,$id);
         (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$id]);
-        RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$credit);
+        $proof=RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$credit);
+        Uc004MultilineUsocQuota::assertCompensation($db,$a,$id,$credit,$proof);
         return Uc004MultilineEconomicPlan::charge($a['targets'],$a['state']['balances'],$a['state']['paid'],$amount,[$target=>$amount]);
     }
 }

@@ -675,6 +675,7 @@ final class PaymentRepository
             if (\Prisma\Sif\Service\GroupedUc004Coverage::isShared($db,$uuidFactura,true)){
                 $members=\Prisma\Sif\Service\GroupedUc004Coverage::readAll($db,$uuidFactura,true);
                 if(isset(reset($members)['ORIGINAL_TOTAL'])){
+                    if(\Prisma\Sif\Service\Uc004NonNativeCompensationLedger::assertCorrectedApplication($db,$uuidFactura,$payload,$requestedCents))continue;
                     $paid=\Prisma\Sif\Service\GroupedUc004Coverage::paidByMember($db,$uuidFactura,$members,true,$original);
                     if($original!==null){
                         // Corrected ordinary members retain their own net capacity.

@@ -65,6 +65,41 @@ final class Uc004MultilineUsocQuota
             throw SifException::conflict('UC004 funded student requires its USOC receipt owner');
     }
 
+    /** Only the student's own approved monetary credit may satisfy the
+     * frozen student quota. Never send the entity quota through this route. */
+    public static function assertCompensation(PDO $db,array $account,int $id,array $credit,array $proof):void
+    {
+        $binding=self::binding($db,$account,$id);
+        if($binding===null)return;
+        $t=$account['targets']['M:'.$id];
+        $norm=static fn($v)=>strtoupper((string)preg_replace('/[\s.\-]/u','',(string)$v));
+        if($credit['HOLDER_TYPE']!=='PERSON'||empty($credit['HOLDER_NIF_CIF'])
+            ||$norm($credit['HOLDER_NIF_CIF'])!==$norm($account['billing']['nif'])
+            ||$t['total']!==Uc004MultilineEconomicPlan::cents($binding['quote']['student_amount'])
+            ||$account['state']['balances']['M:'.$id]['total']!==$t['total']
+            ||Uc004MultilineCreditOwner::approvedCreditOwner($db,$credit,$proof['original_receipts'])===null)
+            throw SifException::conflict('UC004 USOC compensation requires approved student credit and unchanged quota');
+    }
+
+    /** At this point the account journal and the physical fund lots were
+     * verified. Re-check the approved credit provenance on recovery too. */
+    private static function qualifyingReceipt(PDO $db,array $account,int $id):?string
+    {
+        $key='M:'.$id;$receipt=null;
+        foreach($account['events'] as $event){
+            if(!isset($event['allocations'][$key]))continue;
+            if($event['kind']==='CHARGE')$receipt=$event['uuid'];
+            elseif($event['kind']==='COMPENSATION'){
+                $credit=InvoicePaymentLinkService::one($db,'SELECT * FROM credit_balance WHERE UUID_CREDIT=? FOR UPDATE',[$event['credit_uuid']]);
+                if(!$credit)throw SifException::conflict('UC004 USOC compensation credit disappeared');
+                $proof=RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$credit);
+                self::assertCompensation($db,$account,$id,$credit,$proof);
+                $receipt=$event['uuid'];
+            }
+        }
+        return $receipt;
+    }
+
     public static function verify(PDO $sif,PDO $web,array $account,int $id,bool $allowCreate):array
     {
         if(!$sif->inTransaction())throw SifException::conflict('UC004 USOC binding needs FLOW transaction');
@@ -104,8 +139,7 @@ final class Uc004MultilineUsocQuota
             $cases->requireForEntityInvoice($db,$id,$idpag,$account['uuid'],$quote['student_amount'],$quote['entity_amount']);
             (new UsocCaseReconciler($cases))->reconcile($db,$id,$idpag);
         }elseif($state['unchanged']&&$state['status']==='PAID'){
-            $receipt=null;
-            foreach($account['events'] as $event)if($event['kind']==='CHARGE'&&isset($event['allocations'][$key]))$receipt=$event['uuid'];
+            $receipt=self::qualifyingReceipt($db,$account,$id);
             if($receipt===null)throw SifException::conflict('UC004 funded quota lacks real collected receipt');
             $cases->recordStudentInvoice($db,$id,$idpag,$account['uuid'],$quote['student_amount'],$quote['entity_amount'],$receipt);
         }

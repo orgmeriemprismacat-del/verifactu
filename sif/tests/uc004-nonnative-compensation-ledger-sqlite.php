@@ -19,7 +19,7 @@ foreach([
 'factura(UUID_FACTURA TEXT PRIMARY KEY,ESTAT_FACTURA TEXT,TIPUS_FACTURA TEXT,TIPUS_SERIE TEXT,TOTAL TEXT,IDEMPOTENCY_KEY TEXT)',
 'factura_linia(ID INTEGER PRIMARY KEY,UUID_FACTURA TEXT,ORDRE INT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,TOTAL TEXT)',
 'factura_rectificacio(UUID_FACTURA_RECTIFICADA TEXT,UUID_FACTURA_RECTIFICATIVA TEXT)',
-'fact_rels(UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,ID_FACTURA_LINIA INT,IDPAG INT)',
+'fact_rels(UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,ID_FACTURA_LINIA INT,IDPAG INT,RELATION_TYPE TEXT)',
 'operation_line_invoice_link(FACTURA_LINE_ID INT,UUID_LINE TEXT,LINK_TYPE TEXT,LINKED_AMOUNT TEXT)',
 'commercial_operation_line(UUID_LINE TEXT,UUID_OPERATION TEXT,SNAPSHOT_JSON TEXT,NET_AMOUNT TEXT,ORDRE INT)',
 'commercial_operation(UUID_OPERATION TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,NET_AMOUNT TEXT)',
@@ -71,7 +71,7 @@ $db->prepare("INSERT INTO commercial_operation_line VALUES('pack-b','pack-op',?,
 $db->exec("INSERT INTO operation_line_invoice_link VALUES(1,'pack-a','MATERIALISED_AS','80.00'),(3,'pack-b','MATERIALISED_AS','100.00')");
 check(Ledger::family($db,'inv',true),['operation'=>'pack-op','kind'=>'PACK','idpag'=>901,'source_id'=>42,'ids'=>[11,12]],'PACK owner derived from both immutable net links');
 $family=Ledger::family($db,'inv',true);
-$db->exec("INSERT INTO fact_rels VALUES('inv','PACK','42',NULL,901)");
+$db->exec("INSERT INTO fact_rels VALUES('inv','PACK','42',NULL,901,'ORIGIN')");
 $db->exec("INSERT INTO payment_transaction VALUES('p','CHARGE','CONFIRMED','60.00','2026-12-28')");
 $db->exec("INSERT INTO payment_allocation VALUES(1,'p','inv','60.00','INVOICE_PAYMENT')");
 $db->exec("INSERT INTO enrollment_fund_movement VALUES(1,'m1','EXTERNAL_ALLOCATION','p','inv',1,NULL,11,'20.00','EUR',NULL,'pack-op'),(2,'m2','EXTERNAL_ALLOCATION','p','inv',3,NULL,12,'40.00','EUR',NULL,'pack-op')");
@@ -94,5 +94,71 @@ $db->exec("DELETE FROM shared_receipt_fund_ownership WHERE UUID_MOVEMENT='m2'");
 reject(fn()=>Ledger::read($db,$invoice,$family),'PACK root rejects an unowned commercial lot');
 $db->exec("UPDATE operation_line_invoice_link SET LINKED_AMOUNT='81.00' WHERE UUID_LINE='pack-a'");
 reject(fn()=>Ledger::family($db,$invoice['UUID_FACTURA'],true),'commercial linked net cannot differ from member fiscal net');
+// A corrected member's excess never pays the other member's pending amount.
+$corrected=['targets'=>[11=>['due'=>2000,'paid'=>4000],12=>['due'=>6000,'paid'=>2500]],'corrected'=>true];
+check(Ledger::pending($corrected),3500,'rectified pending is member-specific, never header net');
+$command=['movement_type'=>'COMPENSATION','amount'=>'35.00','target_enrollment_id'=>12,
+    'allocations'=>[['uuid_factura'=>$invoice['UUID_FACTURA'],'allocation_type'=>'CREDIT_COMPENSATION','amount'=>'35.00']]];
+reject(fn()=>Ledger::assertCorrectedApplication($db,$invoice['UUID_FACTURA'],$command,3500),'generic compensation has no corrected writer capability');
+$scope=['destination_ledger'=>$corrected,'member_pending'=>3500,'enrollment'=>12];
+$result=Ledger::withApplication($db,$scope,$command,function()use($db,$invoice,$command){
+    check(Ledger::assertCorrectedApplication($db,$invoice['UUID_FACTURA'],$command,3500),true,'reviewed corrected application admits exact original root and member');
+    reject(fn()=>Ledger::assertCorrectedApplication($db,$invoice['UUID_FACTURA'],$command,3501),'cannot exceed selected member capacity');
+    reject(fn()=>Ledger::assertCorrectedApplication($db,$invoice['UUID_FACTURA'],array_replace($command,['target_enrollment_id'=>11]),3500),'cannot change reviewed participant');
+    return ['ok'=>true];
+});
+check($result,['ok'=>true],'corrected writer returns original terminal result');
+reject(fn()=>Ledger::assertCorrectedApplication($db,$invoice['UUID_FACTURA'],$command,3500),'corrected capability cleared after transaction callback');
 $db->rollBack();
-echo "10 PASS / 0 FAIL (UC004 non-native member ledger)\n";
+// Exercise a real signed legacy grouped original and a confirmed partial
+// correction chain in the SQL reader, including substitution and tampering.
+foreach([
+    'ALTER TABLE factura ADD COLUMN IDEMPOTENCY_PAYLOAD_HASH TEXT',
+    'ALTER TABLE factura ADD COLUMN EMESA_ABANS_COBRAMENT INT',
+    'ALTER TABLE factura_linia ADD COLUMN CONCEPTE TEXT',
+    'ALTER TABLE factura_linia ADD COLUMN DETALL TEXT',
+    'ALTER TABLE factura_rectificacio ADD COLUMN MODE_RECTIFICACIO TEXT',
+    'CREATE TABLE billing_profile_history(SUBJECT_TYPE TEXT,SUBJECT_ID TEXT,VERSION_NO INT,SNAPSHOT_HASH TEXT,BILLING_SNAPSHOT_JSON TEXT)',
+    'CREATE TABLE sif_audit_event(RESOURCE_TYPE TEXT,RESOURCE_ID TEXT,ACTION TEXT,RESULT TEXT,AFTER_HASH TEXT,CHANGESET_JSON TEXT)',
+    'CREATE TABLE factura_registres(UUID_FACTURA TEXT,TIPUS_REGISTRE TEXT,PAYLOAD_JSON TEXT,FISCAL_ORDER INT)',
+    'CREATE TABLE invoice_before_payment_coverage(UUID_FACTURA TEXT,SOURCE_TYPE TEXT,SOURCE_ID TEXT,IDEMPOTENCY_KEY TEXT)'
+] as $sql)$db->exec($sql);
+$db->beginTransaction();
+$rows=[];
+foreach([[51,'Anna','Garcia','100.00'],[52,'Pol','Fernandez','80.00']] as [$id,$n,$c,$amount])
+    $rows[]=['ID'=>$id,'INSC_CURS'=>'0','FACTURA_RELACIONADA'=>null,'PAGAMENT'=>'0.00','A_PAGAR'=>$amount,
+        'ANY'=>2027,'MES'=>1,'CURS'=>'TEL','NOM_CURS'=>'Curs','NOM'=>$n,'COGNOMS'=>$c,'IDPAG'=>$id+100];
+$b=['entity_id'=>7,'name'=>'Entitat','nif'=>'12345678Z','address'=>'Carrer','cp'=>'08001','city'=>'Barcelona','province'=>'Barcelona','country'=>'ES'];
+$p=(new \Prisma\Sif\Service\InvoiceBeforePaymentPayloadBuilder())->build(
+    (new \Prisma\Sif\Service\InvoiceBeforePaymentServerPayloadAssembler())->buildInput($rows,$b,['fiscal_year'=>2026,'additional_detail'=>'']));
+$hash=(new \Prisma\Sif\Service\PayloadIdempotencyValidator())->calculateHash($p);
+$db->prepare("INSERT INTO factura VALUES('group','ISSUED','F1','A','180.00',?,?,1)")->execute([$p['idempotency_key'],$hash]);
+$db->prepare("INSERT INTO factura_linia VALUES(90,'group',1,'CURS',NULL,'180.00',?,?)")->execute([$p['lines'][0]['concept'],$p['lines'][0]['detail']]);
+$db->prepare("INSERT INTO billing_profile_history VALUES('FACTURA','group',1,?,?)")->execute([$hash,json_encode($p)]);
+$db->prepare("INSERT INTO sif_audit_event VALUES('FACTURA','group','CONFIRM_FISCAL_SNAPSHOT','SUCCEEDED',?,NULL)")->execute([$hash]);
+$db->prepare("INSERT INTO factura_registres VALUES('group','ALTA',?,1)")->execute([json_encode($p)]);
+foreach($p['relations'] as $r){
+    $db->prepare("INSERT INTO fact_rels VALUES('group','INSCRIPCIO',?,90,?,'ORIGIN')")->execute([$r['source_id'],$r['idpag']]);
+    $db->prepare("INSERT INTO invoice_before_payment_coverage VALUES('group','INSCRIPCIO',?,?)")->execute([$r['source_id'],$p['idempotency_key']]);
+}
+$invoice=['UUID_FACTURA'=>'group','ESTAT_FACTURA'=>'ISSUED','TIPUS_FACTURA'=>'F1','TIPUS_SERIE'=>'A','TOTAL'=>'180.00'];
+foreach(['DIFERENCIES','SUBSTITUCIO'] as $mode){
+    $db->exec('SAVEPOINT correction');
+    $v=$mode==='DIFERENCIES'?'-40.00':'140.00';
+    $tax=['total'=>$v,'iva_regim'=>'EXEMPT','iva_import'=>'0.00','exemption_reason'=>'E1'];
+    $corr=['rectification'=>['mode'=>$mode],'totals'=>$tax,'lines'=>[$tax]];
+    $proof=\Prisma\Sif\Service\GroupedUc004Coverage::correctionPlan('group',[51=>'100.00',52=>'80.00'],[['id_insc'=>51,'final_amount'=>'60.00']],$corr);
+    $db->prepare("INSERT INTO factura VALUES('correction','ISSUED','R1','R',?,'rect',NULL,0)")->execute([$v]);
+    $db->prepare("INSERT INTO factura_rectificacio VALUES('group','correction',?)")->execute([$mode]);
+    $db->prepare("INSERT INTO factura_registres VALUES('correction','ALTA',?,2)")->execute([json_encode(['uuid_factura'=>'correction','grouped_uc004_correction'=>$proof]+$corr)]);
+    $db->prepare("INSERT INTO sif_audit_event VALUES('FACTURA','correction','RECTIFICATION_CONFIRM','SUCCEEDED',NULL,?)")->execute([json_encode(['grouped_uc004_correction'=>$proof,'classification'=>['correction_fingerprint'=>'test']])]);
+    $status=$mode==='SUBSTITUCIO'?'RECTIFIED':'ISSUED';$invoice['ESTAT_FACTURA']=$status;
+    $db->prepare("UPDATE factura SET ESTAT_FACTURA=? WHERE UUID_FACTURA='group'")->execute([$status]);
+    $ledger=Ledger::read($db,$invoice);
+    check([$ledger['corrected'],Ledger::pending($ledger),$ledger['targets'][51]['line']], [true,14000,90], $mode.' effective signed member capacity on original F1');
+    $db->exec("DELETE FROM sif_audit_event WHERE ACTION='RECTIFICATION_CONFIRM'");
+    reject(fn()=>Ledger::read($db,$invoice),$mode.' without durable confirmation refused');
+    $db->exec('ROLLBACK TO correction');$db->exec('RELEASE correction');
+}
+$db->rollBack();
+echo "21 PASS / 0 FAIL (UC004 non-native member ledger)\n";

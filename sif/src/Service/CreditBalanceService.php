@@ -327,9 +327,10 @@ final class CreditBalanceService
         return $this->transactions->run(function (\PDO $db) use ($uuidCredit, $uuidFactura, $input): array {
             [$credit, $invoice, $payload] = $this->lockedCompensationContext($db, $uuidCredit, 'uuid', $uuidFactura, $input);
             $native=Uc004MultilineCreditOwner::locked($db,$invoice['UUID_FACTURA']);
-            $this->assertCreditCanBeApplied($db, $credit, $invoice, $payload['amount'],$native);
+            $ordinary=null;
             if($native!==null)Uc004MultilineCreditOwner::application($db,$native,$credit,$payload);
             else $ordinary=Uc004MultilineCreditOwner::ordinaryDestination($db,$credit,$invoice,$payload);
+            $this->assertCreditCanBeApplied($db,$credit,$invoice,$payload['amount'],$native,$ordinary);
             if (isset($payload['target_enrollment_id'])) {
                 if(isset($ordinary))$this->funds->findNetInvoiceLineForInscription($db, $uuidFactura, $payload['target_enrollment_id']);
                 else $this->funds->findInvoiceLineForInscription($db, $uuidFactura, $payload['target_enrollment_id']);
@@ -344,7 +345,7 @@ final class CreditBalanceService
                 'source_type' => $credit['SOURCE_TYPE'],
                 'uuid_factura_origen' => $credit['UUID_FACTURA_ORIGEN'] ?? null,
                 'import_disponible' => $credit['IMPORT_DISPONIBLE'],
-                'invoice_outstanding' => $native===null?$this->credits->invoiceOutstandingAmount($db,$uuidFactura):GroupedUc004Coverage::money(array_sum($native['state']['pending'])),
+                'invoice_outstanding' => $this->outstanding($db,$invoice,$native,$ordinary),
                 'review_after' => $credit['REVIEW_AFTER'] ?? null,
                 'review_required' => $this->creditReviewRequired($credit),
                 'context_hash' => $this->compensationContextHash($db, $credit, $invoice,$payload['target_enrollment_id']??null,$payload['amount']),
@@ -465,11 +466,11 @@ final class CreditBalanceService
         $ordinary=Uc004MultilineCreditOwner::ordinaryDestination($db,$credit,$invoice,$payload,$existing!==null);
         if($ordinary!==null&&$existing===null&&!isset($input['expected_context_hash']))
             throw SifException::conflict('UC004 ordinary compensation requires a reviewed preview');
-        $result=$this->applyLocked($db,$credit,$invoice,$payload,$input,null);
+        $result=Uc004NonNativeCompensationLedger::withApplication($db,$ordinary??[],$payload,fn()=> $this->applyLocked($db,$credit,$invoice,$payload,$input,null,$ordinary));
         return $ordinary===null?$result:$result+($ordinary['family']===null?['uc004_ordinary_projection_required'=>true]:['uc004_specialist_projection_required'=>true]);
     }
 
-    private function applyLocked(\PDO $db,array $credit,array $invoice,array $payload,array $input,?array $native):array
+    private function applyLocked(\PDO $db,array $credit,array $invoice,array $payload,array $input,?array $native,?array $ordinary=null):array
     {
         $existing = $this->payments->findByIdempotencyKey(
             $db,
@@ -495,7 +496,7 @@ final class CreditBalanceService
             $db,
             $credit,
             $invoice,
-            $payload['amount'],$native
+            $payload['amount'],$native,$ordinary
         );
         $this->assertCreditReviewed($credit, $input);
         $this->assertCompensationContext($db, $credit, $invoice, $input,$payload['target_enrollment_id']??null,$payload['amount']);
@@ -542,6 +543,9 @@ final class CreditBalanceService
             $credit,
             $payload['amount']
         );
+
+        if($ordinary['destination_ledger']['corrected']??false)
+            GroupedUc004Coverage::refreshEconomicProjection($db,$invoice['UUID_FACTURA']);
 
         return [
             'ok' => true,
@@ -678,9 +682,9 @@ final class CreditBalanceService
         );
     }
 
-    private function assertCreditCanBeApplied(\PDO $db, array $credit, array $invoice, string $amount, ?array $native=null): void
+    private function assertCreditCanBeApplied(\PDO $db, array $credit, array $invoice, string $amount, ?array $native=null,?array $ordinary=null): void
     {
-        if ((!in_array($invoice['ESTAT_FACTURA']??'', $native===null?['ISSUED']:['ISSUED','RECTIFIED'],true))
+        if ((!in_array($invoice['ESTAT_FACTURA']??'', ($native===null&&!($ordinary['destination_ledger']['corrected']??false))?['ISSUED']:['ISSUED','RECTIFIED'],true))
             || ($invoice['TIPUS_SERIE'] ?? '') === 'R'
             || str_starts_with((string) ($invoice['TIPUS_FACTURA'] ?? ''), 'R')) {
             throw SifException::conflict('Credit compensation requires an active issued invoice');
@@ -695,10 +699,17 @@ final class CreditBalanceService
             throw SifException::validation('Compensation amount exceeds available credit');
         }
 
-        $outstanding = $native===null?$this->credits->invoiceOutstandingAmount($db, (string) $invoice['UUID_FACTURA']):GroupedUc004Coverage::money(array_sum($native['state']['pending']));
+        $outstanding = $this->outstanding($db,$invoice,$native,$ordinary);
         if ($amountCents > $this->cents($outstanding)) {
             throw SifException::validation('Compensation amount exceeds invoice outstanding amount');
         }
+    }
+
+    private function outstanding(\PDO $db,array $invoice,?array $native,?array $ordinary):string
+    {
+        if($native!==null)return GroupedUc004Coverage::money(array_sum($native['state']['pending']));
+        if($ordinary!==null)return GroupedUc004Coverage::money(Uc004NonNativeCompensationLedger::pending($ordinary['destination_ledger']));
+        return $this->credits->invoiceOutstandingAmount($db,(string)$invoice['UUID_FACTURA']);
     }
 
     private function assertCreditHolderMatchesInvoice(

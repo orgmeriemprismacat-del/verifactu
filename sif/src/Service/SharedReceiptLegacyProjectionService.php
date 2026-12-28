@@ -319,9 +319,10 @@ final class SharedReceiptLegacyProjectionService
                     $roots[$uuid][$id]=true;
                 }
                 foreach($a['events'] as $event){
-                    if($event['kind']!=='CHARGE')continue;
+                    if(!in_array($event['kind'],['CHARGE','COMPENSATION','REFUND'],true))continue;
                     $nativeCharges[$event['uuid']]=($nativeCharges[$event['uuid']]??0)+$event['amount'];
-                    if($event['uuid']===$payment&&array_filter(array_keys($event['allocations']),static fn($key)=>str_starts_with($key,'M:'))!==[])$seenPayment=true;
+                    $keys=$event['kind']==='REFUND'?array_column($event['refunds'],'target'):array_keys($event['allocations']);
+                    if($event['uuid']===$payment&&array_filter($keys,static fn($key)=>str_starts_with($key,'M:'))!==[])$seenPayment=true;
                 }
             }
             // No unbound member, no orphan operation receipt, and no
@@ -376,7 +377,7 @@ final class SharedReceiptLegacyProjectionService
                         throw SifException::conflict('UC004 partition receipt crosses commercial families');
                     $sums+=$n;if(isset($roots[$root]))$nativeSum+=$n;
                 }
-                if(($receipt['TIPUS_MOVIMENT']??null)!=='CHARGE'||$receipt['ESTAT']!=='CONFIRMED'
+                if(!in_array($receipt['TIPUS_MOVIMENT']??null,['CHARGE','COMPENSATION','REFUND'],true)||$receipt['ESTAT']!=='CONFIRMED'
                     ||$sums!==$this->cents($receipt['IMPORT'])||$nativeSum!==$amount)
                     throw SifException::conflict('UC004 partition receipt does not conserve its allocation');
             }
@@ -440,12 +441,24 @@ final class SharedReceiptLegacyProjectionService
                             $nativeBefore[$id]['paid']=($nativeBefore[$id]['paid']??0)+$images['before']['paid'];
                         }
                     }
+                    // A completed mixed return can reduce the historical
+                    // part. Reconstruct its exact pre-receipt net rather than
+                    // using a monotone collection baseline for a refund.
+                    $legacyRefunds=[];
+                    if($payment!==null){
+                        $receipt=InvoicePaymentLinkService::one($sif,'SELECT TIPUS_MOVIMENT FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE',[$payment]);
+                        if(($receipt['TIPUS_MOVIMENT']??null)==='REFUND')foreach(InvoicePaymentLinkService::rows($sif,"SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE='REFUND_EXIT' FOR UPDATE",[$payment]) as $lot){
+                            if(!isset($fresh['legacy_roots'][$lot['UUID_FACTURA']]))continue;
+                            $anchor=Uc004NonNativeCompensationLedger::refundAnchor($sif,$lot,$family['operation']);
+                            $legacyRefunds[$anchor['id']]=($legacyRefunds[$anchor['id']]??0)-$anchor['proof']['delta'];
+                        }
+                    }
                     $count=0;$fully=true;$enrollments=[];
                     foreach($fresh['targets'] as $id=>$target){
                         $r=$rows[$id];$legacy=$fresh['legacy_targets'][$id]??['cap'=>0,'paid'=>0];
                         $rootIds=array_merge(array_keys($fresh['roots']),array_keys($fresh['legacy_roots']));
                         foreach(InvoicePaymentLinkService::rows($sif,'SELECT UUID_FACTURA,MOVEMENT_TYPE,UUID_OPERATION FROM enrollment_fund_movement WHERE ID_INSC_DESTI=? OR ID_INSC_ORIGEN=? FOR UPDATE',[$id,$id]) as $lot){
-                            if(isset($fresh['legacy_roots'][$lot['UUID_FACTURA']])&&($lot['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||$lot['UUID_OPERATION']!==$family['operation']))
+                            if(isset($fresh['legacy_roots'][$lot['UUID_FACTURA']])&&(!in_array($lot['MOVEMENT_TYPE'],['EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION','REFUND_EXIT'],true)||($lot['UUID_OPERATION']!==$family['operation']&&!($lot['MOVEMENT_TYPE']==='REFUND_EXIT'&&$lot['UUID_OPERATION']===null))))
                                 throw SifException::conflict('UC004 historical commercial fund is unverified');
                             if(!in_array($lot['UUID_FACTURA'],$rootIds,true)){
                                 if(!is_string($lot['UUID_FACTURA'])||Uc004MultilineWebProjection::closedMemberRoot($sif,$lot['UUID_FACTURA'],$id)===null)
@@ -458,7 +471,9 @@ final class SharedReceiptLegacyProjectionService
                         // Existing legacy projector is monotone. Native
                         // before/after comes only from durable per-root ACK.
                         if(!in_array($due,[$oldDue,$target['cap']],true)
-                            ||($paid!==$target['paid']&&($paid<$oldPaid||$paid>$oldPaid+$legacy['paid']))
+                            ||($paid!==$target['paid']&&(isset($legacyRefunds[$id])?
+                                $paid!==$oldPaid+$legacy['paid']+$legacyRefunds[$id]:
+                                ($paid<$oldPaid||$paid>$oldPaid+$legacy['paid'])))
                             ||($r['INSC CURS']==='X'&&($target['cap']!==0||$target['paid']!==0)))
                             throw SifException::conflict('UC004 shared partition WEB baseline changed');
                         $settled=$target['cap']>0&&$target['paid']===$target['cap'];$date=null;
@@ -564,10 +579,14 @@ final class SharedReceiptLegacyProjectionService
               AND fl.UUID_FACTURA = fm.UUID_FACTURA
              LEFT JOIN operation_line_invoice_link l ON l.FACTURA_LINE_ID = fl.ID
              LEFT JOIN commercial_operation_line col ON col.UUID_LINE = l.UUID_LINE
-             WHERE fm.UUID_OPERATION = ?
+             WHERE fm.UUID_OPERATION = ? OR (fm.MOVEMENT_TYPE=\'REFUND_EXIT\' AND fm.UUID_FACTURA IN (
+                SELECT DISTINCT fl2.UUID_FACTURA FROM commercial_operation_line c2
+                JOIN operation_line_invoice_link l2 ON l2.UUID_LINE=c2.UUID_LINE
+                JOIN factura_linia fl2 ON fl2.ID=l2.FACTURA_LINE_ID WHERE c2.UUID_OPERATION=?
+             ))
              ORDER BY fm.ID'
         );
-        $lotStmt->execute([$uuidOperation]);
+        $lotStmt->execute([$uuidOperation,$uuidOperation]);
         $lots = []; $nativeAccounts=[];$partitionPaid=[];$adjustmentProofs=[];
         foreach ($lotStmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             $invoice=(string)$row['UUID_FACTURA'];
@@ -587,6 +606,15 @@ final class SharedReceiptLegacyProjectionService
             }
             $id=$this->canonicalPositiveId($row['ID_INSC_DESTI']);
             $movement=$row['MOVEMENT_TYPE'];
+            $contextualRefund=$movement==='REFUND_EXIT'&&$row['ID_FACTURA_LINIA']===null;
+            if($contextualRefund){
+                if($id===null||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled())
+                    throw SifException::conflict('Historical refund specialist context unavailable');
+                $refund=InvoicePaymentLinkService::one($sifDb,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE',[$row['UUID_MOVEMENT']]);
+                $anchor=Uc004NonNativeCompensationLedger::refundAnchor($sifDb,$refund,$uuidOperation);
+                $row['ID_FACTURA_LINIA']=$anchor['line'];$row['FISCAL_SOURCE_TYPE']='INSCRIPCIO';$row['FISCAL_SOURCE_ID']=$anchor['id'];
+                $row['LINE_OPERATION']=$uuidOperation;$row['LINK_TYPE']='MATERIALISED_AS';
+            }
             if($movement!=='EXTERNAL_ALLOCATION'){
                 if(getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()||!$sifDb->inTransaction()
                     ||!in_array($movement,['COMPENSATION_ALLOCATION','REFUND_EXIT'],true)||$id===null
@@ -594,8 +622,8 @@ final class SharedReceiptLegacyProjectionService
                     throw SifException::conflict('Shared historical adjustment requires a verified specialist owner');
                 $m=InvoicePaymentLinkService::one($sifDb,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE',[$row['UUID_MOVEMENT']]);
                 $n=$this->cents($row['IMPORT']);$line=$this->canonicalPositiveId($row['ID_FACTURA_LINIA']);
-                if(!$m||$line===null||$m['UUID_OPERATION']!==$uuidOperation||$m['UUID_FACTURA']!==$invoice
-                    ||(int)$m['ID_FACTURA_LINIA']!==$line||$m['CURRENCY']!=='EUR'||$m['REVERSES_UUID_MOVEMENT']!==null
+                if(!$m||$line===null||($m['UUID_OPERATION']!==$uuidOperation&&!($contextualRefund&&$m['UUID_OPERATION']===null))||$m['UUID_FACTURA']!==$invoice
+                    ||(!$contextualRefund&&(int)$m['ID_FACTURA_LINIA']!==$line)||$m['CURRENCY']!=='EUR'||$m['REVERSES_UUID_MOVEMENT']!==null
                     ||isset($adjustmentProofs[$m['UUID_MOVEMENT']]))
                     throw SifException::conflict('Shared historical adjustment differs from its original lot');
                 Uc004NonNativeCompensationLedger::adjustment($sifDb,$m,$invoice,$id,$uuidOperation);

@@ -291,7 +291,12 @@ final class SharedRecipientScopeRepository
                     $funds=$this->all($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID FOR UPDATE',[$uuidPayment]);
                     foreach($funds as $fund){
                         $f=$fund['UUID_FACTURA'];$line=(int)$fund['ID_FACTURA_LINIA'];
-                        $id=(int)$fund[$movement==='REFUND'?'ID_INSC_ORIGEN':'ID_INSC_DESTI'];$memberKey=$line.':'.$id;
+                        $id=(int)$fund[$movement==='REFUND'?'ID_INSC_ORIGEN':'ID_INSC_DESTI'];
+                        if($movement==='REFUND'&&$line===0){
+                            $anchor=\Prisma\Sif\Service\Uc004NonNativeCompensationLedger::refundAnchor($db,$fund,$uuidOperation);
+                            $line=$anchor['line'];
+                        }
+                        $memberKey=$line.':'.$id;
                         $mapping=$nativeLineMap[$memberKey]??$fiscalLineMap[$line]??null;
                         if(!$mapping||$mapping['uuid_factura']!==$f||$mapping['id_insc']!==$id
                             ||!isset($expected[$f])||$fund['MOVEMENT_TYPE']!==($movement==='REFUND'?'REFUND_EXIT':'COMPENSATION_ALLOCATION'))
@@ -320,6 +325,24 @@ final class SharedRecipientScopeRepository
                 foreach($allocations as $allocation){
                     $invoice=$allocation['UUID_FACTURA'];$amount=$this->cents($allocation['IMPORT_ASSIGNAT']);$event=null;
                     if(isset($native[$invoice]))foreach($native[$invoice]['events'] as $candidate)if($candidate['uuid']===$uuidPayment)$event=$candidate;
+                    if(!isset($native[$invoice])&&getenv('SIF_ENV')==='development'&&\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled()){
+                        if(isset($seen[$invoice])||!isset($invoiceMap[$invoice])||$amount<=0)
+                            throw SifException::conflict('Recipient mixed return has foreign fiscal root');
+                        $local=0;
+                        foreach($this->all($db,"SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND UUID_FACTURA=? AND MOVEMENT_TYPE='REFUND_EXIT' ORDER BY ID FOR UPDATE",[$uuidPayment,$invoice]) as $fund){
+                            $anchor=\Prisma\Sif\Service\Uc004NonNativeCompensationLedger::refundAnchor($db,$fund,$uuidOperation);
+                            $key=$anchor['line'].':'.$anchor['id'];$mapping=$fiscalLineMap[$anchor['line']]??null;
+                            if(!$mapping||$mapping['uuid_factura']!==$invoice||$mapping['id_insc']!==$anchor['id'])
+                                throw SifException::conflict('Recipient mixed return member anchor differs');
+                            $n=-$anchor['proof']['delta'];$local+=$n;$memberSum+=$n;
+                            $paidByLine[$mapping['uuid_line']]=($paidByLine[$mapping['uuid_line']]??0)-$n;
+                            $paidByInvoiceLine[$key]=($paidByInvoiceLine[$key]??0)-$n;
+                            $paidByInvoice[$invoice]=($paidByInvoice[$invoice]??0)-$n;
+                            $parts[]=['uuid_movement'=>$fund['UUID_MOVEMENT'],'uuid_factura'=>$invoice,'target'=>'M:'.$anchor['id'],'amount'=>$n,'proof'=>$anchor['proof']['proof']];
+                        }
+                        if($local!==$amount)throw SifException::conflict('Recipient mixed return historical amount differs');
+                        $seen[$invoice]=true;$sum+=$amount;continue;
+                    }
                     if(isset($seen[$invoice])||($event['kind']??null)!=='REFUND'||$event['amount']!==$amount)
                         throw SifException::conflict('Recipient return requires complete native member provenance');
                     $seen[$invoice]=true;$sum+=$amount;

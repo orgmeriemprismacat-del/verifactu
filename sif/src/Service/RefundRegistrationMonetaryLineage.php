@@ -89,6 +89,14 @@ final class RefundRegistrationMonetaryLineage
             'uuid_payment'=>$case['result']['uuid_payment'],'parts'=>$parts];
     }
 
+    /** Multiple fiscal origins or credit/direct targets can share one member.
+     * Keep the full approved scope even when the enrollment ID is identical. */
+    public static function needsReceiptPartition(array $scope):bool
+    {
+        return count($scope['parts']??[])>1
+            ||isset($scope['parts'][0]['uc004_entity_line']);
+    }
+
     /** Each cash debit must identify its complete committed UC028 receipt,
      * including the original owner/part. No balance is consumed here. */
     private function historicalCashRedemptions(array $entry):array
@@ -122,7 +130,7 @@ final class RefundRegistrationMonetaryLineage
             $result[$pay]=['record'=>$record,'payment'=>$payment,'allocations'=>$alloc,'receipt_movements'=>$moves,
                 'evidence_hash'=>$case['evidence_hash']];
             $scope=self::historicalRefundScope($case);
-            if(count(array_unique(array_column($scope['parts'],'source_enrollment_id')))>1)$result[$pay]['receipt_scope']=$scope;
+            if(self::needsReceiptPartition($scope))$result[$pay]['receipt_scope']=$scope;
             $seen[$pay]=true;
         }
         ksort($result);return $result;
