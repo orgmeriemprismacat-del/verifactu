@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/ConnexioIntranet.php';
 
 /** Read only after FULL scope, no attribution warning and the current editor ACL. */
 final class IntranetCourseTermsHistory
@@ -10,37 +11,50 @@ final class IntranetCourseTermsHistory
         'SENT'=>'Correu acceptat pel transport',
     ];
 
+    /** The selected WEB identity and IDPAG must agree before/after the INTRA read. */
+    private static function anchor(LegacyConnexioWeb|ConnexioWeb $web,int $id,string $dni): array
+    {
+        $prepare=$web instanceof ConnexioWeb ? $web->prepareIndependent(...) : $web->prepare(...);
+        $s=$prepare("SELECT i.IDPAG,i.DNI,c.NOM_CURS,i.ANY,i.MES,i.CURS
+            FROM inscripcions i JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
+            WHERE i.ID=? AND BINARY i.DNI=BINARY ? AND i.TIPUS_INSC='I' LIMIT 2");
+        if (!$s instanceof mysqli_stmt) throw new RuntimeException();
+        try {
+            if (!$s->bind_param('is',$id,$dni)||!$s->execute()||!$s->store_result()||$s->num_rows!==1
+                ||!$s->bind_result($idpag,$owner,$title,$year,$month,$course)||$s->fetch()!==true
+                ||(int)$idpag<1||$owner!==$dni) throw new RuntimeException();
+            return [(int)$idpag,$owner,$title,(string)$year,(string)$month,(string)$course];
+        } finally {$s->close();}
+    }
     public static function read(LegacyConnexioWeb|ConnexioWeb $web,int $id,string $dni): string
     {
+        $intra=null;
         try {
-            $prepare = $web instanceof ConnexioWeb ? $web->prepareIndependent(...) : $web->prepare(...);
-            $stmt=$prepare("SELECT t.created_at,t.command_json,t.result_json,t.mail_state,t.actor,
-                i.DNI,c.NOM_CURS,i.ANY,i.MES,i.CURS
-                FROM inscripcions i JOIN intra_course_terms t ON t.enrollment_id=i.ID AND t.idpag=i.IDPAG
-                JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
-                WHERE i.ID=? AND BINARY i.DNI=BINARY ? AND i.TIPUS_INSC='I'
-                ORDER BY t.created_at DESC,t.request_key DESC LIMIT 51");
-            if (!$stmt instanceof mysqli_stmt) throw new RuntimeException();
+            $anchor=self::anchor($web,$id,$dni);
+            [$idpag,$owner,$title,$year,$month,$course]=$anchor;
+            $identity=hash('sha256',json_encode([$owner,$title,$year,$month,$course],JSON_THROW_ON_ERROR));
+            $intra=new ConnexioIntranet();$intra->connectarBD();
+            $stmt=$intra->prepareIndependent("SELECT created_at,command_json,result_json,mail_state,actor
+                FROM intra_course_terms WHERE enrollment_id=? AND idpag=?
+                ORDER BY created_at DESC,request_key DESC LIMIT 51");
             try {
-                if (!$stmt->bind_param('is',$id,$dni) || !$stmt->execute()
-                    || !$stmt->bind_result($date,$command,$result,$mail,$actor,$owner,$title,$year,$month,$course)) {
-                    throw new RuntimeException();
-                }
-                $items=''; $rows=0; $limited=false;
+                if (!$stmt->bind_param('ii',$id,$idpag)||!$stmt->execute()
+                    ||!$stmt->bind_result($date,$command,$result,$mail,$actor)) throw new RuntimeException();
+                $items='';$rows=0;$limited=false;
                 while (($next=$stmt->fetch())===true) {
-                    if (++$rows>50) { $limited=true; continue; }
-                    $identity=hash('sha256',json_encode([$owner,$title,(string)$year,(string)$month,(string)$course],JSON_THROW_ON_ERROR));
+                    if (++$rows>50) {$limited=true;continue;}
                     $items.=self::item($date,json_decode($command,true,8,JSON_THROW_ON_ERROR),
                         json_decode($result,true,8,JSON_THROW_ON_ERROR),$mail,$identity,(string)$actor);
                 }
-                if ($next!==null) throw new RuntimeException();
+                if ($next!==null || self::anchor($web,$id,$dni)!==$anchor) throw new RuntimeException();
                 return $items===''?'':'<details class="w-100 text-start mb-2"><summary>Historial de condicions de pagament i recordatoris</summary><ol>'
                     .$items.'</ol>'.($limited?'<p class="small">Consulta limitada als 50 registres més recents.</p>':'').'</details>';
-            } finally { $stmt->close(); }
-        } catch (Throwable $e) {
-            error_log('INTRA_TERMS_HISTORY '.get_class($e));
+            } finally {$stmt->close();}
+        } catch(Throwable $e) {
+            error_log('INTRA_TERMS_HISTORY '.get_class($e).($e instanceof mysqli_sql_exception?' mysql_errno='.(int)$e->getCode():''));
+            // This history is optional; missing schema must not block payment data.
             return '<p class="small">Historial de gestions temporalment no disponible.</p>';
-        }
+        } finally {if ($intra!==null) $intra->desconectarBD();}
     }
 
     public static function item(string $date,array $cmd,array $result,string $mail,string $identity,string $actor=''): string

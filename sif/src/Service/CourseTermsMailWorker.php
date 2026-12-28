@@ -23,7 +23,8 @@ final class CourseTermsMailWorker
         if (getenv('SIF_ENV')!=='development' || getenv('SIF_COURSE_TERMS_DEV')!=='1'
             || getenv('SIF_COURSE_TERMS_MAIL_DEV')!=='1' || $web===$sif || $web->inTransaction()
             || $sif->inTransaction() || !$web->getAttribute(PDO::ATTR_AUTOCOMMIT)) throw new \LogicException();
-        $pick=self::run($web,"SELECT request_key,enrollment_id FROM intra_course_terms
+        CourseTermsStorage::assertTarget($web);
+        $pick=self::run($web,"SELECT request_key,enrollment_id FROM intra_dev.intra_course_terms
             WHERE mail_state='PENDING' ORDER BY created_at,request_key LIMIT 1",[])->fetch(PDO::FETCH_ASSOC);
         if (!$pick) return 'EMPTY';
         $id=(int)$pick['enrollment_id'];
@@ -35,7 +36,7 @@ final class CourseTermsMailWorker
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($sif,$id);
             if (!$web->beginTransaction()) throw new \RuntimeException();
             CourseTermsStorage::check($web);
-            $job=self::run($web,"SELECT * FROM intra_course_terms WHERE request_key=?
+            $job=self::run($web,"SELECT * FROM intra_dev.intra_course_terms WHERE request_key=?
                 AND enrollment_id=? AND mail_state='PENDING' FOR UPDATE",[$key,$id])->fetch(PDO::FETCH_ASSOC);
             if (!$job) return 'BUSY';
             $message=null;
@@ -73,14 +74,14 @@ final class CourseTermsMailWorker
             } catch (\DomainException|\InvalidArgumentException|\JsonException $e) {
                 $message=null;
             }
-            if (self::run($web,"UPDATE intra_course_terms SET mail_state='REVIEW'
+            if (self::run($web,"UPDATE intra_dev.intra_course_terms SET mail_state='REVIEW'
                 WHERE request_key=? AND mail_state='PENDING'",[$key])->rowCount()!==1
                 || !$sif->inTransaction() || !$web->commit()) throw new \RuntimeException();
             if (!$message) return 'REVIEW';
             // No requeue on timeout, crash or ambiguous acceptance. Reconcile by mail_digest.
             $receipt=($this->deliver)($message);
             if (!is_string($receipt) || !hash_equals($message['key'],$receipt)) return 'REVIEW';
-            return self::run($web,"UPDATE intra_course_terms SET mail_state='SENT'
+            return self::run($web,"UPDATE intra_dev.intra_course_terms SET mail_state='SENT'
                 WHERE request_key=? AND mail_digest=? AND mail_state='REVIEW'",[$key,$receipt])->rowCount()===1
                 ? 'SENT' : 'REVIEW';
         } finally {

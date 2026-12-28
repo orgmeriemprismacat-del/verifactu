@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/IntranetStudentPersonalEditor.php';
+require_once __DIR__.'/IntranetStudentAuditJournal.php';
 require_once __DIR__.'/IntranetConsultaInformacioCertificate.php';
 require_once __DIR__.'/IntranetConsultaInformacioPostal.php';
 
@@ -107,14 +108,11 @@ final class IntranetConsultaInformacioEdit
     public static function review(string $request): array
     {
         if (PHP_SAPI!=='cli'||!preg_match('/^[a-f0-9]{32}$/D',$request)) throw new RuntimeException('Operació no admesa',403);
+        $journal=IntranetStudentAuditJournal::open();
+        try {[$actor,$id,$fields,$nonce,$cipher,$outcome]=$journal->readModal($request);}
+        finally {$journal->desconectarBD();}
         $db=self::connect();
         try {
-            $stmt=self::execute($db->connexio,'SELECT actor,enrollment_id,fields_json,nonce_hex,encrypted_change,outcome
-                FROM intra_consulta_info_edit_audit WHERE request_key=? LIMIT 2','s',[$request]);
-            try {
-                if(!$stmt->store_result()||$stmt->num_rows!==1||!$stmt->bind_result($actor,$id,$fields,$nonce,$cipher,$outcome)||$stmt->fetch()!==true)
-                    throw new RuntimeException('Auditoria no disponible',503);
-            } finally {$stmt->close();}
             $payload=self::openEnvelope(self::secret(),$request,$actor,(int)$id,$fields,$nonce,$cipher);
             $result=['request'=>$request,'outcome'=>$outcome,'comparison'=>'LEGACY_ENVELOPE_NO_EFFECTS'];
             $effects=$payload['effects']??null;
@@ -162,14 +160,6 @@ final class IntranetConsultaInformacioEdit
                 || !$conn->query("SET SESSION sql_mode=CONCAT_WS(',',NULLIF(@@SESSION.sql_mode,''),'STRICT_ALL_TABLES')")) {
                 throw new RuntimeException('Edició de matrícula no disponible',503);
             }
-            $stage='AUDIT_JOURNAL';
-            $r=$conn->query("SELECT ENGINE FROM information_schema.TABLES
-                WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_consulta_info_edit_audit'");
-            if (!$r || $r->num_rows!==1 || ($r->fetch_row()[0]??null)!=='InnoDB') {
-                if ($r) $r->free();
-                throw new RuntimeException('Auditoria de matrícula no disponible',503);
-            }
-            $r->free();
             return $db;
         } catch(Throwable $e) {
             error_log('INTRA_CONSULTA_INFO_EDIT_CONNECT stage='.$stage.' class='.get_class($e)
@@ -287,6 +277,9 @@ final class IntranetConsultaInformacioEdit
     {
         $stage='AUDIT_CONNECTION';$db=null;
         try {
+            $stage='AUDIT_SECRET';self::secret();
+            $stage='AUDIT_JOURNAL';
+            $journal=IntranetStudentAuditJournal::open();$journal->desconectarBD();
             $db=self::connect();
             $stage='OPTIONAL_SCHEMA';$humanNotesAvailable=self::hasHumanNotes($db->connexio);
             $certificateMailAvailable=self::hasOptionalColumn($db->connexio,'correu_curs_superat');
@@ -422,8 +415,9 @@ final class IntranetConsultaInformacioEdit
 
     public static function save(string $actor,int $id,string $dni,array $changes,string $token): void
     {
-        $secret=self::secret();$db=self::connect();$lock=null;
+        $secret=self::secret();$journal=IntranetStudentAuditJournal::open();$db=null;$lock=null;
         try {
+            $journal->lock($id);$db=self::connect();
             $conn=$db->connexio;
             // Serialize this modal's own writes; the SQL CAS remains the fence against other circuits.
             $lock='intra_consulta_info_edit:'.$id;
@@ -432,12 +426,6 @@ final class IntranetConsultaInformacioEdit
                 $locked=null;
                 if (!$stmt->bind_result($locked)||$stmt->fetch()!==true||(int)$locked!==1)
                     throw new RuntimeException('Edició de matrícula en curs',409);
-            } finally {$stmt->close();}
-            $stmt=self::execute($conn,"SELECT request_key FROM intra_consulta_info_edit_audit
-                WHERE enrollment_id=? AND outcome='UNKNOWN' LIMIT 1",'i',[$id]);
-            try {
-                if(!$stmt->store_result()) throw new RuntimeException('Auditoria no disponible',503);
-                if($stmt->num_rows!==0) throw new RuntimeException('Hi ha una edició anterior sense confirmar. Cal revisar l’auditoria abans de continuar.',409);
             } finally {$stmt->close();}
             $humanNotesAvailable=self::hasHumanNotes($conn);
             $certificateMailAvailable=self::hasOptionalColumn($conn,'correu_curs_superat');
@@ -463,11 +451,7 @@ final class IntranetConsultaInformacioEdit
             }
             $request=bin2hex(random_bytes(16));
             [$fields,$nonce,$cipher]=self::envelope($secret,$request,$actor,$id,$dni,$plan);
-            $stmt=self::execute($conn,"INSERT INTO intra_consulta_info_edit_audit
-                (request_key,actor,enrollment_id,scope,fields_json,nonce_hex,encrypted_change,outcome)
-                VALUES (?,?,?,'enrollment',?,?,?,'UNKNOWN')",'ssisss',[$request,$actor,$id,$fields,$nonce,$cipher]);
-            try {if($stmt->affected_rows!==1) throw new RuntimeException('Auditoria no disponible',503);}
-            finally {$stmt->close();}
+            $journal->insert('MODAL_V1',$request,$actor,$id,'enrollment',$fields,$nonce,$cipher,null);
             // UNKNOWN is durable: never claim rollback on MyISAM or automatically retry.
             if ($writer!==null) {
                 $query=$writer->prepare($plan['sql']);
@@ -480,17 +464,14 @@ final class IntranetConsultaInformacioEdit
             }
             if (!in_array($affected,[0,1],true)) throw new RuntimeException('Resultat no verificat',503);
             $outcome=$affected===1?'APPLIED':'CONFLICT';
-            $stmt=self::execute($conn,"UPDATE intra_consulta_info_edit_audit SET outcome=?,finished_at=CURRENT_TIMESTAMP
-                WHERE request_key=? AND outcome='UNKNOWN'",'ss',[$outcome,$request]);
-            try {if($stmt->affected_rows!==1) throw new RuntimeException('Resultat d’auditoria no verificat',503);}
-            finally {$stmt->close();}
+            $journal->finish('MODAL_V1',$request,$outcome);
             if ($outcome==='CONFLICT') throw new RuntimeException('La matrícula ha canviat. Torna a obrir l’edició.',409);
         } finally {
             if ($lock!==null) {
                 try { $release=self::execute($db->connexio,'SELECT RELEASE_LOCK(?)','s',[$lock]); $release->close(); }
                 catch(Throwable $ignored) { /* Connection close is the fallback. */ }
             }
-            $db->desconectarBD();
+            try {if ($db!==null) $db->desconectarBD();} finally {$journal->desconectarBD();}
         }
     }
 }

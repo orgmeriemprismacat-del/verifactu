@@ -33,8 +33,7 @@ if ($web!==null && $web->connexio instanceof mysqli) {
             'WEB_FIELDS'=>IntranetConsultaInformacioFields::enrollmentSql([]),
             'EDITOR_BASE'=>IntranetStudentPersonalEditor::snapshotSql('enrollment'),
             'WEB_PAYMENT'=>IntranetEnrollmentPaymentReader::SQL,
-            'WEB_FOLLOWUP'=>IntranetConsultaInformacioFields::FOLLOWUP_SQL,
-            'WEB_FOLLOWUP_SELECTED_EDITION'=>IntranetConsultaInformacioFields::FOLLOWUP_SELECTED_EDITION_SQL,
+            'WEB_IDENTITY_CONFLICT'=>IntranetConsultaInformacioFields::CAMPUS_IDENTITY_CONFLICT_SQL,
         ] as $name=>$sql) {
             consultaInfoProbe($name,static function()use($web,$sql):void{$web->prepareIndependent($sql)->close();});
         }
@@ -50,22 +49,34 @@ if ($web!==null && $web->connexio instanceof mysqli) {
         });
     } finally {$web->desconectarBD();}
 }
+consultaInfoProbe('GESTIO_FOLLOWUP',static function():void {
+    require_once __DIR__.'/../app/ConnexioGestio.php';
+    $db=new ConnexioGestio();
+    try {$db->connectarBD();$db->prepareIndependent(IntranetConsultaInformacioFields::FOLLOWUP_SELECTED_EDITION_SQL)->close();}
+    finally {$db->desconectarBD();}
+});
+consultaInfoProbe('INTRA_TERMS_HISTORY',static function():void {
+    require_once __DIR__.'/../app/ConnexioIntranet.php';
+    $db=new ConnexioIntranet();
+    try {$db->connectarBD();$db->prepareIndependent('SELECT created_at,command_json,result_json,mail_state,actor FROM intra_course_terms WHERE enrollment_id=? AND idpag=? LIMIT 0')->close();}
+    finally {$db->desconectarBD();}
+});
 consultaInfoProbe('EDITOR_ICONV',static function():void {if(!function_exists('iconv')) throw new RuntimeException('iconv');});
 if (IntranetConsultaInformacioEdit::enabled()) {
     consultaInfoProbe('EDITOR_AUDIT_REQUIREMENTS',static function():void{
         if (strlen((string)getenv('INTRA_CONSULTA_INFO_EDIT_AUDIT_SECRET'))<32
             || !function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt')) throw new RuntimeException('audit');
     });
-    consultaInfoProbe('EDITOR_AUDIT_SCHEMA',static function():void {
+    consultaInfoProbe('EDITOR_INTRA_AUDIT_SCHEMA',static function():void {
+        require_once __DIR__.'/../app/IntranetStudentAuditJournal.php';
+        $db=IntranetStudentAuditJournal::open();$db->desconectarBD();
+    });
+    consultaInfoProbe('EDITOR_WEB_SCHEMA',static function():void {
         require_once __DIR__.'/../app/LegacyConnexioWeb.php';
         $db=new LegacyConnexioWeb();
         try {
             $db->connectarBD();
             if ($db->nomBD!=='web_dev') throw new RuntimeException('database');
-            $r=$db->connexio->query("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_consulta_info_edit_audit'");
-            if (!$r) throw new RuntimeException('audit schema');
-            try {if ($r->num_rows!==1 || ($r->fetch_row()[0]??null)!=='InnoDB') throw new RuntimeException('audit schema');}
-            finally {$r->free();}
             $columns=$db->connexio->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
                 AND TABLE_NAME='inscripcions' AND COLUMN_NAME IN ('OBSERVACIONS_HUMANES','correu_curs_superat')");
             if (!$columns) throw new RuntimeException('schema');

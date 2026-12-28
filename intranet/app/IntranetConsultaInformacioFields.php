@@ -59,22 +59,14 @@ final class IntranetConsultaInformacioFields
         WHERE USUARI=? AND ANY=? AND BINARY MES=BINARY ? AND BINARY CURS=BINARY ?
         AND BINARY Grup=BINARY ? AND NOT (BINARY DNI <=> BINARY ?) LIMIT 1';
 
+    // GESTIO owns suspesos. WEB identity conflicts are checked independently
+    // before and after this historical read, never by a cross-schema join.
     public const FOLLOWUP_SQL = 'SELECT s.seguiment FROM suspesos s
         WHERE BINARY s.codicurs=BINARY ? AND s.usuari=?
         AND EXISTS (SELECT 1 FROM cursos c WHERE BINARY c.id_Curs=BINARY s.codicurs)
-        AND NOT EXISTS (SELECT 1 FROM inscripcions i WHERE i.usuari=s.usuari
-            AND BINARY CONCAT(i.ANY,i.CURS,i.MES,i.Grup)=BINARY s.codicurs
-            AND NOT (BINARY i.DNI <=> BINARY ?))
         LIMIT 101';
-    /** Exact selected edition/group provides proof of course existence only
-     * when the historical catalog table is missing. No alternative source
-     * for the actual follow-up: suspesos remains authoritative. */
     public const FOLLOWUP_SELECTED_EDITION_SQL = 'SELECT s.seguiment FROM suspesos s
-        WHERE BINARY s.codicurs=BINARY ? AND s.usuari=?
-        AND NOT EXISTS (SELECT 1 FROM inscripcions i WHERE i.usuari=s.usuari
-            AND BINARY CONCAT(i.ANY,i.CURS,i.MES,i.Grup)=BINARY s.codicurs
-            AND NOT (BINARY i.DNI <=> BINARY ?))
-        LIMIT 101';
+        WHERE BINARY s.codicurs=BINARY ? AND s.usuari=? LIMIT 101';
     public static function canUseSelectedEditionFollowup(array $course,string $code,string $group): bool
     {
         return ($course['SOURCE']??null)==='curs'

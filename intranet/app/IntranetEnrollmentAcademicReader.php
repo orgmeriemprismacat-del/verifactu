@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/ConnexioWeb.php';
+require_once __DIR__ . '/ConnexioGestio.php';
 
 require_once __DIR__ . '/IntranetEnrollmentCourseNavigation.php';
 require_once __DIR__ . '/IntranetConsultaInformacioFields.php';
@@ -41,9 +42,9 @@ final class IntranetEnrollmentAcademicReader
         AND ANY = ? AND MES = ? AND CURS = ? AND Grup = ?';
 
     /** Prepared read, compatible with mysqli without mysqlnd/get_result. */
-    private static function rows(ConnexioWeb|ConnexioMoodle $web, string $sql, string $types, array $params): array
+    private static function rows(ConnexioWeb|ConnexioMoodle|ConnexioGestio $web, string $sql, string $types, array $params): array
     {
-        $stmt = $web instanceof ConnexioWeb ? $web->prepareIndependent($sql) : $web->prepare($sql);
+        $stmt = ($web instanceof ConnexioWeb || $web instanceof ConnexioGestio) ? $web->prepareIndependent($sql) : $web->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Consulta acadèmica no disponible', 503);
         try {
             if (!$stmt->bind_param($types, ...$params) || !$stmt->execute() || !$stmt->store_result()) {
@@ -130,28 +131,23 @@ final class IntranetEnrollmentAcademicReader
             }
             // Follow-up belongs to the COURSE+USER, not the latest profile or another enrollment.
             $followup='No consta seguiment acreditat per a aquest curs i usuari.';
-            if (IntranetEnrollmentCourseNavigation::positiveId($e['MOODLE_USERNAME']??null)!==null
-                && is_string($e['Grup']) && $e['Grup']!=='') {
-                try { $followup=$fields::followup(self::rows($web,$fields::FOLLOWUP_SQL,'sss',
-                    [$code.$e['Grup'],(string)$e['MOODLE_USERNAME'],$dni])); }
-                catch(Throwable $error) {
-                    $followup='Seguiment acadèmic no disponible.';
-                    // The original joins the historical cursos catalog to prove
-                    // existence. Only on missing-table error and a verified exact
-                    // modern edition/group may we use the same suspesos rows.
-                    if ($error instanceof mysqli_sql_exception && (int)$error->getCode()===1146
-                        && $fields::canUseSelectedEditionFollowup($course,$code,$e['Grup'])) {
-                        try {
-                            $followup=$fields::followup(self::rows($web,$fields::FOLLOWUP_SELECTED_EDITION_SQL,'sss',
-                                [$code.$e['Grup'],(string)$e['MOODLE_USERNAME'],$dni]));
-                        } catch(Throwable $fallback) {
-                            error_log('INTRA_CONSULTA_INFO_FOLLOWUP_SELECTED_EDITION_UNAVAILABLE class='.get_class($fallback)
-                                .($fallback instanceof mysqli_sql_exception?' mysql_errno='.(int)$fallback->getCode().' sqlstate='.$fallback->getSqlState():''));
-                        }
+            if ($identityVerified) {
+                $gestio=new ConnexioGestio();
+                try {
+                    $gestio->connectarBD();
+                    $params=[$code.$e['Grup'],(string)$e['MOODLE_USERNAME']];
+                    try {$followup=$fields::followup(self::rows($gestio,$fields::FOLLOWUP_SQL,'ss',$params));}
+                    catch(mysqli_sql_exception $error) {
+                        // Only the historical catalog may be absent. Exact WEB
+                        // edition/group independently proves course existence.
+                        if ((int)$error->getCode()!==1146 || !$fields::canUseSelectedEditionFollowup($course,$code,$e['Grup'])) throw $error;
+                        $followup=$fields::followup(self::rows($gestio,$fields::FOLLOWUP_SELECTED_EDITION_SQL,'ss',$params));
                     }
-                    error_log('INTRA_CONSULTA_INFO_FOLLOWUP_UNAVAILABLE class='.get_class($error)
+                } catch(Throwable $error) {
+                    $followup='Seguiment acadèmic no disponible.';
+                    error_log('INTRA_CONSULTA_INFO_FOLLOWUP_GESTIO_UNAVAILABLE class='.get_class($error)
                         .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():''));
-                }
+                } finally {$gestio->desconectarBD();}
             }
             $fresh = self::rows($web, $enrollmentSql, 'is', [$id,$dni]);
             if (count($fresh)!==1 || !$fields::sameEnrollment($e,$fresh[0])) {

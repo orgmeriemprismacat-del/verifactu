@@ -84,7 +84,7 @@ $check(Fields::canUseSelectedEditionFollowup($edition,'202612AB','A'),'exact mod
 $check(!Fields::canUseSelectedEditionFollowup($edition,'202612AB','B'),'other group denied');
 $check(!Fields::canUseSelectedEditionFollowup($edition,'202612AC','A'),'other course denied');
 $check(!Fields::canUseSelectedEditionFollowup(array_replace($edition,['SOURCE'=>'cursos']),'202612AB','A'),'unverified catalog denied');
-$check(str_contains(Fields::FOLLOWUP_SELECTED_EDITION_SQL,'NOT (BINARY i.DNI <=> BINARY ?)'),'identity conflict guard retained');
+$check(str_contains(Fields::CAMPUS_IDENTITY_CONFLICT_SQL,'NOT (BINARY DNI <=> BINARY ?)'),'identity conflict guard retained');
 
 $dates=['DATAI'=>'2099-01-01','DATAF'=>'2099-02-01'];
 $ordinary=IntranetEnrollmentAcademicReader::render($e,$c+$dates,[],2,['status'=>'absent']);

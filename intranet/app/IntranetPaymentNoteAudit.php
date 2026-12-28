@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/IntranetStudentAuditJournal.php';
 
 /** Separate durable intent. WEB inscriptions may be nontransactional. Never retry UNKNOWN automatically. */
 final class IntranetPaymentNoteAudit
@@ -13,16 +14,10 @@ final class IntranetPaymentNoteAudit
         $key=bin2hex(random_bytes(16));
         $fields=json_encode(array_keys($changes),JSON_THROW_ON_ERROR);
         $digest=hash_hmac('sha256',json_encode([$key,$actor,$id,$plan],JSON_THROW_ON_ERROR),$secret);
-        $db=new LegacyConnexioWeb();
-        $db->connectarBD();
+        $journal=IntranetStudentAuditJournal::open();
         try {
-            $conn=$db->connexio;
-            if (!$conn->set_charset('utf8mb4') || !$conn->autocommit(true)) throw new RuntimeException();
-            $stmt=$conn->prepare("INSERT INTO intra_payment_note_audit
-                (request_key,actor,enrollment_id,fields_json,change_digest,outcome) VALUES (?,?,?,?,?,'UNKNOWN')");
-            if (!$stmt || !$stmt->bind_param('ssiss',$key,$actor,$id,$fields,$digest)
-                || !$stmt->execute() || $stmt->affected_rows!==1) throw new RuntimeException();
-            $stmt->close();
+            $journal->lock($id);
+            $journal->insert('PAYMENT_NOTE_V1',$key,$actor,$id,'payment',$fields,null,null,$digest);
             $outcome='APPLIED';
             try {
                 IntranetStudentPersonalEditor::save('payment',$id,$dni,$changes);
@@ -30,15 +25,10 @@ final class IntranetPaymentNoteAudit
                 if ($error->getCode()!==409) throw $error;
                 $outcome='CONFLICT';
             }
-            $stmt=$conn->prepare("UPDATE intra_payment_note_audit SET outcome=?,finished_at=CURRENT_TIMESTAMP
-                WHERE request_key=? AND outcome='UNKNOWN'");
-            if (!$stmt || !$stmt->bind_param('ss',$outcome,$key) || !$stmt->execute() || $stmt->affected_rows!==1) {
-                throw new RuntimeException();
-            }
-            $stmt->close();
+            $journal->finish('PAYMENT_NOTE_V1',$key,$outcome);
             if ($outcome==='CONFLICT') throw $error;
         } finally {
-            if ($db->connexio instanceof mysqli) $db->desconectarBD();
+            $journal->desconectarBD();
         }
     }
 }

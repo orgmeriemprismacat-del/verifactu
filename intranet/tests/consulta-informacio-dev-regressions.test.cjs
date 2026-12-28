@@ -11,14 +11,14 @@ test('absent notes column is not selected or accepted by the audited ordinary ed
  assert.ok(edit.includes('if (!$humanNotesAvailable) throw new RuntimeException'));
  assert.ok(edit.includes('$personal,$humanNotesAvailable,$certificateMailAvailable],JSON_THROW_ON_ERROR'));
  assert.ok(edit.includes("if ($humanNotesAvailable) $data['fields'][]"));
- assert.ok(edit.includes('self::secret()') && edit.includes('INSERT INTO intra_consulta_info_edit_audit'));
+ assert.ok(edit.includes('self::secret()') && edit.includes('journal->insert'));
 });
 test('Moodle and follow-up diagnostics identify fixed stage without exposing arbitrary messages',()=>{
  const reader=read('app/IntranetEnrollmentAcademicReader.php');
  const fields=read('app/IntranetConsultaInformacioFields.php');
  assert.ok(reader.includes("stage='.$stage.' reference='.$reference"));
  assert.ok(reader.includes("No s’ha pogut connectar al campus."));
- assert.ok(reader.includes('INTRA_CONSULTA_INFO_FOLLOWUP_UNAVAILABLE'));
+ assert.ok(reader.includes('INTRA_CONSULTA_INFO_FOLLOWUP_GESTIO_UNAVAILABLE'));
  assert.ok(fields.includes('SELECT s.seguiment FROM suspesos s'));
  assert.ok(!fields.includes('ORDER BY s.ids'));
  assert.ok(reader.includes('Mostra el registre tècnic original'));
@@ -53,7 +53,7 @@ test('modal-only corrective palette, exact follow-up source and audited schema c
  assert.ok(edit.includes('NULL AS correu_curs_superat') && edit.includes("if ($col==='correu_curs_superat' && !$certificateMailAvailable) continue"));
  assert.ok(edit.includes('INTRA_CONSULTA_INFO_EDIT_CONNECT') && edit.includes('AUDIT_JOURNAL'));
  const reader=read('app/IntranetEnrollmentAcademicReader.php');
- assert.ok(reader.includes('===1146') && reader.includes('canUseSelectedEditionFollowup') && reader.includes('FOLLOWUP_SELECTED_EDITION_SQL'));
+ assert.ok(reader.includes('!==1146') && reader.includes('canUseSelectedEditionFollowup') && reader.includes('FOLLOWUP_SELECTED_EDITION_SQL'));
  const preflight=read('bin/consulta-informacio-dev-preflight.php');
- assert.ok(preflight.includes('studentRead:true') && preflight.includes('WEB_FOLLOWUP_SELECTED_EDITION'));
+ assert.ok(preflight.includes('studentRead:true') && preflight.includes('GESTIO_FOLLOWUP'));
 });
