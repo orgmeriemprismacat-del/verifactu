@@ -4,11 +4,13 @@ declare(strict_types=1);
 require __DIR__.'/../src/autoload.php';
 use Prisma\Sif\Service\Cur010HmacEconomics;
 use Prisma\Sif\Service\Cur010NativeEconomics;
+use Prisma\Sif\Service\Cur010PhpAdmissionReadiness as Readiness;
 use Prisma\Sif\Repository\EditionCancellationManifestRepository;
 function ok(bool $v,string $why):void {if(!$v)throw new RuntimeException($why);echo "PASS $why\n";}
 function denied(Closure $f,string $why):void {try {$f();} catch (Throwable) {ok(true,$why);return;}throw new RuntimeException($why);}
 final class Cur010LeaseDb extends PDO {
     public string $server='server-A';public string $schema;public string $owner='42';public array $roots=[];public ?string $marker=null;public bool $schemaReady=false;
+    public bool $childTables=false;public bool $legacyCourseKey=true;public bool $courseKey=true;public bool $idpagIndex=false;public bool $markerKey=true;public bool $duplicateEdition=false;public array $missing=[];
     public function __construct(string $schema){$this->schema=$schema;}
     public function inTransaction():bool {return false;}
     public function getAttribute(int $attr):mixed {return $attr===PDO::ATTR_ERRMODE?PDO::ERRMODE_EXCEPTION:null;}
@@ -29,8 +31,10 @@ final class Cur010LeaseStatement extends PDOStatement {
         // Metadata shape only: exercise the real schema validator without a host or proof file.
         if(str_contains($this->sql,'information_schema.TABLES')) {
             if (!$this->db->schemaReady) return [];
-            return array_map(static fn($t)=>['TABLE_NAME'=>$t,'ENGINE'=>'InnoDB'],
-                ['curs','inscripcions','intra_course_cancellation_2008','intra_cur010_edition_admission','intra_cur010_specialist_academic','regal','respGrups']);
+            $tables=['curs','cursos','aula','inscripcions','intra_cur010_edition_admission'];
+            if ($this->db->childTables) array_push($tables,'intra_course_cancellation_2008','intra_cur010_specialist_academic','regal','respGrups');
+            return array_map(static fn($t)=>['TABLE_NAME'=>$t,'ENGINE'=>'InnoDB'],array_values(array_filter($tables,
+                fn($t)=>str_contains($this->sql,"'".$t."'")&&!in_array($t,$this->db->missing,true))));
         }
         if(str_contains($this->sql,'information_schema.COLUMNS')) {
             $r=[];
@@ -42,13 +46,17 @@ final class Cur010LeaseStatement extends PDOStatement {
         }
         if(str_contains($this->sql,'information_schema.STATISTICS')) {
             $r=[];
-            foreach (['curs','intra_cur010_edition_admission'] as $table)
+            if ($this->db->markerKey)
                 foreach (['ANY','MES','CURS'] as $i=>$name)
-                    $r[]=['TABLE_NAME'=>$table,'INDEX_NAME'=>'PRIMARY','NON_UNIQUE'=>0,'SEQ_IN_INDEX'=>$i+1,'COLUMN_NAME'=>$name,'SUB_PART'=>null];
-            $r[]=['TABLE_NAME'=>'inscripcions','INDEX_NAME'=>'idx_idpag','NON_UNIQUE'=>1,'SEQ_IN_INDEX'=>1,'COLUMN_NAME'=>'IDPAG','SUB_PART'=>null];
+                    $r[]=['TABLE_NAME'=>'intra_cur010_edition_admission','INDEX_NAME'=>'PRIMARY','NON_UNIQUE'=>0,'SEQ_IN_INDEX'=>$i+1,'COLUMN_NAME'=>$name,'SUB_PART'=>null];
+            if ($this->db->courseKey)
+                foreach ($this->db->legacyCourseKey?['ID_CURS']:['ANY','MES','CURS'] as $i=>$name)
+                    $r[]=['TABLE_NAME'=>'curs','INDEX_NAME'=>'PRIMARY','NON_UNIQUE'=>0,'SEQ_IN_INDEX'=>$i+1,'COLUMN_NAME'=>$name,'SUB_PART'=>null];
+            $r[]=['TABLE_NAME'=>'inscripcions','INDEX_NAME'=>'PRIMARY','NON_UNIQUE'=>0,'SEQ_IN_INDEX'=>1,'COLUMN_NAME'=>'ID','SUB_PART'=>null];
+            if ($this->db->idpagIndex) $r[]=['TABLE_NAME'=>'inscripcions','INDEX_NAME'=>'idx_idpag','NON_UNIQUE'=>1,'SEQ_IN_INDEX'=>1,'COLUMN_NAME'=>'IDPAG','SUB_PART'=>null];
             return $r;
         }
-        if(str_contains($this->sql,'SELECT a.REQUEST_ID FROM curs c JOIN intra_cur010_edition_admission'))return $this->db->marker===null?[]:[$this->db->marker];
+        if(str_contains($this->sql,'SELECT a.REQUEST_ID FROM curs c JOIN intra_cur010_edition_admission'))return $this->db->marker===null?[]:($this->db->duplicateEdition?[$this->db->marker,$this->db->marker]:[$this->db->marker]);
         if(str_contains($this->sql,'edition_lifecycle_event'))return str_contains($this->sql,'PRODUCT_EDITION=?')?$this->db->roots:[];
         throw new LogicException('unexpected query '.$this->sql);
     }
@@ -69,8 +77,19 @@ try {
     ok($developer->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['ready'=>false,'diagnostic'=>'SERVER_MISMATCH','accreditation'=>'DEFERRED'],'developer diagnostic fails closed on different server');
     $web->server='server-A';
     $devResult=$developer->run(['action'=>'cancellation_readiness','server'=>'server-A']);
-    ok($devResult===['ready'=>false,'diagnostic'=>'SCHEMA_INVALID','accreditation'=>'DEFERRED'],'developer diagnostic denies missing schema');
+    ok($devResult===['ready'=>false,'diagnostic'=>'CUR010_WEB_TABLE_MISSING_CURS','accreditation'=>'DEFERRED'],'developer diagnostic denies missing schema');
     $web->schemaReady=true;
+    ok(Readiness::runtimeReady($web),'original ID_CURS primary key without leading IDPAG index and without child journals is valid for DEV');
+    ok(Readiness::ownerDependenciesReady($web,[])&&!Readiness::ownerDependenciesReady($web,['ORDINARY'])&&!Readiness::ownerDependenciesReady($web,['REGAL']),'child schema required only for actual children');
+    $web->childTables=true;
+    ok(Readiness::ownerDependenciesReady($web,['ORDINARY','PACK','GRUP','USOC','REGAL']),'all actual child journals available');
+    denied(fn()=>Readiness::schemaDigest($web),'future qualification still rejects original non-composite index');
+    $web->legacyCourseKey=false;$web->idpagIndex=true;
+    ok(is_string(Readiness::schemaDigest($web)),'future strict schema digest still available');
+    $web->legacyCourseKey=true;$web->idpagIndex=false;$web->childTables=false;
+    $web->courseKey=false;ok(Readiness::runtimeStatus($web)==='CUR010_WEB_COURSE_ID_KEY','no original or composite unique identity rejected');$web->courseKey=true;
+    $web->markerKey=false;ok(Readiness::runtimeStatus($web)==='CUR010_WEB_MARKER_PK','marker primary key still required');$web->markerKey=true;
+    $web->missing=['intra_cur010_edition_admission'];ok(Readiness::runtimeStatus($web)==='CUR010_WEB_TABLE_MISSING_INTRA_CUR010_EDITION_ADMISSION','missing actual marker is identified exactly');$web->missing=[];
     ok($owner->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['ready'=>true],'runtime advisory accepts schema without requiring private proof');
     ok($developer->run(['action'=>'cancellation_readiness','server'=>'server-A'])===['ready'=>true,'diagnostic'=>'RUNTIME_READY','accreditation'=>'DEFERRED'],'developer readiness is not an accreditation');
     $scope=['edition_id'=>'2027:01:ACO','request_id'=>str_repeat('a',32),'actor'=>'secretaria'];
@@ -78,6 +97,7 @@ try {
     ok(!$admission->invoke($owner,$scope),'PAY rejects absent auxiliary marker');
     $web->marker=str_repeat('b',32);ok(!$admission->invoke($owner,$scope),'PAY rejects foreign auxiliary marker');
     $web->marker=$scope['request_id'];ok($admission->invoke($owner,$scope),'PAY accepts exact marker with compatible physical schema without private proof');
+    $web->duplicateEdition=true;ok(!$admission->invoke($owner,$scope),'duplicate parent rows cannot pass exact marker despite original primary key');$web->duplicateEdition=false;
     $web->schemaReady=false;ok(!$admission->invoke($owner,$scope),'PAY rejects incompatible physical schema');
     $web->marker=null;
     $check=['action'=>'admission_readiness','scope'=>$scope,'lease'=>['server'=>'server-A','connection'=>'42'],'args'=>[]];

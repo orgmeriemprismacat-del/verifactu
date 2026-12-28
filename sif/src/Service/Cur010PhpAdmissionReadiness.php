@@ -11,28 +11,42 @@ use PDO;
 final class Cur010PhpAdmissionReadiness
 {
     private const TABLES=['curs','inscripcions','intra_course_cancellation_2008','intra_cur010_edition_admission','intra_cur010_specialist_academic','regal','respGrups'];
+    // Only the tables common to every edition cancellation. Child journals
+    // are verified against the actual manifest before allocating its SIF root.
+    private const RUNTIME_TABLES=['curs','cursos','aula','inscripcions','intra_cur010_edition_admission'];
     private const CHANNELS=['ALUMNE','CRONS','EXTERNAL_SQL','INTRANET','PAY','TUTOR','WEB'];
     private static function sha(mixed $v):bool
     {return is_string($v)&&preg_match('/^[a-f0-9]{64}$/D',$v)===1;}
     private static function rows(PDO $db,string $sql):array
     {return $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);}
     public static function schemaDigest(PDO $db):string
+    {return self::schema($db,false);}
+
+    private static function schema(PDO $db,bool $runtime):string
     {
         if ($db->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
             throw new \RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE');
-        $tables="'".implode("','",self::TABLES)."'";
+        $required=$runtime?self::RUNTIME_TABLES:self::TABLES;
+        $tables="'".implode("','",$required)."'";
         $engines=self::rows($db,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($tables) ORDER BY BINARY TABLE_NAME");
         $actual=array_column($engines,'ENGINE','TABLE_NAME');
-        foreach (self::TABLES as $t) if (($actual[$t]??null)!=='InnoDB') throw new \RuntimeException('CUR010_WEB_ENGINE');
+        foreach ($required as $t) {
+            if (($actual[$t]??null)!=='InnoDB') {
+                $reason=!array_key_exists($t,$actual)?'CUR010_WEB_TABLE_MISSING_':'CUR010_WEB_ENGINE_';
+                throw new \RuntimeException($runtime?$reason.strtoupper($t):'CUR010_WEB_ENGINE');
+            }
+        }
         $columns=self::rows($db,"SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,COLLATION_NAME,IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($tables) ORDER BY BINARY TABLE_NAME,ORDINAL_POSITION");
         $by=[];foreach ($columns as $c) $by[$c['TABLE_NAME']][$c['COLUMN_NAME']]=$c;
         $marker=$by['intra_cur010_edition_admission']??[];
         foreach (['ANY','MES','CURS'] as $key) {
             $c=$by['curs'][$key]??null;$a=$marker[$key]??null;
             if (!$c||!$a||$c['COLUMN_TYPE']!==$a['COLUMN_TYPE']||$c['COLLATION_NAME']!==$a['COLLATION_NAME']||$a['IS_NULLABLE']!=='NO')
-                throw new \RuntimeException('CUR010_WEB_MARKER_KEY');
+                throw new \RuntimeException($runtime?'CUR010_WEB_MARKER_KEY_'.$key:'CUR010_WEB_MARKER_KEY');
         }
         $r=$marker['REQUEST_ID']??[];
+        if ($runtime && isset($by['curs']['CUR010_ADMISSION_REQUEST']))
+            throw new \RuntimeException('CUR010_WEB_LEGACY_MARKER');
         if (isset($by['curs']['CUR010_ADMISSION_REQUEST'])||($r['COLUMN_TYPE']??null)!=='char(32)'||($r['COLLATION_NAME']??null)!=='ascii_bin'||($r['IS_NULLABLE']??null)!=='NO')
             throw new \RuntimeException('CUR010_WEB_MARKER_SCHEMA');
         $indexes=self::rows($db,"SELECT TABLE_NAME,INDEX_NAME,NON_UNIQUE,SEQ_IN_INDEX,COLUMN_NAME,SUB_PART FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($tables) ORDER BY BINARY TABLE_NAME,BINARY INDEX_NAME,SEQ_IN_INDEX");
@@ -47,7 +61,23 @@ final class Cur010PhpAdmissionReadiness
         if (!$exact($groups['intra_cur010_edition_admission']['PRIMARY']??[],['ANY','MES','CURS'],true)) throw new \RuntimeException('CUR010_WEB_MARKER_PK');
         $unique=false;foreach ($groups['curs']??[] as $parts) if ($exact($parts,['ANY','MES','CURS'],false)) $unique=true;
         $idpag=false;foreach ($groups['inscripcions']??[] as $parts) if (($parts[0]['COLUMN_NAME']??null)==='IDPAG'&&$parts[0]['SUB_PART']===null) $idpag=true;
-        if (!$unique||!$idpag) throw new \RuntimeException('CUR010_WEB_INDEX');
+        if (!$runtime) {
+            if (!$unique||!$idpag) throw new \RuntimeException('CUR010_WEB_INDEX');
+        } else {
+            // PrisMa's original curs uses PRIMARY KEY (ID_CURS), with
+            // separate indexes on ANY/MES/CURS. Accept that actual identity
+            // instead of requiring a new composite unique index in DEV.
+            // Every command still checks exactly one parent under edition
+            // lock and FOR UPDATE, then exact roster/marker/commit readback.
+            $legacy=false;
+            foreach ($groups['curs']??[] as $parts) if ($exact($parts,['ID_CURS'],true)) $legacy=true;
+            if (!$unique&&!$legacy) throw new \RuntimeException('CUR010_WEB_COURSE_ID_KEY');
+            $enrollment=false;
+            foreach ($groups['inscripcions']??[] as $parts) if ($exact($parts,['ID'],true)) $enrollment=true;
+            if (!$enrollment) throw new \RuntimeException('CUR010_WEB_ENROLLMENT_ID_KEY');
+            // A leading IDPAG index improves family lookups; it is retained
+            // in the strict future qualification, not a global DEV blocker.
+        }
         return hash('sha256',json_encode([$engines,$columns,$indexes],JSON_THROW_ON_ERROR));
     }
     /** The actual installed PAY files, not a git label or a simulated release. */
@@ -105,10 +135,47 @@ final class Cur010PhpAdmissionReadiness
      * Operational writer accreditation remains separate and can be reapplied
      * after the responsible party reviews the deployed channels. */
     public static function runtimeReady(PDO $web):bool
+    {return self::runtimeStatus($web)==='RUNTIME_READY';}
+
+    /** Fixed safe codes; never return a raw PDO exception or data. */
+    public static function runtimeStatus(PDO $web):string
     {
-        if (getenv('SIF_ENV')!=='development') return false;
-        try {self::schemaDigest($web);return true;}
-        catch (\Throwable) {return false;}
+        if (getenv('SIF_ENV')!=='development') return 'SCHEMA_ENVIRONMENT';
+        try {self::schema($web,true);return 'RUNTIME_READY';}
+        catch (\RuntimeException $e) {
+            $code=$e->getMessage();
+            $known=['CUR010_WEB_SCHEMA_UNAVAILABLE','CUR010_WEB_MARKER_KEY_ANY','CUR010_WEB_MARKER_KEY_MES',
+                'CUR010_WEB_MARKER_KEY_CURS','CUR010_WEB_LEGACY_MARKER','CUR010_WEB_MARKER_SCHEMA',
+                'CUR010_WEB_MARKER_PK','CUR010_WEB_COURSE_ID_KEY','CUR010_WEB_ENROLLMENT_ID_KEY'];
+            foreach (self::RUNTIME_TABLES as $t) {
+                $known[]='CUR010_WEB_TABLE_MISSING_'.strtoupper($t);
+                $known[]='CUR010_WEB_ENGINE_'.strtoupper($t);
+            }
+            return in_array($code,$known,true)?$code:'SCHEMA_METADATA_UNAVAILABLE';
+        } catch (\Throwable) {return 'SCHEMA_METADATA_UNAVAILABLE';}
+    }
+
+    /** Child-only physical prerequisites, checked against the exact roster
+     * before creating a durable root. Not documentary qualification. */
+    public static function ownerDependenciesReady(PDO $web,array $owners):bool
+    {
+        try {
+            if (getenv('SIF_ENV')!=='development'||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev') return false;
+            $tables=[];
+            foreach ($owners as $owner) {
+                if ($owner==='ORDINARY') {$tables[]='intra_course_cancellation_2008';continue;}
+                if (!in_array($owner,['PACK','GRUP','USOC','REGAL'],true)) return false;
+                $tables[]='intra_cur010_specialist_academic';
+                $tables[]='regal'; // specialist scope reads gift relationships
+                if ($owner==='GRUP') $tables[]='respGrups';
+            }
+            $tables=array_unique($tables);
+            if ($tables===[]) return true;
+            $quoted="'".implode("','",$tables)."'";
+            $actual=array_column(self::rows($web,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($quoted)"),'ENGINE','TABLE_NAME');
+            foreach ($tables as $t) if (($actual[$t]??null)!=='InnoDB') return false;
+            return true;
+        } catch (\Throwable) {return false;}
     }
 
     /** Evidence-only certification. Never equate runtimeReady with qualification. */

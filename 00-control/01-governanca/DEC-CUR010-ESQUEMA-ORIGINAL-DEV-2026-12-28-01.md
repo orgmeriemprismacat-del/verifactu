@@ -1,0 +1,8 @@
+# DEC-CUR010-ESQUEMA-ORIGINAL-DEV-2026-12-28-01
+
+**Correcció de la paritat i l'acord d'ajornament d'acreditació DEV de Meriem, 28/12/2026.** Després de #2628, PAY retornava SCHEMA_INVALID. Contrast verificable: `web/database/schema-next/web_dev_greenfield_2026-10-10.sql` i `web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql`: `curs` té PRIMARY KEY (ID_CURS) i índexs separats ANY, MES, CURS; no l'índex únic triplet requerit per l'antic contracte de qualificació. L'esquema desplegat real no s'ha pogut consultar.
+
+- Verificació tècnica DEV separada de la qualificació futura: accepta la clau única original ID_CURS o l'índex únic triplet, manté les taules comunes InnoDB, clau de matrícula ID, clau primària exacta del marcador, definicions compatibles, leases d'edició i petició, lectura exacta sota lock/FOR UPDATE, un únic parent, roster i ACK. No cal un índex IDPAG nou com a prerequisit global (impacte de rendiment, no autoritat; les comprovacions econòmiques i de família es mantenen).
+- Les taules auxiliars de baixes i propietaris especialistes només s'exigeixen si el manifest real conté els fills corresponents, abans d'assignar una arrel. Un curs buit no requereix un journal de REGAL/GRUP. Cap creació o alteració automàtica de taules.
+- El diagnòstic de Developer retorna el motiu físic concret, no l'excepció crua. La verificació estricta original (inclòs índex únic triplet i IDPAG) es conserva en la certificació posterior; cap afirmació d'acreditació.
+- Traçabilitat: implementa DEC-CUR010-AJORNAMENT-ACREDITACIO-DEV-2026-12-28-01 i rectifica l'acoblament indegut amb `schemaDigest`. Proves de contracte locals, DEV HTTP/MySQL no verificat. Cap flags, cron, DDL, simulacions operatives ni canvi PRE/PROD.

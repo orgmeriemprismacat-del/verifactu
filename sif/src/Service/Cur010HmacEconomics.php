@@ -212,9 +212,10 @@ final class Cur010HmacEconomics
         // The scoped action below still requires real edition and request leases.
         if ($action==='cancellation_readiness'&&count($p)===2&&is_string($p['server']??null)) {
             $same=$this->sameServer($p['server']);
-            $ready=$same&&Cur010PhpAdmissionReadiness::runtimeReady($this->web);
+            $diagnostic=$same?Cur010PhpAdmissionReadiness::runtimeStatus($this->web):'SERVER_MISMATCH';
+            $ready=$diagnostic==='RUNTIME_READY';
             if ($this->actor!=='meriem_developer') return ['ready'=>$ready];
-            return ['ready'=>$ready,'diagnostic'=>!$same?'SERVER_MISMATCH':($ready?'RUNTIME_READY':'SCHEMA_INVALID'),
+            return ['ready'=>$ready,'diagnostic'=>$diagnostic,
                 'accreditation'=>'DEFERRED'];
         }
         $s=$p['scope']??null;$lease=$p['lease']??null;$args=$p['args']??null;
@@ -258,6 +259,8 @@ final class Cur010HmacEconomics
             if ($existing===null) {
                 self::need(is_array($candidate)&&is_array($candidate['manifest']??null));
                 $m=$candidate['manifest'];Roots::childRequests($m);$this->roster($m);
+                $owners=array_map(static fn(array $child):string=>$child['commercial_owner']??'ORDINARY',$m['children']);
+                self::need(Cur010PhpAdmissionReadiness::ownerDependenciesReady($this->web,$owners),'CUR010_CHILD_OWNER_UNAVAILABLE');
             }
             return $this->roots->withRoot($this->sif,$s['request_id'],$s['edition_id'],$this->actor,$previous,$fp,
                 static fn(string $uuid):array=>$candidate,static fn()=>$fence(),static fn(array $r):array=>['root'=>$r],
