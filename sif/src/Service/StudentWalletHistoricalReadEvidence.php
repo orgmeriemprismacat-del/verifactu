@@ -25,12 +25,17 @@ final class StudentWalletHistoricalReadEvidence
     }
 
     public function restricted():bool { return $this->restricted; }
+    public function restrict():void { $this->restricted=true; }
 
     /** Resolve unscoped UC071 / cancellation edges only through their native
      * immutable producer and completed academic terminal. No FIFO or inferred
      * invoice identity from the historical receipt. */
     public function scope(PDO $db,array $movement):array
     {
+        if(($movement['MOVEMENT_TYPE']??null)==='COMPENSATION_ALLOCATION'){
+            $movement=TransitionalEnrollmentFundSnapshot::compensationMovement($db,$movement);
+            $this->restrict();
+        }
         $current=TransitionalEnrollmentFundSnapshot::currentInvoiceScope($movement);
         if ($current!==null) return ['source'=>$movement['SOURCE_UUID_FACTURA']??null,'destination'=>$current];
         if (!$db->inTransaction()||($this->session!==null&&$this->session!==$db))
@@ -83,7 +88,7 @@ final class StudentWalletHistoricalReadEvidence
             throw new \DomainException('Historical wallet evidence is read only');
         $ordinary=[];$compensations=[];
         foreach ($roots as $lot=>$root) {
-            if (isset($root['compensation_receipt_uuid'])) $compensations[$lot]=$root;
+            if (isset($root['compensation_receipt_uuid'])&&!isset($root['incoming_transfer_uuid'])) $compensations[$lot]=$root;
             else $ordinary[$lot]=$root;
         }
         $proof=($this->direct)($sif,$id,$ordinary,null,$this);

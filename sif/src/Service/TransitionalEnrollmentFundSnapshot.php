@@ -81,7 +81,7 @@ final class TransitionalEnrollmentFundSnapshot
                 $hasMixedHistorical=true;
             }
             $roots[$id]['remaining_cents'] = $amount;
-            $roots[$id]['current_invoice_uuid'] = isset($roots[$id]['compensation_receipt_uuid'])?$roots[$id]['uuid_factura']:
+            $roots[$id]['current_invoice_uuid'] = (isset($roots[$id]['compensation_receipt_uuid'])&&!isset($roots[$id]['incoming_transfer_uuid']))?$roots[$id]['uuid_factura']:
                 ($historicalRead!==null?$historicalRead->scope($db,$view['credit_rows'][$id])['destination']:self::currentInvoiceScope($view['credit_rows'][$id]));
         }
         $proof = $commercialEvidence($db, $enrollment, array_intersect_key($roots, $lots), $destination);
@@ -533,6 +533,25 @@ final class TransitionalEnrollmentFundSnapshot
             'root_movement_uuid'=>$id, 'root_enrollment_id'=>$enrollment];
     }
 
+    /** Every member of a shared accounting receipt must have a real
+     * fiscal-attributed external lot, including siblings not being approved.
+     * The caller already owns the family FLOW/WEB lease. */
+    public function assertSharedAccountingAttributions(PDO $db,array $coverage):void
+    {
+        if(!$db->inTransaction()||($coverage['schema']??null)!=='ACCOUNTING_RECEIPT_V2')
+            throw new \LogicException('Locked shared accounting coverage required');
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+        foreach($coverage['lots'] as $lot=>$item){
+            $rows=self::rows($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? LIMIT 2 FOR UPDATE',[$lot]);
+            if(count($rows)!==1||self::cents($rows[0]['IMPORT'])!==$item['cents'])
+                throw new \DomainException('REVIEW: accounting member lot changed');
+            $root=$this->receiptRoot($db,$repo,$rows[0]);
+            if($root!==['uuid_payment'=>$coverage['uuid_payment'],'uuid_factura'=>$item['invoice'],
+                'line_id'=>$item['line'],'root_movement_uuid'=>$lot,'root_enrollment_id'=>$item['enrollment']])
+                throw new \DomainException('REVIEW: accounting fiscal member scope differs');
+        }
+    }
+
     /** No new fiscal authorization: reproduce original acceptance, including
      * historical member caps after a rectification, then reconcile ALL lots.
      * Receipt ownership and current fiscal availability remain separate gates. */
@@ -565,11 +584,52 @@ final class TransitionalEnrollmentFundSnapshot
      * A mixed-root incoming lot cannot safely allocate its later residuals to
      * individual payers without additional evidence; fail closed for now.
      */
+    /** Re-read the immutable physical compensation. The logical reader may
+     * append a CONSUMES amount or project a fiscal pointer. Neither changes
+     * the underlying payment, credit or lot identity. */
+    public static function compensationMovement(PDO $db,array $observed):array
+    {
+        if(!$db->inTransaction()||!self::uuid($observed['UUID_MOVEMENT']??''))
+            throw new \DomainException('REVIEW: compensation movement unavailable');
+        $rows=RefundRegistrationSql::rows($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? LIMIT 2 FOR UPDATE',[$observed['UUID_MOVEMENT']]);
+        if(count($rows)!==1)throw new \DomainException('REVIEW: compensation physical movement unavailable');
+        $raw=$rows[0];
+        $context=HistoricalCompensationFiscalAttribution::contextual($db,$raw);
+        self::assertCompensationContext($observed,$raw,$context);
+        return $context;
+    }
+
+    public static function assertCompensationContext(array $observed,array $raw,array $context):void
+    {
+        $lot=$raw['UUID_MOVEMENT']??null;
+        if(!is_string($lot)||!self::uuid($lot)||($raw['MOVEMENT_TYPE']??null)!=='COMPENSATION_ALLOCATION'
+            ||!self::uuid($raw['UUID_PAYMENT']??'')||!self::uuid($raw['UUID_CREDIT']??'')
+            ||(int)($raw['ID_INSC_DESTI']??0)<1||($raw['ID_INSC_ORIGEN']??null)!==null
+            ||($raw['CURRENCY']??null)!=='EUR'||($raw['REVERSES_UUID_MOVEMENT']??null)!==null
+            ||($raw['SOURCE_UUID_FACTURA']??null)!==null||($raw['DESTINATION_UUID_FACTURA']??null)!==null
+            ||($observed['ORIGINAL_UUID_MOVEMENT']??$lot)!==$lot||($observed['SOURCE_FISCAL_LINE_ID']??null)!==null
+            ||array_diff_key($raw,$context)!==[]||array_diff_key($context,$raw)!==[])
+            throw new \DomainException('REVIEW: compensation identity changed');
+        foreach($raw as $field=>$value){
+            if(!array_key_exists($field,$observed))throw new \DomainException('REVIEW: compensation facts incomplete');
+            $actual=$observed[$field];$resolved=$context[$field];
+            if(in_array($field,['UUID_FACTURA','ID_FACTURA_LINIA'],true)){
+                if($resolved===null||($value!==null&&(string)$resolved!==(string)$value)
+                    ||($actual===null?$value!==null:(string)$actual!==(string)$resolved))
+                    throw new \DomainException('REVIEW: compensation fiscal scope differs');
+            }elseif($resolved!==$value||($actual===null)!==($value===null)||(string)$actual!==(string)$value){
+                throw new \DomainException('REVIEW: compensation facts changed');
+            }
+        }
+        if(!self::uuid($context['UUID_FACTURA']??'')||(int)($context['ID_FACTURA_LINIA']??0)<1)
+            throw new \DomainException('REVIEW: compensation fiscal scope unavailable');
+    }
+
     /** A compensation lot is atomic for reservations even when backed
      * by several receipts. Keep all physical origins, never choose the first. */
     public static function compensationRoot(PDO $db,array $row):array
     {
-        $row=HistoricalCompensationFiscalAttribution::contextual($db,$row);
+        $row=self::compensationMovement($db,$row);
         $invoice=$row['UUID_FACTURA']??null;$member=(int)($row['ID_INSC_DESTI']??0);$lot=$row['UUID_MOVEMENT']??null;
         if(!self::uuid($lot)||!self::uuid($invoice)||$member<1||$row['MOVEMENT_TYPE']!=='COMPENSATION_ALLOCATION')
             throw new \DomainException('REVIEW: compensation scope unavailable');
@@ -585,12 +645,11 @@ final class TransitionalEnrollmentFundSnapshot
             // Historical attribution must name an exact member line. Do not
             // promote a guessed target or a free line into a monetary lot.
             $fiscal=InvoicePaymentLinkService::one($db,'SELECT SOURCE_TYPE,SOURCE_ID,UUID_FACTURA FROM factura_linia WHERE ID=? FOR UPDATE',[$line]);
-            if(($fiscal['UUID_FACTURA']??null)!==$invoice||($fiscal['SOURCE_TYPE']??null)!=='INSCRIPCIO'
-                ||(string)$fiscal['SOURCE_ID']!==(string)$member)
+            if(!self::compensationMemberLine($fiscal,$invoice,$member))
                 throw new \DomainException('REVIEW: historical compensation has no exact member anchor');
         }
         $graph=RefundRegistrationMonetaryLineage::inspectHistoricalAllocation($db,$row);
-        $receipts=[];$owners=[];
+        $receipts=[];$owners=[];$ancestors=[];
         foreach($graph['movements'] as $m)if($m['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'){
             $pay=$m['UUID_PAYMENT'];
             if(($graph['payments'][$pay]['TIPUS_MOVIMENT']??null)!=='CHARGE'||!self::uuid($m['UUID_MOVEMENT'])
@@ -619,6 +678,15 @@ final class TransitionalEnrollmentFundSnapshot
             'root_movement_uuid'=>$lot,'root_enrollment_id'=>$member,'compensation_receipt_uuid'=>$row['UUID_PAYMENT'],
             'physical_roots'=>$receipts,'credit_owner_key'=>$immediate['owner_key'],
             'credit_owner_approvals'=>$partition['approvals'],'mixed_credit_ownership'=>$partition['mixed']];
+    }
+
+    /** Both persisted member aliases are already supported by the native
+     * historical attribution reader. Neither accepts free/entity lines. */
+    public static function compensationMemberLine(?array $line,string $invoice,int $member):bool
+    {
+        return $member>0&&self::uuid($invoice)&&($line['UUID_FACTURA']??null)===$invoice
+            &&in_array($line['SOURCE_TYPE']??null,['INSCRIPCIO','ENROLLMENT'],true)
+            &&(string)($line['SOURCE_ID']??'')===(string)$member;
     }
 
     /** Do not divide a single credit into hypothetical owner amounts.
@@ -679,6 +747,10 @@ final class TransitionalEnrollmentFundSnapshot
         }
         if ($row['MOVEMENT_TYPE'] === 'EXTERNAL_ALLOCATION') {
             return $this->receiptRoot($db, $repo, $row);
+        }
+        if ($row['MOVEMENT_TYPE']==='COMPENSATION_ALLOCATION'&&$historicalRead!==null) {
+            $historicalRead->restrict();
+            return self::compensationRoot($db,$row);
         }
         $origin = (int)($row['ID_INSC_ORIGEN'] ?? 0);
         $dest = (int)($row['ID_INSC_DESTI'] ?? 0);
