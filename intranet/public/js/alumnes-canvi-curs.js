@@ -40,7 +40,12 @@
         return {paid,due,excess,refund,destination_paid:paid-reserved,
             reserved_at_origin:reserved,kept_at_destination:excess-reserved,pending:Math.max(0,due)};
     }
-    const date = v => v ? String(v).slice(0,10).split('-').reverse().join('/') : '—';
+    const date = v => {
+        const iso=String(v??'').slice(0,10);
+        if(!/^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/.test(iso))return '—';
+        const d=new Date(iso+'T00:00:00Z');
+        return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===iso?iso.split('-').reverse().join('/'):'—';
+    };
     const dates = r => date(r.start)+' – '+date(r.end);
     const edition = r => [r.course, months[Number(r.month)-1]||r.month,r.year].join(' · ');
     const E = (tag, cls, text) => {
@@ -106,10 +111,12 @@
             ['Inici i final',dates(c),'wide'],['Data d’inscripció',date(c.enrolled_at)],['Dies de curs',c.days_elapsed,'days'],
             ['Tutor/a',c.tutor||(c.tutor_status==='UNAVAILABLE'||s.context_unavailable?'No disponible':'Pendent d’assignar')]]);
         const access=s.academic_review||{};
-        let moodle=access.course_access==='CHECK_MOODLE'?'Cal verificar l’accés al curs':access.course_access==='NO_COURSE_WITHDRAWAL'?'Sense baixa de curs prevista':'No verificat';
+        let moodle=c.event?'Jornada · Accés no verificat':access.course_access==='CHECK_MOODLE'?'Cal verificar l’accés al curs':access.course_access==='NO_COURSE_WITHDRAWAL'?'Sense baixa de curs prevista':'No verificat';
         if(access.open_classroom===true) moodle+=' · Aula oberta registrada';
         const academic=block(box,'cc-subsection');
-        grid(academic,[['Moodle',moodle,'wide'],['Grup',s.group],['Certificat',c.certificate_present===true?'Registrat':c.certificate_present===false?'Sense certificat':'No verificat'],
+        grid(academic,[['Moodle',(s.group?'Grup WEB '+s.group+' · ':'')+moodle,'wide'],
+            ['Certificat',c.certificate_present===true?'Registrat':c.certificate_present===false?'Sense certificat':'No verificat'],
+            ['Generats',[0,1,2].includes(c.generated)?c.generated:'No verificat'],
             ['Pagament',w.split===null?'Per revisar':w.split?'Fraccionat · '+(w.fraction||'—'):'Únic']]);
         const payment=block(box,'cc-subsection cc-cash');
         grid(payment,[['Tarifa aplicada',originTariff(w),'wide'],['A pagar',money(price),'price'],['Pagat',money(paid),'paid'],['Pendent',money(price===null||paid===null?null:Math.max(0,price-paid)),'due']]);
@@ -117,7 +124,9 @@
         const notes=block(box,'cc-subsection cc-observations');
         grid(notes,[['Observacions',c.observations,'wide'],['Motiu de baixa',c.cancellation_reason||'No consta','wide']]);
         if(c.legacy_debtor_alert) box.append(E('p','alert alert-danger','Deute pendent. Cal regularitzar-lo abans del canvi.'));
-        if(c.certificate_present) box.append(E('p','alert alert-warning','Revisa el certificat registrat.'));
+        if([1,2].includes(c.generated))box.append(E('p','alert alert-warning','Certificat generat. La intranet original no permet iniciar un canvi amb aquest estat.'));
+        else if(c.certificate_present) box.append(E('p','alert alert-warning','Revisa el certificat registrat.'));
+        if(c.event)box.append(E('p','alert alert-info','Jornada d’origen · Consulta i previsualització. L’execució necessita un propietari que verifiqui aquesta inscripció.'));
         if(s.shared_idpag||s.gift_relation||s.kind!=='I') box.append(E('p','alert alert-warning','Compra vinculada. Cal revisar el conjunt.'));
     }
     // Presentation only; these figures describe the requested treatment,
@@ -133,7 +142,10 @@
         if(d.skip)mails.append(E('p','','Alumne · Enviament desactivat'));
         a.notice.forEach(n=>mails.append(E('p','alert alert-warning',n)));
         a.mail.forEach(m=>{
-            const panel=fold(mails,(m.role==='alumne'?'Alumne':'Tutoria d’origen')+' · '+m.subject);
+            const panel=fold(mails,(m.role==='alumne'?'Correu a l’alumne':'Correu a tutoria d’origen')+' · '+m.subject);
+            if(typeof m.recipient==='string'&&m.recipient)panel.children[0].append(E('small','cc-fold-hint',m.recipient));
+            if(m.role==='tutor-origen')panel.append(E('p','cc-variation','Còpia de resguard prevista per a Secretaria.'));
+            else if(a.pending>0)panel.append(E('p','cc-variation','Enllaç PAY no emès: esborrany sense enviament.'));
             const frame=E('iframe'); frame.setAttribute('sandbox',''); frame.title=m.subject;
             frame.srcdoc='<meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><style>body{font:15px/1.5 sans-serif;overflow-wrap:anywhere}.bank7 strong,.bank7 small{display:block}.bank7 div{padding:10px;background:#eef5fb}</style>'+m.html;
             panel.append(frame);
@@ -436,7 +448,7 @@
             const contextUnavailable=s.gift_relation===null || s.context_unavailable===true || s.catalog_unavailable===true;
             if(contextUnavailable) from.append(E('p','alert alert-warning','No s’han pogut verificar totes les dades d’origen o el catàleg. Consulta disponible; no es pot preparar el canvi.'));
             const linkedQuote=quote&&s.pending_refund_case&&s.change_progress==='CANCELLED';
-            const locked=contextUnavailable || (!!s.change_progress && s.change_progress!=='UNAVAILABLE'&&!linkedQuote) || (withdrawn&&!quote) || hasRequest();
+            const locked=contextUnavailable || [1,2].includes(s.original_context.generated) || (!!s.change_progress && s.change_progress!=='UNAVAILABLE'&&!linkedQuote) || (withdrawn&&!quote) || hasRequest();
             if(withdrawn) from.append(E('p','alert alert-warning',quote?
                 'Inscripció donada de baixa. Comparació de tarifes sense reactivar-la ni repetir la baixa. Cal verificar l’origen i autoritzar el traspàs a Gestió de devolucions.':
                 'Inscripció donada de baixa sense expedient individual verificable per preparar el canvi.'));
@@ -686,7 +698,7 @@
             excess.hidden=due>=0; partial.parentElement.hidden=!part;
             const n=part&&due<0?cents(partial.value):0;
             const validPartial=!part||due>=0||(n>0&&n< -due);
-            const disposition=limited&&part?'REFUND_PART_HOLD':choice.value;
+            const disposition=due>=0?'NONE':limited&&part?'REFUND_PART_HOLD':choice.value;
             const split=partition(paid,total,disposition,n);
             extraText.textContent=due>=0?'':!split?'Revisa l’import de la devolució parcial.':({
                 LINK_HOLD:'Es vincularà la reserva de '+money(split.reserved_at_origin)+' a la nova inscripció. Els diners quedaran reservats al cobrament original, sense augmentar el pagament de la factura.',
@@ -713,15 +725,17 @@
                 expected:[auto,defaults.fee,p.origin_price_cents],paid};
             documents(bills,s,t,p,draft,{price:value,...parts,paid,due,adjustment:auto-value},preflight);
             effects.append(E('h3','','Efectes del canvi'));
-            const moodle=fold(effects,'Moodle'), tutor=fold(effects,'Tutoria',true),pay=fold(effects,'Accés a PAY');
             const access=s.academic_review||{};
-            row(moodle,'Origen',({CHECK_MOODLE:'Comprovar baixa del curs',NO_COURSE_WITHDRAWAL:'Sense baixa prevista'})[access.course_access]||'Per revisar');
+            const moodle=fold(effects,'Moodle'), tutor=fold(effects,'Tutoria',true),pay=fold(effects,'Accés a PAY');
+            moodle.children[0].append(E('small','cc-fold-hint',access.course_access==='CHECK_MOODLE'?'Baixa pendent de verificar · Alta pendent':'Alta pendent al destí'));
+            pay.children[0].append(E('small','cc-fold-hint',due>0?'Pendent de pagament · '+money(due):'Sense import pendent'));
+            row(moodle,'Origen',s.original_context.event?'Jornada · Accés no verificat':({CHECK_MOODLE:'Comprovar baixa del curs',NO_COURSE_WITHDRAWAL:'Sense baixa prevista'})[access.course_access]||'Per revisar');
             if(access.open_classroom!==false) row(moodle,'Aula oberta',access.open_classroom===true?'Comprovar accés':'No verificat');
-            row(moodle,'Destí',t.event?'Jornada · Alta sense verificar':'Alta pendent');
+            row(moodle,'Destí',t.event?'Jornada · Alta sense verificar':'Alta pendent · El canvi no dona accés automàtic a l’aula.');
             row(tutor,'Origen',s.original_context.tutor||(s.original_context.tutor_status==='UNAVAILABLE'?'No disponible':'Pendent d’assignar'));
             row(tutor,'Destí',t.tutor||(t.tutor_status==='UNAVAILABLE'?'No disponible':'Pendent d’assignar'));
-            row(pay,'Origen',preflight==='PAY_OPEN'?'Enllaç actiu · Bloqueig previst':'Accés pendent de verificació');
-            row(pay,'Destí',due<=0?'Sense cobrament pendent':money(due)+(skip.checked?' · Sense correu':' · Avís i enllaç PAY previstos, pendents de verificació'));
+            row(pay,'Origen',preflight==='PAY_OPEN'?'Enllaç actiu · Bloqueig previst':'Cal comprovar l’accés i bloquejar l’enllaç original quan correspongui.');
+            row(pay,'Destí',due<=0?'Sense cobrament pendent':money(due)+(skip.checked?' · Sense correu':' · Avís, enllaç PAY i instruccions de transferència previstos, pendents de verificació'));
             if(edits.required && !edits.valid && !adjust.open) adjust.open=true;
             const error=s.original_context.legacy_debtor_alert?'Cal regularitzar el deute.':!draft.reason?'Indica el motiu del canvi.':
                 !edits.valid?'Justifica l’ajust de preu o despeses.':!validPartial?'Revisa el retorn parcial.':
@@ -830,7 +844,9 @@
                 review.append(E('p','alert alert-info','Revisió transitòria. No s’ha modificat cap inscripció, factura o cobrament ni s’ha enviat cap correu.'));
                 const reviewActions=E('div','cc-actions');
                 const backToEdit=button(reviewActions,'Tornar a editar',()=>{if(commanding||backToEdit.disabled)return;review.textContent='';review.hidden=true;editor.hidden=false;body.scrollTop=0;reason.focus();});
-                if(a.fee>0&&a.kept_at_destination>0) {
+                if(s.original_context.event) {
+                    review.append(E('p','alert alert-warning','Jornada d’origen · Només previsualització. Cal completar i verificar el propietari de l’execució abans de confirmar.'));
+                } else if(a.fee>0&&a.kept_at_destination>0) {
                     review.append(E('p','alert alert-warning','Només previsualització. El circuit fiscal no admet conservar part de l’excés al destí amb despeses. Torna a editar i tria «Vincular la reserva» per mantenir els diners al cobrament original.'));
                     if(!t.event&&d.choice==='KEEP') {
                         const link=button(reviewActions,'Previsualitza la reserva vinculada',()=>{
@@ -861,6 +877,8 @@
                     const reasons={
                         PROGRESS_UNVERIFIED:'Cal verificar l’estat de la matrícula abans de confirmar.',
                         SOURCE_STATE:'L’estat de la matrícula no permet confirmar el canvi.',
+                        GENERATED_CERTIFICATE:'El certificat generat impedeix iniciar un canvi.',
+                        SOURCE_EVENT_QUOTE:'Jornada d’origen · Només previsualització.',
                         LINKED_PURCHASE:'Cal revisar la compra vinculada amb el gestor corresponent.',
                         REFUND_HANDOFF:'Cal autoritzar el traspàs des de Gestió de devolucions.',
                         INVALID_TOTAL:'Revisa l’import del curs i les despeses.',

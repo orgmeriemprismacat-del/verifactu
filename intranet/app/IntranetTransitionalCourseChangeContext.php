@@ -37,43 +37,58 @@ final class IntranetTransitionalCourseChangeContext
 
     public static function read(ConnexioWeb|LegacyConnexioWeb $db, array $source, string $dni, ?string $invoice): array
     {
-        $days = null;
-        $info = ['tutor'=>null];
-        try {
-            $info['tutor'] = self::tutor($db,$source,$source['group']);
-        } catch (Throwable $error) {
-            if (!$db instanceof ConnexioWeb) throw $error;
-            error_log('INTRA_COURSE_CHANGE_TUTOR_UNAVAILABLE class='.get_class($error));
-            $info['tutor_status'] = 'UNAVAILABLE';
-        }
-        $stmt = self::prepare($db, "SELECT DATEDIFF(CURRENT_DATE, c.DATAI), DATEDIFF(i.DATA_BAIXA, c.DATAI), c.NOM_CURS, c.DATAI, c.DATAF, c.HORES
+        // A curs row takes precedence, just as when selecting the destination.
+        // Query by the already verified matrícula and exact DNI; a missing
+        // or ambiguous course cannot be treated as an empty context.
+        $read = static function (string $sql) use ($db,$source,$dni):?array {
+            $stmt=self::prepare($db,$sql);
+            try {
+                if (!$stmt->bind_param('is',$source['id'],$dni)||!$stmt->execute()||!$stmt->store_result())
+                    throw new RuntimeException('Context original no disponible',503);
+                if ($stmt->num_rows===0) return null;
+                if ($stmt->num_rows!==1) throw new RuntimeException('Edició d’origen ambigua',409);
+                if (!$stmt->bind_result($elapsed,$atCancellation,$title,$start,$end,$hours)||$stmt->fetch()!==true)
+                    throw new RuntimeException('Lectura del context incompleta',503);
+                $days=$atCancellation!==null?(int)$atCancellation:($elapsed===null?null:max(0,(int)$elapsed));
+                return compact('title','start','end','hours')+['days_elapsed'=>$days];
+            } finally { $stmt->close(); }
+        };
+        $info=$read("SELECT DATEDIFF(CURRENT_DATE,c.DATAI),DATEDIFF(i.DATA_BAIXA,c.DATAI),c.NOM_CURS,c.DATAI,c.DATAF,c.HORES
             FROM inscripcions i INNER JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
             WHERE i.ID=? AND BINARY i.DNI=BINARY ? LIMIT 2");
-        try {
-            if (!$stmt->bind_param('is', $source['id'], $dni) || !$stmt->execute() || !$stmt->store_result()) {
-                throw new RuntimeException('Context original no disponible', 503);
+        $event=$info===null;
+        if ($event) {
+            $info=$read("SELECT DATEDIFF(CURRENT_DATE,j.DATAI),DATEDIFF(i.DATA_BAIXA,j.DATAI),j.TITOL,j.DATAI,j.DATAF,j.HORES
+                FROM inscripcions i INNER JOIN jornades j ON j.ANY=i.ANY AND j.MES=i.MES AND j.CODI_CURS=i.CURS
+                WHERE i.ID=? AND BINARY i.DNI=BINARY ? AND NOT EXISTS (SELECT 1 FROM curs c
+                    WHERE c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS) LIMIT 2");
+        }
+        if ($info===null) throw new RuntimeException('Edició d’origen no trobada',409);
+        $days=$info['days_elapsed'];
+        $info['tutor']=null;
+        if ($event) {
+            $info['event']=true;
+            $info['tutor_status']='UNAVAILABLE';
+        } else {
+            try { $info['tutor']=self::tutor($db,$source,$source['group']); }
+            catch (Throwable $error) {
+                if (!$db instanceof ConnexioWeb) throw $error;
+                error_log('INTRA_COURSE_CHANGE_TUTOR_UNAVAILABLE class='.get_class($error));
+                $info['tutor_status']='UNAVAILABLE';
             }
-            if ($stmt->num_rows === 1) {
-                if (!$stmt->bind_result($elapsed, $atCancellation, $title, $start, $end, $hours) || $stmt->fetch() !== true) {
-                    throw new RuntimeException('Lectura del context incompleta', 503);
-                }
-                $info += compact('title','start','end','hours');
-                // Original modal displays days at cancellation, else elapsed since start (min 0).
-                $days = $atCancellation !== null ? (int) $atCancellation
-                    : ($elapsed === null ? null : max(0, (int) $elapsed));
-            }
-        } finally {
-            $stmt->close();
         }
 
         // Match the original same-course/same-related-invoice history; for
         // pre-2015 rows it used the presence of a payment date. A missing
         // relation must not join unrelated empty invoice references.
         if ($invoice !== null && (trim($invoice) === '' || trim($invoice) === '0')) $invoice = null;
+        $join=$event
+            ? 'jornades c ON c.ANY=i.ANY AND c.CODI_CURS=i.CURS AND c.MES=i.MES'
+            : 'curs c ON c.ANY=i.ANY AND c.CURS=i.CURS AND c.MES=i.MES';
         $stmt = self::prepare($db, "SELECT i.ID, i.DNI, i.ANY, i.MES, i.DATA_INSC, i.PAGAMENT,
             i.OBSERVACIONS, i.`DATA PAG`, i.MOTIU_BAIXA, c.DATAI,
             DATEDIFF(i.DATA_BAIXA,i.DATA_INSC), DATEDIFF(i.DATA_BAIXA,c.DATAI)
-            FROM inscripcions i INNER JOIN curs c ON c.ANY=i.ANY AND c.CURS=i.CURS AND c.MES=i.MES
+            FROM inscripcions i INNER JOIN $join
             WHERE BINARY i.DNI=BINARY ? AND BINARY i.CURS=BINARY ? AND i.ID!=?
               AND UPPER(i.`INSC CURS`)!='D'
               AND ((i.ANY>=2015 AND ? IS NOT NULL AND ?!='' AND BINARY i.FACTURA_RELACIONADA=BINARY ?)
@@ -119,7 +134,7 @@ final class IntranetTransitionalCourseChangeContext
             }
             return $info + [
                 'days_elapsed' => $days,
-                'history_status' => $invoice === null || trim($invoice) === '' || $invoice === '0'
+                'history_status' => $event || $invoice === null || trim($invoice) === '' || $invoice === '0'
                     ? 'NO_VERIFIED_RELATION' : 'LEGACY_MATCH_ONLY',
                 'history' => $rows,
             ];

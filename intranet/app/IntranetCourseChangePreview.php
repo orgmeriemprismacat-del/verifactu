@@ -154,7 +154,11 @@ final class IntranetCourseChangePreview
                 $out['fee'],$out['paid'],$out['treatment'],$out['refund'],null,$out['destination_paid'],$out['fee_prior']??0);
             foreach ($jobs as $job) {
                 if (in_array($job['role'],['alumne','tutor-origen'],true)) {
-                    $out['mail'][]=array_intersect_key($job,array_flip(['role','subject','html']));
+                    $out['mail'][]=array_intersect_key($job,array_flip(['role','subject','html']))+[
+                        // Display only the verified WEB student address or
+                        // canonical tutor name, not a guessed tutor address.
+                        'recipient'=>$job['role']==='alumne'?$email:$a['tutor'],
+                    ];
                 }
             }
         } catch (Throwable) { $out['notice'][]='No s’ha pogut preparar el correu. Revisa les dades del curs i els destinataris.'; }
