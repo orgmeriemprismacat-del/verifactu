@@ -11,9 +11,26 @@ final class Cur010CommandDiagnostics
     {
         if (!self::$developer) return [];
         $d=['reference'=>$reference,'stage'=>self::$stage,'reason'=>self::classify($e)];
-        $source=basename($e->getFile());
-        if (preg_match('/^[A-Za-z0-9_.-]{1,100}$/D',$source)) $d['source']=$source.':'.$e->getLine();
+        $source=self::source($e);
+        if ($source!=='-') $d['source']=$source;
         return ['developer_diagnostic'=>$d];
+    }
+    /** UC006's shared ensure() throws at one line for every guard. Report
+     * only its verified immediate call site, never arguments or raw messages. */
+    private static function source(Throwable $error):string
+    {
+        $file=$error->getFile();$line=$error->getLine();
+        if ($error instanceof IntranetCancellationValidation) {
+            $frame=$error->getTrace()[0]??[];
+            if (($frame['class']??null)==='IntranetCancellationCommand'
+                && ($frame['function']??null)==='ensure'
+                && ($frame['file']??null)===$file
+                && is_int($frame['line']??null)&&$frame['line']>0) {
+                $line=$frame['line'];
+            }
+        }
+        $name=basename($file);
+        return preg_match('/^[A-Za-z0-9_.-]{1,100}$/D',$name)&&$line>0?$name.':'.$line:'-';
     }
     public static function stage(string $stage):void
     {
@@ -76,7 +93,7 @@ final class Cur010CommandDiagnostics
         elseif ($error instanceof Error && preg_match('/^Call to undefined (?:method|function) ([A-Za-z_][A-Za-z0-9_\\\\:]*)\(\)$/D',$error->getMessage(),$m)) $symbol=$m[1];
         error_log('CUR010_COMMAND_FAILED code='.$http.' class='.get_class($original).' reference='.$reference
             .' request='.$request.' stage='.$safeStage.' reason='.self::classify($original)
-            .' symbol='.$symbol.' source='.basename($error->getFile()).':'.$error->getLine().' sqlstate='.$sqlstate.' mysql_errno='.$errno);
+            .' symbol='.$symbol.' source='.self::source($error).' sqlstate='.$sqlstate.' mysql_errno='.$errno);
         return $reference;
     }
 }
