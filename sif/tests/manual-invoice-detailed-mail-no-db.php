@@ -45,3 +45,18 @@ try{$external::externalTpvTemplateVersion(['template_version'=>null]);throw new 
 $externalDraft=$external::draftPreviews($p['billing'],$p['lines'],'90.00','Factura',$external::EXTERNAL_TPV_TEMPLATE);
 check(str_contains($externalDraft['CONTACT']['html'],'Dades de la factura')&&!str_contains($externalDraft['CONTACT']['html'],'>Factura de formació</td>'),'External TPV mail uses the agreed detailed layout');
 echo "PASS external TPV version pin, legacy replay and new mail template\n";
+
+require_once __DIR__.'/../src/Service/ManualIndependentInvoiceNotice.php';
+require_once __DIR__.'/../src/Service/ManualIndependentInvoiceResguardMailComposer.php';
+$independent=\Prisma\Sif\Service\ManualIndependentInvoiceResguardMailComposer::class;
+$p['lines'][0]['detail']='Detall lliure acreditat <exemple>';
+$sample=$independent::draftPreviews($p,'Formació',true);
+check($sample['template_version']==='v4','Independent current template marker');
+check(\Prisma\Sif\Service\ManualIndependentInvoiceNotice::LEGACY_DETAILED_OPTIONAL_VERSION==='v3','Existing independent v3 retained');
+check(str_contains($sample['CONTACT']['html'],'data-prisma-section="invoice-data"')&&str_contains($sample['CONTACT']['html'],'Detall lliure acreditat &lt;exemple&gt;'),'Independent detailed card and escaped detail');
+check(str_contains($sample['CONTACT']['html'],'Departament de Gestió')&&str_contains($sample['CONTACT']['html'],'PDF definitiu després de l’emissió'),'Independent draft signature and attachment');
+$independentSent=Mail::formation($p,'A2026/1',null,null,false,'Factura_A2026_1.pdf','Factura','Factura',false,[],false,false,true,true,true);
+check(str_contains($independentSent['html'],'data-prisma-section="invoice-data"')&&str_contains($independentSent['html'],'Factura cobrada')&&str_contains($independentSent['html'],'Document adjunt')&&!str_contains($independentSent['html'],'Opcions de pagament'),'Independent v4 delivered paid template');
+$legacyIndependent=Mail::formation($p,'A2026/1',null,null,false,'Factura_A2026_1.pdf','Factura','Factura',false,[],false,false,true,true);
+check(!str_contains($legacyIndependent['html'],'data-prisma-section')&&!str_contains($legacyIndependent['html'],'Detall lliure acreditat'),'Independent v3 preserved');
+echo "PASS independent v4 sample and delivered layout, legacy v3 preserved\n";

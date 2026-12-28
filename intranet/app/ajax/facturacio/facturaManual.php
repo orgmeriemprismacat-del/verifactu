@@ -943,7 +943,7 @@ try {
                         'UC023 discount components incomplete','UC023 frozen discount does not reconcile',
                         'UC023 discount decision not verified'=>'No s’ha pogut acreditar el preu o el descompte original de la inscripció. Cal revisar les condicions comercials abans d’emetre.',
                         'UC023 documentary discount requires its specialist route','UC023 special discount requires its own commercial owner'=>'La inscripció té un descompte que requereix el seu circuit específic de validació.',
-                        'UC023 prior fiscal/payment/TPV identity requires reconciliation','UC023 commercial operation has an existing payment/TPV attempt','UC023 competing commercial history'=>'Hi ha una operació fiscal o de pagament anterior que cal conciliar abans d’emetre una factura nova.',
+                        'UC023 prior fiscal/payment/TPV identity requires reconciliation','UC023 commercial operation has an existing payment/TPV attempt','UC023 competing commercial history'=>'Hi ha una operació fiscal o TPV anterior. Torna a Operació i cobrament i comprova-la: si està cobrada, recupera el cobrament; si no, cal conciliar l’intent original. No emetis una segona factura.',
                         'UC023 partial receipt is not authorized by the enrollment'=>'La inscripció no admet aquest cobrament parcial.',
                         'UC023 ES fiscal receiver requires canonical NIF'=>'Comprova el NIF del destinatari fiscal.',
                         'UC023 alternative fiscal party must be complete'=>'Completa les dades fiscals del destinatari.',
@@ -1100,6 +1100,19 @@ try {
                     $allocationAmounts[]=['amount'=>$allocation['amount']];
                 }
                 $plan['invoice_allocations']=$allocationAmounts;
+                if(array_key_exists('commercial_review',$plan)){
+                    $review=$plan['commercial_review'];
+                    if(!is_array($review)||!in_array($review['reason']??null,['COMPETING_OPERATIONS','PRIOR_INVOICE','PRIOR_PAYMENT','PRIOR_TPV_INTENT'],true))
+                        throw new RuntimeException('Proposta comercial incompleta',503);
+                    $safeReview=['reason'=>$review['reason']];
+                    if($review['reason']==='PRIOR_TPV_INTENT'&&is_string($review['order']??null)
+                        &&preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$review['order'])){
+                        $safeReview['order']=$review['order'];
+                        if(in_array($review['status']??null,['PENDING','PROCESSING','CONFIRMED','FAILED','CANCELLED','EXPIRED','PAID','REVIEW'],true))
+                            $safeReview['status']=$review['status'];
+                    }
+                    $plan['commercial_review']=$safeReview;
+                }
                 $tpv=null;
                 // Read canonical TPV state even when the original receipt is
                 // already found: a payment without F1 and a queue ACK are distinct.
@@ -1488,6 +1501,7 @@ try {
             'aeat_transmission_enabled'=>is_bool($result['aeat_transmission_enabled']??null)?$result['aeat_transmission_enabled']:null,
             'idempotency_reused'=>$result['idempotency_reused']??false,
             'resguard_status'=>$result['resguard_status']??null,
+            'mail_worker_configured'=>is_bool($result['mail_worker_configured']??null)?$result['mail_worker_configured']:null,
             'primary_mail'=>$result['primary_mail']??null,
             'mail_sent'=>false,'pdf_attached_to_mail'=>false,
             'command_id'=>$commandId
@@ -1536,6 +1550,7 @@ try {
             'document_status'=>$result['document_status']??null,
             'pdf_document_id'=>$result['pdf_document_id']??null,
             'resguard_status'=>$result['resguard_status']??null,
+            'mail_worker_configured'=>is_bool($result['mail_worker_configured']??null)?$result['mail_worker_configured']:null,
             'primary_mail'=>$result['primary_mail']??null,
             'receipt_mode'=>$result['receipt_mode']??null,
             'payment_status'=>$result['payment_status']??null,
