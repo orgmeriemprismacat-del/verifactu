@@ -124,17 +124,21 @@ final class IntranetCourseChangePreview
         $s=$result['source']; $a=$s['original_context']; $t=$result['target'];
         self::check(!$a['legacy_debtor_alert'] && in_array($s['change_progress']??null,[null,'UNAVAILABLE'],true));
         $out=self::amounts($result['commercial_preview'],$d)+['mail'=>[],'notice'=>[]];
+        $stage='CONTACT';
         try {
-            $db=new LegacyConnexioWeb();
+            // This read is never part of the dedicated command connection.
+            require_once __DIR__.'/ConnexioWeb.php';
+            $db=new ConnexioWeb();
             $db->connectarBD();
             try {
-                $stmt=$db->prepare('SELECT NOM,COGNOMS,CORREU,TELEFON FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2');
+                $stmt=$db->prepareIndependent('SELECT NOM,COGNOMS,CORREU,TELEFON FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2');
                 if (!$stmt) throw new RuntimeException();
                 try {
                     if (!$stmt->bind_param('is',$s['id'],$dni) || !$stmt->execute() || !$stmt->store_result()
                         || $stmt->num_rows!==1 || !$stmt->bind_result($name,$surname,$email,$phone) || !$stmt->fetch()) throw new RuntimeException();
                 } finally { $stmt->close(); }
             } finally { $db->desconectarBD(); }
+            $stage='FIELDS';
             $end=self::date((string)($a['end']??''));
             $now=new DateTimeImmutable('now',new DateTimeZone('Europe/Madrid'));
             $tutor=CanviCursMail::avisTutor($s['state'],$end,$now);
@@ -150,6 +154,7 @@ final class IntranetCourseChangePreview
             }
             $fields=self::noticeFields(['NOM'=>$name,'COGNOMS'=>$surname,'CORREU'=>$email,
                 'TELEFON'=>$phone,'DNI'=>$dni],$a,$t,$s['group'],$a['tutor']??null);
+            $stage='TEMPLATE';
             $jobs=CanviCursMail::preparar('preview',$fields,$state,$end,$now,!$skip,$d['kind'],$out['price'],
                 $out['fee'],$out['paid'],$out['treatment'],$out['refund'],null,$out['destination_paid'],$out['fee_prior']??0);
             foreach ($jobs as $job) {
@@ -161,7 +166,14 @@ final class IntranetCourseChangePreview
                     ];
                 }
             }
-        } catch (Throwable) { $out['notice'][]='No s’ha pogut preparar el correu. Revisa les dades del curs i els destinataris.'; }
+        } catch (Throwable $error) {
+            error_log('INTRA_UC071_PREVIEW_MAIL stage='.$stage.' code='.(int)$error->getCode());
+            $out['notice'][]=match($stage) {
+                'CONTACT'=>'No s’han pogut llegir les dades de contacte de la matrícula d’origen.',
+                'FIELDS'=>'No s’ha pogut preparar el correu. Revisa les dates i les dades de les dues edicions.',
+                default=>'No s’ha pogut generar el correu. Cal revisar les plantilles de Canvi de curs i els destinataris.',
+            };
+        }
         return $out;
     }
 }

@@ -49,16 +49,26 @@ final class IntranetTransitionalCourseChangePricing
             ? 'SELECT HORES FROM jornades WHERE ANY = ? AND MES = ? AND CODI_CURS = ? LIMIT 2'
             : 'SELECT HORES FROM curs WHERE ANY = ? AND MES = ? AND CURS = ? LIMIT 2',
             'iss', $source['year'], $source['month'], $source['course']);
-        if ($hours === null || !is_numeric($hours) || (float) $hours <= 0) {
+        $raw=trim((string)$hours);
+        if (!preg_match('/^[0-9]+(?:[.,][0-9]+)?$/D',$raw) || (float)str_replace(',','.',$raw)<=0) {
             throw new RuntimeException('Hores d’origen no verificades', 409);
         }
         require_once __DIR__ . '/ConnexioIntranet.php';
         $intra = new ConnexioIntranet();
         $intra->connectarBD();
         try {
-            return self::cents(self::one($intra, 'SELECT VALOR FROM params WHERE PARAM = ? AND TIPUS = ?
+            // WEB can return a DECIMAL duration (30.00) for the INTRA key 30.
+            // Keep the original key too and reject two active candidates.
+            $key=preg_replace('/^([0-9]+)[.,]0+$/D','$1',$raw);
+            $value=self::one($intra, 'SELECT VALOR FROM params WHERE PARAM = ? AND TIPUS IN (?,?)
                 AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2',
-                'ss', 'despeses-gestio', (string) $hours));
+                'sss', 'despeses-gestio', $raw, $key);
+            if ($value===null) throw new RuntimeException('Falta el paràmetre vigent de despeses',409);
+            if (is_string($value)) {
+                $value=trim($value);
+                if (preg_match('/^[0-9]+,[0-9]{1,2}$/D',$value)) $value=str_replace(',','.',$value);
+            }
+            return self::cents($value);
         } finally {
             $intra->desconectarBD();
         }
@@ -153,6 +163,12 @@ final class IntranetTransitionalCourseChangePricing
                 $fee = self::fee($db, $source);
             } catch (RuntimeException $error) {
                 if ($error->getCode() !== 409) throw $error;
+                $feeIssue=match($error->getMessage()) {
+                    'Hores d’origen no verificades'=>'HOURS',
+                    'Falta el paràmetre vigent de despeses'=>'MISSING',
+                    'Tarifa o paràmetre ambigu'=>'AMBIGUOUS',
+                    default=>'INVALID',
+                };
             }
             return [
                 'status' => 'ESTIMATE_ONLY',
@@ -163,7 +179,7 @@ final class IntranetTransitionalCourseChangePricing
                 'origin_management_fee_cents' => $fee,
                 'projected_difference_without_fee_cents' => $amount - $paid,
                 'projected_difference_with_fee_cents' => $fee === null ? null : $amount + $previousFee + $fee - $paid,
-            ]+($previousFee===0?[]:[
+            ]+($fee===null?['fee_issue'=>$feeIssue]:[])+($previousFee===0?[]:[
                 'origin_course_price_cents'=>$oldCoursePrice,
                 'origin_accumulated_fee_cents'=>$previousFee,
                 'origin_fee_history_sha256'=>$history['digest'],
