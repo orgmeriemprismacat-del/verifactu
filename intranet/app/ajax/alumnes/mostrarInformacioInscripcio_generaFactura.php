@@ -56,12 +56,15 @@ try {
         'SELECT i.ID, i.NOM, i.COGNOMS, i.CORREU, i.DNI, i.TELEFON,
                 i.ADRECA, i.Codi_Postal, i.Poblacio, i.PERFIL, i.Titulacio,
                 i.ANY, i.MES, i.CURS, c.NOM_CURS, c.HORES, i.`INSC CURS`,
-                i.A_PAGAR, i.IDPAG
+                i.A_PAGAR, i.IDPAG, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC, i.USOC_PAYMENT_MODEL
          FROM inscripcions AS i
          INNER JOIN curs AS c
            ON i.ANY = c.ANY AND i.MES = c.MES AND i.CURS = c.CURS
          WHERE i.DNI LIKE ?
            AND (i.FACTURA_RELACIONADA IS NULL OR i.FACTURA_RELACIONADA = \'\' OR i.FACTURA_RELACIONADA = \'0\')
+           AND i.`INSC CURS` IN (\'0\', \'1\', \'M\')
+           AND COALESCE(CAST(i.DATA_BAIXA AS CHAR), \'\') IN (\'\', \'0000-00-00\', \'0000-00-00 00:00:00\')
+           AND i.A_PAGAR > 0 AND COALESCE(i.PAGAMENT, 0) = 0
          ORDER BY i.DATA_INSC DESC, i.ID DESC
          LIMIT 500'
     );
@@ -76,7 +79,7 @@ try {
     $stmt->bind_result(
         $idInsc, $nom, $cognoms, $correu, $dniRow, $telefon,
         $adreca, $cp, $poblacio, $perfil, $titulacio,
-        $any, $mes, $curs, $titol, $hores, $inscrit, $apagar, $idPag
+        $any, $mes, $curs, $titol, $hores, $inscrit, $apagar, $idPag, $type, $discountType, $discountValid, $usocModel
     );
 
     $rows = [];
@@ -85,6 +88,10 @@ try {
         if ($id <= 0) {
             continue;
         }
+        $model = (string) $usocModel;
+        $validModel = ($model === '' && (int) $discountType !== 4)
+            || (in_array($model, ['AFFILIATE_DISCOUNT', 'ENTITY_FINANCING'], true)
+                && (int) $discountType === 4 && (string) $discountValid === '1');
         $rows[] = [
             'id' => $id,
             'any' => $any,
@@ -98,6 +105,12 @@ try {
             'dni' => $dniRow,
             'apagar' => $apagar,
             'idpag' => $idPag,
+            // Informational only: PAY independently re-reads this type.
+            'kind' => !$validModel ? 'REVIEW' : match ((string)$type) {
+                'P' => 'PACK', 'G' => 'GRUP',
+                '', 'I' => $usocModel === 'ENTITY_FINANCING' ? 'USOC' : 'CURS',
+                default => 'REVIEW',
+            },
         ];
     }
 
@@ -123,3 +136,4 @@ try {
         $_SESSION['usuari'] = serialize($user);
     }
 }
+
