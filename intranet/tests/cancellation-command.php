@@ -218,3 +218,13 @@ verify2008(!IntranetCancellationCommand::acknowledged($unpaidAck,$job,['PAGAMENT
 putenv('INTRA_CANCELLATION_2008_PAID=0');
 verify2008(!IntranetCancellationCommand::approved($unpaidCase,$job,$zeroIntent));
 echo "OK approved unpaid invoice handoff and recovery\n";
+
+$completed=new ReflectionMethod(IntranetCancellationCommand::class,'completed');
+$ref='CANCEL-'.str_repeat('a',32);
+$receipt=$completed->invoke(null,$ref,$canonical);
+verify2008($receipt['recorded_decision']===$partial && $receipt['expects_case']===true
+    && $receipt['withdrawal_reference']===$ref && !isset($receipt['ticket']));
+foreach (['final_ticket','course_cancellation'] as $origin) {
+    verify2008($completed->invoke(null,$ref,[$origin=>'bound']+$canonical)===['ok'=>true,'phase'=>'COMPLETE']);
+}
+echo "OK completed individual cancellation projection\n";
