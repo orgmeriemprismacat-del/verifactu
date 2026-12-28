@@ -425,6 +425,17 @@ final class IntranetEnrollmentWalletReader
         }
         $out=['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_ENROLLMENT_WALLET','status'=>$response['status'],
             'read_only'=>true,'metrics'=>$metrics];
+        if (array_key_exists('transfers',$response)) {
+            $flows=$response['transfers'];
+            if ($response['status']!=='CALCULATED'||!is_array($flows)||count($flows)!==2)
+                throw new UnexpectedValueException('Invalid transfer summary');
+            foreach (['incoming_cents','outgoing_cents'] as $field) {
+                $cents=$flows[$field]??null;
+                if (!is_int($cents)||$cents<0||$cents>999999999999)
+                    throw new UnexpectedValueException('Invalid transfer amount');
+                $out['transfers'][$field]=$cents;
+            }
+        }
         if (array_key_exists('transfer_available_cents',$response)||array_key_exists('transfer_restriction',$response)) {
             if ($response['status']!=='CALCULATED'||($response['transfer_available_cents']??null)!==0
                 ||($response['transfer_restriction']??null)!=='HISTORICAL_PROVENANCE_ONLY')
