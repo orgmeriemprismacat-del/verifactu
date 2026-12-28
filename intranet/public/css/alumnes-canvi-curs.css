@@ -157,3 +157,10 @@ body[data-consulta-alumne-shell="1"] #prisma-modal-academic-enrollment.cc9-modal
     .cc9 .cc-adjust > summary {font-size:12px;padding-inline:8px}
     .cc9 .cc-fiscal > .cc-line,.cc9 .cc-effects details .cc-line {grid-template-columns:85px minmax(0,1fr);padding:7px}
 }
+
+/* V9: status summaries stay visible when effects and mail are collapsed. */
+.cc9 .cc-fold-hint {display:inline-block;margin-left:12px;color:#516c81;font-weight:400;font-size:12px;overflow-wrap:anywhere}
+.cc9 .cc-effects summary,.cc9 .cc-draft-mails summary {padding:5px 0}
+@media(max-width:640px) {
+    .cc9 .cc-fold-hint {display:block;margin-left:17px}
+}

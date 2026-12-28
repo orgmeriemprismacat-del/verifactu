@@ -51,6 +51,14 @@ $review=['source'=>['economic_evidence'=>['status'=>'NO_DOCUMENTS','incomplete'=
 $feeQuote=['price'=>8000,'paid'=>11000,'fee'=>1500,'due'=>-1500,'destination_paid'=>9500,
     'reserved_at_origin'=>1500,'treatment'=>'devolucio-total','refund'=>1500];
 $check(Command::confirmationBlock(['review'=>$feeQuote])===null);
+foreach ([1,2] as $n) {
+    $blocked=['source'=>['original_context'=>['generated'=>$n]],'review'=>$feeQuote];
+    $check(Command::confirmationBlock($blocked)==='GENERATED_CERTIFICATE');
+    $check(!Command::canConfirmEvidence($blocked));
+}
+$blocked=['source'=>['original_context'=>['event'=>true]],'review'=>$feeQuote];
+$check(Command::confirmationBlock($blocked)==='SOURCE_EVENT_QUOTE');
+$check(!Command::canConfirmEvidence($blocked));
 $held=['treatment'=>'parcial-pendent','refund'=>500]+$feeQuote;
 $check(Command::confirmationBlock(['review'=>$held])===null);
 foreach (['reserved_at_origin'=>500,'refund'=>1500,'destination_paid'=>10500] as $field=>$value)

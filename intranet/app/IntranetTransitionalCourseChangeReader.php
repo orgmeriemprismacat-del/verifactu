@@ -14,7 +14,7 @@ final class IntranetTransitionalCourseChangeReader
         i.TIPUS_INSC, i.IDPAG, i.\x60INSC CURS\x60, i.A_PAGAR, i.PAGAMENT,
         i.TIPUS_DESC, i.VALID_DESC, i.DATA_INSC,
         COALESCE(i.OBSERVACIONS LIKE '%Carnet Jove%', 0),
-        i.OBSERVACIONS, i.MOTIU_BAIXA, i.CERTIFICAT, i.FACTURA_RELACIONADA,
+        i.OBSERVACIONS, i.MOTIU_BAIXA, i.CERTIFICAT, i.GENERAT, i.FACTURA_RELACIONADA,
         i.PERENNE, i.FRACCIONAT, i.FRACCIO,
         EXISTS(SELECT 1 FROM inscripcions d WHERE BINARY d.DNI = BINARY i.DNI
             AND d.\x60INSC CURS\x60 = 'M' AND d.ENTITAT IS NOT NULL AND d.ENTITAT != ''),
@@ -115,7 +115,7 @@ final class IntranetTransitionalCourseChangeReader
                 }
                 if (!$stmt->bind_result($sourceId, $sourceDni, $year, $month, $course,
                     $group, $kind, $idpag, $state, $price, $paid, $discountType, $discountState,
-                    $enrolledAt, $youthCard, $observations, $cancellationReason, $certificate, $relatedInvoice,
+                    $enrolledAt, $youthCard, $observations, $cancellationReason, $certificate, $generated, $relatedInvoice,
                     $openClassroom, $split, $fraction, $debtor, $shared, $gift) || $stmt->fetch() !== true) {
                     throw new RuntimeException('Lectura de matrícula incompleta', 503);
                 }
@@ -153,6 +153,10 @@ final class IntranetTransitionalCourseChangeReader
                         'cancellation_reason' => $cancellationReason === null ? null : (string) $cancellationReason,
                         // Presence only: a legacy certificate value can be a private filename.
                         'certificate_present' => $certificate !== null && !in_array((string)$certificate,['','0'],true),
+                        // The original row also uses GENERAT=1/2 to prevent changes.
+                        'generated' => match ((string)$generated) {
+                            '0'=>0,'1'=>1,'2'=>2,default=>null,
+                        },
                         'legacy_debtor_alert' => (bool) $debtor,
                     ],
                     'legacy_projection' => [
@@ -182,6 +186,10 @@ final class IntranetTransitionalCourseChangeReader
                     .($error instanceof mysqli_sql_exception?' mysql_errno='.(int)$error->getCode().' sqlstate='.$error->getSqlState():''));
                 $source['original_context'] += ['history_status'=>'UNAVAILABLE','history'=>[]];
                 $source['context_unavailable']=true;
+            }
+            if (($source['original_context']['event']??false)===true) {
+                // A jornada is not proof of Moodle enrolment or absence of it.
+                $source['academic_review']['course_access']='REVIEW';
             }
             if ($transaction === null) {
                 $markStage('COURSE_CHANGE_PROGRESS');
