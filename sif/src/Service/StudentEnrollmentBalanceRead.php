@@ -105,7 +105,49 @@ final class StudentEnrollmentBalanceRead
         // No payment intent is started; this reuses the notice's pure proof,
         // with MANUAL also permitted for the informational consultation.
         $paid=AcademicNoticePaymentRead::directReceipts($members,$movements,$payments,$allocations,true)['paid'];
-        return ['paid'=>$paid,'evidence'=>hash('sha256',serialize([$invoices,$relations,$movements,$payments,$allocations]))];
+        return ['paid'=>$paid,'evidence'=>hash('sha256',serialize([$invoices,$relations,$movements,$payments,$allocations])),
+            'methods'=>array_values(array_unique(array_column($payments,'METODE'))),'relations'=>$relations];
+    }
+
+    /** AL-012 only. Re-read the actual receipt graph, never a displayed balance.
+     * A legacy reference, shared payment or non-direct movement needs the full
+     * historical search. No invoice reference is inferred from IDPAG.
+     */
+    public static function withdrawalMethods(PDO $sif,PDO $web,int $id):?array
+    {
+        if (!self::validIds([$id]) || $sif===$web || $sif->inTransaction() || $web->inTransaction())
+            throw new \InvalidArgumentException('Invalid withdrawal scope');
+        $sql=self::SELECT.' WHERE i.IDPAG=(SELECT IDPAG FROM inscripcions WHERE ID=?)
+            AND i.IDPAG>0 ORDER BY i.ID LIMIT 2';
+        $scope=static function()use($web,$sql,$id):array {
+            $members=self::rows($web,$sql,[$id]);
+            if (count($members)!==1 || (int)$members[0]['ID']!==$id
+                || $members[0]['TIPUS_INSC']!=='I' || self::projection($members[0])['status']!=='WEB_ONLY')
+                return [];
+            $link=self::rows($web,'SELECT FACTURA_RELACIONADA FROM inscripcions WHERE ID=? AND IDPAG=?',
+                [$id,$members[0]['IDPAG']]);
+            return count($link)===1 && array_key_exists('FACTURA_RELACIONADA',$link[0])
+                && in_array($link[0]['FACTURA_RELACIONADA'],[null,0,'0'],true) ? $members : [];
+        };
+        $members=$scope();
+        if (!$members) return null;
+        $order=(int)$members[0]['IDPAG'];
+        if (!self::validIds([$order])) return null;
+        try {
+            $before=self::familyEvidence($sif,$members,$order);
+        } catch (\DomainException $e) {
+            return null;
+        } catch (\RuntimeException $e) {
+            if ($e->getMessage()==='CUR010_PAYMENT_REVIEW') return null;
+            throw $e;
+        }
+        foreach ($before['relations'] as $rel) {
+            if ($rel['SOURCE_TYPE']==='INSCRIPCIO' && (int)$rel['SOURCE_ID']!==$id)
+                throw new \DomainException('Conflicting receipt owner');
+        }
+        if ($before!==self::familyEvidence($sif,$members,$order) || $scope()!==$members)
+            throw new \DomainException('Withdrawal scope changed');
+        return $before['methods'];
     }
 
     public function read(PDO $sif,PDO $web,array $ids,string $dni):array

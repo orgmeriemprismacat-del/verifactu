@@ -266,7 +266,19 @@ try {
                 ? ConnectionFactory::makeStudentConsultationReader($config,'web',$actor)
                 : ConnectionFactory::makeLegacy($config);
             $panelStage = 'PAYMENT_METHOD_READ';
-            $page = (new \Prisma\Sif\Repository\EnrollmentPaymentMethodSearch())->read(
+            $page = null;
+            if ($withdrawal && $payload['after']===0 && is_int($payload['enrollment_ids'][0]??null)
+                && in_array($payload['method'],['TPV','Transferència','Manual','Compensació'],true)) {
+                $id=$payload['enrollment_ids'][0];
+                $panelStage='WITHDRAWAL_DIRECT_RECEIPTS';
+                $methods=\Prisma\Sif\Service\StudentEnrollmentBalanceRead::withdrawalMethods($sifDb,$paymentMethodWeb,$id);
+                if ($methods!==null) {
+                    $selector=\Prisma\Sif\Repository\EnrollmentPaymentMethodSearch::selection($payload['method']);
+                    $page=['matches'=>array_intersect($methods,$selector['methods']) ? [$id] : [],'next_after'=>null];
+                }
+                $panelStage='WITHDRAWAL_METHOD_SEARCH';
+            }
+            $page ??= (new \Prisma\Sif\Repository\EnrollmentPaymentMethodSearch())->read(
                 $sifDb,$paymentMethodWeb,$payload['method'],
                 $payload['after'],$payload['enrollment_ids'],
                 $withdrawal ? static fn() => ConnectionFactory::makeLegacyHistory($config) : null);
