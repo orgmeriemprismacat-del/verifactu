@@ -98,7 +98,7 @@ try {
     $connexioIntra->connectarBD();
     $intraSessionStage = 'SESSION_INTRA_USER_QUERY';
     $query = $connexioIntra->prepare(
-        'SELECT PASSWORD, ROLS, MENU_EXT FROM usuaris WHERE USUARI = ?'
+        'SELECT PASSWORD, ROLS, MENU_EXT, NOM, COGNOMS, DEPARTAMENT FROM usuaris WHERE USUARI = ?'
     );
     $query->bind_param('s', $username);
     if ($query->execute() === false || $query->store_result() === false) {
@@ -110,7 +110,7 @@ try {
         return;
     }
     $intraSessionStage = 'SESSION_INTRA_USER_FETCH';
-    $query->bind_result($storedCredential, $currentRoles, $menuExt);
+    $query->bind_result($storedCredential, $currentRoles, $menuExt, $currentName, $currentSurname, $currentDepartment);
     if (!$query->fetch()) {
         return;
     }
@@ -164,6 +164,10 @@ try {
     }
     $sessionUser->replaceRols(is_string($currentRoles) ? $currentRoles : '');
     $sessionUser->setMenuExt($menuExt);
+    // The DEV login intentionally stores only the principal and credential.
+    // Refresh signature metadata from the same verified account row; never
+    // trust an old session profile or a display name supplied by the browser.
+    $sessionUser->replaceProfile($currentName, $currentSurname, $currentDepartment);
     $_SESSION['usuari'] = serialize($sessionUser);
     if ($intraSessionDevIdentity !== null) $_SESSION['dev_seen_at'] = time();
     $configOk = true;
