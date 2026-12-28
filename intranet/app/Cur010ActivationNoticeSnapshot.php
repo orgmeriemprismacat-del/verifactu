@@ -25,7 +25,11 @@ final class Cur010ActivationNoticeSnapshot
             || $assertCurrent($web,$intent)!==true || !$web->inTransaction()) {
             throw new DomainException('CUR010_SNAPSHOT_REVIEW');
         }
-        if ($intent['type']==='STUDENT_ACTIVATED') {
+        if ($intent['type']==='ARCHIVE_PENDING') {
+            // No invented tutor or student identity. This is the edition-only
+            // intent selected inside the committed academic transaction.
+            $row=[];
+        } elseif ($intent['type']==='STUDENT_ACTIVATED') {
             $row=self::one($web,'SELECT ID,`ANY`,MES,CURS,NOM,COGNOMS,DNI,CORREU,TELEFON,IDPAG,TIPUS_INSC,ENTITAT,`INSC CURS`,correu_pendent_inici,correu_pendent_inici_gen FROM inscripcions WHERE ID=? AND `ANY`=? AND MES=? AND CURS=? FOR UPDATE',[$intent['enrollment_id'],$year,$month,$course]);
             if ((int)$row['ID']!==$intent['enrollment_id'] || [(string)$row['ANY'],(string)$row['MES'],(string)$row['CURS']]!==[(string)$year,$month,$course]
                 || !Cur010ActivationPendingEffects::studentEligible($row)) {
@@ -72,6 +76,10 @@ final class Cur010ActivationNoticeSnapshot
                 throw new DomainException('CUR010_DATE_REVIEW');
             }
             $snapshot[$field]=$dates[$field];
+        }
+        if ($i['type']==='ARCHIVE_PENDING') {
+            if ($payment!==null || $r!==[]) throw new DomainException('CUR010_SNAPSHOT_REVIEW');
+            return $snapshot;
         }
         if ($i['type']!=='STUDENT_ACTIVATED') {
             if ($payment!==null || (string)$r['DNI']!==$i['tutor_id']) {
@@ -172,15 +180,28 @@ final class Cur010ActivationNoticeSnapshot
             || !is_string($auth[2]??null) || trim($auth[2])==='') {
             throw new DomainException('CUR010_MAIL_PROFILE_REVIEW');
         }
-        $name=$operator->getNom()->get().' '.$operator->getCognom()->get();
-        $department=$operator->getDepart()->get();
-        if (trim($name)==='' || !is_string($department) || trim($department)==='') {
+        $given=self::signatureText($operator->getNom());
+        $surname=self::signatureText($operator->getCognom());
+        $name=trim($given.' '.$surname);
+        $department=self::signatureText($operator->getDepart());
+        if ($name==='' || $department==='') {
             throw new DomainException('CUR010_MAIL_PROFILE_REVIEW');
         }
         return ['secretary'=>$auth[0],'secretary_name'=>$auth[2],
             'signature_name'=>$name,'signature_department'=>$department,
             'archive'=>'resguard.secretaria@formacio.prisma.cat',
             'support'=>'suport@prisma.cat','it'=>'suport.informatic@prisma.cat'];
+    }
+
+    /** Existing authenticated profiles may carry Text, plain strings or an
+     * absent surname. Never coerce arbitrary objects, arrays or controls. */
+    private static function signatureText(mixed $value):string
+    {
+        if (is_object($value) && is_callable([$value,'get'])) $value=$value->get();
+        if ($value===null) return '';
+        if (!is_string($value) || preg_match('/[\x00-\x1f\x7f]/',$value))
+            throw new DomainException('CUR010_MAIL_PROFILE_REVIEW');
+        return trim($value);
     }
 
     /** Prepare from the original application services, not duplicated date/mail configuration. */

@@ -384,6 +384,27 @@ final class IntranetCancellationCommand
         return hash('sha256',json_encode($row,JSON_THROW_ON_ERROR));
     }
 
+    /** Match the complete old WEB fingerprint, allowing only settlement of
+     * an excess to the exact price or a first WEB invoice reference. */
+    public static function reconciledSource(array $row,int $oldPaid,string $previous): bool
+    {
+        $paid=IntranetCancellationModal::cents($row['PAGAMENT']??null);
+        $price=IntranetCancellationModal::cents($row['A_PAGAR']??null);
+        if ($paid===null || $paid<=0 || $price===null || $paid>$price
+            || !array_key_exists('FACTURA_RELACIONADA',$row)) return false;
+        if ($oldPaid!==$paid) {
+            if ($oldPaid<=$price || $paid!==$price) return false;
+            $row['PAGAMENT']=sprintf('%d.%02d',intdiv($oldPaid,100),$oldPaid%100);
+            if (hash_equals($previous,self::fingerprint($row))) return true;
+        }
+        if (!preg_match('/^[1-9][0-9]*$/D',(string)$row['FACTURA_RELACIONADA'])) return false;
+        foreach ([null,0,'0'] as $empty) {
+            $row['FACTURA_RELACIONADA']=$empty;
+            if (hash_equals($previous,self::fingerprint($row))) return true;
+        }
+        return false;
+    }
+
     public static function recoverable(int $id,string $actor): bool
     {
         if (!self::enabled()) return false;
@@ -706,8 +727,13 @@ final class IntranetCancellationCommand
             if ($row['state']!=='X') {
                 self::ensure(in_array((string)$row['DATA_BAIXA'],['','0000-00-00','0000-00-00 00:00:00'],true));
             }
+            $reconciled=$job && $job['phase']==='REVIEW' && $batch===null && $finalTicket===null
+                && $hash!==$job['source_hash'] && self::reconciledSource($row,$savedIntent['paid'],$job['source_hash']);
+            if ($reconciled && $action!=='prepare') {
+                self::ensure(false,'El cobrament o la factura ha canviat. Torna a obrir la matrícula, revisa els imports i prem «Desa i comprova la baixa».');
+            }
             self::ensure(($recovery && $row['state']==='X') || (in_array($row['state'],['0','1','M'],true)
-                && (!$job || $hash===$job['source_hash'])),'La matrícula ha canviat. Cal conciliar-la.');
+                && (!$job || $hash===$job['source_hash'] || $reconciled)),'La matrícula ha canviat. Cal conciliar-la.');
             if ($action==='prepare') {
                 // Reject edits before touching a journal whose confirmation may have committed.
                 self::ensure(!$job || in_array($job['phase'],['PREPARING','READY','REVIEW'],true),
@@ -754,7 +780,18 @@ final class IntranetCancellationCommand
                         VALUES (?,?,?,?,?,?,?)')->execute([$id,$request,$actor,$hash,$digest,json_encode($intent,JSON_THROW_ON_ERROR),'PREPARING']);
                 } else {
                     $request=$job['request_id'];
-                    if ($digest!==$job['input_hash']) {
+                    if ($reconciled) {
+                        $status=$clientForOperation()->manageEnrollmentCancellation($actor,$roles,
+                            ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
+                        $case=$status['case']??[];
+                        self::ensure(($status['_http_status']??null)===200 && ($status['ok']??null)===true
+                            && ($case['request_id']??null)===$request && ($case['enrollment_id']??null)===$id
+                            && ($case['reason_code']??null)==='ADMIN_CANCELLATION'
+                            && ($case['state']??null)==='DECISION_REQUIRED'
+                            && array_key_exists('decision',$case) && $case['decision']===null
+                            && array_key_exists('result',$case) && $case['result']===null,
+                            'El SIF no confirma una baixa pendent sense decisió. Cal revisar l’expedient.');
+                    } elseif ($digest!==$job['input_hash']) {
                         self::ensure($batch===null,'La preparació original del lot ha canviat. Cal conciliar-la.');
                         if ($job['phase']==='REVIEW') {
                             $status=$clientForOperation()->manageEnrollmentCancellation($actor,$roles,
@@ -952,7 +989,20 @@ final class IntranetCancellationCommand
                         && ($binding['status']??null)==='UC006_BOUND' && ($binding['source_id']??null)===(string)$id,
                         'No s’ha confirmat el vincle UC012. Recupera la preparació.');
                 }
-                self::phase($db,$request,$phase);
+                if ($reconciled) {
+                    // Keep the old draft until the owner has refreshed this exact case.
+                    self::ensure(($preview['state']??null)==='DECISION_REQUIRED' && empty($preview['resume'])
+                        && $phase==='REVIEW' && self::fingerprint(self::one($db,self::SOURCE,[$id,$dni])??[])===$hash,
+                        'La revisió ha canviat. Torna a comprovar la matrícula.');
+                    $update=$db->prepare("UPDATE ".self::TABLE." SET source_hash=?,input_hash=?,decision_json=?
+                        WHERE enrollment_id=? AND request_id=? AND actor=? AND phase='REVIEW' AND source_hash=? AND input_hash=?");
+                    $update->execute([$hash,$digest,json_encode($intent,JSON_THROW_ON_ERROR),$id,$request,$actor,
+                        $job['source_hash'],$job['input_hash']]);
+                    self::ensure($update->rowCount()===1,'La preparació ha canviat. Recupera-la abans de continuar.');
+                    $ticket=hash('sha256',$request.$digest.$hash);
+                } else {
+                    self::phase($db,$request,$phase);
+                }
                 return ['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'draft'=>self::publicDraft($intent),'review'=>$review,'invoices'=>$snapshot['related_invoice_count']??null,
                     'prior_invoice'=>$snapshot['invoice_before_payment_detected']??null] + self::tracking($request,$intent);
             }

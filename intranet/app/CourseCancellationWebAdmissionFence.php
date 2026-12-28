@@ -2,11 +2,12 @@
 declare(strict_types=1);
 
 use Prisma\Sif\Repository\EditionCancellationManifestRepository as Roots;
+require_once __DIR__.'/Cur010WebEditionAdmission.php';
 
 /** WEB exclusion marker, NOT a new root or financial/academic journal.
  * The canonical SIF root remains the authority for release. The manually
  * qualified WEB triggers serialize native writers on the actual curs row.
- * Only the private CUR010 owner is granted UPDATE of the marker column. */
+ * Only the private CUR010 owner is granted INSERT/DELETE of the auxiliary marker. */
 final class CourseCancellationWebAdmissionFence
 {
     private bool $active=false;
@@ -43,11 +44,8 @@ final class CourseCancellationWebAdmissionFence
 
     private function marker(bool $lock):?string
     {
-        $r=$this->q($this->web,'SELECT CUR010_ADMISSION_REQUEST FROM curs WHERE `ANY`=? AND MES=? AND CURS=?'
-            .($lock?' FOR UPDATE':''),$this->edition())->fetchAll(PDO::FETCH_COLUMN);
-        if (count($r)!==1 || ($r[0]!==null && (!is_string($r[0]) || !preg_match('/^[a-f0-9]{32}$/D',$r[0]))))
-            throw new DomainException('CUR010 WEB admission row missing or ambiguous',503);
-        return $r[0];
+        $this->edition();
+        return Cur010WebEditionAdmission::marker($this->web,$this->scope['edition_id'],$lock?'UPDATE':null);
     }
 
     /** Marker comes BEFORE the SIF root/census. Any native transaction that
@@ -62,8 +60,10 @@ final class CourseCancellationWebAdmissionFence
             if ($marker!==null && $marker!==$request) throw new DomainException('CUR010 another admission request is pending',409);
             if (($claim && $marker===null) || (!$claim && $marker!==null)) {
                 $next=$claim?$request:null;
-                if ($this->q($this->web,'UPDATE curs SET CUR010_ADMISSION_REQUEST=? WHERE `ANY`=? AND MES=? AND CURS=? AND (CUR010_ADMISSION_REQUEST <=> ?)',
-                    [$next,...$this->edition(),$marker])->rowCount()!==1 || $this->marker(true)!==$next)
+                if ($this->q($this->web,$claim
+                    ?'INSERT INTO intra_cur010_edition_admission (`ANY`,MES,CURS,REQUEST_ID) VALUES (?,?,?,?)'
+                    :'DELETE FROM intra_cur010_edition_admission WHERE `ANY`=? AND MES=? AND CURS=? AND REQUEST_ID=?',
+                    [...$this->edition(),$request])->rowCount()!==1 || $this->marker(true)!==$next)
                     throw new DomainException('CUR010 WEB admission write unverified',409);
             }
             if (!$this->leaseHeld() || !$this->web->commit()) throw new DomainException('CUR010 WEB admission commit uncertain',503);
@@ -76,7 +76,7 @@ final class CourseCancellationWebAdmissionFence
     private function qualified():bool
     {
         try {
-            return (string)$this->web->query('SELECT (cur010_admission_guard_ready() AND cur010_gift_admission_guard_ready() AND cur010_group_payer_admission_guard_ready())')->fetchColumn()==='1';
+            return (string)$this->web->query('SELECT (cur010_aux_admission_guard_ready() AND cur010_aux_gift_admission_guard_ready() AND cur010_aux_group_payer_admission_guard_ready())')->fetchColumn()==='1';
         } catch (Throwable) {return false;}
     }
 

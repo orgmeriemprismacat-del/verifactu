@@ -62,12 +62,12 @@ final class InvoiceBeforePaymentCommandService
         }
 
         $issueError = $confirmationError === null && $this->sifDb !== null
-            ? $this->issueReadiness?->check($this->sifDb, $prepared, $context) : null;
+            ? $this->issueReadiness?->check($this->sifDb, $prepared, $context,$this->legacyWebDb) : null;
 
         // The economic boundary must remain visible even if a test/other
         // internal caller has not injected the optional readiness service.
         if (($prepared['payload']['uc004_context']['line_schema']??null)===Uc004MultilineModel::SCHEMA
-            && $confirmationError===null && $issueError===null) {
+            && $confirmationError===null && $issueError===null && ($this->sifDb===null||$this->issueReadiness===null)) {
             $issueError=['code'=>Uc004MultilineModel::ISSUE_BLOCK];
         }
         $mail = null;
@@ -91,6 +91,7 @@ final class InvoiceBeforePaymentCommandService
             'fiscal_confirmation_error' => $confirmationError,
             'issuance_ready' => $confirmationError === null && $issueError === null,
             'economic_draft' => $economicDraft,
+            'initial_issue_owner' => $economicDraft!==null&&$confirmationError===null&&$issueError===null?'QUALIFIED_V7':null,
             'issuance_error' => $issueError,
             'ok' => true,
             'action' => 'preview',
@@ -165,8 +166,6 @@ final class InvoiceBeforePaymentCommandService
             );
         }
 
-        Uc004MultilineModel::assertIssueSupported($prepared['payload']);
-
         if ($this->issuer === null) {
             throw new \RuntimeException('Invoice-before-payment issuer is not configured');
         }
@@ -188,13 +187,30 @@ final class InvoiceBeforePaymentCommandService
             ? ManualWorkspaceInvoiceMail::directSelection($prepared,$context['delivery']??null) : null;
         $mailStatus=null;
         $recorder = new InvoiceBeforePaymentFiscalConfirmationRepository();
-        $result = $this->issuer->issueBeforePayment(
-            $prepared['input'],
-            static function (\PDO $db, array $invoice) use ($recorder, $confirmation, $deliveryChoice, &$mailStatus): void {
-                $recorder->record($db, $confirmation, $invoice);
-                if($deliveryChoice!==null)$mailStatus=ManualWorkspaceInvoiceMail::reserveDirectUc004($db,$invoice,$confirmation,$deliveryChoice);
+        $issue=function(?Uc004MultilineInitialIssue $owner)use($prepared,$recorder,$confirmation,$deliveryChoice,&$mailStatus,$actorId):array{
+            Uc004MultilineModel::assertIssueSupported($prepared['payload'],$owner);
+            $result=$this->issuer->issueBeforePayment(
+                $prepared['input'],
+                static function (\PDO $db,array $invoice)use($recorder,$confirmation,$deliveryChoice,&$mailStatus):void{
+                    $recorder->record($db,$confirmation,$invoice);
+                    if($deliveryChoice!==null)$mailStatus=ManualWorkspaceInvoiceMail::reserveDirectUc004($db,$invoice,$confirmation,$deliveryChoice);
+                },$owner
+            );
+            if($owner!==null){
+                try{$owner->project($result,$prepared['payload']);$result['projection_status']='ACKNOWLEDGED';}
+                catch(\Throwable $e){$result['projection_status']='REVIEW';error_log('UC004 multiline postcommit WEB review '.get_class($e));}
             }
-        );
+            return $result;
+        };
+        if(($prepared['payload']['uc004_context']['line_schema']??null)===Uc004MultilineModel::SCHEMA&&$this->sifDb!==null){
+            $result=Uc004MultilineInitialIssue::run($this->sifDb,$this->legacyWebDb,$prepared['payload'],
+                function(Uc004MultilineInitialIssue $owner)use($issue,$inscriptionIds,$entityId,$preparationContext,$expectedFingerprint):array{
+                    $fresh=$this->preparation->prepare($this->legacyWebDb,$this->legacyIntranetDb,$inscriptionIds,$entityId,$preparationContext);
+                    if(!hash_equals($expectedFingerprint,$fresh['fingerprint']))
+                        throw SifException::conflict('UC004 preview changed inside initial lease');
+                    return $issue($owner);
+                });
+        }else $result=$issue(null);
 
         if($deliveryChoice!==null)$result['mail_delivery']=$mailStatus;
         $result['fiscal_confirmation_hash'] = $prepared['fingerprint'];
@@ -210,11 +226,7 @@ final class InvoiceBeforePaymentCommandService
 
         // Fiscal issuance is already committed. Publication is a separate,
         // recoverable postcommit operation; do not report the F1 as failed.
-        $projectionReady=true;
-        if($this->sifDb!==null&&($prepared['payload']['uc004_context']['line_schema']??null)===Uc004MultilineModel::SCHEMA){
-            try{(new Uc004MultilineWebProjection())->sync($this->sifDb,$this->legacyWebDb,(string)$result['uuid_factura']);$result['projection_status']='ACKNOWLEDGED';}
-            catch(\Throwable $e){$projectionReady=false;$result['projection_status']='REVIEW';error_log('UC004 multiline postcommit WEB review '.get_class($e));}
-        }
+        $projectionReady=($result['projection_status']??null)!=='REVIEW';
         if($projectionReady&&$this->sifDb!==null&&InvoicePaymentLinkRuntime::enabled()){
             try{
                 $service=new InvoicePaymentLinkService();
@@ -229,4 +241,66 @@ final class InvoiceBeforePaymentCommandService
         }
         return $result;
     }
+
+    /**
+     * Resume the existing, idempotent postcommit owner only after the direct
+     * route has recovered exact immutable fiscal acceptance. Recovery itself
+     * remains read-only. WEB is loaded lazily so failure to read it cannot
+     * hide a committed fiscal document or cause another issuance.
+     */
+    public static function resumeRecoveredLink(\PDO $sif, array $result, string $actorId, callable $loadWeb): array
+    {
+        if (($result['ok'] ?? null) !== true || ($result['action'] ?? null) !== 'confirm'
+            || ($result['idempotency_reused'] ?? null) !== true
+            || ($result['fingerprint_verified'] ?? null) !== true
+            || ($result['payment_registered'] ?? null) !== false
+            || ($result['emesa_abans_cobrament'] ?? null) !== 1
+            || !is_string($result['fingerprint'] ?? null)
+            || !preg_match('/^[a-f0-9]{64}$/D', $result['fingerprint'])
+            || ($result['fiscal_confirmation_hash'] ?? null) !== $result['fingerprint']
+            || !is_string($result['uuid_factura'] ?? null)
+            || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $result['uuid_factura'])
+            || trim($actorId) === '' || $sif->inTransaction()) {
+            return $result;
+        }
+        // Never create a new invitation for a subsequently paid, partially
+        // paid or rectified invoice just because the original command replays.
+        if (($result['invoice_status'] ?? null) !== 'ISSUED'
+            || ($result['payment_status'] ?? null) !== 'PENDING'
+            || getenv('SIF_UC004_TRANSITIONAL_DEV_ENABLED') !== '1') {
+            return $result;
+        }
+        $web=null;
+        if(($result['projection_required']??null)===true){
+            try{
+                if(!ManualLinkedRuntime::fenceEnabled())throw SifException::conflict('UC004 projection fence unavailable');
+                if(\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($sif,$result['uuid_factura'])!==null){
+                    $web=$loadWeb();
+                    (new Uc004MultilineWebProjection())->sync($sif,$web,$result['uuid_factura']);
+                    $result['projection_status']='ACKNOWLEDGED';
+                }else throw SifException::conflict('UC004 projection origin missing');
+            }catch(\Throwable $e){
+                $result['projection_status']='REVIEW';
+                error_log('UC004 recovered WEB projection review '.get_class($e));
+                return $result;
+            }
+        }
+        if(!InvoicePaymentLinkRuntime::enabled())return $result;
+        try {
+            // Existing publication is reused by its owner. New publication
+            // revalidates the live scope, coverage, admission and locks.
+            $link = (new InvoicePaymentLinkService())->publishAfterIssue(
+                $sif, $web??$loadWeb(), $result['uuid_factura'], $actorId
+            );
+            $result['invoice_payment_link'] = ['state' => $link['state']];
+            if (isset($link['version'])) $result['invoice_payment_link']['version'] = $link['version'];
+        } catch (\Throwable $e) {
+            $result['invoice_payment_link'] = ['state'=>'REVIEW_REQUIRED'];
+            error_log('UC004 recovered invoice link review '.get_class($e));
+        }
+        // Do not initiate a receipt, regenerate an invitation or enqueue an
+        // extra email here. The original delivery decision is unchanged.
+        return $result;
+    }
+
 }

@@ -34,6 +34,9 @@
             ['Data del moviment', p.movement_date], ['Observacions', p.notes || 'Sense observacions'],
             ['Matrícula destí', p.target_enrollment_id || 'Sense atribució a matrícula'],
             ['Revisar a partir de', p.review_after || 'Sense data de revisió']];
+        if (p.independent_target) rows.splice(7, 0,
+            ['Destí econòmic', p.independent_target.kind === 'USOC_ENTITY' ? 'Quota USOC de l’entitat' : 'Línia fiscal lliure'],
+            ['Identificador de línia', p.independent_target.line]);
         rows.forEach(([label, value]) => {
             const dt = document.createElement('dt'), dd = document.createElement('dd');
             dt.textContent = label; dd.textContent = String(value); el('summary').append(dt, dd);

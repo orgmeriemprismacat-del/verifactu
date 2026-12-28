@@ -20,7 +20,7 @@ final class IntranetEnrollmentEconomicHistory
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
         $client=SifInternalApiClient::forStudentConsultation();
         $client->assertDevStudentEconomicsTransport();
-        $response=$invoicesOnly?$client->viewSelectedEnrollmentDocuments($actor,$roles,$id):$client->viewStudentEconomics($actor,$roles,$id);
+        $response=$invoicesOnly?$client->viewSelectedEnrollmentDocuments($actor,$roles,$id,true):$client->viewStudentEconomics($actor,$roles,$id,null,true);
         if (($response['_http_status']??null)!==200) {
             $status=(int)($response['_http_status']??503);
             throw new RuntimeException('No es pot consultar l’historial SIF.',in_array($status,[401,403,404,409],true)?$status:503);

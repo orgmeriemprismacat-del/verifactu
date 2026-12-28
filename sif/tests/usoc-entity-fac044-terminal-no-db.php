@@ -21,7 +21,7 @@ no(fn()=>Owner::decisionInput(array_replace($cmd,['fiscal_amount'=>'0.00']),$pro
 no(fn()=>Owner::decisionInput($cmd,array_replace($proof,['deferred_economic'=>false])));
 no(fn()=>Owner::decisionInput($cmd,array_replace($proof,['deferred_fiscal'=>false])));
 $invoice='11111111-1111-4111-8111-111111111111';$charge='22222222-2222-4222-8222-222222222222';
-$account=['enrollment_id'=>17,'invoice_uuid'=>$invoice,'entries'=>[['UUID_PAYMENT'=>$charge,'TIPUS_MOVIMENT'=>'CHARGE']],
+$account=['available_cents'=>4200,'enrollment_id'=>17,'invoice_uuid'=>$invoice,'entries'=>[['UUID_PAYMENT'=>$charge,'TIPUS_MOVIMENT'=>'CHARGE']],
     'document'=>['payload'=>['billing'=>['nif'=>'G12345678']]]];
 $part=['source_enrollment_id'=>17,'uuid_factura'=>$invoice,'amount'=>'42.00','origin_payment_uuids'=>[$charge],
     'owner_type'=>'ENTITY','owner_ref'=>'NIF:G12345678','ownership_basis'=>'DIRECT','ownership_evidence_ref'=>'BANK-REF-01'];

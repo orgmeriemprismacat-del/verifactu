@@ -15,6 +15,8 @@ if (PHP_SAPI!=='cli') {http_response_code(404);exit(1);}
 $mode=$argv[1]??null;
 $draftReport=$mode==='--prepare-roster'&&($fac044DraftReport??null) instanceof Closure
     ?$fac044DraftReport:null;
+$ownerStatus=$mode==='--cron'&&($fac044OwnerStatus??null) instanceof \Prisma\Sif\Service\Fac044CronStatus
+    ?$fac044OwnerStatus:null;
 $draftStage='autoload';
 $markDraftStage=static function(string $stage,array $details=[])use($draftReport,&$draftStage):void {
     $draftStage=$stage;
@@ -22,7 +24,7 @@ $markDraftStage=static function(string $stage,array $details=[])use($draftReport
 };
 try {
     $markDraftStage('autoload');
-    require dirname(__DIR__).'/src/autoload.php';
+    require_once dirname(__DIR__).'/src/autoload.php';
     $markDraftStage('runtime_secrets');
     require_once dirname(__DIR__).'/config/load-runtime-secrets.php';
     $markDraftStage('verify_dev_environment');
@@ -74,6 +76,9 @@ try {
             'UC090 frozen receipt snapshot is invalid.'=>'INTENT_SNAPSHOT_INVALID',
             'UC090 manual CHARGE payer needs independent bank-owner review.'=>'MANUAL_BANK_OWNER_REVIEW',
             'UC090 frozen receipt has no complete declared payer lineage.'=>'COMMERCIAL_PAYER_LINEAGE_REVIEW',
+            'FAC044 direct CURS charge requires unique confirmed Redsys receipt.'=>'DIRECT_CURS_CHARGE_REVIEW',
+            'FAC044 direct CURS operation scope requires review.'=>'DIRECT_CURS_OPERATION_REVIEW',
+            'FAC044 direct CURS fund origin requires review.'=>'DIRECT_CURS_FUND_ORIGIN_REVIEW',
             'UC090 payer source lookup ambiguous.',
             'UC090 payer source is ambiguous or unbounded.'=>'PAYER_SOURCE_AMBIGUOUS',
             'UC090 commercial operation is not trustworthy.'=>'COMMERCIAL_OPERATION_REVIEW',
@@ -102,6 +107,35 @@ try {
         }
         return ['status'=>'UNSIGNED_SCOPE','proof_reference'=>$reference,'scope'=>$scope];
     };
+    // Private unsigned whole-receipt draft for the accounting custodian.
+    // The existing shared runtime owner/lease must already be configured.
+    if(in_array($mode,['--prepare-accounting-shared','--prepare-accounting-cross-idpag'],true)&&$argc===4&&preg_match('/^[1-9][0-9]{0,9}$/D',$argv[2])===1){
+        $base=require dirname(__DIR__).'/config/sif.php';
+        $owner=\Prisma\Sif\Service\PendingRefundRuntimeOwner::load($base);
+        if($owner===null)throw new RuntimeException('Shared accounting draft owner disabled');
+        $db=ConnectionFactory::make($base);
+        $draft=$mode==='--prepare-accounting-shared'?$owner->accountingSharedDraft($db,(int)$argv[2],$argv[3]):$owner->accountingCrossDraft($db,(int)$argv[2],$argv[3]);
+        echo json_encode($draft,JSON_THROW_ON_ERROR)."\n";
+        exit(0);
+    }
+    if($mode==='--prepare-legacy-credit'&&$argc===3&&\Prisma\Sif\Service\CourseReceiptOwnershipJournal::uuid($argv[2])){
+        $db=ConnectionFactory::make(require dirname(__DIR__).'/config/sif.php');
+        $db->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
+        if(!$db->beginTransaction())throw new RuntimeException('Legacy credit draft locks unavailable');
+        try{
+            \Prisma\Sif\Service\CourseReceiptOwnershipJournal::assertEvidenceSifConnection($db);
+            if(!\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled())throw new RuntimeException('Existing fence unavailable');
+            $rows=\Prisma\Sif\Service\RefundRegistrationSql::rows($db,'SELECT * FROM credit_balance WHERE UUID_CREDIT=? LIMIT 2 FOR UPDATE',[$argv[2]]);
+            if(count($rows)!==1)throw new RuntimeException('Legacy credit unavailable');
+            $graph=\Prisma\Sif\Service\RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$rows[0]);
+            $coverage=\Prisma\Sif\Service\HistoricalCreditOwnership::coverage($rows[0],$graph);
+            $draft=['status'=>'UNSIGNED_SCOPE','coverage'=>$coverage,'coverage_sha256'=>hash('sha256',
+                \Prisma\Sif\Service\RefundRegistrationEvidenceVerifier::canonicalJson($coverage))];
+        }finally{
+            if(!$db->inTransaction()||!$db->rollBack()||$db->inTransaction())throw new RuntimeException('Legacy credit draft cleanup uncertain');
+        }
+        echo json_encode($draft,JSON_THROW_ON_ERROR)."\n";exit(0);
+    }
     if ($mode==='--prepare'&&$argc===4&&preg_match('/^[1-9][0-9]{0,9}$/D',$argv[2])===1) {
         $db=ConnectionFactory::make(require dirname(__DIR__).'/config/sif.php');
         echo json_encode($prepare($db,(int)$argv[2],$argv[3]),JSON_THROW_ON_ERROR)."\n";
@@ -164,7 +198,9 @@ try {
         echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";
         exit(count($out['review'])?1:0);
     }
-    if (getenv('SIF_COURSE_OWNER_CERT_DEV')!=='1') {echo "DISABLED\n";exit(0);}
+    if (getenv('SIF_COURSE_OWNER_CERT_DEV')!=='1') {
+        $ownerStatus?->report('DISABLED','existing_gate');echo "DISABLED\n";exit(0);
+    }
     if ($mode==='--publish'&&$argc===3) {
         $bytes=stream_get_contents(STDIN,131073);
         if (!is_string($bytes)||strlen($bytes)>131072) throw new RuntimeException('Invalid input');
@@ -178,6 +214,7 @@ try {
     // FTP deployments publish only completed, signed files in incoming/.
     // Atomically claim each file before any mutation. An uncertain outcome
     // remains .processing for review; cron NEVER retries it automatically.
+    $ownerStatus?->report('RUNNING','incoming_custody');
     $incoming=RefundRegistrationEvidenceSource::assertPrivateDirectory(dirname(__DIR__).'/private/fac044-course-owner/incoming');
     if ((fileperms($incoming)&0077)!==0) throw new RuntimeException('Private incoming permissions invalid');
     $files=[];
@@ -188,6 +225,11 @@ try {
     }
     ksort($files,SORT_STRING);
     $counts=['issued'=>0,'revoked'=>0,'reused'=>0,'review'=>0];
+    $ownerStatus?->report('RUNNING','source_scan',$counts+['candidates'=>count($files)]);
+    if ($files===[]) {
+        $ownerStatus?->report('EMPTY','source_result',$counts+['candidates'=>0]);
+        echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";exit(0);
+    }
     $db=ConnectionFactory::make(require dirname(__DIR__).'/config/sif.php');
     foreach ($files as $id=>$path) {
         $processing=$incoming.'/'.$id.'.processing';
@@ -195,7 +237,7 @@ try {
         $mask=umask(0077);
         try {$claim=@fopen($processing,'x+b');}
         finally {umask($mask);}
-        if ($claim===false) {++$counts['review'];continue;}
+        if ($claim===false) {++$counts['review'];$ownerStatus?->report('RUNNING','source_review',$counts+['candidates'=>count($files)]);continue;}
         fclose($claim);
         try {
             $bytes=RefundRegistrationEvidenceSource::readPrivateFile($path,131072);
@@ -210,10 +252,14 @@ try {
         } catch (DomainException) {
             ++$counts['review']; // retained input and claim, explicit review
         }
+        $ownerStatus?->report('RUNNING','source_processed',$counts+['candidates'=>count($files)]);
     }
+    $ownerStatus?->report($counts['review']>0?'REVIEW_REQUIRED':($files===[]?'EMPTY':'COMPLETED'),
+        'source_result',$counts+['candidates'=>count($files)]);
     echo json_encode($counts,JSON_THROW_ON_ERROR)."\n";
     exit($counts['review']>0?1:0);
 } catch (Throwable $error) {
+    $ownerStatus?->report('ERROR','source_execution_failed');
     if ($draftReport!==null) {
         // Keep exception messages private: PDO/JSON errors may contain
         // connection details or fragments of the source document.

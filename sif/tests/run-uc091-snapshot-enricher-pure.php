@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/src/Domain/DecimalAmount.php';
 require_once dirname(__DIR__) . '/src/Service/Uc091FrozenGroupQuoteContract.php';
 require_once dirname(__DIR__) . '/src/Service/Uc091FrozenGroupSnapshotEnricher.php';
 
@@ -165,7 +166,32 @@ foreach ($mutations as $name => $change) {
 $test('deny-stale-fraction-source',static function()use($apply,$reject){[$l,$r]=prepared();$reject(static fn()=>$apply($l,$r,'75.00','75.00','IDPAG:77|PAID_BEFORE:0'));});
 $test('deny-overcharge',static function()use($apply,$reject){[$l,$r]=prepared();$reject(static fn()=>$apply($l,$r,'350.00'));});
 
+$test('V7 initial frozen original without a fabricated payment event',static function(){
+    [$l,$r]=prepared();unset($l['payment']['amount']);
+    $out=Uc091FrozenGroupSnapshotEnricher::enrichOriginal($l,$r,77);
+    if(isset($out['payment']['amount'])||isset($out['uc091_payment_source_id'])
+        ||$out['items'][0]['inscription']['IMPORT_BASE']!=='120.00')
+        throw new RuntimeException('Original commercial stage created a receipt or lost tariff');
+});
+$test('V7 effective cap and independent original tariff',static function()use($reject){
+    [$l,$r]=prepared();
+    $l['items'][0]['inscription']['A_PAGAR']='90.00';
+    $l['items'][0]['inscription']['PAGAMENT']='30.00';
+    $proof=[101=>['cap'=>9000,'paid'=>3000],102=>['cap'=>10000,'paid'=>0],103=>['cap'=>10000,'paid'=>0]];
+    $out=Uc091FrozenGroupSnapshotEnricher::enrichOriginal($l,$r,77,$proof);
+    if($out['items'][0]['inscription']['A_PAGAR']!=='100.00'
+        ||$out['items'][0]['inscription']['PAGAMENT']!=='30.00'||$out['uc091_commercial_total']!=='300.00'
+        ||isset($out['uc091_payment_source_id']))throw new RuntimeException('Original and effective amounts conflated');
+    $bad=$proof;$bad[101]['paid']=2999;
+    $reject(static fn()=>Uc091FrozenGroupSnapshotEnricher::enrichOriginal($l,$r,77,$bad));
+    $bad=$proof;$bad[101]['cap']=11000;
+    $reject(static fn()=>Uc091FrozenGroupSnapshotEnricher::enrichOriginal($l,$r,77,$bad));
+    $bad=$proof;unset($bad[103]);
+    $reject(static fn()=>Uc091FrozenGroupSnapshotEnricher::enrichOriginal($l,$r,77,$bad));
+});
+
 echo json_encode(['scope'=>'UC091_VERIFIED_SIF_LEGACY_SNAPSHOT_ENRICHER',
     'passed'=>$passed, 'failed'=>count($failures), 'failures'=>$failures,
     'mysql'=>'NOT_EXECUTED', 'redsys'=>'NOT_EXECUTED'], JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR), PHP_EOL;
 exit($failures === [] ? 0 : 1);
+

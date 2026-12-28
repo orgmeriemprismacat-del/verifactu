@@ -74,6 +74,7 @@ try {
     $postActions=array_merge($postActions,['gift_right_confirm','gift_right_recover']);
     $postActions=array_merge($postActions,['gift_course_confirm','gift_course_recover']);
     $postActions[]='course_change_command';
+    $postReadActions[]='payment_balances';
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
     )) {
@@ -232,6 +233,13 @@ try {
         require_once $root.'/app/IntranetEnrollmentWalletReader.php';
         $renderJson(IntranetEnrollmentWalletReader::giftRight($user,$positiveId($input['id']),$studentId($input['dni']),
             $positiveId($input['counterpart']),$action,$input));
+        return;
+    }
+    if ($action === 'payment_balances') {
+        $input=$body(2000);
+        if (!$hasExactFields($input,['ids','dni'])||!is_array($input['ids'])) throw new RuntimeException('Consulta invàlida',422);
+        require_once $root.'/app/IntranetEnrollmentBalanceReader.php';
+        $renderJson(IntranetEnrollmentBalanceReader::read($user,$input['ids'],$studentId($input['dni'])));
         return;
     }
     if ($action === 'wallet_summary') {
@@ -688,7 +696,7 @@ try {
                 $html .= '<p role="status">No s’ha pogut verificar si hi ha una baixa pendent de recuperar.</p>';
             }
         }
-        echo $html;
+        echo $html . '<!--info-enrollment-' . $id . '-end-->';
         return;
     }
     if ($action === 'notes') {

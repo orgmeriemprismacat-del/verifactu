@@ -12,7 +12,7 @@ function fixture(): array {
     $totals = ['import_base'=>'360.00','discount'=>'60.00','total'=>'300.00'];
     $billing = ['nif'=>'X0000000X','name'=>'Fixture'];
     $proof = [
-        'snapshot'=>['uc091_commercial_total'=>'300.00','payment'=>['paid_before'=>'75.00']],
+        'snapshot'=>['uc091_commercial_total'=>'300.00','payment'=>['idpag'=>77,'paid_before'=>'75.00']],
         'invoice_payload'=>['source_type'=>'GRUP','totals'=>$totals,'billing'=>$billing],
     ];
     $staged = ['source_type'=>'GRUP','uuid_operation'=>'11111111-1111-1111-1111-111111111111',
@@ -35,6 +35,7 @@ $test('legitimate-frozen-group-sif-scope',static function():void{
 });
 $mutations=[
     'missing-verified-commercial'=>static function(&$p,&$s,&$l){unset($p['snapshot']);},
+    'different-group-idpag'=>static function(&$p,&$s,&$l){$p['snapshot']['payment']['idpag']=78;},
     'different-group-contract'=>static function(&$p,&$s,&$l){$l['contract_total']='299.99';},
     'different-locked-paid'=>static function(&$p,&$s,&$l){$l['paid_before']='0.00';},
     'missing-locked-paid'=>static function(&$p,&$s,&$l){unset($l['paid_before']);},
@@ -81,3 +82,4 @@ echo json_encode(['scope'=>'UC091_LOCKED_GROUP_INTENT_PURE','passed'=>$passed,
     'failed'=>count($errors),'errors'=>$errors,
     'mysql'=>'NOT_EXECUTED','bank'=>'NOT_EXECUTED'],JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),PHP_EOL;
 exit($errors===[]?0:1);
+

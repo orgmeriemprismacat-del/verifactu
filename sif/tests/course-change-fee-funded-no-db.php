@@ -56,6 +56,17 @@ $c['parts'][$lot]=9000;$c['reserve_parts'][$lot]=1000;
 $c['case_id']=$uuid(12);$c['actor_name']='Secretaria';$c['grants']=[['actor_id'=>'secretaria','manage'=>true,'decide'=>true]];$c['display']=[];
 $c=$scope($c);$res=$run($c);
 $check($res['input']['amount']==='90.00'&&$res['reserve_parts'][$lot]===1000);
+$linked=$c;$linked['amounts']['treatment']='reserva-vinculada';$linked['amounts']['refund']=0;
+$held=$run($linked);
+$check($held['decision']===true&&$held['reserve_parts'][$lot]===1000&&$held['input']['amount']==='90.00');
+$bad=$linked;$bad['amounts']['refund']=1;$reject(fn()=>$run($bad));
+$bad=$linked;$bad['reserve_parts'][$lot]=999;$reject(fn()=>$run($bad));
+$partial=$c;$partial['amounts']['treatment']='parcial-pendent';$partial['amounts']['refund']=400;
+$split=$run($partial);
+$check($split['decision']===true&&$split['reserve_parts'][$lot]===1000&&$split['input']['amount']==='90.00');
+foreach([0,1000,1001] as $invalid){
+    $bad=$partial;$bad['amounts']['refund']=$invalid;$reject(fn()=>$run($bad));
+}
 $c['amounts']['treatment']='decisio-pendent';$c['amounts']['refund']=0;
 $check($run($c)['decision']===true);
 foreach (['fee_prior'=>999,'fee_increment'=>999,'price'=>9001,'paid'=>9999,'due'=>1,'refund'=>1,'treatment'=>'reserva'] as $k=>$v) {

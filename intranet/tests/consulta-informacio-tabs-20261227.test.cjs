@@ -37,3 +37,54 @@ test('Scope resume to the selected enrollment, independent of nested tab bars',(
     assert.ok(js.includes("context.section.attr('data-info-tab') === '2'"));
     assert.ok(js.includes("buttons[next].attr('aria-pressed') === 'true'"));
 });
+
+test('The payment owner fallback keeps its ID and receives the same scoped read retry',()=>{
+    assert.ok(php.includes('$paymentHtml===IntranetEnrollmentPaymentReader::unavailable()'));
+    assert.ok(php.includes('id="prisma-academic-payment" data-info-payment-unavailable="1"'));
+    assert.ok(js.includes("paymentContext.attr('data-info-payment-unavailable') === '1'"));
+    assert.equal(js.split("offerReload(paymentContext, 'payment'").length,2);
+});
+test('Duplicate Moodle courses and users are distinct from absent records',()=>{
+    assert.ok(php.includes("if (count($courses)>1) return ['status'=>'ambiguous']"));
+    assert.ok(php.includes("if (count($users)>1) $result['user_ambiguous']=true"));
+    assert.ok(php.includes('Hi ha més d’un curs') && php.includes('Hi ha més d’un usuari'));
+});
+
+test('Only complete Moodle fragments replace the course links',()=>{
+    const start=js.indexOf('function validCampusResponse(');
+    const valid=require('node:vm').runInNewContext('('+js.slice(start,js.indexOf('req.done(',start)).trim()+')');
+    const opening='<div data-info-campus-links="1"';
+    const end='<!--info-campus-end-->';
+    assert.ok(php.includes(opening) && php.includes(end));
+    for (const value of [null,undefined,'','<html>Login</html>',opening+'>',end])
+        assert.equal(valid(value),false);
+    assert.equal(valid(' '+opening+'></div>'+end+' '),true);
+    assert.match(js,/if \(!validCampusResponse\(links\)\) \{\s*campusFailure\(\);\s*return;\s*\}\s*campus\.html\(links\)/);
+});
+
+test('Enrollment identity actions stay in the personal group and tab changes preserve the edit icon',()=>{
+    assert.ok(js.includes(`var identityGroup = enrollment.find('.v12-field-group[data-tab="1"]').first()`));
+    assert.ok(js.includes('appendTo(identityGroup)'));
+    assert.ok(js.includes("section.find('.info-identity-actions').first()"));
+    assert.ok(js.includes("if (scope === 'enrollment') section.find('.info-identity-actions button').hide()"));
+    assert.ok(js.includes("editLabel.text(index === 2 ? 'Edita les dades d’inscripció'"));
+    assert.ok(!js.includes("enrollment.find('.prisma-edit-enrollment').text("));
+});
+
+test('The full academic response must end with the selected enrollment marker',()=>{
+    const start=js.indexOf('function validEnrollmentResponse(');
+    const valid=require('node:vm').runInNewContext('('+js.slice(start,js.indexOf('        if (noteMutationInFlight',start)).trim()+')');
+    const marker='<!--info-enrollment-17-end-->';
+    assert.equal(valid('<section>Complete</section>'+marker,17),true);
+    for(const html of [null,'','<html>Login</html>','<section>Partial', '<section>Other</section><!--info-enrollment-18-end-->',marker+'trailing'])
+        assert.equal(valid(html,17),false);
+    assert.match(js,/if \(!kindOnly && !cancellationOnly && !validEnrollmentResponse\(html,id\)\) \{\s*showReadFailure\(/);
+    const endpoint=read('app/ajax/alumnes/consulta.php');
+    const branch=endpoint.slice(endpoint.indexOf("if ($action === 'enrollment_academic')"),endpoint.indexOf("if ($action === 'notes')",endpoint.indexOf("if ($action === 'enrollment_academic')")));
+    assert.match(branch,/echo \$html \. '<!--info-enrollment-' \. \$id \. '-end-->'/);
+});
+test('Academic read is bounded and independent Moodle reads do not block WEB details',()=>{
+    assert.match(js,/timeout: background \? 18000 : \([^\n]*'enrollment_academic'\]\.includes\(action\) \? 25000 : 0/);
+    assert.match(js,/read\('enrollment_campus',\{id:id,dni:dni,fingerprint:campus.attr\('data-campus-fingerprint'\)\},true\)/);
+    assert.match(js,/global: !background/);
+});

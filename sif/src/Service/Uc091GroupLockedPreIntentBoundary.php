@@ -69,7 +69,38 @@ final class Uc091GroupLockedPreIntentBoundary
         if (!is_string($lockedPaid)) {
             throw new DomainException('UC091 SIF locked paid-before amount is missing');
         }
-        $proof = Uc091GroupCommercialPreflight::prepareAndBuild(
+        if (($lockedFiscal['contract_total'] ?? null) !== ($stagedSnapshot['uc091_commercial_total'] ?? null)) {
+            // The original quote remains the fiscal staging source. Only
+            // the bank obligation is reduced by the verified current graph.
+            $history = Uc004MultilineCommercialBinding::existingDebt($sifDb,'GRUP',$idpag);
+            if (!$history || $history['operation'] !== ($stagedInvoice['uuid_operation'] ?? null))
+                throw new DomainException('UC091 corrected debt lacks locked commercial authority');
+            $debt = $history['debt']; ksort($debt,SORT_NUMERIC);
+            $total = array_sum(array_column($debt,'cap')); $paid = array_sum(array_column($debt,'paid'));
+            if (\Prisma\Sif\Domain\DecimalAmount::format($total) !== $lockedFiscal['contract_total']
+                || \Prisma\Sif\Domain\DecimalAmount::format($paid) !== $lockedPaid)
+                throw new DomainException('UC091 corrected fiscal balance changed');
+            $raw = $stagedSnapshot;
+            foreach ($raw['items'] as &$item) {
+                $id = (int)$item['inscription']['ID'];
+                if (!isset($debt[$id])) throw new DomainException('UC091 corrected member unavailable');
+                $item['inscription']['A_PAGAR'] = \Prisma\Sif\Domain\DecimalAmount::format($debt[$id]['cap']);
+            }
+            unset($item);
+            $proof = Uc091GroupCommercialPreflight::previewAndBuild($authorizedWebDb,$raw,$idpag,$requestedAmount,$buildInvoice,$debt);
+            foreach (['uc091_accepted_quote_sha256','uc091_group_payload_sha256','uc091_group_quoted_snapshot_sha256','uc091_acceptance_token_sha256'] as $field)
+                if (($stagedSnapshot[$field]??null) !== ($proof['snapshot'][$field]??null))
+                    throw new DomainException('UC091 corrected accepted quote changed');
+            $verified = &$proof['snapshot'];
+            $verified['uc091_effective_members'] = [];
+            foreach ($debt as $id=>$row) $verified['uc091_effective_members'][] = ['id_insc'=>$id,'cap_cents'=>$row['cap'],'paid_cents'=>$row['paid']];
+            $verified['uc091_payment_source_id']='IDPAG:'.$idpag.'|PAID_BEFORE:'.$paid;
+            $verified['payment']['amount']=$requestedAmount;
+            $verified['payment']['total']=$lockedFiscal['contract_total'];
+            $verified['payment']['paid_before']=$lockedPaid;
+            $verified['payment']['pending_before']=\Prisma\Sif\Domain\DecimalAmount::format($total-$paid);
+            unset($verified);
+        } else $proof = Uc091GroupCommercialPreflight::prepareAndBuild(
             $authorizedWebDb, $stagedSnapshot, $idpag,
             $requestedAmount, $lockedPaid, $buildInvoice
         );
@@ -92,6 +123,8 @@ final class Uc091GroupLockedPreIntentBoundary
         $verified = $proof['snapshot'] ?? null;
         $rebuilt = $proof['invoice_payload'] ?? null;
         $operation = $stagedInvoice['uuid_operation'] ?? null;
+        $debt = is_array($verified)&&array_key_exists('uc091_effective_members',$verified) ? Uc091GroupInvoicePayloadVerifier::effectiveDebt($verified) : null;
+        $total = $debt===null ? ($verified['uc091_commercial_total']??null) : \Prisma\Sif\Domain\DecimalAmount::format(array_sum(array_column($debt,'cap')));
         if (!is_array($verified) || !is_array($rebuilt)
             || $idpag < 1 || !is_string($operation) || $operation === ''
             || !is_array($verified['payment'] ?? null)
@@ -102,7 +135,7 @@ final class Uc091GroupLockedPreIntentBoundary
             || !is_array($rebuilt['totals'] ?? null) || $rebuilt['totals'] === []
             || ($lockedFiscal['source_type'] ?? null) !== 'GRUP'
             || ($lockedFiscal['uuid_operation'] ?? null) !== $operation
-            || ($lockedFiscal['contract_total'] ?? null) !== ($verified['uc091_commercial_total'] ?? null)
+            || ($lockedFiscal['contract_total'] ?? null) !== $total
             || ($lockedFiscal['paid_before'] ?? null) !== ($verified['payment']['paid_before'] ?? null)
             || ($rebuilt['source_type'] ?? null) !== 'GRUP'
             || ($stagedInvoice['source_type'] ?? null) !== 'GRUP'
@@ -112,3 +145,4 @@ final class Uc091GroupLockedPreIntentBoundary
         }
     }
 }
+

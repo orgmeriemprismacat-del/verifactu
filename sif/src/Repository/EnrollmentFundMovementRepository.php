@@ -245,6 +245,22 @@ final class EnrollmentFundMovementRepository
         return \Prisma\Sif\Domain\EnrollmentInvoiceNetCapacity::resolve($rows, $idInsc);
     }
 
+    /** Only the reviewed external receipt owner may create an original
+     * enrollment root without a fiscal link. The historical F1 owner later
+     * assigns this root, without repeating the economic movement. */
+    public function insertExternalTpvRoot(\PDO $db,\Prisma\Sif\Service\ManualExternalTpvReceipt $owner,string $payment):string
+    {
+        $p=$owner->root($db,$payment);
+        \Prisma\Sif\Service\SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$p['id']]);
+        $uuid=$this->uuidGenerator->generate();
+        $q=$db->prepare("INSERT INTO enrollment_fund_movement
+            (UUID_MOVEMENT,IDEMPOTENCY_KEY,MOVEMENT_TYPE,ORDRE,UUID_PAYMENT,ID_INSC_DESTI,IMPORT,CURRENCY,CORRELATION_ID)
+            VALUES (?,?,'EXTERNAL_ALLOCATION',1,?,?,?,'EUR',?)");
+        if(!$q->execute([$uuid,$p['key'],$payment,$p['id'],$p['amount'],$p['authorization']])||$q->rowCount()!==1)
+            throw SifException::conflict('Original external TPV enrollment root not persisted');
+        return $uuid;
+    }
+
     public function insertOrReuseExternalAllocation(
         \PDO $db,
         array $movement,

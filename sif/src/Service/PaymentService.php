@@ -73,6 +73,13 @@ final class PaymentService
         }
     }
 
+    /** Private bank-reviewed TPV: no generic unallocated CHARGE endpoint. */
+    public function registerExternalTpvInTransaction(\PDO $db,ManualExternalTpvReceipt $owner):string
+    {
+        if(!$db->inTransaction())throw new \LogicException('Owning receipt transaction required');
+        return $owner->create($db,$this->payments);
+    }
+
     public function registerPaymentInTransaction(
         \PDO $db,
         array $payload,
@@ -84,9 +91,11 @@ final class PaymentService
             );
         }
 
+        // Reject unsupported public recipient selectors before any economic lookup.
+        PaymentSingleRecipientGuard::assertSupportedRequest($payload);
         Uc004MultilinePaymentOwner::assertRoute($db,$payload);
         UsocEntityRefundOwner::assertRoute($db,$payload);
-        PaymentSingleRecipientGuard::assertSupportedRequest($payload);
+        IndependentInvoicePendingRefund::assertRoute($db,$payload);
         $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
         self::assertNotCustodyKey($idempotencyKey);
         $payload['idempotency_key'] = $idempotencyKey;
@@ -279,6 +288,10 @@ final class PaymentService
     /** A custody claim may never be reused by an invoice/WEB post-persist callback. */
     public static function assertNotCustodyKey(string $key):void
     {
+        if(str_starts_with(strtoupper($key),ManualExternalTpvInvoiceReceipt::PREFIX)&&!ManualExternalTpvInvoiceReceipt::activeKey($key))
+            throw \Prisma\Sif\Exception\SifException::conflict('Payment is owned by specialist external TPV reconciliation');
+        if(str_starts_with(strtoupper($key),ManualExternalTpvReceipt::PREFIX))
+            throw \Prisma\Sif\Exception\SifException::conflict('Payment is owned by external TPV reconciliation');
         if (str_starts_with(strtoupper($key),'FAC044|CUSTODY_BALANCE|')
             || str_starts_with(strtoupper($key),'FAC044|CUSTODY_RETURN|'))
             throw \Prisma\Sif\Exception\SifException::conflict('Payment is owned by FAC044 custody reconciliation');

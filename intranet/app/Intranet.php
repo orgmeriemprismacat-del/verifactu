@@ -2101,6 +2101,7 @@ class Intranet
         $transaction = false;
         $stmt = null;
         try {
+            $conWeb->assertCur010CourseAvailable($id2);
             if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException('LOCK_TRANSACTION_FAILED', 503);
             $transaction = true;
             $stmt = $conWeb->prepare($this->consultesBD_Web['cnsIdAula'] . ' FOR UPDATE');
@@ -2309,6 +2310,7 @@ class Intranet
         $transaction = false;
         $stmt = null;
         try {
+            $conWeb->assertCur010CourseAvailable($id2);
             if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException('QUALIFICATION_TRANSACTION_FAILED', 503);
             $transaction = true;
             $stmt = $conWeb->prepare('SELECT ID_CURS FROM curs WHERE ID_CURS = ? FOR UPDATE');
@@ -2891,6 +2893,14 @@ class Intranet
    * @return S'actualitza la data de valoracio a la taula de cursos el registre amb id $id amb la data actual
    */
 	public function actualitzaDataValoracio($id) {
+        if (Cur010LegacyAdmissionSession::requested()) {
+            if (!is_string($id)||!preg_match('/^[A-Za-z0-9_]{2,64}$/D',$id)) throw new RuntimeException('INVALID_INPUT',400);
+            $id2=substr($id,0,-1);
+            $conWeb=new LegacyConnexioWeb();
+            return $conWeb->updateCur010CoursePair($id2,
+                str_replace('id_Curs LIKE ?', 'LEFT(id_Curs, CHAR_LENGTH(id_Curs)-1) = ?', $this->consultesBD_Web['updDataValoracioVella']),
+                str_replace('LIKE ?', '= ?', $this->consultesBD_Web['updDataValoracio']),'s',[]);
+        }
 		$id2 = substr($id, 0, -1)."%";
 
 		echo $id2;
@@ -2938,14 +2948,21 @@ class Intranet
         $transaction = false;
         $stmt = null;
         try {
+            $conWeb->assertCur010CourseAvailable($id2);
             if (!$conWeb->connexio->begin_transaction()) throw new RuntimeException('FISS_TRANSACTION_FAILED', 503);
             $transaction = true;
             $stmt = $conWeb->prepare('SELECT id_Curs FROM cursos WHERE id_Curs = ? FOR UPDATE');
             if (!$stmt || !$stmt->bind_param('s', $id) || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) throw new RuntimeException('FISS_COURSE_NOT_FOUND', 409);
             $conWeb->closeStmt();
             $stmt = null;
-            $stmt = $conWeb->prepare($this->consultesBD_Web['updDataValoracioFISSVella']);
-            if (!$stmt || !$stmt->bind_param('s', $prefix) || !$stmt->execute()) throw new RuntimeException('FISS_LEGACY_UPDATE_FAILED', 503);
+            $fissSql=$this->consultesBD_Web['updDataValoracioFISSVella'];
+            $fissScope=$prefix;
+            if (Cur010LegacyAdmissionSession::requested()) {
+                $fissSql=str_replace('id_Curs LIKE ?', 'LEFT(id_Curs, CHAR_LENGTH(id_Curs)-1) = ?', $fissSql);
+                $fissScope=$id2;
+            }
+            $stmt = $conWeb->prepare($fissSql);
+            if (!$stmt || !$stmt->bind_param('s', $fissScope) || !$stmt->execute()) throw new RuntimeException('FISS_LEGACY_UPDATE_FAILED', 503);
             $conWeb->closeStmt();
             $stmt = null;
             $stmt = $conWeb->prepare(str_replace('LIKE ?', '= ?', $this->consultesBD_Web['updDataValoracioFISS']));
@@ -7622,11 +7639,7 @@ class Intranet
 			$stmt->bind_param("s", $tipus);
 
 			$tipus = 'autentificacioSecretaria';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioSecretaria = explode('|',$valor);
+			$autentificacioSecretaria = $this->__getAuthSMTP('autentificacioSecretaria');
 			$usernameSecre = $autentificacioSecretaria[0];
 			$passwordSecre = $autentificacioSecretaria[1];
 			$nameUserSecre = $autentificacioSecretaria[2];
@@ -8706,21 +8719,13 @@ class Intranet
 			$stmt->fetch();
 
 			$tipus = 'autentificacioConsultes';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioConsultes = explode('|',$valor);
+			$autentificacioConsultes = $this->__getAuthSMTP('autentificacioConsultes');
 			$usernameCons = $autentificacioConsultes[0];
 			$passwordCons = $autentificacioConsultes[1];
 			$nameUserCons = $autentificacioConsultes[2];
 
 			$tipus = 'autentificacioSecretaria';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioSecretaria = explode('|',$valor);
+			$autentificacioSecretaria = $this->__getAuthSMTP('autentificacioSecretaria');
 			$usernameSecre = $autentificacioSecretaria[0];
 			$passwordSecre = $autentificacioSecretaria[1];
 			$nameUserSecre = $autentificacioSecretaria[2];
@@ -9709,21 +9714,13 @@ class Intranet
 			$stmt->bind_param("s", $tipus);
 
 			$tipus = 'autentificacioConsultes';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioConsultes = explode('|',$valor);
+			$autentificacioConsultes = $this->__getAuthSMTP('autentificacioConsultes');
 			$usernameCons = $autentificacioConsultes[0];
 			$passwordCons = $autentificacioConsultes[1];
 			$nameUserCons = $autentificacioConsultes[2];
 
 			$tipus = 'autentificacioSecretaria';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioSecretaria = explode('|',$valor);
+			$autentificacioSecretaria = $this->__getAuthSMTP('autentificacioSecretaria');
 			$usernameSecre = $autentificacioSecretaria[0];
 			$passwordSecre = $autentificacioSecretaria[1];
 			$nameUserSecre = $autentificacioSecretaria[2];
@@ -10640,8 +10637,7 @@ class Intranet
 					$dataLlargaInici = $objDataI->getDataLlarga();
 					$objDataF = new Date($dataf);
 					$dataLlargaFi = $objDataF->getDataLlarga();
-					$objDataRes = new Date($dataRes);
-					$dataLlargaRes = $objDataRes->getDataLlarga();
+
 
 					/* Construim nom del curs en majúscules */
 					$objNomCurs = new Text($nomCurs);
@@ -10730,8 +10726,18 @@ class Intranet
 						$textCertGTAF = "";
 						// $textCertFISS = "";
 
-						if ( $gtaf != null && $gtaf != '' ) {
-							$vectCursEscolar = explode('/', $cursEscolar);
+						if ( $gtaf != null && $gtaf != '' && $tipus != 'APROFITAMENT' ) {
+							// The resolution is optional for non-GTAF activities (including
+							// jornadas with FISS only). Never construct a Date from NULL,
+							// nor certify a real recognition with incomplete metadata.
+							$resolution = is_string($dataRes) ? DateTimeImmutable::createFromFormat('!Y-m-d', $dataRes) : false;
+							$vectCursEscolar = explode('/', (string)$cursEscolar);
+							if (!$resolution || $resolution->format('Y-m-d') !== $dataRes
+								|| count($vectCursEscolar) !== 2 || trim($vectCursEscolar[0]) === '' || trim($vectCursEscolar[1]) === '') {
+								throw new RuntimeException('Reconeixement GTAF sense dades documentals completes', 503);
+							}
+							$objDataRes = new Date($dataRes);
+							$dataLlargaRes = $objDataRes->getDataLlarga();
 							$cursEsc = $vectCursEscolar[0]."-".$vectCursEscolar[1];
 
 							$textCertGTAF = "<p style='font-weight:bold; margin-top: 15px'>
@@ -12047,11 +12053,7 @@ class Intranet
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
 				$stmt->bind_param("s", $tipusParam);
 				$tipusParam = 'autentificacioPagament';
-				$stmt->execute();
-				$stmt->bind_result($valor);
-				$stmt->fetch();
-
-				$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 				$username = $autentificacioInscripcio[0];
 				$password = $autentificacioInscripcio[1];
 				$nameUser = $autentificacioInscripcio[2];
@@ -12313,11 +12315,7 @@ class Intranet
 
 			/* ########## Buscar el username i el password d'autentificació de prisma ########## */
 			$tipusParam = 'autentificacioPagament';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 			$username = $autentificacioInscripcio[0];
 			$password = $autentificacioInscripcio[1];
 			$nameUser = $autentificacioInscripcio[2];
@@ -12685,11 +12683,7 @@ class Intranet
 
 			/* ########## Buscar el username i el password d'autentificació de prisma ########## */
 			$tipusParam = 'autentificacioPagament';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 			$username = $autentificacioInscripcio[0];
 			$password = $autentificacioInscripcio[1];
 			$nameUser = $autentificacioInscripcio[2];
@@ -13067,11 +13061,7 @@ class Intranet
 
 			/* ########## Buscar el username i el password d'autentificació de prisma ########## */
 			$tipusParam = 'autentificacioPagament';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 			$username = $autentificacioInscripcio[0];
 			$password = $autentificacioInscripcio[1];
 			$nameUser = $autentificacioInscripcio[2];
@@ -13555,11 +13545,7 @@ class Intranet
 
 			/* ########## Buscar el username i el password d'autentificació de prisma ########## */
 			$tipusParam = 'autentificacioPagament';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioInscripcio = explode('|',$valor);
+			$autentificacioInscripcio = $this->__getAuthSMTP('autentificacioPagament');
 			$username = $autentificacioInscripcio[0];
 			$password = $autentificacioInscripcio[1];
 			$nameUser = $autentificacioInscripcio[2];
@@ -17387,11 +17373,7 @@ class Intranet
 			$stmt->bind_param("s", $tipus);
 
 			$tipus = 'autentificacioSecretaria';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioSecretaria = explode('|',$valor);
+			$autentificacioSecretaria = $this->__getAuthSMTP('autentificacioSecretaria');
 			$usernameSecre = $autentificacioSecretaria[0];
 			$passwordSecre = $autentificacioSecretaria[1];
 			$nameUserSecre = $autentificacioSecretaria[2];
@@ -19136,6 +19118,13 @@ class Intranet
 		else
 			$valFiss = null;
 
+        if (Cur010LegacyAdmissionSession::requested()) {
+            $conWeb=new LegacyConnexioWeb();
+            return $conWeb->updateCur010CoursePair($idCurs,
+                str_replace('id_Curs LIKE ?', 'LEFT(id_Curs, CHAR_LENGTH(id_Curs)-1) = ?', $this->consultesBD_Web['updEdicioCursosAntic']),
+                $this->consultesBD_Web['updEdicioCursos'],'sssdssssssssss',
+                [$nomCurs,$dataI,$dataF,$hores,$cursEsc,$codiGtaf,$codiFiss,$dataRes,$dataQual,$dataBloq,$valGtaf,$valFiss,$obs]);
+        }
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 		$likeIdCurs = $idCurs."%";
@@ -33986,21 +33975,13 @@ class Intranet
 			$stmt->bind_param("s", $tipus);
 
 			$tipus = 'autentificacioConsultes';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioConsultes = explode('|',$valor);
+			$autentificacioConsultes = $this->__getAuthSMTP('autentificacioConsultes');
 			$usernameCons = $autentificacioConsultes[0];
 			$passwordCons = $autentificacioConsultes[1];
 			$nameUserCons = $autentificacioConsultes[2];
 
 			$tipus = 'autentificacioGestio';
-			$stmt->execute();
-			$stmt->bind_result($valor);
-			$stmt->fetch();
-
-			$autentificacioGestio = explode('|',$valor);
+			$autentificacioGestio = $this->__getAuthSMTP('autentificacioGestio');
 			$usernameGestio = $autentificacioGestio[0];
 			$passwordGestio = $autentificacioGestio[1];
 			$nameUserGestio = $autentificacioGestio[2];
@@ -39345,36 +39326,9 @@ class Intranet
    */
 	private function __getAuthSMTP( $tipus ) {
 		require_once __DIR__ . '/MailConfig.php';
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-		try {
-			$stmt = $conWeb->prepare($this->consultesBD_Web["buscarParam"]);
-			if (!$stmt) throw new Exception('', 4375);
-			try {
-				if (!$stmt->bind_param("s", $tipus) || !$stmt->execute() ||
-					!$stmt->bind_result($valor) || $stmt->fetch() !== true) {
-					throw new Exception('', 4375);
-				}
-				$parts = explode('|', (string) $valor, 3);
-				if ($stmt->fetch() !== null || count($parts) !== 3) {
-					throw new Exception('', 4375);
-				}
-				$user = trim($parts[0]);
-				$name = trim($parts[2]);
-				$domain = MailConfig::domain($user);
-				if ($name === '' || !in_array($domain, array('prisma.cat', 'formacio.prisma.cat'), true)) {
-					throw new Exception('', 4375);
-				}
-				if ($domain === 'formacio.prisma.cat' && $parts[1] === '') {
-					throw new Exception('', 4375);
-				}
-				return array($user, $domain === 'prisma.cat' ? '' : $parts[1], $name);
-			} finally {
-				$conWeb->closeStmt();
-			}
-		} finally {
-			$conWeb->desconectarBD();
-		}
+		$profile=MailConfig::readSmtpProfile($tipus);
+		if ($profile===null) throw new Exception('',4375);
+		return $profile;
 	}
 
 

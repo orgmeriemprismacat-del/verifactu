@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/Cur010WebEditionAdmission.php';
 
 /**
  * #2023 transactional candidate for ordinary, unpaid WEB registrations.
@@ -367,6 +368,8 @@ final class IntranetStudentIdentityWriter
                 }
                 $locks[] = $lock;
             }
+            $editionLease=Cur010WebEditionAdmission::acquireEnrollmentEdition($db,$id);
+            if ($editionLease!==null) $locks[]=$editionLease;
             $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
             $db->beginTransaction();
             self::assertInnoDb($db,'web_dev','inscripcions');
@@ -376,6 +379,7 @@ final class IntranetStudentIdentityWriter
                 throw new RuntimeException('Aquesta matrícula requereix conciliació d’identitat o PAY.',409);
             }
             $row = $rows[0];
+            Cur010WebEditionAdmission::assertEnrollmentWrite($db,$row,$editionLease);
             $revision = self::revision($row);
             if ($scope==='general') {
                 // Use a current locking read, not a RR snapshot, because an

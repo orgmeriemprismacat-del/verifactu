@@ -28,13 +28,15 @@ final class PendingRefundCourseChange
         $valid=match ($treatment) {
             ''=>$surplus<=0 && $refund===0,
             'reserva'=>$surplus>0 && $refund===0,
+            'reserva-vinculada'=>$amounts['fee']>0 && $surplus>0 && $refund===0,
             'decisio-pendent'=>$surplus>0 && $refund===0,
             'devolucio-total'=>$surplus>0 && $refund===$surplus,
+            'parcial-pendent'=>$amounts['fee']>0 && $refund>0 && $refund<$surplus,
             'devolucio-parcial'=>$refund>0 && $refund<$surplus,
             default=>false,
         };
         if (!$valid) throw new \DomainException('Invalid surplus disposition');
-        $decision=$treatment==='decisio-pendent';
+        $decision=in_array($treatment,['decisio-pendent','parcial-pendent','reserva-vinculada'],true);
         $reserved=$decision?$surplus:$refund;
         return ['decision'=>$decision,'reserved'=>$reserved,'kept'=>max(0,$surplus)-$reserved];
     }

@@ -302,7 +302,25 @@ final class GroupedUc004Coverage
             $alloc=array_values(array_filter($alloc,static fn($a)=>$a['UUID_PAYMENT']!==$excluded));
             $lots=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']!==$excluded));
         }
-        return self::reconcilePaid($members,RedsysOrdinaryInvoiceReceiptAssignment::canonicalAllocations($db,$uuid,$alloc,$locked),$lots);
+        $paid=self::reconcilePaid($members,RedsysOrdinaryInvoiceReceiptAssignment::canonicalAllocations($db,$uuid,$alloc,$locked),$lots);
+        $credits=UsocEntityRefundOwner::selected()&&ManualLinkedRuntime::fenceEnabled()?self::rows($db,"SELECT * FROM enrollment_fund_movement WHERE UUID_FACTURA=? AND MOVEMENT_TYPE='CREDIT_CREATE' ORDER BY ID".$suffix,[$uuid],20000):[];
+        if($credits!==[]){
+            if($original!==null)throw SifException::conflict('Grouped receipt recovery overlaps historical credit debit');
+            foreach(Uc004NonNativeCompensationLedger::historicalCreditDebits($db,$uuid,$members,$credits) as $debit){
+                $id=$debit['member'];$paid[$id]-=$debit['cents'];
+                if($paid[$id]<0)throw SifException::conflict('Grouped credit debit exceeds received amount');
+            }
+        }
+        $transfers=HistoricalInvoiceTransferReconciliation::forMembers($db,array_keys($members));
+        if($transfers!==[]){
+            if(!$locked||$original!==null)throw SifException::conflict('Grouped transfer requires exact locked fiscal history');
+            $anchors=[$uuid=>array_map(static fn($m)=>(int)$m['ID'],$members)];
+            foreach(HistoricalInvoiceTransferReconciliation::deltas($transfers,$anchors)[$uuid]??[] as $id=>$delta)
+                $paid[$id]+=$delta;
+            foreach($paid as $id=>$amount)if($amount<0||$amount>self::cents($members[$id]['ORIGINAL_TOTAL']??$members[$id]['TOTAL']))
+                throw SifException::conflict('Grouped transfer exceeds member fiscal capacity');
+        }
+        return $paid;
     }
 
     public static function reconcilePaid(array $members,array $alloc,array $lots):array

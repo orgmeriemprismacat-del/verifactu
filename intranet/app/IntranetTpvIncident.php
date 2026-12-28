@@ -74,7 +74,7 @@ final class IntranetTpvIncident
         try { $delivery=$deliver($mail); } catch (Throwable $e) { $delivery='review'; }
         $state=is_array($delivery)?($delivery['status']??'review'):$delivery;
         $code=is_array($delivery)?($delivery['code']??null):null;
-        $allowed=['SMTP_RUNTIME_DISABLED','SMTP_QA_RECIPIENT','SMTP_QA_RECIPIENT_MISSING','SMTP_QA_RECIPIENT_INVALID','SMTP_PROFILE','SMTP_TRANSPORT','SMTP_LIBRARY','SMTP_POLICY','SMTP_UNCERTAIN'];
+        $allowed=['SMTP_RUNTIME_DISABLED','SMTP_QA_RECIPIENT','SMTP_QA_RECIPIENT_MISSING','SMTP_QA_RECIPIENT_INVALID','SMTP_PROFILE','SMTP_PROFILE_CONNECTION','SMTP_PROFILE_QUERY','SMTP_PROFILE_MISSING','SMTP_PROFILE_AMBIGUOUS','SMTP_PROFILE_INVALID','SMTP_TRANSPORT','SMTP_LIBRARY','SMTP_POLICY','SMTP_UNCERTAIN'];
         $code=in_array($code,$allowed,true)?$code:null;
         if ($state==='blocked') $item['state']='ready'; // no SMTP call was made
         elseif ($state==='sent') $item['state']='sent';
@@ -107,6 +107,32 @@ final class IntranetTpvIncident
         return ['recipient'=>self::SUPPORT,'subject'=>'Incidència Analitzador TPV · '.$ref,'html'=>$html.'</table>'];
     }
 
+    /** No new credential source or grant; never return profile data to HTTP/logs. */
+    private static function readSecretariatProfile(callable $reader):array
+    {
+        $stage='SMTP_PROFILE_CONNECTION';
+        try {
+            $db=$reader();
+            $db->connectarBD();
+            try {
+                $stage='SMTP_PROFILE_QUERY';
+                $stmt=$db->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)');
+                $key='autentificacioSecretaria';
+                if (!$stmt||!$stmt->bind_param('s',$key)||!$stmt->execute()||!$stmt->bind_result($raw))
+                    return ['code'=>$stage];
+                $first=$stmt->fetch();
+                if ($first===null) return ['code'=>'SMTP_PROFILE_MISSING'];
+                if ($first!==true) return ['code'=>$stage];
+                $auth=MailConfig::normalizeSmtpProfile((string)$raw);
+                $next=$stmt->fetch();
+                if ($next===true) return ['code'=>'SMTP_PROFILE_AMBIGUOUS'];
+                if ($next!==null) return ['code'=>$stage];
+                if ($auth===null) return ['code'=>'SMTP_PROFILE_INVALID'];
+                return ['auth'=>$auth];
+            } finally { $db->desconectarBD(); }
+        } catch (Throwable) {return ['code'=>$stage];}
+    }
+
     /** The dedicated, manually requested internal QA channel keeps the
      * existing runtime gate and never calls the generic legacy sender. */
     public static function deliver(array $message): array
@@ -118,19 +144,15 @@ final class IntranetTpvIncident
         $qa=MailConfig::tpvIncidentQaRecipient();
         if ($qa===null) return $blocked(MailConfig::tpvIncidentQaDiagnostic());
         if (($message['recipient']??null)!==self::SUPPORT) return $blocked('SMTP_POLICY');
-        // Same private Secretariat credential source used by Intranet::getAuthSMTP_Secretaria.
-        try {
-            require_once __DIR__.'/LegacyConnexioWeb.php';
-            $db=new LegacyConnexioWeb();
-            $db->connectarBD();
-            try {
-                $stmt=$db->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)');
-                $key='autentificacioSecretaria';
-                if (!$stmt||!$stmt->bind_param('s',$key)||!$stmt->execute()||!$stmt->bind_result($raw)||$stmt->fetch()!==true) return $blocked('SMTP_PROFILE');
-                $auth=explode('|',(string)$raw,3);
-                if ($stmt->fetch()!==null||count($auth)!==3||trim($auth[2])==='') return $blocked('SMTP_PROFILE');
-            } finally { $db->closeStmt(); $db->desconectarBD(); }
-        } catch (Throwable $e) { return $blocked('SMTP_PROFILE'); }
+        // Same WEB params key as the original Intranet::getAuthSMTP_Secretaria,
+        // but via the existing selected-schema reader, not the legacy writer
+        // whose economic fence may reject its unrelated write capabilities.
+        $profile=self::readSecretariatProfile(static function () {
+            require_once __DIR__.'/ConnexioWeb.php';
+            return new ConnexioWeb();
+        });
+        if (isset($profile['code'])) return $blocked($profile['code']);
+        $auth=$profile['auth'];
         try {
             require_once __DIR__.'/IntranetPrivateDependencies.php';
             $mailer=IntranetPrivateDependencies::newMailer();
@@ -139,8 +161,7 @@ final class IntranetTpvIncident
             $mailer->CharSet='UTF-8';
             $mailer->Timeout=15;
             $from=trim($auth[0]); $name=trim($auth[2]);
-            if (MailConfig::domain($from)!=='formacio.prisma.cat'
-                ||!MailConfig::configure($mailer,$from,$auth[1],$from)
+            if (!MailConfig::configureTpvIncidentQa($mailer,$from,$auth[1],$from,$qa)
                 ||!$mailer->setFrom($from,$name)||!$mailer->addAddress($qa,'QA PrisMa'))
                 return $blocked('SMTP_TRANSPORT');
             $mailer->Subject='[DEV QA] '.$message['subject'];

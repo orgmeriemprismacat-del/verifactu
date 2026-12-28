@@ -122,9 +122,21 @@ final class RedsysGroupPaymentIntentService
         // Commercial-only preflight: the actual member set, accepted original
         // unit price and discounted group price are read from UC091's
         // immutable quote journal, not the mutable current pricing table.
+        // The WEB price can now be lower than the accepted group tariff.
+        // Discover the actual SIF fiscal coverage, never trust the mutable
+        // physical price as a new tariff. Recheck under FLOW before staging.
+        $nativePricing=getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()
+            &&(new SharedReceiptRuntimePolicy())->enabled();
+        $history=null;
+        if($nativePricing){
+            $ownRead=!$sifDb->inTransaction();
+            if($ownRead&&!$sifDb->beginTransaction())throw SifException::unavailable('GRUP original pricing snapshot unavailable');
+            try{$history=Uc004MultilineCommercialBinding::existingDebt($sifDb,'GRUP',$idpag);}
+            finally{if($ownRead&&$sifDb->inTransaction())$sifDb->rollBack();}
+        }
         $preStage = Uc091GroupCommercialPreflight::previewAndBuild(
             $legacyDb, $snapshot, $idpag, $requestedAmount,
-            fn (array $trusted): array => $this->legacyPayloads->build($trusted)
+            fn (array $trusted): array => $this->legacyPayloads->build($trusted),$history['debt']??null
         );
         $snapshot = $preStage['snapshot'];
         $invoicePayload = $preStage['invoice_payload'];
@@ -145,6 +157,7 @@ final class RedsysGroupPaymentIntentService
         $totalCents = $this->moneyToCents(
             (string) ($invoicePayload['totals']['total'] ?? '0.00')
         );
+        if($history!==null)$totalCents=array_sum(array_column($history['debt'],'cap'));
         $paidBeforeCents = $this->paidBeforeCents($snapshot);
         $pendingBeforeCents = max(0, $totalCents - $paidBeforeCents);
         $requestedCents = $this->moneyToCents($requestedAmount);
@@ -175,6 +188,8 @@ final class RedsysGroupPaymentIntentService
 
         try {
             SensitiveDiscountPaymentFence::beforeIntent($sifDb,['source_type'=>'GRUP','idpag'=>$idpag,'snapshot'=>$snapshot]);
+            if($nativePricing&&Uc004MultilineCommercialBinding::existingDebt($sifDb,'GRUP',$idpag)!==$history)
+                throw SifException::conflict('GRUP verified fiscal coverage changed before intent');
             (new PaymentLinkSourceBlockGuard())->assertSharedLinkUsable($sifDb,$idpag,$snapshot);
             $invoicePayload = $this->commercialStager->stageAndEnrich(
                 $sifDb,

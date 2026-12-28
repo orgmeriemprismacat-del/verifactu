@@ -19,7 +19,7 @@
     },
     {
       "path": "PagamentRegalAutomatic.php",
-      "sha256": "bd339984a9c97fe55a08e73fa994c52d9eaa5499b7e96166a22498be5adfa659"
+      "sha256": "2439a4d8835e592edbd9e72f762ea8e9c58612834dbbaab0d9f6a958b5b709ea"
     },
     {
       "path": "PagamentTallerAutomatic.php",
@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "29be8a927886fa5b82f27b4b802d37add2f02e640dad94f36dc22007afa76cd3"
+      "sha256": "1c54629a231553438637a72b6927602a70a4caf0d81eb764609e89ff2fbdcb96"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -1691,7 +1691,7 @@
     },
     {
       "path": "inc/Uc107EnrollmentMutex.php",
-      "sha256": "6a0d45d472af99b014ee3917f5e3ee8ad0cfbb9794e0f5621d414ec6a172ce09"
+      "sha256": "7a3bf47fdf05a329ba88ef05e5febeab33225100e21307049fc18fe5d7bc7e5d"
     },
     {
       "path": "inc/Uc107EnrollmentReceipt.php",
@@ -1699,11 +1699,11 @@
     },
     {
       "path": "inc/Uc107EnrollmentWriteScope.php",
-      "sha256": "624756bfcf6d5a80e6bdd12e721113d5054047458122c41577922f713c927c02"
+      "sha256": "4baeaab5e222bca21e01cc0528c199bcabd0b96068c2511184c1a46948a24958"
     },
     {
       "path": "inc/Uc107MysqliEnrollmentMutexStore.php",
-      "sha256": "4695a960f64d2c3c796c4d2f5f6accf135e5328c743ad20f665ba75aacea59be"
+      "sha256": "58954e860eee15c5d7b4fd4dd959809dfe54baaec8ecb5962ca828608a7c5b7c"
     },
     {
       "path": "inc/Uc107RecoveryPrivateClient.php",
@@ -1783,7 +1783,7 @@
     },
     {
       "path": "inc/Uc116DocumentaryAcceptanceService.php",
-      "sha256": "b9416c503599e3e16606dd4d66ee0aa6c7d33adea91744e4b88431b61df50435"
+      "sha256": "799cdc9b36ba94ad51a4f5ccd4174da3463bed65010fe5568b87819491e2a4b2"
     },
     {
       "path": "inc/Uc116ReissuedReceiptGate.php",
@@ -3523,7 +3523,7 @@
     },
     {
       "path": "inc/UC020bPendingEnrollmentWriter.php",
-      "sha256": "8e60b21841782ed42092e38b1852700894ea2c935215efbc1cb3acb3f7ca58f7"
+      "sha256": "506ea3885f0b8f91094743bb15e7b264bb132144635b5c71948ae8818158469f"
     },
     {
       "path": "inc/UC020bPendingSchemaReadiness.php",
@@ -3940,6 +3940,10 @@
     {
       "path": "inc/TransitionalLegacyWriterGuard.php",
       "sha256": "cbf884ac434a79e5606c0653358f8275b8f342abda09316afce8c324f9f91d36"
+    },
+    {
+      "path": "inc/Cur010PdoEditionLease.php",
+      "sha256": "48613430db1fae4b8e27f08a8464b24b4129755138d15f424bf794e2e343e31f"
     }
   ]
 }

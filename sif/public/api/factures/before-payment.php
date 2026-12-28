@@ -158,6 +158,8 @@ try {
         $stage='RECOVERY';
         $recovered=(new InvoiceBeforePaymentConfirmedRecovery())->find($sifDb,$validated,(string)$actor['actor_id']);
         if ($recovered !== null) {
+            $recovered=InvoiceBeforePaymentCommandService::resumeRecoveredLink($sifDb,$recovered,(string)$actor['actor_id'],
+                static fn() => ConnectionFactory::makeLegacy($config));
             $recovered['contract_version']=$contractVersion;
             JsonResponse::send($recovered);
             return;
@@ -244,6 +246,8 @@ try {
             if ($sifDb->inTransaction()) throw $failure;
             $confirmed=(new InvoiceBeforePaymentConfirmedRecovery())->find($sifDb,$validated,(string)$actor['actor_id']);
             if ($confirmed === null) throw $failure;
+            $confirmed=InvoiceBeforePaymentCommandService::resumeRecoveredLink($sifDb,$confirmed,(string)$actor['actor_id'],
+                static fn() => $legacyWebDb);
         }
         $confirmed['contract_version'] = $contractVersion;
         JsonResponse::send($confirmed);

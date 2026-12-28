@@ -13,6 +13,7 @@ final class SpecialistRecipientRectificationLines
     {
         $types=['PACK','GRUP','REGAL','USOC_ALUMNE','USOC_ENTITAT'];
         if(in_array($frozen['source_type']??null,$types,true))return true;
+        if(self::isIndependentFree($frozen,$invoice))return true;
         foreach($frozen['relations']??[] as $r){
             if(in_array($r['source_type']??null,$types,true)||($r['relation_type']??null)==='USOC_ENTITY')return true;
         }
@@ -20,6 +21,23 @@ final class SpecialistRecipientRectificationLines
         // immutable key is still a native owner identity, not a UI assertion.
         return preg_match('/(?:^|\|)(?:PACK|GRUP|REGAL|USOC_ALUMNE|USOC_ENTITAT|USOC_STUDENT_PART)(?:\||:|$)/D',
             (string)($invoice['IDEMPOTENCY_KEY']??''))===1;
+    }
+
+    /** A non-native F1 with exclusively independent positive fiscal lines
+     * may use the same ordinal-based fiscal correction contract. No member,
+     * commercial discount allocation or economic ownership is inferred. */
+    public static function isIndependentFree(array $frozen,array $invoice):bool
+    {
+        if(!UsocEntityRefundOwner::selected()||!ManualLinkedRuntime::fenceEnabled()
+            ||($invoice['TIPUS_FACTURA']??null)!=='F1'||($invoice['TIPUS_SERIE']??null)!=='A'
+            ||($frozen['relations']??null)!==[]||!is_array($frozen['lines']??null)
+            ||!array_is_list($frozen['lines'])||$frozen['lines']===[]||count($frozen['lines'])>100)return false;
+        foreach($frozen['lines'] as $line){
+            if(!is_array($line)||!in_array($line['source_type']??null,[null,'','FREE'],true)
+                ||($line['source_id']??null)!==null||!is_string($line['total']??null)
+                ||!preg_match('/^(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$line['total']))return false;
+        }
+        return true;
     }
 
     /** Exact full negative fiscal delta from the frozen original. Never

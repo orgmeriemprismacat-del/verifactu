@@ -55,7 +55,7 @@
     function loadEconomicPosition(idInsc) {
         var requestVersion = ++version;
         if (pendingRead && pendingRead.readyState !== 4) pendingRead.abort();
-        renderUnavailable('Consultant la situació econòmica de l’alumne…');
+        renderUnavailable('Consultant la situació econòmica de l’alumne…', null, true);
         function retry(message) {
             renderUnavailable(message, function () {
                 if (requestVersion === version && firstEnrollmentIdFromDom() === idInsc) loadEconomicPosition(idInsc);
@@ -90,10 +90,26 @@
             var failure = jqXHR.responseJSON || {};
             var reference = typeof failure.reference === 'string' && /^[a-f0-9]{16}$/.test(failure.reference)
                 ? ' Referència: ' + failure.reference : '';
-            if (jqXHR.status === 401 || jqXHR.status === 403) {
+            if (jqXHR.status === 401) {
+                renderUnavailable('La sessió o l’autorització de la consulta ja no és vàlida. Recarrega la pàgina i comprova la sessió.' + reference);
+                return;
+            }
+            if (jqXHR.status === 403) {
                 renderUnavailable((failure.error === 'SIF_ROLE_DENIED'
                     ? 'No tens permís de lectura de Consulta alumne a la intranet.'
                     : 'No tens autorització per consultar la situació econòmica SIF.') + reference);
+                return;
+            }
+            if (jqXHR.status === 409) {
+                renderUnavailable('El SIF ha detectat una discrepància en les dades de la situació econòmica. Cal revisar-la abans de tornar a consultar.' + reference);
+                return;
+            }
+            if (jqXHR.status === 503 && failure.error === 'FEATURE_NOT_READY') {
+                renderUnavailable('La consulta de la situació econòmica SIF no està habilitada en aquest entorn.' + reference);
+                return;
+            }
+            if ([400,404,405,413,415,422].indexOf(jqXHR.status) !== -1) {
+                renderUnavailable('No s’ha pogut validar la sol·licitud de situació econòmica. Comprova la fitxa.' + reference);
                 return;
             }
             retry('La situació econòmica SIF no està disponible.' + reference);
@@ -437,12 +453,12 @@
         }) + ' €';
     }
 
-    function renderUnavailable(message, retry) {
+    function renderUnavailable(message, retry, loading) {
         removePanel();
         var panel = $('<section>').attr('id', 'uc042-sif-economic-panel').addClass('card v12-reader-panel');
         panel.append($('<div>').addClass('card-header').append($('<strong>').text('Situació econòmica SIF')));
         var body = $('<div>').addClass('card-body').attr('aria-live', 'polite');
-        body.append($('<div>').addClass('v12-reader-status').attr('role', 'status').text(message));
+        body.append($('<div>').addClass(loading ? 'v12-reader-status' : 'v12-reader-status v12-reader-warning').attr('role', 'status').text(message));
         if (retry) {
             body.append($('<button>').attr('type', 'button').addClass('btn btn-sm btn-outline-primary v12-reader-retry')
                 .text('Torna a consultar').on('click', retry));

@@ -20,9 +20,14 @@ assert.match(js,/collectionPanel\.showModal\(\)/);
 assert.match(js,/collectionInvoice\.readOnly/);
 assert.match(js,/TPV_COLLECTION_START/);
 assert.match(js,/TPV_COLLECTION_STATUS/);
-assert.match(js,/\['TPV_NEW','Cobrar ara amb TPV'\]/);
+assert.match(js,/\['TPV_NEW','Cobrar ara amb targeta'\]/);
 assert.match(js,/if\(!\['TRANSFER','EXISTING','TPV'\]\.includes\(m\)\)return/);
-assert.match(js,/\/enllac-pagament-curs\.php\?idInsc=/);
+assert.match(js,/callApi\('COURSE_PAYMENT_INVITATION'/);
+assert.doesNotMatch(js,/\/enllac-pagament-curs\.php\?idInsc=/);
+assert.match(endpoint,/CoursePaymentContinuationLink::nativeUrl/);
+assert.match(endpoint,/PaymentAccessOtpService::assertEnabled/);
+assert.match(endpoint,/PaymentLinkSourceBlockGuard/);
+assert.match(client,/otp_required/);
 assert.match(js,/scope\.kind==='CURS'&&scope\.members\.length===1/);
 assert.match(js,/scope\.historical_search===true&&key!=='EXISTING'&&key!=='TPV'/);
 assert.match(js,/info\.addEventListener\('click',\(\)=>inspectEnrollment\(scope\.key\)\)/);
@@ -32,7 +37,7 @@ assert.match(client,/409=>\[match\(\$reply\['reason'\]\?\?null\)/);
 assert.match(client,/INTRA_MANUAL_LINKED_REPLY http=%d code=%s pay_ref=%s/);
 assert.match(endpoint,/SIF_MANUAL_LINKED_SETTLEMENT ref=%s stage=%s http=%d reason=%s/);
 assert.match(endpoint,/\$error instanceof \\DomainException\?409/);
-assert.match(endpoint,/\$error instanceof \\PDOException/);
+assert.match(endpoint,/\$cause instanceof \\PDOException/);
 class Element {
   constructor(tag,text=''){this.tag=tag;this.textContent=text;this.children=[];this.attrs={};this.hidden=false;this.open=false;}
   append(...x){this.children.push(...x);}

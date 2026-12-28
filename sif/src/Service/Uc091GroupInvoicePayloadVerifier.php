@@ -109,6 +109,31 @@ final class Uc091GroupInvoicePayloadVerifier
         }
     }
 
+    /** Effective debtor obligations, separate from the immutable accepted tariff. */
+    public static function effectiveDebt(array $snapshot): ?array
+    {
+        if (!array_key_exists('uc091_effective_members', $snapshot)) return null;
+        $rows = $snapshot['uc091_effective_members'];
+        $original = [];
+        foreach ($snapshot['items'] ?? [] as $item) {
+            $i = $item['inscription'] ?? [];
+            $id = self::id($i['ID'] ?? null);
+            if (isset($original[$id])) throw new \DomainException('UC091 duplicate original participant');
+            $original[$id] = ['cap'=>self::cents($i['TOTAL'] ?? null), 'paid'=>self::cents($i['PAGAMENT'] ?? null)];
+        }
+        if (!is_array($rows) || !array_is_list($rows) || count($rows) !== count($original) || !$rows)
+            throw new \DomainException('UC091 effective participant scope changed');
+        $debt = []; $previous = 0;
+        foreach ($rows as $row) {
+            $id = $row['id_insc'] ?? null; $cap = $row['cap_cents'] ?? null; $paid = $row['paid_cents'] ?? null;
+            if (!is_int($id) || $id <= $previous || !isset($original[$id]) || !is_int($cap) || !is_int($paid)
+                || $paid < 0 || $cap < $paid || $cap > $original[$id]['cap'] || $paid !== $original[$id]['paid'])
+                throw new \DomainException('UC091 invalid effective participant debt');
+            $debt[$id] = ['cap'=>$cap,'paid'=>$paid]; $previous = $id;
+        }
+        return $debt;
+    }
+
     /** Final bank-event check; commercial validation never invents paid-before. */
     public static function assertMatches(array $enriched, array $payload): void
     {
@@ -119,11 +144,13 @@ final class Uc091GroupInvoicePayloadVerifier
             throw new \DomainException('UC091 missing current SIF-locked payment event');
         }
         $payment = $enriched['payment'];
-        $net = self::cents($enriched['uc091_commercial_total']);
+        $debt = self::effectiveDebt($enriched);
+        $net = $debt===null ? self::cents($enriched['uc091_commercial_total']) : array_sum(array_column($debt,'cap'));
         $requested = self::cents($payment['amount'] ?? null);
         $paidDigits = $parts[2];
         if ((string) self::id($payment['idpag']) !== $parts[1]
             || (string) (int) $paidDigits !== $paidDigits
+            || ($debt!==null && array_sum(array_column($debt,'paid')) !== (int)$paidDigits)
             || $requested < 1 || (int) $paidDigits >= $net
             || $requested > $net - (int) $paidDigits
             || (array_key_exists('paid_before', $payment)

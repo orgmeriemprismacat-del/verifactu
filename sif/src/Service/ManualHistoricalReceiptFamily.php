@@ -659,10 +659,37 @@ final class ManualHistoricalReceiptFamily
             if($compSelected||$ackOnly||$p===$uuid)break;
             if(!empty($family['unlinked'][$p]))throw SifException::conflict('Reconcile earlier original receipt first');
         }
+        $externalTpv=null;
+        foreach($payments as $paymentId=>$payment){
+            $external=ManualExternalTpvReceipt::fiscalEvidence($db,$payment,$scope);
+            if($external===null&&str_starts_with((string)($payment['IDEMPOTENCY_KEY']??''),ManualExternalTpvInvoiceReceipt::PREFIX)){
+                $d=ManualExternalTpvInvoiceReceipt::verified($db,$paymentId);$s=$d['plan']['scope'];
+                $members=array_column($s['members'],'id_insc');sort($members,SORT_NUMERIC);
+                if(($s['kind']??null)!==$scope['kind']||($s['shared_idpag']??null)!==$scope['idpag']||$members!==$scope['member_ids']
+                    ||$d['row']['PROJECTED_AT']===null||!empty($family['unlinked'][$paymentId])
+                    ||array_sum($family['allocated'][$paymentId]??[])!==Money::cents($payment['IMPORT']))
+                    throw SifException::conflict('Original specialist external receipt requires its own fiscal reconciliation');
+                $external=['recipient_nif'=>$d['proof']['recipient_nif'],'proof_sha256'=>$d['row']['PROOF_SHA256'],'authorization'=>$d['row']['UUID_AUTHORIZATION']];
+            }
+            if($external===null)continue;
+            foreach($allocations[$paymentId]??[] as $allocation){
+                $header=$q($db,'SELECT BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA=?'.$suffix,[$allocation['UUID_FACTURA']],1)[0]??null;
+                if(($header['BILLING_NIF_CIF']??null)!==$external['recipient_nif'])
+                    throw SifException::conflict('Original external TPV fiscal recipient differs');
+            }
+            if($paymentId===$uuid){
+                foreach(array_keys($invoices) as $invoiceId){
+                    $header=$q($db,'SELECT BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA=?'.$suffix,[$invoiceId],1)[0]??null;
+                    if(($header['BILLING_NIF_CIF']??null)!==$external['recipient_nif'])
+                        throw SifException::conflict('External TPV cannot be assigned to another fiscal recipient');
+                }
+                $externalTpv=$external;
+            }
+        }
         $targetLots=array_values(array_filter($lots,static fn($l)=>$l['UUID_PAYMENT']===$uuid));
         return ['observation'=>$obs,'scope'=>$scope,'payment'=>$compSelected?$compPayments[$uuid]:$payments[$uuid],'payments'=>$payments,'lots'=>$targetLots,
             'all_lots'=>$lots,'family'=>$family,'allocations'=>$allocations,'lines'=>$lines,'invoices'=>$invoices,
-            'web_rows'=>$webRows,'rectification_context'=>$rectified,'consumption_graph'=>$consumption,'intents'=>$intents,'retirements'=>$retirements,'tpv_handoff'=>$handoff]+($compRecovery===null?[]:['compensation_allocation_plan'=>$compRecovery]);
+            'web_rows'=>$webRows,'rectification_context'=>$rectified,'consumption_graph'=>$consumption,'intents'=>$intents,'retirements'=>$retirements,'tpv_handoff'=>$handoff]+($externalTpv===null?[]:['external_tpv'=>$externalTpv])+($compRecovery===null?[]:['compensation_allocation_plan'=>$compRecovery]);
     }
 }
 

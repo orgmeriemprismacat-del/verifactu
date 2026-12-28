@@ -250,10 +250,11 @@ final class Uc004MultilineModel
      * the discounted WEB commercial baseline are both connected.
      * This is not a switch and cannot be bypassed with a runtime flag.
      */
-    public static function assertIssueSupported(array $payload):void
+    public static function assertIssueSupported(array $payload,?Uc004MultilineInitialIssue $owner=null):void
     {
         if (($payload['uc004_context']['line_schema']??null)===self::SCHEMA
             ||isset($payload['uc004_context']['multiline'])||isset($payload['uc004_context']['multiline_ownership'])) {
+            if($owner!==null&&($payload['uc004_context']['line_schema']??null)===self::SCHEMA){$owner->assertPayload($payload);return;}
             throw SifException::conflict(self::ISSUE_BLOCK.': UC004 multiline economic settlement and rectification owner not yet available');
         }
     }

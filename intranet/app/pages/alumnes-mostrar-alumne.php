@@ -191,24 +191,22 @@ try {
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<script src="/js/general_v5.js?ver=qa-20261225-shell"></script>
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=20261227-v4-cases">
-        <script src="/js/baixa-curs.js?v=2008-9-v13"></script>
+        <script src="/js/baixa-curs.js?v=2008-9-v15"></script>
 		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=20261227-v9-native"/>
-        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery-panels-profile-notes-dev-visual-badges"/>
-        <script src="/js/alumnes-canvi-curs.js?ver=9.9-uc071"></script>
+        <link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-payer-fiscal-read-recovery-panels-profile-notes-dev-visual-badges-panel-status-outline-row-wallet-acl-20261228-balances-campus-fragment-wallet-scope-read-info-identity-invoice-context-pdf-20261228"/>
+        <script src="/js/alumnes-canvi-curs.js?ver=9.12-uc071"></script>
         <script src="/js/consulta-pagament-v3.js?ver=qa-20261220-11"></script>
         <script src="/js/gestio-pagador-v2.js?ver=qa-20261227-v12-native-payer-fiscal"></script>
-        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery-baixa-v4b-profile-notes-dev-visual-info-refresh-cert-edition-modes-20261228-badges-uc071-invoice-pdf-context-20261228"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=qa-20261227-certificates-v12-invoice-viewer-diners-main-screen-scope-read-recovery-baixa-v4b-profile-notes-dev-visual-info-refresh-cert-edition-modes-20261228-badges-uc071-info-web-retry-outline-row-wallet-acl-20261228-balances-baixa-expedient-wallet-refresh-proof-wallet-scope-read-info-read-recovery-invoice-context-pdf-20261228"></script>
 
-<?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
-		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=qa-20261228-read-panels-intranet-acl"></script>
-<?php } ?>
+<!-- V12: la disponibilitat de cada matrícula és al llistat; el detall SIF es consulta a Pagament/Gestió de diners. -->
 <!-- La revisió del canvi de curs no activa cap escriptura. -->
 <?php if (getenv('SIF_USOC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-usoc.js?ver=1.0"></script>
 <?php } ?>
 
 <?php if (getenv('SIF_NOVICE_PROMOTION_UI_ENABLED') === '1') { ?>
-		<script src="/js/alumnes-mostrar-alumne-uc111.js?ver=qa-20261228-read-panels-intranet-acl"></script>
+		<script src="/js/alumnes-mostrar-alumne-uc111.js?ver=qa-20261228-read-panels-intranet-acl-status"></script>
 <?php } ?>
         <!-- The retired legacy modal must not recreate a non-versioned PAY invitation. The scoped payment reader exposes the existing authorized OTP entry. -->
 <?php if ($uc116DiscountSummaryAuthorized): ?>

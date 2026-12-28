@@ -78,17 +78,28 @@ final class GiftValidityPolicy
             FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
             WHERE a.UUID_FACTURA=? ORDER BY p.UUID_PAYMENT LIMIT 201".($db->inTransaction()?' FOR UPDATE':''));
         if(!$q||!$q->execute([$invoice]))throw SifException::unavailable('Gift installment evidence unavailable');
-        $rows=$q->fetchAll(\PDO::FETCH_ASSOC);$verified=[];
-        foreach($rows as $row)if($row['METODE']==='REDSYS'){
+        $rows=$q->fetchAll(\PDO::FETCH_ASSOC);$verified=[];$external=[];
+        foreach($rows as &$row)if($row['METODE']==='REDSYS'){
+            if($row['SOURCE_CHANNEL']==='RECONCILIATION'){
+                $proof=ManualExternalTpvInvoiceReceipt::verified($db,$row['UUID_PAYMENT']);
+                $joint=null;foreach($proof['plan']['families']??[] as $f)if(isset($f['entity_direct'])&&$f['scope']['kind']===GiftInvoiceLinkScope::KIND&&$f['scope']['uuid_factura']===$invoice)$joint=$f;
+                if($joint!==null){
+                    if($joint['entity_direct']['cents']!==ManualLinkedSettlementPolicy::cents($row['IMPORT_ASSIGNAT']))throw SifException::conflict('Gift joint slice differs');
+                    $row['IMPORT']=$row['IMPORT_ASSIGNAT'];$row['ALLOCATION_COUNT']=1;
+                }elseif(($proof['plan']['scope']['kind']??null)!==GiftInvoiceLinkScope::KIND||$proof['proof']['invoice_uuid']!==$invoice)
+                    throw SifException::conflict('Gift external receipt owner differs');
+                if($proof['proof']['ds_order']!==$row['DS_ORDER'])throw SifException::conflict('Gift external order differs');
+                $external[$row['UUID_PAYMENT']]=$row['DS_ORDER'];continue;
+            }
             $intent=(new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($db,$row['DS_ORDER']);
             if(($intent['SOURCE_TYPE']??null)==='REGAL')GiftFirstCardInstallment::assertReceipt($db,$invoice,$row,$intent);
             else GiftInvoiceLinkScope::assertSettledCard($db,$invoice,$row);
             $verified[$row['UUID_PAYMENT']]=$row['DS_ORDER'];
         }
-        return self::manualInstallmentPlan($total,$rows,$verified);
+        unset($row);return self::manualInstallmentPlan($total,$rows,$verified,$external);
     }
 
-    public static function manualInstallmentPlan(string $total,array $rows,array $verifiedCards=[]):array
+    public static function manualInstallmentPlan(string $total,array $rows,array $verifiedCards=[],array $verifiedExternal=[]):array
     {
         $cap=ManualLinkedSettlementPolicy::cents($total);$sum=0;$seen=[];$refs=[];$last=null;
         if($cap<=0||count($rows)>200)throw SifException::conflict('Invalid gift installment scope');
@@ -97,8 +108,8 @@ final class GiftValidityPolicy
             $n=ManualLinkedSettlementPolicy::cents($row['IMPORT']??null);
             $card=($row['METODE']??null)==='REDSYS';
             $order=$row['DS_ORDER']??null;
-            $original=$card?($row['SOURCE_CHANNEL']??null)==='REDSYS'&&is_string($order)&&preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$order)
-                &&is_string($uuid)&&($verifiedCards[$uuid]??null)===$order
+            $original=$card?in_array($row['SOURCE_CHANNEL']??null,['REDSYS','RECONCILIATION'],true)&&is_string($order)&&preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$order)
+                &&is_string($uuid)&&(($row['SOURCE_CHANNEL']==='REDSYS'?$verifiedCards[$uuid]??null:$verifiedExternal[$uuid]??null)===$order)
                 :($row['METODE']??null)==='TRANSFERENCIA'&&($row['SOURCE_CHANNEL']??null)==='INTRANET'&&$order===null&&is_string($reference)&&trim($reference)!=='';
             $receiptKey=$card?'CARD:'.$order:'TRANSFER:'.$reference;
             if(!is_string($uuid)||!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)||isset($seen[$uuid])

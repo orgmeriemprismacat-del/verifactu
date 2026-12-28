@@ -287,6 +287,11 @@ class PagamentRegal {
          getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0',
          FILTER_VALIDATE_BOOLEAN
       );
+      require_once PrismaWebLayout::path('inc/TransitionalCourseLegacyGuard.php');
+      $legacyDrain = filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+      if (!TransitionalCourseLegacyGuard::permitsCheckout($giftCutoverEnabled, $legacyDrain)) {
+         throw new RuntimeException('SIF_GIFT_LEGACY_DRAIN_INCOMPLETE', 503);
+      }
       // A protected REGAL checkout cannot fall back to the legacy charge:
       // otherwise the verified signed gift token would lose its scope.
       if ($accessCode && !$giftCutoverEnabled) {

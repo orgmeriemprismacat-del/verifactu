@@ -1,5 +1,21 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Recuperació de publicació postcommit · 28/12/2026
+
+**Correcció sobre #2553 i les decisions de cobertura i correu únic:** una resposta perduda després del COMMIT podia recuperar la F1 amb UC069/ALTA i decisió de correu originals, però saltava la publicació postcommit. Amb decisió NONE no hi havia ni tan sols el worker de correu que pogués reprendre-la. La classe de recuperació continua de només lectura; les dues sortides de confirmació recuperada del controlador criden el mateix propietari d'enllaços, només després de prova exacta, si F1 continua ISSUED/PENDING, fora de transacció i amb gates existents. WEB es carrega al vol; qualsevol error deixa el resultat fiscal acreditat i estat REVIEW_REQUIRED. No es revalida una factura ja pagada o rectificada per generar una invitació nova; no rota ni reobre una revocació, no publica bearer a la UI, no envia un segon correu. La pantalla distingeix enllaç revocat, pendent de conciliació i liquidat.
+
+Decisions existents: [DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01](../../../00-control/01-governanca/DEC-INTRA-UC004-LINK-COVERAGE-2026-12-25-01.md), [DEC-INTRA-UC004-CORREU-UNIC-2026-12-28-01](../../../00-control/01-governanca/DEC-INTRA-UC004-CORREU-UNIC-2026-12-28-01.md). Sense canvi de regla fiscal, flags, ACL, migració o secrets.
+
+**Proves:** lint PHP WASM dels dos fitxers i runner; 15 comprovacions SQLite aïllades `uc004-recovered-link-sqlite.php` inclosa reutilització real de fila de custòdia, revocació i fallada de dependència; 13 proves Node de pantalla, línies i readiness. No s'ha publicat un enllaç real ni executat cap HTTP/SMTP/Redsys, ni MySQL de hosting.
+
+**Auditoria de límit V7:** `Uc004MultilineModel::assertIssueSupported` encara rebutja expressament tota alta UC004_MULTILINE_V1 i els consumidors directes/preflight/InvoiceService preserven la guard. Hi ha model, journal i projecció, però `Uc004MultilineCommercialBinding::bindStaged` exigeix arrels ja materialitzades i preu complet; no és l'alta inicial de descompte addicional PACK/GRUP. `Uc004MultilineUsocQuota` exigeix cas finançat i quota acreditada. No es pot convertir aquests consumidors en emissors inicials ni retirar la guard sense lligar el productor comercial inicial, ACK de WEB amb leases i titularitats de totes les línies a l'emissió. Els casos sense atribució externa acreditada continuen REVIEW. No es declara UC004 multilínia tancada ni GO de DEV/PRE/PROD.
+
+## Pantalla directa: correu i resultat · 28/12/2026
+
+Correcció de paritat amb [DEC-INTRA-UC004-CORREU-UNIC-2026-12-28-01](../../../00-control/01-governanca/DEC-INTRA-UC004-CORREU-UNIC-2026-12-28-01.md) (#2486): PAY ja retorna `mail_previews` amb HTML i fingerprint; la pantalla directa només mostrava text pla. Ara mostra l'HTML canònic en un iframe sandbox sense permisos, no ofereix un destinatari si falta HTML o fingerprint vàlid, i exigeix triar explícitament el destinatari o `NONE` (també quan l'enviament està deshabilitat). El resultat separa reserva de correu, decisió sense correu, revisió i estat desconegut, i mostra l'estat de publicació de l'enllaç sense construir ni revelar cap URL bearer. No altera PAY, les reserves originals, les ACL, els flags ni la barrera V7.
+
+**PROVAT LOCALMENT:** `node --check intranet/public/js/alumnes-genera-factura-abans-pagar.js` i `node --test intranet/tests/uc004-direct-mail-preview.test.cjs intranet/tests/uc004-line-draft.test.cjs`, 10/10 PASS (VM, manipulació UI aïllada i contractes de línies; cap AJAX). **PENDENT:** visual i HTTP a DEV, SMTP, MySQL, Redsys i desplegament; no GO operatiu. FAC-009.
+
 ## Cerca parcial i càrrega estable · 25/12/2026
 
 [DEC-UC004-CERCA-PREFIX-2026-12-25-01](../../../00-control/01-governanca/DEC-UC004-CERCA-PREFIX-2026-12-25-01.md): prefix literal validat (3–32), SELECT preparat, mateix filtre de cobertura; indicador sota els resultats sense moure el bloc. Node 11/11, PHP WASM 12/12 i lint PASS; QA amb dades DEV pendent.
@@ -164,3 +180,15 @@ La #822 ja està fusionada; la UI i l'API documental específiques existeixen a 
 ### 27/12/2026 · Línia de factura i autorització PAY
 
 [DEC-UC004-LINIA-ESBORRANY-AUTORITZACIO-2026-12-27-01](../../../00-control/01-governanca/DEC-UC004-LINIA-ESBORRANY-AUTORITZACIO-2026-12-27-01.md): esborrany informatiu d'una línia agrupada, dades automàtiques visibles i detall editable encara que la previsualització falli; confirmació exclusiva amb fingerprint SIF. Diagnòstic específic de rols PAY i dependència absent a partir de la referència DEV, sense canvi d'ACL/gates. Proves locals PASS; configuració efectiva i acceptació DEV pendents.
+
+### 28/12/2026 · Materialització inicial V7
+
+[DEC-UC004-MULTILINIA-ALTA-INICIAL-2026-12-28-01](../../../00-control/01-governanca/DEC-UC004-MULTILINIA-ALTA-INICIAL-2026-12-28-01.md): propietari inicial qualificat en DEV, materialització PACK/GRUP i quota USOC dins UC069/ALTA, ACK WEB recuperable. La barrera es conserva per als casos no qualificats (inclòs GRUP amb descompte addicional, famílies heterogènies o històric no conciliat). 12 PHP, 15 SQLite, 13 Node i lint PASS locals; QA real NV. Cap flag ni desplegament.
+
+### 28/12/2026 · Famílies i arrels V7
+
+[DEC-UC004-MULTILINIA-FAMILIES-2026-12-28-01](../../../00-control/01-governanca/DEC-UC004-MULTILINIA-FAMILIES-2026-12-28-01.md): materialització inicial de famílies disjuntes PACK/GRUP amb membres ordinaris, cobertura per membre, recuperació d'arrels acreditades i tarifa UC091 original separada del pendent efectiu V7. Es mantenen barreres USOC combinat, particions heterogènies sobreposades, històric no acreditat i contracte bancari opcional. Proves pures PASS; MySQL/HTTP/hosting NV, NO GO i cap flag.
+
+### 28/12/2026 · Coordinació de particions / USOC / UC091
+
+[UC004 V7 · Coordinació de particions fiscals, quota USOC i contracte bancari UC091](../../../00-control/01-governanca/DEC-UC004-MULTILINIA-COORDINACIO-2026-12-28-01.md): component fiscal tancat, quota USOC independent dins F1 heterogènia, banc UC091 amb deute corregit i històric acreditat; regressions locals 354 PASS, QA DEV física NV, cap flag. Els casos sense font real o amb més d'un cas USOC per F1 continuen separats o en revisió.

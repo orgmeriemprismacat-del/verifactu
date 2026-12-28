@@ -294,7 +294,7 @@ final class ManualHistoricalConsumptionGraph
             if(!in_array($movement,$m,true)||count($payment)!==1||$a===[]||count($m)>64||count($a)>64)
                 throw SifException::conflict('Historical refund has ambiguous receipt scope');
             $result=['movement'=>$movement,'payment'=>$payment[0],'allocations'=>$a,'receipt_movements'=>$m];
-            if(count(array_unique(array_column($scope['parts'],'source_enrollment_id')))>1)$result['receipt_scope']=$scope;
+            if(RefundRegistrationMonetaryLineage::needsReceiptPartition($scope))$result['receipt_scope']=$scope;
             self::assertRefund($u,$result);
             return $result;
         }finally{if($own&&$db->inTransaction()&&!$db->rollBack())throw SifException::unavailable('Historical refund observation not closed');}
@@ -415,15 +415,25 @@ final class ManualHistoricalConsumptionGraph
             ||$scope['parts']===[]||count($scope['parts'])>50)
             throw SifException::conflict('Historical refund receipt has incomplete native scope');
         $all=[];$localAlloc=[];$byInvoice=[];$seen=[];$usedCash=[];$usedLocal=[];$gross=0;$local=false;$foreign=false;
+        $localMembers=[];
+        foreach($scope['parts'] as $part)if(!isset($part['usoc_entity_account'])&&isset($invoices[$part['uuid_factura']??''])&&is_int($part['source_enrollment_id']??null))
+            $localMembers[$part['source_enrollment_id']]=true;
         foreach($scope['parts'] as $part){
             $f=$part['uuid_factura']??null;$member=$part['source_enrollment_id']??null;$credit=$part['uuid_credit']??null;
             $n=Money::cents($part['amount']??null);
+            if(($part['usoc_entity_account']??null)===true){
+                if(!Links::uuid($f)||!is_int($member)||$member<1||$credit!==null||$n<=0)
+                    throw SifException::conflict('Invalid USOC entity refund receipt part');
+                $gross+=$n;$byInvoice[$f]=($byInvoice[$f]??0)+$n;
+                if(isset($invoices[$f]))$local=true;else $foreign=true;
+                continue; // the entity owns no enrollment cash exit
+            }
             if(array_key_exists('uc004_entity_line',$part)){
                 // Complete UC028 receipt proof was verified by its native
                 // owner before reading this scope. Entity pieces belong to
                 // the fiscal root, never to an enrollment cash exit.
                 $line=$part['uc004_entity_line'];
-                if(!Links::uuid($f)||$member!==null||$credit!==null||!is_int($line)||$line<2||$n<=0)
+                if(!Links::uuid($f)||$member!==null||$credit!==null||!is_int($line)||$line<(($part['independent_free']??false)===true?1:2)||$n<=0)
                     throw SifException::conflict('Invalid native entity refund receipt part');
                 // Several original receipts may contribute to this target.
                 $gross+=$n;$byInvoice[$f]=($byInvoice[$f]??0)+$n;
@@ -436,7 +446,11 @@ final class ManualHistoricalConsumptionGraph
             if(isset($all[$identity]))throw SifException::conflict('Duplicate native refund receipt part');
             $all[$identity]=true;$gross+=$n;$byInvoice[$f]=($byInvoice[$f]??0)+$n;
             $partLocal=false;$partForeign=false;
-            self::classifyRefundScope($member,$f,$members,$invoices,$partLocal,$partForeign);
+            // An approved receipt can span two fiscal roots of the same
+            // enrollment. Only its locally named root is included; an
+            // unrelated selected member with no local part remains a conflict.
+            if(isset($members[$member],$localMembers[$member])&&!isset($invoices[$f]))$partForeign=true;
+            else self::classifyRefundScope($member,$f,$members,$invoices,$partLocal,$partForeign);
             $local=$local||$partLocal;$foreign=$foreign||$partForeign;
             if($credit===null){
                 $match=null;

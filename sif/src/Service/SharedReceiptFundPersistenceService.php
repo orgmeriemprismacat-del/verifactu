@@ -68,7 +68,8 @@ final class SharedReceiptFundPersistenceService
             throw SifException::validation('Invalid shared commercial operation UUID');
         }
 
-        $payment = $this->lockVerifiedPayment($db, $uuidPayment, $dsOrder, $route);
+        $cross=ManualExternalTpvInvoiceReceipt::activeCrossFamily($db,$uuidPayment,(string)$uuidOperation,$route,$frozenCoverage,$requestedAttributions,$verifiedPayer);
+        $payment = $this->lockVerifiedPayment($db, $uuidPayment, $dsOrder, $route, $frozenCoverage, $requestedAttributions, $verifiedPayer, $uuidOperation);
         $plan = $this->coordinator->verifyDistribution(
             $route,
             $frozenCoverage,
@@ -76,14 +77,16 @@ final class SharedReceiptFundPersistenceService
             $verifiedPayer,
             $newInvoiceUuid
         );
-        if ($this->cents($payment['IMPORT']) !== $this->cents($plan['payment_amount'])) {
+        if (!$cross && $this->cents($payment['IMPORT']) !== $this->cents($plan['payment_amount'])) {
             throw SifException::conflict('Shared fund attribution differs from confirmed charge');
         }
 
-        $this->assertExistingInvoiceAllocations($db, $uuidPayment, $plan['invoice_allocations']);
+        $this->assertExistingInvoiceAllocations($db, $uuidPayment, $plan['invoice_allocations'],$cross);
 
         $results = [];
         $ordinal = 0;
+        if($cross){$q=$db->prepare('SELECT COALESCE(MAX(ORDRE),0) FROM enrollment_fund_movement WHERE UUID_PAYMENT=?');$q->execute([$uuidPayment]);$ordinal=(int)$q->fetchColumn();}
+        $initialOrdinal=$ordinal;
         foreach ($plan['attributions'] as $attribution) {
             $invoice = (string) $attribution['uuid_factura'];
             $lineId = (int) $attribution['invoice_line_id'];
@@ -146,23 +149,22 @@ final class SharedReceiptFundPersistenceService
             );
             $results[] = $result;
         }
-        if ($ordinal === 0) {
+        if ($ordinal === $initialOrdinal) {
             throw SifException::conflict('Shared receipt has no enrollment money attribution');
         }
 
         // Re-read every linked invoice, participant and fund lot before
         // returning to the caller's enclosing payment transaction. The caller
         // owns the COMMIT; an inconsistency propagates and must roll it back.
-        Uc004MultilinePaymentOwner::appendSharedCharge($db,$uuidPayment);
-        (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge(
-            $db,
-            $uuidPayment
-        );
+        if(!$cross){
+            Uc004MultilinePaymentOwner::appendSharedCharge($db,$uuidPayment);
+            (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($db,$uuidPayment);
+        }
 
         return [
             'uuid_payment' => $uuidPayment,
             'amount' => (string) $plan['payment_amount'],
-            'count' => $ordinal,
+            'count' => $ordinal-$initialOrdinal,
             'movements' => $results,
         ];
     }
@@ -171,7 +173,7 @@ final class SharedReceiptFundPersistenceService
         \PDO $db,
         string $uuidPayment,
         string $dsOrder,
-        array $route
+        array $route, array $coverage, array $attributions, array $payer, ?string $operation
     ): array {
         $stmt = $db->prepare(
             'SELECT UUID_PAYMENT, IMPORT, TIPUS_MOVIMENT, ESTAT, METODE,
@@ -185,10 +187,11 @@ final class SharedReceiptFundPersistenceService
             || (string) $payment['TIPUS_MOVIMENT'] !== 'CHARGE'
             || (string) $payment['ESTAT'] !== 'CONFIRMED'
             || (string) $payment['METODE'] !== 'REDSYS'
-            || (string) $payment['SOURCE_CHANNEL'] !== 'REDSYS'
+            || ((string) $payment['SOURCE_CHANNEL'] !== 'REDSYS'
+                && !((string)$payment['SOURCE_CHANNEL']==='RECONCILIATION'&&ManualExternalTpvInvoiceReceipt::activeShared($db,$dsOrder,$route,$coverage,$attributions,$payer,$operation)))
             || (string) $payment['DS_ORDER'] !== $dsOrder
             || (string) $payment['PROVIDER_REF'] !== $dsOrder
-            || (int) $payment['IDPAG'] !== $route['idpag']) {
+            || ((int) $payment['IDPAG'] !== $route['idpag']&&!ManualExternalTpvInvoiceReceipt::activeCrossFamily($db,$uuidPayment,(string)$operation,$route,$coverage,$attributions,$payer))) {
             throw SifException::conflict('Shared payment does not match validated Redsys receipt');
         }
         return $payment;
@@ -201,7 +204,7 @@ final class SharedReceiptFundPersistenceService
     private function assertExistingInvoiceAllocations(
         \PDO $db,
         string $uuidPayment,
-        array $expected
+        array $expected,bool $cross=false
     ): void {
         $stmt = $db->prepare(
             'SELECT UUID_FACTURA, IMPORT_ASSIGNAT
@@ -227,6 +230,7 @@ final class SharedReceiptFundPersistenceService
             }
             $wanted[$uuid] = $this->cents($row['amount'] ?? null);
         }
+        if($cross){ManualExternalTpvInvoiceReceipt::assertActiveJointAllocations($db,$uuidPayment,$actual);return;}
         ksort($actual, SORT_STRING);
         ksort($wanted, SORT_STRING);
         if ($actual !== $wanted) {

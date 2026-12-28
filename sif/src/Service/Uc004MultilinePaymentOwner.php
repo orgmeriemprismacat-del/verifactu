@@ -108,8 +108,8 @@ final class Uc004MultilinePaymentOwner
                 if($web===null)Uc004MultilineWebProjection::assertAcknowledged($db,$account,$direct['id_insc'],$direct['idpag'],$direct['net'],$direct['paid'],$payload['ds_order'],$direct['usoc']??null);
             }
             if($web!==null){
-                $family=Uc004MultilineCommercialBinding::linkedFamily($db,$account);
-                if($family!==null){
+                $families=Uc004MultilineCommercialBinding::linkedFamilies($db,$account);
+                if($families!==[]){
                     if($direct!==null||($payload['method']??null)!=='TRANSFERENCIA'||($payload['source_channel']??null)!=='INTRANET')
                         throw SifException::conflict('UC004 specialist receipt must use its member owner');
                     Uc004MultilineWebProjection::assertEntityRemainder($db,$web,$account);
@@ -208,7 +208,7 @@ final class Uc004MultilinePaymentOwner
                     throw SifException::conflict('UC004 bank replay lacks exact native attribution');
                 $root['event']=$event;
             }else{
-                if(Uc004MultilineCommercialBinding::linkedFamily($db,$a)!==null)
+                if(Uc004MultilineCommercialBinding::linkedFamilies($db,$a)!==[])
                     Uc004MultilineWebProjection::assertEntityRemainder($db,$web,$a);
                 else Uc004MultilineWebProjection::assertCurrent($db,$web,$a);
                 $root['split']=Uc004MultilineEconomicPlan::charge($a['targets'],$a['state']['balances'],$a['state']['paid'],$root['amount']);
@@ -251,7 +251,6 @@ final class Uc004MultilinePaymentOwner
     {
         $roots=self::roots($db,$payload);
         if($roots===[]){
-            if($entitySlices!==[])throw SifException::conflict('UC004 entity receipt lacks native owner');
             return $payments->registerPaymentInTransaction($db,$payload,$persist);
         }
         if(!$db->inTransaction()||self::$active!==null||getenv('SIF_ENV')!=='development'
@@ -266,12 +265,13 @@ final class Uc004MultilinePaymentOwner
             throw SifException::conflict('UC004 shared commercial ownership changed');
         foreach($roots as $uuid=>&$root){
             $a=$root['before'];$split=[];
-            Uc004MultilineCommercialBinding::assertLinked($db,$a,$operation,$kind,$idpag);
+            $members=Uc004MultilineCommercialBinding::assertLinked($db,$a,$operation,$kind,$idpag);
+            Uc004MultilineCommercialBinding::linkedFamilies($db,$a);
             Uc004MultilineWebProjection::assertSharedAcknowledged($db,$a);
             foreach($attributions as $r){
                 if(($r['uuid_factura']??null)!==$uuid)continue;
                 $id=$r['id_insc'];$key='M:'.$id;
-                if(isset($split[$key])||($a['targets'][$key]['idpag']??null)!==$idpag
+                if(isset($split[$key])||!isset($members[$id])||($a['targets'][$key]['idpag']??null)!==$idpag
                     ||(int)$r['invoice_line_id']!==$a['course_line_id'])
                     throw SifException::conflict('UC004 specialist attribution does not match member');
                 $split[$key]=Uc004MultilineEconomicPlan::cents($r['amount']);
@@ -289,6 +289,63 @@ final class Uc004MultilinePaymentOwner
                 (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($tx,$created['uuid_payment']);
             });
         }finally{self::$active=null;}
+    }
+
+    /** Joint external receipt is authorized only by the in-transaction
+     * custody plan. Sum all local family/member slices before writing one
+     * event per fiscal root. No specialist may create its own CHARGE. */
+    public static function registerJointExternalCharge(PDO $db,PaymentService $payments,array $payload,array $families,callable $persist):array
+    {
+        if(!$db->inTransaction()||self::$active!==null||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled()
+            ||($payload['movement_type']??null)!=='CHARGE'||($payload['method']??null)!=='REDSYS'||($payload['source_channel']??null)!=='RECONCILIATION'
+            ||($payload['idpag']??null)!==null||!ManualExternalTpvInvoiceReceipt::activeJoint($db,$payload,$families))
+            throw SifException::conflict('UC004 joint external custody unavailable');
+        $roots=self::lockRoots($db,self::roots($db,$payload));$direct=[];$splits=[];
+        foreach($families as $part){
+            if(isset($part['entity_direct']))continue;
+            $scope=$part['scope'];
+            if(isset($part['native_direct'])){
+                $d=$part['native_direct'];$u=$d['root'];$a=$roots[$u]['before']??null;
+                if(!$a||$a['hash']!==$d['snapshot_hash']||$a['course_line_id']!==$d['line'])
+                    throw SifException::conflict('UC004 direct member root changed');
+                $owners=Uc004MultilineCommercialBinding::memberFamilies($db,$a);
+                foreach($d['split'] as $key=>$n){$id=$a['targets'][$key]['id_insc']??null;
+                    if(!is_int($id)||isset($owners[$id])||isset($splits[$u][$key])||($a['targets'][$key]['idpag']??null)!==$scope['shared_idpag'])
+                        throw SifException::conflict('UC004 direct receipt conflicts with specialist ownership');
+                    $splits[$u][$key]=$n;$direct[]=['root'=>$u,'id'=>$id,'line'=>$d['line'],'amount'=>$n];
+                }
+                continue;
+            }
+            foreach($part['native']['attributions'] as $r){
+                $u=$r['uuid_factura'];if(!isset($roots[$u]))continue;$a=$roots[$u]['before'];$id=$r['id_insc'];$key='M:'.$id;
+                $members=Uc004MultilineCommercialBinding::assertLinked($db,$a,$scope['uuid_operation'],$scope['kind'],$scope['shared_idpag']);
+                if(!isset($members[$id])||isset($splits[$u][$key])||($a['targets'][$key]['idpag']??null)!==$scope['shared_idpag']||$a['course_line_id']!==$r['invoice_line_id'])
+                    throw SifException::conflict('UC004 joint specialist member attribution changed');
+                $splits[$u][$key]=Uc004MultilineEconomicPlan::cents($r['amount']);
+            }
+        }
+        foreach($roots as $u=>&$root){
+            $a=$root['before'];
+            Uc004MultilineWebProjection::assertSharedAcknowledged($db,$a);
+            $root['split']=Uc004MultilineEconomicPlan::charge($a['targets'],$a['state']['balances'],$a['state']['paid'],$root['amount'],$splits[$u]??[]);
+            foreach($root['split'] as $key=>$n)Uc004MultilineWebProjection::assertNativeFunds($db,$a,$a['targets'][$key]['id_insc']);
+        }
+        unset($root);
+        self::$active=['db'=>$db,'roots'=>$roots,'kind'=>'JOINT_EXTERNAL'];
+        try{return $payments->registerPaymentInTransaction($db,$payload,static function(PDO $tx,array $command,array $created)use($roots,$direct,$persist):void{
+            if(($created['idempotency_reused']??true)!==false)throw SifException::conflict('UC004 joint external receipt already exists');
+            $persist($tx,$command,$created);
+            $payment=$created['uuid_payment'];$funds=new EnrollmentFundMovementRepository(new UuidGenerator());$journal=new Journal();
+            $q=$tx->prepare('SELECT COALESCE(MAX(ORDRE),0) FROM enrollment_fund_movement WHERE UUID_PAYMENT=?');$q->execute([$payment]);$ordinal=(int)$q->fetchColumn();
+            foreach($direct as $d)$funds->insertOrReuseExternalAllocation($tx,[
+                'idempotency_key'=>'UC004|MULTILINE|'.$payment.'|'.$d['id'],'order'=>++$ordinal,'uuid_payment'=>$payment,'uuid_factura'=>$d['root'],
+                'invoice_line_id'=>$d['line'],'id_insc'=>$d['id'],'amount'=>GroupedUc004Coverage::money($d['amount']),'correlation_id'=>$payment]);
+            foreach($roots as $uuid=>$root){
+                self::refreshStatus($tx,$uuid,$journal->append($tx,$uuid,['kind'=>'CHARGE','uuid'=>$payment,'amount'=>$root['amount'],'allocations'=>$root['split']])['state']);
+                unset(self::$active['roots'][$uuid]['before']);
+            }
+            (new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($tx,$payment);
+        });}finally{self::$active=null;}
     }
 
     /** Called after all specialist lots and ownership rows exist, just before
@@ -337,11 +394,12 @@ final class Uc004MultilinePaymentOwner
 
     /** Native UC028/FAC044 confirmed refund: the original evidence and
      * reservation workflow owns the exit. Each V7 origin owns only its part. */
-    public static function registerMemberRefund(PDO $db,PaymentService $payments,array $payload,array $parts,callable $persist,array $entitySlices=[]):array
+    public static function registerMemberRefund(PDO $db,PaymentService $payments,array $payload,array $parts,callable $persist,array $entitySlices=[],array $specialistAmounts=[]):array
     {
         $roots=self::roots($db,$payload);
         if($roots===[]){
             if($entitySlices!==[])throw SifException::conflict('UC004 entity receipt lacks native owner');
+            if($specialistAmounts!==[])self::assertSpecialistScope($db,$payload,$parts,$specialistAmounts);
             return $payments->registerPaymentInTransaction($db,$payload,$persist);
         }
         if(!$db->inTransaction()||self::$active!==null||getenv('SIF_ENV')!=='development'
@@ -349,7 +407,9 @@ final class Uc004MultilinePaymentOwner
             throw SifException::conflict('UC004 member return requires native fiscal origins');
         TransitionalBusinessRuntime::assertDatabase($db,'sif');
         $roots=self::lockRoots($db,$roots);
-        $sums=[];
+        $sums=$specialistAmounts;
+        foreach($specialistAmounts as $root=>$cents)if(isset($roots[$root])||!Fac044SpecialistReceipt::owns($db,$root,$payload))
+            throw SifException::conflict('Independent specialist overlaps native fiscal root');
         foreach($parts as $part){
             $uuid=$part['uuid_factura']??null;
             $amount=Uc004MultilineEconomicPlan::cents($part['amount']??null);
@@ -418,6 +478,21 @@ final class Uc004MultilinePaymentOwner
                 }
             });
         }finally{self::$active=null;}
+    }
+
+    private static function assertSpecialistScope(PDO $db,array $payload,array $parts,array $amounts):void
+    {
+        foreach($amounts as $root=>$cents)if(!Fac044SpecialistReceipt::owns($db,$root,$payload))
+            throw SifException::conflict('Independent specialist payment lacks its verified owner');
+        foreach($parts as $p){
+            if(isset($amounts[$p['uuid_factura']]))throw SifException::conflict('Independent specialist overlaps member account');
+            $root=$p['uuid_factura'];$sums[$root]=($sums[$root]??0)+Uc004MultilineEconomicPlan::cents($p['amount']);
+        }
+        $sums=($sums??[])+$amounts;$expected=[];
+        foreach($payload['allocations'] as $r)$expected[$r['uuid_factura']]=Uc004MultilineEconomicPlan::cents($r['amount']);
+        ksort($sums);ksort($expected);
+        if($sums!==$expected||array_sum($sums)!==Uc004MultilineEconomicPlan::cents($payload['amount']))
+            throw SifException::conflict('Independent specialist payment does not conserve the whole receipt');
     }
 
     /** Earlier verified charge/return facts during the exact active callback. */

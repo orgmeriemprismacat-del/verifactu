@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/CourseOutcomeReader.php';
 require_once __DIR__.'/TransitionalLegacyWriterGuard.php';
+require_once __DIR__.'/Cur010WebEditionAdmission.php';
 /** Independent DEV-only CERTIFICAT writer, no SMTP and no fiscal writes. */
 final class CourseOutcomeWriter {
     public static function enabled(): bool {
@@ -42,10 +43,7 @@ final class CourseOutcomeWriter {
             // Share the physical edition row with CUR010 admission. The
             // statement and admission check use this very same transaction.
             if (TransitionalLegacyWriterGuard::requested()) {
-                $admission=$db->prepare('SELECT CUR010_ADMISSION_REQUEST FROM curs WHERE `ANY`=? AND MES=? AND CURS=? FOR SHARE');
-                $admission->execute([$row['ANY'],$row['MES'],$row['CURS']]);
-                $markers=$admission->fetchAll(PDO::FETCH_COLUMN);
-                if ($markers!==[null]) throw new RuntimeException('CUR010_EDITION_EXCLUDED',409);
+                Cur010WebEditionAdmission::assertClearForWrite($db,sprintf('%s:%02d:%s',$row['ANY'],(int)$row['MES'],$row['CURS']));
             }
             $sql="UPDATE inscripcions i SET CERTIFICAT=? WHERE i.ID=? AND i.ANY=? AND i.MES=? AND i.CURS=? AND i.Grup=? AND BINARY i.USUARI=BINARY ? AND i.`INSC CURS`='1' AND i.CURS NOT LIKE '%0%' AND i.correu_curs_superat=0 AND (BINARY i.CERTIFICAT <=> BINARY ?) AND ".CourseOutcomeReader::predicate($filters[3])." ".CourseOutcomeReader::GUARD;
             $stmt=$db->prepare($sql);

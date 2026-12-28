@@ -24,32 +24,10 @@ final class MailConfig {
      * No exposa ni desa les credencials fora de la petició.
      */
     private static function externalFormCredentials() {
-        require_once __DIR__ . '/LegacyConnexioWeb.php';
-        $db = new LegacyConnexioWeb();
-        try {
-            $db->connectarBD();
-            $stmt = $db->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)');
-            if (!$stmt) return self::failure('Mail: consulta autenticacio Formacio fallida');
-            try {
-                $key = self::EXTERNAL_FORM_COMVIVE_PARAM;
-                if (!$stmt->bind_param('s', $key) || !$stmt->execute() || !$stmt->bind_result($value)) {
-                    return self::failure('Mail: consulta autenticacio Formacio fallida');
-                }
-                if ($stmt->fetch() !== true) return self::failure('Mail: autenticacio Formacio no vigent');
-                $parts = explode('|', (string)$value);
-                if ($stmt->fetch() !== null) return self::failure('Mail: autenticacio Formacio ambigua o error de lectura');
-                if (count($parts) < 2 || strcasecmp(trim($parts[0]), self::EXTERNAL_FORM_COMVIVE_USER) !== 0 || $parts[1] === '') {
-                    return self::failure('Mail: autenticacio Formacio incorrecta');
-                }
-                return array(trim($parts[0]), $parts[1]);
-            } finally {
-                $db->closeStmt();
-            }
-        } finally {
-            if ($db->connexio instanceof mysqli && !$db->connexio->connect_errno) {
-                $db->desconectarBD();
-            }
-        }
+        $auth=self::readSmtpProfile(self::EXTERNAL_FORM_COMVIVE_PARAM);
+        if ($auth===null || strcasecmp($auth[0],self::EXTERNAL_FORM_COMVIVE_USER)!==0)
+            return self::failure('Mail: autenticacio Formacio incorrecta');
+        return array($auth[0],$auth[1]);
     }
 
     /** Retorna la identitat visible i les credencials per als usos de Mail.php. */
@@ -84,6 +62,37 @@ final class MailConfig {
         return strtolower(substr(strrchr($address, '@'), 1));
     }
 
+    /** Migrated Workspace profiles intentionally have no SMTP password;
+     * Comvive profiles still require one. Values never leave the server. */
+    public static function normalizeSmtpProfile(string $raw): ?array {
+        $parts=explode('|',$raw);
+        if (count($parts)!==3 || strlen($raw)>1024 || preg_match('/[\x00-\x1f\x7f]/',$raw)) return null;
+        $user=trim($parts[0]); $name=trim($parts[2]);
+        $domain=self::domain($user);
+        if ($name==='' || !in_array($domain,['prisma.cat','formacio.prisma.cat'],true)
+            || ($domain==='formacio.prisma.cat' && trim($parts[1])==='')) return null;
+        return [$user,$domain==='prisma.cat'?'':$parts[1],$name];
+    }
+
+    /** Read one current profile using the environment-bound read connection.
+     * This never opens the legacy writer or returns an ambiguous row. */
+    public static function readSmtpProfile(string $key): ?array {
+        if (!in_array($key,['autentificacioSecretaria','autentificacioGestio',
+            'autentificacioCoordinacio','autentificacioConsultes','autentificacioPagament',
+            self::EXTERNAL_FORM_COMVIVE_PARAM],true)) return null;
+        require_once __DIR__.'/ConnexioWeb.php';
+        $db=new ConnexioWeb();
+        try {
+            $db->connectarBD();
+            $stmt=$db->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2');
+            if (!$stmt->bind_param('s',$key) || !$stmt->execute() ||
+                !$stmt->bind_result($raw) || $stmt->fetch()!==true) return null;
+            $profile=self::normalizeSmtpProfile((string)$raw);
+            return $stmt->fetch()===null ? $profile : null;
+        } catch (Throwable $e) { return null; }
+        finally { $db->desconectarBD(); }
+    }
+
     public static function configure($mailer, $username, $password, $from) {
         $domain = self::domain($username);
         $fromDomain = self::domain($from);
@@ -99,6 +108,11 @@ final class MailConfig {
         } elseif (!is_string($password) || $password === '') {
             return self::failure('falta credencial Comvive');
         }
+        return self::applyTransport($mailer,$username,$password,$from,$domain);
+    }
+
+    /** One transport implementation for the general and the restricted QA paths. */
+    private static function applyTransport($mailer,$username,$password,$from,$domain): bool {
         $mailer->isSMTP();
         $mailer->Port = self::PORT;
         $mailer->SMTPSecure = 'tls';
@@ -183,8 +197,21 @@ final class MailConfig {
         return self::tpvIncidentQaValue()===''?'SMTP_QA_RECIPIENT_MISSING':'SMTP_QA_RECIPIENT_INVALID';
     }
 
-    /** Single QA recipient, only Comvive authenticated TLS, no attachments,
-     * no arbitrary subject or other recipients. Generic send gates unchanged. */
+    /** Configure only the already authorized manual DEV QA channel.
+     * Workspace uses the existing IP-authorized relay, not password auth.
+     * No change to WORKSPACE/TEST/SEND constants or configure()/send() gates. */
+    public static function configureTpvIncidentQa($mailer,string $username,string $password,string $from,string $qa): bool {
+        $current=self::tpvIncidentQaRecipient();
+        $domain=self::domain($username);
+        if ($current===null || !hash_equals($current,$qa)
+            || strcasecmp(trim($username),trim($from))!==0
+            || !in_array($domain,['prisma.cat','formacio.prisma.cat'],true)
+            || ($domain==='formacio.prisma.cat' && $password==='')) return false;
+        return self::applyTransport($mailer,$username,$password,$from,$domain);
+    }
+
+    /** Single QA recipient, existing provider-specific TLS transport.
+     * No arbitrary subject, attachment, or other recipient. Generic gates unchanged. */
     public static function sendTpvIncidentQa($mailer, string $qa): string {
         $current = self::tpvIncidentQaRecipient();
         if ($current === null || !hash_equals($current,$qa)) return 'blocked';
@@ -193,16 +220,74 @@ final class MailConfig {
             if (count($to)!==1 || !isset($to[0][0]) || strcasecmp($to[0][0],$qa)!==0
                 || $mailer->getCcAddresses()!==[] || $mailer->getBccAddresses()!==[]
                 || $mailer->getAttachments()!==[]
-                || $mailer->Host!==self::COMVIVE_HOST || $mailer->SMTPAuth!==true
                 || $mailer->SMTPSecure!=='tls' || (int)$mailer->Port!==self::PORT
-                || self::domain($mailer->Username)!=='formacio.prisma.cat'
-                || strcasecmp($mailer->From,$mailer->Username)!==0
                 || !preg_match('/^\[DEV QA\] Incidència Analitzador TPV · [a-f0-9]{16}$/D',$mailer->Subject))
                 return 'blocked';
+            $domain=self::domain($mailer->From);
+            if ($domain==='prisma.cat') {
+                if ($mailer->Host!==self::WORKSPACE_HOST || $mailer->SMTPAuth!==false
+                    || $mailer->Username!=='' || $mailer->Password!==''
+                    || $mailer->Helo!=='prisma.cat' || strcasecmp($mailer->Sender,$mailer->From)!==0)
+                    return 'blocked';
+            } elseif ($domain==='formacio.prisma.cat') {
+                if ($mailer->Host!==self::COMVIVE_HOST || $mailer->SMTPAuth!==true
+                    || self::domain($mailer->Username)!=='formacio.prisma.cat'
+                    || strcasecmp($mailer->From,$mailer->Username)!==0) return 'blocked';
+            } else return 'blocked';
         } catch (Throwable $e) { return 'blocked'; }
         try {
             return $mailer->send() ? 'sent' : 'review';
         } catch (Throwable $e) { return 'review'; }
+    }
+
+    /** The existing UC071 DEV-only notice owner uses this scoped transport.
+     * Keep its durable claim, identity and QA binding; do not unlock generic mail. */
+    public static function configureCourseChangeQa($mailer,string $username,string $password,string $qa): bool {
+        return self::configureTpvIncidentQa($mailer,$username,$password,$username,$qa)
+            && !in_array(strtolower($qa),['inscripcions@formacio.prisma.cat',
+                'resguard.secretaria@formacio.prisma.cat','resguard.gestio@prisma.cat'],true);
+    }
+
+    public static function sendCourseChangeQa($mailer,string $qa): string {
+        if (!preg_match('/^\[DEV UC071\] [^\r\n]+$/D',$mailer->Subject)
+            || !preg_match('/^<uc071\.[a-f0-9]{64}@prisma\.cat>$/D',$mailer->MessageID)) return 'blocked';
+        return self::sendRestrictedQa($mailer,$qa);
+    }
+
+    /** CUR010 already has an explicit notification QA gate in its owner.
+     * Reply-To and To both remain the configured internal QA inbox. */
+    public static function configureCur010Qa($mailer,string $username,string $password,string $qa): bool {
+        return self::configureTpvIncidentQa($mailer,$username,$password,$username,$qa);
+    }
+    public static function sendCur010Qa($mailer,string $qa): string {
+        if (!preg_match('/^\[DEV QA CUR010\] [^\r\n]+$/D',$mailer->Subject)) return 'blocked';
+        return self::sendRestrictedQa($mailer,$qa);
+    }
+
+    private static function sendRestrictedQa($mailer,string $qa): string {
+        $current=self::tpvIncidentQaRecipient();
+        if ($current===null || !hash_equals($current,$qa)) return 'blocked';
+        try {
+            $to=$mailer->getToAddresses();
+            $reply=$mailer->getReplyToAddresses();
+            $reply=array_values($reply);
+            if (count($to)!==1 || strcasecmp($to[0][0]??'', $qa)!==0 ||
+                count($reply)!==1 || strcasecmp($reply[0][0]??'', $qa)!==0 ||
+                $mailer->getCcAddresses()!==[] || $mailer->getBccAddresses()!==[] ||
+                $mailer->getAttachments()!==[] || $mailer->SMTPSecure!=='tls' ||
+                (int)$mailer->Port!==self::PORT) return 'blocked';
+            $domain=self::domain($mailer->From);
+            if ($domain==='prisma.cat') {
+                if ($mailer->Host!==self::WORKSPACE_HOST || $mailer->SMTPAuth!==false ||
+                    $mailer->Username!=='' || $mailer->Password!=='' ||
+                    $mailer->Helo!=='prisma.cat' || strcasecmp($mailer->Sender,$mailer->From)!==0) return 'blocked';
+            } elseif ($domain==='formacio.prisma.cat') {
+                if ($mailer->Host!==self::COMVIVE_HOST || $mailer->SMTPAuth!==true ||
+                    trim($mailer->Password)==='' || strcasecmp($mailer->From,$mailer->Username)!==0) return 'blocked';
+            } else return 'blocked';
+        } catch (Throwable $e) { return 'blocked'; }
+        try { return $mailer->send()===true?'sent':'review'; }
+        catch (Throwable $e) { return 'review'; }
     }
 
     public static function send($mailer) {

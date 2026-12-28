@@ -101,21 +101,37 @@ final class TransitionalCourseChangeOwner
             // Native fiscal producers must commit independently of the money
             // transaction. Hold the same edition/CURS/FLOW/WEB fences through
             // both checkpoints; ordinary approvals remain unaffected.
-            // NEW has not yet acquired the shared projection lease or marked
-            // the independent request. A pre-read here would lock that WEB
-            // row and deadlock its autocommit CAS. The native producer needs
-            // a separate PREPARED/READY recovery bridge before it may issue
-            // documents through this driver; ordinary resolved approvals
-            // must go straight to the existing lease/attempt ordering.
-            if ($new&&array_key_exists('fiscal_issue_plan',$newApproval))
-                throw new \DomainException('REVIEW: fiscal producer preparation requires the authorized checkpoint bridge');
-            $producer=$new?null:(new TransactionRunner($sif))->run(function(PDO $db)use($web,$mode,$key,$actor,$origin,$destination,
-                $readOriginal,$payConfig,$channelProof,$sessions,$sessionHeld,$evidenceProviders):?array {
+            // PREPARED and READY are independently committed on the original
+            // operation UUID. Keep the session lease across both transactions.
+            $native=$new&&array_key_exists('fiscal_issue_plan',$newApproval);
+            if ($native) {
+                $leaseScope=$newApproval['baseline']??null;
+                $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
+                if (!is_array($leaseScope)||SharedTransitionalProjectionFence::enrollmentIds($leaseScope)!==$ids)
+                    throw new \DomainException('REVIEW: fiscal baseline unavailable');
+                $sessionHeld=array_merge($sessionHeld,$locks);
+            }
+            $producer=($new&&!$native)?null:(new TransactionRunner($sif))->run(function(PDO $db)use($web,$mode,$key,$actor,$origin,$destination,
+                $readOriginal,$payConfig,$channelProof,$sessions,$sessionHeld,$evidenceProviders,
+                $native,$lease,$leaseScope,&$leaseAttempted,$newApproval,$editionScope):?array {
+                if ($native) {
+                    $leaseAttempted=true;
+                    if (!$lease->acquire($db,$web,$leaseScope)||!$lease->held($db,$web,$leaseScope))
+                        throw new \DomainException('REVIEW: fiscal lease unavailable');
+                    CourseCancellationIngressFence::assertStagedCourseChangeApproval($db,$editionScope,$newApproval,$origin,$destination);
+                }
                 SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$origin,$destination]);
                 $repo=new CourseChangeRepository(new UuidGenerator());$ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
                 foreach($ids as $id)$repo->lockEnrollment($db,$id);
                 $raw=$readOriginal($db,$web,$key,$actor);
                 self::assertSessions($db,$web,$sessions,$sessionHeld);
+                if ($native) {
+                    if (TransitionalCourseChangeEventBinding::digest($raw)!==TransitionalCourseChangeEventBinding::digest($newApproval))
+                        throw new \DomainException('REVIEW: fiscal intent changed');
+                    TransitionalCourseChangePaidNoticeRuntime::assertOriginalDigest($web,[
+                        'source_id'=>$origin,'source_idpag'=>$raw['baseline'][$origin]['idpag'],
+                        'actor'=>$actor,'operation_key'=>$key,'input_hash'=>$raw['request_input_hash']??null],$raw);
+                }
                 if(!array_key_exists('fiscal_issue_plan',$raw))return null;
                 if(array_key_exists('event',$raw)||($raw['operation_key']??null)!==$key||($raw['actor']??null)!==$actor
                     ||($raw['origin']??null)!==$origin||($raw['destination']??null)!==$destination)
@@ -128,7 +144,24 @@ final class TransitionalCourseChangeOwner
                 return ['raw'=>$raw,'execute'=>false];
             });
             if($producer!==null){
-                if($producer['execute'])TransitionalCourseChangeFiscalProducer::execute($sif,$web,$producer['raw'],$payConfig,$channelProof);
+                if ($native) {
+                    $guard=static function()use($lease,$sif,$web,$leaseScope,$sessions,$sessionHeld):void {
+                        self::assertSessions($sif,$web,$sessions,$sessionHeld,false);
+                        if (!$lease->held($sif,$web,$leaseScope)) throw new \DomainException('REVIEW: fiscal lease lost');
+                    };
+                    if ($producer['execute']) TransitionalCourseChangeFiscalProducer::execute(
+                        $sif,$web,$producer['raw'],$payConfig,$channelProof,$guard);
+                    $guard();
+                    $newApproval=(new TransactionRunner($sif))->run(static function(PDO $db)use($producer,$actor,$origin,$destination):array {
+                        $ready=TransitionalCourseChangeFiscalProducer::resolve($db,$producer['raw']);
+                        TransitionalCourseChangeEventBinding::preflight($ready,$actor,$origin,$destination);
+                        return $ready;
+                    });
+                    // Release WEB row locks before the independent attempt CAS.
+                    // The same physical sessions retain the named locks.
+                    if (!$web->rollBack()||!$web->beginTransaction()) throw new \RuntimeException('WEB restart failed');
+                    $guard();
+                }
                 $originalRead=$readOriginal;
                 $digest=TransitionalCourseChangeEventBinding::digest($producer['raw']);
                 $readOriginal=static function(PDO $s,PDO $w,string $k,string $who)use($originalRead,$digest):array {
@@ -150,9 +183,12 @@ final class TransitionalCourseChangeOwner
                     $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
                     if (!is_array($leaseScope)||SharedTransitionalProjectionFence::enrollmentIds($leaseScope)!==$ids)
                         throw new \DomainException('REVIEW: original projection baseline missing');
-                    $leaseAttempted=true;
-                    if (!$lease->acquire($db,$web,$leaseScope)||!$lease->held($db,$web,$leaseScope))
-                        throw new \DomainException('REVIEW: shared all-channel lease unavailable');
+                    if (!$leaseAttempted) {
+                        $leaseAttempted=true;
+                        if (!$lease->acquire($db,$web,$leaseScope))
+                            throw new \DomainException('REVIEW: shared all-channel lease unavailable');
+                    }
+                    if (!$lease->held($db,$web,$leaseScope)) throw new \DomainException('REVIEW: shared lease lost');
                     $sessionHeld=array_merge($sessionHeld,$locks); // check both scopes; each owner releases its own locks
                     // No attempt is consumed just because the writer lease
                     // is busy/unavailable. Mark on the independent command
@@ -519,10 +555,10 @@ final class TransitionalCourseChangeOwner
         return $locks;
     }
 
-    private static function assertSessions(PDO $sif,PDO $web,array $sessions,array $held):void
+    private static function assertSessions(PDO $sif,PDO $web,array $sessions,array $held,bool $sifTransaction=true):void
     {
         foreach (['sif'=>$sif,'web'=>$web] as $kind=>$db) {
-            if (!$db->inTransaction()||(string)self::scalar($db,'SELECT CONNECTION_ID()')!==$sessions[$kind])
+            if ($db->inTransaction()!==($kind==='web'||$sifTransaction)||(string)self::scalar($db,'SELECT CONNECTION_ID()')!==$sessions[$kind])
                 throw new \RuntimeException('Course-change session or transaction lost');
         }
         foreach ($held as [$kind,$name]) {

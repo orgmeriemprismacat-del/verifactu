@@ -143,6 +143,7 @@ final class ManualWorkspaceTpvRecovery
     private function observe(PDO $db,PDO $web,array $config,int $anchor,array $scope,string $order,?array $lockedIds=null):array
     {
         $locked=$lockedIds!==null;
+        $external=ManualExternalTpvReceipt::inspect($db,$scope,$order);if($external!==null)return $external;
         $intent=(new RedsysPaymentIntentRepository())->findByDsOrder($db,$order,$locked);
         $notification=(new RedsysNotificationRepository())->findByDsOrder($db,$order,$locked);
         if(!$intent||!$notification)return ['state'=>'NOT_VERIFIED','execution_available'=>false];

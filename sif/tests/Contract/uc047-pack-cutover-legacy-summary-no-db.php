@@ -9,6 +9,7 @@ if (PHP_SAPI !== 'cli') {
     exit(2);
 }
 
+require_once dirname(__DIR__, 2) . '/src/autoload.php';
 require dirname(__DIR__, 2) . '/src/Exception/SifException.php';
 require dirname(__DIR__, 2) . '/src/Repository/LegacySyncRepository.php';
 require dirname(__DIR__, 2) . '/src/Service/LegacySyncService.php';

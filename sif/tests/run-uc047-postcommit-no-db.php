@@ -8,6 +8,7 @@ register_shutdown_function(static function () use ($previousUc047): void {
     if ($previousUc047 === false) putenv('SIF_UC047_WEB_WRITE_ENABLED');
     else putenv('SIF_UC047_WEB_WRITE_ENABLED=' . $previousUc047);
 });
+require_once dirname(__DIR__) . '/src/autoload.php';
 require dirname(__DIR__) . '/src/Exception/SifException.php';
 require dirname(__DIR__) . '/src/Repository/LegacySyncRepository.php';
 require dirname(__DIR__) . '/src/Repository/LegacySummaryRevisionRepository.php';

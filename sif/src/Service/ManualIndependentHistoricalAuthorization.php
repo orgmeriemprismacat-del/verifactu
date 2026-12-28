@@ -86,6 +86,7 @@ final class ManualIndependentHistoricalAuthorization
      * SIF fiscal/academic and PSP ownership, plus private reviewed evidence. */
     private static function available(PDO $db,PDO $history,array $p):?array
     {
+        ManualExternalTpvReceipt::assertNotReserved($db,$p['ds_order'],$p['bank_reference'],$p['commercial_hash']);
         if($history->query('SELECT DATABASE()')->fetchColumn()!=='gestio_dev')throw SifException::unavailable('Historical GESTIO reader unavailable');
         $aliases=self::aliases($p['ds_order']);$in=implode(',',array_fill(0,count($aliases),'?'));
         $identity=ctype_digit($p['ds_order'])?"DS_ORDER IN ($in)":"UPPER(DS_ORDER)=?";
@@ -130,7 +131,8 @@ final class ManualIndependentHistoricalAuthorization
         if(strlen($actor['actor_id'])>80)throw SifException::forbidden('Historical authorization actor exceeds audit storage');
         self::ready($db);self::validate($p);
         if($db->inTransaction())throw SifException::unavailable('Historical authorization requires its own transaction');
-        $lock=RedsysOrderCriticalSection::acquire($db,$p['ds_order']);
+        $normalized=ManualExternalTpvReceipt::acquireAliasLock($db,$p['ds_order']);
+        try{$lock=RedsysOrderCriticalSection::acquire($db,$p['ds_order']);
         try{return (new TransactionRunner($db))->run(function(PDO $tx)use($intra,$history,$actor,$p,$apply):array{
             $row=self::row($tx,$p['ds_order']);
             if($row){
@@ -151,7 +153,7 @@ final class ManualIndependentHistoricalAuthorization
                     [$p['ds_order'],self::orderKey($p['ds_order']),$p['bank_reference'],$p['commercial_hash'],$entity,json_encode($p,JSON_THROW_ON_ERROR),self::hash($p),$actor['actor_id'],$uuid],1);
             }
             return ['status'=>$apply?'AUTHORIZED':'ELIGIBLE','existing_payment'=>$uuid];
-        });}finally{RedsysOrderCriticalSection::release($db,$lock);}
+        });}finally{RedsysOrderCriticalSection::release($db,$lock);}}finally{RedsysOrderCriticalSection::release($db,$normalized);}
     }
     public static function plan(PDO $db,PDO $intra,PDO $history,string $order,string $command,?string $invoice=null):array
     {

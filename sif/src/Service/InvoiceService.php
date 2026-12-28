@@ -76,7 +76,7 @@ final class InvoiceService
         // AEAT mappings are produced by FiscalSnapshotFactory/RegistrationSnapshot.
     }
 
-    public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
+    public function issueInvoice(array $payload, ?callable $beforeCommit = null, ?Uc004MultilineInitialIssue $initialOwner=null): array
     {
         if ($this->paymentAuditGateway !== null && isset($payload['payment'])) {
             if ($this->paymentAuditContext === null) {
@@ -87,14 +87,14 @@ final class InvoiceService
                     static function (\PDO $db, array $result) use ($complete, $beforeCommit): void {
                         if ($beforeCommit !== null) { $beforeCommit($db, $result); }
                         $complete($db, $result);
-                    }));
+                    },$initialOwner));
         }
-        return $this->issueInvoiceCommand($payload, $beforeCommit);
+        return $this->issueInvoiceCommand($payload, $beforeCommit,$initialOwner);
     }
 
-    private function issueInvoiceCommand(array $payload, ?callable $beforeCommit): array
+    private function issueInvoiceCommand(array $payload, ?callable $beforeCommit, ?Uc004MultilineInitialIssue $initialOwner=null): array
     {
-        Uc004MultilineModel::assertIssueSupported($payload);
+        Uc004MultilineModel::assertIssueSupported($payload,$initialOwner);
         if(ManualUsocStudentInstallment::isKey($payload['idempotency_key']??null))
             throw SifException::conflict('USOC installment requires its atomic native terminal');
         // UC-069: the central UC-004 issuer must not be bypassed by a direct
@@ -110,6 +110,17 @@ final class InvoiceService
             } elseif (!self::allowsMissingUc004GateForSyntheticCli($environment, PHP_SAPI)) {
                 throw SifException::forbidden('UC069 fiscal confirmation dependency is not installed');
             }
+        }
+
+        if($initialOwner!==null){
+            if(!$this->requiresBeforePaymentCoverage($payload)||($payload['uc004_context']['line_schema']??null)!==Uc004MultilineModel::SCHEMA||$beforeCommit===null)
+                throw SifException::conflict('UC004 initial owner requires the native fiscal consent route');
+            $writer=$beforeCommit;
+            $acceptedPayload=$payload;
+            $beforeCommit=static function(\PDO $db,array $invoice)use($writer,$initialOwner,$acceptedPayload):void{
+                $writer($db,$invoice);
+                $initialOwner->bind($db,$invoice,$acceptedPayload,(string)$acceptedPayload['created_by']);
+            };
         }
 
         // A shared installment carries NET commercial links that the legacy
@@ -138,7 +149,7 @@ final class InvoiceService
         }
 
         try {
-            return $this->createOrReuseInvoice($payload, $beforeCommit);
+            return $this->createOrReuseInvoice($payload, $beforeCommit,false,$initialOwner);
         } catch (\PDOException $exception) {
             if (!$this->isDuplicateKeyException($exception)) {
                 throw $exception;
@@ -150,6 +161,7 @@ final class InvoiceService
                 );
             }
 
+            if($initialOwner!==null)throw $exception; // direct recovery verifies the committed UC069 snapshot
             return $this->reuseInvoiceAfterDuplicateKey($payload, $beforeCommit);
         }
     }
@@ -664,7 +676,7 @@ final class InvoiceService
 
     /** One dedicated specialist transfer; the caller owns the audited SIF transaction.
      * All commercial, fiscal, payment and fund roots roll back together. */
-    public function issueManualUsocStudentInTransaction(\PDO $db,\PDO $web,array $config,int $id,array $expected,array $billing,array $transfer,string $actor,string $command):array
+    public function issueManualUsocStudentInTransaction(\PDO $db,\PDO $web,array $config,int $id,array $expected,array $billing,array $transfer,string $actor,string $command,?ManualExternalTpvFirstIssue $external=null):array
     {
         if(!ManualLinkedRuntime::active('SPECIALIST',true)||!ManualLinkedRuntime::devWriteEnabled('SPECIALIST',$config)
             ||!$db->inTransaction()||$db===$web||$web->inTransaction())
@@ -681,7 +693,7 @@ final class InvoiceService
             throw SifException::conflict('USOC student preview changed under FLOW lock');
         $before=\Prisma\Sif\Domain\DecimalAmount::cents($current['ledger']['paid']);
         $snapshot=$current['snapshot'];
-        $payload=(new LegacyUsocInvoicePayloadBuilder())->buildManualStudentInstallment($snapshot,$billing,$transfer,$before,$actor);
+        $payload=(new LegacyUsocInvoicePayloadBuilder())->buildManualStudentInstallment($snapshot,$billing,$transfer,$before,$actor,$external);
         if($payload!==$expected['payload']||$this->invoices->findByIdempotencyKey($db,$payload['idempotency_key'],true)!==null)
             throw SifException::conflict('Recover original USOC student command');
         if($this->payments===null||$this->paymentValidator===null||$this->payments->findByExternalReceipt($db,$payload['payment'],true)!==null)
@@ -869,6 +881,31 @@ final class InvoiceService
         return $this->appendIssueAudit($db,$payload,$this->withStatusProjection($db,$this->withPdfJob($db,$result)),false);
     }
 
+    /** Private multi-F1 historical external receipt owner. The caller must
+     * settle every partition in the same transaction before committing. */
+    public function issueExternalMultifiscalPartition(\PDO $db,array $config,ManualExternalTpvFirstIssue $owner,array $payload):array
+    {
+        $owner->assertMultifiscalInvoice($db,$payload);
+        if(!ManualWorkspaceSharedFiscalCommand::enabled($config)||$this->requiresBeforePaymentCoverage($payload))
+            throw SifException::conflict('External multifiscal partition is not an invoice before payment');
+        (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
+        $this->paymentFlowLocks->lockRelations($db,$payload['relations']);
+        SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$payload['relations']);
+        // The complete locked UC088 graph proved zero existing fiscal coverage
+        // before any partition was issued; group relation is shared across F1s.
+        if(($this->beforePaymentCoverage??new InvoiceBeforePaymentCoverageRepository())->findClaims($db,$payload['relations'],true)!==[]
+            ||$this->invoices->findByIdempotencyKey($db,$payload['idempotency_key'],true)!==null)
+            throw SifException::conflict('External multifiscal partition already covered');
+        $payload=$this->validator->validate($payload);
+        (new SharedInstallmentFiscalLinkPolicy())->validate($payload);
+        $payload['year']=$this->fiscalYears->resolveNewInvoiceYear($payload['year']??null);
+        $seq=$this->sequences->next($db,'A',(int)$payload['year']);
+        $f=$this->invoices->createInvoiceGraph($db,$payload,$seq,$this->invoices->lockChainState($db),true);
+        $this->commercialOperations->linkOrVerifyFiscalInvoice($db,$payload['uuid_operation'],$f['uuid_factura']);
+        $result=['ok'=>true,'idempotency_reused'=>false,'uuid_factura'=>$f['uuid_factura'],'num_visible'=>$f['num_visible']];
+        return $this->appendIssueAudit($db,$payload,$this->withPdfJob($db,$result),false);
+    }
+
     private function issueManualSharedInTransaction(\PDO $db,array $config,array $payload,
         array $scope,array $commercial,?array $confirmation,callable $settle,bool $fraction,bool $historical=false):array
     {
@@ -1003,9 +1040,10 @@ final class InvoiceService
         return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
     }
 
-    private function createOrReuseInvoice(array $payload, ?callable $beforeCommit = null, bool $courseInstallment = false): array
+    private function createOrReuseInvoice(array $payload, ?callable $beforeCommit = null, bool $courseInstallment = false, ?Uc004MultilineInitialIssue $initialOwner=null): array
     {
-        return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit, $courseInstallment): array {
+        return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit, $courseInstallment,$initialOwner): array {
+            if($initialOwner!==null)$initialOwner->lockInitialScope($db,$payload);
             // UC-021 and confirmed Redsys COURSE issuance must serialize on
             // exactly the same enrollment keys before any coverage read.
             $beforePayment = $this->requiresBeforePaymentCoverage($payload);
@@ -1257,6 +1295,8 @@ final class InvoiceService
             $this->buildInitialPaymentPayload($payload, $uuidFactura)
         );
 
+        if(ManualExternalTpvFirstIssue::ownsInitialIssue($payload))
+            return ManualExternalTpvFirstIssue::initialPayment($db,$payload,$paymentPayload,$uuidFactura,$this->payments);
         if(($payload['payment']['source_channel']??null)==='RECONCILIATION'&&ManualIndependentHistoricalTpvService::ownsInitialIssue($payload))
             return ManualIndependentHistoricalTpvService::initialPayment($db,$payload,$paymentPayload,$uuidFactura,$this->payments);
         return $this->payments->createPayment($db, $paymentPayload);

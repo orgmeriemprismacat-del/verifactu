@@ -373,11 +373,16 @@ final class TransitionalCourseChangeEvidenceContext
                 $edition=[$t['year'],$t['month'],$t['course']];
                 $targetRow=self::one($web,'SELECT ANY,MES,CURS,ID_PREU,ESTAT,DATAI,DATAF FROM curs
                     WHERE ANY=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',$edition);
+                $marker=$intent['input']['draft']['event_scope']??null;
+                if ($marker!==null) {
+                    self::check($targetRow===null&&is_string($marker)&&$source['payment_cents']>0);
+                    $targetRow=CourseCancellationIngressFence::courseChangeEvent($web,$edition,$marker);
+                }
                 self::check($row!==null&&$targetRow!==null
                     &&$row['DATA_BAIXA']===null&&in_array((string)$row['CERTIFICAT'],['','0'],true)
                     &&in_array((string)$row['PERENNE'],['0','1'],true)
-                    &&$targetRow['ESTAT']!==null&&(string)$targetRow['ESTAT']!=='0'
-                    &&[(int)$targetRow['ANY'],(string)$targetRow['MES'],(string)$targetRow['CURS']]===$edition);
+                    &&($marker!==null||($targetRow['ESTAT']!==null&&(string)$targetRow['ESTAT']!=='0'
+                    &&[(int)$targetRow['ANY'],(string)$targetRow['MES'],(string)$targetRow['CURS']]===$edition)));
                 $old=[(int)$row['ANY'],(string)$row['MES'],(string)$row['CURS']];
                 $fraction=TransitionalCourseChangeAcademicClosure::sourceFractionDigest($row);
                 self::check($old!==$edition&&$fraction!==null

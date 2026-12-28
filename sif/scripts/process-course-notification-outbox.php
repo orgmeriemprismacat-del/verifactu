@@ -676,9 +676,9 @@ function buildMailer(array $config): PHPMailer
         $security = trim((string) (getenv('SIF_SMTP_ENCRYPTION') ?: 'tls'));
     }
 
-    if ($host === '' || $port < 1 || $port > 65535 || $username === ''
-        || $password === '' || filter_var($fromEmail, FILTER_VALIDATE_EMAIL) === false
-    ) {
+    $settings=['host'=>$host,'port'=>$port,'username'=>$username,'password'=>$password,
+        'from_email'=>$fromEmail,'security'=>$security];
+    if (!\Prisma\Sif\Service\NotificationPhpMailerTransport::smtpConfigurationValid($settings)) {
         throw new RuntimeException('SIF_SMTP_NOT_CONFIGURED');
     }
 
@@ -687,7 +687,10 @@ function buildMailer(array $config): PHPMailer
     $mail->isSMTP();
     $mail->Host = $host;
     $mail->Port = $port;
-    $mail->SMTPAuth = true;
+    $mail->SMTPAuth = $host!=='smtp-relay.gmail.com';
+    $mail->SMTPDebug=0;
+    $mail->SMTPOptions=['ssl'=>['verify_peer'=>true,'verify_peer_name'=>true,'allow_self_signed'=>false]];
+    if (!$mail->SMTPAuth) { $mail->Helo='prisma.cat'; $mail->Sender=$fromEmail; }
     $mail->Username = $username;
     $mail->Password = $password;
     $mail->SMTPSecure = $security;

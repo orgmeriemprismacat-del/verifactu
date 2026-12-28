@@ -71,7 +71,117 @@ try {
     $moneyActions=['TPV_ISSUE_RETRY','TPV_COLLECTION_START','INDEPENDENT_TRANSFER_CONFIRM','ISSUE','EXECUTE_LINKED_COLLECTION','EXECUTE_UC004_WORKSPACE','EXECUTE_UC023_WORKSPACE','EXECUTE_SHARED_WORKSPACE_FISCAL','EXECUTE_HISTORICAL_RECEIPT_ASSIGNMENT','EXECUTE_HISTORICAL_FISCAL','TPV_WORKSPACE_ENQUEUE','RECTIFICATION_WORKSPACE_CONFIRM'];
     if(in_array($action,$moneyActions,true)&&ManualWorkspaceSpecialistSession::pending($_SESSION,$rectActor)!==null)
         throw new RuntimeException('Recupera primer la comanda especialista enviada.',409);
-    if(in_array($action,$specialistActions,true)){
+    require_once $root.'/app/ManualExternalTpvWorkspaceSession.php';
+    $externalActions=['EXTERNAL_TPV_WORKSPACE_CURRENT','EXTERNAL_TPV_WORKSPACE_PREVIEW','EXTERNAL_TPV_WORKSPACE_APPLY','EXTERNAL_TPV_WORKSPACE_STATUS'];
+    if(ManualExternalTpvWorkspaceSession::pending($_SESSION,$rectActor)!==null
+        &&(in_array($action,$moneyActions,true)||in_array($action,['EXTERNAL_TPV_RECOVERY_LAUNCH','RECTIFICATION_WORKSPACE_APPROVE','RECTIFICATION_WORKSPACE_RECIPIENT','RECTIFICATION_WORKSPACE_GROUPED','EXECUTE_SPECIALIST_WORKSPACE','SPECIALIST_WORKSPACE_ORDER_ENQUEUE','LINKED_INVOICE_MAIL_QUEUE'],true)))
+        throw new RuntimeException('Recupera primer el cobrament TPV extern enviat.',409);
+    if(in_array($action,$externalActions,true)){
+        $stage='AJAX_EXTERNAL_TPV_WORKSPACE';
+        if(getenv('SIF_ENV')!=='development')throw new RuntimeException('Revisió privada només disponible a DEV.',503);
+        if($action==='EXTERNAL_TPV_WORKSPACE_CURRENT'){
+            if(array_keys($input)!==['action'])throw new InvalidArgumentException('Petició no vàlida.',422);
+            $response=['ok'=>true,'pending'=>ManualExternalTpvWorkspaceSession::current($_SESSION,$rectActor)];
+        }else{
+            require_once $root.'/app/ManualLinkedCollectionSession.php';
+            require_once $root.'/app/ManualWorkspaceUc023Session.php';
+            require_once $root.'/app/SifInternalApiClient.php';
+            require_once $root.'/app/SifPanelLaunchToken.php';
+            $step=match($action){'EXTERNAL_TPV_WORKSPACE_PREVIEW'=>'PREVIEW','EXTERNAL_TPV_WORKSPACE_APPLY'=>'APPLY',default=>'STATUS'};
+            if($step==='PREVIEW'){
+                if(ManualExternalTpvWorkspaceSession::pending($_SESSION,$rectActor)!==null
+                    ||ManualWorkspaceRectificationSession::pending($_SESSION,$rectActor)!==null||ManualWorkspaceSpecialistSession::pending($_SESSION,$rectActor)!==null
+                    ||ManualLinkedCollectionSession::pending($_SESSION,$rectActor)!==null||ManualWorkspaceUc023Session::pending($_SESSION,$rectActor)!==null
+                    ||(ManualInvoiceIssueSessionJournal::current($_SESSION,$rectActor)['state']??null)==='DISPATCHED')
+                    throw new RuntimeException('Recupera primer l’operació enviada.',409);
+                if(array_keys($input)!==['action','context','mode','proof']||!is_array($input['context'])||!is_array($input['proof'])
+                    ||!in_array($input['mode'],['FIRST','LINKED','ASSIGN','REVIEW','CORRECT','INVOICE'],true))throw new InvalidArgumentException('Petició no vàlida.',422);
+                $c=$input['context'];$mode=$input['mode'];$proof=$input['proof'];
+                if(array_keys($c)===['search_id','scope_key']&&is_string($c['search_id'])&&is_string($c['scope_key'])){
+                    require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
+                    $scope=ManualInvoiceEnrollmentSelection::resolve($_SESSION,$rectActor,$c['search_id'],$c['scope_key']);
+                    $group=explode(':',$scope['key'],2)[0];$anchor=$scope['root_id'];
+                    $kind=match($group){'P','PACK'=>'PACK','G','GRUP'=>'GRUP',default=>'CURS'};
+                    // The enrollment root is deliberately not exposed in
+                    // the browser's search projection. The session owns it.
+                    if($mode==='FIRST'){
+                        if($kind==='CURS'||($proof['kind']??null)!==$kind||($proof['idpag']??null)!==(int)explode(':',$scope['key'],2)[1])
+                            throw new InvalidArgumentException('La compra seleccionada no coincideix amb el rebut.',422);
+                        $proof['anchor']=$anchor;
+                    }
+                    if($mode==='LINKED'){
+                        if($kind!=='CURS')throw new InvalidArgumentException('La matrícula seleccionada no coincideix amb el rebut.',422);
+                        $proof['inscription_id']=$anchor;
+                    }
+                    if($mode==='INVOICE'){
+                        if(!in_array($kind,['PACK','GRUP'],true))throw new InvalidArgumentException('Selecciona una compra PACK o GRUP.',422);
+                        $proof['selection']=['kind'=>$kind,'anchor'=>$anchor];
+                    }
+                    if(in_array($mode,['ASSIGN','CORRECT'],true)){
+                        if($mode==='CORRECT'&&$kind!=='CURS')throw new InvalidArgumentException('Aquesta regularització només correspon a matrícules ordinàries migrades.',422);
+                        $proof['anchor']=$anchor;
+                    }
+                }elseif(array_keys($c)===['search_id','kind','id']&&is_string($c['search_id'])&&is_int($c['id'])&&in_array($c['kind'],['USOC','REGAL'],true)){
+                    ManualWorkspaceSpecialistSession::resolve($_SESSION,$rectActor,$c['search_id'],$c['kind'],$c['id']);
+                    if($mode==='INVOICE')$proof['selection']=['kind'=>$c['kind'],'anchor'=>$c['id']];
+                    elseif($mode!=='REVIEW'&&($mode!=='FIRST'||($proof['anchor']??null)!==$c['id']
+                        ||!in_array($proof['kind']??null,$c['kind']==='REGAL'?['REGAL']:['USOC_STUDENT','USOC_ENTITY'],true)))
+                        throw new InvalidArgumentException('La modalitat seleccionada no coincideix.',422);
+                }else throw new InvalidArgumentException('Torna a seleccionar l’operació.',422);
+                $confirmation=null;
+            }else{
+                if(array_keys($input)!==['action','token']||!is_string($input['token']))throw new InvalidArgumentException('Petició no vàlida.',422);
+                $saved=ManualExternalTpvWorkspaceSession::reserve($_SESSION,$rectActor,$input['token'],$step==='APPLY');
+                $mode=$saved['mode'];$proof=$saved['proof'];$confirmation=$saved['confirmation'];
+            }
+            $roles=(array)$identity['roles'];
+            $launch=(new SifPanelLaunchToken('https://pay-dev.prisma.cat/sif/recuperacio-pagaments/','/sif/recuperacio-pagaments/'))->create($rectActor,$roles);
+            $request=['action'=>'EXTERNAL_TPV_WORKSPACE','launch'=>$launch['fields'],'mode'=>$mode,'step'=>$step,'proof'=>$proof,'confirmation'=>$confirmation];
+            if($step==='APPLY'){
+                if(!session_write_close())throw new RuntimeException('No es pot reservar el cobrament.',503);
+                $dispatchStarted=true;
+            }
+            $r=SifInternalApiClient::forManualInvoiceWorkspace()->manualInvoiceWorkspace($rectActor,$roles,$request);
+            if(($r['_http_status']??null)!==200||($r['ok']??null)!==true){
+                $http=(int)($r['_http_status']??0);
+                throw new RuntimeException('El SIF no ha pogut acreditar aquesta operació TPV.',in_array($http,[401,403,409,422],true)?$http:503);
+            }
+            if($step==='APPLY'&&session_status()===PHP_SESSION_NONE&&!session_start())throw new RuntimeException('Sessió no recuperable.',503);
+            if($step==='PREVIEW')$r['token']=ManualExternalTpvWorkspaceSession::record($_SESSION,$rectActor,$mode,$proof,$r);
+            else ManualExternalTpvWorkspaceSession::complete($_SESSION,$rectActor,$input['token'],$r);
+            unset($r['_http_status'],$r['candidate'],$r['fingerprint'],$r['proof']);
+            $response=$r;
+            $response['pending']=ManualExternalTpvWorkspaceSession::current($_SESSION,$rectActor);
+        }
+    }elseif($action==='EXTERNAL_TPV_RECOVERY_LAUNCH'){
+        // Signed panel handoff, not a financial authorization. Existing
+        // manual-workspace ACL/CSRF above and PAY private owner gate both apply.
+        if(getenv('SIF_ENV')!=='development')throw new RuntimeException('Revisió privada no disponible',503);
+        if(ManualWorkspaceRectificationSession::pending($_SESSION,$rectActor)!==null||ManualWorkspaceSpecialistSession::pending($_SESSION,$rectActor)!==null)
+            throw new RuntimeException('Recupera primer l’operació enviada.',409);
+        require_once $root.'/app/ManualLinkedCollectionSession.php';
+        require_once $root.'/app/ManualWorkspaceUc023Session.php';
+        if(ManualLinkedCollectionSession::pending($_SESSION,$rectActor)!==null||ManualWorkspaceUc023Session::pending($_SESSION,$rectActor)!==null
+            ||(ManualInvoiceIssueSessionJournal::current($_SESSION,$rectActor)['state']??null)==='DISPATCHED')
+            throw new RuntimeException('Recupera primer l’operació econòmica enviada.',409);
+        $order=$input['order']??null;
+        if(!is_string($order)||preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$order)!==1)
+            throw new InvalidArgumentException('Indica el DS_ORDER original.',422);
+        if(array_keys($input)===['action','search_id','scope_key','order']){
+            require_once $root.'/app/ManualInvoiceEnrollmentSelection.php';
+            $scope=ManualInvoiceEnrollmentSelection::resolve($_SESSION,$rectActor,$input['search_id'],$input['scope_key']);
+            $kind=explode(':',$scope['key'],2)[0];$anchor=$scope['root_id'];
+            $hintKind=match($kind){'P','PACK'=>'PACK','G','GRUP'=>'GRUP',default=>'CURS'};
+            $hintPag=$hintKind==='CURS'?0:(int)explode(':',$scope['key'],2)[1];
+        }elseif(array_keys($input)===['action','search_id','kind','id','order']&&in_array($input['kind'],['USOC','REGAL'],true)&&is_int($input['id'])){
+            ManualWorkspaceSpecialistSession::resolve($_SESSION,$rectActor,$input['search_id'],$input['kind'],$input['id']);
+            $hintKind=$input['kind'];$anchor=$input['id'];$hintPag=0;
+        }else throw new InvalidArgumentException('Selecció no vàlida.',422);
+        require_once $root.'/app/SifPanelLaunchToken.php';
+        $launch=(new SifPanelLaunchToken('https://pay-dev.prisma.cat/sif/recuperacio-pagaments/','/sif/recuperacio-pagaments/'))->create($rectActor,(array)$identity['roles']);
+        $launch['fields']+=['hint_order'=>$order,'hint_kind'=>$hintKind,'hint_anchor'=>(string)$anchor,'hint_idpag'=>(string)$hintPag];
+        $response=['ok'=>true,'status'=>'EXTERNAL_TPV_RECOVERY_LAUNCH']+$launch;
+    }elseif(in_array($action,$specialistActions,true)){
         if(getenv('SIF_ENV')!=='development')throw new RuntimeException('Terminal especialista no disponible',503);
         require_once $root.'/app/SifInternalApiClient.php';
         $client=SifInternalApiClient::forManualInvoiceWorkspace();$roles=(array)$identity['roles'];
@@ -583,7 +693,7 @@ try {
         $response=['ok'=>true,'status'=>'RECTIFICATION_ORIGINALS_READ_ONLY']
             +ManualInvoiceRectificationSearch::project($result);
         ManualWorkspaceRectificationSession::search($_SESSION,$rectActor,$response['items']);
-    } elseif (in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF'],true) || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || $action==='TPV_WORKSPACE_ENQUEUE' || in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','HISTORICAL_FISCAL_PREVIEW'],true)) {
+    } elseif (in_array($action,['SEARCH_ENROLLMENTS','SEARCH_HISTORICAL_ENROLLMENTS','SEARCH_TPV_HANDOFF'],true) || $action==='SELECT_ENROLLMENT_SCOPE' || $action==='PREVIEW_LINKED_SETTLEMENT' || $action==='COURSE_PAYMENT_INVITATION' || $action==='TPV_WORKSPACE_ENQUEUE' || in_array($action,['UC023_WORKSPACE_PREVIEW','UC004_WORKSPACE_PREVIEW','UC023_LATER_WORKSPACE_PREVIEW','SHARED_WORKSPACE_FISCAL_PREVIEW','HISTORICAL_FISCAL_PREVIEW'],true)) {
         require_once $root.'/app/ManualInvoiceEnrollmentReadModel.php';
         require_once $root.'/app/ManualInvoiceSpecialistSearch.php';
         require_once $root.'/app/ManualInvoiceRectificationSearch.php';
@@ -816,6 +926,16 @@ try {
                 if(($response['_http_status']??null)!==200||($response['status']??null)!=='TPV_WORKSPACE_STATUS')
                     throw new RuntimeException('Resultat de cua incert. Consulta de nou el mateix DS_ORDER.',503);
                 unset($response['_http_status']);
+            } elseif($action==='COURSE_PAYMENT_INVITATION') {
+                $scope=$reader->select($selection);
+                if(($scope['kind']??null)!=='CURS'||count($scope['members']??[])!==1
+                    ||($scope['has_legacy_invoice_reference']??false)||($scope['historical_search']??false)
+                    ||!is_int($scope['root_id']??null)||!is_int($scope['idpag']??null))
+                    throw new RuntimeException('Consulta la factura o el pagador original.',409);
+                $stage='AJAX_COURSE_INVITATION';
+                $invitation=SifInternalApiClient::forManualInvoiceWorkspace()->manualCoursePaymentInvitation(
+                    $actor,(array)$identity['roles'],$scope['root_id'],$scope['idpag']);
+                $response=['ok'=>true,'status'=>'COURSE_PAYMENT_INVITATION']+$invitation;
             } elseif($action==='PREVIEW_LINKED_SETTLEMENT') {
                 require_once $root.'/app/ManualLinkedCollectionSession.php';
                 if(!is_array($input['collection']??null))throw new InvalidArgumentException('Dades de cobrament no vàlides',422);
@@ -1360,12 +1480,17 @@ try {
         'AJAX_SIF_PREVIEW'=>'No es pot validar la previsualització fiscal al SIF.',
         'AJAX_SEARCH_WEB'=>'No es pot completar la consulta d’inscripcions WEB.',
         'AJAX_LINKED_SETTLEMENT'=>'No es pot completar la comprovació del cobrament al SIF.',
+        'AJAX_COURSE_INVITATION'=>'No es pot obtenir l’enllaç de pagament amb verificació del correu. El circuit OTP ha d’estar disponible al PAY.',
         'AJAX_SIF_DISCOVERY'=>'No es pot comprovar el permís econòmic amb el SIF.',
         'AJAX_SIF_HISTORY'=>'No es poden recuperar les operacions del SIF.',
         'AJAX_DRAFT_PREVIEW'=>'No es pot preparar la previsualització.',
         'AJAX_INDEPENDENT_TRANSFER'=>'No es pot consultar o recuperar la transferència independent al SIF.',
+        'AJAX_EXTERNAL_TPV_WORKSPACE'=>'No es pot acreditar o recuperar el TPV extern al SIF.',
         default=>'El servei de factura manual no està disponible.'
     };
+    if($stage==='AJAX_LINKED_SETTLEMENT'&&$error instanceof ManualLinkedSettlementUnavailable){
+        $unavailable.=' Referència PAY: '.$error->payReference.' ('.$error->phase.').';
+    }
     echo json_encode([
         'ok'=>false,
         'status'=>$dispatchStarted?'ISSUE_OUTCOME_UNCERTAIN':'REQUEST_REJECTED',

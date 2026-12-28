@@ -50,7 +50,7 @@ foreach ([2=>2000,3=>3000] as $version=>$cents) {
     $settle->execute([$id,$version,$registration,$payment,$cents]);
     $case=['case_id'=>$registration,'state'=>'COMPLETED','input'=>['decision_ref'=>'FAC044:'.$id],
         'reservation_proof'=>['case_id'=>$id,'version'=>$version-1],'result'=>['uuid_payment'=>$payment],
-        'evidence'=>['amount'=>number_format($cents/100,2,'.','')]];
+        'evidence'=>['amount'=>number_format($cents/100,2,'.',''),'allocations'=>[['amount'=>number_format($cents/100,2,'.',''),'source_enrollment_id'=>12]]]];
     $journal->execute([sprintf('44444444-4444-4444-8444-%012d',$version),'REFUND_REGISTRATION_CASE',
         $registration,$registration,'REFUND_REGISTRATION_COMPLETED','SUCCEEDED',null,null,null,
         json_encode(['schema_version'=>1,'case'=>$case,'case_sha256'=>(new RefundRegistrationJournal())->hash($case)],JSON_THROW_ON_ERROR)]);

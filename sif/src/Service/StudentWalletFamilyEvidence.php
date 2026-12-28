@@ -24,8 +24,8 @@ final class StudentWalletFamilyEvidence
             throw new \DomainException('Selected enrollment changed');
         $row=$rows[0];
         $q=$web->prepare('SELECT g.ID FROM regal g JOIN inscripcions i ON i.ID=g.USAT
-            WHERE i.IDPAG=? LIMIT 2'.$lock);
-        if (!$q->execute([$row['IDPAG']])) throw new \RuntimeException('Gift association unavailable');
+            WHERE i.ID=? OR (? > 0 AND i.IDPAG=?) LIMIT 2'.$lock);
+        if (!$q->execute([$id,$row['IDPAG'],$row['IDPAG']])) throw new \RuntimeException('Gift association unavailable');
         $linked=$q->fetchAll(PDO::FETCH_COLUMN)!==[];
         // A newly published REGAL destination can be awaiting the USAT CAS.
         // Never reinterpret its explicit original marker as ordinary cash.
@@ -102,7 +102,7 @@ final class StudentWalletFamilyEvidence
     /** Discover all prior inbound enrollment scopes before acquiring any
      * FLOW or WEB row locks. Include exhausted/reversed history: discovery
      * is a conservative lock set, never a proof of available funds. */
-    public static function historyIds(PDO $sif,array $ids,bool $locked=false):array
+    public static function historyIds(PDO $sif,array $ids,bool $locked=false,bool $activeOnly=false):array
     {
         if ($locked&&!$sif->inTransaction()) throw new \LogicException('Locked history required');
         $queue=array_values(array_unique($ids));$seen=[];$edges=0;
@@ -112,9 +112,11 @@ final class StudentWalletFamilyEvidence
             if (isset($seen[$id])) continue;
             $seen[$id]=true;
             if (count($seen)>200) throw new \DomainException('REVIEW: transfer history too large');
-            $rows=RefundRegistrationSql::rows($sif,"SELECT ID_INSC_ORIGEN FROM enrollment_fund_movement
-                WHERE ID_INSC_DESTI=? AND MOVEMENT_TYPE='INTERNAL_TRANSFER' ORDER BY ID LIMIT 257"
-                .($locked?' FOR UPDATE':''),[$id]);
+            $rows=RefundRegistrationSql::rows($sif,"SELECT m.ID_INSC_ORIGEN FROM enrollment_fund_movement m
+                WHERE m.ID_INSC_DESTI=? AND m.MOVEMENT_TYPE='INTERNAL_TRANSFER'"
+                .($activeOnly?" AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r
+                    WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT)":"")
+                ." ORDER BY m.ID LIMIT 257".($locked?' FOR UPDATE':''),[$id]);
             $edges+=count($rows);
             if ($edges>256) throw new \DomainException('REVIEW: transfer history too large');
             foreach ($rows as $row) {
@@ -127,19 +129,101 @@ final class StudentWalletFamilyEvidence
         $all=array_keys($seen);sort($all,SORT_NUMERIC);return $all;
     }
 
+    /** Discover only receipts touching this wallet/its ancestors, not all
+     * unrelated transactions of other recipients. No sibling data is projected.
+     * The exact map is re-read after acquiring all FLOW locks. */
+    public static function accountingReceiptMembers(PDO $sif,array $history,bool $locked=false,?string $onlyPayment=null):array
+    {
+        if($history===[]||count($history)>200||($locked&&!$sif->inTransaction()))
+            throw new \DomainException('REVIEW: invalid accounting discovery scope');
+        $marks=implode(',',array_fill(0,count($history),'?'));
+        $sql="SELECT m.UUID_PAYMENT,m.ID_INSC_DESTI FROM enrollment_fund_movement m
+            JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
+            WHERE m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' AND p.TIPUS_MOVIMENT='CHARGE'
+            AND p.ESTAT='CONFIRMED' AND (p.METODE='TRANSFERENCIA' OR p.SOURCE_CHANNEL='MIGRACIO')
+            AND (p.DS_ORDER IS NULL OR p.DS_ORDER='')
+            AND EXISTS (SELECT 1 FROM enrollment_fund_movement a WHERE a.UUID_PAYMENT=m.UUID_PAYMENT
+                AND a.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' AND a.ID_INSC_DESTI IN ($marks))
+            AND EXISTS (SELECT 1 FROM enrollment_fund_movement b WHERE b.UUID_PAYMENT=m.UUID_PAYMENT
+                AND b.MOVEMENT_TYPE='EXTERNAL_ALLOCATION' AND b.ID_INSC_DESTI<>m.ID_INSC_DESTI)";
+        if($onlyPayment!==null){$sql.=' AND m.UUID_PAYMENT=?';$history[]=$onlyPayment;}
+        $rows=RefundRegistrationSql::rows($sif,$sql.' ORDER BY m.UUID_PAYMENT,m.ID LIMIT 1001'.($locked?' FOR UPDATE':''),$history);
+        if(count($rows)>1000)throw new \DomainException('REVIEW: accounting receipt scope exceeds bound');
+        $map=[];
+        foreach($rows as $row){
+            $pay=$row['UUID_PAYMENT'];$id=(int)$row['ID_INSC_DESTI'];
+            if(!CourseReceiptOwnershipJournal::uuid($pay)||$id<1||$id>2147483647)
+                throw new \DomainException('REVIEW: invalid accounting receipt member');
+            $map[$pay][$id]=true;
+        }
+        foreach($map as &$members){$members=array_keys($members);sort($members,SORT_NUMERIC);}unset($members);
+        ksort($map,SORT_STRING);
+        return $map;
+    }
+
+    public static function accountingPlanIds(array $history,array $receipts):array
+    {
+        foreach($receipts as $members)$history=array_merge($history,$members);
+        $history=array_values(array_unique($history));sort($history,SORT_NUMERIC);
+        if(count($history)>200)throw new \DomainException('REVIEW: accounting member scope too large');
+        return $history;
+    }
+
     /** All ancestor WEB rows are locked in the same order as the FLOW
      * mutexes. An added ancestor requires restarting discovery, never
      * acquiring a smaller ID after the selected rows are already locked. */
-    public static function lockHistory(PDO $sif,PDO $web,array $ids,array $history):void
+    public static function lockHistory(PDO $sif,PDO $web,array $ids,array $history,array $additional=[]):void
     {
-        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$history);
+        $locks=array_values(array_unique(array_merge($history,$additional)));sort($locks,SORT_NUMERIC);
+        if (count($locks)>200) throw new \DomainException('REVIEW: historical family scope too large');
+        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$locks);
         if (self::historyIds($sif,$ids,true)!==$history)
             throw new \DomainException('REVIEW: wallet ancestry changed');
-        foreach ($history as $id) {
+        foreach ($locks as $id) {
             $q=$web->prepare('SELECT ID FROM inscripcions WHERE ID=? FOR UPDATE');
             if (!$q->execute([$id])||(string)$q->fetchColumn()!==(string)$id||$q->fetchColumn()!==false)
                 throw new \DomainException('REVIEW: missing historical enrollment');
         }
+    }
+
+    /** One representative per verified payment family for the existing
+     * all-channel read lease. Sibling locks protect the origin, not access to
+     * another student's wallet. No historical family is restated as cash. */
+    public static function historicalReadPlan(PDO $web,int $selected,string $dni,array $history,?array $selectedScope):array
+    {
+        $order=array_values(array_unique(array_merge([$selected],$history)));
+        $byPay=[];$reps=[];$families=[];$members=[];$shared=[];$idpags=[];
+        foreach ($order as $id) {
+            $q=$web->prepare('SELECT IDPAG,DNI FROM inscripcions WHERE ID=?'.($web->inTransaction()?' FOR SHARE':''));
+            if (!$q->execute([$id])||count($rows=$q->fetchAll(PDO::FETCH_ASSOC))!==1
+                ||!ctype_digit((string)$rows[0]['IDPAG'])||(int)$rows[0]['IDPAG']<1
+                ||!is_string($rows[0]['DNI'])||trim($rows[0]['DNI'])==='')
+                throw new \DomainException('REVIEW: historical enrollment payment identity unavailable');
+            $pay=(int)$rows[0]['IDPAG'];
+            if ($id===$selected&&$rows[0]['DNI']!==$dni) throw new \DomainException('Selected enrollment changed');
+            if (isset($byPay[$pay])) {
+                if (!isset($byPay[$pay]['members'][$id]))
+                    throw new \DomainException('REVIEW: ambiguous historical payment scope');
+                continue;
+            }
+            $scope=$id===$selected?$selectedScope:self::discover($web,$id,$rows[0]['DNI']);
+            if (($scope['owner']??null)==='REGAL') throw new \DomainException('REVIEW: gift entitlement is not cash');
+            if ($scope!==null&&($scope['idpag']!==$pay||!isset($scope['members'][$id])))
+                throw new \DomainException('REVIEW: historical family changed');
+            $family=self::baselineFamily($scope);
+            $ids=$family===[]?[$id]:array_keys($family[$id]['members']);
+            $byPay[$pay]=['members'=>array_fill_keys($ids,true)];
+            $reps[]=$id;$families+=$family;
+            foreach ($ids as $member) {
+                if (isset($members[$member])) throw new \DomainException('REVIEW: overlapping historical families');
+                $members[$member]=true;$idpags[$member]=$pay;
+                if ($family!==[]) $shared[$member]=['idpag'=>$pay,'shared_family'=>$family[$id]];
+            }
+        }
+        $locks=array_keys($members);sort($locks,SORT_NUMERIC);sort($reps,SORT_NUMERIC);
+        ksort($families,SORT_NUMERIC);ksort($shared,SORT_NUMERIC);ksort($idpags,SORT_NUMERIC);
+        if (count($locks)>200) throw new \DomainException('REVIEW: historical family scope too large');
+        return ['representatives'=>$reps,'families'=>$families,'locks'=>$locks,'shared'=>$shared,'idpags'=>$idpags];
     }
 
     /** Logical source lots may represent a fiscal slice of one immutable
@@ -208,7 +292,7 @@ final class StudentWalletFamilyEvidence
      * its original signed scope and complete projection ACK. The original
      * receipt's live approval is then revalidated, not copied from the old
      * transfer or inferred from the current student's DNI. */
-    private static function historicalReceipt(PDO $sif,PDO $web,string $lot,array $root,array $source,array $providers):array
+    private static function historicalReceipt(PDO $sif,PDO $web,string $lot,array $root,array $source,array $providers,?StudentWalletHistoricalReadEvidence $historicalRead=null):array
     {
         $physical=$root['root_movement_uuid']??null;$original=$root['root_enrollment_id']??null;
         if (!CourseReceiptOwnershipJournal::uuid($physical)||$lot===$physical
@@ -231,30 +315,51 @@ final class StudentWalletFamilyEvidence
                 $rootRow=$m;continue;
             }
             if ($m['MOVEMENT_TYPE']!=='INTERNAL_TRANSFER'||($id===$lot&&((int)$m['ID_INSC_DESTI']!==$source['enrollment_id']
-                ||$m['DESTINATION_UUID_FACTURA']!==$root['current_invoice_uuid'])))
+                ||($historicalRead!==null?$historicalRead->scope($sif,$m)['destination']:$m['DESTINATION_UUID_FACTURA'])!==$root['current_invoice_uuid'])))
                 throw new \DomainException('REVIEW: unsupported incoming provenance');
-            $child=StudentWalletDirectTransfer::historicalChild($sif,$m,$physical);
-            foreach (array_keys($child['parts']) as $parent) $queue[]=$parent;
+            if ($historicalRead!==null&&TransitionalEnrollmentFundSnapshot::currentInvoiceScope($m)===null) {
+                // The native legacy producer proves the complete graph and
+                // fiscal binding. traceRoot independently checks exact parts,
+                // unique root and the active residual before this owner read.
+                $historicalRead->scope($sif,$m);
+                $q=LogicalLots::prepareRead($sif,"SELECT UUID_SOURCE_MOVEMENT FROM enrollment_fund_movement_provenance
+                    WHERE UUID_MOVEMENT=? AND RELATION_TYPE='CONSUMES' ORDER BY ORDRE,ID LIMIT 257 FOR UPDATE");
+                if (!$q||!$q->execute([$id])) throw new \DomainException('REVIEW: missing legacy transfer parents');
+                $parts=$q->fetchAll(PDO::FETCH_ASSOC);
+                if ($parts===[]||count($parts)>256) throw new \DomainException('REVIEW: missing legacy transfer parents');
+                foreach ($parts as $part) $queue[]=$part['UUID_SOURCE_MOVEMENT'];
+            } else {
+                $child=StudentWalletDirectTransfer::historicalChild($sif,$m,$physical);
+                foreach (array_keys($child['parts']) as $parent) $queue[]=$parent;
+            }
         }
         if ($rootRow===null) throw new \DomainException('REVIEW: original receipt absent');
+        return self::originalHistoricalReceipt($sif,$web,$lot,$root,$source,$providers,$rootRow,$historicalRead);
+    }
+
+    /** Revalidate a physical allocation independently of the receiving lot.
+     * The mixed historical reader calls this once for each exact root share. */
+    private static function originalHistoricalReceipt(PDO $sif,PDO $web,string $lot,array $root,array $source,array $providers,array $rootRow,?StudentWalletHistoricalReadEvidence $historicalRead):array
+    {
+        $physical=$root['root_movement_uuid'];$original=$root['root_enrollment_id'];
+        if ($rootRow['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'||(int)$rootRow['ID_INSC_DESTI']!==$original
+            ||$rootRow['UUID_PAYMENT']!==$root['uuid_payment']||$rootRow['UUID_FACTURA']!==$root['uuid_factura']
+            ||(int)$rootRow['ID_FACTURA_LINIA']!==$root['line_id']||$rootRow['CURRENCY']!=='EUR')
+            throw new \DomainException('REVIEW: original receipt differs');
         // Original commercial ownership must be revalidated independently.
         // Complex shared-root attribution needs its specialist proof; never
         // degrade a REGAL/USOC entity receipt to an individual certificate.
-        $q=$web->prepare("SELECT a.ID,a.DNI,a.TIPUS_DESC FROM inscripcions a JOIN inscripcions b ON BINARY a.DNI=BINARY b.DNI
-            WHERE a.ID=? AND b.ID=? AND TRIM(a.DNI)<>''
-            AND NOT EXISTS (SELECT 1 FROM regal g WHERE g.USAT=a.ID) FOR UPDATE");
-        if (!$q->execute([$original,$source['enrollment_id']])||count($historical=$q->fetchAll(PDO::FETCH_ASSOC))!==1)
-            throw new \DomainException('REVIEW: historical individual owner scope differs');
-        $baseline=[];
-        if((string)$historical[0]['TIPUS_DESC']==='4'){
-            $family=self::discover($web,$original,(string)$historical[0]['DNI']);
+        $historical=self::historicalMember($web,$original,$source['enrollment_id']);
+        $baseline=$historicalRead!==null?$historicalRead->sharedBaseline($original):[];
+        if($baseline===[]&&(string)$historical['TIPUS_DESC']==='4'){
+            $family=self::discover($web,$original,(string)$historical['DNI']);
             $baseline=self::historicalUsocBaseline($family,$original);
             CourseCancellationSpecialistLease::assertIdlePay($sif,$family);
         }
         $ownerRow=self::lockedMember($web,$original,$baseline);
         if(isset($baseline['shared_family'])){
-            self::assertUsocObligation($sif,$ownerRow);
-            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,[$original]);
+            if ($baseline['shared_family']['owner']==='USOC') self::assertUsocObligation($sif,$ownerRow);
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,array_keys($baseline['shared_family']['members']));
         }
         $originalCents=self::cents($rootRow['IMPORT']);
         if ($originalCents===null||$originalCents<$root['remaining_cents']) throw new \DomainException('REVIEW: invalid original receipt amount');
@@ -265,7 +370,7 @@ final class StudentWalletFamilyEvidence
         // Re-enter only with the direct, locked original allocation. The
         // specialist requires the native STUDENT invoice before either the
         // accounting or TPV certificate can establish the economic owner.
-        $proof=self::transferReceipt($sif,$web,$baseline,$physical,$originalRoot,$ownerRow,$providers);
+        $proof=self::transferReceipt($sif,$web,$baseline,$physical,$originalRoot,$ownerRow,$providers,$historicalRead);
         if (TransitionalEnrollmentCommercialEvidence::verifiedOwner($physical,$originalRoot,$ownerRow,null,$proof)===null)
             throw new \DomainException('REVIEW: original receipt approval no longer current');
         // Rebind the independently verified physical owner to the current
@@ -273,6 +378,73 @@ final class StudentWalletFamilyEvidence
         $proof['lot_uuid']=$lot;$proof['current_enrollment_id']=$source['enrollment_id'];
         $proof['current_idpag']=$source['idpag'];$proof['remaining_cents']=$root['remaining_cents'];
         return $proof;
+    }
+
+    /** Student identity limits visibility of historical arrivals; it is not
+     * the approval of the economic holder. */
+    private static function historicalMember(PDO $web,int $original,int $selected):array
+    {
+        $q=$web->prepare("SELECT a.ID,a.DNI,a.TIPUS_DESC FROM inscripcions a JOIN inscripcions b ON BINARY a.DNI=BINARY b.DNI
+            WHERE a.ID=? AND b.ID=? AND TRIM(a.DNI)<>''
+            AND NOT EXISTS (SELECT 1 FROM regal g WHERE g.USAT=a.ID) FOR UPDATE");
+        if (!$q->execute([$original,$selected])||count($historical=$q->fetchAll(PDO::FETCH_ASSOC))!==1)
+            throw new \DomainException('REVIEW: historical individual owner scope differs');
+        return $historical[0];
+    }
+
+    /** Verify an original atomic compensation lot, not a CHARGE and not an
+     * invented cash payer. Its entire credit-holder chain is re-read. */
+    private static function verifyHistoricalCompensation(PDO $sif,PDO $web,array $root,array $source,StudentWalletHistoricalReadEvidence $read):bool
+    {
+        $physical=$root['root_movement_uuid']??null;$member=$root['root_enrollment_id']??null;
+        if(!CourseReceiptOwnershipJournal::uuid($physical)||!is_int($member)||$member<1
+            ||!is_int($root['remaining_cents']??null)||$root['remaining_cents']<1)
+            throw new \DomainException('REVIEW: historical compensation root differs');
+        self::historicalMember($web,$member,$source['enrollment_id']);
+        $row=self::logicalHistoryRow($sif,$physical);
+        if($row['MOVEMENT_TYPE']!=='COMPENSATION_ALLOCATION'||self::cents($row['IMPORT'])<$root['remaining_cents'])
+            throw new \DomainException('REVIEW: historical compensation amount differs');
+        $expected=$root;unset($expected['current_invoice_uuid'],$expected['remaining_cents'],$expected['incoming_transfer_uuid']);
+        if(TransitionalEnrollmentFundSnapshot::compensationRoot($sif,$row,$read)!==$expected
+            ||!CourseReceiptOwnershipJournal::sha($root['credit_owner_key']??null))
+            throw new \DomainException('REVIEW: historical compensation owner changed');
+        $read->restrict();
+        return true;
+    }
+
+    private static function verifyCompensationArrival(PDO $sif,PDO $web,string $lot,array $root,array $source,StudentWalletHistoricalReadEvidence $read):bool
+    {
+        $movement=self::logicalHistoryRow($sif,$lot);
+        if(($root['incoming_transfer_uuid']??null)!==$lot||$movement['MOVEMENT_TYPE']!=='INTERNAL_TRANSFER'
+            ||(int)$movement['ID_INSC_DESTI']!==$source['enrollment_id']
+            ||$read->scope($sif,$movement)['destination']!==($root['current_invoice_uuid']??null)
+            ||self::cents($movement['IMPORT'])<($root['remaining_cents']??PHP_INT_MAX))
+            throw new \DomainException('REVIEW: compensation arrival differs');
+        return self::verifyHistoricalCompensation($sif,$web,$root,$source,$read);
+    }
+
+    /** Only the typed read adapter can consume the exact partition produced
+     * by traceRoot. No synthetic owner of an aggregate lot is returned. */
+    private static function verifyMixedHistoricalReceipt(PDO $sif,PDO $web,string $lot,array $root,array $source,array $providers,StudentWalletHistoricalReadEvidence $read):bool
+    {
+        $parts=$root['historical_receipt_parts'];
+        TransitionalEnrollmentFundSnapshot::assertHistoricalWholeLot($root['remaining_cents'],$parts);
+        if (($root['incoming_transfer_uuid']??null)!==$lot) throw new \DomainException('REVIEW: mixed lot identity differs');
+        $movement=self::logicalHistoryRow($sif,$lot);
+        if ($movement['MOVEMENT_TYPE']!=='INTERNAL_TRANSFER'||(int)$movement['ID_INSC_DESTI']!==$source['enrollment_id']
+            ||TransitionalEnrollmentFundSnapshot::currentInvoiceScope($movement)!==null
+            ||$read->scope($sif,$movement)['destination']!==$root['current_invoice_uuid']
+            ||self::cents($movement['IMPORT'])!==$root['remaining_cents'])
+            throw new \DomainException('REVIEW: mixed historical arrival differs');
+        foreach ($parts as $physical=>$part) {
+            $original=$part['root']+['remaining_cents'=>$part['cents']];
+            if(isset($original['compensation_receipt_uuid']))
+                self::verifyHistoricalCompensation($sif,$web,$original,$source,$read);
+            else self::originalHistoricalReceipt($sif,$web,$lot,$original,$source,$providers,self::logicalHistoryRow($sif,$physical),$read);
+            // originalHistoricalReceipt throws unless the original independent
+            // approval is current and bound to the exact physical allocation.
+        }
+        return true;
     }
 
     /** Routing only. A financed student must pass the native receipt
@@ -308,15 +480,15 @@ final class StudentWalletFamilyEvidence
     /** Same exact original receipt and current independent approval used by
      * the consent journal, extended only to an attested selected family
      * member. No shared payer inference, historical overlay or incoming lot. */
-    public static function transferReceipt(PDO $sif,PDO $web,array $baseline,string $lot,array $root,array $source,array $providers):array
+    public static function transferReceipt(PDO $sif,PDO $web,array $baseline,string $lot,array $root,array $source,array $providers,?StudentWalletHistoricalReadEvidence $historicalRead=null):array
     {
         $id=$source['enrollment_id'];
         CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
         if (isset($root['incoming_transfer_uuid']))
-            return self::historicalReceipt($sif,$web,$lot,$root,$source,$providers);
+            return self::historicalReceipt($sif,$web,$lot,$root,$source,$providers,$historicalRead);
         if (!isset($baseline['shared_family'])) {
             return CourseTermsFundEvidence::verifiedReceiptReader($providers['ownership_receipt_approval'],true,
-                $providers['ownership_accounting_receipt_approval']??null)($sif,$web,$lot,$root,$source);
+                $providers['ownership_accounting_receipt_approval']??null,$historicalRead)($sif,$web,$lot,$root,$source);
         }
         $scope=RefundRegistrationSharedFamily::web($web,$id,$baseline['idpag'],$baseline['shared_family']);
         if (($root['root_movement_uuid']??null)!==$lot||($root['root_enrollment_id']??null)!==$id
@@ -326,7 +498,8 @@ final class StudentWalletFamilyEvidence
         if ($scope['owner']==='USOC')
             RefundRegistrationSharedFamily::assertStudentInvoice($sif,$id,$scope['idpag'],$root['uuid_factura']);
         $accounting=$providers['ownership_accounting_receipt_approval']??null;
-        $bank=$accounting instanceof \Closure?AccountingReceiptOwnership::read($sif,$web,$lot,$root,$source,$accounting):null;
+        $bank=$accounting instanceof \Closure?AccountingReceiptOwnership::read($sif,$web,$lot,$root,$source,$accounting,
+            $historicalRead!==null?$baseline['shared_family']:null,$historicalRead):null;
         if ($bank!==null) {
             if (TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$bank)===null)
                 throw new \DomainException('REVIEW: unverified accounting owner');
@@ -371,16 +544,17 @@ final class StudentWalletFamilyEvidence
 
     /** Member-specific commercial evidence, including authenticated consent
      * for the whole candidate lot and same owner at the intended destination. */
-    public static function transferEvidence(PDO $web,array $providers,array $baseline,bool $fiscalPartition=false):\Closure
+    public static function transferEvidence(PDO $web,array $providers,array $baseline,bool $fiscalPartition=false,?StudentWalletHistoricalReadEvidence $historicalRead=null):\Closure
     {
         $individual=CourseTermsFundEvidence::commercialEvidence($web,$providers);
         $consent=$providers['destination_consent_service']->provider();
-        return static function(PDO $sif,int $id,array $roots,?int $destination=null)use($web,$providers,$baseline,$individual,$consent,$fiscalPartition):array {
+        return static function(PDO $sif,int $id,array $roots,?int $destination=null)use($web,$providers,$baseline,$individual,$consent,$fiscalPartition,$historicalRead):array {
+            if ($historicalRead!==null&&$destination!==null) throw new \DomainException('Historical wallet evidence is read only');
             if (!isset($baseline[$id])||($destination!==null&&!isset($baseline[$destination])))
                 throw new \DomainException('REVIEW: unexpected family endpoint');
             $incoming=false;
             foreach ($roots as $root) if (isset($root['incoming_transfer_uuid'])) {$incoming=true;break;}
-            if (!$incoming&&!isset($baseline[$id]['shared_family'])&&($destination===null||!isset($baseline[$destination]['shared_family'])))
+            if ($historicalRead===null&&!$incoming&&!isset($baseline[$id]['shared_family'])&&($destination===null||!isset($baseline[$destination]['shared_family'])))
                 {
                 $ordinary=$individual($sif,$id,$roots,$destination);
                 if (!$fiscalPartition||$destination===null||!in_array(false,$ordinary['verified_lots'],true)) return $ordinary;
@@ -395,7 +569,18 @@ final class StudentWalletFamilyEvidence
             $protected=TransitionalEnrollmentCommercialEvidence::protectedAmount($source,is_array($protection)?$protection:[]);
             $verified=[];$owners=[];$byLot=[];
             foreach ($roots as $lot=>$root) {
-                $proof=self::transferReceipt($sif,$web,$baseline[$id],$lot,$root,$source,$providers);
+                if (isset($root['historical_receipt_parts'])) {
+                    if ($historicalRead===null||$destination!==null) throw new \DomainException('REVIEW: mixed historical lot is read only');
+                    $verified[$lot]=self::verifyMixedHistoricalReceipt($sif,$web,$lot,$root,$source,$providers,$historicalRead);
+                    continue;
+                }
+                if(isset($root['compensation_receipt_uuid'])){
+                    if($historicalRead===null||$destination!==null||!isset($root['incoming_transfer_uuid']))
+                        throw new \DomainException('REVIEW: indirect compensation is read only');
+                    $verified[$lot]=self::verifyCompensationArrival($sif,$web,$lot,$root,$source,$historicalRead);
+                    continue;
+                }
+                $proof=self::transferReceipt($sif,$web,$baseline[$id],$lot,$root,$source,$providers,$historicalRead);
                 $owner=TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$proof);
                 if ($owner!==null&&$target!==null) {
                     $anchors=$proof['_private_receipt']??null;unset($proof['_private_receipt']);

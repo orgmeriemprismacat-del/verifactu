@@ -196,6 +196,9 @@ final class PaymentRepository
 
     public function createPayment(\PDO $db, array $payload): array
     {
+        \Prisma\Sif\Service\IndependentInvoiceCompensationOwner::assertRoute($db,$payload);
+        \Prisma\Sif\Service\ManualExternalTpvReceipt::assertPaymentOwner($db,$payload);
+        \Prisma\Sif\Service\IndependentInvoicePendingRefund::assertRoute($db,$payload);
         \Prisma\Sif\Service\Uc004MultilinePaymentOwner::assertRoute($db,$payload);
         if(str_starts_with((string)($payload['idempotency_key']??''),'PAYMENT|RECONCILIATION|MANUAL:'))
             \Prisma\Sif\Service\ManualIndependentHistoricalTpvService::assertReceiptOwner($db,$payload);
@@ -675,6 +678,7 @@ final class PaymentRepository
             if (\Prisma\Sif\Service\GroupedUc004Coverage::isShared($db,$uuidFactura,true)){
                 $members=\Prisma\Sif\Service\GroupedUc004Coverage::readAll($db,$uuidFactura,true);
                 if(isset(reset($members)['ORIGINAL_TOTAL'])){
+                    if(\Prisma\Sif\Service\Uc004NonNativeCompensationLedger::assertCorrectedApplication($db,$uuidFactura,$payload,$requestedCents))continue;
                     $paid=\Prisma\Sif\Service\GroupedUc004Coverage::paidByMember($db,$uuidFactura,$members,true,$original);
                     if($original!==null){
                         // Corrected ordinary members retain their own net capacity.

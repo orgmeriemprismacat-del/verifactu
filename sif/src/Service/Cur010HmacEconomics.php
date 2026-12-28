@@ -52,8 +52,8 @@ final class Cur010HmacEconomics
     }
     private function marker(array $s):bool
     {
-        return self::query($this->web,'SELECT CUR010_ADMISSION_REQUEST FROM curs WHERE `ANY`=? AND MES=? AND CURS=?',explode(':',$s['edition_id'],3))->fetchAll(PDO::FETCH_COLUMN)===[$s['request_id']]
-            && (string)$this->web->query('SELECT (cur010_admission_guard_ready() AND cur010_gift_admission_guard_ready() AND cur010_group_payer_admission_guard_ready())')->fetchColumn()==='1';
+        return self::query($this->web,'SELECT a.REQUEST_ID FROM curs c JOIN intra_cur010_edition_admission a ON a.`ANY`=c.`ANY` AND a.MES=c.MES AND a.CURS=c.CURS WHERE c.`ANY`=? AND c.MES=? AND c.CURS=?',explode(':',$s['edition_id'],3))->fetchAll(PDO::FETCH_COLUMN)===[$s['request_id']]
+            && (string)$this->web->query('SELECT (cur010_aux_admission_guard_ready() AND cur010_aux_gift_admission_guard_ready() AND cur010_aux_group_payer_admission_guard_ready())')->fetchColumn()==='1';
     }
     private function roster(array $m):void
     {
@@ -166,8 +166,11 @@ final class Cur010HmacEconomics
         if ($action==='specialist_scope') return $original;
         // INTRA retains these named locks over the HMAC round trips and
         // actual WEB/Moodle invocation. No PAY worker waits for INTRA.
-        $whole=fn():bool=>$rootFence()&&$this->commercialLocks($scope,$lease,$original)
-            &&CourseCancellationSpecialistLease::load($this->web,$b)===$original;
+        $whole=function()use($rootFence,$scope,$lease,$original,$b):bool {
+            if (!$rootFence()||!$this->commercialLocks($scope,$lease,$original)) return false;
+            CourseCancellationSpecialistLease::assertMarkers($this->web,$original,$b['edition_id'],$b['operation_id']);
+            return CourseCancellationSpecialistLease::load($this->web,$b)===$original;
+        };
         self::need($whole(),'CUR010_SPECIALIST_LEASE_LOST');
         foreach ($original['editions'] as $e) if ($e!==$m['edition_id'])
             $this->roots->assertIngressAvailable($this->sif,$e,fn()=> $this->lock($scope,$lease,$e));

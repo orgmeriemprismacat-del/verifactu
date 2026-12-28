@@ -83,15 +83,15 @@ $blocked = static function (callable $run) use ($assert): void {
 };
 
 $db = new DiscountSmtpFakeDb();
-$db->rows = [['VALOR' => 'secretaria@example.test|fictional-password|Secretaria PrisMa']];
+$db->rows = [['VALOR' => 'secretaria@formacio.prisma.cat|fictional-password|Secretaria PrisMa']];
 $resolver = new DiscountSecretaryLegacySmtpProfile();
 $p = $resolver->resolve($db, 'development');
-$assert($p['username'] === 'secretaria@example.test'
+$assert($p['username'] === 'secretaria@formacio.prisma.cat'
     && $p['password'] === 'fictional-password'
     && $p['from_email'] === $p['username']
     && $p['reply_to'] === $p['username']
     && $p['from_name'] === 'Secretaria PrisMa'
-    && $p['host'] === 'prisma.cat' && $p['port'] === 587
+    && $p['host'] === 'formacio.prisma.cat' && $p['smtp_auth'] === true && $p['port'] === 587
     && $p['security'] === 'tls',
     'original sender and Comvive host/587/TLS preserved');
 $assert($db->reads === 2, 'exactly two bounded read-only calls');
@@ -103,13 +103,23 @@ $assert($public === [
     'status_code' => 'PROFILE_READY_NO_SMTP_TEST',
 ], 'preflight does not contain credentials, emails or raw profile');
 
+// Workspace profile may intentionally have an empty or obsolete password.
+foreach (['','obsolete-secret'] as $password) {
+    $db->rows=[['VALOR'=>'secretaria@prisma.cat|'.$password.'|Secretaria PrisMa']];
+    $ws=$resolver->resolve($db,'development');
+    $assert($ws['host']==='smtp-relay.gmail.com' && $ws['smtp_auth']===false
+        && $ws['username']==='' && $ws['password']==='' && $ws['from_email']==='secretaria@prisma.cat',
+        'Workspace IP relay ignores stale credentials');
+}
+$db->rows=[['VALOR'=>'secretaria@example.test|fictional-password|Secretaria']];
+$blocked(fn()=>$resolver->resolve($db,'development'));
 $db->rows = [];
 $assert($resolver->inspect($db, 'development')['status_code'] ===
     'PROFILE_MISSING_OR_MULTIPLE', 'missing active WEB.params row is diagnosable');
 $blocked(fn () => $resolver->resolve($db, 'development'));
 $db->rows = [
-    ['VALOR' => 'secretaria@example.test|one|Secretaria'],
-    ['VALOR' => 'secretaria@example.test|two|Secretaria'],
+    ['VALOR' => 'secretaria@formacio.prisma.cat|one|Secretaria'],
+    ['VALOR' => 'secretaria@formacio.prisma.cat|two|Secretaria'],
 ];
 $assert($resolver->inspect($db, 'development')['status_code'] ===
     'PROFILE_MISSING_OR_MULTIPLE', 'overlapping profile rows are diagnosable');
@@ -118,7 +128,7 @@ $db->rows = [['VALOR' => 'invalid|fictional-password|Secretaria']];
 $assert($resolver->inspect($db, 'development')['status_code'] ===
     'PROFILE_FIELDS_INVALID', 'invalid profile fields have a safe diagnostic code');
 $blocked(fn () => $resolver->resolve($db, 'development'));
-$db->rows = [['VALOR' => 'secretaria@example.test|fictional-password|Secretaria']];
+$db->rows = [['VALOR' => 'secretaria@formacio.prisma.cat|fictional-password|Secretaria']];
 $db->name = 'gestio';
 $assert($resolver->inspect($db, 'development')['status_code'] ===
     'SOURCE_NOT_WEB_DEV', 'wrong WEB schema is diagnosable without exposing DSN');
@@ -132,7 +142,7 @@ $blocked(fn () => $resolver->resolve($db, 'development'));
 $db->mode = PDO::ERRMODE_EXCEPTION;
 $blocked(fn () => $resolver->resolve($db, 'production'));
 
-foreach (["secretaria@example.test||Secretaria", "secretaria@example.test|x|", "secretaria@example.test|x|Secretaria\r\n", "secretaria@example.test|x|Secretaria|extra"] as $raw) {
+foreach (["secretaria@formacio.prisma.cat||Secretaria", "secretaria@formacio.prisma.cat|x|", "secretaria@formacio.prisma.cat|x|Secretaria\r\n", "secretaria@formacio.prisma.cat|x|Secretaria|extra"] as $raw) {
     $db->rows = [['VALOR' => $raw]];
     $blocked(fn () => $resolver->resolve($db, 'development'));
 }

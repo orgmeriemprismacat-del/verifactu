@@ -203,6 +203,85 @@ final class PendingRefundRuntimeOwner
         return $config;
     }
 
+    /** Private custody CLI only: build a stable unsigned draft for an
+     * independent accounting authority. This is not a wallet or writer API. */
+    public function accountingSharedDraft(PDO $sif,int $id,string $payment):array
+    {
+        if(PHP_SAPI!=='cli'||$id<1||$id>2147483647||!CourseReceiptOwnershipJournal::uuid($payment))
+            throw new \DomainException('Private accounting scope required');
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $q=$web->prepare('SELECT DNI FROM inscripcions WHERE ID=?');
+        if(!$q->execute([$id])||count($rows=$q->fetchAll(PDO::FETCH_COLUMN))!==1
+            ||!is_string($rows[0])||trim($rows[0])==='')throw new \DomainException('REVIEW: accounting member unavailable');
+        $dni=$rows[0];$scope=StudentWalletFamilyEvidence::discover($web,$id,$dni);
+        if(!in_array($scope['owner']??null,['PACK','GRUP'],true))
+            throw new \DomainException('REVIEW: shared accounting family unavailable');
+        $families=StudentWalletFamilyEvidence::baselineFamily($scope);
+        $ids=array_keys($scope['members']);sort($ids,SORT_NUMERIC);$attempted=false;
+        try{
+            if(!$sif->beginTransaction()||!$web->beginTransaction())throw new \RuntimeException('Accounting draft locks unavailable');
+            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+            foreach($ids as $member){
+                $lock=$web->prepare('SELECT ID FROM inscripcions WHERE ID=? FOR UPDATE');
+                if(!$lock->execute([$member])||(string)$lock->fetchColumn()!==(string)$member||$lock->fetchColumn()!==false)
+                    throw new \DomainException('REVIEW: accounting family changed');
+            }
+            if($scope!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
+                throw new \DomainException('REVIEW: accounting family changed');
+            $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,[$id],$families);
+            if(!$this->acquire($sif,$web,$baseline,$attempted))throw new \DomainException('REVIEW: accounting family fence unavailable');
+            $coverage=AccountingReceiptOwnership::prepareShared($sif,$web,$payment,
+                ['enrollment_id'=>$id,'idpag'=>$scope['idpag']],$families[$id]);
+            if(!$this->fence->held($sif,$web,$baseline)||$scope!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
+                throw new \DomainException('REVIEW: accounting draft scope changed');
+            return ['status'=>'UNSIGNED_SCOPE','coverage_sha256'=>hash('sha256',json_encode($coverage,JSON_THROW_ON_ERROR)),
+                'coverage'=>$coverage];
+        }finally{$this->finish($sif,$web,$attempted);}
+    }
+
+    /** Draft only, for the independent accounting custodian. Same complete
+     * receipt membership and all-channel fence as the runtime wallet. */
+    public function accountingCrossDraft(PDO $sif,int $id,string $payment):array
+    {
+        if(PHP_SAPI!=='cli'||$id<1||$id>2147483647||!CourseReceiptOwnershipJournal::uuid($payment))
+            throw new \DomainException('Private accounting scope required');
+        self::strict($sif);$web=$this->fence->openWeb(false);self::strict($web);
+        $q=$web->prepare('SELECT DNI FROM inscripcions WHERE ID=?');
+        if(!$q->execute([$id])||count($rows=$q->fetchAll(PDO::FETCH_COLUMN))!==1
+            ||!is_string($rows[0])||trim($rows[0])==='')throw new \DomainException('REVIEW: accounting member unavailable');
+        $dni=$rows[0];$scope=StudentWalletFamilyEvidence::discover($web,$id,$dni);
+        $receipts=StudentWalletFamilyEvidence::accountingReceiptMembers($sif,[$id],false,$payment);
+        if(!isset($receipts[$payment]))throw new \DomainException('REVIEW: mixed receipt unavailable');
+        $ids=StudentWalletFamilyEvidence::accountingPlanIds([$id],$receipts);
+        $plan=StudentWalletFamilyEvidence::historicalReadPlan($web,$id,$dni,$ids,$scope);
+        $attempted=false;
+        try{
+            if(!$sif->beginTransaction()||!$web->beginTransaction())throw new \RuntimeException('Accounting draft locks unavailable');
+            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$plan['locks']);
+            foreach($plan['locks'] as $member){
+                $lock=$web->prepare('SELECT ID FROM inscripcions WHERE ID=? FOR UPDATE');
+                if(!$lock->execute([$member])||(string)$lock->fetchColumn()!==(string)$member||$lock->fetchColumn()!==false)
+                    throw new \DomainException('REVIEW: accounting member changed');
+            }
+            if($receipts!==StudentWalletFamilyEvidence::accountingReceiptMembers($sif,[$id],true,$payment)
+                ||$scope!==StudentWalletFamilyEvidence::discover($web,$id,$dni)
+                ||$plan!==StudentWalletFamilyEvidence::historicalReadPlan($web,$id,$dni,$ids,$scope))
+                throw new \DomainException('REVIEW: accounting receipt scope changed');
+            $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,$plan['representatives'],$plan['families']);
+            if(!$this->acquire($sif,$web,$baseline,$attempted))throw new \DomainException('REVIEW: accounting fence unavailable');
+            $read=new StudentWalletHistoricalReadEvidence(static function():array{
+                throw new \LogicException('Draft does not approve any receipt');
+            },$plan['shared'],$receipts,$plan['idpags']);
+            $coverage=AccountingReceiptOwnership::prepareCross($sif,$web,$payment,['enrollment_id'=>$id,'idpag'=>$plan['idpags'][$id]],$read);
+            if(!$this->fence->held($sif,$web,$baseline)||$scope!==StudentWalletFamilyEvidence::discover($web,$id,$dni)
+                ||$receipts!==StudentWalletFamilyEvidence::accountingReceiptMembers($sif,[$id],true,$payment)
+                ||$plan!==StudentWalletFamilyEvidence::historicalReadPlan($web,$id,$dni,$ids,$scope))
+                throw new \DomainException('REVIEW: accounting draft scope changed');
+            return ['status'=>'UNSIGNED_SCOPE','coverage_sha256'=>hash('sha256',json_encode($coverage,JSON_THROW_ON_ERROR)),
+                'coverage'=>$coverage];
+        }finally{$this->finish($sif,$web,$attempted);}
+    }
+
     /** Read the same locked evidence used by withdrawal transfers. No
      * destination consent/approval is inferred and no effect is committed. */
     public function walletSummary(PDO $sif,array $identity,int $id,string $dni):array
@@ -217,12 +296,16 @@ final class PendingRefundRuntimeOwner
         $ids=$discovered===null?[$id]:array_keys($discovered['members']);
         $gift=($discovered['owner']??null)==='REGAL';
         $history=$gift?$ids:StudentWalletFamilyEvidence::historyIds($sif,$ids);
+        $activeHistory=$gift?[$id]:StudentWalletFamilyEvidence::historyIds($sif,[$id],false,true);
+        $receiptMembers=$gift?[]:StudentWalletFamilyEvidence::accountingReceiptMembers($sif,$activeHistory);
+        $planIds=StudentWalletFamilyEvidence::accountingPlanIds($activeHistory,$receiptMembers);
+        $historicalPlan=$gift?null:StudentWalletFamilyEvidence::historicalReadPlan($web,$id,$dni,$planIds,$discovered);
         $attempted=false;
         try {
             if (!$sif->beginTransaction()||!$web->beginTransaction())
                 throw new \RuntimeException('FAC044 read transaction unavailable');
             if ($gift) SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
-            else StudentWalletFamilyEvidence::lockHistory($sif,$web,$ids,$history);
+            else StudentWalletFamilyEvidence::lockHistory($sif,$web,$ids,$history,$historicalPlan['locks']);
             if ($discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
                 throw new \DomainException('Wallet family changed');
             // No cash amounts are asserted for a gift redemption. Its
@@ -234,8 +317,12 @@ final class PendingRefundRuntimeOwner
                 return $result;
             }
             $config=self::withdrawalOwnerConfiguration();
-            $families=StudentWalletFamilyEvidence::baselineFamily($discovered);
-            $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,[$id],$families);
+            if ($activeHistory!==StudentWalletFamilyEvidence::historyIds($sif,[$id],true,true)
+                ||$receiptMembers!==StudentWalletFamilyEvidence::accountingReceiptMembers($sif,$activeHistory,true)
+                ||$historicalPlan!==StudentWalletFamilyEvidence::historicalReadPlan($web,$id,$dni,$planIds,$discovered))
+                throw new \DomainException('Historical wallet family changed');
+            $baseline=(new TransitionalEnrollmentPaymentProjection())->capturePreEffectBaseline($sif,$web,
+                $historicalPlan['representatives'],$historicalPlan['families']);
             $q=$web->prepare('SELECT ID FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? FOR UPDATE');
             if (!$q->execute([$id,$dni])||count($q->fetchAll(PDO::FETCH_COLUMN))!==1)
                 throw new \DomainException('Selected enrollment changed');
@@ -243,20 +330,38 @@ final class PendingRefundRuntimeOwner
                 throw new \DomainException('FAC044 all-channel fence unavailable');
             $cases=new PendingRefundCases($sif);
             $held=$cases->reservations($id);
-            // Direct family reads keep their native member evidence. An
-            // incoming lot needs the same live owner check as a new transfer.
-            $evidence=count($history)>count($ids)
-                ?StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline)
-                :($families===[]?CourseTermsFundEvidence::commercialEvidence($web,$config['providers'])
-                :StudentWalletFamilyEvidence::evidence($web,$config['providers'],$discovered));
+            // Use one live ownership path for direct and incoming lots.
+            // In particular a direct family receipt can have a current
+            // accounting certificate, not only a native Redsys certificate.
+            $evidence=new StudentWalletHistoricalReadEvidence(
+                static function(PDO $db,int $member,array $roots,?int $destination,StudentWalletHistoricalReadEvidence $read)
+                    use($web,$config,$baseline):array {
+                    $provider=StudentWalletFamilyEvidence::transferEvidence($web,$config['providers'],$baseline,false,$read);
+                    return $provider($db,$member,$roots,$destination);
+                },$historicalPlan['shared'],$receiptMembers,$historicalPlan['idpags'],$this->base);
             $snapshot=(new TransitionalEnrollmentFundSnapshot())->read($sif,$id,$evidence);
             $availability=PendingRefundCases::availabilityForLots($snapshot,$held);
             if ($availability['status']!=='CALCULATED') return StudentWalletSummary::review($id);
             $decisions=$cases->walletCaseAmounts($id,$identity['actor_id'],$dni,array_sum($held));
             if (!$this->fence->held($sif,$web,$baseline)
-                ||$discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni))
+                ||$discovered!==StudentWalletFamilyEvidence::discover($web,$id,$dni)
+                ||$activeHistory!==StudentWalletFamilyEvidence::historyIds($sif,[$id],true,true)
+                ||$receiptMembers!==StudentWalletFamilyEvidence::accountingReceiptMembers($sif,$activeHistory,true)
+                ||$historicalPlan!==StudentWalletFamilyEvidence::historicalReadPlan($web,$id,$dni,$planIds,$discovered))
                 throw new \DomainException('FAC044 read fence changed');
-            return StudentWalletSummary::project($id,$snapshot,$availability,$decisions);
+            $result=StudentWalletSummary::project($id,$snapshot,$availability,$decisions);
+            if ($result['status']==='CALCULATED') {
+                // An unsupported commercial member must not erase the independently
+                // verified wallet; the balance is optional evidence only.
+                try {
+                    $member=StudentWalletFamilyEvidence::lockedMember($web,$id,$baseline[$id]);
+                    $due=StudentEnrollmentBalanceRead::fromWallet($id,$member,$snapshot,$availability);
+                    if ($due!==null) $result['payment_balance']=$due;
+                } catch (\DomainException $error) { /* commercial proof not available */ }
+                if (!$this->fence->held($sif,$web,$baseline))
+                    throw new \DomainException('FAC044 read fence changed');
+            }
+            return $result;
         } finally { $this->finish($sif,$web,$attempted); }
     }
 

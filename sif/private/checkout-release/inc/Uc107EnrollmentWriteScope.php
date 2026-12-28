@@ -71,10 +71,17 @@ final class Uc107EnrollmentWriteScope
         $database = $store->databaseScope();
         $name = Uc107EnrollmentMutex::lockName($key, $database);
         if (!$store->acquire($name, $timeoutSeconds)) throw new RuntimeException('UC107_LOCK_UNAVAILABLE');
-        if ($journal === null && $automaticJournal && $store instanceof Uc107MysqliEnrollmentMutexStore) {
-            $journal = new Uc106EnrollmentAttemptJournal($database);
+        try {
+            if ($store instanceof Uc107MysqliEnrollmentMutexStore) {
+                $store->acquireCourseEdition($name,$identity);
+                if ($journal === null && $automaticJournal) $journal = new Uc106EnrollmentAttemptJournal($database);
+            }
+            return new self($store,$name,$database,$journal);
+        } catch (Throwable $failure) {
+            try {$store->release($name);}
+            catch (Throwable $cleanup) {throw new Uc107LockCleanupException($failure,$cleanup);}
+            throw $failure;
         }
-        return new self($store, $name, $database, $journal);
     }
 
     /** A proven replay must not create a second operational attempt or SMTP job. */

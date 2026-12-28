@@ -1,0 +1,14 @@
+# DEC-CUR010-ADMISSIO-TAULA-AUXILIAR-2026-12-28-01 · Barrera durable en taula auxiliar
+
+**ACORDADA expressament per Meriem el 28/12/2026:** «adapta el circuit CUR-010 perquè utilitzi la taula auxiliar en lloc de CUR010_ADMISSION_REQUEST i integra-ho amb el main, mantenint el mode transitori, sense activar cap flag i sense simulacions.»
+
+**SUPERADA PARCIALMENT** la ubicació física del marcador a la columna `curs.CUR010_ADMISSION_REQUEST` de la candidata de 25/12 i del runbook DEV de 28/12. Es conserva DEC-CUR010-INTRA-ECONOMIC-HMAC-2026-12-28-01, la connexió comuna, la serialització física, el root SIF i la seva recuperació, ACL, gates, destinataris QA i els propietaris/criteris PACK, GRUP, USOC i REGAL. No hi ha canvi fiscal.
+
+- `web_dev.intra_cur010_edition_admission`: clau primària exacta (ANY,MES,CURS), tipus i col·lacions derivats de curs i comprovats a readiness; REQUEST_ID char(32) ascii_bin no nul, CREATED_AT. Una fila = exclusió activa. Cap camp a curs ni còpia de dades. El coordinador INTRA manté el lease global i bloqueja el pare amb FOR UPDATE abans de reclamar/alliberar la fila auxiliar; els escriptors mantenen lectures FOR SHARE de pare i marcador. PAY verifica marcador exacte i readiness via l'API econòmica existent.
+- Inserció exclusiva, recuperació pel mateix request i DELETE condicionat pel request; no UPDATE del marcador ni supressió automàtica d'una operació incerta. Sense root acreditat o amb tots els ACK terminals, l'exclusió es pot alliberar. Readiness amb noms versionats, claus i definicions de triggers/rutines; no es qualifica un desplegament antic o mixt.
+- ACTIU/PENDENT ordinaris mantenen compatibilitat quan falta exclusivament la taula auxiliar, amb metadata i estat legacy exacte i ingress SIF/lease; ANUL·LAT i reobertura no. Si existeix la columna anterior, aturar i reconciliar, sense DROP automàtic ni ignorar-ne marcadors. Un error de permisos/esquema no és absència.
+- Alternatives descartades: columna a curs, marcar només en memòria, eliminar locks/triggers, convertir una simulació en execució, duplicar credencials o autoritats econòmiques. No s'autoritzen DDL hosting, flags ni GRANT.
+
+**DOCUMENTAT/IMPLEMENTAT:** coordinador INTRA, lector HMAC PAY, fence local, quatre candidats WEB, diagnòstic read-only i avisos. [Runbook](../../documentacio/07-operacio-i-desplegaments/CUR010-DEV-MIGRACIO-I-AVISOS-2026-12-28.md).
+
+**PROVAT:** PHP WASM lint dels quatre PHP de runtime; cinc contractes locals (admissió/compatibilitat, fence/recuperació, diagnòstics, UI, HMAC incloent marker), sintaxi JS PASS. No operacions reals ni simulació operativa. **NV:** DDL MySQL 8, permisos/definers, prova de concurrència entre sessions, HTTP/FTP, DEV/PRE/PROD. Migració manual DEV amb escriptors aturats i posterior verificació. NO GO físic d'anul·lació fins a aquests prerequisits.

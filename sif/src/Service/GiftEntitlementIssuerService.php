@@ -33,17 +33,21 @@ final class GiftEntitlementIssuerService
         string $actorId = 'redsys-gift-worker',
         bool $inInvoiceTransaction = false,
         bool $manualInstallmentCompletion = false,
-        bool $invoiceLinkCompletion = false
+        bool $invoiceLinkCompletion = false,
+        bool $externalCompletion = false
     ): array {
+        if($externalCompletion&&(!$inInvoiceTransaction||!$manualInstallmentCompletion||$invoiceLinkCompletion||$sourceChannel!=='RECONCILIATION'
+            ||(!ManualExternalTpvInvoiceReceipt::activeGift($db,(string)($invoiceResult['uuid_factura']??''),$dsOrder)&&!ManualExternalTpvFirstIssue::activeGift($db,(string)($invoiceResult['uuid_factura']??''),$dsOrder))))
+            throw SifException::conflict('Gift external completion requires its private bank owner');
         if ($invoiceLinkCompletion && (!$inInvoiceTransaction || !$manualInstallmentCompletion || $sourceChannel!=='REDSYS'
             || getenv('SIF_ENV')!=='development' || !ManualLinkedRuntime::fenceEnabled()
             || !is_string($invoiceResult['uuid_factura']??null)
             || !InvoicePaymentReservationGuard::isSettlingInvoice($invoiceResult['uuid_factura'],$dsOrder)))
             throw SifException::conflict('Gift invoice card completion requires its owning signed settlement');
-        if (!$invoiceLinkCompletion && $inInvoiceTransaction && ($sourceChannel !== 'INTRANET' || !ManualLinkedRuntime::active('SPECIALIST', true))) {
+        if (!$externalCompletion && !$invoiceLinkCompletion && $inInvoiceTransaction && ($sourceChannel !== 'INTRANET' || !ManualLinkedRuntime::active('SPECIALIST', true))) {
             throw new \LogicException('Gift invoice transaction requires the specialist runtime.');
         }
-        if ($manualInstallmentCompletion && !$invoiceLinkCompletion && (!$inInvoiceTransaction || $sourceChannel !== 'INTRANET'))
+        if (!$externalCompletion && $manualInstallmentCompletion && !$invoiceLinkCompletion && (!$inInvoiceTransaction || $sourceChannel !== 'INTRANET'))
             throw SifException::conflict('Gift installment completion requires its owning specialist transaction');
         if ($db->inTransaction() !== $inInvoiceTransaction) {
             throw new \LogicException('Gift entitlement issuance owns its transaction.');

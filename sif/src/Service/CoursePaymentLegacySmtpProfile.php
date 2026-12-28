@@ -102,23 +102,26 @@ final class CoursePaymentLegacySmtpProfile
         $username = strtolower(trim($parts[0]));
         $password = $parts[1];
         $senderName = trim($parts[2]);
+        $domain = substr(strrchr($username, '@') ?: '', 1);
+        $workspace = $domain === 'prisma.cat';
         if (filter_var($username, FILTER_VALIDATE_EMAIL) === false
             || strlen($username) > 190
-            || $password === '' || strlen($password) > 512
-            || trim($password) === ''
+            || !in_array($domain, ['prisma.cat','formacio.prisma.cat'],true)
+            || (!$workspace && (trim($password)==='' || strlen($password)>512))
             || $senderName === '' || strlen($senderName) > 255
             || strpbrk($raw, "\r\n\0") !== false) {
             throw SifException::conflict('Legacy course SMTP profile credentials invalid');
         }
 
+        // Match INTRANET MailConfig. PAY has its own private PHPMailer;
+        // never reuse a stale Workspace password or fall back to Comvive.
         return [
-            // Original Comvive SMTP transport (MailSMTPComvive.php):
-            // host/port/TLS are transport settings, NOT secret credentials.
-            'host' => 'prisma.cat',
+            'host' => $workspace ? 'smtp-relay.gmail.com' : 'formacio.prisma.cat',
             'port' => 587,
             'security' => 'tls',
-            'username' => $username,
-            'password' => $password,
+            'smtp_auth' => !$workspace,
+            'username' => $workspace ? '' : $username,
+            'password' => $workspace ? '' : $password,
             'from_email' => $username,
             'from_name' => $senderName,
             'reply_to' => $username,

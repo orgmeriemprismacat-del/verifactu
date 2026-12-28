@@ -80,7 +80,7 @@ final class IntranetCourseChangeCommand
         $fields=['version','kind','reason','notes','skip','price','fee','why','choice','partial','expected','paid'];
         if (array_key_exists('event_scope',$d)) {
             self::check(is_string($d['event_scope'])&&preg_match('/^[a-f0-9]{64}$/D',$d['event_scope'])===1
-                &&($d['fee']??null)===0&&($d['paid']??null)===0);
+                &&($d['fee']??null)===0);
             $fields[]='event_scope';
         }
         self::check(count($d)===count($fields)&&!array_diff($fields,array_keys($d)));
@@ -226,6 +226,7 @@ final class IntranetCourseChangeCommand
                     self::check(is_array($prep['scope']??null)&&hash_equals($job['request_hash'],
                         IntranetPaidCourseChangePreparation::digest($prep['scope'])));
                     $result+=self::completionFees($result,$stored,$prep['scope']);
+                    $result+=self::originalSurplus($request,$stored,$prep['scope']);
                 }
             }
         }
@@ -330,6 +331,42 @@ final class IntranetCourseChangeCommand
         if (($result['destination_price_cents']??null)!==$a['price']+$fee) return [];
         return ['course_price_cents'=>$a['price'],'fee_prior_cents'=>$a['fee_prior'],
             'fee_increment_cents'=>$a['fee_increment']];
+    }
+
+    /** Historical instructions only, never the current balance of an FAC044 case.
+     * Called after verified terminal receipt. Omit unbound legacy data. */
+    public static function originalSurplus(array $request,array $stored,array $scope):array
+    {
+        if (($stored['excess']??0)<=0) return [];
+        try {
+            $input=self::input(json_decode($request['reviewed_input'],true,16,JSON_THROW_ON_ERROR));
+            $draft=$input['draft'];$target=$input['target'];
+            if (!hash_equals($request['input_hash'],self::hash($input,$request['actor'],
+                (int)$request['source_id'],(int)$request['source_idpag']))
+                ||$scope['target_edition']!==[$target['year'],$target['month'],$target['course']]
+                ||$scope['paid_cents']!==$draft['paid']
+                ||$scope['destination_price_cents']!==$draft['price']+$draft['fee']) return [];
+            $excess=$draft['paid']-$scope['destination_price_cents'];
+            if ($excess<=0||$stored['excess']!==$excess) return [];
+            $choice=$draft['choice'];
+            $partial=in_array($choice,['REFUND_PART','REFUND_PART_HOLD'],true);
+            if ($partial?($draft['partial']<=0||$draft['partial']>=$excess):$draft['partial']!==0) return [];
+            $refund=$partial?$draft['partial']:($choice==='REFUND_ALL'?$excess:0);
+            $reserve=match($choice) {
+                'KEEP','REFUND_PART'=>$draft['fee']===0?$refund:null,
+                'LINK_HOLD','REFUND_PART_HOLD'=>$draft['fee']>0?$excess:null,
+                'REFUND_ALL','DECIDE_LATER'=>$excess,
+                default=>null,
+            };
+            if ($reserve===null||($stored['price']??null)!==$draft['price']
+                ||($stored['fee']??null)!==$draft['fee']||($stored['paid']??null)!==$draft['paid']
+                ||($stored['due']??null)!==-$excess||($stored['refund']??null)!==$refund
+                ||($stored['reserved_at_origin']??null)!==$reserve
+                ||($stored['destination_paid']??null)!==$draft['paid']-$reserve
+                ||($stored['kept_at_destination']??null)!==$excess-$reserve) return [];
+            return ['original_surplus'=>['choice'=>$choice,'excess'=>$excess,
+                'reserved'=>$reserve,'refund_requested'=>$refund,'kept'=>$excess-$reserve]];
+        } catch (Throwable) {return [];}
     }
 
     public static function projection(string $actor,int $id,string $dni):array
@@ -474,7 +511,7 @@ final class IntranetCourseChangeCommand
     public static function confirmationBlock(array $review):?string
     {
         $s=$review['source']??[];
-        if (!empty($review['target']['event'])&&!self::unpaidEvent($review)) return 'EVENT_QUOTE';
+        if (!empty($review['target']['event'])&&!self::eligibleEvent($review)) return 'EVENT_QUOTE';
         if (isset($s['pending_refund_case'])||($s['state']??null)==='X') return 'REFUND_HANDOFF';
         if (isset($s['change_progress'])) return 'PROGRESS_UNVERIFIED';
         if (isset($s['state'])&&!in_array($s['state'],['0','1'],true)) return 'SOURCE_STATE';
@@ -497,15 +534,24 @@ final class IntranetCourseChangeCommand
             &&($a['reserved_at_origin']??null)===$surplus
             &&($surplus===0
                 ? (($a['refund']??null)===0&&($a['treatment']??null)==='')
-                : ((($a['treatment']??null)==='decisio-pendent'&&($a['refund']??null)===0)
-                    ||(($a['treatment']??null)==='devolucio-total'&&($a['refund']??null)===$surplus)));
+                : ((in_array($a['treatment']??null,['decisio-pendent','reserva-vinculada'],true)&&($a['refund']??null)===0)
+                    ||(($a['treatment']??null)==='parcial-pendent'&&is_int($a['refund']??null)
+                    &&$a['refund']>0&&$a['refund']<$surplus)
+                ||(($a['treatment']??null)==='devolucio-total'&&($a['refund']??null)===$surplus)));
     }
 
-    private static function unpaidEvent(array $review):bool
+    private static function eligibleEvent(array $review):bool
     {
         $scope=$review['target']['event_scope']??null;
         $a=$review['review']??[];$source=$review['source']??[];
         $e=$source['economic_evidence']??[];
+        if (is_int($a['paid']??null)&&$a['paid']>0) {
+            return is_string($scope)&&preg_match('/^[a-f0-9]{64}$/D',$scope)===1
+                &&($a['fee']??null)===0&&($a['adjustment']??null)===0
+                &&($source['payment_attribution']??null)==='MATCH'
+                &&($e['incomplete']??null)===false
+                &&in_array($e['status']??null,['NO_DOCUMENTS','DOCUMENTS_ONLY'],true);
+        }
         return is_string($scope)&&preg_match('/^[a-f0-9]{64}$/D',$scope)===1
             &&($a['paid']??null)===0&&($a['fee']??null)===0&&($a['adjustment']??null)===0
             &&($e['status']??null)==='NO_DOCUMENTS'&&($e['rows']??null)===[]&&($e['incomplete']??null)===false
@@ -515,7 +561,7 @@ final class IntranetCourseChangeCommand
 
     public static function canConfirmEvidence(array $review):bool
     {
-        if (!empty($review['target']['event'])&&!self::unpaidEvent($review)) return false;
+        if (!empty($review['target']['event'])&&!self::eligibleEvent($review)) return false;
         $s=$review['source']??[];$e=$s['economic_evidence']??[];$a=$review['review']??[];
         require_once __DIR__.'/IntranetCourseChangeRefunds.php';
         $refunds=$s['refunds']??null;
@@ -587,7 +633,7 @@ final class IntranetCourseChangeCommand
                 });
         }
         if (isset($d['event_scope'])) {
-            self::check(!$unpaidFiscal&&$amounts['paid']===0&&$amounts['fee']===0&&$amounts['adjustment']===0);
+            self::check(!$unpaidFiscal&&$amounts['fee']===0&&$amounts['adjustment']===0);
         }
         if (($amounts['paid']??null)===0&&!$unpaidFiscal) {
             if ($job===null) {

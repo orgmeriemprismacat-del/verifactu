@@ -89,10 +89,19 @@ final class CanviCursMail
             $key = match ($tractament) {
                 'reserva','decisio-pendent' => $retorn===0 ? $tractament : throw new InvalidArgumentException('RETORN'),
                 'devolucio-total' => $retorn===-$pendent ? $tractament : throw new InvalidArgumentException('RETORN'),
+                'reserva-vinculada' => $despeses>0 && $retorn===0 && $displayPaid===$total ? 'decisio-pendent' : throw new InvalidArgumentException('RESERVA'),
+                'parcial-pendent' => $despeses>0 && $retorn>0 && $retorn<-$pendent ? 'decisio-pendent' : throw new InvalidArgumentException('RETORN'),
                 'devolucio-parcial' => $retorn>0 && $retorn<-$pendent ? $tractament : throw new InvalidArgumentException('RETORN'),
                 default => throw new InvalidArgumentException('Tractament')
             };
             $payment .= self::omplir($templates->getTemplate_Secretaria_CanviCurs_Pagament($key),$d);
+            if ($tractament==='reserva-vinculada') {
+                $payment.='<p>La reserva de '.$d['EXCES'].' queda vinculada a la nova inscripció. Es manté al cobrament original i no és un saldo disponible.</p>';
+            }
+            if ($tractament==='parcial-pendent') {
+                $payment.='<p>De l’excés reservat a la inscripció d’origen, s’ha proposat retornar '.$d['RETORN'].
+                    '. La devolució encara no s’ha efectuat. La resta, '.$d['RESTA'].', queda pendent de decisió.</p>';
+            }
         }
         $body = self::omplir($templates->getTemplate_Secretaria_CanviCurs_Alumne(),$d,['PAGAMENT'=>$payment,'CONDICIONS'=>$terms]);
         $subject = self::omplir($templates->getTemplate_Secretaria_CanviCurs_AssumpteAlumne(),$d,[],true);
@@ -214,6 +223,8 @@ final class CanviCursMail
             'reserva'=>$surplus>0&&$refund===0&&$reserved===0,
             'decisio-pendent'=>$surplus>0&&$refund===0&&$reserved===$surplus,
             'devolucio-total'=>$surplus>0&&$refund===$surplus&&$reserved===$refund,
+            'reserva-vinculada'=>$fee>0&&$surplus>0&&$refund===0&&$reserved===$surplus,
+            'parcial-pendent'=>$fee>0&&$refund>0&&$refund<$surplus&&$reserved===$surplus,
             'devolucio-parcial'=>$refund>0&&$refund<$surplus&&$reserved===$refund,
             default=>false,
         };

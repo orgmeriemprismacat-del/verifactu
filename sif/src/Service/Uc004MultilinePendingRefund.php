@@ -111,13 +111,17 @@ final class Uc004MultilinePendingRefund
      * same debtor. Lock all members before reading any fiscal account. */
     private static function batch(PDO $db,array $evidence,?string $anchor,string $actor,?int $version):array
     {
-        $parts=[];$members=[];$accounts=[];$cases=[];$anchorFound=$anchor===null;
-        self::need(($evidence['beneficiary']['type']??null)==='ENTITY'&&in_array($evidence['method'],['TRANSFERENCIA','REDSYS'],true));
+        $parts=[];$members=[];$accounts=[];$cases=[];$ownerRefs=[];$anchorFound=$anchor===null;
+        if(isset($evidence['redsys_origin']))IndependentInvoiceRefundLedger::assertTpvOrigin($db,$evidence);
+        self::need(in_array($evidence['beneficiary']['type']??null,['PERSON','ENTITY'],true)&&in_array($evidence['method'],['TRANSFERENCIA','REDSYS'],true));
         foreach($evidence['allocations'] as $part){
             $root=$part['uuid_factura'];$target='E:'.($part['uc004_entity_line']??'');
             self::need($part['source_enrollment_id']===null&&$part['owner_type']==='ENTITY'
-                &&$part['owner_ref']===$evidence['beneficiary']['ref']&&$part['ownership_basis']==='DIRECT'
-                &&$part['uuid_credit']===null&&count($part['origin_payment_uuids'])===1);
+                &&($part['ownership_basis']==='DIRECT'||$evidence['method']==='TRANSFERENCIA')
+                &&$part['uuid_credit']===null&&!isset($part['credit_ownership_bindings'])&&count($part['origin_payment_uuids'])===1);
+            IndependentInvoiceRefundLedger::assertOwnerRight($part,$evidence['beneficiary']);
+            if(isset($ownerRefs[$root]))self::need($ownerRefs[$root]===$part['owner_ref']);
+            $ownerRefs[$root]=$part['owner_ref'];
             $parts[$root][]=['target'=>$target,'charge_uuid'=>$part['origin_payment_uuids'][0],
                 'amount'=>Uc004MultilineEconomicPlan::cents($part['amount'])];
         }
@@ -146,11 +150,17 @@ final class Uc004MultilinePendingRefund
                 if($id===$anchor){self::need($v===$version);$anchorFound=true;}
                 [$c,$proof,$account]=self::scope($db,$id,$actor,$v);
                 self::need($proof['root']===$root&&$proof['target']===$target
-                    &&'NIF:'.strtoupper(trim($account['billing']['nif']))===$evidence['beneficiary']['ref']);
+                    &&'NIF:'.strtoupper(trim($account['billing']['nif']))===$ownerRefs[$root]);
                 $authorized=(int)$c['authorized_cents'];$confirmed=(int)$c['confirmed_cents'];
-                $due=$authorized-$confirmed;$amount=array_sum(array_column($targetSlices,'amount'));
+                $due=$authorized-$confirmed;
+                self::need($due>0&&(int)$c['reserved_cents']===$due);
+                $approval=self::one($db,"SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND version=2 AND action_name='uc004_entity_authorized' FOR UPDATE",[$id]);
+                $authorization=json_decode($approval['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+                self::need(($authorization['schema']??null)===self::SCHEMA&&($authorization['cents']??null)===$authorized);
+                $amount=array_sum(array_column($targetSlices,'amount'));
                 self::need($authorized===(int)$c['requested_cents']&&$amount>0&&$amount<=$due);
                 $accounts[$root]=$account;
+                $c['input_hash']=bin2hex($c['input_hash']);$c['origin_key']=bin2hex($c['origin_key']);
                 $cases[$id]=['case'=>$c,'root'=>$root,'target'=>$target,'parts'=>$targetSlices,'cents'=>$amount,'remaining'=>$due-$amount];
             }
             $parts[$root]=Uc004MultilineEconomicPlan::refundBatch($accounts[$root],$slices);
@@ -165,27 +175,23 @@ final class Uc004MultilinePendingRefund
      * holds its own reservation. Preview hashes include these case versions. */
     public static function lockMixedFlow(PDO $db,array $evidence,string $decision,string $actor):void
     {
-        self::need(preg_match('/^FAC044:([0-9a-f-]{36})$/D',$decision,$m)===1);
+        $cases=RefundRegistrationReservationScope::caseIds($decision,$evidence['allocations']);
         $ids=[];
-        foreach(InvoicePaymentLinkService::rows($db,'SELECT DISTINCT l.enrollment_id FROM pending_refund_lot l
-            JOIN pending_refund_access a ON a.case_id=l.case_id WHERE l.case_id=? AND a.actor_id=? AND a.can_manage=1',[$m[1],$actor]) as $r)
-            $ids[(int)$r['enrollment_id']]=true;
-        self::need($ids!==[]);
         foreach($evidence['allocations'] as $p){
+            if(RefundRegistrationSourceResolver::kind($p)==='USOC')$ids[$p['source_enrollment_id']]=true;
             $topology=Journal::discover($db,$p['uuid_factura']);
             if($topology!==null)foreach(Uc004MultilinePaymentOwner::memberIds($topology) as $id)$ids[$id]=true;
         }
-        ksort($ids,SORT_NUMERIC);
-        foreach(array_keys($ids) as $id)(new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
+        RefundRegistrationReservationScope::lockFlows($db,$cases,$actor,array_keys($ids));
     }
 
     public static function mixedScope(PDO $db,array $config,array $evidence,string $actor):array
     {
-        $entity=RefundRegistrationSourceResolver::subset($evidence,true);
+        $entity=RefundRegistrationSourceResolver::selectKind($evidence,'NATIVE');
         if($entity['allocations']===[])return [];
         self::need(self::available($config)&&getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')==='1'
             &&getenv('SIF_PENDING_REFUNDS_REGISTER_DEV')==='1'
-            &&RefundRegistrationSourceResolver::memberCents($evidence)>0&&$actor!=='');
+            &&$actor!=='');
         [, $parts,$cases]=self::batch($db,$entity,null,$actor,null);
         $result=[];
         foreach($cases as $id=>$item)$result[$id]=['case'=>$item['case'],'root'=>$item['root'],'target'=>$item['target'],
@@ -200,6 +206,8 @@ final class Uc004MultilinePendingRefund
         $proof=[];
         foreach($scope['cases']??[] as $id=>$item){
             $c=$item['case'];$remain=$item['remaining'];
+            self::need((int)$c['reserved_cents']===(int)$c['authorized_cents']-(int)$c['confirmed_cents']
+                &&$remain===(int)$c['reserved_cents']-$item['cents']&&$remain>=0);
             $refunds=array_values(array_filter($scope['parts'][$item['root']],static fn($r)=>$r['target']===$item['target']));
             $event=['schema'=>self::SCHEMA,'uuid_payment'=>$payment,'target'=>$item['target'],'refunds'=>$refunds,
                 'cents'=>$item['cents'],'evidence_id'=>$evidence['evidence_id'],'digest'=>$evidence['source_evidence_sha256']];
@@ -212,11 +220,14 @@ final class Uc004MultilinePendingRefund
 
     public static function verifyMixed(PDO $db,array $evidence,string $payment,array $proof):void
     {
-        $entity=RefundRegistrationSourceResolver::subset($evidence,true);
+        $entity=RefundRegistrationSourceResolver::selectKind($evidence,'NATIVE');
         if($entity['allocations']===[]){self::need($proof===[]);return;}
-        self::need($proof!==[]&&RefundRegistrationSourceResolver::memberCents($evidence)>0);
-        $actual=[];$expected=[];$roots=[];
+        self::need($proof!==[]);
+        $actual=[];$expected=[];$roots=[];$ownerRefs=[];
         foreach($entity['allocations'] as $part){
+            IndependentInvoiceRefundLedger::assertOwnerRight($part,$evidence['beneficiary']);
+            if(isset($ownerRefs[$part['uuid_factura']]))self::need($ownerRefs[$part['uuid_factura']]===$part['owner_ref']);
+            $ownerRefs[$part['uuid_factura']]=$part['owner_ref'];
             $key=$part['uuid_factura'].'|E:'.$part['uc004_entity_line'].'|'.$part['origin_payment_uuids'][0];
             self::need(!isset($expected[$key]));
             $expected[$key]=RefundRegistrationSourceResolver::cents($part['amount']);
@@ -231,6 +242,7 @@ final class Uc004MultilinePendingRefund
             $original=json_decode($origin['allocation_json'],true,16,JSON_THROW_ON_ERROR);
             self::need($original['root']===$item['root']&&$original['target']===$event['target']);
             $account=$roots[$item['root']]??=(new Journal())->account($db,$item['root']);
+            self::need('NIF:'.strtoupper(trim($account['billing']['nif']))===($ownerRefs[$item['root']]??null));
             $journalEvent=null;
             foreach($account['events'] as $e)if($e['kind']==='REFUND'&&$e['uuid']===$payment)$journalEvent=$e;
             self::need(is_array($journalEvent));
@@ -262,7 +274,11 @@ final class Uc004MultilinePendingRefund
                 $evidence=(new RefundRegistrationEvidenceSource($refundConfig))->load($id);
                 self::need($evidence['source_evidence_sha256']===$digest);
             }
-            return (new TransactionRunner($db))->run(function(PDO $tx)use($cmd,$actor,$case,$version,$action,$evidence):array{
+            return (new TransactionRunner($db))->run(function(PDO $tx)use($cmd,$actor,$case,$version,$action,$evidence,$refundConfig,$identity):array{
+                if($evidence!==null&&RefundRegistrationSourceResolver::specialist($evidence)['allocations']!==[])
+                    return Fac044SpecialistReceipt::handleLocked($tx,$refundConfig,$identity,$cmd,$evidence);
+                if(IndependentInvoicePendingRefund::ownsCase($tx,$case))
+                    return IndependentInvoicePendingRefund::handleLocked($tx,$cmd,$actor,$evidence);
                 if($action==='multiline_entity_authorize'){
                     [$c,$proof,$account]=self::scope($tx,$case,$actor,$version);
                     $authorized=(int)$c['authorized_cents'];$confirmed=(int)$c['confirmed_cents'];$requested=(int)$c['requested_cents'];
@@ -310,6 +326,7 @@ final class Uc004MultilinePendingRefund
     public static function projectionStatus(PDO $db,string $case,int $version,int $confirmed):string
     {
         try{
+            if(IndependentInvoicePendingRefund::ownsCase($db,$case))return IndependentInvoicePendingRefund::projectionStatus($db,$case,$version,$confirmed);
             $p=self::one($db,"SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND version=1 AND action_name='uc004_entity_review'",[$case]);
             $proof=json_decode($p['allocation_json'],true,16,JSON_THROW_ON_ERROR);
             $events=InvoicePaymentLinkService::rows($db,"SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND action_name='uc004_entity_return' AND version<=? ORDER BY version",[$case,$version]);

@@ -13,17 +13,18 @@ final class ManualGiftInvoicePayloadBuilder
         $this->giftPayloads = $giftPayloads ?? new LegacyGiftInvoicePayloadBuilder();
     }
 
-    public function buildFromSnapshot(array $snapshot, array $input, bool $specialistInstallments = false): array
+    public function buildFromSnapshot(array $snapshot, array $input, bool $specialistInstallments = false, ?ManualExternalTpvFirstIssue $external=null): array
     {
         $gift = $this->requiredArray($snapshot, 'gift');
         $giftId = $this->giftId($gift);
         $amount = $this->amount($this->required($input, ['amount', 'import', 'pagament'], 'payment amount'));
         $movementDate = $this->requiredString($input, ['movement_date', 'data_pag', 'dataPag'], 'movement_date');
-        $method = $this->method($this->optionalString($input, ['method'], 'TRANSFERENCIA'));
+        $method = $external===null?$this->method($this->optionalString($input, ['method'], 'TRANSFERENCIA')):'REDSYS';
+        if($external!==null&&(!$specialistInstallments||$amount!==$external->amount()||$movementDate!==$external->paymentInput()['movement_date']))throw SifException::conflict('Original external gift receipt differs');
         $reference = $this->optionalString($input, ['reference', 'referencia', 'referencia_bancaria']);
         $bank = $this->optionalString($input, ['bank', 'banc']);
 
-        $invoiceKey = $this->invoiceIdempotencyKey($method, $giftId, $amount, $movementDate, $reference, $bank);
+        $invoiceKey = $external===null?$this->invoiceIdempotencyKey($method, $giftId, $amount, $movementDate, $reference, $bank):$external->invoiceKey('INTRANET|EXTERNAL_TPV_FIRST|REGAL|');
         if (array_key_exists('manual_billing_confirmation', $input)) {
             $confirmation = $input['manual_billing_confirmation'];
             if (!is_array($confirmation) || ($confirmation['gift_id'] ?? null) !== $giftId
@@ -40,7 +41,7 @@ final class ManualGiftInvoicePayloadBuilder
         }
         $payload = $this->giftPayloads->build($snapshot);
         if ($specialistInstallments && $amount !== $this->amount($payload['totals']['total'] ?? null)) {
-            if ($method !== 'TRANSFERENCIA' || $reference === null || !in_array($bank, ['BBVA','CAIXA'], true)
+            if (($external===null&&($method !== 'TRANSFERENCIA' || $reference === null || !in_array($bank, ['BBVA','CAIXA'], true)))
                 || !isset($input['manual_billing_confirmation'])
                 || ManualLinkedSettlementPolicy::cents($amount) >= ManualLinkedSettlementPolicy::cents($payload['totals']['total'])) {
                 throw SifException::validation('Partial gift requires an exact specialist transfer below the original total');
@@ -52,7 +53,7 @@ final class ManualGiftInvoicePayloadBuilder
         $payload['idempotency_key'] = $invoiceKey;
         $payload['source_channel'] = 'INTRANET';
         $payload['created_by'] = $this->optionalString($input, ['created_by', 'user', 'usuari'], 'passar-pagaments-regal');
-        $payload['payment'] = $this->paymentBlock($invoiceKey, $amount, $movementDate, $method, $reference, $bank, $input);
+        $payload['payment'] = $external===null?$this->paymentBlock($invoiceKey, $amount, $movementDate, $method, $reference, $bank, $input):$external->paymentBlock(null);
 
         return $payload;
     }

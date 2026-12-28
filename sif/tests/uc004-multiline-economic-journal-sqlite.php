@@ -111,9 +111,11 @@ check($j->read($db,$invoice)['excess']['E:2']===0,'same mixed receipt closes onl
 $db->exec('CREATE TABLE pending_refund_event(case_id TEXT,version INTEGER,action_name TEXT,allocation_json TEXT)');
 $db->prepare("INSERT INTO pending_refund_event VALUES(?,1,'uc004_entity_review',?)")->execute([$jointCase,json_encode(['root'=>$invoice,'target'=>'E:2'])]);
 $jointEvidence=['environment'=>'development','evidence_id'=>str_repeat('a',64),'source_evidence_sha256'=>str_repeat('b',64),
-    'amount'=>'167.53','allocations'=>[
+    'amount'=>'167.53','method'=>'TRANSFERENCIA','beneficiary'=>['type'=>'PERSON','ref'=>'NIF:AUTHORIZED-PERSON'],'allocations'=>[
         ['uuid_factura'=>$invoice,'source_enrollment_id'=>11,'amount'=>'143.33'],
-        ['uuid_factura'=>$invoice,'source_enrollment_id'=>null,'uc004_entity_line'=>2,'amount'=>'24.20','origin_payment_uuids'=>[$root]],
+        ['uuid_factura'=>$invoice,'source_enrollment_id'=>null,'uc004_entity_line'=>2,'amount'=>'24.20','origin_payment_uuids'=>[$root],
+            'owner_type'=>'ENTITY','owner_ref'=>'NIF:'.strtoupper(trim($account['billing']['nif'])),'ownership_basis'=>'ASSIGNMENT',
+            'ownership_evidence_ref'=>'fixture-original','consent_evidence_ref'=>'fixture-assignment'],
     ]];
 $jointProof=['schema'=>'FAC044_UC004_ENTITY_LINE_V1','uuid_payment'=>$joint,'target'=>'E:2',
     'refunds'=>[$jointEvent['refunds'][0]],'cents'=>2420,'evidence_id'=>$jointEvidence['evidence_id'],'digest'=>$jointEvidence['source_evidence_sha256']];
@@ -121,6 +123,9 @@ $db->prepare("INSERT INTO pending_refund_event VALUES(?,3,'uc004_entity_return',
 $jointRecorded=[$jointCase=>['root'=>$invoice,'version'=>3,'event'=>$jointProof]];
 \Prisma\Sif\Service\Uc004MultilinePendingRefund::verifyMixed($db,$jointEvidence,$joint,$jointRecorded);
 check(true,'mixed refund replay proves exact entity case and journal alongside the enrollment exit');
+$wrongOwner=$jointEvidence;$wrongOwner['allocations'][1]['owner_ref']='NIF:FOREIGN';
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilinePendingRefund::verifyMixed($db,$wrongOwner,$joint,$jointRecorded),'mixed native receipt cannot change attested fiscal owner');
+
 $forged=$jointRecorded;$forged[$jointCase]['event']['cents']=2419;
 reject(fn()=>\Prisma\Sif\Service\Uc004MultilinePendingRefund::verifyMixed($db,$jointEvidence,$joint,$forged),'mixed refund cannot replay against a modified E approval');
 reject(fn()=>\Prisma\Sif\Service\Uc004MultilinePendingRefund::verifyMixed($db,$jointEvidence,$joint,[]),'mixed refund cannot omit the authorized entity case');
@@ -214,6 +219,19 @@ check(isset(\Prisma\Sif\Service\Uc004MultilineCommercialBinding::assertLinked($d
 reject(fn()=>\Prisma\Sif\Service\Uc004MultilineCommercialBinding::existingPartition($db,'shared-line',99,3499),'overlapping roots cannot exceed one commercial cent');
 $db->exec("UPDATE factura_linia SET SOURCE_ID=98 WHERE ID=97");
 reject(fn()=>\Prisma\Sif\Service\Uc004MultilineCommercialBinding::existingPartition($db,'shared-line',99,3500),'historical fiscal slice of another member rejected');
+// Two legacy materialized F1s without a native root may exactly
+// partition an existing commercial product. No duplicate obligation.
+$db->exec('SAVEPOINT legacy_only_partition');
+$db->exec('UPDATE factura_linia SET SOURCE_ID=99 WHERE ID=97');
+$historic2='00000000-0000-0000-0000-000000000096';
+$db->prepare("INSERT INTO factura VALUES(?,'historic2',NULL,'F1','A',0,'ISSUED','20.00')")->execute([$historic2]);
+$db->prepare("INSERT INTO factura_registres VALUES(?,'ALTA','{}')")->execute([$historic2]);
+$db->prepare("INSERT INTO factura_linia(ID,UUID_FACTURA,ORDRE,SOURCE_TYPE,SOURCE_ID,TOTAL) VALUES(96,?,1,'INSCRIPCIO',99,'20.00')")->execute([$historic2]);
+$db->exec("UPDATE operation_line_invoice_link SET FACTURA_LINE_ID=96 WHERE FACTURA_LINE_ID=99");
+$legacyPartition=\Prisma\Sif\Service\Uc004MultilineCommercialBinding::existingPartition($db,'shared-line',99,3500);
+check($legacyPartition[$historic]['effective']===1500&&$legacyPartition[$historic2]['effective']===2000,'exact historical-only PACK/GRUP roots conserve one product');
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineCommercialBinding::existingPartition($db,'shared-line',99,3499),'historical-only roots cannot duplicate capacity');
+$db->exec('ROLLBACK TO legacy_only_partition');$db->exec('RELEASE legacy_only_partition');
 $db->exec("DELETE FROM operation_line_invoice_link WHERE FACTURA_LINE_ID=97");
 $db->exec("DELETE FROM factura_linia WHERE ID=97");
 $db->exec("DELETE FROM factura_registres WHERE UUID_FACTURA='$historic'");
@@ -274,6 +292,20 @@ check(\Prisma\Sif\Service\Uc004MultilineCreditOwner::approvedCreditOwner($db,$ol
     'historical credit cannot acquire an unapproved physical receipt');
 check(\Prisma\Sif\Service\Uc004MultilineCreditOwner::approvedCreditOwner($db,array_replace($oldCredit,['HOLDER_NIF_CIF'=>'OTHER']),[$mixed])===null,
     'historical credit cannot change the approved holder');
+// USOC compensation is admitted only by frozen student binding and
+// complete accounting ownership, never via entity credit by shared IDPAG.
+$db->exec('CREATE TABLE uc004_multiline_usoc_binding(ID_INSC INT,UUID_FACTURA TEXT,SNAPSHOT_HASH TEXT,QUOTE_HASH TEXT,QUOTE_JSON TEXT)');
+$quotaAccount=['uuid'=>$other,'hash'=>str_repeat('c',64),'billing'=>['nif'=>'TEST-OWNER'],
+    'targets'=>['M:99'=>['idpag'=>199,'total'=>1000]],'state'=>['balances'=>['M:99'=>['total'=>1000]]]];
+$binding=['id'=>99,'idpag'=>199,'quote'=>['student_amount'=>'10.00','entity_amount'=>'70.00']];
+$db->prepare('INSERT INTO uc004_multiline_usoc_binding VALUES(?,?,?,?,?)')->execute([99,$other,$quotaAccount['hash'],(new PayloadIdempotencyValidator())->calculateHash($binding),json_encode($binding)]);
+$creditProof=['original_receipts'=>[$mixed]];
+\Prisma\Sif\Service\Uc004MultilineUsocQuota::assertCompensation($db,$quotaAccount,99,$oldCredit,$creditProof);
+check(true,'USOC student quota accepts only verified own monetary compensation');
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineUsocQuota::assertCompensation($db,$quotaAccount,99,array_replace($oldCredit,['HOLDER_TYPE'=>'ENTITY']),$creditProof),'USOC entity credit cannot pay student quota');
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineUsocQuota::assertCompensation($db,$quotaAccount,99,$oldCredit,['original_receipts'=>[$historic]]),'USOC compensation rejects changed original receipt owner proof');
+$changedQuota=$quotaAccount;$changedQuota['state']['balances']['M:99']['total']=999;
+reject(fn()=>\Prisma\Sif\Service\Uc004MultilineUsocQuota::assertCompensation($db,$changedQuota,99,$oldCredit,$creditProof),'USOC corrected student quota requires renewed approval');
 $db->rollBack();
 check((int)$db->query('SELECT COUNT(*) FROM uc004_multiline_economic_event')->fetchColumn()===0,'journal rolls back with native transaction');
 reject(fn()=>$j->read($db,$invoice),'journal cannot read changing scope outside transaction');

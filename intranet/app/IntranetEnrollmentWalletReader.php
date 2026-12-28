@@ -418,7 +418,31 @@ final class IntranetEnrollmentWalletReader
                 throw new UnexpectedValueException('Invalid SIF wallet amount');
             $metrics[$key]=$value;
         }
-        return ['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_ENROLLMENT_WALLET','status'=>$response['status'],
+        if ($response['status']==='CALCULATED') {
+            foreach (['original','retained','available','committed','undecided'] as $required)
+                if ($metrics[$required]===null) throw new UnexpectedValueException('Incomplete calculated wallet');
+            if ($metrics['available']>$metrics['retained']) throw new UnexpectedValueException('Invalid available wallet amount');
+        }
+        $out=['ok'=>true,'id'=>$id,'coverage'=>'SELECTED_ENROLLMENT_WALLET','status'=>$response['status'],
             'read_only'=>true,'metrics'=>$metrics];
+        if (array_key_exists('transfer_available_cents',$response)||array_key_exists('transfer_restriction',$response)) {
+            if ($response['status']!=='CALCULATED'||($response['transfer_available_cents']??null)!==0
+                ||($response['transfer_restriction']??null)!=='HISTORICAL_PROVENANCE_ONLY')
+                throw new UnexpectedValueException('Invalid historical wallet transfer restriction');
+            $out['transfer_available_cents']=0;
+            $out['transfer_restriction']='HISTORICAL_PROVENANCE_ONLY';
+        }
+        if ($response['status']==='CALCULATED'&&isset($response['payment_balance'])) {
+            require_once __DIR__.'/IntranetEnrollmentBalanceReader.php';
+            if (!is_array($response['payment_balance'])) throw new UnexpectedValueException('Invalid wallet balance');
+            $balance=IntranetEnrollmentBalanceReader::row($response['payment_balance'],$id,['SIF_VERIFIED']);
+            if ($metrics['retained']===null||$metrics['committed']===null||$metrics['undecided']===null
+                ||$balance['paid_cents']!==$metrics['retained']+$metrics['committed']+$metrics['undecided'])
+                throw new UnexpectedValueException('Inconsistent wallet balance');
+            $out['payment_balance']=$balance;
+        }
+        if ($response['status']==='REVIEW' && in_array($response['reason']??null,
+            ['OWNER_DISABLED','FENCE_DISABLED','EVIDENCE_UNRECONCILED'],true)) $out['reason']=$response['reason'];
+        return $out;
     }
 }

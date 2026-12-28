@@ -18,12 +18,28 @@ final class RefundRegistrationEvidenceVerifier
 
     public function verify(array $document, string $sourceBytes): array
     {
-        self::keys($document, [
-            'version', 'key_id', 'environment', 'external_refund_id', 'provider',
-            'method', 'reference', 'bank', 'status', 'amount', 'currency', 'settled_at',
-            'source_evidence_sha256', 'verified_by', 'verified_at', 'beneficiary',
-            'allocations', 'notification', 'signature',
-        ]);
+        self::assertEnvelopeFields($document, true);
+        $publicKey = $this->authorizedPublicKey($document);
+        if (!function_exists('sodium_crypto_sign_verify_detached')) {
+            throw SifException::unavailable('Refund evidence signature verification is unavailable');
+        }
+        $signature = is_string($document['signature']) ? base64_decode($document['signature'], true) : false;
+        $payload = $document;
+        unset($payload['signature']);
+        if ($signature === false || strlen($signature) !== SODIUM_CRYPTO_SIGN_BYTES
+            || !sodium_crypto_sign_verify_detached($signature, self::signingMessage($payload), $publicKey)) {
+            throw SifException::conflict('Refund evidence signature is invalid');
+        }
+        self::validatePayload($payload, $sourceBytes);
+        $payload['evidence_id'] = self::documentId($document);
+        return $payload;
+    }
+
+    /** Public-key policy only. The independent issuer can pin exactly the
+     * same provider, method and environment before asking a signer to sign.
+     * This method never proves an attestation or authorizes a payment. */
+    public function authorizedPublicKey(array $document): string
+    {
         $policy = $this->config['refund_registration'] ?? [];
         if (($policy['evidence_configuration_error'] ?? false) === true) {
             throw SifException::unavailable('Refund verification key configuration is unavailable');
@@ -40,18 +56,33 @@ final class RefundRegistrationEvidenceVerifier
             || !in_array($document['provider'], (array) ($key['providers'] ?? []), true)) {
             throw SifException::conflict('Refund evidence source is not authorized for this environment and method');
         }
-        if (!function_exists('sodium_crypto_sign_verify_detached')) {
-            throw SifException::unavailable('Refund evidence signature verification is unavailable');
-        }
-        $signature = is_string($document['signature']) ? base64_decode($document['signature'], true) : false;
         $publicKey = hex2bin($key['public_key_hex']);
-        $payload = $document;
-        unset($payload['signature']);
-        if ($signature === false || strlen($signature) !== SODIUM_CRYPTO_SIGN_BYTES
-            || $publicKey === false
-            || !sodium_crypto_sign_verify_detached($signature, self::signingMessage($payload), $publicKey)) {
-            throw SifException::conflict('Refund evidence signature is invalid');
-        }
+        if ($publicKey === false) throw SifException::conflict('Refund evidence public key is invalid');
+        return $publicKey;
+    }
+
+    private static function assertEnvelopeFields(array $document, bool $signed): void
+    {
+        $keys = [
+            'version', 'key_id', 'environment', 'external_refund_id', 'provider',
+            'method', 'reference', 'bank', 'status', 'amount', 'currency', 'settled_at',
+            'source_evidence_sha256', 'verified_by', 'verified_at', 'beneficiary',
+            'allocations', 'notification',
+        ];
+        if($signed)$keys[]='signature';
+        if(array_key_exists('redsys_origin',$document))$keys[]='redsys_origin';
+        self::keys($document,$keys);
+    }
+
+    /** Structural and money-contract validation only, shared with the
+     * external issuer. Never accepts unsigned evidence into custody. */
+    public static function validatePayload(array $payload, string $sourceBytes): void
+    {
+        self::assertEnvelopeFields($payload, false);
+        $environment=$payload['environment'];
+        if($payload['version']!==self::VERSION||!is_string($environment)||self::environment($environment)!==$environment)
+            throw SifException::conflict('Invalid refund attestation version or environment');
+        self::text($payload['key_id'],80);
         if ($payload['status'] !== 'SETTLED' || $payload['currency'] !== 'EUR'
             || !in_array($payload['method'], ['REDSYS', 'TRANSFERENCIA', 'MANUAL'], true)) {
             throw SifException::conflict('Refund evidence does not attest a settled EUR return');
@@ -82,6 +113,7 @@ final class RefundRegistrationEvidenceVerifier
             || count($payload['allocations']) < 1 || count($payload['allocations']) > 50) {
             throw SifException::validation('Refund evidence requires one to fifty source allocations');
         }
+        if(array_key_exists('redsys_origin',$payload))IndependentInvoiceRefundLedger::assertReceiptMethod($payload);
         $sum = 0;
         $seen = [];
         $creditBindingCount = 0;
@@ -93,16 +125,27 @@ final class RefundRegistrationEvidenceVerifier
             if (array_key_exists('credit_ownership_bindings', $part)) $partKeys[] = 'credit_ownership_bindings';
             $entityLine=array_key_exists('uc004_entity_line',$part);
             if($entityLine)$partKeys[]='uc004_entity_line';
+            $usoc=array_key_exists('usoc_entity_account',$part);
+            if($usoc)$partKeys[]='usoc_entity_account';
+            if(array_key_exists('uuid_application',$part))$partKeys[]='uuid_application';
+            if(array_key_exists('pending_refund_reservations',$part))$partKeys[]='pending_refund_reservations';
             self::keys($part, $partKeys);
             self::uuid($part['uuid_factura']);
             if($entityLine){
-                if($environment!=='development'||$part['source_enrollment_id']!==null||!is_int($part['uc004_entity_line'])||$part['uc004_entity_line']<2
-                    ||$part['owner_type']!=='ENTITY'||$part['ownership_basis']!=='DIRECT'
-                    ||$part['uuid_credit']!==null||isset($part['credit_ownership_bindings'])||!is_array($part['origin_payment_uuids'])||count($part['origin_payment_uuids'])!==1)
+                $indirect=isset($part['credit_ownership_bindings']);
+                if($environment!=='development'||$part['source_enrollment_id']!==null||!is_int($part['uc004_entity_line'])||$part['uc004_entity_line']<($indirect?1:2)
+                    ||!in_array($part['owner_type'],$indirect?['PERSON','ENTITY']:['ENTITY'],true)||(!$indirect&&$part['ownership_basis']!=='DIRECT'&&$payload['method']!=='TRANSFERENCIA')
+                    ||$part['uuid_credit']!==null||!is_array($part['origin_payment_uuids'])
+                    ||($indirect?(!is_array($part['credit_ownership_bindings'])||count($part['credit_ownership_bindings'])!==1):count($part['origin_payment_uuids'])!==1))
                     throw SifException::validation('UC004 entity line evidence must identify its own original receipt without enrollment');
             }elseif (!is_int($part['source_enrollment_id']) || $part['source_enrollment_id'] < 1) {
                 throw SifException::validation('Refund enrollment identity must be an exact positive integer');
             }
+            if($usoc&&($environment!=='development'||RefundRegistrationSourceResolver::kind($part)!=='USOC'
+                ||$part['owner_type']!=='ENTITY'||$part['uuid_credit']!==null
+                ||(isset($part['credit_ownership_bindings'])&&count($part['credit_ownership_bindings'])!==1)))
+                throw SifException::validation('USOC entity receipt requires independent entity account evidence');
+            $application=RefundRegistrationSourceResolver::applicationIdentity($part);
             $sum += self::cents($part['amount']);
             if (!is_array($part['origin_payment_uuids']) || !array_is_list($part['origin_payment_uuids'])
                 || count($part['origin_payment_uuids']) < 1 || count($part['origin_payment_uuids']) > 100) {
@@ -123,13 +166,20 @@ final class RefundRegistrationEvidenceVerifier
             elseif ($part['consent_evidence_ref'] !== null) self::text($part['consent_evidence_ref'], 160);
             if ($part['uuid_credit'] !== null) self::uuid($part['uuid_credit']);
             $creditBindingCount += self::creditOwnershipBindings($part, $beneficiary);
+            if(($entityLine||$usoc)&&isset($part['credit_ownership_bindings'])){
+                IndependentInvoiceRefundLedger::assertReceiptMethod($payload);
+                IndependentInvoiceRefundLedger::assertRights($part,$part['credit_ownership_bindings'][0],$beneficiary);
+            }
             if ($creditBindingCount > 100) throw SifException::validation('Refund evidence has too many intermediate credit ownership bindings');
             $identity = $entityLine
-                ? $part['uuid_factura'].'|E:'.$part['uc004_entity_line'].'|'.$part['origin_payment_uuids'][0]
-                : $part['uuid_factura'] . '|' . $part['source_enrollment_id'] . '|' . ($part['uuid_credit'] ?? 'DIRECT');
+                ? $part['uuid_factura'].'|E:'.$part['uc004_entity_line'].'|'.(isset($part['credit_ownership_bindings'])?$application:$part['origin_payment_uuids'][0])
+                : ($usoc?$part['uuid_factura'].'|USOC:'.$part['source_enrollment_id'].'|'.$application:$part['uuid_factura'] . '|' . $part['source_enrollment_id'] . '|' . ($part['uuid_credit'] ?? 'DIRECT'));
             if (isset($seen[$identity])) throw SifException::conflict('Refund source allocation is duplicated');
             $seen[$identity] = true;
         }
+        $selectors=RefundRegistrationReservationScope::selectors($payload['allocations']);
+        if($selectors['cases']!==[]&&($environment!=='development'||!in_array($payload['method'],['TRANSFERENCIA','REDSYS'],true)))
+            throw SifException::conflict('Signed FAC044 reserve selectors are only available in transitional DEV');
         if ($sum !== $total) throw SifException::conflict('Refund source allocations do not equal the settled amount');
         if ($payload['notification'] !== null) {
             if (!is_array($payload['notification'])) throw SifException::validation('Invalid refund notification contact');
@@ -140,8 +190,6 @@ final class RefundRegistrationEvidenceVerifier
             }
             self::text($payload['notification']['evidence_ref'], 160);
         }
-        $payload['evidence_id'] = self::documentId($document);
-        return $payload;
     }
 
     /** Optional signed rights over exact intermediate credits; never a fiscal-owner alias. */

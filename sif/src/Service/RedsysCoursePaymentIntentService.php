@@ -1070,10 +1070,12 @@ final class RedsysCoursePaymentIntentService
             if(getenv('SIF_ENV')==='development'&&ManualLinkedRuntime::fenceEnabled()&&count($claims)===1
                 &&($targets=\Prisma\Sif\Repository\Uc004MultilineEconomicJournal::discover($sifDb,$claims[0]['UUID_FACTURA']))!==null){
                 $uuid=$claims[0]['UUID_FACTURA'];
-                if(Uc004MultilinePaymentOwner::memberIds($targets)!==[$id])
-                    throw SifException::conflict('UC004 USOC student invoice requires its exact independent member');
-                $this->paymentFlowLocks->lockInscription($sifDb,$id);
+                $members=Uc004MultilinePaymentOwner::memberIds($targets);
+                if(!in_array($id,$members,true))throw SifException::conflict('UC004 USOC claim does not contain its student member');
+                SensitiveDiscountPaymentFence::lockAndAssertIds($sifDb,$members);
+                foreach($members as $member)TransitionalProjectionIngress::assertNoForeignOwner($sifDb,$member);
                 $account=(new \Prisma\Sif\Repository\Uc004MultilineEconomicJournal())->account($sifDb,$uuid);
+                if($account['targets']!==$targets)throw SifException::conflict('UC004 USOC member topology changed');
                 $snapshot['payment']=['idpag'=>$idpag,'amount'=>$this->amount($requestedCents),'contract_total'=>$price['student_amount'],
                     'paid_before'=>$this->amount($paidCents),'before_payment_invoice_uuid'=>$uuid,'uc004_student_collection'=>'V7'];
                 if($studentCents!==1000||$pendingCents!==$studentCents-$paidCents||$requestedCents>$pendingCents
@@ -1081,7 +1083,7 @@ final class RedsysCoursePaymentIntentService
                     throw SifException::conflict('UC004 USOC card quota requires exact independent outstanding balance');
                 Uc004MultilineUsocQuota::assertCardBinding($sifDb,$account,$id,$snapshot);
                 Uc004MultilineMemberAccount::assertMember($sifDb,$account,$id,$idpag,$studentCents,$paidCents);
-                Uc004MultilineWebProjection::assertCurrent($sifDb,$legacyDb,$account,$dsOrder);
+                Uc004MultilineWebProjection::assertCurrentStudent($sifDb,$legacyDb,$account,$id,$idpag,$paidCents,$dsOrder,$snapshot);
                 $this->assertRetiredEnrollmentOrdersStillUnpaid($sifDb,$idpag,$id);
                 $existing=$this->intentRecords->findByDsOrder($sifDb,$dsOrder,true);
                 $this->assertNoCompetingUnnotifiedCourseIntent($sifDb,$idpag,$id,'USOC_ALUMNE',$existing['UUID_INTENT']??null);
@@ -1519,5 +1521,6 @@ final class RedsysCoursePaymentIntentService
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
+
 
 

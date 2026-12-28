@@ -237,6 +237,19 @@ $ret=Graph::refundPayments(['refunds'=>[uuid(89)=>$foreignView]],99,[999],[uuid(
 assertSameValue($ret['allocations'],[$foreignAllocation]);
 echo "Native mixed-purchase refund: exact local partition, complete receipt, all missing/ambiguous local parts rejected: OK\n";
 
+// Same enrollment, different approved fiscal roots: the full UC028
+// receipt remains contextual while only the local invoice is included.
+$sameMember=$shared;
+$sameMember['refunds'][uuid(88)]['receipt_scope']['parts'][2]['source_enrollment_id']=101;
+$sameMember['refunds'][uuid(88)]['receipt_movements'][1]['ID_INSC_ORIGEN']=101;
+foreach(['receipt_movements','receipt_scope'] as $field)
+    $sameMember['credit_proof'][uuid(55)]['redemptions'][uuid(188)][$field]=$sameMember['refunds'][uuid(88)][$field];
+$read=Graph::refundPayments($sameMember,15,[101],[uuid(21)])[uuid(188)];
+assertSameValue($read['allocations'],[$nativeDirect['allocations'][0]]);
+assertSameValue($read['complete_allocations'],$nativeDirect['allocations']);
+assertSameValue(\Prisma\Sif\Service\RefundRegistrationMonetaryLineage::needsReceiptPartition($sameMember['refunds'][uuid(88)]['receipt_scope']),true);
+echo "Native mixed return same enrollment / separate fiscal roots: OK\n";
+
 // Old physical consumption without line can be read when its original
 // consumer names exactly one of the original immutable fiscal slices.
 $physical=uuid(90);$s1=uuid(91);$s2=uuid(92);

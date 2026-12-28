@@ -20,7 +20,7 @@ if (!process.env.PRISMA_JQUERY || !process.env.PRISMA_CHROMIUM) {
     console.log('V12 parity: static contracts PASS; browser fixture skipped (set PRISMA_JQUERY and PRISMA_CHROMIUM)');
 } else {
     const {chromium}=require('playwright');
-    const functions=js.slice(js.indexOf('function decorateStudent()'),js.indexOf('// One scoped summary per student.'));
+    const functions=js.slice(js.indexOf('function setV12OutlineIcon('),js.indexOf('// One scoped summary per student.'));
     const money=js.slice(js.indexOf('function moneyView('),js.indexOf('function academicTabs('));
     const row=(id)=>'<tr><td>I</td><td>2026</td><td>12</td><td>101</td><td><span>INSCRIT</span></td><td>Curs</td><td><button class="cns-academic-enrollment" id="info-academic-'+id+'">info</button><i class="cns-factura-hide" id="factura-'+id+'"></i></td><td class="d-none">I</td></tr>';
     const table=id=>'<div><table><tbody>'+row(id)+'</tbody></table></div>';

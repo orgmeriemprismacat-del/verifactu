@@ -133,3 +133,20 @@ for(const course of [6000,8000,10000]) for(const fee of [0,1500]) for(const paid
     assert.equal(paidFiscalWork(c,8),null);paidWorkChecks++;
 }
 console.log('PASS '+paidWorkChecks+' staged paid fiscal-work checks (no DOM/DB)');
+
+for(const part of [1,600,1499]){
+    const split=partition(12000,10500,'REFUND_PART_HOLD',part);
+    assert.equal(split.refund,part);
+    assert.equal(split.reserved_at_origin,1500);
+    assert.equal(split.destination_paid,10500);
+    assert.equal(split.kept_at_destination,0);
+}
+for(const part of [-1,0,1.2,1500,1501])assert.equal(partition(12000,10500,'REFUND_PART_HOLD',part),null);
+console.log('PASS partial refund proposal with full FAC044 hold');
+
+const linkedHold=partition(12000,10500,'LINK_HOLD',0);
+assert.equal(linkedHold.refund,0);
+assert.equal(linkedHold.destination_paid,10500);
+assert.equal(linkedHold.reserved_at_origin,1500);
+assert.equal(linkedHold.kept_at_destination,0);
+console.log('PASS linked hold without invoice overpayment');

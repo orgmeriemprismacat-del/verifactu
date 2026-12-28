@@ -83,10 +83,21 @@ final class RefundRegistrationMonetaryLineage
     private static function historicalRefundScope(array $case):array
     {
         $parts=[];
-        foreach((new RefundRegistrationSourceResolver())->receiptPlan($case['evidence'])['parts'] as $p)
-            $parts[]=array_intersect_key($p,array_flip(['uuid_factura','source_enrollment_id','amount','uuid_credit','uc004_entity_line']));
+        foreach((new RefundRegistrationSourceResolver())->receiptPlan($case['evidence'])['parts'] as $p){
+            $part=array_intersect_key($p,array_flip(['uuid_factura','source_enrollment_id','amount','uuid_credit','uc004_entity_line','usoc_entity_account','uuid_application']));
+            if(RefundRegistrationSourceResolver::kind($p)==='FREE')$part['independent_free']=true;
+            $parts[]=$part;
+        }
         return ['case_id'=>$case['case_id'],'evidence_hash'=>$case['evidence_hash'],
             'uuid_payment'=>$case['result']['uuid_payment'],'parts'=>$parts];
+    }
+
+    /** Multiple fiscal origins or credit/direct targets can share one member.
+     * Keep the full approved scope even when the enrollment ID is identical. */
+    public static function needsReceiptPartition(array $scope):bool
+    {
+        return count($scope['parts']??[])>1
+            ||isset($scope['parts'][0]['uc004_entity_line'])||isset($scope['parts'][0]['usoc_entity_account']);
     }
 
     /** Each cash debit must identify its complete committed UC028 receipt,
@@ -122,7 +133,7 @@ final class RefundRegistrationMonetaryLineage
             $result[$pay]=['record'=>$record,'payment'=>$payment,'allocations'=>$alloc,'receipt_movements'=>$moves,
                 'evidence_hash'=>$case['evidence_hash']];
             $scope=self::historicalRefundScope($case);
-            if(count(array_unique(array_column($scope['parts'],'source_enrollment_id')))>1)$result[$pay]['receipt_scope']=$scope;
+            if(self::needsReceiptPartition($scope))$result[$pay]['receipt_scope']=$scope;
             $seen[$pay]=true;
         }
         ksort($result);return $result;
@@ -517,6 +528,14 @@ final class RefundRegistrationMonetaryLineage
                     throw SifException::conflict('Historical compensation receipt differs');
                 $lots=self::rows($this->db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID FOR UPDATE',[$pay]);
                 $alloc=self::rows($this->db,'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID FOR UPDATE',[$pay]);
+                if($lots===[]){
+                    $independent=IndependentInvoiceCompensationOwner::verifyApplication($this->db,$p,$c,$alloc);
+                    if($independent!==null){
+                        $applied+=$gross;
+                        $apps[$pay]=['payment'=>$p,'allocations'=>$alloc,'movements'=>[],'independent_application'=>$independent];
+                        continue;
+                    }
+                }
                 if($this->recoverCompensation!==null&&$this->part['owner_type']==='HISTORICAL_OBSERVATION')
                     $alloc=HistoricalCompensationFiscalAttribution::allocationRecovery($this->db,$p,$lots,$alloc,$this->recoverCompensation)['rows'];
                 if($lots===[]||$alloc===[]||count($lots)>500||count($alloc)>500)

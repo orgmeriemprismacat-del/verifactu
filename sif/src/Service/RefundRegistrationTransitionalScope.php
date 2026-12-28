@@ -40,7 +40,7 @@ final class RefundRegistrationTransitionalScope
         }
         $parts=[];
         foreach($evidence['allocations']??[] as $part){
-            if(($part['source_enrollment_id']??null)===null)continue;
+            if(RefundRegistrationSourceResolver::kind($part)!=='MEMBER')continue;
             $parts[$part['uuid_factura'].'|'.$part['source_enrollment_id']]=$part;
         }
         foreach ($sources['lineage'] ?? [] as $identity=>$source) {

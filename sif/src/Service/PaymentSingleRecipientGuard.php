@@ -10,6 +10,8 @@ use Prisma\Sif\Exception\SifException;
  * DEC-UC088: one CHARGE may settle several invoices only for the same fiscal
  * recipient. Invoice IDs, the common IDPAG and the cardholder prove no such
  * identity. Compare the original SIF fiscal snapshots under the payment locks.
+ * Only a privately proved historical external receipt may use the exact
+ * in-transaction multifiscal partition. New WEB payments remain single-recipient.
  * Refunds and compensations keep their separate economic contracts.
  */
 final class PaymentSingleRecipientGuard
@@ -39,13 +41,19 @@ final class PaymentSingleRecipientGuard
             }
             $invoices[strtolower(trim($allocation['uuid_factura']))] = true;
         }
+        $historical=ManualExternalTpvInvoiceReceipt::activeRecipientMap($db,$payload);
         // A single invoice already has one frozen recipient. Do not impose a
         // new fiscal classification on old single-invoice receipt replays.
-        if (count($invoices) < 2) {
+        if ($historical===null && count($invoices) < 2) {
             return;
         }
         if (!$db->inTransaction()) {
             throw SifException::conflict('Multiple-invoice CHARGE requires locked fiscal recipients');
+        }
+        if($historical!==null){
+            $keys=array_keys($historical);sort($keys,SORT_STRING);
+            $actual=array_keys($invoices);sort($actual,SORT_STRING);
+            if($keys!==$actual)throw SifException::conflict('External multifiscal recipient partition differs');
         }
         ksort($invoices, SORT_STRING);
         $invoiceStmt = $db->prepare(
@@ -93,6 +101,10 @@ final class PaymentSingleRecipientGuard
                 $identifier = FiscalRecipientIdentificationBoundary::toAeatIdentifier($billing);
             } catch (SifException) {
                 throw SifException::conflict('CHARGE fiscal recipient identification requires reconciliation');
+            }
+            if($historical!==null){
+                if($identifier!==['NIF'=>$historical[$uuid]])throw SifException::conflict('External receipt fiscal recipient differs from authorized partition');
+                continue;
             }
             if ($recipient !== null && $recipient !== $identifier) {
                 throw SifException::conflict(

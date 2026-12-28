@@ -67,7 +67,8 @@ final class ManualIndependentHistoricalTpvService
         $q=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND ENGINE='InnoDB' AND TABLE_NAME IN ('manual_independent_tpv_reconciliation','payment_transaction','payment_allocation','payment_external_receipt_claim','factura')");
         if(!$q||(int)$q->fetchColumn()!==5)throw SifException::unavailable('Historical receipt custody unavailable');
         $order=$p['ds_order'];$invoice=$p['invoice_uuid'];
-        $lock=RedsysOrderCriticalSection::acquire($db,$order);
+        $normalized=ManualExternalTpvReceipt::acquireAliasLock($db,$order);
+        try{$lock=RedsysOrderCriticalSection::acquire($db,$order);
         try{
             $intent=InvoicePaymentLinkService::one($db,'SELECT SOURCE_TYPE,SOURCE_ID FROM redsys_payment_intent WHERE DS_ORDER=?',[$order]);
             if(($intent['SOURCE_TYPE']??null)===ManualIndependentTpvService::ISSUE){
@@ -78,7 +79,7 @@ final class ManualIndependentHistoricalTpvService
             if(getenv('SIF_MANUAL_INVOICE_PENDING_SETTLEMENT_DEV_ENABLED')!=='1')throw SifException::unavailable('Independent collection disabled');
             return InvoicePaymentReservationGuard::duringVerifiedSettlement($db,$invoice,$order,fn()=>(new TransactionRunner($db))->run(
             fn(PDO $tx)=>$this->locked($tx,$actor,$p,$apply)
-        ));}finally{RedsysOrderCriticalSection::release($db,$lock);}
+        ));}finally{RedsysOrderCriticalSection::release($db,$lock);}}finally{RedsysOrderCriticalSection::release($db,$normalized);}
     }
 
     /** The only historical issuance path here: reuse the already confirmed
@@ -188,6 +189,7 @@ final class ManualIndependentHistoricalTpvService
     private function issuePlan(PDO $db,array $p,?string $newInvoice=null):array
     {
         ManualIndependentHistoricalAuthorization::assertNotReserved($db,$p['ds_order']);
+        ManualExternalTpvReceipt::assertNotReserved($db,$p['ds_order'],$p['bank_reference'],$p['commercial_hash']);
         $i=InvoicePaymentLinkService::one($db,'SELECT * FROM redsys_payment_intent WHERE DS_ORDER=? FOR UPDATE',[$p['ds_order']]);
         if(!$i||$i['DS_ORDER']!==$p['ds_order']||$i['SOURCE_TYPE']!==ManualIndependentTpvService::ISSUE||$i['SOURCE_ID']!==$p['invoice_uuid']
             ||$i['IDPAG']!==null||$i['CURRENCY']!=='EUR'||$i['EXPECTED_AMOUNT']!==$p['amount']||$i['TERMINAL']!==$p['terminal']
@@ -269,6 +271,7 @@ final class ManualIndependentHistoricalTpvService
     {
         $order=$p['ds_order'];$invoice=$p['invoice_uuid'];
         ManualIndependentHistoricalAuthorization::assertNotReserved($db,$order);
+        ManualExternalTpvReceipt::assertNotReserved($db,$order,$p['bank_reference'],$p['commercial_hash']);
         $f=InvoicePaymentLinkService::one($db,'SELECT * FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
         if(!$f||$f['BILLING_NIF_CIF']!==$p['recipient_nif']||$p['movement_date']<$f['DATA_EMISSIO'])throw SifException::conflict('Independent recipient differs');
         (new ManualIndependentPendingPaymentScope())->assertOriginal($db,$f,$invoice);

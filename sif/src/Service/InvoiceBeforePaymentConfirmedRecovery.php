@@ -94,6 +94,7 @@ final class InvoiceBeforePaymentConfirmedRecovery
             'payment_registered'=>false,'emesa_abans_cobrament'=>1,'e_fact'=>(int)$f['E_FACT'],
             'selection'=>['ids'=>$ids,'count'=>count($ids)],
             'billing'=>['entity_id'=>$entityId,'responsible'=>$ctx['responsible_contact']??null]+$billing];
+        if(($ctx['line_schema']??null)===Uc004MultilineModel::SCHEMA)$result['projection_required']=true;
         $decisions = self::rows($db, "SELECT ACTOR_ID, CHANGESET_JSON FROM sif_audit_event
             WHERE RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=? AND ACTION='UC004_DIRECT_MAIL_DECISION'
             AND RESULT='SUCCEEDED' AND SOURCE_CHANNEL='INTRANET' AND SOURCE_ENVIRONMENT=? LIMIT 2", [$uuid,$environment]);

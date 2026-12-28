@@ -214,7 +214,10 @@ final class SharedInvoicePaymentLinkScope
             if($p['METODE']==='REDSYS'){
                 $order=$p['DS_ORDER'];
                 if(!is_string($order)||$order===''||isset($orders[$order]))throw SifException::conflict('Shared prior bank receipt is ambiguous');
-                $orders[$order]=$uuid;
+                if($p['SOURCE_CHANNEL']==='RECONCILIATION'){
+                    $external=ManualExternalTpvInvoiceReceipt::verified($db,$uuid);
+                    self::assertExternalPrior($external,$identity,$order);
+                }else $orders[$order]=$uuid;
             }elseif($p['SOURCE_CHANNEL']!=='INTRANET'||$p['DS_ORDER']!==null)
                 throw SifException::conflict('Shared original transfer requires native evidence');
         }
@@ -262,6 +265,14 @@ final class SharedInvoicePaymentLinkScope
         if($orders!==[])throw SifException::conflict('Shared confirmed card receipt has no original bank terminal');
         $receiptIds=array_keys($payments);sort($receiptIds,SORT_STRING);
         return ['ids'=>$receiptIds,'review'=>$review];
+    }
+
+    private static function assertExternalPrior(array $external,array $identity,string $order):void
+    {
+        $s=$external['plan']['scope'];
+        if($external['row']['PROJECTED_AT']===null||$external['proof']['ds_order']!==$order||($s['kind']??null)!==$identity['kind']
+            ||($s['uuid_operation']??null)!==$identity['uuid_operation']||($s['shared_idpag']??null)!==$identity['shared_idpag'])
+            throw SifException::conflict('External shared receipt has no reconciled original owner');
     }
 
     public static function blockOriginal(PDO $db,array $scope,bool $existing,string $actor):void

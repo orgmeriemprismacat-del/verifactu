@@ -65,6 +65,51 @@ final class Uc004MultilineUsocQuota
             throw SifException::conflict('UC004 funded student requires its USOC receipt owner');
     }
 
+    /** A sibling funded member does not authorize or block the current
+     * unrelated receipt. Validate its immutable binding without consuming it. */
+    public static function siblingBinding(PDO $db,array $account,int $id):?array
+    {
+        $proof=self::binding($db,$account,$id);
+        if($proof!==null&&($account['targets']['M:'.$id]['total']??null)!==Uc004MultilineEconomicPlan::cents($proof['quote']['student_amount']??null))
+            throw SifException::conflict('UC004 sibling financing quota changed');
+        return $proof;
+    }
+
+    /** Only the student's own approved monetary credit may satisfy the
+     * frozen student quota. Never send the entity quota through this route. */
+    public static function assertCompensation(PDO $db,array $account,int $id,array $credit,array $proof):void
+    {
+        $binding=self::binding($db,$account,$id);
+        if($binding===null)return;
+        $t=$account['targets']['M:'.$id];
+        $norm=static fn($v)=>strtoupper((string)preg_replace('/[\s.\-]/u','',(string)$v));
+        if($credit['HOLDER_TYPE']!=='PERSON'||empty($credit['HOLDER_NIF_CIF'])
+            ||$norm($credit['HOLDER_NIF_CIF'])!==$norm($account['billing']['nif'])
+            ||$t['total']!==Uc004MultilineEconomicPlan::cents($binding['quote']['student_amount'])
+            ||$account['state']['balances']['M:'.$id]['total']!==$t['total']
+            ||Uc004MultilineCreditOwner::approvedCreditOwner($db,$credit,$proof['original_receipts'])===null)
+            throw SifException::conflict('UC004 USOC compensation requires approved student credit and unchanged quota');
+    }
+
+    /** At this point the account journal and the physical fund lots were
+     * verified. Re-check the approved credit provenance on recovery too. */
+    private static function qualifyingReceipt(PDO $db,array $account,int $id):?string
+    {
+        $key='M:'.$id;$receipt=null;
+        foreach($account['events'] as $event){
+            if(!isset($event['allocations'][$key]))continue;
+            if($event['kind']==='CHARGE')$receipt=$event['uuid'];
+            elseif($event['kind']==='COMPENSATION'){
+                $credit=InvoicePaymentLinkService::one($db,'SELECT * FROM credit_balance WHERE UUID_CREDIT=? FOR UPDATE',[$event['credit_uuid']]);
+                if(!$credit)throw SifException::conflict('UC004 USOC compensation credit disappeared');
+                $proof=RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$credit);
+                self::assertCompensation($db,$account,$id,$credit,$proof);
+                $receipt=$event['uuid'];
+            }
+        }
+        return $receipt;
+    }
+
     public static function verify(PDO $sif,PDO $web,array $account,int $id,bool $allowCreate):array
     {
         if(!$sif->inTransaction())throw SifException::conflict('UC004 USOC binding needs FLOW transaction');
@@ -104,8 +149,7 @@ final class Uc004MultilineUsocQuota
             $cases->requireForEntityInvoice($db,$id,$idpag,$account['uuid'],$quote['student_amount'],$quote['entity_amount']);
             (new UsocCaseReconciler($cases))->reconcile($db,$id,$idpag);
         }elseif($state['unchanged']&&$state['status']==='PAID'){
-            $receipt=null;
-            foreach($account['events'] as $event)if($event['kind']==='CHARGE'&&isset($event['allocations'][$key]))$receipt=$event['uuid'];
+            $receipt=self::qualifyingReceipt($db,$account,$id);
             if($receipt===null)throw SifException::conflict('UC004 funded quota lacks real collected receipt');
             $cases->recordStudentInvoice($db,$id,$idpag,$account['uuid'],$quote['student_amount'],$quote['entity_amount'],$receipt);
         }
@@ -118,7 +162,12 @@ final class Uc004MultilineUsocQuota
         $uuid=$case['UUID_STUDENT_INVOICE']??null;
         if(!is_string($uuid)||$uuid==='')throw SifException::conflict('USOC student financing invoice unavailable');
         if(Journal::discover($db,$uuid)===null)return null;
-        return self::state(Journal::snapshot($db,$uuid),$case);
+        $account=Journal::snapshot($db,$uuid);
+        $proof=self::binding($db,$account,(int)($case['ID_INSC']??0));
+        if($proof===null||Uc004MultilineEconomicPlan::cents($proof['quote']['student_amount']??null)!==Uc004MultilineEconomicPlan::cents($case['STUDENT_AMOUNT']??null)
+            ||Uc004MultilineEconomicPlan::cents($proof['quote']['entity_amount']??null)!==Uc004MultilineEconomicPlan::cents($case['ENTITY_AMOUNT']??null))
+            throw SifException::conflict('UC004 financing case does not match approved quota binding');
+        return self::state($account,$case);
     }
 
     /** Pure boundary also used by the customer account and withdrawal readers. */

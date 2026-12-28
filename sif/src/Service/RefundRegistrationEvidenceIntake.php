@@ -13,6 +13,30 @@ final class RefundRegistrationEvidenceIntake
 {
     public function __construct(private array $config) {}
 
+    /** One validator for both staged HTTP and CLI; never rewrite a signed
+     * envelope or synthesize a reservation/application selector. */
+    public function inspect(array $document,string $source):array
+    {
+        $verified=(new RefundRegistrationEvidenceVerifier($this->config))->verify($document,$source);
+        $plan=(new RefundRegistrationSourceResolver())->receiptPlan($verified);
+        if(($this->config['refund_registration']['transitional_only']??false)===true)
+            RefundRegistrationTransitionalScope::assertPlan($verified,$plan);
+        elseif(RefundRegistrationReservationScope::selectors($plan['parts'])['cases']!==[])
+            throw SifException::conflict('Signed FAC044 reserve selectors require the transitional boundary');
+        return $verified;
+    }
+
+    /** Counts only: no case identifiers, lots or beneficiary data leave
+     * private custody in the import response/audit summary. */
+    public static function selectorSummary(array $verified):array
+    {
+        $scope=RefundRegistrationReservationScope::selectors($verified['allocations']);
+        return ['member_case_count'=>count($scope['cases']),
+            'member_part_count'=>count($scope['parts']),
+            'usoc_entity_parts'=>count(RefundRegistrationSourceResolver::selectKind($verified,'USOC')['allocations']),
+            'credit_application_parts'=>count(array_filter($verified['allocations'],static fn($p)=>isset($p['uuid_application'])))];
+    }
+
     /** Only a separately authorized DEV/TEST operator can import a staged signed envelope. */
     public function authorizeHttp(array $actor): string
     {
@@ -61,8 +85,7 @@ final class RefundRegistrationEvidenceIntake
             throw SifException::conflict('Staged refund attestation does not match its identifier');
         }
         $source = RefundRegistrationEvidenceSource::readPrivateFile($stage . '/' . $id . '.source', 4 * 1024 * 1024);
-        $verified = (new RefundRegistrationEvidenceVerifier($this->config))->verify($document, $source);
-        RefundRegistrationTransitionalScope::assertPlan($verified, (new RefundRegistrationSourceResolver())->receiptPlan($verified));
+        $verified=$this->inspect($document,$source);
         return [$document, $source];
     }
 
@@ -76,7 +99,7 @@ final class RefundRegistrationEvidenceIntake
         $error = null;
         try {
             [$document, $source] = $read();
-            $verified = (new RefundRegistrationEvidenceVerifier($this->config))->verify($document, $source);
+            $verified=$this->inspect($document,$source);
             $environment = strtoupper($verified['environment']);
             if ($environment !== ($audit['source_environment'] ?? null)) {
                 throw SifException::conflict('Refund intake environment differs from audit context');
@@ -85,7 +108,6 @@ final class RefundRegistrationEvidenceIntake
             $lock = RefundRegistrationReceiptClaim::acquire($db, $environment, $digest);
             $result = $gateway->runStarted($attempt, function (PDO $tx) use ($audit, $document, $source, $verified, $environment, $digest): array {
                 if (($this->config['refund_registration']['transitional_only'] ?? false) === true) {
-                    RefundRegistrationTransitionalScope::assertPlan($verified, (new RefundRegistrationSourceResolver())->receiptPlan($verified));
                     $previous = RefundRegistrationReceiptClaim::imported($tx, $environment, $digest);
                     if ($previous !== null) {
                         if (!hash_equals($previous, $verified['evidence_id'])) {
@@ -95,7 +117,7 @@ final class RefundRegistrationEvidenceIntake
                         return (new RefundRegistrationEvidenceSource($this->config))->import($document, $source);
                     }
                 }
-                return $this->publish($tx, $audit, $document, $source);
+                return $this->publish($tx, $audit, $document, $source,$verified);
             });
         } catch (\Throwable $e) {
             $error = $e;
@@ -111,7 +133,7 @@ final class RefundRegistrationEvidenceIntake
     }
 
     /** Shared CLI and HTTP audit contract, inside the existing gateway transaction. */
-    private function publish(PDO $db, array $audit, array $document, string $source): array
+    private function publish(PDO $db, array $audit, array $document, string $source,array $verified): array
     {
         if (!$db->inTransaction()) throw new \LogicException('Refund evidence intake requires a transaction');
         $result = (new RefundRegistrationEvidenceSource($this->config))->import($document, $source);
@@ -120,7 +142,7 @@ final class RefundRegistrationEvidenceIntake
             'resource_type' => 'REFUND_EVIDENCE', 'resource_id' => $result['evidence_id'],
             'changeset' => ['version' => RefundRegistrationEvidenceVerifier::VERSION,
                 'evidence_id' => $result['evidence_id'], 'source_sha256' => hash('sha256', $source),
-                'key_id' => $document['key_id'], 'creates_payment' => false],
+                'key_id' => $document['key_id'], 'selectors'=>self::selectorSummary($verified), 'creates_payment' => false],
         ]));
         return $result;
     }

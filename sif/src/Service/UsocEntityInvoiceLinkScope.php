@@ -30,12 +30,14 @@ final class UsocEntityInvoiceLinkScope
             ||$enrollment['USOC_PAYMENT_MODEL']!==UsocCheckoutModelPolicy::ENTITY_FINANCING
             ||!in_array($enrollment['DATA_BAIXA'],[null,'','0000-00-00','0000-00-00 00:00:00'],true))throw SifException::conflict('USOC entity WEB scope changed');
         $student=$case['UUID_STUDENT_INVOICE'];
+        $nativeStudent=Uc004MultilineUsocQuota::student($db,$case);
         $headers=[];
         $uuids=[$invoice,$student];sort($uuids,SORT_STRING);
         foreach($uuids as $uuid){
             $headers[$uuid]=InvoicePaymentLinkService::one($db,'SELECT UUID_FACTURA,TOTAL,ESTAT_FACTURA,ESTAT_COBRAMENT,TIPUS_FACTURA,TIPUS_SERIE,IDEMPOTENCY_KEY FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
-            if(!$headers[$uuid]||$headers[$uuid]['ESTAT_FACTURA']!=='ISSUED'||$headers[$uuid]['TIPUS_FACTURA']!=='F1'||$headers[$uuid]['TIPUS_SERIE']!=='A'
-                ||InvoicePaymentLinkService::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? FOR UPDATE',[$uuid]))throw SifException::conflict('USOC fiscal scope requires reconciliation');
+            $nativeLeg=$uuid===$student&&$nativeStudent!==null;
+            if(!$headers[$uuid]||!in_array($headers[$uuid]['ESTAT_FACTURA'],$nativeLeg?['ISSUED','RECTIFIED']:['ISSUED'],true)||$headers[$uuid]['TIPUS_FACTURA']!=='F1'||$headers[$uuid]['TIPUS_SERIE']!=='A'
+                ||(!$nativeLeg&&InvoicePaymentLinkService::rows($db,'SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? FOR UPDATE',[$uuid])))throw SifException::conflict('USOC fiscal scope requires reconciliation');
         }
         $f=(new InvoiceDocumentSnapshotRepository())->loadFrozen($db,$invoice);
         $rels=InvoicePaymentLinkService::rows($db,'SELECT SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,IDPAG,VISIBLE_ALUMNE FROM fact_rels WHERE UUID_FACTURA=? FOR UPDATE',[$invoice]);
@@ -47,17 +49,27 @@ final class UsocEntityInvoiceLinkScope
         if(count($rels)!==1||!is_array($frozen)||count($frozen)!==1||!self::matchesRelation($rels[0],$id,$idpag)||!self::matchesRelation(array_change_key_case($frozen[0],CASE_UPPER),$id,$idpag)
             ||!$line||$line['SOURCE_TYPE']!=='INSCRIPCIO'||(int)$line['SOURCE_ID']!==$id||self::cents($line['TOTAL'])!==$total
             ||self::cents($headers[$invoice]['TOTAL'])!==$total||self::cents($f['payload']['totals']['total']??null)!==$total
-            ||$headers[$student]['ESTAT_COBRAMENT']!=='PAID'
-            ||(!$studentAggregate&&(self::cents($headers[$student]['TOTAL'])!==self::cents($case['STUDENT_AMOUNT'])
-                ||self::cents((new ConfirmedInvoicePaymentBalanceReader())->totalForInvoice($db,$student))!==self::cents($case['STUDENT_AMOUNT']))))
+            ||($nativeStudent!==null?(!$nativeStudent['unchanged']||$nativeStudent['status']!=='PAID'):
+                ($headers[$student]['ESTAT_COBRAMENT']!=='PAID'
+                ||(!$studentAggregate&&(self::cents($headers[$student]['TOTAL'])!==self::cents($case['STUDENT_AMOUNT'])
+                ||self::cents((new ConfirmedInvoicePaymentBalanceReader())->totalForInvoice($db,$student))!==self::cents($case['STUDENT_AMOUNT']))))))
             throw SifException::conflict('USOC payer allocation or frozen fiscal evidence differs');
         // Lock the allocation ledger, refuse refunds/compensations/unknown states.
         $paid=0;
         foreach(InvoicePaymentLinkService::rows($db,'SELECT p.UUID_PAYMENT,p.IDPAG,p.IMPORT AS PAYMENT_TOTAL,p.ESTAT,p.TIPUS_MOVIMENT,a.IMPORT_ASSIGNAT,a.TIPUS_ASSIGNACIO,
             (SELECT COUNT(*) FROM payment_allocation b WHERE b.UUID_PAYMENT=p.UUID_PAYMENT) AS PAYMENT_ALLOCATION_COUNT
             FROM payment_allocation a JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT WHERE a.UUID_FACTURA=? FOR UPDATE',[$invoice]) as $p){
-            self::assertEntityPriorReceipt($p);
-            if(InvoicePaymentLinkService::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=? LIMIT 1 FOR UPDATE',[$p['UUID_PAYMENT']]))
+            $joint=$p['TIPUS_MOVIMENT']==='CHARGE'?ManualExternalTpvInvoiceReceipt::entityScope($db,$p['UUID_PAYMENT'],$invoice,self::KIND):null;
+            if($joint!==null){
+                if($joint['case_uuid']!==$case['UUID_CASE'])throw SifException::conflict('USOC joint entity ownership differs');
+                $p['PAYMENT_TOTAL']=$p['IMPORT_ASSIGNAT'];$p['PAYMENT_ALLOCATION_COUNT']=1;
+            }
+            if($p['TIPUS_MOVIMENT']==='COMPENSATION'){
+                $proof=IndependentInvoiceCompensationOwner::prior($db,$p['UUID_PAYMENT']);
+                if($proof['kind']!==self::KIND||$proof['invoice']!==$invoice||$proof['case']!==$case['UUID_CASE']
+                    ||$proof['cents']!==self::cents($p['IMPORT_ASSIGNAT']))throw SifException::conflict('USOC entity compensation ownership differs');
+            }else self::assertEntityPriorReceipt($p);
+            if(InvoicePaymentLinkService::rows($db,'SELECT UUID_MOVEMENT FROM enrollment_fund_movement WHERE UUID_PAYMENT=?'.($joint!==null?' AND UUID_FACTURA=?':'').' LIMIT 1 FOR UPDATE',$joint!==null?[$p['UUID_PAYMENT'],$invoice]:[$p['UUID_PAYMENT']]))
                 throw SifException::conflict('USOC entity receipt has student fund allocation');
             $paid+=self::cents($p['IMPORT_ASSIGNAT']);
         }

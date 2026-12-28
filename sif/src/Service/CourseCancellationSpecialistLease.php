@@ -25,6 +25,23 @@ final class CourseCancellationSpecialistLease
         return $q;
     }
 
+    /** Called under already verified edition leases, also in HMAC mode
+     * where the lease belongs to the remote INTRA session. Require the exact
+     * root marker and reject a sibling's orphaned marker before any effect. */
+    public static function assertMarkers(PDO $web,array $scope,string $root,string $request):void
+    {
+        if ($web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
+            || !is_array($scope['editions']??null)||!in_array($root,$scope['editions'],true)
+            || !preg_match('/^[a-f0-9]{32}$/D',$request))
+            throw new \DomainException('CUR010 specialist marker scope unavailable');
+        foreach ($scope['editions'] as $edition) {
+            Roots::editionLock($edition);
+            $rows=self::q($web,'SELECT a.REQUEST_ID FROM curs c LEFT JOIN intra_cur010_edition_admission a ON a.`ANY`=c.`ANY` AND a.MES=c.MES AND a.CURS=c.CURS WHERE c.`ANY`=? AND c.MES=? AND c.CURS=?',explode(':',$edition,3))->fetchAll(PDO::FETCH_COLUMN);
+            if ($rows!==[$edition===$root?$request:null])
+                throw new \DomainException('CUR010 specialist edition admission pending',409);
+        }
+    }
+
     private static function number(mixed $v):int
     {
         if ((!is_int($v)&&!is_string($v)) || !preg_match('/^[1-9][0-9]{0,9}$/D',(string)$v)
@@ -186,6 +203,7 @@ final class CourseCancellationSpecialistLease
                 foreach ([$root,...array_keys($locks)] as $name)
                     if ((string)self::q($sif,'SELECT IS_USED_LOCK(?)',[$name])->fetchColumn()!==(string)$session) return false;
                 $webLease->checkpoint();
+                self::assertMarkers($web,$original,$binding['edition_id'],$binding['operation_id']);
                 return self::load($web,$binding)===$original;
             };
             if (!$current()) throw new \DomainException('CUR010 specialist commercial graph changed');

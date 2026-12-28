@@ -357,7 +357,7 @@ $(function() {
             afegirTextModalSuccess(
                 (response.idempotency_reused ? 'S’ha recuperat la factura ' : "S'ha emès la factura ") + String(response.num_visible || '') +
                 (response.idempotency_reused ? '. No s’ha duplicat.' : ' i queda pendent de cobrament.') +
-                (response.mail_delivery?.status==='QUEUED' ? ' Correu reservat.' : response.mail_delivery?.status==='REVIEW_REQUIRED' ? ' Cal revisar l’estat del correu.' : ' Sense enviament de correu.')
+                ' ' + uc004IssuedMailStatus(response.mail_delivery) + (response.projection_status==='REVIEW' ? ' La factura està emesa; la situació econòmica WEB queda pendent de conciliació.' : '')
             );
             mostrarModalSuccess();
         }).fail(function(jqXHR) {
@@ -606,6 +606,18 @@ function saveUc004Contact(){
         if(!uc004ContactPending)refreshUc004Preview(false);
     });
 }
+// Use the signed PAY draft, never reconstruct the email or a payment token in INTRANET.
+function uc004MailDraftReviewable(draft, destination) {
+    if (!draft || !/^[a-f0-9]{64}$/.test(draft.fingerprint || '')) return false;
+    return destination === 'NONE' || (typeof draft.html === 'string' && !!draft.html.trim()
+        && typeof draft.to === 'string' && !!draft.to.trim()
+        && typeof draft.subject === 'string' && !!draft.subject.trim());
+}
+function uc004MailBody(draft) {
+    // No scripts, same-origin privileges, forms or top-level navigation.
+    return $('<iframe>').attr({title:'Mostra del correu de factura',sandbox:''})
+        .addClass('uc004-mail-frame').prop('srcdoc',draft.html);
+}
 function renderUc004MailPreview(response, wrapper){
     uc004MailChoice=null;
     const panel=$('<section>').addClass('uc004-mail-preview');
@@ -614,9 +626,9 @@ function renderUc004MailPreview(response, wrapper){
     const select=$('<select>').attr('id','uc004-mail-destination').addClass('form-control');
     select.append($('<option>').val('').text('Tria el destinatari'));
     const labels={CONTACT:'Responsable de l’entitat',GESTIO:'Gestió',NONE:'Emetre sense enviar correu'};
+    const available=response.mail_delivery_available===true;
     for(const key of ['CONTACT','GESTIO','NONE']){
-        if(drafts[key] && /^[a-f0-9]{64}$/.test(drafts[key].fingerprint||'')
-            && (key==='NONE'||response.mail_delivery_available===true)){
+        if(uc004MailDraftReviewable(drafts[key],key) && (key==='NONE'||available)){
             select.append($('<option>').val(key).text(labels[key]));
         }
     }
@@ -626,24 +638,29 @@ function renderUc004MailPreview(response, wrapper){
         const mail=drafts[key];
         uc004MailChoice=null;
         preview.empty();
-        if(!mail||!Object.hasOwn(labels,key))return;
-        uc004MailChoice={destination:key,fingerprint:mail.fingerprint};
-        if(key==='NONE'){preview.append($('<p>').text('No es reservarà cap correu.'));return;}
-        preview.append($('<div>').append($('<strong>').text('A: '),$('<span>').text(String(mail.to||''))),
+        if(!Object.hasOwn(labels,key)||!uc004MailDraftReviewable(mail,key)||(key!=='NONE'&&!available))return;
+        if(key==='NONE'){
+            uc004MailChoice={destination:key,fingerprint:mail.fingerprint};
+            preview.append($('<p>').text('No es reservarà cap correu.'));
+            return;
+        }
+        preview.append($('<div>').append($('<strong>').text('A: '),$('<span>').text(mail.to)),
             $('<div>').append($('<strong>').text('Còpia d’arxiu: '),$('<span>').text(String(mail.copy||''))),
-            $('<div>').append($('<strong>').text('Assumpte: '),$('<span>').text(String(mail.subject||''))),
-            $('<div>').addClass('uc004-mail-body').text(String(mail.text||'')),
-            $('<p>').addClass('uc004-note').text('Adjunt: factura.pdf · En confirmar l’emissió es reserva el correu, pendent del PDF.'));
+            $('<div>').append($('<strong>').text('Assumpte: '),$('<span>').text(mail.subject)),
+            uc004MailBody(mail),
+            $('<p>').addClass('uc004-note').text('Adjunt: factura.pdf · En confirmar l’emissió es reserva el correu, pendent del PDF. El saldo i les opcions de pagament es comproven en el moment del lliurament.'));
+        uc004MailChoice={destination:key,fingerprint:mail.fingerprint};
     });
-    if(response.mail_delivery_available!==true){
-        panel.append($('<p>').addClass('uc004-note').text('Enviament no disponible; pots emetre sense correu.'));
-        const sample=drafts.CONTACT||drafts.GESTIO;
-        if(sample)panel.append($('<div>').append($('<strong>').text('Mostra sense enviament: '),$('<span>').text(String(sample.to||''))),
-            $('<div>').append($('<strong>').text('Assumpte: '),$('<span>').text(String(sample.subject||''))),
-            $('<div>').addClass('uc004-mail-body').text(String(sample.text||'')));
+    if(!available){
+        panel.append($('<p>').addClass('uc004-note').text('Enviament no disponible; si vols emetre sense correu, selecciona explícitament aquesta opció.'));
+        const sample=['CONTACT','GESTIO'].map(key=>({key,draft:drafts[key]})).find(x=>uc004MailDraftReviewable(x.draft,x.key))?.draft;
+        if(sample)panel.append($('<div>').append($('<strong>').text('Mostra sense enviament: '),$('<span>').text(sample.to)),
+            $('<div>').append($('<strong>').text('Assumpte: '),$('<span>').text(sample.subject)),
+            uc004MailBody(sample));
+    } else if(!['CONTACT','GESTIO'].some(key=>uc004MailDraftReviewable(drafts[key],key))){
+        panel.append($('<p>').addClass('uc004-note').text('No s’ha pogut validar la plantilla del correu. Previsualitza de nou o selecciona explícitament l’emissió sense correu.'));
     }
     panel.append($('<label>').attr('for','uc004-mail-destination').text('Destinatari'),select,preview);
-    if(response.mail_delivery_available!==true && drafts.NONE){select.val('NONE').trigger('change');}
     wrapper.append(panel);
 }
 
@@ -1078,7 +1095,7 @@ function renderUc004Preview(response) {
 function uc004IssueReadinessMessage(error) {
     const code = String(error.code || '');
     let message = 'No es pot verificar que el servei pugui emetre la factura. Reintenta la previsualització.';
-    if (code === 'UC004_ISSUE_MULTILINE_SETTLEMENT_BLOCKED') message = 'Previsualització validada. Encara no es poden emetre factures amb descompte addicional o línies lliures: manca completar el circuit de cobrament i rectificació.';
+    if (code === 'UC004_ISSUE_MULTILINE_SETTLEMENT_BLOCKED') message = 'Previsualització validada. L’emissió amb descompte addicional o línies lliures encara no està habilitada per a aquesta selecció: revisa la cobertura, el tipus de matrícula i el circuit de cobrament.';
     if (code === 'UC004_ISSUE_PAYLOAD_BLOCKED') message = 'Les dades o els imports de la factura no compleixen la validació fiscal central. Revisa les dades i previsualitza de nou.';
     if (code.startsWith('UC004_ISSUE_ISSUER_IDENTITY_')) message = 'Falta configurar o revisar la identitat fiscal de l’emissor al servei de facturació.';
     if (code.startsWith('UC004_ISSUE_DOCUMENT_CONFIG_')) message = 'La configuració del generador de PDF no és vàlida.';
@@ -1102,6 +1119,25 @@ function uc004IssuedMatches(response, fingerprint, entityId, ids) {
         && Number((response.billing || {}).entity_id) === Number(entityId)
         && Number(selection.count) === expectedIds.length
         && JSON.stringify(returnedIds) === JSON.stringify(expectedIds);
+}
+
+function uc004IssuedMailStatus(mail) {
+    if (mail?.status==='NOT_REQUESTED' && mail.destination==='NONE') return 'Sense enviament de correu (decisió confirmada).';
+    if (mail?.status==='QUEUED') return 'Correu reservat al SIF; no implica que s’hagi enviat.';
+    if (mail?.status==='REVIEW_REQUIRED') return 'Cal revisar l’estat del correu.';
+    return 'Estat del correu no acreditat en aquesta resposta.';
+}
+function uc004IssuedLinkStatus(link) {
+    // Automatic publication intentionally does not expose a bearer URL.
+    switch(link?.state){
+        case 'ACTIVE': return 'Enllaç publicat. Consulta’l a la gestió d’enllaços de pagament.';
+        case 'PENDING': return 'Enllaç amb una operació de pagament pendent de conciliació.';
+        case 'SETTLED': return 'Enllaç liquidat segons el SIF.';
+        case 'REVOKED': return 'Enllaç revocat. No s’ha regenerat.';
+        case 'REVIEW_REQUIRED': return 'Cal revisar la publicació de l’enllaç de pagament.';
+        case 'NOT_CREATED': return 'Enllaç no creat.';
+        default: return 'Estat de l’enllaç no acreditat en aquesta resposta.';
+    }
 }
 
 function renderUc004IssuedInvoice(response) {
@@ -1141,6 +1177,9 @@ function renderUc004IssuedInvoice(response) {
             : idsInsc.join(', ')
     );
 
+    if (response.projection_status) appendUc004Definition(list, 'Situació WEB', response.projection_status==='ACKNOWLEDGED' ? 'Actualitzada' : 'Pendent de conciliació (no tornis a emetre la factura)');
+    appendUc004Definition(list, 'Correu', uc004IssuedMailStatus(response.mail_delivery));
+    appendUc004Definition(list, 'Enllaç de pagament', uc004IssuedLinkStatus(response.invoice_payment_link));
     wrapper.append(list);
 
     var documentControls = $('<div>')
@@ -1513,7 +1552,7 @@ function uc004MultilinePreviewMatches(response, declared) {
     const normalized=ctx.multiline;
     if (!normalized || normalized.course_discount!==declared.course_discount
         || !Array.isArray(normalized.free_lines)||normalized.free_lines.length!==declared.free_lines.length
-        || lines.length!==declared.free_lines.length+1 || response.issuance_ready!==false
+        || lines.length!==declared.free_lines.length+1 || (response.issuance_ready!==false && !(response.issuance_ready===true && response.initial_issue_owner==='QUALIFIED_V7'))
         || !ctx.multiline_ownership || !Array.isArray(ctx.multiline_ownership.members)
         || !Array.isArray(ctx.multiline_ownership.entity_lines)
         || ctx.multiline_ownership.entity_lines.length!==declared.free_lines.length

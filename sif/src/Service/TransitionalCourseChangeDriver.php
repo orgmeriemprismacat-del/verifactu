@@ -62,6 +62,23 @@ final class TransitionalCourseChangeDriver
         TransitionalCourseChangeApprovedEvidence::assertEnvelope($a,$i['draft']['expected'][2]);
     }
 
+    /** The native producer supports a fully allocated course only.
+     * Reserve and management-fee decisions need their own fiscal owner. */
+    public static function assertNativeAmounts(array $reviewed,array $parts):void
+    {
+        $paid=$reviewed['paid']??null;
+        self::check(is_int($paid)&&$paid>0&&($reviewed['fee']??null)===0
+            &&($reviewed['destination_paid']??null)===$paid&&($reviewed['reserved_at_origin']??null)===0
+            &&($reviewed['refund']??null)===0&&($reviewed['treatment']??null)===''
+            &&is_int($reviewed['price']??null)&&$paid<=$reviewed['price']
+            &&$parts!==[]&&count($parts)<=256);
+        foreach ($parts as $amount) {
+            self::check(is_int($amount)&&$amount>0&&$amount<=$paid);
+            $paid-=$amount;
+        }
+        self::check($paid===0);
+    }
+
     /** Pure decision tested independently of transport. A missing event after
      * an attempt is REVIEW, never a new debit. */
     public static function nextMode(bool $attempted,?string $eventStatus,string $phase):string
@@ -118,7 +135,7 @@ final class TransitionalCourseChangeDriver
         self::check(is_string($a['operation_key']??null)&&$a['operation_key']!==''
             &&is_int($a['origin']??null)&&($a['actor']??null)===($audit['actor_id']??null));
         return $this->advance($journal,$a['origin'],$openSessions,$runtime->originalReader(),
-            $runtime->providers(),$audit,$runtime->channelReader(),null,null,[],$lease,$a['operation_key']);
+            $runtime->providers(),$audit,$runtime->channelReader(),null,null,$runtime->fiscalRuntimeConfig(),$lease,$a['operation_key']);
     }
 
     public function advanceSigned(PDO $journal,int $origin,\Closure $openSessions,
@@ -211,6 +228,15 @@ final class TransitionalCourseChangeDriver
                 $a=$readOriginal($sif,$web,$k,$who);
                 self::check(is_array($a)&&!array_key_exists('event',$a));
                 self::assertIntent($fresh,$job,$a);
+                $input=json_decode($fresh['reviewed_input'],true,16,JSON_THROW_ON_ERROR);
+                if (isset($input['draft']['event_scope'])) {
+                    self::check(is_string($input['draft']['event_scope'])&&$a['amounts']['fee']===0);
+                    CourseCancellationIngressFence::courseChangeEvent($web,$a['target_edition'],$input['draft']['event_scope']);
+                }
+                if (array_key_exists('fiscal_issue_plan',$a)&&$fresh['sif_attempted_at']===null) {
+                    self::check($job['phase']==='PAID_DESTINATION_STAGED'&&$request['sif_attempted_at']===null);
+                    self::assertNativeAmounts(json_decode($fresh['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR),$a['parts']??[]);
+                }
                 return $a;
             };
             $pair=$open();
@@ -240,17 +266,23 @@ final class TransitionalCourseChangeDriver
                 self::check($pair['sif']->beginTransaction()&&$pair['web']->beginTransaction());
                 try {
                     $approval=$read($pair['sif'],$pair['web'],$key,$actor);
-                    $partition=TransitionalCourseChangeEventBinding::preflight($approval,$actor,$origin,$dest);
-                    TransitionalCourseChangeFiscalResolution::assertNewFeePolicy($approval);
-                    $reviewed=json_decode((string)$request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
-                    self::check(array_sum($partition['parts'])===$reviewed['destination_paid']
-                        &&array_sum($partition['reserve_parts'])===$reviewed['reserved_at_origin']);
-                    // Verify committed manual documents before the one-shot
-                    // attempt marker. Missing fiscal evidence remains a
-                    // recoverable preparation, never a spent debit attempt.
-                    if ($approval['requires_invoice_scope']) {
-                        $scope=TransitionalCourseChangeAcademicClosure::preparedScope($approval,$job);
-                        TransitionalCourseChangeFiscalResolution::assertLocked($pair['sif'],$approval,$partition,$scope['source_price_cents']);
+                    if (array_key_exists('fiscal_issue_plan',$approval)) {
+                        // Only the private packet supplies the fiscal authorities and config.
+                        self::check($startKey!==null&&($payConfig['env']??null)==='development');
+                        TransitionalCourseChangeFiscalProducer::plan($approval);
+                    } else {
+                        $partition=TransitionalCourseChangeEventBinding::preflight($approval,$actor,$origin,$dest);
+                        TransitionalCourseChangeFiscalResolution::assertNewFeePolicy($approval);
+                        $reviewed=json_decode((string)$request['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
+                        self::check(array_sum($partition['parts'])===$reviewed['destination_paid']
+                            &&array_sum($partition['reserve_parts'])===$reviewed['reserved_at_origin']);
+                        // Verify committed manual documents before the one-shot
+                        // attempt marker. Missing fiscal evidence remains a
+                        // recoverable preparation, never a spent debit attempt.
+                        if ($approval['requires_invoice_scope']) {
+                            $scope=TransitionalCourseChangeAcademicClosure::preparedScope($approval,$job);
+                            TransitionalCourseChangeFiscalResolution::assertLocked($pair['sif'],$approval,$partition,$scope['source_price_cents']);
+                        }
                     }
                     TransitionalCourseChangePaidNoticeRuntime::assertOriginalDigest($pair['web'],$request,$approval);
                 }
@@ -269,11 +301,17 @@ final class TransitionalCourseChangeDriver
                     self::check($q->execute([$origin,$key,$request['input_hash']])&&$q->rowCount()===1);
                     $marked=true;return true;
                 };
-                // The owner calls the autocommit CAS only after obtaining
-                // the shared lease and before any economic write or WEB
-                // request row lock. Busy/missing coverage is safely resumable.
+                if (array_key_exists('fiscal_issue_plan',$approval)) {
+                    $proof=$channelProof;
+                    $channelProof=static function(PDO $sif,PDO $web,array $scope)use($proof,$journal,$lock):array {
+                        $owned=self::one($journal,'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0) AS ok',[$lock]);
+                        self::check(!$journal->inTransaction()&&(int)($owned['ok']??0)===1);
+                        return $proof($sif,$web,$scope);
+                    };
+                }
+                // The one-shot monetary CAS follows any native READY checkpoint.
                 return $this->owner->run($pair['sif'],$pair['web'],'NEW',$key,$actor,$origin,$dest,
-                    $read,$evidenceProviders,$audit,$channelProof,null,null,[],$lease,$approval,$markAttempt);
+                    $read,$evidenceProviders,$audit,$channelProof,null,null,$payConfig,$lease,$approval,$markAttempt);
             }
             if ($mode==='RECOVER') return $this->owner->resumeCommitted($key,$actor,$origin,$dest,$open,
                 $read,$evidenceProviders,$audit,$channelProof,$finishMoodle,$lease);

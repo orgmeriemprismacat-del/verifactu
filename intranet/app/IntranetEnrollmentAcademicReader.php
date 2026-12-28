@@ -111,14 +111,23 @@ final class IntranetEnrollmentAcademicReader
             } elseif ($courses === []) {
                 $journals = $optional('JORNADA',fn()=>self::rows($web, $fields::JOURNAL_SQL, 'iss', [(int)$e['ANY'],$e['MES'],$e['CURS']]))??[];
                 if (count($journals) === 1) $course = $journals[0] + ['SOURCE'=>'jornades'];
+                elseif (count($journals)>1) $warnings[]='JORNADA AMBIGUA';
+            } elseif (is_array($courses) && count($courses)>1) {
+                $warnings[]='EDICIÓ AMBIGUA';
             }
             $profiles = $course === [] || empty($course['GTAF']) || empty($course['CURS_ESCOLAR'])
                 ? [] : ($optional('PERFILS',fn()=> self::rows($web, self::PROFILE_SQL, 'sss', [$e['CURS'],$course['CURS_ESCOLAR'],$course['GTAF']]))??[]);
             // Keep the original 0/1 count, scoped to the selected group.
-            $counts = $optional('RECOMPTE',fn()=>self::rows($web, self::COUNT_SQL, 'isss', [(int)$e['ANY'],$e['MES'],$e['CURS'],$e['Grup']]))??[];
+            $counts = $optional('RECOMPTE',fn()=>self::rows($web, $fields::GROUP_COUNT_SQL, 'isss', [(int)$e['ANY'],$e['MES'],$e['CURS'],$e['Grup']]))??[];
             $identityVerified = self::campusIdentityVerified($web,$e,$dni);
             $campus = ['status'=>'pending','fingerprint'=>self::campusFingerprint($e)];
             $paymentHtml = $payment === null ? null : $optional('PAGAMENT',fn()=> $payment($id, $dni));
+            // The payment owner also reports unavailable reads as HTML. Preserve its
+            // original section ID and all independently authorized invoice controls.
+            if ($paymentHtml!==null && class_exists(IntranetEnrollmentPaymentReader::class,false)
+                && $paymentHtml===IntranetEnrollmentPaymentReader::unavailable()) {
+                $paymentHtml=str_replace('id="prisma-academic-payment"', 'id="prisma-academic-payment" data-info-payment-unavailable="1"', $paymentHtml);
+            }
             // Follow-up belongs to the COURSE+USER, not the latest profile or another enrollment.
             $followup='No consta seguiment acreditat per a aquest curs i usuari.';
             if (IntranetEnrollmentCourseNavigation::positiveId($e['MOODLE_USERNAME']??null)!==null
@@ -326,6 +335,7 @@ final class IntranetEnrollmentAcademicReader
                 $moodle->connectarBD();
                 $courses = self::rows($moodle,
                     IntranetConsultaInformacioFields::MOODLE_COURSE_SQL, 's', [$shortname]);
+                if (count($courses)>1) return ['status'=>'ambiguous'];
                 if (count($courses) !== 1) return ['status' => 'absent'];
                 $courseId = IntranetEnrollmentCourseNavigation::positiveId($courses[0]['id']);
                 if ($courseId === null) return ['status' => 'absent'];
@@ -335,6 +345,7 @@ final class IntranetEnrollmentAcademicReader
                     try {
                     $users = self::rows($moodle,
                         IntranetConsultaInformacioFields::MOODLE_USER_SQL, 's', [$username]);
+                    if (count($users)>1) $result['user_ambiguous']=true;
                     if (count($users) === 1) {
                         $userId = IntranetEnrollmentCourseNavigation::positiveId($users[0]['id']);
                         if ($userId !== null && count(self::rows($moodle, IntranetConsultaInformacioFields::MOODLE_MEMBERSHIP_SQL,
@@ -388,7 +399,7 @@ final class IntranetEnrollmentAcademicReader
             'AULA' => $e['Grup'] ?? '',
             'ESTAT DE L’EDICIÓ (WEB)' => IntranetConsultaInformacioFields::label('ESTAT',$course['ESTAT']??null),
             'TIPUS D’INSCRIPCIÓ (WEB)' => IntranetConsultaInformacioFields::label('TIPUS_INSC',$e['TIPUS_INSC']??null),
-            'INSCRIPCIONS' => $count,
+            'INSCRIPCIONS' => $count ?? 'Recompte no disponible',
             'ESTAT TEMPORAL DEL CURS' => IntranetEnrollmentCourseNavigation::timing($course['DATAI'] ?? null, $course['DATAF'] ?? null),
         ], self::renderCampus($campus, IntranetConsultaInformacioFields::editionUrl($e,$course))
             . (($course['SOURCE']??null)==='curs' && ($course['ROOM']??null)===null
@@ -459,7 +470,7 @@ final class IntranetEnrollmentAcademicReader
 
     private static function renderMoodleLinks(array $campus): string
     {
-        $html='<div class="d-flex flex-wrap justify-content-center gap-2">';
+        $html='<div data-info-campus-links="1" class="d-flex flex-wrap justify-content-center gap-2">';
         foreach (array_slice(IntranetEnrollmentCourseNavigation::links($campus),0,4) as $link)
             $html.=self::renderCourseLink($link);
         $html.='</div>';
@@ -467,12 +478,16 @@ final class IntranetEnrollmentAcademicReader
             $html.='<p role="status" class="small text-muted mb-0">Carregant els accessos de Moodle…</p>';
         } elseif (($campus['status']??'')==='unavailable') {
             $html.='<p data-campus-retry="1" class="small text-muted mb-0">No s’ha pogut consultar el Moodle. Les dades de la matrícula continuen disponibles.</p>';
+        } elseif (($campus['status']??'')==='ambiguous') {
+            $html.='<p role="status">Hi ha més d’un curs amb aquest codi al Moodle. Cal revisar l’edició i el grup.</p>';
+        } elseif (($campus['status']??'')==='course' && !empty($campus['user_ambiguous'])) {
+            $html.='<p role="status">Hi ha més d’un usuari coincident al Moodle. Qualificacions i participacions no disponibles.</p>';
         } elseif (($campus['status']??'')==='course') {
             $html.='<p'.(($campus['user_lookup_unavailable']??false)?' data-campus-retry="1"':'').' class="small text-muted mb-0">'.(($campus['user_lookup_unavailable']??false)?'No s’ha pogut consultar la vinculació personal al Moodle.':'No s’ha acreditat la relació de l’usuari amb el curs de Moodle.').' Els accessos personals no estan disponibles.</p>';
         } elseif (($campus['status']??'')!=='ready') {
             $html.='<p class="small text-muted mb-0">Curs no localitzat al Moodle actual.</p>';
         }
-        return $html;
+        return $html.'<!--info-campus-end-->';
     }
 
     private static function section(string $id, string $title, array $fields, string $extraHtml = '', array $fieldIds = []): string

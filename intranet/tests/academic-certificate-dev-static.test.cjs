@@ -128,4 +128,5 @@ check(consultation.includes('::availableModes($dni)') && consultation.includes("
 check(access.includes('$certificateModes[(int)$match[1]]') && access.includes('cns-certificat-hide no-disponible'), 'list category cannot authorize certificate');
 check(oldGenerator.includes('::jornadaDocumentSql()') && oldGenerator.includes('if (!$isJornada)') && oldGenerator.includes("$activityName = 'jornada'") && oldGenerator.includes("$modality = '';"), 'jornada renders actual edition without course-only recognition lookup or unsupported virtual modality');
 check(js.includes("mode === 'cns-certificat-inscrit' && !canEdit"), 'READ users cannot open enrollment certificate');
+check(oldGenerator.includes("$tipus != 'APROFITAMENT'") && oldGenerator.includes("DateTimeImmutable::createFromFormat('!Y-m-d', $dataRes)") && oldGenerator.includes('Reconeixement GTAF sense dades documentals completes'), 'nullable resolution only validated when GTAF is printed');
 console.log('ACADEMIC CERTIFICATE STATIC: ' + passed + ' PASS / 0 FAIL (no HTTP/DB/actual PDF)');

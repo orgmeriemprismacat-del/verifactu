@@ -88,7 +88,7 @@
 #uc004-workspace .uc004-lines th{background:#f3f6fa;color:#324d7c}
 #uc004-workspace .uc004-lines td:last-child,#uc004-workspace .uc004-lines th:last-child{text-align:right;white-space:nowrap}
 #uc004-workspace .uc004-total{text-align:right;font-size:22px;font-weight:700;color:#36548e}
-#uc004-workspace .uc004-mail-body{white-space:pre-wrap;overflow-wrap:anywhere;background:white;border:1px solid #e1e7ef;border-radius:6px;padding:16px;margin-top:12px}
+#uc004-workspace .uc004-mail-frame{display:block;width:100%;height:520px;max-height:70vh;min-height:240px;background:white;border:1px solid #e1e7ef;border-radius:6px;margin-top:12px;box-sizing:border-box}
 #uc004-workspace .uc004-issued-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
 #uc004-workspace .uc004-issued-grid>div{border:1px solid var(--uc004-border);border-radius:8px;background:var(--uc004-soft);padding:14px;min-width:0}
 #uc004-workspace .uc004-issued-grid dt{color:var(--uc004-muted);font-size:13px}

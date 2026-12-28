@@ -17,7 +17,7 @@ final class PaymentFundAttributionIntegrityGuard
         if (!$db->inTransaction() || trim($uuidPayment) === '') {
             throw new \RuntimeException('Payment fund reconciliation requires a locked transaction');
         }
-        $pay = $db->prepare('SELECT IMPORT, TIPUS_MOVIMENT, ESTAT
+        $pay = $db->prepare('SELECT IMPORT, TIPUS_MOVIMENT, ESTAT, IDEMPOTENCY_KEY
             FROM payment_transaction WHERE UUID_PAYMENT = ? FOR UPDATE');
         $pay->execute([$uuidPayment]);
         $payment = $pay->fetch(\PDO::FETCH_ASSOC);
@@ -128,6 +128,11 @@ final class PaymentFundAttributionIntegrityGuard
             if(array_sum(array_column($parts,'charged'))!==$amount)throw SifException::conflict('UC004 charge attribution is incomplete');
             foreach($parts as $key=>$part)if(str_starts_with($key,'E:'))
                 $actual[$uuid]=($actual[$uuid]??0)+$part['charged'];
+        }
+        $entity=str_starts_with((string)($payment['IDEMPOTENCY_KEY']??''),ManualExternalTpvInvoiceReceipt::PREFIX)?ManualExternalTpvInvoiceReceipt::jointEntityAmounts($db,$uuidPayment):[];
+        foreach($entity as $uuid=>$n){
+            if(isset($actual[$uuid])||($expected[$uuid]??null)!==$n)throw SifException::conflict('Joint entity allocation contradicts enrollment funds');
+            $actual[$uuid]=$n;
         }
         ksort($actual, SORT_STRING);
         ksort($expected, SORT_STRING);

@@ -27,6 +27,7 @@ final class TransitionalProjectionIngress
         $owner=self::scalar($db,'SELECT IS_USED_LOCK(?)',[self::lockName($id)]);
         if ($owner!==null && (!self::validSession($owner)||(string)$owner!==$session))
             throw SifException::conflict('Enrollment projection is busy; retry original operation');
+        ManualExternalTpvInvoiceReceipt::assertPendingMember($db,$id);
     }
 
     /** Existing ordinary WEB projectors hold SIF.CURS across their WEB
@@ -42,6 +43,7 @@ final class TransitionalProjectionIngress
         try {
             if (!$sif->beginTransaction()) throw new \RuntimeException('Projection fence transaction unavailable');
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,$ids);
+            foreach($ids as $id)ManualExternalTpvInvoiceReceipt::assertPendingMember($sif,$id);
             self::assertStillOwned($sif,$ids,$session);
             if (!$sif->commit() || $sif->inTransaction()) throw new \RuntimeException('Projection fence commit uncertain');
             self::assertStillOwned($sif,$ids,$session);
@@ -84,6 +86,12 @@ final class TransitionalProjectionIngress
         ManualLinkedRuntime::assertCoherentFence();
         if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled())
             return $project(static function():void {});
+        return Cur010ProjectionScope::run($sif,$web,$ids,
+            static fn(callable $editionCheckpoint):array=>self::runOrdinaryScopeOwned($sif,$web,$ids,$project,$editionCheckpoint));
+    }
+
+    private static function runOrdinaryScopeOwned(PDO $sif,PDO $web,array $ids,\Closure $project,callable $editionCheckpoint):array
+    {
         if ($sif===$web || $sif->inTransaction() || $web->inTransaction()
             || $sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
             || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -121,13 +129,15 @@ final class TransitionalProjectionIngress
             if(ManualLinkedRuntime::fenceEnabled())$webLease=CrossChannelEnrollmentLease::acquire($web,$ids);
             $session=self::admitOrdinary($sif,$ids);
             if ($session===null) throw new \RuntimeException('Shared projection gate lost');
-            $checkpoint=static function()use($sif,$web,$ids,$session,$pair,$webLease):void {
+            $checkpoint=static function()use($sif,$web,$ids,$session,$pair,$webLease,$editionCheckpoint):void {
                 if (!SensitiveDiscountPaymentFence::transitionalProjectionFenceEnabled())
                     throw new \RuntimeException('Shared projection gate lost');
                 self::assertPairIdentity($sif,$web,$pair);
                 self::assertStillOwned($sif,$ids,$session);
                 $webLease?->checkpoint();
+                $editionCheckpoint();
             };
+            if (Cur010ProjectionScope::requested()) $checkpoint();
             $result=$project($checkpoint);
             $checkpoint();
             if ($sif->inTransaction() || $web->inTransaction())

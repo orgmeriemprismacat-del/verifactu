@@ -41,13 +41,17 @@ BEGIN
         AND OLD.`INSC CURS` <=> NEW.`INSC CURS` AND OLD.PERENNE <=> NEW.PERENNE
         AND OLD.DATA_BAIXA <=> NEW.DATA_BAIXA AND OLD.QUI_BAIXA <=> NEW.QUI_BAIXA
         AND OLD.MOTIU_BAIXA <=> NEW.MOTIU_BAIXA) THEN
-        SELECT CUR010_ADMISSION_REQUEST, ESTAT INTO barrier,edition_state FROM curs
+        SELECT ESTAT INTO edition_state FROM curs
+          WHERE `ANY`=OLD.`ANY` AND MES=OLD.MES AND CURS=OLD.CURS FOR SHARE;
+          SELECT REQUEST_ID INTO barrier FROM intra_cur010_edition_admission
           WHERE `ANY`=OLD.`ANY` AND MES=OLD.MES AND CURS=OLD.CURS FOR SHARE;
         IF edition_state='0' AND OLD.`INSC CURS`='X' AND NOT (NEW.`INSC CURS` <=> 'X') THEN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='CUR010_CANCELLED_EDITION_REACTIVATION_BLOCKED';
         END IF;
         IF NOT (OLD.`ANY` <=> NEW.`ANY` AND OLD.MES <=> NEW.MES AND OLD.CURS <=> NEW.CURS) THEN
-            SELECT CUR010_ADMISSION_REQUEST, ESTAT INTO destination_barrier,destination_state FROM curs
+            SELECT ESTAT INTO destination_state FROM curs
+              WHERE `ANY`=NEW.`ANY` AND MES=NEW.MES AND CURS=NEW.CURS FOR SHARE;
+              SELECT REQUEST_ID INTO destination_barrier FROM intra_cur010_edition_admission
               WHERE `ANY`=NEW.`ANY` AND MES=NEW.MES AND CURS=NEW.CURS FOR SHARE;
             IF barrier IS NOT NULL OR destination_barrier IS NOT NULL OR destination_state='0' THEN
                 SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='CUR010_EDITION_MOVE_BLOCKED';
@@ -104,6 +108,7 @@ BEGIN
     SELECT COUNT(*) INTO trigger_count FROM information_schema.TRIGGERS
       WHERE TRIGGER_SCHEMA=DATABASE() AND TRIGGER_NAME='cur010_admission_update'
       AND ACTION_STATEMENT LIKE '%intra_cur010_specialist_academic%'
+      AND ACTION_STATEMENT LIKE '%intra_cur010_edition_admission%'
       AND ACTION_STATEMENT LIKE '%intra-cancel-2008:%';
     RETURN IF(trigger_count=1,1,0);
 END$$

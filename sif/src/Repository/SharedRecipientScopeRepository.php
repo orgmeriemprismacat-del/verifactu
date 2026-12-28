@@ -291,7 +291,12 @@ final class SharedRecipientScopeRepository
                     $funds=$this->all($db,'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? ORDER BY ID FOR UPDATE',[$uuidPayment]);
                     foreach($funds as $fund){
                         $f=$fund['UUID_FACTURA'];$line=(int)$fund['ID_FACTURA_LINIA'];
-                        $id=(int)$fund[$movement==='REFUND'?'ID_INSC_ORIGEN':'ID_INSC_DESTI'];$memberKey=$line.':'.$id;
+                        $id=(int)$fund[$movement==='REFUND'?'ID_INSC_ORIGEN':'ID_INSC_DESTI'];
+                        if($movement==='REFUND'&&$line===0){
+                            $anchor=\Prisma\Sif\Service\Uc004NonNativeCompensationLedger::refundAnchor($db,$fund,$uuidOperation);
+                            $line=$anchor['line'];
+                        }
+                        $memberKey=$line.':'.$id;
                         $mapping=$nativeLineMap[$memberKey]??$fiscalLineMap[$line]??null;
                         if(!$mapping||$mapping['uuid_factura']!==$f||$mapping['id_insc']!==$id
                             ||!isset($expected[$f])||$fund['MOVEMENT_TYPE']!==($movement==='REFUND'?'REFUND_EXIT':'COMPENSATION_ALLOCATION'))
@@ -320,6 +325,24 @@ final class SharedRecipientScopeRepository
                 foreach($allocations as $allocation){
                     $invoice=$allocation['UUID_FACTURA'];$amount=$this->cents($allocation['IMPORT_ASSIGNAT']);$event=null;
                     if(isset($native[$invoice]))foreach($native[$invoice]['events'] as $candidate)if($candidate['uuid']===$uuidPayment)$event=$candidate;
+                    if(!isset($native[$invoice])&&getenv('SIF_ENV')==='development'&&\Prisma\Sif\Service\ManualLinkedRuntime::fenceEnabled()){
+                        if(isset($seen[$invoice])||!isset($invoiceMap[$invoice])||$amount<=0)
+                            throw SifException::conflict('Recipient mixed return has foreign fiscal root');
+                        $local=0;
+                        foreach($this->all($db,"SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND UUID_FACTURA=? AND MOVEMENT_TYPE='REFUND_EXIT' ORDER BY ID FOR UPDATE",[$uuidPayment,$invoice]) as $fund){
+                            $anchor=\Prisma\Sif\Service\Uc004NonNativeCompensationLedger::refundAnchor($db,$fund,$uuidOperation);
+                            $key=$anchor['line'].':'.$anchor['id'];$mapping=$fiscalLineMap[$anchor['line']]??null;
+                            if(!$mapping||$mapping['uuid_factura']!==$invoice||$mapping['id_insc']!==$anchor['id'])
+                                throw SifException::conflict('Recipient mixed return member anchor differs');
+                            $n=-$anchor['proof']['delta'];$local+=$n;$memberSum+=$n;
+                            $paidByLine[$mapping['uuid_line']]=($paidByLine[$mapping['uuid_line']]??0)-$n;
+                            $paidByInvoiceLine[$key]=($paidByInvoiceLine[$key]??0)-$n;
+                            $paidByInvoice[$invoice]=($paidByInvoice[$invoice]??0)-$n;
+                            $parts[]=['uuid_movement'=>$fund['UUID_MOVEMENT'],'uuid_factura'=>$invoice,'target'=>'M:'.$anchor['id'],'amount'=>$n,'proof'=>$anchor['proof']['proof']];
+                        }
+                        if($local!==$amount)throw SifException::conflict('Recipient mixed return historical amount differs');
+                        $seen[$invoice]=true;$sum+=$amount;continue;
+                    }
                     if(isset($seen[$invoice])||($event['kind']??null)!=='REFUND'||$event['amount']!==$amount)
                         throw SifException::conflict('Recipient return requires complete native member provenance');
                     $seen[$invoice]=true;$sum+=$amount;
@@ -350,24 +373,41 @@ final class SharedRecipientScopeRepository
             }
             $allocationRows = $this->all($db, 'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA,ID FOR UPDATE', [$uuidPayment]);
             $allocated = 0; $commercialAllocated=0; $allocatedByInvoice = []; $recipient = null;
+            $external=\Prisma\Sif\Service\ManualExternalTpvInvoiceReceipt::verifiedSharedHistorical($db,$payment,$uuidOperation,$idpag,$source);
+            $multi=$external['multifiscal_recipients']??null;
+            $cross=($external['cross_family']??false)===true;
+            if($cross){$local=[];$memberParts=[];foreach($external['allocations'] as $x)$local[$x['uuid_factura']]=$this->cents($x['amount']);
+                foreach($external['native']['attributions'] as $x)$memberParts[$x['uuid_factura']]['M:'.$x['id_insc']]=$this->cents($x['amount']);
+                $allocationRows=array_values(array_filter($allocationRows,static fn($r)=>isset($local[$r['UUID_FACTURA']])));}
+
             foreach ($allocationRows as $allocation) {
-                $invoice = $allocation['UUID_FACTURA']; $amount = $this->cents($allocation['IMPORT_ASSIGNAT'] ?? null);
+                $invoice = $allocation['UUID_FACTURA']; $physical = $this->cents($allocation['IMPORT_ASSIGNAT'] ?? null);$amount=$cross?($local[$invoice]??0):$physical;
                 if (!isset($invoiceMap[$invoice]) || $amount <= 0) throw SifException::conflict('Recipient payment has a foreign or empty fiscal allocation');
                 $key = $invoiceMap[$invoice]['recipient_key'];
-                if ($recipient !== null && $recipient !== $key) throw SifException::conflict('One historical CHARGE crosses fiscal recipients');
+                if($multi!==null){
+                    if(($multi[$invoice]??null)!==substr($key,4)||!str_starts_with($key,'NIF:'))
+                        throw SifException::conflict('External receipt fiscal partition changed');
+                }elseif ($recipient !== null && $recipient !== $key) throw SifException::conflict('One historical CHARGE crosses fiscal recipients');
                 $recipient = $key; $allocated += $amount;
                 $memberAmount=$amount;
                 if(isset($native[$invoice])){
                     $event=null;
                     foreach($native[$invoice]['events'] as $candidate)if($candidate['uuid']===$uuidPayment)$event=$candidate;
-                    if(($event['kind']??null)!=='CHARGE'||$event['amount']!==$amount)
+                    if(($event['kind']??null)!=='CHARGE'||$event['amount']!==$physical)
                         throw SifException::conflict('Recipient CHARGE has no exact native fiscal attribution');
                     $memberAmount=0;
+                    $seenLocal=[];
                     foreach($event['allocations'] as $target=>$part)if(str_starts_with($target,'M:')){
                         $mapping=$nativeLineMap[$native[$invoice]['course_line_id'].':'.substr($target,2)]??null;
-                        if(!$mapping||$mapping['uuid_factura']!==$invoice)throw SifException::conflict('Recipient CHARGE contains a foreign member');
-                        $memberAmount+=$part;
+                        if($cross&&!isset($memberParts[$invoice][$target])){
+                            if($mapping&&$mapping['uuid_factura']===$invoice)throw SifException::conflict('Recipient CHARGE omitted a local member');
+                            continue;
+                        }
+                        if(!$mapping||$mapping['uuid_factura']!==$invoice||($cross&&$memberParts[$invoice][$target]!==$part))throw SifException::conflict('Recipient CHARGE contains a foreign member');
+                        $memberAmount+=$part;$seenLocal[$target]=$part;
                     }
+                    if($cross){$expectedLocal=$memberParts[$invoice]??[];ksort($expectedLocal);ksort($seenLocal);
+                        if($seenLocal!==$expectedLocal||$memberAmount!==$amount)throw SifException::conflict('Recipient joint native allocation differs from custody');}
                 }
                 if($memberAmount>0){
                     $commercialAllocated+=$memberAmount;
@@ -375,12 +415,13 @@ final class SharedRecipientScopeRepository
                     $paidByInvoice[$invoice]=($paidByInvoice[$invoice]??0)+$memberAmount;
                 }
             }
-            if ($allocated !== $this->cents($payment['IMPORT'] ?? null) || $allocated <= 0) throw SifException::conflict('Recipient CHARGE invoice allocations are incomplete');
+            if ($allocated !== $this->cents($cross?$external['native']['route']['receipt_amount']:($payment['IMPORT'] ?? null)) || $allocated <= 0) throw SifException::conflict('Recipient CHARGE invoice allocations are incomplete');
             $funds = $this->all($db, 'SELECT fm.*, own.UUID_PAYMENT AS VERIFIED_PAYMENT, own.SOURCE_TYPE AS VERIFIED_SOURCE
                 FROM enrollment_fund_movement fm LEFT JOIN shared_receipt_fund_ownership own ON own.UUID_MOVEMENT=fm.UUID_MOVEMENT
                 WHERE fm.UUID_PAYMENT=? ORDER BY fm.ID FOR UPDATE', [$uuidPayment]);
             $fundByInvoice = [];
             foreach ($funds as $fund) {
+                if($cross&&(!isset($local[$fund['UUID_FACTURA']])||($fund['UUID_OPERATION']??null)!==$uuidOperation))continue;
                 $invoice = $fund['UUID_FACTURA'] ?? null; $lineId = (int) ($fund['ID_FACTURA_LINIA'] ?? 0);
                 $memberKey=$lineId.':'.(int)($fund['ID_INSC_DESTI']??0);
                 $mapping = $nativeLineMap[$memberKey]??$fiscalLineMap[$lineId]??null; $amount = $this->cents($fund['IMPORT'] ?? null);
@@ -401,13 +442,13 @@ final class SharedRecipientScopeRepository
                 if(!empty($payment['IDPAG']))throw SifException::conflict('Entity-only receipt cannot claim commercial IDPAG');
                 continue;
             }
-            if((int)($payment['IDPAG']??0)!==$idpag)throw SifException::conflict('Recipient CHARGE lacks its commercial IDPAG');
+            if(!$cross&&(int)($payment['IDPAG']??0)!==$idpag)throw SifException::conflict('Recipient CHARGE lacks its commercial IDPAG');
             if (($payment['METODE'] ?? null) === 'REDSYS') {
                 if (!is_string($order) || preg_match('/^[A-Za-z0-9]{4,40}$/D',$order)!==1 || isset($orders[$order])) throw SifException::conflict('Recipient CHARGE has repeated bank evidence');
                 $orders[$order] = true;
             }
             $paymentMap[$uuidPayment] = $payment;
-            $paymentSummary[] = ['uuid_payment'=>$uuidPayment,'ds_order'=>$order,'recipient_key'=>$recipient,'amount'=>$this->money($allocated)]+($commercialAllocated===$allocated?[]:['commercial_amount'=>$this->money($commercialAllocated)]);
+            $paymentSummary[] = ['uuid_payment'=>$uuidPayment,'ds_order'=>$order,'recipient_key'=>$multi===null?$recipient:'EXTERNAL_MULTIFISCAL','amount'=>$this->money($allocated)]+($commercialAllocated===$allocated?[]:['commercial_amount'=>$this->money($commercialAllocated)]);
         }
         // Orphan movements for this obligation must not disappear from paid
         // balances simply because their payment row has another IDPAG.
@@ -555,6 +596,13 @@ final class SharedRecipientScopeRepository
                 [$intent['UUID_INTENT'],$order,$idpag,$source,$intent['SOURCE_ID'],$intent['SNAPSHOT_JSON']]);
             if(($intent['STATUS']??null)==='CANCELLED' && count($retired)===1 && $notification===null && $queue===null)continue;
             throw SifException::conflict('Another recipient bank intent is outstanding; reconcile it before a new payment');
+        }
+        // The only unsigned external receipts admitted are fully verified
+        // private bank reconciliation custody. Any notification/intent is
+        // still rejected by the custody verifier as late evidence.
+        foreach($byOrder as $order=>$payment){
+            $proof=\Prisma\Sif\Service\ManualExternalTpvInvoiceReceipt::verifiedSharedHistorical($db,$payment,$uuidOperation,$idpag,$source);
+            if($proof!==null&& !isset($byNotification[$order])&&!isset($byQueue[$order]))unset($byOrder[$order]);
         }
         if(($ignoreOrder!==null&&!$seenOwn)||$byOrder!==[] || $byNotification!==[] || $byQueue!==[])throw SifException::conflict('Recipient scope has orphan bank evidence');
     }

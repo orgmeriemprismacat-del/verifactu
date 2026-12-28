@@ -1001,7 +1001,7 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca .v3-rows {
     padding:0!important; max-width:100%;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table {
-    table-layout:auto!important; width:100%; min-width:870px; font-size:15px!important; border:0;
+    table-layout:auto!important; width:100%; min-width:950px; font-size:15px!important; border:0;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table thead th {
     font-size:12px!important; padding:12px 8px!important; letter-spacing:.45px;
@@ -1034,28 +1034,36 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .v3-
     background:#fff1d7!important; color:#855008!important;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .prisma-enrollment-kind {
-    width:43px!important; height:43px!important; min-width:43px!important;
+    display:inline-flex!important; align-items:center!important; justify-content:center!important;
+    width:48px!important; height:48px!important; min-width:48px!important;
     padding:0!important; margin:auto!important; border:0!important; border-radius:8px!important;
     box-shadow:none!important;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .prisma-enrollment-kind i {
     font-size:25px!important; color:inherit!important; line-height:1!important; margin:0!important;
 }
+body[data-consulta-alumne-shell="1"] #resultats-cerca .prisma-enrollment-kind .v12-outline-icon {
+    width:29px!important; height:29px!important; flex:none; display:block; margin:0!important;
+}
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .prisma-enrollment-kind.lightBlue {background:#dceffc!important;color:#175d94!important}
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .prisma-enrollment-kind.lightGreen {background:#def4e5!important;color:#187449!important}
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .prisma-enrollment-kind.lightPurple {background:#eee7fa!important;color:#67469e!important}
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table .prisma-enrollment-kind.lightOrange {background:#fff0d9!important;color:#9e520a!important}
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-table td.v3-actions {
-    width:238px!important; min-width:238px!important;
+    width:298px!important; min-width:298px!important;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-action-strip {
-    gap:2px!important; justify-content:center; flex-wrap:nowrap;
+    gap:4px!important; justify-content:center; flex-wrap:nowrap;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-action-strip :is(button,i) {
-    width:35px!important; min-width:35px!important; height:38px!important;
-    flex:0 0 35px; font-size:23px!important; line-height:1!important;
+    display:inline-flex!important; align-items:center!important; justify-content:center!important;
+    width:43px!important; min-width:43px!important; height:43px!important;
+    flex:0 0 43px; font-size:23px!important; line-height:1!important;
     margin:0!important; padding:0!important; border-radius:7px!important;
     box-shadow:none!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-action-strip .v12-outline-icon {
+    width:28px!important; height:28px!important; flex:none; display:block; margin:0!important;
 }
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-action-strip :is(.prisma-course-change-context,.canvi-curs-hide) {color:#67469e!important}
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-action-strip :is(.prisma-cancellation-context,.donar-baixa-hide) {color:#a92b36!important}
@@ -1261,6 +1269,11 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-panel > .card-
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-status {
     line-height:1.55; overflow-wrap:anywhere; color:#52697a;
 }
+/* An unavailable value is not a verified empty/zero result or a loading state. */
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-status.v12-reader-warning {
+    background:#fff4e5; color:#754700; border:1px solid #e8cfaa;
+    border-radius:6px; padding:12px 14px; font-size:14px;
+}
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-reader-retry {
     margin-top:10px; min-height:36px; font-size:14px; font-weight:600;
     color:#486aa9!important; background:#f0f8ff!important; border:1px solid #cddced!important;
@@ -1342,4 +1355,83 @@ body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-note:empty
 body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-enrollment-note.text-danger {
     background:#fce8ed!important;color:#a62339!important;
     font-weight:700;line-height:1.35;
+}
+
+/* V12 economic signals belong beside the title, not a separate student panel. */
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-wallet-availability {
+    display:table; max-width:100%; margin-top:5px; padding:3px 8px; border-radius:12px;
+    font-size:12px!important; line-height:1.35; font-weight:600; color:#486176!important;
+    background:#edf3f7; overflow-wrap:anywhere; white-space:normal;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-wallet-available {
+    background:#dcf4ef!important; color:#04635c!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-wallet-unknown {
+    background:#fff1d7!important; color:#855008!important;
+}
+
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-row-case-badges {
+    display:flex!important; flex-wrap:wrap; gap:4px; margin-top:5px!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-row-case {
+    display:inline-flex; align-items:center; font-size:12px!important; font-weight:600;
+    line-height:1.35; padding:3px 8px!important; border:1px solid #d5e0e6!important;
+    background:#edf3f7!important; color:#486176!important; border-radius:12px!important;
+    text-align:left; white-space:normal; box-shadow:none!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-case-transfer {
+    background:#e6f1ff!important; color:#19589d!important;
+}
+
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-case-return {
+    background:#fce7ed!important; color:#a51b42!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-case-decision {
+    background:#fff0d6!important; color:#845000!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-case-review {
+    background:#fce7ed!important; color:#a51b42!important;
+}
+
+/* Per-enrollment pending price and independent potential sources. */
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-payment-balance,
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-other-money {
+    display:table; max-width:100%; margin-top:5px; padding:3px 8px; border-radius:12px;
+    font-size:12px!important; line-height:1.35; font-weight:600; white-space:normal;
+    overflow-wrap:anywhere; background:#e9f1fb; color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-balance-unreconciled {
+    background:#fff1d7; color:#855008!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-other-money {
+    background:#e9f1fb; color:#486aa9!important;
+}
+body[data-consulta-alumne-shell="1"] #resultats-cerca .v12-other-money.v12-balance-unreconciled {
+    background:#fff1d7; color:#855008!important;
+}
+
+
+/* Contextual invoice consultation only: reuse the academic modal and corporate controls. */
+#prisma-modal-academic-enrollment .v12-invoice-panel .v12-invoice-list {
+    display:grid; gap:8px; margin:0; padding:0;
+}
+#prisma-modal-academic-enrollment .v12-invoice-panel .v12-invoice-list > li {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+    gap:10px; padding:12px 14px; margin:0; background:#fff; border:1px solid #d5e0f0; border-radius:8px;
+}
+#prisma-modal-academic-enrollment .v12-invoice-detail { flex:1 1 200px; min-width:0; overflow-wrap:anywhere; }
+#prisma-modal-academic-enrollment .v12-invoice-reference { color:#486aa9; font-size:15px; }
+#prisma-modal-academic-enrollment .v12-invoice-meta { color:#526578; font-size:13px; margin-top:4px; }
+#prisma-modal-academic-enrollment .v12-invoice-actions { display:flex; flex-wrap:wrap; gap:8px; }
+#prisma-modal-academic-enrollment .v12-invoice-panel .v12-invoice-secondary {
+    background:#f0f8ff; color:#486aa9; border:1px solid #486aa9; border-radius:6px; min-height:38px; font-weight:600;
+}
+#prisma-modal-academic-enrollment .v12-invoice-panel .v12-invoice-secondary:not(:disabled):hover { background:#e2edfb; }
+#prisma-modal-academic-enrollment .v12-invoice-panel .v12-invoice-actions button { margin:0!important; }
+#prisma-modal-academic-enrollment .v12-invoice-panel [role="status"] { margin-top:8px; overflow-wrap:anywhere; }
+#prisma-modal-academic-enrollment .v12-invoice-panel .v12-invoice-preview { background:#fff; border-radius:8px; }
+#prisma-modal-academic-enrollment .v12-invoice-panel .v12-invoice-preview .v12-invoice-frame { margin-top:8px; }
+@media (max-width:575px) {
+    #prisma-modal-academic-enrollment .v12-invoice-actions { width:100%; }
+    #prisma-modal-academic-enrollment .v12-invoice-actions button { flex:1 1 auto; }
 }

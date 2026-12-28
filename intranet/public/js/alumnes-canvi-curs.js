@@ -32,10 +32,11 @@
     function partition(paid,total,choice,partial) {
         if (![paid,total].every(Number.isSafeInteger)||paid<0||total<0) return null;
         const due=total-paid, excess=Math.max(0,-due);
-        const refund=excess>0?(choice==='REFUND_ALL'?excess:choice==='REFUND_PART'?partial:0):0;
-        const reserved=excess>0&&choice==='DECIDE_LATER'?excess:refund;
+        const partialChoice=choice==='REFUND_PART'||choice==='REFUND_PART_HOLD';
+        const refund=excess>0?(choice==='REFUND_ALL'?excess:partialChoice?partial:0):0;
+        const reserved=excess>0&&['DECIDE_LATER','REFUND_PART_HOLD','LINK_HOLD'].includes(choice)?excess:refund;
         if(!Number.isSafeInteger(reserved)||reserved<0||reserved>excess||
-            (choice==='REFUND_PART'&&excess>0&&!(refund>0&&refund<excess))) return null;
+            (partialChoice&&excess>0&&!(Number.isSafeInteger(refund)&&refund>0&&refund<excess))) return null;
         return {paid,due,excess,refund,destination_paid:paid-reserved,
             reserved_at_origin:reserved,kept_at_destination:excess-reserved,pending:Math.max(0,due)};
     }
@@ -123,7 +124,7 @@
     // not a movement, a reservation already created or a fiscal authorization.
     function reviewAmounts(a) {
         const excess=Math.max(0,-a.due);
-        const held=a.treatment==='decisio-pendent'?excess:a.refund;
+        const held=['decisio-pendent','reserva-vinculada','parcial-pendent'].includes(a.treatment)?excess:a.refund;
         return {destinationPaid:a.paid-held, pending:Math.max(0,a.due),
             originPending:held, destinationExcess:excess-held};
     }
@@ -303,7 +304,7 @@
                 }
                 confirmation=r;
                 review.hidden=true; editor.hidden=false; review.textContent='';
-                refreshSource(s); calculate(); body.scrollTop=0;
+                refreshSource(s,false); calculate(); body.scrollTop=0;
             }).fail(()=>{
                 commanding=false;
                 if(!current()||!body.contains(editor))return;
@@ -311,7 +312,17 @@
                 feedback.textContent='No s’ha pogut verificar la resposta. Torna a provar la mateixa sol·licitud o reobre el modal; no n’iniciïs una de nova.';
             });
         }
-        function refreshSource(source) {
+        function refundCases() {
+            if(!Array.isArray(s.refunds)||!s.refunds.length)return;
+            const cases=fold(from,'Gestió de devolucions · '+s.refunds.length,s.refund_review);
+            const amount=v=>Number.isSafeInteger(v)&&v>=0?money(v):'Sense atribuir';
+            s.refunds.forEach(r=>{
+                row(cases,r.reference,r.label);
+                if(r.reserved===null) cases.append(E('small','','Expedient compartit · Imports sense atribuir'));
+                else grid(cases,[['Reservat',amount(r.reserved)],['Autoritzat',amount(r.authorized)],['Retornat',amount(r.confirmed)]]);
+            });
+        }
+        function refreshSource(source,fresh=true) {
             s=source;
             from.textContent=''; historyBox.textContent='';
             // Once the server verifies the terminal receipt the original
@@ -342,7 +353,20 @@
                         row(outcome,'Despeses de gestió acumulades',money(state.fee_prior_cents+state.fee_increment_cents));
                     }
                     if(state.destination_excess_cents>0)row(outcome,'Excés vinculat al destí',money(state.destination_excess_cents));
-                    if(state.origin_paid_cents>0)outcome.append(E('p','','Consulta Gestió de devolucions per verificar l’estat de qualsevol devolució vinculada a l’origen.'));
+                    const h=state.original_surplus;
+                    if(h&&[h.excess,h.reserved,h.refund_requested,h.kept].every(v=>Number.isSafeInteger(v)&&v>=0)
+                        &&h.excess>0&&h.reserved+h.kept===h.excess&&h.refund_requested<=h.reserved) {
+                        const original=block(from,'cc-paper','Repartiment de l’excés en confirmar el canvi');
+                        row(original,'Excés inicial',money(h.excess));
+                        if(h.kept)row(original,'Conservat a la nova inscripció',money(h.kept));
+                        if(h.reserved)row(original,h.choice==='LINK_HOLD'?'Reserva vinculada al destí · diners a l’origen':'Reserva inicial a l’origen',money(h.reserved));
+                        if(h.refund_requested)row(original,'Devolució sol·licitada',money(h.refund_requested));
+                        if(h.reserved>h.refund_requested&&h.choice!=='LINK_HOLD')
+                            row(original,'Pendent de decisió en confirmar',money(h.reserved-h.refund_requested));
+                    }
+                    if(fresh&&Array.isArray(s.refunds)&&s.refunds.length)refundCases();
+                    else if(state.origin_paid_cents>0||h?.reserved>0)
+                        from.append(E('p','','Actualitza Consulta alumne i consulta Gestió de devolucions per verificar l’estat actual de la reserva.'));
                 } else from.append(E('p','','No s’han pogut recuperar els imports WEB actuals. Actualitza Consulta alumne.'));
                 if(reload)button(from,'Actualitza Consulta alumne',reload);
                 destination.hidden=true;editor.querySelector('.cc-arrow').hidden=true;evidence.hidden=true;modeNote.hidden=true;
@@ -438,14 +462,7 @@
                 const terms=fold(historyBox,'Últimes gestions de pagament · '+s.terms_history.length);
                 s.terms_history.forEach(item=>terms.append(E('p','',item)));
             }
-            if (s.refunds && s.refunds.length) {
-                const cases=fold(from,'Gestió de devolucions · '+s.refunds.length,s.refund_review);
-                s.refunds.forEach(r=>{
-                    row(cases,r.reference,r.label);
-                    if(r.reserved===null) cases.append(E('small','','Expedient compartit · Imports sense atribuir'));
-                    else grid(cases,[['Reservat',money(r.reserved)],['Autoritzat',money(r.authorized)],['Retornat',money(r.confirmed)]]);
-                });
-            }
+            refundCases();
             legacy(evidenceBody,s);
         }
         const evidenceBody=block(evidence,'');
@@ -471,7 +488,7 @@
         button(adjust,'Recuperar càlcul',()=>{resetPrices();calculate();});
         const figures=block(amount,''), excess=block(amount,'cc-extra');
         const choice=field(excess,'Tractament de l’excés','select');
-        values(choice,[['KEEP','Conservar a la nova inscripció'],['REFUND_ALL','Sol·licitar devolució total'],
+        values(choice,[['KEEP','Conservar a la nova inscripció'],['LINK_HOLD','Vincular la reserva a la nova inscripció (diners a l’origen)'],['REFUND_ALL','Sol·licitar devolució total'],
             ['REFUND_PART','Sol·licitar devolució parcial'],['DECIDE_LATER','Decidir més endavant']],'Tria el tractament');
         const partial=field(excess,'Import a retornar (€)');
         [price,fee,partial].forEach(el=>{el.inputMode='decimal';el.maxLength=11;});
@@ -627,19 +644,25 @@
             if(edits.feeChanged)row(figures,'Ajust de noves despeses · '+why.value.trim(),money(cost-defaults.fee));
             if(due<0 && !Array.isArray(s.refunds)) figures.append(E('p','alert alert-warning','No s’han pogut contrastar les devolucions. Excés orientatiu, pendent de conciliació.'));
             const limited=cost>0&&due<0;
-            const quoteOnly=limited&&['KEEP','REFUND_PART'].includes(choice.value);
+            const linkedOption=Array.from(choice.options).find(o=>o.value==='LINK_HOLD');
+            if(linkedOption)linkedOption.disabled=linkedOption.hidden=!limited;
+            if(!limited&&choice.value==='LINK_HOLD')choice.value='';
+            const quoteOnly=limited&&choice.value==='KEEP';
             const part=choice.value==='REFUND_PART';
             excess.hidden=due>=0; partial.parentElement.hidden=!part;
             const n=part&&due<0?cents(partial.value):0;
             const validPartial=!part||due>=0||(n>0&&n< -due);
-            const split=partition(paid,total,choice.value,n);
+            const disposition=limited&&part?'REFUND_PART_HOLD':choice.value;
+            const split=partition(paid,total,disposition,n);
             extraText.textContent=due>=0?'':!split?'Revisa l’import de la devolució parcial.':({
+                LINK_HOLD:'Es vincularà la reserva de '+money(split.reserved_at_origin)+' a la nova inscripció. Els diners quedaran reservats al cobrament original, sense augmentar el pagament de la factura.',
                 KEEP:'Es mantindrà l’excés de '+money(split.kept_at_destination)+' vinculat a la nova inscripció.',
                 REFUND_ALL:'Es proposarà tramitar '+money(split.refund)+' a Gestió de devolucions.',
+                REFUND_PART_HOLD:'Es reservaran '+money(split.reserved_at_origin)+' a l’origen. Es proposarà retornar '+money(split.refund)+' i quedaran '+money(split.reserved_at_origin-split.refund)+' pendents de decisió a Gestió de devolucions.',
                 REFUND_PART:'Es proposarà retornar '+money(split.refund)+' i conservar '+money(split.kept_at_destination)+' a la nova inscripció.',
                 DECIDE_LATER:'Quedaran '+money(split.reserved_at_origin)+' reservats a l’origen per decidir-ne el tractament.'
-            })[choice.value]||'Tria el tractament de l’excés.';
-            if(quoteOnly)extraText.textContent+=' Només previsualització. Amb despeses, el circuit actual permet confirmar la devolució total o deixar la decisió pendent.';
+            })[disposition]||'Tria el tractament de l’excés.';
+            if(quoteOnly)extraText.textContent+=' Només previsualització. Amb despeses, pots vincular la reserva a la nova inscripció, confirmar la devolució total, proposar una devolució parcial amb la resta pendent a l’origen o deixar la decisió pendent.';
             if(split&&cost>0&&due>0) {
                 const coverage=courseFirst(value,cost,split.destination_paid);
                 if(coverage) {
@@ -652,7 +675,7 @@
                 if(split.reserved_at_origin>0) row(figures,'Import que quedaria a l’origen',money(split.reserved_at_origin));
             }
             const draft={version:snapshot,kind:Number(kind.value),reason:reason.value.trim(),notes:notes.value.trim(),skip:skip.checked,
-                price:value,fee:cost,why:edits.required?why.value.trim():'',choice:choice.value,partial:n,
+                price:value,fee:cost,why:edits.required?why.value.trim():'',choice:disposition,partial:n,
                 expected:[auto,defaults.fee,p.origin_price_cents],paid};
             documents(bills,s,t,p,draft,{price:value,...parts,paid,due,adjustment:auto-value},preflight);
             effects.append(E('h3','','Efectes del canvi'));
@@ -694,7 +717,7 @@
                 const expected=a&&partition(a.paid,a.price+a.fee,d.choice,d.partial);
                 const prior=p.origin_accumulated_fee_cents??0;
                 const feeParts=feePlan(prior,d.fee-prior);
-                if(!expected||!feeParts||a.paid!==d.paid||a.price!==d.price||a.fee!==d.fee||
+                if(!expected||!feeParts||(d.choice==='LINK_HOLD'&&(a.treatment!=='reserva-vinculada'||a.refund!==0||a.fee<=0||a.excess<=0))||(d.choice==='REFUND_PART_HOLD'&&a.treatment!=='parcial-pendent')||a.paid!==d.paid||a.price!==d.price||a.fee!==d.fee||
                     (a.fee>0&&(a.fee_prior!==feeParts.fee_prior||a.fee_increment!==feeParts.fee_increment))||
                     Object.keys(expected).some(k=>a[k]!==expected[k])) {
                     calculate();
@@ -740,7 +763,7 @@
                 if(a.due<0) {
                     if(a.refund>0) row(review,'Devolució a tramitar (no efectuada)',money(a.refund));
                     if(a.kept_at_destination>0) row(review,'Excés vinculat al destí',money(a.kept_at_destination));
-                    if(a.reserved_at_origin>a.refund) row(review,'Pendent de decisió a l’origen',money(a.reserved_at_origin-a.refund));
+                    if(a.reserved_at_origin>a.refund) row(review,a.treatment==='reserva-vinculada'?'Reserva vinculada al destí · diners a l’origen':'Pendent de decisió a l’origen',money(a.reserved_at_origin-a.refund));
                 }
                 documents(review,s,t,p,d,a,preflight);
                 review.append(effects.cloneNode(true));
@@ -756,11 +779,20 @@
                 review.append(E('p','alert alert-info','Revisió transitòria. No s’ha modificat cap inscripció, factura o cobrament ni s’ha enviat cap correu.'));
                 const backToEdit=button(review,'Tornar a editar',()=>{if(commanding||backToEdit.disabled)return;review.textContent='';review.hidden=true;editor.hidden=false;body.scrollTop=0;reason.focus();});
                 if(a.fee>0&&a.kept_at_destination>0) {
-                    review.append(E('p','alert alert-warning','Només previsualització. El circuit fiscal no admet conservar part de l’excés al destí amb despeses. Torna a editar per revisar el tractament.'));
+                    review.append(E('p','alert alert-warning','Només previsualització. El circuit fiscal no admet conservar part de l’excés al destí amb despeses. Torna a editar i tria «Vincular la reserva» per mantenir els diners al cobrament original.'));
+                    if(!t.event&&d.choice==='KEEP') {
+                        const link=button(review,'Previsualitza la reserva vinculada',()=>{
+                            if(!current()||commanding||preparing||review.hidden||!review.contains(link))return;
+                            link.disabled=true;
+                            choice.value='LINK_HOLD'; partial.value='';
+                            review.textContent=''; review.hidden=true; editor.hidden=false;
+                            preview();
+                        });
+                    }
                 } else if(t.event&&!(command&&confirmation?.enabled===true&&confirmation.status==='NONE'
-                    &&confirmation.can_confirm===true&&a.paid===0&&a.fee===0&&a.adjustment===0
+                    &&confirmation.can_confirm===true&&Number.isInteger(a.paid)&&a.paid>=0&&a.fee===0&&a.adjustment===0
                     &&/^[a-f0-9]{64}$/.test(t.event_scope||''))) {
-                    review.append(E('p','alert alert-warning','Jornada · Només previsualització. Cal una matrícula individual sense pagaments, factura, ajustos ni despeses, amb PAY i la confirmació habilitats.'));
+                    review.append(E('p','alert alert-warning','Jornada · Només previsualització. Cal una matrícula individual sense ajustos ni despeses, amb els pagaments verificats i la confirmació habilitada.'));
                 } else if(command&&confirmation?.enabled===true&&confirmation.status==='NONE'&&confirmation.can_confirm===true) {
                     const feedback=E('p','cc-status');feedback.setAttribute('role','status');
                     const target={year:String(t.year),month:t.month,course:t.course};

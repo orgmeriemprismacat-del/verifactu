@@ -25,17 +25,24 @@ final class Uc004MultilineCreditOwner
         return $a;
     }
 
-    public static function lockApplicationScope(PDO $db,string $destination,string $credit):void
+    public static function lockApplicationScope(PDO $db,string $destination,string $credit,array $input=[]):?array
     {
         $targets=Journal::discover($db,$destination);
         $c=InvoicePaymentLinkService::rows($db,'SELECT UUID_FACTURA_ORIGEN FROM credit_balance WHERE UUID_CREDIT=?',[$credit]);
         $source=isset($c[0]['UUID_FACTURA_ORIGEN'])?Journal::discover($db,$c[0]['UUID_FACTURA_ORIGEN']):null;
-        if($targets===null&&$source===null)return;
+        $independent=$targets===null?IndependentInvoiceCompensationOwner::candidate($db,$destination,$input,$source!==null):null;
+        if($targets!==null&&isset($input['target_invoice_line_id']))throw SifException::conflict('Native UC004 requires its own fiscal line owner');
+        if($targets===null&&$source===null&&$independent===null)return null;
         if(!$db->inTransaction()||getenv('SIF_ENV')!=='development'||!ManualLinkedRuntime::fenceEnabled())
             throw SifException::conflict('UC004 compensation transitional scope unavailable');
         $ids=array_merge(Uc004MultilinePaymentOwner::memberIds($targets??[]),Uc004MultilinePaymentOwner::memberIds($source??[]));
         $members=null;$family=null;
-        if($targets===null){
+        if($independent!==null){
+            $ids=array_merge($ids,$independent['ids']);
+            $backingIds=array_column(InvoicePaymentLinkService::rows($db,"SELECT DISTINCT ID_INSC_ORIGEN FROM enrollment_fund_movement WHERE UUID_CREDIT=? AND MOVEMENT_TYPE='CREDIT_CREATE' ORDER BY ID_INSC_ORIGEN",[$credit]),'ID_INSC_ORIGEN');
+            $ids=array_merge($ids,array_map('intval',$backingIds));
+        }
+        elseif($targets===null){
             $members=Uc004NonNativeCompensationLedger::members($db,$destination,false);
             $ids=array_merge($ids,array_keys($members));
             $family=Uc004NonNativeCompensationLedger::family($db,$destination,false);
@@ -46,6 +53,10 @@ final class Uc004MultilineCreditOwner
         if($members!==null&&(Uc004NonNativeCompensationLedger::members($db,$destination,true)!==$members
             ||Uc004NonNativeCompensationLedger::family($db,$destination,true)!==$family))
             throw SifException::conflict('UC004 compensation destination changed before FLOW admission');
+        if($independent!==null&&(IndependentInvoiceCompensationOwner::candidate($db,$destination,$input,$source!==null)!==$independent
+            ||array_column(InvoicePaymentLinkService::rows($db,"SELECT DISTINCT ID_INSC_ORIGEN FROM enrollment_fund_movement WHERE UUID_CREDIT=? AND MOVEMENT_TYPE='CREDIT_CREATE' ORDER BY ID_INSC_ORIGEN FOR UPDATE",[$credit]),'ID_INSC_ORIGEN')!==$backingIds))
+            throw SifException::conflict('Independent compensation scope changed before FLOW admission');
+        return $independent;
     }
 
     /** Preview and confirmation use the identical locked source and selection.
@@ -197,7 +208,7 @@ final class Uc004MultilineCreditOwner
         $ledger=Uc004NonNativeCompensationLedger::read($db,$invoice,$family);
         $target=$ledger['targets'][$id]??null;
         if($target===null)throw SifException::conflict('UC004 compensation member is not on the destination invoice');
-        $pending=$target['due']-$target['paid'];
+        $pending=max(0,$target['due']-$target['paid']);
         if(!$replay&&isset($payload['amount'])){
             $amount=Uc004MultilineEconomicPlan::cents($payload['amount']);
             if($amount<=0||$amount>$pending)throw SifException::conflict('UC004 compensation exceeds selected member outstanding amount');
@@ -224,7 +235,8 @@ final class Uc004MultilineCreditOwner
         Uc004MultilineWebProjection::assertSharedAcknowledged($db,$a);
         Uc004MultilineWebProjection::assertNativeFunds($db,$a,$id);
         (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$id]);
-        RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$credit);
+        $proof=RefundRegistrationMonetaryLineage::inspectHistoricalCredit($db,$credit);
+        Uc004MultilineUsocQuota::assertCompensation($db,$a,$id,$credit,$proof);
         return Uc004MultilineEconomicPlan::charge($a['targets'],$a['state']['balances'],$a['state']['paid'],$amount,[$target=>$amount]);
     }
 }

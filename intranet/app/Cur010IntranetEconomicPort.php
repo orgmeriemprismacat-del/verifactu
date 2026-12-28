@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/SifInternalApiClient.php';
 require_once __DIR__.'/IntranetDevOwnerConnection.php';
+require_once __DIR__.'/Cur010WebEditionAdmission.php';
 
 /** The INTRA request holds the exact existing MySQL edition and request
  * locks on its disposable WEB connection. No SIF PDO, private path or PAY
@@ -109,6 +110,7 @@ final class Cur010IntranetEconomicPort
         $base=count($this->names);
         try {
             foreach ($scope['editions'] as $e) if ($e!==$this->scope['edition_id']) $this->acquire(self::editionLock($e));
+            Cur010WebEditionAdmission::assertCommercialMarkers($this->web,$scope['editions'],$this->scope['edition_id'],$this->scope['request_id']);
             $ids=array_keys($scope['members']);sort($ids,SORT_NUMERIC);
             foreach ($ids as $id) {
                 if (!is_int($id)||$id<1) throw new DomainException('CUR010_COMMERCIAL_LEASE',409);
@@ -116,6 +118,7 @@ final class Cur010IntranetEconomicPort
             }
             if (!$this->held()) throw new DomainException('CUR010_COMMERCIAL_LEASE',409);
             $run();
+            Cur010WebEditionAdmission::assertCommercialMarkers($this->web,$scope['editions'],$this->scope['edition_id'],$this->scope['request_id']);
         } finally {
             if ($this->web->inTransaction()) $this->web->rollBack();
             foreach (array_reverse(array_slice($this->names,$base)) as $n)
@@ -126,25 +129,24 @@ final class Cur010IntranetEconomicPort
     }
 
     /** Read-only preflight on the same connection. Never create or bypass the fence. */
-    public function assertAdmissionColumn():void
+    public function assertAdmissionTable():void
     {
         if (!$this->held()) throw new DomainException('CUR010_LEASE_LOST',409);
         try {
-            $q=$this->web->query('SELECT CUR010_ADMISSION_REQUEST FROM curs WHERE 1=0');
+            $q=$this->web->query('SELECT REQUEST_ID FROM intra_cur010_edition_admission WHERE 1=0');
             if (!$q) throw new RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE',503);
             $q->closeCursor();
         } catch (PDOException $e) {
-            if (in_array((int)($e->errorInfo[1]??0),[1054,1146],true))
+            if ((int)($e->errorInfo[1]??0)===1146)
+                throw new RuntimeException('CUR010_ADMISSION_TABLE_REQUIRED',503,$e);
+            if ((int)($e->errorInfo[1]??0)===1054)
                 throw new RuntimeException('CUR010_WEB_SCHEMA_UNAVAILABLE',503,$e);
             throw $e;
         }
     }
     private function marker(bool $lock=false):?string
     {
-        $q=$this->web->prepare('SELECT CUR010_ADMISSION_REQUEST FROM curs WHERE `ANY`=? AND MES=? AND CURS=?'.($lock?' FOR UPDATE':''));
-        $q->execute(explode(':',$this->scope['edition_id'],3));$r=$q->fetchAll(PDO::FETCH_COLUMN);
-        if (count($r)!==1||($r[0]!==null&&!preg_match('/^[a-f0-9]{32}$/D',$r[0]))) throw new DomainException('CUR010_ADMISSION',409);
-        return $r[0];
+        return Cur010WebEditionAdmission::marker($this->web,$this->scope['edition_id'],$lock?'UPDATE':null);
     }
     private function change(bool $claim):void
     {
@@ -153,8 +155,11 @@ final class Cur010IntranetEconomicPort
             $old=$this->marker(true);$request=$this->scope['request_id'];$wanted=$claim?$request:null;
             if ($old!==null&&$old!==$request) throw new DomainException('CUR010_ADMISSION_BUSY',409);
             if ($old!==$wanted) {
-                $q=$this->web->prepare('UPDATE curs SET CUR010_ADMISSION_REQUEST=? WHERE `ANY`=? AND MES=? AND CURS=? AND (CUR010_ADMISSION_REQUEST <=> ?)');
-                $q->execute([$wanted,...explode(':',$this->scope['edition_id'],3),$old]);
+                $args=explode(':',$this->scope['edition_id'],3);
+                $q=$this->web->prepare($claim
+                    ?'INSERT INTO intra_cur010_edition_admission (`ANY`,MES,CURS,REQUEST_ID) VALUES (?,?,?,?)'
+                    :'DELETE FROM intra_cur010_edition_admission WHERE `ANY`=? AND MES=? AND CURS=? AND REQUEST_ID=?');
+                $q->execute([...$args,$request]);
                 if ($q->rowCount()!==1||$this->marker(true)!==$wanted) throw new DomainException('CUR010_ADMISSION',409);
             }
             if (!$this->held()||!$this->web->commit()) throw new DomainException('CUR010_ADMISSION',409);
@@ -164,8 +169,8 @@ final class Cur010IntranetEconomicPort
      * canonical edition/request lease and SIF ingress proof are mandatory.
      * On a pre-CUR010 WEB schema there cannot be a persisted admission marker;
      * allow only the ordinary ACTIU/PENDENT pair, never reopen/cancel on that
-     * schema. If the column exists, its actual value must be NULL.
-     * An inaccessible/invalid column or any other SQL error is not absence. */
+     * schema. If the auxiliary table exists, no marker row may exist.
+     * An inaccessible/invalid table or any other SQL error is not absence. */
     public function ordinaryAvailable(string $from,string $to):bool
     {
         if (!$this->held()||!in_array($to,['ACTIU','PENDENT'],true)) return false;
@@ -180,18 +185,19 @@ final class Cur010IntranetEconomicPort
         if (!in_array($to,['ACTIU','PENDENT'],true)||!in_array($from,['ACTIU','PENDENT','ANUL·LAT'],true)
             ||$from===$to||!preg_match('/^20[0-9]{2}:(0[1-9]|1[0-2]):[A-Za-z0-9_-]{1,50}$/D',$edition)
             ||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev') return false;
+        // A prior column-based installation must be reconciled, never ignored.
+        if ((string)$web->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='curs' AND COLUMN_NAME='CUR010_ADMISSION_REQUEST'")->fetchColumn()!=='0') return false;
+        $args=explode(':',$edition,3);
         try {
-            $q=$web->prepare('SELECT CUR010_ADMISSION_REQUEST FROM curs WHERE `ANY`=? AND MES=? AND CURS=?');
-            $q->execute(explode(':',$edition,3));
+            $q=$web->prepare('SELECT a.REQUEST_ID FROM curs c LEFT JOIN intra_cur010_edition_admission a ON a.`ANY`=c.`ANY` AND a.MES=c.MES AND a.CURS=c.CURS WHERE c.`ANY`=? AND c.MES=? AND c.CURS=?');
+            $q->execute($args);
             return $q->fetchAll(PDO::FETCH_COLUMN)===[null];
         } catch (PDOException $e) {
-            if ((int)($e->errorInfo[1]??0)!==1054||!in_array($from,['ACTIU','PENDENT'],true)) throw $e;
-            // Do not infer absence from an arbitrary PDO exception. Confirm
-            // metadata and actual legacy edition; denied access remains error.
-            $count=$web->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='curs' AND COLUMN_NAME='CUR010_ADMISSION_REQUEST'")->fetchColumn();
+            if ((int)($e->errorInfo[1]??0)!==1146||!in_array($from,['ACTIU','PENDENT'],true)) throw $e;
+            $count=$web->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='intra_cur010_edition_admission'")->fetchColumn();
             if ((string)$count!=='0') throw $e;
             $q=$web->prepare('SELECT ESTAT FROM curs WHERE `ANY`=? AND MES=? AND CURS=?');
-            $q->execute(explode(':',$edition,3));
+            $q->execute($args);
             return $q->fetchAll(PDO::FETCH_COLUMN)===[$from==='ACTIU'?'1':'P'];
         }
     }
@@ -200,9 +206,11 @@ final class Cur010IntranetEconomicPort
      * Check before any root, marker, economic action or academic mutation. */
     public function assertCancellationAdmission():void
     {
-        $this->assertAdmissionColumn();
+        $this->assertAdmissionTable();
         try {
-            $ready=$this->scalar('SELECT (cur010_admission_guard_ready() AND cur010_gift_admission_guard_ready() AND cur010_group_payer_admission_guard_ready())');
+            if ((string)$this->scalar("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='curs' AND COLUMN_NAME='CUR010_ADMISSION_REQUEST'")!=='0')
+                throw new RuntimeException('CUR010_ADMISSION_UNQUALIFIED',503);
+            $ready=$this->scalar('SELECT (cur010_aux_admission_guard_ready() AND cur010_aux_gift_admission_guard_ready() AND cur010_aux_group_payer_admission_guard_ready())');
         } catch (PDOException $e) {
             if (in_array((int)($e->errorInfo[1]??0),[1054,1146,1305],true))
                 throw new RuntimeException('CUR010_ADMISSION_SCHEMA_REQUIRED',503,$e);
@@ -213,7 +221,7 @@ final class Cur010IntranetEconomicPort
     public function admitted():bool
     {
         try {return $this->held()&&$this->marker()===$this->scope['request_id']
-            &&(string)$this->scalar('SELECT (cur010_admission_guard_ready() AND cur010_gift_admission_guard_ready() AND cur010_group_payer_admission_guard_ready())')==='1';}
+            &&(string)$this->scalar('SELECT (cur010_aux_admission_guard_ready() AND cur010_aux_gift_admission_guard_ready() AND cur010_aux_group_payer_admission_guard_ready())')==='1';}
         catch (Throwable) {return false;}
     }
     public function cancellation(Closure $run,bool $resume):array

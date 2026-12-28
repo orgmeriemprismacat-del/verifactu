@@ -217,3 +217,43 @@ assert.match(storedResult.textContent,/rectificativa/);
 assert(stored.querySelector('[data-confirm]').hidden);
 assert(!stored.querySelector('[data-prepare]').hidden);
 console.log('OK persisted review resume DOM');
+
+// A failed signed application is ambiguous until the same pending case is read back.
+const signedPanel=originalPanel.cloneNode(true);
+delete signedPanel.dataset.ready;
+signedPanel.dataset.paid='9000';
+const signedHost=w.document.createElement('div');
+signedHost.append(signedPanel);
+w.document.body.append(signedHost);
+const signedGet=selector=>signedPanel.querySelector(selector);
+signedGet('fieldset').insertAdjacentHTML('beforeend','<input name="prisma-baixa" type="radio" value="REFUND_TOTAL" checked>');
+const applicationTicket='e'.repeat(64);
+let resumedTicket=applicationTicket;
+const sent=[];
+w.PrismaBaixa.init(signedHost,(action,payload)=>{
+    sent.push(action);
+    return {
+        done(cb){
+            if (action==='resume') cb({ok:true,phase:'REVIEW',ticket:resumedTicket,
+                approval_enabled:true,review_stored:true,withdrawal_reference:'CANCEL-'+'b'.repeat(32),
+                draft:{...recoveryDraft,paid:9000,refund:9000,choice:'REFUND_TOTAL'},
+                review:{issues:['APPROVAL'],documents:[{role:'ROOT',number:'F-1',total:'90.00'}],
+                    pay_clear:true,refund:9000,keep:0,hold:0}});
+            return this;
+        },
+        fail(cb){if(action==='apply_signed'){assert.equal(payload.ticket,applicationTicket);cb({});}return this;},
+        always(cb){cb();}
+    };
+});
+signedGet('[data-resume]').click();
+signedGet('[data-result] details button').click();
+assert(signedGet('[data-prepare]').hidden && signedGet('fieldset').disabled);
+resumedTicket='f'.repeat(64);
+signedGet('[data-resume]').click();
+assert(signedGet('[data-prepare]').hidden && signedGet('fieldset').disabled);
+resumedTicket=applicationTicket;
+signedGet('[data-resume]').click();
+assert(!signedGet('[data-prepare]').hidden && !signedGet('fieldset').disabled);
+assert(signedGet('[data-confirm]').hidden);
+assert.deepEqual(sent,['resume','apply_signed','resume','resume']);
+console.log('OK recovery after unconfirmed signed application');
