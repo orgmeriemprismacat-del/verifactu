@@ -1,3 +1,7 @@
+## 2026-12-29 · CUR010 · Vincle original UC006 canònic
+
+Correcció tècnica de l'error DEV 403 a la matrícula 125463 en el mandat vigent: preview i block del fill CUR010 al mateix UC006 amb HMAC, ACL, arrel i lease revalidats; mateix servei de vincle i ACL individual intactes. [Contracte i FTP](./DEC-CUR010-UC006-VINCLE-CANONIC-2026-12-29-01.md). 214 assercions de regressió locals, lint PASS; causa concreta del 403 PAY i DEV postdesplegament NV, cap flag ni operació nova.
+
 ## 2026-12-29 · DEC-INTRA-FAC036-PREU-DESCOMPTE-CADENA-2026-12-29-01
 
 **Acordada per Meriem:** factura manual amb preu original acreditat, descompte separat, IVA exempt i detall redundant ocult; compartir el resolutor amb UC004/UC023, conservar la prova dels descomptes documentals i diagnosticar el predecessor fiscal absent sense reiniciar la cadena. [Decisió](DEC-INTRA-FAC036-PREU-DESCOMPTE-CADENA-2026-12-29-01.md). PHP WASM i Node PASS; DEV/FTP i conciliació cadena NV; flags intactes.
