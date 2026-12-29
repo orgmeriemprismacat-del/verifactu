@@ -3193,6 +3193,7 @@
                 personalStatus('Desa o cancel·la l’edició abans de canviar d’apartat.', true);
                 return;
             }
+            if (enrollment.attr('data-info-tab') !== String(index)) enrollment.children('.info-edit-failure').remove();
             discount.toggleClass('v3-off', index !== 2);
             enrollment.attr('data-info-tab', String(index));
             course.toggleClass('v3-off', index !== 0);
@@ -3706,6 +3707,7 @@
         var context = {scope: scope, id: id, dni: currentDni, navigation: navigationVersion,
             academicVersion: academicDetailVersion, section: section, fields: []};
         if (scope === 'enrollment') {
+            section.children('.info-edit-failure').remove();
             context.infoTab = section.attr('data-info-tab');
             if (context.infoTab !== '1' && context.infoTab !== '2') {
                 notice('Torna a obrir la informació de la matrícula abans d’editar-la.', true);
@@ -3823,15 +3825,19 @@
                 if (scope === 'enrollment') context.section.find('.prisma-personal-control').first().trigger('focus');
             }).fail(function (xhr, status) {
                 if (status === 'abort' || !personalContextCurrent(context)) return;
-                personalStatus(errorMessage(xhr, 'No s’han pogut carregar les dades per editar.'), true);
-                if (scope === 'enrollment' && xhr && [502,503,504].indexOf(xhr.status)!==-1) {
-                    $('<button type="button" class="btn btn-outline-primary btn-sm ms-2"></button>')
-                        .text('Torna a carregar les dades per editar').one('click',function(){
-                            if (!personalContextCurrent(context) || mutationBusy() || personalSaveInFlight) return;
-                            clearPersonalEditor();
-                            startPersonalEdit('enrollment');
-                        }).appendTo(section.find('#prisma-personal-editor-actions'));
+                var message = errorMessage(xhr, 'No s’han pogut carregar les dades per editar.');
+                if (scope !== 'enrollment') {
+                    personalStatus(message, true);
+                    return;
                 }
+                // Failed GET: no draft exists. Restore navigation and the original Edit button.
+                clearPersonalEditor();
+                var edit = section.find('.prisma-edit-enrollment');
+                var failure = $('<p class="info-edit-failure text-danger small" role="alert" tabindex="-1"></p>');
+                if (xhr && [502,503,504].indexOf(xhr.status) !== -1 && !/AUDIT_JOURNAL_CONFIG_(MISSING|NOT_INDEPENDENT)/.test(message)) {
+                    message += ' Pots tornar-ho a provar amb «Editar».';
+                }
+                failure.text(message).insertAfter(edit).trigger('focus');
             });
     }
     function savePersonalEdit() {
