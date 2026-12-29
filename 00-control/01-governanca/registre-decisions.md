@@ -1,3 +1,7 @@
+## 2026-12-29 · DEC-INTRA-FAC036-PREU-DESCOMPTE-CADENA-2026-12-29-01
+
+**Acordada per Meriem:** factura manual amb preu original acreditat, descompte separat, IVA exempt i detall redundant ocult; compartir el resolutor amb UC004/UC023, conservar la prova dels descomptes documentals i diagnosticar el predecessor fiscal absent sense reiniciar la cadena. [Decisió](DEC-INTRA-FAC036-PREU-DESCOMPTE-CADENA-2026-12-29-01.md). PHP WASM i Node PASS; DEV/FTP i conciliació cadena NV; flags intactes.
+
 ## 2026-12-29 · Gestió de diners · Conservació del formulari
 
 Reobrir la mateixa direcció conserva la matrícula i els imports fins a la conciliació. La navegació multiorigen i USOC enfoca el primer control habilitat. Sense canvis de permisos ni de moviments.

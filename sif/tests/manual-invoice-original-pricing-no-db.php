@@ -54,6 +54,22 @@ $promo['components']=[['origin'=>'PROMOCIO_TEMPORAL','amount'=>'10.00'],['origin
 $reply=Reader::project('I',50,$map,[$promo]);
 $c=ManualInvoiceOriginalPricingProjection::apply(['kind'=>'CURS','idpag'=>50,'net'=>'95.00','members'=>[$scope['members'][0]]],$reply);
 check(count($c['original_pricing']['lines'])===3&&$c['original_pricing']['lines'][2]['amount']==='-15.00','two stacked promotional discounts');
+$doc=price(1,'120.00','25.00','95.00','CURS_VERIFIED_DOCUMENTARY','DESCOMPTE');
+$reply=Reader::project('I',50,$map,[$doc]);
+$cScope=['kind'=>'CURS','idpag'=>50,'net'=>'95.00','members'=>[$scope['members'][0]]];
+$c=ManualInvoiceOriginalPricingProjection::apply($cScope,$reply);
+check($c['original_pricing']['lines']===[
+    ['kind'=>'CONCEPT','concept'=>'Curs 1','amount'=>'120.00'],
+    ['kind'=>'DISCOUNT','concept'=>'Descompte aplicat','amount'=>'-25.00']
+],'documentary discount is neutral and separated');
+$bad=$doc;$bad['components'][0]['origin']='ALUMNE_PRISMA';
+reject(fn()=>Reader::project('I',50,$map,[$bad]),'documentary price cannot change provenance');
+$bad=$reply;$bad['members'][0]['components'][0]['origin']='ALUMNE_PRISMA';
+check(ManualInvoiceOriginalPricingProjection::apply($cScope,$bad)['original_pricing']['state']==='REVIEW','projection rejects inconsistent discount');
+$ap=price(1,'120.00','25.00','95.00','CURS_VERIFIED_AP','ALUMNE_PRISMA');
+check(ManualInvoiceOriginalPricingProjection::apply($cScope,Reader::project('I',50,$map,[$ap]))['original_pricing']['lines'][1]['amount']==='-25.00','AP split');
+$ordinary=price(1,'95.00','0.00','95.00','CURS_VERIFIED_ORDINARY','');
+check(count(ManualInvoiceOriginalPricingProjection::apply($cScope,Reader::project('I',50,$map,[$ordinary]))['original_pricing']['lines'])===1,'ordinary no fake discount');
 $group=[row(1,'G'),row(2,'G'),row(3,'G')];foreach($group as &$r)$r['CURS']='1';unset($r);
 $map=Reader::validateScope($group[0],$group);
 $reply=Reader::project('G',50,$map,array_map(fn($i)=>price($i,'120.00','25.00','95.00','GRUP_ACCEPTED_QUOTE','GRUP'),[1,2,3]));

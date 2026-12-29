@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Aeat;
 
 use Prisma\Sif\Service\MultiConceptInvoiceDecisionService;
+use Prisma\Sif\Exception\SifException;
 
 /**
  * Freezes the mapped AEAT registration while the global fiscal chain is locked.
@@ -27,7 +28,18 @@ final class RegistrationSnapshot
 
         $stmt = $db->prepare('SELECT PAYLOAD_JSON FROM factura_registres WHERE FISCAL_ORDER = ?');
         $stmt->execute([$chain['LAST_FISCAL_ORDER']]);
-        $payload = json_decode((string) $stmt->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
+        $raw = $stmt->fetchColumn();
+        // A nonzero chain counter must have an immutable predecessor. A
+        // deleted/missing row is not an empty first-chain record and must
+        // never be silently replaced by the latest surviving registration.
+        if ($raw === false) {
+            throw SifException::conflict('Fiscal chain predecessor missing; reconciliation required.');
+        }
+        try {
+            $payload = json_decode((string) $raw, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $error) {
+            throw SifException::conflict('Fiscal chain predecessor JSON invalid; reconciliation required.');
+        }
         $previous = $payload['aeat'] ?? null;
 
         if (!is_array($previous)) {

@@ -2915,10 +2915,11 @@
           labelBox.append(node('span',label,'manual-line-label'),node('div',value||'Per validar','manual-line-value'));body.append(labelBox);
         }
         fieldRead('Concepte',line.concept,true);
-        if(line.detail)fieldRead('Detall',line.detail,true);
+        if(line.detail&&!(mode.value==='ORIGINAL'&&scope.kind!=='GRUP'))fieldRead('Detall',line.detail,true);
         fieldRead('Quantitat',line.quantity??'1');
         fieldRead(discount?'Import del descompte (€)':'Preu unitari (€)',line.unit_price??line.amount??null);
-        const tax=canonical?(line.iva_regim==='EXEMPT'?'Exempt '+(line.exemption_reason??''):line.iva_pct!=null?line.iva_pct+' %':null):null;
+        const tax=canonical?(line.iva_regim==='EXEMPT'?'0 % · Exempt '+(line.exemption_reason??''):line.iva_pct!=null?line.iva_pct+' %':null)
+          :(verifiedCoursePrice?'0 % · Exempt E1':null);
         fieldRead('IVA',tax);
         if(line.proposed_net!=null)fieldRead('Import net proposat',euroText(line.proposed_net),true);
         const subtotal=line.import_base??line.base??line.amount??null;
@@ -2928,6 +2929,7 @@
     }
     const original=scope.original_pricing;
     const whole=projectedMoney(proposedAmount)!==null&&projectedMoney(proposedAmount)===projectedMoney(scope.net);
+    const verifiedCoursePrice=scope.kind==='CURS'&&whole&&original?.state==='VERIFIED_ORIGINAL_PRICE'&&Array.isArray(original.lines)&&original.lines.length>0;
     const provisionalLines=whole&&original?.state==='VERIFIED_ORIGINAL_PRICE'&&Array.isArray(original.lines)&&original.lines.length
       ?original.lines:scope.members.map(member=>({
         concept:member.title,proposed_net:scope.members.length===1?proposedAmount:null,detail:[member.student,member.start&&member.end?member.start.split('-').reverse().join('/')+' – '+member.end.split('-').reverse().join('/'):''].filter(Boolean).join(' · ')
