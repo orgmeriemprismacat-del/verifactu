@@ -173,6 +173,41 @@ final class InvoiceBeforePaymentIssueReadiness
         return 'NONE';
     }
 
+    /** Classify JSON failures without reading exception messages/arguments or
+     * exposing the input. Keep the precise throw site even under a wrapper. */
+    public static function jsonDiagnostic(\Throwable $error): array
+    {
+        $source = static function (\Throwable $cause): string {
+            $file = basename($cause->getFile());
+            return preg_match('/^[A-Za-z0-9_-]+\.php$/D', $file) === 1
+                ? $file . ':' . $cause->getLine() : 'UNKNOWN';
+        };
+        $result = ['source'=>$source($error), 'json_error'=>'NONE', 'json_op'=>'NONE'];
+        for ($cause = $error; $cause !== null; $cause = $cause->getPrevious()) {
+            if (!$cause instanceof \JsonException) continue;
+            $result['source'] = $source($cause);
+            $result['json_error'] = match ($cause->getCode()) {
+                JSON_ERROR_DEPTH => 'DEPTH', JSON_ERROR_STATE_MISMATCH => 'STATE_MISMATCH',
+                JSON_ERROR_CTRL_CHAR => 'CONTROL_CHARACTER', JSON_ERROR_SYNTAX => 'SYNTAX',
+                JSON_ERROR_UTF8 => 'UTF8', JSON_ERROR_RECURSION => 'RECURSION',
+                JSON_ERROR_INF_OR_NAN => 'NON_FINITE_NUMBER', JSON_ERROR_UNSUPPORTED_TYPE => 'UNSUPPORTED_TYPE',
+                JSON_ERROR_INVALID_PROPERTY_NAME => 'INVALID_PROPERTY_NAME', JSON_ERROR_UTF16 => 'UTF16',
+                default => 'UNKNOWN',
+            };
+            $result['json_op'] = 'UNKNOWN';
+            foreach ($cause->getTrace() as $frame) {
+                if (($frame['class'] ?? null) !== null) continue;
+                $operation = $frame['function'] ?? null;
+                if ($operation === 'json_encode' || $operation === 'json_decode') {
+                    $result['json_op'] = $operation === 'json_encode' ? 'ENCODE' : 'DECODE';
+                    break;
+                }
+            }
+            break;
+        }
+        return $result;
+    }
+
     /** Safe diagnostics only; never expose SQL, credentials, or raw exception messages. */
     public static function databaseDiagnostic(\Throwable $error): array
     {

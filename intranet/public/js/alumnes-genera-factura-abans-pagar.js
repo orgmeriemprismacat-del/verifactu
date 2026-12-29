@@ -1080,6 +1080,27 @@ function refreshUc004Preview(requireReviewAgain) {
     });
 }
 
+// Display summary only. The signed billing, lines, taxes and contact
+// provenance remain in the original response and are not changed here.
+function renderUc004PreviewIdentity(billing, response, context) {
+    const identity = $('<div>').addClass('uc004-preview-identity');
+    const contact = String(billing.email || 'No indicat');
+    const row = (label, value) => $('<div>').append($('<strong>').text(label + ': '), $('<span>').text(value));
+    const postcodeCity = [billing.cp, billing.city].filter(Boolean).join(' ');
+    const address = [billing.address, postcodeCity].filter(Boolean).join(', ');
+    const location = [billing.province, billing.country].filter(Boolean).join(' · ');
+    return identity.append($('<section>').attr('aria-label','Receptor fiscal').append(
+        $('<strong>').text(String(billing.name || '')),
+        $('<div>').text(String(billing.nif || '')),
+        $('<div>').text(address),
+        $('<div>').text(location)
+    ), $('<section>').attr('aria-label','Informació de la factura').append(
+        row('Factura electrònica', response.e_fact === 1 ? 'Sí' : 'No'),
+        row('Inscripcions', String((response.selection || {}).count ?? idsInsc.length)),
+        row('Correu de contacte', contact + (context.responsible_contact_source === 'OPERATOR_DECLARED' ? ' · Només per aquesta factura' : ''))
+    ));
+}
+
 function renderUc004Preview(response) {
     var context = response.context || {};
     var totals = response.totals || {};
@@ -1143,22 +1164,7 @@ function renderUc004Preview(response) {
         }
     } catch (_) { sample=null; }
     invoicePanel.append(paper);
-    const identity = $('<div>').addClass('uc004-preview-identity');
-    identity.append($('<section>').append(
-        $('<h4>').text('Receptor fiscal'),
-        $('<strong>').text(String(billing.name || '')),
-        $('<div>').text(String(billing.nif || '')),
-        $('<div>').text(String(billing.address || '') + ', ' + String(billing.cp || '') + ' ' + String(billing.city || '')),
-        $('<div>').text(String(billing.province || '') + ' · ' + String(billing.country || ''))
-    ), $('<section>').append(
-        $('<h4>').text('Dades de la factura'),
-        $('<div>').text('Factura electrònica: ' + (response.e_fact === 1 ? 'Sí' : 'No')),
-        $('<div>').text('Inscripcions: ' + String((response.selection || {}).count || idsInsc.length) + ' · Línies: ' + String(lines.length)),
-        $('<div>').text('Contacte de lliurament (no és el receptor): ' + String(billing.email || 'No indicat')
-            + (context.responsible_contact_source === 'OPERATOR_DECLARED' ? ' · Només per aquesta factura' : '')),
-        $('<div>').text('Règim IVA: ' + String(totals.iva_regim || '') + (totals.exemption_reason ? ' · Exempció: ' + String(totals.exemption_reason) : ''))
-    ));
-    paper.append(identity);
+    paper.append(renderUc004PreviewIdentity(billing, response, context));
     var fiscalLines = $('<table>').addClass('uc004-lines');
     fiscalLines.append($('<thead>').append($('<tr>').append(['Concepte','Q.','Preu','Import'].map(label => $('<th>').text(label)))));
     var lineBody=$('<tbody>');

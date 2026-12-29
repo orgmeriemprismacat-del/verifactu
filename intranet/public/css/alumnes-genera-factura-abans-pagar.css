@@ -165,7 +165,7 @@
 #uc004-workspace .uc004-preview-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #uc004-workspace .uc004-preview-state{color:#496baa;font-weight:600}
 #uc004-workspace .uc004-preview-identity{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:15px 0 24px;padding:15px;background:#f3f6fa;font-size:13px;overflow-wrap:anywhere}
-#uc004-workspace .uc004-preview-identity h4{font-size:14px;color:#36548e;margin:0 0 8px}
+#uc004-workspace .uc004-preview-identity>section{min-width:0;display:grid;align-content:start;gap:6px;line-height:1.45}
 #uc004-workspace .uc004-invoice-paper .uc004-lines th{background:#e8eff8;color:#324d7c}
 #uc004-workspace .uc004-paper-totals{max-width:300px;margin:22px 0 15px auto;font-size:14px}
 #uc004-workspace .uc004-paper-totals>div{display:flex;justify-content:space-between;gap:16px;padding:6px 0}

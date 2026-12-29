@@ -257,7 +257,19 @@ try {
             // A concurrent exact confirmation or lost COMMIT acknowledgement
             // may have succeeded. Return only actual committed fiscal proof.
             if ($sifDb->inTransaction()) throw $failure;
-            $confirmed=(new InvoiceBeforePaymentConfirmedRecovery())->find($sifDb,$validated,(string)$actor['actor_id']);
+            try {
+                $confirmed=(new InvoiceBeforePaymentConfirmedRecovery())->find($sifDb,$validated,(string)$actor['actor_id']);
+            } catch (\Throwable $recoveryFailure) {
+                // A failed reconciliation must not erase the original cause.
+                // Do not infer the transaction outcome or disclose the snapshot.
+                $originalDiagnostic=method_exists(InvoiceBeforePaymentIssueReadiness::class,'jsonDiagnostic')
+                    ? InvoiceBeforePaymentIssueReadiness::jsonDiagnostic($failure)
+                    : ['source'=>'UNKNOWN','json_error'=>'NONE','json_op'=>'NONE'];
+                error_log('SIF_UC004_CONFIRM_ORIGINAL ref='.$diagnosticRef.' kind='.get_class($failure)
+                    .' source='.$originalDiagnostic['source'].' json_error='.$originalDiagnostic['json_error']
+                    .' json_op='.$originalDiagnostic['json_op']);
+                throw $recoveryFailure;
+            }
             if ($confirmed === null) throw $failure;
             $confirmed=InvoiceBeforePaymentCommandService::resumeRecoveredLink($sifDb,$confirmed,(string)$actor['actor_id'],
                 static fn() => $legacyWebDb);
@@ -274,8 +286,12 @@ try {
     if ($status>=500 || $status===401) {
         $code='UC004_'.$stage.'_UNAVAILABLE';
         $diagnostic=['sqlstate'=>'NONE','mysql_errno'=>null,'phase'=>null];
+        $jsonDiagnostic=['source'=>'UNKNOWN','json_error'=>'NONE','json_op'=>'NONE'];
         if (class_exists(InvoiceBeforePaymentIssueReadiness::class)) {
             $diagnostic=InvoiceBeforePaymentIssueReadiness::databaseDiagnostic($exception);
+            if (method_exists(InvoiceBeforePaymentIssueReadiness::class,'jsonDiagnostic')) {
+                $jsonDiagnostic=InvoiceBeforePaymentIssueReadiness::jsonDiagnostic($exception);
+            }
         }
         if ($stage === 'AUTHORIZATION' && $exception instanceof SifException
             && str_starts_with($exception->getMessage(), 'UC004 write roles not configured:')) {
@@ -290,7 +306,8 @@ try {
         }
         error_log('SIF_UC004_FAIL ref='.$diagnosticRef.' stage='.$stage.' http='.$status.' code='.$code.' kind='.get_class($exception).' sqlstate='.$diagnostic['sqlstate']
             .' mysql_errno='.($diagnostic['mysql_errno']??'NONE').' phase='.($diagnostic['phase']??$stage)
-            .' denied_command='.($diagnostic['denied_command']??'NONE').' denied_table='.($diagnostic['denied_table']??'NONE'));
+            .' denied_command='.($diagnostic['denied_command']??'NONE').' denied_table='.($diagnostic['denied_table']??'NONE')
+            .' source='.$jsonDiagnostic['source'].' json_error='.$jsonDiagnostic['json_error'].' json_op='.$jsonDiagnostic['json_op']);
         JsonResponse::send(['ok'=>false,'code'=>$code,'reference'=>$diagnosticRef,'error'=>'UC004 service unavailable'],$status);
     } elseif ($status===409) {
         $code=InvoiceBeforePaymentIssueReadiness::conflictCode($exception);
