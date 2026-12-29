@@ -6308,3 +6308,6 @@ Meriem confirma expressament «Mantenir l'acreditació real per a operacions eco
 ### 29/12/2026 · DEC-UC004-RESUM-DIAGNOSTIC-JSON-2026-12-29-01
 
 [Resum i diagnòstic de confirmació JSON](DEC-UC004-RESUM-DIAGNOSTIC-JSON-2026-12-29-01.md): Meriem aprova simplificar resum fiscal i demana corregir HTTP 500. Es treuen els títols visibles i camps tècnics duplicats, es conserva el contracte fiscal i s'afegeix diagnòstic segur de fitxer/línia, error JSON i operació, també en fallada de recuperació. 41 Node, 8 PHP i tres regressions PASS locals; causa concreta del 500 no acreditada, DEV/FTP/HTTP/MySQL NV. No reemissió, flags, DDL, secrets ni canvis de dades.
+
+## 2026-12-29 · UC-107: missatge explícit de matrícula duplicada (ACORDADA)
+[DEC-UC107-MISSATGE-DUPLICAT-2026-12-29-01](DEC-UC107-MISSATGE-DUPLICAT-2026-12-29-01.md): Meriem aprova l'avís explícit al POST ordinari CURS, només HTTP 409 i duplicat confirmat. Sense codi ni referència visible, log privat preservat, header de màquina compatible, cap canvi de predicat, flags o desplegament. Node de contracte PASS, PHP/DEV NV.
