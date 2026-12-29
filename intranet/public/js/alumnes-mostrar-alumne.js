@@ -2127,7 +2127,7 @@
     function mountFreeWalletTransfer(view,detail,direction) {
         if (!canEdit || view.attr('data-wallet-kind')==='GIFT_ENTITLEMENT' || !$('meta[name="prisma-wallet-transfer"]').length) return null;
         var id=String(academicEnrollmentId),student=currentDni,version=academicDetailVersion;
-        var box=$('<section class="v12-money-intake mt-3 v12-free-transfer"></section>').prependTo(detail);
+        var box=$('<section class="v12-money-intake mt-3 v12-free-transfer"></section>').attr("data-transfer-direction",direction).prependTo(detail);
         box.append($('<h3 class="v12-money-heading"></h3>').text(direction==='OUT'?'Traspassa diners acreditats':'Utilitza diners d’una altra inscripció'));
         var counterpart=$('<select class="form-control form-control-sm" aria-label="Altra matrícula"></select>')
             .append($('<option value="">Selecciona l’altra inscripció</option>'));
@@ -2226,7 +2226,7 @@
                 recoveryButton(data);return true;
             }
             if(r.status==='ACKNOWLEDGED'){
-                box.removeAttr('data-preserve-request');
+                box.removeAttr('data-preserve-request data-transfer-direction');
                 fixed=true;completed=true;preview.empty();
                 status.addClass('text-break').text('Traspàs conciliat i projecció WEB confirmada. Referència · '+data.request_id);
                 refreshWalletAfterEffect(view);return true;
@@ -2849,18 +2849,24 @@
             var linksToPanels=$('<div class="v12-money-choice-grid"></div>').appendTo(choices);
             choices.prepend($('<h3 class="v12-money-heading"></h3>').text('Què vols fer?'));
             var choiceStatus=$('<p class="small mb-1" role="status" aria-live="polite"></p>').appendTo(choices);
+            function showWalletForm(form){
+                if(!form)return;
+                form[0].scrollIntoView({block:'start'});
+                var control=form.find('input:enabled,select:enabled,button:enabled').first();
+                if(control.length)control[0].focus({preventScroll:true});
+            }
             if(canEdit&&$('meta[name="prisma-wallet-transfer"]').length){
                 $('<button type="button" class="btn btn-outline-primary">Utilitza diners de diverses inscripcions</button>')
                     .attr('data-wallet-action','MULTI').appendTo(linksToPanels).on('click',function(){
                         if(mutationBusy()||!view[0].isConnected)return;
                         if(!multiOrigin||!multiOrigin[0].isConnected)multiOrigin=mountMultiOriginWallet(view,detail);
-                        if(multiOrigin)multiOrigin.find('input').first().trigger('focus');
+                        showWalletForm(multiOrigin);
                     });
                 $('<button type="button" class="btn btn-outline-primary">Factura de l’entitat USOC</button>')
                     .attr('data-wallet-action','USOC').appendTo(linksToPanels).on('click',function(){
                         if(mutationBusy()||!view[0].isConnected)return;
                         if(!usocInvoice||!usocInvoice[0].isConnected)usocInvoice=mountUsocEntityInvoice(view,detail);
-                        if(usocInvoice)usocInvoice.find('input').first().trigger('focus');
+                        showWalletForm(usocInvoice);
                     });
                 var giftButton=$('<button type="button" class="btn btn-outline-primary v12-gift-right-choice">Traspassa el dret de REGAL</button>')
                     .prop('hidden',!body.find('[data-gift-right-candidate="1"]').length)
@@ -2889,9 +2895,15 @@
                         var transfer=panel.find(spec[1]==='OUT'?'.v12-related-case .v12-withdrawal-transfer':'.v12-incoming-transfer').first();
                         if(transfer.length) target=transfer;
                         else {
+                            if(freeTransfer && freeTransfer[0].isConnected && freeTransfer.attr('data-transfer-direction')===spec[1]){
+                                showWalletForm(freeTransfer);
+                                return;
+                            }
                             if(freeTransfer && freeTransfer.attr('data-preserve-request')==='1'){
+                                $(this).attr('aria-pressed','false');
+                                linksToPanels.find('[data-wallet-action="'+freeTransfer.attr('data-transfer-direction')+'"]').attr('aria-pressed','true');
                                 choiceStatus.text('Acaba la recuperació de la referència oberta abans de canviar de traspàs.');
-                                freeTransfer[0].scrollIntoView({block:'start'});return;
+                                showWalletForm(freeTransfer);return false;
                             }
                             if(freeTransfer) freeTransfer.remove();
                             freeTransfer=mountFreeWalletTransfer(view,detail,spec[1]);
